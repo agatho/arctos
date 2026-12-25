@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,13 +10,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
+import {
+  programmeDescription,
+  programmeName,
+} from "@/lib/programme/programme-text";
 
 interface Template {
   id: string;
   code: string;
   msType: string;
   name: string;
+  /** [OP-533] German texts; shown to German readers. */
+  nameDe?: string | null;
   description: string | null;
+  descriptionDe?: string | null;
   version: string;
   estimatedDurationDays: number;
   frameworkCodes: string[];
@@ -24,6 +33,8 @@ interface Template {
 
 export default function NewProgrammePage() {
   const t = useTranslations("programme");
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [templates, setTemplates] = useState<Template[] | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
@@ -62,13 +73,11 @@ export default function NewProgrammePage() {
           startedAt: startedAt || undefined,
         }),
       });
-      const json = await r.json();
-      if (!r.ok) {
-        throw new Error(json.error ?? `HTTP ${r.status}`);
-      }
+      const json = await r.json().catch(() => null);
+      if (!r.ok) throw apiErrorFromBody(r.status, json);
       router.push(`/programmes/${json.data.journey.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.createFailed")));
       setSubmitting(false);
     }
   }
@@ -106,14 +115,16 @@ export default function NewProgrammePage() {
                       }
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">{tpl.name}</span>
+                        <span className="font-semibold">
+                          {programmeName(locale, tpl)}
+                        </span>
                         <span className="font-mono text-xs uppercase text-slate-500">
                           {t(`msType.${tpl.msType}`)} • v{tpl.version}
                         </span>
                       </div>
-                      {tpl.description && (
+                      {programmeDescription(locale, tpl) && (
                         <p className="mt-1 text-sm text-slate-600 dark:text-slate-500">
-                          {tpl.description}
+                          {programmeDescription(locale, tpl)}
                         </p>
                       )}
                       <div className="mt-2 text-xs text-slate-500">

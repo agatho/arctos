@@ -15,30 +15,30 @@ import type {
 } from "../../src/modeling/types";
 
 /**
- * Wächter der Kantenführung — Welle 2a, OP-020 / OP-021 / OP-039.
+ * Guards of edge routing — Wave 2a, OP-020 / OP-021 / OP-039.
  *
- * Drei Defekte, drei Prüfungsarten:
+ * Three defects, three kinds of check:
  *
- *  1. **Die Entscheidungstabelle** (OP-020). Die Vorgabe für Sequenzflüsse war
- *     `["straight", "h:h"]`. `"straight"` ist in `ManhattanLayout` kein
- *     Feinschliff, sondern ein Vorrang: er zieht achsenüberlappende Formen auf
- *     eine gemeinsame Achse und macht aus jeder mehrgliedrigen Route eine
- *     zweipunktige Gerade. Gemessen fiel `waypoints/bpmn:SequenceFlow/count`
- *     im Vergleichslauf allein dadurch von 34 auf 9. Geprüft wird die Tabelle
- *     hier direkt, weil sie sonst leise wieder um einen Eintrag ärmer wird.
+ *  1. **The decision table** (OP-020). The default for sequence flows was
+ *     `["straight", "h:h"]`. In `ManhattanLayout`, `"straight"` is not a
+ *     refinement but a precedence: it pulls axis-overlapping shapes onto a
+ *     common axis and turns every multi-segment route into a two-point
+ *     straight line. Measured, `waypoints/bpmn:SequenceFlow/count` in the
+ *     comparison run fell from 34 to 9 through this alone. The table is
+ *     checked directly here, because otherwise it quietly loses an entry
+ *     again.
  *
- *  2. **Der logische Andockpunkt** (OP-021). Importierte DI kennt kein
- *     `original`; ohne es rechnet jede Kantenreparatur mit dem
- *     abgeschnittenen Punkt weiter, und der Andockpunkt wandert bei jeder
- *     Bearbeitung. Geprüft wird an echten Zahlen: Anker auf der Mittelachse,
- *     Ausgang auf der Kontur.
+ *  2. **The logical docking point** (OP-021). Imported DI knows no
+ *     `original`; without it, every edge repair keeps calculating with the
+ *     cropped point, and the docking point wanders with every edit. Checked
+ *     against real numbers: anchor on the centre axis, exit on the contour.
  *
- *  3. **Die senkrechte Hälfte** (OP-039). Der Korpus hatte keinen senkrechten
- *     Pool; `synth-vertical-pool-lanes.bpmn` ist er. Geprüft wird, dass die
- *     Tabelle die Achsen tatsächlich tauscht und nicht nur so heißt.
+ *  3. **The vertical half** (OP-039). The corpus had no vertical pool;
+ *     `synth-vertical-pool-lanes.bpmn` is one. Checked: that the table really
+ *     swaps the axes and is not merely named that way.
  *
- * Gegenprobe zu jedem Block ist im Kommentar genannt: welche Zeile man
- * zurückbauen muss, damit genau dieser Test rot wird.
+ * The counter-check for each block is named in the comment: which line has to
+ * be reverted for exactly this test to turn red.
  */
 
 const CORPUS = join(import.meta.dirname, "..", "corpus");
@@ -47,11 +47,11 @@ function corpus(name: string): string {
   return readFileSync(join(CORPUS, `${name}.bpmn`), "utf8");
 }
 
-describe("OP-020 — die Entscheidungstabelle der Kantenführung", () => {
-  it("führt einen gewöhnlichen Sequenzfluss waagerecht und **nicht** gerade", async () => {
-    // Gegenprobe: `default: ["h:h"]` auf `["straight", "h:h"]` zurücksetzen —
-    // dieser Test wird rot, und im Vergleichslauf steigt
-    // `waypoints/bpmn:SequenceFlow/count` von 1 auf 9 zurück.
+describe("OP-020 — the decision table of edge routing", () => {
+  it("routes an ordinary sequence flow horizontally and **not** straight", async () => {
+    // Counter-check: reset `default: ["h:h"]` to `["straight", "h:h"]` —
+    // this test turns red, and in the comparison run
+    // `waypoints/bpmn:SequenceFlow/count` climbs back from 1 to 9.
     const session = await openSession(corpus("repo-prd-sales-with-gateway"));
     const flow = session.connection("Flow_1") as unknown as BpmnConnection;
     const layouts = preferredLayouts(flow);
@@ -60,10 +60,10 @@ describe("OP-020 — die Entscheidungstabelle der Kantenführung", () => {
     session.destroy();
   });
 
-  it("verlässt ein Gateway senkrecht und läuft waagerecht in eines hinein", async () => {
-    // Die typische Rautenverzweigung. Vorher gab es diese beiden Zeilen der
-    // Tabelle gar nicht — jede Gateway-Kante lief `h:h` und traf die Raute an
-    // der Spitze statt an der Flanke.
+  it("leaves a gateway vertically and enters one horizontally", async () => {
+    // The typical diamond branch. Before, these two rows of the table did not
+    // exist at all — every gateway edge ran `h:h` and hit the diamond at the
+    // tip instead of at the flank.
     const session = await openSession(corpus("repo-prd-sales-with-gateway"));
     const outgoing = session.connection(
       "Flow_yes",
@@ -76,16 +76,15 @@ describe("OP-020 — die Entscheidungstabelle der Kantenführung", () => {
     session.destroy();
   });
 
-  it("hält den Andockpunkt der Gegenseite an einem aufgeklappten Subprozess fest", () => {
-    // `preserveDocking` gab es vorher nicht. Ohne es legt das Wachsen eines
-    // Containers jede angrenzende Kante neu — genau das, was der Auto-Resize
-    // aus Stufe D auslöst. Der Fall steht als Attrappe und nicht als
-    // Korpusdokument, weil **kein** Korpusdokument einen Sequenzfluss an einem
-    // aufgeklappten Subprozess hat: `synth-boundary-events` und
-    // `synth-nested-subprocesses` klappen ihre Subprozesse ein
-    // (`isExpanded="false"`), und der einzige aufgeklappte im Korpus
-    // (`E_EventSub`) hängt an keiner Kante. Das ist selbst ein Befund und
-    // steht so im Protokoll.
+  it("keeps the docking point of the other end on an expanded sub-process", () => {
+    // `preserveDocking` did not exist before. Without it, growing a container
+    // re-routes every adjacent edge — exactly what the auto-resize from
+    // stage D triggers. The case is a stub and not a corpus document because
+    // **no** corpus document has a sequence flow on an expanded subprocess:
+    // `synth-boundary-events` and `synth-nested-subprocesses` collapse their
+    // subprocesses (`isExpanded="false"`), and the only expanded one in the
+    // corpus (`E_EventSub`) is attached to no edge. That is itself a finding
+    // and is recorded as such in the log.
     const sub = shapeStub("Sub", 100, 100, 350, 200, "bpmn:SubProcess");
     const task = shapeStub("T", 600, 140, 100, 80);
     const flow = {
@@ -104,13 +103,13 @@ describe("OP-020 — die Entscheidungstabelle der Kantenführung", () => {
     expect(fromSub?.preferredLayouts).toEqual(["straight", "h:h"]);
     expect(fromSub?.preserveDocking).toBe("target");
 
-    // Andersherum: zeigt die Kante **in** den Subprozess hinein, gewinnt der
-    // Andockpunkt an der Gegenseite, also `source`.
+    // The other way round: if the edge points **into** the subprocess, the
+    // docking point on the opposite side wins, i.e. `source`.
     const intoSub = manhattanOptions(flow, task, sub, { x: 450, y: 200 });
     expect(intoSub?.preserveDocking).toBe("source");
   });
 
-  it("lässt eine Assoziation gerade und behält ihre Zwischenpunkte", async () => {
+  it("keeps an association straight and keeps its intermediate points", async () => {
     const session = await openSession(
       corpus("synth-data-objects-and-artifacts"),
     );
@@ -128,13 +127,13 @@ describe("OP-020 — die Entscheidungstabelle der Kantenführung", () => {
   });
 });
 
-describe("OP-021 — der logische Andockpunkt importierter Kanten", () => {
-  it("ergänzt `original` auf beiden Enden, auf der Mittelachse der Form", async () => {
-    // Gemessen an `synth-foreign-camunda-extensions`: FF_1 läuft vom
-    // Start-Ereignis (152…188 × 102…138, Mitte 170/120) zur Aktivität
-    // (240…340 × 80…160, Mitte 290/120). Die DI legt die gezeichneten Punkte
-    // auf die Konturen (188,120) und (240,120); die logischen Anker sind die
-    // beiden Mittelpunkte.
+describe("OP-021 — the logical docking point of imported edges", () => {
+  it("adds `original` on both ends, on the shape's centre axis", async () => {
+    // Measured on `synth-foreign-camunda-extensions`: FF_1 runs from the
+    // start event (152…188 × 102…138, centre 170/120) to the activity
+    // (240…340 × 80…160, centre 290/120). The DI puts the drawn points on the
+    // contours (188,120) and (240,120); the logical anchors are the two
+    // centre points.
     const session = await openSession(
       corpus("synth-foreign-camunda-extensions"),
     );
@@ -147,16 +146,16 @@ describe("OP-021 — der logische Andockpunkt importierter Kanten", () => {
     session.destroy();
   });
 
-  it("verlässt eine Form nach dem Verschieben auf der Mitte ihrer Kante, nicht in der Ecke", async () => {
-    // Gegenprobe: den Aufruf `fixImportDockings(connection)` in
-    // `importer.ts` entfernen — dann steht hier wieder (188,138), die untere
-    // **rechte Ecke** der Bounding-Box eines Kreises, und im Vergleichslauf
-    // steigt `waypoints/bpmn:SequenceFlow/position` von 2 auf 25.
+  it("leaves a shape after a move at the middle of its side, not at the corner", async () => {
+    // Counter-check: remove the call `fixImportDockings(connection)` in
+    // `importer.ts` — then this reads (188,138) again, the bottom
+    // **right corner** of a circle's bounding box, and in the comparison run
+    // `waypoints/bpmn:SequenceFlow/position` climbs from 2 to 25.
     const session = await openSession(
       corpus("synth-foreign-camunda-extensions"),
     );
-    // F_Task nach unten links ziehen; F_Start bleibt stehen. Die Kante muss
-    // das Start-Ereignis danach nach unten verlassen.
+    // Drag F_Task down and to the left; F_Start stays put. The edge must then
+    // leave the start event downwards.
     const task = session.shape("F_Task");
     session.modeling.moveElements([task] as never, { x: -140, y: 420 });
     const flow = session.connection("FF_1") as unknown as BpmnConnection;
@@ -165,7 +164,7 @@ describe("OP-021 — der logische Andockpunkt importierter Kanten", () => {
     session.destroy();
   });
 
-  it("überschreibt ein vorhandenes `original` nicht", () => {
+  it("does not overwrite an existing `original`", () => {
     const source: BpmnShape = shapeStub("S", 0, 0, 100, 80);
     const target: BpmnShape = shapeStub("T", 300, 0, 100, 80);
     const kept = { x: 100, y: 40, original: { x: 7, y: 7 } };
@@ -182,10 +181,10 @@ describe("OP-021 — der logische Andockpunkt importierter Kanten", () => {
     });
   });
 
-  it("lässt parallele Geraden ohne Schnittpunkt in Ruhe", () => {
-    // Die Rechnung darf für eine Kante, die genau auf der Mittellinie läuft,
-    // keinen erfundenen Punkt liefern — `undefined` ist die richtige Antwort,
-    // und der Aufrufer fällt dann auf den gezeichneten Punkt zurück.
+  it("leaves parallel lines without an intersection alone", () => {
+    // For an edge running exactly on the centre line, the calculation must
+    // not return an invented point — `undefined` is the right answer, and the
+    // caller then falls back to the drawn point.
     expect(
       lineIntersect(
         { x: 0, y: 0 },
@@ -197,25 +196,25 @@ describe("OP-021 — der logische Andockpunkt importierter Kanten", () => {
   });
 });
 
-describe("OP-039 — senkrechte Pools", () => {
-  it("erkennt die Leserichtung am Pool und nicht am Element", async () => {
+describe("OP-039 — vertical pools", () => {
+  it("detects the reading direction from the pool, not from the element", async () => {
     const session = await openSession(corpus("synth-vertical-pool-lanes"));
     expect(isDirectionHorizontal(session.shape("Task_Pruefen"))).toBe(false);
     expect(isDirectionHorizontal(session.shape("Task_Einreichen"))).toBe(false);
     session.destroy();
   });
 
-  it("hält einen reinen Prozess ohne Pool waagerecht", async () => {
+  it("keeps a plain process without a pool horizontal", async () => {
     const session = await openSession(corpus("repo-prd-sales-with-gateway"));
     expect(isDirectionHorizontal(session.shape("Task_qualify"))).toBe(true);
     session.destroy();
   });
 
-  it("tauscht die Achsen der Tabelle in einem senkrechten Pool", async () => {
-    // Gegenprobe: in `manhattanOptions` `VERTICAL_LAYOUTS` durch
-    // `HORIZONTAL_LAYOUTS` ersetzen — alle drei Erwartungen kippen auf ihre
-    // waagerechten Gegenstücke, und das Diagramm bekäme Kanten quer zu seiner
-    // eigenen Leserichtung.
+  it("swaps the table's axes in a vertical pool", async () => {
+    // Counter-check: in `manhattanOptions` replace `VERTICAL_LAYOUTS` with
+    // `HORIZONTAL_LAYOUTS` — all three expectations flip to their horizontal
+    // counterparts, and the diagram would get edges running across its own
+    // reading direction.
     const session = await openSession(corpus("synth-vertical-pool-lanes"));
     const plain = session.connection("Flow_V1") as unknown as BpmnConnection;
     const toGateway = session.connection(
@@ -230,10 +229,10 @@ describe("OP-039 — senkrechte Pools", () => {
     session.destroy();
   });
 
-  it("führt einen Nachrichtenfluss zwischen senkrechten Pools waagerecht", async () => {
-    // Der Nachrichtenfluss soll die Poolgrenze im rechten Winkel schneiden.
-    // Bei senkrechten Pools ist die Grenze senkrecht, die Kante also
-    // waagerecht — das Gegenteil des waagerechten Falls.
+  it("routes a message flow between vertical pools horizontally", async () => {
+    // The message flow should cross the pool boundary at a right angle.
+    // With vertical pools the boundary is vertical, so the edge is
+    // horizontal — the opposite of the horizontal case.
     const session = await openSession(corpus("synth-vertical-pool-lanes"));
     const message = session.connection(
       "MessageFlow_V1",
@@ -242,34 +241,34 @@ describe("OP-039 — senkrechte Pools", () => {
     session.destroy();
   });
 
-  it("führt eine Kante aus einem seitlich angehefteten Boundary Event waagerecht heraus", async () => {
-    // `Boundary_Frist` sitzt mittig auf der **rechten** Kante von
-    // `Task_Pruefen` (257…293 × 282…318 an 175…275 × 260…340). Die Kante muss
-    // nach rechts heraus, sonst liefe sie durch ihren eigenen Wirt.
+  it("routes an edge horizontally out of a boundary event attached at the side", async () => {
+    // `Boundary_Frist` sits centred on the **right** edge of `Task_Pruefen`
+    // (257…293 × 282…318 on 175…275 × 260…340). The edge must leave to the
+    // right, otherwise it would run through its own host.
     const session = await openSession(corpus("synth-vertical-pool-lanes"));
     const escape = session.connection("Flow_V5") as unknown as BpmnConnection;
     expect(preferredLayouts(escape)[0]?.startsWith("r:")).toBe(true);
     session.destroy();
   });
 
-  it("überlebt eine Bearbeitung im senkrechten Pool mit allen Invarianten", async () => {
-    // Der eigentliche Zweck des neuen Korpusdokuments: bis hierher lief keine
-    // einzige Operation dieser Schicht jemals gegen einen senkrechten Pool.
+  it("survives an edit in a vertical pool with all invariants", async () => {
+    // The actual purpose of the new corpus document: until now not a single
+    // operation of this layer had ever run against a vertical pool.
     const session = await openSession(corpus("synth-vertical-pool-lanes"));
     session.modeling.moveElements([session.shape("Task_Bescheiden")] as never, {
       x: 0,
       y: 40,
     });
-    session.assertInvariants("nach dem Verschieben im senkrechten Pool");
+    session.assertInvariants("after the move in the vertical pool");
     session.modeling.moveElements([session.shape("Task_Pruefen")] as never, {
       x: 20,
       y: -20,
     });
-    session.assertInvariants("nach dem Verschieben mit Anhefter");
+    session.assertInvariants("after the move with attacher");
     session.commandStack.undo();
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.commandStack.undo();
-    session.assertInvariants("nach dem zweiten Undo");
+    session.assertInvariants("after the second undo");
     session.destroy();
   });
 });

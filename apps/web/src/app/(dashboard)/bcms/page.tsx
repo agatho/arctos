@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -52,14 +53,14 @@ interface BcmsDashboardBundle {
 
 function BcmsDashboardInner() {
   const t = useTranslations("bcms");
-  const { formatDateTime } = useDateFormat();
+  const { formatDateTime, formatDay } = useDateFormat();
   const router = useRouter();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Abrufe liefen immer
-  // zusammen und werden zusammen gelesen — daher eine Abfrage mit einem
-  // Objekt. Die Aktualisieren-Schaltfläche hängt an `isFetching`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four fetches always ran
+  // together and are read together — hence one query with one
+  // object. The refresh button hangs off `isFetching`.
   const {
     data: bundle,
     isPending: loading,
@@ -94,9 +95,9 @@ function BcmsDashboardInner() {
 
       // Fetch BC risk stats
       try {
-        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ alle vier
-        // Zähler standen auf 0. Eine BCMS-Kachel, die „0 kritische Szenarien"
-        // zeigt, ist eine Aussage über das Notfallmanagement, kein Ladefehler.
+        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ all four
+        // counters were at 0. A BCMS tile showing "0 critical scenarios"
+        // is a statement about business continuity management, not a load error.
         const scenarios = await fetchAllPages<{
           riskScore?: number | null;
           ermRiskId?: string | null;
@@ -123,7 +124,7 @@ function BcmsDashboardInner() {
           syncedToErm,
         };
       } catch (err) {
-        console.error("bcms: Krisenszenarien nicht geladen", err);
+        console.error("bcms: crisis scenarios not loaded", err);
       }
 
       return { dashboard, activeCrises, upcomingExercises, bcRiskStats };
@@ -186,7 +187,8 @@ function BcmsDashboardInner() {
                 {t("crisis.activatedAt")}:{" "}
                 {crisis.activatedAt ? formatDateTime(crisis.activatedAt) : "-"}
                 {" | "}
-                {t("crisis.severity")}: {crisis.severity.replace(/_/g, " ")}
+                {t("crisis.severity")}:{" "}
+                {enumLabel(t, "crisis.severities", crisis.severity)}
               </p>
             </Link>
           ))}
@@ -285,7 +287,7 @@ function BcmsDashboardInner() {
                     </span>
                   </div>
                   <span className="text-xs text-gray-500 shrink-0 ml-2">
-                    {ex.plannedDate}
+                    {formatDay(ex.plannedDate)}
                   </span>
                 </Link>
               ))}
@@ -299,13 +301,13 @@ function BcmsDashboardInner() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
                 <Shield className="h-4 w-4 text-blue-600" />
-                BC-Risiken
+                {t("riskBridge.title")}
               </h2>
               <Link
                 href="/bcms/crisis"
                 className="text-sm text-blue-600 hover:text-blue-800"
               >
-                Krisenszenarien
+                {t("crisis.scenarios")}
               </Link>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -313,32 +315,38 @@ function BcmsDashboardInner() {
                 <p className="text-2xl font-bold text-red-700">
                   {bcRiskStats.critical}
                 </p>
-                <p className="text-xs text-red-600">Kritisch</p>
+                <p className="text-xs text-red-600">
+                  {t("riskBridge.critical")}
+                </p>
               </div>
               <div className="rounded-lg bg-orange-50 border border-orange-200 p-3 text-center">
                 <p className="text-2xl font-bold text-orange-700">
                   {bcRiskStats.high}
                 </p>
-                <p className="text-xs text-orange-600">Hoch</p>
+                <p className="text-xs text-orange-600">
+                  {t("riskBridge.high")}
+                </p>
               </div>
               <div className="rounded-lg bg-yellow-50 border border-yellow-200 p-3 text-center">
                 <p className="text-2xl font-bold text-yellow-700">
                   {bcRiskStats.medium}
                 </p>
-                <p className="text-xs text-yellow-600">Mittel</p>
+                <p className="text-xs text-yellow-600">
+                  {t("riskBridge.medium")}
+                </p>
               </div>
               <div className="rounded-lg bg-green-50 border border-green-200 p-3 text-center">
                 <p className="text-2xl font-bold text-green-700">
                   {bcRiskStats.low}
                 </p>
-                <p className="text-xs text-green-600">Niedrig</p>
+                <p className="text-xs text-green-600">{t("riskBridge.low")}</p>
               </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-center">
                 <p className="text-2xl font-bold text-blue-700">
                   {bcRiskStats.syncedToErm}
                 </p>
                 <p className="text-xs text-blue-600 flex items-center justify-center gap-1">
-                  <ArrowRight size={10} /> Im ERM
+                  <ArrowRight size={10} /> {t("riskBridge.inErm")}
                 </p>
               </div>
             </div>
@@ -439,6 +447,7 @@ function NavCard({
 }
 
 function ExerciseTypeBadge({ type }: { type: string }) {
+  const t = useTranslations("bcms");
   const colors: Record<string, string> = {
     tabletop: "bg-blue-100 text-blue-900",
     walkthrough: "bg-green-100 text-green-900",
@@ -450,7 +459,7 @@ function ExerciseTypeBadge({ type }: { type: string }) {
       variant="outline"
       className={`${colors[type] ?? "bg-gray-100 text-gray-600"} text-[10px]`}
     >
-      {type.replace(/_/g, " ")}
+      {enumLabel(t, "exercise.type", type)}
     </Badge>
   );
 }

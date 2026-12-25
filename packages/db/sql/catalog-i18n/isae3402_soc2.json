@@ -1,0 +1,260 @@
+{
+  "source": "isae3402_soc2",
+  "entries": [
+    {
+      "code": "CC",
+      "name_de": "Allgemeine Kriterien (Sicherheit)",
+      "description_de": "Grundlegende Sicherheitskriterien, die für alle SOC-2-Prüfungen gelten; gegliedert in neun Serien vom Kontrollumfeld bis zum Änderungsmanagement."
+    },
+    {
+      "code": "CC1",
+      "name_de": "Kontrollumfeld",
+      "description_de": "Kriterien zu Standards, Prozessen und Strukturen, auf denen die interne Kontrolle in der gesamten Organisation aufbaut."
+    },
+    {
+      "code": "CC2",
+      "name_de": "Kommunikation und Information",
+      "description_de": "Kriterien zur internen und externen Weitergabe der Informationen, die für das Funktionieren der internen Kontrolle nötig sind."
+    },
+    {
+      "code": "CC3",
+      "name_de": "Risikobeurteilung",
+      "description_de": "Kriterien zum Verfahren, mit dem Risiken für die Zielerreichung erkannt und beurteilt werden."
+    },
+    {
+      "code": "CC4",
+      "name_de": "Überwachungsaktivitäten",
+      "description_de": "Kriterien zu laufenden und gesonderten Beurteilungen, mit denen festgestellt wird, ob die Komponenten der internen Kontrolle vorhanden sind und funktionieren."
+    },
+    {
+      "code": "CC5",
+      "name_de": "Kontrollaktivitäten",
+      "description_de": "Kriterien zu Maßnahmen aus Richtlinien und Verfahren, die sicherstellen, dass Vorgaben der Geschäftsleitung zur Risikominderung umgesetzt werden."
+    },
+    {
+      "code": "CC6",
+      "name_de": "Logische und physische Zugangskontrollen",
+      "description_de": "Kriterien zur Beschränkung des logischen und physischen Zugangs zum System und zum Schutz vor unbefugtem Zugriff."
+    },
+    {
+      "code": "CC7",
+      "name_de": "Systembetrieb",
+      "description_de": "Kriterien zur Erkennung und Überwachung von Auffälligkeiten im Systembetrieb und zur Beurteilung, ob diese als Sicherheitsereignisse oder Sicherheitsvorfälle zu behandeln sind."
+    },
+    {
+      "code": "CC8",
+      "name_de": "Änderungsmanagement",
+      "description_de": "Kriterien zur Steuerung von Änderungen an Infrastruktur, Daten, Software und Verfahren, um das Risiko unautorisierter Änderungen zu senken."
+    },
+    {
+      "code": "CC9",
+      "name_de": "Risikominderung",
+      "description_de": "Kriterien zur Auswahl und Entwicklung risikomindernder Maßnahmen, einschließlich Kontrollen gegenüber Dienstleistern und Geschäftspartnern."
+    },
+    {
+      "code": "A",
+      "name_de": "Verfügbarkeit",
+      "description_de": "Das System steht für Betrieb und Nutzung im zugesagten oder vereinbarten Umfang zur Verfügung."
+    },
+    {
+      "code": "A1",
+      "name_de": "Systemverfügbarkeit",
+      "description_de": "Die Organisation pflegt, überwacht und beurteilt die aktuelle Verarbeitungskapazität und Auslastung der Systemkomponenten, um den Kapazitätsbedarf zu steuern und bei Bedarf zusätzliche Kapazität bereitzustellen."
+    },
+    {
+      "code": "PI",
+      "name_de": "Verarbeitungsintegrität",
+      "description_de": "Die Systemverarbeitung erfolgt vollständig, gültig, richtig, zeitgerecht und autorisiert, sodass die Ziele der Organisation erreicht werden."
+    },
+    {
+      "code": "PI1",
+      "name_de": "Vollständigkeit, Richtigkeit und Zeitnähe der Verarbeitung",
+      "description_de": "Die Organisation regelt die Systemverarbeitung durch Richtlinien und Verfahren, damit Eingaben, Verarbeitung und Ausgaben vollständig, richtig, zeitgerecht und autorisiert sind."
+    },
+    {
+      "code": "C",
+      "name_de": "Vertraulichkeit",
+      "description_de": "Als vertraulich eingestufte Informationen werden im zugesagten oder vereinbarten Umfang geschützt."
+    },
+    {
+      "code": "C1",
+      "name_de": "Schutz vertraulicher Informationen",
+      "description_de": "Die Organisation erkennt und verwaltet vertrauliche Informationen so, dass ihre Vertraulichkeitsziele erreicht werden."
+    },
+    {
+      "code": "P",
+      "name_de": "Datenschutz",
+      "description_de": "Personenbezogene Daten werden so erhoben, genutzt, aufbewahrt, offengelegt und entsorgt, dass die Ziele der Organisation erreicht werden."
+    },
+    {
+      "code": "P1",
+      "name_de": "Information über Datenschutzpraktiken",
+      "description_de": "Die Organisation informiert betroffene Personen über ihre Datenschutzpraktiken, um ihre Datenschutzziele zu erreichen."
+    },
+    {
+      "code": "P2",
+      "name_de": "Wahlmöglichkeiten und Einwilligung",
+      "description_de": "Die Organisation informiert über Wahlmöglichkeiten bei Erhebung, Nutzung, Aufbewahrung, Offenlegung und Entsorgung personenbezogener Daten und holt Einwilligungen ein."
+    },
+    {
+      "code": "P3",
+      "name_de": "Erhebung",
+      "description_de": "Die Organisation erhebt personenbezogene Daten nur für die in der Datenschutzinformation genannten Zwecke."
+    },
+    {
+      "code": "P4",
+      "name_de": "Nutzung, Aufbewahrung und Entsorgung",
+      "description_de": "Die Organisation beschränkt Nutzung und Aufbewahrung personenbezogener Daten auf die mitgeteilten Zwecke und entsorgt sie, sobald sie nicht mehr benötigt werden."
+    },
+    {
+      "code": "P5",
+      "name_de": "Auskunft und Berichtigung",
+      "description_de": "Die Organisation ermöglicht betroffenen Personen den Zugang zu ihren personenbezogenen Daten zur Einsicht und Berichtigung, einschließlich eines Verfahrens zur Einholung der Zustimmung zu Änderungen."
+    },
+    {
+      "code": "P6",
+      "name_de": "Offenlegung und Benachrichtigung",
+      "description_de": "Die Organisation gibt personenbezogene Daten nur mit Einwilligung der betroffenen Person an Dritte weiter und benachrichtigt Betroffene über Vorfälle und Datenschutzverletzungen."
+    },
+    {
+      "code": "P7",
+      "name_de": "Datenqualität",
+      "description_de": "Die Organisation erhebt und pflegt richtige, aktuelle, vollständige und relevante personenbezogene Daten, um ihre Datenschutzziele zu erreichen."
+    },
+    {
+      "code": "P8",
+      "name_de": "Überwachung und Durchsetzung",
+      "description_de": "Die Organisation überwacht die Einhaltung ihrer Datenschutzrichtlinien und -verfahren und verfügt über Verfahren für datenschutzbezogene Beschwerden und Streitfälle."
+    },
+    {
+      "code": "CC1.1",
+      "name_de": "COSO-Prinzip 1: Bekenntnis zu Integrität und ethischen Werten",
+      "description_de": "Die Organisation zeigt, dass sie sich Integrität und ethischen Werten verpflichtet fühlt."
+    },
+    {
+      "code": "CC1.2",
+      "name_de": "COSO-Prinzip 2: Wahrnehmung der Aufsichtsverantwortung",
+      "description_de": "Das Aufsichtsorgan ist von der Geschäftsleitung unabhängig und nimmt seine Überwachungsaufgabe wahr."
+    },
+    {
+      "code": "CC1.3",
+      "name_de": "COSO-Prinzip 3: Festlegung von Strukturen, Befugnissen und Verantwortlichkeiten",
+      "description_de": "Die Geschäftsleitung schafft Strukturen und Berichtswege und legt angemessene Befugnisse und Verantwortlichkeiten fest."
+    },
+    {
+      "code": "CC1.4",
+      "name_de": "COSO-Prinzip 4: Bekenntnis zu fachlicher Kompetenz",
+      "description_de": "Die Organisation zeigt ihr Engagement, kompetente Mitarbeitende zu gewinnen, zu entwickeln und zu halten."
+    },
+    {
+      "code": "CC1.5",
+      "name_de": "COSO-Prinzip 5: Durchsetzung der Verantwortlichkeit",
+      "description_de": "Die Organisation zieht Personen für ihre Aufgaben im Rahmen der internen Kontrolle zur Verantwortung."
+    },
+    {
+      "code": "CC2.1",
+      "name_de": "COSO-Prinzip 13: Nutzung relevanter Informationen",
+      "description_de": "Die Organisation beschafft oder erzeugt relevante, qualitativ hochwertige Informationen und nutzt sie zur Unterstützung der internen Kontrolle."
+    },
+    {
+      "code": "CC2.2",
+      "name_de": "COSO-Prinzip 14: Interne Kommunikation",
+      "description_de": "Die Organisation kommuniziert intern die nötigen Informationen, einschließlich Zielen und Verantwortlichkeiten für die interne Kontrolle."
+    },
+    {
+      "code": "CC2.3",
+      "name_de": "COSO-Prinzip 15: Externe Kommunikation",
+      "description_de": "Die Organisation tauscht sich mit externen Parteien über Sachverhalte aus, die das Funktionieren der internen Kontrolle betreffen."
+    },
+    {
+      "code": "CC3.1",
+      "name_de": "COSO-Prinzip 6: Festlegung geeigneter Ziele",
+      "description_de": "Die Organisation formuliert ihre Ziele so klar, dass Risiken erkannt und beurteilt werden können."
+    },
+    {
+      "code": "CC3.2",
+      "name_de": "COSO-Prinzip 7: Identifikation und Analyse von Risiken",
+      "description_de": "Die Organisation erkennt Risiken für ihre Zielerreichung und analysiert sie als Grundlage für deren Steuerung."
+    },
+    {
+      "code": "CC3.3",
+      "name_de": "COSO-Prinzip 8: Beurteilung von Betrugsrisiken",
+      "description_de": "Die Organisation bezieht bei der Risikobeurteilung die Möglichkeit von Betrug (Fraud) mit ein."
+    },
+    {
+      "code": "CC3.4",
+      "name_de": "COSO-Prinzip 9: Identifikation und Analyse wesentlicher Veränderungen",
+      "description_de": "Die Organisation erkennt und beurteilt Veränderungen, die das interne Kontrollsystem erheblich beeinflussen könnten."
+    },
+    {
+      "code": "CC4.1",
+      "name_de": "COSO-Prinzip 16: Laufende und gesonderte Beurteilungen",
+      "description_de": "Die Organisation wählt laufende und/oder gesonderte Beurteilungen aus, entwickelt und führt sie durch, um festzustellen, ob die Komponenten der internen Kontrolle vorhanden sind und funktionieren."
+    },
+    {
+      "code": "CC4.2",
+      "name_de": "COSO-Prinzip 17: Beurteilung und Kommunikation von Mängeln",
+      "description_de": "Die Organisation bewertet Mängel der internen Kontrolle und meldet sie zeitnah an die für Korrekturmaßnahmen Verantwortlichen."
+    },
+    {
+      "code": "CC5.1",
+      "name_de": "COSO-Prinzip 10: Auswahl und Entwicklung von Kontrollaktivitäten",
+      "description_de": "Die Organisation wählt Kontrollaktivitäten aus und entwickelt sie, die zur Minderung von Risiken für die Zielerreichung beitragen."
+    },
+    {
+      "code": "CC5.2",
+      "name_de": "COSO-Prinzip 11: Auswahl und Entwicklung genereller IT-Kontrollen",
+      "description_de": "Die Organisation wählt generelle Kontrollaktivitäten für die eingesetzte Technologie aus und entwickelt sie, um die Zielerreichung zu unterstützen."
+    },
+    {
+      "code": "CC5.3",
+      "name_de": "COSO-Prinzip 12: Umsetzung durch Richtlinien und Verfahren",
+      "description_de": "Die Organisation setzt Kontrollaktivitäten über Richtlinien, die Erwartungen festlegen, und Verfahren, die diese Richtlinien umsetzen, in die Praxis um."
+    },
+    {
+      "code": "A1.1",
+      "name_de": "Aktuelle Verarbeitungskapazität",
+      "description_de": "Die Organisation pflegt, überwacht und beurteilt die aktuelle Verarbeitungskapazität und Auslastung der Systemkomponenten, um den Kapazitätsbedarf zu steuern."
+    },
+    {
+      "code": "A1.2",
+      "name_de": "Umgebungsschutz",
+      "description_de": "Die Organisation genehmigt, gestaltet, entwickelt oder beschafft, implementiert, betreibt, pflegt und überwacht Schutzeinrichtungen gegen Umgebungseinflüsse, Software, Datensicherungsprozesse und Wiederherstellungsinfrastruktur."
+    },
+    {
+      "code": "A1.3",
+      "name_de": "Wiederherstellungstests",
+      "description_de": "Die Organisation testet die Verfahren des Wiederherstellungsplans, die die Systemwiederherstellung unterstützen."
+    },
+    {
+      "code": "PI1.1",
+      "name_de": "Eingabeverarbeitung",
+      "description_de": "Die Organisation regelt durch Richtlinien und Verfahren die Vollständigkeit, Richtigkeit und Zeitnähe von Eingaben."
+    },
+    {
+      "code": "PI1.2",
+      "name_de": "Systemverarbeitung",
+      "description_de": "Die Organisation stellt durch Richtlinien und Verfahren sicher, dass die Verarbeitung vollständig, gültig, richtig, zeitgerecht und autorisiert erfolgt."
+    },
+    {
+      "code": "PI1.3",
+      "name_de": "Ausgabeverarbeitung",
+      "description_de": "Die Organisation stellt durch Richtlinien und Verfahren die Vollständigkeit, Richtigkeit und Zeitnähe von Ausgaben sicher."
+    },
+    {
+      "code": "PI1.4",
+      "name_de": "Fehler- und Ausnahmebehandlung",
+      "description_de": "Die Organisation regelt durch Richtlinien und Verfahren, wie Fehler und Ausnahmen definiert, erkannt und behandelt werden."
+    },
+    {
+      "code": "C1.1",
+      "name_de": "Identifikation vertraulicher Informationen",
+      "description_de": "Die Organisation erkennt und verwaltet vertrauliche Informationen und legt deren Aufbewahrungsfrist fest."
+    },
+    {
+      "code": "C1.2",
+      "name_de": "Entsorgung vertraulicher Informationen",
+      "description_de": "Die Organisation entsorgt vertrauliche Informationen so, dass ihre Vertraulichkeitsziele erreicht werden."
+    }
+  ]
+}

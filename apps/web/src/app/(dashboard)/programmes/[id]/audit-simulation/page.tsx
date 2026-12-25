@@ -1,7 +1,11 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `auditAdvanced.auditSimulationPage` now.
+
 import { use, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +21,8 @@ import {
   CheckCircle2,
   PlayCircle,
 } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface Finding {
   severity: "major" | "minor" | "observation" | "ofi";
@@ -55,14 +61,13 @@ const SEVERITY_COLORS = {
   ofi: "text-purple-700 bg-purple-50 border-purple-200",
 };
 
-const READINESS_BADGE = {
-  READY_FOR_STAGE_1: { label: "Bereit für Stage-1", color: "bg-emerald-600" },
-  READY_AFTER_REMEDIATION: {
-    label: "Bereit nach Behebung",
-    color: "bg-amber-500",
-  },
-  NOT_READY: { label: "Nicht bereit", color: "bg-red-600" },
+const READINESS_COLORS = {
+  READY_FOR_STAGE_1: "bg-emerald-600",
+  READY_AFTER_REMEDIATION: "bg-amber-500",
+  NOT_READY: "bg-red-600",
 };
+
+const SEVERITIES = ["major", "minor", "observation", "ofi"];
 
 export default function AuditSimulationPage({
   params,
@@ -70,35 +75,39 @@ export default function AuditSimulationPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const t = useTranslations("auditAdvanced.auditSimulationPage");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-497] The findings are worded on the server in this language.
+  const locale = useLocale();
+  const severityLabel = (v: string) =>
+    SEVERITIES.includes(v) ? t(`severity.${v}`) : v;
 
-  // [Welle 7a · OP-080] Die Ladefunktion stand in `useCallback` und in den
-  // Abhaengigkeiten des Effekts.
+  // [Wave 7a · OP-080] The loading function was in `useCallback` and in the
+  // effect's dependencies.
   //
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft wie
-  // vorher; der Fehlertext kommt aus dem Fehlerzustand der Abfrage. Der
-  // Knopf „Erneut simulieren" ist ein erneuter Abruf, deshalb `isFetching`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws as
+  // before; the error text comes from the query's error state. The
+  // "Re-run simulation" button is a refetch, hence `isFetching`.
   const {
     data = null,
     isFetching: loading,
     error: queryError,
     refetch,
   } = useQuery<AuditData | null>({
-    queryKey: ["programmes", "journeys", id, "synthetic-audit"],
+    queryKey: ["programmes", "journeys", id, "synthetic-audit", locale],
     queryFn: async () => {
       const r = await fetch(
-        `/api/v1/programmes/journeys/${id}/synthetic-audit`,
+        `/api/v1/programmes/journeys/${id}/synthetic-audit?lang=${encodeURIComponent(locale)}`,
       );
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       return (j.data ?? null) as AuditData | null;
     },
   });
   const error: string | null = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : String(queryError)
+    ? apiErrorMessage(queryError, t("loadError"))
     : null;
 
   const runAudit = useCallback(async () => {
@@ -113,16 +122,13 @@ export default function AuditSimulationPage({
           className="inline-flex items-center gap-1 text-sm text-slate-500 hover:underline"
         >
           <ArrowLeft className="size-4" />
-          Zurück zum Cockpit
+          {t("backToCockpit")}
         </Link>
         <header className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">Synthetic-Auditor</h1>
+            <h1 className="text-2xl font-semibold">{t("title")}</h1>
             <p className="mt-1 text-sm text-slate-500 max-w-3xl">
-              Simuliert einen Stage-1-Audit-Pass und identifiziert
-              wahrscheinliche Findings basierend auf der aktuellen
-              Journey-Struktur. Prüft Belege, Ownership, Meilensteine,
-              Konsistenz, Pacing.
+              {t("description")}
             </p>
           </div>
           <Button onClick={runAudit} disabled={loading}>
@@ -131,13 +137,13 @@ export default function AuditSimulationPage({
             ) : (
               <PlayCircle className="mr-2 size-4" />
             )}
-            Erneut simulieren
+            {t("rerun")}
           </Button>
         </header>
 
         {error && (
           <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
+            {t("loadError", { message: error })}
           </div>
         )}
 
@@ -148,12 +154,12 @@ export default function AuditSimulationPage({
               <CardContent className="flex items-center justify-between py-6">
                 <div>
                   <div className="text-xs uppercase text-slate-500">
-                    Audit-Readiness
+                    {t("readinessLabel")}
                   </div>
                   <div
-                    className={`mt-1 inline-block rounded-full px-3 py-1 text-sm font-semibold text-white ${READINESS_BADGE[data.summary.auditReadiness].color}`}
+                    className={`mt-1 inline-block rounded-full px-3 py-1 text-sm font-semibold text-white ${READINESS_COLORS[data.summary.auditReadiness]}`}
                   >
-                    {READINESS_BADGE[data.summary.auditReadiness].label}
+                    {t(`readiness.${data.summary.auditReadiness}`)}
                   </div>
                 </div>
                 <div className="grid grid-cols-4 gap-6 text-center">
@@ -161,25 +167,33 @@ export default function AuditSimulationPage({
                     <div className="text-3xl font-semibold text-red-700">
                       {data.summary.major}
                     </div>
-                    <div className="text-xs text-slate-500">Major NCs</div>
+                    <div className="text-xs text-slate-500">
+                      {t("summary.major")}
+                    </div>
                   </div>
                   <div>
                     <div className="text-3xl font-semibold text-amber-700">
                       {data.summary.minor}
                     </div>
-                    <div className="text-xs text-slate-500">Minor NCs</div>
+                    <div className="text-xs text-slate-500">
+                      {t("summary.minor")}
+                    </div>
                   </div>
                   <div>
                     <div className="text-3xl font-semibold text-blue-700">
                       {data.summary.observation}
                     </div>
-                    <div className="text-xs text-slate-500">Observations</div>
+                    <div className="text-xs text-slate-500">
+                      {t("summary.observation")}
+                    </div>
                   </div>
                   <div>
                     <div className="text-3xl font-semibold text-purple-700">
                       {data.summary.ofi}
                     </div>
-                    <div className="text-xs text-slate-500">OFIs</div>
+                    <div className="text-xs text-slate-500">
+                      {t("summary.ofi")}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -191,11 +205,10 @@ export default function AuditSimulationPage({
                   <CheckCircle2 className="size-12 text-emerald-600" />
                   <div>
                     <div className="text-lg font-semibold">
-                      Keine Findings identifiziert
+                      {t("noFindings.title")}
                     </div>
                     <div className="text-sm text-slate-500">
-                      Journey ist nach aktuellen Heuristiken bereit für
-                      Stage-1-Audit.
+                      {t("noFindings.description")}
                     </div>
                   </div>
                 </CardContent>
@@ -203,7 +216,9 @@ export default function AuditSimulationPage({
             ) : (
               <Card>
                 <CardHeader>
-                  <CardTitle>Findings ({data.findings.length})</CardTitle>
+                  <CardTitle>
+                    {t("findingsTitle", { count: data.findings.length })}
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {data.findings.map((f, i) => {
@@ -221,10 +236,10 @@ export default function AuditSimulationPage({
                                 variant="outline"
                                 className="text-xs uppercase"
                               >
-                                {f.severity}
+                                {severityLabel(f.severity)}
                               </Badge>
                               <Badge variant="outline" className="text-xs">
-                                {f.category}
+                                {enumLabel(t, "category", f.category)}
                               </Badge>
                               {f.stepCode && (
                                 <Badge
@@ -238,14 +253,15 @@ export default function AuditSimulationPage({
                             <h3 className="mt-1 font-semibold">{f.title}</h3>
                             <p className="mt-1 text-sm">{f.description}</p>
                             <p className="mt-2 text-sm">
-                              <strong>Empfehlung:</strong> {f.recommendation}
+                              <strong>{t("recommendation")}</strong>{" "}
+                              {f.recommendation}
                             </p>
                             {f.stepId && (
                               <Link
                                 href={`/programmes/${id}/steps/${f.stepId}`}
                                 className="mt-2 inline-block text-xs underline"
                               >
-                                Schritt öffnen →
+                                {t("openStep")}
                               </Link>
                             )}
                           </div>
@@ -258,7 +274,7 @@ export default function AuditSimulationPage({
             )}
 
             <p className="text-xs text-slate-500">
-              Generiert: {data.generatedAt}
+              {t("generatedAt", { date: data.generatedAt })}
             </p>
           </>
         )}

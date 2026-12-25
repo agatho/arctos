@@ -3,6 +3,10 @@
 
 import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { outputTranslator } from "@/lib/output-i18n";
+import deCommon from "../../../messages/de/common.json";
+import enCommon from "../../../messages/en/common.json";
 
 // ─── Styles ───────────────────────────────────────────────────
 
@@ -134,37 +138,27 @@ interface ManagementSummaryProps {
 
 // ─── Localization ─────────────────────────────────────────────
 
+// [OP-532] Texts live in `serverOutput.reports.ermSummary`
+// (messages/{de,en}/server-output.json).
 function t(key: string, lang: "de" | "en"): string {
-  const translations: Record<string, Record<string, string>> = {
-    title: {
-      de: "ERM Management-Zusammenfassung",
-      en: "ERM Management Summary",
-    },
-    period: { de: "Berichtszeitraum", en: "Reporting Period" },
-    generated: { de: "Erstellt am", en: "Generated on" },
-    by: { de: "von", en: "by" },
-    keyFigures: { de: "Kennzahlen", en: "Key Figures" },
-    totalRisks: { de: "Gesamtrisiken", en: "Total Risks" },
-    newRisks: { de: "Neue Risiken", en: "New Risks" },
-    topRisks: { de: "Top 10 Risiken", en: "Top 10 Risks" },
-    rank: { de: "Rang", en: "Rank" },
-    riskTitle: { de: "Risikotitel", en: "Risk Title" },
-    category: { de: "Kategorie", en: "Category" },
-    inherent: { de: "Brutto", en: "Inherent" },
-    residual: { de: "Netto", en: "Residual" },
-    riskValue: { de: "Risikowert", en: "Risk Value" },
-    measures: { de: "Massnahmen nach Status", en: "Measures by Status" },
-    distribution: {
-      de: "Risikoverteilung nach Kategorie",
-      en: "Risk Distribution by Category",
-    },
-    valueDistribution: {
-      de: "Risikobewertungsverteilung",
-      en: "Risk Value Distribution",
-    },
-    page: { de: "Seite", en: "Page" },
-  };
-  return translations[key]?.[lang] ?? key;
+  const tr = outputTranslator(lang, "serverOutput.reports.ermSummary");
+  return tr.has(key) ? tr(key) : key;
+}
+
+// [OP-496] Stored values (risk category, treatment status) are printed with
+// their catalogue label in the report language; an unknown value is printed
+// as stored.
+const VALUE_CATALOGUES = { de: deCommon, en: enCommon };
+
+function valueLabel(
+  group: "riskCategory" | "treatmentStatus",
+  value: string,
+  lang: "de" | "en",
+): string {
+  const catalogue = VALUE_CATALOGUES[lang];
+  const labels: Record<string, string> =
+    group === "riskCategory" ? catalogue.risk.category : catalogue.enums.status;
+  return labels[value] ?? value;
 }
 
 // ─── Document Component ───────────────────────────────────────
@@ -189,11 +183,12 @@ export function ERMManagementSummaryPDF({
             {t("title", lang)}
           </Text>
           <Text style={{ fontSize: 14, marginTop: 12, color: "#6b7280" }}>
-            {t("period", lang)}: {data.period.start} - {data.period.end}
+            {t("period", lang)}: {formatDate(data.period.start, lang)} -{" "}
+            {formatDate(data.period.end, lang)}
           </Text>
           <Text style={{ fontSize: 10, marginTop: 20, color: "#9ca3af" }}>
-            {t("generated", lang)}: {data.generatedAt} {t("by", lang)}{" "}
-            {data.generatedBy}
+            {t("generated", lang)}: {formatDateTime(data.generatedAt, lang)}{" "}
+            {t("by", lang)} {data.generatedBy}
           </Text>
         </View>
         <View style={styles.footer}>
@@ -261,7 +256,9 @@ export function ERMManagementSummaryPDF({
             <View key={risk.id} style={styles.tableRow}>
               <Text style={[styles.tableCell, { flex: 0.5 }]}>{idx + 1}</Text>
               <Text style={[styles.tableCell, { flex: 3 }]}>{risk.title}</Text>
-              <Text style={styles.tableCell}>{risk.riskCategory}</Text>
+              <Text style={styles.tableCell}>
+                {valueLabel("riskCategory", risk.riskCategory, lang)}
+              </Text>
               <Text style={styles.tableCell}>
                 {risk.riskScoreInherent ?? "-"}
               </Text>
@@ -287,12 +284,16 @@ export function ERMManagementSummaryPDF({
 
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableCellBold, { flex: 2 }]}>Status</Text>
-            <Text style={styles.tableCellBold}>Count</Text>
+            <Text style={[styles.tableCellBold, { flex: 2 }]}>
+              {t("status", lang)}
+            </Text>
+            <Text style={styles.tableCellBold}>{t("count", lang)}</Text>
           </View>
           {data.treatmentSummary.map((item) => (
             <View key={item.status} style={styles.tableRow}>
-              <Text style={[styles.tableCell, { flex: 2 }]}>{item.status}</Text>
+              <Text style={[styles.tableCell, { flex: 2 }]}>
+                {valueLabel("treatmentStatus", item.status, lang)}
+              </Text>
               <Text style={styles.tableCell}>{item.count}</Text>
             </View>
           ))}
@@ -315,12 +316,12 @@ export function ERMManagementSummaryPDF({
             <Text style={[styles.tableCellBold, { flex: 2 }]}>
               {t("category", lang)}
             </Text>
-            <Text style={styles.tableCellBold}>Count</Text>
+            <Text style={styles.tableCellBold}>{t("count", lang)}</Text>
           </View>
           {data.categoryDistribution.map((item) => (
             <View key={item.category} style={styles.tableRow}>
               <Text style={[styles.tableCell, { flex: 2 }]}>
-                {item.category}
+                {valueLabel("riskCategory", item.category, lang)}
               </Text>
               <Text style={styles.tableCell}>{item.count}</Text>
             </View>
@@ -330,8 +331,10 @@ export function ERMManagementSummaryPDF({
         <Text style={styles.sectionTitle}>{t("valueDistribution", lang)}</Text>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableCellBold, { flex: 2 }]}>Range</Text>
-            <Text style={styles.tableCellBold}>Count</Text>
+            <Text style={[styles.tableCellBold, { flex: 2 }]}>
+              {t("range", lang)}
+            </Text>
+            <Text style={styles.tableCellBold}>{t("count", lang)}</Text>
           </View>
           {data.valueDistribution.map((item) => (
             <View key={item.range} style={styles.tableRow}>

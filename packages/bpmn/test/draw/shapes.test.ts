@@ -22,13 +22,13 @@ import {
 } from "./helpers/render";
 
 /**
- * Ein Test je unterstütztem Elementtyp: trägt das erzeugte SVG die
- * charakteristischen Merkmale der BPMN-Notation — Form, Symbol, Marker,
- * Randstärke?
+ * One test per supported element type: does the generated SVG carry the
+ * characteristic features of the BPMN notation — shape, symbol, marker,
+ * border width?
  */
 
-describe("Ereignisse", () => {
-  it("Startereignis: einfacher Kreis mit dünnem Rand", () => {
+describe("events", () => {
+  it("start event: single circle with a thin border", () => {
     const { visual } = drawShape(
       makeShape("bpmn:StartEvent", { width: 36, height: 36 }),
     );
@@ -41,7 +41,7 @@ describe("Ereignisse", () => {
     expect(visual.querySelectorAll("circle")).toHaveLength(1);
   });
 
-  it("Endereignis: dicker Rand", () => {
+  it("end event: thick border", () => {
     const { visual } = drawShape(
       makeShape("bpmn:EndEvent", { width: 36, height: 36 }),
     );
@@ -52,7 +52,7 @@ describe("Ereignisse", () => {
     expect(outline.getAttribute("data-border")).toBe("thick");
   });
 
-  it("Terminierendes Endereignis: gefüllter Kreis als Symbol", () => {
+  it("terminate end event: filled circle as symbol", () => {
     const { visual } = drawShape(
       makeShape("bpmn:EndEvent", {
         width: 36,
@@ -69,7 +69,7 @@ describe("Ereignisse", () => {
     expect(symbol?.getAttribute("data-symbol-style")).toBe("filled");
   });
 
-  it("Eintretendes Zwischenereignis: doppelter Rand und ungefülltes Symbol", () => {
+  it("intermediate catch event: double border and unfilled symbol", () => {
     const { visual } = drawShape(
       makeShape("bpmn:IntermediateCatchEvent", {
         width: 36,
@@ -92,7 +92,7 @@ describe("Ereignisse", () => {
     ).toBe("hollow");
   });
 
-  it("Ausgelöstes Zwischenereignis: doppelter Rand und gefülltes Symbol", () => {
+  it("intermediate throw event: double border and filled symbol", () => {
     const { visual } = drawShape(
       makeShape("bpmn:IntermediateThrowEvent", {
         width: 36,
@@ -112,7 +112,7 @@ describe("Ereignisse", () => {
     ).toBe("filled");
   });
 
-  it("Randereignis, unterbrechend: doppelter durchgezogener Rand", () => {
+  it("boundary event, interrupting: double solid border", () => {
     const { visual } = drawShape(
       makeShape("bpmn:BoundaryEvent", {
         width: 36,
@@ -131,7 +131,7 @@ describe("Ereignisse", () => {
     expect(symbolNames(visual)).toContain("error");
   });
 
-  it("Randereignis, nicht unterbrechend: gestrichelte Ränder", () => {
+  it("boundary event, non-interrupting: dashed borders", () => {
     const { visual } = drawShape(
       makeShape("bpmn:BoundaryEvent", {
         width: 36,
@@ -160,28 +160,25 @@ describe("Ereignisse", () => {
     ["bpmn:ConditionalEventDefinition", "conditional"],
     ["bpmn:LinkEventDefinition", "link"],
     ["bpmn:SignalEventDefinition", "signal"],
-  ])(
-    "Ereignisdefinition %s wird als %s gezeichnet",
-    (definitionType, symbol) => {
-      const { visual } = drawShape(
-        makeShape("bpmn:IntermediateCatchEvent", {
-          width: 36,
-          height: 36,
-          businessObject: {
-            $type: "bpmn:IntermediateCatchEvent",
-            id: "x",
-            eventDefinitions: [{ $type: definitionType }],
-          },
-        }),
-      );
-      expect(symbolNames(visual)).toContain(symbol);
-      expect(
-        visual.querySelectorAll(`[data-symbol="${symbol}"] path`).length,
-      ).toBeGreaterThan(0);
-    },
-  );
+  ])("event definition %s is drawn as %s", (definitionType, symbol) => {
+    const { visual } = drawShape(
+      makeShape("bpmn:IntermediateCatchEvent", {
+        width: 36,
+        height: 36,
+        businessObject: {
+          $type: "bpmn:IntermediateCatchEvent",
+          id: "x",
+          eventDefinitions: [{ $type: definitionType }],
+        },
+      }),
+    );
+    expect(symbolNames(visual)).toContain(symbol);
+    expect(
+      visual.querySelectorAll(`[data-symbol="${symbol}"] path`).length,
+    ).toBeGreaterThan(0);
+  });
 
-  it("Mehrere Ereignisdefinitionen ergeben das Mehrfachsymbol", () => {
+  it("several event definitions yield the multiple symbol", () => {
     const { visual } = drawShape(
       makeShape("bpmn:StartEvent", {
         width: 36,
@@ -200,8 +197,8 @@ describe("Ereignisse", () => {
   });
 });
 
-describe("Aktivitäten", () => {
-  it("Aufgabe: abgerundetes Rechteck mit dünnem Rand und zentrierter Beschriftung", () => {
+describe("activities", () => {
+  it("task: rounded rectangle with a thin border and a centred label", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Task", {
         businessObject: {
@@ -227,22 +224,22 @@ describe("Aktivitäten", () => {
     ["bpmn:ManualTask", "ManualTask"],
     ["bpmn:BusinessRuleTask", "BusinessRuleTask"],
     ["bpmn:ScriptTask", "ScriptTask"],
-  ])("%s trägt sein Typsymbol oben links", (type, symbol) => {
+  ])("%s carries its type symbol top left", (type, symbol) => {
     const { visual } = drawShape(makeShape(type));
     expect(symbolNames(visual)).toContain(symbol);
 
     const group = visual.querySelector(`[data-symbol="${symbol}"]`);
     const transform = group?.getAttribute("transform") ?? "";
-    // Symbol sitzt in der oberen linken Ecke der Aktivität.
+    // The symbol sits in the top left corner of the activity.
     expect(transform).toMatch(/translate\(6 6\)/);
   });
 
-  it("Aufgabe ohne Typ trägt kein Typsymbol", () => {
+  it("task without a type carries no type symbol", () => {
     const { visual } = drawShape(makeShape("bpmn:Task"));
     expect(symbolNames(visual)).toHaveLength(0);
   });
 
-  it("CallActivity: dicker Rand", () => {
+  it("CallActivity: thick border", () => {
     const { visual } = drawShape(makeShape("bpmn:CallActivity"));
     const outline = outlineOf(visual);
     expect(strokeWidthOf(outline)).toBe(STROKE_THICK);
@@ -250,13 +247,13 @@ describe("Aktivitäten", () => {
     expect(markerNames(visual)).toContain("collapsed");
   });
 
-  it("Zugeklappter Subprozess: Pluskasten als Marker", () => {
+  it("collapsed subprocess: plus box as marker", () => {
     const { visual } = drawShape(makeShape("bpmn:SubProcess"));
     expect(markerNames(visual)).toContain("collapsed");
     expect(strokeWidthOf(outlineOf(visual))).toBe(STROKE_THIN);
   });
 
-  it("Aufgeklappter Subprozess: kein Pluskasten, Beschriftung oben", () => {
+  it("expanded subprocess: no plus box, label on top", () => {
     const { visual } = drawShape(
       makeShape("bpmn:SubProcess", {
         width: 350,
@@ -273,7 +270,7 @@ describe("Aktivitäten", () => {
     expect(textContentOf(visual)).toContain("Freigabe");
   });
 
-  it("Ereignis-Subprozess: gestrichelter Rand", () => {
+  it("event subprocess: dashed border", () => {
     const { visual } = drawShape(
       makeShape("bpmn:SubProcess", {
         businessObject: {
@@ -286,7 +283,7 @@ describe("Aktivitäten", () => {
     expect(outlineOf(visual).getAttribute("stroke-dasharray")).toBeTruthy();
   });
 
-  it("Transaktion: doppelter Rand", () => {
+  it("transaction: double border", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Transaction", {
         di: { $type: "bpmndi:BPMNShape", isExpanded: true },
@@ -296,7 +293,7 @@ describe("Aktivitäten", () => {
     expect(outlineOf(visual).getAttribute("data-border")).toBe("double");
   });
 
-  it("Ad-hoc-Subprozess: Tilde-Marker", () => {
+  it("ad-hoc subprocess: tilde marker", () => {
     const { visual } = drawShape(
       makeShape("bpmn:AdHocSubProcess", {
         di: { $type: "bpmndi:BPMNShape", isExpanded: true },
@@ -309,19 +306,19 @@ describe("Aktivitäten", () => {
 
   it.each([
     [
-      "Schleife",
+      "loop",
       { loopCharacteristics: { $type: "bpmn:StandardLoopCharacteristics" } },
       "loop",
     ],
     [
-      "parallele Mehrfachinstanz",
+      "parallel multi-instance",
       {
         loopCharacteristics: { $type: "bpmn:MultiInstanceLoopCharacteristics" },
       },
       "parallelMultiInstance",
     ],
     [
-      "sequenzielle Mehrfachinstanz",
+      "sequential multi-instance",
       {
         loopCharacteristics: {
           $type: "bpmn:MultiInstanceLoopCharacteristics",
@@ -330,8 +327,8 @@ describe("Aktivitäten", () => {
       },
       "sequentialMultiInstance",
     ],
-    ["Kompensation", { isForCompensation: true }, "compensation"],
-  ])("Aktivitätsmarker %s", (_name, boExtras, marker) => {
+    ["compensation", { isForCompensation: true }, "compensation"],
+  ])("activity marker %s", (_name, boExtras, marker) => {
     const { visual } = drawShape(
       makeShape("bpmn:Task", {
         businessObject: { $type: "bpmn:Task", id: "t", ...boExtras },
@@ -340,7 +337,7 @@ describe("Aktivitäten", () => {
     expect(markerNames(visual)).toContain(marker);
   });
 
-  it("mehrere Marker stehen nebeneinander, nicht übereinander", () => {
+  it("several markers sit side by side, not on top of each other", () => {
     const { visual } = drawShape(
       makeShape("bpmn:SubProcess", {
         businessObject: {
@@ -367,20 +364,20 @@ describe("Gateways", () => {
     ["bpmn:InclusiveGateway", "inclusive"],
     ["bpmn:EventBasedGateway", "eventBased"],
     ["bpmn:ComplexGateway", "complex"],
-  ])("%s: Raute mit %s-Symbol", (type, symbol) => {
+  ])("%s: diamond with %s symbol", (type, symbol) => {
     const { visual } = drawShape(makeShape(type, { width: 50, height: 50 }));
     const outline = outlineOf(visual);
 
     expect(outline.tagName).toBe("path");
-    // Raute: vier Ecken, geschlossen.
+    // Diamond: four corners, closed.
     expect(outline.getAttribute("d")).toBe("M 25 0 L 50 25 L 25 50 L 0 25 z");
     expect(strokeWidthOf(outline)).toBe(STROKE_THIN);
     expect(symbolNames(visual)).toContain(symbol);
   });
 });
 
-describe("Daten", () => {
-  it("Datenobjekt: Blatt mit umgeknickter Ecke", () => {
+describe("data", () => {
+  it("data object: sheet with a folded corner", () => {
     const { visual } = drawShape(
       makeShape("bpmn:DataObjectReference", {
         width: 36,
@@ -394,12 +391,12 @@ describe("Daten", () => {
     );
     expect(outlineOf(visual).tagName).toBe("path");
     expect(markerNames(visual)).toContain("fold");
-    // Die Beschriftung von Datenobjekten steht außerhalb der Form und wird als
-    // eigenes `label`-Shape gezeichnet (siehe scene.test.ts) — nicht hier.
+    // The label of data objects is outside the shape and is drawn as a
+    // separate `label` shape (see scene.test.ts) — not here.
     expect(textContentOf(visual)).toBe("");
   });
 
-  it("Datenobjekt als Sammlung: drei Balken", () => {
+  it("data object as collection: three bars", () => {
     const { visual } = drawShape(
       makeShape("bpmn:DataObjectReference", {
         width: 36,
@@ -416,7 +413,7 @@ describe("Daten", () => {
     ).toHaveLength(3);
   });
 
-  it("Datenspeicher: Zylinder mit Schichtlinien", () => {
+  it("data store: cylinder with layer lines", () => {
     const { visual } = drawShape(
       makeShape("bpmn:DataStoreReference", { width: 50, height: 50 }),
     );
@@ -426,7 +423,7 @@ describe("Daten", () => {
     ).toHaveLength(2);
   });
 
-  it("Dateneingabe und Datenausgabe unterscheiden sich im Pfeil", () => {
+  it("data input and data output differ in the arrow", () => {
     const input = drawShape(
       makeShape("bpmn:DataInput", { width: 36, height: 50 }),
     );
@@ -446,8 +443,8 @@ describe("Daten", () => {
   });
 });
 
-describe("Pools, Lanes und Artefakte", () => {
-  it("Pool: Rechteck mit Kopfleiste und gedrehter Beschriftung", () => {
+describe("pools, lanes and artefacts", () => {
+  it("pool: rectangle with a header bar and a rotated label", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Participant", {
         width: 600,
@@ -468,7 +465,7 @@ describe("Pools, Lanes und Artefakte", () => {
     expect(textContentOf(visual)).toContain("Buchhaltung");
   });
 
-  it("Black-Box-Pool: keine Kopfleiste, Beschriftung mittig", () => {
+  it("black-box pool: no header bar, label centred", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Participant", {
         width: 400,
@@ -481,7 +478,7 @@ describe("Pools, Lanes und Artefakte", () => {
     expect(visual.querySelector("text")?.getAttribute("transform")).toBeNull();
   });
 
-  it("Lane: Rechteck mit Kopfleiste", () => {
+  it("lane: rectangle with a header bar", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Lane", {
         width: 570,
@@ -493,7 +490,7 @@ describe("Pools, Lanes und Artefakte", () => {
     expect(markerNames(visual)).toContain("lane-header");
   });
 
-  it("Senkrechter Pool: waagerechte Kopfleiste", () => {
+  it("vertical pool: horizontal header bar", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Participant", {
         width: 250,
@@ -511,7 +508,7 @@ describe("Pools, Lanes und Artefakte", () => {
     expect(visual.querySelector("text")?.getAttribute("transform")).toBeNull();
   });
 
-  it("Textanmerkung: offene Klammer links, kein geschlossenes Rechteck", () => {
+  it("text annotation: open bracket on the left, no closed rectangle", () => {
     const { visual } = drawShape(
       makeShape("bpmn:TextAnnotation", {
         width: 120,
@@ -529,7 +526,7 @@ describe("Pools, Lanes und Artefakte", () => {
     expect(textContentOf(visual)).toContain("Vier-Augen");
   });
 
-  it("Gruppe: gestricheltes abgerundetes Rechteck ohne Füllung", () => {
+  it("group: dashed rounded rectangle without fill", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Group", {
         width: 300,
@@ -552,8 +549,8 @@ describe("Pools, Lanes und Artefakte", () => {
   });
 });
 
-describe("Kanten", () => {
-  it("Sequenzfluss: durchgezogen mit gefüllter Pfeilspitze", () => {
+describe("edges", () => {
+  it("sequence flow: solid with a filled arrowhead", () => {
     const { svg, visual } = drawConnection(makeConnection("bpmn:SequenceFlow"));
     const line = visual.querySelector("path");
 
@@ -564,7 +561,7 @@ describe("Kanten", () => {
     expect(svg.querySelector("defs marker")).not.toBeNull();
   });
 
-  it("Bedingter Sequenzfluss: Raute am Anfang", () => {
+  it("conditional sequence flow: diamond at the start", () => {
     const source = makeShape("bpmn:Task", { id: "t1" });
     const { visual } = drawConnection(
       makeConnection("bpmn:SequenceFlow", {
@@ -586,7 +583,7 @@ describe("Kanten", () => {
     );
   });
 
-  it("Standardfluss: Schrägstrich am Anfang", () => {
+  it("default flow: slash at the start", () => {
     const source = makeShape("bpmn:ExclusiveGateway", {
       id: "g1",
       businessObject: {
@@ -603,7 +600,7 @@ describe("Kanten", () => {
     expect(line?.getAttribute("marker-start")).toMatch(/default-flow-start/);
   });
 
-  it("Nachrichtenfluss: gestrichelt, Kreis am Anfang, offene Spitze am Ende", () => {
+  it("message flow: dashed, circle at the start, open head at the end", () => {
     const { visual } = drawConnection(makeConnection("bpmn:MessageFlow"));
     const line = visual.querySelector("path");
 
@@ -613,13 +610,13 @@ describe("Kanten", () => {
   });
 
   /**
-   * Der Kreis am Ursprung war bis hierher zwar vorhanden, aber unsichtbar:
-   * 3,5 px Durchmesser, zur Hälfte unter der Kontur der Quellform, und in
-   * Rasterern, die `stroke-dasharray` fälschlich in den Marker vererben,
-   * zusätzlich als aufgebrochener Bogen. Geprüft wird deshalb die Geometrie,
-   * nicht nur die Anwesenheit des Verweises.
+   * Until now the circle at the origin was present but invisible: 3.5 px in
+   * diameter, half of it under the outline of the source shape, and in
+   * rasterisers that wrongly inherit `stroke-dasharray` into the marker,
+   * additionally a broken arc. That is why the geometry is checked, not just
+   * the presence of the reference.
    */
-  it("Nachrichtenfluss: der Kreis am Ursprung ist sichtbar und liegt außerhalb der Quelle", () => {
+  it("message flow: the circle at the origin is visible and lies outside the source", () => {
     const { svg, visual } = drawConnection(makeConnection("bpmn:MessageFlow"));
     const line = visual.querySelector("path");
     const id = /url\(#(.*)\)/.exec(
@@ -631,41 +628,42 @@ describe("Kanten", () => {
     const circle = marker?.querySelector("circle");
     expect(circle).not.toBeNull();
 
-    // viewBox-Einheiten je Benutzerpixel: viewBox-Breite / markerWidth.
+    // viewBox units per user pixel: viewBox width / markerWidth.
     const viewBox = (marker?.getAttribute("viewBox") ?? "").split(/\s+/);
     const perPixel =
       Number(viewBox[2]) / Number(marker?.getAttribute("markerWidth"));
     const radius = Number(circle?.getAttribute("r")) / perPixel;
-    // Mindestens 6 px Durchmesser — darunter verschwindet der Kreis neben
-    // einer 2 px starken Kante.
+    // At least 6 px in diameter — below that the circle disappears next to a
+    // 2 px edge.
     expect(radius * 2).toBeGreaterThanOrEqual(6);
 
-    // Referenzpunkt hinter dem Kreis: der Kreis sitzt vor dem Anfangspunkt
-    // der Kante, nicht auf ihm, und wird von der Quellkontur nicht verdeckt.
+    // Reference point behind the circle: the circle sits in front of the
+    // starting point of the edge, not on it, and is not hidden by the source
+    // outline.
     const refX = Number(marker?.getAttribute("refX"));
     const cx = Number(circle?.getAttribute("cx"));
     const r = Number(circle?.getAttribute("r"));
     expect(refX).toBeLessThanOrEqual(cx - r);
 
-    // Unausgefüllt (Flächenfarbe, nicht Linienfarbe) und durchgezogen.
+    // Unfilled (fill colour, not line colour) and solid.
     expect(circle?.getAttribute("fill")).not.toBe(
       circle?.getAttribute("stroke"),
     );
     expect(circle?.getAttribute("stroke-dasharray")).toBe("10000 1");
   });
 
-  it("Nachrichtenfluss: die Spitze am Ziel ist offen, nicht gefüllt", () => {
+  it("message flow: the head at the target is open, not filled", () => {
     const { svg, visual } = drawConnection(makeConnection("bpmn:MessageFlow"));
     const line = visual.querySelector("path");
     const id = /url\(#(.*)\)/.exec(line?.getAttribute("marker-end") ?? "")?.[1];
     const head = svg.querySelector(`#${id ?? ""}`)?.querySelector("path");
 
     expect(head?.getAttribute("fill")).toBe("none");
-    // Kein `z` im Pfad: die Spitze ist nicht geschlossen.
+    // No `z` in the path: the arrowhead is not closed.
     expect(head?.getAttribute("d")).not.toMatch(/z/i);
   });
 
-  it("Assoziation ohne Richtung: gepunktet, ohne Pfeilspitze", () => {
+  it("association without direction: dotted, without arrowhead", () => {
     const { visual } = drawConnection(makeConnection("bpmn:Association"));
     const line = visual.querySelector("path");
 
@@ -673,7 +671,7 @@ describe("Kanten", () => {
     expect(line?.getAttribute("marker-end")).toBeNull();
   });
 
-  it("Gerichtete Assoziation: offene Pfeilspitze", () => {
+  it("directed association: open arrowhead", () => {
     const { visual } = drawConnection(
       makeConnection("bpmn:Association", {
         businessObject: {
@@ -689,7 +687,7 @@ describe("Kanten", () => {
   });
 
   it.each(["bpmn:DataInputAssociation", "bpmn:DataOutputAssociation"])(
-    "%s: gepunktet mit offener Spitze",
+    "%s: dotted with an open head",
     (type) => {
       const { visual } = drawConnection(makeConnection(type));
       const line = visual.querySelector("path");
@@ -698,17 +696,17 @@ describe("Kanten", () => {
     },
   );
 
-  it("Kante mit weniger als zwei Wegpunkten schlägt fehl statt still zu verschwinden", () => {
+  it("an edge with fewer than two waypoints fails instead of silently disappearing", () => {
     expect(() =>
       drawConnection(
         makeConnection("bpmn:SequenceFlow", { waypoints: [{ x: 0, y: 0 }] }),
       ),
-    ).toThrow(/Wegpunkte/);
+    ).toThrow(/waypoints/);
   });
 });
 
-describe("Beschriftungen und Robustheit", () => {
-  it("Externe Beschriftung wird als eigenes label-Shape gezeichnet", () => {
+describe("labels and robustness", () => {
+  it("an external label is drawn as a label shape of its own", () => {
     const target = makeShape("bpmn:StartEvent", {
       id: "s1",
       businessObject: {
@@ -728,7 +726,7 @@ describe("Beschriftungen und Robustheit", () => {
     expect(textContentOf(visual)).toContain("Antrag geht ein");
   });
 
-  it("Lange Beschriftungen werden umgebrochen", () => {
+  it("long labels are wrapped", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Task", {
         businessObject: {
@@ -741,26 +739,26 @@ describe("Beschriftungen und Robustheit", () => {
     expect(visual.querySelectorAll("tspan").length).toBeGreaterThan(2);
   });
 
-  it("Nullfläche wird als Fehler gemeldet, nicht stumm gezeichnet", () => {
+  it("zero area is reported as an error, not drawn silently", () => {
     expect(() => drawShape(makeShape("bpmn:Task", { width: 0 }))).toThrow(
-      /Nullfläche/,
+      /zero area/,
     );
   });
 
-  it("NaN-Koordinaten werden als Fehler gemeldet", () => {
+  it("NaN coordinates are reported as an error", () => {
     expect(() => drawShape(makeShape("bpmn:Task", { x: Number.NaN }))).toThrow(
-      /nicht endlich/,
+      /not finite/,
     );
   });
 
-  it("Unbekannter Typ wird sichtbar als nicht unterstützt gezeichnet", () => {
+  it("an unknown type is drawn visibly as unsupported", () => {
     const { visual } = drawShape(
       makeShape("bpmn:Choreography", { width: 100, height: 80 }),
     );
     expect(outlineOf(visual).getAttribute("data-unsupported")).toBe("true");
   });
 
-  it("canRender deckt alle deklarierten Typen ab", () => {
+  it("canRender covers all declared types", () => {
     const renderer = createRenderer();
     for (const type of SUPPORTED_SHAPE_TYPES) {
       expect(renderer.canRender({ id: "x", type })).toBe(true);
@@ -771,7 +769,7 @@ describe("Beschriftungen und Robustheit", () => {
     );
   });
 
-  it("jeder unterstützte Knotentyp erzeugt eine Kontur", () => {
+  it("every supported node type produces an outline", () => {
     for (const type of SUPPORTED_SHAPE_TYPES) {
       const shape = makeShape(type, {
         width: type === "bpmn:Participant" ? 400 : 100,
@@ -788,13 +786,13 @@ describe("Beschriftungen und Robustheit", () => {
       const { visual } = drawShape(shape);
       expect(
         visual.querySelector(".bpmn-outline"),
-        `keine Kontur für ${type}`,
+        `no outline for ${type}`,
       ).not.toBeNull();
       expect(visual.getAttribute("data-bpmn-type")).toBe(type);
     }
   });
 
-  it("Kontrastvariante zeichnet dieselben Formen mit reiner Kontur", () => {
+  it("the contrast variant draws the same shapes with a pure outline", () => {
     const normal = drawShape(makeShape("bpmn:Task"));
     const contrast = drawShape(makeShape("bpmn:Task"), { contrast: "more" });
 

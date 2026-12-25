@@ -25,13 +25,27 @@
  *     `status='failed'` is an honest answer; `{"success":true,
  *     "processed":0}` is not. Implementing them is product work; until then
  *     the platform must not claim the pipeline ran.
+ *
+ * [OP-368] That product work is done: seven are implemented in
+ * crons/module-background-processes.ts, and finding-follow-up delegates to
+ * audit-remediation-deadline-monitor, which already reminds owners of
+ * finding and checklist remediation deadlines. No entry throws any more.
  */
 
 import { processRiskReviewReminders } from "../crons/risk-review-reminder";
 import { processVendorReassessmentMonitor } from "../crons/vendor-reassessment-monitor";
 import { processEsgCollectionReminder } from "../crons/esg-collection-reminder";
 import { processWbDeadlineMonitor } from "../crons/wb-deadline-monitor";
-import { NotImplementedEvidenceError } from "./job-runtime";
+import { processAuditRemediationDeadlines } from "../crons/audit-remediation-deadline-monitor";
+import {
+  processKriThresholdCheck,
+  processControlTestReminders,
+  processIsmsReviewCycle,
+  processBcmsTestScheduler,
+  processDpiaReviewReminders,
+  processConsentExpiryCheck,
+  processAuditPlanReminders,
+} from "../crons/module-background-processes";
 
 import { log } from "./logger";
 interface CronResult {
@@ -39,21 +53,6 @@ interface CronResult {
 }
 
 type CronHandler = () => Promise<CronResult>;
-
-/**
- * A module background process whose implementation does not exist. Fails
- * loudly rather than reporting a successful no-op.
- */
-function notImplemented(name: string, module: string): CronHandler {
-  return async () => {
-    throw new NotImplementedEvidenceError(
-      `module background process "${name}" (${module})`,
-      "Declared in module_definition, implemented nowhere. It reports " +
-        "failure instead of a successful no-op so a scheduler wired against " +
-        "it does not read as green.",
-    );
-  };
-}
 
 /** Adapt a full cron handler to the `{ processed }` shape of this registry. */
 function delegate(handler: () => Promise<unknown>): CronHandler {
@@ -72,15 +71,15 @@ const cronRegistry: Record<string, CronHandler> = {
   "esg-data-collection": delegate(processEsgCollectionReminder),
   "case-escalation-check": delegate(processWbDeadlineMonitor),
 
-  // Declared in module_definition, not implemented anywhere.
-  "kri-threshold-check": notImplemented("kri-threshold-check", "ERM"),
-  "control-test-reminders": notImplemented("control-test-reminders", "ICS"),
-  "isms-review-cycle": notImplemented("isms-review-cycle", "ISMS"),
-  "bcms-test-scheduler": notImplemented("bcms-test-scheduler", "BCMS"),
-  "dpia-review-reminders": notImplemented("dpia-review-reminders", "DPMS"),
-  "consent-expiry-check": notImplemented("consent-expiry-check", "DPMS"),
-  "audit-plan-reminders": notImplemented("audit-plan-reminders", "Audit"),
-  "finding-follow-up": notImplemented("finding-follow-up", "Audit"),
+  // [OP-368] Implemented in crons/module-background-processes.ts.
+  "kri-threshold-check": delegate(processKriThresholdCheck),
+  "control-test-reminders": delegate(processControlTestReminders),
+  "isms-review-cycle": delegate(processIsmsReviewCycle),
+  "bcms-test-scheduler": delegate(processBcmsTestScheduler),
+  "dpia-review-reminders": delegate(processDpiaReviewReminders),
+  "consent-expiry-check": delegate(processConsentExpiryCheck),
+  "audit-plan-reminders": delegate(processAuditPlanReminders),
+  "finding-follow-up": delegate(processAuditRemediationDeadlines),
 };
 
 /**

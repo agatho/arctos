@@ -1,16 +1,6 @@
 {
   "title": "Prädiktive Risikointelligenz",
-  "description": "ML-basierte Risikovorhersagen, Anomalieerkennung und Fruehwarnsystem",
-  "models": "Modelle",
-  "radar": "Risikoradar",
-  "anomalies": "Anomalien",
-  "activeModels": "Aktive Modelle",
-  "totalPredictions": "Vorhersagen gesamt",
-  "earlyWarnings": "Fruehwarnungen",
-  "criticalAnomalies": "Kritische Anomalien",
-  "avgAccuracy": "Durchschn. Genauigkeit",
-  "topEarlyWarnings": "Wichtigste Fruehwarnungen",
-  "topAnomalies": "Wichtigste Anomalien",
+  "description": "ML-basierte Risikovorhersagen, Anomalieerkennung und Frühwarnsystem",
   "models": {
     "title": "Vorhersagemodelle",
     "create": "Modell erstellen",
@@ -19,13 +9,13 @@
     "target": "Zielmetrik",
     "accuracy": "Genauigkeit",
     "samples": "Trainingsdaten",
-    "train": "Trainieren"
-  },
-  "anomalies": {
-    "title": "Anomalieerkennung",
-    "deviation": "Abweichung",
-    "investigate": "Untersuchen",
-    "resolve": "Beheben"
+    "train": "Trainieren",
+    "createTrend": "KRI-Trendmodell anlegen",
+    "trendName": "KRI-Trendprognose",
+    "predict": "90 Tage prognostizieren",
+    "trained": "Trainiert.",
+    "predicted": "{count} Prognosen für die nächsten {days} Tage geschrieben.",
+    "failed": "Die Anfrage ist fehlgeschlagen."
   },
   "radar": {
     "title": "Prädiktiver Risikoradar",
@@ -34,6 +24,23 @@
     "predicted": "Vorhergesagt",
     "noData": "Keine Vorhersagedaten verfügbar. Erstellen und trainieren Sie ein Modell, um Vorhersagen zu generieren."
   },
+  "anomalies": {
+    "title": "Anomalieerkennung",
+    "deviation": "Abweichung",
+    "investigate": "Untersuchen",
+    "resolve": "Beheben",
+    "loadFailed": "Die Anomalien konnten nicht geladen werden.",
+    "emptyTitle": "Keine Anomalien erkannt",
+    "emptyDescription": "Anomalien erscheinen hier, sobald ein trainiertes Modell zur Anomalieerkennung ungewöhnliche Werte in einer überwachten Kennzahl findet.",
+    "updateFailed": "Der Status konnte nicht geändert werden."
+  },
+  "activeModels": "Aktive Modelle",
+  "totalPredictions": "Vorhersagen gesamt",
+  "earlyWarnings": "Frühwarnungen",
+  "criticalAnomalies": "Kritische Anomalien",
+  "avgAccuracy": "Durchschn. Genauigkeit",
+  "topEarlyWarnings": "Wichtigste Frühwarnungen",
+  "topAnomalies": "Wichtigste Anomalien",
   "predictions": {
     "title": "Vorhersagen",
     "horizon": "Horizont",
@@ -46,7 +53,46 @@
   },
   "emptyState": {
     "title": "Noch keine Vorhersagemodelle",
-    "description": "Erstellen und trainieren Sie ein Vorhersagemodell, um Risikovorhersagen, Anomalieerkennung und Fruehwarnungen zu generieren.",
+    "description": "Erstellen und trainieren Sie ein Vorhersagemodell, um Risikovorhersagen, Anomalieerkennung und Frühwarnungen zu generieren.",
     "createModel": "Erstes Modell erstellen"
-  }
+  },
+  "anomalyTypes": {
+    "spike": "Spitze",
+    "drop": "Einbruch",
+    "pattern_break": "Musterbruch",
+    "drift": "Drift",
+    "outlier": "Ausreißer"
+  },
+  "anomalyStatus": {
+    "new": "Neu",
+    "investigating": "In Untersuchung",
+    "resolved": "Behoben",
+    "false_positive": "Fehlalarm"
+  },
+  "modelStatus": {
+    "untrained": "Nicht trainiert",
+    "training": "Im Training",
+    "active": "Aktiv",
+    "degraded": "Beeinträchtigt",
+    "archived": "Archiviert"
+  },
+  "modelTypes": {
+    "anomaly_detection": "Anomalieerkennung",
+    "trend_forecast": "Trendprognose",
+    "correlation": "Korrelation",
+    "score_prediction": "Score-Vorhersage",
+    "early_warning": "Frühwarnung"
+  },
+  "algorithms": {
+    "linear_trend": "Linearer Trend",
+    "arima": "ARIMA",
+    "prophet": "Prophet",
+    "isolation_forest": "Isolation Forest",
+    "random_forest": "Random Forest",
+    "neural_net": "Neuronales Netz",
+    "ensemble": "Ensemble"
+  },
+  "loadFailed": "Das Dashboard konnte nicht geladen werden.",
+  "noEarlyWarnings": "Es liegen keine Frühwarnungen vor.",
+  "noAnomalies": "Es liegen keine offenen Anomalien vor."
 }

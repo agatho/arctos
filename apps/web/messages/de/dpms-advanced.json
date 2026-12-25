@@ -1,7 +1,7 @@
 {
   "retentionManagement": "Datenaufbewahrungsverwaltung",
-  "retentionDescription": "Aufbewahrungsfristen, Ausnahmen und Loeschworkflows verwalten",
-  "addSchedule": "Zeitplan hinzufuegen",
+  "retentionDescription": "Aufbewahrungsfristen, Ausnahmen und Löschworkflows verwalten",
+  "addSchedule": "Zeitplan hinzufügen",
   "totalSchedules": "Gesamt Zeitpläne",
   "activeSchedules": "Aktive Zeitpläne",
   "categories": "Kategorien",
@@ -12,7 +12,7 @@
   "pendingDeletions": "Ausstehende Löschungen",
   "activeExceptions": "Aktive Ausnahmen",
   "deletionPipeline": "Lösch-Pipeline",
-  "deletionRequest": "Loeschanfrage",
+  "deletionRequest": "Löschanfrage",
   "approve": "Genehmigen",
   "reject": "Ablehnen",
   "verify": "Verifizieren",
@@ -25,7 +25,7 @@
   "transferWithMeasures": "Erlaubt mit Maßnahmen",
   "transferSuspended": "Übermittlung ausgesetzt",
   "processorAgreements": "Auftragsverarbeitungsverträge",
-  "addAgreement": "Vertrag hinzufuegen",
+  "addAgreement": "Vertrag hinzufügen",
   "complianceChecklist": "Art. 28(3) Checkliste",
   "subProcessors": "Unterauftragsverarbeiter",
   "subProcessorNotification": "Unterauftragsverarbeiter-Benachrichtigung",
@@ -42,7 +42,210 @@
   "active": "Aktiv",
   "withdrawalRate": "Widerrufsrate",
   "consentTypes": "Einwilligungstypen",
-  "addConsentType": "Einwilligungstyp hinzufuegen",
+  "addConsentType": "Einwilligungstyp hinzufügen",
   "searchBySubject": "Nach Betroffener Person suchen",
-  "auditTrail": "Audit-Trail"
+  "auditTrail": "Audit-Trail",
+  "deletion": {
+    "title": "Löschaufträge",
+    "subtitle": "Löschung von Daten nach Ablauf ihrer Aufbewahrungsfrist (Art. 5 Abs. 1 lit. e, Art. 17 DSGVO). Ein Auftrag wird von jemand anderem als dem Ersteller freigegeben, ist bei einer aktiven Aufbewahrungsausnahme (Legal Hold) gesperrt und wird erst nach nachgewiesener Löschung geschlossen.",
+    "loadFailed": "Die Löschaufträge konnten nicht geladen werden.",
+    "empty": "Noch keine Löschaufträge.",
+    "records": "etwa {count} Datensätze",
+    "status": {
+      "identified": "Erkannt",
+      "pending_approval": "Freigabe ausstehend",
+      "approved": "Freigegeben",
+      "rejected": "Abgelehnt",
+      "deletion_in_progress": "Löschung läuft",
+      "verified": "Verifiziert",
+      "closed": "Abgeschlossen"
+    },
+    "action": {
+      "pending_approval": "Zur Freigabe einreichen",
+      "approved": "Freigeben",
+      "rejected": "Ablehnen",
+      "deletion_in_progress": "Löschung starten",
+      "verified": "Löschung bestätigen",
+      "closed": "Abschließen"
+    },
+    "method": {
+      "spot_check": "Stichprobe",
+      "system_confirmation": "Systembestätigung",
+      "automated_verification": "Automatische Prüfung"
+    },
+    "verificationMethod": "Prüfmethode",
+    "rejectionReason": "Grund der Ablehnung",
+    "evidence": "Nachweis der Löschung",
+    "cancel": "Abbrechen",
+    "legalHold": "Für diesen Aufbewahrungsplan ist eine Ausnahme (Legal Hold) aktiv; die Löschung kann weder freigegeben noch gestartet werden.",
+    "fourEyes": "Wer einen Löschauftrag erstellt hat, kann ihn nicht freigeben.",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "create": "Löschauftrag anlegen",
+    "schedule": "Aufbewahrungsplan",
+    "chooseSchedule": "Plan auswählen",
+    "titleLabel": "Titel",
+    "category": "Datenkategorie",
+    "estimate": "Geschätzte Datensätze"
+  },
+  "deadlineMonitorPage": {
+    "errorFallback": "Fehler",
+    "loadError": "Monitor konnte nicht geladen werden",
+    "deadlineLabel": {
+      "dsr": "Response-Deadline",
+      "breach": "Art. 33 72h Frist"
+    },
+    "recordedAt": "Erfasst: {date}",
+    "deadlineAt": "{label}: {date}",
+    "escalation": {
+      "critical_overdue": "KRITISCH ÜBERFÄLLIG",
+      "overdue": "ÜBERFÄLLIG",
+      "approaching": "FRIST NAHT",
+      "none": "OK"
+    },
+    "closed": "✓ Geschlossen",
+    "closedAt": "✓ Geschlossen am {date}",
+    "overdueBy": "{duration} überfällig",
+    "untilDeadline": "{duration} bis zur Frist",
+    "noDeadline": "Keine Frist aktiv",
+    "back": "Zurück zu DPMS",
+    "title": "DPMS-Fristenmonitor",
+    "description": "Einheitliche Antwortfristen für Betroffenenanfragen (Art. 12 Abs. 3) und Meldefristen für Datenpannen (Art. 33, 72 h). Kritisch, wenn mehr als 48 h überfällig.",
+    "refresh": "Aktualisieren",
+    "pdf": "PDF",
+    "kpi": {
+      "criticalOverdue": {
+        "label": "Kritisch überfällig",
+        "hint": "> 48 h überfällig"
+      },
+      "overdue": {
+        "label": "Überfällig",
+        "hint": "0–48 h überfällig"
+      },
+      "approaching": {
+        "label": "Frist naht",
+        "hint": "< 24h bis Frist"
+      },
+      "ok": {
+        "label": "OK",
+        "hint": "geschlossen oder > 24h verbleibend"
+      }
+    },
+    "filterLabel": "Filter:",
+    "filter": {
+      "all": "Alle ({count})",
+      "dsr": "Betroffenenanfragen ({count})",
+      "breach": "Datenpannen ({count})"
+    },
+    "sections": {
+      "critical": {
+        "title": "Kritisch überfällig: sofort melden!",
+        "description": "DSGVO-Frist um mehr als 48 h überschritten. DSB und Geschäftsführung unverzüglich einbinden."
+      },
+      "overdue": "Überfällig (< 48 h)",
+      "approaching": "Frist naht (< 24 h)",
+      "ok": "OK ({count})"
+    },
+    "empty": "Keine offenen Betroffenenanfragen oder Datenpannen im gewählten Filter."
+  },
+  "freelyGiven": "Freiwilligkeit (Art. 7 DSGVO): {status}",
+  "validity": {
+    "valid": "Gültig",
+    "questionable": "Fraglich",
+    "invalid": "Ungültig"
+  },
+  "consentPurpose": {
+    "marketing": "Marketing",
+    "analytics": "Analyse",
+    "profiling": "Profiling",
+    "third_party_sharing": "Weitergabe an Dritte",
+    "research": "Forschung",
+    "other": "Sonstiges"
+  },
+  "collectionPoint": {
+    "website": "Website",
+    "mobile_app": "Mobile App",
+    "paper_form": "Papierformular",
+    "verbal": "Mündlich",
+    "email": "E-Mail",
+    "third_party": "Über Dritte"
+  },
+  "retentionCategory": {
+    "employee_data": "Beschäftigtendaten",
+    "customer_data": "Kundendaten",
+    "financial": "Finanzdaten",
+    "marketing": "Marketingdaten",
+    "health": "Gesundheitsdaten",
+    "applicant": "Bewerberdaten",
+    "vendor_contact": "Lieferantenkontakte",
+    "visitor": "Besucherdaten",
+    "research": "Forschungsdaten"
+  },
+  "deletionMethod": {
+    "automated": "Automatisiert",
+    "manual": "Manuell",
+    "anonymization": "Anonymisierung"
+  },
+  "retentionForm": {
+    "title": "Aufbewahrungsplan anlegen",
+    "name": "Bezeichnung",
+    "dataCategory": "Datenkategorie",
+    "choose": "Bitte auswählen",
+    "retentionPeriodMonths": "Aufbewahrungsfrist (Monate)",
+    "retentionStartEvent": "Beginn der Frist",
+    "deletionMethod": "Löschverfahren",
+    "legalBasisReference": "Rechtsgrundlage (Norm)",
+    "responsibleDepartment": "Verantwortliche Abteilung",
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "createFailed": "Der Aufbewahrungsplan konnte nicht angelegt werden."
+  },
+  "retentionStartEvent": {
+    "creation": "Erstellung des Datensatzes",
+    "last_activity": "Letzte Aktivität",
+    "contract_end": "Vertragsende",
+    "employment_end": "Ende des Beschäftigungsverhältnisses",
+    "consent_withdrawal": "Widerruf der Einwilligung",
+    "purpose_fulfilled": "Erfüllung des Zwecks"
+  },
+  "consentForm": {
+    "title": "Einwilligungstyp anlegen",
+    "name": "Bezeichnung",
+    "purpose": "Zweck",
+    "collectionPoint": "Erhebungsweg",
+    "choose": "Bitte auswählen",
+    "description": "Beschreibung",
+    "legalRequirements": "Rechtliche Anforderungen (Art. 7 DSGVO)",
+    "requirement": {
+      "granular": "Granular (je Zweck getrennt)",
+      "withdrawable": "Jederzeit widerrufbar",
+      "ageVerification": "Altersprüfung erforderlich",
+      "doubleOptIn": "Bestätigung per Double-Opt-in"
+    },
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "createFailed": "Der Einwilligungstyp konnte nicht angelegt werden."
+  },
+  "breachClosure": {
+    "reasonLabel": "Warum wird die Datenpanne ohne Meldung geschlossen? (Art. 33 Abs. 5 DSGVO)",
+    "reasonShown": "Begründung der Schließung",
+    "confirm": "Datenpanne schließen",
+    "cancel": "Abbrechen"
+  },
+  "dsrRejection": {
+    "reject": "Anfrage ablehnen",
+    "reopen": "Anfrage wieder öffnen",
+    "title": "Betroffenenanfrage ablehnen",
+    "legalHint": "Art. 12 Abs. 4 DSGVO: Die betroffene Person ist unverzüglich über die Gründe zu unterrichten, aus denen nicht tätig geworden wird, sowie über die Möglichkeit, Beschwerde bei einer Aufsichtsbehörde einzulegen oder einen gerichtlichen Rechtsbehelf einzulegen.",
+    "reasonLabel": "Begründung der Ablehnung",
+    "noticeLabel": "Die betroffene Person wurde über die Gründe und über ihr Beschwerderecht bei einer Aufsichtsbehörde unterrichtet.",
+    "confirm": "Ablehnen",
+    "cancel": "Abbrechen",
+    "reasonShown": "Begründung der Ablehnung",
+    "notifiedShown": "Betroffene Person unterrichtet am"
+  },
+  "dpiaPrescreen": {
+    "loadFailed": "Die DSFA-Prüfkriterien konnten nicht geladen werden.",
+    "saveFailed": "Die Auswahl konnte nicht gespeichert werden.",
+    "readOnly": "Nur Administratoren und Datenschutzbeauftragte können die Auswahl ändern."
+  }
 }

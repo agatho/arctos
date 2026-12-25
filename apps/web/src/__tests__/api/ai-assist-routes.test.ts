@@ -12,19 +12,18 @@
 // Pattern follows risks-create-rbac.test.ts (getter-based mocks so each
 // test drives its own branch).
 //
-// [ARCTOS-FULL-2026-08-31 · OP-109] Jede der drei `describe`-Bloecke hatte
-// einen `beforeAll`, der die Route mit 90 s Zeitlimit einmal vorwaermte —
-// noetig, weil ein kalter Routen-Import unter Coverage-Instrumentierung das
-// 15-s-Zeitlimit eines einzelnen Tests reisst. Unter Last hat dieser Hook
-// einmal nicht gereicht, und ein fehlgeschlagener `beforeAll` **ueberspringt**
-// in vitest die Tests seines Blocks: zehn Tests standen als Skip in der
-// Zusammenfassung und sahen aus wie eine bewusste Auslassung. Genau die
-// Verwechslung, die S11-02 beschreibt.
+// [ARCTOS-FULL-2026-08-31 · OP-109] Each of the three `describe` blocks had
+// a `beforeAll` that warmed the route up once with a 90 s time limit —
+// necessary because a cold route import under coverage instrumentation blows
+// the 15 s time limit of a single test. Under load this hook once did not
+// suffice, and in vitest a failed `beforeAll` **skips** the tests of its
+// block: ten tests showed up as skipped in the summary and looked like a
+// deliberate omission. Exactly the confusion that S11-02 describes.
 //
-// Der Vorwaermer ist deshalb kein Hook mehr, sondern ein geteiltes Promise pro
-// Route (`routeModule`), auf das jeder Test selbst wartet, mit dem Zeitlimit am
-// `describe`. Ein langsamer Import macht den Test jetzt langsam; ein
-// fehlgeschlagener macht ihn rot. Beides ist sichtbar, ein Skip war es nicht.
+// The warm-up is therefore no longer a hook but a shared promise per route
+// (`routeModule`) that each test awaits itself, with the time limit on the
+// `describe`. A slow import now makes the test slow; a failed one makes it
+// red. Both are visible; a skip was not.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { makeMockDb, chainable, type MockDb } from "./helpers/mock-context";
@@ -92,16 +91,16 @@ vi.mock("@/lib/rate-limit", () => ({
   getClientIp: vi.fn(() => "127.0.0.1"),
 }));
 
-// [ARCTOS-FULL-2026-08-31 / WP6] Die drei Routen rufen nicht mehr
-// `aiComplete()` direkt, sondern `aiCompleteGoverned()` — den zentralen
-// Aufrufpunkt mit Richtlinienpruefung, Ausgabevalidierung und
-// Protokollierung. Der Mock bildet genau dieses Verhalten nach, damit die
-// bestehenden Faelle unveraendert gelten:
-//   * `getAvailableProvidersMock` leer -> AiPolicyViolationError
+// [ARCTOS-FULL-2026-08-31 / WP6] The three routes no longer call
+// `aiComplete()` directly but `aiCompleteGoverned()` — the central call
+// point with policy check, output validation and logging. The mock
+// reproduces exactly this behaviour so that the existing cases still hold
+// unchanged:
+//   * `getAvailableProvidersMock` empty -> AiPolicyViolationError
 //     (`no_provider_configured`) -> 503
-//   * `outputSchema` schlaegt fehl     -> AiOutputInvalidError -> 422
-// Die echten Fehlerklassen kommen aus dem echten Modul, damit die
-// `instanceof`-Pruefung in `_shared/ai-route.ts` greift.
+//   * `outputSchema` fails             -> AiOutputInvalidError -> 422
+// The real error classes come from the real module so that the
+// `instanceof` check in `_shared/ai-route.ts` applies.
 vi.mock("@grc/ai", async () => {
   const actual = await vi.importActual<typeof import("@grc/ai")>("@grc/ai");
   return {
@@ -116,14 +115,15 @@ vi.mock("@grc/ai", async () => {
       };
     }) => {
       if ((getAvailableProvidersMock() ?? []).length === 0) {
-        // [OP-261] Der ECHTE Fehler aus `policy.ts`, nicht ein selbst
-        // gebauter mit eigenem Text. Vorher stand hier
-        // `message: "Es ist kein KI-Provider konfiguriert."` — kuerzer als
-        // das, was die Anwendung wirklich wirft, und ohne
-        // `operatorHint`. Eine Attrappe, die harmloser ist als das Original,
-        // kann den Unterschied nicht pruefen, um den es hier geht: dieser
-        // Zweig trug die Namen der Provider-Umgebungsvariablen an jedes
-        // angemeldete Konto aus, und die Attrappe haette das nie gezeigt.
+        // [OP-261] The REAL error from `policy.ts`, not a home-made one
+        // with its own text. Previously this read
+        // `message: "Es ist kein KI-Provider konfiguriert."` ("No AI
+        // provider is configured.") — shorter than what the application
+        // really throws, and without `operatorHint`. A dummy that is more
+        // harmless than the original cannot test the difference this is
+        // about: this branch handed the names of the provider environment
+        // variables to every signed-in account, and the dummy would never
+        // have shown that.
         throw actual.noProviderConfiguredError();
       }
       const resp = await aiCompleteMock(req);
@@ -133,7 +133,7 @@ vi.mock("@grc/ai", async () => {
         const parsed = req.outputSchema.safeParse(raw);
         if (!parsed.success || parsed.data === undefined) {
           throw new actual.AiOutputInvalidError(
-            "Die Modellausgabe entspricht nicht dem erwarteten Schema.",
+            "The model output does not match the expected schema.",
             String(resp.text ?? "").slice(0, 300),
           );
         }
@@ -160,7 +160,7 @@ vi.mock("@grc/ai", async () => {
           thirdCountryTransfer: false,
           egressMode: "any_configured",
           policySource: "operator_default",
-          notice: "KI-generierter Vorschlag.",
+          notice: "AI-generated suggestion.",
           humanReviewRequired: true,
         },
       };
@@ -279,9 +279,9 @@ describe("POST /api/v1/ai/draft-policy", { timeout: 90_000 }, () => {
     context: "Test org",
   };
 
-  // Einmal importiert, von jedem Test abgewartet: der kalte Import kostet
-  // unter Instrumentierung Sekunden, ein Fehlschlag daran ist ein Fehlschlag
-  // des Tests und kein Skip (OP-109).
+  // Imported once, awaited by every test: the cold import costs seconds
+  // under instrumentation, and a failure there is a failure of the test,
+  // not a skip (OP-109).
   const routeModule = import("../../app/api/v1/ai/draft-policy/route");
 
   async function call(body: unknown) {
@@ -342,8 +342,8 @@ describe("POST /api/v1/ai/draft-policy", { timeout: 90_000 }, () => {
     const res = await call(validBody);
     expect(res.status).toBe(503);
     const json = await res.json();
-    // [WP6] Fehlerantworten der AI-Routen sind RFC-7807 (problem+json)
-    // statt `{ error }` — einheitlich ueber `_shared/ai-route.ts`.
+    // [WP6] Error responses of the AI routes are RFC 7807 (problem+json)
+    // instead of `{ error }` — uniformly via `_shared/ai-route.ts`.
     expect(json.detail).toMatch(/provider/i);
     expect(json.code).toBe("no_provider_configured");
     expect(aiCompleteMock).not.toHaveBeenCalled();
@@ -384,10 +384,10 @@ describe("POST /api/v1/ai/draft-policy", { timeout: 90_000 }, () => {
     expect(json.data.coveredRequirements).toEqual(["A.5.1"]);
     expect(json.data.provider).toBe("ollama");
     // Usage was logged to ai_prompt_log
-    // [WP6] Die Route schreibt `ai_prompt_log` nicht mehr selbst — das
-    // tut `aiCompleteGoverned` zusammen mit `ai_egress_log`. Statt der
-    // Insert-Zaehlung wird hier die Transparenzangabe geprueft, die
-    // seit S05-12 mit JEDER AI-Antwort ausgeliefert wird.
+    // [WP6] The route no longer writes `ai_prompt_log` itself — that is
+    // done by `aiCompleteGoverned` together with `ai_egress_log`. Instead
+    // of counting inserts, this checks the transparency notice that has
+    // been delivered with EVERY AI response since S05-12.
     expect(json.data.aiDisclosure).toMatchObject({
       aiGenerated: true,
       provider: expect.any(String),
@@ -418,9 +418,7 @@ describe("POST /api/v1/ai/draft-policy", { timeout: 90_000 }, () => {
     const res = await call(validBody);
     expect(res.status).toBe(422);
     const json = await res.json();
-    expect(`${json.title} ${json.detail}`).toMatch(
-      /unbrauchbar|erwarteten Format/i,
-    );
+    expect(`${json.title} ${json.detail}`).toMatch(/unusable|expected format/i);
   });
 
   it("returns 502 when the AI provider throws", async () => {
@@ -443,15 +441,17 @@ describe("POST /api/v1/ai/draft-policy", { timeout: 90_000 }, () => {
     const res = await call(validBody);
     expect(res.status).toBe(502);
 
-    // Die Antwort trägt die Meldung des Providers nicht mehr. Sie war
-    // kein Stacktrace und der Pfad ist angemeldet — sie nennt aber
-    // Hostnamen, Ports und gelegentlich Tabellen- und Spaltennamen, die
-    // ein Mandantennutzer nicht sehen muss. Der volle Text steht im Log
-    // (`component: "ai-route"`), siehe `_shared/ai-route.ts`.
+    // The response no longer carries the provider's message. It was not
+    // a stack trace and the path is authenticated — but it names
+    // hostnames, ports and occasionally table and column names that a
+    // tenant user does not need to see. The full text is in the log
+    // (`component: "ai-route"`), see `_shared/ai-route.ts`.
     const json = await res.json();
     expect(JSON.stringify(json)).not.toContain("ECONNREFUSED");
     expect(JSON.stringify(json)).not.toContain("ollama.internal");
-    expect(json.detail).toMatch(/nicht erreichbar/i);
+    expect(json.detail).toMatch(/cannot be reached/i);
+    // [OP-532] The page shows the catalogue sentence of this code.
+    expect(json.detailCode).toBe("ai_provider_unavailable");
   });
 });
 
@@ -462,9 +462,9 @@ describe("POST /api/v1/ai/draft-policy", { timeout: 90_000 }, () => {
 describe("POST /api/v1/ai/suggest-controls", { timeout: 90_000 }, () => {
   const validBody = { riskId: UUID_A };
 
-  // Einmal importiert, von jedem Test abgewartet: der kalte Import kostet
-  // unter Instrumentierung Sekunden, ein Fehlschlag daran ist ein Fehlschlag
-  // des Tests und kein Skip (OP-109).
+  // Imported once, awaited by every test: the cold import costs seconds
+  // under instrumentation, and a failure there is a failure of the test,
+  // not a skip (OP-109).
   const routeModule = import("../../app/api/v1/ai/suggest-controls/route");
 
   async function call(body: unknown) {
@@ -572,10 +572,10 @@ describe("POST /api/v1/ai/suggest-controls", { timeout: 90_000 }, () => {
     );
     expect(linkSuggestion.controlId).toBe(UUID_B);
     expect(linkSuggestion.controlTitle).toBe("Endpoint detection and response");
-    // [WP6] Die Route schreibt `ai_prompt_log` nicht mehr selbst — das
-    // tut `aiCompleteGoverned` zusammen mit `ai_egress_log`. Statt der
-    // Insert-Zaehlung wird hier die Transparenzangabe geprueft, die
-    // seit S05-12 mit JEDER AI-Antwort ausgeliefert wird.
+    // [WP6] The route no longer writes `ai_prompt_log` itself — that is
+    // done by `aiCompleteGoverned` together with `ai_egress_log`. Instead
+    // of counting inserts, this checks the transparency notice that has
+    // been delivered with EVERY AI response since S05-12.
     expect(json.data.aiDisclosure).toMatchObject({
       aiGenerated: true,
       provider: expect.any(String),
@@ -721,9 +721,9 @@ describe("POST /api/v1/ai/suggest-controls", { timeout: 90_000 }, () => {
 describe("POST /api/v1/ai/explain-gap", { timeout: 90_000 }, () => {
   const validBody = { soaEntryId: UUID_A };
 
-  // Einmal importiert, von jedem Test abgewartet: der kalte Import kostet
-  // unter Instrumentierung Sekunden, ein Fehlschlag daran ist ein Fehlschlag
-  // des Tests und kein Skip (OP-109).
+  // Imported once, awaited by every test: the cold import costs seconds
+  // under instrumentation, and a failure there is a failure of the test,
+  // not a skip (OP-109).
   const routeModule = import("../../app/api/v1/ai/explain-gap/route");
 
   async function call(body: unknown) {
@@ -816,10 +816,10 @@ describe("POST /api/v1/ai/explain-gap", { timeout: 90_000 }, () => {
     expect(json.data.suggestedSteps).toHaveLength(3);
     expect(json.data.suggestedEvidence).toHaveLength(3);
     expect(json.data.soaEntryId).toBe(UUID_A);
-    // [WP6] Die Route schreibt `ai_prompt_log` nicht mehr selbst — das
-    // tut `aiCompleteGoverned` zusammen mit `ai_egress_log`. Statt der
-    // Insert-Zaehlung wird hier die Transparenzangabe geprueft, die
-    // seit S05-12 mit JEDER AI-Antwort ausgeliefert wird.
+    // [WP6] The route no longer writes `ai_prompt_log` itself — that is
+    // done by `aiCompleteGoverned` together with `ai_egress_log`. Instead
+    // of counting inserts, this checks the transparency notice that has
+    // been delivered with EVERY AI response since S05-12.
     expect(json.data.aiDisclosure).toMatchObject({
       aiGenerated: true,
       provider: expect.any(String),
@@ -840,19 +840,19 @@ describe("POST /api/v1/ai/explain-gap", { timeout: 90_000 }, () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
-// [OP-261] Der 503-Zweig trennt jetzt zwei Empfaenger
+// [OP-261] The 503 branch now separates two recipients
 // ─────────────────────────────────────────────────────────────────────
 //
-// Vorher stand beides in EINER Zeichenkette: der Zustand ("kein Provider
-// freigeschaltet") und die Anleitung fuer den Betreiber (die Namen der
-// Umgebungsvariablen). `aiErrorResponse` bekommt einen Fehler, keine Rolle,
-// und hat die ganze Kette als `detail` zurueckgegeben — an jedes angemeldete
-// Konto, ueber alle AI-Routen.
+// Previously both were in ONE string: the state ("no provider enabled")
+// and the instructions for the operator (the names of the environment
+// variables). `aiErrorResponse` receives an error, not a role, and returned
+// the whole string as `detail` — to every signed-in account, across all AI
+// routes.
 //
-// Die Rollenpruefung laeuft wie bei den Nachbarn ueber `ctx.roles`
-// (`ai/router/health/route.ts:61`), die Trennung sitzt in `policy.ts`.
+// As with its neighbours, the role check runs via `ctx.roles`
+// (`ai/router/health/route.ts:61`); the separation lives in `policy.ts`.
 describe(
-  "OP-261 — die Namen der Provider-Variablen",
+  "OP-261 — the names of the provider variables",
   { timeout: 90_000 },
   () => {
     const validBody = {
@@ -874,9 +874,9 @@ describe(
       return { res, json: (await res.json()) as { detail?: string } };
     }
 
-    // Die Namen einzeln, nicht als ein Muster: faellt einer heraus, soll der
-    // Fehlschlag sagen welcher.
-    const VARIABLEN = [
+    // The names individually, not as one pattern: if one drops out, the
+    // failure should say which.
+    const PROVIDER_VARIABLES = [
       "OLLAMA_BASE_URL",
       "LMSTUDIO_BASE_URL",
       "ANTHROPIC_API_KEY",
@@ -885,37 +885,37 @@ describe(
       "CLAUDE_CLI_ENABLED",
     ];
 
-    it("nennt sie einem gewoehnlichen Konto nicht", async () => {
+    it("does not name them to an ordinary account", async () => {
       const { res, json } = await callAs(["risk_manager"]);
 
       expect(res.status).toBe(503);
-      // Der Zustand bleibt sichtbar — das ist der Punkt der Trennung, nicht
-      // eine stillere Antwort.
-      expect(json.detail).toMatch(/kein KI-Provider/i);
-      expect(json.detail).toMatch(/Administration/i);
-      for (const name of VARIABLEN) {
+      // The state stays visible — that is the point of the separation, not
+      // a quieter response.
+      expect(json.detail).toMatch(/No AI provider/i);
+      expect(json.detail).toMatch(/administration/i);
+      for (const name of PROVIDER_VARIABLES) {
         expect(json.detail, name).not.toContain(name);
       }
     });
 
-    it("nennt sie der Administration", async () => {
+    it("names them to the administration", async () => {
       const { res, json } = await callAs(["admin"]);
 
       expect(res.status).toBe(503);
-      expect(json.detail).toMatch(/kein KI-Provider/i);
-      for (const name of VARIABLEN) {
+      expect(json.detail).toMatch(/No AI provider/i);
+      for (const name of PROVIDER_VARIABLES) {
         expect(json.detail, name).toContain(name);
       }
     });
 
-    it("schweigt, wenn die Rolle gar nicht durchgereicht wird", async () => {
-      // Die Vorgabe von `aiErrorResponse` ohne `opts`: eine Aufrufstelle, die
-      // den Kontext vergisst, bekommt die ENGERE Antwort. Ein vergessener
-      // Parameter soll etwas verschweigen, nicht etwas ausplaudern.
+    it("stays silent when the role is not passed through at all", async () => {
+      // The default of `aiErrorResponse` without `opts`: a call site that
+      // forgets the context gets the NARROWER response. A forgotten
+      // parameter should withhold something, not blurt something out.
       const { res, json } = await callAs([]);
 
       expect(res.status).toBe(503);
-      for (const name of VARIABLEN) {
+      for (const name of PROVIDER_VARIABLES) {
         expect(json.detail, name).not.toContain(name);
       }
     });

@@ -1,35 +1,35 @@
 #!/usr/bin/env node
 // check-workflow-script-deps.mjs
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 8g]
+// [ARCTOS-FULL-2026-08-31 · Wave 8g]
 //
-// DER BEFUND, DER DIESES SKRIPT AUSGELOEST HAT
+// THE FINDING THAT TRIGGERED THIS SCRIPT
 //
-// Der Job `i18n-parity` in `.github/workflows/i18n-coverage.yml` installierte
-// keine Abhaengigkeiten — er brauchte lange keine. In Welle 8c bekam
-// `scripts/audit-i18n-coverage.mjs` einen `prettier`-Import (OP-220, damit der
-// eingecheckte Report nicht das Format-Gate rot macht). Von da an endete der
-// Job mit `ERR_MODULE_NOT_FOUND`, noch bevor irgendetwas geprueft war — und
-// der Schritt darunter, der auf Schluesselverlust prueft, lief nie.
+// The `i18n-parity` job in `.github/workflows/i18n-coverage.yml` installed no
+// dependencies — for a long time it needed none. In Wave 8c
+// `scripts/audit-i18n-coverage.mjs` got a `prettier` import (OP-220, so that
+// the checked-in report does not turn the format gate red). From then on the
+// job ended with `ERR_MODULE_NOT_FOUND` before anything had been checked —
+// and the step below it, which checks for key loss, never ran.
 //
-// Die Aenderung war lokal richtig und im Job falsch, und nichts verband
-// beides. Genau das prueft dieses Skript.
+// The change was right locally and wrong in the job, and nothing connected
+// the two. That is exactly what this script checks.
 //
-// WAS ES PRUEFT
+// WHAT IT CHECKS
 //
-// Fuer jeden Job in `.github/workflows/*.yml`:
-//   1. Installiert der Job Abhaengigkeiten (`npm ci` / `npm install`)?
-//   2. Welche Skripte aus `scripts/` ruft er auf?
-//   3. Wenn NEIN zu (1): importiert eines dieser Skripte etwas anderes als
-//      `node:`-Module und relative Pfade? Dann faellt der Job im CI, sobald
-//      er laeuft — hier faellt es eine Stufe frueher auf.
+// For every job in `.github/workflows/*.yml`:
+//   1. Does the job install dependencies (`npm ci` / `npm install`)?
+//   2. Which scripts from `scripts/` does it call?
+//   3. If NO to (1): does one of these scripts import anything other than
+//      `node:` modules and relative paths? Then the job fails in CI as soon as
+//      it runs — here it shows up one stage earlier.
 //
-// Bewusst grob: es liest die Importzeilen, nicht den Modulgraphen. Ein
-// Skript, das ein anderes Repo-Skript importiert, das seinerseits ein Paket
-// zieht, faellt durch dieses Raster. Das ist benannt, nicht behauptet — und
-// die Klasse, die es faengt, ist die, die tatsaechlich aufgetreten ist.
+// Deliberately coarse: it reads the import lines, not the module graph. A
+// script that imports another repository script which in turn pulls in a
+// package slips through this net. That is named, not claimed — and the class
+// it catches is the one that actually occurred.
 //
-// Aufruf: node scripts/check-workflow-script-deps.mjs
+// Usage: node scripts/check-workflow-script-deps.mjs
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -37,9 +37,9 @@ import { join, resolve } from "node:path";
 const ROOT = resolve(process.cwd());
 const WF_DIR = join(ROOT, ".github/workflows");
 
-/** Importierte Spezifizierer einer .mjs/.js-Datei, grob aus dem Quelltext. */
-function importe(datei) {
-  const text = readFileSync(datei, "utf8");
+/** Imported specifiers of an .mjs/.js file, roughly from the source text. */
+function importsOf(file) {
+  const text = readFileSync(file, "utf8");
   const specs = new Set();
   for (const m of text.matchAll(/^\s*import\s[^"']*from\s*["']([^"']+)["']/gm))
     specs.add(m[1]);
@@ -52,107 +52,105 @@ function importe(datei) {
   return [...specs];
 }
 
-const istEingebaut = (spec) =>
+const isBuiltIn = (spec) =>
   spec.startsWith("node:") ||
   spec.startsWith(".") ||
   spec.startsWith("/") ||
   spec.startsWith("#");
 
 /**
- * Job-Bloecke aus einer Workflow-Datei, ohne YAML-Parser: die Einrueckung
- * traegt die Struktur. `jobs:` auf Spalte 0, Jobnamen auf 2, alles darunter
- * gehoert zum Job.
+ * Job blocks from a workflow file, without a YAML parser: the indentation
+ * carries the structure. `jobs:` at column 0, job names at 2, everything
+ * below belongs to the job.
  */
 function jobs(text) {
-  const zeilen = text.split("\n");
-  const start = zeilen.findIndex((z) => /^jobs:\s*$/.test(z));
+  const lines = text.split("\n");
+  const start = lines.findIndex((z) => /^jobs:\s*$/.test(z));
   if (start === -1) return [];
-  const gefunden = [];
-  let aktuell = null;
-  for (let i = start + 1; i < zeilen.length; i++) {
-    const z = zeilen[i];
-    if (/^\S/.test(z) && z.trim() !== "") break; // Ende von jobs:
+  const found = [];
+  let current = null;
+  for (let i = start + 1; i < lines.length; i++) {
+    const z = lines[i];
+    if (/^\S/.test(z) && z.trim() !== "") break; // end of jobs:
     const m = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(z);
     if (m) {
-      if (aktuell) gefunden.push(aktuell);
-      aktuell = { name: m[1], zeilen: [] };
+      if (current) found.push(current);
+      current = { name: m[1], lines: [] };
       continue;
     }
-    if (aktuell) aktuell.zeilen.push(z);
+    if (current) current.lines.push(z);
   }
-  if (aktuell) gefunden.push(aktuell);
-  return gefunden;
+  if (current) found.push(current);
+  return found;
 }
 
-const befunde = [];
-let geprueft = 0;
+const findings = [];
+let checked = 0;
 
-for (const datei of readdirSync(WF_DIR).filter((f) => /\.ya?ml$/.test(f))) {
-  const text = readFileSync(join(WF_DIR, datei), "utf8");
+for (const file of readdirSync(WF_DIR).filter((f) => /\.ya?ml$/.test(f))) {
+  const text = readFileSync(join(WF_DIR, file), "utf8");
   for (const job of jobs(text)) {
-    const koerper = job.zeilen.join("\n");
-    // Kommentarzeilen zaehlen nicht als Installation.
-    const ohneKommentare = koerper.replace(/^\s*#.*$/gm, "");
-    const installiert =
-      /\bnpm\s+(ci|install|i)\b/.test(ohneKommentare) ||
-      /\bpnpm\s+(install|i)\b/.test(ohneKommentare) ||
-      /\byarn\s+install\b/.test(ohneKommentare) ||
+    const body = job.lines.join("\n");
+    // Comment lines do not count as an installation.
+    const withoutComments = body.replace(/^\s*#.*$/gm, "");
+    const installs =
+      /\bnpm\s+(ci|install|i)\b/.test(withoutComments) ||
+      /\bpnpm\s+(install|i)\b/.test(withoutComments) ||
+      /\byarn\s+install\b/.test(withoutComments) ||
       // [OP-319] The install moved into a composite action, so the literal
       // `npm ci` no longer appears in the job body. Ten jobs install through
       // that action; without this clause every one of them looks like a job
       // that installs nothing, and the gate reports a gap that is not there.
-      ohneKommentare.includes("./.github/actions/install-deps");
+      withoutComments.includes("./.github/actions/install-deps");
 
-    const skripte = new Set();
-    for (const m of ohneKommentare.matchAll(
+    const scripts = new Set();
+    for (const m of withoutComments.matchAll(
       /\b(?:node|npx tsx|tsx)\s+(scripts\/[\w.-]+\.(?:mjs|js|ts))/g,
     ))
-      skripte.add(m[1]);
+      scripts.add(m[1]);
 
-    if (skripte.size === 0) continue;
-    geprueft++;
-    if (installiert) continue;
+    if (scripts.size === 0) continue;
+    checked++;
+    if (installs) continue;
 
-    for (const rel of skripte) {
-      const pfad = join(ROOT, rel);
-      if (!existsSync(pfad)) {
-        befunde.push(
-          `${datei} · Job "${job.name}" ruft ${rel} — die Datei existiert nicht.`,
+    for (const rel of scripts) {
+      const path = join(ROOT, rel);
+      if (!existsSync(path)) {
+        findings.push(
+          `${file} · job "${job.name}" calls ${rel} — the file does not exist.`,
         );
         continue;
       }
-      const fremd = importe(pfad).filter((s) => !istEingebaut(s));
-      if (fremd.length > 0) {
-        befunde.push(
-          `${datei} · Job "${job.name}" installiert nichts, ruft aber ${rel},\n` +
-            `      und das importiert: ${fremd.join(", ")}.\n` +
-            "      Entweder der Job installiert (`npm ci --ignore-scripts`),\n" +
-            "      oder das Skript kommt ohne Pakete aus. Ein stiller Rueckbau\n" +
-            "      des Skripts ist die schlechtere Antwort — er nimmt eine\n" +
-            "      Faehigkeit zurueck, statt die Luecke zu schliessen.",
+      const external = importsOf(path).filter((s) => !isBuiltIn(s));
+      if (external.length > 0) {
+        findings.push(
+          `${file} · job "${job.name}" installs nothing but calls ${rel},\n` +
+            `      and that imports: ${external.join(", ")}.\n` +
+            "      Either the job installs (`npm ci --ignore-scripts`),\n" +
+            "      or the script manages without packages. Silently cutting\n" +
+            "      back the script is the worse answer — it withdraws a\n" +
+            "      capability instead of closing the gap.",
         );
       }
     }
   }
 }
 
-console.log(
-  `Workflow-Skripte: ${geprueft} Job(s) rufen Skripte aus scripts/ auf.`,
-);
+console.log(`Workflow scripts: ${checked} job(s) call scripts from scripts/.`);
 
-if (befunde.length > 0) {
+if (findings.length > 0) {
   console.error(
-    `\n✗ ${befunde.length} Job(s) rufen ein Skript, das dort nicht laufen kann:\n`,
+    `\n✗ ${findings.length} job(s) call a script that cannot run there:\n`,
   );
-  for (const b of befunde) console.error(`  ✗ ${b}`);
+  for (const b of findings) console.error(`  ✗ ${b}`);
   console.error(
-    "\n  Ein Job, der an einem fehlenden Modul stirbt, hat NICHTS geprueft —\n" +
-      "  und die Schritte darunter laufen gar nicht erst. Genau so ist der\n" +
-      "  Schluesselverlust-Check aus Welle 8c nie zur Ausfuehrung gekommen.",
+    "\n  A job that dies on a missing module has checked NOTHING —\n" +
+      "  and the steps below it do not even run. That is exactly how the\n" +
+      "  key-loss check from Wave 8c never got to run.",
   );
   process.exit(1);
 }
 
 console.log(
-  "\n✓ Jedes aufgerufene Skript kommt in seinem Job ohne fehlende Pakete aus.",
+  "\n✓ Every script called manages in its job without missing packages.",
 );

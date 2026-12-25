@@ -4,16 +4,16 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Diese Seite stand fest auf ENGLISCH,
- * waehrend der Fragebogen davor (`dd/[token]/page.tsx`) zweisprachig ist. Ein
- * deutschsprachiger Lieferant bearbeitete also einen deutschen Fragebogen und
- * landete auf einer englischen Abschlussmeldung.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] This page was hard-wired to ENGLISH,
+ * while the questionnaire before it (`dd/[token]/page.tsx`) is bilingual. A
+ * German-speaking supplier thus worked through a German questionnaire and
+ * ended up on an English completion message.
  *
- * Der Text musste dabei nicht uebersetzt werden: `portal.expired`,
- * `portal.expiredMessage` und `portal.expiredContact` liegen seit jeher in
- * BEIDEN Katalogen — im englischen Wort fuer Wort so, wie sie hier fest
- * verdrahtet standen. Der Mangel war nie eine fehlende Uebersetzung, sondern
- * eine fehlende Verdrahtung.
+ * The text did not need translating for this: `portal.expired`,
+ * `portal.expiredMessage` and `portal.expiredContact` have always lived in
+ * BOTH catalogues — in the English one word for word as they were
+ * hard-wired here. The shortcoming was never a missing translation, but
+ * missing wiring.
  */
 export default function DdExpiredPage() {
   const t = useTranslations("portal");

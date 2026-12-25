@@ -19,6 +19,8 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { MaturityRoadmapAction } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const effortStyles: Record<string, string> = {
   S: "bg-green-100 text-green-900",
@@ -61,16 +63,17 @@ const ROADMAP_QUERY_KEY = ["isms", "maturity", "roadmap"] as const;
 
 function AiRoadmapInner() {
   const t = useTranslations("ismsIntelligence.roadmap");
+  const apiErrorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [generating, setGenerating] = useState(false);
   const [viewMode, setViewMode] = useState<"timeline" | "list">("timeline");
   const [targetMaturity, setTargetMaturity] = useState(3);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Das Ergebnis der Generierung
-  // (POST) wird unten über `setQueryData` unter demselben Schlüssel abgelegt,
-  // damit die frisch erzeugte Roadmap wie vorher sofort erscheint.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The result of the generation (POST) is
+  // stored below via `setQueryData` under the same key, so that the freshly
+  // generated roadmap appears immediately, as before.
   const {
     data = null,
     isPending: loading,
@@ -103,14 +106,16 @@ function AiRoadmapInner() {
           ROADMAP_QUERY_KEY,
           json.data,
         );
-        toast.success(
-          `${json.data.totalActions} improvement actions generated`,
-        );
+        toast.success(t("actionsGenerated", { count: json.data.totalActions }));
       } else if (res.status === 429) {
         toast.error(t("rateLimited"));
       } else {
-        const err = await res.json();
-        toast.error(err.error ?? "Generation failed");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("generationFailed"),
+          ),
+        );
       }
     } finally {
       setGenerating(false);
@@ -124,7 +129,7 @@ function AiRoadmapInner() {
       body: JSON.stringify({ actionId, status }),
     });
     if (res.ok) {
-      toast.success("Status updated");
+      toast.success(t("statusUpdated"));
       void fetchRoadmap();
     }
   };
@@ -160,7 +165,7 @@ function AiRoadmapInner() {
             >
               {[2, 3, 4, 5].map((l) => (
                 <option key={l} value={l}>
-                  Level {l}
+                  {t("levelOption", { level: l })}
                 </option>
               ))}
             </select>
@@ -290,7 +295,7 @@ function AiRoadmapInner() {
                   {t("card.domain")}
                 </th>
                 <th className="text-left px-3 py-3 font-medium text-gray-600">
-                  Title
+                  {t("card.title")}
                 </th>
                 <th className="text-center px-3 py-3 font-medium text-gray-600">
                   {t("card.currentLevel")} / {t("card.targetLevel")}
@@ -302,7 +307,7 @@ function AiRoadmapInner() {
                   {t("card.quarter")}
                 </th>
                 <th className="text-center px-3 py-3 font-medium text-gray-600">
-                  Status
+                  {t("card.status")}
                 </th>
               </tr>
             </thead>

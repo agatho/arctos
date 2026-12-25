@@ -5,7 +5,25 @@
 // typed object rather than a next-intl namespace. Key set must stay
 // identical to `de.ts` — checked by `packages/email/tests/messages.test.ts`.
 
+import { en as deadlinesContracts } from "./fragments/deadlines-contracts";
+import { en as documentsEsgIsms } from "./fragments/documents-esg-isms";
+import { en as policyProcessRisk } from "./fragments/policy-process-risk";
+import { en as reviewsSignaturesWb } from "./fragments/reviews-signatures-wb";
+import { en as backgroundCrons } from "./fragments/background-crons";
+import { en as userActions } from "./fragments/user-actions";
+import { en as adminWorkflows } from "./fragments/admin-workflows";
+import { en as serverOutput } from "./fragments/server-output";
+
+// [OP-428] The cron bodies live in ./fragments, one file per domain group.
 export const messages = {
+  ...deadlinesContracts,
+  ...documentsEsgIsms,
+  ...policyProcessRisk,
+  ...reviewsSignaturesWb,
+  ...backgroundCrons,
+  ...userActions,
+  ...adminWorkflows,
+  ...serverOutput,
   breach_72h_warning: {
     title: "GDPR Art. 33 notification deadline approaching",
     message:

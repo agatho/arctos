@@ -36,21 +36,21 @@ const ModuleConfigContext = createContext<ModuleConfigContextValue>({
 interface ModuleConfigProviderProps {
   orgId: string | null;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-218, Welle 8b] True, solange die Sitzung
-   * noch laedt.
+   * [ARCTOS-FULL-2026-08-31 · OP-218, Wave 8b] True while the session is
+   * still loading.
    *
-   * `orgId` kommt aus `useSession()` und ist in ZWEI voellig verschiedenen
-   * Lagen `null`: „die Sitzung ist noch nicht da" und „die Sitzung ist da und
-   * hat keine Organisation". Der Anbieter hat beide gleich behandelt und
-   * `loading: false` mit leerer Liste gemeldet — fuer jedes `ModuleGate` ist
-   * das `status: "disabled"`, also der Teaser. Auf JEDER Modulseite blitzte
-   * deshalb kurz der Teaser mit dem ROHEN Modulschluessel auf
-   * (`definition?.displayNameDe ?? moduleKey`), dazu eine Konsolenwarnung,
-   * die dem Betreiber eine fehlende `module_definition`-Zeile meldete, die
-   * es gar nicht gab.
+   * `orgId` comes from `useSession()` and is `null` in TWO entirely
+   * different situations: "the session is not there yet" and "the session
+   * is there and has no organisation". The provider treated both the same
+   * and reported `loading: false` with an empty list — for every
+   * `ModuleGate` that is `status: "disabled"`, i.e. the teaser. On EVERY
+   * module page the teaser therefore flashed briefly with the RAW module key
+   * (`definition?.displayNameDe ?? moduleKey`), plus a console warning that
+   * reported to the operator a missing `module_definition` row that did not
+   * exist at all.
    *
-   * Die Vorgabe ist `false`: ein Aufrufer, der das Flag nicht setzt,
-   * verhaelt sich wie bisher.
+   * The default is `false`: a caller that does not set the flag behaves as
+   * before.
    */
   sessionLoading?: boolean;
   children: ReactNode;
@@ -61,21 +61,20 @@ export function ModuleConfigProvider({
   sessionLoading = false,
   children,
 }: ModuleConfigProviderProps) {
-  // [OP-245 · Gestalt A] Der Abruf laeuft ueber `@tanstack/react-query`;
-  // Effekt und gespiegelter Zustand entfallen. Die OP-218-Semantik bleibt
-  // Zeile fuer Zeile erhalten:
-  //   * ohne `orgId` wird nichts abgerufen (`enabled`), die Liste ist leer,
-  //     es gibt keinen Fehler, und `loading` ist genau `sessionLoading` —
-  //     solange die Sitzung laedt, ist „keine Organisation" kein Ergebnis,
-  //     sondern ein Zwischenstand, und der darf nicht als „Modul
-  //     abgeschaltet" durchgehen; ist die Sitzung fertig und hat trotzdem
-  //     keine Organisation, faellt das Flag und der Teaser erscheint wie
-  //     bisher (kein Dauerladekreis);
-  //   * mit `orgId` ist `loading` wahr, bis die Antwort da ist (`isPending`
-  //     gilt in react-query auch fuer eine abgeschaltete Abfrage, deshalb
-  //     der `orgId`-Wachtposten davor);
-  //   * ein Fehler liefert eine leere Liste und die Meldung, wie vorher;
-  //     kein automatischer Wiederholversuch, weil es vorher keinen gab.
+  // [OP-245 · Shape A] The fetch runs via `@tanstack/react-query`; effect
+  // and mirrored state are gone. The OP-218 semantics are preserved line by
+  // line:
+  //   * without `orgId` nothing is fetched (`enabled`), the list is empty,
+  //     there is no error, and `loading` is exactly `sessionLoading` —
+  //     while the session is loading, "no organisation" is not a result but
+  //     an intermediate state, and it must not pass as "module disabled";
+  //     if the session is ready and still has no organisation, the flag
+  //     drops and the teaser appears as before (no endless spinner);
+  //   * with `orgId`, `loading` is true until the response arrives
+  //     (`isPending` in react-query also holds for a disabled query, hence
+  //     the `orgId` guard in front of it);
+  //   * an error yields an empty list and the message, as before; no
+  //     automatic retry, because there was none before.
   const {
     data,
     error: queryError,
@@ -160,13 +159,12 @@ export function useModuleConfig(moduleKey: ModuleKey) {
   // Surface the missing-definition footgun. `loading` guards against
   // the initial render before the configs fetch resolves.
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-218, Welle 8b] `configs.length > 0` ist neu
-  // und traegt die halbe Aussage der Warnung: Ist die Liste LEER, wissen wir
-  // ueber `module_definition` gar nichts — dann ist „keine Zeile gefunden"
-  // eine Behauptung, die der Anbieter nicht belegen kann, und sie hat den
-  // Betreiber genau in die falsche Richtung geschickt (die Zeile existierte).
-  // Gewarnt wird jetzt nur, wenn Konfigurationen geladen wurden und dieser
-  // eine Schluessel nicht darunter ist.
+  // [ARCTOS-FULL-2026-08-31 · OP-218, Wave 8b] `configs.length > 0` is new
+  // and carries half of the warning's meaning: if the list is EMPTY, we know
+  // nothing at all about `module_definition` — then "no row found" is a
+  // claim the provider cannot back up, and it sent the operator in exactly
+  // the wrong direction (the row existed). The warning now fires only when
+  // configurations were loaded and this one key is not among them.
   if (
     !loading &&
     configs.length > 0 &&
@@ -201,16 +199,16 @@ export function useModuleConfig(moduleKey: ModuleKey) {
     /** Full module config + definition data */
     definition: config ?? null,
     /**
-     * Meldung, wenn die Konfiguration NICHT geladen werden konnte.
+     * Message when the configuration could NOT be loaded.
      *
-     * [ARCTOS-FULL-2026-08-31 · OP-256] Ohne dieses Feld war der Fehler
-     * fuer jeden Aufrufer von aussen nicht von „Modul abgeschaltet" zu
-     * unterscheiden: der Anbieter liefert bei einem Fehler eine LEERE Liste,
-     * und `status` faellt dann auf `"disabled"` zurueck. `ModuleGate` liest
-     * es und zeigt einen eigenen, wiederholbaren Zustand.
+     * [ARCTOS-FULL-2026-08-31 · OP-256] Without this field, the error could
+     * not be told apart from "module disabled" by any caller from outside:
+     * on an error the provider returns an EMPTY list, and `status` then
+     * falls back to `"disabled"`. `ModuleGate` reads it and shows a state of
+     * its own that can be retried.
      */
     error,
-    /** Erneuter Abruf der Konfigurationen (prueft `orgId` selbst). */
+    /** Re-fetch of the configurations (checks `orgId` itself). */
     refetch,
     /** Loading state */
     loading,

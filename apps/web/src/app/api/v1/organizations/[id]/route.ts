@@ -80,6 +80,7 @@ export const PUT = withErrorHandler(async function PUT(
         {
           error:
             "dpoUserId must reference a user with 'dpo' role in this organization",
+          detailCode: "dpo_role_required",
         },
         { status: 422 },
       );

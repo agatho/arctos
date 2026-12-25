@@ -100,6 +100,8 @@ export interface CacheStatsEntry {
 }
 
 export interface CacheStatsResponse {
+  /** [OP-414] false: no cache is configured; the counters are not measured. */
+  configured: boolean;
   totalKeys: number;
   totalHits: number;
   totalMisses: number;

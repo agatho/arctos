@@ -42,21 +42,22 @@ const SEQUENCES = Number(process.env["SHADOW_SEQUENCES"] ?? 8);
 const LENGTH = Number(process.env["SHADOW_LENGTH"] ?? 6);
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-020…OP-025] Wohin der Messbericht geschrieben
- * wird, wenn `SHADOW_REPORT` gesetzt ist.
+ * [ARCTOS-FULL-2026-08-31 · OP-020…OP-025] Where the measurement report is
+ * written when `SHADOW_REPORT` is set.
  *
- * Warum das nötig ist: das Histogramm ging bisher nur über `console.info`
- * heraus, und vitest zeigt die Ausgabe eines *grünen* Tests nicht an. Wer die
- * Zahlen vorher/nachher belegen soll — und genau das verlangt die Arbeitsweise
- * seit dem Audit —, musste sich dafür eine Wegwerfdatei schreiben. Die Zahl im
- * Protokoll und die Zahl im Prüfstand liefen damit auseinander, sobald jemand
- * die Wegwerfdatei anders parametrierte. Jetzt schreibt derselbe Lauf, der
- * grün oder rot wird, auch den Bericht:
+ * Why this is needed: until now the histogram only went out via
+ * `console.info`, and vitest does not show the output of a *green* test.
+ * Whoever had to substantiate the before/after numbers — and that is exactly
+ * what the way of working has demanded since the audit — had to write a
+ * throwaway file for it. The number in the log and the number in the test
+ * bench then drifted apart as soon as someone parameterised the throwaway
+ * file differently. Now the same run that turns green or red also writes the
+ * report:
  *
  *   SHADOW_SEED=13337 SHADOW_SEQUENCES=100 SHADOW_LENGTH=10 \
  *   SHADOW_REPORT=/tmp/shadow.json npx vitest run test/verify/shadow.test.ts
  *
- * Ohne die Variable ändert sich nichts.
+ * Without the variable nothing changes.
  */
 const REPORT = process.env["SHADOW_REPORT"];
 

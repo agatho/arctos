@@ -2,7 +2,10 @@
   "title": "Regulatory Change Intelligence",
   "description": "AI-powered regulatory monitoring and impact assessment",
   "manageSources": "Manage Sources",
-  "calendar": "Calendar",
+  "calendar": {
+    "title": "Regulatory Calendar",
+    "addEvent": "Add Event"
+  },
   "activeSources": "Active Sources",
   "totalChanges": "Total Changes",
   "newChanges": "New Changes",
@@ -22,11 +25,11 @@
   },
   "changes": {
     "title": "Regulatory Changes",
-    "effective": "Effective"
-  },
-  "calendar": {
-    "title": "Regulatory Calendar",
-    "addEvent": "Add Event"
+    "effective": "Effective",
+    "loadFailed": "The regulatory changes could not be loaded.",
+    "emptyTitle": "No regulatory changes yet",
+    "emptyDescription": "Changes appear here once an active regulatory source has been checked and has reported new or amended requirements.",
+    "toSources": "Manage sources"
   },
   "impact": {
     "title": "Impact Assessment",
@@ -37,5 +40,32 @@
   "digest": {
     "title": "Regulatory Digest",
     "generate": "Generate Digest"
+  },
+  "eventTypes": {
+    "compliance_deadline": "Compliance deadline",
+    "enforcement_date": "Enforcement date",
+    "consultation_end": "End of consultation",
+    "reporting_deadline": "Reporting deadline",
+    "transition_period": "Transition period"
+  },
+  "priorities": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "changeTypes": {
+    "new_regulation": "New regulation",
+    "amendment": "Amendment",
+    "repeal": "Repeal",
+    "guidance": "Guidance",
+    "enforcement": "Enforcement"
+  },
+  "sourceTypes": {
+    "official_gazette": "Official gazette",
+    "regulator": "Regulator",
+    "industry_body": "Industry body",
+    "eu_lex": "EUR-Lex",
+    "custom_feed": "Custom feed"
   }
 }

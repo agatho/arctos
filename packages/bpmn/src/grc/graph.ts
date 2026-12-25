@@ -1,10 +1,10 @@
 /**
- * Graph- und Geometriehilfen der GRC-Schicht.
+ * Graph and geometry helpers of the GRC layer.
  *
- * Alles, was die Funktionen aus §3.12 über die *Struktur* des Diagramms wissen
- * müssen: was steckt in einem Subprozess, welche Lane trägt ein Element, was ist
- * von einem Schritt aus erreichbar. Die Traversierung läuft im Client auf der
- * Szene — kein Backend nötig (§3.10).
+ * Everything the functions from §3.12 need to know about the *structure* of
+ * the diagram: what is inside a sub-process, which lane carries an element,
+ * what is reachable from a step. The traversal runs in the client on the
+ * scene — no backend needed (§3.10).
  */
 
 import type { Scene } from "../draw/scene";
@@ -25,13 +25,13 @@ export interface GrcGraph {
   readonly shapes: ReadonlyMap<string, BpmnShape>;
   readonly outgoing: ReadonlyMap<string, readonly BpmnConnection[]>;
   readonly incoming: ReadonlyMap<string, readonly BpmnConnection[]>;
-  /** Direkte Kinder eines Containers (Subprozess, Lane, Pool). */
+  /** Direct children of a container (sub-process, lane, pool). */
   readonly children: ReadonlyMap<string, readonly BpmnShape[]>;
-  /** Der engste Container eines Elements. */
+  /** The innermost container of an element. */
   readonly parentOf: ReadonlyMap<string, BpmnShape>;
 }
 
-/** Baut die Nachschlagestrukturen einmal je Szene. */
+/** Builds the lookup structures once per scene. */
 export function buildGrcGraph(scene: Scene): GrcGraph {
   const shapes = new Map<string, BpmnShape>();
   for (const shape of scene.shapes) {
@@ -54,9 +54,9 @@ export function buildGrcGraph(scene: Scene): GrcGraph {
     }
   }
 
-  // Containment rein geometrisch: BPMN-DI kennt keine Elternbeziehung, und die
-  // Szene ist flach. Der engste umschließende Container gewinnt — dieselbe
-  // Regel, die `viewer/order.ts` für die Lane-Zuordnung benutzt.
+  // Containment purely geometric: BPMN DI knows no parent relationship, and
+  // the scene is flat. The innermost enclosing container wins — the same
+  // rule that `viewer/order.ts` uses for the lane assignment.
   const parentOf = new Map<string, BpmnShape>();
   const children = new Map<string, BpmnShape[]>();
   for (const shape of shapes.values()) {
@@ -81,7 +81,7 @@ export function buildGrcGraph(scene: Scene): GrcGraph {
   return { scene, shapes, outgoing, incoming, children, parentOf };
 }
 
-/** Alle Nachfahren eines Containers (transitiv). */
+/** All descendants of a container (transitive). */
 export function descendants(
   graph: GrcGraph,
   containerId: string,
@@ -101,17 +101,17 @@ export function descendants(
   return out;
 }
 
-/** Ist `containerId` ein Container (Subprozess, Lane, Pool)? */
+/** Is `containerId` a container (sub-process, lane, pool)? */
 export function isContainer(shape: BpmnShape): boolean {
   return CONTAINER_TYPES.has(shape.type);
 }
 
 /**
- * Erreichbarkeit entlang der Flüsse.
+ * Reachability along the flows.
  *
- * Wird für zwei Dinge gebraucht: die SoD-Prüfung („liegen die beiden
- * Aktivitäten im selben Prozesspfad?", §3.11) und die Ausfallsimulation
- * („welche Schritte hängen hinter dem ausgefallenen?", §3.10).
+ * Needed for two things: the SoD check ("do the two activities lie in the
+ * same process path?", §3.11) and the outage simulation ("which steps depend
+ * on the failed one?", §3.10).
  */
 export function reachableFrom(
   graph: GrcGraph,
@@ -139,17 +139,17 @@ export function reachableFrom(
   return seen;
 }
 
-/** Liegen zwei Elemente auf einem gemeinsamen Pfad (in beliebiger Richtung)? */
+/** Do two elements lie on a common path (in either direction)? */
 export function onCommonPath(graph: GrcGraph, a: string, b: string): boolean {
   return reachableFrom(graph, a).has(b) || reachableFrom(graph, b).has(a);
 }
 
-/** Mittelpunkt eines Shapes. */
+/** Centre of a shape. */
 export function centerOf(shape: BpmnShape): Point {
   return { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 };
 }
 
-/** Mittelpunkt eines Kantenzugs (Punkt auf halber Länge). */
+/** Centre of a polyline (point at half its length). */
 export function midpointOf(connection: BpmnConnection): Point {
   const points = connection.waypoints;
   const first = points[0];
@@ -181,7 +181,7 @@ export function midpointOf(connection: BpmnConnection): Point {
   return first;
 }
 
-/** Die Lane bzw. der Pool eines Elements (engster Container dieser Art). */
+/** The lane or pool of an element (innermost container of that kind). */
 export function laneOf(
   graph: GrcGraph,
   shapeId: string,
@@ -196,7 +196,7 @@ export function laneOf(
   return undefined;
 }
 
-/** Elemente, die eine GRC-Verknüpfung tragen können (keine Kanten, keine Labels). */
+/** Elements that can carry a GRC link (no edges, no labels). */
 export function isAnnotatable(shape: BpmnShape): boolean {
   return shape.type !== "label";
 }

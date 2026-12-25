@@ -1,4 +1,4 @@
-import { db, controlDeficiency } from "@grc/db";
+import { db, control, controlDeficiency, finding } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and, count, desc } from "drizzle-orm";
 import {
@@ -16,6 +16,7 @@ import {
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { checkOrgMember, checkOrgRefs } from "@/lib/org-refs";
 
 // GET /api/v1/ics/deficiencies — List deficiencies
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -61,6 +62,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { status: 422 },
     );
   }
+
+  // [OP-407] Foreign keys do not go through RLS: control, finding and the
+  // person responsible must belong to the organisation.
+  const refError =
+    (await checkOrgRefs(ctx.orgId, [
+      { field: "controlId", id: body.data.controlId, table: control },
+      { field: "findingId", id: body.data.findingId, table: finding },
+    ])) ??
+    (await checkOrgMember(
+      ctx.orgId,
+      "remediationResponsible",
+      body.data.remediationResponsible,
+    ));
+  if (refError) return refError;
 
   const created = await withAuditContext(ctx, async (tx) => {
     const [item] = await tx

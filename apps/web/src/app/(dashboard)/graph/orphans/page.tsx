@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import {
   Unlink,
@@ -83,7 +84,9 @@ function OrphanSection({
                   {orphan.elementId && (
                     <span className="mr-2">{orphan.elementId}</span>
                   )}
-                  <span>{orphan.missingRelationship}</span>
+                  <span>
+                    {enumLabel(t, "relationships", orphan.missingRelationship)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -112,11 +115,10 @@ function OrphanSection({
 export default function OrphanDetectionPage() {
   const t = useTranslations("graph");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort und ein
-  // Netzfehler liefern wie vorher `null`; der Netzfehler wird wie vorher
-  // protokolliert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response and a network error
+  // yield `null`, as before; the network error is logged, as before.
   const {
     data: orphans = null,
     isPending: loading,

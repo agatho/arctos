@@ -31,22 +31,34 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ErrorRetry } from "@/components/ui/error-retry";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Der Jahresbericht ist das
- * Dokument, das die Organisation nach aussen gibt — und er war Mischtext:
- * "Overall Compliance Score" neben "Kritische Befunde", "Gemeldet" neben
- * "Serious".
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. The annual report is the
+ * document the organisation hands to the outside world — and it was mixed text:
+ * "Overall Compliance Score" next to "Kritische Befunde" ("critical findings"),
+ * "Gemeldet" ("reported") next to "Serious".
  *
- * Ein Fallstrick aus Welle 5a wiederholt sich hier woertlich: Das Jahr geht
- * als ZEICHENKETTE in `t("annualReport.title", { year: String(year) })`. Als
- * Zahl uebergeben schickt ICU es durch `Intl.NumberFormat` und der deutsche
- * Leser saehe „2.026".
+ * A pitfall from Wave 5a repeats itself here verbatim: the year goes
+ * into `t("annualReport.title", { year: String(year) })` as a STRING. Passed
+ * as a number, ICU sends it through `Intl.NumberFormat` and the German
+ * reader would see "2.026".
  */
+// [OP-506] Sections, findings and highlights arrive as codes with figures
+// and are worded here from `serverOutput.documents.aiActAnnual` — the same catalogue
+// entries the PDF uses. The API no longer builds German sentences.
 interface SectionHealth {
   healthScore: number;
-  narrative: string;
+  params: Record<string, number>;
+}
+
+interface ReportItem {
+  code: string;
+  params: Record<string, number>;
 }
 
 interface RawInput {
@@ -83,8 +95,8 @@ interface RawInput {
 interface AnnualReportResponse {
   year: number;
   overallComplianceScore: number;
-  criticalFindings: string[];
-  highlights: string[];
+  criticalFindingItems: ReportItem[];
+  highlightItems: ReportItem[];
   readyForSubmission: boolean;
   sections: {
     systems: SectionHealth;
@@ -146,16 +158,18 @@ function scoreBar(score: number) {
   );
 }
 
-export default function AiActAnnualReportPage() {
+function AiActAnnualReportPageContent() {
   const t = useTranslations("aiAct");
-  const tCommon = useTranslations("common");
+  const tReport = useTranslations("serverOutput.documents.aiActAnnual");
+  const apiErrorMessage = useApiErrorMessage();
+  const locale = useLocale();
   const router = useRouter();
   const { year: yearParam } = useParams<{ year: string }>();
   const year = parseInt(yearParam, 10) || new Date().getUTCFullYear();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Das Jahr steht im Schlüssel,
-  // damit der Jahreswechsel über das Auswahlfeld einen neuen Abruf auslöst.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The year is part of the key,
+  // so that changing the year via the select field triggers a new fetch.
   const {
     data = null,
     isPending: loading,
@@ -165,16 +179,13 @@ export default function AiActAnnualReportPage() {
     queryKey: ["ai-act", "annual-report", year],
     queryFn: async () => {
       const res = await fetch(`/api/v1/ai-act/annual-report/${year}`);
-      if (!res.ok)
-        throw new Error(tCommon("common.httpError", { status: res.status }));
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       return (json.data ?? null) as AnnualReportResponse | null;
     },
   });
   const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : t("annualReport.loadFailed")
+    ? apiErrorMessage(queryError, t("annualReport.loadFailed"))
     : null;
 
   const fetchData = useCallback(async () => {
@@ -247,7 +258,10 @@ export default function AiActAnnualReportPage() {
           <Button
             size="sm"
             onClick={() => {
-              window.open(`/api/v1/ai-act/annual-report/${year}/pdf`, "_blank");
+              window.open(
+                `/api/v1/ai-act/annual-report/${year}/pdf?lang=${locale}`,
+                "_blank",
+              );
             }}
           >
             <Printer className="h-4 w-4 mr-2" />
@@ -310,22 +324,22 @@ export default function AiActAnnualReportPage() {
 
       {/* Critical + highlights */}
       <div className="grid md:grid-cols-2 gap-4">
-        {data.criticalFindings.length > 0 && (
+        {data.criticalFindingItems.length > 0 && (
           <Card className="border-red-200">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <AlertTriangle className="h-4 w-4 text-red-600" />
                 {t("annualReport.criticalFindings", {
-                  count: data.criticalFindings.length,
+                  count: data.criticalFindingItems.length,
                 })}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2">
-                {data.criticalFindings.map((f, i) => (
+                {data.criticalFindingItems.map((f, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
                     <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-red-600 flex-shrink-0" />
-                    <span>{f}</span>
+                    <span>{tReport(`findings.${f.code}`, f.params)}</span>
                   </li>
                 ))}
               </ul>
@@ -333,22 +347,22 @@ export default function AiActAnnualReportPage() {
           </Card>
         )}
 
-        {data.highlights.length > 0 && (
+        {data.highlightItems.length > 0 && (
           <Card className="border-emerald-200">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Sparkles className="h-4 w-4 text-emerald-600" />
                 {t("annualReport.highlights", {
-                  count: data.highlights.length,
+                  count: data.highlightItems.length,
                 })}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2">
-                {data.highlights.map((h, i) => (
+                {data.highlightItems.map((h, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
                     <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 text-emerald-600 flex-shrink-0" />
-                    <span>{h}</span>
+                    <span>{tReport(`findings.${h.code}`, h.params)}</span>
                   </li>
                 ))}
               </ul>
@@ -383,7 +397,7 @@ export default function AiActAnnualReportPage() {
               <CardContent className="space-y-3">
                 {scoreBar(section.healthScore)}
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  {section.narrative}
+                  {tReport(`narrative.${meta.key}`, section.params)}
                 </p>
               </CardContent>
             </Card>
@@ -579,5 +593,14 @@ export default function AiActAnnualReportPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AiActAnnualReportPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <AiActAnnualReportPageContent />
+    </ModuleGate>
   );
 }

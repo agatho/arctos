@@ -14,7 +14,7 @@ import {
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const createProcessLinkSchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   riskContext: z.string().optional(),
 });
 

@@ -53,7 +53,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (body.data.sourceRiskId === body.data.targetRiskId) {
     return Response.json(
-      { error: "Cannot connect a risk to itself" },
+      {
+        error: "Cannot connect a risk to itself",
+        detailCode: "self_reference",
+      },
       { status: 422 },
     );
   }

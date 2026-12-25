@@ -1,7 +1,7 @@
 // POST /api/v1/cross/risk-sync
 //
-// Epic 6.2: Synchronisiert DPIA-Risks + FRIA-Rights + AI-Incidents in das
-// Enterprise Risk Register (risk). Idempotent via (catalogSource, catalogEntryId).
+// Epic 6.2: synchronises DPIA risks + FRIA rights + AI incidents into the
+// enterprise risk register (risk). Idempotent via (catalogSource, catalogEntryId).
 //
 // Body: { minScore?: number, dryRun?: boolean }
 

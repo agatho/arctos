@@ -139,6 +139,10 @@ export interface Dsr {
   verifiedAt?: string;
   respondedAt?: string;
   closedAt?: string;
+  /** [OP-523] Art. 12(4) GDPR: reason for the rejection and when the data
+   * subject was told (with the right to complain). */
+  rejectionReason?: string | null;
+  rejectionNotifiedAt?: string | null;
   handlerId?: string;
   notes?: string;
   createdAt: string;
@@ -179,6 +183,8 @@ export interface DataBreach {
   dpoId?: string;
   assigneeId?: string;
   closedAt?: string;
+  /** [OP-523] Reason for closing straight from the assessment (Art. 33(5)). */
+  closureReason?: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy?: string;

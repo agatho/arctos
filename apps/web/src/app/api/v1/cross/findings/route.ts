@@ -1,12 +1,12 @@
 // GET /api/v1/cross/findings
 //
-// Epic 6.1: Cross-Module Finding-Unification. Aggregiert Findings aus:
+// Epic 6.1: Cross-module finding unification. Aggregates findings from:
 // - finding (ICS + Audit)
 // - isms_nonconformity (ISMS CAP)
 // - ai_incident (AI-Act)
 // - ai_corrective_action (AI-Act CAPAs)
 // - data_breach (DPMS)
-// in eine normalisierte Liste + Aggregate + Top-prioritized.
+// into a normalised list + aggregates + top-prioritised.
 
 import {
   db,
@@ -46,8 +46,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     100,
   );
 
-  // Module-Gating: user muss min. 1 Modul haben sonst kommt nichts zurueck.
-  // Wir pruefen hier die "GRC-broad" Module: isms, ics, dpms.
+  // Module gating: the user must have at least 1 module, otherwise nothing is returned.
+  // Here we check the "GRC-broad" modules: isms, ics, dpms.
   const moduleCheck = await requireModule("isms", ctx.orgId, "GET");
   if (moduleCheck) {
     // Fallback: if isms not enabled, try ics/dpms
@@ -213,7 +213,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     // everything else is treated as in-progress/open for cross-module display.
     const normStatus: NormalizedStatus =
       b.status === "closed" ? "closed" : "open";
-    // GDPR Art. 33 => 72h deadline nach Erkennen, wenn DPA-Notification erforderlich
+    // GDPR Art. 33 => 72h deadline after detection, if DPA notification is required
     const dueDate =
       b.isDpaNotificationRequired && !b.dpaNotifiedAt
         ? new Date(new Date(b.detectedAt).getTime() + 72 * 60 * 60 * 1000)

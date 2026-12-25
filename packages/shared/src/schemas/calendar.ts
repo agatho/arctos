@@ -20,7 +20,14 @@ export const createCalendarEventSchema = z.object({
   ]),
   module: z.string().max(20).optional(),
   recurrence: z
-    .enum(["none", "weekly", "monthly", "quarterly", "annually"])
+    .enum([
+      "none",
+      "weekly",
+      "monthly",
+      "quarterly",
+      "semiannually",
+      "annually",
+    ])
     .default("none"),
   recurrenceEndAt: z.string().datetime().optional(),
 });
@@ -33,7 +40,7 @@ export const calendarQuerySchema = z.object({
   from: z.string().datetime(),
   to: z.string().datetime(),
   modules: z.string().optional(), // comma-separated module keys
-  responsible: z.string().uuid().optional(),
+  responsible: z.string().guid().optional(),
   eventType: z.string().optional(), // comma-separated event types
   status: z.enum(["open", "overdue", "completed"]).optional(),
 });

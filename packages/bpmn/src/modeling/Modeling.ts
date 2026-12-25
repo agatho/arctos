@@ -1,18 +1,17 @@
 /**
- * `BpmnModeling` — die öffentliche Bedienfläche der Modellierungsschicht.
+ * `BpmnModeling` — the public operating surface of the modelling layer.
  *
- * Erweitert `diagram-js`' `Modeling` um die Kommandos, die BPMN braucht und
- * die es dort nicht gibt: Eigenschaften ändern, beschriften, Lanes
- * hinzufügen/teilen/entfernen. Die generischen Kommandos (`createShape`,
- * `moveShape`, `resizeShape`, `connect`, `removeElements`, `reconnect`, …)
- * kommen unverändert von dort — Plan §2.2: `CommandStack` **inklusive
- * Undo/Redo** wird nicht nachgebaut.
+ * Extends `diagram-js`' `Modeling` with the commands BPMN needs and that do
+ * not exist there: change properties, label, add/split/remove lanes. The
+ * generic commands (`createShape`, `moveShape`, `resizeShape`, `connect`,
+ * `removeElements`, `reconnect`, …) come from there unchanged — plan §2.2:
+ * `CommandStack` **including undo/redo** is not rebuilt.
  *
- * Eine Ergänzung ist inhaltlich wichtig: `connect` fragt die Regeln, **welche**
- * Kantenart zwischen zwei Elementen entsteht. Ohne das müsste jeder Aufrufer
- * (Palette, ContextPad, Tastatur, Import) diese Entscheidung wiederholen — und
- * genau dort entstehen die Nachrichtenflüsse, die in Wahrheit Sequenzflüsse
- * sind.
+ * One addition matters in substance: `connect` asks the rules **which** kind
+ * of edge is created between two elements. Without that, every caller
+ * (palette, context pad, keyboard, import) would have to repeat this decision
+ * — and that is exactly where the message flows come from that are really
+ * sequence flows.
  */
 
 import BaseModeling from "diagram-js/lib/features/modeling/Modeling.js";
@@ -70,9 +69,9 @@ export class BpmnModeling extends BaseModeling {
     return {
       ...handlers,
       "element.updateProperties": UpdatePropertiesHandler,
-      // Ersetzt den generischen Handler von `diagram-js`: der Typwechsel ist
-      // in BPMN kein reines Austauschen (Eigenschaften, extensionElements,
-      // Anhefter, ID) — siehe `cmd/ReplaceShapeHandler.ts`.
+      // Replaces the generic handler of `diagram-js`: a type change in BPMN
+      // is not a mere swap (properties, extensionElements, attachers, ID) —
+      // see `cmd/ReplaceShapeHandler.ts`.
       "shape.replace": ReplaceShapeHandler,
       "element.updateLabel": UpdateLabelHandler,
       "root.rebind": RootRebindHandler,
@@ -83,32 +82,31 @@ export class BpmnModeling extends BaseModeling {
   }
 
   /**
-   * Verschiebt eine Form — **samt allem, was an ihr hängt**.
+   * Moves a shape — **together with everything attached to it**.
    *
-   * [ARCTOS-FULL-2026-08-31 · OP-040] `diagram-js` trennt hier zwei Ebenen:
-   * `shape.move` bewegt genau eine Form, und `label-support` sowie
-   * `attach-support` hängen am zusammengesetzten `elements.move`. Wer
-   * `moveShape` ruft, lässt die externe Beschriftung und jedes Randereignis an
-   * Ort und Stelle. `bpmn-js` hat dieselbe Eigenschaft, und
-   * `STUFE2-A1-MODELING.md` §7 Punkt 7 nennt sie „nur teilweise tragfähig" und
-   * verlangt vom Aufrufer Disziplin: „Bedienpfade müssen `moveElements`
-   * benutzen, nicht `moveShape`."
+   * [ARCTOS-FULL-2026-08-31 · OP-040] `diagram-js` separates two levels here:
+   * `shape.move` moves exactly one shape, and `label-support` as well as
+   * `attach-support` hang on the composite `elements.move`. Whoever calls
+   * `moveShape` leaves the external label and every boundary event where they
+   * are. `bpmn-js` has the same property, and `STUFE2-A1-MODELING.md` §7
+   * item 7 calls it "only partially viable" and demands discipline from the
+   * caller: "Operation paths must use `moveElements`, not `moveShape`."
    *
-   * Eine Regel, an die sich jeder Aufrufer erinnern muss, ist keine Regel. Der
-   * Fehler ist zudem der unangenehmen Sorte: Ein Etikett, das an der alten
-   * Stelle liegen bleibt, sieht aus wie ein Etikett eines anderen Elements —
-   * sichtbar, aber leicht zu übersehen, und in der DI dauerhaft falsch. Keine
-   * Invariante fängt es, weil das Ergebnis wohlgeformtes BPMN ist.
+   * A rule that every caller has to remember is not a rule. The defect is
+   * also of the unpleasant kind: a label left behind at the old position looks
+   * like the label of another element — visible, but easy to overlook, and
+   * permanently wrong in the DI. No invariant catches it, because the result
+   * is well-formed BPMN.
    *
-   * Deshalb entscheidet die Schicht, nicht der Aufrufer: Hat die Form
-   * Beschriftungen oder Anhefter, läuft die Bewegung über `moveElements` und
-   * nimmt sie mit. Hat sie keine — der weit häufigere Fall —, bleibt es beim
-   * einfachen `shape.move`, damit ein Undo genau einen Schritt zurückgeht.
+   * That is why the layer decides, not the caller: if the shape has labels or
+   * attachers, the move runs via `moveElements` and takes them along. If it
+   * has none — by far the more common case — it stays with the simple
+   * `shape.move`, so that an undo goes back exactly one step.
    *
-   * Gemessen an `synth-all-event-types`: `moveShape(E_Start_Message, +120/+40)`
-   * ließ die Beschriftung auf x=125 stehen, während das Ereignis nach x=245
-   * wanderte; an `synth-boundary-events` blieb `Boundary_Timer` bei y=272,
-   * während sein Wirt nach y=332 ging.
+   * Measured on `synth-all-event-types`: `moveShape(E_Start_Message, +120/+40)`
+   * left the label at x=125 while the event moved to x=245; on
+   * `synth-boundary-events`, `Boundary_Timer` stayed at y=272 while its host
+   * went to y=332.
    */
   override moveShape(
     shape: BpmnShape,
@@ -117,22 +115,22 @@ export class BpmnModeling extends BaseModeling {
     newParentIndex?: unknown,
     hints?: Record<string, unknown>,
   ): void {
-    // `newParentIndex` trägt bei `diagram-js` wahlweise einen Index **oder**
-    // die Hints — die Signatur ist dort überladen.
+    // In `diagram-js`, `newParentIndex` carries either an index **or** the
+    // hints — the signature is overloaded there.
     const passedHints =
       typeof newParentIndex === "object" && newParentIndex !== null
         ? (newParentIndex as Record<string, unknown>)
         : hints;
 
-    // **Die Abbruchbedingung.** `MoveHelper.moveClosure` — der Innenteil von
-    // `elements.move` — ruft für *jede* Form dieses `moveShape`, und zwar mit
-    // `{ recurse: false, layout: false }`. Ohne diese Abfrage riefe die
-    // Umleitung unten wieder `moveElements` und die beiden Ebenen kreisten
-    // gegeneinander (gemessen: `RangeError: Maximum call stack size
-    // exceeded`). `recurse === false` heißt „ein zusammengesetzter Zug läuft
-    // bereits, dies ist sein Innenteil" — und dort ist `shape.move` genau
-    // richtig, weil `label-support` und `attach-support` an der äußeren Ebene
-    // hängen.
+    // **The termination condition.** `MoveHelper.moveClosure` — the inner part
+    // of `elements.move` — calls this `moveShape` for *every* shape, and does
+    // so with `{ recurse: false, layout: false }`. Without this check the
+    // redirect below would call `moveElements` again and the two levels would
+    // circle each other (measured: `RangeError: Maximum call stack size
+    // exceeded`). `recurse === false` means "a composite move is already
+    // running, this is its inner part" — and there `shape.move` is exactly
+    // right, because `label-support` and `attach-support` hang on the outer
+    // level.
     const insideComposite = passedHints?.["recurse"] === false;
 
     const baggage =
@@ -151,17 +149,16 @@ export class BpmnModeling extends BaseModeling {
       return;
     }
 
-    // `newParentIndex` kennt `elements.move` nicht. Das ist kein Verlust: der
-    // Index ordnet Geschwister im SVG, und eine Form mit Anhang wird nie an
-    // einer bestimmten Stelle der Kinderliste eingefügt — sie wird bewegt.
-    // Ein ausdrücklich übergebener Index würde hier still verschwinden,
-    // deshalb steht er im Fehlerbild statt in einer stillen Annahme.
+    // `elements.move` does not know `newParentIndex`. That is no loss: the
+    // index orders siblings in the SVG, and a shape with attachments is never
+    // inserted at a specific position in the child list — it is moved.
+    // An explicitly passed index would silently disappear here, which is why
+    // it is part of the error case instead of a silent assumption.
     if (typeof newParentIndex === "number") {
       throw new Error(
-        `moveShape(${shape.id}, …, newParentIndex) ist für eine Form mit ` +
-          "Beschriftung oder Anhefter nicht definiert — der zusammengesetzte " +
-          "Weg über elements.move kennt keinen Kindindex. Bitte moveElements " +
-          "benutzen und die Reihenfolge getrennt setzen.",
+        `moveShape(${shape.id}, …, newParentIndex) is not defined for a shape with ` +
+          "a label or attachers — the composite path via elements.move has no " +
+          "child index. Use moveElements and set the order separately.",
       );
     }
     this.moveElements(
@@ -173,9 +170,9 @@ export class BpmnModeling extends BaseModeling {
   }
 
   /**
-   * Verbindet zwei Elemente mit der Kantenart, die die Regeln vorschlagen.
-   * Liefern sie keine, entsteht nichts — stillschweigend einen Sequenzfluss
-   * anzulegen wäre der bequeme und falsche Weg.
+   * Connects two elements with the kind of edge the rules suggest.
+   * If they suggest none, nothing is created — silently creating a sequence
+   * flow would be the convenient and wrong way.
    */
   override connect(
     source: BpmnElement,
@@ -198,7 +195,7 @@ export class BpmnModeling extends BaseModeling {
     }
     if (typeof type !== "string") {
       throw new Error(
-        `Zwischen ${source.id} und ${target.id} ist nach den BPMN-Regeln keine Verbindung zulässig.`,
+        `The BPMN rules allow no connection between ${source.id} and ${target.id}.`,
       );
     }
 
@@ -211,12 +208,12 @@ export class BpmnModeling extends BaseModeling {
   }
 
   /**
-   * Typwechsel eines Elements.
+   * Type change of an element.
    *
-   * `newData.type` ist der Zieltyp; `eventDefinitionType` setzt zugleich die
-   * Ereignisdefinition. Die ID bleibt erhalten, weil ARCTOS BPMN-Elemente aus
-   * der Datenbank heraus über sie referenziert — mit `hints.newId` lässt sich
-   * das abschalten.
+   * `newData.type` is the target type; `eventDefinitionType` sets the event
+   * definition at the same time. The ID is preserved, because ARCTOS refers
+   * to BPMN elements from the database via it — `hints.newId` switches that
+   * off.
    */
   override replaceShape(
     oldShape: BpmnShape,
@@ -228,7 +225,7 @@ export class BpmnModeling extends BaseModeling {
     return context["newShape"] as BpmnShape;
   }
 
-  /** Semantische Eigenschaften eines Elements ändern (inkl. `id`). */
+  /** Change semantic properties of an element (incl. `id`). */
   updateProperties(
     element: BpmnElement,
     properties: Record<string, unknown>,
@@ -237,9 +234,9 @@ export class BpmnModeling extends BaseModeling {
   }
 
   /**
-   * Eigenschaften eines beliebigen moddle-Objekts unterhalb des Elements
-   * ändern — etwa einer `arctos:grcMetadata`. Getrennt, damit ein
-   * Eigenschaftenpanel nicht das businessObject als Ziel vortäuschen muss.
+   * Change properties of any moddle object below the element — for example
+   * an `arctos:grcMetadata`. Separate, so that a properties panel does not
+   * have to pretend the businessObject is the target.
    */
   updateModdleProperties(
     element: BpmnElement,
@@ -253,27 +250,27 @@ export class BpmnModeling extends BaseModeling {
     });
   }
 
-  /** Beschriftung setzen; legt das externe Beschriftungs-Shape an oder entfernt es. */
+  /** Set the label; creates or removes the external label shape. */
   updateLabel(element: BpmnElement, newLabel: string): void {
     this.stack.execute("element.updateLabel", { element, newLabel });
   }
 
-  /** Lane über/unter (bzw. links/rechts von) `shape` einfügen. */
+  /** Insert a lane above/below (or left/right of) `shape`. */
   addLane(shape: BpmnShape, location: LaneLocation = "bottom"): void {
     this.stack.execute("lane.add", { shape, location });
   }
 
-  /** Lane (oder lane-losen Pool) in `count` Streifen teilen. */
+  /** Split a lane (or lane-less pool) into `count` strips. */
   splitLane(shape: BpmnShape, count: number): void {
     this.stack.execute("lane.split", { shape, count });
   }
 
-  /** Lane entfernen und die Lücke schließen. */
+  /** Remove a lane and close the gap. */
   removeLane(shape: BpmnShape): void {
     this.stack.execute("lane.remove", { shape });
   }
 
-  /** Der BPMN-Typ eines Elements — Bequemlichkeit für Aufrufer. */
+  /** The BPMN type of an element — a convenience for callers. */
   typeOf(element: BpmnElement): string {
     return boOf(element)?.$type ?? "";
   }

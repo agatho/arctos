@@ -1,7 +1,7 @@
 // POST /api/v1/ai-act/systems/[id]/declaration-of-conformity
 //
-// Sprint 5.3: EU-Declaration-of-Conformity Validator (Art. 47 + Annex V).
-// Prueft ob alle Pflichtfelder ausgefuellt sind bevor DoC abgegeben werden kann.
+// Sprint 5.3: EU declaration of conformity validator (Art. 47 + Annex V).
+// Checks whether all mandatory fields are filled in before the DoC can be issued.
 
 import { db, aiSystem } from "@grc/db";
 import { requireModule } from "@grc/auth";

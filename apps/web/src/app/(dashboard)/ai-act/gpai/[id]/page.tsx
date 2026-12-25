@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AI_GPAI_MODEL_STATUSES, AI_GPAI_MODEL_TYPES } from "@grc/shared";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,17 +29,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch mit
- * transliterierten Umlauten ("Zurueck", "Begruendung", "Faehigkeiten",
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German with
+ * transliterated umlauts ("Zurueck", "Begruendung", "Faehigkeiten",
  * "Einschraenkungen", "EU-Bevollmaechtigter", "erfuellt").
  *
- * `ART56_CHECKLIST` trug die sieben Anforderungen als fertige BESCHRIFTUNG;
- * sie fuehrt jetzt nur noch den Schluessel. Aufgeloest wird ueber ein
- * Template (`t(`gpai.art56.${item.key}`)`) — die Form, die der Detektor in
- * `scripts/audit-i18n-usage.mjs` kennt.
+ * `ART56_CHECKLIST` carried the seven requirements as finished LABELS;
+ * it now carries only the key. Resolution happens via a
+ * template (`t(`gpai.art56.${item.key}`)`) — the form that the detector in
+ * `scripts/audit-i18n-usage.mjs` knows.
  */
 interface GpaiModel {
   id: string;
@@ -104,12 +108,12 @@ function GpaiDetailInner() {
   const t = useTranslations("aiAct");
   const { id } = useParams<{ id: string }>();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`): das Formular wird aus dem
-  // Serverstand gesät, deshalb lebt es in einer eigenen Komponente, die erst
-  // eingehängt wird, wenn die Daten da sind. Eine nicht-ok-Antwort liefert
-  // wie vorher „nicht gefunden".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`): the form is seeded from the server
+  // state, which is why it lives in a component of its own that is only
+  // mounted once the data is there. A non-ok response yields
+  // "not found" as before.
   const { data = null, isPending: loading } = useQuery<GpaiModel | null>({
     queryKey: gpaiKey(id),
     queryFn: async () => {
@@ -141,6 +145,7 @@ function GpaiDetailInner() {
 function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
   const t = useTranslations("aiAct");
   const tCommon = useTranslations("common");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
   const queryClient = useQueryClient();
   const [data, setData] = useState<GpaiModel>(initial);
@@ -153,14 +158,32 @@ function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
       const res = await fetch(`/api/v1/ai-act/gpai/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        // [OP-540] Without the null fields of the stored row, which the
+        // update schema rejects (it accepts an absent field, not null).
+        // A numeric column arrives as a string ("45000"); the schema wants
+        // a number.
+        body: JSON.stringify(
+          withoutEmptyValues(
+            {
+              ...form,
+              energy_consumption_kwh:
+                form.energy_consumption_kwh == null
+                  ? null
+                  : Number(form.energy_consumption_kwh),
+              // A date column may arrive as a full timestamp; the schema
+              // takes YYYY-MM-DD.
+              release_date: form.release_date?.slice(0, 10) ?? null,
+            },
+            { keepEmptyStrings: true },
+          ),
+        ),
       });
       if (res.ok) {
         const updated = (await res.json()).data as GpaiModel;
         setData(updated);
         setForm(updated);
-        // Den Abfrage-Cache mitziehen, damit ein erneutes Einhängen nicht den
-        // alten Stand als Saat nimmt.
+        // Update the query cache as well, so that a remount does not take the
+        // old state as its seed.
         queryClient.setQueryData(gpaiKey(id), updated);
       }
     } finally {
@@ -197,7 +220,7 @@ function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
             <AlertTriangle className="h-3 w-3 mr-1" /> {t("gpai.systemicRisk")}
           </Badge>
         )}
-        <Badge variant="outline">{data.status}</Badge>
+        <Badge variant="outline">{label("status", data.status)}</Badge>
       </div>
 
       {/* Stammdaten */}
@@ -230,18 +253,11 @@ function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="general_purpose">
-                  {t("gpai.modelTypeOption.general_purpose")}
-                </SelectItem>
-                <SelectItem value="foundation">
-                  {t("gpai.modelTypeOption.foundation")}
-                </SelectItem>
-                <SelectItem value="fine_tuned">
-                  {t("gpai.modelTypeOption.fine_tuned")}
-                </SelectItem>
-                <SelectItem value="open_source">
-                  {t("gpai.modelTypeOption.open_source")}
-                </SelectItem>
+                {AI_GPAI_MODEL_TYPES.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {t(`gpai.modelTypeOption.${v}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -262,21 +278,11 @@ function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="draft">
-                  {t("systemDetail.systemStatus.draft")}
-                </SelectItem>
-                <SelectItem value="registered">
-                  {t("systemDetail.systemStatus.registered")}
-                </SelectItem>
-                <SelectItem value="under_review">
-                  {t("systemDetail.systemStatus.under_review")}
-                </SelectItem>
-                <SelectItem value="compliant">
-                  {t("systemDetail.systemStatus.compliant")}
-                </SelectItem>
-                <SelectItem value="non_compliant">
-                  {t("systemDetail.systemStatus.non_compliant")}
-                </SelectItem>
+                {AI_GPAI_MODEL_STATUSES.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {t(`gpai.statusOption.${v}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -284,8 +290,8 @@ function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
             <Label>{t("gpai.releaseDate")}</Label>
             <Input
               type="date"
-              value={form.release_date ?? ""}
-              onChange={(e) => set("release_date", e.target.value)}
+              value={form.release_date?.slice(0, 10) ?? ""}
+              onChange={(e) => set("release_date", e.target.value || null)}
             />
           </div>
         </CardContent>
@@ -574,6 +580,7 @@ function GpaiForm({ id, initial }: { id: string; initial: GpaiModel }) {
 export default function GpaiDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <GpaiDetailInner />
     </ModuleGate>
   );

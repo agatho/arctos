@@ -13,5 +13,6 @@
   "algorithm": "Algorithm",
   "whyEscalation": "Why Escalation?",
   "escalationProbability": "Escalation Probability",
-  "topFactors": "Top 3 Contributing Factors"
+  "topFactors": "Top 3 Contributing Factors",
+  "retrainFailed": "The model could not be retrained."
 }

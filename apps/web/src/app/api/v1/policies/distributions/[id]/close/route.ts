@@ -36,7 +36,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (dist.status !== "active") {
     return Response.json(
-      { error: "Only active distributions can be closed" },
+      {
+        error: "Only active distributions can be closed",
+        detailCode: "status_precondition",
+      },
       { status: 409 },
     );
   }

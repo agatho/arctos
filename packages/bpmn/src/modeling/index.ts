@@ -1,14 +1,14 @@
 /**
- * `diagram-js`-Modul der Modellierungsschicht.
+ * `diagram-js` module of the modelling layer.
  *
- * Was von `diagram-js` kommt und **nicht** nachgebaut wird (Plan §2.2):
- * `CommandStack` samt Undo/Redo, `change-support`, `selection`, `rules`,
- * `attach-support` (Anhefter mitbewegen und mitlöschen), `label-support`
- * (Beschriftungen mitbewegen und mitlöschen), `ManhattanLayout` und
- * `CroppingConnectionDocking`.
+ * What comes from `diagram-js` and is **not** rebuilt (plan §2.2):
+ * `CommandStack` including undo/redo, `change-support`, `selection`, `rules`,
+ * `attach-support` (move and delete attachers along with their host),
+ * `label-support` (move and delete labels along with their element),
+ * `ManhattanLayout` and `CroppingConnectionDocking`.
  *
- * Was hier entsteht: `bpmnFactory`, `elementFactory`, `bpmnUpdater`,
- * `bpmnRules`, `modeling`, `layouter`, `bpmnImporter` und vier Verhalten.
+ * What is built here: `bpmnFactory`, `elementFactory`, `bpmnUpdater`,
+ * `bpmnRules`, `modeling`, `layouter`, `bpmnImporter` and four behaviours.
  */
 
 import AttachSupportModule from "diagram-js/lib/features/attach-support/index.js";
@@ -37,7 +37,7 @@ import {
   BpmnAutoResize,
 } from "./behaviors/AutoResizeBehavior";
 
-/** Die Modellierungsschicht als `didi`-Moduldeklaration. */
+/** The modelling layer as a `didi` module declaration. */
 const modelingModule = {
   __depends__: [
     CommandModule,
@@ -56,8 +56,8 @@ const modelingModule = {
     "participantBehavior",
     "laneResizeBehavior",
     "modeling",
-    // Zuletzt: `autoResize` hört auf `postExecuted` und muss die
-    // Änderungen der übrigen Verhalten schon sehen.
+    // Last: `autoResize` listens on `postExecuted` and must already see the
+    // changes made by the other behaviours.
     "autoResize",
     "autoResizeRules",
   ],
@@ -74,9 +74,9 @@ const modelingModule = {
   boundaryEventBehavior: ["type", BoundaryEventBehavior],
   connectionBehavior: ["type", ConnectionBehavior],
   participantBehavior: ["type", ParticipantBehavior],
-  // [ARCTOS-FULL-2026-08-31 · OP-041] Kind-Lanes ziehen mit ihrer Eltern-Lane
-  // nach. Vor `autoResize` registriert, damit eine Lane-Umverteilung
-  // abgeschlossen ist, bevor der Pool über sein Wachstum entscheidet.
+  // [ARCTOS-FULL-2026-08-31 · OP-041] Child lanes follow their parent lane.
+  // Registered before `autoResize`, so that a lane redistribution is
+  // complete before the pool decides on its growth.
   laneResizeBehavior: ["type", LaneResizeBehavior],
   autoResize: ["type", BpmnAutoResize],
   autoResizeRules: ["type", AutoResizeRules],

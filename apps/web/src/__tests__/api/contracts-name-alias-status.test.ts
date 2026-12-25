@@ -1,19 +1,19 @@
-// POST /api/v1/contracts — `name → title` alias + Status-Code-Contract.
+// POST /api/v1/contracts — `name → title` alias + status code contract.
 //
-// #WAVE23-C3: Wave-21-QA berichtete `POST /contracts {name:'X'}` als
-// 422 "Validation failed". Wave-22-Hotfix mappte den Alias im Schema
-// (packages/shared/src/schemas/tprm.ts:526). Wave-22-QA berichtete
-// dann: 500 mit empty body (Regression!). Hypothese: Wave-22 hat den
-// Alias deployed aber die POST-Route war nicht in withErrorHandler —
-// uncaught Drizzle-Exceptions wurden zu Next.js' Default-Empty-500.
+// #WAVE23-C3: Wave-21 QA reported `POST /contracts {name:'X'}` as
+// 422 "Validation failed". The Wave-22 hotfix mapped the alias in the schema
+// (packages/shared/src/schemas/tprm.ts:526). Wave-22 QA then reported:
+// 500 with an empty body (regression!). Hypothesis: Wave-22 deployed the
+// alias, but the POST route was not in withErrorHandler —
+// uncaught Drizzle exceptions turned into Next.js' default empty 500.
 //
-// Wave 23 wrappt POST in withErrorHandler. Dieser Test pinnt die
-// Acceptance:
+// Wave 23 wraps POST in withErrorHandler. This test pins the
+// acceptance:
 //   1. POST {name:'X', contractType:'service_agreement'} → 201
 //      (alias maps name→title, schema validates, insert succeeds).
-//   2. POST {} → 422 mit Field-Errors (NICHT 500).
-//   3. POST mit invalid JSON → 400-ish (NICHT 500).
-//   4. Bei Drizzle-Crash → 500 RFC-7807 mit RequestID + non-empty body.
+//   2. POST {} → 422 with field errors (NOT 500).
+//   3. POST with invalid JSON → 400-ish (NOT 500).
+//   4. On a Drizzle crash → 500 RFC-7807 with RequestID + non-empty body.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 

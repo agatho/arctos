@@ -46,14 +46,15 @@ export default function IsmsAssetsPage() {
 
 function IsmsAssetsInner() {
   const t = useTranslations("isms");
+  const tAssets = useTranslations("assets");
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [protectionFilter, setProtectionFilter] = useState("__all__");
   const [tierFilter, setTierFilter] = useState("__all__");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data: assets = [],
     isPending: loading,
@@ -133,7 +134,7 @@ function IsmsAssetsInner() {
             onClick={() => router.push("/assets/new?module=isms")}
           >
             <Plus size={14} className="mr-1" />
-            Asset erstellen
+            {tAssets("create")}
           </Button>
         </div>
       </div>
@@ -204,16 +205,18 @@ function IsmsAssetsInner() {
         </Select>
         <Select value={tierFilter} onValueChange={setTierFilter}>
           <SelectTrigger className="w-[160px] h-8 text-xs">
-            <SelectValue placeholder="Asset Tier" />
+            <SelectValue placeholder={tAssets("tier")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all__">Alle Tiers</SelectItem>
+            <SelectItem value="__all__">{tAssets("allTiers")}</SelectItem>
             <SelectItem value="business_structure">
-              Geschäftsstruktur
+              {tAssets("tiers.business_structure")}
             </SelectItem>
-            <SelectItem value="primary_asset">Primäres Asset</SelectItem>
+            <SelectItem value="primary_asset">
+              {tAssets("tiers.primary_asset")}
+            </SelectItem>
             <SelectItem value="supporting_asset">
-              Unterstützendes Asset
+              {tAssets("tiers.supporting_asset")}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -228,7 +231,7 @@ function IsmsAssetsInner() {
                 {t("assetName")}
               </th>
               <th className="text-left px-4 py-3 font-medium text-gray-600">
-                Tier
+                {tAssets("tier")}
               </th>
               <th className="text-center px-4 py-3 font-medium text-gray-600">
                 C
@@ -273,11 +276,8 @@ function IsmsAssetsInner() {
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="text-[10px]">
-                      {{
-                        business_structure: "Geschäftsstruktur",
-                        primary_asset: "Primär",
-                        supporting_asset: "Unterstützend",
-                      }[a.assetTier] || a.assetTier}
+                      {/* [OP-443] Was hard-coded German in both languages. */}
+                      {tAssets(`tiers.${a.assetTier}`)}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-center">

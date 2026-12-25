@@ -18,6 +18,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /* ── Types ── */
 
@@ -60,6 +61,7 @@ function isReviewDue(nextReview: string | null): boolean {
 export default function TiaDetailPage() {
   return (
     <ModuleGate moduleKey="dpms">
+      <ModuleTabNav />
       <TiaDetailInner />
     </ModuleGate>
   );
@@ -70,10 +72,10 @@ function TiaDetailInner() {
   const t = useTranslations("dpms");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` (die Seite zeigt dann „nicht gefunden").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // (the page then shows "not found").
   const { data = null, isPending: loading } = useQuery<TiaDetail | null>({
     queryKey: ["dpms", "tia", id],
     queryFn: async () => {

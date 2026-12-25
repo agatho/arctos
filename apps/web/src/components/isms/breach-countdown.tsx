@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Clock } from "lucide-react";
+import { useDateFormat } from "@/lib/format-date";
 
 interface BreachCountdownProps {
   deadline: string;
@@ -20,6 +22,8 @@ export function BreachCountdown({
   deadline,
   className = "",
 }: BreachCountdownProps) {
+  const t = useTranslations("isms.breachCountdown");
+  const { formatDateTime } = useDateFormat();
   const [remaining, setRemaining] = useState<number>(0);
 
   useEffect(() => {
@@ -59,23 +63,21 @@ export function BreachCountdown({
           />
         )}
         <div>
-          <p className={`text-sm font-semibold ${textColor}`}>
-            72h GDPR Notification Deadline (Art. 33)
-          </p>
+          <p className={`text-sm font-semibold ${textColor}`}>{t("title")}</p>
           <p className={`text-lg font-mono font-bold ${textColor}`}>
             {isExpired ? (
-              "DEADLINE EXPIRED"
+              t("expired")
             ) : (
               <>
                 {formatTimeRemaining(remaining)}
                 <span className="text-sm font-normal ml-2">
-                  ({hours}h remaining)
+                  {t("remaining", { hours })}
                 </span>
               </>
             )}
           </p>
           <p className="text-xs text-gray-500 mt-0.5">
-            Deadline: {new Date(deadline).toLocaleString()}
+            {t("deadline", { date: formatDateTime(deadline) })}
           </p>
         </div>
       </div>

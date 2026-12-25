@@ -4,13 +4,16 @@ import { requireModule } from "@grc/auth";
 import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { requireUuidParam } from "@/lib/param-validation";
+import { DSR_ALLOWED_TRANSITIONS, type DsrStatus } from "@grc/shared";
 
 // GET /api/v1/dpms/dsr/[id]/transitions
 //
 // Discovery for the Data Subject Request (DSGVO Art. 12-22) lifecycle.
 // Status (dsr_status enum):
 //   received → verified → processing → response_sent → closed
-//   (rejected can come from any pre-closed state)
+//   (rejected can come from any pre-closed state; [OP-523] a rejected
+//   request is reopened to received or closed. The matrix is the one the
+//   /transition route enforces, DSR_ALLOWED_TRANSITIONS in @grc/shared.)
 //
 // DSR uses NAMED workflow routes (verify, respond, close) instead of
 // a generic PUT /status. The discovery exposes both the status matrix
@@ -25,18 +28,6 @@ const DSR_STATUSES = [
   "closed",
   "rejected",
 ] as const;
-
-const DSR_ALLOWED: Record<
-  (typeof DSR_STATUSES)[number],
-  (typeof DSR_STATUSES)[number][]
-> = {
-  received: ["verified", "rejected"],
-  verified: ["processing", "rejected"],
-  processing: ["response_sent", "rejected"],
-  response_sent: ["closed"],
-  closed: [],
-  rejected: [],
-};
 
 const SIDE_CHANNELS: Record<
   string,
@@ -78,6 +69,19 @@ const SIDE_CHANNELS: Record<
       responseChannel: "<email | postal | portal>",
       summary: "<string>",
       responseArtefactUrl: "<optional URL>",
+    },
+  },
+  // [OP-523] → rejected (needs rejectionReason + subjectNotified, Art. 12(4)
+  // GDPR) and rejected → received (reopen) go through the generic route.
+  transition: {
+    method: "POST",
+    endpoint: "<replaced at runtime>",
+    purpose:
+      "Reject a request (with the reason and the recorded notice to the data subject) or reopen a rejected one.",
+    bodyShape: {
+      targetStatus: "<rejected | received>",
+      rejectionReason: "<string, required for rejected>",
+      subjectNotified: "<true, required for rejected>",
     },
   },
   // response_sent → closed — case closure.
@@ -123,7 +127,7 @@ export const GET = withErrorHandler<IdCtx>(async function GET(req, { params }) {
     data: {
       current: row.status,
       knownStatuses: DSR_STATUSES,
-      allowedNext: DSR_ALLOWED[row.status] ?? [],
+      allowedNext: DSR_ALLOWED_TRANSITIONS[row.status as DsrStatus] ?? [],
       // DSR doesn't use a generic PUT /status — every transition
       // goes through a named route. The "endpoint" field lists the
       // canonical entry point for the next allowed transition.

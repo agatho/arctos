@@ -57,7 +57,17 @@ export interface AssuranceFactors {
   automationLevel: number;
 }
 
+type AssuranceRecommendationCode =
+  | "refresh_evidence"
+  | "run_open_control_tests"
+  | "replace_estimates"
+  | "independent_assessments"
+  | "automate_evidence";
+
 export interface AssuranceRecommendation {
+  /** Stable key; the UI shows `boardKpi.assuranceRecommendations.<code>`. */
+  code: AssuranceRecommendationCode;
+  /** English text for API clients and as the fallback. */
   action: string;
   impactPercent: number;
 }

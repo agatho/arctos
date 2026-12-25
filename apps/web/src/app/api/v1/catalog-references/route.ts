@@ -1,4 +1,4 @@
-import { db, catalogEntryReference } from "@grc/db";
+import { pgArray, db, catalogEntryReference } from "@grc/db";
 import { eq, and, sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 import { z } from "zod";
@@ -20,18 +20,18 @@ const VALID_ENTITY_TYPES = [
 ] as const;
 
 const createSchema = z.object({
-  catalogEntryId: z.string().uuid(),
+  catalogEntryId: z.string().guid(),
   entityType: z.enum(VALID_ENTITY_TYPES),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
 });
 
 const bulkCreateSchema = z.object({
-  catalogEntryId: z.string().uuid(),
+  catalogEntryId: z.string().guid(),
   assignments: z
     .array(
       z.object({
         entityType: z.enum(VALID_ENTITY_TYPES),
-        entityId: z.string().uuid(),
+        entityId: z.string().guid(),
       }),
     )
     .min(1)
@@ -86,10 +86,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (refs.length > 0) {
     const entryIds = refs.map((r) => r.catalogEntryId);
     const entries = await db.execute(
-      sql`SELECT ce.id, ce.code, ce.name, c.name AS catalog_name
+      sql`SELECT ce.id, ce.code, ce.name, ce.name_de, c.name AS catalog_name,
+                 c.name_de AS catalog_name_de
           FROM catalog_entry ce
           JOIN catalog c ON ce.catalog_id = c.id
-          WHERE ce.id = ANY(${entryIds})`,
+          WHERE ce.id = ANY(${pgArray(entryIds, "uuid[]")})`,
     );
     const entryMap = new Map(
       (
@@ -97,11 +98,21 @@ export const GET = withErrorHandler(async function GET(req: Request) {
           id: string;
           code: string | null;
           name: string | null;
+          name_de: string | null;
           catalog_name: string | null;
+          catalog_name_de: string | null;
         }>
       ).map((e) => [
         e.id,
-        { code: e.code, name: e.name, catalogName: e.catalog_name },
+        // [OP-492] Both languages; the client picks by locale.
+        {
+          code: e.code,
+          name: e.name,
+          nameDe: e.name_de,
+          catalogName: e.catalog_name,
+          // [OP-527] German catalog name
+          catalogNameDe: e.catalog_name_de,
+        },
       ]),
     );
 

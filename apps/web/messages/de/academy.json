@@ -19,7 +19,19 @@
   "completedAt": "Abgeschlossen",
   "courses": {
     "title": "Kurse",
-    "description": "Compliance-Schulungskurse durchsuchen und verwalten"
+    "description": "Compliance-Schulungskurse durchsuchen und verwalten",
+    "refresh": "Kurse neu laden",
+    "create": "Neuer Kurs",
+    "searchPlaceholder": "Kurse durchsuchen",
+    "typeFilter": "Kursart",
+    "allTypes": "Alle Kursarten",
+    "loadFailed": "Die Kurse konnten nicht geladen werden",
+    "empty": "Keine Kurse gefunden",
+    "inactive": "Inaktiv",
+    "minutes": "{count} Min.",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {page} von {totalPages}"
   },
   "enrollments": {
     "title": "Anmeldungen",
@@ -31,7 +43,7 @@
     "description": "Schulungsabschlusszertifikate",
     "empty": "Noch keine Zertifikate ausgestellt",
     "issuedAt": "Ausgestellt",
-    "expiresAt": "Laeuft ab",
+    "expiresAt": "Läuft ab",
     "downloadPdf": "PDF herunterladen"
   },
   "lessons": {
@@ -45,14 +57,48 @@
     "nis2": "NIS2-Compliance",
     "dora": "DORA-Compliance",
     "esg": "ESG-Awareness",
-    "phishing": "Phishing-Praevention",
+    "phishing": "Phishing-Prävention",
     "code_of_conduct": "Verhaltenskodex",
-    "aml": "Geldwaeschebekaempfung",
+    "aml": "Geldwäschebekämpfung",
     "data_classification": "Datenklassifizierung",
     "incident_response": "Vorfallreaktion",
     "bcm": "Geschäftskontinuität",
     "whistleblowing": "Hinweisgeber-Awareness",
     "it_security": "IT-Sicherheit",
     "custom": "Individuelle Schulung"
+  },
+  "lessonTypes": {
+    "video": "Video",
+    "text": "Text",
+    "interactive": "Interaktiv",
+    "quiz": "Quiz",
+    "simulation": "Simulation",
+    "document": "Dokument"
+  },
+  "enrollmentStatus": {
+    "assigned": "Zugewiesen",
+    "in_progress": "In Bearbeitung",
+    "completed": "Abgeschlossen",
+    "overdue": "Überfällig",
+    "exempted": "Befreit"
+  },
+  "courseForm": {
+    "title": "Neuer Kurs",
+    "courseTitle": "Titel",
+    "courseType": "Kursart",
+    "choose": "Bitte auswählen",
+    "description": "Beschreibung",
+    "durationMinutes": "Dauer (Minuten)",
+    "passingScorePct": "Bestehensgrenze (%)",
+    "validityDays": "Gültigkeit (Tage)",
+    "language": "Sprache",
+    "languages": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "isMandatory": "Pflichtschulung",
+    "cancel": "Abbrechen",
+    "create": "Kurs anlegen",
+    "createFailed": "Der Kurs konnte nicht angelegt werden"
   }
 }

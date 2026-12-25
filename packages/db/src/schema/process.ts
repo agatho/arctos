@@ -233,23 +233,23 @@ export const processStep = pgTable(
       (): AnyPgColumn => process.id,
       { onDelete: "set null" },
     ),
-    // STUFE2-E (0445): stabile Identitaet ueber Round-Trips durch fremde
-    // Editoren (Plan §3.2). Die BPMN-Element-ID darf ein fremder Editor beim
-    // Re-Export neu vergeben; dieser Schluessel nicht. NOT NULL mit
-    // Vorgabewert, damit es keine Zeile ohne Identitaet gibt.
+    // STUFE2-E (0445): stable identity across round trips through third-party
+    // editors (plan §3.2). A third-party editor may reassign the BPMN element
+    // ID on re-export; it may not reassign this key. NOT NULL with a
+    // default, so that there is no row without an identity.
     stepKey: uuid("step_key").notNull().defaultRandom(),
-    // Umschliessender Schritt (Subprozess/Transaktion). ON DELETE SET NULL,
-    // nicht CASCADE: ein geloeschter Container darf nicht die Pruefungsspur
-    // seiner Kinder mitnehmen (S09-10).
+    // Enclosing step (subprocess/transaction). ON DELETE SET NULL,
+    // not CASCADE: a deleted container must not take the audit trail
+    // of its children with it (S09-10).
     parentStepId: uuid("parent_step_id").references(
       (): AnyPgColumn => processStep.id,
       { onDelete: "set null" },
     ),
-    // Lane-Zugehoerigkeit; zeigt auf `process_lane(id)` (0444). Der
-    // Drizzle-Fremdschluessel ist ausgelassen, weil `process-diagram-grc.ts`
-    // aus dieser Datei importiert und die Gegenrichtung einen Zyklus ergaebe
-    // — dieselbe Loesung wie bei `finding.processStepId`. Die Bedingung
-    // `process_step_lane_fk` steht in der Migration.
+    // Lane membership; points to `process_lane(id)` (0444). The
+    // Drizzle foreign key is omitted because `process-diagram-grc.ts`
+    // imports from this file and the reverse direction would create a cycle
+    // — the same solution as for `finding.processStepId`. The constraint
+    // `process_step_lane_fk` lives in the migration.
     laneStepId: uuid("lane_step_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

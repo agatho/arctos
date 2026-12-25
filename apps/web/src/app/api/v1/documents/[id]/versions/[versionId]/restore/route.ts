@@ -86,7 +86,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (source.isCurrent) {
     return Response.json(
-      { error: "Version is already the current version" },
+      {
+        error: "Version is already the current version",
+        detailCode: "version_already_current",
+      },
       { status: 422 },
     );
   }

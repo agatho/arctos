@@ -137,23 +137,22 @@ export class TimestampValidationError extends Error {
   }
 }
 
-// [OP-065] Ein DER-Baum aus fremder Hand hat keine garantierte Form. Bis
-// hierher wurden seine Elemente direkt indiziert — `tst[2]`,
+// [OP-065] A DER tree from a foreign source has no guaranteed shape. Until
+// now its elements were indexed directly — `tst[2]`,
 // `readChildren(imprintSeq[0])[0]`, `readChildren(readChildren(mdAttr)[1])[0]`
-// — und fehlte eines davon, war das Ergebnis nicht etwa eine Ablehnung,
-// sondern ein `TypeError: Cannot read properties of undefined (reading
-// 'value')`. Der fliegt an dem gesamten Fehlermodell dieses Moduls vorbei:
-// jeder andere Ablehnungsgrund kommt als `TimestampValidationError` mit einem
-// benannten `reason` heraus, dieser als roher Programmierfehler. Im
-// Wiederholungslauf (`apps/worker/src/crons/audit-chain-verify.ts`) landete
-// er als `last_error` an einem Anker — eine Meldung, mit der ein Betreiber
-// nichts anfangen kann, für einen Zustand, der schlicht „die Antwort ist
-// verstümmelt" heisst.
+// — and if one of them was missing, the result was not a rejection but a
+// `TypeError: Cannot read properties of undefined (reading 'value')`. That
+// bypasses the entire error model of this module: every other rejection
+// reason comes out as a `TimestampValidationError` with a named `reason`,
+// this one as a raw programming error. In the re-verification run
+// (`apps/worker/src/crons/audit-chain-verify.ts`) it ended up as
+// `last_error` on an anchor — a message an operator can do nothing with, for
+// a state that simply means "the response is mangled".
 //
-// `requireChild` macht daraus die Ablehnung, die es immer war. Der Grund
-// `malformed` ist derselbe, den die benachbarten Längenprüfungen von Hand
-// werfen; diese Funktion ersetzt sie an rund 25 Stellen durch dieselbe
-// Aussage, ohne dass an jeder einzelnen eine eigene `if`-Zeile stehen muss.
+// `requireChild` turns it into the rejection it always was. The reason
+// `malformed` is the same one that the neighbouring length checks throw by
+// hand; this function replaces them in around 25 places with the same
+// statement, without each of them needing its own `if` line.
 function requireChild(nodes: DerNode[], index: number, what: string): DerNode {
   const node = nodes[index];
   if (node === undefined) {
@@ -269,8 +268,8 @@ export function verifyTimestampResponse(
       "TimeStampResp: PKIStatusInfo is empty",
     );
   }
-  // `value[0]` ist bei einem leeren INTEGER `undefined`; `?? -1` liefert
-  // denselben Ersatzwert wie die frühere Längenabfrage, in einem Ausdruck.
+  // `value[0]` is `undefined` for an empty INTEGER; `?? -1` yields the same
+  // fallback value as the former length check, in one expression.
   const statusCode =
     requireChild(statusInfo, 0, "PKIStatusInfo").value[0] ?? -1;
 
@@ -665,10 +664,10 @@ function looksLikeEncap(node: DerNode): boolean {
 
 function decodeOid(node: DerNode): string {
   const b = node.value;
-  // [OP-065] `b[0]` und `b[i]` stehen hinter Schranken, die der Compiler
-  // nicht mit dem Indexzugriff verbindet. Die Zerlegung in erstes Byte und
-  // Rest sagt dasselbe in einer Form, die er nachvollzieht — und ersetzt die
-  // Längenabfrage, statt einen Zweig hinzuzufügen.
+  // [OP-065] `b[0]` and `b[i]` sit behind bounds that the compiler does not
+  // connect to the index access. Splitting into first byte and rest says the
+  // same in a form it can follow — and replaces the length check instead of
+  // adding a branch.
   const [head, ...rest] = b;
   if (head === undefined) return "";
   const parts: number[] = [Math.floor(head / 40), head % 40];
@@ -703,11 +702,11 @@ function reencode(node: DerNode): Buffer {
 
 function timingSafeEqualBuffers(a: Buffer, b: Buffer): boolean {
   if (a.length !== b.length) return false;
-  // [OP-065] Über den Wert statt über den Index: `a[i] ^ b[i]` war unter
-  // `noUncheckedIndexedAccess` `undefined ^ undefined`, und das ist in
-  // JavaScript 0 — ein Vergleich, der bei einem Lesefehler „gleich" gesagt
-  // hätte. Die Längen sind oben geprüft, `entries()` macht die Invariante
-  // für den Compiler sichtbar, und die Laufzeit bleibt konstant.
+  // [OP-065] Over the value instead of the index: under
+  // `noUncheckedIndexedAccess`, `a[i] ^ b[i]` was `undefined ^ undefined`,
+  // and in JavaScript that is 0 — a comparison that would have said "equal"
+  // on a read error. The lengths are checked above, `entries()` makes the
+  // invariant visible to the compiler, and the run time stays constant.
   let diff = 0;
   for (const [i, byte] of a.entries()) diff |= byte ^ (b[i] ?? 0);
   return diff === 0;

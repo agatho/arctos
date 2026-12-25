@@ -82,8 +82,8 @@ export function installBpmnJsSupport(): void {
  * otherwise. Mirrored into `STUFE2-A3-VERIFIKATION.md`.
  */
 export const BPMNJS_JSDOM_LIMITATIONS: readonly string[] = [
-  "Textmetrik ist erfunden (linear in der Zeichenzahl) — Labelgrößen, Autoresize und externe Label-Bounds sind nicht vergleichbar.",
-  "Es gibt kein Layout und keinen Viewport — Zoom, Scroll und Viewport-Culling laufen ins Leere.",
-  "Es gibt keine Zeigereingabe — Palette, Kontextpad, Drag&Drop werden über die Modeling-API angesteuert, nicht über Events.",
-  "Es wird nicht gemalt — Farbe, Kontrast und Schriftbild bleiben ungeprüft (dafür ist der Bildvergleich da).",
+  "Text metrics are made up (linear in the character count) — label sizes, auto-resize and external label bounds are not comparable.",
+  "There is no layout and no viewport — zoom, scroll and viewport culling do nothing.",
+  "There is no pointer input — palette, context pad and drag & drop are driven through the modeling API, not through events.",
+  "Nothing is painted — colour, contrast and typeface stay unchecked (that is what the image comparison is for).",
 ];

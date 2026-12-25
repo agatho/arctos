@@ -23,6 +23,7 @@ import { ProtectionLevelBadge } from "@/components/isms/protection-level-badge";
 import { IncidentSeverityBadge } from "@/components/isms/incident-severity-badge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useDateFormat } from "@/lib/format-date";
 import type { IncidentSeverity, AssessmentStatus } from "@grc/shared";
 
 interface DashboardData {
@@ -99,12 +100,19 @@ export default function IsmsPage() {
 function IsmsDashboardInner() {
   const t = useTranslations("isms");
   const ta = useTranslations("ismsAssessment");
+  const { formatDate, formatNumber } = useDateFormat();
+  // [OP-509] "2.5/5" and "13%" in the German interface
+  const pct = (v: number | null | undefined) =>
+    formatNumber((v ?? 0) / 100, {
+      style: "percent",
+      maximumFractionDigits: 0,
+    });
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die fünf Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt; jede
-  // nicht-ok-Antwort liefert wie vorher `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The five partial fetches were always
+  // loaded together, hence one query with one result object; each non-ok
+  // response yields `null`, as before.
   const {
     data: dashboard,
     isPending: loading,
@@ -116,16 +124,23 @@ function IsmsDashboardInner() {
     soaStats: SoaStats | null;
     maturityStats: MaturityStats | null;
     latestReview: ReviewSummary | null;
+    lastCompletedReview: ReviewSummary | null;
   }>({
     queryKey: ["isms", "dashboard"],
     queryFn: async () => {
-      const [dashRes, assessRes, soaRes, matRes, revRes] = await Promise.all([
-        fetch("/api/v1/isms/dashboard"),
-        fetch("/api/v1/isms/assessments?limit=1"),
-        fetch("/api/v1/isms/soa?limit=1"),
-        fetch("/api/v1/isms/maturity/gap-analysis"),
-        fetch("/api/v1/isms/reviews?limit=1"),
-      ]);
+      // [OP-442] Two review queries. The newest review of ANY status (sorted
+      // by date, so usually the planned one) was shown as "last review",
+      // which put a review in the future there while the notification said
+      // none had been held. "Last" now comes from completed reviews only.
+      const [dashRes, assessRes, soaRes, matRes, revRes, doneRes] =
+        await Promise.all([
+          fetch("/api/v1/isms/dashboard"),
+          fetch("/api/v1/isms/assessments?limit=1"),
+          fetch("/api/v1/isms/soa?limit=1"),
+          fetch("/api/v1/isms/maturity/gap-analysis"),
+          fetch("/api/v1/isms/reviews?limit=1"),
+          fetch("/api/v1/isms/reviews?status=completed&limit=1"),
+        ]);
 
       let data: DashboardData | null = null;
       if (dashRes.ok) {
@@ -152,7 +167,19 @@ function IsmsDashboardInner() {
         const json = await revRes.json();
         if (json.data?.length > 0) latestReview = json.data[0];
       }
-      return { data, latestAssessment, soaStats, maturityStats, latestReview };
+      let lastCompletedReview: ReviewSummary | null = null;
+      if (doneRes.ok) {
+        const json = await doneRes.json();
+        if (json.data?.length > 0) lastCompletedReview = json.data[0];
+      }
+      return {
+        data,
+        latestAssessment,
+        soaStats,
+        maturityStats,
+        latestReview,
+        lastCompletedReview,
+      };
     },
   });
   const data = dashboard?.data ?? null;
@@ -160,6 +187,14 @@ function IsmsDashboardInner() {
   const soaStats = dashboard?.soaStats ?? null;
   const maturityStats = dashboard?.maturityStats ?? null;
   const latestReview = dashboard?.latestReview ?? null;
+  const lastCompletedReview = dashboard?.lastCompletedReview ?? null;
+  // The next review is the one still planned or running; once it is held,
+  // the date the completed review set for the following one.
+  const nextReviewDate =
+    latestReview &&
+    (latestReview.status === "planned" || latestReview.status === "in_progress")
+      ? latestReview.reviewDate
+      : (lastCompletedReview?.nextReviewDate ?? null);
 
   const fetchDashboard = useCallback(async () => {
     await refetch();
@@ -231,7 +266,7 @@ function IsmsDashboardInner() {
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
               <span className="text-3xl font-bold text-gray-900">
-                {complianceScore}%
+                {pct(complianceScore)}
               </span>
             </div>
           </div>
@@ -245,14 +280,14 @@ function IsmsDashboardInner() {
           <KpiCard
             icon={<FileCheck className="h-5 w-5 text-blue-600" />}
             label={ta("soa.implementationPct")}
-            value={`${soaStats?.implementationPercentage ?? 0}%`}
+            value={pct(soaStats?.implementationPercentage)}
             subtitle={`${soaStats?.total ?? 0} ${ta("soa.controls")}`}
             onClick={() => router.push("/isms/soa")}
           />
           <KpiCard
             icon={<BarChart3 className="h-5 w-5 text-purple-600" />}
             label={ta("maturity.avgCurrent")}
-            value={`${maturityStats?.avgCurrent ?? 0}/5`}
+            value={`${formatNumber(Number(maturityStats?.avgCurrent ?? 0), { maximumFractionDigits: 1 })}/5`}
             subtitle={ta("maturity.title")}
             onClick={() => router.push("/isms/maturity")}
           />
@@ -266,7 +301,7 @@ function IsmsDashboardInner() {
           <KpiCard
             icon={<ClipboardCheck className="h-5 w-5 text-green-600" />}
             label={ta("assessment.progress")}
-            value={`${latestAssessment?.completionPercentage ?? 0}%`}
+            value={pct(latestAssessment?.completionPercentage)}
             subtitle={ta("assessment.title")}
             onClick={() => router.push("/isms/assessments")}
           />
@@ -286,7 +321,11 @@ function IsmsDashboardInner() {
             value={
               latestReview ? ta(`review.statuses.${latestReview.status}`) : "-"
             }
-            subtitle={latestReview?.reviewDate ?? ta("review.noneYet")}
+            subtitle={
+              latestReview
+                ? formatDate(latestReview.reviewDate)
+                : ta("review.noneYet")
+            }
             onClick={() => router.push("/isms/reviews")}
           />
         </div>
@@ -412,10 +451,13 @@ function IsmsDashboardInner() {
                 {ta("review.title")}
               </h2>
               <p className="text-sm text-gray-500 mt-1">
-                {ta("review.last")}: {latestReview.reviewDate}
-                {latestReview.nextReviewDate && (
+                {ta("review.last")}:{" "}
+                {lastCompletedReview
+                  ? formatDate(lastCompletedReview.reviewDate)
+                  : ta("review.noneYet")}
+                {nextReviewDate && (
                   <span className="ml-3">
-                    {ta("review.nextReview")}: {latestReview.nextReviewDate}
+                    {ta("review.nextReview")}: {formatDate(nextReviewDate)}
                   </span>
                 )}
               </p>
@@ -486,6 +528,7 @@ function IsmsDashboardInner() {
 }
 
 function AssessmentStatusBadge({ status }: { status: AssessmentStatus }) {
+  const ta = useTranslations("ismsAssessment");
   const colors: Record<string, string> = {
     planning: "bg-gray-100 text-gray-700",
     in_progress: "bg-blue-100 text-blue-900",
@@ -495,7 +538,8 @@ function AssessmentStatusBadge({ status }: { status: AssessmentStatus }) {
   };
   return (
     <Badge variant="outline" className={`${colors[status] ?? ""} text-[10px]`}>
-      {status.replace("_", " ")}
+      {/* [OP-443] Was the raw value with "_" replaced ("in progress"). */}
+      {ta(`assessment.statuses.${status}`)}
     </Badge>
   );
 }

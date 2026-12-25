@@ -87,7 +87,10 @@ export const PUT = withErrorHandler(async function PUT(
     // Cannot be own parent
     if (newParentId === id) {
       return Response.json(
-        { error: "Asset cannot be its own parent" },
+        {
+          error: "Asset cannot be its own parent",
+          detailCode: "self_reference",
+        },
         { status: 422 },
       );
     }
@@ -123,6 +126,7 @@ export const PUT = withErrorHandler(async function PUT(
       return Response.json(
         {
           error: `Invalid tier hierarchy: '${newTier}' cannot have parent of tier '${parent.assetTier}'. Allowed parent tiers: ${allowedParentTiers.join(", ")}`,
+          detailCode: "asset_tier_invalid",
         },
         { status: 422 },
       );

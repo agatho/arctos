@@ -169,7 +169,7 @@ describe("computeAnnualReport", () => {
     const r = computeAnnualReport(healthy);
     expect(r.readyForSubmission).toBe(true);
     expect(r.overallComplianceScore).toBeGreaterThanOrEqual(80);
-    expect(r.criticalFindings).toHaveLength(0);
+    expect(r.criticalFindingItems).toHaveLength(0);
     expect(r.sections.qms.healthScore).toBe(85);
   });
 
@@ -182,9 +182,40 @@ describe("computeAnnualReport", () => {
       },
     });
     expect(r.readyForSubmission).toBe(false);
-    expect(r.criticalFindings.some((c) => c.includes("unacceptable"))).toBe(
-      true,
+    expect(r.criticalFindingItems.map((i) => i.code)).toContain(
+      "unacceptableSystems",
     );
+  });
+
+  it("[OP-506] reports findings only as codes with parameters", () => {
+    const r = computeAnnualReport({
+      ...healthy,
+      systems: {
+        ...healthy.systems,
+        byRisk: { ...healthy.systems.byRisk, unacceptable: 2 },
+      },
+    });
+    expect(r.criticalFindingItems).toEqual([
+      { code: "unacceptableSystems", params: { count: 2 } },
+    ]);
+    expect(r).not.toHaveProperty("criticalFindings");
+    expect(r).not.toHaveProperty("highlights");
+    expect(r.highlightItems.map((i) => i.code)).toEqual([
+      "qmsMaturity",
+      "correctiveClosure",
+    ]);
+    expect(r.sections.systems).toEqual({
+      healthScore: r.sections.systems.healthScore,
+      params: {
+        total: healthy.systems.total,
+        high: healthy.systems.byRisk.high,
+        limited: healthy.systems.byRisk.limited,
+        minimal: healthy.systems.byRisk.minimal,
+        compliant: healthy.systems.compliant,
+        nonCompliant: healthy.systems.nonCompliant,
+      },
+    });
+    expect(JSON.stringify(r)).not.toMatch(/[äöüß]|ueberfaellig|Systeme/);
   });
 
   it("overdue notifications = critical finding", () => {
@@ -197,7 +228,9 @@ describe("computeAnnualReport", () => {
       },
     });
     expect(r.readyForSubmission).toBe(false);
-    expect(r.criticalFindings.some((c) => c.includes("Art. 73"))).toBe(true);
+    expect(r.criticalFindingItems.map((i) => i.code)).toContain(
+      "overdueNotifications",
+    );
     expect(r.sections.incidents.healthScore).toBe(30);
   });
 
@@ -207,7 +240,10 @@ describe("computeAnnualReport", () => {
       fria: { required: 4, completed: 2, approved: 2 },
     });
     expect(r.sections.fria.healthScore).toBe(50);
-    expect(r.criticalFindings.some((c) => c.includes("FRIA"))).toBe(true);
+    expect(r.criticalFindingItems).toContainEqual({
+      code: "friaCoverage",
+      params: { pct: 50 },
+    });
   });
 
   it("failed conformity = critical", () => {
@@ -215,11 +251,14 @@ describe("computeAnnualReport", () => {
       ...healthy,
       conformityAssessments: { completed: 4, passed: 2, failed: 2, pending: 0 },
     });
-    expect(r.criticalFindings.some((c) => c.includes("Conformity"))).toBe(true);
+    expect(r.criticalFindingItems).toContainEqual({
+      code: "failedConformity",
+      params: { count: 2 },
+    });
   });
 
   it("overall score weighted correctly (sum = 1)", () => {
-    // Mit all-100 Werten sollte das Ergebnis 100 sein
+    // With all-100 values the result should be 100
     const perfect = computeAnnualReport({
       ...healthy,
       systems: { ...healthy.systems, compliant: 10, total: 10 },

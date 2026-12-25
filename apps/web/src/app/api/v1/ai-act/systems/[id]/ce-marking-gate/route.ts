@@ -1,9 +1,9 @@
 // POST /api/v1/ai-act/systems/[id]/ce-marking-gate
 //
-// Sprint 5.5: Composite CE-Marking-Gate-Check.
-// Aggregiert Conformity-Result + DoC + Annex IV + Notified-Body-Cert +
-// EU-DB-Registration + Post-Market-Plan in EINER Antwort -- "kann CE aufgebracht
-// werden?"
+// Sprint 5.5: Composite CE marking gate check.
+// Aggregates conformity result + DoC + Annex IV + notified body cert +
+// EU DB registration + post-market plan in ONE response -- "can the CE mark
+// be affixed?"
 
 import { db, aiSystem, aiConformityAssessment } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -73,7 +73,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Holt das letzte Conformity-Assessment (by created_at desc)
+  // Fetches the latest conformity assessment (by created_at desc)
   const [latestAssessment] = await db
     .select({
       overallResult: aiConformityAssessment.overallResult,
@@ -119,6 +119,10 @@ export const POST = withErrorHandler(async function POST(
       canAffixCeMarking: result.canAffixCeMarking,
       blockers: result.blockers,
       warnings: result.warnings,
+      // [OP-546] The same findings as codes: the wizard renders them in
+      // its reader's language (`aiAct.notices.<code>`).
+      blockerItems: result.blockerItems,
+      warningItems: result.warningItems,
       certificateExpiresInDays: result.certificateExpiresInDays,
     },
   });

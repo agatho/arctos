@@ -15,15 +15,15 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/dashboard/audit-quick-stats
 //
-// Aggregiert die Zahlen, die das Audit-Team üblicherweise am dringendsten
-// braucht — „was ist heute fällig? was brennt?" Verwendet in der Audit-
-// Modul-Navigation und ggf. auf dem Dashboard.
+// Aggregates the numbers the audit team usually needs most urgently —
+// "what is due today? what is on fire?" Used in the audit module
+// navigation and possibly on the dashboard.
 //
 // Response:
 //   {
 //     openAudits:       count — Audits in status planned/preparation/fieldwork/reporting/review
-//     openNonconformities: count — checklist_items mit result in (major, minor, nonconforming legacy)
-//     overdueRemediations: count — checklist_items mit remediation_deadline < today
+//     openNonconformities: count — checklist_items with result in (major, minor, nonconforming legacy)
+//     overdueRemediations: count — checklist_items with remediation_deadline < today
 //     openFindings:     count — finding.status in (identified, in_remediation)
 //     dueSoonFindings:  count — finding.remediation_due_date <= today + 30d
 //   }
@@ -39,7 +39,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .toISOString()
     .slice(0, 10);
 
-  // Parallelisiert für schnelle Responses — typische Dashboards queryen das.
+  // Parallelised for fast responses — typical dashboards query this.
   const [
     [{ c: openAuditsCount }],
     [{ c: openNonconformitiesCount }],
@@ -86,7 +86,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       .where(
         and(
           eq(auditChecklistItem.orgId, ctx.orgId),
-          // Nur NC-Items mit Frist in der Vergangenheit zählen
+          // Only count NC items with a deadline in the past
           inArray(auditChecklistItem.result, [
             "major_nonconformity",
             "minor_nonconformity",

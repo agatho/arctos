@@ -56,9 +56,9 @@ function classify(pct: number): {
 }
 
 async function fromSnapshots(
-  // [ARCTOS-FULL-2026-08-31 / Restarbeiten] Diese Helfer werden aus
-  // `withReadContext` heraus mit dem Transaktionsobjekt aufgerufen, nicht mit
-  // dem `db`-Proxy — siehe lib/db-types.ts.
+  // [ARCTOS-FULL-2026-08-31 / Remaining work] These helpers are called from
+  // within `withReadContext` with the transaction object, not with the `db`
+  // proxy — see lib/db-types.ts.
   tx: DbReader,
   orgId: string,
   filter: string | null,
@@ -96,9 +96,9 @@ async function fromSnapshots(
 }
 
 async function fromControlFrameworkCoverage(
-  // [ARCTOS-FULL-2026-08-31 / Restarbeiten] Diese Helfer werden aus
-  // `withReadContext` heraus mit dem Transaktionsobjekt aufgerufen, nicht mit
-  // dem `db`-Proxy — siehe lib/db-types.ts.
+  // [ARCTOS-FULL-2026-08-31 / Remaining work] These helpers are called from
+  // within `withReadContext` with the transaction object, not with the `db`
+  // proxy — see lib/db-types.ts.
   tx: DbReader,
   orgId: string,
   filter: string | null,
@@ -144,9 +144,9 @@ async function fromControlFrameworkCoverage(
 }
 
 async function fromCatalogLinks(
-  // [ARCTOS-FULL-2026-08-31 / Restarbeiten] Diese Helfer werden aus
-  // `withReadContext` heraus mit dem Transaktionsobjekt aufgerufen, nicht mit
-  // dem `db`-Proxy — siehe lib/db-types.ts.
+  // [ARCTOS-FULL-2026-08-31 / Remaining work] These helpers are called from
+  // within `withReadContext` with the transaction object, not with the `db`
+  // proxy — see lib/db-types.ts.
   tx: DbReader,
   orgId: string,
   filter: string | null,

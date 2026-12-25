@@ -1,12 +1,12 @@
 // Control Monitoring (ADR-014 Phase 3)
 //
-// Regel-Engine fuer automatisierte Control-Effectiveness-Checks.
+// Rule engine for automated control effectiveness checks.
 // Migration: 0081 / 0082 (round4/5 features)
 //
-// Beispiel-Regeln:
-// - "MFA-Abdeckung > 98 %" (threshold)
-// - "30+ Tage ohne Patching" (time_since)
-// - "Login-Anomalien per Tag" (anomaly)
+// Example rules:
+// - "MFA coverage > 98 %" (threshold)
+// - "30+ days without patching" (time_since)
+// - "Login anomalies per day" (anomaly)
 
 import {
   pgTable,

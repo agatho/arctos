@@ -12,16 +12,22 @@
 // `highCount: 0`, `mediumCount: 0`, `lowCount: 0`. Every plugin submitted
 // to the marketplace passed its security review without any code being
 // examined — the gate that is supposed to stop a malicious plugin was an
-// unconditional approval.
+// unconditional approval. From WP9 until OP-427 every scan was set to
+// `failed` instead.
 //
-// Now: a pending scan is claimed atomically (S10-09 — the previous
-// `SELECT status='pending'` followed by an unguarded `UPDATE` was a
-// read-then-claim race), then moved to `failed` with an explicit reason.
-// A failed scan blocks publication; an auto-passed one does not. Erring
-// towards "blocked" is the only defensible direction for a security gate.
+// [OP-427] A pending scan is claimed atomically (S10-09), then the
+// version's package is checked by @grc/shared/lib/marketplace-package-scan:
+// declared URL, size and SHA-256, a capped download through the SSRF guard,
+// size and checksum comparison and a ClamAV scan. The findings and counts
+// are stored with the scan; the status follows from them (critical or high
+// → failed, medium → warning, none → passed). Static code analysis and a
+// dependency scan are not part of it: the marketplace defines no package
+// format to unpack. Publishing a listing requires a scan that did not fail
+// (listings/[id]/status).
 
-import { db, marketplaceSecurityScan } from "@grc/db";
+import { db, marketplaceSecurityScan, marketplaceVersion } from "@grc/db";
 import { eq } from "drizzle-orm";
+import { scanMarketplacePackage } from "@grc/shared/lib/marketplace-package-scan";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import { claimRow, createRunReport } from "../lib/job-runtime";
 
@@ -36,7 +42,10 @@ export const processMarketplaceSecurityScanner = withCronInstrumentation(
   }> => {
     const report = createRunReport("marketplace-security-scanner");
     const pendingScans = await db
-      .select({ id: marketplaceSecurityScan.id })
+      .select({
+        id: marketplaceSecurityScan.id,
+        versionId: marketplaceSecurityScan.versionId,
+      })
       .from(marketplaceSecurityScan)
       .where(eq(marketplaceSecurityScan.scanStatus, "pending"))
       .limit(50);
@@ -58,24 +67,47 @@ export const processMarketplaceSecurityScanner = withCronInstrumentation(
         });
         if (!claimed) continue;
 
+        const [version] = await db
+          .select({
+            packageUrl: marketplaceVersion.packageUrl,
+            packageSize: marketplaceVersion.packageSize,
+            checksumSha256: marketplaceVersion.checksumSha256,
+          })
+          .from(marketplaceVersion)
+          .where(eq(marketplaceVersion.id, scan.versionId));
+
+        const result = version ? await scanMarketplacePackage(version) : null;
+        if (!result || result.status === "failed") scansBlocked++;
+
         await db
           .update(marketplaceSecurityScan)
           .set({
-            scanStatus: "failed",
+            scanStatus: result ? result.status : "failed",
+            scanEngine: result ? result.engine : "builtin-integrity",
+            findingsJson: result
+              ? result.findings
+              : [
+                  {
+                    severity: "critical",
+                    code: "no_version",
+                    message: "the scanned version no longer exists",
+                  },
+                ],
+            criticalCount: result ? result.counts.critical : 1,
+            highCount: result ? result.counts.high : 0,
+            mediumCount: result ? result.counts.medium : 0,
+            lowCount: result ? result.counts.low : 0,
             completedAt: new Date(),
           })
           .where(eq(marketplaceSecurityScan.id, scan.id));
-        scansBlocked++;
-
-        report.fail(
-          `scan ${scan.id}`,
-          new Error(
-            "marketplace security scanning (static analysis, dependency " +
-              "scan, malware check) is not implemented in this build — the " +
-              "submission is blocked rather than auto-approved",
-          ),
-        );
       } catch (err) {
+        // A scan that broke off is not left in "scanning" for ever.
+        await db
+          .update(marketplaceSecurityScan)
+          .set({ scanStatus: "failed", completedAt: new Date() })
+          .where(eq(marketplaceSecurityScan.id, scan.id))
+          .catch(() => undefined);
+        scansBlocked++;
         report.fail(`scan ${scan.id}`, err);
       }
     }

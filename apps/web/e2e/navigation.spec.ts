@@ -15,18 +15,18 @@ test.describe("Sidebar Navigation", () => {
 
     // Should have multiple links.
     //
-    // [WELLE-6C · 2026-09-08] `await links.count()` liest EINMAL und
-    // `expect(zahl)` wiederholt nichts. Unter Last hat dieser Test die
-    // Seitenleiste mitten im Aufbau erwischt und 5 statt 38 Verweisen gezählt
-    // — gemessen im Abschnittslauf: `Expected: > 5, Received: 5`, während
-    // dieselbe Seite unmittelbar danach 38 lieferte. Die Schwelle bleibt, was
-    // sie war; nur das Lesen wartet jetzt, statt zu stichproben.
+    // [WAVE-6C · 2026-09-08] `await links.count()` reads ONCE and
+    // `expect(zahl)` retries nothing. Under load this test caught the sidebar
+    // mid-build and counted 5 instead of 38 links — measured in the section
+    // run: `Expected: > 5, Received: 5`, while the same page returned 38
+    // immediately afterwards. The threshold stays what it was; only the read
+    // now waits instead of sampling.
     const links = nav.locator("a");
     await expect
       .poll(async () => await links.count(), {
         message:
-          "die Seitenleiste zeigt dauerhaft fünf oder weniger Verweise — " +
-          "entweder ist sie nicht aufgebaut oder die Module fehlen",
+          "the sidebar keeps showing five or fewer links — " +
+          "either it is not built or the modules are missing",
       })
       .toBeGreaterThan(5);
   });
@@ -38,8 +38,9 @@ test.describe("Sidebar Navigation", () => {
     // [E2E-TRIAGE-2026-09-02] Was: `getByRole("link", { name: /risiko|risk/i })
     // .first()` followed by `expect(page).toHaveURL(/risks/)`. The sidebar
     // carries SIX links whose accessible name matches that pattern
-    // (Risikoregister, Risiko-KRIs, Risikogruppen, Risikoakzeptanzen,
-    // Risikoappetit, Predictive Risk — nav-config.ts:109-183). "The first one
+    // (the German labels for risk register, risk KRIs, risk groups, risk
+    // acceptances and risk appetite, plus Predictive Risk —
+    // nav-config.ts:109-183). "The first one
     // in DOM order" is not a property of the product, and the run picked
     // `/erm/risk-appetite`, which does not match `/risks/`. The spec was
     // asserting a coincidence about nav ordering, not navigation.

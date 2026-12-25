@@ -12,8 +12,8 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 const lodSchema = z.object({
   lineOfDefense: z.enum(["first", "second", "third", "oversight"]).nullable(),
-  raciResponsibleRoleId: z.string().uuid().nullable().optional(),
-  raciAccountableRoleId: z.string().uuid().nullable().optional(),
+  raciResponsibleRoleId: z.string().guid().nullable().optional(),
+  raciAccountableRoleId: z.string().guid().nullable().optional(),
 });
 
 export const PUT = withErrorHandler(async function PUT(

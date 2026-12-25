@@ -33,22 +33,32 @@ import type {
   PolicyDistributionWithStats,
   PolicyAcknowledgmentWithUser,
 } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+
+// [OP-523] activate, close and the reminder POST admit these roles. The
+// auditor reads the distribution and exports it, but changes nothing.
+const MANAGE_ROLES = ["admin", "risk_manager", "dpo"] as const;
 
 export default function DistributionDetailPage() {
   const { formatDateTime } = useDateFormat();
   const t = useTranslations("policies");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const { formatDate } = useDateFormat();
   const params = useParams();
   const id = params.id as string;
 
   const [actionLoading, setActionLoading] = useState(false);
+  const canManage = useHasOrgRole(MANAGE_ROLES);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die beiden Abrufe liefen immer
-  // gemeinsam und werden gemeinsam gelesen — deshalb eine Abfrage. Nicht-ok-
-  // Antworten ergeben wie vorher `null` bzw. eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The two fetches always ran together and
+  // are read together — hence one query. Non-ok responses yield `null` or
+  // an empty list respectively, as before.
   const {
     data: bundle,
     isPending: loading,
@@ -93,8 +103,12 @@ export default function DistributionDetailPage() {
       if (res.ok) {
         fetchData();
       } else {
-        const err = await res.json();
-        alert(err.error ?? "Failed to activate");
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("errors.activateFailed"),
+          ),
+        );
       }
     } finally {
       setActionLoading(false);
@@ -110,8 +124,12 @@ export default function DistributionDetailPage() {
       if (res.ok) {
         fetchData();
       } else {
-        const err = await res.json();
-        alert(err.error ?? "Failed to close");
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("errors.closeFailed"),
+          ),
+        );
       }
     } finally {
       setActionLoading(false);
@@ -177,6 +195,7 @@ export default function DistributionDetailPage() {
 
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -204,7 +223,7 @@ export default function DistributionDetailPage() {
             <Button variant="outline" size="icon" onClick={fetchData}>
               <RefreshCcw className="h-4 w-4" />
             </Button>
-            {dist.status === "draft" && (
+            {canManage && dist.status === "draft" && (
               <Button onClick={handleActivate} disabled={actionLoading}>
                 {actionLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -214,7 +233,7 @@ export default function DistributionDetailPage() {
                 {t("distribution.activate")}
               </Button>
             )}
-            {dist.status === "active" && (
+            {canManage && dist.status === "active" && (
               <Button
                 variant="outline"
                 onClick={handleClose}
@@ -335,7 +354,7 @@ export default function DistributionDetailPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>{t("distribution.acknowledgments")}</CardTitle>
-              {dist.overdue > 0 && (
+              {canManage && dist.overdue > 0 && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -385,15 +404,17 @@ export default function DistributionDetailPage() {
                     <Badge className={ackStatusColors[ack.status]}>
                       {t(`ackStatus.${ack.status}`)}
                     </Badge>
-                    {(ack.status === "pending" || ack.status === "overdue") && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleSendReminder([ack.userId])}
-                      >
-                        <Send className="h-3 w-3" />
-                      </Button>
-                    )}
+                    {canManage &&
+                      (ack.status === "pending" ||
+                        ack.status === "overdue") && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleSendReminder([ack.userId])}
+                        >
+                          <Send className="h-3 w-3" />
+                        </Button>
+                      )}
                   </div>
                 </div>
               ))}

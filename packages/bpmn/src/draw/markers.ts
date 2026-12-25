@@ -3,17 +3,17 @@
 import { svgAppend, svgAttr, svgCreate, SVG_NS } from "./svg";
 
 /**
- * Pfeilspitzen und Kantenenden als `<marker>` im `<defs>` des besitzenden SVG.
+ * Arrowheads and edge ends as `<marker>` in the `<defs>` of the owning SVG.
  *
- * BPMN unterscheidet vier Kantenenden (BPMN 2.0, Tabelle 10.5 / 10.7):
- * - Sequenzfluss: gefüllte Pfeilspitze
- * - Nachrichtenfluss: offene Pfeilspitze, am Anfang ein unausgefüllter Kreis
- * - Assoziation / Datenassoziation: offene, dünne Pfeilspitze
- * - Bedingter Sequenzfluss: unausgefüllte Raute am Anfang
- * - Standard-Sequenzfluss: Schrägstrich am Anfang
+ * BPMN distinguishes four edge ends (BPMN 2.0, table 10.5 / 10.7):
+ * - Sequence flow: filled arrowhead
+ * - Message flow: open arrowhead, an unfilled circle at the start
+ * - Association / data association: open, thin arrowhead
+ * - Conditional sequence flow: unfilled diamond at the start
+ * - Default sequence flow: slash at the start
  *
- * Marker-IDs werden je SVG-Dokument vergeben, damit mehrere Diagramme auf einer
- * Seite sich nicht gegenseitig überschreiben.
+ * Marker IDs are assigned per SVG document so that several diagrams on one
+ * page do not overwrite each other.
  */
 
 export type MarkerKind =
@@ -54,16 +54,17 @@ const SPECS: Readonly<Record<MarkerKind, MarkerSpec>> = {
         "stroke-linejoin": "round",
       }),
   },
-  // Der unausgefüllte Kreis am Ursprung ist das Erkennungszeichen des
-  // Nachrichtenflusses. Bisher war er praktisch unsichtbar: `markerUnits`
-  // ist `userSpaceOnUse`, die viewBox (20) wurde auf `width` (10) abgebildet
-  // — jede Einheit also 0,5 px, der Kreis damit 3,5 px im Durchmesser und
-  // zur Hälfte unter der 2 px starken Kontur der Quellform.
-  // Jetzt: 1 px je viewBox-Einheit (20 → 20), 7 px Durchmesser wie in der
-  // BPMN-Notation üblich, und der Referenzpunkt liegt am *hinteren*
-  // Kreisrand, zuzüglich der halben Strichstärke der Quellkontur
-  // (`refX = cx − r − 1`). Dadurch sitzt der Kreis vor dem Anfangspunkt der
-  // Kante, vollständig außerhalb der Quellform statt halb unter ihr.
+  // The unfilled circle at the origin is the hallmark of the message flow.
+  // Until now it was practically invisible: `markerUnits` is
+  // `userSpaceOnUse`, the viewBox (20) was mapped onto `width` (10) — so each
+  // unit was 0.5 px, the circle therefore 3.5 px in diameter and half hidden
+  // under the 2 px outline of the source shape.
+  // Now: 1 px per viewBox unit (20 → 20), 7 px diameter as is usual in BPMN
+  // notation, and the reference point lies on the *rear* edge of the circle,
+  // plus half the stroke width of the source outline
+  // (`refX = cx − r − 1`). As a result the circle sits in front of the start
+  // point of the edge, entirely outside the source shape rather than half
+  // under it.
   "messageflow-start": {
     viewBox: "0 0 20 20",
     refX: 5.5,
@@ -80,9 +81,9 @@ const SPECS: Readonly<Record<MarkerKind, MarkerSpec>> = {
         "stroke-width": 1,
       }),
   },
-  // Offene Pfeilspitze am Ziel — der Gegenpart zum Kreis: zwei Striche, kein
-  // geschlossener, gefüllter Umriss (das ist der Sequenzfluss). In derselben
-  // Größenordnung wie der Kreis, damit beide als ein Zeichen gelesen werden.
+  // Open arrowhead at the target — the counterpart to the circle: two
+  // strokes, not a closed, filled outline (that is the sequence flow). On the
+  // same scale as the circle so that both are read as one sign.
   "messageflow-end": {
     viewBox: "0 0 20 20",
     refX: 12,
@@ -154,11 +155,11 @@ export const MARKER_KINDS: readonly MarkerKind[] = Object.keys(
 let documentCounter = 0;
 
 /**
- * Verwaltet die `<marker>`-Definitionen eines SVG-Dokuments.
+ * Manages the `<marker>` definitions of an SVG document.
  *
- * Ein Registry-Objekt gehört zu genau einem `<svg>`; die Marker werden beim
- * ersten Gebrauch angelegt (lazily), damit ein Diagramm ohne Nachrichtenflüsse
- * keine unbenutzten Definitionen exportiert.
+ * A registry object belongs to exactly one `<svg>`; the markers are created on
+ * first use (lazily) so that a diagram without message flows does not export
+ * unused definitions.
  */
 export class MarkerRegistry {
   private readonly created = new Map<string, string>();
@@ -173,7 +174,7 @@ export class MarkerRegistry {
     this.suffix = suffix ?? `d${String(documentCounter)}`;
   }
 
-  /** Liefert einen `url(#…)`-Verweis und legt den Marker bei Bedarf an. */
+  /** Returns a `url(#…)` reference and creates the marker if needed. */
   ref(kind: MarkerKind, colorOverride?: string): string {
     const stroke = colorOverride ?? this.colors.stroke;
     const key = `${kind}-${stroke}`;
@@ -195,15 +196,15 @@ export class MarkerRegistry {
       markerUnits: "userSpaceOnUse",
     });
     const drawn = spec.draw({ stroke, fill: this.colors.fill });
-    // `stroke-dasharray` ist eine vererbte Eigenschaft. Nach SVG 1.1 erbt der
-    // Markerinhalt vom `<marker>`-Element, nicht von der Kante — mehrere
-    // Renderer (u. a. cairosvg, ältere WebKit-Fassungen) machen es trotzdem
-    // falsch und ziehen die gestrichelte Linie des Nachrichtenflusses in den
-    // Marker hinein: aus dem Kreis am Ursprung wird dann ein aufgebrochener
-    // Bogen. `stroke-dasharray="none"` genügt dagegen nicht — cairosvg
-    // behandelt `none` wie „nicht gesetzt" und erbt weiter (nachgemessen).
-    // Ein Muster, das länger ist als jeder Markerumriss, wirkt in allen
-    // Fällen durchgezogen und überschreibt die Vererbung sicher.
+    // `stroke-dasharray` is an inherited property. Under SVG 1.1 the marker
+    // content inherits from the `<marker>` element, not from the edge —
+    // several renderers (among them cairosvg, older WebKit versions) get it
+    // wrong anyway and pull the dashed line of the message flow into the
+    // marker: the circle at the origin then becomes a broken arc.
+    // `stroke-dasharray="none"`, on the other hand, is not enough — cairosvg
+    // treats `none` like "not set" and keeps inheriting (measured). A pattern
+    // longer than any marker outline looks solid in every case and reliably
+    // overrides the inheritance.
     svgAttr(drawn, { "stroke-dasharray": "10000 1" });
     svgAppend(marker, drawn);
     svgAppend(this.defs(), marker);
@@ -222,7 +223,7 @@ export class MarkerRegistry {
   }
 }
 
-/** Findet das besitzende `<svg>` eines Knotens (auch außerhalb des Dokuments). */
+/** Finds the owning `<svg>` of a node (also outside the document). */
 export function ownerSvg(node: Node): SVGSVGElement | null {
   let current: Node | null = node;
   while (current) {
@@ -238,7 +239,7 @@ export function ownerSvg(node: Node): SVGSVGElement | null {
   return null;
 }
 
-/** Setzt Marker-Attribute auf einen Pfad, wenn ein `<svg>` verfügbar ist. */
+/** Sets marker attributes on a path when an `<svg>` is available. */
 export function applyMarkers(
   node: SVGElement,
   registry: MarkerRegistry | null,

@@ -89,9 +89,9 @@ function percentile(sortedArr: number[], p: number): number {
   const idx = (p / 100) * (sortedArr.length - 1);
   const lower = Math.floor(idx);
   const upper = Math.ceil(idx);
-  // [OP-065] `lower`/`upper` liegen wegen `idx ∈ [0, len-1]` und der
-  // Leerprüfung darüber immer im Feld. `?? 0` schreibt das auf, ohne dass an
-  // zwei Stellen ein `!` behauptet werden muss.
+  // [OP-065] Because of `idx ∈ [0, len-1]` and the emptiness check above,
+  // `lower`/`upper` always lie within the array. `?? 0` spells that out
+  // without having to assert a `!` in two places.
   const loValue = sortedArr[lower] ?? 0;
   if (lower === upper) return loValue;
   const weight = idx - lower;
@@ -155,11 +155,11 @@ export function runFAIRSimulation(input: FAIRInput): FAIRResult {
   const lmMean = sumLm / iterations;
 
   // Standard deviation
-  // [OP-065] Über die Werte statt über den Index: `aleValues` hat genau
-  // `iterations` Einträge (oben mit `new Array(iterations)` angelegt und
-  // lückenlos befüllt), aber der Compiler sah nur `number | undefined` — und
-  // `undefined - aleMean` wäre `NaN` gewesen, das sich lautlos durch
-  // Summe, Wurzel und Ergebnis zieht.
+  // [OP-065] Over the values instead of the index: `aleValues` has exactly
+  // `iterations` entries (created above with `new Array(iterations)` and
+  // filled without gaps), but the compiler only saw `number | undefined` —
+  // and `undefined - aleMean` would have been `NaN`, which silently runs
+  // through the sum, the square root and the result.
   let sumSqDiff = 0;
   for (const value of aleValues) {
     const diff = value - aleMean;

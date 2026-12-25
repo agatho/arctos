@@ -1,9 +1,9 @@
 // Cron Job: Programme Cockpit — Health-Recompute
 //
-// Iteriert alle aktiven Journeys einer Org, lädt Step-Aggregates und
-// aktualisiert programme_journey.status / progress_percent / last_health_eval_at.
+// Iterates over all active journeys of an org, loads step aggregates and
+// updates programme_journey.status / progress_percent / last_health_eval_at.
 //
-// Frequenz: stündlich.
+// Frequency: hourly.
 
 import {
   db,
@@ -139,7 +139,7 @@ export const processProgrammeHealthRecompute = withCronInstrumentation(
           })
           .where(eq(programmeJourney.id, journey.id));
 
-        // Phasen-Progress synchronisieren
+        // Synchronise phase progress
         const phases = await db
           .select()
           .from(programmeJourneyPhase)

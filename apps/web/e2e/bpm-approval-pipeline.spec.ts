@@ -33,8 +33,9 @@
  *
  *   a) `PROCESS_TRANSITION_ROLES` (packages/shared/src/process-status.ts):
  *      draft→in_review is process_owner/admin, in_review→approved is
- *      auditor/admin (or the designated reviewer), approved→published is
- *      admin only. The owner is refused the approval, the reviewer is refused
+ *      admin/risk_manager/compliance_officer (or the designated reviewer,
+ *      unless it acts as auditor: [OP-523] the third line approves
+ *      nothing), approved→published is admin only. The owner is refused the approval, the reviewer is refused
  *      the publication.
  *   b) `POST /approval-steps`: a chain naming its own author as a gate is
  *      rejected at definition time (WP3/S02-12).
@@ -47,7 +48,9 @@
  *                                           approve, publish, or decide
  *   reviewer  auditor + compliance_officer  designated reviewer → the
  *                                           in_review→approved transition and
- *                                           the review gate
+ *                                           the review gate (as
+ *                                           compliance_officer; the auditor
+ *                                           role alone would be refused)
  *   approver  admin                         publication and the approval gate
  *
  * The accounts are provisioned by `npm run db:seed:e2e-users` and signed in by
@@ -212,8 +215,9 @@ test.describe("BPM — Approval pipeline with gates + sign-off chain", () => {
     //
     // [E2E-TRIAGE-3] The producing side may not make this transition at all.
     // `PROCESS_TRANSITION_ROLES` (packages/shared/src/process-status.ts) gives
-    // `in_review->approved` to `auditor`/`admin` — and to the designated
-    // reviewer of THIS process — but not to `process_owner`. That rule was
+    // `in_review->approved` to `admin`/`risk_manager`/`compliance_officer` —
+    // and to the designated reviewer of THIS process — but not to
+    // `process_owner`, and [OP-523] never to the `auditor`. That rule was
     // invisible for as long as the suite ran everything as one `admin`
     // account, which satisfies every row of the table. Assert it, then let
     // the reviewer do the reviewing.

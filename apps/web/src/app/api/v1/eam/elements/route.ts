@@ -51,7 +51,14 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 });
 // GET /api/v1/eam/elements — List elements
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -72,9 +79,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         layer as "business" | "application" | "technology",
       ),
     );
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] wie oben bei `layer`:
-  // der Wert kommt roh aus der Abfragezeichenkette und ging frueher als
-  // `any` in eine Aufzaehlungsspalte — ein Tippfehler wurde zum 500er.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] as above for `layer`:
+  // the value comes raw from the query string and used to go as
+  // `any` into an enum column — a typo became a 500.
   if (type) {
     if (!isEnumValue(architectureElement.type.enumValues, type)) {
       return Response.json(

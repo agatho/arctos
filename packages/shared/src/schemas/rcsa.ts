@@ -12,7 +12,7 @@ export const createRcsaCampaignSchema = z.object({
   frequency: z.enum(["quarterly", "semi_annual", "annual"]),
   targetScope: z.object({
     departments: z.array(z.string()).optional(),
-    orgIds: z.array(z.string().uuid()).optional(),
+    orgIds: z.array(z.string().guid()).optional(),
     roles: z.array(z.string()).optional(),
   }),
   cesWeight: z.number().int().min(0).max(50).default(15),
@@ -37,7 +37,7 @@ export const submitRiskResponseSchema = z.object({
   riskTrend: z.enum(["increasing", "stable", "decreasing"]),
   comment: z.string().max(5000).optional(),
   confidence: z.number().int().min(1).max(5).optional(),
-  evidenceIds: z.array(z.string().uuid()).max(20).optional(),
+  evidenceIds: z.array(z.string().guid()).max(20).optional(),
 });
 
 // ──────────── Control Response ────────────
@@ -52,5 +52,5 @@ export const submitControlResponseSchema = z.object({
   controlWeaknesses: z.string().max(5000).optional(),
   comment: z.string().max(5000).optional(),
   confidence: z.number().int().min(1).max(5).optional(),
-  evidenceIds: z.array(z.string().uuid()).max(20).optional(),
+  evidenceIds: z.array(z.string().guid()).max(20).optional(),
 });

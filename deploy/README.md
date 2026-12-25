@@ -124,6 +124,20 @@ Für die Mehr-Mandanten-Installation auf einem Hetzner-Host gilt stattdessen
 Ziel-Commits, Migration über den Ledger-Runner und automatischer Rollback
 bei einem gescheiterten Health-Gate.
 
+`deploy/seed-catalogs.sh` (von `update-all.sh` und `create-tenant.sh` für
+jede Datenbank aufgerufen) spielt die Plattform-Kataloge ein und legt die
+eigene Hosting-Region in `data_region` an, damit die Seite
+„Datensouveränität" eine Region anbietet. Die Werte kommen aus der Umgebung
+oder aus `/opt/arctos/.env` (`ENV_FILE`); eine bereits vorhandene Region
+desselben Codes wird nie verändert:
+
+| Variable                      | Standard      | Bedeutung                                                                                                                                                                                      |
+| ----------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ARCTOS_DATA_REGION_CODE`     | `eu_central`  | Wert des Enums `data_region_code` (`eu_central`, `eu_west`, `eu_north`, `ch`, `uk`, `us_east`, `us_west`, `ap_southeast`); ein anderer Wert bricht das Skript vor dem ersten Schreibzugriff ab |
+| `ARCTOS_DATA_REGION_NAME`     | `EU Central`  | Anzeigename                                                                                                                                                                                    |
+| `ARCTOS_DATA_REGION_LOCATION` | `Germany`     | Standort                                                                                                                                                                                       |
+| `ARCTOS_DATA_REGION_PROVIDER` | `self-hosted` | Hosting-Anbieter                                                                                                                                                                               |
+
 ### Backup — vor dem ersten Produktivbetrieb einrichten
 
 ```bash

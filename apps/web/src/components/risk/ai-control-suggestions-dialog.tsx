@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { CheckCircle2, Link2, Loader2, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,6 +25,8 @@ import {
   readAiDisclosure,
   type AiDisclosureData,
 } from "@/components/ai/ai-disclosure";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 type Suggestion =
   | {
@@ -49,6 +52,8 @@ export function AiControlSuggestionsDialog({
   onApplied?: () => void;
 }) {
   const t = useTranslations("aiAssist");
+  const apiErrorMessage = useApiErrorMessage();
+  const controlsT = useTranslations("controls");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +82,10 @@ export function AiControlSuggestionsDialog({
         setError(
           res.status === 503
             ? t("common.unavailable")
-            : (json?.error ?? t("suggestControls.error")),
+            : apiErrorMessage(
+                apiErrorFromBody(res.status, json),
+                t("suggestControls.error"),
+              ),
         );
         return;
       }
@@ -212,7 +220,7 @@ export function AiControlSuggestionsDialog({
                               : t("suggestControls.newControl")}
                           </Badge>
                           <Badge variant="outline" className="text-xs">
-                            {s.controlType}
+                            {enumLabel(controlsT, "type", s.controlType)}
                           </Badge>
                         </div>
                         <p className="mt-1 text-sm font-medium text-gray-900">

@@ -1,13 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { Calendar, Clock, ArrowRight, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { AggregatedCalendarEvent } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { calendarEventTitle } from "@/lib/calendar-event-title";
+// [OP-515] one route map for the calendar and the widget, without dead links
+import { calendarEntityRoute } from "@/lib/calendar-entity-route";
 
 const MODULE_LABELS: Record<string, string> = {
   erm: "ERM",
@@ -22,23 +25,6 @@ const MODULE_LABELS: Record<string, string> = {
   manual: "Manual",
 };
 
-function getEntityRoute(entityType: string, entityId: string): string {
-  const routes: Record<string, string> = {
-    audit: `/audit/${entityId}`,
-    control_test: `/controls/tests/${entityId}`,
-    dsr: `/dpms/dsr/${entityId}`,
-    data_breach: `/dpms/breaches/${entityId}`,
-    contract: `/contracts/${entityId}`,
-    ropa_entry: `/dpms/ropa/${entityId}`,
-    bc_exercise: `/bcms/exercises/${entityId}`,
-    esg_annual_report: `/esg/reports/${entityId}`,
-    rcsa_campaign: `/rcsa/campaigns/${entityId}`,
-    finding: `/findings/${entityId}`,
-    calendar_event: `/calendar`,
-  };
-  return routes[entityType] ?? "/calendar";
-}
-
 interface UpcomingEvent extends AggregatedCalendarEvent {
   daysUntil: number;
   urgency: "green" | "yellow" | "red";
@@ -46,8 +32,10 @@ interface UpcomingEvent extends AggregatedCalendarEvent {
 
 export function CalendarUpcomingWidget() {
   const t = useTranslations("calendar");
-  const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  const tEnums = useTranslations("enums");
+  const locale = useLocale();
+  const { formatDate, formatDay } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
   // before.
@@ -62,10 +50,10 @@ export function CalendarUpcomingWidget() {
   });
 
   const urgencyColors: Record<string, string> = {
-    // [ARCTOS-FULL-2026-08-31 · OP-049] green-700 statt -800 ist die
-    // Familienschreibweise (rot, gelb, blau … alle -100/-700) — nur bei
-    // GRÜN verfehlt genau dieses Paar die 4,5:1 (4,497). Deshalb hier eine
-    // Stufe dunkler, sonst nirgends.
+    // [ARCTOS-FULL-2026-08-31 · OP-049] green-700 instead of -800 is the
+    // family convention (red, yellow, blue … all -100/-700) — only for
+    // GREEN does exactly this pair miss 4.5:1 (4.497). Hence one step
+    // darker here, and nowhere else.
     green: "bg-green-100 text-green-800",
     yellow: "bg-yellow-100 text-yellow-700",
     red: "bg-red-100 text-red-700",
@@ -104,7 +92,7 @@ export function CalendarUpcomingWidget() {
             {events.map((event) => (
               <Link
                 key={`${event.entityType}-${event.id}`}
-                href={getEntityRoute(event.entityType, event.entityId)}
+                href={calendarEntityRoute(event)}
                 className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors"
               >
                 <div
@@ -113,15 +101,19 @@ export function CalendarUpcomingWidget() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">
-                    {event.title}
+                    {calendarEventTitle(event, locale, t, tEnums)}
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock className="h-3 w-3" />
-                    {formatDate(event.startAt)}
+                    {event.allDay
+                      ? formatDay(event.day)
+                      : formatDate(event.startAt)}
                   </div>
                 </div>
                 <Badge variant="outline" className="text-xs flex-shrink-0">
-                  {MODULE_LABELS[event.module] ?? event.module}
+                  {event.module === "manual"
+                    ? t("moduleManual")
+                    : (MODULE_LABELS[event.module] ?? event.module)}
                 </Badge>
                 <Badge
                   className={`text-xs flex-shrink-0 ${urgencyColors[event.urgency]}`}

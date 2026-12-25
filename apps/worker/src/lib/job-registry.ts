@@ -2,8 +2,8 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP9 · S10-02, S13-14]
 //
-// The audit's finding was blunt: "Keine der 128 Cron-Jobs wird irgendwo
-// ausgelöst — es existiert kein Scheduler." The jobs were reachable only as
+// The audit's finding was blunt: "None of the 128 cron jobs is triggered
+// anywhere — there is no scheduler." The jobs were reachable only as
 // HTTP endpoints, the `X-Cron-Secret` header they demand appeared nowhere
 // else in the repository, no deploy script created a caller, and the
 // `*Cron = "*/15 * * * *"` constants scattered through the job files were
@@ -40,8 +40,8 @@ import { db, jobRun } from "@grc/db";
 import { max } from "drizzle-orm";
 
 import type { JobDefinition } from "./scheduler";
-// [OP-100] Der Nachholabgleich am Ende dieser Datei. `scheduler.ts`
-// importiert nichts aus dieser Datei — die Richtung bleibt eindeutig.
+// [OP-100] The catch-up reconciliation at the end of this file. `scheduler.ts`
+// imports nothing from this file — the direction stays unambiguous.
 import {
   parseCron,
   nextRunAfter,
@@ -61,12 +61,15 @@ import { processAssuranceSnapshot } from "../crons/assurance-snapshot";
 import { processAuditChainVerify } from "../crons/audit-chain-verify";
 import { processAuditRemediationDeadlines } from "../crons/audit-remediation-deadline-monitor";
 import { processBenchmarkAggregator } from "../crons/benchmark-aggregator";
+import { processBiReportExecutor } from "../crons/bi-report-executor";
 import { processBiReportScheduler } from "../crons/bi-report-scheduler";
 import { processBreach72hMonitor } from "../crons/breach-72h-monitor";
 import { processBudgetForecast } from "../crons/budget-forecast";
 import { processCalendarDigest } from "../crons/calendar-digest";
 import { processCalendarOverdueCheck } from "../crons/calendar-overdue-check";
 import { processCCIMonthlyAggregation } from "../crons/cci-monthly-aggregation";
+import { ccmCollectorCron, processCcmCollector } from "../crons/ccm-collector";
+import { processAttestationReminder } from "../crons/attestation-reminder";
 import { processCertReadinessCheck } from "../crons/cert-readiness-check";
 import { processCertReadinessSnapshot } from "../crons/cert-readiness-snapshot";
 import { processCesRecompute } from "../crons/ces-recompute";
@@ -87,6 +90,10 @@ import { processConsentMetrics } from "../crons/consent-metrics-updater";
 import { processContinuousAuditRunner } from "../crons/continuous-audit-runner";
 import { processContractExpiryMonitor } from "../crons/contract-expiry-monitor";
 import { processControlEmbeddingSync } from "../crons/control-embedding-sync";
+import {
+  processControlMonitoringEvaluator,
+  controlMonitoringEvaluatorCron,
+} from "../crons/control-monitoring-evaluator";
 import { processControlTestLearning } from "../crons/control-test-learning-updater";
 import { processControlTestScheduler } from "../crons/control-test-scheduler";
 import { processCopilotRagIndexer } from "../crons/copilot-rag-indexer";
@@ -135,6 +142,7 @@ import { processMailLedgerPrune } from "../crons/mail-ledger-prune";
 import { processMailQueueHealth } from "../crons/mail-queue-health";
 import { processMarketplaceSecurityScanner } from "../crons/marketplace-security-scanner";
 import { processMaturityAutoCalculator } from "../crons/maturity-auto-calculator";
+import { processModuleBackgroundProcesses } from "../crons/module-background-processes";
 import { processMonthlyReportGenerator } from "../crons/monthly-report-generator";
 import { processNis2DeadlineMonitor } from "../crons/nis2-deadline-monitor";
 import { processNotificationDigest } from "../crons/notification-digest";
@@ -142,6 +150,7 @@ import { processOtsUpgrade } from "../crons/ots-upgrade";
 import { processOverdueTasks } from "../crons/overdue-tasks";
 import { processPlaybookPhaseEscalation } from "../crons/playbook-phase-escalation";
 import { processPlaybookSuggestion } from "../crons/playbook-suggestion";
+import { processPluginExecutionLogRetention } from "../crons/plugin-execution-log-retention";
 import { pluginHealthCheck } from "../crons/plugin-health-check";
 import { processPolicyOverdueEscalation } from "../crons/policy-overdue-escalation";
 import { processPolicyReminder } from "../crons/policy-reminder";
@@ -151,6 +160,10 @@ import { processPostureSnapshot } from "../crons/posture-snapshot";
 import { processPredictiveRiskTrainer } from "../crons/predictive-risk-trainer";
 import { processMiningConformance } from "../crons/process-mining-conformance";
 import { processReviewReminders } from "../crons/process-review-reminder";
+// [OP-470] Platform administration workflows
+import { processReminderRules } from "../crons/reminder-rules";
+import { processReviewCycleEscalation } from "../crons/review-cycle-escalation";
+import { processDataQualityCheck } from "../crons/data-quality-check";
 import { processProgrammeDeadlineMonitor } from "../crons/programme-deadline-monitor";
 import { processProgrammeHealthRecompute } from "../crons/programme-health-recompute";
 import { processProgrammeProgressSnapshot } from "../crons/programme-progress-snapshot";
@@ -189,6 +202,7 @@ import { processTranslationStalenessCheck } from "../crons/translation-staleness
 import { processTreatmentOverdueReminders } from "../crons/treatment-overdue-reminder";
 import { aggregateUsage } from "../crons/usage-aggregation";
 import { processVarCalculationRunner } from "../crons/var-calculation-runner";
+import { processSensitivityAnalysisRunner } from "../crons/sensitivity-analysis-runner";
 import { processVendorReassessmentMonitor } from "../crons/vendor-reassessment-monitor";
 import { processWbDeadlineMonitor } from "../crons/wb-deadline-monitor";
 import { processWbOmbudspersonExpiry } from "../crons/wb-ombudsperson-expiry";
@@ -196,7 +210,7 @@ import { processWbRetaliationCheck } from "../crons/wb-retaliation-check";
 import { processWebhookDispatchJob } from "../crons/webhook-dispatch";
 import { processWebhookRetryJob } from "../crons/webhook-retry";
 import { processJobRunRetention } from "../crons/job-run-retention";
-// [WP8 handover] Neue Retention-Jobs; Inhalt gehört WP8, Registrierung WP9.
+// [WP8 handover] New retention jobs; content belongs to WP8, registration to WP9.
 import { processRetentionAccessLogs } from "../crons/retention-access-logs";
 import { processRetentionWhistleblowing } from "../crons/retention-whistleblowing";
 
@@ -245,6 +259,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     schedule: "0 22 * * *",
     run: processAssuranceSnapshot,
   },
+  // [OP-487] Reminders and overdue notices of attestation campaigns.
+  {
+    name: "attestation-reminder",
+    schedule: "50 6 * * *",
+    run: processAttestationReminder,
+  },
   {
     name: "audit-chain-verify",
     schedule: "0 2 * * *",
@@ -259,6 +279,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     name: "benchmark-aggregator",
     schedule: "0 4 * * 0",
     run: processBenchmarkAggregator,
+  },
+  // [OP-357] Renders queued BI report runs; see crons/bi-report-executor.ts.
+  {
+    name: "bi-report-executor",
+    schedule: "*/5 * * * *",
+    run: processBiReportExecutor,
   },
   {
     name: "bi-report-scheduler",
@@ -289,6 +315,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     name: "cci-monthly-aggregation",
     schedule: "0 2 1 * *",
     run: processCCIMonthlyAggregation,
+  },
+  // [OP-483] Runs the due CCM connectors; see crons/ccm-collector.ts.
+  {
+    name: "ccm-collector",
+    schedule: ccmCollectorCron,
+    run: processCcmCollector,
   },
   {
     name: "cert-readiness-check",
@@ -342,6 +374,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     run: processControlEmbeddingSync,
   },
   {
+    // [OP-472] Hourly; each rule is evaluated at its own check frequency.
+    name: "control-monitoring-evaluator",
+    schedule: controlMonitoringEvaluatorCron,
+    run: processControlMonitoringEvaluator,
+  },
+  {
     name: "control-test-learning-updater",
     schedule: "55 23 * * *",
     run: processControlTestLearning,
@@ -366,6 +404,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     name: "dashboard-cleanup",
     schedule: "20 4 * * *",
     run: processDashboardCleanup,
+  },
+  // [OP-470] At night, away from the morning reminder window.
+  {
+    name: "data-quality-check",
+    schedule: "10 4 * * *",
+    run: processDataQualityCheck,
   },
   { name: "dd-expiry", schedule: "35 7 * * *", run: processDdExpiry },
   { name: "dd-reminder", schedule: "30 7 * * *", run: processDdReminder },
@@ -538,6 +582,13 @@ export const JOB_REGISTRY: JobDefinition[] = [
     run: processMaturityAutoCalculator,
   },
   {
+    // [OP-368] The seven module reminders (KRI, control tests, ISMS review,
+    // BCMS tests, DPIA review, consent validity, audit plan), once a day.
+    name: "module-background-processes",
+    schedule: "50 6 * * *",
+    run: processModuleBackgroundProcesses,
+  },
+  {
     name: "monthly-report-generator",
     schedule: "30 2 1 * *",
     run: processMonthlyReportGenerator,
@@ -563,6 +614,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     name: "playbook-suggestion",
     schedule: "10 9 * * *",
     run: processPlaybookSuggestion,
+  },
+  {
+    // [OP-522] Nightly, per organisation retention of the plugin log.
+    name: "plugin-execution-log-retention",
+    schedule: "25 3 * * *",
+    run: processPluginExecutionLogRetention,
   },
   {
     name: "plugin-health-check",
@@ -660,6 +717,13 @@ export const JOB_REGISTRY: JobDefinition[] = [
     schedule: "10 */6 * * *",
     run: processRegulatorySources,
   },
+  // [OP-470] Reminder rules fire in the morning reminder window, the
+  // review-cycle escalation after them.
+  {
+    name: "reminder-rules",
+    schedule: "35 6 * * *",
+    run: processReminderRules,
+  },
   {
     name: "replication-monitor",
     schedule: "42 * * * *",
@@ -679,6 +743,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     name: "retention-monitoring",
     schedule: "45 1 * * *",
     run: processRetentionMonitoring,
+  },
+  // [OP-470] See reminder-rules.
+  {
+    name: "review-cycle-escalation",
+    schedule: "50 7 * * *",
+    run: processReviewCycleEscalation,
   },
   {
     name: "risk-acceptance-expiry",
@@ -736,6 +806,12 @@ export const JOB_REGISTRY: JobDefinition[] = [
     name: "scorecard-recomputer",
     schedule: "55 22 * * *",
     run: processScorecardRecomputer,
+  },
+  // [OP-521] Computes queued sensitivity analyses.
+  {
+    name: "sensitivity-analysis-runner",
+    schedule: "*/10 * * * *",
+    run: processSensitivityAnalysisRunner,
   },
   {
     name: "signature-due-reminder",
@@ -828,9 +904,9 @@ export const JOB_REGISTRY: JobDefinition[] = [
     schedule: "0 4 * * *",
     run: processJobRunRetention,
   },
-  // [WP8 · Datenschutz-Retention] Nachgemeldet in Welle 3. Nachts, versetzt
-  // zu document-retention-purge (01:30), damit die Löschläufe nicht
-  // gleichzeitig auf denselben Tabellen arbeiten.
+  // [WP8 · data protection retention] Reported late in Wave 3. At night,
+  // staggered against document-retention-purge (01:30), so that the deletion
+  // runs do not work on the same tables at the same time.
   {
     name: "retention-access-logs",
     schedule: "0 2 * * *",
@@ -879,61 +955,60 @@ export function findJob(name: string): JobDefinition | undefined {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Nachholabgleich gegen `job_run` (OP-100)
+// Catch-up reconciliation against `job_run` (OP-100)
 // ──────────────────────────────────────────────────────────────
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 5c · OP-100]
+// [ARCTOS-FULL-2026-08-31 · Wave 5c · OP-100]
 //
-// Der Scheduler aus S10-02 feuert einen Job, wenn die laufende Minute auf
-// seinen Ausdruck passt — und nur dann. Ein Job, dessen einzige tägliche
-// Minute in ein Neustart-, Deploy- oder Ausfallfenster fiel, läuft an
-// diesem Tag GAR NICHT, und niemand erfährt es: `job_run` bekommt keine
-// Zeile, es gibt also auch nichts, worüber ein Alarm stolpern könnte.
-// `docs/runbook.md` §8 nennt eine Ersatzabfrage, die aber nur Jobs findet,
-// die schon einmal liefen — und genau das ist der Punkt: die Lücke ist
-// eine FEHLENDE Zeile, keine auffällige.
+// The scheduler from S10-02 fires a job when the current minute matches
+// its expression — and only then. A job whose only daily minute fell into
+// a restart, deploy or outage window does NOT RUN AT ALL on that day, and
+// nobody finds out: `job_run` gets no row, so there is also nothing an
+// alarm could trip over. `docs/runbook.md` §8 names a substitute query,
+// but it only finds jobs that have run at least once — and that is exactly
+// the point: the gap is a MISSING row, not a conspicuous one.
 //
-// Dieser Abgleich beantwortet beim Start eine einzige Frage je Job:
-// „Liegt der letzte Solltermin nach dem letzten aufgezeichneten Lauf?"
-// Wenn ja, wird der Lauf einmal nachgeholt.
+// At startup this reconciliation answers a single question per job:
+// "Is the last scheduled time later than the last recorded run?"
+// If so, the run is caught up once.
 //
-// Drei bewusste Grenzen, damit daraus kein Selbstbeschuss wird:
+// Three deliberate limits, so that this does not become self-inflicted fire:
 //
-//   1. Ein Job OHNE jede Zeile in `job_run` wird nicht nachgeholt. Beim
-//      ersten Start einer Installation ist nichts versäumt worden, und
-//      131 Jobs gleichzeitig gegen eine frische Datenbank zu fahren wäre
-//      der Thundering Herd, den die gestaffelten Zeitpläne vermeiden.
-//   2. Jobs mit einer Taktung UNTER einer Stunde werden nicht nachgeholt.
-//      `webhook-dispatch` (`*/2`) heilt sich binnen zwei Minuten selbst;
-//      ein Nachholen bei jedem Rolling Deploy brächte nichts und würde
-//      die Warteschlangen-Prozessoren doppelt anstossen.
-//   3. `runJob` nimmt für jeden Lauf dieselbe Advisory-Lock wie der
-//      Scheduler. Zwei gleichzeitig hochfahrende Container holen denselben
-//      Job deshalb nicht zweimal nach — der zweite bekommt
+//   1. A job WITHOUT any row in `job_run` is not caught up. At the
+//      first start of an installation nothing has been missed, and
+//      running 131 jobs at once against a fresh database would be
+//      the thundering herd that the staggered schedules avoid.
+//   2. Jobs with a cadence of LESS than one hour are not caught up.
+//      `webhook-dispatch` (`*/2`) heals itself within two minutes;
+//      catching up on every rolling deploy would achieve nothing and would
+//      trigger the queue processors twice.
+//   3. `runJob` takes the same advisory lock for every run as the
+//      scheduler. Two containers starting up at the same time therefore do
+//      not catch up the same job twice — the second one gets
 //      `skipped_locked`.
 //
-// Die Entscheidung selbst (`findMissedRuns`) ist absichtlich rein: sie
-// bekommt Zeitpläne, letzte Läufe und „jetzt" und gibt eine Liste zurück.
-// So ist sie ohne Datenbank prüfbar — `apps/worker/tests/lib/job-catchup.test.ts`.
+// The decision itself (`findMissedRuns`) is deliberately pure: it
+// receives schedules, last runs and "now" and returns a list.
+// That way it is testable without a database — `apps/worker/tests/lib/job-catchup.test.ts`.
 
-/** Unter dieser Taktung wird nicht nachgeholt (siehe Grenze 2). */
+/** Below this cadence nothing is caught up (see limit 2). */
 const MIN_CATCH_UP_INTERVAL_MS = 60 * 60 * 1000;
 
 export interface MissedRun {
   job: JobDefinition;
-  /** Solltermin, der ohne Lauf verstrichen ist. */
+  /** Scheduled time that passed without a run. */
   dueAt: Date;
-  /** Letzter aufgezeichneter Lauf dieses Jobs. */
+  /** Last recorded run of this job. */
   lastRunAt: Date;
-  /** Eigene Taktung des Jobs an diesem Termin. */
+  /** The job's own cadence at this scheduled time. */
   intervalMs: number;
 }
 
 /**
- * Vergleicht Soll-Zeitplan und aufgezeichnete Läufe.
+ * Compares the target schedule with the recorded runs.
  *
- * @param lastRunByJob Letztes `job_run.started_at` je Jobname. Ein Job,
- *   der hier fehlt, hat keine Historie und wird übersprungen (Grenze 1).
+ * @param lastRunByJob Last `job_run.started_at` per job name. A job
+ *   missing here has no history and is skipped (limit 1).
  */
 export function findMissedRuns(
   jobs: readonly JobDefinition[],
@@ -951,9 +1026,9 @@ export function findMissedRuns(
     try {
       parsed = parseCron(job.schedule);
     } catch {
-      // Ein unlesbarer Ausdruck lässt `startScheduler` schon beim Start
-      // werfen; hier ist er kein Grund, den Abgleich der übrigen Jobs
-      // abzubrechen.
+      // An unreadable expression already makes `startScheduler` throw at
+      // startup; here it is no reason to abort the reconciliation of the
+      // other jobs.
       continue;
     }
 
@@ -974,10 +1049,10 @@ export function findMissedRuns(
 }
 
 /**
- * Liest je Job den letzten aufgezeichneten Lauf aus `job_run`.
+ * Reads the last recorded run per job from `job_run`.
  *
- * Eine Abfrage über den vorhandenen Index `job_run_name_started_idx`,
- * nicht 131 Einzelabfragen.
+ * One query over the existing index `job_run_name_started_idx`,
+ * not 131 individual queries.
  */
 async function loadLastRuns(): Promise<Map<string, Date>> {
   const rows = await db
@@ -993,11 +1068,11 @@ async function loadLastRuns(): Promise<Map<string, Date>> {
 }
 
 /**
- * Startzeit-Abgleich: versäumte Läufe einmal nachholen.
+ * Startup reconciliation: catch up missed runs once.
  *
- * Fehler sind hier nie fatal — der Worker muss auch dann hochkommen, wenn
- * `job_run` gerade nicht lesbar ist. Der Abgleich meldet sich dann über
- * `emitCronEvent` und die regulären Zeitpläne laufen unverändert weiter.
+ * Errors are never fatal here — the worker must come up even when
+ * `job_run` cannot be read at the moment. The reconciliation then reports
+ * via `emitCronEvent`, and the regular schedules continue unchanged.
  */
 export async function reconcileMissedRuns(
   jobs: readonly JobDefinition[] = JOB_REGISTRY,
@@ -1021,11 +1096,11 @@ export async function reconcileMissedRuns(
     return [];
   }
 
-  // Stufe `error`, nicht `info`: ein versäumter Lauf ist ein
-  // Betriebsvorfall — `emitCronEvent` schreibt `error` auf stderr, wo der
-  // Alarmpfad aus ADR-017 hinsieht. `emitCronEvent` kennt bewusst nur
-  // `info` und `error`; eine dritte Stufe einzuführen hätte die
-  // stdout/stderr-Zuordnung für alle Cron-Ereignisse verändert.
+  // Level `error`, not `info`: a missed run is an operational
+  // incident — `emitCronEvent` writes `error` to stderr, where the
+  // alerting path from ADR-017 looks. `emitCronEvent` deliberately knows
+  // only `info` and `error`; introducing a third level would have changed
+  // the stdout/stderr assignment for all cron events.
   emitCronEvent("error", {
     cron: "scheduler",
     phase: "catchup",
@@ -1040,10 +1115,10 @@ export async function reconcileMissedRuns(
       dueAt: entry.dueAt.toISOString(),
       lastRunAt: entry.lastRunAt.toISOString(),
     });
-    // Sequenziell: ein Nachholstoss darf die Datenbank nicht mit 131
-    // gleichzeitigen Jobs treffen. `runJob` protokolliert jeden Lauf in
-    // `job_run` mit `trigger_source = 'catchup'`, damit im Betriebslog
-    // unterscheidbar bleibt, was planmäßig und was nachgeholt lief.
+    // Sequential: a catch-up burst must not hit the database with 131
+    // simultaneous jobs. `runJob` records every run in `job_run` with
+    // `trigger_source = 'catchup'`, so that the operations log can still
+    // tell what ran as scheduled and what was caught up.
     await runJob(entry.job, "catchup");
   }
 

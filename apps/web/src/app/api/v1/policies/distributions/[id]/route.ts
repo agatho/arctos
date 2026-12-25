@@ -13,7 +13,8 @@ export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const ctx = await withAuth("admin", "risk_manager", "dpo");
+  // [OP-523] The auditor reads distributions; writes stay as they are.
+  const ctx = await withAuth("admin", "risk_manager", "dpo", "auditor");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("dms", ctx.orgId, req.method);
@@ -111,7 +112,10 @@ export const PATCH = withErrorHandler(async function PATCH(
 
   if (existing.status !== "draft") {
     return Response.json(
-      { error: "Only draft distributions can be updated" },
+      {
+        error: "Only draft distributions can be updated",
+        detailCode: "only_draft_editable",
+      },
       { status: 409 },
     );
   }
@@ -179,7 +183,10 @@ export const DELETE = withErrorHandler(async function DELETE(
 
   if (existing.status !== "draft") {
     return Response.json(
-      { error: "Only draft distributions can be deleted" },
+      {
+        error: "Only draft distributions can be deleted",
+        detailCode: "only_draft_editable",
+      },
       { status: 409 },
     );
   }

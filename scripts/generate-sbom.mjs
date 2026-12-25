@@ -1,25 +1,24 @@
 #!/usr/bin/env node
 // ============================================================================
-// #S08-12 (WP10) — CycloneDX-1.5-SBOM für ARCTOS.
+// #S08-12 (WP10) — CycloneDX 1.5 SBOM for ARCTOS.
 //
-// Vorher: keine SBOM, weder erzeugt noch veröffentlicht noch archiviert. Damit
-// war nach einem neuen Advisory nicht feststellbar, welche bereits
-// ausgelieferten Images betroffen sind — `npm audit` beschreibt immer nur den
-// heutigen Baum.
+// Before: no SBOM, neither generated nor published nor archived. So after a
+// new advisory it was not possible to determine which already shipped images
+// are affected — `npm audit` only ever describes today's tree.
 //
-// Erzeugt zwei Dateien unter SBOM/:
-//   SBOM/arctos-sbom.cdx.json       — voller Baum (prod + dev)
-//   SBOM/arctos-sbom-prod.cdx.json  — nur der ausgelieferte Produktionsbaum
+// Generates two files under SBOM/:
+//   SBOM/arctos-sbom.cdx.json       — full tree (prod + dev)
+//   SBOM/arctos-sbom-prod.cdx.json  — only the shipped production tree
 //
-// Aufruf:
+// Usage:
 //   node scripts/generate-sbom.mjs [--out-dir SBOM] [--check]
 //
-// `--check` erzeugt die SBOM in ein temporäres Verzeichnis und vergleicht sie
-// mit der eingecheckten Fassung (ohne den Zeitstempel). Damit ist die SBOM in
-// CI verifizierbar und kann nicht veralten.
+// `--check` generates the SBOM into a temporary directory and compares it
+// with the checked-in version (without the timestamp). That makes the SBOM
+// verifiable in CI and it cannot go stale.
 //
-// Bewusst ohne Netzwerk und ohne ungepinntes `npx`: die SBOM entsteht aus dem
-// installierten Baum (`npm ls`) plus package-lock.json.
+// Deliberately without network and without unpinned `npx`: the SBOM is built
+// from the installed tree (`npm ls`) plus package-lock.json.
 // ============================================================================
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -33,7 +32,7 @@ const CHECK = args.includes("--check");
 const ROOT = process.cwd();
 
 function purl(name, version) {
-  // pkg:npm/@scope/name@version — Scope-Slash bleibt unencodiert (PURL-Spec).
+  // pkg:npm/@scope/name@version — the scope slash stays unencoded (PURL spec).
   const [scope, bare] = name.startsWith("@") ? name.split("/") : [null, name];
   const encoded = scope
     ? `${encodeURIComponent(scope)}/${encodeURIComponent(bare)}`
@@ -43,7 +42,7 @@ function purl(name, version) {
 
 function licenseNode(expr) {
   if (!expr) return undefined;
-  // CycloneDX: einfache SPDX-ID -> license.id, Ausdruck -> expression.
+  // CycloneDX: simple SPDX ID -> license.id, expression -> expression.
   if (/[()]| OR | AND | WITH /i.test(expr)) return [{ expression: expr }];
   if (
     /^SEE LICENSE IN /i.test(expr) ||
@@ -74,7 +73,7 @@ function hashesFor(entry) {
 function buildBom({ entries, scope, root, lock }) {
   const components = [];
   for (const entry of entries) {
-    if (entry.isWorkspace || entry.private) continue; // eigene Workspace-Pakete
+    if (entry.isWorkspace || entry.private) continue; // own workspace packages
     const lockKey = Object.keys(lock.packages ?? {}).find(
       (k) =>
         k.endsWith(`node_modules/${entry.name}`) &&
@@ -184,7 +183,7 @@ if (CHECK) {
   for (const { file, bom } of targets) {
     if (!existsSync(file)) {
       console.error(
-        `✗ SBOM fehlt: ${file} — \`npm run sbom\` ausführen und einchecken.`,
+        `✗ SBOM missing: ${file} — run \`npm run sbom\` and commit.`,
       );
       failed = true;
       continue;
@@ -197,13 +196,13 @@ if (CHECK) {
       const h = (s) =>
         createHash("sha256").update(s).digest("hex").slice(0, 12);
       console.error(
-        `✗ SBOM veraltet: ${file} (eingecheckt ${h(onDisk)}, erwartet ${h(fresh)}) — ` +
-          `\`npm run sbom\` ausführen und einchecken.`,
+        `✗ SBOM out of date: ${file} (committed ${h(onDisk)}, expected ${h(fresh)}) — ` +
+          `run \`npm run sbom\` and commit.`,
       );
       failed = true;
     } else {
       console.log(
-        `✓ ${file} ist aktuell (${bom.components.length} Komponenten).`,
+        `✓ ${file} is up to date (${bom.components.length} components).`,
       );
     }
   }
@@ -213,7 +212,5 @@ if (CHECK) {
 mkdirSync(OUT_DIR, { recursive: true });
 for (const { file, bom } of targets) {
   writeFileSync(file, JSON.stringify(bom, null, 2) + "\n");
-  console.log(
-    `SBOM geschrieben: ${file} (${bom.components.length} Komponenten)`,
-  );
+  console.log(`SBOM written: ${file} (${bom.components.length} components)`);
 }

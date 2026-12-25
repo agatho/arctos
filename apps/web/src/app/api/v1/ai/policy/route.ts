@@ -1,18 +1,17 @@
-// GET/PUT /api/v1/ai/policy — KI-Egress-Richtlinie der Organisation
+// GET/PUT /api/v1/ai/policy — the organisation's AI egress policy
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-03, S05-22]
 //
-// Der Audit hat festgestellt: „Es gibt keinen Org-Schalter für den
-// Provider" — die Plattform pflegte `organization.data_residency`, eine
-// `data_residency_rule` mit dem Regeltyp `processing` und einen
-// `sovereignty-compliance-checker`-Cron, und der AI-Router las nichts
-// davon. Das ist die fehlende Steuerungsfläche.
+// The audit found: "There is no org switch for the provider" — the
+// platform maintained `organization.data_residency`, a
+// `data_residency_rule` with the rule type `processing` and a
+// `sovereignty-compliance-checker` cron, and the AI router read none of
+// it. This is the missing control surface.
 //
-// Der GET zeigt zusätzlich, was die Richtlinie derzeit BEWIRKT — welcher
-// Provider tatsächlich gewählt würde und welche abgelehnt sind. Eine
-// Richtlinienseite, die nur die Einstellung zeigt, hätte denselben
-// Konstruktionsfehler wie die alte Privacy-Matrix in
-// `/ai/router/health` (S05-14).
+// The GET additionally shows what the policy currently EFFECTS — which
+// provider would actually be chosen and which are rejected. A policy page
+// that only shows the setting would have the same design flaw as the old
+// privacy matrix in `/ai/router/health` (S05-14).
 
 import { sql } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";

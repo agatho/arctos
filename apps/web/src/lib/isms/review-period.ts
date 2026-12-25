@@ -1,18 +1,18 @@
-// Zeitraum-Logik für das Management-Review-Cockpit (ISO 27001 9.3).
+// Period logic for the management review cockpit (ISO 27001 9.3).
 //
-// Der Aggregations-Zeitraum für die 9.3.2-Inputs wird in dieser
-// Priorität aufgelöst:
-//   1. Query-Override (?from=YYYY-MM-DD&to=YYYY-MM-DD)
-//   2. Am Review gepflegter Zeitraum (period_start / period_end)
-//   3. Seit dem letzten abgeschlossenen Review (dessen review_date)
-//   4. Fallback: 12 Monate vor dem Review-Datum
+// The aggregation period for the 9.3.2 inputs is resolved in this
+// order of priority:
+//   1. Query override (?from=YYYY-MM-DD&to=YYYY-MM-DD)
+//   2. Period maintained on the review (period_start / period_end)
+//   3. Since the last completed review (its review_date)
+//   4. Fallback: 12 months before the review date
 //
-// Reine Funktion — keine DB-Zugriffe, damit sie unit-testbar bleibt.
+// Pure function — no DB access, so that it stays unit-testable.
 
 export interface ReviewPeriodSource {
-  /** review_date des Reviews (YYYY-MM-DD) */
+  /** review_date of the review (YYYY-MM-DD) */
   reviewDate: string;
-  /** optional am Review gepflegter Zeitraum */
+  /** optional period maintained on the review */
   periodStart?: string | null;
   periodEnd?: string | null;
 }
@@ -34,9 +34,9 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
 
 export function resolveReviewPeriod(options: {
   review: ReviewPeriodSource;
-  /** review_date des letzten completed Reviews vor diesem (oder null) */
+  /** review_date of the last completed review before this one (or null) */
   lastCompletedReviewDate: string | null;
-  /** Query-Overrides (bereits als YYYY-MM-DD validierbar, sonst ignoriert) */
+  /** Query overrides (must validate as YYYY-MM-DD, otherwise ignored) */
   overrideFrom?: string | null;
   overrideTo?: string | null;
 }): ResolvedReviewPeriod {
@@ -45,7 +45,7 @@ export function resolveReviewPeriod(options: {
   const reviewDate =
     parseIsoDate(review.reviewDate) ?? new Date(new Date().toDateString());
 
-  // Ende des Zeitraums: Override > period_end > review_date
+  // End of the period: override > period_end > review_date
   const toOverride = parseIsoDate(overrideTo);
   const toPeriod = parseIsoDate(review.periodEnd);
   const to = toOverride ?? toPeriod ?? reviewDate;
@@ -56,19 +56,19 @@ export function resolveReviewPeriod(options: {
     return { from: fromOverride, to, source: "override" };
   }
 
-  // 2. Am Review gepflegter Zeitraum
+  // 2. Period maintained on the review
   const fromPeriod = parseIsoDate(review.periodStart);
   if (fromPeriod) {
     return { from: fromPeriod, to, source: "review_period" };
   }
 
-  // 3. Seit letztem completed Review
+  // 3. Since the last completed review
   const fromLast = parseIsoDate(lastCompletedReviewDate);
   if (fromLast) {
     return { from: fromLast, to, source: "last_completed" };
   }
 
-  // 4. Fallback: 12 Monate vor dem Review-Datum
+  // 4. Fallback: 12 months before the review date
   const fallback = new Date(to);
   fallback.setUTCFullYear(fallback.getUTCFullYear() - 1);
   return { from: fallback, to, source: "fallback_12m" };

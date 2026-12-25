@@ -2,7 +2,9 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { useNow, useTranslations } from "next-intl";
+import { useLocale, useNow, useTranslations } from "next-intl";
+import { programmeName } from "@/lib/programme/programme-text";
+import { useDateFormat } from "@/lib/format-date";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, ArrowLeft } from "lucide-react";
@@ -21,6 +23,8 @@ interface TimelineData {
     code: string;
     sequence: number;
     name: string;
+    /** [OP-533] German template text; shown to German readers. */
+    nameDe?: string | null;
     pdcaPhase: string;
     status: string;
     progressPercent: string;
@@ -34,6 +38,7 @@ interface TimelineData {
     phaseId: string;
     code: string;
     name: string;
+    nameDe?: string | null;
     status: string;
     dueDate: string | null;
     completedAt: string | null;
@@ -61,10 +66,11 @@ export default function TimelinePage({
 }) {
   const { id } = use(params);
   const t = useTranslations("programme");
-  // [Welle 7a · OP-080] Ganz oben, weil unten fruehe Ruecksprunge stehen —
-  // ein Hook hinter einem Ruecksprung waere ein Verstoss gegen die
-  // Hook-Reihenfolge. Warum ueberhaupt `useNow()`: siehe die Anmerkung an der
-  // Verwendungsstelle.
+  const locale = useLocale();
+  const { formatDate, formatDay } = useDateFormat();
+  // [Welle 7a · OP-080] At the very top, because early returns follow below —
+  // a hook after a return would break the hook order. Why `useNow()` at
+  // all: see the note at the place where it is used.
   const nowMs = useNow().getTime();
   const [data, setData] = useState<TimelineData | null>(null);
 
@@ -92,7 +98,7 @@ export default function TimelinePage({
     );
   }
 
-  // Berechne min/max für Timeline
+  // Compute min/max for the timeline
   const allDates = data.phases.flatMap((p) => [
     dateToMs(p.plannedStart),
     dateToMs(p.plannedEnd),
@@ -100,12 +106,12 @@ export default function TimelinePage({
     dateToMs(p.actualEnd),
   ]);
   const validDates = allDates.filter((d): d is number => d !== null);
-  // [Welle 7a · OP-080] `Date.now()` im Renderpfad ist unrein: derselbe
-  // Rendervorgang kann bei zwei Aufrufen zwei Werte sehen, und Server- und
-  // Browserdurchlauf sehen ohnehin verschiedene — das ist die Klasse, aus der
-  // Abweichungen beim Anhydrieren entstehen. `useNow()` aus next-intl liefert
-  // EINEN Zeitpunkt je Einhaengung, aus demselben Anbieter, den die Seite
-  // fuer Sprache und Zeitzone ohnehin schon benutzt.
+  // [Welle 7a · OP-080] `Date.now()` in the render path is impure: the same
+  // render can see two values across two calls, and the server and browser
+  // passes see different ones anyway — that is the class hydration
+  // mismatches come from. `useNow()` from next-intl supplies ONE point in
+  // time per mount, from the same provider the page already uses for
+  // language and time zone.
   const minMs = validDates.length > 0 ? Math.min(...validDates) : nowMs;
   const maxMs = validDates.length > 0 ? Math.max(...validDates) : nowMs;
   const span = Math.max(1, maxMs - minMs);
@@ -145,10 +151,11 @@ export default function TimelinePage({
                         <span className="mr-2 font-mono uppercase text-slate-500">
                           {t(`pdcaPhase.${phase.pdcaPhase}`)}
                         </span>
-                        {phase.name}
+                        {programmeName(locale, phase)}
                       </span>
                       <span className="text-xs text-slate-500">
-                        {phase.plannedStart} → {phase.plannedEnd}
+                        {formatDay(phase.plannedStart)} →{" "}
+                        {formatDay(phase.plannedEnd)}
                       </span>
                     </div>
                     <div className="relative mt-1 h-6 rounded bg-slate-100 dark:bg-slate-800">
@@ -197,12 +204,12 @@ export default function TimelinePage({
                       <span className="mr-2 inline-block rounded bg-amber-200 px-1 text-xs font-semibold text-amber-900">
                         ★
                       </span>
-                      {m.name}
+                      {programmeName(locale, m)}
                     </span>
                     <span className="font-mono text-xs text-slate-500">
                       {m.completedAt
-                        ? `✓ ${m.completedAt}`
-                        : (m.dueDate ?? "—")}
+                        ? `✓ ${formatDate(m.completedAt)}`
+                        : formatDay(m.dueDate)}
                     </span>
                   </li>
                 ))}

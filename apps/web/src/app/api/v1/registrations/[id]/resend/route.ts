@@ -9,7 +9,7 @@ import {
   requireRegistrationReviewer,
 } from "@/lib/registration-admin";
 
-const paramsSchema = z.object({ id: z.string().uuid() });
+const paramsSchema = z.object({ id: z.string().guid() });
 
 // POST /api/v1/registrations/:id/resend: the remedy when approval succeeded
 // but its mail did not. A fresh password_set token for an existing account.

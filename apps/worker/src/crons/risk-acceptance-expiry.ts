@@ -114,6 +114,11 @@ export const processRiskAcceptanceExpiry = withCronInstrumentation(
                 channel: "both" as const,
                 templateKey: "risk_acceptance_expired",
                 templateData: {
+                  bodyKey: "risk_acceptance_expired",
+                  bodyParams: {
+                    riskTitle: row.riskTitle ?? row.riskId,
+                    validUntil: validStr,
+                  },
                   riskId: row.riskId,
                   acceptanceId: row.id,
                   validUntil: validStr,

@@ -24,8 +24,8 @@ function clamp(n: number, lo = 0, hi = 100) {
   return Math.max(lo, Math.min(hi, n));
 }
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Alle fuenf Abfragen liefern
-// ausschliesslich `::int`-Spalten; mehr behauptet dieser Typ nicht.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] All five queries return
+// only `::int` columns; this type claims no more than that.
 type IntRow = Record<string, number>;
 
 export const GET = withErrorHandler(async function GET(
@@ -85,8 +85,8 @@ export const GET = withErrorHandler(async function GET(
 
     const [findings] = (await tx.execute(sql`
       SELECT
-        COUNT(*) FILTER (WHERE f.status NOT IN ('verified', 'closed', 'cancelled', 'remediated'))::int AS open_count,
-        COUNT(*) FILTER (WHERE f.severity = 'critical' AND f.status NOT IN ('verified', 'closed', 'cancelled', 'remediated'))::int AS open_critical
+        COUNT(*) FILTER (WHERE f.status IN ('identified', 'in_remediation'))::int AS open_count,
+        COUNT(*) FILTER (WHERE f.severity IN ('major_nonconformity','significant_nonconformity') AND f.status IN ('identified', 'in_remediation'))::int AS open_critical
       FROM finding f
       WHERE f.org_id = ${ctx.orgId}
         AND f.deleted_at IS NULL

@@ -30,7 +30,8 @@ export const ccmConnector = pgTable(
     name: varchar("name", { length: 300 }).notNull(),
     connectorType: varchar("connector_type", { length: 50 }).notNull(),
     config: jsonb("config").notNull(),
-    credentialRef: varchar("credential_ref", { length: 200 }),
+    // [OP-483] Sealed credential (sealSecret); text since migration 0512.
+    credentialRef: text("credential_ref"),
     targetControlIds: jsonb("target_control_ids").notNull().default("[]"),
     schedule: varchar("schedule", { length: 20 }).notNull().default("daily"),
     evaluationRules: jsonb("evaluation_rules").notNull(),

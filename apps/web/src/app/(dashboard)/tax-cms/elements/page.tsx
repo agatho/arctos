@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { TaxCmsElement } from "@grc/shared";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const MATURITY_COLORS = [
   "bg-gray-100 text-gray-700",
@@ -14,11 +16,12 @@ const MATURITY_COLORS = [
   "bg-green-100 text-green-900",
 ];
 
-export default function TaxCmsElementsPage() {
+function TaxCmsElementsPageContent() {
   const t = useTranslations("taxCms");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: rows = [], isPending: loading } = useQuery<TaxCmsElement[]>({
     queryKey: ["tax-cms", "elements"],
     queryFn: async () => {
@@ -46,24 +49,33 @@ export default function TaxCmsElementsPage() {
                   {el.elementNumber}. {el.name}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {el.elementType}
+                  {enumLabel(t, "elementTypes", el.elementType)}
                 </p>
               </div>
               <div className="flex gap-2">
                 <Badge className={MATURITY_COLORS[el.maturityLevel] ?? ""}>
                   {el.maturityLevel}/5
                 </Badge>
-                <Badge variant="outline">{el.status}</Badge>
+                <Badge variant="outline">{label("status", el.status)}</Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No IDW PS 980 elements configured yet
+            {t("page.emptyElements")}
           </p>
         )}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function TaxCmsElementsPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <TaxCmsElementsPageContent />
+    </ModuleGate>
   );
 }

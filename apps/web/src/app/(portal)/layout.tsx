@@ -3,30 +3,30 @@ import { getTranslations } from "next-intl/server";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Auch der Titel des Browser-Reiters ist
- * Oberflaechentext. Er stand als statische Konstante fest auf Englisch — in
- * einem Produkt mit deutscher Vorgabesprache. `generateMetadata` kann, anders
- * als ein `metadata`-Objekt, das Gebietsschema der Anfrage lesen.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] The title of the browser tab is UI text
+ * too. It was a static constant hard-wired to English — in a product whose
+ * default language is German. Unlike a `metadata` object,
+ * `generateMetadata` can read the locale of the request.
  */
 export async function generateMetadata() {
-  // Eigener Bindungsname: `scripts/audit-i18n-usage.mjs` fuehrt je Datei EINE
-  // Bindung pro Bezeichner. Zwei `const t` mit verschiedenen Namensraeumen in
-  // derselben Datei loesen fuer den Detektor — und fuer den naechsten Leser —
-  // nicht mehr eindeutig auf.
+  // Separate binding name: `scripts/audit-i18n-usage.mjs` tracks ONE binding
+  // per identifier per file. Two `const t` with different namespaces in the
+  // same file no longer resolve unambiguously for the detector — nor for
+  // the next reader.
   const tPortal = await getTranslations("portal");
   return { title: tPortal("documentTitle") };
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Der Rahmen aller Portalseiten.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] The frame of all portal pages.
  *
- * Zwei Aenderungen: die Beschriftungen kommen aus dem Katalog statt aus dem
- * Quelltext, und der Rahmen traegt jetzt einen Sprachwaehler. Der zweite Punkt
- * ist der wichtigere — Besucher dieser Seiten sind NICHT angemeldet, und das
- * Cookie `NEXT_LOCALE`, aus dem `src/i18n/request.ts` das Gebietsschema
- * ableitet, wird sonst nur beim Speichern des Benutzerprofils gesetzt. Ohne
- * den Waehler ist die Sprache dieser Seiten fuer einen externen Besucher
- * unveraenderlich Deutsch. Siehe `components/layout/locale-switcher.tsx`.
+ * Two changes: the labels come from the catalogue instead of from the
+ * source code, and the frame now carries a language selector. The second
+ * point is the more important one — visitors of these pages are NOT logged
+ * in, and the `NEXT_LOCALE` cookie, from which `src/i18n/request.ts`
+ * derives the locale, is otherwise only set when the user profile is
+ * saved. Without the selector the language of these pages is immutably
+ * German for an external visitor. See `components/layout/locale-switcher.tsx`.
  */
 export default async function PortalLayout({
   children,

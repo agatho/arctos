@@ -335,9 +335,9 @@ const automationActionServices: ActionServices = {
       let deliveryStatus: "delivered" | "failed" = "failed";
 
       try {
-        // [OP-112] Auf die von `hostCheck` geprueften Adressen
-        // festgenagelt; ohne Pin loest `fetch` erneut auf und die
-        // Rebinding-Pruefung eine Zeile darueber ist wirkungslos.
+        // [OP-112] Pinned to the addresses checked by `hostCheck`;
+        // without the pin `fetch` resolves again and the rebinding
+        // check one line above is ineffective.
         const response = await fetchResolvedHost(webhook.url, hostCheck, {
           method: "POST",
           headers: {

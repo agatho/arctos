@@ -10,6 +10,11 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+
+// [OP-531] Both header buttons lead to imports, which only admins may run
+// (POST /api/v1/eam/archimate and /api/v1/eam/applications/import).
+const IMPORT_ROLES = ["admin"] as const;
 
 interface EamDashboardData {
   totalElements: number;
@@ -30,11 +35,12 @@ export default function EamDashboardPage() {
 
 function EamDashboardInner() {
   const t = useTranslations("eam");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Anfragen liefen immer
-  // zusammen und ergeben ein Kennzahlenobjekt; nicht-ok-Antworten zaehlen wie
-  // vorher als leere Listen.
+  const canImport = useHasOrgRole(IMPORT_ROLES);
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four requests always ran together and
+  // produce one metrics object; non-ok responses count as empty lists, as
+  // before.
   const { data = null, isPending: loading } = useQuery<EamDashboardData>({
     queryKey: ["eam", "dashboard"],
     queryFn: async () => {
@@ -82,20 +88,22 @@ function EamDashboardInner() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
-        <div className="flex gap-2">
-          <Link href="/eam/applications">
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              {t("portfolio.registerApp")}
-            </Button>
-          </Link>
-          <Link href="/eam/import">
-            <Button variant="outline">
-              <Upload className="h-4 w-4 mr-2" />
-              {t("import.archimateImport")}
-            </Button>
-          </Link>
-        </div>
+        {canImport && (
+          <div className="flex gap-2">
+            <Link href="/eam/applications">
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                {t("portfolio.registerApp")}
+              </Button>
+            </Link>
+            <Link href="/eam/import">
+              <Button variant="outline">
+                <Upload className="h-4 w-4 mr-2" />
+                {t("import.archimateImport")}
+              </Button>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* KPI Cards */}

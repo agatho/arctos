@@ -1,18 +1,18 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079, Klasse OP-174]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079, class OP-174]
 //
-// `GET /api/v1/health` schrieb im Fehlerfall
+// On failure, `GET /api/v1/health` wrote
 //
 //     error: err instanceof Error ? err.message.slice(0, 200) : "unknown"
 //
-// direkt über einem Kopfkommentar, der zusagt: „No business data is exposed.
+// directly beneath a header comment that promises: "No business data is exposed.
 // Payload kept minimal to prevent info leaks to unauthenticated callers."
-// Der Endpunkt steht auf der Allowlist in `middleware.ts`, ist also
-// unauthentifiziert erreichbar, und der Text, der dort landete, stammte aus
-// dem Datenbanktreiber: Rollenname, Host, Port, Datenbankname.
+// The endpoint is on the allowlist in `middleware.ts`, so it is reachable
+// unauthenticated, and the text that ended up there came from the database
+// driver: role name, host, port, database name.
 //
-// Der Schwesterendpunkt `/api/health` macht dasselbe seit jeher richtig
-// (`catch { dbOk = false; }`) — der Beweis, dass die Meldung für den Zweck
-// einer Sonde nicht gebraucht wird.
+// The sister endpoint `/api/health` has always done the same thing right
+// (`catch { dbOk = false; }`) — the proof that the message is not needed
+// for the purpose of a probe.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { makeMockDb, type MockDb } from "./helpers/mock-context";
@@ -41,12 +41,12 @@ vi.mock("@/lib/logger", () => {
   };
 });
 
-describe("[OP-079] GET /api/v1/health verrät keinen Treibertext", () => {
+describe("[OP-079] GET /api/v1/health reveals no driver text", () => {
   beforeEach(() => {
     mockDb = makeMockDb();
   });
 
-  it("liefert 200 healthy, wenn die Datenbank antwortet", async () => {
+  it("returns 200 healthy when the database answers", async () => {
     mockDb.execute.mockResolvedValue([{ "?column?": 1 }]);
     const { GET } = await import("../../app/api/v1/health/route");
     const res = await GET();
@@ -54,8 +54,8 @@ describe("[OP-079] GET /api/v1/health verrät keinen Treibertext", () => {
     expect((await res.json()).status).toBe("healthy");
   });
 
-  it("liefert 503 degraded — ohne Rolle, Host, Port oder Datenbankname", async () => {
-    // Zwei echte Meldungen des `postgres`-Treibers dieses Repositories.
+  it("returns 503 degraded — without role, host, port or database name", async () => {
+    // Two real messages from this repository's `postgres` driver.
     mockDb.execute.mockRejectedValue(
       new Error(
         'password authentication failed for user "grc_app" (connect ECONNREFUSED 127.0.0.1:5432, database "grc_v4c")',
@@ -71,7 +71,7 @@ describe("[OP-079] GET /api/v1/health verrät keinen Treibertext", () => {
     expect(raw).not.toContain("password authentication failed");
     const body = JSON.parse(raw) as { status: string; reason: string };
     expect(body.status).toBe("degraded");
-    // Ein Monitor braucht einen auswertbaren Grund, keinen Fliesstext.
+    // A monitor needs a machine-readable reason, not prose.
     expect(body.reason).toBe("database_unreachable");
   });
 });

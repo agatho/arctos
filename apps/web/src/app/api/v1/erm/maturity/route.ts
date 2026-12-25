@@ -21,7 +21,8 @@ import {
   moduleConfig,
   esrsMetric,
   esgMeasurement,
-  user,
+  academyCourse,
+  academyEnrollment,
 } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -47,6 +48,10 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     cfgRows.find((r) => r.moduleKey === key)?.isDataActive ?? false;
 
   const cutoffDate = new Date(Date.now() - TWELVE_MONTHS_MS);
+  // [OP-379] A Date in a raw sql`` template reaches postgres as its
+  // toString() ("Wed Oct 22 2025 11:24:50 GMT+0200 (...)"), which the server
+  // cannot parse: every request to this route failed with 500. Pass ISO.
+  const cutoffIso = cutoffDate.toISOString();
 
   // ── controls source ──────────────────────────────────────────────
   // Score = effectiveness percentage from /controls/effectiveness's
@@ -92,7 +97,7 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     .where(
       and(
         eq(securityIncident.orgId, orgId),
-        sql`${securityIncident.detectedAt} >= ${cutoffDate}`,
+        sql`${securityIncident.detectedAt} >= ${cutoffIso}::timestamptz`,
       ),
     );
   const securityIncidentsScore =
@@ -118,7 +123,7 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
       and(
         eq(finding.orgId, orgId),
         isNull(finding.deletedAt),
-        sql`${finding.createdAt} >= ${cutoffDate}`,
+        sql`${finding.createdAt} >= ${cutoffIso}::timestamptz`,
       ),
     );
   const auditsScore =
@@ -129,18 +134,37 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
       : 0;
 
   // ── training source ─────────────────────────────────────────────
-  // No mandatory-training-completion table yet — placeholder reads
-  // user count as "data exists" but score=0 so it falls through the
-  // below-threshold filter on small orgs. When the academy module
-  // ships training-completion data this counter wires to that.
+  // [OP-379] Was a placeholder: dataCount was the number of rows in "user"
+  // (every user of every organisation, not this one) and the score a
+  // constant 0. With the academy module on, that passed the five-sample
+  // threshold and pulled the maturity level down with a value nobody had
+  // measured. Now: the share of this organisation's enrollments in
+  // mandatory, active courses that are completed and not expired, over the
+  // users holding such enrollments (the threshold counts users, as
+  // MIN_SAMPLES_PER_SOURCE says). Exempted enrollments do not count.
   const [trainingStats] = await db
     .select({
-      total: sql<number>`count(*)::int`,
+      users: sql<number>`count(distinct ${academyEnrollment.userId})::int`,
+      enrolled: sql<number>`count(*)::int`,
+      completed: sql<number>`count(*) filter (where ${academyEnrollment.status} = 'completed'
+        and (${academyEnrollment.expiresAt} is null or ${academyEnrollment.expiresAt} > now()))::int`,
     })
-    .from(user);
-  // Score deliberately 0 until training-completion data exists. The
-  // two-stage filter excludes by below-threshold so this returns the
-  // active-source list pre-rebalanced.
+    .from(academyEnrollment)
+    .innerJoin(academyCourse, eq(academyCourse.id, academyEnrollment.courseId))
+    .where(
+      and(
+        eq(academyEnrollment.orgId, orgId),
+        eq(academyCourse.isMandatory, true),
+        eq(academyCourse.isActive, true),
+        sql`${academyEnrollment.status} <> 'exempted'`,
+      ),
+    );
+  const trainingScore =
+    (trainingStats?.enrolled ?? 0) > 0
+      ? Math.round(
+          ((trainingStats?.completed ?? 0) / trainingStats!.enrolled) * 100,
+        )
+      : 0;
 
   // ── esg source ──────────────────────────────────────────────────
   // Score = % of org's defined ESG metrics that have at least one
@@ -158,7 +182,7 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     .where(
       and(
         eq(esgMeasurement.orgId, orgId),
-        sql`${esgMeasurement.recordedAt} >= ${cutoffDate}`,
+        sql`${esgMeasurement.recordedAt} >= ${cutoffIso}::timestamptz`,
       ),
     );
   const esgScore =
@@ -192,8 +216,8 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     {
       source: "training",
       moduleEnabled: enabled("academy"),
-      dataCount: trainingStats?.total ?? 0,
-      score: 0, // placeholder until completion data lands
+      dataCount: trainingStats?.users ?? 0,
+      score: trainingScore,
     },
     {
       source: "esg",

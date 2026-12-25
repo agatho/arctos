@@ -1,6 +1,6 @@
 // POST /api/v1/bcms/exercises/[id]/transition
 //
-// Sprint 2.3: Exercise-Status-Transitions mit Gate B7/B8.
+// Sprint 2.3: Exercise status transitions with gate B7/B8.
 
 import { db, bcExercise, bcExerciseFinding } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -65,7 +65,7 @@ export const POST = withErrorHandler(async function POST(
     .from(bcExerciseFinding)
     .where(eq(bcExerciseFinding.exerciseId, id));
 
-  // lessonsLearnedCount: bc_exercise.lessonsLearned Text-Feld, oder 0 wenn leer
+  // lessonsLearnedCount: bc_exercise.lessonsLearned text field, or 0 if empty
   const lessonsLearnedCount =
     exercise.lessonsLearned && exercise.lessonsLearned.trim().length > 0
       ? 1

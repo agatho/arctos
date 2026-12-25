@@ -1,8 +1,12 @@
-// Programme Cockpit — Instanziierung einer Journey aus einem Template.
+// Programme Cockpit — instantiating a journey from a template.
 //
-// Erzeugt programme_journey + alle programme_journey_phase + programme_journey_step
-// in einer Transaktion. Berechnet planned_start / planned_end pro Phase
-// basierend auf der Template-Sequenz und der gewünschten Start-Datum.
+// Creates programme_journey plus every programme_journey_phase,
+// programme_journey_step and programme_journey_subtask. Computes
+// planned_start / planned_end per phase from the template sequence and the
+// requested start date.
+//
+// [OP-533] Template texts are copied in both languages (English in `name` /
+// `title` / `description`, German in the `_de` columns).
 
 import {
   programmeJourney,
@@ -18,6 +22,7 @@ import {
 } from "@grc/db";
 import type { db as Db } from "@grc/db";
 import { eq, asc, inArray } from "drizzle-orm";
+import { addDays, scheduleProgramme } from "./schedule";
 
 type DbClient = typeof Db;
 
@@ -39,12 +44,6 @@ export interface InstantiateResult {
   phaseCount: number;
   stepCount: number;
   subtaskCount: number;
-}
-
-function addDays(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 export async function instantiateJourney(
@@ -77,6 +76,34 @@ export async function instantiateJourney(
 
   const startISO = input.startedAt ?? new Date().toISOString().slice(0, 10);
 
+  // [OP-509] Phase windows and step due dates from one schedule that
+  // respects the steps' prerequisites (lib/programme/schedule.ts).
+  const phaseCodeById = new Map(tplPhases.map((p) => [p.id, p.code]));
+  const plan = scheduleProgramme(
+    startISO,
+    tplPhases.map((p) => ({
+      code: p.code,
+      durationDays: p.defaultDurationDays,
+    })),
+    tplSteps.map((s) => ({
+      code: s.code,
+      phaseCode: phaseCodeById.get(s.phaseId) ?? "",
+      durationDays: s.defaultDurationDays,
+      prerequisiteCodes: Array.isArray(s.prerequisiteStepCodes)
+        ? (s.prerequisiteStepCodes as string[])
+        : [],
+    })),
+  );
+
+  // [OP-511] The target is never before the last step: the template's
+  // estimate (365 days for ISO 27001) ended five days before the
+  // certification step, and the forecast put the target out of reach (0 %).
+  const lastDue = Object.values(plan.stepDue).reduce(
+    (a, b) => (b > a ? b : a),
+    startISO,
+  );
+  const estimated = addDays(startISO, tpl.estimatedDurationDays);
+
   const journeyValues: ProgrammeJourneyInsert = {
     orgId: input.orgId,
     templateId: tpl.id,
@@ -91,8 +118,7 @@ export async function instantiateJourney(
     sponsorId: input.sponsorId ?? null,
     startedAt: input.startedAt ?? null,
     targetCompletionDate:
-      input.targetCompletionDate ??
-      addDays(startISO, tpl.estimatedDurationDays),
+      input.targetCompletionDate ?? (lastDue > estimated ? lastDue : estimated),
     metadata: input.metadata ?? {},
     createdBy: input.createdBy,
     updatedBy: input.createdBy,
@@ -103,12 +129,10 @@ export async function instantiateJourney(
     .values(journeyValues)
     .returning();
 
-  // Phases mit kumulierter Start-/End-Berechnung
   const phaseCodeToId = new Map<string, string>();
-  let cursor = startISO;
   for (const p of tplPhases) {
-    const plannedStart = cursor;
-    const plannedEnd = addDays(plannedStart, p.defaultDurationDays);
+    const plannedStart = plan.phaseWindow[p.code]!.start;
+    const plannedEnd = plan.phaseWindow[p.code]!.end;
     const [phaseRow] = await db
       .insert(programmeJourneyPhase)
       .values({
@@ -118,6 +142,7 @@ export async function instantiateJourney(
         code: p.code,
         sequence: p.sequence,
         name: p.name,
+        nameDe: p.nameDe,
         pdcaPhase: p.pdcaPhase,
         status: "pending",
         progressPercent: "0",
@@ -126,28 +151,7 @@ export async function instantiateJourney(
       })
       .returning();
     phaseCodeToId.set(p.code, phaseRow.id);
-    cursor = plannedEnd;
   }
-
-  // Steps in dieselbe Phase einsortieren
-  // Berechne pro Phase einen schritt-spezifischen due_date kumulativ.
-  const stepDueByCode: Record<string, string> = {};
-  const phaseStartByPhaseId: Record<string, string> = {};
-  for (const p of tplPhases) {
-    const id = phaseCodeToId.get(p.code);
-    if (id) phaseStartByPhaseId[id] = startISO; // overwritten below
-  }
-  // recompute proper phase starts from journey rows we just inserted
-  const insertedPhases = await db
-    .select()
-    .from(programmeJourneyPhase)
-    .where(eq(programmeJourneyPhase.journeyId, journey.id))
-    .orderBy(asc(programmeJourneyPhase.sequence));
-  for (const p of insertedPhases) {
-    phaseStartByPhaseId[p.id] = p.plannedStartDate ?? startISO;
-  }
-
-  const phaseCursor: Record<string, string> = { ...phaseStartByPhaseId };
 
   const journeyStepByTemplateStepId = new Map<
     string,
@@ -159,10 +163,7 @@ export async function instantiateJourney(
     );
     if (!journeyPhaseId) continue;
 
-    const start = phaseCursor[journeyPhaseId] ?? startISO;
-    const due = addDays(start, s.defaultDurationDays);
-    phaseCursor[journeyPhaseId] = due;
-    stepDueByCode[s.code] = due;
+    const due = plan.stepDue[s.code]!;
 
     const [stepRow] = await db
       .insert(programmeJourneyStep)
@@ -174,7 +175,9 @@ export async function instantiateJourney(
         code: s.code,
         sequence: s.sequence,
         name: s.name,
+        nameDe: s.nameDe ?? null,
         description: s.description ?? null,
+        descriptionDe: s.descriptionDe ?? null,
         isoClause: s.isoClause ?? null,
         status: "pending",
         ownerId: input.ownerId ?? null,
@@ -189,7 +192,7 @@ export async function instantiateJourney(
     journeyStepByTemplateStepId.set(s.id, { id: stepRow.id, dueDate: due });
   }
 
-  // Subtasks aus Template kopieren — pro Schritt mit kumulativen Due-Dates.
+  // Copy the subtasks from the template, due with their step.
   let subtaskCount = 0;
   if (tplSteps.length > 0) {
     const tplSubtasks = await db
@@ -215,7 +218,9 @@ export async function instantiateJourney(
             templateSubtaskId: sub.id,
             sequence: sub.sequence,
             title: sub.title,
+            titleDe: sub.titleDe,
             description: sub.description,
+            descriptionDe: sub.descriptionDe,
             status: "pending" as const,
             ownerId: null,
             dueDate: journeyStep.dueDate,

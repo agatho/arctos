@@ -1,14 +1,14 @@
 /// <reference lib="dom" />
 
 /**
- * Ausrichten, Verteilen, Raster (Auftrag Punkt 8) und der Modus-Schalter
- * (Plan §2.4).
+ * Align, distribute, grid (brief item 8) and the mode switch (plan §2.4).
  *
- * Zum Modus-Schalter: Geprüft wird, dass er **eine** Wahrheit hat. `read`
- * registriert die Bearbeitungsmodule nicht; `editorConfig.editable` liest das
- * ab, statt es ein zweites Mal zu behaupten. Ein Test, der beides gegeneinander
- * hält, ist der einzige Weg, das offenzuhalten — sonst driftet die Option von
- * der Modulliste weg und die Palette bietet Knöpfe an, die nichts tun.
+ * On the mode switch: what is checked is that it has **one** truth. `read`
+ * does not register the editing modules; `editorConfig.editable` reads that
+ * off instead of claiming it a second time. A test that holds the two
+ * against each other is the only way to keep that open — otherwise the
+ * option drifts away from the module list and the palette offers buttons
+ * that do nothing.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -32,19 +32,19 @@ interface SelectionLike {
   select(elements: unknown, add?: boolean): void;
 }
 
-describe("Ausrichten und Verteilen", () => {
-  it("richtet mindestens zwei Formen aus und nimmt es zurück", async () => {
+describe("aligning and distributing", () => {
+  it("aligns at least two shapes and reverts it", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const align = harness.service<AlignDistribute>("alignDistribute");
     const task = harness.session.shape("Task_1");
     const gateway = harness.session.shape("Gateway_1");
     const before = { task: task.y, gateway: gateway.y };
 
-    act(harness, "oben ausrichten", () => align.align("top", [task, gateway]), {
+    act(harness, "align top", () => align.align("top", [task, gateway]), {
       undoSteps: 1,
       after: () => {
         expect(task.y).toBe(gateway.y);
-        expect(harness.said()).toContain("ausgerichtet");
+        expect(harness.said()).toContain("aligned");
       },
       afterUndo: () => {
         expect(task.y).toBe(before.task);
@@ -54,7 +54,7 @@ describe("Ausrichten und Verteilen", () => {
     harness.destroy();
   });
 
-  it("verteilt drei Formen gleichmäßig", async () => {
+  it("distributes three shapes evenly", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const align = harness.service<AlignDistribute>("alignDistribute");
     const elements = [
@@ -62,29 +62,29 @@ describe("Ausrichten und Verteilen", () => {
       harness.session.shape("Task_1"),
       harness.session.shape("EndEvent_1"),
     ];
-    act(harness, "waagerecht verteilen", () =>
+    act(harness, "distribute horizontally", () =>
       align.distribute("horizontal", elements),
     );
-    expect(harness.said()).toContain("verteilt");
+    expect(harness.said()).toContain("distributed");
     harness.destroy();
   });
 
-  it("weigert sich bei zu kleiner Auswahl und sagt warum", async () => {
+  it("refuses a selection that is too small and says why", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const align = harness.service<AlignDistribute>("alignDistribute");
     expect(align.align("left", [harness.session.shape("Task_1")])).toBe(false);
-    expect(harness.said()).toContain("mindestens zwei");
+    expect(harness.said()).toContain("at least two");
     expect(
       align.distribute("horizontal", [
         harness.session.shape("Task_1"),
         harness.session.shape("Gateway_1"),
       ]),
     ).toBe(false);
-    expect(harness.said()).toContain("mindestens drei");
+    expect(harness.said()).toContain("at least three");
     harness.destroy();
   });
 
-  it("richtet Pools, Lanes, Kanten und Beschriftungen nicht aus", async () => {
+  it("does not align pools, lanes, edges and labels", async () => {
     harness = await openEditor(COLLABORATION);
     for (const element of harness.session.elementRegistry.getAll()) {
       const type = (element.businessObject as { $type?: string } | undefined)
@@ -92,7 +92,7 @@ describe("Ausrichten und Verteilen", () => {
       if (type === "bpmn:Participant" || type === "bpmn:Lane") {
         expect(
           isAlignable(element as never),
-          `${element.id} sollte tabu sein`,
+          `${element.id} should be off limits`,
         ).toBe(false);
       }
       if (Array.isArray((element as { waypoints?: unknown }).waypoints)) {
@@ -102,7 +102,7 @@ describe("Ausrichten und Verteilen", () => {
     harness.destroy();
   });
 
-  it("schaltet das Einrasten am Raster um", async () => {
+  it("toggles snapping to the grid", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const align = harness.service<AlignDistribute>("alignDistribute");
     const first = align.toggleGrid();
@@ -113,8 +113,8 @@ describe("Ausrichten und Verteilen", () => {
   });
 });
 
-describe("Modus und chrome", () => {
-  it("baut auf der Modulliste des Betrachters auf", () => {
+describe("mode and chrome", () => {
+  it("builds on the viewer's module list", () => {
     const viewer = modulesFor("read");
     const editor = editorModulesFor({ mode: "edit" });
     for (const module of viewer) {
@@ -123,45 +123,45 @@ describe("Modus und chrome", () => {
     expect(editor.length).toBeGreaterThan(viewer.length);
   });
 
-  it("registriert im Lesemodus mit chrome=minimal gar nichts", () => {
+  it("registers nothing at all in read mode with chrome=minimal", () => {
     expect(editorServicesFor({ mode: "read", chrome: "minimal" })).toEqual([]);
     expect(editorModulesFor({ mode: "read", chrome: "minimal" })).toEqual(
       modulesFor("read"),
     );
   });
 
-  it("registriert im Lesemodus mit chrome=full nur die Oberfläche", () => {
+  it("registers only the surface in read mode with chrome=full", () => {
     const services = editorServicesFor({ mode: "read", chrome: "full" });
     expect(services).toContain("paletteProvider");
     expect(services).toContain("editorAnnouncer");
-    // Keine Bearbeitung: kein Kontextmenü, keine Tastaturbefehle, kein Anlegen.
+    // No editing: no context menu, no keyboard commands, no creation.
     expect(services).not.toContain("contextPadProvider");
     expect(services).not.toContain("editorKeyboard");
     expect(services).not.toContain("elementCreation");
   });
 
-  it("liest `editable` aus der Modulliste ab, nicht aus einer Option", async () => {
+  it("reads `editable` off the module list, not from an option", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const config = harness.service<EditorConfiguration>("editorConfig");
-    // `modeling` ist registriert ⇒ bearbeitbar, ohne dass es jemand gesagt hat.
+    // `modeling` is registered ⇒ editable, without anyone having said so.
     expect(config.editable).toBe(true);
     expect(config.showsChrome).toBe(true);
     harness.destroy();
   });
 
-  it("zeigt die Begründung im Namen der Palette, wenn nicht bearbeitet wird", async () => {
+  it("shows the reason in the palette's name when not editing", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: { editable: false, chrome: "full" },
     });
     const node = harness
       .service<PaletteChrome>("paletteChrome")
       .element() as HTMLElement;
-    expect(node.getAttribute("aria-label")).toContain("nur Ansicht");
-    expect(node.getAttribute("aria-label")).toContain("Prozessmodellierer");
+    expect(node.getAttribute("aria-label")).toContain("view only");
+    expect(node.getAttribute("aria-label")).toContain("process modeller");
     harness.destroy();
   });
 
-  it("verweigert das Anlegen im Lesemodus mit Begründung", async () => {
+  it("refuses creation in read mode with a reason", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: { editable: false, chrome: "full" },
     });
@@ -171,15 +171,15 @@ describe("Modus und chrome", () => {
     ).querySelector<HTMLElement>("button.entry");
     button?.click();
     expect(harness.session.elementRegistry.getAll().length).toBe(before);
-    expect(harness.said()).toContain("Prozessmodellierer");
+    expect(harness.said()).toContain("process modeller");
     harness.destroy();
   });
 
-  it("nimmt einen eigenen Vorrat und eine eigene Begründung entgegen", async () => {
+  it("accepts its own stock and its own reason", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: {
         hidePaletteItems: ["create.group", "create.data-store"],
-        disabledReason: "Freigabe läuft.",
+        disabledReason: "Approval in progress.",
         gridStep: 10,
       },
     });
@@ -188,7 +188,7 @@ describe("Modus und chrome", () => {
       false,
     );
     expect(config.gridStep).toBe(10);
-    expect(config.disabledReason).toBe("Freigabe läuft.");
+    expect(config.disabledReason).toBe("Approval in progress.");
 
     const task = harness.session.shape("Task_1");
     harness.service<SelectionLike>("selection").select(task);

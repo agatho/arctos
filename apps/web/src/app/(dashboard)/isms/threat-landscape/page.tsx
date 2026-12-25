@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/lib/format-date";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import {
   Shield,
@@ -38,17 +39,18 @@ import type {
 } from "@grc/shared";
 
 export default function ThreatLandscapePage() {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Feste `de-DE`-Formatierung in einer
-  // uebersetzten Seite — `lib/format-date.ts` (FE-HIGH-2) gibt es genau
-  // dafuer und war hier nicht angeschlossen.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Hard-wired `de-DE` formatting in a
+  // translated page — `lib/format-date.ts` (FE-HIGH-2) exists precisely
+  // for this and was not wired in here.
   const { locale: numberLocale } = useDateFormat();
   const t = useTranslations("reporting");
+  const tIsms = useTranslations("isms");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die sechs Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt; jede
-  // nicht-ok-Antwort liefert wie vorher ihren Leerwert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The six partial fetches were always
+  // loaded together, hence one query with one result object; each non-ok
+  // response yields its empty value, as before.
   const {
     data,
     isPending: loading,
@@ -235,7 +237,7 @@ export default function ThreatLandscapePage() {
                               key={tier}
                               className="px-2 py-1 text-center font-medium"
                             >
-                              {tier}
+                              {enumLabel(tIsms, "protectionLevels", tier)}
                             </th>
                           ))}
                         </tr>
@@ -244,7 +246,7 @@ export default function ThreatLandscapePage() {
                         {categories.map((cat) => (
                           <tr key={cat} className="border-t">
                             <td className="px-2 py-1 font-medium truncate max-w-[200px]">
-                              {cat}
+                              {enumLabel(tIsms, "threatCategories", cat)}
                             </td>
                             {tiers.map((tier) => {
                               const cell = heatmap.find(
@@ -359,14 +361,18 @@ export default function ThreatLandscapePage() {
                             style={{
                               width: `${Math.max(4, point.newThreats * 8)}px`,
                             }}
-                            title={`${point.newThreats} new`}
+                            title={t("trendNewCount", {
+                              count: point.newThreats,
+                            })}
                           />
                           <div
                             className="h-3 bg-green-400 rounded"
                             style={{
                               width: `${Math.max(4, point.mitigatedThreats * 8)}px`,
                             }}
-                            title={`${point.mitigatedThreats} mitigated`}
+                            title={t("trendMitigatedCount", {
+                              count: point.mitigatedThreats,
+                            })}
                           />
                         </div>
                         <span className="w-12 text-right">
@@ -471,7 +477,11 @@ export default function ThreatLandscapePage() {
                       <div key={item.threatCategory} className="space-y-1">
                         <div className="flex justify-between text-xs">
                           <span className="truncate max-w-[150px]">
-                            {item.threatCategory}
+                            {enumLabel(
+                              tIsms,
+                              "threatCategories",
+                              item.threatCategory,
+                            )}
                           </span>
                           <span className="font-medium">
                             {item.coveragePercent}%

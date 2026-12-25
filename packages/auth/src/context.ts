@@ -33,11 +33,11 @@ export async function getCurrentOrgId(
   }
 
   // Fallback: first org in the user's roles
-  // [OP-065] `roles.length` wurde geprüft, `roles[0]` dann ungeprüft gelesen.
-  // Der Wert statt der Länge: fehlt die erste Rolle, gibt es auch keine
-  // Organisation — und `null` ist die Antwort, die diese Funktion dafür schon
-  // kennt. Ein `!` hätte an dieser Stelle einen TypeError im Auth-Kontext
-  // erzeugt, also in jedem Request.
+  // [OP-065] `roles.length` was checked, then `roles[0]` was read unchecked.
+  // The value instead of the length: if the first role is missing, there is no
+  // organisation either — and `null` is the answer this function already has
+  // for that. A `!` at this point would have produced a TypeError in the auth
+  // context, that is, in every request.
   const firstRole = session?.user?.roles?.[0];
   if (firstRole) {
     return firstRole.orgId;

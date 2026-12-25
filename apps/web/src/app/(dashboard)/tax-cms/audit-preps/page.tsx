@@ -7,13 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { TaxAuditPrep } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function TaxAuditPrepsPage() {
+function TaxAuditPrepsPageContent() {
   const t = useTranslations("taxCms");
-  const { formatCurrency: money } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const { formatCurrency: money, formatDay } = useDateFormat();
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: rows = [], isPending: loading } = useQuery<TaxAuditPrep[]>({
     queryKey: ["tax-cms", "audit-preps"],
     queryFn: async () => {
@@ -35,7 +38,7 @@ export default function TaxAuditPrepsPage() {
         <h1 className="text-2xl font-bold">{t("nav.auditPreps")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          New Audit Prep
+          {t("page.newAuditPrep")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -47,8 +50,11 @@ export default function TaxAuditPrepsPage() {
                   {prep.prepCode} - {prep.title}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {prep.auditType} | {prep.expectedStartDate ?? "TBD"} |{" "}
-                  {prep.auditAuthority ?? ""}
+                  {enumLabel(t, "auditTypes", prep.auditType)} |{" "}
+                  {prep.expectedStartDate
+                    ? formatDay(prep.expectedStartDate)
+                    : t("auditPrepList.startToBeDetermined")}{" "}
+                  | {prep.auditAuthority ?? ""}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -59,17 +65,26 @@ export default function TaxAuditPrepsPage() {
                     })}
                   </Badge>
                 )}
-                <Badge variant="outline">{prep.status}</Badge>
+                <Badge variant="outline">{label("status", prep.status)}</Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No audit preparations yet
+            {t("page.emptyAuditPreps")}
           </p>
         )}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function TaxAuditPrepsPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <TaxAuditPrepsPageContent />
+    </ModuleGate>
   );
 }

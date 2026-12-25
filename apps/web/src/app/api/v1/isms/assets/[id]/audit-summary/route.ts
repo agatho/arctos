@@ -27,44 +27,52 @@ export const GET = withErrorHandler(async function GET(
 
   const { id: assetId } = await params;
 
-  // Query latest audit involving this asset (via work_item links or audit scope)
-  // This is a computed view — no dedicated table needed
+  // Query latest audit involving this asset. This is a computed view — no
+  // dedicated table needed.
+  //
+  // [OP-462] The query walked work_item_link to asset.work_item_id, finding
+  // .source_entity_id and audit.end_date; none of these columns exist. An
+  // asset carries no work item, so the link now runs through the audit
+  // universe: audit.audit_plan_item_id -> audit_plan_item.universe_entry_id ->
+  // audit_universe_entry.entity_id = asset. Findings belong to the audit via
+  // finding.audit_id; the audit date is audit.actual_end.
   const result = await db.execute(
     sql`SELECT
           a.id as audit_id,
           a.title as audit_title,
-          a.end_date as last_audit_date,
+          a.actual_end as last_audit_date,
           a.status as audit_status,
           COALESCE(
             (SELECT COUNT(*) FROM finding f
-             WHERE f.source_entity_id = a.id
+             WHERE f.audit_id = a.id
                AND f.org_id = ${ctx.orgId}
-               AND f.severity = 'major'),
+               AND f.severity IN ('major_nonconformity','significant_nonconformity')),
             0
           ) as major_findings,
           CASE
             WHEN a.status = 'completed' AND NOT EXISTS (
               SELECT 1 FROM finding f
-              WHERE f.source_entity_id = a.id
+              WHERE f.audit_id = a.id
                 AND f.org_id = ${ctx.orgId}
-                AND f.severity IN ('major', 'critical')
+                AND f.severity IN ('major_nonconformity','significant_nonconformity','minor_nonconformity','insignificant_nonconformity')
             ) THEN 'conformity'
             WHEN a.status = 'completed' AND EXISTS (
               SELECT 1 FROM finding f
-              WHERE f.source_entity_id = a.id
+              WHERE f.audit_id = a.id
                 AND f.org_id = ${ctx.orgId}
-                AND f.severity = 'critical'
+                AND f.severity IN ('major_nonconformity','significant_nonconformity')
             ) THEN 'major_non_conformity'
             WHEN a.status = 'completed' THEN 'minor_non_conformity'
             ELSE 'not_audited'
           END as audit_result
         FROM audit a
-        JOIN work_item_link wil ON wil.target_id = a.work_item_id
-        JOIN work_item wi ON wi.id = wil.source_id
-        JOIN asset ast ON ast.work_item_id = wi.id
-        WHERE ast.id = ${assetId}
-          AND ast.org_id = ${ctx.orgId}
-        ORDER BY a.end_date DESC NULLS LAST
+        JOIN audit_plan_item api ON api.id = a.audit_plan_item_id
+        JOIN audit_universe_entry aue ON aue.id = api.universe_entry_id
+        WHERE aue.entity_id = ${assetId}
+          AND a.org_id = ${ctx.orgId}
+          AND a.deleted_at IS NULL
+          AND aue.deleted_at IS NULL
+        ORDER BY a.actual_end DESC NULLS LAST
         LIMIT 1`,
   );
 

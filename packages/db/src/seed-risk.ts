@@ -348,7 +348,7 @@ async function seedRisks() {
           RETURNING id
         `);
 
-        const createdRisk = requireRow(result, "Risiko anlegen");
+        const createdRisk = requireRow(result, "Create risk");
         riskIds.push(createdRisk.id);
         console.log(
           `    Risk created: "${riskDef.title.substring(0, 40)}..." (${createdRisk.id.substring(0, 8)})`,
@@ -429,7 +429,7 @@ async function seedRisks() {
             ${kriDef.thresholdGreen},
             ${kriDef.thresholdYellow},
             ${kriDef.thresholdRed},
-            ${requireRow(kriDef.measurements.slice(-1), `KRI ${kriDef.name}: Messwerte`).value},
+            ${requireRow(kriDef.measurements.slice(-1), `KRI ${kriDef.name}: measurements`).value},
             'monthly'::kri_measurement_frequency,
             true,
             ${adminId},
@@ -438,7 +438,7 @@ async function seedRisks() {
           RETURNING id
         `);
 
-        const kriId = requireRow(kriResult, "KRI anlegen").id;
+        const kriId = requireRow(kriResult, "Create KRI").id;
         console.log(
           `    KRI created: "${kriDef.name.substring(0, 40)}..." (${kriId.substring(0, 8)})`,
         );
@@ -466,7 +466,7 @@ async function seedRisks() {
         // Update KRI last_measured_at and compute alert status
         const latestValue = requireRow(
           kriDef.measurements.slice(-1),
-          `KRI ${kriDef.name}: Messwerte`,
+          `KRI ${kriDef.name}: measurements`,
         ).value;
         let alertStatus: string;
         if (kriDef.direction === "asc") {

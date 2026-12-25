@@ -1,7 +1,7 @@
-// DPMS Retention-Execution-Helpers (GDPR Art. 5(1)(e))
+// DPMS retention execution helpers (GDPR Art. 5(1)(e))
 //
-// Retention-Logic fuer Worker-Job der taeglich prueft welche Records
-// zum Loeschen anstehen.
+// Retention logic for the worker job that checks daily which records are
+// due for deletion.
 
 export interface RetentionScheduleRule {
   id: string;
@@ -17,11 +17,11 @@ export interface RetentionScheduleRule {
 export interface RetentionExecutionContext {
   schedule: RetentionScheduleRule;
   recordId: string;
-  /** Zeitpunkt des Trigger-Events (z. B. contract_end-Datum) */
+  /** Time of the trigger event (e.g. the contract_end date) */
   triggerEventAt: Date;
-  /** Now zum Vergleich */
+  /** Now, for comparison */
   now?: Date;
-  /** Aktive Litigation-Holds oder sonstige Ausnahmen */
+  /** Active litigation holds or other exceptions */
   activeExceptions?: Array<{
     id: string;
     reason: string;
@@ -49,7 +49,7 @@ export function decideRetention(
   );
   const daysOverdue = Math.floor((now.getTime() - dueAt.getTime()) / DAY_MS);
 
-  // Exception-Check
+  // Exception check
   const activeEx = (ctx.activeExceptions ?? []).find(
     (e) => !e.validUntil || e.validUntil.getTime() > now.getTime(),
   );
@@ -65,19 +65,19 @@ export function decideRetention(
   if (daysOverdue < 0) {
     return {
       shouldDelete: false,
-      reason: `Retention-Periode noch nicht erreicht (${Math.abs(daysOverdue)} Tage verbleibend).`,
+      reason: `Retention period not yet reached (${Math.abs(daysOverdue)} days remaining).`,
       daysOverdue,
     };
   }
 
   return {
     shouldDelete: true,
-    reason: `Retention-Periode abgelaufen vor ${daysOverdue} Tagen. Strategy: ${ctx.schedule.deletionStrategy}.`,
+    reason: `Retention period expired ${daysOverdue} days ago. Strategy: ${ctx.schedule.deletionStrategy}.`,
     daysOverdue,
   };
 }
 
-// ─── Consent-Widget-Helpers (Art. 7) ───────────────────────────
+// ─── Consent widget helpers (Art. 7) ───────────────────────────
 
 export interface ConsentTypeMeta {
   name: string;
@@ -93,8 +93,8 @@ export interface ConsentValidationResult {
 }
 
 /**
- * Validiert Consent-Type gegen Art. 7 + EDPB-Guidelines.
- * Insbesondere Art. 7(4) Koppelungsverbot.
+ * Validates a consent type against Art. 7 + EDPB guidelines.
+ * In particular the Art. 7(4) prohibition of tying.
  */
 export function validateConsentType(
   meta: ConsentTypeMeta,
@@ -103,19 +103,19 @@ export function validateConsentType(
 
   if (meta.requiredForService && meta.granularity === "bundled") {
     issues.push(
-      "Art. 7(4) Koppelungsverbot: required_for_service + bundled schafft wahrscheinlich unrechtmaessige Koppelung. Bitte in Einzelconsents aufspalten.",
+      "Art. 7(4) prohibition of tying: required_for_service + bundled most likely creates unlawful tying. Split it into separate consents.",
     );
   }
 
   if (!meta.canBeWithdrawnEasily) {
     issues.push(
-      "Art. 7(3): Widerruf muss genauso einfach sein wie die Erteilung. canBeWithdrawnEasily=false ist ein Compliance-Risiko.",
+      "Art. 7(3): withdrawing consent must be as easy as giving it. canBeWithdrawnEasily=false is a compliance risk.",
     );
   }
 
   if (meta.defaultDurationDays > 730) {
     issues.push(
-      "Consent-Duration > 2 Jahre ist ungewoehnlich lang. Re-Consent empfohlen.",
+      "A consent duration > 2 years is unusually long. Re-consent recommended.",
     );
   }
 

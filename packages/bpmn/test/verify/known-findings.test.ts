@@ -49,9 +49,9 @@ describe("known-findings registry", () => {
   });
 
   it("matches only what is listed — and the list is empty", () => {
-    // Der schärfste Zustand, den dieses Register haben kann: `allKnown`
-    // antwortet für **jede** Kennung `false`, also zählt jeder Befund des
-    // Eigenschaftslaufs als echter Befund — auch ohne `PROPERTY_STRICT=1`.
+    // The strictest state this registry can have: `allKnown` answers `false`
+    // for **every** identifier, so every finding of the property run counts
+    // as a real finding — even without `PROPERTY_STRICT=1`.
     expect(allKnown([]), "an empty failure must never count as known").toBe(
       false,
     );
@@ -61,12 +61,12 @@ describe("known-findings registry", () => {
   });
 
   it("keeps a fix and a regression test on every resolved entry", () => {
-    // Ein Eintrag darf nur dann in die Erledigt-Liste, wenn nachlesbar ist,
-    // **wo** er behoben wurde — sonst ist „erledigt" eine Behauptung.
+    // An entry may only go on the resolved list if it can be looked up
+    // **where** it was fixed — otherwise "resolved" is an assertion.
     for (const finding of RESOLVED_FINDINGS) {
       expect(
         finding.fixedIn.length,
-        `${finding.id}: „behoben" ohne Fundstelle ist keine Angabe`,
+        `${finding.id}: "resolved" without a location is no statement`,
       ).toBeGreaterThan(20);
     }
     expect(RESOLVED_FINDINGS.length).toBeGreaterThan(0);
@@ -84,8 +84,8 @@ describe("known-findings registry", () => {
       `[known-findings] open=${String(KNOWN_FINDINGS.length)} ` +
         `${JSON.stringify(byOwner)} resolved=${String(RESOLVED_FINDINGS.length)}`,
     );
-    // Ausdrücklich **keine** untere Schranke: null offene Befunde ist das
-    // Ziel, nicht ein Fehler des Registers.
+    // Explicitly **no** lower bound: zero open findings is the goal, not a
+    // defect of the registry.
     expect(KNOWN_FINDINGS.length).toBeGreaterThanOrEqual(0);
   });
 

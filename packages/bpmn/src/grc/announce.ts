@@ -1,23 +1,25 @@
 /// <reference lib="dom" />
 
 /**
- * Hörbar machen, was sichtbar ist (Plan §4.2).
+ * Making audible what is visible (Plan §4.2).
  *
- * Der Viewer hat bereits eine `aria-live="polite"`-Statusregion und meldet bei
- * jedem Fokuswechsel einen Satz. Dieser Baustein liefert den *GRC-Teil* dieses
- * Satzes und die Tastenbedienung `.` / `,`, mit der ein Screenreader-Nutzer die
- * Badges des fokussierten Elements einzeln durchgeht.
+ * The viewer already has an `aria-live="polite"` status region and announces
+ * a sentence on every focus change. This building block supplies the *GRC
+ * part* of that sentence and the key controls `.` / `,`, with which a
+ * screen-reader user steps through the badges of the focused element one by
+ * one.
  *
- * Warum überhaupt eine eigene Bedienung: Die Badges sind bewusst **keine**
- * eigenen Tabstopps. Ein Diagramm mit 40 Aktivitäten und drei Badges je Element
- * hätte sonst 120 zusätzliche Halte — für Tastaturnutzer eine Zumutung. Die
- * Information steht deshalb im zugänglichen Namen (einmal, vollständig), und
- * wer sie einzeln durchgehen will, benutzt `.` und `,`.
+ * Why a dedicated control at all: the badges are deliberately **not** tab
+ * stops of their own. A diagram with 40 activities and three badges per
+ * element would otherwise have 120 extra stops — an imposition on keyboard
+ * users. The information is therefore in the accessible name (once, complete),
+ * and whoever wants to step through it item by item uses `.` and `,`.
  */
 
 import type { GrcInteraction, GrcInteractionHandler } from "./contract";
 import type { GrcOverlayModel } from "./engine";
 import { SLOT_ORDER } from "./slots";
+import { viewTitle } from "./views";
 
 export interface GrcBadgeEntry {
   readonly layerId: string;
@@ -28,7 +30,7 @@ export interface GrcBadgeEntry {
   readonly interaction: GrcInteraction;
 }
 
-/** Alle Badges eines Elements in fester Reihenfolge (TL, TR, BL, BR, Sammel). */
+/** All badges of an element in a fixed order (TL, TR, BL, BR, collector). */
 export function badgesOf(
   model: GrcOverlayModel,
   elementId: string,
@@ -37,6 +39,7 @@ export function badgesOf(
   if (!decoration) {
     return [];
   }
+  const text = model.context.text;
   const entries: GrcBadgeEntry[] = [];
   for (const slot of SLOT_ORDER) {
     const owned = decoration.resolution.badges.get(slot);
@@ -62,12 +65,12 @@ export function badgesOf(
   if (overflow) {
     entries.push({
       layerId: "overflow",
-      layerTitle: "Weitere Hinweise",
+      layerTitle: text.t("grc.overflow.title"),
       slot: overflow.slot,
       text: `+${String(overflow.count)}`,
-      describe: `${String(overflow.count)} weitere Hinweise: ${overflow.suppressed
-        .map((entry) => entry.text)
-        .join("; ")}`,
+      describe: text.count("grc.overflow.describe", overflow.count, {
+        list: overflow.suppressed.map((entry) => entry.text).join("; "),
+      }),
       interaction: {
         type: "overflow.open",
         elementId,
@@ -97,15 +100,15 @@ export function badgesOf(
 }
 
 export interface BadgeCursorHost {
-  /** Text in die Live-Region des Viewers geben. */
+  /** Hand text to the viewer's live region. */
   announce(message: string): void;
-  /** Das gerade fokussierte Element (der Viewer weiß es). */
+  /** The currently focused element (the viewer knows it). */
   focusedElementId(): string | undefined;
 }
 
 /**
- * `.` und `,` durchlaufen die Badges des fokussierten Elements, `Enter` auf
- * einem durchlaufenen Badge löst dessen Ereignis aus.
+ * `.` and `,` cycle through the badges of the focused element, `Enter` on
+ * a badge reached this way fires its event.
  */
 export class GrcBadgeCursor {
   private index = -1;
@@ -117,13 +120,13 @@ export class GrcBadgeCursor {
     private readonly onInteract?: GrcInteractionHandler,
   ) {}
 
-  /** Nach einem Sichtwechsel: dasselbe Element, neue Badges. */
+  /** After a view change: the same element, new badges. */
   update(model: GrcOverlayModel): void {
     this.model = model;
     this.index = -1;
   }
 
-  /** Behandelt eine Taste; `true`, wenn sie verbraucht wurde. */
+  /** Handles a key; `true` if it was consumed. */
   handleKey(event: KeyboardEvent): boolean {
     if (event.key === "." || event.key === ",") {
       this.step(event.key === "." ? 1 : -1);
@@ -136,9 +139,10 @@ export class GrcBadgeCursor {
   }
 
   private step(direction: 1 | -1): void {
+    const text = this.model.context.text;
     const elementId = this.host.focusedElementId();
     if (!elementId) {
-      this.host.announce("Kein Element im Fokus.");
+      this.host.announce(text.t("grc.announce.noFocus"));
       return;
     }
     if (elementId !== this.elementId) {
@@ -147,7 +151,7 @@ export class GrcBadgeCursor {
     }
     const entries = badgesOf(this.model, elementId);
     if (entries.length === 0) {
-      this.host.announce("Dieses Element trägt keine GRC-Hinweise.");
+      this.host.announce(text.t("grc.announce.noBadges"));
       return;
     }
     this.index =
@@ -158,9 +162,12 @@ export class GrcBadgeCursor {
     const entry = entries[this.index];
     if (entry) {
       this.host.announce(
-        `${entry.layerTitle}, Hinweis ${String(this.index + 1)} von ${String(
-          entries.length,
-        )}: ${entry.describe}`,
+        text.t("grc.announce.badge", {
+          layer: entry.layerTitle,
+          index: this.index + 1,
+          total: entries.length,
+          describe: entry.describe,
+        }),
       );
     }
   }
@@ -180,10 +187,10 @@ export class GrcBadgeCursor {
 }
 
 /**
- * Der GRC-Teil der Fokusansage.
+ * The GRC part of the focus announcement.
  *
- * Der Viewer setzt seinen eigenen Satz davor („Aktivität ‚Rechnung prüfen',
- * Schritt 4 von 17, Lane Buchhaltung."); hier kommt der fachliche Teil.
+ * The viewer puts its own sentence in front ("Activity 'Check invoice',
+ * step 4 of 17, lane Accounting."); the domain part comes here.
  */
 export function announcementFor(
   model: GrcOverlayModel,
@@ -196,18 +203,22 @@ export function announcementFor(
   return decoration.descriptions.join(" ");
 }
 
-/** Kopfzeilen, die beim Betreten des Diagramms einmal angesagt werden sollen. */
+/** Header lines to be announced once when entering the diagram. */
 export function diagramAnnouncement(model: GrcOverlayModel): string {
+  const text = model.context.text;
   const parts = [
-    `Sicht ${model.view.title}.`,
+    text.t("grc.announce.view", { view: viewTitle(model.view, text) }),
     ...model.banners.map((banner) => banner.signal.describe),
   ];
   const flagged = [...model.elements.values()].filter(
     (decoration) => decoration.descriptions.length > 0,
   ).length;
   parts.push(
-    `${String(flagged)} von ${String(model.context.graph.shapes.size)} Elementen tragen Hinweise.`,
+    text.t("grc.announce.flagged", {
+      flagged,
+      total: model.context.graph.shapes.size,
+    }),
   );
-  parts.push(`Stand der Daten: ${model.computedAt}.`);
+  parts.push(text.t("grc.announce.asOf", { computedAt: model.computedAt }));
   return parts.join(" ");
 }

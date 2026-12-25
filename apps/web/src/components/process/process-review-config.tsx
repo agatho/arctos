@@ -51,7 +51,7 @@ interface ProcessReviewConfigProps {
 
 const INTERVAL_OPTIONS = [3, 6, 12, 24, 36, 48, 60];
 
-// [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead of
+// [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
 // an effect plus mirrored loading/data state (pattern from wave 7b,
 // `processes/[id]/ropa/page.tsx`). The server state is the SEED of the form,
 // not its content — so the form moved into its own component that is mounted
@@ -74,15 +74,14 @@ export function ProcessReviewConfig({ processId }: ProcessReviewConfigProps) {
     },
   });
 
-  // Nutzerliste für die Prüferauswahl.
+  // User list for the reviewer picker.
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-050] Hier stand
-  // `fetch("/api/v1/users?limit=200")` in einem `try { … } catch { /* ignore */ }`.
-  // `GET /api/v1/users` benutzt `paginate()`, das `limit > 100` seit
-  // #NIGHT-059 mit 422 beantwortet — die Auswahl blieb also **immer leer**,
-  // und der `catch` hat den einzigen Hinweis darauf verschluckt. Wer eine
-  // Prüfung terminieren wollte, fand niemanden, den er als Prüfer eintragen
-  // konnte, und bekam keinen Grund genannt.
+  // [ARCTOS-FULL-2026-08-31 · OP-050] This said
+  // `fetch("/api/v1/users?limit=200")` in a `try { … } catch { /* ignore */ }`.
+  // `GET /api/v1/users` uses `paginate()`, which since #NIGHT-059 answers
+  // `limit > 100` with 422 — so the picker **always stayed empty**, and the
+  // `catch` swallowed the only hint of it. Anyone wanting to schedule a
+  // review found nobody to enter as reviewer and was given no reason.
   const { data: users = [], error: usersQueryError } = useQuery<UserOption[]>({
     queryKey: ["processes", "review-config", "users"],
     queryFn: async () => {
@@ -94,11 +93,16 @@ export function ProcessReviewConfig({ processId }: ProcessReviewConfigProps) {
       }));
     },
   });
-  // [OP-050] Der Grund, aus dem die Liste leer ist, gehört an die Oberfläche.
-  const usersError: string | null = usersQueryError
-    ? usersQueryError instanceof ApiRequestError
-      ? `Prüferliste nicht geladen (${usersQueryError.status})`
-      : "Prüferliste nicht geladen"
+  // [OP-050] The reason the list is empty belongs on the surface.
+  // [OP-532] The text is rendered from the catalogue below; only the HTTP
+  // status travels from here.
+  const usersError: { status: number | null } | null = usersQueryError
+    ? {
+        status:
+          usersQueryError instanceof ApiRequestError
+            ? usersQueryError.status
+            : null,
+      }
     : null;
 
   // The seed key is bumped ONLY after a successful save, not on every fetch —
@@ -141,7 +145,7 @@ function ReviewConfigForm({
   processId: string;
   schedule: ReviewSchedule | null;
   users: UserOption[];
-  usersError: string | null;
+  usersError: { status: number | null } | null;
   onSaved: () => Promise<void>;
 }) {
   const t = useTranslations("processGovernance");
@@ -178,7 +182,7 @@ function ReviewConfigForm({
       toast.success(t("review.saved"));
       await onSaved();
     } catch {
-      toast.error("Failed to save review schedule");
+      toast.error(t("review.saveError"));
     } finally {
       setSaving(false);
     }
@@ -232,7 +236,7 @@ function ReviewConfigForm({
                 <SelectContent>
                   {INTERVAL_OPTIONS.map((m) => (
                     <SelectItem key={m} value={String(m)}>
-                      {m} {m === 1 ? "month" : "months"}
+                      {t("review.intervalMonths", { count: m })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -246,7 +250,7 @@ function ReviewConfigForm({
               </label>
               <Select value={reviewerId} onValueChange={setReviewerId}>
                 <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Select reviewer..." />
+                  <SelectValue placeholder={t("review.selectReviewer")} />
                 </SelectTrigger>
                 <SelectContent>
                   {users.map((u) => (
@@ -257,12 +261,16 @@ function ReviewConfigForm({
                 </SelectContent>
               </Select>
               {/*
-                [OP-050] Eine leere Prüferauswahl hiess vorher zweierlei und
-                sah einmal aus. Der Fehlerfall sagt es jetzt.
+                [OP-050] An empty reviewer picker used to mean two things and
+                look like one. The error case now says so.
               */}
               {usersError !== null && (
                 <p role="alert" className="text-sm text-destructive">
-                  {usersError}
+                  {usersError.status === null
+                    ? t("review.reviewersLoadFailed")
+                    : t("review.reviewersLoadFailedStatus", {
+                        status: usersError.status,
+                      })}
                 </p>
               )}
             </div>

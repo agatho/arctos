@@ -5,10 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, Plus, RefreshCcw, ClipboardList } from "lucide-react";
+import { Loader2, RefreshCcw, ClipboardList } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { CreateCampaignButton } from "@/components/control/create-campaign-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -62,10 +63,10 @@ function CampaignsPageInner() {
   const t = useTranslations("controls");
   const { formatDate } = useDateFormat();
   const _router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: campaigns = [],
     isPending: loading,
@@ -74,10 +75,20 @@ function CampaignsPageInner() {
   } = useQuery<CampaignRow[]>({
     queryKey: ["controls", "campaigns"],
     queryFn: async () => {
-      const res = await fetch("/api/v1/controls/campaigns?limit=100");
+      // [OP-466] `/controls/campaigns` resolved to `controls/[id]` and
+      // answered 404; the list lives under `control-test-campaigns`, which
+      // does not carry test counts, so they default to zero.
+      const res = await fetch("/api/v1/control-test-campaigns?limit=100");
       if (!res.ok) return [];
       const json = await res.json();
-      return (json.data ?? []) as CampaignRow[];
+      return ((json.data ?? []) as Partial<CampaignRow>[]).map(
+        (c) =>
+          ({
+            ...c,
+            totalTests: c.totalTests ?? 0,
+            completedTests: c.completedTests ?? 0,
+          }) as CampaignRow,
+      );
     },
   });
 
@@ -113,10 +124,9 @@ function CampaignsPageInner() {
           >
             <RefreshCcw size={14} />
           </Button>
-          <Button size="sm">
-            <Plus size={16} />
-            {t("campaigns.create")}
-          </Button>
+          {/* [OP-517] Opens the create dialog; hidden from roles the route
+              refuses. */}
+          <CreateCampaignButton onCreated={() => void fetchCampaigns()} />
         </div>
       </div>
 

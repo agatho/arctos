@@ -38,6 +38,8 @@ import type {
   ProcessApprovalStep,
   ProcessApprovalStepStatus,
 } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface AckOverview {
   versionNumber: number;
@@ -69,6 +71,7 @@ export function ProcessApprovalTab({
   onChanged?: () => void;
 }) {
   const t = useTranslations("process");
+  const apiErrorMessage = useApiErrorMessage();
   const { formatDateTime } = useDateFormat();
 
   const [busy, setBusy] = useState(false);
@@ -132,14 +135,11 @@ export function ProcessApprovalTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        throw new Error(e.error ?? "Failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t("approval.chainCreated"));
       void reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
+      toast.error(apiErrorMessage(err, t("approval.actionFailed")));
     } finally {
       setBusy(false);
     }
@@ -160,10 +160,7 @@ export function ProcessApprovalTab({
           body: JSON.stringify({ decision, comment: comment || undefined }),
         },
       );
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        throw new Error(e.error ?? "Failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(
         decision === "approve"
           ? t("approval.approvedToast")
@@ -174,7 +171,7 @@ export function ProcessApprovalTab({
       void reload();
       onChanged?.();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
+      toast.error(apiErrorMessage(err, t("approval.actionFailed")));
     } finally {
       setBusy(false);
     }
@@ -188,14 +185,11 @@ export function ProcessApprovalTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        throw new Error(e.error ?? "Failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t("approval.acknowledgedToast"));
       void reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
+      toast.error(apiErrorMessage(err, t("approval.actionFailed")));
     } finally {
       setBusy(false);
     }

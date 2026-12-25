@@ -25,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -122,16 +123,16 @@ function Sparkline({
 // Component
 // ---------------------------------------------------------------------------
 
-export default function ExecutiveDashboardPage() {
+function ExecutiveDashboardPageContent() {
   const t = useTranslations("intelligence");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Antworten wurden immer
-  // zusammen geholt — daher EINE Abfrage; die Koerper werden wie vorher ohne
-  // `ok`-Pruefung gelesen. Ein Fehler landet im Fehlerzustand der Abfrage;
-  // die Seite zeigt dann ueber die Vorgabewerte dieselbe Leeransicht wie
-  // vorher („handled in UI").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both responses were always fetched
+  // together — hence ONE query; the bodies are read without an `ok` check,
+  // as before. An error ends up in the query's error state; via the default
+  // values the page then shows the same empty view as before ("handled in
+  // UI").
   const {
     data,
     isPending: loading,
@@ -303,5 +304,14 @@ export default function ExecutiveDashboardPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function ExecutiveDashboardPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <ExecutiveDashboardPageContent />
+    </>
   );
 }

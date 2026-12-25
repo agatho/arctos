@@ -1,0 +1,778 @@
+{
+  "source": "bsi_itgs_bausteine",
+  "entries": [
+    {
+      "code": "ISMS",
+      "name_de": "Sicherheitsmanagement",
+      "description_de": "Schicht des Managementsystems für Informationssicherheit"
+    },
+    {
+      "code": "ISMS.1",
+      "name_de": "Sicherheitsmanagement",
+      "description_de": "Aufbau und Betrieb des Informationssicherheitsmanagements einschließlich Leitlinien, Organisation und Ressourcen"
+    },
+    {
+      "code": "ISMS.1.A1",
+      "name_de": "Übernahme der Gesamtverantwortung für Informationssicherheit durch die Leitung",
+      "description_de": "Die Leitung muss die Gesamtverantwortung für die Informationssicherheit übernehmen."
+    },
+    {
+      "code": "ISMS.1.A2",
+      "name_de": "Festlegung der Sicherheitsziele und -strategie",
+      "description_de": "Sicherheitsziele und eine Strategie zu ihrer Erreichung müssen festgelegt werden."
+    },
+    {
+      "code": "ISMS.1.A3",
+      "name_de": "Erstellung einer Leitlinie zur Informationssicherheit",
+      "description_de": "Eine Leitlinie zur Informationssicherheit muss erstellt und bekannt gegeben werden."
+    },
+    {
+      "code": "ISMS.1.A4",
+      "name_de": "Benennung eines oder einer Informationssicherheitsbeauftragten",
+      "description_de": "Ein oder eine Informationssicherheitsbeauftragte muss benannt und mit angemessenen Ressourcen ausgestattet werden."
+    },
+    {
+      "code": "ISMS.1.A7",
+      "name_de": "Festlegung eines Sicherheitsprozesses",
+      "description_de": "Ein Sicherheitsprozess, der Planung, Umsetzung, Überwachung und Verbesserung umfasst, muss festgelegt werden."
+    },
+    {
+      "code": "ISMS.1.A8",
+      "name_de": "Managementbewertungen",
+      "description_de": "Das ISMS muss regelmäßig durch die Leitung bewertet werden (Managementbewertung)."
+    },
+    {
+      "code": "ISMS.1.A9",
+      "name_de": "Integration der Informationssicherheit in organisationsweite Abläufe und Prozesse",
+      "description_de": "Informationssicherheit muss in alle Abläufe und Prozesse der Institution integriert werden."
+    },
+    {
+      "code": "ORP",
+      "name_de": "Organisation und Personal",
+      "description_de": "Organisatorische und personelle Sicherheitsmaßnahmen"
+    },
+    {
+      "code": "ORP.1",
+      "name_de": "Organisation",
+      "same_as_en": true,
+      "description_de": "Organisatorische Maßnahmen für die Informationssicherheit einschließlich Rollen, Verantwortlichkeiten und Prozessen"
+    },
+    {
+      "code": "ORP.1.A1",
+      "name_de": "Festlegung von Verantwortlichkeiten und Regelungen",
+      "description_de": "Verantwortlichkeiten und Regelungen für die Informationssicherheit müssen eindeutig festgelegt werden."
+    },
+    {
+      "code": "ORP.1.A2",
+      "name_de": "Zuweisung der Verantwortung für Informationen, Anwendungen und IT-Komponenten",
+      "description_de": "Für alle Informationswerte müssen Verantwortliche (Eigentümer) zugewiesen sein."
+    },
+    {
+      "code": "ORP.1.A4",
+      "name_de": "Beaufsichtigung von Tätigkeiten externer Dienstleister",
+      "description_de": "Tätigkeiten von Fremdpersonal müssen beaufsichtigt und geregelt werden."
+    },
+    {
+      "code": "ORP.2",
+      "name_de": "Personal",
+      "description_de": "Sicherheitsmaßnahmen über den gesamten Beschäftigungszyklus einschließlich Einstellung, Schulung und Ausscheiden"
+    },
+    {
+      "code": "ORP.2.A1",
+      "name_de": "Geregeltes Verfahren bei der Einstellung von Mitarbeitenden",
+      "description_de": "Ein geregeltes Verfahren für die Einstellung von Personal einschließlich Sicherheitsüberprüfungen muss etabliert werden."
+    },
+    {
+      "code": "ORP.2.A2",
+      "name_de": "Geregelte Verfahrensweise beim Weggang von Mitarbeitenden",
+      "description_de": "Ein geregeltes Verfahren für ausscheidende Mitarbeitende einschließlich des Entzugs von Zugängen und Berechtigungen muss etabliert werden."
+    },
+    {
+      "code": "ORP.2.A3",
+      "name_de": "Festlegung von Vertretungsregelungen",
+      "description_de": "Vertretungsregelungen müssen festgelegt werden, damit Sicherheitsaufgaben kontinuierlich wahrgenommen werden."
+    },
+    {
+      "code": "ORP.3",
+      "name_de": "Sensibilisierung und Schulung zur Informationssicherheit",
+      "description_de": "Sensibilisierungsprogramme und zielgruppengerechte Schulungen zur Informationssicherheit für Mitarbeitende"
+    },
+    {
+      "code": "ORP.3.A1",
+      "name_de": "Sensibilisierung für Informationssicherheit",
+      "description_de": "Alle Mitarbeitenden müssen für die Anforderungen der Informationssicherheit sensibilisiert werden."
+    },
+    {
+      "code": "ORP.3.A2",
+      "name_de": "Ansprechpartner zu Sicherheitsfragen",
+      "description_de": "Für sicherheitsrelevante Fragen muss ein Ansprechpartner benannt werden."
+    },
+    {
+      "code": "ORP.4",
+      "name_de": "Identitäts- und Berechtigungsmanagement",
+      "description_de": "Identifikation und Authentisierung von Benutzenden sowie Verwaltung der Zugangs- und Zugriffssteuerung"
+    },
+    {
+      "code": "ORP.4.A1",
+      "name_de": "Regelung des Zugriffs auf Informationen",
+      "description_de": "Der Zugriff auf Informationen und IT-Systeme muss nach dem Need-to-know-Prinzip geregelt werden."
+    },
+    {
+      "code": "ORP.4.A2",
+      "name_de": "Regelung der Rechtevergabe",
+      "description_de": "Zugriffsrechte müssen auf Basis dokumentierter Genehmigungsprozesse vergeben werden."
+    },
+    {
+      "code": "ORP.4.A3",
+      "name_de": "Regelung des Zugangs zu Betriebsmitteln",
+      "description_de": "Der Zugang zu Betriebsmitteln muss geregelt und dokumentiert werden."
+    },
+    {
+      "code": "ORP.5",
+      "name_de": "Compliance Management (Anforderungsmanagement)",
+      "description_de": "Ermittlung und Erfüllung gesetzlicher, regulatorischer und vertraglicher Anforderungen"
+    },
+    {
+      "code": "ORP.5.A1",
+      "name_de": "Identifikation der rechtlichen Rahmenbedingungen",
+      "description_de": "Die relevanten gesetzlichen, regulatorischen und vertraglichen Anforderungen müssen identifiziert werden."
+    },
+    {
+      "code": "ORP.5.A2",
+      "name_de": "Beachtung rechtlicher Rahmenbedingungen",
+      "description_de": "Maßnahmen zur Einhaltung der gesetzlichen Anforderungen müssen umgesetzt und überwacht werden."
+    },
+    {
+      "code": "CON",
+      "name_de": "Konzeption und Vorgehensweise",
+      "description_de": "Sicherheitskonzepte und themenspezifische Richtlinien"
+    },
+    {
+      "code": "CON.1",
+      "name_de": "Kryptokonzept",
+      "description_de": "Kryptografische Konzepte einschließlich Schlüsselmanagement, Auswahl von Algorithmen und Verschlüsselungsrichtlinien"
+    },
+    {
+      "code": "CON.1.A1",
+      "name_de": "Auswahl geeigneter kryptografischer Verfahren",
+      "description_de": "Geeignete kryptografische Verfahren müssen anhand des Schutzbedarfs ausgewählt werden."
+    },
+    {
+      "code": "CON.1.A2",
+      "name_de": "Verschlüsselung vertraulicher Daten",
+      "description_de": "Daten, die vertraulich zu behandeln sind, müssen mit zugelassenen Verfahren verschlüsselt werden."
+    },
+    {
+      "code": "CON.2",
+      "name_de": "Datenschutz",
+      "description_de": "Datenschutzkonzept für den Umgang mit personenbezogenen Daten gemäß DSGVO"
+    },
+    {
+      "code": "CON.2.A1",
+      "name_de": "Umsetzung Standard-Datenschutzmodell",
+      "description_de": "Standard-Datenschutzmaßnahmen müssen umgesetzt werden, um die Anforderungen der DSGVO zu erfüllen."
+    },
+    {
+      "code": "CON.3",
+      "name_de": "Datensicherungskonzept",
+      "description_de": "Strategien und Verfahren zur Datensicherung sowie Wiederherstellungstests für Daten und Systeme"
+    },
+    {
+      "code": "CON.3.A1",
+      "name_de": "Erhebung der Einflussfaktoren für Datensicherungen",
+      "description_de": "Die Einflussfaktoren zur Festlegung der Anforderungen an Datensicherungen müssen ermittelt werden."
+    },
+    {
+      "code": "CON.3.A4",
+      "name_de": "Erstellung eines Datensicherungskonzepts",
+      "description_de": "Ein Datensicherungskonzept muss erstellt und gepflegt werden."
+    },
+    {
+      "code": "CON.6",
+      "name_de": "Löschen und Vernichten",
+      "description_de": "Sicheres Löschen von Daten und physische Vernichtung von Datenträgern"
+    },
+    {
+      "code": "CON.6.A1",
+      "name_de": "Regelung für die Löschung und Vernichtung von Informationen",
+      "description_de": "Verfahren zum Löschen und Vernichten von Informationen müssen geregelt werden."
+    },
+    {
+      "code": "CON.7",
+      "name_de": "Informationssicherheit auf Auslandsreisen",
+      "description_de": "Schutz von Informationen und IT-Systemen auf Dienstreisen"
+    },
+    {
+      "code": "CON.7.A1",
+      "name_de": "Sicherheitsrichtlinie zur Informationssicherheit auf Auslandsreisen",
+      "description_de": "Eine Richtlinie für den sicheren Umgang mit Informationen auf Auslandsreisen muss erstellt werden."
+    },
+    {
+      "code": "CON.8",
+      "name_de": "Software-Entwicklung",
+      "description_de": "Sicherheitsanforderungen an Prozesse und Lebenszyklus der Software-Entwicklung"
+    },
+    {
+      "code": "CON.8.A1",
+      "name_de": "Festlegung von Anforderungen an die Software-Entwicklung",
+      "description_de": "Für alle Tätigkeiten der Software-Entwicklung müssen Sicherheitsanforderungen festgelegt werden."
+    },
+    {
+      "code": "CON.8.A2",
+      "name_de": "Software-Design gemäß den Sicherheitsanforderungen",
+      "description_de": "Software muss so entworfen werden, dass sie die festgelegten Sicherheitsanforderungen erfüllt."
+    },
+    {
+      "code": "CON.9",
+      "name_de": "Informationsaustausch",
+      "description_de": "Sicherer Austausch von Informationen zwischen Organisationen und Partnern"
+    },
+    {
+      "code": "CON.9.A1",
+      "name_de": "Regelungen zum Informationsaustausch",
+      "description_de": "Regelungen für den sicheren Austausch von Informationen müssen festgelegt werden."
+    },
+    {
+      "code": "CON.10",
+      "name_de": "Entwicklung von Webanwendungen",
+      "description_de": "Sicherheit bei der Entwicklung von Webanwendungen einschließlich der OWASP-Empfehlungen"
+    },
+    {
+      "code": "CON.10.A1",
+      "name_de": "Absicherung von Webanwendungen",
+      "description_de": "Webanwendungen müssen sicher entwickelt und betrieben werden."
+    },
+    {
+      "code": "CON.11.1",
+      "name_de": "Geheimschutz VS-NUR FÜR DEN DIENSTGEBRAUCH (VS-NfD)",
+      "description_de": "Umgang mit Verschlusssachen des Geheimhaltungsgrads VS-NUR FÜR DEN DIENSTGEBRAUCH (VS-NfD) nach den Vorgaben der Verschlusssachenanweisung"
+    },
+    {
+      "code": "OPS",
+      "name_de": "Betrieb",
+      "description_de": "IT-Betrieb, Administration und Steuerung des IT-Betriebs durch Dritte"
+    },
+    {
+      "code": "OPS.1.1.2",
+      "name_de": "Ordnungsgemäße IT-Administration",
+      "description_de": "Geregelte, nachvollziehbare und sichere Durchführung der Aufgaben der IT-Administration"
+    },
+    {
+      "code": "OPS.1.1.2.A1",
+      "name_de": "Dokumentation der IT-Administrationstätigkeiten",
+      "description_de": "Alle Tätigkeiten der IT-Administration müssen dokumentiert werden."
+    },
+    {
+      "code": "OPS.1.1.2.A2",
+      "name_de": "Ordnungsgemäße IT-Administration",
+      "description_de": "Die IT-Administration muss ordnungsgemäß und geregelt durchgeführt werden."
+    },
+    {
+      "code": "OPS.1.1.3",
+      "name_de": "Patch- und Änderungsmanagement",
+      "description_de": "Systematische Steuerung von Software-Updates, Patches und Konfigurationsänderungen"
+    },
+    {
+      "code": "OPS.1.1.3.A1",
+      "name_de": "Konzept für das Patch- und Änderungsmanagement",
+      "description_de": "Ein Konzept für das Patch- und Änderungsmanagement muss erstellt und umgesetzt werden."
+    },
+    {
+      "code": "OPS.1.1.3.A2",
+      "name_de": "Zeitnahe Bereitstellung von Patches und Updates",
+      "description_de": "Sicherheitspatches und Updates müssen zeitnah bereitgestellt und installiert werden."
+    },
+    {
+      "code": "OPS.1.2.5",
+      "name_de": "Fernwartung",
+      "description_de": "Sicherer Fernzugriff für die Wartung von IT-Systemen"
+    },
+    {
+      "code": "OPS.1.2.5.A1",
+      "name_de": "Planung des Einsatzes der Fernwartung",
+      "description_de": "Die Fernwartung muss geplant und genehmigt werden."
+    },
+    {
+      "code": "OPS.1.2.5.A2",
+      "name_de": "Sicherer Verbindungsaufbau bei der Fernwartung",
+      "description_de": "Verbindungen zur Fernwartung müssen durch Verschlüsselung und Authentisierung abgesichert werden."
+    },
+    {
+      "code": "OPS.2.2",
+      "name_de": "Cloud-Nutzung",
+      "description_de": "Sicherheitsanforderungen an die Nutzung von Cloud-Diensten"
+    },
+    {
+      "code": "OPS.2.2.A1",
+      "name_de": "Erstellung einer Strategie für die Cloud-Nutzung",
+      "description_de": "Eine Strategie für die Cloud-Nutzung muss unter Berücksichtigung der Sicherheitsanforderungen festgelegt werden."
+    },
+    {
+      "code": "OPS.2.2.A2",
+      "name_de": "Planung der Cloud-Nutzung",
+      "description_de": "Die Nutzung von Cloud-Diensten muss sorgfältig geplant und dokumentiert werden."
+    },
+    {
+      "code": "DER",
+      "name_de": "Detektion und Reaktion",
+      "description_de": "Detektion sicherheitsrelevanter Ereignisse, Behandlung von Sicherheitsvorfällen und Notfallmanagement"
+    },
+    {
+      "code": "DER.1",
+      "name_de": "Detektion von sicherheitsrelevanten Ereignissen",
+      "description_de": "SIEM, Protokollauswertung und Überwachung zur Erkennung von Sicherheitsvorfällen"
+    },
+    {
+      "code": "DER.1.A1",
+      "name_de": "Erstellung einer Sicherheitsrichtlinie für die Detektion von sicherheitsrelevanten Ereignissen",
+      "description_de": "Eine Richtlinie für die Detektion sicherheitsrelevanter Ereignisse muss erstellt werden."
+    },
+    {
+      "code": "DER.1.A2",
+      "name_de": "Einhaltung von Meldepflichten",
+      "description_de": "Gesetzliche und vertragliche Meldepflichten müssen eingehalten werden."
+    },
+    {
+      "code": "DER.2.1",
+      "name_de": "Behandlung von Sicherheitsvorfällen",
+      "description_de": "Strukturierte Behandlung und Steuerung von Informationssicherheitsvorfällen"
+    },
+    {
+      "code": "DER.2.1.A1",
+      "name_de": "Festlegung einer Richtlinie zur Behandlung von Sicherheitsvorfällen",
+      "description_de": "Eine Richtlinie zur Behandlung von Sicherheitsvorfällen muss festgelegt werden."
+    },
+    {
+      "code": "DER.2.1.A2",
+      "name_de": "Erstellung von Handlungsanweisungen zur Behandlung von Sicherheitsvorfällen",
+      "description_de": "Detaillierte Handlungsanweisungen zur Behandlung von Sicherheitsvorfällen müssen erstellt werden."
+    },
+    {
+      "code": "DER.2.2",
+      "name_de": "Vorsorge für die IT-Forensik",
+      "description_de": "Verfahren für forensische IT-Untersuchungen und den Umgang mit Beweismitteln"
+    },
+    {
+      "code": "DER.2.2.A1",
+      "name_de": "Untersuchung der Systemumgebung für die Forensik",
+      "description_de": "Die Systemumgebung muss untersucht werden, um forensische Untersuchungen zu unterstützen."
+    },
+    {
+      "code": "DER.3.1",
+      "name_de": "Audits und Revisionen",
+      "description_de": "Interne und externe Prüfung der Maßnahmen zur Informationssicherheit"
+    },
+    {
+      "code": "DER.3.1.A1",
+      "name_de": "Festlegung einer Auditrichtlinie",
+      "description_de": "Eine Auditrichtlinie, die Umfang, Zeitplan und Verantwortlichkeiten regelt, muss festgelegt werden."
+    },
+    {
+      "code": "DER.4",
+      "name_de": "Notfallmanagement",
+      "description_de": "Business Continuity und IT-Notfallmanagement"
+    },
+    {
+      "code": "DER.4.A1",
+      "name_de": "Erstellung eines Notfallhandbuchs",
+      "description_de": "Ein Notfallhandbuch mit den Verfahren für Sicherheitsnotfälle muss erstellt werden."
+    },
+    {
+      "code": "DER.4.A2",
+      "name_de": "Integration in den Sicherheitsprozess",
+      "description_de": "Das Notfallmanagement muss in den gesamten Sicherheitsprozess integriert werden."
+    },
+    {
+      "code": "APP",
+      "name_de": "Anwendungen",
+      "description_de": "Sicherheit von Anwendungen einschließlich Office-, Web-, E-Mail- und Geschäftsanwendungen"
+    },
+    {
+      "code": "APP.1.1",
+      "name_de": "Office-Produkte",
+      "description_de": "Sicherheit von Office-Anwendungen (Textverarbeitung, Tabellenkalkulation, Präsentationen)"
+    },
+    {
+      "code": "APP.1.1.A1",
+      "name_de": "Sicherstellung der Integrität von Office-Produkten",
+      "description_de": "Die Integrität von Office-Produkten muss durch eine kontrollierte Installation sichergestellt werden."
+    },
+    {
+      "code": "APP.1.1.A2",
+      "name_de": "Einschränken von Aktivinhalten",
+      "description_de": "Aktive Inhalte wie Makros müssen in Office-Dokumenten eingeschränkt werden."
+    },
+    {
+      "code": "APP.1.2",
+      "name_de": "Webbrowser",
+      "description_de": "Sichere Konfiguration und sicherer Betrieb von Webbrowsern"
+    },
+    {
+      "code": "APP.1.2.A1",
+      "name_de": "Verwendung von Sandboxing",
+      "description_de": "Webbrowser müssen Sandboxing-Mechanismen nutzen, um Webinhalte zu isolieren."
+    },
+    {
+      "code": "APP.1.2.A2",
+      "name_de": "Verschlüsselung der Browser-Kommunikation",
+      "description_de": "Die Kommunikation des Browsers muss mittels TLS verschlüsselt werden."
+    },
+    {
+      "code": "APP.3.2",
+      "name_de": "Webserver",
+      "description_de": "Sicherheit der Webserver-Infrastruktur und -Konfiguration"
+    },
+    {
+      "code": "APP.3.2.A1",
+      "name_de": "Sichere Konfiguration eines Webservers",
+      "description_de": "Webserver müssen gemäß Härtungsvorgaben sicher konfiguriert werden."
+    },
+    {
+      "code": "APP.3.2.A2",
+      "name_de": "Schutz der Webserver-Dateien",
+      "description_de": "Die Dateien des Webservers müssen vor unbefugtem Zugriff geschützt werden."
+    },
+    {
+      "code": "APP.5.3",
+      "name_de": "Allgemeiner E-Mail-Client und -Server",
+      "description_de": "Sicherheit der E-Mail- und Groupware-Infrastruktur und -Kommunikation"
+    },
+    {
+      "code": "APP.5.3.A1",
+      "name_de": "Sichere Konfiguration von E-Mail-Servern",
+      "description_de": "E-Mail-Server müssen sicher konfiguriert und gehärtet werden."
+    },
+    {
+      "code": "APP.5.3.A2",
+      "name_de": "Verschlüsselung der E-Mail-Kommunikation",
+      "description_de": "Die E-Mail-Kommunikation muss bei der Übertragung und optional auch bei der Speicherung verschlüsselt werden."
+    },
+    {
+      "code": "APP.7",
+      "name_de": "Entwicklung von Individualsoftware",
+      "description_de": "Sicherheitsanforderungen an eigens für die Institution entwickelte Software, von Planung und Anforderungen bis zu Abnahme und Betrieb"
+    },
+    {
+      "code": "SYS",
+      "name_de": "IT-Systeme",
+      "description_de": "Sicherheit von Servern, Clients, mobilen Geräten und weiteren IT-Systemen"
+    },
+    {
+      "code": "SYS.1.1",
+      "name_de": "Allgemeiner Server",
+      "description_de": "Grundlegende Sicherheitsanforderungen an Serversysteme"
+    },
+    {
+      "code": "SYS.1.1.A1",
+      "name_de": "Geeignete Aufstellung eines Servers",
+      "description_de": "Server müssen in einer geeigneten und sicheren Umgebung aufgestellt werden."
+    },
+    {
+      "code": "SYS.1.1.A2",
+      "name_de": "Authentisierung an Servern",
+      "description_de": "Die Authentisierung von Benutzenden an Servern muss sicher umgesetzt werden."
+    },
+    {
+      "code": "SYS.1.3",
+      "name_de": "Server unter Linux und Unix",
+      "description_de": "Spezifische Sicherheitsanforderungen an Server mit Linux- und Unix-Betriebssystemen"
+    },
+    {
+      "code": "SYS.1.3.A1",
+      "name_de": "Authentisierung von Benutzenden unter Linux",
+      "description_de": "Die Authentisierung von Benutzenden unter Linux muss sichere Mechanismen wie PAM verwenden."
+    },
+    {
+      "code": "SYS.1.3.A2",
+      "name_de": "Sorgfältige Vergabe von Benutzer- und Gruppen-IDs",
+      "description_de": "Benutzer- und Gruppen-IDs müssen sorgfältig und nach dem Prinzip der minimalen Rechte vergeben werden."
+    },
+    {
+      "code": "SYS.1.5",
+      "name_de": "Virtualisierung",
+      "description_de": "Sicherheit von Virtualisierungsplattformen und der Verwaltung virtueller Maschinen"
+    },
+    {
+      "code": "SYS.1.5.A1",
+      "name_de": "Planung des Einsatzes von Virtualisierung",
+      "description_de": "Der Einsatz von Virtualisierung muss unter Berücksichtigung der Sicherheitsanforderungen geplant werden."
+    },
+    {
+      "code": "SYS.1.5.A2",
+      "name_de": "Sicherer Einsatz virtueller Umgebungen",
+      "description_de": "Virtuelle Umgebungen müssen sicher und mit angemessener Isolation betrieben werden."
+    },
+    {
+      "code": "SYS.2.1",
+      "name_de": "Allgemeiner Client",
+      "description_de": "Grundlegende Sicherheitsanforderungen an Clients und Arbeitsplatzrechner"
+    },
+    {
+      "code": "SYS.2.1.A1",
+      "name_de": "Sichere Authentisierung von Benutzenden",
+      "description_de": "Benutzende müssen sich authentisieren, bevor sie auf Clients zugreifen."
+    },
+    {
+      "code": "SYS.2.1.A2",
+      "name_de": "Rollout-Planung für Clients",
+      "description_de": "Der Rollout von Clients muss einschließlich der Sicherheitskonfiguration geplant werden."
+    },
+    {
+      "code": "SYS.2.1.A3",
+      "name_de": "Aktivieren von Autoupdate-Mechanismen",
+      "description_de": "Automatische Update-Mechanismen müssen für die Client-Betriebssysteme aktiviert werden."
+    },
+    {
+      "code": "SYS.3.1",
+      "name_de": "Laptops",
+      "same_as_en": true,
+      "description_de": "Zusätzliche Sicherheitsanforderungen an mobile Laptops"
+    },
+    {
+      "code": "SYS.3.1.A1",
+      "name_de": "Regelungen zur mobilen Nutzung von Laptops",
+      "description_de": "Für die mobile Nutzung von Laptops müssen Regelungen festgelegt werden."
+    },
+    {
+      "code": "SYS.3.1.A2",
+      "name_de": "Zugriffsschutz am Laptop",
+      "description_de": "Laptops müssen durch eine starke Zugriffskontrolle einschließlich vollständiger Festplattenverschlüsselung geschützt werden."
+    },
+    {
+      "code": "SYS.4.1",
+      "name_de": "Drucker, Kopierer und Multifunktionsgeräte",
+      "description_de": "Sicherheit von Druckern, Kopierern und Multifunktionsgeräten in vernetzten Umgebungen"
+    },
+    {
+      "code": "SYS.4.1.A1",
+      "name_de": "Planung des Einsatzes von Druckern, Kopierern und Multifunktionsgeräten",
+      "description_de": "Der Einsatz von Druckern und Multifunktionsgeräten muss einschließlich der Netzsegmentierung geplant werden."
+    },
+    {
+      "code": "SYS.4.1.A2",
+      "name_de": "Einschränkung des Zugriffs auf Drucker",
+      "description_de": "Der Zugriff auf Drucker muss auf berechtigte Benutzende beschränkt werden."
+    },
+    {
+      "code": "NET",
+      "name_de": "Netze und Kommunikation",
+      "description_de": "Netzarchitektur, Netzmanagement und aktive Netzkomponenten"
+    },
+    {
+      "code": "NET.1.1",
+      "name_de": "Netzarchitektur und -design",
+      "description_de": "Entwurf sicherer Netzarchitekturen mit Segmentierung und Zonen"
+    },
+    {
+      "code": "NET.1.1.A1",
+      "name_de": "Richtlinie zur Netzsegmentierung",
+      "description_de": "Eine Richtlinie zur Netzsegmentierung muss auf Basis des Schutzbedarfs festgelegt werden."
+    },
+    {
+      "code": "NET.1.1.A2",
+      "name_de": "Dokumentation der Netzarchitektur",
+      "description_de": "Die Netzarchitektur muss vollständig dokumentiert und aktuell gehalten werden."
+    },
+    {
+      "code": "NET.1.2",
+      "name_de": "Netzmanagement",
+      "description_de": "Verwaltung und Überwachung der Netzinfrastruktur"
+    },
+    {
+      "code": "NET.1.2.A1",
+      "name_de": "Planung des Netzmanagements",
+      "description_de": "Das Netzmanagement muss einschließlich Werkzeugen und Prozessen geplant werden."
+    },
+    {
+      "code": "NET.1.2.A2",
+      "name_de": "Anforderungen an Netzmanagement-Protokolle",
+      "description_de": "Sichere Protokolle für das Netzmanagement (z. B. SNMPv3, SSH) müssen vorgeschrieben werden."
+    },
+    {
+      "code": "NET.3.1",
+      "name_de": "Router und Switches",
+      "description_de": "Sicherheit von Routern und Layer-3-Switches in der Netzinfrastruktur"
+    },
+    {
+      "code": "NET.3.1.A1",
+      "name_de": "Sichere Grundkonfiguration von Routern",
+      "description_de": "Router müssen mit sicheren Standardeinstellungen konfiguriert werden."
+    },
+    {
+      "code": "NET.3.1.A2",
+      "name_de": "Zugriffsbeschränkung auf administrative Schnittstellen",
+      "description_de": "Der Zugriff auf die administrativen Schnittstellen von Routern muss beschränkt werden."
+    },
+    {
+      "code": "NET.3.2",
+      "name_de": "Firewall",
+      "same_as_en": true,
+      "description_de": "Sicherheit von Firewall-Systemen einschließlich Regelverwaltung und Überwachung"
+    },
+    {
+      "code": "NET.3.2.A1",
+      "name_de": "Festlegung einer Firewall-Richtlinie",
+      "description_de": "Eine Firewall-Richtlinie, die erlaubten und verbotenen Datenverkehr festlegt, muss definiert werden."
+    },
+    {
+      "code": "NET.3.2.A2",
+      "name_de": "Festlegen der Firewall-Regeln",
+      "description_de": "Firewall-Regeln müssen nach dem Prinzip der minimalen Rechte festgelegt werden."
+    },
+    {
+      "code": "NET.4.1",
+      "name_de": "TK-Anlagen",
+      "description_de": "Sicherheit von VoIP- und klassischen Telekommunikationsanlagen"
+    },
+    {
+      "code": "NET.4.1.A1",
+      "name_de": "Anforderungsanalyse für TK-Anlagen",
+      "description_de": "Für Telekommunikationsanlagen muss eine Anforderungsanalyse durchgeführt werden."
+    },
+    {
+      "code": "NET.4.1.A2",
+      "name_de": "Auswahl von TK-Diensteanbietern",
+      "description_de": "TK-Diensteanbieter müssen anhand von Sicherheitskriterien ausgewählt werden."
+    },
+    {
+      "code": "INF",
+      "name_de": "Infrastruktur",
+      "description_de": "Physische Sicherheit von Gebäuden, Rechenzentren, Büros und mobilen Arbeitsplätzen"
+    },
+    {
+      "code": "INF.1",
+      "name_de": "Allgemeines Gebäude",
+      "description_de": "Allgemeine Anforderungen an die physische Sicherheit von Gebäuden"
+    },
+    {
+      "code": "INF.1.A1",
+      "name_de": "Planung der Gebäudenutzung",
+      "description_de": "Die Nutzung des Gebäudes muss unter Berücksichtigung des Schutzbedarfs geplant werden."
+    },
+    {
+      "code": "INF.1.A2",
+      "name_de": "Angepasstes Zutrittskontrollsystem",
+      "description_de": "Ein an den Schutzbedarf angepasstes Zutrittskontrollsystem muss umgesetzt werden."
+    },
+    {
+      "code": "INF.1.A3",
+      "name_de": "Einhaltung von Brandschutzvorschriften",
+      "description_de": "Die Brandschutzvorschriften müssen in allen Gebäudebereichen eingehalten werden."
+    },
+    {
+      "code": "INF.2",
+      "name_de": "Rechenzentrum sowie Serverraum",
+      "description_de": "Physische Sicherheit von Rechenzentren und eigens eingerichteten Serverräumen"
+    },
+    {
+      "code": "INF.2.A1",
+      "name_de": "Planung des Rechenzentrums",
+      "description_de": "Das Rechenzentrum muss unter Berücksichtigung der Sicherheitsanforderungen geplant werden."
+    },
+    {
+      "code": "INF.2.A2",
+      "name_de": "Bildung von Redundanzen im Rechenzentrum",
+      "description_de": "Kritische Infrastruktur im Rechenzentrum muss redundant ausgelegt werden."
+    },
+    {
+      "code": "INF.2.A3",
+      "name_de": "Zutrittskontrolle zum Rechenzentrum",
+      "description_de": "Der Zutritt zum Rechenzentrum muss streng kontrolliert und protokolliert werden."
+    },
+    {
+      "code": "INF.5",
+      "name_de": "Raum sowie Schrank für technische Infrastruktur",
+      "description_de": "Sicherheit von Technikräumen (Elektro, Netz, Klima- und Lüftungstechnik)"
+    },
+    {
+      "code": "INF.5.A1",
+      "name_de": "Planung von Technikräumen",
+      "description_de": "Technikräume müssen unter Berücksichtigung des Schutzbedarfs geplant werden."
+    },
+    {
+      "code": "INF.5.A2",
+      "name_de": "Zutrittsschutz für Technikräume",
+      "description_de": "Der Zutritt zu Technikräumen muss auf berechtigtes Personal beschränkt werden."
+    },
+    {
+      "code": "INF.7",
+      "name_de": "Büroarbeitsplatz",
+      "description_de": "Sicherheit von Büroarbeitsplätzen einschließlich Clean-Desk- und Bildschirmsperre-Regelungen"
+    },
+    {
+      "code": "INF.7.A1",
+      "name_de": "Planung von Büroarbeitsplätzen",
+      "description_de": "Büroarbeitsplätze müssen so geplant werden, dass sie die Sicherheitsanforderungen erfüllen."
+    },
+    {
+      "code": "INF.7.A2",
+      "name_de": "Regelungen für den Büroarbeitsplatz",
+      "description_de": "Für den Büroarbeitsplatz müssen Regelungen einschließlich einer Clean-Desk-Policy festgelegt werden."
+    },
+    {
+      "code": "INF.9",
+      "name_de": "Mobiler Arbeitsplatz",
+      "description_de": "Sicherheit mobiler Arbeitsplätze und von Arbeitsplätzen im Homeoffice"
+    },
+    {
+      "code": "INF.9.A1",
+      "name_de": "Nutzungsregelungen für mobile Arbeitsplätze",
+      "description_de": "Für mobile Arbeitsplätze müssen Nutzungsregelungen festgelegt werden."
+    },
+    {
+      "code": "INF.9.A2",
+      "name_de": "Schutzmaßnahmen am mobilen Arbeitsplatz",
+      "description_de": "An mobilen Arbeitsplätzen müssen geeignete Schutzmaßnahmen umgesetzt werden."
+    },
+    {
+      "code": "INF.14",
+      "name_de": "Gebäudeautomation",
+      "description_de": "Sicherheit von Gebäudeautomations- und Gebäudemanagementsystemen"
+    },
+    {
+      "code": "INF.14.A1",
+      "name_de": "Planung der Gebäudeautomation",
+      "description_de": "Systeme der Gebäudeautomation müssen unter Berücksichtigung der IT-Sicherheit geplant werden."
+    },
+    {
+      "code": "INF.14.A2",
+      "name_de": "Zugriffskontrolle für die Gebäudeautomation",
+      "description_de": "Der Zugriff auf Systeme der Gebäudeautomation muss beschränkt und überwacht werden."
+    },
+    {
+      "code": "IND",
+      "name_de": "Industrielle IT",
+      "description_de": "Sicherheit industrieller Steuerungssysteme und der Betriebstechnik (OT)"
+    },
+    {
+      "code": "IND.1",
+      "name_de": "Prozessleit- und Automatisierungstechnik",
+      "description_de": "Allgemeine Sicherheit von Prozessleit- und Automatisierungssystemen"
+    },
+    {
+      "code": "IND.1.A1",
+      "name_de": "Sicherheitskonzept für die Betriebstechnik (OT)",
+      "description_de": "Für OT-Umgebungen muss ein Sicherheitskonzept erstellt werden."
+    },
+    {
+      "code": "IND.1.A2",
+      "name_de": "Zugriffssteuerung für OT-Systeme",
+      "description_de": "Der Zugriff auf OT-Systeme muss streng kontrolliert und überwacht werden."
+    },
+    {
+      "code": "IND.2.1",
+      "name_de": "Allgemeine ICS-Komponente",
+      "description_de": "Sicherheit allgemeiner Komponenten industrieller Steuerungssysteme (SPS, HMI, SCADA)"
+    },
+    {
+      "code": "IND.2.1.A1",
+      "name_de": "Einschränkung des Zugriffs auf ICS-Komponenten",
+      "description_de": "Der Zugriff auf ICS-Komponenten muss auf berechtigtes Personal beschränkt werden."
+    },
+    {
+      "code": "IND.2.1.A2",
+      "name_de": "Einsatz sicherer Protokolle für ICS",
+      "description_de": "Für ICS-Komponenten müssen sichere Kommunikationsprotokolle eingesetzt werden."
+    }
+  ]
+}

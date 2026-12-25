@@ -19,9 +19,9 @@ export const GET = withErrorHandler(async function GET(
 
   // Non-admins can only view themselves
   if (!isSelf) {
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] `ctx.session.user` ist
-    // vom NextAuth-Typ her offen; die Rollenliste wird hier genannt statt
-    // ueber `any` unterlaufen.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] `ctx.session.user` is
+    // open as far as the NextAuth type goes; the role list is named here
+    // instead of being sidestepped via `any`.
     const sessionRoles = (
       ctx.session.user as { roles?: Array<{ orgId: string; role: string }> }
     ).roles;
@@ -33,20 +33,20 @@ export const GET = withErrorHandler(async function GET(
     }
   }
 
-  // [ARCTOS-FULL-2026-08-31 / WP2 · S01-05] Mitgliedschaftsprüfung.
+  // [ARCTOS-FULL-2026-08-31 / WP2 · S01-05] Membership check.
   //
-  // Die Autorisierung oben prüft nur, ob der AUFRUFER in SEINER Org Admin
-  // ist — nicht, ob der angefragte Nutzer dieser Org überhaupt angehört. Ein
-  // Admin von Mandant A bekam damit für eine beliebige fremde Nutzer-UUID
-  // HTTP 200 mit email/name/avatarUrl/isActive/lastLoginAt (DSGVO Art. 32).
-  // Die Datenbank fing das nicht ab, weil `user` keine RLS trug (S01-04).
+  // The authorisation above only checks whether the CALLER is admin in
+  // THEIR org — not whether the requested user belongs to that org at all.
+  // An admin of tenant A therefore got, for any foreign user UUID,
+  // HTTP 200 with email/name/avatarUrl/isActive/lastLoginAt (GDPR Art. 32).
+  // The database did not catch this because `user` had no RLS (S01-04).
   //
-  // Migration 0392 gibt `user` jetzt eine Policy, die aus einem etablierten
-  // Request-Kontext nur eigene Org-Mitglieder und die eigene Zeile zeigt —
-  // die Abfrage unten liefert also bereits nichts mehr. Der explizite Join
-  // bleibt trotzdem: er macht die Regel im Code sichtbar und trägt auch
-  // dann, wenn die Route (heute nicht) ausserhalb eines Request-Kontexts
-  // oder unter einer Superuser-Verbindung läuft.
+  // Migration 0392 now gives `user` a policy that, from an established
+  // request context, shows only members of the caller's own org and the
+  // caller's own row — so the query below already returns nothing. The
+  // explicit join stays nonetheless: it makes the rule visible in the code
+  // and still holds if the route (not the case today) runs outside a
+  // request context or under a superuser connection.
   if (!isSelf) {
     const [member] = await db
       .select({ id: userOrganizationRole.id })

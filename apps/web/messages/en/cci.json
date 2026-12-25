@@ -35,5 +35,14 @@
   "restoreDefaults": "Restore Defaults",
   "save": "Save",
   "saveFailed": "Failed to save configuration. Please try again.",
-  "saveSuccess": "Configuration saved successfully."
+  "saveSuccess": "Configuration saved successfully.",
+  "factors": {
+    "task_compliance": "Task compliance",
+    "policy_ack_rate": "Policy acknowledgement rate",
+    "training_completion": "Training completion",
+    "incident_response_time": "Incident response time",
+    "audit_finding_closure": "Audit finding closure",
+    "self_assessment_participation": "Self-assessment participation"
+  },
+  "targetLine": "Target"
 }

@@ -1,14 +1,14 @@
 // POST /api/v1/bcms/bia/[id]/generate-process-impacts
 //
-// Sprint 2.1: Bulk-Erzeugt bia_process_impact-Eintraege aus Process-Liste.
-// Pro process in Scope-Filter (oder alle Org-Prozesse wenn kein Filter):
-//   Wenn noch kein bia_process_impact existiert: anlegen mit NULL-Scoring
+// Sprint 2.1: Bulk-creates bia_process_impact entries from the process list.
+// Per process in the scope filter (or all org processes if there is no filter):
+//   If no bia_process_impact exists yet: create it with NULL scoring
 //
 // Body (optional):
-//   - processIds: uuid[] -- auf bestimmte Prozesse einschraenken
-//   - includeSubProcesses: boolean -- falls Org Sub-Prozesse hat
+//   - processIds: uuid[] -- restrict to specific processes
+//   - includeSubProcesses: boolean -- if the org has sub-processes
 //
-// Dedup ueber UNIQUE(biaAssessmentId, processId).
+// Dedup via UNIQUE(biaAssessmentId, processId).
 
 import {
   db,
@@ -28,7 +28,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 type RouteParams = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({
-  processIds: z.array(z.string().uuid()).optional(),
+  processIds: z.array(z.string().guid()).optional(),
   includeSubProcesses: z.boolean().default(false),
 });
 
@@ -63,7 +63,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  // BIA validieren
+  // Validate BIA
   const [bia] = await db
     .select()
     .from(biaAssessment)
@@ -76,13 +76,14 @@ export const POST = withErrorHandler(async function POST(
   if (bia.status !== "draft" && bia.status !== "in_progress") {
     return Response.json(
       {
-        error: `BIA status '${bia.status}' -- Bulk-Generation nur fuer draft/in_progress`,
+        error: `BIA status '${bia.status}' — bulk generation is only possible for draft/in_progress`,
+        detailCode: "status_precondition",
       },
       { status: 422 },
     );
   }
 
-  // Prozesse laden
+  // Load processes
   let processes: Array<{ id: string }> = await db
     .select({ id: processTable.id })
     .from(processTable)
@@ -97,7 +98,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: "No processes matching filter",
-        hint: "Stelle sicher, dass Prozesse im BPM-Modul angelegt sind.",
+        hint: "Make sure processes exist in the BPM module.",
       },
       { status: 400 },
     );
@@ -112,7 +113,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Bereits existierende Impacts laden
+  // Load already existing impacts
   const existing = await db
     .select({ processId: biaProcessImpact.processId })
     .from(biaProcessImpact)

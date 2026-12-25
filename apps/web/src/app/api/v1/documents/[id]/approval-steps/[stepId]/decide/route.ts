@@ -79,7 +79,10 @@ export const POST = withErrorHandler(async function POST(
   );
   if (step.assigneeUserId !== ctx.userId && !isAdmin) {
     return Response.json(
-      { error: "Only the assigned user can decide this step" },
+      {
+        error: "Only the assigned user can decide this step",
+        detailCode: "not_assignee",
+      },
       { status: 403 },
     );
   }
@@ -144,6 +147,16 @@ export const POST = withErrorHandler(async function POST(
               documentTitle: doc.title,
               stepOrder: step.stepOrder,
               comment: body.data.comment ?? null,
+              // [OP-448] Resolved in the reader's language (app and mail).
+              bodyKey: body.data.comment
+                ? "document_approval_rejected_comment"
+                : "document_approval_rejected",
+              bodyParams: {
+                documentTitle: doc.title,
+                stepOrder: step.stepOrder,
+                stepType: step.stepType,
+                comment: body.data.comment ?? "",
+              },
             },
             createdBy: ctx.userId,
           });
@@ -194,7 +207,12 @@ export const POST = withErrorHandler(async function POST(
               message: `All approval steps are completed. The document '${doc.title}' is now approved.`,
               channel: "both",
               templateKey: "document_approval_completed",
-              templateData: { documentId: id, documentTitle: doc.title },
+              templateData: {
+                documentId: id,
+                documentTitle: doc.title,
+                bodyKey: "document_approval_completed",
+                bodyParams: { documentTitle: doc.title },
+              },
               createdBy: ctx.userId,
             });
           }

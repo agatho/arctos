@@ -1,4 +1,9 @@
-import { db, riskPredictionModel } from "@grc/db";
+import {
+  db,
+  isKriTrendModel,
+  riskPredictionModel,
+  trainKriTrendModel,
+} from "@grc/db";
 import { eq, and } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
@@ -32,25 +37,53 @@ export const POST = withErrorHandler(async function POST(
   if (!model)
     return Response.json({ error: "Model not found" }, { status: 404 });
 
-  if (model.status === "training") {
+  // [OP-409] This set the status to "training" and answered "Training
+  // queued"; nothing ever picked such a model up, so it stayed "training"
+  // for good. Training runs here now, for the one algorithm that exists;
+  // a model left in "training" by that path can be trained again.
+  if (!isKriTrendModel(model)) {
     return Response.json(
-      { error: "Model is already training" },
-      { status: 409 },
+      {
+        error:
+          "Training is implemented for algorithm linear_trend on target kri_value only",
+      },
+      { status: 422 },
+    );
+  }
+  const trained = await trainKriTrendModel(
+    db,
+    ctx.orgId,
+    model.trainingConfig as { windowDays?: number; minSamples?: number } | null,
+  );
+  if (!trained.enough) {
+    return Response.json(
+      {
+        error: `Not enough KRI history: ${trained.samples} usable measurements, ${trained.metrics.minSamples} required (at least 4 per KRI within ${trained.metrics.windowDays} days)`,
+        details: trained.metrics,
+      },
+      { status: 422 },
     );
   }
 
+  const now = new Date();
   const result = await withAuditContext(ctx, async (tx) => {
     const [updated] = await tx
       .update(riskPredictionModel)
-      .set({ status: "training", updatedAt: new Date() })
+      .set({
+        status: "active",
+        modelState: trained.state,
+        trainingMetrics: trained.metrics,
+        trainingSamples: trained.samples,
+        accuracy: trained.accuracy === null ? null : String(trained.accuracy),
+        lastTrainedAt: now,
+        trainedAt: now,
+        version: `linear_trend-${now.toISOString().slice(0, 10)}`,
+        updatedAt: now,
+      })
       .where(eq(riskPredictionModel.id, id))
       .returning();
     return updated;
   });
 
-  // In production, this would enqueue a worker job for actual training
-  return Response.json(
-    { data: result, message: "Training queued" },
-    { status: 202 },
-  );
+  return Response.json({ data: result });
 });

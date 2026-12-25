@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 70: AI Control Testing Agent Zod Schemas
 
 // ─── Control Test Script ─────────────────────────────────────
 
 export const createTestScriptSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   testType: z.enum(["automated", "manual", "hybrid"]),
@@ -22,12 +23,12 @@ export const createTestScriptSchema = z.object({
     .max(50)
     .optional(),
   connectorType: z.enum(["api", "database", "file_system", "cloud"]).optional(),
-  connectorConfig: z.record(z.unknown()).optional(),
+  connectorConfig: z.record(z.string(), z.unknown()).optional(),
   frequency: z
     .enum(["daily", "weekly", "monthly", "quarterly", "on_demand"])
     .optional(),
   expectedDurationMinutes: z.number().int().min(1).max(10080).optional(),
-  severityMapping: z.record(z.string()).optional(),
+  severityMapping: z.record(z.string(), z.string()).optional(),
 });
 
 export const updateTestScriptSchema = createTestScriptSchema
@@ -37,15 +38,15 @@ export const updateTestScriptSchema = createTestScriptSchema
 export const testScriptQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   testType: z.enum(["automated", "manual", "hybrid"]).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ─── Generate Test Script (AI) ───────────────────────────────
 
 export const generateTestScriptSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   testType: z.enum(["automated", "manual", "hybrid"]).default("hybrid"),
   context: z.string().max(10000).optional(),
 });
@@ -53,15 +54,15 @@ export const generateTestScriptSchema = z.object({
 // ─── Control Test Execution ──────────────────────────────────
 
 export const runTestExecutionSchema = z.object({
-  scriptId: z.string().uuid(),
+  scriptId: z.string().guid(),
   triggeredBy: z.enum(["manual", "scheduled", "agent"]).default("manual"),
 });
 
 export const testExecutionQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  controlId: z.string().uuid().optional(),
-  scriptId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
+  scriptId: z.string().guid().optional(),
   status: z
     .enum(["pending", "running", "passed", "failed", "error", "cancelled"])
     .optional(),
@@ -71,7 +72,7 @@ export const testExecutionQuerySchema = z.object({
 // ─── Control Test Checklist ──────────────────────────────────
 
 export const createChecklistSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   items: z
@@ -85,7 +86,7 @@ export const createChecklistSchema = z.object({
     )
     .min(1)
     .max(100),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
   dueDate: z.string().datetime().optional(),
 });
 
@@ -105,20 +106,20 @@ export const updateChecklistSchema = z.object({
     )
     .max(100)
     .optional(),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 export const generateChecklistSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   context: z.string().max(10000).optional(),
 });
 
 export const checklistQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   status: z.enum(["draft", "in_progress", "completed", "archived"]).optional(),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 // ─── Control Test Learning ───────────────────────────────────
@@ -126,7 +127,7 @@ export const checklistQuerySchema = z.object({
 export const learningQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   patternType: z
     .enum(["common_failure", "effective_test", "false_positive", "improvement"])
     .optional(),

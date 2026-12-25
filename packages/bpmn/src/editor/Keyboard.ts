@@ -1,63 +1,65 @@
 /// <reference lib="dom" />
 
 /**
- * Tastaturbedienung des Editors — der Anspruch, an dem sich diese Schicht misst.
+ * Keyboard operation of the editor — the standard this layer measures itself
+ * against.
  *
- * Audit-Finding S14-10 hielt fest: im Bestandsmodul gibt es in allen sechs
- * Dateien **keinen einzigen** Tastatur-Handler. Der Betrachter hat inzwischen
- * einen (`src/viewer/a11y.ts`): er *navigiert*. Was hier entsteht, ist das
- * *Bearbeiten* — anlegen, verbinden, löschen, verschieben, beschriften,
- * Stützpunkte setzen, rückgängig machen. **Ohne Maus muss ein vollständiges
- * Diagramm baubar sein.**
+ * Audit finding S14-10 recorded: in the legacy module there is **not a
+ * single** keyboard handler across all six files. The viewer now has one
+ * (`src/viewer/a11y.ts`): it *navigates*. What is built here is the
+ * *editing* — creating, connecting, deleting, moving, labelling, setting
+ * bendpoints, undoing. **A complete diagram must be buildable without a
+ * mouse.**
  *
- * ## Warum ein eigener Zuhörer und nicht `features/keyboard`
+ * ## Why a listener of its own and not `features/keyboard`
  *
- * `diagram-js` bringt `keyboard` mit; es bindet an einen Knoten, den die
- * Anwendung angibt. Diese Schicht hört stattdessen auf `canvas.getContainer()`,
- * und zwar aus einem Grund, der die ganze Belegung trägt: Der Betrachter hört
- * am **äußeren** Container. Ereignisse steigen vom SVG über
- * `.djs-container` nach außen — wer innen hört, sieht sie **zuerst**. Damit
- * ergibt sich die Schichtung von selbst:
+ * `diagram-js` ships `keyboard`; it binds to a node the application
+ * specifies. This layer instead listens on `canvas.getContainer()`, for a
+ * reason that carries the whole key map: the viewer listens on the **outer**
+ * container. Events bubble from the SVG via `.djs-container` outwards —
+ * whoever listens on the inside sees them **first**. The layering thus
+ * follows by itself:
  *
- *   *bearbeitende* Tasten werden hier verarbeitet und gestoppt;
- *   *navigierende* Tasten laufen unberührt weiter zum Betrachter.
+ *   *editing* keys are handled here and stopped;
+ *   *navigating* keys pass on untouched to the viewer.
  *
- * Das ist die technische Umsetzung der Vorgabe „die Navigationsbelegung bleibt
- * identisch, damit sich Lesen und Bearbeiten gleich anfühlen" (Plan §4.2).
- * Pfeiltasten allein navigieren also weiterhin; mit `Umschalt` verschieben sie.
+ * That is the technical implementation of the requirement "the navigation
+ * key map stays identical, so that reading and editing feel the same" (plan
+ * §4.2). Arrow keys on their own therefore still navigate; with `Shift` they
+ * move.
  *
- * ## Die Belegung
+ * ## The key map
  *
- * | Taste | Wirkung |
+ * | Key | Effect |
  * |---|---|
- * | `F6` / `Umschalt+F6` | Bereich wechseln: Zeichenfläche ↔ Palette |
- * | `F2` | Beschriftung des fokussierten Elements |
- * | `Entf` / `Rück` | Auswahl löschen |
- * | `Umschalt+Pfeil` | Auswahl im Raster verschieben |
- * | `Umschalt+Alt+Pfeil` | Auswahl fein verschieben |
- * | `Strg+Umschalt+Pfeil` | Auswahl größer/kleiner |
- * | `c` | Verbinden: Ziele durchblättern, `Enter` verbindet |
- * | `m` | In einen anderen Container legen: Pools, Lanes, Subprozesse durchblättern |
- * | `/` | Suche im Diagramm |
- * | `?` | Tastaturhilfe |
- * | `r` | Typ wechseln (Form) bzw. Kantenanfang umhängen (Kante) |
- * | `Umschalt+R` | Kantenende umhängen |
- * | `b` | Stützpunkt-Betriebsart an einer Kante |
- * | `g` | Einrasten am Raster umschalten |
- * | `Umschalt+F10`, `Kontextmenü` | Kontextmenü am Element öffnen |
- * | `Strg+Z` / `Strg+Y`, `Strg+Umschalt+Z` | rückgängig / wiederholen |
- * | `Strg+C` / `X` / `V` / `D` | kopieren / ausschneiden / einfügen / duplizieren |
- * | `Strg+A` | alles auswählen |
- * | `Strg+Umschalt+A` | alles im Container des fokussierten Elements (OP-032) |
- * | `Strg+Leertaste` | fokussiertes Element zur Auswahl hinzunehmen |
- * | `Umschalt+Leertaste` | Strecke vom Anker bis zum fokussierten Element (OP-032) |
- * | `h` / `l` / `s` | Hand-, Lasso-, Platz-Werkzeug ein und aus (OP-031) |
- * | `o` / `Umschalt+O` | Ebene öffnen / verlassen (OP-018; verarbeitet der Betrachter) |
- * | `Escape` | Betriebsart oder Menü abbrechen |
+ * | `F6` / `Shift+F6` | Switch region: canvas ↔ palette |
+ * | `F2` | Label of the focused element |
+ * | `Del` / `Backspace` | Delete selection |
+ * | `Shift+Arrow` | Move selection on the grid |
+ * | `Shift+Alt+Arrow` | Move selection finely |
+ * | `Ctrl+Shift+Arrow` | Make selection larger/smaller |
+ * | `c` | Connect: cycle through targets, `Enter` connects |
+ * | `m` | Place into another container: cycle through pools, lanes, subprocesses |
+ * | `/` | Search in the diagram |
+ * | `?` | Keyboard help |
+ * | `r` | Change type (shape) or reattach edge start (edge) |
+ * | `Shift+R` | Reattach edge end |
+ * | `b` | Bendpoint mode on an edge |
+ * | `g` | Toggle snapping to the grid |
+ * | `Shift+F10`, `ContextMenu` | Open the context menu on the element |
+ * | `Ctrl+Z` / `Ctrl+Y`, `Ctrl+Shift+Z` | undo / redo |
+ * | `Ctrl+C` / `X` / `V` / `D` | copy / cut / paste / duplicate |
+ * | `Ctrl+A` | select all |
+ * | `Ctrl+Shift+A` | everything in the container of the focused element (OP-032) |
+ * | `Ctrl+Space` | add the focused element to the selection |
+ * | `Shift+Space` | range from the anchor to the focused element (OP-032) |
+ * | `h` / `l` / `s` | hand, lasso, space tool on and off (OP-031) |
+ * | `o` / `Shift+O` | open / leave level (OP-018; handled by the viewer) |
+ * | `Escape` | Cancel mode or menu |
  *
- * Jede dieser Handlungen meldet ihr Ergebnis an die Live-Region — die Ansage
- * steht nicht hier, sondern in dem Dienst, der die Handlung ausführt, damit
- * Maus- und Tastaturweg denselben Satz sagen.
+ * Each of these actions reports its result to the live region — the
+ * announcement is not here but in the service that performs the action, so
+ * that the mouse path and the keyboard path say the same sentence.
  */
 
 import type { EditorAnnouncer } from "./announce";
@@ -77,6 +79,7 @@ import type { ResizeBehavior } from "./ResizeBehavior";
 import type { EditorTools } from "./Tools";
 import type { RangeSelection } from "./RangeSelection";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText } from "../i18n/text";
 import { focusDiagram, isTextInput } from "./dom";
 import type {
   BpmnConnection,
@@ -91,7 +94,7 @@ import type {
 } from "./types";
 import { visibleElements } from "./visibility";
 
-/** Bereiche des DOM, deren Tasten dem jeweiligen Bauteil gehören. */
+/** Regions of the DOM whose keys belong to the respective component. */
 const OWNED_BY_OTHERS =
   ".djs-palette, .djs-context-pad, .arctos-bpmn-replace-menu, .arctos-bpmn-label-editing";
 
@@ -105,7 +108,7 @@ interface InjectorLike {
   get<T>(name: string, strict?: boolean): T | null;
 }
 
-/** Zustand der Stützpunkt-Betriebsart. */
+/** State of the bendpoint mode. */
 interface BendpointState {
   readonly connection: BpmnConnection;
   index: number;
@@ -125,10 +128,11 @@ export class EditorKeyboard {
   ];
 
   private readonly onKeyDown: (event: KeyboardEvent) => void;
-  /** Tasten, die auf dem Fokuswirt der Fläche landen statt im Container. */
+  /** Keys that land on the canvas's focus host instead of the container. */
   private readonly onHostKeyDown: (event: KeyboardEvent) => void;
   private bendpointState: BendpointState | null = null;
   private destroyed = false;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -141,52 +145,52 @@ export class EditorKeyboard {
     private readonly config: EditorConfiguration,
     private readonly announcer: EditorAnnouncer,
   ) {
+    this.text = textFrom(injector);
     this.onKeyDown = (event) => {
       this.handle(event);
     };
     canvas.getContainer().addEventListener("keydown", this.onKeyDown);
 
-    // [WELLE-6C · 2026-09-08] Die zweite Hälfte des Weges — der Tastendruck,
-    // der den Container gar nicht erreicht.
+    // [WAVE-6C · 2026-09-08] The second half of the path — the key press that
+    // never reaches the container at all.
     //
-    // Der Tabstopp der Fläche sitzt auf einem VORFAHREN von
-    // `canvas.getContainer()`: `GraphA11y` (`viewer/a11y.ts`) setzt ihn auf den
-    // äusseren `<div>`, und `focusDiagram` sucht ihn genau deshalb aufwärts.
-    // Ein `keydown` steigt aber auf und nicht ab — ein Tastendruck des
-    // Benutzers, dessen Fokus auf diesem `<div>` liegt, erreichte den Zuhörer
-    // am Container nie. Gemessen im Browser am Stand `f512c704`: aktive
-    // Verbindungs-Betriebsart, Ziel angesagt („Ziel 1 von 1: Aufgabe Task_1"),
-    // `Enter` ohne jede Wirkung. Die Einheitstests schicken ihre Ereignisse
-    // direkt an den Container und konnten das nicht sehen.
+    // The canvas's tab stop sits on an ANCESTOR of `canvas.getContainer()`:
+    // `GraphA11y` (`viewer/a11y.ts`) puts it on the outer `<div>`, and that
+    // is exactly why `focusDiagram` searches for it upwards. But a `keydown`
+    // bubbles up, not down — a key press by a user whose focus is on that
+    // `<div>` never reached the listener on the container. Measured in the
+    // browser at `f512c704`: connect mode active, target announced ("Target
+    // 1 of 1: Task Task_1"), `Enter` without any effect. The unit tests send
+    // their events directly to the container and could not see this.
     //
-    // Der Wirt kann bei der Konstruktion noch nicht feststehen — `GraphA11y`
-    // läuft erst nach dem Import —, deshalb wird nicht auf einen Knoten
-    // gebunden, sondern am Dokument geprüft, ob das Ziel der FOKUSWIRT dieser
-    // Fläche ist: ein Vorfahr des Containers mit eigenem `tabindex`. `body`
-    // und `html` haben keinen und werden damit nicht eingesammelt; Tasten aus
-    // dem Rest der Seite bleiben unberührt.
+    // The host cannot be known yet at construction time — `GraphA11y` only
+    // runs after the import —, so instead of binding to a node, the document
+    // listener checks whether the target is the FOCUS HOST of this canvas: an
+    // ancestor of the container with its own `tabindex`. `body` and `html`
+    // have none and are therefore not picked up; keys from the rest of the
+    // page remain untouched.
     this.onHostKeyDown = (event) => {
-      // Nur, solange eine Betriebsart wirklich auf Tasten wartet. Sonst
-      // gehören Pfeiltasten, `Enter` und `Escape` weiterhin der
-      // Zugänglichkeitsschicht, und die Behebung bliebe nicht die Behebung
-      // EINES Fehlers.
+      // Only while a mode is actually waiting for keys. Otherwise arrow
+      // keys, `Enter` and `Escape` still belong to the accessibility layer,
+      // and the fix would no longer be the fix of ONE defect.
       if (!this.modeActive()) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const container = this.canvas.getContainer();
-      // Aus dem Container selbst: der Zuhörer dort hat es schon.
+      // From the container itself: the listener there already has it.
       if (container.contains(target)) return;
       if (!target.contains(container)) return;
       if (!target.hasAttribute("tabindex")) return;
       this.handle(event);
     };
-    // `capture: true`. Der Zuhörer muss VOR dem der Zugänglichkeitsschicht
-    // laufen: `GraphA11y` (`viewer/a11y.ts:129`) hängt am selben äusseren
-    // `<div>` und beendet `Enter`, `Escape` und die Pfeiltasten mit
-    // `event.stopPropagation()` (`a11y.ts:346`). In der Blasenphase kam hier
-    // deshalb nichts an — gemessen: der Zuhörer wurde nie aufgerufen. Greift
-    // die Betriebsart, ruft `handle` seinerseits `stopPropagation`, sodass die
-    // Zugänglichkeitsschicht die verbrauchte Taste nicht zweimal deutet.
+    // `capture: true`. The listener must run BEFORE that of the
+    // accessibility layer: `GraphA11y` (`viewer/a11y.ts:129`) hangs on the
+    // same outer `<div>` and ends `Enter`, `Escape` and the arrow keys with
+    // `event.stopPropagation()` (`a11y.ts:346`). In the bubbling phase,
+    // therefore, nothing arrived here — measured: the listener was never
+    // called. When the mode takes effect, `handle` in turn calls
+    // `stopPropagation`, so that the accessibility layer does not interpret
+    // the consumed key a second time.
     canvas
       .getContainer()
       .ownerDocument.addEventListener("keydown", this.onHostKeyDown, true);
@@ -207,21 +211,21 @@ export class EditorKeyboard {
     );
   }
 
-  /** Die Stützpunkt-Betriebsart — für Tests und Ansagen. */
+  /** The bendpoint mode — for tests and announcements. */
   bendpointMode(): BendpointState | null {
     return this.bendpointState;
   }
 
   // -------------------------------------------------------------------------
-  // Verteilung
+  // Dispatch
   // -------------------------------------------------------------------------
 
   /**
-   * Verarbeitet einen Tastendruck. Öffentlich, weil ein Test die Bedienung
-   * über echte Ereignisse prüft und ein Aufrufer sie an eine eigene
-   * Werkzeugleiste hängen können soll.
+   * Handles a key press. Public, because a test checks the interaction via
+   * real events and a caller should be able to hook it up to a toolbar of
+   * its own.
    *
-   * `true` heißt: verarbeitet und gestoppt.
+   * `true` means: handled and stopped.
    */
   handle(event: KeyboardEvent): boolean {
     if (this.destroyed || !this.config.editable) return false;
@@ -230,9 +234,9 @@ export class EditorKeyboard {
     const elsewhere =
       target instanceof Element && target.closest(OWNED_BY_OTHERS) !== null;
 
-    // `F6` ist die **einzige** Taste, die überall greifen muss: Sie wechselt
-    // den Bereich, und ein Bereichswechsel, der nur in eine Richtung
-    // funktioniert, setzt einen Tastaturnutzer in der Palette fest.
+    // `F6` is the **only** key that has to work everywhere: it switches the
+    // region, and a region switch that only works in one direction traps a
+    // keyboard user in the palette.
     if (event.key === "F6") {
       const handled = this.cycleRegion(event.shiftKey);
       if (handled) {
@@ -255,15 +259,15 @@ export class EditorKeyboard {
   }
 
   // -------------------------------------------------------------------------
-  // Betriebsarten (Verbinden, Stützpunkte) haben Vorrang
+  // Modes (connecting, bendpoints) take precedence
   // -------------------------------------------------------------------------
 
   /**
-   * Wartet gerade eine Betriebsart auf Tasten?
+   * Is a mode currently waiting for keys?
    *
-   * [WELLE-6C · 2026-09-08] Nur dann greift die Brücke im Konstruktor auf den
-   * Fokuswirt zu. Die Aufzählung ist dieselbe wie in {@link handleModes} — was
-   * dort Vorrang hat, ist hier die Bedingung.
+   * [WAVE-6C · 2026-09-08] Only then does the bridge in the constructor reach
+   * for the focus host. The enumeration is the same as in
+   * {@link handleModes} — what takes precedence there is the condition here.
    */
   private modeActive(): boolean {
     if (this.destroyed || !this.config.editable) return false;
@@ -277,10 +281,10 @@ export class EditorKeyboard {
   }
 
   private handleModes(event: KeyboardEvent): boolean {
-    // [ARCTOS-FULL-2026-08-31 · OP-031] Ein aktives Werkzeug hat Vorrang vor
-    // allem anderen — das ist die Bedeutung von „Werkzeug": solange es an ist,
-    // meinen die Tasten etwas anderes. Ohne diesen Vorrang wäre der Zustand
-    // bloß eine Anzeige.
+    // [ARCTOS-FULL-2026-08-31 · OP-031] An active tool takes precedence over
+    // everything else — that is the meaning of "tool": while it is on, the
+    // keys mean something different. Without this precedence the state would
+    // merely be an indicator.
     const tools = this.service<EditorTools>("editorTools");
     const activeTool = tools?.active() ?? null;
     if (activeTool !== null) {
@@ -297,7 +301,7 @@ export class EditorKeyboard {
           const shape = this.focused() as BpmnShape | undefined;
           if (!shape || typeof shape.width !== "number") {
             this.announcer.reject(
-              "Platz schaffen braucht ein Element als Anfang.",
+              this.text.t("editor.keyboard.spaceNeedsOrigin"),
             );
             return true;
           }
@@ -329,10 +333,10 @@ export class EditorKeyboard {
       }
     }
 
-    // Der Containerwechsel benutzt **dieselben** Tasten wie das Verbinden.
-    // Das ist kein Zufall und keine Sparsamkeit: beide Betriebsarten stellen
-    // dieselbe Frage („welches von diesen hier?"), und wer eine kann, soll die
-    // andere nicht neu lernen müssen.
+    // The container change uses the **same** keys as connecting. That is
+    // neither coincidence nor thrift: both modes ask the same question
+    // ("which one of these?"), and whoever knows one should not have to
+    // learn the other afresh.
     const containerMode = this.service<ContainerMode>("containerMode");
     if (containerMode?.isActive()) {
       switch (event.key) {
@@ -384,7 +388,7 @@ export class EditorKeyboard {
 
     if (event.key === "Escape") {
       this.bendpointState = null;
-      this.announcer.announce("Stützpunkt-Bearbeitung beendet.");
+      this.announcer.announce(this.text.t("editor.keyboard.bendpointsEnded"));
       return true;
     }
     if (event.key === "Insert" || event.key === "+") {
@@ -397,7 +401,9 @@ export class EditorKeyboard {
         state.index = Math.max(0, state.index - 1);
         if (bendpoints.count(state.connection) === 0) {
           this.bendpointState = null;
-          this.announcer.announce("Stützpunkt-Bearbeitung beendet.");
+          this.announcer.announce(
+            this.text.t("editor.keyboard.bendpointsEnded"),
+          );
         }
       }
       return true;
@@ -413,9 +419,12 @@ export class EditorKeyboard {
         state.index = (state.index + direction + count) % count;
         const point = bendpoints.bendpoints(state.connection)[state.index];
         this.announcer.announce(
-          `Stützpunkt ${String(state.index + 1)} von ${String(count)} bei ${String(
-            Math.round(point?.x ?? 0),
-          )}, ${String(Math.round(point?.y ?? 0))}.`,
+          this.text.t("editor.keyboard.bendpointAt", {
+            index: state.index + 1,
+            count,
+            x: Math.round(point?.x ?? 0),
+            y: Math.round(point?.y ?? 0),
+          }),
         );
       }
       return true;
@@ -424,7 +433,7 @@ export class EditorKeyboard {
   }
 
   // -------------------------------------------------------------------------
-  // Befehle mit Steuerungstaste
+  // Commands with the Control key
   // -------------------------------------------------------------------------
 
   private handleCommands(event: KeyboardEvent): boolean {
@@ -457,11 +466,11 @@ export class EditorKeyboard {
       return true;
     }
     if (key === "a") {
-      // [ARCTOS-FULL-2026-08-31 · OP-032] `Strg+Umschalt+A` ist „alles in
-      // dieser Lane" — der Fall, den B1 §7.11 als fehlend nennt. Er steht
-      // bewusst neben `Strg+A` und nicht statt dessen: beide Fragen kommen vor,
-      // und wer den Container meint, soll nicht erst alles wählen und dann
-      // abwählen müssen.
+      // [ARCTOS-FULL-2026-08-31 · OP-032] `Ctrl+Shift+A` is "everything in
+      // this lane" — the case B1 §7.11 names as missing. It deliberately
+      // stands next to `Ctrl+A` and not instead of it: both questions occur,
+      // and whoever means the container should not have to select everything
+      // first and then deselect.
       if (event.shiftKey) {
         this.service<RangeSelection>("rangeSelection")?.selectContainer(
           this.focused(),
@@ -475,8 +484,8 @@ export class EditorKeyboard {
       this.extendSelection();
       return true;
     }
-    // Strg/Alt + Pfeile gehören dem Betrachter (Fläche verschieben) — außer
-    // mit Umschalt, dann ist Größe ändern gemeint.
+    // Ctrl/Alt + arrows belong to the viewer (panning the canvas) — except
+    // with Shift, which means resizing.
     if (event.shiftKey) {
       const delta = arrowDelta(event.key, this.config.gridStep);
       if (delta) {
@@ -488,7 +497,7 @@ export class EditorKeyboard {
   }
 
   // -------------------------------------------------------------------------
-  // Bearbeiten ohne Steuerungstaste
+  // Editing without the Control key
   // -------------------------------------------------------------------------
 
   private handleActions(event: KeyboardEvent): boolean {
@@ -500,7 +509,7 @@ export class EditorKeyboard {
     if (event.key === "F2") {
       const element = this.focused();
       if (!element) {
-        this.announcer.reject("Es ist kein Element ausgewählt.");
+        this.announcer.reject(this.text.t("editor.keyboard.noElementSelected"));
         return true;
       }
       this.service<LabelEditing>("labelEditing")?.activate(element);
@@ -513,9 +522,9 @@ export class EditorKeyboard {
     if (event.key === "F10" && event.shiftKey) {
       return this.openContextPad();
     }
-    // [ARCTOS-FULL-2026-08-31 · OP-032] `Umschalt+Leertaste` spannt die
-    // Strecke vom Anker bis hierher auf — die Tastaturform von „anklicken,
-    // dann mit Umschalt woanders hin klicken".
+    // [ARCTOS-FULL-2026-08-31 · OP-032] `Shift+Space` spans the range from
+    // the anchor to here — the keyboard form of "click, then Shift-click
+    // somewhere else".
     if (event.key === " " && event.shiftKey) {
       this.service<RangeSelection>("rangeSelection")?.extendRange(
         this.focused(),
@@ -536,8 +545,8 @@ export class EditorKeyboard {
       }
     }
 
-    // Einzeltasten. Sie greifen nur, wenn keine Modifikatoren im Spiel sind —
-    // sonst kollidieren sie mit den Browserkürzeln.
+    // Single keys. They only apply when no modifiers are involved —
+    // otherwise they collide with the browser shortcuts.
     if (event.altKey) return false;
     switch (event.key) {
       case "c":
@@ -563,8 +572,8 @@ export class EditorKeyboard {
       case "G":
         this.service<AlignDistribute>("alignDistribute")?.toggleGrid();
         return true;
-      // [ARCTOS-FULL-2026-08-31 · OP-031] Die drei Werkzeuge. Dieselben Tasten
-      // wie in jedem BPMN-Werkzeug (H, L, S), damit niemand umlernt.
+      // [ARCTOS-FULL-2026-08-31 · OP-031] The three tools. The same keys as
+      // in every BPMN tool (H, L, S), so that nobody has to relearn.
       case "h":
       case "H":
         this.service<EditorTools>("editorTools")?.toggle("hand");
@@ -583,32 +592,32 @@ export class EditorKeyboard {
   }
 
   // -------------------------------------------------------------------------
-  // Handlungen
+  // Actions
   // -------------------------------------------------------------------------
 
   undo(): void {
     if (!this.commandStack.canUndo()) {
-      this.announcer.reject("Es gibt nichts rückgängig zu machen.");
+      this.announcer.reject(this.text.t("editor.keyboard.nothingToUndo"));
       return;
     }
     this.commandStack.undo();
-    this.announcer.announce("Rückgängig gemacht.");
+    this.announcer.announce(this.text.t("editor.keyboard.undone"));
   }
 
   redo(): void {
     if (!this.commandStack.canRedo()) {
-      this.announcer.reject("Es gibt nichts zu wiederholen.");
+      this.announcer.reject(this.text.t("editor.keyboard.nothingToRedo"));
       return;
     }
     this.commandStack.redo();
-    this.announcer.announce("Wiederholt.");
+    this.announcer.announce(this.text.t("editor.keyboard.redone"));
   }
 
-  /** Löschen — derselbe Weg, den auch das Kontextmenü nimmt. */
+  /** Delete — the same path the context menu takes. */
   deleteSelection(): void {
     const elements = this.selectionOrFocus();
     if (elements.length === 0) {
-      this.announcer.reject("Es ist nichts ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.nothingSelected"));
       return;
     }
     const pad = this.service<ArctosContextPadProvider>("contextPadProvider");
@@ -618,10 +627,12 @@ export class EditorKeyboard {
     }
     this.modeling.removeElements(elements);
     this.selection.select(null);
-    this.announcer.announce(`${String(elements.length)} Elemente gelöscht.`);
+    this.announcer.announce(
+      this.text.count("editor.keyboard.deleted", elements.length),
+    );
   }
 
-  /** Auswahl im Raster verschieben. */
+  /** Move the selection on the grid. */
   moveSelection(delta: { x: number; y: number }): void {
     const shapes = this.selectionOrFocus().filter(
       (element) =>
@@ -629,37 +640,45 @@ export class EditorKeyboard {
         (element as BpmnShape).labelTarget === undefined,
     );
     if (shapes.length === 0) {
-      this.announcer.reject("Es ist keine Form ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.noShapeSelected"));
       return;
     }
-    // `moveElements` und nicht `moveShape`: Beschriftungen und Anhefter hängen
-    // am zusammengesetzten Kommando (STUFE2-A1 §7, Punkt 7). Der falsche Aufruf
-    // ließe die Beschriftung an der alten Stelle zurück.
+    // `moveElements` and not `moveShape`: labels and attachers hang on the
+    // composite command (STUFE2-A1 §7, point 7). The wrong call would leave
+    // the label behind at the old position.
     this.modeling.moveElements(shapes, delta);
     const first = shapes[0] as BpmnShape | undefined;
     this.announcer.announce(
       shapes.length === 1 && first
-        ? `${describe(first)} verschoben auf ${String(Math.round(first.x))}, ${String(Math.round(first.y))}.`
-        : `${String(shapes.length)} Elemente um ${String(delta.x)}, ${String(delta.y)} verschoben.`,
+        ? this.text.t("editor.keyboard.movedTo", {
+            element: describe(first, this.text),
+            x: Math.round(first.x),
+            y: Math.round(first.y),
+          })
+        : this.text.t("editor.keyboard.movedBy", {
+            n: shapes.length,
+            dx: delta.x,
+            dy: delta.y,
+          }),
     );
   }
 
-  /** Auswahl größer oder kleiner machen (untere rechte Ecke). */
+  /** Make the selection larger or smaller (bottom-right corner). */
   resizeSelection(delta: { x: number; y: number }): void {
     const resize = this.service<ResizeBehavior>("resizeBehavior");
     const shape = this.selectionOrFocus()[0] as BpmnShape | undefined;
     if (!resize || !shape || typeof shape.width !== "number") {
-      this.announcer.reject("Es ist keine Form ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.noShapeSelected"));
       return;
     }
     resize.resizeBy(shape, "se", delta);
   }
 
-  /** Verbindungsmodus starten. */
+  /** Start connect mode. */
   startConnect(): boolean {
     const element = this.focused();
     if (!element) {
-      this.announcer.reject("Es ist kein Element ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.noElementSelected"));
       return true;
     }
     this.service<ConnectMode>("connectMode")?.start(element);
@@ -667,18 +686,17 @@ export class EditorKeyboard {
   }
 
   /**
-   * Containerwechsel starten — die Lücke aus `STUFE2-B1-EDITOR.md` §7.
+   * Start the container change — the gap from `STUFE2-B1-EDITOR.md` §7.
    *
-   * Anders als beim Verbinden zählt hier die **ganze Auswahl**: mehrere
-   * Aktivitäten gemeinsam in eine Lane zu legen ist der Normalfall beim
-   * Aufräumen eines Pool-Diagramms, und sie einzeln zu verschieben ließe das
-   * Diagramm zwischendurch in einem Zustand stehen, den die Invarianten zu
-   * Recht bemängeln.
+   * Unlike connecting, the **whole selection** counts here: placing several
+   * activities into a lane together is the normal case when tidying up a
+   * pool diagram, and moving them one by one would leave the diagram, in
+   * between, in a state the invariants rightly complain about.
    */
   startContainerMode(): boolean {
     const elements = this.selectionOrFocus();
     if (elements.length === 0) {
-      this.announcer.reject("Es ist kein Element ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.noElementSelected"));
       return true;
     }
     this.service<ContainerMode>("containerMode")?.start(elements);
@@ -688,7 +706,7 @@ export class EditorKeyboard {
   private startReplaceOrReconnect(useEnd: boolean): boolean {
     const element = this.focused();
     if (!element) {
-      this.announcer.reject("Es ist kein Element ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.noElementSelected"));
       return true;
     }
     if (Array.isArray((element as BpmnConnection).waypoints)) {
@@ -706,7 +724,9 @@ export class EditorKeyboard {
     const element = this.focused();
     const bendpoints = this.service<BendpointEditing>("bendpointEditing");
     if (!element || !Array.isArray((element as BpmnConnection).waypoints)) {
-      this.announcer.reject("Stützpunkte gibt es nur an einer Kante.");
+      this.announcer.reject(
+        this.text.t("editor.keyboard.bendpointsOnlyOnEdges"),
+      );
       return true;
     }
     if (!bendpoints) return true;
@@ -718,9 +738,11 @@ export class EditorKeyboard {
     } else {
       this.bendpointState = { connection, index: 0 };
       this.announcer.announce(
-        `Stützpunkt-Bearbeitung an ${describe(connection)}. ${String(
+        this.text.count(
+          "editor.keyboard.bendpointMode",
           bendpoints.count(connection),
-        )} Stützpunkte. Pfeiltasten wählen, Umschalt und Pfeil verschiebt, Entf entfernt, Escape beendet.`,
+          { element: describe(connection, this.text) },
+        ),
       );
     }
     return true;
@@ -729,7 +751,7 @@ export class EditorKeyboard {
   private openContextPad(): boolean {
     const elements = this.selectionOrFocus();
     if (elements.length === 0) {
-      this.announcer.reject("Es ist kein Element ausgewählt.");
+      this.announcer.reject(this.text.t("editor.keyboard.noElementSelected"));
       return true;
     }
     const pad = this.injector.get<ContextPadLike>("contextPad", false);
@@ -745,9 +767,7 @@ export class EditorKeyboard {
       node.tabIndex = 0;
       node.focus();
     }
-    this.announcer.announce(
-      "Kontextmenü geöffnet. Tabulator und Pfeiltasten wählen, Escape schließt.",
-    );
+    this.announcer.announce(this.text.t("editor.keyboard.contextPadOpened"));
     return true;
   }
 
@@ -759,7 +779,7 @@ export class EditorKeyboard {
       active instanceof Element && active.closest(".djs-palette") !== null;
     if (inPalette || backwards) {
       focusDiagram(this.canvas.getContainer());
-      this.announcer.announce("Zeichenfläche.");
+      this.announcer.announce(this.text.t("editor.keyboard.canvasRegion"));
       return true;
     }
     if (palette.focus()) return true;
@@ -768,47 +788,55 @@ export class EditorKeyboard {
   }
 
   private selectAll(): void {
-    // [ARCTOS-FULL-2026-08-31 · OP-033] `visibleElements` statt `getAll()`:
-    // die Kinder eines eingeklappten Subprozesses stehen weiter in der
-    // Registry. Sie mitzuwählen hiess, dass `Entf` mehr traf, als markiert
-    // aussah — und dass die Ansage eine Zahl nannte, die zu nichts auf dem
-    // Bildschirm passte.
+    // [ARCTOS-FULL-2026-08-31 · OP-033] `visibleElements` instead of
+    // `getAll()`: the children of a collapsed subprocess remain in the
+    // registry. Selecting them as well meant that `Del` hit more than looked
+    // selected — and that the announcement gave a number that matched
+    // nothing on the screen.
     const all = visibleElements(this.elementRegistry).filter(
       (element) =>
         element.parent !== undefined &&
         (element as BpmnShape).labelTarget === undefined,
     );
     this.selection.select(all);
-    this.announcer.announce(`${String(all.length)} Elemente ausgewählt.`);
+    this.announcer.announce(
+      this.text.count("editor.keyboard.selectedAll", all.length),
+    );
   }
 
   private extendSelection(): void {
     const element = this.focusedFromDom();
     if (!element) {
-      this.announcer.reject("Es ist kein Element im Fokus.");
+      this.announcer.reject(this.text.t("editor.keyboard.noElementFocused"));
       return;
     }
     if (this.selection.isSelected(element)) {
       this.selection.deselect(element);
       this.announcer.announce(
-        `${describe(element)} aus der Auswahl entfernt. ${String(this.selection.get().length)} ausgewählt.`,
+        this.text.t("editor.keyboard.removedFromSelection", {
+          element: describe(element, this.text),
+          n: this.selection.get().length,
+        }),
       );
       return;
     }
     this.selection.select(element, true);
     this.announcer.announce(
-      `${describe(element)} zur Auswahl hinzugefügt. ${String(this.selection.get().length)} ausgewählt.`,
+      this.text.t("editor.keyboard.addedToSelection", {
+        element: describe(element, this.text),
+        n: this.selection.get().length,
+      }),
     );
   }
 
   // -------------------------------------------------------------------------
 
   /**
-   * Das Element, auf das sich eine Handlung bezieht.
+   * The element an action refers to.
    *
-   * **Fokus vor Auswahl** — das ist die Ordnung, die der Plan vorgibt
-   * („Selektion ≠ Fokus", §4.2). Wer mit den Pfeiltasten auf ein Element
-   * gewandert ist und `F2` drückt, meint dieses, nicht das zuletzt ausgewählte.
+   * **Focus before selection** — that is the order the plan prescribes
+   * ("selection ≠ focus", §4.2). Whoever has moved onto an element with the
+   * arrow keys and presses `F2` means that one, not the last selected one.
    */
   focused(): BpmnElement | undefined {
     return this.focusedFromDom() ?? this.selection.get()[0];
@@ -837,7 +865,7 @@ export class EditorKeyboard {
 
 export default EditorKeyboard;
 
-/** Pfeiltaste → Verschiebung. `null`, wenn es keine Pfeiltaste war. */
+/** Arrow key → offset. `null` if it was not an arrow key. */
 export function arrowDelta(
   key: string,
   step: number,

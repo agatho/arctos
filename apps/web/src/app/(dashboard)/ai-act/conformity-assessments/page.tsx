@@ -1,12 +1,15 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AiConformityAssessment } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const RESULT_COLORS: Record<string, string> = {
   pass: "bg-green-100 text-green-900",
@@ -15,13 +18,14 @@ const RESULT_COLORS: Record<string, string> = {
   pending: "bg-gray-100 text-gray-700",
 };
 
-export default function AiConformityAssessmentsPage() {
+function AiConformityAssessmentsPageContent() {
   const t = useTranslations("aiAct");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const { data: rows = [], isPending: loading } = useQuery<
     AiConformityAssessment[]
   >({
@@ -54,7 +58,8 @@ export default function AiConformityAssessmentsPage() {
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <p className="font-medium">
-                  {a.assessmentCode} - {a.assessmentType}
+                  {a.assessmentCode} -{" "}
+                  {enumLabel(t, "values.assessmentType", a.assessmentType)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {a.assessorName ?? t("conformityList.selfAssessed")} |{" "}
@@ -68,10 +73,10 @@ export default function AiConformityAssessmentsPage() {
               <div className="flex gap-2">
                 {a.overallResult && (
                   <Badge className={RESULT_COLORS[a.overallResult] ?? ""}>
-                    {a.overallResult}
+                    {enumLabel(t, "values.overallResult", a.overallResult)}
                   </Badge>
                 )}
-                <Badge variant="outline">{a.status}</Badge>
+                <Badge variant="outline">{label("status", a.status)}</Badge>
               </div>
             </CardContent>
           </Card>
@@ -83,5 +88,14 @@ export default function AiConformityAssessmentsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AiConformityAssessmentsPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <AiConformityAssessmentsPageContent />
+    </ModuleGate>
   );
 }

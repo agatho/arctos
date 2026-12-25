@@ -1,23 +1,23 @@
 // GET /api/v1/isms/reviews/[id]/dashboard
 //
-// Management-Review-Cockpit (ISO 27001 Kap. 9.3): aggregiert die
-// 9.3.2-Pflicht-Inputs für den Review-Zeitraum aus den real
-// existierenden Datenquellen der Plattform:
+// Management review cockpit (ISO 27001 clause 9.3): aggregates the
+// 9.3.2 mandatory inputs for the review period from the data sources
+// that actually exist in the platform:
 //
-//   (a) previousActions      — Maßnahmen aus dem letzten completed Review
-//                              (management_review_item → work_item-Status)
-//   (b) risks                — Risiko-Lage (Status, neue/geschlossene im
-//                              Zeitraum, Top-Risiken, offene Risk-Acceptances)
-//   (c) findings             — Nichtkonformitäten offen/geschlossen/überfällig
-//   (d) audits               — abgeschlossene Audits im Zeitraum
-//   (e) controlEffectiveness — control_test-Aggregat (ToE-Ergebnis) im Zeitraum
-//   (f) incidents            — Security-Incidents im Zeitraum
-//   (g) documents            — überfällige Dokumenten-Reviews
-//   (h) kpis                 — KRI-Ampel-Status (rote KRIs im Detail)
+//   (a) previousActions      — actions from the last completed review
+//                              (management_review_item → work_item status)
+//   (b) risks                — risk situation (status, new/closed in the
+//                              period, top risks, open risk acceptances)
+//   (c) findings             — nonconformities open/closed/overdue
+//   (d) audits               — completed audits in the period
+//   (e) controlEffectiveness — control_test aggregate (ToE result) in the period
+//   (f) incidents            — security incidents in the period
+//   (g) documents            — overdue document reviews
+//   (h) kpis                 — KRI traffic-light status (red KRIs in detail)
 //
-// Zeitraum: ?from/&to-Override > period_start/period_end am Review >
-// seit letztem completed Review > 12 Monate (siehe lib/isms/review-period).
-// Alle Queries laufen parallel (Promise.all) und sind org-gescoped.
+// Period: ?from/&to override > period_start/period_end on the review >
+// since the last completed review > 12 months (see lib/isms/review-period).
+// All queries run in parallel (Promise.all) and are org-scoped.
 
 import {
   db,
@@ -104,8 +104,8 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Review not found" }, { status: 404 });
   }
 
-  // Letztes abgeschlossenes Review vor diesem — liefert (1) den
-  // Default-Zeitraumbeginn und (2) die Quelle für Input (a).
+  // Last completed review before this one — provides (1) the
+  // default period start and (2) the source for input (a).
   const prevRows = await db
     .select({
       id: managementReview.id,
@@ -139,8 +139,8 @@ export const GET = withErrorHandler(async function GET(
 
   const from = period.from;
   const to = period.to;
-  // date-typed Spalten (audit.actual_end, control_test.test_date,
-  // finding.remediation_due_date) vergleichen wir als YYYY-MM-DD-Strings.
+  // date-typed columns (audit.actual_end, control_test.test_date,
+  // finding.remediation_due_date) are compared as YYYY-MM-DD strings.
   const fromStr = toDateString(from);
   const toStr = toDateString(to);
   const todayStr = toDateString(new Date());
@@ -149,28 +149,28 @@ export const GET = withErrorHandler(async function GET(
   const count = sql<number>`count(*)::int`;
 
   const [
-    // (a) Maßnahmen aus dem letzten Review
+    // (a) Actions from the last review
     prevActionRows,
-    // (b) Risiko-Lage
+    // (b) Risk situation
     riskByStatusRows,
     riskNewRows,
     riskClosedRows,
     topRiskRows,
     acceptanceCountRows,
     acceptanceRows,
-    // (c) Findings / Nichtkonformitäten
+    // (c) Findings / nonconformities
     findingByStatusRows,
     findingClosedRows,
     findingOverdueRows,
     // (d) Audits
     auditRows,
-    // (e) Kontroll-Wirksamkeit
+    // (e) Control effectiveness
     controlTestRows,
     // (f) Incidents
     incidentBySeverityRows,
     incidentByStatusRows,
     recentIncidentRows,
-    // (g) Dokumente
+    // (g) Documents
     docOverdueCountRows,
     docOverdueRows,
     // (h) KPIs / KRIs
@@ -491,7 +491,7 @@ export const GET = withErrorHandler(async function GET(
             }
           : null,
         items: prevActionRows,
-        // Legacy-jsonb-Maßnahmen des Vorgänger-Reviews (Bestand vor 0369)
+        // Legacy jsonb actions of the previous review (data from before 0369)
         legacyActionItems: prevReview?.actionItems ?? null,
       },
       risks: {

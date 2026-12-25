@@ -10,7 +10,7 @@ import { problem, getRequestId } from "@/lib/api-errors";
 import { log } from "@/lib/logger";
 
 const previewSchema = z.object({
-  templateId: z.string().uuid(),
+  templateId: z.string().guid(),
   parameters: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -34,13 +34,14 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
   } catch (error) {
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079] Hier stand
-    // `error: error.message`. `reportGenerator.preview` liest Vorlage,
-    // Bindungen und Nutzdaten aus der Datenbank; was der Aufrufer bekam, war
-    // deshalb im Fehlerfall der Treibertext — gemessen am 2026-09-04 etwa
-    // `invalid input value for enum finding_status: "open"` oder
-    // `Key (org_id)=(…) is not present in table "organization".` Der volle
-    // Text steht im Log, die Antwort trägt die `requestId`.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079] This used to be
+    // `error: error.message`. `reportGenerator.preview` reads the template,
+    // bindings and payload data from the database; what the caller received
+    // in the error case was therefore the driver text — measured on
+    // 2026-09-04, for instance
+    // `invalid input value for enum finding_status: "open"` or
+    // `Key (org_id)=(…) is not present in table "organization".` The full
+    // text is in the log, the response carries the `requestId`.
     log.error("[reports/preview] preview generation failed", {
       templateId: body.templateId,
       error: error instanceof Error ? error.message : String(error),

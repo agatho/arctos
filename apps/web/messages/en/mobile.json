@@ -17,6 +17,18 @@
   },
   "notifications": {
     "title": "Recent Push Notifications",
-    "empty": "No push notifications yet"
+    "empty": "No push notifications yet",
+    "categories": {
+      "general": "General",
+      "task": "Task",
+      "risk": "Risk",
+      "incident": "Incident",
+      "approval": "Approval",
+      "deadline": "Deadline",
+      "alert": "Alert",
+      "reminder": "Reminder",
+      "security": "Security",
+      "system": "System"
+    }
   }
 }

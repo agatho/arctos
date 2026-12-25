@@ -1,17 +1,17 @@
 /// <reference lib="dom" />
 
 /**
- * SVG-Geometrie für jsdom.
+ * SVG geometry for jsdom.
  *
- * jsdom setzt das SVG-DOM nur strukturell um: `getBBox`, `getCTM`,
- * `createSVGPoint`, `createSVGTransform` und die `transform.baseVal`-Liste
- * fehlen vollständig. `diagram-js` braucht genau diese fünf, um Shapes zu
- * positionieren und den Viewport zu berechnen.
+ * jsdom implements the SVG DOM only structurally: `getBBox`, `getCTM`,
+ * `createSVGPoint`, `createSVGTransform` and the `transform.baseVal` list are
+ * missing entirely. `diagram-js` needs exactly these five to position shapes
+ * and compute the viewport.
  *
- * Diese Datei füllt sie so weit, dass ein Diagramm in jsdom aufgebaut und
- * geprüft werden kann. **Ehrliche Einordnung:** es ist eine Rechenhilfe, kein
- * Layout-Engine-Ersatz. Was hier *nicht* geprüft werden kann, steht am Ende der
- * Datei und im Messprotokoll.
+ * This file fills them in far enough that a diagram can be built and checked
+ * in jsdom. **Honest assessment:** it is a computation aid, not a
+ * replacement for a layout engine. What *cannot* be checked here is listed at
+ * the end of the file and in the measurement protocol.
  */
 
 interface MatrixLike {
@@ -125,7 +125,7 @@ const GEOMETRY_ATTRS = [
 
 let installed = false;
 
-/** Installiert die Polyfills einmalig im aktuellen jsdom-Fenster. */
+/** Installs the polyfills once in the current jsdom window. */
 export function installSvgPolyfills(): void {
   if (installed) {
     return;
@@ -228,11 +228,11 @@ export function installSvgPolyfills(): void {
         self.__transformList = list;
       }
 
-      // `diagram-js` schreibt das `transform`-Attribut an manchen Stellen direkt
-      // (`setCTM` in `Canvas.js`) statt über die Transformliste. Im Browser hält
-      // das SVG-DOM beides synchron; in jsdom muss die Liste deshalb aus dem
-      // Attribut nachgezogen werden — sonst meldet `canvas.zoom()` NaN bzw. den
-      // alten Wert.
+      // In some places `diagram-js` writes the `transform` attribute directly
+      // (`setCTM` in `Canvas.js`) instead of via the transform list. In the
+      // browser the SVG DOM keeps both in sync; in jsdom the list therefore
+      // has to be refreshed from the attribute — otherwise `canvas.zoom()`
+      // reports NaN or the old value.
       const current = self.getAttribute("transform");
       if (current !== (self.__transformAttr ?? null)) {
         self.__transformList._items = current
@@ -252,10 +252,10 @@ export function installSvgPolyfills(): void {
   };
 
   /**
-   * `getBBox` rechnet die Vereinigung der Geometrie aller Nachfahren aus.
+   * `getBBox` computes the union of the geometry of all descendants.
    *
-   * Reicht für `fit-viewport` und die Nullflächenprüfung; berücksichtigt
-   * *keine* Strichstärken, keine Schriftmetrik und keine Rotationen.
+   * Sufficient for `fit-viewport` and the zero-area check; takes *no* stroke
+   * widths, no font metrics and no rotations into account.
    */
   svgProto["getBBox"] = function (this: SVGElement): {
     x: number;
@@ -276,10 +276,11 @@ export function installSvgPolyfills(): void {
   };
 
   /**
-   * `clientWidth`/`clientHeight` sind in jsdom immer 0, weil es kein Layout gibt.
-   * `diagram-js` leitet daraus die Viewport-Größe ab (`Canvas.getSize()`), und
-   * eine Größe von 0 macht jede Zoomrechnung zu NaN. Hier wird deshalb die
-   * Inline-Breite/-Höhe des Elements als Layoutgröße gelesen.
+   * `clientWidth`/`clientHeight` are always 0 in jsdom, because there is no
+   * layout. `diagram-js` derives the viewport size from them
+   * (`Canvas.getSize()`), and a size of 0 turns every zoom computation into
+   * NaN. That is why the element's inline width/height is read as the layout
+   * size here.
    */
   for (const property of ["clientWidth", "clientHeight"] as const) {
     Object.defineProperty(HTMLElement.prototype, property, {
@@ -316,7 +317,7 @@ export function installSvgPolyfills(): void {
   };
 }
 
-/** Liest `matrix(...)`, `translate(...)`, `scale(...)` und `rotate(...)`. */
+/** Reads `matrix(...)`, `translate(...)`, `scale(...)` and `rotate(...)`. */
 function parseTransformAttribute(value: string): FakeTransform[] {
   const items: FakeTransform[] = [];
   const pattern = /(matrix|translate|scale|rotate)\s*\(([^)]*)\)/g;
@@ -350,7 +351,7 @@ function parseTransformAttribute(value: string): FakeTransform[] {
 }
 
 function matrixOf(node: SVGElement): FakeMatrix {
-  // Zugriff über den Getter, damit ein direkt gesetztes Attribut eingelesen wird.
+  // Access via the getter, so that a directly set attribute is read in.
   void (node as unknown as { transform: unknown }).transform;
   const list = (node as SVGElement & { __transformList?: TransformList })
     .__transformList;
@@ -471,7 +472,7 @@ function localBox(node: Element): Box | null {
   return null;
 }
 
-/** Grobe Hülle eines Pfads: alle Zahlenpaare des `d`-Attributs. */
+/** Rough hull of a path: all number pairs of the `d` attribute. */
 function pathBox(d: string): Box | null {
   const numbers = d.match(/-?\d+(\.\d+)?/g);
   if (!numbers || numbers.length < 2) {
@@ -500,14 +501,14 @@ function pathBox(d: string): Box | null {
 }
 
 /**
- * `CSS.escape` fehlt in jsdom.
+ * `CSS.escape` is missing in jsdom.
  *
- * `diagram-js` benutzt es beim Aufbau von Palette und Kontextmenü, um den
- * Gruppennamen in einen Selektor zu setzen (`[data-group=…]`). Ohne die
- * Funktion bricht der Aufbau ab — und zwar in einem Ereignis-Zuhörer, also
- * ohne dass ein Test es als Fehler sähe: die Palette wäre einfach leer. Eine
- * Lücke der Prüfumgebung, nicht des Produktivcodes; deshalb steht der Ersatz
- * hier bei den übrigen jsdom-Ersatzteilen und nicht in `src/`.
+ * `diagram-js` uses it when building the palette and context menu, to put
+ * the group name into a selector (`[data-group=…]`). Without the function the
+ * build aborts — and it does so in an event listener, i.e. without any test
+ * seeing it as an error: the palette would simply be empty. A gap in the test
+ * environment, not in the production code; that is why the substitute lives
+ * here with the other jsdom substitutes and not in `src/`.
  */
 export function installCssEscape(): void {
   const scope = globalThis as unknown as {
@@ -520,25 +521,26 @@ export function installCssEscape(): void {
 }
 
 /**
- * Was jsdom **nicht** prüfen kann (bewusst hier dokumentiert, damit es im
- * Messprotokoll nicht untergeht):
+ * What jsdom **cannot** check (deliberately documented here so that it does
+ * not get lost in the measurement protocol):
  *
- * - **Schriftmetrik.** Es gibt keine Schriftarten; `getComputedTextLength()`
- *   existiert nicht. Der Zeilenumbruch wird deshalb gegen die eigene
- *   Breitenschätzung geprüft, nicht gegen echtes Rendering.
- * - **Farbkontrast.** `axe-core` schaltet `color-contrast` in jsdom selbst ab,
- *   weil es die tatsächlichen Farben nicht berechnen kann. Kontrastregeln
- *   (Plan §4.4) brauchen einen echten Browser.
- * - **Fokus-Sichtbarkeit** und die Frage, ob ein Element im Viewport liegt.
- * - **Screenreader-Ausgabe.** Dass eine Live-Region existiert und ihren Text
- *   ändert, ist prüfbar; dass sie vorgelesen wird, nicht.
- * - **Pixelvergleich.** Es gibt kein Rasterbild. Formen werden über Attribute
- *   und Pfaddaten geprüft, nicht über ein Bild.
+ * - **Font metrics.** There are no fonts; `getComputedTextLength()` does not
+ *   exist. Line wrapping is therefore checked against our own width
+ *   estimate, not against real rendering.
+ * - **Colour contrast.** `axe-core` switches `color-contrast` off itself in
+ *   jsdom, because it cannot compute the actual colours. Contrast rules
+ *   (plan §4.4) need a real browser.
+ * - **Focus visibility** and the question of whether an element is in the
+ *   viewport.
+ * - **Screen reader output.** That a live region exists and changes its text
+ *   is checkable; that it is read aloud is not.
+ * - **Pixel comparison.** There is no raster image. Shapes are checked via
+ *   attributes and path data, not via an image.
  */
 export const JSDOM_LIMITATIONS: readonly string[] = [
-  "Schriftmetrik (getComputedTextLength) — Umbruch nur gegen die eigene Schätzung prüfbar",
-  "Farbkontrast — axe-core deaktiviert color-contrast in jsdom",
-  "Fokus-Sichtbarkeit und Viewport-Lage",
-  "tatsächliche Screenreader-Ausgabe",
-  "Pixel-/Bildvergleich",
+  "font metrics (getComputedTextLength) — wrapping is only checkable against our own estimate",
+  "colour contrast — axe-core disables color-contrast in jsdom",
+  "focus visibility and viewport position",
+  "actual screen reader output",
+  "pixel / image comparison",
 ];

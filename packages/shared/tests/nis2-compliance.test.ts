@@ -14,13 +14,13 @@ import {
   type NIS2RequirementResult,
 } from "../src/nis2-compliance";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] `arr[i]` is `T | undefined` under `noUncheckedIndexedAccess`.
+// In a test a missing element is not an edge case to be pushed away with `!`,
+// but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -198,7 +198,6 @@ describe("computeCertReadinessScore", () => {
       { length: 10 },
       (_, i) => ({
         id: `check_${i}`,
-        labelDE: `Pruefung ${i}`,
         labelEN: `Check ${i}`,
         category: "test",
         passed: true,
@@ -215,7 +214,6 @@ describe("computeCertReadinessScore", () => {
       { length: 10 },
       (_, i) => ({
         id: `check_${i}`,
-        labelDE: `Pruefung ${i}`,
         labelEN: `Check ${i}`,
         category: "test",
         passed: false,
@@ -228,10 +226,10 @@ describe("computeCertReadinessScore", () => {
 
   it("returns correct percentage for mixed results", () => {
     const checks: CertReadinessCheckResult[] = [
-      { id: "c1", labelDE: "P1", labelEN: "C1", category: "a", passed: true },
-      { id: "c2", labelDE: "P2", labelEN: "C2", category: "a", passed: true },
-      { id: "c3", labelDE: "P3", labelEN: "C3", category: "a", passed: false },
-      { id: "c4", labelDE: "P4", labelEN: "C4", category: "a", passed: true },
+      { id: "c1", labelEN: "C1", category: "a", passed: true },
+      { id: "c2", labelEN: "C2", category: "a", passed: true },
+      { id: "c3", labelEN: "C3", category: "a", passed: false },
+      { id: "c4", labelEN: "C4", category: "a", passed: true },
     ];
     const result = computeCertReadinessScore(checks);
     expect(result.score).toBe(75);
@@ -243,14 +241,12 @@ describe("computeCertReadinessScore", () => {
     const checks: CertReadinessCheckResult[] = [
       {
         id: "soa_complete",
-        labelDE: "SoA",
         labelEN: "SoA",
         category: "doc",
         passed: false,
       },
       {
         id: "mgmt_review",
-        labelDE: "Review",
         labelEN: "Review",
         category: "gov",
         passed: true,
@@ -313,7 +309,6 @@ describe("NIS2_ART21_REQUIREMENTS", () => {
       expect(req.id).toBeTruthy();
       expect(req.article).toBeTruthy();
       expect(req.chapter).toBeTruthy();
-      expect(req.nameDE).toBeTruthy();
       expect(req.nameEN).toBeTruthy();
       expect(req.isoMapping.length).toBeGreaterThan(0);
       expect(req.weight).toBeGreaterThan(0);

@@ -1,14 +1,14 @@
-// ARCTOS-FULL-2026-08-31 · WP8 · S07-14 (zugleich S02-07)
+// ARCTOS-FULL-2026-08-31 · WP8 · S07-14 (also S02-07)
 //
-// Abnahmekriterium des Pakets: „Massenexport ohne die geforderte Rolle →
-// 403; über Limit → abgelehnt."
+// Acceptance criterion of the package: "Bulk export without the required
+// role → 403; over the limit → rejected."
 //
-// `decideBulkExport()` selbst ist in packages/auth getestet, die
-// Freigabe-Mechanik in packages/db/tests/integration/gdpr-privacy.test.ts.
-// Was hier geprüft wird, ist die VERDRAHTUNG in der Route — genau die
-// Stelle, an der der Befund lag: der Guard existierte nicht, die Route
-// lief unter `withAuth()` ohne Rollenliste, und die Protokollierung
-// steckte in einem `catch`, das den Export trotzdem auslieferte.
+// `decideBulkExport()` itself is tested in packages/auth, the approval
+// mechanism in packages/db/tests/integration/gdpr-privacy.test.ts.
+// What is checked here is the WIRING in the route — exactly the place
+// where the finding lay: the guard did not exist, the route ran under
+// `withAuth()` without a role list, and the logging sat in a `catch` that
+// delivered the export anyway.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -26,6 +26,11 @@ vi.mock("@/lib/api", () => ({
 
 vi.mock("@grc/db", () => ({
   db: { execute: (...a: unknown[]) => executeMock(...a) },
+}));
+
+// [OP-497] The route resolves the output language; no DB lookup here.
+vi.mock("@/lib/output-locale", () => ({
+  resolveOutputLocale: async () => "de",
 }));
 
 vi.mock("@/lib/import-export/export-engine", () => ({
@@ -118,14 +123,14 @@ describe("S07-14 — POST /api/v1/export/bulk", () => {
     );
     expect(res.status).toBe(200);
     expect(logExportMock).toHaveBeenCalledTimes(1);
-    // Das PII-Kennzeichen wird nicht mehr aus einer Literalliste geraten.
+    // The PII flag is no longer guessed from a literal list.
     expect(logExportMock.mock.calls[0]![0].containsPersonalData).toBe(true);
   });
 
   it("does not deliver an export it could not record", async () => {
-    // Vorher: `try { insert } catch (logErr) { console.error }` — der
-    // Export gelang auch ohne Nachweis. Das ist der klassische
-    // Insider-Exfiltrationspfad.
+    // Before: `try { insert } catch (logErr) { console.error }` — the
+    // export succeeded even without a record. That is the classic
+    // insider exfiltration path.
     withAuthMock.mockResolvedValue({ ...CTX, roles: ["compliance_officer"] });
     logExportMock.mockRejectedValue(new ExportNotLoggedErrorStub("no log"));
     const { POST } = await import("@/app/api/v1/export/bulk/route");

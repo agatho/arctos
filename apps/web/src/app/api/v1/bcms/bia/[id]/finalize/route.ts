@@ -1,11 +1,11 @@
 // POST /api/v1/bcms/bia/[id]/finalize
 //
-// Sprint 2.1: BIA-Finalize-Endpoint.
-// - Hart: Gate B2 muss bestanden sein (Coverage >= 80%)
-// - Transition: in_progress -> review (NICHT approved; Approval ist
-//   separater Step durch BCM-Manager)
-// - Markiert alle bia_process_impacts mit priorityRanking <= 3 automatisch
-//   als isEssential=true (wenn noch nicht gesetzt)
+// Sprint 2.1: BIA finalize endpoint.
+// - Hard: gate B2 must be passed (coverage >= 80%)
+// - Transition: in_progress -> review (NOT approved; approval is a
+//   separate step by the BCM manager)
+// - Automatically marks all bia_process_impacts with priorityRanking <= 3
+//   as isEssential=true (if not yet set)
 
 import { db, biaAssessment, biaProcessImpact, essentialProcess } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -39,17 +39,19 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "BIA not found" }, { status: 404 });
   }
   if (bia.status !== "in_progress") {
-    const msg = `BIA status '${bia.status}' — finalize nur von 'in_progress' möglich`;
+    const msg = `BIA status '${bia.status}' — finalize is only possible from 'in_progress'`;
     return Response.json(
       {
         error: msg,
+        // [OP-532] The page shows the catalogue sentence of this code.
+        detailCode: "status_precondition",
         fieldErrors: { status: [msg] },
       },
       { status: 422 },
     );
   }
 
-  // Coverage-Stats
+  // Coverage stats
   const [{ total }] = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(biaProcessImpact)
@@ -97,7 +99,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Auto-Essential: alle mit priorityRanking <= 3 aber noch nicht isEssential
+  // Auto-essential: all with priorityRanking <= 3 but not yet isEssential
   const autoEssentialImpacts = await db
     .select({ id: biaProcessImpact.id, processId: biaProcessImpact.processId })
     .from(biaProcessImpact)
@@ -123,7 +125,7 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // Essential-Process-Records erzeugen (wenn noch nicht vorhanden)
+  // Create essential process records (if not yet present)
   const allEssentialImpacts = await db
     .select({
       processId: biaProcessImpact.processId,
@@ -151,14 +153,14 @@ export const POST = withErrorHandler(async function POST(
   const candidateEssentialProcesses = allEssentialImpacts.filter(
     (i) => !existingProcessSet.has(i.processId),
   );
-  // [ARCTOS-FULL-2026-08-31 / Restarbeiten]
-  // `essential_process.mtpd_hours` und `.rto_hours` sind NOT NULL, in
-  // `bia_process_impact` sind beide nullable. Der Insert liess sie schlicht
-  // weg — jedes /finalize mit mindestens einem neuen essenziellen Prozess
-  // brach mit einer NOT-NULL-Verletzung ab und rollte die Statustransition
-  // mit zurueck. Impacts ohne beide Werte koennen keinen gueltigen
-  // Essential-Process-Datensatz ergeben; sie werden uebersprungen und in der
-  // Antwort ausgewiesen, statt mit einer erfundenen 0 gespeichert zu werden.
+  // [ARCTOS-FULL-2026-08-31 / Remaining work]
+  // `essential_process.mtpd_hours` and `.rto_hours` are NOT NULL, in
+  // `bia_process_impact` both are nullable. The insert simply left them
+  // out — every /finalize with at least one new essential process aborted
+  // with a NOT NULL violation and rolled back the status transition along
+  // with it. Impacts without both values cannot yield a valid essential
+  // process record; they are skipped and reported in the response instead
+  // of being stored with an invented 0.
   const newEssentialProcesses = candidateEssentialProcesses.filter(
     (i) => i.mtpdHours != null && i.rtoHours != null,
   );
@@ -182,11 +184,11 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // Transition auf 'review' + BIA→Asset cascade in derselben tx —
-  // damit ein Cascade-Crash die Status-Transition rollback'd. Der
-  // Cascade re-läuft bei /finalize, damit nachträglich gesetzte
-  // priorityRanking-Werte (zwischen /start und /finalize) auch in
-  // asset_classification landen. #WAVE21-MAR-P2-03.
+  // Transition to 'review' + BIA→asset cascade in the same tx — so that
+  // a cascade crash rolls back the status transition. The cascade re-runs
+  // on /finalize so that priorityRanking values set later (between /start
+  // and /finalize) also end up in asset_classification.
+  // #WAVE21-MAR-P2-03.
   const { updated, cascade } = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
       .update(biaAssessment)
@@ -214,13 +216,13 @@ export const POST = withErrorHandler(async function POST(
       previousStatus: "in_progress",
       autoMarkedEssential: autoEssentialCount,
       essentialProcessesCreated: essentialsCreated,
-      // Impacts, die als essenziell markiert sind, aber MTPD oder RTO nicht
-      // tragen — sie ergeben keinen gueltigen essential_process-Datensatz.
+      // Impacts that are marked as essential but carry no MTPD or RTO —
+      // they do not yield a valid essential_process record.
       essentialProcessesSkippedMissingRecoveryTimes:
         essentialsSkippedMissingRecoveryTimes,
       coverageStats,
       cascade,
-      blockers, // Warnings falls vorhanden
+      blockers, // Warnings if present
       nextSteps: [
         {
           step: "approve",

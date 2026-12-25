@@ -29,7 +29,7 @@
 // without an auth guard) — it does not abort the rest of the run because
 // every route gets its own `it`.
 //
-// Context: docs/STATUS.md P1 "~150 mutating Endpoints ohne RBAC-Test" and
+// Context: docs/STATUS.md P1 "~150 mutating endpoints without an RBAC test" and
 // docs/security/lod-coverage.md ("Anonymous mutating endpoints").
 
 import { describe, it, expect, vi } from "vitest";
@@ -156,14 +156,14 @@ type MutatingMethod = (typeof MUTATING_METHODS)[number];
 type HttpMethod = (typeof ALL_METHODS)[number];
 
 // Vite glob — lazy imports of every route.ts file
-// [ARCTOS-FULL-2026-08-31 · OP-167] Kein Typargument an `import.meta.glob`.
+// [ARCTOS-FULL-2026-08-31 · OP-167] No type argument to `import.meta.glob`.
 //
-// Next 16.3 bringt eine eigene Deklaration von `import.meta.glob` mit, die
-// KEIN Typargument nimmt; Vites Deklaration nimmt eines. Wer eines übergibt,
-// bekommt unter 16.3 `TS2558: Expected 0 type arguments, but got 1` und
-// darunter eine Kaskade von `unknown`. Die Form unten ist unter beiden
-// Deklarationen gültig und sagt dasselbe: ein Verzeichnis von Pfaden auf
-// Lader, die ein Modulobjekt liefern.
+// Next 16.3 ships its own declaration of `import.meta.glob` that takes NO
+// type argument; Vite's declaration takes one. Passing one gets you
+// `TS2558: Expected 0 type arguments, but got 1` under 16.3, and beneath it
+// a cascade of `unknown`. The form below is valid under both declarations
+// and says the same thing: a map from paths to loaders that return a module
+// object.
 const routeModules = import.meta.glob("../../app/api/**/route.ts") as Record<
   string,
   () => Promise<Record<string, unknown>>
@@ -184,10 +184,10 @@ interface AllowlistEntry {
    * multipart/form-data). Only for routes whose anonymity is otherwise
    * verified — never use this to hide a missing auth guard.
    */
-  // [Welle 4b-7 · OP-079] Seit dem SAML-ACS-Fix setzt KEIN Eintrag mehr
-  // dieses Feld: kein Handler wirft noch statt zu antworten. Die Mechanik
-  // bleibt stehen, damit ein künftiger Fall sich begründen MUSS, statt
-  // stillschweigend als Wurf durchzugehen.
+  // [Wave 4b-7 · OP-079] Since the SAML ACS fix, NO entry sets this field
+  // any more: no handler still throws instead of answering. The mechanism
+  // stays in place so that a future case MUST justify itself instead of
+  // silently passing as a throw.
   allowThrow?: boolean;
   /**
    * [WP11 · S11-02] The route must not touch the database at all. Used for the
@@ -223,12 +223,12 @@ const PUBLIC_ALLOWLIST: Record<string, AllowlistEntry> = {
     methods: ["POST"],
     statuses: [302, 400, 404, 422],
     reason: "SSO callback; validated via SAML assertion, not session",
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079] `allowThrow: true` ist
-    // hier weg. Die Ausnahme deckte einen echten Befund: der Handler rief
-    // `await req.formData()` ungeschuetzt auf und warf bei jedem anderen
-    // Content-Type. Der Handler antwortet jetzt mit 400 — die Nachsicht wird
-    // nicht mehr gebraucht, und ohne sie faellt dieser Test, falls sie es
-    // wieder wuerde.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079] `allowThrow: true` is
+    // gone here. The exception covered a real finding: the handler called
+    // `await req.formData()` unguarded and threw on every other
+    // Content-Type. The handler now answers 400 — the leniency is no longer
+    // needed, and without it this test fails should it ever become needed
+    // again.
   },
   // Credential page for invitees and approved accounts: the holder has no
   // session yet. The single-use token in the body is the credential and is
@@ -294,6 +294,14 @@ const PUBLIC_ALLOWLIST: Record<string, AllowlistEntry> = {
     methods: ["GET", "POST"],
     statuses: [200, 400, 404, 422, 429],
     reason: "Whistleblower intake; anonymity is a legal requirement",
+  },
+  // [OP-357] BI report share link: the opaque token (and the link's
+  // password, if one is set) is the credential; the visitor has no account.
+  "/api/v1/portal/bi-share/[token]": {
+    methods: ["POST"],
+    statuses: [400, 401, 404, 410],
+    reason:
+      "BI report share link; path token (plus optional password) is the credential",
   },
   "/api/v1/portal/mailbox/[token]": {
     methods: ["POST"],

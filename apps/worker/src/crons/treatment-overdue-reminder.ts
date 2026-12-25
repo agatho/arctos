@@ -73,6 +73,13 @@ export const processTreatmentOverdueReminders = withCronInstrumentation(
             channel: "both" as const,
             templateKey: "treatment_overdue_reminder",
             templateData: {
+              bodyKey: "treatment_overdue_reminder",
+              bodyParams: {
+                treatmentLabel,
+                riskTitle: treatment.riskTitle ?? "—",
+                days: daysOverdue,
+                dueDate: treatment.dueDate ?? "",
+              },
               treatmentDescription: treatment.description,
               riskTitle: treatment.riskTitle,
               dueDate: treatment.dueDate,

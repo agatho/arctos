@@ -62,7 +62,7 @@ export const cciDepartmentsQuerySchema = z.object({
 // ──────────── Cache Invalidation ────────────
 
 export const cacheInvalidateSchema = z.object({
-  orgId: z.string().uuid().optional(),
+  orgId: z.string().guid().optional(),
   dashboardType: z.string().max(100).optional(),
 });
 
@@ -73,14 +73,15 @@ export const cciTrendSchema = z.enum(["up", "down", "stable"]);
 // ──────────── Snapshot (for API response validation) ────────────
 
 export const cciSnapshotSchema = z.object({
-  id: z.string().uuid(),
-  orgId: z.string().uuid(),
-  orgEntityId: z.string().uuid().nullable().optional(),
+  id: z.string().guid(),
+  orgId: z.string().guid(),
+  orgEntityId: z.string().guid().nullable().optional(),
   period: cciPeriodSchema,
   overallScore: z.number().min(0).max(100),
-  factorScores: z.record(z.number().min(0).max(100)),
-  factorWeights: z.record(z.number().min(0).max(1)),
+  factorScores: z.record(z.string(), z.number().min(0).max(100)),
+  factorWeights: z.record(z.string(), z.number().min(0).max(1)),
   rawMetrics: z.record(
+    z.string(),
     z.object({
       total: z.number().int().min(0),
       successful: z.number().int().min(0),

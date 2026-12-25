@@ -66,7 +66,7 @@ export function parseQueryParams<T extends z.ZodTypeAny>(
 export const searchQueryParam = z.string().trim().min(1).max(200).optional();
 
 /** UUID filter. */
-export const uuidQueryParam = z.string().uuid().optional();
+export const uuidQueryParam = z.string().guid().optional();
 
 /** ISO date (YYYY-MM-DD) filter. */
 export const dateQueryParam = z
@@ -130,40 +130,40 @@ export function csvListQueryParam(
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-116 / S04-09]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-116 / S04-09]
 // ─────────────────────────────────────────────────────────────────────────
 //
-// Der Kopf dieser Datei nennt als Defekt „ein Filterwert wird als
-// `string | null` gelesen, mit `as SomeEnum` gecastet und an den Query-Builder
-// gereicht". Der Enum-Teil davon ist seit Welle 4b-3 abgetragen
-// (`isEnumValue` gegen `column.enumValues`, fünf Routen). Der UUID-Teil war es
-// nicht: nachgemessen am 2026-09-04 über alle 1.372 Routendateien flossen
-// zwölf Abfrageparameter in acht Dateien ungeprüft in einen Vergleich gegen
-// eine `uuid`-Spalte.
+// The head of this file names as the defect "a filter value is read as
+// `string | null`, cast with `as SomeEnum` and handed to the query builder".
+// The enum part of that has been cleared since Wave 4b-3
+// (`isEnumValue` against `column.enumValues`, five routes). The UUID part was
+// not: re-measured on 2026-09-04 across all 1,372 route files, twelve query
+// parameters in eight files flowed unchecked into a comparison against a
+// `uuid` column.
 //
-//     select 1 from eam_keyword where id = 'nicht-uuid';
-//     ERROR:  invalid input syntax for type uuid: "nicht-uuid"
+//     select 1 from eam_keyword where id = 'not-a-uuid';
+//     ERROR:  invalid input syntax for type uuid: "not-a-uuid"
 //
-// Seit dieser Welle macht `withErrorHandler` daraus kein 500 mehr, sondern ein
-// 422 — aber ohne zu sagen, WELCHER Parameter gemeint war, weil Postgres das
-// nicht weiss. Diese Prüfung sagt es, bevor die Abfrage überhaupt losgeht.
+// Since this wave `withErrorHandler` no longer turns that into a 500 but a
+// 422 — but without saying WHICH parameter was meant, because Postgres does
+// not know. This check says it before the query even starts.
 //
-// Absichtlich eine Regex und kein `z.string().uuid()`: die Aufrufstellen sind
-// Einzeilerprüfungen mitten im Handler, kein Schemaobjekt, und ein zweites
-// zod-Objekt pro Parameter wäre hier nur Zeremonie.
+// Deliberately a regex and not `z.string().uuid()`: the call sites are
+// one-line checks in the middle of the handler, not a schema object, and a
+// second zod object per parameter would be mere ceremony here.
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** True, wenn der Wert als `uuid` an Postgres gehen darf. */
+/** True if the value may be sent to Postgres as a `uuid`. */
 export function isUuidParam(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
 /**
- * 422 in RFC-7807-Form für einen Abfrageparameter, der eine UUID sein müsste.
- * Der Name des Parameters steht in `errors[0].path` — genau die Angabe, die
- * ein aus dem Treiber hochgereichter 22P02 nicht liefern kann.
+ * 422 in RFC 7807 form for a query parameter that ought to be a UUID.
+ * The parameter's name is in `errors[0].path` — exactly the information that
+ * a 22P02 passed up from the driver cannot provide.
  */
 export function invalidUuidParam(req: Request, name: string): Response {
   return problem.validation({
@@ -174,37 +174,36 @@ export function invalidUuidParam(req: Request, name: string): Response {
   });
 }
 
-// ─── Datumsparameter ─────────────────────────────────────────────────
+// ─── Date parameters ─────────────────────────────────────────────────
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-116 / S04-09]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-116 / S04-09]
 //
-// Der zweite ungeprüfte Fluss, den die Nachmessung vom 2026-09-04 gefunden
-// hat, und der einzige, den `withErrorHandler` NICHT auffängt: ein roher
-// Abfrageparameter in `new Date(…)`, das Ergebnis als Vergleichsgrenze.
-// `new Date("garbage")` wirft nicht, es ergibt `Invalid Date`; erst der
-// Treiber stolpert darüber, und zwar mit einem `RangeError`, nicht mit einem
-// SQLSTATE. Gemessen am 2026-09-04 über den `postgres`-Treiber des
-// Repositories:
+// The second unchecked flow the re-measurement of 2026-09-04 found, and the
+// only one that `withErrorHandler` does NOT catch: a raw query parameter in
+// `new Date(…)`, the result used as a comparison bound.
+// `new Date("garbage")` does not throw, it yields `Invalid Date`; only the
+// driver trips over it, and with a `RangeError`, not with an SQLSTATE.
+// Measured on 2026-09-04 via the repository's `postgres` driver:
 //
 //     sql`… where created_at >= ${new Date("garbage")}`
-//     → RangeError: Invalid time value   (kein `code`)
+//     → RangeError: Invalid time value   (no `code`)
 //
-// Ohne SQLSTATE greift im Wickel weder die 22er- noch die 23er-Zuordnung: der
-// Aufruf endet als **500**. Ein Tippfehler in einem Datumsfilter macht damit
-// aus einer Liste einen Serverfehler.
+// Without an SQLSTATE neither the 22-class nor the 23-class mapping in the
+// wrapper applies: the call ends as a **500**. A typo in a date filter thus
+// turns a list into a server error.
 //
-// Zwei Routen im selben Repository machen es richtig und beweisen, dass die
-// Prüfung bekannt ist: `calendar` und `compliance/calendar` verwerfen ein
-// `Number.isNaN(d.getTime())` mit 422. Diese Helfer sind dieselbe Prüfung,
-// einmal benannt.
+// Two routes in the same repository do it right and prove that the check is
+// known: `calendar` and `compliance/calendar` reject a
+// `Number.isNaN(d.getTime())` with 422. These helpers are the same check,
+// named once.
 
-/** Wandelt einen Abfrageparameter in ein `Date` — oder in `null`. */
+/** Converts a query parameter into a `Date` — or into `null`. */
 export function toDateParam(value: string): Date | null {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** 422 in RFC-7807-Form für einen Datumsparameter, der nicht lesbar ist. */
+/** 422 in RFC 7807 form for a date parameter that cannot be parsed. */
 export function invalidDateParam(req: Request, name: string): Response {
   return problem.validation({
     requestId: getRequestId(req),

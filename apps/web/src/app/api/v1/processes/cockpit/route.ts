@@ -10,8 +10,8 @@ import { withAuth, withReadContext } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform aus der
-// SELECT-Liste benannt statt `any`.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape named from the
+// SELECT list instead of `any`.
 type CockpitRow = Record<string, unknown>;
 
 export const GET = withErrorHandler(async function GET(req: Request) {

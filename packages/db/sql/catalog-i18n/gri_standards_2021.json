@@ -1,0 +1,175 @@
+{
+  "source": "gri_standards_2021",
+  "entries": [
+    {
+      "code": "GRI 1",
+      "name_de": "Grundlagen 2021",
+      "description_de": "Zweck, System der Standards, zentrale Konzepte und Anforderungen."
+    },
+    {
+      "code": "GRI 2",
+      "name_de": "Allgemeine Angaben 2021",
+      "description_de": "Organisationsprofil, Governance, Strategie und Einbindung von Stakeholdern."
+    },
+    {
+      "code": "GRI 3",
+      "name_de": "Wesentliche Themen 2021",
+      "description_de": "Verfahren zur Bestimmung der wesentlichen Themen und Liste der wesentlichen Themen."
+    },
+    {
+      "code": "GRI 201",
+      "name_de": "Wirtschaftliche Leistung",
+      "description_de": "Unmittelbar erzeugter und ausgeschütteter wirtschaftlicher Wert."
+    },
+    {
+      "code": "GRI 202",
+      "name_de": "Marktpräsenz",
+      "description_de": "Verhältnis des Standardeintrittsgehalts zum lokalen Mindestlohn und Anteil der aus der lokalen Gemeinschaft stammenden Führungskräfte."
+    },
+    {
+      "code": "GRI 203",
+      "name_de": "Indirekte wirtschaftliche Auswirkungen",
+      "description_de": "Erhebliche indirekte wirtschaftliche Auswirkungen."
+    },
+    {
+      "code": "GRI 204",
+      "name_de": "Beschaffungspraktiken",
+      "description_de": "Anteil der Ausgaben für lokale Lieferanten."
+    },
+    {
+      "code": "GRI 205",
+      "name_de": "Korruptionsbekämpfung",
+      "description_de": "Auf Korruptionsrisiken geprüfte Betriebsstätten."
+    },
+    {
+      "code": "GRI 206",
+      "name_de": "Wettbewerbswidriges Verhalten",
+      "description_de": "Rechtsverfahren wegen wettbewerbswidrigen Verhaltens."
+    },
+    {
+      "code": "GRI 207",
+      "name_de": "Steuern",
+      "description_de": "Steuerstrategie, steuerliche Governance, Einbindung von Stakeholdern und länderbezogene Berichterstattung."
+    },
+    {
+      "code": "GRI 301",
+      "name_de": "Materialien",
+      "description_de": "Eingesetzte Materialien nach Gewicht oder Volumen sowie recycelte Ausgangsstoffe."
+    },
+    {
+      "code": "GRI 302",
+      "name_de": "Energie",
+      "description_de": "Energieverbrauch, Energieintensität und Verringerung des Energieverbrauchs."
+    },
+    {
+      "code": "GRI 303",
+      "name_de": "Wasser und Abwasser",
+      "description_de": "Wasserentnahme, Wasserverbrauch und Wasserrückführung."
+    },
+    {
+      "code": "GRI 304",
+      "name_de": "Biodiversität",
+      "description_de": "Betriebsstandorte in Schutzgebieten und erhebliche Auswirkungen auf die Biodiversität."
+    },
+    {
+      "code": "GRI 305",
+      "name_de": "Emissionen",
+      "description_de": "Direkte (Scope 1), indirekte (Scope 2) und sonstige indirekte (Scope 3) THG-Emissionen."
+    },
+    {
+      "code": "GRI 306",
+      "name_de": "Abfall",
+      "description_de": "Abfallaufkommen und erhebliche abfallbezogene Auswirkungen."
+    },
+    {
+      "code": "GRI 308",
+      "name_de": "Umweltbewertung der Lieferanten",
+      "description_de": "Anhand von Umweltkriterien überprüfte neue Lieferanten."
+    },
+    {
+      "code": "GRI 401",
+      "name_de": "Beschäftigung",
+      "description_de": "Neu eingestellte Mitarbeitende, Fluktuation und betriebliche Leistungen."
+    },
+    {
+      "code": "GRI 402",
+      "name_de": "Arbeitnehmer-Arbeitgeber-Beziehungen",
+      "description_de": "Mindestmitteilungsfristen bei betrieblichen Veränderungen."
+    },
+    {
+      "code": "GRI 403",
+      "name_de": "Arbeitssicherheit und Gesundheitsschutz",
+      "description_de": "Arbeitsbedingte Verletzungen und Erkrankungen sowie Gefährdungsermittlung."
+    },
+    {
+      "code": "GRI 404",
+      "name_de": "Aus- und Weiterbildung",
+      "description_de": "Durchschnittliche Stundenzahl für Aus- und Weiterbildung und Programme zur Kompetenzentwicklung."
+    },
+    {
+      "code": "GRI 405",
+      "name_de": "Diversität und Chancengleichheit",
+      "description_de": "Diversität in Kontrollorganen und unter den Mitarbeitenden."
+    },
+    {
+      "code": "GRI 406",
+      "name_de": "Nichtdiskriminierung",
+      "description_de": "Diskriminierungsvorfälle und ergriffene Abhilfemaßnahmen."
+    },
+    {
+      "code": "GRI 407",
+      "name_de": "Vereinigungsfreiheit",
+      "description_de": "Betriebsstätten, an denen das Recht auf Vereinigungsfreiheit gefährdet sein könnte."
+    },
+    {
+      "code": "GRI 408",
+      "name_de": "Kinderarbeit",
+      "description_de": "Betriebsstätten und Lieferanten mit erheblichem Risiko für Kinderarbeit."
+    },
+    {
+      "code": "GRI 409",
+      "name_de": "Zwangs- oder Pflichtarbeit",
+      "description_de": "Betriebsstätten und Lieferanten mit erheblichem Risiko für Zwangsarbeit."
+    },
+    {
+      "code": "GRI 410",
+      "name_de": "Sicherheitspraktiken",
+      "description_de": "In Menschenrechtspolitik geschultes Sicherheitspersonal."
+    },
+    {
+      "code": "GRI 411",
+      "name_de": "Rechte der indigenen Völker",
+      "description_de": "Vorfälle, in denen Rechte indigener Völker verletzt wurden."
+    },
+    {
+      "code": "GRI 413",
+      "name_de": "Lokale Gemeinschaften",
+      "description_de": "Betriebsstätten mit Einbindung der lokalen Gemeinschaften."
+    },
+    {
+      "code": "GRI 414",
+      "name_de": "Soziale Bewertung der Lieferanten",
+      "description_de": "Anhand sozialer Kriterien überprüfte neue Lieferanten."
+    },
+    {
+      "code": "GRI 415",
+      "name_de": "Politische Einflussnahme",
+      "description_de": "Parteispenden und politische Zuwendungen."
+    },
+    {
+      "code": "GRI 416",
+      "name_de": "Kundengesundheit und -sicherheit",
+      "description_de": "Beurteilung der Auswirkungen von Produkten auf Gesundheit und Sicherheit."
+    },
+    {
+      "code": "GRI 417",
+      "name_de": "Marketing und Kennzeichnung",
+      "description_de": "Anforderungen an Produkt- und Dienstleistungsinformationen sowie an die Kennzeichnung."
+    },
+    {
+      "code": "GRI 418",
+      "name_de": "Schutz der Kundendaten",
+      "description_de": "Begründete Beschwerden über Verletzungen des Schutzes von Kundendaten."
+    }
+  ]
+}

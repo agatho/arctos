@@ -1,13 +1,13 @@
 // BPM Overhaul Phase 7: Generate BPMN XML from a text description.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-12]
-// 4000 Zeichen freier Text, `maxTokens: 4000`, kein Rate-Limit — laut
-// Audit einer der beiden teuersten unlimitierten Endpunkte.
+// 4000 characters of free text, `maxTokens: 4000`, no rate limit — according
+// to the audit one of the two most expensive unlimited endpoints.
 //
-// `containsPersonalData` bleibt ein Client-Feld: es kann die Verarbeitung
-// nur VERSCHÄRFEN (lokales Modell erzwingen). Seit S05-01 ist die
-// Verschärfung fail-closed — ohne lokales Modell scheitert der Aufruf
-// sichtbar mit 403, statt still in die Cloud zu gehen.
+// `containsPersonalData` remains a client field: it can only TIGHTEN the
+// processing (force a local model). Since S05-01 the tightening is
+// fail-closed — without a local model the call fails visibly with 403
+// instead of silently going to the cloud.
 
 import {
   aiCompleteGoverned,

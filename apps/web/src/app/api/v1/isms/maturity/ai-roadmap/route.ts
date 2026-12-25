@@ -52,14 +52,19 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     .where(
       and(
         eq(maturityRoadmapAction.orgId, ctx.orgId),
-        sql`${maturityRoadmapAction.createdAt} > ${fiveMinutesAgo}`,
+        // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+        // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+        sql`${maturityRoadmapAction.createdAt} > ${fiveMinutesAgo.toISOString()}::timestamptz`,
       ),
     )
     .limit(1);
 
   if (recent) {
     return Response.json(
-      { error: "Rate limited. Please wait 5 minutes between generations." },
+      {
+        error: "Rate limited. Please wait 5 minutes between generations.",
+        detailCode: "ai_cooldown",
+      },
       { status: 429 },
     );
   }
@@ -83,6 +88,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       {
         error:
           "No maturity data found. Please complete a maturity assessment first.",
+        detailCode: "maturity_data_missing",
       },
       { status: 400 },
     );
@@ -126,8 +132,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     targetMaturity: parsed.data.targetMaturity,
   });
 
-  // [WP6 · S05-01/-03] wie in isms/soa/ai-gap-analysis: der hartkodierte
-  // `provider: "claude_api"` ist entfallen, die Richtlinie entscheidet.
+  // [WP6 · S05-01/-03] as in isms/soa/ai-gap-analysis: the hard-coded
+  // `provider: "claude_api"` has been dropped, the policy decides.
   let aiResult;
   try {
     aiResult = await aiCompleteGoverned({
@@ -185,7 +191,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       inserted.push(row);
     }
 
-    // [WP6 · S05-11] Provenienz, siehe isms/soa/ai-gap-analysis.
+    // [WP6 · S05-11] Provenance, see isms/soa/ai-gap-analysis.
     await tx.execute(sql`
       UPDATE maturity_roadmap_action
          SET ai_provider = ${aiResult.provider},

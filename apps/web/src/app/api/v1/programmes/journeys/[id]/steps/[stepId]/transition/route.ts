@@ -1,12 +1,12 @@
 // POST /api/v1/programmes/journeys/[id]/steps/[stepId]/transition
 //
-// Validierter Status-Übergang für einen Schritt. Erzwingt:
-//   - Server-side state-machine
-//   - Prerequisites bei pending → in_progress
-//   - Evidence-Count bei in_progress → review
-//   - Skip / Block: Pflicht-Reason
+// Validated status transition for a step. Enforces:
+//   - Server-side state machine
+//   - Prerequisites on pending → in_progress
+//   - Evidence count on in_progress → review
+//   - Skip / Block: mandatory reason
 //
-// Triggert Health-Recompute der Journey.
+// Triggers a health recompute of the journey.
 
 import {
   db,
@@ -56,7 +56,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Journey + Step laden
+  // Load journey + step
   const [journey] = await db
     .select({ id: programmeJourney.id })
     .from(programmeJourney)
@@ -103,7 +103,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // 2) pending → in_progress: prerequisites müssen erfüllt sein
+  // 2) pending → in_progress: prerequisites must be met
   if (from === "pending" && to === "in_progress") {
     const [tplStep] = await db
       .select({
@@ -141,6 +141,7 @@ export const POST = withErrorHandler(async function POST(
         return Response.json(
           {
             error: "Prerequisites not met",
+            detailCode: "step_prerequisites_open",
             reason: check.reason,
             unmetPrerequisites: check.unmetPrerequisites,
           },
@@ -150,7 +151,7 @@ export const POST = withErrorHandler(async function POST(
     }
   }
 
-  // 3) in_progress → review: evidence count erfüllt?
+  // 3) in_progress → review: evidence count met?
   if (from === "in_progress" && to === "review") {
     const evidenceLinks = Array.isArray(step.evidenceLinks)
       ? (step.evidenceLinks as Array<{ type: string; id: string }>)
@@ -163,6 +164,7 @@ export const POST = withErrorHandler(async function POST(
       return Response.json(
         {
           error: "Evidence requirement not met",
+          detailCode: "step_evidence_missing",
           reason: check.reason,
           evidenceProvided: check.evidenceProvided,
           evidenceRequired: check.evidenceRequired,
@@ -172,7 +174,7 @@ export const POST = withErrorHandler(async function POST(
     }
   }
 
-  // Update durchführen
+  // Perform the update
   const updateValues: Record<string, unknown> = {
     status: to,
     updatedAt: new Date(),
@@ -207,7 +209,7 @@ export const POST = withErrorHandler(async function POST(
     payload: { from, to, reason: parsed.data.reason ?? null },
   });
 
-  // Health-Recompute
+  // Health recompute
   await recomputeJourneyHealth({
     orgId: ctx.orgId,
     journeyId: id,

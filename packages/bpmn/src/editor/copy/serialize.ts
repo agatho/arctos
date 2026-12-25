@@ -1,66 +1,65 @@
 /**
- * Kopieren und Einfügen semantischer Objekte.
+ * Copying and pasting semantic objects.
  *
- * Der Kern des Problems: `diagram-js`' `copy-paste` kopiert den **grafischen**
- * Baum. Der semantische Baum interessiert es nicht — und genau dort steht
- * alles, was ARCTOS an einem Element wertvoll findet: Name, Ereignisdefinition
- * und vor allem `bpmn:extensionElements` mit `arctos:grcMetadata` (Risiken,
- * Kontrollen, RACI, Löschfristen, BCM-Kennzahlen).
+ * The core of the problem: `diagram-js`' `copy-paste` copies the **graphical**
+ * tree. It does not care about the semantic tree — and that is exactly where
+ * everything lives that ARCTOS values in an element: name, event definition
+ * and above all `bpmn:extensionElements` with `arctos:grcMetadata` (risks,
+ * controls, RACI, retention periods, BCM metrics).
  *
- * Zwei Entwurfsentscheidungen, beide nicht offensichtlich:
+ * Two design decisions, neither of them obvious:
  *
- * **(1) Zwischenform statt geteilter Objekte.** Beim Kopieren entsteht eine
- * *Abschrift* aus einfachen Werten, kein Verweis auf die moddle-Objekte. Beim
- * Einfügen entstehen daraus neue moddle-Objekte. Würde man die Objekte
- * behalten, hinge das eingefügte Element am `$parent` des Originals; ein Undo
- * ließe dann Teilbäume zurück, die noch im Baum stehen, aber niemandem mehr
- * gehören. `ReplaceShapeHandler` hat genau diesen Fehler schon einmal gehabt
- * (STUFE2-A1 §6b) — dieselbe Falle, andere Stelle.
+ * **(1) An intermediate form instead of shared objects.** Copying produces a
+ * *transcript* of plain values, not a reference to the moddle objects.
+ * Pasting creates new moddle objects from it. If the objects were kept, the
+ * pasted element would hang off the original's `$parent`; an undo would then
+ * leave subtrees behind that are still in the tree but no longer belong to
+ * anyone. `ReplaceShapeHandler` has had exactly this bug once before
+ * (STUFE2-A1 §6b) — the same trap, a different place.
  *
- * **(2) Verweise werden nicht kopiert, Enthaltenes schon.** `moddle`
- * unterscheidet beides im Deskriptor (`isReference`), und der wird hier
- * gelesen statt geraten. Fehlt er (handgebautes Objekt im Test), greift eine
- * Namensliste als Notnagel. Ein kopiertes `sourceRef` wäre ein Zeiger auf ein
- * Element des Originals — beim Einfügen entstünde eine Kante, die zwei
- * verschiedene Diagramme verbindet.
+ * **(2) References are not copied, contained objects are.** `moddle`
+ * distinguishes the two in the descriptor (`isReference`), and it is read
+ * here rather than guessed. If it is missing (hand-built object in a test), a
+ * list of names serves as a fallback. A copied `sourceRef` would be a pointer
+ * to an element of the original — pasting would create an edge connecting two
+ * different diagrams.
  *
- * **Was bewusst nicht mitkommt:** die `id`. Sie wird beim Einfügen neu
- * vergeben, weil sie im Dokument eindeutig sein muss. Das ist die eine Stelle,
- * an der ARCTOS' Grundsatz „die ID bleibt" (siehe `shape.replace`) *nicht*
- * gilt: eine Kopie ist ein zweites Element, und zwei Elemente mit derselben ID
- * wären eine unlesbare Datei.
+ * **What deliberately does not come along:** the `id`. It is reassigned on
+ * paste because it has to be unique within the document. This is the one
+ * place where ARCTOS' principle "the ID stays" (see `shape.replace`) does
+ * *not* apply: a copy is a second element, and two elements with the same ID
+ * would be an unreadable file.
  */
 
 import type { ModdleElement } from "../types";
 
-/** Abschrift eines semantischen Objekts. */
+/** Transcript of a semantic object. */
 export interface SemanticSnapshot {
   readonly type: string;
   readonly attrs: Readonly<Record<string, unknown>>;
   readonly children: Readonly<Record<string, readonly SemanticSnapshot[]>>;
-  /** Unbekannte Attribute, die `moddle` wörtlich behalten hat. */
+  /** Unknown attributes that `moddle` kept verbatim. */
   readonly extraAttrs?: Readonly<Record<string, unknown>> | undefined;
   /**
-   * Elemente einer **nicht registrierten** Erweiterung (Camunda, Signavio, …).
+   * Elements of an **unregistered** extension (Camunda, Signavio, …).
    *
-   * `moddle` legt sie als generische Objekte ab: kein Deskriptor mit
-   * Eigenschaften, statt dessen `$children` und `$body`. Sie zu überspringen
-   * wäre stiller Datenverlust genau der Art, die Plan §5.3 verbietet — eine
-   * kopierte Aufgabe verlöre ihre Camunda-Konfiguration, und das fiele erst im
-   * Betrieb auf.
+   * `moddle` stores them as generic objects: no descriptor with properties,
+   * but `$children` and `$body` instead. Skipping them would be silent data
+   * loss of exactly the kind Plan §5.3 forbids — a copied task would lose its
+   * Camunda configuration, and that would only be noticed in operation.
    */
   readonly generic?: boolean | undefined;
-  /** Namensraum eines generischen Elements — `createAny` braucht ihn. */
+  /** Namespace of a generic element — `createAny` needs it. */
   readonly nsUri?: string | undefined;
-  /** Textinhalt eines generischen Elements. */
+  /** Text content of a generic element. */
   readonly body?: string | undefined;
-  /** Kindelemente eines generischen Elements. */
+  /** Child elements of a generic element. */
   readonly anyChildren?: readonly SemanticSnapshot[] | undefined;
 }
 
 /**
- * Eigenschaften, die nie in eine Kopie gehören: Identität, Struktur,
- * Grafikbezug und die beidseitig gepflegten Flusslisten.
+ * Properties that never belong in a copy: identity, structure, graphics
+ * reference and the flow lists maintained on both sides.
  */
 const NEVER_COPIED: ReadonlySet<string> = new Set([
   "id",
@@ -102,12 +101,12 @@ interface Descriptor {
   }>;
 }
 
-/** Ist diese Eigenschaft laut Metamodell ein Verweis? */
+/** Is this property a reference according to the metamodel? */
 function isReferenceProperty(bo: ModdleElement, name: string): boolean {
   const descriptor = (bo as { $descriptor?: Descriptor }).$descriptor;
   const property = descriptor?.properties?.find((entry) => entry.name === name);
   if (property) return property.isReference === true;
-  // Notnagel für Objekte ohne Deskriptor: Namenskonvention von BPMN.
+  // Fallback for objects without a descriptor: BPMN naming convention.
   return name.endsWith("Ref") || name.endsWith("Refs");
 }
 
@@ -124,14 +123,14 @@ function descriptorOf(bo: ModdleElement): Descriptor | undefined {
 }
 
 /**
- * Erstellt die Abschrift eines semantischen Objekts.
+ * Creates the transcript of a semantic object.
  *
- * `root` unterscheidet die **Identität** des kopierten Elements von der
- * **Nutzlast** darunter. Das ist keine Feinheit: `arctos:riskRef/@id` ist ein
- * Fremdschlüssel in die ARCTOS-Datenbank („Risiko 4711"), nicht die Kennung
- * eines Diagrammelements. Würde er wie die Element-`id` verworfen, verlöre eine
- * kopierte Aufgabe genau die Verknüpfung, deretwegen die Kopie GRC-Daten
- * überhaupt mitnimmt — und der Verlust wäre stumm.
+ * `root` distinguishes the **identity** of the copied element from the
+ * **payload** beneath it. That is no subtlety: `arctos:riskRef/@id` is a
+ * foreign key into the ARCTOS database ("Risk 4711"), not the identifier of a
+ * diagram element. If it were discarded like the element `id`, a copied task
+ * would lose exactly the link for whose sake the copy carries GRC data at all
+ * — and the loss would be silent.
  */
 export function snapshotOf(bo: ModdleElement, root = true): SemanticSnapshot {
   const descriptor = descriptorOf(bo);
@@ -179,7 +178,7 @@ export function snapshotOf(bo: ModdleElement, root = true): SemanticSnapshot {
   return { type: bo.$type, attrs, children, extraAttrs };
 }
 
-/** Abschrift eines generischen (nicht registrierten) Elements. */
+/** Transcript of a generic (unregistered) element. */
 function snapshotOfGeneric(
   bo: ModdleElement,
   descriptor: Descriptor,
@@ -222,7 +221,7 @@ export interface FactoryLike {
     attrs?: Record<string, unknown>,
     options?: { parent?: ModdleElement; id?: string },
   ): ModdleElement;
-  /** Zugang zu `moddle.createAny` für generische Elemente. */
+  /** Access to `moddle.createAny` for generic elements. */
   readonly moddle?: {
     create(type: string, properties?: Record<string, unknown>): ModdleElement;
     createAny(
@@ -234,11 +233,11 @@ export interface FactoryLike {
 }
 
 /**
- * Baut aus einer Abschrift neue moddle-Objekte.
+ * Builds new moddle objects from a transcript.
  *
- * Die IDs vergibt die Fabrik (`BpmnFactory` zählt über das **ganze** Dokument,
- * `src/modeling/ids.ts`); `$parent` wird gesetzt, sobald der Container bekannt
- * ist — beides Bedingungen des Invariantenprüfers.
+ * The IDs are assigned by the factory (`BpmnFactory` counts across the
+ * **whole** document, `src/modeling/ids.ts`); `$parent` is set as soon as the
+ * container is known — both are conditions of the invariant checker.
  */
 export function materialize(
   factory: FactoryLike,
@@ -248,11 +247,12 @@ export function materialize(
   if (snapshot.generic === true) {
     return materializeGeneric(factory, snapshot, parent);
   }
-  // Nur das kopierte Element selbst geht über die Elementfabrik und bekommt
-  // dort eine frische, dokumentweit freie Kennung. Alles darunter entsteht
-  // direkt über `moddle`: Ereignisdefinitionen und GRC-Angaben brauchen keine
-  // Diagrammkennung, und ein Fremdschlüssel wie `arctos:riskRef/@id` würde von
-  // der Fabrik als bereits vergebene Kennung zurückgewiesen.
+  // Only the copied element itself goes through the element factory and gets
+  // a fresh identifier there that is free across the document. Everything
+  // beneath it is created directly via `moddle`: event definitions and GRC
+  // data need no diagram identifier, and a foreign key such as
+  // `arctos:riskRef/@id` would be rejected by the factory as an identifier
+  // already in use.
   const element = parent
     ? createNested(factory, snapshot, parent)
     : factory.create(snapshot.type, { ...snapshot.attrs });
@@ -271,13 +271,12 @@ export function materialize(
 }
 
 /**
- * Ein generisches Element neu aufbauen.
+ * Rebuild a generic element.
  *
- * `moddle.createAny` ist der dafür vorgesehene Weg: Es erzeugt ein Objekt mit
- * dem Deskriptor, den der Schreiber braucht, um es unverändert wieder
- * auszugeben. Ohne `moddle` — etwa in einem Test mit Attrappenfabrik — bleibt
- * das Element weg, statt ein Objekt zu erzeugen, das der Export später
- * stillschweigend verschluckt.
+ * `moddle.createAny` is the intended route for this: it creates an object
+ * with the descriptor the writer needs to output it unchanged again. Without
+ * `moddle` — say in a test with a dummy factory — the element is left out
+ * instead of creating an object that the export later silently swallows.
  */
 function materializeGeneric(
   factory: FactoryLike,
@@ -287,7 +286,7 @@ function materializeGeneric(
   const moddle = factory.moddle;
   if (!moddle) {
     throw new Error(
-      `Das generische Element ${snapshot.type} lässt sich ohne moddle nicht kopieren.`,
+      `The generic element ${snapshot.type} cannot be copied without moddle.`,
     );
   }
   const element = moddle.createAny(snapshot.type, snapshot.nsUri ?? "", {
@@ -326,7 +325,7 @@ function isManyLike(bo: ModdleElement, name: string): boolean {
   return name.endsWith("s");
 }
 
-/** Trägt die Abschrift GRC-Daten? Wird für die Ansage gebraucht. */
+/** Does the transcript carry GRC data? Needed for the announcement. */
 export function hasGrcMetadata(snapshot: SemanticSnapshot): boolean {
   const nested = [
     ...Object.values(snapshot.children).flat(),

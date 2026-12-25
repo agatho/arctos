@@ -82,9 +82,9 @@ export function decodeJwt(token: string): IdTokenClaims {
   if (parts.length !== 3) {
     throw new Error("Invalid JWT format: expected 3 parts");
   }
-  // [OP-065] `parts.length !== 3` ist direkt darüber ausgeschlossen; `?? ""`
-  // schreibt das auf. Ein leerer Abschnitt liefe ohnehin in den JSON.parse-
-  // Fehler, den der Aufrufer bereits behandelt.
+  // [OP-065] `parts.length !== 3` is ruled out directly above; `?? ""`
+  // records that. An empty segment would run into the JSON.parse error
+  // anyway, which the caller already handles.
   const payload = Buffer.from(parts[1] ?? "", "base64url").toString("utf-8");
   return JSON.parse(payload) as IdTokenClaims;
 }

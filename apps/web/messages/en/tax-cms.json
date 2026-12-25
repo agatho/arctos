@@ -28,5 +28,60 @@
     "org_structure": "Organization",
     "communication": "Communication",
     "monitoring": "Monitoring"
+  },
+  "auditPrepList": {
+    "startToBeDetermined": "Start to be determined"
+  },
+  "auditTypes": {
+    "regular": "Regular tax audit",
+    "special": "Special audit",
+    "follow_up": "Follow-up audit",
+    "vat_audit": "VAT audit",
+    "transfer_pricing": "Transfer pricing audit"
+  },
+  "taxTypes": {
+    "corporate_tax": "Corporate income tax",
+    "vat": "VAT",
+    "trade_tax": "Trade tax",
+    "withholding_tax": "Withholding tax",
+    "transfer_pricing": "Transfer pricing",
+    "customs": "Customs duties",
+    "payroll_tax": "Payroll tax",
+    "real_estate_tax": "Real estate tax"
+  },
+  "documentTypes": {
+    "invoice": "Invoice",
+    "receipt": "Receipt",
+    "contract": "Contract",
+    "correspondence": "Correspondence",
+    "booking_record": "Booking record",
+    "tax_return": "Tax return",
+    "assessment_notice": "Tax assessment notice"
+  },
+  "controlTypes": {
+    "preventive": "Preventive",
+    "detective": "Detective",
+    "corrective": "Corrective"
+  },
+  "automationLevels": {
+    "manual": "Manual",
+    "semi_automated": "Semi-automated",
+    "automated": "Automated"
+  },
+  "page": {
+    "newAuditPrep": "New audit preparation",
+    "dateOpen": "Date to be set",
+    "emptyAuditPreps": "No audit preparations yet",
+    "emptyElements": "No IDW PS 980 elements set up yet",
+    "addDocument": "Add document",
+    "retention": "Retention: {years} years",
+    "gobdCompliant": "GoBD compliant",
+    "gobdNonCompliant": "Not GoBD compliant",
+    "emptyGobd": "No documents in the GoBD archive yet",
+    "addControl": "Add control",
+    "keyControl": "Key control",
+    "emptyIcfr": "No ICFR controls defined yet",
+    "addTaxRisk": "Add tax risk",
+    "emptyRisks": "No tax risks recorded yet"
   }
 }

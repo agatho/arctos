@@ -5,7 +5,9 @@ import { requireModule } from "@grc/auth";
 import { computeDoraDeadlines } from "@grc/shared";
 import { and, eq, isNull, gte } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
-import { renderHtmlToPdfResponse, escHtml, STANDARD_PDF_CSS } from "@/lib/pdf";
+import { renderHtmlToPdfResponse } from "@/lib/pdf";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import { buildBcmsReadinessMonitorHtml } from "@/lib/reports/deadline-monitors";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -13,7 +15,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const GET = withErrorHandler(async function GET(_req: Request) {
+export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
@@ -84,102 +86,46 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
       ),
     );
 
-  const exerciseIsoGap = exercisesYtd.length === 0;
-  const overallReady =
-    activeCrises.length === 0 && bcpIssues.length === 0 && !exerciseIsoGap;
-
-  const exportTs = now.toLocaleString("de-DE");
-
-  const crisesHtml = activeCrises.length
-    ? activeCrises
-        .map(({ c, dora }) => {
-          const nextLabel =
-            dora.nextDeadlineLabel === "none"
-              ? "Alle Fristen ueberschritten"
-              : dora.nextDeadlineLabel;
-          return `<tr>
-          <td>${escHtml(c.name)}</td>
-          <td>${escHtml(c.severity)}</td>
-          <td>${c.activatedAt ? new Date(c.activatedAt).toLocaleString("de-DE") : "-"}</td>
-          <td class="${dora.earlyWarningOverdue ? "text-red" : ""}">${dora.earlyWarningDueAt.toLocaleString("de-DE")}</td>
-          <td class="${dora.intermediateOverdue ? "text-red" : ""}">${dora.intermediateReportDueAt.toLocaleString("de-DE")}</td>
-          <td class="${dora.finalOverdue ? "text-red" : ""}">${dora.finalReportDueAt.toLocaleString("de-DE")}</td>
-          <td>${nextLabel}</td>
-        </tr>`;
-        })
-        .join("")
-    : "";
-
-  const bcpHtml = bcpIssues.length
-    ? bcpIssues
-        .map((x) => {
-          const flags: string[] = [];
-          if (x.reviewOverdue)
-            flags.push(`Review ${x.reviewOverdueDays}d ueberfaellig`);
-          if (x.untested) flags.push("nie getestet");
-          if (x.testStale) flags.push(`Test ${x.testAgeDays}d alt`);
-          return `<tr>
-          <td>${escHtml(x.b.title)}</td>
-          <td>${escHtml(x.b.status)}</td>
-          <td>${x.b.nextReviewDate ?? "-"}</td>
-          <td>${x.b.lastTestedDate ?? "-"}</td>
-          <td class="text-red">${flags.join(" · ")}</td>
-        </tr>`;
-        })
-        .join("")
-    : "";
-
-  const html = `<!DOCTYPE html>
-<html lang="de"><head><meta charset="UTF-8"><style>${STANDARD_PDF_CSS}</style></head><body>
-<div class="cover">
-  <h1>BCMS Readiness Monitor</h1>
-  <div class="subtitle">DORA 4h/72h/1-Monat + BCP-Freshness + ISO 22301 Kap. 8.5 — ${escHtml(org?.name ?? "")}</div>
-  <div style="margin-top:20px;font-size:11pt">
-    <span class="badge ${overallReady ? "badge-ok" : "badge-overdue"}">
-      ${overallReady ? "READY" : "LUECKEN"}
-    </span>
-  </div>
-  <div style="margin-top:16px;font-size:10pt;color:#6b7280">Exportiert am ${exportTs}</div>
-</div>
-
-<h2>Summary</h2>
-<div class="kpi-grid">
-  <div class="kpi-card ${activeCrises.length > 0 ? "red" : ""}"><div class="kpi-value">${activeCrises.length}</div><div class="kpi-label">Aktive Krisen</div></div>
-  <div class="kpi-card ${bcpIssues.length > 0 ? "amber" : ""}"><div class="kpi-value">${bcpIssues.length}/${bcps.length}</div><div class="kpi-label">BCP-Luecken</div></div>
-  <div class="kpi-card ${exerciseIsoGap ? "red" : "green"}"><div class="kpi-value">${exercisesYtd.length}</div><div class="kpi-label">Uebungen YTD</div></div>
-</div>
-
-<h2>Aktive Krisen</h2>
-${
-  crisesHtml
-    ? `<table>
-  <thead><tr><th>Szenario</th><th>Severity</th><th>Aktiviert</th><th>4h Early-Warning</th><th>72h Intermediate</th><th>1-Monat Final</th><th>Naechste Deadline</th></tr></thead>
-  <tbody>${crisesHtml}</tbody>
-</table>`
-    : `<div class="empty">Keine aktiven Krisen.</div>`
-}
-
-<h2>ISO 22301 Kap. 8.5 Exercise-Coverage</h2>
-<p>
-  ${exercisesYtd.length} abgeschlossene Uebung${exercisesYtd.length === 1 ? "" : "en"} im aktuellen Kalenderjahr.
-  ${exerciseIsoGap ? '<span class="text-red">LUECKE — ISO 22301 Kap. 8.5 Verstoss.</span>' : '<span class="text-emerald">ERFUELLT.</span>'}
-</p>
-
-<h2>BCPs mit Freshness-Luecken</h2>
-${
-  bcpHtml
-    ? `<table>
-  <thead><tr><th>BCP</th><th>Status</th><th>Naechste Review</th><th>Letzter Test</th><th>Befunde</th></tr></thead>
-  <tbody>${bcpHtml}</tbody>
-</table>`
-    : `<div class="empty">Alle BCPs aktuell.</div>`
-}
-
-<div class="footer">Vertraulich — Erstellt mit ARCTOS GRC Platform — ${exportTs}</div>
-</body></html>`;
+  // [OP-497] In the requester's language (lang, user, org default).
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const html = buildBcmsReadinessMonitorHtml({
+    timeZone,
+    orgName: org?.name ?? "",
+    crises: activeCrises.map(({ c, dora }) => ({
+      name: c.name,
+      severity: c.severity,
+      activatedAt: c.activatedAt ? new Date(c.activatedAt) : null,
+      earlyWarningDueAt: dora.earlyWarningDueAt,
+      earlyWarningOverdue: dora.earlyWarningOverdue,
+      intermediateReportDueAt: dora.intermediateReportDueAt,
+      intermediateOverdue: dora.intermediateOverdue,
+      finalReportDueAt: dora.finalReportDueAt,
+      finalOverdue: dora.finalOverdue,
+      nextDeadlineLabel: dora.nextDeadlineLabel,
+    })),
+    bcpIssues: bcpIssues.map((x) => ({
+      title: x.b.title,
+      status: x.b.status,
+      nextReviewDate: x.b.nextReviewDate ?? null,
+      lastTestedDate: x.b.lastTestedDate ?? null,
+      reviewOverdue: x.reviewOverdue,
+      reviewOverdueDays: x.reviewOverdueDays,
+      untested: x.untested,
+      testStale: x.testStale,
+      testAgeDays: x.testAgeDays,
+    })),
+    bcpCount: bcps.length,
+    exercisesYtd: exercisesYtd.length,
+    locale,
+    generatedAt: now,
+  });
 
   return renderHtmlToPdfResponse(
     html,
     `BCMS-Readiness-Monitor-${now.toISOString().slice(0, 10)}`,
+    locale,
+    timeZone,
   );
 });

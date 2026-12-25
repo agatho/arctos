@@ -19,5 +19,6 @@
   "tables": "Tabellen",
   "status": "Status",
   "indexRecommended": "Index empfohlen",
-  "noSlowQueries": "Keine langsamen Abfragen erkannt. Die Datenbankleistung liegt im akzeptablen Bereich."
+  "noSlowQueries": "Keine langsamen Abfragen erkannt. Die Datenbankleistung liegt im akzeptablen Bereich.",
+  "cacheNotConfigured": "In diesem Build ist kein Dashboard-Cache eingerichtet: Dashboards werden bei jeder Anfrage berechnet, es gibt keine Trefferquoten oder zwischengespeicherten Schlüssel."
 }

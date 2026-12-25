@@ -9,7 +9,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const restoreVersionSchema = z.object({
-  versionId: z.string().uuid(),
+  versionId: z.string().guid(),
 });
 
 // POST /api/v1/processes/:id/versions/restore — Restore old version (creates NEW version)

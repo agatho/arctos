@@ -15,8 +15,8 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 const linkSchema = z.object({
   // Either pass a resolved catalogEntryId, or pass frameworkCode + entryCode
   // and the server resolves to a real catalog_entry when possible.
-  catalogEntryId: z.string().uuid().optional().nullable(),
-  catalogId: z.string().uuid().optional().nullable(),
+  catalogEntryId: z.string().guid().optional().nullable(),
+  catalogId: z.string().guid().optional().nullable(),
   frameworkCode: z.string().max(40).optional().nullable(),
   entryCode: z.string().max(50).optional().nullable(),
   entryTitle: z.string().optional().nullable(),

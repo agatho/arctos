@@ -6,7 +6,7 @@ import { z } from "zod";
 export const createWpFolderSchema = z.object({
   code: z.string().min(1).max(20),
   title: z.string().min(1).max(500),
-  parentFolderId: z.string().uuid().optional(),
+  parentFolderId: z.string().guid().optional(),
   sortOrder: z.number().int().min(0).default(0),
 });
 
@@ -14,16 +14,16 @@ export const updateWpFolderSchema = createWpFolderSchema.partial();
 
 // ─── Working Papers ─────────────────────────────────────────
 export const createWorkingPaperSchema = z.object({
-  folderId: z.string().uuid(),
+  folderId: z.string().guid(),
   title: z.string().min(1).max(500),
   objective: z.string().max(5000).optional(),
   scope: z.string().max(5000).optional(),
   procedurePerformed: z.string().max(50000).optional(),
   results: z.string().max(50000).optional(),
   conclusion: z.string().max(10000).optional(),
-  evidenceDocumentIds: z.array(z.string().uuid()).max(50).optional(),
-  crossReferenceWpIds: z.array(z.string().uuid()).max(20).optional(),
-  crossReferenceFindingIds: z.array(z.string().uuid()).max(20).optional(),
+  evidenceDocumentIds: z.array(z.string().guid()).max(50).optional(),
+  crossReferenceWpIds: z.array(z.string().guid()).max(20).optional(),
+  crossReferenceFindingIds: z.array(z.string().guid()).max(20).optional(),
 });
 
 export const updateWorkingPaperSchema = createWorkingPaperSchema.partial();
@@ -37,20 +37,20 @@ export const WP_STATUS_TRANSITIONS: Record<string, string[]> = {
   approved: [],
 };
 
-// [Welle 4b, Strang 6 · F-4] `WP_STATUS_TRANSITIONS[current]?.includes(next)`
-// war hier falsch, und nicht nur knapp: `?.` schützt gegen `undefined`, nicht
-// gegen die Prototypenkette. Für `current = "toString"` liefert der Zugriff
-// eine geerbte FUNKTION — also keinen `undefined`-Kurzschluss, sondern den
-// Aufruf von `.includes` auf `Function.prototype.toString`, und damit
+// [Wave 4b, Strand 6 · F-4] `WP_STATUS_TRANSITIONS[current]?.includes(next)`
+// was wrong here, and not just narrowly: `?.` protects against `undefined`,
+// not against the prototype chain. For `current = "toString"` the access
+// returns an inherited FUNCTION — so no `undefined` short-circuit, but a call
+// of `.includes` on `Function.prototype.toString`, and therefore
 // `TypeError: WP_STATUS_TRANSITIONS[current]?.includes is not a function`.
-// Der `?? false`-Zweig war für diese Schlüssel unerreichbar. Gemessen am
-// 2026-09-03 für `toString`, `constructor`, `valueOf`, `hasOwnProperty` und
+// The `?? false` branch was unreachable for these keys. Measured on
+// 2026-09-03 for `toString`, `constructor`, `valueOf`, `hasOwnProperty` and
 // `__proto__`.
 //
-// `Object.hasOwn` fragt genau das, was gemeint war: steht dieser Status in
-// DIESER Tabelle. Ein `!` hinter dem Zugriff wäre dieselbe Annahme in neuer
-// Schreibweise gewesen und hätte den Fehler nur vor dem Compiler versteckt —
-// deshalb wird der Wert geprüft statt behauptet.
+// `Object.hasOwn` asks exactly what was meant: is this status in THIS table.
+// A `!` after the access would have been the same assumption in new notation
+// and would only have hidden the defect from the compiler — which is why the
+// value is checked rather than asserted.
 export function isValidWpTransition(current: string, next: string): boolean {
   if (!Object.hasOwn(WP_STATUS_TRANSITIONS, current)) return false;
   const allowed = WP_STATUS_TRANSITIONS[current];
@@ -59,8 +59,8 @@ export function isValidWpTransition(current: string, next: string): boolean {
 
 export const wpTransitionSchema = z.object({
   newStatus: z.enum(["in_review", "needs_revision", "reviewed", "approved"]),
-  reviewedBy: z.string().uuid().optional(),
-  approvedBy: z.string().uuid().optional(),
+  reviewedBy: z.string().guid().optional(),
+  approvedBy: z.string().guid().optional(),
 });
 
 // ─── Review Notes ───────────────────────────────────────────
@@ -87,7 +87,7 @@ export const createReviewNoteReplySchema = z.object({
 
 // ─── Auditor Profiles ───────────────────────────────────────
 export const createAuditorProfileSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.string().guid(),
   seniority: z.enum(["staff", "senior", "manager", "director", "cae"]),
   certifications: z
     .array(
@@ -106,13 +106,30 @@ export const createAuditorProfileSchema = z.object({
   team: z.string().max(100).optional(),
 });
 
-export const updateAuditorProfileSchema = createAuditorProfileSchema
-  .omit({ userId: true })
-  .partial();
+// [OP-354] Spelled out instead of `createAuditorProfileSchema.partial()`:
+// under Zod 4 a `.default()` still fires inside `.partial()`, so a PATCH that
+// only changed the team would have reset `availableHoursYear` to 1600.
+// `hourlyRate`, `team` and `notes` accept null to clear them; the user of a
+// profile is fixed. An empty body is refused rather than treated as a no-op.
+const auditorProfileFields = createAuditorProfileSchema.shape;
+export const updateAuditorProfileSchema = z
+  .object({
+    seniority: auditorProfileFields.seniority.optional(),
+    certifications: auditorProfileFields.certifications,
+    skills: auditorProfileFields.skills,
+    availableHoursYear: z.number().int().min(0).max(2500).optional(),
+    hourlyRate: z.number().min(0).max(1000).nullable().optional(),
+    team: z.string().max(100).nullable().optional(),
+    notes: z.string().max(5000).nullable().optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "At least one field is required",
+  });
 
 // ─── Resource Allocation ────────────────────────────────────
 export const createResourceAllocationSchema = z.object({
-  auditorId: z.string().uuid(),
+  auditorId: z.string().guid(),
   role: z.enum(["lead", "team_member", "specialist", "observer"]),
   plannedHours: z.number().min(0).max(10000),
   startDate: z.string().date().optional(),
@@ -124,7 +141,7 @@ export const updateResourceAllocationSchema =
 
 // ─── Time Entries ───────────────────────────────────────────
 export const createAuditTimeEntrySchema = z.object({
-  auditId: z.string().uuid(),
+  auditId: z.string().guid(),
   workDate: z.string().date(),
   hours: z.number().min(0.25).max(24),
   description: z.string().max(1000).optional(),
@@ -135,15 +152,18 @@ export const createContinuousAuditRuleSchema = z.object({
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   ruleType: z.enum(["builtin", "custom_sql", "api_check"]),
-  dataSource: z.record(z.unknown()),
-  condition: z.record(z.unknown()),
+  dataSource: z.record(z.string(), z.unknown()),
+  condition: z.record(z.string(), z.unknown()),
   schedule: z.enum(["daily", "weekly", "monthly"]),
   severity: z.enum(["low", "medium", "high", "critical"]),
   riskArea: z.string().max(100).optional(),
 });
 
-export const updateContinuousAuditRuleSchema =
-  createContinuousAuditRuleSchema.partial();
+// [OP-362] isActive is how a rule is switched off; there is no delete, the
+// results and exceptions of a rule stay attached to it.
+export const updateContinuousAuditRuleSchema = createContinuousAuditRuleSchema
+  .partial()
+  .extend({ isActive: z.boolean().optional() });
 
 // ─── Exception Management ───────────────────────────────────
 export const acknowledgeExceptionSchema = z.object({
@@ -154,16 +174,27 @@ export const falsePositiveExceptionSchema = z.object({
   justification: z.string().min(1).max(5000),
 });
 
+// [OP-362] Allowed lifecycle of a continuous-audit exception. "escalated"
+// and "false_positive" are final: an escalated exception lives on as its
+// finding, a false positive stays recorded with who approved it.
+export const CONTINUOUS_AUDIT_EXCEPTION_TRANSITIONS: Record<string, string[]> =
+  {
+    new: ["acknowledged", "escalated", "false_positive"],
+    acknowledged: ["escalated", "false_positive"],
+    escalated: [],
+    false_positive: [],
+  };
+
 // ─── QA Review ──────────────────────────────────────────────
 export const createQaReviewSchema = z.object({
-  reviewerId: z.string().uuid(),
+  reviewerId: z.string().guid(),
 });
 
 export const updateQaChecklistSchema = z.object({
   items: z
     .array(
       z.object({
-        id: z.string().uuid(),
+        id: z.string().guid(),
         compliance: z.enum([
           "compliant",
           "partially_compliant",
@@ -179,68 +210,65 @@ export const updateQaChecklistSchema = z.object({
 
 // ─── QA Score Computation ───────────────────────────────────
 //
-// [Welle 4b, Strang 6 · F-5] Die Wache hiess bis hierher
-// `if (applicable.length === 0)` und prüfte damit, ob es POSITIONEN gibt —
-// nicht, ob es GEWICHT gibt. Das ist ein Unterschied, sobald ein Gewicht 0
-// oder negativ ist, und `audit_qa_checklist_item.weight` ist
-// `integer NOT NULL DEFAULT 3` OHNE CHECK-Constraint
-// (`packages/db/src/schema/audit-advanced.ts:388`), beides ist also
-// speicherbar. Gemessen am 2026-09-03 gegen 01d0e4cc:
+// [Wave 4b, Strand 6 · F-5] Until now the guard read
+// `if (applicable.length === 0)` and thus checked whether there are ITEMS —
+// not whether there is WEIGHT. That makes a difference as soon as a weight is
+// 0 or negative, and `audit_qa_checklist_item.weight` is
+// `integer NOT NULL DEFAULT 3` WITHOUT a CHECK constraint
+// (`packages/db/src/schema/audit-advanced.ts:388`), so both can be stored.
+// Measured on 2026-09-03 against 01d0e4cc:
 //
 //   [{compliant, 0}]                    → score = NaN        (in JSON: null)
 //   [{compliant,-1},{compliant,1}]      → score = NaN
 //   [{compliant,-1},{non_compliant,1}]  → score = -Infinity
 //   [{compliant, 5},{non_compliant,-1}] → score = 125, rating "green"
 //
-// Die ersten drei sind eine Bewertung ohne Zahl — der Aufrufer bekommt
-// `rating: "red"` neben `score: null`. Der vierte ist der schwerere Fall: ein
-// negatives Gewicht war ein Hebel, mit dem sich eine grüne QA-Bewertung
-// erzeugen liess, obwohl eine Position nicht konform ist. `Number.isNaN` beim
-// Aufrufer hätte weder -Infinity noch 125 gefangen.
+// The first three are a rating without a number — the caller gets
+// `rating: "red"` next to `score: null`. The fourth is the more serious case:
+// a negative weight was a lever with which a green QA rating could be
+// produced although one item is not compliant. `Number.isNaN` at the caller
+// would have caught neither -Infinity nor 125.
 //
-// Zwei Änderungen, und beide sagen dasselbe: ein Gewicht ≤ 0 ist kein
-// Gewicht.
-//   1. Positionen ohne verwertbares Gewicht fallen aus `applicable` heraus —
-//      genau wie `not_applicable`, denn fachlich sagen sie dasselbe.
-//      `Number.isFinite` fängt zusätzlich NaN und ±Infinity ab, die über die
-//      öffentliche Signatur (`weight: number`) hereinkommen können.
-//   2. Die Wache fragt danach, ob am Ende Gewicht übrig ist (`totalWeight
-//      <= 0`), nicht danach, ob Positionen übrig sind.
+// Two changes, and both say the same thing: a weight ≤ 0 is not a weight.
+//   1. Items without a usable weight drop out of `applicable` — just like
+//      `not_applicable`, because in subject-matter terms they say the same.
+//      `Number.isFinite` additionally catches NaN and ±Infinity, which can
+//      come in via the public signature (`weight: number`).
+//   2. The guard asks whether any weight is left at the end (`totalWeight
+//      <= 0`), not whether any items are left.
 //
-// Damit gilt die Invariante: alle `w_i > 0` und alle `s_i ∈ {0, 50, 100}`,
-// also 0 ≤ Σ(s_i·w_i) ≤ 100·Σw_i = totalWeight, und der Quotient liegt
-// beweisbar in [0, 1] — `score` ist immer eine ganze Zahl in [0, 100].
+// This makes the invariant hold: all `w_i > 0` and all `s_i ∈ {0, 50, 100}`,
+// so 0 ≤ Σ(s_i·w_i) ≤ 100·Σw_i = totalWeight, and the quotient provably lies
+// in [0, 1] — `score` is always an integer in [0, 100].
 //
-// ── [Welle 6a · N-3] Der Hebel, der nach der Behebung von F-5 stehen blieb ──
+// ── [Wave 6a · N-3] The lever that remained after the fix for F-5 ──────────
 //
-// `compliance === null` heisst „noch nicht bewertet" — die Spalte kennt fuer
-// „zaehlt nicht" den eigenen Wert `not_applicable`. Beide fielen bis hierher
-// gleichermassen aus `applicable` heraus, eine unbewertete Position wurde
-// also wie eine ausgenommene behandelt. Gemessen am 2026-09-07 an genau der
-// Checkliste, die `QA_CHECKLIST_TEMPLATE` der POST-Route anlegt (15
-// Positionen, Gewichte 3–5):
+// `compliance === null` means "not yet assessed" — for "does not count" the
+// column has its own value `not_applicable`. Until now both dropped out of
+// `applicable` alike, so an unassessed item was treated like an excluded
+// one. Measured on 2026-09-07 on exactly the checklist that the POST route's
+// `QA_CHECKLIST_TEMPLATE` creates (15 items, weights 3–5):
 //
-//   1 von 15 als `compliant` bewertet   -> {"score":100,"rating":"green"}
-//   15 von 15 als `compliant` bewertet  -> {"score":100,"rating":"green"}
+//   1 of 15 assessed as `compliant`    -> {"score":100,"rating":"green"}
+//   15 of 15 assessed as `compliant`   -> {"score":100,"rating":"green"}
 //
-// Eine QA-Bewertung, an der genau ein Haken gesetzt ist, liest sich damit
-// wie eine vollstaendig durchgefuehrte. Das ist dieselbe Fehlerklasse wie das
-// negative Gewicht aus F-5: ein Hebel, mit dem sich „gruen" erzeugen laesst,
-// ohne die Arbeit zu tun.
+// A QA rating with exactly one tick set thus reads like a fully completed
+// one. That is the same class of defect as the negative weight from F-5: a
+// lever with which "green" can be produced without doing the work.
 //
-// Der Quotient selbst ist NICHT falsch — 100 % der bewerteten Positionen sind
-// konform. Falsch ist, ihn ohne seinen Nenner herauszugeben. Das Ergebnis
-// traegt deshalb `assessed` und `total`; ein Aufrufer, der `rating` anzeigt,
-// ohne `assessed === total` zu pruefen, zeigt eine Zahl, die nicht bedeutet,
-// was sie zu bedeuten scheint. Bewusst NICHT getan: unbewertete Positionen
-// mit 0 zu verrechnen — das waere eine fachliche Festlegung („nicht bewertet
-// = nicht konform"), und sie gehoert dem Eigentuemer, nicht dieser Funktion.
+// The quotient itself is NOT wrong — 100 % of the assessed items are
+// compliant. What is wrong is handing it out without its denominator. The
+// result therefore carries `assessed` and `total`; a caller that displays
+// `rating` without checking `assessed === total` shows a number that does not
+// mean what it appears to mean. Deliberately NOT done: counting unassessed
+// items as 0 — that would be a subject-matter decision ("not assessed = not
+// compliant"), and it belongs to the owner, not to this function.
 export function computeQaScore(
   items: Array<{ compliance: string | null; weight: number }>,
 ): { score: number; rating: string; assessed: number; total: number } {
   const total = items.length;
-  // Bewertet heisst: der Pruefer hat eine Position bezogen — auch
-  // `not_applicable` ist eine.
+  // Assessed means: the reviewer has taken a position — `not_applicable` is
+  // one too.
   const assessed = items.filter((i) => i.compliance != null).length;
 
   const applicable = items.filter(
@@ -264,9 +292,9 @@ export function computeQaScore(
     totalWeight += item.weight * 100;
   }
 
-  // Kein Gewicht heisst: es gibt nichts zu bewerten. Das ist derselbe
-  // Zustand wie eine leere Liste oder eine reine `not_applicable`-Liste und
-  // wird auch so beantwortet — 0/red, nicht NaN/red.
+  // No weight means: there is nothing to rate. That is the same state as an
+  // empty list or a pure `not_applicable` list and is answered the same way
+  // — 0/red, not NaN/red.
   if (totalWeight <= 0) return { score: 0, rating: "red", assessed, total };
 
   const score = Math.round((weightedSum / totalWeight) * 100);
@@ -276,9 +304,9 @@ export function computeQaScore(
 
 // ─── External Auditor Share ─────────────────────────────────
 export const createExternalShareSchema = z.object({
-  externalUserId: z.string().uuid(),
+  externalUserId: z.string().guid(),
   entityType: z.enum(["audit_report", "working_paper", "finding", "document"]),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   accessLevel: z.enum(["read_only", "read_comment"]).default("read_only"),
   expiresAt: z.string().datetime(),
 });
@@ -294,10 +322,10 @@ export function generateWpReference(
   for (const ref of existingReferencesInFolder) {
     const match = ref.match(pattern);
     if (match) {
-      // [OP-065] `pattern` hat genau eine Fanggruppe `(\d+)`; bei einem
-      // Treffer ist sie da. `?? ""` ergibt `NaN`, und `NaN > maxIndex` ist
-      // falsch — der Eintrag würde also übersprungen statt eine Referenz
-      // "A.NaN" zu erzeugen.
+      // [OP-065] `pattern` has exactly one capture group `(\d+)`; on a match
+      // it is present. `?? ""` yields `NaN`, and `NaN > maxIndex` is false —
+      // the entry would therefore be skipped instead of producing a
+      // reference "A.NaN".
       const idx = parseInt(match[1] ?? "", 10);
       if (idx > maxIndex) maxIndex = idx;
     }
@@ -392,6 +420,7 @@ export function validateCustomAuditSql(query: unknown): CustomSqlValidation {
 
   // No NUL / control characters that could confuse the wire protocol or
   // hide payload from a reviewer reading the rule in the UI.
+  // eslint-disable-next-line no-control-regex -- these are exactly the bytes that must be refused
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(trimmed)) {
     return { ok: false, reason: "Custom SQL contains control characters." };
   }
@@ -420,40 +449,37 @@ export function validateCustomAuditSql(query: unknown): CustomSqlValidation {
     return { ok: false, reason: "Dollar-quoted strings are not allowed." };
   }
 
-  // [Welle 4b, Strang 6 · F-3] Doppelte Anführungszeichen sind hier
-  // lexikalisch verboten, und das ist die Behebung einer gemessenen
-  // Umgehung, nicht eine zusätzliche Strenge.
+  // [Wave 4b, Strand 6 · F-3] Double quotes are lexically forbidden here,
+  // and that is the fix for a measured bypass, not additional strictness.
   //
-  // `FORBIDDEN_FUNCTIONS` verlangt `\bname\s*\(`, also die Klammer
-  // unmittelbar hinter dem Namen. Ein zitierter Bezeichner schiebt ein `"`
-  // dazwischen und bricht das Muster. Gemessen am 2026-09-03 gegen 01d0e4cc:
+  // `FORBIDDEN_FUNCTIONS` requires `\bname\s*\(`, i.e. the parenthesis
+  // immediately after the name. A quoted identifier pushes a `"` in between
+  // and breaks the pattern. Measured on 2026-09-03 against 01d0e4cc:
   //
-  //   abgelehnt      SELECT pg_sleep(3600)
-  //   DURCHGELASSEN  SELECT "pg_sleep"(3600)
-  //   DURCHGELASSEN  SELECT "pg_read_file"('/etc/passwd')
-  //   DURCHGELASSEN  SELECT "current_setting"('x')
-  //   DURCHGELASSEN  SELECT "dblink"('a','b')
+  //   refused        SELECT pg_sleep(3600)
+  //   LET THROUGH    SELECT "pg_sleep"(3600)
+  //   LET THROUGH    SELECT "pg_read_file"('/etc/passwd')
+  //   LET THROUGH    SELECT "current_setting"('x')
+  //   LET THROUGH    SELECT "dblink"('a','b')
   //
-  // Die Stichwortliste `FORBIDDEN_TOKENS` war NICHT betroffen: ihre
-  // Alternativen enden auf `\b`, und `"` ist eine Wortgrenze —
-  // `SELECT "DELETE"` wurde also schon vorher abgelehnt.
+  // The keyword list `FORBIDDEN_TOKENS` was NOT affected: its alternatives
+  // end in `\b`, and `"` is a word boundary — `SELECT "DELETE"` was therefore
+  // already refused before.
   //
-  // Warum nicht das Muster um `"?` erweitern: das nimmt genau eine
-  // Schreibweise heraus und lässt die nächste stehen. PostgreSQL erlaubt in
-  // einem zitierten Bezeichner auch das verdoppelte `""` (`"pg_""sleep"` ist
-  // NICHT `pg_sleep`, aber `"pg_sleep"` mit beliebigem Leerraum davor und
-  // dahinter ist es), und mit `U&"..."` kommt eine weitere Kodierung dazu.
-  // Wer eine Sperrliste über zitierte Namen laufen lässt, muss die
-  // Zitierregeln der Datenbank nachbauen — genau das, was der Kopf dieses
-  // Moduls ausdrücklich nicht tun will („we do not attempt to tokenize
-  // SQL").
+  // Why not extend the pattern with `"?`: that removes exactly one spelling
+  // and leaves the next one standing. In a quoted identifier PostgreSQL also
+  // allows the doubled `""` (`"pg_""sleep"` is NOT `pg_sleep`, but
+  // `"pg_sleep"` with arbitrary whitespace before and after it is), and
+  // `U&"..."` adds yet another encoding. Anyone running a blocklist over
+  // quoted names has to rebuild the database's quoting rules — exactly what
+  // the header of this module explicitly does not want to do ("we do not
+  // attempt to tokenize SQL").
   //
-  // Der `"` wird deshalb verboten statt entschärft. Das kostet nichts: alle
-  // Bezeichner dieses Schemas sind kleingeschriebenes snake_case und
-  // brauchen keine Zitierung, und ein `"` in einem Zeichenkettenliteral ist
-  // in einer Prüfregel ohne Anwendung. Die Regel steht bei den anderen
-  // lexikalischen Prüfungen (Kommentare, Dollar-Quoting) und damit VOR der
-  // Musterprüfung — sie kann von ihr also nicht umgangen werden.
+  // The `"` is therefore forbidden rather than defused. That costs nothing:
+  // all identifiers of this schema are lower-case snake_case and need no
+  // quoting, and a `"` in a string literal has no use in an audit rule. The
+  // rule sits with the other lexical checks (comments, dollar-quoting) and
+  // thus BEFORE the pattern check — so it cannot be bypassed by it.
   if (trimmed.includes('"')) {
     return {
       ok: false,

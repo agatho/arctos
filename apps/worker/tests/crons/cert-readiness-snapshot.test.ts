@@ -11,7 +11,12 @@ import { chainable, makeMockDb, type MockDb } from "../helpers/mock-db";
 import { CERT_READINESS_CHECKS } from "@grc/shared";
 
 let mockDb: MockDb;
-
+// [OP-366] The checks themselves are evaluated by evaluateCertReadinessChecks
+// (proven against PostgreSQL in cert-readiness-snapshot.db.test.ts); this file
+// is about what the job does with the result.
+let evaluate: (
+  orgId: string,
+) => Record<string, { passed: boolean; details: string }>;
 vi.mock("@grc/db", () => ({
   get db() {
     return mockDb;
@@ -24,15 +29,16 @@ vi.mock("@grc/db", () => ({
     implementation: "x",
     controlId: "x",
   },
-  managementReview: {
-    orgId: "x",
-    status: "x",
-    reviewDate: "x",
-    auditResults: "x",
-  },
-  assetClassification: { orgId: "x" },
-  asset: { orgId: "x", deletedAt: "x" },
+  evaluateCertReadinessChecks: async (_db: unknown, orgId: string) =>
+    evaluate(orgId),
 }));
+
+function allChecks(passed: boolean) {
+  return () =>
+    Object.fromEntries(
+      CERT_READINESS_CHECKS.map((c) => [c.id, { passed, details: "" }]),
+    );
+}
 
 async function run() {
   const { processCertReadinessSnapshot } =
@@ -89,6 +95,7 @@ function payload(index = 0): Record<string, unknown> {
 describe("processCertReadinessSnapshot", () => {
   beforeEach(() => {
     mockDb = makeMockDb();
+    evaluate = allChecks(true);
   });
 
   it("writes no snapshot when there is no organisation", async () => {
@@ -131,6 +138,7 @@ describe("processCertReadinessSnapshot", () => {
     const green = payload() as { score: number; passedCount: number };
 
     mockDb = makeMockDb();
+    evaluate = allChecks(false);
     mockDb.select
       .mockReturnValueOnce(chainable([{ id: "org-2" }]))
       .mockReturnValue(chainable([EMPTY_ROW]));
@@ -144,13 +152,13 @@ describe("processCertReadinessSnapshot", () => {
   });
 
   it("counts a failing organisation and keeps processing the next", async () => {
-    let call = 0;
-    mockDb.select.mockImplementation(() => {
-      call++;
-      if (call === 1) return chainable([{ id: "org-1" }, { id: "org-2" }]);
-      if (call === 2) throw new Error("statement timeout");
-      return chainable([GREEN_ROW]);
-    });
+    mockDb.select
+      .mockReturnValueOnce(chainable([{ id: "org-1" }, { id: "org-2" }]))
+      .mockReturnValue(chainable([GREEN_ROW]));
+    evaluate = (orgId) => {
+      if (orgId === "org-1") throw new Error("statement timeout");
+      return allChecks(true)();
+    };
 
     const r = (await run()) as Result;
     expect(r.orgsProcessed).toBe(2);

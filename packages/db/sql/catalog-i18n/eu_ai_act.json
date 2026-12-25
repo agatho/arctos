@@ -1,0 +1,320 @@
+{
+  "source": "eu_ai_act",
+  "entries": [
+    {
+      "code": "AIA-I",
+      "name_de": "Allgemeine Bestimmungen",
+      "description_de": "Kapitel I — Gegenstand, Anwendungsbereich, Begriffsbestimmungen und KI-Kompetenz (Art. 1–4)."
+    },
+    {
+      "code": "AIA-I.1",
+      "name_de": "Gegenstand (Art. 1)",
+      "description_de": "Legt harmonisierte Vorschriften für das Inverkehrbringen, die Inbetriebnahme und die Verwendung von KI-Systemen fest, ferner Verbote, Anforderungen an Hochrisiko-KI, Transparenzpflichten, Regeln für KI-Modelle mit allgemeinem Verwendungszweck und die Marktbeobachtung."
+    },
+    {
+      "code": "AIA-I.2",
+      "name_de": "Anwendungsbereich (Art. 2)",
+      "description_de": "Gilt für Anbieter, die KI-Systeme in der Union in Verkehr bringen oder in Betrieb nehmen, für in der Union niedergelassene Betreiber sowie für Anbieter und Betreiber in Drittländern, wenn die Ausgabe des Systems in der Union verwendet wird."
+    },
+    {
+      "code": "AIA-I.3",
+      "name_de": "Begriffsbestimmungen (Art. 3)",
+      "description_de": "Begriffsbestimmungen unter anderem für KI-System, Anbieter, Betreiber, Bevollmächtigter, Einführer, Händler, Akteur, Inverkehrbringen, Inbetriebnahme, Zweckbestimmung und vernünftigerweise vorhersehbare Fehlanwendung."
+    },
+    {
+      "code": "AIA-I.4",
+      "name_de": "KI-Kompetenz (Art. 4)",
+      "description_de": "Anbieter und Betreiber ergreifen Maßnahmen, um sicherzustellen, dass ihr Personal und andere Personen, die in ihrem Auftrag mit dem Betrieb und der Nutzung von KI-Systemen befasst sind, über ein ausreichendes Maß an KI-Kompetenz verfügen."
+    },
+    {
+      "code": "AIA-II",
+      "name_de": "Verbotene Praktiken im KI-Bereich",
+      "description_de": "Kapitel II — Nach der KI-Verordnung verbotene KI-Praktiken (Art. 5)."
+    },
+    {
+      "code": "AIA-II.5",
+      "name_de": "Verbotene Praktiken im KI-Bereich (Art. 5)",
+      "description_de": "Übergreifendes Verbot bestimmter KI-Praktiken, die ein unannehmbares Risiko für Grundrechte, Sicherheit und demokratische Werte darstellen."
+    },
+    {
+      "code": "AIA-II.5a",
+      "name_de": "Unterschwellige Beeinflussung (Art. 5 Abs. 1 Buchst. a)",
+      "description_de": "Verbot von KI-Systemen, die Techniken der unterschwelligen Beeinflussung außerhalb des Bewusstseins einer Person oder absichtlich manipulative oder täuschende Techniken einsetzen, um das Verhalten wesentlich zu verzerren und dadurch erheblichen Schaden zu verursachen."
+    },
+    {
+      "code": "AIA-II.5b",
+      "name_de": "Ausnutzung von Schwächen und Schutzbedürftigkeit (Art. 5 Abs. 1 Buchst. b)",
+      "description_de": "Verbot von KI-Systemen, die eine Vulnerabilität oder Schutzbedürftigkeit von Personen aufgrund ihres Alters, einer Behinderung oder einer bestimmten sozialen oder wirtschaftlichen Situation ausnutzen, um ihr Verhalten wesentlich zu verzerren und dadurch erheblichen Schaden zu verursachen."
+    },
+    {
+      "code": "AIA-II.5c",
+      "name_de": "Soziale Bewertung (Social Scoring) (Art. 5 Abs. 1 Buchst. c)",
+      "description_de": "Verbot von KI-Systemen zur Bewertung oder Einstufung natürlicher Personen auf Grundlage ihres sozialen Verhaltens oder persönlicher Merkmale, wenn dies zu einer Schlechterstellung oder Benachteiligung in sachfremden Zusammenhängen oder in einem dem Verhalten unangemessenen Ausmaß führt."
+    },
+    {
+      "code": "AIA-II.5d",
+      "name_de": "Vorhersage von Straftaten (Predictive Policing) (Art. 5 Abs. 1 Buchst. d)",
+      "description_de": "Verbot von KI-Systemen, die Risikobewertungen natürlicher Personen vornehmen, um die Begehung von Straftaten ausschließlich auf Grundlage von Profiling oder Persönlichkeitsmerkmalen vorherzusagen, es sei denn, sie unterstützen eine menschliche Bewertung, die auf objektiven, überprüfbaren Tatsachen beruht."
+    },
+    {
+      "code": "AIA-II.5e",
+      "name_de": "Ungezieltes Auslesen von Gesichtsbildern (Art. 5 Abs. 1 Buchst. e)",
+      "description_de": "Verbot von KI-Systemen, die Datenbanken zur Gesichtserkennung durch das ungezielte Auslesen von Gesichtsbildern aus dem Internet oder aus Überwachungsaufnahmen erstellen oder erweitern."
+    },
+    {
+      "code": "AIA-II.5f",
+      "name_de": "Emotionserkennung am Arbeitsplatz und in Bildungseinrichtungen (Art. 5 Abs. 1 Buchst. f)",
+      "description_de": "Verbot von KI-Systemen zur Ableitung von Emotionen natürlicher Personen am Arbeitsplatz und in Bildungseinrichtungen, es sei denn, der Einsatz erfolgt aus medizinischen Gründen oder Sicherheitsgründen."
+    },
+    {
+      "code": "AIA-II.5g",
+      "name_de": "Biometrische Kategorisierung (Art. 5 Abs. 1 Buchst. g)",
+      "description_de": "Verbot von KI-Systemen zur biometrischen Kategorisierung, um aus biometrischen Daten auf Rasse, politische Einstellungen, Gewerkschaftszugehörigkeit, religiöse Überzeugungen, Sexualleben oder sexuelle Ausrichtung zu schließen."
+    },
+    {
+      "code": "AIA-II.5h",
+      "name_de": "Biometrische Echtzeit-Fernidentifizierung (Art. 5 Abs. 1 Buchst. h)",
+      "description_de": "Verbot der biometrischen Echtzeit-Fernidentifizierung in öffentlich zugänglichen Räumen zu Strafverfolgungszwecken, ausgenommen die gezielte Suche nach Opfern, die Abwehr unmittelbar drohender Gefahren oder die Identifizierung von Verdächtigen schwerer Straftaten."
+    },
+    {
+      "code": "AIA-III",
+      "name_de": "Hochrisiko-KI-Systeme",
+      "description_de": "Kapitel III — Anforderungen, Pflichten und Konformität bei Hochrisiko-KI-Systemen (Art. 6–49)."
+    },
+    {
+      "code": "AIA-III.6",
+      "name_de": "Einstufungsvorschriften für Hochrisiko-KI-Systeme (Art. 6)",
+      "description_de": "Ein KI-System gilt als Hochrisiko-KI-System, wenn es ein Produkt oder Sicherheitsbauteil im Sinne der in Anhang I aufgeführten Harmonisierungsrechtsvorschriften der Union ist oder unter einen Anwendungsfall des Anhangs III fällt, sofern es nicht doch kein erhebliches Schadensrisiko birgt."
+    },
+    {
+      "code": "AIA-III.8",
+      "name_de": "Einhaltung der Anforderungen (Art. 8)",
+      "description_de": "Hochrisiko-KI-Systeme erfüllen die Anforderungen des Abschnitts 2 unter Berücksichtigung ihrer Zweckbestimmung und des allgemein anerkannten Stands der Technik."
+    },
+    {
+      "code": "AIA-III.9",
+      "name_de": "Risikomanagementsystem (Art. 9)",
+      "description_de": "Ein Risikomanagementsystem wird als kontinuierlicher, iterativer Prozess über den gesamten Lebenszyklus des Hochrisiko-KI-Systems eingerichtet, angewandt, dokumentiert und aufrechterhalten, einschließlich Ermittlung, Abschätzung und Minderung von Risiken."
+    },
+    {
+      "code": "AIA-III.9a",
+      "name_de": "Ermittlung, Bewertung und Tests von Risiken (Art. 9 Abs. 2–7)",
+      "description_de": "Vorhersehbare Risiken für Gesundheit, Sicherheit oder Grundrechte werden ermittelt und analysiert. Restrisiken müssen als vertretbar beurteilt werden. Die Tests schließen vor dem Inverkehrbringen auch Tests unter Realbedingungen ein."
+    },
+    {
+      "code": "AIA-III.10",
+      "name_de": "Daten und Daten-Governance (Art. 10)",
+      "description_de": "Trainings-, Validierungs- und Testdatensätze erfüllen Qualitätskriterien und unterliegen Verfahren der Daten-Governance in Bezug auf Konzeptentscheidungen, Datenerhebung, Datenaufbereitung sowie die Untersuchung und Minderung von Verzerrungen (Bias)."
+    },
+    {
+      "code": "AIA-III.11",
+      "name_de": "Technische Dokumentation (Art. 11)",
+      "description_de": "Die technische Dokumentation wird vor dem Inverkehrbringen erstellt, auf dem neuesten Stand gehalten und weist die Erfüllung der Anforderungen nach. Ihr Inhalt ist in Anhang IV festgelegt."
+    },
+    {
+      "code": "AIA-III.12",
+      "name_de": "Aufzeichnungspflichten (Art. 12)",
+      "description_de": "Hochrisiko-KI-Systeme ermöglichen während ihrer gesamten Lebensdauer die automatische Aufzeichnung von Ereignissen (Protokolle), um die Rückverfolgbarkeit der Funktionsweise sicherzustellen, einschließlich Betriebszeiträumen, Treffern bei Eingabedaten und menschlicher Überprüfung."
+    },
+    {
+      "code": "AIA-III.13",
+      "name_de": "Transparenz und Bereitstellung von Informationen für die Betreiber (Art. 13)",
+      "description_de": "Systeme sind so transparent, dass Betreiber die Ausgaben interpretieren können. Die Betriebsanleitung enthält die Identität des Anbieters, die Fähigkeiten, die Zweckbestimmung, die Genauigkeitsgrade und die Maßnahmen zur menschlichen Aufsicht."
+    },
+    {
+      "code": "AIA-III.14",
+      "name_de": "Menschliche Aufsicht (Art. 14)",
+      "description_de": "Hochrisiko-KI-Systeme sind so konzipiert, dass sie von natürlichen Personen wirksam beaufsichtigt werden können; diese müssen die Fähigkeiten des Systems verstehen, seinen Betrieb überwachen, sich des Automatisierungsbias bewusst bleiben und Ausgaben übersteuern können."
+    },
+    {
+      "code": "AIA-III.15",
+      "name_de": "Genauigkeit, Robustheit und Cybersicherheit (Art. 15)",
+      "description_de": "Systeme erreichen während ihres gesamten Lebenszyklus ein angemessenes Maß an Genauigkeit, Robustheit und Cybersicherheit, einschließlich Widerstandsfähigkeit gegen feindliche Angriffe (Adversarial Attacks) und Datenvergiftung."
+    },
+    {
+      "code": "AIA-III.16",
+      "name_de": "Pflichten der Anbieter von Hochrisiko-KI-Systemen (Art. 16)",
+      "description_de": "Anbieter stellen die Konformität sicher, richten ein Qualitätsmanagementsystem ein, bewahren Dokumentation und Protokolle auf, führen die Konformitätsbewertung durch, stellen die EU-Konformitätserklärung aus und bringen die CE-Kennzeichnung an."
+    },
+    {
+      "code": "AIA-III.17",
+      "name_de": "Qualitätsmanagementsystem (Art. 17)",
+      "description_de": "Anbieter richten ein Qualitätsmanagementsystem ein, das ein Konzept zur Einhaltung der Regulierungsvorschriften, Techniken für Entwurf und Entwicklung, Test- und Validierungsverfahren sowie das Ressourcenmanagement abdeckt."
+    },
+    {
+      "code": "AIA-III.18",
+      "name_de": "Aufbewahrung der Dokumentation und automatisch erzeugte Protokolle (Art. 18–19)",
+      "description_de": "Die technische Dokumentation und die Dokumentation des Qualitätsmanagementsystems werden 10 Jahre lang aufbewahrt. Automatisch erzeugte Protokolle werden mindestens 6 Monate lang aufbewahrt."
+    },
+    {
+      "code": "AIA-III.20",
+      "name_de": "Korrekturmaßnahmen und Zusammenarbeit mit den Behörden (Art. 20–21)",
+      "description_de": "Anbieter, die eine Nichtkonformität feststellen, ergreifen Korrekturmaßnahmen bis hin zur Rücknahme oder zum Rückruf. Auf Verlangen arbeiten sie mit den zuständigen Behörden zusammen und stellen ihnen Informationen bereit."
+    },
+    {
+      "code": "AIA-III.22",
+      "name_de": "Einführer, Händler und Bevollmächtigte (Art. 22–25)",
+      "description_de": "Anbieter aus Drittländern benennen einen Bevollmächtigten. Einführer und Händler prüfen CE-Kennzeichnung und Dokumentation. Wer eine wesentliche Veränderung vornimmt, wird selbst zum Anbieter."
+    },
+    {
+      "code": "AIA-III.26",
+      "name_de": "Pflichten der Betreiber von Hochrisiko-KI-Systemen (Art. 26)",
+      "description_de": "Betreiber verwenden die Systeme gemäß der Betriebsanleitung, übertragen die menschliche Aufsicht geschulten Personen, stellen sicher, dass die Eingabedaten relevant und repräsentativ sind, und überwachen den Betrieb."
+    },
+    {
+      "code": "AIA-III.27",
+      "name_de": "Grundrechte-Folgenabschätzung für Hochrisiko-KI-Systeme (Art. 27)",
+      "description_de": "Öffentliche Stellen und bestimmte Betreiber führen vor der Inbetriebnahme eines Hochrisiko-KI-Systems eine Grundrechte-Folgenabschätzung durch."
+    },
+    {
+      "code": "AIA-III.49",
+      "name_de": "Registrierung (Art. 49)",
+      "description_de": "Vor dem Inverkehrbringen oder der Inbetriebnahme registriert der Anbieter oder sein Bevollmächtigter sich selbst und das System in der EU-Datenbank (Art. 71)."
+    },
+    {
+      "code": "AIA-AIII",
+      "name_de": "Anhang III — Hochrisiko-Anwendungsfälle",
+      "description_de": "In Anhang III der KI-Verordnung aufgeführte Bereiche von Hochrisiko-Anwendungsfällen."
+    },
+    {
+      "code": "AIA-AIII.1",
+      "name_de": "Biometrie (Anhang III Nr. 1)",
+      "description_de": "Systeme zur biometrischen Fernidentifizierung, zur biometrischen Kategorisierung nach sensiblen Merkmalen und zur Emotionserkennung."
+    },
+    {
+      "code": "AIA-AIII.2",
+      "name_de": "Kritische Infrastruktur (Anhang III Nr. 2)",
+      "description_de": "KI als Sicherheitsbauteil im Management und Betrieb kritischer digitaler Infrastruktur, des Straßenverkehrs oder der Wasser-, Gas-, Wärme- und Stromversorgung."
+    },
+    {
+      "code": "AIA-AIII.3",
+      "name_de": "Allgemeine und berufliche Bildung (Anhang III Nr. 3)",
+      "description_de": "KI zur Entscheidung über Zugang oder Zulassung, zur Bewertung von Lernergebnissen, zur Beurteilung des Bildungsniveaus und zur Überwachung verbotenen Verhaltens bei Prüfungen."
+    },
+    {
+      "code": "AIA-AIII.4",
+      "name_de": "Beschäftigung und Personalmanagement (Anhang III Nr. 4)",
+      "description_de": "KI für Personalgewinnung, Vorauswahl und Bewertung von Bewerbern sowie für Entscheidungen über Beförderung, Kündigung, Aufgabenzuweisung oder die Überwachung von Beschäftigten."
+    },
+    {
+      "code": "AIA-AIII.5",
+      "name_de": "Zugang zu grundlegenden Diensten und Leistungen (Anhang III Nr. 5)",
+      "description_de": "KI zur Prüfung des Anspruchs auf öffentliche Unterstützungsleistungen, zur Bewertung der Kreditwürdigkeit, zur Risikobewertung in der Lebens- und Krankenversicherung und zur Einstufung von Notrufen."
+    },
+    {
+      "code": "AIA-AIII.6",
+      "name_de": "Strafverfolgung (Anhang III Nr. 6)",
+      "description_de": "KI für individuelle Risikobewertungen, als Lügendetektor, zur Bewertung der Verlässlichkeit von Beweismitteln, für Profiling bei strafrechtlichen Ermittlungen und für Kriminalitätsanalysen."
+    },
+    {
+      "code": "AIA-AIII.7",
+      "name_de": "Migration, Asyl und Grenzkontrolle (Anhang III Nr. 7)",
+      "description_de": "KI zur Bewertung von Risiken irregulärer Migration, von Sicherheits- oder Gesundheitsrisiken einreisender Personen und zur Prüfung von Asyl- oder Visumanträgen."
+    },
+    {
+      "code": "AIA-AIII.8",
+      "name_de": "Rechtspflege und demokratische Prozesse (Anhang III Nr. 8)",
+      "description_de": "KI zur Unterstützung von Justizbehörden bei der Ermittlung und Auslegung von Sachverhalten und Rechtsvorschriften sowie zur Beeinflussung von Wahlen, Referenden oder des Wahlverhaltens."
+    },
+    {
+      "code": "AIA-IV",
+      "name_de": "Transparenzpflichten",
+      "description_de": "Kapitel IV — Transparenzpflichten für Anbieter und Betreiber bestimmter KI-Systeme (Art. 50)."
+    },
+    {
+      "code": "AIA-IV.50",
+      "name_de": "Transparenzpflichten für Anbieter und Betreiber bestimmter KI-Systeme (Art. 50)",
+      "description_de": "Transparenzanforderungen an KI-Systeme, die mit natürlichen Personen interagieren, synthetische Inhalte erzeugen oder Emotionserkennung bzw. biometrische Kategorisierung durchführen."
+    },
+    {
+      "code": "AIA-IV.50a",
+      "name_de": "Offenlegung der Interaktion mit KI (Art. 50 Abs. 1)",
+      "description_de": "Anbieter stellen sicher, dass natürliche Personen darüber informiert werden, dass sie mit einem KI-System interagieren, sofern dies nicht aus den Umständen offensichtlich ist."
+    },
+    {
+      "code": "AIA-IV.50b",
+      "name_de": "Kennzeichnung synthetischer Inhalte (Art. 50 Abs. 2)",
+      "description_de": "Anbieter von KI-Systemen, die synthetische Audio-, Bild-, Video- oder Textinhalte erzeugen, stellen sicher, dass die Ausgaben in einem maschinenlesbaren Format gekennzeichnet und als künstlich erzeugt erkennbar sind."
+    },
+    {
+      "code": "AIA-IV.50c",
+      "name_de": "Offenlegung von Deepfakes und Emotionserkennung (Art. 50 Abs. 3–4)",
+      "description_de": "Betreiber von KI-Systemen, die Deepfakes erzeugen, legen offen, dass die Inhalte künstlich erzeugt wurden. Betreiber von Systemen zur Emotionserkennung oder biometrischen Kategorisierung informieren die betroffenen Personen und halten das Datenschutzrecht ein."
+    },
+    {
+      "code": "AIA-V",
+      "name_de": "KI-Modelle mit allgemeinem Verwendungszweck",
+      "description_de": "Kapitel V — KI-Modelle mit allgemeinem Verwendungszweck einschließlich solcher mit systemischem Risiko (Art. 51–56)."
+    },
+    {
+      "code": "AIA-V.51",
+      "name_de": "Einstufung von KI-Modellen mit allgemeinem Verwendungszweck mit systemischem Risiko (Art. 51)",
+      "description_de": "Ein KI-Modell mit allgemeinem Verwendungszweck wird als Modell mit systemischem Risiko eingestuft, wenn es über Fähigkeiten mit hohem Wirkungsgrad verfügt oder die Kommission dies anhand der Kriterien in Anhang XIII feststellt."
+    },
+    {
+      "code": "AIA-V.53",
+      "name_de": "Pflichten der Anbieter von KI-Modellen mit allgemeinem Verwendungszweck (Art. 53)",
+      "description_de": "Anbieter führen eine technische Dokumentation, stellen nachgelagerten Anbietern Informationen bereit, setzen eine Strategie zur Einhaltung des Urheberrechts um und veröffentlichen eine Zusammenfassung der Trainingsdaten."
+    },
+    {
+      "code": "AIA-V.53a",
+      "name_de": "Technische Dokumentation und Urheberrecht (Art. 53 Abs. 1 Buchst. a und c)",
+      "description_de": "Anbieter von KI-Modellen mit allgemeinem Verwendungszweck führen eine technische Dokumentation gemäß Anhang XI und setzen eine Strategie zur Einhaltung des Urheberrechts um, einschließlich der Beachtung von Nutzungsvorbehalten (Opt-out) nach der Richtlinie (EU) 2019/790."
+    },
+    {
+      "code": "AIA-V.55",
+      "name_de": "Pflichten der Anbieter von KI-Modellen mit allgemeinem Verwendungszweck mit systemischem Risiko (Art. 55)",
+      "description_de": "Anbieter von KI-Modellen mit allgemeinem Verwendungszweck mit systemischem Risiko führen Modellbewertungen durch, bewerten und mindern systemische Risiken, erfassen und melden schwerwiegende Vorfälle und gewährleisten eine angemessene Cybersicherheit."
+    },
+    {
+      "code": "AIA-V.55a",
+      "name_de": "Modellbewertung und Minderung systemischer Risiken (Art. 55 Abs. 1 Buchst. a–b)",
+      "description_de": "Standardisierte Modellbewertung einschließlich Angriffstests (Adversarial Testing) sowie Bewertung und Minderung möglicher systemischer Risiken auf Unionsebene."
+    },
+    {
+      "code": "AIA-V.56",
+      "name_de": "Praxisleitfäden (Art. 56)",
+      "description_de": "Das Büro für Künstliche Intelligenz (KI-Büro) fördert die Ausarbeitung von Praxisleitfäden auf Unionsebene, die die Pflichten der Anbieter von KI-Modellen mit allgemeinem Verwendungszweck abdecken."
+    },
+    {
+      "code": "AIA-IX",
+      "name_de": "Überwachung und Durchsetzung",
+      "description_de": "Kapitel IX — Beobachtung nach dem Inverkehrbringen, Informationsaustausch und Marktüberwachung (Art. 72–78)."
+    },
+    {
+      "code": "AIA-IX.72",
+      "name_de": "Beobachtung nach dem Inverkehrbringen (Art. 72)",
+      "description_de": "Anbieter richten ein System zur Beobachtung nach dem Inverkehrbringen ein, um während der gesamten Lebensdauer des KI-Systems aktiv und systematisch Daten über dessen Leistung zu erheben, zu dokumentieren und zu analysieren."
+    },
+    {
+      "code": "AIA-IX.73",
+      "name_de": "Meldung schwerwiegender Vorfälle (Art. 73)",
+      "description_de": "Anbieter melden schwerwiegende Vorfälle den Marktüberwachungsbehörden: spätestens 15 Tage nach Kenntnis, bei einem Todesfall 10 Tage, bei einem weitverbreiteten Verstoß oder einem schwerwiegenden Vorfall mit Bezug zu kritischer Infrastruktur 2 Tage. Auf eine erste, unvollständige Meldung kann eine vollständige folgen."
+    },
+    {
+      "code": "AIA-IX.74",
+      "name_de": "Marktüberwachung und Behörden (Art. 74–78)",
+      "description_de": "Nationale Marktüberwachungsbehörden und Grundrechtsbehörden erhalten Befugnisse zur Durchsetzung der Verordnung, zum Zugang zu Daten, Dokumentation und Quellcode sowie zur Anforderung von Erläuterungen bei Betreibern. Die Vertraulichkeit von Geschäftsgeheimnissen bleibt gewahrt."
+    },
+    {
+      "code": "AIA-XII",
+      "name_de": "Sanktionen",
+      "description_de": "Kapitel XII — Sanktionen bei Verstößen gegen die KI-Verordnung (Art. 99)."
+    },
+    {
+      "code": "AIA-XII.99",
+      "name_de": "Sanktionen (Art. 99)",
+      "description_de": "Die Mitgliedstaaten erlassen Vorschriften für Sanktionen und treffen alle Maßnahmen, die für deren ordnungsgemäße und wirksame Durchsetzung notwendig sind."
+    },
+    {
+      "code": "AIA-XII.99a",
+      "name_de": "Sanktionen bei verbotenen Praktiken (Art. 99 Abs. 3)",
+      "description_de": "Verstöße gegen Art. 5 über verbotene KI-Praktiken: Geldbußen von bis zu 35 Mio. EUR oder 7 % des weltweiten Jahresumsatzes, je nachdem, welcher Betrag höher ist."
+    },
+    {
+      "code": "AIA-XII.99b",
+      "name_de": "Sanktionen bei sonstigen Verstößen (Art. 99 Abs. 4–5)",
+      "description_de": "Verstöße gegen Pflichten für Hochrisiko-KI-Systeme oder Pflichten der Akteure: Geldbußen von bis zu 15 Mio. EUR oder 3 % des Umsatzes. Falsche Angaben gegenüber Behörden: bis zu 7,5 Mio. EUR oder 1 % des Umsatzes."
+    }
+  ]
+}

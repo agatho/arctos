@@ -1,7 +1,7 @@
 import { db, emissionSource } from "@grc/db";
 import { createEmissionSourceSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -24,7 +24,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (ctx instanceof Response) return ctx;
   const moduleCheck = await requireModule("esg", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
-  const { limit, offset } = paginate(new URL(req.url).searchParams);
+  const { page, limit, offset } = paginate(new URL(req.url).searchParams);
   const rows = await db
     .select()
     .from(emissionSource)
@@ -32,7 +32,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .orderBy(desc(emissionSource.createdAt))
     .limit(limit)
     .offset(offset);
-  return paginatedResponse(rows, rows.length, limit, offset);
+  // [OP-369] The total was the length of this page.
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(emissionSource)
+    .where(eq(emissionSource.orgId, ctx.orgId));
+  return paginatedResponse(rows, total, page, limit);
 });
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth(

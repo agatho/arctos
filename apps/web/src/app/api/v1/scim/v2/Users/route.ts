@@ -1,27 +1,27 @@
 // ════════════════════════════════════════════════════════════════════
-// [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext fuer die SCIM-Endpunkte
+// [ARCTOS-FULL-2026-08-31 · OP-083] Org context for the SCIM endpoints
 // ════════════════════════════════════════════════════════════════════
 //
-// SCIM authentifiziert sich mit einem Maschinentoken, nicht mit einer Sitzung.
-// Es gab hier deshalb nie einen Request-Kontext, und jede Abfrage lief ueber
-// den kontextlosen Basis-Pool. Das hatte zwei Folgen, und die zweite ist die
-// schwerere:
+// SCIM authenticates with a machine token, not with a session. There was
+// therefore never a request context here, and every query ran over the
+// context-less base pool. That had two consequences, and the second is the
+// more serious one:
 //
-//   * Lesend war der Endpunkt tot: der JOIN auf `user_organization_role` traf
-//     unter `grc_app` KEINE Zeile (org-skalierte Policy, kein Org-GUC).
-//     Gemessen auf einer frisch migrierten Datenbank: 0 statt 1 Nutzer. SCIM
-//     listete also nie jemanden, und das Deprovisioning Ausgeschiedener —
-//     der eigentliche Zweck der Schnittstelle — lief ins Leere.
-//   * Auf `user` trug die Policy bis Migration 0456 eine kontextlose
-//     Disjunktion. Dieser Pfad sah damit das Nutzerverzeichnis ALLER
-//     Mandanten (gemessen 36 Zeilen mit Passwort-Hashes gegenueber 1).
+//   * For reads the endpoint was dead: the JOIN on `user_organization_role`
+//     hit NO row under `grc_app` (org-scoped policy, no org GUC). Measured
+//     on a freshly migrated database: 0 instead of 1 user. So SCIM never
+//     listed anyone, and the deprovisioning of leavers — the actual purpose
+//     of the interface — came to nothing.
+//   * On `user`, until migration 0456, the policy carried a context-less
+//     disjunction. This path therefore saw the user directory of ALL
+//     tenants (measured 36 rows with password hashes versus 1).
 //
-// Jeder Handler laeuft jetzt in `runWithRequestContext`: eine eigene
-// reservierte Verbindung, `app.current_org_id` auf die Org DES TOKENS, und der
-// globale `db`-Proxy zeigt fuer die Dauer des Aufrufs darauf. `userId: ""` ist
-// die etablierte Form fuer maschinelle Kontexte (portal/*, wb-Mailbox): SCIM
-// handelt als Dienst, nicht als Person, und der Audit-Trigger schreibt
-// entsprechend keinen Akteur statt einen erfundenen.
+// Every handler now runs in `runWithRequestContext`: its own reserved
+// connection, `app.current_org_id` set to the org OF THE TOKEN, and the
+// global `db` proxy points at it for the duration of the call. `userId: ""`
+// is the established form for machine contexts (portal/*, wb mailbox): SCIM
+// acts as a service, not as a person, and the audit trigger accordingly
+// records no actor instead of an invented one.
 
 import {
   db,
@@ -41,21 +41,21 @@ import {
 import { parseScimFilter } from "@grc/auth/scim";
 import { getBaseUrl } from "@/lib/base-url";
 import { scimCreateUserSchema } from "@grc/shared";
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079/OP-084] Siehe
-// `apps/web/src/lib/api-scim.ts`: `withErrorHandler` waere hier falsch, weil
-// er auf `application/problem+json` normalisiert und ein SCIM-Bereitsteller
-// `application/scim+json` erwartet. Der SCIM-Wickel hat dieselbe Aufgabe in
-// der richtigen Form.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079/OP-084] See
+// `apps/web/src/lib/api-scim.ts`: `withErrorHandler` would be wrong here,
+// because it normalises to `application/problem+json` and a SCIM provisioner
+// expects `application/scim+json`. The SCIM wrapper does the same job in the
+// right form.
 import { scimResponse, scimError, withScimErrorHandler } from "@/lib/api-scim";
 
 // GET /api/v1/scim/v2/Users — List users (SCIM)
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform der rohen
-// SCIM-Abfrage, aus ihrer SELECT-Liste benannt.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape of the raw
+// SCIM query, named from its SELECT list.
 type ScimUserRow = {
   id: string;
   email: string;
-  // `user.name`, `user.is_active`, `created_at` und `updated_at` sind in
-  // `packages/db/src/schema/platform.ts` NOT NULL; nur `external_id` nicht.
+  // `user.name`, `user.is_active`, `created_at` and `updated_at` are NOT
+  // NULL in `packages/db/src/schema/platform.ts`; only `external_id` is not.
   name: string;
   external_id: string | null;
   is_active: boolean;
@@ -69,7 +69,7 @@ export const GET = withScimErrorHandler(async function GET(req: Request) {
     return scimResponse(buildScimError("Unauthorized", 401), 401);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext aus dem Maschinentoken — siehe Dateikopf.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] Org context from the machine token — see file header.
   return runWithRequestContext(
     { orgId: authCtx.orgId, userId: "" },
     async () => {
@@ -163,7 +163,7 @@ export const POST = withScimErrorHandler(async function POST(req: Request) {
     return scimResponse(buildScimError("Unauthorized", 401), 401);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext aus dem Maschinentoken — siehe Dateikopf.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] Org context from the machine token — see file header.
   return runWithRequestContext(
     { orgId: authCtx.orgId, userId: "" },
     async () => {
@@ -179,13 +179,13 @@ export const POST = withScimErrorHandler(async function POST(req: Request) {
       const baseUrl = getBaseUrl();
 
       try {
-        // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Hier stand
-        // `parsed.data as any`. Die Zusicherung verdeckte einen echten
-        // Formunterschied: `scimCreateUserSchema` fuehrt `emails` als
-        // optional und `type`/`primary` je Eintrag als optional, waehrend
-        // `ScimUser` beide verlangt. Statt die Pruefung abzuschalten wird
-        // die Luecke hier geschlossen — mit den Vorgaben aus RFC 7643 §2.4
-        // (`primary` fehlt = false) und ohne einen `type` zu erfinden.
+        // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] This used to say
+        // `parsed.data as any`. The assertion hid a real difference in
+        // shape: `scimCreateUserSchema` has `emails` as optional and
+        // `type`/`primary` per entry as optional, while `ScimUser` requires
+        // both. Instead of switching the check off, the gap is closed here —
+        // with the defaults from RFC 7643 §2.4 (`primary` missing = false)
+        // and without inventing a `type`.
         const arctosUser = scimToArctosUser({
           ...parsed.data,
           emails: (parsed.data.emails ?? []).map((e) => ({
@@ -329,21 +329,20 @@ export const POST = withScimErrorHandler(async function POST(req: Request) {
           tokenId: authCtx.tokenId,
         });
 
-        // [Welle 4b-7 · OP-079] Hier stand `buildScimError(message, 500)` —
-        // der Treibertext woertlich. Der haeufigste Fehler an dieser Stelle
-        // ist die GLOBALE Eindeutigkeit `user_email_unique`: die Vorpruefung
-        // oben liest unter RLS und sieht eine Person aus einer FREMDEN
-        // Organisation nicht, das INSERT sieht sie. Gemessen am 2026-09-04
-        // gegen `grc_v4c`: message `duplicate key value violates unique
+        // [Wave 4b-7 · OP-079] This used to be `buildScimError(message, 500)`
+        // — the driver text verbatim. The most frequent error at this point
+        // is the GLOBAL uniqueness `user_email_unique`: the pre-check above
+        // reads under RLS and does not see a person from ANOTHER
+        // organisation, the INSERT does. Measured on 2026-09-04 against
+        // `grc_v4c`: message `duplicate key value violates unique
         // constraint "user_email_unique"`, detail `Key (email)=(ciso@…)
-        // already exists.` — die Antwort war damit ein Existenz-Orakel ueber
-        // Mandantengrenzen hinweg. `scim_sync_log.error_message` behaelt den
-        // vollen Text; er ist org-gebunden und genau dafuer da.
+        // already exists.` — the response was thus an existence oracle
+        // across tenant boundaries. `scim_sync_log.error_message` keeps the
+        // full text; it is org-bound and exists for exactly that purpose.
         //
-        // 409 statt 500 fuer den Eindeutigkeitsfall: RFC 7644 §3.3 schreibt
-        // fuer „resource already exists" `uniqueness` vor, und ein SCIM-
-        // Bereitsteller behandelt 409 als endgueltig statt es ewig zu
-        // wiederholen.
+        // 409 instead of 500 for the uniqueness case: RFC 7644 §3.3 mandates
+        // `uniqueness` for "resource already exists", and a SCIM provisioner
+        // treats 409 as final instead of retrying it forever.
         const code = (err as { code?: string }).code;
         if (code === "23505") {
           return scimError(

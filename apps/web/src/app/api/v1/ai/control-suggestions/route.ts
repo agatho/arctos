@@ -2,17 +2,17 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-11, S05-12]
 //
-// Diese Route war der schlechteste der 23 AI-Endpunkte:
-//   * Prompt komplett ungehärtet, Risikotitel und -beschreibung direkt im
-//     Fliesstext (`Risk: "${riskRow.title}"`).
-//   * Antwort ungeprüft: `suggestions = JSON.parse(cleaned)` in `unknown[]`,
-//     direkt in die Response.
-//   * Eigener In-Memory-Rate-Limiter (`Map<string, number[]>`), also pro
-//     Container und ohne Bezug zu `@/lib/rate-limit`.
-//   * `ai_prompt_log` ohne Provider.
+// This route was the worst of the 23 AI endpoints:
+//   * Prompt completely unhardened, risk title and description directly in
+//     the running text (`Risk: "${riskRow.title}"`).
+//   * Response unchecked: `suggestions = JSON.parse(cleaned)` into `unknown[]`,
+//     straight into the response.
+//   * Its own in-memory rate limiter (`Map<string, number[]>`), i.e. per
+//     container and unrelated to `@/lib/rate-limit`.
+//   * `ai_prompt_log` without a provider.
 //
-// Sie ist dieselbe Fachfunktion wie `ai/suggest-controls`, nur ohne
-// dessen Härtung. Beide laufen jetzt über `aiCompleteGoverned`.
+// It is the same business function as `ai/suggest-controls`, only without
+// the latter's hardening. Both now run through `aiCompleteGoverned`.
 
 import { db, risk, riskControl, control } from "@grc/db";
 import { eq, and, isNull } from "drizzle-orm";

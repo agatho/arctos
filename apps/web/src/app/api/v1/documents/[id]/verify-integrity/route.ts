@@ -52,6 +52,7 @@ export const GET = withErrorHandler(async function GET(
       {
         error:
           "No stored hash available — file was uploaded before integrity hashing was introduced",
+        detailCode: "integrity_hash_missing",
       },
       { status: 422 },
     );

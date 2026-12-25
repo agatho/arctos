@@ -27,7 +27,12 @@
     "it_component": "IT-Komponente",
     "data_object": "Datenobjekt",
     "provider": "Anbieter",
-    "interface": "Schnittstelle"
+    "interface": "Schnittstelle",
+    "business_service": "Geschäftsdienst",
+    "business_function": "Geschäftsfunktion",
+    "app_service": "Anwendungsdienst",
+    "app_interface": "Anwendungsschnittstelle",
+    "app_component": "Anwendungskomponente"
   },
   "options": {
     "title": "Optionen",
@@ -53,7 +58,10 @@
     "create": "Schlüsselwort erstellen",
     "merge": "Schlüsselwörter zusammenführen",
     "usageCount": "Verwendungsanzahl",
-    "hierarchy": "Schlüsselwort-Hierarchie"
+    "hierarchy": "Schlüsselwort-Hierarchie",
+    "subtitle": "Schlagwörter zum Verschlagworten von Architekturobjekten.",
+    "empty": "Noch keine Schlagwörter.",
+    "name": "Schlagwort"
   },
   "widgets": {
     "donutCategory": "Anwendungskategorien",
@@ -65,5 +73,18 @@
     "riskCount": "Risikoanzahl",
     "cveCount": "CVE-Warnungen",
     "keywordCloud": "Schlüsselwort-Wolke"
+  },
+  "list": {
+    "loadFailed": "Die Schlagwörter konnten nicht geladen werden.",
+    "createFailed": "Konnte nicht gespeichert werden.",
+    "none": "—",
+    "subtitle": "Alle Architekturobjekte der Organisation: Anwendungen, IT-Komponenten, Fähigkeiten und Datenobjekte.",
+    "allTypes": "Alle Objekttypen",
+    "searchAction": "Suchen",
+    "empty": "Keine passenden Objekte.",
+    "name": "Name",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {page} von {pages} ({total} Objekte)"
   }
 }

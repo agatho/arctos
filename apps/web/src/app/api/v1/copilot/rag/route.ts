@@ -22,15 +22,15 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   // [ARCTOS-FULL-2026-08-31 / WP6 · S05-17]
   //
-  // Diese Route antwortete `status: "queued"` und legte nichts an — es
-  // gab keinen Job, keine Queue, keinen Eintrag. Eine Statusaussage über
-  // etwas, das nicht stattgefunden hat, ist derselbe Defekt wie in
-  // S14-02 (erfundene Prüfergebnisse), nur kleiner.
+  // This route answered `status: "queued"` and created nothing — there
+  // was no job, no queue, no entry. A status claim about something that
+  // did not happen is the same defect as in S14-02 (invented test
+  // results), only smaller.
   //
-  // Der Indexlauf selbst gehört zu `copilot-rag-indexer` (Eigentum WP8).
-  // Diese Route sagt deshalb jetzt die Wahrheit: sie meldet den
-  // tatsächlichen Indexstand und ob ein Neuaufbau angefordert werden
-  // kann — statt eine Einreihung zu behaupten.
+  // The index run itself belongs to `copilot-rag-indexer` (owned by WP8).
+  // This route therefore now tells the truth: it reports the actual
+  // index state and whether a rebuild can be requested — instead of
+  // claiming an enqueueing.
   const stats = (await db.execute(sql`
     SELECT source_type,
            count(*)::int AS chunks,
@@ -49,11 +49,11 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       data: {
         requestedSourceTypes: body.data.sourceTypes,
         forceReindex: body.data.forceReindex,
-        // Ehrlich: es wird hier nichts eingereiht.
+        // Honestly: nothing is enqueued here.
         status: "not_enqueued",
         note:
-          "Die Indizierung läuft als geplanter Job (copilot-rag-indexer), nicht auf Anforderung über diese Route. " +
-          "Der aktuelle Indexstand steht in `currentIndex`.",
+          "Indexing runs as a scheduled job (copilot-rag-indexer), not on request through this route. " +
+          "The current index state is in `currentIndex`.",
         currentIndex: stats,
       },
     },

@@ -3,7 +3,18 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Globe, Check, Plus, Star, ArrowRight, Settings2 } from "lucide-react";
+import {
+  Globe,
+  Check,
+  Plus,
+  Star,
+  ArrowRight,
+  Settings2,
+  Clock,
+} from "lucide-react";
+import { toast } from "sonner";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +48,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { enumLabel } from "@/lib/enum-label";
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -57,14 +69,21 @@ interface HeatmapCell {
 
 // ── Helpers ──────────────────────────────────────────────────────
 
-const ENTITY_TYPE_LABELS: Record<string, string> = {
-  risk: "Risks",
-  control: "Controls",
-  process: "Processes",
-  document: "Documents",
-  finding: "Findings",
-  incident: "Incidents",
-};
+/**
+ * [OP-506] The IANA zones the browser knows, with the current one first if
+ * it is missing from the list (`UTC` is not in every runtime's list).
+ */
+function timeZoneOptions(current: string): string[] {
+  let zones: string[] = [];
+  try {
+    zones = Intl.supportedValuesOf("timeZone");
+  } catch {
+    zones = [];
+  }
+  const all = new Set(["UTC", ...zones]);
+  if (current) all.add(current);
+  return [...all].sort();
+}
 
 function getHeatmapColor(pct: number): string {
   if (pct >= 90) return "bg-green-100 text-green-800";
@@ -81,6 +100,9 @@ export default function LanguageConfigPage() {
   const [languages, setLanguages] = useState<LanguageConfig[]>([]);
   const [activeLanguages, setActiveLanguages] = useState<string[]>([]);
   const [defaultLanguage, setDefaultLanguage] = useState("de");
+  // [OP-506] The organisation's zone for timestamps in server output.
+  const [timeZone, setTimeZone] = useState("Europe/Berlin");
+  const apiErrorMessage = useApiErrorMessage();
   const [heatmap, setHeatmap] = useState<HeatmapCell[]>([]);
   const [loading, setLoading] = useState(true);
   const [primaryDialog, setPrimaryDialog] = useState<string | null>(null);
@@ -99,6 +121,9 @@ export default function LanguageConfigPage() {
         setLanguages(langData.data.languages);
         setActiveLanguages(langData.data.activeLanguages);
         setDefaultLanguage(langData.data.defaultLanguage);
+        if (typeof langData.data.timeZone === "string") {
+          setTimeZone(langData.data.timeZone);
+        }
       }
 
       if (heatmapRes.ok) {
@@ -154,6 +179,27 @@ export default function LanguageConfigPage() {
         })),
       );
       setPrimaryDialog(null);
+    }
+  };
+
+  const handleTimeZone = async (zone: string) => {
+    const previous = timeZone;
+    setTimeZone(zone);
+    const res = await fetch("/api/v1/admin/languages", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timeZone: zone }),
+    });
+    if (res.ok) {
+      toast.success(t("timeZone.saved"));
+    } else {
+      setTimeZone(previous);
+      toast.error(
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("timeZone.saveFailed"),
+        ),
+      );
     }
   };
 
@@ -215,6 +261,35 @@ export default function LanguageConfigPage() {
           </Button>
         </div>
       </div>
+
+      {/* [OP-506] Time zone of timestamps in notifications, mails and PDFs */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-5 w-5" />
+            {t("timeZone.title")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {t("timeZone.description")}
+          </p>
+          <div className="max-w-sm">
+            <Select value={timeZone} onValueChange={handleTimeZone}>
+              <SelectTrigger aria-label={t("timeZone.label")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {timeZoneOptions(timeZone).map((zone) => (
+                  <SelectItem key={zone} value={zone}>
+                    {zone}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Active Languages Table */}
       <Card>
@@ -310,7 +385,7 @@ export default function LanguageConfigPage() {
                   {entityTypes.map((et) => (
                     <TableRow key={et}>
                       <TableCell className="font-medium">
-                        {ENTITY_TYPE_LABELS[et] ?? et}
+                        {enumLabel(t, "entityTypesPlural", et)}
                       </TableCell>
                       {activeLanguages
                         .filter((l) => l !== defaultLanguage)

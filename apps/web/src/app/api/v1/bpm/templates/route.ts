@@ -1,6 +1,6 @@
 import { db, processTemplate } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -22,18 +22,19 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const url = new URL(req.url);
   const domain = url.searchParams.get("domain");
 
-  let rows;
-  if (domain) {
-    rows = await db
-      .select()
-      .from(processTemplate)
-      .where(eq(processTemplate.domain, domain));
-  } else {
-    rows = await db
-      .select()
-      .from(processTemplate)
-      .where(eq(processTemplate.isPublished, true));
-  }
+  // [OP-387] The domain filter listed unpublished templates as well.
+  const rows = await db
+    .select()
+    .from(processTemplate)
+    .where(
+      domain
+        ? and(
+            eq(processTemplate.isPublished, true),
+            eq(processTemplate.domain, domain),
+          )
+        : eq(processTemplate.isPublished, true),
+    )
+    .orderBy(asc(processTemplate.domain));
 
   return Response.json({ data: rows });
 });

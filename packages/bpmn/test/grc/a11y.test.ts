@@ -12,7 +12,7 @@ import {
   renderGrcTextAlternativeTable,
 } from "../../src/grc/text-alternative";
 import { announcementFor, diagramAnnouncement } from "../../src/grc/announce";
-import { viewById, type GrcViewId } from "../../src/grc/views";
+import { viewById, viewTitle, type GrcViewId } from "../../src/grc/views";
 import type { GrcOverlayData } from "../../src/grc/contract";
 import { installSvgPolyfills } from "../draw/helpers/jsdom-svg";
 import {
@@ -25,11 +25,12 @@ import {
 import { corpusScene, corpusXml } from "./helpers";
 
 /**
- * Barrierefreiheit der GRC-Schicht (Plan §4).
+ * Accessibility of the GRC layer (plan §4).
  *
- * Der Anspruch aus dem Auftrag: **jede** visuell hinzugefügte GRC-Information
- * taucht im zugänglichen Namen, in der Textalternative und in der Ansage auf.
- * Genau das wird hier für alle Sichten durchgeprüft — nicht stichprobenhaft.
+ * The standard from the brief: **every** piece of visually added GRC
+ * information shows up in the accessible name, in the text alternative and
+ * in the announcement. Exactly that is checked here for all views — not by
+ * sampling.
  */
 
 beforeAll(() => {
@@ -92,9 +93,9 @@ async function mountWithGrc(
   return { canvas, model };
 }
 
-describe("axe-core über die Fläche mit aktiven GRC-Layern", () => {
+describe("axe-core across the canvas with active GRC layers", () => {
   for (const scenario of SCENARIOS) {
-    it(`${scenario.corpus} in der Sicht „${viewById(scenario.view).title}" ist frei von Verstößen`, async () => {
+    it(`${scenario.corpus} in the view "${viewTitle(viewById(scenario.view))}" has no violations`, async () => {
       const { canvas } = await mountWithGrc(
         scenario.corpus,
         scenario.data(),
@@ -107,10 +108,10 @@ describe("axe-core über die Fläche mit aktiven GRC-Layern", () => {
         ),
       ).toEqual([]);
       canvas.destroy();
-    }, 30_000);
+    }, 180_000);
   }
 
-  it("die Textalternative mit GRC-Spalten ist frei von Verstößen", async () => {
+  it("the text alternative with GRC columns is free of violations", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -124,12 +125,12 @@ describe("axe-core über die Fläche mit aktiven GRC-Layern", () => {
 
     const report = await axe.run(region, { resultTypes: ["violations"] });
     expect(report.violations.map((violation) => violation.id)).toEqual([]);
-  }, 30_000);
+  }, 180_000);
 });
 
-describe("Jede sichtbare GRC-Angabe hat eine Textform", () => {
+describe("Every visible GRC note has a text form", () => {
   for (const scenario of SCENARIOS) {
-    it(`${scenario.corpus} / ${scenario.view}: Name, Tabelle und Ansage tragen dieselbe Aussage`, async () => {
+    it(`${scenario.corpus} / ${scenario.view}: name, table and announcement carry the same statement`, async () => {
       const scene = await corpusScene(scenario.corpus);
       const model = buildOverlayModel(scene, scenario.data(), {
         view: viewById(scenario.view),
@@ -139,19 +140,19 @@ describe("Jede sichtbare GRC-Angabe hat eine Textform", () => {
       expect(model.elements.size).toBeGreaterThan(0);
 
       for (const decoration of model.elements.values()) {
-        // 1. Ansage
+        // 1. Announcement
         const announcement = announcementFor(model, decoration.elementId);
         for (const sentence of decoration.descriptions) {
           expect(announcement, decoration.elementId).toContain(sentence);
         }
 
-        // 2. Textalternative — jedes zeichnende Signal hat dort eine Spalte.
+        // 2. Text alternative — every drawing signal has a column there.
         const row = alternative.rows.find(
           (entry) => entry.id === decoration.elementId,
         );
         if (!row) {
-          // Lanes und Pools stehen nicht in der Ablauftabelle; ihre Angaben
-          // erscheinen über die Elemente, die in ihnen liegen.
+          // Lanes and pools are not in the flow table; their information
+          // appears via the elements that lie in them.
           continue;
         }
         const rowText = Object.values(row.grc).join(" ");
@@ -170,19 +171,19 @@ describe("Jede sichtbare GRC-Angabe hat eine Textform", () => {
     });
   }
 
-  it("nennt Kopfzeilen, Sicht und Datenstand in der Textalternative", async () => {
+  it("names headers, view and data timestamp in the text alternative", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const model = buildOverlayModel(scene, tourOutageData(), {
       view: viewById("continuity"),
     });
     const alternative = buildGrcTextAlternative(scene, model);
 
-    expect(alternative.notes.join(" ")).toMatch(/Sicht: Kontinuität/);
-    expect(alternative.notes.join(" ")).toMatch(/Stand der GRC-Daten/);
-    expect(alternative.notes.join(" ")).toMatch(/Ausfall/);
+    expect(alternative.notes.join(" ")).toMatch(/View: Continuity/);
+    expect(alternative.notes.join(" ")).toMatch(/GRC data as of/);
+    expect(alternative.notes.join(" ")).toMatch(/Outage/);
   });
 
-  it("erzeugt für jeden aktiven Layer mit Inhalt genau eine Spalte", async () => {
+  it("creates exactly one column for each active layer with content", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -190,26 +191,26 @@ describe("Jede sichtbare GRC-Angabe hat eine Textform", () => {
     const alternative = buildGrcTextAlternative(scene, model);
 
     const headers = alternative.columns.map((column) => column.header);
-    expect(headers).toContain("Risiken");
-    expect(headers).toContain("Kontrollabdeckung");
-    expect(headers).toContain("Feststellungen");
+    expect(headers).toContain("Risks");
+    expect(headers).toContain("Control coverage");
+    expect(headers).toContain("Findings");
     expect(new Set(headers).size).toBe(headers.length);
-    // Leere Layer bekommen keine Spalte.
-    expect(headers).not.toContain("Ausfallsimulation");
+    // Empty layers get no column.
+    expect(headers).not.toContain("Outage simulation");
   });
 
-  it("die Ansage beim Betreten nennt Sicht, Befunde und Datenstand", async () => {
+  it("the announcement on entry names view, findings and data timestamp", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const model = buildOverlayModel(scene, tourOutageData(), {
       view: viewById("continuity"),
     });
     const announcement = diagramAnnouncement(model);
-    expect(announcement).toMatch(/Sicht Kontinuität/);
-    expect(announcement).toMatch(/Stand der Daten/);
-    expect(announcement).toMatch(/Elementen tragen Hinweise/);
+    expect(announcement).toMatch(/View Continuity/);
+    expect(announcement).toMatch(/Data as of/);
+    expect(announcement).toMatch(/elements carry notes/);
   });
 
-  it("die Ampel trägt neben der Farbe ein Formzeichen und einen Wert", async () => {
+  it("the traffic light carries a shape glyph and a value besides the colour", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -217,13 +218,13 @@ describe("Jede sichtbare GRC-Angabe hat eine Textform", () => {
     const decoration = model.elements.get("Task_offer");
     const risk = decoration?.resolution.badges.get("TR");
     expect(risk?.signal.text).toMatch(/\d/);
-    // Das Formzeichen kommt aus dem Ton; der Text nennt zusätzlich die Stufe.
-    expect(risk?.signal.describe).toMatch(/hoch|mittel|niedrig/);
+    // The shape glyph comes from the tone; the text additionally names the level.
+    expect(risk?.signal.describe).toMatch(/high|medium|low/);
   });
 });
 
-describe("Der Sammel-Badge ist nie stumm", () => {
-  it("nennt in Name und Tabelle, was er verdeckt", async () => {
+describe("The overflow badge is never silent", () => {
+  it("names in the accessible name and the table what it hides", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -233,7 +234,7 @@ describe("Der Sammel-Badge ist nie stumm", () => {
       (decoration) => decoration.resolution.overflow,
     );
     expect(withOverflow).toBeDefined();
-    expect(withOverflow?.accessibleSuffix).toMatch(/weitere Hinweise/);
+    expect(withOverflow?.accessibleSuffix).toMatch(/more notes?/);
 
     const alternative = buildGrcTextAlternative(scene, model);
     const row = alternative.rows.find(

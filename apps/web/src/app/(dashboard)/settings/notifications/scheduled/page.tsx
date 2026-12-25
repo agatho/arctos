@@ -140,18 +140,17 @@ function CreateScheduledForm({
   onSave: (data: ScheduledFormData) => void;
   saving: boolean;
 }) {
-  // [Welle 7b · OP-080, Gestalt B] Hier stand `useEffect(() => { if (open)
-  // setForm(EMPTY_FORM); }, [open])` — ein Formular-Reset beim Oeffnen, also
-  // `react-hooks/set-state-in-effect`. Diese Gestalt ist KEIN Abruf beim
-  // Einhaengen; `@tanstack/react-query` waere hier keine Antwort, sondern eine
-  // Verschlechterung.
+  // [Wave 7b · OP-080, Shape B] There used to be `useEffect(() => { if (open)
+  // setForm(EMPTY_FORM); }, [open])` here — a form reset on opening, i.e.
+  // `react-hooks/set-state-in-effect`. This shape is NOT a fetch on mount;
+  // `@tanstack/react-query` would be no answer here, but a change for the
+  // worse.
   //
-  // Die Antwort, die React selbst gibt, ist das EINHAENGEN: `DialogContent`
-  // liegt hinter Radix' `DialogPortal` ohne `forceMount`, seine Kinder sind
-  // also nur eingehaengt, solange der Dialog offen ist. Der Formularzustand
-  // ist deshalb in ein Bauteil UNTERHALB von `DialogContent` gewandert und
-  // entsteht bei jedem Oeffnen neu — leer, ohne dass ihn ein Effekt leeren
-  // muss.
+  // The answer React itself gives is MOUNTING: `DialogContent` sits behind
+  // Radix' `DialogPortal` without `forceMount`, so its children are only
+  // mounted while the dialog is open. The form state has therefore moved
+  // into a component BELOW `DialogContent` and is created anew on every
+  // opening — empty, without an effect having to clear it.
 
   const t = useTranslations("settings.scheduled");
   const tActions = useTranslations("actions");
@@ -281,10 +280,10 @@ export default function ScheduledNotificationsPage() {
   const isAdmin = (session?.user?.roles ?? []).some((r) => r.role === "admin");
 
   // Fetch
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher und landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws as
+  // before and ends up in the query's error state.
   const {
     data: notifications = [],
     isPending,
@@ -300,8 +299,8 @@ export default function ScheduledNotificationsPage() {
       return (json.data ?? []) as ScheduledNotification[];
     },
   });
-  // Beim erneuten Versuch nach einem Fehler zeigte die Seite vorher den
-  // Ladekreis (Fehler wurde vor dem Abruf geleert); `isFetching` deckt das ab.
+  // On a retry after an error the page used to show the spinner (the error
+  // was cleared before the fetch); `isFetching` covers that.
   const loading = isPending || (error && isFetching);
 
   const fetchNotifications = useCallback(async () => {
@@ -342,8 +341,9 @@ export default function ScheduledNotificationsPage() {
   const handleCancel = async (id: string) => {
     setCancellingId(id);
     try {
-      const res = await fetch(`/api/v1/notifications/scheduled/${id}/cancel`, {
-        method: "PUT",
+      // [OP-466] Cancelling is a DELETE on the notification itself.
+      const res = await fetch(`/api/v1/notifications/scheduled/${id}`, {
+        method: "DELETE",
       });
       if (!res.ok) throw new Error("Failed");
       toast.success(t("cancelled"));

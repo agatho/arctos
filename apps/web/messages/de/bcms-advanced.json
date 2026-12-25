@@ -3,7 +3,7 @@
   "overallScore": "Gesamtresilienz-Score",
   "outOf100": "von 100",
   "biaCompleteness": "BIA-Vollständigkeit",
-  "bcpCurrency": "BCP-Aktualitaet",
+  "bcpCurrency": "BCP-Aktualität",
   "exerciseCompletion": "Übungsdurchführung",
   "recoverCapability": "Wiederherstellungsfähigkeit",
   "communicationReadiness": "Kommunikationsbereitschaft",
@@ -38,5 +38,89 @@
   "spof": "Single Points of Failure",
   "simulate": "Szenario simulieren",
   "recoveryReadiness": "Wiederherstellungsbereitschaft",
-  "exerciseCompliance": "Übungs-Compliance"
+  "exerciseCompliance": "Übungs-Compliance",
+  "readinessMonitorPage": {
+    "errorFallback": "Fehler",
+    "loadError": "Monitor konnte nicht geladen werden",
+    "backToBcms": "Zurück zu BCMS",
+    "title": "BCMS Readiness Monitor",
+    "subtitle": "Aktive Krisen mit DORA 4h/72h/1-Monat-Timer + BCP-Freshness + ISO 22301 Kap. 8.5 Exercise-Coverage.",
+    "refresh": "Aktualisieren",
+    "pdf": "PDF",
+    "overallTitle": "Overall BCMS Readiness",
+    "ready": "READY",
+    "gaps": "LÜCKEN",
+    "kpi": {
+      "activeCrises": "Aktive Krisen",
+      "bcpsWithGaps": "BCPs mit Lücken",
+      "exercisesYtd": "Übungen YTD",
+      "doraOverdue": "DORA Overdue"
+    },
+    "dora": {
+      "finalOverdue": "FINAL OVERDUE (1-Monat-Report)",
+      "intermediateOverdue": "72H OVERDUE",
+      "earlyWarningPassed": "4H PASSED",
+      "onTrack": "ON TRACK"
+    },
+    "deadlineLabel": {
+      "early_warning": "Early Warning",
+      "intermediate": "Intermediate",
+      "final": "Final"
+    },
+    "activeCrises": {
+      "title": "Aktive Krisen ({count})",
+      "description": "DORA-Timer: 4h Early-Warning → 72h Intermediate → 1-Monat Final-Report.",
+      "activatedAt": "Aktiviert: {date}",
+      "earlyWarning": "4h Early Warning",
+      "intermediate": "72h Intermediate",
+      "final": "1-Monat Final",
+      "nextDeadline": "Nächste Deadline ({label}): in {hours}h"
+    },
+    "noActiveCrises": {
+      "title": "Keine aktiven Krisen",
+      "description": "Alle Crisis-Scenarios im Standby. DORA-Timer werden aktiv, sobald ein Szenario auf \"activated\" transitioniert."
+    },
+    "exerciseCoverage": {
+      "title": "ISO 22301 Kap. 8.5 Exercise-Coverage",
+      "description": "Mindestens eine Übung pro Kalenderjahr. Alternativ auch Live-Exercise während tatsächlicher Krise.",
+      "gap": "LÜCKE",
+      "met": "ERFÜLLT",
+      "completedSuffix": "{count, plural, one {abgeschlossene Übung} other {abgeschlossene Übungen}} in diesem Kalenderjahr.",
+      "violation": "ISO 22301 Kap. 8.5 Verstoß — Übung einplanen, bevor das Kalenderjahr endet."
+    },
+    "bcpIssues": {
+      "title": "BCPs mit Freshness-Lücken ({count})",
+      "description": "Review-Date überfällig, nicht getestet, oder letzter Test > 1 Jahr.",
+      "nextReview": "Nächste Review: {date}",
+      "lastTest": "Letzter Test: {date}",
+      "reviewOverdue": "Review {days}d überfällig",
+      "neverTested": "Nie getestet",
+      "testAge": "Test {days}d alt"
+    },
+    "allBcpsCurrent": {
+      "title": "Alle BCPs aktuell ({count})",
+      "description": "Keine Reviews überfällig, alle published/approved BCPs getestet innerhalb der letzten 12 Monate."
+    }
+  },
+  "biaProcessesPage": {
+    "unnamedProcess": "(unbenannt)",
+    "saved": "Gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "save": "Speichern",
+    "backToBia": "Zurück zur BIA",
+    "title": "Prozesse in dieser BIA",
+    "description": "MTPD / RTO / RPO und Impact-Werte pro Prozess",
+    "empty": "Keine Prozesse in dieser BIA gescored.",
+    "columns": {
+      "process": "Prozess",
+      "department": "Abteilung",
+      "mtpd": "MTPD (h)",
+      "rto": "RTO (h)",
+      "rpo": "RPO (h)",
+      "operational": "Op (1-5)",
+      "financial": "Fin (1-5)",
+      "priority": "Prio",
+      "essential": "Essential"
+    }
+  }
 }

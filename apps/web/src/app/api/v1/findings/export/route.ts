@@ -2,7 +2,11 @@ import { db, dataExportLog } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
-import { exportEntities } from "@/lib/import-export/export-engine";
+import {
+  exportEntities,
+  EXPORT_CONTROL_PARAMS,
+} from "@/lib/import-export/export-engine";
+import { resolveOutputLocale } from "@/lib/output-locale";
 import { log } from "@/lib/logger";
 
 // GET /api/v1/findings/export?format=csv|xlsx
@@ -31,12 +35,20 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const filters: Record<string, string> = {};
   url.searchParams.forEach((value, key) => {
-    if (!["format", "page", "limit"].includes(key)) {
+    if (!EXPORT_CONTROL_PARAMS.includes(key)) {
       filters[key] = value;
     }
   });
 
-  const result = await exportEntities("finding", format, filters, ctx.orgId);
+  // [OP-497] Headers, values and dates in the requesting user's language.
+  const locale = await resolveOutputLocale(url, ctx);
+  const result = await exportEntities(
+    "finding",
+    format,
+    filters,
+    ctx.orgId,
+    locale,
+  );
 
   try {
     await db.insert(dataExportLog).values({

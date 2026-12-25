@@ -248,7 +248,7 @@ async function main() {
     md.push(``);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · Welle 8c] Same finding as OP-074, at a
+  // [ARCTOS-FULL-2026-08-31 · Wave 8c] Same finding as OP-074, at a
   // different generator: the report is checked in and therefore falls under
   // the format step in ci.yml (`prettier --check "**/*.md"`). It used to
   // write raw markdown -- the generator writes `|---|`, prettier writes

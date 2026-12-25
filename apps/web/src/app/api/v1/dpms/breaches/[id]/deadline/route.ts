@@ -1,6 +1,6 @@
 // GET /api/v1/dpms/breaches/[id]/deadline
 //
-// Sprint 3.4: Art. 33(1) 72h-Deadline-Countdown mit Urgency-Level.
+// Sprint 3.4: Art. 33(1) 72h deadline countdown with an urgency level.
 
 import { db, dataBreach } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -38,7 +38,7 @@ export const GET = withErrorHandler(async function GET(
       data: {
         breachId: id,
         deadline: null,
-        hint: "detectedAt nicht gesetzt -- 72h-Timer startet nicht.",
+        hint: "detectedAt not set — the 72-hour timer does not start.",
       },
     });
   }
@@ -59,14 +59,14 @@ export const GET = withErrorHandler(async function GET(
       individualsNotifiedAt: row.individualsNotifiedAt,
       hint:
         d.overdue && !row.dpaNotifiedAt
-          ? "72h-Frist ueberschritten. DPA-Notification MUSS Verzoegerungs-Gruende enthalten (Art. 33(1) Satz 2)."
+          ? "72-hour deadline exceeded. The DPA notification MUST state the reasons for the delay (Art. 33(1), second sentence)."
           : d.urgency === "red"
-            ? "Kritisch. < 6h verbleibend."
+            ? "Critical. < 6h remaining."
             : d.urgency === "orange"
-              ? "< 24h. Notification vorbereiten."
+              ? "< 24h. Prepare the notification."
               : d.urgency === "yellow"
-                ? "< 48h. Assessment abschliessen."
-                : "Innerhalb des Fensters.",
+                ? "< 48h. Complete the assessment."
+                : "Within the window.",
     },
   });
 });

@@ -89,7 +89,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .where(
       and(
         eq(processVersion.orgId, ctx.orgId),
-        sql`${processVersion.createdAt} >= ${twelveMonthsAgo}`,
+        // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+        // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+        sql`${processVersion.createdAt} >= ${twelveMonthsAgo.toISOString()}::timestamptz`,
       ),
     )
     .groupBy(sql`to_char(${processVersion.createdAt}, 'YYYY-MM')`)

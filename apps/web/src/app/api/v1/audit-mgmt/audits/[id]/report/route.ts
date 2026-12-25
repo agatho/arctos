@@ -89,7 +89,7 @@ export const GET = withErrorHandler(async function GET(
       and(eq(auditChecklist.auditId, id), eq(auditChecklist.orgId, ctx.orgId)),
     );
 
-  // 3. Per-checklist result breakdown nach ISO 19011 § 3.4 — alle 7 Stufen.
+  // 3. Per-checklist result breakdown per ISO 19011 § 3.4 — all 7 levels.
   type Breakdown = {
     checklistId: string;
     positive: number;
@@ -98,7 +98,7 @@ export const GET = withErrorHandler(async function GET(
     observation: number;
     minor_nonconformity: number;
     major_nonconformity: number;
-    // Legacy-Wert, bleibt für Altdaten sichtbar:
+    // Legacy value, stays visible for old data:
     nonconforming: number;
     not_applicable: number;
     unevaluated: number;
@@ -177,9 +177,9 @@ export const GET = withErrorHandler(async function GET(
     findingsBySeverity[key] = (findingsBySeverity[key] ?? 0) + 1;
   }
 
-  // 6. Nonconforming checklist items — Basis für Findings.
-  // Wir akzeptieren ISO-Namen (major_/minor_nonconformity) UND Legacy
-  // (nonconforming) damit alte Bewertungen weiterhin im Report auftauchen.
+  // 6. Nonconforming checklist items — basis for findings.
+  // We accept ISO names (major_/minor_nonconformity) AND legacy
+  // (nonconforming) so that old assessments still appear in the report.
   const nonconformingItems = await db
     .select({
       id: auditChecklistItem.id,
@@ -211,13 +211,13 @@ export const GET = withErrorHandler(async function GET(
     )
     .orderBy(asc(auditChecklistItem.sortOrder));
 
-  // 6b. Remediation-Timeline — alle Items mit Frist, gruppiert in overdue /
-  //     upcoming / no-deadline. Hilft beim Report-Footer („was ist als
-  //     nächstes fällig?").
+  // 6b. Remediation timeline — all items with a deadline, grouped into overdue /
+  //     upcoming / no-deadline. Helps with the report footer ("what is due
+  //     next?").
   const today = new Date().toISOString().slice(0, 10);
   const remediationTimeline = {
     overdue: 0,
-    dueSoon: 0, // nächste 30 Tage
+    dueSoon: 0, // next 30 days
     onTrack: 0,
     noDeadline: 0,
   };
@@ -295,7 +295,7 @@ export const GET = withErrorHandler(async function GET(
         ),
       );
 
-    // ISO 19011 § 3.4 Rangfolge inkl. Legacy-Synonyme.
+    // ISO 19011 § 3.4 ranking incl. legacy synonyms.
     const severityRank: Record<string, number> = {
       positive: 0,
       conforming: 0,

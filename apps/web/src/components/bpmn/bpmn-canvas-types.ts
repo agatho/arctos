@@ -1,15 +1,15 @@
 /**
- * Die Prop-Oberfläche der Diagrammfläche — engineunabhängig.
+ * The prop surface of the diagram canvas — engine-independent.
  *
- * Diese Datei ist der Vertrag zwischen den aufrufenden Seiten und *beiden*
- * Implementierungen (`bpmn-js` und `@grc/bpmn`). Sie enthält bewusst nur
- * Typen: kein Import einer Engine, damit weder der Legacy- noch der
- * ARCTOS-Pfad durch das Laden dieser Datei mitgezogen wird.
+ * This file is the contract between the calling pages and *both*
+ * implementations (`bpmn-js` and `@grc/bpmn`). It deliberately contains only
+ * types: no engine import, so that loading this file pulls in neither the
+ * legacy nor the ARCTOS path.
  *
- * Herkunft: wörtlich aus `bpmn-editor.tsx` und `bpmn-viewer.tsx` gezogen, damit
- * die Umstellung an keiner Aufrufstelle sichtbar wird. `bpmn-editor.tsx`
- * exportiert sie weiterhin, weil `hooks/use-bpmn-editor.ts`,
- * `hooks/use-processes.ts` und `processes/[id]/page.tsx` von dort importieren.
+ * Origin: lifted verbatim from `bpmn-editor.tsx` and `bpmn-viewer.tsx`, so that
+ * the switch-over is not visible at any call site. `bpmn-editor.tsx` still
+ * exports them, because `hooks/use-bpmn-editor.ts`, `hooks/use-processes.ts`
+ * and `processes/[id]/page.tsx` import from there.
  */
 
 export interface RiskOverlayData {
@@ -45,11 +45,11 @@ export interface CallActivityOverlayData {
 }
 
 /**
- * Imperative Fläche. `getModeler()` heißt weiterhin so, obwohl der ARCTOS-Pfad
- * keinen `Modeler` liefert: der Name steht in `hooks/use-bpmn-editor.ts`
- * (fremde Datei), und ein Umbenennen wäre eine Änderung an der Aufrufstelle —
- * genau das, was der Adapter vermeiden soll. Er liefert dort die
- * `BpmnCanvas`-Instanz; beide sind für die Aufrufer undurchsichtige Objekte.
+ * Imperative surface. `getModeler()` keeps its name although the ARCTOS path
+ * does not return a `Modeler`: the name is used in `hooks/use-bpmn-editor.ts`
+ * (another file), and renaming it would be a change at the call site —
+ * exactly what the adapter is meant to avoid. There it returns the
+ * `BpmnCanvas` instance; both are opaque objects to the callers.
  */
 export interface BpmnEditorRef {
   saveXml: () => Promise<string>;
@@ -61,18 +61,18 @@ export interface BpmnEditorRef {
   canRedo: () => boolean;
 }
 
-/** Welche Engine eine Einbindung benutzt — überschreibt den globalen Schalter. */
+/** Which engine an embedding uses — overrides the global switch. */
 export type BpmnEngineProp = "legacy" | "arctos";
 
 /**
- * Der fertig berechnete GRC-Datensatz und die Sicht darauf.
+ * The fully computed GRC data set and the view onto it.
  *
- * Nur der ARCTOS-Pfad wertet beide aus (`decorateGrc`); der Legacy-Pfad
- * ignoriert sie. Sie stehen hier und nicht nur am Adapter, damit eine
- * Aufrufstelle sie durchreichen kann, ohne zu wissen, welche Engine läuft —
- * dieselbe Zusage wie für alles andere in dieser Datei. Die Typen kommen aus
- * dem Vertrag der GRC-Schicht; sie sind hier nur benannt, damit diese Datei
- * weiterhin keine Engine mitzieht.
+ * Only the ARCTOS path evaluates both (`decorateGrc`); the legacy path
+ * ignores them. They live here and not only on the adapter, so that a call
+ * site can pass them through without knowing which engine is running — the
+ * same promise as for everything else in this file. The types come from the
+ * contract of the GRC layer; they are only named here, so that this file
+ * still pulls in no engine.
  */
 export interface GrcDecorationProps {
   grcOverlayData?: import("@grc/bpmn/grc").GrcOverlayData;
@@ -98,8 +98,8 @@ export interface BpmnEditorProps extends GrcDecorationProps {
   onNavigateToProcess?: (processId: string) => void;
   className?: string;
   /**
-   * Nur für den Übergangsbetrieb: erzwingt eine Engine für diese eine
-   * Einbindung. Ohne Angabe entscheidet `resolveBpmnEngine()`.
+   * For the transition period only: forces an engine for this one
+   * embedding. When omitted, `resolveBpmnEngine()` decides.
    */
   engine?: BpmnEngineProp;
 }
@@ -118,6 +118,6 @@ export interface BpmnViewerProps extends GrcDecorationProps {
   className?: string;
   /** Minimum height for the viewer container */
   minHeight?: number;
-  /** Siehe `BpmnEditorProps.engine`. */
+  /** See `BpmnEditorProps.engine`. */
   engine?: BpmnEngineProp;
 }

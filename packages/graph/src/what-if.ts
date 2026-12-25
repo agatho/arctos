@@ -42,11 +42,11 @@ export async function runWhatIf(
   const after = applyScenarioMultiplier(before, multiplier);
 
   // 3. Compute the delta
-  // [N-2 · Welle 6a] `computeDelta` nahm `maxDepth` entgegen und benutzte
-  // es nicht: die gekappten Kanten sind definitionsgemaess die DIREKT am
-  // Szenario-Element haengenden, also Tiefe 1 (`getSubgraph(..., 1)` weiter
-  // unten). Der Parameter ist entfernt, statt eine Tiefe vorzutaeuschen,
-  // die nicht wirkt.
+  // [N-2 · Wave 6a] `computeDelta` accepted `maxDepth` and did not use it:
+  // by definition the cut edges are those hanging DIRECTLY off the scenario
+  // element, i.e. depth 1 (`getSubgraph(..., 1)` further down). The
+  // parameter has been removed instead of pretending a depth that has no
+  // effect.
   const delta = computeDelta(before, after, orgId, entityId, entityType);
 
   return {

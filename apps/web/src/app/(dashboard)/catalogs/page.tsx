@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { BookOpen, Shield, Box, Calendar } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const catalogSections = [
   {
@@ -32,7 +33,7 @@ const catalogSections = [
   },
 ];
 
-export default function CatalogHubPage() {
+function CatalogHubPageContent() {
   const t = useTranslations("catalogs");
 
   return (
@@ -151,5 +152,14 @@ export default function CatalogHubPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+export default function CatalogHubPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <CatalogHubPageContent />
+    </>
   );
 }

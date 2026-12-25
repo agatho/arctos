@@ -15,6 +15,7 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -35,6 +36,7 @@ interface ComplianceRow {
 export default function CompliancePage() {
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <CompliancePageInner />
     </ModuleGate>
   );
@@ -42,10 +44,10 @@ export default function CompliancePage() {
 
 function CompliancePageInner() {
   const t = useTranslations("documents");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -56,8 +58,27 @@ function CompliancePageInner() {
     queryFn: async () => {
       const res = await fetch("/api/v1/documents/compliance");
       if (!res.ok) return [];
-      const json = await res.json();
-      return (json.data ?? []) as ComplianceRow[];
+      // [OP-466] The route returns { summary, byStatus, byCategory,
+      // documentCompliance }, not a list; reading `data` as the rows made
+      // `rows.map` throw and the page showed its error state.
+      const json = (await res.json()) as {
+        data?: {
+          documentCompliance?: Array<{
+            documentId: string;
+            title: string;
+            totalMembers: number;
+            acknowledgedCount: number;
+            complianceRate: number;
+          }>;
+        };
+      };
+      return (json.data?.documentCompliance ?? []).map((d) => ({
+        documentId: d.documentId,
+        documentTitle: d.title,
+        totalUsers: d.totalMembers,
+        acknowledgedCount: d.acknowledgedCount,
+        pct: d.complianceRate,
+      }));
     },
   });
 

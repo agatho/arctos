@@ -15,6 +15,7 @@ import { z } from "zod";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { pgErrorOf } from "@/lib/pg-error";
 
 const signOffSchema = z.object({
   signoffType: z.enum([
@@ -41,19 +42,19 @@ const signOffSchema = z.object({
 });
 
 /**
- * #WP3-S02-06 (High) — Audit-Sign-off ohne Rollenprüfung.
+ * #WP3-S02-06 (High) — audit sign-off without a role check.
  *
- * Befund: `withAuth()` ohne Argumente prüfte nur, dass eine Session und ein
- * Org-Kontext existieren; der beanspruchte `signerRole` wurde NIRGENDS gegen
- * `ctx.session.user.roles` validiert und direkt in die hash-ketten-verankerte
- * Sign-off-Zeile geschrieben. Ein `viewer` konnte damit eine kryptografisch
- * verkettete Zeile erzeugen, die behauptet, das MANAGEMENT habe den Prüfbericht
- * freigegeben. Die Hash-Kette macht den Eintrag unveränderlich, nicht wahr —
- * sie zementiert die Falschaussage, und für einen externen Prüfer ist sie von
- * einer echten Freigabe nicht unterscheidbar.
+ * Finding: `withAuth()` without arguments only checked that a session and an
+ * org context exist; the claimed `signerRole` was NOWHERE validated against
+ * `ctx.session.user.roles` and was written directly into the hash-chain-
+ * anchored sign-off row. A `viewer` could thus create a cryptographically
+ * chained row claiming that MANAGEMENT had approved the audit report. The
+ * hash chain makes the entry immutable, not true — it cements the false
+ * statement, and for an external auditor it is indistinguishable from a
+ * genuine approval.
  *
- * Jede beanspruchte Signaturrolle braucht jetzt mindestens eine der hier
- * hinterlegten Plattformrollen in DERSELBEN Organisation.
+ * Every claimed signing role now needs at least one of the platform roles
+ * stored here in the SAME organisation.
  */
 const SIGNER_ROLE_REQUIREMENTS: Record<string, readonly string[]> = {
   admin: ["admin"],
@@ -132,6 +133,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: `You do not hold a role that entitles you to sign off as '${parsed.data.signerRole}'.`,
+        detailCode: "sign_off_role_missing",
         requiredAnyOf: allowed,
       },
       { status: 403 },
@@ -196,7 +198,7 @@ export const POST = withErrorHandler(async function POST(
   } catch (err) {
     // See migration 0341 — UNIQUE (audit_id, previous_chain_hash)
     // rejects concurrent appends so the chain stays linear.
-    if ((err as { code?: string }).code === "23505") {
+    if (pgErrorOf(err).code === "23505") {
       return Response.json(
         {
           error: "Concurrent sign-off detected — chain head moved",

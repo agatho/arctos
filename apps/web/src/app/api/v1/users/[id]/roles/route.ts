@@ -6,8 +6,8 @@ import { eq, and, isNull } from "drizzle-orm";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
-// [ARCTOS-FULL-2026-08-31 · OP-085] Rollenaenderung beendet die Sitzung —
-// Begruendung und Ausfallrichtung stehen im Modulkopf.
+// [ARCTOS-FULL-2026-08-31 · OP-085] A role change ends the session — the
+// rationale and failure direction are in the module header.
 import { invalidateUserSessions } from "@/lib/session-invalidation";
 
 // GET /api/v1/users/:id/roles — list the roles assigned to a user
@@ -123,6 +123,7 @@ export const POST = withErrorHandler(async function POST(
       {
         error:
           "You cannot assign a role to yourself. A second administrator must do it.",
+        detailCode: "self_role_assignment",
       },
       { status: 403 },
     );
@@ -153,10 +154,10 @@ export const POST = withErrorHandler(async function POST(
     return row;
   });
 
-  // Auch die VERGABE beendet die Sitzung: die neue Rolle wirkt sonst zwar im
-  // API-Pfad sofort, aber die Edge-Middleware und die Oberflaeche arbeiten bis
-  // zur naechsten Auffrischung auf der alten Liste — der Nutzer sieht das neue
-  // Modul nicht und meldet einen Fehler, den es nicht gibt.
+  // GRANTING also ends the session: otherwise the new role takes effect
+  // immediately in the API path, but the edge middleware and the UI keep
+  // working on the old list until the next refresh — the user does not see
+  // the new module and reports a bug that does not exist.
   await invalidateUserSessions(userId, ctx.userId);
 
   return Response.json({ data: created }, { status: 201 });

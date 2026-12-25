@@ -1,4 +1,5 @@
 import {
+  pgArray,
   db,
   esgMeasurement,
   esrsMetric,
@@ -64,7 +65,7 @@ export const GET = withErrorHandler(async function GET(
         eq(esgMeasurement.orgId, ctx.orgId),
         gte(esgMeasurement.periodStart, yearStart),
         lte(esgMeasurement.periodEnd, yearEnd),
-        sql`${esrsDatapointDefinition.datapointCode} = ANY(${scopeCodes})`,
+        sql`${esrsDatapointDefinition.datapointCode} = ANY(${pgArray(scopeCodes, "text[]")})`,
       ),
     );
 

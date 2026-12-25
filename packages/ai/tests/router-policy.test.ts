@@ -1,13 +1,14 @@
-// [ARCTOS-FULL-2026-08-31 / WP6] Abnahmetests der Data-Sovereignty-Zusage.
+// [ARCTOS-FULL-2026-08-31 / WP6] Acceptance tests of the data sovereignty
+// guarantee.
 //
-// Diese Datei deckt die beiden Abnahmekriterien des Arbeitspakets ab:
-//   1. Org-Richtlinie „nur lokal" + kein lokales Modell → KEIN Cloud-Aufruf,
-//      Request scheitert sichtbar.
-//   2. Ein Nutzer kann keinen Provider wählen, den die Richtlinie ausschliesst.
+// This file covers the two acceptance criteria of the work package:
+//   1. Org policy "local only" + no local model → NO cloud call,
+//      the request fails visibly.
+//   2. A user cannot choose a provider that the policy excludes.
 //
-// Es werden ausschliesslich die Provider-Funktionen gemockt; es gibt in
-// dieser Datei keinen einzigen echten Netzwerkaufruf. Der Nachweis „kein
-// Cloud-Aufruf" ist deshalb hart: die Mocks zählen die Aufrufe.
+// Only the provider functions are mocked; there is not a single real
+// network call in this file. The proof of "no cloud call" is therefore
+// hard: the mocks count the calls.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -104,17 +105,17 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("Verfügbarkeit — kein Provider ohne Betreiberentscheidung (S05-02)", () => {
-  it("meldet OHNE jede AI-Variable eine LEERE Providerliste", async () => {
+describe("Availability — no provider without an operator decision (S05-02)", () => {
+  it("reports an EMPTY provider list WITHOUT any AI variable", async () => {
     const { getAvailableProviders, getDefaultProvider } =
       await import("../src/router");
-    // Auditstand: ["claude_cli"] — jeder Prompt ging ohne Betreiber-
-    // entscheidung an Anthropic.
+    // Audit state: ["claude_cli"] — every prompt went to Anthropic without
+    // an operator decision.
     expect(getAvailableProviders()).toEqual([]);
     expect(getDefaultProvider()).toBeNull();
   });
 
-  it("aktiviert claude_cli nur bei ausdrücklicher Freischaltung", async () => {
+  it("enables claude_cli only when explicitly switched on", async () => {
     const { getAvailableProviders } = await import("../src/router");
     process.env.CLAUDE_CLI_ENABLED = "true";
     expect(getAvailableProviders()).toContain("claude_cli");
@@ -124,12 +125,12 @@ describe("Verfügbarkeit — kein Provider ohne Betreiberentscheidung (S05-02)",
     expect(getAvailableProviders()).toContain("claude_cli");
 
     resetEnv();
-    // Der alte Schalter "nicht false" reicht ausdrücklich NICHT mehr.
+    // The old "not false" switch is explicitly NO longer enough.
     process.env.CLAUDE_CLI_ENABLED = "yes";
     expect(getAvailableProviders()).not.toContain("claude_cli");
   });
 
-  it("scheitert sichtbar, wenn gar kein Provider konfiguriert ist", async () => {
+  it("fails visibly when no provider at all is configured", async () => {
     const { aiComplete } = await import("../src/router");
     await expect(
       aiComplete({ messages: [{ role: "user", content: "x" }] }),
@@ -141,13 +142,13 @@ describe("Verfügbarkeit — kein Provider ohne Betreiberentscheidung (S05-02)",
   });
 });
 
-describe("Abnahmekriterium 1 — local_only ohne lokales Modell schlägt fehl", () => {
-  it("macht KEINEN Cloud-Aufruf und wirft", async () => {
+describe("Acceptance criterion 1 — local_only without a local model fails", () => {
+  it("makes NO cloud call and throws", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
     process.env.CLAUDE_CLI_ENABLED = "true";
-    // Kein OLLAMA_*, kein LMSTUDIO_* → kein lokales Modell.
+    // No OLLAMA_*, no LMSTUDIO_* → no local model.
 
     const { aiComplete } = await import("../src/router");
 
@@ -156,8 +157,8 @@ describe("Abnahmekriterium 1 — local_only ohne lokales Modell schlägt fehl", 
         messages: [{ role: "user", content: "Art.-30-Verzeichnistext" }],
         policy: policy({ egressMode: "local_only" }),
       }),
-      // Kein `toBeInstanceOf`: `vi.resetModules()` erzeugt je Test eine
-      // frische Modulinstanz, die Klassenidentität ist damit nicht stabil.
+      // No `toBeInstanceOf`: `vi.resetModules()` creates a fresh module
+      // instance per test, so class identity is not stable.
     ).rejects.toMatchObject({
       name: "AiPolicyViolationError",
       code: "no_permitted_provider",
@@ -170,7 +171,7 @@ describe("Abnahmekriterium 1 — local_only ohne lokales Modell schlägt fehl", 
     expect(callLmStudioMock).not.toHaveBeenCalled();
   });
 
-  it("nennt den Grund und die Richtlinie im Fehler", async () => {
+  it("names the reason and the policy in the error", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     const { aiComplete } = await import("../src/router");
     const err = await aiComplete({
@@ -184,7 +185,7 @@ describe("Abnahmekriterium 1 — local_only ohne lokales Modell schlägt fehl", 
     expect(String(err.message)).toContain("local_only");
   });
 
-  it("routet mit lokalem Modell wieder normal", async () => {
+  it("routes normally again with a local model", async () => {
     process.env.OLLAMA_ENABLED = "true";
     process.env.OPENAI_API_KEY = "sk-test";
     const { aiComplete } = await import("../src/router");
@@ -197,13 +198,13 @@ describe("Abnahmekriterium 1 — local_only ohne lokales Modell schlägt fehl", 
   });
 });
 
-describe("S05-01 — containsPersonalData fällt nicht mehr still in die Cloud", () => {
-  it("wirft statt auf den Cloud-Default auszuweichen", async () => {
+describe("S05-01 — containsPersonalData no longer falls silently into the cloud", () => {
+  it("throws instead of falling back to the cloud default", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     const { aiComplete } = await import("../src/router");
 
-    // Auditstand (Szenario 6 der Egress-Matrix):
-    //   containsPersonalData=true -> claude_api  <-- VERLAESST DIE INSTALLATION
+    // Audit state (scenario 6 of the egress matrix):
+    //   containsPersonalData=true -> claude_api  <-- LEAVES THE INSTALLATION
     await expect(
       aiComplete({
         messages: [{ role: "user", content: "ROPA-Text" }],
@@ -214,7 +215,7 @@ describe("S05-01 — containsPersonalData fällt nicht mehr still in die Cloud",
     expect(callClaudeApiMock).not.toHaveBeenCalled();
   });
 
-  it("wirft auch dann, wenn der Aufrufer einen Cloud-Provider erzwingen will", async () => {
+  it("throws even when the caller wants to force a cloud provider", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     const { aiComplete } = await import("../src/router");
     await expect(
@@ -228,7 +229,7 @@ describe("S05-01 — containsPersonalData fällt nicht mehr still in die Cloud",
     expect(callOpenAIMock).not.toHaveBeenCalled();
   });
 
-  it("nutzt das lokale Modell, sobald eines konfiguriert ist", async () => {
+  it("uses the local model as soon as one is configured", async () => {
     process.env.OLLAMA_ENABLED = "true";
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     const { aiComplete } = await import("../src/router");
@@ -241,8 +242,8 @@ describe("S05-01 — containsPersonalData fällt nicht mehr still in die Cloud",
   });
 });
 
-describe("Abnahmekriterium 2 — Nutzer kann die Richtlinie nicht umgehen (S05-22)", () => {
-  it("lehnt jede Providerwahl ab, solange sie nicht freigegeben ist", async () => {
+describe("Acceptance criterion 2 — the user cannot bypass the policy (S05-22)", () => {
+  it("rejects any provider choice as long as it is not enabled", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
     const { aiComplete } = await import("../src/router");
@@ -258,7 +259,7 @@ describe("Abnahmekriterium 2 — Nutzer kann die Richtlinie nicht umgehen (S05-2
     expect(callGeminiMock).not.toHaveBeenCalled();
   });
 
-  it("lehnt einen freigegebenen, aber richtlinienwidrigen Provider ab", async () => {
+  it("rejects an enabled provider that violates the policy", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.OLLAMA_ENABLED = "true";
     const { aiComplete } = await import("../src/router");
@@ -277,7 +278,7 @@ describe("Abnahmekriterium 2 — Nutzer kann die Richtlinie nicht umgehen (S05-2
     expect(callOpenAIMock).not.toHaveBeenCalled();
   });
 
-  it("lehnt einen Provider ausserhalb der Org-Allowlist ab", async () => {
+  it("rejects a provider outside the org allowlist", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
     const { aiComplete } = await import("../src/router");
@@ -295,7 +296,7 @@ describe("Abnahmekriterium 2 — Nutzer kann die Richtlinie nicht umgehen (S05-2
     expect(callGeminiMock).not.toHaveBeenCalled();
   });
 
-  it("lässt eine zulässige Wahl durch", async () => {
+  it("lets a permitted choice through", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     const { aiComplete } = await import("../src/router");
     await aiComplete({
@@ -307,8 +308,8 @@ describe("Abnahmekriterium 2 — Nutzer kann die Richtlinie nicht umgehen (S05-2
   });
 });
 
-describe("S05-03 — data_residency und data_residency_rule werden ausgewertet", () => {
-  it("leitet aus einem EU-Ländercode den Modus eu_only ab", () => {
+describe("S05-03 — data_residency and data_residency_rule are evaluated", () => {
+  it("derives the mode eu_only from an EU country code", () => {
     expect(modeFromDataResidency("DE")).toEqual({
       mode: "eu_only",
       source: "data_residency",
@@ -319,7 +320,7 @@ describe("S05-03 — data_residency und data_residency_rule werden ausgewertet",
     expect(modeFromDataResidency(null).mode).toBe("any_configured");
   });
 
-  it("blockiert Drittlandprovider unter eu_only, lässt lokale zu", () => {
+  it("blocks third-country providers under eu_only, allows local ones", () => {
     const p = policy({ egressMode: "eu_only" });
     expect(evaluateProvider("openai", p).allowed).toBe(false);
     expect(evaluateProvider("claude_api", p).allowed).toBe(false);
@@ -329,7 +330,7 @@ describe("S05-03 — data_residency und data_residency_rule werden ausgewertet",
     expect(evaluateProvider("lmstudio", p).allowed).toBe(true);
   });
 
-  it("wertet eine processing-Regel mit deniedRegions aus (Szenario der französischen Tochter)", async () => {
+  it("evaluates a processing rule with deniedRegions (the French subsidiary scenario)", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
     const { aiComplete } = await import("../src/router");
@@ -354,7 +355,7 @@ describe("S05-03 — data_residency und data_residency_rule werden ausgewertet",
     expect(callGeminiMock).not.toHaveBeenCalled();
   });
 
-  it("ignoriert eine Regel mit isEnforced = false", () => {
+  it("ignores a rule with isEnforced = false", () => {
     const p = policy({
       residencyRules: [
         {
@@ -369,7 +370,7 @@ describe("S05-03 — data_residency und data_residency_rule werden ausgewertet",
     expect(evaluateProvider("openai", p).allowed).toBe(true);
   });
 
-  it("meldet violation_action <> block als Warnung statt als Ablehnung", () => {
+  it("reports violation_action <> block as a warning instead of a rejection", () => {
     const p = policy({
       residencyRules: [
         {
@@ -386,7 +387,7 @@ describe("S05-03 — data_residency und data_residency_rule werden ausgewertet",
     expect(verdict.warnings.join(" ")).toContain("Nur protokollieren");
   });
 
-  it("schaltet KI-Funktionen für egress_mode = disabled vollständig ab", async () => {
+  it("switches AI features off completely for egress_mode = disabled", async () => {
     process.env.OLLAMA_ENABLED = "true";
     const { aiComplete } = await import("../src/router");
     await expect(
@@ -399,8 +400,8 @@ describe("S05-03 — data_residency und data_residency_rule werden ausgewertet",
   });
 });
 
-describe("S05-15 — Failover hängt keine unzulässigen Provider an", () => {
-  it("verwirft Cloud-Fallbacks bei containsPersonalData", async () => {
+describe("S05-15 — failover appends no impermissible providers", () => {
+  it("discards cloud fallbacks for containsPersonalData", async () => {
     process.env.OLLAMA_ENABLED = "true";
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
@@ -417,7 +418,7 @@ describe("S05-15 — Failover hängt keine unzulässigen Provider an", () => {
           containsPersonalData: true,
         },
         {
-          // Genau die Beispielverwendung aus dem Kommentar des Auditstands.
+          // Exactly the example usage from the comment at the time of the audit.
           fallbackProviders: ["openai", "gemini", "ollama"],
           onRejectedFallback: (p) => rejected.push(p),
         },
@@ -429,7 +430,7 @@ describe("S05-15 — Failover hängt keine unzulässigen Provider an", () => {
     expect(rejected.sort()).toEqual(["gemini", "openai"]);
   });
 
-  it("nutzt einen zulässigen Fallback weiterhin", async () => {
+  it("still uses a permitted fallback", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
     callOpenAIMock.mockRejectedValue(new Error("503"));
@@ -447,8 +448,8 @@ describe("S05-15 — Failover hängt keine unzulässigen Provider an", () => {
   });
 });
 
-describe("selectProvider — Auswahlreihenfolge", () => {
-  it("bevorzugt lokale Modelle, wenn kein Default gesetzt ist", () => {
+describe("selectProvider — selection order", () => {
+  it("prefers local models when no default is set", () => {
     const sel = selectProvider({
       policy: policy(),
       configured: ["openai", "ollama"],
@@ -457,7 +458,7 @@ describe("selectProvider — Auswahlreihenfolge", () => {
     expect(sel.reason).toBe("only_permitted");
   });
 
-  it("respektiert den Org-Default vor dem Betreiber-Default", () => {
+  it("respects the org default before the operator default", () => {
     const sel = selectProvider({
       policy: policy({ defaultProvider: "gemini" }),
       configured: ["openai", "gemini"],
@@ -467,7 +468,7 @@ describe("selectProvider — Auswahlreihenfolge", () => {
     expect(sel.reason).toBe("policy_default");
   });
 
-  it("liefert die Jurisdiktion des gewählten Providers mit", () => {
+  it("returns the jurisdiction of the chosen provider", () => {
     const sel = selectProvider({
       policy: policy(),
       configured: ["openai"],
@@ -477,7 +478,7 @@ describe("selectProvider — Auswahlreihenfolge", () => {
     expect(sel.placement.controller).toContain("OpenAI");
   });
 
-  it("erklärt lokale Modelle als egress-frei", () => {
+  it("declares local models egress-free", () => {
     const sel = selectProvider({ policy: policy(), configured: ["ollama"] });
     expect(sel.placement.kind).toBe("local");
     expect(sel.placement.regions).toEqual(["eu_central"]);

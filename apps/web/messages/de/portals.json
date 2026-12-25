@@ -17,7 +17,7 @@
   "sessionsTitle": "Portal-Sitzungen",
   "sessionsDescription": "Aktive und historische externe Zugriffssitzungen",
   "noSessions": "Keine Sitzungen gefunden",
-  "expiresAt": "Laeuft ab",
+  "expiresAt": "Läuft ab",
   "types": {
     "vendor": "Lieferanten-Portal",
     "auditor": "Prüfer-Portal",
@@ -37,5 +37,73 @@
     "inProgress": "In Bearbeitung",
     "accepted": "Angenommen",
     "rejected": "Abgelehnt"
+  },
+  "supplierDdPage": {
+    "errors": {
+      "loadFailed": "Fragebogen konnte nicht geladen werden",
+      "unableToLoad": "Fragebogen kann nicht geladen werden",
+      "submitFailed": "Der Fragebogen konnte nicht eingereicht werden. Ihre Antworten sind gespeichert; bitte versuchen Sie es erneut."
+    },
+    "landing": {
+      "title": "Fragebogen für {vendorName}",
+      "deadline": "Frist",
+      "daysRemaining": "({count, plural, one {# Tag verbleibend} other {# Tage verbleibend}})",
+      "estimatedTime": "Geschätzte Dauer",
+      "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+      "sections": "Abschnitte",
+      "organization": "Organisation",
+      "confidentiality": "Ihre Antworten werden vertraulich behandelt und ausschließlich für den Lieferantenbewertungsprozess verwendet.",
+      "start": "Fragebogen starten",
+      "resume": "Fragebogen fortsetzen",
+      "progress": "Bereits erledigt: {percent} %"
+    },
+    "review": {
+      "title": "Zusammenfassung",
+      "backToSection": "Zurück zu Abschnitt {number}",
+      "confirm": "Ich bestätige, dass alle Angaben korrekt und vollständig sind.",
+      "requiredMissing": "Bitte beantworten Sie alle Pflichtfragen und laden Sie die verlangten Nachweise hoch.",
+      "submit": "Fragebogen einreichen",
+      "answerMissing": "Antwort fehlt",
+      "evidenceMissing": "Nachweis fehlt"
+    },
+    "nav": {
+      "back": "Zurück",
+      "next": "Weiter",
+      "review": "Zusammenfassung"
+    },
+    "progress": {
+      "label": "Fortschritt: {percent}%",
+      "saving": "Speichert...",
+      "saved": "Gespeichert"
+    },
+    "question": {
+      "placeholder": "Ihre Antwort...",
+      "uploadEvidence": "Nachweis hochladen",
+      "yesNo": {
+        "yes": "Ja",
+        "no": "Nein"
+      }
+    },
+    "upload": {
+      "dropHint": "Dateien hierher ziehen oder klicken",
+      "maxSize": "Max. 25 MB pro Datei",
+      "fileSize": "({size} KB)",
+      "remove": "{fileName} entfernen",
+      "errors": {
+        "tooLarge": "Die Datei ist größer als 25 MB.",
+        "sessionLimit": "Insgesamt sind höchstens 100 MB Nachweise möglich.",
+        "wrongType": "Dieser Dateityp wird nicht angenommen, oder der Inhalt passt nicht zur Dateiendung.",
+        "rejected": "Die Datei wurde abgelehnt.",
+        "scanUnavailable": "Die Virenprüfung ist gerade nicht erreichbar. Bitte versuchen Sie es später erneut.",
+        "failed": "Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut."
+      }
+    },
+    "clarification": {
+      "title": "Rückfrage zu Ihrem Fragebogen",
+      "intro": "{orgName} hat Ihren eingereichten Fragebogen mit einer Rückfrage wieder geöffnet. Ihre bisherigen Antworten sind erhalten. Bitte ergänzen Sie Ihre Angaben und reichen Sie den Fragebogen erneut ein.",
+      "requestedAt": "Rückfrage vom {date}",
+      "questions": "Betroffene Fragen",
+      "flagged": "Rückfrage"
+    }
   }
 }

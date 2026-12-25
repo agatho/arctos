@@ -38,12 +38,12 @@ interface SideBySideEditorProps {
 const LANG_LABELS: Record<string, string> = {
   de: "Deutsch",
   en: "English",
-  fr: "Francais",
+  fr: "Français",
   nl: "Nederlands",
   it: "Italiano",
-  es: "Espanol",
+  es: "Español",
   pl: "Polski",
-  cs: "Cestina",
+  cs: "Čeština",
 };
 
 // ── Component ────────────────────────────────────────────────────

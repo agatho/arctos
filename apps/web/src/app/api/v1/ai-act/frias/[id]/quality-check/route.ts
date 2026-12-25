@@ -1,6 +1,6 @@
 // POST /api/v1/ai-act/frias/[id]/quality-check
 //
-// Sprint 5.6: FRIA-Quality-Assessment basierend auf aiFria.rightsAssessed JSONB.
+// Sprint 5.6: FRIA quality assessment based on the aiFria.rightsAssessed JSONB.
 
 import { db, aiFria } from "@grc/db";
 import { requireModule } from "@grc/auth";

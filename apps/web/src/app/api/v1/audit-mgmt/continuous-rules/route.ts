@@ -1,7 +1,12 @@
 import { db, continuousAuditRule } from "@grc/db";
-import { createContinuousAuditRuleSchema, isReadOnlySql } from "@grc/shared";
+import {
+  createContinuousAuditRuleSchema,
+  isReadOnlySql,
+  validateApiCheckRule,
+  validateBuiltinAuditRule,
+} from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count, sql } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -22,17 +27,46 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (moduleCheck) return moduleCheck;
 
   const url = new URL(req.url);
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
 
-  const rows = await db
-    .select()
-    .from(continuousAuditRule)
-    .where(eq(continuousAuditRule.orgId, ctx.orgId))
-    .orderBy(desc(continuousAuditRule.createdAt))
-    .limit(limit)
-    .offset(offset);
+  // [OP-362] Each rule carries the status of its latest run and the number
+  // of exceptions still waiting for a decision (new or acknowledged), so the
+  // continuous-audit page can show them without one request per rule. The
+  // total was the page length; it is now the real count.
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({
+        rule: continuousAuditRule,
+        lastResultStatus: sql<string | null>`(
+          SELECT r.result_status FROM continuous_audit_result r
+           WHERE r.rule_id = "continuous_audit_rule"."id"
+           ORDER BY r.executed_at DESC LIMIT 1)`,
+        openExceptions: sql<number>`(
+          SELECT count(*)::int FROM continuous_audit_exception e
+           WHERE e.rule_id = "continuous_audit_rule"."id"
+             AND e.status IN ('new', 'acknowledged'))`,
+      })
+      .from(continuousAuditRule)
+      .where(eq(continuousAuditRule.orgId, ctx.orgId))
+      .orderBy(desc(continuousAuditRule.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db
+      .select({ total: count() })
+      .from(continuousAuditRule)
+      .where(eq(continuousAuditRule.orgId, ctx.orgId)),
+  ]);
 
-  return paginatedResponse(rows, rows.length, limit, offset);
+  return paginatedResponse(
+    rows.map((r) => ({
+      ...r.rule,
+      lastResultStatus: r.lastResultStatus,
+      openExceptions: Number(r.openExceptions),
+    })),
+    total,
+    page,
+    limit,
+  );
 });
 // POST /api/v1/audit-mgmt/continuous-rules
 export const POST = withErrorHandler(async function POST(req: Request) {
@@ -48,6 +82,24 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
+  }
+
+  // [OP-403] A built-in rule must name a check the runner executes, with a
+  // valid condition. [OP-426] An API check needs a public https URL and a
+  // valid condition; the worker executes it.
+  if (body.data.ruleType === "api_check") {
+    const reason = validateApiCheckRule(
+      body.data.dataSource,
+      body.data.condition,
+    );
+    if (reason) return Response.json({ error: reason }, { status: 422 });
+  }
+  if (body.data.ruleType === "builtin") {
+    const reason = validateBuiltinAuditRule(
+      body.data.dataSource,
+      body.data.condition,
+    );
+    if (reason) return Response.json({ error: reason }, { status: 422 });
   }
 
   // Validate custom SQL is read-only

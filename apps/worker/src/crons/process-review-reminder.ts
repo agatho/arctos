@@ -99,6 +99,12 @@ export const processReviewReminders = withCronInstrumentation(
             channel: "both" as const,
             templateKey: "process_review_reminder",
             templateData: {
+              bodyKey: "process_review_upcoming",
+              bodyParams: {
+                processName: proc.name,
+                days: daysUntilReview,
+                reviewDate: reviewDateStr,
+              },
               processName: proc.name,
               reviewDate: reviewDateStr,
               daysUntilReview,
@@ -125,9 +131,9 @@ export const processReviewReminders = withCronInstrumentation(
     // - Past dates (overdue — creates task)
 
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 86400000);
-    // [N-2 · Welle 6a] `todayStr` war tot. Es gibt bewusst KEINE untere
-    // Schranke auf `nextReviewDate` — sonst fielen genau die ueberfaelligen
-    // Termine heraus, um die es hier geht (`isOverdue` weiter unten).
+    // [N-2 · Wave 6a] `todayStr` was dead. There is deliberately NO lower
+    // bound on `nextReviewDate` — otherwise exactly the overdue dates this
+    // is about would drop out (`isOverdue` further below).
 
     const scheduleReviews = await db
       .select({
@@ -197,6 +203,12 @@ export const processReviewReminders = withCronInstrumentation(
               ? "process_review_overdue"
               : "process_review_reminder",
             templateData: {
+              bodyKey: isOverdue ? "process_review_late" : "process_review_due",
+              bodyParams: {
+                processName: sched.processName,
+                reviewDate: reviewDateStr,
+                days: Math.abs(daysUntilReview),
+              },
               processName: sched.processName,
               reviewDate: reviewDateStr,
               daysUntilReview,

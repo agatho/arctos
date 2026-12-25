@@ -1,7 +1,7 @@
 // GET  /api/v1/programmes/journeys
 // POST /api/v1/programmes/journeys
 //
-// Liste aller Journeys einer Org und Erstellung neuer Journeys aus Template.
+// List of all journeys of an org and creation of new journeys from a template.
 
 import { db, programmeJourney, programmeTemplate } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -69,7 +69,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // Template auflösen
+  // Resolve template
   const where = parsed.data.templateVersion
     ? and(
         eq(programmeTemplate.code, parsed.data.templateCode),
@@ -85,7 +85,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   }
   if (!tpl.isActive || tpl.deprecatedAt) {
     return Response.json(
-      { error: `Template ${tpl.code}@${tpl.version} is not active` },
+      {
+        error: `Template ${tpl.code}@${tpl.version} is not active`,
+        detailCode: "template_inactive",
+      },
       { status: 422 },
     );
   }
@@ -117,11 +120,18 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { status: 201 },
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (message.includes("unique") || message.includes("duplicate")) {
+    // [OP-511] Drizzle wraps the driver error ("Failed query: ..."); the
+    // SQLSTATE is on `cause`. Matching the message never saw the unique
+    // violation, so a taken name answered 500.
+    const pgCode =
+      (err as { cause?: { code?: string } } | null)?.cause?.code ??
+      (err as { code?: string } | null)?.code;
+    if (pgCode === "23505") {
       return Response.json(
         {
           error: "A journey with this name already exists in your organization",
+          code: "programme_name_taken",
+          detailCode: "programme_name_taken",
         },
         { status: 409 },
       );

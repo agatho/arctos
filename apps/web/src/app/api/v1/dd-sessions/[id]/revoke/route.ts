@@ -34,7 +34,10 @@ export const DELETE = withErrorHandler(async function DELETE(
 
   if (session.status === "submitted") {
     return Response.json(
-      { error: "Cannot revoke a submitted session" },
+      {
+        error: "Cannot revoke a submitted session",
+        detailCode: "status_precondition",
+      },
       { status: 400 },
     );
   }

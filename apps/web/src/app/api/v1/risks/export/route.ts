@@ -35,10 +35,23 @@ import {
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import {
+  outputLangQueryParam,
+  organisationTimeZone,
+  resolveOutputLocale,
+} from "@/lib/output-locale";
+import {
+  outputFormatter,
+  outputLabel,
+  outputTranslator,
+} from "@/lib/output-i18n";
 
 const MAX_EXPORT_ROWS = 5000;
 
-// GET /api/v1/risks/export?format=csv|json
+// GET /api/v1/risks/export?format=csv|json&lang=de|en
+// [OP-497] The CSV is written for a reader: headers, category, status,
+// treatment and yes/no in the requesting user's language, dates in its
+// format. `format=json` stays raw (machine-readable).
 // #S04-09 (ARCTOS-FULL-2026-08-31): query parameters are now validated
 // against a schema instead of being read as `string | null` and cast
 // with `as <enum>`. An unknown filter value used to reach Postgres and
@@ -75,6 +88,7 @@ const riskExportQuerySchema = z.object({
   scoreMin: intQueryParam(0, 100),
   scoreMax: intQueryParam(0, 100),
   search: searchQueryParam,
+  lang: outputLangQueryParam,
 });
 
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -188,23 +202,28 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   }
 
   // CSV format
+  const locale = await resolveOutputLocale(url, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const t = outputTranslator(locale, "serverOutput.exports.risks");
+  const f = outputFormatter(locale, timeZone);
   const csvHeader = [
-    "Element ID",
-    "Title",
-    "Category",
-    "Status",
-    "Owner",
-    "Department",
-    "Inherent Likelihood",
-    "Inherent Impact",
-    "Inherent Score",
-    "Residual Likelihood",
-    "Residual Impact",
-    "Residual Score",
-    "Treatment Strategy",
-    "Risk Appetite Exceeded",
-    "Review Date",
-    "Created At",
+    t("elementId"),
+    t("title"),
+    t("category"),
+    t("status"),
+    t("owner"),
+    t("department"),
+    t("inherentLikelihood"),
+    t("inherentImpact"),
+    t("inherentScore"),
+    t("residualLikelihood"),
+    t("residualImpact"),
+    t("residualScore"),
+    t("treatmentStrategy"),
+    t("appetiteExceeded"),
+    t("reviewDate"),
+    t("createdAt"),
   ];
 
   // #S04-05: risk titles, owner names and departments are free text and were
@@ -214,8 +233,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     toCsvRow([
       row.elementId ?? "",
       row.title,
-      row.riskCategory,
-      row.status,
+      outputLabel(locale, "risk.category", row.riskCategory),
+      outputLabel(locale, "risk.status", row.status),
       row.ownerName ?? "",
       row.department ?? "",
       row.inherentLikelihood ?? "",
@@ -224,10 +243,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       row.residualLikelihood ?? "",
       row.residualImpact ?? "",
       row.riskScoreResidual ?? "",
-      row.treatmentStrategy ?? "",
-      row.riskAppetiteExceeded ? "Yes" : "No",
-      row.reviewDate ?? "",
-      row.createdAt ? new Date(row.createdAt).toISOString() : "",
+      outputLabel(locale, "risk.treatment", row.treatmentStrategy),
+      f.yesNo(Boolean(row.riskAppetiteExceeded)),
+      f.day(row.reviewDate),
+      f.dateTime(row.createdAt),
     ]),
   );
 

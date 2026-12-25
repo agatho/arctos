@@ -13,8 +13,8 @@
 -- ============================================================================
 --
 -- Found on 2026-09-14 while rebuilding the three tenant databases.
--- `grc_qumasoft` should hold EXACTLY ONE account according to its own runbook
--- (`admin@qumasoft.de`). It held 35. The 34 extra ones come from migrations,
+-- `grc_tenantb` should hold EXACTLY ONE account according to its own runbook
+-- (`admin@tenant-b.example`). It held 35. The 34 extra ones come from migrations,
 -- not from a seed:
 --
 --   0316_seed_rbac_test_users.sql                13 × @arctos.test

@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 import { fetchAllPages } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
@@ -186,18 +187,17 @@ function CreateTaskForm({
   saving: boolean;
   orgUsers: OrgUser[];
 }) {
-  // [Welle 7b · OP-080, Gestalt B] Hier stand `useEffect(() => { if (open)
-  // setForm(EMPTY_FORM); }, [open])` — ein Formular-Reset beim Oeffnen, also
-  // `react-hooks/set-state-in-effect`. Diese Gestalt ist KEIN Abruf beim
-  // Einhaengen; `@tanstack/react-query` waere hier keine Antwort, sondern eine
-  // Verschlechterung.
+  // [Wave 7b · OP-080, Shape B] There used to be `useEffect(() => { if (open)
+  // setForm(EMPTY_FORM); }, [open])` here — a form reset on opening, i.e.
+  // `react-hooks/set-state-in-effect`. This shape is NOT a fetch on mount;
+  // `@tanstack/react-query` would be no answer here, but a change for the
+  // worse.
   //
-  // Die Antwort, die React selbst gibt, ist das EINHAENGEN: `DialogContent`
-  // liegt hinter Radix' `DialogPortal` ohne `forceMount`, seine Kinder sind
-  // also nur eingehaengt, solange der Dialog offen ist. Der Formularzustand
-  // ist deshalb in ein Bauteil UNTERHALB von `DialogContent` gewandert und
-  // entsteht bei jedem Oeffnen neu — leer, ohne dass ihn ein Effekt leeren
-  // muss.
+  // The answer React itself gives is MOUNTING: `DialogContent` sits behind
+  // Radix' `DialogPortal` without `forceMount`, so its children are only
+  // mounted while the dialog is open. The form state has therefore moved
+  // into a component BELOW `DialogContent` and is created anew on every
+  // opening — empty, without an effect having to clear it.
 
   const t = useTranslations("tasks");
   const tActions = useTranslations("actions");
@@ -342,6 +342,7 @@ function CreateTaskForm({
 
 export default function TasksPage() {
   const t = useTranslations("tasks");
+  const label = useEnumLabel();
   const { data: session } = useSession();
   const { formatDate } = useDateFormat();
 
@@ -363,12 +364,12 @@ export default function TasksPage() {
   );
 
   // Fetch tasks
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Der Reiter steht im Schlüssel;
-  // beim Reiterwechsel bleibt die alte Liste stehen, bis die neue da ist —
-  // wie vorher durch `loading && tasks.length === 0`. Ein Fehler des Helfers
-  // landet im Fehlerzustand der Abfrage (`isError`), die Liste ist dann leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The tab is part of the key; on a
+  // tab switch the old list stays on screen until the new one arrives —
+  // as before via `loading && tasks.length === 0`. An error of the helper
+  // ends up in the query's error state (`isError`), and the list is then empty.
   const {
     data: tasks = [],
     isPending: loading,
@@ -378,19 +379,19 @@ export default function TasksPage() {
     queryKey: ["tasks", { view: activeTab }],
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      // [ARCTOS-FULL-2026-08-31 · OP-050] `limit: "200"` ⇒ 422 ⇒ die
-      // Aufgabenliste war für jeden Mandanten leer. Der `catch` unten hat den
-      // Fehlerzustand zwar gesetzt, aber nur als „Failed to fetch tasks" —
-      // die Ursache stand nirgends. Jetzt geblättert; der Helfer wirft mit
-      // Status und Detail aus dem problem+json.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] `limit: "200"` ⇒ 422 ⇒ the task
+      // list was empty for every tenant. The `catch` below did set the error
+      // state, but only as "Failed to fetch tasks" — the cause was stated
+      // nowhere. Now paged; the helper throws with the status and detail
+      // from the problem+json.
       return fetchAllPages<Task>("/api/v1/tasks", {
         params: { view: activeTab },
       });
     },
   });
-  // Die Aufrufer übergeben weiterhin den Reiter; er ist stets der aktive
-  // (die Wiederholen-Schaltfläche liegt im jeweiligen Reiterinhalt), deshalb
-  // genügt ein erneuter Abruf der aktiven Abfrage.
+  // The callers still pass the tab; it is always the active one (the retry
+  // button sits in the respective tab content), so a refetch of the active
+  // query is enough.
   const fetchTasks = useCallback(
     async (_view: "my" | "all") => {
       await refetch();
@@ -412,7 +413,7 @@ export default function TasksPage() {
         );
       })
       .catch((err) => {
-        console.error("tasks: Nutzerliste nicht geladen", err);
+        console.error("tasks: user list not loaded", err);
       });
   }, []);
 
@@ -531,10 +532,10 @@ export default function TasksPage() {
       cell: ({ row }) =>
         row.original.sourceEntityType ? (
           <Badge variant="secondary" className="text-xs">
-            {row.original.sourceEntityType}
+            {label("entityType", row.original.sourceEntityType)}
           </Badge>
         ) : (
-          <span className="text-gray-400">\u2014</span>
+          <span className="text-gray-400">{"\u2014"}</span>
         ),
     },
     {

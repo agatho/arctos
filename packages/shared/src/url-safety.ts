@@ -99,15 +99,16 @@ export function normalizeNumericIPv4(host: string): string | null {
   // All but the last part must be a single octet; the last part absorbs the
   // remaining 32 - 8*(n-1) bits.
   //
-  // [OP-065] Die drei Schleifen liefen über `nums[i]`, und unter
-  // `noUncheckedIndexedAccess` ist das `bigint | undefined`. Die Invariante
-  // stimmt — `parts.length` ist oben auf 1..4 geprüft und die Schleife
-  // darüber legt je Teil GENAU einen Eintrag ab oder verlässt die Funktion,
-  // also gilt `nums.length === parts.length` — aber sie stand nur im Kopf des
-  // Lesers. `nums.entries()` liefert den Wert statt des Index, damit ist die
-  // Invariante nicht mehr nötig; zugleich fallen drei Durchläufe auf einen
-  // zusammen. Die Prüfreihenfolge (erst alle Kopf-Oktette, dann der Rest)
-  // ändert sich dabei, das Ergebnis nicht: beide Zweige geben `null` zurück.
+  // [OP-065] The three loops ran over `nums[i]`, and under
+  // `noUncheckedIndexedAccess` that is `bigint | undefined`. The invariant
+  // holds — `parts.length` is checked above to be 1..4, and the loop above
+  // stores EXACTLY one entry per part or leaves the function, so
+  // `nums.length === parts.length` — but it existed only in the reader's
+  // head. `nums.entries()` delivers the value instead of the index, so the
+  // invariant is no longer needed; at the same time three passes collapse
+  // into one. The order of checks (first all head octets, then the rest)
+  // changes in the process, the result does not: both branches return
+  // `null`.
   const lastIndex = nums.length - 1;
   const lastMaxExclusive = 1n << BigInt(32 - 8 * lastIndex);
 
@@ -155,15 +156,15 @@ function expandIPv6(raw: string): number[] | null {
   if (h.length === 0 || !h.includes(":")) return null;
 
   // Trailing embedded IPv4 ("::ffff:127.0.0.1") → two hex groups.
-  // [OP-065] Die Gruppe 1 umspannte hier die GANZE Übereinstimmung; sie
-  // entfällt, denn `RegExpMatchArray[0]` ist typisiert `string`, `[1]` dagegen
-  // `string | undefined`. Und die vier Oktette werden zusammengefaltet statt
-  // einzeln indiziert: `reduce` über ein `number[]` kennt kein `undefined`,
-  // und `((a<<8|b)<<8|c)<<8|d` ist derselbe 32-Bit-Wert, den die beiden
-  // Ausdrücke vorher stückweise gebildet haben. Die Längenprüfung ist neu
-  // und nicht bloss Zierde: `split(".")` auf drei Punkten liefert vier Teile,
-  // aber ohne die Prüfung wäre das eine Annahme, und eine falsche hätte hier
-  // still eine falsche Adresse erzeugt statt abzulehnen.
+  // [OP-065] Group 1 here spanned the WHOLE match; it is dropped, because
+  // `RegExpMatchArray[0]` is typed `string`, whereas `[1]` is
+  // `string | undefined`. And the four octets are folded together instead of
+  // being indexed individually: `reduce` over a `number[]` knows no
+  // `undefined`, and `((a<<8|b)<<8|c)<<8|d` is the same 32-bit value that the
+  // two expressions previously built piece by piece. The length check is new
+  // and not mere decoration: `split(".")` on three dots yields four parts,
+  // but without the check that would be an assumption, and a wrong one would
+  // silently have produced a wrong address here instead of rejecting.
   const v4tail = h.match(/\d{1,3}(?:\.\d{1,3}){3}$/);
   if (v4tail) {
     const v4 = v4tail[0];
@@ -194,12 +195,11 @@ function expandIPv6(raw: string): number[] | null {
     return groups && groups.length === 8 ? groups : null;
   }
 
-  // [OP-065] `halves` hat hier genau zwei Elemente (`> 2` ist oben
-  // ausgeschlossen, `=== 1` im Zweig darüber behandelt). Die Vorgabe `""`
-  // kodiert genau das, was ein fehlender Halbteil im IPv6-Sinn bedeutet —
-  // `toGroups("")` gibt `[]`, und eine leere Seite von `::` ist der
-  // Normalfall (`::1`, `fe80::`). Ein `!` hätte hier nur die Prüfung
-  // abgeschaltet.
+  // [OP-065] `halves` has exactly two elements here (`> 2` is excluded
+  // above, `=== 1` handled in the branch above). The default `""` encodes
+  // exactly what a missing half means in the IPv6 sense — `toGroups("")`
+  // returns `[]`, and an empty side of `::` is the normal case (`::1`,
+  // `fe80::`). A `!` would only have switched the check off here.
   const [headPart = "", tailPart = ""] = halves;
   const head = toGroups(headPart);
   const tail = toGroups(tailPart);
@@ -225,14 +225,14 @@ function isPrivateIPv6Literal(host: string): boolean {
     );
   }
 
-  // [OP-065] `expandIPv6` liefert per Konstruktion genau acht Gruppen: der
-  // einteilige Zweig prüft `length === 8`, der `::`-Zweig füllt auf acht auf.
-  // Die Vorgabe 0 kodiert diese Invariante — und sie zeigt in die sichere
-  // Richtung: eine fehlende Gruppe als 0 zu lesen macht eine Adresse eher
-  // privat (`::/128`, `::ffff:0:0/96`) und nie eher öffentlich. Genau
-  // umgekehrt wäre ein `!` gewesen: es hätte bei einer verkürzten Liste
-  // `NaN`-Vergleiche erzeugt, die alle `false` ergeben — also „öffentlich",
-  // die falsche Antwort für einen SSRF-Schutz.
+  // [OP-065] `expandIPv6` returns exactly eight groups by construction: the
+  // single-part branch checks `length === 8`, the `::` branch pads to eight.
+  // The default 0 encodes this invariant — and it points in the safe
+  // direction: reading a missing group as 0 makes an address more likely
+  // private (`::/128`, `::ffff:0:0/96`) and never more likely public. A `!`
+  // would have been exactly the opposite: with a shortened list it would have
+  // produced `NaN` comparisons that all yield `false` — i.e. "public", the
+  // wrong answer for an SSRF guard.
   const [first = 0, g1 = 0, , , , g5 = 0, g6 = 0, g7 = 0] = groups;
 
   // Unspecified :: and loopback ::1

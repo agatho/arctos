@@ -8,8 +8,8 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
 
 // GET /api/v1/catalogs/mappings — Cross-framework mappings for a specific entry or catalog
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Beide Zweige projizieren
-// dieselbe Verbund-Zeile; sie ist hier einmal aus der SELECT-Liste benannt.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Both branches project the
+// same joined row; it is named once here from the SELECT list.
 type MappingRow = {
   mapping_id: string;
   relationship: string | null;
@@ -18,12 +18,18 @@ type MappingRow = {
   source_reference: string | null;
   source_code: string | null;
   source_name: string | null;
+  source_name_de: string | null;
   source_catalog_name: string | null;
+  // [OP-527] German catalog name
+  source_catalog_name_de: string | null;
   source_catalog_source: string | null;
   source_catalog_id: string | null;
   target_code: string | null;
   target_name: string | null;
+  target_name_de: string | null;
   target_catalog_name: string | null;
+  target_catalog_name_de: string | null;
+
   target_catalog_source: string | null;
   target_catalog_id: string | null;
 };
@@ -55,12 +61,16 @@ export const GET = withErrorHandler(async function GET(req: Request) {
           m.source_reference,
           sce.code AS source_code,
           sce.name AS source_name,
+          sce.name_de AS source_name_de,
           sc.name AS source_catalog_name,
+          sc.name_de AS source_catalog_name_de,
           sc.source AS source_catalog_source,
           sc.id AS source_catalog_id,
           tce.code AS target_code,
           tce.name AS target_name,
+          tce.name_de AS target_name_de,
           tc.name AS target_catalog_name,
+          tc.name_de AS target_catalog_name_de,
           tc.source AS target_catalog_source,
           tc.id AS target_catalog_id
         FROM catalog_entry_mapping m
@@ -77,14 +87,18 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         sourceEntry: {
           code: row.source_code,
           name: row.source_name,
+          nameDe: row.source_name_de,
           catalogName: row.source_catalog_name,
+          catalogNameDe: row.source_catalog_name_de,
           catalogSource: row.source_catalog_source,
           catalogId: row.source_catalog_id,
         },
         targetEntry: {
           code: row.target_code,
           name: row.target_name,
+          nameDe: row.target_name_de,
           catalogName: row.target_catalog_name,
+          catalogNameDe: row.target_catalog_name_de,
           catalogSource: row.target_catalog_source,
           catalogId: row.target_catalog_id,
         },
@@ -105,12 +119,16 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         m.source_reference,
         sce.code AS source_code,
         sce.name AS source_name,
+        sce.name_de AS source_name_de,
         sc.name AS source_catalog_name,
+        sc.name_de AS source_catalog_name_de,
         sc.source AS source_catalog_source,
         sc.id AS source_catalog_id,
         tce.code AS target_code,
         tce.name AS target_name,
+        tce.name_de AS target_name_de,
         tc.name AS target_catalog_name,
+        tc.name_de AS target_catalog_name_de,
         tc.source AS target_catalog_source,
         tc.id AS target_catalog_id
       FROM catalog_entry_mapping m
@@ -128,14 +146,18 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       sourceEntry: {
         code: row.source_code,
         name: row.source_name,
+        nameDe: row.source_name_de,
         catalogName: row.source_catalog_name,
+        catalogNameDe: row.source_catalog_name_de,
         catalogSource: row.source_catalog_source,
         catalogId: row.source_catalog_id,
       },
       targetEntry: {
         code: row.target_code,
         name: row.target_name,
+        nameDe: row.target_name_de,
         catalogName: row.target_catalog_name,
+        catalogNameDe: row.target_catalog_name_de,
         catalogSource: row.target_catalog_source,
         catalogId: row.target_catalog_id,
       },

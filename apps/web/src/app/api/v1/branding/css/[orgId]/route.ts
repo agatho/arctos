@@ -4,15 +4,15 @@ import { computeContrastForeground, computeDarkModeColor } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { problem, getRequestId } from "@/lib/api-errors";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-116] Das Pfadsegment ging
-// ungeprueft in `withOrgReadContext(orgId, …)` und von dort in
-// `eq(orgBranding.orgId, orgId)` gegen eine `uuid`-Spalte. Ein Aufruf von
-// `/api/v1/branding/css/foo` — und die ANMELDESEITE baut diese URL aus einem
-// Abfrageparameter, den der Aufrufer setzt — endete in
-// `invalid input syntax for type uuid: "foo"`, ohne Fehlerpfad, also als
-// 500er mit leerem Rumpf. Ein 404 ist hier die richtige Antwort: es gibt
-// keine Organisation mit dieser Kennung, und mehr darf ein
-// unauthentifizierter Aufrufer an dieser Stelle ohnehin nicht erfahren.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-116] The path segment went
+// unchecked into `withOrgReadContext(orgId, …)` and from there into
+// `eq(orgBranding.orgId, orgId)` against a `uuid` column. A call to
+// `/api/v1/branding/css/foo` — and the LOGIN PAGE builds this URL from a
+// query parameter that the caller sets — ended in
+// `invalid input syntax for type uuid: "foo"`, without an error path, i.e.
+// as a 500 with an empty body. A 404 is the right answer here: there is
+// no organisation with this identifier, and an unauthenticated caller may
+// not learn more than that at this point anyway.
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

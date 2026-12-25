@@ -30,12 +30,12 @@ function owned(
 }
 
 /**
- * Das Slot- und Budgetsystem aus §3.3.1/§3.3.2 — die wichtigste
- * Gestaltungsentscheidung des Abschnitts.
+ * The slot and budget system from §3.3.1/§3.3.2 — the most important design
+ * decision of the section.
  */
 
-describe("Slot-Konflikte", () => {
-  it("gibt einen Slot der höheren Priorität und schiebt den Verlierer in den Sammel-Badge", () => {
+describe("Slot conflicts", () => {
+  it("gives a slot to the higher priority and pushes the loser into the overflow badge", () => {
     const resolution = resolveSlots([
       owned("a", 10, {
         kind: "badge",
@@ -58,7 +58,7 @@ describe("Slot-Konflikte", () => {
     expect(resolution.overflow?.suppressed[0]?.text).toBe("Signal A.");
   });
 
-  it("löst Gleichstand alphabetisch auf — nie über die Registrierungsreihenfolge", () => {
+  it("breaks ties alphabetically — never by registration order", () => {
     const first = resolveSlots([
       owned("zebra", 50, {
         kind: "badge",
@@ -95,7 +95,7 @@ describe("Slot-Konflikte", () => {
     expect(second.badges.get("TL")?.layerId).toBe("alpha");
   });
 
-  it("belegt höchstens drei Badge-Slots und hält den vierten für den Sammel-Badge frei", () => {
+  it("occupies at most three badge slots and keeps the fourth free for the overflow badge", () => {
     const resolution = resolveSlots([
       owned("a", 40, {
         kind: "badge",
@@ -130,11 +130,11 @@ describe("Slot-Konflikte", () => {
     expect(resolution.badges.size).toBe(MAX_BADGES);
     expect(resolution.overflow?.slot).toBe("BR");
     expect(resolution.overflow?.count).toBe(1);
-    // Der schwächste weicht — nicht der zuletzt eingetragene.
+    // The weakest gives way — not the one entered last.
     expect(resolution.overflow?.suppressed[0]?.layerId).toBe("d");
   });
 
-  it("lässt höchstens eine Formkodierung zu und nennt die verdrängte", () => {
+  it("allows at most one shape encoding and names the displaced one", () => {
     const resolution = resolveSlots([
       owned("heat", 90, {
         kind: "shape",
@@ -155,14 +155,14 @@ describe("Slot-Konflikte", () => {
     ).toContain("Personenbezug.");
   });
 
-  it("belegt für leere Layer keinen Slot", () => {
+  it("occupies no slot for empty layers", () => {
     const resolution = resolveSlots([]);
     expect(resolution.badges.size).toBe(0);
     expect(resolution.overflow).toBeUndefined();
     expect(resolution.descriptions).toHaveLength(0);
   });
 
-  it("der Sammel-Badge ist nie stumm — er nennt, was er verdeckt", () => {
+  it("the overflow badge is never silent — it names what it hides", () => {
     const resolution = resolveSlots([
       owned("a", 40, {
         kind: "badge",
@@ -179,12 +179,10 @@ describe("Slot-Konflikte", () => {
         describe: "B.",
       }),
     ]);
-    expect(resolution.descriptions.join(" ")).toContain(
-      "1 weitere Hinweise: B.",
-    );
+    expect(resolution.descriptions.join(" ")).toContain("1 more note: B.");
   });
 
-  it("Pin und LoD-Kante konkurrieren nicht um Badge-Slots", () => {
+  it("pin and LoD stripe do not compete for badge slots", () => {
     const resolution = resolveSlots([
       owned("comments", 30, {
         kind: "pin",
@@ -214,8 +212,8 @@ describe("Slot-Konflikte", () => {
   });
 });
 
-describe("Budget im echten Diagramm", () => {
-  it("hält das Budget auch bei sechs gleichzeitig aktiven Layern", async () => {
+describe("Budget in the real diagram", () => {
+  it("keeps the budget even with six simultaneously active layers", async () => {
     const { model } = await corpusModel(
       "synth-large-flat-process",
       largeProcessData(),
@@ -227,14 +225,14 @@ describe("Budget im echten Diagramm", () => {
         decoration.elementId,
       ).toBeLessThanOrEqual(MAX_BADGES);
     }
-    // Und mindestens ein Element hat tatsächlich mehr zu sagen, als es zeigt.
+    // And at least one element actually has more to say than it shows.
     const withOverflow = [...model.elements.values()].filter(
       (decoration) => decoration.resolution.overflow,
     );
     expect(withOverflow.length).toBeGreaterThan(0);
   });
 
-  it("ist deterministisch: zweimal dasselbe Modell, dasselbe Bild", async () => {
+  it("is deterministic: the same model twice, the same picture", async () => {
     const scene = await corpusScene("synth-large-flat-process");
     const data = largeProcessData();
     const view = viewById("risk-control");
@@ -259,15 +257,15 @@ describe("Budget im echten Diagramm", () => {
   });
 });
 
-describe("Sichten", () => {
-  it("bildet die Tabelle aus §3.3.3 ab", () => {
+describe("Views", () => {
+  it("reflects the table from §3.3.3", () => {
     expect(GRC_VIEWS["risk-control"].shapeCodingLayer).toBe("control-coverage");
     expect(GRC_VIEWS.compliance.shapeCodingLayer).toBe("evidence");
     expect(GRC_VIEWS.privacy.layers).toContain("trust-boundary");
     expect(GRC_VIEWS.modeling.layers).not.toContain("control-coverage");
   });
 
-  it("löst jede Sicht vollständig gegen das Register auf", () => {
+  it("resolves every view completely against the registry", () => {
     for (const view of Object.values(GRC_VIEWS)) {
       const resolved = resolveView(view, defaultRegistry());
       expect(resolved.missing, view.id).toEqual([]);
@@ -275,20 +273,20 @@ describe("Sichten", () => {
     }
   });
 
-  it("sortiert die Layer nach Priorität", () => {
+  it("sorts the layers by priority", () => {
     const resolved = resolveView(GRC_VIEWS["risk-control"], defaultRegistry());
     const priorities = resolved.layers.map((layer) => layer.priority);
     expect([...priorities].sort((a, b) => b - a)).toEqual(priorities);
   });
 
-  it("kennt Rollenvoreinstellungen und einen sicheren Rückfall", () => {
+  it("knows role presets and a safe fallback", () => {
     expect(defaultViewForRole("data_protection_officer").id).toBe("privacy");
     expect(defaultViewForRole("bcm_officer").id).toBe("continuity");
     expect(defaultViewForRole(undefined).id).toBe("responsibility");
     expect(defaultViewForRole("gibt-es-nicht").id).toBe("responsibility");
   });
 
-  it("erlaubt das Zuschalten einzelner Layer, ohne das Budget zu ändern", async () => {
+  it("allows adding individual layers without changing the budget", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: GRC_VIEWS.modeling,
@@ -300,7 +298,7 @@ describe("Sichten", () => {
     }
   });
 
-  it("weist auf unbekannte Layer hin, statt sie stumm zu verschlucken", async () => {
+  it("points out unknown layers instead of silently swallowing them", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: GRC_VIEWS.modeling,
@@ -310,8 +308,8 @@ describe("Sichten", () => {
   });
 });
 
-describe("Layer-Register", () => {
-  it("nimmt keinen Layer ohne describe() an (§3.3.5 Regel 3)", () => {
+describe("Layer registry", () => {
+  it("accepts no layer without describe() (§3.3.5 rule 3)", () => {
     const broken = {
       id: "ohne-text",
       title: "Ohne Text",
@@ -321,13 +319,13 @@ describe("Layer-Register", () => {
     expect(() => createLayerRegistry([broken])).toThrow(/describe/);
   });
 
-  it("weist doppelte IDs zurück", () => {
+  it("rejects duplicate IDs", () => {
     const layer = ALL_LAYERS[0];
     expect(layer).toBeDefined();
-    expect(() => createLayerRegistry([layer!, layer!])).toThrow(/doppelt/);
+    expect(() => createLayerRegistry([layer!, layer!])).toThrow(/Duplicate/);
   });
 
-  it("jeder gebaute Layer nennt seine Funktion aus §3.12", () => {
+  it("every built layer names its function from §3.12", () => {
     for (const layer of ALL_LAYERS) {
       expect(layer.feature, layer.id).toMatch(/^(F\d+|[AB]\d+|§3\.\d+)$/);
       expect(typeof layer.describe).toBe("function");
@@ -335,8 +333,8 @@ describe("Layer-Register", () => {
   });
 });
 
-describe("Filter blenden ab, statt auszublenden (§3.3.5 Regel 1)", () => {
-  it("markiert nicht passende Elemente als abgeblendet und behält sie", async () => {
+describe("Filters dim instead of hiding (§3.3.5 rule 1)", () => {
+  it("marks non-matching elements as dimmed and keeps them", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: GRC_VIEWS["risk-control"],
@@ -349,18 +347,18 @@ describe("Filter blenden ab, statt auszublenden (§3.3.5 Regel 1)", () => {
     const kept = [...model.elements.values()];
     expect(dimmed.length).toBeGreaterThan(0);
     expect(kept.length).toBeGreaterThan(dimmed.length);
-    // Der Schritt mit offenen Feststellungen bleibt hell.
+    // The step with open findings stays bright.
     expect(model.elements.get("Task_offer")?.resolution.dimmed).toBe(false);
-    expect(model.warnings.join(" ")).toContain("nichts ausgeblendet");
+    expect(model.warnings.join(" ")).toContain("nothing hidden");
   });
 });
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] F14 und F16 im Slotsystem
+ * [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] F14 and F16 in the slot system
  * ------------------------------------------------------------------ */
 
-describe("F14/F16 — die beiden nachgereichten Layer", () => {
-  it("sind registriert und in den vorgesehenen Sichten aktiv", () => {
+describe("F14/F16 — the two layers added later", () => {
+  it("are registered and active in the intended views", () => {
     const registry = defaultRegistry();
     expect(registry.get("incident")).toBeDefined();
     expect(registry.get("work-item")).toBeDefined();
@@ -370,11 +368,11 @@ describe("F14/F16 — die beiden nachgereichten Layer", () => {
     expect(GRC_VIEWS.responsibility.layers).toContain("work-item");
   });
 
-  it("legt den Vorfall auf TL und lässt damit die Risiko-Ampel stehen", async () => {
-    // Die Entscheidung aus dem Kopfkommentar von `incidentLayer`, als Wächter.
-    // Auf TR verdrängte der Vorfall (92) die Risiko-Ampel (85) an genau den
-    // Schritten, an denen gerade etwas passiert — und die Sicht „Risiko &
-    // Kontrolle" verlöre dort ihre Hauptaussage.
+  it("puts the incident on TL and thus leaves the risk traffic light in place", async () => {
+    // The decision from the header comment of `incidentLayer`, as a guard.
+    // On TR the incident (92) displaced the risk traffic light (85) at
+    // exactly the steps where something is happening right now — and the
+    // "Risk & control" view would lose its main statement there.
     const { model } = await corpusModel(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -386,10 +384,10 @@ describe("F14/F16 — die beiden nachgereichten Layer", () => {
     expect(badges?.get("BR")?.layerId).toBe("finding");
   });
 
-  it("verschweigt den verdrängten Maßnahmen-Badge nicht", () => {
-    // Das Budget lässt an diesem Schritt nur drei Badges zu; die Maßnahmen
-    // fallen heraus. Der Sammel-Badge muss sie dann NENNEN — ein stumm
-    // verdrängtes Signal wäre die schlimmere Hälfte des Budgets.
+  it("does not hide the displaced measures badge", () => {
+    // The budget allows only three badges at this step; the measures drop
+    // out. The collective badge must then NAME them — a silently displaced
+    // signal would be the worse half of the budget.
     return corpusModel(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -402,13 +400,13 @@ describe("F14/F16 — die beiden nachgereichten Layer", () => {
           (entry) => entry.layerId === "work-item",
         ),
       ).toBe(true);
-      expect(resolution?.descriptions.join(" ")).toContain("offene Maßnahmen");
+      expect(resolution?.descriptions.join(" ")).toContain("open actions");
     });
   });
 
-  it("zeigt die Maßnahmen dort, wo sie die Hauptaussage sind", async () => {
-    // In der Sicht „Verantwortung" konkurriert F16 nur mit RACI (54),
-    // Dokumenten (48) und der Verteidigungslinie (62) — hier steht der Badge.
+  it("shows the measures where they are the main statement", async () => {
+    // In the "Responsibility" view F16 only competes with RACI (54),
+    // documents (48) and the line of defence (62) — here the badge is shown.
     const { model } = await corpusModel(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),

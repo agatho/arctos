@@ -1,55 +1,54 @@
-// Nachweisführung für Datenexporte — ARCTOS-FULL-2026-08-31 · WP8 · S07-14
+// Evidence trail for data exports — ARCTOS-FULL-2026-08-31 · WP8 · S07-14
 //
-// Befund, drei Teile:
+// Finding, three parts:
 //
-//  1. **Falsches PII-Kennzeichen.** Beide Exportrouten schrieben
+//  1. **Wrong PII flag.** Both export routes wrote
 //     `containsPersonalData: ["ropa_entry","incident"].includes(entityType)`.
-//     Exportierbar sind aber `risk, control, asset, vendor, contract,
-//     incident, process, ropa_entry, bia, finding`, und deren
-//     Exportspalten enthalten laut Entity-Registry u. a. `owner_email`,
-//     `contact_person`, `reporter_email`, `responsible_email`, `tax_id`
-//     und `legal_name`. Ein Export von 5.000 Risiken mit sämtlichen
-//     Eigentümer-E-Mail-Adressen wurde als `contains_personal_data = false`
-//     protokolliert — genau die Spalte, nach der ein DSB später filtert.
-//     Hier wird das Kennzeichen aus den tatsächlich exportierten Spalten
-//     abgeleitet.
+//     Exportable, however, are `risk, control, asset, vendor, contract,
+//     incident, process, ropa_entry, bia, finding`, and according to the
+//     entity registry their export columns include, among others,
+//     `owner_email`, `contact_person`, `reporter_email`,
+//     `responsible_email`, `tax_id` and `legal_name`. An export of 5,000
+//     risks with every owner email address was logged as
+//     `contains_personal_data = false` — exactly the column a DPO later
+//     filters by. Here the flag is derived from the columns actually
+//     exported.
 //
-//  2. **Protokollierung nicht verbindlich.** Jede Schreiboperation steckte
-//     in `try { … } catch (logErr) { console.error(…) }`. Schlägt die
-//     Protokollierung fehl, wurde der Export trotzdem ausgeliefert — der
-//     klassische Insider-Exfiltrationspfad ohne Nachweis.
-//     `logExportOrThrow()` lässt den Export scheitern statt den Nachweis.
+//  2. **Logging not binding.** Every write operation sat inside
+//     `try { … } catch (logErr) { console.error(…) }`. If logging failed,
+//     the export was delivered anyway — the classic insider exfiltration
+//     path without evidence. `logExportOrThrow()` makes the export fail
+//     instead of the evidence.
 //
-//  3. **`data_export_log.ip_address` wurde von keiner Route gesetzt** und
-//     war immer NULL.
+//  3. **`data_export_log.ip_address` was set by no route** and was
+//     always NULL.
 //
-// Nicht hier gelöst: 19 der 25 Exportrouten protokollieren gar nicht.
-// Dieses Modul ist die gemeinsame Anlaufstelle dafür; die betroffenen
-// Routen liegen in fremder Dateihoheit und sind in
-// /work/audit/remediation/WP8.md unter "Bedarf an andere Pakete"
-// aufgeführt.
+// Not solved here: 19 of the 25 export routes do not log at all. This
+// module is the common entry point for that; the affected routes are owned
+// by other packages and are listed in /work/audit/remediation/WP8.md under
+// the heading for needs from other packages.
 
 import { db, dataExportLog } from "@grc/db";
 import { getEntityDefinition } from "./import-export/entity-registry";
 
 import { log } from "@/lib/logger";
 /**
- * Rollen, die einen Export mit Personenbezug auslösen dürfen.
+ * Roles that may trigger an export containing personal data.
  *
- * Für den MASSENexport hat WP3 `BULK_EXPORT_ROLES` festgelegt
- * (admin, dpo, compliance_officer). Ein EINZELexport ist die schwächere
- * Operation — dort kommen die fachlich zuständigen Zweitverteidiger dazu,
- * weil ein Risikomanager seine Risiken exportieren können muss. Was
- * ausgeschlossen bleibt, sind die reinen Lese- und Gastrollen: genau die,
- * über die der Befund lief ("auch `viewer`").
+ * For the BULK export, WP3 defined `BULK_EXPORT_ROLES`
+ * (admin, dpo, compliance_officer). A SINGLE export is the weaker
+ * operation — there the responsible second-line roles are added, because
+ * a risk manager must be able to export their risks. What stays excluded
+ * are the pure read and guest roles: exactly the ones the finding was
+ * about ("`viewer` too").
  *
- * Die drei Rollen aus `BULK_EXPORT_ROLES` stehen hier bewusst als Literale
- * und werden NICHT aus `@grc/auth` importiert: dieses Modul wird von jeder
- * Exportroute geladen, und die beiden auto-generierten Smoke-Suiten mocken
- * `@grc/auth` mit einer Factory ohne diesen Export — vitest 4 wirft dann
- * beim Modulladen (dieselbe Falle, die WP3 in seinem Übergabevermerk
- * beschreibt). `packages/auth` bleibt die Quelle der Wahrheit; der Test
- * `export-roles-superset` hält beide Listen in Deckung.
+ * The three roles from `BULK_EXPORT_ROLES` are deliberately written here as
+ * literals and NOT imported from `@grc/auth`: this module is loaded by every
+ * export route, and the two auto-generated smoke suites mock `@grc/auth`
+ * with a factory without this export — vitest 4 then throws while loading
+ * the module (the same trap WP3 describes in its handover note).
+ * `packages/auth` remains the source of truth; the test
+ * `export-roles-superset` keeps both lists aligned.
  */
 export const PERSONAL_EXPORT_ROLES: readonly string[] = [
   "admin",
@@ -76,28 +75,28 @@ export function mayExportPersonalData(
 }
 
 /**
- * Spaltennamen, die einen Personenbezug tragen können. Bewusst dasselbe
- * Namensmuster wie `pii_key_class()` in Migration 0427, damit die
- * Bewertung in Datenbank und Anwendung nicht auseinanderläuft.
+ * Column names that can carry personal data. Deliberately the same naming
+ * pattern as `pii_key_class()` in migration 0427, so that the assessment
+ * in the database and in the application does not diverge.
  *
- * Zwei Gruppen:
- *  - direkte Merkmale (E-Mail, Telefon, Name, Anschrift, Kennungen)
- *  - Freitext. Das PII-Inventar des Audits führt 418 Freitextspalten als
- *    "PII möglich"; in einem GRC-Produkt (Risikobeschreibungen,
- *    Vorfallschilderungen, Prüfungsnotizen) ist das die Regel, nicht die
- *    Ausnahme. Ein Export von 5.000 Risikobeschreibungen darf im Nachweis
- *    nicht als personenbezugsfrei stehen.
+ * Two groups:
+ *  - direct identifiers (email, phone, name, address, identifiers)
+ *  - free text. The audit's PII inventory lists 418 free-text columns as
+ *    "PII possible"; in a GRC product (risk descriptions, incident
+ *    accounts, audit notes) that is the rule, not the exception. An export
+ *    of 5,000 risk descriptions must not appear in the evidence as free of
+ *    personal data.
  *
- * Anmerkung zur Fundstelle im Bericht: dort ist `owner_email` (risk :74)
- * als Exportspalte benannt. Tatsächlich steht das Feld in der IMPORT-Liste
- * der Entity-Registry; die `exportColumns` von `risk` führen es nicht.
- * Am Ergebnis ändert das nichts — `description` und `department` gehen
- * mit, und beide sind Freitext.
+ * Note on the location cited in the report: it names `owner_email`
+ * (risk :74) as an export column. In fact the field is in the IMPORT list
+ * of the entity registry; the `exportColumns` of `risk` do not include it.
+ * That does not change the result — `description` and `department` are
+ * exported too, and both are free text.
  */
 const PII_COLUMN_PATTERN =
   /(email|e_mail|phone|mobile|_name$|^name$|contact_person|owner|responsible|reporter|assignee|signer|author|tax_id|vat|iban|address|street|postal|zip|city|birth|national_id|passport|ip_address|user_agent|^description$|^notes?$|^comment$|^content$|^resolution$|^message$|^detail$|^details$|^department$|beschreibung|notiz|kommentar|abteilung)/i;
 
-/** Entitätstypen, die als Ganzes personenbezogen sind. */
+/** Entity types that are personal data as a whole. */
 const ALWAYS_PERSONAL = new Set([
   "ropa_entry",
   "incident",
@@ -112,13 +111,13 @@ const ALWAYS_PERSONAL = new Set([
 ]);
 
 /**
- * Leitet aus der Entity-Registry ab, ob ein Export personenbezogene Daten
- * enthält — statt aus einer zweielementigen Literalliste.
+ * Derives from the entity registry whether an export contains personal
+ * data — instead of from a two-element literal list.
  */
 export function exportContainsPersonalData(entityType: string): boolean {
   if (ALWAYS_PERSONAL.has(entityType)) return true;
   const def = getEntityDefinition(entityType);
-  if (!def) return true; // im Zweifel als personenbezogen kennzeichnen
+  if (!def) return true; // when in doubt, flag as personal data
   return def.exportColumns.some(
     (c) => PII_COLUMN_PATTERN.test(c.key) || PII_COLUMN_PATTERN.test(c.header),
   );
@@ -131,11 +130,11 @@ export function anyExportContainsPersonalData(
 }
 
 /**
- * Die Client-IP für den Nachweis. Bewusst ohne eigene Trusted-Proxy-Logik:
- * `getClientIp()` aus `lib/rate-limit.ts` gehört WP9 und wird dort gerade
- * um eine Hop-Zählung ergänzt (S02-09/S10-05). Bis dahin ist der Wert für
- * den Nachweis brauchbar, für eine Zugriffsentscheidung nicht — er wird
- * hier nur protokolliert, nie ausgewertet.
+ * The client IP for the evidence. Deliberately without its own trusted-proxy
+ * logic: `getClientIp()` from `lib/rate-limit.ts` belongs to WP9 and is
+ * currently being extended there with hop counting (S02-09/S10-05). Until
+ * then the value is usable for the evidence, not for an access decision —
+ * here it is only logged, never evaluated.
  */
 export function clientIpForAudit(req: Request): string | null {
   const xff = req.headers.get("x-forwarded-for");
@@ -146,7 +145,7 @@ export function clientIpForAudit(req: Request): string | null {
   return req.headers.get("x-real-ip");
 }
 
-/** Werte des DB-Enums `export_type`. */
+/** Values of the DB enum `export_type`. */
 export type ExportType =
   | "pdf_report"
   | "excel_export"
@@ -165,7 +164,7 @@ export interface ExportLogEntry {
   description: string;
   recordCount: number;
   fileName: string;
-  /** Überschreibt die Ableitung aus der Registry, wenn gesetzt. */
+  /** Overrides the derivation from the registry when set. */
   containsPersonalData?: boolean;
   ipAddress?: string | null;
 }
@@ -181,12 +180,12 @@ export class ExportNotLoggedError extends Error {
 }
 
 /**
- * Schreibt den Exportnachweis. Wirft, wenn das nicht gelingt — der
- * Aufrufer muss den Export dann abbrechen.
+ * Writes the export evidence. Throws if that fails — the caller must then
+ * abort the export.
  *
- * `data_export_log` ist append-only (Rules) und FORCE-RLS mit
- * Org-Isolation (S07-27); wo protokolliert wird, ist der Eintrag nicht
- * manipulierbar. Genau deshalb darf das Schreiben nicht optional sein.
+ * `data_export_log` is append-only (rules) and FORCE RLS with org
+ * isolation (S07-27); where something is logged, the entry cannot be
+ * tampered with. That is exactly why writing it must not be optional.
  */
 export async function logExportOrThrow(entry: ExportLogEntry): Promise<void> {
   try {

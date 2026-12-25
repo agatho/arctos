@@ -54,8 +54,8 @@ function Tab({
       </button>
 
       {/* Icon */}
-      {/* [Welle 7a · OP-080] `<ModuleIcon>` statt eines Nachschlags im Rumpf, der
-          als JSX-Typ eingesetzt wird — siehe den Kopf von
+      {/* [Wave 7a · OP-080] `<ModuleIcon>` instead of a lookup in the body that
+          is used as a JSX type — see the header of
           `components/module/module-icon.tsx`. */}
       {tab.icon && (
         <ModuleIcon

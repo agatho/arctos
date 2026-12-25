@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import { Loader2, Play, Link2, TrendingUp } from "lucide-react";
 
@@ -36,11 +37,11 @@ function CorrelationInner() {
   const [computing, setComputing] = useState(false);
   const [windowDays, setWindowDays] = useState("90");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); `windowDays` steht im Schlüssel.
-  // Korrelationen und Muster wurden immer gemeinsam geladen, daher eine
-  // Abfrage mit einem Ergebnisobjekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); `windowDays` is part of the key.
+  // Correlations and patterns were always loaded together, hence one query
+  // with one result object.
   const {
     data,
     isPending: loading,
@@ -165,7 +166,7 @@ function CorrelationInner() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <Badge variant="outline">
-                              {corr.correlationType}
+                              {enumLabel(t, "types", corr.correlationType)}
                             </Badge>
                             {corr.campaignName && (
                               <span className="font-medium">
@@ -222,7 +223,7 @@ function CorrelationInner() {
                                   : "secondary"
                             }
                           >
-                            {pattern.confidence}
+                            {enumLabel(t, "confidence", pattern.confidence)}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
                             {pattern.occurrences} {t("occurrences")}

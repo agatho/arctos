@@ -1,8 +1,11 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `processGrc.maturityPage` now.
+
 // BPM Overhaul Phase 8: Maturity Breakdown page (CMMI-style).
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -20,11 +23,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface DimensionScore {
   dimension: string;
   level: number;
   basis: string;
+  // [OP-497] The figures behind `basis`; absent on rows written before.
+  basisParams?: Record<string, number>;
 }
 
 interface MaturityResult {
@@ -35,14 +42,15 @@ interface MaturityResult {
   dimensions: DimensionScore[];
 }
 
-const LEVEL_LABELS = [
-  "—",
-  "Initial",
-  "Repeatable",
-  "Defined",
-  "Managed",
-  "Optimizing",
-];
+// Index = maturity level (0..5); each entry is a key under `levels`.
+const LEVEL_KEYS = [
+  "none",
+  "initial",
+  "repeatable",
+  "defined",
+  "managed",
+  "optimizing",
+] as const;
 
 function levelColor(level: number): string {
   if (level >= 5) return "bg-emerald-100 text-emerald-800";
@@ -52,19 +60,21 @@ function levelColor(level: number): string {
   return "bg-red-100 text-red-800";
 }
 
-const DIMENSION_LABELS: Record<string, string> = {
-  control_coverage: "Control Coverage",
-  control_effectiveness: "Control Effectiveness",
-  kpi_performance: "KPI Performance",
-  audit_health: "Audit Health",
-  documentation_completeness: "Documentation Completeness",
-};
+const DIMENSIONS: readonly string[] = [
+  "control_coverage",
+  "control_effectiveness",
+  "kpi_performance",
+  "audit_health",
+  "documentation_completeness",
+];
 
 function latestMaturityQueryKey(processId: string) {
   return ["processes", processId, "maturity-history", "latest"] as const;
 }
 
 export default function MaturityPage() {
+  const t = useTranslations("processGrc.maturityPage");
+  const apiErrorMessage = useApiErrorMessage();
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
   const { formatDate } = useDateFormat();
@@ -72,22 +82,31 @@ export default function MaturityPage() {
 
   const [computing, setComputing] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`). Wie vorher: ohne Eintrag
-  // (oder bei nicht-ok-Antwort) bleibt das Ergebnis `null`.
+  const levelLabel = useCallback(
+    (level: number): string | undefined => {
+      const key = LEVEL_KEYS[level];
+      return key ? t(`levels.${key}`) : undefined;
+    },
+    [t],
+  );
+
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`). As before: without an entry (or on a
+  // non-ok response) the result stays `null`.
   const { data: result = null, isPending: loading } =
     useQuery<MaturityResult | null>({
       queryKey: latestMaturityQueryKey(processId),
       enabled: processId !== "",
       queryFn: async () => {
-        // History is in process_maturity_assessment — read the most recent via the legacy endpoint
+        // History is in process_maturity_assessment. [OP-466] The latest
+        // entry is served by `bpm/maturity?processId=`, as one object.
         const resp = await fetch(
-          `/api/v1/processes/${processId}/maturity-history?limit=1`,
+          `/api/v1/bpm/maturity?processId=${encodeURIComponent(processId)}`,
         );
         if (!resp.ok) return null;
         const j = await resp.json();
-        const latest = (j.data ?? [])[0];
+        const latest = j.data ?? null;
         if (!latest) return null;
         return {
           id: latest.id,
@@ -108,8 +127,8 @@ export default function MaturityPage() {
       );
       if (resp.ok) {
         const j = await resp.json();
-        // Die Antwort des Rechenlaufs wird wie vorher sofort angezeigt —
-        // als Zwischenstand im Abfrage-Cache statt in einem eigenen Feld.
+        // The response of the calculation run is shown immediately, as
+        // before — as an interim state in the query cache instead of in a separate field.
         queryClient.setQueryData<MaturityResult | null>(
           latestMaturityQueryKey(processId),
           {
@@ -122,16 +141,20 @@ export default function MaturityPage() {
           },
         );
         toast.success(
-          `Maturity Level ${j.data.overall}: ${LEVEL_LABELS[j.data.overall] ?? ""}`,
+          t("computed", {
+            level: j.data.overall,
+            label: levelLabel(j.data.overall) ?? "",
+          }),
         );
       } else {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? "Compute failed");
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(resp), t("computeFailed")),
+        );
       }
     } finally {
       setComputing(false);
     }
-  }, [processId, queryClient]);
+  }, [processId, queryClient, t, levelLabel, apiErrorMessage]);
 
   return (
     <ModuleGate moduleKey="bpm">
@@ -140,12 +163,12 @@ export default function MaturityPage() {
           href={`/processes/${processId}`}
           className="inline-flex items-center text-sm text-muted-foreground hover:underline"
         >
-          <ArrowLeft className="mr-1 h-4 w-4" /> Back to process
+          <ArrowLeft className="mr-1 h-4 w-4" /> {t("back")}
         </Link>
 
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Award className="h-6 w-6" /> Process Maturity (CMMI)
+            <Award className="h-6 w-6" /> {t("title")}
           </h1>
           <Button onClick={compute} disabled={computing}>
             {computing ? (
@@ -153,7 +176,7 @@ export default function MaturityPage() {
             ) : (
               <RefreshCw className="mr-2 h-4 w-4" />
             )}
-            Compute now
+            {t("computeNow")}
           </Button>
         </div>
 
@@ -162,8 +185,7 @@ export default function MaturityPage() {
         {!loading && !result && (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              No maturity assessment yet. Click &quot;Compute now&quot; to
-              derive one from live data.
+              {t("empty")}
             </CardContent>
           </Card>
         )}
@@ -173,21 +195,28 @@ export default function MaturityPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
-                  Overall Level
+                  {t("overallLevel")}
                   <Badge className={levelColor(result.overall)}>
-                    L{result.overall}: {LEVEL_LABELS[result.overall] ?? "?"}
+                    {t("levelBadge", {
+                      level: result.overall,
+                      label: levelLabel(result.overall) ?? "?",
+                    })}
                   </Badge>
                 </CardTitle>
                 <CardDescription>
-                  Last computed {formatDate(result.assessmentDate)}
+                  {t("lastComputed", {
+                    date: formatDate(result.assessmentDate),
+                  })}
                 </CardDescription>
               </CardHeader>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Dimensions</CardTitle>
-                <CardDescription>5 live-computed scoring axes</CardDescription>
+                <CardTitle>{t("dimensions.title")}</CardTitle>
+                <CardDescription>
+                  {t("dimensions.description", { count: 5 })}
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3">
@@ -195,14 +224,18 @@ export default function MaturityPage() {
                     <li key={d.dimension} className="rounded border p-3">
                       <div className="flex items-center justify-between">
                         <span className="font-medium">
-                          {DIMENSION_LABELS[d.dimension] ?? d.dimension}
+                          {DIMENSIONS.includes(d.dimension)
+                            ? t(`dimensionLabels.${d.dimension}`)
+                            : d.dimension}
                         </span>
                         <Badge className={levelColor(d.level)}>
-                          L{d.level}
+                          {t("levelShort", { level: d.level })}
                         </Badge>
                       </div>
                       <div className="mt-1 text-xs text-muted-foreground">
-                        {d.basis}
+                        {d.basisParams && DIMENSIONS.includes(d.dimension)
+                          ? t(`basis.${d.dimension}`, d.basisParams)
+                          : d.basis}
                       </div>
                       <div className="mt-2 h-2 w-full overflow-hidden rounded bg-gray-100">
                         <div

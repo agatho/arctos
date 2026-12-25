@@ -44,7 +44,7 @@ export function isValidCveMatchTransition(from: string, to: string): boolean {
 // ─── Asset CPE Assignment ────────────────────────────────────
 
 export const assignAssetCpeSchema = z.object({
-  assetId: z.string().uuid(),
+  assetId: z.string().guid(),
   cpeUri: z
     .string()
     .min(5)
@@ -58,7 +58,7 @@ export const assignAssetCpeSchema = z.object({
 });
 
 export const removeAssetCpeSchema = z.object({
-  cpeId: z.string().uuid(),
+  cpeId: z.string().guid(),
 });
 
 // ─── CVE Match Acknowledge ───────────────────────────────────
@@ -74,7 +74,7 @@ export const acknowledgeCveMatchSchema = z.object({
 export const convertCveToVulnerabilitySchema = z.object({
   title: z.string().min(1).max(500).optional(),
   severity: z.enum(["low", "medium", "high", "critical"]).optional(),
-  affectedAssetId: z.string().uuid().optional(),
+  affectedAssetId: z.string().guid().optional(),
 });
 
 // ─── AI SoA Gap Analysis ─────────────────────────────────────
@@ -85,7 +85,7 @@ export const triggerSoaGapAnalysisSchema = z.object({
 
 export const reviewSoaSuggestionSchema = z.object({
   status: z.enum(["accepted", "rejected"]),
-  controlId: z.string().uuid().optional(), // if accepting and mapping to a control
+  controlId: z.string().guid().optional(), // if accepting and mapping to a control
 });
 
 // ─── AI Maturity Roadmap ─────────────────────────────────────
@@ -119,7 +119,7 @@ export const cveMatchQuerySchema = z.object({
 // ─── Bulk CVE Match Status Update ────────────────────────────
 
 export const bulkCveMatchStatusSchema = z.object({
-  matchIds: z.array(z.string().uuid()).min(1).max(100),
+  matchIds: z.array(z.string().guid()).min(1).max(100),
   status: cveMatchStatus.refine((val) => val !== "new", {
     message: "Cannot bulk-set status to new",
   }),

@@ -5,14 +5,14 @@
   "totalReviewed": "Gesamt geprüft",
   "compliant": "Konform",
   "nonCompliant": "Nicht konform",
-  "openGaps": "Offene Luecken",
+  "openGaps": "Offene Lücken",
   "avgConfidence": "Durchschn. Konfidenz",
   "recentJobs": "Letzte Aufträge",
-  "topGaps": "Wichtigste Luecken",
+  "topGaps": "Wichtigste Lücken",
   "artifacts": "Artefakte",
   "jobDetail": "Details zum Evidenzprüfauftrag",
   "results": "Ergebnisse",
-  "gaps": "Luecken",
+  "gaps": "Lücken",
   "confidence": "Konfidenz",
   "status": {
     "pending": "Ausstehend",
@@ -38,5 +38,6 @@
     "acknowledged": "Bestätigt",
     "remediated": "Behoben",
     "false_positive": "Falsch-Positiv"
-  }
+  },
+  "openEvidence": "Nachweis öffnen"
 }

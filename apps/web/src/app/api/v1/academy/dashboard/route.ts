@@ -13,8 +13,8 @@ import { academyDashboardQuerySchema } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 /**
- * Anfang des Zeitfensters zu `timeRange`. Die drei Werte des Schemas sind
- * Kalenderspannen; gerechnet wird relativ zum Aufrufzeitpunkt.
+ * Start of the time window for `timeRange`. The three values of the schema
+ * are calendar spans; the calculation is relative to the time of the call.
  */
 const TIME_RANGE_START: Record<"month" | "quarter" | "year", () => Date> = {
   month: () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
@@ -28,23 +28,22 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (ctx instanceof Response) return ctx;
 
   const url = new URL(req.url);
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-176] Das Ergebnis der Pruefung
-  // wurde nicht gebunden: `timeRange` wurde geprueft und weggeworfen. Wer
-  // „Monat" waehlte, sah dieselben Zahlen wie bei „Jahr" — und weil das
-  // Schema `quarter` als Vorgabe fuehrt, war auch die unbeschickte Antwort
-  // nicht das, was der Vertrag zusagt.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-176] The result of the
+  // validation was not bound: `timeRange` was validated and thrown away.
+  // Anyone choosing "Month" saw the same numbers as for "Year" — and
+  // because the schema has `quarter` as its default, the response without
+  // a parameter was not what the contract promises either.
   const { timeRange } = academyDashboardQuerySchema.parse(
     Object.fromEntries(url.searchParams),
   );
   const since = TIME_RANGE_START[timeRange]();
 
-  // Das Fenster gilt den EREIGNISSEN, nicht dem Bestand: `totalCourses`,
-  // `mandatoryCourses` und `activeCourses` beschreiben den Kurskatalog, und
-  // „Kurse gesamt" heisst nicht „Kurse, die in diesem Quartal angelegt
-  // wurden". Gefenstert sind die Einschreibungen (ueber `created_at`, also
-  // die im Zeitraum begonnene Kohorte) und die in diesem Zeitraum
-  // ausgestellten Zertifikate. `completionRate` ergibt sich damit aus
-  // derselben Kohorte.
+  // The window applies to EVENTS, not to the inventory: `totalCourses`,
+  // `mandatoryCourses` and `activeCourses` describe the course catalogue, and
+  // "Total courses" does not mean "courses created in this quarter".
+  // Windowed are the enrolments (via `created_at`, i.e. the cohort that
+  // started in the period) and the certificates issued in this period.
+  // `completionRate` thus results from the same cohort.
 
   const [courseStats] = await db
     .select({
@@ -98,8 +97,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       ...enrollmentStats,
       ...certStats,
       completionRate,
-      // Das angewandte Fenster steht in der Antwort: sonst laesst sich von
-      // aussen nicht unterscheiden, ob ein Filter gewirkt hat.
+      // The applied window is part of the response: otherwise it cannot be
+      // told from outside whether a filter took effect.
       timeRange,
       since: since.toISOString(),
     },

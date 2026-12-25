@@ -1,20 +1,20 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-09]
 //
-// Ausgabeschemata für die AI-Routen.
+// Output schemas for the AI routes.
 //
-// Befundlage: 18 von 23 Routen reichten `JSON.parse(cleaned)` unverändert
-// an den Client durch. `optimize-diagram` konnte `severity: "kritisch!!!"`
-// und erfundene `bpmnElementId`s liefern, `tprm/.../classify` eine
-// DORA-Kritikalität ausserhalb des Enums. Der gravierendste Fall war der
-// `regulatory-relevance-scorer`, der bei unparsebarer Antwort eine
-// Ersatzbewertung von 50 als reguläre Bewertung persistierte.
+// Findings: 18 of 23 routes passed `JSON.parse(cleaned)` through to the
+// client unchanged. `optimize-diagram` could return
+// `severity: "kritisch!!!"` (German for "critical!!!") and invented
+// `bpmnElementId`s, `tprm/.../classify` a DORA criticality outside the
+// enum. The most serious case was the `regulatory-relevance-scorer`,
+// which, on an unparseable response, persisted a substitute score of 50
+// as a regular score.
 //
-// Grundregel dieser Datei: **Ein Schema beschreibt, was übernommen werden
-// darf — nicht, was das Modell hoffentlich schickt.** Wo eine Ausgabe
-// persistiert wird, ist `.strict()`-nahes Verhalten (unbekannte Felder
-// werden verworfen, nicht durchgereicht) und ein Pflichtfeld ohne
-// Default die richtige Wahl: ein fehlender Wert muss zum Scheitern
-// führen, nicht zu einem Platzhalter.
+// Ground rule of this file: **A schema describes what may be accepted —
+// not what the model hopefully sends.** Where an output is persisted,
+// `.strict()`-like behaviour (unknown fields are dropped, not passed
+// through) and a mandatory field without a default are the right choice:
+// a missing value must lead to failure, not to a placeholder.
 
 import { z } from "zod";
 
@@ -96,7 +96,7 @@ export const diagramHintsSchema = z.object({
   hints: z
     .array(
       z.object({
-        // Der Auslöser des Befunds: "kritisch!!!" ist hier kein gültiger Wert.
+        // The trigger of the finding: "kritisch!!!" is not a valid value here.
         severity: z.enum(["info", "warning", "error"]),
         kind: shortText(120),
         bpmnElementId: optionalText(200),
@@ -234,7 +234,7 @@ export const dpiaMeasuresSchema = z.object({
     .max(50),
 });
 
-// ── ICS / ERM (die vier vormals inline gebauten Routen) ────────────
+// ── ICS / ERM (the four routes formerly built inline) ──────────────
 export const icsControlSuggestionsSchema = z.object({
   suggestions: z
     .array(
@@ -280,7 +280,7 @@ export const rcmGapsSchema = z.object({
   gaps: z
     .array(
       z.object({
-        riskId: z.string().uuid(),
+        riskId: z.string().guid(),
         riskTitle: optionalText(500),
         gapType: z.enum([
           "unmitigated",
@@ -309,12 +309,12 @@ export const rootCausePatternsSchema = z.object({
     .max(5),
 });
 
-// ── Plattform ──────────────────────────────────────────────────────
+// ── Platform ───────────────────────────────────────────────────────
 //
-// Bewusst OHNE Defaults: der Cron darf nichts schreiben, wenn das Modell
-// keinen brauchbaren Score liefert (S05-09). `.int()` schliesst zugleich
-// `NaN` aus, das die alte `Math.max(0, Math.min(100, NaN))`-Kappung
-// unverändert durchgereicht hat.
+// Deliberately WITHOUT defaults: the cron must not write anything if the
+// model does not return a usable score (S05-09). `.int()` also rules out
+// `NaN`, which the old `Math.max(0, Math.min(100, NaN))` clamp passed
+// through unchanged.
 export const regulatoryRelevanceSchema = z.object({
   relevanceScore: z.number().int().min(0).max(100),
   reasoning: z.string().trim().min(1).max(1000),
@@ -342,12 +342,11 @@ export type CopilotAnswer = z.infer<typeof copilotAnswerSchema>;
 
 // ── ISMS-Intelligence ──────────────────────────────────────────────
 //
-// Beide Ausgaben werden PERSISTIERT (`soa_ai_suggestion`,
-// `maturity_roadmap_action`). `parseSoaGapResponse`/
-// `parseMaturityRoadmapResponse` lieferten bei kaputtem JSON ein leeres
-// Array — von „keine Lücke gefunden" nicht zu unterscheiden. Mit diesen
-// Schemata scheitert der Aufruf stattdessen sichtbar, und es wird nichts
-// geschrieben.
+// Both outputs are PERSISTED (`soa_ai_suggestion`,
+// `maturity_roadmap_action`). On broken JSON, `parseSoaGapResponse`/
+// `parseMaturityRoadmapResponse` returned an empty array —
+// indistinguishable from "no gap found". With these schemas the call
+// instead fails visibly, and nothing is written.
 export const soaGapArraySchema = z
   .array(
     z.object({
@@ -378,7 +377,7 @@ export const maturityRoadmapArraySchema = z
   )
   .max(200);
 
-/** Extrahiert das erste JSON-Array aus einer Modellantwort. */
+/** Extracts the first JSON array from a model response. */
 export function parseJsonArray(text: string): unknown {
   const stripped = text
     .replace(/^```(?:json)?\s*/i, "")
@@ -387,18 +386,18 @@ export function parseJsonArray(text: string): unknown {
   try {
     return JSON.parse(stripped);
   } catch {
-    // [CodeQL js/polynomial-redos] Hier stand `stripped.match(/\[[\s\S]*\]/)`.
-    // Unverankert ist jede `[`-Position ein möglicher Startpunkt, und das
-    // gierige `[\s\S]*` läuft von jedem dieser Startpunkte bis zum Textende
-    // und backtrackt zurück — auf `"[[[[…"` (kein `]`) ist das O(n²) auf dem
-    // Event-Loop, und der Text stammt aus der Antwort eines fremden
-    // AI-Providers.
+    // [CodeQL js/polynomial-redos] This used to read
+    // `stripped.match(/\[[\s\S]*\]/)`. Unanchored, every `[` position is a
+    // possible starting point, and the greedy `[\s\S]*` runs from each of
+    // these starting points to the end of the text and backtracks — on
+    // `"[[[[…"` (no `]`) that is O(n²) on the event loop, and the text comes
+    // from the response of a third-party AI provider.
     //
-    // Äquivalenz: Das gierige `[\s\S]*` dehnt sich immer bis zur LETZTEN `]`
-    // aus, und die am weitesten links stehende `[` ist immer ein gültiger
-    // Startpunkt, sobald überhaupt eine `]` danach folgt. Der Regex-Treffer
-    // ist also exakt `slice(erste "[", letzte "]" + 1)` — linear statt
-    // quadratisch, bei identischem Ergebnis.
+    // Equivalence: the greedy `[\s\S]*` always extends to the LAST `]`, and
+    // the leftmost `[` is always a valid starting point as soon as any `]`
+    // follows it. The regex match is therefore exactly
+    // `slice(first "[", last "]" + 1)` — linear instead of quadratic, with
+    // an identical result.
     const start = stripped.indexOf("[");
     const end = stripped.lastIndexOf("]");
     if (start === -1 || end < start) return null;
@@ -425,4 +424,33 @@ export const eamSuggestionsSchema = z.object({
       }),
     )
     .max(20),
+});
+
+// [OP-382] Control-test checklist and test procedure generation.
+export const controlTestChecklistOutputSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        question: shortText(1000),
+        guidance: optionalText(2000),
+        evidenceRequired: z.boolean().default(true),
+      }),
+    )
+    .min(1)
+    .max(30),
+});
+
+export const controlTestScriptOutputSchema = z.object({
+  name: shortText(300),
+  description: optionalText(2000),
+  steps: z
+    .array(
+      z.object({
+        instruction: shortText(1000),
+        expectedResult: shortText(1000),
+        isAutomated: z.boolean().default(false),
+      }),
+    )
+    .min(1)
+    .max(30),
 });

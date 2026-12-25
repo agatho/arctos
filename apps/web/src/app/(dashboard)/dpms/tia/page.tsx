@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Globe } from "lucide-react";
 
@@ -11,18 +12,12 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Tia } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 const RISK_COLORS: Record<string, string> = {
   low: "bg-green-100 text-green-900",
   medium: "bg-yellow-100 text-yellow-900",
   high: "bg-red-100 text-red-900",
-};
-
-const LEGAL_BASIS_LABELS: Record<string, string> = {
-  adequacy: "Adequacy Decision",
-  sccs: "Standard Contractual Clauses",
-  bcrs: "Binding Corporate Rules",
-  derogation: "Derogation",
 };
 
 export default function TiaListPage() {
@@ -36,15 +31,16 @@ export default function TiaListPage() {
 
 function TiaListInner() {
   const t = useTranslations("dpms");
+  const { formatDay } = useDateFormat();
   const router = useRouter();
   const [riskFilter, setRiskFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Filter stehen im Schlüssel;
-  // eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filters are part of the key; a non-ok
+  // response yields an empty list, as before.
   const { data: items = [], isPending: loading } = useQuery<Tia[]>({
     queryKey: ["dpms", "tia", riskFilter, countryFilter, search],
     queryFn: async () => {
@@ -158,7 +154,7 @@ function TiaListInner() {
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="text-xs">
-                      {LEGAL_BASIS_LABELS[item.legalBasis] ?? item.legalBasis}
+                      {enumLabel(t, "tia.legalBasisValues", item.legalBasis)}
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
@@ -166,11 +162,11 @@ function TiaListInner() {
                       variant="outline"
                       className={`text-xs ${RISK_COLORS[item.riskRating] ?? ""}`}
                     >
-                      {item.riskRating}
+                      {enumLabel(t, "tia.riskRating", item.riskRating)}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-gray-500">
-                    {item.nextReviewDate ?? "-"}
+                    {formatDay(item.nextReviewDate)}
                   </td>
                 </tr>
               ))}

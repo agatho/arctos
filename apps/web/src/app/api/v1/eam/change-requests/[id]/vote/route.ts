@@ -79,7 +79,14 @@ export const POST = withErrorHandler(async function POST(
 
     const [created] = await tx
       .insert(architectureChangeVote)
-      .values({ changeRequestId: id, userId: ctx.userId, ...body.data })
+      // [OP-531] The vote carries the request's organisation (0534); RLS
+      // and the composite foreign key refuse any other.
+      .values({
+        orgId: acr.orgId,
+        changeRequestId: id,
+        userId: ctx.userId,
+        ...body.data,
+      })
       .returning();
     return created;
   });

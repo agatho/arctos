@@ -1,7 +1,7 @@
 // AI-Assist: Compliance prompt builders — SoA gap explanation.
 //
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Nonce-begrenzter Datenumschlag
-// statt festem `<grc_data>`-Tag; siehe prompts/erm.ts.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Nonce-delimited data envelope
+// instead of a fixed `<grc_data>` tag; see prompts/erm.ts.
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 

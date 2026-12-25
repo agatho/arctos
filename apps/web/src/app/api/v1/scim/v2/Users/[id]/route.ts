@@ -1,27 +1,27 @@
 // ════════════════════════════════════════════════════════════════════
-// [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext fuer die SCIM-Endpunkte
+// [ARCTOS-FULL-2026-08-31 · OP-083] Org context for the SCIM endpoints
 // ════════════════════════════════════════════════════════════════════
 //
-// SCIM authentifiziert sich mit einem Maschinentoken, nicht mit einer Sitzung.
-// Es gab hier deshalb nie einen Request-Kontext, und jede Abfrage lief ueber
-// den kontextlosen Basis-Pool. Das hatte zwei Folgen, und die zweite ist die
-// schwerere:
+// SCIM authenticates with a machine token, not with a session. There was
+// therefore never a request context here, and every query ran over the
+// context-less base pool. That had two consequences, and the second is the
+// more serious one:
 //
-//   * Lesend war der Endpunkt tot: der JOIN auf `user_organization_role` traf
-//     unter `grc_app` KEINE Zeile (org-skalierte Policy, kein Org-GUC).
-//     Gemessen auf einer frisch migrierten Datenbank: 0 statt 1 Nutzer. SCIM
-//     listete also nie jemanden, und das Deprovisioning Ausgeschiedener —
-//     der eigentliche Zweck der Schnittstelle — lief ins Leere.
-//   * Auf `user` trug die Policy bis Migration 0456 eine kontextlose
-//     Disjunktion. Dieser Pfad sah damit das Nutzerverzeichnis ALLER
-//     Mandanten (gemessen 36 Zeilen mit Passwort-Hashes gegenueber 1).
+//   * For reads the endpoint was dead: the JOIN on `user_organization_role`
+//     hit NO row under `grc_app` (org-scoped policy, no org GUC). Measured
+//     on a freshly migrated database: 0 instead of 1 user. So SCIM never
+//     listed anyone, and the deprovisioning of leavers — the actual purpose
+//     of the interface — came to nothing.
+//   * On `user`, until migration 0456, the policy carried a context-less
+//     disjunction. This path therefore saw the user directory of ALL
+//     tenants (measured 36 rows with password hashes versus 1).
 //
-// Jeder Handler laeuft jetzt in `runWithRequestContext`: eine eigene
-// reservierte Verbindung, `app.current_org_id` auf die Org DES TOKENS, und der
-// globale `db`-Proxy zeigt fuer die Dauer des Aufrufs darauf. `userId: ""` ist
-// die etablierte Form fuer maschinelle Kontexte (portal/*, wb-Mailbox): SCIM
-// handelt als Dienst, nicht als Person, und der Audit-Trigger schreibt
-// entsprechend keinen Akteur statt einen erfundenen.
+// Every handler now runs in `runWithRequestContext`: its own reserved
+// connection, `app.current_org_id` set to the org OF THE TOKEN, and the
+// global `db` proxy points at it for the duration of the call. `userId: ""`
+// is the established form for machine contexts (portal/*, wb mailbox): SCIM
+// acts as a service, not as a person, and the audit trigger accordingly
+// records no actor instead of an invented one.
 
 import { db, user, scimSyncLog, runWithRequestContext } from "@grc/db";
 import { eq, sql } from "drizzle-orm";
@@ -29,26 +29,25 @@ import { validateScimToken } from "@grc/auth/scim";
 import { arctosToScimUser, buildScimError } from "@grc/auth/scim";
 import { scimPatchOpSchema, scimReplaceUserSchema } from "@grc/shared";
 import { getBaseUrl } from "@/lib/base-url";
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079/OP-084] Keiner der vier
-// Handler dieser Datei hatte ein `try`. Eine Kennung, die keine UUID ist —
-// beim Anschluss eines neuen Verzeichnisses der Normalfall, weil der
-// Bereitsteller zunaechst seine EIGENE Kennung schickt — traf in der ersten
-// Abfrage auf `u.id = $1` gegen eine `uuid`-Spalte und ergab
-// `invalid input syntax for type uuid`. Ohne Fehlerpfad antwortete Next.js
-// mit 500 und LEEREM Rumpf; der Bereitsteller protokollierte „unknown error"
-// und wiederholte. Der SCIM-Wickel macht daraus ein 400 mit Begruendung.
-// Siehe `apps/web/src/lib/api-scim.ts`, auch dazu, warum hier nicht
-// `withErrorHandler` steht.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079/OP-084] None of the four
+// handlers in this file had a `try`. An identifier that is not a UUID —
+// the normal case when connecting a new directory, because the provisioner
+// first sends its OWN identifier — hit `u.id = $1` against a `uuid` column
+// in the first query and produced `invalid input syntax for type uuid`.
+// Without an error path, Next.js answered with 500 and an EMPTY body; the
+// provisioner logged "unknown error" and retried. The SCIM wrapper turns
+// this into a 400 with a reason. See `apps/web/src/lib/api-scim.ts`, also
+// for why `withErrorHandler` is not used here.
 import { scimResponse, withScimErrorHandler } from "@/lib/api-scim";
 
 // GET /api/v1/scim/v2/Users/:id — Get single user
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenformen der rohen
-// SCIM-Abfragen, aus ihren SELECT-Listen benannt.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shapes of the raw
+// SCIM queries, named from their SELECT lists.
 type ScimUserRow = {
   id: string;
   email: string;
-  // `user.name`, `user.is_active`, `created_at` und `updated_at` sind in
-  // `packages/db/src/schema/platform.ts` NOT NULL; nur `external_id` nicht.
+  // `user.name`, `user.is_active`, `created_at` and `updated_at` are NOT
+  // NULL in `packages/db/src/schema/platform.ts`; only `external_id` is not.
   name: string;
   external_id: string | null;
   is_active: boolean;
@@ -65,7 +64,7 @@ export const GET = withScimErrorHandler(async function GET(
     return scimResponse(buildScimError("Unauthorized", 401), 401);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext aus dem Maschinentoken — siehe Dateikopf.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] Org context from the machine token — see file header.
   return runWithRequestContext(
     { orgId: authCtx.orgId, userId: "" },
     async () => {
@@ -118,7 +117,7 @@ export const PUT = withScimErrorHandler(async function PUT(
     return scimResponse(buildScimError("Unauthorized", 401), 401);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext aus dem Maschinentoken — siehe Dateikopf.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] Org context from the machine token — see file header.
   return runWithRequestContext(
     { orgId: authCtx.orgId, userId: "" },
     async () => {
@@ -206,7 +205,7 @@ export const PATCH = withScimErrorHandler(async function PATCH(
     return scimResponse(buildScimError("Unauthorized", 401), 401);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext aus dem Maschinentoken — siehe Dateikopf.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] Org context from the machine token — see file header.
   return runWithRequestContext(
     { orgId: authCtx.orgId, userId: "" },
     async () => {
@@ -327,7 +326,7 @@ export const DELETE = withScimErrorHandler(async function DELETE(
     return scimResponse(buildScimError("Unauthorized", 401), 401);
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kontext aus dem Maschinentoken — siehe Dateikopf.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] Org context from the machine token — see file header.
   return runWithRequestContext(
     { orgId: authCtx.orgId, userId: "" },
     async () => {

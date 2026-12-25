@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Download,
   Shield,
@@ -26,6 +26,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { importFieldLabelFrom } from "@/lib/import-export/import-error-text";
 
 // ---------------------------------------------------------------------------
 // Entity type metadata
@@ -80,6 +81,8 @@ const ENTITY_TYPES = [
 
 export default function ImportTemplatesPage() {
   const t = useTranslations("import");
+  // [OP-497] The template header row is written in the UI language.
+  const locale = useLocale();
 
   return (
     <TooltipProvider>
@@ -110,11 +113,13 @@ export default function ImportTemplatesPage() {
                         <span className="font-medium">
                           {t("templates.requiredFields")}:
                         </span>{" "}
-                        {entity.requiredFields.join(", ")}
+                        {entity.requiredFields
+                          .map((f) => importFieldLabelFrom(t, entity.key, f))
+                          .join(", ")}
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>These fields must be present in your CSV file</p>
+                      <p>{t("templates.requiredFieldsHint")}</p>
                     </TooltipContent>
                   </Tooltip>
 
@@ -123,7 +128,7 @@ export default function ImportTemplatesPage() {
                     className="w-full"
                     onClick={() =>
                       window.open(
-                        `/api/v1/import/templates/${entity.key}`,
+                        `/api/v1/import/templates/${entity.key}?lang=${encodeURIComponent(locale)}`,
                         "_blank",
                       )
                     }

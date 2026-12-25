@@ -1,19 +1,19 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-17, S05-21, S05-06, S05-09, S05-12]
 //
-// Der Endpunkt war ein Stub, der die Nutzereingabe zurückspiegelte:
+// The endpoint was a stub that echoed the user input back:
 //
 //   const aiResponseContent = `[AI Response] Processing query: "${…}"`;
 //
-// und sie als Assistentennachricht mit dem Inhaltstyp Markdown ablegte.
-// In `AGENTS.md` stand dazu „GRC Copilot … ✅ Done". Zwei Konsequenzen:
-// die Doku-Aussage war falsch (S05-17), und die zurückgespiegelte
-// Nutzereingabe lag als „markdown" im Bestand — self-XSS, sobald je ein
-// Markdown-Renderer angebunden würde (S05-21).
+// and stored it as an assistant message with content type Markdown.
+// `AGENTS.md` said of it "GRC Copilot … ✅ Done". Two consequences:
+// the documentation claim was false (S05-17), and the echoed user input
+// sat in the store as "markdown" — self-XSS as soon as a Markdown
+// renderer were ever wired up (S05-21).
 //
-// Jetzt: ein echter, richtliniengebundener Modellaufruf mit
-// RAG-Kontext aus `copilot_rag_source` (org-gescopt). `contentType`
-// bleibt `text`, weil es im Produkt keinen Markdown-Renderer gibt — die
-// Zusicherung aus S05-21 wird damit nicht durch die Hintertür verletzt.
+// Now: a real, policy-bound model call with RAG context from
+// `copilot_rag_source` (org-scoped). `contentType` stays `text`, because
+// there is no Markdown renderer in the product — so the assurance from
+// S05-21 is not violated through the back door.
 
 import { db, copilotConversation, copilotMessage } from "@grc/db";
 import { sendMessageSchema, messageQuerySchema } from "@grc/shared";
@@ -94,10 +94,10 @@ export const POST = withErrorHandler(async function POST(
   if (!conv)
     return Response.json({ error: "Conversation not found" }, { status: 404 });
 
-  // RAG-Kontext: einfache Volltextauswahl über die indizierten Quellen
-  // dieser Organisation. Der Index selbst wird von
-  // `copilot-rag-indexer` gepflegt (Eigentum WP8) — hier wird nur
-  // gelesen, org-gescopt und längenbegrenzt.
+  // RAG context: a simple full-text selection over the indexed sources
+  // of this organisation. The index itself is maintained by
+  // `copilot-rag-indexer` (owned by WP8) — here it is only read,
+  // org-scoped and length-limited.
   const contextRows = (await db.execute(sql`
     SELECT source_type, title, content
       FROM copilot_rag_source
@@ -132,8 +132,8 @@ export const POST = withErrorHandler(async function POST(
       feature: "copilot.chat",
       orgId: ctx.orgId,
       userId: ctx.userId,
-      // Copilot-Fragen betreffen regelmässig benannte Personen
-      // (Verantwortliche, Melder, Prüfer).
+      // Copilot questions regularly concern named persons
+      // (owners, reporters, auditors).
       containsPersonalData: true,
       messages: buildCopilotPrompt({
         question: body.data.content,
@@ -179,8 +179,8 @@ export const POST = withErrorHandler(async function POST(
         orgId: ctx.orgId,
         role: "assistant",
         content: ai.data.answer,
-        // [S05-21] bewusst "text": es gibt keinen Markdown-Renderer im
-        // Produkt. Wer einen einführt, muss zuerst sanitizen.
+        // [S05-21] deliberately "text": there is no Markdown renderer in
+        // the product. Whoever introduces one must sanitise first.
         contentType: "text",
         model: ai.model,
         inputTokens,

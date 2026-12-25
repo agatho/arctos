@@ -1,6 +1,6 @@
 // GET /api/v1/bcms/plans/[id]/gate-check
 //
-// Sprint 2.2: Liefert aktuellen Gate-Status fuer BCP (B3, B5, B6).
+// Sprint 2.2: Returns the current gate status for a BCP (B3, B5, B6).
 
 import { db, bcp, bcpProcedure, bcpResource } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -66,7 +66,7 @@ export const GET = withErrorHandler(async function GET(
   const b5Blockers = validateBcpGate5Approval(snapshot, ctx.userId);
   const b6Blockers = validateBcpGate6Publish(snapshot, {
     reportDocumentId: plan.reportDocumentId,
-    physicalStorageLocation: null, // nicht im BCP-Schema, muss bei Transition uebergeben werden
+    physicalStorageLocation: null, // not in the BCP schema, must be passed on transition
   });
 
   return Response.json({

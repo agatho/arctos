@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { TaxCmsDashboard } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function TaxCmsDashboardPage() {
+function TaxCmsDashboardPageContent() {
   const t = useTranslations("taxCms");
   const { formatCurrency: money } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data = null, isPending: loading } = useQuery<TaxCmsDashboard | null>({
     queryKey: ["tax-cms", "dashboard"],
     queryFn: async () => {
@@ -132,5 +133,14 @@ export default function TaxCmsDashboardPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function TaxCmsDashboardPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <TaxCmsDashboardPageContent />
+    </ModuleGate>
   );
 }

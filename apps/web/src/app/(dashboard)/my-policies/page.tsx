@@ -16,7 +16,7 @@ import Link from "next/link";
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -26,14 +26,16 @@ import {
 } from "@/components/ui/card";
 import type { MyPendingPolicy } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { fetchJson } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 export default function MyPoliciesPage() {
   const t = useTranslations("policies");
   const _router = useRouter();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data: policies = [],
     isPending: loading,
@@ -70,6 +72,7 @@ export default function MyPoliciesPage() {
 
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -84,6 +87,10 @@ export default function MyPoliciesPage() {
             <RefreshCcw className="h-4 w-4" />
           </Button>
         </div>
+
+        {/* [OP-487] Attestation requests are answered under
+            "My attestations"; this page lists policy distributions only. */}
+        <MyAttestationsHint />
 
         {/* Overdue Section */}
         {overdue.length > 0 && (
@@ -239,10 +246,18 @@ function PolicyCard({
               </>
             )}
           </p>
+          {/* [OP-517] The whole card is the link to the reading and
+              acknowledgement page; this is its call to action, styled as a
+              button but not a second control nested inside the link. */}
           {policy.status !== "acknowledged" && (
-            <Button size="sm" className="w-full mt-2">
+            <span
+              className={buttonVariants({
+                size: "sm",
+                className: "w-full mt-2",
+              })}
+            >
               {t("myPolicies.readAndAcknowledge")}
-            </Button>
+            </span>
           )}
           {policy.status === "failed_quiz" && (
             <p className="text-xs text-orange-600">
@@ -252,5 +267,37 @@ function PolicyCard({
         </CardContent>
       </Card>
     </Link>
+  );
+}
+
+/**
+ * [OP-487] Pointer to "My attestations" while requests are open there, so a
+ * user who looks here for everything to confirm finds them.
+ */
+function MyAttestationsHint() {
+  const t = useTranslations("policies");
+  const { data: open = 0 } = useQuery<number>({
+    queryKey: ["policies", "attestation", "my-responses", "open-count"],
+    queryFn: async () =>
+      (
+        await fetchJson<{
+          data: Array<{ response: string; campaignStatus: string }>;
+        }>("/api/v1/policies/attestation/my-responses")
+      ).data.filter(
+        (r) => r.response === "pending" && r.campaignStatus === "active",
+      ).length,
+  });
+  if (open === 0) return null;
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <p className="text-sm">
+          {t("myPolicies.attestationsOpen", { count: open })}
+        </p>
+        <Button size="sm" variant="outline" asChild>
+          <Link href="/my-attestations">{t("myPolicies.toAttestations")}</Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

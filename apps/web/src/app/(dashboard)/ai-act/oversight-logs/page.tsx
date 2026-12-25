@@ -1,20 +1,23 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AiHumanOversightLog } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function AiOversightLogsPage() {
+function AiOversightLogsPageContent() {
   const t = useTranslations("aiAct");
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const { data: rows = [], isPending: loading } = useQuery<
     AiHumanOversightLog[]
   >({
@@ -50,10 +53,13 @@ export default function AiOversightLogsPage() {
                   {log.description.substring(0, 100)}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {log.logType} | {formatDate(log.reviewedAt)}
+                  {enumLabel(t, "values.logType", log.logType)} |{" "}
+                  {formatDate(log.reviewedAt)}
                 </p>
               </div>
-              <Badge variant="outline">{log.logType}</Badge>
+              <Badge variant="outline">
+                {enumLabel(t, "values.logType", log.logType)}
+              </Badge>
             </CardContent>
           </Card>
         ))}
@@ -64,5 +70,14 @@ export default function AiOversightLogsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AiOversightLogsPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <AiOversightLogsPageContent />
+    </ModuleGate>
   );
 }

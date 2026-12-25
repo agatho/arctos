@@ -120,6 +120,8 @@ export const DELETE = withErrorHandler(async function DELETE(
     return Response.json(
       {
         error: `Retention policy is assigned to ${inUse} document(s) and cannot be deleted`,
+        detailCode: "retention_policy_in_use",
+        detailParams: { count: inUse },
       },
       { status: 422 },
     );

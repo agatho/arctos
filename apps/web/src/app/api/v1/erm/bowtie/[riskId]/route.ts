@@ -11,23 +11,23 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 /**
  * [ARCTOS-FULL-2026-08-31 / WP2 · S01-01] Cross-Tenant-IDOR.
  *
- * `bowtie_path` trug weder `org_id` noch RLS, und diese Route filterte die
- * Tabelle ausschliesslich über die aus dem Pfad übernommene `riskId`. Ein
- * beliebiger authentifizierter Nutzer von Mandant A konnte damit
- *   GET  /api/v1/erm/bowtie/<UUID eines Risikos von Mandant B>
- * aufrufen und die Bowtie-Pfade des fremden Risikos lesen, und mit einem
- * PUT auf dieselbe URL (Zeile "delete where riskId") ALLE Pfade des fremden
- * Risikos löschen und durch eigene ersetzen. Die Geschwistertabelle
- * `bowtieElement` war in derselben Datei korrekt org-gefiltert.
+ * `bowtie_path` carried neither `org_id` nor RLS, and this route filtered
+ * the table exclusively by the `riskId` taken from the path. Any
+ * authenticated user of tenant A could thereby call
+ *   GET  /api/v1/erm/bowtie/<UUID of a risk of tenant B>
+ * and read the bowtie paths of the foreign risk, and with a PUT to the same
+ * URL (line "delete where riskId") delete ALL paths of the foreign risk and
+ * replace them with their own. The sibling table `bowtieElement` was
+ * correctly org-filtered in the same file.
  *
- * Der Fix hat zwei Hälften, bewusst beide:
- *  - DB: Migration 0391 gibt `bowtie_path` RLS+FORCE mit einer Policy, die
- *    über `risk.org_id` auf den Elternsatz prüft.
- *  - Route: die Existenz des Risikos IN DER EIGENEN ORG wird explizit
- *    geprüft, bevor irgendetwas passiert — sonst liefert ein Zugriff auf ein
- *    fremdes Risiko still `paths: []` und ein PUT legte (unter RLS erfolglos,
- *    aber ohne Rückmeldung) los. 404 ist die richtige Antwort, nicht 200 mit
- *    leerem Ergebnis.
+ * The fix has two halves, deliberately both:
+ *  - DB: migration 0391 gives `bowtie_path` RLS+FORCE with a policy that
+ *    checks the parent record via `risk.org_id`.
+ *  - Route: the existence of the risk IN THE OWN ORG is checked explicitly
+ *    before anything happens — otherwise an access to a foreign risk
+ *    silently returns `paths: []` and a PUT would go ahead (unsuccessfully
+ *    under RLS, but without feedback). 404 is the right answer, not 200 with
+ *    an empty result.
  */
 async function assertRiskInOrg(
   riskId: string,
@@ -102,6 +102,40 @@ export const PUT = withErrorHandler(async function PUT(
     );
   }
 
+  // [OP-363] The full replace deletes every element and inserts new rows
+  // with new ids, so a path could only ever name an element that no longer
+  // existed: every bow-tie with a path failed on the foreign key. Paths now
+  // name elements of this request by their reference id, and each end must
+  // have the right type.
+  const typeByRef = new Map<string, string>();
+  for (const elem of body.data.elements) {
+    if (!elem.id) continue;
+    if (typeByRef.has(elem.id)) {
+      return Response.json(
+        { error: `Duplicate element id ${elem.id}` },
+        { status: 422 },
+      );
+    }
+    typeByRef.set(elem.id, elem.type);
+  }
+  const wrongRef = (ref: string, type: string) => typeByRef.get(ref) !== type;
+  for (const path of body.data.paths) {
+    if (
+      wrongRef(path.sourceElementId, "cause") ||
+      wrongRef(path.targetElementId, "consequence") ||
+      (path.barrierIds ?? []).some((b) => wrongRef(b, "barrier"))
+    ) {
+      return Response.json(
+        {
+          error:
+            "Each path must lead from a cause to a consequence of this request, through barriers of this request.",
+          detailCode: "bowtie_path_invalid",
+        },
+        { status: 422 },
+      );
+    }
+  }
+
   const result = await withAuditContext(ctx, async (tx) => {
     // Delete existing bow-tie data
     await tx.delete(bowtiePath).where(eq(bowtiePath.riskId, riskId));
@@ -116,7 +150,8 @@ export const PUT = withErrorHandler(async function PUT(
 
     // Insert new elements
     const insertedElements = [];
-    for (const elem of body.data.elements) {
+    const storedId = new Map<string, string>();
+    for (const { id: ref, ...elem } of body.data.elements) {
       const [inserted] = await tx
         .insert(bowtieElement)
         .values({
@@ -126,11 +161,18 @@ export const PUT = withErrorHandler(async function PUT(
         })
         .returning();
       insertedElements.push(inserted);
+      if (ref) storedId.set(ref, inserted.id);
     }
 
-    // Insert paths
+    // Insert paths, with the references rewritten to the stored ids
     for (const path of body.data.paths) {
-      await tx.insert(bowtiePath).values({ riskId, ...path });
+      await tx.insert(bowtiePath).values({
+        riskId,
+        sourceElementId: storedId.get(path.sourceElementId)!,
+        targetElementId: storedId.get(path.targetElementId)!,
+        barrierIds: (path.barrierIds ?? []).map((b) => storedId.get(b)!),
+        sortOrder: path.sortOrder,
+      });
     }
 
     return insertedElements;

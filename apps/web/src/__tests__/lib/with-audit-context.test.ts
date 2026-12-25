@@ -176,27 +176,27 @@ describe("withAuditContext — bleed guard (critical)", () => {
   });
 });
 
-// [ARCTOS-FULL-2026-08-31 · OP-124] `audit_log.metadata` ist unter Hash-v4
-// direkte Hash-Eingabe und deshalb von `tombstone_audit_entry()` nicht
-// erreichbar. Was hier durchkommt, überlebt jede DSGVO-Art.-17-Löschung.
-describe("withAuditContext — Begründung ist nicht redigierbar (OP-124)", () => {
+// [ARCTOS-FULL-2026-08-31 · OP-124] Under hash v4, `audit_log.metadata` is a
+// direct hash input and therefore not reachable by `tombstone_audit_entry()`.
+// Whatever gets through here survives every GDPR Art. 17 erasure.
+describe("withAuditContext — the reason cannot be redacted later (OP-124)", () => {
   async function reasonSql(reason: string): Promise<string> {
     txExecutions.length = 0;
     await withAuditContext(baseCtx, async () => null, { reason });
     return txExecutions.filter((sql) => sql.includes("app.audit_reason"))[0];
   }
 
-  it("entfernt E-Mail-Adressen", async () => {
+  it("removes email addresses", async () => {
     const sql = await reasonSql(
       "Abgestimmt mit anna.meier@kunde.example am Freitag",
     );
     expect(sql).not.toContain("anna.meier@kunde.example");
     expect(sql).toContain("[E-Mail]");
-    // Der Grund selbst bleibt lesbar — genau das ist der Zweck des Feldes.
+    // The reason itself stays readable — that is exactly the purpose of the field.
     expect(sql).toContain("Abgestimmt mit");
   });
 
-  it("entfernt lange Ziffernfolgen, behält kurze Aktenzeichen", async () => {
+  it("removes long digit runs, keeps short file references", async () => {
     const sql = await reasonSql(
       "Telefonisch bestätigt: 0151 23456789, AZ 4711",
     );
@@ -205,13 +205,13 @@ describe("withAuditContext — Begründung ist nicht redigierbar (OP-124)", () =
     expect(sql).toContain("AZ 4711");
   });
 
-  it("deckelt die Länge — vorher stand hier ausdrücklich 'no length cap'", async () => {
+  it("caps the length — this used to say 'no length cap' explicitly", async () => {
     const sql = await reasonSql("A".repeat(5000));
-    const wert = sql.slice(sql.indexOf("«") + 1, sql.lastIndexOf("»"));
-    expect(wert.length).toBeLessThanOrEqual(MAX_AUDIT_REASON_LENGTH);
+    const value = sql.slice(sql.indexOf("«") + 1, sql.lastIndexOf("»"));
+    expect(value.length).toBeLessThanOrEqual(MAX_AUDIT_REASON_LENGTH);
   });
 
-  it("lässt eine unverfängliche Begründung unverändert", async () => {
+  it("leaves a harmless reason unchanged", async () => {
     const sql = await reasonSql(
       "Quarterly review found remediation sufficient",
     );

@@ -13,7 +13,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth(
     "admin",
     "risk_manager",
+    "ciso",
     "process_owner",
+    "auditor",
     "viewer",
   );
   if (ctx instanceof Response) return ctx;

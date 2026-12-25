@@ -40,7 +40,8 @@ export const GET = withErrorHandler(async function GET(
     );
   }
 
-  const { versionA, versionB } = queryParse.data;
+  // [OP-176] The validated path id, not the raw segment again.
+  const { processId, versionA, versionB } = queryParse.data;
 
   // Verify process exists and belongs to org
   const [proc] = await db
@@ -48,7 +49,7 @@ export const GET = withErrorHandler(async function GET(
     .from(process)
     .where(
       and(
-        eq(process.id, id),
+        eq(process.id, processId),
         eq(process.orgId, ctx.orgId),
         isNull(process.deletedAt),
       ),
@@ -68,7 +69,7 @@ export const GET = withErrorHandler(async function GET(
       .from(processVersion)
       .where(
         and(
-          eq(processVersion.processId, id),
+          eq(processVersion.processId, processId),
           eq(processVersion.versionNumber, versionA),
         ),
       )
@@ -81,7 +82,7 @@ export const GET = withErrorHandler(async function GET(
       .from(processVersion)
       .where(
         and(
-          eq(processVersion.processId, id),
+          eq(processVersion.processId, processId),
           eq(processVersion.versionNumber, versionB),
         ),
       )
@@ -119,7 +120,7 @@ export const GET = withErrorHandler(async function GET(
 
   return Response.json({
     data: {
-      processId: id,
+      processId,
       versionA,
       versionB,
       diff,

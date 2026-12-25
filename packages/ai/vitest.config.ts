@@ -2,10 +2,10 @@ import { defineConfig } from "vitest/config";
 import { coverageFor } from "../../vitest.coverage.shared";
 
 // [ARCTOS-FULL-2026-08-31 / WP6]
-// `packages/ai` hatte fünf Testdateien, aber weder ein `test`-Skript noch
-// eine Vitest-Konfiguration — `turbo test` lief sie nie. Damit war die
-// gesamte Router- und Prompt-Logik faktisch ungetestet, obwohl Tests im
-// Baum lagen. Beides ist ergänzt.
+// `packages/ai` had five test files, but neither a `test` script nor a
+// Vitest configuration — `turbo test` never ran them. The entire router and
+// prompt logic was therefore effectively untested, even though tests were in
+// the tree. Both have been added.
 export default defineConfig({
   test: {
     globals: true,
@@ -34,7 +34,13 @@ export default defineConfig({
     // of one that already exists, which is what the per-test ceilings in
     // OP-246 and OP-301 came to and what `scripts/perf/ci-baseline.js` warns
     // against in as many words.
-    testTimeout: 30_000,
+    // A hang detector, not a performance budget: 180 s since 2026-12-24.
+    // The runners share one workstation with the developer's own work, and
+    // under that load cold imports and container round trips have outlasted
+    // every tighter value in turn (OP-307, OP-328, and the runs of
+    // 2026-12-23/24 that failed on 30 s, 60 s and 120 s limits in code the
+    // change under test did not touch). A test that hangs still fails.
+    testTimeout: 180_000,
     coverage: coverageFor("packages/ai", {
       include: ["src/**/*.ts"],
     }),

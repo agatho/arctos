@@ -47,6 +47,8 @@ export const GET = withErrorHandler(async function GET(
       assigneeId: dataBreach.assigneeId,
       assigneeName: user.name,
       closedAt: dataBreach.closedAt,
+      // [OP-523] Shown on the detail page after closing from the assessment.
+      closureReason: dataBreach.closureReason,
       createdAt: dataBreach.createdAt,
       updatedAt: dataBreach.updatedAt,
       createdBy: dataBreach.createdBy,

@@ -22,19 +22,19 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // POST /api/v1/auth/sso/saml/callback — SAML ACS (Assertion Consumer Service)
 export const POST = withErrorHandler(async function POST(req: Request) {
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079] `req.formData()` stand hier
-  // ungeschuetzt. Ein POST mit einem anderen Content-Type — und das ist der
-  // Normalfall, wenn ein Bereitsteller falsch konfiguriert ist oder jemand die
-  // ACS-URL von Hand ausprobiert — wirft in undici
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079] `req.formData()` was
+  // unprotected here. A POST with a different Content-Type — and that is the
+  // normal case when a provider is misconfigured or someone tries the ACS URL
+  // by hand — throws in undici
   //
   //     TypeError: Content-Type was not one of "multipart/form-data" or
   //                "application/x-www-form-urlencoded".
   //
-  // Ungewickelt war das ein 500er mit leerem Rumpf; `all-routes-auth-smoke`
-  // hat den Wurf mit `allowThrow: true` durchgelassen, statt ihn als Befund zu
-  // fuehren. Der SAML-ACS-Endpunkt beschreibt seinen Eingang selbst (SAML HTTP
-  // POST Binding, §3.5 der SAML-2.0-Bindings): ein falsch kodierter Rumpf ist
-  // eine Aussage ueber die ANFRAGE, also 400.
+  // Unwrapped, that was a 500 with an empty body; `all-routes-auth-smoke` let
+  // the throw through with `allowThrow: true` instead of recording it as a
+  // finding. The SAML ACS endpoint describes its input itself (SAML HTTP POST
+  // Binding, §3.5 of the SAML 2.0 bindings): a wrongly encoded body is a
+  // statement about the REQUEST, hence 400.
   let formData: FormData;
   try {
     formData = await req.formData();
@@ -99,20 +99,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     // Decode the SAML response
     const responseXml = decodeSamlResponse(samlResponse);
 
-    // #WP3-S02-23 — Signaturprüfung MIT Reference-Digest und Bindung.
+    // #WP3-S02-23 — signature verification WITH reference digest and binding.
     //
-    // Vorher: `validateSAMLSignature(responseXml, cert)` verifizierte nur
-    // `SignatureValue` über den per Regex gefundenen `SignedInfo`-Block und gab
-    // einen booleschen Wert zurück; anschließend wurden die Attribute aus
-    // DEMSELBEN, ungebundenen `responseXml` gezogen. Wer EINE gültige,
-    // IdP-signierte Response besaß, konnte NameID und Gruppen frei ersetzen und
-    // sich als beliebiger Nutzer der Organisation anmelden (XSW).
+    // Before: `validateSAMLSignature(responseXml, cert)` only verified
+    // `SignatureValue` over the `SignedInfo` block found by regex and returned
+    // a boolean; afterwards the attributes were pulled from THE SAME, unbound
+    // `responseXml`. Anyone who held ONE valid, IdP-signed response could
+    // freely replace NameID and groups and log in as any user of the
+    // organisation (XSW).
     //
-    // Jetzt: `verifySamlResponse` prüft Reference-Digest UND Signatur gegen das
-    // KONFIGURIERTE IdP-Zertifikat (das in `<KeyInfo>` mitgelieferte wird
-    // ignoriert), lehnt SHA-1 ab, verlangt genau eine Assertion und gibt die
-    // kanonisierte, nachweislich signierte Assertion zurück. Alles Weitere
-    // arbeitet ausschließlich auf `verified.assertionXml`.
+    // Now: `verifySamlResponse` checks the reference digest AND the signature
+    // against the CONFIGURED IdP certificate (the one supplied in `<KeyInfo>`
+    // is ignored), rejects SHA-1, requires exactly one assertion and returns
+    // the canonicalised, demonstrably signed assertion. Everything else works
+    // exclusively on `verified.assertionXml`.
     const verified = verifySamlResponse(responseXml, config.samlCertificate);
 
     // Validate assertion (expiry, audience, replay) — on the SIGNED bytes.
@@ -211,15 +211,14 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           config.defaultRole ?? "viewer",
         );
 
-        // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] `resolveRole` gibt
-        // `string` zurueck — die Zuordnung Gruppe→Rolle stammt aus der
-        // IdP-Konfiguration der Organisation und ist damit frei getippter
-        // Text. Mit `as any` ging ein Tippfehler in dieser Konfiguration
-        // ungeprueft in eine Aufzaehlungsspalte: die Datenbank wies ihn ab
-        // (`invalid input value for enum user_role`), und der SSO-Login
-        // scheiterte mit einem 500er statt mit einer Rolle. Unbekannte
-        // Werte fallen jetzt auf `viewer` zurueck — den Wert, den die
-        // Konfiguration ohnehin als Vorgabe fuehrt — und werden protokolliert.
+        // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] `resolveRole` returns
+        // `string` — the group→role mapping comes from the organisation's
+        // IdP configuration and is therefore freely typed text. With
+        // `as any`, a typo in that configuration went unchecked into an
+        // enum column: the database rejected it (`invalid input value for
+        // enum user_role`), and the SSO login failed with a 500 instead of
+        // a role. Unknown values now fall back to `viewer` — the value the
+        // configuration uses as its default anyway — and are logged.
         const safeRole = isEnumValue(userOrganizationRole.role.enumValues, role)
           ? role
           : "viewer";

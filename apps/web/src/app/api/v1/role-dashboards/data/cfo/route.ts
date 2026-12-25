@@ -7,6 +7,13 @@ import { cfoDashboardQuerySchema } from "@grc/shared";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
+/** Days per `timeRange`, as in the auditor view. */
+const TIME_RANGE_DAYS: Record<"month" | "quarter" | "year", number> = {
+  month: 30,
+  quarter: 90,
+  year: 365,
+};
+
 // GET /api/v1/role-dashboards/data/cfo — CFO Dashboard data
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth("admin", "risk_manager");
@@ -28,12 +35,20 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     WHERE org_id = ${ctx.orgId} AND status = 'completed'
   `);
 
-  // Open findings count (audit effort proxy)
+  // Open findings count (audit effort proxy).
+  //
+  // [OP-176] `timeRange` was validated and dropped. It now bounds the flow
+  // figures, the findings raised in the window (`total_findings`,
+  // `critical_findings`); `open_findings` is a stock figure and stays
+  // unbounded. Without `timeRange` all findings count, as before.
+  const raised = query.timeRange
+    ? sql`created_at > now() - make_interval(days => ${TIME_RANGE_DAYS[query.timeRange]})`
+    : sql`true`;
   const [findingsSummary] = await db.execute(sql`
     SELECT
-      count(*)::int as total_findings,
-      count(*) FILTER (WHERE status = 'open')::int as open_findings,
-      count(*) FILTER (WHERE severity = 'critical')::int as critical_findings
+      count(*) FILTER (WHERE ${raised})::int as total_findings,
+      count(*) FILTER (WHERE status IN ('identified','in_remediation'))::int as open_findings,
+      count(*) FILTER (WHERE ${raised} AND severity IN ('major_nonconformity','significant_nonconformity'))::int as critical_findings
     FROM finding WHERE org_id = ${ctx.orgId}
   `);
 
@@ -41,7 +56,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     data: {
       financialExposure,
       auditEffort: findingsSummary,
-      currency: query.currency,
+      timeRange: query.timeRange ?? null,
       generatedAt: new Date().toISOString(),
     },
   });

@@ -1,0 +1,86 @@
+{
+  "source": "bsi_c5_2020",
+  "entries": [
+    {
+      "code": "OIS",
+      "name": "Organisation of Information Security",
+      "name_de": "Organisation der Informationssicherheit"
+    },
+    {
+      "code": "SP",
+      "name": "Security Policies and Instructions",
+      "name_de": "Sicherheitsrichtlinien und Arbeitsanweisungen"
+    },
+    { "code": "HR", "name": "Personnel", "name_de": "Personal" },
+    {
+      "code": "AM",
+      "name": "Asset Management",
+      "name_de": "Asset Management",
+      "same_as_en": true
+    },
+    {
+      "code": "PS",
+      "name": "Physical Security",
+      "name_de": "Physische Sicherheit"
+    },
+    { "code": "RB", "name": "Operations", "name_de": "Regelbetrieb" },
+    {
+      "code": "IDM",
+      "name": "Identity and Access Management",
+      "name_de": "Identitäts- und Berechtigungsmanagement"
+    },
+    {
+      "code": "KRY",
+      "name": "Cryptography and Key Management",
+      "name_de": "Kryptografie und Schlüsselmanagement"
+    },
+    {
+      "code": "KOS",
+      "name": "Communication Security",
+      "name_de": "Kommunikationssicherheit"
+    },
+    {
+      "code": "PI",
+      "name": "Portability and Interoperability",
+      "name_de": "Portabilität und Interoperabilität"
+    },
+    {
+      "code": "BEI",
+      "name": "Procurement, Development and Modification of Information Systems",
+      "name_de": "Beschaffung, Entwicklung und Änderung von Informationssystemen"
+    },
+    {
+      "code": "DLL",
+      "name": "Control and Monitoring of Service Providers and Suppliers",
+      "name_de": "Steuerung und Überwachung von Dienstleistern und Lieferanten"
+    },
+    {
+      "code": "SIM",
+      "name": "Security Incident Management",
+      "name_de": "Sicherheitsvorfallmanagement"
+    },
+    {
+      "code": "BCM",
+      "name": "Business Continuity Management",
+      "name_de": "Notfallmanagement"
+    },
+    {
+      "code": "COM",
+      "name": "Compliance",
+      "name_de": "Compliance",
+      "same_as_en": true,
+      "description": "Compliance with legal, regulatory and contractual requirements",
+      "description_de": "Einhaltung gesetzlicher, regulatorischer und vertraglicher Anforderungen"
+    },
+    {
+      "code": "INQ",
+      "name": "Handling of Investigation Requests from Government Agencies",
+      "name_de": "Umgang mit Ermittlungsanfragen staatlicher Stellen"
+    },
+    {
+      "code": "PSS",
+      "name": "Product Safety and Security",
+      "name_de": "Produktsicherheit"
+    }
+  ]
+}

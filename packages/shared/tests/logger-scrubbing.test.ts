@@ -1,19 +1,19 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
 //
-// Das Field-Scrubbing ist die Bedingung, unter der ADR-017 externes
-// Log-Shipping erlaubt. WP10 hat es gebaut und geschrieben: „Die Regeln sind
-// über `__scrubForTest` testbar." Gemessen am 2026-09-03: `__scrubForTest`
-// kam im ganzen Repository GENAU EINMAL vor — in seiner eigenen
-// Export-Zeile. Es gab keinen einzigen Test.
+// Field scrubbing is the condition under which ADR-017 allows external log
+// shipping. WP10 built it and wrote: "The rules are testable via
+// `__scrubForTest`." Measured on 2026-09-03: `__scrubForTest` occurred
+// EXACTLY ONCE in the whole repository — in its own export line. There was
+// not a single test.
 //
-// Diese Datei ist der Prüfstand dazu. Sie prüft drei Dinge getrennt:
+// This file is the test bench for it. It checks three things separately:
 //
-//   1. Was redigiert werden MUSS, wird redigiert (die Zusage aus ADR-017).
-//   2. Was NICHT redigiert werden darf, bleibt stehen — die Deny-Listen
-//      trafen bis Welle 4b als reine Teilzeichenkette und haben damit
-//      `passed`, `journeysSnapshot`, `author`, `capacity` mitgenommen.
-//   3. Der Logger schreibt eine Zeile, in der Reihenfolge und auf dem Strom,
-//      auf den sich der Log-Empfänger verlässt.
+//   1. What MUST be redacted is redacted (the promise from ADR-017).
+//   2. What must NOT be redacted stays — until Wave 4b the deny lists matched
+//      as plain substrings and thereby took `passed`, `journeysSnapshot`,
+//      `author`, `capacity` along with them.
+//   3. The logger writes one line, in the order and on the stream that the
+//      log receiver relies on.
 import { describe, it, expect, afterEach } from "vitest";
 import {
   scrubLogFields,
@@ -22,8 +22,8 @@ import {
   REDACTED,
 } from "../src/logger";
 
-describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
-  it("redigiert Schlüssel, die ein Geheimnis benennen", () => {
+describe("OP-152 · field scrubbing — what must be redacted", () => {
+  it("redacts keys that name a secret", () => {
     const out = scrubLogFields({
       password: "hunter2",
       passwd: "hunter2",
@@ -49,11 +49,11 @@ describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
       secret: "s",
     });
     for (const [key, value] of Object.entries(out)) {
-      expect(value, `${key} wurde nicht redigiert`).toBe(REDACTED);
+      expect(value, `${key} was not redacted`).toBe(REDACTED);
     }
   });
 
-  it("redigiert die Rohdaten-Container als GANZEN Schlüssel", () => {
+  it("redacts the raw-data containers as a WHOLE key", () => {
     const out = scrubLogFields({
       body: { a: 1 },
       payload: { a: 1 },
@@ -68,7 +68,7 @@ describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
     for (const value of Object.values(out)) expect(value).toBe(REDACTED);
   });
 
-  it("kürzt E-Mail-Adressen auf `e***@domain.tld` und redigiert übrige PII", () => {
+  it("shortens email addresses to `e***@domain.tld` and redacts other PII", () => {
     const out = scrubLogFields({
       email: "anna.mueller@kunde-ag.de",
       supplierEmail: "lieferant@zulieferer.example",
@@ -91,7 +91,7 @@ describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
     expect(out.birthdate).toBe(REDACTED);
   });
 
-  it("erkennt Geheimnisse am WERT, unabhängig vom Schlüsselnamen", () => {
+  it("detects secrets by VALUE, regardless of the key name", () => {
     const out = scrubLogFields({
       note: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc",
       hint: "sk-abcdefghijklmnopqrstuvwx",
@@ -100,15 +100,14 @@ describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
       pem: "-----BEGIN RSA PRIVATE KEY-----",
     });
     for (const [key, value] of Object.entries(out)) {
-      expect(value, `${key} wurde nicht am Wert erkannt`).toBe(REDACTED);
+      expect(value, `${key} was not detected by its value`).toBe(REDACTED);
     }
   });
 
-  it("reduziert Fehlerobjekte auf name/message/stack — der PostgresError-Fall", () => {
-    // Nachbildung dessen, was `postgres` wirft. `console.error("…", err)`
-    // druckt alle eigenen Eigenschaften, also auch `detail` — und dort steht
-    // der kollidierende Zeilenwert im Klartext. Gemessen gegen
-    // grc_v4b am 2026-09-03:
+  it("reduces error objects to name/message/stack — the PostgresError case", () => {
+    // Replica of what `postgres` throws. `console.error("…", err)` prints all
+    // own properties, including `detail` — and that holds the colliding row
+    // value in plain text. Measured against grc_v4b on 2026-09-03:
     //   detail: 'Key (email)=(anna.mueller@kunde-ag.de) already exists.'
     class PostgresError extends Error {
       code = "23505";
@@ -124,11 +123,11 @@ describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
     expect(out.err.message).toContain("duplicate key value");
   });
 
-  it("begrenzt Tiefe, Arraylänge und Zeichenkettenlänge", () => {
-    // MAX_DEPTH = 4, gezaehlt ab der ersten Feldebene: `a`=0 … `e`=4.
-    const deep = { a: { b: { c: { d: { e: { f: "zu tief" } } } } } };
+  it("limits depth, array length and string length", () => {
+    // MAX_DEPTH = 4, counted from the first field level: `a`=0 … `e`=4.
+    const deep = { a: { b: { c: { d: { e: { f: "too deep" } } } } } };
     expect(JSON.stringify(scrubLogFields(deep))).toContain("[depth-limit]");
-    expect(JSON.stringify(scrubLogFields(deep))).not.toContain("zu tief");
+    expect(JSON.stringify(scrubLogFields(deep))).not.toContain("too deep");
 
     const long = scrubLogFields({
       list: Array.from({ length: 60 }, (_, i) => i),
@@ -141,11 +140,11 @@ describe("OP-152 · Field-Scrubbing — was redigiert werden muss", () => {
   });
 });
 
-describe("OP-152 · Field-Scrubbing — was NICHT redigiert werden darf", () => {
-  // Diese Fälle sind der Grund für die Umstellung von Teilzeichenketten auf
-  // Wortgrenzen. Alle acht wurden vor Welle 4b redigiert; die ersten drei
-  // waren live in den Cron-Ergebniszeilen des Workers zu sehen.
-  const harmlos: Record<string, unknown> = {
+describe("OP-152 · field scrubbing — what must NOT be redacted", () => {
+  // These cases are the reason for switching from substrings to word
+  // boundaries. All eight were redacted before Wave 4b; the first three were
+  // visible live in the worker's cron result lines.
+  const harmless: Record<string, unknown> = {
     passed: true, //            "pass"  — continuous-audit-runner
     journeysSnapshot: 3, //     "sSn"   — programme-progress-snapshot
     author: "u1", //            "auth"
@@ -154,23 +153,21 @@ describe("OP-152 · Field-Scrubbing — was NICHT redigiert werden darf", () => 
     mapping: "m", //            "pin"
     compass: "c", //            "pass"
     spinner: "s", //            "pin"
-    capacity: 100, //           "city"  (PII-Liste)
-    gzipped: true, //           "zip"   (PII-Liste)
-    responseTimeMs: 12, //      Rohdaten-Container nur als GANZER Schlüssel
-    vendorName: "Acme AG", //   `name` galt schon bei WP10 nur exakt
+    capacity: 100, //           "city"  (PII list)
+    gzipped: true, //           "zip"   (PII list)
+    responseTimeMs: 12, //      raw-data container only as a WHOLE key
+    vendorName: "Acme AG", //   `name` already applied only exactly in WP10
     sourceName: "EUR-Lex",
   };
 
-  it("lässt Feldnamen stehen, die ein Deny-Wort nur als Teilzeichenkette enthalten", () => {
-    const out = scrubLogFields(harmlos);
-    for (const key of Object.keys(harmlos)) {
-      expect(out[key], `${key} wurde faelschlich redigiert`).toEqual(
-        harmlos[key],
-      );
+  it("keeps field names that contain a deny word only as a substring", () => {
+    const out = scrubLogFields(harmless);
+    for (const key of Object.keys(harmless)) {
+      expect(out[key], `${key} was wrongly redacted`).toEqual(harmless[key]);
     }
   });
 
-  it("lässt die Korrelationsfelder unangetastet", () => {
+  it("leaves the correlation fields untouched", () => {
     const fields = {
       requestId: "r1",
       orgId: "o1",
@@ -185,7 +182,7 @@ describe("OP-152 · Field-Scrubbing — was NICHT redigiert werden darf", () => 
   });
 });
 
-describe("OP-152 · Ausgabeform", () => {
+describe("OP-152 · output format", () => {
   const realStdout = process.stdout.write.bind(process.stdout);
   const realStderr = process.stderr.write.bind(process.stderr);
   afterEach(() => {
@@ -210,7 +207,7 @@ describe("OP-152 · Ausgabeform", () => {
     return { out, err };
   }
 
-  it("schreibt eine NDJSON-Zeile mit ts/level/service/message zuerst", () => {
+  it("writes an NDJSON line with ts/level/service/message first", () => {
     const log = createLogger("arctos-test");
     const { out } = capture(() => log.info("hallo", { orgId: "o1" }));
     expect(out.endsWith("\n")).toBe(true);
@@ -229,7 +226,7 @@ describe("OP-152 · Ausgabeform", () => {
     });
   });
 
-  it("trennt error/fatal auf stderr, damit stdout parsebar bleibt", () => {
+  it("routes error/fatal to stderr so that stdout stays parseable", () => {
     const log = createLogger("arctos-test");
     const { out, err } = capture(() => {
       log.info("i");
@@ -241,7 +238,7 @@ describe("OP-152 · Ausgabeform", () => {
     expect(err.trim().split("\n")).toHaveLength(2);
   });
 
-  it("beachtet ARCTOS_LOG_LEVEL", () => {
+  it("honours ARCTOS_LOG_LEVEL", () => {
     process.env.ARCTOS_LOG_LEVEL = "warn";
     const log = createLogger("arctos-test");
     const { out, err } = capture(() => {
@@ -250,14 +247,14 @@ describe("OP-152 · Ausgabeform", () => {
       log.warn("sichtbar");
       log.error("sichtbar");
     });
-    // `warn` geht auf stdout, nur error/fatal auf stderr.
+    // `warn` goes to stdout, only error/fatal to stderr.
     expect(out.trim().split("\n")).toHaveLength(1);
     expect(out).toContain('"level":"warn"');
     expect(out).not.toContain("verschluckt");
     expect(err.trim().split("\n")).toHaveLength(1);
   });
 
-  it("scrubbt auch, wenn das Feld erst in der Zeile auftaucht", () => {
+  it("scrubs even when the field only appears in the line", () => {
     const log = createLogger("arctos-test");
     const { err } = capture(() =>
       log.error("speichern fehlgeschlagen", {
@@ -269,7 +266,7 @@ describe("OP-152 · Ausgabeform", () => {
     expect(JSON.parse(err.trim()).body).toBe(REDACTED);
   });
 
-  it("hält die harte Zeilenobergrenze ein", () => {
+  it("keeps to the hard line-length cap", () => {
     const log = createLogger("arctos-test");
     const { out } = capture(() =>
       log.info(
@@ -283,10 +280,10 @@ describe("OP-152 · Ausgabeform", () => {
     expect(out).toContain('"truncated":');
   });
 
-  it("weicht auf console aus, wenn process.stdout.write fehlt (Edge-Laufzeit)", () => {
-    // `middleware.ts` läuft in der Edge-Laufzeit; dort gibt es
-    // `process.stdout` nicht. Vor OP-152 war das der Grund, warum
-    // `rate-limit.ts` am Logger vorbei nach `console.error` schrieb.
+  it("falls back to console when process.stdout.write is missing (Edge runtime)", () => {
+    // `middleware.ts` runs in the edge runtime; `process.stdout` does not
+    // exist there. Before OP-152 that was the reason why `rate-limit.ts`
+    // wrote to `console.error`, bypassing the logger.
     const log = createLogger("arctos-edge");
     const descriptor = Object.getOwnPropertyDescriptor(process, "stdout");
     const lines: string[] = [];
@@ -310,7 +307,7 @@ describe("OP-152 · Ausgabeform", () => {
     });
   });
 
-  it("liefert eine ehrliche Ersatzzeile statt zu werfen", () => {
+  it("returns an honest fallback line instead of throwing", () => {
     const circular: Record<string, unknown> = {};
     circular.self = circular;
     const line = serialiseLogLine(

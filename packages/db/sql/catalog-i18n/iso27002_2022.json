@@ -1,0 +1,491 @@
+{
+  "source": "iso27002_2022",
+  "entries": [
+    {
+      "code": "A.5",
+      "name_de": "Organisatorische Maßnahmen",
+      "description_de": "Maßnahmen zu Leitlinien, Verantwortlichkeiten und Governance der Informationssicherheit."
+    },
+    {
+      "code": "A.5.1",
+      "name_de": "Informationssicherheitsrichtlinien",
+      "description_de": "Die Organisation legt eine Informationssicherheitsleitlinie und themenspezifische Richtlinien fest, gibt sie frei, macht sie bekannt und lässt sich die Kenntnisnahme bestätigen."
+    },
+    {
+      "code": "A.5.2",
+      "name_de": "Rollen und Verantwortlichkeiten für Informationssicherheit",
+      "description_de": "Regelt, welche Rollen und Verantwortlichkeiten es für die Informationssicherheit gibt und wem sie zugewiesen sind."
+    },
+    {
+      "code": "A.5.3",
+      "name_de": "Aufgabentrennung",
+      "description_de": "Stellt sicher, dass miteinander unvereinbare Aufgaben und Verantwortungsbereiche voneinander getrennt sind."
+    },
+    {
+      "code": "A.5.4",
+      "name_de": "Verantwortung der Leitung",
+      "description_de": "Die Leitung sorgt dafür, dass alle Beschäftigten die Informationssicherheit gemäß den festgelegten Richtlinien und Verfahren umsetzen."
+    },
+    {
+      "code": "A.5.5",
+      "name_de": "Kontakt zu Behörden",
+      "description_de": "Die Organisation baut Kontakte zu den für sie zuständigen Behörden auf und pflegt sie dauerhaft."
+    },
+    {
+      "code": "A.5.6",
+      "name_de": "Kontakt zu Interessengruppen",
+      "description_de": "Die Organisation pflegt Kontakte zu Fachgruppen und Sicherheitsforen, um sich fachlich auszutauschen."
+    },
+    {
+      "code": "A.5.7",
+      "name_de": "Threat Intelligence",
+      "same_as_en": true,
+      "description_de": "Informationen über Bedrohungen der Informationssicherheit werden gesammelt und ausgewertet, um daraus verwertbare Erkenntnisse über die Bedrohungslage zu gewinnen."
+    },
+    {
+      "code": "A.5.8",
+      "name_de": "Informationssicherheit im Projektmanagement",
+      "description_de": "Stellt sicher, dass Belange der Informationssicherheit fester Bestandteil des Projektmanagements sind."
+    },
+    {
+      "code": "A.5.9",
+      "name_de": "Inventar der Informationen und zugehörigen Werte",
+      "description_de": "Die Organisation erfasst ihre Informationen und die damit verbundenen Werte in einem Inventar und hält dieses aktuell."
+    },
+    {
+      "code": "A.5.10",
+      "name_de": "Zulässige Nutzung von Informationen und zugehörigen Werten",
+      "description_de": "Regelt in dokumentierter Form, wie Informationen genutzt werden dürfen und wie mit ihnen umzugehen ist."
+    },
+    {
+      "code": "A.5.11",
+      "name_de": "Rückgabe von Werten",
+      "description_de": "Stellt sicher, dass Beschäftigte und sonstige Beteiligte bei einem Wechsel oder am Ende ihres Verhältnisses zur Organisation alle Werte der Organisation zurückgeben."
+    },
+    {
+      "code": "A.5.12",
+      "name_de": "Klassifizierung von Informationen",
+      "description_de": "Die Organisation stuft Informationen nach ihrem Schutzbedarf für die Informationssicherheit ein."
+    },
+    {
+      "code": "A.5.13",
+      "name_de": "Kennzeichnung von Informationen",
+      "description_de": "Die Organisation entwickelt geeignete Verfahren zur Kennzeichnung von Informationen und wendet sie an."
+    },
+    {
+      "code": "A.5.14",
+      "name_de": "Informationsübertragung",
+      "description_de": "Für jede Art der Übermittlung von Informationen bestehen Regeln, Verfahren oder Vereinbarungen."
+    },
+    {
+      "code": "A.5.15",
+      "name_de": "Zugangssteuerung",
+      "description_de": "Die Organisation legt Regeln für den physischen und logischen Zugang zu Informationen fest und setzt sie um."
+    },
+    {
+      "code": "A.5.16",
+      "name_de": "Identitätsmanagement",
+      "description_de": "Regelt die Verwaltung von Identitäten über ihren gesamten Lebenszyklus hinweg."
+    },
+    {
+      "code": "A.5.17",
+      "name_de": "Authentisierungsinformationen",
+      "description_de": "Vergabe und Verwaltung von Authentisierungsinformationen wie Passwörtern folgen einem geregelten, kontrollierten Prozess."
+    },
+    {
+      "code": "A.5.18",
+      "name_de": "Zugriffsrechte",
+      "description_de": "Zugriffsrechte auf Informationen werden gemäß Richtlinien und Regeln vergeben, regelmäßig überprüft, angepasst und entzogen."
+    },
+    {
+      "code": "A.5.19",
+      "name_de": "Informationssicherheit in Lieferantenbeziehungen",
+      "description_de": "Die Organisation führt Prozesse und Verfahren ein, mit denen sie die Informationssicherheitsrisiken aus Lieferantenbeziehungen steuert."
+    },
+    {
+      "code": "A.5.20",
+      "name_de": "Informationssicherheit in Lieferantenvereinbarungen",
+      "description_de": "Mit jedem Lieferanten werden die maßgeblichen Anforderungen an die Informationssicherheit festgelegt und vereinbart."
+    },
+    {
+      "code": "A.5.21",
+      "name_de": "Steuerung der Informationssicherheit in der IKT-Lieferkette",
+      "description_de": "Die Organisation führt Prozesse und Verfahren ein, um Sicherheitsrisiken in der IKT-Lieferkette zu steuern."
+    },
+    {
+      "code": "A.5.22",
+      "name_de": "Überwachung, Überprüfung und Änderungsmanagement von Lieferantenleistungen",
+      "description_de": "Die Organisation überwacht und bewertet regelmäßig die Sicherheitspraxis ihrer Lieferanten und steuert Änderungen daran."
+    },
+    {
+      "code": "A.5.23",
+      "name_de": "Informationssicherheit bei der Nutzung von Cloud-Diensten",
+      "description_de": "Die Organisation regelt Beschaffung, Nutzung, Verwaltung und Beendigung von Cloud-Diensten in festgelegten Prozessen."
+    },
+    {
+      "code": "A.5.24",
+      "name_de": "Planung und Vorbereitung der Handhabung von Informationssicherheitsvorfällen",
+      "description_de": "Die Organisation bereitet sich planvoll auf die Bewältigung von Informationssicherheitsvorfällen vor."
+    },
+    {
+      "code": "A.5.25",
+      "name_de": "Bewertung von und Entscheidung über Informationssicherheitsereignisse",
+      "description_de": "Informationssicherheitsereignisse werden bewertet, und es wird entschieden, ob sie als Vorfall einzustufen sind."
+    },
+    {
+      "code": "A.5.26",
+      "name_de": "Reaktion auf Informationssicherheitsvorfälle",
+      "description_de": "Auf Informationssicherheitsvorfälle wird nach dokumentierten Verfahren reagiert."
+    },
+    {
+      "code": "A.5.27",
+      "name_de": "Lernen aus Informationssicherheitsvorfällen",
+      "description_de": "Erkenntnisse aus bewältigten Informationssicherheitsvorfällen fließen in die Stärkung der Sicherheitsmaßnahmen ein."
+    },
+    {
+      "code": "A.5.28",
+      "name_de": "Sammeln von Beweismaterial",
+      "description_de": "Die Organisation legt Verfahren fest, nach denen Beweismaterial identifiziert, gesammelt, gesichert und aufbewahrt wird, und wendet sie an."
+    },
+    {
+      "code": "A.5.29",
+      "name_de": "Informationssicherheit bei Störungen",
+      "description_de": "Die Organisation plant, wie sie ein angemessenes Sicherheitsniveau auch während einer Störung oder Unterbrechung aufrechterhält."
+    },
+    {
+      "code": "A.5.30",
+      "name_de": "IKT-Bereitschaft für Business Continuity",
+      "description_de": "Die Bereitschaft der IKT wird anhand der Business-Continuity-Ziele geplant, umgesetzt, aufrechterhalten und getestet."
+    },
+    {
+      "code": "A.5.31",
+      "name_de": "Rechtliche, regulatorische und vertragliche Anforderungen",
+      "description_de": "Die für die Informationssicherheit maßgeblichen rechtlichen, regulatorischen und vertraglichen Anforderungen werden ermittelt."
+    },
+    {
+      "code": "A.5.32",
+      "name_de": "Geistige Eigentumsrechte",
+      "description_de": "Die Organisation schützt geistige Eigentumsrechte durch geeignete Verfahren."
+    },
+    {
+      "code": "A.5.33",
+      "name_de": "Schutz von Aufzeichnungen",
+      "description_de": "Aufzeichnungen werden vor Verlust, Vernichtung, Verfälschung sowie unbefugtem Zugriff und unbefugter Weitergabe geschützt."
+    },
+    {
+      "code": "A.5.34",
+      "name_de": "Privatsphäre und Schutz personenbezogener Daten",
+      "description_de": "Die Organisation ermittelt die Anforderungen an den Schutz der Privatsphäre und personenbezogener Daten (PII) und erfüllt sie."
+    },
+    {
+      "code": "A.5.35",
+      "name_de": "Unabhängige Überprüfung der Informationssicherheit",
+      "description_de": "Der Ansatz der Organisation zur Steuerung der Informationssicherheit wird in geplanten Abständen unabhängig überprüft."
+    },
+    {
+      "code": "A.5.36",
+      "name_de": "Einhaltung von Richtlinien, Regeln und Standards zur Informationssicherheit",
+      "description_de": "Es wird regelmäßig überprüft, ob die Informationssicherheitsleitlinie, die themenspezifischen Richtlinien sowie die Regeln und Standards der Organisation eingehalten werden."
+    },
+    {
+      "code": "A.5.37",
+      "name_de": "Dokumentierte Betriebsabläufe",
+      "description_de": "Betriebsverfahren für informationsverarbeitende Einrichtungen werden dokumentiert und zugänglich gemacht."
+    },
+    {
+      "code": "A.6",
+      "name_de": "Personenbezogene Maßnahmen",
+      "description_de": "Maßnahmen zur personellen Sicherheit."
+    },
+    {
+      "code": "A.6.1",
+      "name_de": "Sicherheitsüberprüfung",
+      "description_de": "Bewerberinnen und Bewerber werden vor dem Eintritt in die Organisation einer Hintergrundprüfung unterzogen."
+    },
+    {
+      "code": "A.6.2",
+      "name_de": "Beschäftigungsbedingungen",
+      "description_de": "In den Arbeitsverträgen sind die Verantwortlichkeiten der Beschäftigten und der Organisation für die Informationssicherheit festgehalten."
+    },
+    {
+      "code": "A.6.3",
+      "name_de": "Sensibilisierung, Ausbildung und Schulung zur Informationssicherheit",
+      "description_de": "Beschäftigte und relevante interessierte Parteien werden angemessen für Informationssicherheit sensibilisiert und geschult."
+    },
+    {
+      "code": "A.6.4",
+      "name_de": "Disziplinarverfahren",
+      "description_de": "Die Organisation führt ein formelles und bekannt gemachtes Disziplinarverfahren für Verstöße von Beschäftigten gegen die Informationssicherheitsleitlinie ein."
+    },
+    {
+      "code": "A.6.5",
+      "name_de": "Verantwortlichkeiten nach Beendigung oder Wechsel der Beschäftigung",
+      "description_de": "Regelt, welche Pflichten zur Informationssicherheit nach dem Ausscheiden oder einem Stellenwechsel fortbestehen, macht sie bekannt und setzt sie durch."
+    },
+    {
+      "code": "A.6.6",
+      "name_de": "Vertraulichkeits- oder Geheimhaltungsvereinbarungen",
+      "description_de": "Die Organisation ermittelt ihren Bedarf an Vertraulichkeits- und Geheimhaltungsvereinbarungen zum Schutz von Informationen und überprüft diese regelmäßig."
+    },
+    {
+      "code": "A.6.7",
+      "name_de": "Mobiles Arbeiten",
+      "description_de": "Für Tätigkeiten außerhalb der Räumlichkeiten der Organisation gelten Sicherheitsmaßnahmen, die die dort genutzten, verarbeiteten oder gespeicherten Informationen schützen."
+    },
+    {
+      "code": "A.6.8",
+      "name_de": "Meldung von Informationssicherheitsereignissen",
+      "description_de": "Die Organisation bietet den Beschäftigten geeignete Kanäle, um beobachtete oder vermutete Informationssicherheitsereignisse zeitnah zu melden."
+    },
+    {
+      "code": "A.7",
+      "name_de": "Physische Maßnahmen",
+      "description_de": "Maßnahmen zur physischen Sicherheit von Räumlichkeiten und Geräten."
+    },
+    {
+      "code": "A.7.1",
+      "name_de": "Physische Sicherheitsperimeter",
+      "description_de": "Bereiche mit Informationen und zugehörigen Werten werden durch festgelegte Sicherheitsperimeter geschützt."
+    },
+    {
+      "code": "A.7.2",
+      "name_de": "Physischer Zutritt",
+      "description_de": "Sicherheitsbereiche sind durch geeignete Zutrittskontrollen und kontrollierte Zugangspunkte geschützt."
+    },
+    {
+      "code": "A.7.3",
+      "name_de": "Sicherung von Büros, Räumen und Einrichtungen",
+      "description_de": "Für Büros, Räume und Einrichtungen werden physische Schutzmaßnahmen geplant und umgesetzt."
+    },
+    {
+      "code": "A.7.4",
+      "name_de": "Physische Sicherheitsüberwachung",
+      "description_de": "Die Räumlichkeiten werden laufend auf unbefugten physischen Zutritt überwacht."
+    },
+    {
+      "code": "A.7.5",
+      "name_de": "Schutz vor physischen und umweltbedingten Bedrohungen",
+      "description_de": "Gegen physische und umweltbedingte Bedrohungen wie Naturkatastrophen werden Schutzmaßnahmen geplant und umgesetzt."
+    },
+    {
+      "code": "A.7.6",
+      "name_de": "Arbeiten in Sicherheitsbereichen",
+      "description_de": "Für die Arbeit in Sicherheitsbereichen werden eigene Schutzmaßnahmen geplant und umgesetzt."
+    },
+    {
+      "code": "A.7.7",
+      "name_de": "Aufgeräumter Arbeitsplatz und Bildschirmsperre",
+      "description_de": "Regelt, dass Unterlagen und Wechseldatenträger nicht offen liegen bleiben und Bildschirme informationsverarbeitender Einrichtungen gesperrt werden, und setzt diese Regeln durch."
+    },
+    {
+      "code": "A.7.8",
+      "name_de": "Platzierung und Schutz von Geräten",
+      "description_de": "Geräte werden an sicheren Standorten aufgestellt und vor Gefährdungen geschützt."
+    },
+    {
+      "code": "A.7.9",
+      "name_de": "Sicherheit von Werten außerhalb der Räumlichkeiten",
+      "description_de": "Werte, die außerhalb der Räumlichkeiten der Organisation eingesetzt werden, sind geschützt."
+    },
+    {
+      "code": "A.7.10",
+      "name_de": "Speichermedien",
+      "description_de": "Speichermedien werden über ihren gesamten Lebenszyklus von der Beschaffung über Nutzung und Transport bis zur Entsorgung verwaltet."
+    },
+    {
+      "code": "A.7.11",
+      "name_de": "Versorgungseinrichtungen",
+      "description_de": "Informationsverarbeitende Einrichtungen sind gegen Stromausfälle und andere Störungen der unterstützenden Versorgungseinrichtungen geschützt."
+    },
+    {
+      "code": "A.7.12",
+      "name_de": "Sicherheit der Verkabelung",
+      "description_de": "Strom-, Daten- und Versorgungskabel sind gegen Abhören, Störeinflüsse und Beschädigung geschützt."
+    },
+    {
+      "code": "A.7.13",
+      "name_de": "Instandhaltung von Geräten",
+      "description_de": "Geräte werden ordnungsgemäß gewartet, damit Verfügbarkeit, Integrität und Vertraulichkeit der Informationen gewahrt bleiben."
+    },
+    {
+      "code": "A.7.14",
+      "name_de": "Sichere Entsorgung oder Wiederverwendung von Geräten",
+      "description_de": "Vor Entsorgung oder Wiederverwendung von Geräten mit Speichermedien wird geprüft, dass sensible Daten entfernt oder überschrieben wurden."
+    },
+    {
+      "code": "A.8",
+      "name_de": "Technologische Maßnahmen",
+      "description_de": "Maßnahmen im Bereich der Technik und technische Sicherheitsvorkehrungen."
+    },
+    {
+      "code": "A.8.1",
+      "name_de": "Endgeräte der Benutzer",
+      "description_de": "Informationen, die auf Endgeräten der Benutzer gespeichert, verarbeitet oder über sie zugänglich sind, werden geschützt."
+    },
+    {
+      "code": "A.8.2",
+      "name_de": "Privilegierte Zugriffsrechte",
+      "description_de": "Vergabe und Nutzung privilegierter Zugriffsrechte werden eingeschränkt und gesteuert."
+    },
+    {
+      "code": "A.8.3",
+      "name_de": "Einschränkung des Informationszugriffs",
+      "description_de": "Der Zugriff auf Informationen und zugehörige Werte wird gemäß der Richtlinie zur Zugangssteuerung beschränkt."
+    },
+    {
+      "code": "A.8.4",
+      "name_de": "Zugriff auf den Quellcode",
+      "description_de": "Lese- und Schreibzugriffe auf Quellcode, Entwicklungswerkzeuge und Softwarebibliotheken werden angemessen gesteuert."
+    },
+    {
+      "code": "A.8.5",
+      "name_de": "Sichere Authentisierung",
+      "description_de": "Die Organisation setzt sichere Authentisierungstechniken und -verfahren ein."
+    },
+    {
+      "code": "A.8.6",
+      "name_de": "Kapazitätssteuerung",
+      "description_de": "Die Nutzung von Ressourcen wird überwacht und an den aktuellen und erwarteten Kapazitätsbedarf angepasst."
+    },
+    {
+      "code": "A.8.7",
+      "name_de": "Schutz vor Schadsoftware",
+      "description_de": "Schutzmaßnahmen gegen Schadsoftware werden umgesetzt und durch eine angemessene Sensibilisierung der Benutzer ergänzt."
+    },
+    {
+      "code": "A.8.8",
+      "name_de": "Handhabung technischer Schwachstellen",
+      "description_de": "Die Organisation beschafft Informationen zu technischen Schwachstellen ihrer Systeme und ergreift geeignete Gegenmaßnahmen."
+    },
+    {
+      "code": "A.8.9",
+      "name_de": "Konfigurationsmanagement",
+      "description_de": "Konfigurationen einschließlich der Sicherheitseinstellungen von Hardware, Software, Diensten und Netzen werden festgelegt und verwaltet."
+    },
+    {
+      "code": "A.8.10",
+      "name_de": "Löschung von Informationen",
+      "description_de": "Informationen in Systemen, auf Geräten und anderen Speichermedien werden gelöscht, sobald sie nicht mehr benötigt werden."
+    },
+    {
+      "code": "A.8.11",
+      "name_de": "Datenmaskierung",
+      "description_de": "Daten werden entsprechend den themenspezifischen Richtlinien der Organisation und den geschäftlichen Anforderungen maskiert."
+    },
+    {
+      "code": "A.8.12",
+      "name_de": "Verhinderung von Datenabfluss",
+      "description_de": "Systeme, Netze und Geräte, die sensible Informationen verarbeiten, speichern oder übertragen, werden durch Maßnahmen gegen Datenabfluss (Data Leakage Prevention) geschützt."
+    },
+    {
+      "code": "A.8.13",
+      "name_de": "Datensicherung",
+      "description_de": "Sicherungskopien von Informationen, Software und Systemen werden erstellt, aufbewahrt und regelmäßig getestet."
+    },
+    {
+      "code": "A.8.14",
+      "name_de": "Redundanz informationsverarbeitender Einrichtungen",
+      "description_de": "Informationsverarbeitende Einrichtungen sind so redundant ausgelegt, dass die Verfügbarkeitsanforderungen erfüllt werden."
+    },
+    {
+      "code": "A.8.15",
+      "name_de": "Protokollierung",
+      "description_de": "Aktivitäten, Ausnahmen, Fehler und andere relevante Ereignisse werden protokolliert; die Protokolle werden gespeichert, geschützt und ausgewertet."
+    },
+    {
+      "code": "A.8.16",
+      "name_de": "Überwachung von Aktivitäten",
+      "description_de": "Netze, Systeme und Anwendungen werden auf auffälliges Verhalten überwacht, und bei Auffälligkeiten werden geeignete Maßnahmen ergriffen."
+    },
+    {
+      "code": "A.8.17",
+      "name_de": "Uhrensynchronisation",
+      "description_de": "Die Systemuhren der informationsverarbeitenden Systeme werden mit freigegebenen Zeitquellen synchronisiert."
+    },
+    {
+      "code": "A.8.18",
+      "name_de": "Verwendung privilegierter Hilfsprogramme",
+      "description_de": "Hilfsprogramme, mit denen sich System- und Anwendungskontrollen umgehen lassen, werden nur eingeschränkt und unter strenger Kontrolle eingesetzt."
+    },
+    {
+      "code": "A.8.19",
+      "name_de": "Installation von Software auf Systemen im Betrieb",
+      "description_de": "Die Installation von Software auf Systemen im Betrieb erfolgt nach festgelegten Verfahren und Maßnahmen, die einen sicheren Ablauf gewährleisten."
+    },
+    {
+      "code": "A.8.20",
+      "name_de": "Netzwerksicherheit",
+      "description_de": "Netze und Netzwerkgeräte werden abgesichert, verwaltet und kontrolliert, um Informationen in Systemen und Anwendungen zu schützen."
+    },
+    {
+      "code": "A.8.21",
+      "name_de": "Sicherheit von Netzwerkdiensten",
+      "description_de": "Sicherheitsmechanismen, Dienstgüte und Anforderungen an Netzwerkdienste werden festgelegt, umgesetzt und überwacht."
+    },
+    {
+      "code": "A.8.22",
+      "name_de": "Trennung von Netzen",
+      "description_de": "Gruppen von Informationsdiensten, Benutzern und Informationssystemen werden in den Netzen der Organisation voneinander getrennt betrieben."
+    },
+    {
+      "code": "A.8.23",
+      "name_de": "Webfilterung",
+      "description_de": "Der Zugriff auf externe Websites wird gesteuert, um die Gefährdung durch schädliche Inhalte zu verringern."
+    },
+    {
+      "code": "A.8.24",
+      "name_de": "Einsatz von Kryptografie",
+      "description_de": "Regeln für den wirksamen Einsatz von Kryptografie einschließlich der Verwaltung kryptografischer Schlüssel werden festgelegt und umgesetzt."
+    },
+    {
+      "code": "A.8.25",
+      "name_de": "Lebenszyklus der sicheren Entwicklung",
+      "description_de": "Für die sichere Entwicklung von Software und Systemen werden Regeln festgelegt und angewendet."
+    },
+    {
+      "code": "A.8.26",
+      "name_de": "Sicherheitsanforderungen an Anwendungen",
+      "description_de": "Bei Entwicklung oder Beschaffung von Anwendungen werden die Anforderungen an die Informationssicherheit ermittelt, spezifiziert und freigegeben."
+    },
+    {
+      "code": "A.8.27",
+      "name_de": "Grundsätze für sichere Systemarchitektur und Systementwicklung",
+      "description_de": "Grundsätze für die Entwicklung sicherer Systeme werden festgelegt, dokumentiert, gepflegt und angewendet."
+    },
+    {
+      "code": "A.8.28",
+      "name_de": "Sichere Programmierung",
+      "description_de": "Bei der Softwareentwicklung werden Grundsätze der sicheren Programmierung angewendet."
+    },
+    {
+      "code": "A.8.29",
+      "name_de": "Sicherheitstests in Entwicklung und Abnahme",
+      "description_de": "Im Entwicklungslebenszyklus werden Prozesse für Sicherheitstests festgelegt und umgesetzt."
+    },
+    {
+      "code": "A.8.30",
+      "name_de": "Ausgelagerte Entwicklung",
+      "description_de": "Die Organisation steuert, überwacht und überprüft die Tätigkeiten im Rahmen ausgelagerter Systementwicklung."
+    },
+    {
+      "code": "A.8.31",
+      "name_de": "Trennung von Entwicklungs-, Test- und Produktionsumgebungen",
+      "description_de": "Entwicklungs-, Test- und Produktionsumgebungen werden voneinander getrennt und jeweils abgesichert."
+    },
+    {
+      "code": "A.8.32",
+      "name_de": "Änderungsmanagement",
+      "description_de": "Änderungen an informationsverarbeitenden Einrichtungen und Informationssystemen unterliegen festgelegten Verfahren des Änderungsmanagements."
+    },
+    {
+      "code": "A.8.33",
+      "name_de": "Testdaten",
+      "description_de": "Testdaten werden sorgfältig ausgewählt, geschützt und verwaltet."
+    },
+    {
+      "code": "A.8.34",
+      "name_de": "Schutz von Informationssystemen während Audittests",
+      "description_de": "Audittests und andere Prüfaktivitäten an Systemen im Betrieb werden vorab geplant und abgestimmt."
+    }
+  ]
+}

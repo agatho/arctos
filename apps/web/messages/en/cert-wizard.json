@@ -47,5 +47,21 @@
     "stage_2": "Stage 2 Audit",
     "surveillance": "Surveillance Audit",
     "recertification": "Recertification"
+  },
+  "assessmentList": {
+    "noTargetDate": "No target date",
+    "newAssessment": "New assessment",
+    "notAvailable": "N/A",
+    "empty": "No readiness assessments yet. Start your certification journey."
+  },
+  "packageList": {
+    "newPackage": "New package",
+    "controlCount": "{count, plural, one {# control} other {# controls}}",
+    "empty": "No evidence packages yet"
+  },
+  "mockAuditList": {
+    "newMockAudit": "New mock audit",
+    "answered": "{answered}/{total} answered",
+    "empty": "No mock audits yet. Start preparing for your certification audit."
   }
 }

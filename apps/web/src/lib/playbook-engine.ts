@@ -1,6 +1,7 @@
 // Sprint 16: Playbook Engine — Core logic for activation, phase progression, role resolution
 
 import {
+  pgArray,
   db,
   playbookTemplate,
   playbookPhase,
@@ -54,12 +55,15 @@ export async function resolveRoleToUser(
 
   const mappedRoles = roleMapping[roleName] ?? ["admin"];
 
+  // [OP-462] "user" has no first_name/last_name; it keeps one display name in
+  // name. That name is returned as firstName and lastName stays NULL, so the
+  // ResolvedUser shape is unchanged.
   const result = await db.execute(sql`
-    SELECT u.id, u.first_name as "firstName", u.last_name as "lastName"
+    SELECT u.id, u.name as "firstName", NULL::text as "lastName"
     FROM "user" u
     INNER JOIN user_organization_role uor ON u.id = uor.user_id
     WHERE uor.org_id = ${orgId}
-      AND uor.role = ANY(${mappedRoles})
+      AND uor.role = ANY(${pgArray(mappedRoles, "user_role[]")})
       AND u.deleted_at IS NULL
     LIMIT 1
   `);
@@ -226,6 +230,16 @@ export async function activatePlaybook(
         channel: "both",
         entityType: "security_incident",
         entityId: incidentId,
+        // [OP-450] Resolved in the reader's language (app list).
+        templateData: {
+          bodyKey: "playbook_tasks_unassigned",
+          bodyParams: {
+            count: unassignedTasks.length,
+            taskList:
+              unassignedTasks.slice(0, 3).join(", ") +
+              (unassignedTasks.length > 3 ? "..." : ""),
+          },
+        },
       });
     }
   }

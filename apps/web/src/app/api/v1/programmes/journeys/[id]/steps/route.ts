@@ -67,12 +67,12 @@ export const GET = withErrorHandler(async function GET(
   return Response.json({ data: rows });
 });
 const createCustomStepSchema = z.object({
-  phaseId: z.string().uuid(),
+  phaseId: z.string().guid(),
   name: z.string().min(2).max(300),
   description: z.string().max(5000).optional(),
   isoClause: z.string().max(50).optional(),
   defaultOwnerRole: z.string().max(50).optional(),
-  ownerId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

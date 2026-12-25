@@ -86,6 +86,8 @@
   "builderTitle": "Vorlagen-Editor",
   "builderSubtitle": "Erstellen Sie eine benutzerdefinierte Berichtsvorlage",
   "preview": "Vorschau",
+  "previewNeedsName": "Geben Sie einen Namen ein, bevor Sie die Vorschau öffnen; die Vorschau speichert die Vorlage.",
+  "previewFailed": "Die Vorschau konnte nicht erstellt werden.",
   "saveTemplate": "Vorlage speichern",
   "sectionPalette": "Abschnitte",
   "branding": "Branding",
@@ -100,7 +102,7 @@
   "templateDescription": "Beschreibung",
   "templateDescriptionPlaceholder": "Kurze Beschreibung der Vorlage...",
   "moduleScope": "Modulbereich",
-  "addSectionHint": "Klicken Sie links auf einen Abschnitt, um ihn hinzuzufuegen",
+  "addSectionHint": "Klicken Sie links auf einen Abschnitt, um ihn hinzuzufügen",
   "dataSource": "Datenquelle",
   "selectDataSource": "Datenquelle wählen...",
   "sectionLabel": "Bezeichnung",
@@ -144,5 +146,457 @@
   "timeline": "Zeitverlauf",
   "threatCreated": "Bedrohung erstellt",
   "planMeasure": "Maßnahme planen",
-  "copyVariable": "Variable {variable} kopieren"
+  "copyVariable": "Variable {variable} kopieren",
+  "xbrlPage": {
+    "title": "XBRL/iXBRL-Tagging",
+    "subtitle": "Inline-XBRL-Markierung für regulatorische Einreichungen (ESEF, CSRD, SEC)",
+    "assignTag": "Tag zuweisen",
+    "kpi": {
+      "taxonomiesLoaded": "Taxonomien geladen",
+      "tagsAssigned": "Tags zugewiesen",
+      "openTags": "Offene Tags",
+      "validationStatus": "Validierungsstatus"
+    },
+    "taxonomyLabel": "Taxonomie:",
+    "allTaxonomies": "Alle Taxonomien",
+    "empty": {
+      "title": "Keine XBRL-Tags vorhanden",
+      "hint": "Weisen Sie Tags zu, um mit der iXBRL-Markierung zu beginnen."
+    },
+    "columns": {
+      "elementName": "Element-Name",
+      "labelDe": "Label (DE)",
+      "dataType": "Datentyp",
+      "periodType": "Periodentyp",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "tagStatus": {
+      "validated": "Validiert",
+      "assigned": "Zugewiesen",
+      "open": "Offen",
+      "faulty": "Fehlerhaft"
+    },
+    "validation": {
+      "passed": "Bestanden",
+      "failed": "Fehlgeschlagen",
+      "pending": "Ausstehend"
+    },
+    "form": {
+      "element": "Taxonomie-Element",
+      "value": "Wert",
+      "contextPeriod": "Kontextzeitraum",
+      "contextPeriodHint": "Stichtagselemente: JJJJ-MM-TT; Zeitraumelemente: JJJJ-MM-TT/JJJJ-MM-TT",
+      "unit": "Einheit",
+      "unitHint": "ISO-4217-Währung für Geldbeträge, z. B. EUR",
+      "decimals": "Dezimalstellen",
+      "contextEntity": "Kontext-Gesellschaft (LEI)"
+    },
+    "actions": {
+      "tag": "Wert auszeichnen",
+      "facts": "{count, plural, one {# Fakt} other {# Fakten}}"
+    },
+    "factStatus": {
+      "draft": "Entwurf",
+      "validated": "Validiert",
+      "final": "Final",
+      "rejected": "Abgelehnt"
+    },
+    "factAction": {
+      "validated": "Validieren",
+      "final": "Festschreiben",
+      "draft": "Zurück in den Entwurf",
+      "rejected": "Ablehnen"
+    },
+    "errors": {
+      "generic": "Der XBRL-Fakt konnte nicht gespeichert werden."
+    },
+    "periodTypes": {
+      "instant": "Stichtag",
+      "duration": "Zeitraum"
+    }
+  },
+  "esefPage": {
+    "title": "ESEF-Einreichung",
+    "subtitle": "European Single Electronic Format — Jahresfinanzberichte im iXBRL-Format",
+    "newFiling": "Neue Einreichung",
+    "empty": {
+      "title": "Keine ESEF-Einreichungen vorhanden",
+      "hint": "Erstellen Sie eine neue Einreichung im European Single Electronic Format."
+    },
+    "columns": {
+      "fiscalYear": "Geschäftsjahr",
+      "lei": "LEI",
+      "taxonomy": "Taxonomie",
+      "validationStatus": "Validierungsstatus",
+      "submittedAt": "Eingereicht am",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "validation": {
+      "passed": "Bestanden",
+      "failed": "Fehlgeschlagen ({count, plural, one {# Fehler} other {# Fehler}})",
+      "pending": "Ausstehend",
+      "warnings": "Bestanden mit {count, plural, one {# Warnung} other {# Warnungen}}"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "submitted": "Eingereicht",
+      "rejected": "Abgelehnt",
+      "inReview": "In Prüfung"
+    },
+    "filingType": {
+      "annual": "Jahresfinanzbericht",
+      "interim": "Halbjahresfinanzbericht",
+      "ad_hoc": "Ad-hoc"
+    },
+    "form": {
+      "filingType": "Art der Einreichung",
+      "leiHint": "20-stelliger Legal Entity Identifier nach ISO 17442",
+      "xhtml": "Berichtsdokument (XHTML mit Inline-XBRL)",
+      "xhtmlHint": "Fügen Sie den XHTML-Quelltext des Hauptdokuments des Berichtspakets ein.",
+      "filedTo": "Amtlich bestelltes System",
+      "filedToHint": "Wo der Bericht eingereicht wurde, z. B. das Unternehmensregister."
+    },
+    "actions": {
+      "validate": "Validieren",
+      "submitForReview": "Zur Prüfung einreichen",
+      "file": "Einreichung erfassen",
+      "reject": "Ablehnen",
+      "backToDraft": "Zurück in den Entwurf"
+    },
+    "dialogs": {
+      "editTitle": "ESEF-Einreichung bearbeiten",
+      "fileTitle": "Einreichung erfassen",
+      "issuesTitle": "Validierungsergebnis"
+    },
+    "issues": {
+      "ESEF_LEI_MISSING": "Der LEI des Emittenten fehlt.",
+      "ESEF_LEI_INVALID": "Der LEI des Emittenten besteht die Prüfziffernprüfung nach ISO 17442 nicht.",
+      "ESEF_TAXONOMY_MISSING": "Es ist keine ESEF-Taxonomieversion gesetzt.",
+      "ESEF_DOCUMENT_MISSING": "Das XHTML-Berichtsdokument fehlt.",
+      "ESEF_DOCUMENT_NOT_XHTML": "Das Dokument hat kein html-Wurzelelement.",
+      "ESEF_IXBRL_NAMESPACE": "Der Inline-XBRL-Namensraum ist nicht deklariert.",
+      "ESEF_IXBRL_HEADER": "Das Dokument hat kein ix:header-Element.",
+      "ESEF_IXBRL_NO_FACTS": "Das Dokument enthält keine ausgezeichneten Fakten.",
+      "ESEF_DOCUMENT_EXECUTABLE": "Das Dokument enthält ausführbaren Code, den ESEF verbietet.",
+      "ESEF_DOCUMENT_EXTERNAL_RESOURCE": "Das Dokument verweist auf externe Ressourcen.",
+      "ESEF_TAGGING_NONE_VALIDATED": "Für diese Einreichung gibt es noch keine validierten XBRL-Fakten."
+    },
+    "confirmDelete": "Diese ESEF-Einreichung löschen?",
+    "errors": {
+      "generic": "Die ESEF-Einreichung konnte nicht gespeichert werden."
+    }
+  },
+  "consolidationPage": {
+    "title": "Konzernkonsolidierung",
+    "subtitle": "Mehrstufige Konsolidierung für Konzernberichterstattung",
+    "createGroup": "Konsolidierungskreis erstellen",
+    "empty": {
+      "title": "Keine Konsolidierungskreise vorhanden",
+      "hint": "Erstellen Sie einen Konsolidierungskreis, um mit der Konzernberichterstattung zu beginnen."
+    },
+    "fields": {
+      "method": "Methode:",
+      "ownership": "Beteiligungsquote:",
+      "currency": "Währung:",
+      "entities": "Entitäten:"
+    },
+    "method": {
+      "full": "Vollkonsolidierung",
+      "equity": "Equity-Methode",
+      "proportional": "Quotenkonsolidierung",
+      "cost": "Anschaffungskostenmethode"
+    },
+    "status": {
+      "active": "Aktiv",
+      "archived": "Archiviert"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "method": "Konsolidierungsmethode",
+      "ownership": "Beteiligungsquote (%)",
+      "currency": "Konzernwährung (ISO 4217)",
+      "fiscalYearEnd": "Geschäftsjahresende",
+      "fiscalYearEndHint": "MM-TT, z. B. 12-31",
+      "scopeHint": "Die Gruppe umfasst die aktive Organisation und jede Tochtergesellschaft unter ihr in der Konzernhierarchie."
+    },
+    "actions": {
+      "open": "Buchungen und Summen",
+      "archive": "Archivieren",
+      "reactivate": "Reaktivieren",
+      "addEntry": "Buchung hinzufügen",
+      "post": "Buchen"
+    },
+    "detail": {
+      "entities": "Gesellschaften",
+      "entryCount": "{count, plural, one {# Buchung} other {# Buchungen}}",
+      "totals": "Konsolidierte Summen (gebuchte Einträge, EUR)",
+      "noTotals": "Noch keine gebuchten Einträge.",
+      "reported": "Gemeldet",
+      "adjustments": "Anpassungen",
+      "eliminations": "Eliminierungen",
+      "consolidated": "Konsolidiert",
+      "entries": "Buchungen",
+      "noEntries": "Noch keine Buchungen."
+    },
+    "entry": {
+      "entity": "Gesellschaft",
+      "period": "Berichtszeitraum",
+      "periodHint": "JJJJ, JJJJ-Qn, JJJJ-Hn oder JJJJ-MM",
+      "type": "Buchungsart",
+      "eliminationType": "Eliminierungsart",
+      "accountCode": "Kontonummer",
+      "accountName": "Kontobezeichnung",
+      "amount": "Betrag",
+      "currency": "Währung",
+      "fxRate": "Wechselkurs zu EUR",
+      "fxRateHint": "Erforderlich für einen Betrag, der nicht in EUR ist.",
+      "notes": "Anmerkungen",
+      "status": "Status"
+    },
+    "entryType": {
+      "reported": "Gemeldet",
+      "adjusted": "Anpassung",
+      "eliminated": "Eliminierung",
+      "reclassified": "Umgliederung"
+    },
+    "eliminationType": {
+      "intercompany": "Konzernintern",
+      "minority": "Minderheitsanteile",
+      "goodwill": "Geschäfts- oder Firmenwert",
+      "investment": "Beteiligung"
+    },
+    "entryStatus": {
+      "draft": "Entwurf",
+      "posted": "Gebucht"
+    },
+    "confirmDelete": "Diese Konsolidierungsgruppe löschen?",
+    "errors": {
+      "generic": "Die Änderung konnte nicht gespeichert werden."
+    }
+  },
+  "boardReportsPage": {
+    "title": "Vorstandsberichte",
+    "subtitle": "Berichte für Vorstand und Aufsichtsrat mit Live-Datenverknüpfung",
+    "createReport": "Bericht erstellen",
+    "empty": {
+      "title": "Keine Vorstandsberichte vorhanden",
+      "hint": "Erstellen Sie einen Bericht für Vorstand oder Aufsichtsrat."
+    },
+    "columns": {
+      "title": "Titel",
+      "type": "Typ",
+      "reportingPeriod": "Berichtszeitraum",
+      "sections": "Sektionen",
+      "status": "Status",
+      "presentedAt": "Vorgestellt am",
+      "actions": "Aktionen"
+    },
+    "type": {
+      "quarterly": "Quartalsbericht",
+      "annual": "Jahresbericht",
+      "ad_hoc": "Ad-hoc",
+      "event_driven": "Anlassbezogen"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "inReview": "In Prüfung",
+      "approved": "Genehmigt",
+      "presented": "Vorgelegt"
+    },
+    "form": {
+      "title": "Titel",
+      "reportType": "Berichtsart",
+      "reportingPeriod": "Berichtszeitraum",
+      "reportingPeriodHint": "JJJJ, JJJJ-Qn, JJJJ-Hn oder JJJJ-MM, z. B. 2026-Q3",
+      "sections": "Abschnitte",
+      "sectionsHint": "Beginnen Sie jeden Abschnitt mit einer Zeile „# Überschrift“; die Zeilen darunter sind sein Text.",
+      "presentedTo": "Vorgelegt bei (Gremium)",
+      "presentedAt": "Vorgelegt am"
+    },
+    "actions": {
+      "submit": "Zur Prüfung einreichen",
+      "backToDraft": "Zurück in den Entwurf",
+      "approve": "Genehmigen",
+      "present": "Als vorgelegt markieren"
+    },
+    "dialogs": {
+      "editTitle": "Vorstandsbericht bearbeiten",
+      "presentTitle": "Vorlage erfassen"
+    },
+    "confirmDelete": "Diesen Vorstandsbericht löschen?",
+    "errors": {
+      "generic": "Der Vorstandsbericht konnte nicht gespeichert werden."
+    }
+  },
+  "placeholdersPage": {
+    "title": "Daten-Platzhalter",
+    "subtitle": "Wiederverwendbare Datenpunkte für automatische Berichtsinhalte",
+    "refresh": "Aktualisieren",
+    "createPlaceholder": "Platzhalter erstellen",
+    "allCategories": "Alle Kategorien",
+    "count": "{count} Platzhalter",
+    "empty": {
+      "title": "Keine Platzhalter vorhanden",
+      "hint": "Erstellen Sie wiederverwendbare Datenpunkte für Ihre Berichte."
+    },
+    "columns": {
+      "token": "Token",
+      "label": "Label",
+      "category": "Kategorie",
+      "source": "Quelle",
+      "value": "Wert",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "status": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "error": "Fehler"
+    },
+    "category": {
+      "organization": "Organisation",
+      "risk": "Risiko",
+      "control": "Kontrollen",
+      "compliance": "Compliance",
+      "audit": "Audit",
+      "kpi": "KPI",
+      "date": "Datum",
+      "general": "Allgemein"
+    },
+    "form": {
+      "token": "Token",
+      "tokenHint": "Großbuchstaben, Ziffern und Unterstriche, z. B. RISKS_OPEN",
+      "label": "Bezeichnung",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "sourceType": "Quelle",
+      "staticValue": "Fester Text",
+      "orgField": "Feld der Organisation",
+      "countField": "Anzahl",
+      "formatPattern": "Datumsformat",
+      "quarterFormat": "Quartal (Q3 2026)"
+    },
+    "sourceType": {
+      "static": "Fester Text",
+      "organization_field": "Stammdaten der Organisation",
+      "entity_count": "Aktuelle Anzahl",
+      "current_date": "Aktuelles Datum"
+    },
+    "sourceField": {
+      "name": "Name",
+      "short_name": "Kurzname",
+      "legal_form": "Rechtsform",
+      "lei": "LEI",
+      "city": "Ort",
+      "country_code": "Ländercode",
+      "org_code": "Organisationskürzel",
+      "risks_total": "Risiken (alle)",
+      "risks_open": "Risiken (offen)",
+      "controls_total": "Kontrollen (alle)",
+      "controls_effective": "Kontrollen (wirksam)",
+      "findings_open": "Feststellungen (offen)",
+      "incidents_open": "Sicherheitsvorfälle (offen)"
+    },
+    "actions": {
+      "activate": "Aktivieren",
+      "deactivate": "Deaktivieren"
+    },
+    "dialogs": {
+      "editTitle": "Platzhalter bearbeiten"
+    },
+    "confirmDelete": "Diesen Platzhalter löschen?",
+    "errors": {
+      "generic": "Der Platzhalter konnte nicht gespeichert werden."
+    }
+  },
+  "narrativeBuilderPage": {
+    "title": "Narrative Builder",
+    "subtitle": "Textbausteine mit automatischen Datenverknüpfungen für Berichte",
+    "refresh": "Aktualisieren",
+    "createTemplate": "Template erstellen",
+    "empty": {
+      "title": "Keine Templates vorhanden",
+      "hint": "Erstellen Sie Ihr erstes Narrative-Template für automatisierte Berichte."
+    },
+    "language": {
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "version": "v{version}",
+    "moreTokens": "+{count} weitere",
+    "placeholderCount": "{count} Platzhalter",
+    "status": {
+      "draft": "Entwurf",
+      "archived": "Archiviert",
+      "published": "Veröffentlicht"
+    },
+    "category": {
+      "executive_summary": "Executive Summary",
+      "risk_section": "Risiko",
+      "control_section": "Kontrollen",
+      "compliance_section": "Compliance",
+      "audit_section": "Audit",
+      "general": "Allgemein"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "language": "Sprache",
+      "content": "Text",
+      "contentHint": "Datenplatzhalter als '{{'TOKEN'}}' einbetten, z. B. '{{'RISKS_OPEN'}}'. Vor der Veröffentlichung braucht jedes Token einen aktiven Platzhalter."
+    },
+    "transition": {
+      "draft_published": "Veröffentlichen",
+      "published_draft": "Überarbeiten (neue Version)",
+      "published_archived": "Archivieren",
+      "archived_draft": "Wieder öffnen"
+    },
+    "actions": {
+      "renderings": "Ausgaben",
+      "render": "Mit aktuellen Werten erzeugen",
+      "approve": "Text freigeben",
+      "publishText": "Text veröffentlichen"
+    },
+    "dialogs": {
+      "editTitle": "Vorlage bearbeiten"
+    },
+    "confirmDelete": "Diese Vorlage löschen?",
+    "noRenderings": "Aus dieser Vorlage wurde noch nichts erzeugt.",
+    "instanceStatus": {
+      "draft": "Entwurf",
+      "rendered": "Erzeugt",
+      "approved": "Freigegeben",
+      "published": "Veröffentlicht"
+    },
+    "errors": {
+      "generic": "Die Vorlage konnte nicht gespeichert werden."
+    }
+  },
+  "trendNewCount": "{count} neu",
+  "trendMitigatedCount": "{count} gemindert",
+  "sectionTypes": {
+    "title": "Titel",
+    "text": "Text",
+    "table": "Tabelle",
+    "chart": "Diagramm",
+    "kpi": "KPI-Karte",
+    "page_break": "Seitenumbruch"
+  },
+  "confidentialityLevels": {
+    "confidential": "Vertraulich",
+    "internal": "Intern",
+    "public": "Öffentlich"
+  },
+  "moduleScopes": {
+    "audit": "Audit"
+  },
+  "chartTypes": {
+    "bar": "Balken",
+    "line": "Linie",
+    "donut": "Ring"
+  }
 }

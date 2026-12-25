@@ -1,5 +1,5 @@
 {
-  "_comment": "Bestandsliste der i18n-Schluessel je Namespace und Sprache. Von scripts/i18n-key-inventory.mjs geprueft. Wachsen darf frei; jede Absenkung verlangt --reason und wird in _history festgehalten. Grund: eine symmetrische Loeschung in DE UND EN ist fuer audit-i18n-coverage.mjs unsichtbar und senkt --max-unused sogar.",
+  "_comment": "Inventory of the i18n keys per namespace and language. Checked by scripts/i18n-key-inventory.mjs. Growth is free; every lowering requires --reason and is recorded in _history. Reason: a symmetric deletion in DE AND EN is invisible to audit-i18n-coverage.mjs and even lowers --max-unused.",
   "_updatedAt": "2026-09-09",
   "_history": [],
   "namespaces": {

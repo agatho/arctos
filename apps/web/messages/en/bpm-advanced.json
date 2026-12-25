@@ -4,7 +4,10 @@
     "title": "Process Mining",
     "import": "Import Event Log",
     "eventLog": "Event Log",
-    "format": { "csv": "CSV", "xes": "XES (IEEE Standard)" },
+    "format": {
+      "csv": "CSV",
+      "xes": "XES (IEEE Standard)"
+    },
     "status": {
       "importing": "Importing...",
       "ready": "Ready",
@@ -20,7 +23,26 @@
     "precisionIssues": "Precision Issues",
     "suggestions": "BPMN Update Suggestions",
     "acceptSuggestion": "Accept",
-    "rejectSuggestion": "Reject"
+    "rejectSuggestion": "Reject",
+    "subtitle": "Import an event log (case, activity, timestamp per row) and see how the process actually runs: variants, throughput, hand-over waiting times and rework.",
+    "loadFailed": "Event logs could not be loaded.",
+    "empty": "No event logs imported yet.",
+    "hours": "{value} h",
+    "counts": "{events} events, {cases} cases, {activities} activities",
+    "throughput": "Throughput per case: average {average}, median {median}, longest {max}.",
+    "variants": "Most frequent variants",
+    "reworkCases": "{activity} repeated in {cases} cases",
+    "edge": "Hand-over",
+    "frequency": "Count",
+    "averageWait": "Average wait",
+    "importName": "Name of the import",
+    "caseColumn": "Case column",
+    "activityColumn": "Activity column",
+    "timestampColumn": "Timestamp column",
+    "csv": "Event log (CSV with header row, comma or semicolon)",
+    "csvExample": "case_id,activity,timestamp\n1001,Order received,2026-10-01T08:00:00Z",
+    "importRefused": "The log was not imported.",
+    "importFailed": "The log could not be imported."
   },
   "kpi": {
     "title": "Process KPIs",
@@ -34,13 +56,36 @@
       "compliance_rate": "Compliance Rate",
       "custom": "Custom"
     },
-    "dataSource": { "manual": "Manual", "mining": "Mining Data", "api": "API" },
+    "dataSource": {
+      "manual": "Manual",
+      "mining": "Mining Data",
+      "api": "API"
+    },
     "target": "Target",
     "actual": "Actual",
-    "status": { "green": "On Target", "yellow": "Warning", "red": "Critical" },
+    "status": {
+      "green": "On Target",
+      "yellow": "Warning",
+      "red": "Critical"
+    },
     "dashboard": "KPI Dashboard",
     "alerts": "Active Alerts",
-    "trend": "Trend"
+    "trend": "Trend",
+    "description": "Every active KPI with its process and its latest measured value. KPIs are defined per process.",
+    "loadFailed": "The KPIs could not be loaded.",
+    "empty": "No active KPIs yet.",
+    "toProcesses": "Go to processes",
+    "process": "Process",
+    "period": "Period",
+    "statusLabel": "Status",
+    "notMeasured": "not measured yet",
+    "recordTitle": "Record a measurement",
+    "chooseKpi": "Choose a KPI",
+    "periodStart": "Start",
+    "periodEnd": "End",
+    "record": "Record",
+    "recorded": "Measurement recorded.",
+    "recordFailed": "The measurement could not be recorded."
   },
   "maturity": {
     "title": "Process Maturity Assessment",
@@ -63,7 +108,16 @@
     "targetLevel": "Target Level",
     "gapActions": "Improvement Actions",
     "dashboard": "Maturity Dashboard",
-    "roadmap": "Improvement Roadmap"
+    "roadmap": "Improvement Roadmap",
+    "subtitle": "Latest maturity level of every process, and a self-assessment with the questionnaire: a dimension reaches a level when every question of that level and below is met.",
+    "noneYet": "No process has been assessed yet.",
+    "process": "Process",
+    "assessed": "Assessed",
+    "choose": "Choose",
+    "save": "Save assessment",
+    "saved": "Saved. Overall level: {level}.",
+    "failed": "The assessment could not be saved.",
+    "levelShort": "level {level}"
   },
   "vsm": {
     "title": "Value Stream Mapping",
@@ -84,7 +138,24 @@
       "extra_processing": "Extra Processing"
     },
     "comparison": "Current vs. Future Comparison",
-    "export": "Export VSM"
+    "export": "Export VSM",
+    "subtitle": "Value stream maps of a process: per step the processing time and the waiting time before it. Lead time, value-add time and value-add ratio follow from the steps; waiting time tagged with a lean waste type makes up the waste analysis.",
+    "loadFailed": "Value stream maps could not be loaded.",
+    "empty": "No value stream maps yet.",
+    "map": "Map",
+    "process": "Process",
+    "minutes": "{value} min",
+    "step": "Step",
+    "cycleTime": "Processing time (min)",
+    "waitTime": "Waiting time (min)",
+    "create": "Record value stream map",
+    "chooseProcess": "Choose a process",
+    "mapType": "State",
+    "mapTitle": "Title",
+    "wasteType": "Waste type of the waiting time",
+    "addStep": "Add step",
+    "removeStep": "Remove",
+    "createFailed": "The value stream map could not be saved."
   },
   "templates": {
     "title": "Process Template Library",
@@ -104,6 +175,185 @@
       "simple": "Simple",
       "moderate": "Moderate",
       "complex": "Complex"
+    },
+    "subtitle": "Ready-made processes with a BPMN model and typical KPIs, risks and controls. Adopting one creates a draft process of your organisation that you then adapt and release.",
+    "loadFailed": "Templates could not be loaded.",
+    "empty": "No templates available.",
+    "typicalKpis": "Typical KPIs",
+    "adoptFailed": "The template could not be adopted.",
+    "openProcess": "Open the new process"
+  },
+  "processSignOffTab": {
+    "title": "Sign-off Hash Chain",
+    "chainIntact": "Chain intact · {count, plural, one {# signature} other {# signatures}}",
+    "chainBroken": "Chain integrity check failed",
+    "signOff": "Sign-off",
+    "dialogTitle": "Record sign-off",
+    "asRole": "As role",
+    "signOffType": "Sign-off type",
+    "comments": "Comments",
+    "record": "Record",
+    "recorded": "Sign-off recorded",
+    "failed": "Sign-off failed",
+    "empty": "No sign-offs yet.",
+    "chainHash": "chain: {hash}…",
+    "roles": {
+      "process_owner": "Process Owner",
+      "quality_manager": "Quality Manager",
+      "compliance_officer": "Compliance Officer",
+      "risk_manager": "Risk Manager",
+      "ciso": "CISO",
+      "dpo": "DPO",
+      "auditor": "Auditor",
+      "admin": "Admin"
+    },
+    "types": {
+      "review": "Review",
+      "approval": "Approval",
+      "publish": "Publish",
+      "retire": "Retire"
+    }
+  },
+  "bpmDashboardKpis": {
+    "totalProcesses": "Total processes",
+    "published": "Published",
+    "inReview": "In review",
+    "pendingApproval": "Pending approval",
+    "criticalProcesses": "Critical processes",
+    "withCriticalRisk": "≥1 critical risk",
+    "overdueReview": "Overdue review",
+    "frameworkMapped": "Framework mapped",
+    "openFindings": "Open findings",
+    "dpiaRequired": "DPIA required"
+  },
+  "processControlsTab": {
+    "loadFailed": "The controls could not be loaded.",
+    "bulkLinkFailed": "Bulk-link failed",
+    "linked": "Linked {count, plural, one {# control} other {# controls}}",
+    "linkedWithDuplicates": "Linked {count, plural, one {# control} other {# controls}} ({duplicates} duplicate)",
+    "unlinked": "Control unlinked",
+    "unlinkFailed": "Unlink failed",
+    "unlink": "Unlink control",
+    "coverageTitle": "Coverage",
+    "coverage": "Coverage",
+    "activitiesWithoutControl": "Activities w/o Control",
+    "totalControls": "Total Controls",
+    "effectiveness": "Effectiveness",
+    "linkedTitle": "Linked Controls",
+    "linkedCount": "{count, plural, one {# control} other {# controls}} at process level",
+    "linkControls": "Link Controls",
+    "dialogTitle": "Link controls to this process",
+    "searchPlaceholder": "Search controls…",
+    "noneFound": "No controls found.",
+    "linkSelected": "Link {count, plural, one {# control} other {# controls}}",
+    "empty": "No controls linked yet.",
+    "status": {
+      "effective": "effective",
+      "implemented": "implemented",
+      "designed": "designed",
+      "ineffective": "ineffective",
+      "retired": "retired"
+    }
+  },
+  "processComplianceTab": {
+    "title": "Compliance Framework Coverage",
+    "summary": "{mappings, plural, one {# mapping} other {# mappings}} across {frameworks, plural, one {# framework} other {# frameworks}}",
+    "suggest": "AI Suggest",
+    "suggestFailed": "AI suggestion failed",
+    "mapped": "Mapped {framework} · {entry}",
+    "mappingFailed": "Mapping failed",
+    "removed": "Mapping removed",
+    "removeFailed": "Remove failed",
+    "remove": "Remove mapping",
+    "empty": "No framework mappings yet. Use AI Suggest to bootstrap.",
+    "unresolved": "unresolved",
+    "suggestionsTitle": "AI Suggestions",
+    "suggestionsDescription": "Review and accept the relevant mappings.",
+    "accept": "Accept",
+    "strength": {
+      "covers": "covers",
+      "partial": "partial",
+      "references": "references"
+    }
+  },
+  "processAuditTrailTab": {
+    "title": "Audit Trail",
+    "description": "{count, plural, one {# entry} other {# entries}} incl. sign-off hash anchors",
+    "empty": "No entries.",
+    "actions": {
+      "insert": "insert",
+      "update": "update",
+      "delete": "delete"
+    },
+    "entityTypes": {
+      "process": "Process",
+      "process_version": "Version",
+      "process_step": "Step",
+      "process_sign_off": "Sign-off",
+      "process_risk": "Risk link",
+      "process_step_risk": "Step-Risk link",
+      "process_control": "Control link",
+      "process_step_control": "Step-Control link",
+      "process_document": "Document link",
+      "process_asset": "Asset link",
+      "process_ropa_profile": "ROPA",
+      "process_framework_mapping": "Framework mapping"
+    }
+  },
+  "processDocumentDropzone": {
+    "attached": "Attached {count, plural, one {# document} other {# documents}}",
+    "attachedWithDuplicates": "Attached {count, plural, one {# document} other {# documents}} ({duplicates} duplicate)",
+    "attachFailed": "Attach failed",
+    "uploadedAndAttached": "Uploaded + attached {count, plural, one {# document} other {# documents}}",
+    "noneUploaded": "No documents uploaded",
+    "dropFailed": "Drop failed",
+    "uploading": "Uploading…",
+    "hint": "Drop documents here to attach"
+  },
+  "processBiaTab": {
+    "empty": "This process is not yet scored in any BIA.",
+    "startBia": "Start a BIA →",
+    "criticalBanner": "This process is flagged as <strong>critical</strong> in at least one BIA. Ensure NIS2/DORA downstream dashboards are reviewed.",
+    "assessed": "Assessed {date}",
+    "days": "{value}d",
+    "hours": "{value}h",
+    "mtpd": "MTPD",
+    "rto": "RTO",
+    "rpo": "RPO",
+    "priority": "Priority",
+    "reputation": "Reputation",
+    "operational": "Operational",
+    "financial": "Financial",
+    "safety": "Safety",
+    "impact24h": "Impact @24h:",
+    "impact72h": "Impact @72h:",
+    "scoreLabel": "{label}:",
+    "score": "{value}/5"
+  },
+  "processComplianceProfileSwitcher": {
+    "updateFailed": "Update failed",
+    "profileChanged": "Profile: {profile}",
+    "profiles": {
+      "standard": "Standard",
+      "gdpr_ropa": "GDPR ROPA",
+      "iso_22301_bia": "ISO 22301 BIA",
+      "nis2_critical": "NIS2 Critical",
+      "iso_9001_quality": "ISO 9001 Quality",
+      "dora_critical_ict": "DORA Critical ICT"
+    }
+  },
+  "processFindingsTab": {
+    "empty": "No findings tied to this process.",
+    "open": "Open findings ({count})",
+    "allClear": "All clear.",
+    "closed": "Closed / remediated ({count})",
+    "via": "via",
+    "due": "due {date}",
+    "linkVia": {
+      "direct_process": "process",
+      "direct_step": "process step",
+      "indirect_control": "linked control",
+      "unknown": "unknown"
     }
   }
 }

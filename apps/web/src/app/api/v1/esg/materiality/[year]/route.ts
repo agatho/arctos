@@ -1,6 +1,7 @@
 import { db, esgMaterialityAssessment, esgMaterialityTopic } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and } from "drizzle-orm";
+import { z } from "zod";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -45,6 +46,21 @@ export const GET = withErrorHandler(async function GET(
 
   return Response.json({ data: { ...assessment, topics } });
 });
+// [OP-536] Status transitions of an assessment. `completed` is reached only
+// through PUT /esg/materiality/[year]/finalize, which computes the topic
+// scores from the votes first; this route used to accept any of the three
+// values from any state, so a draft could be marked completed with no
+// scores, and a completed assessment reopened.
+const MATERIALITY_TRANSITIONS: Record<string, readonly string[]> = {
+  draft: ["in_progress"],
+  in_progress: ["draft"],
+  completed: [],
+};
+
+const updateStatusSchema = z.object({
+  status: z.enum(["draft", "in_progress"]),
+});
+
 // PUT /api/v1/esg/materiality/[year] — Update assessment status
 export const PUT = withErrorHandler(async function PUT(
   req: Request,
@@ -67,10 +83,7 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json({ error: "Invalid year" }, { status: 400 });
   }
 
-  const { z } = await import("zod");
-  const parsed = z
-    .object({ status: z.enum(["draft", "in_progress", "completed"]) })
-    .safeParse(await req.json());
+  const parsed = updateStatusSchema.safeParse(await req.json());
   if (!parsed.success) {
     return Response.json(
       { error: "Validation failed", details: parsed.error.flatten() },
@@ -79,26 +92,48 @@ export const PUT = withErrorHandler(async function PUT(
   }
   const { status } = parsed.data;
 
+  const [current] = await db
+    .select({
+      id: esgMaterialityAssessment.id,
+      status: esgMaterialityAssessment.status,
+    })
+    .from(esgMaterialityAssessment)
+    .where(
+      and(
+        eq(esgMaterialityAssessment.orgId, ctx.orgId),
+        eq(esgMaterialityAssessment.reportingYear, reportingYear),
+      ),
+    );
+  if (!current) {
+    return Response.json({ error: "Assessment not found" }, { status: 404 });
+  }
+
+  const allowed = MATERIALITY_TRANSITIONS[current.status] ?? [];
+  if (!allowed.includes(status)) {
+    return Response.json(
+      {
+        error: `Invalid status transition from '${current.status}' to '${status}'. Allowed: ${allowed.join(", ")}`,
+      },
+      { status: 422 },
+    );
+  }
+
   const updated = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
       .update(esgMaterialityAssessment)
       .set({
         status,
         startedAt: status === "in_progress" ? new Date() : undefined,
-        completedAt: status === "completed" ? new Date() : undefined,
+        updatedAt: new Date(),
       })
       .where(
         and(
+          eq(esgMaterialityAssessment.id, current.id),
           eq(esgMaterialityAssessment.orgId, ctx.orgId),
-          eq(esgMaterialityAssessment.reportingYear, reportingYear),
         ),
       )
       .returning();
-
-    if (!row) {
-      return null;
-    }
-    return row;
+    return row ?? null;
   });
 
   if (!updated) {

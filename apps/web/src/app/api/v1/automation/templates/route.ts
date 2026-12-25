@@ -14,10 +14,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const { page, limit, offset, searchParams } = paginate(req);
 
-  const query = automationTemplateQuerySchema.safeParse({
+  // [OP-176] An invalid filter is a 422 (problem+json from withErrorHandler),
+  // not a silently unfiltered list: `.parse` instead of an unchecked
+  // `safeParse`.
+  const query = automationTemplateQuerySchema.parse({
     category: searchParams.get("category") ?? undefined,
-    page,
-    limit,
   });
 
   // Templates visible: built-in (org_id IS NULL) + org-specific
@@ -28,8 +29,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     ),
   ];
 
-  if (query.success && query.data.category) {
-    conditions.push(eq(automationRuleTemplate.category, query.data.category));
+  if (query.category) {
+    conditions.push(eq(automationRuleTemplate.category, query.category));
   }
 
   const rows = await db

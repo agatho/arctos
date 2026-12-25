@@ -1,16 +1,18 @@
 // POST /api/v1/dpms/breaches/[id]/transition
 //
-// Sprint 3.4: Breach-Status-Transitions mit 4 Gates (G9-G12).
+// Sprint 3.4: breach status transitions with 4 gates (G9-G12).
 
 import { db, dataBreach } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import {
+  breachClosureNeedsReason,
   validateBreachTransition,
   type BreachSnapshot,
   type BreachStatus,
 } from "@grc/shared";
 import { and, eq } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
+import { apiError } from "@/lib/route-responses";
 import { z } from "zod";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -29,6 +31,8 @@ const bodySchema = z.object({
     "closed",
   ]),
   reason: z.string().max(2000).optional(),
+  // [OP-523] Required for assessing -> closed (Art. 33(5) GDPR).
+  closureReason: z.string().max(5000).optional(),
 });
 
 export const POST = withErrorHandler(async function POST(
@@ -59,6 +63,21 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Data breach not found" }, { status: 404 });
   }
 
+  // [OP-523] Closing straight from the assessment documents the reasoning
+  // (Art. 33(5) GDPR); without it the move is refused.
+  const closureReason = parsed.data.closureReason?.trim() ?? "";
+  const needsReason = breachClosureNeedsReason(
+    row.status,
+    parsed.data.targetStatus,
+  );
+  if (needsReason && closureReason === "") {
+    return apiError(
+      422,
+      "breach_closure_reason_required",
+      "Closing a breach from the assessment needs a written reason",
+    );
+  }
+
   const snapshot: BreachSnapshot = {
     status: row.status,
     title: row.title,
@@ -73,6 +92,7 @@ export const POST = withErrorHandler(async function POST(
     estimatedRecordsAffected: row.estimatedRecordsAffected,
     containmentMeasures: row.containmentMeasures,
     remediationMeasures: row.remediationMeasures,
+    closureReason: needsReason ? closureReason : row.closureReason,
   };
 
   const validation = validateBreachTransition({
@@ -103,6 +123,12 @@ export const POST = withErrorHandler(async function POST(
     }
     if (parsed.data.targetStatus === "notifying_individuals") {
       updates.individualsNotifiedAt = new Date();
+    }
+    if (parsed.data.targetStatus === "closed") {
+      updates.closedAt = new Date();
+    }
+    if (needsReason) {
+      updates.closureReason = closureReason;
     }
     const [updated] = await tx
       .update(dataBreach)

@@ -1,0 +1,230 @@
+{
+  "source": "cobit_2019",
+  "entries": [
+    {
+      "code": "EDM",
+      "name_de": "Evaluieren, Vorgeben und Überwachen",
+      "description_de": "Governance-Domäne, in der Anforderungen, Rahmenbedingungen und Optionen der Anspruchsgruppen bewertet, über Priorisierung und Entscheidungen die Richtung vorgegeben sowie Leistung und Regelkonformität überwacht werden."
+    },
+    {
+      "code": "EDM01",
+      "name_de": "Sichergestellte Festlegung und Pflege des Governance-Rahmenwerks",
+      "description_de": "Ermittelt und beschreibt die Anforderungen an die Governance der Unternehmens-IT und sorgt dafür, dass die dafür nötigen Governance-Enabler eingerichtet und gepflegt werden."
+    },
+    {
+      "code": "EDM02",
+      "name_de": "Sichergestellte Nutzenrealisierung",
+      "description_de": "Zielt darauf ab, dass Investitionen in IT über Geschäftsprozesse, IT-Services und IT-Assets einen möglichst hohen Wertbeitrag für das Unternehmen bei vertretbaren Kosten erbringen."
+    },
+    {
+      "code": "EDM03",
+      "name_de": "Sichergestellte Risikooptimierung",
+      "description_de": "Sorgt dafür, dass Risikobereitschaft und Risikotoleranz des Unternehmens verstanden, formuliert und kommuniziert werden und IT-bezogene Risiken für den Unternehmenswert erkannt und gesteuert werden."
+    },
+    {
+      "code": "EDM04",
+      "name_de": "Sichergestellte Ressourcenoptimierung",
+      "description_de": "Stellt sicher, dass ausreichende IT-bezogene Ressourcen (Menschen, Prozesse und Technologie) verfügbar sind, um die Unternehmensziele wirksam und kostenoptimal zu unterstützen."
+    },
+    {
+      "code": "EDM05",
+      "name_de": "Sichergestellte Einbindung der Anspruchsgruppen",
+      "description_de": "Sorgt für eine transparente Messung und Berichterstattung zu Leistung und Regelkonformität der Unternehmens-IT, wobei die Anspruchsgruppen Ziele, Kennzahlen und erforderliche Abhilfemaßnahmen freigeben."
+    },
+    {
+      "code": "APO",
+      "name_de": "Ausrichten, Planen und Organisieren",
+      "description_de": "Management-Domäne zur übergreifenden Organisation, Strategie und zu den unterstützenden Tätigkeiten der IT."
+    },
+    {
+      "code": "APO01",
+      "name_de": "Gesteuertes I&T-Management-Rahmenwerk",
+      "description_de": "Klärt und pflegt Governance und Management der Unternehmens-IT und richtet Mechanismen und Befugnisse ein, mit denen Informationen und die IT-Nutzung im Unternehmen gesteuert werden."
+    },
+    {
+      "code": "APO02",
+      "name_de": "Gesteuerte Strategie",
+      "description_de": "Schafft ein Gesamtbild des heutigen Geschäfts- und IT-Umfelds, der künftigen Ausrichtung und der Initiativen, die für den Übergang in den angestrebten Zielzustand erforderlich sind."
+    },
+    {
+      "code": "APO03",
+      "name_de": "Gesteuerte Unternehmensarchitektur",
+      "description_de": "Baut eine gemeinsame Architektur aus Geschäftsprozess-, Informations-, Daten-, Anwendungs- und Technologieschicht auf, um Unternehmens- und IT-Strategie wirksam und wirtschaftlich umzusetzen."
+    },
+    {
+      "code": "APO04",
+      "name_de": "Gesteuerte Innovation",
+      "description_de": "Nutzt technologische Entwicklungen der IT, um Wettbewerbsvorteile, geschäftliche Innovation sowie eine höhere Wirksamkeit und Effizienz des Betriebs zu erreichen."
+    },
+    {
+      "code": "APO05",
+      "name_de": "Gesteuertes Portfolio",
+      "description_de": "Setzt die strategische Investitionsausrichtung im Einklang mit der Vision der Unternehmensarchitektur und den angestrebten Eigenschaften des Investitions- und Serviceportfolios um."
+    },
+    {
+      "code": "APO06",
+      "name_de": "Gesteuertes Budget und Kosten",
+      "description_de": "Steuert die IT-bezogenen Finanzaktivitäten in Fachbereichen und IT, einschließlich Budget-, Kosten- und Nutzenmanagement sowie der Priorisierung von Ausgaben über eine formale Budgetplanung."
+    },
+    {
+      "code": "APO07",
+      "name_de": "Gesteuerte Personalressourcen",
+      "description_de": "Bietet einen strukturierten Ansatz für eine optimale Aufstellung, Stellenbesetzung, Entscheidungsbefugnisse und Kompetenzen der Mitarbeitenden."
+    },
+    {
+      "code": "APO08",
+      "name_de": "Gesteuerte Beziehungen",
+      "description_de": "Gestaltet die Beziehung zwischen Fachbereichen und IT formalisiert und transparent, damit beide auf das gemeinsame Ziel erfolgreicher Unternehmensergebnisse hinarbeiten."
+    },
+    {
+      "code": "APO09",
+      "name_de": "Gesteuerte Servicevereinbarungen",
+      "description_de": "Richtet IT-gestützte Services und Service-Level an den Bedürfnissen und Erwartungen des Unternehmens aus – von Identifikation und Spezifikation über Gestaltung, Veröffentlichung und Vereinbarung bis zur Überwachung."
+    },
+    {
+      "code": "APO10",
+      "name_de": "Gesteuerte Lieferanten",
+      "description_de": "Steuert IT-bezogene Leistungen aller Arten von Lieferanten entsprechend den Unternehmensanforderungen, einschließlich Auswahl, Beziehungs- und Vertragsmanagement sowie Überprüfung und Überwachung der Lieferantenleistung."
+    },
+    {
+      "code": "APO11",
+      "name_de": "Gesteuerte Qualität",
+      "description_de": "Legt Qualitätsanforderungen an Prozesse, Verfahren und die zugehörigen Ergebnisse fest und kommuniziert sie; Qualitätskennzahlen werden überwacht, erhoben und ausgewertet, um die Qualität fortlaufend zu verbessern."
+    },
+    {
+      "code": "APO12",
+      "name_de": "Gesteuertes Risiko",
+      "description_de": "Erkennt, bewertet und reduziert IT-bezogene Risiken fortlaufend innerhalb der von der Unternehmensleitung festgelegten Toleranzgrenzen."
+    },
+    {
+      "code": "APO13",
+      "name_de": "Gesteuerte Sicherheit",
+      "description_de": "Legt ein Managementsystem für Informationssicherheit fest, betreibt es und überwacht es."
+    },
+    {
+      "code": "APO14",
+      "name_de": "Gesteuerte Daten",
+      "description_de": "Erreicht und erhält ein wirksames Management der kritischen Datenbestände, die für die Unternehmensziele benötigt werden."
+    },
+    {
+      "code": "BAI",
+      "name_de": "Aufbauen, Beschaffen und Implementieren",
+      "description_de": "Management-Domäne zur Festlegung, Beschaffung und Einführung von IT-Lösungen und zu deren Integration in die Geschäftsprozesse."
+    },
+    {
+      "code": "BAI01",
+      "name_de": "Gesteuerte Programme",
+      "description_de": "Steuert alle Programme aus dem Investitionsportfolio abgestimmt auf die Unternehmensstrategie und koordiniert nach dem einheitlichen Vorgehen für das Programmmanagement."
+    },
+    {
+      "code": "BAI02",
+      "name_de": "Gesteuerte Anforderungsdefinition",
+      "description_de": "Ermittelt Lösungen und analysiert Anforderungen vor Beschaffung oder Entwicklung, damit sie mit den strategischen Anforderungen an Geschäftsprozesse, Anwendungen, Informationen und Technologiearchitektur übereinstimmen."
+    },
+    {
+      "code": "BAI03",
+      "name_de": "Gesteuerte Identifikation und Entwicklung von Lösungen",
+      "description_de": "Baut identifizierte Lösungen entsprechend den Unternehmensanforderungen auf und pflegt sie, einschließlich Design, Entwicklung, Beschaffung und Zusammenarbeit mit Lieferanten."
+    },
+    {
+      "code": "BAI04",
+      "name_de": "Gesteuerte Verfügbarkeit und Kapazität",
+      "description_de": "Bringt den heutigen und künftigen Bedarf an Verfügbarkeit, Leistung und Kapazität mit einer kosteneffizienten Leistungserbringung in Einklang."
+    },
+    {
+      "code": "BAI05",
+      "name_de": "Gesteuerter organisatorischer Wandel",
+      "description_de": "Erhöht die Wahrscheinlichkeit, nachhaltige organisatorische Veränderungen zügig und risikoarm umzusetzen, und betrachtet dabei den gesamten Lebenszyklus der Veränderung und alle betroffenen Anspruchsgruppen."
+    },
+    {
+      "code": "BAI06",
+      "name_de": "Gesteuerte IT-Änderungen",
+      "description_de": "Steuert alle Änderungen kontrolliert, einschließlich Standardänderungen und Notfallwartung an Geschäftsprozessen, Anwendungen und Infrastruktur."
+    },
+    {
+      "code": "BAI07",
+      "name_de": "Gesteuerte Abnahme und Überführung von IT-Änderungen",
+      "description_de": "Nimmt neue Lösungen formal ab und überführt sie in den Betrieb – mit Einführungsplanung, System- und Datenmigration, Abnahmetests, Kommunikation, Release-Vorbereitung, Produktivsetzung, Nachbetreuung und abschließender Nachbetrachtung."
+    },
+    {
+      "code": "BAI08",
+      "name_de": "Gesteuertes Wissen",
+      "description_de": "Hält relevantes, aktuelles, geprüftes und verlässliches Wissen verfügbar, das alle Prozessaktivitäten und Entscheidungen unterstützt."
+    },
+    {
+      "code": "BAI09",
+      "name_de": "Gesteuerte Assets",
+      "description_de": "Steuert IT-Assets über ihren gesamten Lebenszyklus, damit sie kostenoptimal Nutzen stiften, betriebsfähig bleiben, erfasst und physisch geschützt sind und für die Servicefähigkeit kritische Assets zuverlässig verfügbar sind."
+    },
+    {
+      "code": "BAI10",
+      "name_de": "Gesteuerte Konfiguration",
+      "description_de": "Beschreibt die zentralen Ressourcen und Fähigkeiten für IT-gestützte Services und deren Beziehungen und hält sie aktuell – durch Erfassung von Konfigurationsdaten, Baselines, Prüfung der Konfigurationsdaten und Pflege des Konfigurationsverzeichnisses."
+    },
+    {
+      "code": "BAI11",
+      "name_de": "Gesteuerte Projekte",
+      "description_de": "Steuert alle im Unternehmen gestarteten Projekte abgestimmt auf die Unternehmensstrategie und koordiniert nach dem einheitlichen Vorgehen für das Projektmanagement."
+    },
+    {
+      "code": "DSS",
+      "name_de": "Bereitstellen, Betreiben und Unterstützen",
+      "description_de": "Management-Domäne zur betrieblichen Bereitstellung und Unterstützung von IT-Services einschließlich der Sicherheit."
+    },
+    {
+      "code": "DSS01",
+      "name_de": "Gesteuerter Betrieb",
+      "description_de": "Koordiniert und führt die betrieblichen Tätigkeiten und Verfahren für interne und ausgelagerte IT-Services durch, einschließlich festgelegter Standardbetriebsverfahren und der nötigen Überwachung."
+    },
+    {
+      "code": "DSS02",
+      "name_de": "Gesteuerte Serviceanfragen und Störungen",
+      "description_de": "Reagiert zeitnah und wirksam auf Anfragen von Nutzern und behebt Störungen aller Art: Der Normalbetrieb wird wiederhergestellt, Anfragen werden erfasst und erfüllt, Störungen erfasst, untersucht, diagnostiziert, eskaliert und gelöst."
+    },
+    {
+      "code": "DSS03",
+      "name_de": "Gesteuerte Probleme",
+      "description_de": "Erkennt und klassifiziert Probleme und ihre Ursachen, behebt sie rechtzeitig, um wiederkehrende Störungen zu vermeiden, und leitet Verbesserungsvorschläge ab."
+    },
+    {
+      "code": "DSS04",
+      "name_de": "Gesteuerte Kontinuität",
+      "description_de": "Erstellt und pflegt einen Plan, mit dem Fachbereiche und IT auf Vorfälle und Unterbrechungen reagieren, kritische Geschäftsprozesse und benötigte IT-Services fortführen und die Verfügbarkeit von Informationen auf einem vertretbaren Niveau halten."
+    },
+    {
+      "code": "DSS05",
+      "name_de": "Gesteuerte Sicherheitsdienste",
+      "description_de": "Schützt Unternehmensinformationen gemäß Sicherheitsrichtlinie, sodass das Informationssicherheitsrisiko im akzeptierten Rahmen bleibt; Sicherheitsrollen und Zugriffsrechte werden eingerichtet und gepflegt und die Sicherheit wird überwacht."
+    },
+    {
+      "code": "DSS06",
+      "name_de": "Gesteuerte Geschäftsprozesskontrollen",
+      "description_de": "Legt angemessene Kontrollen in Geschäftsprozessen fest und pflegt sie, damit Informationen aus eigenen oder ausgelagerten Prozessen alle maßgeblichen Anforderungen an die Informationskontrolle erfüllen."
+    },
+    {
+      "code": "MEA",
+      "name_de": "Überwachen, Evaluieren und Beurteilen",
+      "description_de": "Management-Domäne zur Leistungsüberwachung, Bewertung der Regelkonformität und zu Assurance-Aktivitäten."
+    },
+    {
+      "code": "MEA01",
+      "name_de": "Gesteuerte Überwachung von Leistung und Konformität",
+      "description_de": "Erhebt, validiert und bewertet Geschäfts-, IT- und Prozessziele samt Kennzahlen, überwacht die Prozesse gegen die vereinbarten Leistungs- und Konformitätsziele und berichtet systematisch und zeitnah."
+    },
+    {
+      "code": "MEA02",
+      "name_de": "Gesteuertes internes Kontrollsystem",
+      "description_de": "Überwacht und bewertet das Kontrollumfeld fortlaufend, einschließlich Selbstbeurteilungen und unabhängiger Prüfungen, damit das Management Kontrollschwächen und Ineffizienzen erkennt und Verbesserungen anstößt."
+    },
+    {
+      "code": "MEA03",
+      "name_de": "Gesteuerte Einhaltung externer Anforderungen",
+      "description_de": "Beurteilt, ob IT-Prozesse und IT-gestützte Geschäftsprozesse Gesetze, Vorschriften und vertragliche Anforderungen einhalten, und verschafft Gewissheit, dass diese Anforderungen erkannt und erfüllt sind."
+    },
+    {
+      "code": "MEA04",
+      "name_de": "Gesteuerte Assurance",
+      "description_de": "Befähigt die Organisation, effiziente und wirksame Assurance-Vorhaben zu gestalten, indem sie Leitlinien für Planung, Umfangsfestlegung, Durchführung und Nachverfolgung von Prüfungen entlang einer zum Assurance-Ansatz passenden Roadmap bereitstellt."
+    }
+  ]
+}

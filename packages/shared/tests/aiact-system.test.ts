@@ -94,7 +94,7 @@ describe("canTransitionToProduction", () => {
     const r = canTransitionToProduction("research", noFlags, false, null);
     expect(r.allowed).toBe(false);
   });
-  it("HARD-STOP bei prohibited ohne exception", () => {
+  it("hard-stops a prohibited practice without an exception", () => {
     const r = canTransitionToProduction(
       "prototype",
       { ...noFlags, socialScoring: true },
@@ -102,9 +102,10 @@ describe("canTransitionToProduction", () => {
       null,
     );
     expect(r.allowed).toBe(false);
-    expect(r.reason).toContain("HARD-STOP");
+    expect(r.reasonCode).toBe("prohibited_practice_hard_stop");
+    expect(r.reason).toContain("HARD STOP");
   });
-  it("allows mit exception + justification >= 100 chars", () => {
+  it("allows with exception + justification >= 100 chars", () => {
     const r = canTransitionToProduction(
       "prototype",
       { ...noFlags, realTimeBiometricPublic: true },
@@ -113,7 +114,7 @@ describe("canTransitionToProduction", () => {
     );
     expect(r.allowed).toBe(true);
   });
-  it("blocks bei exception ohne genuegend justification", () => {
+  it("blocks an exception without enough justification", () => {
     const r = canTransitionToProduction(
       "prototype",
       { ...noFlags, socialScoring: true },
@@ -121,6 +122,7 @@ describe("canTransitionToProduction", () => {
       "short",
     );
     expect(r.allowed).toBe(false);
+    expect(r.reasonCode).toBe("exception_justification_too_short");
   });
 });
 
@@ -151,7 +153,7 @@ describe("classifyAiSystem", () => {
     expect(r.category).toBe("gpai");
   });
 
-  it("high_risk for Annex-III ohne Art. 6(3)", () => {
+  it("high_risk for Annex III without Art. 6(3)", () => {
     const r = classifyAiSystem({
       ...baseClassificationCtx,
       annexIIIEmployment: true,
@@ -159,7 +161,7 @@ describe("classifyAiSystem", () => {
     expect(r.category).toBe("high_risk");
   });
 
-  it("limited_risk fuer Annex-III + Art. 6(3) + Art. 50", () => {
+  it("limited_risk for Annex III + Art. 6(3) + Art. 50", () => {
     const r = classifyAiSystem({
       ...baseClassificationCtx,
       annexIIIEmployment: true,
@@ -169,7 +171,7 @@ describe("classifyAiSystem", () => {
     expect(r.category).toBe("limited_risk");
   });
 
-  it("minimal_risk fuer Annex-III + Art. 6(3) ohne Art. 50", () => {
+  it("minimal_risk for Annex III + Art. 6(3) without Art. 50", () => {
     const r = classifyAiSystem({
       ...baseClassificationCtx,
       annexIIIEmployment: true,
@@ -178,7 +180,7 @@ describe("classifyAiSystem", () => {
     expect(r.category).toBe("minimal_risk");
   });
 
-  it("limited_risk nur fuer Art. 50 (Chatbot/Deepfake)", () => {
+  it("limited_risk for Art. 50 only (chatbot/deepfake)", () => {
     const r = classifyAiSystem({
       ...baseClassificationCtx,
       hasArt50TransparencyObligation: true,
@@ -186,25 +188,27 @@ describe("classifyAiSystem", () => {
     expect(r.category).toBe("limited_risk");
   });
 
-  it("minimal_risk sonst", () => {
+  it("minimal_risk otherwise", () => {
     const r = classifyAiSystem(baseClassificationCtx);
     expect(r.category).toBe("minimal_risk");
+    expect(r.reasoningCodes).toEqual(["no_relevant_flags"]);
+    expect(r.reasoning).toHaveLength(1);
   });
 });
 
 describe("validateHighRiskProductionGate", () => {
-  it("passes mit allem true", () => {
+  it("passes with everything true", () => {
     const blockers = validateHighRiskProductionGate(prodReady);
     expect(blockers).toHaveLength(0);
   });
-  it("blockiert jedes fehlende Element", () => {
+  it("blocks every missing element", () => {
     const blockers = validateHighRiskProductionGate({
       ...prodReady,
       hasQms: false,
     });
     expect(blockers.some((b) => b.code === "missing_qms")).toBe(true);
   });
-  it("sammelt mehrere Blocker", () => {
+  it("collects several blockers", () => {
     const blockers = validateHighRiskProductionGate({
       ...prodReady,
       hasQms: false,

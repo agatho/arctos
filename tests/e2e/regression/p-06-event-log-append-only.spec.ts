@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-P06: Event-Log liefert mindestens das journey.created Event nach Erstellung.
+// E2E-P06: The event log returns at least the journey.created event after creation.
 
 test("E2E-P06: journey events log records journey.created and step.transition", async ({
   page,
@@ -21,7 +21,7 @@ test("E2E-P06: journey events log records journey.created and step.transition", 
   const journeyId = created?.data?.journey?.id as string | undefined;
   test.skip(!journeyId, "journey not created");
 
-  // Erste Transition triggern (DP-S00 — DPO-Charter, keine Prereqs)
+  // Trigger the first transition (DP-S00 — DPO charter, no prereqs)
   const stepsResp = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/programmes/journeys/${id}/steps`);
     return await r.json();

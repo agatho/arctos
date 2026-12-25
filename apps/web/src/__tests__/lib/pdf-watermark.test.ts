@@ -28,9 +28,12 @@ import {
   checkPdfStampable,
   pdfDeclaresEncryption,
   WatermarkError,
-  CONTROLLED_COPY_MARKER,
+  controlledCopyMarker,
   MAX_WATERMARK_BYTES,
 } from "../../lib/documents/pdf-watermark";
+
+// [OP-532] The footer texts come from the catalogue; German is the default.
+const CONTROLLED_COPY_MARKER = controlledCopyMarker("de");
 
 /**
  * The audit PoC: owner-password-only PDF (opens without a prompt).
@@ -100,6 +103,14 @@ describe("buildControlledCopyFooter", () => {
       "Informationssicherheitsrichtlinie · v2.1 · freigegeben 15.03.2026 · " +
         "Abgerufen von Max Mustermann am 10.07.2026 · " +
         "Unkontrollierte Kopie nach Ausdruck",
+    );
+  });
+
+  it("writes the footer in English when asked to", () => {
+    expect(buildControlledCopyFooter({ ...info, locale: "en" })).toBe(
+      "Informationssicherheitsrichtlinie · v2.1 · released 03/15/2026 · " +
+        "Retrieved by Max Mustermann on 07/10/2026 · " +
+        "Uncontrolled copy once printed",
     );
   });
 

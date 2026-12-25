@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import type { CertEvidencePackage } from "@grc/shared";
 
 export default function CertEvidencePackagesPage() {
   const t = useTranslations("certWizard");
+  const label = useEnumLabel();
   // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
@@ -36,7 +38,7 @@ export default function CertEvidencePackagesPage() {
         <h1 className="text-2xl font-bold">{t("nav.evidencePackages")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          New Package
+          {t("packageList.newPackage")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -48,7 +50,10 @@ export default function CertEvidencePackagesPage() {
                   {pkg.packageCode} - {pkg.title}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {pkg.framework} | {pkg.controlRefs?.length ?? 0} controls
+                  {enumLabel(t, "frameworks", pkg.framework)} |{" "}
+                  {t("packageList.controlCount", {
+                    count: pkg.controlRefs?.length ?? 0,
+                  })}
                 </p>
               </div>
               <div className="flex gap-2 items-center">
@@ -57,14 +62,14 @@ export default function CertEvidencePackagesPage() {
                     {Number(pkg.completeness).toFixed(0)}%
                   </p>
                 )}
-                <Badge variant="outline">{pkg.status}</Badge>
+                <Badge variant="outline">{label("status", pkg.status)}</Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No evidence packages yet
+            {t("packageList.empty")}
           </p>
         )}
       </div>

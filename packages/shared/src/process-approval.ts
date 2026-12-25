@@ -57,29 +57,30 @@ export interface ApprovalStepLike {
 }
 
 /**
- * #WP3-S02-12 — Funktionstrennung im BPMN-Freigabezyklus.
+ * #WP3-S02-12 — segregation of duties in the BPMN approval cycle.
  *
- * Befund: die Prüfung verglich NIE gegen den Autor, den Einreicher oder den
- * `processOwnerId`. Ein `process_owner` durfte über
+ * Finding: the check NEVER compared against the author, the submitter or the
+ * `processOwnerId`. A `process_owner` could use
  * `POST /processes/{id}/approval-steps` (`withAuth("admin","process_owner")`)
- * die Prüfer- und Freigeberzuordnung SEINES EIGENEN Prozesses festlegen, sich
- * dort selbst eintragen und beide Schritte entscheiden — der Prozess erreichte
- * "approved" und die Arbeitsversion wurde befördert, ohne dass ein zweiter
- * Mensch beteiligt war. Ein `admin` konnte jeden Schritt jeder Kette
- * entscheiden, auch die von ihm selbst eingereichten.
+ * to define the reviewer and approver assignment of HIS OWN process, enter
+ * himself there and decide both steps — the process reached "approved" and
+ * the working version was promoted without a second person being involved.
+ * An `admin` could decide every step of every chain, including those he had
+ * submitted himself.
  *
- * Zum Vergleich: zwei andere Freigabepfade des Produkts hatten die Kontrolle
- * bereits — `validateAcceptanceFourEyes` (Risikoakzeptanz) und `checkFourEyes`
- * (Dokumentenstatus). Der BPMN-Zyklus und der Audit-Sign-off hatten sie nicht.
+ * For comparison: two other approval paths of the product already had the
+ * control — `validateAcceptanceFourEyes` (risk acceptance) and
+ * `checkFourEyes` (document status). The BPMN cycle and the audit sign-off
+ * did not.
  *
- * Neue Regel: Vier-Augen zuerst, Zuständigkeit danach.
- *   1. Wer den Prozess eingereicht, die Kette definiert oder die Version
- *      erstellt hat, darf sie nicht selbst entscheiden — auch nicht als admin.
- *   2. Danach gilt wie bisher: zugewiesener Nutzer, Inhaber der zugewiesenen
- *      Rolle, oder admin.
+ * New rule: four eyes first, responsibility second.
+ *   1. Whoever submitted the process, defined the chain or created the
+ *      version may not decide it themselves — not even as admin.
+ *   2. After that, as before: the assigned user, a holder of the assigned
+ *      role, or admin.
  *
- * `admin` bleibt als Vertretungsweg erhalten (sonst blockiert ein
- * ausgeschiedener Prüfer jede Kette), verliert aber die Selbstfreigabe.
+ * `admin` is kept as a deputy path (otherwise a reviewer who has left blocks
+ * every chain), but loses self-approval.
  */
 export interface ApprovalSoDContext {
   /** Who submitted this version for approval. */
@@ -131,7 +132,14 @@ export function canDecideApprovalStep(
 
   if (actor.roles.includes("admin")) return true;
   if (step.assigneeUserId && step.assigneeUserId === actor.userId) return true;
-  if (step.assigneeRole && actor.roles.includes(step.assigneeRole)) return true;
+  // [OP-523] A gate assigned to the auditor role grants nothing: the third
+  // line does not approve processes (see PROCESS_TRANSITION_ROLES).
+  if (
+    step.assigneeRole &&
+    step.assigneeRole !== "auditor" &&
+    actor.roles.includes(step.assigneeRole)
+  )
+    return true;
   return false;
 }
 
@@ -208,7 +216,7 @@ export function evaluateApprovalDecision(
     return { stepUpdates, processOutcome: "approved", nextStepId: null };
   }
 
-  // [OP-065] `openGateSteps.length === 0` ist direkt darüber abgefangen.
+  // [OP-065] `openGateSteps.length === 0` is caught directly above.
   const next = openGateSteps[0];
   if (next === undefined) {
     return { stepUpdates, processOutcome: "approved", nextStepId: null };

@@ -72,6 +72,12 @@ export const processDsrSlaMonitor = withCronInstrumentation(
               subjectName: dsrRow.subjectName,
               daysRemaining,
               deadline: deadlineDate.toISOString(),
+              bodyKey: "dsr_sla_deadline_approaching",
+              bodyParams: {
+                requestType: dsrRow.requestType,
+                subjectName: dsrRow.subjectName ?? dsrRow.requestType,
+                days: daysRemaining,
+              },
             },
             createdAt: now,
             updatedAt: now,

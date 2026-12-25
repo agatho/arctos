@@ -10,6 +10,7 @@ import { Loader2, RefreshCcw, Server, Users, Code, Shield } from "lucide-react";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { enumLabel } from "@/lib/enum-label";
 
 interface EditionConfig {
   id: string;
@@ -34,10 +35,10 @@ export default function CommunityPage() {
 function CommunityDashboard() {
   const t = useTranslations("community");
   const _router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null`; der Aktualisieren-Knopf ist ein erneuter Abruf, deshalb
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as
+  // before; the refresh button is a refetch, hence
   // `isFetching`.
   const {
     data: config = null,
@@ -108,14 +109,14 @@ function CommunityDashboard() {
                         : "bg-green-100 text-green-800"
                     }
                   >
-                    {config.editionType}
+                    {enumLabel(t, "editionTypes", config.editionType)}
                   </Badge>
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-gray-500">{t("deployment")}</dt>
                 <dd className="font-medium">
-                  {config.deploymentType.replace(/_/g, " ")}
+                  {enumLabel(t, "deploymentTypes", config.deploymentType)}
                 </dd>
               </div>
               <div className="flex justify-between">

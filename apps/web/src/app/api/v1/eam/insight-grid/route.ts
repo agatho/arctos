@@ -7,6 +7,7 @@ import {
 } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and } from "drizzle-orm";
+import { z } from "zod";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -37,24 +38,60 @@ function computeLifecyclePhaseAtTime(
   return "active";
 }
 
+const insightGridQuerySchema = z.object({
+  timeRef: z.coerce.date().optional(),
+  coloring: z
+    .enum(["lifecycle", "time", "sixR", "criticality"])
+    .default("lifecycle"),
+});
+
 // GET /api/v1/eam/insight-grid — Matrix data with time-travel
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
+  // [OP-391] An unparseable timeRef made toISOString() throw (500), and any
+  // coloring value was echoed back; both are checked now.
   const url = new URL(req.url);
-  const timeRef = url.searchParams.get("timeRef")
-    ? new Date(url.searchParams.get("timeRef")!)
-    : new Date();
-  const coloringMode = url.searchParams.get("coloring") ?? "lifecycle";
+  const query = insightGridQuerySchema.safeParse({
+    timeRef: url.searchParams.get("timeRef") ?? undefined,
+    coloring: url.searchParams.get("coloring") ?? undefined,
+  });
+  if (!query.success) {
+    return Response.json(
+      { error: "Validation failed", details: query.error.flatten() },
+      { status: 422 },
+    );
+  }
+  const timeRef = query.data.timeRef ?? new Date();
+  const coloringMode = query.data.coloring;
 
   // Get capabilities as columns
+  // [OP-391] Columns are keyed by the capability's element id: the cells
+  // below are keyed by the target of the "realizes" relationship, which is
+  // that element. Keyed by business_capability.id, no cell ever matched a
+  // column, and the column name was the element's uuid.
   const capabilities = await db
-    .select()
+    .select({
+      id: businessCapability.id,
+      elementId: businessCapability.elementId,
+      name: architectureElement.name,
+    })
     .from(businessCapability)
+    .innerJoin(
+      architectureElement,
+      eq(architectureElement.id, businessCapability.elementId),
+    )
     .where(
       and(
         eq(businessCapability.orgId, ctx.orgId),
@@ -148,9 +185,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   return Response.json({
     data: {
       columns: capabilities.map((c) => ({
-        id: c.id,
-        name: c.elementId,
-        elementId: c.elementId,
+        id: c.elementId,
+        capabilityId: c.id,
+        name: c.name,
       })),
       rows: components.map((c) => ({ id: c.id, name: c.name, type: c.type })),
       cells,

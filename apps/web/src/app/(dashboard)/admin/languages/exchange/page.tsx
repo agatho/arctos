@@ -29,29 +29,30 @@ interface ImportResult {
   imported: number;
   skipped: number;
   conflicts: number;
-  errors: Array<{ unitId: string; error: string }>;
+  errors: Array<{ unitId: string; error: string; code?: string }>;
 }
 
 // ── Constants ────────────────────────────────────────────────────
 
+// [OP-496] Labels come from `translations.entityTypesPlural`.
 const ENTITY_TYPES = [
-  { value: "risk", label: "Risks" },
-  { value: "control", label: "Controls" },
-  { value: "process", label: "Processes" },
-  { value: "document", label: "Documents" },
-  { value: "finding", label: "Findings" },
-  { value: "incident", label: "Incidents" },
+  "risk",
+  "control",
+  "process",
+  "document",
+  "finding",
+  "incident",
 ];
 
 const LANGUAGES = [
   { value: "de", label: "Deutsch" },
   { value: "en", label: "English" },
-  { value: "fr", label: "Francais" },
+  { value: "fr", label: "Français" },
   { value: "nl", label: "Nederlands" },
   { value: "it", label: "Italiano" },
-  { value: "es", label: "Espanol" },
+  { value: "es", label: "Español" },
   { value: "pl", label: "Polski" },
-  { value: "cs", label: "Cestina" },
+  { value: "cs", label: "Čeština" },
 ];
 
 // ── Component ────────────────────────────────────────────────────
@@ -184,8 +185,8 @@ export default function TranslationExchangePage() {
                 </SelectTrigger>
                 <SelectContent>
                   {ENTITY_TYPES.map((et) => (
-                    <SelectItem key={et.value} value={et.value}>
-                      {et.label}
+                    <SelectItem key={et} value={et}>
+                      {t(`entityTypesPlural.${et}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -394,7 +395,15 @@ export default function TranslationExchangePage() {
                     <ul className="mt-2 space-y-1">
                       {importResult.errors.slice(0, 10).map((err, i) => (
                         <li key={i} className="text-red-600">
-                          {err.unitId}: {err.error}
+                          {err.unitId}:{" "}
+                          {t(
+                            `importErrors.${
+                              err.code === "invalid_target" ||
+                              err.code === "entity_not_found"
+                                ? err.code
+                                : "write_failed"
+                            }`,
+                          )}
                         </li>
                       ))}
                     </ul>

@@ -1,29 +1,29 @@
 #!/usr/bin/env node
 // ============================================================================
-// #S08-10 (WP10) — Lizenz-Gate, das seinen Zweck erfüllt.
+// #S08-10 (WP10) — a licence gate that does its job.
 //
-// Ersetzt:
+// Replaces:
 //     npx license-checker --production \
 //       --failOn "GPL-2.0;GPL-3.0;AGPL-1.0;AGPL-3.0" --excludePrivatePackages
 //
-// Vier belegte Defekte des alten Aufrufs:
-//   1. `--failOn` verglich Zeichenketten. Moderne Pakete deklarieren
-//      `GPL-3.0-only` / `GPL-3.0-or-later`; die alten Kurzformen trafen diese
-//      nie. Hier wird der SPDX-Ausdruck geparst und je Bestandteil bewertet.
-//   2. Lücken in der Sperrliste (SSPL, CC-BY-SA, EUPL, BUSL, OSL, CDDL,
-//      Elastic, Commons Clause) — jetzt vollständig.
-//   3. Custom-Lizenzen waren unsichtbar: `bpmn-js` deklariert
-//      "SEE LICENSE IN LICENSE" und passierte das Gate, während der
-//      Wasserzeichen-Verstoss aus #S08-02 aktiv war. „UNKNOWN“ und
-//      „SEE LICENSE IN …“ sind jetzt eine eigene Fehlerklasse, die eine
-//      namentliche Freigabe in ACKNOWLEDGED unten erzwingt — und für bpmn-js
-//      wird die Wasserzeichen-Bedingung technisch nachgeprüft.
-//   4. `npx license-checker` zog unversionierten Fremdcode zur Laufzeit aus
-//      der Registry — in einem Sicherheitsprüfschritt. Dieses Gate läuft
-//      offline aus dem installierten Baum.
+// Four documented defects of the old invocation:
+//   1. `--failOn` compared strings. Modern packages declare
+//      `GPL-3.0-only` / `GPL-3.0-or-later`; the old short forms never matched
+//      them. Here the SPDX expression is parsed and assessed per component.
+//   2. Gaps in the deny list (SSPL, CC-BY-SA, EUPL, BUSL, OSL, CDDL, Elastic,
+//      Commons Clause) — now complete.
+//   3. Custom licences were invisible: `bpmn-js` declares
+//      "SEE LICENSE IN LICENSE" and passed the gate while the watermark
+//      violation from #S08-02 was active. "UNKNOWN" and "SEE LICENSE IN …"
+//      are now a separate error class that forces an approval by name in
+//      ACKNOWLEDGED below — and for bpmn-js the watermark condition is
+//      verified technically.
+//   4. `npx license-checker` pulled unversioned third-party code from the
+//      registry at run time — in a security check step. This gate runs
+//      offline from the installed tree.
 //
-// Aufruf: node scripts/license-gate.mjs [--json]
-// Exit 0 = konform, 1 = Verstoss, 2 = Konfigurationsfehler.
+// Usage: node scripts/license-gate.mjs [--json]
+// Exit 0 = compliant, 1 = violation, 2 = configuration error.
 // ============================================================================
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -32,9 +32,9 @@ import { collectDependencies } from "./lib/dep-tree.mjs";
 const ROOT = process.cwd();
 const JSON_OUT = process.argv.includes("--json");
 
-// SPDX-Bestandteile, die im ausgelieferten Produkt nicht vorkommen dürfen.
-// Vergleich case-insensitiv gegen die normalisierte Kennung; `GPL-3.0` matcht
-// damit auch `GPL-3.0-only` und `GPL-3.0-or-later`.
+// SPDX components that must not occur in the shipped product. Compared
+// case-insensitively against the normalised identifier; `GPL-3.0` therefore
+// also matches `GPL-3.0-only` and `GPL-3.0-or-later`.
 const DENY_PREFIXES = [
   "AGPL-1.0",
   "AGPL-3.0",
@@ -54,61 +54,62 @@ const DENY_PREFIXES = [
   "Parity",
   "Commons Clause",
   "Aladdin",
-  "JSON", // "JSON License" — die "shall be used for Good, not Evil"-Klausel
+  "JSON", // "JSON License" — the "shall be used for Good, not Evil" clause
 ];
 
-// LGPL ist zulässig, aber nur mit den Zusatzpflichten aus NOTICE /
-// THIRD-PARTY-LICENSES.md (Lizenztext, Copyright, Relinking-Möglichkeit).
+// LGPL is permitted, but only with the additional obligations from NOTICE /
+// THIRD-PARTY-LICENSES.md (licence text, copyright, possibility to relink).
 const REQUIRE_ATTRIBUTION_PREFIXES = ["LGPL-", "MPL-", "CC-BY-4.0", "EPL-"];
 
-// Pakete mit UNKNOWN- oder Custom-Lizenz, die namentlich bewertet und
-// freigegeben sind. Ein neues Paket dieser Klasse failt das Gate, bis es hier
-// mit Begründung steht — das ist die Kontrolle, die S08-02 gefunden hätte.
+// Packages with an UNKNOWN or custom licence that have been assessed and
+// approved by name. A new package of this class fails the gate until it is
+// listed here with a justification — that is the control that would have
+// found S08-02.
 const ACKNOWLEDGED = {
   "bpmn-js": {
     license: "SEE LICENSE IN LICENSE",
     reason:
-      "Custom-Lizenz von Camunda Services GmbH, MIT-artig mit harter " +
-      "Zusatzbedingung: das bpmn.io-Wasserzeichen darf weder entfernt noch " +
-      "überdeckt werden. Bedingung erfüllt — siehe Wasserzeichen-Prüfung " +
-      "unten (#S08-02).",
+      "Custom licence of Camunda Services GmbH, MIT-like with a hard " +
+      "additional condition: the bpmn.io watermark must be neither removed " +
+      "nor covered. Condition met — see the watermark check " +
+      "below (#S08-02).",
     requiresWatermark: true,
   },
   "bpmn-js-properties-panel": {
     license: "*",
-    reason: "Gleiche bpmn.io-Lizenzfamilie wie bpmn-js; keine Zusatzbedingung.",
+    reason: "Same bpmn.io licence family as bpmn-js; no additional condition.",
   },
   buffers: {
     license: "UNKNOWN",
     reason:
-      "Letzter Release 2012, keine Lizenzdatei im Tarball. Transitiv über " +
-      "@grc/reporting -> exceljs -> unzipper -> binary. Rechtlich ungeklärt; " +
-      "als Risiko akzeptiert und in S08-23 zur Ablösung von exceljs vorgemerkt.",
+      "Last release 2012, no licence file in the tarball. Transitive via " +
+      "@grc/reporting -> exceljs -> unzipper -> binary. Legally unresolved; " +
+      "accepted as a risk and earmarked in S08-23 for replacing exceljs.",
   },
   "png-js": {
     license: "UNKNOWN",
     reason:
-      "Keine Lizenzdatei im Tarball; das Repository nennt MIT. Transitiv über " +
-      "die PDF-Erzeugung. Als geringes Risiko akzeptiert.",
+      "No licence file in the tarball; the repository names MIT. Transitive via " +
+      "the PDF generation. Accepted as a low risk.",
   },
   chainsaw: {
     license: "MIT/X11",
-    reason: "MIT-äquivalent, veraltete Schreibweise.",
+    reason: "MIT-equivalent, outdated spelling.",
   },
   traverse: {
     license: "MIT/X11",
-    reason: "MIT-äquivalent, veraltete Schreibweise.",
+    reason: "MIT-equivalent, outdated spelling.",
   },
   jszip: {
     license: "(MIT OR GPL-3.0-or-later)",
     reason:
-      "Dual-lizenziert. ARCTOS wählt MIT; die Wahl ist in NOTICE und " +
-      "THIRD-PARTY-LICENSES.md ausdrücklich dokumentiert (#S08-16).",
+      "Dual-licensed. ARCTOS chooses MIT; the choice is expressly documented " +
+      "in NOTICE and THIRD-PARTY-LICENSES.md (#S08-16).",
   },
-  pako: { license: "(MIT AND Zlib)", reason: "Beide Bestandteile permissiv." },
+  pako: { license: "(MIT AND Zlib)", reason: "Both components permissive." },
 };
 
-/** Zerlegt einen SPDX-Ausdruck in seine Lizenz-Bestandteile. */
+/** Splits an SPDX expression into its licence components. */
 function spdxParts(expr) {
   if (!expr) return [];
   return expr
@@ -124,8 +125,8 @@ function isDenied(part) {
 }
 
 /**
- * #S08-02-Regressionsschutz: kein Stylesheet und kein Skript darf das
- * bpmn.io-Wasserzeichen ausblenden oder überdecken.
+ * #S08-02 regression guard: no stylesheet and no script may hide or cover
+ * the bpmn.io watermark.
  */
 function checkBpmnWatermark() {
   const roots = [join(ROOT, "apps"), join(ROOT, "packages")];
@@ -174,8 +175,8 @@ function checkBpmnWatermark() {
         continue;
       }
       if (!text.includes("bjs-powered-by")) continue;
-      // Kommentare entfernen — sonst schlägt der Kommentar an, der den
-      // behobenen Verstoss dokumentiert. Geprüft wird der wirksame Code.
+      // Strip comments — otherwise the comment documenting the fixed
+      // violation triggers. What is checked is the effective code.
       const code = text
         .replace(/\/\*[\s\S]*?\*\//g, " ")
         .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
@@ -209,12 +210,12 @@ for (const e of prod) {
 
   for (const part of parts) {
     if (!isDenied(part)) continue;
-    // Bei Dual-Lizenzen mit "OR" genügt ein zulässiger Zweig — sofern die Wahl
-    // dokumentiert ist (ACKNOWLEDGED). Sonst ist sie ein Verstoss.
+    // For dual licences with "OR", one permitted branch is enough — provided
+    // the choice is documented (ACKNOWLEDGED). Otherwise it is a violation.
     const dual = / OR /i.test(license);
     if (dual && ack) continue;
     violations.push(
-      `${e.name}@${e.version}: Lizenzbestandteil "${part}" ist gesperrt (voller Ausdruck: ${license}).`,
+      `${e.name}@${e.version}: licence component "${part}" is denied (full expression: ${license}).`,
     );
   }
 
@@ -225,13 +226,13 @@ for (const e of prod) {
   ) {
     if (!ack) {
       unreviewed.push(
-        `${e.name}@${e.version}: Lizenz "${license}" ist nicht maschinell bewertbar und ` +
-          `steht nicht in ACKNOWLEDGED (scripts/license-gate.mjs). Lizenzdatei lesen, ` +
-          `bewerten und mit Begründung eintragen — oder Abhängigkeit ersetzen.`,
+        `${e.name}@${e.version}: licence "${license}" cannot be assessed mechanically and ` +
+          `is not in ACKNOWLEDGED (scripts/license-gate.mjs). Read the licence file, ` +
+          `assess it and enter it with a reason — or replace the dependency.`,
       );
     }
   } else if (!parts.length) {
-    unreviewed.push(`${e.name}@${e.version}: leerer Lizenzausdruck.`);
+    unreviewed.push(`${e.name}@${e.version}: empty licence expression.`);
   }
 
   for (const part of parts) {
@@ -245,12 +246,12 @@ for (const e of prod) {
   }
 }
 
-// Attributionspflichtige Lizenzen müssen in THIRD-PARTY-LICENSES.md stehen.
+// Licences that require attribution must be listed in THIRD-PARTY-LICENSES.md.
 const tplPath = join(resolve(ROOT), "THIRD-PARTY-LICENSES.md");
 const noticePath = join(resolve(ROOT), "NOTICE");
 if (!existsSync(tplPath) || !existsSync(noticePath)) {
   violations.push(
-    "NOTICE und/oder THIRD-PARTY-LICENSES.md fehlen — `npm run notice` ausführen (#S08-16).",
+    "NOTICE and/or THIRD-PARTY-LICENSES.md are missing — run `npm run notice` (#S08-16).",
   );
 } else {
   const tpl = readFileSync(tplPath, "utf8");
@@ -260,7 +261,7 @@ if (!existsSync(tplPath) || !existsSync(noticePath)) {
     const pkgName = item.replace(/@[^@]*\s\(.*$/, "");
     if (!tpl.includes(pkgName) && !tpl.includes(name)) {
       violations.push(
-        `${item}: attributionspflichtige Lizenz, aber nicht in THIRD-PARTY-LICENSES.md (#S08-16).`,
+        `${item}: licence requires attribution, but is not in THIRD-PARTY-LICENSES.md (#S08-16).`,
       );
     }
   }
@@ -272,10 +273,10 @@ const wantsWatermark = prod.some(
 );
 if (wantsWatermark && watermarkHits.length) {
   violations.push(
-    `#S08-02 LIZENZVERSTOSS: das bpmn.io-Wasserzeichen wird ausgeblendet oder ` +
-      `überdeckt in: ${watermarkHits.join(", ")}. Die bpmn-js-Lizenz verbietet das ` +
-      `wörtlich ("the watermark must stay fully visible"). Regel entfernen oder eine ` +
-      `kommerzielle bpmn.io-Lizenz nachweisen.`,
+    `#S08-02 LICENCE VIOLATION: the bpmn.io watermark is hidden or ` +
+      `covered in: ${watermarkHits.join(", ")}. The bpmn-js licence forbids this ` +
+      `verbatim ("the watermark must stay fully visible"). Remove the rule or prove a ` +
+      `commercial bpmn.io licence.`,
   );
 }
 
@@ -303,7 +304,7 @@ for (const e of prod)
   );
 
 if (!JSON_OUT) {
-  console.log(`Lizenz-Gate: ${prod.length} Pakete im Produktionsbaum.`);
+  console.log(`Licence gate: ${prod.length} packages in the production tree.`);
   for (const [l, n] of [...summary.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${String(n).padStart(4)}  ${l}`);
   }
@@ -311,20 +312,20 @@ if (!JSON_OUT) {
 
 let exit = 0;
 if (unreviewed.length) {
-  console.error(`\nNicht bewertete Lizenzen (${unreviewed.length}):`);
+  console.error(`\nUnassessed licences (${unreviewed.length}):`);
   for (const u of unreviewed) console.error(`  ✗ ${u}`);
   exit = 1;
 }
 if (violations.length) {
-  console.error(`\nLizenzverstösse (${violations.length}):`);
+  console.error(`\nLicence violations (${violations.length}):`);
   for (const v of violations) console.error(`  ✗ ${v}`);
   exit = 1;
 }
 if (exit === 0) {
   console.log(
-    "\n✓ Keine gesperrten Lizenzen, keine unbewerteten Lizenzen, " +
-      "Attributionspflichten in THIRD-PARTY-LICENSES.md abgedeckt, " +
-      "bpmn.io-Wasserzeichen sichtbar.",
+    "\n✓ No denied licences, no unassessed licences, " +
+      "attribution obligations covered in THIRD-PARTY-LICENSES.md, " +
+      "bpmn.io watermark visible.",
   );
 }
 process.exit(exit);

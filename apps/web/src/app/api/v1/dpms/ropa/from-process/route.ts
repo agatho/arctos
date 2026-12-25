@@ -1,9 +1,9 @@
 // POST /api/v1/dpms/ropa/from-process
 //
-// Sprint 3.1: Bootstrap-Endpoint. Erzeugt einen RoPA-Draft-Entry aus
-// einem bestehenden BPM-Process. Ziel: Process-Owner muss nicht alle
-// Felder manuell eingeben -- Title + Description werden aus process
-// uebernommen, DPIA-Flag vor-gesetzt wenn Process-Metadata relevant.
+// Sprint 3.1: Bootstrap endpoint. Creates a RoPA draft entry from
+// an existing BPM process. Goal: the process owner does not have to enter
+// all fields manually -- title + description are taken over from the
+// process, the DPIA flag is preset if the process metadata is relevant.
 //
 // Body: { processId: uuid, legalBasis: enum }
 
@@ -16,9 +16,11 @@ import { z } from "zod";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 const bodySchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   legalBasis: z.enum([
     "consent",
     "contract",
@@ -46,7 +48,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // Process laden
+  // Load process
   const [proc] = await db
     .select()
     .from(processTable)
@@ -60,13 +62,13 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return Response.json(
       {
         error: "Process not found in BPM module",
-        hint: "Stelle sicher dass der Prozess im Bereich Processes angelegt ist.",
+        hint: "Make sure the process exists in the Processes area.",
       },
       { status: 404 },
     );
   }
 
-  // Duplikat-Check: gibt es schon einen RoPA, der diesen Process-Namen als Title hat?
+  // Duplicate check: is there already a RoPA that has this process name as its title?
   const existingRopa = await db
     .select({ id: ropaEntry.id, status: ropaEntry.status })
     .from(ropaEntry)
@@ -78,12 +80,18 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         error: "RoPA already exists for this process",
         existingRopaId: existingRopa[0].id,
         existingStatus: existingRopa[0].status,
-        hint: "Aktualisiere das bestehende RoPA statt ein neues anzulegen.",
+        hint: "Update the existing RoPA entry instead of creating a new one.",
       },
       { status: 409 },
     );
   }
 
+  // [OP-532] The default purpose is a record every member reads: the
+  // organisation's default language (`serverOutput.records.dpms`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.dpms",
+  );
   const created = await withAuditContext(ctx, async (tx) => {
     const [r] = await tx
       .insert(ropaEntry)
@@ -91,7 +99,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         title: proc.name,
         purpose:
-          proc.description ?? `Processing-Activity fuer Prozess "${proc.name}"`,
+          proc.description ??
+          recordText("ropaPurposeFromProcess", { name: proc.name }),
         legalBasis: parsed.data.legalBasis,
         legalBasisDetail: parsed.data.legalBasisDetail ?? null,
         processingDescription: proc.description ?? null,
@@ -107,16 +116,16 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     {
       data: created,
       sourceProcess: { id: proc.id, name: proc.name },
-      hint: "RoPA als Draft angelegt. Data-Categories, Subjects + Recipients manuell ergaenzen, dann DPIA-Check + Activate.",
+      hint: "RoPA created as a draft. Add data categories, subjects and recipients manually, then run the DPIA check and activate it.",
       nextSteps: [
         {
           step: "add_data_categories",
-          label: "Datenkategorien ergaenzen",
+          label: "Add data categories",
           endpoint: `/api/v1/dpms/ropa/${created.id}/categories`,
         },
         {
           step: "dpia_check",
-          label: "DPIA-Trigger pruefen",
+          label: "Check the DPIA triggers",
           endpoint: `/api/v1/dpms/ropa/${created.id}/dpia-check`,
         },
       ],

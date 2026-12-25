@@ -40,12 +40,12 @@ export const catalogFiltersSchema = z.object({
 
 export const createKeywordSchema = z.object({
   name: z.string().min(1).max(100),
-  parentId: z.string().uuid().optional(),
+  parentId: z.string().guid().optional(),
 });
 
 export const mergeKeywordsSchema = z.object({
-  sourceKeywordId: z.string().uuid(),
-  targetKeywordId: z.string().uuid(),
+  sourceKeywordId: z.string().guid(),
+  targetKeywordId: z.string().guid(),
 });
 
 export const updateHomepageLayoutSchema = z.object({
@@ -59,7 +59,7 @@ export const updateHomepageLayoutSchema = z.object({
           w: z.number().int().min(1).max(12),
           h: z.number().int().min(1).max(12),
         }),
-        config: z.record(z.unknown()).optional(),
+        config: z.record(z.string(), z.unknown()).optional(),
       }),
     )
     .max(20),

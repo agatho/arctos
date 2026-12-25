@@ -20,7 +20,7 @@ const updateNonconformitySchema = z.object({
   status: z.enum(NC_STATUSES).optional(),
   rootCause: z.string().max(5000).optional(),
   rootCauseMethod: z.string().max(100).optional(),
-  assignedTo: z.string().uuid().optional(),
+  assignedTo: z.string().guid().optional(),
   dueDate: z.string().optional(),
 });
 
@@ -145,6 +145,7 @@ export const PUT = withErrorHandler(async function PUT(
         return Response.json(
           {
             error: "Cannot close nonconformity",
+            detailCode: "corrective_actions_open",
             reason: closeAssertion.reason,
           },
           { status: 422 },

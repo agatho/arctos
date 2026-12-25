@@ -68,6 +68,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       return Response.json(
         {
           error: `Invalid tier hierarchy: '${assetTier}' cannot have parent of tier '${parent.assetTier}'. Allowed parent tiers: ${allowedParentTiers.join(", ")}`,
+          detailCode: "asset_tier_invalid",
         },
         { status: 422 },
       );

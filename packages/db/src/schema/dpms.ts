@@ -271,13 +271,19 @@ export const dpia = pgTable(
     createdBy: uuid("created_by").references(() => user.id),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     processId: uuid("process_id"),
-    // STUFE2-E (0454): ausloesender Prozessschritt. NULL = die DPIA gilt
-    // fuer den ganzen Prozess. ON DELETE SET NULL — der Elementbezug ist eine
-    // Verfeinerung, die Akte bleibt ohne ihn gueltig. Drizzle-Fremdschluessel
-    // ausgelassen (Zyklus dpms.ts -> process.ts); die Bedingung
-    // `dpia_process_step_fk` steht in der Migration.
+    // STUFE2-E (0454): triggering process step. NULL = the DPIA applies to
+    // the whole process. ON DELETE SET NULL — the element reference is a
+    // refinement; the record stays valid without it. Drizzle foreign key
+    // omitted (cycle dpms.ts -> process.ts); the constraint
+    // `dpia_process_step_fk` lives in the migration.
     processStepId: uuid("process_step_id"),
     tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    // [OP-525] Codes of the DPIA screening criteria (catalog
+    // arctos_dpia_criteria) the pre-screening found to apply.
+    prescreenCriteria: text("prescreen_criteria")
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
@@ -394,13 +400,19 @@ export const dsr = pgTable(
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
     respondedAt: timestamp("responded_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    // [OP-523] Art. 12(4) GDPR: why the request was rejected and when the
+    // data subject was told so (with the right to complain). Migration 0530.
+    rejectionReason: text("rejection_reason"),
+    rejectionNotifiedAt: timestamp("rejection_notified_at", {
+      withTimezone: true,
+    }),
     handlerId: uuid("handler_id").references(() => user.id),
     notes: text("notes"),
-    // #WP8-S07-13 (Migration 0430) — Art. 15/17/20 waren reine
-    // Vorgangssteuerung: `dsr` hatte keinen Bezug auf gefundene
-    // Datensaetze und kein Ergebnisartefakt. Diese vier Spalten sind der
-    // Anker fuer den Sammellauf `dsr_collect_subject_data()` und den
-    // Loeschlauf `gdpr_erase_subject()`.
+    // #WP8-S07-13 (Migration 0430) — Art. 15/17/20 were pure case
+    // management: `dsr` had no reference to the records found and no
+    // result artefact. These four columns are the anchor for the
+    // collection run `dsr_collect_subject_data()` and the
+    // erasure run `gdpr_erase_subject()`.
     subjectUserId: uuid("subject_user_id"),
     collectedAt: timestamp("collected_at", { withTimezone: true }),
     collectedBy: uuid("collected_by"),
@@ -491,6 +503,9 @@ export const dataBreach = pgTable(
     dpoId: uuid("dpo_id").references(() => user.id),
     assigneeId: uuid("assignee_id").references(() => user.id),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    // [OP-523] Art. 33(5) GDPR: reason for closing straight from the
+    // assessment, without notification and remediation. Migration 0530.
+    closureReason: text("closure_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

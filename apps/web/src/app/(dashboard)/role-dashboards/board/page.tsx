@@ -11,9 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useEnumLabel } from "@/lib/enum-label";
 
 export default function BoardDashboardPage() {
   const t = useTranslations("roleDashboards");
+  const label = useEnumLabel();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -78,7 +80,7 @@ export default function BoardDashboardPage() {
                     {m.module_key?.toUpperCase()}
                   </span>
                   <Badge variant="outline">
-                    {m.current_level?.replace(/_/g, " ")}
+                    {label("maturity", m.current_level)}
                   </Badge>
                 </div>
               ))}
@@ -110,7 +112,7 @@ export default function BoardDashboardPage() {
                     risk.risk_level === "critical" ? "destructive" : "secondary"
                   }
                 >
-                  {risk.risk_level}
+                  {label("riskLevel", risk.risk_level)}
                 </Badge>
               </div>
             ))}

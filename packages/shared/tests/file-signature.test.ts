@@ -1,25 +1,25 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4c · OP-069] Magic-Byte-Prüfung von Uploads.
+// [ARCTOS-FULL-2026-08-31 / Wave 4c · OP-069] Magic-byte check of uploads.
 //
-// Warum diese Datei
-// -----------------
-// `packages/shared/src/lib/file-signature.ts` ist die Antwort auf #S04-06:
-// die MIME-Prüfung beim Upload vertraute dem vom Client geschickten
-// `Content-Type`, also durfte beliebiger Inhalt als `application/pdf`
-// gespeichert und später mit genau diesem `Content-Type` wieder ausgeliefert
-// werden. Der Modulkopf beschreibt die Gegenmassnahme im Detail.
+// Why this file
+// -------------
+// `packages/shared/src/lib/file-signature.ts` is the answer to #S04-06: the
+// MIME check on upload trusted the `Content-Type` sent by the client, so
+// arbitrary content could be stored as `application/pdf` and later served
+// again with exactly that `Content-Type`. The module header describes the
+// countermeasure in detail.
 //
-// Gemessen am 2026-09-03: von den vier Funktionen dieses Moduls war KEINE
-// gedeckt, und im ganzen Repository gab es keine einzige Testdatei, die es
-// berührt — obwohl es an zwei lebenden Stellen hängt
-// (`api/v1/documents/[id]/upload/route.ts` und
-// `lib/import-export/file-parser.ts`). Eine Sicherheitskontrolle, deren
-// Wirkung nie nachgemessen wurde, ist eine Behauptung.
+// Measured on 2026-09-03: of the four functions of this module NONE was
+// covered, and in the whole repository there was not a single test file that
+// touched it — although it is wired into two live places
+// (`api/v1/documents/[id]/upload/route.ts` and
+// `lib/import-export/file-parser.ts`). A security control whose effect has
+// never been measured is a claim.
 //
-// Geprüft wird deshalb die Zusage, nicht die Implementierung:
-//   * der GESCHNÜFFELTE Typ entscheidet, nicht der deklarierte;
-//   * ausführbarer Inhalt wird abgelehnt, egal was die Allowlist sagt;
-//   * ein ZIP-Container gilt nur als das, was der Aufrufer erlaubt hat;
-//   * „unbekannt" ist ohne `allowUnknownForText` eine Ablehnung.
+// What is therefore tested is the promise, not the implementation:
+//   * the SNIFFED type decides, not the declared one;
+//   * executable content is rejected, whatever the allowlist says;
+//   * a ZIP container only counts as what the caller has allowed;
+//   * "unknown" is a rejection without `allowUnknownForText`.
 
 import { describe, it, expect } from "vitest";
 import {
@@ -30,7 +30,7 @@ import {
   ALWAYS_FORBIDDEN_MIMES,
 } from "../src/lib/file-signature";
 
-/** Erzeugt einen Puffer aus Bytes plus etwas Füllung dahinter. */
+/** Creates a buffer from bytes plus some padding after them. */
 function bytes(head: number[], fill = 64): Uint8Array {
   const b = new Uint8Array(head.length + fill);
   b.set(head, 0);
@@ -51,80 +51,80 @@ const XLSX =
 
 // ---------------------------------------------------------------------------
 describe("sniffFileType", () => {
-  it("erkennt PDF, ZIP und PNG an den führenden Bytes", () => {
+  it("detects PDF, ZIP and PNG by their leading bytes", () => {
     expect(sniffFileType(PDF)?.mime).toBe("application/pdf");
     expect(sniffFileType(ZIP)?.mime).toBe("application/zip");
     expect(sniffFileType(PNG)?.mime).toBe("image/png");
   });
 
-  it("erkennt WEBP trotz der vier Platzhalter-Bytes in der Signatur", () => {
-    // RIFF <4 Byte Länge> WEBP — die Länge ist beliebig; ohne
-    // Platzhalter-Behandlung würde kein einziges WEBP erkannt.
+  it("detects WEBP despite the four placeholder bytes in the signature", () => {
+    // RIFF <4-byte length> WEBP — the length is arbitrary; without wildcard
+    // handling not a single WEBP would be recognised.
     const webp = bytes([
       0x52, 0x49, 0x46, 0x46, 0x2a, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
     ]);
     expect(sniffFileType(webp)?.mime).toBe("image/webp");
   });
 
-  it("erkennt ein RIFF, das KEIN WEBP ist, nicht als WEBP", () => {
-    // RIFF....WAVE — dieselben ersten vier Bytes, anderer Container. Ein
-    // Platzhalter zu viel, und diese Datei käme als Bild durch.
+  it("does not detect a RIFF that is NOT a WEBP as WEBP", () => {
+    // RIFF....WAVE — the same first four bytes, a different container. One
+    // wildcard too many, and this file would get through as an image.
     const wav = bytes([
       0x52, 0x49, 0x46, 0x46, 0x2a, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
     ]);
     expect(sniffFileType(wav)).toBeNull();
   });
 
-  it("meldet null für Inhalte ohne Signatur (CSV, Text, XML)", () => {
+  it("returns null for content without a signature (CSV, text, XML)", () => {
     expect(sniffFileType(CSV)).toBeNull();
     expect(sniffFileType(new TextEncoder().encode("<svg/>"))).toBeNull();
   });
 
-  it("meldet null für einen Puffer, der kürzer ist als die Signatur", () => {
-    // Ein abgeschnittenes „%PD" ist kein PDF; ohne die Längenprüfung würde
-    // hier über das Pufferende hinaus verglichen.
+  it("returns null for a buffer shorter than the signature", () => {
+    // A truncated "%PD" is not a PDF; without the length check the comparison
+    // here would run past the end of the buffer.
     expect(sniffFileType(new Uint8Array([0x25, 0x50, 0x44]))).toBeNull();
     expect(sniffFileType(new Uint8Array([]))).toBeNull();
   });
 
-  it("erkennt jede Signatur der Tabelle auch wieder — die Tabelle ist widerspruchsfrei", () => {
-    // Schützt gegen die schleichende Fehlerform „eine kurze Signatur wird vor
-    // eine längere gestellt und verdeckt sie": jede Signatur muss sich selbst
-    // auf denselben MIME-Typ zurück abbilden.
+  it("recognises every signature of the table again — the table is consistent", () => {
+    // Protects against the creeping failure mode "a short signature is placed
+    // before a longer one and shadows it": every signature must map itself
+    // back onto the same MIME type.
     for (const sig of MAGIC_BYTE_SIGNATURES) {
       const probe = bytes(sig.bytes.map((b) => b ?? 0x00));
       const hit = sniffFileType(probe);
       expect(
         hit,
-        `Signatur ${sig.label} wurde gar nicht erkannt`,
+        `signature ${sig.label} was not recognised at all`,
       ).not.toBeNull();
-      expect(hit!.mime, `Signatur ${sig.label} wird verdeckt`).toBe(sig.mime);
+      expect(hit!.mime, `signature ${sig.label} is shadowed`).toBe(sig.mime);
     }
   });
 });
 
 // ---------------------------------------------------------------------------
 describe("looksLikeText", () => {
-  it("hält CSV und UTF-8 mit Umlauten für Text", () => {
+  it("treats CSV and UTF-8 with umlauts as text", () => {
     expect(looksLikeText(CSV)).toBe(true);
     expect(looksLikeText(new TextEncoder().encode("Grüße, Ärger, Öl"))).toBe(
       true,
     );
   });
 
-  it("hält alles mit einem NUL-Byte für binär", () => {
+  it("treats anything with a NUL byte as binary", () => {
     expect(looksLikeText(new Uint8Array([0x41, 0x00, 0x42]))).toBe(false);
   });
 
-  it("hält einen Binärstrom ohne NUL für binär", () => {
+  it("treats a binary stream without NUL as binary", () => {
     const bin = new Uint8Array(200);
     for (let i = 0; i < bin.length; i++) bin[i] = 0x01 + (i % 7);
     expect(looksLikeText(bin)).toBe(false);
   });
 
-  it("betrachtet nur die Stichprobe am Anfang", () => {
-    // Die Signatur des Aufrufs verspricht `sampleSize`; ohne Wirkung wäre die
-    // Zusage falsch. Textkopf + Binärschwanz, Stichprobe nur über den Kopf.
+  it("looks only at the sample at the start", () => {
+    // The call's signature promises `sampleSize`; without effect the promise
+    // would be false. Text head + binary tail, sample only over the head.
     const buf = new Uint8Array(200);
     buf.fill(0x41, 0, 100);
     buf.fill(0x01, 100);
@@ -134,8 +134,8 @@ describe("looksLikeText", () => {
 });
 
 // ---------------------------------------------------------------------------
-describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
-  it("weist ein PNG ab, das sich als PDF ausgibt — genau der Befund S04-06", () => {
+describe("verifyUploadSignature — the sniffed type decides", () => {
+  it("rejects a PNG posing as a PDF — exactly finding S04-06", () => {
     const res = verifyUploadSignature(PNG, {
       allowedMimes: ["application/pdf"],
       declaredMime: "application/pdf",
@@ -145,25 +145,25 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.reason).toMatch(/not in the allowed list/);
   });
 
-  it("gibt bei Erfolg den geschnüffelten Typ zur Speicherung zurück, nicht den deklarierten", () => {
+  it("on success returns the sniffed type for storage, not the declared one", () => {
     const res = verifyUploadSignature(PNG, {
       allowedMimes: ["image/png"],
-      declaredMime: "application/pdf", // gelogen
+      declaredMime: "application/pdf", // a lie
     });
     expect(res.ok).toBe(true);
     expect(res.detectedMime).toBe("image/png");
   });
 
   it.each([
-    ["ELF-Binary", ELF],
-    ["Windows-PE", PE],
-    ["Shell-Skript", SHELL],
-  ])("lehnt %s ab, auch wenn sein Typ auf der Allowlist steht", (_n, buf) => {
+    ["ELF binary", ELF],
+    ["Windows PE", PE],
+    ["shell script", SHELL],
+  ])("rejects %s even if its type is on the allowlist", (_n, buf) => {
     const sniffed = sniffFileType(buf)!;
     expect(ALWAYS_FORBIDDEN_MIMES.has(sniffed.mime)).toBe(true);
     const res = verifyUploadSignature(buf, {
-      // Der Aufrufer erlaubt den Typ ausdrücklich — die harte Sperre muss
-      // trotzdem greifen, sonst wäre sie keine.
+      // The caller explicitly allows the type — the hard block must still
+      // apply, otherwise it would not be one.
       allowedMimes: [sniffed.mime, "application/pdf"],
       declaredMime: "application/pdf",
     });
@@ -171,7 +171,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.reason).toMatch(/Executable content detected/);
   });
 
-  it("akzeptiert einen ZIP-Container als xlsx, wenn der Aufrufer xlsx erlaubt", () => {
+  it("accepts a ZIP container as xlsx when the caller allows xlsx", () => {
     const res = verifyUploadSignature(ZIP, {
       allowedMimes: [XLSX],
       declaredMime: XLSX,
@@ -180,7 +180,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.detectedMime).toBe(XLSX);
   });
 
-  it("lehnt denselben ZIP-Container ab, wenn nur PDF erlaubt ist", () => {
+  it("rejects the same ZIP container when only PDF is allowed", () => {
     const res = verifyUploadSignature(ZIP, {
       allowedMimes: ["application/pdf"],
       declaredMime: XLSX,
@@ -189,7 +189,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.reason).toMatch(/ZIP container/);
   });
 
-  it("lehnt ein ZIP ab, dessen deklarierter Typ zwar OOXML ist, aber nicht erlaubt", () => {
+  it("rejects a ZIP whose declared type is OOXML but not allowed", () => {
     const res = verifyUploadSignature(ZIP, {
       allowedMimes: ["image/png"],
       declaredMime: XLSX,
@@ -197,7 +197,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.ok).toBe(false);
   });
 
-  it("akzeptiert ein ZIP als ZIP, wenn application/zip selbst erlaubt ist", () => {
+  it("accepts a ZIP as ZIP when application/zip itself is allowed", () => {
     const res = verifyUploadSignature(ZIP, {
       allowedMimes: ["application/zip"],
       declaredMime: "",
@@ -206,7 +206,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.detectedMime).toBe("application/zip");
   });
 
-  it("lehnt Unbekanntes ohne allowUnknownForText ab", () => {
+  it("rejects unknown content without allowUnknownForText", () => {
     const res = verifyUploadSignature(CSV, {
       allowedMimes: ["text/csv"],
       declaredMime: "text/csv",
@@ -215,7 +215,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.reason).toMatch(/no recognisable file signature/);
   });
 
-  it("lässt CSV mit allowUnknownForText durch und behält den erlaubten deklarierten Typ", () => {
+  it("lets CSV through with allowUnknownForText and keeps the allowed declared type", () => {
     const res = verifyUploadSignature(CSV, {
       allowedMimes: ["text/csv"],
       declaredMime: "text/csv",
@@ -225,9 +225,9 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.detectedMime).toBe("text/csv");
   });
 
-  it("fällt bei allowUnknownForText auf text/plain zurück, wenn der deklarierte Typ nicht erlaubt ist", () => {
-    // Sonst würde ein nicht erlaubter, frei gewählter Content-Type über den
-    // Textpfad doch noch in die Datenbank wandern.
+  it("falls back to text/plain with allowUnknownForText when the declared type is not allowed", () => {
+    // Otherwise a disallowed, freely chosen Content-Type would still make its
+    // way into the database via the text path.
     const res = verifyUploadSignature(CSV, {
       allowedMimes: ["text/csv"],
       declaredMime: "application/pdf",
@@ -237,7 +237,7 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.detectedMime).toBe("text/plain");
   });
 
-  it("lehnt binären Inhalt ohne Signatur auch mit allowUnknownForText ab", () => {
+  it("rejects binary content without a signature even with allowUnknownForText", () => {
     const bin = new Uint8Array(200);
     for (let i = 0; i < bin.length; i++) bin[i] = 0x01 + (i % 7);
     const res = verifyUploadSignature(bin, {
@@ -247,10 +247,10 @@ describe("verifyUploadSignature — der geschnüffelte Typ entscheidet", () => {
     expect(res.ok).toBe(false);
   });
 
-  it("lehnt ein Shell-Skript auch auf dem Textpfad ab — es hat eine Signatur", () => {
-    // `#!` ist eine erkannte Signatur, also läuft die Prüfung NICHT in den
-    // Unbekannt-Zweig, sondern in die harte Sperre. Ohne die Signatur wäre
-    // ein Skript reiner Text und käme durch.
+  it("rejects a shell script on the text path too — it has a signature", () => {
+    // `#!` is a recognised signature, so the check does NOT run into the
+    // unknown branch but into the hard block. Without the signature a script
+    // would be plain text and would get through.
     const res = verifyUploadSignature(SHELL, {
       allowedMimes: ["text/csv"],
       declaredMime: "text/csv",

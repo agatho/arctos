@@ -1,13 +1,13 @@
 /**
- * Pflege des DI-Baums (Baum 2).
+ * Maintenance of the DI tree (tree 2).
  *
- * Der Plan nennt in §2.3.1 ausdrücklich: „eine `BPMNShape`, die in der
- * richtigen Reihenfolge im `BPMNPlane` steht (`di-ordering`) — sonst rendern
- * andere Werkzeuge falsch." Die Regel, die hier umgesetzt ist, lautet:
- * **alle `BPMNShape` vor allen `BPMNEdge`**, und innerhalb der Formen die
- * Reihenfolge des Einfügens. Sie ist bewusst einfach und stabil, weil
- * Idempotenz (Z-B) wichtiger ist als eine ausgefeilte Sortierung: dieselbe
- * Bedienfolge muss zweimal dieselbe Datei ergeben.
+ * The plan states explicitly in §2.3.1: "a `BPMNShape` that sits in the
+ * correct order in the `BPMNPlane` (`di-ordering`) — otherwise other tools
+ * render incorrectly." The rule implemented here is:
+ * **all `BPMNShape`s before all `BPMNEdge`s**, and within the shapes the
+ * order of insertion. It is deliberately simple and stable, because
+ * idempotence (Z-B) matters more than an elaborate sort order: the same
+ * sequence of operations must produce the same file twice.
  */
 
 import type { ModdleElement, Point } from "./types";
@@ -24,14 +24,14 @@ export function planeOfDiagram(
   return isModdleElement(plane) ? plane : undefined;
 }
 
-/** Alle Ebenen des Dokuments, in Dokumentreihenfolge. */
+/** All planes of the document, in document order. */
 export function planesOf(definitions: ModdleElement): ModdleElement[] {
   return diagramsOf(definitions)
     .map(planeOfDiagram)
     .filter((p): p is ModdleElement => p !== undefined);
 }
 
-/** Die Ebene, die `bo` als Wurzel hat (`BPMNPlane/@bpmnElement`). */
+/** The plane that has `bo` as its root (`BPMNPlane/@bpmnElement`). */
 export function planeFor(
   definitions: ModdleElement,
   bo: ModdleElement,
@@ -43,7 +43,7 @@ export function planeElementsOf(plane: ModdleElement): ModdleElement[] {
   return asArray(plane["planeElement"]);
 }
 
-/** Index `semantisches Element → DI-Eintrag` über alle Ebenen. */
+/** Index `semantic element → DI entry` across all planes. */
 export function buildDiIndex(
   definitions: ModdleElement,
 ): Map<ModdleElement, ModdleElement> {
@@ -57,7 +57,7 @@ export function buildDiIndex(
   return out;
 }
 
-/** Die Ebene, in der ein DI-Eintrag steht. */
+/** The plane a DI entry sits in. */
 export function planeOfDi(
   definitions: ModdleElement,
   di: ModdleElement,
@@ -68,8 +68,8 @@ export function planeOfDi(
 }
 
 /**
- * Hängt einen DI-Eintrag in die Ebene ein — Formen vor Kanten — und liefert
- * den exakten Rückweg (Position **und** `$parent`).
+ * Inserts a DI entry into the plane — shapes before edges — and returns the
+ * exact way back (position **and** `$parent`).
  */
 export function addDi(plane: ModdleElement, di: ModdleElement): () => void {
   const existing = plane["planeElement"];
@@ -129,7 +129,7 @@ export function boundsOf(
   return { x, y, width, height };
 }
 
-/** Bounds der `BPMNLabel` eines DI-Eintrags, falls vorhanden. */
+/** Bounds of the `BPMNLabel` of a DI entry, if present. */
 export function labelBoundsOf(
   di: ModdleElement,
 ): { x: number; y: number; width: number; height: number } | undefined {
@@ -138,19 +138,19 @@ export function labelBoundsOf(
   return boundsOf(label);
 }
 
-/** Trägt dieses DI-Element eine eingeklappte Darstellung? */
+/** Does this DI element carry a collapsed representation? */
 export function isCollapsedDi(di: ModdleElement | undefined): boolean {
   if (!di) return false;
   return di["isExpanded"] === false;
 }
 
-/** Pool-/Lane-Ausrichtung; BPMN-Vorgabe ist waagerecht. */
+/** Pool/lane orientation; the BPMN default is horizontal. */
 export function isHorizontalDi(di: ModdleElement | undefined): boolean {
   if (!di) return true;
   return di["isHorizontal"] !== false;
 }
 
-/** Der `bpmn:Participant`/`bpmn:Process` einer Ebene. */
+/** The `bpmn:Participant`/`bpmn:Process` of a plane. */
 export function rootBoOfPlane(plane: ModdleElement): ModdleElement | undefined {
   const bo = plane["bpmnElement"];
   return isModdleElement(bo) ? bo : undefined;

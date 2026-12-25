@@ -34,17 +34,17 @@ export default function BoardKpiConfigPage() {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   //
-  // Die Schieberegler und Rollenwahl aendern die Zeilen VOR dem Speichern
-  // lokal. Dafuer gibt es keinen `useState`-Setter mehr; `setThresholds`
-  // schreibt stattdessen in den Abfrage-Cache unter demselben Schluessel
-  // (`queryClient.setQueryData`), das Speichern holt wie vorher den
-  // Serverstand neu. Der Provider fragt nicht bei Fensterfokus nach, ein
-  // Hintergrundabruf reisst dem Nutzer die Eingabe also nicht weg.
+  // The sliders and role selection change the rows locally BEFORE saving.
+  // There is no `useState` setter for that any more; `setThresholds`
+  // instead writes into the query cache under the same key
+  // (`queryClient.setQueryData`), and saving refetches the server state as
+  // before. The provider does not refetch on window focus, so a
+  // background fetch does not snatch the user's input away.
   const {
     data: thresholds = [],
     isPending: loading,

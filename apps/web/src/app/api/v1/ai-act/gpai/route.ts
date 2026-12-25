@@ -14,8 +14,8 @@ import { createAiGpaiModelSchema } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 /**
- * `COUNT(*)` ist in Postgres `bigint`; der Treiber liefert es als
- * Zeichenkette. [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+ * `COUNT(*)` is `bigint` in Postgres; the driver returns it as a
+ * string. [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
  */
 type CountRow = { count: string | number };
 

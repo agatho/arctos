@@ -37,7 +37,38 @@
     "threeRoleError": "Preparer, reviewer, and approver must be three different users",
     "evidenceDocuments": "Evidence Documents",
     "crossReferences": "Cross References",
-    "export": "Export Working Paper Package"
+    "export": "Export Working Paper Package",
+    "subtitle": "Working papers of an audit, filed by folder. A paper is prepared, submitted for review, reviewed and approved; preparer, reviewer and approver must be three different people.",
+    "audit": "Audit",
+    "chooseAudit": "Choose an audit",
+    "chooseAuditHint": "Choose an audit to see its working papers.",
+    "folderCode": "Folder code",
+    "folderTitle": "Folder title",
+    "addFolder": "Add folder",
+    "chooseFolder": "Choose a folder",
+    "paperTitle": "Title",
+    "empty": "No working papers in this audit yet.",
+    "actionFailed": "The change could not be saved. Reload the page and try again.",
+    "loadFailed": "The working paper could not be loaded.",
+    "openNotesWarning": "Cannot mark as reviewed: review notes that require action are still open.",
+    "save": "Save",
+    "sendBack": "Send back for revision",
+    "markReviewed": "Mark reviewed",
+    "noNotes": "No review notes.",
+    "section": {
+      "objective": "Objective",
+      "scope": "Scope",
+      "procedure": "Procedure",
+      "results": "Results",
+      "conclusion": "Conclusion",
+      "general": "General"
+    },
+    "reply": "Reply",
+    "sendReply": "Send reply",
+    "markAddressed": "Mark addressed",
+    "closeNote": "Close note",
+    "sectionLabel": "Section",
+    "severityLabel": "Severity"
   },
   "resourcePlanning": {
     "title": "Resource Planning",
@@ -71,7 +102,34 @@
     "skillGap": "Skill Gap Analysis",
     "timeEntry": "Time Entry",
     "timesheet": "Timesheet",
-    "budgetVariance": "Budget Variance"
+    "budgetVariance": "Budget Variance",
+    "subtitle": "Hours planned on the year's audits against each auditor's capacity, and the hours logged. An allocation counts in the year of its start date, or of its audit's planned start.",
+    "year": "Year",
+    "loadFailed": "Resource planning could not be loaded.",
+    "empty": "No auditor profiles yet.",
+    "plannedOfAvailable": "{planned} of {available} h planned",
+    "loggedHours": "{hours} h logged",
+    "noAllocations": "No allocations in this year.",
+    "audit": "Audit",
+    "roleLabel": "Role",
+    "period": "Period",
+    "unscheduled": "Not scheduled",
+    "chooseAudit": "Choose an audit",
+    "workDate": "Date",
+    "hours": "Hours",
+    "activity": "Activity",
+    "logTime": "Log time",
+    "logFailed": "The hours could not be logged.",
+    "logged": "Hours logged.",
+    "editProfile": "Edit profile",
+    "profileLoadFailed": "The auditor profile could not be loaded.",
+    "profileSaveFailed": "The auditor profile could not be saved.",
+    "seniorityLabel": "Seniority",
+    "team": "Team",
+    "skillsHint": "Skills (separated by commas)",
+    "notes": "Notes",
+    "saveProfile": "Save profile",
+    "cancel": "Cancel"
   },
   "continuousAudit": {
     "title": "Continuous Auditing",
@@ -82,7 +140,11 @@
       "custom_sql": "Custom SQL",
       "api_check": "API Check"
     },
-    "schedule": { "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly" },
+    "schedule": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
     "execute": "Execute Now",
     "results": "Results",
     "resultStatus": {
@@ -102,7 +164,82 @@
     "falsePositive": "Mark as False Positive",
     "readOnlyWarning": "Custom SQL must be read-only (SELECT only)",
     "dashboard": "Continuous Audit Dashboard",
-    "report": "Monthly Report"
+    "report": "Monthly Report",
+    "subtitle": "Rules run on their schedule against your data. Each record a run flags becomes an exception for an auditor to acknowledge, escalate to a finding or close as a false positive.",
+    "activeRules": "Active rules",
+    "openExceptions": "Open exceptions",
+    "failingRules": "Rules whose last run failed",
+    "colRule": "Rule",
+    "colSchedule": "Schedule",
+    "colSeverity": "Severity",
+    "colLastRun": "Last run",
+    "colOpen": "Open",
+    "colActions": "Actions",
+    "inactive": "inactive",
+    "never": "Not run yet",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "noRules": "No rules defined yet.",
+    "noExceptions": "No exceptions.",
+    "filterOpen": "Open",
+    "filterAll": "All",
+    "flaggedAt": "Flagged {date}",
+    "justification": "Justification",
+    "cancel": "Cancel",
+    "viewFinding": "View finding",
+    "actionFailed": "The change could not be saved. Reload the page and try again.",
+    "loadFailed": "Continuous audit data could not be loaded.",
+    "severity": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "builtin": {
+      "title": "Add a built-in check",
+      "check": "Check",
+      "schedule": "Schedule",
+      "severity": "Severity",
+      "roleA": "Role",
+      "roleB": "Must not be combined with",
+      "choose": "Choose",
+      "maxAgeDays": "Tested within (days)",
+      "create": "Add check",
+      "failed": "The check could not be added.",
+      "names": {
+        "segregation_of_duties": "Segregation of duties",
+        "lines_of_defense_independence": "Independence of internal audit (Three Lines)",
+        "stale_control_tests": "Controls without a recent test"
+      },
+      "hints": {
+        "segregation_of_duties": "Flags every user who holds both roles in this organisation.",
+        "lines_of_defense_independence": "Flags every user with the auditor role who also holds a first-line role (process owner, control owner).",
+        "stale_control_tests": "Flags every control that is not retired and has no completed test within the period."
+      },
+      "schedules": {
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly"
+      },
+      "severities": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      }
+    },
+    "apiCheck": {
+      "title": "Add an API check",
+      "name": "Name",
+      "url": "Endpoint (https)",
+      "urlPlaceholder": "https://status.example.com/health",
+      "expectedStatus": "Expected status codes",
+      "maxResponseMs": "Response time limit (ms, optional)",
+      "bodyContains": "Answer must contain (optional)",
+      "create": "Add API check",
+      "failed": "The API check could not be added.",
+      "hint": "Calls the endpoint on schedule without credentials. Only public https addresses are accepted. Every deviation, and an endpoint that does not answer, is recorded as an exception."
+    }
   },
   "qaReview": {
     "title": "Quality Assurance Review",
@@ -128,7 +265,33 @@
       "red": "Red (Unsatisfactory)"
     },
     "independenceError": "QA reviewer must be independent from the audit team",
-    "dashboard": "QA Dashboard"
+    "dashboard": "QA Dashboard",
+    "subtitle": "Quality assurance of completed audits by a reviewer independent of the engagement team (IIA 1130). Only the assigned reviewer assesses the checklist; the score is weighted over all items.",
+    "loadFailed": "QA reviews could not be loaded.",
+    "actionFailed": "The change could not be saved. Reload the page and try again.",
+    "audit": "Audit",
+    "chooseAudit": "Choose an audit",
+    "reviewer": "QA reviewer",
+    "chooseReviewer": "Choose a reviewer",
+    "assign": "Assign",
+    "empty": "No QA reviews yet.",
+    "statusLabel": "Status",
+    "progress": "Assessed",
+    "assignedAt": "Assigned {date}",
+    "status": {
+      "assigned": "Assigned",
+      "in_progress": "In progress",
+      "completed": "Completed"
+    },
+    "onlyReviewer": "Only the assigned reviewer ({name}) can assess this checklist.",
+    "weight": "Weight {weight}",
+    "comment": "Reviewer comment",
+    "complianceLabel": "Assessment",
+    "notAssessed": "Not assessed",
+    "observations": "Overall observations",
+    "save": "Save",
+    "complete": "Complete review",
+    "assessAllFirst": "Assess every item to complete the review."
   },
   "externalPortal": {
     "title": "External Auditor Portal",
@@ -143,6 +306,386 @@
     "revoke": "Revoke Access",
     "workspace": "External Workspace",
     "isa610": "ISA 610 Assessment",
-    "activityLog": "Activity Log"
+    "activityLog": "Activity Log",
+    "subtitleInternal": "Share single records with the external auditors of the organisation until a date. External auditors see nothing else; every record they open is recorded.",
+    "subtitleExternal": "The records the organisation has shared with you, and until when.",
+    "auditor": "External auditor",
+    "type": "Type",
+    "record": "Record",
+    "choose": "Choose",
+    "share": "Share",
+    "noAuditors": "No external auditor in this organisation yet: give a member the role external auditor first.",
+    "failed": "The action failed.",
+    "notAvailable": "This record is no longer shared with you.",
+    "loadFailed": "The shares could not be loaded.",
+    "empty": "Nothing shared.",
+    "state": "State",
+    "open": "Open",
+    "details": "Shared record",
+    "noActivity": "Nothing viewed yet.",
+    "types": {
+      "risk": "Risk",
+      "control": "Control",
+      "finding": "Finding",
+      "document": "Document",
+      "evidence": "Evidence"
+    },
+    "states": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "inactive": "Inactive"
+    },
+    "fields": {
+      "title": "Title",
+      "description": "Description",
+      "control_type": "Control type",
+      "status": "Status",
+      "risk_category": "Risk category",
+      "risk_score_inherent": "Inherent score",
+      "risk_score_residual": "Residual score",
+      "severity": "Severity",
+      "category": "Category",
+      "current_version": "Version",
+      "file_name": "File",
+      "mime_type": "File type",
+      "file_size": "Size (bytes)",
+      "entity_type": "Belongs to",
+      "entity_id": "Belongs to (id)",
+      "created_at": "Created"
+    }
+  },
+  "samplingPage": {
+    "title": "Audit sampling",
+    "subtitle": "Statistical and judgmental sampling methods",
+    "createSample": "Create sample",
+    "methods": {
+      "random": "Random sampling",
+      "systematic": "Systematic sampling",
+      "stratified": "Stratified sampling",
+      "judgmental": "Judgmental sampling",
+      "monetary_unit": "Monetary unit sampling"
+    },
+    "calculator": {
+      "title": "Sample size calculator",
+      "population": "Population",
+      "populationPlaceholder": "e.g. 500",
+      "confidenceLevel": "Confidence level",
+      "tolerableErrorRate": "Tolerable error rate",
+      "calculate": "Calculate",
+      "expectedErrorRate": "Expected error rate",
+      "result": "Required sample size: {sampleSize} items; the test tolerates {deviations, plural, =0 {no deviation} one {# deviation} other {# deviations}}.",
+      "fullPopulation": "Test the whole population.",
+      "error": "The sample size could not be calculated."
+    },
+    "empty": {
+      "title": "No samples yet",
+      "description": "Create a sample for control testing"
+    },
+    "sampleFallback": "Sample",
+    "entries": "{sampleSize}/{populationSize} items",
+    "confidence": "{level}% confidence",
+    "exceptions": "{count, plural, one {# exception} other {# exceptions}}",
+    "status": {
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "form": {
+      "control": "Control",
+      "none": "None",
+      "method": "Method",
+      "sampleSize": "Sample size",
+      "sampleSizeHint": "Leave empty to use the calculated size; a larger size is allowed, a smaller one is not.",
+      "sampleSizeJudgmental": "A judgmental sample needs the number of items you will select.",
+      "optionsError": "The controls could not be loaded.",
+      "error": "The sample could not be saved.",
+      "save": "Plan sample"
+    },
+    "detail": {
+      "loadError": "The sample could not be loaded.",
+      "tolerable": "tolerable rate {rate}%",
+      "seed": "Seed",
+      "seedPlaceholder": "Optional; generated and recorded if empty",
+      "positions": "Selected positions",
+      "positionsPlaceholder": "e.g. 4, 17, 230",
+      "population": "Population listing",
+      "populationPlaceholder": "INV-1001;2500;north",
+      "populationHint": "Optional, one item per line: reference;amount;stratum. Required for stratified and monetary unit sampling.",
+      "draw": "Draw sample",
+      "delete": "Delete sample",
+      "confirmDelete": "Delete this sample?",
+      "progress": "{tested} of {drawn} items tested",
+      "exceptionHint": "Tick every item that showed an exception, then save. The sample concludes when every item has a result.",
+      "saveResults": "Save results",
+      "reset": "Discard draw",
+      "conclusionReliance": "The sample supports reliance on the control.",
+      "conclusionNoReliance": "The sample does not support reliance on the control.",
+      "upperLimit": "Upper deviation limit {limit}% against a tolerable rate of {tolerable}%."
+    }
+  },
+  "exceptionReportsPage": {
+    "title": "Exception reports",
+    "subtitle": "Anomalies, threshold breaches and control failures",
+    "reportException": "Report exception",
+    "kpi": {
+      "open": "Open",
+      "critical": "Critical",
+      "resolved": "Resolved",
+      "resolutionRate": "Resolution rate"
+    },
+    "empty": {
+      "title": "No exceptions reported",
+      "description": "Anomalies are captured automatically or manually"
+    },
+    "types": {
+      "threshold_breach": "Threshold breach",
+      "data_anomaly": "Data anomaly",
+      "control_failure": "Control failure",
+      "compliance_gap": "Compliance gap",
+      "deadline_missed": "Missed deadline",
+      "variance": "Variance"
+    },
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "form": {
+      "entityType": "Concerns",
+      "entity": "Object",
+      "choose": "Please choose",
+      "title": "Title",
+      "exceptionType": "Type",
+      "severity": "Severity",
+      "detectedMethod": "Detected by",
+      "description": "Description",
+      "expectedValue": "Expected",
+      "actualValue": "Actual",
+      "deviation": "Deviation (%)",
+      "optionsError": "The objects could not be loaded.",
+      "error": "The exception could not be saved.",
+      "save": "Report exception"
+    },
+    "entityTypes": {
+      "control": "Control",
+      "finding": "Finding",
+      "risk": "Risk"
+    },
+    "detectionMethods": {
+      "manual": "Manual review",
+      "automated": "Automated check",
+      "reconciliation": "Reconciliation",
+      "sampling": "Sampling"
+    },
+    "detail": {
+      "resolution": "Resolution",
+      "resolutionNote": "How was the exception resolved?",
+      "reopenReason": "Why is the exception reopened?",
+      "resolve": "Mark resolved",
+      "reopen": "Reopen"
+    }
+  },
+  "rootCauseAnalysisPage": {
+    "title": "Root cause analysis",
+    "subtitle": "For findings and incidents — 5 Whys, Ishikawa, fault tree",
+    "createAnalysis": "Create analysis",
+    "methodologies": {
+      "5_why": "5 Whys analysis",
+      "fishbone": "Ishikawa diagram",
+      "fault_tree": "Fault tree analysis",
+      "pareto": "Pareto analysis",
+      "fmea": "FMEA"
+    },
+    "empty": {
+      "title": "No root cause analyses yet",
+      "description": "Create an analysis from a finding or an incident"
+    },
+    "rootCausesIdentified": "{count, plural, one {# root cause identified} other {# root causes identified}}",
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "closed": "Closed"
+    },
+    "form": {
+      "title": "Title",
+      "methodology": "Method",
+      "dueDate": "Due date",
+      "finding": "Finding",
+      "none": "None",
+      "description": "Problem statement",
+      "optionsError": "The findings could not be loaded.",
+      "error": "The analysis could not be saved.",
+      "save": "Create analysis"
+    },
+    "detail": {
+      "owner": "Owner",
+      "lists": {
+        "rootCauses": "Root causes",
+        "contributingFactors": "Contributing factors",
+        "correctiveActions": "Corrective actions",
+        "preventiveActions": "Preventive actions"
+      },
+      "emptyList": "None recorded yet.",
+      "remove": "Remove",
+      "addPlaceholder": "Add an entry",
+      "add": "Add",
+      "moveTo": {
+        "open": "Back to open",
+        "in_progress": "Start analysis",
+        "completed": "Complete analysis",
+        "closed": "Close after review"
+      }
+    }
+  },
+  "policyAttestationPage": {
+    "title": "Attestation campaigns",
+    "subtitle": "Training records, rights recertifications and access reviews",
+    "createCampaign": "Create campaign",
+    "empty": "No campaigns yet. Create your first attestation campaign.",
+    "deadline": "Deadline: {date}",
+    "progress": "Progress",
+    "confirmed": "{confirmed}/{total} confirmed ({progress}%)",
+    "status": {
+      "active": "Active",
+      "completed": "Completed",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled",
+      "draft": "Draft"
+    },
+    "launched": "Campaign launched; the users were notified.",
+    "targetUsers": "{count, plural, one {# named user} other {# named users}}",
+    "form": {
+      "name": "Name",
+      "type": "Campaign type",
+      "targetRole": "Target role",
+      "dueDate": "Due date",
+      "statement": "Statement to confirm",
+      "statementHint": "For example: “I have reviewed my team's access rights; rights no longer needed have been revoked.”",
+      "controls": "Controls concerned",
+      "controlsHint": "Hold Ctrl or Cmd to select several."
+    },
+    "type": {
+      "training": "Training record",
+      "rights_recertification": "Rights recertification",
+      "access_review": "Access review"
+    },
+    "actions": {
+      "responses": "Responses",
+      "launch": "Launch",
+      "close": "Close campaign",
+      "cancel": "Cancel campaign",
+      "export": {
+        "csv": "CSV",
+        "pdf": "PDF"
+      }
+    },
+    "confirmCancel": "Cancel this campaign? Open requests expire.",
+    "confirmDelete": "Delete this draft campaign?",
+    "dialogs": {
+      "editTitle": "Edit campaign"
+    },
+    "columns": {
+      "user": "User",
+      "response": "Response",
+      "attestedAt": "Answered on"
+    },
+    "response": {
+      "pending": "Pending",
+      "acknowledged": "Attested",
+      "declined": "Declined",
+      "expired": "Expired"
+    },
+    "errors": {
+      "generic": "The campaign could not be saved."
+    },
+    "policiesElsewhere": "Policies are acknowledged through the policy distribution:",
+    "policiesLink": "go to policy distribution",
+    "controlCount": "{count, plural, one {# control} other {# controls}}",
+    "report": {
+      "user": "User",
+      "email": "E-mail",
+      "response": "Answer",
+      "comment": "Reason",
+      "attestedAt": "Answered on",
+      "dueDate": "Due by",
+      "summary": "Summary",
+      "total": "Requested",
+      "started": "Started",
+      "completed": "Completed",
+      "controls": "Controls concerned",
+      "declined": "Declines",
+      "responses": "All answers"
+    }
+  },
+  "auditSimulationPage": {
+    "backToCockpit": "Back to cockpit",
+    "title": "Synthetic auditor",
+    "description": "Simulates a stage 1 audit pass and identifies likely findings based on the current journey structure. Checks evidence, ownership, milestones, consistency and pacing.",
+    "rerun": "Run simulation again",
+    "loadError": "Simulation failed: {message}",
+    "readinessLabel": "Audit readiness",
+    "readiness": {
+      "READY_FOR_STAGE_1": "Ready for stage 1",
+      "READY_AFTER_REMEDIATION": "Ready after remediation",
+      "NOT_READY": "Not ready"
+    },
+    "summary": {
+      "major": "Major NCs",
+      "minor": "Minor NCs",
+      "observation": "Observations",
+      "ofi": "OFIs"
+    },
+    "severity": {
+      "major": "Major",
+      "minor": "Minor",
+      "observation": "Observation",
+      "ofi": "OFI"
+    },
+    "noFindings": {
+      "title": "No findings identified",
+      "description": "Based on the current heuristics, the journey is ready for a stage 1 audit."
+    },
+    "findingsTitle": "Findings ({count})",
+    "recommendation": "Recommendation:",
+    "openStep": "Open step →",
+    "generatedAt": "Generated: {date}",
+    "category": {
+      "Evidence": "Evidence",
+      "Schedule": "Schedule",
+      "Blocker": "Blocker",
+      "Ownership": "Ownership",
+      "Subtasks": "Subtasks",
+      "Stagnation": "Stagnation",
+      "Pacing": "Pacing"
+    }
+  },
+  "auditDashboardKpis": {
+    "totalAudits": "Audits total",
+    "planned": "Planned",
+    "inProgress": "In progress",
+    "pendingClose": "Pending close",
+    "completed": "Completed",
+    "overdue": "Overdue",
+    "openFindings": "Open findings",
+    "openCritical": "Open critical",
+    "openHigh": "Open high",
+    "overdueRemediation": "Remediation overdue",
+    "totalUniverse": "Universe entries",
+    "overdueAuditCycle": "Audit-cycle overdue"
+  },
+  "auditQuickStatsBar": {
+    "loading": "Loading audit metrics…",
+    "allClear": "✓ No open audits or overdue remediations.",
+    "regionLabel": "Audit quick metrics",
+    "heading": "AUDIT KPIs:",
+    "openAudits": "open audits",
+    "nonconformities": "nonconformities",
+    "openFindings": "open findings",
+    "overdueRemediations": "remediations overdue",
+    "dueSoon": "due within 30 days"
   }
 }

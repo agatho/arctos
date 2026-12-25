@@ -207,6 +207,13 @@ export const POST = withErrorHandler(async function POST(
           documentTitle: doc.title,
           stepOrder: row.stepOrder,
           stepType: row.stepType,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "document_approval_step_assigned",
+          bodyParams: {
+            documentTitle: doc.title,
+            stepOrder: row.stepOrder,
+            stepType: row.stepType,
+          },
         },
         createdBy: ctx.userId,
       });

@@ -1,14 +1,14 @@
 /**
- * Erfundene, aber plausible GRC-Daten zu echten Korpusdiagrammen.
+ * Invented but plausible GRC data for real corpus diagrams.
  *
- * Die Diagramme stammen aus `test/corpus/` — also aus dem Bestand von ARCTOS
- * (Seed-SQL, PRDs, E2E-Tests) bzw. aus bewusst gebauten Härtefällen. Die
- * GRC-Daten dazu sind erfunden, aber so gewählt, wie sie in einem echten
- * Mandanten aussähen: ein Beschaffungsprozess mit einer unwirksamen Kontrolle,
- * ein Bankantrag mit einem Dienstleister im Drittland, eine Tourenplanung, deren
- * Dispositionssystem ausfällt.
+ * The diagrams come from `test/corpus/` — i.e. from the ARCTOS existing
+ * material (seed SQL, PRDs, E2E tests) or from deliberately built hard
+ * cases. The GRC data for them is invented, but chosen the way it would look
+ * in a real tenant: a procurement process with an ineffective control, a
+ * bank application with a service provider in a third country, a tour
+ * planning whose dispatch system fails.
  *
- * Alle Zeitangaben beziehen sich auf `AS_OF` — kein Test hängt an `Date.now()`.
+ * All times refer to `AS_OF` — no test depends on `Date.now()`.
  */
 
 import type {
@@ -17,33 +17,33 @@ import type {
   GrcRoleRef,
 } from "../../src/grc/contract";
 
-/** Bezugszeitpunkt aller Fristen in den Fixtures. */
+/** Reference point in time for all deadlines in the fixtures. */
 export const AS_OF = "2026-03-01T09:00:00.000Z";
 
-/** [ARCTOS-FULL-2026-08-31 · OP-008] Exportiert: die F15-Tests brauchen
- * dieselbe Zeitrechnung wie die Fixtures, damit kein Test an `Date.now()`
- * hängt. */
+/** [ARCTOS-FULL-2026-08-31 · OP-008] Exported: the F15 tests need the same
+ * time arithmetic as the fixtures, so that no test depends on
+ * `Date.now()`. */
 export function iso(daysFromAsOf: number): string {
   return new Date(Date.parse(AS_OF) + daysFromAsOf * 86_400_000).toISOString();
 }
 
 export const ROLES = {
-  einkauf: { id: "role-einkauf", name: "Einkauf", short: "EK" },
-  buchhaltung: { id: "role-buchhaltung", name: "Buchhaltung", short: "BH" },
-  leitung: { id: "role-leitung", name: "Bereichsleitung", short: "BL" },
-  vertrieb: { id: "role-vertrieb", name: "Vertrieb", short: "VT" },
-  sachbearbeitung: {
+  purchasing: { id: "role-einkauf", name: "Einkauf", short: "EK" },
+  accounting: { id: "role-buchhaltung", name: "Buchhaltung", short: "BH" },
+  management: { id: "role-leitung", name: "Bereichsleitung", short: "BL" },
+  sales: { id: "role-vertrieb", name: "Vertrieb", short: "VT" },
+  caseHandling: {
     id: "role-sachbearbeitung",
     name: "Sachbearbeitung",
     short: "SB",
   },
-  genehmigung: {
+  creditDecision: {
     id: "role-genehmigung",
     name: "Kreditentscheidung",
     short: "KE",
   },
-  dispo: { id: "role-dispo", name: "Disposition", short: "DI" },
-  revision: { id: "role-revision", name: "Interne Revision", short: "IR" },
+  dispatch: { id: "role-dispo", name: "Disposition", short: "DI" },
+  internalAudit: { id: "role-revision", name: "Interne Revision", short: "IR" },
 } satisfies Record<string, GrcRoleRef>;
 
 function base(elements: Record<string, GrcElementData>): GrcOverlayData {
@@ -56,13 +56,13 @@ function base(elements: Record<string, GrcElementData>): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * repo-prd-sales-with-gateway — Sicht „Risiko & Kontrolle"
+ * repo-prd-sales-with-gateway — "Risk & control" view
  * ------------------------------------------------------------------ */
 
 /**
- * Vertriebsprozess mit einem klassischen Befund: Am Schritt „Angebot erstellen"
- * hängt ein hohes Restrisiko (Preisfreigabe), dessen einzige Kontrolle als
- * unwirksam getestet wurde. Genau der Fall, wegen dem man das Diagramm öffnet.
+ * Sales process with a classic finding: the step "Create quote" carries a
+ * high residual risk (price approval) whose only control was tested as
+ * ineffective. Exactly the case for which one opens the diagram.
  */
 export function salesRiskControlData(): GrcOverlayData {
   return {
@@ -89,10 +89,10 @@ export function salesRiskControlData(): GrcOverlayData {
             lastTestResult: "passed",
             lastEvidenceAt: iso(-40),
             evidenceDueAt: iso(325),
-            ownerRole: ROLES.vertrieb,
+            ownerRole: ROLES.sales,
           },
         ],
-        raci: { responsible: ROLES.vertrieb, accountable: ROLES.leitung },
+        raci: { responsible: ROLES.sales, accountable: ROLES.management },
         comments: { openThreads: 2, totalThreads: 5, lastAuthor: "M. Krause" },
       },
       Gateway_1: {
@@ -134,7 +134,7 @@ export function salesRiskControlData(): GrcOverlayData {
             lastTestResult: "failed",
             lastEvidenceAt: iso(-410),
             evidenceDueAt: iso(-45),
-            ownerRole: ROLES.leitung,
+            ownerRole: ROLES.management,
           },
           {
             id: "ctrl-3",
@@ -144,7 +144,7 @@ export function salesRiskControlData(): GrcOverlayData {
             lastTestResult: "passed",
             lastEvidenceAt: iso(-95),
             evidenceDueAt: iso(270),
-            ownerRole: ROLES.vertrieb,
+            ownerRole: ROLES.sales,
           },
         ],
         findings: [
@@ -164,14 +164,14 @@ export function salesRiskControlData(): GrcOverlayData {
           },
         ],
         raci: {
-          responsible: ROLES.vertrieb,
-          accountable: ROLES.leitung,
-          consulted: [ROLES.buchhaltung],
+          responsible: ROLES.sales,
+          accountable: ROLES.management,
+          consulted: [ROLES.accounting],
         },
         comments: { openThreads: 1, totalThreads: 1, blocking: 1 },
-        // [ARCTOS-FULL-2026-08-31 · OP-004] Ein laufender und ein
-        // abgeschlossener Vorfall am selben Schritt — der Fall, an dem sich
-        // zeigt, ob der Layer die beiden auseinanderhält.
+        // [ARCTOS-FULL-2026-08-31 · OP-004] One ongoing and one closed
+        // incident at the same step — the case that shows whether the layer
+        // keeps the two apart.
         incidents: [
           {
             id: "inc-1",
@@ -192,9 +192,9 @@ export function salesRiskControlData(): GrcOverlayData {
             isDataBreach: false,
           },
         ],
-        // [ARCTOS-FULL-2026-08-31 · OP-005] Drei Maßnahmen: eine überfällig,
-        // eine bald fällig, eine ganz ohne Frist. Die dritte ist der Fall,
-        // den eine Fälligkeitsliste nie zeigt.
+        // [ARCTOS-FULL-2026-08-31 · OP-005] Three measures: one overdue, one
+        // due soon, one without any deadline at all. The third is the case a
+        // due-date list never shows.
         workItems: [
           {
             id: "wi-1",
@@ -221,7 +221,7 @@ export function salesRiskControlData(): GrcOverlayData {
       },
       Task_reject: {
         lineOfDefense: "second",
-        raci: { responsible: ROLES.vertrieb },
+        raci: { responsible: ROLES.sales },
         findings: [
           {
             id: "find-3",
@@ -236,13 +236,13 @@ export function salesRiskControlData(): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * repo-prd-procurement — Sicht „Compliance & Nachweis"
+ * repo-prd-procurement — "Compliance & evidence" view
  * ------------------------------------------------------------------ */
 
 /**
- * Beschaffungsprozess vor einer ISO-27001-Prüfung: zwei Schritte mit frischem
- * Nachweis, einer überfällig, einer ganz ohne — und eine Anforderung, die
- * nirgends abgedeckt ist.
+ * Procurement process before an ISO 27001 audit: two steps with fresh
+ * evidence, one overdue, one with none at all — and a requirement that is
+ * covered nowhere.
  */
 export function procurementComplianceData(): GrcOverlayData {
   const data = base({
@@ -256,7 +256,7 @@ export function procurementComplianceData(): GrcOverlayData {
           lastTestResult: "passed",
           lastEvidenceAt: iso(-20),
           evidenceDueAt: iso(345),
-          ownerRole: ROLES.leitung,
+          ownerRole: ROLES.management,
         },
       ],
       frameworks: [
@@ -269,7 +269,7 @@ export function procurementComplianceData(): GrcOverlayData {
           coverage: "covered",
         },
       ],
-      raci: { responsible: ROLES.einkauf, accountable: ROLES.leitung },
+      raci: { responsible: ROLES.purchasing, accountable: ROLES.management },
     },
     Task_approve_pr: {
       controls: [
@@ -282,7 +282,7 @@ export function procurementComplianceData(): GrcOverlayData {
           lastTestResult: "partial",
           lastEvidenceAt: iso(-330),
           evidenceDueAt: iso(21),
-          ownerRole: ROLES.leitung,
+          ownerRole: ROLES.management,
         },
       ],
       frameworks: [
@@ -304,7 +304,7 @@ export function procurementComplianceData(): GrcOverlayData {
           dueAt: iso(30),
         },
       ],
-      raci: { responsible: ROLES.leitung },
+      raci: { responsible: ROLES.management },
     },
     Task_rfq: {
       controls: [
@@ -316,7 +316,7 @@ export function procurementComplianceData(): GrcOverlayData {
           lastTestResult: "failed",
           lastEvidenceAt: iso(-500),
           evidenceDueAt: iso(-135),
-          ownerRole: ROLES.einkauf,
+          ownerRole: ROLES.purchasing,
         },
       ],
       frameworks: [
@@ -330,7 +330,7 @@ export function procurementComplianceData(): GrcOverlayData {
         },
       ],
       comments: { openThreads: 3, totalThreads: 4 },
-      raci: { responsible: ROLES.einkauf },
+      raci: { responsible: ROLES.purchasing },
     },
     Task_po: {
       controls: [
@@ -339,7 +339,7 @@ export function procurementComplianceData(): GrcOverlayData {
           title: "Bestellfreigabe im ERP",
           effectiveness: "untested",
           isKey: true,
-          ownerRole: ROLES.einkauf,
+          ownerRole: ROLES.purchasing,
         },
       ],
       frameworks: [
@@ -361,7 +361,7 @@ export function procurementComplianceData(): GrcOverlayData {
           dueAt: iso(-3),
         },
       ],
-      raci: { responsible: ROLES.einkauf, accountable: ROLES.einkauf },
+      raci: { responsible: ROLES.purchasing, accountable: ROLES.purchasing },
     },
   });
 
@@ -380,9 +380,9 @@ export function procurementComplianceData(): GrcOverlayData {
 }
 
 /**
- * Derselbe Beschaffungsprozess, aber mit einer Aufgabentrennungsregel:
- * „Bestellung aufgeben" und „PR genehmigen" dürfen nicht in einer Hand liegen —
- * und liegen es hier, weil beide dem Einkauf zugeordnet sind.
+ * The same procurement process, but with a segregation-of-duties rule:
+ * "Place order" and "Approve PR" must not be in one hand — and here they
+ * are, because both are assigned to purchasing.
  */
 export function procurementSodData(): GrcOverlayData {
   const data = procurementComplianceData();
@@ -392,7 +392,7 @@ export function procurementSodData(): GrcOverlayData {
       ...data.elements,
       Task_approve_pr: {
         ...data.elements["Task_approve_pr"],
-        raci: { responsible: ROLES.einkauf, accountable: ROLES.einkauf },
+        raci: { responsible: ROLES.purchasing, accountable: ROLES.purchasing },
       },
     },
     diagram: {
@@ -400,8 +400,8 @@ export function procurementSodData(): GrcOverlayData {
       sodRules: [
         {
           id: "sod-1",
-          roleAId: ROLES.einkauf.id,
-          roleBId: ROLES.einkauf.id,
+          roleAId: ROLES.purchasing.id,
+          roleBId: ROLES.purchasing.id,
           severity: "critical",
           rationale:
             "Genehmigung und Bestellung dürfen nicht von derselben Rolle verantwortet werden.",
@@ -413,17 +413,17 @@ export function procurementSodData(): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * synth-collaboration-pools-lanes — Sicht „Datenschutz" und „Organisation"
+ * synth-collaboration-pools-lanes — "Data protection" and "Organisation" views
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-006] Kostenverteilung je Lane (F11).
+ * [ARCTOS-FULL-2026-08-31 · OP-006] Cost distribution per lane (F11).
  *
- * Drei Aktivitäten in zwei Lanes; eine davon **ohne** Kostenangabe. Genau der
- * Fall, in dem ein Anteilsbalken ohne Deckungsangabe zur Behauptung würde:
- * die Prüfung trägt 2.000 €, die Entscheidung 8.000 €, und „Antrag stellen"
- * gar nichts — 20 % / 80 % gilt also für die BEKANNTEN Kosten, nicht für die
- * Kosten.
+ * Three activities in two lanes; one of them **without** a cost figure.
+ * Exactly the case in which a share bar without a coverage figure would
+ * become a claim: the review carries €2,000, the decision €8,000, and
+ * "Submit application" nothing at all — so 20 % / 80 % applies to the KNOWN
+ * costs, not to the costs.
  */
 export function laneCostData(): GrcOverlayData {
   return base({
@@ -443,18 +443,17 @@ export function laneCostData(): GrcOverlayData {
         currency: "€",
       },
     },
-    // Ohne Kostenangabe — bewusst.
+    // Without a cost figure — deliberately.
     Task_Kunde_Antrag: {
-      raci: { responsible: ROLES.vertrieb },
+      raci: { responsible: ROLES.sales },
     },
   });
 }
 
 /**
- * Kreditantrag einer Bank mit ausgelagerter Bonitätsprüfung: die Lane
- * „Kreditentscheidung" wird von einem Dienstleister mit Sitz in den USA
- * betrieben. Damit überschreitet der Antrag — mit Bonitätsdaten — eine
- * Vertrauensgrenze.
+ * A bank's loan application with outsourced credit check: the lane
+ * "Credit decision" is operated by a service provider based in the USA. The
+ * application — with credit data — thereby crosses a trust boundary.
  */
 export function bankPrivacyData(): GrcOverlayData {
   const data = base({
@@ -515,23 +514,23 @@ export function bankPrivacyData(): GrcOverlayData {
       Lane_Sachbearbeitung: {
         name: "Sachbearbeitung",
         kind: "lane",
-        role: ROLES.sachbearbeitung,
+        role: ROLES.caseHandling,
         orgUnit: { id: "ou-1", title: "Kreditbearbeitung Inland" },
         trainingRatio: 0.92,
-        // [ARCTOS-FULL-2026-08-31 · OP-010] Die Aufschlüsselung: die
-        // Trägerrolle liegt bei 92 % (23 von 25), die Rolle, die nur in der
-        // Lane arbeitet, bei 3 von 8. Genau der Fall, in dem die Lane-Quote
-        // gut aussieht und die eigentliche Lücke woanders liegt.
+        // [ARCTOS-FULL-2026-08-31 · OP-010] The breakdown: the carrier role
+        // is at 92 % (23 of 25), the role that only works in the lane at 3 of
+        // 8. Exactly the case in which the lane rate looks good and the real
+        // gap lies elsewhere.
         qualification: [
           {
-            role: ROLES.sachbearbeitung,
+            role: ROLES.caseHandling,
             memberCount: 25,
             trainedCount: 23,
             acknowledgedCount: 25,
             isLaneRole: true,
           },
           {
-            role: ROLES.buchhaltung,
+            role: ROLES.accounting,
             memberCount: 8,
             trainedCount: 3,
             acknowledgedCount: 8,
@@ -542,7 +541,7 @@ export function bankPrivacyData(): GrcOverlayData {
       Lane_Genehmigung: {
         name: "Kreditentscheidung",
         kind: "lane",
-        role: ROLES.genehmigung,
+        role: ROLES.creditDecision,
         vendor: { id: "v-1", name: "ScoreWorks Inc.", riskClass: "hoch" },
         isExternal: true,
         thirdCountry: "US",
@@ -556,10 +555,10 @@ export function bankPrivacyData(): GrcOverlayData {
 }
 
 /**
- * Derselbe Bankprozess unter der Aufgabentrennungsfrage: Prüfung und
- * Entscheidung liegen laut RACI beide bei der Sachbearbeitung, obwohl die
- * Entscheidung in einer eigenen Lane liegt — Lane und Verantwortung
- * widersprechen sich, und genau das ist der Befund.
+ * The same bank process under the segregation-of-duties question: according
+ * to the RACI, review and decision both lie with the case handlers, although
+ * the decision lies in a lane of its own — lane and responsibility
+ * contradict each other, and that is exactly the finding.
  */
 export function bankSodData(): GrcOverlayData {
   const data = bankPrivacyData();
@@ -571,15 +570,15 @@ export function bankSodData(): GrcOverlayData {
         ...data.elements["Task_Bank_Pruefen"],
         lineOfDefense: "first",
         raci: {
-          responsible: ROLES.sachbearbeitung,
-          accountable: ROLES.sachbearbeitung,
+          responsible: ROLES.caseHandling,
+          accountable: ROLES.caseHandling,
         },
         controls: [
           {
             id: "c-bank-1",
             title: "Plausibilitätsprüfung der Antragsdaten",
             effectiveness: "effective",
-            ownerRole: ROLES.sachbearbeitung,
+            ownerRole: ROLES.caseHandling,
             lastEvidenceAt: iso(-30),
           },
         ],
@@ -587,8 +586,8 @@ export function bankSodData(): GrcOverlayData {
       Task_Bank_Entscheiden: {
         ...data.elements["Task_Bank_Entscheiden"],
         raci: {
-          responsible: ROLES.sachbearbeitung,
-          accountable: ROLES.sachbearbeitung,
+          responsible: ROLES.caseHandling,
+          accountable: ROLES.caseHandling,
         },
       },
     },
@@ -597,8 +596,8 @@ export function bankSodData(): GrcOverlayData {
       sodRules: [
         {
           id: "sod-bank",
-          roleAId: ROLES.sachbearbeitung.id,
-          roleBId: ROLES.sachbearbeitung.id,
+          roleAId: ROLES.caseHandling.id,
+          roleBId: ROLES.caseHandling.id,
           severity: "high",
           rationale:
             "Antragsprüfung und Kreditentscheidung dürfen nicht in einer Hand liegen.",
@@ -610,13 +609,13 @@ export function bankSodData(): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * repo-seed-order-callactivity — Roll-up über die Call Activity
+ * repo-seed-order-callactivity — roll-up via the call activity
  * ------------------------------------------------------------------ */
 
 /**
- * Auftragsabwicklung, die die Tourenplanung als eigenen Prozess aufruft. Der
- * aufgerufene Prozess trägt das eigentliche Risiko — im Diagramm des Aufrufers
- * ist das heute nirgends sichtbar.
+ * Order processing that calls tour planning as a separate process. The
+ * called process carries the actual risk — in the caller's diagram that is
+ * visible nowhere today.
  */
 export function orderRollupData(): GrcOverlayData {
   return base({
@@ -636,10 +635,10 @@ export function orderRollupData(): GrcOverlayData {
           effectiveness: "effective",
           lastEvidenceAt: iso(-15),
           evidenceDueAt: iso(350),
-          ownerRole: ROLES.vertrieb,
+          ownerRole: ROLES.sales,
         },
       ],
-      raci: { responsible: ROLES.vertrieb },
+      raci: { responsible: ROLES.sales },
       comments: { openThreads: 1, totalThreads: 3 },
     },
     CallActivity_OA_Touren: {
@@ -654,7 +653,7 @@ export function orderRollupData(): GrcOverlayData {
           openFindings: 2,
         },
       },
-      raci: { responsible: ROLES.dispo, accountable: ROLES.leitung },
+      raci: { responsible: ROLES.dispatch, accountable: ROLES.management },
     },
     Task_OA_Auslieferung: {
       risks: [
@@ -680,13 +679,13 @@ export function orderRollupData(): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * repo-seed-tour-planning — Ausfallsimulation
+ * repo-seed-tour-planning — outage simulation
  * ------------------------------------------------------------------ */
 
 /**
- * Tourenplanung, deren Dispositionssystem ausfällt: „Route optimieren" hängt
- * direkt daran, „Fahrzeuge disponieren" hat ein Ausweichverfahren, das vier
- * Stunden trägt.
+ * Tour planning whose dispatch system fails: "Optimise route" depends on it
+ * directly, "Dispatch vehicles" has a fallback procedure that lasts four
+ * hours.
  */
 export function tourOutageData(): GrcOverlayData {
   const data = base({
@@ -714,7 +713,7 @@ export function tourOutageData(): GrcOverlayData {
           controlIds: [],
         },
       ],
-      raci: { responsible: ROLES.dispo },
+      raci: { responsible: ROLES.dispatch },
     },
     Task_TP_Dispo: {
       assets: [
@@ -728,7 +727,7 @@ export function tourOutageData(): GrcOverlayData {
         workaround: "Manuelle Disposition über Telefonliste",
         workaroundMaxDurationMinutes: 240,
       },
-      raci: { responsible: ROLES.dispo, accountable: ROLES.leitung },
+      raci: { responsible: ROLES.dispatch, accountable: ROLES.management },
       comments: { openThreads: 2, totalThreads: 2 },
     },
     End_1405: {
@@ -751,13 +750,14 @@ export function tourOutageData(): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * synth-collaboration-pools-lanes — Risikokonzentration je Lane
+ * synth-collaboration-pools-lanes — risk concentration per lane
  * ------------------------------------------------------------------ */
 
 /**
- * Risiken an den beiden Bankaktivitäten. Sie liegen in verschiedenen Lanes
- * desselben Pools — damit lässt sich die Risikokonzentration je Lane und je Pool
- * zeigen (§3.4/A1: „Eine Lane zeigt die Risikokonzentration ihrer Aktivitäten").
+ * Risks on the two bank activities. They lie in different lanes of the same
+ * pool — that makes it possible to show the risk concentration per lane and
+ * per pool (§3.4/A1: "A lane shows the risk concentration of its
+ * activities").
  */
 export function laneRiskConcentrationData(): GrcOverlayData {
   const data = base({
@@ -777,7 +777,7 @@ export function laneRiskConcentrationData(): GrcOverlayData {
           effectiveness: "effective",
           lastEvidenceAt: iso(-10),
           evidenceDueAt: iso(355),
-          ownerRole: ROLES.sachbearbeitung,
+          ownerRole: ROLES.caseHandling,
         },
       ],
       comments: { openThreads: 1, totalThreads: 1 },
@@ -799,10 +799,10 @@ export function laneRiskConcentrationData(): GrcOverlayData {
           isKey: true,
           lastEvidenceAt: iso(-200),
           evidenceDueAt: iso(-20),
-          ownerRole: ROLES.genehmigung,
+          ownerRole: ROLES.creditDecision,
         },
       ],
-      raci: { responsible: ROLES.genehmigung },
+      raci: { responsible: ROLES.creditDecision },
     },
   });
   return {
@@ -811,25 +811,25 @@ export function laneRiskConcentrationData(): GrcOverlayData {
       Lane_Sachbearbeitung: {
         name: "Sachbearbeitung",
         kind: "lane",
-        role: ROLES.sachbearbeitung,
+        role: ROLES.caseHandling,
       },
       Lane_Genehmigung: {
         name: "Kreditentscheidung",
         kind: "lane",
-        role: ROLES.genehmigung,
+        role: ROLES.creditDecision,
       },
     },
   };
 }
 
 /* ------------------------------------------------------------------ *
- * synth-large-flat-process — Conformance und Slot-Budget
+ * synth-large-flat-process — conformance and slot budget
  * ------------------------------------------------------------------ */
 
 /**
- * 60 Aktivitäten, sechs Objektarten gleichzeitig: der Belastungsfall für das
- * Slot-Budget aus §3.3.2 und zugleich die Conformance-Heatmap mit ausgewiesener
- * Abdeckungsquote.
+ * 60 activities, six object kinds at once: the stress case for the slot
+ * budget from §3.3.2 and at the same time the conformance heatmap with a
+ * stated coverage rate.
  */
 export function largeProcessData(): GrcOverlayData {
   const elements: Record<string, GrcElementData> = {};
@@ -862,7 +862,7 @@ export function largeProcessData(): GrcOverlayData {
                       effectiveness: i % 9 === 0 ? "partial" : "effective",
                       lastEvidenceAt: iso(-30 - (i % 90)),
                       evidenceDueAt: iso(120 - (i % 200)),
-                      ownerRole: ROLES.buchhaltung,
+                      ownerRole: ROLES.accounting,
                     },
                   ],
           }
@@ -907,7 +907,7 @@ export function largeProcessData(): GrcOverlayData {
           }
         : {}),
       raci: {
-        responsible: i % 2 === 0 ? ROLES.buchhaltung : ROLES.einkauf,
+        responsible: i % 2 === 0 ? ROLES.accounting : ROLES.purchasing,
       },
     };
   }
@@ -944,7 +944,7 @@ export function largeProcessData(): GrcOverlayData {
   };
 }
 
-/** Derselbe große Prozess, aber ohne ausgewiesene Abdeckungsquote (§3.8). */
+/** The same large process, but without a stated coverage rate (§3.8). */
 export function largeProcessWithoutCoverage(): GrcOverlayData {
   const data = largeProcessData();
   const conformance = data.diagram?.conformance;
@@ -961,7 +961,7 @@ export function largeProcessWithoutCoverage(): GrcOverlayData {
 }
 
 /* ------------------------------------------------------------------ *
- * repo-seed-goods-receipt — Aufbewahrung/Löschung
+ * repo-seed-goods-receipt — retention/deletion
  * ------------------------------------------------------------------ */
 
 export function goodsReceiptRetentionData(): GrcOverlayData {

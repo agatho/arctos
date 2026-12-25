@@ -1,17 +1,17 @@
 /**
- * `element.updateProperties` — Eigenschaften eines semantischen Objekts ändern.
+ * `element.updateProperties` — change the properties of a semantic object.
  *
- * Eigener Handler statt eines Interceptors, weil das Inverse hier **exakt**
- * sein muss: `undefined` und „Eigenschaft war nicht gesetzt" sind in `moddle`
- * unterscheidbar, und ein Undo, das eine nie gesetzte Eigenschaft als
- * `undefined` zurücklässt, erzeugt beim Schreiben ein leeres Attribut. Der
- * Handler merkt sich deshalb nicht den Wert, sondern den **Zustand**
- * (vorhanden/nicht vorhanden plus Wert).
+ * A dedicated handler instead of an interceptor, because the inverse has to be
+ * **exact** here: `undefined` and "property was not set" are distinguishable
+ * in `moddle`, and an undo that leaves a never-set property behind as
+ * `undefined` produces an empty attribute on write. The handler therefore
+ * remembers not the value but the **state** (present/not present plus value).
  *
- * Sonderfall `id`: sie steht in drei Bäumen. Semantisch am businessObject,
- * grafisch als Schlüssel der `elementRegistry`, und in der DI **nicht** — die
- * verweist über die Objektidentität, nicht über die id. Genau deshalb ist ein
- * ID-Wechsel hier billig und in einem string-basierten Modell teuer.
+ * Special case `id`: it lives in three trees. Semantically on the
+ * businessObject, graphically as the key of the `elementRegistry`, and in the
+ * DI **not** at all — the DI refers via object identity, not via the id. That
+ * is exactly why an ID change is cheap here and expensive in a string-based
+ * model.
  */
 
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry.js";
@@ -26,7 +26,7 @@ interface Snapshot {
 export interface UpdatePropertiesContext {
   element: BpmnElement;
   properties: Record<string, unknown>;
-  /** Wird gesetzt, wenn das Ziel nicht das businessObject selbst ist. */
+  /** Set when the target is not the businessObject itself. */
   moddleElement?: ModdleElement;
   oldProperties?: Record<string, Snapshot>;
   oldId?: string;
@@ -45,11 +45,11 @@ export class UpdatePropertiesHandler {
 
     const snapshots: Record<string, Snapshot> = {};
     for (const [key, value] of Object.entries(context.properties)) {
-      // `Object.hasOwn`, nicht `in`: `moddle` legt Schema-Vorgabewerte auf der
-      // **Prototypkette** ab. Mit `in` gälte jede vorgabebehaftete Eigenschaft
-      // als „vorhanden", und das Undo schriebe den Vorgabewert als eigene
-      // Eigenschaft zurück — womit beim Export ein Attribut entstünde, das in
-      // der Eingabe nie stand.
+      // `Object.hasOwn`, not `in`: `moddle` stores schema default values on
+      // the **prototype chain**. With `in`, every property with a default
+      // would count as "present", and the undo would write the default value
+      // back as an own property — which on export would produce an attribute
+      // that never appeared in the input.
       snapshots[key] = {
         existed: Object.hasOwn(target, key),
         value: target[key],

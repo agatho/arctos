@@ -1,49 +1,49 @@
 -- =============================================================================
--- ARCTOS Demo Data Seed 14 — Juli-2026-Features (Alpha-Demo-Top-up)
+-- ARCTOS Demo Data Seed 14 — July 2026 features (alpha demo top-up)
 -- =============================================================================
--- Befüllt die im Juli 2026 gebauten Features mit Demo-Daten für die Demo-Org
+-- Fills the features built in July 2026 with demo data for the demo org
 -- (Meridian Demo Tenant, ccc4cc1c):
 --
---   1. Prozesslandkarte     — map_category/map_sequence für Bestandsprozesse
---                             + 4 neue Level-1-Prozesse (management/core) +
---                             2 Kindprozesse + Call-Activity-Link
---   2. Freigabekette        — abgeschlossene review→approval-Kette + 2
---                             Kenntnisnahme-Steps (1 completed, 1 pending)
---                             für den published Incident-Response-Prozess
---   3. Management-Review    — 1 completed Review Q2/2026 mit 5 strukturierten
---                             Items + 1 planned Review (nächste Woche)
---   4. DMS                  — KI-Nutzungsrichtlinie mit 3 Versionen
---                             (1.0 → 1.1 → 2.0, Effective-Dating-Kette) +
---                             completed Signaturanfrage mit 2 Signern und
---                             mathematisch korrekter Hash-Kette (pgcrypto)
---   5. Risk-Acceptance      — 2 aktive Akzeptanzen (eine läuft 2026-08-10 ab
---                             → Expiry-Highlight) + Authority-Matrix
---   6. Retention-Policy     — "Aufbewahrung 10 Jahre (GoBD)", zugewiesen an
---                             die Informationssicherheitsrichtlinie (DOC-001)
+--   1. Process map          — map_category/map_sequence for existing processes
+--                             + 4 new level-1 processes (management/core) +
+--                             2 child processes + call activity link
+--   2. Approval chain       — completed review→approval chain + 2
+--                             acknowledgement steps (1 completed, 1 pending)
+--                             for the published incident response process
+--   3. Management review    — 1 completed review Q2/2026 with 5 structured
+--                             items + 1 planned review (next week)
+--   4. DMS                  — AI usage policy with 3 versions
+--                             (1.0 → 1.1 → 2.0, effective-dating chain) +
+--                             completed signature request with 2 signers and
+--                             a mathematically correct hash chain (pgcrypto)
+--   5. Risk acceptance      — 2 active acceptances (one expires 2026-08-10
+--                             → expiry highlight) + authority matrix
+--   6. Retention policy     — "Retention 10 years (GoBD)", assigned to
+--                             the information security policy (DOC-001)
 --
--- Idempotent: INSERT ... ON CONFLICT DO NOTHING (ohne Target, damit auch
--- sekundäre Unique-Constraints wie (process_id, version_number, step_order)
--- abgefangen werden) bzw. UPDATE ... WHERE ... IS NULL Guards.
--- Deterministische UUIDs: d0000000-0000-0000-0000-0000000014XX
+-- Idempotent: INSERT ... ON CONFLICT DO NOTHING (without a target, so that
+-- secondary unique constraints such as (process_id, version_number, step_order)
+-- are caught as well) or UPDATE ... WHERE ... IS NULL guards.
+-- Deterministic UUIDs: d0000000-0000-0000-0000-0000000014XX
 -- Depends on: seed_demo_00_platform.sql (Org/User), seed_demo_data.sql
---             (Risiken 0101-0105), seed_demo_08_documents.sql (DOC-001),
---             seed_demo_09_processes.sql (Prozesse 0C01-0C03),
---             Migrationen 0349a, 0353, 0355, 0360, 0363, 0369, 0373-0375.
+--             (risks 0101-0105), seed_demo_08_documents.sql (DOC-001),
+--             seed_demo_09_processes.sql (processes 0C01-0C03),
+--             migrations 0349a, 0353, 0355, 0360, 0363, 0369, 0373-0375.
 --
--- Hash-Ketten-Hinweis (document_signature): content_hash/chain_hash werden
--- hier per pgcrypto digest() exakt nach dem kanonischen Payload-Format aus
--- apps/web/src/lib/documents/signature-chain.ts berechnet (JSON mit
--- sortierten Keys, keine Whitespaces; chain = SHA-256(prev || content)).
--- Die signed_at-Timestamps sind millisekundengenau (.000) gesetzt, damit
--- die Verify-Route (Date.toISOString()-Roundtrip) dieselben Strings
--- rekonstruiert. Feld-Reihenfolge NICHT ändern:
+-- Hash chain note (document_signature): content_hash/chain_hash are
+-- computed here via pgcrypto digest() exactly in the canonical payload format of
+-- apps/web/src/lib/documents/signature-chain.ts (JSON with
+-- sorted keys, no whitespace; chain = SHA-256(prev || content)).
+-- The signed_at timestamps are set with millisecond precision (.000), so that
+-- the verify route (Date.toISOString() round trip) reconstructs the same
+-- strings. Do NOT change the field order:
 --   {"decision","documentId","fileSha256","signedAt","signerUserId","versionId"}
 -- =============================================================================
 
 BEGIN;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- Session config for audit triggers + RLS (FORCE-RLS-Tabellen: risk_acceptance,
+-- Session config for audit triggers + RLS (FORCE RLS tables: risk_acceptance,
 -- management_review_item, document_signature_request, document_signature)
 -- ─────────────────────────────────────────────────────────────────────────────
 
@@ -53,11 +53,11 @@ SELECT set_config('app.current_user_email', 'admin@arctos.dev', true);
 SELECT set_config('app.current_user_name', 'Platform Admin', true);
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 1. Prozesslandkarte
+-- 1. Process map
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- 1a. Bestandsprozesse (seed_demo_09) in das Support-Band einsortieren.
---     Guard: nur wenn noch keine Kategorie manuell gesetzt wurde.
+-- 1a. Sort existing processes (seed_demo_09) into the support band.
+--     Guard: only if no category has been set manually yet.
 UPDATE process SET map_category = 'support', map_sequence = 10
 WHERE id = 'd0000000-0000-0000-0000-000000000C01' AND map_category IS NULL; -- Incident-Response
 
@@ -67,7 +67,7 @@ WHERE id = 'd0000000-0000-0000-0000-000000000C02' AND map_category IS NULL; -- C
 UPDATE process SET map_category = 'support', map_sequence = 30
 WHERE id = 'd0000000-0000-0000-0000-000000000C03' AND map_category IS NULL; -- Lieferanten-Onboarding
 
--- 1b. Neue Level-1-Prozesse: Management-Band
+-- 1b. New level-1 processes: management band
 INSERT INTO process (id, org_id, name, description, level, notation, status,
   process_owner_id, department, current_version, is_essential, published_at,
   map_category, map_sequence, created_by, updated_by)
@@ -98,7 +98,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf', '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- 1c. Neue Level-1-Prozesse: Core-Band
+-- 1c. New level-1 processes: core band
 INSERT INTO process (id, org_id, name, description, level, notation, status,
   process_owner_id, department, current_version, is_essential, published_at,
   map_category, map_sequence, created_by, updated_by)
@@ -129,7 +129,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf', '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- 1d. Kindprozesse (Level 2) unter der Auftragsabwicklung
+-- 1d. Child processes (level 2) under order processing
 INSERT INTO process (id, org_id, parent_process_id, name, description, level,
   notation, status, process_owner_id, department, current_version, is_essential,
   published_at, map_category, map_sequence, created_by, updated_by)
@@ -142,7 +142,7 @@ VALUES (
   2, 'bpmn', 'published',
   'f6a7b8c9-d0e1-2345-f012-6789abcdef01', 'Logistik', 1, false,
   '2026-03-12 10:00:00+01',
-  NULL, NULL, -- erbt das Core-Band vom Parent auf der Landkarte
+  NULL, NULL, -- inherits the core band from the parent on the map
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf', '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
@@ -162,7 +162,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf', '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- 1e. Prozessversionen (v1, current) mit einfachem BPMN-XML
+-- 1e. Process versions (v1, current) with simple BPMN XML
 INSERT INTO process_version (id, process_id, org_id, version_number, bpmn_xml, change_summary, is_current, created_by)
 VALUES (
   'd0000000-0000-0000-0000-000000001411',
@@ -235,8 +235,8 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- 1f. Prozess-Steps der Auftragsabwicklung inkl. Call-Activity-Link
---     (process_step.called_process_id → Tourenplanung, Migration 0363)
+-- 1f. Process steps of order processing incl. call activity link
+--     (process_step.called_process_id → route planning, migration 0363)
 INSERT INTO process_step (id, process_id, org_id, bpmn_element_id, name, description, step_type, responsible_role, sequence_order)
 VALUES (
   'd0000000-0000-0000-0000-000000001421',
@@ -277,11 +277,11 @@ VALUES (
   3
 ) ON CONFLICT DO NOTHING;
 
--- Falls der Call-Activity-Step bereits ohne Link existierte: Link nachziehen.
+-- If the call activity step already existed without a link: add the link.
 UPDATE process_step SET called_process_id = 'd0000000-0000-0000-0000-000000001405'
 WHERE id = 'd0000000-0000-0000-0000-000000001422' AND called_process_id IS NULL;
 
--- Steps der Tourenplanung (Call-Activity-Ziel)
+-- Steps of route planning (call activity target)
 INSERT INTO process_step (id, process_id, org_id, bpmn_element_id, name, description, step_type, responsible_role, sequence_order)
 VALUES (
   'd0000000-0000-0000-0000-000000001424',
@@ -309,10 +309,10 @@ VALUES (
 ) ON CONFLICT DO NOTHING;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 2. Freigabekette + Kenntnisnahme (process_approval_step, Migration 0349a)
---    Für den published Incident-Response-Prozess (PRC-001, Version 1):
---    review → approval abgeschlossen, danach 2 Kenntnisnahme-Steps
---    (Andrea Fischer completed, Platform Admin pending → Portal-Demo).
+-- 2. Approval chain + acknowledgement (process_approval_step, migration 0349a)
+--    For the published incident response process (PRC-001, version 1):
+--    review → approval completed, then 2 acknowledgement steps
+--    (Andrea Fischer completed, Platform Admin pending → portal demo).
 -- ─────────────────────────────────────────────────────────────────────────────
 
 INSERT INTO process_approval_step (id, org_id, process_id, version_number, step_order,
@@ -366,8 +366,8 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- Pending Kenntnisnahme für den Demo-Login admin@arctos.dev → das
--- Prozess-Portal zeigt sofort eine offene Kenntnisnahme an.
+-- Pending acknowledgement for the demo login admin@arctos.dev → the
+-- process portal immediately shows an open acknowledgement.
 INSERT INTO process_approval_step (id, org_id, process_id, version_number, step_order,
   step_type, assignee_user_id, status, due_date, created_by, updated_by)
 VALUES (
@@ -375,15 +375,15 @@ VALUES (
   'ccc4cc1c-4b09-499c-8420-ebd8da655cd7',
   'd0000000-0000-0000-0000-000000000C01',
   1, 4, 'acknowledgment',
-  'f22a4bc0-0147-4c0d-a02f-98cf65f1e768', -- Platform Admin (Demo-Login)
+  'f22a4bc0-0147-4c0d-a02f-98cf65f1e768', -- Platform Admin (demo login)
   'pending', '2026-08-15',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- Zweite pending Kenntnisnahme für den Alpha-QA-Login
--- process-owner@meridian.test (Migration 0317, deterministische UUID) —
--- guarded, falls die RBAC-QA-User auf der Ziel-DB nicht existieren.
+-- Second pending acknowledgement for the alpha QA login
+-- process-owner@meridian.test (migration 0317, deterministic UUID) —
+-- guarded, in case the RBAC QA users do not exist on the target DB.
 INSERT INTO process_approval_step (id, org_id, process_id, version_number, step_order,
   step_type, assignee_user_id, status, due_date, created_by, updated_by)
 SELECT
@@ -399,9 +399,9 @@ WHERE u.id = 'a0000002-0000-0000-0000-000000000005' -- process-owner@meridian.te
 ON CONFLICT DO NOTHING;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 3. Management-Review-Cockpit (Migration 0369)
---    Completed Review Q2/2026 (mit Zeitraum + 5 strukturierten Items) und
---    planned Review nächste Woche (Zeitraum NULL → "seit letztem Review").
+-- 3. Management review cockpit (migration 0369)
+--    Completed review Q2/2026 (with period + 5 structured items) and
+--    planned review next week (period NULL → "since last review").
 -- ─────────────────────────────────────────────────────────────────────────────
 
 INSERT INTO management_review (id, org_id, title, description, review_date, status,
@@ -491,7 +491,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- Planned Review nächste Woche — period NULL = "seit letztem completed Review"
+-- Planned review next week — period NULL = "since last completed review"
 INSERT INTO management_review (id, org_id, title, description, review_date, status,
   chair_id, participant_ids, next_review_date, created_by)
 VALUES (
@@ -509,9 +509,9 @@ VALUES (
 ) ON CONFLICT DO NOTHING;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 4. DMS: Effective Dating + e-Signatur
---    KI-Nutzungsrichtlinie mit 3 Versionen (1.0 → 1.1 → 2.0) und einer
---    completed Signaturanfrage (2 Signer, korrekte Hash-Kette via pgcrypto).
+-- 4. DMS: effective dating + e-signature
+--    AI usage policy with 3 versions (1.0 → 1.1 → 2.0) and a
+--    completed signature request (2 signers, correct hash chain via pgcrypto).
 -- ─────────────────────────────────────────────────────────────────────────────
 
 INSERT INTO document (id, org_id, title, content, category, status, current_version,
@@ -535,7 +535,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- v1.0 — galt vom 2025-12-01 bis 2026-03-01
+-- v1.0 — valid from 2025-12-01 to 2026-03-01
 INSERT INTO document_version (id, document_id, org_id, version_number, content,
   change_summary, is_current, valid_from, valid_until, version_label,
   version_major, version_minor, created_by)
@@ -552,7 +552,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- v1.1 — galt vom 2026-03-01 bis 2026-06-01 (Minor: Klarstellungen)
+-- v1.1 — valid from 2026-03-01 to 2026-06-01 (minor: clarifications)
 INSERT INTO document_version (id, document_id, org_id, version_number, content,
   change_summary, is_current, valid_from, valid_until, version_label,
   version_major, version_minor, created_by)
@@ -569,8 +569,8 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- v2.0 — gilt seit 2026-06-01 (Major: konzernweit verbindlich, AI-Act)
--- file_sha256 = SHA-256 des Versionsinhalts (Basis der Signatur-Zeremonie)
+-- v2.0 — valid since 2026-06-01 (major: binding group-wide, AI Act)
+-- file_sha256 = SHA-256 of the version content (basis of the signature ceremony)
 INSERT INTO document_version (id, document_id, org_id, version_number, content,
   change_summary, is_current, valid_from, valid_until, version_label,
   version_major, version_minor, file_sha256, created_by)
@@ -588,13 +588,13 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- Inline-Hash am Dokument nachziehen (Fallback-Quelle der Verify-Route)
+-- Update the inline hash on the document (fallback source of the verify route)
 UPDATE document
 SET file_sha256 = (SELECT file_sha256 FROM document_version
                    WHERE id = 'd0000000-0000-0000-0000-000000001454')
 WHERE id = 'd0000000-0000-0000-0000-000000001451' AND file_sha256 IS NULL;
 
--- Signaturanfrage (completed): CISO + Admin haben v2.0 sequenziell signiert
+-- Signature request (completed): CISO + admin signed v2.0 sequentially
 INSERT INTO document_signature_request (id, org_id, document_id, version_id,
   file_sha256, title, message, status, sequential, due_date, completed_at, created_by)
 SELECT
@@ -614,8 +614,8 @@ FROM document_version dv
 WHERE dv.id = 'd0000000-0000-0000-0000-000000001454'
 ON CONFLICT DO NOTHING;
 
--- Signer 1 (CISO, sign_order 1) — Kettenanfang (previous_chain_hash NULL).
--- Kanonisches Payload-JSON exakt wie signature-chain.ts (sortierte Keys):
+-- Signer 1 (CISO, sign_order 1) — start of the chain (previous_chain_hash NULL).
+-- Canonical payload JSON exactly as in signature-chain.ts (sorted keys):
 --   {"decision":"signed","documentId":...,"fileSha256":...,"signedAt":...,
 --    "signerUserId":...,"versionId":...}
 INSERT INTO document_signature (id, org_id, request_id, signer_user_id, sign_order,
@@ -650,7 +650,7 @@ FROM (
 ON CONFLICT DO NOTHING;
 
 -- Signer 2 (Platform Admin, sign_order 2) — previous_chain_hash = chain_hash
--- von Signer 1 (deterministisch rekonstruiert aus demselben Payload).
+-- of signer 1 (deterministically reconstructed from the same payload).
 INSERT INTO document_signature (id, org_id, request_id, signer_user_id, sign_order,
   status, signed_at, content_hash, previous_chain_hash, chain_hash,
   ip_address, user_agent, created_by)
@@ -694,11 +694,11 @@ FROM (
 ON CONFLICT DO NOTHING;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 5. Risk-Acceptance (Migration 0088/0360) + Authority-Matrix
+-- 5. Risk acceptance (migration 0088/0360) + authority matrix
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- Akzeptanz 1: Schluessel-Personal-Risiko (RSK-004, residual 4 = low),
--- langfristig akzeptiert durch die CISO.
+-- Acceptance 1: key personnel risk (RSK-004, residual 4 = low),
+-- accepted long-term by the CISO.
 INSERT INTO risk_acceptance (id, org_id, risk_id, accepted_by, accepted_at,
   acceptance_conditions, valid_until, risk_score_at_acceptance,
   risk_level_at_acceptance, justification, status, tags)
@@ -718,8 +718,8 @@ FROM risk r
 WHERE r.id = 'd0000000-0000-0000-0000-000000000104'
 ON CONFLICT DO NOTHING;
 
--- Akzeptanz 2: Cloud-Provider-Ausfall (RSK-005, residual 6 = medium),
--- befristet bis 2026-08-10 → Expiry-Highlight im Cockpit (laeuft in ~3 Wochen ab).
+-- Acceptance 2: cloud provider outage (RSK-005, residual 6 = medium),
+-- time-limited until 2026-08-10 → expiry highlight in the cockpit (expires in ~3 weeks).
 INSERT INTO risk_acceptance (id, org_id, risk_id, accepted_by, accepted_at,
   acceptance_conditions, valid_until, risk_score_at_acceptance,
   risk_level_at_acceptance, justification, status, tags)
@@ -739,7 +739,7 @@ FROM risk r
 WHERE r.id = 'd0000000-0000-0000-0000-000000000105'
 ON CONFLICT DO NOTHING;
 
--- Authority-Matrix: bis Score 15 Risikomanager, darueber Geschaeftsfuehrung
+-- Authority matrix: up to score 15 risk manager, above that executive management
 INSERT INTO risk_acceptance_authority (id, org_id, min_score, max_score,
   required_role, required_role_label, description, is_active)
 VALUES (
@@ -763,7 +763,7 @@ VALUES (
 ) ON CONFLICT DO NOTHING;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 6. Retention-Policy (Migration 0355) — GoBD 10 Jahre, zugewiesen an DOC-001
+-- 6. Retention policy (migration 0355) — GoBD 10 years, assigned to DOC-001
 -- ─────────────────────────────────────────────────────────────────────────────
 
 INSERT INTO retention_policy (id, org_id, name, description, retention_years, basis, created_by)
@@ -776,8 +776,8 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT DO NOTHING;
 
--- Zuweisung an DOC-001 (Informationssicherheitsrichtlinie), nur wenn noch
--- keine Policy zugewiesen ist; retention_until = published_at + 10 Jahre.
+-- Assignment to DOC-001 (information security policy), only if no
+-- policy has been assigned yet; retention_until = published_at + 10 years.
 UPDATE document
 SET retention_policy_id = 'd0000000-0000-0000-0000-000000001465',
     retention_until = published_at + INTERVAL '10 years'

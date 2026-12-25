@@ -13,12 +13,12 @@ export const startOnboardingSchema = z.object({
       country: z.string().length(3).default("DEU"),
       regulatoryScope: z.array(z.string().max(50)).max(20).default([]),
     })
-    .default({}),
+    .prefault({}),
 });
 
 export const updateOnboardingStepSchema = z.object({
   status: z.enum(["pending", "in_progress", "completed", "skipped"]),
-  data: z.record(z.unknown()).default({}),
+  data: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const selectFrameworksSchema = z.object({
@@ -31,7 +31,7 @@ export const selectModulesSchema = z.object({
 
 // Template Pack
 export const applyTemplatePackSchema = z.object({
-  packId: z.string().uuid(),
+  packId: z.string().guid(),
   options: z
     .object({
       includeControls: z.boolean().default(true),
@@ -40,14 +40,14 @@ export const applyTemplatePackSchema = z.object({
       includeProcesses: z.boolean().default(false),
       sampleData: z.boolean().default(false),
     })
-    .default({}),
+    .prefault({}),
 });
 
 // Import Wizard
 export const createImportJobSchema = z.object({
   source: z.enum(["csv", "excel", "json", "template_pack", "api"]),
   sourceFile: z.string().max(500).optional(),
-  templatePackId: z.string().uuid().optional(),
+  templatePackId: z.string().guid().optional(),
   entityType: z.string().max(50).default("generic"),
   mapping: z.record(z.string(), z.string()).default({}),
 });

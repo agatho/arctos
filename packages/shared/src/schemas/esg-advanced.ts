@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { materialityReportingYearSchema } from "./esg";
 
 // Sprint 45: ESG Advanced — Zod Schemas
 
 // ─── Materiality Assessment ─────────────────────────────────
 export const createEsgAdvMaterialityAssessmentSchema = z.object({
-  reportingPeriodYear: z.number().int().min(2020).max(2100),
+  // [OP-536] Same bound as the create dialog: current year + 5 at most.
+  reportingPeriodYear: materialityReportingYearSchema,
   financialThreshold: z
     .object({
       scoreThreshold: z.number().int().min(0).max(100).default(50),
@@ -63,7 +65,11 @@ export const createIroSchema = z.object({
   impactMaterialityScore: z.number().int().min(0).max(100).optional(),
 });
 
-export const updateIroSchema = createIroSchema.partial();
+// [OP-536] An update changes only the fields it names: without the extend,
+// the default of isPositiveImpact would reset the flag on every update.
+export const updateIroSchema = createIroSchema
+  .extend({ isPositiveImpact: z.boolean().optional() })
+  .partial();
 
 // ─── Stakeholder Engagement ─────────────────────────────────
 export const createStakeholderEngagementSchema = z.object({
@@ -86,9 +92,12 @@ export const createStakeholderEngagementSchema = z.object({
   keyConcerns: z.string().max(5000).optional(),
   participantCount: z.number().int().min(0).optional(),
   engagementDate: z.string().date().optional(),
-  linkedIroIds: z.array(z.string().uuid()).max(50).optional(),
-  evidenceDocumentId: z.string().uuid().optional(),
+  linkedIroIds: z.array(z.string().guid()).max(50).optional(),
+  evidenceDocumentId: z.string().guid().optional(),
 });
+
+export const updateStakeholderEngagementSchema =
+  createStakeholderEngagementSchema.partial();
 
 // ─── Emission Source ────────────────────────────────────────
 export const createEmissionSourceSchema = z.object({
@@ -100,11 +109,52 @@ export const createEmissionSourceSchema = z.object({
   facilityName: z.string().max(200).optional(),
 });
 
-export const updateEmissionSourceSchema = createEmissionSourceSchema.partial();
+// [OP-356] PATCH /esg/carbon/sources/[id]. Optional text fields can be
+// cleared with null; isActive retires a source (no new activity data) or
+// brings it back. At least one field must be named.
+export const updateEmissionSourceSchema = z
+  .object({
+    scope: z.number().int().min(1).max(3),
+    scope3Category: z.number().int().min(1).max(15).nullable(),
+    sourceName: z.string().trim().min(1).max(500),
+    sourceType: z.string().min(1).max(50),
+    fuelType: z.string().max(100).nullable(),
+    facilityName: z.string().max(200).nullable(),
+    isActive: z.boolean(),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "At least one field is required",
+  });
+
+/**
+ * [OP-356] Fields of an emission source that decide how its activity data is
+ * accounted: the scope and category it is reported under and the factor the
+ * library resolves (activity type, fuel). They are fixed once activity data
+ * exists, so stored CO2e never ends up under a scope or factor it was not
+ * computed for.
+ */
+export const EMISSION_SOURCE_ACCOUNTING_FIELDS = [
+  "scope",
+  "scope3Category",
+  "sourceType",
+  "fuelType",
+] as const;
+
+// ─── Materiality thresholds (IRO container) ─────────────────
+// [OP-356] PUT /esg/materiality/[year]/thresholds — the score from which an
+// IRO counts as material, financial and impact side, 0–100.
+export const updateMaterialityThresholdsSchema = z
+  .object({
+    financialThreshold: z.number().int().min(0).max(100),
+    impactThreshold: z.number().int().min(0).max(100),
+  })
+  .strict();
 
 // ─── Emission Activity Data ─────────────────────────────────
 export const createActivityDataSchema = z.object({
-  sourceId: z.string().uuid(),
+  sourceId: z.string().guid(),
   reportingPeriodStart: z.string().date(),
   reportingPeriodEnd: z.string().date(),
   quantity: z.number().min(0),
@@ -118,10 +168,12 @@ export const createActivityDataSchema = z.object({
     "MWh",
     "GJ",
     "tonnes",
+    // [OP-473] hotel nights, matching the business_travel/hotel_night factor
+    "nights",
   ]),
   dataQuality: z.enum(["measured", "calculated", "estimated"]),
   evidenceReference: z.string().max(2000).optional(),
-  emissionFactorId: z.string().uuid().optional(),
+  emissionFactorId: z.string().guid().optional(),
   computationMethod: z.enum(["location_based", "market_based"]).optional(),
 });
 
@@ -151,9 +203,9 @@ export const updateCollectionCampaignSchema =
 
 // ─── Collection Assignment ──────────────────────────────────
 export const createCollectionAssignmentSchema = z.object({
-  metricId: z.string().uuid(),
-  assigneeId: z.string().uuid(),
-  reviewerId: z.string().uuid().optional(),
+  metricId: z.string().guid(),
+  assigneeId: z.string().guid(),
+  reviewerId: z.string().guid().optional(),
   previousPeriodValue: z.number().optional(),
 });
 
@@ -171,9 +223,9 @@ export const reviewCollectionAssignmentSchema = z.object({
 
 // ─── Supplier ESG Assessment ────────────────────────────────
 export const createSupplierEsgAssessmentSchema = z.object({
-  vendorId: z.string().uuid(),
+  vendorId: z.string().guid(),
   assessmentDate: z.string().date(),
-  responses: z.record(z.unknown()).optional(),
+  responses: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const classifySupplierRiskSchema = z.object({
@@ -196,11 +248,11 @@ export function classifySupplierEsgRisk(
 
 // ─── Corrective Action ──────────────────────────────────────
 export const createCorrectiveActionSchema = z.object({
-  assessmentId: z.string().uuid(),
-  vendorId: z.string().uuid(),
+  assessmentId: z.string().guid(),
+  vendorId: z.string().guid(),
   finding: z.string().min(1).max(5000),
   correctiveAction: z.string().min(1).max(5000),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   deadline: z.string().date().optional(),
   followUpDate: z.string().date().optional(),
 });
@@ -212,7 +264,7 @@ export const updateCorrectiveActionSchema = z.object({
 
 // ─── LkSG Due Diligence ────────────────────────────────────
 export const createLksgDueDiligenceSchema = z.object({
-  vendorId: z.string().uuid(),
+  vendorId: z.string().guid(),
   reportingYear: z.number().int().min(2020).max(2100),
 });
 
@@ -220,7 +272,7 @@ export const updateLksgDueDiligenceSchema = z.object({
   riskAnalysisStatus: z
     .enum(["not_started", "in_progress", "completed"])
     .optional(),
-  riskAnalysisDocumentId: z.string().uuid().optional(),
+  riskAnalysisDocumentId: z.string().guid().optional(),
   preventiveMeasures: z.string().max(10000).optional(),
   remedialMeasures: z.string().max(10000).optional(),
   complaintsProcedureStatus: z

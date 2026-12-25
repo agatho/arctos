@@ -1,54 +1,54 @@
 /**
- * `BpmnLayouter` — Kantenführung (Auftrag Punkt 6).
+ * `BpmnLayouter` — edge routing (brief, item 6).
  *
- * Der Auftrag ist hier ausdrücklich, zu **nutzen** statt nachzubauen:
- * `diagram-js` bringt Manhattan-Routing (`layout/ManhattanLayout`) und das
- * Abschneiden an der Formgrenze (`layout/CroppingConnectionDocking`) fertig
- * mit. Beide Messprotokolle stufen Flow-Routing als den kleinsten der vier
- * Posten ein — „und den einzigen, bei dem man das Ergebnis sieht".
+ * The brief here is explicitly to **use** instead of rebuild: `diagram-js`
+ * ships Manhattan routing (`layout/ManhattanLayout`) and cropping at the
+ * shape boundary (`layout/CroppingConnectionDocking`) ready-made. Both
+ * measurement reports rate flow routing as the smallest of the four items —
+ * "and the only one where you see the result".
  *
- * Die **Rechnung** bleibt deshalb bei `diagram-js`: `repairConnection`,
- * `withoutRedundantPoints`, `getOrientation`, `getMid`. BPMN-spezifisch — und
- * damit unsere Sache — ist nur die **Entscheidungstabelle**: welche
- * Andockseiten eine Kantenart bevorzugt.
+ * The **calculation** therefore stays with `diagram-js`: `repairConnection`,
+ * `withoutRedundantPoints`, `getOrientation`, `getMid`. BPMN-specific — and
+ * thus our business — is only the **decision table**: which docking sides an
+ * edge type prefers.
  *
- *  - Sequenzflüsse laufen waagerecht (`h:h`) — Prozesse werden von links nach
- *    rechts gelesen; in einem senkrechten Pool entsprechend `v:v`;
- *  - Kanten **aus** einem Gateway verlassen es senkrecht und biegen ab
- *    (`v:h`), Kanten **in** ein Gateway kommen waagerecht und biegen ab
- *    (`h:v`) — so entsteht die typische Rautenverzweigung;
- *  - Kanten **aus einem Boundary Event** verlassen es auf der Seite, an der es
- *    hängt, und docken je nach Lage des Ziels waagerecht oder senkrecht an;
- *  - Schleifen auf dasselbe Element laufen um die Form herum;
- *  - Kanten an einem aufgeklappten Subprozess halten den Andockpunkt der
- *    Gegenseite fest (`preserveDocking`), weil ein Container beim Wachsen
- *    sonst jede angrenzende Kante neu legt;
- *  - Nachrichtenflüsse zwischen Pools laufen senkrecht (`v:v`) — sie kreuzen
- *    die Poolgrenze und sollen sie im rechten Winkel schneiden;
- *  - Assoziationen zu Textannotationen bleiben gerade.
+ *  - sequence flows run horizontally (`h:h`) — processes are read from left
+ *    to right; in a vertical pool correspondingly `v:v`;
+ *  - edges **out of** a gateway leave it vertically and turn (`v:h`), edges
+ *    **into** a gateway arrive horizontally and turn (`h:v`) — this produces
+ *    the typical diamond branching;
+ *  - edges **out of a boundary event** leave it on the side where it is
+ *    attached, and dock horizontally or vertically depending on the position
+ *    of the target;
+ *  - loops onto the same element run around the shape;
+ *  - edges at an expanded sub-process hold on to the docking point of the
+ *    opposite end (`preserveDocking`), because otherwise a container re-lays
+ *    every adjacent edge as it grows;
+ *  - message flows between pools run vertically (`v:v`) — they cross the
+ *    pool boundary and should intersect it at a right angle;
+ *  - associations to text annotations stay straight.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-020/OP-021/OP-039] **Was hier vorher stand.**
- * Die Tabelle bestand aus vier Zeilen und einer Vorgabe `["straight", "h:h"]`
- * für alles Übrige. `"straight"` ist in `ManhattanLayout` kein Feinschliff,
- * sondern ein **Vorrang**: sind Quelle und Ziel achsenüberlappend, wird die
- * Kante auf eine gemeinsame Achse gezogen und besteht danach aus genau zwei
- * Wegpunkten — eine von Hand gelegte Vier-Punkt-Führung ist weg, sobald
- * irgendetwas die Kante anfasst. Die Referenz führt `"straight"` deshalb
- * **nur** für Nachrichtenflüsse und für Kanten an aufgeklappten Subprozessen,
- * nicht für gewöhnliche Sequenzflüsse.
+ * [ARCTOS-FULL-2026-08-31 · OP-020/OP-021/OP-039] **What was here before.**
+ * The table consisted of four rows and a default `["straight", "h:h"]` for
+ * everything else. In `ManhattanLayout`, `"straight"` is not a refinement but
+ * a **precedence**: if source and target overlap on an axis, the edge is
+ * pulled onto a common axis and afterwards consists of exactly two
+ * waypoints — a hand-laid four-point route is gone as soon as anything
+ * touches the edge. The reference therefore uses `"straight"` **only** for
+ * message flows and for edges at expanded sub-processes, not for ordinary
+ * sequence flows.
  *
- * Gemessen (Shadow-Compare, 100 Folgen à 10 Operationen, Seed 13337):
- * `waypoints/bpmn:SequenceFlow/count` fiel allein durch das Streichen von
- * `"straight"` aus der Vorgabe von **34 auf 9**; mit der vollständigen Tabelle
- * (Gateways, Boundary Events, Schleifen, `preserveDocking`, senkrechte Pools)
- * gingen `count` und `position` zusammen von **54 auf 4** zurück.
+ * Measured (shadow compare, 100 sequences of 10 operations each, seed 13337):
+ * `waypoints/bpmn:SequenceFlow/count` fell from **34 to 9** just by removing
+ * `"straight"` from the default; with the complete table (gateways, boundary
+ * events, loops, `preserveDocking`, vertical pools) `count` and `position`
+ * together went down from **54 to 4**.
  *
- * Der Bericht `STUFE2-D-OFFENE-PUNKTE.md` §2.4 vermutete als Ursache ein
- * „Relayout beim Redo". Das trifft nicht zu: die kleinste reproduzierende
- * Folge ist **eine einzige** `reparent`-Operation auf
- * `synth-foreign-camunda-extensions` ohne jedes Undo/Redo (FF_1, FF_3: 2
- * Wegpunkte gegen 4). Die Klasse hatte keine Zustandsursache, sondern eine
- * Tabellenursache.
+ * The report `STUFE2-D-OFFENE-PUNKTE.md` §2.4 suspected a "relayout on redo"
+ * as the cause. That is not the case: the smallest reproducing sequence is
+ * **a single** `reparent` operation on `synth-foreign-camunda-extensions`
+ * without any undo/redo (FF_1, FF_3: 2 waypoints against 4). The class did
+ * not have a state cause but a table cause.
  */
 
 import BaseLayouter from "diagram-js/lib/layout/BaseLayouter.js";
@@ -73,16 +73,16 @@ export interface LayoutHints {
 }
 
 /**
- * Randabstand, mit dem die Seite eines Anhefters bestimmt wird.
+ * Edge padding used to determine the side of an attacher.
  *
- * Negativ, damit ein Boundary Event, das mittig auf einer Kante des Wirts
- * sitzt, eindeutig dieser Kante zugeschlagen wird und nicht der Ecke. Die Zahl
- * ist keine Geschmacksfrage: sie entscheidet, ob eine Kante `b:h` oder `l:h`
- * bekommt, also ob sie durch ihren eigenen Wirt läuft.
+ * Negative, so that a boundary event sitting in the middle of an edge of the
+ * host is unambiguously assigned to that edge and not to the corner. The
+ * number is not a matter of taste: it decides whether an edge gets `b:h` or
+ * `l:h`, i.e. whether it runs through its own host.
  */
 const ATTACH_ORIENTATION_PADDING = -10;
 
-/** Ab welchem Abstand eine Schleifenkante auf derselben Seite andocken darf. */
+/** From which distance a loop edge may dock on the same side. */
 const BOUNDARY_TO_HOST_THRESHOLD = 40;
 
 interface LayoutTable {
@@ -105,7 +105,7 @@ interface LayoutTable {
   readonly isHorizontal: boolean;
 }
 
-/** Waagerechter Pool (der Normalfall): gelesen wird von links nach rechts. */
+/** Horizontal pool (the normal case): read from left to right. */
 export const HORIZONTAL_LAYOUTS: LayoutTable = {
   default: ["h:h"],
   fromGateway: ["v:h"],
@@ -127,13 +127,13 @@ export const HORIZONTAL_LAYOUTS: LayoutTable = {
 };
 
 /**
- * Senkrechter Pool: dieselbe Tabelle mit vertauschten Achsen, Schleifen
- * andersherum.
+ * Vertical pool: the same table with swapped axes, loops the other way
+ * round.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-039] Diese Hälfte gab es vorher nicht. Die
- * Lane-Geometrie kennt `isHorizontal` seit jeher und rechnet für beide Achsen
- * — die Kantenführung tat es nicht und legte in einem senkrechten Pool jede
- * Kante waagerecht, also quer zur Leserichtung des Diagramms.
+ * [ARCTOS-FULL-2026-08-31 · OP-039] This half did not exist before. The lane
+ * geometry has always known `isHorizontal` and computes for both axes — the
+ * edge routing did not, and in a vertical pool laid every edge horizontally,
+ * i.e. across the reading direction of the diagram.
  */
 export const VERTICAL_LAYOUTS: LayoutTable = {
   default: ["v:v"],
@@ -174,12 +174,11 @@ const DIRECTION: Record<string, string> = {
 };
 
 /**
- * Ist die Leserichtung an diesem Element waagerecht?
+ * Is the reading direction at this element horizontal?
  *
- * Der Pool bestimmt es, nicht das Element: eine Aktivität in einem senkrechten
- * Pool wird senkrecht verbunden. Ein Element unter einer reinen Prozesswurzel
- * ist immer waagerecht — dort gibt es kein `isHorizontal`, über das man
- * entscheiden könnte.
+ * The pool determines it, not the element: an activity in a vertical pool is
+ * connected vertically. An element under a pure process root is always
+ * horizontal — there is no `isHorizontal` there on which to decide.
  */
 export function isDirectionHorizontal(
   element: BpmnElement | undefined,
@@ -191,8 +190,8 @@ export function isDirectionHorizontal(
     node = node.parent as BpmnElement | undefined
   ) {
     const bo = boOf(node);
-    // Zuerst der Prozess: hängt ein Element unter einer Prozesswurzel, gibt es
-    // keinen Pool, der eine Richtung vorgeben könnte.
+    // The process first: if an element hangs under a process root, there is
+    // no pool that could dictate a direction.
     if (is(bo, "bpmn:Process")) return true;
     if (isAny(bo, ["bpmn:Participant", "bpmn:Lane"])) {
       return isHorizontalDi((node as BpmnShape).di);
@@ -204,7 +203,7 @@ export function isDirectionHorizontal(
   return true;
 }
 
-/** Auf welcher Seite des Wirts sitzt ein Boundary Event? */
+/** On which side of the host does a boundary event sit? */
 export function attachOrientation(
   boundary: BpmnShape,
   host: BpmnShape,
@@ -229,9 +228,9 @@ export function attachOrientation(
 }
 
 /**
- * Die Seite des Wirts samt Ecken — feiner als `attachOrientation()`, weil ein
- * Anhefter in einer Ecke eine andere Kantenführung braucht als einer mittig
- * auf einer Kante.
+ * The side of the host including corners — finer than `attachOrientation()`,
+ * because an attacher in a corner needs a different edge routing than one in
+ * the middle of an edge.
  */
 function attachOrientationOf(boundary: BpmnShape): string {
   const host = boundary.host;
@@ -264,7 +263,7 @@ function isHorizontalOrientation(orientation: string): boolean {
   return orientation === "right" || orientation === "left";
 }
 
-/** Schleife auf dasselbe Element: um die Form herum, von der bisherigen Seite. */
+/** Loop onto the same element: around the shape, from the previous side. */
 function loopLayout(
   source: BpmnShape,
   connection: BpmnConnection,
@@ -272,8 +271,9 @@ function loopLayout(
 ): string[] {
   const first = connection.waypoints?.[0];
   const orientation = first
-    ? // Padding 0: `getOrientation` ist in JS mit Vorgabe 0 deklariert, in den
-      // Typen ohne — der Wert muss also stehen, und 0 ist genau die Vorgabe.
+    ? // Padding 0: `getOrientation` is declared in JS with default 0, in the
+      // types without — so the value has to be given, and 0 is exactly the
+      // default.
       (getOrientation(first as never, source as never, 0) as string)
     : undefined;
   if (orientation === "top") return table.loop.fromTop;
@@ -291,7 +291,7 @@ function closeOnAxis(
   return Math.abs(a[axis] - b[axis]) < threshold;
 }
 
-/** Darf eine Schleife zum Wirt auf derselben Seite andocken? */
+/** May a loop to the host dock on the same side? */
 function connectsToSameSide(
   axis: "x" | "y",
   source: BpmnShape,
@@ -396,8 +396,8 @@ function boundaryTargetSide(
   const vt = verticalPart(targetOrientation);
   const ht = horizontalPart(targetOrientation);
 
-  // Ziel genau ober-/unterhalb bzw. genau links/rechts: dann gibt es keine
-  // zweite Achse, über die man sich streiten könnte.
+  // Target exactly above/below or exactly left/right: then there is no
+  // second axis to argue about.
   if (vt && !ht) return "v";
   if (ht && !vt) return "h";
 
@@ -449,7 +449,7 @@ function boundaryLayouts(
   return [`${sourceSide}:${targetSide}`];
 }
 
-/** Kompensationsverbindung: Boundary Event auf eine Kompensationsaktivität. */
+/** Compensation association: boundary event to a compensation activity. */
 function isCompensationAssociation(
   source: BpmnElement | undefined,
   target: BpmnElement | undefined,
@@ -461,7 +461,7 @@ function isCompensationAssociation(
   );
 }
 
-/** Ist das eine Assoziation, deren Zwischenpunkte von Hand gelegt sind? */
+/** Is this an association whose intermediate points were laid by hand? */
 function isAssociation(connection: BpmnConnection): boolean {
   const bo = boOf(connection);
   return (
@@ -477,11 +477,11 @@ export interface ManhattanOptions {
 }
 
 /**
- * Die vollständige Entscheidung für eine Kante: bevorzugte Führungen und, wo
- * es darauf ankommt, welcher Andockpunkt erhalten bleibt.
+ * The complete decision for an edge: preferred routings and, where it
+ * matters, which docking point is preserved.
  *
- * `undefined` heißt „keine Manhattan-Führung" — dann bleiben die vorhandenen
- * Zwischenpunkte stehen und nur die Enden ziehen nach.
+ * `undefined` means "no Manhattan routing" — then the existing intermediate
+ * points stay in place and only the ends follow.
  */
 export function manhattanOptions(
   connection: BpmnConnection,
@@ -529,11 +529,11 @@ export function manhattanOptions(
 }
 
 /**
- * Welcher Andockpunkt eines Nachrichtenflusses erhalten bleibt.
+ * Which docking point of a message flow is preserved.
  *
- * Der Pool gewinnt gegen alles, dann der aufgeklappte Subprozess, dann das
- * Ereignis: eine Kante, die an einer Poolkante andockt, darf beim Verschieben
- * des Gegenübers nicht an der Poolkante entlangwandern.
+ * The pool wins against everything, then the expanded sub-process, then the
+ * event: an edge that docks at a pool edge must not wander along the pool
+ * edge when the opposite end is moved.
  */
 function messageFlowDocking(
   source: BpmnElement | undefined,
@@ -549,9 +549,9 @@ function messageFlowDocking(
 }
 
 /**
- * Bevorzugte Layouts für eine Kante — die schmale, weiterhin exportierte Sicht
- * auf `manhattanOptions()`. Bestandstests und der Editor-Strang fragen
- * hierüber; die Entscheidung selbst steht oben.
+ * Preferred layouts for an edge — the narrow, still exported view onto
+ * `manhattanOptions()`. Existing tests and the editor strand query through
+ * this; the decision itself is above.
  */
 export function preferredLayouts(connection: BpmnConnection): string[] {
   if (isAssociation(connection)) return ["straight"];
@@ -568,13 +568,13 @@ export function preferredLayouts(connection: BpmnConnection): string[] {
 }
 
 /**
- * Der Andockpunkt, den ein vorhandener Wegpunkt beschreibt.
+ * The docking point that an existing waypoint describes.
  *
- * Ein Wegpunkt trägt nach dem Abschneiden an der Kontur sein Original mit
- * (`original`) — der Punkt, den das Routing gemeint hat, bevor er auf den Rand
- * gezogen wurde. Genau dieser ist beim Nachlegen wieder der richtige Eingang;
- * der abgeschnittene Punkt würde die Kante bei jedem Lauf ein Stück weiter
- * einwärts wandern lassen. Ohne Wegpunkt bleibt die Formmitte.
+ * After cropping at the outline a waypoint carries its original along
+ * (`original`) — the point the routing meant before it was pulled onto the
+ * edge. Exactly that one is the right input again when re-laying; the cropped
+ * point would make the edge wander a little further inwards on every run.
+ * Without a waypoint the shape centre remains.
  */
 function dockingOf(waypoint: Point | undefined, shape: BpmnShape): Point {
   if (!waypoint) return getMid(shape) as Point;
@@ -582,7 +582,7 @@ function dockingOf(waypoint: Point | undefined, shape: BpmnShape): Point {
   return original ?? waypoint;
 }
 
-/** Ein Hint-Wert, der wirklich ein Punkt ist — `false` und `undefined` nicht. */
+/** A hint value that really is a point — `false` and `undefined` are not. */
 function asPoint(value: unknown): Point | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const point = value as { x?: unknown; y?: unknown };
@@ -609,45 +609,46 @@ export class BpmnLayouter extends BaseLayouter {
           ];
     }
 
-    // **`??` genügt hier nicht.** `MoveHelper` aus `diagram-js` übergibt
-    // `connectionStart: sourceMoved && getMovedSourceAnchor(...)` — bei einem
-    // nicht mitbewegten Endpunkt steht dort also `false`, nicht `undefined`.
-    // Mit `??` liefe dieses `false` als Startpunkt durch und die Kante bekäme
-    // `NaN`-Wegpunkte. Das trifft genau den Fall „ein Pool wird umgebaut,
-    // während ein Nachrichtenfluss in den anderen Pool zeigt".
-    // `?? []`: eine **neue** Kante hat noch gar keine Wegpunkte —
-    // `CreateConnectionHandler` legt sie erst aus dem Ergebnis dieses Aufrufs
-    // an. Ohne den Ersatzwert griffe der Zugriff unten ins Leere und die
-    // Operation würfe, statt zu zeichnen.
+    // **`??` is not enough here.** `MoveHelper` from `diagram-js` passes
+    // `connectionStart: sourceMoved && getMovedSourceAnchor(...)` — for an
+    // end point that was not moved along, that is `false`, not `undefined`.
+    // With `??` this `false` would pass through as the start point and the
+    // edge would get `NaN` waypoints. That hits exactly the case "a pool is
+    // being restructured while a message flow points into the other pool".
+    // `?? []`: a **new** edge has no waypoints at all yet —
+    // `CreateConnectionHandler` only creates them from the result of this
+    // call. Without the fallback value the access below would reach into
+    // nothing and the operation would throw instead of drawing.
     const waypoints: readonly (Point | undefined)[] = Array.isArray(
       hints.waypoints,
     )
       ? hints.waypoints
       : (connection.waypoints ?? []);
 
-    // **Ohne Hinweis gilt der bisherige Andockpunkt, nicht die Formmitte.**
+    // **Without a hint the previous docking point applies, not the shape
+    // centre.**
     //
-    // Hier stand `getMid(source)`. Das ist der richtige Ersatzwert für eine
-    // *neue* Kante, aber der falsche für eine bestehende: `repairConnection`
-    // entscheidet anhand der beiden Endpunkte, ob die vorhandene Route noch
-    // taugt. Bekommt es die Formmitte statt des bisherigen Andockpunkts, wirkt
-    // die Route jedes Mal reparaturbedürftig und wird neu gelegt — aus vier
-    // Wegpunkten wurden zwei. Im Vergleichslauf war das die Klasse
-    // `waypoints/bpmn:SequenceFlow/count` (gemessen `FF_1: 2 gegen 4`), und
-    // fachlich ist es Verlust: eine von Hand gelegte Kantenführung überlebt
-    // das Verschieben eines *anderen* Knotens nicht.
+    // `getMid(source)` used to be here. That is the right fallback for a
+    // *new* edge, but the wrong one for an existing one: `repairConnection`
+    // decides on the basis of the two end points whether the existing route
+    // is still usable. If it gets the shape centre instead of the previous
+    // docking point, the route appears to need repair every time and is
+    // re-laid — four waypoints became two. In the comparison run that was
+    // the class `waypoints/bpmn:SequenceFlow/count` (measured
+    // `FF_1: 2 against 4`), and in domain terms it is a loss: a hand-laid
+    // edge routing does not survive the moving of *another* node.
     const start =
       asPoint(hints.connectionStart) ?? dockingOf(waypoints[0], source);
     const end =
       asPoint(hints.connectionEnd) ??
       dockingOf(waypoints[waypoints.length - 1], target);
 
-    // [ARCTOS-FULL-2026-08-31 · OP-021] Assoziationen bekommen gar keine
-    // Manhattan-Führung mehr: die Zwischenpunkte bleiben stehen, nur die
-    // beiden Enden ziehen nach. Vorher lief eine Assoziation über
-    // `repairConnection` mit `preferredLayouts: ["straight"]` und verlor dabei
-    // jede von Hand gelegte Zwischenstation. Eine Assoziation zu einer
-    // Textannotation ist immer von Hand gelegt.
+    // [ARCTOS-FULL-2026-08-31 · OP-021] Associations no longer get any
+    // Manhattan routing at all: the intermediate points stay in place, only
+    // the two ends follow. Previously an association went through
+    // `repairConnection` with `preferredLayouts: ["straight"]` and lost every
+    // hand-laid intermediate station in the process. An association to a
+    // text annotation is always laid by hand.
     if (
       isAssociation(connection) &&
       waypoints.length >= 2 &&
@@ -668,18 +669,19 @@ export class BpmnLayouter extends BaseLayouter {
       waypoints as never,
       {
         ...hints,
-        // Die Vorgabe des Aufrufers gewinnt, aber nur wenn er wirklich eine
-        // hat: `hints` trägt regelmäßig `preferredLayouts: undefined`, und ein
-        // reines Spread würde die Tabelle damit überschreiben.
+        // The caller's preference wins, but only if they really have one: `hints`
+        // regularly carries `preferredLayouts: undefined`, and a plain spread
+        // would overwrite the table with it.
         preferredLayouts: hints.preferredLayouts ?? options.preferredLayouts,
         preserveDocking: hints.preserveDocking ?? options.preserveDocking,
       } as never,
     ) as Point[];
 
     const cleaned = withoutRedundantPoints(repaired as never) as Point[];
-    // Letzte Sicherung: eine Kante mit `NaN` ist im Bild unsichtbar, in der
-    // DI aber dauerhaft — und `dc:Point/@x="NaN"` liest kein Fremdwerkzeug.
-    // Lieber die Mitten verbinden als etwas Unbrauchbares schreiben.
+    // Last safeguard: an edge with `NaN` is invisible in the picture but
+    // permanent in the DI — and no third-party tool reads
+    // `dc:Point/@x="NaN"`. Better to connect the centres than to write
+    // something unusable.
     if (cleaned.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) {
       return [getMid(source) as Point, getMid(target) as Point];
     }

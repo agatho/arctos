@@ -2,7 +2,10 @@
   "title": "Regulatorische Änderungsintelligenz",
   "description": "KI-gestütztes regulatorisches Monitoring und Auswirkungsanalyse",
   "manageSources": "Quellen verwalten",
-  "calendar": "Kalender",
+  "calendar": {
+    "title": "Regulatorischer Kalender",
+    "addEvent": "Ereignis hinzufügen"
+  },
   "activeSources": "Aktive Quellen",
   "totalChanges": "Änderungen gesamt",
   "newChanges": "Neue Änderungen",
@@ -12,7 +15,7 @@
   "upcomingDeadlines": "Anstehende Fristen",
   "sources": {
     "title": "Regulatorische Quellen",
-    "add": "Quelle hinzufuegen",
+    "add": "Quelle hinzufügen",
     "active": "Aktiv",
     "inactive": "Inaktiv",
     "type": "Typ",
@@ -22,11 +25,11 @@
   },
   "changes": {
     "title": "Regulatorische Änderungen",
-    "effective": "Gültig ab"
-  },
-  "calendar": {
-    "title": "Regulatorischer Kalender",
-    "addEvent": "Ereignis hinzufuegen"
+    "effective": "Gültig ab",
+    "loadFailed": "Die regulatorischen Änderungen konnten nicht geladen werden.",
+    "emptyTitle": "Noch keine regulatorischen Änderungen",
+    "emptyDescription": "Änderungen erscheinen hier, sobald eine aktive regulatorische Quelle abgerufen wurde und neue oder geänderte Anforderungen gemeldet hat.",
+    "toSources": "Quellen verwalten"
   },
   "impact": {
     "title": "Auswirkungsanalyse",
@@ -37,5 +40,32 @@
   "digest": {
     "title": "Regulatorischer Digest",
     "generate": "Digest generieren"
+  },
+  "eventTypes": {
+    "compliance_deadline": "Compliance-Frist",
+    "enforcement_date": "Inkrafttreten",
+    "consultation_end": "Ende der Konsultation",
+    "reporting_deadline": "Meldefrist",
+    "transition_period": "Übergangsfrist"
+  },
+  "priorities": {
+    "critical": "Kritisch",
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig"
+  },
+  "changeTypes": {
+    "new_regulation": "Neue Regelung",
+    "amendment": "Änderung",
+    "repeal": "Aufhebung",
+    "guidance": "Leitlinie",
+    "enforcement": "Durchsetzung"
+  },
+  "sourceTypes": {
+    "official_gazette": "Amtsblatt",
+    "regulator": "Aufsichtsbehörde",
+    "industry_body": "Branchenverband",
+    "eu_lex": "EUR-Lex",
+    "custom_feed": "Eigener Feed"
   }
 }

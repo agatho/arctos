@@ -1,18 +1,18 @@
-Wareneingang — Aufbewahrung und Löschung
+Goods receipt — retention and deletion
 
-Sicht: Datenschutz — Wo entstehen personenbezogene Daten, wohin fließen sie, wann werden sie gelöscht?
-Stand der GRC-Daten: 2026-03-01T09:00:00.000Z
+View: Data protection — Where is personal data created, where does it flow, when is it deleted?
+GRC data as of: 2026-03-01T09:00:00.000Z
 
-Der Prozess beginnt mit „Lieferung eingetroffen“. Schritt 1: „Lieferung eingetroffen“ führt zu „Wareneingang erfassen“. Schritt 2: „Wareneingang erfassen“ führt zu „Nach Behandlungsklassen sortieren“. Schritt 3: „Nach Behandlungsklassen sortieren“ führt zu „Charge gebildet“. Schritt 4: „Charge gebildet“ endet hier. 4 Elemente tragen GRC-Hinweise in der Sicht „Datenschutz".
+The process starts with "Lieferung eingetroffen". Step 1: "Lieferung eingetroffen" leads to "Wareneingang erfassen". Step 2: "Wareneingang erfassen" leads to "Nach Behandlungsklassen sortieren". Step 3: "Nach Behandlungsklassen sortieren" leads to "Charge gebildet". Step 4: "Charge gebildet" ends here. 4 elements carry GRC notes in the view “Data protection”.
 
-1. Lieferung eingetroffen (Startereignis)
-    Filter: vom Filter nicht erfasst
-2. Wareneingang erfassen (Aufgabe)
-    Personenbezug: Verarbeitet personenbezogene Daten: Fahrerdaten, Lieferscheindaten. Zweck: Wareneingangserfassung mit Fahrerdaten. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.
-    Aufbewahrung: Aufbewahrung 3 Monate (Löschkonzept Ziffer 7.1), kürzer als 12 Monate — Löschung ist zeitnah zu steuern.
-    Kommentare: Kommentare: 1 offen von 1.
-3. Nach Behandlungsklassen sortieren (Aufgabe)
-    Aufbewahrung: Aufbewahrung 132 Monate (§ 257 HGB).
-    Filter: vom Filter nicht erfasst
-4. Charge gebildet (Endereignis)
-    Filter: vom Filter nicht erfasst
+1. Lieferung eingetroffen (start event)
+    Filter: not covered by the filter
+2. Wareneingang erfassen (task)
+    Personal data: Processes personal data: Fahrerdaten, Lieferscheindaten. Purpose: Wareneingangserfassung mit Fahrerdaten. Legal basis: Art. 6 Abs. 1 lit. f DSGVO.
+    Retention: Retention 3 months (Löschkonzept Ziffer 7.1), shorter than 12 months — deletion must be managed promptly.
+    Comments: Comments: 1 open of 1.
+3. Nach Behandlungsklassen sortieren (task)
+    Retention: Retention 132 months (§ 257 HGB).
+    Filter: not covered by the filter
+4. Charge gebildet (end event)
+    Filter: not covered by the filter

@@ -63,6 +63,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ── Types (API response shapes) ─────────────────────────────────────
 
@@ -152,7 +154,8 @@ function isSlotActionable(
 
 export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
   const t = useTranslations("documentSignature");
-  const { formatDate } = useDateFormat();
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDate, locale } = useDateFormat();
   const { data: session } = useSession();
   const currentUserId = session?.user?.id;
 
@@ -225,10 +228,7 @@ export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
           dueDate: dueDate || null,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error ?? "Request failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t("toasts.requestCreated"));
       setDialogOpen(false);
       setSelectedSigners([]);
@@ -237,7 +237,7 @@ export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
       setDueDate("");
       onChanged();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("toasts.error"));
+      toast.error(apiErrorMessage(err, t("toasts.error")));
     } finally {
       setSubmitting(false);
     }
@@ -253,15 +253,12 @@ export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
           method: "POST",
         },
       );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error ?? "Request failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t("toasts.signed"));
       setSignTarget(null);
       onChanged();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("toasts.error"));
+      toast.error(apiErrorMessage(err, t("toasts.error")));
     } finally {
       setActionBusy(false);
     }
@@ -279,16 +276,13 @@ export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
           body: JSON.stringify({ reason: declineReason.trim() }),
         },
       );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error ?? "Request failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t("toasts.declined"));
       setDeclineTarget(null);
       setDeclineReason("");
       onChanged();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("toasts.error"));
+      toast.error(apiErrorMessage(err, t("toasts.error")));
     } finally {
       setActionBusy(false);
     }
@@ -302,14 +296,11 @@ export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
           method: "POST",
         },
       );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error ?? "Request failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t("toasts.cancelled"));
       onChanged();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("toasts.error"));
+      toast.error(apiErrorMessage(err, t("toasts.error")));
     }
   };
 
@@ -522,7 +513,7 @@ export function DocumentSignaturesTab({ docId, requests, onChanged }: Props) {
                       {t("actions.verify")}
                     </Button>
                     <a
-                      href={`/api/v1/signature-requests/${request.id}/certificate`}
+                      href={`/api/v1/signature-requests/${request.id}/certificate?lang=${locale}`}
                       className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
                     >
                       <Download size={14} />

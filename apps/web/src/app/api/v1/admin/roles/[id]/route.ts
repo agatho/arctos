@@ -48,7 +48,10 @@ export const PUT = withErrorHandler(async function PUT(
   if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
   if (existing.isSystem)
     return Response.json(
-      { error: "System roles cannot be modified" },
+      {
+        error: "System roles cannot be modified",
+        detailCode: "system_role_protected",
+      },
       { status: 403 },
     );
 
@@ -112,7 +115,10 @@ export const DELETE = withErrorHandler(async function DELETE(
   if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
   if (existing.isSystem)
     return Response.json(
-      { error: "System roles cannot be deleted" },
+      {
+        error: "System roles cannot be deleted",
+        detailCode: "system_role_protected",
+      },
       { status: 403 },
     );
 

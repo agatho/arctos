@@ -5,7 +5,7 @@
   "overdueItems": "Überfällige Aufgaben",
   "moduleNavBadge": "Ausstehend",
   "incidentTimeline": "Verlauf des Vorfalls",
-  "addEntry": "Eintrag hinzufuegen",
+  "addEntry": "Eintrag hinzufügen",
   "eventType": "Ereignistyp",
   "detected": "Erkannt",
   "reported": "Gemeldet",
@@ -18,10 +18,10 @@
   "occurredAt": "Zeitpunkt",
   "incidentRating": "Vorfallbewertung",
   "overallSeverity": "Gesamtschwere",
-  "responseEffectiveness": "Reaktionseffektivitaet",
+  "responseEffectiveness": "Reaktionseffektivität",
   "communicationQuality": "Kommunikationsqualität",
   "lessonsLearned": "Lessons Learned",
-  "ratingLockedMessage": "Bewertung ist nur bei geloestem oder geschlossenem Vorfall verfügbar.",
+  "ratingLockedMessage": "Bewertung ist nur bei gelöstem oder geschlossenem Vorfall verfügbar.",
   "personalDataAffected": "Personenbezogene Daten betroffen",
   "dataBreachInitiated": "Datenschutzvorfall-Workflow wurde initiiert. DPO wurde benachrichtigt.",
   "viewDataBreach": "Datenschutzvorfall anzeigen",
@@ -71,5 +71,208 @@
   "bcmStrategy": "Übersicht Kontinuitätsstrategie",
   "bcmEmergency": "Übersicht Notfallplan",
   "bcmDrill": "Notfallübungsplan",
-  "bcmFinding": "Übersicht Feststellung BCM"
+  "bcmFinding": "Übersicht Feststellung BCM",
+  "findingsPage": {
+    "loadError": "Fehler beim Laden",
+    "loadFailedTitle": "Findings konnten nicht geladen werden",
+    "title": "Modulübergreifende Findings",
+    "subtitle": "Vereinheitlichte Ansicht aus ICS, Audit, ISMS-CAP, AI-Act, DPMS, BCMS.",
+    "refresh": "Aktualisieren",
+    "kpi": {
+      "total": "Gesamt",
+      "open": "Offen",
+      "overdue": "Überfällig",
+      "criticalOpen": "Kritisch offen"
+    },
+    "breakdown": {
+      "byModule": "Nach Modul",
+      "bySeverity": "Nach Schwere",
+      "byStatus": "Nach Status"
+    },
+    "filters": {
+      "title": "Filter",
+      "module": "Modul:",
+      "severity": "Schwere:",
+      "all": "Alle",
+      "onlyOverdue": "Nur überfällig",
+      "showing": "Zeige {shown} von {total}"
+    },
+    "table": {
+      "title": "Priorisierte Findings",
+      "description": "Sortiert nach Score: Schwere × Alter × Überfälligkeit. Max. 300.",
+      "empty": "Keine Findings für die aktuellen Filter.",
+      "columns": {
+        "score": "Score",
+        "severity": "Schwere",
+        "module": "Modul",
+        "title": "Titel",
+        "status": "Status",
+        "daysOpen": "Tage offen",
+        "due": "Fällig"
+      },
+      "days": "{count} T",
+      "overdue": "überfällig"
+    },
+    "modules": {
+      "ics": "IKS-Kontrolle",
+      "audit": "Audit",
+      "isms_cap": "ISMS-CAP",
+      "ai_act_incident": "KI-Vorfall",
+      "ai_act_corrective": "KI-CAPA",
+      "dpms_breach": "Datenpanne",
+      "bcms_exercise": "BC-Übung"
+    },
+    "severity": {
+      "critical": "KRITISCH",
+      "high": "HOCH",
+      "medium": "MITTEL",
+      "low": "NIEDRIG",
+      "observation": "BEOB."
+    },
+    "statuses": {
+      "open": "Offen",
+      "in_progress": "In Bearbeitung",
+      "resolved": "Behoben",
+      "verified": "Verifiziert",
+      "closed": "Geschlossen",
+      "accepted": "Akzeptiert"
+    }
+  },
+  "riskSyncPage": {
+    "syncError": "Fehler beim Sync",
+    "title": "Modulübergreifender Risiko-Sync",
+    "subtitle": "Synchronisiert DPIA-Risiken, AI-Act-FRIA-Rechte und KI-Vorfälle ins Enterprise Risk Register. Idempotent über (catalogSource, catalogEntryId).",
+    "config": {
+      "title": "Konfiguration",
+      "description": "Der Mindest-Score filtert irrelevante Risiken aus. Empfehlung: 6 (mittel × mittel – hohe Auswirkungen weiter unten haben Score ≥ 9).",
+      "minScoreLabel": "Mindest-Score (1–25)",
+      "preview": "Vorschau (Testlauf)",
+      "run": "Sync ausführen"
+    },
+    "errorTitle": "Sync fehlgeschlagen",
+    "confirm": {
+      "title": "Sync bestätigen",
+      "description": "Dies erstellt oder aktualisiert <strong>{count}</strong> {count, plural, one {Eintrag} other {Einträge}} im ERM-Risikoregister.",
+      "yes": "Ja, ausführen",
+      "cancel": "Abbrechen"
+    },
+    "result": {
+      "title": "Sync abgeschlossen",
+      "description": "{created, plural, one {# neues Risiko} other {# neue Risiken}} erstellt, {updated, plural, one {# bestehendes} other {# bestehende}} aktualisiert."
+    },
+    "stats": {
+      "totalCandidates": "Kandidaten gesamt",
+      "created": "Erstellt",
+      "updated": "Aktualisiert",
+      "filtered": "Gefiltert",
+      "eligible": "Zum Sync bereit",
+      "minScore": "Min. Score"
+    },
+    "drafts": {
+      "title": "Zum Sync bereit ({count})",
+      "description": "Diese Risiken werden im ERM-Register erstellt oder aktualisiert (idempotent über catalogSource + catalogEntryId).",
+      "columns": {
+        "score": "Score",
+        "source": "Quelle",
+        "title": "Titel",
+        "category": "Kategorie",
+        "likelihoodImpact": "Wahrscheinlichkeit × Auswirkung"
+      }
+    },
+    "skipped": {
+      "title": "Gefiltert ({count})",
+      "description": "Diese Kandidaten wurden nicht aufgenommen (Score unter Schwellenwert).",
+      "reason": "Score {score} liegt unter dem Schwellenwert {minScore}."
+    },
+    "noneEligible": "Keine Risiken erreichen den Mindest-Score von {minScore}. Schwellenwert senken oder neue DPIAs/FRIAs/Vorfälle erfassen.",
+    "emptyHint": "Klicken Sie auf <strong>Vorschau</strong>, um zu sehen, welche DPIA-Risiken, FRIA-Rechte und KI-Vorfälle ins ERM-Register synchronisiert würden.",
+    "backToComposite": "Zurück zum GRC-Gesamt-Dashboard",
+    "sources": {
+      "dpms_dpia_risk": "DPIA-Risiko",
+      "ai_act_fria_right": "AI-Act-FRIA-Recht",
+      "ai_act_incident": "AI-Act-Vorfall"
+    }
+  },
+  "compositePage": {
+    "loadError": "Fehler beim Laden",
+    "loadFailedTitle": "Dashboard konnte nicht geladen werden",
+    "title": "GRC-Executive-Dashboard",
+    "asOf": "{organization} — Stand: {date}",
+    "refresh": "Aktualisieren",
+    "overall": {
+      "title": "GRC-Gesamtzustand",
+      "description": "Durchschnitt über ISMS, BCMS, DPMS und AI-Act (gleichgewichtet).",
+      "modulesRed": "{count, plural, one {Modul} other {Module}} ROT",
+      "modulesAmber": "{count, plural, one {Modul} other {Module}} GELB"
+    },
+    "viewDetails": "Details ansehen",
+    "actions": {
+      "title": "Top 3 Maßnahmen für die Geschäftsleitung",
+      "description": "Priorisierte Maßnahmen aus kritischen Modulen."
+    },
+    "briefing": {
+      "title": "Gesprächspunkte für das Vorstands-Briefing",
+      "description": "Kopierbare Punkte für das Vorstandsmeeting."
+    },
+    "modules": {
+      "isms": "Informationssicherheit",
+      "bcms": "Business Continuity",
+      "dpms": "Datenschutz",
+      "ai_act": "EU AI Act"
+    },
+    "statuses": {
+      "green": "GRÜN",
+      "amber": "GELB",
+      "red": "ROT"
+    },
+    "drivers": {
+      "activeCrises": "Aktive Krisen",
+      "assessmentCoverage": "Abdeckung Bewertungen",
+      "bcpCoverage": "BCP-Abdeckung",
+      "biaCoverage": "BIA-Abdeckung",
+      "breachHealth": "Datenpannen",
+      "capHealth": "Korrekturmaßnahmen",
+      "complianceRate": "Compliance-Quote",
+      "consentHealth": "Einwilligungen",
+      "dpiaHealth": "DSFA",
+      "dsrHealth": "Betroffenenanfragen",
+      "exerciseHealth": "Übungen",
+      "findingsHealth": "Feststellungen",
+      "friaCoverage": "FRIA-Abdeckung",
+      "gpaiSystemicCount": "GPAI mit systemischem Risiko",
+      "incidentHealth": "Vorfälle",
+      "maturity": "Reifegrad",
+      "qmsMaturity": "QMS-Reifegrad",
+      "ropaCoverage": "VVT-Abdeckung",
+      "rtoCoverage": "RTO-Abdeckung",
+      "soaCoverage": "SoA-Abdeckung",
+      "tiaHealth": "Transfer-Folgenabschätzungen"
+    },
+    "concerns": {
+      "critical_findings_open": "{count, plural, one {# kritische Feststellung} other {# kritische Feststellungen}} offen.",
+      "corrective_actions_overdue": "{count, plural, one {# Korrekturmaßnahme} other {# Korrekturmaßnahmen}} überfällig.",
+      "soa_coverage_below_target": "SoA-Abdeckung {percent} % unter dem Ziel von 80 %.",
+      "maturity_below_minimum": "Durchschnittlicher Reifegrad {percent} % unter dem ERM-Minimum.",
+      "active_crises": "{count, plural, one {# aktive Krise} other {# aktive Krisen}} – volle Aufmerksamkeit.",
+      "bcp_published_low": "Nur {percent} % der BCPs veröffentlicht.",
+      "no_exercises_ytd": "Keine Übungen im laufenden Jahr – Verstoß gegen ISO 22301 Kap. 8.5.",
+      "rto_coverage_low": "RTO-Abdeckung {percent} % unzureichend.",
+      "breach_notifications_overdue": "{count, plural, one {# Meldung einer Datenpanne} other {# Meldungen von Datenpannen}} über der 72-Stunden-Frist (Art. 33 DSGVO).",
+      "dsr_overdue": "{count, plural, one {# Betroffenenanfrage} other {# Betroffenenanfragen}} überfällig (Art. 12 Abs. 3 DSGVO, Ein-Monats-Frist).",
+      "dpia_pending": "{count} DSFA noch nicht freigegeben.",
+      "consent_validity_low": "Gültigkeit der Einwilligungen {percent} % unter 90 %.",
+      "unacceptable_ai_systems": "HARD-STOP: {count, plural, one {# KI-System} other {# KI-Systeme}} mit unannehmbarem Risiko.",
+      "ai_incident_notifications_overdue": "{count, plural, one {# Meldung eines KI-Vorfalls} other {# Meldungen von KI-Vorfällen}} überfällig (Art. 73).",
+      "fria_coverage_low": "FRIA-Abdeckung {percent} % unter 100 %.",
+      "qms_maturity_low": "QMS-Reifegrad {percent} % unter der CE-Reife.",
+      "high_risk_compliance_low": "{count, plural, one {# Hochrisiko-System} other {# Hochrisiko-Systeme}}, nur {percent} % konform."
+    },
+    "talkingPoints": {
+      "organization": "Organisation: {organization}. Stand: {date}.",
+      "overall_health": "GRC-Gesamtzustand: {score}/100 ({status}).",
+      "module_status": "Modulstatus: {modules}.",
+      "modules_red": "{count, plural, one {# Modul} other {# Module}} ROT – unmittelbare Aufmerksamkeit.",
+      "modules_amber": "{count, plural, one {# Modul} other {# Module}} GELB – Monitoring intensivieren."
+    }
+  }
 }

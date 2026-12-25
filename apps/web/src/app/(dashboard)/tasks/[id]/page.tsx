@@ -31,6 +31,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -142,6 +143,8 @@ export default function TaskDetailPage() {
   const _router = useRouter();
   const taskId = params.id as string;
   const t = useTranslations("tasks");
+  const tCommon = useTranslations("common");
+  const label = useEnumLabel();
   const { data: session } = useSession();
   const { formatDate, formatDateTime } = useDateFormat();
 
@@ -388,7 +391,7 @@ export default function TaskDetailPage() {
               <div>
                 <span className="text-gray-500 block">{t("source")}</span>
                 <Badge variant="secondary" className="mt-0.5">
-                  {task.sourceEntityType}
+                  {label("entityType", task.sourceEntityType)}
                   {task.sourceEntityId
                     ? ` #${task.sourceEntityId.slice(0, 8)}`
                     : ""}
@@ -464,7 +467,9 @@ export default function TaskDetailPage() {
                             .toUpperCase()}
                         </div>
                         <span className="text-sm font-medium text-gray-900">
-                          {comment.userName ?? comment.userEmail ?? "Unknown"}
+                          {comment.userName ??
+                            comment.userEmail ??
+                            tCommon("common.unknownUser")}
                         </span>
                         <span className="text-xs text-gray-400">
                           {formatDateTime(comment.createdAt)}
@@ -536,7 +541,9 @@ export default function TaskDetailPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-gray-700">
                           <span className="font-medium text-gray-900">
-                            {entry.userName ?? entry.userEmail ?? "System"}
+                            {entry.userName ??
+                              entry.userEmail ??
+                              tCommon("common.systemActor")}
                           </span>{" "}
                           <span className="text-gray-500">{entry.action}</span>
                         </p>

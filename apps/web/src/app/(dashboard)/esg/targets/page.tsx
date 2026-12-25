@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { Loader2, RefreshCcw, Plus, Award } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -27,9 +28,10 @@ export default function TargetsPage() {
 
 function TargetsInner() {
   const t = useTranslations("esg");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const { formatNumber } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data: targets = [],
     isPending: loading,
@@ -184,19 +186,19 @@ function TargetsInner() {
                     <div className="flex justify-between text-gray-500">
                       <span>{t("targets.baselineValue")}</span>
                       <span className="font-medium text-gray-700">
-                        {baseline.toLocaleString()} ({target.baselineYear})
+                        {formatNumber(baseline)} ({target.baselineYear})
                       </span>
                     </div>
                     <div className="flex justify-between text-gray-500">
                       <span>{t("targets.currentValue")}</span>
                       <span className="font-medium text-gray-900">
-                        {current.toLocaleString()}
+                        {formatNumber(current)}
                       </span>
                     </div>
                     <div className="flex justify-between text-gray-500">
                       <span>{t("targets.targetValue")}</span>
                       <span className="font-medium text-gray-700">
-                        {targetVal.toLocaleString()} ({target.targetYear})
+                        {formatNumber(targetVal)} ({target.targetYear})
                       </span>
                     </div>
                   </div>
@@ -218,7 +220,7 @@ function TargetsInner() {
                   {target.sbtiAligned && (
                     <Badge className="bg-blue-100 text-blue-900 text-[10px]">
                       <Award size={10} className="mr-0.5" />
-                      SBTi
+                      {t("targets.sbtiAligned")}
                     </Badge>
                   )}
                 </div>

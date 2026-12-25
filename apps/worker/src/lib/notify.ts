@@ -25,12 +25,38 @@
 import { db, notification, user } from "@grc/db";
 import { eq, sql } from "drizzle-orm";
 import { createHash } from "crypto";
-import { isEmailTemplateKey } from "@grc/email";
-import type { EmailTemplateKey } from "@grc/email";
+import { isEmailTemplateKey, resolveBody } from "@grc/email";
+import type { EmailTemplateKey, MailBodyKey } from "@grc/email";
 import { enqueueEmail, MAIL_PRIORITY } from "@grc/mail";
 import { reportJobError } from "./job-runtime";
 
 type NotificationInsert = typeof notification.$inferInsert;
+
+/**
+ * [OP-497] The language of the title and message STORED with a catalogue
+ * notification. The reader never sees them while the `bodyKey` is known:
+ * the app and the mail resolve the key in the recipient's own language
+ * (`localiseNotification`, `renderMessage`). They are the fallback for a
+ * key a later release no longer ships, and they are written from the same
+ * catalogue — German, the platform's documented fallback language
+ * (apps/web/src/lib/output-locale.ts), with dates and amounts formatted —
+ * instead of an English sentence with a date in a fixed German format.
+ */
+const STORED_TEXT_LOCALE = "de";
+
+/** Title, message and catalogue reference of a notification, in one piece. */
+export function catalogueNotification(
+  bodyKey: MailBodyKey,
+  bodyParams: Record<string, string | number>,
+): {
+  title: string;
+  message: string;
+  bodyKey: MailBodyKey;
+  bodyParams: Record<string, string | number>;
+} {
+  const text = resolveBody(bodyKey, bodyParams, STORED_TEXT_LOCALE);
+  return { ...text, bodyKey, bodyParams };
+}
 
 export type DedupeWindow = "day" | "week" | "month" | "forever" | "none";
 

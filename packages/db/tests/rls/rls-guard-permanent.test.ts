@@ -2,33 +2,33 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createAppDb, createTestDb, requireRow } from "../helpers";
 
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-087] Dauerschutz der
- * RLS-Invarianten (Migration 0477).
+ * [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-087] Permanent protection of the
+ * RLS invariants (migration 0477).
  *
  * ---------------------------------------------------------------------------
- * Was hier geprueft wird und warum es ein Tor ist
+ * What is checked here and why it is a gate
  * ---------------------------------------------------------------------------
- * Der Waechter aus 0397 haengt an `ddl_command_end` mit fuenf CREATE-Tags. Er
- * deckt die Richtung ab, in der etwas ENTSTEHT. Die Gegenrichtung — RLS
- * abschalten, FORCE zuruecknehmen, die letzte Policy droppen — hatte kein
- * Ereignis. Was danach gesprochen haette, waren das Coverage-Tor und der
- * RLS-Systemtest: eine Meldung im naechsten CI-Lauf, kein Schutz im Moment
- * der Aenderung.
+ * The guard from 0397 hangs off `ddl_command_end` with five CREATE tags. It
+ * covers the direction in which something is CREATED. The opposite
+ * direction — switching RLS off, withdrawing FORCE, dropping the last
+ * policy — had no event. What would have spoken up afterwards were the
+ * coverage gate and the RLS system test: a report in the next CI run, no
+ * protection at the moment of the change.
  *
- * Jeder Test hier setzt genau eine dieser drei Anweisungen ab und liest
- * danach den KATALOG, nicht das Protokoll. Ein Test, der nur nachsaehe, ob
- * eine Zeile geschrieben wurde, wuerde wieder nur die Meldung pruefen.
+ * Each test here issues exactly one of these three statements and then
+ * reads the CATALOGUE, not the log. A test that only looked whether a row
+ * had been written would once again only check the report.
  *
- * Der letzte Test ist der wichtigste: das Muster
- * `DROP POLICY x; CREATE POLICY x;` in EINER Transaktion kommt 114-mal in 56
- * Migrationsdateien vor. Der naheliegende Ausbau — beim DROP sofort
- * reparieren — bricht es mit 42710. Deshalb prueft 0477 erst beim COMMIT.
+ * The last test is the most important: the pattern
+ * `DROP POLICY x; CREATE POLICY x;` in ONE transaction occurs 114 times in 56
+ * migration files. The obvious extension — repairing immediately on DROP —
+ * breaks it with 42710. That is why 0477 only checks at COMMIT.
  */
 
 const adminDb = createTestDb();
 const PROBE = "op087_probe";
 
-/** Zustand einer Tabelle im Katalog — die einzige Quelle, der dieser Test glaubt. */
+/** State of a table in the catalogue — the only source this test believes. */
 async function state(table: string) {
   const rows = await adminDb.client<
     { rls: boolean; forced: boolean; policies: string[] }[]
@@ -45,11 +45,11 @@ async function state(table: string) {
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = ${table}
   `;
-  // [OP-065] Die Abfrage liefert für eine existierende Tabelle genau eine
-  // Zeile. Fehlt sie, hat der Test seine eigene Vorbedingung verloren — und
-  // genau das soll er dann sagen, statt an `s.rls` mit `undefined` zu
-  // scheitern und wie ein Sachfehler auszusehen.
-  return requireRow(rows, `Katalogzustand von ${table}`);
+  // [OP-065] For an existing table the query returns exactly one row. If it
+  // is missing, the test has lost its own precondition — and that is exactly
+  // what it should then say, instead of failing on `s.rls` with `undefined`
+  // and looking like a substantive defect.
+  return requireRow(rows, `catalogue state of ${table}`);
 }
 
 async function log(table: string) {
@@ -66,9 +66,9 @@ beforeAll(async () => {
   await adminDb.client.unsafe(
     `DELETE FROM public.arctos_rls_guard_event WHERE table_name = '${PROBE}'`,
   );
-  // Der Waechter aus 0397 gibt einer neuen Mandantentabelle RLS, FORCE und
-  // eine Policy. Das ist hier Vorbedingung, nicht Pruefgegenstand — aber wenn
-  // es nicht mehr stimmt, misst der ganze Rest gegen einen falschen Anfang.
+  // The guard from 0397 gives a new tenant table RLS, FORCE and a policy.
+  // That is a precondition here, not the subject of the check — but if it no
+  // longer holds, the whole rest measures against a wrong starting point.
   await adminDb.client.unsafe(
     `CREATE TABLE public.${PROBE} (id int PRIMARY KEY, org_id uuid)`,
   );
@@ -76,17 +76,16 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await adminDb.client.unsafe(`DROP TABLE IF EXISTS public.${PROBE}`);
-  // Die Beweiszeilen dieser Tabelle wieder entfernen: 0477 leert das
-  // Protokoll bewusst nie, aber ein Test darf seine eigenen Spuren nicht als
-  // Vorfaelle hinterlassen.
+  // Remove this table's evidence rows again: 0477 deliberately never empties
+  // the log, but a test must not leave its own traces behind as incidents.
   await adminDb.client.unsafe(
     `DELETE FROM public.arctos_rls_guard_event WHERE table_name = '${PROBE}'`,
   );
   await adminDb.client.end();
 });
 
-describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
-  it("die Waechter stehen auf ENABLE ALWAYS", async () => {
+describe("OP-087 — permanent protection instead of a report after the fact", () => {
+  it("the guards are set to ENABLE ALWAYS", async () => {
     const evt = await adminDb.client<{ evtname: string; evtenabled: string }[]>`
       SELECT evtname, evtenabled::text AS evtenabled
         FROM pg_event_trigger
@@ -98,9 +97,10 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
       "arctos_rls_guard_drop_policy_trg",
       "arctos_rls_guard_trg",
     ]);
-    // 'A' = ALWAYS. Auf der Voreinstellung ('O' = origin) schaltet ein
-    // `SET session_replication_role = 'replica'` den Schutz ab — und genau
-    // das ist im Betrieb dieses Repositories ein gebrauchtes Mittel.
+    // 'A' = ALWAYS. On the default ('O' = origin) a
+    // `SET session_replication_role = 'replica'` switches the protection off —
+    // and that is precisely a tool in actual use in this repository's
+    // operation.
     expect(evt.map((e) => e.evtenabled)).toEqual(["A", "A", "A"]);
 
     const con = await adminDb.client<
@@ -113,14 +113,14 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     expect(con[0]?.tgdeferrable).toBe(true);
   });
 
-  it("die neue Mandantentabelle startet geschuetzt (Vorbedingung)", async () => {
+  it("the new tenant table starts protected (precondition)", async () => {
     const s = await state(PROBE);
     expect(s.rls).toBe(true);
     expect(s.forced).toBe(true);
     expect(s.policies.length).toBeGreaterThan(0);
   });
 
-  it("ALTER TABLE … DISABLE ROW LEVEL SECURITY wird zurueckgenommen", async () => {
+  it("ALTER TABLE … DISABLE ROW LEVEL SECURITY is reverted", async () => {
     await adminDb.client.unsafe(
       `ALTER TABLE public.${PROBE} DISABLE ROW LEVEL SECURITY`,
     );
@@ -133,7 +133,7 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     });
   });
 
-  it("ALTER TABLE … NO FORCE ROW LEVEL SECURITY wird zurueckgenommen", async () => {
+  it("ALTER TABLE … NO FORCE ROW LEVEL SECURITY is reverted", async () => {
     await adminDb.client.unsafe(
       `ALTER TABLE public.${PROBE} NO FORCE ROW LEVEL SECURITY`,
     );
@@ -141,7 +141,7 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     expect(s.forced).toBe(true);
   });
 
-  it("DROP POLICY der letzten Policy stellt die Mandantentrennung wieder her", async () => {
+  it("DROP POLICY of the last policy restores tenant separation", async () => {
     const before = await state(PROBE);
     for (const p of before.policies) {
       await adminDb.client.unsafe(`DROP POLICY "${p}" ON public.${PROBE}`);
@@ -154,21 +154,21 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     expect(entries.some((e) => e.command_tag === "DROP POLICY")).toBe(true);
   });
 
-  it("die wiederhergestellte Policy traegt das Normalform-Praedikat aus 0397", async () => {
+  it("the restored policy carries the normal-form predicate from 0397", async () => {
     const rows = await adminDb.client<{ qual: string }[]>`
       SELECT qual FROM pg_policies
        WHERE schemaname = 'public' AND tablename = ${PROBE}
          AND policyname = ${`${PROBE}_org_isolation`}
     `;
-    // Nicht „irgendeine Policy", sondern die Org-Bindung. Eine Policy
-    // `USING (true)` waere formal auch eine Policy.
+    // Not "some policy" but the org binding. A policy `USING (true)` would
+    // formally be a policy too.
     expect(rows[0]?.qual).toContain("app.current_org_id");
     expect(rows[0]?.qual).toContain("org_id");
   });
 
-  it("das legitime DROP+CREATE derselben Policy in EINER Transaktion laeuft durch", async () => {
-    // Genau das Muster aus 114 Stellen in 56 Migrationsdateien. Repariert der
-    // Waechter beim DROP statt beim COMMIT, scheitert das CREATE mit 42710.
+  it("the legitimate DROP+CREATE of the same policy in ONE transaction goes through", async () => {
+    // Exactly the pattern from 114 places in 56 migration files. If the guard
+    // repairs on DROP instead of on COMMIT, the CREATE fails with 42710.
     const name = `${PROBE}_org_isolation`;
     await adminDb.client.begin(async (tx) => {
       await tx.unsafe(`DROP POLICY "${name}" ON public.${PROBE}`);
@@ -178,14 +178,14 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
       );
     });
     const s = await state(PROBE);
-    // Genau EINE Policy — haette der Waechter eine zweite angelegt, staenden
-    // hier zwei.
+    // Exactly ONE policy — had the guard created a second one, there would be
+    // two here.
     expect(s.policies).toEqual([name]);
     const entries = await log(PROBE);
     expect(entries.at(-1)?.outcome).toBe("settled");
   });
 
-  it("greift auch unter session_replication_role = 'replica'", async () => {
+  it("applies under session_replication_role = 'replica' too", async () => {
     await adminDb.client.unsafe(`SET session_replication_role = 'replica'`);
     try {
       await adminDb.client.unsafe(
@@ -198,7 +198,7 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     }
   });
 
-  it("eine bewusste Ausnahme ist moeglich, aber benannt und protokolliert", async () => {
+  it("a deliberate exception is possible, but named and logged", async () => {
     await adminDb.client.begin(async (tx) => {
       await tx.unsafe(
         `SET LOCAL arctos.rls_guard_allow_unprotected = '${PROBE}'`,
@@ -208,17 +208,17 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     expect((await state(PROBE)).rls).toBe(false);
     const entries = await log(PROBE);
     expect(entries.at(-1)?.outcome).toBe("exempted");
-    // wieder schliessen, damit der Rest der Datei nicht auf einer offenen
-    // Tabelle misst
+    // close it again, so that the rest of the file does not measure on an
+    // open table
     await adminDb.client.unsafe(
       `ALTER TABLE public.${PROBE} ENABLE ROW LEVEL SECURITY`,
     );
     expect((await state(PROBE)).rls).toBe(true);
   });
 
-  it("keine Mandantentabelle der Datenbank steht ungeschuetzt", async () => {
-    const rows = await adminDb.client<{ relname: string; grund: string }[]>`
-      SELECT c.relname, public.arctos_rls_unprotected(c.relname) AS grund
+  it("no tenant table of the database stands unprotected", async () => {
+    const rows = await adminDb.client<{ relname: string; reason: string }[]>`
+      SELECT c.relname, public.arctos_rls_unprotected(c.relname) AS reason
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'public' AND c.relkind = 'r'
@@ -228,20 +228,21 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
     expect(rows).toEqual([]);
   });
 
-  it("die Anwendungsrolle kommt an das Waechterprotokoll nicht heran", async () => {
-    // Gemessen, nicht aus der Rechteliste gelesen. Der Unterschied ist der
-    // Befund: ein `REVOKE` auf dieser Tabelle haelt NICHT. Zehn Dateien unter
-    // tests/rls und __tests__/rls-route-chain, dazu scripts/setup.sh und
-    // deploy/provision-grc-app.sh, setzen
-    // `GRANT … ON ALL TABLES IN SCHEMA public TO grc_app` — pauschal, ueber
-    // jede Tabelle, die es gerade gibt. Nach einem Lauf der RLS-Suite stand
-    // `grc_app=arwd` wieder auf der Tabelle. Haltbar ist deshalb nur die
-    // Deny-Policy aus 0477, und genau die wird hier geprueft: als Rolle
-    // `grc_app` verbunden, nicht als Eigentuemer.
-    // Erst das GRANT, das die Realitaet ohnehin vergibt — sonst misst dieser
-    // Test die Rechtevergabe statt der Policy und ist von der Reihenfolge der
-    // uebrigen Suiten abhaengig (gemessen: allein gruen, im Verbund rot, weil
-    // ein anderer Test vorher `GRANT … ON ALL TABLES` gesetzt hatte).
+  it("the application role cannot reach the guard log", async () => {
+    // Measured, not read from the privilege list. The difference is the
+    // finding: a `REVOKE` on this table does NOT hold. Ten files under
+    // tests/rls and __tests__/rls-route-chain, plus scripts/setup.sh and
+    // deploy/provision-grc-app.sh, issue
+    // `GRANT … ON ALL TABLES IN SCHEMA public TO grc_app` — wholesale, over
+    // every table that exists at the time. After a run of the RLS suite
+    // `grc_app=arwd` was back on the table. The only thing that holds is
+    // therefore the deny policy from 0477, and that is exactly what is
+    // checked here: connected as role `grc_app`, not as owner.
+    // First the GRANT that reality hands out anyway — otherwise this test
+    // measures the privilege grant instead of the policy and depends on the
+    // order of the other suites (measured: green on its own, red in the
+    // combined run, because another test had issued `GRANT … ON ALL TABLES`
+    // beforehand).
     await adminDb.client.unsafe(
       `GRANT SELECT, INSERT, UPDATE, DELETE ON public.arctos_rls_guard_event TO grc_app`,
     );
@@ -252,8 +253,8 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
       `;
       expect(visible[0]?.n).toBe(0);
 
-      // Ein INSERT waere der scharfe Weg: er wuerde den aufgeschobenen
-      // SECURITY-DEFINER-Trigger fuer eine frei gewaehlte Tabelle ausloesen.
+      // An INSERT would be the dangerous route: it would fire the deferred
+      // SECURITY DEFINER trigger for a freely chosen table.
       await expect(
         app.client`
           INSERT INTO public.arctos_rls_guard_event (table_name, command_tag)
@@ -261,8 +262,8 @@ describe("OP-087 — Dauerschutz statt Meldung nach der Tat", () => {
         `,
       ).rejects.toThrow();
 
-      // Und die Beweiszeilen bleiben unloeschbar — der Eigentuemer sieht sie
-      // weiterhin, die Anwendungsrolle loescht nichts.
+      // And the evidence rows remain undeletable — the owner still sees them,
+      // the application role deletes nothing.
       const before = await adminDb.client`
         SELECT count(*)::int AS n FROM public.arctos_rls_guard_event
       `;

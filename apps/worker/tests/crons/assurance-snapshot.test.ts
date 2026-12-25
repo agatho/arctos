@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { chainable, makeMockDb, type MockDb } from "../helpers/mock-db";
 
 let mockDb: MockDb;
+const collected: string[] = [];
 
 vi.mock("@grc/db", () => ({
   get db() {
@@ -21,9 +22,34 @@ vi.mock("@grc/db", () => ({
     snapshotDate: "x",
   },
   moduleConfig: { orgId: "x", moduleKey: "x", uiStatus: "x" },
-  control: { orgId: "x", deletedAt: "x" },
-  controlTest: { orgId: "x", controlId: "x" },
-  evidence: { orgId: "x", deletedAt: "x", createdAt: "x" },
+  ASSURANCE_MODULE_KEYS: [
+    "erm",
+    "isms",
+    "ics",
+    "dpms",
+    "audit",
+    "tprm",
+    "bcms",
+    "esg",
+  ],
+  // [OP-367] The inputs are measured by packages/db/src/assurance-data.ts,
+  // which has its own Postgres route-chain test; here they are a fixed
+  // measurement. [OP-545] The module of each call is recorded.
+  collectAssuranceData: async (_db: unknown, _org: string, mod: string) => {
+    collected.push(mod);
+    return {
+      avgEvidenceAgeDays: 30,
+      testedControls: 6,
+      totalControls: 10,
+      measuredCount: 6,
+      estimatedCount: 4,
+      thirdLinePercent: 0,
+      secondLinePercent: 50,
+      firstLinePercent: 50,
+      autoCollectedEvidence: 0,
+      totalEvidence: 20,
+    };
+  },
 }));
 
 async function run() {
@@ -38,25 +64,20 @@ type Result = {
   errors: number;
 };
 
-/** One org, then its module list, then 3 metric queries per enabled module. */
+/** One org, then its module list. */
 function queue(orgs: { id: string }[], enabledModules: string[]) {
   mockDb.select
     .mockReturnValueOnce(chainable(orgs))
     .mockReturnValueOnce(
       chainable(enabledModules.map((moduleKey) => ({ moduleKey }))),
     );
-  for (let i = 0; i < enabledModules.length; i++) {
-    mockDb.select
-      .mockReturnValueOnce(chainable([{ totalControls: 10 }]))
-      .mockReturnValueOnce(chainable([{ testedControls: 6 }]))
-      .mockReturnValueOnce(chainable([{ totalEvidence: 20, avgAgeDays: 30 }]));
-  }
   mockDb.select.mockReturnValue(chainable([]));
 }
 
 describe("processAssuranceSnapshot", () => {
   beforeEach(() => {
     mockDb = makeMockDb();
+    collected.length = 0;
   });
 
   it("writes nothing when there is no organisation", async () => {
@@ -95,6 +116,8 @@ describe("processAssuranceSnapshot", () => {
         ).module,
     );
     expect(modules).toEqual(["isms", "ics"]);
+    // [OP-545] Each module is measured on its own data.
+    expect(collected).toEqual(["isms", "ics"]);
   });
 
   it("stamps the snapshot with today's date and upserts instead of duplicating", async () => {

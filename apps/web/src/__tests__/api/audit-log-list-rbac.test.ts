@@ -15,6 +15,7 @@ import { makeMockDb, type MockDb } from "./helpers/mock-context";
 let mockDb: MockDb;
 const withAuthMock = vi.fn();
 const paginateMock = vi.fn();
+const isNotNullMock = vi.hoisted(() => vi.fn(() => ({})));
 
 vi.mock("@grc/db", () => ({
   get db() {
@@ -57,6 +58,7 @@ vi.mock("drizzle-orm", () => {
     count: noop,
     inArray: noop,
     or: noop,
+    isNotNull: isNotNullMock,
   };
 });
 
@@ -137,5 +139,49 @@ describe("GET /api/v1/audit-log", () => {
     expect(res.status).toBe(403);
     const body = await res.json();
     expect(body.error).toMatch(/admin or auditor/i);
+  });
+
+  // [OP-445] The dashboard's "recent changes" asks for changes made by people.
+  it("filters to rows with a user when actor=user", async () => {
+    withAuthMock.mockResolvedValue({
+      session: {
+        user: {
+          id: "user-1",
+          roles: [{ orgId: "org-1", role: "admin" }],
+        },
+      },
+      orgId: "org-1",
+      userId: "user-1",
+    });
+    isNotNullMock.mockClear();
+    paginateMock.mockReturnValueOnce({
+      page: 1,
+      limit: 10,
+      offset: 0,
+      searchParams: new URLSearchParams("actor=user"),
+    });
+    const { GET } = await import("../../app/api/v1/audit-log/route");
+    await GET(
+      new Request("http://localhost/api/v1/audit-log?limit=10&actor=user"),
+      undefined,
+    );
+    expect(isNotNullMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not filter by user without actor=user", async () => {
+    withAuthMock.mockResolvedValue({
+      session: {
+        user: {
+          id: "user-1",
+          roles: [{ orgId: "org-1", role: "admin" }],
+        },
+      },
+      orgId: "org-1",
+      userId: "user-1",
+    });
+    isNotNullMock.mockClear();
+    const { GET } = await import("../../app/api/v1/audit-log/route");
+    await GET(new Request("http://localhost/api/v1/audit-log"), undefined);
+    expect(isNotNullMock).not.toHaveBeenCalled();
   });
 });

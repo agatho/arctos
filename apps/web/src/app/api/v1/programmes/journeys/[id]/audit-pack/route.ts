@@ -1,15 +1,16 @@
-// GET /api/v1/programmes/journeys/[id]/audit-pack
+// GET /api/v1/programmes/journeys/[id]/audit-pack?lang=de|en
 //
-// Liefert ein druckfertiges HTML-Audit-Pack für eine Journey:
-// - Journey-Zusammenfassung mit Health-Score
-// - Pro Phase: Status, Steps, Subtasks
-// - Pro Step: Beschreibung, Owner, Belege, Verknüpfungen
-// - Audit-Trail (Events) der letzten 90 Tage
-// - SHA-256-Hash am Ende für Manipulations-Schutz
-// - Print-CSS optimiert für A4 (Auditor druckt aus Browser)
+// Returns a print-ready HTML audit pack for a journey:
+// - Journey summary with health score
+// - Per phase: status, steps, subtasks
+// - Per step: description, owner, evidence, links
+// - Audit trail (events) of the last 90 days
+// - SHA-256 hash at the end for tamper protection
+// - Print CSS optimised for A4 (the auditor prints from the browser)
 //
-// Response: text/html mit Inline-Style. Auditor öffnet im Browser → Strg+P
-// → PDF speichern. Schlank (keine Puppeteer-Dependency), audit-tauglich.
+// Response: text/html with inline styles. The auditor opens it in the
+// browser → Ctrl+P → save as PDF. Lean (no Puppeteer dependency), fit for
+// audit.
 
 import {
   db,
@@ -30,6 +31,14 @@ import { createHash } from "crypto";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import { outputFormatter, outputTranslator } from "@/lib/output-i18n";
+import { programmeLabel } from "@/lib/programme/output-labels";
+import {
+  programmeDescription,
+  programmeName,
+  programmeSubtaskTitle,
+} from "@/lib/programme/programme-text";
 
 function escapeHtml(s: string | null | undefined): string {
   if (s == null) return "";
@@ -166,7 +175,7 @@ export const GET = withErrorHandler(async function GET(
     )
     .orderBy(desc(programmeJourneyEvent.occurredAt));
 
-  // ── Aggregat-Stats ─────────────────────────────────────────────
+  // ── Aggregate stats ────────────────────────────────────────────
   const totalSteps = steps.length;
   const completedSteps = steps.filter((s) => s.status === "completed").length;
   const totalSubtasks = subtasks.length;
@@ -176,7 +185,19 @@ export const GET = withErrorHandler(async function GET(
   const totalLinks = links.length;
   const evidenceLinks = links.filter((l) => l.linkType === "evidences").length;
 
-  // ── HTML rendern ──────────────────────────────────────────────
+  // ── Render HTML ──────────────────────────────────────────────
+  // [OP-497] Labels, status values and dates follow the requesting user's
+  // language (`lang` from the programme page); they were German with raw
+  // status codes and ISO dates.
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const t = outputTranslator(
+    locale,
+    "serverOutput.sentences.programmeAuditPack",
+  );
+  const f = outputFormatter(locale, timeZone);
+  const stepStatus = (v: string) => programmeLabel(locale, "status.step", v);
   const ownerName = (uid: string | null) =>
     uid ? (userById.get(uid)?.name ?? userById.get(uid)?.email ?? "—") : "—";
 
@@ -206,8 +227,8 @@ export const GET = withErrorHandler(async function GET(
                       ? "—"
                       : "•"
                 }</span>
-                <span class="title">${escapeHtml(sub.title)}</span>
-                ${sub.dueDate ? `<span class="meta">fällig: ${sub.dueDate}</span>` : ""}
+                <span class="title">${escapeHtml(programmeSubtaskTitle(locale, sub))}</span>
+                ${sub.dueDate ? `<span class="meta">${escapeHtml(t("due"))}: ${f.day(sub.dueDate)}</span>` : ""}
                 ${sub.deliverableType ? `<span class="badge">${escapeHtml(sub.deliverableType)}</span>` : ""}
               </li>`,
             )
@@ -228,29 +249,29 @@ export const GET = withErrorHandler(async function GET(
           return `
             <article class="step step-${s.status}">
               <header>
-                <h3>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</h3>
+                <h3>${escapeHtml(s.code)} — ${escapeHtml(programmeName(locale, s))}</h3>
                 <div class="step-meta">
-                  ${s.isoClause ? `<span>Klausel: ${escapeHtml(s.isoClause)}</span>` : ""}
-                  <span>Status: <strong>${escapeHtml(s.status)}</strong></span>
-                  <span>Owner: ${escapeHtml(sOwner)}</span>
-                  ${s.dueDate ? `<span>Fällig: ${s.dueDate}</span>` : ""}
-                  ${s.isMilestone ? `<span class="badge milestone">★ Meilenstein</span>` : ""}
+                  ${s.isoClause ? `<span>${escapeHtml(t("clause"))}: ${escapeHtml(s.isoClause)}</span>` : ""}
+                  <span>${escapeHtml(t("status"))}: <strong>${escapeHtml(stepStatus(s.status))}</strong></span>
+                  <span>${escapeHtml(t("owner"))}: ${escapeHtml(sOwner)}</span>
+                  ${s.dueDate ? `<span>${escapeHtml(t("due"))}: ${f.day(s.dueDate)}</span>` : ""}
+                  ${s.isMilestone ? `<span class="badge milestone">${escapeHtml(t("milestone"))}</span>` : ""}
                 </div>
               </header>
-              ${s.description ? `<p class="step-desc">${escapeHtml(s.description)}</p>` : ""}
+              ${programmeDescription(locale, s) ? `<p class="step-desc">${escapeHtml(programmeDescription(locale, s) ?? "")}</p>` : ""}
               ${
                 stepSubtasks.length > 0
-                  ? `<details class="subtasks-block" open><summary>Aufgaben (${completedCountOf(stepSubtasks)}/${stepSubtasks.length})</summary><ul>${subtasksHtml}</ul></details>`
+                  ? `<details class="subtasks-block" open><summary>${escapeHtml(t("subtasksSummary", { done: completedCountOf(stepSubtasks), total: stepSubtasks.length }))}</summary><ul>${subtasksHtml}</ul></details>`
                   : ""
               }
               ${
                 stepLinks.length > 0
-                  ? `<details class="links-block" open><summary>Verknüpfungen (${stepLinks.length})</summary><ul>${linksHtml}</ul></details>`
+                  ? `<details class="links-block" open><summary>${escapeHtml(t("linksSummary", { count: stepLinks.length }))}</summary><ul>${linksHtml}</ul></details>`
                   : ""
               }
               ${
                 s.completionNotes
-                  ? `<p class="completion-notes"><em>Abschluss-Notiz:</em> ${escapeHtml(s.completionNotes)}</p>`
+                  ? `<p class="completion-notes"><em>${escapeHtml(t("completionNote"))}</em> ${escapeHtml(s.completionNotes)}</p>`
                   : ""
               }
             </article>`;
@@ -259,9 +280,9 @@ export const GET = withErrorHandler(async function GET(
 
       return `
         <section class="phase">
-          <h2>Phase: ${escapeHtml(p.name)} (${p.pdcaPhase.toUpperCase()})</h2>
-          <p class="phase-meta">Status: <strong>${escapeHtml(p.status)}</strong> · ${p.plannedStartDate ?? "—"} → ${p.plannedEndDate ?? "—"}</p>
-          ${stepsHtml || "<p><em>Keine Schritte in dieser Phase.</em></p>"}
+          <h2>${escapeHtml(t("phase", { name: programmeName(locale, p), pdca: p.pdcaPhase.toUpperCase() }))}</h2>
+          <p class="phase-meta">${escapeHtml(t("status"))}: <strong>${escapeHtml(stepStatus(p.status))}</strong> · ${f.day(p.plannedStartDate) || "—"} → ${f.day(p.plannedEndDate) || "—"}</p>
+          ${stepsHtml || `<p><em>${escapeHtml(t("noSteps"))}</em></p>`}
         </section>`;
     })
     .join("");
@@ -271,16 +292,16 @@ export const GET = withErrorHandler(async function GET(
     .map(
       (e) => `
       <tr>
-        <td>${e.occurredAt.toISOString().slice(0, 16).replace("T", " ")}</td>
-        <td>${escapeHtml(e.eventType)}</td>
+        <td>${f.dateTime(e.occurredAt)}</td>
+        <td>${escapeHtml(programmeLabel(locale, "events.type", e.eventType))}</td>
         <td>${e.actorId ? escapeHtml(e.actorId.slice(0, 8)) : "—"}</td>
         <td><pre>${escapeHtml(JSON.stringify(e.payload))}</pre></td>
       </tr>`,
     )
     .join("");
 
-  // SHA-256 over the structural payload (ohne HTML-Boilerplate) —
-  // damit Auditor den Hash unabhängig nachrechnen kann.
+  // SHA-256 over the structural payload (without HTML boilerplate), so the
+  // auditor can recompute the hash independently.
   const hashPayload = JSON.stringify({
     journeyId: journey.id,
     journeyName: journey.name,
@@ -297,10 +318,10 @@ export const GET = withErrorHandler(async function GET(
   const hash = createHash("sha256").update(hashPayload).digest("hex");
 
   const html = `<!DOCTYPE html>
-<html lang="de">
+<html lang="${locale}">
 <head>
   <meta charset="utf-8">
-  <title>Audit-Pack: ${escapeHtml(journey.name)}</title>
+  <title>${escapeHtml(t("documentTitle", { name: journey.name }))}</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 2rem; color: #0f172a; line-height: 1.5; }
@@ -352,48 +373,48 @@ export const GET = withErrorHandler(async function GET(
   </style>
 </head>
 <body>
-  <div class="print-hint">📄 Strg+P → PDF speichern</div>
+  <div class="print-hint">📄 ${escapeHtml(t("printHint"))}</div>
 
-  <h1>Audit-Pack — ${escapeHtml(journey.name)}</h1>
+  <h1>${escapeHtml(t("heading", { name: journey.name }))}</h1>
   <div class="header-card">
     <dl>
-      <dt>Mandant</dt><dd>${escapeHtml(org?.name ?? "—")}</dd>
-      <dt>Journey-ID</dt><dd><code>${escapeHtml(journey.id)}</code></dd>
-      <dt>Template</dt><dd>${escapeHtml(journey.templateCode)}@${escapeHtml(journey.templateVersion)}</dd>
-      <dt>Managementsystem</dt><dd>${escapeHtml(journey.msType.toUpperCase())}</dd>
-      <dt>Status</dt><dd><strong>${escapeHtml(journey.status)}</strong> · ${parseFloat(journey.progressPercent.toString()).toFixed(0)}% Fortschritt</dd>
-      <dt>Gestartet</dt><dd>${journey.startedAt ?? "—"}</dd>
-      <dt>Ziel-Datum</dt><dd>${journey.targetCompletionDate ?? "—"}</dd>
-      <dt>Owner</dt><dd>${escapeHtml(ownerName(journey.ownerId))}</dd>
-      <dt>Sponsor</dt><dd>${escapeHtml(ownerName(journey.sponsorId))}</dd>
+      <dt>${escapeHtml(t("tenant"))}</dt><dd>${escapeHtml(org?.name ?? "—")}</dd>
+      <dt>${escapeHtml(t("journeyId"))}</dt><dd><code>${escapeHtml(journey.id)}</code></dd>
+      <dt>${escapeHtml(t("template"))}</dt><dd>${escapeHtml(journey.templateCode)}@${escapeHtml(journey.templateVersion)}</dd>
+      <dt>${escapeHtml(t("managementSystem"))}</dt><dd>${escapeHtml(programmeLabel(locale, "msType", journey.msType))}</dd>
+      <dt>${escapeHtml(t("status"))}</dt><dd><strong>${escapeHtml(programmeLabel(locale, "status.journey", journey.status))}</strong> · ${escapeHtml(t("progress", { pct: f.number(Math.round(parseFloat(journey.progressPercent.toString()))) }))}</dd>
+      <dt>${escapeHtml(t("started"))}</dt><dd>${f.day(journey.startedAt) || "—"}</dd>
+      <dt>${escapeHtml(t("targetDate"))}</dt><dd>${f.day(journey.targetCompletionDate) || "—"}</dd>
+      <dt>${escapeHtml(t("owner"))}</dt><dd>${escapeHtml(ownerName(journey.ownerId))}</dd>
+      <dt>${escapeHtml(t("sponsor"))}</dt><dd>${escapeHtml(ownerName(journey.sponsorId))}</dd>
     </dl>
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="label">Schritte</div><div class="value">${completedSteps}/${totalSteps}</div></div>
-    <div class="stat"><div class="label">Aufgaben</div><div class="value">${completedSubtasks}/${totalSubtasks}</div></div>
-    <div class="stat"><div class="label">Belege</div><div class="value">${evidenceLinks}</div></div>
-    <div class="stat"><div class="label">Verknüpfungen</div><div class="value">${totalLinks}</div></div>
+    <div class="stat"><div class="label">${escapeHtml(t("steps"))}</div><div class="value">${completedSteps}/${totalSteps}</div></div>
+    <div class="stat"><div class="label">${escapeHtml(t("subtasks"))}</div><div class="value">${completedSubtasks}/${totalSubtasks}</div></div>
+    <div class="stat"><div class="label">${escapeHtml(t("evidence"))}</div><div class="value">${evidenceLinks}</div></div>
+    <div class="stat"><div class="label">${escapeHtml(t("links"))}</div><div class="value">${totalLinks}</div></div>
   </div>
 
   ${phaseHtml}
 
-  <h2>Audit-Trail (letzte 90 Tage)</h2>
+  <h2>${escapeHtml(t("auditTrail"))}</h2>
   ${
     events.length === 0
-      ? "<p><em>Keine Events in diesem Zeitraum.</em></p>"
+      ? `<p><em>${escapeHtml(t("noEvents"))}</em></p>`
       : `<table>
-          <thead><tr><th>Zeit (UTC)</th><th>Typ</th><th>Actor</th><th>Payload</th></tr></thead>
+          <thead><tr><th>${escapeHtml(t("eventTime"))}</th><th>${escapeHtml(t("eventType"))}</th><th>${escapeHtml(t("eventActor"))}</th><th>${escapeHtml(t("eventPayload"))}</th></tr></thead>
           <tbody>${eventsHtml}</tbody>
         </table>`
   }
-  ${events.length > 200 ? `<p><em>(Weitere ${events.length - 200} Events ausgeblendet — beim DB-Export sichtbar.)</em></p>` : ""}
+  ${events.length > 200 ? `<p><em>${escapeHtml(t("moreEvents", { count: events.length - 200 }))}</em></p>` : ""}
 
   <div class="footer">
-    <strong>Manipulations-Schutz:</strong> Dieses Dokument hat den SHA-256-Hash<br>
+    <strong>${escapeHtml(t("tamperProtection"))}</strong> ${escapeHtml(t("hashIntro"))}<br>
     <code>${hash}</code><br>
-    Generiert am <code>${generatedAt}</code> durch User-ID <code>${escapeHtml(generatorEmail)}</code>.<br>
-    Hash basiert auf strukturellen Identifikatoren (Journey-, Step-, Subtask-, Link-, Event-IDs + Generierungszeitpunkt). Auditor kann den Hash über die ARCTOS-API selbst nachrechnen.
+    ${escapeHtml(t("generatedBy", { date: f.dateTime(generatedAt), user: generatorEmail }))}<br>
+    ${escapeHtml(t("hashBasis"))}
   </div>
 </body>
 </html>`;

@@ -8,7 +8,25 @@
 // Deliberately plain typed objects rather than next-intl: mail renders in the
 // worker, where there is no request context for next-intl to hang on.
 
+import { de as deadlinesContracts } from "./fragments/deadlines-contracts";
+import { de as documentsEsgIsms } from "./fragments/documents-esg-isms";
+import { de as policyProcessRisk } from "./fragments/policy-process-risk";
+import { de as reviewsSignaturesWb } from "./fragments/reviews-signatures-wb";
+import { de as backgroundCrons } from "./fragments/background-crons";
+import { de as userActions } from "./fragments/user-actions";
+import { de as adminWorkflows } from "./fragments/admin-workflows";
+import { de as serverOutput } from "./fragments/server-output";
+
+// [OP-428] The cron bodies live in ./fragments, one file per domain group.
 export const messages = {
+  ...deadlinesContracts,
+  ...documentsEsgIsms,
+  ...policyProcessRisk,
+  ...reviewsSignaturesWb,
+  ...backgroundCrons,
+  ...userActions,
+  ...adminWorkflows,
+  ...serverOutput,
   breach_72h_warning: {
     title: "Meldefrist nach Art. 33 DSGVO läuft",
     message:

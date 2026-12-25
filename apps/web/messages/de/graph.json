@@ -5,7 +5,7 @@
     "title": "Graph-Explorer",
     "subtitle": "Entitätsbeziehungen mit interaktivem Force-Directed-Graph erkunden",
     "loading": "Graphdaten werden geladen...",
-    "empty": "Keine Entitäten gefunden. Erstellen Sie Risiken, Kontrollen oder Assets und verknuepfen Sie diese, um den Graphen zu sehen.",
+    "empty": "Keine Entitäten gefunden. Erstellen Sie Risiken, Kontrollen oder Assets und verknüpfen Sie diese, um den Graphen zu sehen.",
     "noResults": "Keine passenden Entitäten für aktuelle Filter.",
     "loadError": "Graph konnte nicht geladen werden",
     "nodeCount": "{count} Knoten",
@@ -13,10 +13,10 @@
     "depth": "Tiefe",
     "layout": "Layout",
     "layouts": {
-      "force": "Kraeftebasiert",
+      "force": "Kräftebasiert",
       "hierarchical": "Hierarchisch",
       "radial": "Radial",
-      "circular": "Kreisfoermig"
+      "circular": "Kreisförmig"
     },
     "resetView": "Ansicht zurücksetzen",
     "fitToScreen": "An Bildschirm anpassen",
@@ -26,7 +26,7 @@
     "hideNode": "Knoten ausblenden",
     "startImpactAnalysis": "Auswirkungsanalyse",
     "findPath": "Pfad finden",
-    "openEntity": "Entität oeffnen"
+    "openEntity": "Entität öffnen"
   },
   "filter": {
     "title": "Filter",
@@ -98,7 +98,7 @@
     }
   },
   "whatIf": {
-    "title": "Was-Waere-Wenn-Simulation",
+    "title": "Was-Wäre-Wenn-Simulation",
     "subtitle": "Entitätsentfernung simulieren und kaskadierende Effekte anzeigen",
     "selectScenario": "Szenario auswählen",
     "runSimulation": "Simulation starten",
@@ -115,7 +115,7 @@
     "increasedImpact": "Erhöhte Auswirkung",
     "severedEdges": "Getrennte Verbindungen",
     "comparison": "Vorher/Nachher-Vergleich",
-    "readOnlyNotice": "Dies ist eine reine Simulation. Es werden keine tatsaechlichen Änderungen vorgenommen."
+    "readOnlyNotice": "Dies ist eine reine Simulation. Es werden keine tatsächlichen Änderungen vorgenommen."
   },
   "dependencies": {
     "title": "Abhängigkeitskarte",

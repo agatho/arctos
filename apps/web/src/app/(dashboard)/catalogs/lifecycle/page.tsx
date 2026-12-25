@@ -33,7 +33,7 @@ const phaseColorMap: Record<string, string> = {
 
 export default function LifecycleRoadmapPage() {
   const t = useTranslations("catalogs");
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDay } = useDateFormat();
   const [entities, setEntities] = useState<LifecycleEntity[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -55,12 +55,12 @@ export default function LifecycleRoadmapPage() {
     }),
   );
 
-  // [Welle 7a · OP-080] `Date.now()` im Renderpfad ist unrein: derselbe
-  // Rendervorgang kann bei zwei Aufrufen zwei Werte sehen, und Server- und
-  // Browserdurchlauf sehen ohnehin verschiedene — das ist die Klasse, aus der
-  // Abweichungen beim Anhydrieren entstehen. `useNow()` aus next-intl liefert
-  // EINEN Zeitpunkt je Einhaengung, aus demselben Anbieter, den die Seite
-  // fuer Sprache und Zeitzone ohnehin schon benutzt.
+  // [Wave 7a · OP-080] `Date.now()` in the render path is impure: the same
+  // render can see two values on two calls, and the server and
+  // browser passes see different ones anyway — that is the class from which
+  // hydration mismatches arise. `useNow()` from next-intl yields
+  // ONE point in time per mount, from the same provider that the page
+  // already uses for language and time zone anyway.
   const nowMs = useNow().getTime();
   const minDate = allDates.length > 0 ? Math.min(...allDates) : nowMs;
   const maxDate =
@@ -153,7 +153,7 @@ export default function LifecycleRoadmapPage() {
                       key={phase.id}
                       className={`absolute top-1/2 h-6 -translate-y-1/2 rounded ${phaseColorMap[phase.phaseName] ?? "bg-gray-300"}`}
                       style={{ left: pos.left, width: pos.width }}
-                      title={`${t(`lifecycle.${phase.phaseName}`)}: ${phase.startDate} - ${phase.endDate ?? t("lifecycle.ongoing")}`}
+                      title={`${t(`lifecycle.${phase.phaseName}`)}: ${formatDay(phase.startDate)} - ${phase.endDate ? formatDay(phase.endDate) : t("lifecycle.ongoing")}`}
                     >
                       <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-white mix-blend-difference">
                         {t(`lifecycle.${phase.phaseName}`)}

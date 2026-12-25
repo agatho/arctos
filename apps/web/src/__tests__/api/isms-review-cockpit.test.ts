@@ -1,8 +1,8 @@
-// Tests für das Management-Review-Cockpit (ISO 27001 Kap. 9.3):
-//   - GET  /api/v1/isms/reviews/[id]/dashboard   (Aggregations-Shape, 401, 404)
-//   - POST /api/v1/isms/reviews/[id]/items       (Create, 422 bei completed)
-//   - PUT/DELETE /items/[itemId]                 (422 bei completed)
-//   - PUT  /api/v1/isms/reviews/[id]             (Status-Transitions, read-only)
+// Tests for the management review cockpit (ISO 27001 clause 9.3):
+//   - GET  /api/v1/isms/reviews/[id]/dashboard   (aggregation shape, 401, 404)
+//   - POST /api/v1/isms/reviews/[id]/items       (create, 422 when completed)
+//   - PUT/DELETE /items/[itemId]                 (422 when completed)
+//   - PUT  /api/v1/isms/reviews/[id]             (status transitions, read-only)
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
@@ -132,7 +132,7 @@ describe("GET /api/v1/isms/reviews/[id]/dashboard", () => {
   });
 
   it("returns the aggregated 9.3 input shape (empty org, fallback period)", async () => {
-    // 1) review lookup, 2) last-completed lookup → none; alle Aggregate → []
+    // 1) review lookup, 2) last-completed lookup → none; all aggregates → []
     mockDb.select.mockReturnValueOnce(
       chainable([
         {
@@ -157,14 +157,14 @@ describe("GET /api/v1/isms/reviews/[id]/dashboard", () => {
     const body = await res.json();
     const d = body.data;
 
-    // Zeitraum: kein Vorgänger-Review → 12-Monats-Fallback
+    // Period: no predecessor review → 12-month fallback
     expect(d.period).toEqual({
       from: "2025-06-30",
       to: "2026-06-30",
       source: "fallback_12m",
     });
 
-    // Alle Input-Kategorien (a–h) vorhanden
+    // All input categories (a–h) present
     expect(d.previousActions).toEqual({
       review: null,
       items: [],
@@ -291,7 +291,7 @@ describe("POST /api/v1/isms/reviews/[id]/items", () => {
       .mockReturnValueOnce(
         chainable([{ id: REVIEW_ID, status: "in_progress" }]),
       )
-      // max(sortOrder) im tx
+      // max(sortOrder) in the tx
       .mockReturnValueOnce(chainable([{ max: 1 }]));
     mockDb.insert
       // work_item insert
@@ -465,7 +465,7 @@ describe("PUT /api/v1/isms/reviews/[id] — status transitions", () => {
       { params: makeParams({ id: REVIEW_ID }) },
     );
     expect(res.status).toBe(200);
-    // set() wurde mit completedAt aufgerufen
+    // set() was called with completedAt
     const updateChain = mockDb.update.mock.results[0]?.value as {
       set: ReturnType<typeof vi.fn>;
     };

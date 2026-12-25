@@ -15,6 +15,21 @@ VALUES (
   ARRAY['esg']
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "gri_standards_2021" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('gri_standards_2021', 'GRI-Standards 2021', 'Global Reporting Initiative: universelle Standards (GRI 1–3) und themenspezifische Standards (Serien 200–400). Die weltweit am häufigsten verwendeten Standards für die Nachhaltigkeitsberichterstattung.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (id, catalog_id, code, name, name_de, description, level, sort_order, status)
 SELECT gen_random_uuid(), c.id, e.code, e.name, e.name_de, e.description, e.level, e.sort_order, 'active'
 FROM catalog c
@@ -60,3 +75,56 @@ CROSS JOIN (VALUES
 ) AS e(code, name, name_de, description, level, sort_order)
 WHERE c.source = 'gri_standards_2021'
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "gri_standards_2021" — generated from sql/catalog-i18n/gri_standards_2021.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('GRI 1', NULL, 'Grundlagen 2021', NULL, 'Zweck, System der Standards, zentrale Konzepte und Anforderungen.'),
+  ('GRI 2', NULL, 'Allgemeine Angaben 2021', NULL, 'Organisationsprofil, Governance, Strategie und Einbindung von Stakeholdern.'),
+  ('GRI 3', NULL, 'Wesentliche Themen 2021', NULL, 'Verfahren zur Bestimmung der wesentlichen Themen und Liste der wesentlichen Themen.'),
+  ('GRI 201', NULL, 'Wirtschaftliche Leistung', NULL, 'Unmittelbar erzeugter und ausgeschütteter wirtschaftlicher Wert.'),
+  ('GRI 202', NULL, 'Marktpräsenz', NULL, 'Verhältnis des Standardeintrittsgehalts zum lokalen Mindestlohn und Anteil der aus der lokalen Gemeinschaft stammenden Führungskräfte.'),
+  ('GRI 203', NULL, 'Indirekte wirtschaftliche Auswirkungen', NULL, 'Erhebliche indirekte wirtschaftliche Auswirkungen.'),
+  ('GRI 204', NULL, 'Beschaffungspraktiken', NULL, 'Anteil der Ausgaben für lokale Lieferanten.'),
+  ('GRI 205', NULL, 'Korruptionsbekämpfung', NULL, 'Auf Korruptionsrisiken geprüfte Betriebsstätten.'),
+  ('GRI 206', NULL, 'Wettbewerbswidriges Verhalten', NULL, 'Rechtsverfahren wegen wettbewerbswidrigen Verhaltens.'),
+  ('GRI 207', NULL, 'Steuern', NULL, 'Steuerstrategie, steuerliche Governance, Einbindung von Stakeholdern und länderbezogene Berichterstattung.'),
+  ('GRI 301', NULL, 'Materialien', NULL, 'Eingesetzte Materialien nach Gewicht oder Volumen sowie recycelte Ausgangsstoffe.'),
+  ('GRI 302', NULL, 'Energie', NULL, 'Energieverbrauch, Energieintensität und Verringerung des Energieverbrauchs.'),
+  ('GRI 303', NULL, 'Wasser und Abwasser', NULL, 'Wasserentnahme, Wasserverbrauch und Wasserrückführung.'),
+  ('GRI 304', NULL, 'Biodiversität', NULL, 'Betriebsstandorte in Schutzgebieten und erhebliche Auswirkungen auf die Biodiversität.'),
+  ('GRI 305', NULL, 'Emissionen', NULL, 'Direkte (Scope 1), indirekte (Scope 2) und sonstige indirekte (Scope 3) THG-Emissionen.'),
+  ('GRI 306', NULL, 'Abfall', NULL, 'Abfallaufkommen und erhebliche abfallbezogene Auswirkungen.'),
+  ('GRI 308', NULL, 'Umweltbewertung der Lieferanten', NULL, 'Anhand von Umweltkriterien überprüfte neue Lieferanten.'),
+  ('GRI 401', NULL, 'Beschäftigung', NULL, 'Neu eingestellte Mitarbeitende, Fluktuation und betriebliche Leistungen.'),
+  ('GRI 402', NULL, 'Arbeitnehmer-Arbeitgeber-Beziehungen', NULL, 'Mindestmitteilungsfristen bei betrieblichen Veränderungen.'),
+  ('GRI 403', NULL, 'Arbeitssicherheit und Gesundheitsschutz', NULL, 'Arbeitsbedingte Verletzungen und Erkrankungen sowie Gefährdungsermittlung.'),
+  ('GRI 404', NULL, 'Aus- und Weiterbildung', NULL, 'Durchschnittliche Stundenzahl für Aus- und Weiterbildung und Programme zur Kompetenzentwicklung.'),
+  ('GRI 405', NULL, 'Diversität und Chancengleichheit', NULL, 'Diversität in Kontrollorganen und unter den Mitarbeitenden.'),
+  ('GRI 406', NULL, 'Nichtdiskriminierung', NULL, 'Diskriminierungsvorfälle und ergriffene Abhilfemaßnahmen.'),
+  ('GRI 407', NULL, 'Vereinigungsfreiheit', NULL, 'Betriebsstätten, an denen das Recht auf Vereinigungsfreiheit gefährdet sein könnte.'),
+  ('GRI 408', NULL, 'Kinderarbeit', NULL, 'Betriebsstätten und Lieferanten mit erheblichem Risiko für Kinderarbeit.'),
+  ('GRI 409', NULL, 'Zwangs- oder Pflichtarbeit', NULL, 'Betriebsstätten und Lieferanten mit erheblichem Risiko für Zwangsarbeit.'),
+  ('GRI 410', NULL, 'Sicherheitspraktiken', NULL, 'In Menschenrechtspolitik geschultes Sicherheitspersonal.'),
+  ('GRI 411', NULL, 'Rechte der indigenen Völker', NULL, 'Vorfälle, in denen Rechte indigener Völker verletzt wurden.'),
+  ('GRI 413', NULL, 'Lokale Gemeinschaften', NULL, 'Betriebsstätten mit Einbindung der lokalen Gemeinschaften.'),
+  ('GRI 414', NULL, 'Soziale Bewertung der Lieferanten', NULL, 'Anhand sozialer Kriterien überprüfte neue Lieferanten.'),
+  ('GRI 415', NULL, 'Politische Einflussnahme', NULL, 'Parteispenden und politische Zuwendungen.'),
+  ('GRI 416', NULL, 'Kundengesundheit und -sicherheit', NULL, 'Beurteilung der Auswirkungen von Produkten auf Gesundheit und Sicherheit.'),
+  ('GRI 417', NULL, 'Marketing und Kennzeichnung', NULL, 'Anforderungen an Produkt- und Dienstleistungsinformationen sowie an die Kennzeichnung.'),
+  ('GRI 418', NULL, 'Schutz der Kundendaten', NULL, 'Begründete Beschwerden über Verletzungen des Schutzes von Kundendaten.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'gri_standards_2021'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

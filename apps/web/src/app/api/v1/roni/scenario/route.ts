@@ -2,6 +2,7 @@ import { db, grcRoiCalculation } from "@grc/db";
 import { roniScenarioSchema } from "@grc/shared";
 import { eq, and, isNotNull, sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
+import { budgetCutScenario, currentOrgRoni } from "@/lib/budget/roi-figures";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -43,62 +44,41 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     )
     .orderBy(sql`${grcRoiCalculation.roiPercent} ASC NULLS FIRST`);
 
-  const totalBudget = calculations.reduce(
-    (sum, c) => sum + Number(c.investmentCost ?? 0),
-    0,
+  // [OP-471] The cut rule lives in lib/budget/roi-figures, shared with
+  // POST /budget/roi/scenario.
+  const scenario = budgetCutScenario(
+    calculations.map((c) => ({
+      entityType: c.entityType,
+      entityId: c.entityId,
+      investmentCost:
+        c.investmentCost === null ? null : Number(c.investmentCost),
+      roiPercent: c.roiPercent === null ? null : Number(c.roiPercent),
+      inherentAle: c.inherentAle === null ? null : Number(c.inherentAle),
+      residualAle: c.residualAle === null ? null : Number(c.residualAle),
+    })),
+    cutPercent,
   );
-  const cutAmount = totalBudget * (cutPercent / 100);
 
-  // Drop lowest ROI entities first until cut amount is reached
-  let accumulated = 0;
-  const droppedTreatments: Array<{
-    entityType: string;
-    entityId: string;
-    investmentCost: number;
-    roiPercent: number | null;
-    aleIncrease: number;
-  }> = [];
-  let newRoni = 0;
-
-  for (const calc of calculations) {
-    if (accumulated >= cutAmount) break;
-
-    const cost = Number(calc.investmentCost ?? 0);
-    const aleReduction =
-      Number(calc.inherentAle ?? 0) - Number(calc.residualAle ?? 0);
-
-    droppedTreatments.push({
-      entityType: calc.entityType,
-      entityId: calc.entityId,
-      investmentCost: cost,
-      roiPercent: calc.roiPercent ? Number(calc.roiPercent) : null,
-      aleIncrease: aleReduction,
-    });
-
-    accumulated += cost;
-    newRoni += aleReduction;
-  }
-
-  // Current baseline RONI (sum of all ALE reductions that would be lost)
-  const currentTotalAleReduction = calculations.reduce(
-    (sum, c) => sum + (Number(c.inherentAle ?? 0) - Number(c.residualAle ?? 0)),
-    0,
-  );
+  // [OP-481] newRoni was the lost reduction alone, i.e. equal to deltaRoni.
+  const currentRoni = await currentOrgRoni(ctx.orgId);
 
   return Response.json({
     data: {
       cutPercent,
-      totalBudget: Math.round(totalBudget * 100) / 100,
-      cutAmount: Math.round(cutAmount * 100) / 100,
-      actualCutAmount: Math.round(accumulated * 100) / 100,
-      droppedTreatments,
-      droppedCount: droppedTreatments.length,
-      newRoni: Math.round(newRoni * 100) / 100,
-      deltaRoni: Math.round(newRoni * 100) / 100,
-      currentTotalAleReduction:
-        Math.round(currentTotalAleReduction * 100) / 100,
+      totalBudget: scenario.totalBudget,
+      cutAmount: scenario.cutAmount,
+      actualCutAmount: scenario.actualCutAmount,
+      droppedTreatments: scenario.dropped,
+      droppedCount: scenario.dropped.length,
+      currentRoni,
+      newRoni:
+        Math.round((currentRoni + scenario.lostAleReduction) * 100) / 100,
+      deltaRoni: scenario.lostAleReduction,
+      currentTotalAleReduction: scenario.currentTotalAleReduction,
       remainingProtection:
-        Math.round((currentTotalAleReduction - newRoni) * 100) / 100,
+        Math.round(
+          (scenario.currentTotalAleReduction - scenario.lostAleReduction) * 100,
+        ) / 100,
     },
   });
 });

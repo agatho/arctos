@@ -72,6 +72,60 @@
         "yellow": "Gelb",
         "redLabel": "Rot"
       }
+    },
+    "values": {
+      "riskStatus": {
+        "identified": "Identifiziert",
+        "assessed": "Bewertet",
+        "treated": "Behandelt",
+        "accepted": "Akzeptiert",
+        "closed": "Geschlossen",
+        "reopened": "Wiedereröffnet"
+      },
+      "incidentSeverity": {
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch",
+        "critical": "Kritisch"
+      },
+      "incidentStatus": {
+        "detected": "Erkannt",
+        "triaged": "Eingestuft",
+        "contained": "Eingedämmt",
+        "eradicated": "Beseitigt",
+        "recovered": "Wiederhergestellt",
+        "lessons_learned": "Nachbereitung",
+        "closed": "Abgeschlossen"
+      },
+      "auditConclusion": {
+        "conforming": "Konform",
+        "minor_nonconformity": "Geringfügige Abweichung",
+        "major_nonconformity": "Wesentliche Abweichung",
+        "not_applicable": "Nicht anwendbar"
+      },
+      "actionStatus": {
+        "draft": "Entwurf",
+        "in_evaluation": "In Bewertung",
+        "in_review": "In Prüfung",
+        "in_approval": "In Freigabe",
+        "management_approved": "Vom Management freigegeben",
+        "active": "Aktiv",
+        "in_treatment": "In Bearbeitung",
+        "completed": "Erledigt",
+        "obsolete": "Hinfällig",
+        "cancelled": "Abgebrochen"
+      },
+      "toeResult": {
+        "effective": "Wirksam",
+        "ineffective": "Unwirksam",
+        "partially_effective": "Teilweise wirksam",
+        "not_tested": "Nicht getestet"
+      },
+      "kriAlert": {
+        "green": "Grün",
+        "yellow": "Gelb",
+        "red": "Rot"
+      }
     }
   },
   "protocol": {

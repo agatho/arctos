@@ -1,21 +1,22 @@
 /// <reference lib="dom" />
 
 /**
- * Barrierefreiheit und Tastaturweg des Kontextmenüs.
+ * Accessibility and keyboard route of the context menu.
  *
- * Dasselbe Muster wie bei der Palette (`PaletteChrome`) und aus demselben
- * Grund: Der Rahmen von `diagram-js` baut `<div class="djs-context-pad">` mit
- * `<div class="entry">` darin. Ergänzt werden Rolle, Name, Fokusreihenfolge und
- * der Rückweg des Fokus.
+ * The same pattern as for the palette (`PaletteChrome`) and for the same
+ * reason: the `diagram-js` framework builds `<div class="djs-context-pad">`
+ * with `<div class="entry">` inside. Added here are role, name, focus order
+ * and the return path of the focus.
  *
- * Der Zeitpunkt ist der Haken: `contextPad.create` läuft, **bevor** die
- * Einträge im DOM stehen (`ContextPad._createHtml` feuert es, `_updateAndOpen`
- * hängt danach an). Annotiert wird deshalb bei `contextPad.open` — und dort
- * jedes Mal neu, weil das Menü bei jedem Öffnen frisch gebaut wird.
+ * The timing is the catch: `contextPad.create` runs **before** the entries
+ * are in the DOM (`ContextPad._createHtml` fires it, `_updateAndOpen` appends
+ * afterwards). Annotation therefore happens on `contextPad.open` — and anew
+ * every time, because the menu is built afresh on every opening.
  */
 
 import { focusDiagram, RovingFocus } from "./dom";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText, type BpmnTextKey } from "../i18n/text";
 import type { EditorAnnouncer } from "./announce";
 import type { BpmnElement, CanvasLike, EventBusLike } from "./types";
 
@@ -29,17 +30,26 @@ interface PadCurrent {
 }
 
 export class ContextPadChrome {
-  static $inject = ["eventBus", "canvas", "contextPad", "editorAnnouncer"];
+  static $inject = [
+    "eventBus",
+    "canvas",
+    "contextPad",
+    "editorAnnouncer",
+    "injector",
+  ];
 
   private roving: RovingFocus | null = null;
   private node: HTMLElement | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
     private readonly canvas: CanvasLike,
     private readonly contextPad: ContextPadLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
   ) {
+    this.text = textFrom(injector);
     eventBus.on("contextPad.open", (event: { current?: PadCurrent }) => {
       const current = event.current;
       if (current?.html) this.annotate(current.html, current.target);
@@ -49,12 +59,12 @@ export class ContextPadChrome {
     });
   }
 
-  /** Das Menü im DOM — für Tests und für `axe`. */
+  /** The menu in the DOM — for tests and for `axe`. */
   element(): HTMLElement | null {
     return this.node;
   }
 
-  /** Fokus in das Menü holen. */
+  /** Bring focus into the menu. */
   focus(): boolean {
     return this.roving?.focusFirst() !== undefined;
   }
@@ -67,14 +77,15 @@ export class ContextPadChrome {
     this.node = html;
     html.setAttribute("role", "toolbar");
     html.setAttribute("aria-orientation", "horizontal");
-    html.setAttribute("aria-label", labelFor(target));
+    html.setAttribute("aria-label", labelFor(target, this.text));
 
     for (const group of Array.from(
       html.querySelectorAll<HTMLElement>("[data-group]"),
     )) {
       const id = group.getAttribute("data-group") ?? "";
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", GROUP_LABELS[id] ?? id);
+      const key = GROUP_LABELS[id];
+      group.setAttribute("aria-label", key ? this.text.t(key) : id);
     }
 
     this.roving = new RovingFocus(html, {
@@ -83,7 +94,7 @@ export class ContextPadChrome {
       onExit: () => {
         this.contextPad.close();
         focusDiagram(this.canvas.getContainer());
-        this.announcer.announce("Kontextmenü geschlossen.");
+        this.announcer.announce(this.text.t("editor.contextPad.closed"));
       },
       onFocus: (element) => {
         this.announcer.announce(element.getAttribute("aria-label") ?? "");
@@ -100,19 +111,28 @@ export class ContextPadChrome {
 
 export default ContextPadChrome;
 
-const GROUP_LABELS: Readonly<Record<string, string>> = {
-  bearbeiten: "Bearbeiten",
-  anfuegen: "Anfügen",
-  verbinden: "Verbinden",
-  struktur: "Struktur",
-  ausrichten: "Ausrichten und verteilen",
-  entfernen: "Entfernen",
+/** Group identifier (as `ContextPadProvider` sets it) to its label key. */
+const GROUP_LABELS: Readonly<Record<string, BpmnTextKey>> = {
+  edit: "editor.contextPad.group.edit",
+  append: "editor.contextPad.group.append",
+  connect: "editor.contextPad.group.connect",
+  structure: "editor.contextPad.group.structure",
+  align: "editor.contextPad.group.align",
+  remove: "editor.contextPad.group.remove",
+  navigate: "editor.contextPad.group.navigate",
 };
 
-function labelFor(target: BpmnElement | BpmnElement[] | undefined): string {
+function labelFor(
+  target: BpmnElement | BpmnElement[] | undefined,
+  text: BpmnText,
+): string {
   if (Array.isArray(target)) {
-    return `Aktionen für ${String(target.length)} ausgewählte Elemente`;
+    return text.t("editor.contextPad.toolbarLabel.multiple", {
+      n: target.length,
+    });
   }
-  if (!target) return "Aktionen für das Element";
-  return `Aktionen für ${describe(target)}`;
+  if (!target) return text.t("editor.contextPad.toolbarLabel.fallback");
+  return text.t("editor.contextPad.toolbarLabel.single", {
+    element: describe(target, text),
+  });
 }

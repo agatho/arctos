@@ -1,26 +1,26 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-116 / S04-09]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-116 / S04-09]
 //
-// Der Fluss an einer echten Route, nicht nur am Helfer. `GET /api/v1/events`
-// las `?from=` und `?to=` roh und gab `new Date(from)` als Vergleichsgrenze
-// weiter. Gemessen am 2026-09-04 über den `postgres`-Treiber dieses
-// Repositories gegen `grc_v4c`:
+// The flow at a real route, not just at the helper. `GET /api/v1/events`
+// read `?from=` and `?to=` raw and passed `new Date(from)` on as the
+// comparison bound. Measured on 2026-09-04 via this repository's `postgres`
+// driver against `grc_v4c`:
 //
 //     sql`select 1 from audit_log where created_at >= ${new Date("garbage")}`
 //     → RangeError: Invalid time value        (e.code === undefined)
 //
-// `withErrorHandler` ordnet nach SQLSTATE zu. Ein `RangeError` hat keinen —
-// also fiel der Aufruf in den generischen Zweig und der Aufrufer bekam
-// **500 Internal Server Error** für einen Tippfehler in einem Filter. Der
-// Ereignisprotokoll-Endpunkt ist admin-only und genau der, den man aufruft,
-// wenn man einem Vorfall nachgeht.
+// `withErrorHandler` maps by SQLSTATE. A `RangeError` has none — so the
+// call fell into the generic branch and the caller got
+// **500 Internal Server Error** for a typo in a filter. The event log
+// endpoint is admin-only and exactly the one you call when investigating
+// an incident.
 //
-// Was dieser Test prüft und was er NICHT prüft, sei genau gesagt: er prüft,
-// dass ein unlesbares Datum als 422 mit Parameternamen endet und die
-// Datenbank gar nicht erst erreicht. Den 500er des alten Standes kann er
-// nicht zeigen — der `drizzle-orm`-Mock hier serialisiert nichts, also wirft
-// nichts, und gegen den alten Stand antwortete dieser Test mit 200. Der
-// 500er ist die oben zitierte Messung gegen den echten Treiber, nicht die
-// Behauptung dieses Tests.
+// Let it be stated precisely what this test checks and what it does NOT
+// check: it checks that an unreadable date ends as a 422 naming the
+// parameter and never reaches the database. It cannot show the 500 of the
+// old state — the `drizzle-orm` mock here serialises nothing, so nothing
+// throws, and against the old state this test answered 200. The 500 is the
+// measurement against the real driver quoted above, not the claim of this
+// test.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { chainable, makeMockDb, type MockDb } from "./helpers/mock-context";
@@ -53,10 +53,10 @@ vi.mock("drizzle-orm", () => ({
   }),
 }));
 
-// Vollmock statt `importOriginal`: `@/lib/api` zieht über `auth.ts`
-// next-auth nach, das unter Vitest ohne die volle Next-Laufzeit nicht
-// aufloest. `PaginationError` muss dabei sein — `api-wrapper.ts` importiert
-// die Klasse beim Laden des Moduls fuer seinen `instanceof`-Zweig.
+// Full mock instead of `importOriginal`: `@/lib/api` pulls in next-auth via
+// `auth.ts`, which does not resolve under Vitest without the full Next
+// runtime. `PaginationError` must be included — `api-wrapper.ts` imports
+// the class when the module loads, for its `instanceof` branch.
 vi.mock("@/lib/api", () => ({
   get withAuth() {
     return withAuth;
@@ -84,11 +84,11 @@ vi.mock("@/lib/logger", () => {
 
 const url = (qs: string) => new Request(`http://localhost/api/v1/events?${qs}`);
 
-describe("[OP-116] GET /api/v1/events — unlesbares Datum ergibt 422, nicht 500", () => {
+describe("[OP-116] GET /api/v1/events — an unreadable date yields 422, not 500", () => {
   beforeEach(() => {
     mockDb = makeMockDb();
-    // Erst die Zeilen, dann die Zaehlabfrage — in dieser Reihenfolge ruft
-    // der Handler `select()` auf.
+    // First the rows, then the count query — this is the order in which
+    // the handler calls `select()`.
     mockDb.select
       .mockReturnValueOnce(chainable([]))
       .mockReturnValueOnce(chainable([{ count: 0 }]));
@@ -97,7 +97,7 @@ describe("[OP-116] GET /api/v1/events — unlesbares Datum ergibt 422, nicht 500
   });
 
   it.each(["from", "to"])(
-    "?%s=garbage → 422 und die Datenbank wird nicht angefasst",
+    "?%s=garbage → 422 and the database is not touched",
     async (param) => {
       const { GET } = await import("../../app/api/v1/events/route");
       const res = await GET(url(`${param}=garbage`));
@@ -109,7 +109,7 @@ describe("[OP-116] GET /api/v1/events — unlesbares Datum ergibt 422, nicht 500
     },
   );
 
-  it("ein lesbares Datum kommt durch", async () => {
+  it("a readable date gets through", async () => {
     const { GET } = await import("../../app/api/v1/events/route");
     const res = await GET(url("from=2026-01-01&to=2026-09-04"));
     expect(res.status).toBe(200);

@@ -18,6 +18,21 @@ VALUES (
   'control', 'platform', 'eu_cra_2024', '2024/2847', 'en', true, '{isms,ics,tprm}'
 ) ON CONFLICT (id) DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "eu_cra_2024" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('eu_cra_2024', 'EU-Cyberresilienzverordnung (CRA, 2024/2847)', 'EU-Cyberresilienzverordnung: horizontale Cybersicherheitsanforderungen an Produkte mit digitalen Elementen. Anhang I mit den grundlegenden Anforderungen und Anhang II zur Behandlung von Schwachstellen. CE-Kennzeichnung für alle Produkte mit digitalen Elementen auf dem EU-Markt ab 2027 verpflichtend.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, description_de, level, sort_order, status) VALUES
 -- ── Annex I, Part I — Essential cybersecurity requirements ─────────────────
 ('c0000000-0000-0000-0000-c8c2024c2024', 'I.1', 'Annex I, Part I — Essential cybersecurity requirements relating to PDE', 'Annex I, Teil I — Wesentliche Cybersecurity-Anforderungen für PDE', 'Essential cybersecurity requirements that products with digital elements must meet', 'Wesentliche Cybersecurity-Anforderungen, die Produkte mit digitalen Elementen erfüllen müssen', 0, 100, 'active'),

@@ -1,20 +1,27 @@
 // GET /api/v1/isms/soa/diff
 //
-// Sprint 1.2 SoA-Diff-View. Vergleicht die aktuelle SoA (= Tenant-Level)
-// gegen einen Snapshot zu einem bestimmten Zeitpunkt ODER gegen einen
-// zweiten Assessment-Run.
+// Sprint 1.2 SoA diff view. Compares the current SoA (= tenant level)
+// against a snapshot at a specific point in time OR against a
+// second assessment run.
 //
-// Modus A (time-based): ?since=<ISO-Datum>
-//   Liefert alle soa_entry, die SEIT <since> created/updated wurden.
+// Mode A (time-based): ?since=<ISO date>
+//   Returns all soa_entry that were created/updated SINCE <since>.
 //
-// Modus B (run-basiert, advanced): ?fromRunId=<uuid>&toRunId=<uuid>
-//   Ergibt nur dann Sinn wenn soa-Snapshots pro run persistiert wuerden.
-//   Aktuell NICHT implementiert -- SoA ist Tenant-global, nicht per Run.
-//   Hier als Platzhalter fuer spaeter; gibt 501 zurueck.
+// Mode B (run-based): ?fromRunId=<uuid>&toRunId=<uuid>
+//   [OP-396] Answered 501. Compares the control evaluations of two
+//   assessment runs of the organisation (lib/soa-run-diff.ts).
 
-import { db, soaEntry, catalogEntry, catalog } from "@grc/db";
+import {
+  db,
+  soaEntry,
+  catalogEntry,
+  catalog,
+  assessmentRun,
+  assessmentControlEval,
+  control,
+} from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 import { z } from "zod";
 import { parseQueryParams, uuidQueryParam } from "@/lib/query-schema";
@@ -22,6 +29,8 @@ import { parseQueryParams, uuidQueryParam } from "@/lib/query-schema";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { compareRunEvaluations } from "@/lib/soa-run-diff";
+import { localizedText } from "@/lib/catalog-entry-text";
 
 // #S04-09 (ARCTOS-FULL-2026-08-31): query parameters are now validated
 // against a schema instead of being read as `string | null` and cast
@@ -33,6 +42,9 @@ const soaDiffQuerySchema = z.object({
   since: z.string().datetime({ offset: true }).optional(),
   fromRunId: uuidQueryParam,
   toRunId: uuidQueryParam,
+  // [OP-492] Language of the catalog entry titles (German falls back to
+  // English and vice versa). Both texts are returned as well.
+  lang: z.enum(["de", "en"]).default("de"),
 });
 
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -51,16 +63,90 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     );
   const since = q.data.since ?? null;
   const fromRunId = q.data.fromRunId ?? null;
+  const lang = q.data.lang;
   const toRunId = q.data.toRunId ?? null;
 
   if (fromRunId || toRunId) {
-    return Response.json(
-      {
-        error: "Run-based SoA-Diff not implemented",
-        hint: "SoA ist Tenant-global, nicht per Run versionsiert. Benutze ?since=<ISO-Datum>.",
-      },
-      { status: 501 },
+    if (!fromRunId || !toRunId) {
+      return Response.json(
+        { error: "Both fromRunId and toRunId are required" },
+        { status: 422 },
+      );
+    }
+    const runs = await db
+      .select({
+        id: assessmentRun.id,
+        name: assessmentRun.name,
+        status: assessmentRun.status,
+        completedAt: assessmentRun.completedAt,
+      })
+      .from(assessmentRun)
+      .where(
+        and(
+          eq(assessmentRun.orgId, ctx.orgId),
+          inArray(assessmentRun.id, [fromRunId, toRunId]),
+        ),
+      );
+    const fromRun = runs.find((r) => r.id === fromRunId);
+    const toRun = runs.find((r) => r.id === toRunId);
+    if (!fromRun || !toRun) {
+      return Response.json(
+        { error: "Assessment run not found" },
+        { status: 404 },
+      );
+    }
+
+    const evals = await db
+      .select({
+        runId: assessmentControlEval.assessmentRunId,
+        controlId: assessmentControlEval.controlId,
+        assetId: assessmentControlEval.assetId,
+        result: assessmentControlEval.result,
+        currentMaturity: assessmentControlEval.currentMaturity,
+        assessedAt: assessmentControlEval.assessedAt,
+      })
+      .from(assessmentControlEval)
+      .where(
+        and(
+          eq(assessmentControlEval.orgId, ctx.orgId),
+          inArray(assessmentControlEval.assessmentRunId, [fromRunId, toRunId]),
+        ),
+      );
+    const { summary, entries } = compareRunEvaluations(
+      evals.filter((e) => e.runId === fromRunId),
+      evals.filter((e) => e.runId === toRunId),
     );
+
+    const controlIds = [...new Set(entries.map((e) => e.controlId))];
+    const titles = new Map<string, string>();
+    if (controlIds.length > 0) {
+      const rows = await db
+        .select({ id: control.id, title: control.title })
+        .from(control)
+        .where(
+          and(eq(control.orgId, ctx.orgId), inArray(control.id, controlIds)),
+        );
+      for (const r of rows) titles.set(r.id, r.title);
+    }
+
+    return Response.json({
+      data: {
+        mode: "runs",
+        fromRun,
+        toRun,
+        summary,
+        entries: entries
+          .map((e) => ({
+            ...e,
+            controlTitle: titles.get(e.controlId) ?? null,
+          }))
+          .sort(
+            (a, b) =>
+              (a.controlTitle ?? "").localeCompare(b.controlTitle ?? "") ||
+              (a.assetId ?? "").localeCompare(b.assetId ?? ""),
+          ),
+      },
+    });
   }
 
   if (!since) {
@@ -78,7 +164,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     return Response.json({ error: "Invalid 'since' date" }, { status: 400 });
   }
 
-  // Alle soa_entry mit created_at ODER updated_at >= since
+  // All soa_entry with created_at OR updated_at >= since
   const changedSoaEntries = await db
     .select({
       id: soaEntry.id,
@@ -88,6 +174,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       catalogEntryNameDe: catalogEntry.nameDe,
       catalogId: catalogEntry.catalogId,
       catalogName: catalog.name,
+      catalogNameDe: catalog.nameDe,
       applicability: soaEntry.applicability,
       applicabilityJustification: soaEntry.applicabilityJustification,
       implementation: soaEntry.implementation,
@@ -108,11 +195,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     )
     .orderBy(catalog.name, catalogEntry.code);
 
-  // Aufteilung nach Created vs Modified
+  // Split into created vs modified
   const created = changedSoaEntries.filter((e) => e.wasCreated);
   const modified = changedSoaEntries.filter((e) => !e.wasCreated);
 
-  // Aggregat nach Applicability
+  // Aggregate by applicability
   const applicabilityDistribution = changedSoaEntries.reduce(
     (acc, e) => {
       acc[e.applicability] = (acc[e.applicability] ?? 0) + 1;
@@ -140,18 +227,24 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       entries: {
         created: created.map((e) => ({
           id: e.id,
-          catalog: e.catalogName,
+          // [OP-527] the framework name in the requested language
+          catalog: localizedText(lang, e.catalogNameDe, e.catalogName),
           code: e.catalogEntryCode,
-          name: e.catalogEntryNameDe ?? e.catalogEntryName,
+          name: localizedText(lang, e.catalogEntryNameDe, e.catalogEntryName),
+          nameDe: e.catalogEntryNameDe,
+          nameEn: e.catalogEntryName,
           applicability: e.applicability,
           implementation: e.implementation,
           createdAt: e.createdAt,
         })),
         modified: modified.map((e) => ({
           id: e.id,
-          catalog: e.catalogName,
+          // [OP-527] the framework name in the requested language
+          catalog: localizedText(lang, e.catalogNameDe, e.catalogName),
           code: e.catalogEntryCode,
-          name: e.catalogEntryNameDe ?? e.catalogEntryName,
+          name: localizedText(lang, e.catalogEntryNameDe, e.catalogEntryName),
+          nameDe: e.catalogEntryNameDe,
+          nameEn: e.catalogEntryName,
           applicability: e.applicability,
           implementation: e.implementation,
           updatedAt: e.updatedAt,

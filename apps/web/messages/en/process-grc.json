@@ -17,7 +17,9 @@
     "step": "Step",
     "minutes": "minutes",
     "role": "Role",
-    "search": "Search"
+    "search": "Search",
+    "loadFailed": "The data could not be loaded.",
+    "actionFailed": "The action could not be carried out."
   },
   "lanes": {
     "title": "Lanes and responsibilities",
@@ -109,5 +111,194 @@
     "assessment": "BIA assessment",
     "removeRow": "Remove this step's figures",
     "notAssessed": "Not assessed"
+  },
+  "ropaPage": {
+    "back": "Back to process",
+    "title": "GDPR Art. 30 — ROPA profile",
+    "description": "Record of processing activity for this process. Flags a DPIA automatically when high-risk indicators are present.",
+    "isProcessingActivity": "This process is a personal-data processing activity",
+    "legalBasisPlaceholder": "Choose legal basis",
+    "legalBasis": {
+      "consent": "Consent",
+      "contract": "Contract",
+      "legal_obligation": "Legal obligation",
+      "vital_interest": "Vital interest",
+      "public_interest": "Public interest",
+      "legitimate_interest": "Legitimate interest"
+    },
+    "fields": {
+      "processingPurpose": "Processing purpose",
+      "legalBasis": "Legal basis (Art. 6)",
+      "legalBasisDetail": "Legal basis detail",
+      "dataSubjectCategories": "Data subject categories (comma-separated)",
+      "personalDataCategories": "Personal data categories (comma-separated)",
+      "specialCategories": "Special categories — Art. 9 (comma-separated)",
+      "recipients": "Recipients (comma-separated)",
+      "thirdCountrySafeguards": "Safeguards (SCC, BCR, adequacy decision)",
+      "retentionPeriodDescription": "Retention period (description)",
+      "retentionPeriodMonths": "Retention period (months)",
+      "tomDescription": "Technical and organisational measures (TOMs)"
+    },
+    "thirdCountryTransfers": "Transfers to third countries / international organisations",
+    "dpiaHint": {
+      "title": "DPIA likely required",
+      "body": "based on special data categories or third-country transfers (Art. 35 GDPR)."
+    },
+    "saveProfile": "Save profile",
+    "saved": "ROPA profile saved",
+    "saveFailed": "Saving failed"
+  },
+  "racmPage": {
+    "back": "Back to process",
+    "exportCsv": "Export CSV",
+    "title": "RACM — Risk and control matrix",
+    "counts": "{activities, plural, one {# activity} other {# activities}} · {risks, plural, one {# risk} other {# risks}} · {controls, plural, one {# control} other {# controls}} · {findings, plural, one {# finding} other {# findings}}",
+    "empty": "This process has no activities yet.",
+    "columns": {
+      "activity": "Activity",
+      "lineOfDefense": "LoD",
+      "risks": "Risks",
+      "controls": "Controls",
+      "findings": "Findings"
+    },
+    "noRisks": "No risks",
+    "noControls": "No controls",
+    "riskScores": "I:{inherent} R:{residual}",
+    "toe": "ToE: {result}",
+    "controlStatus": {
+      "effective": "effective",
+      "ineffective": "ineffective",
+      "implemented": "implemented",
+      "designed": "designed"
+    },
+    "severity": {
+      "critical": "critical",
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "csvHeader": "Activity,Line of defence,Risk,Inherent,Residual,Control,Control status,Test of effectiveness,Finding,Finding severity"
+  },
+  "miningPage": {
+    "back": "Back to process",
+    "empty": {
+      "before": "No conformance results yet. Ingest event logs via",
+      "after": "and the conformance worker will compute results."
+    },
+    "kpi": {
+      "conformance": "Conformance",
+      "traces": "Traces",
+      "conformant": "{count} conformant",
+      "fitnessGaps": "Fitness gaps",
+      "unmodeledActivities": "unmodelled activities",
+      "reworkLoops": "Rework loops",
+      "repeatedActivities": "repeated activities"
+    },
+    "band": {
+      "excellent": "excellent",
+      "good": "good",
+      "at_risk": "at risk",
+      "critical": "critical"
+    },
+    "bottlenecks": {
+      "title": "Bottlenecks (median wait time)",
+      "description": "Top 10 activities by median wait time",
+      "empty": "No bottlenecks detected."
+    },
+    "minutesShort": "{value}m",
+    "minutesLong": "{value} min",
+    "occurrences": "{count}×",
+    "fitnessGaps": {
+      "title": "Fitness gaps",
+      "description": "Activities in the log that are not modelled in BPMN",
+      "empty": "None — the model matches the log."
+    },
+    "reworkLoops": {
+      "title": "Rework loops",
+      "description": "Activities repeated within a single case",
+      "empty": "None — clean traces."
+    },
+    "history": {
+      "title": "History",
+      "description": "{count, plural, one {Last conformance run} other {Last # conformance runs}}",
+      "run": "Run",
+      "when": "When",
+      "score": "Score",
+      "traces": "Traces"
+    }
+  },
+  "maturityPage": {
+    "back": "Back to process",
+    "title": "Process maturity (CMMI)",
+    "computeNow": "Compute now",
+    "computed": "Maturity level {level}: {label}",
+    "computeFailed": "Computation failed",
+    "empty": "No maturity assessment yet. Click “Compute now” to derive one from live data.",
+    "overallLevel": "Overall level",
+    "levelBadge": "L{level}: {label}",
+    "levelShort": "L{level}",
+    "lastComputed": "Last computed {date}",
+    "levels": {
+      "none": "—",
+      "initial": "Initial",
+      "repeatable": "Repeatable",
+      "defined": "Defined",
+      "managed": "Managed",
+      "optimizing": "Optimising"
+    },
+    "dimensions": {
+      "title": "Dimensions",
+      "description": "{count} live-computed scoring axes"
+    },
+    "dimensionLabels": {
+      "control_coverage": "Control coverage",
+      "control_effectiveness": "Control effectiveness",
+      "kpi_performance": "KPI performance",
+      "audit_health": "Audit health",
+      "documentation_completeness": "Documentation completeness"
+    },
+    "basis": {
+      "control_coverage": "{pct}% coverage",
+      "control_effectiveness": "{effective} of {total} effective",
+      "kpi_performance": "{green} of {total} green",
+      "audit_health": "{count, plural, =0 {No open findings} one {# open finding} other {# open findings}}",
+      "documentation_completeness": "{described} of {total} activities described"
+    }
+  },
+  "vsmPage": {
+    "back": "Back to process",
+    "title": "Value stream maps",
+    "description": "Current vs. future state with waste analysis (ISO 22301 / Lean)",
+    "empty": "No value stream maps yet for this process.",
+    "mapType": {
+      "current": "Current",
+      "future": "Future"
+    },
+    "meta": "Status: {status} · Created: {date}",
+    "metrics": {
+      "leadTime": "Lead time",
+      "valueAdd": "Value-add",
+      "valueAddRatio": "VA ratio"
+    },
+    "hours": "{value} h",
+    "percent": "{value} %",
+    "wasteAnalysis": "Waste analysis",
+    "impact": "Impact: {impact}",
+    "wasteType": {
+      "defects": "Defects",
+      "overproduction": "Overproduction",
+      "waiting": "Waiting",
+      "non_utilized_talent": "Non-utilised talent",
+      "transportation": "Transportation",
+      "inventory": "Inventory",
+      "motion": "Motion",
+      "extra_processing": "Extra processing"
+    }
+  },
+  "biaPage": {
+    "back": "Back to process",
+    "title": "Business impact analysis",
+    "description": "MTPD / RTO / RPO and impact dimensions for this process across all BIAs",
+    "newBia": "New BIA"
   }
 }

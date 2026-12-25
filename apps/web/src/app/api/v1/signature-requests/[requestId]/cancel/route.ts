@@ -48,14 +48,20 @@ export const POST = withErrorHandler(async function POST(
   );
   if (request.createdBy !== ctx.userId && !isAdmin) {
     return Response.json(
-      { error: "Only the creator or an admin can cancel this request" },
+      {
+        error: "Only the creator or an admin can cancel this request",
+        detailCode: "not_record_owner",
+      },
       { status: 403 },
     );
   }
 
   if (request.status !== "pending") {
     return Response.json(
-      { error: `Signature request is ${request.status}` },
+      {
+        error: `Signature request is ${request.status}`,
+        detailCode: "status_precondition",
+      },
       { status: 409 },
     );
   }
@@ -107,6 +113,9 @@ export const POST = withErrorHandler(async function POST(
           templateData: {
             documentId: request.documentId,
             requestId: request.id,
+            // [OP-448] Resolved in the reader's language (app and mail).
+            bodyKey: "document_signature_cancelled",
+            bodyParams: { requestTitle: request.title },
           },
           createdBy: ctx.userId,
         });

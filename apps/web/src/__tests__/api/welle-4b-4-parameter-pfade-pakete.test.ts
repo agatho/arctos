@@ -1,15 +1,15 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · Strang 4 — OP-175/176/177/179/180]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · Strand 4 — OP-175/176/177/179/180]
 //
-// Strang 3 hat fuenf Produktdefekte benannt und bewusst NICHT behoben. Dieser
-// Test haelt ihre Reparatur fest. Gemeinsam ist allen: der Code SAGT etwas,
-// das er nicht TUT — ein geprueftes Abfragefeld ohne Wirkung, ein Pfadsegment
-// ohne Bedingung, eine Paketliste mit einer Datei, die nicht beiliegt, eine
-// Unabhaengigkeitspruefung, deren Ergebnis niemand liest.
+// Strand 3 named five product defects and deliberately did NOT fix them. This
+// test pins down their fix. What they all have in common: the code SAYS
+// something it does not DO — a validated query field without effect, a path
+// segment without a condition, a package list with a file that is not
+// included, an independence check whose result nobody reads.
 //
-// Jede Zusicherung hier faellt gegen `3dbc48f5`; nachgemessen mit `git stash`
-// (siehe docs/UMSETZUNG-WELLE-4B-4.md §6).
+// Every assertion here fails against `3dbc48f5`; re-measured with `git stash`
+// (see docs/UMSETZUNG-WELLE-4B-4.md §6).
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 import JSZip from "jszip";
 
 // ── Mocks ───────────────────────────────────────────────────────────────
@@ -67,9 +67,9 @@ const CTX = {
 };
 
 /**
- * Text eines Drizzle-`sql`-Bausteins, EINSCHLIESSLICH der Spalten- und
- * Tabellennamen. Die Zusicherungen gelten damit dem zusammengesetzten
- * Statement und nicht dem Quelltext der Route.
+ * Text of a Drizzle `sql` building block, INCLUDING the column and table
+ * names. The assertions thus apply to the assembled statement and not to
+ * the source text of the route.
  */
 function sqlText(node: unknown): string {
   if (node == null) return "";
@@ -77,7 +77,7 @@ function sqlText(node: unknown): string {
   if (Array.isArray(node)) return node.map(sqlText).join(" ");
   const obj = node as Record<string, unknown>;
   if (Array.isArray(obj.queryChunks)) return sqlText(obj.queryChunks);
-  // Drizzle-Spalte bzw. -Tabelle: der Name steckt in `name`.
+  // Drizzle column or table: the name is in `name`.
   if (typeof obj.name === "string" && obj.name.length > 0) return obj.name;
   if (Array.isArray(obj.value)) return sqlText(obj.value);
   if (typeof obj.value === "string") return obj.value;
@@ -85,13 +85,13 @@ function sqlText(node: unknown): string {
 }
 
 /**
- * Alle gebundenen Werte eines `sql`-Bausteins, in Reihenfolge.
+ * All bound values of an `sql` building block, in order.
  *
- * Drizzle 0.45 kennt dafuer ZWEI Formen nebeneinander, und beide kommen in
- * diesen Routen vor: ein in eine `sql`-Vorlage interpolierter Wert liegt ROH
- * in `queryChunks` (aus `sql`…${offset}…``), waehrend `eq()`/`gte()` ihren
- * Wert in ein `Param`-Objekt (`{ value, encoder }`) fassen. Der SQL-Text
- * steht daneben in `StringChunk`-Objekten und ist hier kein Wert.
+ * Drizzle 0.45 has TWO forms for this side by side, and both occur in these
+ * routes: a value interpolated into an `sql` template lies RAW in
+ * `queryChunks` (from `sql`…${offset}…``), whereas `eq()`/`gte()` wrap their
+ * value in a `Param` object (`{ value, encoder }`). The SQL text sits
+ * alongside in `StringChunk` objects and is not a value here.
  */
 function sqlParams(node: unknown, out: unknown[] = []): unknown[] {
   if (node === null || node === undefined) return out;
@@ -113,10 +113,10 @@ function sqlParams(node: unknown, out: unknown[] = []): unknown[] {
 }
 
 /**
- * Ein Drizzle-Abfrageketten-Mock, der die an `.from()` gereichte Tabelle
- * kennt und das Ergebnis danach auswaehlt — nicht nach Aufrufreihenfolge.
- * (Die Lehre aus Welle 4b-3 §6.3: ein Test, der die Reihenfolge liest, kann
- * gegen einen Stand mit weniger Abfragen nicht fallen.)
+ * A Drizzle query-chain mock that knows the table passed to `.from()` and
+ * chooses the result by it — not by call order.
+ * (The lesson from Wave 4b-3 §6.3: a test that reads the order cannot fail
+ * against a state with fewer queries.)
  */
 type SelectRecorder = {
   tables: unknown[];
@@ -124,7 +124,7 @@ type SelectRecorder = {
   joins: unknown[];
 };
 
-/** Aufzeichnung des zuletzt gesetzten Verteilers — siehe `selectByTable`. */
+/** Recording of the most recently set dispatcher — see `selectByTable`. */
 let recorder: SelectRecorder = { tables: [], wheres: [], joins: [] };
 
 function selectByTable(resolve: (table: unknown) => unknown): SelectRecorder {
@@ -168,11 +168,19 @@ beforeEach(() => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-177 · QA-Review: die Unabhaengigkeitspruefung findet statt", () => {
-  // Unter der Ueberschrift „reviewer must NOT be in
-  // audit_resource_allocation" stand eine Abfrage, deren Ergebnis niemand
-  // gelesen hat. Ein Mitglied des Pruefteams konnte sich selbst als
-  // QA-Reviewer eintragen.
+describe("OP-177 · QA review: the independence check takes place", () => {
+  // The first import of the route loads its whole module graph. On the
+  // loaded runner host that alone exceeded the 60 s test limit (main run
+  // 51472666263 and PR #228, 2026-12-24); the timed-out call then finished
+  // inside the NEXT test and failed its assertion as well. Loading the
+  // module here keeps that cost out of the tests' own budget.
+  beforeAll(async () => {
+    await import("@/app/api/v1/audit-mgmt/qa-review/route");
+  }, 300_000);
+
+  // Under the heading "reviewer must NOT be in
+  // audit_resource_allocation" there was a query whose result nobody read.
+  // A member of the audit team could enter themselves as QA reviewer.
   async function postQaReview(opts: {
     reviewerId: string;
     leadAuditorId?: string | null;
@@ -229,7 +237,7 @@ describe("OP-177 · QA-Review: die Unabhaengigkeitspruefung findet statt", () =>
     return { res, inserted };
   }
 
-  it("weist den Leiter DIESES Auftrags als QA-Reviewer ab", async () => {
+  it("rejects the lead of THIS engagement as QA reviewer", async () => {
     const { res, inserted } = await postQaReview({
       reviewerId: USER_ID,
       leadAuditorId: USER_ID,
@@ -239,7 +247,7 @@ describe("OP-177 · QA-Review: die Unabhaengigkeitspruefung findet statt", () =>
     expect(inserted).toHaveLength(0);
   });
 
-  it("weist ein Mitglied der Auditorenliste des Auftrags ab", async () => {
+  it("rejects a member of the engagement's auditor list", async () => {
     const { res, inserted } = await postQaReview({
       reviewerId: USER_ID,
       auditorIds: [OTHER_USER, USER_ID],
@@ -249,7 +257,7 @@ describe("OP-177 · QA-Review: die Unabhaengigkeitspruefung findet statt", () =>
     expect(inserted).toHaveLength(0);
   });
 
-  it("weist einen ressourcenverplanten Pruefer ab — ueber auditor_profile", async () => {
+  it("rejects an auditor allocated as a resource — via auditor_profile", async () => {
     const { res, inserted } = await postQaReview({
       reviewerId: USER_ID,
       allocation: { role: "senior" },
@@ -261,16 +269,16 @@ describe("OP-177 · QA-Review: die Unabhaengigkeitspruefung findet statt", () =>
     expect(inserted).toHaveLength(0);
   });
 
-  it("verbindet Zuteilung und Reviewer ueber auditor_profile.user_id", async () => {
-    // Die Aufloesung, die der urspruengliche Autor offengelassen hat
-    // („need to resolve auditor profiles"): der Verbund MUSS ueber
-    // `auditor_profile` laufen, sonst vergleicht die Pruefung eine
-    // Profilkennung mit einer Benutzerkennung und trifft nie.
+  it("joins allocation and reviewer via auditor_profile.user_id", async () => {
+    // The resolution the original author left open
+    // ("need to resolve auditor profiles"): the join MUST go through
+    // `auditor_profile`, otherwise the check compares a profile ID with a
+    // user ID and never matches.
     const { auditorProfile, auditResourceAllocation } = await import("@grc/db");
     const run = await postQaReview({ reviewerId: OTHER_USER });
     expect(run.res.status).toBe(201);
-    // `postQaReview` setzt den Verteiler selbst; ausgewertet wird die
-    // Aufzeichnung, die dabei entstanden ist.
+    // `postQaReview` sets the dispatcher itself; what is evaluated is the
+    // recording produced in the process.
     const seen = recorder;
     expect(seen.tables).toContain(auditResourceAllocation);
     expect(seen.joins.map((j) => (j as { table: unknown }).table)).toContain(
@@ -283,22 +291,21 @@ describe("OP-177 · QA-Review: die Unabhaengigkeitspruefung findet statt", () =>
     expect(sqlParams(allocationWhere)).toContain(OTHER_USER);
   });
 
-  it("laesst einen unabhaengigen Reviewer durch — sonst pruefte der Test nichts", async () => {
+  it("lets an independent reviewer through — otherwise the test would check nothing", async () => {
     const { res, inserted } = await postQaReview({
       reviewerId: OTHER_USER,
       leadAuditorId: USER_ID,
       auditorIds: [USER_ID],
     });
     expect(res.status).toBe(201);
-    expect(inserted).toHaveLength(2); // Review + 25 Checklistenpunkte
+    expect(inserted).toHaveLength(2); // review + 25 checklist items
   });
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-179 · EAM-Katalog: blaettern, zaehlen, facettieren", () => {
-  // `offset` wurde berechnet und nie angewandt; `total` war die Groesse der
-  // bereits abgeschnittenen Menge; die Facetten entstanden ueber genau
-  // dieser Menge.
+describe("OP-179 · EAM catalogue: paging, counting, faceting", () => {
+  // `offset` was calculated and never applied; `total` was the size of the
+  // already truncated set; the facets were built over exactly this set.
   async function catalog(query: string) {
     const { architectureElement } = await import("@grc/db");
     const executed: unknown[] = [];
@@ -339,7 +346,7 @@ describe("OP-179 · EAM-Katalog: blaettern, zaehlen, facettieren", () => {
     return { res, executed };
   }
 
-  it("setzt OFFSET aus `page` und `pageSize`", async () => {
+  it("sets OFFSET from `page` and `pageSize`", async () => {
     const { res, executed } = await catalog("?page=3&pageSize=25");
     expect(res.status).toBe(200);
     const pageQuery = executed.find((e) => sqlText(e).includes("LIMIT"));
@@ -348,28 +355,28 @@ describe("OP-179 · EAM-Katalog: blaettern, zaehlen, facettieren", () => {
     expect(sqlParams(pageQuery)).toContain(50);
   });
 
-  it("meldet `total` aus der Zaehlabfrage, nicht aus der Seitenlaenge", async () => {
+  it("reports `total` from the count query, not from the page length", async () => {
     const { res } = await catalog("?page=1&pageSize=25");
     const { data } = await res.json();
     expect(data.items).toHaveLength(1);
     expect(data.total).toBe(137);
   });
 
-  it("zaehlt die Facetten ueber den Bestand, nicht ueber die Seite", async () => {
+  it("counts the facets over the whole stock, not over the page", async () => {
     const { res } = await catalog("?page=1&pageSize=25");
     const { data } = await res.json();
     const objectType = data.facets.find(
       (f: { field: string }) => f.field === "objectType",
     );
-    // `data_object` steht auf dieser Seite gar nicht — in den Facetten
-    // aber schon, mit dem Zaehlstand des Bestands.
+    // `data_object` does not appear on this page at all — but it does in the
+    // facets, with the count of the whole data set.
     expect(objectType.values).toEqual([
       { value: "application", count: 100 },
       { value: "data_object", count: 37 },
     ]);
   });
 
-  it("faengt eine unbrauchbare Seitenzahl ab, statt sie in das SQL zu geben", async () => {
+  it("catches an unusable page number instead of passing it into the SQL", async () => {
     const { res, executed } = await catalog("?page=abc");
     expect(res.status).toBe(200);
     const pageQuery = executed.find((e) => sqlText(e).includes("LIMIT"));
@@ -379,8 +386,8 @@ describe("OP-179 · EAM-Katalog: blaettern, zaehlen, facettieren", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-176 · geprueft und dann angewandt", () => {
-  it("horizon-scanner/items: `framework` wird zu einer Bedingung", async () => {
+describe("OP-176 · validated and then applied", () => {
+  it("horizon-scanner/items: `framework` becomes a condition", async () => {
     const { horizonScanItem } = await import("@grc/db");
     const seen = selectByTable((table) =>
       table === horizonScanItem ? [] : [{ count: 0 }],
@@ -392,12 +399,12 @@ describe("OP-176 · geprueft und dann angewandt", () => {
     expect(res.status).toBe(200);
     const texts = seen.wheres.map(sqlText);
     expect(texts.every((t) => t.includes("affected_frameworks"))).toBe(true);
-    // Auch die Zaehlabfrage muss den Filter sehen, sonst stimmt `total` nicht.
+    // The count query must see the filter too, otherwise `total` is wrong.
     expect(texts).toHaveLength(2);
     expect(sqlParams(seen.wheres[0])).toContain("ISO27001");
   });
 
-  it("horizon-scanner/items: ohne `framework` keine Bedingung", async () => {
+  it("horizon-scanner/items: no condition without `framework`", async () => {
     const { horizonScanItem } = await import("@grc/db");
     const seen = selectByTable((table) =>
       table === horizonScanItem ? [] : [{ count: 0 }],
@@ -409,7 +416,7 @@ describe("OP-176 · geprueft und dann angewandt", () => {
     );
   });
 
-  it("predictive-risk/correlations: `minCorrelation` schneidet ab", async () => {
+  it("predictive-risk/correlations: `minCorrelation` cuts off", async () => {
     const { riskPrediction } = await import("@grc/db");
     selectByTable((table) =>
       table === riskPrediction
@@ -441,10 +448,10 @@ describe("OP-176 · geprueft und dann angewandt", () => {
     ]);
   });
 
-  it("plugins/marketplace: `search` wird zu einer Bedingung", async () => {
-    // Die Route stellt eine Listen- und eine Zaehlabfrage, beide auf
-    // `extension_marketplace`; die zweite wird destrukturiert
-    // (`const [{ count }]`) und braucht deshalb eine Zeile.
+  it("plugins/marketplace: `search` becomes a condition", async () => {
+    // The route issues a list query and a count query, both on
+    // `extension_marketplace`; the second is destructured
+    // (`const [{ count }]`) and therefore needs a row.
     let call = 0;
     const seen = selectByTable(() => (call++ === 0 ? [] : [{ count: 0 }]));
     const { GET } = await import("@/app/api/v1/plugins/marketplace/route");
@@ -453,8 +460,8 @@ describe("OP-176 · geprueft und dann angewandt", () => {
     );
     expect(res.status).toBe(200);
     const texts = seen.wheres.filter(Boolean).map(sqlText);
-    // BEIDE Abfragen muessen den Filter sehen, sonst zeigt die Seite eine
-    // gefilterte Liste unter einer ungefilterten Gesamtzahl.
+    // BOTH queries must see the filter, otherwise the page shows a filtered
+    // list under an unfiltered total.
     expect(texts).toHaveLength(2);
     for (const t of texts) {
       expect(t).toContain("title");
@@ -463,7 +470,7 @@ describe("OP-176 · geprueft und dann angewandt", () => {
     expect(sqlParams(seen.wheres[0])).toContain("%risiko%");
   });
 
-  it("academy/dashboard: `timeRange` fenstert die Einschreibungen", async () => {
+  it("academy/dashboard: `timeRange` windows the enrolments", async () => {
     const { academyCourse, academyEnrollment, academyCertificate } =
       await import("@grc/db");
     const seen = selectByTable((table) => {
@@ -489,8 +496,8 @@ describe("OP-176 · geprueft und dann angewandt", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.timeRange).toBe("month");
-    // Der Kurskatalog bleibt ungefenstert, Einschreibungen und Zertifikate
-    // nicht: drei `where`, davon zwei mit einem Zeitparameter.
+    // The course catalogue stays unwindowed, enrolments and certificates do
+    // not: three `where`, two of them with a time parameter.
     const withDate = seen.wheres.filter((w) =>
       sqlParams(w).some((p) => p instanceof Date),
     );
@@ -503,11 +510,11 @@ describe("OP-176 · geprueft und dann angewandt", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-182 · Auditoren-Dashboard: die Route lief in einen 500er", () => {
-  // `WHERE status = 'open'` gegen den Aufzaehlungstyp `finding_status`:
+describe("OP-182 · auditor dashboard: the route ran into a 500", () => {
+  // `WHERE status = 'open'` against the enum type `finding_status`:
   //   grc_v4b=> SELECT count(*) FROM finding WHERE status = 'open';
   //   ERROR:  invalid input value for enum finding_status: "open"
-  it("fragt die offenen Feststellungen mit gueltigen Aufzaehlungswerten ab", async () => {
+  it("queries the open findings with valid enum values", async () => {
     const executed: unknown[] = [];
     dbMock.execute.mockImplementation((stmt: unknown) => {
       executed.push(stmt);
@@ -526,7 +533,7 @@ describe("OP-182 · Auditoren-Dashboard: die Route lief in einen 500er", () => {
     expect(sqlParams(ageQuery)).toContain("in_remediation");
   });
 
-  it("`timeRange` fenstert die Feststellungen (OP-176)", async () => {
+  it("`timeRange` windows the findings (OP-176)", async () => {
     const executed: unknown[] = [];
     dbMock.execute.mockImplementation((stmt: unknown) => {
       executed.push(stmt);
@@ -546,8 +553,8 @@ describe("OP-182 · Auditoren-Dashboard: die Route lief in einen 500er", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-180 · das Pfadsegment wird ausgewertet", () => {
-  it("import/mappings/:entityType (DELETE) bindet den Entitaetstyp", async () => {
+describe("OP-180 · the path segment is evaluated", () => {
+  it("import/mappings/:entityType (DELETE) binds the entity type", async () => {
     const wheres: unknown[] = [];
     dbMock.delete.mockImplementation(() => {
       const chain: Record<string, unknown> = {};
@@ -571,7 +578,7 @@ describe("OP-180 · das Pfadsegment wird ausgewertet", () => {
     expect(sqlParams(wheres[0])).toContain("asset");
   });
 
-  it("processes/:id/simulation/compare bindet den Prozess ueber das Szenario", async () => {
+  it("processes/:id/simulation/compare binds the process via the scenario", async () => {
     const { processSimulationResult, simulationScenario } =
       await import("@grc/db");
     const seen = selectByTable((table) =>
@@ -606,7 +613,7 @@ describe("OP-180 · das Pfadsegment wird ausgewertet", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-175 · das Audit-Pack kuendigt nur an, was es enthaelt", () => {
+describe("OP-175 · the audit pack announces only what it contains", () => {
   async function auditPack(reportDocumentId: string | null) {
     const { audit } = await import("@grc/db");
     selectByTable((table) =>
@@ -632,10 +639,10 @@ describe("OP-175 · das Audit-Pack kuendigt nur an, was es enthaelt", () => {
                   title: "Jahresabschlusspruefung",
                   report_document_id: reportDocumentId,
                   report_title: reportDocumentId ? "Pruefbericht 2026" : null,
-                  // `report_path` war die einzige Spalte, an der die alte
-                  // Fassung die Zeile `- report.pdf` festgemacht hat. Sie
-                  // steht hier mit, damit der Test gegen den alten Stand
-                  // ueberhaupt fallen KANN und nicht bloss ins Leere greift.
+                  // `report_path` was the only column on which the old
+                  // version based the line `- report.pdf`. It is included
+                  // here so that the test CAN fail against the old state at
+                  // all and does not merely reach into nothing.
                   report_path: reportDocumentId
                     ? "audits/2026/report.pdf"
                     : null,
@@ -661,20 +668,20 @@ describe("OP-175 · das Audit-Pack kuendigt nur an, was es enthaelt", () => {
     };
   }
 
-  it("kuendigt kein report.pdf an, wenn keines beiliegt", async () => {
+  it("announces no report.pdf when none is enclosed", async () => {
     const { res, readme, names } = await auditPack("doc-1");
     expect(res.status).toBe(200);
     expect(names).not.toContain("report.pdf");
     expect(readme).not.toContain("- report.pdf");
   });
 
-  it("benennt den Bericht und den kontrollierten Weg dorthin", async () => {
+  it("names the report and the controlled path to it", async () => {
     const { readme } = await auditPack("doc-1");
     expect(readme).toContain("Pruefbericht 2026");
     expect(readme).toContain("/api/v1/documents/doc-1/download");
   });
 
-  it("sagt es, wenn gar kein Bericht angehaengt ist", async () => {
+  it("says so when no report is attached at all", async () => {
     const { readme } = await auditPack(null);
     expect(readme).toContain("no report document attached");
     expect(readme).not.toContain("report.pdf");

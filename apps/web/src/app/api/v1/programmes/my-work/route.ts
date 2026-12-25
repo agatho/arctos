@@ -1,12 +1,12 @@
 // GET /api/v1/programmes/my-work
 //
-// Aggregierte Sicht aller Steps + Subtasks im Programme Cockpit, deren
-// ownerId = currentUserId, sortiert nach Fälligkeit. Liefert grouped-by-
-// journey, sodass die UI direkt rendern kann.
+// Aggregated view of all steps + subtasks in the Programme Cockpit whose
+// ownerId = currentUserId, sorted by due date. Returns them grouped by
+// journey so the UI can render directly.
 //
-// Filter über Query-Params:
-//   - includeCompleted=1   (default: nur offene Items)
-//   - msType=isms          (default: alle msTypes)
+// Filters via query params:
+//   - includeCompleted=1   (default: open items only)
+//   - msType=isms          (default: all msTypes)
 
 import {
   db,
@@ -32,7 +32,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const includeCompleted = url.searchParams.get("includeCompleted") === "1";
   const msTypeFilter = url.searchParams.get("msType");
 
-  // ── Steps wo ich Owner bin ────────────────────────────────────────
+  // ── Steps I own ───────────────────────────────────────────────────
   const stepWhere = [
     eq(programmeJourneyStep.orgId, ctx.orgId),
     eq(programmeJourneyStep.ownerId, ctx.userId),
@@ -49,6 +49,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       journeyId: programmeJourneyStep.journeyId,
       code: programmeJourneyStep.code,
       name: programmeJourneyStep.name,
+      nameDe: programmeJourneyStep.nameDe,
       status: programmeJourneyStep.status,
       dueDate: programmeJourneyStep.dueDate,
       isMilestone: programmeJourneyStep.isMilestone,
@@ -68,7 +69,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     )
     .where(and(...stepWhere));
 
-  // ── Subtasks wo ich Owner bin ─────────────────────────────────────
+  // ── Subtasks I own ────────────────────────────────────────────────
   const subWhere = [
     eq(programmeJourneySubtask.orgId, ctx.orgId),
     eq(programmeJourneySubtask.ownerId, ctx.userId),
@@ -84,6 +85,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       id: programmeJourneySubtask.id,
       journeyStepId: programmeJourneySubtask.journeyStepId,
       title: programmeJourneySubtask.title,
+      titleDe: programmeJourneySubtask.titleDe,
       status: programmeJourneySubtask.status,
       dueDate: programmeJourneySubtask.dueDate,
       isMandatory: programmeJourneySubtask.isMandatory,
@@ -93,7 +95,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(programmeJourneySubtask)
     .where(and(...subWhere));
 
-  // Stepkontext für Subtasks ergänzen (pro Subtask das Step + Journey)
+  // Add step context to subtasks (per subtask its step + journey)
   const stepIds = Array.from(new Set(mySubsRaw.map((s) => s.journeyStepId)));
   const stepCtxRows = stepIds.length
     ? await db
@@ -102,6 +104,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
           journeyId: programmeJourneyStep.journeyId,
           code: programmeJourneyStep.code,
           stepName: programmeJourneyStep.name,
+          stepNameDe: programmeJourneyStep.nameDe,
           journeyName: programmeJourney.name,
           journeyMsType: programmeJourney.msType,
           journeyTemplateCode: programmeJourney.templateCode,
@@ -118,7 +121,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     : [];
   const stepCtxById = new Map(stepCtxRows.map((s) => [s.id, s]));
 
-  // ── Filter auf msType wenn gegeben ───────────────────────────────
+  // ── Filter by msType if given ────────────────────────────────────
   const matchesMsType = (m: string | null | undefined) =>
     !msTypeFilter || m === msTypeFilter;
 
@@ -126,6 +129,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     kind: "step" | "subtask";
     id: string;
     title: string;
+    /** [OP-533] German template text; the client picks by locale. */
+    titleDe: string | null;
     code: string | null;
     status: string;
     dueDate: string | null;
@@ -139,6 +144,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     parentStepId?: string;
     parentStepCode?: string;
     parentStepName?: string;
+    parentStepNameDe?: string | null;
     overdueDays: number | null;
   };
 
@@ -160,6 +166,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       kind: "step",
       id: s.id,
       title: s.name,
+      titleDe: s.nameDe,
       code: s.code,
       status: s.status,
       dueDate: s.dueDate,
@@ -187,6 +194,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       kind: "subtask",
       id: sub.id,
       title: sub.title,
+      titleDe: sub.titleDe,
       code: null,
       status: sub.status,
       dueDate: sub.dueDate,
@@ -199,11 +207,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       parentStepId: ctxRow.id,
       parentStepCode: ctxRow.code,
       parentStepName: ctxRow.stepName,
+      parentStepNameDe: ctxRow.stepNameDe,
       overdueDays,
     });
   }
 
-  // Sortierung: überfällig zuerst, dann nach due date, dann nach Titel
+  // Sorting: overdue first, then by due date, then by title
   items.sort((a, b) => {
     const aOver = (a.overdueDays ?? -1) > 0 ? 1 : 0;
     const bOver = (b.overdueDays ?? -1) > 0 ? 1 : 0;
@@ -214,7 +223,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     return a.title.localeCompare(b.title);
   });
 
-  // Gruppierung nach Journey
+  // Grouping by journey
   const byJourney = new Map<
     string,
     { id: string; name: string; msType: string; items: WorkItem[] }
@@ -234,7 +243,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     entry.items.push(it);
   }
 
-  // Aggregat-Statistik
+  // Aggregate statistics
   const overdueCount = items.filter((i) => (i.overdueDays ?? -1) > 0).length;
   const dueIn7Days = items.filter(
     (i) =>

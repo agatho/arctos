@@ -1,58 +1,58 @@
 "use client";
 
 /**
- * Die Sichtwahl über der Diagrammfläche.
+ * The view selector above the diagram canvas.
  *
- * Die GRC-Diagrammschicht kennt neun Sichten (Plan §3.3.3). Welche davon
- * gerade gilt, ist eine Entscheidung des Lesers und nicht der Seite — dieses
- * Auswahlfeld ist der Ort dafür. `null` bedeutet ausdrücklich **aus**: dann
- * wird der Overlay-Endpunkt gar nicht erst befragt und die Fläche zeigt die
- * fünf HTML-Badgekanäle wie bisher.
+ * The GRC diagram layer knows nine views (plan §3.3.3). Which of them applies
+ * at the moment is the reader's decision, not the page's — this select field
+ * is the place for it. `null` explicitly means **off**: then the overlay
+ * endpoint is not queried at all and the canvas shows the five HTML badge
+ * channels as before.
  *
- * **Warum die Liste hier steht und nicht aus `@grc/bpmn/grc` kommt.** Ein
- * Wertimport von `GRC_VIEWS` zöge die gesamte GRC-Schicht (23 Layer) in das
- * Bündel jeder Prozessseite — auch dort, wo niemand eine Sicht einschaltet.
- * Die Fläche lädt das Modul dynamisch, und dabei soll es bleiben. `GrcViewId`
- * wird deshalb nur als **Typ** importiert (zur Bauzeit gelöscht); ein Test
- * hält die Liste gegen `GRC_VIEWS` und schlägt fehl, sobald eine Sicht
- * dazukommt oder wegfällt.
+ * **Why the list lives here and does not come from `@grc/bpmn/grc`.** A value
+ * import of `GRC_VIEWS` would pull the entire GRC layer (23 layers) into the
+ * bundle of every process page — even where nobody switches a view on. The
+ * canvas loads the module dynamically, and it should stay that way.
+ * `GrcViewId` is therefore imported only as a **type** (erased at build
+ * time); a test holds the list against `GRC_VIEWS` and fails as soon as a
+ * view is added or removed.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-071] Die Beschriftungen standen bis hierher
- * fest verdrahtet auf Deutsch im Code — die Liste trug neben der Kennung auch
- * den Titel. Sie kommen jetzt aus `messages/<locale>/bpmn.json` unter
- * `grcView.views.<id>`. Der Schlüssel wird zur Laufzeit zusammengesetzt und
- * ist damit für `scripts/audit-i18n-usage.mjs` eine dynamische Aufrufstelle;
- * den Nachweis, dass zu jeder Sicht in **beiden** Sprachen eine Beschriftung
- * existiert, führt deshalb der Test, nicht das Tor.
+ * [ARCTOS-FULL-2026-08-31 · OP-071] Until now the labels were hard-wired in
+ * German in the code — the list carried the title alongside the ID. They now
+ * come from `messages/<locale>/bpmn.json` under `grcView.views.<id>`. The key
+ * is assembled at runtime and is therefore a dynamic call site for
+ * `scripts/audit-i18n-usage.mjs`; the proof that a label exists for every
+ * view in **both** languages is therefore provided by the test, not the gate.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-003] Die Wahl überlebt jetzt den Seitenwechsel.
- * Sie wird über `useGrcDiagramPreference` in `user_diagram_preference` (0452)
- * abgelegt und beim ersten Laden angewandt — aber nur, wenn der Aufrufer noch
- * keine eigene Wahl hat.
+ * [ARCTOS-FULL-2026-08-31 · OP-003] The choice now survives navigation. It is
+ * stored via `useGrcDiagramPreference` in `user_diagram_preference` (0452)
+ * and applied on first load — but only if the caller has no choice of its
+ * own yet.
  *
- * **Warum die Prozesskennung notfalls aus der Route kommt.** Die Einbindungen
- * auf der Prozessseite reichen sie nicht als Prop durch. Ein Gedächtnis, das
- * nur an einer von vier Flächen wirkt, wäre keins — deshalb fällt die
- * Komponente auf `useParams()` zurück. Ohne Prozessbezug (die Komponente steht
- * dann außerhalb einer `/processes/[id]`-Route) wird nichts geladen und nichts
- * gespeichert; die Wahl verhält sich wie vorher.
+ * **Why the process ID comes from the route if need be.** The embeddings on
+ * the process page do not pass it through as a prop. A memory that works on
+ * only one of four canvases would not deserve the name — hence the component
+ * reverts to `useParams()`. Without a process reference (the component then sits
+ * outside a `/processes/[id]` route) nothing is loaded and nothing is saved;
+ * the choice behaves as before.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-016] Zweites Auswahlfeld: das Rahmenwerk der
- * Sicht F8. Es erscheint nur in der Sicht, die den Layer `framework`
- * überhaupt führt — ein Rahmenwerk zu wählen, das nichts einfärbt, wäre ein
- * Bedienelement ohne Wirkung.
+ * [ARCTOS-FULL-2026-08-31 · OP-016] Second select field: the framework of
+ * view F8. It appears only in the view that carries the `framework` layer at
+ * all — choosing a framework that colours nothing would be a control without
+ * effect.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDateTime } from "@/lib/format-date";
 import type { GrcViewId } from "@grc/bpmn/grc";
 
 import { useGrcDiagramPreference } from "./grc-view-preference";
 
 /**
- * Die neun Sichten in Anzeigereihenfolge. Bewusst nur die Kennungen: der Titel
- * ist Übersetzungsgut und hat im Code nichts verloren.
+ * The nine views in display order. Deliberately only the IDs: the title is
+ * translatable content and has no place in the code.
  */
 export const GRC_VIEW_OPTIONS: readonly GrcViewId[] = [
   "modeling",
@@ -67,16 +67,16 @@ export const GRC_VIEW_OPTIONS: readonly GrcViewId[] = [
 ];
 
 /**
- * Die Sichten, die den Layer `framework` führen — nur dort ist eine
- * Rahmenwerkauswahl wirksam.
+ * The views that carry the `framework` layer — only there is a framework
+ * selection effective.
  *
- * Wie `GRC_VIEW_OPTIONS` eine bewusste Wiederholung aus `GRC_VIEWS`, aus
- * demselben Bündelgrund und mit demselben Wächter: ein Test liest `GRC_VIEWS`
- * und prüft, dass genau diese Sichten `framework` aktivieren.
+ * Like `GRC_VIEW_OPTIONS`, a deliberate repetition from `GRC_VIEWS`, for the
+ * same bundle reason and with the same guard: a test reads `GRC_VIEWS` and
+ * checks that exactly these views activate `framework`.
  */
 export const GRC_VIEWS_WITH_FRAMEWORK: readonly GrcViewId[] = ["compliance"];
 
-/** Ein wählbares Rahmenwerk, so wie der Overlay-Endpunkt es kennt. */
+/** A selectable framework, as the overlay endpoint knows it. */
 export interface GrcFrameworkOption {
   readonly code: string;
   readonly name: string;
@@ -85,25 +85,25 @@ export interface GrcFrameworkOption {
 export interface GrcViewSelectProps {
   value: GrcViewId | null;
   onChange: (value: GrcViewId | null) => void;
-  /** Stand des Datensatzes (`computedAt`), sobald er geladen ist. */
+  /** As-of time of the data set (`computedAt`), once it is loaded. */
   computedAt?: string | undefined;
   loading?: boolean;
   error?: string | null;
   className?: string;
   /**
-   * Prozess, dessen Voreinstellung gilt. Fehlt das Prop, wird die Kennung aus
-   * der Route gelesen; fehlt auch die, gibt es kein Gedächtnis (siehe Kopf).
+   * Process whose preference applies. If the prop is absent, the ID is read
+   * from the route; if that is absent too, there is no memory (see header).
    */
   processId?: string | undefined;
   /**
-   * Wird nach einer Rahmenwerkauswahl gerufen, damit die aufrufende Fläche
-   * den Overlay-Datensatz neu holt.
+   * Called after a framework selection, so that the calling canvas fetches
+   * the overlay data set again.
    *
-   * **Warum das ein Prop ist und kein Effekt hier.** Der Datensatz gehört dem
-   * Aufrufer (`useGrcOverlay`), nicht diesem Auswahlfeld. Wo das Prop fehlt —
-   * heute an den beiden Einbindungen in `processes/[id]/page.tsx`, fremde
-   * Dateihoheit — wirkt die Wahl beim nächsten Laden; gespeichert ist sie
-   * sofort. Übergabe, siehe `docs/UMSETZUNG-WELLE-3B.md`.
+   * **Why this is a prop and not an effect here.** The data set belongs to
+   * the caller (`useGrcOverlay`), not to this select field. Where the prop is
+   * absent — today on the two embeddings in `processes/[id]/page.tsx`, owned
+   * by another file — the choice takes effect on the next load; it is saved
+   * immediately. Handover, see `docs/UMSETZUNG-WELLE-3B.md`.
    */
   onReloadRequest?: (() => void) | undefined;
 }
@@ -119,10 +119,11 @@ export function GrcViewSelect({
   onReloadRequest,
 }: GrcViewSelectProps) {
   const t = useTranslations("bpmn");
+  const locale = useLocale();
   const label = t("grcView.label");
 
-  // `useParams()` liefert auf `/processes/[id]` die Kennung, außerhalb einer
-  // dynamischen Route ein leeres Objekt. Beides ist hier zulässig.
+  // `useParams()` returns the ID on `/processes/[id]`, and an empty object
+  // outside a dynamic route. Both are acceptable here.
   const params = useParams<{ id?: string | string[] }>();
   const routeId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const resolvedProcessId = processId ?? routeId;
@@ -132,17 +133,17 @@ export function GrcViewSelect({
   const [framework, setFramework] = useState<string | null>(null);
   const [options, setOptions] = useState<readonly GrcFrameworkOption[]>([]);
 
-  // Die geladene Voreinstellung wird genau einmal angewandt.
+  // The loaded preference is applied exactly once.
   const applied = useRef(false);
-  // Die aktuelle Wahl als Referenz, damit der Effekt unten nicht von ihr
-  // abhängen muss: er soll auf die *Ankunft* der Voreinstellung reagieren,
-  // nicht auf jede spätere Änderung der Wahl.
+  // The current choice as a ref, so that the effect below need not depend on
+  // it: it is meant to react to the *arrival* of the preference, not to every
+  // later change of the choice.
   const current = useRef<{
     value: GrcViewId | null;
     onChange: (next: GrcViewId | null) => void;
   }>({ value, onChange });
-  // [OP-245 · react-hooks/refs] Im Effekt beschrieben statt beim Rendern; er
-  // steht vor dem Effekt, der die Referenz liest, und laeuft deshalb zuerst.
+  // [OP-245 · react-hooks/refs] Written in an effect instead of during render;
+  // it stands before the effect that reads the ref and therefore runs first.
   useEffect(() => {
     current.current = { value, onChange };
   }, [value, onChange]);
@@ -151,9 +152,9 @@ export function GrcViewSelect({
     if (applied.current || !settled || !preference) return;
     applied.current = true;
     setFramework(preference.frameworkCode);
-    // Nur, wenn der Aufrufer noch keine Wahl hat: eine Voreinstellung, die
-    // eine ausdrückliche Wahl derselben Sitzung überschreibt, wäre eine
-    // Oberfläche, die die eigene Eingabe zurücknimmt.
+    // Only if the caller has no choice yet: a preference that overwrites an
+    // explicit choice from the same session would be an interface that takes
+    // back the user's own input.
     if (current.current.value === null && preference.activeView !== null) {
       current.current.onChange(preference.activeView);
     }
@@ -162,12 +163,12 @@ export function GrcViewSelect({
   const showFramework =
     value !== null && GRC_VIEWS_WITH_FRAMEWORK.includes(value);
 
-  // Die wählbaren Rahmenwerke sind die, die dieser Prozess überhaupt zuordnet.
-  // Sie kommen aus dem Overlay-Endpunkt mit `?layers=framework` — zwei
-  // Abfragen statt 23 — und nur, wenn das Feld auch gezeigt wird. Eine feste
-  // Liste aller Kataloge anzubieten wäre die bequemere und schlechtere Lösung:
-  // sie böte Rahmenwerke an, zu denen dieser Prozess keine einzige Zuordnung
-  // führt, und der Abdeckungsgrad wäre dann „0 von 0".
+  // The selectable frameworks are those this process maps to at all. They
+  // come from the overlay endpoint with `?layers=framework` — two queries
+  // instead of 23 — and only when the field is actually shown. Offering a
+  // fixed list of all catalogues would be the more convenient and worse
+  // solution: it would offer frameworks to which this process has not a
+  // single mapping, and the coverage would then be "0 of 0".
   useEffect(() => {
     if (!showFramework || !resolvedProcessId) return;
     let cancelled = false;
@@ -212,8 +213,8 @@ export function GrcViewSelect({
             .sort((a, b) => a.name.localeCompare(b.name)),
         );
       } catch {
-        // Stumm: eine leere Auswahlliste zeigt gar kein Feld, und das ist
-        // ehrlicher als eine Liste, die man nicht belegen kann.
+        // Silent: an empty option list shows no field at all, and that is
+        // more honest than a list one cannot back up.
       }
     })();
     return () => {
@@ -272,9 +273,9 @@ export function GrcViewSelect({
         )}
       </div>
       {/*
-        Der Stand gehört sichtbar neben die Auswahl: ein Diagramm mit
-        stillschweigend veralteten Kontrollständen ist ein Prüfungsrisiko
-        (Vertrag §4.1, `computedAt` ist Pflichtfeld).
+        The as-of time belongs visibly next to the selector: a diagram with
+        silently outdated control states is an audit risk (contract §4.1,
+        `computedAt` is a mandatory field).
       */}
       {value !== null && (
         <p className="px-1 text-[10px] leading-tight text-muted-foreground">
@@ -284,7 +285,7 @@ export function GrcViewSelect({
               ? t("grcView.loading")
               : computedAt !== undefined
                 ? t("grcView.computedAt", {
-                    timestamp: formatStand(computedAt),
+                    timestamp: formatStand(computedAt, locale),
                   })
                 : ""}
         </p>
@@ -293,9 +294,12 @@ export function GrcViewSelect({
   );
 }
 
-/** Lokale Zeitangabe ohne Bibliothek; ungültige Eingabe bleibt sichtbar. */
-export function formatStand(iso: string): string {
+/**
+ * Timestamp in the active UI locale (not the browser's); an unreadable input
+ * stays visible as given instead of turning into "Invalid Date".
+ */
+export function formatStand(iso: string, locale: string): string {
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return iso;
-  return new Date(parsed).toLocaleString();
+  return formatDateTime(locale, parsed);
 }

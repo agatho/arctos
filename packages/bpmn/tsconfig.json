@@ -1,9 +1,9 @@
 {
-  // Eigene BPMN-Engine auf diagram-js (MIT) und bpmn-moddle (MIT).
-  // Anders als die Bestandspakete startet dieses Paket mit den strengen
-  // Flags aus tsconfig.base.json — hier gibt es keinen Altbestand, den man
-  // erst abtragen müsste, und Geometriecode ist genau die Sorte Code, bei
-  // der noUncheckedIndexedAccess sich auszahlt.
+  // Own BPMN engine on diagram-js (MIT) and bpmn-moddle (MIT).
+  // Unlike the existing packages, this package starts with the strict
+  // flags from tsconfig.base.json — there is no legacy backlog here that
+  // would first have to be cleared, and geometry code is exactly the kind
+  // of code where noUncheckedIndexedAccess pays off.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,

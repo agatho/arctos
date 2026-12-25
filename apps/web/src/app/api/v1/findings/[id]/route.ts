@@ -8,6 +8,7 @@ import { updateFindingSchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { evidenceColumns } from "@/lib/evidence-files";
 
 // #WAVE19-P1-01: schema lifted to packages/shared so the canonical
 // enum (with ISO-19011 values like major_nonconformity) stays in
@@ -76,10 +77,11 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Fetch evidence
+  // Fetch evidence ([OP-495] without the storage key)
   const evidenceItems = await db
-    .select()
+    .select(evidenceColumns())
     .from(evidence)
+    .leftJoin(user, eq(evidence.uploadedBy, user.id))
     .where(
       and(
         eq(evidence.entityType, "finding"),

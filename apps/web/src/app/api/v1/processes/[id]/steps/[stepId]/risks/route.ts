@@ -9,7 +9,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const linkStepRiskSchema = z.object({
-  riskId: z.string().uuid(),
+  riskId: z.string().guid(),
 });
 
 // POST /api/v1/processes/:id/steps/:stepId/risks — Link risk to step

@@ -1,7 +1,10 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.processControlsTab` now.
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { toast } from "sonner";
 import { Plus, Loader2, Unlink, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +27,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiRequestError, fetchAllPages } from "@/lib/api-client";
+import { apiErrorFromResponse, fetchAllPages } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 interface Control {
   id: string;
@@ -61,18 +65,25 @@ const statusColor: Record<string, string> = {
   retired: "bg-gray-100 text-gray-800",
 };
 
+const CONTROL_STATUSES: readonly string[] = Object.keys(statusColor);
+
 export function ProcessControlsTab({ processId }: { processId: string }) {
+  const t = useTranslations("bpmAdvanced.processControlsTab");
+  const apiErrorMessage = useApiErrorMessage();
+  const tControls = useTranslations("controls");
+  const statusLabel = (v: string) =>
+    CONTROL_STATUSES.includes(v) ? t(`status.${v}`) : v;
   const [search, setSearch] = useState("");
   const [available, setAvailable] = useState<Control[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pickerOpen, setPickerOpen] = useState(false);
-  // [OP-050] Warum die Auswahl leer ist, gehört in den Dialog und nicht in
-  // die Konsole — ein leerer Dialog behauptet sonst „es gibt keine
-  // Kontrollen".
+  // [OP-050] Why the selection is empty belongs in the dialog and not in
+  // the console — otherwise an empty dialog claims "there are no
+  // controls".
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [linking, setLinking] = useState(false);
 
-  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). Both requests were always issued together,
   // so one query returns an object with both parts.
@@ -110,17 +121,17 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
     await refetch();
   }, [refetch]);
 
-  // [ARCTOS-FULL-2026-08-31 · OP-050] Hier stand
-  // `fetch("/api/v1/controls?limit=200")` mit `if (resp.ok)` und ohne `else`.
-  // `GET /api/v1/controls` benutzt `paginate()`, und das lehnt seit
-  // #NIGHT-059 jedes `limit > 100` mit 422 ab, statt still zu kappen. Der
-  // Zweig war also nie wahr: der Auswahldialog öffnete sich **immer leer**,
-  // und zwar mit derselben leeren Liste, die „diese Organisation hat keine
-  // Kontrollen" bedeutet. Ein Prozessverantwortlicher konnte darauf keine
-  // Kontrolle verknüpfen und hatte keinen Anhaltspunkt, warum.
+  // [ARCTOS-FULL-2026-08-31 · OP-050] This said
+  // `fetch("/api/v1/controls?limit=200")` with `if (resp.ok)` and no `else`.
+  // `GET /api/v1/controls` uses `paginate()`, and since #NIGHT-059 that
+  // rejects every `limit > 100` with 422 instead of silently capping it. So
+  // the branch was never true: the picker dialog **always opened empty**,
+  // and with the same empty list that means "this organisation has no
+  // controls". A process owner could not link any control and had no clue
+  // why.
   //
-  // `fetchAllPages` fragt mit erlaubter Seitengrösse und blättert; ein
-  // Nicht-2xx wirft, statt zu einer leeren Liste zu werden.
+  // `fetchAllPages` requests with an allowed page size and pages through;
+  // a non-2xx throws instead of turning into an empty list.
   const openPicker = useCallback(async () => {
     setPickerOpen(true);
     setPickerError(null);
@@ -128,13 +139,9 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
       setAvailable(await fetchAllPages<Control>("/api/v1/controls"));
     } catch (err) {
       setAvailable([]);
-      setPickerError(
-        err instanceof ApiRequestError
-          ? `${err.status}${err.detail ? ` — ${err.detail}` : ""}`
-          : "Die Kontrollen konnten nicht geladen werden.",
-      );
+      setPickerError(apiErrorMessage(err, t("loadFailed")));
     }
-  }, []);
+  }, [t, apiErrorMessage]);
 
   const submit = useCallback(async () => {
     if (selected.size === 0) return;
@@ -149,25 +156,26 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
         },
       );
       if (!resp.ok) {
-        const e = await resp.json().catch(() => ({}));
-        throw new Error(e.error ?? "Bulk-link failed");
+        throw await apiErrorFromResponse(resp);
       }
       const j = await resp.json();
       toast.success(
-        `Linked ${j.data?.created ?? 0} control(s)` +
-          (j.data?.skippedDuplicates
-            ? ` (${j.data.skippedDuplicates} duplicate)`
-            : ""),
+        j.data?.skippedDuplicates
+          ? t("linkedWithDuplicates", {
+              count: j.data?.created ?? 0,
+              duplicates: j.data.skippedDuplicates,
+            })
+          : t("linked", { count: j.data?.created ?? 0 }),
       );
       setSelected(new Set());
       setPickerOpen(false);
       reload();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(apiErrorMessage(e, t("bulkLinkFailed")));
     } finally {
       setLinking(false);
     }
-  }, [processId, selected, reload]);
+  }, [processId, selected, reload, t, apiErrorMessage]);
 
   const unlink = useCallback(
     async (linkId: string) => {
@@ -178,13 +186,13 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
         },
       );
       if (resp.ok) {
-        toast.success("Control unlinked");
+        toast.success(t("unlinked"));
         reload();
       } else {
-        toast.error("Unlink failed");
+        toast.error(t("unlinkFailed"));
       }
     },
-    [processId, reload],
+    [processId, reload, t],
   );
 
   const filtered = available.filter(
@@ -198,22 +206,22 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5" />
-              Coverage
+              {t("coverageTitle")}
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Stat label="Coverage" value={`${summary.coveragePct}%`} />
+            <Stat label={t("coverage")} value={`${summary.coveragePct}%`} />
             <Stat
-              label="Activities w/o Control"
+              label={t("activitiesWithoutControl")}
               value={String(summary.activitiesWithoutControl)}
               tone={summary.activitiesWithoutControl > 0 ? "warn" : "ok"}
             />
             <Stat
-              label="Total Controls"
+              label={t("totalControls")}
               value={String(summary.totalControls)}
             />
             <Stat
-              label="Effectiveness"
+              label={t("effectiveness")}
               value={`${summary.effectivenessAvgPct}%`}
               tone={summary.effectivenessAvgPct >= 70 ? "ok" : "warn"}
             />
@@ -224,30 +232,30 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Linked Controls</CardTitle>
+            <CardTitle>{t("linkedTitle")}</CardTitle>
             <CardDescription>
-              {links.length} control(s) at process level
+              {t("linkedCount", { count: links.length })}
             </CardDescription>
           </div>
           <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
             <DialogTrigger asChild>
               <Button size="sm" onClick={openPicker}>
-                <Plus className="mr-2 h-4 w-4" /> Link Controls
+                <Plus className="mr-2 h-4 w-4" /> {t("linkControls")}
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Link controls to this process</DialogTitle>
+                <DialogTitle>{t("dialogTitle")}</DialogTitle>
               </DialogHeader>
               <Input
-                placeholder="Search controls…"
+                placeholder={t("searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               {/*
-                [OP-050] Der Unterschied zwischen "es gibt keine Kontrollen"
-                und "die Kontrollen konnten nicht geladen werden" muss sichtbar
-                sein. Vorher war beides derselbe leere Kasten.
+                [OP-050] The difference between "there are no controls" and
+                "the controls could not be loaded" must be visible. Before,
+                both were the same empty box.
               */}
               {pickerError !== null && (
                 <p role="alert" className="text-sm text-destructive">
@@ -274,9 +282,9 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
                     <div className="flex-1">
                       <div className="font-medium">{c.title}</div>
                       <div className="text-xs text-muted-foreground">
-                        {c.controlType} ·{" "}
+                        {enumLabel(tControls, "type", c.controlType)} ·{" "}
                         <span className={statusColor[c.status]}>
-                          {c.status}
+                          {statusLabel(c.status)}
                         </span>
                       </div>
                     </div>
@@ -284,7 +292,7 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
                 ))}
                 {filtered.length === 0 && (
                   <p className="p-4 text-center text-sm text-muted-foreground">
-                    No controls found.
+                    {t("noneFound")}
                   </p>
                 )}
               </div>
@@ -296,7 +304,7 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
                   {linking ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : null}
-                  Link {selected.size} control(s)
+                  {t("linkSelected", { count: selected.size })}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -307,7 +315,7 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
             <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
           ) : links.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground">
-              No controls linked yet.
+              {t("empty")}
             </p>
           ) : (
             <ul className="divide-y">
@@ -328,9 +336,9 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
                         variant="outline"
                         className={statusColor[l.status]}
                       >
-                        {l.status}
+                        {statusLabel(l.status)}
                       </Badge>{" "}
-                      {l.controlType ?? ""}
+                      {enumLabel(tControls, "type", l.controlType, "")}
                       {l.controlContext ? ` — ${l.controlContext}` : ""}
                     </div>
                   </div>
@@ -338,6 +346,7 @@ export function ProcessControlsTab({ processId }: { processId: string }) {
                     size="sm"
                     variant="ghost"
                     onClick={() => unlink(l.linkId)}
+                    aria-label={t("unlink")}
                   >
                     <Unlink className="h-4 w-4" />
                   </Button>

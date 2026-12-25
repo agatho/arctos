@@ -42,7 +42,7 @@ const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
  */
 
 /**
- * [Welle 7a · OP-080] Writing the cookie sits at module level, not in the
+ * [Wave 7a · OP-080] Writing the cookie sits at module level, not in the
  * component body.
  *
  * `react-hooks/immutability` flagged the assignment to `document.cookie`

@@ -1,4 +1,4 @@
-// Sprint 59: Onboarding Wizard und Template Library (Drizzle ORM)
+// Sprint 59: Onboarding Wizard and Template Library (Drizzle ORM)
 // 5 entities: onboarding_session, onboarding_step, template_pack, template_pack_item, import_job
 
 import {
@@ -144,18 +144,18 @@ export const templatePackItem = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// 59.5 ImportJob — entfernt (S09-08)
+// 59.5 ImportJob — removed (S09-08)
 // ──────────────────────────────────────────────────────────────
-// [ARCTOS-FULL-2026-08-31 / WP1 · S09-08] Die zweite pgTable-Definition für
-// die SQL-Tabelle `import_job` ist hier entfernt. `onboardingImportJob` und
-// `importJob` (in ./import-export.ts) deklarierten dieselbe Tabelle mit
-// DISJUNKTEN Spaltenmengen und kollidierenden Indexnamen. Die Datenbank trägt
-// die Gestalt von `importJob`:
+// [ARCTOS-FULL-2026-08-31 / WP1 · S09-08] The second pgTable definition for
+// the SQL table `import_job` has been removed here. `onboardingImportJob` and
+// `importJob` (in ./import-export.ts) declared the same table with
+// DISJOINT column sets and colliding index names. The database carries
+// the shape of `importJob`:
 //   id, org_id, entity_type, file_name, file_size, mime_type, status,
 //   total_rows, valid_rows, error_rows, imported_rows, column_mapping,
 //   validation_errors, log_json, raw_headers, raw_preview_rows, source,
 //   template_pack_id, total_items, processed_items, failed_items, error_log, …
-// Ein Import der hier entfernten Definition hätte zur Laufzeit
-// `column … does not exist` erzeugt; der Schema-Drift-Endpunkt zählte beide
-// als „vorhanden". Wird die zweite Gestalt fachlich gebraucht, gehört sie in
-// eine eigene Tabelle mit eigenem Namen und eigener Migration.
+// An import of the definition removed here would have produced
+// `column … does not exist` at run time; the schema drift endpoint counted
+// both as "present". If the second shape is needed in domain terms, it
+// belongs in its own table with its own name and its own migration.

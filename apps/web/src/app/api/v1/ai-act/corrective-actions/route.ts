@@ -12,10 +12,11 @@ import { createAiCorrectiveActionSchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { rejectForeignAiSystem } from "@/lib/ai-act-system";
 
 /**
- * `COUNT(*)` ist in Postgres `bigint`; der Treiber liefert es als
- * Zeichenkette. [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+ * `COUNT(*)` is `bigint` in Postgres; the driver returns it as a
+ * string. [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
  */
 type CountRow = { count: string | number };
 
@@ -96,10 +97,17 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     is_withdrawal,
   } = parsed.data;
 
+  // [OP-538] The INSERT named created_by, a column the table does not have,
+  // so every call failed with 42703. The creator is in the audit log and is
+  // the assignee, as before.
+  // [OP-540] The system must be one of this organisation's (404 otherwise).
+  const foreignSystem = await rejectForeignAiSystem(ctx.orgId, ai_system_id);
+  if (foreignSystem) return foreignSystem;
+
   const result = await withAuditContext(ctx, async (tx) => {
     const res = await tx.execute(sql`
-      INSERT INTO ai_corrective_action (org_id, title, description, ai_system_id, action_type, priority, status, due_date, is_recall, is_withdrawal, assigned_to, created_by)
-      VALUES (${ctx.orgId}, ${title}, ${description ?? null}, ${ai_system_id ?? null}, ${action_type}, ${priority}, 'open', ${due_date ?? null}, ${is_recall ?? false}, ${is_withdrawal ?? false}, ${ctx.userId}, ${ctx.userId})
+      INSERT INTO ai_corrective_action (org_id, title, description, ai_system_id, action_type, priority, status, due_date, is_recall, is_withdrawal, assigned_to)
+      VALUES (${ctx.orgId}, ${title}, ${description ?? null}, ${ai_system_id ?? null}, ${action_type}, ${priority}, 'open', ${due_date ?? null}, ${is_recall ?? false}, ${is_withdrawal ?? false}, ${ctx.userId})
       RETURNING *
     `);
     return firstRow(res);

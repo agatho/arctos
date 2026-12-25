@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Loader2,
   ArrowLeft,
@@ -27,6 +28,9 @@ import type {
   IncidentStatus,
 } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const _STATUS_ORDER: IncidentStatus[] = [
   "detected",
@@ -62,6 +66,7 @@ const ACTION_TYPE_ICONS: Record<string, string> = {
 export default function IncidentDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <IncidentDetailInner />
     </ModuleGate>
   );
@@ -70,6 +75,7 @@ export default function IncidentDetailPage() {
 function IncidentDetailInner() {
   const { formatDateTime } = useDateFormat();
   const t = useTranslations("isms");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const params = useParams();
   const incidentId = params.id as string;
@@ -79,10 +85,10 @@ function IncidentDetailInner() {
   const [newDescription, setNewDescription] = useState("");
   const [addingEntry, setAddingEntry] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Vorfall und Zeitleiste wurden
-  // immer gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The incident and its timeline were always
+  // loaded together, hence one query with one result object.
   const {
     data,
     isPending: loading,
@@ -124,11 +130,12 @@ function IncidentDetailInner() {
         toast.success(t("statusUpdated"));
         fetchData();
       } else {
-        const err = await res.json();
-        toast.error(err.error ?? t("statusError"));
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(res), t("statusError")),
+        );
       }
     },
-    [incidentId, fetchData, t],
+    [incidentId, fetchData, t, apiErrorMessage],
   );
 
   const handleAddTimelineEntry = useCallback(async () => {
@@ -196,7 +203,10 @@ function IncidentDetailInner() {
           </Badge>
           {incident.incidentType && (
             <Badge variant="outline" className="text-[10px]">
-              {incident.incidentType}
+              {/* [OP-455] Free text; known types translated. */}
+              {t.has(`incidentTypes.${incident.incidentType}`)
+                ? t(`incidentTypes.${incident.incidentType}`)
+                : incident.incidentType}
             </Badge>
           )}
         </div>
@@ -230,7 +240,7 @@ function IncidentDetailInner() {
             <Shield size={14} /> {t("affectedAssets")}
           </TabsTrigger>
           <TabsTrigger value="playbook" className="gap-1.5">
-            <BookOpen size={14} /> Playbook
+            <BookOpen size={14} /> {t("playbook.tabLabel")}
           </TabsTrigger>
           <TabsTrigger value="rootcause" className="gap-1.5">
             {t("rootCause")}
@@ -262,7 +272,7 @@ function IncidentDetailInner() {
                   {t("dataBreach")}
                 </h3>
                 <p className="text-sm text-gray-900">
-                  {incident.isDataBreach ? "Yes" : "No"}
+                  {incident.isDataBreach ? t("yes") : t("no")}
                 </p>
               </div>
               {incident.closedAt && (
@@ -299,7 +309,11 @@ function IncidentDetailInner() {
                           {formatDateTime(entry.occurredAt)}
                         </span>
                         <Badge variant="outline" className="text-[10px]">
-                          {entry.actionType}
+                          {enumLabel(
+                            t,
+                            "timelineActionTypes",
+                            entry.actionType,
+                          )}
                         </Badge>
                       </div>
                       <p className="text-sm text-gray-900 mt-1">
@@ -334,7 +348,7 @@ function IncidentDetailInner() {
                     "other",
                   ].map((at) => (
                     <option key={at} value={at}>
-                      {at}
+                      {enumLabel(t, "timelineActionTypes", at)}
                     </option>
                   ))}
                 </select>

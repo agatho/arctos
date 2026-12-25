@@ -218,6 +218,16 @@ export const POST = withErrorHandler(async function POST(
                 previousStatus: previousAlertStatus,
                 newStatus: newAlertStatus,
                 value: body.data.value,
+                // [OP-448] Resolved in the reader's language (app and mail).
+                bodyKey:
+                  newAlertStatus === "red"
+                    ? "kri_alert_red"
+                    : "kri_alert_yellow",
+                bodyParams: {
+                  kriName: kriRow.name,
+                  previousStatus: previousAlertStatus.toUpperCase(),
+                  value: String(body.data.value),
+                },
               },
               createdBy: ctx.userId,
             })),
@@ -264,8 +274,8 @@ export const GET = withErrorHandler(async function GET(
   ];
 
   // Filter by date range
-  // [Welle 4b-7 · OP-116] `new Date("garbage")` wirft nicht — der Treiber
-  // wirft, mit `RangeError` statt SQLSTATE, und der Wickel macht daraus 500.
+  // [Wave 4b-7 · OP-116] `new Date("garbage")` does not throw — the driver
+  // throws, with `RangeError` instead of SQLSTATE, and the wrapper turns it into a 500.
   const from = searchParams.get("from");
   if (from) {
     const d = toDateParam(from);

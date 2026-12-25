@@ -1,7 +1,7 @@
 import { db, auditWorkingPaper, auditWpFolder } from "@grc/db";
 import { createWorkingPaperSchema, generateWpReference } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -26,22 +26,25 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (!auditId)
     return Response.json({ error: "auditId required" }, { status: 400 });
 
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
 
-  const rows = await db
-    .select()
-    .from(auditWorkingPaper)
-    .where(
-      and(
-        eq(auditWorkingPaper.orgId, ctx.orgId),
-        eq(auditWorkingPaper.auditId, auditId),
-      ),
-    )
-    .orderBy(desc(auditWorkingPaper.createdAt))
-    .limit(limit)
-    .offset(offset);
+  const where = and(
+    eq(auditWorkingPaper.orgId, ctx.orgId),
+    eq(auditWorkingPaper.auditId, auditId),
+  );
+  // [OP-376] The total was the page length.
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select()
+      .from(auditWorkingPaper)
+      .where(where)
+      .orderBy(desc(auditWorkingPaper.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(auditWorkingPaper).where(where),
+  ]);
 
-  return paginatedResponse(rows, rows.length, limit, offset);
+  return paginatedResponse(rows, total, page, limit);
 });
 // POST /api/v1/audit-mgmt/working-papers
 export const POST = withErrorHandler(async function POST(req: Request) {
@@ -64,17 +67,28 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
+  // [OP-376] The folder was looked up by id alone, inside the transaction,
+  // and a missing one threw: an unknown folder answered 500, and a folder
+  // of another audit was accepted, filing the paper under that audit's
+  // index. It must belong to the audit the paper is created for.
+  const [folder] = await db
+    .select({ code: auditWpFolder.code })
+    .from(auditWpFolder)
+    .where(
+      and(
+        eq(auditWpFolder.id, body.data.folderId),
+        eq(auditWpFolder.orgId, ctx.orgId),
+        eq(auditWpFolder.auditId, auditId),
+      ),
+    );
+  if (!folder) {
+    return Response.json(
+      { error: "Folder not found in this audit" },
+      { status: 422 },
+    );
+  }
+
   const created = await withAuditContext(ctx, async (tx) => {
-    // Get folder code
-    const [folder] = await tx
-      .select({ code: auditWpFolder.code })
-      .from(auditWpFolder)
-      .where(eq(auditWpFolder.id, body.data.folderId));
-
-    if (!folder) {
-      throw new Error("Folder not found");
-    }
-
     // Get existing references in this folder for auto-generation
     const existingWps = await tx
       .select({ reference: auditWorkingPaper.reference })

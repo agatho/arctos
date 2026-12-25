@@ -9,23 +9,28 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 
+// `value` is sent to the API; `labelKey` is resolved against the "dpms"
+// namespace at render time.
 const LEGAL_BASES = [
-  { value: "consent", label: "Einwilligung (Art. 6(1)(a))" },
-  { value: "contract", label: "Vertragserfuellung (Art. 6(1)(b))" },
+  { value: "consent", labelKey: "dpiaForm.legalBases.consent" },
+  { value: "contract", labelKey: "dpiaForm.legalBases.contract" },
   {
     value: "legal_obligation",
-    label: "Rechtliche Verpflichtung (Art. 6(1)(c))",
+    labelKey: "dpiaForm.legalBases.legalObligation",
   },
   {
     value: "vital_interest",
-    label: "Lebenswichtige Interessen (Art. 6(1)(d))",
+    labelKey: "dpiaForm.legalBases.vitalInterest",
   },
-  { value: "public_interest", label: "Oeffentliches Interesse (Art. 6(1)(e))" },
+  {
+    value: "public_interest",
+    labelKey: "dpiaForm.legalBases.publicInterest",
+  },
   {
     value: "legitimate_interest",
-    label: "Berechtigtes Interesse (Art. 6(1)(f))",
+    labelKey: "dpiaForm.legalBases.legitimateInterest",
   },
-];
+] as const;
 
 interface Transfer {
   country: string;
@@ -107,7 +112,7 @@ function DpiaNewInner() {
         body.dataSubjectCategories = dataSubjectCategories;
       if (recipients.length) body.recipients = recipients;
       if (transfers.length)
-        body.thirdCountryTransfers = transfers.filter((t) => t.country);
+        body.thirdCountryTransfers = transfers.filter((tr) => tr.country);
 
       const res = await fetch("/api/v1/dpms/dpia", {
         method: "POST",
@@ -138,9 +143,7 @@ function DpiaNewInner() {
           <h1 className="text-2xl font-bold text-gray-900">
             {t("dpia.create")}
           </h1>
-          <p className="text-sm text-gray-500">
-            Art. 35 DSGVO — Neue Datenschutz-Folgenabschaetzung
-          </p>
+          <p className="text-sm text-gray-500">{t("dpiaForm.subtitle")}</p>
         </div>
       </div>
 
@@ -148,16 +151,16 @@ function DpiaNewInner() {
         {/* Title */}
         <div>
           <label
-            htmlFor={`${a11yId}-titel-der-dsfa`}
+            htmlFor={`${a11yId}-dpia-title`}
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Titel der DSFA *
+            {t("dpiaForm.titleLabel")}
           </label>
           <input
-            id={`${a11yId}-titel-der-dsfa`}
+            id={`${a11yId}-dpia-title`}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="z.B. DSFA — KI-gestuetzte Kundenanalyse"
+            placeholder={t("dpiaForm.titlePlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -168,14 +171,14 @@ function DpiaNewInner() {
             htmlFor={`${a11yId}-field`}
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Systematische Beschreibung (Art. 35(7)(a))
+            {t("dpiaFields.systematicDescription")}
           </label>
           <textarea
             id={`${a11yId}-field`}
             value={systematicDescription}
             onChange={(e) => setSystematicDescription(e.target.value)}
             rows={4}
-            placeholder="Beschreiben Sie systematisch die geplante Verarbeitungstaetigkeit..."
+            placeholder={t("dpiaForm.systematicPlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -183,17 +186,17 @@ function DpiaNewInner() {
         {/* Processing Description */}
         <div>
           <label
-            htmlFor={`${a11yId}-verarbeitungsbeschreibung`}
+            htmlFor={`${a11yId}-processing-description`}
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Verarbeitungsbeschreibung
+            {t("dpiaFields.processingDescription")}
           </label>
           <textarea
-            id={`${a11yId}-verarbeitungsbeschreibung`}
+            id={`${a11yId}-processing-description`}
             value={processingDescription}
             onChange={(e) => setProcessingDescription(e.target.value)}
             rows={3}
-            placeholder="Detaillierte Beschreibung der Datenverarbeitung..."
+            placeholder={t("dpiaForm.processingPlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -201,21 +204,21 @@ function DpiaNewInner() {
         {/* Legal Basis */}
         <div>
           <label
-            htmlFor={`${a11yId}-rechtsgrundlage`}
+            htmlFor={`${a11yId}-legal-basis`}
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Rechtsgrundlage
+            {t("dpiaFields.legalBasis")}
           </label>
           <select
-            id={`${a11yId}-rechtsgrundlage`}
+            id={`${a11yId}-legal-basis`}
             value={legalBasis}
             onChange={(e) => setLegalBasis(e.target.value)}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           >
-            <option value="">Bitte waehlen...</option>
+            <option value="">{t("dpiaForm.selectPlaceholder")}</option>
             {LEGAL_BASES.map((b) => (
               <option key={b.value} value={b.value}>
-                {b.label}
+                {t(b.labelKey)}
               </option>
             ))}
           </select>
@@ -227,26 +230,26 @@ function DpiaNewInner() {
             htmlFor={`${a11yId}-field-2`}
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Notwendigkeit & Verhaeltnismaessigkeit
+            {t("dpiaFields.necessity")}
           </label>
           <textarea
             id={`${a11yId}-field-2`}
             value={necessityAssessment}
             onChange={(e) => setNecessityAssessment(e.target.value)}
             rows={3}
-            placeholder="Warum ist diese Verarbeitung notwendig und verhaeltnismaessig?"
+            placeholder={t("dpiaForm.necessityPlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
 
         <div className="border-t border-gray-100 pt-4">
           <h3 className="text-sm font-semibold text-gray-700 mb-3">
-            Datenkategorien & Betroffene
+            {t("dpiaFields.dataSection")}
           </h3>
 
           {/* Data Categories */}
           <TagInput
-            label="Datenkategorien"
+            label={t("dpiaFields.dataCategories")}
             items={dataCategories}
             setItems={setDataCategories}
             input={dataCatInput}
@@ -259,13 +262,13 @@ function DpiaNewInner() {
                 setDataCatInput,
               )
             }
-            placeholder="z.B. Gesundheitsdaten, Finanzdaten"
+            placeholder={t("dpiaForm.dataCategoriesPlaceholder")}
           />
 
           {/* Data Subject Categories */}
           <div className="mt-3">
             <TagInput
-              label="Betroffenenkategorien"
+              label={t("dpiaFields.dataSubjectCategories")}
               items={dataSubjectCategories}
               setItems={setDataSubjectCategories}
               input={dataSubjInput}
@@ -278,14 +281,14 @@ function DpiaNewInner() {
                   setDataSubjInput,
                 )
               }
-              placeholder="z.B. Mitarbeiter, Kunden"
+              placeholder={t("dpiaForm.dataSubjectsPlaceholder")}
             />
           </div>
 
           {/* Recipients */}
           <div className="mt-3">
             <TagInput
-              label="Empfaenger"
+              label={t("dpiaFields.recipients")}
               items={recipients}
               setItems={setRecipients}
               input={recipientInput}
@@ -298,7 +301,7 @@ function DpiaNewInner() {
                   setRecipientInput,
                 )
               }
-              placeholder="z.B. HR-Abteilung, Externer Dienstleister"
+              placeholder={t("dpiaForm.recipientsPlaceholder")}
             />
           </div>
         </div>
@@ -306,7 +309,7 @@ function DpiaNewInner() {
         {/* Third Country Transfers */}
         <div className="border-t border-gray-100 pt-4">
           <h3 className="text-sm font-semibold text-gray-700 mb-3">
-            Drittlandtransfers
+            {t("dpiaFields.transfers")}
           </h3>
           {transfers.map((tr, i) => (
             <div key={i} className="flex gap-2 items-start mb-2">
@@ -317,7 +320,7 @@ function DpiaNewInner() {
                   n[i] = { ...n[i], country: e.target.value };
                   setTransfers(n);
                 }}
-                placeholder="Land"
+                placeholder={t("dpiaFields.country")}
                 className="flex-1 rounded-md border px-2 py-1 text-sm"
               />
               <input
@@ -327,7 +330,7 @@ function DpiaNewInner() {
                   n[i] = { ...n[i], legalBasis: e.target.value };
                   setTransfers(n);
                 }}
-                placeholder="Rechtsgrundlage"
+                placeholder={t("dpiaFields.legalBasis")}
                 className="flex-1 rounded-md border px-2 py-1 text-sm"
               />
               <input
@@ -337,7 +340,7 @@ function DpiaNewInner() {
                   n[i] = { ...n[i], safeguards: e.target.value };
                   setTransfers(n);
                 }}
-                placeholder="Schutzmassnahmen"
+                placeholder={t("dpiaFields.safeguards")}
                 className="flex-1 rounded-md border px-2 py-1 text-sm"
               />
               <Button
@@ -361,23 +364,23 @@ function DpiaNewInner() {
               ])
             }
           >
-            <Plus size={12} className="mr-1" /> Transfer hinzufuegen
+            <Plus size={12} className="mr-1" /> {t("dpiaFields.addTransfer")}
           </Button>
         </div>
 
         {/* Retention Period */}
         <div className="border-t border-gray-100 pt-4">
           <label
-            htmlFor={`${a11yId}-aufbewahrungsfrist`}
+            htmlFor={`${a11yId}-retention-period`}
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Aufbewahrungsfrist
+            {t("dpiaFields.retentionPeriod")}
           </label>
           <input
-            id={`${a11yId}-aufbewahrungsfrist`}
+            id={`${a11yId}-retention-period`}
             value={retentionPeriod}
             onChange={(e) => setRetentionPeriod(e.target.value)}
-            placeholder="z.B. 3 Jahre nach Austritt des Mitarbeiters"
+            placeholder={t("dpiaForm.retentionPlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -392,7 +395,7 @@ function DpiaNewInner() {
               className="h-4 w-4 rounded text-blue-600"
             />
             <span className="text-sm font-medium text-gray-700">
-              DSB-Konsultation erforderlich
+              {t("dpiaFields.dpoConsultationRequired")}
             </span>
           </label>
         </div>
@@ -400,7 +403,7 @@ function DpiaNewInner() {
         {/* Submit */}
         <div className="border-t border-gray-100 pt-4 flex justify-end gap-2">
           <Button variant="outline" onClick={() => router.push("/dpms/dpia")}>
-            Abbrechen
+            {t("dpiaFields.cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={saving || !title.trim()}>
             {saving ? (
@@ -408,7 +411,7 @@ function DpiaNewInner() {
             ) : (
               <Plus size={14} className="mr-1" />
             )}
-            DSFA erstellen
+            {t("dpiaForm.submit")}
           </Button>
         </div>
       </div>

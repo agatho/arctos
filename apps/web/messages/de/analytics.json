@@ -1,14 +1,14 @@
 {
   "title": "Audit-Datenanalyse",
-  "datasets": "Datensaetze",
+  "datasets": "Datensätze",
   "newImport": "Neuer Import",
   "rows": "Zeilen",
   "expiresIn": "Ablauf in {days} Tagen",
-  "noImports": "Noch keine Datensaetze importiert",
+  "noImports": "Noch keine Datensätze importiert",
   "selectDataset": "Wählen Sie einen Datensatz aus der linken Seitenleiste",
   "selectAnalysis": "Analyse wählen",
   "fieldName": "Feld für Analyse",
-  "fieldPlaceholder": "z.B. amount, betrag, gross_amount...",
+  "fieldPlaceholder": "z.B. amount, betrag, groß_amount...",
   "runAnalysis": "Analyse starten",
   "analysisResults": "Analyse-Ergebnisse",
   "noResults": "Noch keine Analysen durchgeführt",
@@ -22,5 +22,26 @@
   "benfordDistribution": "Benford-Verteilung (Beobachtet vs. Erwartet)",
   "observed": "Beobachtet",
   "expected": "Erwartet",
-  "analyzedAt": "Analysiert am"
+  "analyzedAt": "Analysiert am",
+  "analysisTypes": {
+    "benford": "Benford-Analyse",
+    "duplicate": "Dublettenerkennung",
+    "three_way_match": "Dreifachabgleich (Three-Way-Match)",
+    "outlier": "Ausreißererkennung",
+    "sample": "Stichprobe (MUS)"
+  },
+  "importForm": {
+    "description": "Laden Sie eine CSV-Datei mit Kopfzeile hoch. Spalten und Datentypen werden aus der Datei abgeleitet.",
+    "file": "CSV-Datei",
+    "name": "Name des Datensatzes",
+    "summary": "{rows} Zeilen, {columns} Spalten erkannt",
+    "retention": "Importierte Datensätze werden nach 90 Tagen automatisch gelöscht.",
+    "noRows": "Die Datei enthält keine Kopfzeile oder keine Datenzeilen.",
+    "tooManyRows": "Die Datei enthält mehr als {max} Zeilen.",
+    "parseFailed": "Die Datei konnte nicht gelesen werden.",
+    "cancel": "Abbrechen",
+    "submit": "Importieren",
+    "created": "Der Datensatz wurde importiert.",
+    "failed": "Der Datensatz konnte nicht importiert werden."
+  }
 }

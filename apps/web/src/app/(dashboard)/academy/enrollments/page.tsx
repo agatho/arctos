@@ -9,6 +9,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 interface Enrollment {
   id: string;
@@ -31,10 +32,10 @@ export default function EnrollmentsPage() {
 function EnrollmentsList() {
   const t = useTranslations("academy");
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: items = [],
     isPending: loading,
@@ -106,7 +107,7 @@ function EnrollmentsList() {
                     variant="outline"
                     className={statusColors[e.status] ?? ""}
                   >
-                    {e.status.replace(/_/g, " ")}
+                    {enumLabel(t, "enrollmentStatus", e.status)}
                   </Badge>
                   <span className="text-xs text-gray-400">
                     {e.progressPct}% {t("complete")}

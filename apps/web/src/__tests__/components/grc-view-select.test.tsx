@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 /**
- * Die Sichtwahl über der Diagrammfläche.
+ * The view selector above the diagram canvas.
  *
- * Der eigentliche Zweck dieser Datei sind die beiden Wächter am Anfang:
+ * The real purpose of this file is the two guards at the start:
  *
- *  1. `GRC_VIEW_OPTIONS` wiederholt die neun Sichten, damit die Prozessseite
- *     die GRC-Schicht nicht als Wert importieren muss (sonst zöge jede
- *     Prozessseite 23 Layer in ihr Bündel). Eine Wiederholung ohne Wächter
- *     driftet — Test 1 ist der Wächter.
- *  2. [ARCTOS-FULL-2026-08-31 · OP-071] Die Beschriftungen stehen seit OP-071
- *     im Katalog und der Schlüssel wird zur Laufzeit zusammengesetzt
- *     (`grcView.views.${id}`). Für `scripts/audit-i18n-usage.mjs` ist das eine
- *     dynamische Aufrufstelle, die es bewusst nicht prüft — sonst müsste es
- *     raten. Test 2 prüft stattdessen konkret: zu jeder der neun Sichten gibt
- *     es in **beiden** Sprachen eine Beschriftung, und keine der beiden
- *     Dateien führt eine Sicht, die es nicht gibt.
+ *  1. `GRC_VIEW_OPTIONS` repeats the nine views so that the process page
+ *     does not have to import the GRC layer as a value (otherwise every
+ *     process page would pull 23 layers into its bundle). A repetition
+ *     without a guard drifts — test 1 is the guard.
+ *  2. [ARCTOS-FULL-2026-08-31 · OP-071] Since OP-071 the labels live in the
+ *     catalogue and the key is assembled at runtime
+ *     (`grcView.views.${id}`). For `scripts/audit-i18n-usage.mjs` that is a
+ *     dynamic call site, which it deliberately does not check — otherwise it
+ *     would have to guess. Test 2 checks concretely instead: each of the nine
+ *     views has a label in **both** languages, and neither of the two files
+ *     lists a view that does not exist.
  */
 
 import { readFileSync } from "node:fs";
@@ -36,9 +36,9 @@ import {
 } from "@/components/bpmn/grc-view-select";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-// [OP-245] Die Sichtwahl holt ihre Voreinstellung jetzt ueber `useQuery`; im
-// Baum steht der Anbieter im Wurzel-Layout, hier stellt ihn die Pruefung
-// selbst bereit.
+// [OP-245] The view selector now fetches its preset via `useQuery`; in the
+// tree the provider sits in the root layout, here the test supplies it
+// itself.
 function withQuery(children: React.ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -46,17 +46,17 @@ function withQuery(children: React.ReactNode) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-// [ARCTOS-FULL-2026-08-31 · OP-003] Die Komponente liest die Prozesskennung
-// notfalls aus der Route. Ohne Prozessbezug tut sie nichts — genau das ist der
-// Zustand der meisten Tests hier.
+// [ARCTOS-FULL-2026-08-31 · OP-003] The component reads the process ID from
+// the route if necessary. Without a process reference it does nothing —
+// which is exactly the state of most tests here.
 vi.mock("next/navigation", () => ({
   useParams: () => mockParams,
 }));
 let mockParams: Record<string, string> = {};
 
-// Wie in den übrigen Komponententests: die Übersetzung gibt den Schlüssel
-// zurück. Was der Katalog sagt, prüft Test 2 gegen die Dateien selbst — ein
-// Mock, der Text erfindet, könnte das nicht.
+// As in the other component tests: the translation returns the key. What the
+// catalogue says is checked by test 2 against the files themselves — a mock
+// that invents text could not do that.
 vi.mock("next-intl", () => ({
   useTranslations:
     (ns?: string) => (key: string, params?: Record<string, unknown>) => {
@@ -68,7 +68,7 @@ vi.mock("next-intl", () => ({
 
 const LOCALES = ["de", "en"] as const;
 
-/** Antworten des Vorlieben- und des Overlay-Endpunkts, je Test gesetzt. */
+/** Responses of the preference and overlay endpoints, set per test. */
 let fetchCalls: { url: string; init?: RequestInit }[] = [];
 let preferenceBody: unknown = {
   data: { activeView: null, frameworkCode: null },
@@ -116,14 +116,14 @@ function grcViewMessages(locale: string): Record<string, unknown> {
 }
 
 describe("GRC_VIEW_OPTIONS", () => {
-  it("führt genau die Sichten der GRC-Schicht", () => {
+  it("carries exactly the views of the GRC layer", () => {
     expect([...GRC_VIEW_OPTIONS].sort()).toEqual(Object.keys(GRC_VIEWS).sort());
   });
 });
 
-describe("Beschriftungen der Sichten", () => {
+describe("labels of the views", () => {
   for (const locale of LOCALES) {
-    it(`nennt jede Sicht in ${locale} — und keine, die es nicht gibt`, () => {
+    it(`names every view in ${locale} — and none that does not exist`, () => {
       const messages = grcViewMessages(locale);
       const views = (messages["views"] ?? {}) as Record<string, unknown>;
       expect(Object.keys(views).sort()).toEqual([...GRC_VIEW_OPTIONS].sort());
@@ -131,12 +131,12 @@ describe("Beschriftungen der Sichten", () => {
         expect(typeof title, `${locale}.grcView.views.${id}`).toBe("string");
         expect((title as string).trim().length).toBeGreaterThan(0);
       }
-      // Die vier Zeichenketten der Umgebung, ebenfalls in beiden Sprachen.
+      // The four surrounding strings, likewise in both languages.
       for (const key of ["label", "off", "loading", "error", "computedAt"]) {
         expect(typeof messages[key], `${locale}.grcView.${key}`).toBe("string");
       }
-      // Die Platzhalter müssen die sein, die der Code füllt — ein fehlender
-      // Platzhalter verschluckt die Ursache bzw. den Zeitstempel lautlos.
+      // The placeholders must be the ones the code fills — a missing
+      // placeholder silently swallows the cause or the timestamp.
       expect(String(messages["error"])).toContain("{reason}");
       expect(String(messages["computedAt"])).toContain("{timestamp}");
     });
@@ -144,22 +144,22 @@ describe("Beschriftungen der Sichten", () => {
 });
 
 describe("GRC_VIEWS_WITH_FRAMEWORK", () => {
-  it("nennt genau die Sichten, die den Layer `framework` fuehren", () => {
-    // [ARCTOS-FULL-2026-08-31 · OP-016] Der Waechter zur zweiten bewussten
-    // Wiederholung. Ein Rahmenwerk in einer Sicht anzubieten, die den
-    // framework-Layer gar nicht aktiviert, waere ein Bedienelement ohne
-    // Wirkung — und ein Rahmenwerk NICHT anzubieten, wo er aktiv ist, liesse
-    // den Abdeckungsgrad in der Kopfzeile dauerhaft leer.
-    const mitFramework = Object.values(GRC_VIEWS)
+  it("names exactly the views that carry the `framework` layer", () => {
+    // [ARCTOS-FULL-2026-08-31 · OP-016] The guard for the second deliberate
+    // repetition. Offering a framework in a view that does not even activate
+    // the framework layer would be a control without effect — and NOT
+    // offering a framework where it is active would leave the coverage level
+    // in the header permanently empty.
+    const withFramework = Object.values(GRC_VIEWS)
       .filter((view) => view.layers.includes("framework"))
       .map((view) => view.id)
       .sort();
-    expect([...GRC_VIEWS_WITH_FRAMEWORK].sort()).toEqual(mitFramework);
+    expect([...GRC_VIEWS_WITH_FRAMEWORK].sort()).toEqual(withFramework);
   });
 });
 
-describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
-  it("fragt ohne Prozessbezug niemanden", async () => {
+describe("view selection with memory (OP-003)", () => {
+  it("asks nobody without a process reference", async () => {
     render(
       withQuery(<GrcViewSelect value={null} onChange={() => undefined} />),
     );
@@ -169,7 +169,7 @@ describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
     expect(fetchCalls).toHaveLength(0);
   });
 
-  it("laedt die gespeicherte Sicht und wendet sie an", async () => {
+  it("loads the saved view and applies it", async () => {
     mockParams = { id: "p-1" };
     preferenceBody = {
       data: { activeView: "privacy", frameworkCode: null },
@@ -184,9 +184,9 @@ describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
     );
   });
 
-  it("ueberschreibt eine bereits getroffene Wahl NICHT", async () => {
-    // Eine Voreinstellung, die die ausdrueckliche Wahl derselben Sitzung
-    // zurueckdreht, waere eine Oberflaeche, die die eigene Eingabe zuruecknimmt.
+  it("does NOT overwrite a choice already made", async () => {
+    // A preset that reverts the explicit choice made in the same session
+    // would be an interface that takes back its own input.
     mockParams = { id: "p-1" };
     preferenceBody = { data: { activeView: "privacy", frameworkCode: null } };
     const onChange = vi.fn();
@@ -197,7 +197,7 @@ describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("speichert jede Wahl — auch das Ausschalten", async () => {
+  it("saves every choice — switching off too", async () => {
     mockParams = { id: "p-1" };
     render(
       withQuery(<GrcViewSelect value={null} onChange={() => undefined} />),
@@ -216,8 +216,8 @@ describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
       frameworkCode: null,
     });
 
-    // Ausschalten ist auch eine Wahl. Wuerde sie nicht gespeichert, kaeme die
-    // Sicht bei jedem Seitenaufruf ungefragt zurueck.
+    // Switching off is also a choice. If it were not saved, the view would
+    // come back unasked on every page load.
     fireEvent.change(screen.getByLabelText("bpmn.grcView.label"), {
       target: { value: "" },
     });
@@ -231,9 +231,9 @@ describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
     });
   });
 
-  it("bleibt bedienbar, wenn der Vorlieben-Endpunkt scheitert", async () => {
-    // Eine Anzeigevoreinstellung ist kein Nachweis (0452). Ein Fehlschlag darf
-    // die Diagrammflaeche nicht anhalten.
+  it("stays usable when the preference endpoint fails", async () => {
+    // A display preset is not evidence (0452). A failure must not halt the
+    // diagram canvas.
     mockParams = { id: "p-1" };
     vi.stubGlobal(
       "fetch",
@@ -247,7 +247,7 @@ describe("Sichtwahl mit Gedaechtnis (OP-003)", () => {
   });
 });
 
-describe("Rahmenwerkauswahl (OP-016)", () => {
+describe("framework selection (OP-016)", () => {
   const FRAMEWORKS = {
     data: {
       elements: {
@@ -264,7 +264,7 @@ describe("Rahmenwerkauswahl (OP-016)", () => {
     },
   };
 
-  it("zeigt kein Feld in einer Sicht ohne framework-Layer", async () => {
+  it("shows no field in a view without a framework layer", async () => {
     mockParams = { id: "p-1" };
     overlayBody = FRAMEWORKS;
     render(
@@ -272,13 +272,13 @@ describe("Rahmenwerkauswahl (OP-016)", () => {
     );
     await waitFor(() => expect(fetchCalls.length).toBeGreaterThan(0));
     expect(screen.queryByLabelText("bpmn.grcView.frameworkLabel")).toBeNull();
-    // Und holt die Liste gar nicht erst.
+    // And does not even fetch the list.
     expect(fetchCalls.some((c) => c.url.includes("layers=framework"))).toBe(
       false,
     );
   });
 
-  it("bietet in der Compliance-Sicht die zugeordneten Rahmenwerke an", async () => {
+  it("offers the mapped frameworks in the compliance view", async () => {
     mockParams = { id: "p-1" };
     overlayBody = FRAMEWORKS;
     render(
@@ -290,12 +290,12 @@ describe("Rahmenwerkauswahl (OP-016)", () => {
     const values = Array.from(select.querySelectorAll("option")).map(
       (o) => (o as HTMLOptionElement).value,
     );
-    // Nach Anzeigename sortiert, „alle" zuerst.
+    // Sorted by display name, "all" first.
     expect(values).toEqual(["", "eu-dora", "iso-27001"]);
   });
 
-  it("zeigt kein Feld, wenn der Prozess kein Rahmenwerk zuordnet", async () => {
-    // Eine Auswahlliste, die man nicht belegen kann, ist schlechter als keine.
+  it("shows no field when the process maps no framework", async () => {
+    // A selection list that cannot be filled is worse than none.
     mockParams = { id: "p-1" };
     overlayBody = { data: { elements: {} } };
     render(
@@ -311,7 +311,7 @@ describe("Rahmenwerkauswahl (OP-016)", () => {
     expect(screen.queryByLabelText("bpmn.grcView.frameworkLabel")).toBeNull();
   });
 
-  it("speichert die Wahl und bittet um einen neuen Datensatz", async () => {
+  it("saves the choice and asks for a new record", async () => {
     mockParams = { id: "p-1" };
     overlayBody = FRAMEWORKS;
     const onReload = vi.fn();
@@ -334,13 +334,14 @@ describe("Rahmenwerkauswahl (OP-016)", () => {
       activeView: "compliance",
       frameworkCode: "iso-27001",
     });
-    // Ohne erneutes Holen bliebe `diagram.framework` im Datensatz das alte.
+    // Without a refetch, `diagram.framework` in the dataset would stay the old
+    // one.
     expect(onReload).toHaveBeenCalled();
   });
 });
 
 describe("GrcViewSelect", () => {
-  it("meldet `null` für »aus« und die Kennung für eine Sicht", () => {
+  it('reports `null` for "off" and the id for a view', () => {
     const onChange = vi.fn();
     render(withQuery(<GrcViewSelect value={null} onChange={onChange} />));
     const select = screen.getByLabelText("bpmn.grcView.label");
@@ -350,7 +351,7 @@ describe("GrcViewSelect", () => {
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
 
-  it("bietet alle neun Sichten plus »aus« an", () => {
+  it('offers all nine views plus "off"', () => {
     render(
       withQuery(<GrcViewSelect value={null} onChange={() => undefined} />),
     );
@@ -362,7 +363,7 @@ describe("GrcViewSelect", () => {
     ]);
   });
 
-  it("nennt den Datenstand, sobald eine Sicht aktiv ist", () => {
+  it("names the data timestamp as soon as a view is active", () => {
     render(
       withQuery(
         <GrcViewSelect
@@ -372,14 +373,16 @@ describe("GrcViewSelect", () => {
         />,
       ),
     );
-    // Der Zeitstempel geht als Platzhalter durch — geprüft wird, dass er
-    // formatiert ankommt und nicht als ISO-Rohwert.
-    const stand = screen.getByText(/^bpmn\.grcView\.computedAt/u);
-    expect(stand.textContent).not.toContain("2026-09-02T10:00:00Z");
-    expect(stand.textContent).toContain(formatStand("2026-09-02T10:00:00Z"));
+    // The timestamp is passed through as a placeholder — what is checked is
+    // that it arrives formatted and not as a raw ISO value.
+    const computedAtLine = screen.getByText(/^bpmn\.grcView\.computedAt/u);
+    expect(computedAtLine.textContent).not.toContain("2026-09-02T10:00:00Z");
+    expect(computedAtLine.textContent).toContain(
+      formatStand("2026-09-02T10:00:00Z", "de"),
+    );
   });
 
-  it("zeigt im Fehlerfall den Fehler statt eines erfundenen Standes", () => {
+  it("shows the error on failure instead of an invented timestamp", () => {
     render(
       withQuery(
         <GrcViewSelect
@@ -393,7 +396,7 @@ describe("GrcViewSelect", () => {
     expect(line.textContent).toContain("overlay 500");
   });
 
-  it("sagt nichts über den Stand, solange die Sicht aus ist", () => {
+  it("says nothing about the timestamp while the view is off", () => {
     render(
       withQuery(
         <GrcViewSelect
@@ -406,7 +409,7 @@ describe("GrcViewSelect", () => {
     expect(screen.queryByText(/^bpmn\.grcView\.computedAt/u)).toBeNull();
   });
 
-  it("gibt einen unlesbaren Zeitstempel unverändert aus statt »Invalid Date«", () => {
-    expect(formatStand("kein-datum")).toBe("kein-datum");
+  it('outputs an unreadable timestamp unchanged instead of "Invalid Date"', () => {
+    expect(formatStand("kein-datum", "de")).toBe("kein-datum");
   });
 });

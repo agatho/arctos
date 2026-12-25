@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CampaignStatus, TestResult, TestStatus } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -80,6 +81,7 @@ function resultClass(result?: TestResult): string {
 export default function CampaignDetailPage() {
   return (
     <ModuleGate moduleKey="ics">
+      <ModuleTabNav />
       <CampaignDetailInner />
     </ModuleGate>
   );
@@ -92,10 +94,10 @@ function CampaignDetailInner() {
   const router = useRouter();
   const campaignId = params.id as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen wurden immer
-  // gemeinsam gestellt, daher eine Abfrage mit einem Objekt als Ergebnis.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests were always made
+  // together, hence one query with one object as its result.
   const { data, isPending: loading } = useQuery<{
     campaign: CampaignDetail | null;
     tests: CampaignTestRow[];
@@ -103,8 +105,12 @@ function CampaignDetailInner() {
     queryKey: ["controls", "campaigns", "detail", campaignId],
     queryFn: async () => {
       const [campaignRes, testsRes] = await Promise.all([
-        fetch(`/api/v1/controls/campaigns/${campaignId}`),
-        fetch(`/api/v1/controls/campaigns/${campaignId}/tests`),
+        fetch(`/api/v1/control-test-campaigns/${campaignId}`),
+        // [OP-466] The campaign detail only carries test stats; the table
+        // needs control title, tester and date, which the list route joins.
+        fetch(
+          `/api/v1/control-tests?campaignId=${encodeURIComponent(campaignId)}&limit=100`,
+        ),
       ]);
       let campaign: CampaignDetail | null = null;
       let tests: CampaignTestRow[] = [];
@@ -224,8 +230,8 @@ function CampaignDetailInner() {
                     <th className="pb-2 pr-4">{t("form.title")}</th>
                     <th className="pb-2 pr-4">{t("tests.typeLabel")}</th>
                     <th className="pb-2 pr-4">{t("form.status")}</th>
-                    <th className="pb-2 pr-4">ToD</th>
-                    <th className="pb-2 pr-4">ToE</th>
+                    <th className="pb-2 pr-4">{t("tests.tod")}</th>
+                    <th className="pb-2 pr-4">{t("tests.toe")}</th>
                     <th className="pb-2 pr-4">{t("tests.tester")}</th>
                     <th className="pb-2">{t("tests.date")}</th>
                   </tr>

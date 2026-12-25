@@ -1,13 +1,13 @@
 // POST /api/v1/dpms/ropa/[id]/dpia-check
 //
-// Sprint 3.1: DPIA-Trigger-Check gemaess Art. 35 + EDPB WP 248 (Katalog #10).
+// Sprint 3.1: DPIA trigger check per Art. 35 + EDPB WP 248 (catalogue #10).
 //
 // Body: { flags: DpiaCriteriaFlags }
 // Returns: { flagCount, dpiaRequired, suggestion }
 //
-// Der Check kann pro RoPA-Entry persistiert werden (in `metadata` oder
-// spaeter dedicated `ropa_dpia_assessment`-Tabelle). Heute nur live-
-// compute + Suggestion.
+// The check can be persisted per RoPA entry (in `metadata` or
+// later a dedicated `ropa_dpia_assessment` table). Today only live
+// compute + suggestion.
 
 import { db, ropaEntry } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -62,7 +62,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // RoPA muss existieren
+  // RoPA must exist
   const [ropa] = await db
     .select({ id: ropaEntry.id })
     .from(ropaEntry)
@@ -78,12 +78,12 @@ export const POST = withErrorHandler(async function POST(
   let suggestion: string;
   if (count === 0) {
     suggestion =
-      "Kein DPIA-Trigger erkannt. Normale RoPA-Dokumentation ausreichend.";
+      "No DPIA trigger detected. Regular RoPA documentation is sufficient.";
   } else if (count === 1) {
     suggestion =
-      "Ein Flag erkannt. DPIA empfohlen aber nicht zwingend. Konsultiere DPO fuer Einzelfall-Entscheidung.";
+      "One flag detected. A DPIA is recommended but not mandatory. Consult the DPO for a case-by-case decision.";
   } else {
-    suggestion = `${count} Flags erkannt. DPIA-PFLICHT gemaess Art. 35(3) + EDPB WP 248. DPIA muss VOR Processing-Start erstellt werden.`;
+    suggestion = `${count} flags detected. DPIA MANDATORY per Art. 35(3) + EDPB WP 248. The DPIA must be completed BEFORE processing starts.`;
   }
 
   return Response.json({
@@ -97,7 +97,7 @@ export const POST = withErrorHandler(async function POST(
         ? [
             {
               step: "create_dpia",
-              label: "DPIA anlegen",
+              label: "Create the DPIA",
               endpoint: `/api/v1/dpms/dpia`,
               body: { ropaEntryId: id },
             },

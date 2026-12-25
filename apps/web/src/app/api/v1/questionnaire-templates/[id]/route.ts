@@ -114,7 +114,10 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (existing.status !== "draft") {
     return Response.json(
-      { error: "Only draft templates can be edited" },
+      {
+        error: "Only draft templates can be edited",
+        detailCode: "only_draft_editable",
+      },
       { status: 400 },
     );
   }

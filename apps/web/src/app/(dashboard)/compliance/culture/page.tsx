@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Card,
   CardContent,
@@ -48,24 +49,11 @@ import type {
   CCIHistoryEntry,
   CCIDepartmentEntry,
   CCIFactorsResponse,
-  CCIFactorKey,
   CCITrend,
 } from "@grc/shared";
-
-const FACTOR_LABELS: Record<CCIFactorKey, { de: string; en: string }> = {
-  task_compliance: { de: "Aufgaben-Compliance", en: "Task Compliance" },
-  policy_ack_rate: {
-    de: "Richtlinien-Kenntnisnahme",
-    en: "Policy Acknowledgment",
-  },
-  training_completion: { de: "Schulungsabschluss", en: "Training Completion" },
-  incident_response_time: { de: "Vorfallreaktion", en: "Incident Response" },
-  audit_finding_closure: { de: "Feststellungsbehebung", en: "Finding Closure" },
-  self_assessment_participation: {
-    de: "Self-Assessment",
-    en: "Self-Assessment",
-  },
-};
+import { CCI_FACTOR_KEYS } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
 function getScoreColor(score: number): string {
   if (score >= 70) return "text-green-600";
@@ -85,7 +73,7 @@ function TrendIcon({ trend }: { trend: CCITrend | null | undefined }) {
   return <Minus className="h-4 w-4 text-gray-400" />;
 }
 
-export default function CCIDashboardPage() {
+function CCIDashboardPageContent() {
   const t = useTranslations("cci");
   const [current, setCurrent] = useState<CCICurrentResponse | null>(null);
   const [history, setHistory] = useState<CCIHistoryEntry[]>([]);
@@ -133,11 +121,11 @@ export default function CCIDashboardPage() {
   const radarData = useMemo(() => {
     if (!factors?.factors) return [];
     return factors.factors.map((f) => ({
-      factor: FACTOR_LABELS[f.key]?.en ?? f.key,
+      factor: enumLabel(t, "factors", f.key),
       current: f.score,
       previous: f.previousScore ?? 0,
     }));
-  }, [factors]);
+  }, [factors, t]);
 
   const improvementAreas = useMemo(() => {
     if (!factors?.factors) return [];
@@ -149,7 +137,7 @@ export default function CCIDashboardPage() {
   const delta = current?.delta;
 
   async function handleExport() {
-    const res = await fetch("/api/v1/compliance/cci/export-pdf", {
+    const res = await fetch("/api/v1/compliance/cci/export", {
       method: "POST",
     });
     if (res.ok) {
@@ -307,7 +295,7 @@ export default function CCIDashboardPage() {
                     y={70}
                     stroke="#22c55e"
                     strokeDasharray="3 3"
-                    label="Target"
+                    label={t("targetLine")}
                   />
                   <Line
                     type="monotone"
@@ -345,12 +333,12 @@ export default function CCIDashboardPage() {
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                       {t("department")}
                     </th>
-                    {Object.keys(FACTOR_LABELS).map((key) => (
+                    {CCI_FACTOR_KEYS.map((key) => (
                       <th
                         key={key}
                         className="px-4 py-3 text-center text-xs font-medium uppercase text-gray-500"
                       >
-                        {FACTOR_LABELS[key as CCIFactorKey].en}
+                        {enumLabel(t, "factors", key)}
                       </th>
                     ))}
                     <th className="px-4 py-3 text-center text-xs font-medium uppercase text-gray-500">
@@ -364,9 +352,8 @@ export default function CCIDashboardPage() {
                       <td className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-900">
                         {dept.departmentName}
                       </td>
-                      {Object.keys(FACTOR_LABELS).map((key) => {
-                        const score =
-                          dept.factorScores?.[key as CCIFactorKey] ?? 0;
+                      {CCI_FACTOR_KEYS.map((key) => {
+                        const score = dept.factorScores?.[key] ?? 0;
                         return (
                           <td key={key} className="px-4 py-2 text-center">
                             <Badge className={getScoreBgColor(score)}>
@@ -399,7 +386,7 @@ export default function CCIDashboardPage() {
                   {t("improvementArea")} #{idx + 1}
                 </CardDescription>
                 <CardTitle className="text-lg">
-                  {FACTOR_LABELS[area.key]?.en ?? area.key}
+                  {enumLabel(t, "factors", area.key)}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -420,5 +407,14 @@ export default function CCIDashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CCIDashboardPage() {
+  return (
+    <ModuleGate moduleKey="ics">
+      <ModuleTabNav />
+      <CCIDashboardPageContent />
+    </ModuleGate>
   );
 }

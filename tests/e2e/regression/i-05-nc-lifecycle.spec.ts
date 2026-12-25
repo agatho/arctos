@@ -1,15 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-105: Nichtkonformitäts-Lifecycle (REQ-ISMS-031, REQ-ISMS-032)
-// Verifiziert die in Closure CL-NC-001 implementierte State-Machine + Closure-Gate.
+// E2E-105: Nonconformity lifecycle (REQ-ISMS-031, REQ-ISMS-032)
+// Verifies the state machine + closure gate implemented in closure CL-NC-001.
 
 test("E2E-105: NC creation, valid transition, forbidden jump, closure-gate", async ({
   page,
 }) => {
   await login(page);
 
-  // 1. NC anlegen
+  // 1. Create NC
   const create = await page.evaluate(async () => {
     const r = await fetch("/api/v1/isms/nonconformities", {
       method: "POST",
@@ -28,7 +28,7 @@ test("E2E-105: NC creation, valid transition, forbidden jump, closure-gate", asy
   const ncId = create.body?.id ?? create.body?.data?.id;
   expect(ncId).toBeTruthy();
 
-  // 2. Verbotener Sprung open → closed
+  // 2. Forbidden jump open → closed
   const forbidden = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/isms/nonconformities/${id}`, {
       method: "PUT",
@@ -40,7 +40,7 @@ test("E2E-105: NC creation, valid transition, forbidden jump, closure-gate", asy
   expect(forbidden.status).toBe(422);
   expect(forbidden.body?.error).toContain("transition");
 
-  // 3. Erlaubter Übergang open → analysis
+  // 3. Allowed transition open → analysis
   const valid = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/isms/nonconformities/${id}`, {
       method: "PUT",
@@ -51,8 +51,8 @@ test("E2E-105: NC creation, valid transition, forbidden jump, closure-gate", asy
   }, ncId);
   expect(valid).toBe(200);
 
-  // 4. Closure ohne CA blockiert (REQ-ISMS-032)
-  // Erst durch alle Phasen gehen, dann versuchen zu schließen ohne CA
+  // 4. Closure without CA is blocked (REQ-ISMS-032)
+  // First go through all phases, then try to close without a CA
   await page.evaluate(async (id) => {
     await fetch(`/api/v1/isms/nonconformities/${id}`, {
       method: "PUT",

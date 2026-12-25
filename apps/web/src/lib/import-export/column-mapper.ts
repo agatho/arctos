@@ -2,6 +2,7 @@
 
 import type { EntityDefinition, FieldDef } from "@grc/shared";
 import { getEntityDefinition } from "./entity-registry";
+import { catalogueFieldAliases } from "./import-labels";
 
 export interface ColumnMappingResult {
   /** Map of CSV header → DB field name (or null if unmapped) */
@@ -17,6 +18,10 @@ export interface ColumnMappingResult {
 /**
  * Auto-detect column mapping by matching CSV headers against
  * entity field aliases (case-insensitive, DE + EN).
+ *
+ * [OP-497] The field labels of the import catalogue (every language) count
+ * as aliases too: the template header is written in the downloader's
+ * language and must map back on upload.
  */
 export function autoDetectMapping(
   headers: string[],
@@ -31,12 +36,21 @@ export function autoDetectMapping(
   const mapping: Record<string, string | null> = {};
   const mappedFields = new Set<string>();
 
+  const aliasesOf = new Map(
+    allFields.map((f) => [
+      f.name,
+      [...f.aliases, ...catalogueFieldAliases(def.key, f.name)].map((a) =>
+        a.toLowerCase(),
+      ),
+    ]),
+  );
+
   for (const header of headers) {
     const normalizedHeader = header.toLowerCase().trim();
     const match = allFields.find(
       (f) =>
         !mappedFields.has(f.name) &&
-        f.aliases.some((a) => a.toLowerCase() === normalizedHeader),
+        (aliasesOf.get(f.name) ?? []).includes(normalizedHeader),
     );
     if (match) {
       mapping[header] = match.name;

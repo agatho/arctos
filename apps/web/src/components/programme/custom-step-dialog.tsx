@@ -1,16 +1,19 @@
 "use client";
 
-// Custom-Step-Dialog — Org-spezifischen Schritt zu einer Journey hinzufügen.
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `programme.customStepDialog` now.
+
+// Custom-Step-Dialog — add an org-specific step to a journey.
 //
-// Nutzungs-Use-Case: Journey läuft schon, aber Org bemerkt dass ein zusätzlicher
-// Schritt notwendig ist (z. B. interner Genehmigungsprozess vor Stage-1-
-// Audit), der nicht im Standard-Template enthalten ist. Statt das Template
-// zu forken, fügt der Admin den Step direkt zur Journey hinzu.
+// Use case: the journey is already running, but the org notices that an
+// additional step is needed (e.g. an internal approval process before the
+// Stage 1 audit) that is not contained in the standard template. Instead of
+// forking the template, the admin adds the step directly to the journey.
 //
 // API: POST /api/v1/programmes/journeys/[id]/steps
-// Permissions: admin / risk_manager (auf Backend-Seite enforced)
+// Permissions: admin / risk_manager (enforced on the backend side)
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +29,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Loader2, Plus } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface Phase {
   id: string;
@@ -63,10 +68,12 @@ export function CustomStepDialog({
   journeyId,
   phases,
   onCreated,
-  buttonLabel = "Custom-Step hinzufügen",
+  buttonLabel,
   buttonVariant = "outline",
   buttonSize = "default",
 }: Props) {
+  const t = useTranslations("programme.customStepDialog");
+  const apiErrorMessage = useApiErrorMessage();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,11 +133,11 @@ export function CustomStepDialog({
 
   async function handleSubmit() {
     if (!phaseId) {
-      setError("Bitte Phase auswählen.");
+      setError(t("errors.phaseRequired"));
       return;
     }
     if (name.trim().length < 2) {
-      setError("Name muss mindestens 2 Zeichen lang sein.");
+      setError(t("errors.nameTooShort"));
       return;
     }
     setBusy(true);
@@ -152,14 +159,11 @@ export function CustomStepDialog({
           requiredEvidenceCount,
         }),
       });
-      const j = await r.json();
-      if (!r.ok) {
-        throw new Error(j.error ?? j.reason ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       setOpen(false);
       onCreated?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.failed")));
     } finally {
       setBusy(false);
     }
@@ -173,32 +177,26 @@ export function CustomStepDialog({
         onClick={() => handleOpenChange(true)}
       >
         <Plus className="mr-2 size-4" />
-        {buttonLabel}
+        {buttonLabel ?? t("buttonLabel")}
       </Button>
 
       <AlertDialog open={open} onOpenChange={handleOpenChange}>
         <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Custom-Step zur Journey hinzufügen
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Schritt der nicht im Standard-Template enthalten ist — z. B.
-              org-spezifischer Genehmigungsprozess. Gilt nur für diese Journey
-              und wird mit anderen Steps zusammen abgearbeitet.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("description")}</AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="cs-phase">Phase *</Label>
+              <Label htmlFor="cs-phase">{t("phaseLabel")}</Label>
               <select
                 id="cs-phase"
                 value={phaseId}
                 onChange={(e) => setPhaseId(e.target.value)}
                 className="flex h-9 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-1 text-sm dark:border-slate-800"
               >
-                <option value="">— bitte wählen —</option>
+                <option value="">{t("selectPlaceholder")}</option>
                 {phases.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -209,66 +207,66 @@ export function CustomStepDialog({
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="cs-name">Name *</Label>
+              <Label htmlFor="cs-name">{t("nameLabel")}</Label>
               <Input
                 id="cs-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 minLength={2}
                 maxLength={300}
-                placeholder="z. B. Internes GL-Approval vor Stage-1"
+                placeholder={t("namePlaceholder")}
               />
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="cs-desc">Beschreibung</Label>
+              <Label htmlFor="cs-desc">{t("descriptionLabel")}</Label>
               <Textarea
                 id="cs-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
                 maxLength={5000}
-                placeholder="Was ist zu tun? Welcher Output? Wer ist beteiligt?"
+                placeholder={t("descriptionPlaceholder")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cs-iso">ISO-Klausel (optional)</Label>
+              <Label htmlFor="cs-iso">{t("isoClauseLabel")}</Label>
               <Input
                 id="cs-iso"
                 value={isoClause}
                 onChange={(e) => setIsoClause(e.target.value)}
-                placeholder="z. B. 5.1, A.5.9"
+                placeholder={t("isoClausePlaceholder")}
                 maxLength={50}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cs-role">Default-Owner-Rolle</Label>
+              <Label htmlFor="cs-role">{t("ownerRoleLabel")}</Label>
               <select
                 id="cs-role"
                 value={defaultOwnerRole}
                 onChange={(e) => setDefaultOwnerRole(e.target.value)}
                 className="flex h-9 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-1 text-sm dark:border-slate-800"
               >
-                <option value="">— keine —</option>
+                <option value="">{t("noRole")}</option>
                 {OWNER_ROLES.map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {t.has(`roles.${r}`) ? t(`roles.${r}`) : r}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cs-owner">Verantwortlicher</Label>
+              <Label htmlFor="cs-owner">{t("ownerLabel")}</Label>
               <select
                 id="cs-owner"
                 value={ownerId}
                 onChange={(e) => setOwnerId(e.target.value)}
                 className="flex h-9 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-1 text-sm dark:border-slate-800"
               >
-                <option value="">— nicht zugewiesen —</option>
+                <option value="">{t("unassigned")}</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name || u.email}
@@ -278,7 +276,7 @@ export function CustomStepDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cs-due">Fälligkeit</Label>
+              <Label htmlFor="cs-due">{t("dueDateLabel")}</Label>
               <Input
                 id="cs-due"
                 type="date"
@@ -288,7 +286,7 @@ export function CustomStepDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cs-evidence">Pflicht-Belege (Anzahl)</Label>
+              <Label htmlFor="cs-evidence">{t("evidenceCountLabel")}</Label>
               <Input
                 id="cs-evidence"
                 type="number"
@@ -309,7 +307,7 @@ export function CustomStepDialog({
                   onChange={(e) => setIsMilestone(e.target.checked)}
                   className="size-4 rounded border-slate-300"
                 />
-                Meilenstein
+                {t("milestone")}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -318,7 +316,7 @@ export function CustomStepDialog({
                   onChange={(e) => setIsMandatory(e.target.checked)}
                   className="size-4 rounded border-slate-300"
                 />
-                Pflicht-Schritt (kann nicht übersprungen werden)
+                {t("mandatory")}
               </label>
             </div>
           </div>
@@ -330,7 +328,7 @@ export function CustomStepDialog({
           )}
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Abbrechen</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -339,7 +337,7 @@ export function CustomStepDialog({
               disabled={busy || !phaseId || name.trim().length < 2}
             >
               {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Schritt anlegen
+              {t("submit")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

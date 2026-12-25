@@ -7,8 +7,8 @@
  * and no `error.tsx` on any segment. `global-error` REPLACES the root layout
  * (it renders its own `<html>`/`<body>`), so a render error on one detail page
  * tore down the entire application shell: sidebar, navigation, org switcher,
- * session display and i18n all gone, with "Erneut versuchen" and "Zum
- * Dashboard" as the only way out. In a tool whose users fill in multi-step
+ * session display and i18n all gone, with "Try again" and "Go to
+ * dashboard" as the only way out. In a tool whose users fill in multi-step
  * approval and assessment forms, that is a user-side data-loss risk.
  *
  * With a boundary per route group the failure is contained: the surrounding

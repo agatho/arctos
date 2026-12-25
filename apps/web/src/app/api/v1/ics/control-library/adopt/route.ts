@@ -55,19 +55,19 @@ export const POST = withErrorHandler(async function POST(req: Request) {
               : "",
           controlType: entry.controlType as
             "preventive" | "detective" | "corrective",
-          // [ARCTOS-FULL-2026-08-31 / Restarbeiten]
-          // `control_library_entry.frequency` ist ein freies varchar(20), die
-          // Zielspalte ein pgEnum. Nicht abbildbare Werte fallen auf den
-          // Spaltendefault zurueck, statt den INSERT zu sprengen.
+          // [ARCTOS-FULL-2026-08-31 / Remaining work]
+          // `control_library_entry.frequency` is a free varchar(20), the
+          // target column a pgEnum. Values that cannot be mapped fall back
+          // to the column default instead of blowing up the INSERT.
           frequency: (controlFreqEnum.enumValues as readonly string[]).includes(
             entry.frequency ?? "",
           )
             ? (entry.frequency as (typeof controlFreqEnum.enumValues)[number])
             : undefined,
-          // "draft" ist kein Wert des Enums control_status (designed |
-          // implemented | effective | ineffective | retired) — der INSERT
-          // brach ab. Eine frisch adoptierte Bibliothekskontrolle ist
-          // entworfen, aber noch nicht implementiert.
+          // "draft" is not a value of the enum control_status (designed |
+          // implemented | effective | ineffective | retired) — the INSERT
+          // aborted. A freshly adopted library control is designed, but
+          // not yet implemented.
           status: "designed",
           sourceLibraryRef: entry.controlRef,
           createdBy: ctx.userId,

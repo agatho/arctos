@@ -29,16 +29,19 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Der Assistent war Mischtext aus
- * beiden Sprachen — "Beide Checks ausfuehren" neben "High-Impact Capabilities
- * (Benchmarks)". `tierBadge` und `compliancePill` stehen ausserhalb der
- * Komponente und koennen keinen Hook lesen; sie nehmen die
- * Uebersetzungsfunktion jetzt als Parameter.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. The wizard was mixed text from
+ * both languages — "Beide Checks ausfuehren" ("run both checks") next to
+ * "High-Impact Capabilities (Benchmarks)". `tierBadge` and `compliancePill`
+ * live outside the component and cannot read a hook; they now take the
+ * translation function as a parameter.
  */
 
-/** Die Uebersetzungsfunktion, wie sie die beiden Hilfsfunktionen brauchen. */
+/** The translation function as the two helper functions need it. */
 type Translate = (key: string) => string;
 type RunStatus = "idle" | "running" | "done" | "error";
 
@@ -50,7 +53,7 @@ interface ClassifyResult {
     triggers: string[];
     reasoning: string;
   };
-  error?: string;
+  message?: string;
 }
 
 interface ObligationsResult {
@@ -64,7 +67,7 @@ interface ObligationsResult {
     missing: string[];
     isFullyCompliant: boolean;
   };
-  error?: string;
+  message?: string;
 }
 
 function tierBadge(
@@ -116,8 +119,9 @@ function compliancePill(ok: boolean, t: Translate) {
   );
 }
 
-export default function GpaiComplianceWizardPage() {
+function GpaiComplianceWizardPageContent() {
   const t = useTranslations("aiAct");
+  const apiErrorMessage = useApiErrorMessage();
   const tCommon = useTranslations("common");
   const { id } = useParams<{ id: string }>();
 
@@ -164,7 +168,7 @@ export default function GpaiComplianceWizardPage() {
           hasMultimodalCapabilities: classify.hasMultimodalCapabilities,
         }),
       });
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const { data } = await res.json();
       setClassifyResult({ status: "done", data });
       // Auto-feed systemic flag into obligations
@@ -172,10 +176,10 @@ export default function GpaiComplianceWizardPage() {
     } catch (e) {
       setClassifyResult({
         status: "error",
-        error: e instanceof Error ? e.message : tCommon("common.error"),
+        message: apiErrorMessage(e, tCommon("common.error")),
       });
     }
-  }, [id, classify, tCommon]);
+  }, [id, classify, tCommon, apiErrorMessage]);
 
   const runObligations = useCallback(async () => {
     setObligationsResult({ status: "running" });
@@ -185,16 +189,16 @@ export default function GpaiComplianceWizardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(obligations),
       });
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const { data } = await res.json();
       setObligationsResult({ status: "done", data });
     } catch (e) {
       setObligationsResult({
         status: "error",
-        error: e instanceof Error ? e.message : tCommon("common.error"),
+        message: apiErrorMessage(e, tCommon("common.error")),
       });
     }
-  }, [id, obligations, tCommon]);
+  }, [id, obligations, tCommon, apiErrorMessage]);
 
   const runAll = async () => {
     await runClassify();
@@ -300,7 +304,10 @@ export default function GpaiComplianceWizardPage() {
                 onChange={(e) =>
                   setClassify({
                     ...classify,
-                    trainingComputeFlops: parseFloat(e.target.value) || 0,
+                    trainingComputeFlops: Math.max(
+                      0,
+                      parseFloat(e.target.value) || 0,
+                    ),
                   })
                 }
                 className="h-8 font-mono"
@@ -342,7 +349,7 @@ export default function GpaiComplianceWizardPage() {
                 onChange={(e) =>
                   setClassify({
                     ...classify,
-                    parametersCount: parseInt(e.target.value) || 0,
+                    parametersCount: Math.max(0, parseInt(e.target.value) || 0),
                   })
                 }
                 className="h-8"
@@ -354,7 +361,15 @@ export default function GpaiComplianceWizardPage() {
             <div className="border-t pt-3 space-y-2">
               <p className="text-sm font-medium">{t("gpaiWizard.reasoning")}</p>
               <p className="text-sm text-muted-foreground">
-                {classifyResult.data.reasoning}
+                {/* [OP-546] The API text is English; the tier is its code. */}
+                {t.has(
+                  `gpaiWizard.reasoningText.${classifyResult.data.tierLevel}`,
+                )
+                  ? t(
+                      `gpaiWizard.reasoningText.${classifyResult.data.tierLevel}`,
+                      { triggers: classifyResult.data.triggers.join(", ") },
+                    )
+                  : classifyResult.data.reasoning}
               </p>
               {classifyResult.data.triggers.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-2">
@@ -370,7 +385,7 @@ export default function GpaiComplianceWizardPage() {
           {classifyResult.status === "error" && (
             <div className="border-t pt-3 text-sm text-red-700 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-              <span>{classifyResult.error}</span>
+              <span>{classifyResult.message}</span>
             </div>
           )}
         </CardContent>
@@ -524,11 +539,20 @@ export default function GpaiComplianceWizardPage() {
           {obligationsResult.status === "error" && (
             <div className="border-t pt-3 text-sm text-red-700 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-              <span>{obligationsResult.error}</span>
+              <span>{obligationsResult.message}</span>
             </div>
           )}
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function GpaiComplianceWizardPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <GpaiComplianceWizardPageContent />
+    </ModuleGate>
   );
 }

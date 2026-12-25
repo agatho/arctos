@@ -1,5 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { db, emailDelivery, emailSuppression } from "@grc/db";
+import { DEFAULT_LOCALE } from "@grc/shared/locales";
 import { eq, like } from "drizzle-orm";
 import { enqueueEmail } from "../../src/enqueue";
 import { MAIL_PRIORITY } from "../../src/priority";
@@ -104,30 +105,58 @@ describe("enqueueEmail", () => {
     expect(row!.failureReason).toBe("suppressed");
   });
 
-  it("defaults the locale to de and accepts en", async () => {
-    const deResult = await enqueueEmail({
-      to: `loc-de-${suffix}@example.com`,
+  // [OP-507] A reserved-domain recipient is closed at enqueue time, so the
+  // caller learns that nothing will be sent instead of reporting "queued".
+  it("records a reserved-domain recipient as skipped by the guard", async () => {
+    const reserved = `vendor-${suffix}@supplier.test`;
+    const result = await enqueueEmail({
+      to: reserved,
+      templateKey: "vendor_dd_clarification",
+      data: {},
+      priority: MAIL_PRIORITY.operational,
+    });
+    expect(result).toMatchObject({
+      enqueued: false,
+      reason: "reserved_domain",
+    });
+
+    const [row] = await db
+      .select()
+      .from(emailDelivery)
+      .where(eq(emailDelivery.toAddress, reserved));
+    expect(row!.status).toBe("skipped");
+    expect(row!.failureReason).toBe("reserved_domain");
+    expect(row!.provider).toBe("guard");
+    await db.delete(emailDelivery).where(eq(emailDelivery.id, row!.id));
+  });
+
+  // [OP-506] The default is the platform locale (English since OP-341); this
+  // test still expected "de" and failed unnoticed because no workflow ran
+  // the mail DB suite.
+  it("defaults the locale to the platform locale and accepts de", async () => {
+    const defaultResult = await enqueueEmail({
+      to: `loc-default-${suffix}@example.com`,
       templateKey: "task_reminder",
       data: {},
       priority: MAIL_PRIORITY.digest,
+    });
+    const [defaultRow] = await db
+      .select()
+      .from(emailDelivery)
+      .where(eq(emailDelivery.id, (defaultResult as { id: string }).id));
+    expect(defaultRow!.locale).toBe(DEFAULT_LOCALE);
+
+    const deResult = await enqueueEmail({
+      to: `loc-${suffix}@example.com`,
+      templateKey: "task_reminder",
+      data: {},
+      priority: MAIL_PRIORITY.digest,
+      locale: "de",
     });
     const [deRow] = await db
       .select()
       .from(emailDelivery)
       .where(eq(emailDelivery.id, (deResult as { id: string }).id));
     expect(deRow!.locale).toBe("de");
-
-    const enResult = await enqueueEmail({
-      to: `loc-${suffix}@example.com`,
-      templateKey: "task_reminder",
-      data: {},
-      priority: MAIL_PRIORITY.digest,
-      locale: "en",
-    });
-    const [enRow] = await db
-      .select()
-      .from(emailDelivery)
-      .where(eq(emailDelivery.id, (enResult as { id: string }).id));
-    expect(enRow!.locale).toBe("en");
   });
 });

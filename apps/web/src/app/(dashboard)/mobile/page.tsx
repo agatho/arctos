@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { enumLabel } from "@/lib/enum-label";
 
 interface DeviceRow {
   id: string;
@@ -48,10 +49,10 @@ interface PushNotifRow {
 export default function MobilePage() {
   const t = useTranslations("mobile");
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen wurden immer
-  // gemeinsam gestellt, daher eine Abfrage mit einem Objekt als Ergebnis.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests were always made together,
+  // hence one query with an object as its result.
   const {
     data,
     isPending: loading,
@@ -245,7 +246,7 @@ export default function MobilePage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-xs">
-                      {notif.category}
+                      {enumLabel(t, "notifications.categories", notif.category)}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
                       {formatDate(notif.createdAt)}

@@ -109,6 +109,7 @@ export const DELETE = withErrorHandler(async function DELETE(
         {
           error:
             "This file is the signed artefact of at least one signature request. Deleting it would leave the signature pointing at a file that no longer exists.",
+          detailCode: "file_signed",
           code: "file_signed",
           versions: affectedVersions.map((v) => v.versionLabel),
         },

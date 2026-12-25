@@ -9,6 +9,7 @@ import { syncSoaEntryToProgramme } from "@grc/db";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { lacksExclusionJustification } from "@/lib/soa-justification";
 
 // POST /api/v1/isms/soa/bulk
 export const POST = withErrorHandler(async function POST(req: Request) {
@@ -26,7 +27,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (parsed.data.entries.length > 100) {
     return Response.json(
-      { error: "Maximum 100 entries per bulk update" },
+      {
+        error: "Maximum 100 entries per bulk update",
+        detailCode: "bulk_limit",
+      },
       { status: 400 },
     );
   }
@@ -51,6 +55,15 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         errors.push({
           catalogEntryId: entry.catalogEntryId,
           error: "SoA entry not found",
+        });
+        continue;
+      }
+
+      // [OP-519] ISO/IEC 27001 6.1.3 d, as in PUT /isms/soa/:id.
+      if (lacksExclusionJustification(existing, entry)) {
+        errors.push({
+          catalogEntryId: entry.catalogEntryId,
+          error: "soa_justification_required",
         });
         continue;
       }

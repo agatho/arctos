@@ -75,9 +75,9 @@ export const GET = withErrorHandler<IdCtx>(async function GET(req, { params }) {
           endpoint: `/api/v1/isms/incidents/${id}/notify-authority`,
           method: "POST",
           purpose:
-            "Record a DSGVO Art. 33 notification to the supervisory authority. Must include reason and authority. The 72h deadline is automatically computed from detected_at.",
+            "Record a GDPR Art. 33 notification to the supervisory authority. Must include reason and authority. The 72h deadline is automatically computed from detected_at.",
           bodyShape: {
-            authority: "<string, e.g. 'Datenschutzbehörde Bayern'>",
+            authority: "<string, e.g. 'State data protection authority'>",
             notifiedAt: "<ISO datetime, defaults to now>",
             reason: "<string, mandatory>",
           },

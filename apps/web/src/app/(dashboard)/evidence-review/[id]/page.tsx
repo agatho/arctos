@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -17,11 +18,12 @@ import type {
 
 export default function EvidenceReviewDetailPage() {
   const t = useTranslations("evidenceReview");
+  const label = useEnumLabel();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die drei Abrufe wurden immer
-  // zusammen ausgelöst und zusammen verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The three fetches were always triggered
+  // together and used together — one query, one object.
   const { data: pageData, isPending: loading } = useQuery<{
     job: EvidenceReviewJob | null;
     results: EvidenceReviewResult[];
@@ -86,7 +88,14 @@ export default function EvidenceReviewDetailPage() {
                 className="flex items-center justify-between p-3 border rounded"
               >
                 <div>
-                  <p className="font-medium text-sm">{r.artifactName}</p>
+                  {/* [OP-495] the reviewed evidence, with its download or reference */}
+                  <Link
+                    href={`/controls/evidence/${r.evidenceId}`}
+                    className="font-medium text-sm text-blue-700 hover:underline"
+                    title={t("openEvidence")}
+                  >
+                    {r.artifactName}
+                  </Link>
                   <p className="text-xs text-muted-foreground">
                     {t("confidence")}: {Number(r.confidenceScore).toFixed(0)}%
                   </p>
@@ -118,7 +127,7 @@ export default function EvidenceReviewDetailPage() {
                 <div key={g.id} className="p-3 border rounded">
                   <div className="flex items-center justify-between">
                     <p className="font-medium text-sm">{g.title}</p>
-                    <Badge>{g.severity}</Badge>
+                    <Badge>{label("severity", g.severity)}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
                     {g.description}

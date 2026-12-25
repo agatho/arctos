@@ -22,6 +22,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { safeExternalHref } from "@grc/ui";
+import { useEnumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse, apiErrorFromBody } from "@/lib/api-client";
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -48,35 +51,36 @@ interface SsoConfigData {
 
 type TabKey = "saml" | "oidc";
 
+// [OP-496] Labels come from the shared `roles` catalogue.
 const ROLES = [
-  { value: "viewer", label: "Viewer" },
-  { value: "admin", label: "Admin" },
-  { value: "risk_manager", label: "Risk Manager" },
-  { value: "control_owner", label: "Control Owner" },
-  { value: "auditor", label: "Auditor" },
-  { value: "dpo", label: "DPO" },
-  { value: "process_owner", label: "Process Owner" },
+  "viewer",
+  "admin",
+  "risk_manager",
+  "control_owner",
+  "auditor",
+  "dpo",
+  "process_owner",
 ];
 
-// [OP-245 · Gestalt A] Die Seite rief ihren Abruf in einem Effekt und schrieb
-// das Ergebnis ueber `setConfig` und `populateForm` in vierzehn Formularfelder
-// zurueck (`react-hooks/set-state-in-effect`); `populateForm` stand dabei
-// unterhalb seiner ersten Verwendung (`react-hooks/immutability`). Der Abruf
-// liegt jetzt in `@tanstack/react-query`. Das Formular ist — wie in Welle 7b
-// bei `processes/[id]/ropa` — eine eigene Komponente, die mit dem geladenen
-// Stand EINGEHAENGT wird: der Serverstand ist die SAAT des Formulars, React
-// setzt die Anfangswerte beim Einhaengen, ein spiegelnder Effekt entfaellt.
-// Die Rueckmeldungen (`error`/`success`) bleiben auf der Seite, damit das
-// Neu-Einhaengen nach dem Speichern die Erfolgsmeldung nicht loescht.
+// [OP-245 · Shape A] The page made its fetch in an effect and wrote the
+// result back via `setConfig` and `populateForm` into fourteen form fields
+// (`react-hooks/set-state-in-effect`); `populateForm` was located
+// below its first use (`react-hooks/immutability`). The fetch
+// now lives in `@tanstack/react-query`. The form is — as in Wave 7b
+// for `processes/[id]/ropa` — a component of its own that is MOUNTED with the
+// loaded state: the server state is the SEED of the form, React
+// sets the initial values on mount, a mirroring effect is no longer needed.
+// The feedback messages (`error`/`success`) stay on the page, so that
+// remounting after saving does not erase the success message.
 export default function SsoConfigPage() {
   const t = useTranslations("identity");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Wie vorher wird die Antwort unabhaengig vom Status gelesen; ohne `data`
-  // gibt es noch keine Konfiguration (`null` → das Formular speichert per POST).
-  // Ein Netz- oder Parsefehler landet im Fehlerzustand der Abfrage und wird
-  // unten als `loadError` gezeigt.
+  // As before, the response is read regardless of the status; without `data`
+  // there is no configuration yet (`null` → the form saves via POST).
+  // A network or parse error ends up in the query's error state and is
+  // shown below as `loadError`.
   const {
     data: config = null,
     isPending: loading,
@@ -91,9 +95,9 @@ export default function SsoConfigPage() {
     },
   });
 
-  // Der Schluessel wird NUR ueber `fetchConfig()` erhoeht — seit OP-249 nur
-  // noch nach dem Speichern, nicht mehr beim Umschalten von „aktiv" (siehe
-  // `handleToggleActive`). Ein Hintergrundabruf laesst die Eingaben stehen.
+  // The key is incremented ONLY via `fetchConfig()` — since OP-249 only
+  // after saving, no longer when toggling "active" (see
+  // `handleToggleActive`). A background fetch leaves the inputs in place.
   const [seedVersion, setSeedVersion] = useState(0);
   const fetchConfig = useCallback(async () => {
     await refetch();
@@ -137,20 +141,22 @@ function SsoConfigForm({
   fetchConfig: () => Promise<void>;
 }) {
   const t = useTranslations("identity");
+  const apiErrorMessage = useApiErrorMessage();
+  const label = useEnumLabel();
   const [activeTab, setActiveTab] = useState<TabKey>(
     config?.provider ?? "saml",
   );
   const [saving, setSaving] = useState(false);
   const [showEnforceDialog, setShowEnforceDialog] = useState(false);
 
-  // [OP-249] Bewusste Verhaltensaenderung: der „aktiv"-Schalter fuehrt einen
-  // EIGENEN Zustand und laedt das Formular nicht mehr neu. Bis hierher rief
-  // `handleToggleActive` `fetchConfig()`, was den `seedVersion`-Schluessel der
-  // Seite erhoehte und diese Komponente neu einhaengte — dabei wurde jedes
-  // Feld aus dem Serverstand neu gesaet und alles, was der Administrator noch
-  // nicht gespeichert hatte, ging verloren. Umschalten aendert jetzt nur den
-  // aktiven Zustand; alle uebrigen Eingaben bleiben unangetastet. Ein echtes
-  // Neuladen der Seite (und das Speichern) saet weiterhin vom Server.
+  // [OP-249] Deliberate change of behaviour: the "active" switch keeps its
+  // OWN state and no longer reloads the form. Until now
+  // `handleToggleActive` called `fetchConfig()`, which incremented the page's
+  // `seedVersion` key and remounted this component — in the process every
+  // field was reseeded from the server state and everything the administrator
+  // had not yet saved was lost. Toggling now only changes the
+  // active state; all other inputs stay untouched. A real
+  // reload of the page (and saving) still seeds from the server.
   const [isActive, setIsActive] = useState(config?.isActive ?? false);
 
   // Form state — seeded from `config` exactly as `populateForm` did.
@@ -171,7 +177,7 @@ function SsoConfigForm({
   const [samlCertificate, setSamlCertificate] = useState(
     config?.samlCertificate ?? "",
   );
-  // OIDC — das Secret wird wie bisher nie in das Feld zurueckgespielt.
+  // OIDC — as before, the secret is never played back into the field.
   const [oidcDiscoveryUrl, setOidcDiscoveryUrl] = useState(
     config?.oidcDiscoveryUrl ?? "",
   );
@@ -200,13 +206,13 @@ function SsoConfigForm({
         body: JSON.stringify({ metadataUrl: samlMetadataUrl }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      if (!res.ok) throw apiErrorFromBody(res.status, json);
       setSamlEntityId(json.data.entityId);
       setSamlSsoUrl(json.data.ssoUrl);
       setSamlCertificate(json.data.certificate);
       setSuccess(t("metadataLoaded"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("metadataError"));
+      setError(apiErrorMessage(err, t("metadataError")));
     }
   }
 
@@ -220,10 +226,10 @@ function SsoConfigForm({
         body: JSON.stringify({ discoveryUrl: oidcDiscoveryUrl }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      if (!res.ok) throw apiErrorFromBody(res.status, json);
       setSuccess(t("discoverySuccess"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("discoveryError"));
+      setError(apiErrorMessage(err, t("discoveryError")));
     }
   }
 
@@ -267,11 +273,11 @@ function SsoConfigForm({
         body: JSON.stringify(payload),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      if (!res.ok) throw apiErrorFromBody(res.status, json);
       setSuccess(t("saveSuccess"));
       fetchConfig();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("saveError"));
+      setError(apiErrorMessage(err, t("saveError")));
     } finally {
       setSaving(false);
     }
@@ -286,7 +292,7 @@ function SsoConfigForm({
         body: JSON.stringify({ provider: activeTab }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      if (!res.ok) throw apiErrorFromBody(res.status, json);
       // [ARCTOS-FULL-2026-08-31 / WP12 · S12-12] `window.open()` executes a
       // `javascript:` target in the OPENER's origin. `redirectUrl` derives
       // from the IdP login URL that an org admin configures, so one admin
@@ -297,7 +303,7 @@ function SsoConfigForm({
       if (!target) throw new Error(t("testError"));
       window.open(target, "sso-test", "width=600,height=700");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("testError"));
+      setError(apiErrorMessage(err, t("testError")));
     }
   }
 
@@ -309,17 +315,14 @@ function SsoConfigForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: newActive }),
       });
-      if (!res.ok) {
-        const json = await res.json();
-        throw new Error(json.error);
-      }
-      // [OP-249] Vorher stand hier `fetchConfig()`, das die Komponente neu
-      // einhaengte und damit ungespeicherte Eingaben verwarf. Der Schalter
-      // uebernimmt jetzt nur seinen eigenen Zustand — persistiert ist er durch
-      // das PUT oben bereits.
+      if (!res.ok) throw await apiErrorFromResponse(res);
+      // [OP-249] Previously this read `fetchConfig()`, which remounted the
+      // component and thereby discarded unsaved inputs. The switch
+      // now only takes over its own state — it has already been persisted by
+      // the PUT above.
       setIsActive(newActive);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("toggleError"));
+      setError(apiErrorMessage(err, t("toggleError")));
     }
   }
 
@@ -561,8 +564,8 @@ function SsoConfigForm({
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               >
                 {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
+                  <option key={r} value={r}>
+                    {label("role", r)}
                   </option>
                 ))}
               </select>
@@ -599,8 +602,8 @@ function SsoConfigForm({
                     className="rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
                     {ROLES.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
+                      <option key={r} value={r}>
+                        {label("role", r)}
                       </option>
                     ))}
                   </select>

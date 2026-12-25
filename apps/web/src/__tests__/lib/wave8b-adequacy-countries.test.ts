@@ -1,47 +1,47 @@
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 8b · OP-201]
+ * [ARCTOS-FULL-2026-08-31 / Wave 8b · OP-201]
  *
- * Welle 6a hat die zweite Kopie von `ADEQUACY_COUNTRIES` gefunden und
- * entfernt (verdeckt, nie erreicht, und mit dem Nicht-ISO-Code "UK" auch noch
- * falsch). Der Kommentar an der Fundstelle
- * (`packages/shared/src/types/eam-advanced.ts`) hat dabei eine DRITTE Kopie
- * benannt und ausdruecklich nicht angefasst: inline in
+ * Wave 6a found and removed the second copy of `ADEQUACY_COUNTRIES`
+ * (shadowed, never reached, and also wrong with the non-ISO code "UK"). The
+ * comment at that location
+ * (`packages/shared/src/types/eam-advanced.ts`) named a THIRD copy
+ * and explicitly left it untouched: inline in
  * `apps/web/src/app/api/v1/tprm/sub-processors/route.ts`.
  *
- * Nachgemessen am 2026-09-09 gegen `66de0a95`:
+ * Re-measured on 2026-09-09 against `66de0a95`:
  *
  *   shared (15): AD AR CA CH FO GB GG IL IM JE JP KR NZ US UY
  *   route  (14): AD AR CA CH FO GB GG IL IM JE JP KR NZ    UY
- *   Unterschied: US
+ *   Difference: US
  *
- * Die RICHTIGE Liste ist die in `packages/shared`. Sie ist deckungsgleich mit
- * den Angemessenheitsbeschluessen der Kommission nach Art. 45 DSGVO, die in
- * Kraft sind — Andorra, Argentinien, Kanada (kommerzieller Bereich),
- * Faeroeer, Guernsey, Isle of Man, Israel, Japan, Jersey, Neuseeland,
- * Republik Korea, Schweiz, Vereinigtes Koenigreich, Uruguay und die USA
- * (EU-US Data Privacy Framework, 10.07.2023). Die Liste in der Route ist
- * dieselbe MINUS der USA, also der Stand vor Juli 2023.
+ * The CORRECT list is the one in `packages/shared`. It matches exactly
+ * the Commission's adequacy decisions under Art. 45 GDPR that are in
+ * force — Andorra, Argentina, Canada (commercial sector),
+ * Faroe Islands, Guernsey, Isle of Man, Israel, Japan, Jersey, New Zealand,
+ * Republic of Korea, Switzerland, United Kingdom, Uruguay and the USA
+ * (EU-US Data Privacy Framework, 10.07.2023). The list in the route is
+ * the same MINUS the USA, i.e. the state before July 2023.
  *
- * Die Folge ist kein Schoenheitsfehler: `route.ts` schreibt aus dieser Liste
- * `isEuAdequate` und `requiresTia` in `vendor_sub_processor`. Ein
- * Unterauftragsverarbeiter mit `hostingCountry = "US"` bekommt dort
- * `isAdequateCountry: false` und `requiresTia: true` — waehrend
- * `assessTransferRisk("US")` aus demselben Repository „hasAdequacy: true"
- * antwortet. DERSELBE Sachverhalt, ZWEI Antworten, je nachdem welchen Weg
- * der Nutzer nimmt.
+ * The consequence is not cosmetic: `route.ts` writes `isEuAdequate` and
+ * `requiresTia` into `vendor_sub_processor` from this list. A
+ * sub-processor with `hostingCountry = "US"` gets
+ * `isAdequateCountry: false` and `requiresTia: true` there — while
+ * `assessTransferRisk("US")` from the same repository answers
+ * "hasAdequacy: true". THE SAME facts, TWO answers, depending on which path
+ * the user takes.
  *
- * BEHOBEN am 2026-09-09 (Welle 8c). Die Route traegt keine eigenen Listen
- * mehr; sie importiert `ADEQUACY_COUNTRIES` und `EU_EEA_COUNTRIES` aus
- * `@grc/shared` — derselben Stelle, aus der sie ihr Schema ohnehin schon
- * bezieht. `EU_EEA_COUNTRIES` ist dafuer neben die Angemessenheitsliste nach
- * `dpms-tia.ts` gewandert: beide beantworten dieselbe Frage und muessen
- * zusammen gepflegt werden.
+ * FIXED on 2026-09-09 (Wave 8c). The route no longer carries its own lists;
+ * it imports `ADEQUACY_COUNTRIES` and `EU_EEA_COUNTRIES` from
+ * `@grc/shared` — the same place from which it already takes its schema
+ * anyway. For this, `EU_EEA_COUNTRIES` moved next to the adequacy list in
+ * `dpms-tia.ts`: both answer the same question and have to be
+ * maintained together.
  *
- * Dieser Test hat vorher den UNBEHOBENEN Zustand festgeschrieben (zwei
- * Deklarationen, Unterschied genau {US}). Er sichert jetzt das Gegenteil:
- * genau EINE Deklaration im ganzen Repository, vollstaendig nach Art. 45
- * DSGVO. Damit faellt er, sobald jemand wieder eine Kopie anlegt — und
- * gemessen faellt er auch gegen `66de0a95`, wo es zwei waren.
+ * This test previously pinned the UNFIXED state (two
+ * declarations, difference exactly {US}). It now guards the opposite:
+ * exactly ONE declaration in the whole repository, complete per Art. 45
+ * GDPR. It thus fails as soon as someone creates a copy again — and
+ * measured, it also fails against `66de0a95`, where there were two.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -49,29 +49,29 @@ import path from "node:path";
 
 const REPO = path.join(__dirname, "../../../../..");
 
-/** Die Angemessenheitsbeschluesse nach Art. 45 DSGVO, die in Kraft sind. */
+/** The adequacy decisions under Art. 45 GDPR that are in force. */
 const ADEQUACY_ART_45 = [
   "AD", // Andorra
-  "AR", // Argentinien
-  "CA", // Kanada (kommerzieller Bereich)
-  "CH", // Schweiz
-  "FO", // Faeroeer
-  "GB", // Vereinigtes Koenigreich
+  "AR", // Argentina
+  "CA", // Canada (commercial sector)
+  "CH", // Switzerland
+  "FO", // Faroe Islands
+  "GB", // United Kingdom
   "GG", // Guernsey
   "IL", // Israel
   "IM", // Isle of Man
   "JE", // Jersey
-  "JP", // Japan (privater Sektor)
-  "KR", // Republik Korea
-  "NZ", // Neuseeland
+  "JP", // Japan (private sector)
+  "KR", // Republic of Korea
+  "NZ", // New Zealand
   "US", // USA (EU-US Data Privacy Framework, 10.07.2023)
   "UY", // Uruguay
 ];
 
-const KANON = "packages/shared/src/state-machines/dpms-tia.ts";
+const CANONICAL = "packages/shared/src/state-machines/dpms-tia.ts";
 const TPRM_ROUTE = "apps/web/src/app/api/v1/tprm/sub-processors/route.ts";
 
-const SUCHRAEUME = [
+const SEARCH_ROOTS = [
   "apps/web/src",
   "apps/worker/src",
   "packages/shared/src",
@@ -80,49 +80,49 @@ const SUCHRAEUME = [
   "packages/ai/src",
 ];
 
-function quelldateien(dir: string, acc: string[] = []): string[] {
+function sourceFiles(dir: string, acc: string[] = []): string[] {
   if (!existsSync(dir)) return acc;
-  for (const eintrag of readdirSync(dir)) {
-    const p = path.join(dir, eintrag);
-    if (statSync(p).isDirectory()) quelldateien(p, acc);
+  for (const entry of readdirSync(dir)) {
+    const p = path.join(dir, entry);
+    if (statSync(p).isDirectory()) sourceFiles(p, acc);
     else if (/\.tsx?$/.test(p)) acc.push(p);
   }
   return acc;
 }
 
-function alleFundstellen(): string[] {
-  const treffer: string[] = [];
-  for (const raum of SUCHRAEUME) {
-    for (const f of quelldateien(path.join(REPO, raum))) {
+function allOccurrences(): string[] {
+  const hits: string[] = [];
+  for (const root of SEARCH_ROOTS) {
+    for (const f of sourceFiles(path.join(REPO, root))) {
       if (/\bADEQUACY_COUNTRIES\s*=/.test(readFileSync(f, "utf8")))
-        treffer.push(path.relative(REPO, f).split(path.sep).join("/"));
+        hits.push(path.relative(REPO, f).split(path.sep).join("/"));
     }
   }
-  return treffer.sort();
+  return hits.sort();
 }
 
-function codesAus(rel: string, name = "ADEQUACY_COUNTRIES"): string[] {
+function codesFrom(rel: string, name = "ADEQUACY_COUNTRIES"): string[] {
   const src = readFileSync(path.join(REPO, rel), "utf8");
   const m = src.match(
     new RegExp(`${name}\\s*=\\s*(?:new Set\\()?\\[([\\s\\S]*?)\\]`),
   );
-  if (!m) throw new Error(`keine Liste ${name} in ${rel}`);
+  if (!m) throw new Error(`no list ${name} in ${rel}`);
   return [...m[1].matchAll(/"([A-Z]{2})"/g)].map((x) => x[1]).sort();
 }
 
-describe("Welle 8b — OP-201: die Angemessenheitsliste", () => {
-  it("die kanonische Liste ist die DSGVO-Liste, vollstaendig", () => {
-    expect(codesAus(KANON)).toEqual([...ADEQUACY_ART_45].sort());
+describe("Wave 8b — OP-201: the adequacy list", () => {
+  it("the canonical list is the GDPR list, complete", () => {
+    expect(codesFrom(CANONICAL)).toEqual([...ADEQUACY_ART_45].sort());
   });
 
-  it("wird im ganzen Repository genau EINMAL deklariert", () => {
-    // Gegen 66de0a95 waren es zwei. Legt jemand wieder eine Kopie an — inline
-    // in einer Route, in einem Paket, egal wo —, faellt dieser Fall. Genau so
-    // ist die abweichende dritte Fassung ueberhaupt entstanden.
-    expect(alleFundstellen()).toEqual([KANON]);
+  it("is declared exactly ONCE in the whole repository", () => {
+    // Against 66de0a95 there were two. If someone creates a copy again — inline
+    // in a route, in a package, wherever — this case fails. That is exactly
+    // how the diverging third version came about in the first place.
+    expect(allOccurrences()).toEqual([CANONICAL]);
   });
 
-  it("die TPRM-Route fuehrt keine eigenen Listen mehr, sondern importiert sie", () => {
+  it("the TPRM route no longer keeps its own lists but imports them", () => {
     const src = readFileSync(path.join(REPO, TPRM_ROUTE), "utf8");
     expect(src).not.toMatch(/ADEQUACY_COUNTRIES\s*=/);
     expect(src).not.toMatch(/EU_EEA_COUNTRIES\s*=/);
@@ -134,18 +134,18 @@ describe("Welle 8b — OP-201: die Angemessenheitsliste", () => {
     );
   });
 
-  it("die USA stehen in der Liste, die die Route jetzt benutzt", () => {
-    // Der eigentliche Befund, und die Zusicherung, die ihn nicht
-    // wiederkommen laesst: die abweichende Fassung war die Liste vor dem
-    // EU-US Data Privacy Framework vom 10.07.2023.
-    expect(codesAus(KANON)).toContain("US");
+  it("the USA are in the list the route now uses", () => {
+    // The actual finding, and the assurance that keeps it from
+    // coming back: the diverging version was the list before the
+    // EU-US Data Privacy Framework of 10.07.2023.
+    expect(codesFrom(CANONICAL)).toContain("US");
   });
 
-  it("alle Codes sind ISO 3166-1 alpha-2", () => {
-    // Welle 6a hat die verdeckte Kopie an "UK" erkannt — kein ISO-Code, und
-    // deshalb von keinem Laendercode aus der Datenbank je getroffen.
-    for (const rel of alleFundstellen())
-      for (const c of codesAus(rel)) expect(c).toMatch(/^[A-Z]{2}$/);
-    expect(codesAus(KANON)).not.toContain("UK");
+  it("all codes are ISO 3166-1 alpha-2", () => {
+    // Wave 6a recognised the shadowed copy by "UK" — not an ISO code, and
+    // therefore never matched by any country code from the database.
+    for (const rel of allOccurrences())
+      for (const c of codesFrom(rel)) expect(c).toMatch(/^[A-Z]{2}$/);
+    expect(codesFrom(CANONICAL)).not.toContain("UK");
   });
 });

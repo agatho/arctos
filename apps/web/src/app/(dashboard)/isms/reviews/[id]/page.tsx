@@ -1,19 +1,20 @@
 "use client";
 
-// Management-Review-Cockpit (ISO 27001 Kap. 9.3)
+// Management review cockpit (ISO 27001 clause 9.3)
 //
 // Tabs:
-//   cockpit  — aggregierte 9.3.2-Inputs (a–h) mit „Als Review-Punkt
-//              übernehmen" je Kategorie
-//   protocol — strukturierte Review-Punkte (Kategorie, Feststellung,
-//              Beschluss, optionale Maßnahme → work_item)
-//   inputs/decisions/actions/minutes — Bestand (Freitext-Felder, legacy jsonb)
+//   cockpit  — aggregated 9.3.2 inputs (a–h) with "Adopt as review item"
+//              per category
+//   protocol — structured review items (category, observation,
+//              decision, optional action → work_item)
+//   inputs/decisions/actions/minutes — legacy (free-text fields, legacy jsonb)
 //
-// Statusfluss: planned → in_progress → completed. Bei completed ist das
-// Review read-only (Server erzwingt 422 auf Item-Mutationen).
+// Status flow: planned → in_progress → completed. Once completed, the
+// review is read-only (the server enforces 422 on item mutations).
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import {
   Loader2,
@@ -30,11 +31,17 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useDateFormat } from "@/lib/format-date";
+import {
+  cockpitValueLabel,
+  cockpitValueSummary,
+} from "@/lib/management-review/cockpit-labels";
 import type {
   ManagementReview,
   ManagementReviewItem,
   ReviewStatus,
 } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ─── Dashboard payload types (GET /dashboard) ────────────────────
 
@@ -190,6 +197,7 @@ type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export default function ReviewDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <ReviewDetailInner />
     </ModuleGate>
   );
@@ -198,6 +206,7 @@ export default function ReviewDetailPage() {
 function ReviewDetailInner() {
   const t = useTranslations("ismsAssessment");
   const tmr = useTranslations("managementReview");
+  const { formatDate, formatDay, locale } = useDateFormat();
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -363,19 +372,19 @@ function ReviewDetailInner() {
                 {t(`review.statuses.${review.status}`)}
               </Badge>
               <span className="text-sm text-gray-500">
-                {t("review.date")}: {review.reviewDate}
+                {t("review.date")}: {formatDay(review.reviewDate)}
               </span>
               {review.completedAt && (
                 <span className="text-sm text-gray-500">
                   {tmr("statusFlow.completedAt")}:{" "}
-                  {new Date(review.completedAt).toLocaleDateString()}
+                  {formatDate(review.completedAt)}
                 </span>
               )}
             </div>
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <a href={`/api/v1/isms/reviews/${id}/export/pdf`}>
+          <a href={`/api/v1/isms/reviews/${id}/export/pdf?lang=${locale}`}>
             <Button variant="outline" size="sm">
               <FileDown size={14} className="mr-1" /> {tmr("exportPdf")}
             </Button>
@@ -784,12 +793,6 @@ function CompactList({
   );
 }
 
-function statusSummary(byStatus: Record<string, number>): string {
-  return Object.entries(byStatus)
-    .map(([k, v]) => `${k}: ${v}`)
-    .join(", ");
-}
-
 function CockpitTab({
   tmr,
   dashboard,
@@ -805,6 +808,7 @@ function CockpitTab({
   adoptedKeys: Set<string>;
   onAdopt: (key: string, category: ItemCategory, content: string) => void;
 }) {
+  const { formatDay } = useDateFormat();
   if (dashboardError) {
     return (
       <p className="text-center text-sm text-gray-400 py-8">
@@ -834,7 +838,8 @@ function CockpitTab({
   return (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        {tmr("cockpit.period")}: {d.period.from} — {d.period.to} (
+        {tmr("cockpit.period")}: {formatDay(d.period.from)} —{" "}
+        {formatDay(d.period.to)} (
         {tmr(`cockpit.periodSource.${d.period.source}`)})
       </p>
 
@@ -847,13 +852,13 @@ function CockpitTab({
           adoptKey="previousActions"
           adoptContent={
             prev.review
-              ? `${tmr("cockpit.sections.previousActions.title")} (${prev.review.title}, ${prev.review.reviewDate}): ` +
+              ? `${tmr("cockpit.sections.previousActions.title")} (${prev.review.title}, ${formatDay(prev.review.reviewDate)}): ` +
                 `${tmr("cockpit.sections.previousActions.openCount")}: ${prevOpen}, ` +
                 `${tmr("cockpit.sections.previousActions.doneCount")}: ${prevDone}. ` +
                 prev.items
                   .map(
                     (i) =>
-                      `${i.actionElementId ?? ""} ${i.actionName ?? ""} [${i.actionStatus ?? "?"}]`,
+                      `${i.actionElementId ?? ""} ${i.actionName ?? ""} [${cockpitValueLabel(tmr, "actionStatus", i.actionStatus)}]`,
                   )
                   .join("; ")
               : tmr("cockpit.sections.previousActions.none")
@@ -882,14 +887,16 @@ function CockpitTab({
               rows={prev.items.map((i) => ({
                 key: i.id,
                 left: `${i.actionElementId ?? ""} ${i.actionName ?? i.content}`,
-                right: i.actionStatus ?? undefined,
+                right: i.actionStatus
+                  ? cockpitValueLabel(tmr, "actionStatus", i.actionStatus)
+                  : undefined,
               }))}
             />
           )}
           {prev.review && (
             <p className="text-xs text-gray-400">
               {tmr("cockpit.sections.previousActions.sourceReview")}:{" "}
-              {prev.review.title} ({prev.review.reviewDate})
+              {prev.review.title} ({formatDay(prev.review.reviewDate)})
             </p>
           )}
         </CockpitCard>
@@ -902,7 +909,7 @@ function CockpitTab({
           adoptKey="risks"
           adoptContent={
             `${tmr("cockpit.sections.risks.title")}: ` +
-            `${tmr("cockpit.sections.risks.open")}: ${openRisks} (${statusSummary(d.risks.byStatus)}); ` +
+            `${tmr("cockpit.sections.risks.open")}: ${openRisks} (${cockpitValueSummary(tmr, "riskStatus", d.risks.byStatus)}); ` +
             `${tmr("cockpit.sections.risks.newInPeriod")}: ${d.risks.newInPeriod}; ` +
             `${tmr("cockpit.sections.risks.closedInPeriod")}: ${d.risks.closedInPeriod}; ` +
             `${tmr("cockpit.sections.risks.acceptances")}: ${d.risks.acceptances.activeCount}`
@@ -943,7 +950,7 @@ function CockpitTab({
                   key: a.id,
                   left: a.riskTitle ?? a.riskId,
                   right: a.validUntil
-                    ? `${tmr("cockpit.sections.risks.validUntil")} ${a.validUntil}`
+                    ? `${tmr("cockpit.sections.risks.validUntil")} ${formatDay(a.validUntil)}`
                     : undefined,
                 }))}
               />
@@ -986,7 +993,7 @@ function CockpitTab({
               key: f.id,
               left: f.title,
               right: f.remediationDueDate
-                ? `${tmr("cockpit.sections.findings.dueSince")} ${f.remediationDueDate}`
+                ? `${tmr("cockpit.sections.findings.dueSince")} ${formatDay(f.remediationDueDate)}`
                 : undefined,
             }))}
           />
@@ -1004,7 +1011,7 @@ function CockpitTab({
             d.audits.completedInPeriod
               .map(
                 (a) =>
-                  `${a.title} (${tmr("cockpit.sections.audits.conclusion")}: ${a.conclusion ?? "—"}, ${tmr("cockpit.sections.audits.findings")}: ${a.findingCount ?? 0})`,
+                  `${a.title} (${tmr("cockpit.sections.audits.conclusion")}: ${cockpitValueLabel(tmr, "auditConclusion", a.conclusion)}, ${tmr("cockpit.sections.audits.findings")}: ${a.findingCount ?? 0})`,
               )
               .join("; ")
           }
@@ -1019,7 +1026,9 @@ function CockpitTab({
             rows={d.audits.completedInPeriod.map((a) => ({
               key: a.id,
               left: a.title,
-              right: `${a.conclusion ?? "—"} · ${a.actualEnd ?? ""}`,
+              right: a.actualEnd
+                ? `${cockpitValueLabel(tmr, "auditConclusion", a.conclusion)} · ${formatDay(a.actualEnd)}`
+                : cockpitValueLabel(tmr, "auditConclusion", a.conclusion),
             }))}
           />
         </CockpitCard>
@@ -1033,7 +1042,7 @@ function CockpitTab({
           adoptContent={
             `${tmr("cockpit.sections.controlEffectiveness.title")}: ` +
             `${tmr("cockpit.sections.controlEffectiveness.testedInPeriod")}: ${d.controlEffectiveness.testedInPeriod} ` +
-            `(${statusSummary(d.controlEffectiveness.byToeResult)})`
+            `(${cockpitValueSummary(tmr, "toeResult", d.controlEffectiveness.byToeResult)})`
           }
           kpis={[
             {
@@ -1066,7 +1075,7 @@ function CockpitTab({
           adoptContent={
             `${tmr("cockpit.sections.incidents.title")}: ` +
             `${tmr("cockpit.sections.incidents.totalInPeriod")}: ${d.incidents.totalInPeriod} ` +
-            `(${tmr("cockpit.sections.incidents.bySeverity")}: ${statusSummary(d.incidents.bySeverity)})`
+            `(${tmr("cockpit.sections.incidents.bySeverity")}: ${cockpitValueSummary(tmr, "incidentSeverity", d.incidents.bySeverity)})`
           }
           kpis={[
             {
@@ -1074,7 +1083,7 @@ function CockpitTab({
               value: d.incidents.totalInPeriod,
             },
             ...Object.entries(d.incidents.bySeverity).map(([sev, n]) => ({
-              label: sev,
+              label: cockpitValueLabel(tmr, "incidentSeverity", sev),
               value: n,
             })),
           ]}
@@ -1083,7 +1092,7 @@ function CockpitTab({
             rows={d.incidents.recent.map((i) => ({
               key: i.id,
               left: `${i.elementId} ${i.title}`,
-              right: `${i.severity} · ${i.status}`,
+              right: `${cockpitValueLabel(tmr, "incidentSeverity", i.severity)} · ${cockpitValueLabel(tmr, "incidentStatus", i.status)}`,
             }))}
           />
         </CockpitCard>
@@ -1113,7 +1122,7 @@ function CockpitTab({
               key: doc.id,
               left: doc.title,
               right: doc.reviewDate
-                ? `${tmr("cockpit.sections.documents.reviewDue")} ${doc.reviewDate.slice(0, 10)}`
+                ? `${tmr("cockpit.sections.documents.reviewDue")} ${formatDay(doc.reviewDate.slice(0, 10))}`
                 : undefined,
             }))}
           />
@@ -1127,7 +1136,7 @@ function CockpitTab({
           adoptKey="kpis"
           adoptContent={
             `${tmr("cockpit.sections.kpis.title")}: ` +
-            `${tmr("cockpit.sections.kpis.byAlert")}: ${statusSummary(d.kpis.byAlertStatus)}` +
+            `${tmr("cockpit.sections.kpis.byAlert")}: ${cockpitValueSummary(tmr, "kriAlert", d.kpis.byAlertStatus)}` +
             (d.kpis.red.length > 0
               ? `. ${tmr("cockpit.sections.kpis.red")}: ${d.kpis.red.map((k) => k.name).join("; ")}`
               : "")
@@ -1292,6 +1301,7 @@ function ProtocolItemRow({
   reviewId: string;
   onChanged: () => void;
 }) {
+  const tWorkItems = useTranslations("workItems");
   const [category, setCategory] = useState(item.category);
   const [content, setContent] = useState(item.content);
   const [decision, setDecision] = useState(item.decision ?? "");
@@ -1437,7 +1447,7 @@ function ProtocolItemRow({
             <span>{item.actionName}</span>
             {item.actionStatus && (
               <Badge variant="outline" className="bg-blue-50 text-blue-800">
-                {item.actionStatus}
+                {enumLabel(tWorkItems, "statuses", item.actionStatus)}
               </Badge>
             )}
           </div>

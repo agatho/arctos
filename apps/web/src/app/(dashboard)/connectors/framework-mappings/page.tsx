@@ -8,6 +8,7 @@ import { Layers, Loader2, RefreshCcw, Search, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface FrameworkScore {
   framework: string;
@@ -32,10 +33,11 @@ interface FrameworkDashboard {
 export default function FrameworkMappingsPage() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("connectors");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null`.
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as
+  // before.
   const {
     data: dashboard = null,
     isPending: loading,
@@ -214,7 +216,7 @@ export default function FrameworkMappingsPage() {
                       variant="outline"
                       className="text-[10px] bg-red-50 text-red-700 border-red-200"
                     >
-                      {gap.status}
+                      {label("status", gap.status)}
                     </Badge>
                   </div>
                 ))}

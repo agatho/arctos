@@ -1,10 +1,10 @@
 // DPMS Overhaul: AI prompt builders for ROPA + DPIA drafting.
 //
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Beide Builder gaben
-// `JSON.stringify(args)` roh weiter — auf genau den beiden Pfaden, die
-// `containsPersonalData: true` setzen. Jetzt Datenumschlag; zusätzlich
-// weist der Systemtext das Modell an, keine personenbezogenen Angaben aus
-// dem Umschlag in die Ausgabe zu kopieren (Datenminimierung, S05-23).
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Both builders passed
+// `JSON.stringify(args)` on raw — on exactly the two paths that set
+// `containsPersonalData: true`. Now a data envelope; in addition, the
+// system text instructs the model not to copy any personal data from the
+// envelope into the output (data minimisation, S05-23).
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 

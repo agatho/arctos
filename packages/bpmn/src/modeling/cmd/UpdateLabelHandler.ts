@@ -1,30 +1,29 @@
 /**
- * `element.updateLabel` — Beschriftung ändern (Auftrag Punkt 7).
+ * `element.updateLabel` — change a label (brief, item 7).
  *
- * Getrennt von `updateProperties`, weil die Beschriftung mehr ist als eine
- * Eigenschaft: sie entscheidet, ob es ein **externes Beschriftungs-Shape**
- * gibt. Der Handler schreibt den Text, das `postExecute` legt das Shape an
- * oder entfernt es — als eigenes Kommando, damit ein `undo` beides zusammen
- * zurücknimmt.
+ * Separate from `updateProperties`, because the label is more than a
+ * property: it decides whether there is an **external label shape**. The
+ * handler writes the text, the `postExecute` creates or removes the shape —
+ * as a command of its own, so that an `undo` reverts both together.
  *
- * Welches Feld den Text trägt, hängt am Typ: `bpmn:TextAnnotation` benutzt
- * `text`, alles andere `name`. Das ist keine Feinheit — wer bei einer
- * Annotation `name` schreibt, erzeugt eine Datei, in der der Text im Editor
- * steht und im Fremdwerkzeug fehlt.
+ * Which field carries the text depends on the type: `bpmn:TextAnnotation`
+ * uses `text`, everything else `name`. That is not a subtlety — whoever
+ * writes `name` on an annotation produces a file in which the text is shown
+ * in the editor and missing in a third-party tool.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-030] `bpmn:Group` ist der dritte Fall, und der
- * einzige, bei dem der Text **gar nicht am Element** hängt: eine Gruppe trägt
- * keinen Namen, sondern einen Verweis `categoryValueRef` auf eine
- * `bpmn:CategoryValue`, die als `bpmn:Category` unter `bpmn:Definitions`
- * steht. `bpmn:Group` hat im Schema kein `name`-Attribut — wer es trotzdem
- * setzt, bekommt keinen Fehler, sondern Stille: `moddle` behält die
- * Eigenschaft im Speicher und lässt sie beim Schreiben weg.
+ * [ARCTOS-FULL-2026-08-31 · OP-030] `bpmn:Group` is the third case, and the
+ * only one in which the text does **not hang on the element at all**: a
+ * group carries no name but a reference `categoryValueRef` to a
+ * `bpmn:CategoryValue`, which sits as a `bpmn:Category` under
+ * `bpmn:Definitions`. `bpmn:Group` has no `name` attribute in the schema —
+ * whoever sets it anyway gets no error but silence: `moddle` keeps the
+ * property in memory and leaves it out on writing.
  *
- * Was das im Betrieb hiess (gemessen, nicht vermutet): Der Benutzer benennt
- * eine Gruppe um, der Editor zeigt weiter den ALTEN Text — denn `labelText()`
- * liest seit jeher richtig aus `categoryValueRef.value` —, und beim Speichern
- * ist die Eingabe spurlos weg. Nicht erst „beim Austausch mit anderen
- * Werkzeugen": schon im eigenen Round-Trip.
+ * What that meant in operation (measured, not assumed): the user renames a
+ * group, the editor keeps showing the OLD text — because `labelText()` has
+ * always read correctly from `categoryValueRef.value` — and on saving the
+ * input is gone without a trace. Not only "when exchanging with other
+ * tools": already in our own round trip.
  */
 
 import type { BpmnFactory } from "../BpmnFactory";
@@ -36,19 +35,18 @@ export interface UpdateLabelContext {
   newLabel: string;
   oldLabel?: string;
   oldExisted?: boolean;
-  /** Rücknahme des Gruppenzweigs — siehe {@link UpdateLabelHandler}. */
+  /** Undoing the group branch — see {@link UpdateLabelHandler}. */
   undoCategory?: () => void;
 }
 
 /**
- * Die Eigenschaft, in der ein Typ seine Beschriftung führt.
+ * The property in which a type keeps its label.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-030] Für `bpmn:Group` gibt es keine — der Text
- * steht in einem anderen Objekt. Die Funktion liefert deshalb `undefined`,
- * statt `"name"` zurückzugeben und damit die Lüge fortzuschreiben, die den
- * Defekt ausgemacht hat. Aufrufer ausserhalb dieses Handlers behandeln
- * `undefined` als „dieser Typ wird nicht über eine einzelne Eigenschaft
- * beschriftet".
+ * [ARCTOS-FULL-2026-08-31 · OP-030] For `bpmn:Group` there is none — the
+ * text sits in a different object. The function therefore returns
+ * `undefined` instead of returning `"name"` and thereby perpetuating the lie
+ * that made up the defect. Callers outside this handler treat `undefined` as
+ * "this type is not labelled via a single property".
  */
 export function labelProperty(element: BpmnElement): string | undefined {
   const bo = boOf(element);
@@ -102,27 +100,26 @@ export class UpdateLabelHandler {
   }
 
   /**
-   * Schreibt den Text einer Gruppe und liefert den Rückweg.
+   * Writes the text of a group and returns the way back.
    *
-   * Drei Fälle, und der dritte ist der, aus dem sonst Müll im Dokument
-   * entsteht:
+   * Three cases, and the third is the one from which garbage in the document
+   * otherwise arises:
    *
-   *  1. Es gibt schon eine `categoryValueRef` → nur ihr `value` ändern. Die
-   *     `bpmn:Category` bleibt, wo sie ist; andere Gruppen können auf
-   *     denselben Wert zeigen, und ihn hier zu ersetzen wäre eine stille
-   *     Änderung an fremden Elementen.
-   *  2. Es gibt keine und der neue Text ist nicht leer → eine `bpmn:Category`
-   *     mit genau einer `bpmn:CategoryValue` anlegen und unter
-   *     `definitions.rootElements` hängen. Eine EIGENE Kategorie und keine
-   *     vorhandene wiederverwendet: `bpmn:Category` trägt selbst einen
-   *     `name` und ist damit eine fachliche Einordnung, kein Ablagefach —
-   *     einen fremden Ordner mitzubenutzen, weil er zufällig da ist, ändert
-   *     seine Bedeutung.
-   *  3. Es gibt keine und der neue Text ist leer → **nichts** anlegen. Eine
-   *     leere Beschriftung ist kein Element, sondern nichts; dieselbe Regel
-   *     befolgt `needsLabelShape()` für das Beschriftungs-Shape. Sonst
-   *     hinterliesse jedes versehentliche Enter im Beschriftungsfeld eine
-   *     leere Kategorie in der Datei.
+   *  1. There already is a `categoryValueRef` → change only its `value`. The
+   *     `bpmn:Category` stays where it is; other groups can point to the
+   *     same value, and replacing it here would be a silent change to other
+   *     elements.
+   *  2. There is none and the new text is not empty → create a
+   *     `bpmn:Category` with exactly one `bpmn:CategoryValue` and hang it
+   *     under `definitions.rootElements`. A category of its OWN and not an
+   *     existing one reused: `bpmn:Category` itself carries a `name` and is
+   *     thus a domain classification, not a storage compartment — sharing
+   *     someone else's folder because it happens to be there changes its
+   *     meaning.
+   *  3. There is none and the new text is empty → create **nothing**. An
+   *     empty label is not an element but nothing; `needsLabelShape()`
+   *     follows the same rule for the label shape. Otherwise every accidental
+   *     Enter in the label field would leave an empty category in the file.
    */
   private writeCategoryValue(bo: ModdleElement, text: string): () => void {
     const existing = bo["categoryValueRef"];
@@ -140,10 +137,10 @@ export class UpdateLabelHandler {
 
     const definitions = this.bpmnFactory.getDefinitions();
     if (!definitions) {
-      // Ohne Dokument gibt es kein `rootElements`, in das die Kategorie
-      // gehörte. Lieber nichts schreiben als einen Verweis auf ein Objekt,
-      // das beim Export nicht mitgeschrieben wird — das wäre wieder genau
-      // der stille Verlust, den OP-030 meint.
+      // Without a document there is no `rootElements` that the category would
+      // belong in. Better to write nothing than a reference to an object
+      // that is not written along on export — that would again be exactly
+      // the silent loss that OP-030 means.
       return () => undefined;
     }
 
@@ -172,8 +169,8 @@ export class UpdateLabelHandler {
       delete bo["categoryValueRef"];
       const at = roots.indexOf(category);
       if (at >= 0) roots.splice(at, 1);
-      // IDs zurückgeben, sonst zählt ein Undo/Redo-Zyklus die Zähler hoch
-      // und das nächste `Category_…` heisst anders als beim ersten Mal.
+      // Return the IDs, otherwise an undo/redo cycle counts the counters up
+      // and the next `Category_…` is named differently than the first time.
       const categoryId = category.id;
       const valueId = categoryValue.id;
       if (typeof categoryId === "string")

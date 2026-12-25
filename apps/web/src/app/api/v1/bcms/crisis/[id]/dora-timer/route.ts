@@ -1,8 +1,8 @@
 // GET /api/v1/bcms/crisis/[id]/dora-timer
 //
-// Sprint 2.4: DORA Art. 19 Meldefristen-Countdown.
-// Liefert aktuelle Deadline-Status fuer Early-Warning (4h),
-// Intermediate-Report (72h), Final-Report (1 Monat).
+// Sprint 2.4: DORA Art. 19 reporting-deadline countdown.
+// Returns the current deadline status for the early warning (4h),
+// intermediate report (72h) and final report (1 month).
 
 import { db, crisisScenario } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -45,14 +45,14 @@ export const GET = withErrorHandler(async function GET(
         status: crisis.status,
         activatedAt: null,
         dora: null,
-        hint: "Crisis noch nicht activated -- DORA-Timer startet mit Activation.",
+        hint: "Crisis not activated yet — the DORA timer starts on activation.",
       },
     });
   }
 
   const dora = computeDoraDeadlines(new Date(crisis.activatedAt));
 
-  // Urgency-Level fuer UI-Farbe
+  // Urgency level for the UI colour
   let urgency: "green" | "yellow" | "orange" | "red" = "green";
   if (
     dora.nextDeadlineLabel !== "none" &&
@@ -77,7 +77,7 @@ export const GET = withErrorHandler(async function GET(
       activatedAt: crisis.activatedAt,
       dora: {
         ...dora,
-        // ISO-Datums-Strings fuer einfacheres Rendering im Frontend
+        // ISO date strings for simpler rendering in the frontend
         earlyWarningDueAtIso: dora.earlyWarningDueAt.toISOString(),
         intermediateReportDueAtIso: dora.intermediateReportDueAt.toISOString(),
         finalReportDueAtIso: dora.finalReportDueAt.toISOString(),

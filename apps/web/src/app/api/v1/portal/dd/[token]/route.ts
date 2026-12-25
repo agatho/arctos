@@ -1,14 +1,16 @@
 import {
   db,
+  ddClarificationRequest,
   ddResponse,
   ddEvidence,
   questionnaireTemplate,
   questionnaireSection,
   questionnaireQuestion,
   vendor,
+  organization,
   runWithRequestContext,
 } from "@grc/db";
-import { eq, asc } from "drizzle-orm";
+import { and, eq, asc, desc, isNull } from "drizzle-orm";
 import { validateDdToken } from "@/lib/portal-auth";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
@@ -46,6 +48,12 @@ export const GET = withErrorHandler(async function GET(
         where: eq(vendor.id, session.vendorId),
       });
 
+      // [OP-475] The landing page names the inviting organisation.
+      const [org] = await db
+        .select({ name: organization.name })
+        .from(organization)
+        .where(eq(organization.id, session.orgId));
+
       // Load sections with questions
       const sections = await db
         .select()
@@ -74,6 +82,25 @@ export const GET = withErrorHandler(async function GET(
         .select()
         .from(ddEvidence)
         .where(eq(ddEvidence.sessionId, session.id));
+
+      // [OP-491] An open clarification request: the reviewer sent the
+      // submitted questionnaire back. The supplier sees the message and the
+      // questions it names. Who asked stays internal.
+      const clarifications = await db
+        .select({
+          id: ddClarificationRequest.id,
+          message: ddClarificationRequest.message,
+          questionIds: ddClarificationRequest.questionIds,
+          requestedAt: ddClarificationRequest.requestedAt,
+        })
+        .from(ddClarificationRequest)
+        .where(
+          and(
+            eq(ddClarificationRequest.sessionId, session.id),
+            isNull(ddClarificationRequest.resolvedAt),
+          ),
+        )
+        .orderBy(desc(ddClarificationRequest.requestedAt));
 
       // Filter question fields for portal (no internal scoring info)
       const portalSections = sections.map((s) => ({
@@ -119,6 +146,7 @@ export const GET = withErrorHandler(async function GET(
           deadline: session.tokenExpiresAt,
         },
         vendor: { name: vendorRow?.name },
+        organization: { name: org?.name ?? "" },
         template: {
           name: template?.name,
           estimatedMinutes: template?.estimatedMinutes,
@@ -140,6 +168,7 @@ export const GET = withErrorHandler(async function GET(
           fileType: e.fileType,
           uploadedAt: e.uploadedAt,
         })),
+        clarifications,
       });
     },
   );

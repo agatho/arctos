@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import {
   Network,
@@ -29,12 +30,12 @@ export default function DependencyMapPage() {
 
   const [activeTab, setActiveTab] = useState<"matrix" | "hubs">("matrix");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die drei Anfragen liefen immer
-  // zusammen und werden zusammen gelesen, daher eine Abfrage mit einem
-  // Ergebnisobjekt. Nicht-ok-Antworten und Netzfehler liefern wie vorher die
-  // Ausgangswerte; der Netzfehler wird wie vorher protokolliert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The three requests always ran together and
+  // are read together, hence one query with one result object. Non-ok
+  // responses and network errors yield the initial values, as before; the
+  // network error is logged, as before.
   const {
     data: graph,
     isPending: loading,
@@ -225,7 +226,7 @@ export default function DependencyMapPage() {
                             GRAPH_ENTITY_COLORS[type] ?? "#6b7280",
                         }}
                       />
-                      <span>{type}</span>
+                      <span>{enumLabel(t, "entityTypes", type)}</span>
                     </div>
                   </th>
                 ))}
@@ -243,7 +244,7 @@ export default function DependencyMapPage() {
                             GRAPH_ENTITY_COLORS[sourceType] ?? "#6b7280",
                         }}
                       />
-                      {sourceType}
+                      {enumLabel(t, "entityTypes", sourceType)}
                     </div>
                   </td>
                   {typeList.map((targetType) => {
@@ -314,7 +315,9 @@ export default function DependencyMapPage() {
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground flex items-center gap-3 mt-0.5">
-                        <span>{hub.entityType}</span>
+                        <span>
+                          {enumLabel(t, "entityTypes", hub.entityType)}
+                        </span>
                         <span>
                           {t("dependencies.inbound")}: {hub.inbound}
                         </span>

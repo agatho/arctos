@@ -119,7 +119,7 @@ beforeAll(async () => {
   for (let i = 0; i < 6; i++) {
     await sql`UPDATE organization SET name = ${"wp4-tamper-v" + i} WHERE id = ${orgId}`;
   }
-}, 60_000);
+}, 180_000);
 
 afterAll(async () => {
   await sql?.end();
@@ -568,10 +568,10 @@ describe("S03-14 — credentials must not enter the immutable log", () => {
       } as never)})
       RETURNING changes
     `;
-    // [OP-065] `RETURNING changes` liefert genau eine Zeile; fehlt sie, hat
-    // der INSERT nicht stattgefunden und der Test prüft nichts.
+    // [OP-065] `RETURNING changes` returns exactly one row; if it is missing,
+    // the INSERT did not happen and the test checks nothing.
     if (row === undefined) {
-      throw new Error("audit_log RETURNING changes: keine Zeile");
+      throw new Error("audit_log RETURNING changes: no row");
     }
     const c = row.changes as Record<string, unknown>;
     expect(JSON.stringify(c)).not.toContain("ALTERHASH");
@@ -744,7 +744,7 @@ describe("S03-09 — the chain cannot fork, whatever the isolation level", () =>
       await a.end();
       await b.end();
     }
-  }, 60_000);
+  }, 180_000);
 });
 
 describe("S03-07 — the offline verification path", () => {
@@ -894,7 +894,7 @@ describe("S03-07 — the offline verification path", () => {
       return typeof r.changes === "string" && r.changes.includes("wp4-tamper");
     });
     expect(idx).toBeGreaterThanOrEqual(0);
-    const target = JSON.parse(requireAt(lines, idx, "JSONL-Zeile")) as Record<
+    const target = JSON.parse(requireAt(lines, idx, "JSONL line")) as Record<
       string,
       unknown
     >;

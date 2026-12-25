@@ -8,10 +8,10 @@ import { withAuth, withReadContext } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Jede Spalte dieser Abfragen
-// ist ein `COUNT(...)::int`; der Treiber liefert sie deshalb als Zahl. Das
-// ist die ganze Zeilenform — sie als `Record<string, number>` zu benennen
-// behauptet nicht mehr, als aus der SELECT-Liste ablesbar ist.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Every column of these queries
+// is a `COUNT(...)::int`; the driver therefore returns it as a number. That
+// is the whole row shape — naming it as `Record<string, number>` claims
+// no more than can be read from the SELECT list.
 type KpiRow = Record<string, number>;
 
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -35,10 +35,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
     const [findings] = (await tx.execute(sql`
       SELECT
-        COUNT(*) FILTER (WHERE f.status NOT IN ('verified','closed','cancelled','remediated') AND f.deleted_at IS NULL)::int AS open,
-        COUNT(*) FILTER (WHERE f.severity = 'critical' AND f.status NOT IN ('verified','closed','cancelled','remediated') AND f.deleted_at IS NULL)::int AS open_critical,
-        COUNT(*) FILTER (WHERE f.severity = 'high' AND f.status NOT IN ('verified','closed','cancelled','remediated') AND f.deleted_at IS NULL)::int AS open_high,
-        COUNT(*) FILTER (WHERE f.remediation_due_date < now() AND f.status NOT IN ('verified','closed','cancelled','remediated') AND f.deleted_at IS NULL)::int AS overdue_remediation
+        COUNT(*) FILTER (WHERE f.status IN ('identified','in_remediation') AND f.deleted_at IS NULL)::int AS open,
+        COUNT(*) FILTER (WHERE f.severity IN ('major_nonconformity','significant_nonconformity') AND f.status IN ('identified','in_remediation') AND f.deleted_at IS NULL)::int AS open_critical,
+        COUNT(*) FILTER (WHERE f.severity IN ('minor_nonconformity','insignificant_nonconformity') AND f.status IN ('identified','in_remediation') AND f.deleted_at IS NULL)::int AS open_high,
+        COUNT(*) FILTER (WHERE f.remediation_due_date < now() AND f.status IN ('identified','in_remediation') AND f.deleted_at IS NULL)::int AS overdue_remediation
       FROM finding f
       WHERE f.org_id = ${ctx.orgId} AND f.audit_id IS NOT NULL
     `)) as unknown as KpiRow[];

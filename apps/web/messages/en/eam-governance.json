@@ -91,5 +91,18 @@
     "active": "Active",
     "phaseOut": "Phase-Out",
     "retired": "Retired"
+  },
+  "page": {
+    "subtitle": "Architecture elements by governance status. Submit, review, archive or send back the selected ones; the person who submitted an element cannot review it, and a rejection needs a reason.",
+    "filter": "Status",
+    "allStatuses": "All statuses",
+    "justification": "Reason (required for a rejection)",
+    "failed": "The action could not be applied.",
+    "result": "{done} changed, {refused} refused",
+    "loadFailed": "The elements could not be loaded.",
+    "empty": "No elements in this status.",
+    "name": "Name",
+    "type": "Type",
+    "statusLabel": "Status"
   }
 }

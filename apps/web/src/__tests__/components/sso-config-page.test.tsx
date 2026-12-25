@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 //
-// [OP-249] Der „aktiv"-Schalter der SSO-Konfiguration
-// (apps/web/src/app/(dashboard)/admin/sso/page.tsx) hat das Formular frueher
-// ueber `fetchConfig()` neu eingehaengt und dabei jede noch nicht gespeicherte
-// Eingabe des Administrators verworfen. Entscheidung des Eigentuemers:
-// ungespeicherte Eingaben bleiben erhalten. Diese Pruefung haelt das fest —
-// tippen, umschalten, und das Getippte muss noch dastehen.
+// [OP-249] The "active" switch of the SSO configuration
+// (apps/web/src/app/(dashboard)/admin/sso/page.tsx) used to remount the form
+// via `fetchConfig()` and in doing so discarded every not-yet-saved input of
+// the administrator. The owner's decision: unsaved input is preserved. This
+// test pins that down — type, toggle, and what was typed must still be there.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
@@ -67,10 +66,10 @@ const SERVER_CONFIG = {
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  // Der Mock verhaelt sich wie der echte Endpunkt: das PUT schreibt
-  // `isActive` fort, ein spaeteres GET liefert den fortgeschriebenen Stand.
-  // Nur so scheitert die alte Fassung an der Aussage, um die es geht — an den
-  // verlorenen Eingaben — und nicht schon am Zustand des Schalters.
+  // The mock behaves like the real endpoint: the PUT updates `isActive`, a
+  // later GET returns the updated state. Only this way does the old version
+  // fail on the assertion that matters — the lost input — and not already on
+  // the state of the switch.
   let serverActive = SERVER_CONFIG.isActive;
   fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
@@ -100,8 +99,8 @@ function displayNameInput(): HTMLInputElement {
 }
 
 function entityIdInput(): HTMLInputElement {
-  // Das Entity-ID-Feld traegt kein Label-Attribut; es ist das Textfeld unter
-  // der Ueberschrift "identity.entityId".
+  // The entity ID field carries no label attribute; it is the text field
+  // below the heading "identity.entityId".
   const inputs = Array.from(
     document.querySelectorAll<HTMLInputElement>('input[type="text"]'),
   );
@@ -114,12 +113,12 @@ describe("SSO configuration page — active toggle (OP-249)", () => {
   it("keeps unsaved input in the other fields when 'active' is toggled", async () => {
     render(withQuery(<SsoConfigPage />));
 
-    // Formular ist mit dem Serverstand gesaet.
+    // The form is seeded with the server state.
     await waitFor(() => {
       expect(displayNameInput().value).toBe("Konzern-IdP");
     });
 
-    // Der Administrator aendert zwei Felder, ohne zu speichern.
+    // The administrator changes two fields without saving.
     fireEvent.change(displayNameInput(), {
       target: { value: "Meridian Azure AD" },
     });
@@ -129,12 +128,12 @@ describe("SSO configuration page — active toggle (OP-249)", () => {
     expect(displayNameInput().value).toBe("Meridian Azure AD");
     expect(entityIdInput().value).toBe("urn:idp:Meridian-neu");
 
-    // ... und schaltet dann „aktiv" um.
+    // ... and then toggles "active".
     const activeSwitch = screen.getAllByRole("switch")[0];
     expect(activeSwitch.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(activeSwitch);
 
-    // Das Umschalten wird weiterhin persistiert.
+    // The toggle is still persisted.
     await waitFor(() => {
       const put = fetchMock.mock.calls.find(
         (c) => (c[1] as RequestInit | undefined)?.method === "PUT",
@@ -145,7 +144,7 @@ describe("SSO configuration page — active toggle (OP-249)", () => {
       );
     });
 
-    // ... und der Schalter zeigt den neuen Zustand.
+    // ... and the switch shows the new state.
     await waitFor(() => {
       expect(
         screen.getAllByRole("switch")[0].getAttribute("aria-checked"),
@@ -153,7 +152,7 @@ describe("SSO configuration page — active toggle (OP-249)", () => {
     });
     expect(screen.getByText("identity.inactive")).toBeTruthy();
 
-    // Kern von OP-249: die ungespeicherten Eingaben stehen noch.
+    // Core of OP-249: the unsaved input is still there.
     expect(displayNameInput().value).toBe("Meridian Azure AD");
     expect(entityIdInput().value).toBe("urn:idp:Meridian-neu");
   });

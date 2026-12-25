@@ -123,8 +123,8 @@ export class DashboardCache {
     try {
       const info = await this.adapter.info("memory");
       const match = info.match(/used_memory:(\d+)/);
-      // [OP-065] Die Fanggruppe `(\d+)` ist bei einem geglückten Treffer
-      // vorhanden; `?? ""` schreibt das auf, statt es mit `!` zu behaupten.
+      // [OP-065] The capture group `(\d+)` is present on a successful match;
+      // `?? ""` spells that out instead of asserting it with `!`.
       if (match) {
         memoryUsedMb =
           Math.round((parseInt(match[1] ?? "", 10) / 1024 / 1024) * 100) / 100;

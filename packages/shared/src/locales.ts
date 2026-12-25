@@ -166,3 +166,78 @@ export function negotiateLocale(
   }
   return DEFAULT_LOCALE;
 }
+
+// ─── [OP-506] Time zone of output (OP-450) ───────────────────────────────
+//
+// A timestamp in a notification, a mail or a PDF ("72-hour deadline",
+// "expires at", "generated at") was shown in the server's zone — UTC in
+// every deployment — or not formatted at all. Each organisation now has a
+// time zone (`organization.time_zone`, migration 0522), and server output
+// shows timestamps in it, with the zone's short name so a reader elsewhere
+// is not misled. Calendar days (`YYYY-MM-DD`) are not timestamps and stay
+// zone-free.
+
+/** The zone of an organisation that has not chosen one. */
+export const DEFAULT_TIME_ZONE = "Europe/Berlin";
+
+/** True for an IANA zone name the runtime knows (`Europe/Berlin`, `UTC`). */
+export function isValidTimeZone(value: unknown): value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 64) {
+    return false;
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `value` if it is a valid zone, else the default. */
+export function resolveTimeZone(value: unknown): string {
+  return isValidTimeZone(value) ? value : DEFAULT_TIME_ZONE;
+}
+
+/**
+ * A timestamp as date and time in `timeZone`, in the format of `locale`,
+ * with the zone's short name: "29.03.2026, 03:30 MESZ" /
+ * "03/29/2026, 3:30 AM GMT+2". Unparseable input is returned unchanged.
+ */
+export function formatTimestampIn(
+  value: Date | string,
+  locale: string,
+  timeZone: string,
+): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const lang = matchLocale(locale) ?? DEFAULT_LOCALE;
+  const en = lang === "en";
+  return new Intl.DateTimeFormat(LOCALE_INTL_TAGS[lang], {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: en ? "numeric" : "2-digit",
+    minute: "2-digit",
+    hour12: en,
+    timeZone: resolveTimeZone(timeZone),
+    timeZoneName: "short",
+  }).format(date);
+}
+
+/**
+ * The calendar day of a timestamp in `timeZone`, as `YYYY-MM-DD` — a machine
+ * value, not a display format: "today" for a due-date comparison, or the day
+ * an Excel date cell stores. 23:30 UTC on 31 March is 2026-04-01 in Berlin
+ * and 2026-03-31 in New York.
+ */
+export function calendarDayIn(value: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: resolveTimeZone(timeZone),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}

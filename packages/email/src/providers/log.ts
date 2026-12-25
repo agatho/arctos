@@ -21,6 +21,7 @@ export class LogProvider implements EmailProvider {
     log.info("e-mail delivery is disabled, not sending", {
       subject: msg.subject,
       to: at === -1 ? "***" : `***@${msg.to.slice(at + 1)}`,
+      attachments: msg.attachments?.length ?? 0,
     });
     return { ok: true, messageId: `log:${this.counter}` };
   }

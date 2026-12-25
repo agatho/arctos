@@ -28,23 +28,28 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Diese Seite war zur Haelfte
- * englisch und zur Haelfte deutsch, oft im selben Satz ("Ein vollstaendiger
- * FRIA sollte mindestens 5 der 10 Core Rights adressieren"). Beide
- * Sprachgruppen lasen also Mischtext.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page was half
+ * English and half German, often in the same sentence (a German sentence
+ * with English terms: "A complete FRIA should address at least 5 of the 10
+ * Core Rights"). Both language groups therefore read mixed text.
  *
- * Zwei Nebenbefunde, die dabei mitgehen:
- *   • `nextReviewDate` wurde als ROHE ISO-Zeichenkette gerendert
- *     ("2026-11-30"), obwohl `lib/format-date.ts` seit FE-HIGH-2 genau
- *     dafuer da ist — dieselbe Form wie OP-190 aus Welle 5a.
- *   • `quality.missing` kommt als Liste englischer Bezeichner AUS DER API
- *     (`app/api/v1/ai-act/frias/[id]/quality-check`) und wird unveraendert
- *     angezeigt — auch im deutschen Gebietsschema. Die Route liegt ausserhalb
- *     der Dateihoheit dieser Welle, der Befund ist deshalb beziffert und
- *     nicht behoben: die Liste bleibt englisch, alles darum herum nicht.
+ * Two side findings that go along with it:
+ *   • `nextReviewDate` was rendered as a RAW ISO string
+ *     ("2026-11-30"), although `lib/format-date.ts` has existed for exactly
+ *     that since FE-HIGH-2 — the same form as OP-190 from Wave 5a.
+ *   • `quality.missing` comes as a list of English identifiers FROM THE API
+ *     (`app/api/v1/ai-act/frias/[id]/quality-check`) and is displayed
+ *     unchanged — in the German locale too. The route lies outside
+ *     this wave's file authority, so the finding is quantified and
+ *     not fixed: the list stays English, everything around it does not.
  */
 type FundamentalRight =
   | "dignity"
@@ -94,9 +99,11 @@ const IMPACT_PILL: Record<RightImpact, string> = {
   negligible: "bg-slate-100 text-slate-700 border-slate-300",
 };
 
-export default function FriaDetailPage() {
+function FriaDetailPageContent() {
   const t = useTranslations("aiAct");
+  const apiErrorMessage = useApiErrorMessage();
   const tCommon = useTranslations("common");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
   const { id } = useParams<{ id: string }>();
   const [quality, setQuality] = useState<QualityResult | null>(null);
@@ -112,11 +119,11 @@ export default function FriaDetailPage() {
     hasMitigationMeasuresDocumented: false,
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Der Fehlerzustand war vorher
-  // eine Variable für Abruf UND Qualitätsprüfung; jetzt hat die Prüfung ihre
-  // eigene, der Abruffehler kommt aus der Abfrage und geht vor.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The error state used to be
+  // one variable for the fetch AND the quality check; now the check has its
+  // own, the fetch error comes from the query and takes precedence.
   const {
     data: fria = null,
     isPending: loading,
@@ -125,8 +132,7 @@ export default function FriaDetailPage() {
     queryKey: ["ai-act", "frias", id],
     queryFn: async () => {
       const res = await fetch(`/api/v1/ai-act/frias/${id}`);
-      if (!res.ok)
-        throw new Error(tCommon("common.httpError", { status: res.status }));
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       const data = json.data ?? json;
       return {
@@ -144,9 +150,7 @@ export default function FriaDetailPage() {
     },
   });
   const error = fetchError
-    ? fetchError instanceof Error
-      ? fetchError.message
-      : tCommon("common.error")
+    ? apiErrorMessage(fetchError, tCommon("common.error"))
     : qualityError;
 
   const runQualityCheck = useCallback(async () => {
@@ -157,15 +161,15 @@ export default function FriaDetailPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(quality_flags),
       });
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       setQuality(json.data);
     } catch (e) {
-      setQualityError(e instanceof Error ? e.message : tCommon("common.error"));
+      setQualityError(apiErrorMessage(e, tCommon("common.error")));
     } finally {
       setRunningQuality(false);
     }
-  }, [id, quality_flags, tCommon]);
+  }, [id, quality_flags, tCommon, apiErrorMessage]);
 
   const boolRow = (
     key: string,
@@ -216,6 +220,7 @@ export default function FriaDetailPage() {
 
   return (
     <div className="space-y-6 p-6">
+      <ModuleTabNav />
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
@@ -238,7 +243,7 @@ export default function FriaDetailPage() {
                 value: t(`fria.impact.${fria.overallImpact}`),
               })}
             </Badge>
-            <Badge variant="outline">{fria.status}</Badge>
+            <Badge variant="outline">{label("status", fria.status)}</Badge>
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
             {t("fria.subtitle")}{" "}
@@ -526,11 +531,20 @@ export default function FriaDetailPage() {
               <p className="text-xs text-muted-foreground mb-1">
                 {t("shared.status")}
               </p>
-              <Badge variant="outline">{fria.status}</Badge>
+              <Badge variant="outline">{label("status", fria.status)}</Badge>
             </div>
           </div>
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function FriaDetailPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <FriaDetailPageContent />
+    </ModuleGate>
   );
 }

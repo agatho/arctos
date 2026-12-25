@@ -26,6 +26,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface PolicyDetail {
   distributionId: string;
@@ -53,14 +56,15 @@ interface PolicyDetail {
 export default function AcknowledgePolicyPage() {
   const { formatDate, formatDateTime } = useDateFormat();
   const t = useTranslations("policies");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const params = useParams();
   const distId = params.distId as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort lässt
-  // `policy` wie vorher leer („nicht gefunden").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response leaves `policy` empty,
+  // as before ("not found").
   const { data: policy = null, isPending: loading } =
     useQuery<PolicyDetail | null>({
       queryKey: ["policies", "my-pending", distId],
@@ -73,8 +77,8 @@ export default function AcknowledgePolicyPage() {
     });
 
   const [submitting, setSubmitting] = useState(false);
-  // Vorher setzte der Abruf `submitted` auf true, wenn der Server bereits
-  // „acknowledged" meldete; das ist jetzt eine Ableitung aus `policy.status`.
+  // Previously the fetch set `submitted` to true when the server already
+  // reported "acknowledged"; this is now derived from `policy.status`.
   const [submittedLocally, setSubmitted] = useState(false);
   const submitted = submittedLocally || policy?.status === "acknowledged";
   const [submitResult, setSubmitResult] = useState<{
@@ -156,8 +160,12 @@ export default function AcknowledgePolicyPage() {
         setSubmitResult(json.data);
         setSubmitted(true);
       } else {
-        const err = await res.json();
-        alert(err.error ?? "Failed to submit acknowledgment");
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("errors.submitAcknowledgmentFailed"),
+          ),
+        );
       }
     } finally {
       setSubmitting(false);
@@ -192,6 +200,7 @@ export default function AcknowledgePolicyPage() {
 
     return (
       <ModuleGate moduleKey="dms">
+        <ModuleTabNav />
         <div className="mx-auto max-w-2xl space-y-6">
           <Button variant="ghost" onClick={() => router.push("/my-policies")}>
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -264,6 +273,7 @@ export default function AcknowledgePolicyPage() {
 
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">

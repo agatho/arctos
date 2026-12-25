@@ -22,7 +22,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 const createSubtaskSchema = z.object({
   title: z.string().min(2).max(300),
   description: z.string().max(5000).optional(),
-  ownerId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

@@ -2,7 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedText } from "@/lib/catalog-entry-text";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -19,6 +21,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface GapItem {
   id: string;
@@ -43,6 +46,7 @@ interface Snapshot {
 export default function CertificationDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <CertDetailInner />
     </ModuleGate>
   );
@@ -51,16 +55,17 @@ export default function CertificationDetailPage() {
 function CertDetailInner() {
   const { formatDate: _formatDate, formatDateTime } = useDateFormat();
   const t = useTranslations("certifications");
+  const locale = useLocale();
   const params = useParams();
   const _router = useRouter();
   const frameworkId = params.id as string;
 
   const [snapshotLoading, setSnapshotLoading] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both partial fetches were always loaded
+  // together, hence one query with one result object.
   const {
     data,
     isPending: loading,
@@ -239,7 +244,11 @@ function CertDetailInner() {
                       <span className="font-mono text-gray-400 mr-2">
                         {gap.catalogCode}
                       </span>
-                      {gap.catalogTitleDe || gap.catalogTitleEn}
+                      {localizedText(
+                        locale,
+                        gap.catalogTitleDe,
+                        gap.catalogTitleEn,
+                      )}
                     </p>
                   </div>
                 </div>
@@ -309,29 +318,23 @@ function CertDetailInner() {
   );
 }
 
+// [OP-496] Labels from the shared status vocabulary; the badge carried its own
+// German-only map.
+const IMPLEMENTATION_COLORS: Record<string, string> = {
+  not_implemented: "bg-red-100 text-red-900 border-red-200",
+  planned: "bg-yellow-100 text-yellow-900 border-yellow-200",
+  partially_implemented: "bg-blue-100 text-blue-900 border-blue-200",
+  implemented: "bg-green-100 text-green-900 border-green-200",
+};
+
 function ImplementationBadge({ implementation }: { implementation: string }) {
-  const config: Record<string, { color: string; label: string }> = {
-    not_implemented: {
-      color: "bg-red-100 text-red-900 border-red-200",
-      label: "Nicht implementiert",
-    },
-    planned: {
-      color: "bg-yellow-100 text-yellow-900 border-yellow-200",
-      label: "Geplant",
-    },
-    partially_implemented: {
-      color: "bg-blue-100 text-blue-900 border-blue-200",
-      label: "Teilweise",
-    },
-    implemented: {
-      color: "bg-green-100 text-green-900 border-green-200",
-      label: "Implementiert",
-    },
-  };
-  const c = config[implementation] ?? { color: "", label: implementation };
+  const label = useEnumLabel();
   return (
-    <Badge variant="outline" className={`text-[10px] ${c.color}`}>
-      {c.label}
+    <Badge
+      variant="outline"
+      className={`text-[10px] ${IMPLEMENTATION_COLORS[implementation] ?? ""}`}
+    >
+      {label("status", implementation)}
     </Badge>
   );
 }

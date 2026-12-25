@@ -13,6 +13,7 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { catalogueNotification } from "@/lib/notification-text";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -41,7 +42,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (campaign.status !== "draft") {
     return Response.json(
-      { error: "Only draft campaigns can be launched" },
+      {
+        error: "Only draft campaigns can be launched",
+        detailCode: "only_draft_editable",
+      },
       { status: 409 },
     );
   }
@@ -170,23 +174,33 @@ export const POST = withErrorHandler(async function POST(
       const userAssignmentCount = allAssignments.filter(
         (a) => a.userId === userId,
       ).length;
+      // [OP-497] Stored text from the catalogue entry the reader sees, with
+      // the deadline formatted (it was an English sentence with an ISO date).
+      const text = catalogueNotification("rcsa_campaign_invitation", {
+        campaignName: campaign.name,
+        assignmentCount: userAssignmentCount,
+        deadline: String(campaign.periodEnd ?? ""),
+      });
       await tx.insert(notification).values({
         orgId: ctx.orgId,
         userId,
-        // [ARCTOS-FULL-2026-08-31 / Restarbeiten] "action_required" existiert im
-        // Enum notification_type nicht; die Zuweisung einer RCSA-Aufgabe ist
-        // fachlich ein "task_assigned".
+        // [ARCTOS-FULL-2026-08-31 / Remaining work] "action_required" does not
+        // exist in the enum notification_type; assigning an RCSA task is,
+        // functionally, a "task_assigned".
         type: "task_assigned",
         entityType: "rcsa_campaign",
         entityId: id,
-        title: `RCSA Assessment: ${campaign.name}`,
-        message: `You have ${userAssignmentCount} item(s) to assess in "${campaign.name}". Deadline: ${campaign.periodEnd}.`,
+        title: text.title,
+        message: text.message,
         channel: "both",
         templateKey: "rcsa_invitation",
         templateData: {
           campaignName: campaign.name,
           assignmentCount: userAssignmentCount,
           deadline: campaign.periodEnd,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: text.bodyKey,
+          bodyParams: text.bodyParams,
         },
         createdAt: new Date(),
         updatedAt: new Date(),

@@ -24,6 +24,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     "process_owner",
     "auditor",
     "dpo",
+    // [OP-512] owner and participant pickers (management review, programme)
+    "ciso",
   );
   if (ctx instanceof Response) return ctx;
 

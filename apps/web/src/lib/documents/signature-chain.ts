@@ -13,8 +13,8 @@
 // hash_version 2 (#S06-03) additionally covers the evidence fields the
 // signing dialog promises to record:
 //     { …v1, declineReason, ipAddress, signOrder, userAgent }
-//   The UI told the signer "Zeitpunkt, IP-Adresse und ein
-//   kryptografischer Hash des Dokuments werden protokolliert" while the
+//   The UI told the signer "Time, IP address and a cryptographic
+//   hash of the document are recorded" while the
 //   IP, the user agent, the decline reason and the sign order were all
 //   OUTSIDE the hash — anyone with UPDATE rights could swap them and
 //   the chain still verified. They are inside it now.

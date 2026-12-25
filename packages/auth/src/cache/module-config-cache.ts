@@ -102,10 +102,10 @@ export async function get(
     return null;
   }
 
-  // [OP-065] `rows.length === 0` steht direkt darüber, danach wurden sechzehn
-  // Felder von `rows[0]` gelesen. Die Prüfung des Werts statt der Länge macht
-  // aus derselben Aussage eine, die der Compiler mitträgt — und `null` ist
-  // genau das, was diese Funktion für „kein Datensatz" ohnehin liefert.
+  // [OP-065] `rows.length === 0` sits directly above, after which sixteen
+  // fields of `rows[0]` were read. Checking the value instead of the length
+  // turns the same statement into one the compiler carries along — and `null`
+  // is exactly what this function returns for "no record" anyway.
   const row = rows[0];
   if (row === undefined) {
     return null;

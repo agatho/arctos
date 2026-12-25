@@ -75,11 +75,11 @@ declare module "next-auth/jwt" {
     disabled?: boolean;
     mustChangePassword?: boolean;
     /**
-     * [ARCTOS-FULL-2026-08-31 · OP-085] Wann die JWT-Kopie der Rollen zuletzt
-     * aus der Datenbank aufgefrischt wurde (ms seit Epoch). Der `jwt`-Callback
-     * laedt nach, sobald der Wert aelter als `ROLE_REFRESH_INTERVAL_MS` ist —
-     * vorher geschah das NUR bei einem ausdruecklichen `session.update()`, und
-     * die Edge-Middleware entschied auf einer bis zu zwei Stunden alten Liste.
+     * [ARCTOS-FULL-2026-08-31 · OP-085] When the JWT copy of the roles was
+     * last refreshed from the database (ms since epoch). The `jwt` callback
+     * reloads as soon as the value is older than `ROLE_REFRESH_INTERVAL_MS` —
+     * before, that happened ONLY on an explicit `session.update()`, and the
+     * edge middleware decided on a list up to two hours old.
      */
     rolesRefreshedAt?: number;
   }

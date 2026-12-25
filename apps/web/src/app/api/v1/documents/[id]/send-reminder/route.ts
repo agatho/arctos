@@ -44,14 +44,20 @@ export const POST = withErrorHandler(async function POST(
 
   if (!doc.requiresAcknowledgment) {
     return Response.json(
-      { error: "Document does not require acknowledgment" },
+      {
+        error: "Document does not require acknowledgment",
+        detailCode: "acknowledgement_not_required",
+      },
       { status: 400 },
     );
   }
 
   if (doc.status !== "published") {
     return Response.json(
-      { error: "Only published documents can send reminders" },
+      {
+        error: "Only published documents can send reminders",
+        detailCode: "document_not_published",
+      },
       { status: 400 },
     );
   }
@@ -99,6 +105,12 @@ export const POST = withErrorHandler(async function POST(
     templateData: {
       link: `/documents/${id}`,
       subtype: "document_acknowledgment_reminder",
+      // [OP-450] Resolved in the reader's language (app list).
+      bodyKey: "document_acknowledgment_reminder",
+      bodyParams: {
+        documentTitle: doc.title,
+        version: String(doc.currentVersion),
+      },
     },
     isRead: false,
   }));

@@ -1,0 +1,557 @@
+{
+  "source": "vda_isa_tisax",
+  "entries": [
+    {
+      "code": "1",
+      "name_de": "Informationssicherheitsrichtlinien",
+      "description_de": "Behandelt Richtlinien, Organisation und Rollen des Informationssicherheitsmanagements."
+    },
+    {
+      "code": "1.1",
+      "name_de": "Informationssicherheitsleitlinie",
+      "description_de": "Die Organisation legt eine Leitlinie zur Informationssicherheit fest, lässt sie von der Leitung freigeben und macht sie bekannt."
+    },
+    {
+      "code": "1.1.1",
+      "name_de": "Dokumentation der Informationssicherheitsleitlinie",
+      "description_de": "Die Leitlinie zur Informationssicherheit ist schriftlich festgehalten, von der obersten Leitung freigegeben, veröffentlicht und allen Beschäftigten sowie relevanten externen Parteien bekannt gemacht."
+    },
+    {
+      "code": "1.2",
+      "name_de": "Organisation der Informationssicherheit",
+      "description_de": "Die Informationssicherheit ist mit festgelegten Rollen und Verantwortlichkeiten organisiert."
+    },
+    {
+      "code": "1.2.1",
+      "name_de": "Rollen und Verantwortlichkeiten",
+      "description_de": "Rollen und Verantwortlichkeiten für die Informationssicherheit sind eindeutig beschrieben und zugewiesen."
+    },
+    {
+      "code": "1.2.2",
+      "name_de": "Funktionstrennung",
+      "description_de": "Miteinander unvereinbare Aufgaben und Verantwortungsbereiche werden getrennt, damit unbefugte oder versehentliche Änderungen und Missbrauch erschwert werden."
+    },
+    {
+      "code": "1.3",
+      "name_de": "Informationssicherheits-Risikomanagement",
+      "description_de": "Ein Prozess für das Management von Informationssicherheitsrisiken ist eingerichtet und wird gepflegt."
+    },
+    {
+      "code": "1.3.1",
+      "name_de": "Prozess der Risikobeurteilung",
+      "description_de": "Informationssicherheitsrisiken werden systematisch identifiziert, analysiert, bewertet und behandelt."
+    },
+    {
+      "code": "2",
+      "name_de": "Personal",
+      "description_de": "Behandelt Sicherheitsaspekte im Personalbereich vor, während und nach dem Beschäftigungsverhältnis."
+    },
+    {
+      "code": "2.1",
+      "name_de": "Vor der Beschäftigung",
+      "description_de": "Hintergrundprüfungen und Beschäftigungsbedingungen berücksichtigen die Pflichten zur Informationssicherheit."
+    },
+    {
+      "code": "2.1.1",
+      "name_de": "Überprüfung von Bewerbern",
+      "description_de": "Bewerber werden im Einklang mit Gesetzen und Vorschriften und angemessen zu den geschäftlichen Anforderungen überprüft."
+    },
+    {
+      "code": "2.2",
+      "name_de": "Während der Beschäftigung",
+      "description_de": "Beschäftigte kennen ihre Pflichten zur Informationssicherheit und kommen ihnen nach."
+    },
+    {
+      "code": "2.2.1",
+      "name_de": "Sensibilisierung und Schulung zur Informationssicherheit",
+      "description_de": "Beschäftigte und relevante Auftragnehmer werden angemessen sensibilisiert und regelmäßig über die für ihre Tätigkeit relevanten Richtlinien und Verfahren informiert."
+    },
+    {
+      "code": "2.3",
+      "name_de": "Beendigung und Wechsel der Beschäftigung",
+      "description_de": "Die Belange der Informationssicherheit bleiben bei Ausscheiden oder Stellenwechsel gewahrt."
+    },
+    {
+      "code": "2.3.1",
+      "name_de": "Pflichten bei Beendigung der Beschäftigung",
+      "description_de": "Pflichten zur Informationssicherheit, die über das Ausscheiden oder einen Stellenwechsel hinaus fortgelten, sind festgelegt, mitgeteilt und werden durchgesetzt."
+    },
+    {
+      "code": "3",
+      "name_de": "Asset-Management",
+      "description_de": "Behandelt Inventarisierung, Klassifizierung und Handhabung von Informationswerten und Datenträgern."
+    },
+    {
+      "code": "3.1",
+      "name_de": "Inventar der Informationswerte",
+      "description_de": "Informationswerte werden identifiziert und in einem gepflegten Inventar erfasst."
+    },
+    {
+      "code": "3.1.1",
+      "name_de": "Inventarisierung der Assets",
+      "description_de": "Werte im Zusammenhang mit Informationen und informationsverarbeitenden Einrichtungen werden ermittelt und in einem Inventar erfasst, das laufend gepflegt wird."
+    },
+    {
+      "code": "3.2",
+      "name_de": "Klassifizierung von Informationen",
+      "description_de": "Informationen werden nach Wert, rechtlichen Anforderungen, Sensibilität und Kritikalität eingestuft."
+    },
+    {
+      "code": "3.2.1",
+      "name_de": "Klassifizierungsschema",
+      "description_de": "Es gibt ein Klassifizierungsschema, nach dem Informationen entsprechend ihrem Schutzbedarf eingestuft werden."
+    },
+    {
+      "code": "3.3",
+      "name_de": "Umgang mit Datenträgern",
+      "description_de": "Datenträger werden verwaltet, kontrolliert und sicher entsorgt."
+    },
+    {
+      "code": "3.3.1",
+      "name_de": "Verwaltung von Wechseldatenträgern",
+      "description_de": "Verfahren regeln den Umgang mit Wechseldatenträgern gemäß dem Klassifizierungsschema."
+    },
+    {
+      "code": "4",
+      "name_de": "Zugangs- und Zugriffssteuerung",
+      "description_de": "Behandelt geschäftliche Anforderungen an die Zugriffssteuerung, die Benutzerverwaltung sowie den Zugang zu Systemen und Anwendungen."
+    },
+    {
+      "code": "4.1",
+      "name_de": "Geschäftliche Anforderungen an die Zugriffssteuerung",
+      "description_de": "Der Zugriff auf Informationen und informationsverarbeitende Einrichtungen wird anhand geschäftlicher und sicherheitsbezogener Anforderungen gesteuert."
+    },
+    {
+      "code": "4.1.1",
+      "name_de": "Richtlinie zur Zugriffssteuerung",
+      "description_de": "Eine Richtlinie zur Zugriffssteuerung ist auf Basis geschäftlicher und sicherheitsbezogener Anforderungen festgelegt, dokumentiert und wird regelmäßig überprüft."
+    },
+    {
+      "code": "4.2",
+      "name_de": "Benutzerzugangsverwaltung",
+      "description_de": "Benutzerzugänge werden so verwaltet, dass nur berechtigte Zugriffe auf Systeme und Dienste möglich sind und unbefugte verhindert werden."
+    },
+    {
+      "code": "4.2.1",
+      "name_de": "Registrierung und Deregistrierung von Benutzern",
+      "description_de": "Ein formaler Prozess für das Anlegen und Entfernen von Benutzern bildet die Grundlage für die Vergabe von Zugriffsrechten."
+    },
+    {
+      "code": "4.2.2",
+      "name_de": "Verwaltung privilegierter Zugriffsrechte",
+      "description_de": "Vergabe und Nutzung privilegierter Zugriffsrechte sind eingeschränkt und werden kontrolliert."
+    },
+    {
+      "code": "4.3",
+      "name_de": "Zugangssteuerung für Systeme und Anwendungen",
+      "description_de": "Der Zugang zu Systemen und Anwendungen wird durch sichere Anmeldeverfahren gesteuert."
+    },
+    {
+      "code": "4.3.1",
+      "name_de": "Sichere Anmeldeverfahren",
+      "description_de": "Soweit die Richtlinie zur Zugriffssteuerung es verlangt, erfolgt der Zugang zu Systemen und Anwendungen über ein sicheres Anmeldeverfahren."
+    },
+    {
+      "code": "4.3.2",
+      "name_de": "System zur Passwortverwaltung",
+      "description_de": "Systeme zur Passwortverwaltung arbeiten interaktiv und sorgen für Passwörter ausreichender Qualität."
+    },
+    {
+      "code": "5",
+      "name_de": "Kryptografie",
+      "description_de": "Behandelt die Richtlinie zum Einsatz kryptografischer Maßnahmen sowie das Schlüsselmanagement."
+    },
+    {
+      "code": "5.1",
+      "name_de": "Kryptografische Maßnahmen",
+      "description_de": "Für den Einsatz kryptografischer Verfahren zum Schutz von Informationen gibt es eine Richtlinie, die umgesetzt wird."
+    },
+    {
+      "code": "5.1.1",
+      "name_de": "Richtlinie zum Einsatz kryptografischer Maßnahmen",
+      "description_de": "Die Organisation legt in einer Richtlinie fest, wie kryptografische Verfahren zum Schutz von Informationen eingesetzt werden, und setzt diese um."
+    },
+    {
+      "code": "5.2",
+      "name_de": "Schlüsselmanagement",
+      "description_de": "Für Nutzung, Schutz und Lebensdauer kryptografischer Schlüssel gibt es eine Richtlinie, die umgesetzt wird."
+    },
+    {
+      "code": "5.2.1",
+      "name_de": "Richtlinie zum Schlüsselmanagement",
+      "description_de": "Eine Richtlinie regelt Nutzung, Schutz und Lebensdauer kryptografischer Schlüssel über ihren gesamten Lebenszyklus und wird umgesetzt."
+    },
+    {
+      "code": "6",
+      "name_de": "Physische und umgebungsbezogene Sicherheit",
+      "description_de": "Behandelt Sicherheitsbereiche und den Schutz von Betriebsmitteln gegen unbefugten physischen Zutritt, Beschädigung und Störungen."
+    },
+    {
+      "code": "6.1",
+      "name_de": "Sicherheitsbereiche",
+      "description_de": "Physische Sicherheitszonen und Zutrittskontrollen sind festgelegt, um Bereiche mit sensiblen Informationen zu schützen."
+    },
+    {
+      "code": "6.1.1",
+      "name_de": "Physische Sicherheitszonen",
+      "description_de": "Sicherheitszonen sind festgelegt und werden genutzt, um Bereiche mit sensiblen oder kritischen Informationen und informationsverarbeitenden Einrichtungen zu schützen."
+    },
+    {
+      "code": "6.1.2",
+      "name_de": "Physische Zutrittskontrolle",
+      "description_de": "Sicherheitsbereiche sind durch angemessene Zutrittskontrollen geschützt, sodass nur berechtigtes Personal Zutritt erhält."
+    },
+    {
+      "code": "6.2",
+      "name_de": "Schutz von Betriebsmitteln",
+      "description_de": "Betriebsmittel sind gegen physische und umweltbedingte Bedrohungen sowie unbefugten Zugriff geschützt."
+    },
+    {
+      "code": "6.2.1",
+      "name_de": "Aufstellung und Schutz von Betriebsmitteln",
+      "description_de": "Betriebsmittel werden so aufgestellt und geschützt, dass Risiken durch Umweltbedrohungen, Gefahren und unbefugten Zugriff verringert werden."
+    },
+    {
+      "code": "7",
+      "name_de": "Betriebssicherheit",
+      "description_de": "Behandelt Betriebsverfahren, Schutz vor Schadsoftware, Datensicherung, Protokollierung, Softwareverwaltung, Schwachstellenmanagement und Prüfungsaspekte."
+    },
+    {
+      "code": "7.1",
+      "name_de": "Betriebsverfahren und Verantwortlichkeiten",
+      "description_de": "Der ordnungsgemäße und sichere Betrieb informationsverarbeitender Einrichtungen ist gewährleistet."
+    },
+    {
+      "code": "7.1.1",
+      "name_de": "Dokumentierte Betriebsverfahren",
+      "description_de": "Betriebsverfahren sind dokumentiert und allen Benutzern zugänglich, die sie benötigen."
+    },
+    {
+      "code": "7.1.2",
+      "name_de": "Änderungsmanagement",
+      "description_de": "Änderungen an Organisation, Geschäftsprozessen, informationsverarbeitenden Einrichtungen und Systemen, die die Informationssicherheit berühren, werden gesteuert."
+    },
+    {
+      "code": "7.2",
+      "name_de": "Schutz vor Schadsoftware",
+      "description_de": "Informationen und informationsverarbeitende Einrichtungen sind gegen Schadsoftware geschützt."
+    },
+    {
+      "code": "7.2.1",
+      "name_de": "Maßnahmen gegen Schadsoftware",
+      "description_de": "Maßnahmen zur Erkennung, Vorbeugung und Wiederherstellung schützen vor Schadsoftware und werden durch eine angemessene Sensibilisierung der Benutzer ergänzt."
+    },
+    {
+      "code": "7.3",
+      "name_de": "Datensicherung",
+      "description_de": "Von Informationen, Software und Systemabbildern werden regelmäßig Sicherungskopien erstellt und getestet."
+    },
+    {
+      "code": "7.3.1",
+      "name_de": "Sicherung von Informationen",
+      "description_de": "Sicherungskopien von Informationen, Software und Systemabbildern werden gemäß einer vereinbarten Datensicherungsrichtlinie regelmäßig erstellt und getestet."
+    },
+    {
+      "code": "7.4",
+      "name_de": "Protokollierung und Überwachung",
+      "description_de": "Ereignisse werden aufgezeichnet, sodass Nachweise entstehen."
+    },
+    {
+      "code": "7.4.1",
+      "name_de": "Ereignisprotokollierung",
+      "description_de": "Ereignisprotokolle zu Benutzeraktivitäten, Ausnahmen, Fehlern und Informationssicherheitsereignissen werden erzeugt, aufbewahrt und regelmäßig ausgewertet."
+    },
+    {
+      "code": "7.5",
+      "name_de": "Steuerung von Software im Betrieb",
+      "description_de": "Die Integrität der Systeme im Betrieb ist sichergestellt."
+    },
+    {
+      "code": "7.5.1",
+      "name_de": "Softwareinstallation auf Systemen im Betrieb",
+      "description_de": "Verfahren regeln und kontrollieren die Installation von Software auf produktiven Systemen."
+    },
+    {
+      "code": "7.6",
+      "name_de": "Management technischer Schwachstellen",
+      "description_de": "Technische Schwachstellen werden erkannt und zeitnah behoben."
+    },
+    {
+      "code": "7.6.1",
+      "name_de": "Umgang mit technischen Schwachstellen",
+      "description_de": "Informationen über technische Schwachstellen eingesetzter Systeme werden zeitnah beschafft, die Gefährdung wird bewertet und es werden angemessene Maßnahmen ergriffen."
+    },
+    {
+      "code": "7.7",
+      "name_de": "Berücksichtigung von Audits der Informationssysteme",
+      "description_de": "Prüfungstätigkeiten an Systemen im Betrieb werden geplant und abgestimmt, um Störungen gering zu halten."
+    },
+    {
+      "code": "7.7.1",
+      "name_de": "Maßnahmen für Audits von Informationssystemen",
+      "description_de": "Prüfungsanforderungen und -tätigkeiten an produktiven Systemen werden sorgfältig geplant und abgestimmt, damit Geschäftsprozesse möglichst wenig beeinträchtigt werden."
+    },
+    {
+      "code": "8",
+      "name_de": "Kommunikationssicherheit",
+      "description_de": "Behandelt das Management der Netzwerksicherheit und Richtlinien für die Informationsübertragung."
+    },
+    {
+      "code": "8.1",
+      "name_de": "Management der Netzwerksicherheit",
+      "description_de": "Informationen in Netzwerken und den unterstützenden informationsverarbeitenden Einrichtungen sind geschützt."
+    },
+    {
+      "code": "8.1.1",
+      "name_de": "Netzwerksteuerung",
+      "description_de": "Netzwerke werden so verwaltet und gesteuert, dass Informationen in Systemen und Anwendungen geschützt sind."
+    },
+    {
+      "code": "8.1.2",
+      "name_de": "Sicherheit von Netzwerkdiensten",
+      "description_de": "Sicherheitsmechanismen, Service-Level und Managementanforderungen aller Netzwerkdienste werden ermittelt und in die Vereinbarungen zu Netzwerkdiensten aufgenommen."
+    },
+    {
+      "code": "8.2",
+      "name_de": "Informationsübertragung",
+      "description_de": "Richtlinien, Verfahren und Vereinbarungen schützen die Übertragung von Informationen."
+    },
+    {
+      "code": "8.2.1",
+      "name_de": "Richtlinien und Verfahren zur Informationsübertragung",
+      "description_de": "Formale Richtlinien, Verfahren und Maßnahmen schützen die Übertragung von Informationen über sämtliche Arten von Kommunikationseinrichtungen."
+    },
+    {
+      "code": "9",
+      "name_de": "Anschaffung, Entwicklung und Instandhaltung von Systemen",
+      "description_de": "Behandelt Sicherheitsanforderungen an Informationssysteme, sichere Entwicklung und den Schutz von Testdaten."
+    },
+    {
+      "code": "9.1",
+      "name_de": "Sicherheitsanforderungen an Informationssysteme",
+      "description_de": "Informationssicherheit ist über den gesamten Lebenszyklus fester Bestandteil der Informationssysteme."
+    },
+    {
+      "code": "9.1.1",
+      "name_de": "Analyse der Informationssicherheitsanforderungen",
+      "description_de": "Anforderungen an die Informationssicherheit werden in die Anforderungen an neue Informationssysteme und an Erweiterungen bestehender Systeme aufgenommen."
+    },
+    {
+      "code": "9.2",
+      "name_de": "Sicherheit in Entwicklungs- und Unterstützungsprozessen",
+      "description_de": "Sicherheit wird im Entwicklungslebenszyklus von Informationssystemen konzipiert und umgesetzt."
+    },
+    {
+      "code": "9.2.1",
+      "name_de": "Richtlinie für sichere Entwicklung",
+      "description_de": "Regeln für die Entwicklung von Software und Systemen sind festgelegt und werden bei Entwicklungen innerhalb der Organisation angewendet."
+    },
+    {
+      "code": "9.3",
+      "name_de": "Testdaten",
+      "description_de": "Testdaten werden sorgfältig ausgewählt, geschützt und kontrolliert."
+    },
+    {
+      "code": "9.3.1",
+      "name_de": "Schutz von Testdaten",
+      "description_de": "Die Organisation wählt Testdaten mit Bedacht aus, schützt sie und kontrolliert ihre Verwendung."
+    },
+    {
+      "code": "10",
+      "name_de": "Lieferantenbeziehungen",
+      "description_de": "Behandelt Informationssicherheit in Lieferantenbeziehungen und die Steuerung der Leistungserbringung."
+    },
+    {
+      "code": "10.1",
+      "name_de": "Informationssicherheit in Lieferantenbeziehungen",
+      "description_de": "Werte der Organisation, auf die Lieferanten zugreifen können, sind geschützt."
+    },
+    {
+      "code": "10.1.1",
+      "name_de": "Informationssicherheitsrichtlinie für Lieferantenbeziehungen",
+      "description_de": "Anforderungen an die Informationssicherheit zur Verringerung der Risiken aus dem Zugriff von Lieferanten auf Werte der Organisation werden mit dem Lieferanten vereinbart und dokumentiert."
+    },
+    {
+      "code": "10.2",
+      "name_de": "Steuerung der Dienstleistungserbringung durch Lieferanten",
+      "description_de": "Ein vereinbartes Niveau an Informationssicherheit und Leistungserbringung wird entsprechend den Lieferantenvereinbarungen aufrechterhalten."
+    },
+    {
+      "code": "10.2.1",
+      "name_de": "Überwachung und Überprüfung von Lieferantenleistungen",
+      "description_de": "Die Organisation überwacht, überprüft und auditiert die Leistungserbringung ihrer Lieferanten regelmäßig."
+    },
+    {
+      "code": "11",
+      "name_de": "Management von Informationssicherheitsvorfällen",
+      "description_de": "Behandelt eine einheitliche und wirksame Vorgehensweise beim Umgang mit Informationssicherheitsvorfällen einschließlich der Kommunikation über Sicherheitsereignisse."
+    },
+    {
+      "code": "11.1",
+      "name_de": "Handhabung von Informationssicherheitsvorfällen und Verbesserungen",
+      "description_de": "Vorfälle werden gemeldet, bewertet und bearbeitet, und gewonnene Erkenntnisse werden festgehalten."
+    },
+    {
+      "code": "11.1.1",
+      "name_de": "Verantwortlichkeiten und Verfahren",
+      "description_de": "Verantwortlichkeiten der Leitung und Verfahren sind festgelegt, damit auf Informationssicherheitsvorfälle schnell, wirksam und geordnet reagiert wird."
+    },
+    {
+      "code": "11.1.2",
+      "name_de": "Meldung von Informationssicherheitsereignissen",
+      "description_de": "Informationssicherheitsereignisse werden über geeignete Meldewege so schnell wie möglich gemeldet."
+    },
+    {
+      "code": "11.1.3",
+      "name_de": "Lernen aus Informationssicherheitsvorfällen",
+      "description_de": "Erkenntnisse aus der Analyse und Behebung von Vorfällen werden genutzt, um Wahrscheinlichkeit und Auswirkungen künftiger Vorfälle zu verringern."
+    },
+    {
+      "code": "12",
+      "name_de": "Business Continuity",
+      "description_de": "Behandelt die Planung der Kontinuität der Informationssicherheit, Redundanzen und deren Überprüfung.",
+      "same_as_en": true
+    },
+    {
+      "code": "12.1",
+      "name_de": "Kontinuität der Informationssicherheit",
+      "description_de": "Die Kontinuität der Informationssicherheit ist in das Business-Continuity-Management der Organisation eingebunden."
+    },
+    {
+      "code": "12.1.1",
+      "name_de": "Planung der Kontinuität der Informationssicherheit",
+      "description_de": "Die Organisation bestimmt ihre Anforderungen an die Informationssicherheit und an die Fortführung des Informationssicherheitsmanagements in Krisensituationen."
+    },
+    {
+      "code": "12.2",
+      "name_de": "Redundanzen",
+      "description_de": "Informationsverarbeitende Einrichtungen sind mit ausreichender Redundanz ausgelegt, um die Verfügbarkeitsanforderungen zu erfüllen."
+    },
+    {
+      "code": "12.2.1",
+      "name_de": "Verfügbarkeit informationsverarbeitender Einrichtungen",
+      "description_de": "Informationsverarbeitende Einrichtungen werden redundant genug ausgelegt, damit die geforderte Verfügbarkeit erreicht wird."
+    },
+    {
+      "code": "12.3",
+      "name_de": "Überprüfung und Test",
+      "description_de": "Business-Continuity-Pläne werden in regelmäßigen Abständen überprüft, bewertet und auf ihre Eignung getestet."
+    },
+    {
+      "code": "12.3.1",
+      "name_de": "Überprüfung und Bewertung der Business Continuity",
+      "description_de": "Die Organisation überprüft die eingeführten Maßnahmen zur Kontinuität der Informationssicherheit regelmäßig auf Gültigkeit und Wirksamkeit."
+    },
+    {
+      "code": "13",
+      "name_de": "Compliance",
+      "description_de": "Behandelt die Einhaltung gesetzlicher und vertraglicher Anforderungen sowie Überprüfungen der Informationssicherheit.",
+      "same_as_en": true
+    },
+    {
+      "code": "13.1",
+      "name_de": "Einhaltung gesetzlicher und vertraglicher Anforderungen",
+      "description_de": "Verstöße gegen gesetzliche, behördliche oder vertragliche Verpflichtungen sowie gegen Sicherheitsanforderungen werden vermieden."
+    },
+    {
+      "code": "13.1.1",
+      "name_de": "Ermittlung anwendbarer Rechtsvorschriften",
+      "description_de": "Alle relevanten gesetzlichen, behördlichen und vertraglichen Anforderungen und das Vorgehen der Organisation zu ihrer Erfüllung sind ausdrücklich ermittelt, dokumentiert und aktuell gehalten."
+    },
+    {
+      "code": "13.2",
+      "name_de": "Überprüfungen der Informationssicherheit",
+      "description_de": "Informationssicherheit wird gemäß den Richtlinien und Verfahren der Organisation umgesetzt und betrieben."
+    },
+    {
+      "code": "13.2.1",
+      "name_de": "Unabhängige Überprüfung der Informationssicherheit",
+      "description_de": "Der Ansatz der Organisation für das Informationssicherheitsmanagement und dessen Umsetzung werden in geplanten Abständen oder bei wesentlichen Änderungen unabhängig überprüft."
+    },
+    {
+      "code": "PP",
+      "name_de": "Prototypenschutz",
+      "description_de": "Zusätzliche TISAX-Prüfkriterien zum Schutz von Prototypen und Vorserienfahrzeugen."
+    },
+    {
+      "code": "PP.1",
+      "name_de": "Physischer und umgebungsbezogener Schutz von Prototypen",
+      "description_de": "Prototypen und Bauteile sind gegen unbefugten physischen Zugang, Fotografieren und Beobachtung geschützt."
+    },
+    {
+      "code": "PP.1.1",
+      "name_de": "Sicherheitsbereiche für Prototypen",
+      "description_de": "Prototypenbereiche sind durch physische Abgrenzung, Zutrittsbeschränkungen, Sichtschutz und Tarnmaßnahmen gesichert."
+    },
+    {
+      "code": "PP.2",
+      "name_de": "Umgang mit und Transport von Prototypen",
+      "description_de": "Handhabung, Transport und Versand von Prototypen erfolgen kontrolliert."
+    },
+    {
+      "code": "PP.2.1",
+      "name_de": "Kontrollen beim Prototypentransport",
+      "description_de": "Prototypen werden nach festgelegten Verfahren transportiert, die Tarnung, sichere Verpackung und eine lückenlose Dokumentation der Verwahrkette gewährleisten."
+    },
+    {
+      "code": "PP.3",
+      "name_de": "Foto- und Filmaufnahmen von Prototypen",
+      "description_de": "Maßnahmen verhindern unbefugtes Fotografieren, Filmen oder sonstiges Aufzeichnen von Prototypen."
+    },
+    {
+      "code": "PP.3.1",
+      "name_de": "Kontrolle von Aufnahmegeräten",
+      "description_de": "Die Nutzung von Aufnahmegeräten wie Kameras und Smartphones ist in Prototypenbereichen eingeschränkt, und entsprechende Kontrollen werden durchgesetzt."
+    },
+    {
+      "code": "DP",
+      "name_de": "Datenschutz",
+      "description_de": "Zusätzliche TISAX-Prüfkriterien zum Schutz personenbezogener Daten (Einhaltung der DSGVO)."
+    },
+    {
+      "code": "DP.1",
+      "name_de": "Datenschutzorganisation",
+      "description_de": "Ein Datenschutzbeauftragter ist benannt, und eine Datenschutz-Governance ist eingerichtet."
+    },
+    {
+      "code": "DP.1.1",
+      "name_de": "Datenschutzbeauftragter und Datenschutz-Governance",
+      "description_de": "Ein Datenschutzbeauftragter ist benannt, Datenschutzrichtlinien sind dokumentiert, und Verarbeitungstätigkeiten werden in einem Verzeichnis geführt."
+    },
+    {
+      "code": "DP.2",
+      "name_de": "Betroffenenrechte und Verarbeitung",
+      "description_de": "Die Rechte betroffener Personen werden gewahrt, und die Verarbeitung personenbezogener Daten entspricht den geltenden Vorschriften."
+    },
+    {
+      "code": "DP.2.1",
+      "name_de": "Management der Betroffenenrechte",
+      "description_de": "Prozesse stellen sicher, dass Rechte betroffener Personen wie Auskunft, Berichtigung, Löschung und Datenübertragbarkeit innerhalb der gesetzlichen Fristen erfüllt werden."
+    },
+    {
+      "code": "VS",
+      "name_de": "Fahrzeugsicherheit",
+      "description_de": "Zusätzliche TISAX-Prüfkriterien zur Sicherheit vernetzter und autonomer Fahrzeuge."
+    },
+    {
+      "code": "VS.1",
+      "name_de": "Sicherheit der Fahrzeugkommunikation",
+      "description_de": "Kommunikationsschnittstellen und Datenflüsse vernetzter Fahrzeuge sind abgesichert."
+    },
+    {
+      "code": "VS.1.1",
+      "name_de": "Sicherheit fahrzeuginterner Netzwerke",
+      "description_de": "Für fahrzeuginterne Netzwerke (CAN, Ethernet) sind Sicherheitsmaßnahmen umgesetzt, die unbefugten Zugriff auf Fahrzeugfunktionen und deren Manipulation verhindern."
+    },
+    {
+      "code": "VS.2",
+      "name_de": "Sicherheit der Fahrzeugsoftware",
+      "description_de": "Fahrzeugsoftware einschließlich Firmware und Over-the-Air-Updates wird sicher entwickelt und verwaltet."
+    },
+    {
+      "code": "VS.2.1",
+      "name_de": "Sichere Mechanismen für Softwareupdates",
+      "description_de": "Mechanismen für Softwareupdates von Fahrzeugsteuergeräten (ECUs), drahtlos (Over-the-Air) oder kabelgebunden, sind authentifiziert, integritätsgeschützt und gegen Rücksetzen auf ältere Versionen gesichert."
+    }
+  ]
+}

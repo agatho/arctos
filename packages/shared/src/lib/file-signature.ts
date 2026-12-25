@@ -196,13 +196,13 @@ export function looksLikeText(buffer: Uint8Array, sampleSize = 4096): boolean {
   const limit = Math.min(buffer.length, sampleSize);
   if (limit === 0) return true;
   let suspicious = 0;
-  // [OP-065] `for (const b of buffer.subarray(0, limit))` statt `buffer[i]`:
-  // der Wert kommt aus der Iteration und ist deshalb kein `number | undefined`
-  // mehr. Ohne das war `b` als `number` deklariert und konnte `undefined`
-  // sein — und `undefined >= 0x20` ist falsch, `undefined < 0x80` ebenfalls,
-  // ein solches Byte wäre also weder als druckbar noch als verdächtig gezählt
-  // worden. Die Schranke `limit` macht das unerreichbar, aber sichtbar war
-  // das nirgends.
+  // [OP-065] `for (const b of buffer.subarray(0, limit))` instead of
+  // `buffer[i]`: the value comes from the iteration and is therefore no
+  // longer `number | undefined`. Without that, `b` was declared as `number`
+  // and could be `undefined` — and `undefined >= 0x20` is false, as is
+  // `undefined < 0x80`, so such a byte would have been counted neither as
+  // printable nor as suspicious. The bound `limit` makes that unreachable,
+  // but that was visible nowhere.
   for (const b of buffer.subarray(0, limit)) {
     // NUL is the strongest binary indicator.
     if (b === 0x00) return false;

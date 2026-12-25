@@ -2,11 +2,13 @@ import { db, importJob } from "@grc/db";
 import { eq, and } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { executeImport } from "@/lib/import-export/import-executor";
+import { importJobRows, REUPLOAD_REQUIRED } from "@/lib/import-export/job-rows";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { resolveOutputLocale } from "@/lib/output-locale";
 
 // POST /api/v1/import/:jobId/execute — Run import in single transaction
 export const POST = withErrorHandler(async function POST(
@@ -44,8 +46,11 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Get the stored rows from the job
-  const rawRows = (job.rawPreviewRows as Record<string, string>[]) ?? [];
+  // [OP-367] Every row of the upload, not the five-row preview.
+  const rawRows = importJobRows(job);
+  if (rawRows === null) {
+    return Response.json({ error: REUPLOAD_REQUIRED }, { status: 409 });
+  }
   if (rawRows.length === 0) {
     return Response.json(
       { error: "No rows available for import" },
@@ -69,6 +74,8 @@ export const POST = withErrorHandler(async function POST(
       job.entityType,
       ctx.orgId,
       ctx.userId,
+      // [OP-497] Log messages in the requester's language, with code + params.
+      await resolveOutputLocale(req, ctx),
     );
 
     // Update job with results

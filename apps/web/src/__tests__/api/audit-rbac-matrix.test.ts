@@ -28,10 +28,10 @@ const MATRIX: RouteSpec[] = [
     expectedRoles: [],
   },
   { path: "[id]/sign-off/route.ts", method: "GET", expectedRoles: [] },
-  // #WP3-S02-06 (High): war `expectedRoles: []` — der hash-ketten-verankerte
-  // Sign-off lief mit `withAuth()` ohne Rollen, und `signerRole` wurde
-  // ungeprüft vom Client übernommen. Ein `viewer` konnte damit eine
-  // unveränderliche Zeile erzeugen, die eine Management-Freigabe behauptet.
+  // #WP3-S02-06 (High): was `expectedRoles: []` — the hash-chain-anchored
+  // sign-off ran with `withAuth()` without roles, and `signerRole` was
+  // taken from the client unchecked. A `viewer` could thereby create an
+  // immutable row that claims a management approval.
   {
     path: "[id]/sign-off/route.ts",
     method: "POST",
@@ -69,6 +69,22 @@ const MATRIX: RouteSpec[] = [
     path: "[id]/ai/suggest-findings/route.ts",
     method: "POST",
     expectedRoles: ["admin", "auditor", "compliance_officer"],
+  },
+  // [OP-498] Framework import and manual checklist items: audit staff only.
+  {
+    path: "[id]/checklists/import/route.ts",
+    method: "GET",
+    expectedRoles: ["admin", "auditor"],
+  },
+  {
+    path: "[id]/checklists/import/route.ts",
+    method: "POST",
+    expectedRoles: ["admin", "auditor"],
+  },
+  {
+    path: "[id]/checklists/[checklistId]/items/route.ts",
+    method: "POST",
+    expectedRoles: ["admin", "auditor"],
   },
 ];
 

@@ -52,7 +52,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   if (body.data.requiresQuiz) {
     if (!body.data.quizQuestions || body.data.quizQuestions.length === 0) {
       return Response.json(
-        { error: "Quiz questions are required when quiz is enabled" },
+        {
+          error: "Quiz questions are required when quiz is enabled",
+          detailCode: "quiz_questions_required",
+        },
         { status: 422 },
       );
     }
@@ -96,7 +99,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 });
 // GET /api/v1/policies/distributions — List all distributions
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "dpo");
+  // [OP-523] The auditor reads distributions; writes stay as they are.
+  const ctx = await withAuth("admin", "risk_manager", "dpo", "auditor");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("dms", ctx.orgId, req.method);

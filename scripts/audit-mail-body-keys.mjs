@@ -44,6 +44,15 @@
  *      literals (`isOverdue ? "a" : "b"`) counts only if EVERY branch is a
  *      generic key.
  *
+ * [OP-450] Calls were the only thing inspected, so two shapes stayed
+ * invisible: a builder returning the object from an arrow function
+ * (`notifyEach(job, rows, (r) => ({ … }))`, the OP-444 crons) and a direct
+ * `tx.insert(notification).values({ … })` (the OP-448 routes). A second
+ * pass now finds every object literal with a generic `templateKey` and
+ * judges it by the same rules. On the tree before OP-444/OP-448 it reports
+ * 41 sites on the fallback; the previous scan reported 0. Arguments of
+ * helpers that set `bodyKey` themselves (`BODY_KEY_HELPERS`) are skipped.
+ *
  * Usage:
  *   node scripts/audit-mail-body-keys.mjs [--json] --max N
  */
@@ -82,6 +91,14 @@ const SCAN_ROOTS = [
  * put a permanent floor under the ratchet that no migration could remove.
  */
 const EXCLUDED_FILES = [path.join(repoRoot, "apps/worker/src/lib/notify.ts")];
+
+/**
+ * [OP-450] Helpers that derive `bodyKey` from their own arguments, so the
+ * object passed to them carries no `bodyKey` of its own:
+ * `sendAccountMail` (apps/web/src/lib/account-mail.ts) maps `purpose` to the
+ * account body keys.
+ */
+const BODY_KEY_HELPERS = ["sendAccountMail"];
 
 /**
  * Parses the generic template key set out of `template-registry.ts`'s
@@ -258,8 +275,63 @@ const files = SCAN_ROOTS.flatMap((root) => walk(root)).filter(
 const missing = []; // { file, line, fn }
 let candidateCount = 0;
 
+/**
+ * [OP-450] Index of the bracket that closes the one at `open`, skipping
+ * comments and string and template literals; -1 if unbalanced. Comments
+ * matter: an apostrophe in a comment inside an argument ("the applicant's
+ * language") would otherwise open a string that never closes.
+ */
+function matchClose(src, open) {
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === "/" && src[i + 1] === "/") {
+      const nl = src.indexOf("\n", i);
+      i = nl < 0 ? src.length : nl;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      const endc = src.indexOf("*/", i + 2);
+      i = endc < 0 ? src.length : endc + 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      let j = i + 1;
+      while (j < src.length && src[j] !== ch) {
+        if (src[j] === "\\") j++;
+        j++;
+      }
+      i = j;
+      continue;
+    }
+    if (ch === "{" || ch === "[" || ch === "(") depth++;
+    else if (ch === "}" || ch === "]" || ch === ")") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * [OP-450] The innermost object literal around position `at`: the nearest
+ * `{` before it whose matching `}` lies after it. Searches at most 6000
+ * characters back, far more than any notification object spans.
+ */
+function enclosingObject(src, at) {
+  for (let s = at - 1; s >= 0 && at - s < 6000; s--) {
+    if (src[s] !== "{") continue;
+    const close = matchClose(src, s);
+    if (close > at) return { start: s, end: close };
+  }
+  return null;
+}
+
 for (const file of files) {
   const src = fs.readFileSync(file, "utf8");
+  // Argument ranges of the calls inspected below, so the object pass after
+  // the loop does not count the same object twice.
+  const inspected = [];
   const rx = new RegExp(`\\b(${TARGET_FUNCTIONS.join("|")})\\s*\\(`, "g");
   let m;
   while ((m = rx.exec(src))) {
@@ -271,6 +343,7 @@ for (const file of files) {
 
     const openParenIndex = m.index + m[0].length - 1;
     const args = extractCallArgs(src, openParenIndex);
+    inspected.push([openParenIndex, openParenIndex + args.length + 1]);
     // Only a literal object argument authors content directly. A pass-through
     // call (`enqueueEmail(enqueueParams)`) forwards someone else's already-
     // built params and is not something this script can verify — skipped
@@ -293,6 +366,40 @@ for (const file of files) {
       });
     }
   }
+
+  // [OP-450] Objects that author a notification without passing through one
+  // of TARGET_FUNCTIONS as a literal argument: a builder returning the object
+  // from an arrow function (`notifyEach(job, rows, (r) => ({ … }))`, how the
+  // OP-444 crons stayed invisible here) or a direct
+  // `tx.insert(notification).values({ … })` (the OP-448 routes). Found from
+  // their `templateKey`, judged by the same rules as the calls above.
+  // Arguments of helpers that set `bodyKey` themselves are not content this
+  // file authors; skip them like the calls inspected above.
+  const helperRx = new RegExp(`\\b(${BODY_KEY_HELPERS.join("|")})\\s*\\(`, "g");
+  let h;
+  while ((h = helperRx.exec(src))) {
+    const open = h.index + h[0].length - 1;
+    const close = matchClose(src, open);
+    if (close > 0) inspected.push([open, close]);
+  }
+  const keyRx = /\btemplateKey\s*:/g;
+  let k;
+  while ((k = keyRx.exec(src))) {
+    const obj = enclosingObject(src, k.index);
+    if (!obj) continue;
+    if (inspected.some(([a, b]) => obj.start >= a && obj.start <= b)) continue;
+    const text = src.slice(obj.start + 1, obj.end);
+    if (classifyTemplateKey(text) !== "generic") continue;
+    inspected.push([obj.start, obj.end]);
+    candidateCount++;
+    if (!/\bbodyKey\b/.test(text)) {
+      missing.push({
+        file: path.relative(repoRoot, file),
+        line: src.slice(0, k.index).split("\n").length,
+        fn: "object literal",
+      });
+    }
+  }
 }
 
 const count = missing.length;
@@ -303,7 +410,7 @@ if (asJson) {
 } else {
   console.log("── mail body-key migration ratchet (OP-224) ────────────────");
   console.log(
-    `Call sites inspected (literal object argument) : ${candidateCount}`,
+    `Notification objects inspected                 : ${candidateCount}`,
   );
   console.log(
     `Call sites still on the stored-string fallback : ${count}` +

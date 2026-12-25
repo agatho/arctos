@@ -9,7 +9,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const linkRiskSchema = z.object({
-  riskId: z.string().uuid(),
+  riskId: z.string().guid(),
   effectiveness: z.string().max(50).optional(),
 });
 
@@ -136,7 +136,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (existingLink) {
     return Response.json(
-      { error: "This risk is already linked to this control" },
+      {
+        error: "This risk is already linked to this control",
+        detailCode: "already_linked",
+      },
       { status: 409 },
     );
   }

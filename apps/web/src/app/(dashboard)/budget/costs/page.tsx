@@ -22,6 +22,7 @@ import type {
   CostType,
 } from "@grc/shared";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { enumLabel } from "@/lib/enum-label";
 
 const GRC_AREAS: GrcArea[] = [
   "erm",
@@ -45,10 +46,10 @@ const COST_CATEGORIES: CostCategory[] = [
 const COST_TYPES: CostType[] = ["planned", "actual", "forecast"];
 
 export default function CostListPage() {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Feste `de-DE`-Formatierung in einer
-  // uebersetzten Seite — `lib/format-date.ts` (FE-HIGH-2) gibt es genau
-  // dafuer und war hier nicht angeschlossen.
-  const { locale: numberLocale } = useDateFormat();
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Fixed `de-DE` formatting in a
+  // translated page — `lib/format-date.ts` (FE-HIGH-2) exists exactly
+  // for that and was not wired up here.
+  const { locale: numberLocale, formatDay } = useDateFormat();
   const t = useTranslations("budget");
   const router = useRouter();
   const [page, setPage] = useState(1);
@@ -59,11 +60,11 @@ export default function CostListPage() {
   const [filterCategory, setFilterCategory] = useState<string>("");
   const [filterType, setFilterType] = useState<string>("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); Seite und Filter stehen im
-  // Schluessel, Zeilen und Gesamtzahl kommen aus derselben Antwort. Eine
-  // nicht-ok-Antwort liefert wie vorher die Ausgangswerte (leere Liste, 0).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); page and filter are part of the
+  // key, rows and total count come from the same response. A
+  // non-ok response yields the initial values as before (empty list, 0).
   const {
     data: costPage,
     isPending: loading,
@@ -74,8 +75,8 @@ export default function CostListPage() {
     total: number;
   }>({
     queryKey: ["budget", "costs", page, filterArea, filterCategory, filterType],
-    // Beim Blaettern und Filtern bleiben die bisherigen Zeilen stehen, bis
-    // die neuen da sind — so verhielt sich die Seite auch vorher.
+    // While paging and filtering, the previous rows stay in place until
+    // the new ones are there — that is how the page behaved before as well.
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), limit: "20" });
@@ -262,11 +263,11 @@ export default function CostListPage() {
                   {costs.map((cost) => (
                     <tr key={cost.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                        {cost.periodStart}
+                        {formatDay(cost.periodStart)}
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant="outline" className="text-[10px]">
-                          {cost.entityType}
+                          {enumLabel(t, "roi.entityTypes", cost.entityType)}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-gray-600">

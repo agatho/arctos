@@ -103,7 +103,7 @@ export const createEvidenceConnectorSchema = z.object({
   providerKey: z.string().min(1).max(100),
   authMethod: z.enum(connectorAuthMethodValues),
   baseUrl: z.string().url().max(1000).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateEvidenceConnectorSchema = z.object({
@@ -111,7 +111,7 @@ export const updateEvidenceConnectorSchema = z.object({
   description: z.string().max(2000).optional(),
   status: z.enum(connectorStatusValues).optional(),
   baseUrl: z.string().url().max(1000).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ─── Credential CRUD ────────────────────────────────────────
@@ -151,8 +151,8 @@ export const updateConnectorScheduleSchema = z.object({
 
 export const createFreshnessConfigSchema = z.object({
   entityType: z.string().min(1).max(50),
-  entityId: z.string().uuid().optional(),
-  connectorId: z.string().uuid().optional(),
+  entityId: z.string().guid().optional(),
+  connectorId: z.string().guid().optional(),
   testKey: z.string().max(100).optional(),
   maxAgeDays: z.number().int().min(1).max(365).default(30),
   warningDays: z.number().int().min(1).max(90).default(7),
@@ -181,7 +181,7 @@ export const connectorQuerySchema = z.object({
 });
 
 export const testResultQuerySchema = z.object({
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   status: z.enum(testResultStatusValues).optional(),
   severity: z.enum(testSeverityValues).optional(),
   category: z.enum(testCategoryValues).optional(),
@@ -192,7 +192,7 @@ export const testResultQuerySchema = z.object({
 });
 
 export const artifactQuerySchema = z.object({
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   artifactType: z.enum(artifactTypeValues).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

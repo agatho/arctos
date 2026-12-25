@@ -1,6 +1,10 @@
 "use client";
 
+// [OP-421] Texts were hard-coded German (the default locale is English); they come from `bcmsAdvanced.readinessMonitorPage` now.
+
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -26,6 +30,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ErrorRetry } from "@/components/ui/error-retry";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 interface DoraState {
   earlyWarningAtIso: string;
@@ -78,7 +86,14 @@ interface MonitorResponse {
   exerciseCoverageYtd: number;
 }
 
-function doraBadge(crisis: ActiveCrisis) {
+const KNOWN_DEADLINE_LABELS: string[] = [
+  "early_warning",
+  "intermediate",
+  "final",
+];
+
+function DoraBadge({ crisis }: { crisis: ActiveCrisis }) {
+  const t = useTranslations("bcmsAdvanced.readinessMonitorPage");
   const { dora } = crisis;
   if (dora.finalOverdue) {
     return (
@@ -87,7 +102,7 @@ function doraBadge(crisis: ActiveCrisis) {
         className="bg-red-200 text-red-900 border-red-500"
       >
         <Siren className="h-3 w-3 mr-1" />
-        FINAL OVERDUE (1-Monat-Report)
+        {t("dora.finalOverdue")}
       </Badge>
     );
   }
@@ -98,7 +113,7 @@ function doraBadge(crisis: ActiveCrisis) {
         className="bg-red-100 text-red-800 border-red-300"
       >
         <AlertTriangle className="h-3 w-3 mr-1" />
-        72H OVERDUE
+        {t("dora.intermediateOverdue")}
       </Badge>
     );
   }
@@ -109,7 +124,7 @@ function doraBadge(crisis: ActiveCrisis) {
         className="bg-amber-100 text-amber-800 border-amber-300"
       >
         <Clock className="h-3 w-3 mr-1" />
-        4H PASSED
+        {t("dora.earlyWarningPassed")}
       </Badge>
     );
   }
@@ -119,17 +134,20 @@ function doraBadge(crisis: ActiveCrisis) {
       className="bg-emerald-100 text-emerald-800 border-emerald-300"
     >
       <CheckCircle2 className="h-3 w-3 mr-1" />
-      ON TRACK
+      {t("dora.onTrack")}
     </Badge>
   );
 }
 
-export default function BcmsReadinessMonitorPage() {
-  const { formatDateTime } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher; die Meldung kommt aus dem Fehlerzustand der Abfrage.
+function BcmsReadinessMonitorPageContent() {
+  const t = useTranslations("bcmsAdvanced.readinessMonitorPage");
+  const apiErrorMessage = useApiErrorMessage();
+  const tBcms = useTranslations("bcms");
+  const { formatDateTime, locale } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws
+  // as before; the message comes from the query's error state.
   const {
     data = null,
     isPending,
@@ -140,18 +158,16 @@ export default function BcmsReadinessMonitorPage() {
     queryKey: ["bcms", "readiness-monitor"],
     queryFn: async () => {
       const res = await fetch("/api/v1/bcms/readiness-monitor");
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = (await res.json()) as { data: MonitorResponse };
       return json.data;
     },
   });
   const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : "Fehler"
+    ? apiErrorMessage(queryError, t("errorFallback"))
     : null;
-  // Beim erneuten Versuch nach einem Fehler zeigte die Seite vorher den
-  // Ladekreis (Fehler wurde vor dem Abruf geleert); `isFetching` deckt das ab.
+  // On a retry after an error the page previously showed the
+  // spinner (the error was cleared before the fetch); `isFetching` covers that.
   const loading = isPending || (queryError !== null && isFetching);
 
   const fetchData = useCallback(async () => {
@@ -171,11 +187,7 @@ export default function BcmsReadinessMonitorPage() {
     // AlertTriangle + RefreshCcw pattern. The bcms-specific title is
     // preserved via the `title` prop; common.retry handles i18n.
     return (
-      <ErrorRetry
-        title="Monitor konnte nicht geladen werden"
-        message={error}
-        onRetry={fetchData}
-      />
+      <ErrorRetry title={t("loadError")} message={error} onRetry={fetchData} />
     );
   }
 
@@ -192,28 +204,26 @@ export default function BcmsReadinessMonitorPage() {
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary mb-2"
           >
             <ArrowLeft className="h-3 w-3" />
-            Zurueck zu BCMS
+            {t("backToBcms")}
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight">
-            BCMS Readiness Monitor
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Aktive Krisen mit DORA 4h/72h/1-Monat-Timer + BCP-Freshness + ISO
-            22301 Kap. 8.5 Exercise-Coverage.
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={fetchData} variant="outline" size="sm">
             <RefreshCcw className="h-4 w-4 mr-2" />
-            Aktualisieren
+            {t("refresh")}
           </Button>
           <Button
             size="sm"
             onClick={() =>
-              window.open("/api/v1/bcms/readiness-monitor/pdf", "_blank")
+              window.open(
+                `/api/v1/bcms/readiness-monitor/pdf?lang=${locale}`,
+                "_blank",
+              )
             }
           >
-            PDF
+            {t("pdf")}
           </Button>
         </div>
       </div>
@@ -234,21 +244,21 @@ export default function BcmsReadinessMonitorPage() {
               ) : (
                 <AlertTriangle className="h-5 w-5 text-amber-600" />
               )}
-              Overall BCMS Readiness
+              {t("overallTitle")}
             </CardTitle>
             {s.overallReady ? (
               <Badge
                 variant="outline"
                 className="bg-emerald-100 text-emerald-800 border-emerald-300"
               >
-                READY
+                {t("ready")}
               </Badge>
             ) : (
               <Badge
                 variant="outline"
                 className="bg-amber-100 text-amber-800 border-amber-300"
               >
-                LUECKEN
+                {t("gaps")}
               </Badge>
             )}
           </div>
@@ -256,7 +266,9 @@ export default function BcmsReadinessMonitorPage() {
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <div>
-              <p className="text-xs text-muted-foreground">Aktive Krisen</p>
+              <p className="text-xs text-muted-foreground">
+                {t("kpi.activeCrises")}
+              </p>
               <p
                 className={`text-2xl font-bold ${s.activeCrisesCount > 0 ? "text-red-700" : ""}`}
               >
@@ -264,7 +276,9 @@ export default function BcmsReadinessMonitorPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">BCPs mit Luecken</p>
+              <p className="text-xs text-muted-foreground">
+                {t("kpi.bcpsWithGaps")}
+              </p>
               <p
                 className={`text-2xl font-bold ${s.bcpWithIssues > 0 ? "text-amber-700" : ""}`}
               >
@@ -272,7 +286,9 @@ export default function BcmsReadinessMonitorPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Uebungen YTD</p>
+              <p className="text-xs text-muted-foreground">
+                {t("kpi.exercisesYtd")}
+              </p>
               <p
                 className={`text-2xl font-bold ${s.exerciseIsoGap ? "text-red-700" : ""}`}
               >
@@ -280,7 +296,9 @@ export default function BcmsReadinessMonitorPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">DORA Overdue</p>
+              <p className="text-xs text-muted-foreground">
+                {t("kpi.doraOverdue")}
+              </p>
               <p
                 className={`text-2xl font-bold ${s.crisesWithOverdueDora > 0 ? "text-red-700" : ""}`}
               >
@@ -298,13 +316,10 @@ export default function BcmsReadinessMonitorPage() {
             <div className="flex items-center gap-2">
               <Siren className="h-5 w-5 text-red-700" />
               <CardTitle className="text-red-800">
-                Aktive Krisen ({data.activeCrises.length})
+                {t("activeCrises.title", { count: data.activeCrises.length })}
               </CardTitle>
             </div>
-            <CardDescription>
-              DORA-Timer: 4h Early-Warning → 72h Intermediate → 1-Monat
-              Final-Report.
-            </CardDescription>
+            <CardDescription>{t("activeCrises.description")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {data.activeCrises.map((c) => (
@@ -314,9 +329,13 @@ export default function BcmsReadinessMonitorPage() {
                     <p className="font-medium">{c.name}</p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
                       <Badge variant="outline" className="text-xs">
-                        {c.severity}
+                        {enumLabel(tBcms, "crisis.severities", c.severity)}
                       </Badge>
-                      <span>Aktiviert: {formatDateTime(c.activatedAtIso)}</span>
+                      <span>
+                        {t("activeCrises.activatedAt", {
+                          date: formatDateTime(c.activatedAtIso),
+                        })}
+                      </span>
                       {c.frameworks?.map((fw) => (
                         <Badge
                           key={fw}
@@ -328,7 +347,9 @@ export default function BcmsReadinessMonitorPage() {
                       ))}
                     </div>
                   </div>
-                  <div className="flex-shrink-0">{doraBadge(c)}</div>
+                  <div className="flex-shrink-0">
+                    <DoraBadge crisis={c} />
+                  </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                   <div
@@ -339,7 +360,7 @@ export default function BcmsReadinessMonitorPage() {
                     }
                   >
                     <p className="text-muted-foreground mb-0.5">
-                      4h Early Warning
+                      {t("activeCrises.earlyWarning")}
                     </p>
                     <p className="font-medium">
                       {formatDateTime(c.dora.earlyWarningAtIso)}
@@ -349,7 +370,7 @@ export default function BcmsReadinessMonitorPage() {
                     className={c.dora.intermediateOverdue ? "text-red-700" : ""}
                   >
                     <p className="text-muted-foreground mb-0.5">
-                      72h Intermediate
+                      {t("activeCrises.intermediate")}
                     </p>
                     <p className="font-medium">
                       {formatDateTime(c.dora.intermediateAtIso)}
@@ -357,7 +378,7 @@ export default function BcmsReadinessMonitorPage() {
                   </div>
                   <div className={c.dora.finalOverdue ? "text-red-700" : ""}>
                     <p className="text-muted-foreground mb-0.5">
-                      1-Monat Final
+                      {t("activeCrises.final")}
                     </p>
                     <p className="font-medium">
                       {formatDateTime(c.dora.finalAtIso)}
@@ -367,8 +388,14 @@ export default function BcmsReadinessMonitorPage() {
                 {c.dora.nextDeadlineLabel !== "none" &&
                   c.dora.hoursUntilNext !== null && (
                     <div className="mt-2 text-xs text-muted-foreground">
-                      Naechste Deadline ({c.dora.nextDeadlineLabel}): in{" "}
-                      {c.dora.hoursUntilNext}h
+                      {t("activeCrises.nextDeadline", {
+                        label: KNOWN_DEADLINE_LABELS.includes(
+                          c.dora.nextDeadlineLabel,
+                        )
+                          ? t(`deadlineLabel.${c.dora.nextDeadlineLabel}`)
+                          : c.dora.nextDeadlineLabel,
+                        hours: c.dora.hoursUntilNext,
+                      })}
                     </div>
                   )}
               </div>
@@ -380,12 +407,9 @@ export default function BcmsReadinessMonitorPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2 text-muted-foreground">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Keine aktiven Krisen
+              {t("noActiveCrises.title")}
             </CardTitle>
-            <CardDescription>
-              Alle Crisis-Scenarios im Standby. DORA-Timer werden aktiv sobald
-              ein Szenario auf &quot;activated&quot; transitioniert.
-            </CardDescription>
+            <CardDescription>{t("noActiveCrises.description")}</CardDescription>
           </CardHeader>
         </Card>
       )}
@@ -404,11 +428,10 @@ export default function BcmsReadinessMonitorPage() {
               <FlaskConical className="h-5 w-5 text-primary" />
               <div>
                 <CardTitle className="text-base">
-                  ISO 22301 Kap. 8.5 Exercise-Coverage
+                  {t("exerciseCoverage.title")}
                 </CardTitle>
                 <CardDescription>
-                  Mindestens eine Uebung pro Kalenderjahr. Alternativ auch
-                  Live-Exercise waehrend tatsaechlicher Krise.
+                  {t("exerciseCoverage.description")}
                 </CardDescription>
               </div>
             </div>
@@ -418,7 +441,7 @@ export default function BcmsReadinessMonitorPage() {
                 className="bg-red-100 text-red-800 border-red-300"
               >
                 <AlertTriangle className="h-3 w-3 mr-1" />
-                LUECKE
+                {t("exerciseCoverage.gap")}
               </Badge>
             ) : (
               <Badge
@@ -426,7 +449,7 @@ export default function BcmsReadinessMonitorPage() {
                 className="bg-emerald-100 text-emerald-800 border-emerald-300"
               >
                 <CheckCircle2 className="h-3 w-3 mr-1" />
-                ERFUELLT
+                {t("exerciseCoverage.met")}
               </Badge>
             )}
           </div>
@@ -436,13 +459,13 @@ export default function BcmsReadinessMonitorPage() {
             <span className="font-bold text-2xl mr-2">
               {data.exerciseCoverageYtd}
             </span>
-            abgeschlossene Uebung{data.exerciseCoverageYtd === 1 ? "" : "en"} in
-            diesem Kalenderjahr.
+            {t("exerciseCoverage.completedSuffix", {
+              count: data.exerciseCoverageYtd,
+            })}
           </p>
           {s.exerciseIsoGap && (
             <p className="text-xs text-red-700 mt-2">
-              ISO 22301 Kap. 8.5 Verstoss — Uebung einplanen bevor Kalenderjahr
-              endet.
+              {t("exerciseCoverage.violation")}
             </p>
           )}
         </CardContent>
@@ -455,13 +478,10 @@ export default function BcmsReadinessMonitorPage() {
             <div className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-amber-600" />
               <CardTitle>
-                BCPs mit Freshness-Lücken ({data.bcpIssues.length})
+                {t("bcpIssues.title", { count: data.bcpIssues.length })}
               </CardTitle>
             </div>
-            <CardDescription>
-              Review-Date überfällig, nicht getestet, oder letzter Test &gt; 1
-              Jahr.
-            </CardDescription>
+            <CardDescription>{t("bcpIssues.description")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.bcpIssues.map((b) => (
@@ -475,13 +495,19 @@ export default function BcmsReadinessMonitorPage() {
                     <p className="font-medium truncate">{b.title}</p>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 flex-wrap">
                       <Badge variant="outline" className="text-xs py-0">
-                        {b.status}
+                        {enumLabel(tBcms, "bcp.status", b.status)}
                       </Badge>
                       {b.nextReviewDate && (
-                        <span>Nächste Review: {b.nextReviewDate}</span>
+                        <span>
+                          {t("bcpIssues.nextReview", {
+                            date: b.nextReviewDate,
+                          })}
+                        </span>
                       )}
                       {b.lastTestedDate && (
-                        <span>Letzter Test: {b.lastTestedDate}</span>
+                        <span>
+                          {t("bcpIssues.lastTest", { date: b.lastTestedDate })}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -491,7 +517,9 @@ export default function BcmsReadinessMonitorPage() {
                         variant="outline"
                         className="bg-red-100 text-red-800 border-red-300 text-xs"
                       >
-                        Review {b.reviewOverdueDays}d überfällig
+                        {t("bcpIssues.reviewOverdue", {
+                          days: String(b.reviewOverdueDays),
+                        })}
                       </Badge>
                     )}
                     {b.untested && (
@@ -499,7 +527,7 @@ export default function BcmsReadinessMonitorPage() {
                         variant="outline"
                         className="bg-red-100 text-red-800 border-red-300 text-xs"
                       >
-                        Nie getestet
+                        {t("bcpIssues.neverTested")}
                       </Badge>
                     )}
                     {b.testStale && (
@@ -507,7 +535,9 @@ export default function BcmsReadinessMonitorPage() {
                         variant="outline"
                         className="bg-amber-100 text-amber-800 border-amber-300 text-xs"
                       >
-                        Test {b.testAgeDays}d alt
+                        {t("bcpIssues.testAge", {
+                          days: String(b.testAgeDays),
+                        })}
                       </Badge>
                     )}
                   </div>
@@ -521,15 +551,21 @@ export default function BcmsReadinessMonitorPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2 text-muted-foreground">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Alle BCPs aktuell ({s.bcpTotal})
+              {t("allBcpsCurrent.title", { count: s.bcpTotal })}
             </CardTitle>
-            <CardDescription>
-              Keine Reviews überfällig, alle published/approved BCPs getestet
-              innerhalb der letzten 12 Monate.
-            </CardDescription>
+            <CardDescription>{t("allBcpsCurrent.description")}</CardDescription>
           </CardHeader>
         </Card>
       )}
     </div>
+  );
+}
+
+export default function BcmsReadinessMonitorPage() {
+  return (
+    <ModuleGate moduleKey="bcms">
+      <ModuleTabNav />
+      <BcmsReadinessMonitorPageContent />
+    </ModuleGate>
   );
 }

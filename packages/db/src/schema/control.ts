@@ -94,18 +94,18 @@ export const campaignStatusEnum = pgEnum("campaign_status", [
   "cancelled",
 ]);
 
-// ISO 19011 § 3.4 — Finding-Klassifikation.
-// Die ersten drei („observation", „recommendation", „improvement_requirement")
-// sowie „insignificant_/significant_nonconformity" sind Legacy-Werte und
-// bleiben für Altdaten gültig. UI nutzt primär die ISO-Namen.
+// ISO 19011 § 3.4 — finding classification.
+// The first three ("observation", "recommendation", "improvement_requirement")
+// as well as "insignificant_/significant_nonconformity" are legacy values and
+// remain valid for old data. The UI primarily uses the ISO names.
 export const findingSeverityEnum = pgEnum("finding_severity", [
-  // ISO 19011-konform (neu)
+  // ISO 19011-compliant (new)
   "positive",
   "conforming",
   "opportunity_for_improvement",
   "minor_nonconformity",
   "major_nonconformity",
-  // Legacy (bleiben als Synonym gültig)
+  // Legacy (remain valid as synonyms)
   "observation",
   "recommendation",
   "improvement_requirement",
@@ -173,14 +173,14 @@ export const control = pgTable(
     // Catalog & Framework Layer hook (Sprint 4b)
     // FK to control_catalog_entry added via migration SQL
     catalogEntryId: uuid("catalog_entry_id"),
-    // [ARCTOS-FULL-2026-08-31 / Restarbeiten]
-    // `control.source_library_ref` existiert in der Datenbank (varchar(50),
-    // nullable) und wird von
-    // apps/web/src/app/api/v1/ics/control-library/adopt/route.ts geschrieben,
-    // war hier aber nie deklariert. Der Drift-Check aus WP1 (S09-09) sieht das
-    // nicht: er meldet Spalten, die in der DB FEHLEN, nicht solche, die dort
-    // ZUSAETZLICH stehen. Ohne die Deklaration war das Feld typseitig unbekannt
-    // und der Adopt-Insert nicht typisierbar.
+    // [ARCTOS-FULL-2026-08-31 / Remaining work]
+    // `control.source_library_ref` exists in the database (varchar(50),
+    // nullable) and is written by
+    // apps/web/src/app/api/v1/ics/control-library/adopt/route.ts,
+    // but was never declared here. The drift check from WP1 (S09-09) does not
+    // see this: it reports columns MISSING from the DB, not ones that exist
+    // there IN ADDITION. Without the declaration the field was unknown to the
+    // types and the adopt insert could not be typed.
     sourceLibraryRef: varchar("source_library_ref", { length: 50 }),
     // Cost tracking
     costOnetime: numeric("cost_onetime", { precision: 15, scale: 2 }),
@@ -207,23 +207,23 @@ export const control = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     // ── STUFE2-E (0453) ────────────────────────────────────────
-    // `GrcControl.isKey`. Ausdruecklich gesetzt, nicht aus der Beschreibung
-    // erraten: eine uebersehene Schluesselkontrolle ist ein Testloch, das
-    // erst in der Jahresabschlusspruefung auffaellt.
+    // `GrcControl.isKey`. Set explicitly, not guessed from the description:
+    // an overlooked key control is a testing gap that only surfaces in the
+    // annual financial statement audit.
     isKey: boolean("is_key").notNull().default(false),
-    // Verantwortliche ROLLE der Kontrolle — Grundlage der
-    // Selbstkontroll-Pruefung (§3.4/A4). `ownerId` zeigt auf einen BENUTZER
-    // und beantwortet diese Frage nicht. ON DELETE SET NULL: faellt die Rolle
-    // weg, ist die Pruefung nicht durchfuehrbar, und die Diagrammschicht
-    // meldet dann nichts, statt etwas zu behaupten.
+    // Responsible ROLE of the control — basis of the self-control check
+    // (§3.4/A4). `ownerId` points to a USER and does not answer this
+    // question. ON DELETE SET NULL: if the role goes away, the check cannot
+    // be carried out, and the diagram layer then reports nothing instead of
+    // asserting something.
     ownerRoleId: uuid("owner_role_id").references(() => customRole.id, {
       onDelete: "set null",
     }),
-    // Naechste Faelligkeit des Nachweises (F4). Gepflegt, nicht aus
-    // `frequency` hochgerechnet. `last_test_result`/`last_evidence_at` kommen
-    // bewusst NICHT als Spalten — sie sind aus `control_test` bzw. `evidence`
-    // ableitbar, und eine ungepflegte Kopie waere eine zweite Wahrheit
-    // (Begruendung im Kopfkommentar von Migration 0453).
+    // Next due date of the evidence (F4). Maintained, not extrapolated from
+    // `frequency`. `last_test_result`/`last_evidence_at` are deliberately NOT
+    // columns — they can be derived from `control_test` and `evidence`
+    // respectively, and an unmaintained copy would be a second truth
+    // (rationale in the header comment of Migration 0453).
     evidenceDueAt: timestamp("evidence_due_at", { withTimezone: true }),
   },
   (table) => [
@@ -330,8 +330,15 @@ export const evidence = pgTable(
     entityType: varchar("entity_type", { length: 100 }).notNull(),
     entityId: uuid("entity_id").notNull(),
     category: evidenceCategoryEnum("category").notNull().default("other"),
+    // [OP-495] "file" (uploaded, stored under storageKey) or "reference"
+    // (filePath points to evidence kept elsewhere). Migration 0516.
+    kind: varchar("kind", { length: 20 }).notNull().default("reference"),
     fileName: varchar("file_name", { length: 500 }).notNull(),
-    filePath: varchar("file_path", { length: 1000 }).notNull(),
+    // Reference target for kind "reference"; NULL for uploaded files.
+    filePath: varchar("file_path", { length: 1000 }),
+    storageKey: varchar("storage_key", { length: 1000 }),
+    sha256: varchar("sha256", { length: 64 }),
+    scanStatus: varchar("scan_status", { length: 20 }),
     fileSize: bigint("file_size", { mode: "number" }),
     mimeType: varchar("mime_type", { length: 255 }),
     description: text("description"),

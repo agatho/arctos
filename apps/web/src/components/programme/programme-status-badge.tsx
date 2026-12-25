@@ -48,9 +48,9 @@ const stepColorByStatus: Record<string, string> = {
   in_progress: "bg-blue-100 text-blue-800",
   review: "bg-amber-100 text-amber-800",
   completed: "bg-emerald-100 text-emerald-800",
-  // [ARCTOS-FULL-2026-08-31 · OP-049] slate-500 auf slate-200 = 4,12:1.
-  // „Übersprungen" und „abgebrochen" sollen gedämpft wirken — gedämpft
-  // heisst nicht unlesbar; slate-600 auf derselben Fläche ist 6,17:1.
+  // [ARCTOS-FULL-2026-08-31 · OP-049] slate-500 on slate-200 = 4.12:1.
+  // "Skipped" and "cancelled" should look muted — muted does not mean
+  // illegible; slate-600 on the same surface is 6.17:1.
   skipped: "bg-slate-200 text-slate-600",
   cancelled: "bg-slate-200 text-slate-600",
 };

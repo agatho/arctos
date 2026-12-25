@@ -30,9 +30,9 @@ export interface PromotedVersion {
 /** Return the working version of a process, if one exists. */
 export async function findWorkingVersion(
   // [WP12 · S14-19] was `tx: any` — see lib/db-types.ts
-  // [Restarbeiten] `DbReader`, weil diese reine Lesefunktion sowohl mit dem
-  // Transaktionsobjekt als auch mit dem request-skopierten `db`-Proxy
-  // aufgerufen wird (approval-steps/route.ts, versions/route.ts).
+  // [Remaining work] `DbReader`, because this pure read function is called both
+  // with the transaction object and with the request-scoped `db` proxy
+  // (approval-steps/route.ts, versions/route.ts).
   tx: DbReader,
   processId: string,
 ): Promise<{

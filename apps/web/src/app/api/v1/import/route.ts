@@ -33,8 +33,25 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(importJob)
     .where(where);
 
+  // [OP-367] The job list names its columns: raw_rows holds every row of
+  // the upload and raw_preview_rows the preview, neither belongs in a list.
   const jobs = await db
-    .select()
+    .select({
+      id: importJob.id,
+      entityType: importJob.entityType,
+      fileName: importJob.fileName,
+      fileSize: importJob.fileSize,
+      mimeType: importJob.mimeType,
+      status: importJob.status,
+      totalRows: importJob.totalRows,
+      validRows: importJob.validRows,
+      errorRows: importJob.errorRows,
+      importedRows: importJob.importedRows,
+      source: importJob.source,
+      createdBy: importJob.createdBy,
+      createdAt: importJob.createdAt,
+      completedAt: importJob.completedAt,
+    })
     .from(importJob)
     .where(where)
     .orderBy(desc(importJob.createdAt))

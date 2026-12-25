@@ -10,29 +10,29 @@ import { organization, user, userOrganizationRole } from "./schema/platform";
 import { requireRow } from "./sql-result";
 
 // ════════════════════════════════════════════════════════════════════
-// #WP3-S02-01 (Critical) — Environment-Guard und Erstpasswortzwang
+// #WP3-S02-01 (Critical) — environment guard and forced first-password change
 // ════════════════════════════════════════════════════════════════════
 //
-// Befund: dieser Seed legte `admin@arctos.dev` mit dem hartkodierten Passwort
-// `admin123` an — ohne jeden Environment-Guard
-// (`grep -n "NODE_ENV|production|ALLOW_SEED" packages/db/src/seed.ts` → keine
-// Treffer) — und `deploy/.env.production.example:48` setzte `RUN_SEEDS=true`,
-// während `deploy/setup.sh:88` und `deploy/create-tenant.sh:267` die
-// Zugangsdaten als dokumentierten Produktions-Login ausgaben. Zusammen mit dem
-// öffentlichen Repository (BASE-001) war das ein direkter
-// Authentifizierungs-Bypass auf jeder Instanz, deren Betreiber den manuellen
-// Rotationsschritt nicht ausgeführt hatte. `SECURITY.md:34` behauptete, die
-// Kennung werde "only seeded into demo tenants" — die Deploy-Skripte
-// widerlegten das.
+// Finding: this seed created `admin@arctos.dev` with the hard-coded password
+// `admin123` — without any environment guard
+// (`grep -n "NODE_ENV|production|ALLOW_SEED" packages/db/src/seed.ts` → no
+// matches) — and `deploy/.env.production.example:48` set `RUN_SEEDS=true`,
+// while `deploy/setup.sh:88` and `deploy/create-tenant.sh:267` printed the
+// credentials as the documented production login. Together with the
+// public repository (BASE-001) that was a direct authentication bypass on
+// every instance whose operator had not carried out the manual
+// rotation step. `SECURITY.md:34` claimed the account
+// was "only seeded into demo tenants" — the deploy scripts
+// disproved that.
 //
-// Drei Änderungen:
-//   1. Der Seed VERWEIGERT den Lauf in Produktion, sofern nicht ausdrücklich
-//      `ALLOW_PRODUCTION_SEED=true` gesetzt ist.
-//   2. Es gibt kein hartkodiertes Passwort mehr. Entweder der Betreiber setzt
-//      `SEED_ADMIN_PASSWORD`, oder es wird ein Zufallspasswort erzeugt und
-//      EINMALIG auf stdout ausgegeben.
-//   3. Jedes geseedete Konto bekommt `must_change_password = true`; der Login
-//      erzwingt die Änderung, bevor irgendetwas anderes möglich ist.
+// Three changes:
+//   1. The seed REFUSES to run in production unless
+//      `ALLOW_PRODUCTION_SEED=true` is set explicitly.
+//   2. There is no hard-coded password any more. Either the operator sets
+//      `SEED_ADMIN_PASSWORD`, or a random password is generated and printed
+//      ONCE to stdout.
+//   3. Every seeded account gets `must_change_password = true`; the login
+//      enforces the change before anything else is possible.
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 const ALLOW_PRODUCTION_SEED = process.env.ALLOW_PRODUCTION_SEED === "true";
@@ -153,7 +153,7 @@ async function seed() {
           settings: { defaultLanguage: "de", mfaRequired: true },
         })
         .returning();
-      const holding = requireRow(holdingRows, "Holding anlegen");
+      const holding = requireRow(holdingRows, "Create holding");
       holdingId = holding.id;
       console.log(`  Holding:    ${holdingId}`);
     }
@@ -187,10 +187,7 @@ async function seed() {
           settings: { defaultLanguage: "de", mfaRequired: true },
         })
         .returning();
-      const subsidiary = requireRow(
-        subsidiaryRows,
-        "Tochtergesellschaft anlegen",
-      );
+      const subsidiary = requireRow(subsidiaryRows, "Create subsidiary");
       subsidiaryId = subsidiary.id;
       console.log(`  Subsidiary: ${subsidiaryId}`);
     }
@@ -281,10 +278,7 @@ async function seed() {
           settings: { defaultLanguage: "de", mfaRequired: true },
         })
         .returning();
-      const groupHolding = requireRow(
-        groupHoldingRows,
-        "Gruppen-Holding anlegen",
-      );
+      const groupHolding = requireRow(groupHoldingRows, "Create group holding");
 
       groupHoldingId = groupHolding.id;
       console.log(`  Arctis Group Holding: ${groupHoldingId}`);
@@ -334,7 +328,7 @@ async function seed() {
           settings: { defaultLanguage: "de", mfaRequired: true },
         })
         .returning();
-      const subOrg = requireRow(subOrgRows, "Tochterorganisation anlegen");
+      const subOrg = requireRow(subOrgRows, "Create subsidiary organisation");
 
       console.log(`  Subsidiary ${sub.orgCode}: ${subOrg.id}`);
 

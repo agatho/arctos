@@ -5,10 +5,21 @@ import {
   selectProvider,
   isTerminal,
 } from "@grc/email";
-import type { EmailProvider, EmailTemplateKey } from "@grc/email";
+import type {
+  EmailProvider,
+  EmailTemplateKey,
+  OutboundAttachment,
+} from "@grc/email";
+import {
+  getFileStorage,
+  orgScopedStorage,
+  FileNotFoundInStorageError,
+  CrossTenantStorageKeyError,
+} from "@grc/shared/lib/file-storage";
 import { claimBatch, reclaimExpiredLeases } from "./claim";
 import type { ClaimedRow } from "./claim";
 import { TokenBucket } from "./throttle";
+import { undeliverableReason } from "./undeliverable";
 import {
   settleSent,
   settleSkipped,
@@ -138,6 +149,15 @@ export async function dispatchOnce(
         return;
       }
 
+      // [OP-437] Demo and reserved domains never reach the provider: "we
+      // chose not to send this", so it is a skip, not a failure.
+      const refused = undeliverableReason(row.toAddress);
+      if (refused) {
+        await settleSkipped(row.id, "guard", refused);
+        report.skipped += 1;
+        return;
+      }
+
       let rendered;
       try {
         // [OP-341] The row's tag goes through as it stands. This used to
@@ -147,7 +167,10 @@ export async function dispatchOnce(
         // what it does with one it has no template for.
         rendered = await renderMessage(
           row.templateKey as EmailTemplateKey,
-          row.templateData ?? {},
+          // [OP-506] Timestamps in the mail follow the organisation's zone.
+          row.timeZone
+            ? { ...(row.templateData ?? {}), __timeZone: row.timeZone }
+            : (row.templateData ?? {}),
           row.locale,
         );
       } catch (err) {
@@ -163,6 +186,46 @@ export async function dispatchOnce(
         );
         report.failedPermanent += 1;
         return;
+      }
+
+      // [OP-357] Attachments are stored as keys; the bytes are read here,
+      // inside the row's organisation. A file that is gone or lies outside
+      // the organisation will not appear on a retry: the row fails for good.
+      // Any other storage error (S3 unreachable) is retried with backoff.
+      let attachments: OutboundAttachment[] | undefined;
+      if (row.attachments && row.attachments.length > 0) {
+        try {
+          if (!row.orgId) {
+            throw new CrossTenantStorageKeyError(
+              row.attachments[0]!.storageKey,
+              "",
+            );
+          }
+          const storage = orgScopedStorage(getFileStorage(), row.orgId);
+          attachments = [];
+          for (const a of row.attachments) {
+            attachments.push({
+              filename: a.filename,
+              content: await storage.get(a.storageKey),
+              contentType: a.contentType,
+            });
+          }
+        } catch (err) {
+          const permanent =
+            err instanceof FileNotFoundInStorageError ||
+            err instanceof CrossTenantStorageKeyError;
+          const outcome = await settleFailure(
+            row.id,
+            row.attemptCount,
+            permanent ? "rejected" : "transient",
+            permanent,
+            err instanceof Error ? err.message : String(err),
+            "attachment_unavailable",
+          );
+          if (outcome === "failed") report.failedPermanent += 1;
+          else report.rescheduled += 1;
+          return;
+        }
       }
 
       const fromName =
@@ -181,6 +244,7 @@ export async function dispatchOnce(
         html: rendered.html,
         text: rendered.text,
         idempotencyKey: row.idempotencyKey,
+        ...(attachments ? { attachments } : {}),
       });
 
       if (result.ok) {

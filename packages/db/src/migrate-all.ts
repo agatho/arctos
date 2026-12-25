@@ -358,32 +358,31 @@ async function runPass(
 }
 
 /**
- * ── Baseline fuer bestehende Datenbanken (#S13-23) ────────────────────
- * Der Ledger wurde am 31.08.2026 eingefuehrt. Datenbanken, die davor
- * migriert wurden, kennen ihn nicht: dort ist er leer, obwohl das Schema
- * vollstaendig ist. Ein Lauf ohne Baseline versucht dann JEDE Datei
- * erneut und scheitert an den nicht-idempotenten (0285 Trigger, 0306
- * Policy) — genau der Abbruch vom 10.09.2026 in Produktion.
+ * ── Baseline for existing databases (#S13-23) ─────────────────────────
+ * The ledger was introduced on 31.08.2026. Databases migrated before that
+ * do not know it: there it is empty, although the schema is complete. A
+ * run without a baseline then tries EVERY file again and fails on the
+ * non-idempotent ones (0285 trigger, 0306 policy) — exactly the abort of
+ * 10.09.2026 in production.
  *
- * Die Baseline traegt alle Dateien als vorhanden ein, ohne sie
- * auszufuehren. Voraussetzung, und zwar geprueft statt angenommen: der
- * Vergleich des Drizzle-Schemas gegen die Live-Datenbank
- * (compareSchema, dasselbe wie /api/v1/health/schema-drift und der
- * CI-Job) findet keine fehlende Tabelle, keine Spalten- und keine
- * Triggerabweichung. Eine frische Datenbank faellt dadurch von selbst
- * heraus: dort fehlt alles, der Vergleich schlaegt an, es wird reguläer
- * migriert.
+ * The baseline records all files as present without executing them.
+ * Precondition, and checked rather than assumed: the comparison of the
+ * Drizzle schema against the live database
+ * (compareSchema, the same as /api/v1/health/schema-drift and the
+ * CI job) finds no missing table, no column and no trigger deviation.
+ * A fresh database thereby drops out on its own: everything is missing
+ * there, the comparison fires, and it is migrated normally.
  *
- * WICHTIG: Die Baseline belegt das SCHEMA. Reine Daten-Migrationen
- * (z. B. 0307, Bereinigung von Test-Organisationen) gelten damit als
- * erledigt, ohne ausgefuehrt worden zu sein. Sie brauchen eine eigene
- * Betrachtung; siehe docs/runbook.md.
+ * IMPORTANT: the baseline attests the SCHEMA. Pure data migrations
+ * (e.g. 0307, clean-up of test organisations) thus count as done
+ * without having been executed. They need separate consideration;
+ * see docs/runbook.md.
  *
- * Abschaltbar mit ARCTOS_NO_AUTO_BASELINE=true.
+ * Can be switched off with ARCTOS_NO_AUTO_BASELINE=true.
  */
 async function baselineIfNeeded(files: string[]): Promise<boolean> {
   if (process.env.ARCTOS_NO_AUTO_BASELINE === "true") {
-    console.log("Baseline uebersprungen (ARCTOS_NO_AUTO_BASELINE=true).");
+    console.log("Baseline skipped (ARCTOS_NO_AUTO_BASELINE=true).");
     return false;
   }
 
@@ -392,7 +391,7 @@ async function baselineIfNeeded(files: string[]): Promise<boolean> {
       `SELECT count(*)::int as count FROM information_schema.tables
         WHERE table_schema = 'public' AND table_name <> '_arctos_migrations'`,
     ),
-    "Tabellen zaehlen (Baseline)",
+    "Count tables (baseline)",
   );
   if (tableCount === 0) return false;
 
@@ -416,16 +415,16 @@ async function baselineIfNeeded(files: string[]): Promise<boolean> {
     report.triggerDrift.length;
 
   console.log(
-    `\nLedger leer, Datenbank enthaelt ${tableCount} Tabellen — Baseline wird geprueft.`,
+    `\nLedger empty, database holds ${tableCount} tables — checking for a baseline.`,
   );
   console.log(
-    `  Schemavergleich: ${report.missingInDb.length} fehlende Tabellen, ` +
-      `${report.columnDrift.length} Spalten-, ${report.triggerDrift.length} Triggerabweichungen.`,
+    `  Schema comparison: ${report.missingInDb.length} missing tables, ` +
+      `${report.columnDrift.length} column and ${report.triggerDrift.length} trigger deviations.`,
   );
 
   if (blocking > 0) {
     console.log(
-      `\n✗ KEINE Baseline: das Schema weicht vom Code ab. Die Migrationen laufen regulaer.`,
+      `\n✗ NO baseline: the schema deviates from the code. The migrations run as usual.`,
     );
     for (const t of report.missingInDb) console.log(`    MISSING TABLE  ${t}`);
     for (const c of report.columnDrift) {
@@ -451,15 +450,38 @@ async function baselineIfNeeded(files: string[]): Promise<boolean> {
     );
   }
   console.log(
-    `✓ Baseline gesetzt: ${files.length} Migrationen als vorhanden eingetragen (status='baseline').`,
+    `✓ Baseline set: ${files.length} migrations recorded as present (status='baseline').`,
   );
   console.log(
-    `  Grundlage: Schemavergleich ohne Abweichung. Reine Daten-Migrationen sind damit NICHT ausgefuehrt.`,
+    `  Basis: schema comparison without deviation. Pure data migrations have therefore NOT been run.`,
   );
   return true;
 }
 
+/**
+ * [OP-431] No migration creates `pgcrypto` or `uuid-ossp`, yet dozens call
+ * `digest()`, `gen_random_bytes()` and `uuid_generate_v4()`. They used to be
+ * created by whatever ran first: the web entrypoint, the dev compose init
+ * script, a CI step. `update-all.sh` runs this runner before any container
+ * starts, so on a fresh install 28 migrations failed with
+ * `function digest(text, unknown) does not exist`. Creating them here makes
+ * the runner self-sufficient. A role without CREATE EXTENSION (a managed
+ * database) gets a warning; the migrations then name the missing function.
+ */
+async function ensureExtensions(): Promise<void> {
+  for (const ext of ["pgcrypto", "uuid-ossp"]) {
+    try {
+      await client.unsafe(`CREATE EXTENSION IF NOT EXISTS "${ext}"`);
+    } catch (err) {
+      console.warn(
+        `  WARNING: could not create extension ${ext}: ${(err as Error).message}`,
+      );
+    }
+  }
+}
+
 async function main() {
+  await ensureExtensions();
   const files = readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith(".sql"))
     .sort(migrationOrder);
@@ -526,7 +548,7 @@ async function main() {
     await client.unsafe<{ count: number }[]>(
       `SELECT count(*)::int as count FROM information_schema.tables WHERE table_schema = 'public'`,
     ),
-    "Tabellen zaehlen",
+    "Count tables",
   );
   console.log(`\n✓ ${count} tables created`);
   console.log(

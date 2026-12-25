@@ -5,6 +5,9 @@ import { withAuth, paginate, paginatedResponse } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { localiseNotification } from "@/lib/notification-text";
+import { readRequestLocale } from "@/lib/request-locale";
+import { organisationTimeZone } from "@/lib/output-locale";
 
 // GET /api/v1/notifications — Own notifications (all roles)
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -36,5 +39,15 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     db.select({ value: count() }).from(notification).where(where),
   ]);
 
-  return paginatedResponse(items, total, page, limit);
+  // [OP-428] The reader is the recipient, so the request locale is theirs.
+  const locale = await readRequestLocale();
+  // [OP-506] Timestamps in the text (72-hour deadline, expiry) in the
+  // organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  return paginatedResponse(
+    items.map((n) => localiseNotification(n, locale, timeZone)),
+    total,
+    page,
+    limit,
+  );
 });

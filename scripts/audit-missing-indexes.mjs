@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 // audit-missing-indexes.mjs
 //
-// Static-DDL-Analyse: findet Spalten, die vermutlich einen Index
-// brauchten, aber keinen haben. Drei Signale:
+// Static DDL analysis: finds columns that probably need an index but do
+// not have one. Three signals:
 //
-//   1. Jede Spalte, die mit `REFERENCES <table>(<col>)` deklariert ist,
-//      sollte einen Index haben (FK-Lookups + JOIN-Performance).
-//   2. Spalten mit Namen auf _id, _at, _by sind haeufige Filter/Sort-
-//      Kandidaten.
-//   3. Jede `org_id`-Spalte sollte indexiert sein (RLS-Policy evaluiert
-//      `current_setting('app.current_org_id') = org_id` pro Row).
+//   1. Every column declared with `REFERENCES <table>(<col>)` should have
+//      an index (FK lookups + JOIN performance).
+//   2. Columns with names ending in _id, _at, _by are frequent filter/sort
+//      candidates.
+//   3. Every `org_id` column should be indexed (the RLS policy evaluates
+//      `current_setting('app.current_org_id') = org_id` per row).
 //
-// Output: docs/perf/missing-indexes-report.md mit ADD-INDEX-SQL-Snippets.
-// Nicht auto-applied -- nur Vorschlag fuer Review.
+// Output: docs/perf/missing-indexes-report.md with ADD INDEX SQL snippets.
+// Not auto-applied -- only a suggestion for review.
 
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -178,30 +178,30 @@ async function main() {
   md.push(`_Generated: ${new Date().toISOString()}_`);
   md.push(``);
   md.push(
-    `Statische DDL-Analyse identifiziert Spalten, die wahrscheinlich einen Index brauchen. Heuristik, kein Query-Plan: bitte mit EXPLAIN/ANALYZE auf Live-DB validieren, bevor Index erstellt wird.`,
+    `Static DDL analysis identifies columns that probably need an index. Heuristic, not a query plan: validate with EXPLAIN/ANALYZE on a live database before creating an index.`,
   );
   md.push(``);
   md.push(
-    `**${tables.size} Tabellen analysiert, ${suggestions.length} Index-Kandidaten.**`,
+    `**${tables.size} tables analysed, ${suggestions.length} index candidates.**`,
   );
   md.push(``);
-  md.push(`## Prioritaeten-Hinweis`);
+  md.push(`## Priority guide`);
   md.push(``);
-  md.push(`| Reason | Was | Priorisierung |`);
+  md.push(`| Reason | What | Priority |`);
   md.push(`|---|---|---|`);
   md.push(
-    `| RLS-Filter | \`org_id\` Index fehlt | **HIGH** -- RLS-Policy prueft pro Row |`,
+    `| RLS-Filter | \`org_id\` index missing | **HIGH** -- the RLS policy checks every row |`,
   );
   md.push(
-    `| FK | FK-Spalte ohne Index | **HIGH** -- JOIN-Performance + Delete-Cascade |`,
+    `| FK | FK column without an index | **HIGH** -- JOIN performance + delete cascade |`,
   );
   md.push(
-    `| ID-Suffix | \`xxx_id\` ohne FK aber ohne Index | Medium -- oft Filter |`,
+    `| ID-Suffix | \`xxx_id\` without FK and without an index | Medium -- often a filter |`,
   );
   md.push(
     `| Timestamp-Sort | \`created_at/updated_at\` | Medium -- ORDER BY |`,
   );
-  md.push(`| Status-Filter | \`status/state\` | Low -- geringe Cardinality |`);
+  md.push(`| Status-Filter | \`status/state\` | Low -- low cardinality |`);
   md.push(`| Audit-User-Filter | \`created_by/updated_by\` | Low |`);
   md.push(``);
 

@@ -1,6 +1,6 @@
 import { db, auditRiskPredictionModel } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, desc } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -18,27 +18,22 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const [model] = await db
     .select()
     .from(auditRiskPredictionModel)
-    .where(eq(auditRiskPredictionModel.orgId, ctx.orgId))
+    .where(
+      and(
+        eq(auditRiskPredictionModel.orgId, ctx.orgId),
+        // [OP-409] Rows the former train route wrote: fixed weights and
+        // invented metrics with "sampleSize: 0". They describe no training.
+        sql`coalesce((${auditRiskPredictionModel.trainingMetrics} ->> 'sampleSize')::int, 0) > 0`,
+      ),
+    )
     .orderBy(desc(auditRiskPredictionModel.trainedAt))
     .limit(1);
 
   if (!model) {
+    // [OP-409] Was a made-up "v1.0-default" model with fixed feature weights.
     return Response.json({
-      data: {
-        version: "v1.0-default",
-        algorithm: "linear_regression",
-        featureImportance: {
-          score_trend: 0.35,
-          kri_momentum: 0.28,
-          incident_frequency: 0.15,
-          finding_backlog: 0.12,
-          control_effectiveness: -0.2,
-          days_since_review: 0.1,
-        },
-        trainingMetrics: null,
-        message:
-          "Using default model weights. Train a custom model for better accuracy.",
-      },
+      data: null,
+      message: "No risk escalation model has been trained.",
     });
   }
 

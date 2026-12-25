@@ -1,7 +1,7 @@
 // POST /api/v1/ai-act/systems/[id]/classify
 //
-// Sprint 5.1: AI-System Classification + Prohibited-Screening in einem Schritt.
-// Erzeugt / updated ai_prohibited_screening + setzt risk_category auf ai_system.
+// Sprint 5.1: AI system classification + prohibited-practices screening in one step.
+// Creates / updates ai_prohibited_screening + sets risk_category on ai_system.
 
 import { db, aiSystem, aiProhibitedScreening } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -106,7 +106,8 @@ export const POST = withErrorHandler(async function POST(
     prohibitedFlags: flags,
   };
 
-  const { category, reasoning } = classifyAiSystem(classificationCtx);
+  const { category, reasoning, reasoningCodes } =
+    classifyAiSystem(classificationCtx);
 
   // Prohibited-Screening persist
   await withAuditContext(ctx, async (tx) => {
@@ -194,7 +195,7 @@ export const POST = withErrorHandler(async function POST(
   const warnings: string[] = [];
   if (hasProhibitedPractice(flags) && !parsed.data.exceptionApplied) {
     warnings.push(
-      "HARD-STOP: prohibited practice erkannt. Transition zu production nur mit exceptionApplied + justification moeglich.",
+      "HARD STOP: prohibited practice detected. A transition to production is only possible with exceptionApplied + justification.",
     );
   }
   if (
@@ -215,6 +216,8 @@ export const POST = withErrorHandler(async function POST(
       classification: {
         category,
         reasoning,
+        // [OP-546] `reasoning` as codes, one per line.
+        reasoningCodes,
       },
       fria,
       warnings,

@@ -14,10 +14,10 @@ import {
 import { parseXliff, parseCsv } from "@grc/shared";
 import { sql } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Die beiden Hilfsfunktionen
-// beschrieben ihren Kontext als `{ …; session: any }` und gaben ihn dann
-// an `withAuditContext` weiter, das den vollen Kontext erwartet. Der Typ
-// dafuer existiert bereits.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] The two helper functions
+// described their context as `{ …; session: any }` and then passed it on
+// to `withAuditContext`, which expects the full context. The type for it
+// already exists.
 import type { ApiContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -66,14 +66,23 @@ async function handleXliffImport(ctx: ApiContext, rawBody: unknown) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to parse XLIFF";
-    return Response.json({ error: message }, { status: 422 });
+    return Response.json(
+      { error: message, code: "write_failed" },
+      { status: 422 },
+    );
   }
 
   const targetLanguage = doc.targetLanguage;
   let imported = 0;
   let skipped = 0;
   const conflicts = 0;
-  const errors: Array<{ unitId: string; error: string }> = [];
+  // [OP-506] `code` is what the page shows (translated); `error` stays for
+  // API clients.
+  const errors: Array<{
+    unitId: string;
+    error: string;
+    code: "invalid_target" | "entity_not_found" | "write_failed";
+  }> = [];
 
   if (body.data.dryRun) {
     // Dry run: just count what would be imported
@@ -84,7 +93,11 @@ async function handleXliffImport(ctx: ApiContext, rawBody: unknown) {
       }
       const fields = TRANSLATABLE_FIELDS[unit.entityType];
       if (!fields || !fields.includes(unit.field)) {
-        errors.push({ unitId: unit.id, error: "Invalid entity type or field" });
+        errors.push({
+          unitId: unit.id,
+          error: "Invalid entity type or field",
+          code: "invalid_target",
+        });
         continue;
       }
       imported++;
@@ -128,7 +141,11 @@ async function handleXliffImport(ctx: ApiContext, rawBody: unknown) {
       const tableName = ENTITY_TABLE_MAP[unit.entityType];
       const fields = TRANSLATABLE_FIELDS[unit.entityType];
       if (!tableName || !fields || !fields.includes(unit.field)) {
-        errors.push({ unitId: unit.id, error: "Invalid entity type or field" });
+        errors.push({
+          unitId: unit.id,
+          error: "Invalid entity type or field",
+          code: "invalid_target",
+        });
         continue;
       }
 
@@ -136,6 +153,7 @@ async function handleXliffImport(ctx: ApiContext, rawBody: unknown) {
         errors.push({
           unitId: unit.id,
           error: "Invalid entityId — must be a UUID",
+          code: "invalid_target",
         });
         continue;
       }
@@ -164,7 +182,11 @@ async function handleXliffImport(ctx: ApiContext, rawBody: unknown) {
           unknown
         >[];
         if (!existingRows || existingRows.length === 0) {
-          errors.push({ unitId: unit.id, error: "Entity not found" });
+          errors.push({
+            unitId: unit.id,
+            error: "Entity not found",
+            code: "entity_not_found",
+          });
           continue;
         }
 
@@ -224,7 +246,7 @@ async function handleXliffImport(ctx: ApiContext, rawBody: unknown) {
         imported++;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Import failed";
-        errors.push({ unitId: unit.id, error: message });
+        errors.push({ unitId: unit.id, error: message, code: "write_failed" });
       }
     }
   });
@@ -255,13 +277,22 @@ async function handleCsvImport(ctx: ApiContext, rawBody: unknown) {
     csvData = parseCsv(body.data.content);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to parse CSV";
-    return Response.json({ error: message }, { status: 422 });
+    return Response.json(
+      { error: message, code: "write_failed" },
+      { status: 422 },
+    );
   }
 
   const { targetLanguage, rows } = csvData;
   let imported = 0;
   let skipped = 0;
-  const errors: Array<{ unitId: string; error: string }> = [];
+  // [OP-506] `code` is what the page shows (translated); `error` stays for
+  // API clients.
+  const errors: Array<{
+    unitId: string;
+    error: string;
+    code: "invalid_target" | "entity_not_found" | "write_failed";
+  }> = [];
 
   if (body.data.dryRun) {
     for (const row of rows) {
@@ -271,7 +302,11 @@ async function handleCsvImport(ctx: ApiContext, rawBody: unknown) {
       }
       const fields = TRANSLATABLE_FIELDS[row.entityType];
       if (!fields || !fields.includes(row.field)) {
-        errors.push({ unitId: row.id, error: "Invalid entity type or field" });
+        errors.push({
+          unitId: row.id,
+          error: "Invalid entity type or field",
+          code: "invalid_target",
+        });
         continue;
       }
       imported++;
@@ -292,7 +327,11 @@ async function handleCsvImport(ctx: ApiContext, rawBody: unknown) {
       const tableName = ENTITY_TABLE_MAP[row.entityType];
       const fields = TRANSLATABLE_FIELDS[row.entityType];
       if (!tableName || !fields || !fields.includes(row.field)) {
-        errors.push({ unitId: row.id, error: "Invalid entity type or field" });
+        errors.push({
+          unitId: row.id,
+          error: "Invalid entity type or field",
+          code: "invalid_target",
+        });
         continue;
       }
 
@@ -301,6 +340,7 @@ async function handleCsvImport(ctx: ApiContext, rawBody: unknown) {
         errors.push({
           unitId: row.id,
           error: "Invalid entityId — must be a UUID",
+          code: "invalid_target",
         });
         continue;
       }
@@ -328,7 +368,11 @@ async function handleCsvImport(ctx: ApiContext, rawBody: unknown) {
           unknown
         >[];
         if (!existingRows || existingRows.length === 0) {
-          errors.push({ unitId: row.id, error: "Entity not found" });
+          errors.push({
+            unitId: row.id,
+            error: "Entity not found",
+            code: "entity_not_found",
+          });
           continue;
         }
 
@@ -386,7 +430,7 @@ async function handleCsvImport(ctx: ApiContext, rawBody: unknown) {
         imported++;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Import failed";
-        errors.push({ unitId: row.id, error: message });
+        errors.push({ unitId: row.id, error: message, code: "write_failed" });
       }
     }
   });

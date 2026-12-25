@@ -11,7 +11,7 @@ import {
   searchQueryParam,
   booleanQueryParam,
 } from "@/lib/query-schema";
-import { eq, and, isNull, ilike, sql } from "drizzle-orm";
+import { eq, and, isNull, ilike, sql, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -96,12 +96,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .limit(limit)
     .offset(offset);
 
-  const allRows = await db
-    .select({ id: securityIncident.id })
+  // [OP-369] Counted in SQL instead of loading every id of the tenant.
+  const [{ total }] = await db
+    .select({ total: count() })
     .from(securityIncident)
     .where(and(...conditions));
 
-  return paginatedResponse(rows, allRows.length, page, limit);
+  return paginatedResponse(rows, total, page, limit);
 });
 
 // POST /api/v1/isms/incidents

@@ -34,6 +34,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const CATEGORIES = [
   "ransomware",
@@ -126,6 +128,7 @@ export function PlaybookEditor({
   playbookId?: string;
 }) {
   const t = useTranslations("isms.playbook");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [loading, setLoading] = useState(mode === "edit");
   const [saving, setSaving] = useState(false);
@@ -300,13 +303,12 @@ export function PlaybookEditor({
       if (res.ok) {
         router.push("/isms/playbooks");
       } else {
-        const err = await res.json();
         setError(
-          typeof err.error === "string" ? err.error : JSON.stringify(err.error),
+          apiErrorMessage(await apiErrorFromResponse(res), t("saveFailed")),
         );
       }
     } catch {
-      setError("An unexpected error occurred");
+      setError(t("unexpectedError"));
     } finally {
       setSaving(false);
     }
@@ -320,8 +322,9 @@ export function PlaybookEditor({
     if (res.ok) {
       router.push("/isms/playbooks");
     } else {
-      const err = await res.json();
-      setError(err.error ?? "Delete failed");
+      setError(
+        apiErrorMessage(await apiErrorFromResponse(res), t("deleteFailed")),
+      );
     }
   };
 
@@ -496,7 +499,7 @@ export function PlaybookEditor({
                         className="text-gray-400 cursor-grab"
                       />
                       <Badge variant="outline" className="text-[10px]">
-                        Phase {phaseIdx + 1}
+                        {t("phaseNumber", { number: phaseIdx + 1 })}
                       </Badge>
                       <input
                         type="text"

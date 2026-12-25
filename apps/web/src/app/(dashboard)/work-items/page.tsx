@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Plus, Loader2, Layers } from "lucide-react";
@@ -47,6 +47,11 @@ interface WorkItemRow extends WorkItem {
 // ---------------------------------------------------------------------------
 // Status badge colors
 // ---------------------------------------------------------------------------
+
+// [OP-496] Type names were always the English column, also in German.
+function workItemTypeName(type: WorkItemType, locale: string): string {
+  return locale === "de" ? type.displayNameDe : type.displayNameEn;
+}
 
 function statusColor(status: string): string {
   switch (status) {
@@ -119,6 +124,7 @@ function CreateWorkItemDialog({
   t: ReturnType<typeof useTranslations>;
 }) {
   const tActions = useTranslations("actions");
+  const locale = useLocale();
   const [name, setName] = useState("");
   const [typeKey, setTypeKey] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
@@ -174,7 +180,7 @@ function CreateWorkItemDialog({
                   .filter((wit) => wit.isActiveInPlatform)
                   .map((wit) => (
                     <SelectItem key={wit.typeKey} value={wit.typeKey}>
-                      {wit.displayNameEn}
+                      {workItemTypeName(wit, locale)}
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -237,6 +243,7 @@ function FilterBar({
   onSearchChange: (term: string) => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const locale = useLocale();
   const allStatuses = [
     "draft",
     "in_evaluation",
@@ -297,7 +304,7 @@ function FilterBar({
                   : "bg-white text-gray-500 border-gray-200 hover:bg-gray-50"
               }`}
             >
-              {wit.displayNameEn}
+              {workItemTypeName(wit, locale)}
             </button>
           ))}
       </div>
@@ -345,11 +352,11 @@ export default function WorkItemsPage() {
   );
   const [searchTerm, setSearchTerm] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Elemente und Typen wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt; ein
-  // Netzfehler ergibt wie vorher den Leerzustand.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Items and types were always loaded
+  // together, hence one query with one result object; a network error
+  // yields the empty state, as before.
   const {
     data,
     isPending: loading,
@@ -362,7 +369,9 @@ export default function WorkItemsPage() {
       try {
         const [wiRes, typesRes] = await Promise.all([
           fetch("/api/v1/work-items"),
-          fetch("/api/v1/work-items/types"),
+          // [OP-466] There is no work-items/types route; the call landed on
+          // work-items/[id] with id "types" and answered 500.
+          fetch("/api/v1/platform/work-item-types"),
         ]);
         if (wiRes.ok) {
           const wiJson = (await wiRes.json()) as { data: WorkItemRow[] };
@@ -382,6 +391,12 @@ export default function WorkItemsPage() {
   });
   const workItems = data?.workItems ?? [];
   const workItemTypes = data?.workItemTypes ?? [];
+  const locale = useLocale();
+  // [OP-496] The list API returns no type name; the key was shown as stored.
+  const typeName = (key: string) => {
+    const type = workItemTypes.find((w) => w.typeKey === key);
+    return type ? workItemTypeName(type, locale) : key;
+  };
 
   const fetchData = useCallback(async () => {
     await refetch();
@@ -430,7 +445,7 @@ export default function WorkItemsPage() {
             <Badge
               className={`text-xs border ${typeColor(row.original.typeColorClass)}`}
             >
-              {row.original.typeDisplayName ?? row.original.typeKey}
+              {row.original.typeDisplayName ?? typeName(row.original.typeKey)}
             </Badge>
           </div>
         );

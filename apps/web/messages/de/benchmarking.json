@@ -9,7 +9,8 @@
     "title": "Reifegrad-Übersicht",
     "description": "Reifegrade über alle Module anzeigen",
     "currentLevel": "Aktueller Reifegrad",
-    "targetLevel": "Ziel-Reifegrad"
+    "targetLevel": "Ziel-Reifegrad",
+    "loadFailed": "Die Reifegradmodelle konnten nicht geladen werden"
   },
   "assessments": {
     "title": "Reifegrad-Bewertungen",
@@ -18,7 +19,17 @@
     "module": "Modul",
     "status": "Status",
     "score": "Bewertung",
-    "assessor": "Bewerter"
+    "assessor": "Bewerter",
+    "refresh": "Bewertungen neu laden",
+    "moduleFilter": "Nach Modul filtern",
+    "allModules": "Alle Module",
+    "statusFilter": "Nach Status filtern",
+    "allStatuses": "Alle Status",
+    "loadFailed": "Die Bewertungen konnten nicht geladen werden",
+    "empty": "Keine Bewertungen gefunden",
+    "level": "Reifegrad",
+    "period": "Bewertungszeitraum",
+    "createdAt": "Erstellt"
   },
   "roadmap": {
     "title": "Reifegrad-Roadmap",
@@ -39,7 +50,17 @@
     "title": "Reifegrad-Scorecard",
     "description": "Vorstandstaugliche Reifegrad-Scorecard mit optionalem Benchmark-Vergleich",
     "compareBenchmark": "Mit Benchmark vergleichen",
-    "includeHistory": "Verlauf einbeziehen"
+    "includeHistory": "Verlauf einbeziehen",
+    "refresh": "Scorecard neu laden",
+    "noComparison": "Kein Benchmark-Vergleich",
+    "loadFailed": "Die Scorecard konnte nicht geladen werden",
+    "empty": "Noch keine Reifegradmodelle erfasst",
+    "targetDate": "Zieldatum",
+    "benchmarkAvg": "Benchmark-Durchschnitt",
+    "benchmarkMedian": "Benchmark-Median",
+    "benchmarkRange": "Benchmark P25 bis P75",
+    "participants": "Teilnehmende",
+    "generatedAt": "Erstellt am {date}"
   },
   "levels": {
     "initial": "Initial",
@@ -47,5 +68,79 @@
     "defined": "Definiert",
     "quantitatively_managed": "Quantitativ gesteuert",
     "optimizing": "Optimierend"
+  },
+  "backToOverview": "Zurück zur Reifegrad-Übersicht",
+  "industries": {
+    "financial_services": "Finanzdienstleistungen",
+    "healthcare": "Gesundheitswesen",
+    "manufacturing": "Fertigung",
+    "technology": "Technologie",
+    "energy": "Energie",
+    "retail": "Einzelhandel",
+    "public_sector": "Öffentlicher Sektor",
+    "insurance": "Versicherungen",
+    "automotive": "Automobilindustrie",
+    "other": "Sonstige"
+  },
+  "moduleKeys": {
+    "erm": "Unternehmensrisikomanagement (ERM)",
+    "isms": "Informationssicherheit (ISMS)",
+    "bcms": "Betriebliches Kontinuitätsmanagement (BCMS)",
+    "dpms": "Datenschutz (DPMS)",
+    "audit": "Interne Revision",
+    "ics": "Internes Kontrollsystem (IKS)",
+    "esg": "ESG und Nachhaltigkeit",
+    "tprm": "Drittparteien-Risikomanagement (TPRM)",
+    "bpm": "Geschäftsprozessmanagement (BPM)",
+    "overall": "Gesamt"
+  },
+  "assessmentStatus": {
+    "draft": "Entwurf",
+    "in_progress": "In Bearbeitung",
+    "completed": "Abgeschlossen",
+    "approved": "Freigegeben"
+  },
+  "pagination": {
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {page} von {totalPages}"
+  },
+  "assessmentForm": {
+    "title": "Neue Reifegradbewertung",
+    "module": "Modul",
+    "choose": "Bitte auswählen",
+    "periodStart": "Beginn des Zeitraums",
+    "periodEnd": "Ende des Zeitraums",
+    "periodInvalid": "Das Ende des Zeitraums darf nicht vor dem Beginn liegen.",
+    "criteria": "Kriterienbewertungen",
+    "criteriaHint": "Optional: Fügen Sie die bewerteten Kriterien hinzu (0 bis 5).",
+    "criterionName": "Kriterium {n}",
+    "criterionScore": "Wert {n} (0–5)",
+    "criterionNotes": "Anmerkungen {n}",
+    "removeCriterion": "Kriterium {n} entfernen",
+    "addCriterion": "Kriterium hinzufügen",
+    "cancel": "Abbrechen",
+    "create": "Bewertung starten",
+    "createFailed": "Die Bewertung konnte nicht angelegt werden"
+  },
+  "assessmentDetail": {
+    "back": "Zurück zu den Bewertungen",
+    "notFound": "Bewertung nicht gefunden",
+    "loadFailed": "Die Bewertung konnte nicht geladen werden",
+    "saveFailed": "Die Bewertung konnte nicht aktualisiert werden",
+    "title": "Reifegradbewertung: {module}",
+    "approvedAt": "Freigegeben am",
+    "start": "Bewertung beginnen",
+    "complete": "Als abgeschlossen markieren",
+    "approve": "Freigeben",
+    "result": "Ergebnis",
+    "saveResult": "Ergebnis speichern",
+    "noCriteria": "Keine Kriterienbewertungen erfasst",
+    "criterion": "Kriterium",
+    "notes": "Nachweise und Anmerkungen",
+    "findings": "Feststellungen",
+    "noFindings": "Keine Feststellungen erfasst",
+    "recommendations": "Empfehlungen",
+    "noRecommendations": "Keine Empfehlungen erfasst"
   }
 }

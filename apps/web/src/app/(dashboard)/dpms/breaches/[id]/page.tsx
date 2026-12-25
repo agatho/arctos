@@ -4,13 +4,44 @@ import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, ArrowLeft, AlertTriangle, Send, XCircle } from "lucide-react";
+import { Loader2, ArrowLeft, AlertTriangle, Pencil, Send } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { DataBreach, DataBreachNotification } from "@grc/shared";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  BREACH_STATUS_TRANSITIONS,
+  breachClosureNeedsReason,
+  type DataBreach,
+  type DataBreachNotification,
+} from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel, enumLabel } from "@/lib/enum-label";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import {
+  StatusTransitionActions,
+  type TransitionAction,
+} from "@/components/dpms/status-transition-actions";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+
+// [OP-516] PUT /breaches/:id, /transition and /dpa-notify admit these roles.
+const BREACH_MANAGE_ROLES = ["admin", "dpo"] as const;
+
+// [OP-516] Statuses in which /dpa-notify may record a DPA notification:
+// the move assessing -> notifying_dpa of BREACH_STATUS_TRANSITIONS, or a
+// further notification while the breach is already notifying the DPA.
+const DPA_NOTIFY_STATUSES = new Set(["assessing", "notifying_dpa"]);
 
 const SEVERITY_COLORS: Record<string, string> = {
   low: "bg-green-100 text-green-900",
@@ -22,6 +53,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 export default function BreachDetailPage() {
   return (
     <ModuleGate moduleKey="dpms">
+      <ModuleTabNav />
       <BreachDetailInner />
     </ModuleGate>
   );
@@ -35,17 +67,23 @@ interface BreachDetailData extends DataBreach {
 function BreachDetailInner() {
   const { formatDateTime } = useDateFormat();
   const t = useTranslations("dpms");
+  const tClosure = useTranslations("dpmsAdvanced.breachClosure");
+  const label = useEnumLabel();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [acting, setActing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const apiErrorMessage = useApiErrorMessage();
+  const canManage = useHasOrgRole(BREACH_MANAGE_ROLES);
   const [activeTab, setActiveTab] = useState<
     "overview" | "assessment" | "measures" | "notifications" | "lessons"
   >("overview");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` (die Seite zeigt dann „nicht gefunden").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // (the page then shows "not found").
   const {
     data = null,
     isPending: loading,
@@ -66,6 +104,7 @@ function BreachDetailInner() {
 
   const handleDpaNotify = async () => {
     setActing(true);
+    setActionError(null);
     try {
       const res = await fetch(`/api/v1/dpms/breaches/${id}/dpa-notify`, {
         method: "POST",
@@ -74,20 +113,15 @@ function BreachDetailInner() {
       });
       if (res.ok) {
         await fetchData();
-      }
-    } finally {
-      setActing(false);
-    }
-  };
-
-  const handleClose = async () => {
-    setActing(true);
-    try {
-      const res = await fetch(`/api/v1/dpms/breaches/${id}/close`, {
-        method: "POST",
-      });
-      if (res.ok) {
-        await fetchData();
+      } else {
+        // [OP-516] A refusal (e.g. the status does not allow the move) is
+        // shown in the reader's language instead of being swallowed.
+        setActionError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("breaches.actionFailed"),
+          ),
+        );
       }
     } finally {
       setActing(false);
@@ -124,6 +158,11 @@ function BreachDetailInner() {
   );
   const isOverdue = msRemaining === 0;
   const isClosed = data.status === "closed";
+  // [OP-516] The next statuses come from BREACH_STATUS_TRANSITIONS and go
+  // through POST /breaches/:id/transition, which also checks the gates
+  // (G9-G12). Closing used to be the only action, and it needs the status
+  // "remediation", which nothing in the page could reach.
+  const nextStatuses = BREACH_STATUS_TRANSITIONS[data.status] ?? [];
 
   const tabs = [
     "overview",
@@ -152,9 +191,11 @@ function BreachDetailInner() {
                 variant="outline"
                 className={SEVERITY_COLORS[data.severity] ?? ""}
               >
-                {data.severity}
+                {label("severity", data.severity)}
               </Badge>
-              <Badge variant="outline">{data.status.replace(/_/g, " ")}</Badge>
+              <Badge variant="outline">
+                {enumLabel(t, "breaches.status", data.status)}
+              </Badge>
             </div>
           </div>
         </div>
@@ -172,7 +213,7 @@ function BreachDetailInner() {
             <span
               className={`font-semibold ${isOverdue ? "text-red-800" : "text-orange-800"}`}
             >
-              {t("breaches.countdown")} (Art. 33 GDPR)
+              {t("breaches.countdown")} {t("breaches.countdownLegalRef")}
             </span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-4 mb-3">
@@ -194,10 +235,12 @@ function BreachDetailInner() {
             </span>
           </div>
           <div className="flex gap-3 mt-4">
-            <Button size="sm" onClick={handleDpaNotify} disabled={acting}>
-              <Send size={14} className="mr-1" />
-              {t("breaches.dpaNotification")}
-            </Button>
+            {canManage && DPA_NOTIFY_STATUSES.has(data.status) && (
+              <Button size="sm" onClick={handleDpaNotify} disabled={acting}>
+                <Send size={14} className="mr-1" />
+                {t("breaches.dpaNotification")}
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -208,6 +251,64 @@ function BreachDetailInner() {
             {t("breaches.dpaNotified")} - {formatDateTime(data.dpaNotifiedAt)}
           </span>
         </div>
+      )}
+
+      {canManage && !isClosed && (
+        <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-gray-700">
+              {t("breaches.workflow")}
+            </h2>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil size={14} className="mr-1" />
+              {t("breaches.edit.button")}
+            </Button>
+          </div>
+          <StatusTransitionActions
+            endpoint={`/api/v1/dpms/breaches/${id}/transition`}
+            actions={nextStatuses.map((target): TransitionAction => ({
+              target,
+              label:
+                target === "closed"
+                  ? t("breaches.closeBreach")
+                  : t(`transitions.breach.${target}`),
+              variant: target === "closed" ? "default" : "outline",
+              // [OP-523] Closing straight from the assessment needs the
+              // written reasoning (Art. 33(5) GDPR).
+              ...(breachClosureNeedsReason(data.status, target)
+                ? {
+                    reasonPrompt: {
+                      field: "closureReason",
+                      label: tClosure("reasonLabel"),
+                      confirm: tClosure("confirm"),
+                      cancel: tClosure("cancel"),
+                    },
+                  }
+                : {}),
+            }))}
+            onDone={fetchData}
+          />
+          {actionError && (
+            <p role="alert" className="text-sm text-red-700">
+              {actionError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {canManage && editOpen && (
+        <BreachEditDialog
+          breach={data}
+          onClose={() => setEditOpen(false)}
+          onSaved={async () => {
+            setEditOpen(false);
+            await fetchData();
+          }}
+        />
       )}
 
       {/* Tabs */}
@@ -265,13 +366,22 @@ function BreachDetailInner() {
                 label={t("breaches.detected")}
                 value={formatDateTime(detectedAt)}
               />
+              {data.closureReason && (
+                <FieldRow
+                  label={tClosure("reasonShown")}
+                  value={data.closureReason}
+                />
+              )}
             </div>
           </div>
         )}
 
         {activeTab === "assessment" && (
           <div className="space-y-4">
-            <FieldRow label={t("breaches.severity")} value={data.severity} />
+            <FieldRow
+              label={t("breaches.severity")}
+              value={label("severity", data.severity)}
+            />
             <FieldRow
               label={t("breaches.dpaRequired")}
               value={
@@ -316,7 +426,11 @@ function BreachDetailInner() {
                 >
                   <div>
                     <Badge variant="outline" className="text-xs mr-2">
-                      {notif.recipientType}
+                      {enumLabel(
+                        t,
+                        "breaches.recipientTypes",
+                        notif.recipientType,
+                      )}
                     </Badge>
                     <span className="text-sm text-gray-700">
                       {notif.recipientEmail ?? "-"}
@@ -340,22 +454,154 @@ function BreachDetailInner() {
           </div>
         )}
       </div>
-
-      {/* Close button */}
-      {data.status === "remediation" && (
-        <div className="flex justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleClose}
-            disabled={acting}
-          >
-            <XCircle size={14} className="mr-1" />
-            {t("breaches.closeBreach")}
-          </Button>
-        </div>
-      )}
     </div>
+  );
+}
+
+// [OP-516] The transition gates check fields the page could only show:
+// description (G9), data categories, record estimate and containment (G10),
+// remediation (G12). Without a way to fill them a breach could not move on.
+// Saved through PUT /breaches/:id (updateDataBreachSchema).
+function BreachEditDialog({
+  breach,
+  onClose,
+  onSaved,
+}: {
+  breach: BreachDetailData;
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}) {
+  const tEdit = useTranslations("dpms.breaches.edit");
+  const apiErrorMessage = useApiErrorMessage();
+  const [description, setDescription] = useState(breach.description ?? "");
+  const [categories, setCategories] = useState(
+    (breach.dataCategoriesAffected ?? []).join(", "),
+  );
+  const [records, setRecords] = useState(
+    breach.estimatedRecordsAffected?.toString() ?? "",
+  );
+  const [containment, setContainment] = useState(
+    breach.containmentMeasures ?? "",
+  );
+  const [remediation, setRemediation] = useState(
+    breach.remediationMeasures ?? "",
+  );
+  const [lessons, setLessons] = useState(breach.lessonsLearned ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const recordsValid =
+    records.trim() === "" ||
+    (Number.isInteger(Number(records)) && Number(records) >= 0);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/dpms/breaches/${breach.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description,
+          dataCategoriesAffected: categories
+            .split(",")
+            .map((c) => c.trim())
+            .filter((c) => c !== ""),
+          estimatedRecordsAffected:
+            records.trim() === "" ? null : Number(records),
+          containmentMeasures: containment,
+          remediationMeasures: remediation,
+          lessonsLearned: lessons,
+        }),
+      });
+      if (!res.ok) {
+        setError(
+          apiErrorMessage(await apiErrorFromResponse(res), tEdit("saveFailed")),
+        );
+        return;
+      }
+      await onSaved();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{tEdit("title")}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <label className="flex flex-col gap-1 text-sm">
+            {tEdit("description")}
+            <Textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {tEdit("dataCategories")}
+            <Input
+              value={categories}
+              onChange={(e) => setCategories(e.target.value)}
+            />
+            <span className="text-xs text-gray-500">
+              {tEdit("dataCategoriesHint")}
+            </span>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {tEdit("estimatedRecords")}
+            <Input
+              type="number"
+              min={0}
+              step={1}
+              value={records}
+              onChange={(e) => setRecords(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {tEdit("containment")}
+            <Textarea
+              rows={3}
+              value={containment}
+              onChange={(e) => setContainment(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {tEdit("remediation")}
+            <Textarea
+              rows={3}
+              value={remediation}
+              onChange={(e) => setRemediation(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {tEdit("lessonsLearned")}
+            <Textarea
+              rows={2}
+              value={lessons}
+              onChange={(e) => setLessons(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            {tEdit("cancel")}
+          </Button>
+          <Button onClick={save} disabled={saving || !recordsValid}>
+            {saving && <Loader2 size={14} className="mr-1 animate-spin" />}
+            {tEdit("save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

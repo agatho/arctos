@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import {
   Loader2,
@@ -15,6 +16,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface ModuleScore {
   module: string;
@@ -26,7 +28,12 @@ interface ModuleScore {
     assessmentSource: number;
     automationLevel: number;
   };
-  recommendations: Array<{ action: string; impactPercent: number }>;
+  // [OP-546] `code` is absent in snapshots stored before it existed.
+  recommendations: Array<{
+    code?: string;
+    action: string;
+    impactPercent: number;
+  }>;
   trend?: "improving" | "stable" | "declining";
 }
 
@@ -40,19 +47,20 @@ interface TrendData {
   trend: TrendPoint[];
 }
 
-export default function AssuranceDashboardPage() {
+function AssuranceDashboardPageContent() {
   const t = useTranslations("boardKpi");
+  const tModules = useTranslations("admin.roles.module");
   const _router = useRouter();
   const [selectedModule, setSelectedModule] = useState<ModuleScore | null>(
     null,
   );
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Scores und Trend wurden immer
-  // zusammen geladen — daher eine Abfrage mit einem Objekt. Der Trendverlauf
-  // (`trendData`) wurde vorher in einen ungenutzten Zustand geschrieben und
-  // bleibt im Abfrageergebnis verfügbar.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Scores and trend were always loaded
+  // together — hence one query with one object. The trend history
+  // (`trendData`) was previously written into an unused state and
+  // remains available in the query result.
   const {
     data,
     isPending: loading,
@@ -215,7 +223,7 @@ export default function AssuranceDashboardPage() {
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-gray-600 uppercase">
-                {mod.module}
+                {enumLabel(tModules, "", mod.module)}
               </span>
               {getTrendIcon(mod.trend)}
             </div>
@@ -248,7 +256,8 @@ export default function AssuranceDashboardPage() {
         <div className="rounded-lg border border-blue-200 bg-blue-50/30 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-gray-900">
-              {selectedModule.module.toUpperCase()} — {t("assurance.drilldown")}
+              {enumLabel(tModules, "", selectedModule.module)} —{" "}
+              {t("assurance.drilldown")}
             </h2>
             <Badge
               variant="outline"
@@ -298,7 +307,11 @@ export default function AssuranceDashboardPage() {
                   key={i}
                   className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3"
                 >
-                  <span className="text-sm text-gray-700">{rec.action}</span>
+                  <span className="text-sm text-gray-700">
+                    {rec.code && t.has(`assuranceRecommendations.${rec.code}`)
+                      ? t(`assuranceRecommendations.${rec.code}`)
+                      : rec.action}
+                  </span>
                   <Badge
                     variant="outline"
                     className="bg-green-50 text-green-700 border-green-200"
@@ -325,5 +338,14 @@ export default function AssuranceDashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AssuranceDashboardPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <AssuranceDashboardPageContent />
+    </>
   );
 }

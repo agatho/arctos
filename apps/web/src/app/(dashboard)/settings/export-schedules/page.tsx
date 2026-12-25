@@ -32,6 +32,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -68,6 +70,7 @@ const EXPORT_SCHEDULES_KEY = ["export", "schedules"];
 
 export default function ExportSchedulesPage() {
   const t = useTranslations("import.export.schedules");
+  const apiErrorMessage = useApiErrorMessage();
   const tTypes = useTranslations("import.entityTypes");
   const { formatDate } = useDateFormat();
   const queryClient = useQueryClient();
@@ -81,10 +84,10 @@ export default function ExportSchedulesPage() {
   const [formEmails, setFormEmails] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Fehlerpfad (Toast + leere
-  // Liste) bleibt wie er war.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The error path (toast + empty list) stays
+  // as it was.
   const {
     data: schedules = [],
     isPending: loading,
@@ -98,7 +101,7 @@ export default function ExportSchedulesPage() {
         const data = await res.json();
         return (data.data ?? []) as ExportScheduleRow[];
       } catch {
-        toast.error("Failed to load schedules");
+        toast.error(t("toasts.loadFailed"));
         return [];
       }
     },
@@ -110,7 +113,7 @@ export default function ExportSchedulesPage() {
 
   const handleCreate = useCallback(async () => {
     if (!formName || formEntityTypes.length === 0 || !formEmails) {
-      toast.error("Please fill all required fields");
+      toast.error(t("toasts.requiredFields"));
       return;
     }
 
@@ -128,23 +131,35 @@ export default function ExportSchedulesPage() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || "Failed to create schedule");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("toasts.createFailed"),
+          ),
+        );
         return;
       }
 
-      toast.success("Schedule created");
+      toast.success(t("toasts.created"));
       setDialogOpen(false);
       setFormName("");
       setFormEntityTypes([]);
       setFormEmails("");
       fetchSchedules();
     } catch {
-      toast.error("Failed to create schedule");
+      toast.error(t("toasts.createFailed"));
     } finally {
       setCreating(false);
     }
-  }, [formName, formEntityTypes, formFormat, formEmails, fetchSchedules]);
+  }, [
+    formName,
+    formEntityTypes,
+    formFormat,
+    formEmails,
+    fetchSchedules,
+    t,
+    apiErrorMessage,
+  ]);
 
   const handleDelete = useCallback(
     async (id: string) => {
@@ -153,18 +168,18 @@ export default function ExportSchedulesPage() {
           method: "DELETE",
         });
         if (!res.ok) throw new Error("Failed to delete");
-        // Lokale Sofort-Aktualisierung wie vorher (`setSchedules(prev => …)`),
-        // jetzt direkt im Abfrage-Cache unter demselben Schlüssel.
+        // Immediate local update as before (`setSchedules(prev => …)`),
+        // now directly in the query cache under the same key.
         queryClient.setQueryData<ExportScheduleRow[]>(
           EXPORT_SCHEDULES_KEY,
           (prev) => (prev ?? []).filter((s) => s.id !== id),
         );
-        toast.success("Schedule deleted");
+        toast.success(t("toasts.deleted"));
       } catch {
-        toast.error("Failed to delete schedule");
+        toast.error(t("toasts.deleteFailed"));
       }
     },
-    [queryClient],
+    [queryClient, t],
   );
 
   const toggleEntityType = useCallback((type: string) => {
@@ -209,7 +224,7 @@ export default function ExportSchedulesPage() {
     },
     {
       accessorKey: "isActive",
-      header: "Status",
+      header: t("status"),
       cell: ({ row }) =>
         row.original.isActive === "true" ? (
           <Badge className="bg-green-100 text-green-800">
@@ -268,7 +283,7 @@ export default function ExportSchedulesPage() {
                   className="mt-1 w-full rounded border px-3 py-2 text-sm"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  placeholder="Weekly Risk Export"
+                  placeholder={t("namePlaceholder")}
                 />
               </div>
               <div>
@@ -331,7 +346,7 @@ export default function ExportSchedulesPage() {
       {loading ? (
         <div className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading...
+          {t("loading")}
         </div>
       ) : (
         <DataTable columns={columns} data={schedules} />

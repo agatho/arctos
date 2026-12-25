@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { AssessmentRun, EvalResult, RiskDecision } from "@grc/shared";
 import { fetchAllPages } from "@/lib/api-client";
+import { enumLabel } from "@/lib/enum-label";
 
 interface AssetItem {
   id: string;
@@ -57,13 +58,14 @@ interface WizardSeed {
   scenarios: RiskScenarioItem[];
 }
 
-// [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-// statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-// Welle 7b, `processes/[id]/ropa/page.tsx`). Die Stammdaten sind die SAAT
-// des Assistenten (die Asset-Vorauswahl wird aus der geladenen Liste
-// gebildet), darum wird das Formular erst mit dem geladenen Stand
-// EINGEHÄNGT — ein eigenes Bauteil, kein spiegelnder Effekt.
+// [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+// an effect plus mirrored loading and data state (pattern from Wave 7b,
+// `processes/[id]/ropa/page.tsx`). The master data is the SEED of the
+// wizard (the asset preselection is built from the loaded list), which is
+// why the form is only MOUNTED with the loaded state — a separate
+// component, not a mirroring effect.
 function WizardInner() {
+  const t = useTranslations("ismsAssessment");
   const params = useParams();
   const id = params.id as string;
 
@@ -74,12 +76,12 @@ function WizardInner() {
   } = useQuery<WizardSeed>({
     queryKey: ["isms", "assessments", id, "wizard-seed"],
     queryFn: async () => {
-      // [ARCTOS-FULL-2026-08-31 · OP-050] Drei von vier Aufrufen standen auf
-      // `limit=200` und liefen in 422; die `if (…Res.ok)`-Kaskade hat alle drei
-      // verschluckt. Der Assistent zeigte danach Schritt für Schritt leere
-      // Auswahllisten — keine Assets, keine Kontrollen, keine Szenarien — und
-      // liess sich trotzdem abschliessen. Eine Schutzbedarfsfeststellung über
-      // null Assets ist eine Aussage, die dieses Modul nicht machen darf.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] Three of four calls used
+      // `limit=200` and ran into 422; the `if (…Res.ok)` cascade swallowed
+      // all three. The wizard then showed empty selection lists step by
+      // step — no assets, no controls, no scenarios — and could still be
+      // completed. A protection requirement assessment over zero assets is a
+      // statement this module must not make.
       const [assessmentRes, assets, controls, scenarios] = await Promise.all([
         fetch(`/api/v1/isms/assessments/${id}`),
         fetchAllPages<AssetItem>("/api/v1/assets"),
@@ -101,16 +103,15 @@ function WizardInner() {
     );
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-050] Ein Assistent, dessen Stammdaten nicht
-  // geladen sind, darf nicht mit leeren Listen weiterlaufen.
+  // [ARCTOS-FULL-2026-08-31 · OP-050] A wizard whose master data has not
+  // been loaded must not carry on with empty lists.
   if (loadError || !data) {
     return (
       <div
         role="alert"
         className="rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
       >
-        Assets, Kontrollen oder Risikoszenarien konnten nicht geladen werden.
-        Der Assistent würde sonst über leeren Listen bewertet.
+        {t("assessment.wizardSeedLoadFailed")}
       </div>
     );
   }
@@ -140,6 +141,7 @@ function WizardForm({
   riskScenarios: RiskScenarioItem[];
 }) {
   const t = useTranslations("ismsAssessment");
+  const tAssets = useTranslations("assets");
   const router = useRouter();
 
   const [currentStep, setCurrentStep] = useState<Step>("assets");
@@ -304,7 +306,7 @@ function WizardForm({
                   {asset.name}
                 </span>
                 <Badge variant="outline" className="text-[10px] ml-auto">
-                  {asset.assetTier}
+                  {enumLabel(tAssets, "tiers", asset.assetTier)}
                 </Badge>
               </label>
             ))}

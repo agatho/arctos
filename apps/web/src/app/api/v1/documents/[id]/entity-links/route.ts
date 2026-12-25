@@ -3,6 +3,11 @@ import { createDocumentEntityLinkSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
 import { eq, and, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
+import {
+  documentLinkRefusal,
+  removableLinkIds,
+} from "@/lib/document-link-access";
+import { linkTargetTitles } from "@/lib/document-link-targets";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -47,19 +52,34 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  return Response.json({ data: links });
+  // [OP-530] Each link carries the linked record's title and whether the
+  // caller may remove it (the rule DELETE applies), so the links tab needs
+  // neither the raw id nor a guess about which findings are audit findings.
+  const titles = await linkTargetTitles(ctx.orgId, links);
+  const removable = await removableLinkIds(ctx, links);
+
+  return Response.json({
+    data: links.map((l) => ({
+      ...l,
+      entityTitle: titles.get(`${l.entityType}:${l.entityId}`) ?? null,
+      removable: removable.has(l.id),
+    })),
+  });
 });
 // POST /api/v1/documents/:id/entity-links — Link entity to document
 export const POST = withErrorHandler(async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // [OP-523] The auditor links documents to audit records only
+  // (documentLinkRefusal below).
   const ctx = await withAuth(
     "admin",
     "risk_manager",
     "control_owner",
     "dpo",
     "process_owner",
+    "auditor",
   );
   if (ctx instanceof Response) return ctx;
 
@@ -92,6 +112,13 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
+  const refusal = await documentLinkRefusal(
+    ctx,
+    body.data.entityType,
+    body.data.entityId,
+  );
+  if (refusal) return refusal;
+
   // Check for duplicate link
   const [existingLink] = await db
     .select({ id: documentEntityLink.id })
@@ -107,7 +134,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (existingLink) {
     return Response.json(
-      { error: "This entity is already linked to this document" },
+      {
+        error: "This entity is already linked to this document",
+        detailCode: "already_linked",
+      },
       { status: 409 },
     );
   }

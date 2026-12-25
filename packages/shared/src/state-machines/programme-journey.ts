@@ -1,13 +1,13 @@
 // Programme Journey State Machine
 //
-// Bezug: docs/isms-bcms/10-programme-cockpit-implementation-plan.md §3.1
+// Reference: docs/isms-bcms/10-programme-cockpit-implementation-plan.md §3.1
 //
-// Lifecycle eines Einführungsprogramms:
+// Lifecycle of an implementation programme:
 //   planned → active → (on_track | at_risk | blocked) → completed → archived
 //
-// `on_track`/`at_risk`/`blocked` sind abgeleitete Status, berechnet vom
-// JourneyHealthEvaluator. Manuelle Übergänge erlauben den Operator, den
-// abgeleiteten Status zu überschreiben (z.B. aus blocked zurück nach active).
+// `on_track`/`at_risk`/`blocked` are derived statuses, computed by the
+// JourneyHealthEvaluator. Manual transitions allow the operator to override
+// the derived status (e.g. from blocked back to active).
 
 export const PROGRAMME_JOURNEY_STATUSES = [
   "planned",
@@ -70,7 +70,7 @@ export function validateJourneyTransition(
 }
 
 // ──────────────────────────────────────────────────────────────
-// Health-Evaluator — leitet on_track/at_risk/blocked aus Step-Stats ab
+// Health evaluator — derives on_track/at_risk/blocked from step stats
 // ──────────────────────────────────────────────────────────────
 
 export interface JourneyHealthInput {
@@ -83,13 +83,13 @@ export interface JourneyHealthInput {
 }
 
 export interface JourneyHealthResult {
-  /** Aktueller Status nach Auswertung. */
+  /** Current status after evaluation. */
   derivedStatus: "on_track" | "at_risk" | "blocked" | "completed";
-  /** Erklärung als menschenlesbare Zeile. */
+  /** Explanation as a human-readable line. */
   reason: string;
   /** Score 0-100. */
   healthScore: number;
-  /** Strukturierte Signale für UI. */
+  /** Structured signals for the UI. */
   signals: HealthSignal[];
 }
 
@@ -107,11 +107,11 @@ export interface HealthSignal {
 }
 
 /**
- * Bewertungs-Logik:
- *   - Alle Schritte completed → completed
+ * Evaluation logic:
+ *   - All steps completed → completed
  *   - ≥ 1 blocked || ≥ 20% overdue → blocked
- *   - ≥ 1 overdue || ≥ 1 unassigned mandatory || progress<10% nach 30 Tagen → at_risk
- *   - sonst → on_track
+ *   - ≥ 1 overdue || ≥ 1 unassigned mandatory || progress<10% after 30 days → at_risk
+ *   - otherwise → on_track
  */
 export function evaluateJourneyHealth(
   input: JourneyHealthInput,
@@ -251,8 +251,8 @@ export function evaluateJourneyHealth(
 }
 
 /**
- * Progress-Prozent aus Step-Counts.
- * Berücksichtigt completed + skipped + 50%-Anteil von in_progress.
+ * Progress percentage from step counts.
+ * Takes into account completed + skipped + a 50% share of in_progress.
  */
 export function computeJourneyProgress(input: {
   totalSteps: number;

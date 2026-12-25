@@ -45,7 +45,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (template.status !== "draft") {
     return Response.json(
-      { error: "Only draft templates can be modified" },
+      {
+        error: "Only draft templates can be modified",
+        detailCode: "only_draft_editable",
+      },
       { status: 400 },
     );
   }

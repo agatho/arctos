@@ -33,18 +33,18 @@ const ropaProfileSchema = z.object({
   tomDescription: z.string().optional().nullable(),
   requiresDpia: z.boolean().optional(),
   dpiaTriggerReason: z.string().optional().nullable(),
-  dpiaId: z.string().uuid().optional().nullable(),
-  ropaEntryId: z.string().uuid().optional().nullable(),
-  controllerOrgId: z.string().uuid().optional().nullable(),
-  jointControllerOrgIds: z.array(z.string().uuid()).optional(),
-  processorVendorIds: z.array(z.string().uuid()).optional(),
+  dpiaId: z.string().guid().optional().nullable(),
+  ropaEntryId: z.string().guid().optional().nullable(),
+  controllerOrgId: z.string().guid().optional().nullable(),
+  jointControllerOrgIds: z.array(z.string().guid()).optional(),
+  processorVendorIds: z.array(z.string().guid()).optional(),
 });
 
-// #WP8-S07-10 — spiegelt die Route (apps/web/src/app/api/v1/processes/
-// [id]/ropa-profile/route.ts). Vorher stand hier
-// `return input.requiresDpia ?? highRisk;` — dieselbe Zeile wie in der
-// Route, und damit derselbe Defekt: `??` greift nur bei `undefined`, ein
-// explizites `false` gewann gegen die Hochrisiko-Indikatoren.
+// #WP8-S07-10 — mirrors the route (apps/web/src/app/api/v1/processes/
+// [id]/ropa-profile/route.ts). Previously this read
+// `return input.requiresDpia ?? highRisk;` — the same line as in the
+// route, and thus the same defect: `??` only applies to `undefined`, an
+// explicit `false` won against the high-risk indicators.
 function autoDpiaFlag(input: z.infer<typeof ropaProfileSchema>): boolean {
   const highRisk =
     (input.specialCategories?.length ?? 0) > 0 ||
@@ -132,15 +132,15 @@ describe("auto-DPIA trigger logic", () => {
     ).toBe(true);
   });
 
-  // #WP8-S07-10 — dieser Test stand vorher hier:
+  // #WP8-S07-10 — this test used to be here:
   //
   //   it("respects explicit requiresDpia=false override even for high-risk")
   //     … specialCategories: ["health"], requiresDpia: false → toBe(false)
   //
-  // Er hat den Defekt nicht gefunden, sondern als gewolltes Verhalten
-  // festgeschrieben: eine Fachrolle konnte die Pflichtprüfung nach
-  // Art. 35 DSGVO im selben Request abwählen, in dem sie besondere
-  // Kategorien erklärt. Er ist durch sein Gegenteil ersetzt.
+  // It did not find the defect but pinned it down as intended
+  // behaviour: a business role could deselect the mandatory assessment under
+  // Art. 35 GDPR in the same request in which it declares special
+  // categories. It has been replaced by its opposite.
   it("ignores requiresDpia=false when high-risk indicators are present", () => {
     expect(
       autoDpiaFlag({
@@ -159,8 +159,8 @@ describe("auto-DPIA trigger logic", () => {
   });
 
   it("still allows requiresDpia=false when no indicator is present", () => {
-    // Art. 35 verlangt eine DSFA nur bei voraussichtlich hohem Risiko —
-    // ohne Indikator bleibt die Entscheidung beim Verantwortlichen.
+    // Art. 35 requires a DPIA only where a high risk is likely —
+    // without an indicator the decision stays with the controller.
     expect(
       autoDpiaFlag({ isProcessingActivity: true, requiresDpia: false }),
     ).toBe(false);

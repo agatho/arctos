@@ -4,13 +4,16 @@
 //   DE: dd.MM.yyyy / 1.234,56
 //   EN: MM/dd/yyyy / 1,234.56
 
-const LOCALE_MAP: Record<string, string> = {
-  de: "de-DE",
-  en: "en-US",
-};
+import {
+  LOCALE_INTL_TAGS,
+  formatTimestampIn,
+  matchLocale,
+} from "@grc/shared/locales";
 
+// [OP-497] The tags come from the platform locale set rather than a local
+// copy; an unknown locale formats as German, the documented fallback.
 function resolveLocale(locale: string): string {
-  return LOCALE_MAP[locale] ?? LOCALE_MAP.de;
+  return LOCALE_INTL_TAGS[matchLocale(locale) ?? "de"];
 }
 
 function toDate(date: string | Date): Date {
@@ -22,7 +25,12 @@ function toDate(date: string | Date): Date {
  * DE: dd.MM.yyyy (e.g., 25.03.2026)
  * EN: MM/dd/yyyy (e.g., 03/25/2026)
  */
-export function formatDate(date: string | Date, locale: string = "de"): string {
+export function formatDate(
+  date: string | Date,
+  locale: string = "de",
+  /** [OP-506] The day of a timestamp depends on the zone; server output passes the organisation's. */
+  timeZone?: string,
+): string {
   const d = toDate(date);
   const resolved = resolveLocale(locale);
 
@@ -31,23 +39,55 @@ export function formatDate(date: string | Date, locale: string = "de"): string {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    ...(timeZone ? { timeZone } : {}),
   });
   return fmt.format(d);
+}
+
+/**
+ * [OP-497] Format a calendar day — a SQL `date` delivered as `YYYY-MM-DD` —
+ * read and shown in UTC, so the day never moves in a time zone west of UTC.
+ * Empty or unparseable input yields `fallback`.
+ */
+export function formatDay(
+  day: string | Date | null | undefined,
+  locale: string = "de",
+  fallback: string = "",
+): string {
+  if (day == null || day === "") return fallback;
+  const d =
+    typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)
+      ? new Date(`${day}T00:00:00Z`)
+      : toDate(day);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return new Intl.DateTimeFormat(resolveLocale(locale), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
 }
 
 /**
  * Format a date with time.
  * DE: dd.MM.yyyy HH:mm (e.g., 25.03.2026 14:30)
  * EN: MM/dd/yyyy h:mm AM/PM (e.g., 03/25/2026 2:30 PM)
+ *
+ * [OP-506] With `timeZone` (server output: the organisation's zone, see
+ * `organisationTimeZone`), the time is shown in that zone and carries the
+ * zone's short name ("25.03.2026, 14:30 MEZ"). Without it the runtime's zone
+ * is used — the browser's on a page, UTC on the server.
  */
 export function formatDateTime(
   date: string | Date,
   locale: string = "de",
+  timeZone?: string,
 ): string {
+  if (timeZone) return formatTimestampIn(date, locale, timeZone);
   const d = toDate(date);
   const resolved = resolveLocale(locale);
 
-  if (locale === "en") {
+  if (matchLocale(locale) === "en") {
     // EN: MM/dd/yyyy h:mm AM/PM
     const datePart = new Intl.DateTimeFormat(resolved, {
       day: "2-digit",

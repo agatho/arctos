@@ -144,6 +144,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           documentId: row.id,
           documentTitle: body.data.title,
           assignedBy: ctx.userId,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "document_owner_assigned",
+          bodyParams: {
+            documentTitle: body.data.title,
+            category: body.data.category ?? "",
+          },
         },
         createdBy: ctx.userId,
       });
@@ -300,6 +306,20 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         status: document.status,
         currentVersion: document.currentVersion,
         requiresAcknowledgment: document.requiresAcknowledgment,
+        // [OP-509] The list showed a column for this and nothing filled it.
+        // Same figure as GET /documents/:id/acknowledgment-status, for a
+        // published document: members
+        // (each person once) who confirmed the current version, in percent.
+        acknowledgmentPct: sql<
+          number | null
+        >`CASE WHEN ${document.requiresAcknowledgment} AND ${document.status} = 'published' THEN (
+          SELECT CASE WHEN count(*) = 0 THEN 0 ELSE round(100.0 * count(a.id) / count(*))::int END
+            FROM (SELECT DISTINCT uor.user_id FROM user_organization_role uor
+                   WHERE uor.org_id = ${document.orgId} AND uor.deleted_at IS NULL) m
+            LEFT JOIN acknowledgment a
+              ON a.user_id = m.user_id AND a.document_id = ${document.id}
+             AND a.version_acknowledged >= ${document.currentVersion}
+        ) END`,
         tags: document.tags,
         ownerId: document.ownerId,
         ownerName: user.name,

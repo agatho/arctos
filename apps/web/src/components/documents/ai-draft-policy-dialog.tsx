@@ -9,7 +9,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { catalogLanguage, catalogName } from "@/lib/catalog-entry-text";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
@@ -36,6 +37,8 @@ import {
   readAiDisclosure,
   type AiDisclosureData,
 } from "@/components/ai/ai-disclosure";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 const MAX_ENTRIES = 20;
 
@@ -43,6 +46,7 @@ interface FrameworkItem {
   id: string;
   code: string;
   name: string;
+  nameDe?: string | null;
   controlCount: number;
 }
 
@@ -63,6 +67,7 @@ interface DraftResult {
 
 export function AiDraftPolicyDialog() {
   const t = useTranslations("aiAssist");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
 
   const [open, setOpen] = useState(false);
@@ -71,7 +76,11 @@ export function AiDraftPolicyDialog() {
   const [category, setCategory] = useState<
     "policy" | "procedure" | "guideline"
   >("policy");
-  const [language, setLanguage] = useState<"de" | "en">("de");
+  const locale = useLocale();
+  // [OP-492] Starts in the UI language (was always German).
+  const [language, setLanguage] = useState<"de" | "en">(() =>
+    catalogLanguage(locale),
+  );
   const [context, setContext] = useState("");
   const [generating, setGenerating] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -158,7 +167,10 @@ export function AiDraftPolicyDialog() {
         setError(
           res.status === 503
             ? t("common.unavailable")
-            : (json?.error ?? t("draftPolicy.error")),
+            : apiErrorMessage(
+                apiErrorFromBody(res.status, json),
+                t("draftPolicy.error"),
+              ),
         );
         return;
       }
@@ -276,7 +288,7 @@ export function AiDraftPolicyDialog() {
                   <SelectContent>
                     {frameworks.map((f) => (
                       <SelectItem key={f.code} value={f.code}>
-                        {f.name} ({f.controlCount})
+                        {catalogName(locale, f)} ({f.controlCount})
                       </SelectItem>
                     ))}
                   </SelectContent>

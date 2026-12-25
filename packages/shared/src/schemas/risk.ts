@@ -88,7 +88,7 @@ export const createRiskSchema = aliasShortAssessment.pipe(
       description: z.string().optional(),
       riskCategory: z.enum(riskCategoryValues),
       riskSource: z.enum(riskSourceValues),
-      ownerId: z.string().uuid().optional(),
+      ownerId: z.string().guid().optional(),
       department: z.string().max(255).optional(),
       reviewDate: z.string().optional(),
       financialImpactMin: z.number().nonnegative().optional(),
@@ -105,7 +105,7 @@ export const createRiskSchema = aliasShortAssessment.pipe(
       treatmentStrategy: z.enum(treatmentStrategyValues).optional(),
       treatmentRationale: z.string().optional(),
       // Catalog & Framework Layer hook (ADR-013)
-      catalogEntryId: z.string().uuid().optional(),
+      catalogEntryId: z.string().guid().optional(),
       catalogSource: z.string().max(50).optional(),
     })
     .refine(
@@ -155,7 +155,7 @@ export const updateRiskSchema = z
     description: z.string().optional(),
     riskCategory: z.enum(riskCategoryValues).optional(),
     riskSource: z.enum(riskSourceValues).optional(),
-    ownerId: z.string().uuid().nullable().optional(),
+    ownerId: z.string().guid().nullable().optional(),
     department: z.string().max(255).optional(),
     reviewDate: z.string().nullable().optional(),
     financialImpactMin: z.number().nonnegative().nullable().optional(),
@@ -164,7 +164,7 @@ export const updateRiskSchema = z
     treatmentStrategy: z.enum(treatmentStrategyValues).nullable().optional(),
     treatmentRationale: z.string().nullable().optional(),
     // Catalog & Framework Layer hook (ADR-013)
-    catalogEntryId: z.string().uuid().nullable().optional(),
+    catalogEntryId: z.string().guid().nullable().optional(),
     catalogSource: z.string().max(50).nullable().optional(),
   })
   .refine(
@@ -214,7 +214,7 @@ export const riskStatusTransitionSchema = z.object({
 
 export const createRiskTreatmentSchema = z.object({
   description: z.string().min(1),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   expectedRiskReduction: z.number().min(0).max(100).optional(),
   costEstimate: z.number().nonnegative().optional(),
   status: z.enum(treatmentStatusValues).default("planned"),
@@ -222,7 +222,7 @@ export const createRiskTreatmentSchema = z.object({
   // Cost tracking
   costAnnual: z.number().nonnegative().optional(),
   effortHours: z.number().nonnegative().optional(),
-  budgetId: z.string().uuid().optional(),
+  budgetId: z.string().guid().optional(),
   costNote: z.string().optional(),
 });
 
@@ -234,7 +234,7 @@ export const createKriSchema = z
   .object({
     name: z.string().min(1).max(255),
     description: z.string().optional(),
-    riskId: z.string().uuid().optional(),
+    riskId: z.string().guid().optional(),
     unit: z.string().max(50).optional(),
     direction: z.enum(kriDirectionValues),
     thresholdGreen: z.number().optional(),
@@ -277,7 +277,7 @@ export const createKriSchema = z
 export const updateKriSchema = z.object({
   name: z.string().min(1).max(255).optional(),
   description: z.string().optional(),
-  riskId: z.string().uuid().nullable().optional(),
+  riskId: z.string().guid().nullable().optional(),
   unit: z.string().max(50).optional(),
   direction: z.enum(kriDirectionValues).optional(),
   thresholdGreen: z.number().nullable().optional(),

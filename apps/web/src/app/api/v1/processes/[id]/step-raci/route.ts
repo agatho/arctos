@@ -1,15 +1,15 @@
-// GET /api/v1/processes/:id/step-raci — die RACI-Zuordnungen aller Schritte.
+// GET /api/v1/processes/:id/step-raci — the RACI assignments of all steps.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] `process_step_raci` (0447) ist die
-// einzige Heimat von **C** und **I**: `process_raci_override` benennt die
-// Beteiligten über rohe BPMN-Lane-IDs ohne Fremdschlüssel auf `custom_role`
-// (STUFE2-E §1.3). Ohne Maske blieben `raci.consulted` und `raci.informed`
-// dauerhaft leer — gemessen 0 Zeilen.
+// [ARCTOS-FULL-2026-08-31 · OP-001] `process_step_raci` (0447) is the only
+// home of **C** and **I**: `process_raci_override` names the participants
+// via raw BPMN lane IDs without a foreign key to `custom_role`
+// (STUFE2-E §1.3). Without an editing form, `raci.consulted` and
+// `raci.informed` stayed permanently empty — measured 0 rows.
 //
-// Die Route liefert die Schritte **mit** ihren Zuordnungen, nicht nur die
-// Zuordnungen: eine Maske, die nur die vorhandenen Zeilen zeigt, kann keine
-// neue anlegen, weil sie den Schritt nicht kennt, an dem nichts hängt. Und
-// genau die Schritte ohne Zuordnung sind die interessanten.
+// The route returns the steps **with** their assignments, not just the
+// assignments: a form that only shows the existing rows cannot create a
+// new one, because it does not know the step that has nothing attached.
+// And precisely the steps without an assignment are the interesting ones.
 
 import { db, process, processStep, processStepRaci, customRole } from "@grc/db";
 import { requireModule } from "@grc/auth";

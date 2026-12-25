@@ -9,6 +9,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { enumLabel } from "@/lib/enum-label";
 import type { DmnDecision } from "@grc/shared";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -27,9 +28,9 @@ export default function DmnListPage() {
 
 function DmnListInner() {
   const t = useTranslations("abac");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: decisions = [], isPending: loading } = useQuery<DmnDecision[]>({
     queryKey: ["dmn", "decisions"],
     queryFn: async () => {
@@ -66,7 +67,8 @@ function DmnListInner() {
                 <div>
                   <p className="font-medium">{d.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    v{d.version} | {t("dmn.hitPolicy")}: {d.hitPolicy}
+                    v{d.version} | {t("dmn.hitPolicy")}:{" "}
+                    {enumLabel(t, "dmn.hitPolicies", d.hitPolicy)}
                   </p>
                 </div>
                 <Badge className={STATUS_COLORS[d.status] ?? ""}>

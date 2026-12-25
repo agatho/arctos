@@ -11,7 +11,7 @@ import { withAuth, paginate } from "@/lib/api";
 // route answers 200 with an EMPTY list instead of the tenant's data.
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// GET /api/v1/isms/nis2/reporting-tracker — Art. 23 Meldepflichten overview
+// GET /api/v1/isms/nis2/reporting-tracker — Art. 23 reporting obligations overview
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;

@@ -1,22 +1,22 @@
-// pagination-contract.ts — die eine Zahl, an die sich Server und Browser halten.
+// pagination-contract.ts — the one number that server and browser both abide by.
 //
 // [ARCTOS-FULL-2026-08-31 · OP-050]
 //
-// Warum eine eigene Datei und nicht `lib/api.ts`: `lib/api.ts` zieht `@/auth`,
-// `@grc/db` und `next/headers` herein. Wer von dort `MAX_PAGE_SIZE` importiert,
-// zieht den halben Serverbaum in ein Client-Bundle — also hat es bisher
-// niemand getan, und die Grenze stand im Browser als Zahlenliteral (`limit=200`,
-// `limit=500`) neben einer Serverregel, die sie längst verbietet. Zwei Kopien
-// einer Zahl, die auseinanderlaufen können, sind der Defekt; ein Blattmodul
-// ohne Importe ist die Reparatur.
+// Why a file of its own and not `lib/api.ts`: `lib/api.ts` pulls in `@/auth`,
+// `@grc/db` and `next/headers`. Anyone importing `MAX_PAGE_SIZE` from there
+// drags half the server tree into a client bundle — so until now nobody did,
+// and the limit stood in the browser as a numeric literal (`limit=200`,
+// `limit=500`) next to a server rule that has long forbidden it. Two copies
+// of a number that can drift apart are the defect; a leaf module
+// without imports is the fix.
 //
-// Die Regel selbst stammt aus #NIGHT-059: `paginate()` lehnt `limit > 100` mit
-// 422 ab, statt still zu kappen. Das ist richtig — ein Client, der 200 Zeilen
-// anfordert und 100 bekommt, hält 100 für alles. Der Preis ist, dass jeder
-// Aufruf mit einer zu grossen Zahl leer zurückkommt; siehe `api-client.ts`.
+// The rule itself comes from #NIGHT-059: `paginate()` rejects `limit > 100`
+// with 422 instead of silently capping. That is right — a client that requests
+// 200 rows and gets 100 takes the 100 for everything. The price is that every
+// call with too large a number comes back empty; see `api-client.ts`.
 
-/** Grösste vom Server akzeptierte Seitengrösse. Grösser ⇒ 422. */
+/** Largest page size the server accepts. Larger ⇒ 422. */
 export const MAX_PAGE_SIZE = 100;
 
-/** Seitengrösse, wenn der Aufrufer keine nennt. */
+/** Page size when the caller does not specify one. */
 export const DEFAULT_PAGE_SIZE = 20;

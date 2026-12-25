@@ -1,0 +1,1581 @@
+{
+  "source": "mitre_attack_enterprise",
+  "entries": [
+    {
+      "code": "TA0043",
+      "name_de": "Aufklärung",
+      "description_de": "Der Angreifer versucht, Informationen zu sammeln, mit denen er künftige Operationen planen kann."
+    },
+    {
+      "code": "T1595",
+      "name_de": "Active Scanning",
+      "same_as_en": true,
+      "description_de": "Angreifer können aktive Aufklärungsscans durchführen, um Informationen zu sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1595.001",
+      "name_de": "Scanning IP Blocks",
+      "same_as_en": true,
+      "description_de": "Angreifer können IP-Adressbereiche des Opfers scannen, um Informationen zu sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1595.002",
+      "name_de": "Vulnerability Scanning",
+      "same_as_en": true,
+      "description_de": "Angreifer können Opfersysteme auf Schwachstellen scannen, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1595.003",
+      "name_de": "Wordlist Scanning",
+      "same_as_en": true,
+      "description_de": "Angreifer können Infrastruktur wiederholt mit Brute-Force- und Crawling-Techniken abtasten."
+    },
+    {
+      "code": "T1592",
+      "name_de": "Gather Victim Host Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über die Hosts des Opfers sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1592.001",
+      "name_de": "Hardware",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über die Hardware der Opfer-Hosts sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1592.002",
+      "name_de": "Software",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über die Software der Opfer-Hosts sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1589",
+      "name_de": "Gather Victim Identity Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über die Identitäten beim Opfer sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1589.001",
+      "name_de": "Credentials",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1589.002",
+      "name_de": "Email Addresses",
+      "same_as_en": true,
+      "description_de": "Angreifer können E-Mail-Adressen sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1590",
+      "name_de": "Gather Victim Network Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über das Netzwerk des Opfers sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1590.001",
+      "name_de": "Domain Properties",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über die Domäneneigenschaften des Opfernetzwerks sammeln."
+    },
+    {
+      "code": "T1590.002",
+      "name_de": "DNS",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über das DNS des Opfers sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1591",
+      "name_de": "Gather Victim Org Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können Informationen über die Organisation des Opfers sammeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1598",
+      "name_de": "Phishing for Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können Phishing-Nachrichten versenden, um sensible Informationen zu erschleichen, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1598.001",
+      "name_de": "Spearphishing Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können Spearphishing-Nachrichten über Dienste Dritter versenden, um sensible Informationen zu erschleichen."
+    },
+    {
+      "code": "T1598.002",
+      "name_de": "Spearphishing Attachment",
+      "same_as_en": true,
+      "description_de": "Angreifer können Spearphishing-Nachrichten mit einem schädlichen Anhang versenden, um sensible Informationen zu erschleichen."
+    },
+    {
+      "code": "T1598.003",
+      "name_de": "Spearphishing Link",
+      "same_as_en": true,
+      "description_de": "Angreifer können Spearphishing-Nachrichten mit einem schädlichen Link versenden, um sensible Informationen zu erschleichen."
+    },
+    {
+      "code": "T1597",
+      "name_de": "Search Closed Sources",
+      "same_as_en": true,
+      "description_de": "Angreifer können in nicht öffentlichen Quellen nach Informationen über Opfer suchen und diese sammeln, um sie für die Zielauswahl zu nutzen."
+    },
+    {
+      "code": "T1596",
+      "name_de": "Search Open Technical Databases",
+      "same_as_en": true,
+      "description_de": "Angreifer können frei verfügbare technische Datenbanken nach Informationen über Opfer durchsuchen."
+    },
+    {
+      "code": "T1593",
+      "name_de": "Search Open Websites/Domains",
+      "same_as_en": true,
+      "description_de": "Angreifer können frei zugängliche Websites und Domänen nach Informationen über Opfer durchsuchen."
+    },
+    {
+      "code": "TA0042",
+      "name_de": "Ressourcenentwicklung",
+      "description_de": "Der Angreifer versucht, Ressourcen aufzubauen, mit denen er seine Operationen unterstützen kann."
+    },
+    {
+      "code": "T1583",
+      "name_de": "Acquire Infrastructure",
+      "same_as_en": true,
+      "description_de": "Angreifer können Infrastruktur kaufen, leasen oder mieten, die für die Zielauswahl genutzt werden kann."
+    },
+    {
+      "code": "T1583.001",
+      "name_de": "Domains",
+      "same_as_en": true,
+      "description_de": "Angreifer können Domänen erwerben, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1583.003",
+      "name_de": "Virtual Private Server",
+      "same_as_en": true,
+      "description_de": "Angreifer können Virtual Private Server mieten, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1583.006",
+      "name_de": "Web Services",
+      "same_as_en": true,
+      "description_de": "Angreifer können sich bei Webdiensten registrieren, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1586",
+      "name_de": "Compromise Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Konten bei Diensten kompromittieren, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1586.001",
+      "name_de": "Social Media Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Social-Media-Konten kompromittieren, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1586.002",
+      "name_de": "Email Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können E-Mail-Konten kompromittieren, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1584",
+      "name_de": "Compromise Infrastructure",
+      "same_as_en": true,
+      "description_de": "Angreifer können Infrastruktur Dritter kompromittieren, die für die Zielauswahl genutzt werden kann."
+    },
+    {
+      "code": "T1587",
+      "name_de": "Develop Capabilities",
+      "same_as_en": true,
+      "description_de": "Angreifer können eigene Fähigkeiten entwickeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1587.001",
+      "name_de": "Malware",
+      "same_as_en": true,
+      "description_de": "Angreifer können Malware entwickeln, die für die Zielauswahl genutzt werden kann."
+    },
+    {
+      "code": "T1587.002",
+      "name_de": "Code Signing Certificates",
+      "same_as_en": true,
+      "description_de": "Angreifer können selbstsignierte Codesignatur-Zertifikate zur Verwendung bei Angriffen erstellen."
+    },
+    {
+      "code": "T1587.003",
+      "name_de": "Digital Certificates",
+      "same_as_en": true,
+      "description_de": "Angreifer können selbstsignierte SSL/TLS-Zertifikate zur Verwendung bei Angriffen erstellen."
+    },
+    {
+      "code": "T1587.004",
+      "name_de": "Exploits",
+      "same_as_en": true,
+      "description_de": "Angreifer können Exploits entwickeln, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1588",
+      "name_de": "Obtain Capabilities",
+      "same_as_en": true,
+      "description_de": "Angreifer können Fähigkeiten kaufen und/oder stehlen, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1588.001",
+      "name_de": "Malware",
+      "same_as_en": true,
+      "description_de": "Angreifer können Malware kaufen, stehlen oder herunterladen, die für die Zielauswahl genutzt werden kann."
+    },
+    {
+      "code": "T1588.002",
+      "name_de": "Tool",
+      "same_as_en": true,
+      "description_de": "Angreifer können Werkzeuge kaufen, stehlen oder herunterladen, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1588.005",
+      "name_de": "Exploits",
+      "same_as_en": true,
+      "description_de": "Angreifer können Exploits kaufen, stehlen oder herunterladen, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1585",
+      "name_de": "Establish Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Konten bei Diensten anlegen und pflegen, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1608",
+      "name_de": "Stage Capabilities",
+      "same_as_en": true,
+      "description_de": "Angreifer können Fähigkeiten hochladen, installieren oder anderweitig einrichten, die für die Zielauswahl genutzt werden können."
+    },
+    {
+      "code": "T1608.001",
+      "name_de": "Upload Malware",
+      "same_as_en": true,
+      "description_de": "Angreifer können Malware auf Infrastruktur Dritter oder eigene Infrastruktur hochladen, um sie während des Angriffs verfügbar zu machen."
+    },
+    {
+      "code": "T1608.005",
+      "name_de": "Link Target",
+      "same_as_en": true,
+      "description_de": "Angreifer können Ressourcen bereitstellen, auf die ein Link verweist, der während des Angriffs genutzt werden kann."
+    },
+    {
+      "code": "TA0001",
+      "name_de": "Initialer Zugriff",
+      "description_de": "Der Angreifer versucht, in Ihr Netzwerk einzudringen."
+    },
+    {
+      "code": "T1566",
+      "name_de": "Phishing",
+      "same_as_en": true,
+      "description_de": "Angreifer können Phishing-Nachrichten versenden, um Zugriff auf Opfersysteme zu erlangen."
+    },
+    {
+      "code": "T1566.001",
+      "name_de": "Spearphishing Attachment",
+      "same_as_en": true,
+      "description_de": "Angreifer können Spearphishing-E-Mails mit einem schädlichen Anhang versenden, um Zugriff auf Opfersysteme zu erlangen."
+    },
+    {
+      "code": "T1566.002",
+      "name_de": "Spearphishing Link",
+      "same_as_en": true,
+      "description_de": "Angreifer können Spearphishing-E-Mails mit einem schädlichen Link versenden, um Zugriff auf Opfersysteme zu erlangen."
+    },
+    {
+      "code": "T1566.003",
+      "name_de": "Spearphishing via Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können Spearphishing-Nachrichten über Dienste Dritter versenden, um Zugriff auf Opfersysteme zu erlangen."
+    },
+    {
+      "code": "T1566.004",
+      "name_de": "Spearphishing Voice",
+      "same_as_en": true,
+      "description_de": "Angreifer können Sprachkommunikation nutzen, um letztlich Zugriff auf Opfersysteme zu erlangen."
+    },
+    {
+      "code": "T1190",
+      "name_de": "Exploit Public-Facing Application",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Schwachstelle in einem aus dem Internet erreichbaren Host oder System auszunutzen, um sich initialen Zugriff auf ein Netzwerk zu verschaffen."
+    },
+    {
+      "code": "T1133",
+      "name_de": "External Remote Services",
+      "same_as_en": true,
+      "description_de": "Angreifer können von außen erreichbare Fernzugriffsdienste nutzen, um sich initialen Zugriff auf ein Netzwerk zu verschaffen."
+    },
+    {
+      "code": "T1200",
+      "name_de": "Hardware Additions",
+      "same_as_en": true,
+      "description_de": "Angreifer können Computerzubehör oder Hardware einbringen, um Zugriff auf Systeme oder Netzwerke zu erlangen."
+    },
+    {
+      "code": "T1078",
+      "name_de": "Valid Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten bestehender Konten erlangen und missbrauchen, um sich initialen Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1078.001",
+      "name_de": "Default Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten eines Standardkontos erlangen und missbrauchen, um sich initialen Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1078.002",
+      "name_de": "Domain Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten eines Domänenkontos erlangen und missbrauchen, um sich initialen Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1078.003",
+      "name_de": "Local Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten eines lokalen Kontos erlangen und missbrauchen, um sich initialen Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1078.004",
+      "name_de": "Cloud Accounts",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten eines Cloud-Kontos erlangen und missbrauchen, um sich initialen Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1189",
+      "name_de": "Drive-by Compromise",
+      "same_as_en": true,
+      "description_de": "Angreifer können Zugriff auf ein System erlangen, wenn ein Benutzer beim normalen Surfen eine Website aufruft."
+    },
+    {
+      "code": "T1199",
+      "name_de": "Trusted Relationship",
+      "same_as_en": true,
+      "description_de": "Angreifer können Organisationen kompromittieren oder anderweitig ausnutzen, die Zugang zu den eigentlichen Opfern haben."
+    },
+    {
+      "code": "T1195",
+      "name_de": "Supply Chain Compromise",
+      "same_as_en": true,
+      "description_de": "Angreifer können Produkte oder Auslieferungsmechanismen manipulieren, bevor diese beim Endkunden ankommen."
+    },
+    {
+      "code": "T1195.001",
+      "name_de": "Compromise Software Dependencies and Development Tools",
+      "same_as_en": true,
+      "description_de": "Angreifer können Softwareabhängigkeiten und Entwicklungswerkzeuge manipulieren, bevor diese beim Endkunden ankommen."
+    },
+    {
+      "code": "T1195.002",
+      "name_de": "Compromise Software Supply Chain",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anwendungssoftware manipulieren, bevor diese beim Endkunden ankommt."
+    },
+    {
+      "code": "T1659",
+      "name_de": "Content Injection",
+      "same_as_en": true,
+      "description_de": "Angreifer können Zugriff auf Opfersysteme erlangen, indem sie schädliche Inhalte in Systeme einschleusen, auf die das Opfer zugreift."
+    },
+    {
+      "code": "TA0002",
+      "name_de": "Ausführung",
+      "description_de": "Der Angreifer versucht, Schadcode auszuführen."
+    },
+    {
+      "code": "T1059",
+      "name_de": "Command and Scripting Interpreter",
+      "same_as_en": true,
+      "description_de": "Angreifer können Befehls- und Skriptinterpreter missbrauchen, um Befehle, Skripte oder Binärdateien auszuführen."
+    },
+    {
+      "code": "T1059.001",
+      "name_de": "PowerShell",
+      "same_as_en": true,
+      "description_de": "Angreifer können PowerShell-Befehle und -Skripte zur Ausführung missbrauchen."
+    },
+    {
+      "code": "T1059.003",
+      "name_de": "Windows Command Shell",
+      "same_as_en": true,
+      "description_de": "Angreifer können die Windows-Befehlszeile zur Ausführung missbrauchen."
+    },
+    {
+      "code": "T1059.004",
+      "name_de": "Unix Shell",
+      "same_as_en": true,
+      "description_de": "Angreifer können Unix-Shell-Befehle und -Skripte zur Ausführung missbrauchen."
+    },
+    {
+      "code": "T1059.005",
+      "name_de": "Visual Basic",
+      "same_as_en": true,
+      "description_de": "Angreifer können Visual Basic zur Ausführung missbrauchen."
+    },
+    {
+      "code": "T1059.006",
+      "name_de": "Python",
+      "same_as_en": true,
+      "description_de": "Angreifer können Python-Befehle und -Skripte zur Ausführung missbrauchen."
+    },
+    {
+      "code": "T1059.007",
+      "name_de": "JavaScript",
+      "same_as_en": true,
+      "description_de": "Angreifer können JavaScript zur Ausführung missbrauchen."
+    },
+    {
+      "code": "T1204",
+      "name_de": "User Execution",
+      "same_as_en": true,
+      "description_de": "Angreifer können auf bestimmte Handlungen eines Benutzers angewiesen sein, um Code zur Ausführung zu bringen."
+    },
+    {
+      "code": "T1204.001",
+      "name_de": "Malicious Link",
+      "same_as_en": true,
+      "description_de": "Angreifer können darauf setzen, dass ein Benutzer auf einen schädlichen Link klickt, um Code zur Ausführung zu bringen."
+    },
+    {
+      "code": "T1204.002",
+      "name_de": "Malicious File",
+      "same_as_en": true,
+      "description_de": "Angreifer können darauf setzen, dass ein Benutzer eine schädliche Datei öffnet, um Code zur Ausführung zu bringen."
+    },
+    {
+      "code": "T1203",
+      "name_de": "Exploitation for Client Execution",
+      "same_as_en": true,
+      "description_de": "Angreifer können Schwachstellen in Client-Anwendungen ausnutzen, um Code auszuführen."
+    },
+    {
+      "code": "T1047",
+      "name_de": "Windows Management Instrumentation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Windows Management Instrumentation (WMI) missbrauchen, um schädliche Befehle und Payloads auszuführen."
+    },
+    {
+      "code": "T1053",
+      "name_de": "Scheduled Task/Job",
+      "same_as_en": true,
+      "description_de": "Angreifer können Funktionen zur Aufgabenplanung missbrauchen, um Schadcode erstmalig oder wiederkehrend auszuführen."
+    },
+    {
+      "code": "T1053.005",
+      "name_de": "Scheduled Task",
+      "same_as_en": true,
+      "description_de": "Angreifer können die Windows-Aufgabenplanung missbrauchen, um Aufgaben für eine erstmalige oder wiederkehrende Ausführung einzuplanen."
+    },
+    {
+      "code": "T1053.003",
+      "name_de": "Cron",
+      "same_as_en": true,
+      "description_de": "Angreifer können das Dienstprogramm cron missbrauchen, um Aufgaben für eine erstmalige oder wiederkehrende Ausführung einzuplanen."
+    },
+    {
+      "code": "T1569",
+      "name_de": "System Services",
+      "same_as_en": true,
+      "description_de": "Angreifer können Systemdienste oder Daemons missbrauchen, um Befehle oder Programme auszuführen."
+    },
+    {
+      "code": "T1569.002",
+      "name_de": "Service Execution",
+      "same_as_en": true,
+      "description_de": "Angreifer können den Windows-Dienststeuerungs-Manager (Service Control Manager) missbrauchen, um schädliche Befehle oder Payloads auszuführen."
+    },
+    {
+      "code": "T1559",
+      "name_de": "Inter-Process Communication",
+      "same_as_en": true,
+      "description_de": "Angreifer können Mechanismen der Interprozesskommunikation missbrauchen, um lokal Code oder Befehle auszuführen."
+    },
+    {
+      "code": "T1106",
+      "name_de": "Native API",
+      "same_as_en": true,
+      "description_de": "Angreifer können direkt mit der nativen Programmierschnittstelle (API) des Betriebssystems interagieren, um Aktionen auszuführen."
+    },
+    {
+      "code": "T1129",
+      "name_de": "Shared Modules",
+      "same_as_en": true,
+      "description_de": "Angreifer können schädliche Payloads ausführen, indem sie gemeinsam genutzte Module laden."
+    },
+    {
+      "code": "TA0003",
+      "name_de": "Persistenz",
+      "description_de": "Der Angreifer versucht, seinen Zugang dauerhaft aufrechtzuerhalten."
+    },
+    {
+      "code": "T1547",
+      "name_de": "Boot or Logon Autostart Execution",
+      "same_as_en": true,
+      "description_de": "Angreifer können Systemeinstellungen so konfigurieren, dass ein Programm beim Systemstart oder bei der Anmeldung automatisch ausgeführt wird."
+    },
+    {
+      "code": "T1547.001",
+      "name_de": "Registry Run Keys / Startup Folder",
+      "same_as_en": true,
+      "description_de": "Angreifer können Persistenz erreichen, indem sie ein Programm in einen Autostart-Ordner aufnehmen oder über einen Run-Schlüssel in der Registry referenzieren."
+    },
+    {
+      "code": "T1547.004",
+      "name_de": "Winlogon Helper DLL",
+      "same_as_en": true,
+      "description_de": "Angreifer können Funktionen von Winlogon missbrauchen, um bei der Anmeldung DLLs auszuführen."
+    },
+    {
+      "code": "T1136",
+      "name_de": "Create Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können ein Konto anlegen, um den Zugriff auf Opfersysteme aufrechtzuerhalten."
+    },
+    {
+      "code": "T1136.001",
+      "name_de": "Local Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können ein lokales Konto anlegen, um den Zugriff auf Opfersysteme aufrechtzuerhalten."
+    },
+    {
+      "code": "T1136.002",
+      "name_de": "Domain Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können ein Domänenkonto anlegen, um den Zugriff auf Opfersysteme aufrechtzuerhalten."
+    },
+    {
+      "code": "T1136.003",
+      "name_de": "Cloud Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können ein Cloud-Konto anlegen, um den Zugriff auf Opfersysteme aufrechtzuerhalten."
+    },
+    {
+      "code": "T1543",
+      "name_de": "Create or Modify System Process",
+      "same_as_en": true,
+      "description_de": "Angreifer können Prozesse auf Systemebene anlegen oder verändern, um im Rahmen der Persistenz wiederholt schädliche Payloads auszuführen."
+    },
+    {
+      "code": "T1543.003",
+      "name_de": "Windows Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können Windows-Dienste anlegen oder verändern, um im Rahmen der Persistenz wiederholt schädliche Payloads auszuführen."
+    },
+    {
+      "code": "T1543.002",
+      "name_de": "Systemd Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können systemd-Dienste anlegen oder verändern, um im Rahmen der Persistenz wiederholt schädliche Payloads auszuführen."
+    },
+    {
+      "code": "T1505",
+      "name_de": "Server Software Component",
+      "same_as_en": true,
+      "description_de": "Angreifer können legitime Erweiterungsfunktionen von Servern missbrauchen, um sich dauerhaften Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1505.003",
+      "name_de": "Web Shell",
+      "same_as_en": true,
+      "description_de": "Angreifer können Webserver mit Web Shells als Hintertür versehen, um sich dauerhaften Zugriff auf Systeme zu verschaffen."
+    },
+    {
+      "code": "T1098",
+      "name_de": "Account Manipulation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Konten manipulieren, um den Zugriff auf Opfersysteme aufrechtzuerhalten oder auszuweiten."
+    },
+    {
+      "code": "T1098.001",
+      "name_de": "Additional Cloud Credentials",
+      "same_as_en": true,
+      "description_de": "Angreifer können einem Cloud-Konto selbst kontrollierte Anmeldedaten hinzufügen, um dauerhaften Zugriff zu behalten."
+    },
+    {
+      "code": "T1546",
+      "name_de": "Event Triggered Execution",
+      "same_as_en": true,
+      "description_de": "Angreifer können Persistenz über Systemmechanismen herstellen, die bei bestimmten Ereignissen eine Ausführung auslösen."
+    },
+    {
+      "code": "T1546.003",
+      "name_de": "Windows Management Instrumentation Event Subscription",
+      "same_as_en": true,
+      "description_de": "Angreifer können Persistenz über WMI-Ereignisabonnements herstellen."
+    },
+    {
+      "code": "T1546.015",
+      "name_de": "Component Object Model Hijacking",
+      "same_as_en": true,
+      "description_de": "Angreifer können Persistenz herstellen, indem sie schädliche Inhalte ausführen, die über gekaperte COM-Referenzen ausgelöst werden."
+    },
+    {
+      "code": "T1574",
+      "name_de": "Hijack Execution Flow",
+      "same_as_en": true,
+      "description_de": "Angreifer können eigene schädliche Payloads ausführen, indem sie die Art und Weise kapern, wie Betriebssysteme Programme starten."
+    },
+    {
+      "code": "T1574.001",
+      "name_de": "DLL Search Order Hijacking",
+      "same_as_en": true,
+      "description_de": "Angreifer können eigene schädliche Payloads ausführen, indem sie die Suchreihenfolge kapern, nach der DLLs geladen werden."
+    },
+    {
+      "code": "T1574.002",
+      "name_de": "DLL Side-Loading",
+      "same_as_en": true,
+      "description_de": "Angreifer können eigene schädliche Payloads ausführen, indem sie DLLs per Side-Loading einschleusen."
+    },
+    {
+      "code": "T1556",
+      "name_de": "Modify Authentication Process",
+      "same_as_en": true,
+      "description_de": "Angreifer können Authentifizierungsmechanismen und -prozesse verändern, um an Anmeldedaten von Benutzern zu gelangen oder sich anderweitig unberechtigten Zugriff zu verschaffen."
+    },
+    {
+      "code": "TA0004",
+      "name_de": "Rechteausweitung",
+      "description_de": "Der Angreifer versucht, höhere Berechtigungen zu erlangen."
+    },
+    {
+      "code": "T1068",
+      "name_de": "Exploitation for Privilege Escalation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Schwachstellen in Software ausnutzen, um ihre Berechtigungen auszuweiten."
+    },
+    {
+      "code": "T1548",
+      "name_de": "Abuse Elevation Control Mechanism",
+      "same_as_en": true,
+      "description_de": "Angreifer können Mechanismen zur Steuerung erhöhter Berechtigungen umgehen, um höhere Rechte zu erlangen."
+    },
+    {
+      "code": "T1548.002",
+      "name_de": "Bypass User Account Control",
+      "same_as_en": true,
+      "description_de": "Angreifer können Mechanismen der Benutzerkontensteuerung (UAC) umgehen, um die Berechtigungen von Prozessen auf dem System zu erhöhen."
+    },
+    {
+      "code": "T1548.001",
+      "name_de": "Setuid and Setgid",
+      "same_as_en": true,
+      "description_de": "Angreifer können Konfigurationen missbrauchen, bei denen für eine Anwendung das setuid- oder setgid-Bit gesetzt ist."
+    },
+    {
+      "code": "T1548.003",
+      "name_de": "Sudo and Sudo Caching",
+      "same_as_en": true,
+      "description_de": "Angreifer können das sudo-Caching ausnutzen und/oder die sudoers-Datei verwenden, um ihre Berechtigungen auszuweiten."
+    },
+    {
+      "code": "T1134",
+      "name_de": "Access Token Manipulation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Zugriffstoken verändern, um in einem anderen Benutzer- oder System-Sicherheitskontext zu agieren."
+    },
+    {
+      "code": "T1134.001",
+      "name_de": "Token Impersonation/Theft",
+      "same_as_en": true,
+      "description_de": "Angreifer können das bestehende Token eines anderen Benutzers duplizieren und sich damit als dieser ausgeben, um ihre Berechtigungen auszuweiten."
+    },
+    {
+      "code": "T1055",
+      "name_de": "Process Injection",
+      "same_as_en": true,
+      "description_de": "Angreifer können Code in Prozesse einschleusen, um prozessbasierte Abwehrmaßnahmen zu umgehen und gegebenenfalls ihre Berechtigungen auszuweiten."
+    },
+    {
+      "code": "T1055.001",
+      "name_de": "Dynamic-link Library Injection",
+      "same_as_en": true,
+      "description_de": "Angreifer können Dynamic-link Libraries (DLLs) in Prozesse einschleusen, um prozessbasierte Abwehrmaßnahmen zu umgehen."
+    },
+    {
+      "code": "T1055.012",
+      "name_de": "Process Hollowing",
+      "same_as_en": true,
+      "description_de": "Angreifer können Schadcode in angehaltene und ausgehöhlte Prozesse einschleusen, um prozessbasierte Abwehrmaßnahmen zu umgehen."
+    },
+    {
+      "code": "T1484",
+      "name_de": "Domain or Tenant Policy Modification",
+      "same_as_en": true,
+      "description_de": "Angreifer können die Konfigurationseinstellungen einer Domäne oder eines Identitäts-Tenants verändern, um Abwehrmaßnahmen zu umgehen und ihre Berechtigungen auszuweiten."
+    },
+    {
+      "code": "T1484.001",
+      "name_de": "Group Policy Modification",
+      "same_as_en": true,
+      "description_de": "Angreifer können Gruppenrichtlinienobjekte verändern, um die vorgesehene benutzerbestimmte Zugriffssteuerung einer Domäne zu unterlaufen."
+    },
+    {
+      "code": "TA0005",
+      "name_de": "Umgehung von Abwehrmaßnahmen",
+      "description_de": "Der Angreifer versucht, einer Entdeckung zu entgehen."
+    },
+    {
+      "code": "T1027",
+      "name_de": "Obfuscated Files or Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine ausführbare Datei oder sonstige Datei schwer auffindbar oder analysierbar zu machen, indem sie deren Inhalt verschlüsseln, kodieren oder anderweitig verschleiern."
+    },
+    {
+      "code": "T1027.001",
+      "name_de": "Binary Padding",
+      "same_as_en": true,
+      "description_de": "Angreifer können Binary Padding einsetzen, um Datenmüll hinzuzufügen und die Darstellung von Malware auf dem Datenträger zu verändern."
+    },
+    {
+      "code": "T1027.010",
+      "name_de": "Command Obfuscation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Inhalte bei der Befehlsausführung verschleiern, um die Erkennung zu erschweren."
+    },
+    {
+      "code": "T1070",
+      "name_de": "Indicator Removal",
+      "same_as_en": true,
+      "description_de": "Angreifer können auf Systemen erzeugte Artefakte löschen oder verändern, um Spuren ihrer Anwesenheit zu beseitigen."
+    },
+    {
+      "code": "T1070.001",
+      "name_de": "Clear Windows Event Logs",
+      "same_as_en": true,
+      "description_de": "Angreifer können Windows-Ereignisprotokolle löschen, um die Aktivitäten eines Eindringens zu verbergen."
+    },
+    {
+      "code": "T1070.004",
+      "name_de": "File Deletion",
+      "same_as_en": true,
+      "description_de": "Angreifer können Dateien löschen, die bei ihren Angriffsaktivitäten zurückgeblieben sind."
+    },
+    {
+      "code": "T1070.006",
+      "name_de": "Timestomp",
+      "same_as_en": true,
+      "description_de": "Angreifer können Zeitstempel von Dateien verändern, um neue Dateien oder Änderungen an bestehenden Dateien zu verbergen."
+    },
+    {
+      "code": "T1036",
+      "name_de": "Masquerading",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Merkmale ihrer Artefakte so zu manipulieren, dass diese für Benutzer legitim oder harmlos erscheinen."
+    },
+    {
+      "code": "T1036.005",
+      "name_de": "Match Legitimate Name or Location",
+      "same_as_en": true,
+      "description_de": "Angreifer können beim Benennen oder Ablegen von Dateien oder Ressourcen den Namen oder Speicherort legitimer Dateien oder Ressourcen nachahmen oder annähern."
+    },
+    {
+      "code": "T1036.007",
+      "name_de": "Double File Extension",
+      "same_as_en": true,
+      "description_de": "Angreifer können eine doppelte Dateiendung im Dateinamen missbrauchen, um den tatsächlichen Dateityp zu verschleiern."
+    },
+    {
+      "code": "T1562",
+      "name_de": "Impair Defenses",
+      "same_as_en": true,
+      "description_de": "Angreifer können Komponenten der Opferumgebung böswillig verändern, um Abwehrmechanismen zu behindern oder zu deaktivieren."
+    },
+    {
+      "code": "T1562.001",
+      "name_de": "Disable or Modify Tools",
+      "same_as_en": true,
+      "description_de": "Angreifer können Sicherheitswerkzeuge verändern und/oder deaktivieren, um eine mögliche Erkennung ihrer Malware und Aktivitäten zu vermeiden."
+    },
+    {
+      "code": "T1562.002",
+      "name_de": "Disable Windows Event Logging",
+      "same_as_en": true,
+      "description_de": "Angreifer können die Windows-Ereignisprotokollierung deaktivieren, um die für Erkennung und Prüfungen verfügbaren Daten einzuschränken."
+    },
+    {
+      "code": "T1562.004",
+      "name_de": "Disable or Modify System Firewall",
+      "same_as_en": true,
+      "description_de": "Angreifer können System-Firewalls deaktivieren oder verändern, um Kontrollen zu umgehen, die die Netzwerknutzung einschränken."
+    },
+    {
+      "code": "T1140",
+      "name_de": "Deobfuscate/Decode Files or Information",
+      "same_as_en": true,
+      "description_de": "Angreifer können verschleierte Dateien oder Informationen verwenden, um Artefakte eines Eindringens vor der Analyse zu verbergen, und diese bei Bedarf wieder entschlüsseln oder dekodieren."
+    },
+    {
+      "code": "T1218",
+      "name_de": "System Binary Proxy Execution",
+      "same_as_en": true,
+      "description_de": "Angreifer können prozess- und/oder signaturbasierte Abwehrmaßnahmen umgehen, indem sie Schadinhalte stellvertretend über signierte Binärdateien ausführen."
+    },
+    {
+      "code": "T1218.011",
+      "name_de": "Rundll32",
+      "same_as_en": true,
+      "description_de": "Angreifer können rundll32.exe missbrauchen, um Schadcode stellvertretend ausführen zu lassen."
+    },
+    {
+      "code": "T1218.005",
+      "name_de": "Mshta",
+      "same_as_en": true,
+      "description_de": "Angreifer können mshta.exe missbrauchen, um schädliche .hta-Dateien sowie JavaScript oder VBScript stellvertretend ausführen zu lassen."
+    },
+    {
+      "code": "T1112",
+      "name_de": "Modify Registry",
+      "same_as_en": true,
+      "description_de": "Angreifer können mit der Windows-Registry interagieren, um Konfigurationsinformationen in Registry-Schlüsseln zu verbergen."
+    },
+    {
+      "code": "T1497",
+      "name_de": "Virtualization/Sandbox Evasion",
+      "same_as_en": true,
+      "description_de": "Angreifer können verschiedene Methoden einsetzen, um Virtualisierungs- und Analyseumgebungen zu erkennen und zu umgehen."
+    },
+    {
+      "code": "T1620",
+      "name_de": "Reflective Code Loading",
+      "same_as_en": true,
+      "description_de": "Angreifer können Code reflektiv in einen Prozess laden, um die Ausführung schädlicher Payloads zu verschleiern."
+    },
+    {
+      "code": "TA0006",
+      "name_de": "Zugriff auf Anmeldedaten",
+      "description_de": "Der Angreifer versucht, Kontonamen und Passwörter zu stehlen."
+    },
+    {
+      "code": "T1003",
+      "name_de": "OS Credential Dumping",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Anmeldedaten per Credential Dumping auszulesen, um Kontoanmeldungen und Anmeldematerial zu erlangen."
+    },
+    {
+      "code": "T1003.001",
+      "name_de": "LSASS Memory",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, auf Anmeldematerial zuzugreifen, das im Prozessspeicher von LSASS abgelegt ist."
+    },
+    {
+      "code": "T1003.002",
+      "name_de": "Security Account Manager",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Anmeldematerial aus der Datenbank des Security Account Manager (SAM) zu extrahieren."
+    },
+    {
+      "code": "T1003.003",
+      "name_de": "NTDS",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, auf die Active-Directory-Domänendatenbank (NTDS.dit) zuzugreifen oder eine Kopie davon zu erstellen."
+    },
+    {
+      "code": "T1003.006",
+      "name_de": "DCSync",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, durch Missbrauch einer API von Windows-Domänencontrollern auf Anmeldedaten und andere sensible Informationen zuzugreifen."
+    },
+    {
+      "code": "T1110",
+      "name_de": "Brute Force",
+      "same_as_en": true,
+      "description_de": "Angreifer können Brute-Force-Techniken einsetzen, um Zugriff auf Konten zu erlangen, wenn Passwörter unbekannt sind oder Passwort-Hashes erbeutet wurden."
+    },
+    {
+      "code": "T1110.001",
+      "name_de": "Password Guessing",
+      "same_as_en": true,
+      "description_de": "Angreifer können Passwörter erraten, um Zugriff auf Konten zu versuchen."
+    },
+    {
+      "code": "T1110.002",
+      "name_de": "Password Cracking",
+      "same_as_en": true,
+      "description_de": "Angreifer können Passwort-Cracking einsetzen, um aus erbeuteten Hashes verwendbare Anmeldedaten wiederherzustellen."
+    },
+    {
+      "code": "T1110.003",
+      "name_de": "Password Spraying",
+      "same_as_en": true,
+      "description_de": "Angreifer können ein einzelnes oder wenige häufig verwendete Passwörter gegen viele verschiedene Konten einsetzen."
+    },
+    {
+      "code": "T1110.004",
+      "name_de": "Credential Stuffing",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten aus Datenlecks fremder Konten verwenden, um sich Zugriff zu verschaffen."
+    },
+    {
+      "code": "T1555",
+      "name_de": "Credentials from Password Stores",
+      "same_as_en": true,
+      "description_de": "Angreifer können gängige Speicherorte für Passwörter durchsuchen, um an Anmeldedaten von Benutzern zu gelangen."
+    },
+    {
+      "code": "T1555.003",
+      "name_de": "Credentials from Web Browsers",
+      "same_as_en": true,
+      "description_de": "Angreifer können Anmeldedaten aus Webbrowsern erlangen, indem sie browserspezifische Dateien des Zielbrowsers auslesen."
+    },
+    {
+      "code": "T1056",
+      "name_de": "Input Capture",
+      "same_as_en": true,
+      "description_de": "Angreifer können Methoden zum Abgreifen von Benutzereingaben einsetzen, um Anmeldedaten zu erlangen oder Informationen zu sammeln."
+    },
+    {
+      "code": "T1056.001",
+      "name_de": "Keylogging",
+      "same_as_en": true,
+      "description_de": "Angreifer können Tastatureingaben von Benutzern aufzeichnen, um Anmeldedaten bei der Eingabe abzufangen."
+    },
+    {
+      "code": "T1557",
+      "name_de": "Adversary-in-the-Middle",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, sich zwischen zwei oder mehr vernetzten Geräten zu positionieren, um nachfolgende Aktivitäten zu ermöglichen."
+    },
+    {
+      "code": "T1557.001",
+      "name_de": "LLMNR/NBT-NS Poisoning and SMB Relay",
+      "same_as_en": true,
+      "description_de": "Angreifer können eine maßgebliche Quelle für die Namensauflösung vortäuschen, um die Kommunikation mit einem von ihnen kontrollierten System zu erzwingen."
+    },
+    {
+      "code": "T1558",
+      "name_de": "Steal or Forge Kerberos Tickets",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, die Kerberos-Authentifizierung zu unterlaufen, indem sie Kerberos-Tickets stehlen oder fälschen."
+    },
+    {
+      "code": "T1558.003",
+      "name_de": "Kerberoasting",
+      "same_as_en": true,
+      "description_de": "Angreifer können ein gültiges Kerberos-Ticket-Granting-Ticket missbrauchen oder Netzwerkverkehr mitschneiden, um Ticket-Granting-Service-Tickets zu erlangen."
+    },
+    {
+      "code": "T1539",
+      "name_de": "Steal Web Session Cookie",
+      "same_as_en": true,
+      "description_de": "Angreifer können Sitzungscookies von Webanwendungen oder -diensten stehlen und damit Zugriff auf Webanwendungen oder Internetdienste erlangen."
+    },
+    {
+      "code": "T1552",
+      "name_de": "Unsecured Credentials",
+      "same_as_en": true,
+      "description_de": "Angreifer können kompromittierte Systeme nach unsicher gespeicherten Anmeldedaten durchsuchen und diese an sich bringen."
+    },
+    {
+      "code": "T1552.001",
+      "name_de": "Credentials In Files",
+      "same_as_en": true,
+      "description_de": "Angreifer können lokale Dateisysteme und entfernte Dateifreigaben nach Dateien mit unsicher gespeicherten Anmeldedaten durchsuchen."
+    },
+    {
+      "code": "TA0007",
+      "name_de": "Erkundung",
+      "description_de": "Der Angreifer versucht, sich einen Überblick über Ihre Umgebung zu verschaffen."
+    },
+    {
+      "code": "T1087",
+      "name_de": "Account Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste gültiger Konten, Benutzernamen oder E-Mail-Adressen auf einem System oder in einer kompromittierten Umgebung zu erhalten."
+    },
+    {
+      "code": "T1087.001",
+      "name_de": "Local Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste der lokalen Systemkonten zu erhalten."
+    },
+    {
+      "code": "T1087.002",
+      "name_de": "Domain Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste der Domänenkonten zu erhalten."
+    },
+    {
+      "code": "T1082",
+      "name_de": "System Information Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, detaillierte Informationen über Betriebssystem und Hardware zu erhalten."
+    },
+    {
+      "code": "T1083",
+      "name_de": "File and Directory Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können Dateien und Verzeichnisse auflisten oder gezielt an bestimmten Orten eines Hosts oder einer Netzwerkfreigabe suchen."
+    },
+    {
+      "code": "T1057",
+      "name_de": "Process Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Informationen über die auf einem System laufenden Prozesse zu erhalten."
+    },
+    {
+      "code": "T1049",
+      "name_de": "System Network Connections Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste der Netzwerkverbindungen zum oder vom kompromittierten System zu erhalten."
+    },
+    {
+      "code": "T1016",
+      "name_de": "System Network Configuration Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können nach Details zur Netzwerkkonfiguration und zu den Netzwerkeinstellungen der Systeme suchen, auf die sie Zugriff haben."
+    },
+    {
+      "code": "T1018",
+      "name_de": "Remote System Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste anderer Systeme anhand von IP-Adresse, Hostname oder einer anderen logischen Kennung zu erhalten."
+    },
+    {
+      "code": "T1069",
+      "name_de": "Permission Groups Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Gruppen- und Berechtigungseinstellungen zu ermitteln."
+    },
+    {
+      "code": "T1069.001",
+      "name_de": "Local Groups",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, lokale Systemgruppen und Berechtigungseinstellungen zu ermitteln."
+    },
+    {
+      "code": "T1069.002",
+      "name_de": "Domain Groups",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Gruppen und Berechtigungseinstellungen auf Domänenebene zu ermitteln."
+    },
+    {
+      "code": "T1012",
+      "name_de": "Query Registry",
+      "same_as_en": true,
+      "description_de": "Angreifer können mit der Windows-Registry interagieren, um Informationen über das System, die Konfiguration und installierte Software zu sammeln."
+    },
+    {
+      "code": "T1518",
+      "name_de": "Software Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste der auf einem System installierten Software und Softwareversionen zu erhalten."
+    },
+    {
+      "code": "T1518.001",
+      "name_de": "Security Software Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, eine Liste der auf einem System installierten Sicherheitssoftware, Konfigurationen, Abwehrwerkzeuge und Sensoren zu erhalten."
+    },
+    {
+      "code": "T1033",
+      "name_de": "System Owner/User Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, den Hauptbenutzer, den aktuell angemeldeten Benutzer oder die Benutzer, die ein System üblicherweise nutzen, zu ermitteln oder festzustellen, ob ein Benutzer das System gerade aktiv verwendet."
+    },
+    {
+      "code": "T1007",
+      "name_de": "System Service Discovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Informationen über registrierte lokale Systemdienste zu sammeln."
+    },
+    {
+      "code": "TA0008",
+      "name_de": "Laterale Bewegung",
+      "description_de": "Der Angreifer versucht, sich durch Ihre Umgebung zu bewegen."
+    },
+    {
+      "code": "T1021",
+      "name_de": "Remote Services",
+      "same_as_en": true,
+      "description_de": "Angreifer können gültige Konten verwenden, um sich bei einem Dienst anzumelden, der speziell für die Annahme von Fernverbindungen vorgesehen ist."
+    },
+    {
+      "code": "T1021.001",
+      "name_de": "Remote Desktop Protocol",
+      "same_as_en": true,
+      "description_de": "Angreifer können gültige Konten verwenden, um sich über das Remote Desktop Protocol an einem Computer anzumelden."
+    },
+    {
+      "code": "T1021.002",
+      "name_de": "SMB/Windows Admin Shares",
+      "same_as_en": true,
+      "description_de": "Angreifer können gültige Konten verwenden, um über Server Message Block (SMB) auf eine entfernte Netzwerkfreigabe zuzugreifen."
+    },
+    {
+      "code": "T1021.003",
+      "name_de": "Distributed Component Object Model",
+      "same_as_en": true,
+      "description_de": "Angreifer können gültige Konten verwenden, um unter Ausnutzung von DCOM mit entfernten Rechnern zu interagieren."
+    },
+    {
+      "code": "T1021.004",
+      "name_de": "SSH",
+      "same_as_en": true,
+      "description_de": "Angreifer können gültige Konten verwenden, um sich über Secure Shell (SSH) an entfernten Rechnern anzumelden."
+    },
+    {
+      "code": "T1021.006",
+      "name_de": "Windows Remote Management",
+      "same_as_en": true,
+      "description_de": "Angreifer können gültige Konten verwenden, um über Windows Remote Management mit entfernten Systemen zu interagieren."
+    },
+    {
+      "code": "T1570",
+      "name_de": "Lateral Tool Transfer",
+      "same_as_en": true,
+      "description_de": "Angreifer können Werkzeuge oder andere Dateien zwischen Systemen innerhalb einer kompromittierten Umgebung übertragen."
+    },
+    {
+      "code": "T1563",
+      "name_de": "Remote Service Session Hijacking",
+      "same_as_en": true,
+      "description_de": "Angreifer können bestehende Sitzungen mit Fernzugriffsdiensten übernehmen, um sich lateral in einer Umgebung zu bewegen."
+    },
+    {
+      "code": "T1563.001",
+      "name_de": "SSH Hijacking",
+      "same_as_en": true,
+      "description_de": "Angreifer können die SSH-Sitzung eines legitimen Benutzers übernehmen, um sich lateral in einer Umgebung zu bewegen."
+    },
+    {
+      "code": "T1563.002",
+      "name_de": "RDP Hijacking",
+      "same_as_en": true,
+      "description_de": "Angreifer können die RDP-Sitzung eines legitimen Benutzers übernehmen, um sich lateral in einer Umgebung zu bewegen."
+    },
+    {
+      "code": "T1550",
+      "name_de": "Use Alternate Authentication Material",
+      "same_as_en": true,
+      "description_de": "Angreifer können alternatives Authentifizierungsmaterial wie Passwort-Hashes, Kerberos-Tickets und Zugriffstoken von Anwendungen verwenden."
+    },
+    {
+      "code": "T1550.002",
+      "name_de": "Pass the Hash",
+      "same_as_en": true,
+      "description_de": "Angreifer können sich mit dem gestohlenen Hash eines Benutzerpassworts bei einem entfernten Dienst authentifizieren."
+    },
+    {
+      "code": "T1550.003",
+      "name_de": "Pass the Ticket",
+      "same_as_en": true,
+      "description_de": "Angreifer können sich mit einem gestohlenen Kerberos-Ticket authentifizieren."
+    },
+    {
+      "code": "T1210",
+      "name_de": "Exploitation of Remote Services",
+      "same_as_en": true,
+      "description_de": "Angreifer können entfernte Dienste ausnutzen, um sich unberechtigten Zugriff auf interne Systeme zu verschaffen."
+    },
+    {
+      "code": "T1534",
+      "name_de": "Internal Spearphishing",
+      "same_as_en": true,
+      "description_de": "Angreifer können internes Spearphishing einsetzen, um an weitere Informationen zu gelangen oder andere Benutzer derselben Organisation auszunutzen."
+    },
+    {
+      "code": "TA0009",
+      "name_de": "Sammlung",
+      "description_de": "Der Angreifer versucht, Daten zu sammeln, die für sein Ziel von Interesse sind."
+    },
+    {
+      "code": "T1560",
+      "name_de": "Archive Collected Data",
+      "same_as_en": true,
+      "description_de": "Angreifer können gesammelte Daten vor dem Datenabfluss komprimieren und/oder verschlüsseln."
+    },
+    {
+      "code": "T1560.001",
+      "name_de": "Archive via Utility",
+      "same_as_en": true,
+      "description_de": "Angreifer können Dienstprogramme verwenden, um gesammelte Daten vor dem Datenabfluss zu komprimieren und/oder zu verschlüsseln."
+    },
+    {
+      "code": "T1005",
+      "name_de": "Data from Local System",
+      "same_as_en": true,
+      "description_de": "Angreifer können lokale Systemquellen wie Dateisysteme und Konfigurationsdateien nach interessanten Dateien durchsuchen."
+    },
+    {
+      "code": "T1039",
+      "name_de": "Data from Network Shared Drive",
+      "same_as_en": true,
+      "description_de": "Angreifer können Netzwerkfreigaben auf kompromittierten Computern nach interessanten Dateien durchsuchen."
+    },
+    {
+      "code": "T1025",
+      "name_de": "Data from Removable Media",
+      "same_as_en": true,
+      "description_de": "Angreifer können an kompromittierten Computern angeschlossene Wechseldatenträger nach interessanten Dateien durchsuchen."
+    },
+    {
+      "code": "T1074",
+      "name_de": "Data Staged",
+      "same_as_en": true,
+      "description_de": "Angreifer können gesammelte Daten vor dem Datenabfluss an einem zentralen Ort oder in einem zentralen Verzeichnis zwischenlagern."
+    },
+    {
+      "code": "T1074.001",
+      "name_de": "Local Data Staging",
+      "same_as_en": true,
+      "description_de": "Angreifer können gesammelte Daten vor dem Datenabfluss an einem zentralen Ort oder in einem zentralen Verzeichnis auf dem lokalen System zwischenlagern."
+    },
+    {
+      "code": "T1074.002",
+      "name_de": "Remote Data Staging",
+      "same_as_en": true,
+      "description_de": "Angreifer können von mehreren Systemen gesammelte Daten vor dem Datenabfluss an einem zentralen Ort oder in einem zentralen Verzeichnis auf einem System zwischenlagern."
+    },
+    {
+      "code": "T1114",
+      "name_de": "Email Collection",
+      "same_as_en": true,
+      "description_de": "Angreifer können es auf die E-Mails von Benutzern abgesehen haben, um sensible Informationen zu sammeln."
+    },
+    {
+      "code": "T1114.001",
+      "name_de": "Local Email Collection",
+      "same_as_en": true,
+      "description_de": "Angreifer können es auf die E-Mails von Benutzern auf lokalen Systemen abgesehen haben, um sensible Informationen zu sammeln."
+    },
+    {
+      "code": "T1114.002",
+      "name_de": "Remote Email Collection",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen Exchange-Server, Office 365 oder Google Workspace ins Visier nehmen, um sensible Informationen zu sammeln."
+    },
+    {
+      "code": "T1113",
+      "name_de": "Screen Capture",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Bildschirmaufnahmen des Desktops anzufertigen, um Informationen zu sammeln."
+    },
+    {
+      "code": "T1119",
+      "name_de": "Automated Collection",
+      "same_as_en": true,
+      "description_de": "Sobald Angreifer in einem System oder Netzwerk Fuß gefasst haben, können sie automatisierte Techniken zum Sammeln interner Daten einsetzen."
+    },
+    {
+      "code": "T1185",
+      "name_de": "Browser Session Hijacking",
+      "same_as_en": true,
+      "description_de": "Angreifer können Sicherheitslücken und eingebaute Funktionen von Browsersoftware ausnutzen, um Inhalte zu verändern oder das Benutzerverhalten zu beeinflussen."
+    },
+    {
+      "code": "T1530",
+      "name_de": "Data from Cloud Storage",
+      "same_as_en": true,
+      "description_de": "Angreifer können auf Daten in unzureichend gesichertem Cloud-Speicher zugreifen."
+    },
+    {
+      "code": "TA0010",
+      "name_de": "Datenabfluss (Exfiltration)",
+      "description_de": "Der Angreifer versucht, Daten zu stehlen."
+    },
+    {
+      "code": "T1041",
+      "name_de": "Exfiltration Over C2 Channel",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten stehlen, indem sie diese über einen bestehenden Command-and-Control-Kanal ausleiten."
+    },
+    {
+      "code": "T1048",
+      "name_de": "Exfiltration Over Alternative Protocol",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten stehlen, indem sie diese über ein anderes Protokoll als den bestehenden Command-and-Control-Kanal ausleiten."
+    },
+    {
+      "code": "T1048.001",
+      "name_de": "Exfiltration Over Symmetric Encrypted Non-C2 Protocol",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten stehlen, indem sie diese über ein symmetrisch verschlüsseltes Protokoll außerhalb des C2-Kanals ausleiten."
+    },
+    {
+      "code": "T1048.002",
+      "name_de": "Exfiltration Over Asymmetric Encrypted Non-C2 Protocol",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten stehlen, indem sie diese über ein asymmetrisch verschlüsseltes Protokoll außerhalb des C2-Kanals ausleiten."
+    },
+    {
+      "code": "T1567",
+      "name_de": "Exfiltration Over Web Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen bestehenden, legitimen externen Webdienst nutzen, um Daten auszuleiten."
+    },
+    {
+      "code": "T1567.002",
+      "name_de": "Exfiltration to Cloud Storage",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten in einen Cloud-Speicherdienst ausleiten statt über ihren primären Command-and-Control-Kanal."
+    },
+    {
+      "code": "T1029",
+      "name_de": "Scheduled Transfer",
+      "same_as_en": true,
+      "description_de": "Angreifer können den Datenabfluss so planen, dass er nur zu bestimmten Tageszeiten oder in bestimmten Intervallen erfolgt."
+    },
+    {
+      "code": "T1537",
+      "name_de": "Transfer Data to Cloud Account",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten ausleiten, indem sie diese auf ein anderes, von ihnen kontrolliertes Cloud-Konto übertragen."
+    },
+    {
+      "code": "T1052",
+      "name_de": "Exfiltration Over Physical Medium",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, Daten über ein physisches Medium wie einen Wechseldatenträger auszuleiten."
+    },
+    {
+      "code": "T1030",
+      "name_de": "Data Transfer Size Limits",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten in Blöcken fester Größe statt als vollständige Dateien ausleiten."
+    },
+    {
+      "code": "TA0011",
+      "name_de": "Befehls- und Kontrollkommunikation (Command and Control)",
+      "description_de": "Der Angreifer versucht, mit kompromittierten Systemen zu kommunizieren, um diese zu steuern."
+    },
+    {
+      "code": "T1071",
+      "name_de": "Application Layer Protocol",
+      "same_as_en": true,
+      "description_de": "Angreifer können über Protokolle der OSI-Anwendungsschicht kommunizieren, um durch Vermischung mit dem vorhandenen Datenverkehr einer Erkennung zu entgehen."
+    },
+    {
+      "code": "T1071.001",
+      "name_de": "Web Protocols",
+      "same_as_en": true,
+      "description_de": "Angreifer können über Anwendungsprotokolle des Webverkehrs kommunizieren, um einer Erkennung zu entgehen."
+    },
+    {
+      "code": "T1071.002",
+      "name_de": "File Transfer Protocols",
+      "same_as_en": true,
+      "description_de": "Angreifer können über Anwendungsprotokolle für die Dateiübertragung kommunizieren, um einer Erkennung zu entgehen."
+    },
+    {
+      "code": "T1071.003",
+      "name_de": "Mail Protocols",
+      "same_as_en": true,
+      "description_de": "Angreifer können über Anwendungsprotokolle für die E-Mail-Zustellung kommunizieren, um einer Erkennung zu entgehen."
+    },
+    {
+      "code": "T1071.004",
+      "name_de": "DNS",
+      "same_as_en": true,
+      "description_de": "Angreifer können über das Anwendungsprotokoll Domain Name System (DNS) kommunizieren, um einer Erkennung zu entgehen."
+    },
+    {
+      "code": "T1105",
+      "name_de": "Ingress Tool Transfer",
+      "same_as_en": true,
+      "description_de": "Angreifer können Werkzeuge oder andere Dateien von einem externen System in eine kompromittierte Umgebung übertragen."
+    },
+    {
+      "code": "T1573",
+      "name_de": "Encrypted Channel",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen bekannten Verschlüsselungsalgorithmus einsetzen, um Command-and-Control-Datenverkehr zu verschleiern."
+    },
+    {
+      "code": "T1573.001",
+      "name_de": "Symmetric Cryptography",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen bekannten symmetrischen Verschlüsselungsalgorithmus einsetzen, um Command-and-Control-Datenverkehr zu verschleiern."
+    },
+    {
+      "code": "T1573.002",
+      "name_de": "Asymmetric Cryptography",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen bekannten asymmetrischen Verschlüsselungsalgorithmus einsetzen, um Command-and-Control-Datenverkehr zu verschleiern."
+    },
+    {
+      "code": "T1572",
+      "name_de": "Protocol Tunneling",
+      "same_as_en": true,
+      "description_de": "Angreifer können Netzwerkkommunikation zum und vom Opfersystem in einem separaten Protokoll tunneln, um einer Erkennung zu entgehen."
+    },
+    {
+      "code": "T1090",
+      "name_de": "Proxy",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen Verbindungs-Proxy verwenden, um Netzwerkverkehr zwischen Systemen umzuleiten oder als Vermittler für die Netzwerkkommunikation zu dienen."
+    },
+    {
+      "code": "T1090.001",
+      "name_de": "Internal Proxy",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen internen Proxy verwenden, um Command-and-Control-Datenverkehr zwischen zwei oder mehr Systemen in einer kompromittierten Umgebung umzuleiten."
+    },
+    {
+      "code": "T1090.002",
+      "name_de": "External Proxy",
+      "same_as_en": true,
+      "description_de": "Angreifer können einen externen Proxy als Vermittler für die Netzwerkkommunikation mit einem Command-and-Control-Server verwenden."
+    },
+    {
+      "code": "T1219",
+      "name_de": "Remote Access Software",
+      "same_as_en": true,
+      "description_de": "Angreifer können legitime Desktop-Support- und Fernzugriffssoftware nutzen, um einen interaktiven Command-and-Control-Kanal aufzubauen."
+    },
+    {
+      "code": "T1132",
+      "name_de": "Data Encoding",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten kodieren, um den Inhalt von Command-and-Control-Datenverkehr schwerer erkennbar zu machen."
+    },
+    {
+      "code": "T1001",
+      "name_de": "Data Obfuscation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Command-and-Control-Datenverkehr verschleiern, um seine Erkennung zu erschweren."
+    },
+    {
+      "code": "T1568",
+      "name_de": "Dynamic Resolution",
+      "same_as_en": true,
+      "description_de": "Angreifer können Verbindungen zur Command-and-Control-Infrastruktur dynamisch aufbauen, um gängige Erkennungsmethoden zu umgehen."
+    },
+    {
+      "code": "T1568.002",
+      "name_de": "Domain Generation Algorithms",
+      "same_as_en": true,
+      "description_de": "Angreifer können Domain Generation Algorithms (DGA) nutzen, um eine Zieldomäne für Command-and-Control-Datenverkehr dynamisch zu bestimmen."
+    },
+    {
+      "code": "T1095",
+      "name_de": "Non-Application Layer Protocol",
+      "same_as_en": true,
+      "description_de": "Angreifer können für die Kommunikation zwischen Host und C2-Server ein Protokoll unterhalb der OSI-Anwendungsschicht verwenden."
+    },
+    {
+      "code": "TA0040",
+      "name_de": "Auswirkung",
+      "description_de": "Der Angreifer versucht, Ihre Systeme und Daten zu manipulieren, zu stören oder zu zerstören."
+    },
+    {
+      "code": "T1486",
+      "name_de": "Data Encrypted for Impact",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten auf Zielsystemen oder auf einer großen Zahl von Systemen in einem Netzwerk verschlüsseln, um die Verfügbarkeit zu beeinträchtigen."
+    },
+    {
+      "code": "T1485",
+      "name_de": "Data Destruction",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten und Dateien auf bestimmten Systemen oder in großem Umfang in einem Netzwerk zerstören, um die Verfügbarkeit zu beeinträchtigen."
+    },
+    {
+      "code": "T1490",
+      "name_de": "Inhibit System Recovery",
+      "same_as_en": true,
+      "description_de": "Angreifer können integrierte Daten löschen oder entfernen und Dienste deaktivieren, die zur Wiederherstellung eines beschädigten Systems dienen."
+    },
+    {
+      "code": "T1489",
+      "name_de": "Service Stop",
+      "same_as_en": true,
+      "description_de": "Angreifer können Dienste auf einem System stoppen oder deaktivieren, sodass sie für legitime Benutzer nicht mehr verfügbar sind."
+    },
+    {
+      "code": "T1498",
+      "name_de": "Network Denial of Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können Netzwerk-Denial-of-Service-Angriffe (DoS) durchführen, um die Verfügbarkeit der angegriffenen Ressourcen zu verschlechtern oder zu blockieren."
+    },
+    {
+      "code": "T1498.001",
+      "name_de": "Direct Network Flood",
+      "same_as_en": true,
+      "description_de": "Angreifer können versuchen, einen Denial of Service herbeizuführen, indem sie direkt ein hohes Volumen an Netzwerkverkehr an ein Ziel senden."
+    },
+    {
+      "code": "T1499",
+      "name_de": "Endpoint Denial of Service",
+      "same_as_en": true,
+      "description_de": "Angreifer können Endpoint-Denial-of-Service-Angriffe (DoS) durchführen, um die Verfügbarkeit von Diensten zu verschlechtern oder zu blockieren."
+    },
+    {
+      "code": "T1499.002",
+      "name_de": "Service Exhaustion Flood",
+      "same_as_en": true,
+      "description_de": "Angreifer können die verschiedenen von Systemen bereitgestellten Netzwerkdienste angreifen, um einen Denial of Service herbeizuführen."
+    },
+    {
+      "code": "T1491",
+      "name_de": "Defacement",
+      "same_as_en": true,
+      "description_de": "Angreifer können visuelle Inhalte verändern, die innerhalb oder außerhalb eines Unternehmensnetzwerks zugänglich sind."
+    },
+    {
+      "code": "T1491.001",
+      "name_de": "Internal Defacement",
+      "same_as_en": true,
+      "description_de": "Angreifer können interne Systeme einer Organisation verunstalten, um Benutzer einzuschüchtern oder in die Irre zu führen."
+    },
+    {
+      "code": "T1491.002",
+      "name_de": "External Defacement",
+      "same_as_en": true,
+      "description_de": "Angreifer können extern erreichbare Systeme einer Organisation verunstalten, um Botschaften zu verbreiten oder einzuschüchtern."
+    },
+    {
+      "code": "T1565",
+      "name_de": "Data Manipulation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten einfügen, löschen oder manipulieren, um externe Ergebnisse zu beeinflussen."
+    },
+    {
+      "code": "T1565.001",
+      "name_de": "Stored Data Manipulation",
+      "same_as_en": true,
+      "description_de": "Angreifer können gespeicherte Daten einfügen, löschen oder manipulieren, um externe Ergebnisse zu beeinflussen."
+    },
+    {
+      "code": "T1565.002",
+      "name_de": "Transmitted Data Manipulation",
+      "same_as_en": true,
+      "description_de": "Angreifer können Daten auf dem Weg zum Speicher oder zu anderen Systemen verändern, um externe Ergebnisse zu manipulieren."
+    },
+    {
+      "code": "T1561",
+      "name_de": "Disk Wipe",
+      "same_as_en": true,
+      "description_de": "Angreifer können Rohdaten von Datenträgern auf bestimmten Systemen oder in großem Umfang in einem Netzwerk löschen oder beschädigen."
+    },
+    {
+      "code": "T1561.001",
+      "name_de": "Disk Content Wipe",
+      "same_as_en": true,
+      "description_de": "Angreifer können die Inhalte von Speichergeräten auf bestimmten Systemen oder in großem Umfang in einem Netzwerk löschen."
+    },
+    {
+      "code": "T1561.002",
+      "name_de": "Disk Structure Wipe",
+      "same_as_en": true,
+      "description_de": "Angreifer können die für den Systemstart erforderlichen Datenstrukturen auf einer Festplatte beschädigen oder löschen."
+    },
+    {
+      "code": "T1531",
+      "name_de": "Account Access Removal",
+      "same_as_en": true,
+      "description_de": "Angreifer können die Verfügbarkeit von System- und Netzwerkressourcen beeinträchtigen, indem sie den Zugriff auf Konten legitimer Benutzer verhindern."
+    },
+    {
+      "code": "T1657",
+      "name_de": "Financial Theft",
+      "same_as_en": true,
+      "description_de": "Angreifer können durch Erpressung, Social Engineering, technischen Diebstahl oder andere Methoden finanzielle Mittel von ihren Zielen stehlen."
+    }
+  ]
+}

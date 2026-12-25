@@ -45,5 +45,1201 @@
     "up": "Back one level",
     "breadcrumb": "Diagram levels",
     "openHint": "Double-click or press O to open a sub-process level."
+  },
+  "riskLinkSearch": {
+    "placeholder": "Search risks...",
+    "linked": "Risk linked",
+    "linkError": "Failed to link risk",
+    "noResults": "No risks found"
+  },
+  "shapeSidePanel": {
+    "close": "Close panel",
+    "linkedRisks": "Linked Risks",
+    "unlinkRisk": "Unlink risk",
+    "noRisks": "No risks linked",
+    "responsibleRole": "Responsible Role",
+    "rolePlaceholder": "Enter role...",
+    "notAssigned": "Not assigned",
+    "stepTypes": {
+      "task": "Task",
+      "userTask": "User Task",
+      "serviceTask": "Service Task",
+      "sendTask": "Send Task",
+      "receiveTask": "Receive Task",
+      "manualTask": "Manual Task",
+      "businessRuleTask": "Business Rule Task",
+      "scriptTask": "Script Task",
+      "exclusiveGateway": "Exclusive Gateway",
+      "parallelGateway": "Parallel Gateway",
+      "inclusiveGateway": "Inclusive Gateway",
+      "eventBasedGateway": "Event-Based Gateway",
+      "complexGateway": "Complex Gateway",
+      "startEvent": "Start Event",
+      "endEvent": "End Event",
+      "intermediateCatchEvent": "Intermediate Catch Event",
+      "intermediateThrowEvent": "Intermediate Throw Event",
+      "boundaryEvent": "Boundary Event",
+      "subProcess": "Sub-Process",
+      "adHocSubProcess": "Ad-hoc Sub-Process",
+      "transaction": "Transaction",
+      "callActivity": "Call Activity"
+    }
+  },
+  "toolbar": {
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "export": "Export",
+    "undo": "Undo",
+    "redo": "Redo",
+    "unsavedChanges": "Unsaved changes",
+    "readOnly": "Read Only"
+  },
+  "load": {
+    "diagramFailed": "Failed to load the BPMN diagram",
+    "editorFailed": "Failed to load BPMN editor",
+    "viewerFailed": "Failed to load BPMN viewer",
+    "noDiagram": "No BPMN diagram available"
+  },
+  "engine": {
+    "draw": {
+      "describe": {
+        "connection": "{type} from {from} to {to}",
+        "connectionNamed": "{type} \"{name}\" from {from} to {to}",
+        "label": "Label",
+        "labelNamed": "Label {name}",
+        "named": "{type} \"{name}\"",
+        "unnamed": "{type} without a name ({id})"
+      },
+      "eventDefinition": {
+        "cancel": "cancel",
+        "compensate": "compensation",
+        "conditional": "condition",
+        "error": "error",
+        "escalation": "escalation",
+        "link": "link",
+        "message": "message",
+        "multiple": "multiple triggers",
+        "parallelMultiple": "multiple parallel triggers",
+        "signal": "signal",
+        "terminate": "termination",
+        "timer": "timer"
+      },
+      "planes": {
+        "fallback": "Level"
+      },
+      "svg": {
+        "title": "BPMN diagram"
+      },
+      "type": {
+        "adHocSubProcess": "ad-hoc subprocess",
+        "association": "association",
+        "boundaryEvent": "boundary event",
+        "businessRuleTask": "business rule task",
+        "callActivity": "call activity",
+        "complexGateway": "complex gateway",
+        "dataInput": "data input",
+        "dataInputAssociation": "data input association",
+        "dataObjectReference": "data object",
+        "dataOutput": "data output",
+        "dataOutputAssociation": "data output association",
+        "dataStoreReference": "data store",
+        "endEvent": "end event",
+        "eventBasedGateway": "event-based gateway",
+        "exclusiveGateway": "exclusive gateway",
+        "group": "group",
+        "implicitThrowEvent": "implicit throw event",
+        "inclusiveGateway": "inclusive gateway",
+        "intermediateCatchEvent": "intermediate catch event",
+        "intermediateThrowEvent": "intermediate throw event",
+        "lane": "lane",
+        "manualTask": "manual task",
+        "messageFlow": "message flow",
+        "parallelGateway": "parallel gateway",
+        "participant": "pool",
+        "receiveTask": "receive task",
+        "scriptTask": "script task",
+        "sendTask": "send task",
+        "sequenceFlow": "sequence flow",
+        "serviceTask": "service task",
+        "startEvent": "start event",
+        "subProcess": "subprocess",
+        "task": "task",
+        "textAnnotation": "text annotation",
+        "transaction": "transaction",
+        "userTask": "user task"
+      }
+    },
+    "editor": {
+      "align": {
+        "aligned": {
+          "bottom": "{n} elements aligned to the bottom.",
+          "center": "{n} elements centred horizontally.",
+          "left": "{n} elements aligned left.",
+          "middle": "{n} elements centred vertically.",
+          "right": "{n} elements aligned right.",
+          "top": "{n} elements aligned to the top."
+        },
+        "distributed": {
+          "horizontal": "{n} elements distributed evenly horizontally.",
+          "vertical": "{n} elements distributed evenly vertically."
+        },
+        "gridOff": "Snapping to the grid off.",
+        "gridOn": "Snapping to the grid on.",
+        "needThree": "Distributing needs at least three selected elements.",
+        "needTwo": "Aligning needs at least two selected elements."
+      },
+      "bendpoints": {
+        "added": "Bendpoint {index} of {total} added to {connection}.",
+        "moved": "Bendpoint {index} moved to {x}, {y}.",
+        "noBendpoint": "This edge has no such bendpoint.",
+        "noGeometry": "This edge has no geometry.",
+        "noSegment": "This edge has no such segment.",
+        "noneRemaining": "No bendpoints left",
+        "notEditable": "The geometry of {connection} cannot be changed.",
+        "remaining": {
+          "one": "One bendpoint left",
+          "other": "{n} bendpoints left"
+        },
+        "removed": "Bendpoint {index} removed. {remaining}."
+      },
+      "catalog": {
+        "definition": {
+          "conditional": "Condition",
+          "error": "Error",
+          "escalation": "Escalation",
+          "message": "Message",
+          "signal": "Signal",
+          "terminate": "Termination",
+          "timer": "Timer"
+        },
+        "group": {
+          "artifacts": "Artifacts",
+          "data": "Data",
+          "events": "Events",
+          "gateways": "Gateways",
+          "structure": "Structure",
+          "tasks": "Tasks",
+          "tools": "Tools"
+        },
+        "item": {
+          "businessRuleTask": {
+            "description": "attachment point of a DMN decision",
+            "title": "Business rule task"
+          },
+          "callActivity": {
+            "description": "refers to a separate process",
+            "title": "Call of a subprocess"
+          },
+          "dataObject": {
+            "description": "carrier of data categories and retention periods",
+            "title": "Data object"
+          },
+          "dataStore": {
+            "description": "persistent storage",
+            "title": "Data store"
+          },
+          "endEvent": {
+            "description": "end of the process",
+            "title": "End event"
+          },
+          "exclusiveGateway": {
+            "description": "exactly one path is taken",
+            "title": "Exclusive gateway"
+          },
+          "group": {
+            "description": "domain bracket around several steps",
+            "title": "Group"
+          },
+          "intermediateEvent": {
+            "description": "waits for an event in the flow",
+            "title": "Intermediate event (catching)"
+          },
+          "parallelGateway": {
+            "description": "all paths run at the same time",
+            "title": "Parallel gateway"
+          },
+          "participant": {
+            "description": "separate participant with its own flow",
+            "title": "Pool"
+          },
+          "serviceTask": {
+            "description": "a system performs the step",
+            "title": "Service task"
+          },
+          "startEvent": {
+            "description": "start of the process",
+            "title": "Start event"
+          },
+          "subProcess": {
+            "description": "expanded subprocess",
+            "title": "Subprocess"
+          },
+          "task": {
+            "description": "unspecified process step",
+            "title": "Task"
+          },
+          "textAnnotation": {
+            "description": "note on the element",
+            "title": "Text annotation"
+          },
+          "timerEvent": {
+            "description": "deadline or waiting time in the flow",
+            "title": "Timer event"
+          },
+          "userTask": {
+            "description": "a person performs the step",
+            "title": "User task"
+          }
+        },
+        "noTrigger": "{type} without trigger",
+        "withDefinition": "{type}: {definition}"
+      },
+      "connect": {
+        "cancelled": "Cancelled.",
+        "connected": "{source} connected to {target}: {connection}.",
+        "current": "Target {index} of {total}: {target}.",
+        "noReconnectTargets": "There is no permitted target for this end of the edge.",
+        "noTargets": "Under the BPMN rules nothing can be connected from {source}.",
+        "reconnectSourceStarted": "Reconnect the start of {connection}. {count}. Arrow keys choose, Enter applies, Escape cancels.",
+        "reconnectTargetStarted": "Reconnect the end of {connection}. {count}. Arrow keys choose, Enter applies, Escape cancels.",
+        "reconnectedSource": "Start of {connection} reconnected to {target}.",
+        "reconnectedTarget": "End of {connection} reconnected to {target}.",
+        "started": "Connecting from {source}. {count}. Arrow keys choose, Enter connects, Escape cancels.",
+        "targets": {
+          "one": "one permitted target",
+          "other": "{n} permitted targets"
+        }
+      },
+      "container": {
+        "cancelled": "Cancelled.",
+        "currentAttach": "Attach to {index} of {total}: {target}.",
+        "currentContainer": "Container {index} of {total}: {target}.",
+        "moved": "{element} is now in {target}.",
+        "noTargets": "Under the BPMN rules {element} cannot be put into any other container.",
+        "nothingSelected": "No element is selected.",
+        "started": "Change container for {element}. {count}. Arrow keys choose, Enter puts it in, Escape cancels.",
+        "targets": {
+          "one": "one permitted container",
+          "other": "{n} permitted containers"
+        }
+      },
+      "contextPad": {
+        "addBendpoint": "Add bendpoint (key B)",
+        "addLaneBelow": "Insert lane below",
+        "alignBottom": "Align bottom",
+        "alignCenter": "Align horizontally centred",
+        "alignLeft": "Align left",
+        "alignMiddle": "Align vertically centred",
+        "alignRight": "Align right",
+        "alignTop": "Align top",
+        "annotationItem": {
+          "description": "Note, connected to the element",
+          "title": "Annotation"
+        },
+        "append": "Append {title}",
+        "appendAnnotation": "Add annotation",
+        "attachBoundary": "Attach boundary event",
+        "attachToActivity": "Attach to an activity (key M)",
+        "boundaryItem": {
+          "description": "Disruption or deadline on the boundary of the activity",
+          "title": "Boundary event"
+        },
+        "closed": "Context menu closed.",
+        "connect": "Connect (key C)",
+        "copy": "Copy (Ctrl+C)",
+        "delete": "Delete (Del)",
+        "deleteSelection": "Delete selection (Del)",
+        "deleted": "{names} deleted. Undo with Ctrl and Z.",
+        "distributeHorizontal": "Distribute horizontally evenly",
+        "distributeVertical": "Distribute vertically evenly",
+        "drillDown": "Open level (key O)",
+        "editLabel": "Edit label (F2)",
+        "group": {
+          "align": "Align and distribute",
+          "append": "Append",
+          "connect": "Connect",
+          "edit": "Edit",
+          "navigate": "Navigate",
+          "remove": "Remove",
+          "structure": "Structure"
+        },
+        "laneAddedBelow": "Lane inserted below {element}.",
+        "laneRemoved": "Lane removed.",
+        "nothingToDelete": "There is nothing that can be deleted.",
+        "reconnectEnd": "Reconnect the end of the edge",
+        "reconnectStart": "Reconnect the start of the edge",
+        "removeLane": "Remove lane",
+        "replace": "Change type (key R)",
+        "toolbarLabel": {
+          "fallback": "Actions for the element",
+          "multiple": "Actions for {n} selected elements",
+          "single": "Actions for {element}"
+        }
+      },
+      "copyPaste": {
+        "clipboardEmpty": "The clipboard is empty.",
+        "copied": "{count} copied.",
+        "copiedWithGrc": "{count} copied, including the GRC details.",
+        "cut": "{count} cut.",
+        "duplicated": "{count} duplicated. New identifiers assigned.",
+        "elements": {
+          "one": "One element",
+          "other": "{n} elements"
+        },
+        "noPasteTarget": "The content of the clipboard cannot be pasted at this point.",
+        "nothingDuplicated": "Nothing was duplicated.",
+        "nothingPasted": "Nothing was pasted.",
+        "nothingSelected": "Nothing is selected.",
+        "pasted": "{count} pasted. New identifiers assigned.",
+        "pastedWithGrc": "{count} pasted, GRC details carried over. New identifiers assigned."
+      },
+      "create": {
+        "appended": "{title} appended to {source} and connected. Label with F2.",
+        "asBoundary": "{title} as boundary event",
+        "attached": "{title} attached to {host}. Label with F2.",
+        "attachedConverted": "{title} attached to {host} and converted into a boundary event. Label with F2.",
+        "cannotAttach": "{element} cannot be attached to {host}.",
+        "created": "{title} created. Label with F2.",
+        "createdIn": "{title} created in {container}. Label with F2.",
+        "describe": {
+          "fallback": "the element",
+          "named": "{type} \"{name}\""
+        },
+        "existingAttached": "{element} attached to {host}.",
+        "existingAttachedConverted": "{type} attached to {host} and converted into a boundary event. The identifier {id} is kept.",
+        "hostWithoutContainer": "The host does not belong to any container.",
+        "noBoundaryOn": "No boundary event can be attached to {host}.",
+        "noConnection": "No connection from {source} to {title} is permitted.",
+        "noContainer": "{title} cannot be placed here: there is no permitted container.",
+        "notAllowedHere": "{title} is not permitted at this point under the BPMN rules.",
+        "notAllowedInContainer": "{title} is not permitted in this container.",
+        "notAttachable": "{title} cannot be attached: the boundary of an activity takes an event.",
+        "sourceWithoutContainer": "The source element does not belong to any container."
+      },
+      "disabledReason": "Editing requires the process modeller role.",
+      "find": {
+        "closed": "Search closed.",
+        "label": "Search in the diagram",
+        "match": "Match {index} of {count}: {element}.",
+        "matches": {
+          "one": "{n} match",
+          "other": "{n} matches"
+        },
+        "noMatches": "no match",
+        "opened": "Search open. Enter jumps to the next match, Shift+Enter to the previous one, Escape closes."
+      },
+      "help": {
+        "closed": "Keyboard help closed.",
+        "group": {
+          "edit": "Edit",
+          "modes": "Modes",
+          "navigate": "Find and move",
+          "tools": "Tools"
+        },
+        "keys": {
+          "addToSelection": "Ctrl + Space",
+          "clipboard": "Ctrl + C / X / V / D",
+          "contextMenu": "Shift + F10, Context menu",
+          "delete": "Del / Backspace",
+          "levelUp": "Shift + O",
+          "moveFine": "Shift + Alt + Arrow",
+          "moveGrid": "Shift + Arrow",
+          "reconnectEnd": "Shift + R",
+          "redo": "Ctrl + Y, Ctrl + Shift + Z",
+          "region": "F6 / Shift + F6",
+          "resize": "Ctrl + Shift + Arrow",
+          "selectAll": "Ctrl + A",
+          "selectContainer": "Ctrl + Shift + A",
+          "selectRange": "Shift + Space",
+          "undo": "Ctrl + Z"
+        },
+        "opened": "Keyboard help open, {n} shortcuts. Escape closes.",
+        "row": {
+          "addToSelection": "Add the focused element to the selection",
+          "bendpoints": "Edit the bendpoints of an edge",
+          "cancel": "Cancel a mode or menu",
+          "clipboard": "Copy / cut / paste / duplicate",
+          "connect": "Connect (cycle through targets, Enter connects)",
+          "container": "Place into another container (pool, lane, subprocess)",
+          "contextMenu": "Open the context menu on the element",
+          "delete": "Delete the selection",
+          "find": "Search in the diagram",
+          "grid": "Toggle snapping to the grid",
+          "hand": "Hand tool: drag the view (keyboard: Ctrl + Arrow)",
+          "help": "This help",
+          "label": "Edit the label",
+          "lasso": "Lasso tool: frame selection (keyboard: Ctrl + Shift + A)",
+          "levelDown": "Open the level of a subprocess (drill-down)",
+          "levelUp": "One level back",
+          "moveFine": "Move the selection finely",
+          "moveGrid": "Move the selection on the grid",
+          "reconnectEnd": "Reattach the end of an edge",
+          "redo": "Redo",
+          "region": "Switch region: canvas ↔ palette",
+          "replace": "Change type; on an edge: reattach the start",
+          "resize": "Make the selection larger/smaller",
+          "selectAll": "Select all",
+          "selectContainer": "Select everything in the same container (everything in this lane)",
+          "selectRange": "Select the range from the anchor to the focused element",
+          "space": "Make space: with the arrow keys from the focused element",
+          "undo": "Undo"
+        },
+        "title": "Keyboard operation"
+      },
+      "keyboard": {
+        "addedToSelection": "{element} added to the selection. {n} selected.",
+        "bendpointAt": "Bendpoint {index} of {count} at {x}, {y}.",
+        "bendpointMode": {
+          "one": "Bendpoint editing on {element}. {n} bendpoint. Arrow keys select, Shift and arrow moves, Del removes, Escape ends.",
+          "other": "Bendpoint editing on {element}. {n} bendpoints. Arrow keys select, Shift and arrow moves, Del removes, Escape ends."
+        },
+        "bendpointsEnded": "Bendpoint editing ended.",
+        "bendpointsOnlyOnEdges": "Only an edge has bendpoints.",
+        "canvasRegion": "Canvas.",
+        "contextPadOpened": "Context menu open. Tab and arrow keys select, Escape closes.",
+        "deleted": {
+          "one": "{n} element deleted.",
+          "other": "{n} elements deleted."
+        },
+        "movedBy": "{n} elements moved by {dx}, {dy}.",
+        "movedTo": "{element} moved to {x}, {y}.",
+        "noElementFocused": "No element has the focus.",
+        "noElementSelected": "No element is selected.",
+        "noShapeSelected": "No shape is selected.",
+        "nothingSelected": "Nothing is selected.",
+        "nothingToRedo": "There is nothing to redo.",
+        "nothingToUndo": "There is nothing to undo.",
+        "redone": "Redone.",
+        "removedFromSelection": "{element} removed from the selection. {n} selected.",
+        "selectedAll": {
+          "one": "{n} element selected.",
+          "other": "{n} elements selected."
+        },
+        "spaceNeedsOrigin": "Making space needs an element to start from.",
+        "undone": "Undone."
+      },
+      "label": {
+        "discarded": "Label discarded.",
+        "editing": "Editing the label of {element}. Escape discards.",
+        "inputLabel": "Label of {element}. Enter applies, Escape discards.",
+        "labelled": "{element} labelled “{value}”.",
+        "notLabellable": "{element} cannot be labelled.",
+        "removed": "Label of {element} removed.",
+        "unchanged": "Label unchanged."
+      },
+      "palette": {
+        "disabledTitle": "{title} ({reason})",
+        "itemTitle": "{title} — {description}",
+        "label": "Element palette. Arrow keys select, Enter creates.",
+        "labelReadOnly": "Element palette (view only). {reason}",
+        "left": "Left the palette.",
+        "toolLabel": "{title}. {description}",
+        "toolTitle": "{title} (key {key}) — {description}"
+      },
+      "replace": {
+        "cancelled": "Type change cancelled.",
+        "done": "Type changed to {option}. The identifier {id} is kept.",
+        "menuLabel": "Change type for {element}",
+        "noOptions": "There is no permitted type change for {element}.",
+        "notAllowed": "Changing to {option} is not permitted for {element}.",
+        "opened": "Change type for {element}. {n} options. Arrow keys choose, Escape closes."
+      },
+      "resize": {
+        "minimumReached": "Minimum size reached: {width} by {height}.",
+        "notAllowed": "This size is not permitted under the rules.",
+        "notResizable": "{element} cannot be resized.",
+        "resized": "{element} is now {width} by {height}."
+      },
+      "selection": {
+        "anchorSet": "{element} set as the start. Move to the end element and press Shift and Space.",
+        "containerName": "“{name}”",
+        "containerSelected": {
+          "one": "{n} element in {container} selected.",
+          "other": "{n} elements in {container} selected."
+        },
+        "noContainer": "This element has no container.",
+        "noElementFocused": "No element has the focus.",
+        "nothingSelectable": "Nothing in this container can be selected.",
+        "outsideLevel": "The start or the end is not on this level.",
+        "rangeSelected": "{n} elements from {from} to {to} selected.",
+        "thisDiagram": "this diagram"
+      },
+      "tools": {
+        "hand": {
+          "description": "Move the view without selecting anything. With the keyboard: Ctrl and an arrow key.",
+          "title": "Hand tool"
+        },
+        "lasso": {
+          "description": "Select several elements with a frame. With the keyboard: Ctrl, Shift and A selects everything in the container.",
+          "title": "Lasso tool"
+        },
+        "nothingBehind": "Nothing behind {element} needed the space.",
+        "space": {
+          "description": "Insert or remove space. With the keyboard: arrow keys from the focused element.",
+          "title": "Make space"
+        },
+        "spaceInserted": "{amount} pixels of space inserted behind {element}. {moved} elements moved, {resized} enlarged.",
+        "spaceRemoved": "{amount} pixels of space removed behind {element}. {moved} elements moved.",
+        "spaceUnavailable": "Making space is not available here.",
+        "switchedOff": "{title} off.",
+        "switchedOn": "{title} on. {description} Escape switches it off."
+      }
+    },
+    "grc": {
+      "announce": {
+        "asOf": "Data as of: {computedAt}.",
+        "badge": "{layer}, note {index} of {total}: {describe}",
+        "flagged": "{flagged} of {total} elements carry notes.",
+        "noBadges": "This element carries no GRC notes.",
+        "noFocus": "No element in focus.",
+        "view": "View {view}."
+      },
+      "asset": {
+        "describe": {
+          "item": "{title} (criticality {level})",
+          "itemVulnerabilities": "{title} (criticality {level}, {n} open vulnerabilities)",
+          "list": "Applications: {list}."
+        },
+        "title": "Applications"
+      },
+      "bcm": {
+        "badge": {
+          "noWorkaround": "WA no",
+          "noWorkaroundDescribe": "No workaround documented.",
+          "workaround": "WA yes",
+          "workaroundDescribe": "Workaround available: {workaround}."
+        },
+        "describe": {
+          "criticality": "Criticality {level}",
+          "noWorkaround": "no workaround documented",
+          "workaround": "Workaround: {workaround}"
+        },
+        "title": "Continuity"
+      },
+      "callActivity": {
+        "describe": {
+          "calls": "Calls the process “{name}”.",
+          "coverage": "control coverage {ratio}",
+          "openFindings": "{n} open findings",
+          "rollup": "Inherited: {risks} risks, highest residual score {max}"
+        },
+        "title": "Called process"
+      },
+      "comments": {
+        "describe": {
+          "blocking": "of which {n} blocking",
+          "last": "last {author}",
+          "summary": "Comments: {open} open of {total}"
+        },
+        "title": "Comments"
+      },
+      "conformance": {
+        "badge": {
+          "bottleneck": "Bottleneck"
+        },
+        "describe": {
+          "bottleneck": "detected as a bottleneck",
+          "cases": "{n} observed cases",
+          "match": "Mapping {kind}",
+          "meanDuration": "mean lead time {duration}",
+          "rework": "{n} rework loops",
+          "unmapped": "No mapping to the event log — this step is not included in the heatmap."
+        },
+        "deviation": "Observed, unmodelled path: {n} cases",
+        "edge": {
+          "observed": "Observed in {n} cases",
+          "unobserved": "Modelled but never observed."
+        },
+        "gate": {
+          "basis": "Heatmap based on {percent} of the events.",
+          "unavailable": "Conformance heatmap not available: the coverage ratio of the activity mapping is missing.",
+          "unmapped": {
+            "one": "{n} activity is not mapped: {list}.",
+            "other": "{n} activities are not mapped: {list}."
+          }
+        },
+        "legend": {
+          "fast": "under 1 h mean lead time",
+          "medium": "1–4 h",
+          "slow": "over 4 h (hatching)",
+          "unobserved": "modelled, never observed (dashed)"
+        },
+        "match": {
+          "exact": "exact",
+          "fuzzy": "fuzzy",
+          "manual": "manual",
+          "normalized": "normalised",
+          "open": "open"
+        },
+        "title": "Conformance"
+      },
+      "control": {
+        "describe": {
+          "count": {
+            "one": "{n} control",
+            "other": "{n} controls"
+          },
+          "effective": "of which {n} effective",
+          "keys": {
+            "one": "{n} key control",
+            "other": "{n} key controls"
+          }
+        },
+        "title": "Controls"
+      },
+      "controlCoverage": {
+        "describe": {
+          "allCovered": "all risks have an effective control",
+          "inherited": "Control coverage {ratio} of the residual risk, inherited from “{name}”.",
+          "notComputable": "Control coverage cannot be computed (risks without an assessment)",
+          "ratio": "Control coverage {ratio} of the residual risk",
+          "uncovered": {
+            "one": "{n} risk without an effective control: {risks}",
+            "other": "{n} risks without an effective control: {risks}"
+          },
+          "uncoveredRisk": "“{title}” (residual score {score})"
+        },
+        "legend": {
+          "full": "residual risk fully covered",
+          "none": "no risk at the step",
+          "partial": "partially covered (fine hatching)",
+          "uncovered": "risk without an effective control (coarse hatching)"
+        },
+        "title": "Control coverage"
+      },
+      "controlTest": {
+        "describe": {
+          "failed": "failed: {controls}",
+          "summary": "Control tests: {tested} tested, {passed} passed"
+        },
+        "title": "Control tests"
+      },
+      "cost": {
+        "describe": {
+          "basis": "Basis: {withCost} of {activities} activities with a cost entry",
+          "share": "Cost share {share} ({cost} of {total})"
+        },
+        "legend": {
+          "basis": "Shares refer to {withCost} of {activities} activities with a cost entry",
+          "high": "Frame with {percent} or more of the known costs",
+          "share": "Cost share of the frame"
+        },
+        "title": "Cost distribution"
+      },
+      "criticality": {
+        "high": "high",
+        "low": "low",
+        "medium": "medium",
+        "veryHigh": "very high"
+      },
+      "document": {
+        "describe": "Documents: {list}.",
+        "title": "Documents and work instructions"
+      },
+      "dpia": {
+        "describe": {
+          "missing": "Data protection impact assessment required, but none linked — compliance finding.",
+          "status": "Data protection impact assessment {status}."
+        },
+        "status": {
+          "done": "completed",
+          "inProgress": "in progress",
+          "notRequired": "not required",
+          "required": "required"
+        },
+        "title": "Data protection impact assessment"
+      },
+      "duration": {
+        "unit": {
+          "days": "d",
+          "hours": "h",
+          "minutes": "min"
+        }
+      },
+      "engine": {
+        "filterDimmed": "Not covered by the filter “{filter}”.",
+        "filterSummary": "Filter “{filter}”: {n} elements dimmed (nothing hidden)."
+      },
+      "evidence": {
+        "badge": {
+          "days": "{n}d",
+          "never": "never"
+        },
+        "describe": {
+          "age": "latest evidence {n} days old",
+          "dueIn": "due in {n} days",
+          "never": {
+            "one": "Evidence: {n} control without any evidence ({controls}).",
+            "other": "Evidence: {n} controls without any evidence ({controls})."
+          },
+          "overdueSince": "overdue for {n} days",
+          "stage": "Evidence {stage}"
+        },
+        "legend": {
+          "due": "due in ≤ 30 days",
+          "fresh": "Evidence current",
+          "overdue": "overdue or never provided"
+        },
+        "stage": {
+          "due": "due",
+          "fresh": "current",
+          "never": "no evidence",
+          "overdue": "overdue"
+        },
+        "title": "Evidence due dates"
+      },
+      "filter": {
+        "openFindings": "Only steps with open findings",
+        "outage": "Only steps affected by the outage",
+        "shortRetention": "Only steps with a deletion period under {months} months"
+      },
+      "finding": {
+        "badge": "F{n}",
+        "describe": {
+          "critical": "{n} critical",
+          "dueSoon": "{n} due within 14 days",
+          "open": {
+            "one": "{n} open finding",
+            "other": "{n} open findings"
+          },
+          "overdue": "{n} overdue"
+        },
+        "title": "Findings"
+      },
+      "format": {
+        "numberLocale": "en-US",
+        "percent": "{n}%",
+        "quoted": "“{text}”"
+      },
+      "framework": {
+        "banner": {
+          "gaps": {
+            "one": "{n} gap: {refs}",
+            "other": "{n} gaps: {refs}"
+          },
+          "summary": "{framework}: {covered} of {total} requirements covered ({ratio})"
+        },
+        "coverage": {
+          "covered": "covered",
+          "gap": "gap",
+          "partial": "partial"
+        },
+        "describe": {
+          "requirements": "Requirements: {list}."
+        },
+        "legend": {
+          "covered": "Requirement covered",
+          "gap": "Gap",
+          "partial": "partially covered",
+          "ratio": "Coverage {ratio} ({covered}/{total})"
+        },
+        "title": "Framework"
+      },
+      "incident": {
+        "badge": "I{n}",
+        "describe": {
+          "breaches": {
+            "one": "{n} reportable data breach",
+            "other": "{n} reportable data breaches"
+          },
+          "closed": "{n} closed",
+          "open": {
+            "one": "{n} ongoing incident",
+            "other": "{n} ongoing incidents"
+          },
+          "worst": "most severe: {title} ({severity})"
+        },
+        "legend": {
+          "closed": "closed incidents only",
+          "critical": "ongoing incident, high or critical severity",
+          "open": "ongoing incident"
+        },
+        "title": "Incidents"
+      },
+      "kri": {
+        "describe": {
+          "green": "{n} indicator(s) in the green range",
+          "highIsBad": "high is bad",
+          "lowIsBad": "low is bad",
+          "measuredAgo": "as of {n} days ago",
+          "neverMeasured": "{n} never measured",
+          "notMeasuredYet": "never measured yet",
+          "red": "{n} indicator(s) above the red threshold",
+          "stale": "{n} stale (last measurement older than {factor} measurement intervals)",
+          "withoutThresholds": "{n} without recorded thresholds (no traffic light possible)",
+          "yellow": "{n} in the warning range"
+        },
+        "legend": {
+          "none": "no traffic light possible: thresholds missing or measurement stale",
+          "ok": "Indicator in the green range",
+          "red": "Indicator above the red threshold",
+          "warn": "Indicator in the warning range"
+        },
+        "title": "Risk indicators",
+        "trend": {
+          "improving": "trend improving",
+          "stable": "trend stable",
+          "worsening": "trend worsening"
+        }
+      },
+      "lane": {
+        "badge": {
+          "external": "» external"
+        },
+        "describe": {
+          "acknowledgmentRatio": "Policy acknowledgement {ratio}",
+          "gaps": "open: {gaps}",
+          "orgUnit": "Organisational unit {name}",
+          "role": "Role {name}",
+          "thirdCountry": "Based in third country {country}",
+          "trainingRatio": "Qualification ratio {ratio}",
+          "vendor": "Service provider {name}",
+          "vendorRiskClass": "Service provider {name} (risk class {riskClass})"
+        },
+        "gap": {
+          "unacknowledged": "{open} of {total} without acknowledgement",
+          "untrained": "{open} of {total} without mandatory training"
+        },
+        "qualification": {
+          "describe": "Qualification ratio {ratio} of the role members.",
+          "open": "Open: {gaps}."
+        },
+        "title": "Lane owner"
+      },
+      "legend": {
+        "title": "View “{view}” — as of {computedAt}"
+      },
+      "lineOfDefense": {
+        "first": "1st line of defence",
+        "oversight": "Oversight",
+        "second": "2nd line of defence",
+        "third": "3rd line of defence",
+        "title": "Line of defence"
+      },
+      "operations": {
+        "describe": {
+          "cost": "cost per run {cost} {currency}",
+          "meanDuration": "mean duration {duration}",
+          "runs": "{n} runs"
+        },
+        "edge": {
+          "fromLog": "(from the event log)",
+          "observed": "observed in {n} cases",
+          "probability": "Branch probability {probability}"
+        },
+        "title": "Operations and costs"
+      },
+      "outage": {
+        "badge": {
+          "affected": "OUT",
+          "blocked": "BLOCK",
+          "workaround": "WA"
+        },
+        "legend": {
+          "affected": "directly affected (coarse hatching)",
+          "blocked": "blocked, no workaround",
+          "workaround": "Workaround documented"
+        },
+        "step": {
+          "affected": "Directly affected by the outage",
+          "blocked": "Blocked: “{name}” depends on a failed step and has no documented workaround.",
+          "unaffected": "Not affected.",
+          "workaround": "Workaround available",
+          "workaroundLasts": "lasts {duration}"
+        },
+        "summary": {
+          "breachIn": "MTPD {mtpd} — breaking point in {remaining}",
+          "breached": "MTPD {mtpd} exceeded for {overdue}",
+          "head": "Outage “{asset}”: {affected} of {total} steps affected ({direct} direct, {blocked} blocked)",
+          "noMtpd": "no MTPD recorded",
+          "shortestMtpd": "shortest MTPD {mtpd}",
+          "workaround": "{n} with a workaround"
+        },
+        "title": "Outage simulation",
+        "value": {
+          "affected": "Outage",
+          "blocked": "blocked",
+          "workaround": "workaround"
+        }
+      },
+      "overflow": {
+        "describe": {
+          "one": "{n} more note: {list}",
+          "other": "{n} more notes: {list}"
+        },
+        "title": "More notes"
+      },
+      "privacy": {
+        "describe": {
+          "legalBasis": "Legal basis: {basis}",
+          "processes": "Processes personal data",
+          "processesSpecial": "Processes personal data including special categories",
+          "purpose": "Purpose: {purpose}",
+          "specialBadge": "Special categories of personal data (Art. 9 GDPR): {categories}.",
+          "specialCategory": "{title} (special category)"
+        },
+        "legend": {
+          "personal": "personal data",
+          "special": "special category (Art. 9 GDPR, hatching)"
+        },
+        "title": "Personal data",
+        "value": {
+          "personal": "personal",
+          "special": "special cat."
+        }
+      },
+      "raci": {
+        "describe": {
+          "accountable": "Accountable: {name}",
+          "consulted": "Consulted: {names}",
+          "informed": "Informed: {names}",
+          "responsible": "Performed by: {name}"
+        },
+        "title": "Responsibility (RACI)"
+      },
+      "retention": {
+        "badge": "{n}M",
+        "describe": {
+          "months": "Retention {n} months",
+          "short": "shorter than {n} months — deletion must be managed promptly",
+          "special": "special categories affected"
+        },
+        "gutter": "{n} mo.",
+        "title": "Retention"
+      },
+      "risk": {
+        "describe": {
+          "inherited": "Of which inherited from: {sources}.",
+          "summary": {
+            "one": "{n} risk, highest residual score {max} ({level}), total {sum}.",
+            "other": "{n} risks, highest residual score {max} ({level}), total {sum}."
+          }
+        },
+        "legend": {
+          "high": "Residual score ≥ 15 (high)",
+          "inherited": "Value inherited from a sub-process or call activity",
+          "low": "Residual score < 9 (low)",
+          "medium": "Residual score 9–14 (medium)"
+        },
+        "level": {
+          "high": "high",
+          "low": "low",
+          "medium": "medium"
+        },
+        "title": "Risks"
+      },
+      "severity": {
+        "critical": "critical",
+        "high": "high",
+        "low": "low",
+        "medium": "medium"
+      },
+      "slots": {
+        "dimmed": "Not covered by the active filter (dimmed)."
+      },
+      "sod": {
+        "banner": {
+          "conflicts": {
+            "one": "{n} segregation-of-duties conflict",
+            "other": "{n} segregation-of-duties conflicts"
+          },
+          "drawn": "{drawn} drawn, the rest in the list",
+          "selfControls": {
+            "one": "{n} self-control",
+            "other": "{n} self-controls"
+          }
+        },
+        "conflict": "Segregation-of-duties conflict ({severity}): “{a}” ({roleA}) and “{b}” ({roleB}) are on the same process path.",
+        "legend": {
+          "conflict": "SoD conflict (dashed arc with lock)",
+          "selfControl": "Self-control"
+        },
+        "reference": "Reference: {reference}.",
+        "selfControl": "Self-control: “{step}” is performed by {role} and the only control “{control}” is owned by the same role.",
+        "title": "Segregation of duties"
+      },
+      "textAlternative": {
+        "caption": "Text alternative with GRC details. {notes}",
+        "column": {
+          "lane": "Lane / role",
+          "name": "Name",
+          "number": "No.",
+          "predecessors": "Predecessors",
+          "successors": "Successors",
+          "type": "Type"
+        },
+        "filterHeader": "Filter",
+        "filtered": "not covered by the filter",
+        "flagged": {
+          "one": "{n} element carries GRC notes in the view “{view}”.",
+          "other": "{n} elements carry GRC notes in the view “{view}”."
+        },
+        "noteAsOf": "GRC data as of: {computedAt}",
+        "noteEdge": "Edge {id}: {descriptions}",
+        "noteView": "View: {view} — {purpose}",
+        "unnamed": "(unnamed)"
+      },
+      "tone": {
+        "accent": "special",
+        "critical": "critical",
+        "info": "note",
+        "neutral": "no finding",
+        "ok": "unremarkable",
+        "warn": "notable"
+      },
+      "trust": {
+        "crossing": "Trust boundary: transition from {from} to {to} ({reason}).",
+        "noPersonal": "No personal data recorded.",
+        "noSafeguard": "No transfer safeguard recorded.",
+        "ownArea": "own area",
+        "personal": "Personal data is transferred.",
+        "reason": {
+          "external": "external party",
+          "thirdCountry": "third country",
+          "vendor": "service provider"
+        },
+        "safeguard": "Safeguard: {safeguard}.",
+        "special": "Special categories of personal data are transferred."
+      },
+      "trustBoundary": {
+        "chip": "external",
+        "legend": {
+          "noPersonal": "Transition without recorded personal data",
+          "personal": "Double edge: personal data leaves the area of responsibility"
+        },
+        "title": "Trust boundaries"
+      },
+      "validation": {
+        "describe": {
+          "errors": {
+            "one": "{n} model error: {messages}",
+            "other": "{n} model errors: {messages}"
+          },
+          "warnings": {
+            "one": "{n} warning: {messages}",
+            "other": "{n} warnings: {messages}"
+          }
+        },
+        "legend": {
+          "error": "Model error — the document loses information when saved",
+          "warning": "Warning — legal BPMN, but a hint of an oversight"
+        },
+        "title": "Model check"
+      },
+      "views": {
+        "architecture": {
+          "purpose": "Which application is attached to which step?",
+          "title": "Architecture (EAM)"
+        },
+        "compliance": {
+          "purpose": "Which steps have no fresh evidence — the preparation question of every audit.",
+          "title": "Compliance & evidence"
+        },
+        "continuity": {
+          "purpose": "What stops when an application fails — and from when is the MTPD breached?",
+          "title": "Continuity (BCM)"
+        },
+        "modeling": {
+          "purpose": "Drawing without distraction. A modeller does not want a heatmap while drawing.",
+          "title": "Modelling"
+        },
+        "operations": {
+          "purpose": "Model versus reality: lead times, bottlenecks, deviations.",
+          "title": "Operations & efficiency"
+        },
+        "organization": {
+          "purpose": "Segregation of duties between lanes — the classic question of every internal-control audit.",
+          "title": "Organisation & SoD"
+        },
+        "privacy": {
+          "purpose": "Where is personal data created, where does it flow, when is it deleted?",
+          "title": "Data protection"
+        },
+        "responsibility": {
+          "purpose": "The employee's view: what is my step, who is responsible, which work instruction applies.",
+          "title": "Responsibility"
+        },
+        "riskControl": {
+          "purpose": "Where does residual risk cluster, and where is the effective control missing?",
+          "title": "Risk & control"
+        }
+      },
+      "workItem": {
+        "badge": "A{n}",
+        "describe": {
+          "dueSoon": "{n} due in {days} days",
+          "noDueDate": "{n} without a due date",
+          "open": {
+            "one": "{n} open action",
+            "other": "{n} open actions"
+          },
+          "overdue": "{n} overdue",
+          "overdueOldest": "{n} overdue, the oldest for {days} days"
+        },
+        "legend": {
+          "due": "Action due in {days} days",
+          "open": "open action without a near due date",
+          "overdue": "Action overdue"
+        },
+        "title": "Open actions"
+      }
+    },
+    "modeling": {
+      "import": {
+        "noPlane": "The document contains no BPMNPlane.",
+        "nothingToEdit": "The document contains neither a BPMNPlane nor a process, so there is nothing to edit.",
+        "planeWithoutRoot": "The BPMNPlane has no bpmnElement, so there is no root."
+      }
+    },
+    "viewer": {
+      "a11y": {
+        "branches": "{n} outgoing paths: {branches}",
+        "fitted": "View fitted.",
+        "label": "Process diagram. The arrow keys move the focus between the elements.",
+        "lane": "Lane {name}",
+        "left": "Left the diagram.",
+        "noFocus": "No element has the focus.",
+        "noOutgoing": "no outgoing path",
+        "noOwnPlane": "{element} has no level of its own.",
+        "noPlanes": "This surface has no levels.",
+        "roleDescription": "BPMN process diagram",
+        "selected": "{element} selected.",
+        "step": "Step {index} of {total}",
+        "topPlane": "This is already the top level.",
+        "unnamedBranch": "unnamed"
+      },
+      "canvas": {
+        "noDiagram": "No diagram is loaded.",
+        "planeChanged": {
+          "one": "Level {plane}. {n} element. Shift and O go back.",
+          "other": "Level {plane}. {n} elements. Shift and O go back."
+        }
+      },
+      "quoted": "\"{text}\"",
+      "textAlternative": {
+        "branch": "to \"{target}\"",
+        "branchLabelled": "on \"{label}\" to \"{target}\"",
+        "caption": "Text alternative: all elements of the diagram in flow order",
+        "column": {
+          "container": "Lane / role",
+          "index": "No.",
+          "name": "Name",
+          "predecessors": "Predecessors",
+          "successors": "Successors",
+          "type": "Type"
+        },
+        "empty": "The diagram contains no elements.",
+        "noStart": "The diagram contains no start event.",
+        "starts": "The process has {n} start events: {names}.",
+        "startsWith": "The process starts with \"{name}\".",
+        "stepBranches": "Step {index}: \"{name}\"{where} branches into {n} paths: {branches}.",
+        "stepEnds": "Step {index}: \"{name}\"{where} ends here.",
+        "stepLeadsTo": "Step {index}: \"{name}\"{where} leads to \"{target}\".",
+        "unknown": "unknown",
+        "unknownTarget": "an unknown element",
+        "unnamed": "(no name)"
+      }
+    }
   }
 }

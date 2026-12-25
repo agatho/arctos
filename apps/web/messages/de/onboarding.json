@@ -10,7 +10,7 @@
   "step": "Schritt",
   "steps": {
     "welcome": "Willkommen auf der Plattform. Dieser Assistent führt Sie durch die Ersteinrichtung.",
-    "org_profile": "Erzaehlen Sie uns von Ihrer Organisation, damit wir die Plattform anpassen können.",
+    "org_profile": "Erzählen Sie uns von Ihrer Organisation, damit wir die Plattform anpassen können.",
     "frameworks": "Wählen Sie die für Ihre Organisation relevanten Compliance-Frameworks aus.",
     "modules": "Wählen Sie die Module aus, die Sie aktivieren möchten.",
     "users": "Laden Sie Teammitglieder ein, um auf der Plattform zusammenzuarbeiten.",
@@ -23,6 +23,17 @@
     "subtitle": "Vorgefertigte Compliance-Vorlagenpakete für die schnelle Einrichtung",
     "items": "Elemente",
     "recommended": "Empfohlen",
-    "apply": "Anwenden"
+    "apply": "Anwenden",
+    "queued": "Eingeplant: Der nächste Importlauf legt {count} Kontrollen an.",
+    "applyFailed": "Das Paket konnte nicht angewendet werden.",
+    "noContent": "Dieses Paket hat in dieser Installation keinen Inhalt.",
+    "imports": "Vorlagenimporte",
+    "created": "{count} Kontrollen angelegt",
+    "jobStatus": {
+      "pending": "Eingeplant",
+      "running": "Läuft",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen"
+    }
   }
 }

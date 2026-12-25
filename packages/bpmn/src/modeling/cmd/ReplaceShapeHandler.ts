@@ -1,35 +1,35 @@
 /**
- * `shape.replace` — Typwechsel eines Elements.
+ * `shape.replace` — type change of an element.
  *
- * Der Baustein, ohne den das ContextPad nicht gebaut werden kann: „Aufgabe →
- * Benutzeraufgabe", „Ereignis → Zeitereignis", „Gateway → paralleles Gateway".
- * `diagram-js` bringt einen generischen `ReplaceShapeHandler` mit, der
- * erzeugt, umhängt und löscht. Was er **nicht** kann, ist alles, was BPMN
- * daran besonders macht — und das ist genau die Liste, an der die drei Bäume
- * auseinanderlaufen, wenn man sie vergisst:
+ * The building block without which the ContextPad cannot be built: "task →
+ * user task", "event → timer event", "gateway → parallel gateway".
+ * `diagram-js` ships a generic `ReplaceShapeHandler` that creates, re-hangs
+ * and deletes. What it **cannot** do is everything that BPMN makes special
+ * about it — and that is exactly the list at which the three trees drift
+ * apart if you forget it:
  *
- *  1. **Eigenschaften übernehmen**, aber nur die, die der *neue* Typ laut
- *     Metamodell überhaupt kennt. Wer blind kopiert, schreibt eine Eigenschaft
- *     an ein Objekt, dessen Deskriptor sie nicht führt — `moddle` nimmt sie im
- *     Speicher an und lässt sie beim Export weg. Das ist dieselbe stille
- *     Fehlerart wie ein Knoten in `collaboration.flowElements`.
- *  2. **`extensionElements` mitnehmen.** Dort hängt `arctos:grcMetadata`. Ein
- *     Typwechsel, der die GRC-Daten verliert, ist für dieses Vorhaben der
- *     teuerste denkbare Datenverlust.
- *  3. **Die ID behalten.** ARCTOS referenziert BPMN-Elemente aus der Datenbank
- *     heraus über ihre ID (Risiken, Kontrollen, Kommentare, Simulationsdaten).
- *     `bpmn-js` vergibt beim Ersetzen eine neue — das ist dort folgenlos und
- *     hier nicht. Wer eine neue ID will, sagt es (`hints.newId`).
- *  4. **Boundary Events umhängen.** Der generische Handler nimmt `children`
- *     mit, aber nicht `attachers`. Ein Wirt, dessen Anhefter beim Typwechsel
- *     verschwinden, verliert deren Fehlerpfade gleich mit.
- *  5. **Ereignisdefinition setzen** — in *einem* Kommando, nicht in zweien
- *     (siehe `ElementFactory.applyEventDefinition`).
+ *  1. **Take over properties**, but only those that the *new* type knows at
+ *     all according to the metamodel. Whoever copies blindly writes a
+ *     property onto an object whose descriptor does not carry it — `moddle`
+ *     accepts it in memory and leaves it out on export. That is the same
+ *     silent kind of error as a node in `collaboration.flowElements`.
+ *  2. **Take `extensionElements` along.** `arctos:grcMetadata` hangs there. A
+ *     type change that loses the GRC data is the most expensive data loss
+ *     imaginable for this undertaking.
+ *  3. **Keep the ID.** ARCTOS references BPMN elements from the database by
+ *     their ID (risks, controls, comments, simulation data). `bpmn-js`
+ *     assigns a new one on replacing — that is without consequence there and
+ *     not here. Whoever wants a new ID says so (`hints.newId`).
+ *  4. **Re-hang boundary events.** The generic handler takes `children`
+ *     along, but not `attachers`. A host whose attachers disappear on a type
+ *     change loses their error paths along with them.
+ *  5. **Set the event definition** — in *one* command, not in two (see
+ *     `ElementFactory.applyEventDefinition`).
  *
- * Umgesetzt als zusammengesetztes Kommando: die gesamte Arbeit läuft in
- * `preExecute`/`postExecute` über vorhandene Modellierungsoperationen. Das
- * Inverse ist damit die Summe geprüfter Inverser, und ein einziges `undo`
- * nimmt den Typwechsel vollständig zurück.
+ * Implemented as a composite command: all the work runs in
+ * `preExecute`/`postExecute` via existing modelling operations. The inverse
+ * is thus the sum of tested inverses, and a single `undo` reverts the type
+ * change completely.
  */
 
 import type { BpmnFactory } from "../BpmnFactory";
@@ -83,7 +83,7 @@ interface RulesLike {
 
 export interface ReplaceShapeContext {
   oldShape: BpmnShape;
-  /** Zieltyp und optionale Geometrie/Ereignisdefinition. */
+  /** Target type and optional geometry/event definition. */
   newData: {
     type: string;
     x?: number;
@@ -94,9 +94,9 @@ export interface ReplaceShapeContext {
     [key: string]: unknown;
   };
   hints?: {
-    /** Kinder mitnehmen. Vorgabe `true`. */
+    /** Take children along. Default `true`. */
     moveChildren?: boolean;
-    /** Neue ID vergeben statt die alte zu behalten. Vorgabe `false`. */
+    /** Assign a new ID instead of keeping the old one. Default `false`. */
     newId?: boolean;
     [key: string]: unknown;
   };
@@ -104,9 +104,9 @@ export interface ReplaceShapeContext {
 }
 
 /**
- * Eigenschaften, die **nie** übernommen werden, weil sie Struktur tragen und
- * nicht Inhalt. Sie werden von den Kommandos gesetzt, die den neuen Knoten
- * einhängen — eine Kopie würde sie doppelt eintragen.
+ * Properties that are **never** taken over, because they carry structure and
+ * not content. They are set by the commands that hang the new node in — a
+ * copy would enter them twice.
  */
 const STRUCTURAL: ReadonlySet<string> = new Set([
   "id",
@@ -134,12 +134,12 @@ const STRUCTURAL: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Die Eigenschaftsnamen, die der Deskriptor des Zieltyps kennt.
+ * The property names that the descriptor of the target type knows.
  *
- * `moddle` hängt an jedes erzeugte Element ein `$descriptor` mit der
- * vollständigen Eigenschaftsliste des Typs. Das ist die einzige verlässliche
- * Auskunft darüber, was der neue Typ überhaupt tragen kann — und ohne sie
- * bleibt nur Raten.
+ * `moddle` attaches a `$descriptor` with the complete property list of the
+ * type to every element it creates. That is the only reliable information
+ * about what the new type can carry at all — and without it, only guessing
+ * remains.
  */
 function knownProperties(bo: ModdleElement): Set<string> | undefined {
   const descriptor = (bo as { $descriptor?: unknown }).$descriptor;
@@ -155,11 +155,11 @@ function knownProperties(bo: ModdleElement): Set<string> | undefined {
 }
 
 /**
- * Überträgt Inhalt vom alten auf das neue semantische Objekt.
+ * Transfers content from the old to the new semantic object.
  *
- * `$attrs` (unbekannte Attribute fremder Werkzeuge) wandert flach mit — Z-C
- * verlangt, dass nichts verlorengeht, und ein Typwechsel ist kein Grund, eine
- * `camunda:`-Angabe wegzuwerfen, die wir nicht deuten können.
+ * `$attrs` (unknown attributes of third-party tools) moves along flat — Z-C
+ * requires that nothing is lost, and a type change is no reason to throw
+ * away a `camunda:` entry that we cannot interpret.
  */
 export function copySemanticProperties(
   oldBo: ModdleElement,
@@ -173,8 +173,8 @@ export function copySemanticProperties(
     if (key === "$attrs") continue;
     if (key.startsWith("$")) continue;
     if (known && !known.has(key)) continue;
-    // Eine Ereignisdefinition wird nur übernommen, wenn der Aufrufer keine
-    // eigene vorgegeben hat; das entscheidet der Aufrufer, nicht diese Kopie.
+    // An event definition is only taken over if the caller has not specified
+    // one of their own; the caller decides that, not this copy.
     if (key === "eventDefinitions" && newBo["eventDefinitions"] !== undefined) {
       continue;
     }
@@ -183,10 +183,10 @@ export function copySemanticProperties(
     newBo[key] = copyValue(value, newBo, clone);
   }
 
-  // `$attrs` ist auf `moddle`s `Base` ein reiner Getter — zuweisen geht nicht,
-  // hineinschreiben schon. Der Inhalt muss mit: dort stehen die Attribute
-  // fremder Werkzeuge, die diese Engine nicht deutet und nach Z-C trotzdem
-  // nicht verlieren darf.
+  // `$attrs` is a pure getter on `moddle`'s `Base` — assigning does not
+  // work, writing into it does. The content has to go along: that is where
+  // the attributes of third-party tools are, which this engine does not
+  // interpret and, according to Z-C, must nevertheless not lose.
   const attrs = oldBo["$attrs"];
   const target = newBo["$attrs"];
   if (
@@ -202,21 +202,21 @@ export function copySemanticProperties(
 export type CloneFn = (type: string) => ModdleElement;
 
 /**
- * Kopiert einen Eigenschaftswert — Teilbäume als **eigene Kopie**, nicht als
- * geteilte Referenz.
+ * Copies a property value — subtrees as **a copy of their own**, not as a
+ * shared reference.
  *
- * Das ist keine Vorsicht, sondern die Folge eines Befundes des eigenen
- * Invariantenprüfers: Wird `extensionElements` geteilt und sein `$parent` auf
- * das neue Objekt umgebogen, dann zeigt es nach einem **Undo** auf ein Objekt,
- * das nicht mehr im Baum steht (`PARENT_LINK_BROKEN`). Der Vorwärtsweg sah
- * richtig aus, der Rückweg nicht — genau die Asymmetrie, gegen die diese
- * Schicht sonst mit Rückwegen arbeitet und die hier, in einem
- * zusammengesetzten Kommando, nur durch Kopieren zu vermeiden ist.
+ * That is not caution but the consequence of a finding of our own invariant
+ * checker: if `extensionElements` is shared and its `$parent` is bent over
+ * to the new object, then after an **undo** it points to an object that is
+ * no longer in the tree (`PARENT_LINK_BROKEN`). The forward path looked
+ * right, the way back did not — exactly the asymmetry that this layer
+ * otherwise counters with ways back and that here, in a composite command,
+ * can only be avoided by copying.
  *
- * Der Preis ist die Objektidentität: `arctos:grcMetadata` ist nach dem
- * Typwechsel ein gleichwertiges, aber anderes Objekt. Für den Export ist das
- * folgenlos (verglichen wird Inhalt), und für die Datenbank ebenfalls — dort
- * zählt die **Element-ID**, und die bleibt.
+ * The price is object identity: after the type change `arctos:grcMetadata`
+ * is an equivalent but different object. For the export that is without
+ * consequence (content is compared), and for the database too — what counts
+ * there is the **element ID**, and that stays.
  */
 function copyValue(
   value: unknown,
@@ -276,7 +276,7 @@ export class ReplaceShapeHandler {
       height: oldShape.height,
     };
 
-    // (1) neues semantisches Objekt samt Grafik — ein Kommando.
+    // (1) new semantic object including graphics — one command.
     const attrs: Record<string, unknown> = {
       type: context.newData.type,
       width: context.newData.width ?? oldBounds.width,
@@ -307,7 +307,7 @@ export class ReplaceShapeHandler {
     );
     context.newShape = newShape;
 
-    // (2) Kinder übernehmen — nur wenn der neue Typ überhaupt welche trägt.
+    // (2) Take over children — only if the new type carries any at all.
     if (hints.moveChildren !== false) {
       const children = [...(oldShape.children ?? [])].filter(
         (child) => !isAttacher(child, oldShape),
@@ -317,8 +317,8 @@ export class ReplaceShapeHandler {
       }
     }
 
-    // (3) Boundary Events umhängen. Der generische Handler tut das nicht, und
-    //     ein Anhefter, der am alten Wirt hängen bleibt, wird mit ihm gelöscht.
+    // (3) Re-hang boundary events. The generic handler does not do that, and
+    //     an attacher that stays on the old host is deleted with it.
     const attachers = [...(oldShape.attachers ?? [])];
     for (const attacher of attachers) {
       const allowed = this.rules.allowed("shape.attach", {
@@ -330,8 +330,8 @@ export class ReplaceShapeHandler {
       }
     }
 
-    // (4) Kanten übernehmen, soweit die Regeln es zulassen. Was nicht darf,
-    //     verschwindet mit dem alten Knoten — das ist gewollt und sichtbar.
+    // (4) Take over edges, as far as the rules allow. What is not allowed
+    //     disappears with the old node — that is intended and visible.
     for (const connection of [...oldShape.incoming]) {
       if (!this.canReconnect(connection, connection.source, newShape)) continue;
       this.modeling.reconnectEnd(connection, newShape, midOf(newShape), hints);
@@ -348,10 +348,10 @@ export class ReplaceShapeHandler {
   }
 
   /**
-   * Alten Knoten entfernen — und danach seine ID übernehmen.
+   * Remove the old node — and then take over its ID.
    *
-   * Die Reihenfolge ist zwingend: Solange der alte Knoten existiert, ist seine
-   * ID vergeben, und `elementRegistry` verwaltet Elemente über genau diese ID.
+   * The order is mandatory: as long as the old node exists, its ID is taken,
+   * and `elementRegistry` manages elements by exactly this ID.
    */
   postExecute(context: ReplaceShapeContext): void {
     const { oldShape, newShape } = context;
@@ -397,7 +397,7 @@ function isAttacher(child: BpmnElement, host: BpmnShape): boolean {
   return (host.attachers ?? []).includes(child as BpmnShape);
 }
 
-/** Nimmt der neue Typ Kinder auf? Ein Task tut es nicht, ein SubProcess schon. */
+/** Does the new type accept children? A task does not, a SubProcess does. */
 function acceptsChildren(shape: BpmnShape): boolean {
   if (!isShapeElement(shape)) return false;
   const bo = boOf(shape);

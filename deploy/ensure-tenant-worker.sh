@@ -1,12 +1,12 @@
 #!/bin/bash
 # ============================================================================
-# ARCTOS — Stelle sicher, dass jeder Tenant einen Worker-Service hat
+# ARCTOS — make sure every tenant has a worker service
 #
-# Idempotent: prüft pro Tenant ob worker-<name> in docker-compose.yml
-# definiert ist. Wenn nicht: regeneriert die docker-compose.yml mit web +
-# worker (preserved den Host-Port aus der bestehenden Datei).
+# Idempotent: checks per tenant whether worker-<name> is defined in
+# docker-compose.yml. If not: regenerates docker-compose.yml with web +
+# worker (preserves the host port from the existing file).
 #
-# Wird vom update-all.sh aufgerufen, kann auch standalone laufen:
+# Called by update-all.sh, can also run standalone:
 #   sudo bash /opt/arctos/deploy/ensure-tenant-worker.sh
 # ============================================================================
 
@@ -15,7 +15,7 @@ set -euo pipefail
 TENANTS_DIR="/opt/arctos/tenants"
 
 if [ ! -d "$TENANTS_DIR" ]; then
-  echo "Keine Tenants vorhanden ($TENANTS_DIR fehlt) — nichts zu tun."
+  echo "No tenants present ($TENANTS_DIR is missing) — nothing to do."
   exit 0
 fi
 
@@ -28,7 +28,7 @@ for tdir in "$TENANTS_DIR"/*/; do
   COMPOSE="$tdir/docker-compose.yml"
 
   if [ ! -f "$COMPOSE" ]; then
-    echo "  $TENANT: docker-compose.yml fehlt — übersprungen"
+    echo "  $TENANT: docker-compose.yml is missing — skipped"
     SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
     continue
   fi
@@ -38,18 +38,18 @@ for tdir in "$TENANTS_DIR"/*/; do
     continue
   fi
 
-  # Bestehenden Host-Port extrahieren — wir wollen ihn nicht ändern.
-  # Format in der bestehenden Datei: '      - "127.0.0.1:3010:3000"'
+  # Extract the existing host port — we do not want to change it.
+  # Format in the existing file: '      - "127.0.0.1:3010:3000"'
   HOST_PORT=$(grep -oP '127\.0\.0\.1:\K[0-9]+' "$COMPOSE" | head -1)
   if [ -z "$HOST_PORT" ]; then
-    echo "  $TENANT: konnte Host-Port nicht aus $COMPOSE lesen — übersprungen"
+    echo "  $TENANT: could not read the host port from $COMPOSE — skipped"
     SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
     continue
   fi
 
-  echo "  $TENANT: ergänze Worker-Service (port=$HOST_PORT für web)"
+  echo "  $TENANT: adding worker service (port=$HOST_PORT for web)"
 
-  # Backup der alten Datei (einmalig, nicht überschreiben)
+  # Back up the old file (once only, do not overwrite)
   if [ ! -f "$COMPOSE.pre-worker-backup" ]; then
     cp "$COMPOSE" "$COMPOSE.pre-worker-backup"
   fi
@@ -86,6 +86,11 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # [OP-489] The root filesystem is read-only; files need volumes. The
+    # reports/branding volumes come from docker-compose.override.yml
+    # (deploy/tenant-compose-override.sh).
+    volumes:
+      - uploads:/app/uploads
     env_file:
       - env
     networks:
@@ -106,9 +111,12 @@ services:
 networks:
   arctos_arctos:
     external: true
+
+volumes:
+  uploads:
 DCEOF
 
   UPDATED_COUNT=$((UPDATED_COUNT + 1))
 done
 
-echo "  ensure-tenant-worker: $UPDATED_COUNT aktualisiert, $SKIPPED_COUNT bereits ok"
+echo "  ensure-tenant-worker: $UPDATED_COUNT updated, $SKIPPED_COUNT already ok"

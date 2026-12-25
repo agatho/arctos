@@ -25,21 +25,25 @@ import { Badge } from "@/components/ui/badge";
 import { ErrorRetry } from "@/components/ui/error-retry";
 import { useTranslations } from "next-intl";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Diese Seite war zur Haelfte
- * englisch und zur Haelfte deutsch — in DERSELBEN Zeile: "Art. 73
- * Frist-Ueberwachung fuer alle AI-Incidents" neben "CRITICAL OVERDUE" und
- * "✓ Authority notified at". Fuer beide Sprachgruppen war sie falsch.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page was half
+ * English and half German — in THE SAME line: "Art. 73 deadline
+ * monitoring for all AI incidents" (in German) next to "CRITICAL OVERDUE" and
+ * "✓ Authority notified at". It was wrong for both language groups.
  *
- * `ESCALATION_META` und `formatHours` stehen ausserhalb der Komponente und
- * koennen keinen Hook lesen. `formatHours` nimmt die Uebersetzungsfunktion
- * jetzt als Parameter — dasselbe Vorgehen wie bei den drei Hilfsfunktionen
- * aus Welle 5a, Schnitt 6. Die Eskalationsstufe wird ueber ein Template
- * aufgeloest (`t(`monitor.level.${…}`)`) und nicht ueber einen
- * `labelKey`-Eintrag in der Tabelle: der Detektor in
- * `scripts/audit-i18n-usage.mjs` kennt die Template-Form und wuerde die vier
- * Stufen sonst als „nie erreicht" zaehlen.
+ * `ESCALATION_META` and `formatHours` live outside the component and
+ * cannot read a hook. `formatHours` now takes the translation function
+ * as a parameter — the same approach as for the three helper functions
+ * from Wave 5a, cut 6. The escalation level is resolved via a template
+ * (`t(`monitor.level.${…}`)`) and not via a
+ * `labelKey` entry in the table: the detector in
+ * `scripts/audit-i18n-usage.mjs` knows the template form and would otherwise
+ * count the four levels as "never reached".
  */
 type EscalationLevel = "none" | "approaching" | "overdue" | "critical_overdue";
 
@@ -115,14 +119,15 @@ function formatHours(
     : t("monitor.daysHoursShort", { days, hours: rem });
 }
 
-export default function IncidentsMonitorPage() {
+function IncidentsMonitorPageContent() {
   const t = useTranslations("aiAct");
+  const apiErrorMessage = useApiErrorMessage();
   const tCommon = useTranslations("common");
-  const { formatDateTime } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Die Sortierung nach
-  // Eskalationsstufe wandert mit in die Abfragefunktion.
+  const { formatDateTime, locale } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The sort by
+  // escalation level moves into the query function as well.
   const {
     data: rows = [],
     isPending: loading,
@@ -132,8 +137,7 @@ export default function IncidentsMonitorPage() {
     queryKey: ["ai-act", "incidents-monitor"],
     queryFn: async () => {
       const res = await fetch("/api/v1/ai-act/incidents-monitor");
-      if (!res.ok)
-        throw new Error(tCommon("common.httpError", { status: res.status }));
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = (await res.json()) as { data: MonitorResponse };
       return [...json.data.incidents].sort((a, b) => {
         const aOrder = ESCALATION_META[a.overdue.escalationLevel].order;
@@ -146,9 +150,7 @@ export default function IncidentsMonitorPage() {
     },
   });
   const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : tCommon("common.error")
+    ? apiErrorMessage(queryError, tCommon("common.error"))
     : null;
 
   const fetchData = useCallback(async () => {
@@ -312,7 +314,10 @@ export default function IncidentsMonitorPage() {
           <Button
             size="sm"
             onClick={() =>
-              window.open("/api/v1/ai-act/incidents-monitor/pdf", "_blank")
+              window.open(
+                `/api/v1/ai-act/incidents-monitor/pdf?lang=${locale}`,
+                "_blank",
+              )
             }
           >
             {t("monitor.pdf")}
@@ -462,5 +467,14 @@ export default function IncidentsMonitorPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function IncidentsMonitorPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <IncidentsMonitorPageContent />
+    </ModuleGate>
   );
 }

@@ -1,17 +1,17 @@
 // AI Abstraction Layer (ADR-008)
 //
 // [ARCTOS-FULL-2026-08-31 / WP6]
-// Der produktive Weg ist `aiCompleteGoverned()` (governed.ts): Er
-// entscheidet den Provider nach der Richtlinie der Organisation
-// (fail-closed), validiert die Modellausgabe gegen ein Schema,
-// protokolliert Provider und Jurisdiktion und liefert den
-// Transparenzhinweis mit. `aiComplete()` bleibt der Low-Level-Weg für
-// Aufrufer ohne Org-Kontext — auch er ist fail-closed, kennt aber nur
-// die Betreiber-Ebene.
+// The production path is `aiCompleteGoverned()` (governed.ts): it
+// decides the provider according to the organisation's policy
+// (fail-closed), validates the model output against a schema,
+// logs provider and jurisdiction, and returns the transparency
+// notice along with it. `aiComplete()` remains the low-level path for
+// callers without an org context — it is fail-closed too, but only knows
+// the operator level.
 //
-// `llm-provider.ts` (428 Zeilen, „ZERO vendor lock-in", nirgends
-// importiert, ohne `response.ok`-Prüfung) ist mit S05-16 entfernt
-// worden; die verdrahtete Abstraktion ist dieses Modul.
+// `llm-provider.ts` (428 lines, "ZERO vendor lock-in", imported
+// nowhere, no `response.ok` check) was removed with S05-16; the
+// wired-up abstraction is this module.
 
 export {
   aiComplete,
@@ -34,8 +34,8 @@ export {
   EU_BOUND_COUNTRIES,
   AI_EGRESS_MODES,
   isAiEgressMode,
-  // [OP-261] Eine Quelle fuer „kein Provider freigeschaltet" — die drei
-  // Routen, die den Fehler bisher von Hand bauten, nehmen jetzt diese.
+  // [OP-261] One source for "no provider enabled" — the three routes that
+  // used to build the error by hand now use this one.
   noProviderConfiguredError,
   NO_PROVIDER_MESSAGE,
   NO_PROVIDER_OPERATOR_HINT,
@@ -122,6 +122,10 @@ export {
   buildFindingSuggestionPrompt,
   buildAuditConclusionPrompt,
 } from "./prompts/audit";
+export {
+  buildControlTestChecklistPrompt,
+  buildControlTestScriptPrompt,
+} from "./prompts/control-testing";
 export {
   buildVendorClassifyPrompt,
   buildDdQuestionDraftPrompt,

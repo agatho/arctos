@@ -17,6 +17,18 @@
   },
   "notifications": {
     "title": "Letzte Push-Benachrichtigungen",
-    "empty": "Noch keine Push-Benachrichtigungen"
+    "empty": "Noch keine Push-Benachrichtigungen",
+    "categories": {
+      "general": "Allgemein",
+      "task": "Aufgabe",
+      "risk": "Risiko",
+      "incident": "Vorfall",
+      "approval": "Freigabe",
+      "deadline": "Frist",
+      "alert": "Warnung",
+      "reminder": "Erinnerung",
+      "security": "Sicherheit",
+      "system": "System"
+    }
   }
 }

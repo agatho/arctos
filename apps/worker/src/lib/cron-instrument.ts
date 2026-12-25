@@ -67,16 +67,17 @@ export function emitCronEvent(
   emit(level, payload);
 }
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152] Bis hierher war dies ein
-// ZWEITER strukturierter Schreiber neben `apps/web/src/lib/logger.ts` — mit
-// demselben Format, aber OHNE Field-Scrubbing. Das `result`-Feld trägt den
-// Rückgabewert des Cron-Handlers, also genau die Art Objekt, in der eine
-// Adressliste oder ein Token landen kann; `message` trägt bei einem Fehler
-// `e.message`. Beides ging ungefiltert an den Log-Empfänger aus ADR-017.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152] Until now this was a
+// SECOND structured writer alongside `apps/web/src/lib/logger.ts` — with
+// the same format, but WITHOUT field scrubbing. The `result` field carries
+// the return value of the cron handler, i.e. exactly the kind of object in
+// which an address list or a token can end up; on an error `message`
+// carries `e.message`. Both went unfiltered to the log receiver from
+// ADR-017.
 //
-// Der Schreiber bleibt hier (er hat ein eigenes Format: `phase`, `cron`,
-// `durationMs` statt einer freien Nachricht), benutzt aber jetzt dieselben
-// Regeln wie der Logger.
+// The writer stays here (it has its own format: `phase`, `cron`,
+// `durationMs` instead of a free-form message), but now uses the same
+// rules as the logger.
 function emit(level: "info" | "error", payload: Record<string, unknown>): void {
   const ts = new Date().toISOString();
   const line = serialiseLogLine(

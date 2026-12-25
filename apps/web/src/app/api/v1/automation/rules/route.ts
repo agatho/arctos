@@ -48,25 +48,26 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const { page, limit, offset, searchParams } = paginate(req);
 
-  const query = automationRuleQuerySchema.safeParse({
+  // [OP-176] An invalid filter is a 422 (problem+json from withErrorHandler),
+  // not a silently unfiltered list: `.parse` instead of an unchecked
+  // `safeParse`.
+  const query = automationRuleQuerySchema.parse({
     isActive: searchParams.get("isActive") ?? undefined,
     triggerType: searchParams.get("triggerType") ?? undefined,
     search: searchParams.get("search") ?? undefined,
-    page,
-    limit,
   });
 
   // Build where conditions
   const conditions = [eq(automationRule.orgId, ctx.orgId)];
 
-  if (query.success && query.data.isActive !== undefined) {
-    conditions.push(eq(automationRule.isActive, query.data.isActive));
+  if (query.isActive !== undefined) {
+    conditions.push(eq(automationRule.isActive, query.isActive));
   }
-  if (query.success && query.data.triggerType) {
-    conditions.push(eq(automationRule.triggerType, query.data.triggerType));
+  if (query.triggerType) {
+    conditions.push(eq(automationRule.triggerType, query.triggerType));
   }
-  if (query.success && query.data.search) {
-    conditions.push(ilike(automationRule.name, `%${query.data.search}%`));
+  if (query.search) {
+    conditions.push(ilike(automationRule.name, `%${query.search}%`));
   }
 
   const rows = await db

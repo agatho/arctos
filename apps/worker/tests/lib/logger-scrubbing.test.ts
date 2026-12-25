@@ -1,11 +1,11 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
 //
-// Der Worker hatte bis Welle 4b keinen scrubbenden Logger. Er hatte 85
-// `console.*`-Aufrufe und in `cron-instrument.ts` einen zweiten, eigenen
-// NDJSON-Schreiber, der das Format traf, aber nichts filterte.
+// Until Wave 4b the worker had no scrubbing logger. It had 85 `console.*`
+// calls and, in `cron-instrument.ts`, a second NDJSON writer of its own that
+// matched the format but filtered nothing.
 //
-// Diese Datei prüft beide Wege — den Logger und den Cron-Schreiber — gegen
-// dieselbe Zusage aus ADR-017: was den Prozess verlässt, ist gescrubbt.
+// This file checks both paths — the logger and the cron writer — against
+// the same promise from ADR-017: whatever leaves the process is scrubbed.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { log } from "../../src/lib/logger";
 import {
@@ -36,15 +36,15 @@ afterEach(() => {
   process.stderr.write = realStderr;
 });
 
-/** Nachbildung dessen, was `postgres` bei 23505 wirft. */
+/** Replica of what `postgres` throws on 23505. */
 class PostgresErrorLike extends Error {
   code = "23505";
   detail = "Key (email)=(anna.mueller@kunde-ag.de) already exists.";
   table_name = "dd_session";
 }
 
-describe("OP-152 · apps/worker · der Logger", () => {
-  it("schreibt das erwartete NDJSON-Format mit service=arctos-worker", () => {
+describe("OP-152 · apps/worker · the logger", () => {
+  it("writes the expected NDJSON format with service=arctos-worker", () => {
     log.info("[cron:probe] los");
     const line = JSON.parse(stdout.trim());
     expect(line).toMatchObject({
@@ -55,12 +55,12 @@ describe("OP-152 · apps/worker · der Logger", () => {
     expect(typeof line.ts).toBe("string");
   });
 
-  it("hält die Lieferanten-E-Mail aus dem Log — der dd-expiry-Fall", () => {
-    // Vorher, wörtlich aus `crons/dd-expiry.ts`:
+  it("keeps the supplier email out of the log — the dd-expiry case", () => {
+    // Before, verbatim from `crons/dd-expiry.ts`:
     //   console.log(`[cron:dd-expiry] Expired session ${session.id} ` +
     //               `(vendor: ${session.vendorId}, email: ${session.supplierEmail})`)
-    // Eine Klartext-Adresse in einer Zeile, die laut ADR-017 an einen
-    // externen Empfänger geht.
+    // A plain-text address in a line that, according to ADR-017, goes to an
+    // external recipient.
     log.info("[cron:dd-expiry] Expired session", {
       ddSessionId: "s-1",
       vendorId: "v-1",
@@ -68,21 +68,21 @@ describe("OP-152 · apps/worker · der Logger", () => {
     });
     expect(stdout).not.toContain("anna.mueller@kunde-ag.de");
     expect(JSON.parse(stdout.trim()).supplierEmail).toBe("a***@kunde-ag.de");
-    // Die Korrelation bleibt, soweit sie nicht selbst wie ein Geheimnis
-    // heisst: `vendorId` steht, `ddSessionId` faellt unter `session_id` und
-    // wird redigiert. Das ist KEIN Zufallstreffer der Deny-Liste, sondern
-    // ihr Wortlaut — und die Liste wird nicht aufgeweicht, damit eine
-    // Logzeile huebscher wird. Der Preis ist hier festgehalten, statt ihn
-    // durch einen ausweichenden Feldnamen unsichtbar zu machen.
+    // The correlation remains, as far as it is not itself named like a
+    // secret: `vendorId` stays, `ddSessionId` comes under `session_id` and
+    // is redacted. That is NOT an accidental hit of the deny list but its
+    // wording — and the list is not softened so that a log line looks
+    // nicer. The price is recorded here instead of being made invisible by
+    // an evasive field name.
     // Siehe docs/UMSETZUNG-WELLE-4B-2.md §4.
     const line = JSON.parse(stdout.trim());
     expect(line.vendorId).toBe("v-1");
     expect(line.ddSessionId).toBe("[redacted]");
   });
 
-  it("verliert `PostgresError.detail` — den Zeilenwert im Klartext", () => {
-    // `console.error("…", err)` druckt alle eigenen Eigenschaften des
-    // Fehlerobjekts. Gemessen gegen grc_v4b am 2026-09-03 stand darin
+  it("drops `PostgresError.detail` — the row value in plain text", () => {
+    // `console.error("…", err)` prints all own properties of the error
+    // object. Measured against grc_v4b on 2026-09-03, it contained
     //   detail: 'Key (email)=(anna.mueller@kunde-ag.de) already exists.'
     log.error("[cron:dd-expiry] Failed to expire session", {
       ddSessionId: "s-1",
@@ -92,14 +92,14 @@ describe("OP-152 · apps/worker · der Logger", () => {
     });
     expect(stderr).not.toContain("anna.mueller@kunde-ag.de");
     expect(stderr).not.toContain("Key (email)");
-    // Die Diagnose bleibt: Name und Meldung des Fehlers.
+    // The diagnosis remains: name and message of the error.
     expect(stderr).toContain("duplicate key value violates unique constraint");
     expect(JSON.parse(stderr.trim()).err.name).toBe("Error");
   });
 });
 
 describe("OP-152 · apps/worker · cron-instrument", () => {
-  it("scrubbt das `result`-Feld der finish-Zeile", async () => {
+  it("scrubs the `result` field of the finish line", async () => {
     const wrapped = withCronInstrumentation("probe-job", async () => ({
       processed: 3,
       recipientEmail: "lieferant@zulieferer.example",
@@ -116,7 +116,7 @@ describe("OP-152 · apps/worker · cron-instrument", () => {
     });
   });
 
-  it("scrubbt die Fehlermeldung der error-Zeile", async () => {
+  it("scrubs the error message of the error line", async () => {
     const wrapped = withCronInstrumentation("probe-fail", async () => {
       throw new Error(
         "connect failed: postgresql://grc:geheim@db:5432/grc unreachable",
@@ -127,10 +127,10 @@ describe("OP-152 · apps/worker · cron-instrument", () => {
     expect(JSON.parse(stderr.trim()).message).toBe("[redacted]");
   });
 
-  it("scrubbt auch die von job-runtime.ts gemeldeten Ereignisse", () => {
-    // [WP9 · S10-11] `emitCronEvent` ist der Weg für Fehler, die im
-    // Handler-eigenen Schleifenkörper gefangen werden; er ging bis Welle 4b
-    // ebenso ungefiltert nach draussen.
+  it("also scrubs the events reported by job-runtime.ts", () => {
+    // [WP9 · S10-11] `emitCronEvent` is the path for errors caught in the
+    // handler's own loop body; until Wave 4b it likewise went out
+    // unfiltered.
     emitCronEvent("error", {
       cron: "probe",
       phase: "item-error",
@@ -143,11 +143,10 @@ describe("OP-152 · apps/worker · cron-instrument", () => {
     expect(line).toMatchObject({ cron: "probe", phase: "item-error" });
   });
 
-  it("lässt die Zähler in den Cron-Ergebnissen stehen", async () => {
-    // Diese drei Feldnamen wurden von der Teilzeichenketten-Deny-Liste
-    // fälschlich redigiert (`pass`, `sSn`, `token`), und zwar sichtbar in
-    // den echten Ergebniszeilen von continuous-audit-runner und
-    // programme-progress-snapshot.
+  it("leaves the counters in the cron results intact", async () => {
+    // These three field names were wrongly redacted by the substring deny
+    // list (`pass`, `sSn`, `token`), visibly so in the real result lines of
+    // continuous-audit-runner and programme-progress-snapshot.
     const wrapped = withCronInstrumentation("probe-counters", async () => ({
       passed: 4,
       journeysSnapshot: 3,

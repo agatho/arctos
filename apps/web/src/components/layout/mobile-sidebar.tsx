@@ -109,7 +109,7 @@ export function MobileSidebar({
           <button
             onClick={onClose}
             className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100"
-            aria-label="Close menu"
+            aria-label={t("nav.closeMenu")}
           >
             <X size={18} />
           </button>

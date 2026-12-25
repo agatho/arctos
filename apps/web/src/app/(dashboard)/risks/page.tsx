@@ -229,12 +229,12 @@ function RisksPageInner() {
   // Data fetching
   // ---------------------------------------------------------------------------
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Die drei Antworten wurden
-  // immer zusammen geholt und zusammengefuehrt — daher EINE Abfrage. Eine
-  // nicht-ok-Antwort der Risikoliste wirft wie vorher und landet im
-  // Fehlerzustand; die Zusammenfassung bleibt bei nicht-ok wie vorher leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The three responses were always
+  // fetched together and merged — hence ONE query. A non-ok response of the
+  // risk list throws as before and ends up in the error state; on non-ok
+  // the summary stays empty, as before.
   const {
     data,
     isPending: loading,
@@ -479,7 +479,7 @@ function RisksPageInner() {
           <Checkbox
             checked={selectedRows.has(row.original.id)}
             onCheckedChange={() => toggleRow(row.original.id)}
-            aria-label={`Select ${row.original.title}`}
+            aria-label={t("bulk.selectRow", { title: row.original.title })}
           />
         ),
         enableSorting: false,
@@ -496,7 +496,7 @@ function RisksPageInner() {
       {
         accessorKey: "title",
         header: ({ column }) => (
-          <SortableHeader column={column}>{t("title")}</SortableHeader>
+          <SortableHeader column={column}>{t("columnTitle")}</SortableHeader>
         ),
         cell: ({ row }) => (
           <div className="flex flex-col gap-1">
@@ -511,9 +511,11 @@ function RisksPageInner() {
             {row.original.needsReassessment && (
               <span
                 className="inline-block self-start text-[10px] px-2 py-0.5 rounded-full border bg-red-100 text-red-900 border-red-200 font-medium"
-                title={`${row.original.openCriticalFindings ?? 0} offene kritische Feststellung(en) aus Audits`}
+                title={t("auditReassessment.hint", {
+                  count: row.original.openCriticalFindings ?? 0,
+                })}
               >
-                Neubewertung durch Audit
+                {t("auditReassessment.badge")}
               </span>
             )}
           </div>
@@ -545,7 +547,7 @@ function RisksPageInner() {
         header: t("form.owner"),
         cell: ({ row }) => {
           const name = row.original.ownerName ?? row.original.ownerEmail;
-          if (!name) return <EmptyCell srLabel="Kein Verantwortlicher" />;
+          if (!name) return <EmptyCell srLabel={t("emptyCell.noOwner")} />;
           return (
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-[10px] font-semibold text-slate-600 uppercase">
@@ -596,7 +598,7 @@ function RisksPageInner() {
         header: t("form.strategy"),
         cell: ({ row }) => {
           const s = row.original.treatmentStrategy;
-          if (!s) return <EmptyCell srLabel="Keine Behandlungsstrategie" />;
+          if (!s) return <EmptyCell srLabel={t("emptyCell.noStrategy")} />;
           return (
             <Badge variant="outline" className={strategyBadgeClass(s)}>
               {t(`treatment.${s}`)}
@@ -646,9 +648,7 @@ function RisksPageInner() {
           <h1 className="text-2xl font-bold text-gray-900">{t("register")}</h1>
           <p className="text-sm text-gray-500 mt-1">
             {t("title")} &mdash;{" "}
-            {summary
-              ? `${summary.totalRisks} ${summary.totalRisks === 1 ? "risk" : "risks"}`
-              : ""}
+            {summary ? t("count", { count: summary.totalRisks }) : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -753,7 +753,7 @@ function RisksPageInner() {
               </SelectContent>
             </Select>
 
-            {/* Owner — wider trigger so "Alle Verantwortlichen" doesn't truncate (QA-007) */}
+            {/* Owner — wider trigger so "All owners" doesn't truncate (QA-007) */}
             {owners.length > 0 && (
               <Select value={ownerFilter} onValueChange={setOwnerFilter}>
                 <SelectTrigger
@@ -862,8 +862,8 @@ function RisksPageInner() {
                 <DataTable
                   columns={columns}
                   data={filteredRisks}
-                  searchKey="title"
-                  searchPlaceholder={t("form.searchPlaceholder")}
+                  // [OP-493] No table search: the toolbar search above
+                  // already filters by title, element ID and department.
                   pageSize={15}
                 />
               )}
@@ -981,7 +981,7 @@ function RisksPageInner() {
                     ))}
                     {filteredRisks.length > 20 && (
                       <p className="text-xs text-gray-400 text-center pt-2">
-                        +{filteredRisks.length - 20} more
+                        {t("moreCount", { count: filteredRisks.length - 20 })}
                       </p>
                     )}
                   </div>

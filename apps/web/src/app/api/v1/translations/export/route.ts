@@ -1,7 +1,7 @@
 // Sprint 21: Translation Export API
 // GET /api/v1/translations/export?entityType=risk&source=de&target=en&format=xliff
 
-import { db } from "@grc/db";
+import { pgArray, db } from "@grc/db";
 import {
   translationExportQuerySchema,
   TRANSLATABLE_FIELDS,
@@ -65,7 +65,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   }
   if (entityIds) {
     const idArray = entityIds.split(",").map((id) => id.trim());
-    conditions.push(sql`id = ANY(${idArray})`);
+    conditions.push(sql`id = ANY(${pgArray(idArray, "uuid[]")})`);
   }
 
   const whereClause = sql.join(conditions, sql` AND `);

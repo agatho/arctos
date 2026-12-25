@@ -1,15 +1,15 @@
 // PUT / DELETE /api/v1/processes/:id/step-bia/:stepId
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] Die Schreibseite zu `process_step_bia`.
+// [ARCTOS-FULL-2026-08-31 · OP-001] The write side for `process_step_bia`.
 //
-// PUT ist ein Upsert über `process_step_bia_step_uniq` — der Vertrag führt
-// die Kennzahlen als Einzelobjekt je Schritt, zwei widersprüchliche Zeilen zu
-// einem Schritt wären kein Modellierungsfall, sondern ein Datenfehler.
+// PUT is an upsert via `process_step_bia_step_uniq` — the contract holds the
+// metrics as a single object per step; two contradictory rows for one step
+// would not be a modelling case but a data error.
 //
-// `workaroundMaxDurationMinutes: 0` wird ausdrücklich durchgereicht und NICHT
-// auf NULL normalisiert: `simulateOutage` wertet 0 als „die Übergangslösung
-// trägt nicht" (§7.4). Die 0 ist eine Aussage. Ein `|| null` an dieser Stelle
-// wäre genau der Fehler, den STUFE2-E §1.5 benennt.
+// `workaroundMaxDurationMinutes: 0` is explicitly passed through and NOT
+// normalised to NULL: `simulateOutage` treats 0 as "the workaround does not
+// hold" (§7.4). The 0 is a statement. An `|| null` at this point would be
+// exactly the error that STUFE2-E §1.5 names.
 
 import {
   db,
@@ -103,8 +103,8 @@ export const PUT = withErrorHandler(async function PUT(
     }
   }
 
-  // `biaValuesFrom` ist die Stelle, an der 0 durchkommt und `undefined` nicht
-  // — siehe `_lib/grc-maintenance.ts`.
+  // `biaValuesFrom` is the place where 0 gets through and `undefined` does
+  // not — see `_lib/grc-maintenance.ts`.
   const values = {
     orgId: ctx.orgId,
     processStepId: stepId,

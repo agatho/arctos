@@ -12,6 +12,8 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 type EscalationLevel = "none" | "approaching" | "overdue" | "critical_overdue";
 
@@ -68,7 +70,7 @@ function classify(
   };
 }
 
-export const GET = withErrorHandler(async function GET(_req: Request) {
+export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
@@ -91,6 +93,12 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     .from(dsr)
     .where(eq(dsr.orgId, ctx.orgId));
 
+  // [OP-532] Placeholder for a request without a name, in the caller's
+  // language (`serverOutput.sentences.dpmsDeadlineMonitor.noName`).
+  const noName = outputTranslator(
+    await resolveOutputLocale(req, ctx),
+    "serverOutput.sentences.dpmsDeadlineMonitor",
+  )("noName");
   const dsrEnriched = dsrRows.map((r) => {
     const deadline = r.deadline ? new Date(r.deadline) : null;
     const closed = r.closedAt ? new Date(r.closedAt) : null;
@@ -98,7 +106,7 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     return {
       kind: "dsr" as const,
       id: r.id,
-      title: `${r.requestType.toUpperCase()} — ${r.subjectName ?? "(kein Name)"}`,
+      title: `${r.requestType.toUpperCase()} — ${r.subjectName ?? noName}`,
       status: r.status,
       createdAtIso: new Date(r.receivedAt).toISOString(),
       deadlineIso: deadline?.toISOString() ?? null,
@@ -139,9 +147,9 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
       ? new Date(r.dpaNotifiedAt)
       : closed;
     const c = classify(deadline, effectiveClosed, now);
-    // Art. 33 DSGVO primaer; high-severity breaches fallen zusaetzlich unter
-    // NIS2 signifikante Meldepflicht und -- wenn high-risk -- Art. 34 zu
-    // betroffenen Personen.
+    // Art. 33 GDPR is primary; high-severity breaches additionally fall under
+    // the NIS2 significant-incident reporting obligation and -- if high-risk --
+    // Art. 34 towards the data subjects.
     const frameworks = ["GDPR Art. 33"];
     if (r.severity === "high" || r.severity === "critical") {
       frameworks.push("GDPR Art. 34", "NIS2 Art. 23");

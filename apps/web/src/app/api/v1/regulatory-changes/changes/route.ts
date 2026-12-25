@@ -37,6 +37,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     status,
     jurisdiction,
     since,
+    framework,
   } = query.data;
   const offset = (page - 1) * limit;
 
@@ -49,6 +50,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     conditions.push(eq(regulatoryChange.jurisdiction, jurisdiction));
   if (since)
     conditions.push(gte(regulatoryChange.publishedAt, new Date(since)));
+  // [OP-176] `framework` was validated and dropped. `affected_frameworks` is
+  // `text[]`; the change matches when the framework is one of them.
+  if (framework)
+    conditions.push(
+      sql`${regulatoryChange.affectedFrameworks} @> ARRAY[${framework}]::text[]`,
+    );
 
   const [changes, countResult] = await Promise.all([
     db

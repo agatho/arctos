@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { toast } from "sonner";
 import {
   ExternalLink,
@@ -34,6 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface Step {
   id: string;
@@ -103,8 +106,9 @@ async function loadPanelData(
       }
     }
   }
-  // Roles for RACI dropdowns
-  const rolesResp = await fetch(`/api/v1/custom-roles`);
+  // Roles for RACI dropdowns. [OP-466] The custom_role list is served by
+  // `admin/roles` (admin only; other roles get an empty dropdown, as before).
+  const rolesResp = await fetch("/api/v1/admin/roles");
   if (rolesResp.ok) {
     const r = await rolesResp.json();
     roles = r.data ?? [];
@@ -135,6 +139,7 @@ export function ArctosPropertiesPanel({
   bpmnElementId: string;
   onChange?: () => void;
 }) {
+  const t = useTranslations("process");
   // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead of
   // an effect calling `reload()` (pattern from wave 7b). The panel is a form
   // seeded by the server, so it is split the way wave 7b split
@@ -178,8 +183,7 @@ export function ArctosPropertiesPanel({
     return (
       <Card>
         <CardContent className="py-6 text-sm text-muted-foreground">
-          This element has no DB-side step record yet — save the process to
-          sync.
+          {t("raci.noStepRecord")}
         </CardContent>
       </Card>
     );
@@ -220,7 +224,9 @@ function ArctosPropertiesEditor({
   reload: () => Promise<void>;
 }) {
   const t = useTranslations("process");
+  const apiErrorMessage = useApiErrorMessage();
   const tDrill = useTranslations("bpmOverhaul");
+  const tControls = useTranslations("controls");
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   // The editable copy, seeded once per mount (the key above resets it when
@@ -324,8 +330,12 @@ function ArctosPropertiesEditor({
           },
         );
         if (!resp.ok) {
-          const e = await resp.json().catch(() => ({}));
-          toast.error(e.error ?? tDrill("drilldown.saveError"));
+          toast.error(
+            apiErrorMessage(
+              await apiErrorFromResponse(resp),
+              tDrill("drilldown.saveError"),
+            ),
+          );
           return;
         }
         toast.success(
@@ -340,7 +350,7 @@ function ArctosPropertiesEditor({
         setLinkingProcess(false);
       }
     },
-    [step, processId, reload, onChange, tDrill],
+    [step, processId, reload, onChange, tDrill, apiErrorMessage],
   );
 
   const saveLod = useCallback(async () => {
@@ -360,8 +370,12 @@ function ArctosPropertiesEditor({
         },
       );
       if (!resp.ok) {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? t("raci.saveError"));
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(resp),
+            t("raci.saveError"),
+          ),
+        );
         return;
       }
 
@@ -420,6 +434,7 @@ function ArctosPropertiesEditor({
     initialCi,
     onChange,
     t,
+    apiErrorMessage,
   ]);
 
   return (
@@ -530,35 +545,41 @@ function ArctosPropertiesEditor({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
-            <Users className="h-4 w-4" /> Three-Lines-of-Defense + RACI
+            <Users className="h-4 w-4" /> {t("raci.sectionTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div>
-            <Label className="text-xs">Line of Defense</Label>
+            <Label className="text-xs">{t("raci.lod")}</Label>
             <Select value={lod} onValueChange={setLod}>
               <SelectTrigger className="h-8">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">(inherit)</SelectItem>
-                <SelectItem value="first">First (Operations)</SelectItem>
-                <SelectItem value="second">
-                  Second (Risk / Compliance)
+                <SelectItem value="">{t("raci.lodOptions.inherit")}</SelectItem>
+                <SelectItem value="first">
+                  {t("raci.lodOptions.first")}
                 </SelectItem>
-                <SelectItem value="third">Third (Audit)</SelectItem>
-                <SelectItem value="oversight">Oversight</SelectItem>
+                <SelectItem value="second">
+                  {t("raci.lodOptions.second")}
+                </SelectItem>
+                <SelectItem value="third">
+                  {t("raci.lodOptions.third")}
+                </SelectItem>
+                <SelectItem value="oversight">
+                  {t("raci.lodOptions.oversight")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label className="text-xs">RACI: Responsible role</Label>
+            <Label className="text-xs">{t("raci.responsibleRole")}</Label>
             <Select value={responsibleRole} onValueChange={setResponsibleRole}>
               <SelectTrigger className="h-8">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">(none)</SelectItem>
+                <SelectItem value="">{t("raci.noRole")}</SelectItem>
                 {roles.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.name}
@@ -568,13 +589,13 @@ function ArctosPropertiesEditor({
             </Select>
           </div>
           <div>
-            <Label className="text-xs">RACI: Accountable role</Label>
+            <Label className="text-xs">{t("raci.accountableRole")}</Label>
             <Select value={accountableRole} onValueChange={setAccountableRole}>
               <SelectTrigger className="h-8">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">(none)</SelectItem>
+                <SelectItem value="">{t("raci.noRole")}</SelectItem>
                 {roles.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.name}
@@ -641,7 +662,7 @@ function ArctosPropertiesEditor({
             ) : (
               <Save className="mr-2 h-3 w-3" />
             )}
-            Save
+            {t("editor.save")}
           </Button>
         </CardContent>
       </Card>
@@ -649,20 +670,22 @@ function ArctosPropertiesEditor({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
-            <ShieldCheck className="h-4 w-4" /> Linked controls (
-            {controls.length})
+            <ShieldCheck className="h-4 w-4" />{" "}
+            {t("raci.linkedControls", { count: controls.length })}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {controls.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No controls linked.</p>
+            <p className="text-xs text-muted-foreground">
+              {t("raci.noLinkedControls")}
+            </p>
           ) : (
             <ul className="space-y-1">
               {controls.map((c) => (
                 <li key={c.linkId} className="text-sm">
                   <span className="font-medium">{c.title}</span>{" "}
                   <Badge variant="outline" className="text-xs">
-                    {c.status}
+                    {enumLabel(tControls, "status", c.status)}
                   </Badge>
                 </li>
               ))}

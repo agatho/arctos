@@ -3,6 +3,7 @@
 import { useCallback, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import {
   Loader2,
@@ -20,10 +21,12 @@ import { Badge } from "@/components/ui/badge";
 import type { CrisisScenario, CrisisLog as CrisisLogEntry } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
 import { useNow } from "@/hooks/use-now";
+import { crisisSeverityImpact } from "@/lib/crisis-severity";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
-// Die Route liefert neben dem geteilten `CrisisScenario` die Felder der
-// Risikobewertung (ERM-Bruecke); die Seite las sie bisher aus dem ungetypten
-// JSON bzw. ueber einen `Record<string, unknown>`-Cast.
+// Besides the shared `CrisisScenario`, the route returns the fields of the
+// risk assessment (ERM bridge); the page used to read them from the untyped
+// JSON or via a `Record<string, unknown>` cast.
 type CrisisWithRisk = CrisisScenario & {
   likelihood?: number | null;
   treatmentStrategy?: string | null;
@@ -50,28 +53,12 @@ const LOG_TYPE_ICONS: Record<string, string> = {
 };
 
 // ── Risk Assessment helpers (ERM Bridge) ──
-const SEVERITY_MAP: Record<string, number> = {
-  low: 1,
-  moderate: 2,
-  high: 3,
-  very_high: 4,
-  catastrophic: 5,
-};
+// [OP-502] The impact level comes from `crisisSeverityImpact`, typed against
+// the `crisis_severity` enum.
 
-const LIKELIHOOD_LABELS: Record<number, string> = {
-  1: "Sehr niedrig",
-  2: "Niedrig",
-  3: "Mittel",
-  4: "Hoch",
-  5: "Sehr hoch",
-};
-
-const TREATMENT_OPTIONS = [
-  { value: "mitigate", label: "Mindern" },
-  { value: "accept", label: "Akzeptieren" },
-  { value: "transfer", label: "Transferieren" },
-  { value: "avoid", label: "Vermeiden" },
-];
+// [OP-496] Labels of the likelihood scale, the treatment strategies and the
+// risk bands come from `bcms.crisis.riskPanel` in the catalogue.
+const TREATMENT_OPTIONS = ["mitigate", "accept", "transfer", "avoid"];
 
 function riskColor(score: number): string {
   if (score >= 20) return "bg-red-600 text-white";
@@ -81,17 +68,18 @@ function riskColor(score: number): string {
   return "bg-green-400 text-green-900";
 }
 
-function riskLabel(score: number): string {
-  if (score >= 20) return "Kritisch";
-  if (score >= 15) return "Sehr hoch";
-  if (score >= 9) return "Hoch";
-  if (score >= 4) return "Mittel";
-  return "Niedrig";
+function riskBand(score: number): string {
+  if (score >= 20) return "critical";
+  if (score >= 15) return "very_high";
+  if (score >= 9) return "high";
+  if (score >= 4) return "medium";
+  return "low";
 }
 
 export default function CrisisDetailPage() {
   return (
     <ModuleGate moduleKey="bcms">
+      <ModuleTabNav />
       <CrisisDetailInner />
     </ModuleGate>
   );
@@ -103,9 +91,9 @@ function CrisisDetailInner() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
-  // [OP-245 · purity] `Date.now()` stand in der Dauer-Berechnung unten; die
-  // Uhr kommt jetzt aus `useNow` (einmal je Minute erneuert), sodass die
-  // Krisendauer auch ohne Neu-Rendern mitlaeuft.
+  // [OP-245 · purity] `Date.now()` was in the duration calculation below; the
+  // clock now comes from `useNow` (renewed once per minute), so that the
+  // crisis duration keeps running even without a re-render.
   const now = useNow();
 
   const [activeTab, setActiveTab] = useState<"log" | "team">("log");
@@ -121,12 +109,12 @@ function CrisisDetailInner() {
   const [activating, setActivating] = useState(false);
   const [resolving, setResolving] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Drei Abfragen, je eine je
-  // Endpunkt, damit wie vorher jede Antwort einzeln gilt: eine nicht-ok-
-  // Antwort wirft, react-query behaelt dann den letzten guten Stand (so wie
-  // die alten `if (res.ok)`-Zweige den vorherigen Zustand stehen liessen).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Three queries, one per
+  // endpoint, so that each response counts on its own as before: a non-ok
+  // response throws, react-query then keeps the last good state (just as
+  // the old `if (res.ok)` branches left the previous state in place).
   const {
     data: crisis = null,
     isPending: crisisPending,
@@ -172,12 +160,12 @@ function CrisisDetailInner() {
     await Promise.all([refetchCrisis(), refetchLog(), refetchTeam()]);
   }, [refetchCrisis, refetchLog, refetchTeam]);
 
-  // Die Risikobewertung ist ein Formular, dessen SAAT der Serverstand ist
-  // (Welle 7b, `processes/[id]/ropa`): sie lebt in einer eigenen Komponente,
-  // die mit dem geladenen Stand eingehaengt wird. Der Schluessel wird NUR
-  // nach einem erfolgreichen Speichern erhoeht — ein Hintergrundabruf (Log-
-  // Eintrag, Team-Aenderung, Aktivieren) reisst dem Nutzer die Auswahl nicht
-  // mehr unter den Haenden weg.
+  // The risk assessment is a form whose SEED is the server state
+  // (Wave 7b, `processes/[id]/ropa`): it lives in a component of its own
+  // that is mounted with the loaded state. The key is incremented ONLY
+  // after a successful save — a background fetch (log
+  // entry, team change, activation) no longer snatches the selection
+  // out from under the user's hands.
   const [seedVersion, setSeedVersion] = useState(0);
   const handleRiskSaved = useCallback(async () => {
     await fetchData();
@@ -272,7 +260,7 @@ function CrisisDetailInner() {
                 {crisis.name}
               </span>
               <Badge variant="outline" className="bg-red-100 text-red-900 ml-2">
-                {crisis.severity.replace(/_/g, " ")}
+                {enumLabel(t, "crisis.severities", crisis.severity)}
               </Badge>
             </div>
             <div className="text-right">
@@ -301,7 +289,7 @@ function CrisisDetailInner() {
             <h1 className="text-xl font-bold text-gray-900">{crisis.name}</h1>
             <p className="text-sm text-gray-500">
               {t(`crisis.categories.${crisis.category}`)} |{" "}
-              {crisis.severity.replace(/_/g, " ")}
+              {enumLabel(t, "crisis.severities", crisis.severity)}
             </p>
           </div>
           <Badge
@@ -537,7 +525,7 @@ function CrisisDetailInner() {
                             variant="outline"
                             className="bg-green-50 text-green-700 text-[10px]"
                           >
-                            Primary
+                            {t("crisis.primaryMember")}
                           </Badge>
                         )}
                       </div>
@@ -566,9 +554,9 @@ function CrisisDetailInner() {
   );
 }
 
-// [OP-245 · Gestalt A] Formular, dessen Saat der Serverstand ist. Der Anfangs-
-// wert wird beim Einhaengen aus `crisis` gelesen; bis zum naechsten Schluessel-
-// wechsel (siehe `seedVersion` im Elternteil) gehoert der Zustand dem Nutzer.
+// [OP-245 · Shape A] A form whose seed is the server state. The initial
+// value is read from `crisis` on mount; until the next key
+// change (see `seedVersion` in the parent) the state belongs to the user.
 function RiskAssessmentPanel({
   crisis,
   onSaved,
@@ -583,6 +571,7 @@ function RiskAssessmentPanel({
   // even when this component is rendered more than once on a page.
   const a11yId = useId();
   const { formatDateTime } = useDateFormat();
+  const t = useTranslations("bcms");
 
   const [likelihood, setLikelihood] = useState<number>(
     () => crisis.likelihood ?? 0,
@@ -593,7 +582,7 @@ function RiskAssessmentPanel({
   const [savingRisk, setSavingRisk] = useState(false);
   const [syncingErm, setSyncingErm] = useState(false);
 
-  const severityLevel = SEVERITY_MAP[crisis.severity] ?? 3;
+  const severityLevel = crisisSeverityImpact(crisis.severity);
   const riskScore = likelihood * severityLevel;
 
   const handleSaveRiskAssessment = async () => {
@@ -630,11 +619,12 @@ function RiskAssessmentPanel({
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
           <Shield size={16} className="text-blue-600" />
-          Risikobewertung
+          {t("crisis.riskPanel.title")}
         </h2>
         {Boolean(crisis.ermRiskId) && (
           <Badge variant="outline" className="text-blue-600 border-blue-200">
-            <ArrowRight size={10} className="mr-1" /> ERM-Register
+            <ArrowRight size={10} className="mr-1" />{" "}
+            {t("crisis.riskPanel.ermRegister")}
           </Badge>
         )}
       </div>
@@ -643,21 +633,21 @@ function RiskAssessmentPanel({
         {/* Likelihood selector */}
         <div>
           <label
-            htmlFor={`${a11yId}-eintrittswahrscheinlichkeit`}
+            htmlFor={`${a11yId}-likelihood`}
             className="block text-xs font-medium text-gray-500 mb-1"
           >
-            Eintrittswahrscheinlichkeit
+            {t("crisis.riskPanel.likelihood")}
           </label>
           <select
-            id={`${a11yId}-eintrittswahrscheinlichkeit`}
+            id={`${a11yId}-likelihood`}
             value={likelihood}
             onChange={(e) => setLikelihood(Number(e.target.value))}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           >
-            <option value={0}>-- Auswahl --</option>
+            <option value={0}>{t("crisis.riskPanel.select")}</option>
             {[1, 2, 3, 4, 5].map((v) => (
               <option key={v} value={v}>
-                {v} - {LIKELIHOOD_LABELS[v]}
+                {v} - {t(`crisis.riskPanel.likelihoodLevel.${v}`)}
               </option>
             ))}
           </select>
@@ -668,10 +658,11 @@ function RiskAssessmentPanel({
           {/* [WP12 · S14-09] Read-only derived value, not a form control —
               a <label> here names nothing. */}
           <span className="block text-xs font-medium text-gray-500 mb-1">
-            Schweregrad (aus Szenario)
+            {t("crisis.riskPanel.severityFromScenario")}
           </span>
           <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
-            {severityLevel} - {crisis.severity.replace(/_/g, " ")}
+            {severityLevel} -{" "}
+            {enumLabel(t, "crisis.severities", crisis.severity)}
           </div>
         </div>
 
@@ -680,13 +671,13 @@ function RiskAssessmentPanel({
           {/* [WP12 · S14-09] Read-only derived value, not a form control —
               a <label> here names nothing. */}
           <span className="block text-xs font-medium text-gray-500 mb-1">
-            Risikobewertung (L x S)
+            {t("crisis.riskPanel.riskScore")}
           </span>
           {likelihood > 0 ? (
             <div
               className={`rounded-md px-3 py-2 text-sm font-bold text-center ${riskColor(riskScore)}`}
             >
-              {riskScore} - {riskLabel(riskScore)}
+              {riskScore} - {t(`crisis.riskPanel.band.${riskBand(riskScore)}`)}
             </div>
           ) : (
             <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-400 text-center">
@@ -698,21 +689,21 @@ function RiskAssessmentPanel({
         {/* Treatment Strategy */}
         <div>
           <label
-            htmlFor={`${a11yId}-behandlungsstrategie`}
+            htmlFor={`${a11yId}-treatment-strategy`}
             className="block text-xs font-medium text-gray-500 mb-1"
           >
-            Behandlungsstrategie
+            {t("crisis.riskPanel.treatment")}
           </label>
           <select
-            id={`${a11yId}-behandlungsstrategie`}
+            id={`${a11yId}-treatment-strategy`}
             value={treatmentStrategy}
             onChange={(e) => setTreatmentStrategy(e.target.value)}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           >
-            <option value="">-- Auswahl --</option>
+            <option value="">{t("crisis.riskPanel.select")}</option>
             {TREATMENT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+              <option key={opt} value={opt}>
+                {t(`crisis.riskPanel.treatmentOption.${opt}`)}
               </option>
             ))}
           </select>
@@ -729,7 +720,7 @@ function RiskAssessmentPanel({
           {savingRisk ? (
             <Loader2 size={14} className="animate-spin mr-1" />
           ) : null}
-          Bewertung speichern
+          {t("crisis.riskPanel.save")}
         </Button>
         {likelihood > 0 && riskScore >= 12 && !crisis.ermRiskId && (
           <Button
@@ -744,12 +735,14 @@ function RiskAssessmentPanel({
             ) : (
               <ArrowRight size={14} className="mr-1" />
             )}
-            Ins ERM synchronisieren
+            {t("crisis.riskPanel.syncErm")}
           </Button>
         )}
         {Boolean(crisis.ermSyncedAt) && (
           <span className="text-xs text-gray-400 ml-auto">
-            Synchronisiert: {formatDateTime(crisis.ermSyncedAt as string)}
+            {t("crisis.riskPanel.synced", {
+              date: formatDateTime(crisis.ermSyncedAt as string),
+            })}
           </span>
         )}
       </div>

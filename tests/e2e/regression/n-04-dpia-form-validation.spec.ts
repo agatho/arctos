@@ -59,18 +59,19 @@ test("W22-C1-04: DPIA-Create UI form — required validation + happy path + pers
 
   // Step 5: persistence
   await page.goto(`/dpms/dpia/${dpiaId}`);
-  // [ARCTOS-FULL-2026-08-31 · Welle 8a] Hier stand
+  // [ARCTOS-FULL-2026-08-31 · Wave 8a] This used to read
   //   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(…)
   //   const pageText = await page.locator("body").innerText();
-  //   expect(pageText).toContain(<Titel>);
-  // `waitForLoadState("networkidle")` kehrt sofort zurück, wenn im Moment des
-  // Aufrufs zufällig kein Abruf läuft — direkt nach `goto()` ist das der
-  // Regelfall, weil die Seite ihre Daten erst nach der Hydrierung holt.
-  // Danach liest `innerText()` **einmal**, und `expect(zeichenkette)`
-  // wiederholt nichts. Gemessen: die Seite lieferte die Hülle vor dem ersten
-  // Abruf ("A / U / Organisation / U / © 2026 ARCTOS"). Dieselbe Bauart wie
-  // der Testdefekt in `navigation.spec.ts` (Welle 6c §8.2). Die Erwartung ist
-  // unverändert; nur das Lesen wiederholt jetzt.
+  //   expect(pageText).toContain(<title>);
+  // `waitForLoadState("networkidle")` returns immediately if by chance no
+  // request is running at the moment of the call — directly after `goto()`
+  // that is the normal case, because the page only fetches its data after
+  // hydration. After that `innerText()` reads **once**, and
+  // `expect(string)` retries nothing. Measured: the page delivered the
+  // shell before the first fetch ("A / U / Organisation / U / © 2026
+  // ARCTOS"). The same kind of defect as the test defect in
+  // `navigation.spec.ts` (Wave 6c §8.2). The expectation is unchanged; only
+  // the reading now retries.
   await expect(page.locator("body")).toContainText(title, {
     timeout: 60_000,
   });

@@ -11,7 +11,14 @@ import { isUuidParam, invalidUuidParam } from "@/lib/query-schema";
 
 // GET /api/v1/eam/contexts/:id/attributes — Context-specific attributes
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -21,8 +28,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const contextId = url.searchParams.get("contextId");
   if (!contextId)
     return Response.json({ error: "contextId required" }, { status: 400 });
-  // [Welle 4b-7 · OP-116] UUID-Form vor der Abfrage pruefen — sonst
-  // entscheidet Postgres (22P02) und die Antwort nennt den Parameter nicht.
+  // [Wave 4b-7 · OP-116] Check the UUID form before the query — otherwise
+  // Postgres decides (22P02) and the response does not name the parameter.
   if (!isUuidParam(contextId)) return invalidUuidParam(req, "contextId");
 
   const attributes = await db
@@ -53,8 +60,8 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
       { error: "contextId and elementId required" },
       { status: 400 },
     );
-  // [Welle 4b-7 · OP-116] UUID-Form vor der Abfrage pruefen — sonst
-  // entscheidet Postgres (22P02) und die Antwort nennt den Parameter nicht.
+  // [Wave 4b-7 · OP-116] Check the UUID form before the query — otherwise
+  // Postgres decides (22P02) and the response does not name the parameter.
   if (!isUuidParam(contextId)) return invalidUuidParam(req, "contextId");
   if (!isUuidParam(elementId)) return invalidUuidParam(req, "elementId");
 

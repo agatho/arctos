@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { enumLabel } from "@/lib/enum-label";
 
 interface LksgVendor {
   id: string;
@@ -76,11 +77,11 @@ function LksgPageInner() {
   });
   const [saving, setSaving] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort lässt
-  // `data` wie vorher leer; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage (gleiche Darstellung).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response leaves `data` empty, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state (same rendering).
   const {
     data = null,
     isPending: loading,
@@ -273,7 +274,7 @@ function LksgPageInner() {
                 <div className="flex items-center gap-2">
                   {v.lksgTier && (
                     <Badge variant="outline" className="text-xs">
-                      {v.lksgTier}
+                      {enumLabel(t, "lksg.tierValue", v.lksgTier)}
                     </Badge>
                   )}
                   <Button
@@ -282,7 +283,7 @@ function LksgPageInner() {
                     onClick={() => openEditDialog(v)}
                   >
                     <Pencil size={12} className="mr-1" />
-                    Bewertung bearbeiten
+                    {t("lksg.edit.button")}
                   </Button>
                 </div>
               </div>
@@ -301,12 +302,12 @@ function LksgPageInner() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              LkSG-Bewertung bearbeiten: {editVendor?.name}
+              {t("lksg.edit.title", { name: editVendor?.name ?? "" })}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Risikoniveau</Label>
+              <Label>{t("lksg.edit.riskLevel")}</Label>
               <Select
                 value={editData.overallRiskLevel}
                 onValueChange={(val) =>
@@ -317,15 +318,16 @@ function LksgPageInner() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Niedrig</SelectItem>
-                  <SelectItem value="medium">Mittel</SelectItem>
-                  <SelectItem value="high">Hoch</SelectItem>
-                  <SelectItem value="critical">Kritisch</SelectItem>
+                  {["low", "medium", "high", "critical"].map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {t(`lksg.risk.${level}`)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label>{t("lksg.edit.status")}</Label>
               <Select
                 value={editData.status}
                 onValueChange={(val) =>
@@ -336,17 +338,18 @@ function LksgPageInner() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="draft">Entwurf</SelectItem>
-                  <SelectItem value="in_progress">In Bearbeitung</SelectItem>
-                  <SelectItem value="completed">Abgeschlossen</SelectItem>
-                  <SelectItem value="reviewed">
-                    {"\u00dcberpr\u00fcft"}
-                  </SelectItem>
+                  {["draft", "in_progress", "completed", "reviewed"].map(
+                    (s) => (
+                      <SelectItem key={s} value={s}>
+                        {t(`lksg.assessmentStatus.${s}`)}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Pr&auml;ventionsma&szlig;nahmen (je Zeile eine)</Label>
+              <Label>{t("lksg.edit.mitigations")}</Label>
               <Textarea
                 rows={4}
                 value={editData.mitigationPlans}
@@ -356,27 +359,27 @@ function LksgPageInner() {
                     mitigationPlans: e.target.value,
                   }))
                 }
-                placeholder="Ma&szlig;nahme 1&#10;Ma&szlig;nahme 2"
+                placeholder={t("lksg.edit.mitigationsPlaceholder")}
               />
             </div>
             <div className="space-y-2">
-              <Label>Risikobereiche (je Zeile einer)</Label>
+              <Label>{t("lksg.edit.riskAreas")}</Label>
               <Textarea
                 rows={4}
                 value={editData.riskAreas}
                 onChange={(e) =>
                   setEditData((d) => ({ ...d, riskAreas: e.target.value }))
                 }
-                placeholder="Risikobereich 1&#10;Risikobereich 2"
+                placeholder={t("lksg.edit.riskAreasPlaceholder")}
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setEditVendor(null)}>
-                Abbrechen
+                {t("lksg.edit.cancel")}
               </Button>
               <Button onClick={handleSaveAssessment} disabled={saving}>
                 {saving && <Loader2 size={14} className="mr-1 animate-spin" />}
-                Speichern
+                {t("lksg.edit.save")}
               </Button>
             </div>
           </div>

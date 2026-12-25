@@ -13,6 +13,21 @@ VALUES (
   'reference', 'platform', 'gdpr_legal_bases', '2018', true, '{dpms}'
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "gdpr_legal_bases" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('gdpr_legal_bases', 'DSGVO-Rechtsgrundlagen', 'Rechtmäßigkeit der Verarbeitung nach der Datenschutz-Grundverordnung – Rechtsgrundlagen für die allgemeine Verarbeitung (Art. 6), für besondere Kategorien (Art. 9) und für Übermittlungen in Drittländer (Art. 49).')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- ============================================================================
 -- Art. 6(1): Legal bases for processing
 -- ============================================================================
@@ -56,3 +71,48 @@ INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_orde
 ('c0000000-0000-0000-0000-1e9a10000000', 'Art.49.1f', 'Vital interests for transfer', 'The transfer is necessary to protect the vital interests of the data subject or other persons where the data subject is incapable of giving consent (Art. 49(1)(f))', 1, 306, 'active'),
 ('c0000000-0000-0000-0000-1e9a10000000', 'Art.49.1g', 'Public register', 'The transfer is made from a register intended to provide information to the public and open to consultation (Art. 49(1)(g))', 1, 307, 'active')
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "gdpr_legal_bases" — generated from sql/catalog-i18n/gdpr_legal_bases.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('Art.6', NULL, 'Art. 6 Abs. 1 – Rechtmäßigkeit der Verarbeitung', NULL, 'Die Verarbeitung ist nur rechtmäßig, wenn und soweit mindestens eine der folgenden Rechtsgrundlagen vorliegt'),
+  ('Art.6.1a', NULL, 'Einwilligung', NULL, 'Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben (Art. 6 Abs. 1 lit. a)'),
+  ('Art.6.1b', NULL, 'Vertragserfüllung', NULL, 'Die Verarbeitung ist für die Erfüllung eines Vertrags, dessen Vertragspartei die betroffene Person ist, oder zur Durchführung vorvertraglicher Maßnahmen auf Anfrage der betroffenen Person erforderlich (Art. 6 Abs. 1 lit. b)'),
+  ('Art.6.1c', NULL, 'Rechtliche Verpflichtung', NULL, 'Die Verarbeitung ist zur Erfüllung einer rechtlichen Verpflichtung erforderlich, der der Verantwortliche unterliegt (Art. 6 Abs. 1 lit. c)'),
+  ('Art.6.1d', NULL, 'Lebenswichtige Interessen', NULL, 'Die Verarbeitung ist erforderlich, um lebenswichtige Interessen der betroffenen Person oder einer anderen natürlichen Person zu schützen (Art. 6 Abs. 1 lit. d)'),
+  ('Art.6.1e', NULL, 'Öffentliches Interesse', NULL, 'Die Verarbeitung ist für die Wahrnehmung einer Aufgabe erforderlich, die im öffentlichen Interesse liegt oder in Ausübung öffentlicher Gewalt erfolgt, die dem Verantwortlichen übertragen wurde (Art. 6 Abs. 1 lit. e)'),
+  ('Art.6.1f', NULL, 'Berechtigte Interessen', NULL, 'Die Verarbeitung ist zur Wahrung der berechtigten Interessen des Verantwortlichen oder eines Dritten erforderlich, sofern nicht die Interessen oder Grundrechte der betroffenen Person überwiegen (Art. 6 Abs. 1 lit. f)'),
+  ('Art.9', NULL, 'Art. 9 Abs. 2 – Verarbeitung besonderer Kategorien', NULL, 'Ausnahmen vom Verbot der Verarbeitung besonderer Kategorien personenbezogener Daten (Art. 9 Abs. 1)'),
+  ('Art.9.2a', NULL, 'Ausdrückliche Einwilligung', NULL, 'Die betroffene Person hat in die Verarbeitung für einen oder mehrere festgelegte Zwecke ausdrücklich eingewilligt (Art. 9 Abs. 2 lit. a)'),
+  ('Art.9.2b', NULL, 'Arbeitsrecht und Recht der sozialen Sicherheit', NULL, 'Die Verarbeitung ist erforderlich, um Pflichten aus dem Arbeitsrecht und dem Recht der sozialen Sicherheit und des Sozialschutzes nachzukommen (Art. 9 Abs. 2 lit. b)'),
+  ('Art.9.2c', NULL, 'Lebenswichtige Interessen (Einwilligungsunfähigkeit)', NULL, 'Die Verarbeitung ist zum Schutz lebenswichtiger Interessen der betroffenen Person oder einer anderen Person erforderlich, wenn die betroffene Person aus körperlichen oder rechtlichen Gründen außerstande ist, ihre Einwilligung zu geben (Art. 9 Abs. 2 lit. c)'),
+  ('Art.9.2d', NULL, 'Organisationen ohne Gewinnerzielungsabsicht', NULL, 'Die Verarbeitung erfolgt durch eine Stiftung, Vereinigung oder sonstige Organisation ohne Gewinnerzielungsabsicht mit politischer, weltanschaulicher, religiöser oder gewerkschaftlicher Ausrichtung und bezieht sich ausschließlich auf Mitglieder oder ehemalige Mitglieder (Art. 9 Abs. 2 lit. d)'),
+  ('Art.9.2e', NULL, 'Offensichtlich öffentlich gemachte Daten', NULL, 'Die Verarbeitung bezieht sich auf personenbezogene Daten, die die betroffene Person offensichtlich öffentlich gemacht hat (Art. 9 Abs. 2 lit. e)'),
+  ('Art.9.2f', NULL, 'Rechtsansprüche', NULL, 'Die Verarbeitung ist zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen oder bei Handlungen der Gerichte im Rahmen ihrer justiziellen Tätigkeit erforderlich (Art. 9 Abs. 2 lit. f)'),
+  ('Art.9.2g', NULL, 'Erhebliches öffentliches Interesse', NULL, 'Die Verarbeitung ist auf Grundlage des Unionsrechts oder des Rechts eines Mitgliedstaats aus Gründen eines erheblichen öffentlichen Interesses erforderlich (Art. 9 Abs. 2 lit. g)'),
+  ('Art.9.2h', NULL, 'Gesundheits- und Sozialbereich', NULL, 'Die Verarbeitung ist für Zwecke der Gesundheitsvorsorge oder der Arbeitsmedizin, für die medizinische Diagnostik, die Versorgung oder Behandlung im Gesundheits- oder Sozialbereich oder für die Verwaltung von Systemen und Diensten im Gesundheits- oder Sozialbereich erforderlich (Art. 9 Abs. 2 lit. h)'),
+  ('Art.9.2i', NULL, 'Öffentliche Gesundheit', NULL, 'Die Verarbeitung ist aus Gründen des öffentlichen Interesses im Bereich der öffentlichen Gesundheit erforderlich, etwa zum Schutz vor schwerwiegenden grenzüberschreitenden Gesundheitsgefahren oder zur Gewährleistung hoher Qualitäts- und Sicherheitsstandards bei der Gesundheitsversorgung und bei Arzneimitteln (Art. 9 Abs. 2 lit. i)'),
+  ('Art.9.2j', NULL, 'Archivzwecke und Forschung', NULL, 'Die Verarbeitung ist für im öffentlichen Interesse liegende Archivzwecke, für wissenschaftliche oder historische Forschungszwecke oder für statistische Zwecke erforderlich (Art. 9 Abs. 2 lit. j)'),
+  ('Art.49', NULL, 'Art. 49 – Ausnahmen für bestimmte Fälle', NULL, 'Ausnahmen für die Übermittlung personenbezogener Daten an Drittländer oder internationale Organisationen, wenn weder ein Angemessenheitsbeschluss noch geeignete Garantien vorliegen'),
+  ('Art.49.1a', NULL, 'Ausdrückliche Einwilligung in die Übermittlung', NULL, 'Die betroffene Person hat in die vorgeschlagene Übermittlung ausdrücklich eingewilligt, nachdem sie über die möglichen Risiken unterrichtet wurde (Art. 49 Abs. 1 lit. a)'),
+  ('Art.49.1b', NULL, 'Vertragserfüllung als Grundlage der Übermittlung', NULL, 'Die Übermittlung ist für die Erfüllung eines Vertrags zwischen der betroffenen Person und dem Verantwortlichen oder zur Durchführung vorvertraglicher Maßnahmen auf Antrag der betroffenen Person erforderlich (Art. 49 Abs. 1 lit. b)'),
+  ('Art.49.1c', NULL, 'Vertrag im Interesse der betroffenen Person', NULL, 'Die Übermittlung ist zum Abschluss oder zur Erfüllung eines im Interesse der betroffenen Person zwischen dem Verantwortlichen und einer anderen Person geschlossenen Vertrags erforderlich (Art. 49 Abs. 1 lit. c)'),
+  ('Art.49.1d', NULL, 'Öffentliches Interesse als Grundlage der Übermittlung', NULL, 'Die Übermittlung ist aus wichtigen Gründen des öffentlichen Interesses notwendig (Art. 49 Abs. 1 lit. d)'),
+  ('Art.49.1e', NULL, 'Rechtsansprüche als Grundlage der Übermittlung', NULL, 'Die Übermittlung ist zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen erforderlich (Art. 49 Abs. 1 lit. e)'),
+  ('Art.49.1f', NULL, 'Lebenswichtige Interessen als Grundlage der Übermittlung', NULL, 'Die Übermittlung ist zum Schutz lebenswichtiger Interessen der betroffenen Person oder anderer Personen erforderlich, wenn die betroffene Person außerstande ist, ihre Einwilligung zu geben (Art. 49 Abs. 1 lit. f)'),
+  ('Art.49.1g', NULL, 'Öffentliches Register', NULL, 'Die Übermittlung erfolgt aus einem Register, das zur Information der Öffentlichkeit bestimmt ist und zur Einsichtnahme offensteht (Art. 49 Abs. 1 lit. g)')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'gdpr_legal_bases'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

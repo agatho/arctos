@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { enumLabel } from "@/lib/enum-label";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -60,11 +61,35 @@ function PropagationInner() {
   const [targetOrgId, setTargetOrgId] = useState("");
   const [relType, setRelType] = useState<OrgRelationshipType>("shared_it");
   const [strength, setStrength] = useState(50);
+  const [saveFailed, setSaveFailed] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // Organisations the caller can see: the choices for the target, and the
+  // names for the table, which used to show the first eight characters of
+  // the ids. The list is an admin route; for everyone else it stays empty,
+  // the dialog falls back to the id field and the table to the id.
+  const { data: organizations = [] } = useQuery<
+    Array<{ id: string; name: string }>
+  >({
+    queryKey: ["organizations", "list"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/organizations?limit=100");
+      if (!res.ok) return [];
+      const json = (await res.json()) as {
+        data?: Array<{ id: string; name: string }>;
+      };
+      return json.data ?? [];
+    },
+  });
+  const orgName = useCallback(
+    (id: string) =>
+      organizations.find((o) => o.id === id)?.name ?? `${id.slice(0, 8)}...`,
+    [organizations],
+  );
+
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const {
     data: relationships = [],
     isPending: loading,
@@ -87,11 +112,13 @@ function PropagationInner() {
 
   const createRelationship = useCallback(async () => {
     if (!targetOrgId) return;
+    setSaveFailed(false);
+    // The source is the current organisation; the route takes it from the
+    // session.
     const res = await fetch("/api/v1/erm/propagation/relationships", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sourceOrgId: "current", // Will be set server-side
         targetOrgId,
         relationshipType: relType,
         strength,
@@ -99,7 +126,10 @@ function PropagationInner() {
     });
     if (res.ok) {
       setDialogOpen(false);
+      setTargetOrgId("");
       void fetchRelationships();
+    } else {
+      setSaveFailed(true);
     }
   }, [targetOrgId, relType, strength, fetchRelationships]);
 
@@ -149,11 +179,26 @@ function PropagationInner() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label>{t("targetOrg")}</Label>
-                  <Input
-                    value={targetOrgId}
-                    onChange={(e) => setTargetOrgId(e.target.value)}
-                    placeholder={t("orgIdPlaceholder")}
-                  />
+                  {organizations.length > 0 ? (
+                    <Select value={targetOrgId} onValueChange={setTargetOrgId}>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t("selectOrg")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {organizations.map((o) => (
+                          <SelectItem key={o.id} value={o.id}>
+                            {o.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      value={targetOrgId}
+                      onChange={(e) => setTargetOrgId(e.target.value.trim())}
+                      placeholder={t("orgIdPlaceholder")}
+                    />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>{t("relationshipType")}</Label>
@@ -186,7 +231,14 @@ function PropagationInner() {
                     className="w-full"
                   />
                 </div>
-                <Button onClick={createRelationship}>{t("save")}</Button>
+                {saveFailed && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {t("saveFailed")}
+                  </p>
+                )}
+                <Button onClick={createRelationship} disabled={!targetOrgId}>
+                  {t("save")}
+                </Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -220,10 +272,12 @@ function PropagationInner() {
                 <tbody>
                   {relationships.map((rel) => (
                     <tr key={rel.id} className="border-b">
-                      <td className="p-3">{rel.sourceOrgId.slice(0, 8)}...</td>
-                      <td className="p-3">{rel.targetOrgId.slice(0, 8)}...</td>
+                      <td className="p-3">{orgName(rel.sourceOrgId)}</td>
+                      <td className="p-3">{orgName(rel.targetOrgId)}</td>
                       <td className="p-3">
-                        <Badge variant="outline">{rel.relationshipType}</Badge>
+                        <Badge variant="outline">
+                          {enumLabel(t, "relTypes", rel.relationshipType)}
+                        </Badge>
                       </td>
                       <td className="p-3 text-right">
                         <Badge
@@ -297,7 +351,7 @@ function PropagationInner() {
                       {entry.orgId.slice(0, 8)}...
                     </span>
                     <Badge variant="outline" className="ml-2">
-                      {entry.via}
+                      {enumLabel(t, "relTypes", entry.via)}
                     </Badge>
                   </div>
                   <Badge variant="destructive">

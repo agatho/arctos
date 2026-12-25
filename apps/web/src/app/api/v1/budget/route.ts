@@ -14,7 +14,9 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // POST /api/v1/budget — Create budget (hierarchical)
 export const POST = withErrorHandler(async function POST(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "auditor");
+  // [OP-513] not the auditor: the third line reviews, it does not author
+  // the records it audits (role matrix: "read-only cross-module")
+  const ctx = await withAuth("admin", "risk_manager");
   if (ctx instanceof Response) return ctx;
 
   const body = createBudgetSchema.safeParse(await req.json());

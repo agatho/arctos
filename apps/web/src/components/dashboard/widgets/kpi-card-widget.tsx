@@ -53,8 +53,8 @@ function parseKPIData(data: unknown): KPIData {
 }
 
 export function KPICardWidget({ data, config, isLoading, error }: WidgetProps) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Das Gebietsschema stand fest auf
-  // `de-DE`: der englische Leser sah „1.234,5" statt „1,234.5".
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The locale was hard-coded to
+  // `de-DE`: the English reader saw "1.234,5" instead of "1,234.5".
   const locale = useLocale();
   if (isLoading) {
     return (

@@ -7,11 +7,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { chainable, makeMockDb, type MockDb } from "../helpers/mock-db";
 
-// [N-2 · Welle 6a] Die Attrappen hatten eine dritte `select`-Antwort
-// („budget lines"). Die zugehoerige Abfrage im Job las ihr Ergebnis nie —
-// eine Datenbankrunde je Budget und Lauf fuer nichts. Sie ist entfernt, und
-// mit ihr die Antwort hier. Die ERWARTUNGEN sind unveraendert: derselbe
-// Aufbau, dasselbe Ergebnis, eine Abfrage weniger.
+// [N-2 · Wave 6a] The mocks had a third `select` response
+// ("budget lines"). The matching query in the job never read its result —
+// one database round trip per budget and run for nothing. It has been
+// removed, and with it the response here. The EXPECTATIONS are unchanged: the
+// same setup, the same result, one query fewer.
 
 let mockDb: MockDb;
 

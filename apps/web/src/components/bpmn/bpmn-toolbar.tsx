@@ -1,10 +1,13 @@
 "use client";
 
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmn.toolbar` now.
+
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-12] lucide-react exports an icon
 // literally called `Image`; jsx-a11y's alt-text rule treats every <Image> as
 // an <img> and demanded an alt prop on a decorative SVG icon. Aliased so the
 // rule stays on for real images.
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Save,
   Download,
@@ -75,30 +78,29 @@ export function BpmnToolbar({
   canUndo = false,
   canRedo = false,
 }: BpmnToolbarProps) {
+  const t = useTranslations("bpmn.toolbar");
   // Show "Saved" indicator for 2 seconds after save completes
   //
-  // [Welle 7b · OP-080, Gestalt D] Hier stand ein Effekt, der den UEBERGANG
-  // `saving` wahr → falsch erkannte und `setShowSaved(true)` synchron im
-  // Effektrumpf rief (`react-hooks/set-state-in-effect`). Weder ein Abruf noch
-  // ein Formular-Reset; `@tanstack/react-query` ist hier keine Antwort.
+  // [Wave 7b · OP-080, shape D] An effect used to detect the TRANSITION
+  // `saving` true → false and called `setShowSaved(true)` synchronously in the
+  // effect body (`react-hooks/set-state-in-effect`). Neither a fetch nor a
+  // form reset; `@tanstack/react-query` is not the answer here.
   //
-  // Die Antwort ist die, die React selbst fuer „Zustand anpassen, wenn sich
-  // eine Eigenschaft geaendert hat" gibt: die Anpassung gehoert ins RENDERN,
-  // nicht in einen Effekt. React merkt die Zustandsaenderung waehrend des
-  // Renderns, verwirft die begonnene Ausgabe und rendert unmittelbar erneut —
-  // ohne den Bildschirm dazwischen anzufassen und ohne eine zweite
-  // Festschreibung.
+  // The answer is the one React itself gives for "adjust state when a prop
+  // has changed": the adjustment belongs in RENDER, not in an effect. React
+  // notices the state change during render, discards the output it started
+  // and re-renders immediately — without touching the screen in between and
+  // without a second commit.
   //
-  // Der alte Rumpf hatte ausserdem eine stille Eigenheit: `setPrevSaving`
-  // stand NUR im „else"-Zweig, also blieb `prevSaving` nach dem ersten
-  // Speichern fuer immer wahr. Sichtbar wurde das nicht — die Bedingung ergab
-  // zufaellig weiter das Richtige —, aber der Merker log ueber seinen eigenen
-  // Namen. Jetzt wird er in jedem Uebergang nachgezogen.
+  // The old body also had a silent quirk: `setPrevSaving` was ONLY in the
+  // "else" branch, so `prevSaving` stayed true forever after the first save.
+  // It was not visible — the condition happened to keep producing the right
+  // result — but the flag lied about its own name. It is now updated on every
+  // transition.
   //
-  // `savedNonce` ist noetig, damit zwei Speichervorgaenge kurz hintereinander
-  // die zwei Sekunden neu beginnen: `showSaved` ist dann schon wahr, aendert
-  // sich also nicht, und der Zeitgeber-Effekt liefe ohne diesen Zaehler nicht
-  // erneut an.
+  // `savedNonce` is needed so that two saves in quick succession restart the
+  // two seconds: `showSaved` is already true then, so it does not change, and
+  // without this counter the timer effect would not run again.
   const [showSaved, setShowSaved] = useState(false);
   const [prevSaving, setPrevSaving] = useState(saving);
   const [savedNonce, setSavedNonce] = useState(0);
@@ -117,7 +119,7 @@ export function BpmnToolbar({
     return () => clearTimeout(timer);
   }, [showSaved, savedNonce]);
 
-  const saveLabel = saving ? "Saving..." : showSaved ? "Saved" : "Save";
+  const saveLabel = saving ? t("saving") : showSaved ? t("saved") : t("save");
 
   const SaveIcon = saving ? Loader2 : showSaved ? Check : Save;
 
@@ -146,7 +148,7 @@ export function BpmnToolbar({
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm">
               <Download size={14} />
-              Export
+              {t("export")}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -174,7 +176,7 @@ export function BpmnToolbar({
               size="sm"
               onClick={onUndo}
               disabled={!canUndo}
-              title="Undo"
+              title={t("undo")}
             >
               <Undo2 size={14} />
             </Button>
@@ -183,7 +185,7 @@ export function BpmnToolbar({
               size="sm"
               onClick={onRedo}
               disabled={!canRedo}
-              title="Redo"
+              title={t("redo")}
             >
               <Redo2 size={14} />
             </Button>
@@ -196,12 +198,14 @@ export function BpmnToolbar({
         <span className="text-gray-500">v{version}</span>
 
         {hasChanges && !readOnly && (
-          <span className="text-orange-600 font-medium">Unsaved changes</span>
+          <span className="text-orange-600 font-medium">
+            {t("unsavedChanges")}
+          </span>
         )}
 
         {readOnly && (
           <span className="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded text-xs font-medium">
-            Read Only
+            {t("readOnly")}
           </span>
         )}
       </div>

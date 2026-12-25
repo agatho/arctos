@@ -63,3 +63,25 @@ describe("mail body catalogue (OP-224)", () => {
     expect(MAIL_BODY_KEYS.length).toBeGreaterThan(0);
   });
 });
+
+describe("mail body catalogue placeholders (OP-428)", () => {
+  it("uses the same placeholders in both languages for every key", async () => {
+    const de = (await import("../src/messages/de")).messages as Record<
+      string,
+      { title: string; message: string }
+    >;
+    const en = (await import("../src/messages/en")).messages as Record<
+      string,
+      { title: string; message: string }
+    >;
+    const names = (s: string) =>
+      [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const key of Object.keys(de)) {
+      for (const part of ["title", "message"] as const) {
+        expect(names(en[key]![part]), `${key}.${part}`).toEqual(
+          names(de[key]![part]),
+        );
+      }
+    }
+  });
+});

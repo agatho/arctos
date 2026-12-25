@@ -1,8 +1,8 @@
 // TPRM Overhaul: AI prompt builders for vendor classification + DD-question drafting.
 //
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Beide Builder interpolierten
-// `JSON.stringify(args)` roh — inklusive Lieferantenbeschreibung und
-// -leistungen, beides freier Nutzertext. Jetzt Datenumschlag.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Both builders interpolated
+// `JSON.stringify(args)` raw — including the vendor description and
+// services, both free user text. Now a data envelope.
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 

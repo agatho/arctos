@@ -16,6 +16,7 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import type { WbStatistics } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 export default function WbStatisticsPage() {
   return (
@@ -25,29 +26,12 @@ export default function WbStatisticsPage() {
   );
 }
 
-const CATEGORY_LABELS: Record<string, { de: string; en: string }> = {
-  fraud: { de: "Betrug", en: "Fraud" },
-  corruption: { de: "Korruption", en: "Corruption" },
-  discrimination: { de: "Diskriminierung", en: "Discrimination" },
-  privacy: { de: "Datenschutz", en: "Privacy" },
-  environmental: { de: "Umwelt", en: "Environmental" },
-  health_safety: { de: "Arbeitsschutz", en: "Health & Safety" },
-  other: { de: "Sonstiges", en: "Other" },
-};
-
-const RESOLUTION_LABELS: Record<string, { de: string; en: string }> = {
-  substantiated: { de: "Begruendet", en: "Substantiated" },
-  unsubstantiated: { de: "Unbegruendet", en: "Unsubstantiated" },
-  inconclusive: { de: "Unklar", en: "Inconclusive" },
-  referred: { de: "Weitergeleitet", en: "Referred" },
-};
-
 function StatisticsInner() {
   const t = useTranslations("whistleblowing");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` (die Seite zeigt dann „keine Statistik").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // (the page then shows "no statistics").
   const {
     data = null,
     isPending: loading,
@@ -150,7 +134,7 @@ function StatisticsInner() {
             {Object.entries(data.byCategory).map(([cat, cnt]) => (
               <div key={cat} className="flex items-center gap-3">
                 <span className="text-sm text-gray-600 w-28 truncate">
-                  {CATEGORY_LABELS[cat]?.de ?? cat}
+                  {enumLabel(t, "cat", cat)}
                 </span>
                 <div className="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden">
                   <div
@@ -201,7 +185,7 @@ function StatisticsInner() {
             {Object.entries(data.byResolution).map(([res, cnt]) => (
               <div key={res} className="flex items-center gap-3">
                 <span className="text-sm text-gray-600 w-28 truncate">
-                  {RESOLUTION_LABELS[res]?.de ?? res}
+                  {enumLabel(t, "res", res)}
                 </span>
                 <div className="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden">
                   <div
@@ -236,7 +220,7 @@ function StatisticsInner() {
               return (
                 <div key={status} className="flex items-center gap-3">
                   <span className="text-sm text-gray-600 w-28 truncate">
-                    {t(`status.${status}`)}
+                    {enumLabel(t, "status", status)}
                   </span>
                   <div className="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden">
                     <div

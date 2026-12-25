@@ -1,16 +1,16 @@
-// [ARCTOS-FULL-2026-08-31 · OP-096] Gueltigkeit des IdP-Zertifikats.
+// [ARCTOS-FULL-2026-08-31 · OP-096] Validity of the IdP certificate.
 //
-// Befund (WP3 §5.3): "Die Signaturpruefung ist jetzt korrekt, prueft aber
-// weder Ablauf noch Kette des konfigurierten IdP-Zertifikats — ein
-// abgelaufenes Zertifikat verifiziert weiterhin."
+// Finding (WP3 §5.3): "The signature check is now correct, but checks
+// neither the expiry nor the chain of the configured IdP certificate — an
+// expired certificate still verifies."
 //
-// Der erste Test unten ist die Reproduktion: eine Response, die mit einem
-// LAENGST abgelaufenen Zertifikat korrekt signiert ist. Vor dem Fix ging sie
-// durch (`verifySamlResponse` hat das Zertifikat nur geparst); jetzt wird sie
-// abgelehnt, und die Meldung nennt das Ablaufdatum.
+// The first test below is the reproduction: a response correctly signed with
+// a LONG expired certificate. Before the fix it went through
+// (`verifySamlResponse` only parsed the certificate); now it is rejected, and
+// the message names the expiry date.
 //
-// Statt ein abgelaufenes Zertifikat einzuchecken, wird die UHR injiziert
-// (`verifySamlResponse(..., { now })`). Begruendung siehe unten.
+// Instead of checking in an expired certificate, the CLOCK is injected
+// (`verifySamlResponse(..., { now })`). Reasoning see below.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -23,16 +23,16 @@ import {
 } from "../src/saml/response-validator";
 
 /**
- * Ein einziges, langlebiges Schluesselpaar — das eingecheckte Testzertifikat
- * aus `fixtures/`. Der Ablauf wird nicht ueber die Datei erzeugt, sondern
- * ueber die Uhr: `verifySamlResponse(..., { now })`.
+ * A single, long-lived key pair — the checked-in test certificate from
+ * `fixtures/`. The expiry is not produced via the file but via the clock:
+ * `verifySamlResponse(..., { now })`.
  *
- * Warum nicht ein abgelaufenes Fixture einchecken? Weil es genau einmal das
- * Richtige pruefen wuerde. Ein Fixture mit fester Gueltigkeit altert; das
- * "gueltige" Gegenstueck laeuft irgendwann ebenfalls ab, der Test wird rot,
- * und der naechste Leser verlaengert das Zertifikat statt den Befund zu
- * verstehen. Die Uhr zu injizieren macht beide Richtungen dauerhaft pruefbar
- * und kostet in der Produktion nichts: der Parameter hat einen Default.
+ * Why not check in an expired fixture? Because it would test the right thing
+ * exactly once. A fixture with a fixed validity ages; the "valid"
+ * counterpart eventually expires as well, the test goes red, and the next
+ * reader extends the certificate instead of understanding the finding.
+ * Injecting the clock keeps both directions testable for good and costs
+ * nothing in production: the parameter has a default.
  */
 const KEY = readFileSync(join(__dirname, "fixtures/idp-test-key.pem"), "utf8");
 const CERT = readFileSync(
@@ -66,7 +66,7 @@ function unsignedResponse(): string {
   );
 }
 
-/** Signiert die Assertion echt — dieselbe Mechanik wie saml-signature.test.ts. */
+/** Signs the assertion for real — the same mechanics as saml-signature.test.ts. */
 function sign(xml: string, key: string, cert: string): string {
   const sig = new SignedXml({
     privateKey: key,
@@ -88,46 +88,47 @@ function sign(xml: string, key: string, cert: string): string {
   return sig.getSignedXml();
 }
 
-// Die Gueltigkeit des eingecheckten Testzertifikats — daraus werden die
-// Zeitpunkte "davor", "mittendrin", "kurz vor Schluss" und "danach" abgeleitet.
+// The validity of the checked-in test certificate — the points in time
+// "before", "in the middle", "shortly before the end" and "after" are derived
+// from it.
 const INFO = inspectIdpCertificate(CERT);
 const DAY = 24 * 60 * 60 * 1000;
-const NACH_ABLAUF = new Date(INFO.validTo.getTime() + 30 * DAY);
-const VOR_BEGINN = new Date(INFO.validFrom.getTime() - 30 * DAY);
-const MITTENDRIN = new Date(
+const AFTER_EXPIRY = new Date(INFO.validTo.getTime() + 30 * DAY);
+const BEFORE_START = new Date(INFO.validFrom.getTime() - 30 * DAY);
+const MIDWAY = new Date(
   (INFO.validFrom.getTime() + INFO.validTo.getTime()) / 2,
 );
-const KURZ_VOR_SCHLUSS = new Date(INFO.validTo.getTime() - 5 * DAY);
+const SHORTLY_BEFORE_END = new Date(INFO.validTo.getTime() - 5 * DAY);
 
-describe("OP-096 — Ablauf des IdP-Zertifikats", () => {
-  it("REPRODUKTION: korrekt signierte Response, Zertifikat abgelaufen -> abgelehnt", () => {
+describe("OP-096 — expiry of the IdP certificate", () => {
+  it("REPRODUCTION: correctly signed response, certificate expired -> rejected", () => {
     const signed = sign(unsignedResponse(), KEY, CERT);
 
-    // Kontrolle: die Signatur ist echt und traegt zum Zeitpunkt der
-    // Gueltigkeit. Genau daran lag der Befund — die Signaturpruefung war
-    // korrekt, und weil sonst nichts geprueft wurde, verifizierte sie auch
-    // Jahre nach dem Ablauf des Zertifikats.
+    // Control: the signature is genuine and holds at a point in time within
+    // the validity. That is exactly where the finding lay — the signature
+    // check was correct, and because nothing else was checked, it also
+    // verified years after the certificate had expired.
     expect(() =>
-      verifySamlResponse(signed, CERT, { now: MITTENDRIN }),
+      verifySamlResponse(signed, CERT, { now: MIDWAY }),
     ).not.toThrow();
 
     expect(() =>
-      verifySamlResponse(signed, CERT, { now: NACH_ABLAUF }),
+      verifySamlResponse(signed, CERT, { now: AFTER_EXPIRY }),
     ).toThrow(/expired on/i);
   });
 
-  it("Zertifikat noch nicht gueltig -> abgelehnt", () => {
+  it("certificate not yet valid -> rejected", () => {
     const signed = sign(unsignedResponse(), KEY, CERT);
-    expect(() => verifySamlResponse(signed, CERT, { now: VOR_BEGINN })).toThrow(
-      /not valid before/i,
-    );
+    expect(() =>
+      verifySamlResponse(signed, CERT, { now: BEFORE_START }),
+    ).toThrow(/not valid before/i);
   });
 
-  it("die Meldung nennt das Ablaufdatum — sonst wird aus dem Ausfall ein Ticketverlauf", () => {
+  it("the message names the expiry date — otherwise the outage turns into a ticket thread", () => {
     const signed = sign(unsignedResponse(), KEY, CERT);
     let message = "";
     try {
-      verifySamlResponse(signed, CERT, { now: NACH_ABLAUF });
+      verifySamlResponse(signed, CERT, { now: AFTER_EXPIRY });
     } catch (err) {
       message = err instanceof Error ? err.message : String(err);
     }
@@ -135,37 +136,37 @@ describe("OP-096 — Ablauf des IdP-Zertifikats", () => {
     expect(message).toContain("sso_config.saml_certificate");
   });
 
-  it("Vorwarnfenster meldet, blockiert aber nicht", () => {
-    const info = inspectIdpCertificate(CERT, KURZ_VOR_SCHLUSS);
+  it("the early-warning window reports but does not block", () => {
+    const info = inspectIdpCertificate(CERT, SHORTLY_BEFORE_END);
     expect(info.expired).toBe(false);
     expect(info.expiresSoon).toBe(true);
     expect(info.daysUntilExpiry).toBeLessThanOrEqual(5);
 
     const signed = sign(unsignedResponse(), KEY, CERT);
     expect(() =>
-      verifySamlResponse(signed, CERT, { now: KURZ_VOR_SCHLUSS }),
+      verifySamlResponse(signed, CERT, { now: SHORTLY_BEFORE_END }),
     ).not.toThrow();
   });
 
-  it("mitten in der Gueltigkeit ist expiresSoon falsch — die Warnung ist keine Dauerwarnung", () => {
-    const info = inspectIdpCertificate(CERT, MITTENDRIN);
+  it("midway through the validity expiresSoon is false — the warning is not a permanent warning", () => {
+    const info = inspectIdpCertificate(CERT, MIDWAY);
     expect(info.expiresSoon).toBe(false);
     expect(info.expired).toBe(false);
     expect(info.notYetValid).toBe(false);
   });
 });
 
-describe("OP-096 — Ausleseform", () => {
-  it("liest Betreff, Aussteller und Gueltigkeit aus dem Testzertifikat", () => {
+describe("OP-096 — inspection result", () => {
+  it("reads subject, issuer and validity from the test certificate", () => {
     expect(INFO.subject).toContain("arctos-test-idp");
     expect(INFO.selfSigned).toBe(true);
     expect(INFO.certificateCount).toBe(1);
     expect(INFO.validTo.getTime()).toBeGreaterThan(INFO.validFrom.getTime());
-    expect(() => assertIdpCertificateUsable(CERT, MITTENDRIN)).not.toThrow();
+    expect(() => assertIdpCertificateUsable(CERT, MIDWAY)).not.toThrow();
   });
 
-  it("ein Feld ohne Zertifikat wird abgelehnt statt als 'nicht abgelaufen' durchgewinkt", () => {
-    expect(() => inspectIdpCertificate("kein zertifikat")).toThrow(
+  it("a field without a certificate is rejected instead of waved through as 'not expired'", () => {
+    expect(() => inspectIdpCertificate("no certificate")).toThrow(
       /not a valid X.509 certificate/i,
     );
   });

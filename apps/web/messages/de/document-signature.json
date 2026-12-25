@@ -85,5 +85,31 @@
     "title": "Meine ausstehenden Signaturen",
     "empty": "Keine ausstehenden Signaturen",
     "waitingForTurn": "Wartet auf vorherige Signer"
+  },
+  "entityLinks": {
+    "add": "Datensatz verknüpfen",
+    "dialogTitle": "Dokument mit einem Datensatz verknüpfen",
+    "auditorHint": "Als Auditor können Sie Dokumente nur mit Audit-Datensätzen verknüpfen.",
+    "entityType": "Datensatztyp",
+    "search": "Datensätze suchen",
+    "searchPlaceholder": "Titel oder Datensatz-ID",
+    "record": "Gefundene Datensätze",
+    "searching": "Suche läuft …",
+    "noResults": "Keine passenden Datensätze.",
+    "targetsFailed": "Die Datensätze konnten nicht geladen werden.",
+    "inAudit": "Im Audit: {title}",
+    "recordUnavailable": "Datensatz nicht verfügbar",
+    "description": "Beschreibung (optional)",
+    "save": "Verknüpfen",
+    "cancel": "Abbrechen",
+    "remove": "Verknüpfung entfernen",
+    "failed": "Die Verknüpfung konnte nicht gespeichert werden.",
+    "removeFailed": "Die Verknüpfung konnte nicht entfernt werden.",
+    "types": {
+      "audit_checklist": "Audit-Checkliste",
+      "audit_evidence": "Audit-Nachweis",
+      "bia_assessment": "Business-Impact-Analyse",
+      "bcp": "Notfallplan"
+    }
   }
 }

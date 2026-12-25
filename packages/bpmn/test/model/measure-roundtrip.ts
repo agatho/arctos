@@ -29,10 +29,10 @@ function mark(ok: boolean): string {
 }
 
 function escapeCell(value: string): string {
-  // [OP-257] Der Backslash muss ZUERST verdoppelt werden: sonst wird aus der
-  // Eingabe `\|` die Ausgabe `\\|`, und das ist in Markdown ein escapter
-  // Backslash gefolgt von einem unescapten Trennzeichen — die Zelle bricht
-  // auf. Zeilenumbrueche werden mit CR erfasst, nicht nur mit LF.
+  // [OP-257] The backslash must be doubled FIRST: otherwise the input `\|`
+  // becomes the output `\\|`, and in Markdown that is an escaped backslash
+  // followed by an unescaped separator — the cell breaks apart. Line breaks
+  // are caught with CR, not only with LF.
   return value
     .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")

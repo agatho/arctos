@@ -161,6 +161,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
             riskId: row.id,
             riskTitle: body.data.title,
             assignedBy: ctx.userId,
+            // [OP-448] Resolved in the reader's language (app and mail).
+            bodyKey: "risk_owner_assigned",
+            bodyParams: {
+              riskTitle: body.data.title,
+              description: body.data.description ?? "",
+            },
           },
           createdBy: ctx.userId,
         });

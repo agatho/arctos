@@ -31,6 +31,9 @@ import {
 import { useAllModuleConfigs } from "@/hooks/use-module-config";
 import { ModuleIcon } from "@/components/module/module-icon";
 import type { ModuleConfig, ModuleKey, ModuleUiStatus } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ── Status badge config ──────────────────────────────────────────────
 
@@ -135,9 +138,9 @@ function ModuleCard({
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
-                {/* [Welle 7a · OP-080] `<ModuleIcon>` statt eines
-                Nachschlags im Rumpf, der als JSX-Typ eingesetzt wird — siehe
-                den Kopf von `components/module/module-icon.tsx`. */}
+                {/* [Wave 7a · OP-080] `<ModuleIcon>` instead of a
+                lookup in the body that is used as a JSX type — see
+                the header of `components/module/module-icon.tsx`. */}
                 <ModuleIcon name={mod.icon} size={20} />
               </div>
               <div>
@@ -268,8 +271,9 @@ function ModuleCard({
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function AdminModulesPage() {
+function AdminModulesPageContent() {
   const t = useTranslations();
+  const apiErrorMessage = useApiErrorMessage();
   const locale = useLocale();
   const { data: session } = useSession();
   const { configs, loading, error, refetch } = useAllModuleConfigs();
@@ -309,10 +313,7 @@ export default function AdminModulesPage() {
         },
       );
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       const mod = configs.find((c) => c.moduleKey === moduleKey);
       const name =
@@ -327,8 +328,8 @@ export default function AdminModulesPage() {
       }
 
       refetch();
-    } catch {
-      showToast(t("common.error"), "error");
+    } catch (err) {
+      showToast(apiErrorMessage(err, t("common.error")), "error");
     } finally {
       setToggling(null);
     }
@@ -398,5 +399,14 @@ export default function AdminModulesPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function AdminModulesPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <AdminModulesPageContent />
+    </>
   );
 }

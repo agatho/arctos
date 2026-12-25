@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Card,
   CardContent,
@@ -21,15 +22,9 @@ import {
   CCI_FACTOR_KEYS,
   calculateWeightedCCI,
 } from "@grc/shared";
-
-const FACTOR_LABELS: Record<CCIFactorKey, string> = {
-  task_compliance: "Task Compliance",
-  policy_ack_rate: "Policy Acknowledgment Rate",
-  training_completion: "Training Completion",
-  incident_response_time: "Incident Response Time",
-  audit_finding_closure: "Audit Finding Closure",
-  self_assessment_participation: "Self-Assessment Participation",
-};
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const SAMPLE_SCORES: Record<CCIFactorKey, number> = {
   task_compliance: 80,
@@ -40,8 +35,9 @@ const SAMPLE_SCORES: Record<CCIFactorKey, number> = {
   self_assessment_participation: 85,
 };
 
-export default function CCIConfigPage() {
+function CCIConfigPageContent() {
   const t = useTranslations("cci");
+  const apiErrorMessage = useApiErrorMessage();
   const [weights, setWeights] = useState<CCIFactorWeights>({
     ...DEFAULT_CCI_WEIGHTS,
   });
@@ -120,15 +116,16 @@ export default function CCIConfigPage() {
         setOriginalWeights({ ...weights });
         setSuccess(true);
       } else {
-        const data = await res.json();
-        setError(data.error ?? t("saveFailed"));
+        setError(
+          apiErrorMessage(await apiErrorFromResponse(res), t("saveFailed")),
+        );
       }
     } catch {
       setError(t("saveFailed"));
     } finally {
       setSaving(false);
     }
-  }, [weights, isValid, t]);
+  }, [weights, isValid, t, apiErrorMessage]);
 
   if (loading) {
     return (
@@ -200,7 +197,7 @@ export default function CCIConfigPage() {
               {CCI_FACTOR_KEYS.map((key) => (
                 <div key={key} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label>{FACTOR_LABELS[key]}</Label>
+                    <Label>{enumLabel(t, "factors", key)}</Label>
                     <span className="text-sm font-medium text-gray-600">
                       {(weights[key] * 100).toFixed(0)}%
                     </span>
@@ -257,7 +254,9 @@ export default function CCIConfigPage() {
                     key={key}
                     className="flex items-center justify-between text-xs"
                   >
-                    <span className="text-gray-600">{FACTOR_LABELS[key]}</span>
+                    <span className="text-gray-600">
+                      {enumLabel(t, "factors", key)}
+                    </span>
                     <span className="font-medium">
                       {SAMPLE_SCORES[key]} x {(weights[key] * 100).toFixed(0)}%
                       = {(SAMPLE_SCORES[key] * weights[key]).toFixed(1)}
@@ -270,5 +269,14 @@ export default function CCIConfigPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function CCIConfigPage() {
+  return (
+    <ModuleGate moduleKey="ics">
+      <CCIConfigPageContent />
+    </ModuleGate>
   );
 }

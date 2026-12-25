@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { ArrowLeft, Loader2, Link2, Plus, History, Search } from "lucide-react";
 import Link from "next/link";
@@ -42,6 +42,9 @@ import { useTabNavigation } from "@/hooks/use-tab-navigation";
 
 interface WorkItemDetail extends WorkItem {
   typeDisplayName?: string;
+  // [OP-496] Joined from work_item_type; the page showed the bare key.
+  displayNameDe?: string | null;
+  displayNameEn?: string | null;
   typeIcon?: string;
   typeColorClass?: string;
   responsibleName?: string;
@@ -136,6 +139,12 @@ const LINK_TYPES = [
 // Details Tab
 // ---------------------------------------------------------------------------
 
+/** The type name in the interface language, else the stored key. */
+function typeNameOf(item: WorkItemDetail, locale: string): string {
+  const localized = locale === "de" ? item.displayNameDe : item.displayNameEn;
+  return item.typeDisplayName ?? localized ?? item.typeKey;
+}
+
 function DetailsTab({
   item,
   t,
@@ -144,9 +153,10 @@ function DetailsTab({
   t: ReturnType<typeof useTranslations>;
 }) {
   const { formatDate } = useDateFormat();
+  const locale = useLocale();
   const fields = [
     { label: t("name"), value: item.name },
-    { label: t("type"), value: item.typeDisplayName ?? item.typeKey },
+    { label: t("type"), value: typeNameOf(item, locale) },
     { label: t("elementId"), value: item.elementId ?? "-" },
     { label: t("description"), value: item.description ?? "-" },
     { label: t("responsible"), value: item.responsibleName ?? "-" },
@@ -373,11 +383,11 @@ function LinksTab({
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state.
   const {
     data: links = [],
     isPending: loading,
@@ -535,10 +545,33 @@ function HistoryTab({
   useEffect(() => {
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/v1/work-items/${itemId}/history`);
+        // [OP-466] There is no `work-items/:id/history` route; the history
+        // is the audit log of the work_item row (admin, auditor and dpo only,
+        // like every audit-log read).
+        const res = await fetch(
+          `/api/v1/audit-log?entityType=work_item&entityId=${encodeURIComponent(itemId)}&limit=50`,
+        );
         if (!res.ok) throw new Error("Failed");
-        const json = (await res.json()) as { data: AuditEntry[] };
-        setEntries(json.data);
+        const json = (await res.json()) as {
+          data: Array<{
+            id: string;
+            action: string;
+            userId: string | null;
+            userName: string | null;
+            createdAt: string;
+            changes: AuditEntry["changes"] | null;
+          }>;
+        };
+        setEntries(
+          json.data.map((r) => ({
+            id: r.id,
+            action: r.action,
+            userId: r.userId ?? "",
+            userName: r.userName ?? undefined,
+            timestamp: r.createdAt,
+            changes: r.changes ?? {},
+          })),
+        );
       } catch {
         // empty
       } finally {
@@ -631,16 +664,16 @@ export default function WorkItemDetailPage() {
 
   const t = useTranslations("workItems");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { openTab } = useTabNavigation();
 
   const [transitioning, setTransitioning] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort ergibt wie
-  // vorher `null` („nicht gefunden"); ein Netzfehler wird nicht mehr
-  // verschluckt, sondern landet im Fehlerzustand der Abfrage — `item` ist
-  // dann ebenfalls `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // ("not found"); a network error is no longer swallowed but ends up in
+  // the query's error state — `item` is then `null` as well.
   const {
     data: item = null,
     isPending: loading,
@@ -675,8 +708,9 @@ export default function WorkItemDetailPage() {
   const handleTransition = async (newStatus: string) => {
     setTransitioning(true);
     try {
+      // [OP-469] The route exports PUT; PATCH answered 405.
       const res = await fetch(`/api/v1/work-items/${itemId}/status`, {
-        method: "PATCH",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -720,8 +754,8 @@ export default function WorkItemDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-3">
-          {/* [OP-245] `<ModuleIcon>` statt eines Nachschlags im Rumpf — dieselbe
-              Aufloesung wie Welle 7a (`module-icon.tsx`) fuer
+          {/* [OP-245] `<ModuleIcon>` instead of a lookup in the body — the same
+              resolution as Wave 7a (`module-icon.tsx`) for
               `react-hooks/static-components`. */}
           {item.typeIcon && (
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
@@ -743,7 +777,7 @@ export default function WorkItemDetailPage() {
             </div>
             <div className="mt-1 flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {item.typeDisplayName ?? item.typeKey}
+                {typeNameOf(item, locale)}
               </Badge>
               <Badge className={`border-0 text-xs ${statusColor(item.status)}`}>
                 {t(`statuses.${item.status as "draft" | "active"}`)}

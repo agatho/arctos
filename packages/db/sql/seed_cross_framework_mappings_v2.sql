@@ -485,8 +485,8 @@ SELECT insert_mapping('INF.7', 'bsi_itgs_bausteine', 'A.7.7', 'iso_27001_2022_an
 SELECT insert_mapping('INF.9', 'bsi_itgs_bausteine', 'A.6.7', 'iso_27001_2022_annex_a', 'equivalent', 85, 'official');
 
 -- OPS layer -> A.8 controls
-SELECT insert_mapping('OPS.1.1.2', 'bsi_itgs_bausteine', 'A.8.8', 'iso_27001_2022_annex_a', 'partial_overlap', 85, 'official');
-SELECT insert_mapping('OPS.1.1.2', 'bsi_itgs_bausteine', 'A.8.32', 'iso_27001_2022_annex_a', 'partial_overlap', 80, 'official');
+SELECT insert_mapping('OPS.1.1.3', 'bsi_itgs_bausteine', 'A.8.8', 'iso_27001_2022_annex_a', 'partial_overlap', 85, 'official');
+SELECT insert_mapping('OPS.1.1.3', 'bsi_itgs_bausteine', 'A.8.32', 'iso_27001_2022_annex_a', 'partial_overlap', 80, 'official');
 SELECT insert_mapping('OPS.2.2', 'bsi_itgs_bausteine', 'A.5.23', 'iso_27001_2022_annex_a', 'partial_overlap', 80, 'official');
 
 -- ============================================================================

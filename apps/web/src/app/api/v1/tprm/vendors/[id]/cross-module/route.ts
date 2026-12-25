@@ -9,8 +9,8 @@ import { withAuth, withReadContext } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform aus der
-// SELECT-Liste benannt statt `any`.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape named from the
+// SELECT list instead of `any`.
 type CrossModuleRow = Record<string, unknown>;
 
 export const GET = withErrorHandler(async function GET(
@@ -35,6 +35,9 @@ export const GET = withErrorHandler(async function GET(
     );
   if (!v) return Response.json({ error: "Vendor not found" }, { status: 404 });
 
+  // [OP-462] Real column names: contract_sla_measurement.sla_id; contract
+  // effective_date, expiration_date, total_value and currency, returned under
+  // the start_date/end_date/value_amount/value_currency names of the response.
   const data = await withReadContext(ctx, async (tx) => {
     const [stats] = (await tx.execute(sql`
       SELECT
@@ -44,7 +47,7 @@ export const GET = withErrorHandler(async function GET(
         (SELECT COUNT(*) FROM lksg_assessment WHERE vendor_id = ${id})::int AS lksg_total,
         (SELECT COUNT(*) FROM vendor_sub_processor WHERE vendor_id = ${id})::int AS sub_processor_count,
         (SELECT COUNT(*) FROM contract_sla_measurement m
-           JOIN contract_sla s ON s.id = m.contract_sla_id
+           JOIN contract_sla s ON s.id = m.sla_id
            JOIN contract c ON c.id = s.contract_id
            WHERE c.vendor_id = ${id} AND m.is_breach = true)::int AS sla_breaches,
         (SELECT COUNT(*) FROM vendor_exit_plan WHERE vendor_id = ${id})::int AS exit_plans,
@@ -52,10 +55,12 @@ export const GET = withErrorHandler(async function GET(
     `)) as unknown as CrossModuleRow[];
 
     const contracts = (await tx.execute(sql`
-      SELECT id, title, status, contract_type, start_date, end_date, value_amount, value_currency
+      SELECT id, title, status, contract_type,
+             effective_date AS start_date, expiration_date AS end_date,
+             total_value AS value_amount, currency AS value_currency
       FROM contract
       WHERE vendor_id = ${id} AND deleted_at IS NULL
-      ORDER BY end_date DESC NULLS LAST
+      ORDER BY expiration_date DESC NULLS LAST
       LIMIT 25
     `)) as unknown as CrossModuleRow[];
 

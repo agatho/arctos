@@ -109,7 +109,7 @@ function filterByModule(nodes: AssetNode[], filter: ModuleFilter): AssetNode[] {
     }));
 }
 
-/** Erste Ebene mit Kindern — der Ausgangszustand des Baums. */
+/** First level with children — the initial state of the tree. */
 function firstLevelIds(nodes: AssetNode[]): Set<string> {
   return new Set(nodes.filter((n) => n.children.length > 0).map((n) => n.id));
 }
@@ -164,7 +164,7 @@ function AssetTreeNode({
           <button
             onClick={() => onToggle(node.id)}
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-gray-200 transition-colors"
-            aria-label={isExpanded ? "Collapse" : "Expand"}
+            aria-label={isExpanded ? t("collapseNode") : t("expandNode")}
           >
             {isExpanded ? (
               <ChevronDown size={14} className="text-gray-500" />
@@ -374,16 +374,16 @@ export default function AssetsPage() {
   const router = useRouter();
   const { openTab } = useTabNavigation();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher einen leeren Baum (Leerzustand).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty tree
+  // (empty state) as before.
   //
-  // Der Abruf hatte bisher auch `expanded` gesetzt (erste Ebene aufgeklappt).
-  // Dieser Zustand ist jetzt `null`, solange der Nutzer nichts angefasst hat,
-  // und wird dann aus dem geladenen Baum ABGELEITET statt in ihn
-  // zurueckgeschrieben; nach dem Anlegen wird er wie vorher auf die erste
-  // Ebene zurueckgesetzt.
+  // The fetch used to set `expanded` as well (first level expanded).
+  // This state is now `null` as long as the user has not touched anything,
+  // and is then DERIVED from the loaded tree instead of being written back
+  // into it; after creating, it is reset to the first level as
+  // before.
   const {
     data: tree = [],
     isPending: loading,
@@ -405,10 +405,10 @@ export default function AssetsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // Register the page tab.
-  // [Welle 7a · OP-080] `t` gehoert in die Abhaengigkeiten: die Beschriftung
-  // IST uebersetzter Text. Ohne sie blieb der Reiter nach einem
-  // Sprachwechsel deutsch. `openTab` gibt seit dieser Welle bei gleichen
-  // Werten `prev` zurueck, der Effekt kann also gefahrlos erneut laufen.
+  // [Wave 7a · OP-080] `t` belongs in the dependencies: the label
+  // IS translated text. Without it the tab stayed German after a
+  // language switch. Since this wave, `openTab` returns `prev` for equal
+  // values, so the effect can safely run again.
   useEffect(() => {
     openTab({
       id: "assets",

@@ -1,29 +1,30 @@
 /**
- * Audit — CIS-IG1-Flow E2E (Overnight-Session Task 4).
+ * Audit — CIS IG1 flow E2E (overnight session task 4).
  *
- * Deckt den in Migration 0290–0293 vertieften Audit-Workflow ab:
- *   1. Audit anlegen (mit Scope-Feldern)
- *   2. Checkliste aus CIS Controls v8 IG1 generieren
- *   3. Ein Item bewerten mit:
+ * Covers the audit workflow deepened in migrations 0290–0293:
+ *   1. Create an audit (with scope fields)
+ *   2. Generate a checklist from CIS Controls v8 IG1
+ *   3. Evaluate one item with:
  *        - result = major_nonconformity
- *        - methodEntries = [Interview, Dokumentenprüfung, Sampling]
- *        - Risiko-Rating + Korrekturmaßnahme + Frist
- *   4. Bestätigen dass methodEntries persistiert sind
- *   5. Verifizieren dass der Result-Enum den neuen ISO-Wert akzeptiert
+ *        - methodEntries = [interview, document review, sampling]
+ *        - risk rating + corrective action + deadline
+ *   4. Confirm that methodEntries are persisted
+ *   5. Verify that the result enum accepts the new ISO value
  *
- * Dies wäre bei jeder Regression der neuen Finding-Klassifikation sofort
- * rot. Läuft nur im platform-smoke-Projekt, nicht im minimalen CI-Smoke.
+ * This would go red immediately on any regression of the new finding
+ * classification. Runs only in the platform-smoke project, not in the
+ * minimal CI smoke.
  */
 import { test, expect } from "@playwright/test";
 import { STORAGE_STATE } from "./fixtures/storage";
 
-test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
+test.describe("Audit — CIS IG1 flow (ISO 19011 working paper)", () => {
   test.use({ storageState: STORAGE_STATE });
 
   test("create audit → generate CIS IG1 checklist → evaluate with method entries", async ({
     request,
   }) => {
-    // ── 1. Audit anlegen ─────────────────────────────────────
+    // ── 1. Create the audit ──────────────────────────────────
     const title = `e2e-cis-ig1-${Date.now()}`;
     const createAuditRes = await request.post("/api/v1/audit-mgmt/audits", {
       data: {
@@ -39,9 +40,9 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     const auditId: string = auditJson.data.id;
     expect(auditId).toBeTruthy();
 
-    // ── 2. CIS-Katalog ID ermitteln (muss auf der Org aktiv sein) ─
-    // Wir ermitteln die Org-ID über das Audit-GET, dann suchen die
-    // CIS-Aktivierung über active-catalogs.
+    // ── 2. Determine the CIS catalogue ID (must be active on the org) ─
+    // We determine the org ID via the audit GET, then look up the CIS
+    // activation via active-catalogs.
     const auditDetailRes = await request.get(
       `/api/v1/audit-mgmt/audits/${auditId}`,
     );
@@ -49,8 +50,8 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     const auditDetail = await auditDetailRes.json();
     const orgId: string = auditDetail.data.orgId;
 
-    // Aktivierung des CIS-Katalogs auf dieser Org sicherstellen (wenn der
-    // Seed-Zustand das noch nicht getan hat — idempotent):
+    // Ensure the CIS catalogue is activated on this org (if the seed state
+    // has not done so yet — idempotent):
     // [E2E-TRIAGE-2026-09-02] Was `?limit=200`, which `paginate()` refuses
     // with 422 ("must be <= 100 — use page+limit to traverse larger result
     // sets"). `allCatsRes.ok()` was therefore false and the failure read
@@ -66,11 +67,11 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
       (c: { source: string | null }) => c.source === "cis_controls_v8",
     );
     if (!cis) {
-      test.skip(true, "CIS-Katalog nicht geseedet — test übersprungen");
+      test.skip(true, "CIS catalogue not seeded — test skipped");
       return;
     }
 
-    // Aktivieren wenn noch nicht aktiv (idempotent, API antwortet ok).
+    // Activate if not yet active (idempotent, the API answers ok).
     await request.post(`/api/v1/organizations/${orgId}/active-catalogs`, {
       data: {
         catalogId: cis.id,
@@ -79,7 +80,7 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
       },
     });
 
-    // ── 3. Checkliste aus CIS IG1 generieren ─────────────────
+    // ── 3. Generate the checklist from CIS IG1 ───────────────
     const genRes = await request.post(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists/generate`,
       {
@@ -92,7 +93,7 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     expect(checklistId).toBeTruthy();
     expect(genJson.data.itemCount).toBeGreaterThan(0);
 
-    // ── 4. Erstes Item holen ────────────────────────────────
+    // ── 4. Fetch the first item ─────────────────────────────
     const itemsRes = await request.get(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists/${checklistId}/items`,
     );
@@ -101,7 +102,7 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     const firstItem = itemsJson.data[0];
     expect(firstItem).toBeDefined();
 
-    // ── 5. Item bewerten mit method entries ──────────────────
+    // ── 5. Evaluate the item with method entries ─────────────
     const putRes = await request.put(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists/${checklistId}/items/${firstItem.id}`,
       {
@@ -169,14 +170,14 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     expect(methods).toContain("document_review");
     expect(methods).toContain("sampling");
 
-    // Interview-Entry-Felder durchgereicht?
+    // Interview entry fields passed through?
     const interview = updated.methodEntries.find(
       (e: { method: string }) => e.method === "interview",
     );
     expect(interview.interviewee).toBe("Max Mustermann");
     expect(interview.intervieweeRole).toBe("IT-Leitung");
 
-    // Sampling-Entry-Felder?
+    // Sampling entry fields?
     const sampling = updated.methodEntries.find(
       (e: { method: string }) => e.method === "sampling",
     );
@@ -194,7 +195,7 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
   test("checklist DELETE endpoint returns 200 for active audit, 409 for completed", async ({
     request,
   }) => {
-    // Audit anlegen
+    // Create the audit
     const createAuditRes = await request.post("/api/v1/audit-mgmt/audits", {
       data: {
         title: `e2e-del-cl-${Date.now()}`,
@@ -205,7 +206,7 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     const { data: audit } = await createAuditRes.json();
     const auditId: string = audit.id;
 
-    // Leere Checkliste anlegen
+    // Create an empty checklist
     const createClRes = await request.post(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists`,
       { data: { name: "Test-Checkliste", sourceType: "custom" } },
@@ -213,7 +214,7 @@ test.describe("Audit — CIS IG1 Flow (ISO 19011 Arbeitspapier)", () => {
     expect(createClRes.ok()).toBeTruthy();
     const { data: cl } = await createClRes.json();
 
-    // Löschen (planned-Status → 200)
+    // Delete (planned status → 200)
     const delRes = await request.delete(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists/${cl.id}`,
     );

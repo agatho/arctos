@@ -1,8 +1,10 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.bpmDashboardKpis` now.
 
 // BPM Overhaul Phase 2: KPI tiles for the BPM landing/dashboard area.
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ShieldAlert,
   Activity,
@@ -31,6 +33,7 @@ interface Kpis {
 }
 
 export function BpmDashboardKpis() {
+  const t = useTranslations("bpmAdvanced.bpmDashboardKpis");
   const [kpis, setKpis] = useState<Kpis | null>(null);
 
   useEffect(() => {
@@ -53,60 +56,60 @@ export function BpmDashboardKpis() {
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
       <Tile
         icon={<Database className="h-4 w-4" />}
-        label="Total processes"
+        label={t("totalProcesses")}
         value={kpis.total_processes}
       />
       <Tile
         icon={<FileCheck className="h-4 w-4" />}
-        label="Published"
+        label={t("published")}
         value={kpis.published}
         tone="ok"
       />
       <Tile
         icon={<Activity className="h-4 w-4" />}
-        label="In review"
+        label={t("inReview")}
         value={kpis.in_review}
         tone="info"
       />
       <Tile
         icon={<CheckCircle2 className="h-4 w-4" />}
-        label="Pending approval"
+        label={t("pendingApproval")}
         value={kpis.pending_approval}
         tone="warn"
       />
       <Tile
         icon={<AlertTriangle className="h-4 w-4" />}
-        label="Critical processes"
+        label={t("criticalProcesses")}
         value={kpis.critical_processes}
         tone="bad"
       />
       <Tile
         icon={<ShieldAlert className="h-4 w-4" />}
-        label="≥1 critical risk"
+        label={t("withCriticalRisk")}
         value={kpis.processes_with_critical_risk}
         tone="bad"
       />
       <Tile
         icon={<Clock className="h-4 w-4" />}
-        label="Overdue review"
+        label={t("overdueReview")}
         value={kpis.overdue_review}
         tone="warn"
       />
       <Tile
         icon={<ShieldCheck className="h-4 w-4" />}
-        label="Framework mapped"
+        label={t("frameworkMapped")}
         value={kpis.processes_with_framework_mapping}
         tone="ok"
       />
       <Tile
         icon={<AlertTriangle className="h-4 w-4" />}
-        label="Open findings"
+        label={t("openFindings")}
         value={kpis.processes_with_open_findings}
         tone="warn"
       />
       <Tile
         icon={<ShieldAlert className="h-4 w-4" />}
-        label="DPIA required"
+        label={t("dpiaRequired")}
         value={kpis.processes_requiring_dpia}
         tone="bad"
       />

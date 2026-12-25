@@ -9,7 +9,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 const createCommentSchema = z.object({
   body: z.string().min(1).max(10_000),
-  parentCommentId: z.string().uuid().optional(),
+  parentCommentId: z.string().guid().optional(),
 });
 
 type IdCtx = { params: Promise<{ id: string }> };

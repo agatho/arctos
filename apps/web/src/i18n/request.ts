@@ -44,8 +44,8 @@ async function loadIndividualFiles(locale: string) {
     ["bpm-overhaul", "bpmOverhaul"],
     ["process-portal", "processPortal"],
     ["process-map", "processMap"],
-    // [ARCTOS-FULL-2026-08-31 · OP-001] Die Pflegemasken der GRC-Diagrammdaten
-    // (Lanes, SoD-Regeln, Schritt-RACI, Schritt-BIA).
+    // [ARCTOS-FULL-2026-08-31 · OP-001] The maintenance forms for the GRC
+    // diagram data (lanes, SoD rules, step RACI, step BIA).
     ["process-grc", "processGrc"],
     ["whistleblowing-advanced", "whistleblowingAdvanced"],
     ["platform-advanced", "platformAdvanced"],
@@ -79,8 +79,8 @@ async function loadIndividualFiles(locale: string) {
     ["horizon-scanner", "horizonScanner"],
     ["cert-wizard", "certWizard"],
     ["abac", "abac"],
-    // [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b: die Verwaltungsansichten
-    // unter `app/(dashboard)/admin/**`, bis dahin durchgehend fest verdrahtet.
+    // [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b: the admin views under
+    // `app/(dashboard)/admin/**`, until then hard-wired throughout.
     ["admin", "admin"],
     ["agents", "agents"],
     ["extensions", "extensions"],
@@ -110,6 +110,12 @@ async function loadIndividualFiles(locale: string) {
     // [WP12 · S14-10] Accessible names for the BPMN canvas, its overlays and
     // the tabular alternative view.
     ["bpmn", "bpmn"],
+    // [OP-497] Labels of server-generated output (exports, PDFs, sentences a
+    // route builds), read on the server through `lib/output-i18n.ts`.
+    ["server-output", "serverOutput"],
+    // [OP-532] Texts of the module handbook sheet (`lib/module-handbook.ts`
+    // keeps only its structure).
+    ["handbook", "handbook"],
   ];
 
   const modules = await Promise.all(

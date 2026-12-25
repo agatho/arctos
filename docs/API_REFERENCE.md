@@ -14,7 +14,7 @@
 
 # ARCTOS API Reference
 
-**Generated:** 2026-10-15 · **Source:** `apps/web/src/app/api/**/route.ts`
+**Generated:** 2026-11-04 · **Source:** `apps/web/src/app/api/**/route.ts`
 
 Base URL: `/api/v1`. Authentication is session-based (Auth.js); roles are
 checked per organisation context.
@@ -23,12 +23,12 @@ checked per organisation context.
 
 | Metric | Value |
 |---|---:|
-| Route files | 1402 |
-| Method/path operations | 2073 |
-| Routes with an auth gate (`withAuth`) | 1345 |
-| Routes with a module gate (`requireModule`) | 937 |
+| Route files | 1586 |
+| Method/path operations | 2348 |
+| Routes with an auth gate (`withAuth`) | 1525 |
+| Routes with a module gate (`requireModule`) | 1075 |
 | Routes reading a pagination parameter | 29 |
-| Routes emitting RFC 7807 `problem+json` | 1332 |
+| Routes emitting RFC 7807 `problem+json` | 1501 |
 | Routes outside `/api/v1` | 2 |
 
 Every row below is derived from a file that exists; a path that is not listed
@@ -51,7 +51,7 @@ it is not a gap in this document.
 
 ## Outside `/api/v1`
 
-> ADR-020 states "Alle REST-Endpoints liegen unter `/api/v1/**`".
+> ADR-020 states "All REST endpoints live under `/api/v1/**`".
 > These 2 do not, and the ADR names no exception (S14-17 / D10).
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
@@ -78,7 +78,7 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/access-log` | admin | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/access-log` | admin, auditor | — | — | problem+json (wrapper) |  |
 
 ## Admin
 
@@ -138,9 +138,9 @@ it is not a gap in this document.
 | POST | `/api/v1/ai/control-suggestions` | admin, risk_manager, control_owner | ics | — | problem+json (wrapper) | AI-generated control suggestions for a risk |
 | POST | `/api/v1/ai/draft-policy` | admin, risk_manager, control_owner, dpo, process_owner, ciso | dms | — | problem+json (wrapper) | AI-Assist #1: POST /api/v1/ai/draft-policy |
 | POST | `/api/v1/ai/explain-gap` | admin, ciso, risk_manager, control_owner, auditor | isms | — | problem+json (wrapper) | AI-Assist #3: POST /api/v1/ai/explain-gap |
-| GET | `/api/v1/ai/features` | session | — | — | problem+json (wrapper) | Selbsteinordnung der KI-Funktionen (EU AI Act) |
-| GET, PUT | `/api/v1/ai/policy` | admin, dpo, ciso, compliance_officer | — | — | problem+json (wrapper) | GET/PUT /api/v1/ai/policy — KI-Egress-Richtlinie der Organisation |
-| GET | `/api/v1/ai/providers` | admin | — | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-02, S05-03] Der Katalog nennt jetzt für jeden Provider die Verarbeitungs- |
+| GET | `/api/v1/ai/features` | session | — | — | problem+json (wrapper) | self-classification of the AI functions (EU AI Act) |
+| GET, PUT | `/api/v1/ai/policy` | admin, dpo, ciso, compliance_officer | — | — | problem+json (wrapper) | GET/PUT /api/v1/ai/policy — the organisation's AI egress policy |
+| GET | `/api/v1/ai/providers` | admin | — | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-02, S05-03] The catalogue now names, for every provider, the processing ju |
 | POST | `/api/v1/ai/rcm-gap-analysis` | admin, risk_manager | erm | — | problem+json (wrapper) | AI-driven RCM gap analysis |
 | POST | `/api/v1/ai/root-cause-patterns` | admin, risk_manager, auditor | audit | — | problem+json (wrapper) | AI pattern detection across findings |
 | GET | `/api/v1/ai/router/health` | session | — | — | problem+json (wrapper) |  |
@@ -210,6 +210,17 @@ it is not a gap in this document.
 | GET | `/api/v1/api-keys/usage` | admin | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/api-keys/usage/stats` | admin | — | — | problem+json (wrapper) |  |
 
+## Approvals
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/approvals` | admin | — | — | problem+json |  |
+| GET, PATCH, DELETE | `/api/v1/approvals/:id` | admin | — | — | problem+json |  |
+| GET, POST | `/api/v1/approvals/requests` | session | — | — | problem+json |  |
+| GET | `/api/v1/approvals/requests/:id` | session | — | — | problem+json |  |
+| POST | `/api/v1/approvals/requests/:id/cancel` | session | — | — | problem+json |  |
+| POST | `/api/v1/approvals/requests/:id/decide` | session | — | — | problem+json |  |
+
 ## Asset Classification Overrides
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
@@ -225,7 +236,9 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/assets` | admin | — | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/assets/:id` | session | — | — | problem+json (wrapper) |  |
+| PUT | `/api/v1/assets/:id/attack-surface` | admin, ciso, risk_manager | isms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/assets/:id/classification-override` | admin, risk_manager, ciso, control_owner | — | — | legacy `{error}` |  |
+| GET, POST, DELETE | `/api/v1/assets/:id/connections` | session | isms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/assets/:id/effective-cia` | session | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/assets/:id/effective-classification` | session | — | — | legacy `{error}` |  |
 | GET | `/api/v1/assets/:id/transitions` | session | isms | — | legacy `{error}` |  |
@@ -245,6 +258,12 @@ it is not a gap in this document.
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/audit/dashboard/sla-compliance` | session | audit | — | problem+json (wrapper) | [OP-346] Data source of the catalogue widget `kpi_audit_sla` (migration 0030). The catalogue named this path a |
+| GET, POST | `/api/v1/audit/samples` | session | audit | — | problem+json (wrapper) |  |
+| GET, PATCH, DELETE | `/api/v1/audit/samples/:id` | session | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/audit/samples/:id/draw` | admin, auditor, risk_manager, compliance_officer | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/audit/samples/:id/reset` | admin, auditor, risk_manager, compliance_officer | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/audit/samples/:id/results` | admin, auditor, risk_manager, compliance_officer | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/audit/samples/calculate` | session | audit | — | problem+json (wrapper) |  |
 
 ## Audit Log
 
@@ -264,10 +283,11 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/audit-mgmt/analytics/imports` | session | audit | — | problem+json (wrapper) |  |
 | POST | `/api/v1/audit-mgmt/analytics/imports/:id/analyze` | session | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/analytics/imports/:id/results` | session | audit | — | problem+json (wrapper) |  |
-| POST | `/api/v1/audit-mgmt/analytics/results/:id/create-finding` | session | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/analytics/results/:id/create-finding` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/analytics/templates` | session | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/audit-impact-kris` | session | audit | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/audit-mgmt/auditor-profiles` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
+| GET, PATCH | `/api/v1/audit-mgmt/auditor-profiles/:id` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/auditors` | session | audit | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/audit-mgmt/audits` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/audit-mgmt/audits/:id` | session | audit | — | problem+json (wrapper) |  |
@@ -281,19 +301,27 @@ it is not a gap in this document.
 | GET, DELETE | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId` | session | audit | — | problem+json (wrapper) |  |
 | POST | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId/duplicate` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId/export` | session | audit | — | problem+json (wrapper) |  |
-| GET | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId/items` | session | audit | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId/items` | session | audit | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId/items/:itemId` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | POST | `/api/v1/audit-mgmt/audits/:id/checklists/:checklistId/items/:itemId/create-finding` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | POST | `/api/v1/audit-mgmt/audits/:id/checklists/generate` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/audit-mgmt/audits/:id/checklists/import` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/audits/:id/closure-readiness` | session | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/audits/:id/racm` | session | audit | — | problem+json (wrapper) | Audit Overhaul Phase 2: Audit-scope RACM view. |
 | GET | `/api/v1/audit-mgmt/audits/:id/report` | session | audit | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/audit-mgmt/audits/:id/resources` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) | auditors allocated to an audit POST /api/v1/audit-mgmt/audits/[id]/resources — allocate an auditor |
 | GET | `/api/v1/audit-mgmt/audits/:id/scope-aggregation` | session | audit | — | problem+json (wrapper) | Audit Overhaul Phase 2: Scope-aggregation — what does this audit touch. Returns findings grouped by linked pro |
 | GET, POST | `/api/v1/audit-mgmt/audits/:id/sign-off` | session | audit | — | problem+json (wrapper) | Audit Overhaul Phase 1: hash-chain anchored sign-off per audit. |
 | PUT | `/api/v1/audit-mgmt/audits/:id/status` | admin, auditor, risk_manager | audit | — | legacy `{error}` |  |
 | GET | `/api/v1/audit-mgmt/audits/:id/transitions` | session | audit | — | legacy `{error}` |  |
 | GET | `/api/v1/audit-mgmt/audits/:id/transitions/blockers` | session | audit | — | problem+json (wrapper) | Audit Overhaul Phase 1: discovery — what gates block the next transition? |
+| GET | `/api/v1/audit-mgmt/continuous-exceptions` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/continuous-exceptions/:id/acknowledge` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/continuous-exceptions/:id/escalate` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/continuous-exceptions/:id/false-positive` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/audit-mgmt/continuous-rules` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
+| PATCH | `/api/v1/audit-mgmt/continuous-rules/:id` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| GET | `/api/v1/audit-mgmt/continuous-rules/:id/results` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/dashboard` | session | audit | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/audit-mgmt/plans` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/audit-mgmt/plans/:id` | session | audit | — | problem+json (wrapper) |  |
@@ -301,11 +329,21 @@ it is not a gap in this document.
 | PUT | `/api/v1/audit-mgmt/plans/:id/status` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/plans/suggest` | admin, auditor, risk_manager | audit | limit | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/audit-mgmt/qa-review` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| PATCH | `/api/v1/audit-mgmt/qa-review/:id/checklist` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/qa-review/:id/complete` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| GET | `/api/v1/audit-mgmt/resource-planning` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/templates` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/audit-mgmt/time-entries` | admin, auditor | audit | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/audit-mgmt/universe` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/audit-mgmt/universe/:id` | session | audit | — | problem+json (wrapper) |  |
 | GET | `/api/v1/audit-mgmt/universe/coverage` | session | audit | — | problem+json (wrapper) | #WAVE6-CROSS-03: GET /api/v1/audit-mgmt/universe/coverage was 500 because the path landed on /universe/[id]/ro |
 | GET, POST | `/api/v1/audit-mgmt/working-papers` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
+| GET, PATCH | `/api/v1/audit-mgmt/working-papers/:id` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/working-papers/:id/review-notes` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/working-papers/:id/transition` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/audit-mgmt/working-papers/folders` | admin, auditor, risk_manager | audit | — | problem+json (wrapper) | folders of an audit POST /api/v1/audit-mgmt/working-papers/folders?auditId=... — create a folder |
+| PATCH | `/api/v1/audit-mgmt/wp-review-notes/:id` | admin, auditor | audit | — | problem+json (wrapper) |  |
+| POST | `/api/v1/audit-mgmt/wp-review-notes/:id/replies` | admin, auditor | audit | — | problem+json (wrapper) |  |
 
 ## Auth
 
@@ -331,12 +369,12 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/automation/dashboard` | admin | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/automation/entity-fields` | admin | — | — | problem+json (wrapper) |  |
-| GET | `/api/v1/automation/executions` | admin | — | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/automation/rules` | admin | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/automation/executions` | admin | — | — | problem+json |  |
+| GET, POST | `/api/v1/automation/rules` | admin | — | — | problem+json |  |
 | GET, PUT, DELETE | `/api/v1/automation/rules/:id` | admin | — | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/automation/rules/:id/activate` | admin | — | — | problem+json (wrapper) |  |
 | POST | `/api/v1/automation/rules/:id/test` | admin | — | — | problem+json (wrapper) |  |
-| GET | `/api/v1/automation/templates` | admin | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/automation/templates` | admin | — | — | problem+json |  |
 
 ## Bcms
 
@@ -361,6 +399,7 @@ it is not a gap in this document.
 | POST | `/api/v1/bcms/crisis/:id/activate` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bcms/crisis/:id/dora-timer` | session | bcms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bcms/crisis/:id/log` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/bcms/crisis/:id/notify` | admin, risk_manager | bcms | — | problem+json (wrapper) | alert a contact tree for a crisis GET  /api/v1/bcms/crisis/[id]/notify — the crisis communication log |
 | POST | `/api/v1/bcms/crisis/:id/resolve` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bcms/crisis/:id/team` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/bcms/crisis/:id/team/:memberId` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
@@ -369,11 +408,13 @@ it is not a gap in this document.
 | GET | `/api/v1/bcms/dashboard` | session | bcms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bcms/dashboards` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bcms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/bcms/erm-sync` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
+| GET | `/api/v1/bcms/exercise-scenarios` | session | bcms | — | problem+json (wrapper) | [OP-397] GET /api/v1/bcms/exercise-scenarios — the platform-wide scenario templates (bc_exercise_scenario has  |
 | GET, POST | `/api/v1/bcms/exercises` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/bcms/exercises/:id` | session | bcms | — | legacy `{error}` |  |
 | POST | `/api/v1/bcms/exercises/:id/complete` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bcms/exercises/:id/findings` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bcms/exercises/:id/gate-check` | session | bcms | — | problem+json (wrapper) |  |
+| GET, POST, PATCH | `/api/v1/bcms/exercises/:id/injects` | admin, risk_manager | bcms | — | problem+json (wrapper) | [OP-397] Injects of an exercise run against a scenario template. |
 | GET, POST | `/api/v1/bcms/exercises/:id/lessons` | session | bcms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bcms/exercises/:id/report` | session | bcms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/bcms/exercises/:id/transition` | admin, risk_manager | bcms | — | problem+json (wrapper) |  |
@@ -405,6 +446,7 @@ it is not a gap in this document.
 | GET, PATCH, DELETE | `/api/v1/bi-reports/data-sources/:id` | session | reporting | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bi-reports/executions` | session | reporting | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bi-reports/executions/:id` | session | reporting | — | problem+json (wrapper) |  |
+| GET | `/api/v1/bi-reports/executions/:id/download` | session | reporting | — | problem+json (wrapper) | the file of a completed run |
 | GET, POST | `/api/v1/bi-reports/queries` | session | reporting | — | problem+json (wrapper) |  |
 | GET, PATCH, DELETE | `/api/v1/bi-reports/queries/:id` | session | reporting | — | problem+json (wrapper) |  |
 | POST | `/api/v1/bi-reports/queries/execute` | admin, risk_manager | reporting | — | problem+json (wrapper) |  |
@@ -427,12 +469,16 @@ it is not a gap in this document.
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/bpm/kpis` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/bpm/kpis/measurements` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/bpm/kpis/overview` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bpm/maturity` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bpm/mining` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/bpm/mining/:id/analysis` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bpm/my-homepage` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/bpm/my-processes` | session | bpm | — | problem+json (wrapper) | Process-Portal (Endanwender): "Meine Prozesse". |
 | GET | `/api/v1/bpm/my-processes/:id` | session | bpm | — | problem+json (wrapper) | Process-Portal (Endanwender): read-only detail of a PUBLISHED process. |
 | GET, POST, PUT, DELETE | `/api/v1/bpm/templates` | admin, process_owner, risk_manager, viewer | bpm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/bpm/templates/:id/adopt` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/bpm/vsm` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) |  |
 
 ## Branding
@@ -445,16 +491,25 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET, POST | `/api/v1/budget` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/budget` | admin, risk_manager | — | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/budget/:year` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | POST, PUT | `/api/v1/budget/:year/approve` | admin | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/budget/:year/dashboard` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/budget/:year/forecast` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/budget/:year/lines` | admin, risk_manager | — | — | problem+json (wrapper) |  |
+| GET, POST, PUT | `/api/v1/budget/:year/lines` | admin, risk_manager | — | — | problem+json |  |
 | POST | `/api/v1/budget/:year/submit` | admin, risk_manager | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/budget/:year/vs-actual` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/budget/burn-rate` | admin, risk_manager, auditor | — | — | problem+json (wrapper) | [OP-346] Data source of the catalogue widget `special_budget_burnrate` (migration 0030). The catalogue named t |
+| GET | `/api/v1/budget/costs` | admin, risk_manager, auditor | — | — | problem+json |  |
 | GET | `/api/v1/budget/executive-report/:year` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/budget/report/:year` | admin, risk_manager, auditor | — | — | problem+json |  |
+| GET | `/api/v1/budget/report/:year/export` | admin, risk_manager, auditor | — | — | problem+json |  |
+| POST | `/api/v1/budget/report/:year/send` | admin, risk_manager | — | — | problem+json |  |
+| GET | `/api/v1/budget/roi` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
+| POST | `/api/v1/budget/roi/scenario` | admin, risk_manager | — | — | problem+json |  |
+| GET, POST | `/api/v1/budget/time` | session | — | — | problem+json |  |
+| PATCH, DELETE | `/api/v1/budget/time/:id` | session | — | — | problem+json |  |
+| GET | `/api/v1/budget/time/department-analysis` | admin, risk_manager, auditor | — | — | problem+json |  |
 | GET | `/api/v1/budget/usage` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 
 ## Budgets
@@ -469,11 +524,14 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/calendar` | session | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/calendar/capacity-heatmap` | session | — | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/calendar/events` | admin, risk_manager, control_owner, process_owner, dpo, auditor | — | — | problem+json (wrapper) |  |
-| GET, PUT, DELETE | `/api/v1/calendar/events/:id` | admin, risk_manager, control_owner, process_owner, dpo, auditor | — | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/calendar/events` | session | — | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/calendar/events/:id` | session | — | — | problem+json (wrapper) |  |
+| POST, DELETE | `/api/v1/calendar/events/:id/completions` | session | — | — | problem+json (wrapper) | [OP-501] Completion of a single occurrence of a compliance calendar event. |
 | GET | `/api/v1/calendar/ical/:token` | session | — | — | problem+json (wrapper) |  |
 | POST | `/api/v1/calendar/ical/generate-token` | session | — | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/calendar/ical/revoke-token` | session | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/calendar/templates` | session | — | — | problem+json (wrapper) | [OP-501] GET /api/v1/calendar/templates — the compliance calendar templates (platform catalog c1040000-…, migr |
+| POST | `/api/v1/calendar/templates/apply` | session | — | — | problem+json (wrapper) | [OP-501] POST /api/v1/calendar/templates/apply — "create from template". |
 | GET | `/api/v1/calendar/upcoming` | session | — | limit | problem+json (wrapper) |  |
 
 ## Catalog References
@@ -544,7 +602,7 @@ it is not a gap in this document.
 | GET | `/api/v1/compliance/cci` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/compliance/cci/configuration` | admin | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/compliance/cci/departments` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
-| POST | `/api/v1/compliance/cci/export-pdf` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
+| POST | `/api/v1/compliance/cci/export` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/compliance/cci/factors` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/compliance/cci/history` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/compliance/coverage` | session | ics | — | problem+json (wrapper) | Cross-framework coverage rollup. |
@@ -572,6 +630,17 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/connectors/freshness-config` | admin, risk_manager, control_owner | ics | — | problem+json (wrapper) |  |
 | PATCH, DELETE | `/api/v1/connectors/freshness-config/:id` | admin, risk_manager, control_owner | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/connectors/test-definitions` | session | ics | — | problem+json (wrapper) |  |
+
+## Content Requests
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/content-requests` | session | — | — | problem+json |  |
+| GET, PATCH | `/api/v1/content-requests/:id` | session | — | — | problem+json |  |
+| POST | `/api/v1/content-requests/:id/decline` | session | — | — | problem+json |  |
+| POST | `/api/v1/content-requests/:id/remind` | session | — | — | problem+json |  |
+| POST | `/api/v1/content-requests/:id/respond` | session | — | — | problem+json |  |
+| GET | `/api/v1/content-requests/stats` | session | — | — | problem+json (wrapper) |  |
 
 ## Contracts
 
@@ -603,7 +672,7 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/control-testing/checklists` | admin, control_owner, auditor | — | — | problem+json (wrapper) |  |
 | GET, PATCH | `/api/v1/control-testing/checklists/:id` | admin, control_owner, auditor, risk_manager | — | — | problem+json (wrapper) |  |
-| POST | `/api/v1/control-testing/checklists/generate` | admin, control_owner, auditor | — | — | problem+json (wrapper) |  |
+| POST | `/api/v1/control-testing/checklists/generate` | admin, control_owner, auditor | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/control-testing/dashboard` | admin, control_owner, auditor, risk_manager | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/control-testing/executions` | admin, control_owner, auditor, risk_manager | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/control-testing/executions/:id` | admin, control_owner, auditor, risk_manager | — | — | problem+json (wrapper) |  |
@@ -611,7 +680,7 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/control-testing/scripts` | admin, control_owner, auditor | — | — | problem+json (wrapper) |  |
 | GET, PATCH, DELETE | `/api/v1/control-testing/scripts/:id` | admin, control_owner, auditor, risk_manager | — | — | problem+json (wrapper) |  |
 | POST | `/api/v1/control-testing/scripts/:id/execute` | admin, control_owner, auditor | — | — | problem+json (wrapper) |  |
-| POST | `/api/v1/control-testing/scripts/generate` | admin, control_owner, auditor | — | — | problem+json (wrapper) |  |
+| POST | `/api/v1/control-testing/scripts/generate` | admin, control_owner, auditor | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/control-testing/test-plan-templates` | admin, risk_manager, auditor, control_owner, viewer | — | — | problem+json (wrapper) | list available templates GET  /api/v1/control-testing/test-plan-templates?framework=...   — filter by framewor |
 
 ## Control Tests
@@ -625,7 +694,7 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET, POST | `/api/v1/controls` | admin, risk_manager, control_owner, auditor | ics | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/controls` | admin, risk_manager, control_owner | ics | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/controls/:id` | session | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/controls/:id/audit-impact` | session | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/controls/:id/ces` | session | ics | — | problem+json (wrapper) |  |
@@ -643,6 +712,9 @@ it is not a gap in this document.
 | POST | `/api/v1/controls/bulk` | admin, control_owner, process_owner | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/controls/effectiveness` | session | ics | — | problem+json (wrapper) | #WAVE6-CROSS-04: GET /api/v1/controls/effectiveness was 500 — caught by /controls/[id]/route.ts with id="effec |
 | GET | `/api/v1/controls/findings-summary` | session | ics | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/controls/monitoring/rules` | session | ics | — | problem+json (wrapper) |  |
+| GET, PATCH, DELETE | `/api/v1/controls/monitoring/rules/:id` | session | ics | — | legacy `{error}` |  |
+| PUT | `/api/v1/controls/monitoring/rules/:id/status` | admin, risk_manager, control_owner, ciso | ics | — | legacy `{error}` |  |
 | GET | `/api/v1/controls/rcm` | session | ics | — | problem+json (wrapper) |  |
 
 ## Copilot
@@ -663,7 +735,7 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET, POST | `/api/v1/costs` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/costs` | admin, risk_manager | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/costs/by-area` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/costs/by-category` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/costs/by-department` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
@@ -700,6 +772,24 @@ it is not a gap in this document.
 | PUT, DELETE | `/api/v1/dashboards/:id/widgets/:widgetId` | session | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/dashboards/widget-definitions` | session | — | — | problem+json (wrapper) |  |
 
+## Data Links
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/data-links` | admin | — | — | problem+json |  |
+| PATCH, DELETE | `/api/v1/data-links/:id` | admin | — | — | problem+json |  |
+| POST | `/api/v1/data-links/:id/check` | admin | — | — | problem+json |  |
+| POST | `/api/v1/data-links/check` | admin | — | — | problem+json (wrapper) |  |
+
+## Data Quality
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/data-quality/rules` | admin | — | — | problem+json |  |
+| PATCH, DELETE | `/api/v1/data-quality/rules/:id` | admin | — | — | problem+json |  |
+| POST | `/api/v1/data-quality/rules/:id/run` | admin | — | — | problem+json |  |
+| POST | `/api/v1/data-quality/run` | admin | — | — | problem+json (wrapper) |  |
+
 ## Data Sovereignty
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
@@ -718,7 +808,12 @@ it is not a gap in this document.
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/dd-sessions/:id` | session | tprm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/dd-sessions/:id/accept` | admin, risk_manager, vendor_manager | tprm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/dd-sessions/:id/evidence/:evidenceId` | admin, risk_manager, vendor_manager, compliance_officer, auditor, ciso | tprm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/dd-sessions/:id/export-pdf` | admin, risk_manager, vendor_manager, compliance_officer, auditor, ciso | tprm | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/dd-sessions/:id/extend` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/dd-sessions/:id/reissue-link` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/dd-sessions/:id/request-clarification` | admin, risk_manager, vendor_manager | tprm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/dd-sessions/:id/results` | session | tprm | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/dd-sessions/:id/revoke` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
 
@@ -745,7 +840,7 @@ it is not a gap in this document.
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/dmn` | admin, process_owner | bpm | limit, offset | problem+json (wrapper) |  |
-| GET, PUT | `/api/v1/dmn/:id` | admin, process_owner, viewer | bpm | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/dmn/:id` | admin, process_owner, viewer | bpm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/dmn/:id/batch-test` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/dmn/:id/evaluate` | admin, process_owner, viewer | bpm | — | problem+json (wrapper) |  |
 
@@ -768,7 +863,7 @@ it is not a gap in this document.
 | POST | `/api/v1/documents/:id/approval-steps/:stepId/decide` | admin, risk_manager, control_owner, dpo, process_owner | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/documents/:id/download` | session | dms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/documents/:id/entity-links` | session | dms | — | problem+json (wrapper) |  |
-| DELETE | `/api/v1/documents/:id/entity-links/:linkId` | admin, risk_manager, control_owner, dpo, process_owner | dms | — | problem+json (wrapper) |  |
+| DELETE | `/api/v1/documents/:id/entity-links/:linkId` | admin, risk_manager, control_owner, dpo, process_owner, auditor | dms | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/documents/:id/erase` | admin | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/documents/:id/files` | session | dms | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/documents/:id/files/:fileId` | admin, risk_manager, control_owner, dpo, process_owner | dms | — | problem+json (wrapper) |  |
@@ -783,6 +878,7 @@ it is not a gap in this document.
 | POST | `/api/v1/documents/:id/versions/:versionId/restore` | admin, risk_manager, control_owner, dpo, process_owner | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/documents/:id/versions/at` | session | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/documents/compliance` | session | dms | — | problem+json (wrapper) |  |
+| GET | `/api/v1/documents/link-targets` | admin, risk_manager, control_owner, dpo, process_owner, auditor | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/documents/my-pending-signatures` | session | dms | — | problem+json | W21-DMS-MULTISIGN-01: "My pending signatures" — every open signer slot of the current user across all pending  |
 
 ## Dora
@@ -824,10 +920,11 @@ it is not a gap in this document.
 | GET | `/api/v1/dpms/dashboard` | session | dpms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/dpms/dashboard/dsr-sla` | session | dpms | — | problem+json (wrapper) | [OP-346] Data source of the catalogue widget `kpi_dsr_sla` (migration 0030). The catalogue named this path and |
 | GET | `/api/v1/dpms/data-breach/:id/72h-status` | session | dpms | — | problem+json (wrapper) | DPMS Overhaul: GDPR Art. 33 72h notification deadline tracker. |
-| POST | `/api/v1/dpms/data-breach/:id/notification-pack` | admin, dpo, compliance_officer | dpms | — | problem+json (wrapper) | DPMS Overhaul: Authority-ready breach notification pack (ZIP). |
+| POST | `/api/v1/dpms/data-breach/:id/notification-pack` | admin, dpo, compliance_officer | dpms | — | problem+json (wrapper) | DPMS Overhaul: Authority-ready breach notification pack (ZIP). POST /api/v1/dpms/data-breach/[id]/notification |
 | GET | `/api/v1/dpms/deadline-monitor` | session | dpms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/dpms/deadline-monitor/pdf` | session | dpms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/dpms/deletion-requests` | session | dpms | — | problem+json (wrapper) |  |
+| POST | `/api/v1/dpms/deletion-requests/:id/transition` | admin, dpo | dpms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/dpms/dpia` | admin, dpo | dpms | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/dpms/dpia/:id` | session | dpms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/dpms/dpia/:id/ai/draft-measures` | admin, dpo | dpms | — | problem+json (wrapper) | DPMS Overhaul: AI-draft mitigation measures for identified DPIA risks. |
@@ -843,12 +940,12 @@ it is not a gap in this document.
 | GET, PUT | `/api/v1/dpms/dsr/:id` | session | dpms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/dpms/dsr/:id/activity` | admin, dpo | dpms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/dpms/dsr/:id/close` | admin, dpo | dpms | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/dpms/dsr/:id/collect` | admin, dpo | dpms | — | legacy `{error}` | Art. 15 / Art. 20: Datenbestand                                       zur antragstellenden Person |
+| GET, POST | `/api/v1/dpms/dsr/:id/collect` | admin, dpo | dpms | — | legacy `{error}` | Art. 15 / Art. 20: gather the data                                       held on the requesting person |
 | GET | `/api/v1/dpms/dsr/:id/deadline` | session | dpms | — | problem+json (wrapper) |  |
-| POST | `/api/v1/dpms/dsr/:id/erase` | admin, dpo | dpms | — | legacy `{error}` | Art. 17: Löschung ausführen |
+| POST | `/api/v1/dpms/dsr/:id/erase` | admin, dpo | dpms | — | legacy `{error}` | Art. 17: carry out erasure |
 | POST | `/api/v1/dpms/dsr/:id/process` | admin, dpo | dpms | — | legacy `{error}` |  |
 | POST | `/api/v1/dpms/dsr/:id/respond` | admin, dpo | dpms | — | problem+json (wrapper) |  |
-| POST | `/api/v1/dpms/dsr/:id/transition` | admin, dpo | dpms | — | problem+json (wrapper) |  |
+| POST | `/api/v1/dpms/dsr/:id/transition` | admin, dpo | dpms | — | problem+json |  |
 | GET | `/api/v1/dpms/dsr/:id/transitions` | session | dpms | — | legacy `{error}` |  |
 | POST | `/api/v1/dpms/dsr/:id/verify` | admin, dpo | dpms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/dpms/dsr/sla-status` | session | dpms | — | problem+json (wrapper) | DPMS Overhaul: DSR SLA status (Art. 12(3) — 30 days). |
@@ -873,88 +970,91 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET, PUT | `/api/v1/eam/ai/config` | admin | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — siehe _shared/config.ts. |
-| GET | `/api/v1/eam/ai/config/status` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — Entschlüsselung über den gemeinsamen Helfer statt `Buffer.from(...,  |
-| POST | `/api/v1/eam/ai/config/validate` | admin | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] „Validierung" hiess: `valid = !!decrypted.apiKey && length > 10`. Das |
+| GET, PUT | `/api/v1/eam/ai/config` | admin | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — see _shared/config.ts. |
+| GET | `/api/v1/eam/ai/config/status` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — decryption through the shared helper instead of `Buffer.from(..., "b |
+| POST | `/api/v1/eam/ai/config/validate` | admin | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] "Validation" meant: `valid = !!decrypted.apiKey && length > 10`. That |
 | POST | `/api/v1/eam/ai/generate-description` | admin, risk_manager | eam | — | problem+json (wrapper) | Generate description for entity |
 | POST | `/api/v1/eam/ai/generate-suggestions` | admin, risk_manager | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13.4, S05-06, S05-09, S05-10, S05-12] |
 | GET, PUT | `/api/v1/eam/ai/prompts` | admin | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/ai/translate` | admin, risk_manager | eam | — | problem+json (wrapper) | [ARCTOS-FULL-2026-08-31 / WP6 · S05-13.4, S05-06, S05-09, S05-10, S05-12] |
-| GET, POST, PUT, PATCH, DELETE | `/api/v1/eam/applications` | admin, viewer | eam | limit | problem+json |  |
-| GET, PUT | `/api/v1/eam/applications/:id/portfolio` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/applications/approaching-eol` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/applications/lifecycle-timeline` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/applications/portfolio-quadrant` | admin, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST, PUT, PATCH, DELETE | `/api/v1/eam/applications` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | limit | problem+json |  |
+| GET, PUT | `/api/v1/eam/applications/:id/portfolio` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/applications/approaching-eol` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| POST | `/api/v1/eam/applications/import` | admin | eam | — | problem+json (wrapper) | CSV import of the application portfolio. |
+| GET | `/api/v1/eam/applications/lifecycle-timeline` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/applications/portfolio-quadrant` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/eam/archimate` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) | [OP-395] ArchiMate Open Exchange Format for the EAM module. |
 | PUT | `/api/v1/eam/assessment` | admin, risk_manager | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/assessment-history` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/bi-export` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET, POST, DELETE | `/api/v1/eam/bpmn-placements` | admin, risk_manager, process_owner, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/assessment-history` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/bi-export` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json |  |
+| GET, POST, DELETE | `/api/v1/eam/bpmn-placements` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/bulk-assessment` | admin, risk_manager | eam | — | problem+json (wrapper) |  |
-| GET, POST, PUT, DELETE | `/api/v1/eam/business-contexts` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/eam/capabilities` | admin, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST, PUT, DELETE | `/api/v1/eam/business-contexts` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/eam/capabilities` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/eam/capabilities/:id` | admin | eam | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/eam/capabilities/assessment` | admin, risk_manager | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/capabilities/lifecycle-view` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/catalog` | admin, risk_manager, viewer | eam | page, pageSize | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/capabilities/lifecycle-view` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/catalog` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | page, pageSize | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/eam/change-requests` | admin | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/change-requests/:id` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/change-requests/:id/decide` | admin | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/change-requests/:id/submit` | admin | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/change-requests/:id/vote` | admin | eam | — | problem+json (wrapper) |  |
-| POST | `/api/v1/eam/chat` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/cloud/catalog` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/context-diagram` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET, POST, PUT, DELETE | `/api/v1/eam/contexts` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET, PUT | `/api/v1/eam/contexts/attributes` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/contexts/compare` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| POST | `/api/v1/eam/chat` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/cloud/catalog` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/context-diagram` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST, PUT, DELETE | `/api/v1/eam/contexts` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, PUT | `/api/v1/eam/contexts/attributes` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/contexts/compare` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/contexts/promote` | admin | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/business-alignment` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/cost-management` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/cost-management/treemap-apps` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/cost-management/treemap-infra` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/cost-management/trend` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/portfolio-optimization` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/portfolio-optimization/health` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/portfolio-optimization/six-r-overview` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/portfolio-optimization/table` | admin, risk_manager, viewer | eam | limit | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/risk-management` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/risk-management/per-app` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/technical-alignment` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/vulnerability-monitor` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/dashboards/vulnerability-monitor/overlay` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/business-alignment` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/cost-management` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/cost-management/treemap-apps` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/cost-management/treemap-infra` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/cost-management/trend` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/portfolio-optimization` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/portfolio-optimization/health` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/portfolio-optimization/six-r-overview` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/portfolio-optimization/table` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | limit | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/risk-management` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/risk-management/per-app` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/technical-alignment` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/vulnerability-monitor` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dashboards/vulnerability-monitor/overlay` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/eam/data-flows` | admin | eam | limit | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/data-flows/cross-border` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/data-flows/personal-data` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/eam/data-objects` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/data-flows/cross-border` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/data-flows/personal-data` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/eam/data-objects` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | POST, PUT | `/api/v1/eam/data-objects/crud-mappings` | admin, risk_manager | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/data-objects/crud-matrix` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/data-objects/lineage` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/data-objects/crud-matrix` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/data-objects/lineage` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | GET | `/api/v1/eam/dependencies` | session | eam | — | problem+json (wrapper) | architecture-element dependency rollup. |
-| GET | `/api/v1/eam/dependency-chain/:id` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/diagram` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/diagrams/data-objects` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/diagrams/it-components` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/dependency-chain/:id` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/diagram` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/diagrams/data-objects` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/diagrams/it-components` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/eam/elements` | admin | eam | limit, offset | problem+json (wrapper) |  |
-| GET, PUT, DELETE | `/api/v1/eam/elements/:id` | admin, viewer | eam | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/eam/elements/:id` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/governance/bulk` | admin | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/governance/publish` | admin, risk_manager | eam | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/eam/governance/roles` | admin | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/health-score` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/health-score/trend` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET, PUT | `/api/v1/eam/homepage` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/insight-grid` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET, POST, DELETE | `/api/v1/eam/keywords` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET, POST, PUT, DELETE | `/api/v1/eam/org-units` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/org-units/application-matrix` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/health-score` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/health-score/trend` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, PUT | `/api/v1/eam/homepage` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/insight-grid` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST, DELETE | `/api/v1/eam/keywords` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET, POST, PUT, DELETE | `/api/v1/eam/org-units` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/org-units/application-matrix` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | POST | `/api/v1/eam/relationships` | admin | eam | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/eam/relationships/:id` | admin | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/roadmap` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/roadmap` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/eam/rules` | admin | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/spof` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/suggestions` | admin, risk_manager, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/spof` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/suggestions` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/eam/technologies` | admin | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/technologies/hold-with-usage` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/technologies/radar` | admin, viewer | eam | — | problem+json (wrapper) |  |
-| GET | `/api/v1/eam/violations` | admin, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/technologies/hold-with-usage` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/technologies/radar` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
+| GET | `/api/v1/eam/violations` | admin, risk_manager, ciso, process_owner, auditor, viewer | eam | — | problem+json (wrapper) |  |
 
 ## Entity Documents
 
@@ -986,16 +1086,16 @@ it is not a gap in this document.
 | GET | `/api/v1/erm/predictions` | session | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/erm/predictions/:riskId` | session | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/erm/predictions/model-info` | session | erm | — | problem+json (wrapper) |  |
-| POST | `/api/v1/erm/predictions/train` | session | erm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/erm/predictions/train` | admin, risk_manager | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/erm/propagation/heatmap` | session | erm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/erm/propagation/relationships` | session | erm | — | problem+json (wrapper) |  |
 | GET, PATCH, DELETE | `/api/v1/erm/propagation/relationships/:id` | session | erm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/erm/propagation/simulate` | session | erm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/erm/residual/recompute` | admin, risk_manager | — | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/erm/risk-appetite` | admin, risk_manager | erm | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/erm/risk-appetite` | admin, risk_manager, auditor | erm | — | problem+json (wrapper) |  |
 | PUT, DELETE | `/api/v1/erm/risk-appetite/:id` | admin | erm | — | problem+json (wrapper) |  |
-| GET | `/api/v1/erm/risk-appetite/breaches` | admin, risk_manager | erm | — | problem+json (wrapper) |  |
-| GET | `/api/v1/erm/risk-appetite/dashboard` | admin, risk_manager | erm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/erm/risk-appetite/breaches` | admin, risk_manager, auditor | erm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/erm/risk-appetite/dashboard` | admin, risk_manager, auditor | erm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/erm/risk-events` | session | erm | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/erm/risks/:id/fair` | admin, risk_manager, auditor, viewer | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/erm/risks/:id/fair/results` | admin, risk_manager, auditor, viewer | erm | — | problem+json (wrapper) |  |
@@ -1007,27 +1107,46 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/esg/carbon` | admin, risk_manager, esg_manager, esg_contributor, process_owner | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/carbon/sources` | admin, risk_manager, esg_manager, esg_contributor, process_owner | esg | — | problem+json (wrapper) |  |
+| PATCH | `/api/v1/esg/carbon/sources/:id` | admin, risk_manager, esg_manager, esg_contributor | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/climate-scenarios` | admin, risk_manager, esg_manager, esg_contributor, auditor, viewer | esg | — | problem+json (wrapper) |  |
 | GET, PATCH, DELETE | `/api/v1/esg/climate-scenarios/:id` | admin, risk_manager, esg_manager, esg_contributor, auditor, viewer | esg | — | problem+json (wrapper) |  |
+| GET | `/api/v1/esg/collection/assignments` | session | esg | — | problem+json (wrapper) |  |
+| POST | `/api/v1/esg/collection/assignments/:id/review` | session | esg | — | problem+json (wrapper) |  |
+| POST | `/api/v1/esg/collection/assignments/:id/submit` | session | esg | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/esg/collection/campaigns` | session | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/dashboard` | session | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/datapoints` | session | — | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/esg/emissions` | session | esg | — | problem+json (wrapper) |  |
+| DELETE | `/api/v1/esg/emissions/:id` | admin, risk_manager, esg_manager | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/erm-stats` | session | esg | — | problem+json |  |
 | GET, POST | `/api/v1/esg/erm-sync` | admin, risk_manager, esg_manager, esg_contributor | esg | — | problem+json |  |
 | GET, POST | `/api/v1/esg/materiality` | admin, risk_manager, esg_manager, esg_contributor, process_owner | esg | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/esg/materiality/:year` | session | esg | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/esg/materiality/:year/engagements` | session | esg | — | problem+json (wrapper) |  |
+| PATCH, DELETE | `/api/v1/esg/materiality/:year/engagements/:id` | session | esg | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/esg/materiality/:year/finalize` | admin, risk_manager, esg_manager | esg | — | problem+json (wrapper) |  |
-| GET | `/api/v1/esg/materiality/:year/iro` | session | esg | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/esg/materiality/:year/iro` | session | esg | — | problem+json (wrapper) |  |
+| PATCH, DELETE | `/api/v1/esg/materiality/:year/iro/:id` | session | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/materiality/:year/matrix` | session | esg | — | problem+json (wrapper) |  |
+| GET, PUT | `/api/v1/esg/materiality/:year/thresholds` | session | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/materiality/:year/topics` | admin, risk_manager, esg_manager, esg_contributor | esg | — | problem+json (wrapper) |  |
 | POST | `/api/v1/esg/materiality/:year/vote` | session | esg | — | problem+json (wrapper) |  |
+| GET | `/api/v1/esg/materiality/topics/:id/votes` | session | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/measurements` | admin, risk_manager, esg_manager, esg_contributor, control_owner | esg | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/esg/measurements/:id/verify` | admin, risk_manager, esg_manager, auditor | esg | — | problem+json (wrapper) |  |
 | POST | `/api/v1/esg/measurements/bulk` | admin, risk_manager, esg_manager, esg_contributor | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/measurements/schema` | session | esg | — | problem+json (wrapper) | Wave-24-D6 |
 | GET, POST | `/api/v1/esg/metrics` | admin, risk_manager, esg_manager, esg_contributor | esg | — | problem+json (wrapper) |  |
+| GET, PUT | `/api/v1/esg/metrics/:id` | session | esg | — | problem+json (wrapper) |  |
+| POST | `/api/v1/esg/report/:year/approve` | admin, esg_manager | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/report/:year/completeness` | session | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/report/:year/export` | admin, risk_manager, esg_manager | esg | — | problem+json (wrapper) |  |
+| GET | `/api/v1/esg/report/:year/gaps` | session | esg | — | problem+json (wrapper) |  |
+| POST | `/api/v1/esg/report/:year/publish` | admin, esg_manager | esg | — | problem+json (wrapper) |  |
+| POST | `/api/v1/esg/report/:year/revert` | admin, esg_manager | esg | — | problem+json (wrapper) |  |
+| POST | `/api/v1/esg/report/:year/submit` | admin, esg_manager, esg_contributor, risk_manager | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/scope-emissions/:year` | session | esg | — | problem+json (wrapper) |  |
+| GET | `/api/v1/esg/supply-chain/hotspots` | admin, risk_manager, esg_manager, esg_contributor, process_owner | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/targets` | admin, risk_manager, esg_manager, esg_contributor | esg | — | problem+json (wrapper) |  |
 | GET | `/api/v1/esg/targets/:id/progress` | session | esg | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/esg/taxonomy` | session | esg | — | problem+json (wrapper) |  |
@@ -1042,8 +1161,18 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET, POST | `/api/v1/evidence` | admin, risk_manager, control_owner, auditor | ics | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/evidence` | session | ics | — | problem+json (wrapper) |  |
 | GET, DELETE | `/api/v1/evidence/:id` | session | ics | — | problem+json (wrapper) |  |
+| GET | `/api/v1/evidence/:id/download` | session | ics | — | problem+json (wrapper) |  |
+
+## Evidence Requests
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/evidence-requests` | session | ics | — | problem+json (wrapper) |  |
+| GET, PATCH, DELETE | `/api/v1/evidence-requests/:id` | session | ics | — | legacy `{error}` |  |
+| POST | `/api/v1/evidence-requests/:id/remind` | admin, auditor, risk_manager, control_owner, compliance_officer, ciso | ics | — | legacy `{error}` |  |
+| POST | `/api/v1/evidence-requests/:id/transition` | session | ics | — | legacy `{error}` |  |
 
 ## Evidence Review
 
@@ -1056,6 +1185,15 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/evidence-review/jobs/:id` | admin, control_owner, auditor, risk_manager | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/evidence-review/jobs/:id/gaps` | admin, control_owner, auditor, risk_manager | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/evidence-review/jobs/:id/results` | admin, control_owner, auditor, risk_manager | ics | — | problem+json (wrapper) |  |
+
+## Exception Reports
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/exception-reports` | session | audit | — | problem+json (wrapper) |  |
+| GET, PATCH, DELETE | `/api/v1/exception-reports/:id` | session | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/exception-reports/:id/reopen` | admin, auditor, risk_manager | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/exception-reports/:id/resolve` | admin, auditor, risk_manager, control_owner, compliance_officer, ciso | audit | — | legacy `{error}` |  |
 
 ## Executive
 
@@ -1073,6 +1211,16 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/export/schedules` | admin, risk_manager | — | — | problem+json (wrapper) |  |
 | GET, PATCH, DELETE | `/api/v1/export/schedules/:id` | admin, risk_manager | — | — | problem+json (wrapper) |  |
 
+## External Audit
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/external-audit/activity` | admin, auditor, compliance_officer | audit | — | problem+json (wrapper) | [OP-401] GET /api/v1/external-audit/activity — what external auditors read, newest first. For admin, internal  |
+| GET | `/api/v1/external-audit/auditors` | admin, auditor, compliance_officer | audit | — | problem+json (wrapper) | [OP-401] GET /api/v1/external-audit/auditors — the external auditors of the organisation, to share records wit |
+| GET | `/api/v1/external-audit/shared/:entityType/:entityId` | external_auditor | audit | — | problem+json (wrapper) | [OP-401] GET /api/v1/external-audit/shared/[entityType]/[entityId] — the external auditor reads one record sha |
+| GET, POST | `/api/v1/external-audit/shares` | external_auditor | audit | — | problem+json (wrapper) | [OP-401] Records shared with external auditors. |
+| POST | `/api/v1/external-audit/shares/:id/revoke` | admin, auditor, compliance_officer | audit | — | problem+json (wrapper) | [OP-401] POST /api/v1/external-audit/shares/[id]/revoke — ends a share; the external auditor loses access at o |
+
 ## Feature Gates
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
@@ -1081,6 +1229,22 @@ it is not a gap in this document.
 | GET, PATCH, DELETE | `/api/v1/feature-gates/:id` | admin | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/feature-gates/check` | session | — | — | problem+json (wrapper) |  |
 
+## Financial Reporting
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/financial-reporting/board-reports` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/financial-reporting/board-reports/:id` | session | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/financial-reporting/board-reports/:id/status` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/financial-reporting/consolidation-groups` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/financial-reporting/consolidation-groups/:id` | session | reporting | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/financial-reporting/consolidation-groups/:id/entries` | session | reporting | — | problem+json (wrapper) |  |
+| PATCH, DELETE | `/api/v1/financial-reporting/consolidation-groups/:id/entries/:entryId` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/financial-reporting/esef-filings` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/financial-reporting/esef-filings/:id` | session | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/financial-reporting/esef-filings/:id/status` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/financial-reporting/esef-filings/:id/validate` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+
 ## Findings
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
@@ -1088,7 +1252,8 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/findings` | admin, auditor, risk_manager, control_owner, process_owner, ciso | ics | — | problem+json |  |
 | GET, PUT, PATCH, DELETE | `/api/v1/findings/:id` | session | ics | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/findings/:id/status` | admin, risk_manager, auditor, control_owner, process_owner, ciso | ics | — | problem+json (wrapper) |  |
-| POST | `/api/v1/findings/:id/sync-treatment` | admin, auditor, risk_manager | erm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/findings/:id/status-history` | session | ics | — | legacy `{error}` |  |
+| POST | `/api/v1/findings/:id/sync-treatment` | admin, risk_manager | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/findings/:id/transitions` | session | ics | — | legacy `{error}` |  |
 | GET | `/api/v1/findings/analytics/aging` | session | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/findings/analytics/sla` | session | ics | — | problem+json (wrapper) |  |
@@ -1153,6 +1318,9 @@ it is not a gap in this document.
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/ics/ccm/connectors` | session | ics | — | problem+json (wrapper) |  |
+| GET, PATCH | `/api/v1/ics/ccm/connectors/:id` | session | ics | — | problem+json (wrapper) |  |
+| POST | `/api/v1/ics/ccm/connectors/:id/run` | session | ics | — | problem+json (wrapper) |  |
+| GET | `/api/v1/ics/ccm/dashboard` | session | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/ics/ccm/evidence` | session | ics | — | problem+json (wrapper) |  |
 | GET | `/api/v1/ics/ces/heatmap` | session | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/ics/ces/overview` | session | — | — | problem+json (wrapper) |  |
@@ -1165,7 +1333,11 @@ it is not a gap in this document.
 | GET, PUT | `/api/v1/ics/finding-sla` | session | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/ics/findings/analytics/aging` | session | ics | — | problem+json (wrapper) | [OP-346] Data source of the catalogue widget `chart_finding_aging` (migration 0030). The catalogue named this  |
 | GET | `/api/v1/ics/findings/recent` | session | ics | — | problem+json (wrapper) | [OP-346] Data source of the catalogue widget `table_recent_findings` (migration 0030). The catalogue named thi |
+| GET | `/api/v1/ics/sox/overview` | session | ics | — | problem+json (wrapper) |  |
+| PUT | `/api/v1/ics/sox/scoping` | admin, risk_manager | ics | — | problem+json (wrapper) |  |
+| POST | `/api/v1/ics/sox/scoping/status` | admin | ics | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/ics/sox/walkthroughs` | session | ics | — | problem+json (wrapper) |  |
+| POST | `/api/v1/ics/sox/walkthroughs/:id/review` | admin, control_owner, auditor | ics | — | problem+json (wrapper) |  |
 
 ## Identity
 
@@ -1378,6 +1550,14 @@ it is not a gap in this document.
 | GET, PATCH, DELETE | `/api/v1/maturity/roadmap/:id` | session | isms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/maturity/scorecard` | session | isms | — | problem+json (wrapper) |  |
 
+## Messaging
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/messaging/integrations` | admin | — | — | problem+json |  |
+| PATCH, DELETE | `/api/v1/messaging/integrations/:id` | admin | — | — | problem+json |  |
+| POST | `/api/v1/messaging/integrations/:id/test` | admin | — | — | problem+json |  |
+
 ## Meta
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
@@ -1472,20 +1652,27 @@ it is not a gap in this document.
 | GET, PATCH, DELETE | `/api/v1/plugins/installations/:id` | admin | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/plugins/installations/:id/logs` | admin | — | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/plugins/installations/:id/settings` | admin | — | — | problem+json (wrapper) |  |
+| GET, PUT | `/api/v1/plugins/log-retention` | admin | — | — | problem+json (wrapper) | GET/PUT /api/v1/plugins/log-retention |
 | GET | `/api/v1/plugins/marketplace` | session | — | — | problem+json (wrapper) |  |
 
 ## Policies
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/policies/attestation/campaigns` | session | dms | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/policies/attestation/campaigns/:id` | session | dms | — | problem+json (wrapper) |  |
+| GET | `/api/v1/policies/attestation/campaigns/:id/export` | admin, risk_manager, dpo, compliance_officer, auditor, ciso | dms | — | problem+json (wrapper) |  |
+| POST | `/api/v1/policies/attestation/campaigns/:id/status` | admin, risk_manager, dpo, compliance_officer | dms | — | problem+json (wrapper) |  |
+| GET | `/api/v1/policies/attestation/my-responses` | session | dms | — | problem+json (wrapper) |  |
+| POST | `/api/v1/policies/attestation/my-responses/:id` | session | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/policies/compliance-dashboard` | admin, risk_manager, dpo, auditor | dms | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/policies/distributions` | admin, risk_manager, dpo | dms | — | problem+json (wrapper) |  |
-| GET, PATCH, DELETE | `/api/v1/policies/distributions/:id` | admin, risk_manager, dpo | dms | — | problem+json (wrapper) |  |
+| GET, PATCH, DELETE | `/api/v1/policies/distributions/:id` | admin, risk_manager, dpo, auditor | dms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/policies/distributions/:id/activate` | admin, risk_manager, dpo | dms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/policies/distributions/:id/close` | admin, risk_manager, dpo | dms | — | problem+json (wrapper) |  |
-| GET | `/api/v1/policies/distributions/:id/compliance` | admin, risk_manager, dpo | dms | — | problem+json (wrapper) |  |
+| GET | `/api/v1/policies/distributions/:id/compliance` | admin, risk_manager, dpo, auditor | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/policies/distributions/:id/export-pdf` | admin, risk_manager, dpo, auditor | dms | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/policies/distributions/:id/overdue` | admin, risk_manager, dpo | dms | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/policies/distributions/:id/overdue` | admin, risk_manager, dpo, auditor | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/policies/my-pending` | session | dms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/policies/my-pending/:distId` | session | dms | — | problem+json (wrapper) |  |
 | POST | `/api/v1/policies/my-pending/:distId/acknowledge` | session | dms | — | problem+json (wrapper) |  |
@@ -1494,10 +1681,14 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
+| POST | `/api/v1/portal/bi-share/:token` | — | — | — | problem+json (wrapper) | the report behind a share link |
 | GET | `/api/v1/portal/dd/:token` | — | — | — | problem+json (wrapper) |  |
 | POST | `/api/v1/portal/dd/:token/evidence` | — | — | — | problem+json (wrapper) |  |
+| DELETE | `/api/v1/portal/dd/:token/evidence/:evidenceId` | — | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/portal/dd/:token/pdf` | — | — | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/portal/dd/:token/responses` | — | — | — | problem+json (wrapper) |  |
 | POST | `/api/v1/portal/dd/:token/submit` | — | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/portal/dd/:token/summary` | — | — | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/portal/mailbox/:token` | — | — | — | problem+json (wrapper) | Case status + decrypted messages POST /api/v1/portal/mailbox/:token — Whistleblower reply |
 | POST | `/api/v1/portal/mailbox/:token/evidence` | — | — | — | problem+json (wrapper) | Upload additional evidence (whistleblower) |
 | GET, POST | `/api/v1/portal/report/:orgCode` | — | — | — | problem+json (wrapper) | Submit whistleblower report (public, no auth) GET  /api/v1/portal/report/:orgCode — Load org info for report f |
@@ -1542,7 +1733,7 @@ it is not a gap in this document.
 | POST | `/api/v1/processes/:id/ai/optimize-diagram` | admin, process_owner, quality_manager | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 7: diagram-optimization-hints endpoint. |
 | POST | `/api/v1/processes/:id/ai/suggest-controls` | admin, process_owner, control_owner | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 7: Suggest controls for a process. [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10,  |
 | POST | `/api/v1/processes/:id/ai/suggest-risks` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 7: Suggest risks for a process. [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05 |
-| GET, POST | `/api/v1/processes/:id/approval-steps` | session | bpm | — | problem+json (wrapper) | B2.1 Release-Cycle: definable multi-stage approval chain per process version (Marktführer-Muster: 1 Prüfer → 1 |
+| GET, POST | `/api/v1/processes/:id/approval-steps` | session | bpm | — | problem+json (wrapper) | B2.1 Release-Cycle: definable multi-stage approval chain per process version (market-leader pattern: 1 reviewe |
 | POST | `/api/v1/processes/:id/approval-steps/:stepId/decide` | session | bpm | — | problem+json (wrapper) | B2.1 Release-Cycle: decide an approval step (approve / reject). |
 | GET, POST | `/api/v1/processes/:id/assets` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/processes/:id/assets/:assetId` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
@@ -1557,8 +1748,8 @@ it is not a gap in this document.
 | DELETE | `/api/v1/processes/:id/controls/:controlId` | admin, control_owner, process_owner | bpm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/processes/:id/controls/bulk-link` | admin, process_owner, control_owner | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 2: Bulk-link controls to a process. |
 | GET, POST, DELETE | `/api/v1/processes/:id/coverage` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 4: Compliance framework coverage per process. Returns all framework_mapping rows and their  |
-| GET | `/api/v1/processes/:id/diagram-overlay` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bpm | — | problem+json (wrapper) | `GET /api/v1/processes/:id/diagram-overlay` — der Endpunkt aus Plan §3.3.6. **Ein Aufruf statt N.** Die Diagra |
-| GET, PUT | `/api/v1/processes/:id/diagram-overlay/preference` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bpm | — | problem+json (wrapper) | `GET\|PUT /api/v1/processes/:id/diagram-overlay/preference` — das Gedächtnis der Sichtwahl. |
+| GET | `/api/v1/processes/:id/diagram-overlay` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bpm | — | problem+json (wrapper) | `GET /api/v1/processes/:id/diagram-overlay` — the endpoint from plan §3.3.6. **One call instead of N.** The di |
+| GET, PUT | `/api/v1/processes/:id/diagram-overlay/preference` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bpm | — | problem+json (wrapper) | `GET\|PUT /api/v1/processes/:id/diagram-overlay/preference` — the memory of the view selection. |
 | GET | `/api/v1/processes/:id/dmn-links` | admin, process_owner, viewer | bpm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/processes/:id/documents` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | DELETE | `/api/v1/processes/:id/documents/:documentId` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
@@ -1570,8 +1761,8 @@ it is not a gap in this document.
 | GET | `/api/v1/processes/:id/framework-mappings` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 4: Alias for /coverage — surfaces just the mapping rows. |
 | PATCH | `/api/v1/processes/:id/health` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/:id/health-score` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 8: 360° Process Health Score (0–100). |
-| GET | `/api/v1/processes/:id/lanes` | admin, process_owner, risk_manager, control_owner, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | Lanes eines Prozesses samt Träger. |
-| PATCH, DELETE | `/api/v1/processes/:id/lanes/:laneId` | admin, process_owner, compliance_officer | bpm | — | problem+json (wrapper) | den Träger einer Lane pflegen. |
+| GET | `/api/v1/processes/:id/lanes` | admin, process_owner, risk_manager, control_owner, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | Lanes of a process together with their holders. |
+| PATCH, DELETE | `/api/v1/processes/:id/lanes/:laneId` | admin, process_owner, compliance_officer | bpm | — | problem+json (wrapper) | maintain the holder of a lane. |
 | POST | `/api/v1/processes/:id/maturity/auto-compute` | admin, quality_manager, process_owner | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 8 D3: Auto-compute process maturity from controls + findings + KPIs. |
 | PATCH | `/api/v1/processes/:id/metro-layout` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/:id/mining/bottlenecks` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 8 D2: Bottleneck analysis from process_conformance_result. |
@@ -1587,18 +1778,18 @@ it is not a gap in this document.
 | POST | `/api/v1/processes/:id/risks/bulk-link` | admin, process_owner, risk_manager | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 2: Bulk-link risks to a process. |
 | GET, PUT | `/api/v1/processes/:id/ropa-profile` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 4: GET/PUT GDPR Art. 30 ROPA profile per process. |
 | GET | `/api/v1/processes/:id/ropa/export` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 2 A2: Per-process ROPA export (CSV or PDF). |
-| GET, POST | `/api/v1/processes/:id/sign-off` | session | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 6: Sign-off endpoint with SHA-256 hash chain. |
+| GET, POST | `/api/v1/processes/:id/sign-off` | process_owner, quality_manager, compliance_officer, dpo, auditor, admin, ciso, risk_manager | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 6: Sign-off endpoint with SHA-256 hash chain. |
 | GET | `/api/v1/processes/:id/simulation/compare` | admin, process_owner, viewer | bpm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/processes/:id/simulation/cost` | admin, process_owner, quality_manager | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 8: Cost-modeling simulation endpoint. |
 | GET | `/api/v1/processes/:id/simulation/results/:runId` | admin, process_owner, viewer | bpm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/processes/:id/simulation/run` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/processes/:id/simulation/scenarios` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET, PUT | `/api/v1/processes/:id/simulation/scenarios/:scenarioId/params` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
-| PUT | `/api/v1/processes/:id/status` | admin, process_owner, auditor | bpm | — | problem+json (wrapper) |  |
-| GET | `/api/v1/processes/:id/step-bia` | admin, process_owner, risk_manager, bcm_manager, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | Kontinuitätskennzahlen je Schritt. |
+| PUT | `/api/v1/processes/:id/status` | admin, process_owner, risk_manager, compliance_officer | bpm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/processes/:id/step-bia` | admin, process_owner, risk_manager, bcm_manager, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | continuity metrics per step. |
 | PUT, DELETE | `/api/v1/processes/:id/step-bia/:stepId` | admin, process_owner, bcm_manager, compliance_officer | bpm | — | problem+json (wrapper) | DELETE /api/v1/processes/:id/step-bia/:stepId |
-| GET | `/api/v1/processes/:id/step-raci` | admin, process_owner, risk_manager, control_owner, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | die RACI-Zuordnungen aller Schritte. |
-| PUT | `/api/v1/processes/:id/step-raci/:stepId` | admin, process_owner, compliance_officer | bpm | — | problem+json (wrapper) | die RACI-Zuordnungen EINES Schritts vollständig ersetzen. |
+| GET | `/api/v1/processes/:id/step-raci` | admin, process_owner, risk_manager, control_owner, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | the RACI assignments of all steps. |
+| PUT | `/api/v1/processes/:id/step-raci/:stepId` | admin, process_owner, compliance_officer | bpm | — | problem+json (wrapper) | replace the RACI assignments of ONE step completely. |
 | GET | `/api/v1/processes/:id/step-risks` | session | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/:id/steps` | session | bpm | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/processes/:id/steps/:stepId` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
@@ -1629,6 +1820,7 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/processes/generate-bpmn` | admin, process_owner | bpm | — | problem+json (wrapper) | AI generate BPMN (multi-provider) |
 | GET | `/api/v1/processes/governance` | admin, risk_manager, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/governance-summary` | session | bpm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/processes/governance/quality` | admin, risk_manager, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/governance/roadmap` | admin, risk_manager | bpm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/processes/import-bpmn-xml` | admin, process_owner | bpm | — | problem+json (wrapper) | BPM Overhaul Phase 5: dedicated standalone import endpoint. Creates a new process from a BPMN XML payload + re |
 | POST | `/api/v1/processes/import-excel` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
@@ -1637,7 +1829,7 @@ it is not a gap in this document.
 | PUT | `/api/v1/processes/map/reorder` | admin, process_owner | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/metro-layout` | admin, risk_manager, control_owner, process_owner, auditor, viewer | bpm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/processes/ropa-export` | session | dpms | — | problem+json (wrapper) | BPM Overhaul Phase 2 A2: Org-wide ROPA export derived from process_ropa_profile. |
-| GET, POST | `/api/v1/processes/sod-rules` | admin, process_owner, risk_manager, control_owner, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | /api/v1/processes/sod-rules — die Regelmenge der Aufgabentrennung. |
+| GET, POST | `/api/v1/processes/sod-rules` | admin, process_owner, risk_manager, control_owner, compliance_officer, auditor, viewer | bpm | — | problem+json (wrapper) | /api/v1/processes/sod-rules — the rule set for segregation of duties. |
 | PATCH, DELETE | `/api/v1/processes/sod-rules/:ruleId` | admin, compliance_officer, risk_manager | bpm | — | problem+json (wrapper) | DELETE /api/v1/processes/sod-rules/:ruleId |
 | GET | `/api/v1/processes/tree` | session | bpm | — | problem+json (wrapper) |  |
 
@@ -1650,12 +1842,12 @@ it is not a gap in this document.
 | GET, PATCH, DELETE | `/api/v1/programmes/journeys/:id` | session | programme | — | problem+json (wrapper) | PATCH  /api/v1/programmes/journeys/[id] |
 | POST | `/api/v1/programmes/journeys/:id/approval` | session | programme | — | problem+json (wrapper) |  |
 | GET | `/api/v1/programmes/journeys/:id/audit-pack` | session | programme | — | problem+json (wrapper) |  |
-| GET | `/api/v1/programmes/journeys/:id/blockers` | session | programme | — | problem+json (wrapper) | Liefert alle Schritte mit blockierendem Status oder fälligen Pflicht-Bedingungen. |
+| GET | `/api/v1/programmes/journeys/:id/blockers` | session | programme | — | problem+json (wrapper) | Returns all steps with a blocking status or due mandatory conditions. |
 | GET | `/api/v1/programmes/journeys/:id/budget` | session | programme | — | problem+json (wrapper) |  |
-| GET | `/api/v1/programmes/journeys/:id/dashboard` | session | programme | — | problem+json (wrapper) | Aggregierte Daten für die Cockpit-Oberfläche. |
-| GET | `/api/v1/programmes/journeys/:id/events` | session | programme | limit, offset | problem+json (wrapper) | Append-only Event-Log einer Journey (paginiert). |
+| GET | `/api/v1/programmes/journeys/:id/dashboard` | session | programme | — | problem+json (wrapper) | Aggregated data for the cockpit UI. |
+| GET | `/api/v1/programmes/journeys/:id/events` | session | programme | limit, offset | problem+json (wrapper) | Append-only event log of a journey (paginated). |
 | GET | `/api/v1/programmes/journeys/:id/maturity` | session | — | — | legacy `{error}` |  |
-| GET | `/api/v1/programmes/journeys/:id/next-actions` | session | programme | limit | problem+json (wrapper) | Liefert die priorisierten nächsten Aktionen für die Journey. |
+| GET | `/api/v1/programmes/journeys/:id/next-actions` | session | programme | limit | problem+json (wrapper) | Returns the prioritised next actions for the journey. |
 | GET | `/api/v1/programmes/journeys/:id/predictive` | session | programme | — | problem+json |  |
 | GET, POST | `/api/v1/programmes/journeys/:id/steps` | session | programme | — | problem+json (wrapper) | Liste aller Schritte POST /api/v1/programmes/journeys/[id]/steps  — Custom-Step hinzufügen (Org-Anpassung) |
 | GET, PATCH | `/api/v1/programmes/journeys/:id/steps/:stepId` | session | programme | — | problem+json (wrapper) | PATCH /api/v1/programmes/journeys/[id]/steps/[stepId] |
@@ -1669,12 +1861,12 @@ it is not a gap in this document.
 | PATCH | `/api/v1/programmes/journeys/:id/steps/:stepId/subtasks/bulk` | admin, risk_manager, control_owner | programme | — | problem+json (wrapper) |  |
 | POST | `/api/v1/programmes/journeys/:id/steps/:stepId/transition` | admin, risk_manager, control_owner | programme | — | problem+json (wrapper) |  |
 | GET | `/api/v1/programmes/journeys/:id/synthetic-audit` | session | programme | — | problem+json (wrapper) |  |
-| GET | `/api/v1/programmes/journeys/:id/timeline` | session | programme | — | problem+json (wrapper) | Daten für eine Gantt-Darstellung (Phasen + Milestones). |
-| POST | `/api/v1/programmes/journeys/:id/transition` | admin, risk_manager | programme | — | problem+json (wrapper) | Manueller Status-Übergang einer Journey (planned/active/archived/completed). |
+| GET | `/api/v1/programmes/journeys/:id/timeline` | session | programme | — | problem+json (wrapper) | Data for a Gantt view (phases + milestones). |
+| POST | `/api/v1/programmes/journeys/:id/transition` | admin, risk_manager | programme | — | problem+json (wrapper) | Manual status transition of a journey (planned/active/archived/completed). |
 | GET | `/api/v1/programmes/my-work` | session | programme | — | problem+json (wrapper) |  |
 | GET | `/api/v1/programmes/portfolio` | session | programme | — | problem+json (wrapper) |  |
 | POST | `/api/v1/programmes/reverse-from-finding` | admin, risk_manager, auditor | programme | — | problem+json (wrapper) |  |
-| GET | `/api/v1/programmes/templates` | session | programme | — | problem+json (wrapper) | Liste aller veröffentlichten Templates (filterbar nach msType). |
+| GET | `/api/v1/programmes/templates` | session | programme | — | problem+json (wrapper) | List of all published templates (filterable by msType). |
 | GET | `/api/v1/programmes/templates/:id` | session | programme | — | problem+json (wrapper) | Template-Detail inkl. aller Phasen + Schritte. |
 | GET | `/api/v1/programmes/users` | session | programme | — | problem+json (wrapper) |  |
 
@@ -1684,6 +1876,8 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/questionnaire-templates` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/questionnaire-templates/:id` | session | tprm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/questionnaire-templates/:id/archive` | admin | tprm | — | problem+json (wrapper) |  |
+| POST | `/api/v1/questionnaire-templates/:id/duplicate` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/questionnaire-templates/:id/publish` | admin | tprm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/questionnaire-templates/:id/sections` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/questionnaire-templates/:id/sections/:sectionId/questions` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
@@ -1748,17 +1942,33 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/regulatory-changes/sources` | admin, dpo | — | — | problem+json (wrapper) |  |
 | GET, PATCH, DELETE | `/api/v1/regulatory-changes/sources/:id` | admin, dpo, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 
+## Reminders
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/reminders/rules` | admin | — | — | problem+json |  |
+| PATCH, DELETE | `/api/v1/reminders/rules/:id` | admin | — | — | problem+json |  |
+
 ## Reports
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/reports` | — | — | — | — | #NIGHT-014: /api/v1/reports root returned 404 — only sub-routes exist. Discovery payload helps API clients fin |
+| GET | `/api/v1/reports/certification-readiness` | admin, ciso, quality_manager, risk_manager, auditor | isms | — | problem+json (wrapper) |  |
 | GET | `/api/v1/reports/compliance-status` | admin, ciso, quality_manager, risk_manager, auditor | reporting | — | problem+json (wrapper) |  |
 | GET | `/api/v1/reports/data-sources` | session | reporting | — | problem+json (wrapper) |  |
 | POST | `/api/v1/reports/generate` | session | reporting | — | problem+json (wrapper) |  |
 | GET | `/api/v1/reports/history` | session | reporting | — | problem+json (wrapper) |  |
 | GET | `/api/v1/reports/jobs/:id` | session | reporting | — | problem+json (wrapper) |  |
 | GET | `/api/v1/reports/jobs/:id/download` | session | reporting | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/reports/narrative-templates` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/reports/narrative-templates/:id` | session | reporting | — | problem+json (wrapper) |  |
+| GET | `/api/v1/reports/narrative-templates/:id/instances` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PATCH | `/api/v1/reports/narrative-templates/:id/instances/:instanceId` | session | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/reports/narrative-templates/:id/render` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/reports/narrative-templates/:id/status` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/reports/placeholders` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/reports/placeholders/:id` | session | reporting | — | problem+json (wrapper) |  |
 | POST | `/api/v1/reports/preview` | session | reporting | — | problem+json |  |
 | GET | `/api/v1/reports/risk-register` | admin, ciso, quality_manager, risk_manager, auditor | reporting | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/reports/schedules` | session | reporting | — | problem+json (wrapper) |  |
@@ -1773,6 +1983,15 @@ it is not a gap in this document.
 |---|---|---|---|---|---|---|
 | GET, POST | `/api/v1/retention-policies` | session | dms | — | problem+json (wrapper) |  |
 | GET, PUT, DELETE | `/api/v1/retention-policies/:id` | session | dms | — | problem+json (wrapper) |  |
+
+## Review Cycles
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/review-cycles` | session | — | — | problem+json |  |
+| GET, PATCH, DELETE | `/api/v1/review-cycles/:id` | session | — | — | problem+json |  |
+| POST | `/api/v1/review-cycles/:id/decide` | session | — | — | problem+json |  |
+| POST | `/api/v1/review-cycles/:id/status` | admin | — | — | problem+json |  |
 
 ## Risk Acceptance
 
@@ -1797,6 +2016,7 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/risk-quantification/executive-summaries` | session | erm | — | problem+json (wrapper) |  |
 | GET, PATCH | `/api/v1/risk-quantification/executive-summaries/:id` | session | erm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/risk-quantification/export` | admin, risk_manager | erm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/risk-quantification/fair-risks` | session | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/risk-quantification/scenarios` | session | erm | — | problem+json (wrapper) | list FAIR-quantified risks. |
 | GET, POST | `/api/v1/risk-quantification/sensitivity` | session | erm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/risk-quantification/sensitivity/:id` | session | erm | — | problem+json (wrapper) |  |
@@ -1875,14 +2095,22 @@ it is not a gap in this document.
 | POST | `/api/v1/roni/scenario` | admin, risk_manager | — | — | problem+json (wrapper) |  |
 | GET | `/api/v1/roni/vs-roi` | admin, risk_manager, auditor | — | — | problem+json (wrapper) |  |
 
+## Root Cause Analysis
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/root-cause-analysis` | session | audit | — | problem+json (wrapper) |  |
+| GET, PATCH, DELETE | `/api/v1/root-cause-analysis/:id` | session | audit | — | legacy `{error}` |  |
+| POST | `/api/v1/root-cause-analysis/:id/transition` | admin, auditor, risk_manager, control_owner, compliance_officer, ciso, quality_manager | audit | — | legacy `{error}` |  |
+
 ## Scim
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET, POST | `/api/v1/scim/v2/Groups` | — | — | — | problem+json | ════════════════════════════════════════════════════════════════════ [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP |
-| GET, PATCH | `/api/v1/scim/v2/Groups/:id` | — | — | — | — | ════════════════════════════════════════════════════════════════════ [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP |
-| GET, POST | `/api/v1/scim/v2/Users` | — | — | — | problem+json | ════════════════════════════════════════════════════════════════════ [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kon |
-| GET, PUT, PATCH, DELETE | `/api/v1/scim/v2/Users/:id` | — | — | — | — | ════════════════════════════════════════════════════════════════════ [ARCTOS-FULL-2026-08-31 · OP-083] Org-Kon |
+| GET, POST | `/api/v1/scim/v2/Groups` | — | — | — | problem+json | [OP-079 / OP-462] SCIM v2 Groups are not supported by this service provider. |
+| GET, PATCH | `/api/v1/scim/v2/Groups/:id` | — | — | — | — | [OP-079 / OP-462] SCIM v2 Groups are not supported by this service provider — see `../route.ts`. The tables `u |
+| GET, POST | `/api/v1/scim/v2/Users` | — | — | — | problem+json | ════════════════════════════════════════════════════════════════════ [ARCTOS-FULL-2026-08-31 · OP-083] Org con |
+| GET, PUT, PATCH, DELETE | `/api/v1/scim/v2/Users/:id` | — | — | — | — | ════════════════════════════════════════════════════════════════════ [ARCTOS-FULL-2026-08-31 · OP-083] Org con |
 
 ## Search
 
@@ -1976,11 +2204,12 @@ it is not a gap in this document.
 | GET | `/api/v1/tprm/contracts/:id/obligations-status` | session | tprm | — | problem+json (wrapper) | TPRM Overhaul: per-contract obligation status with due/overdue counts. |
 | GET | `/api/v1/tprm/contracts/renewal-watch` | session | tprm | — | problem+json (wrapper) | TPRM Overhaul: contracts due for renewal in the next 90 days + overdue. |
 | GET, POST | `/api/v1/tprm/erm-sync` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/tprm/exit-plans` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
-| GET | `/api/v1/tprm/scorecards` | admin, risk_manager, process_owner | tprm | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/tprm/sla-definitions` | admin, risk_manager, process_owner | tprm | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/tprm/sla-measurements` | admin, risk_manager, process_owner | tprm | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/tprm/sub-processors` | admin, risk_manager, dpo | tprm | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/tprm/exit-plans` | ciso, auditor | tprm | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/tprm/scorecards` | session | tprm | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/tprm/sla-definitions` | process_owner, contract_manager, ciso, auditor | tprm | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/tprm/sla-measurements` | process_owner, contract_manager, ciso, auditor | tprm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/tprm/sla-monitoring` | process_owner, contract_manager, ciso, auditor | tprm | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/tprm/sub-processors` | dpo, ciso, auditor | tprm | — | problem+json (wrapper) |  |
 | GET | `/api/v1/tprm/templates` | admin, risk_manager, process_owner | tprm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/tprm/vendors/:id/ai/classify` | admin, vendor_manager, compliance_officer | tprm | — | problem+json (wrapper) | TPRM Overhaul: AI vendor classification suggester. |
 | POST | `/api/v1/tprm/vendors/:id/ai/draft-dd-questions` | admin, vendor_manager, compliance_officer | tprm | — | problem+json (wrapper) | TPRM Overhaul: AI due-diligence question drafter. [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05- |
@@ -2036,6 +2265,7 @@ it is not a gap in this document.
 | GET, POST | `/api/v1/vendors/:id/assessments` | — | — | — | — | /api/v1/vendors/[id]/assessments — Wave-24-D2 canonical alias |
 | GET | `/api/v1/vendors/:id/assessments/schema` | session | tprm | — | legacy `{error}` | Wave-25-C2 |
 | GET, POST | `/api/v1/vendors/:id/contacts` | admin, risk_manager, process_owner | tprm | — | problem+json (wrapper) |  |
+| GET | `/api/v1/vendors/:id/dd-sessions` | session | tprm | — | problem+json (wrapper) |  |
 | POST | `/api/v1/vendors/:id/dd/invite` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/vendors/:id/due-diligence` | admin, risk_manager | tprm | — | problem+json (wrapper) |  |
 | GET, POST | `/api/v1/vendors/:id/risk-assessments` | admin, risk_manager, vendor_manager, contract_manager | tprm | — | problem+json (wrapper) |  |
@@ -2060,18 +2290,23 @@ it is not a gap in this document.
 
 | Method | Path | Auth | Module | Pagination | Errors | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/whistleblowing/audit-log` | whistleblowing_officer, ombudsperson | whistleblowing | limit, offset | problem+json (wrapper) | Zugriffsprotokoll der Meldestelle |
+| GET | `/api/v1/whistleblowing/audit-log` | whistleblowing_officer, ombudsperson | whistleblowing | limit, offset | problem+json (wrapper) | access log of the reporting office |
 | GET, POST, PUT, PATCH, DELETE | `/api/v1/whistleblowing/cases` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json | List cases (HinSchG officers, paginated) |
 | GET | `/api/v1/whistleblowing/cases/:id` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | Case detail with decrypted content |
 | PUT | `/api/v1/whistleblowing/cases/:id/acknowledge` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | Mark case as acknowledged |
 | PUT | `/api/v1/whistleblowing/cases/:id/assign` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | Assign case to ombudsperson |
 | POST | `/api/v1/whistleblowing/cases/:id/message` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | Ombudsperson sends encrypted message |
 | PUT | `/api/v1/whistleblowing/cases/:id/resolve` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | Resolve case with category + encrypted resolution |
+| GET | `/api/v1/whistleblowing/handlers` | whistleblowing_officer | whistleblowing | — | problem+json (wrapper) | [OP-399] GET /api/v1/whistleblowing/handlers — the whistleblowing officers and ombudspersons of the organisati |
 | GET | `/api/v1/whistleblowing/intake` | — | — | — | — | #WAVE6-WB-01: discovery payload for the intake channel. The 405 on POST /whistleblowing/cases points callers a |
 | GET | `/api/v1/whistleblowing/intake-codes` | session | — | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/whistleblowing/intake/record` | whistleblowing_officer | whistleblowing | — | problem+json (wrapper) | [OP-400] POST /api/v1/whistleblowing/intake/record — the reporting office records a report it received by tele |
 | POST | `/api/v1/whistleblowing/intake/submit` | — | — | — | problem+json (wrapper) | #WAVE6-WB-01: HinSchG (German whistleblower-protection law) requires an anonymous-intake channel. The 405 on P |
-| GET, POST, PATCH | `/api/v1/whistleblowing/investigations` | whistleblowing_officer, ombudsperson, auditor | whistleblowing | — | problem+json (wrapper) |  |
-| GET, POST | `/api/v1/whistleblowing/protection` | whistleblowing_officer, ombudsperson, auditor | whistleblowing | — | problem+json (wrapper) |  |
+| GET, POST, PATCH | `/api/v1/whistleblowing/investigations` | session | whistleblowing | — | problem+json (wrapper) |  |
+| GET | `/api/v1/whistleblowing/ombudsperson-activity` | whistleblowing_officer | whistleblowing | — | problem+json (wrapper) | [OP-399] GET /api/v1/whistleblowing/ombudsperson-activity — what the ombudspersons of the organisation did wit |
+| GET, POST | `/api/v1/whistleblowing/ombudsperson-assignments` | whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | [OP-399] Case assignments of the ombudsperson. |
+| POST | `/api/v1/whistleblowing/ombudsperson-assignments/:id/revoke` | whistleblowing_officer | whistleblowing | — | problem+json (wrapper) | [OP-399] POST /api/v1/whistleblowing/ombudsperson-assignments/[id]/revoke — the whistleblowing officer ends an |
+| GET, POST | `/api/v1/whistleblowing/protection` | session | whistleblowing | — | problem+json (wrapper) |  |
 | GET | `/api/v1/whistleblowing/statistics` | admin, whistleblowing_officer, ombudsperson | whistleblowing | — | problem+json (wrapper) | Anonymized KPIs (HinSchG officers) |
 
 ## Work Items
@@ -2084,6 +2319,25 @@ it is not a gap in this document.
 | DELETE | `/api/v1/work-items/:id/links/:linkId` | session | — | — | problem+json (wrapper) |  |
 | PUT | `/api/v1/work-items/:id/status` | session | — | — | problem+json (wrapper) |  |
 
+## Workflow Entities
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/workflow-entities` | session | — | — | problem+json (wrapper) |  |
+| GET | `/api/v1/workflow-entities/:type/records` | session | — | — | problem+json (wrapper) |  |
+
+## Xbrl
+
+| Method | Path | Auth | Module | Pagination | Errors | Notes |
+|---|---|---|---|---|---|---|
+| GET, POST | `/api/v1/xbrl/tagging-instances` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/xbrl/tagging-instances/:id` | session | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/xbrl/tagging-instances/:id/status` | admin, risk_manager, compliance_officer | reporting | — | problem+json (wrapper) |  |
+| GET | `/api/v1/xbrl/tags` | session | reporting | — | problem+json (wrapper) |  |
+| GET, POST | `/api/v1/xbrl/taxonomies` | session | reporting | — | problem+json (wrapper) |  |
+| GET, PUT, DELETE | `/api/v1/xbrl/taxonomies/:id` | session | reporting | — | problem+json (wrapper) |  |
+| POST | `/api/v1/xbrl/taxonomies/:id/tags` | admin | reporting | — | problem+json (wrapper) |  |
+
 ---
 
-_1402 routes, 2073 operations. Regenerate with `node scripts/generate-api-reference.mjs`._
+_1586 routes, 2348 operations. Regenerate with `node scripts/generate-api-reference.mjs`._

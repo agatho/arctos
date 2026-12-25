@@ -25,6 +25,9 @@ import {
 } from "@/components/ui/dialog";
 import { useDateFormat } from "@/lib/format-date";
 import { useNow } from "@/hooks/use-now";
+import { useEnumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse, apiErrorFromBody } from "@/lib/api-client";
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -61,9 +64,11 @@ interface ScimDashboardData {
 
 export default function ScimDashboardPage() {
   const t = useTranslations("identity");
+  const apiErrorMessage = useApiErrorMessage();
+  const label = useEnumLabel();
   const { formatDateTime } = useDateFormat();
-  // [OP-245 · purity] `Date.now()` stand im Render-Helfer `timeAgo`; die Uhr
-  // kommt jetzt aus `useNow` (einmal je Minute erneuert).
+  // [OP-245 · purity] `Date.now()` was in the render helper `timeAgo`; the clock
+  // now comes from `useNow` (renewed once per minute).
   const now = useNow();
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -75,13 +80,13 @@ export default function ScimDashboardPage() {
   // Revoke dialog
   const [revokeTokenId, setRevokeTokenId] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die drei Antworten wurden immer
-  // zusammen geholt und zusammen benutzt, deshalb eine Abfrage mit einem
-  // Objekt. Wie vorher werden die Rümpfe unabhängig vom HTTP-Status gelesen;
-  // ein Netz- oder Parse-Fehler landet im Fehlerzustand der Abfrage und wird
-  // unten wie bisher als `scimLoadError` angezeigt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The three responses were always fetched
+  // together and used together, hence one query with one
+  // object. As before, the bodies are read regardless of the HTTP status;
+  // a network or parse error ends up in the query's error state and is
+  // shown below as `scimLoadError`, as before.
   const {
     data,
     isPending: loading,
@@ -123,11 +128,11 @@ export default function ScimDashboardPage() {
         body: JSON.stringify({ description: tokenDescription || undefined }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      if (!res.ok) throw apiErrorFromBody(res.status, json);
       setCreatedToken(json.data.token);
       fetchData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("tokenCreateError"));
+      setError(apiErrorMessage(err, t("tokenCreateError")));
     }
   }
 
@@ -138,15 +143,12 @@ export default function ScimDashboardPage() {
       const res = await fetch(`/api/v1/admin/scim/tokens/${revokeTokenId}`, {
         method: "DELETE",
       });
-      if (!res.ok) {
-        const json = await res.json();
-        throw new Error(json.error);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       setSuccess(t("tokenRevoked"));
       setRevokeTokenId(null);
       fetchData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("tokenRevokeError"));
+      setError(apiErrorMessage(err, t("tokenRevokeError")));
     }
   }
 
@@ -392,7 +394,9 @@ export default function ScimDashboardPage() {
                           {log.errorMessage ?? t("error")}
                         </Badge>
                       ) : (
-                        <Badge variant="outline">{log.status}</Badge>
+                        <Badge variant="outline">
+                          {label("status", log.status)}
+                        </Badge>
                       )}
                     </td>
                   </tr>

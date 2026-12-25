@@ -1,38 +1,39 @@
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 8b · OP-202, OP-203]
+ * [ARCTOS-FULL-2026-08-31 / Wave 8b · OP-202, OP-203]
  *
- * Welle 6b hat zwei Reste beziffert statt behoben, und beide sind hier dran:
+ * Wave 6b quantified two leftovers instead of fixing them, and both are
+ * addressed here:
  *
- *   OP-203 — 18 Dateien formatierten Geld mit `new Intl.NumberFormat("de-DE",
- *            { style: "currency" })`. Das Mittel (`formatCurrency` in
- *            `lib/format-date.ts`) hat Welle 6b bereitgestellt; angeschlossen
- *            war es an genau EINER Stelle.
- *   OP-202 — 11 Dateien banden next-intl an eine Kennung und riefen sie nie
- *            auf. Der Zaehler erkennt diese Form seit Welle 6b
- *            (`bindsButNeverCalls`), sie stecken also in der 118.
+ *   OP-203 — 18 files formatted money with `new Intl.NumberFormat("de-DE",
+ *            { style: "currency" })`. Wave 6b provided the remedy
+ *            (`formatCurrency` in `lib/format-date.ts`); it was wired up in
+ *            exactly ONE place.
+ *   OP-202 — 11 files bound next-intl to an identifier and never called it.
+ *            The counter has recognised this form since Wave 6b
+ *            (`bindsButNeverCalls`), so they are included in the 118.
  *
- * Geprueft werden EIGENSCHAFTEN, nicht Importe — dieselbe Regel wie in
- * Welle 5a und 6b, und sie ist der Grund, warum OP-202 ueberhaupt gefunden
- * wurde: ein `useTranslations`, das niemand aufruft, senkt die Ratsche und
- * aendert am Bildschirm nichts.
+ * Checked are PROPERTIES, not imports — the same rule as in Wave 5a and 6b,
+ * and it is the reason OP-202 was found at all: a `useTranslations` that
+ * nobody calls lowers the ratchet and changes nothing on the screen.
  *
- *   §1 Die 18 Geldstellen benutzen `formatCurrency` und formatieren nicht
- *      mehr mit fest verdrahtetem Gebietsschema.
- *   §2 KEIN Pfad im Bildschirmbereich formatiert mehr mit
- *      `Intl.*Format("xx-XX")` — ohne Ausnahmeliste. Welle 6b musste 18
- *      Dateien namentlich fuehren; mit dieser Welle faellt die Liste.
- *   §3 Die 11 umgestellten Oberflaechen binden next-intl, RUFEN die Bindung
- *      auf und tragen keinen satzfoermigen Text mehr.
- *   §4 KEINE Datei im Bildschirmbereich bindet next-intl, ohne mindestens
- *      eine Bindung aufzurufen — baumweit, ohne Ausnahme.
- *   §5 Jeder Schluessel der bespielten Namensraeume liegt in BEIDEN
- *      Katalogen, und DE und EN sind nicht wortgleich (OP-072).
- *   §6 `risks/[id]` formatierte Geld auf `"en-US"` — der umgekehrte Fall von
- *      OP-203: ein DEUTSCHER Leser sah "€1,234". Die Funktion nimmt das
- *      Gebietsschema jetzt als Parameter.
- *   §7 Der Katalog war auch hier schon da: `dpms.tia.legalBasisValues.*`,
- *      `assets.tiers.*`, `isms.vulnerabilityStatus.*` lagen in beiden
- *      Sprachen und wurden von einer deutschen Zweitfassung verdraengt.
+ *   §1 The 18 money sites use `formatCurrency` and no longer format with a
+ *      hard-wired locale.
+ *   §2 NO path in the screen area formats with `Intl.*Format("xx-XX")` any
+ *      more — without an exemption list. Wave 6b had to list 18 files by
+ *      name; with this wave the list goes.
+ *   §3 The 11 converted surfaces bind next-intl, CALL the binding and no
+ *      longer carry any sentence-shaped text.
+ *   §4 NO file in the screen area binds next-intl without calling at least
+ *      one binding — tree-wide, without exception.
+ *   §5 Every key of the namespaces touched lies in BOTH catalogues, and DE
+ *      and EN are not word-for-word identical (OP-072).
+ *   §6 `risks/[id]` formatted money with `"en-US"` — the reverse case of
+ *      OP-203: a GERMAN reader saw "€1,234". The function now takes the
+ *      locale as a parameter.
+ *   §7 The catalogue was already there here too:
+ *      `dpms.tia.legalBasisValues.*`, `assets.tiers.*`,
+ *      `isms.vulnerabilityStatus.*` existed in both languages and were
+ *      displaced by a German second version.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -47,13 +48,13 @@ const LINE_COMMENT = /(^|[^:])\/\/[^\n]*/g;
 
 function code(rel: string): string {
   const p = path.join(SRC, rel);
-  if (!existsSync(p)) throw new Error(`Datei fehlt: ${rel}`);
+  if (!existsSync(p)) throw new Error(`file missing: ${rel}`);
   return readFileSync(p, "utf8")
     .replace(BLOCK_COMMENT, "")
     .replace(LINE_COMMENT, "$1");
 }
 
-/** Die 18 Dateien aus §4.2 von `docs/UMSETZUNG-WELLE-6B.md`. */
+/** The 18 files from §4.2 of `docs/UMSETZUNG-WELLE-6B.md`. */
 const CURRENCY_FILES = [
   "app/(dashboard)/bcms/bia/[id]/page.tsx",
   "app/(dashboard)/bcms/strategies/page.tsx",
@@ -75,7 +76,7 @@ const CURRENCY_FILES = [
   "app/(dashboard)/tax-cms/page.tsx",
 ];
 
-/** Die 11 Dateien mit Scheinbindung aus §4.1 von Welle 6b. */
+/** The 11 files with a sham binding from §4.1 of Wave 6b. */
 const FAKE_BINDING_FILES = [
   "app/(dashboard)/access-reviews/page.tsx",
   "app/(dashboard)/connectors/[id]/page.tsx",
@@ -93,23 +94,22 @@ const FAKE_BINDING_FILES = [
 const FIXED_LOCALE = /Intl\.[A-Za-z]*Format\(\s*["'][a-z]{2}-[A-Z]{2}["']/;
 
 /**
- * Satzfoermiger Text — dieselbe Definition wie in Welle 5a und 6b.
- * `CODEISH` haelt TypeScript-Generika (`useState<Foo>(null)`) heraus.
+ * Sentence-shaped text — the same definition as in Wave 5a and 6b.
+ * `CODEISH` keeps TypeScript generics (`useState<Foo>(null)`) out.
  */
 const TAILWINDISH = /^[a-z0-9:/[\]\-.%()#&_,'"+*<>=@!~ ]+$/;
 const CODEISH = /[=;(){}[\]]|^[,).]|\.\w+\(|=>/;
 
 /**
- * Namentliche Ausnahmen, jede mit ihrem Grund — absichtlich HIER und nicht im
- * Quelltext. Diese Welle braucht genau eine.
+ * Named exemptions, each with its reason — deliberately HERE and not in the
+ * source. This wave needs exactly one.
  */
 const ALLOWED: Record<string, string[]> = {
-  // KEIN Anzeigetext: die Zeichenkette ist der Vergleichswert eines
-  // Datenfeldes (`catalogType === "risk"`), nicht die Beschriftung. Die
-  // Beschriftung daneben kommt aus `catalogs.workqueue.createRisk` /
-  // `…createControl` — bewusst ZWEI Schluessel statt einer zusammengesetzten
-  // Zeichenkette, weil "Risiko erstellen" in anderen Sprachen keine
-  // Aneinanderreihung von "Risiko" und "erstellen" ist.
+  // NOT display text: the string is the comparison value of a data field
+  // (`catalogType === "risk"`), not the label. The label next to it comes
+  // from `catalogs.workqueue.createRisk` / `…createControl` — deliberately
+  // TWO keys instead of one composed string, because "Create risk" in other
+  // languages is not a concatenation of "risk" and "create".
   "components/catalog/catalog-workqueue.tsx": [],
 };
 
@@ -131,20 +131,19 @@ function literalText(rel: string, src: string): string[] {
 }
 
 /**
- * Dieselbe Regel wie `bindsButNeverCalls` in `scripts/audit-i18n-usage.mjs`,
- * mit zwei Verschaerfungen und einer Praezisierung.
+ * The same rule as `bindsButNeverCalls` in `scripts/audit-i18n-usage.mjs`,
+ * with two tightenings and one clarification.
  *
- * Verschaerft: geprueft wird je BINDUNG, nicht „alle Bindungen einer Datei".
- * Eine Datei mit einem benutzten und einem toten `t` faellt dem Zaehler nicht
- * auf und ist trotzdem derselbe Sachverhalt — drei Dateien sahen so aus.
+ * Tightened: the check is per BINDING, not "all bindings of a file". A file
+ * with one used and one dead `t` goes unnoticed by the counter and is still
+ * the same matter — three files looked like that.
  *
- * Praezisiert: „benutzt" heisst hier, dass die Kennung ausserhalb ihrer
- * eigenen Deklaration ueberhaupt VORKOMMT, nicht dass sie an Ort und Stelle
- * AUFGERUFEN wird. `assets/page.tsx` reicht `tCia` als Eigenschaft an drei
- * Unterkomponenten weiter, die es dort aufrufen — die Bindung lebt, nur
- * nicht in dieser Datei. Eine Regel, die das als Fund meldet, wird
- * abgeschaltet; die tote Bindung erkennt man auch so, denn sie kommt genau
- * einmal vor: in ihrer eigenen Zeile.
+ * Clarified: "used" here means that the identifier OCCURS at all outside
+ * its own declaration, not that it is CALLED on the spot. `assets/page.tsx`
+ * passes `tCia` as a prop to three child components, which call it there —
+ * the binding is alive, just not in this file. A rule that reports that as
+ * a finding gets switched off; the dead binding can be recognised anyway,
+ * because it occurs exactly once: on its own line.
  */
 function deadBindings(src: string): string[] {
   const names = [
@@ -174,7 +173,7 @@ const SCREEN_ROOTS = [
   path.join(SRC, "components"),
 ];
 
-// ── Katalog ────────────────────────────────────────────────────────────────
+// ── Catalogue ──────────────────────────────────────────────────────────────
 
 function leaves(obj: unknown, prefix: string, out: Set<string>): void {
   if (!obj || typeof obj !== "object") return;
@@ -199,18 +198,18 @@ function nsLeaves(locale: string, file: string): Set<string> {
 
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Vollstaendiges Escaping fuer einen in ein RegExp interpolierten Bezeichner.
- *  Gleiche Form wie `escapeRegex` in
- *  `src/components/bpmn/arctos-grc-extractor.ts`. Vorher stand hier
- *  `name.replace(/\$/g, "\\$")` — nur `$`, und damit eine Zusicherung, die
- *  weniger haelt als sie sagt (OP-257, js/incomplete-sanitization). */
+/** Complete escaping for an identifier interpolated into a RegExp.
+ *  Same form as `escapeRegex` in
+ *  `src/components/bpmn/arctos-grc-extractor.ts`. Previously this read
+ *  `name.replace(/\$/g, "\\$")` — only `$`, and therefore an assertion that
+ *  holds less than it claims (OP-257, js/incomplete-sanitization). */
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-describe("Welle 8b §1 — OP-203: die 18 Geldformatierer", () => {
+describe("Wave 8b §1 — OP-203: the 18 money formatters", () => {
   for (const rel of CURRENCY_FILES) {
-    it(`${rel} formatiert Geld ueber das gemeinsame Mittel`, () => {
+    it(`${rel} formats money through the shared helper`, () => {
       const src = code(rel);
       expect(src).toMatch(/formatCurrency|useDateFormat/);
       expect(FIXED_LOCALE.test(src)).toBe(false);
@@ -218,8 +217,8 @@ describe("Welle 8b §1 — OP-203: die 18 Geldformatierer", () => {
   }
 });
 
-describe("Welle 8b §2 — kein festes Gebietsschema, ohne Ausnahmeliste", () => {
-  it("kein Pfad im Bildschirmbereich formatiert mit Intl.*Format('xx-XX')", () => {
+describe("Wave 8b §2 — no fixed locale, without an exemption list", () => {
+  it("no path in the screen area formats with Intl.*Format('xx-XX')", () => {
     const offenders: string[] = [];
     for (const root of SCREEN_ROOTS) {
       for (const p of walkTsx(root)) {
@@ -229,14 +228,14 @@ describe("Welle 8b §2 — kein festes Gebietsschema, ohne Ausnahmeliste", () =>
         if (FIXED_LOCALE.test(src)) offenders.push(path.relative(SRC, p));
       }
     }
-    // Welle 6b hat hier 18 Dateien NAMENTLICH gefuehrt und auf Gleichheit
-    // geprueft. Die Liste ist mit dieser Welle leer — und darum steht sie
-    // nicht mehr da. Eine Ausnahmeliste, die niemand mehr braucht, ist eine
-    // Einladung, die naechste Ausnahme hineinzuschreiben.
+    // Wave 6b listed 18 files here BY NAME and checked for equality. With
+    // this wave the list is empty — and that is why it is no longer here.
+    // An exemption list that nobody needs any more is an invitation to
+    // write the next exemption into it.
     expect(offenders.sort()).toEqual([]);
   });
 
-  it("das Mittel existiert und traegt den Waehrungscode als Pflichtargument", () => {
+  it("the helper exists and takes the currency code as a required argument", () => {
     const lib = code("lib/format-date.ts");
     expect(lib).toMatch(/export function formatCurrency\(/);
     expect(lib).toMatch(/currency: string,/);
@@ -244,22 +243,22 @@ describe("Welle 8b §2 — kein festes Gebietsschema, ohne Ausnahmeliste", () =>
   });
 });
 
-describe("Welle 8b §3 — OP-202: die 11 Oberflaechen mit Scheinbindung", () => {
+describe("Wave 8b §3 — OP-202: the 11 surfaces with a sham binding", () => {
   for (const rel of FAKE_BINDING_FILES) {
-    it(`${rel} bindet next-intl UND ruft die Bindung auf`, () => {
+    it(`${rel} binds next-intl AND calls the binding`, () => {
       const src = code(rel);
       expect(src).toMatch(/useTranslations\s*\(/);
       expect(deadBindings(src)).toEqual([]);
     });
 
-    it(`${rel} traegt keinen satzfoermigen Text mehr`, () => {
+    it(`${rel} no longer carries sentence-like text`, () => {
       expect(literalText(rel, code(rel))).toEqual([]);
     });
   }
 });
 
-describe("Welle 8b §4 — keine tote next-intl-Bindung im Bildschirmbereich", () => {
-  it("jede gebundene Kennung wird mindestens einmal aufgerufen", () => {
+describe("Wave 8b §4 — no dead next-intl binding in the screen area", () => {
+  it("every bound identifier is called at least once", () => {
     const offenders: string[] = [];
     for (const root of SCREEN_ROOTS) {
       for (const p of walkTsx(root)) {
@@ -271,17 +270,17 @@ describe("Welle 8b §4 — keine tote next-intl-Bindung im Bildschirmbereich", (
           offenders.push(`${path.relative(SRC, p)}: ${dead.join(",")}`);
       }
     }
-    // Schaerfer als der Zaehler: `bindsButNeverCalls` verlangt, dass ALLE
-    // Bindungen einer Datei tot sind. Drei Dateien trugen eine tote NEBEN
-    // einer benutzten — fuer den Zaehler unsichtbar, fuer die naechste
-    // Scheinbindung der ideale Platz.
+    // Stricter than the counter: `bindsButNeverCalls` requires ALL bindings
+    // of a file to be dead. Three files carried a dead one NEXT TO a used
+    // one — invisible to the counter, the ideal spot for the next sham
+    // binding.
     expect(offenders.sort()).toEqual([]);
   });
 });
 
-describe("Welle 8b §5 — OP-072: beide Kataloge, und nicht wortgleich", () => {
+describe("Wave 8b §5 — OP-072: both catalogues, and not identical", () => {
   for (const ns of ["common", "connectors", "esg-advanced"]) {
-    it(`${ns}: DE und EN fuehren dieselben Schluessel`, () => {
+    it(`${ns}: DE and EN carry the same keys`, () => {
       const de = [...nsLeaves("de", ns)].sort();
       const en = [...nsLeaves("en", ns)].sort();
       expect(de.filter((k) => !en.includes(k))).toEqual([]);
@@ -289,7 +288,7 @@ describe("Welle 8b §5 — OP-072: beide Kataloge, und nicht wortgleich", () => 
     });
   }
 
-  it("die neuen Knoten sind uebersetzt und nicht kopiert", () => {
+  it("the new nodes are translated, not copied", () => {
     const de = readNs("de", "common") as Record<string, never>;
     const en = readNs("en", "common") as Record<string, never>;
     const paths = [
@@ -315,22 +314,22 @@ describe("Welle 8b §5 — OP-072: beide Kataloge, und nicht wortgleich", () => 
   });
 });
 
-describe("Welle 8b §6 — der umgekehrte Fall von OP-203", () => {
-  it("risks/[id] formatiert Geld nicht mehr fest auf en-US", () => {
+describe("Wave 8b §6 — the reverse case of OP-203", () => {
+  it("risks/[id] no longer formats money fixed to en-US", () => {
     const src = code("app/(dashboard)/risks/[id]/page.tsx");
     expect(src).not.toMatch(/["']en-US["']/);
-    // Die Funktion steht ausserhalb der Komponente; das Gebietsschema kommt
-    // als Parameter — nicht aus einem Hook, den sie nicht lesen kann.
+    // The function sits outside the component; the locale comes in as a
+    // parameter — not from a hook it cannot read.
     expect(src).toMatch(/function formatCurrency\(\s*locale: string,/);
   });
 });
 
-describe("Welle 8b §7 — der Katalog war schon da", () => {
-  // Welle 5a hat gemessen, dass 185 „tote" Schluessel wortgleich als Literal
-  // in den Seiten standen, die als „ohne i18n" galten. Welle 6b hat fuer
-  // ihre vier Bereiche gemessen, dass sich das dort NICHT wiederholt. Hier
-  // wiederholt es sich: drei fertige, zweisprachige Knoten wurden von einer
-  // deutschen Zweitfassung im Quelltext verdraengt.
+describe("Wave 8b §7 — the catalogue was already there", () => {
+  // Wave 5a measured that 185 "dead" keys stood word-for-word as literals
+  // in the pages that counted as "without i18n". Wave 6b measured for its
+  // four areas that this does NOT repeat there. Here it repeats: three
+  // finished, bilingual nodes were displaced by a German second version in
+  // the source.
   const reuse: Array<[string, string]> = [
     ["app/(dashboard)/dpms/tia/[id]/page.tsx", "tia.legalBasisValues."],
     ["app/(dashboard)/isms/assets/[id]/page.tsx", "tiers."],
@@ -340,12 +339,12 @@ describe("Welle 8b §7 — der Katalog war schon da", () => {
     ],
   ];
   for (const [rel, key] of reuse) {
-    it(`${rel} benutzt ${key}* statt einer Zweitfassung`, () => {
+    it(`${rel} uses ${key}* instead of a second copy`, () => {
       expect(code(rel)).toContain(key);
     });
   }
 
-  it("die verdraengten Knoten liegen in beiden Sprachen", () => {
+  it("the displaced nodes exist in both languages", () => {
     for (const locale of ["de", "en"]) {
       const l = nsLeaves(locale, "common");
       expect(l.has("dpms.tia.legalBasisValues.adequacy")).toBe(true);

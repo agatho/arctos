@@ -92,8 +92,9 @@ test.describe("ISMS ISO 27001 Workflow", () => {
     // client component (isms/risks/page.tsx:220). `awaitAppReady` resolves on
     // the list as soon as it has rendered, so a click that lands before the
     // router hydrates does nothing at all — and the two assertions below then
-    // run against the LIST. The list carries a „Bedrohung" column but no
-    // „Behandlung" one, so the first assertion passed and the second failed
+    // run against the LIST. The list carries a "Bedrohung" ("threat") column
+    // but no "Behandlung" ("treatment") one, so the first assertion passed
+    // and the second failed
     // with "element(s) not found": a navigation that never happened, reported
     // as a missing treatment section. Measured once in a repeat full run
     // (test 84 of 199) and not reproducible in isolation, i.e. exactly the
@@ -111,7 +112,8 @@ test.describe("ISMS ISO 27001 Workflow", () => {
     // [E2E-TRIAGE-4] The detail page must have LOADED the scenario, not just
     // rendered its labels. `GET /api/v1/isms/risk-scenarios/:id` answered 500
     // for every scenario ("column a.tier does not exist"), and the page then
-    // shows "Risikoszenario nicht gefunden." — while the two label
+    // shows its German not-found message ("Risk scenario not found.") —
+    // while the two label
     // assertions below could still be satisfied by the list behind a click
     // that had not navigated. Pin the not-found state out first.
     await expect(
@@ -130,10 +132,11 @@ test.describe("ISMS ISO 27001 Workflow", () => {
   // [E2E-TRIAGE-3 · 2026-09-02] This was NOT a locator problem.
   //
   // Round 2 recorded "the text is in the HTML, the locator does not find it"
-  // and left it unclassified. Measured: the only occurrence of "Kontrollen" in
-  // the document was a `title=` attribute on a sidebar link — an attribute is
-  // not text, so `getByText` correctly matched nothing. The page itself was
-  // showing "Keine SoA-Einträge gefunden" over a tenant whose SoA the API
+  // and left it unclassified. Measured: the only occurrence of "Kontrollen"
+  // ("controls") in the document was a `title=` attribute on a sidebar link —
+  // an attribute is not text, so `getByText` correctly matched nothing. The
+  // page itself was showing its German empty state ("No SoA entries
+  // found") over a tenant whose SoA the API
   // returns without complaint, because `fetchData` asked for `limit=200`,
   // `paginate()` rejects anything above 100 with 422 (#NIGHT-059), and the
   // page discarded that status with a bare `if (res.ok)`. The stats bar — the

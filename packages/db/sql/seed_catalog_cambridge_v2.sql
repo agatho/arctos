@@ -13,6 +13,21 @@ VALUES (
   'risk', 'platform', 'cambridge_taxonomy_v2', '2.0', true
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "cambridge_taxonomy_v2" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('cambridge_taxonomy_v2', 'Cambridge-Taxonomie der Geschäftsrisiken v2.0', 'Umfassende Taxonomie der Bedrohungen für den Unternehmenswert. 5 Risikoklassen mit Risikofamilien und Risikoarten.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- ============================================================================
 -- Class 1: Financial & Economic (FE)
 -- ============================================================================
@@ -152,3 +167,102 @@ WHERE ce.catalog_id = 'c0000000-0000-0000-0000-ca3b21d9e7a2'
 -- the most relevant risk types for GRC. Additional granular types can be
 -- added as custom catalog entries per organization.
 -- ============================================================================
+
+-- >>> [OP-492] translations for "cambridge_taxonomy_v2" — generated from sql/catalog-i18n/cambridge_taxonomy_v2.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('FE', NULL, 'Finanzen und Wirtschaft', NULL, 'Risiken, die sich aus Finanzmärkten, wirtschaftlichen Rahmenbedingungen und Währungssystemen ergeben.'),
+  ('FE.MC', NULL, 'Marktcrash', NULL, 'Starker Einbruch der Finanzmärkte mit Auswirkungen auf Vermögenswerte und Liquidität.'),
+  ('FE.MC.01', NULL, 'Aktienmarktcrash', NULL, 'Rascher Kursverfall an den Aktienmärkten (über 20 % innerhalb von Tagen oder Wochen).'),
+  ('FE.MC.02', NULL, 'Verwerfungen am Anleihemarkt', NULL, 'Plötzliche Ausweitung der Kreditspreads oder Krise bei Staatsanleihen.'),
+  ('FE.MC.03', NULL, 'Rohstoffpreisschock', NULL, 'Extreme Volatilität an den Rohstoffmärkten (Öl, Metalle, Agrarrohstoffe).'),
+  ('FE.MC.04', NULL, 'Währungskrise', NULL, 'Rasche Abwertung einer Währung und Kapitalflucht.'),
+  ('FE.SC', NULL, 'Staatskrise', NULL, 'Staatsbankrott, Zusammenbruch der Staatsfinanzen oder politisch-wirtschaftliche Instabilität.'),
+  ('FE.SC.01', NULL, 'Zahlungsausfall eines Staates', NULL, 'Ein Staat kann seine Schuldverpflichtungen nicht erfüllen.'),
+  ('FE.SC.02', NULL, 'Krise durch Sparpolitik', NULL, 'Drastische Kürzungen der Staatsausgaben mit Auswirkungen auf das Geschäftsumfeld.'),
+  ('FE.BC', NULL, 'Banken- und Kreditkrise', NULL, 'Systemische Bankenzusammenbrüche, eingefrorene Kreditmärkte und Liquiditätskrisen.'),
+  ('FE.BC.01', NULL, 'Zusammenbruch des Bankensystems', NULL, 'Zusammenbruch oder Beinahe-Zusammenbruch großer Banken.'),
+  ('FE.BC.02', NULL, 'Kreditklemme', NULL, 'Starke Verknappung der Kreditverfügbarkeit.'),
+  ('FE.IN', NULL, 'Inflation und Deflation', NULL, 'Extreme Veränderungen des allgemeinen Preisniveaus.'),
+  ('FE.IN.01', NULL, 'Hyperinflation', NULL, 'Sich rasch beschleunigende Inflation, die die Kaufkraft aufzehrt.'),
+  ('FE.IN.02', NULL, 'Deflation', NULL, 'Anhaltender Rückgang des allgemeinen Preisniveaus.'),
+  ('GS', NULL, 'Geopolitik und Sicherheit', NULL, 'Risiken durch politische Instabilität, Konflikte, Terrorismus und Versagen staatlicher Steuerung.'),
+  ('GS.GC', NULL, 'Geopolitischer Konflikt', NULL, 'Zwischenstaatliche Konflikte, Handelskriege und Sanktionen.'),
+  ('GS.GC.01', NULL, 'Zwischenstaatlicher Krieg', NULL, 'Bewaffneter Konflikt zwischen Nationalstaaten.'),
+  ('GS.GC.02', NULL, 'Handelskrieg / Sanktionen', NULL, 'Wirtschaftssanktionen, Zölle und Exportkontrollen.'),
+  ('GS.GC.03', NULL, 'Innerstaatlicher Konflikt', NULL, 'Bürgerkrieg, Aufstand oder politische Revolution.'),
+  ('GS.GC.04', NULL, 'Separatismus / Zerfall', NULL, 'Abspaltung von Regionen oder Zerfall von Staaten.'),
+  ('GS.TR', NULL, 'Terrorismus und politische Gewalt', NULL, 'Terroranschläge, Extremismus und politisch motivierte Gewalt.'),
+  ('GS.TR.01', NULL, 'Konventioneller Terrorismus', NULL, 'Bombenanschläge oder bewaffnete Angriffe auf Infrastruktur oder Bevölkerung.'),
+  ('GS.TR.02', NULL, 'CBRN-Terrorismus', NULL, 'Angriff mit chemischen, biologischen, radiologischen oder nuklearen Mitteln.'),
+  ('GS.TR.03', NULL, 'Cyberterrorismus', NULL, 'Politisch motivierte Cyberangriffe auf kritische Infrastrukturen.'),
+  ('GS.GF', NULL, 'Versagen staatlicher Steuerung', NULL, 'Regulierungsversagen, Korruption und Vereinnahmung des Staates durch Partikularinteressen.'),
+  ('GS.GF.01', NULL, 'Regulatorische Umbrüche', NULL, 'Plötzliche Änderungen der Regulierung, Überregulierung oder politische Instabilität.'),
+  ('GS.GF.02', NULL, 'Korruption / Vereinnahmung des Staates', NULL, 'Systemische Korruption, die die Rechtsstaatlichkeit untergräbt.'),
+  ('GS.GF.03', NULL, 'Enteignung / Verstaatlichung', NULL, 'Beschlagnahme privater Vermögenswerte durch den Staat.'),
+  ('TC', NULL, 'Technologie und Cyber', NULL, 'Risiken durch Technologieausfälle, Cyberangriffe und digitale Umbrüche.'),
+  ('TC.CA', NULL, 'Cyberangriff', NULL, 'Böswillige Cyberoperationen, die sich gegen Organisationen richten.'),
+  ('TC.CA.01', NULL, 'Ransomware / zerstörerische Schadsoftware', NULL, 'Verschlüsselung oder Zerstörung von Daten und Systemen zum Zweck der Erpressung.'),
+  ('TC.CA.02', NULL, 'Datenabfluss / Spionage', NULL, 'Diebstahl vertraulicher Daten, Geschäftsgeheimnisse und geistigen Eigentums.'),
+  ('TC.CA.03', NULL, 'DDoS / Dienstunterbrechung', NULL, 'Überlastung von Systemen, um die Verfügbarkeit von Diensten zu verhindern.'),
+  ('TC.CA.04', NULL, 'Cyberangriff über die Lieferkette', NULL, 'Kompromittierung über Software oder Dienstleistungen Dritter (vergleichbar mit SolarWinds).'),
+  ('TC.CA.05', NULL, 'Cyberangriff auf kritische Infrastrukturen', NULL, 'Angriff auf Stromnetze, Wasserversorgung, Telekommunikation oder Finanzsysteme.'),
+  ('TC.TF', NULL, 'Technologieausfall', NULL, 'Technologische Störungen ohne böswillige Absicht.'),
+  ('TC.TF.01', NULL, 'Cloud- / SaaS-Ausfall', NULL, 'Schwerwiegender Ausfall eines Cloud-Anbieters mit Auswirkungen auf zahlreiche Kunden.'),
+  ('TC.TF.02', NULL, 'Ausfall der Telekommunikation', NULL, 'Großflächiger Ausfall von Internet- oder Telekommunikationsinfrastruktur.'),
+  ('TC.TF.03', NULL, 'Softwarefehler / Systemausfall', NULL, 'Kritischer Fehler, der zu Datenverlust oder Nichtverfügbarkeit von Diensten führt.'),
+  ('TC.TF.04', NULL, 'GPS- / Satellitenausfall', NULL, 'Verlust satellitengestützter Positionsbestimmung, Zeitsynchronisation oder Kommunikation.'),
+  ('TC.TD', NULL, 'Technologische Umbrüche', NULL, 'Disruptive Innovationen und Paradigmenwechsel.'),
+  ('TC.TD.01', NULL, 'Umbrüche durch KI / Automatisierung', NULL, 'Rasche Verdrängung von Geschäftsmodellen oder Arbeitskräften durch KI.'),
+  ('TC.TD.02', NULL, 'Umbrüche durch Plattformen', NULL, 'Neue digitale Plattformen, die bestehende Geschäftsmodelle obsolet machen.'),
+  ('TC.TD.03', NULL, 'Auswirkungen des Quantencomputings', NULL, 'Brechen der derzeit gebräuchlichen kryptografischen Standards.'),
+  ('EN', NULL, 'Umwelt und Natur', NULL, 'Risiken durch Naturgefahren, Klimawandel und ökologische Störungen.'),
+  ('EN.NH', NULL, 'Naturgefahren', NULL, 'Extremwetter, geologische Ereignisse und Weltraumwetter.'),
+  ('EN.NH.01', NULL, 'Erdbeben', NULL, 'Seismische Ereignisse, die bauliche Schäden und Betriebsunterbrechungen verursachen.'),
+  ('EN.NH.02', NULL, 'Hochwasser', NULL, 'Flusshochwasser, Sturzfluten und Küstenüberflutungen.'),
+  ('EN.NH.03', NULL, 'Sturm / Hurrikan', NULL, 'Schwere Stürme, Hurrikane, Taifune und Tornados.'),
+  ('EN.NH.04', NULL, 'Vulkanausbruch', NULL, 'Ausbruch mit Ascheregen und Beeinträchtigung des Verkehrs.'),
+  ('EN.NH.05', NULL, 'Waldbrand', NULL, 'Unkontrollierte Brände, die Infrastruktur und Lieferketten bedrohen.'),
+  ('EN.NH.06', NULL, 'Dürre / Hitzewelle', NULL, 'Anhaltende Wasserknappheit oder extreme Hitzeereignisse.'),
+  ('EN.NH.07', NULL, 'Sonnensturm / Weltraumwetter', NULL, 'Geomagnetischer Sturm, der Elektronik und Stromnetze stört.'),
+  ('EN.CC', NULL, 'Klimawandel', NULL, 'Langfristige transitorische und physische Klimarisiken.'),
+  ('EN.CC.01', NULL, 'Transitionsrisiko (regulatorisch)', NULL, 'CO2-Steuern, Emissionsvorschriften und verlorene Vermögenswerte (Stranded Assets).'),
+  ('EN.CC.02', NULL, 'Physisches Klimarisiko (chronisch)', NULL, 'Meeresspiegelanstieg, veränderte Niederschlagsmuster und chronische Hitzebelastung.'),
+  ('EN.CC.03', NULL, 'Verlust der Biodiversität', NULL, 'Zusammenbruch von Ökosystemen mit Auswirkungen auf Landwirtschaft und Lieferketten.'),
+  ('EN.EP', NULL, 'Umweltverschmutzung', NULL, 'Industrieunfälle, die zu Umweltkontamination führen.'),
+  ('EN.EP.01', NULL, 'Industrieunfall / Freisetzung giftiger Stoffe', NULL, 'Chemieunfall, Explosion oder radioaktive Kontamination.'),
+  ('EN.EP.02', NULL, 'Ölpest / Meeresverschmutzung', NULL, 'Großflächige Umweltverschmutzung auf See.'),
+  ('SH', NULL, 'Gesellschaft und Mensch', NULL, 'Risiken durch Gesundheitskrisen, demografischen Wandel, soziale Unruhen und menschliche Faktoren.'),
+  ('SH.PD', NULL, 'Pandemie und Gesundheitskrise', NULL, 'Großflächige Krankheitsausbrüche und gesundheitliche Notlagen.'),
+  ('SH.PD.01', NULL, 'Pandemie beim Menschen', NULL, 'Weltweiter Ausbruch einer Infektionskrankheit (vergleichbar mit COVID-19, Influenza oder einem neuartigen Erreger).'),
+  ('SH.PD.02', NULL, 'Tierseuche / Zoonose', NULL, 'Krankheitsausbruch bei Nutztieren mit Auswirkungen auf die Lebensmittelversorgung (z. B. Vogelgrippe, Afrikanische Schweinepest).'),
+  ('SH.PD.03', NULL, 'Pflanzenseuche / Ernteausfall', NULL, 'Großflächige Pflanzenkrankheit oder Schädlingsbefall.'),
+  ('SH.PD.04', NULL, 'Antimikrobielle Resistenz', NULL, 'Verlust wirksamer Antibiotika, der die Gesundheitssysteme gefährdet.'),
+  ('SH.SR', NULL, 'Gesellschaftliche Umbrüche', NULL, 'Soziale Massenbewegungen, demografische Krisen und Störungen am Arbeitsmarkt.'),
+  ('SH.SR.01', NULL, 'Massive soziale Unruhen', NULL, 'Großflächige Proteste, Ausschreitungen und Streiks mit Auswirkungen auf den Geschäftsbetrieb.'),
+  ('SH.SR.02', NULL, 'Massenmigrationskrise', NULL, 'Vertreibung großer Bevölkerungsgruppen mit Auswirkungen auf Arbeitsmärkte und Lieferketten.'),
+  ('SH.SR.03', NULL, 'Fachkräftemangel / Arbeitsmarktkrise', NULL, 'Kritischer Mangel an Fachkräften in Schlüsselbranchen.'),
+  ('SH.SR.04', NULL, 'Demografischer Wandel', NULL, 'Alternde Bevölkerung, Belastungen durch Urbanisierung und veränderter Abhängigenquotient.'),
+  ('SH.LG', NULL, 'Recht und Haftung', NULL, 'Massenklagen, behördliche Durchsetzungsmaßnahmen und Haftungskrisen.'),
+  ('SH.LG.01', NULL, 'Massenklagen / Sammelklagen', NULL, 'Rechtliche Ansprüche großen Umfangs gegen Organisationen.'),
+  ('SH.LG.02', NULL, 'Produkthaftungskrise', NULL, 'Fehlerhaftes Produkt, das Schäden verursacht und Rückrufe sowie Klagen auslöst.'),
+  ('SH.LG.03', NULL, 'Durchsetzung des Datenschutzes', NULL, 'Hohe Bußgelder nach DSGVO bzw. Datenschutzrecht und behördliche Maßnahmen.'),
+  ('SH.RP', NULL, 'Reputation und Vertrauen', NULL, 'Vertrauensverlust bei Interessenträgern und Schädigung der Marke.'),
+  ('SH.RP.01', NULL, 'Reputationskrise', NULL, 'Öffentlicher Skandal, Medienkrise oder Verlust des Verbrauchervertrauens.'),
+  ('SH.RP.02', NULL, 'Desinformationskampagne', NULL, 'Koordinierte Falschinformationen, die sich gegen die Organisation richten.'),
+  ('SH.RP.03', NULL, 'ESG-Gegenreaktion', NULL, 'Ablehnung durch Interessenträger wegen Versäumnissen in den Bereichen Umwelt, Soziales oder Unternehmensführung.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'cambridge_taxonomy_v2'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import { TestTube, ListChecks } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ControlTestingDashboard } from "@grc/shared";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-900",
@@ -18,12 +20,13 @@ const STATUS_COLORS: Record<string, string> = {
   error: "bg-red-100 text-red-900",
 };
 
-export default function ControlTestingDashboardPage() {
+function ControlTestingDashboardPageContent() {
   const t = useTranslations("controlTesting");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null`.
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as
+  // before.
   const { data = null, isPending: loading } =
     useQuery<ControlTestingDashboard | null>({
       queryKey: ["control-testing", "dashboard"],
@@ -121,7 +124,7 @@ export default function ControlTestingDashboardPage() {
                         {t("execution")} {exec.id.substring(0, 8)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {exec.triggeredBy} -{" "}
+                        {enumLabel(t, "triggeredBy", exec.triggeredBy)} -{" "}
                         {exec.durationMs
                           ? `${exec.durationMs}ms`
                           : t("inProgress")}
@@ -129,7 +132,7 @@ export default function ControlTestingDashboardPage() {
                     </div>
                   </div>
                   <Badge className={STATUS_COLORS[exec.status] ?? ""}>
-                    {exec.status}
+                    {label("status", exec.status)}
                   </Badge>
                 </div>
               </Link>
@@ -138,5 +141,14 @@ export default function ControlTestingDashboardPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function ControlTestingDashboardPage() {
+  return (
+    <ModuleGate moduleKey="ics">
+      <ControlTestingDashboardPageContent />
+    </ModuleGate>
   );
 }

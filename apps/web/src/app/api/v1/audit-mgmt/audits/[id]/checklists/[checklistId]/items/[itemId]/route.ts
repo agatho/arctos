@@ -1,7 +1,7 @@
-import { db, auditChecklistItem, auditChecklist } from "@grc/db";
+import { db, auditChecklistItem, auditChecklist, evidence } from "@grc/db";
 import { evaluateChecklistItemSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -49,17 +49,42 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json({ error: "Checklist not found" }, { status: 404 });
   }
 
+  // [OP-498] evidence_ids is a plain uuid[] without a foreign key, so an id
+  // that names no evidence of this organisation (a typo, a deleted record,
+  // another tenant's id) was stored and later shown as a dangling badge.
+  const evidenceIds = [...new Set(body.data.evidenceIds ?? [])];
+  if (evidenceIds.length > 0) {
+    const known = await db
+      .select({ id: evidence.id })
+      .from(evidence)
+      .where(
+        and(
+          inArray(evidence.id, evidenceIds),
+          eq(evidence.orgId, ctx.orgId),
+          isNull(evidence.deletedAt),
+        ),
+      );
+    const knownIds = new Set(known.map((r) => r.id));
+    const unknown = evidenceIds.filter((x) => !knownIds.has(x));
+    if (unknown.length > 0) {
+      return Response.json(
+        { error: "Unknown evidence", unknownEvidenceIds: unknown },
+        { status: 422 },
+      );
+    }
+  }
+
   const updated = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
       .update(auditChecklistItem)
       .set({
         result: body.data.result,
         notes: body.data.notes,
-        evidenceIds: body.data.evidenceIds,
+        evidenceIds: body.data.evidenceIds ? evidenceIds : undefined,
         // ISO 19011 / ISO 17021-1 Arbeitspapier-Felder
         criterionReference: body.data.criterionReference,
-        // jsonb — Drizzle erwartet das Array direkt. Undefined → leer lassen
-        // (nicht overwrite), empty array → explizit zurücksetzen.
+        // jsonb — Drizzle expects the array directly. Undefined → leave
+        // untouched (no overwrite), empty array → explicitly reset.
         methodEntries: body.data.methodEntries ?? [],
         riskRating: body.data.riskRating,
         correctiveActionSuggestion: body.data.correctiveActionSuggestion,

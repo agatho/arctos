@@ -1,39 +1,44 @@
 /**
- * Der kuratierte Elementvorrat — was ARCTOS fachlich braucht, nicht was BPMN
- * hergibt.
+ * The curated element set — what ARCTOS needs in domain terms, not what BPMN
+ * offers.
  *
- * Grundlage ist die Bestandsaufnahme (`inventar_bpmn_elementtypen.csv`). Dort
- * kommen im echten Bestand **acht** Knotentypen vor:
+ * The basis is the inventory (`inventar_bpmn_elementtypen.csv`). In the real
+ * dataset, **eight** node types occur there:
  *
  *   `bpmn:Task` (31×), `bpmn:StartEvent` (22×), `bpmn:EndEvent` (20×),
  *   `bpmn:UserTask` (10×), `bpmn:ServiceTask` (3×),
  *   `bpmn:ExclusiveGateway` (2×), `bpmn:CallActivity` (1×),
  *   `bpmn:SubProcess` (1×)
  *
- * — dazu `bpmn:SequenceFlow` als einzige Kantenart. Die volle BPMN-Palette
- * (heute aktiv, weil `bpmn-js` keinen Override bekommt, Bestandsaufnahme
- * Editorfunktion 1) bietet gut 60 Einträge an, von denen 52 nie benutzt werden.
- * Das ist kein kosmetisches Problem: Eine Palette, in der die richtige Auswahl
- * gesucht werden muss, erzeugt genau die Modellierungsfehler, die die
- * GRC-Auswertung später nicht mehr einfangen kann.
+ * — plus `bpmn:SequenceFlow` as the only edge kind. The full BPMN palette
+ * (active today because `bpmn-js` gets no override, inventory editor
+ * function 1) offers a good 60 entries, 52 of which are never used. That is
+ * not a cosmetic problem: a palette in which the right choice has to be
+ * searched for produces exactly the modelling errors that the GRC evaluation
+ * can no longer catch later.
  *
- * Ergänzt sind deshalb nur die Typen, die das **Zielbild** aus Plan §3 braucht
- * und die heute fehlen — jeder mit Begründung in der Tabelle unten. Alles
- * Weitere bleibt draußen und ist über {@link paletteCatalog} nachrüstbar; die
- * Engine zeichnet 35 Typen, die Palette bietet 17 an.
+ * Only the types that the **target picture** from Plan §3 needs and that are
+ * missing today have therefore been added — each with its justification in
+ * the table below. Everything else stays out and can be retrofitted via
+ * {@link paletteCatalog}; the engine draws 35 types, the palette offers 17.
  *
- * | Ergänzung | warum | Plan |
+ * | Addition | why | Plan |
  * |---|---|---|
- * | `bpmn:DataObjectReference`, `bpmn:DataStoreReference` | Datenkategorien und Verarbeitungsverzeichnis hängen am Datenobjekt; heute fehlt der Typ komplett | §3.9 |
- * | `bpmn:TextAnnotation` | Trägerform für Element-Kommentare und Prüfhinweise | §3.7 |
- * | `bpmn:Participant` | Pools sind die Voraussetzung für Lanes, RACI und SoD | §3.11 |
- * | `bpmn:BusinessRuleTask` | Anknüpfungspunkt der DMN-Entscheidung | §3.5 B5 |
- * | `bpmn:IntermediateCatchEvent`, `bpmn:BoundaryEvent` | Störungs- und Fristereignisse der Ausfallsimulation | §3.10 |
- * | `bpmn:ParallelGateway` | ohne paralleles Gateway ist keine Nebenläufigkeit modellierbar; die Conformance-Auswertung braucht sie | §3.8 |
- * | `bpmn:Group` | fachliche Klammer für Abschnitte, Grundlage der Gruppensichten | §3.12 |
+ * | `bpmn:DataObjectReference`, `bpmn:DataStoreReference` | data categories and the record of processing activities hang off the data object; today the type is missing entirely | §3.9 |
+ * | `bpmn:TextAnnotation` | carrier for element comments and review notes | §3.7 |
+ * | `bpmn:Participant` | pools are the prerequisite for lanes, RACI and SoD | §3.11 |
+ * | `bpmn:BusinessRuleTask` | attachment point of the DMN decision | §3.5 B5 |
+ * | `bpmn:IntermediateCatchEvent`, `bpmn:BoundaryEvent` | disruption and deadline events of the outage simulation | §3.10 |
+ * | `bpmn:ParallelGateway` | without a parallel gateway no concurrency can be modelled; the conformance evaluation needs it | §3.8 |
+ * | `bpmn:Group` | domain bracket for sections, basis of the group views | §3.12 |
  */
 
 import { getTypeLabel } from "../draw/semantic";
+import {
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
 import type {
   BpmnShape,
   ModdleElement,
@@ -42,186 +47,226 @@ import type {
   ReplaceOption,
 } from "./types";
 
-/** Gruppen der Palette, in Anzeigereihenfolge. */
-export const PALETTE_GROUPS: readonly PaletteGroup[] = [
-  // [ARCTOS-FULL-2026-08-31 · OP-031] Die Werkzeuggruppe steht zuerst: `F6`
-  // führt in die Palette, und der erste Knopf dort soll das Werkzeug sein,
-  // nicht der erste Elementtyp.
-  { id: "werkzeuge", label: "Werkzeuge" },
-  { id: "ereignisse", label: "Ereignisse" },
-  { id: "aufgaben", label: "Aufgaben" },
-  { id: "gateways", label: "Verzweigungen" },
-  { id: "struktur", label: "Struktur" },
-  { id: "daten", label: "Daten" },
-  { id: "artefakte", label: "Artefakte" },
+/**
+ * Palette groups, in display order. The ids are data (`data-group` in the
+ * DOM, `group` of a host's own palette item); only the label is text.
+ */
+const PALETTE_GROUP_TEXT: ReadonlyArray<{
+  readonly id: string;
+  readonly label: BpmnTextKey;
+}> = [
+  // [ARCTOS-FULL-2026-08-31 · OP-031] The tools group comes first: `F6`
+  // leads into the palette, and the first button there should be the tool,
+  // not the first element type.
+  { id: "tools", label: "editor.catalog.group.tools" },
+  { id: "events", label: "editor.catalog.group.events" },
+  { id: "tasks", label: "editor.catalog.group.tasks" },
+  { id: "gateways", label: "editor.catalog.group.gateways" },
+  { id: "structure", label: "editor.catalog.group.structure" },
+  { id: "data", label: "editor.catalog.group.data" },
+  { id: "artifacts", label: "editor.catalog.group.artifacts" },
 ];
 
+/** Palette groups in the language of `text`. */
+export function paletteGroups(
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): PaletteGroup[] {
+  return PALETTE_GROUP_TEXT.map((group) => ({
+    id: group.id,
+    label: text.t(group.label),
+  }));
+}
+
+/** Palette groups in English, for code without a host. */
+export const PALETTE_GROUPS: readonly PaletteGroup[] = paletteGroups();
+
 /**
- * Der Vorrat. Reihenfolge = Tastaturreihenfolge in der Palette.
+ * The set. Order = keyboard order in the palette.
  *
- * `bpmn:BoundaryEvent` steht bewusst **nicht** hier: ein Randereignis entsteht
- * nur am Wirt und ist deshalb eine Handlung des Kontextmenüs, keine der
- * Palette. Ein Palette-Eintrag dafür müsste ohne Wirt ins Leere greifen.
+ * `bpmn:BoundaryEvent` is deliberately **not** here: a boundary event only
+ * comes into being on its host and is therefore an action of the context
+ * menu, not of the palette. A palette entry for it would have to reach into
+ * nothing without a host.
  */
-export const DEFAULT_PALETTE_ITEMS: readonly PaletteItem[] = [
+const DEFAULT_ITEM_TEXT: ReadonlyArray<
+  Omit<PaletteItem, "title" | "description"> & {
+    readonly title: BpmnTextKey;
+    readonly description: BpmnTextKey;
+  }
+> = [
   {
     id: "create.start-event",
     type: "bpmn:StartEvent",
-    title: "Startereignis",
-    group: "ereignisse",
+    title: "editor.catalog.item.startEvent.title",
+    group: "events",
     className: "bpmn-icon-start-event-none",
-    description: "Beginn des Prozesses",
+    description: "editor.catalog.item.startEvent.description",
   },
   {
     id: "create.intermediate-event",
     type: "bpmn:IntermediateCatchEvent",
-    title: "Zwischenereignis (eintretend)",
-    group: "ereignisse",
+    title: "editor.catalog.item.intermediateEvent.title",
+    group: "events",
     className: "bpmn-icon-intermediate-event-none",
-    description: "wartet auf ein Ereignis im Ablauf",
+    description: "editor.catalog.item.intermediateEvent.description",
   },
   {
     id: "create.timer-event",
     type: "bpmn:IntermediateCatchEvent",
-    title: "Zeitereignis",
-    group: "ereignisse",
+    title: "editor.catalog.item.timerEvent.title",
+    group: "events",
     eventDefinitionType: "bpmn:TimerEventDefinition",
     className: "bpmn-icon-intermediate-event-catch-timer",
-    description: "Frist oder Wartezeit im Ablauf",
+    description: "editor.catalog.item.timerEvent.description",
   },
   {
     id: "create.end-event",
     type: "bpmn:EndEvent",
-    title: "Endereignis",
-    group: "ereignisse",
+    title: "editor.catalog.item.endEvent.title",
+    group: "events",
     className: "bpmn-icon-end-event-none",
-    description: "Ende des Prozesses",
+    description: "editor.catalog.item.endEvent.description",
   },
   {
     id: "create.task",
     type: "bpmn:Task",
-    title: "Aufgabe",
-    group: "aufgaben",
+    title: "editor.catalog.item.task.title",
+    group: "tasks",
     className: "bpmn-icon-task",
-    description: "unspezifizierter Prozessschritt",
+    description: "editor.catalog.item.task.description",
   },
   {
     id: "create.user-task",
     type: "bpmn:UserTask",
-    title: "Benutzeraufgabe",
-    group: "aufgaben",
+    title: "editor.catalog.item.userTask.title",
+    group: "tasks",
     className: "bpmn-icon-user-task",
-    description: "ein Mensch führt den Schritt aus",
+    description: "editor.catalog.item.userTask.description",
   },
   {
     id: "create.service-task",
     type: "bpmn:ServiceTask",
-    title: "Serviceaufgabe",
-    group: "aufgaben",
+    title: "editor.catalog.item.serviceTask.title",
+    group: "tasks",
     className: "bpmn-icon-service-task",
-    description: "ein System führt den Schritt aus",
+    description: "editor.catalog.item.serviceTask.description",
   },
   {
     id: "create.business-rule-task",
     type: "bpmn:BusinessRuleTask",
-    title: "Geschäftsregelaufgabe",
-    group: "aufgaben",
+    title: "editor.catalog.item.businessRuleTask.title",
+    group: "tasks",
     className: "bpmn-icon-business-rule-task",
-    description: "Anknüpfungspunkt einer DMN-Entscheidung",
+    description: "editor.catalog.item.businessRuleTask.description",
   },
   {
     id: "create.exclusive-gateway",
     type: "bpmn:ExclusiveGateway",
-    title: "Exklusive Verzweigung",
+    title: "editor.catalog.item.exclusiveGateway.title",
     group: "gateways",
     className: "bpmn-icon-gateway-xor",
-    description: "genau ein Pfad wird gewählt",
+    description: "editor.catalog.item.exclusiveGateway.description",
   },
   {
     id: "create.parallel-gateway",
     type: "bpmn:ParallelGateway",
-    title: "Parallele Verzweigung",
+    title: "editor.catalog.item.parallelGateway.title",
     group: "gateways",
     className: "bpmn-icon-gateway-parallel",
-    description: "alle Pfade laufen gleichzeitig",
+    description: "editor.catalog.item.parallelGateway.description",
   },
   {
     id: "create.sub-process",
     type: "bpmn:SubProcess",
-    title: "Unterprozess",
-    group: "struktur",
+    title: "editor.catalog.item.subProcess.title",
+    group: "structure",
     attrs: { isExpanded: true },
     className: "bpmn-icon-subprocess-expanded",
-    description: "aufgeklappter Unterprozess",
+    description: "editor.catalog.item.subProcess.description",
   },
   {
     id: "create.call-activity",
     type: "bpmn:CallActivity",
-    title: "Aufruf eines Unterprozesses",
-    group: "struktur",
+    title: "editor.catalog.item.callActivity.title",
+    group: "structure",
     className: "bpmn-icon-call-activity",
-    description: "verweist auf einen eigenständigen Prozess",
+    description: "editor.catalog.item.callActivity.description",
   },
   {
     id: "create.participant",
     type: "bpmn:Participant",
-    title: "Pool",
-    group: "struktur",
+    title: "editor.catalog.item.participant.title",
+    group: "structure",
     className: "bpmn-icon-participant",
-    description: "eigenständiger Beteiligter mit eigenem Ablauf",
+    description: "editor.catalog.item.participant.description",
   },
   {
     id: "create.data-object",
     type: "bpmn:DataObjectReference",
-    title: "Datenobjekt",
-    group: "daten",
+    title: "editor.catalog.item.dataObject.title",
+    group: "data",
     className: "bpmn-icon-data-object",
-    description: "Träger von Datenkategorien und Löschfristen",
+    description: "editor.catalog.item.dataObject.description",
   },
   {
     id: "create.data-store",
     type: "bpmn:DataStoreReference",
-    title: "Datenspeicher",
-    group: "daten",
+    title: "editor.catalog.item.dataStore.title",
+    group: "data",
     className: "bpmn-icon-data-store",
-    description: "dauerhafte Ablage",
+    description: "editor.catalog.item.dataStore.description",
   },
   {
     id: "create.text-annotation",
     type: "bpmn:TextAnnotation",
-    title: "Textanmerkung",
-    group: "artefakte",
+    title: "editor.catalog.item.textAnnotation.title",
+    group: "artifacts",
     className: "bpmn-icon-text-annotation",
-    description: "Hinweis am Element",
+    description: "editor.catalog.item.textAnnotation.description",
   },
   {
     id: "create.group",
     type: "bpmn:Group",
-    title: "Gruppe",
-    group: "artefakte",
+    title: "editor.catalog.item.group.title",
+    group: "artifacts",
     className: "bpmn-icon-group",
-    description: "fachliche Klammer um mehrere Schritte",
+    description: "editor.catalog.item.group.description",
   },
 ];
 
+/** The default set in the language of `text`. */
+export function defaultPaletteItems(
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): PaletteItem[] {
+  return DEFAULT_ITEM_TEXT.map((item) => ({
+    ...item,
+    title: text.t(item.title),
+    description: text.t(item.description),
+  }));
+}
+
+/** The default set in English, for code without a host. */
+export const DEFAULT_PALETTE_ITEMS: readonly PaletteItem[] =
+  defaultPaletteItems();
+
 export interface PaletteCatalogOptions {
-  /** Ersetzt den Vorrat vollständig. */
+  /** Replaces the set entirely. */
   readonly items?: readonly PaletteItem[] | undefined;
-  /** Zusätzliche Einträge, an ihre Gruppe angehängt. */
+  /** Additional entries, appended to their group. */
   readonly additions?: readonly PaletteItem[] | undefined;
-  /** IDs, die nicht angeboten werden. */
+  /** IDs that are not offered. */
   readonly exclude?: readonly string[] | undefined;
 }
 
 /**
- * Baut den Vorrat für eine Instanz. Erweiterbarkeit ist Teil des Auftrags —
- * eine Branchenkonfiguration ergänzt hier ihre Typen, ohne den Provider zu
- * ändern.
+ * Builds the set for an instance. Extensibility is part of the brief — an
+ * industry configuration adds its types here without changing the provider.
  */
 export function paletteCatalog(
   options: PaletteCatalogOptions = {},
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): PaletteItem[] {
-  const base = options.items ?? DEFAULT_PALETTE_ITEMS;
+  const base = options.items ?? defaultPaletteItems(text);
   const excluded = new Set(options.exclude ?? []);
   const all = [...base, ...(options.additions ?? [])].filter(
     (item) => !excluded.has(item.id),
@@ -240,10 +285,13 @@ export function paletteCatalog(
     .map((entry) => entry.item);
 }
 
-/** Gruppen, die im gegebenen Vorrat tatsächlich vorkommen. */
-export function groupsOf(items: readonly PaletteItem[]): PaletteGroup[] {
+/** Groups that actually occur in the given set. */
+export function groupsOf(
+  items: readonly PaletteItem[],
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): PaletteGroup[] {
   const present = new Set(items.map((item) => item.group));
-  const known = PALETTE_GROUPS.filter((group) => present.has(group.id));
+  const known = paletteGroups(text).filter((group) => present.has(group.id));
   const unknown = [...present]
     .filter((id) => !PALETTE_GROUPS.some((group) => group.id === id))
     .map((id) => ({ id, label: id }));
@@ -251,108 +299,139 @@ export function groupsOf(items: readonly PaletteItem[]): PaletteGroup[] {
 }
 
 // ---------------------------------------------------------------------------
-// Typwechsel
+// Type change
 // ---------------------------------------------------------------------------
 
 /**
- * Wechselziele je Formfamilie.
+ * Replacement targets per shape family.
  *
- * Angeboten wird nur, was **dieselbe Rolle im Ablauf** hat: eine Aufgabe wird
- * zu einer anderen Aufgabenart, ein Gateway zu einer anderen Verzweigungsart.
- * Ein Wechsel von Aufgabe zu Ereignis ist zwar erlaubt (die Regeln verbieten
- * ihn nicht), aber er zerreißt in aller Regel die Kanten — und ein Menü, das
- * überwiegend Einträge zeigt, die anschließend Kanten löschen, ist kein
- * hilfreiches Menü.
+ * Only what has **the same role in the flow** is offered: a task becomes
+ * another kind of task, a gateway another kind of branching. A change from
+ * task to event is allowed (the rules do not forbid it), but it almost always
+ * tears the edges apart — and a menu that mostly shows entries which then
+ * delete edges is not a helpful menu.
  */
-const DEFINITION_LABELS: Readonly<Record<string, string>> = {
-  "bpmn:MessageEventDefinition": "Nachricht",
-  "bpmn:TimerEventDefinition": "Zeit",
-  "bpmn:ErrorEventDefinition": "Fehler",
-  "bpmn:EscalationEventDefinition": "Eskalation",
-  "bpmn:ConditionalEventDefinition": "Bedingung",
-  "bpmn:SignalEventDefinition": "Signal",
-  "bpmn:TerminateEventDefinition": "Terminierung",
+const DEFINITION_LABELS: Readonly<Record<string, BpmnTextKey>> = {
+  "bpmn:MessageEventDefinition": "editor.catalog.definition.message",
+  "bpmn:TimerEventDefinition": "editor.catalog.definition.timer",
+  "bpmn:ErrorEventDefinition": "editor.catalog.definition.error",
+  "bpmn:EscalationEventDefinition": "editor.catalog.definition.escalation",
+  "bpmn:ConditionalEventDefinition": "editor.catalog.definition.conditional",
+  "bpmn:SignalEventDefinition": "editor.catalog.definition.signal",
+  "bpmn:TerminateEventDefinition": "editor.catalog.definition.terminate",
 };
 
-const REPLACE_FAMILIES: Readonly<Record<string, readonly ReplaceOption[]>> = {
-  task: optionsFor([
-    "bpmn:Task",
-    "bpmn:UserTask",
-    "bpmn:ServiceTask",
-    "bpmn:BusinessRuleTask",
-    "bpmn:ManualTask",
-    "bpmn:SendTask",
-    "bpmn:ReceiveTask",
-    "bpmn:ScriptTask",
-    "bpmn:CallActivity",
-    "bpmn:SubProcess",
-  ]),
-  gateway: optionsFor([
-    "bpmn:ExclusiveGateway",
-    "bpmn:ParallelGateway",
-    "bpmn:InclusiveGateway",
-    "bpmn:EventBasedGateway",
-  ]),
-  startEvent: withDefinitions("bpmn:StartEvent", [
-    undefined,
-    "bpmn:MessageEventDefinition",
-    "bpmn:TimerEventDefinition",
-    "bpmn:ConditionalEventDefinition",
-    "bpmn:SignalEventDefinition",
-  ]),
-  endEvent: withDefinitions("bpmn:EndEvent", [
-    undefined,
-    "bpmn:MessageEventDefinition",
-    "bpmn:ErrorEventDefinition",
-    "bpmn:EscalationEventDefinition",
-    "bpmn:TerminateEventDefinition",
-    "bpmn:SignalEventDefinition",
-  ]),
-  intermediateEvent: [
-    ...withDefinitions("bpmn:IntermediateCatchEvent", [
+type ReplaceFamilies = Readonly<Record<string, readonly ReplaceOption[]>>;
+
+/** The families per text object; built once per language. */
+const FAMILIES_BY_TEXT = new WeakMap<BpmnText, ReplaceFamilies>();
+
+function replaceFamilies(text: BpmnText): ReplaceFamilies {
+  const cached = FAMILIES_BY_TEXT.get(text);
+  if (cached) return cached;
+  const families = buildReplaceFamilies(text);
+  FAMILIES_BY_TEXT.set(text, families);
+  return families;
+}
+
+function buildReplaceFamilies(text: BpmnText): ReplaceFamilies {
+  const optionsFor = (types: readonly string[]): ReplaceOption[] =>
+    familyOptions(types, text);
+  const withDefinitions = (
+    type: string,
+    definitions: ReadonlyArray<string | undefined>,
+  ): ReplaceOption[] => definitionOptions(type, definitions, text);
+  return {
+    task: optionsFor([
+      "bpmn:Task",
+      "bpmn:UserTask",
+      "bpmn:ServiceTask",
+      "bpmn:BusinessRuleTask",
+      "bpmn:ManualTask",
+      "bpmn:SendTask",
+      "bpmn:ReceiveTask",
+      "bpmn:ScriptTask",
+      "bpmn:CallActivity",
+      "bpmn:SubProcess",
+    ]),
+    gateway: optionsFor([
+      "bpmn:ExclusiveGateway",
+      "bpmn:ParallelGateway",
+      "bpmn:InclusiveGateway",
+      "bpmn:EventBasedGateway",
+    ]),
+    startEvent: withDefinitions("bpmn:StartEvent", [
       undefined,
       "bpmn:MessageEventDefinition",
       "bpmn:TimerEventDefinition",
       "bpmn:ConditionalEventDefinition",
       "bpmn:SignalEventDefinition",
     ]),
-    ...withDefinitions("bpmn:IntermediateThrowEvent", [
+    endEvent: withDefinitions("bpmn:EndEvent", [
       undefined,
       "bpmn:MessageEventDefinition",
+      "bpmn:ErrorEventDefinition",
       "bpmn:EscalationEventDefinition",
+      "bpmn:TerminateEventDefinition",
       "bpmn:SignalEventDefinition",
     ]),
-  ],
-  boundaryEvent: withDefinitions("bpmn:BoundaryEvent", [
-    "bpmn:TimerEventDefinition",
-    "bpmn:ErrorEventDefinition",
-    "bpmn:EscalationEventDefinition",
-    "bpmn:MessageEventDefinition",
-    "bpmn:SignalEventDefinition",
-    "bpmn:ConditionalEventDefinition",
-  ]),
-  data: optionsFor(["bpmn:DataObjectReference", "bpmn:DataStoreReference"]),
-};
+    intermediateEvent: [
+      ...withDefinitions("bpmn:IntermediateCatchEvent", [
+        undefined,
+        "bpmn:MessageEventDefinition",
+        "bpmn:TimerEventDefinition",
+        "bpmn:ConditionalEventDefinition",
+        "bpmn:SignalEventDefinition",
+      ]),
+      ...withDefinitions("bpmn:IntermediateThrowEvent", [
+        undefined,
+        "bpmn:MessageEventDefinition",
+        "bpmn:EscalationEventDefinition",
+        "bpmn:SignalEventDefinition",
+      ]),
+    ],
+    boundaryEvent: withDefinitions("bpmn:BoundaryEvent", [
+      "bpmn:TimerEventDefinition",
+      "bpmn:ErrorEventDefinition",
+      "bpmn:EscalationEventDefinition",
+      "bpmn:MessageEventDefinition",
+      "bpmn:SignalEventDefinition",
+      "bpmn:ConditionalEventDefinition",
+    ]),
+    data: optionsFor(["bpmn:DataObjectReference", "bpmn:DataStoreReference"]),
+  };
+}
 
-function optionsFor(types: readonly string[]): ReplaceOption[] {
+function familyOptions(
+  types: readonly string[],
+  text: BpmnText,
+): ReplaceOption[] {
   return types.map((type) => ({
     id: `replace.${type.replace("bpmn:", "").toLowerCase()}`,
     type,
-    label: capitalize(getTypeLabel(type)),
+    label: capitalize(getTypeLabel(type, text)),
   }));
 }
 
-function withDefinitions(
+function definitionOptions(
   type: string,
   definitions: ReadonlyArray<string | undefined>,
+  text: BpmnText,
 ): ReplaceOption[] {
   return definitions.map((definition) => {
     const suffix = definition
       ? definition.replace("bpmn:", "").replace("EventDefinition", "")
       : "none";
+    const typeLabel = capitalize(getTypeLabel(type, text));
+    const definitionKey = definition
+      ? DEFINITION_LABELS[definition]
+      : undefined;
     const label = definition
-      ? `${capitalize(getTypeLabel(type))}: ${DEFINITION_LABELS[definition] ?? suffix}`
-      : `${capitalize(getTypeLabel(type))} ohne Auslöser`;
+      ? text.t("editor.catalog.withDefinition", {
+          type: typeLabel,
+          definition: definitionKey ? text.t(definitionKey) : suffix,
+        })
+      : text.t("editor.catalog.noTrigger", { type: typeLabel });
     return {
       id: `replace.${type.replace("bpmn:", "").toLowerCase()}.${suffix.toLowerCase()}`,
       type,
@@ -366,7 +445,7 @@ function capitalize(value: string): string {
   return value.length === 0 ? value : value[0]!.toUpperCase() + value.slice(1);
 }
 
-/** Zu welcher Formfamilie gehört ein Element? */
+/** Which shape family does an element belong to? */
 export function replaceFamilyOf(type: string): string | undefined {
   if (type === "bpmn:BoundaryEvent") return "boundaryEvent";
   if (type === "bpmn:StartEvent") return "startEvent";
@@ -396,18 +475,21 @@ export function replaceFamilyOf(type: string): string | undefined {
 }
 
 /**
- * Wechselziele für ein Element — **ohne** den eigenen Ist-Zustand.
+ * Replacement targets for an element — **without** its own current state.
  *
- * Die Regelfrage („darf dieses Element überhaupt zu jenem Typ werden?") stellt
- * der Aufrufer über `rules.allowed("shape.replace", …)`; hier steht nur, was
- * fachlich sinnvoll angeboten wird.
+ * The rules question ("may this element become that type at all?") is asked
+ * by the caller via `rules.allowed("shape.replace", …)`; this only states what
+ * makes sense to offer in domain terms.
  */
-export function replaceOptionsFor(element: BpmnShape): ReplaceOption[] {
+export function replaceOptionsFor(
+  element: BpmnShape,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): ReplaceOption[] {
   const bo = element.businessObject as ModdleElement | undefined;
   const type = (bo?.$type ?? element.type ?? "") as string;
   const family = replaceFamilyOf(type);
   if (!family) return [];
-  const options = REPLACE_FAMILIES[family] ?? [];
+  const options = replaceFamilies(text)[family] ?? [];
   const currentDefinition = eventDefinitionTypeOf(bo);
   return options.filter(
     (option) =>
@@ -418,7 +500,7 @@ export function replaceOptionsFor(element: BpmnShape): ReplaceOption[] {
   );
 }
 
-/** `bpmn:TimerEventDefinition` des Elements, falls es eine hat. */
+/** The element's `bpmn:TimerEventDefinition`, if it has one. */
 export function eventDefinitionTypeOf(
   bo: ModdleElement | undefined,
 ): string | undefined {

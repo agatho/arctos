@@ -20,12 +20,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 import type {
   RcsaCampaignWithStats,
   RcsaResult,
   RcsaDiscrepancy,
   RcsaCompletionEntry,
 } from "@grc/shared";
+import { ModuleGate } from "@/components/module/module-gate";
 
 type Tab = "overview" | "results" | "discrepancies" | "participants" | "trend";
 
@@ -44,20 +46,21 @@ interface TrendData {
   hasPreviousData: boolean;
 }
 
-export default function CampaignDetailPage() {
+function CampaignDetailPageContent() {
   const t = useTranslations("rcsa");
+  const label = useEnumLabel();
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDay } = useDateFormat();
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [actionLoading, setActionLoading] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null`, as
+  // before.
   const {
     data: campaign = null,
     isPending: loading,
@@ -76,10 +79,10 @@ export default function CampaignDetailPage() {
     await refetch();
   }, [refetch]);
 
-  // [OP-245 · Gestalt A] Der zweite Befund derselben Datei: die Reiterdaten
-  // wurden in einem Effekt abhängig von Reiter und Kampagnenstatus geladen.
-  // Jetzt eine Abfrage je Reiter, jeweils mit `enabled` unter derselben
-  // Bedingung wie vorher (Muster aus Welle 7b, `dashboard/page.tsx`).
+  // [OP-245 · Shape A] The second finding in the same file: the tab data
+  // was loaded in an effect depending on the tab and the campaign status.
+  // Now one query per tab, each with `enabled` under the same condition as
+  // before (pattern from Wave 7b, `dashboard/page.tsx`).
   const isClosed =
     campaign?.status === "closed" || campaign?.status === "archived";
 
@@ -229,7 +232,8 @@ export default function CampaignDetailPage() {
               </Badge>
             </div>
             <p className="text-sm text-gray-500 mt-1">
-              {campaign.periodStart} - {campaign.periodEnd}
+              {formatDay(campaign.periodStart)} -{" "}
+              {formatDay(campaign.periodEnd)}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -463,10 +467,14 @@ export default function CampaignDetailPage() {
                       <tr key={i} className="border-t">
                         <td className="p-3">{d.entityTitle ?? d.entityId}</td>
                         <td className="p-3">
-                          <Badge variant="outline">{d.rcsaRating}</Badge>
+                          <Badge variant="outline">
+                            {label("result", d.rcsaRating)}
+                          </Badge>
                         </td>
                         <td className="p-3">
-                          <Badge variant="outline">{d.auditRating}</Badge>
+                          <Badge variant="outline">
+                            {label("result", d.auditRating)}
+                          </Badge>
                         </td>
                         <td className="p-3">
                           <Badge
@@ -653,5 +661,14 @@ function DeltaCard({
         {unit ?? ""}
       </p>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function CampaignDetailPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <CampaignDetailPageContent />
+    </ModuleGate>
   );
 }

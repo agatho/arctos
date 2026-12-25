@@ -230,26 +230,26 @@ export async function getThreatTrends(
 }
 
 /**
- * Kontrollabdeckung je Bedrohungskategorie.
+ * Control coverage per threat category.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-140] Hier stand
- * `LEFT JOIN process_control pc ON pc.process_id IS NOT NULL` — eine Bedingung
- * ohne einen einzigen Bezug zu `t`, `rs` oder `v`. Das ist kein Verbund,
- * sondern ein Kreuzprodukt mit der gesamten Tabelle, und der abgeleitete
- * Zähler `CASE WHEN pc.control_id IS NOT NULL` beantwortet deshalb nicht
- * „ist diese Schwachstelle abgedeckt", sondern „gibt es irgendwo in der
- * Datenbank eine Prozess-Kontroll-Verknüpfung". Die Kennzahl konnte damit nur
- * zwei Werte annehmen — 100 % für jede Kategorie oder 0 % für jede — und
- * kostete dabei ein Kreuzprodukt aus Schwachstellen × `process_control`.
+ * [ARCTOS-FULL-2026-08-31 · OP-140] This used to be
+ * `LEFT JOIN process_control pc ON pc.process_id IS NOT NULL` — a condition
+ * without a single reference to `t`, `rs` or `v`. That is not a join but a
+ * cross product with the whole table, and the derived counter
+ * `CASE WHEN pc.control_id IS NOT NULL` therefore did not answer "is this
+ * vulnerability covered", but "is there a process-control link anywhere in
+ * the database". The figure could thus only take two values — 100 % for
+ * every category or 0 % for every one — and cost a cross product of
+ * vulnerabilities × `process_control` in the process.
  *
- * Abgedeckt heisst jetzt, was die Spalten sagen:
- *   * `vulnerability.mitigation_control_id` ist gesetzt — die Schwachstelle
- *     hat eine benannte mindernde Kontrolle, oder
- *   * das Risiko des Szenarios trägt mindestens eine Kontrolle
- *     (`risk_control`) — dieselbe Aussage eine Ebene höher.
+ * Covered now means what the columns say:
+ *   * `vulnerability.mitigation_control_id` is set — the vulnerability has a
+ *     named mitigating control, or
+ *   * the scenario's risk carries at least one control (`risk_control`) —
+ *     the same statement one level up.
  *
- * `process_control` bleibt aussen vor: es verknüpft Kontrollen mit
- * PROZESSEN und sagt über eine Schwachstelle nichts aus.
+ * `process_control` is left out: it links controls to PROCESSES and says
+ * nothing about a vulnerability.
  */
 export async function getControlCoverage(
   orgId: string,

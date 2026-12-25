@@ -1,39 +1,38 @@
-// Retention Monitoring — Fristenüberwachung UND Fristendurchsetzung
+// Retention Monitoring — deadline monitoring AND deadline enforcement
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-07 (High) ─────────────────────
 //
-// Der Job war der EINZIGE Retention-Job über personenbezogene Daten und
-// hatte zwei Defekte, die zusammen dafür sorgten, dass nichts gelöscht
-// wurde:
+// The job was the ONLY retention job over personal data and had two
+// defects which together ensured that nothing was deleted:
 //
-//  1. Er erzeugte `deletion_request`-Tickets. `deletion_request` ist eine
-//     reine Workflow-Tabelle (`deletion_started_at`, `verified_by`,
-//     `evidence_description` — Felder, die ein Mensch ausfüllt), und es
-//     gab keinen Verbraucher, der aus einem Ticket eine Löschung
-//     abgeleitet hätte. `grep -rn "deletionRequest"` fand vier
-//     Fundstellen: zwei Zählungen für den Jahresbericht, ein CRUD und
-//     diesen Job.
+//  1. It created `deletion_request` tickets. `deletion_request` is a
+//     pure workflow table (`deletion_started_at`, `verified_by`,
+//     `evidence_description` — fields a human fills in), and there
+//     was no consumer that would have derived a deletion from a
+//     ticket. `grep -rn "deletionRequest"` found four
+//     hits: two counts for the annual report, one CRUD and
+//     this job.
 //
-//  2. Er rechnete die Frist gegen `schedule.createdAt` — das Anlagedatum
-//     der REGEL, nicht das Alter der DATEN. Eine heute angelegte Regel
-//     mit sechs Monaten Frist meldet in sechs Monaten "überfällig",
-//     unabhängig davon, wie alt die Daten sind; eine jahrealte Regel
-//     meldet jeden Tag "überfällig", obwohl die Daten von gestern sind.
+//  2. It calculated the period against `schedule.createdAt` — the creation
+//     date of the RULE, not the age of the DATA. A rule created today
+//     with a six-month period reports "overdue" in six months,
+//     regardless of how old the data is; a years-old rule
+//     reports "overdue" every day, although the data is from yesterday.
 //
-// Die Produktdokumentation behauptete derweil "automatisierte Deletion ✅"
-// und "~95 % GDPR-Readiness".
+// Meanwhile the product documentation claimed "automated deletion ✅"
+// and "~95 % GDPR readiness".
 //
-// Was der Job jetzt tut: er löst die Datenkategorie einer
-// `retention_schedule` über `retention_binding` (Migration 0429) in
-// konkrete Tabellen und Fristspalten auf und führt die Löschung über
-// `retention_purge_table()` aus — fristbezogen, je Mandant, mit Nachweis
-// in `retention_run_log`. Kategorien ohne Bindung erzeugen weiterhin ein
-// Ticket, weil dort tatsächlich ein Mensch entscheiden muss; das ist dann
-// der begründete Ausnahmefall und nicht der Normalzustand.
+// What the job does now: it resolves the data category of a
+// `retention_schedule` via `retention_binding` (migration 0429) into
+// concrete tables and period columns and carries out the deletion via
+// `retention_purge_table()` — period-based, per tenant, with evidence
+// in `retention_run_log`. Categories without a binding still create a
+// ticket, because a human really has to decide there; that is then
+// the justified exception and not the normal state.
 //
-// SCHEDULER: `apps/worker/src/index.ts` gehört WP9; der
-// Registrierungsbedarf steht in /work/audit/remediation/WP8.md unter
-// "Bedarf an andere Pakete". Empfehlung: täglich 03:30 UTC.
+// SCHEDULER: `apps/worker/src/index.ts` belongs to WP9; the
+// registration need is recorded in /work/audit/remediation/WP8.md under
+// "requirements for other packages". Recommendation: daily 03:30 UTC.
 
 import { db, retentionSchedule, deletionRequest, notification } from "@grc/db";
 import { eq, and, sql } from "drizzle-orm";
@@ -75,9 +74,9 @@ export const processRetentionMonitoring = withCronInstrumentation(
       .where(eq(retentionSchedule.isActive, true));
 
     for (const schedule of schedules) {
-      // Die Frist der Regel in Tagen. `retention_period_months` ist die
-      // fachliche Angabe; 30 Tage je Monat ist die Näherung, die das
-      // Produkt auch an den übrigen Stellen verwendet.
+      // The rule's period in days. `retention_period_months` is the
+      // business specification; 30 days per month is the approximation the
+      // product also uses in the other places.
       const retentionDays = Math.max(
         1,
         Math.round(schedule.retentionPeriodMonths * 30),
@@ -104,8 +103,8 @@ export const processRetentionMonitoring = withCronInstrumentation(
       }
 
       if (bindings.length === 0) {
-        // Keine technische Bindung — hier ist ein Ticket die ehrliche
-        // Antwort, weil die Plattform nicht weiss, wo diese Daten liegen.
+        // No technical binding — here a ticket is the honest
+        // answer, because the platform does not know where this data lives.
         categoriesWithoutBinding.add(schedule.dataCategory);
 
         const [existing] = await db
@@ -166,9 +165,9 @@ export const processRetentionMonitoring = withCronInstrumentation(
           bindingsExecuted++;
           rowsDeleted += n;
         } catch (err) {
-          // Ein Fehler in einer Tabelle darf die übrigen Fristen nicht
-          // aufhalten — er wird aber gemeldet, nicht verschluckt
-          // (S10-11: 39 leere catch-Blöcke im Worker).
+          // An error in one table must not hold up the other periods
+          // — but it is reported, not swallowed
+          // (S10-11: 39 empty catch blocks in the worker).
           errors.push(
             `${schedule.dataCategory}/${binding.table_name}: ${
               err instanceof Error ? err.message : String(err)
@@ -179,8 +178,8 @@ export const processRetentionMonitoring = withCronInstrumentation(
     }
 
     if (errors.length > 0) {
-      // Ein Retention-Job, der bei Fehlern grün meldet, ist die
-      // Doku-Drift von morgen.
+      // A retention job that reports green on errors is
+      // tomorrow's documentation drift.
       throw new Error(
         `retention-monitoring: ${errors.length} binding(s) failed — ${errors.join("; ")}`,
       );

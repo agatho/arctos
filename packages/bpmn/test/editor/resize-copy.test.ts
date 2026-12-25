@@ -1,13 +1,13 @@
 /// <reference lib="dom" />
 
 /**
- * Größe ändern (Punkt 5) sowie Kopieren, Einfügen, Duplizieren (Punkt 6).
+ * Resizing (item 5) as well as copy, paste, duplicate (item 6).
  *
- * Der wichtigste Test dieser Datei ist der letzte: **`arctos:grcMetadata` muss
- * die Kopie überleben, und die Kennung muss neu sein.** Beides zusammen ist die
- * eigentliche Anforderung — eine Kopie ohne GRC-Daten verliert stumm die
- * Verknüpfung zu Risiken und Kontrollen, eine Kopie mit derselben Kennung
- * erzeugt eine Datei, die kein Werkzeug mehr lesen kann.
+ * The most important test of this file is the last one: **`arctos:grcMetadata`
+ * must survive the copy, and the identifier must be new.** Both together are
+ * the actual requirement — a copy without GRC data silently loses the link
+ * to risks and controls, a copy with the same identifier produces a file
+ * that no tool can read any more.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-/** Eine Aufgabe mit ARCTOS-Erweiterung — der Fall, um den es geht. */
+/** A task with an ARCTOS extension — the case this is about. */
 const GRC_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -63,8 +63,8 @@ const GRC_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-describe("Mindestmaße", () => {
-  it("rechnet die Ecke gegen die Untergrenze", () => {
+describe("Minimum dimensions", () => {
+  it("computes the corner against the lower bound", () => {
     const bounds = { x: 0, y: 0, width: 100, height: 80 };
     const min = { width: 50, height: 50 };
     expect(resizeBounds(bounds, "se", { x: -80, y: -60 }, min)).toEqual({
@@ -73,7 +73,7 @@ describe("Mindestmaße", () => {
       width: 50,
       height: 50,
     });
-    // Die Nordwest-Ecke verschiebt den Ursprung mit.
+    // The north-west corner moves the origin along with it.
     expect(resizeBounds(bounds, "nw", { x: 20, y: 10 }, min)).toEqual({
       x: 20,
       y: 10,
@@ -82,7 +82,7 @@ describe("Mindestmaße", () => {
     });
   });
 
-  it("gibt einem Pool ein Maß, das ihn noch als Pool lesbar lässt", async () => {
+  it("gives a pool a size that still reads as a pool", async () => {
     harness = await openEditor(COLLABORATION);
     const pool = harness.session.elementRegistry
       .getAll()
@@ -98,8 +98,8 @@ describe("Mindestmaße", () => {
   });
 });
 
-describe("Größe ändern", () => {
-  it("vergrößert einen Subprozess und hält die Invarianten", async () => {
+describe("Resizing", () => {
+  it("enlarges a subprocess and keeps the invariants", async () => {
     harness = await openEditor(GRC_PROCESS);
     const resize = harness.service<ResizeBehavior>("resizeBehavior");
     const sub = harness.session.shape("Sub_G");
@@ -107,14 +107,14 @@ describe("Größe ändern", () => {
 
     act(
       harness,
-      "Subprozess vergrößern",
+      "enlarge subprocess",
       () => resize.resizeBy(sub, "se", { x: 60, y: 40 }),
       {
         undoSteps: 1,
         after: () => {
           expect(sub.width).toBe(before.width + 60);
           expect(sub.height).toBe(before.height + 40);
-          expect(harness.said()).toContain("groß");
+          expect(harness.said()).toContain("is now");
         },
         afterUndo: () => {
           expect(sub.width).toBe(before.width);
@@ -124,7 +124,7 @@ describe("Größe ändern", () => {
     harness.destroy();
   });
 
-  it("verweigert das Verkleinern unter das Mindestmaß", async () => {
+  it("refuses to shrink below the minimum size", async () => {
     harness = await openEditor(GRC_PROCESS);
     const resize = harness.service<ResizeBehavior>("resizeBehavior");
     const sub = harness.session.shape("Sub_G");
@@ -132,14 +132,14 @@ describe("Größe ändern", () => {
     expect(resize.resizeBy(sub, "se", { x: -1000, y: -1000 })).toBe(true);
     expect(sub.width).toBe(min.width);
     expect(sub.height).toBe(min.height);
-    // Ein weiterer Versuch ändert nichts mehr und sagt es.
+    // A further attempt changes nothing any more and says so.
     expect(resize.resizeBy(sub, "se", { x: -100, y: -100 })).toBe(false);
-    expect(harness.said()).toContain("Mindestmaß");
-    harness.session.assertInvariants("nach dem Verkleinern");
+    expect(harness.said()).toContain("Minimum size");
+    harness.session.assertInvariants("after shrinking");
     harness.destroy();
   });
 
-  it("verweigert die Größenänderung an einem Ereignis", async () => {
+  it("refuses to resize an event", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const resize = harness.service<ResizeBehavior>("resizeBehavior");
     expect(
@@ -148,11 +148,11 @@ describe("Größe ändern", () => {
         y: 20,
       }),
     ).toBe(false);
-    expect(harness.said()).toContain("Größe nicht ändern");
+    expect(harness.said()).toContain("cannot be resized");
     harness.destroy();
   });
 
-  it("setzt die Mindestmaße auch für das Ziehen an den Griffen", async () => {
+  it("sets the minimum dimensions for dragging the handles too", async () => {
     harness = await openEditor(GRC_PROCESS);
     const context: {
       shape: unknown;
@@ -165,22 +165,22 @@ describe("Größe ändern", () => {
   });
 });
 
-describe("Kopieren und Einfügen", () => {
-  it("nimmt arctos:grcMetadata mit und vergibt eine neue Kennung", async () => {
-    // Ohne Ausnahme: `DUPLICATE_ID` prüft seit der Behebung von Befund 3
-    // (`STUFE2-B1-EDITOR.md` §6) nur noch BPMN- und DI-Kennungen. Der
-    // Fremdschlüssel `arctos:riskRef/@id` zählt nicht mehr mit — der nächste
-    // Test hält genau das fest.
+describe("Copy and paste", () => {
+  it("carries arctos:grcMetadata along and assigns a new identifier", async () => {
+    // Without an exception: since the fix of finding 3
+    // (`STUFE2-B1-EDITOR.md` §6), `DUPLICATE_ID` only checks BPMN and DI
+    // identifiers. The foreign key `arctos:riskRef/@id` no longer counts —
+    // the next test records exactly that.
     harness = await openEditor(GRC_PROCESS);
     const clipboard = harness.service<BpmnCopyPaste>("bpmnCopyPaste");
     const original = harness.session.shape("Task_G");
 
     clipboard.copy([original]);
-    expect(harness.said()).toContain("GRC-Angaben");
+    expect(harness.said()).toContain("GRC details");
 
     const pasted = act(
       harness,
-      "Einfügen",
+      "paste",
       () => clipboard.paste({ x: 200, y: 400 }),
       { undoSteps: 1 },
     ).value;
@@ -202,7 +202,7 @@ describe("Kopieren und Einfügen", () => {
     expect(grc).toContain("arctos:GrcMetadata");
     expect(grc).toContain("risk-4711");
 
-    // Die Kopie teilt **kein** Objekt mit dem Original.
+    // The copy shares **no** object with the original.
     const originalExtensions = (
       original.businessObject as { extensionElements?: unknown }
     ).extensionElements;
@@ -210,11 +210,11 @@ describe("Kopieren und Einfügen", () => {
     harness.destroy();
   });
 
-  it("zählt den Fremdschlüssel arctos:riskRef/@id nicht als doppelte Kennung", async () => {
-    // Die Gegenprobe zum behobenen Befund 3: Zwei Aufgaben, die dasselbe
-    // Risiko tragen, sind der Normalfall — im Editor beim Kopieren genauso wie
-    // in jeder von Hand gepflegten Datei. `risk-4711` steht nach dem Einfügen
-    // zweimal im Dokument und ist trotzdem kein Fehler.
+  it("does not count the foreign key arctos:riskRef/@id as a duplicate identifier", async () => {
+    // The cross-check for the fixed finding 3: two tasks carrying the same
+    // risk are the normal case — in the editor when copying just as in every
+    // hand-maintained file. `risk-4711` appears twice in the document after
+    // pasting and is nevertheless not an error.
     harness = await openEditor(GRC_PROCESS);
     const clipboard = harness.service<BpmnCopyPaste>("bpmnCopyPaste");
     clipboard.copy([harness.session.shape("Task_G")]);
@@ -226,9 +226,9 @@ describe("Kopieren und Einfügen", () => {
     harness.destroy();
   });
 
-  it("meldet eine doppelte BPMN-Kennung weiterhin", async () => {
-    // Die Einschränkung darf die Prüfung nicht entschärfen: eine von Hand
-    // gleichgesetzte `bpmn:`-Kennung schlägt unverändert an.
+  it("still reports a duplicate BPMN identifier", async () => {
+    // The restriction must not weaken the check: a `bpmn:` identifier made
+    // identical by hand still fires unchanged.
     harness = await openEditor(GRC_PROCESS);
     const task = harness.session.shape("Task_G");
     const sub = harness.session.shape("Sub_G");
@@ -242,7 +242,7 @@ describe("Kopieren und Einfügen", () => {
     harness.destroy();
   });
 
-  it("dupliziert eine Auswahl samt Kante und hält die Invarianten", async () => {
+  it("duplicates a selection including an edge and keeps the invariants", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const clipboard = harness.service<BpmnCopyPaste>("bpmnCopyPaste");
     const elements = [
@@ -252,13 +252,13 @@ describe("Kopieren und Einfügen", () => {
     ];
     const before = harness.session.elementRegistry.getAll().length;
 
-    act(harness, "Duplizieren", () => clipboard.duplicate(elements), {
+    act(harness, "duplicate", () => clipboard.duplicate(elements), {
       undoSteps: 1,
       after: () => {
         expect(harness.session.elementRegistry.getAll().length).toBeGreaterThan(
           before,
         );
-        expect(harness.said()).toContain("dupliziert");
+        expect(harness.said()).toContain("duplicated");
       },
       afterUndo: () => {
         expect(harness.session.elementRegistry.getAll().length).toBe(before);
@@ -267,14 +267,14 @@ describe("Kopieren und Einfügen", () => {
     harness.destroy();
   });
 
-  it("schneidet aus und fügt wieder ein", async () => {
+  it("cuts and pastes again", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const clipboard = harness.service<BpmnCopyPaste>("bpmnCopyPaste");
     const before = harness.session.elementRegistry.getAll().length;
 
     act(
       harness,
-      "Ausschneiden",
+      "cut",
       () => clipboard.cut([harness.session.shape("Task_1")]),
       {
         undoSteps: 1,
@@ -289,15 +289,15 @@ describe("Kopieren und Einfügen", () => {
     harness.destroy();
   });
 
-  it("sagt an, wenn die Zwischenablage leer ist", async () => {
+  it("announces when the clipboard is empty", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const clipboard = harness.service<BpmnCopyPaste>("bpmnCopyPaste");
     expect(clipboard.paste()).toHaveLength(0);
-    expect(harness.said()).toContain("leer");
+    expect(harness.said()).toContain("empty");
     harness.destroy();
   });
 
-  it("kopiert keine Verweise mit — die stellt der Updater neu her", () => {
+  it("copies no references: the updater re-establishes them", () => {
     const snapshot = snapshotOf({
       $type: "bpmn:SequenceFlow",
       id: "Flow_X",

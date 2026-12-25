@@ -113,12 +113,12 @@ export default function ControlsPage() {
 function ControlsPageInner() {
   const t = useTranslations("controls");
   const router = useRouter();
-  const { formatDate } = useDateFormat();
+  const { formatDay } = useDateFormat();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher und landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws
+  // as before and ends up in the query's error state.
   const {
     data: controls = [],
     isPending: loading,
@@ -258,12 +258,12 @@ function ControlsPageInner() {
         ),
         cell: ({ row }) => (
           <span className="text-sm text-gray-600">
-            {formatDate(row.original.lastTestedAt)}
+            {formatDay(row.original.lastTestedAt)}
           </span>
         ),
       },
     ],
-    [t, formatDate],
+    [t, formatDay],
   );
 
   if (loading && controls.length === 0) {
@@ -284,7 +284,8 @@ function ControlsPageInner() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t("register")}</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {t("title")} &mdash; {filteredControls.length} {t("register")}
+            {t("title")} &mdash;{" "}
+            {t("count", { count: filteredControls.length })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -401,8 +402,6 @@ function ControlsPageInner() {
             <DataTable
               columns={columns}
               data={filteredControls}
-              searchKey="title"
-              searchPlaceholder={t("searchPlaceholder")}
               pageSize={15}
             />
           )}

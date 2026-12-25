@@ -1,12 +1,14 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AiSystem } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
+import { CreateAiSystemButton } from "@/components/ai-act/create-ai-system-dialog";
 
 const RISK_COLORS: Record<string, string> = {
   unacceptable: "bg-red-100 text-red-900",
@@ -15,13 +17,17 @@ const RISK_COLORS: Record<string, string> = {
   minimal: "bg-green-100 text-green-900",
 };
 
-export default function AiSystemsPage() {
+function AiSystemsPageContent() {
   const t = useTranslations("aiAct");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
-  const { data: rows = [], isPending: loading } = useQuery<AiSystem[]>({
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
+  const {
+    data: rows = [],
+    isPending: loading,
+    refetch,
+  } = useQuery<AiSystem[]>({
     queryKey: ["ai-act", "systems"],
     queryFn: async () => {
       const res = await fetch("/api/v1/ai-act/systems?limit=50");
@@ -40,10 +46,7 @@ export default function AiSystemsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("systemInventory")}</h1>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          {t("addSystem")}
-        </Button>
+        <CreateAiSystemButton onCreated={() => void refetch()} />
       </div>
       <div className="space-y-2">
         {rows.map((sys) => (
@@ -55,14 +58,21 @@ export default function AiSystemsPage() {
                     {sys.systemCode} - {sys.name}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {sys.aiTechnique} | {sys.providerOrDeployer}
+                    {enumLabel(t, "systemDetail.technique", sys.aiTechnique)} |{" "}
+                    {enumLabel(
+                      t,
+                      "systemDetail.roleOption",
+                      sys.providerOrDeployer,
+                    )}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <Badge className={RISK_COLORS[sys.riskClassification] ?? ""}>
-                    {sys.riskClassification}
+                    {enumLabel(t, "riskClassification", sys.riskClassification)}
                   </Badge>
-                  <Badge variant="outline">{sys.status}</Badge>
+                  <Badge variant="outline">
+                    {enumLabel(t, "systemDetail.systemStatus", sys.status)}
+                  </Badge>
                 </div>
               </CardContent>
             </Card>
@@ -75,5 +85,14 @@ export default function AiSystemsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AiSystemsPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <AiSystemsPageContent />
+    </ModuleGate>
   );
 }

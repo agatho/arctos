@@ -8,11 +8,29 @@
 INSERT INTO catalog (id, name, description, catalog_type, source, version, language, is_active, target_modules)
 VALUES (
   'c0000000-0000-0000-0000-270050000001',
-  'ISO/IEC 27005:2022 Bedrohungskatalog',
-  'Bedrohungsbeispiele aus ISO 27005:2022 Anhang A',
+  'ISO/IEC 27005:2022 Threat Catalogue',
+  'Threat examples from ISO/IEC 27005:2022 Annex A',
   'risk', 'iso_27005_2022_threats', '2022', 'de', true,
   '{isms,erm}'
 ) ON CONFLICT (id) DO NOTHING;
+
+-- >>> [OP-527] German name of catalog "iso_27005_2022_threats" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name = COALESCE(v.name, c.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, c.description),
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('iso_27005_2022_threats', 'ISO/IEC 27005:2022 Threat Catalogue', 'ISO/IEC 27005:2022 Bedrohungskatalog', 'Threat examples from ISO/IEC 27005:2022 Annex A', 'Bedrohungsbeispiele aus ISO/IEC 27005:2022 Anhang A')
+) AS v(source, name, name_de, description, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name, c.name_de, c.description, c.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, c.name), v.name_de,
+                        COALESCE(v.description, c.description), v.description_de);
+-- <<< [OP-527] end of generated catalog name
 
 -- Physical Threats
 INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, description_de, sort_order, status) VALUES
@@ -71,11 +89,29 @@ ON CONFLICT (catalog_id, code) DO NOTHING;
 INSERT INTO catalog (id, name, description, catalog_type, source, version, language, is_active, target_modules)
 VALUES (
   'c0000000-0000-0000-0000-270050000002',
-  'ISO/IEC 27005:2022 Schwachstellenkatalog',
-  'Schwachstellenbeispiele aus ISO 27005:2022 Anhang D',
+  'ISO/IEC 27005:2022 Vulnerability Catalogue',
+  'Vulnerability examples from ISO/IEC 27005:2022 Annex D',
   'risk', 'iso_27005_2022_vulnerabilities', '2022', 'de', true,
   '{isms,erm}'
 ) ON CONFLICT (id) DO NOTHING;
+
+-- >>> [OP-527] German name of catalog "iso_27005_2022_vulnerabilities" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name = COALESCE(v.name, c.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, c.description),
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('iso_27005_2022_vulnerabilities', 'ISO/IEC 27005:2022 Vulnerability Catalogue', 'ISO/IEC 27005:2022 Schwachstellenkatalog', 'Vulnerability examples from ISO/IEC 27005:2022 Annex D', 'Schwachstellenbeispiele aus ISO/IEC 27005:2022 Anhang D')
+) AS v(source, name, name_de, description, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name, c.name_de, c.description, c.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, c.name), v.name_de,
+                        COALESCE(v.description, c.description), v.description_de);
+-- <<< [OP-527] end of generated catalog name
 
 INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, description_de, sort_order, status) VALUES
 -- Technical Vulnerabilities
@@ -118,3 +154,26 @@ INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, descrip
 ON CONFLICT (catalog_id, code) DO NOTHING;
 
 -- Done. 32 threats + 25 vulnerabilities = 57 ISO 27005 catalog entries
+
+-- >>> [OP-492] translations for "iso_27005_2022_threats" — generated from sql/catalog-i18n/iso_27005_2022_threats.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('T.INT.02', NULL, 'Phishing / Social Engineering', NULL, NULL),
+  ('T.INT.03', NULL, 'Denial of Service (DoS/DDoS)', NULL, NULL),
+  ('T.INT.11', NULL, 'Advanced Persistent Threat (APT)', NULL, NULL),
+  ('T.INT.13', NULL, 'Sabotage', NULL, NULL)
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'iso_27005_2022_threats'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

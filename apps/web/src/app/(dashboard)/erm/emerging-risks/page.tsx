@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Loader2, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Loader2, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
-import { Button } from "@/components/ui/button";
+import { CreateEmergingRiskButton } from "@/components/risk/create-emerging-risk-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import type { EmergingRisk } from "@grc/shared";
 
 export default function EmergingRisksPage() {
@@ -20,6 +21,8 @@ export default function EmergingRisksPage() {
 
 function EmergingRisksInner() {
   const t = useTranslations("ermAdvanced");
+  const riskT = useTranslations("risk");
+  const label = useEnumLabel();
   const [risks, setRisks] = useState<EmergingRisk[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -63,10 +66,8 @@ function EmergingRisksInner() {
             {t("emergingRisksDescription")}
           </p>
         </div>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          {t("addEmergingRisk")}
-        </Button>
+        {/* [OP-517] Opens the create dialog and reloads the radar. */}
+        <CreateEmergingRiskButton onCreated={() => void fetchData()} />
       </div>
 
       {loading ? (
@@ -80,7 +81,7 @@ function EmergingRisksInner() {
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <Badge variant={statusColor(risk.status)}>
-                    {risk.status}
+                    {enumLabel(t, "emergingStatus", risk.status)}
                   </Badge>
                   {trendIcon(risk.probabilityTrend)}
                 </div>
@@ -89,14 +90,18 @@ function EmergingRisksInner() {
               <CardContent>
                 <div className="space-y-1 text-sm text-muted-foreground">
                   <div>
-                    {t("category")}: {risk.category}
+                    {t("category")}:{" "}
+                    {enumLabel(riskT, "category", risk.category)}
                   </div>
                   <div>
-                    {t("timeHorizon")}: {risk.timeHorizon}
+                    {t("timeHorizon")}:{" "}
+                    {enumLabel(t, "timeHorizons", risk.timeHorizon)}
                   </div>
                   <div>
                     {t("potentialImpact")}:{" "}
-                    <Badge variant="outline">{risk.potentialImpact}</Badge>
+                    <Badge variant="outline">
+                      {label("severity", risk.potentialImpact)}
+                    </Badge>
                   </div>
                 </div>
               </CardContent>

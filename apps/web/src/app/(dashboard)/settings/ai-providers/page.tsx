@@ -4,14 +4,13 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Auch diese Seite war ueber eine
- * seitenlokale `const t = (de, en) => …` zweisprachig, an der Infrastruktur
- * vorbei. Umgestellt auf `settings.aiProviders.*` in beiden Katalogen.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page, too, was bilingual
+ * via a page-local `const t = (de, en) => …`, bypassing the infrastructure.
+ * Switched over to `settings.aiProviders.*` in both catalogues.
  *
- * BEZIFFERT, NICHT BEHOBEN: `p.notes` und `v.hint` kommen als fertiger
- * englischer Text AUS DER SCHNITTSTELLE (`app/api/v1/ai/providers`) und
- * werden hier unveraendert angezeigt — auch im deutschen Gebietsschema.
- * `app/api/**` liegt ausserhalb der Dateihoheit dieser Welle.
+ * [OP-532] `p.name`, `p.notes` and `v.hint` are English protocol text from
+ * `app/api/v1/ai/providers`; the page shows `settings.aiProviders.providers`
+ * and `settings.aiProviders.envHints` from the catalogue instead.
  */
 import {
   Sparkles,
@@ -50,6 +49,20 @@ const TYPE_CLASSES: Record<string, string> = {
 
 export default function AiProvidersSettingsPage() {
   const t = useTranslations("common");
+  // [OP-532] Provider names, notes and variable hints come from the
+  // catalogue; the API text (English) is the fallback for unknown entries.
+  const providerText = (
+    provider: string,
+    field: "name" | "notes",
+    fallback: string,
+  ) =>
+    t.has(`settings.aiProviders.providers.${provider}.${field}`)
+      ? t(`settings.aiProviders.providers.${provider}.${field}`)
+      : fallback;
+  const envHint = (name: string, fallback: string) =>
+    t.has(`settings.aiProviders.envHints.${name}`)
+      ? t(`settings.aiProviders.envHints.${name}`)
+      : fallback;
   const [data, setData] = useState<AiProvidersResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -198,7 +211,7 @@ export default function AiProvidersSettingsPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-base font-semibold text-gray-900">
-                          {p.name}
+                          {providerText(p.key, "name", p.name)}
                         </h3>
                         {p.key === data.defaultProvider && (
                           <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-medium text-indigo-700">
@@ -242,7 +255,7 @@ export default function AiProvidersSettingsPage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-gray-600">
-                  {p.notes}
+                  {providerText(p.key, "notes", p.notes)}
                 </p>
 
                 {/* Env vars */}
@@ -263,8 +276,11 @@ export default function AiProvidersSettingsPage() {
                         {v.name}
                       </code>
                       <span className="flex items-center gap-2 text-gray-500">
-                        <span title={v.hint} className="hidden sm:inline">
-                          {v.hint}
+                        <span
+                          title={envHint(v.name, v.hint)}
+                          className="hidden sm:inline"
+                        >
+                          {envHint(v.name, v.hint)}
                         </span>
                         {v.set ? (
                           <Check size={12} className="text-emerald-700" />

@@ -1,8 +1,8 @@
 // POST /api/v1/ai-act/systems/[id]/conformity-checklist
 //
-// Sprint 5.5: Evaluates aiConformityAssessment.requirements JSONB gegen die
-// Requirement-State-Machine. Nutzt das existierende aiConformityAssessment-Record
-// (assessmentId in body) oder ad-hoc requirements-list.
+// Sprint 5.5: Evaluates aiConformityAssessment.requirements JSONB against the
+// requirement state machine. Uses the existing aiConformityAssessment record
+// (assessmentId in body) or an ad-hoc requirements list.
 
 import { db, aiSystem, aiConformityAssessment } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -29,7 +29,7 @@ const requirementSchema = z.object({
 });
 
 const bodySchema = z.object({
-  assessmentId: z.string().uuid().optional(),
+  assessmentId: z.string().guid().optional(),
   requirements: z.array(requirementSchema).max(200).optional(),
 });
 

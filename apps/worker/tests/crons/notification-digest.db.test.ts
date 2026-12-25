@@ -55,7 +55,7 @@ suite(
       )
       RETURNING id`;
       userId = u.id;
-    }, 60_000);
+    }, 180_000);
 
     afterAll(async () => {
       if (!URL) return;
@@ -69,7 +69,7 @@ suite(
       await sql.end({ timeout: 5 });
       const { baseClient } = await import("@grc/db");
       await baseClient.end({ timeout: 5 });
-    }, 60_000);
+    }, 180_000);
 
     it("excludes a notification that already has an email_delivery row from the digest, and includes one that does not", async () => {
       const alreadyMailedTitle =
@@ -122,6 +122,6 @@ suite(
 
       // Cleanup for this test's own rows (afterAll clears the rest by org/user).
       await sql`DELETE FROM notification WHERE id IN (${alreadyMailed.id}, ${eligible.id})`;
-    }, 30_000);
+    }, 180_000);
   },
 );

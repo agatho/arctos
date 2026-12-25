@@ -391,13 +391,13 @@ export const auditQaChecklistItem = pgTable(
   },
   (table) => [
     index("aqci_review_idx").on(table.qaReviewId),
-    // [N-1 · Welle 6a] Migration 0479. Ein Gewicht <= 0 ist kein Gewicht:
-    // fachlich heisst es „zaehlt nicht", und dafuer traegt `compliance`
-    // bereits den Wert `not_applicable`. Ohne diesen Constraint war ein
-    // negatives Gewicht ein Hebel, mit dem sich eine gruene QA-Bewertung
-    // erzeugen liess, obwohl eine Position nicht konform ist (gemessen in
-    // Welle 4b-6: score 125, rating "green"). `computeQaScore` faengt das
-    // seit 4b-6 in der Anwendung ab — hier steht die Schicht darunter.
+    // [N-1 · Wave 6a] Migration 0479. A weight <= 0 is not a weight:
+    // in domain terms it means "does not count", and for that `compliance`
+    // already carries the value `not_applicable`. Without this constraint a
+    // negative weight was a lever with which a green QA rating could be
+    // produced although an item is non-compliant (measured in
+    // Wave 4b-6: score 125, rating "green"). `computeQaScore` has caught
+    // this in the application since 4b-6 — this is the layer beneath.
     check("audit_qa_checklist_item_weight_positive", sql`${table.weight} > 0`),
   ],
 );

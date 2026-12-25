@@ -17,10 +17,10 @@ import { bulkExecute, bulkRequestSchema, type SafeParseable } from "@/lib/bulk";
 
 // Manual type — see comment in /risks/bulk/route.ts on why we don't
 // use z.infer here.
-// [ARCTOS-FULL-2026-08-31 / Restarbeiten] Die Enum-Felder standen hier als
-// blankes `string` und passten damit auf keine der pgEnum-Spalten. Sie
-// leiten sich jetzt aus den Enums selbst ab: aendert sich ein Enum, bricht
-// der Typ — statt erst der INSERT.
+// [ARCTOS-FULL-2026-08-31 / Remaining work] The enum fields stood here as
+// bare `string` and therefore matched none of the pgEnum columns. They
+// are now derived from the enums themselves: if an enum changes, the type
+// breaks — instead of only the INSERT.
 type FindingSeverityValue = (typeof findingSeverityEnum.enumValues)[number];
 type FindingSourceValue = (typeof findingSourceEnum.enumValues)[number];
 

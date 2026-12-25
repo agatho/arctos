@@ -21,27 +21,27 @@ db_engine    = "lmdb"
 replication_factor = 1
 
 rpc_bind_addr   = "[::]:3901"
-# #S06-25 (ARCTOS-FULL-2026-08-31, Info): fuer den beabsichtigten
-# Single-Node-Betrieb (replication_factor = 1) ist die Loopback-Adresse
-# funktionsfaehig — der Knoten spricht nur mit sich selbst. Sobald ein
-# ZWEITER Knoten dazukommt, kuendigt dieser Knoten eine Adresse an, unter
-# der ihn niemand erreicht, und der Cluster bildet sich nicht.
+# #S06-25 (ARCTOS-FULL-2026-08-31, Info): for the intended single-node
+# operation (replication_factor = 1) the loopback address works — the
+# node only talks to itself. As soon as a SECOND node joins, this node
+# announces an address at which nobody can reach it, and the cluster
+# does not form.
 #
-# BEIM SKALIEREN ZWINGEND AENDERN auf die im Cluster-Netz erreichbare
-# Adresse dieses Knotens, z. B. "10.0.0.11:3901" oder den DNS-Namen des
-# Compose-Service ("garage:3901"), UND replication_factor auf 3 anheben.
-# Garage liest den Wert alternativ aus GARAGE_RPC_PUBLIC_ADDR; die
-# Umgebungsvariable ueberschreibt diese Zeile, ohne die Datei zu aendern.
+# WHEN SCALING, THIS MUST BE CHANGED to this node's address reachable on
+# the cluster network, e.g. "10.0.0.11:3901" or the DNS name of the
+# Compose service ("garage:3901"), AND replication_factor raised to 3.
+# Alternatively Garage reads the value from GARAGE_RPC_PUBLIC_ADDR; the
+# environment variable overrides this line without changing the file.
 rpc_public_addr = "127.0.0.1:3901"
 # rpc_secret injected via GARAGE_RPC_SECRET (32-byte hex).
 
-# ── Verschluesselung at rest (#S06-11) ──────────────────────────────
-# Garage bietet KEINE serverseitige Verschlüsselung per Default. Die App
-# setzt `x-amz-server-side-encryption` nur, wenn S3_SSE gesetzt ist — auf
-# Garage bleibt das wirkungslos. Der Dokumentenspeicher liegt damit im
-# Klartext auf dem Volume; die Verschlüsselung ist eine Betreibermaßnahme
-# (LUKS/dm-crypt auf dem Datenträger). Der Trust-Portal-Text wurde
-# entsprechend korrigiert und behauptet keine Produktzusage mehr.
+# ── Encryption at rest (#S06-11) ────────────────────────────────────
+# Garage offers NO server-side encryption by default. The app sets
+# `x-amz-server-side-encryption` only when S3_SSE is set — on Garage
+# that has no effect. The document store therefore lies in plain text
+# on the volume; encryption is an operator measure (LUKS/dm-crypt on
+# the disk). The trust portal text was corrected accordingly and no
+# longer claims a product commitment.
 
 [s3_api]
 # MUST equal the region the app signs requests with (S3_REGION). The app

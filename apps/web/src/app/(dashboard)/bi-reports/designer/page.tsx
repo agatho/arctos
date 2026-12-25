@@ -15,9 +15,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { enumLabel } from "@/lib/enum-label";
+import { ShareLinksPanel } from "@/components/bi-reports/share-links-panel";
 
 export default function BiReportDesignerPage() {
   const t = useTranslations("biReporting");
+  // [OP-496] Widget types are stored snake_case ("kpi_card"), the
+  // catalogue keys are camelCase ("kpiCard").
+  const widgetLabel = (type: string) =>
+    enumLabel(
+      t,
+      "widgets",
+      type.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase()),
+    );
   const searchParams = useSearchParams();
   const reportId = searchParams.get("id");
   const [name, setName] = useState("");
@@ -169,9 +179,11 @@ export default function BiReportDesignerPage() {
                   {widgets.map((w) => (
                     <Card key={w.id} className="border-dashed">
                       <CardContent className="p-4">
-                        <p className="font-medium">{w.title || w.type}</p>
+                        <p className="font-medium">
+                          {w.title || widgetLabel(w.type)}
+                        </p>
                         <p className="text-sm text-muted-foreground">
-                          {w.type}
+                          {widgetLabel(w.type)}
                         </p>
                       </CardContent>
                     </Card>
@@ -201,11 +213,13 @@ export default function BiReportDesignerPage() {
                   }
                 >
                   <Plus className="mr-2 h-4 w-4" />
-                  {wt.replace(/_/g, " ")}
+                  {widgetLabel(wt)}
                 </Button>
               ))}
             </CardContent>
           </Card>
+          {/* [OP-357] Share links of a saved report. */}
+          {reportId && <ShareLinksPanel reportId={reportId} />}
         </div>
       </div>
     </div>

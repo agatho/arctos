@@ -52,7 +52,7 @@ const graphLayoutValues = [
 // ─── Subgraph Query ────────────────────────────────────────
 
 export const graphSubgraphQuerySchema = z.object({
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   entityType: z.enum(graphEntityTypeValues),
   depth: z.coerce.number().int().min(1).max(5).default(3),
   entityTypes: z
@@ -89,7 +89,7 @@ export const graphSubgraphQuerySchema = z.object({
 // ─── Impact Analysis ───────────────────────────────────────
 
 export const graphImpactBodySchema = z.object({
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   entityType: z.enum(graphEntityTypeValues),
   maxDepth: z.number().int().min(1).max(5).default(3),
 });
@@ -97,7 +97,7 @@ export const graphImpactBodySchema = z.object({
 // ─── What-If Scenario ──────────────────────────────────────
 
 export const graphWhatIfBodySchema = z.object({
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   entityType: z.enum(graphEntityTypeValues),
   scenario: z.enum(graphScenarioValues),
   maxDepth: z.number().int().min(1).max(5).default(3),

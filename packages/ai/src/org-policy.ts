@@ -1,21 +1,21 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-03]
 //
-// Laden der Org-Richtlinie aus der Datenbank.
+// Loading the org policy from the database.
 //
-// Getrennt von `policy.ts` (rein, testbar) und von `router.ts` (kennt
-// keine Datenbank). `@grc/db` wird ausschliesslich per `await import()`
-// geholt: `packages/db/src/index.ts` baut beim Modul-Load Verbindungspools
-// auf und prüft die Runtime-Rolle. Ein statischer Import würde das in
-// jedem Unit-Test von `@grc/ai` auslösen.
+// Separate from `policy.ts` (pure, testable) and from `router.ts` (knows
+// no database). `@grc/db` is fetched exclusively via `await import()`:
+// `packages/db/src/index.ts` sets up connection pools on module load and
+// checks the runtime role. A static import would trigger that in every
+// unit test of `@grc/ai`.
 //
-// Gelesen werden drei Quellen, in dieser Rangfolge:
-//   1. `ai_org_policy`      — ausdrückliche Entscheidung der Organisation
-//   2. `organization.data_residency` — leitet den Modus ab, wenn (1) fehlt
-//   3. `data_residency_rule` mit `rule_type = 'processing'` und
-//      `is_enforced` — verengt in JEDEM Fall zusätzlich
+// Three sources are read, in this order of precedence:
+//   1. `ai_org_policy`      — the organisation's explicit decision
+//   2. `organization.data_residency` — derives the mode when (1) is missing
+//   3. `data_residency_rule` with `rule_type = 'processing'` and
+//      `is_enforced` — narrows further in EVERY case
 //
-// Punkt 2 und 3 sind der Kern von S05-03: dieses Datenmodell existierte
-// samt Compliance-Cron, wurde vom AI-Layer aber nie konsultiert.
+// Points 2 and 3 are the core of S05-03: this data model existed, together
+// with a compliance cron, but was never consulted by the AI layer.
 
 import {
   defaultPolicySnapshot,
@@ -29,15 +29,15 @@ import { isAiProvider, localModelRegion } from "./router";
 import type { AiProvider } from "./types";
 
 /**
- * Kurzlebiger Prozess-Cache. Die Richtlinie ändert sich selten, wird aber
- * bei jedem AI-Aufruf gebraucht. 30 s ist kurz genug, dass eine Änderung
- * im Admin-UI ohne Neustart greift, und lang genug, um pro Request nicht
- * drei Abfragen zu fahren.
+ * Short-lived process cache. The policy changes rarely but is needed on
+ * every AI call. 30 s is short enough for a change in the admin UI to take
+ * effect without a restart, and long enough not to run three queries per
+ * request.
  */
 const CACHE_TTL_MS = 30_000;
 const cache = new Map<string, { at: number; value: OrgAiPolicySnapshot }>();
 
-/** Cache leeren — von der Admin-Route nach jedem Schreiben aufgerufen. */
+/** Clear the cache — called by the admin route after every write. */
 export function invalidateOrgAiPolicy(orgId?: string): void {
   if (orgId) cache.delete(orgId);
   else cache.clear();
@@ -89,25 +89,24 @@ export interface LoadedOrgAiPolicy extends OrgAiPolicySnapshot {
 }
 
 /**
- * Minimalvertrag einer Drizzle-Verbindung. Aufrufer OHNE
- * AsyncLocalStorage-Kontext — die Worker-Crons — reichen hier die
- * org-gescopte Verbindung aus `withOrgReadContext()` herein; sonst würde
- * unter RLS `ai_org_policy` leer zurückkommen und die Richtlinie still
- * auf den abgeleiteten Default fallen.
+ * Minimal contract of a Drizzle connection. Callers WITHOUT an
+ * AsyncLocalStorage context — the worker crons — pass in the org-scoped
+ * connection from `withOrgReadContext()` here; otherwise, under RLS,
+ * `ai_org_policy` would come back empty and the policy would silently
+ * fall back to the derived default.
  */
 export interface SqlExecutor {
   execute: (query: never) => Promise<unknown>;
 }
 
 /**
- * Lädt den Richtlinien-Schnappschuss einer Organisation.
+ * Loads an organisation's policy snapshot.
  *
- * Fehlertoleranz mit Absicht asymmetrisch: fehlt die Tabelle
- * `ai_org_policy` (Migration 0415 noch nicht gelaufen), wird der
- * abgeleitete Modus aus `data_residency` genommen. Schlägt hingegen die
- * ORGANISATIONS-Abfrage fehl, wird `local_only` angenommen — im Zweifel
- * kein Drittlandtransfer. Das ist die Richtung, in die ein
- * Compliance-Produkt irren darf.
+ * Error tolerance is asymmetric on purpose: if the `ai_org_policy` table
+ * is missing (migration 0415 not yet run), the mode derived from
+ * `data_residency` is used. If, on the other hand, the ORGANISATION query
+ * fails, `local_only` is assumed — when in doubt, no third-country
+ * transfer. That is the direction in which a compliance product may err.
  */
 export async function loadOrgAiPolicy(
   orgId: string,
@@ -123,8 +122,8 @@ export async function loadOrgAiPolicy(
   let requireTransparencyNotice = true;
 
   const { sql } = await import("drizzle-orm");
-  // Siehe governed.ts: `@grc/db` nur laden, wenn nötig — der Modul-Load
-  // baut Verbindungspools auf.
+  // See governed.ts: load `@grc/db` only when needed — loading the module
+  // sets up connection pools.
   const conn = (opts.db ?? (await import("@grc/db")).db) as {
     execute: (q: unknown) => Promise<unknown>;
   };
@@ -141,8 +140,8 @@ export async function loadOrgAiPolicy(
     );
     dataResidency = orgRows[0]?.data_residency ?? null;
   } catch (err) {
-    // Fail closed: ohne die Organisation können wir die Jurisdiktion
-    // nicht beurteilen. Kein Drittlandtransfer auf Verdacht.
+    // Fail closed: without the organisation we cannot assess the
+    // jurisdiction. No third-country transfer on a hunch.
     const snapshot: LoadedOrgAiPolicy = {
       ...base,
       egressMode: "local_only",
@@ -184,7 +183,7 @@ export async function loadOrgAiPolicy(
       requireTransparencyNotice = row.require_transparency_notice !== false;
     }
   } catch (err) {
-    // Tabelle fehlt (alte DB) → abgeleiteter Modus bleibt stehen.
+    // Table missing (old DB) → the derived mode stays in place.
     console.warn(
       "[ai/org-policy] ai_org_policy not readable — using data_residency-derived mode",
       err instanceof Error ? err.message : String(err),

@@ -66,6 +66,8 @@ export const processIsmsCapOverdueMonitor = withCronInstrumentation(
             : diffDays < 0
               ? "OVERDUE"
               : "WARNING";
+        const isOverdue = diffDays < 0;
+        const ncLabel = nc.ncCode ? nc.ncCode + " " + nc.title : nc.title;
 
         await insertNotification(
           {
@@ -90,6 +92,14 @@ export const processIsmsCapOverdueMonitor = withCronInstrumentation(
               daysRemaining: Math.max(0, diffDays),
               daysOverdue: diffDays < 0 ? Math.abs(diffDays) : 0,
               urgencyLevel,
+              bodyKey: isOverdue
+                ? "isms_cap_nc_overdue"
+                : "isms_cap_nc_due_soon",
+              bodyParams: {
+                label: ncLabel,
+                title: nc.title,
+                days: Math.abs(diffDays),
+              },
             },
             createdAt: now,
             updatedAt: now,
@@ -144,6 +154,7 @@ export const processIsmsCapOverdueMonitor = withCronInstrumentation(
             : diffDays < 0
               ? "OVERDUE"
               : "WARNING";
+        const isOverdue = diffDays < 0;
 
         await insertNotification(
           {
@@ -166,6 +177,10 @@ export const processIsmsCapOverdueMonitor = withCronInstrumentation(
               daysRemaining: Math.max(0, diffDays),
               daysOverdue: diffDays < 0 ? Math.abs(diffDays) : 0,
               urgencyLevel,
+              bodyKey: isOverdue
+                ? "isms_cap_action_overdue"
+                : "isms_cap_action_due_soon",
+              bodyParams: { title: ca.title, days: Math.abs(diffDays) },
             },
             createdAt: now,
             updatedAt: now,

@@ -32,7 +32,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const bulkSchema = z.object({
-  processIds: z.array(z.string().uuid()).min(1).max(100),
+  processIds: z.array(z.string().guid()).min(1).max(100),
   targetStatus: z.enum(["approved", "published"]),
   signoffType: z.enum(["approval", "publish"]).default("approval"),
   signerRole: z
@@ -212,7 +212,18 @@ export const POST = withErrorHandler(async function POST(req: Request) {
               message: parsed.data.comments ?? null,
               channel: "both",
               templateKey: `process_${parsed.data.targetStatus}`,
-              templateData: { processId },
+              templateData: {
+                processId,
+                // [OP-448] Resolved in the reader's language (app and mail).
+                bodyKey:
+                  parsed.data.targetStatus === "approved"
+                    ? "process_approved"
+                    : "process_published",
+                bodyParams: {
+                  processName: existing.name,
+                  comment: parsed.data.comments ?? "",
+                },
+              },
               createdBy: ctx.userId,
             });
           }

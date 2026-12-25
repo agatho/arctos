@@ -30,16 +30,16 @@ export const GET = withErrorHandler(async function GET(
   return Response.json({ data: mappings });
 });
 // DELETE /api/v1/import/mappings/:entityType (with id query param)
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-180] Das Pfadsegment
-// `:entityType` wurde von DIESEM Handler nicht ausgewertet: geloescht wurde
-// allein nach `?id=` und `org_id`. Ein DELETE auf
-// `/import/mappings/asset?id=<mapping-einer-risiko-zuordnung>` traf damit
-// eine Zuordnung, die gar nicht unter der aufgerufenen URL liegt. Kein
-// Mandantenleck (die `org_id`-Bedingung stand), aber die URL benannte einen
-// Gegenstand, den der Handler nie geprueft hat — und die Antwort meldete
-// `success`. Der Entitaetstyp ist jetzt Teil der WHERE-Bedingung; ein
-// Treffer unter dem falschen Pfad ist damit ein 404 wie jeder andere
-// Nichttreffer.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-180] The path segment
+// `:entityType` was not evaluated by THIS handler: deletion was by
+// `?id=` and `org_id` alone. A DELETE on
+// `/import/mappings/asset?id=<mapping-of-a-risk-assignment>` thus hit
+// a mapping that does not even live under the called URL. No tenant
+// leak (the `org_id` condition was there), but the URL named an object
+// that the handler never checked — and the response reported
+// `success`. The entity type is now part of the WHERE condition; a
+// hit under the wrong path is therefore a 404 like any other
+// miss.
 export const DELETE = withErrorHandler(async function DELETE(
   req: Request,
   { params }: { params: Promise<{ entityType: string }> },

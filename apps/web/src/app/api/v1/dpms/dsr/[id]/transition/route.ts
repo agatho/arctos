@@ -1,16 +1,18 @@
 // POST /api/v1/dpms/dsr/[id]/transition
 //
-// Sprint 3.3: DSR-Status-Transitions mit Gates G6/G7/G8 + 30d-Frist.
+// Sprint 3.3: DSR status transitions with gates G6/G7/G8 + 30-day deadline.
 
 import { db, dsr, dsrActivity } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import {
+  dsrRejectionProblem,
   validateDsrTransition,
   type DsrSnapshot,
   type DsrStatus,
 } from "@grc/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
+import { apiError } from "@/lib/route-responses";
 import { z } from "zod";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -32,6 +34,10 @@ const bodySchema = z.object({
   article19NotificationsSent: z.boolean().optional(),
   extensionApplied: z.boolean().optional(),
   reason: z.string().max(2000).optional(),
+  // [OP-523] Art. 12(4) GDPR: a rejection states its reason and records
+  // that the data subject was told (reasons + right to complain).
+  rejectionReason: z.string().max(5000).optional(),
+  subjectNotified: z.boolean().optional(),
 });
 
 export const POST = withErrorHandler(async function POST(
@@ -60,6 +66,25 @@ export const POST = withErrorHandler(async function POST(
     .where(and(eq(dsr.id, id), eq(dsr.orgId, ctx.orgId)));
   if (!row) {
     return Response.json({ error: "DSR not found" }, { status: 404 });
+  }
+
+  const target = parsed.data.targetStatus;
+  const rejectionReason = parsed.data.rejectionReason?.trim() ?? "";
+  if (target === "rejected") {
+    const problem = dsrRejectionProblem({
+      rejectionReason,
+      subjectNotified: parsed.data.subjectNotified,
+    });
+    if (problem === "dsr_rejection_reason_required") {
+      return apiError(422, problem, "A rejection needs a written reason");
+    }
+    if (problem === "dsr_rejection_notice_required") {
+      return apiError(
+        422,
+        problem,
+        "A rejection needs the recorded notice to the data subject",
+      );
+    }
   }
 
   const [{ activityCount }] = await db
@@ -113,6 +138,16 @@ export const POST = withErrorHandler(async function POST(
     if (parsed.data.targetStatus === "response_sent")
       updates.respondedAt = new Date();
     if (parsed.data.targetStatus === "closed") updates.closedAt = new Date();
+    if (target === "rejected") {
+      updates.rejectionReason = rejectionReason;
+      updates.rejectionNotifiedAt = new Date();
+    }
+    // [OP-523] Reopening clears the rejection; the activity log and the
+    // audit trail keep it.
+    if (row.status === "rejected" && target === "received") {
+      updates.rejectionReason = null;
+      updates.rejectionNotifiedAt = null;
+    }
 
     const [updated] = await tx
       .update(dsr)
@@ -122,17 +157,27 @@ export const POST = withErrorHandler(async function POST(
     return updated;
   });
 
-  // Auto-Activity-Log-Entry
+  // Automatic activity log entry
   await withAuditContext(ctx, async (tx) => {
     await tx.insert(dsrActivity).values({
       dsrId: id,
       orgId: ctx.orgId,
       activityType: "status_change",
-      // [ARCTOS-FULL-2026-08-31 / Restarbeiten] `dsr_activity` hat die Spalten
-      // `details` und `created_by`, nicht `description`/`performed_by`.
+      // [ARCTOS-FULL-2026-08-31 / Remaining work] `dsr_activity` has the columns
+      // `details` and `created_by`, not `description`/`performed_by`.
       details: `${row.status} -> ${parsed.data.targetStatus}${parsed.data.reason ? ": " + parsed.data.reason : ""}`,
       createdBy: ctx.userId,
     });
+    // [OP-523] The notice to the data subject, with the reason given.
+    if (target === "rejected") {
+      await tx.insert(dsrActivity).values({
+        dsrId: id,
+        orgId: ctx.orgId,
+        activityType: "response_sent",
+        details: rejectionReason,
+        createdBy: ctx.userId,
+      });
+    }
   });
 
   return Response.json({

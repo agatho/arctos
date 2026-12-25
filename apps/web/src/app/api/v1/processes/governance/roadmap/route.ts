@@ -64,12 +64,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       and(
         eq(process.orgId, ctx.orgId),
         isNull(process.deletedAt),
+        // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+        // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
         sql`(
           ${processReviewSchedule.nextReviewDate} IS NOT NULL
           AND ${processReviewSchedule.nextReviewDate} <= ${endDate.toISOString().split("T")[0]}
         ) OR (
           ${process.reviewDate} IS NOT NULL
-          AND ${process.reviewDate} <= ${endDate}
+          AND ${process.reviewDate} <= ${endDate.toISOString().split("T")[0]}::date
         )`,
       ),
     )

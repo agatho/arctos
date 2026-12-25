@@ -274,27 +274,41 @@ describe("validateStatusTransition", () => {
     expect(result.valid).toBe(true);
   });
 
-  // ── Auditor role ───────────────────────────────────────────
+  // ── Auditor role (third line) ─────────────────────────────
+  // [OP-523] The auditor gives independent assurance and approves nothing.
 
-  it("in_review -> approved: allowed for auditor", () => {
-    const result = validateStatusTransition(
-      "in_review",
-      "approved",
-      "auditor",
-      false,
-    );
-    expect(result.valid).toBe(true);
+  it.each([
+    ["in_review", "approved"],
+    ["in_review", "draft"],
+    ["approved", "in_review"],
+  ] as const)("%s -> %s: refused for auditor", (from, to) => {
+    const result = validateStatusTransition(from, to, "auditor", false);
+    expect(result.valid).toBe(false);
   });
 
-  it("in_review -> draft: allowed for auditor (rejection)", () => {
-    const result = validateStatusTransition(
-      "in_review",
-      "draft",
-      "auditor",
-      false,
-    );
-    expect(result.valid).toBe(true);
+  it("an auditor named as reviewer still may not approve or reject", () => {
+    expect(
+      validateStatusTransition("in_review", "approved", "auditor", true).valid,
+    ).toBe(false);
+    expect(
+      validateStatusTransition("in_review", "draft", "auditor", true).valid,
+    ).toBe(false);
   });
+
+  it.each(["risk_manager", "compliance_officer", "admin"])(
+    "approve, reject and send back are allowed for %s",
+    (role) => {
+      expect(
+        validateStatusTransition("in_review", "approved", role, false).valid,
+      ).toBe(true);
+      expect(
+        validateStatusTransition("in_review", "draft", role, false).valid,
+      ).toBe(true);
+      expect(
+        validateStatusTransition("approved", "in_review", role, false).valid,
+      ).toBe(true);
+    },
+  );
 
   // ── Return shape ───────────────────────────────────────────
 

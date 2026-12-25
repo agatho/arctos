@@ -28,16 +28,19 @@ export const GET = withErrorHandler(async function GET(
   const { id: assessmentId } = await params;
 
   // Compute completion: evaluated_items / total_applicable_items * 100
+  // [OP-462] assessment_run is named by name (not title); an evaluation is
+  // done when assessment_control_eval.result is no longer the NOT NULL
+  // default "not_evaluated" (there is no evaluation_result column).
   const result = await db.execute(
     sql`SELECT
           ar.id as assessment_id,
-          ar.title as assessment_title,
-          COUNT(ace.id) FILTER (WHERE ace.evaluation_result IS NOT NULL) as evaluated_count,
+          ar.name as assessment_title,
+          COUNT(ace.id) FILTER (WHERE ace.result <> 'not_evaluated') as evaluated_count,
           COUNT(ace.id) as total_count,
           CASE
             WHEN COUNT(ace.id) = 0 THEN 0
             ELSE ROUND(
-              COUNT(ace.id) FILTER (WHERE ace.evaluation_result IS NOT NULL)::numeric
+              COUNT(ace.id) FILTER (WHERE ace.result <> 'not_evaluated')::numeric
               / COUNT(ace.id)::numeric * 100
             )
           END as completion_percentage
@@ -45,7 +48,7 @@ export const GET = withErrorHandler(async function GET(
         LEFT JOIN assessment_control_eval ace ON ace.assessment_run_id = ar.id
         WHERE ar.id = ${assessmentId}
           AND ar.org_id = ${ctx.orgId}
-        GROUP BY ar.id, ar.title`,
+        GROUP BY ar.id, ar.name`,
   );
 
   const row = result[0];

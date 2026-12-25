@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import { Loader2, GitCompare, ArrowLeft } from "lucide-react";
 
@@ -120,7 +121,9 @@ function HistoryInner() {
                 <td className="p-3">{formatDate(sim.createdAt)}</td>
                 <td className="p-3 font-medium">{sim.regulationName}</td>
                 <td className="p-3">
-                  <Badge variant="outline">{sim.scenarioType}</Badge>
+                  <Badge variant="outline">
+                    {enumLabel(t, "scenario", sim.scenarioType)}
+                  </Badge>
                 </td>
                 <td className="p-3 text-right">
                   {Number(sim.beforeScore).toFixed(1)}%

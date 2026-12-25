@@ -82,16 +82,16 @@ const MODULES = [
 export default function OnboardingPage() {
   const t = useTranslations("onboarding");
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` (Willkommensansicht).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // (welcome view).
   //
-  // Der Serverstand ist die SAAT der beiden Auswahllisten (Rahmenwerke,
-  // Module), nicht ihr Inhalt — dasselbe Muster wie in
-  // `processes/[id]/ropa/page.tsx`: die Listen wohnen in `OnboardingWizard`,
-  // das mit dem geladenen Stand eingehaengt wird; React setzt den Anfangswert
-  // beim Einhaengen, ein spiegelnder Effekt entfaellt.
+  // The server state is the SEED of the two selection lists (frameworks,
+  // modules), not their content — the same pattern as in
+  // `processes/[id]/ropa/page.tsx`: the lists live in `OnboardingWizard`,
+  // which is mounted with the loaded state; React sets the initial value on
+  // mount, and a mirroring effect is no longer needed.
   const {
     data = null,
     isPending: loading,
@@ -106,10 +106,10 @@ export default function OnboardingPage() {
     },
   });
 
-  // Vorher wurden die Auswahllisten bei JEDEM Abruf neu aus dem Serverstand
-  // gesetzt (nach Start und nach jedem Schritt). Der Schluessel wird deshalb
-  // nach jedem ausdruecklichen Abruf erhoeht und haengt den Assistenten mit
-  // frischer Saat neu ein.
+  // Previously the selection lists were reset from the server state on
+  // EVERY fetch (after start and after each step). The key is therefore
+  // incremented after each explicit fetch and remounts the wizard with a
+  // fresh seed.
   const [seedVersion, setSeedVersion] = useState(0);
 
   const fetchData = useCallback(async () => {

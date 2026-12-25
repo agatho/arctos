@@ -17,6 +17,7 @@ import { z } from "zod";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { catalogueNotification } from "@/lib/notification-text";
 
 const ropaProfileSchema = z.object({
   isProcessingActivity: z.boolean(),
@@ -44,11 +45,11 @@ const ropaProfileSchema = z.object({
   tomDescription: z.string().optional().nullable(),
   requiresDpia: z.boolean().optional(),
   dpiaTriggerReason: z.string().optional().nullable(),
-  dpiaId: z.string().uuid().optional().nullable(),
-  ropaEntryId: z.string().uuid().optional().nullable(),
-  controllerOrgId: z.string().uuid().optional().nullable(),
-  jointControllerOrgIds: z.array(z.string().uuid()).optional(),
-  processorVendorIds: z.array(z.string().uuid()).optional(),
+  dpiaId: z.string().guid().optional().nullable(),
+  ropaEntryId: z.string().guid().optional().nullable(),
+  controllerOrgId: z.string().guid().optional().nullable(),
+  jointControllerOrgIds: z.array(z.string().guid()).optional(),
+  processorVendorIds: z.array(z.string().guid()).optional(),
 });
 
 async function ensureProcess(ctx: { orgId: string }, id: string) {
@@ -110,22 +111,22 @@ export const PUT = withErrorHandler(async function PUT(
 
   // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-10 (High) ────────────────────
   //
-  // Vorher: `const requiresDpia = parsed.data.requiresDpia ?? highRisk;`
+  // Before: `const requiresDpia = parsed.data.requiresDpia ?? highRisk;`
   //
-  // `??` greift nur bei `undefined`. Ein explizites `requiresDpia: false`
-  // im Request-Body gewann also gegen `highRisk` — auch dann, wenn
-  // `specialCategories` besetzt war. Ein `process_owner` (eine breit
-  // vergebene Fachrolle, nicht der DSB) konnte damit ein ROPA-Profil mit
-  // `specialCategories: ["health"]` und `requiresDpia: false` speichern:
-  // keine DSFA, keine DSB-Benachrichtigung, kein Blocker, keine
-  // Begründungspflicht. Die Schwellenwertprüfung nach Art. 35 Abs. 1/3
-  // war damit eine Vorbelegung im Frontend, keine Kontrolle. Ein
-  // Unit-Test hielt das Verhalten ausdrücklich als gewollt fest.
+  // `??` only applies to `undefined`. An explicit `requiresDpia: false` in
+  // the request body therefore won against `highRisk` — even when
+  // `specialCategories` was populated. A `process_owner` (a widely granted
+  // business role, not the DPO) could thus save a ROPA profile with
+  // `specialCategories: ["health"]` and `requiresDpia: false`: no DPIA, no
+  // DPO notification, no blocker, no obligation to give reasons. The
+  // threshold check under Art. 35(1)/(3) was therefore a frontend default,
+  // not a control. A unit test explicitly recorded the behaviour as
+  // intended.
   //
-  // Ab hier: die Hochrisiko-Indikatoren setzen das Kennzeichen, und der
-  // Aufrufer kann es NICHT nach unten übersteuern. Nach oben (freiwillige
-  // DSFA ohne Indikator) bleibt es möglich — das ist Art. 35 Abs. 10
-  // unschädlich und fachlich sinnvoll.
+  // From here on: the high-risk indicators set the flag, and the caller
+  // can NOT override it downwards. Upwards (a voluntary DPIA without an
+  // indicator) remains possible — that is harmless under Art. 35(10) and
+  // sensible from a domain perspective.
   const highRisk =
     (parsed.data.specialCategories?.length ?? 0) > 0 ||
     parsed.data.thirdCountryTransfers === true;
@@ -135,9 +136,9 @@ export const PUT = withErrorHandler(async function PUT(
   const requiresDpia = highRisk || parsed.data.requiresDpia === true;
 
   if (requestedOverride) {
-    // Der Versuch wird nicht still verworfen. Wer die Pflichtprüfung
-    // abwählen will, braucht eine dokumentierte Ausnahme des DSB — die
-    // Route ist dafür nicht der Ort.
+    // The attempt is not silently discarded. Anyone who wants to opt out of
+    // the mandatory check needs a documented exception from the DPO — this
+    // route is not the place for that.
     log.warn(
       "[ropa-profile] S07-10: requiresDpia=false was requested for a high-risk profile and ignored",
       { processId: id, userId: ctx.userId, orgId: ctx.orgId },
@@ -162,9 +163,9 @@ export const PUT = withErrorHandler(async function PUT(
         processId: id,
         updatedAt: new Date(),
         updatedBy: ctx.userId,
-        // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Die Zeilen- und
-        // Einfuegeformen dieser Tabelle leitet Drizzle selbst ab; frueher
-        // stand hier zweimal `any`.
+        // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Drizzle derives the
+        // row and insert shapes of this table itself; this used to say
+        // `any` twice.
       } as typeof processRopaProfile.$inferInsert;
 
       let row: typeof processRopaProfile.$inferSelect;
@@ -219,6 +220,17 @@ export const PUT = withErrorHandler(async function PUT(
               eq(userOrganizationRole.role, "dpo"),
             ),
           );
+        // [OP-532] Stored title and message are the catalogue fallback of
+        // the body key, not fixed German text.
+        const dpiaNotice = catalogueNotification(
+          parsed.data.dpiaTriggerReason
+            ? "dpia_auto_created_reason"
+            : "dpia_auto_created",
+          {
+            processName: proc?.name ?? id,
+            reason: parsed.data.dpiaTriggerReason ?? "",
+          },
+        );
         for (const d of dpos) {
           await tx.insert(notification).values({
             userId: d.userId,
@@ -226,13 +238,17 @@ export const PUT = withErrorHandler(async function PUT(
             type: "approval_request",
             entityType: "dpia",
             entityId: newDpia.id,
-            title: `DSFA automatisch erstellt fuer Prozess: ${proc?.name ?? id}`,
-            message:
-              parsed.data.dpiaTriggerReason ??
-              "ROPA-Profil mit High-Risk-Indikatoren markiert.",
+            title: dpiaNotice.title,
+            message: dpiaNotice.message,
             channel: "both",
             templateKey: "dpia_auto_created",
-            templateData: { processId: id, dpiaId: newDpia.id },
+            templateData: {
+              processId: id,
+              dpiaId: newDpia.id,
+              // [OP-448] Resolved in the reader's language (app and mail).
+              bodyKey: dpiaNotice.bodyKey,
+              bodyParams: dpiaNotice.bodyParams,
+            },
             createdBy: ctx.userId,
           });
         }

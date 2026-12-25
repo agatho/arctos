@@ -3,6 +3,7 @@
 // and sends a consolidated digest email.
 
 import { LOCALE_INTL_TAGS, negotiateLocale } from "@grc/shared/locales";
+import { localiseNotification } from "@grc/email";
 import { db, notification, user, emailDelivery } from "@grc/db";
 import { eq, and, isNull, gte, sql, notExists } from "drizzle-orm";
 import { deriveIdempotencyKey, enqueueEmail, MAIL_PRIORITY } from "@grc/mail";
@@ -14,7 +15,7 @@ interface DigestResult {
   /** Digests handed to the mail outbox (@grc/mail); actual delivery happens
    * asynchronously via the dispatcher cron. */
   emailsSent: number;
-  /** Digests NOT enqueued — duplicate or a suppressed address. */
+  /** Digests NOT enqueued — duplicate, or a suppressed or refused address. */
   skippedUsers: number;
 }
 
@@ -23,7 +24,8 @@ export const processNotificationDigest = withCronInstrumentation(
   async (): Promise<DigestResult> => {
     const now = new Date();
     let emailsSent = 0;
-    // Digests not enqueued: a duplicate idempotency key or a suppressed address.
+    // Digests not enqueued: a duplicate idempotency key, or a suppressed or
+    // refused (reserved/blocked domain) address.
     let skippedUsers = 0;
 
     // Find users who have opted into daily digest emails
@@ -75,6 +77,7 @@ export const processNotificationDigest = withCronInstrumentation(
             type: notification.type,
             title: notification.title,
             message: notification.message,
+            templateData: notification.templateData,
             entityType: notification.entityType,
             entityId: notification.entityId,
             createdAt: notification.createdAt,
@@ -109,9 +112,11 @@ export const processNotificationDigest = withCronInstrumentation(
           process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
         // Build digest notification items for the template
+        // [OP-444] Titles in the recipient's language where the row carries a
+        // catalogue body key; the stored string otherwise.
         const notificationItems = unreadNotifications.map((n) => ({
           type: n.type,
-          title: n.title,
+          title: localiseNotification(n, lang).title,
           timestamp: n.createdAt.toISOString(),
           url:
             n.entityType && n.entityId

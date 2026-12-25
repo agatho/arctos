@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/card";
 
 export default function CfoDashboardPage() {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Diese Seite ist uebersetzt und
-  // formatierte trotzdem mit dem FESTEN Gebietsschema `de-DE`: der englische
-  // Leser sah „1.234,5". `useDateFormat` (FE-HIGH-2) gibt es seit dem
-  // Frontend-Audit genau dafuer — es war nur nie hier angeschlossen.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] This page is translated and still
+  // formatted with the FIXED locale `de-DE`: the English reader saw
+  // "1.234,5". `useDateFormat` (FE-HIGH-2) has existed since the frontend
+  // audit precisely for this — it was just never wired in here.
   const { locale: numberLocale } = useDateFormat();
   const t = useTranslations("roleDashboards");
   const [data, setData] = useState<Record<string, unknown> | null>(null);

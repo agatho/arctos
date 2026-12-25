@@ -1,0 +1,130 @@
+{
+  "source": "coso_erm_2017",
+  "entries": [
+    {
+      "code": "COSO-GC",
+      "name_de": "Governance und Kultur",
+      "description_de": "Die Governance prägt die Grundhaltung der Organisation, unterstreicht die Bedeutung des Enterprise Risk Managements und legt Aufsichtsverantwortlichkeiten dafür fest. Die Kultur umfasst ethische Werte, erwünschtes Verhalten und das Risikoverständnis."
+    },
+    {
+      "code": "COSO-GC-01",
+      "name_de": "Risikoaufsicht durch das Aufsichtsorgan",
+      "description_de": "Das Aufsichtsorgan überwacht die Strategie und nimmt seine Governance-Aufgaben wahr, um das Management bei der Erreichung von Strategie und Geschäftszielen zu unterstützen."
+    },
+    {
+      "code": "COSO-GC-02",
+      "name_de": "Festlegung von Organisationsstrukturen",
+      "description_de": "Die Organisation schafft Betriebs- und Organisationsstrukturen, mit denen sie ihre Strategie und Geschäftsziele verfolgt."
+    },
+    {
+      "code": "COSO-GC-03",
+      "name_de": "Definition der angestrebten Kultur",
+      "description_de": "Die Organisation beschreibt die Verhaltensweisen, die ihre angestrebte Unternehmenskultur kennzeichnen."
+    },
+    {
+      "code": "COSO-GC-04",
+      "name_de": "Bekenntnis zu Grundwerten",
+      "description_de": "Die Organisation zeigt, dass sie sich ihren Grundwerten verpflichtet fühlt."
+    },
+    {
+      "code": "COSO-GC-05",
+      "name_de": "Gewinnung, Entwicklung und Bindung qualifizierter Mitarbeitender",
+      "description_de": "Die Organisation baut Humankapital gezielt so auf, dass es zur Strategie und zu den Geschäftszielen passt."
+    },
+    {
+      "code": "COSO-SO",
+      "name_de": "Strategie und Zielsetzung",
+      "description_de": "Enterprise Risk Management ist in die strategische Planung der Organisation eingebunden. Die Geschäftsziele bilden die Grundlage, um Risiken zu identifizieren, zu beurteilen und zu steuern."
+    },
+    {
+      "code": "COSO-SO-06",
+      "name_de": "Analyse des Geschäftsumfelds",
+      "description_de": "Die Organisation berücksichtigt, wie sich das Geschäftsumfeld auf ihr Risikoprofil auswirken kann."
+    },
+    {
+      "code": "COSO-SO-07",
+      "name_de": "Festlegung der Risikobereitschaft",
+      "description_de": "Die Organisation legt ihre Risikobereitschaft im Hinblick auf Wertschaffung, Werterhalt und Wertrealisierung fest."
+    },
+    {
+      "code": "COSO-SO-08",
+      "name_de": "Bewertung alternativer Strategien",
+      "description_de": "Die Organisation bewertet Strategiealternativen und deren mögliche Auswirkungen auf das Risikoprofil."
+    },
+    {
+      "code": "COSO-SO-09",
+      "name_de": "Formulierung von Geschäftszielen",
+      "description_de": "Die Organisation bezieht Risiken ein, wenn sie auf verschiedenen Ebenen Geschäftsziele festlegt, die auf die Strategie ausgerichtet sind und sie unterstützen."
+    },
+    {
+      "code": "COSO-PF",
+      "name_de": "Leistung",
+      "description_de": "Risiken, die die Erreichung von Strategie und Geschäftszielen beeinträchtigen können, werden identifiziert und beurteilt und vor dem Hintergrund der Risikobereitschaft nach ihrer Schwere priorisiert."
+    },
+    {
+      "code": "COSO-PF-10",
+      "name_de": "Risikoidentifikation",
+      "description_de": "Die Organisation erkennt Risiken, die sich auf die Umsetzung von Strategie und Geschäftszielen auswirken."
+    },
+    {
+      "code": "COSO-PF-11",
+      "name_de": "Beurteilung der Risikoschwere",
+      "description_de": "Die Organisation beurteilt, wie schwerwiegend ihre Risiken sind."
+    },
+    {
+      "code": "COSO-PF-12",
+      "name_de": "Priorisierung von Risiken",
+      "description_de": "Die Organisation priorisiert Risiken als Grundlage für die Auswahl von Risikobewältigungsmaßnahmen."
+    },
+    {
+      "code": "COSO-PF-13",
+      "name_de": "Umsetzung von Risikobewältigungsmaßnahmen",
+      "description_de": "Die Organisation ermittelt Maßnahmen zur Risikobewältigung und wählt sie aus."
+    },
+    {
+      "code": "COSO-PF-14",
+      "name_de": "Entwicklung einer Portfoliosicht",
+      "description_de": "Die Organisation erstellt eine Portfoliosicht auf ihre Risiken und wertet sie aus."
+    },
+    {
+      "code": "COSO-RR",
+      "name_de": "Überprüfung und Anpassung",
+      "description_de": "Durch die Überprüfung der Unternehmensleistung kann eine Organisation beurteilen, wie gut die Komponenten des Enterprise Risk Managements im Zeitverlauf und bei wesentlichen Veränderungen funktionieren."
+    },
+    {
+      "code": "COSO-RR-15",
+      "name_de": "Beurteilung wesentlicher Veränderungen",
+      "description_de": "Die Organisation erkennt und beurteilt Veränderungen, die Strategie und Geschäftsziele erheblich beeinflussen können."
+    },
+    {
+      "code": "COSO-RR-16",
+      "name_de": "Überprüfung von Risiko und Leistung",
+      "description_de": "Die Organisation überprüft ihre Leistung unter Berücksichtigung der Risiken."
+    },
+    {
+      "code": "COSO-RR-17",
+      "name_de": "Verbesserung des Enterprise Risk Managements",
+      "description_de": "Die Organisation entwickelt ihr Enterprise Risk Management kontinuierlich weiter."
+    },
+    {
+      "code": "COSO-IC",
+      "name_de": "Information, Kommunikation und Berichterstattung",
+      "description_de": "Enterprise Risk Management erfordert einen fortlaufenden Prozess, in dem benötigte Informationen aus internen und externen Quellen beschafft und geteilt werden und nach oben, unten und quer durch die Organisation fließen."
+    },
+    {
+      "code": "COSO-IC-18",
+      "name_de": "Nutzung von Information und Technologie",
+      "description_de": "Die Organisation setzt ihre Informations- und Technologiesysteme zur Unterstützung des Enterprise Risk Managements ein."
+    },
+    {
+      "code": "COSO-IC-19",
+      "name_de": "Kommunikation von Risikoinformationen",
+      "description_de": "Die Organisation nutzt Kommunikationskanäle, um das Enterprise Risk Management zu unterstützen."
+    },
+    {
+      "code": "COSO-IC-20",
+      "name_de": "Berichterstattung über Risiko, Kultur und Leistung",
+      "description_de": "Die Organisation berichtet auf mehreren Ebenen und organisationsweit über Risiken, Kultur und Leistung."
+    }
+  ]
+}

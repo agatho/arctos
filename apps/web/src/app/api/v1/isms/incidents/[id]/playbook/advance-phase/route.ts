@@ -44,6 +44,7 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json(
       {
         error: `Cannot advance phase: playbook status is "${activation.status}"`,
+        detailCode: "status_precondition",
       },
       { status: 400 },
     );
@@ -57,7 +58,10 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (!result.advanced) {
     return Response.json(
-      { error: "Cannot advance: not all tasks in current phase are completed" },
+      {
+        error: "Cannot advance: not all tasks in current phase are completed",
+        detailCode: "phase_tasks_open",
+      },
       { status: 400 },
     );
   }

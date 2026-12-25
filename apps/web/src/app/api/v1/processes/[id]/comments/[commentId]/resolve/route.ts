@@ -12,24 +12,23 @@ export const PUT = withErrorHandler(async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string; commentId: string }> },
 ) {
-  // [ARCTOS-FULL-2026-08-31 · OP-099] Die Rollenpruefung stand hier als
-  // handgeschriebene Einzelabfrage: `const [role] = await db.select(...)` ohne
-  // ORDER BY und ohne Filter auf den gesuchten Rollenwert. Sie nahm damit
-  // IRGENDEINE der Mitgliedschaften des Nutzers in dieser Org und verwarf die
-  // uebrigen. Welche das ist, entscheidet der Ausfuehrungsplan: heute ein
-  // Index-Only-Scan ueber `uor_user_org_role_active_uniq (user_id, org_id,
-  // role)`, also die DEKLARATIONSREIHENFOLGE des Enums `user_role` — nicht die
-  // Rechtestaerke. Ein Nutzer mit `process_owner` UND `auditor` bekam so
-  // `auditor` zurueck (auditor steht an Position 4, process_owner an 6) und
-  // damit eine 403 auf eine Aktion, zu der er berechtigt ist. Bei einer
-  // anderen Statistik waere es ein Seq Scan und damit die Heap-Reihenfolge.
+  // [ARCTOS-FULL-2026-08-31 · OP-099] The role check here was a hand-written
+  // single query: `const [role] = await db.select(...)` without ORDER BY and
+  // without a filter on the role value sought. It therefore took ANY one of
+  // the user's memberships in this org and discarded the rest. Which one that
+  // is, the execution plan decides: today an index-only scan over
+  // `uor_user_org_role_active_uniq (user_id, org_id, role)`, i.e. the
+  // DECLARATION ORDER of the `user_role` enum — not the strength of
+  // permissions. A user with `process_owner` AND `auditor` thus got
+  // `auditor` back (auditor is at position 4, process_owner at 6) and with
+  // it a 403 on an action they are entitled to. With different statistics it
+  // would be a seq scan and thus the heap order.
   //
-  // `withAuth(...)` prueft gegen ALLE Rollen des Nutzers in der aktuellen Org
-  // (requireRole -> roles.some), liest sie frisch aus der Datenbank und ist
-  // die Stelle, an der jede andere Route dieselbe Frage stellt. Damit
-  // verschwindet zugleich der zweite Mangel der Einzelabfrage: sie lief VOR
-  // dem zentralen Rollenboden und konnte nicht von den Custom-Rollen (S02-02)
-  // profitieren.
+  // `withAuth(...)` checks against ALL of the user's roles in the current org
+  // (requireRole -> roles.some), reads them freshly from the database and is
+  // the place where every other route asks the same question. This also
+  // removes the second shortcoming of the single query: it ran BEFORE the
+  // central role floor and could not benefit from the custom roles (S02-02).
   const ctx = await withAuth("admin", "process_owner");
   if (ctx instanceof Response) return ctx;
 

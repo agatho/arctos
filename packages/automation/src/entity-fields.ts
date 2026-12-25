@@ -8,9 +8,21 @@ import type { EntityFieldOption, EntityFieldMap } from "@grc/shared";
  * Used by the frontend condition builder to populate field dropdowns.
  */
 export const ENTITY_FIELD_MAP: EntityFieldMap = {
+  // [OP-538] Column names of `risk`. The list offered `residual_score` and
+  // `inherent_score` (and `category`), which risk does not have: a condition
+  // on them never matched. The scores are risk_score_residual and
+  // risk_score_inherent, computed by compute_risk_scores().
   risk: [
-    { field: "residual_score", label: "Residual Score", type: "number" },
-    { field: "inherent_score", label: "Inherent Score", type: "number" },
+    {
+      field: "risk_score_residual",
+      label: "Residual Score",
+      type: "number",
+    },
+    {
+      field: "risk_score_inherent",
+      label: "Inherent Score",
+      type: "number",
+    },
     {
       field: "treatment_strategy",
       label: "Treatment Strategy",
@@ -18,7 +30,7 @@ export const ENTITY_FIELD_MAP: EntityFieldMap = {
     },
     { field: "status", label: "Status", type: "string" },
     { field: "title", label: "Title", type: "string" },
-    { field: "category", label: "Category", type: "string" },
+    { field: "risk_category", label: "Category", type: "string" },
     { field: "owner_id", label: "Owner", type: "string" },
     { field: "updated_at", label: "Last Updated", type: "date" },
   ],

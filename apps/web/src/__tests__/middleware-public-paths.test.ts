@@ -1,23 +1,23 @@
-// #WP3-S02-04 / S12-09 / S12-18 / S02-19 — die Public-Allowlist der Middleware.
+// #WP3-S02-04 / S12-09 / S12-18 / S02-19 — the middleware's public allowlist.
 //
-// Vorher bestand sie aus fünf `startsWith`-Präfixen. Zwei Fehlerklassen:
+// Previously it consisted of five `startsWith` prefixes. Two classes of defect:
 //
-//   S02-04 / S12-09 (High): `"/api/v1/auth/…"` beginnt NICHT mit
-//   `"/api/auth"`. Jeder vorauthentifizierte Endpunkt unter `/api/v1/auth`
-//   bekam 401, bevor der Handler die Anfrage sah: SSO-Erkennung auf der
-//   Login-Seite, Break-Glass-Zugang, SAML- und OIDC-Callback. Ebenso das
-//   HinSchG-Meldeportal, die Einladungsannahme, SCIM (Deprovisioning
-//   ausgeschiedener Mitarbeiter!), der iCal-Feed und das Branding-CSS.
+//   S02-04 / S12-09 (High): `"/api/v1/auth/…"` does NOT start with
+//   `"/api/auth"`. Every pre-authenticated endpoint under `/api/v1/auth`
+//   got a 401 before the handler saw the request: SSO detection on the
+//   login page, break-glass access, SAML and OIDC callback. Likewise the
+//   HinSchG reporting portal, invitation acceptance, SCIM (deprovisioning
+//   of departed employees!), the iCal feed and the branding CSS.
 //
-//   S12-18 (Low): `startsWith("/api/v1/whistleblowing/intake")` traf auch das
-//   EIGENSTÄNDIGE Verzeichnis `intake-codes`, das `orgCode`, `shortName` und
-//   `name` ALLER Organisationen ausgibt. Kein aktiver Bypass (der Handler prüft
-//   selbst), aber das nächste `intake*`-Verzeichnis hätte die Ausnahme geerbt.
+//   S12-18 (Low): `startsWith("/api/v1/whistleblowing/intake")` also matched the
+//   SEPARATE directory `intake-codes`, which returns `orgCode`, `shortName` and
+//   `name` of ALL organisations. No active bypass (the handler checks
+//   itself), but the next `intake*` directory would have inherited the exception.
 //
-// REIHENFOLGE: Diese Liste darf erst geöffnet werden, NACHDEM S02-23
-// (SAML-Digest) und S02-24 (OIDC-Signatur) behoben sind — sonst wird aus einem
-// unerreichbaren Endpunkt ein erreichbarer Authentifizierungs-Bypass. Die
-// zugehörigen Negativtests liegen in packages/auth/tests/.
+// ORDER: This list may only be opened AFTER S02-23
+// (SAML digest) and S02-24 (OIDC signature) are fixed — otherwise an
+// unreachable endpoint becomes a reachable authentication bypass. The
+// corresponding negative tests are in packages/auth/tests/.
 
 import { describe, it, expect } from "vitest";
 import { PUBLIC_PATH_TABLE } from "@grc/auth";
@@ -130,25 +130,25 @@ describe("allowlist hygiene", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────
-// [ARCTOS-FULL-2026-08-31 · OP-082] Wächter über die Klasse, nicht über
-// den Einzelfall.
+// [ARCTOS-FULL-2026-08-31 · OP-082] A guard over the class, not over
+// the individual case.
 //
-// OP-082 meldete eine Zeile: `/trust` fehlt. Die Ursache war aber nicht
-// eine vergessene Zeile, sondern ein blinder Fleck der Pflege — die
-// Allowlist wurde entlang der API-Befunde (S02-04/S12-09) geführt, und die
-// Seitenbäume hat niemand danebengelegt. Sieben der elf Seiten ausserhalb
-// von `(dashboard)` waren betroffen, darunter das Impressum (§ 5 DDG) und
-// die Lieferantenseite, deren URL per E-Mail verschickt wird.
+// OP-082 reported one line: `/trust` is missing. But the cause was not
+// a forgotten line, but a blind spot in maintenance — the
+// allowlist was maintained along the API findings (S02-04/S12-09), and nobody
+// laid the page trees next to it. Seven of the eleven pages outside
+// `(dashboard)` were affected, among them the legal notice (Impressum, § 5 DDG) and
+// the supplier page, whose URL is sent out by email.
 //
-// Deshalb steht dieser Block über der DATEILISTE und nicht über Literalen:
-// Wer eine neue Seite ausserhalb von `(dashboard)` anlegt, muss sie hier
-// eintragen und dabei entscheiden, ob sie anonym erreichbar ist. Vergisst
-// er es, wird der Test rot — statt dass die Seite still hinter dem Login
-// verschwindet, wo niemand sie sucht.
+// That is why this block works over the FILE LIST and not over literals:
+// whoever creates a new page outside `(dashboard)` has to enter it here
+// and decide whether it is reachable anonymously. If they
+// forget, the test turns red — instead of the page silently disappearing behind the login,
+// where nobody looks for it.
 //
-// `(dashboard)` ist ausgenommen und bleibt es: dort ist "angemeldet" die
-// Voreinstellung, und eine Aufzählung von 200 Seiten wäre ein Wächter, den
-// man beim ersten roten Lauf abschaltet.
+// `(dashboard)` is excluded and stays excluded: there "signed in" is the
+// default, and an enumeration of 200 pages would be a guard that
+// gets switched off at the first red run.
 // ────────────────────────────────────────────────────────────────────
 
 import { readdirSync } from "node:fs";
@@ -157,7 +157,7 @@ import { fileURLToPath } from "node:url";
 
 const APP_DIR = join(fileURLToPath(new URL(".", import.meta.url)), "..", "app");
 
-/** Alle `page.tsx` unterhalb von `src/app`, ohne den `(dashboard)`-Baum. */
+/** All `page.tsx` below `src/app`, without the `(dashboard)` tree. */
 function discoverPageFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
@@ -172,9 +172,9 @@ function discoverPageFiles(dir: string, acc: string[] = []): string[] {
 }
 
 /**
- * Dateipfad → Routenmuster. Routengruppen `(x)` erscheinen nicht in der URL;
- * dynamische Segmente werden zu `:name`, damit die Tabelle unabhängig vom
- * Beispielwert lesbar bleibt.
+ * File path → route pattern. Route groups `(x)` do not appear in the URL;
+ * dynamic segments become `:name`, so that the table stays readable
+ * independently of the example value.
  */
 function routeOf(pageFile: string): string {
   const segments = pageFile
@@ -186,18 +186,18 @@ function routeOf(pageFile: string): string {
 }
 
 /**
- * Die Entscheidung je Seite. `anonymous: true` heisst: ein Besucher ohne
- * Sitzung muss die Seite bekommen. `false` heisst: die Weiterleitung auf
- * `/login` ist gewollt. Jede Zeile trägt ihren Grund — dieselbe Regel, die
- * die Allowlist selbst befolgt.
+ * The decision per page. `anonymous: true` means: a visitor without a
+ * session must get the page. `false` means: the redirect to
+ * `/login` is intended. Every row carries its reason — the same rule that
+ * the allowlist itself follows.
  */
 const PAGE_VERDICTS: ReadonlyArray<
   readonly [route: string, anonymous: boolean, reason: string]
 > = [
-  ["/login", true, "Anmeldeseite — per Definition vorauthentifiziert"],
-  ["/admin-login", true, "Break-Glass-Anmeldung (S12-09)"],
-  ["/report/:orgCode", true, "HinSchG § 16 Meldeportal"],
-  ["/report/mailbox/:token", true, "HinSchG anonymer Briefkasten"],
+  ["/login", true, "login page — pre-authentication by definition"],
+  ["/admin-login", true, "break-glass login (S12-09)"],
+  ["/report/:orgCode", true, "HinSchG § 16 reporting portal"],
+  ["/report/mailbox/:token", true, "HinSchG anonymous mailbox"],
   [
     "/set-password/:token",
     true,
@@ -231,37 +231,43 @@ const PAGE_VERDICTS: ReadonlyArray<
   [
     "/trust/:orgCode",
     true,
-    "OP-082 — öffentliches Trust Center, Voraussetzung S12-05 B ist erfüllt",
+    "OP-082 — public trust center, prerequisite S12-05 B is met",
   ],
   [
     "/dd/:token",
     true,
-    "OP-082 — Lieferantenportal; die Einladungsmail verschickt genau diese URL",
+    "OP-082 — supplier portal; the invitation mail sends exactly this URL",
   ],
-  ["/dd/:token/complete", true, "OP-082 — Abschluss desselben Vorgangs"],
+  ["/dd/:token/complete", true, "OP-082 — completion of the same flow"],
+  ["/dd/expired", true, "OP-082 — redirect target for an expired token"],
   [
-    "/dd/expired",
+    "/dd/invalid",
     true,
-    "OP-082 — Ziel der Weiterleitung bei abgelaufenem Token",
+    "OP-507 — redirect target for an unknown token, e.g. a link replaced by a clarification request",
   ],
-  ["/legal/imprint", true, "OP-082 — § 5 DDG, muss ohne Anmeldung erreichbar"],
-  ["/legal/privacy", true, "OP-082 — Art. 13 DSGVO, dito"],
+  [
+    "/portal/bi-share/:token",
+    true,
+    "OP-357 — BI report share link; the visitor has no account, the token (and the link's password, if set) is the credential",
+  ],
+  ["/legal/imprint", true, "OP-082 — § 5 DDG, must be reachable without login"],
+  ["/legal/privacy", true, "OP-082 — Art. 13 GDPR, likewise"],
 ];
 
-describe("OP-082 — jede Seite ausserhalb von (dashboard) hat eine Entscheidung", () => {
+describe("OP-082 — every page outside (dashboard) has a verdict", () => {
   const discovered = discoverPageFiles(APP_DIR).map(routeOf).sort();
   const declared = PAGE_VERDICTS.map(([r]) => r).sort();
 
-  it("die Tabelle deckt genau die vorhandenen Seiten ab", () => {
-    // Beide Richtungen: eine neue Seite ohne Eintrag ist der Fall, den
-    // OP-082 gezeigt hat; ein Eintrag ohne Seite ist eine Allowlist, die
-    // auf einen gelöschten Pfad zeigt (`/portal` war so einer).
+  it("the table covers exactly the existing pages", () => {
+    // Both directions: a new page without an entry is the case that
+    // OP-082 showed; an entry without a page is an allowlist that
+    // points to a deleted path (`/portal` was one of those).
     expect(discovered).toEqual(declared);
   });
 
   for (const [route, anonymous, reason] of PAGE_VERDICTS) {
     const sample = route.replace(/:[^/]+/g, "SAMPLE-TOKEN");
-    it(`${route} ist ${anonymous ? "anonym erreichbar" : "angemeldet"} — ${reason}`, () => {
+    it(`${route} is ${anonymous ? "reachable anonymously" : "signed-in only"} — ${reason}`, () => {
       expect(isPublicPath(sample)).toBe(anonymous);
     });
   }

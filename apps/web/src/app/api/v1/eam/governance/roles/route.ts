@@ -7,6 +7,7 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { checkOrgMember } from "@/lib/org-refs";
 
 // PUT /api/v1/eam/governance/roles — Assign examiner/responsible roles
 export const PUT = withErrorHandler(async function PUT(req: Request) {
@@ -25,6 +26,17 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
   const parsed = governanceRoleAssignmentSchema.safeParse(body);
   if (!parsed.success)
     return Response.json({ error: parsed.error.flatten() }, { status: 422 });
+
+  // [OP-394] Examiner and responsible were stored as given: a user of another
+  // organisation could be made examiner, and the examiner may review.
+  const memberError =
+    (await checkOrgMember(ctx.orgId, "examinerId", parsed.data.examinerId)) ??
+    (await checkOrgMember(
+      ctx.orgId,
+      "responsibleId",
+      parsed.data.responsibleId,
+    ));
+  if (memberError) return memberError;
 
   const updateData: Record<string, unknown> = { updatedAt: new Date() };
   if (parsed.data.examinerId !== undefined)

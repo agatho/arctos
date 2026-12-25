@@ -1,32 +1,31 @@
 /**
- * Import: moddle-Baum + DI → `diagram-js`-Elementbaum.
+ * Import: moddle tree + DI → `diagram-js` element tree.
  *
- * Der Betrachter (`src/draw/scene.ts`) baut aus denselben Daten eine **flache**
- * Szene — das genügt zum Zeichnen. Zum *Bearbeiten* genügt es nicht: eine
- * Modellierungsschicht braucht die echte Schachtelung, weil jede Operation
- * fragt „in welchem Container liegt das?" (`flowElements`), „in welchem Pool?"
- * (Sequenz- vs. Nachrichtenfluss) und „an welchem Wirt?" (Boundary Events).
- * Deshalb entsteht hier ein Baum mit `parent`/`children`, `host`/`attachers`
- * und `labelTarget`.
+ * The viewer (`src/draw/scene.ts`) builds a **flat** scene from the same
+ * data — that is enough for drawing. It is not enough for *editing*: a
+ * modelling layer needs the real nesting, because every operation asks
+ * "which container is this in?" (`flowElements`), "which pool?" (sequence vs.
+ * message flow) and "on which host?" (boundary events). That is why a tree
+ * with `parent`/`children`, `host`/`attachers` and `labelTarget` is built
+ * here.
  *
- * ## Zwei bewusste Eingriffe
+ * ## Two deliberate interventions
  *
- * **1. Fehlende DI wird ergänzt.** Der Korpus enthält Dateien ohne
- * `BPMNPlane`, mit unvollständiger DI und mit `BPMNShape` ohne Bounds
+ * **1. Missing DI is filled in.** The corpus contains files without a
+ * `BPMNPlane`, with incomplete DI and with `BPMNShape`s without bounds
  * (`repo-parser-no-di-section`, `repo-parser-partial-di`,
- * `synth-without-di-section`). Ohne Ergänzung hätte ein solches Diagramm
- * Elemente, die im Modell stehen und auf keiner Ebene sichtbar sind — der
- * Invariantenprüfer meldet das als `DI_MISSING`, und zwar zu Recht. Die
- * Ergänzung ist von Z-C gedeckt: die Ausgabe *darf* mehr enthalten als die
- * Eingabe. Sie ist abschaltbar (`repairMissingDi: false`), damit ein reiner
- * Round-Trip-Messlauf sie nicht verfälscht.
+ * `synth-without-di-section`). Without filling in, such a diagram would have
+ * elements that are in the model and visible on no plane — the invariant
+ * checker reports that as `DI_MISSING`, and rightly so. The addition is
+ * covered by Z-C: the output *may* contain more than the input. It can be
+ * switched off (`repairMissingDi: false`), so that a pure round-trip
+ * measurement run is not distorted by it.
  *
- * **2. Unbrauchbare Elemente werden gemeldet, nicht verschluckt.** Ein
- * Sequenzfluss, dessen `sourceRef` `moddle` beim Lesen still verworfen hat
- * (SPIKE-ENTSCHEIDUNG, Ursache 2), bekommt kein grafisches Element und
- * erscheint als Warnung. Er bleibt im semantischen Baum stehen und wird beim
- * Export unverändert zurückgeschrieben — verschlucken wäre Datenverlust,
- * darstellen wäre eine Lüge.
+ * **2. Unusable elements are reported, not swallowed.** A sequence flow
+ * whose `sourceRef` `moddle` silently discarded while reading
+ * (SPIKE-ENTSCHEIDUNG, cause 2) gets no graphical element and appears as a
+ * warning. It stays in the semantic tree and is written back unchanged on
+ * export — swallowing it would be data loss, displaying it would be a lie.
  */
 
 import type Canvas from "diagram-js/lib/core/Canvas.js";
@@ -63,15 +62,16 @@ import {
   setProperty,
 } from "./util";
 import { defaultSize } from "./BpmnFactory";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
 
 export interface ImportDefinitionsOptions {
-  /** Welche `BPMNDiagram`-Ebene gezeichnet wird. */
+  /** Which `BPMNDiagram` plane is drawn. */
   readonly diagramIndex?: number;
-  /** Fehlende DI-Einträge ergänzen. Vorgabe `true`, siehe Kopfkommentar. */
+  /** Fill in missing DI entries. Default `true`, see header comment. */
   readonly repairMissingDi?: boolean;
   /**
-   * `incoming`/`outgoing` aus `sourceRef`/`targetRef` vervollständigen.
-   * Vorgabe `true`, siehe {@link normalizeFlowRefs}.
+   * Complete `incoming`/`outgoing` from `sourceRef`/`targetRef`.
+   * Default `true`, see {@link normalizeFlowRefs}.
    */
   readonly normalizeFlowRefs?: boolean;
 }
@@ -83,18 +83,18 @@ export interface ImportDefinitionsResult {
   readonly warnings: readonly string[];
   readonly elementCount: number;
   /**
-   * Invariantenverletzungen, die die **Eingabedatei** schon mitbrachte.
+   * Invariant violations the **input file** already brought with it.
    *
-   * Sie werden erhoben, *nachdem* der Import repariert hat, was reparabel ist,
-   * und dienen als Grundlinie: `ModelingSession.checkInvariants()` zieht genau
-   * diese Befunde ab. Damit meldet der Prüfer, was die Modellierungsschicht
-   * kaputt gemacht hat, und nicht, was die Datei mitgebracht hat — ohne dass
-   * dafür eine ganze Prüfung abgeschaltet werden müsste.
+   * They are collected *after* the import has repaired what is repairable,
+   * and serve as a baseline: `ModelingSession.checkInvariants()` subtracts
+   * exactly these findings. That way the checker reports what the modelling
+   * layer broke, and not what the file brought with it — without a whole
+   * check having to be switched off for it.
    *
-   * Der häufigste Fall ist die Ursache 2 aus der Spike-Auswertung: eine
-   * `BPMNShape`, deren `bpmnElement`-IDREF `moddle` beim Lesen still verworfen
-   * hat. Sie ist nach dem Lesen nicht mehr reparabel — der Zeiger ist weg —,
-   * aber sie ist auch nicht das Werk dieser Schicht.
+   * The most common case is cause 2 from the spike evaluation: a
+   * `BPMNShape` whose `bpmnElement` IDREF `moddle` silently discarded while
+   * reading. After reading it can no longer be repaired — the pointer is
+   * gone — but it is not the work of this layer either.
    */
   readonly preexistingViolations: readonly InvariantViolation[];
 }
@@ -103,16 +103,30 @@ interface Services {
   canvas: Canvas;
   elementFactory: BpmnElementFactory;
   bpmnFactory: BpmnFactory;
+  /**
+   * [OP-546] Text of the errors that end an import. They reach the user: the
+   * web canvas shows the message of a failed load. English when absent.
+   */
+  text?: BpmnText;
+}
+
+interface OptionalInjector {
+  get<T>(name: string, strict?: boolean): T | null;
 }
 
 export class BpmnImporter {
-  static $inject = ["canvas", "elementFactory", "bpmnFactory"];
+  static $inject = ["canvas", "elementFactory", "bpmnFactory", "injector"];
+
+  private readonly text: BpmnText;
 
   constructor(
     private readonly canvas: Canvas,
     private readonly elementFactory: BpmnElementFactory,
     private readonly bpmnFactory: BpmnFactory,
-  ) {}
+    injector?: OptionalInjector | null,
+  ) {
+    this.text = textFrom(injector);
+  }
 
   import(
     definitions: ModdleElement,
@@ -124,6 +138,7 @@ export class BpmnImporter {
         canvas: this.canvas,
         elementFactory: this.elementFactory,
         bpmnFactory: this.bpmnFactory,
+        text: this.text,
       },
       options,
     );
@@ -140,6 +155,7 @@ export function importDefinitions(
   options: ImportDefinitionsOptions = {},
 ): ImportDefinitionsResult {
   const { canvas, elementFactory, bpmnFactory } = services;
+  const text = services.text ?? DEFAULT_BPMN_TEXT;
   const warnings: string[] = [];
   const repair = options.repairMissingDi !== false;
 
@@ -154,12 +170,13 @@ export function importDefinitions(
     options,
     warnings,
     repair,
+    text,
   );
   const rootBo = isModdleElement(plane["bpmnElement"])
     ? plane["bpmnElement"]
     : undefined;
   if (!rootBo) {
-    throw new Error("BPMNPlane ohne bpmnElement — es gibt keine Wurzel.");
+    throw new Error(text.t("modeling.import.planeWithoutRoot"));
   }
 
   const di = buildDiIndex(definitions);
@@ -177,14 +194,12 @@ export function importDefinitions(
           existing,
           hint ?? cursor.next(defaultSize(bo.$type)),
         );
-        warnings.push(
-          `BPMNShape für ${String(bo.id)} hatte keine Bounds — ergänzt.`,
-        );
+        warnings.push(`BPMNShape for ${String(bo.id)} had no bounds — added.`);
       }
       return existing;
     }
     if (!repair) return undefined;
-    warnings.push(`${bo.$type} ${String(bo.id)} hatte keine DI — ergänzt.`);
+    warnings.push(`${bo.$type} ${String(bo.id)} had no DI — added.`);
     const created = bpmnFactory.createDiShape(
       bo,
       hint ?? cursor.next(defaultSize(bo.$type)),
@@ -204,20 +219,20 @@ export function importDefinitions(
         if (!repair) return undefined;
         bpmnFactory.setWaypoints(existing, waypoints);
         warnings.push(
-          `BPMNEdge für ${String(bo.id)} hatte < 2 Wegpunkte — ergänzt.`,
+          `BPMNEdge for ${String(bo.id)} had < 2 waypoints — added.`,
         );
       }
       return existing;
     }
     if (!repair) return undefined;
-    warnings.push(`${bo.$type} ${String(bo.id)} hatte keine DI — ergänzt.`);
+    warnings.push(`${bo.$type} ${String(bo.id)} had no DI — added.`);
     const created = bpmnFactory.createDiEdge(bo, waypoints);
     addDi(plane, created);
     di.set(bo, created);
     return created;
   };
 
-  // --- Wurzel -------------------------------------------------------------
+  // --- Root ---------------------------------------------------------------
   const root = elementFactory.createRootFor(rootBo, {
     id: typeof rootBo.id === "string" ? rootBo.id : "__root",
     di: plane,
@@ -229,7 +244,7 @@ export function importDefinitions(
     [];
   const pendingLabels: Array<BpmnElement> = [];
 
-  // --- Formen -------------------------------------------------------------
+  // --- Shapes -------------------------------------------------------------
 
   const addShape = (
     bo: ModdleElement,
@@ -240,7 +255,7 @@ export function importDefinitions(
     const bounds = diElement ? boundsOf(diElement) : undefined;
     if (!bounds) {
       warnings.push(
-        `${bo.$type} ${String(bo.id)} ohne darstellbare Bounds — übersprungen.`,
+        `${bo.$type} ${String(bo.id)} has no drawable bounds — skipped.`,
       );
       return undefined;
     }
@@ -258,19 +273,19 @@ export function importDefinitions(
     return shape;
   };
 
-  /** Ein `flowElements`-tragender Container samt Lanes und Kindern. */
+  /** A container carrying `flowElements`, with its lanes and children. */
   const buildContainer = (
     container: ModdleElement,
     parent: BpmnParent,
   ): void => {
-    // Lanes zuerst — sie sind der Hintergrund und Geschwister der Knoten.
+    // Lanes first — they are the background and siblings of the nodes.
     for (const laneSet of asArray(container["laneSets"])) {
       buildLaneSet(laneSet, parent);
     }
 
     const nodes = asArray(container["flowElements"]);
-    // Zwei Durchgänge: erst Wirte, dann Anhefter. Ein Boundary Event, dessen
-    // Wirt noch nicht existiert, hätte sonst kein `host`.
+    // Two passes: hosts first, then attachers. A boundary event whose host
+    // does not exist yet would otherwise have no `host`.
     for (const bo of nodes) {
       if (isConnectionBo(bo) || is(bo, "bpmn:BoundaryEvent")) continue;
       const shape = addShape(bo, parent);
@@ -286,7 +301,7 @@ export function importDefinitions(
         : undefined;
       if (!host) {
         warnings.push(
-          `BoundaryEvent ${String(bo.id)} ohne auflösbaren Wirt — übersprungen.`,
+          `BoundaryEvent ${String(bo.id)} has no resolvable host — skipped.`,
         );
         continue;
       }
@@ -343,7 +358,7 @@ export function importDefinitions(
     buildContainer(rootBo, root);
   }
 
-  // --- Kanten -------------------------------------------------------------
+  // --- Edges --------------------------------------------------------------
 
   for (const { bo, parent } of pendingConnections) {
     const sourceBo = firstRef(bo["sourceRef"]);
@@ -352,7 +367,7 @@ export function importDefinitions(
     const target = targetBo ? byBo.get(targetBo) : undefined;
     if (!source || !target) {
       warnings.push(
-        `${bo.$type} ${String(bo.id)} hat keine auflösbaren Endpunkte — nicht dargestellt.`,
+        `${bo.$type} ${String(bo.id)} has no resolvable endpoints — not drawn.`,
       );
       continue;
     }
@@ -361,7 +376,7 @@ export function importDefinitions(
     const waypoints = diElement ? waypointsOf(diElement) : [];
     if (waypoints.length < 2) {
       warnings.push(
-        `${bo.$type} ${String(bo.id)} ohne Wegpunkte — nicht dargestellt.`,
+        `${bo.$type} ${String(bo.id)} has no waypoints — not drawn.`,
       );
       continue;
     }
@@ -371,11 +386,11 @@ export function importDefinitions(
       source,
       target,
     });
-    // [ARCTOS-FULL-2026-08-31 · OP-021] Der logische Andockpunkt fehlt der
-    // importierten DI (`di:waypoint` kennt kein `original`). Ohne ihn nimmt
-    // jede spätere Kantenrechnung den *abgeschnittenen* Punkt als Anker, und
-    // der wandert bei jeder Bearbeitung weiter auf der Kontur entlang.
-    // Begründung und Messung in `docking.ts`.
+    // [ARCTOS-FULL-2026-08-31 · OP-021] The imported DI lacks the logical
+    // docking point (`di:waypoint` has no `original`). Without it, every later
+    // edge computation takes the *cropped* point as the anchor, and that
+    // anchor wanders further along the outline with every edit.
+    // Rationale and measurement in `docking.ts`.
     fixImportDockings(connection);
     canvas.addConnection(connection as never, parent as never);
     byBo.set(bo, connection);
@@ -384,7 +399,7 @@ export function importDefinitions(
     }
   }
 
-  // --- Beschriftungen -----------------------------------------------------
+  // --- Labels -------------------------------------------------------------
 
   for (const target of pendingLabels) {
     const targetDi = target.di;
@@ -400,10 +415,9 @@ export function importDefinitions(
     });
     canvas.addShape(label as never, (target.parent ?? root) as never);
     if (isModdleElement(targetDi) && !labelBoundsOf(targetDi)) {
-      // Die berechnete Box wird **nicht** in die DI geschrieben. Erst wenn der
-      // Benutzer die Beschriftung anfasst, entsteht ein `BPMNLabel` — sonst
-      // erzeugte schon das Öffnen einer fremden Datei einen Diff über das
-      // ganze Diagramm.
+      // The computed box is **not** written into the DI. Only when the user
+      // touches the label is a `BPMNLabel` created — otherwise merely opening
+      // a foreign file would produce a diff across the whole diagram.
       void 0;
     }
   }
@@ -411,7 +425,7 @@ export function importDefinitions(
   const preexistingViolations = checkInvariants({ definitions });
   if (preexistingViolations.length > 0) {
     warnings.push(
-      `Die Datei bringt ${String(preexistingViolations.length)} Modellfehler mit, die der Import nicht beheben kann: ${preexistingViolations
+      `The file brings ${String(preexistingViolations.length)} model error(s) that the import cannot repair: ${preexistingViolations
         .map((v) => `${v.code}${v.elementId ? ` <${v.elementId}>` : ""}`)
         .join(", ")}`,
     );
@@ -428,25 +442,25 @@ export function importDefinitions(
 }
 
 // ---------------------------------------------------------------------------
-// Hilfen
+// Helpers
 // ---------------------------------------------------------------------------
 
 /**
- * Vervollständigt `incoming`/`outgoing` aus `sourceRef`/`targetRef`.
+ * Completes `incoming`/`outgoing` from `sourceRef`/`targetRef`.
  *
- * **Warum das nötig ist — ein Befund aus dem Bau dieser Schicht.** BPMN kodiert
- * die Kante-Knoten-Beziehung *doppelt*: einmal am Fluss (`sourceRef`,
- * `targetRef`), einmal am Knoten (`<bpmn:incoming>`, `<bpmn:outgoing>`).
- * `bpmn-moddle` füllt `incoming`/`outgoing` **nur** aus den ausgeschriebenen
- * Kindelementen; fehlen sie in der Datei, bleibt die Liste leer, obwohl
- * `sourceRef` aufgelöst ist. Der Bestandskorpus schreibt sie zwar durchgängig
- * aus, aber der Excel-Import und der KI-Generator müssen das nicht — und ein
- * Editor, der auf der leeren Liste arbeitet, hängt beim ersten Löschen die
- * falschen Kanten ab.
+ * **Why this is necessary — a finding from building this layer.** BPMN
+ * encodes the edge-node relationship *twice*: once on the flow (`sourceRef`,
+ * `targetRef`), once on the node (`<bpmn:incoming>`, `<bpmn:outgoing>`).
+ * `bpmn-moddle` fills `incoming`/`outgoing` **only** from the written-out
+ * child elements; if they are missing from the file, the list stays empty
+ * even though `sourceRef` is resolved. The existing corpus does write them
+ * out throughout, but the Excel import and the AI generator do not have to
+ * — and an editor working on the empty list detaches the wrong edges on the
+ * first delete.
  *
- * Die Ergänzung ist von Z-C (Nichtverlust) gedeckt: die Ausgabe darf mehr
- * enthalten als die Eingabe. Sie ist abschaltbar, damit ein reiner
- * Round-Trip-Messlauf die Eingabe unverändert lassen kann.
+ * The addition is covered by Z-C (no loss): the output may contain more than
+ * the input. It can be switched off, so that a pure round-trip measurement
+ * run can leave the input unchanged.
  */
 export function normalizeFlowRefs(
   definitions: ModdleElement,
@@ -477,7 +491,7 @@ export function normalizeFlowRefs(
   }
   if (added > 0) {
     warnings.push(
-      `${String(added)} incoming/outgoing-Verweise waren nur über sourceRef/targetRef kodiert und wurden ergänzt.`,
+      `${String(added)} incoming/outgoing references were only encoded via sourceRef/targetRef and have been added.`,
     );
   }
 }
@@ -524,7 +538,7 @@ function straightWaypoints(source: BpmnElement, target: BpmnElement): Point[] {
   return [mid(source), mid(target)];
 }
 
-/** Platzierung für Elemente, die keine DI mitbringen: Zeilen von links nach rechts. */
+/** Placement for elements that bring no DI: rows from left to right. */
 class PlacementCursor {
   private x = 160;
   private y = 120;
@@ -549,11 +563,12 @@ class PlacementCursor {
 }
 
 /**
- * Die Ebene, die gezeichnet wird — notfalls eine neu angelegte.
+ * The plane that is drawn — if necessary a newly created one.
  *
- * Eine Datei ohne `BPMNDiagram` ist im Bestand real (`synth-without-di-section`,
- * `repo-parser-no-di-section`): der Excel-Import und der KI-Generator
- * schreiben keine. Ohne Ebene gäbe es nichts zu bearbeiten.
+ * A file without a `BPMNDiagram` is real in the existing corpus
+ * (`synth-without-di-section`, `repo-parser-no-di-section`): the Excel import
+ * and the AI generator do not write one. Without a plane there would be
+ * nothing to edit.
  */
 function resolvePlane(
   definitions: ModdleElement,
@@ -561,6 +576,7 @@ function resolvePlane(
   options: ImportDefinitionsOptions,
   warnings: string[],
   repair: boolean,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): ModdleElement {
   const planes = planesOf(definitions);
   const index = options.diagramIndex ?? 0;
@@ -568,13 +584,13 @@ function resolvePlane(
   if (existing) {
     if (planes.length > 1) {
       warnings.push(
-        `Das Dokument enthält ${String(planes.length)} Diagramme; bearbeitet wird Nr. ${String(index + 1)}.`,
+        `The document contains ${String(planes.length)} diagrams; editing no. ${String(index + 1)}.`,
       );
     }
     return existing;
   }
   if (!repair) {
-    throw new Error("Das Dokument enthält keine BPMNPlane.");
+    throw new Error(text.t("modeling.import.noPlane"));
   }
 
   const rootBo =
@@ -583,12 +599,10 @@ function resolvePlane(
     ) ??
     asArray(definitions["rootElements"]).find((e) => is(e, "bpmn:Process"));
   if (!rootBo) {
-    throw new Error(
-      "Das Dokument enthält weder eine BPMNPlane noch einen Prozess — nichts zu bearbeiten.",
-    );
+    throw new Error(text.t("modeling.import.nothingToEdit"));
   }
 
-  warnings.push("Das Dokument hatte keine BPMNPlane — eine wurde angelegt.");
+  warnings.push("The document had no BPMNPlane — one has been created.");
   const diagram = bpmnFactory.create(
     "bpmndi:BPMNDiagram",
     {},

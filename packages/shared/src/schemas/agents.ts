@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export const agentConfigSchema = z.object({
   scanFrequencyMinutes: z.number().int().min(5).max(10080).default(60),
-  thresholds: z.record(z.number()).default({}),
+  thresholds: z.record(z.string(), z.number()).default({}),
   scope: z.array(z.string()).max(100).optional(),
   enabled: z.boolean().optional().default(true),
 });

@@ -1,9 +1,10 @@
 // GET /api/v1/isms/reviews/[id]/export/pdf
 //
-// Beschluss-Protokoll der Management-Bewertung (ISO 27001 9.3.3) als PDF:
-// Titel, Datum, Zeitraum, Teilnehmer, alle Review-Punkte mit Beschlüssen
-// und verlinkten Maßnahmen, Unterschriftenzeile. Nutzt die pdfkit-basierte
-// Struktur-PDF-Infrastruktur (lib/pdf.ts) — kein neues Package.
+// Minutes of the management review (ISO 27001 9.3.3) as a PDF: title, date,
+// period, participants, every review item with its decision and linked
+// action, signature lines. Uses the pdfkit-based structured PDF pipeline
+// (lib/pdf.ts). [OP-497] The document model is built in the requester's
+// language by lib/reports/management-review-pdf.ts.
 
 import {
   db,
@@ -16,32 +17,13 @@ import {
 import { requireModule } from "@grc/auth";
 import { eq, and, asc, inArray } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
-import { renderStructuredPdfResponse, type PdfSection } from "@/lib/pdf";
+import { renderStructuredPdfResponse } from "@/lib/pdf";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import { buildManagementReviewPdfReport } from "@/lib/reports/management-review-pdf";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  previous_actions: "Maßnahmen aus dem letzten Review",
-  context_changes: "Änderungen im Kontext",
-  risks: "Risikolage",
-  findings: "Nichtkonformitäten & Findings",
-  audits: "Auditergebnisse",
-  control_effectiveness: "Kontroll-Wirksamkeit",
-  incidents: "Sicherheitsvorfälle",
-  documents: "Dokumentenlenkung",
-  kpis: "Kennzahlen",
-  improvement: "Verbesserung",
-  other: "Sonstiges",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  planned: "Geplant",
-  in_progress: "In Bearbeitung",
-  completed: "Abgeschlossen",
-  cancelled: "Abgebrochen",
-};
 
 export const GET = withErrorHandler(async function GET(
   req: Request,
@@ -123,92 +105,22 @@ export const GET = withErrorHandler(async function GET(
   const chairName = review.chairId ? displayName(review.chairId) : "—";
   const participantNames = participantIds.map((pid) => displayName(pid));
 
-  const sections: PdfSection[] = [];
-
-  sections.push({
-    heading: "Rahmendaten",
-    kpis: [
-      { label: "Review-Datum", value: review.reviewDate },
-      { label: "Status", value: STATUS_LABELS[review.status] ?? review.status },
-      { label: "Review-Punkte", value: itemRows.length },
-      {
-        label: "Beschlüsse",
-        value: itemRows.filter((i) => (i.decision ?? "").trim().length > 0)
-          .length,
-      },
-    ],
-    table: {
-      headers: ["Feld", "Wert"],
-      rows: [
-        ["Leitung (Vorsitz)", chairName],
-        [
-          "Teilnehmer",
-          participantNames.length > 0 ? participantNames.join(", ") : "—",
-        ],
-        [
-          "Review-Zeitraum",
-          review.periodStart || review.periodEnd
-            ? `${review.periodStart ?? "—"} bis ${review.periodEnd ?? review.reviewDate}`
-            : "seit letztem abgeschlossenen Review",
-        ],
-        ["Nächstes Review", review.nextReviewDate ?? "—"],
-        [
-          "Abgeschlossen am",
-          review.completedAt
-            ? new Date(review.completedAt).toLocaleString("de-DE")
-            : "—",
-        ],
-      ],
-    },
-  });
-
-  if (review.description) {
-    sections.push({ heading: "Beschreibung", paragraph: review.description });
-  }
-
-  sections.push({
-    heading: "Feststellungen und Beschlüsse (ISO 27001 9.3.3)",
-    table: {
-      headers: ["#", "Kategorie", "Feststellung", "Beschluss", "Maßnahme"],
-      rows:
-        itemRows.length > 0
-          ? itemRows.map((item, i) => [
-              i + 1,
-              CATEGORY_LABELS[item.category] ?? item.category,
-              item.content,
-              item.decision ?? "—",
-              item.actionElementId
-                ? `${item.actionElementId} ${item.actionName ?? ""} (${item.actionStatus ?? ""})`
-                : "—",
-            ])
-          : [["—", "—", "Keine Review-Punkte erfasst", "—", "—"]],
-    },
-  });
-
-  if (review.minutes) {
-    sections.push({ heading: "Protokollnotizen", paragraph: review.minutes });
-  }
-
-  sections.push({
-    heading: "Unterschriften",
-    paragraph:
-      "Das Protokoll wurde geprüft und die Beschlüsse werden durch die " +
-      "oberste Leitung getragen (ISO/IEC 27001:2022, Kapitel 9.3).",
-    notes: [
-      `Ort, Datum: _______________________________`,
-      `Vorsitz (${chairName}): _______________________________`,
-      `Protokollführung: _______________________________`,
-    ],
-  });
-
+  // [OP-497] In the requester's language (lang, user, org default).
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
   return renderStructuredPdfResponse(
-    {
-      title: `Management-Review-Protokoll: ${review.title}`,
-      subtitle: `Management-Bewertung nach ISO/IEC 27001 Kapitel 9.3 — ${review.reviewDate}`,
-      orgName: orgRows[0]?.name,
-      generatedAt: new Date(),
-      sections,
-    },
+    buildManagementReviewPdfReport(
+      {
+        orgName: orgRows[0]?.name,
+        review,
+        chairName,
+        participantNames,
+        items: itemRows,
+      },
+      locale,
+      timeZone,
+    ),
     `management_review_${review.reviewDate}`,
   );
 });

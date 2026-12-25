@@ -1,8 +1,8 @@
 // POST /api/v1/ai-act/systems/[id]/select-procedure
 //
-// Sprint 5.5: Art. 43 Conformity-Procedure-Selection.
-// Liefert Annex VI (self-assessment) oder Annex VII (notified body) basierend auf
-// Annex-III-Kategorie + harmonised-standards-compliance.
+// Sprint 5.5: Art. 43 conformity procedure selection.
+// Returns Annex VI (self-assessment) or Annex VII (notified body) based on
+// the Annex III category + harmonised standards compliance.
 
 import { db, aiSystem } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -90,9 +90,9 @@ export const POST = withErrorHandler(async function POST(
       reasoning: requiresNotifiedBody
         ? parsed.data.annexIIICategory === "biometric" ||
           parsed.data.annexIIICategory === "law_enforcement"
-          ? "Kategorie erfordert always Annex VII (notified body)."
-          : "Ohne harmonised-standards-compliance Annex VII erforderlich."
-        : "Annex VI self-assessment zulaessig (harmonised-standards erfuellt).",
+          ? "This category always requires Annex VII (notified body)."
+          : "Without compliance with harmonised standards, Annex VII is required."
+        : "Annex VI self-assessment permitted (harmonised standards met).",
     },
   });
 });

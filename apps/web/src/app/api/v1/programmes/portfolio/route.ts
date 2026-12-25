@@ -1,7 +1,7 @@
 // GET /api/v1/programmes/portfolio
 //
-// Cross-Programme aggregate view für Steering. Liefert pro aktiver Journey
-// die wichtigsten KPIs + Aggregate über alle Journeys hinweg.
+// Cross-programme aggregate view for steering. Returns, per active journey,
+// the most important KPIs + aggregates across all journeys.
 
 import {
   db,

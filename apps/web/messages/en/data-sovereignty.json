@@ -16,7 +16,19 @@
     "backupRegion": "Backup Region",
     "regionLocked": "Region Locked",
     "dataClassification": "Data Classification",
-    "lockReason": "Lock Reason"
+    "lockReason": "Lock Reason",
+    "notConfigured": "No region has been assigned to this organisation yet.",
+    "choose": "Please choose",
+    "none": "No backup region",
+    "yes": "Yes",
+    "no": "No",
+    "approvedAt": "Approved on",
+    "lastApproved": "Last approved on {date}",
+    "save": "Save configuration",
+    "saved": "Configuration saved.",
+    "saveFailed": "The configuration could not be saved.",
+    "loadFailed": "The tenant configuration could not be loaded.",
+    "sameRegion": "The backup region must differ from the primary region."
   },
   "residencyRules": {
     "title": "Data Residency Rules",
@@ -27,7 +39,25 @@
     "deniedRegions": "Denied Regions",
     "complianceFramework": "Compliance Framework",
     "enforced": "Enforced",
-    "violationAction": "Violation Action"
+    "violationAction": "Violation Action",
+    "empty": "No residency rules defined yet.",
+    "loadFailed": "The residency rules could not be loaded.",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "deleteConfirmTitle": "Delete residency rule?",
+    "deleteConfirmText": "The rule \"{name}\" will be deleted. This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "deleteFailed": "The residency rule could not be deleted.",
+    "form": {
+      "createTitle": "New residency rule",
+      "editTitle": "Edit residency rule",
+      "description": "Description",
+      "choose": "Please choose",
+      "none": "None",
+      "create": "Create rule",
+      "save": "Save rule",
+      "saveFailed": "The residency rule could not be saved."
+    }
   },
   "replications": {
     "title": "Cross-Region Replication",
@@ -37,7 +67,19 @@
     "targetRegion": "Target Region",
     "type": "Type",
     "lastSync": "Last Sync",
-    "lag": "Lag (seconds)"
+    "lag": "Lag (seconds)",
+    "empty": "No cross-region replications configured.",
+    "loadFailed": "The replications could not be loaded.",
+    "activate": "Activate",
+    "pause": "Pause",
+    "actionFailed": "The replication status could not be changed.",
+    "form": {
+      "title": "New cross-region replication",
+      "choose": "Please choose",
+      "create": "Create replication",
+      "saveFailed": "The replication could not be created.",
+      "sameRegion": "Source and target region must differ."
+    }
   },
   "auditLog": {
     "title": "Sovereignty Audit Log",
@@ -45,6 +87,89 @@
     "eventType": "Event Type",
     "isViolation": "Violations Only",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "adminOnly": "The sovereignty audit log is visible to administrators only.",
+    "loadFailed": "The sovereignty audit log could not be loaded.",
+    "empty": "No sovereignty events recorded.",
+    "time": "Time",
+    "regions": "Regions",
+    "entry": "Entry",
+    "violation": "Violation",
+    "transfer": "{from} to {to}"
+  },
+  "regionStatus": {
+    "active": "Active",
+    "provisioning": "Provisioning",
+    "maintenance": "Maintenance",
+    "decommissioned": "Decommissioned"
+  },
+  "cancel": "Cancel",
+  "overview": {
+    "title": "Data Sovereignty",
+    "description": "Region assignment, residency rules, replication and the sovereignty audit log of your organisation",
+    "regionsLink": "Data regions"
+  },
+  "pager": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}"
+  },
+  "ruleTypes": {
+    "data_at_rest": "Data at rest",
+    "data_in_transit": "Data in transit",
+    "backup": "Backups",
+    "logging": "Logging",
+    "processing": "Processing"
+  },
+  "violationActions": {
+    "block": "Block",
+    "warn": "Warn",
+    "log": "Log only"
+  },
+  "complianceFrameworks": {
+    "gdpr": "GDPR",
+    "bsi_c5": "BSI C5",
+    "soc2_type2": "SOC 2 Type II",
+    "iso27001": "ISO 27001",
+    "nis2": "NIS2"
+  },
+  "regionCodes": {
+    "eu_central": "EU Central",
+    "eu_west": "EU West",
+    "eu_north": "EU North",
+    "ch": "Switzerland",
+    "uk": "United Kingdom",
+    "us_east": "US East",
+    "us_west": "US West",
+    "ap_southeast": "Asia Pacific Southeast"
+  },
+  "replicationTypes": {
+    "sync": "Synchronous",
+    "async": "Asynchronous"
+  },
+  "eventTypes": {
+    "data_access": "Data access",
+    "data_transfer": "Data transfer",
+    "region_change": "Region change",
+    "policy_violation": "Policy violation",
+    "replication_event": "Replication event",
+    "compliance_check": "Compliance check"
+  },
+  "regionForm": {
+    "createTitle": "New data region",
+    "editTitle": "Edit data region",
+    "choose": "Please choose",
+    "endpointUrl": "Endpoint URL",
+    "maxTenants": "Maximum tenants",
+    "isDefault": "Default region",
+    "complianceTags": "Compliance attestations",
+    "retireHint": "To retire a region, set its status to Decommissioned. An empty endpoint URL or tenant limit leaves the stored value unchanged.",
+    "create": "Create region",
+    "save": "Save region",
+    "saveFailed": "The data region could not be saved.",
+    "loadFailed": "The data regions could not be loaded.",
+    "empty": "No data regions have been set up yet.",
+    "actions": "Actions",
+    "edit": "Edit {name}"
   }
 }

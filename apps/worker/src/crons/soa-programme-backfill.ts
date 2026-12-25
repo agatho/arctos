@@ -1,19 +1,19 @@
 // Cron Job: SoA → Programme Cockpit Backfill
 //
-// Iteriert über alle Orgs mit einer aktiven ISO 27001 Journey UND einer
-// nicht-leeren SoA-Tabelle und ruft die Sync-Engine pro SoA-Eintrag auf.
-// Der Sync-Helper ist idempotent (matched by metadata.soaEntryId), daher
-// ist es egal, wenn der Cron täglich läuft — neue oder geänderte Einträge
-// werden projiziert, alle anderen sind no-op.
+// Iterates over all orgs with an active ISO 27001 journey AND a
+// non-empty SoA table and calls the sync engine per SoA entry.
+// The sync helper is idempotent (matched by metadata.soaEntryId), so
+// it does not matter if the cron runs daily — new or changed entries
+// are projected, all others are a no-op.
 //
-// Frequenz: täglich 06:30 (nach dem Deadline-Monitor um 06:00).
+// Frequency: daily 06:30 (after the deadline monitor at 06:00).
 //
-// Zweck:
-//   - Stellt sicher, dass historische SoA-Einträge irgendwann auch in der
-//     Implementation-Wave-Subtask-Liste auftauchen (Backfill für Orgs, die
-//     ihre SoA vor dem Sync-Feature befüllt haben).
-//   - Heilt Drift-Fälle, in denen ein Forward-Hook gescheitert ist (z.B.
-//     weil der Web-Pod beim SoA-Update gerade restartete).
+// Purpose:
+//   - Ensures that historical SoA entries eventually also appear in the
+//     implementation wave subtask list (backfill for orgs that populated
+//     their SoA before the sync feature existed).
+//   - Heals drift cases in which a forward hook failed (e.g.
+//     because the web pod was restarting during the SoA update).
 
 import {
   db,

@@ -108,5 +108,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(apiKey)
     .where(eq(apiKey.orgId, ctx.orgId));
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  // [OP-520] paginatedResponse already builds the Response; wrapping it in
+  // Response.json serialised the Response object itself, so the body was {}.
+  return paginatedResponse(rows, Number(count), page, limit);
 });

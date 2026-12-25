@@ -1,22 +1,22 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
 //
-// Eine Bereinigung ohne Tor hält nicht: die nächste Kopiervorlage bringt den
-// nächsten `console.error(err)` zurück. Dieser Test ist das Tor für
+// A clean-up without a gate does not hold: the next copy-paste template
+// brings back the next `console.error(err)`. This test is the gate for
 // `apps/worker/src`.
 //
-// Zwei unabhängige Zusicherungen, wie bei OP-078:
+// Two independent assertions, as with OP-078:
 //
-//   1. **ESLint selbst** — die effektive Konfiguration einer Worker-Datei
-//      führt `no-console` als FEHLER und OHNE `allow`-Liste. Das ist eine
-//      Aussage über die AUFLÖSUNG der Flat-Config, nicht über ihren Text.
-//      Die `allow`-Liste ist hier der eigentliche Punkt: mit
-//      `{ allow: ["warn","error","info","debug"] }` sah die Lint-Ratsche 23
-//      Befunde, wo 88 Aufrufe standen — 65 waren ausgenommen, darunter jedes
-//      `console.error(err)`, also gerade die gefährliche Form.
+//   1. **ESLint itself** — the effective configuration of a worker file
+//      has `no-console` as an ERROR and WITHOUT an `allow` list. That is a
+//      statement about the RESOLUTION of the flat config, not about its text.
+//      The `allow` list is the real point here: with
+//      `{ allow: ["warn","error","info","debug"] }` the lint ratchet saw 23
+//      findings where there were 88 calls — 65 were exempt, among them every
+//      `console.error(err)`, i.e. precisely the dangerous form.
 //
-//   2. **Der Baum** — keine Datei unter `src/` ruft `console.*` auf. Das
-//      deckt auch, was ein künftiges `ignores` aus dem Blickfeld von ESLint
-//      nähme.
+//   2. **The tree** — no file under `src/` calls `console.*`. That also
+//      covers what a future `ignores` would remove from ESLint's field of
+//      view.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -38,20 +38,19 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const SRC_FILES = walk(SRC);
 
-/** Aufrufe, keine Erwähnungen: Kommentare und Zeichenketten zählen nicht. */
+/** Calls, not mentions: comments and strings do not count. */
 const CALL_RE =
   /(^|[^.\w$])console\s*\.\s*(log|warn|error|info|debug|trace|table|dir|group|groupEnd|time|timeEnd|assert|count)\s*\(/;
 
-// [OP-257] Die Alternative war mehrdeutig: die Auffangklasse erfasste auch
-// das Dollarzeichen und die geschweiften Klammern, also konnte eine
-// Einsetzung sowohl vom eigenen Zweig als auch zeichenweise verschluckt
-// werden. Genau diese Ueberlappung macht den Ausdruck auf einer nie
-// geschlossenen Vorlage exponentiell — gemessen: ein Backtick gefolgt von
-// 26 leeren Einsetzungen brauchte 971 ms, mit je vier weiteren das
-// Sechzehnfache; nach der Umstellung 0 ms. Das Dollarzeichen ist jetzt aus
-// der Auffangklasse heraus und hat eigene Zweige, damit keine zwei Zweige
-// dasselbe Zeichen erfassen koennen. Die Ausgabe ist auf allen 1.522
-// geprueften Dateien unveraendert (nachgemessen).
+// [OP-257] The alternation was ambiguous: the catch-all class also matched
+// the dollar sign and the curly braces, so a substitution could be swallowed
+// either by its own branch or character by character. Exactly this overlap
+// makes the expression exponential on a template that is never closed —
+// measured: a backtick followed by 26 empty substitutions took 971 ms, each
+// further four took sixteen times as long; after the change 0 ms. The dollar
+// sign is now out of the catch-all class and has its own branches, so that no
+// two branches can match the same character. The output is unchanged on all
+// 1.522 checked files (re-measured).
 function stripCommentsAndStrings(src: string): string {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, " ")
@@ -61,12 +60,12 @@ function stripCommentsAndStrings(src: string): string {
     .replace(/'(?:\\.|[^'\\])*'/g, '""');
 }
 
-describe("OP-152 — `console.*` bleibt aus apps/worker/src draussen", () => {
-  it("hat ueberhaupt Worker-Quelldateien gefunden (sonst prueft der Rest nichts)", () => {
+describe("OP-152 — `console.*` stays out of apps/worker/src", () => {
+  it("found worker source files at all (otherwise the rest checks nothing)", () => {
     expect(SRC_FILES.length).toBeGreaterThan(100);
   });
 
-  it("ESLint fuehrt no-console im Worker als Fehler und ohne allow-Liste", async () => {
+  it("ESLint enforces no-console in the worker as an error and without an allow list", async () => {
     const eslint = new ESLint({ cwd: REPO });
     const probe = path.join(SRC, "crons/dd-expiry.ts");
     const config = (await eslint.calculateConfigForFile(probe)) as {
@@ -74,15 +73,16 @@ describe("OP-152 — `console.*` bleibt aus apps/worker/src draussen", () => {
     };
     const entry = config.rules?.[RULE];
     const severity = Array.isArray(entry) ? entry[0] : entry;
-    // ESLint normalisiert auf die Zahl: 0 = off, 1 = warn, 2 = error.
+    // ESLint normalises to the number: 0 = off, 1 = warn, 2 = error.
     expect(severity).toBe(2);
-    // Und keine Ausnahme fuer die Diagnosestufen mehr.
+    // And no more exemption for the diagnostic levels.
     const options = Array.isArray(entry) ? entry.slice(1) : [];
     expect(JSON.stringify(options)).not.toContain("allow");
   });
 
-  it("die Ausnahme fuer apps/worker/tests bleibt bestehen", async () => {
-    // Ein Tor, das den Pruefstand mitreisst, wird umgangen statt befolgt.
+  it("the exemption for apps/worker/tests remains in place", async () => {
+    // A gate that drags the test bench along with it gets bypassed rather
+    // than obeyed.
     const eslint = new ESLint({ cwd: REPO });
     const probe = path.join(WORKER, "tests/lib/cron-instrument.test.ts");
     const config = (await eslint.calculateConfigForFile(probe)) as {
@@ -93,7 +93,7 @@ describe("OP-152 — `console.*` bleibt aus apps/worker/src draussen", () => {
     expect(severity).toBe(0);
   });
 
-  it("keine Quelldatei unter src/ ruft console.* auf", () => {
+  it("no source file under src/ calls console.*", () => {
     const offenders: string[] = [];
     for (const file of SRC_FILES) {
       const code = stripCommentsAndStrings(readFileSync(file, "utf8"));
@@ -102,9 +102,9 @@ describe("OP-152 — `console.*` bleibt aus apps/worker/src draussen", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("jede Datei, die loggt, benutzt den strukturierten Logger", () => {
-    // Gegenprobe zur vorigen Zusicherung: „keine console.*" waere auch
-    // erfuellt, wenn niemand mehr loggte.
+  it("every file that logs uses the structured logger", () => {
+    // Cross-check of the previous assertion: "no console.*" would also be
+    // satisfied if nobody logged any more.
     const withLogger = SRC_FILES.filter((f) =>
       /from "(\.\.\/lib\/logger|\.\/logger|\.\/lib\/logger)"/.test(
         readFileSync(f, "utf8"),

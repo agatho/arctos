@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { Download, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ImportLogEntry, ValidationError } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import {
+  importErrorDisplay,
+  importFieldLabelFrom,
+} from "@/lib/import-export/import-error-text";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,14 +57,15 @@ interface LogResponse {
 export default function ImportJobDetailPage() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("import");
+  const locale = useLocale();
   const params = useParams<{ jobId: string }>();
   const jobId = params.jobId;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die beiden Abrufe liefen immer
-  // gemeinsam und werden gemeinsam gelesen — deshalb eine Abfrage. Der
-  // Toast bei Netzfehler bleibt wie vorher; die Seite zeigt dann „not found".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The two fetches always ran together and
+  // are read together — hence one query. The toast on a network error stays
+  // as before; the page then shows "not found".
   const { data: bundle, isPending: loading } = useQuery<{
     job: JobDetail | null;
     logData: LogResponse | null;
@@ -77,7 +83,7 @@ export default function ImportJobDetailPage() {
         if (jobRes.ok) job = (await jobRes.json()) as JobDetail;
         if (logRes.ok) logData = (await logRes.json()) as LogResponse;
       } catch {
-        toast.error("Failed to load import details");
+        toast.error(t("toasts.detailLoadFailed"));
       }
       return { job, logData };
     },
@@ -89,7 +95,7 @@ export default function ImportJobDetailPage() {
     return (
       <div className="flex items-center gap-2 p-8">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading...
+        {t("loading")}
       </div>
     );
   }
@@ -97,16 +103,19 @@ export default function ImportJobDetailPage() {
   if (!job) {
     return (
       <div className="p-8 text-center text-muted-foreground">
-        Import job not found
+        {t("detail.notFound")}
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      <ModuleTabNav />
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Import: {job.fileName}</h1>
+          <h1 className="text-2xl font-bold">
+            {t("detail.title", { fileName: job.fileName })}
+          </h1>
           <p className="text-muted-foreground">
             {t(`entityTypes.${job.entityType}`)} | {formatDate(job.createdAt)}
           </p>
@@ -114,7 +123,10 @@ export default function ImportJobDetailPage() {
         <Button
           variant="outline"
           onClick={() =>
-            window.open(`/api/v1/import/${jobId}/log?format=csv`, "_blank")
+            window.open(
+              `/api/v1/import/${jobId}/log?format=csv&lang=${encodeURIComponent(locale)}`,
+              "_blank",
+            )
           }
         >
           <Download className="mr-2 h-4 w-4" />
@@ -127,7 +139,9 @@ export default function ImportJobDetailPage() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{job.totalRows ?? 0}</div>
-            <p className="text-xs text-muted-foreground">Total Rows</p>
+            <p className="text-xs text-muted-foreground">
+              {t("detail.totalRows")}
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -135,7 +149,9 @@ export default function ImportJobDetailPage() {
             <div className="text-2xl font-bold text-green-700">
               {job.importedRows ?? 0}
             </div>
-            <p className="text-xs text-muted-foreground">Imported</p>
+            <p className="text-xs text-muted-foreground">
+              {t("history.columns.importedRows")}
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -143,7 +159,9 @@ export default function ImportJobDetailPage() {
             <div className="text-2xl font-bold text-red-600">
               {job.errorRows ?? 0}
             </div>
-            <p className="text-xs text-muted-foreground">Errors</p>
+            <p className="text-xs text-muted-foreground">
+              {t("history.columns.errorRows")}
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -178,7 +196,7 @@ export default function ImportJobDetailPage() {
                   <span
                     className={db ? "font-medium" : "text-muted-foreground"}
                   >
-                    {db ?? "(unmapped)"}
+                    {db ?? `(${t("wizard.step2.unmapped")})`}
                   </span>
                 </div>
               ))}
@@ -191,7 +209,7 @@ export default function ImportJobDetailPage() {
       {logData && logData.log.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Import Log</CardTitle>
+            <CardTitle>{t("detail.log")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="max-h-96 overflow-auto rounded border">
@@ -229,7 +247,10 @@ export default function ImportJobDetailPage() {
                       <td className="p-2 font-mono">
                         {entry.entityId?.slice(0, 8) ?? "-"}
                       </td>
-                      <td className="p-2">{entry.error ?? ""}</td>
+                      <td className="p-2">
+                        {/* [OP-497] From code + params in the UI language. */}
+                        {importErrorDisplay(t, logData.entityType, entry)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -259,8 +280,18 @@ export default function ImportJobDetailPage() {
                   {logData.validationErrors.map((err, i) => (
                     <tr key={i} className="border-t bg-red-50 dark:bg-red-950">
                       <td className="p-2">{err.row}</td>
-                      <td className="p-2">{err.field ?? "-"}</td>
-                      <td className="p-2">{err.error}</td>
+                      <td className="p-2">
+                        {err.field
+                          ? importFieldLabelFrom(
+                              t,
+                              logData.entityType,
+                              err.field,
+                            )
+                          : "-"}
+                      </td>
+                      <td className="p-2">
+                        {importErrorDisplay(t, logData.entityType, err)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

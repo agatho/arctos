@@ -1,18 +1,19 @@
-// #WP3-S02-14 — das Rollenmodell hat genau EINE Quelle der Wahrheit.
+// #WP3-S02-14 — the role model has exactly ONE source of truth.
 //
-// Befund: DB-Enum `user_role` = 9 Werte, TypeScript-Union = 20 Werte,
-// `withAuth(...)`-Guards = 17 Werte. 113 Guard-Slots über 79 Routendateien
-// waren nicht zuweisbar, weil ihr Rollenwert im Enum fehlte
-// (`POST /users/{id}/roles` mit `{"role":"ciso"}` → 22P02). Praktische Folge:
-// Least Privilege war nicht umsetzbar — wer ISMS-Freigaben brauchte, musste
-// `admin` bekommen, was die Wirkung von S02-02 und S02-03 verstärkte.
+// Finding: DB enum `user_role` = 9 values, TypeScript union = 20 values,
+// `withAuth(...)` guards = 17 values. 113 guard slots across 79 route files
+// were not assignable because their role value was missing from the enum
+// (`POST /users/{id}/roles` with `{"role":"ciso"}` → 22P02). Practical
+// consequence: least privilege could not be implemented — whoever needed
+// ISMS approvals had to be given `admin`, which amplified the effect of
+// S02-02 and S02-03.
 //
-// Dieser Test hält die drei Seiten zusammen:
-//   1. TS-Liste  ←→ Migration 0410 (die das DB-Enum idempotent herstellt)
-//   2. TS-Liste  ←→ jede Rolle, die im Routenbaum in `withAuth(...)` steht
-//   3. TS-Liste  ←→ die Rollen, auf die die HinSchG-Isolation prüft
+// This test holds the three sides together:
+//   1. TS list  ←→ migration 0410 (which creates the DB enum idempotently)
+//   2. TS list  ←→ every role that appears in `withAuth(...)` in the route tree
+//   3. TS list  ←→ the roles the HinSchG isolation checks for
 //
-// Damit ist Drift ein Testfehler statt eines Produktionsausfalls.
+// Drift is thus a test failure instead of a production outage.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "fs";

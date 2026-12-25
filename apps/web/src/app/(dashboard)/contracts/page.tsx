@@ -59,14 +59,14 @@ export default function ContractsDashboardPage() {
 
 function ContractsDashboardInner() {
   const t = useTranslations("contracts");
-  const { formatCurrency: money } = useDateFormat();
+  const { formatCurrency: money, formatDay } = useDateFormat();
   const router = useRouter();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort lässt
-  // `data` wie vorher leer; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage (gleiche Darstellung).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response leaves
+  // `data` empty as before; a network error is no longer swallowed but
+  // ends up in the query's error state (same display).
   const {
     data = null,
     isPending: loading,
@@ -174,7 +174,7 @@ function ContractsDashboardInner() {
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-yellow-700">
-                      {c.expirationDate}
+                      {formatDay(c.expirationDate)}
                     </span>
                     {c.autoRenewal && (
                       <Badge variant="outline" className="text-xs">
@@ -207,7 +207,9 @@ function ContractsDashboardInner() {
                   <span className="text-sm font-medium text-gray-900">
                     {o.title}
                   </span>
-                  <span className="text-xs text-red-600">{o.dueDate}</span>
+                  <span className="text-xs text-red-600">
+                    {formatDay(o.dueDate)}
+                  </span>
                 </Link>
               ))}
             </div>
@@ -234,7 +236,9 @@ function ContractsDashboardInner() {
                   <span className="text-red-600">
                     {t("sla.actual")}: {b.actualValue}
                   </span>
-                  <span className="text-gray-500">{b.periodEnd}</span>
+                  <span className="text-gray-500">
+                    {formatDay(b.periodEnd)}
+                  </span>
                 </div>
               </div>
             ))}

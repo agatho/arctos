@@ -8,8 +8,8 @@ import { withAuth, withReadContext } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform aus der
-// SELECT-Liste benannt statt `any`.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape named from the
+// SELECT list instead of `any`.
 type DsrSlaRow = {
   sla_status: "closed" | "overdue" | "due_soon" | "on_track";
   days_remaining: number | null;
@@ -23,25 +23,27 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (m) return m;
 
   const data = await withReadContext(ctx, async (tx) => {
+    // [OP-462] dsr stores the type in request_type and the statutory due date
+    // in deadline; the response keeps the dsr_type/due_date field names. dsr
+    // has no soft delete, so the deleted_at filter is gone.
     return tx.execute(sql`
       SELECT
         d.id,
-        d.dsr_type,
+        d.request_type AS dsr_type,
         d.status,
         d.received_at,
-        d.due_date,
-        EXTRACT(DAY FROM (d.due_date - now()))::int AS days_remaining,
+        d.deadline AS due_date,
+        EXTRACT(DAY FROM (d.deadline - now()))::int AS days_remaining,
         CASE
-          WHEN d.status IN ('completed', 'rejected', 'cancelled') THEN 'closed'
-          WHEN d.due_date < now() THEN 'overdue'
-          WHEN d.due_date < now() + interval '7 days' THEN 'due_soon'
+          WHEN d.status IN ('response_sent', 'closed', 'rejected') THEN 'closed'
+          WHEN d.deadline < now() THEN 'overdue'
+          WHEN d.deadline < now() + interval '7 days' THEN 'due_soon'
           ELSE 'on_track'
         END AS sla_status
       FROM dsr d
       WHERE d.org_id = ${ctx.orgId}
-        AND d.deleted_at IS NULL
-        AND d.status NOT IN ('completed', 'rejected', 'cancelled')
-      ORDER BY d.due_date ASC
+        AND d.status NOT IN ('response_sent', 'closed', 'rejected')
+      ORDER BY d.deadline ASC
       LIMIT 100
     `);
   });

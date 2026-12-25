@@ -1,17 +1,17 @@
 /**
- * `BpmnFactory` — Erzeugung semantischer Objekte **und ihrer DI-Entsprechungen**.
+ * `BpmnFactory` — creation of semantic objects **and their DI counterparts**.
  *
- * Punkt 1 des Auftrags. Zwei Dinge daran sind nicht offensichtlich:
+ * Item 1 of the brief. Two things about it are not obvious:
  *
- *  1. **Semantik und DI entstehen zusammen.** Ein `bpmn:Task` ohne
- *     `bpmndi:BPMNShape` ist für jedes Fremdwerkzeug unsichtbar; eine
- *     `BPMNShape` ohne `bpmnElement` lässt `moddle` beim Schreiben stumm fallen
- *     (SPIKE-ENTSCHEIDUNG, Ursache 2). Die Fabrik liefert deshalb nie das eine
- *     ohne das andere.
- *  2. **`$parent` wird gesetzt, sobald es einen Container gibt.** `moddle.create`
- *     tut das nicht. Der Invariantenprüfer meldet ein fehlendes `$parent` als
- *     `PARENT_LINK_BROKEN`, weil ein Baum ohne Elternverweise beim nächsten
- *     Umhängen still auseinanderfällt.
+ *  1. **Semantics and DI are created together.** A `bpmn:Task` without a
+ *     `bpmndi:BPMNShape` is invisible to every third-party tool; a
+ *     `BPMNShape` without `bpmnElement` is silently dropped by `moddle` on
+ *     writing (SPIKE-ENTSCHEIDUNG, cause 2). The factory therefore never
+ *     delivers one without the other.
+ *  2. **`$parent` is set as soon as there is a container.** `moddle.create`
+ *     does not do that. The invariant checker reports a missing `$parent` as
+ *     `PARENT_LINK_BROKEN`, because a tree without parent references silently
+ *     falls apart on the next re-hang.
  */
 
 import type { BpmnModdleInstance } from "bpmn-moddle";
@@ -19,7 +19,7 @@ import { BpmnIds } from "./ids";
 import type { Bounds, ModdleElement, Point } from "./types";
 import { is, isAny, isModdleElement } from "./util";
 
-/** Vorgabegrößen je Typ — dieselben Maße, die `src/draw/theme.ts` zeichnet. */
+/** Default sizes per type — the same dimensions that `src/draw/theme.ts` draws. */
 export const DEFAULT_SIZES: Readonly<
   Record<string, { width: number; height: number }>
 > = {
@@ -52,7 +52,7 @@ export const DEFAULT_SIZES: Readonly<
   "bpmn:Group": { width: 300, height: 300 },
 };
 
-/** Vorgabegröße einer externen Beschriftung. */
+/** Default size of an external label. */
 export const DEFAULT_LABEL_SIZE = { width: 90, height: 20 } as const;
 
 export function defaultSize(type: string): { width: number; height: number } {
@@ -60,9 +60,9 @@ export function defaultSize(type: string): { width: number; height: number } {
 }
 
 export interface CreateOptions {
-  /** Container, in den das Element später eingehängt wird — setzt `$parent`. */
+  /** Container into which the element will later be hung — sets `$parent`. */
   readonly parent?: ModdleElement | undefined;
-  /** Feste ID statt einer vergebenen. Kollidiert sie, wirft die Fabrik. */
+  /** Fixed ID instead of an assigned one. If it collides, the factory throws. */
   readonly id?: string | undefined;
 }
 
@@ -77,9 +77,9 @@ export class BpmnFactory {
   }
 
   /**
-   * Bindet die Fabrik an ein Dokument. Muss der Importer aufrufen, **bevor**
-   * das erste Element entsteht — sonst vergibt die Fabrik IDs, die im Dokument
-   * bereits vorkommen.
+   * Binds the factory to a document. The importer must call this **before**
+   * the first element is created — otherwise the factory assigns IDs that
+   * already occur in the document.
    */
   setDefinitions(definitions: ModdleElement): void {
     this.definitions = definitions;
@@ -94,23 +94,23 @@ export class BpmnFactory {
     return this.ids;
   }
 
-  /** Eine freie ID für einen Typ. */
+  /** A free ID for a type. */
   nextId(type: string): string {
     return this.ids.next(type);
   }
 
-  /** Gibt eine ID frei (Undo eines Erzeugungskommandos). */
+  /** Releases an ID (undo of a create command). */
   releaseId(id: string): void {
     this.ids.release(id);
   }
 
   /**
-   * Erzeugt ein semantisches Element mit ID und `$parent`.
+   * Creates a semantic element with ID and `$parent`.
    *
-   * Elemente ohne eigene Identität im Dokument (Ereignisdefinitionen,
-   * `bpmn:LaneSet` in manchen Werkzeugen) bekommen trotzdem eine ID: BPMN
-   * erlaubt sie überall, und der Invariantenprüfer verlangt sie für alles,
-   * worauf die DI zeigen könnte.
+   * Elements without an identity of their own in the document (event
+   * definitions, `bpmn:LaneSet` in some tools) still get an ID: BPMN allows
+   * it everywhere, and the invariant checker requires it for everything the
+   * DI could point to.
    */
   create(
     type: string,
@@ -122,7 +122,7 @@ export class BpmnFactory {
       options.id ?? (typeof attrs["id"] === "string" ? attrs["id"] : undefined);
     if (wanted !== undefined) {
       if (!this.ids.claim(wanted) && element.id !== wanted) {
-        throw new Error(`Die ID ${wanted} ist im Dokument bereits vergeben.`);
+        throw new Error(`The ID ${wanted} is already taken in the document.`);
       }
       element.id = wanted;
     } else if (element.id === undefined && this.needsId(type)) {
@@ -161,10 +161,11 @@ export class BpmnFactory {
   }
 
   /**
-   * `bpmndi:BPMNShape` samt `bounds` und `bpmnElement`-Rückverweis.
+   * `bpmndi:BPMNShape` including `bounds` and the `bpmnElement` back
+   * reference.
    *
-   * `isExpanded` wird nur für Container geschrieben, weil ein `isExpanded` an
-   * einem Task von Fremdwerkzeugen als Schemaverstoß gelesen wird.
+   * `isExpanded` is only written for containers, because an `isExpanded` on
+   * a task is read by third-party tools as a schema violation.
    */
   createDiShape(
     semantic: ModdleElement,
@@ -213,7 +214,7 @@ export class BpmnFactory {
     return di;
   }
 
-  /** `bpmndi:BPMNLabel` für eine externe Beschriftung. */
+  /** `bpmndi:BPMNLabel` for an external label. */
   createDiLabel(bounds: Bounds, parent?: ModdleElement): ModdleElement {
     const label = this.moddle.create("bpmndi:BPMNLabel", {});
     if (parent) label["$parent"] = parent;
@@ -222,9 +223,9 @@ export class BpmnFactory {
   }
 
   /**
-   * Ersetzt die Wegpunkte einer `BPMNEdge` in place und liefert den Rückweg.
-   * In place, weil `element.di` an anderer Stelle festgehalten wird und ein
-   * Austausch des Objekts die Verweise brechen würde.
+   * Replaces the waypoints of a `BPMNEdge` in place and returns the way back.
+   * In place, because `element.di` is held elsewhere and swapping the object
+   * would break the references.
    */
   setWaypoints(di: ModdleElement, waypoints: readonly Point[]): () => void {
     const previous = di["waypoint"];
@@ -234,7 +235,7 @@ export class BpmnFactory {
     };
   }
 
-  /** Ersetzt die Bounds einer `BPMNShape` in place und liefert den Rückweg. */
+  /** Replaces the bounds of a `BPMNShape` in place and returns the way back. */
   setBounds(di: ModdleElement, bounds: Bounds): () => void {
     const existing = di["bounds"];
     if (isModdleElement(existing)) {
@@ -263,11 +264,12 @@ export class BpmnFactory {
 }
 
 /**
- * DI-Koordinaten auf ganze Zehntel runden.
+ * Round DI coordinates to whole tenths.
  *
- * Grund: Z-A vergleicht Geometrie auf 0,5 px genau (Plan §5.1). Ungerundete
- * Fließkommawerte aus Zoom- und Snap-Rechnungen erzeugen sonst bei jedem
- * Speichern einen anderen Text und damit Phantom-Diffs in `bpmn-diff.ts`.
+ * Reason: Z-A compares geometry to an accuracy of 0.5 px (Plan §5.1).
+ * Unrounded floating-point values from zoom and snap calculations would
+ * otherwise produce a different text on every save and thus phantom diffs in
+ * `bpmn-diff.ts`.
  */
 export function round(value: number): number {
   if (!Number.isFinite(value)) return 0;

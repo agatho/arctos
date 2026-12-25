@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-104: Management Review Erstellung mit Pflicht-Inputs (REQ-ISMS-028)
+// E2E-104: Management review creation with mandatory inputs (REQ-ISMS-028)
 
 test("E2E-104: management review can be created with pflicht-inputs", async ({
   page,
@@ -26,7 +26,7 @@ test("E2E-104: management review can be created with pflicht-inputs", async ({
   const id = create.body?.data?.id ?? create.body?.id;
   if (!id) test.skip(true, "review-id not returned");
 
-  // GET liefert die Pflichtfelder, auch wenn leer
+  // GET returns the mandatory fields, even if empty
   const detail = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/isms/reviews/${id}`);
     return await r.json();

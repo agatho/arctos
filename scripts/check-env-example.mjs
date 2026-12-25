@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 // ============================================================================
-// #S13-28 / #S13-10 / #S08-18 (WP10) — `.env.example` gegen die Realität.
+// #S13-28 / #S13-10 / #S08-18 (WP10) — `.env.example` against reality.
 //
-// Zum Auditzeitpunkt deckte `.env.example` 49 tatsächlich gelesene
-// Umgebungsvariablen nicht ab, `APP_DATABASE_URL` — die einzige Variable, die
-// RLS überhaupt aktiviert — war auskommentiert ausgeliefert, und
-// `CRON_SECRET` trug einen konkreten Wert, der wie ein benutzbares Secret
-// aussieht statt wie ein Platzhalter.
+// At the time of the audit `.env.example` did not cover 49 environment
+// variables that are actually read, `APP_DATABASE_URL` — the only variable
+// that activates RLS at all — was shipped commented out, and `CRON_SECRET`
+// carried a concrete value that looks like a usable secret rather than a
+// placeholder.
 //
-// Dieses Skript prüft drei Dinge und failt bei jedem Verstoss:
+// This script checks three things and fails on every violation:
 //
-//   1. VOLLSTÄNDIGKEIT — jede in `apps/*/src` und `packages/*/src` gelesene
-//      `process.env.X` steht in `.env.example` (auskommentiert genügt für
-//      optionale Werte).
-//   2. PFLICHTVARIABLEN — die Betriebsvariablen, ohne die eine Komponente
-//      bewusst nicht mehr startet, stehen UNAUSKOMMENTIERT drin, damit ein
-//      kopiertes `.env` sie enthält.
-//   3. KEINE ECHT AUSSEHENDEN WERTE — ein Platzhalter darf nicht wie ein Wert
-//      aussehen (#S08-18: `CRON_SECRET=arctos-cron-secret-change-in-production`
-//      wurde von Hand kopiert und deployt).
+//   1. COMPLETENESS — every `process.env.X` read in `apps/*/src` and
+//      `packages/*/src` is in `.env.example` (commented out is enough for
+//      optional values).
+//   2. MANDATORY VARIABLES — the operational variables without which a
+//      component deliberately no longer starts are present UNCOMMENTED, so
+//      that a copied `.env` contains them.
+//   3. NO REAL-LOOKING VALUES — a placeholder must not look like a value
+//      (#S08-18: `CRON_SECRET=arctos-cron-secret-change-in-production` was
+//      copied by hand and deployed).
 //
-// Aufruf: node scripts/check-env-example.mjs
+// Usage: node scripts/check-env-example.mjs
 // ============================================================================
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -28,12 +28,12 @@ import { join, resolve } from "node:path";
 const ROOT = resolve(process.cwd());
 const ENV_EXAMPLE = join(ROOT, ".env.example");
 
-// Ohne diese Variablen darf eine Produktionsinstanz nicht starten. Sie sind
-// in docker-compose.production.yml mit `${VAR:?…}` erzwungen und werden von
-// scripts/assert-runtime-config.mjs beim Start geprüft.
+// Without these variables a production instance must not start. They are
+// enforced in docker-compose.production.yml with `${VAR:?…}` and checked at
+// start-up by scripts/assert-runtime-config.mjs.
 const REQUIRED_UNCOMMENTED = [
   "DATABASE_URL",
-  "APP_DATABASE_URL", // #S13-09/#S13-10: ohne sie läuft alles als Superuser, RLS aus
+  "APP_DATABASE_URL", // #S13-09/#S13-10: without it everything runs as superuser, RLS off
   "GRC_APP_PASSWORD",
   "GRC_WORKER_PASSWORD", // WP2/S01-09
   "AUTH_SECRET",
@@ -44,13 +44,13 @@ const REQUIRED_UNCOMMENTED = [
   "WB_ENCRYPTION_KEY",
   "CONNECTOR_ENCRYPTION_KEY",
   "SECRET_ENCRYPTION_KEY",
-  "REDIS_URL", // WP9/S10-05: ohne Redis ist das Rate Limit prozesslokal
+  "REDIS_URL", // WP9/S10-05: without Redis the rate limit is process-local
   "TRUSTED_PROXY_HOPS",
   "STORAGE_BACKEND",
 ];
 
-// Werte, die wie ein benutzbares Secret aussehen. Ein Platzhalter muss sich
-// selbst als solcher zu erkennen geben.
+// Values that look like a usable secret. A placeholder has to identify
+// itself as one.
 const PLACEHOLDER_OK =
   /^$|generate|change[-_ ]?me|<.*>|example|placeholder|localhost|127\.0\.0\.1|^(true|false|[0-9]+([./][0-9]+)*)$|^[a-z0-9-]+:\/\/|@localhost|^k1$|^default$|^local$|^auto$|arctos\.local|^noreply@|^ARCTOS |^redis:/i;
 
@@ -78,7 +78,7 @@ function walk(dir, out = []) {
 }
 
 if (!existsSync(ENV_EXAMPLE)) {
-  console.error("✗ .env.example fehlt.");
+  console.error("✗ .env.example is missing.");
   process.exit(1);
 }
 
@@ -89,7 +89,7 @@ for (const line of exampleText.split(/\r?\n/)) {
   if (!m) continue;
   const [, hash, name, value] = m;
   const commented = Boolean(hash);
-  // Eine unauskommentierte Deklaration gewinnt gegenüber einer kommentierten.
+  // An uncommented declaration wins over a commented one.
   const prev = declared.get(name);
   if (!prev || (prev.commented && !commented)) {
     declared.set(name, { commented, value: value.trim() });
@@ -119,37 +119,39 @@ for (const root of srcRoots) {
   }
 }
 
-// `NODE_ENV` wird von der Laufzeit gesetzt und gehört ausdrücklich NICHT in
-// ein .env-File (Next 16 bricht sonst den Build) — der Kommentar in
-// .env.example erklärt das bereits.
+// `NODE_ENV` is set by the runtime and explicitly does NOT belong in an .env
+// file (otherwise Next 16 breaks the build) — the comment in .env.example
+// already explains this.
 const NOT_IN_ENV_FILE = new Set(["NODE_ENV"]);
 
 const failures = [];
 
-// 1. Vollständigkeit
+// 1. Completeness
 const missing = [...used.keys()]
   .filter((n) => !declared.has(n) && !NOT_IN_ENV_FILE.has(n))
   .sort();
 for (const n of missing) {
   failures.push(
-    `${n}: wird gelesen (${[...used.get(n)].slice(0, 2).join(", ")}), fehlt aber in .env.example.`,
+    `${n}: is read (${[...used.get(n)].slice(0, 2).join(", ")}) but is missing from .env.example.`,
   );
 }
 
-// 2. Pflichtvariablen
+// 2. Mandatory variables
 for (const n of REQUIRED_UNCOMMENTED) {
   const d = declared.get(n);
   if (!d) {
-    failures.push(`${n}: Pflichtvariable fehlt vollständig in .env.example.`);
+    failures.push(
+      `${n}: mandatory variable is missing entirely from .env.example.`,
+    );
   } else if (d.commented) {
     failures.push(
-      `${n}: Pflichtvariable ist AUSKOMMENTIERT. Wer .env.example kopiert, ` +
-        `bekommt eine Installation ohne diesen Wert (#S13-28).`,
+      `${n}: mandatory variable is COMMENTED OUT. Whoever copies .env.example ` +
+        `gets an installation without this value (#S13-28).`,
     );
   }
 }
 
-// 3. Platzhalter dürfen nicht wie Werte aussehen
+// 3. Placeholders must not look like values
 for (const [name, d] of declared) {
   if (d.commented) continue;
   if (!/(SECRET|KEY|PASSWORD|TOKEN|CREDENTIAL)/.test(name)) continue;
@@ -161,24 +163,24 @@ for (const [name, d] of declared) {
     continue;
   if (!PLACEHOLDER_OK.test(d.value)) {
     failures.push(
-      `${name}="${d.value}" sieht wie ein benutzbarer Wert aus, nicht wie ein ` +
-        `Platzhalter. Wer die Datei von Hand kopiert, deployt ihn (#S08-18). ` +
-        `Formulierung wie "generate-with-openssl-rand-hex-32" verwenden.`,
+      `${name}="${d.value}" looks like a usable value, not like a ` +
+        `placeholder. Whoever copies the file by hand deploys it (#S08-18). ` +
+        `Use wording like "generate-with-openssl-rand-hex-32".`,
     );
   }
 }
 
 console.log(
-  `.env.example: ${declared.size} Variablen deklariert, ${used.size} im Quellcode gelesen.`,
+  `.env.example: ${declared.size} variables declared, ${used.size} read in the source code.`,
 );
 if (failures.length) {
   console.error(
-    `\n✗ .env.example ist unvollständig oder irreführend (${failures.length}):`,
+    `\n✗ .env.example is incomplete or misleading (${failures.length}):`,
   );
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
 console.log(
-  "✓ Alle gelesenen Variablen dokumentiert, alle Pflichtvariablen unauskommentiert, " +
-    "kein Platzhalter, der wie ein Wert aussieht.",
+  "✓ All variables read are documented, all mandatory variables are uncommented, " +
+    "no placeholder looks like a value.",
 );

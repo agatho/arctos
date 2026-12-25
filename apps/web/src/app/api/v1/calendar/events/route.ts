@@ -1,5 +1,5 @@
 import { db, complianceCalendarEvent } from "@grc/db";
-import { createCalendarEventSchema } from "@grc/shared";
+import { calendarAnchorDay, createCalendarEventSchema } from "@grc/shared";
 import {
   withAuth,
   withAuditContext,
@@ -12,17 +12,12 @@ import type { SQL } from "drizzle-orm";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+// [OP-512] one list for every calendar write
+import { CALENDAR_WRITE_ROLES } from "@/lib/services/calendar-templates";
 
 // POST /api/v1/calendar/events — Create manual calendar event
 export const POST = withErrorHandler(async function POST(req: Request) {
-  const ctx = await withAuth(
-    "admin",
-    "risk_manager",
-    "control_owner",
-    "process_owner",
-    "dpo",
-    "auditor",
-  );
+  const ctx = await withAuth(...CALENDAR_WRITE_ROLES);
   if (ctx instanceof Response) return ctx;
 
   const body = createCalendarEventSchema.safeParse(await req.json());
@@ -33,6 +28,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
+  const startAt = new Date(body.data.startAt);
   const created = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
       .insert(complianceCalendarEvent)
@@ -40,7 +36,9 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         title: body.data.title,
         description: body.data.description,
-        startAt: new Date(body.data.startAt),
+        startAt,
+        // [OP-504] an event entered by hand recurs on the day it starts
+        recurrenceDay: calendarAnchorDay(startAt),
         endAt: body.data.endAt ? new Date(body.data.endAt) : null,
         isAllDay: body.data.isAllDay,
         eventType: body.data.eventType,

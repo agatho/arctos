@@ -11,7 +11,7 @@
   "runNow": "Jetzt ausführen",
   "status": {
     "idle": "Bereit",
-    "running": "Laeuft",
+    "running": "Läuft",
     "error": "Fehler",
     "disabled": "Deaktiviert"
   },
@@ -43,7 +43,11 @@
       "warning": "Warnung",
       "critical": "Kritisch"
     },
-    "dismissReason": "Ablehnungsgrund"
+    "dismissReason": "Ablehnungsgrund",
+    "loadFailed": "Die Empfehlungen konnten nicht geladen werden.",
+    "emptyTitle": "Keine offenen Empfehlungen",
+    "emptyDescription": "Sobald ein GRC-Agent einen Handlungsbedarf erkennt, erscheint seine Empfehlung hier, und Sie können sie annehmen oder ablehnen.",
+    "updateFailed": "Die Empfehlung konnte nicht aktualisiert werden."
   },
   "log": {
     "title": "Ausführungsprotokoll",
@@ -52,6 +56,8 @@
     "duration": "Dauer",
     "tokensUsed": "AI-Token verwendet",
     "observedData": "Beobachtete Daten",
-    "evaluation": "Bewertung"
-  }
+    "evaluation": "Bewertung",
+    "runCount": "{count, plural, one {# Lauf} other {# Läufe}}"
+  },
+  "runFailed": "Der Lauf ist fehlgeschlagen."
 }

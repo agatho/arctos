@@ -101,8 +101,8 @@ export type UpdateDashboardLayoutInput = z.infer<
 
 // -- Branding response (API output) --
 export const brandingResponseSchema = z.object({
-  id: z.string().uuid().optional(),
-  orgId: z.string().uuid(),
+  id: z.string().guid().optional(),
+  orgId: z.string().guid(),
   primaryColor: hexColorSchema,
   secondaryColor: hexColorSchema,
   accentColor: hexColorSchema,

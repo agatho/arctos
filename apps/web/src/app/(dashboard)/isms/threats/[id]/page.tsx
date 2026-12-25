@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   ArrowLeft,
   Zap,
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface Threat {
   id: string;
@@ -44,6 +46,7 @@ interface RiskScenario {
 export default function ThreatDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <ThreatDetailInner />
     </ModuleGate>
   );
@@ -57,11 +60,11 @@ function ThreatDetailInner() {
 
   const [activeTab, setActiveTab] = useState("overview");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Bedrohung und verknüpfte
-  // Szenarien wurden immer gemeinsam geladen, daher eine Abfrage mit einem
-  // Ergebnisobjekt; die Ausweichpfade sind unverändert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The threat and its linked scenarios were
+  // always loaded together, hence one query with one result object; the
+  // fallback paths are unchanged.
   const { data, isPending: loading } = useQuery<{
     threat: Threat | null;
     scenarios: RiskScenario[];
@@ -158,7 +161,7 @@ function ThreatDetailInner() {
             )}
             {threat.threatCategory && (
               <Badge variant="outline" className="text-xs">
-                {threat.threatCategory}
+                {enumLabel(t, "threatCategories", threat.threatCategory)}
               </Badge>
             )}
             {threat.isSystem && (
@@ -224,7 +227,11 @@ function ThreatDetailInner() {
                       </dt>
                       <dd className="mt-0.5">
                         <Badge variant="outline" className="text-xs">
-                          {threat.threatCategory}
+                          {enumLabel(
+                            t,
+                            "threatCategories",
+                            threat.threatCategory,
+                          )}
                         </Badge>
                       </dd>
                     </div>

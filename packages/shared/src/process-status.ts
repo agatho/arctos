@@ -25,12 +25,16 @@ export const PROCESS_STATUS_TRANSITIONS: Record<
 // Role-based Transition Permissions
 // ──────────────────────────────────────────────────────────────
 
-export const PROCESS_TRANSITION_ROLES: Record<string, string[]> = {
+// [OP-523] Approving, rejecting and sending back belong to the second line
+// (and admin). The auditor is the third line: it gives independent assurance
+// on the process later and must not have approved it itself, so it holds
+// none of these transitions.
+const PROCESS_TRANSITION_ROLES: Record<string, string[]> = {
   "draft->in_review": ["process_owner", "admin"],
-  "in_review->approved": ["auditor", "admin"],
-  "in_review->draft": ["auditor", "admin"], // rejection
+  "in_review->approved": ["admin", "risk_manager", "compliance_officer"],
+  "in_review->draft": ["admin", "risk_manager", "compliance_officer"], // rejection
   "approved->published": ["admin"],
-  "approved->in_review": ["auditor", "admin"], // send back
+  "approved->in_review": ["admin", "risk_manager", "compliance_officer"], // send back
   "published->archived": ["admin"],
   "published->in_review": ["process_owner", "admin"], // B2.4: re-approval of working copy
 };
@@ -72,9 +76,12 @@ export function validateStatusTransition(
     };
   }
 
-  // Special case: reviewer can approve/reject even without explicit role
+  // Special case: reviewer can approve/reject even without explicit role.
+  // [OP-523] Not in the auditor role: naming an auditor as reviewer does not
+  // make the third line an approver.
   if (
     isReviewer &&
+    userRole !== "auditor" &&
     (transitionKey === "in_review->approved" ||
       transitionKey === "in_review->draft")
   ) {

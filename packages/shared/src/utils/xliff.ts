@@ -3,13 +3,13 @@
  * Standard format for Translation Memory tools (SDL Trados, memoQ)
  */
 
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-18] `sanitizeTranslation()` escaped
-// früher HTML-Entities und wurde damit auf JEDE gespeicherte Übersetzung
-// angewendet — auch auf die aus der Anwendung selbst, wo es die Fachtexte
-// verfälschte ("> 10.000 EUR" wurde zu "&gt; 10.000 EUR"). Das Escaping
-// heisst jetzt, was es ist, und wird nur noch hier verwendet: für Text aus
-// einer EXTERNEN Übersetzungsdatei. Das Verhalten dieses Importpfads
-// ändert sich dadurch nicht.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-18] `sanitizeTranslation()` used to
+// escape HTML entities and was thereby applied to EVERY stored translation —
+// including those from the application itself, where it corrupted the
+// domain texts ("> 10.000 EUR" became "&gt; 10.000 EUR"). The escaping is now
+// called what it is and is only used here: for text from an EXTERNAL
+// translation file. The behaviour of this import path does not change as a
+// result.
 import { escapeHtmlEntities } from "./language-resolver";
 
 // ── Types ────────────────────────────────────────────────────────
@@ -39,17 +39,17 @@ export interface XliffImportResult {
 
 // ── Export ────────────────────────────────────────────────────────
 
-// [OP-065] Zwei Helfer statt dreissig Indexzugriffe.
+// [OP-065] Two helpers instead of thirty index accesses.
 //
-// `group1` liefert die erste Fanggruppe eines GEGLÜCKTEN Treffers. Dass sie
-// vorhanden ist, folgt aus dem jeweiligen Muster (`([^"]+)`, `(\w+)` — alle
-// verlangen mindestens ein Zeichen), aber der Compiler kann das nicht sehen;
-// er kennt nur `string | undefined`. Der Ersatzwert "" ist derselbe leere
-// Inhalt, den die Weiterverarbeitung ohnehin für ein leeres Feld annimmt —
-// und er steht an EINER Stelle statt an dreissig.
+// `group1` returns the first capture group of a SUCCESSFUL match. That it is
+// present follows from the respective pattern (`([^"]+)`, `(\w+)` — all
+// require at least one character), but the compiler cannot see that; it only
+// knows `string | undefined`. The fallback "" is the same empty content that
+// downstream processing assumes for an empty field anyway — and it sits in
+// ONE place instead of thirty.
 //
-// `column` tut dasselbe für eine CSV-Zeile, deren Spaltenzahl direkt darüber
-// geprüft wird.
+// `column` does the same for a CSV line whose column count is checked
+// directly above.
 function group1(m: RegExpMatchArray | RegExpExecArray): string {
   return m[1] ?? "";
 }
@@ -109,21 +109,21 @@ export function parseXliff(xml: string): XliffDocument {
 
   // Extract units
   //
-  // [ARCTOS-FULL-2026-08-31 · CodeQL js/polynomial-redos] Hier stand
-  // `/<unit id="([^"]+)">([\s\S]*?)<\/unit>/g` in einer `exec`-Schleife. Das
-  // faule `[\s\S]*?` ist billig, solange es fündig wird — aber JEDER Öffner
-  // ohne folgendes `</unit>` lässt es bis ans Ende der Zeichenkette laufen.
-  // Bei n Öffnern ohne Schliesser sind das n²/2 Schritte: eine hochgeladene
-  // Datei mit 60 000 `<unit id="a">` und keinem `</unit>` blockierte die
-  // Event-Loop des ganzen Node-Prozesses für Sekunden (der Importpfad
-  // POST /api/v1/translations/import nimmt bis 50 MB entgegen).
+  // [ARCTOS-FULL-2026-08-31 · CodeQL js/polynomial-redos] This used to be
+  // `/<unit id="([^"]+)">([\s\S]*?)<\/unit>/g` in an `exec` loop. The lazy
+  // `[\s\S]*?` is cheap as long as it finds something — but EVERY opener
+  // without a following `</unit>` makes it run to the end of the string.
+  // With n openers without closers that is n²/2 steps: an uploaded file with
+  // 60 000 `<unit id="a">` and no `</unit>` blocked the event loop of the
+  // whole Node process for seconds (the import path
+  // POST /api/v1/translations/import accepts up to 50 MB).
   //
-  // Stattdessen segmentierend: das nächste `</unit>` per `indexOf` suchen,
-  // das Stück davor nehmen und den Öffner NUR darin suchen. Öffner ohne
-  // Schliesser kosten dadurch nichts. Die ausgewählten Paare sind dieselben
-  // wie bisher: im Segment liegt kein weiteres `</unit>`, also ist der
-  // gefundene Schliesser genau der, den die alte Suche ab dem Öffner
-  // gefunden hätte — und `<unit>` verschachtelt sich in XLIFF nicht.
+  // Segmenting instead: find the next `</unit>` via `indexOf`, take the piece
+  // before it and search for the opener ONLY within it. Openers without
+  // closers thereby cost nothing. The selected pairs are the same as before:
+  // there is no further `</unit>` in the segment, so the closer found is
+  // exactly the one the old search would have found from the opener — and
+  // `<unit>` does not nest in XLIFF.
   const CLOSING_TAG = "</unit>";
   const unitRegex = /<unit id="([^"]+)">([\s\S]*)$/;
   const units: XliffTranslationUnit[] = [];
@@ -153,14 +153,13 @@ export function parseXliff(xml: string): XliffDocument {
 
     // Extract source and target
     //
-    // [ARCTOS-FULL-2026-08-31 · CodeQL js/polynomial-redos] Hier stand
-    // `[^>]*` für den Attributbereich. Das schliesst `<` NICHT aus, also ist
-    // jedes `<source`-Fragment ohne `>` eine gültige Startposition, deren
-    // `[^>]*` bis ans Ende des Rumpfes läuft — quadratisch in der Zahl der
-    // Fragmente. `[^<>]*` beendet jede solche Startposition sofort. Das
-    // Verhalten bleibt gleich: ein wörtliches `<` im Attributbereich ist
-    // kein wohlgeformtes XML, und `escapeXml()` in dieser Datei erzeugt dort
-    // nie eines.
+    // [ARCTOS-FULL-2026-08-31 · CodeQL js/polynomial-redos] This used to be
+    // `[^>]*` for the attribute area. That does NOT exclude `<`, so every
+    // `<source` fragment without `>` is a valid start position whose `[^>]*`
+    // runs to the end of the body — quadratic in the number of fragments.
+    // `[^<>]*` ends every such start position immediately. The behaviour
+    // stays the same: a literal `<` in the attribute area is not well-formed
+    // XML, and `escapeXml()` in this file never produces one there.
     const sourceMatch = unitContent.match(/<source[^<>]*>([^<]*)<\/source>/);
     const targetMatch = unitContent.match(/<target[^<>]*>([^<]*)<\/target>/);
 
@@ -223,8 +222,8 @@ export function parseCsv(csv: string): {
     throw new Error("Invalid CSV: requires header and at least one data row");
   }
 
-  // `lines.length < 2` ist direkt darüber geprüft; `?? ""` schreibt das für
-  // den Compiler auf, ohne einen erreichbaren Zweig hinzuzufügen.
+  // `lines.length < 2` is checked directly above; `?? ""` spells that out for
+  // the compiler without adding a reachable branch.
   const header = lines[0] ?? "";
   // Extract languages from header: source_de,target_en
   const sourceMatch = header.match(/source_(\w+)/);
@@ -269,15 +268,14 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-// [ARCTOS-FULL-2026-08-31 · CodeQL js/double-escaping] Hier stand eine Kette
-// von fünf `replace()`, die `&amp;` ZUERST entschlüsselte — und war damit
-// nicht die Umkehrung von `escapeXml()`, das `&` korrekt zuerst
-// verschlüsselt. Folge: `&amp;lt;` wurde zweimal entschlüsselt und zu `<`.
-// Ein wörtliches `&lt;` in einem Fachtext (so gespeichert, so exportiert)
-// kam beim Import als `<` zurück — der Text änderte sich, und der
-// Rundlauf Export→Import war nicht verlustfrei. Jetzt eine einzige
-// Entschlüsselungsrunde über eine Nachschlagetabelle, dieselbe Form wie in
-// `apps/web/src/lib/pdf.ts`.
+// [ARCTOS-FULL-2026-08-31 · CodeQL js/double-escaping] This used to be a
+// chain of five `replace()` calls that decoded `&amp;` FIRST — and was thus
+// not the inverse of `escapeXml()`, which correctly encodes `&` first.
+// Consequence: `&amp;lt;` was decoded twice and became `<`. A literal `&lt;`
+// in a domain text (stored that way, exported that way) came back on import
+// as `<` — the text changed, and the export→import round trip was not
+// lossless. Now a single decoding pass via a lookup table, the same form as
+// in `apps/web/src/lib/pdf.ts`.
 const XML_ENTITY_MAP: Record<string, string> = {
   "&lt;": "<",
   "&gt;": ">",

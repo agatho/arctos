@@ -1,7 +1,7 @@
 // POST   /api/v1/programmes/journeys/[id]/steps/[stepId]/evidence
 // DELETE /api/v1/programmes/journeys/[id]/steps/[stepId]/evidence?index=N
 //
-// Evidence-Links eines Schritts verwalten (Append-Only mit Index-basiertem Remove).
+// Manage the evidence links of a step (append-only with index-based remove).
 
 import {
   db,

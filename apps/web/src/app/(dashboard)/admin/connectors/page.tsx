@@ -27,20 +27,20 @@ import { useTranslations } from "next-intl";
 import { useDateFormat } from "@/lib/format-date";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch —
- * und ein Fall der Sorte, die Welle 5a beschrieben hat: `timeAgo` baute
- * „vor 3 Std." und „vor 2 Tagen" von Hand nach, obwohl
- * `common.dashboard.timeAgo.*` seit jeher in BEIDEN Sprachen im Katalog
- * steht — mit korrekten ICU-Mehrzahlformen. Die Uebersetzung war da, die
- * Seite hat sie ignoriert und daneben eine deutsche Zweitfassung gefuehrt.
- * Auch „Nie" stand schon als `common.users.never`.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German —
+ * and a case of the kind that Wave 5a described: `timeAgo` rebuilt
+ * "3 hrs ago" and "2 days ago" by hand, although
+ * `common.dashboard.timeAgo.*` has always been in the catalogue in BOTH
+ * languages — with correct ICU plural forms. The translation was there, the
+ * page ignored it and maintained a second German version next to it.
+ * "Never", too, already existed as `common.users.never`.
  *
- * Die Kategoriebezeichnungen kommen als englische Bezeichner AUS DER
- * SCHNITTSTELLE (`ct.category`). Die neun bekannten werden gegen den Katalog
- * aufgeloest, unbekannte unveraendert durchgereicht.
+ * The category labels come as English identifiers FROM THE
+ * API (`ct.category`). The nine known ones are resolved against the catalogue,
+ * unknown ones are passed through unchanged.
  */
 
-/** Die Uebersetzungsfunktion, wie sie `timeAgo` braucht. */
+/** The translation function as `timeAgo` needs it. */
 type Translate = (
   key: string,
   values?: Record<string, string | number>,
@@ -105,7 +105,7 @@ const CATEGORY_COLORS: Record<CategoryKey, string> = {
   Messaging: "bg-indigo-100 text-indigo-800",
 };
 
-/** Katalogtaugliche Schluessel fuer die Kategorienamen aus der Schnittstelle. */
+/** Catalogue-safe keys for the category names from the API. */
 const CATEGORY_SLUG: Record<CategoryKey, string> = {
   ERP: "erp",
   HCM: "hcm",
@@ -150,12 +150,12 @@ export default function ConnectorManagementPage() {
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
   const { formatDateTime, formatNumber } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Typen und Instanzen wurden
-  // immer zusammen geholt und zusammen verwendet — daher EINE Abfrage. Ein
-  // Netzfehler landet wie vorher als Fehlertext auf der Seite; die Antwort-
-  // koerper werden wie vorher ohne `ok`-Pruefung gelesen.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). Types and instances were always
+  // fetched together and used together — hence ONE query. A
+  // network error ends up as error text on the page, as before; the response
+  // bodies are read without an `ok` check, as before.
   const {
     data,
     isPending: loading,

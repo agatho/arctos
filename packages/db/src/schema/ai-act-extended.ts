@@ -1,8 +1,8 @@
 // EU AI Act -- Extended Tables (ADR-014 Phase 3)
 //
-// Erweitert ai-act.ts um Authority-Kommunikation, Corrective-Actions,
-// GPAI-Modelle, Incidents, Penalties, Prohibited-Screening und QMS.
-// Migration-Quellen: drizzle/0085_ai_act_complete.sql + _full_compliance.sql
+// Extends ai-act.ts with authority communication, corrective actions,
+// GPAI models, incidents, penalties, prohibited-practice screening and QMS.
+// Migration sources: drizzle/0085_ai_act_complete.sql + _full_compliance.sql
 
 import {
   pgTable,
@@ -230,8 +230,8 @@ export const aiPenalty = pgTable("ai_penalty", {
   paidAt: timestamp("paid_at", { withTimezone: true }),
   description: text("description"),
   violationDescription: text("violation_description"),
-  // DB-Default: CURRENT_DATE. Drizzle-Migrations koennen das nicht
-  // auto-emitten, setzen wir im Code beim Insert.
+  // DB default: CURRENT_DATE. Drizzle migrations cannot auto-emit that,
+  // so we set it in code on insert.
   imposedAt: date("imposed_at").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
@@ -279,8 +279,8 @@ export const aiProhibitedScreening = pgTable("ai_prohibited_screening", {
   realTimeBiometricPublic: boolean("real_time_biometric_public")
     .default(false)
     .notNull(),
-  // DB-Spalte ist GENERATED ALWAYS AS (OR der 8 Booleans) STORED. Drizzle
-  // kann sie nicht schreiben -- beim INSERT weglassen, beim SELECT lesen.
+  // The DB column is GENERATED ALWAYS AS (OR of the 8 booleans) STORED.
+  // Drizzle cannot write it -- omit it on INSERT, read it on SELECT.
   hasProhibitedPractice: boolean("has_prohibited_practice"),
   justification: text("justification"),
   exceptionApplied: boolean("exception_applied").default(false),
@@ -332,6 +332,12 @@ export const aiProviderQms = pgTable("ai_provider_qms", {
     .default(false)
     .notNull(),
   thirdPartyManagementProcedure: boolean("third_party_management_procedure")
+    .default(false)
+    .notNull(),
+  // [OP-538] Migration 0541: conformity assessment (Art. 43) and
+  // post-market monitoring (Art. 72), recorded by the QMS form.
+  conformityProcedure: boolean("conformity_procedure").default(false).notNull(),
+  postMarketProcedure: boolean("post_market_procedure")
     .default(false)
     .notNull(),
   overallMaturity: integer("overall_maturity").default(0),

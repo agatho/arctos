@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -48,21 +49,18 @@ interface QueueItem {
 
 // ── Constants ────────────────────────────────────────────────────
 
-const ENTITY_TYPE_LABELS: Record<string, string> = {
-  risk: "Risk",
-  control: "Control",
-  process: "Process",
-  document: "Document",
-  finding: "Finding",
-  incident: "Incident",
-};
-
-const STATUS_OPTIONS = [
-  { value: "missing", label: "Missing translations" },
-  { value: "draft", label: "Draft (needs review)" },
-  { value: "outdated", label: "Outdated" },
-  { value: "verified", label: "Verified" },
+// [OP-496] Labels come from `translations.entityTypes` and
+// `translations.queueStatus`.
+const ENTITY_TYPES = [
+  "risk",
+  "control",
+  "process",
+  "document",
+  "finding",
+  "incident",
 ];
+
+const STATUS_OPTIONS = ["missing", "draft", "outdated", "verified"];
 
 // ── Component ────────────────────────────────────────────────────
 
@@ -85,11 +83,11 @@ export default function TranslationQueuePage() {
     searchParams.get("status") ?? "missing",
   );
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Seite und alle drei Filter gehen
-  // in die Anfrage und stehen deshalb im Schluessel. Eine nicht-ok-Antwort
-  // liefert eine leere Seite.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Page and all three filters go into the
+  // request and are therefore part of the key. A non-ok response
+  // yields an empty page.
   const {
     data,
     isPending: loading,
@@ -192,9 +190,9 @@ export default function TranslationQueuePage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">{t("allEntityTypes")}</SelectItem>
-                  {Object.entries(ENTITY_TYPE_LABELS).map(([key, label]) => (
+                  {ENTITY_TYPES.map((key) => (
                     <SelectItem key={key} value={key}>
-                      {label}
+                      {enumLabel(t, "entityTypes", key)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -207,12 +205,12 @@ export default function TranslationQueuePage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">English</SelectItem>
-                  <SelectItem value="fr">Francais</SelectItem>
+                  <SelectItem value="fr">Français</SelectItem>
                   <SelectItem value="nl">Nederlands</SelectItem>
                   <SelectItem value="it">Italiano</SelectItem>
-                  <SelectItem value="es">Espanol</SelectItem>
+                  <SelectItem value="es">Español</SelectItem>
                   <SelectItem value="pl">Polski</SelectItem>
-                  <SelectItem value="cs">Cestina</SelectItem>
+                  <SelectItem value="cs">Čeština</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -223,8 +221,8 @@ export default function TranslationQueuePage() {
                 </SelectTrigger>
                 <SelectContent>
                   {STATUS_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
+                    <SelectItem key={opt} value={opt}>
+                      {enumLabel(t, "queueStatus", opt)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -270,7 +268,7 @@ export default function TranslationQueuePage() {
                   <TableRow key={`${item.entityType}-${item.entityId}`}>
                     <TableCell>
                       <Badge variant="outline">
-                        {ENTITY_TYPE_LABELS[item.entityType] ?? item.entityType}
+                        {enumLabel(t, "entityTypes", item.entityType)}
                       </Badge>
                     </TableCell>
                     <TableCell className="max-w-xs truncate font-medium">

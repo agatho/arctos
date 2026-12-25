@@ -63,6 +63,12 @@ export const processRopaReviewReminders = withCronInstrumentation(
             channel: "both" as const,
             templateKey: "ropa_review_reminder",
             templateData: {
+              bodyKey: "ropa_review_upcoming",
+              bodyParams: {
+                ropaTitle: entry.title,
+                days: daysUntilReview,
+                reviewDate: reviewDate ?? "",
+              },
               ropaTitle: entry.title,
               reviewDate,
               daysUntilReview,

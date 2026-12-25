@@ -1,27 +1,27 @@
 /// <reference lib="dom" />
 
 /**
- * Das Menü zum Typwechsel.
+ * The menu for changing the type.
  *
- * **Warum nicht `features/popup-menu` von `diagram-js`.** Der Rahmen ist
- * vorhanden und funktioniert, aber er rendert über die mitgelieferte
- * Preact-Schicht (`diagram-js/lib/ui`). Damit hinge die Zugänglichkeit dieses
- * Menüs — Rolle, Fokusfalle, `aria-activedescendant`, Rückweg des Fokus — an
- * fremdem Markup, das diese Schicht weder prüfen noch ändern kann; und `preact`
- * ist keine deklarierte Abhängigkeit von `@grc/bpmn`. Ein Menü sind 120 Zeilen
- * DOM. Die Zugänglichkeit dafür aus der Hand zu geben, wäre der schlechtere
- * Tausch.
+ * **Why not `features/popup-menu` from `diagram-js`.** The framework is
+ * present and works, but it renders via the bundled Preact layer
+ * (`diagram-js/lib/ui`). The accessibility of this menu — role, focus trap,
+ * `aria-activedescendant`, the return path of the focus — would then depend
+ * on foreign markup that this layer can neither check nor change; and
+ * `preact` is not a declared dependency of `@grc/bpmn`. A menu is 120 lines
+ * of DOM. Handing over the accessibility for that would be the worse trade.
  *
- * Aufbau nach der ARIA-Autorenpraxis für Menüs: `role="menu"` mit
- * `role="menuitem"`-Knöpfen, roving tabindex, `Escape` schließt und gibt den
- * Fokus **an das Element zurück**, von dem aus geöffnet wurde. Der Rückweg des
- * Fokus ist der Teil, den nachgerüstete Menüs regelmäßig vergessen und der
- * einen Tastaturnutzer sonst am Seitenanfang absetzt.
+ * Structure following the ARIA authoring practices for menus: `role="menu"`
+ * with `role="menuitem"` buttons, roving tabindex, `Escape` closes and
+ * returns the focus **to the element** from which it was opened. The return
+ * path of the focus is the part that retrofitted menus regularly forget and
+ * that otherwise drops a keyboard user at the top of the page.
  */
 
 import { replaceOptionsFor } from "./catalog";
 import { focusDiagram, RovingFocus } from "./dom";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText } from "../i18n/text";
 import type { EditorAnnouncer } from "./announce";
 import type {
   BpmnShape,
@@ -49,9 +49,11 @@ export class ReplaceMenu {
     "rules",
     "selection",
     "editorAnnouncer",
+    "injector",
   ];
 
   private open_: OpenMenu | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -60,7 +62,9 @@ export class ReplaceMenu {
     private readonly rules: RulesLike,
     private readonly selection: SelectionLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
   ) {
+    this.text = textFrom(injector);
     eventBus.on(
       ["diagram.clear", "diagram.destroy", "canvas.viewbox.changed"],
       () => {
@@ -73,14 +77,14 @@ export class ReplaceMenu {
     return this.open_ !== null;
   }
 
-  /** Das Menü im DOM — für Tests und für `axe`. */
+  /** The menu in the DOM — for tests and for `axe`. */
   element(): HTMLElement | null {
     return this.open_?.node ?? null;
   }
 
-  /** Die Ziele, die die Regeln für dieses Element zulassen. */
+  /** The targets the rules allow for this element. */
   optionsFor(element: BpmnShape): ReplaceOption[] {
-    return replaceOptionsFor(element).filter((option) =>
+    return replaceOptionsFor(element, this.text).filter((option) =>
       Boolean(
         this.rules.allowed("shape.replace", {
           element,
@@ -92,17 +96,19 @@ export class ReplaceMenu {
   }
 
   /**
-   * Öffnet das Menü neben dem Element.
+   * Opens the menu next to the element.
    *
-   * Gibt `false` zurück, wenn es nichts anzubieten gibt — und sagt das an,
-   * statt ein leeres Menü zu zeigen.
+   * Returns `false` if there is nothing to offer — and announces that,
+   * instead of showing an empty menu.
    */
   openFor(element: BpmnShape): boolean {
     this.close(false);
     const options = this.optionsFor(element);
     if (options.length === 0) {
       this.announcer.reject(
-        `Für ${describe(element)} gibt es keinen zulässigen Typwechsel.`,
+        this.text.t("editor.replace.noOptions", {
+          element: describe(element, this.text),
+        }),
       );
       return false;
     }
@@ -111,7 +117,12 @@ export class ReplaceMenu {
     const node = document.createElement("div");
     node.className = "arctos-bpmn-replace-menu";
     node.setAttribute("role", "menu");
-    node.setAttribute("aria-label", `Typ wechseln für ${describe(element)}`);
+    node.setAttribute(
+      "aria-label",
+      this.text.t("editor.replace.menuLabel", {
+        element: describe(element, this.text),
+      }),
+    );
     node.style.position = "absolute";
     node.style.zIndex = "120";
 
@@ -120,13 +131,13 @@ export class ReplaceMenu {
     node.style.left = `${String((element.x + element.width - viewbox.x) * scale)}px`;
     node.style.top = `${String((element.y - viewbox.y) * scale)}px`;
 
-    // [ARCTOS-FULL-2026-08-31 · S12-15] Kein `innerHTML`. Die Zeichenketten
-    // waren hier escaped, der Befund also kein Loch — aber die repoweite
-    // Invariante in apps/web/src/__tests__/security/frontend-invariants.test.ts
-    // verbietet das Muster, und zwar zu Recht: eine heute escapte Vorlage ist
-    // eine Zeile Refactoring von einer unescapten entfernt. Der Aufbau über
-    // createElement/textContent macht die Fehlerklasse unmöglich statt sie zu
-    // vermeiden.
+    // [ARCTOS-FULL-2026-08-31 · S12-15] No `innerHTML`. The strings were
+    // escaped here, so the finding was not a hole — but the repo-wide
+    // invariant in apps/web/src/__tests__/security/frontend-invariants.test.ts
+    // forbids the pattern, and rightly so: a template that is escaped today
+    // is one line of refactoring away from an unescaped one. Building via
+    // createElement/textContent makes the class of error impossible instead
+    // of avoiding it.
     for (const option of options) {
       const entry = document.createElement("button");
       entry.type = "button";
@@ -168,12 +179,15 @@ export class ReplaceMenu {
     };
     roving.focusFirst();
     this.announcer.announce(
-      `Typ wechseln für ${describe(element)}. ${String(options.length)} Möglichkeiten. Pfeiltasten wählen, Escape schließt.`,
+      this.text.t("editor.replace.opened", {
+        element: describe(element, this.text),
+        n: options.length,
+      }),
     );
     return true;
   }
 
-  /** Führt den Wechsel aus. */
+  /** Performs the change. */
   apply(element: BpmnShape, option: ReplaceOption): BpmnShape | null {
     this.close(false);
     const newData: Record<string, unknown> = {
@@ -191,19 +205,25 @@ export class ReplaceMenu {
       })
     ) {
       this.announcer.reject(
-        `Der Wechsel zu ${option.label} ist für ${describe(element)} nicht zulässig.`,
+        this.text.t("editor.replace.notAllowed", {
+          option: option.label,
+          element: describe(element, this.text),
+        }),
       );
       return null;
     }
     const replaced = this.modeling.replaceShape(element, newData);
     this.selection.select(replaced);
     this.announcer.announce(
-      `Typ gewechselt zu ${option.label}. Die Kennung ${replaced.id} bleibt erhalten.`,
+      this.text.t("editor.replace.done", {
+        option: option.label,
+        id: replaced.id,
+      }),
     );
     return replaced;
   }
 
-  /** Schließt das Menü; `restoreFocus` gibt den Fokus an den Ausgangspunkt zurück. */
+  /** Closes the menu; `restoreFocus` returns the focus to the starting point. */
   close(restoreFocus: boolean): void {
     const open = this.open_;
     if (!open) return;
@@ -216,7 +236,7 @@ export class ReplaceMenu {
       } else {
         focusDiagram(this.canvas.getContainer());
       }
-      this.announcer.announce("Typwechsel abgebrochen.");
+      this.announcer.announce(this.text.t("editor.replace.cancelled"));
     }
   }
 }

@@ -1,7 +1,7 @@
-// DPMS Breach State-Machine + GDPR Art. 33/34 72h-Timer
+// DPMS breach state machine + GDPR Art. 33/34 72h timer
 //
-// Referenz: docs/assessment-plans/03-dpms-assessment-plan.md §3.5
-// DB-Enum `breach_status`: detected | assessing | notifying_dpa | notifying_individuals | remediation | closed
+// Reference: docs/assessment-plans/03-dpms-assessment-plan.md §3.5
+// DB enum `breach_status`: detected | assessing | notifying_dpa | notifying_individuals | remediation | closed
 
 import type { BreachStatus } from "../types/dpms";
 export type { BreachStatus };
@@ -18,7 +18,10 @@ export const BREACH_ALLOWED_TRANSITIONS: Record<BreachStatus, BreachStatus[]> =
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
@@ -37,15 +40,17 @@ export interface BreachSnapshot {
   estimatedRecordsAffected: number | null;
   containmentMeasures: string | null;
   remediationMeasures: string | null;
+  /** [OP-523] Written reason for closing straight from the assessment. */
+  closureReason?: string | null;
 }
 
-/** G9: Detected -> Assessing -- Basis-Info erfasst */
+/** G9: Detected -> Assessing -- basic info recorded */
 export function validateBreachGate9Assess(snapshot: BreachSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
   if (!snapshot.title || snapshot.title.trim().length === 0) {
     blockers.push({
       code: "missing_title",
-      message: "Breach-Titel erforderlich.",
+      message: "A breach title is required.",
       gate: "G9",
       severity: "error",
     });
@@ -53,7 +58,7 @@ export function validateBreachGate9Assess(snapshot: BreachSnapshot): Blocker[] {
   if (!snapshot.detectedAt) {
     blockers.push({
       code: "missing_detected_at",
-      message: "detectedAt muss gesetzt sein -- startet den 72h-Timer.",
+      message: "detectedAt must be set -- it starts the 72h timer.",
       gate: "G9",
       severity: "error",
     });
@@ -61,7 +66,7 @@ export function validateBreachGate9Assess(snapshot: BreachSnapshot): Blocker[] {
   if (!snapshot.description || snapshot.description.trim().length < 50) {
     blockers.push({
       code: "description_too_short",
-      message: "Description muss mindestens 50 Zeichen umfassen.",
+      message: "The description must be at least 50 characters long.",
       gate: "G9",
       severity: "error",
     });
@@ -69,7 +74,7 @@ export function validateBreachGate9Assess(snapshot: BreachSnapshot): Blocker[] {
   return blockers;
 }
 
-/** G10: Assessing -> Notifying-DPA -- Art. 33 erforderliche Infos */
+/** G10: Assessing -> Notifying-DPA -- information required by Art. 33 */
 export function validateBreachGate10NotifyDpa(
   snapshot: BreachSnapshot,
 ): Blocker[] {
@@ -81,7 +86,7 @@ export function validateBreachGate10NotifyDpa(
   ) {
     blockers.push({
       code: "missing_data_categories",
-      message: "Art. 33(3)(a): Datenkategorien muessen benannt sein.",
+      message: "Art. 33(3)(a): the data categories must be named.",
       gate: "G10",
       severity: "error",
     });
@@ -93,7 +98,7 @@ export function validateBreachGate10NotifyDpa(
     blockers.push({
       code: "missing_records_count",
       message:
-        "Art. 33(3)(a): Anzahl betroffener Datensaetze (Schaetzung) erforderlich.",
+        "Art. 33(3)(a): the (estimated) number of affected records is required.",
       gate: "G10",
       severity: "error",
     });
@@ -104,20 +109,21 @@ export function validateBreachGate10NotifyDpa(
   ) {
     blockers.push({
       code: "missing_containment",
-      message: "Art. 33(3)(d): Containment-Measures muessen dokumentiert sein.",
+      message: "Art. 33(3)(d): containment measures must be documented.",
       gate: "G10",
       severity: "error",
     });
   }
 
-  // 72h-Check: wenn detected > 72h und nicht notified -> harte Warnung
+  // 72h check: if detected > 72h ago and not notified -> hard warning
   if (snapshot.detectedAt) {
     const detectedMs = new Date(snapshot.detectedAt).getTime();
     const hoursSince = (Date.now() - detectedMs) / (1000 * 60 * 60);
     if (hoursSince > 72) {
       blockers.push({
         code: "72h_deadline_exceeded",
-        message: `Breach wurde vor ${Math.floor(hoursSince)}h detected. Art. 33(1) 72h-Frist ueberschritten -- Meldung muss Verzoegerungs-Gruende nennen.`,
+        message: `Breach detected ${Math.floor(hoursSince)}h ago. The Art. 33(1) 72h deadline is exceeded -- the notification must give the reasons for the delay.`,
+        params: { hours: Math.floor(hoursSince) },
         gate: "G10",
         severity: "warning",
       });
@@ -127,7 +133,7 @@ export function validateBreachGate10NotifyDpa(
   return blockers;
 }
 
-/** G11: Notifying-DPA -> Notifying-Individuals -- Art. 34 Schwellenwert-Check */
+/** G11: Notifying-DPA -> Notifying-Individuals -- Art. 34 threshold check */
 export function validateBreachGate11NotifyIndividuals(
   snapshot: BreachSnapshot,
 ): Blocker[] {
@@ -137,19 +143,19 @@ export function validateBreachGate11NotifyIndividuals(
     blockers.push({
       code: "dpa_not_notified",
       message:
-        "DPA-Meldung muss vor Individuen-Meldung erfolgen (guter Praxis).",
+        "The DPA should be notified before the data subjects (good practice).",
       gate: "G11",
       severity: "warning",
     });
   }
 
-  // Art. 34(1): "high risk" -> required. Schwellwert via severity-Proxy.
+  // Art. 34(1): "high risk" -> required. Threshold via severity proxy.
   if (snapshot.severity === "high" || snapshot.severity === "critical") {
     if (!snapshot.isIndividualNotificationRequired) {
       blockers.push({
         code: "high_severity_requires_individual_notification",
         message:
-          "High/Critical-Severity impliziert hohes Risiko -- Art. 34(1) Individual-Notification erforderlich, sofern keine Ausnahme nach Art. 34(3).",
+          "High/critical severity implies a high risk -- Art. 34(1) notification of the data subjects is required unless an Art. 34(3) exemption applies.",
         gate: "G11",
         severity: "warning",
       });
@@ -168,7 +174,7 @@ export function validateBreachGate12Close(snapshot: BreachSnapshot): Blocker[] {
   ) {
     blockers.push({
       code: "missing_remediation",
-      message: "Remediation-Measures muessen dokumentiert sein vor Close.",
+      message: "Remediation measures must be documented before closing.",
       gate: "G12",
       severity: "error",
     });
@@ -177,7 +183,7 @@ export function validateBreachGate12Close(snapshot: BreachSnapshot): Blocker[] {
     blockers.push({
       code: "dpa_notification_required_but_missing",
       message:
-        "DPA-Notification erforderlich aber nicht erfolgt -- kann nicht geschlossen werden.",
+        "DPA notification required but not made -- the breach cannot be closed.",
       gate: "G12",
       severity: "error",
     });
@@ -185,7 +191,7 @@ export function validateBreachGate12Close(snapshot: BreachSnapshot): Blocker[] {
   return blockers;
 }
 
-// ─── 72h-Timer-Helpers (Art. 33(1)) ───────────────────────────
+// ─── 72h timer helpers (Art. 33(1)) ───────────────────────────
 
 export interface BreachDeadline {
   detectedAt: Date;
@@ -245,7 +251,8 @@ export function validateBreachTransition(
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition ${currentStatus} → ${targetStatus} nicht erlaubt.`,
+          message: `Transition ${currentStatus} → ${targetStatus} not allowed.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -268,6 +275,23 @@ export function validateBreachTransition(
   }
   if (currentStatus === "remediation" && targetStatus === "closed") {
     gateBlockers = validateBreachGate12Close(snapshot);
+  }
+  // [OP-523] Closing without notification and remediation is documented
+  // (Art. 33(5) GDPR): the reason is mandatory.
+  if (
+    currentStatus === "assessing" &&
+    targetStatus === "closed" &&
+    !snapshot.closureReason?.trim()
+  ) {
+    gateBlockers = [
+      {
+        code: "missing_closure_reason",
+        message:
+          "Art. 33(5) GDPR: closing a breach from the assessment needs a written reason.",
+        gate: "G13",
+        severity: "error",
+      },
+    ];
   }
 
   if (gateBlockers.some((b) => b.severity === "error")) {

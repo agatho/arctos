@@ -1,8 +1,8 @@
-// GET /api/v1/meta/build — Wave-23 D1 Self-Service-Diagnose-Endpoint.
+// GET /api/v1/meta/build — Wave-23 D1 self-service diagnosis endpoint.
 //
-// #WAVE23-D1: pinnt das Schema des Build-Endpoints, das Cowork-QA für
-// die D1-Diagnose (Production-Commit-SHA-Vergleich) verwendet. Wenn
-// dieser Test rot wird, ist die D1-Diagnose nicht mehr Self-Service.
+// #WAVE23-D1: pins the schema of the build endpoint that Cowork-QA uses for
+// the D1 diagnosis (production commit SHA comparison). If this test turns
+// red, the D1 diagnosis is no longer self-service.
 
 import { describe, it, expect } from "vitest";
 

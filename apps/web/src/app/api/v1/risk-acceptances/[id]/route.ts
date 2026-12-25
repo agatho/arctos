@@ -125,6 +125,7 @@ export const PATCH = withErrorHandler(async function PATCH(
     return Response.json(
       {
         error: `Only active acceptances can be updated (status: ${existing.status}). Expired/revoked records are immutable audit artefacts.`,
+        detailCode: "status_precondition",
       },
       { status: 409 },
     );

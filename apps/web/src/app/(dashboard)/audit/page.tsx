@@ -22,6 +22,7 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { AuditQuickStatsBar } from "@/components/audit/audit-quick-stats-bar";
 import { Button } from "@/components/ui/button";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 interface AuditDashboard {
   totalAudits: number;
@@ -49,6 +50,27 @@ interface AuditImpactKris {
   auditsByConclusion: Record<string, number>;
 }
 
+/** [OP-509] Severity tiles: ISO 19011 grade, its legacy synonyms, colour. */
+const SEVERITY_TILES = [
+  {
+    label: "major_nonconformity",
+    codes: ["major_nonconformity", "significant_nonconformity"],
+    color: "bg-red-500",
+  },
+  {
+    label: "minor_nonconformity",
+    codes: ["minor_nonconformity", "insignificant_nonconformity"],
+    color: "bg-orange-500",
+  },
+  {
+    label: "opportunity_for_improvement",
+    codes: ["opportunity_for_improvement", "improvement_requirement"],
+    color: "bg-yellow-500",
+  },
+  { label: "recommendation", codes: ["recommendation"], color: "bg-blue-400" },
+  { label: "observation", codes: ["observation"], color: "bg-gray-400" },
+] as const;
+
 export default function AuditPage() {
   return (
     <ModuleGate moduleKey="audit">
@@ -63,10 +85,10 @@ function AuditDashboardInner() {
   const t = useTranslations("auditMgmt");
   const { formatDateTime } = useDateFormat();
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Abrufe liefen immer
-  // zusammen und werden zusammen verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both fetches always ran
+  // together and are used together — one query, one object.
   const {
     data: pageData,
     isPending: loading,
@@ -226,31 +248,20 @@ function AuditDashboardInner() {
             </h2>
           </div>
           <div className="space-y-2">
-            <SeverityRow
-              label={t("severity.significantNonconformity")}
-              count={d?.findingsBySeverity?.significant_nonconformity ?? 0}
-              color="bg-red-500"
-            />
-            <SeverityRow
-              label={t("severity.insignificantNonconformity")}
-              count={d?.findingsBySeverity?.insignificant_nonconformity ?? 0}
-              color="bg-orange-500"
-            />
-            <SeverityRow
-              label={t("severity.improvementRequirement")}
-              count={d?.findingsBySeverity?.improvement_requirement ?? 0}
-              color="bg-yellow-500"
-            />
-            <SeverityRow
-              label={t("severity.recommendation")}
-              count={d?.findingsBySeverity?.recommendation ?? 0}
-              color="bg-blue-400"
-            />
-            <SeverityRow
-              label={t("severity.observation")}
-              count={d?.findingsBySeverity?.observation ?? 0}
-              color="bg-gray-400"
-            />
+            {/* [OP-509] ISO 19011 grades; the legacy codes count as their
+                synonym. The tiles read the legacy codes only and stayed at 0
+                for every finding recorded with the current grades. */}
+            {SEVERITY_TILES.map((tile) => (
+              <SeverityRow
+                key={tile.label}
+                label={t(`severity.${tile.label}`)}
+                count={tile.codes.reduce(
+                  (sum, code) => sum + (d?.findingsBySeverity?.[code] ?? 0),
+                  0,
+                )}
+                color={tile.color}
+              />
+            ))}
           </div>
         </div>
       </div>
@@ -261,22 +272,24 @@ function AuditDashboardInner() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-semibold text-gray-900">
-                Audit-Impact-KRIs
+                {t("impactKris.title")}
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Kennzahlen für Audit-getriebenes Risikomanagement · ISO 31000
-                6.6 · COSO ERM Principle 17
+                {t("impactKris.subtitle")}
               </p>
             </div>
             <span className="text-xs text-gray-400">
-              Stand: {formatDateTime(kris.generatedAt)}
+              {t("impactKris.asOf", { date: formatDateTime(kris.generatedAt) })}
             </span>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KriCard
-              label="Offene Feststellungen (gesamt)"
+              label={t("impactKris.openFindingsTotal")}
               value={kris.openFindingsTotal}
-              hint={`davon ${kris.openFindingsBySeverity?.significant_nonconformity ?? 0} wesentlich`}
+              hint={t("impactKris.openFindingsHint", {
+                count:
+                  kris.openFindingsBySeverity?.significant_nonconformity ?? 0,
+              })}
               severity={
                 kris.openFindingsBySeverity?.significant_nonconformity
                   ? "critical"
@@ -286,34 +299,35 @@ function AuditDashboardInner() {
               }
             />
             <KriCard
-              label="Überfällige Maßnahmen"
+              label={t("impactKris.overdueMeasures")}
               value={kris.overdueFindings}
-              hint="Plan vorhanden, Fälligkeit überschritten"
+              hint={t("impactKris.overdueMeasuresHint")}
               severity={kris.overdueFindings > 0 ? "critical" : "ok"}
             />
             <KriCard
-              label="Findings ohne Risiko-Link"
+              label={t("impactKris.unlinkedFindings")}
               value={kris.unlinkedFindings}
-              hint="Traceability-Gap — Risiko nachtragen"
+              hint={t("impactKris.unlinkedFindingsHint")}
               severity={kris.unlinkedFindings > 0 ? "warn" : "ok"}
             />
             <KriCard
-              label="Aktive Audit-Treatments"
+              label={t("impactKris.activeTreatments")}
               value={kris.auditTreatmentsOpen}
-              hint="aus Audit in Risikoregister übernommen"
+              hint={t("impactKris.activeTreatmentsHint")}
               severity="ok"
             />
           </div>
           {kris.auditsCompletedLast12Months > 0 && (
             <div className="mt-4 pt-4 border-t border-gray-100 text-xs text-gray-500">
-              <strong>{kris.auditsCompletedLast12Months}</strong> Audit
-              {kris.auditsCompletedLast12Months === 1 ? "" : "s"} in den letzten
-              12 Monaten abgeschlossen
+              {t.rich("impactKris.auditsCompleted", {
+                count: kris.auditsCompletedLast12Months,
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
               {Object.keys(kris.auditsByConclusion).length > 0 && (
                 <>
                   {" · "}
                   {Object.entries(kris.auditsByConclusion)
-                    .map(([k, v]) => `${k}: ${v}`)
+                    .map(([k, v]) => `${enumLabel(t, "conclusions", k)}: ${v}`)
                     .join(", ")}
                 </>
               )}

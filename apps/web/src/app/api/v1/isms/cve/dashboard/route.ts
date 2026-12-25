@@ -22,7 +22,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const [matchStats] = await db
     .select({
       openMatches: sql<number>`count(*) filter (where ${cveAssetMatch.status} in ('new', 'acknowledged'))::int`,
-      newMatchesLast7Days: sql<number>`count(*) filter (where ${cveAssetMatch.matchedAt} >= ${sevenDaysAgo})::int`,
+      newMatchesLast7Days: sql<number>`count(*) filter (where ${cveAssetMatch.matchedAt} >= ${sevenDaysAgo.toISOString()}::timestamptz)::int`,
       affectedAssets: sql<number>`count(distinct ${cveAssetMatch.assetId}) filter (where ${cveAssetMatch.status} in ('new', 'acknowledged'))::int`,
     })
     .from(cveAssetMatch)

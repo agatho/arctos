@@ -15,15 +15,15 @@
   },
   "chapters": {
     "risk_management": "Risikomanagement",
-    "incident_handling": "Vorfallbewaeltigung",
+    "incident_handling": "Vorfallbewältigung",
     "business_continuity": "Business Continuity",
     "supply_chain": "Lieferkettensicherheit",
     "acquisition_security": "Beschaffungssicherheit",
-    "vulnerability_mgmt": "Schwachstellenmanagement",
     "effectiveness": "Wirksamkeitsbewertung",
     "cyber_hygiene": "Cyberhygiene",
     "cryptography": "Kryptografie",
-    "access_control": "Zugangskontrolle"
+    "access_control": "Zugangskontrolle",
+    "authentication_communications": "Authentifizierung und gesicherte Kommunikation"
   },
   "timeline": "NIS2 Zeitstrahl",
   "milestones": {
@@ -33,7 +33,7 @@
   },
   "reporting": {
     "title": "NIS2 Meldepflichten (Art. 23)",
-    "subtitle": "Fruehwarnung, Vollmeldung und Abschlussbericht für Sicherheitsvorfälle",
+    "subtitle": "Frühwarnung, Vollmeldung und Abschlussbericht für Sicherheitsvorfälle",
     "total": "Gesamt",
     "overdue": "Überfällig",
     "pending": "Ausstehend",
@@ -41,10 +41,36 @@
     "reports": "Meldungen",
     "noReports": "Keine NIS2-Meldungen vorhanden",
     "art23Title": "Art. 23 Meldepflichten - Zeitliche Abfolge",
-    "earlyWarning": "Fruehwarnung",
+    "earlyWarning": "Frühwarnung",
     "fullNotification": "Vollmeldung",
     "finalReport": "Abschlussbericht",
     "month": "Monat",
-    "deadline": "Frist"
+    "deadline": "Frist",
+    "types": {
+      "early_warning": "Frühwarnung",
+      "full_notification": "Vollmeldung",
+      "intermediate_report": "Zwischenbericht",
+      "final_report": "Abschlussbericht"
+    },
+    "statuses": {
+      "draft": "Entwurf",
+      "submitted": "Eingereicht",
+      "acknowledged": "Bestätigt",
+      "rejected": "Abgelehnt"
+    }
+  },
+  "controlCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}}",
+  "requirementArticle": "Art. 21 Abs. 2 lit. {letter}",
+  "requirementNames": {
+    "21_2a": "Risikoanalyse und Sicherheitskonzepte",
+    "21_2b": "Bewältigung von Sicherheitsvorfällen",
+    "21_2c": "Business Continuity und Krisenmanagement",
+    "21_2d": "Sicherheit der Lieferkette",
+    "21_2e": "Sicherheit bei Erwerb, Entwicklung und Wartung",
+    "21_2f": "Bewertung der Wirksamkeit von Cybersicherheitsmaßnahmen",
+    "21_2g": "Cyberhygiene und Schulungen",
+    "21_2h": "Kryptografie und Verschlüsselung",
+    "21_2i": "Personalsicherheit, Zugriffskontrolle und Asset-Management",
+    "21_2j": "Multi-Faktor-Authentifizierung und gesicherte Kommunikation"
   }
 }

@@ -22,14 +22,21 @@
 // `failed` with a reason rather than `completed` with a fictional count,
 // and stale `running` rows are returned to `pending` after a lease timeout.
 
-import { db, importJob, templatePackItem } from "@grc/db";
-import { eq } from "drizzle-orm";
+import {
+  db,
+  control,
+  importJob,
+  templatePack,
+  templatePackEntries,
+} from "@grc/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import {
   claimRow,
   createRunReport,
   reclaimStaleRows,
 } from "../lib/job-runtime";
+import { withOrgContext } from "../lib/org-context";
 
 /** A job still `running` after this long belongs to a dead worker. */
 const LEASE_MINUTES = Number(process.env.IMPORT_JOB_LEASE_MINUTES ?? 30);
@@ -58,6 +65,8 @@ export const processImportJobs = withCronInstrumentation(
     const pendingJobs = await db
       .select({
         id: importJob.id,
+        orgId: importJob.orgId,
+        createdBy: importJob.createdBy,
         source: importJob.source,
         templatePackId: importJob.templatePackId,
       })
@@ -79,42 +88,38 @@ export const processImportJobs = withCronInstrumentation(
         if (!won) continue;
         claimed++;
 
-        let itemCount = 0;
-        if (job.source === "template_pack" && job.templatePackId) {
-          const items = await db
-            .select({ id: templatePackItem.id })
-            .from(templatePackItem)
-            .where(eq(templatePackItem.packId, job.templatePackId));
-          itemCount = items.length;
-        }
-
+        // [OP-404] A template pack is imported as controls: one per
+        // requirement of the pack's catalog (lib in @grc/db), linked to the
+        // catalog entry. A requirement that already has a control in the
+        // organisation is skipped, so applying a pack twice adds nothing.
+        // The catalog knows no control type: the controls start as
+        // "preventive" and carry the tag "type-to-review".
+        const outcome = await importTemplatePack(job);
         await db
           .update(importJob)
           .set({
-            status: "failed",
-            processedItems: 0,
+            status: outcome.error ? "failed" : "completed",
+            totalItems: outcome.total,
+            processedItems: outcome.created,
             failedItems: 0,
-            errorLog: [
-              {
-                item: "job",
-                error:
-                  "Import execution is not implemented in this build. " +
-                  `${itemCount} item(s) were identified but none were ` +
-                  "imported. The job is marked failed rather than completed " +
-                  "so the missing data is visible.",
-              },
-            ],
+            importedRows: outcome.created,
+            errorLog: outcome.error
+              ? [{ item: "job", error: outcome.error }]
+              : outcome.skipped > 0
+                ? [
+                    {
+                      item: "job",
+                      note: `${outcome.skipped} requirement(s) already had a control and were skipped`,
+                    },
+                  ]
+                : [],
             completedAt: new Date(),
             updatedAt: new Date(),
           })
           .where(eq(importJob.id, job.id));
-
-        report.fail(
-          `import job ${job.id}`,
-          new Error(
-            `import execution not implemented — ${itemCount} item(s) not imported`,
-          ),
-        );
+        if (outcome.error) {
+          report.fail(`import job ${job.id}`, new Error(outcome.error));
+        }
       } catch (err) {
         report.fail(`import job ${job.id}`, err);
         await db
@@ -136,3 +141,72 @@ export const processImportJobs = withCronInstrumentation(
     return report.toResult({ claimed, reclaimed });
   },
 );
+
+async function importTemplatePack(job: {
+  orgId: string;
+  createdBy: string | null;
+  source: string | null;
+  templatePackId: string | null;
+}): Promise<{
+  total: number;
+  created: number;
+  skipped: number;
+  error?: string;
+}> {
+  if (job.source !== "template_pack" || !job.templatePackId) {
+    return {
+      total: 0,
+      created: 0,
+      skipped: 0,
+      error: `Import source "${job.source}" is not processed by this job`,
+    };
+  }
+  const [pack] = await db
+    .select({ key: templatePack.key, frameworkKey: templatePack.frameworkKey })
+    .from(templatePack)
+    .where(eq(templatePack.id, job.templatePackId));
+  const entries = pack ? await templatePackEntries(db, pack.frameworkKey) : [];
+  if (entries.length === 0) {
+    return {
+      total: 0,
+      created: 0,
+      skipped: 0,
+      error: "The template pack has no content in this installation",
+    };
+  }
+
+  return withOrgContext(job.orgId, async (tx) => {
+    const existing = await tx
+      .select({ catalogEntryId: control.catalogEntryId })
+      .from(control)
+      .where(
+        and(
+          eq(control.orgId, job.orgId),
+          isNull(control.deletedAt),
+          sql`${control.catalogEntryId} IS NOT NULL`,
+        ),
+      );
+    const have = new Set(existing.map((e) => e.catalogEntryId));
+    const fresh = entries.filter((e) => !have.has(e.id));
+    for (let i = 0; i < fresh.length; i += 200) {
+      await tx.insert(control).values(
+        fresh.slice(i, i + 200).map((e) => ({
+          orgId: job.orgId,
+          title: [e.code, e.name].filter(Boolean).join(" ").slice(0, 500),
+          description: e.description,
+          controlType: "preventive" as const,
+          status: "designed" as const,
+          catalogEntryId: e.id,
+          sourceLibraryRef: e.code?.slice(0, 100) ?? null,
+          tags: [`template-pack:${pack!.key}`, "type-to-review"],
+          createdBy: job.createdBy,
+        })),
+      );
+    }
+    return {
+      total: entries.length,
+      created: fresh.length,
+      skipped: entries.length - fresh.length,
+    };
+  });
+}

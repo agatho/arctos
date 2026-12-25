@@ -21,15 +21,15 @@ export const createArchitectureElementSchema = z.object({
     "database",
     "infrastructure_service",
   ]),
-  assetId: z.string().uuid().optional(),
-  processId: z.string().uuid().optional(),
-  owner: z.string().uuid().optional(),
+  assetId: z.string().guid().optional(),
+  processId: z.string().guid().optional(),
+  owner: z.string().guid().optional(),
   department: z.string().max(200).optional(),
   criticality: z
     .enum(["critical", "important", "normal", "low"])
     .default("normal"),
   tags: z.array(z.string().max(100)).max(20).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateArchitectureElementSchema =
@@ -37,8 +37,8 @@ export const updateArchitectureElementSchema =
 
 export const createArchRelationshipSchema = z
   .object({
-    sourceId: z.string().uuid(),
-    targetId: z.string().uuid(),
+    sourceId: z.string().guid(),
+    targetId: z.string().guid(),
     relationshipType: z.enum([
       "realizes",
       "serves",
@@ -63,47 +63,55 @@ export const createArchRelationshipSchema = z
   });
 
 export const createBusinessCapabilitySchema = z.object({
-  elementId: z.string().uuid().optional(),
+  elementId: z.string().guid().optional(),
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
-  parentId: z.string().uuid().optional(),
+  parentId: z.string().guid().optional(),
   sortOrder: z.number().int().min(0).default(0),
   maturityLevel: z.number().int().min(0).max(5).optional(),
   strategicImportance: z.enum(["core", "supporting", "commodity"]).optional(),
 });
 
 export const updateBusinessCapabilitySchema = z.object({
-  parentId: z.string().uuid().nullable().optional(),
+  parentId: z.string().guid().nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
   maturityLevel: z.number().int().min(0).max(5).optional(),
   strategicImportance: z.enum(["core", "supporting", "commodity"]).optional(),
 });
 
+// [OP-531] Used by PUT /api/v1/eam/applications/:id/portfolio, which updates
+// only the fields it receives. `null` clears a nullable column; an omitted
+// field keeps its value. lifecycleStatus (NOT NULL) has no default here any
+// more: the default made every update that left it out reset it to
+// "active". The column default still applies on insert.
 export const applicationPortfolioSchema = z.object({
-  vendorName: z.string().max(500).optional(),
-  vendorId: z.string().uuid().optional(),
-  version: z.string().max(100).optional(),
+  vendorName: z.string().max(500).nullable().optional(),
+  vendorId: z.string().guid().nullable().optional(),
+  version: z.string().max(100).nullable().optional(),
   licenseType: z
     .enum(["saas", "on_premise", "hybrid", "open_source"])
+    .nullable()
     .optional(),
-  plannedIntroduction: z.string().date().optional(),
-  goLiveDate: z.string().date().optional(),
-  plannedEol: z.string().date().optional(),
+  plannedIntroduction: z.string().date().nullable().optional(),
+  goLiveDate: z.string().date().nullable().optional(),
+  plannedEol: z.string().date().nullable().optional(),
   lifecycleStatus: z
     .enum(["planned", "active", "phase_out", "end_of_life", "retired"])
-    .default("active"),
+    .optional(),
   timeClassification: z
     .enum(["tolerate", "invest", "migrate", "eliminate"])
+    .nullable()
     .optional(),
-  businessValue: z.number().int().min(1).max(5).optional(),
-  technicalCondition: z.number().int().min(1).max(5).optional(),
-  annualCost: z.number().min(0).optional(),
-  userCount: z.number().int().min(0).optional(),
-  costCenter: z.string().max(100).optional(),
+  businessValue: z.number().int().min(1).max(5).nullable().optional(),
+  technicalCondition: z.number().int().min(1).max(5).nullable().optional(),
+  annualCost: z.number().min(0).nullable().optional(),
+  userCount: z.number().int().min(0).nullable().optional(),
+  costCenter: z.string().max(100).nullable().optional(),
   hasApi: z.boolean().optional(),
-  authMethod: z.string().max(50).optional(),
+  authMethod: z.string().max(50).nullable().optional(),
   dataClassification: z
     .enum(["public", "internal", "confidential", "restricted"])
+    .nullable()
     .optional(),
 });
 
@@ -117,7 +125,7 @@ export const createArchitectureRuleSchema = z.object({
     "classification",
     "custom",
   ]),
-  condition: z.record(z.unknown()),
+  condition: z.record(z.string(), z.unknown()),
   severity: z.enum(["info", "warning", "critical"]).default("warning"),
   isActive: z.boolean().default(true),
 });
@@ -132,8 +140,8 @@ export const archiMateImportSchema = z.object({
 });
 
 export const eamCsvImportSchema = z.object({
-  data: z.array(z.record(z.string())).min(1).max(1000),
-  mapping: z.record(z.string()),
+  data: z.array(z.record(z.string(), z.string())).min(1).max(1000),
+  mapping: z.record(z.string(), z.string()),
 });
 
 // Layer-type validation helper

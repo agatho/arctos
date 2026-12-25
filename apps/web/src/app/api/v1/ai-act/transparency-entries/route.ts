@@ -4,6 +4,7 @@ import { eq, desc, sql } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { rejectForeignAiSystem } from "@/lib/ai-act-system";
 
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin", "risk_manager", "dpo");
@@ -16,6 +17,13 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
+
+  // [OP-540] The system must be one of this organisation's (404 otherwise).
+  const foreignSystem = await rejectForeignAiSystem(
+    ctx.orgId,
+    body.data.aiSystemId,
+  );
+  if (foreignSystem) return foreignSystem;
 
   const result = await withAuditContext(ctx, async (tx) => {
     const [created] = await tx

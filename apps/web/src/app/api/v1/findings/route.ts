@@ -29,13 +29,13 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 import { emitEntityCreated } from "@/lib/entity-events";
 import type { SQL } from "drizzle-orm";
 
-// #WAVE23-A1: Sentinel-Error-Class für Post-Insert-FK-Mismatch. Wave 22
-// festgestellt: POST /findings lieferte 201 aber FKs persistierten als
-// null. Statt das still durchgehen zu lassen, verifizieren wir die
-// Returning-Row gegen den Input und werfen — die Transaction rollt zurück
-// (kein halbkaputtes Finding bleibt liegen) und der withErrorHandler
-// emittiert eine 500 mit strukturiertem Body, der die genauen
-// `mismatches` enthält. Stille Datenverlust-201er werden damit unmöglich.
+// #WAVE23-A1: Sentinel error class for a post-insert FK mismatch. Found in
+// Wave 22: POST /findings returned 201 but FKs were persisted as null.
+// Instead of letting that pass silently, we verify the returning row
+// against the input and throw — the transaction rolls back (no half-broken
+// finding is left behind) and the withErrorHandler emits a 500 with a
+// structured body containing the exact `mismatches`. Silent data-loss 201s
+// thereby become impossible.
 export class FindingFkMismatchError extends Error {
   public readonly mismatches: Array<{
     field: string;
@@ -60,11 +60,11 @@ export class FindingFkMismatchError extends Error {
 
 // POST /api/v1/findings — Create finding
 //
-// #WAVE23-A1: gewrappt in withErrorHandler so any uncaught Drizzle/PG
-// exception lands as RFC-7807 problem+json mit RequestID, statt empty
-// 500-Body. Vorher (Wave 22): bare `export async function POST` →
-// uncaught exceptions wurden zu Next.js' Default-Empty-500-Response,
-// was die Cowork-QA-Reproduzierbarkeit von A1 verzögerte.
+// #WAVE23-A1: wrapped in withErrorHandler so any uncaught Drizzle/PG
+// exception lands as RFC-7807 problem+json with RequestID, instead of an
+// empty 500 body. Before (Wave 22): bare `export async function POST` →
+// uncaught exceptions became Next.js' default empty 500 response, which
+// delayed the Cowork QA reproducibility of A1.
 export const POST = withErrorHandler(async function POST(req: Request) {
   // Findings can be raised by any 1st-line operator that runs the
   // process whose control failed, plus 2nd-line and 3rd-line. Adding
@@ -176,17 +176,16 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       })
       .returning();
 
-    // #WAVE23-A1: Post-Insert-FK-Verifikation. Wave 22 verifizierte
-    // 4× hintereinander, dass POST /findings 201 lieferte aber die FKs
-    // als null persistierten — `body.data.controlId` ging rein, `row.controlId`
-    // kam null raus. Im Repo ist der Code korrekt, also ist die
-    // Drift entweder im Deploy (alter Build), im Trigger (BEFORE INSERT
-    // setzt FK auf null) oder in der Drizzle-Inferenz (camel→snake
-    // misst die Spalte nicht). Diese Verifikation macht die Failure-
-    // Klasse beobachtbar: wenn ein FK gesendet wurde aber als null
-    // zurückkommt, werfen wir eine strukturierte Exception, die der
-    // withErrorHandler auf 500 mit Diagnostic-Body mappt. Stille
-    // 201er werden damit unmöglich.
+    // #WAVE23-A1: post-insert FK verification. Wave 22 verified 4× in a
+    // row that POST /findings returned 201 but the FKs were persisted as
+    // null — `body.data.controlId` went in, `row.controlId` came out
+    // null. In the repo the code is correct, so the drift is either in
+    // the deploy (old build), in the trigger (BEFORE INSERT sets the FK to
+    // null) or in the Drizzle inference (camel→snake misses the column).
+    // This verification makes the failure class observable: if an FK was
+    // sent but comes back as null, we throw a structured exception that
+    // the withErrorHandler maps to a 500 with a diagnostic body. Silent
+    // 201s thereby become impossible.
     const fkMismatches: Array<{
       field: string;
       expected: unknown;
@@ -225,6 +224,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           findingId: row.id,
           findingTitle: body.data.title,
           assignedBy: ctx.userId,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "finding_owner_assigned",
+          bodyParams: {
+            findingTitle: body.data.title,
+            description: body.data.description ?? "",
+          },
         },
         createdBy: ctx.userId,
       });

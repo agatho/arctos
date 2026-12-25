@@ -23,6 +23,11 @@ import type { UserRole } from "@grc/shared";
 import type { DbTransaction } from "@/lib/db-types";
 
 import { log } from "@/lib/logger";
+import {
+  externalAuditorMayReach,
+  isExternalAuditorOnly,
+} from "@/lib/external-audit-access";
+
 export interface ApiContext {
   session: Session;
   orgId: string;
@@ -85,26 +90,27 @@ function authProblem(
  *    503 — see the S01-21 note below.
  *
  * [ARCTOS-FULL-2026-08-31 / WP2 · S01-21]
- * Hier stand: bei einem Fehlschlag von `reserve()` wird geloggt und ohne
- * Kontext weitergemacht, weil der Handler dann RLS-gefilterte (leere) Reads
- * sieht — "which is the safe direction to fail".
+ * This used to say: if `reserve()` fails, log it and carry on without
+ * context, because the handler then sees RLS-filtered (empty) reads —
+ * "which is the safe direction to fail".
  *
- * Diese Zusage galt nur für die Tabellenklasse MIT org_id-Policy. Für die
- * Objekte, in denen Stream S01 die Lecks nachgewiesen hat, galt sie nicht:
- * `audit_log`, `access_log`, `user`, die Kindtabellen ohne `org_id` und die
- * Views trugen gar keine Policy — dort entschied allein ein handgeschriebener
- * Filter, der Fallback war für sie fail-OPEN.
+ * That promise only held for the class of tables WITH an org_id policy. For
+ * the objects in which stream S01 proved the leaks, it did not hold:
+ * `audit_log`, `access_log`, `user`, the child tables without `org_id` and
+ * the views carried no policy at all — there a hand-written filter alone
+ * decided, and the fallback was fail-OPEN for them.
  *
- * WP2 hat diese Objekte unter RLS gestellt, der Fallback wäre heute also
- * tatsächlich fail-closed. Abgelehnt wird trotzdem hart, aus zwei Gründen:
- * (a) ein stiller Fallback macht eine Sicherheitsvoraussetzung von der
- * Pool-Auslastung abhängig, und (b) "leere Antwort statt Fehler" ist für den
- * Aufrufer nicht von "es gibt keine Daten" zu unterscheiden — eine erschöpfte
- * Verbindungsreserve sähe aus wie ein leerer Mandant. 503 mit `Retry-After`
- * ist die ehrliche Antwort.
+ * WP2 put these objects under RLS, so today the fallback would actually be
+ * fail-closed. The request is nevertheless refused hard, for two reasons:
+ * (a) a silent fallback makes a security precondition depend on pool
+ * utilisation, and (b) "empty response instead of an error" cannot be told
+ * apart from "there is no data" by the caller — an exhausted connection
+ * reserve would look like an empty tenant. 503 with `Retry-After` is the
+ * honest answer.
  *
- * Rückgabe: `undefined` = Kontext steht (oder fehlt im Unittest bewusst,
- * weil `@grc/db` gemockt ist), `Response` = der Request wird abgelehnt.
+ * Returns: `undefined` = context is established (or deliberately missing in
+ * a unit test, because `@grc/db` is mocked), `Response` = the request is
+ * refused.
  */
 async function establishRequestScopedContext(ctx: {
   orgId: string;
@@ -210,8 +216,8 @@ async function establishRequestScopedContext(ctx: {
     log.error("[rls-context] failed to establish request-scoped context", {
       err,
     });
-    // [WP2 · S01-21] Fail closed, laut und unterscheidbar — nicht still auf
-    // den kontextlosen Basis-Pool zurückfallen.
+    // [WP2 · S01-21] Fail closed, loudly and distinguishably — do not fall
+    // back silently to the context-less base pool.
     return new Response(
       JSON.stringify({
         type: `${PROBLEM_BASE}/tenant-context-unavailable`,
@@ -312,18 +318,18 @@ export async function withAuth(
     userEmail: session.user.email,
     userName: session.user.name,
   });
-  // [WP2 · S01-21] Ohne Mandantenkontext wird nicht weitergearbeitet.
+  // [WP2 · S01-21] Without tenant context, processing does not continue.
   if (contextFailure) return contextFailure;
 
   const { path, method } = await readRoutingInfo();
   const upperMethod = (method ?? "").toUpperCase();
   const isMutating = MUTATING_METHODS.has(upperMethod);
 
-  // ── S12-17: HinSchG-Isolation auch im Node-Runtime ────────────────
-  // Das Gatter stand ausschließlich in der Edge-Middleware und bewertete die
-  // JWT-Kopie der Rollen. Wurde einem Nutzer die zweite Rolle entzogen, GERADE
-  // DAMIT die Isolation greift, blieb er bis zu 8 Stunden uneingeschränkt.
-  // Hier greift es auf den frisch aus der DB gelesenen Rollenstand.
+  // ── S12-17: HinSchG isolation in the Node runtime too ─────────────
+  // The gate lived exclusively in the Edge middleware and evaluated the JWT
+  // copy of the roles. If a user's second role was revoked PRECISELY SO THAT
+  // the isolation applies, they stayed unrestricted for up to 8 hours.
+  // Here it acts on the role state freshly read from the DB.
   const sessionRoles =
     (session.user as { roles?: Array<{ orgId: string; role: string }> })
       .roles ?? [];
@@ -339,11 +345,27 @@ export async function withAuth(
     );
   }
 
-  // ── S02-03: plattformweite Konfiguration ──────────────────────────
-  // `feature_gate`, `subscription_plan`, `plugin`, `data_region` und
-  // `framework_mapping` haben kein `org_id` und keine RLS. Ein Schreibzugriff
-  // darauf wirkt auf ALLE Mandanten und darf deshalb nicht mit der
-  // mandantengebundenen Rolle `admin` möglich sein.
+  // [OP-401] External auditors reach what is shared with them, not every
+  // read route of every module (lib/external-audit-access.ts).
+  if (
+    isExternalAuditorOnly(sessionRoles, orgId) &&
+    !externalAuditorMayReach(path, roles)
+  ) {
+    return authProblem(
+      403,
+      `${PROBLEM_BASE}/forbidden`,
+      "Forbidden",
+      "External auditors reach the records the organisation shares with them " +
+        "(/api/v1/external-audit) and the audit management module.",
+      requestId,
+    );
+  }
+
+  // ── S02-03: platform-wide configuration ───────────────────────────
+  // `feature_gate`, `subscription_plan`, `plugin`, `data_region` and
+  // `framework_mapping` have no `org_id` and no RLS. A write to them affects
+  // ALL tenants and must therefore not be possible with the tenant-bound
+  // role `admin`.
   if (path && requiresPlatformAdmin(path, upperMethod)) {
     if (!(await isPlatformAdmin(session.user.id))) {
       return authProblem(
@@ -358,15 +380,15 @@ export async function withAuth(
     }
   }
 
-  // ── S02-10: Rollenuntergrenze für mutierende Routen ───────────────
-  // `withAuth()` ohne Rollenargument übersprang den Rollenblock vollständig
-  // (`if (roles.length)`), sodass 91 mutierende Endpunkte auch für `viewer`
-  // offen standen. Ohne explizite Rollen greift jetzt die Registry.
+  // ── S02-10: role floor for mutating routes ────────────────────────
+  // `withAuth()` without a role argument skipped the role block entirely
+  // (`if (roles.length)`), so that 91 mutating endpoints were open to
+  // `viewer` too. Without explicit roles, the registry now applies.
   let effectiveRoles: readonly UserRole[] = roles;
   if (!effectiveRoles.length && isMutating) {
     effectiveRoles = path
       ? mutatingRolesForPath(path)
-      : // Kein Pfad ermittelbar → fail closed auf die engste sinnvolle Menge.
+      : // No path determinable → fail closed to the narrowest sensible set.
         DEFAULT_MUTATING_ROLES;
   }
 
@@ -374,20 +396,21 @@ export async function withAuth(
     const check = requireRole(...effectiveRoles)(session, orgId, requestId);
     if (check) {
       // ── S02-02 / S12-14 (Critical) ────────────────────────────────
-      // Der bisherige Fallback prüfte lediglich, ob der Nutzer IRGENDEINE
-      // Custom-Rolle mit IRGENDEINER Berechtigung ungleich 'none' in der Org
-      // besitzt — ohne Modul- und ohne Aktionsbezug. Damit bestand jeder
-      // Nutzer mit einer beliebigen Custom-Rolle JEDE Rollenprüfung der
-      // Plattform, inklusive `withAuth("admin")` auf
-      // `POST /users/:id/roles` → Selbstzuweisung der Admin-Rolle.
+      // The previous fallback merely checked whether the user holds ANY
+      // custom role with ANY permission other than 'none' in the org —
+      // with no reference to module or action. As a result, every user
+      // with an arbitrary custom role passed EVERY role check on the
+      // platform, including `withAuth("admin")` on
+      // `POST /users/:id/roles` → self-assignment of the admin role.
       //
-      // Der Fallback ist jetzt modul- UND aktionsbewusst:
-      //   * er greift nur, wenn die Route einem Fachmodul zugeordnet ist
-      //     (`platform`-Routen wie /users, /organizations, /admin, /auth sind
-      //     ausgeschlossen — dort gibt es keine Custom-Rollen-Semantik);
-      //   * er verlangt genau die Aktion, die die Anfrage braucht
-      //     (GET → read, mutierend → write, admin-only Guard → admin);
-      //   * ohne ermittelbaren Pfad greift er gar nicht (fail closed).
+      // The fallback is now module- AND action-aware:
+      //   * it only applies when the route is assigned to a domain module
+      //     (`platform` routes such as /users, /organizations, /admin, /auth
+      //     are excluded — there is no custom-role semantics there);
+      //   * it requires exactly the action the request needs
+      //     (GET → read, mutating → write, admin-only guard → admin);
+      //   * without a determinable path it does not apply at all (fail
+      //     closed).
       const granted = await customRoleFallbackGrants({
         userId: session.user.id,
         orgId,
@@ -399,10 +422,10 @@ export async function withAuth(
     }
   }
 
-  // ── S02-11: Modul-Freischaltung und Preview-Schreibschutz ─────────
-  // 368 von 985 mutierenden Handlern riefen `requireModule` nicht auf.
-  // Der zentrale Guard zieht das nach; Routen mit eigenem Aufruf behalten ihn
-  // (der Cache macht die Doppelprüfung praktisch kostenlos).
+  // ── S02-11: module enablement and preview write protection ────────
+  // 368 of 985 mutating handlers did not call `requireModule`.
+  // The central guard makes up for that; routes with their own call keep it
+  // (the cache makes the double check practically free).
   if (path && method) {
     const scope = moduleScopeForPath(path);
     if (scope && scope !== "platform") {
@@ -502,7 +525,62 @@ async function customRoleFallbackGrants(args: {
       ? "write"
       : "read";
 
-  return checkCustomRoleModuleAccess(userId, orgId, scope, requiredAction);
+  if (await checkCustomRoleModuleAccess(userId, orgId, scope, requiredAction)) {
+    return true;
+  }
+  // An admin-only guard is never satisfied by a matrix row.
+  if (requiredAction === "admin") return false;
+  return checkSystemRoleMatrixAccess(userId, orgId, scope, requiredAction);
+}
+
+/**
+ * [OP-512] System roles whose module x action matrix (custom_role with
+ * system_role_key, role_permission; migrations 0096, 0322, 0498, 0526) is
+ * honoured when an explicit role list leaves them out.
+ *
+ * Only `ciso`. The role matrix documents its rights through these rows
+ * (ISMS and ICS in full, ERM and the other modules read), and almost no
+ * explicit list names it, so an ISB could not create a control, a policy or
+ * an IS risk scenario. The other system roles keep their explicit lists:
+ * their rows are broader than what the routes deliberately allow (e.g.
+ * control_owner `ics:admin`), and honouring them would widen access.
+ */
+const MATRIX_SYSTEM_ROLES = ["ciso"] as const;
+
+async function checkSystemRoleMatrixAccess(
+  userId: string,
+  orgId: string,
+  moduleKey: string,
+  requiredAction: "read" | "write",
+): Promise<boolean> {
+  const result = await db.execute(
+    sql`SELECT rp.action FROM user_organization_role uor
+        JOIN custom_role cr
+          ON cr.org_id = uor.org_id
+         AND cr.is_system = true
+         AND cr.system_role_key = uor.role::text
+        JOIN role_permission rp ON rp.role_id = cr.id
+        WHERE uor.user_id = ${userId}
+          AND uor.org_id = ${orgId}
+          AND uor.deleted_at IS NULL
+          AND uor.role::text IN (${sql.join(
+            MATRIX_SYSTEM_ROLES.map((r) => sql`${r}`),
+            sql`, `,
+          )})
+          AND rp.module_key = ${moduleKey}
+        ORDER BY CASE rp.action
+          WHEN 'admin' THEN 3 WHEN 'write' THEN 2
+          WHEN 'read' THEN 1 ELSE 0 END DESC
+        LIMIT 1`,
+  );
+  const action = (result?.[0] as Record<string, string> | undefined)?.action;
+  const level: Record<string, number> = {
+    none: 0,
+    read: 1,
+    write: 2,
+    admin: 3,
+  };
+  return (level[action ?? "none"] ?? 0) >= level[requiredAction]!;
 }
 
 /**
@@ -554,58 +632,58 @@ export interface AuditAnnotation {
 }
 
 /**
- * Grösste Länge einer Begründung in `audit_log.metadata`.
+ * Maximum length of a reason in `audit_log.metadata`.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-124] Vorher: „full text, no length cap".
+ * [ARCTOS-FULL-2026-08-31 · OP-124] Before: "full text, no length cap".
  */
 export const MAX_AUDIT_REASON_LENGTH = 500;
 
 /**
- * Entfernt aus einer Audit-Begründung, was ein Löschantrag später nicht mehr
- * herausbekommt.
+ * Removes from an audit reason what an erasure request could no longer get
+ * out of it later.
  *
  * [ARCTOS-FULL-2026-08-31 · OP-124]
  *
- * Warum das nötig ist, und zwar genau hier: `audit_log.metadata` ist unter
- * Hash-Formel v4 **direkte** Hash-Eingabe (Migration 0400,
- * `entry_hash = SHA256(… | metadata | …)`). Alles andere Personenbezogene im
- * Audit-Eintrag steckt hinter dem `content_commitment` — `changes`,
- * `user_email`, `user_name`, `entity_title` — und genau deshalb kann
- * `tombstone_audit_entry()` es überschreiben, ohne die Kette zu brechen.
- * `metadata` kann es nicht: jede Änderung dort ändert `entry_hash`, und der
- * Guard `audit_log_tombstone_only_guard()` lässt sie folgerichtig gar nicht
- * erst zu.
+ * Why this is necessary, and precisely here: under hash formula v4,
+ * `audit_log.metadata` is a **direct** hash input (migration 0400,
+ * `entry_hash = SHA256(… | metadata | …)`). Everything else that is personal
+ * data in the audit entry sits behind the `content_commitment` — `changes`,
+ * `user_email`, `user_name`, `entity_title` — and that is exactly why
+ * `tombstone_audit_entry()` can overwrite it without breaking the chain.
+ * `metadata` cannot be: every change there changes `entry_hash`, and the
+ * guard `audit_log_tombstone_only_guard()` consequently does not allow it in
+ * the first place.
  *
- * Gemessen: `POST /api/v1/isms/incidents/{id}/notify-authority` nimmt
- * `reason` als `z.string().min(1).max(5000)` vom Aufrufer entgegen und reicht
- * es unverändert hierher. Steht darin eine E-Mail-Adresse, überlebt sie eine
- * DSGVO-Art.-17-Löschung — dauerhaft, in einer Tabelle, aus der per
- * Konstruktion nichts gelöscht werden kann.
+ * Measured: `POST /api/v1/isms/incidents/{id}/notify-authority` accepts
+ * `reason` from the caller as `z.string().min(1).max(5000)` and passes it
+ * here unchanged. If it contains an email address, that address survives a
+ * GDPR Art. 17 erasure — permanently, in a table from which by construction
+ * nothing can be deleted.
  *
- * Warum bereinigen und nicht ablehnen: Die vollständige Begründung geht
- * dadurch nicht verloren. Sie steht in der Fachzeile selbst
- * (`security_incident.notification_reason`) und im `changes`-Diff desselben
- * Audit-Eintrags — beides redigierbar. Was hier steht, ist eine **Kopie**;
- * eine unlöschbare Kopie eines löschbaren Feldes ist der ganze Defekt. Eine
- * Ablehnung würde dagegen einen rechtmässigen Vorgang (die Meldung an die
- * Aufsichtsbehörde) an der Formulierung seiner Begründung scheitern lassen.
+ * Why sanitise and not reject: the full reason is not lost this way. It is
+ * in the domain row itself (`security_incident.notification_reason`) and in
+ * the `changes` diff of the same audit entry — both redactable. What is here
+ * is a **copy**; an undeletable copy of a deletable field is the whole
+ * defect. A rejection, on the other hand, would make a lawful process (the
+ * notification to the supervisory authority) fail on the wording of its
+ * reason.
  *
- * Was entfernt wird, ist bewusst eng: zwei Muster, die sich mit hoher
- * Trefferschärfe erkennen lassen und die den Grossteil der Art.-17-Fälle
- * ausmachen. Was NICHT erkannt wird — ein Klarname etwa —, bleibt eine
- * benannte Lücke; die vollständige Lösung ist Hash-v5, die `metadata` unter
- * das `content_commitment` zieht (Übergabe, siehe docs/UMSETZUNG-WELLE-1B.md).
+ * What is removed is deliberately narrow: two patterns that can be detected
+ * with high precision and that make up the majority of Art. 17 cases. What
+ * is NOT detected — a real name, for instance — remains a named gap; the
+ * complete solution is hash v5, which moves `metadata` under the
+ * `content_commitment` (handover, see docs/UMSETZUNG-WELLE-1B.md).
  */
 export function sanitiseAuditReason(reason: unknown): string {
   if (typeof reason !== "string") return "";
   return (
     reason
-      // E-Mail-Adressen.
+      // Email addresses.
       .replace(/[^\s<>()[\],;:"]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[E-Mail]")
-      // Ziffernfolgen ab sieben Stellen: Telefon-, Versicherungs-,
-      // Personal-, Steuer- und Kontonummern. Kürzere Zahlen sind
-      // Aktenzeichen, Beträge und Fristen — die trägt eine Begründung zu
-      // Recht.
+      // Digit sequences of seven or more digits: phone, insurance,
+      // personnel, tax and account numbers. Shorter numbers are case
+      // references, amounts and deadlines — a reason rightly carries
+      // those.
       .replace(/\d[\d\s/.-]{5,}\d/g, "[Nummer]")
       .replace(/\s+/g, " ")
       .trim()
@@ -640,10 +718,10 @@ export async function withAuditContext<T>(
     await tx.execute(
       sql`SELECT set_config('app.audit_action_detail', ${annotation?.actionDetail ?? ""}, true)`,
     );
-    // [ARCTOS-FULL-2026-08-31 · OP-124] Der einzige Schreibpfad nach
-    // `audit_log.metadata.reason` — und damit die einzige Stelle, an der sich
-    // verhindern lässt, dass Klartext in eine nicht redigierbare Hash-Eingabe
-    // gerät. Begründung siehe `sanitiseAuditReason`.
+    // [ARCTOS-FULL-2026-08-31 · OP-124] The only write path into
+    // `audit_log.metadata.reason` — and therefore the only place where plain
+    // text can be prevented from ending up in a non-redactable hash input.
+    // Reasoning: see `sanitiseAuditReason`.
     await tx.execute(
       sql`SELECT set_config('app.audit_reason', ${sanitiseAuditReason(annotation?.reason)}, true)`,
     );
@@ -676,11 +754,11 @@ export async function withReadContext<T>(
 // coercion (over-night QA #NIGHT-057..060):
 //   - limit=0 / -1 / "abc" → throw PaginationError (was: silently → 1)
 //   - limit > MAX_PAGE_SIZE → throw PaginationError (→ 422)
-//     [ARCTOS-FULL-2026-08-31 · OP-050] Hier stand bis heute das Gegenteil
-//     dessen, was der Code tut ("silently capped … we don't refuse the
-//     request"). Die Zeile ist die plausibelste Quelle der 30 Aufrufstellen
-//     mit `limit=200`: sie sagt dem Leser zu, eine zu grosse Zahl sei
-//     harmlos. Sie war seit #NIGHT-059 falsch.
+//     [ARCTOS-FULL-2026-08-31 · OP-050] Until today this said the opposite
+//     of what the code does ("silently capped … we don't refuse the
+//     request"). That line is the most plausible source of the 30 call
+//     sites with `limit=200`: it promises the reader that too large a
+//     number is harmless. It had been wrong since #NIGHT-059.
 //   - page=0 / -1 / "abc"  → throw PaginationError (was: silently → 1)
 //   - offset=N (no page)   → derive page = floor(N/limit)+1; throw if
 //                            offset isn't a clean page boundary so the
@@ -705,10 +783,10 @@ export function searchParamsToObject(
   return out;
 }
 
-// [ARCTOS-FULL-2026-08-31 · OP-050] Die Zahlen stehen jetzt in
-// `lib/pagination-contract.ts` — einem Blattmodul ohne Importe, damit auch
-// Client-Code sie lesen kann, ohne `@/auth` und `@grc/db` ins Browser-Bundle
-// zu ziehen. Re-Export, damit die Routen ihren Importpfad behalten.
+// [ARCTOS-FULL-2026-08-31 · OP-050] The numbers now live in
+// `lib/pagination-contract.ts` — a leaf module without imports, so that
+// client code can read them too without pulling `@/auth` and `@grc/db` into
+// the browser bundle. Re-exported so that the routes keep their import path.
 export { MAX_PAGE_SIZE, DEFAULT_PAGE_SIZE };
 
 export class PaginationError extends Error {

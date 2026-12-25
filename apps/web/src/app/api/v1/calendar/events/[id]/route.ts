@@ -6,6 +6,8 @@ import { eq, and, isNull } from "drizzle-orm";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+// [OP-512] one list for every calendar write
+import { CALENDAR_WRITE_ROLES } from "@/lib/services/calendar-templates";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -16,14 +18,7 @@ export const PUT = withErrorHandler(async function PUT(
   req: Request,
   { params }: RouteParams,
 ) {
-  const ctx = await withAuth(
-    "admin",
-    "risk_manager",
-    "control_owner",
-    "process_owner",
-    "dpo",
-    "auditor",
-  );
+  const ctx = await withAuth(...CALENDAR_WRITE_ROLES);
   if (ctx instanceof Response) return ctx;
 
   const { id } = await params;
@@ -87,14 +82,7 @@ export const DELETE = withErrorHandler(async function DELETE(
   req: Request,
   { params }: RouteParams,
 ) {
-  const ctx = await withAuth(
-    "admin",
-    "risk_manager",
-    "control_owner",
-    "process_owner",
-    "dpo",
-    "auditor",
-  );
+  const ctx = await withAuth(...CALENDAR_WRITE_ROLES);
   if (ctx instanceof Response) return ctx;
 
   const { id } = await params;

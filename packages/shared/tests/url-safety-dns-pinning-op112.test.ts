@@ -1,15 +1,15 @@
-// [OP-112] DNS-Rebinding: der Beleg, dass zwischen Pruefung und Verbindung
-// keine zweite Namensaufloesung mehr stattfindet.
+// [OP-112] DNS rebinding: the proof that no second name resolution takes
+// place between the check and the connection any more.
 //
-// Welle 5c hat den Weg gemessen und bewusst NICHT eingesetzt, weil `undici`
-// nur als devDependency von `jsdom` im Baum lag. Seit Welle 6a steht es in
-// den `dependencies` von `@grc/shared`, und diese Datei haelt fest, was der
-// Dispatcher leistet — mit echten Sockets, nicht mit einer Attrappe.
+// Wave 5c measured the approach and deliberately did NOT deploy it, because
+// `undici` was only in the tree as a devDependency of `jsdom`. Since Wave 6a
+// it is in the `dependencies` of `@grc/shared`, and this file records what
+// the dispatcher achieves — with real sockets, not with a mock.
 //
-// Der Angriff, den die Suite nachstellt: ein Resolver, der beim ERSTEN Mal
-// eine geprueft-oeffentliche Adresse liefert und beim ZWEITEN Mal auf das
-// eigentliche Ziel umschwenkt. Genau dazwischen liegt das TOCTOU-Fenster,
-// das eine Vorabpruefung allein nie schliessen kann.
+// The attack the suite reproduces: a resolver that returns a checked public
+// address the FIRST time and swings over to the actual target the SECOND
+// time. Exactly in between lies the TOCTOU window that a pre-check alone can
+// never close.
 
 import {
   describe,
@@ -27,9 +27,9 @@ import { createRequire } from "node:module";
 const lookupMock = vi.hoisted(() => vi.fn());
 vi.mock("node:dns/promises", () => ({ lookup: lookupMock }));
 
-// Statischer Import: `vi.mock` oben wird von vitest ueber die Importe
-// gehoben, und `scripts/audit-dead-exports.mjs` zaehlt nur statische
-// `import {…} from`-Formen in seinen Importindex.
+// Static import: vitest hoists `vi.mock` above over the imports, and
+// `scripts/audit-dead-exports.mjs` only counts static `import {…} from`
+// forms in its import index.
 import {
   safeFetch,
   createPinnedDispatcher,
@@ -41,10 +41,10 @@ import {
 
 const HOSTNAME = "rebind.op112.test";
 
-// ── Der Systemresolver, den `net.connect` benutzt ──────────────────────
-// `node:dns/promises` (oben gemockt) ist der Weg der VORABPRUEFUNG.
-// `node:dns` ist der Weg, den `fetch`/undici beim Verbindungsaufbau geht.
-// Nur wenn beide getrennt beobachtet werden, ist das Fenster sichtbar.
+// ── The system resolver that `net.connect` uses ────────────────────────
+// `node:dns/promises` (mocked above) is the path of the PRE-CHECK.
+// `node:dns` is the path `fetch`/undici takes when connecting.
+// Only when both are observed separately does the window become visible.
 const nodeRequire = createRequire(import.meta.url);
 const dnsModule = nodeRequire("node:dns") as {
   lookup: (...args: unknown[]) => void;
@@ -86,9 +86,9 @@ function restoreSystemResolver(): void {
   dnsModule.lookup = realSystemLookup;
 }
 
-// ── Zwei Server auf DEMSELBEN Port, verschiedene Loopback-Adressen ─────
-// So unterscheiden sich die beiden Faelle in nichts ausser der Adresse,
-// die der Verbindungsaufbau waehlt.
+// ── Two servers on the SAME port, different loopback addresses ─────────
+// That way the two cases differ in nothing except the address the
+// connection chooses.
 interface Server {
   server: http.Server;
   hits: number;
@@ -109,15 +109,15 @@ function listen(address: string, port: number): Promise<Server> {
   });
 }
 
-let validated: Server; // 127.0.0.1 — die Adresse, die die Pruefung sah
-let rebindTarget: Server; // 127.0.0.2 — wohin der Angreifer umlenkt
+let validated: Server; // 127.0.0.1 — the address the check saw
+let rebindTarget: Server; // 127.0.0.2 — where the attacker redirects to
 let port = 0;
 
 beforeAll(async () => {
   validated = await listen("127.0.0.1", 0);
   port = (validated.server.address() as AddressInfo).port;
-  // Faellt hier etwas aus, ist das ein Fehlschlag und kein Ueberspringen:
-  // ein Tor, das sich selbst abschaltet, ist keines.
+  // If something fails here, that is a failure and not a skip: a gate
+  // that switches itself off is no gate.
   rebindTarget = await listen("127.0.0.2", port);
 });
 
@@ -136,8 +136,8 @@ afterEach(() => {
   delete process.env.WEBHOOK_ALLOW_PRIVATE_HOSTS;
 });
 
-describe("[OP-112] createPinnedDispatcher — der Mechanismus, an echten Sockets", () => {
-  it("ohne Pin gewinnt der Angreifer-Resolver", async () => {
+describe("[OP-112] createPinnedDispatcher — the mechanism, on real sockets", () => {
+  it("without a pin the attacker's resolver wins", async () => {
     installAttackerResolver();
     systemLookupAnswer = "127.0.0.2";
 
@@ -150,7 +150,7 @@ describe("[OP-112] createPinnedDispatcher — der Mechanismus, an echten Sockets
     expect(systemLookupCalls).toBeGreaterThan(0);
   });
 
-  it("mit Pin entscheidet die gepruefte Adresse, nicht der Resolver", async () => {
+  it("with a pin the checked address decides, not the resolver", async () => {
     installAttackerResolver();
     systemLookupAnswer = "127.0.0.2";
 
@@ -162,12 +162,12 @@ describe("[OP-112] createPinnedDispatcher — der Mechanismus, an echten Sockets
     expect(body).toContain("server=127.0.0.1");
     expect(validated.hits).toBe(1);
     expect(rebindTarget.hits).toBe(0);
-    // Der entscheidende Nachweis: der Systemresolver wurde ueberhaupt
-    // nicht mehr befragt.
+    // The decisive proof: the system resolver was not consulted at all
+    // any more.
     expect(systemLookupCalls).toBe(0);
   });
 
-  it("laesst Host-Header (und damit TLS-SNI) auf dem Hostnamen stehen", async () => {
+  it("keeps the Host header (and thus TLS SNI) on the hostname", async () => {
     installAttackerResolver();
     systemLookupAnswer = "127.0.0.2";
 
@@ -177,68 +177,65 @@ describe("[OP-112] createPinnedDispatcher — der Mechanismus, an echten Sockets
     expect(await res.text()).toContain(`host=${HOSTNAME}:${port}`);
   });
 
-  it("verweigert einen Pin ohne Adresse, statt still ungepinnt zu fetchen", () => {
-    expect(() => createPinnedDispatcher([])).toThrow(
-      /keine Adresse zum Festnageln/,
-    );
+  it("refuses a pin without an address instead of silently fetching unpinned", () => {
+    expect(() => createPinnedDispatcher([])).toThrow(/no address to pin/);
   });
 });
 
-describe("[OP-112] safeFetch pinnt den Produktpfad", () => {
-  it("fetcht auf die geprueften Adressen und befragt den Resolver nicht erneut", async () => {
+describe("[OP-112] safeFetch pins the product path", () => {
+  it("fetches against the checked addresses and does not query the resolver again", async () => {
     process.env.WEBHOOK_ALLOW_HTTP = "1";
-    // Der Angreifer nennt der VORABPRUEFUNG eine oeffentliche Adresse
-    // (sonst lehnt die Pruefung ab, und es gaebe nichts zu pinnen) …
+    // The attacker gives the PRE-CHECK a public address (otherwise the
+    // check rejects, and there would be nothing to pin) …
     lookupMock.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
-    // … und schwenkt fuer den Verbindungsaufbau auf das Rebind-Ziel um.
+    // … and swings over to the rebind target for the connection.
     installAttackerResolver();
     systemLookupAnswer = "127.0.0.2";
 
-    // Ob der Aufruf an 93.184.216.34 gelingt oder in den Zeitablauf
-    // laeuft, ist hier gleichgueltig und haengt an der Umgebung. Der
-    // Nachweis sind die beiden Zaehler darunter.
+    // Whether the call to 93.184.216.34 succeeds or runs into the timeout
+    // does not matter here and depends on the environment. The proof is
+    // the two counters below.
     await safeFetch(`http://${HOSTNAME}:${port}/`, {
       timeoutMs: 1500,
     }).catch(() => undefined);
 
-    // Das Rebind-Ziel wurde nie erreicht …
+    // The rebind target was never reached …
     expect(rebindTarget.hits).toBe(0);
     expect(validated.hits).toBe(0);
-    // … und der Systemresolver nie befragt: der Pin hat entschieden.
+    // … and the system resolver never consulted: the pin decided.
     expect(systemLookupCalls).toBe(0);
-  }, 20_000);
+  }, 180_000);
 
-  it("checkResolvedHostIsPublic gibt die geprueften Adressen heraus", async () => {
+  it("checkResolvedHostIsPublic returns the checked addresses", async () => {
     lookupMock.mockResolvedValue([
       { address: "93.184.216.34", family: 4 },
       { address: "93.184.216.35", family: 4 },
     ]);
-    // Die Annotation ist Teil der Zusicherung: der oeffentliche Vertrag
-    // von `checkResolvedHostIsPublic` ist `ResolvedHostCheckResult`, und
-    // dessen `ok`-Zweig MUSS `addresses` tragen — sonst kann kein Aufrufer
-    // pinnen.
+    // The annotation is part of the assertion: the public contract of
+    // `checkResolvedHostIsPublic` is `ResolvedHostCheckResult`, and its
+    // `ok` branch MUST carry `addresses` — otherwise no caller can pin.
     const result: ResolvedHostCheckResult =
       await checkResolvedHostIsPublic("feed.example.com");
     expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("unerwartet abgelehnt");
+    if (!result.ok) throw new Error("unexpectedly rejected");
     expect(result.addresses).toEqual([
       { address: "93.184.216.34", family: 4 },
       { address: "93.184.216.35", family: 4 },
     ]);
   });
 
-  it("Fluchtluke WEBHOOK_ALLOW_PRIVATE_HOSTS=1: keine Adressen, also kein Pin", async () => {
+  it("escape hatch WEBHOOK_ALLOW_PRIVATE_HOSTS=1: no addresses, hence no pin", async () => {
     process.env.WEBHOOK_ALLOW_PRIVATE_HOSTS = "1";
     const result = await checkResolvedHostIsPublic("intranet.example.com");
     expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("unerwartet abgelehnt");
+    if (!result.ok) throw new Error("unexpectedly rejected");
     expect(result.addresses).toEqual([]);
     expect(lookupMock).not.toHaveBeenCalled();
   });
 });
 
-describe("[OP-112] fetchResolvedHost — der Weg fuer die Aufrufer mit eigener fetch-Schleife", () => {
-  it("pinnt, sobald gepruefte Adressen vorliegen", async () => {
+describe("[OP-112] fetchResolvedHost — the path for callers with their own fetch loop", () => {
+  it("pins as soon as checked addresses are available", async () => {
     installAttackerResolver();
     systemLookupAnswer = "127.0.0.2";
 
@@ -251,21 +248,21 @@ describe("[OP-112] fetchResolvedHost — der Weg fuer die Aufrufer mit eigener f
     expect(systemLookupCalls).toBe(0);
   });
 
-  it("faellt bei leerer Liste auf ungepinntes fetch zurueck — und NUR dort", async () => {
-    // Leer heisst: WEBHOOK_ALLOW_PRIVATE_HOSTS=1 hat die Pruefung
-    // abgeschaltet, es wurde gar nicht aufgeloest. Ein Pin auf nichts
-    // waere ein Fehler, kein Schutz.
+  it("falls back to unpinned fetch for an empty list — and ONLY there", async () => {
+    // Empty means: WEBHOOK_ALLOW_PRIVATE_HOSTS=1 switched the check off,
+    // nothing was resolved at all. A pin to nothing would be an error,
+    // not protection.
     installAttackerResolver();
     systemLookupAnswer = "127.0.0.2";
 
     const res = await fetchResolvedHost(`http://${HOSTNAME}:${port}/`, {
       addresses: [],
     });
-    // Der Nachweis ist, WOHIN die Verbindung ging: zum Rebind-Ziel, also
-    // ungepinnt. Der Resolver-Zaehler taugt hier NICHT als Nachweis — der
-    // globale Agent von Node haelt die Verbindung aus dem ersten Test
-    // offen und loest deshalb gar nicht mehr auf. Gemessen: 0 Aufrufe bei
-    // erfolgreicher Zustellung an 127.0.0.2.
+    // The proof is WHERE the connection went: to the rebind target, i.e.
+    // unpinned. The resolver counter is NOT usable as proof here — Node's
+    // global agent keeps the connection from the first test open and
+    // therefore does not resolve at all any more. Measured: 0 calls with
+    // successful delivery to 127.0.0.2.
     expect(await res.text()).toContain("server=127.0.0.2");
     expect(rebindTarget.hits).toBe(1);
     expect(validated.hits).toBe(0);

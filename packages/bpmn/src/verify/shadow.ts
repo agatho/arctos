@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- *  TEMPORARY — dies lebt nur, solange `bpmn-js` im Baum liegt.
+ *  TEMPORARY — this lives only while `bpmn-js` is in the tree.
  * ============================================================================
  *
  * The shadow comparison: the same document and the same operation sequence
@@ -173,26 +173,25 @@ export const DIVERGENCE_RULES: readonly DivergenceRule[] = [
       "had. Neither is wrong, and the corpus documents already carry the attribute.",
   },
   {
-    // [ARCTOS-FULL-2026-08-31 · OP-163] Die einzige Klasse, die nach dem
-    // Einschalten des XML-Vergleichs uebrig bleibt — und ein echter Befund.
+    // [ARCTOS-FULL-2026-08-31 · OP-163] The only class left over after the
+    // XML comparison was switched on — and a real finding.
     match: /^xml\/\{[^}]*\}(incoming|outgoing)\//,
     verdict: "ours-wrong",
     reason:
-      "OPEN DEFECT, low severity, entdeckt beim Einschalten des XML-Vergleichs (OP-163). ARCTOS " +
-      "schreibt <bpmn:incoming>/<bpmn:outgoing> auf Flussknoten, die das Quelldokument OHNE diese " +
-      "Verweise enthaelt. Gemessen an synth-boundary-events, load+save mit NULL Operationen: gegen " +
-      "die Quelle hat ARCTOS 35 semantische Differenzen, bpmn-js 23; die zwoelf zusaetzlichen sind " +
-      "genau die Verweise, die ARCTOS auf Sub_Start, Sub_Task und Sub_End des Teilprozesses " +
-      "Sub_Pruefung ergaenzt (Sub_Flow_1/Sub_Flow_2). Die uebrigen 23 teilen beide Engines; sie " +
-      "stammen aus bpmn-moddle und sind an anderer Stelle klassifiziert.\n\n" +
-      "Warum das trotz semantischer Gleichwertigkeit ein Befund ist: incoming/outgoing sind laut " +
-      "Metamodell ableitbar, ihr Fehlen ist zulaessig, und beide Dokumente beschreiben denselben " +
-      "Prozess. Aber es ist eine Byte-Aenderung an einem Dokument, das niemand bearbeitet hat — " +
-      "genau das, was Plan §5.1 Z-D (read-preserve-write) ausschliesst. Wer eine Datei oeffnet und " +
-      "wieder schliesst, bekommt einen Diff in seiner Versionsverwaltung. Die Modell-Ebene von " +
-      "ARCTOS macht das NICHT (importXml/exportXml lassen die Knoten unveraendert, gemessen ueber " +
-      "lossySignatures); es entsteht in der Modellierungsschicht beim Zurueckschreiben " +
-      "materialisierter Elemente. Weitergereicht an den Modellierungs-Strang.",
+      "OPEN DEFECT, low severity, found when the XML comparison was switched on (OP-163). ARCTOS " +
+      "writes <bpmn:incoming>/<bpmn:outgoing> on flow nodes that the source document contains " +
+      "WITHOUT these references. Measured on synth-boundary-events, load+save with ZERO operations: " +
+      "against the source ARCTOS has 35 semantic differences, bpmn-js 23; the twelve extra ones are " +
+      "exactly the references ARCTOS adds to Sub_Start, Sub_Task and Sub_End of the sub-process " +
+      "Sub_Pruefung (Sub_Flow_1/Sub_Flow_2). Both engines share the remaining 23; they come from " +
+      "bpmn-moddle and are classified elsewhere.\n\n" +
+      "Why this is a finding despite semantic equivalence: according to the metamodel " +
+      "incoming/outgoing are derivable, their absence is allowed, and both documents describe the " +
+      "same process. But it is a byte change to a document nobody edited — exactly what plan " +
+      "§5.1 Z-D (read-preserve-write) rules out. Whoever opens a file and closes it again gets a " +
+      "diff in their version control. The ARCTOS model layer does NOT do this (importXml/exportXml " +
+      "leave the nodes unchanged, measured via lossySignatures); it arises in the modeling layer " +
+      "when materialised elements are written back. Handed over to the modeling track.",
   },
   {
     match: /^candidate-set\/container\/more-reference$/,
@@ -514,25 +513,25 @@ export async function lossySignatures(baseXml: string): Promise<Set<string>> {
       400,
     );
 
-    // [ARCTOS-FULL-2026-08-31 · OP-163] Nur was WIRKLICH fehlt, nicht was sich
-    // verschoben hat.
+    // [ARCTOS-FULL-2026-08-31 · OP-163] Only what is REALLY missing, not what
+    // has moved.
     //
-    // `diffCanonical` ist ein LCS-Diff über Zeilen einer sortierten kanonischen
-    // Form. Fällt ein einziges Attribut weg, ändert sich damit der Sortier-
-    // schlüssel seines Elements, und der GANZE Block wandert an eine andere
-    // Stelle — der Diff meldet ihn als „entfernt" plus „hinzugefügt". Gemessen
-    // an `synth-boundary-events`: der Modell-Round-Trip verliert genau ein
-    // Attribut, `@cancelActivity="true"` (bpmn-moddle schreibt den Vorgabewert
-    // nicht zurück), und produziert daraus **23** Diff-Zeilen, darunter
-    // `<outgoing>`, `text "Flow_Fehler"` und `<errorEventDefinition>`.
+    // `diffCanonical` is an LCS diff over lines of a sorted canonical form.
+    // If a single attribute disappears, the sort key of its element changes
+    // with it, and the WHOLE block moves to a different position — the diff
+    // reports it as "removed" plus "added". Measured on
+    // `synth-boundary-events`: the model round trip loses exactly one
+    // attribute, `@cancelActivity="true"` (bpmn-moddle does not write the
+    // default value back), and produces **23** diff lines from it, among them
+    // `<outgoing>`, `text "Flow_Fehler"` and `<errorEventDefinition>`.
     //
-    // Diese Mitläufer landeten unbesehen in der Verlustmenge, und weil eine
-    // Signatur bewusst inhaltsfrei ist (Elementtyp plus Attributname), passte
-    // `xml/…}outgoing/<…outgoing>` anschliessend auf JEDE `outgoing`-Differenz
-    // irgendeines anderen Dokuments. Das Urteil `both-lossy` — „bpmn-moddle
-    // verliert das ohnehin" — wäre damit an Stellen vergeben worden, an denen
-    // bpmn-moddle gar nichts verliert. Eine Zeile, die vorher UND nachher im
-    // Dokument steht, ist kein Verlust, egal wo der Diff sie einsortiert.
+    // These hangers-on ended up in the loss set unexamined, and because a
+    // signature is deliberately content-free (element type plus attribute
+    // name), `xml/…}outgoing/<…outgoing>` then matched EVERY `outgoing`
+    // difference of any other document. The verdict `both-lossy` —
+    // "bpmn-moddle loses that anyway" — would thus have been awarded in places
+    // where bpmn-moddle loses nothing at all. A line that is in the document
+    // before AND after is not a loss, no matter where the diff sorts it.
     const removedCount = new Map<string, number>();
     const addedCount = new Map<string, number>();
     for (const difference of differences) {
@@ -544,8 +543,8 @@ export async function lossySignatures(baseXml: string): Promise<Set<string>> {
       if (difference.kind !== "removed") continue;
       const index = (seen.get(difference.text) ?? 0) + 1;
       seen.set(difference.text, index);
-      // Die ersten `addedCount` Vorkommen sind wiedergefunden — verschoben,
-      // nicht verloren. Erst der Überschuss ist ein echter Verlust.
+      // The first `addedCount` occurrences have been found again — moved, not
+      // lost. Only the surplus is a real loss.
       if (index <= (addedCount.get(difference.text) ?? 0)) continue;
       out.add(`xml/${difference.context}/${attributeOf(difference.text)}`);
     }
@@ -781,27 +780,27 @@ function compareNode(
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-163] Die Ebene, die der XML-Vergleich NICHT
- * anfasst: die Diagramm-Interchange-Namensräume.
+ * [ARCTOS-FULL-2026-08-31 · OP-163] The level the XML comparison does NOT
+ * touch: the diagram interchange namespaces.
  *
- * Nicht aus Bequemlichkeit. `compareSnapshots` vergleicht Bounds und Waypoints
- * bereits — mit Toleranzen (`BOUNDS_TOLERANCE_PX`, `WAYPOINT_TOLERANCE_PX`) und
- * mit dem Wissen, welche Knoten textabhängige Geometrie haben. Der XML-Diff
- * kennt diese Toleranzen nicht: er meldet eine 1-px-Abweichung, die eine Ebene
- * höher als gleich gilt, als harte Differenz, und dazu jede von der Referenz
- * frei vergebene DI-Kennung (`BPMNShape_di_1a2b3c`).
+ * Not out of convenience. `compareSnapshots` already compares bounds and
+ * waypoints — with tolerances (`BOUNDS_TOLERANCE_PX`, `WAYPOINT_TOLERANCE_PX`)
+ * and with the knowledge of which nodes have text-dependent geometry. The XML
+ * diff does not know these tolerances: it reports a 1 px deviation that one
+ * level up counts as equal as a hard difference, and on top of that every DI
+ * identifier the reference assigns freely (`BPMNShape_di_1a2b3c`).
  *
- * Gemessen am 2026-09-03 über das Korpus: 260 unklassifizierte Differenzen bei
- * eingeschaltetem XML-Vergleich, davon **254** aus `{…DI}`/`{…DC}` — Bounds,
- * Waypoints, BPMNShape-/BPMNEdge-Kennungen, BPMNPlane-Präsenz. Es blieben 6
- * Differenzen mit eigener Aussage übrig. Genau dieses Verhältnis ist der Grund,
- * aus dem der Schalter überhaupt abgeschaltet wurde („der XML-Diff ist noisy") —
- * und der Grund, aus dem `both-lossy` seitdem nicht auftreten konnte.
+ * Measured on 2026-09-03 across the corpus: 260 unclassified differences with
+ * the XML comparison switched on, **254** of them from `{…DI}`/`{…DC}` —
+ * bounds, waypoints, BPMNShape/BPMNEdge identifiers, BPMNPlane presence. 6
+ * differences with a meaning of their own remained. Exactly this ratio is the
+ * reason the switch was turned off in the first place ("the XML diff is
+ * noisy") — and the reason `both-lossy` could not occur since then.
  *
- * Was nach dem Filter übrig bleibt, ist die semantische Ebene: genau das, was
- * die Modellvergleiche NICHT sehen (Verweise, Extensions, Attribute mit
- * Vorgabewerten, Kommentare, Processing Instructions) — und genau die Ebene,
- * auf der bpmn-moddle tatsächlich Information verliert.
+ * What remains after the filter is the semantic level: exactly what the
+ * model comparisons do NOT see (references, extensions, attributes with
+ * default values, comments, processing instructions) — and exactly the level
+ * at which bpmn-moddle actually loses information.
  */
 const DI_NAMESPACES = [
   "http://www.omg.org/spec/BPMN/20100524/DI",
@@ -809,7 +808,7 @@ const DI_NAMESPACES = [
   "http://www.omg.org/spec/DD/20100524/DC",
 ] as const;
 
-/** True für eine Differenz, die in der Zeichenebene sitzt. */
+/** True for a difference that sits in the drawing level. */
 export function isDiagramInterchange(context: string, text: string): boolean {
   return DI_NAMESPACES.some((ns) => context.includes(ns) || text.includes(ns));
 }
@@ -842,19 +841,19 @@ export interface ShadowRunOptions {
   /**
    * Compare the exported XML as well as the model.
    *
-   * [ARCTOS-FULL-2026-08-31 · OP-163] Vorgabe ist jetzt **an**; nur ein
-   * ausdrückliches `false` schaltet ab. Vorher war es umgekehrt, und kein
-   * Aufrufer setzte den Schalter — mit zwei Folgen. Die eine steht im Register:
-   * `lossySignatures()` erzeugt ausschliesslich `xml/…`-Signaturen, also konnte
-   * das Urteil `both-lossy` gar nicht vergeben werden, und die Null in der
-   * Auswertung hiess nicht „bpmn-moddle verliert nichts", sondern „auf dieser
-   * Ebene wird nicht gemessen". Die andere ist grösser: die gesamte semantische
-   * Ebene ausserhalb des Modell-Snapshots — Verweise, Extensions, Kommentare,
-   * Attribute mit Vorgabewerten — war vom Vergleich ausgenommen.
+   * [ARCTOS-FULL-2026-08-31 · OP-163] The default is now **on**; only an
+   * explicit `false` switches it off. Before, it was the other way round, and
+   * no caller set the switch — with two consequences. One is in the registry:
+   * `lossySignatures()` produces exclusively `xml/…` signatures, so the
+   * verdict `both-lossy` could not be awarded at all, and the zero in the
+   * evaluation did not mean "bpmn-moddle loses nothing" but "nothing is
+   * measured at this level". The other is bigger: the entire semantic level
+   * outside the model snapshot — references, extensions, comments, attributes
+   * with default values — was excluded from the comparison.
    *
-   * Die Begründung von damals („noisy") war richtig und ist mit dem
-   * DI-Filter oben erledigt: das Rauschen kam zu 98 % aus der Zeichenebene,
-   * die `compareSnapshots` ohnehin mit Toleranzen vergleicht.
+   * The rationale back then ("noisy") was correct and is dealt with by the DI
+   * filter above: 98 % of the noise came from the drawing level, which
+   * `compareSnapshots` compares with tolerances anyway.
    */
   readonly compareXml?: boolean;
 }
@@ -893,13 +892,13 @@ export async function shadowCompare(
     if (mismatched !== undefined) {
       const mine = ours.candidates(mismatched);
       const theirs = reference.candidates(mismatched);
-      // Die Richtung gehört in die Signatur, nicht nur in den Text. Ohne sie
-      // fielen zwei gegensätzliche Sachverhalte in **eine** Klasse: ARCTOS
-      // kennt mehr Elemente (weil es fehlende DI ergänzt — dieselbe Absicht
-      // wie `bounds|waypoints/*/presence/only-ours`) oder ARCTOS kennt
-      // weniger (weil sein Importer nur die erste BPMNPlane liest). Das erste
-      // ist eine Entscheidung, das zweite eine Lücke; eine gemeinsame
-      // Klassifikation müsste eines von beiden falsch benennen.
+      // The direction belongs in the signature, not only in the text. Without
+      // it two opposite situations would fall into **one** class: ARCTOS knows
+      // more elements (because it fills in missing DI — the same intention as
+      // `bounds|waypoints/*/presence/only-ours`) or ARCTOS knows fewer
+      // (because its importer only reads the first BPMNPlane). The first is a
+      // decision, the second a gap; a shared classification would have to
+      // misname one of the two.
       const direction =
         mine.length > theirs.length ? "more-ours" : "more-reference";
       const onlyOurs = mine.filter((id) => !theirs.includes(id));
@@ -927,16 +926,16 @@ export async function shadowCompare(
     ourOutcomes.push(a.outcome);
     referenceOutcomes.push(b.outcome);
     if (a.outcome !== b.outcome) {
-      // **Wer** geworfen hat, gehört in die Signatur. Vorher hieß jede
-      // Ausnahme `…/threw` und war als `intentional` eingestuft mit der
-      // Begründung, der *Stil* der Ablehnung sei keine Modelldifferenz. Das
-      // stimmt, solange geworfen wird **statt** abzulehnen — aber nicht, wenn
-      // eine Engine tatsächlich abstürzt. Genau das trat auf, als der
-      // Auto-Resize die Geometrie veränderte: `bpmn-js` warf in `LabelLink`
-      // (`path-intersection` über einen leeren Pfad, eine jsdom-Grenze), und
-      // die alte Signatur hätte den Absturz der Referenz als gewollte
-      // Abweichung durchgewinkt. Ein Wurf **unserer** Engine ist immer ein
-      // Befund, ein Wurf der Referenz nie einer über uns.
+      // **Who** threw belongs in the signature. Before, every exception was
+      // called `…/threw` and was classified as `intentional`, on the grounds
+      // that the *style* of the rejection is not a model difference. That is
+      // true as long as throwing happens **instead of** rejecting — but not
+      // when an engine actually crashes. Exactly that happened when the
+      // auto-resize changed the geometry: `bpmn-js` threw in `LabelLink`
+      // (`path-intersection` over an empty path, a jsdom limitation), and the
+      // old signature would have waved the reference's crash through as an
+      // intended deviation. A throw by **our** engine is always a finding, a
+      // throw by the reference never one about us.
       const outcomeKey =
         a.outcome === "threw" && b.outcome === "threw"
           ? "threw-both"
@@ -978,7 +977,7 @@ export async function shadowCompare(
       await snapshotXml(referenceXml),
       divergences,
     );
-    // [OP-163] `!== false` statt `=== true` — s. ShadowRunOptions.compareXml.
+    // [OP-163] `!== false` instead of `=== true` — see ShadowRunOptions.compareXml.
     if (options.compareXml !== false)
       compareXml(ourXml, referenceXml, divergences);
   }

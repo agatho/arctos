@@ -1,0 +1,375 @@
+{
+  "source": "nist_800_171_r3",
+  "entries": [
+    {
+      "code": "03.01",
+      "name_de": "Zugriffssteuerung (AC)",
+      "description_de": "Familie zu Kontenverwaltung, Durchsetzung von Zugriffsrechten, Funktionstrennung, minimalen Rechten sowie Fern- und Mobilzugriff."
+    },
+    {
+      "code": "03.01.01",
+      "name_de": "Kontenverwaltung",
+      "description_de": "Kontotypen festlegen, Kontoverantwortliche benennen, Genehmigungen für die Kontoerstellung verlangen, die Kontonutzung überwachen und Konten innerhalb festgelegter Fristen deaktivieren."
+    },
+    {
+      "code": "03.01.02",
+      "name_de": "Durchsetzung von Zugriffsrechten",
+      "description_de": "Genehmigte Berechtigungen für den logischen Zugriff auf kontrollierte nicht klassifizierte Informationen (CUI) und Systemressourcen gemäß den geltenden Richtlinien zur Zugriffssteuerung durchsetzen."
+    },
+    {
+      "code": "03.01.05",
+      "name_de": "Minimale Rechte",
+      "description_de": "Das Prinzip der minimalen Rechte anwenden, auch für bestimmte Sicherheitsfunktionen und privilegierte Konten."
+    },
+    {
+      "code": "03.01.06",
+      "name_de": "Minimale Rechte – privilegierte Konten",
+      "description_de": "Die Nutzung privilegierter Konten im System autorisieren und dokumentieren."
+    },
+    {
+      "code": "03.01.07",
+      "name_de": "Minimale Rechte – privilegierte Funktionen",
+      "description_de": "Verhindern, dass nicht privilegierte Benutzer privilegierte Funktionen ausführen; die Ausführung solcher Funktionen in Audit-Protokollen erfassen."
+    },
+    {
+      "code": "03.01.10",
+      "name_de": "Gerätesperre",
+      "description_de": "Weiteren Zugriff auf das System verhindern, indem nach einer festgelegten Inaktivitätsdauer eine Gerätesperre aktiviert wird."
+    },
+    {
+      "code": "03.01.12",
+      "name_de": "Fernzugriff",
+      "description_de": "Für jede Art von Fernzugriff Nutzungsbeschränkungen, Konfigurations- und Verbindungsanforderungen sowie Umsetzungshinweise festlegen; Fernzugriffe vor dem Zulassen solcher Verbindungen autorisieren."
+    },
+    {
+      "code": "03.01.16",
+      "name_de": "Drahtloser Zugriff",
+      "description_de": "Nutzungsbeschränkungen sowie Konfigurations- und Verbindungsanforderungen für drahtlosen Zugriff festlegen; drahtlosen Zugriff vor dem Zulassen solcher Verbindungen autorisieren und durch Authentisierung und Verschlüsselung schützen."
+    },
+    {
+      "code": "03.02",
+      "name_de": "Sensibilisierung und Schulung (AT)",
+      "description_de": "Familie zu grundlegenden Sicherheitsschulungen, rollenbasierten Schulungen und Sensibilisierung für Innentäter-Bedrohungen."
+    },
+    {
+      "code": "03.02.01",
+      "name_de": "Grundlegende Schulung und Sensibilisierung",
+      "description_de": "Systembenutzern grundlegende Sicherheitsschulungen zu Anzeichen für Innentäter-Bedrohungen, Social Engineering und Social Mining anbieten."
+    },
+    {
+      "code": "03.02.02",
+      "name_de": "Rollenbasierte Schulung",
+      "description_de": "Personal mit zugewiesenen Sicherheitsrollen und -verantwortlichkeiten rollenbasierte Sicherheitsschulungen anbieten."
+    },
+    {
+      "code": "03.03",
+      "name_de": "Audit und Nachvollziehbarkeit (AU)",
+      "description_de": "Ereignisprotokollierung, Inhalt von Audit-Datensätzen, Auswertung und Schutz von Protokollen."
+    },
+    {
+      "code": "03.03.01",
+      "name_de": "Ereignisprotokollierung",
+      "description_de": "Die Ereignistypen festlegen, die im System protokolliert werden sollen."
+    },
+    {
+      "code": "03.03.03",
+      "name_de": "Erzeugung von Audit-Datensätzen",
+      "description_de": "Audit-Datensätze erzeugen, aus denen hervorgeht, welche Art von Ereignis wann und wo aufgetreten ist, welche Quelle und welches Ergebnis es hatte und welche Subjekte bzw. Objekte beteiligt waren."
+    },
+    {
+      "code": "03.03.04",
+      "name_de": "Reaktion auf Fehler bei der Audit-Protokollierung",
+      "description_de": "Bei einem Fehler im Audit-Protokollierungsprozess festgelegte Personen innerhalb einer festgelegten Frist alarmieren."
+    },
+    {
+      "code": "03.03.05",
+      "name_de": "Prüfung, Analyse und Berichterstattung von Audit-Datensätzen",
+      "description_de": "Audit-Datensätze des Systems fortlaufend auf Anzeichen unangemessener oder ungewöhnlicher Aktivitäten prüfen und analysieren."
+    },
+    {
+      "code": "03.04",
+      "name_de": "Konfigurationsmanagement (CM)",
+      "description_de": "Basiskonfigurationen, Änderungssteuerung, minimale Funktionalität und Inventar der Systemkomponenten."
+    },
+    {
+      "code": "03.04.01",
+      "name_de": "Basiskonfiguration",
+      "description_de": "Eine aktuelle Basiskonfiguration des Systems entwickeln, dokumentieren und unter Konfigurationskontrolle pflegen."
+    },
+    {
+      "code": "03.04.02",
+      "name_de": "Konfigurationseinstellungen",
+      "description_de": "Festgelegte Konfigurationseinstellungen für das System definieren, dokumentieren und umsetzen, die den restriktivsten mit den betrieblichen Anforderungen vereinbaren Modus widerspiegeln."
+    },
+    {
+      "code": "03.04.06",
+      "name_de": "Minimale Funktionalität",
+      "description_de": "Das System so konfigurieren, dass es nur die für die Aufgaben und Funktionen der Organisation wesentlichen Fähigkeiten bereitstellt."
+    },
+    {
+      "code": "03.04.10",
+      "name_de": "Inventar der Systemkomponenten",
+      "description_de": "Ein Inventar der Systemkomponenten erstellen und dokumentieren, das das aktuelle System zutreffend abbildet."
+    },
+    {
+      "code": "03.05",
+      "name_de": "Identifizierung und Authentisierung (IA)",
+      "description_de": "Identifizierung, Authentisierung, MFA, wiederholungsresistente Authentisierung und Passwortkomplexität."
+    },
+    {
+      "code": "03.05.01",
+      "name_de": "Identifizierung, Authentisierung und erneute Authentisierung von Benutzern",
+      "description_de": "Benutzer eindeutig identifizieren und authentisieren und eine erneute Authentisierung verlangen, wenn festgelegte Umstände oder Situationen dies erfordern."
+    },
+    {
+      "code": "03.05.03",
+      "name_de": "Multi-Faktor-Authentisierung",
+      "description_de": "Multi-Faktor-Authentisierung für den Zugriff auf privilegierte Konten, für den Netzwerkzugriff auf nicht privilegierte Konten und für den Zugriff auf CUI einsetzen."
+    },
+    {
+      "code": "03.05.04",
+      "name_de": "Wiederholungsresistente Authentisierung",
+      "description_de": "Gegen Replay-Angriffe resistente Authentisierungsmechanismen für den Zugriff auf privilegierte Konten und auf CUI einsetzen."
+    },
+    {
+      "code": "03.05.07",
+      "name_de": "Passwortverwaltung",
+      "description_de": "Bei passwortbasierter Authentisierung bestimmte Zusammensetzungs- und Komplexitätsregeln sowie Beschränkungen der Passwort-Gültigkeitsdauer durchsetzen."
+    },
+    {
+      "code": "03.06",
+      "name_de": "Reaktion auf Sicherheitsvorfälle (IR)",
+      "description_de": "Behandlung, Überwachung und Meldung von Sicherheitsvorfällen sowie Schulung und Test der Vorfallreaktion."
+    },
+    {
+      "code": "03.06.01",
+      "name_de": "Behandlung von Sicherheitsvorfällen",
+      "description_de": "Eine Fähigkeit zur Behandlung von Sicherheitsvorfällen einrichten, die Vorbereitung, Erkennung und Analyse, Eindämmung, Beseitigung und Wiederherstellung umfasst."
+    },
+    {
+      "code": "03.06.02",
+      "name_de": "Überwachung und Meldung von Sicherheitsvorfällen sowie Unterstützung bei der Reaktion",
+      "description_de": "Sicherheitsvorfälle nachverfolgen und dokumentieren, an die zuständigen Stellen melden und Unterstützung bei der Reaktion auf Sicherheitsvorfälle leisten."
+    },
+    {
+      "code": "03.06.03",
+      "name_de": "Test der Vorfallreaktion",
+      "description_de": "Die Wirksamkeit der Fähigkeit zur Reaktion auf Sicherheitsvorfälle für das System testen."
+    },
+    {
+      "code": "03.07",
+      "name_de": "Wartung (MA)",
+      "description_de": "Systemwartung, kontrollierte Wartung, Fernwartung und Wartungspersonal."
+    },
+    {
+      "code": "03.07.04",
+      "name_de": "Wartungswerkzeuge",
+      "description_de": "Die Nutzung von Werkzeugen zur Systemwartung genehmigen, kontrollieren und überwachen."
+    },
+    {
+      "code": "03.07.05",
+      "name_de": "Fernwartung",
+      "description_de": "Wartungs- und Diagnosetätigkeiten aus der Ferne genehmigen und überwachen."
+    },
+    {
+      "code": "03.08",
+      "name_de": "Schutz von Datenträgern (MP)",
+      "description_de": "Zugriff auf Datenträger, Kennzeichnung, Aufbewahrung, Transport, Bereinigung und Nutzungsbeschränkungen für Datenträger."
+    },
+    {
+      "code": "03.08.03",
+      "name_de": "Bereinigung von Datenträgern",
+      "description_de": "Systemdatenträger, die CUI enthalten, vor der Entsorgung, vor der Abgabe außerhalb der Kontrolle der Organisation oder vor der Freigabe zur Wiederverwendung bereinigen."
+    },
+    {
+      "code": "03.08.04",
+      "name_de": "Kennzeichnung von Datenträgern",
+      "description_de": "Systemdatenträger, die CUI enthalten, kennzeichnen, um Verbreitungsbeschränkungen, Handhabungshinweise und geltende Sicherheitskennzeichnungen anzugeben."
+    },
+    {
+      "code": "03.08.06",
+      "name_de": "Transport von Datenträgern",
+      "description_de": "Systemdatenträger, die CUI enthalten, beim Transport außerhalb kontrollierter Bereiche schützen und kontrollieren."
+    },
+    {
+      "code": "03.09",
+      "name_de": "Personelle Sicherheit (PS)",
+      "description_de": "Sicherheitsüberprüfung von Personal sowie Beendigung und Wechsel von Beschäftigungsverhältnissen."
+    },
+    {
+      "code": "03.09.01",
+      "name_de": "Sicherheitsüberprüfung von Personal",
+      "description_de": "Personen vor der Autorisierung des Zugriffs auf Systeme, die CUI enthalten, überprüfen."
+    },
+    {
+      "code": "03.09.02",
+      "name_de": "Beendigung und Wechsel von Beschäftigungsverhältnissen",
+      "description_de": "Bei Beendigung eines Beschäftigungsverhältnisses oder bei Versetzung sicherstellen, dass der Zugriff auf CUI entzogen wird."
+    },
+    {
+      "code": "03.10",
+      "name_de": "Physischer Schutz (PE)",
+      "description_de": "Autorisierung, Steuerung und Überwachung des physischen Zugangs, Besucherkontrolle sowie Anlieferung und Abtransport von Geräten."
+    },
+    {
+      "code": "03.10.01",
+      "name_de": "Autorisierungen für physischen Zugang",
+      "description_de": "Eine Liste der Personen mit autorisiertem Zugang zu Einrichtungen, in denen CUI verarbeitet werden, erstellen, genehmigen und pflegen."
+    },
+    {
+      "code": "03.10.02",
+      "name_de": "Überwachung des physischen Zugangs",
+      "description_de": "Den physischen Zugang zu Einrichtungen überwachen sowie physische Sicherheitsvorfälle erkennen und darauf reagieren."
+    },
+    {
+      "code": "03.10.07",
+      "name_de": "Steuerung des physischen Zugangs",
+      "description_de": "Autorisierungen für den physischen Zugang an den Ein- und Ausgängen von Einrichtungen, in denen CUI verarbeitet werden, durchsetzen."
+    },
+    {
+      "code": "03.11",
+      "name_de": "Risikobeurteilung (RA)",
+      "description_de": "Risikobeurteilung sowie Überwachung und Scannen auf Schwachstellen."
+    },
+    {
+      "code": "03.11.01",
+      "name_de": "Risikobeurteilung",
+      "description_de": "Das Risiko für den Betrieb, die Werte und die Personen der Organisation, das aus der Verarbeitung von CUI entsteht, regelmäßig beurteilen."
+    },
+    {
+      "code": "03.11.02",
+      "name_de": "Überwachung und Scannen auf Schwachstellen",
+      "description_de": "Das System und die darauf betriebenen Anwendungen regelmäßig und beim Bekanntwerden neuer Schwachstellen auf Schwachstellen überwachen und scannen."
+    },
+    {
+      "code": "03.12",
+      "name_de": "Sicherheitsbewertung und Überwachung (CA)",
+      "description_de": "Bewertung von Sicherheitsmaßnahmen, Maßnahmen- und Meilensteinplan (POA&M) und Systemsicherheitspläne."
+    },
+    {
+      "code": "03.12.01",
+      "name_de": "Sicherheitsbewertung",
+      "description_de": "Die Sicherheitsmaßnahmen des Systems regelmäßig bewerten, um festzustellen, ob sie in ihrer Anwendung wirksam sind."
+    },
+    {
+      "code": "03.12.02",
+      "name_de": "Maßnahmen- und Meilensteinplan",
+      "description_de": "Einen Maßnahmen- und Meilensteinplan (POA&M) für das System erstellen und aktualisieren."
+    },
+    {
+      "code": "03.12.04",
+      "name_de": "Systemsicherheitsplan",
+      "description_de": "Einen Systemsicherheitsplan entwickeln, dokumentieren und regelmäßig aktualisieren, der die Systemgrenze, die Betriebsumgebung, die Sicherheitsanforderungen und die umgesetzten Maßnahmen beschreibt."
+    },
+    {
+      "code": "03.13",
+      "name_de": "System- und Kommunikationsschutz (SC)",
+      "description_de": "Schutz der Netzgrenzen, Übertragungssicherheit, Verwaltung kryptografischer Schlüssel und Schutz vor Denial-of-Service-Angriffen."
+    },
+    {
+      "code": "03.13.01",
+      "name_de": "Schutz der Netzgrenzen",
+      "description_de": "Die Kommunikation an der externen Grenze des Systems und an wichtigen internen Grenzen überwachen, steuern und schützen."
+    },
+    {
+      "code": "03.13.05",
+      "name_de": "Netzwerkkommunikation: standardmäßig verweigern, ausnahmsweise erlauben",
+      "description_de": "Netzwerkverkehr standardmäßig verweigern und nur im Ausnahmefall zulassen."
+    },
+    {
+      "code": "03.13.08",
+      "name_de": "Vertraulichkeit bei Übertragung und Speicherung",
+      "description_de": "Kryptografische Mechanismen einsetzen, um die unbefugte Offenlegung von CUI bei der Übertragung und im gespeicherten Zustand zu verhindern."
+    },
+    {
+      "code": "03.13.10",
+      "name_de": "Erzeugung und Verwaltung kryptografischer Schlüssel",
+      "description_de": "Kryptografische Schlüssel für die im System eingesetzte Kryptografie erzeugen und verwalten."
+    },
+    {
+      "code": "03.13.11",
+      "name_de": "Kryptografischer Schutz",
+      "description_de": "Festgelegte Arten von Kryptografie einsetzen, um die Vertraulichkeit von CUI zu schützen."
+    },
+    {
+      "code": "03.14",
+      "name_de": "System- und Informationsintegrität (SI)",
+      "description_de": "Behebung von Fehlern, Schutz vor Schadcode, Systemüberwachung sowie Sicherheitswarnungen und -hinweise."
+    },
+    {
+      "code": "03.14.01",
+      "name_de": "Behebung von Fehlern",
+      "description_de": "Systemfehler zeitnah identifizieren, melden und beheben."
+    },
+    {
+      "code": "03.14.02",
+      "name_de": "Schutz vor Schadcode",
+      "description_de": "An festgelegten Stellen innerhalb des Systems Schutz vor Schadcode bereitstellen."
+    },
+    {
+      "code": "03.14.03",
+      "name_de": "Sicherheitswarnungen, -hinweise und -anweisungen",
+      "description_de": "Sicherheitswarnungen, -hinweise und -anweisungen externer Organisationen zum System fortlaufend empfangen."
+    },
+    {
+      "code": "03.14.06",
+      "name_de": "Systemüberwachung",
+      "description_de": "Das System überwachen, um Angriffe und Anzeichen möglicher Angriffe zu erkennen."
+    },
+    {
+      "code": "03.15",
+      "name_de": "Planung (PL)",
+      "description_de": "Richtlinien und Verfahren, System-Sicherheits- und Datenschutzpläne sowie Verhaltensregeln."
+    },
+    {
+      "code": "03.15.01",
+      "name_de": "Richtlinien und Verfahren",
+      "description_de": "Für jede Sicherheitsfamilie Richtlinien und Verfahren entwickeln, dokumentieren und an festgelegte Personen verteilen."
+    },
+    {
+      "code": "03.15.02",
+      "name_de": "Systemsicherheitsplan",
+      "description_de": "Den Systemsicherheitsplan für das System erstellen und aktualisieren."
+    },
+    {
+      "code": "03.15.03",
+      "name_de": "Verhaltensregeln",
+      "description_de": "Regeln festlegen, die die Verantwortlichkeiten und das erwartete Verhalten beschreiben, und sie den Personen bereitstellen, die Zugriff auf das System benötigen."
+    },
+    {
+      "code": "03.16",
+      "name_de": "Beschaffung von Systemen und Dienstleistungen (SA)",
+      "description_de": "Beschaffungsprozess, externe Systemdienste und Lebenszyklus der Systementwicklung."
+    },
+    {
+      "code": "03.16.01",
+      "name_de": "Externe Systemdienste",
+      "description_de": "Von externen Dienstleistern verlangen, dieselben Sicherheitsanforderungen zu erfüllen, die für die Organisation gelten."
+    },
+    {
+      "code": "03.16.02",
+      "name_de": "Beschaffungsprozess",
+      "description_de": "Festgelegte Anforderungen, Beschreibungen und Kriterien ausdrücklich in den Beschaffungsvertrag für das System, die Systemkomponente oder den Systemdienst aufnehmen."
+    },
+    {
+      "code": "03.17",
+      "name_de": "Risikomanagement in der Lieferkette (SR)",
+      "description_de": "Plan, Maßnahmen und Prozesse für das Risikomanagement in der Lieferkette."
+    },
+    {
+      "code": "03.17.01",
+      "name_de": "Plan für das Risikomanagement in der Lieferkette",
+      "description_de": "Einen Plan zur Steuerung der Lieferkettenrisiken im Zusammenhang mit dem System entwickeln und umsetzen."
+    },
+    {
+      "code": "03.17.02",
+      "name_de": "Beschaffungsstrategien, -instrumente und -methoden",
+      "description_de": "Beschaffungsstrategien, vertragliche Instrumente und Beschaffungsmethoden einsetzen, um Lieferkettenrisiken zu identifizieren, sich davor zu schützen und sie zu mindern."
+    },
+    {
+      "code": "03.17.03",
+      "name_de": "Anforderungen und Prozesse für die Lieferkette",
+      "description_de": "Anforderungen und Prozesse für das Risikomanagement in der Lieferkette festlegen, einschließlich eines Prozesses zur Identifizierung von Lieferanten und zur Bewertung der Sicherheit der von ihnen bereitgestellten Produkte, Dienstleistungen und Informationen."
+    }
+  ]
+}

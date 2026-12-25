@@ -1,13 +1,13 @@
 // ESEF / XBRL / EU-Taxonomy / Consolidation (ADR-014 Phase 3)
 //
-// Finanz- und Nachhaltigkeits-Reporting:
-// - xbrl_taxonomy / xbrl_tag / xbrl_tagging_instance -- XBRL-Tagging-
-//   Infrastruktur fuer ESEF-Filings
-// - esef_filing -- Filing-Container fuer ESMA (European Single Electronic
-//   Format, ab 2020 fuer listed EU-Issuer verpflichtend)
-// - consolidation_group / consolidation_entry -- Konzern-Konsolidierung
-// - eu_taxonomy_assessment -- EU-Taxonomie-Verordnung 2020/852
-//   Eligibility/Alignment je Wirtschaftsaktivitaet
+// Financial and sustainability reporting:
+// - xbrl_taxonomy / xbrl_tag / xbrl_tagging_instance -- XBRL tagging
+//   infrastructure for ESEF filings
+// - esef_filing -- filing container for ESMA (European Single Electronic
+//   Format, mandatory for listed EU issuers since 2020)
+// - consolidation_group / consolidation_entry -- group consolidation
+// - eu_taxonomy_assessment -- EU Taxonomy Regulation 2020/852
+//   eligibility/alignment per economic activity
 //
 // Migration: 0084_round7_financial_reporting.sql
 
@@ -156,7 +156,7 @@ export const consolidationEntry = pgTable("consolidation_entry", {
   entityId: uuid("entity_id")
     .notNull()
     .references(() => organization.id),
-  // YYYY-MM oder YYYY-Q1
+  // YYYY-MM or YYYY-Q1
   reportingPeriod: varchar("reporting_period", { length: 10 }).notNull(),
   // reported | adjusted | eliminated | reclassified
   entryType: varchar("entry_type", { length: 30 })

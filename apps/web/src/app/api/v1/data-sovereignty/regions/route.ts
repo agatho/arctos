@@ -53,13 +53,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin");
   if (ctx instanceof Response) return ctx;
-  // #WP3-S02-03 (Critical) — diese Tabelle hat KEIN `org_id`, keine RLS und
-  // keine Policy; eine Änderung wirkt auf ALLE Mandanten. Der bisherige Guard
-  // `withAuth("admin")` (bei framework-mappings sogar `risk_manager`) ist eine
-  // PRO-ORGANISATION vergebene Rolle — jeder Mandanten-Admin konnte damit
-  // Feature-, Abrechnungs- und Data-Sovereignty-Konfiguration aller Mandanten
-  // verändern. Schreibzugriff verlangt jetzt einen Plattform-Admin
-  // (Tabelle `platform_admin`, Migration 0411; nicht über die API vergebbar).
+  // #WP3-S02-03 (Critical) — this table has NO `org_id`, no RLS and no
+  // policy; a change affects ALL tenants. The previous guard
+  // `withAuth("admin")` (for framework-mappings even `risk_manager`) is a
+  // role granted PER ORGANISATION — any tenant admin could use it to change
+  // the feature, billing and data-sovereignty configuration of all tenants.
+  // Write access now requires a platform admin (table `platform_admin`,
+  // migration 0411; cannot be granted through the API).
   const platformCheck = await requirePlatformAdmin(ctx);
   if (platformCheck) return platformCheck;
   const body = createDataRegionSchema.parse(await req.json());

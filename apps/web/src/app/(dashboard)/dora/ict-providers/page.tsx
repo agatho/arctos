@@ -1,11 +1,13 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { DoraIctProvider } from "@grc/shared";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const CRIT_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-900",
@@ -13,11 +15,12 @@ const CRIT_COLORS: Record<string, string> = {
   standard: "bg-blue-100 text-blue-900",
 };
 
-export default function DoraIctProvidersPage() {
+function DoraIctProvidersPageContent() {
   const t = useTranslations("dora");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: rows = [], isPending: loading } = useQuery<DoraIctProvider[]>({
     queryKey: ["dora", "ict-providers"],
     queryFn: async () => {
@@ -52,14 +55,17 @@ export default function DoraIctProvidersPage() {
                   {prov.providerCode} - {prov.name}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {prov.serviceType} | {prov.jurisdiction}
+                  {enumLabel(t, "values.serviceType", prov.serviceType)} |{" "}
+                  {prov.jurisdiction}
                 </p>
               </div>
               <div className="flex gap-2">
                 <Badge className={CRIT_COLORS[prov.criticality] ?? ""}>
-                  {prov.criticality}
+                  {enumLabel(t, "values.providerCriticality", prov.criticality)}
                 </Badge>
-                <Badge variant="outline">{prov.complianceStatus}</Badge>
+                <Badge variant="outline">
+                  {label("status", prov.complianceStatus)}
+                </Badge>
               </div>
             </CardContent>
           </Card>
@@ -71,5 +77,14 @@ export default function DoraIctProvidersPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function DoraIctProvidersPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <DoraIctProvidersPageContent />
+    </ModuleGate>
   );
 }

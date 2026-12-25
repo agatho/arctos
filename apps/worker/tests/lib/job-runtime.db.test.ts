@@ -17,18 +17,18 @@
 // database. CI must set it — see "Bedarf an andere Pakete" in
 // /work/audit/remediation/WP9.md.
 //
-// [OP-168 · 2026-09-03] Der Fixture-Kanal nimmt bewusst die PRIVILEGIERTE
-// Verbindung (DATABASE_URL) und nicht APP_DATABASE_URL. Vorher stand hier
-// `APP_DATABASE_URL ?? DATABASE_URL`, also genau umgekehrt: Sobald eine
-// Umgebung die produktionsnahe Rolle `grc_app` gesetzt hatte — und
-// `deploy/provision-grc-app.sh` setzt zusaetzlich FORCE RLS —, scheiterte
-// schon das Anlegen der Fixture-Organisation an
+// [OP-168 · 2026-09-03] The fixture channel deliberately uses the PRIVILEGED
+// connection (DATABASE_URL) and not APP_DATABASE_URL. Previously this said
+// `APP_DATABASE_URL ?? DATABASE_URL`, i.e. exactly the other way round: as
+// soon as an environment had set the production-like role `grc_app` — and
+// `deploy/provision-grc-app.sh` additionally sets FORCE RLS — even creating
+// the fixture organisation failed with
 // `new row violates row-level security policy for table "organization"`.
-// Der Test lief damit ausschliesslich dort durch, wo APP_DATABASE_URL FEHLTE,
-// also nie unter produktionsnahen Bedingungen. Der PRUEFLING bleibt
-// unveraendert: `job-runtime` und `notify` holen ihre Verbindung weiterhin
-// ueber `@grc/db` (APP_DATABASE_URL ?? DATABASE_URL) — die Zusicherungen
-// werden dadurch staerker, nicht schwaecher.
+// The test therefore only passed where APP_DATABASE_URL was MISSING, i.e.
+// never under production-like conditions. The CODE UNDER TEST stays
+// unchanged: `job-runtime` and `notify` still get their connection via
+// `@grc/db` (APP_DATABASE_URL ?? DATABASE_URL) — this makes the assertions
+// stronger, not weaker.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import postgres from "postgres";
@@ -81,7 +81,7 @@ suite("worker job runtime against PostgreSQL", () => {
           INSERT INTO "user" (email, name, is_active)
           VALUES (${FIXTURE_EMAIL}, 'WP9 fixture', true) RETURNING id`
       )[0].id;
-  }, 60_000);
+  }, 180_000);
 
   afterAll(async () => {
     if (!URL) return;
@@ -94,7 +94,7 @@ suite("worker job runtime against PostgreSQL", () => {
     await sql.end({ timeout: 5 });
     const { baseClient } = await import("@grc/db");
     await baseClient.end({ timeout: 5 });
-  }, 60_000);
+  }, 180_000);
 
   // ── S10-09 ─────────────────────────────────────────────────────────
   it("runs a job exactly once when two runs start in parallel", async () => {
@@ -118,7 +118,7 @@ suite("worker job runtime against PostgreSQL", () => {
     expect(executions).toBe(1);
     const skipped = [a, b].filter((r) => r.skipped);
     expect(skipped).toHaveLength(1);
-  }, 30_000);
+  }, 180_000);
 
   it("releases the lock so a later run can take it", async () => {
     const lock = `wp9-test-serial-${orgId}`;
@@ -126,7 +126,7 @@ suite("worker job runtime against PostgreSQL", () => {
     const second = await withJobLock(lock, async () => 2);
     expect(first.skipped).toBe(false);
     expect(second.skipped).toBe(false);
-  }, 30_000);
+  }, 180_000);
 
   // ── S10-13 ─────────────────────────────────────────────────────────
   it("leaves no partial state when a job fails midway through a set", async () => {
@@ -166,7 +166,7 @@ suite("worker job runtime against PostgreSQL", () => {
     // Pre-fix, these two inserts were separate statements and the first
     // would have survived the failure of the second.
     expect(after[0].n).toBe(before[0].n);
-  }, 30_000);
+  }, 180_000);
 
   it("sets the org context transaction-locally and does not leak it", async () => {
     const inside = await withOrgContext(orgId, async (tx) => {
@@ -185,7 +185,7 @@ suite("worker job runtime against PostgreSQL", () => {
     const [after] = await sql<{ v: string | null }[]>`
       SELECT current_setting('app.current_org_id', true) AS v`;
     expect(after.v === null || after.v === "").toBe(true);
-  }, 30_000);
+  }, 180_000);
 
   // ── S10-10 ─────────────────────────────────────────────────────────
   it("writes a repeated reminder once, not once per run", async () => {
@@ -217,7 +217,7 @@ suite("worker job runtime against PostgreSQL", () => {
          AND title = ${values.title}
          AND entity_id = ${probeEntityId}::uuid`;
     expect(n).toBe(1);
-  }, 30_000);
+  }, 180_000);
 
   it("still writes when the caller opts out of dedup", async () => {
     const values = {
@@ -239,5 +239,5 @@ suite("worker job runtime against PostgreSQL", () => {
         dedupeWindow: "none",
       }),
     ).toBe(true);
-  }, 30_000);
+  }, 180_000);
 });

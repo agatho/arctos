@@ -1,27 +1,26 @@
 "use client";
 
 /**
- * Der Datenweg zur GRC-Diagrammschicht.
+ * The data path to the GRC diagram layer.
  *
- * `decorateGrc` ist seit `STUFE2-C-ABSCHLUSS.md` §1.3 verdrahtet, bekam aber
- * nie Daten: der Endpunkt aus Plan §3.3.6 fehlte, also reichte keine Seite
- * einen Datensatz durch, und die 23 Layer waren unsichtbar. Dieser Haken holt
- * ihn — **ein** Aufruf, nicht vier, und ohne jede Umrechnung im Browser: die
- * Antwort ist bereits `GrcOverlayData`.
+ * `decorateGrc` has been wired up since `STUFE2-C-ABSCHLUSS.md` §1.3 but
+ * never received data: the endpoint from plan §3.3.6 was missing, so no page
+ * passed a data set through, and the 23 layers were invisible. This hook
+ * fetches it — **one** call, not four, and without any conversion in the
+ * browser: the response already is `GrcOverlayData`.
  *
- * Drei Festlegungen, die nicht offensichtlich sind:
+ * Three decisions that are not obvious:
  *
- * - **`enabled` schaltet den Aufruf ab, nicht nur die Anzeige.** Solange
- *   niemand eine GRC-Sicht sehen will, soll die Seite auch keine Abfrage
- *   auslösen; die vier bisherigen Badge-Routen laufen dann wie bisher.
- * - **Ein Fehlschlag ist kein leerer Datensatz.** `data` bleibt `undefined`,
- *   und die Fläche zeichnet ihre HTML-Badges weiter. Ein leerer Datensatz
- *   hieße „keine Risiken, keine Kontrollen" — das ist eine Aussage, und eine
- *   falsche.
- * - **Kein Polling.** `ttlSeconds` steht in der Antwort und die Kopfzeile der
- *   Legende nennt `computedAt`; wer einen frischeren Stand will, lädt neu.
- *   Ein Diagramm, das sich unter der Hand ändert, während jemand es liest,
- *   ist in einem Prüfungswerkzeug die schlechtere Eigenschaft.
+ * - **`enabled` switches off the call, not just the display.** As long as
+ *   nobody wants to see a GRC view, the page should not trigger a query
+ *   either; the four existing badge routes then run as before.
+ * - **A failure is not an empty data set.** `data` stays `undefined`, and
+ *   the surface keeps drawing its HTML badges. An empty data set would mean
+ *   "no risks, no controls" — that is a statement, and a false one.
+ * - **No polling.** `ttlSeconds` is in the response and the legend's header
+ *   line names `computedAt`; anyone who wants a fresher state reloads.
+ *   A diagram that changes underneath someone while they are reading it is
+ *   the worse property in an audit tool.
  */
 
 import { useCallback } from "react";
@@ -43,13 +42,13 @@ export function useGrcOverlay(
   const versionId = options.versionId;
   const active = Boolean(processId) && enabled;
 
-  // [OP-245 · Gestalt A] Der Abruf läuft über `@tanstack/react-query` statt
-  // über einen Effekt, der Daten-, Lade- und Fehlerzustand spiegelte (Muster
-  // aus Welle 7b). `enabled` schaltet wie vorher den Aufruf ab; Prozess und
-  // Version stehen im Schlüssel; das Abbruchsignal der Abfrage ersetzt den
-  // eigenen `AbortController`. Die drei Festlegungen im Kopf gelten
-  // unverändert: ohne `active` gibt es weder Daten noch Fehler noch Laden,
-  // ein Fehlschlag liefert `data === undefined`, und es wird nicht gepollt.
+  // [OP-245 · Shape A] The fetch runs via `@tanstack/react-query` instead of
+  // via an effect that mirrored data, loading and error state (pattern from
+  // Wave 7b). `enabled` switches off the call as before; process and version
+  // are part of the key; the query's abort signal replaces the own
+  // `AbortController`. The three decisions in the header apply unchanged:
+  // without `active` there is no data, no error and no loading, a failure
+  // yields `data === undefined`, and there is no polling.
   const {
     data: loaded,
     error: queryError,
@@ -69,9 +68,9 @@ export function useGrcOverlay(
       if (!res.ok) throw new Error(`overlay ${String(res.status)}`);
       const json: unknown = await res.json();
       const payload = (json as { data?: GrcOverlayData }).data;
-      // `computedAt` ist Pflichtfeld des Vertrags. Fehlt es, ist die Antwort
-      // nicht der Datensatz, für den sie sich ausgibt — dann lieber nichts
-      // zeichnen als einen Stand behaupten, den niemand kennt.
+      // `computedAt` is a mandatory field of the contract. If it is missing,
+      // the response is not the data set it claims to be — then better to
+      // draw nothing than to claim a state nobody knows.
       if (!payload || typeof payload.computedAt !== "string") {
         throw new Error("overlay payload without computedAt");
       }
@@ -80,8 +79,9 @@ export function useGrcOverlay(
   });
 
   const reload = useCallback(() => {
-    // Wie vorher: ohne Prozessbezug oder abgeschaltet löst `reload` nichts
-    // aus — `refetch` würde eine abgeschaltete Abfrage sonst trotzdem laden.
+    // As before: without a process reference or when disabled, `reload`
+    // triggers nothing — `refetch` would otherwise load a disabled query
+    // anyway.
     if (!active) return;
     void refetch();
   }, [active, refetch]);

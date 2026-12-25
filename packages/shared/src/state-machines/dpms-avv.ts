@@ -1,7 +1,7 @@
 // DPMS AVV / Processor-Agreement Helpers (GDPR Art. 28)
 //
-// processorAgreement hat kein dediziertes pgEnum fuer Status -- wir
-// arbeiten mit varchar + eigenem Typ fuer Consistent-Validation.
+// processorAgreement has no dedicated pgEnum for its status -- we work with
+// varchar + a type of our own for consistent validation.
 
 export type AvvAgreementStatus =
   "pending" | "negotiated" | "signed" | "active" | "expired" | "terminated";
@@ -14,13 +14,16 @@ export const AVV_ALLOWED_TRANSITIONS: Record<
   negotiated: ["signed", "pending", "terminated"],
   signed: ["active", "terminated"],
   active: ["expired", "terminated"],
-  expired: ["active", "terminated"], // Reaktivierung nach Renewal
+  expired: ["active", "terminated"], // reactivation after renewal
   terminated: [],
 };
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
@@ -37,14 +40,14 @@ export interface AvvSnapshot {
   overallComplianceStatus: string | null;
 }
 
-/** AVV-Activation-Gate: Art. 28(3) Pflicht-Inhalte */
+/** AVV activation gate: Art. 28(3) mandatory contents */
 export function validateAvvGateActivate(snapshot: AvvSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
 
   if (!snapshot.processorName) {
     blockers.push({
       code: "missing_processor",
-      message: "Processor-Name muss gesetzt sein.",
+      message: "The processor name must be set.",
       gate: "AVV-1",
       severity: "error",
     });
@@ -53,8 +56,7 @@ export function validateAvvGateActivate(snapshot: AvvSnapshot): Blocker[] {
   if (!snapshot.processorDpoContact) {
     blockers.push({
       code: "missing_dpo_contact",
-      message:
-        "Art. 28(3)(h): DPO-Contact des Processors muss dokumentiert sein.",
+      message: "Art. 28(3)(h): the processor's DPO contact must be documented.",
       gate: "AVV-1",
       severity: "error",
     });
@@ -66,7 +68,7 @@ export function validateAvvGateActivate(snapshot: AvvSnapshot): Blocker[] {
   ) {
     blockers.push({
       code: "missing_processing_activities",
-      message: "Art. 28(3)(a): Processing-Activities muessen benannt sein.",
+      message: "Art. 28(3)(a): the processing activities must be named.",
       gate: "AVV-1",
       severity: "error",
     });
@@ -75,7 +77,7 @@ export function validateAvvGateActivate(snapshot: AvvSnapshot): Blocker[] {
   if (!snapshot.agreementDocumentId) {
     blockers.push({
       code: "missing_agreement_document",
-      message: "Signed-Agreement-Document muss verknuepft sein.",
+      message: "The signed agreement document must be linked.",
       gate: "AVV-1",
       severity: "error",
     });
@@ -84,7 +86,7 @@ export function validateAvvGateActivate(snapshot: AvvSnapshot): Blocker[] {
   if (!snapshot.effectiveDate) {
     blockers.push({
       code: "missing_effective_date",
-      message: "effectiveDate muss gesetzt sein.",
+      message: "effectiveDate must be set.",
       gate: "AVV-1",
       severity: "error",
     });
@@ -93,7 +95,7 @@ export function validateAvvGateActivate(snapshot: AvvSnapshot): Blocker[] {
   if (!snapshot.expiryDate) {
     blockers.push({
       code: "missing_expiry_date",
-      message: "expiryDate empfohlen -- Auto-Review-Trigger.",
+      message: "expiryDate recommended -- it triggers the automatic review.",
       gate: "AVV-1",
       severity: "warning",
     });
@@ -126,7 +128,8 @@ export function validateAvvTransition(
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition ${currentStatus} → ${targetStatus} nicht erlaubt.`,
+          message: `Transition ${currentStatus} → ${targetStatus} not allowed.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -150,13 +153,13 @@ export function validateAvvTransition(
   };
 }
 
-// ─── AVV-Review-Helper ──────────────────────────────────────────
+// ─── AVV review helper ──────────────────────────────────────────
 
 export interface AvvReviewStatus {
   daysSinceLastReview: number | null;
   overdueForReview: boolean;
   daysUntilExpiry: number | null;
-  expiringSoon: boolean; // < 90 Tage
+  expiringSoon: boolean; // < 90 days
 }
 
 export function checkAvvReviewStatus(

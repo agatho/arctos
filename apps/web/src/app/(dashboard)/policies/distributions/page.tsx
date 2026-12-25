@@ -22,6 +22,12 @@ import {
 import { Progress } from "@/components/ui/progress";
 import type { PolicyDistributionStatus } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+
+// [OP-523] POST /api/v1/policies/distributions admits these roles. The
+// auditor reads the list but creates nothing.
+const CREATE_ROLES = ["admin", "risk_manager", "dpo"] as const;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,16 +67,17 @@ function statusBadgeClass(status: PolicyDistributionStatus): string {
 
 export default function PolicyDistributionsPage() {
   const t = useTranslations("policies");
+  const canCreate = useHasOrgRole(CREATE_ROLES);
   const _router = useRouter();
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatNumber } = useDateFormat();
 
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Filter steht im Schlüssel;
-  // eine nicht-ok-Antwort liefert wie vorher eine leere Liste. Der
-  // Aktualisieren-Knopf ist ein erneuter Abruf, deshalb `isFetching`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filter is part of the key; a non-ok
+  // response yields an empty list, as before. The refresh button is a
+  // refetch, hence `isFetching`.
   const {
     data: rows = [],
     isFetching,
@@ -158,7 +165,11 @@ export default function PolicyDistributionsPage() {
               className="h-2 flex-1"
             />
             <span className="text-sm text-muted-foreground whitespace-nowrap">
-              {row.original.complianceRate}%
+              {/* [OP-509] "75.0%" in the German interface */}
+              {formatNumber(Number(row.original.complianceRate) / 100, {
+                style: "percent",
+                maximumFractionDigits: 1,
+              })}
             </span>
           </div>
         ),
@@ -173,11 +184,12 @@ export default function PolicyDistributionsPage() {
         ),
       },
     ],
-    [t, formatDate],
+    [t, formatDate, formatNumber],
   );
 
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -201,12 +213,14 @@ export default function PolicyDistributionsPage() {
                 <RefreshCcw className="h-4 w-4" />
               )}
             </Button>
-            <Link href="/policies/distributions/new">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                {t("distributions.create")}
-              </Button>
-            </Link>
+            {canCreate && (
+              <Link href="/policies/distributions/new">
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  {t("distributions.create")}
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
 

@@ -13,13 +13,15 @@ import {
 } from "@grc/shared";
 import { desc, eq } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
-import { renderHtmlToPdfResponse, escHtml, STANDARD_PDF_CSS } from "@/lib/pdf";
+import { renderHtmlToPdfResponse } from "@/lib/pdf";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import { buildAiIncidentsMonitorHtml } from "@/lib/reports/deadline-monitors";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-export const GET = withErrorHandler(async function GET(_req: Request) {
+export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
@@ -98,62 +100,33 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     return a.row.detectedAt > b.row.detectedAt ? -1 : 1;
   });
 
-  const now = new Date().toLocaleString("de-DE");
-  const tableRows = enriched.length
-    ? enriched
-        .map((e) => {
-          const lvl = e.overdue.escalationLevel;
-          const badge = `badge-${lvl.replace("_", "-")}`;
-          const dueLabel = e.overdue.isNotified
-            ? `<span class="text-emerald">benachrichtigt</span>`
-            : e.overdue.isOverdue
-              ? `<span class="text-red">${e.overdue.hoursOverdue}h ueberfaellig</span>`
-              : e.overdue.hoursUntilDeadline !== null
-                ? `${e.overdue.hoursUntilDeadline}h verbleibend`
-                : "-";
-          return `<tr>
-            <td>${escHtml(e.row.title)}</td>
-            <td>${escHtml(e.row.severity)}${e.row.isSerious ? " / serious" : ""}</td>
-            <td>${new Date(e.row.detectedAt).toLocaleString("de-DE")}</td>
-            <td>${e.deadlineAt.toLocaleString("de-DE")}</td>
-            <td><span class="badge ${badge}">${lvl.replace("_", " ").toUpperCase()}</span></td>
-            <td>${dueLabel}</td>
-          </tr>`;
-        })
-        .join("")
-    : "";
-
-  const html = `<!DOCTYPE html>
-<html lang="de"><head><meta charset="UTF-8"><style>${STANDARD_PDF_CSS}</style></head><body>
-<div class="cover">
-  <h1>AI-Act Incidents Monitor</h1>
-  <div class="subtitle">Art. 73 Frist-Ueberwachung — ${escHtml(org?.name ?? "")}</div>
-  <div style="margin-top:20px;font-size:10pt;color:#6b7280">Exportiert am ${now}</div>
-</div>
-
-<h2>Summary</h2>
-<div class="kpi-grid">
-  <div class="kpi-card ${summary.criticalOverdue > 0 ? "red" : ""}"><div class="kpi-value">${summary.criticalOverdue}</div><div class="kpi-label">Critical Overdue</div></div>
-  <div class="kpi-card ${summary.overdue > 0 ? "red" : ""}"><div class="kpi-value">${summary.overdue}</div><div class="kpi-label">Overdue</div></div>
-  <div class="kpi-card ${summary.approaching > 0 ? "amber" : ""}"><div class="kpi-value">${summary.approaching}</div><div class="kpi-label">Approaching</div></div>
-  <div class="kpi-card green"><div class="kpi-value">${summary.ok}</div><div class="kpi-label">OK</div></div>
-</div>
-
-<h2>Incidents (${summary.total})</h2>
-${
-  tableRows
-    ? `<table>
-  <thead><tr><th>Titel</th><th>Severity</th><th>Erkannt</th><th>Frist (Art. 73)</th><th>Status</th><th>Rest</th></tr></thead>
-  <tbody>${tableRows}</tbody>
-</table>`
-    : `<div class="empty">Keine Incidents erfasst.</div>`
-}
-
-<div class="footer">Vertraulich — Erstellt mit ARCTOS GRC Platform — ${now}</div>
-</body></html>`;
+  // [OP-497] In the requester's language (lang, user, org default).
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const html = buildAiIncidentsMonitorHtml({
+    timeZone,
+    orgName: org?.name ?? "",
+    rows: enriched.map((e) => ({
+      title: e.row.title,
+      severity: e.row.severity,
+      isSerious: e.row.isSerious ?? false,
+      detectedAt: new Date(e.row.detectedAt),
+      deadlineAt: e.deadlineAt,
+      level: e.overdue.escalationLevel,
+      isNotified: e.overdue.isNotified,
+      isOverdue: e.overdue.isOverdue,
+      hoursOverdue: e.overdue.hoursOverdue,
+      hoursUntilDeadline: e.overdue.hoursUntilDeadline,
+    })),
+    summary,
+    locale,
+  });
 
   return renderHtmlToPdfResponse(
     html,
     `AI-Act-Incidents-Monitor-${new Date().toISOString().slice(0, 10)}`,
+    locale,
+    timeZone,
   );
 });

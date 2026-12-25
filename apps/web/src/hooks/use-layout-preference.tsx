@@ -15,9 +15,9 @@ const LayoutContext = createContext<{
 }>({ layout: "modern", setLayout: () => {} });
 
 // ---------------------------------------------------------------------------
-// Der Browserspeicher als AEUSSERER SPEICHER
+// Browser storage as an EXTERNAL STORE
 //
-// [Welle 7b · OP-080, Gestalt C] Hier stand:
+// [Wave 7b · OP-080, Shape C] This said:
 //
 //   const [layout, setLayout] = useState<LayoutMode>("modern");
 //   useEffect(() => {
@@ -25,26 +25,24 @@ const LayoutContext = createContext<{
 //     if (saved) setLayout(saved);
 //   }, []);
 //
-// Das ist `react-hooks/set-state-in-effect`, und es ist NICHT die Gestalt, die
-// die alte Registerbegruendung meinte: es wird nichts abgerufen, also loest
-// `@tanstack/react-query` hier nichts. Der von React vorgesehene Weg fuer einen
-// Wert, der ausserhalb von React lebt und den der Server anders sieht als der
-// Browser, ist `useSyncExternalStore` mit einer eigenen Server-Momentaufnahme.
+// That is `react-hooks/set-state-in-effect`, and it is NOT the shape the old
+// register rationale meant: nothing is fetched, so `@tanstack/react-query`
+// solves nothing here. The path React provides for a value that lives
+// outside React and that the server sees differently from the browser is
+// `useSyncExternalStore` with its own server snapshot.
 //
-// Drei Dinge werden dabei nebenbei richtig, die vorher falsch waren:
+// Three things that were wrong before become right along the way:
 //
-//  1. `localStorage.getItem(...) as LayoutMode` war eine BEHAUPTUNG. Stand dort
-//     etwas anderes als „classic" oder „modern" — eine aeltere Fassung, ein
-//     fremdes Skript, eine halb geschriebene Zeichenkette —, wurde genau das
-//     zum Layoutnamen, und keine der beiden Ansichten traf zu. Jetzt wird
-//     geprueft.
-//  2. Ein Zugriff auf `localStorage` kann WERFEN (Safari im privaten Modus,
-//     gesperrter Speicher von Drittanbietern). Vorher haette das den Effekt und
-//     damit den Aufbau des Anbieters abgebrochen; jetzt faellt es auf den
-//     Standardwert zurueck.
-//  3. Zwei Reiter derselben Sitzung liefen nicht gleich. Das
-//     `storage`-Ereignis feuert nur in den ANDEREN Reitern, deshalb gehoert es
-//     zum Abonnement; die Umschaltung im eigenen Reiter benachrichtigt selbst.
+//  1. `localStorage.getItem(...) as LayoutMode` was a CLAIM. If anything
+//     other than "classic" or "modern" was stored there — an older version,
+//     a foreign script, a half-written string — exactly that became the
+//     layout name, and neither of the two views matched. Now it is checked.
+//  2. Accessing `localStorage` can THROW (Safari in private mode, blocked
+//     third-party storage). Before, that would have aborted the effect and
+//     with it the provider's setup; now it falls back to the default value.
+//  3. Two tabs of the same session did not stay in step. The `storage`
+//     event fires only in the OTHER tabs, which is why it belongs to the
+//     subscription; the switch in the own tab notifies by itself.
 // ---------------------------------------------------------------------------
 
 const STORAGE_KEY = "arctos-layout";
@@ -65,10 +63,10 @@ function getLayoutSnapshot(): LayoutMode {
   }
 }
 
-// Der Server kennt den Browserspeicher nicht. React nimmt diesen Wert beim
-// Anhydrieren und wechselt unmittelbar danach auf die Momentaufnahme oben —
-// dieselbe Abfolge wie beim alten Effekt, aber ohne Zustandsfeld und ohne
-// Abweichung beim Anhydrieren.
+// The server does not know browser storage. React takes this value during
+// hydration and switches to the snapshot above immediately afterwards —
+// the same sequence as with the old effect, but without a state field and
+// without a hydration mismatch.
 function getLayoutServerSnapshot(): LayoutMode {
   return DEFAULT_LAYOUT;
 }
@@ -86,7 +84,7 @@ function writeLayout(l: LayoutMode) {
   try {
     localStorage.setItem(STORAGE_KEY, l);
   } catch {
-    // Speicher voll oder gesperrt — die Wahl gilt dann nur fuer diese Ansicht.
+    // Storage full or blocked — the choice then applies only to this view.
   }
   for (const listener of listeners) listener();
 }
@@ -100,8 +98,8 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
 
   const setLayout = useCallback((l: LayoutMode) => writeLayout(l), []);
 
-  // Der Kontextwert war vorher ein bei JEDEM Rendern neu gebautes Objekt; jeder
-  // Verbraucher rendert dann mit, auch wenn sich das Layout nicht geaendert hat.
+  // The context value used to be an object rebuilt on EVERY render; every
+  // consumer then re-renders too, even if the layout has not changed.
   const value = useMemo(() => ({ layout, setLayout }), [layout, setLayout]);
 
   return (

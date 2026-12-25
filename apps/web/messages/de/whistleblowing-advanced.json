@@ -29,7 +29,19 @@
       "acknowledgmentDeadline": "Eingangsbestätigungsfrist (7 Tage)",
       "feedbackDeadline": "Rückmeldefrist (3 Monate)",
       "overdue": "Überfällig"
-    }
+    },
+    "subtitle": "Ermittlungen zu gemeldeten Fällen von Eingang über Sichtung, Ermittlung und Entscheidung bis zum Abschluss. Fallbearbeitende schalten sie weiter; die Revision sieht die Liste ohne Fallinhalt.",
+    "loadFailed": "Die Ermittlungen konnten nicht geladen werden.",
+    "empty": "Noch keine Ermittlungen.",
+    "caseNumber": "Fall",
+    "phaseLabel": "Phase",
+    "priorityLabel": "Priorität",
+    "opened": "Eröffnet",
+    "advance": "Weiter zu",
+    "open": "Ermittlung eröffnen",
+    "chooseCase": "Fall auswählen",
+    "alreadyOpen": "Zu diesem Fall gibt es bereits eine Ermittlung.",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden."
   },
   "evidence": {
     "title": "Beweismittelverwaltung",
@@ -74,7 +86,24 @@
       "critical": "Kritisch"
     },
     "retaliationAlert": "Vergeltungsalarm",
-    "dashboard": "Schutz-Dashboard"
+    "dashboard": "Schutz-Dashboard",
+    "subtitle": "Schutz hinweisgebender Personen vor Repressalien (§ 36 HinSchG). Jeder Fall wird monatlich oder quartalsweise überprüft; überfällige Prüfungen sind markiert.",
+    "loadFailed": "Die Schutzfälle konnten nicht geladen werden.",
+    "empty": "Noch keine Schutzfälle.",
+    "caseNumber": "Fall",
+    "statusLabel": "Status",
+    "since": "Geschützt seit",
+    "frequencyLabel": "Überprüfung",
+    "frequency": {
+      "monthly": "monatlich",
+      "quarterly": "quartalsweise"
+    },
+    "nextReview": "Nächste Überprüfung",
+    "overdue": "überfällig",
+    "open": "Schutzfall eröffnen",
+    "chooseCase": "Fall auswählen",
+    "reporterReference": "Referenz der hinweisgebenden Person",
+    "createFailed": "Der Schutzfall konnte nicht eröffnet werden."
   },
   "intake": {
     "title": "Mehrkanal-Eingang",
@@ -88,7 +117,36 @@
       "walk_in": "Persönlich",
       "ombudsperson": "Ombudsperson"
     },
-    "analytics": "Kanalanalyse"
+    "analytics": "Kanalanalyse",
+    "subtitle": "Der öffentliche Meldekanal der Organisation und Meldungen, die die Meldestelle telefonisch, per Post oder persönlich erhält. Alle Meldungen werden verschlüsselt gespeichert.",
+    "publicLink": "Öffentliches Meldeformular",
+    "noCode": "Die Organisation hat noch keinen Meldecode.",
+    "recordTitle": "Meldung erfassen",
+    "channelLabel": "Kanal",
+    "categoryLabel": "Kategorie",
+    "descriptionLabel": "Was gemeldet wurde (mindestens 20 Zeichen)",
+    "contactLabel": "Kontaktadresse der meldenden Person (optional)",
+    "languageLabel": "Sprache",
+    "languages": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "record": "Meldung erfassen",
+    "recorded": "Als Fall {caseNumber} erfasst. Geben Sie der meldenden Person diesen Postfach-Token:",
+    "tokenHint": "Er wird nur einmal angezeigt. Damit verfolgt die meldende Person den Fall und beantwortet Rückfragen ohne Konto.",
+    "failed": "Die Meldung konnte nicht erfasst werden.",
+    "thisYear": "Dieses Jahr",
+    "total": "Gesamt",
+    "noReports": "Noch keine Meldungen.",
+    "categories": {
+      "fraud": "Betrug",
+      "corruption": "Korruption",
+      "discrimination": "Diskriminierung",
+      "privacy": "Datenschutz",
+      "environmental": "Umwelt",
+      "health_safety": "Arbeitsschutz",
+      "other": "Sonstiges"
+    }
   },
   "routing": {
     "title": "Fallweiterleitung",
@@ -96,7 +154,31 @@
     "rules": "Weiterleitungsregeln",
     "conflictCheck": "Interessenkonfliktprüfung",
     "conflictWarning": "Möglicher Interessenkonflikt erkannt",
-    "workloadBalance": "Arbeitsbelastungsausgleich"
+    "workloadBalance": "Arbeitsbelastungsausgleich",
+    "subtitle": "Jeden offenen Fall einer bearbeitenden Person der Organisation übergeben. Die Zahl offener Fälle je Person hilft, die Last zu verteilen.",
+    "officerOnly": "Fälle leitet nur die Meldestellenbeauftragte weiter.",
+    "noHandlers": "Keine Meldestellenbeauftragten oder Ombudspersonen in dieser Organisation.",
+    "openCases": "{count, plural, one {# offener Fall} other {# offene Fälle}}",
+    "loadFailed": "Die Fälle konnten nicht geladen werden.",
+    "failed": "Der Fall konnte nicht weitergeleitet werden.",
+    "empty": "Keine offenen Fälle.",
+    "case": "Fall",
+    "priority": "Priorität",
+    "handler": "Bearbeitung",
+    "routeTo": "Weiterleiten an",
+    "unassigned": "Nicht zugeordnet",
+    "choose": "Wählen",
+    "assign": "Weiterleiten",
+    "roles": {
+      "whistleblowing_officer": "Meldestelle",
+      "ombudsperson": "Ombudsperson"
+    },
+    "priorities": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    }
   },
   "ombudsperson": {
     "title": "Ombudsperson-Portal",
@@ -108,6 +190,41 @@
     },
     "workspace": "Ombudsperson-Arbeitsbereich",
     "activityLog": "Aktivitätsprotokoll",
-    "expiry": "Zugriff läuft ab"
+    "expiry": "Zugriff läuft ab",
+    "subtitleOfficer": "Fälle Ombudspersonen zuweisen, nur lesend oder zur Bearbeitung, bis zu einem Datum. Eine Ombudsperson erreicht nur die ihr zugewiesenen Fälle; jeder Zugriff wird protokolliert.",
+    "subtitleOmbudsperson": "Die Ihnen zugewiesenen Fälle und bis wann.",
+    "ombudspersonLabel": "Ombudsperson",
+    "caseLabel": "Fall",
+    "scopeLabel": "Umfang",
+    "stateLabel": "Stand",
+    "choose": "Wählen",
+    "assign": "Zuweisen",
+    "revoke": "Entziehen",
+    "assignments": "Zuweisungen",
+    "empty": "Keine Zuweisungen.",
+    "noActivity": "Noch keine Aktivität.",
+    "loadFailed": "Die Zuweisungen konnten nicht geladen werden.",
+    "failed": "Die Aktion ist fehlgeschlagen.",
+    "scopes": {
+      "read": "Nur lesen",
+      "handle": "Bearbeiten"
+    },
+    "states": {
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "revoked": "Entzogen",
+      "inactive": "Inaktiv"
+    },
+    "actions": {
+      "view_case": "Fall geöffnet",
+      "acknowledge": "Eingang bestätigt",
+      "assign": "Weitergeleitet",
+      "message": "Nachricht gesendet",
+      "resolve": "Abgeschlossen",
+      "open_investigation": "Ermittlung eröffnet",
+      "investigation_phase": "Ermittlung fortgeschrieben",
+      "open_protection": "Schutzfall eröffnet",
+      "record_report": "Meldung erfasst"
+    }
   }
 }

@@ -56,6 +56,12 @@ export const processDoraIncidentDeadlineMonitor = withCronInstrumentation(
               incidentCode: incident.incidentCode,
               title: incident.title,
               deadline: "4h",
+              bodyKey: "dora_incident_initial_report_overdue",
+              bodyParams: {
+                incidentCode: incident.incidentCode,
+                title: incident.title,
+                deadline: incident.initialReportDue?.toISOString() ?? "",
+              },
             },
             createdAt: now,
             updatedAt: now,

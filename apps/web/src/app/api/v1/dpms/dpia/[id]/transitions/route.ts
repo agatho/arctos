@@ -8,7 +8,8 @@ import type { DpiaStatus } from "@grc/shared";
 
 // #NIGHT-045: DPIA transition discovery (GDPR Art. 35). The UI uses this
 // to render the status dropdown without hardcoding the lifecycle:
-//   draft → in_progress → completed → pending_dpo_review → approved/rejected
+//   draft → in_progress → pending_dpo_review → approved/rejected
+// ([OP-523] `completed` is a legacy status nothing reaches any more.)
 export const GET = withErrorHandler<{ params: Promise<{ id: string }> }>(
   async function GET(req: Request, { params }) {
     const ctx = await withAuth();

@@ -1,19 +1,24 @@
 /**
- * Layer-Modell der GRC-Schicht (Plan §3.3).
+ * Layer model of the GRC layer (Plan §3.3).
  *
- * Ein *Layer* ist eine Zuständigkeit: er beantwortet für ein Element genau eine
- * fachliche Frage und meldet dafür null, ein oder mehrere Signale an feste
- * Slots. Er zeichnet nicht selbst — das tut `decorate.ts` —, und er kennt weder
- * DOM noch Koordinaten. Dadurch ist jede fachliche Regel für sich prüfbar.
+ * A *layer* is a responsibility: for an element it answers exactly one domain
+ * question and reports zero, one or more signals to fixed slots for it. It
+ * does not draw itself — `decorate.ts` does that — and it knows neither DOM
+ * nor coordinates. As a result every domain rule is checkable on its own.
  *
- * **Die eine nicht verhandelbare Regel** (§3.3.5, Regel 3): Jeder Layer
- * implementiert `describe()`. Ohne diese Methode wird er nicht registriert —
- * erzwungen über das Interface *und* zur Laufzeit in
- * {@link createLayerRegistry}, weil TypeScript-Typen an einer JS-Aufrufstelle
- * niemanden aufhalten.
+ * **The one non-negotiable rule** (§3.3.5, rule 3): every layer implements
+ * `describe()`. Without this method it is not registered — enforced via the
+ * interface *and* at runtime in {@link createLayerRegistry}, because
+ * TypeScript types stop nobody at a JS call site.
  */
 
 import type { BpmnConnection, BpmnShape } from "../draw/types";
+import {
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+  type BpmnTextParams,
+} from "../i18n/text";
 import {
   asOfDate,
   conformanceGate,
@@ -37,21 +42,30 @@ import { computeTrustBoundaries, type TrustResult } from "./trust";
 import type { GrcTone } from "./tokens";
 
 /**
- * Ein Filter blendet **nicht aus** (§3.3.5 Regel 1) — er blendet ab. Ein
- * BPMN-Diagramm mit Löchern ist irreführend.
+ * A filter does **not hide** (§3.3.5 rule 1) — it dims. A BPMN diagram with
+ * holes is misleading.
  */
 export interface GrcFilter {
   readonly id: string;
+  /** Label without a host translation (English for the built-in filters). */
   readonly label: string;
+  /**
+   * [OP-546] Catalogue key of the label. When set, the overlay asks the host
+   * text for it and `label` is only the fallback.
+   */
+  readonly labelKey?: BpmnTextKey;
+  readonly labelParams?: BpmnTextParams;
   matches(shape: BpmnShape, context: GrcLayerContext): boolean;
 }
 
-/** Alles, was ein Layer über das Diagramm wissen muss — einmal berechnet. */
+/** Everything a layer needs to know about the diagram — computed once. */
 export interface GrcLayerContext {
+  /** [OP-546] The text every sentence of every layer is built from. */
+  readonly text: BpmnText;
   readonly scene: Scene;
   readonly graph: GrcGraph;
   readonly data: GrcOverlayData;
-  /** Bezugszeitpunkt aller Fristen. */
+  /** Reference date of all deadlines. */
   readonly asOf: Date;
   readonly sod: SodResult;
   readonly trust: TrustResult;
@@ -59,27 +73,28 @@ export interface GrcLayerContext {
   readonly conformance: ConformanceGate;
   readonly framework: FrameworkSummary | undefined;
   readonly filter: GrcFilter | undefined;
-  /** Ausgewählter SoD-Konflikt (nur dieser Bogen wird gezeichnet). */
+  /** Selected SoD conflict (only this arc is drawn). */
   readonly selectedConflictId: string | undefined;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-011] Modellierungsbefunde zum GERADE
-   * bearbeiteten Dokument.
+   * [ARCTOS-FULL-2026-08-31 · OP-011] Modelling findings for the document
+   * CURRENTLY being edited.
    *
-   * Sie stehen im Kontext und nicht im Datensatz, weil sie nicht vom Server
-   * kommen: sie entstehen aus dem moddle-Baum im Browser und ändern sich mit
-   * jeder Operation (Begründung am Typ in `contract.ts`). Ohne Beilage ist die
-   * Liste leer und der Layer schweigt — er behauptet dann **nicht**, das
-   * Modell sei fehlerfrei; er sagt gar nichts. Der Unterschied ist der
-   * gesamte Wert dieses Layers: „nicht geprüft" als „geprüft und in Ordnung"
-   * anzuzeigen wäre in einem Modellierungswerkzeug die gefährlichste Auskunft.
+   * They live in the context and not in the data set because they do not
+   * come from the server: they arise from the moddle tree in the browser and
+   * change with every operation (rationale on the type in `contract.ts`).
+   * Without an attachment the list is empty and the layer stays silent — it
+   * then does **not** claim that the model is free of errors; it says nothing
+   * at all. That difference is the entire value of this layer: showing "not
+   * checked" as "checked and fine" would be the most dangerous information a
+   * modelling tool could give.
    */
   readonly validation: readonly GrcValidationFinding[];
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-012] Beobachtete Übergänge, bereits auf die
-   * Verbindungen der Szene aufgelöst.
+   * [ARCTOS-FULL-2026-08-31 · OP-012] Observed transitions, already resolved
+   * to the connections of the scene.
    *
-   * Einmal je Zeichenvorgang gerechnet, wie `sod` und `trust`: ein Layer, der
-   * die Auflösung je Kante wiederholte, machte aus einer Rechnung n.
+   * Computed once per drawing pass, like `sod` and `trust`: a layer that
+   * repeated the resolution per edge would turn one calculation into n.
    */
   readonly transitions: TransitionResolution;
 }
@@ -92,33 +107,52 @@ export interface GrcLegendEntry {
 
 export interface GrcLayer {
   readonly id: string;
-  readonly title: string;
-  /** Höhere Priorität gewinnt den Slot (§3.3.2). */
+  /** [OP-546] Catalogue key of the title; see {@link layerTitle}. */
+  readonly titleKey: BpmnTextKey;
+  /** Higher priority wins the slot (§3.3.2). */
   readonly priority: number;
-  /** Zu welcher Funktion aus §3.12 der Layer gehört (`F1`…`F18`, `A1`…`B5`). */
+  /** Which function from §3.12 the layer belongs to (`F1`…`F18`, `A1`…`B5`). */
   readonly feature: string;
-  /** Signale für ein Shape. Leere Rückgabe = der Layer belegt keinen Slot. */
+  /** Signals for a shape. Empty return = the layer occupies no slot. */
   forShape?(
     shape: BpmnShape,
     context: GrcLayerContext,
   ): readonly GrcElementSignal[];
-  /** Kantendekoration. */
+  /** Edge decoration. */
   forEdge?(
     connection: BpmnConnection,
     context: GrcLayerContext,
   ): GrcEdgeSignal | undefined;
-  /** Diagrammweite Signale: Bögen, Geisterkanten, Kopfzeile. */
+  /** Diagram-wide signals: arcs, ghost edges, header. */
   forDiagram?(context: GrcLayerContext): readonly GrcDiagramSignal[];
   /**
-   * Textform für ein Element — **Pflicht**.
+   * Text form for an element — **mandatory**.
    *
-   * Liefert `undefined`, wenn der Layer zu diesem Element nichts zu sagen hat.
+   * Returns `undefined` if the layer has nothing to say about this element.
    */
   describe(
     element: BpmnShape | BpmnConnection,
     context: GrcLayerContext,
   ): string | undefined;
   legend?(context: GrcLayerContext): readonly GrcLegendEntry[];
+}
+
+/** The title of a layer in the language of `text`. */
+export function layerTitle(
+  layer: GrcLayer,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return text.t(layer.titleKey);
+}
+
+/** The label of a filter in the language of `text`. */
+export function filterLabel(
+  filter: GrcFilter,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return filter.labelKey === undefined
+    ? filter.label
+    : text.t(filter.labelKey, filter.labelParams);
 }
 
 export interface GrcLayerRegistry {
@@ -128,11 +162,12 @@ export interface GrcLayerRegistry {
 }
 
 /**
- * Registriert Layer und weist die zurück, die den Vertrag nicht erfüllen.
+ * Registers layers and rejects those that do not fulfil the contract.
  *
- * Das ist die Stelle, an der die Barrierefreiheit strukturell erzwungen wird:
- * Ein Layer ohne `describe` kommt nicht ins Register und kann folglich nichts
- * zeichnen — statt später eine Farbe ohne Textentsprechung zu hinterlassen.
+ * This is the place where accessibility is enforced structurally: a layer
+ * without `describe` does not get into the registry and consequently cannot
+ * draw anything — instead of later leaving behind a colour without a text
+ * equivalent.
  */
 export function createLayerRegistry(
   layers: readonly GrcLayer[],
@@ -141,11 +176,11 @@ export function createLayerRegistry(
   for (const layer of layers) {
     if (typeof layer.describe !== "function") {
       throw new Error(
-        `Layer „${layer.id}" hat keine describe()-Methode und wird nicht registriert (Plan §3.3.5, Regel 3).`,
+        `Layer "${layer.id}" has no describe() method and is not registered (Plan §3.3.5, rule 3).`,
       );
     }
     if (byId.has(layer.id)) {
-      throw new Error(`Layer-ID doppelt vergeben: ${layer.id}`);
+      throw new Error(`Duplicate layer ID: ${layer.id}`);
     }
     byId.set(layer.id, layer);
   }
@@ -158,26 +193,30 @@ export function createLayerRegistry(
 export interface BuildContextOptions {
   readonly filter?: GrcFilter;
   readonly selectedConflictId?: string;
-  /** [OP-011] Modellierungsbefunde; ohne sie schweigt der Layer. */
+  /** [OP-011] Modelling findings; without them the layer stays silent. */
   readonly validation?: readonly GrcValidationFinding[];
+  /** [OP-546] Host text; English without one. */
+  readonly text?: BpmnText;
 }
 
-/** Baut den Kontext einmal je Zeichenvorgang (§3.3.6: eine Rechnung, nicht N). */
+/** Builds the context once per drawing pass (§3.3.6: one calculation, not N). */
 export function buildLayerContext(
   scene: Scene,
   data: GrcOverlayData,
   options: BuildContextOptions = {},
 ): GrcLayerContext {
   const graph = buildGrcGraph(scene);
+  const text = options.text ?? DEFAULT_BPMN_TEXT;
   return {
+    text,
     scene,
     graph,
     data,
     asOf: asOfDate(data),
-    sod: computeSod(graph, data),
-    trust: computeTrustBoundaries(graph, data),
-    outage: simulateOutage(graph, data),
-    conformance: conformanceGate(data),
+    sod: computeSod(graph, data, text),
+    trust: computeTrustBoundaries(graph, data, text),
+    outage: simulateOutage(graph, data, text),
+    conformance: conformanceGate(data, text),
     framework: summarizeFramework(data, data.diagram?.framework),
     filter: options.filter,
     selectedConflictId: options.selectedConflictId,

@@ -1,19 +1,18 @@
 // #WP3-S02-09 — Login-Lockout.
 //
-// Befund: der primäre Login (`/api/auth/callback/credentials`) enthielt
-// KEINERLEI Drosselung — kein Zähler, keine Sperre, keine Verzögerung. Die
-// Zielkennung war aus dem öffentlichen Repository bekannt (S02-01,
-// `admin@arctos.dev` / `admin123`), sodass ein Angreifer mit
-// Leitungsgeschwindigkeit raten konnte. Das einzige vorhandene Limit
-// (`admin-login`) war per IP gebildet und über `X-Forwarded-For` umgehbar —
-// und wegen S02-04 ohnehin nicht erreichbar.
+// Finding: the primary login (`/api/auth/callback/credentials`) contained NO
+// throttling WHATSOEVER — no counter, no lock, no delay. The target
+// identifier was known from the public repository (S02-01,
+// `admin@arctos.dev` / `admin123`), so an attacker could guess at line
+// speed. The only existing limit (`admin-login`) was keyed per IP and could
+// be bypassed via `X-Forwarded-For` — and because of S02-04 it was not
+// reachable anyway.
 //
-// Der Lockout ist bewusst KONTO-basiert: die IP stammt aus einem
-// client-kontrollierten Header und ist damit keine Grundlage für eine
-// Sicherheitsentscheidung. Zähler und Sperre liegen in `user`
-// (Migration 0411) und werden über SECURITY-DEFINER-Funktionen gepflegt
-// (Migration 0412), weil der Login ohne Org-Kontext läuft und `user` FORCE-RLS
-// hat.
+// The lockout is deliberately ACCOUNT-based: the IP comes from a
+// client-controlled header and is therefore no basis for a security
+// decision. Counter and lock live in `user` (migration 0411) and are
+// maintained via SECURITY DEFINER functions (migration 0412), because the
+// login runs without an org context and `user` has FORCE RLS.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 

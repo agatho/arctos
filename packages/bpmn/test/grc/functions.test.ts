@@ -11,6 +11,7 @@ import { computeSod } from "../../src/grc/sod";
 import { computeTrustBoundaries } from "../../src/grc/trust";
 import { formatMinutes, simulateOutage } from "../../src/grc/outage";
 import { flowWidth } from "../../src/grc/catalog";
+import { createBpmnText } from "../../src/i18n/text";
 import {
   bankPrivacyData,
   bankSodData,
@@ -21,12 +22,12 @@ import {
 import { corpusScene } from "./helpers";
 
 /**
- * F3, F5, F6 — die drei Funktionen, die auf der Graphstruktur arbeiten.
- * Jede gegen ein echtes Korpusdiagramm.
+ * F3, F5, F6 — the three functions that work on the graph structure.
+ * Each against a real corpus diagram.
  */
 
-describe("F3 — Aufgabentrennung", () => {
-  it("findet den Konflikt zweier Aufgaben derselben Rolle im selben Pfad", async () => {
+describe("F3 — segregation of duties", () => {
+  it("finds the conflict of two tasks of the same role on the same path", async () => {
     const scene = await corpusScene("repo-prd-procurement");
     const graph = buildGrcGraph(scene);
     const result = computeSod(graph, procurementSodData());
@@ -37,11 +38,11 @@ describe("F3 — Aufgabentrennung", () => {
     expect(involved).toContain("Task_approve_pr+Task_po");
     const conflict = result.conflicts[0];
     expect(conflict?.severity).toBe("critical");
-    expect(conflict?.describe).toMatch(/Aufgabentrennungskonflikt/);
+    expect(conflict?.describe).toMatch(/Segregation-of-duties conflict/);
     expect(conflict?.describe).toMatch(/IDW PS 261/);
   });
 
-  it("meldet den Konflikt an beiden Enden", async () => {
+  it("reports the conflict at both ends", async () => {
     const scene = await corpusScene("repo-prd-procurement");
     const graph = buildGrcGraph(scene);
     const result = computeSod(graph, procurementSodData());
@@ -50,7 +51,7 @@ describe("F3 — Aufgabentrennung", () => {
     expect(result.involved.get("Task_approve_pr")?.length).toBeGreaterThan(0);
   });
 
-  it("findet Konflikte auch über Lane-Grenzen hinweg", async () => {
+  it("finds conflicts across lane boundaries too", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeSod(graph, bankSodData());
@@ -63,7 +64,7 @@ describe("F3 — Aufgabentrennung", () => {
     ]);
   });
 
-  it("meldet nichts ohne Regelwerk", async () => {
+  it("reports nothing without a rule set", async () => {
     const scene = await corpusScene("repo-prd-procurement");
     const graph = buildGrcGraph(scene);
     const result = computeSod(graph, {
@@ -73,11 +74,11 @@ describe("F3 — Aufgabentrennung", () => {
     expect(result.conflicts).toHaveLength(0);
   });
 
-  it("prüft die Erreichbarkeit — getrennte Zweige sind kein Konflikt", async () => {
+  it("checks reachability — separate branches are no conflict", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const graph = buildGrcGraph(scene);
-    // „Angebot erstellen" und „Absage senden" liegen in getrennten Zweigen des
-    // Exklusiv-Gateways: sie kommen nie gemeinsam vor.
+    // "Create quote" and "Send rejection" lie in separate branches of the
+    // exclusive gateway: they never occur together.
     expect(onCommonPath(graph, "Task_offer", "Task_reject")).toBe(false);
     expect(onCommonPath(graph, "Task_qualify", "Task_offer")).toBe(true);
 
@@ -100,19 +101,19 @@ describe("F3 — Aufgabentrennung", () => {
     expect(pairs).not.toContain("Task_offer+Task_reject");
   });
 
-  it("erkennt Selbstkontrolle in der ersten Verteidigungslinie", async () => {
+  it("detects self-control in the first line of defence", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeSod(graph, bankSodData());
 
     expect(result.selfControls).toHaveLength(1);
     expect(result.selfControls[0]?.elementId).toBe("Task_Bank_Pruefen");
-    expect(result.selfControls[0]?.describe).toMatch(/Selbstkontrolle/);
+    expect(result.selfControls[0]?.describe).toMatch(/Self-control/);
   });
 });
 
-describe("F5 — Datenfluss über Vertrauensgrenzen", () => {
-  it("erkennt den Übergang in die Lane eines Dienstleisters im Drittland", async () => {
+describe("F5 — data flow across trust boundaries", () => {
+  it("detects the transition into the lane of a provider in a third country", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeTrustBoundaries(graph, bankPrivacyData());
@@ -123,10 +124,10 @@ describe("F5 — Datenfluss über Vertrauensgrenzen", () => {
     expect(crossing?.country).toBe("US");
     expect(crossing?.toParty).toBe("ScoreWorks Inc.");
     expect(crossing?.personalData).toBe(true);
-    expect(crossing?.describe).toMatch(/Keine Übermittlungsgarantie/);
+    expect(crossing?.describe).toMatch(/No transfer safeguard/);
   });
 
-  it("wertet den Wechsel in einen externen Pool ebenfalls als Grenze", async () => {
+  it("also treats the move into an external pool as a boundary", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeTrustBoundaries(graph, bankPrivacyData());
@@ -134,14 +135,14 @@ describe("F5 — Datenfluss über Vertrauensgrenzen", () => {
     expect(result.byEdgeId.has("MessageFlow_1")).toBe(true);
   });
 
-  it("meldet innerhalb derselben Lane nichts", async () => {
+  it("reports nothing within the same lane", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeTrustBoundaries(graph, bankPrivacyData());
     expect(result.byEdgeId.has("Flow_B1")).toBe(false);
   });
 
-  it("meldet ohne Lane-Daten gar nichts, statt zu raten", async () => {
+  it("reports nothing without lane data instead of guessing", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeTrustBoundaries(graph, {
@@ -151,31 +152,31 @@ describe("F5 — Datenfluss über Vertrauensgrenzen", () => {
     expect(result.crossings).toHaveLength(0);
   });
 
-  it("kennzeichnet besondere Kategorien eigens", async () => {
+  it("marks special categories separately", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const result = computeTrustBoundaries(graph, bankPrivacyData());
     const crossing = result.byEdgeId.get("Flow_B2");
     expect(crossing?.specialCategory).toBe(true);
-    expect(crossing?.describe).toMatch(/besondere Kategorien/);
+    expect(crossing?.describe).toMatch(/Special categories/);
   });
 });
 
-describe("F6 — Ausfallsimulation", () => {
-  it("markiert direkt betroffene und blockierte Schritte", async () => {
+describe("F6 — outage simulation", () => {
+  it("marks directly affected and blocked steps", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const graph = buildGrcGraph(scene);
     const result = simulateOutage(graph, tourOutageData());
 
     expect(result).toBeDefined();
     expect(result?.steps.get("Task_TP_Route")?.state).toBe("affected");
-    // „Fahrzeuge disponieren" hat ein dokumentiertes Ausweichverfahren.
+    // "Dispatch vehicles" has a documented fallback procedure.
     expect(result?.steps.get("Task_TP_Dispo")?.state).toBe("workaround");
     expect(result?.affectedCount).toBe(1);
     expect(result?.workaroundCount).toBe(1);
   });
 
-  it("blockiert nachgelagerte Schritte ohne Ausweichverfahren", async () => {
+  it("blocks downstream steps without a fallback procedure", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const graph = buildGrcGraph(scene);
     const data = tourOutageData();
@@ -194,7 +195,7 @@ describe("F6 — Ausfallsimulation", () => {
     expect(result?.blockedCount).toBeGreaterThanOrEqual(1);
   });
 
-  it("rechnet den MTPD-Reißpunkt aus dem kürzesten betroffenen MTPD", async () => {
+  it("computes the MTPD breaking point from the shortest affected MTPD", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const graph = buildGrcGraph(scene);
     const result = simulateOutage(graph, tourOutageData());
@@ -202,10 +203,10 @@ describe("F6 — Ausfallsimulation", () => {
     expect(result?.mtpdMinutes).toBe(240);
     expect(result?.mtpdElementId).toBe("Task_TP_Route");
     expect(result?.minutesToBreach).toBe(105);
-    expect(result?.summary).toMatch(/Reißpunkt in 1 h 45 min/);
+    expect(result?.summary).toMatch(/breaking point in 1 h 45 min/);
   });
 
-  it("meldet eine bereits überschrittene Frist als solche", async () => {
+  it("reports an already exceeded deadline as such", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const graph = buildGrcGraph(scene);
     const data = tourOutageData();
@@ -221,10 +222,10 @@ describe("F6 — Ausfallsimulation", () => {
       },
     });
     expect(result?.minutesToBreach).toBe(-160);
-    expect(result?.summary).toMatch(/überschritten/);
+    expect(result?.summary).toMatch(/exceeded for/);
   });
 
-  it("liefert ohne Szenario kein Ergebnis", async () => {
+  it("returns no result without a scenario", async () => {
     const scene = await corpusScene("repo-seed-tour-planning");
     const graph = buildGrcGraph(scene);
     expect(
@@ -235,16 +236,23 @@ describe("F6 — Ausfallsimulation", () => {
     ).toBeUndefined();
   });
 
-  it("formatiert Dauern deutsch und lesbar", () => {
+  it("formats durations readably, with the units from the catalogue", () => {
     expect(formatMinutes(45)).toBe("45 min");
     expect(formatMinutes(240)).toBe("4 h");
     expect(formatMinutes(135)).toBe("2 h 15 min");
-    expect(formatMinutes(2880)).toBe("2 T");
+    expect(formatMinutes(2880)).toBe("2 d");
+    expect(formatMinutes(3000)).toBe("2 d 2 h");
+    // A host language brings its own unit symbols; the structure stays.
+    const host = createBpmnText((key) =>
+      key === "grc.duration.unit.days" ? "T" : undefined,
+    );
+    expect(formatMinutes(2880, host)).toBe("2 T");
+    expect(formatMinutes(3000, host)).toBe("2 T 2 h");
   });
 });
 
-describe("Graphhilfen", () => {
-  it("erreicht alle nachgelagerten Elemente", async () => {
+describe("Graph helpers", () => {
+  it("reaches all downstream elements", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const graph = buildGrcGraph(scene);
     const reachable = reachableFrom(graph, "Task_qualify");
@@ -254,8 +262,8 @@ describe("Graphhilfen", () => {
   });
 });
 
-describe("Kantenstärke aus Häufigkeit", () => {
-  it("wächst logarithmisch und bleibt im Rahmen", () => {
+describe("Edge width from frequency", () => {
+  it("grows logarithmically and stays within bounds", () => {
     expect(flowWidth(0)).toBe(1.5);
     expect(flowWidth(100)).toBeGreaterThan(flowWidth(10));
     expect(flowWidth(100_000)).toBeLessThanOrEqual(6);

@@ -7,25 +7,25 @@ import { asArray, boOf } from "../../src/modeling/util";
 import type { Bounds, BpmnShape } from "../../src/modeling/types";
 
 /**
- * Wurzelwechsel Prozess ↔ Kollaboration (Plan §2.3.1).
+ * Root switch process ↔ collaboration (plan §2.3.1).
  *
- * Der interessante Teil ist nicht der Typ der Wurzel, sondern was beim Wechsel
- * **mitkommt**: der bisherige Prozess muss der Prozess des neuen Pools werden,
- * sein Inhalt muss hinein, und beim Rückweg muss er wieder heraus, **bevor**
- * die Löschkaskade des Pools ihn erwischt. Jeder dieser Schritte ist eine
- * Stelle, an der der Editor etwas zeigt, das in der Datei nicht steht.
+ * The interesting part is not the type of the root but what **comes along**
+ * with the switch: the existing process must become the process of the new
+ * pool, its content must go inside, and on the way back it must come out
+ * again **before** the pool's delete cascade catches it. Each of these steps
+ * is a place where the editor shows something that is not in the file.
  */
 
 const POOL_BOUNDS: Bounds = { x: 100, y: 100, width: 700, height: 300 };
 
-describe("Erster Pool in einem Prozessdiagramm", () => {
-  it("macht aus der Prozesswurzel eine Collaboration", async () => {
+describe("first pool in a process diagram", () => {
+  it("turns the process root into a collaboration", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(boOf(session.root())?.$type).toBe("bpmn:Process");
 
     operate(
       session,
-      "erster Pool",
+      "first pool",
       () => {
         session.modeling.createShape(
           { type: "bpmn:Participant", name: "Fachbereich" },
@@ -47,11 +47,11 @@ describe("Erster Pool in einem Prozessdiagramm", () => {
     session.destroy();
   });
 
-  it("gibt dem Pool den vorhandenen Prozess, nicht einen neuen", async () => {
+  it("gives the pool the existing process, not a new one", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const process = boOf(session.root())!;
 
-    const pool = operate(session, "Pool mit vorhandenem Prozess", () =>
+    const pool = operate(session, "pool with existing process", () =>
       session.modeling.createShape(
         { type: "bpmn:Participant" },
         POOL_BOUNDS as never,
@@ -60,7 +60,7 @@ describe("Erster Pool in einem Prozessdiagramm", () => {
     ) as unknown as BpmnShape;
 
     expect(boOf(pool)?.["processRef"]).toBe(process);
-    // Kein zweiter, leerer Prozess im Dokument.
+    // No second, empty process in the document.
     const processes = asArray(session.definitions()["rootElements"]).filter(
       (element) => element.$type === "bpmn:Process",
     );
@@ -68,12 +68,12 @@ describe("Erster Pool in einem Prozessdiagramm", () => {
     session.destroy();
   });
 
-  it("zieht den bisherigen Inhalt in den Pool", async () => {
+  it("pulls the previous content into the pool", async () => {
     const session = await openSession(SIMPLE_PROCESS);
 
     const pool = operate(
       session,
-      "Inhalt in den Pool",
+      "content into the pool",
       () =>
         session.modeling.createShape(
           { type: "bpmn:Participant" },
@@ -97,20 +97,20 @@ describe("Erster Pool in einem Prozessdiagramm", () => {
     session.destroy();
   });
 
-  it("schreibt danach ein gültiges Kollaborationsdokument", async () => {
+  it("then writes a valid collaboration document", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     session.modeling.createShape(
       { type: "bpmn:Participant", name: "Fachbereich" },
       POOL_BOUNDS as never,
       session.root() as never,
     );
-    session.assertInvariants("nach dem Wurzelwechsel");
+    session.assertInvariants("after the root change");
 
     const xml = await session.exportXml();
     expect(xml).toContain("bpmn:collaboration");
     expect(xml).toContain('name="Fachbereich"');
 
-    // Wieder einlesen: dieselbe Struktur, keine Verluste.
+    // Read it back in: the same structure, no losses.
     const reopened = await openSession(xml);
     expect(boOf(reopened.root())?.$type).toBe("bpmn:Collaboration");
     expect(reopened.has("Task_1")).toBe(true);
@@ -119,16 +119,16 @@ describe("Erster Pool in einem Prozessdiagramm", () => {
     reopened.destroy();
   });
 
-  it("erlaubt danach einen zweiten Pool und einen Nachrichtenfluss", async () => {
+  it("then allows a second pool and a message flow", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const first = session.modeling.createShape(
       { type: "bpmn:Participant", name: "Innen" },
       POOL_BOUNDS as never,
       session.root() as never,
     ) as unknown as BpmnShape;
-    session.assertInvariants("erster Pool");
+    session.assertInvariants("first pool");
 
-    const second = operate(session, "zweiter Pool", () =>
+    const second = operate(session, "second pool", () =>
       session.modeling.createShape(
         { type: "bpmn:Participant", name: "Aussen" },
         { x: 100, y: 480, width: 700, height: 200 } as never,
@@ -141,36 +141,36 @@ describe("Erster Pool in einem Prozessdiagramm", () => {
       { x: 300, y: 580 },
       second as never,
     ) as unknown as BpmnShape;
-    session.assertInvariants("Aufgabe im zweiten Pool");
+    session.assertInvariants("Task in the second pool");
 
     const message = session.modeling.connect(session.shape("Task_1"), partner);
     expect(boOf(message)?.$type).toBe("bpmn:MessageFlow");
-    session.assertInvariants("Nachrichtenfluss");
+    session.assertInvariants("message flow");
     expect(first.id).not.toBe(second.id);
     session.destroy();
   });
 });
 
-describe("Letzter Pool wird gelöscht", () => {
-  it("bindet die Wurzel zurück auf den Prozess", async () => {
+describe("last pool is deleted", () => {
+  it("rebinds the root to the process", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const pool = session.modeling.createShape(
       { type: "bpmn:Participant" },
       POOL_BOUNDS as never,
       session.root() as never,
     ) as unknown as BpmnShape;
-    session.assertInvariants("Pool angelegt");
+    session.assertInvariants("pool created");
 
     operate(
       session,
-      "letzten Pool löschen",
+      "delete last pool",
       () => {
         session.modeling.removeShape(session.shape(pool.id) as never);
       },
       {
         after: () => {
           expect(boOf(session.root())?.$type).toBe("bpmn:Process");
-          // Der Inhalt ist gerettet, nicht mitgelöscht.
+          // The content is rescued, not deleted along with it.
           expect(session.has("Task_1")).toBe(true);
           expect(session.shape("Task_1").parent?.id).toBe(session.root().id);
         },
@@ -183,12 +183,12 @@ describe("Letzter Pool wird gelöscht", () => {
     session.destroy();
   });
 
-  it("lässt die Collaboration stehen, solange noch ein Pool da ist", async () => {
+  it("keeps the collaboration as long as a pool remains", async () => {
     const session = await openSession(COLLABORATION);
 
     operate(
       session,
-      "einen von zwei Pools löschen",
+      "delete one of two pools",
       () => {
         session.modeling.removeShape(session.shape("Pool_B") as never);
       },
@@ -202,7 +202,7 @@ describe("Letzter Pool wird gelöscht", () => {
     session.destroy();
   });
 
-  it("hält Ebene und DI über den ganzen Hin- und Rückweg zusammen", async () => {
+  it("keeps plane and DI together all the way there and back", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const planesBefore = planesOf(session.definitions()).length;
 
@@ -213,7 +213,7 @@ describe("Letzter Pool wird gelöscht", () => {
     ) as unknown as BpmnShape;
     session.assertInvariants("hin");
     session.modeling.removeShape(session.shape(pool.id) as never);
-    session.assertInvariants("zurück");
+    session.assertInvariants("back");
 
     expect(planesOf(session.definitions())).toHaveLength(planesBefore);
     expect(boOf(session.root())?.$type).toBe("bpmn:Process");

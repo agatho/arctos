@@ -2,11 +2,13 @@ import { db, controlTest, control, user, evidence, finding } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
+import { requireOwnershipForFirstLine } from "@/lib/first-line";
 import { z } from "zod";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { evidenceColumns } from "@/lib/evidence-files";
 
 const updateTestSchema = z.object({
   testType: z
@@ -22,7 +24,7 @@ const updateTestSchema = z.object({
   sampleSize: z.number().int().positive().optional(),
   sampleDescription: z.string().optional(),
   conclusion: z.string().optional(),
-  testerId: z.string().uuid().nullable().optional(),
+  testerId: z.string().guid().nullable().optional(),
 });
 
 // GET /api/v1/control-tests/:id — Test detail with evidence + findings
@@ -78,10 +80,11 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Fetch evidence for this test
+  // Fetch evidence for this test ([OP-495] without the storage key)
   const evidenceItems = await db
-    .select()
+    .select(evidenceColumns())
     .from(evidence)
+    .leftJoin(user, eq(evidence.uploadedBy, user.id))
     .where(
       and(
         eq(evidence.entityType, "control_test"),
@@ -138,12 +141,25 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
+  // [OP-513] The first line records results of tests it performs. The role
+  // check alone let a control owner fill in any test (which completes it)
+  // and reassign its tester.
+  const notTester = requireOwnershipForFirstLine(ctx, [existing.testerId]);
+  if (notTester) return notTester;
+
   const body = updateTestSchema.safeParse(await req.json());
   if (!body.success) {
     return Response.json(
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
+  }
+  if (
+    body.data.testerId !== undefined &&
+    body.data.testerId !== existing.testerId
+  ) {
+    const handover = requireOwnershipForFirstLine(ctx, []);
+    if (handover) return handover;
   }
 
   const updated = await withAuditContext(ctx, async (tx) => {

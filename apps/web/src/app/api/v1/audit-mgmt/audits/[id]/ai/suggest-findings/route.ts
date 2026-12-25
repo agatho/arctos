@@ -1,11 +1,11 @@
 // Audit Overhaul Phase 3: AI finding-suggester from nonconforming checklist items.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-11, S05-12]
-// Diese Route war laut Audit die einzige der 23, die WEDER Request-Body
-// NOCH Modellausgabe validierte. Beides ist jetzt vorhanden: ein
-// Zod-Body-Schema und `findingSuggestionsSchema` für die Ausgabe. Der
-// Prompt enthält die Prüfernotizen — freier Nutzertext, deshalb der
-// Datenumschlag.
+// According to the audit this route was the only one of the 23 that
+// validated NEITHER the request body NOR the model output. Both are now in
+// place: a Zod body schema and `findingSuggestionsSchema` for the output.
+// The prompt contains the auditor's notes — free user text, hence the
+// data envelope.
 
 import { db, audit } from "@grc/db";
 import {
@@ -76,11 +76,14 @@ export const POST = withErrorHandler(async function POST(
   if (!existing)
     return Response.json({ error: "Audit not found" }, { status: 404 });
 
+  // [OP-462] audit_checklist_item has no title/description and links to its
+  // checklist via checklist_id; the question and expected evidence fill the
+  // prompt fields the AI helper reads as title and description.
   const noncon = (await withReadContext(ctx, async (tx) =>
     tx.execute(sql`
-      SELECT ci.title, ci.description, ci.result, ci.notes
+      SELECT ci.question AS title, ci.expected_evidence AS description, ci.result, ci.notes
       FROM audit_checklist ck
-      JOIN audit_checklist_item ci ON ci.audit_checklist_id = ck.id
+      JOIN audit_checklist_item ci ON ci.checklist_id = ck.id
       WHERE ck.audit_id = ${id}
         AND ci.result IN ('minor_nonconformity', 'major_nonconformity', 'observation')
     `),

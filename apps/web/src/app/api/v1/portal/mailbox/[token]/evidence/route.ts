@@ -2,30 +2,28 @@
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-20 (High) ─────────────────────
 //
-// Vorher: die Route las die Datei, berechnete den SHA-256, baute einen
-// `storagePath` zusammen — und verwarf den Puffer. Ein Schreibvorgang
-// existierte in der gesamten Datei nicht. Die Antwort war trotzdem 201
-// mit Dateiname, Größe und Hash, `wb_case_evidence.is_immutable` stand
-// auf `true`, und der Hash bezog sich auf einen Inhalt, den danach
-// niemand mehr hatte. Die hinweisgebende Person bekam eine
-// Empfangsbestätigung für ein Beweismittel, das nicht existiert; die
-// Meldestelle fand später einen Datenbankeintrag ohne Datei. Damit ist
-// zugleich die Dokumentationspflicht nach HinSchG §11 verletzt.
+// Before: the route read the file, computed the SHA-256, assembled a
+// `storagePath` — and discarded the buffer. A write operation did not
+// exist anywhere in the file. The response was nevertheless 201 with
+// file name, size and hash, `wb_case_evidence.is_immutable` was set to
+// `true`, and the hash referred to content that nobody had any more
+// afterwards. The whistleblower received an acknowledgement of receipt
+// for a piece of evidence that does not exist; the reporting office
+// later found a database entry without a file. This also violates the
+// documentation duty under HinSchG §11.
 //
-// Zweiter Teil desselben Befundes: `storagePath` interpolierte
-// `file.name` ungefiltert — sobald die Speicherung implementiert wird,
-// ist das ein Path-Traversal. Der Name wird jetzt gar nicht mehr in den
-// Speicherschlüssel übernommen; er steht ausschliesslich in der
-// Datenbankspalte.
+// Second part of the same finding: `storagePath` interpolated
+// `file.name` unfiltered — as soon as storage is implemented, that is a
+// path traversal. The name is now no longer taken into the storage key
+// at all; it is stored exclusively in the database column.
 //
-// Dritter Teil: der Dateiname landete über den generischen
-// `audit_trigger` im org-weiten `audit_log`. Dateinamen aus dem
-// Hinweisgeberkontext ("Kuendigung_Mueller_2026.pdf") sind
-// identifizierend. Der generische Trigger liegt seit Migration 0426
-// nicht mehr auf den wb-Tabellen (S07-01).
+// Third part: the file name ended up in the org-wide `audit_log` via the
+// generic `audit_trigger`. File names from the whistleblowing context
+// ("Dismissal_Mueller_2026.pdf") are identifying. Since migration 0426
+// the generic trigger is no longer on the wb tables (S07-01).
 //
-// Reihenfolge ab hier: erst speichern, dann die Zeile schreiben. Schlägt
-// die Speicherung fehl, gibt es weder eine Zeile noch ein 201.
+// Order from here on: store first, then write the row. If storing
+// fails, there is neither a row nor a 201.
 
 import {
   db,
@@ -77,9 +75,9 @@ const ALLOWED_EXTENSIONS = new Set([
 ]);
 
 /**
- * Der Speicherschlüssel enthält KEINEN vom Aufrufer bestimmten Anteil
- * ausser der Endung, und die stammt aus einer Allowlist. Damit ist der
- * Traversal-Pfad geschlossen, bevor er entsteht.
+ * The storage key contains NO caller-determined part except the
+ * extension, and that comes from an allowlist. This closes the traversal
+ * path before it can arise.
  */
 function buildStorageKey(
   orgId: string,
@@ -101,8 +99,8 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Invalid token" }, { status: 401 });
   }
 
-  // #WP3-S02-05: kontextfreie Token-Auflösung über den engen
-  // SECURITY-DEFINER-Resolver; danach org-gebundener RLS-Kontext.
+  // #WP3-S02-05: context-free token resolution via the narrow
+  // SECURITY DEFINER resolver; after that an org-bound RLS context.
   const mailbox = await resolveWbMailboxToken(token);
   if (!mailbox || new Date() > new Date(mailbox.expiresAt)) {
     return Response.json(
@@ -151,14 +149,14 @@ export const POST = withErrorHandler(async function POST(
       const sha256 = createHash("sha256").update(buffer).digest("hex");
       const storageKey = buildStorageKey(caseRow.orgId, caseRow.id, file.name);
 
-      // 1. Speichern. Erst wenn das gelungen ist, entsteht eine Zeile.
+      // 1. Store. Only once that has succeeded is a row created.
       const storage = getFileStorage();
       try {
         await storage.put(storageKey, buffer, { contentType: file.type });
       } catch (err) {
         log.error("[portal/mailbox/evidence] storage write failed", { err });
-        // 502, nicht 201: die hinweisgebende Person muss erfahren, dass
-        // ihr Beweismittel NICHT angekommen ist.
+        // 502, not 201: the whistleblower must learn that their evidence
+        // did NOT arrive.
         return Response.json(
           {
             error:
@@ -168,8 +166,8 @@ export const POST = withErrorHandler(async function POST(
         );
       }
 
-      // 2. Verifizieren, dass das Objekt wirklich liegt. Ein Backend, das
-      //    `put` still verschluckt, darf nicht als Erfolg durchgehen.
+      // 2. Verify that the object is really there. A backend that silently
+      //    swallows `put` must not pass as a success.
       let stored = false;
       try {
         stored = await storage.exists(storageKey);
@@ -222,9 +220,9 @@ export const POST = withErrorHandler(async function POST(
           { status: 201 },
         );
       } catch (err) {
-        // Die Datei liegt, die Zeile nicht — sonst bliebe ein
-        // unauffindbares Objekt im Speicher zurück (derselbe Defekt, den
-        // S07-15 für den Dokument-Purge beschreibt, nur andersherum).
+        // The file is stored, the row is not — otherwise an unfindable
+        // object would be left behind in storage (the same defect that
+        // S07-15 describes for the document purge, only the other way round).
         try {
           await storage.delete(storageKey);
         } catch {

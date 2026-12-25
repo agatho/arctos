@@ -16,7 +16,7 @@ export const cloudTriggerValues = ["schedule", "manual", "api"] as const;
 // ─── Cloud Test Suite CRUD ─────────────────────────────────
 
 export const createCloudTestSuiteSchema = z.object({
-  connectorId: z.string().uuid(),
+  connectorId: z.string().guid(),
   provider: z.enum(cloudProviderValues),
   suiteName: z.string().min(1).max(255),
   description: z.string().max(2000).optional(),
@@ -34,7 +34,7 @@ export const updateCloudTestSuiteSchema = z.object({
 // ─── Cloud Test Execution ──────────────────────────────────
 
 export const triggerCloudTestSchema = z.object({
-  suiteId: z.string().uuid(),
+  suiteId: z.string().guid(),
   triggeredBy: z.enum(cloudTriggerValues).default("manual"),
 });
 
@@ -42,7 +42,7 @@ export const triggerCloudTestSchema = z.object({
 
 export const cloudSuiteQuerySchema = z.object({
   provider: z.enum(cloudProviderValues).optional(),
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   isEnabled: z
     .enum(["true", "false"])
     .transform((v) => v === "true")
@@ -52,7 +52,7 @@ export const cloudSuiteQuerySchema = z.object({
 });
 
 export const cloudExecutionQuerySchema = z.object({
-  suiteId: z.string().uuid().optional(),
+  suiteId: z.string().guid().optional(),
   provider: z.enum(cloudProviderValues).optional(),
   status: z.enum(cloudExecutionStatusValues).optional(),
   from: z.string().datetime().optional(),
@@ -63,7 +63,7 @@ export const cloudExecutionQuerySchema = z.object({
 
 export const cloudSnapshotQuerySchema = z.object({
   provider: z.enum(cloudProviderValues).optional(),
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
   page: z.coerce.number().int().min(1).default(1),

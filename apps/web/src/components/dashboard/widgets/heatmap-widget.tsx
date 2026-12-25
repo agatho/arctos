@@ -73,9 +73,9 @@ export function HeatmapWidget({
   isLoading,
   error,
 }: WidgetProps) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Der Leerzustand („Keine Daten
-  // verfuegbar") stand in SIEBEN Kachelbausteinen wortgleich und fest
-  // verdrahtet im Quelltext — und zwar mit „verfuegbar" statt „verfügbar".
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The empty state ("No data
+  // available") was hard-wired in the source, word for word, in SEVEN tile
+  // components — and misspelt at that (umlaut transliterated as "ue").
   const t = useTranslations("dashboard.widget");
   if (isLoading) {
     return (

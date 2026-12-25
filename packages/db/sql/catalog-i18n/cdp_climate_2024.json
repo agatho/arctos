@@ -1,0 +1,82 @@
+{
+  "source": "cdp_climate_2024",
+  "entries": [
+    {
+      "code": "C0",
+      "name_de": "Einführung",
+      "description_de": "Unternehmensprofil, Berichtsjahr und organisatorische Berichtsgrenzen."
+    },
+    {
+      "code": "C1",
+      "name_de": "Governance",
+      "same_as_en": true,
+      "description_de": "Aufsicht durch das Aufsichtsorgan und Verantwortung des Managements für Klimafragen."
+    },
+    {
+      "code": "C2",
+      "name_de": "Risiken und Chancen",
+      "description_de": "Ermittlung und Management klimabezogener Risiken und Chancen."
+    },
+    {
+      "code": "C3",
+      "name_de": "Geschäftsstrategie",
+      "description_de": "Klimabezogene Szenarien, Übergangsplan und Finanzplanung."
+    },
+    {
+      "code": "C4",
+      "name_de": "Ziele und Leistung",
+      "description_de": "Ziele zur Emissionsminderung und Fortschritt bei deren Erreichung."
+    },
+    {
+      "code": "C5",
+      "name_de": "Emissionsmethodik",
+      "description_de": "Basisjahr, Methodik, Ausschlüsse und GWP-Werte."
+    },
+    {
+      "code": "C6",
+      "name_de": "Emissionsdaten",
+      "description_de": "Emissionen nach Scope 1, 2 und 3, biogene Emissionen und Intensitätskennzahlen."
+    },
+    {
+      "code": "C7",
+      "name_de": "Emissionsaufschlüsselung",
+      "description_de": "Emissionen nach Land bzw. Region, Geschäftsbereich, Standort und Tätigkeit."
+    },
+    {
+      "code": "C8",
+      "name_de": "Energie",
+      "description_de": "Energieverbrauch, Energieerzeugung, Brennstoffquellen und erneuerbare Energien."
+    },
+    {
+      "code": "C9",
+      "name_de": "Zusätzliche Metriken",
+      "description_de": "CO2-arme Produkte, Ausgaben für Forschung und Entwicklung sowie interne CO2-Bepreisung."
+    },
+    {
+      "code": "C10",
+      "name_de": "Verifizierung",
+      "description_de": "Verifizierung der Scope-1-, Scope-2- und Scope-3-Emissionen durch Dritte."
+    },
+    {
+      "code": "C11",
+      "name_de": "CO2-Bepreisung",
+      "description_de": "Mechanismen der internen CO2-Bepreisung und Teilnahme an Emissionshandelssystemen (ETS)."
+    },
+    {
+      "code": "C12",
+      "name_de": "Engagement",
+      "same_as_en": true,
+      "description_de": "Einbindung der Wertschöpfungskette, politisches Engagement und Mitgliedschaft in Branchenverbänden."
+    },
+    {
+      "code": "C13",
+      "name_de": "Landnutzungsmanagement",
+      "description_de": "Auswirkungen der Landbewirtschaftung auf die Emissionen (für betroffene Sektoren)."
+    },
+    {
+      "code": "C14",
+      "name_de": "Freigabe",
+      "description_de": "Freigabe der Einreichung und Kontaktangaben."
+    }
+  ]
+}

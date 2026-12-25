@@ -1,15 +1,15 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · Strang 3 — OP-076, OP-077]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · Strand 3 — OP-076, OP-077]
 //
-// Beim Abtragen der beiden Lint-Ausnahmen unter `src/app/api/v1/**` blieben
-// 26 Befunde uebrig, die KEINE toten Importe waren: unbenutzte Variablen und
-// Destrukturierungen. Vier davon waren Produktdefekte — die tote Bindung war
-// der einzige Hinweis darauf, dass eine geschriebene Absicht nie wirksam
-// wurde. Dieser Test haelt die vier Reparaturen fest.
+// When the two lint exemptions under `src/app/api/v1/**` were removed,
+// 26 findings remained that were NOT dead imports: unused variables and
+// destructurings. Four of them were product defects — the dead binding was
+// the only sign that a written intention never took effect. This test pins
+// down the four fixes.
 //
-// Jede Zusicherung hier faellt gegen den Stand vor dieser Welle; nachgemessen
-// mit `git stash` (siehe docs/UMSETZUNG-WELLE-4B-3.md §6).
+// Every assertion here fails against the state before this wave; re-measured
+// with `git stash` (see docs/UMSETZUNG-WELLE-4B-3.md §6).
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 // ── Mocks ───────────────────────────────────────────────────────────────
 const withAuthMock = vi.fn();
@@ -36,8 +36,8 @@ vi.mock("@/lib/api", () => ({
   get withReadContext() {
     return withReadContextMock;
   },
-  // `whistleblowing/cases` benutzt die echte Seitenaufteilung; sie liest
-  // nur die Abfragezeichenkette und braucht keine Datenbank.
+  // `whistleblowing/cases` uses the real pagination; it reads only the
+  // query string and needs no database.
   paginate: (req: Request) => {
     const searchParams = new URL(req.url).searchParams;
     return { page: 1, limit: 25, offset: 0, searchParams };
@@ -62,9 +62,9 @@ vi.mock("@grc/db", async () => {
   };
 });
 
-// Der SoA-Bericht endet in einem PDF/XLSX-Renderer. Gefragt ist hier die
-// BERICHTSDEFINITION, nicht das Rendern: die echten Beschriftungen bleiben,
-// die beiden Renderer fangen die Definition ab.
+// The SoA report ends in a PDF/XLSX renderer. What matters here is the
+// REPORT DEFINITION, not the rendering: the real labels stay, the two
+// renderers intercept the definition.
 type CapturedKpi = { label: string; value: number };
 type CapturedSection = { kind: string; items?: CapturedKpi[] };
 const captured: { def: { sections: CapturedSection[] } | null } = { def: null };
@@ -85,7 +85,7 @@ vi.mock("@/lib/reporting", async (importOriginal) => {
 });
 
 function capturedReport(): { sections: CapturedSection[] } {
-  if (!captured.def) throw new Error("Berichtsdefinition wurde nicht erzeugt");
+  if (!captured.def) throw new Error("report definition was not created");
   return captured.def;
 }
 
@@ -98,9 +98,9 @@ const CTX = {
 };
 
 /**
- * Den Text eines Drizzle-`sql`-Bausteins einsammeln. Die Zusicherung gilt
- * damit dem tatsaechlich zusammengesetzten Statement und nicht dem Quelltext
- * der Route.
+ * Collect the text of a Drizzle `sql` building block. The assertion thus
+ * applies to the statement actually assembled and not to the source text of
+ * the route.
  */
 function sqlText(node: unknown): string {
   if (node == null) return "";
@@ -124,10 +124,20 @@ beforeEach(() => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-077 · KI-Vorfall: `resolved_at` wurde nie gesetzt", () => {
-  // Der Ausdruck `resolvedClause` wurde gebaut ("If being resolved, set
-  // resolved_at") und nie in das UPDATE eingesetzt. Art. 73 KI-VO macht den
-  // Abschlusszeitpunkt zu einem berichtspflichtigen Datum.
+describe("OP-077 · AI incident: `resolved_at` was never set", () => {
+  // The expression `resolvedClause` was built ("If being resolved, set
+  // resolved_at") and never inserted into the UPDATE. Art. 73 of the AI Act
+  // (KI-VO) makes the closing time a reportable date.
+
+  // The first import of the route loads its whole module graph. On the
+  // loaded runner host that alone exceeded the 60 s test limit (main run
+  // 51472666263 and PR #228, 2026-12-24); the timed-out call then finished
+  // inside the NEXT test and failed its assertion as well. Loading the
+  // module here keeps that cost out of the tests' own budget.
+  beforeAll(async () => {
+    await import("@/app/api/v1/ai-act/incidents/[id]/route");
+  }, 300_000);
+
   async function patchIncident(status: string) {
     const executed: unknown[] = [];
     withAuditContextMock.mockImplementation(
@@ -151,16 +161,16 @@ describe("OP-077 · KI-Vorfall: `resolved_at` wurde nie gesetzt", () => {
     return { res, executed };
   }
 
-  it("setzt resolved_at, wenn der Vorfall auf 'resolved' geht", async () => {
+  it("sets resolved_at when the incident goes to 'resolved'", async () => {
     const { res, executed } = await patchIncident("resolved");
     expect(res.status).toBe(200);
     expect(executed).toHaveLength(1);
     expect(sqlText(executed[0])).toContain("resolved_at");
   });
 
-  it("setzt resolved_at NICHT bei einem anderen Statuswechsel", async () => {
-    // Gegenprobe: sonst wuerde ein `SET resolved_at = …` in jedem UPDATE
-    // stehen und die Zusicherung oben nichts mehr unterscheiden.
+  it("does NOT set resolved_at on another status change", async () => {
+    // Counter-check: otherwise a `SET resolved_at = …` would be in every
+    // UPDATE and the assertion above would no longer distinguish anything.
     const { res, executed } = await patchIncident("investigating");
     expect(res.status).toBe(200);
     expect(sqlText(executed[0])).not.toContain("resolved_at");
@@ -168,14 +178,14 @@ describe("OP-077 · KI-Vorfall: `resolved_at` wurde nie gesetzt", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-077 · DMN-Verknuepfungen: der Prozessbezug fehlte", () => {
-  // `/processes/:id/dmn-links` band `processId` und benutzte ihn nicht: die
-  // Antwort enthielt jede DMN-Entscheidung der Organisation mit irgendeinem
-  // Schrittbezug — also die Entscheidungen FREMDER Prozesse.
-  // Die Antwort haengt hier davon ab, WELCHE Tabelle abgefragt wird — nicht
-  // davon, in welcher Reihenfolge. Sonst waere der Test gegen den alten
-  // Stand blind: dort gibt es nur EINE Abfrage, und die haette die als
-  // „Schrittabfrage" gedachte Antwort bekommen.
+describe("OP-077 · DMN links: the process reference was missing", () => {
+  // `/processes/:id/dmn-links` bound `processId` and did not use it: the
+  // response contained every DMN decision of the organisation with any step
+  // reference at all — i.e. the decisions of OTHER processes.
+  // The response here depends on WHICH table is queried — not on the order.
+  // Otherwise the test would be blind against the old state: there is only
+  // ONE query there, and it would have received the response intended as
+  // the "step query".
   async function dmnLinks(steps: unknown[], decisions: unknown[]) {
     const { processStep, dmnDecision } = await import("@grc/db");
     const tables: unknown[] = [];
@@ -209,18 +219,18 @@ describe("OP-077 · DMN-Verknuepfungen: der Prozessbezug fehlte", () => {
     return { res, tables };
   }
 
-  it("liefert nichts, wenn der Prozess keine Schritte hat", async () => {
-    const fremd = [{ id: "dmn-1", linkedProcessStepId: "step-fremd" }];
-    const { res, tables } = await dmnLinks([], fremd);
+  it("returns nothing when the process has no steps", async () => {
+    const foreign = [{ id: "dmn-1", linkedProcessStepId: "step-foreign" }];
+    const { res, tables } = await dmnLinks([], foreign);
     expect(res.status).toBe(200);
-    // Vor der Reparatur stand die Entscheidung eines FREMDEN Prozesses hier.
+    // Before the fix, the decision of ANOTHER process appeared here.
     expect((await res.json()).data).toEqual([]);
-    // Und die Schrittabfrage muss ueberhaupt stattgefunden haben.
+    // And the step query must have taken place at all.
     const { processStep } = await import("@grc/db");
     expect(tables).toContain(processStep);
   });
 
-  it("fragt die Entscheidungen nur zu den Schritten DIESES Prozesses ab", async () => {
+  it("queries the decisions only for the steps of THIS process", async () => {
     const decisions = [{ id: "dmn-1", linkedProcessStepId: "step-1" }];
     const { res, tables } = await dmnLinks([{ id: "step-1" }], decisions);
     expect((await res.json()).data).toEqual(decisions);
@@ -230,12 +240,12 @@ describe("OP-077 · DMN-Verknuepfungen: der Prozessbezug fehlte", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-076 · unbekannter Aufzaehlungswert: 422 statt 500", () => {
-  // `eq(wbCase.status, status as any)` reichte einen rohen Abfrageparameter
-  // an eine `pgEnum`-Spalte weiter. Nachgemessen gegen die Datenbank:
+describe("OP-076 · unknown enum value: 422 instead of 500", () => {
+  // `eq(wbCase.status, status as any)` passed a raw query parameter on to a
+  // `pgEnum` column. Re-measured against the database:
   //   SELECT count(*) FROM wb_case WHERE status = 'bogus';
   //   ERROR:  invalid input value for enum wb_case_status: "bogus"
-  it("weist einen unbekannten Statusfilter mit 422 ab, ohne die DB zu fragen", async () => {
+  it("rejects an unknown status filter with 422 without asking the DB", async () => {
     const { GET } = await import("@/app/api/v1/whistleblowing/cases/route");
     const res = await GET(
       new Request("http://t/api/v1/whistleblowing/cases?status=bogus"),
@@ -244,7 +254,7 @@ describe("OP-076 · unbekannter Aufzaehlungswert: 422 statt 500", () => {
     expect(dbMock.select).not.toHaveBeenCalled();
   });
 
-  it("weist einen unbekannten Prioritaetsfilter mit 422 ab", async () => {
+  it("rejects an unknown priority filter with 422", async () => {
     const { GET } = await import("@/app/api/v1/whistleblowing/cases/route");
     const res = await GET(
       new Request("http://t/api/v1/whistleblowing/cases?priority=sofort"),
@@ -254,12 +264,12 @@ describe("OP-076 · unbekannter Aufzaehlungswert: 422 statt 500", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-077 · SoA-Bericht: die Kachel „teilweise umgesetzt“ fehlte", () => {
-  // `partiallyImplemented` wurde gezaehlt, die Beschriftung `soaPartially`
-  // liegt in beiden Sprachen vor — ausgegeben wurde der Wert nie. Die
-  // Kachelzeile ging deshalb nicht auf: `anwendbar` = `umgesetzt` +
-  // `teilweise` + `offen`, gezeigt wurden nur `umgesetzt` und `offen`.
-  it("gibt teilweise umgesetzte Massnahmen als eigene Kennzahl aus", async () => {
+describe('OP-077 · SoA report: the "partially implemented" tile was missing', () => {
+  // `partiallyImplemented` was counted, the label `soaPartially` exists in
+  // both languages — the value was never output. The tile row therefore did
+  // not add up: "applicable" = "implemented" + "partially" + "open", but
+  // only "implemented" and "open" were shown.
+  it("outputs partially implemented measures as a figure of their own", async () => {
     const FRAMEWORK = "33333333-3333-4333-8333-333333333333";
     const entries = [
       { id: "e1", code: "A.5.1", name: "Policies", nameDe: null, level: 1 },
@@ -311,14 +321,14 @@ describe("OP-077 · SoA-Bericht: die Kachel „teilweise umgesetzt“ fehlte", (
     const def = capturedReport();
     const kpis = def.sections.find((s) => s.kind === "kpis");
     const labels = (kpis?.items ?? []).map((i) => i.label);
-    // Die Beschriftung stammt aus dem bestehenden Katalog beider Sprachen.
+    // The label comes from the existing catalogue of both languages.
     expect(labels).toContain("Teilweise umgesetzt");
     const tile = (kpis?.items ?? []).find(
       (i) => i.label === "Teilweise umgesetzt",
     );
     expect(tile?.value).toBe(1);
 
-    // Und die Zeile geht auf: anwendbar = umgesetzt + teilweise + offen.
+    // And the row adds up: applicable = implemented + partially + open.
     const value = (label: string) =>
       (kpis?.items ?? []).find((i) => i.label === label)?.value ?? 0;
     expect(value("Anwendbar")).toBe(
@@ -328,13 +338,13 @@ describe("OP-077 · SoA-Bericht: die Kachel „teilweise umgesetzt“ fehlte", (
 });
 
 // ────────────────────────────────────────────────────────────────────────
-describe("OP-076 · Meldepaket: vier von fuenf CSV-Spalten waren immer leer", () => {
-  // `notifications-log.csv` griff unter `(n: any)` auf `recipient`,
-  // `channel`, `notifiedAt` und `status` zu. Diese Felder gibt es in
-  // `data_breach_notification` nicht (sie heissen `recipient_email`,
-  // `sent_at`, `response_status`, ein `channel` existiert gar nicht), also
-  // schrieb `csv(undefined)` jedes Mal eine leere Zelle.
-  it("schreibt die Empfaenger-, Zeit- und Statusspalte wirklich", async () => {
+describe("OP-076 · notification pack: four of five CSV columns were always empty", () => {
+  // `notifications-log.csv` accessed `recipient`, `channel`, `notifiedAt`
+  // and `status` under `(n: any)`. These fields do not exist in
+  // `data_breach_notification` (they are called `recipient_email`,
+  // `sent_at`, `response_status`; a `channel` does not exist at all), so
+  // `csv(undefined)` wrote an empty cell every time.
+  it("really writes the recipient, time and status columns", async () => {
     const breach = {
       id: "b-1",
       title: "Fehlversand",
@@ -380,9 +390,9 @@ describe("OP-076 · Meldepaket: vier von fuenf CSV-Spalten waren immer leer", ()
     const log = await zip.file("notifications-log.csv")!.async("string");
     const [header, row] = log.split("\n");
 
-    // Keine Spalte darf einen Feldnamen nennen, den es nicht gibt.
+    // No column may name a field that does not exist.
     expect(header).not.toContain("Channel");
-    // Und die Datenzeile darf nicht bis auf die erste Zelle leer sein.
+    // And the data row must not be empty apart from the first cell.
     const cells = row.split(",");
     expect(cells[0]).toBe("supervisory_authority");
     expect(cells.slice(1).filter((c) => c !== "")).not.toEqual([]);

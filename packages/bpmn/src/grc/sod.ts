@@ -1,18 +1,19 @@
 /**
- * F3 — Aufgabentrennung (Segregation of Duties) zwischen Lanes (Plan §3.11).
+ * F3 — Segregation of Duties between lanes (Plan §3.11).
  *
- * Der stärkste Einzelbefund, den ein GRC-Prozessdiagramm liefern kann: Zwei
- * Aktivitäten desselben Prozesspfades, deren verantwortliche Rollen ein
- * unverträgliches Paar bilden. Heute wird diese Frage in jedem SOX-/IKS-Audit in
- * Excel beantwortet.
+ * The strongest single finding a GRC process diagram can deliver: two
+ * activities of the same process path whose responsible roles form an
+ * incompatible pair. Today this question is answered in Excel in every
+ * SOX/ICS audit.
  *
- * Die Prüfung braucht drei Dinge, von denen zwei erst geschaffen werden müssen:
- * die Rollenzuordnung je Schritt (`process_step_raci`, neu), die Lane-Zuordnung
- * (`process_lane`, neu) und die Regelmenge (`sod_rule`, neu). Der Rechenkern
- * hier arbeitet deshalb gegen den Vertrag, nicht gegen das Schema.
+ * The check needs three things, two of which still have to be created: the
+ * role assignment per step (`process_step_raci`, new), the lane assignment
+ * (`process_lane`, new) and the rule set (`sod_rule`, new). The computation
+ * kernel here therefore works against the contract, not against the schema.
  */
 
 import type { BpmnShape } from "../draw/types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import type {
   GrcElementData,
   GrcFindingSeverity,
@@ -30,7 +31,7 @@ export interface SodConflict {
   readonly frameworkRef: string | undefined;
   readonly a: SodEndpoint;
   readonly b: SodEndpoint;
-  /** Fertiger Satz für Bogenbeschriftung, ARIA und Liste. */
+  /** Finished sentence for arc label, ARIA and list. */
   readonly describe: string;
 }
 
@@ -41,7 +42,7 @@ export interface SodEndpoint {
   readonly laneName: string | undefined;
 }
 
-/** Selbstkontrolle: ausführende Rolle verantwortet die einzige Kontrolle (§3.4/A4). */
+/** Self-control: the performing role is responsible for the only control (§3.4/A4). */
 export interface SelfControlFinding {
   readonly elementId: string;
   readonly elementName: string;
@@ -54,17 +55,17 @@ export interface SelfControlFinding {
 export interface SodResult {
   readonly conflicts: readonly SodConflict[];
   readonly selfControls: readonly SelfControlFinding[];
-  /** Elemente, die an mindestens einem Konflikt beteiligt sind. */
+  /** Elements involved in at least one conflict. */
   readonly involved: ReadonlyMap<string, readonly SodConflict[]>;
 }
 
 /**
- * Die tragende Rolle eines Schritts.
+ * The owning role of a step.
  *
- * Reihenfolge: *accountable* vor *responsible* vor Lane-Rolle. Begründung: Wer
- * rechenschaftspflichtig ist, trägt die Aufgabentrennung; die Lane ist nur der
- * Rückfall, wenn am Schritt nichts gepflegt ist (und heute ist an fast keinem
- * Schritt etwas gepflegt).
+ * Order: *accountable* before *responsible* before lane role. Rationale:
+ * whoever is accountable carries the segregation of duties; the lane is only
+ * the fallback when nothing is maintained at the step (and today almost no
+ * step has anything maintained).
  */
 export function bearingRole(
   graph: GrcGraph,
@@ -103,23 +104,27 @@ function isActivityShape(shape: BpmnShape): boolean {
 }
 
 /**
- * Findet alle Verstöße.
+ * Finds all violations.
  *
- * Geprüft wird jedes ungeordnete Aktivitätspaar, dessen tragende Rollen ein
- * Regelpaar bilden **und** die im selben Prozesspfad liegen (Erreichbarkeit im
- * Graphen). Ohne die Pfadprüfung wären zwei Aktivitäten in getrennten Zweigen
- * eines Exklusiv-Gateways ein Falschbefund — sie kommen nie gemeinsam vor.
+ * Every unordered pair of activities is checked whose owning roles form a
+ * rule pair **and** that lie in the same process path (reachability in the
+ * graph). Without the path check, two activities in separate branches of an
+ * exclusive gateway would be a false finding — they never occur together.
  *
- * **Abweichung vom Plan, bewusst:** §3.11 formuliert die Prüfung über zwei
- * *verschiedene* Rollen, die ein Regelpaar bilden. Das allein ist aber noch kein
- * Befund — dass zwei unverträgliche Aufgaben von zwei verschiedenen Rollen
- * wahrgenommen werden, ist der *gewünschte* Zustand. Der eigentliche Verstoß ist
- * der Fall „dieselbe Rolle verantwortet beide Aufgaben". Deshalb wird die
- * Selbstpaarung (`role_a_id = role_b_id`) hier ausdrücklich zugelassen und
- * gefunden; die Paarung zweier verschiedener Rollen bleibt möglich, weil manche
- * Regelwerke die bloße Nähe zweier Rollen im selben Pfad tatsächlich beanstanden.
+ * **Deviation from the plan, deliberate:** §3.11 formulates the check over
+ * two *different* roles that form a rule pair. That alone, however, is not
+ * yet a finding — that two incompatible tasks are performed by two different
+ * roles is the *desired* state. The actual violation is the case "the same
+ * role is responsible for both tasks". That is why self-pairing
+ * (`role_a_id = role_b_id`) is explicitly allowed and found here; pairing two
+ * different roles remains possible because some rule sets do in fact object
+ * to the mere proximity of two roles in the same path.
  */
-export function computeSod(graph: GrcGraph, data: GrcOverlayData): SodResult {
+export function computeSod(
+  graph: GrcGraph,
+  data: GrcOverlayData,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): SodResult {
   const rules = data.diagram?.sodRules ?? [];
   const activities = [...graph.shapes.values()]
     .filter(isActivityShape)
@@ -159,7 +164,7 @@ export function computeSod(graph: GrcGraph, data: GrcOverlayData): SodResult {
           continue;
         }
         conflicts.push(
-          buildConflict(graph, data, rule, first, roleA, second, roleB),
+          buildConflict(graph, data, rule, first, roleA, second, roleB, text),
         );
       }
     }
@@ -176,7 +181,7 @@ export function computeSod(graph: GrcGraph, data: GrcOverlayData): SodResult {
 
   return {
     conflicts,
-    selfControls: computeSelfControls(graph, data),
+    selfControls: computeSelfControls(graph, data, text),
     involved,
   };
 }
@@ -189,6 +194,7 @@ function buildConflict(
   roleA: GrcRoleRef,
   second: BpmnShape,
   roleB: GrcRoleRef,
+  text: BpmnText,
 ): SodConflict {
   const a: SodEndpoint = {
     elementId: first.id,
@@ -212,25 +218,32 @@ function buildConflict(
     a,
     b,
     describe:
-      `Aufgabentrennungskonflikt (${severityWord(rule.severity)}): ` +
-      `„${a.elementName}“ (${a.role.name}) und „${b.elementName}“ (${b.role.name}) ` +
-      `liegen im selben Prozesspfad.` +
+      text.t("grc.sod.conflict", {
+        severity: severityWord(rule.severity, text),
+        a: a.elementName,
+        roleA: a.role.name,
+        b: b.elementName,
+        roleB: b.role.name,
+      }) +
       (rationale ? ` ${rationale}` : "") +
-      (rule.frameworkRef ? ` Bezug: ${rule.frameworkRef}.` : ""),
+      (rule.frameworkRef
+        ? ` ${text.t("grc.sod.reference", { reference: rule.frameworkRef })}`
+        : ""),
   };
 }
 
 /**
- * Selbstkontrolle (§3.4/A4).
+ * Self-control (§3.4/A4).
  *
- * Ein Schritt der 1. Verteidigungslinie, dessen **einzige** Kontrolle von
- * derselben Rolle verantwortet wird, die die Aktivität ausführt. Die
- * Einschränkung auf genau eine Kontrolle ist Absicht: gibt es eine zweite,
- * unabhängig verantwortete Kontrolle, ist die Trennung gewahrt.
+ * A step of the 1st line of defence whose **only** control is the
+ * responsibility of the same role that performs the activity. The restriction
+ * to exactly one control is intentional: if there is a second, independently
+ * owned control, segregation is preserved.
  */
 export function computeSelfControls(
   graph: GrcGraph,
   data: GrcOverlayData,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): readonly SelfControlFinding[] {
   const out: SelfControlFinding[] = [];
   for (const shape of [...graph.shapes.values()].sort((a, b) =>
@@ -262,9 +275,11 @@ export function computeSelfControls(
       role: performer,
       controlId: control.id,
       controlTitle: control.title,
-      describe:
-        `Selbstkontrolle: „${nameOf(shape)}“ wird von ${performer.name} ausgeführt ` +
-        `und die einzige Kontrolle „${control.title}“ wird von derselben Rolle verantwortet.`,
+      describe: text.t("grc.sod.selfControl", {
+        step: nameOf(shape),
+        role: performer.name,
+        control: control.title,
+      }),
     });
   }
   return out;
@@ -292,15 +307,18 @@ function nameOf(shape: BpmnShape): string {
   return typeof name === "string" && name !== "" ? name : shape.id;
 }
 
-function severityWord(severity: GrcFindingSeverity): string {
+export function severityWord(
+  severity: GrcFindingSeverity,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   switch (severity) {
     case "critical":
-      return "kritisch";
+      return text.t("grc.severity.critical");
     case "high":
-      return "hoch";
+      return text.t("grc.severity.high");
     case "medium":
-      return "mittel";
+      return text.t("grc.severity.medium");
     default:
-      return "gering";
+      return text.t("grc.severity.low");
   }
 }

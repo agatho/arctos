@@ -1,12 +1,17 @@
-import { db, marketplaceListing, toNumericInput } from "@grc/db";
-import { eq, and, sql, desc, asc, ilike } from "drizzle-orm";
+import {
+  db,
+  marketplaceCategory,
+  marketplaceListing,
+  toNumericInput,
+} from "@grc/db";
+import { eq, and, sql, desc, asc, ilike, inArray } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 import {
-  // [ARCTOS-FULL-2026-08-31 / Restarbeiten] `createMarketplaceListingSchema`
-  // gehoert zur Extension-/Plugin-Domaene (pluginId, title, screenshots).
-  // `marketplace_listing` verlangt publisherId, categoryId, name, slug,
-  // summary — dafuer existiert `createMktplaceListingSchema`.
+  // [ARCTOS-FULL-2026-08-31 / Remaining work] `createMarketplaceListingSchema`
+  // belongs to the extension/plugin domain (pluginId, title, screenshots).
+  // `marketplace_listing` requires publisherId, categoryId, name, slug,
+  // summary — `createMktplaceListingSchema` exists for that.
   createMktplaceListingSchema,
   listMarketplaceListingsQuerySchema,
 } from "@grc/shared";
@@ -25,6 +30,18 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   ];
   if (query.categoryId)
     conditions.push(eq(marketplaceListing.categoryId, query.categoryId));
+  // [OP-176] `categoryType` was validated and dropped. The type lives on the
+  // category, so the listing filter goes through `marketplace_category`.
+  if (query.categoryType)
+    conditions.push(
+      inArray(
+        marketplaceListing.categoryId,
+        db
+          .select({ id: marketplaceCategory.id })
+          .from(marketplaceCategory)
+          .where(eq(marketplaceCategory.categoryType, query.categoryType)),
+      ),
+    );
   if (query.status)
     conditions.push(eq(marketplaceListing.status, query.status));
   if (query.isFeatured !== undefined)

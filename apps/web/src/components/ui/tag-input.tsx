@@ -45,10 +45,10 @@ export function TagInput({
   maxTags = 20,
   disabled = false,
 }: TagInputProps) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Vier Beschriftungen, alle fest auf
-  // Deutsch: der Platzhalter, der Ladehinweis, das Angebot „… als neues Tag
-  // erstellen" und der Hinweis auf die Suche. Die Komponente haengt an jedem
-  // Formular mit Verschlagwortung.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Four labels, all hard-coded in
+  // German: the placeholder, the loading notice, the offer "… create as new
+  // tag" and the search hint. The component hangs off every form with
+  // tagging.
   const t = useTranslations();
   const [input, setInput] = useState("");
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
@@ -181,11 +181,11 @@ export function TagInput({
                     e.stopPropagation();
                     removeTag(tag);
                   }}
-                  // [ARCTOS-FULL-2026-08-31 · OP-070] Nebenbefund beim
-                  // Umstellen: dieser Knopf trug NUR ein Kreuz und keinen
-                  // zugaenglichen Namen — dieselbe Fehlerklasse wie C-13 an
-                  // der Seitennummerierung der DataTable. Ein Screenreader
-                  // las „Schaltflaeche" ohne jeden Bezug zum Tag.
+                  // [ARCTOS-FULL-2026-08-31 · OP-070] Side finding during
+                  // the switch: this button carried ONLY a cross and no
+                  // accessible name — the same defect class as C-13 on the
+                  // DataTable pagination. A screen reader read "button"
+                  // without any reference to the tag.
                   aria-label={t("tags.remove", { tag })}
                   className="ml-0.5 rounded-full hover:bg-black/10 p-0.5"
                 >
@@ -274,7 +274,7 @@ export function TagInput({
                     className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left border-t border-gray-100 text-blue-600 hover:bg-blue-50"
                   >
                     <Plus size={14} />
-                    &quot;{input.trim()}&quot; erstellen
+                    {t("tags.createNew", { input: input.trim() })}
                   </button>
                 )}
             </>

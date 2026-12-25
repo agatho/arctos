@@ -1,20 +1,22 @@
 "use client";
 
-// [ARCTOS-FULL-2026-08-31 · OP-001] Pflegemaske 3 von 4 — `process_step_raci`.
+// [ARCTOS-FULL-2026-08-31 · OP-001] Maintenance form 3 of 4 — `process_step_raci`.
 //
-// C und I haben ausserhalb dieser Tabelle keine Heimat: `process_raci_override`
-// benennt Beteiligte über rohe BPMN-Lane-IDs ohne Fremdschlüssel auf
-// `custom_role` (STUFE2-E §1.3). Solange die Tabelle leer war, blieben
-// `raci.consulted` und `raci.informed` im Diagrammvertrag dauerhaft leer.
+// C and I have no home outside this table: `process_raci_override` names
+// participants via raw BPMN lane IDs without a foreign key to
+// `custom_role` (STUFE2-E §1.3). As long as the table was empty,
+// `raci.consulted` and `raci.informed` stayed permanently empty in the
+// diagram contract.
 //
-// Die Maske schreibt je Schritt ERSETZEND (PUT). Additiv wäre bequemer zu
-// bauen und hätte keine Bedienoperation für „diese Rolle ist hier nicht mehr
-// zu konsultieren" — eine Aussage, die eine Pflegeoberfläche treffen muss.
+// The form writes per step by REPLACING (PUT). Additive would be easier to
+// build and would have no operation for "this role is no longer to be
+// consulted here" — a statement a maintenance UI must be able to make.
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { ArrowLeft, Loader2, Plus, X } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -28,7 +30,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { fetchJson, ApiRequestError } from "@/lib/api-client";
+import { fetchJson } from "@/lib/api-client";
 
 const LETTERS = ["R", "A", "C", "I"] as const;
 type Letter = (typeof LETTERS)[number];
@@ -62,6 +64,9 @@ export default function StepRaciPage() {
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
   const t = useTranslations("processGrc");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-506] A string, so the loader can depend on it without re-running.
+  const loadFailedText = t("common.loadFailed");
 
   const [resp, setResp] = useState<RaciResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,15 +93,11 @@ export default function StepRaciPage() {
       setDrafts(next);
       setDirty({});
     } catch (e) {
-      setError(
-        e instanceof ApiRequestError
-          ? (e.detail ?? e.message)
-          : (e as Error).message,
-      );
+      setError(apiErrorMessage(e, loadFailedText));
     } finally {
       setLoading(false);
     }
-  }, [processId]);
+  }, [processId, apiErrorMessage, loadFailedText]);
 
   useEffect(() => {
     void load();
@@ -165,10 +166,7 @@ export default function StepRaciPage() {
     } catch (e) {
       setRowError((p) => ({
         ...p,
-        [step.id]:
-          e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
+        [step.id]: apiErrorMessage(e, t("common.saveFailed")),
       }));
     } finally {
       setSavingId(null);

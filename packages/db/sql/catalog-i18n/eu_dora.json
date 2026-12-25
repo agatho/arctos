@@ -1,0 +1,270 @@
+{
+  "source": "eu_dora",
+  "entries": [
+    {
+      "code": "DORA-I",
+      "name_de": "Allgemeine Bestimmungen",
+      "description_de": "Kapitel I — Gegenstand, Anwendungsbereich, Begriffsbestimmungen und Grundsatz der Verhältnismäßigkeit (Art. 1–4)."
+    },
+    {
+      "code": "DORA-I.1",
+      "name_de": "Gegenstand (Art. 1)",
+      "description_de": "Legt einheitliche Anforderungen an die Sicherheit der Netz- und Informationssysteme fest, die die Geschäftsprozesse von Finanzunternehmen unterstützen, einschließlich IKT-Risikomanagement, Meldung von Vorfällen, Testen der Resilienz und Management des IKT-Drittparteienrisikos."
+    },
+    {
+      "code": "DORA-I.2",
+      "name_de": "Anwendungsbereich (Art. 2)",
+      "description_de": "Gilt für Kreditinstitute, Zahlungsinstitute, Wertpapierfirmen, Versicherungsunternehmen, Anbieter von Krypto-Dienstleistungen, Zentralverwahrer, Transaktionsregister und weitere Finanzunternehmen."
+    },
+    {
+      "code": "DORA-I.3",
+      "name_de": "Begriffsbestimmungen (Art. 3)",
+      "description_de": "Begriffsbestimmungen unter anderem für digitale operationale Resilienz, IKT-Risiko, IKT-System, Netz- und Informationssystem, IKT-Drittdienstleister, IKT-bezogener Vorfall sowie kritische oder wichtige Funktion."
+    },
+    {
+      "code": "DORA-I.4",
+      "name_de": "Grundsatz der Verhältnismäßigkeit (Art. 4)",
+      "description_de": "Finanzunternehmen setzen IKT-Risikomanagementrahmen um, die ihrer Größe, der Art, dem Umfang und der Komplexität ihrer Dienstleistungen, Tätigkeiten und Geschäfte sowie ihrem Gesamtrisikoprofil angemessen sind."
+    },
+    {
+      "code": "DORA-II",
+      "name_de": "IKT-Risikomanagement",
+      "description_de": "Kapitel II — IKT-Risikomanagementrahmen, Governance, Identifizierung, Schutz, Erkennung, Reaktion und Wiederherstellung (Art. 5–16)."
+    },
+    {
+      "code": "DORA-II.5",
+      "name_de": "Governance und Organisation (Art. 5)",
+      "description_de": "Das Leitungsorgan legt den IKT-Risikomanagementrahmen fest, genehmigt und überwacht ihn und trägt die Verantwortung dafür; es bestimmt Rollen und Verantwortlichkeiten, legt die Risikotoleranz fest und genehmigt die IKT-Geschäftsfortführungsleitlinie."
+    },
+    {
+      "code": "DORA-II.5a",
+      "name_de": "Schulungen zum IKT-Risikomanagement (Art. 5 Abs. 4)",
+      "description_de": "Die Mitglieder des Leitungsorgans verfügen über ausreichende Kenntnisse und Fähigkeiten, um IKT-Risiken zu verstehen und zu bewerten, und nehmen dazu regelmäßig an spezifischen Schulungen teil."
+    },
+    {
+      "code": "DORA-II.6",
+      "name_de": "IKT-Risikomanagementrahmen (Art. 6)",
+      "description_de": "Finanzunternehmen verfügen über einen soliden, umfassenden und gut dokumentierten IKT-Risikomanagementrahmen mit Strategien, Leitlinien, Verfahren, Protokollen und Tools. Eine jährliche Überprüfung und Prüfung ist erforderlich."
+    },
+    {
+      "code": "DORA-II.6a",
+      "name_de": "Funktion für das IKT-Risikomanagement (Art. 6 Abs. 4)",
+      "description_de": "Die Verantwortung für das Management und die Überwachung des IKT-Risikos wird einer Kontrollfunktion mit ausreichender Unabhängigkeit übertragen. Es gilt das Modell der drei Verteidigungslinien oder ein gleichwertiges Modell."
+    },
+    {
+      "code": "DORA-II.7",
+      "name_de": "IKT-Systeme, -Protokolle und -Tools (Art. 7)",
+      "description_de": "Finanzunternehmen nutzen und pflegen aktuelle IKT-Systeme, -Protokolle und -Tools, die dem Umfang ihrer Geschäftstätigkeit angemessen sind und kritische oder wichtige Funktionen ausreichend unterstützen."
+    },
+    {
+      "code": "DORA-II.8",
+      "name_de": "Identifizierung (Art. 8)",
+      "description_de": "Finanzunternehmen identifizieren, klassifizieren und dokumentieren alle IKT-gestützten Unternehmensfunktionen, Informations- und IKT-Assets und Ressourcen, auch solche von Drittdienstleistern, und führen mindestens jährlich Risikobewertungen durch."
+    },
+    {
+      "code": "DORA-II.8a",
+      "name_de": "Inventar der IKT-Assets (Art. 8 Abs. 1)",
+      "description_de": "Finanzunternehmen identifizieren und dokumentieren alle IKT-Assets, klassifizieren sie nach Kritikalität und erfassen die Konfigurationsabhängigkeiten, auch zu IKT-Drittdienstleistern."
+    },
+    {
+      "code": "DORA-II.9",
+      "name_de": "Schutz und Prävention (Art. 9)",
+      "description_de": "Finanzunternehmen verfügen über IKT-Sicherheitsleitlinien, -verfahren, -protokolle und -tools, die Resilienz, Kontinuität und Verfügbarkeit der IKT-Systeme gewährleisten, einschließlich Netzsegmentierung und starker Authentifizierung."
+    },
+    {
+      "code": "DORA-II.9a",
+      "name_de": "Zugriffsmanagement und Authentifizierung (Art. 9 Abs. 4)",
+      "description_de": "Finanzunternehmen setzen auf einschlägigen Standards beruhende starke Authentifizierungsmechanismen, dedizierte Kontrollsysteme und Schutzmaßnahmen für kryptografische Schlüssel um."
+    },
+    {
+      "code": "DORA-II.10",
+      "name_de": "Erkennung (Art. 10)",
+      "description_de": "Finanzunternehmen verfügen über Mechanismen, um anomale Aktivitäten, Leistungsprobleme im IKT-Netzwerk und IKT-bezogene Vorfälle umgehend zu erkennen, mit mehreren Kontrollebenen und festgelegten Alarmschwellen."
+    },
+    {
+      "code": "DORA-II.11",
+      "name_de": "Reaktion und Wiederherstellung (Art. 11)",
+      "description_de": "Finanzunternehmen richten eine umfassende IKT-Geschäftsfortführungsleitlinie mit Reaktions- und Wiederherstellungsplänen für schwere Störungsszenarien ein und legen für jede kritische Funktion RTO und RPO fest."
+    },
+    {
+      "code": "DORA-II.12",
+      "name_de": "Backup-Richtlinien und -Verfahren (Art. 12)",
+      "description_de": "Finanzunternehmen pflegen Richtlinien für Datensicherung und Wiederherstellung und testen diese regelmäßig. Die Wiederherstellung darf weder die Sicherheit noch die Integrität der Systeme oder die Vertraulichkeit der Daten gefährden."
+    },
+    {
+      "code": "DORA-II.13",
+      "name_de": "Lernprozesse und Weiterentwicklung (Art. 13)",
+      "description_de": "Finanzunternehmen sammeln Informationen über Schwachstellen, Cyberbedrohungen und Vorfälle, analysieren deren Auswirkungen und leiten Erkenntnisse daraus ab. Nach schwerwiegenden Störungen werden Überprüfungen nach dem Vorfall durchgeführt."
+    },
+    {
+      "code": "DORA-II.14",
+      "name_de": "Kommunikation (Art. 14)",
+      "description_de": "Finanzunternehmen verfügen über Kommunikationspläne für die verantwortungsvolle Offenlegung IKT-bezogener Vorfälle oder schwerwiegender Schwachstellen gegenüber Kunden, Gegenparteien, der Öffentlichkeit und den zuständigen Behörden."
+    },
+    {
+      "code": "DORA-II.16",
+      "name_de": "Vereinfachter IKT-Risikomanagementrahmen (Art. 16)",
+      "description_de": "Bestimmte kleine und nicht verflochtene Unternehmen können einen vereinfachten IKT-Risikomanagementrahmen anwenden und dabei einen verhältnismäßigen, aber soliden und dokumentierten Ansatz verfolgen."
+    },
+    {
+      "code": "DORA-III",
+      "name_de": "Behandlung IKT-bezogener Vorfälle",
+      "description_de": "Kapitel III — Klassifizierung, Behandlung, Meldung und Benachrichtigung bei IKT-bezogenen Vorfällen (Art. 17–23)."
+    },
+    {
+      "code": "DORA-III.17",
+      "name_de": "Prozess für die Behandlung IKT-bezogener Vorfälle (Art. 17)",
+      "description_de": "Finanzunternehmen legen einen Prozess für die Behandlung IKT-bezogener Vorfälle fest, richten ihn ein und setzen ihn um, um Vorfälle zu erkennen, zu behandeln und zu melden, einschließlich Frühwarnindikatoren, Kategorisierung und Rollenzuweisung."
+    },
+    {
+      "code": "DORA-III.18",
+      "name_de": "Klassifizierung IKT-bezogener Vorfälle (Art. 18)",
+      "description_de": "Finanzunternehmen klassifizieren Vorfälle anhand der Zahl der betroffenen Kunden, der Dauer, der geografischen Ausbreitung, der Datenverluste, der Kritikalität der betroffenen Dienste und der wirtschaftlichen Auswirkungen."
+    },
+    {
+      "code": "DORA-III.19",
+      "name_de": "Meldung schwerwiegender IKT-bezogener Vorfälle (Art. 19)",
+      "description_de": "Finanzunternehmen melden schwerwiegende IKT-bezogene Vorfälle den zuständigen Behörden innerhalb der vorgeschriebenen Fristen mit Erstmeldung, Zwischenbericht und Abschlussbericht."
+    },
+    {
+      "code": "DORA-III.19a",
+      "name_de": "Meldefristen (Art. 19 Abs. 4)",
+      "description_de": "Erstmeldung innerhalb von 4 Stunden nach Einstufung als schwerwiegender Vorfall und spätestens 24 Stunden nach Erkennung. Zwischenbericht innerhalb von 72 Stunden. Abschlussbericht innerhalb eines Monats einschließlich Ursachenanalyse."
+    },
+    {
+      "code": "DORA-III.19b",
+      "name_de": "Freiwillige Meldung erheblicher Cyberbedrohungen (Art. 19 Abs. 2)",
+      "description_de": "Finanzunternehmen können den zuständigen Behörden erhebliche Cyberbedrohungen freiwillig melden, wenn sie diese für das Finanzsystem, die Dienstnutzer oder die Kunden für relevant halten."
+    },
+    {
+      "code": "DORA-III.20",
+      "name_de": "Harmonisierung der Meldungen (Art. 20)",
+      "description_de": "Die ESA entwickeln gemeinsame technische Regulierungsstandards für Inhalt, Fristen und Vorlagen der Meldungen schwerwiegender IKT-bezogener Vorfälle und erheblicher Cyberbedrohungen."
+    },
+    {
+      "code": "DORA-III.21",
+      "name_de": "Zentralisierung der Meldungen (Art. 21)",
+      "description_de": "Die ESA prüfen die Durchführbarkeit einer Zentralisierung der Meldungen schwerwiegender IKT-bezogener Vorfälle über einen einzigen EU-Knotenpunkt (EU-Hub)."
+    },
+    {
+      "code": "DORA-III.22",
+      "name_de": "Rückmeldungen der Aufsichtsbehörden (Art. 22)",
+      "description_de": "Die zuständige Behörde gibt dem Finanzunternehmen nach der Erstmeldung eine Rückmeldung oder Orientierungshilfe, insbesondere wenn der Vorfall eine systemische Dimension hat."
+    },
+    {
+      "code": "DORA-IV",
+      "name_de": "Testen der digitalen operationalen Resilienz",
+      "description_de": "Kapitel IV — Programm, Tools und TLPT für das Testen der digitalen operationalen Resilienz (Art. 24–27)."
+    },
+    {
+      "code": "DORA-IV.24",
+      "name_de": "Allgemeine Anforderungen an das Testen (Art. 24)",
+      "description_de": "Finanzunternehmen richten ein solides und umfassendes Programm für das Testen der digitalen operationalen Resilienz als integralen Bestandteil des IKT-Risikomanagementrahmens ein, pflegen und überprüfen es."
+    },
+    {
+      "code": "DORA-IV.25",
+      "name_de": "Testen von IKT-Tools und -Systemen (Art. 25)",
+      "description_de": "Die Tests umfassen, soweit durchführbar, Schwachstellenbewertungen, Bewertungen der Netzwerksicherheit, szenariobasierte Tests, Leistungstests, End-to-End-Tests, Penetrationstests und Quellcodeprüfungen."
+    },
+    {
+      "code": "DORA-IV.26",
+      "name_de": "Bedrohungsorientierte Penetrationstests — TLPT (Art. 26)",
+      "description_de": "Von den zuständigen Behörden bestimmte Finanzunternehmen führen mindestens alle 3 Jahre TLPT durch, die kritische oder wichtige Funktionen auf Live-Produktionssystemen abdecken und dem TIBER-EU-Rahmen folgen."
+    },
+    {
+      "code": "DORA-IV.26a",
+      "name_de": "Gepoolte Tests (Art. 26 Abs. 4)",
+      "description_de": "Fällt ein IKT-Drittdienstleister in den Umfang eines TLPT, stellt das Finanzunternehmen dessen Beteiligung sicher. Gepoolte Tests gemeinsam genutzter Dienste können zugelassen werden."
+    },
+    {
+      "code": "DORA-IV.27",
+      "name_de": "Anforderungen an Tester (Art. 27)",
+      "description_de": "TLPT werden von Testern mit höchster Eignung und gutem Ruf durchgeführt, die über angemessene technische und organisatorische Fähigkeiten, Zertifizierungen und eine Berufshaftpflichtversicherung verfügen."
+    },
+    {
+      "code": "DORA-V",
+      "name_de": "Management des IKT-Drittparteienrisikos",
+      "description_de": "Kapitel V — Wesentliche Grundsätze, Vertragsbestimmungen, Überwachung kritischer Dienstleister und Ausstiegsstrategien (Art. 28–44)."
+    },
+    {
+      "code": "DORA-V.28",
+      "name_de": "Allgemeine Prinzipien (Art. 28)",
+      "description_de": "Finanzunternehmen managen das IKT-Drittparteienrisiko als integralen Bestandteil des IKT-Risikos in ihrem Rahmen und führen ein Register aller vertraglichen Vereinbarungen mit IKT-Drittdienstleistern."
+    },
+    {
+      "code": "DORA-V.28a",
+      "name_de": "Informationsregister (Art. 28 Abs. 3)",
+      "description_de": "Finanzunternehmen führen und aktualisieren ein Register aller vertraglichen Vereinbarungen über IKT-Dienstleistungen und unterscheiden dabei die Vereinbarungen, die kritische oder wichtige Funktionen abdecken."
+    },
+    {
+      "code": "DORA-V.28b",
+      "name_de": "Strategie für das IKT-Drittparteienrisiko (Art. 28 Abs. 2)",
+      "description_de": "Finanzunternehmen beschließen eine Strategie für das IKT-Drittparteienrisiko und überprüfen sie regelmäßig, einschließlich einer Leitlinie für die Nutzung von IKT-Dienstleistungen, die kritische oder wichtige Funktionen unterstützen."
+    },
+    {
+      "code": "DORA-V.29",
+      "name_de": "Vorläufige Bewertung und Konzentrationsrisiko (Art. 29)",
+      "description_de": "Vor Abschluss einer vertraglichen Vereinbarung ermitteln und bewerten Finanzunternehmen alle relevanten Risiken, einschließlich der Frage, ob die Vereinbarung zu einem IKT-Konzentrationsrisiko führen kann."
+    },
+    {
+      "code": "DORA-V.30",
+      "name_de": "Wesentliche Vertragsbestimmungen (Art. 30)",
+      "description_de": "Verträge enthalten Beschreibungen der Funktionen, die Orte der Datenverarbeitung, Bestimmungen zu Verfügbarkeit, Authentizität, Integrität und Vertraulichkeit, Dienstgüte (Service Levels) sowie Kündigungsfristen."
+    },
+    {
+      "code": "DORA-V.30a",
+      "name_de": "Vertragsbestimmungen für kritische Funktionen (Art. 30 Abs. 3)",
+      "description_de": "Bei kritischen Funktionen enthalten Verträge zusätzlich vollständige SLA-Beschreibungen mit quantitativen und qualitativen Leistungszielen, Berichtspflichten sowie Zugangs-, Inspektions- und Prüfungsrechte."
+    },
+    {
+      "code": "DORA-V.30b",
+      "name_de": "Ausstiegsstrategien (Art. 30 Abs. 3 Buchst. f)",
+      "description_de": "Verträge über kritische Funktionen enthalten Ausstiegsstrategien mit angemessenen Übergangszeiträumen, Bestimmungen zur Geschäftsfortführung während des Übergangs und Unterstützung bei der Migration."
+    },
+    {
+      "code": "DORA-V.29b",
+      "name_de": "Unterauslagerung (Art. 29 Abs. 2)",
+      "description_de": "Finanzunternehmen prüfen, ob eine Unterauslagerung kritischer Funktionen die Beaufsichtigung beeinträchtigen würde, und berücksichtigen die Risiken langer oder komplexer Unterauslagerungsketten."
+    },
+    {
+      "code": "DORA-V.28c",
+      "name_de": "Überwachung von Drittparteienvereinbarungen (Art. 28 Abs. 5–6)",
+      "description_de": "Finanzunternehmen überwachen die Leistung der Drittdienstleister fortlaufend durch festgelegte Berichterstattung, regelmäßige Prüfungen und Inspektionen sowie zeitnahe Reaktion auf festgestellte Probleme."
+    },
+    {
+      "code": "DORA-V.31",
+      "name_de": "Einstufung kritischer IKT-Drittdienstleister (Art. 31)",
+      "description_de": "Die ESA stufen IKT-Drittdienstleister als kritisch ein, und zwar anhand der systemischen Auswirkungen eines Ausfalls, des Grads der Substituierbarkeit und der Zahl der abhängigen Finanzunternehmen."
+    },
+    {
+      "code": "DORA-V.33",
+      "name_de": "Überwachungsrahmen für kritische Dienstleister (Art. 33)",
+      "description_de": "Die federführende Überwachungsbehörde beurteilt, ob jeder kritische Dienstleister über umfassende Regeln, Verfahren, Mechanismen und Vorkehrungen zum Management der IKT-Risiken verfügt, die er für Finanzunternehmen darstellt."
+    },
+    {
+      "code": "DORA-V.35",
+      "name_de": "Befugnisse der federführenden Überwachungsbehörde (Art. 35)",
+      "description_de": "Die federführende Überwachungsbehörde kann Informationen anfordern, Untersuchungen und Inspektionen vor Ort durchführen, Empfehlungen zu IKT-Risiken aussprechen und Abhilfepläne verlangen."
+    },
+    {
+      "code": "DORA-VI",
+      "name_de": "Vereinbarungen über den Informationsaustausch",
+      "description_de": "Kapitel VI — Austausch von Informationen und Erkenntnissen über Cyberbedrohungen (Art. 45)."
+    },
+    {
+      "code": "DORA-VI.45",
+      "name_de": "Vereinbarungen über den Informationsaustausch (Art. 45)",
+      "description_de": "Finanzunternehmen können untereinander Informationen und Erkenntnisse über Cyberbedrohungen austauschen, einschließlich Kompromittierungsindikatoren, Taktiken, Techniken und Verfahren, Cybersicherheitswarnungen und Konfigurationstools."
+    },
+    {
+      "code": "DORA-VI.45a",
+      "name_de": "Bedingungen für den Informationsaustausch (Art. 45 Abs. 2)",
+      "description_de": "Der Informationsaustausch findet innerhalb vertrauenswürdiger Gemeinschaften statt, wird durch Vertraulichkeitsvereinbarungen geschützt und beachtet das Wettbewerbsrecht. Die Unternehmen teilen den zuständigen Behörden ihre Teilnahme mit."
+    },
+    {
+      "code": "DORA-VI.45b",
+      "name_de": "Datenschutz beim Informationsaustausch (Art. 45 Abs. 4)",
+      "description_de": "Der Informationsaustausch erfolgt im Einklang mit den geltenden Datenschutzvorschriften einschließlich der DSGVO und umfasst Maßnahmen zum Schutz geschäftlich sensibler Informationen."
+    }
+  ]
+}

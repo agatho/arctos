@@ -42,11 +42,13 @@ interface ReportData {
   decisionMatrix: Array<{
     entityTitle: string;
     cost: number;
-    expectedBenefit: number;
-    roniIfDeferred: number;
+    /** [OP-481] null: the risk reduction is not quantified (controls). */
+    expectedBenefit: number | null;
+    roniIfDeferred: number | null;
   }>;
-  costPerEmployee: number;
-  costAsRevenuePercent: number;
+  /** [OP-480] null: no employees / no revenue recorded for the organisation. */
+  costPerEmployee: number | null;
+  costAsRevenuePercent: number | null;
   previousYear: {
     totalBudget: number;
     totalActual: number;
@@ -54,20 +56,24 @@ interface ReportData {
 }
 
 export default function ExecutiveReportPage() {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Diese Seite ist uebersetzt und
-  // formatierte trotzdem mit dem FESTEN Gebietsschema `de-DE`: der englische
-  // Leser sah „1.234,5". `useDateFormat` (FE-HIGH-2) gibt es seit dem
-  // Frontend-Audit genau dafuer — es war nur nie hier angeschlossen.
-  const { locale: numberLocale } = useDateFormat();
+  // [ARCTOS-FULL-2026-08-31 · OP-070] This page is translated and
+  // nevertheless formatted with the FIXED locale `de-DE`: the English
+  // reader saw "1.234,5". `useDateFormat` (FE-HIGH-2) has existed since the
+  // frontend audit exactly for that — it was just never wired up here.
+  const { locale: numberLocale, formatNumber } = useDateFormat();
   const t = useTranslations("budget");
+  const pct = (n: number, digits = 1) =>
+    `${formatNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`;
+  const methodLabel = (method: string) =>
+    t.has(`roi.methods.${method}`) ? t(`roi.methods.${method}`) : method;
   const params = useParams();
   const router = useRouter();
   const year = params.year as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); das Jahr steht im Schluessel.
-  // Eine nicht-ok-Antwort liefert wie vorher `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the year is part of the key.
+  // A non-ok response yields `null` as before.
   const {
     data = null,
     isPending: loading,
@@ -229,10 +235,11 @@ export default function ExecutiveReportPage() {
             {t("report.costPerEmployee")}
           </p>
           <p className="text-2xl font-bold text-gray-900">
-            {d.costPerEmployee.toLocaleString(numberLocale, {
-              minimumFractionDigits: 2,
-            })}{" "}
-            {t("currency")}
+            {d.costPerEmployee === null
+              ? t("report.notAvailable")
+              : `${d.costPerEmployee.toLocaleString(numberLocale, {
+                  minimumFractionDigits: 2,
+                })} ${t("currency")}`}
           </p>
         </div>
         <div className="rounded-lg border border-gray-200 bg-white p-6">
@@ -240,7 +247,9 @@ export default function ExecutiveReportPage() {
             {t("report.costAsRevenuePercent")}
           </p>
           <p className="text-2xl font-bold text-gray-900">
-            {d.costAsRevenuePercent.toFixed(2)}%
+            {d.costAsRevenuePercent === null
+              ? t("report.notAvailable")
+              : pct(d.costAsRevenuePercent, 2)}
           </p>
         </div>
       </div>
@@ -291,12 +300,12 @@ export default function ExecutiveReportPage() {
                     <span
                       className={`font-bold ${inv.roiPercent >= 100 ? "text-green-700" : "text-yellow-700"}`}
                     >
-                      {inv.roiPercent.toFixed(1)}%
+                      {pct(inv.roiPercent)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="text-[10px]">
-                      {inv.method}
+                      {methodLabel(inv.method)}
                     </Badge>
                   </td>
                 </tr>
@@ -316,7 +325,7 @@ export default function ExecutiveReportPage() {
         </div>
         <p className="text-sm text-red-700 mb-4">
           {t("report.roniRecommendation", {
-            ale: d.roniHighlight.totalAle.toLocaleString(numberLocale),
+            ale: `${d.roniHighlight.totalAle.toLocaleString(numberLocale)} ${t("currency")}`,
           })}
         </p>
         <div className="space-y-2">
@@ -369,12 +378,14 @@ export default function ExecutiveReportPage() {
                     {row.cost.toLocaleString(numberLocale)} {t("currency")}
                   </td>
                   <td className="px-4 py-3 text-right text-green-600 font-medium">
-                    {row.expectedBenefit.toLocaleString(numberLocale)}{" "}
-                    {t("currency")}
+                    {row.expectedBenefit === null
+                      ? t("report.notAvailable")
+                      : `${row.expectedBenefit.toLocaleString(numberLocale)} ${t("currency")}`}
                   </td>
                   <td className="px-4 py-3 text-right text-red-600 font-medium">
-                    {row.roniIfDeferred.toLocaleString(numberLocale)}{" "}
-                    {t("currency")}
+                    {row.roniIfDeferred === null
+                      ? t("report.notAvailable")
+                      : `${row.roniIfDeferred.toLocaleString(numberLocale)} ${t("currency")}`}
                   </td>
                 </tr>
               ))}
@@ -421,7 +432,7 @@ export default function ExecutiveReportPage() {
                   {budgetChange > 0 ? "+" : ""}
                   {budgetChange.toLocaleString(numberLocale)} {t("currency")}
                   <span className="text-sm ml-1">
-                    ({budgetChangePercent.toFixed(1)}%)
+                    ({pct(budgetChangePercent)})
                   </span>
                 </p>
               </div>
@@ -446,8 +457,8 @@ function SummaryCard({
   highlight?: boolean;
   prefix?: string;
 }) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Gebietsschema aus `useDateFormat`
-  // (FE-HIGH-2) statt fest `de-DE`.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Locale from `useDateFormat`
+  // (FE-HIGH-2) instead of a fixed `de-DE`.
   const { locale: numberLocale } = useDateFormat();
   return (
     <div

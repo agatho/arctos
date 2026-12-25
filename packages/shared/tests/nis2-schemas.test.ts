@@ -12,6 +12,7 @@ import {
   nis2RequirementStatus,
   NIS2_NOTIFICATION_DEADLINES,
   NIS2_CHAPTERS,
+  NIS2_ART21_REQUIREMENTS,
   CERT_READINESS_CHECKS,
 } from "../src/schemas/nis2-certification";
 
@@ -181,15 +182,52 @@ describe("NIS2_NOTIFICATION_DEADLINES", () => {
   });
 });
 
+describe("NIS2_ART21_REQUIREMENTS follow Art. 21(2) (OP-547)", () => {
+  // Directive (EU) 2022/2555, Art. 21(2), points (a) to (j).
+  const EXPECTED: Array<[string, string]> = [
+    ["21.2a", "risk_management"],
+    ["21.2b", "incident_handling"],
+    ["21.2c", "business_continuity"],
+    ["21.2d", "supply_chain"],
+    ["21.2e", "acquisition_security"],
+    ["21.2f", "effectiveness"],
+    ["21.2g", "cyber_hygiene"],
+    ["21.2h", "cryptography"],
+    ["21.2i", "access_control"],
+    ["21.2j", "authentication_communications"],
+  ];
+
+  it("lists the ten points in order, each with its topic", () => {
+    expect(NIS2_ART21_REQUIREMENTS.map((r) => [r.id, r.chapter])).toEqual(
+      EXPECTED,
+    );
+  });
+
+  it("names vulnerability handling under (e), human resources under (i)", () => {
+    const byId = new Map(NIS2_ART21_REQUIREMENTS.map((r) => [r.id, r]));
+    expect(byId.get("21.2e")?.descriptionEN).toMatch(/vulnerability/i);
+    expect(byId.get("21.2i")?.descriptionEN).toMatch(/human resources/i);
+    expect(byId.get("21.2j")?.descriptionEN).toMatch(/authentication/i);
+  });
+
+  it("uses only known chapters and weights summing to 100", () => {
+    for (const r of NIS2_ART21_REQUIREMENTS) {
+      expect(NIS2_CHAPTERS[r.chapter], r.id).toBeTruthy();
+    }
+    expect(NIS2_ART21_REQUIREMENTS.reduce((sum, r) => sum + r.weight, 0)).toBe(
+      100,
+    );
+  });
+});
+
 describe("NIS2_CHAPTERS", () => {
   it("has 10 chapters", () => {
     expect(Object.keys(NIS2_CHAPTERS)).toHaveLength(10);
   });
 
-  it("each chapter has DE and EN labels", () => {
+  it("each chapter has an English label", () => {
     for (const value of Object.values(NIS2_CHAPTERS)) {
-      expect(value.de).toBeTruthy();
-      expect(value.en).toBeTruthy();
+      expect(value).toBeTruthy();
     }
   });
 });
@@ -202,7 +240,6 @@ describe("CERT_READINESS_CHECKS", () => {
   it("each check has required fields", () => {
     for (const check of CERT_READINESS_CHECKS) {
       expect(check.id).toBeTruthy();
-      expect(check.labelDE).toBeTruthy();
       expect(check.labelEN).toBeTruthy();
       expect(check.category).toBeTruthy();
     }

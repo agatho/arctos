@@ -1,40 +1,38 @@
 "use client";
 
 /**
- * ARCTOS-Pfad: dieselbe Prop-Oberfläche, innen `@grc/bpmn`.
+ * ARCTOS path: the same prop surface, `@grc/bpmn` inside.
  *
- * Das ist der Adapter aus Plan §5.4 („Fassade"): eine Komponente, die sich für
- * die aufrufenden Seiten **nicht** von der bisherigen unterscheidet, intern
- * aber `diagram-js` (MIT) und `bpmn-moddle` (MIT) statt `bpmn-js` benutzt.
- * Keine Aufrufstelle musste dafür geändert werden — der Nachweis dafür ist,
- * dass `processes/[id]/page.tsx` und `my-processes/[id]/page.tsx` unverändert
- * sind.
+ * This is the adapter from plan §5.4 ("facade"): a component that, for the
+ * calling pages, does **not** differ from the previous one, but internally
+ * uses `diagram-js` (MIT) and `bpmn-moddle` (MIT) instead of `bpmn-js`.
+ * No call site had to be changed for it — the proof of that is that
+ * `processes/[id]/page.tsx` and `my-processes/[id]/page.tsx` are unchanged.
  *
- * Warum das so schmal ausfällt: die Bestandsaufnahme (§4.1) hat gemessen, dass
- * ARCTOS von `bpmn-js` genau fünf `diagram-js`-Dienste und vier
- * Instanzmethoden benutzt. Vier der fünf Dienste — `canvas`,
- * `elementRegistry`, `eventBus`, `overlays` — sind unverändert `diagram-js`
- * und laufen 1:1 weiter; nur die Klasse darüber ist eine andere. Die 230 Zeilen
- * Overlay-Logik der fünf Badge-Kanäle sind deshalb wörtlich dieselben.
+ * Why this turns out so thin: the inventory (§4.1) measured that ARCTOS uses
+ * exactly five `diagram-js` services and four instance methods from
+ * `bpmn-js`. Four of the five services — `canvas`, `elementRegistry`,
+ * `eventBus`, `overlays` — are unchanged `diagram-js` and carry on 1:1; only
+ * the class above them is a different one. The 230 lines of overlay logic of
+ * the five badge channels are therefore literally the same.
  *
- * **Der Bearbeitungsmodus ist frei.** `BpmnCanvas` registriert im Modus `edit`
- * die Modellierungsschicht (`src/modeling`) und die Bedienschicht
- * (`src/editor`) mit Palette, Kontextmenü, Direktbeschriftung, Stützpunkten,
- * Zwischenablage und vollständiger Tastaturbedienung. Der Adapter reicht
- * `undo`/`redo`/`canUndo`/`canRedo` an den Kommandostapel durch, statt `false`
- * vorzutäuschen, und `saveXml()` schreibt nach einer Bearbeitung aus dem
- * Modell.
+ * **The edit mode is unlocked.** In `edit` mode `BpmnCanvas` registers the
+ * modelling layer (`src/modeling`) and the interaction layer (`src/editor`)
+ * with palette, context menu, direct labelling, waypoints, clipboard and full
+ * keyboard operation. The adapter passes `undo`/`redo`/`canUndo`/`canRedo`
+ * through to the command stack instead of faking `false`, and `saveXml()`
+ * writes from the model after an edit.
  *
- * **Zusicherung Z-D bleibt davon unberührt:** Solange kein Kommando gelaufen
- * ist, gibt `saveXml()` den Eingabetext byteweise unverändert zurück. Die
- * Entscheidung darüber trifft der Kommandostapel in `BpmnCanvas`, nicht diese
- * Datei — eine lesende Fläche speichert damit weiterhin bitgleich.
+ * **Guarantee Z-D is unaffected by this:** as long as no command has run,
+ * `saveXml()` returns the input text byte-for-byte unchanged. The decision is
+ * made by the command stack in `BpmnCanvas`, not by this file — a read-only
+ * canvas therefore still saves bit-identically.
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-// Das Aussehen der eigenen Fläche. Es kommt **nicht** aus
-// `bpmn-editor.css` — die importiert `bpmn-js/dist/assets/`, also genau die
-// Abhängigkeit, die dieser Pfad ablöst. Siehe den Kopf der Datei.
+// The look of our own canvas. It does **not** come from `bpmn-editor.css` —
+// that imports `bpmn-js/dist/assets/`, i.e. exactly the dependency this path
+// replaces. See the header of the file.
 import "./arctos-bpmn.css";
 import { useTranslations } from "next-intl";
 import {
@@ -52,25 +50,26 @@ import type {
   LodOverlayData,
   RiskOverlayData,
 } from "./bpmn-canvas-types";
-// Die geteilte moddle-Registry der Anwendung — dieselbe, die
-// `bpmn-arctos-parse.ts`/`-write.ts` serverseitig benutzen und dieselbe
-// `arctos-moddle-extension.json`, die heute als `moddleExtensions` an den
-// bpmn-js-Modeler geht. Damit liest und schreibt der ARCTOS-Pfad
-// `arctos:grcMetadata` **exakt** wie der Legacy-Pfad; der Seiteneffektpfad
-// über `rehydrateFromBpmnXml()` sieht keinen Unterschied.
+// The application's shared moddle registry — the same one that
+// `bpmn-arctos-parse.ts`/`-write.ts` use on the server, and the same
+// `arctos-moddle-extension.json` that today goes to the bpmn-js modeler as
+// `moddleExtensions`. That way the ARCTOS path reads and writes
+// `arctos:grcMetadata` **exactly** like the legacy path; the side-effect path
+// via `rehydrateFromBpmnXml()` sees no difference.
 import { arctosModdle } from "@/lib/bpmn-arctos-parse";
-// Der Unterpfad `"./grc"` steht seit dieser Stufe in
-// `packages/bpmn/package.json#exports` — davor war das der Grund, weshalb der
-// Aufruf von `decorateGrc` fehlte (STUFE2-B2-EINBINDUNG.md §5.1).
+// The subpath `"./grc"` has been in `packages/bpmn/package.json#exports`
+// since this stage — before that, it was the reason the call to
+// `decorateGrc` was missing (STUFE2-B2-EINBINDUNG.md §5.1).
 import type { Scene } from "@grc/bpmn/draw";
 import type { GrcOverlayData, GrcViewId } from "@grc/bpmn/grc";
+import type { BpmnText, BpmnTranslate } from "@grc/bpmn/i18n";
 
 /**
- * Die Modi, die der ARCTOS-Pfad heute bedient.
+ * The modes the ARCTOS path serves today.
  *
- * Bewusst eine Konstante und keine Vermutung an der Aufrufstelle. `"edit"`
- * steht hier, seit die Bearbeitungsmodule stehen; die Weiche in
- * `bpmn-editor.tsx` liest allein diese Liste.
+ * Deliberately a constant and not a guess at the call site. `"edit"` has been
+ * here since the editing modules exist; the switch in `bpmn-editor.tsx` reads
+ * only this list.
  */
 const SUPPORTED_MODES: ReadonlySet<string> = new Set([
   "read",
@@ -83,20 +82,20 @@ export function supportsMode(mode: "read" | "review" | "edit"): boolean {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-028] Vorgabe der zweiten Achse.
+ * [ARCTOS-FULL-2026-08-31 · OP-028] Default of the second axis.
  *
- * Sie hängt nicht am Modus allein, sondern daran, **woher** der Lesemodus
- * kommt — genau so, wie `packages/bpmn/src/editor/modules.ts` es begründet:
+ * It does not depend on the mode alone, but on **where** the read mode comes
+ * from — exactly as `packages/bpmn/src/editor/modules.ts` explains it:
  *
- * - `edit` → `full`. Bearbeiten ohne Bedienelemente wäre sinnlos.
- * - `read`/`review` → `full`. Diese Komponente wird aus `bpmn-editor.tsx`
- *   aufgerufen, und dort folgt `readOnly` aus `!canEdit` — aus einem
- *   **fehlenden Recht**. Eine ausgegraute Palette mit Begründung ist dort
- *   ehrlicher als eine Oberfläche, die so tut, als gäbe es die Funktion nicht.
+ * - `edit` → `full`. Editing without controls would be pointless.
+ * - `read`/`review` → `full`. This component is called from
+ *   `bpmn-editor.tsx`, and there `readOnly` follows from `!canEdit` — from a
+ *   **missing permission**. A greyed-out palette with a reason is more honest
+ *   there than an interface that pretends the function does not exist.
  *
- * Wo `read` aus dem **Kontext** folgt — Mitarbeiterportal, Versionsdialog —,
- * setzt `bpmn-viewer.tsx` ausdrücklich `chrome="minimal"`. Dort will niemand
- * eine dauerhaft graue Werkzeugleiste sehen.
+ * Where `read` follows from the **context** — employee portal, version
+ * dialog — `bpmn-viewer.tsx` explicitly sets `chrome="minimal"`. Nobody wants
+ * to see a permanently grey toolbar there.
  */
 export function defaultChromeFor(
   mode: "read" | "review" | "edit",
@@ -106,25 +105,24 @@ export function defaultChromeFor(
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-029] Der Arbeitsstand, der einen Moduswechsel
- * überlebt.
+ * [ARCTOS-FULL-2026-08-31 · OP-029] The working state that survives a mode
+ * change.
  *
- * **Der Befund, nachgemessen.** Der Aufbaueffekt hing an `[xml, mode]`: ein
- * Wechsel von `read` nach `edit` zerstörte die Instanz und baute sie neu auf.
- * Danach stand die Ansicht wieder auf `fit-viewport`, die Auswahl war leer und
- * die GRC-Dekoration weg. Wer ein Detail eines grossen Diagramms
- * herangezoomt hatte und auf „Bearbeiten" klickte, suchte es anschliessend
- * wieder — bei `synth-large-flat-process` (60 Knoten) ist das keine
- * Kleinigkeit.
+ * **The finding, re-measured.** The setup effect depended on `[xml, mode]`: a
+ * change from `read` to `edit` destroyed the instance and rebuilt it.
+ * Afterwards the view was back at `fit-viewport`, the selection was empty and
+ * the GRC decoration was gone. Whoever had zoomed in on a detail of a large
+ * diagram and clicked "Edit" had to look for it again afterwards — with
+ * `synth-large-flat-process` (60 nodes) that is no small matter.
  *
- * **Warum der Neuaufbau bleibt.** Die Modulliste eines `didi`-Containers steht
- * beim Bootstrap fest; `edit` registriert `modeling`, `read` nicht. Einen
- * laufenden Container umzuhängen hiesse, die Modullogik ein zweites Mal zu
- * bauen — und sie wäre die Stelle, an der Lesen und Bearbeiten wieder
- * auseinanderlaufen. Erhalten wird deshalb der **Zustand**, nicht die Instanz.
+ * **Why the rebuild stays.** The module list of a `didi` container is fixed
+ * at bootstrap; `edit` registers `modeling`, `read` does not. Re-wiring a
+ * running container would mean building the module logic a second time — and
+ * that would be the place where reading and editing drift apart again. What is
+ * preserved is therefore the **state**, not the instance.
  */
 interface CanvasSnapshot {
-  /** Das XML, zu dem dieser Stand gehört. Passt es nicht, wird nichts gesetzt. */
+  /** The XML this state belongs to. If it does not match, nothing is set. */
   readonly xml: string;
   readonly viewbox: { x: number; y: number; width: number; height: number };
   readonly zoom: number;
@@ -132,7 +130,7 @@ interface CanvasSnapshot {
   readonly planeIndex: number;
 }
 
-/** Minimalvertrag der `diagram-js`-Dienste, die dieser Adapter anfasst. */
+/** Minimal contract of the `diagram-js` services this adapter touches. */
 interface OverlayService {
   add: (
     elementId: string,
@@ -153,7 +151,7 @@ interface RegistryService {
   }>;
 }
 
-/** Ausschnitt von `BpmnCanvas`, den dieser Adapter benutzt. */
+/** The part of `BpmnCanvas` this adapter uses. */
 interface CanvasHandle {
   importXml: (xml: string) => Promise<{ warnings: readonly string[] }>;
   exportXml: () => Promise<string>;
@@ -192,29 +190,29 @@ export interface ArctosBpmnCanvasProps extends Omit<
   mode?: "read" | "review" | "edit";
   minHeight?: number;
   /**
-   * Der fertig berechnete GRC-Datensatz (`STUFE2-A2-GRC.md` §4.1). Liegt er
-   * vor, zeichnet `decorateGrc` die GRC-Schicht **ins SVG** — mitskalierend
-   * und im Export enthalten — und die fünf HTML-Badge-Kanäle bleiben aus,
-   * damit dieselbe Aussage nicht zweimal am Bild steht.
+   * The fully computed GRC data set (`STUFE2-A2-GRC.md` §4.1). If present,
+   * `decorateGrc` draws the GRC layer **into the SVG** — scaling along and
+   * included in the export — and the five HTML badge channels stay off, so
+   * that the same statement does not appear twice on the picture.
    *
-   * `bpmn-grc-bridge.ts` baut den Datensatz aus den heutigen Routen zusammen;
-   * die Aufrufstellen reichen ihn noch nicht durch, weil dafür der Endpunkt
-   * aus Plan §3.3.6 fehlt. Ohne ihn läuft alles wie bisher.
+   * `bpmn-grc-bridge.ts` assembles the data set from today's routes; the call
+   * sites do not pass it through yet, because the endpoint from plan §3.3.6
+   * is missing for that. Without it everything runs as before.
    */
   grcOverlayData?: GrcOverlayData;
-  /** Sicht auf die GRC-Schicht (Vorgabe: `risk-control`). */
+  /** View onto the GRC layer (default: `risk-control`). */
   grcView?: GrcViewId;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-028] Die zweite Achse aus Plan §2.4.
+   * [ARCTOS-FULL-2026-08-31 · OP-028] The second axis from plan §2.4.
    *
-   * `full` zeigt die Bedienelemente auch dann, wenn nicht bearbeitet werden
-   * darf — deaktiviert und mit Begründung. `minimal` lässt sie weg.
+   * `full` shows the controls even when editing is not allowed — disabled and
+   * with a reason. `minimal` leaves them out.
    *
-   * Vorgabe ist **nicht** „minimal, ausser im Editor": sie hängt daran, woher
-   * das `read` kommt. Siehe {@link defaultChromeFor}.
+   * The default is **not** "minimal, except in the editor": it depends on
+   * where the `read` comes from. See {@link defaultChromeFor}.
    */
   chrome?: "full" | "minimal";
-  /** Imperative Fläche — dieselbe wie beim Legacy-Editor. */
+  /** Imperative surface — the same as in the legacy editor. */
   handleRef?: React.RefObject<BpmnEditorRef | null>;
 }
 
@@ -243,39 +241,45 @@ export function ArctosBpmnCanvas({
   const [error, setError] = useState<string | null>(null);
   const [modelElements, setModelElements] = useState<BpmnA11yElement[]>([]);
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-018] Die Brotkrume der Ebenen. Leer bei einem
-   * Dokument mit nur einer `BPMNPlane` — dann wird auch nichts gezeigt, statt
-   * eine Zeile „Prozess" ohne Bedeutung über jedes Diagramm zu setzen.
+   * [ARCTOS-FULL-2026-08-31 · OP-018] The breadcrumb of planes. Empty for a
+   * document with only one `BPMNPlane` — then nothing is shown either, rather
+   * than putting a meaningless "Process" line above every diagram.
    */
-  // [Welle 7a · OP-080] `label: null` heisst „die Ebene hat keinen eigenen
-  // Namen". Der Ersatztext wird beim RENDERN uebersetzt, nicht beim Lesen der
-  // Ebene: sonst haette der Effekt `t` gebraucht, und der Ersatztext waere in
-  // der Sprache eingefroren, die beim Aufbau der Flaeche galt.
+  // [Wave 7a · OP-080] `label: null` means "the plane has no name of its
+  // own". The fallback text is translated at RENDER time, not when the plane
+  // is read: otherwise the effect would have needed `t`, and the fallback
+  // text would be frozen in the language that applied when the canvas was set
+  // up.
   const [planePath, setPlanePath] = useState<
     ReadonlyArray<{ index: number; label: string | null }>
   >([]);
   /**
-   * Wie viele Ebenen das Dokument überhaupt hat. Die Brotkrume hängt an
-   * **dieser** Zahl und nicht an der Länge des Pfades: auf der obersten Ebene
-   * ist der Pfad einstufig, und genau dort muss der Hinweis stehen, dass es
-   * eine Ebene tiefer geht — sonst findet ihn nur, wer schon drin war.
+   * How many planes the document has at all. The breadcrumb depends on
+   * **this** number and not on the length of the path: on the top plane the
+   * path has one level, and exactly there the hint must appear that one can
+   * go a level deeper — otherwise only someone who has already been inside
+   * finds it.
    */
   const [planeCount, setPlaneCount] = useState(0);
   const t = useTranslations("bpmn");
+  // [OP-502] The fallback load error is read inside the mount effect, whose
+  // dependency list must not grow (a re-init would reset the viewport).
+  // A ref seeded once with the translated text keeps it out of that list.
+  const loadFailedTextRef = useRef(t("load.diagramFailed"));
   const describedById = useId();
-  // [Welle 7a · OP-080] Nur fuer die eine Konstruktionsoption der Engine,
-  // siehe die Begruendung an der Fundstelle. Nachgezogen im Effekt, nicht
-  // beim Rendern — ein Schreibzugriff auf einen Verweis waehrend des Renderns
-  // wirkt auch aus einem verworfenen Rendervorgang.
+  // [Wave 7a · OP-080] Only for the one construction option of the engine,
+  // see the reasoning where it is used. Updated in an effect, not during
+  // render — a write to a ref during render takes effect even from a
+  // discarded render.
   const tRef = useRef(t);
-  // [ARCTOS-FULL-2026-08-31 · Welle 8b] Der Hinweistext wird HIER statisch
-  // aufgeloest und nur der fertige Text im Verweis nachgezogen. Grund: der
-  // Zaehler in `scripts/audit-i18n-usage.mjs` erkennt eine Aufrufstelle nur
-  // an der direkten Form der Bindung und sieht den Umweg ueber
-  // `tRef.current` nicht — seit Welle 7b galt
-  // `bpmn.chrome.disabledReason` deshalb als nie erreicht, und das Budget
-  // `--max-unused 2133` war auf HEAD rot, ohne dass ein Schluessel wirklich
-  // verwaist war. Die Abhaengigkeiten des Aufbau-Effekts bleiben unberuehrt.
+  // [ARCTOS-FULL-2026-08-31 · Wave 8b] The hint text is resolved statically
+  // HERE and only the finished text is updated in the ref. Reason: the
+  // counter in `scripts/audit-i18n-usage.mjs` recognises a call site only by
+  // the direct form of the binding and does not see the detour via
+  // `tRef.current` — since Wave 7b `bpmn.chrome.disabledReason` was therefore
+  // considered never reached, and the budget `--max-unused 2133` was red on
+  // HEAD without any key really being orphaned. The dependencies of the setup
+  // effect remain untouched.
   const disabledReason = t("chrome.disabledReason");
   const disabledReasonRef = useRef(disabledReason);
   useEffect(() => {
@@ -283,11 +287,31 @@ export function ArctosBpmnCanvas({
     disabledReasonRef.current = disabledReason;
   }, [t, disabledReason]);
 
-  // [OP-245 · react-hooks/refs] Die "jeweils juengste Rueckruf"-Referenzen
-  // wurden waehrend des Renderns beschrieben; der Compiler verbietet das,
-  // weil ein Rendern verworfen werden kann, die Ref aber schon geschrieben
-  // ist. Die Zuweisung liegt jetzt in einem Effekt — vor den Effekten, die
-  // sie lesen, und die Ereignis-Handler lesen sie ohnehin erst zur Laufzeit.
+  // [OP-546] The engine's own text — announcements, aria-labels, palette,
+  // tools, keyboard help, legend — comes from `bpmn.engine.*`. Until then it
+  // was hard-coded German in `packages/bpmn`. The engine asks this hook per
+  // sentence and falls back to its English text on `undefined`. Its own
+  // binding with a computed key under the literal prefix `engine.`, so that `scripts/audit-i18n-usage.mjs` sees
+  // the namespace as reachable; the ref keeps the setup effect's dependency
+  // list unchanged while the hook still follows a language switch.
+  const engineT = useTranslations("bpmn");
+  const translate = useCallback<BpmnTranslate>(
+    (key, params) =>
+      engineT.has(`engine.${key}`)
+        ? engineT(`engine.${key}`, params)
+        : undefined,
+    [engineT],
+  );
+  const translateRef = useRef(translate);
+  useEffect(() => {
+    translateRef.current = translate;
+  }, [translate]);
+
+  // [OP-245 · react-hooks/refs] The "latest callback" refs were written
+  // during render; the compiler forbids that, because a render can be
+  // discarded while the ref has already been written. The assignment now
+  // lives in an effect — before the effects that read them, and the event
+  // handlers read them only at runtime anyway.
   const onElementClickRef = useRef(onElementClick);
   const onNavigateToProcessRef = useRef(onNavigateToProcess);
   useEffect(() => {
@@ -295,21 +319,21 @@ export function ArctosBpmnCanvas({
     onNavigateToProcessRef.current = onNavigateToProcess;
   }, [onElementClick, onNavigateToProcess]);
   /**
-   * [WELLE-6C · 2026-09-08] `onChanged` — die Meldung, die es nie gab.
+   * [WAVE-6C · 2026-09-08] `onChanged` — the notification that never came.
    *
-   * `ArctosBpmnCanvasProps` erbt `onChanged` von `BpmnEditorProps`, und
-   * `processes/[id]/page.tsx` reicht es durch (`onChanged={markChanged}`).
-   * Diese Komponente hat es bisher **nicht ausgelesen** — der Legacy-Editor
-   * tut es (`bpmn-editor-legacy.tsx:160`, `commandStack.changed`), die eigene
-   * Engine nicht. Folge: `hasChanges` blieb auf der eigenen Engine für immer
-   * `false`, und `BpmnToolbar` lässt den Speichern-Knopf genau daran hängen
+   * `ArctosBpmnCanvasProps` inherits `onChanged` from `BpmnEditorProps`, and
+   * `processes/[id]/page.tsx` passes it through (`onChanged={markChanged}`).
+   * Until now this component did **not read it** — the legacy editor does
+   * (`bpmn-editor-legacy.tsx:160`, `commandStack.changed`), our own engine did
+   * not. Consequence: `hasChanges` stayed `false` forever on our own engine,
+   * and `BpmnToolbar` makes the save button depend on exactly that
    * (`disabled={!hasChanges || saving}`).
    *
-   * Gemessen am Stand `f512c704`: nach Setzen einer Aufgabe und Ziehen eines
-   * Sequenzflusses meldete der Knopf weiterhin `disabled` — **auf der eigenen
-   * Engine liess sich eine Zeichnung nicht speichern**. `BpmnCanvas` feuert
-   * `commandStack.changed` (BpmnCanvas.ts:220) und stellt `on()` bereit; es
-   * fehlte allein das Abonnement.
+   * Measured at `f512c704`: after placing a task and drawing a sequence flow
+   * the button still reported `disabled` — **on our own engine a drawing
+   * could not be saved**. `BpmnCanvas` fires `commandStack.changed`
+   * (BpmnCanvas.ts:220) and provides `on()`; only the subscription was
+   * missing.
    */
   const onChangedRef = useRef(onChanged);
   useEffect(() => {
@@ -317,16 +341,16 @@ export function ArctosBpmnCanvas({
   }, [onChanged]);
   const callTargetsRef = useRef<Map<string, string>>(new Map());
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-029] Der Arbeitsstand über den Moduswechsel
-   * hinweg. Eine Ref und kein State: ihn zu setzen darf kein Rendern auslösen,
-   * sonst baut sich die Fläche beim Aufräumen selbst noch einmal auf.
+   * [ARCTOS-FULL-2026-08-31 · OP-029] The working state across the mode
+   * change. A ref and not state: setting it must not trigger a render,
+   * otherwise the canvas would rebuild itself once more during clean-up.
    */
   const restoreRef = useRef<CanvasSnapshot | null>(null);
 
   // -------------------------------------------------------------------------
-  // Aufbau. Wie im Legacy-Pfad dynamisch geladen: die Engine ist DOM-gebunden
-  // und darf nicht in den Serverbaum geraten (`ssr:false` an den Aufrufstellen
-  // gilt unverändert).
+  // Setup. Loaded dynamically as in the legacy path: the engine is bound to
+  // the DOM and must not end up in the server tree (`ssr:false` at the call
+  // sites still applies unchanged).
   // -------------------------------------------------------------------------
   useEffect(() => {
     let destroyed = false;
@@ -344,33 +368,33 @@ export function ArctosBpmnCanvas({
         const canvas = new engineModule.BpmnCanvas({
           container,
           mode,
-          // [ARCTOS-FULL-2026-08-31 · OP-028] Hier stand `mode === "edit" ?
-          // "full" : "minimal"` fest verdrahtet. Damit war `chrome: "full"` im
-          // Lesemodus zwar in `packages/bpmn` gebaut (`editorChromeModule`,
-          // `editorModulesFor`), aber von keiner Einbindung erreichbar: jede
-          // lesende Fläche bekam `minimal`, auch die, deren `read` aus einem
-          // **fehlenden Recht** folgt. Wer auf `processes/[id]` nicht
-          // bearbeiten darf, sah eine Fläche ohne Werkzeuge und erfuhr nicht,
-          // dass es sie gibt. Jetzt entscheidet die Aufrufstelle — mit einer
-          // Vorgabe, die die Herkunft des `read` berücksichtigt.
+          // [ARCTOS-FULL-2026-08-31 · OP-028] Here `mode === "edit" ? "full" :
+          // "minimal"` was hard-wired. As a result `chrome: "full"` in read
+          // mode was built in `packages/bpmn` (`editorChromeModule`,
+          // `editorModulesFor`) but not reachable from any embedding: every
+          // read-only canvas got `minimal`, including those whose `read`
+          // follows from a **missing permission**. Whoever is not allowed to
+          // edit on `processes/[id]` saw a canvas without tools and never
+          // learned that they exist. Now the call site decides — with a
+          // default that takes the origin of the `read` into account.
           chrome: chrome ?? defaultChromeFor(mode),
+          translate: (key, params) => translateRef.current(key, params),
           editor: {
             chrome: chrome ?? defaultChromeFor(mode),
-            // [Welle 7a · OP-080] Diese eine Zeichenkette nimmt die Engine
-            // als KONSTRUKTIONSOPTION entgegen; sie laesst sich nachtraeglich
-            // nicht wechseln. Sie ueber `t` in die Abhaengigkeiten dieses
-            // Effekts zu nehmen hiesse, die Flaeche bei jedem Sprachwechsel
-            // abzureissen und neu aufzubauen — Blickausschnitt, Auswahl und
-            // Ebene mitsamt. Ehrlich benannt statt verschwiegen: dieser
-            // Hinweistext bleibt in der Sprache stehen, die beim Aufbau galt.
-            // Der zugaengliche Name der Flaeche folgt der Sprache (eigener
-            // Effekt weiter unten), dieser Hinweis nicht.
+            // [Wave 7a · OP-080] The engine takes this one string as a
+            // CONSTRUCTION OPTION; it cannot be changed afterwards. Adding it
+            // via `t` to the dependencies of this effect would mean tearing
+            // down and rebuilding the canvas on every language switch —
+            // viewport, selection and plane included. Named honestly instead
+            // of kept quiet: this hint text stays in the language that applied
+            // at setup. The accessible name of the canvas follows the
+            // language (separate effect further down), this hint does not.
             disabledReason: disabledReasonRef.current,
           },
-          // Die Modellschicht ausdrücklich mitgeben: `BpmnCanvas` würde sie
-          // sonst über einen dynamischen Modulpfad nachladen, der sich mit
-          // keinem Bündler auflösen lässt. Und sie kommt hier ohnehin aus der
-          // Anwendung, damit es genau **eine** moddle-Registry gibt.
+          // Pass the model layer explicitly: `BpmnCanvas` would otherwise
+          // load it via a dynamic module path that no bundler can resolve.
+          // And here it comes from the application anyway, so that there is
+          // exactly **one** moddle registry.
           importXml: async (source: string) => {
             const { rootElement, warnings } =
               await arctosModdle.fromXML(source);
@@ -379,9 +403,9 @@ export function ArctosBpmnCanvas({
               warnings: warnings as readonly unknown[],
             };
           },
-          // Symmetrisch zum Import: **eine** moddle-Registry für Lesen und
-          // Schreiben. Sonst entstünde beim Speichern eine zweite Meinung
-          // darüber, wie `arctos:grcMetadata` serialisiert wird.
+          // Symmetrical to the import: **one** moddle registry for reading
+          // and writing. Otherwise saving would produce a second opinion on
+          // how `arctos:grcMetadata` is serialised.
           exportXml: async (definitions: unknown) => {
             const { xml: written } = await arctosModdle.toXML(
               definitions as never,
@@ -400,18 +424,17 @@ export function ArctosBpmnCanvas({
         await canvas.importXml(xml);
         if (destroyed) return;
 
-        // [Welle 7a · OP-080] Der zugängliche Name und die Beschreibung
-        // standen hier — in einem Effekt, der nur bei `[xml, mode, chrome]`
-        // erneut läuft. `t("a11y.canvasLabel")` ist übersetzter Text: nach
-        // einem Sprachwechsel behielt die Zeichenfläche ihren alten
-        // deutschen Namen, während die übrige Oberfläche englisch war. Sie
-        // sind jetzt ein eigener Effekt weiter unten, mit `t` und
-        // `describedById` in den Abhängigkeiten.
+        // [Wave 7a · OP-080] The accessible name and the description used to
+        // be here — in an effect that only re-runs on `[xml, mode, chrome]`.
+        // `t("a11y.canvasLabel")` is translated text: after a language
+        // switch the drawing canvas kept its old German name while the rest
+        // of the interface was English. They are now a separate effect
+        // further down, with `t` and `describedById` in the dependencies.
 
-        // `readModelElements` erwartet die bpmn-js-Zusicherung, dass jedes
-        // Element einen `type` trägt. `diagram-js` selbst kennt zusätzlich das
-        // implizite Wurzelelement ohne Typ — das muss hier weg, sonst
-        // stolpert die Textalternative über `undefined.replace(...)`.
+        // `readModelElements` expects the bpmn-js guarantee that every
+        // element carries a `type`. `diagram-js` itself additionally knows the
+        // implicit root element without a type — that has to go here,
+        // otherwise the text alternative trips over `undefined.replace(...)`.
         const registry = canvas.get<RegistryService>("elementRegistry");
         setModelElements(
           readModelElements({
@@ -451,8 +474,8 @@ export function ArctosBpmnCanvas({
           if (target) onNavigateToProcessRef.current?.(target);
         });
 
-        // `element.activate` ist das Tastatur-Gegenstück (Enter auf einem
-        // Element); der Legacy-Pfad hat dafür keine Entsprechung.
+        // `element.activate` is the keyboard counterpart (Enter on an
+        // element); the legacy path has no equivalent for it.
         canvas.on("element.activate", (event) => {
           const element = event.element as
             | { id?: string; type?: string; businessObject?: { name?: string } }
@@ -465,10 +488,10 @@ export function ArctosBpmnCanvas({
           );
         });
 
-        // [ARCTOS-FULL-2026-08-31 · OP-018] Die Brotkrume mitführen. Sie kommt
-        // aus der Engine und wird nicht in React nachgerechnet — die Ebene ist
-        // Zustand der Fläche, und zwei Wahrheiten darüber wären genau der
-        // Fehler, den `BpmnCanvas.planeIndex` vermeidet.
+        // [ARCTOS-FULL-2026-08-31 · OP-018] Keep the breadcrumb up to date. It
+        // comes from the engine and is not recomputed in React — the plane is
+        // state of the canvas, and two truths about it would be exactly the
+        // defect that `BpmnCanvas.planeIndex` avoids.
         const readPath = (): void => {
           setPlaneCount(canvas.getPlanes().length);
           setPlanePath(
@@ -481,16 +504,16 @@ export function ArctosBpmnCanvas({
         canvas.on("plane.changed", () => {
           readPath();
         });
-        // Siehe {@link onChangedRef}: jede Änderung an der Kommandokette ist
-        // eine ungespeicherte Änderung. Dieselbe Quelle wie im Legacy-Editor.
+        // See {@link onChangedRef}: every change to the command chain is an
+        // unsaved change. The same source as in the legacy editor.
         canvas.on("commandStack.changed", () => {
           onChangedRef.current?.();
         });
         readPath();
 
-        // [ARCTOS-FULL-2026-08-31 · OP-029] Den Arbeitsstand des vorigen
-        // Modus wiederherstellen: Ebene zuerst (sie entscheidet, welche
-        // Elemente es überhaupt gibt), dann Ansicht, dann Auswahl.
+        // [ARCTOS-FULL-2026-08-31 · OP-029] Restore the working state of the
+        // previous mode: plane first (it decides which elements exist at
+        // all), then view, then selection.
         restoreSnapshot(canvas, restoreRef.current, xml);
         restoreRef.current = null;
 
@@ -498,7 +521,7 @@ export function ArctosBpmnCanvas({
       } catch (err) {
         if (destroyed) return;
         setError(
-          err instanceof Error ? err.message : "BPMN-Diagramm nicht ladbar",
+          err instanceof Error ? err.message : loadFailedTextRef.current,
         );
         setReady(true);
       }
@@ -510,26 +533,26 @@ export function ArctosBpmnCanvas({
       destroyed = true;
       const canvas = canvasRef.current;
       if (canvas) {
-        // [ARCTOS-FULL-2026-08-31 · OP-029] **Vor** dem Zerstören merken.
-        // Danach ist der Container weg und mit ihm Viewbox, Auswahl und
-        // Ebene.
+        // [ARCTOS-FULL-2026-08-31 · OP-029] Remember **before** destroying.
+        // Afterwards the container is gone and with it viewbox, selection
+        // and plane.
         restoreRef.current = takeSnapshot(canvas, xml);
         canvas.destroy();
         canvasRef.current = null;
       }
     };
-    // Wie im Legacy-Viewer: Neuaufbau, wenn sich das XML ändert — und beim
-    // Moduswechsel, weil die Modulliste eine andere ist. Was dabei erhalten
-    // bleibt, regelt `restoreRef` (OP-029).
+    // As in the legacy viewer: rebuild when the XML changes — and on a mode
+    // change, because the module list is a different one. What is preserved
+    // in the process is governed by `restoreRef` (OP-029).
   }, [xml, mode, chrome]);
 
-  // [Welle 7a · OP-080] Der zugängliche Name der Zeichenfläche, als eigener
-  // Effekt. Er hängt an `t` und `describedById` und nicht am Aufbau der
-  // Fläche — deshalb folgt er jetzt einem Sprachwechsel, bei dem der Aufbau
-  // gerade NICHT wiederholt wird (`router.refresh()` hängt Clientkomponenten
-  // nicht neu ein). `ready` steht in der Liste, weil vorher kein Container
-  // beschrieben werden kann; `role`, `aria-roledescription` und `tabindex`
-  // setzt weiterhin die a11y-Schicht der Engine selbst (S14-10).
+  // [Wave 7a · OP-080] The accessible name of the drawing canvas, as a
+  // separate effect. It depends on `t` and `describedById` and not on the
+  // setup of the canvas — so it now follows a language switch, in which the
+  // setup is precisely NOT repeated (`router.refresh()` does not remount
+  // client components). `ready` is in the list because no container can be
+  // written to before that; `role`, `aria-roledescription` and `tabindex` are
+  // still set by the engine's own a11y layer (S14-10).
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !ready) return;
@@ -538,12 +561,12 @@ export function ArctosBpmnCanvas({
   }, [ready, t, describedById]);
 
   // -------------------------------------------------------------------------
-  // Die GRC-Schicht (`src/grc`, 23 Layer) — ins SVG gezeichnet, nicht als
-  // HTML darübergelegt. Das ist der Unterschied, den `decorate.ts` in seinem
-  // Kopf begründet: die Dekoration skaliert mit, und `saveSvg()` enthält sie.
+  // The GRC layer (`src/grc`, 23 layers) — drawn into the SVG, not laid over
+  // it as HTML. That is the difference `decorate.ts` explains in its header:
+  // the decoration scales along, and `saveSvg()` contains it.
   //
-  // Sie schließt die fünf HTML-Badge-Kanäle aus: dieselbe Aussage zweimal am
-  // selben Element wäre kein Mehrwert, sondern ein Widerspruch in spe.
+  // It excludes the five HTML badge channels: the same statement twice on the
+  // same element would add no value, but be a contradiction in the making.
   // -------------------------------------------------------------------------
   const decorated = grcOverlayData !== undefined;
   useGrcDecoration(canvasRef, ready, grcOverlayData, grcView, (elementId) => {
@@ -551,10 +574,10 @@ export function ArctosBpmnCanvas({
   });
 
   // -------------------------------------------------------------------------
-  // Die fünf Badge-Kanäle. Wörtlich dieselbe `overlays`-API wie heute — das
-  // ist der Teil, von dem die Bestandsaufnahme sagt, er laufe unverändert
-  // weiter (§4.2). Übernommen sind auch die Pixelversätze; sie hängen an der
-  // Formgeometrie, und die ist in beiden Engines die BPMN-Standardgröße.
+  // The five badge channels. Literally the same `overlays` API as today —
+  // that is the part of which the inventory says it carries on unchanged
+  // (§4.2). The pixel offsets are carried over as well; they depend on the
+  // shape geometry, and in both engines that is the BPMN standard size.
   // -------------------------------------------------------------------------
   useOverlayChannel(
     canvasRef,
@@ -657,8 +680,9 @@ export function ArctosBpmnCanvas({
     },
   );
 
-  // Drill-Down: die Zuordnung bpmnElementId → Zielprozess wird immer gepflegt,
-  // auch bevor die Fläche steht — der Doppelklick-Handler liest sie aus der Ref.
+  // Drill-down: the mapping bpmnElementId → target process is always kept up
+  // to date, even before the canvas is ready — the double-click handler reads
+  // it from the ref.
   useEffect(() => {
     callTargetsRef.current = new Map(
       (callActivityOverlayData ?? []).map((c) => [
@@ -698,23 +722,23 @@ export function ArctosBpmnCanvas({
   );
 
   // -------------------------------------------------------------------------
-  // Imperative Fläche — identisch zum Legacy-Editor.
+  // Imperative surface — identical to the legacy editor.
   // -------------------------------------------------------------------------
   const saveXml = useCallback(async (): Promise<string> => {
-    // Zusicherung Z-D (Plan §5.1, „read-preserve-write") gilt weiter — aber
-    // sie gilt, **solange nichts bearbeitet wurde**, und nicht mehr, weil der
-    // Adapter nichts anderes könnte. `BpmnCanvas.exportXml()` entscheidet das
-    // am Kommandostapel: unbearbeitet → der Eingabetext, byteweise identisch;
-    // bearbeitet → serialisiert aus dem Modell, sonst ginge die Bearbeitung
-    // beim Speichern verloren.
+    // Guarantee Z-D (plan §5.1, "read-preserve-write") still applies — but it
+    // applies **as long as nothing has been edited**, and no longer because
+    // the adapter could not do anything else. `BpmnCanvas.exportXml()`
+    // decides this from the command stack: unedited → the input text,
+    // byte-for-byte identical; edited → serialised from the model, otherwise
+    // the edit would be lost on saving.
     const canvas = canvasRef.current;
     if (!canvas) return xml;
     try {
       return await canvas.exportXml();
     } catch {
-      // Ein gescheiterter Export darf nicht als leere Datei durchgehen: die
-      // Aufrufstelle speichert das Ergebnis. Der Eingabetext ist der einzige
-      // Wert, von dem sicher ist, dass er ein gültiges Diagramm beschreibt.
+      // A failed export must not pass as an empty file: the call site saves
+      // the result. The input text is the only value that is certain to
+      // describe a valid diagram.
       return xml;
     }
   }, [xml]);
@@ -735,10 +759,10 @@ export function ArctosBpmnCanvas({
       saveXml,
       saveSvg,
       getModeler: () => canvasRef.current,
-      // Der Kommandostapel gibt es nur im Modus `edit`; im Lesemodus liefern
-      // diese vier weiterhin `false`/nichts, weil `BpmnCanvas` ihn dort gar
-      // nicht registriert. Die Werkzeugleiste zeigt die Schaltflächen dann
-      // deaktiviert — was der Wahrheit entspricht.
+      // The command stack exists only in `edit` mode; in read mode these four
+      // still return `false`/nothing, because `BpmnCanvas` does not register
+      // it there at all. The toolbar then shows the buttons disabled — which
+      // is the truth.
       undo: () => canvasRef.current?.undo(),
       redo: () => canvasRef.current?.redo(),
       canUndo: () => canvasRef.current?.canUndo() ?? false,
@@ -755,7 +779,7 @@ export function ArctosBpmnCanvas({
         className={`flex items-center justify-center rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 ${className ?? ""}`}
         style={{ minHeight }}
       >
-        <p className="text-sm text-gray-400">No BPMN diagram available</p>
+        <p className="text-sm text-gray-400">{t("load.noDiagram")}</p>
       </div>
     );
   }
@@ -789,10 +813,10 @@ export function ArctosBpmnCanvas({
         </div>
       )}
       {/*
-        [ARCTOS-FULL-2026-08-31 · OP-018] Die Ebenen-Brotkrume.
-        Sie erscheint nur, wenn das Dokument mehr als eine `BPMNPlane` hat —
-        im Korpus trifft das auf eine von 26 Dateien zu. Ein Balken über jedem
-        Diagramm, der immer dasselbe Wort zeigt, wäre Ballast.
+        [ARCTOS-FULL-2026-08-31 · OP-018] The plane breadcrumb.
+        It only appears when the document has more than one `BPMNPlane` —
+        in the corpus that applies to one of 26 files. A bar above every
+        diagram that always shows the same word would be clutter.
       */}
       {planeCount > 1 && planePath.length > 0 && (
         <nav
@@ -854,12 +878,12 @@ export function ArctosBpmnCanvas({
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-029] Den Arbeitsstand einer Fläche festhalten.
+ * [ARCTOS-FULL-2026-08-31 · OP-029] Capture the working state of a canvas.
  *
- * Jeder Zugriff einzeln abgesichert: Beim Aufräumen kann der Container schon
- * aus dem Dokument sein, und dann wirft `viewbox()`. Ein gescheiterter
- * Schnappschuss darf den Moduswechsel nicht mitreissen — im schlimmsten Fall
- * steht die Ansicht danach wie bisher auf `fit-viewport`.
+ * Every access is guarded individually: during clean-up the container may
+ * already be out of the document, and then `viewbox()` throws. A failed
+ * snapshot must not drag the mode change down with it — in the worst case the
+ * view afterwards is at `fit-viewport`, as before.
  */
 function takeSnapshot(
   canvas: CanvasHandle,
@@ -888,11 +912,11 @@ function takeSnapshot(
 }
 
 /**
- * Den gemerkten Stand auf eine frisch aufgebaute Fläche legen.
+ * Apply the remembered state to a freshly built canvas.
  *
- * `snapshot.xml !== xml` heisst: das Diagramm ist ein anderes. Dann wird
- * nichts gesetzt — eine Viewbox aus einem fremden Dokument zeigte auf leere
- * Fläche, und eine Auswahl aus einem fremden Dokument gäbe es gar nicht.
+ * `snapshot.xml !== xml` means: the diagram is a different one. Then nothing
+ * is set — a viewbox from another document would point at empty space, and a
+ * selection from another document would not exist at all.
  */
 function restoreSnapshot(
   canvas: CanvasHandle,
@@ -924,12 +948,12 @@ function restoreSnapshot(
       .filter((element) => element !== undefined && element !== null);
     if (restored.length > 0) selection.select(restored);
   } catch {
-    // Siehe `takeSnapshot`: ein misslungenes Wiederherstellen ist ein
-    // Komfortverlust, kein Fehler.
+    // See `takeSnapshot`: a failed restore is a loss of convenience, not an
+    // error.
   }
 }
 
-/** Gemeinsame Hülle der Textbadges — wörtlich die Klassenliste von heute. */
+/** Shared wrapper of the text badges — literally today's class list. */
 function badge(color: string): HTMLElement {
   const html = document.createElement("div");
   html.className = `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold shadow-sm ${color}`;
@@ -937,16 +961,16 @@ function badge(color: string): HTMLElement {
 }
 
 /**
- * Die GRC-Dekoration.
+ * The GRC decoration.
  *
- * Der eine Aufruf, den `STUFE2-B2-EINBINDUNG.md` §5.1 als offenen Punkt nennt:
+ * The one call that `STUFE2-B2-EINBINDUNG.md` §5.1 names as an open item:
  * `decorateGrc({ root, model: buildOverlayModel(scene, data, { view }) })`.
- * Er stand dort nicht, weil `packages/bpmn/package.json#exports` keinen
- * Eintrag `"./grc"` hatte und der Wurzelimport aus `apps/web` nicht
- * typprüfbar war. Beides ist erledigt; hier steht der Aufruf.
+ * It was not there because `packages/bpmn/package.json#exports` had no
+ * `"./grc"` entry and the root import from `apps/web` could not be
+ * type-checked. Both are done; here is the call.
  *
- * Geladen wird das Modul dynamisch — wie die Engine selbst: eine Fläche ohne
- * GRC-Daten soll die 23 Layer nicht mitziehen.
+ * The module is loaded dynamically — like the engine itself: a canvas without
+ * GRC data should not pull in the 23 layers.
  */
 function useGrcDecoration(
   canvasRef: React.RefObject<CanvasHandle | null>,
@@ -976,15 +1000,18 @@ function useGrcDecoration(
         const container = canvas.get<{ getContainer: () => HTMLElement }>(
           "canvas",
         );
-        // Vorgabesicht: „Risiko & Kontrolle" — die Sicht, die den heutigen fünf
-        // Badge-Kanälen inhaltlich am nächsten kommt.
+        // Default view: "Risk & control" — the view that comes closest in
+        // content to today's five badge channels.
         const view = grc.viewById(viewId ?? "risk-control");
-        const model = grc.buildOverlayModel(scene, data, { view });
+        // [OP-546] The overlay speaks with the canvas's own text service, so
+        // legend, badges and announcements follow the user's language.
+        const text = canvas.get<BpmnText>("bpmnText");
+        const model = grc.buildOverlayModel(scene, data, { view, text });
         decoration = grc.decorateGrc({
           root: container.getContainer(),
           model,
-          // Nicht jede Interaktion nennt ein Element (Kanten nennen eine
-          // Kante). Nur die, die es tun, werden weitergereicht.
+          // Not every interaction names an element (edges name an edge).
+          // Only those that do are passed on.
           onInteract: (interaction) => {
             if ("elementId" in interaction) {
               onSelectRef.current(interaction.elementId);
@@ -992,8 +1019,8 @@ function useGrcDecoration(
           },
         });
       } catch {
-        // Eine fehlgeschlagene Dekoration darf das Diagramm nicht mitnehmen:
-        // ohne sie bleibt ein lesbares Bild stehen, mit einem Abbruch nicht.
+        // A failed decoration must not take the diagram down with it:
+        // without it a readable picture remains, with an abort it does not.
       }
     })();
 
@@ -1005,12 +1032,12 @@ function useGrcDecoration(
 }
 
 /**
- * Ein Badge-Kanal.
+ * One badge channel.
  *
- * Im Legacy-Pfad steht diese Schleife fünfmal fast wörtlich gleich (je ~40
- * Zeilen). Hier einmal — sonst ändert sich nichts am Verhalten: `remove` nach
- * Typ, dann `add` je Element, Fehler beim Anhängen an ein fehlendes Element
- * werden geschluckt wie bisher.
+ * In the legacy path this loop appears five times almost verbatim (~40 lines
+ * each). Here once — otherwise nothing changes in the behaviour: `remove` by
+ * type, then `add` per element; errors when attaching to a missing element
+ * are swallowed as before.
  */
 function useOverlayChannel<T extends { bpmnElementId: string }>(
   canvasRef: React.RefObject<CanvasHandle | null>,
@@ -1022,13 +1049,13 @@ function useOverlayChannel<T extends { bpmnElementId: string }>(
   ) => { html: HTMLElement; position: Record<string, number> } | null,
 ): void {
   const buildRef = useRef(build);
-  // [Welle 7a · OP-080] Der Verweis wird im EFFEKT nachgezogen, nicht mehr
-  // beim Rendern. Ein Schreibzugriff waehrend des Renderns wirkt auch dann,
-  // wenn React den Rendervorgang wieder verwirft (Uebergaenge, Suspense,
-  // doppeltes Rendern im Strict Mode) — der Kanal haette dann mit einem
-  // `build` gearbeitet, das nie festgeschrieben wurde. Dieser Effekt steht
-  // VOR dem Kanal-Effekt und laeuft in jeder Festschreibung; der Kanal liest
-  // `buildRef.current` also immer aus derselben Festschreibung.
+  // [Wave 7a · OP-080] The ref is updated in an EFFECT, no longer during
+  // render. A write during render takes effect even when React discards the
+  // render again (transitions, Suspense, double rendering in Strict Mode) —
+  // the channel would then have worked with a `build` that was never
+  // committed. This effect stands BEFORE the channel effect and runs in every
+  // commit; the channel therefore always reads `buildRef.current` from the
+  // same commit.
   useEffect(() => {
     buildRef.current = build;
   });
@@ -1045,7 +1072,7 @@ function useOverlayChannel<T extends { bpmnElementId: string }>(
     try {
       overlays.remove({ type });
     } catch {
-      /* noch keine Overlays dieses Typs */
+      /* no overlays of this type yet */
     }
     for (const item of data ?? []) {
       try {
@@ -1056,8 +1083,8 @@ function useOverlayChannel<T extends { bpmnElementId: string }>(
           html: built.html,
         });
       } catch {
-        // Element existiert im Diagramm nicht — wie bisher stillschweigend
-        // übergangen: Overlay-Daten und Diagramm können auseinanderlaufen.
+        // Element does not exist in the diagram — silently skipped as
+        // before: overlay data and diagram can drift apart.
       }
     }
   }, [canvasRef, ready, type, data]);

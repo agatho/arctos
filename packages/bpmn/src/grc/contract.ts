@@ -1,41 +1,42 @@
 /**
- * Der Vertrag nach oben: was die Anwendung liefern muss, damit die
- * GRC-Diagrammschicht zeichnen kann — und was sie zurückmeldet, wenn jemand
- * etwas anklickt (Plan §3.3.6, §3.12).
+ * The contract upwards: what the application must deliver so that the GRC
+ * diagram layer can draw — and what it reports back when someone clicks
+ * something (Plan §3.3.6, §3.12).
  *
- * **Grundsatz.** Diese Schicht hat *keinen* Datenbankzugriff und kennt weder
- * Drizzle noch `fetch`. Sie bekommt einen fertig berechneten Datensatz — genau
- * die Nutzlast, die der geplante Endpunkt
+ * **Principle.** This layer has *no* database access and knows neither
+ * Drizzle nor `fetch`. It receives a fully computed data set — exactly the
+ * payload that the planned endpoint
  *
  * ```
  * GET /api/v1/processes/:id/diagram-overlay?version=:vid&layers=…
  * ```
  *
- * liefern soll (ein Aufruf, ein Cache-Eintrag, eine RLS-Prüfung). Alles, was
- * ein Nutzer nicht sehen darf, kommt schon gar nicht an: die Filterung ist
- * serverseitig, nicht hier. Deshalb ist jedes Feld optional — eine fehlende
- * Angabe bedeutet „nicht vorhanden **oder** nicht sichtbar", und die Schicht
- * unterscheidet das bewusst nicht.
+ * is to deliver (one call, one cache entry, one RLS check). Anything a user
+ * must not see never arrives in the first place: the filtering is
+ * server-side, not here. That is why every field is optional — a missing
+ * entry means "not present **or** not visible", and the layer deliberately
+ * does not distinguish the two.
  *
- * **Namensgebung.** Die Feldnamen folgen den Tabellen aus §3.13 in camelCase,
- * damit die spätere Anbindung eine mechanische Abbildung ist und keine
- * Übersetzungsleistung. Wo ein Feld eine Schemaänderung voraussetzt, steht das
- * am Typ — und gesammelt in `STUFE2-A2-GRC.md`, Abschnitt „Schemabedarf".
+ * **Naming.** The field names follow the tables from §3.13 in camelCase, so
+ * that the later binding is a mechanical mapping and not an act of
+ * translation. Where a field presupposes a schema change, that is noted on
+ * the type — and collected in `STUFE2-A2-GRC.md`, section "Schema needs"
+ * (Schemabedarf).
  */
 
 /* ------------------------------------------------------------------ *
- * Gemeinsame Kleinteile
+ * Shared small parts
  * ------------------------------------------------------------------ */
 
-/** Verweis auf eine Rolle (`custom_role`). */
+/** Reference to a role (`custom_role`). */
 export interface GrcRoleRef {
   readonly id: string;
   readonly name: string;
-  /** Kürzel für die Anzeige am Element (2–3 Zeichen), z. B. `EK`. */
+  /** Abbreviation for display at the element (2–3 characters), e.g. `EK`. */
   readonly short?: string;
 }
 
-/** Verweis auf ein beliebiges GRC-Objekt, das ein Panel öffnen kann. */
+/** Reference to any GRC object that can open a panel. */
 export interface GrcObjectRef {
   readonly id: string;
   readonly title: string;
@@ -54,89 +55,90 @@ export type GrcLineOfDefense = "first" | "second" | "third" | "oversight";
  * Objektgruppe A — Risiko, Kontrolle, Feststellung, LoD, Call Activity
  * ------------------------------------------------------------------ */
 
-/** `risk` ⋈ `process_step_risk` (vorhanden). */
+/** `risk` ⋈ `process_step_risk` (present). */
 export interface GrcRisk extends GrcObjectRef {
-  /** Bruttoscore, falls bewertet. */
+  /** Gross score, if assessed. */
   readonly inherentScore?: number;
-  /** Nettoscore nach Kontrollen — Grundlage jeder Aggregation. */
+  /** Net score after controls — the basis of every aggregation. */
   readonly residualScore: number;
   readonly owner?: string;
   readonly treatment?: string;
   /**
-   * Kontrollen, die dieses Risiko am Schritt behandeln.
-   * Die Abdeckungsrechnung (F1) prüft, ob darunter eine *wirksame* ist.
+   * Controls that treat this risk at the step.
+   * The coverage calculation (F1) checks whether an *effective* one is among
+   * them.
    */
   readonly controlIds?: readonly string[];
 }
 
-/** `control` ⋈ `process_step_control` (vorhanden). */
+/** `control` ⋈ `process_step_control` (present). */
 export interface GrcControl extends GrcObjectRef {
   readonly effectiveness: GrcControlEffectiveness;
-  /** `control.is_key` — Annahme im Plan §3.4/A2: Feld existiert oder kommt. */
+  /** `control.is_key` — assumption in Plan §3.4/A2: the field exists or is coming. */
   readonly isKey?: boolean;
   /**
-   * Verantwortliche Rolle der Kontrolle.
+   * Responsible role of the control.
    *
-   * Grundlage der Selbstkontroll-Prüfung (§3.4/A4): führt dieselbe Rolle die
-   * Aktivität aus, die auch die einzige Kontrolle darauf verantwortet, ist das
-   * ein Befund.
+   * Basis of the self-control check (§3.4/A4): if the same role performs the
+   * activity that is also responsible for the only control on it, that is a
+   * finding.
    */
   readonly ownerRole?: GrcRoleRef;
-  /** Letzter Kontrolltest (`control_test_execution.executed_at`). */
+  /** Last control test (`control_test_execution.executed_at`). */
   readonly lastTestedAt?: string;
-  /** Ergebnis des letzten Tests. */
+  /** Result of the last test. */
   readonly lastTestResult?: "passed" | "failed" | "partial";
-  /** Jüngster Nachweis (`evidence.created_at`) — Grundlage von F4. */
+  /** Most recent evidence (`evidence.created_at`) — the basis of F4. */
   readonly lastEvidenceAt?: string;
-  /** Nächste Fälligkeit des Nachweises/Tests. */
+  /** Next due date of the evidence/test. */
   readonly evidenceDueAt?: string;
 }
 
-/** `finding.process_step_id` (vorhanden). */
+/** `finding.process_step_id` (present). */
 export interface GrcFinding extends GrcObjectRef {
   readonly severity: GrcFindingSeverity;
   readonly status: "open" | "in_progress" | "closed";
-  /** Fälligkeit der Maßnahme — dreistufige Ampel statt bloßer Anzahl (§3.4/A3). */
+  /** Due date of the action — three-level traffic light instead of a bare count (§3.4/A3). */
   readonly dueAt?: string;
 }
 
-/** `process_step.called_process_id` (vorhanden) plus Roll-up (§3.4/A5). */
+/** `process_step.called_process_id` (present) plus roll-up (§3.4/A5). */
 export interface GrcCalledProcess {
   readonly processId: string;
   readonly name: string;
   /**
-   * Aggregat des Zielprozesses. Wird serverseitig berechnet — der Client kennt
-   * das fremde Diagramm nicht.
+   * Aggregate of the target process. Computed server-side — the client does
+   * not know the other diagram.
    */
   readonly rollup?: {
     readonly riskCount: number;
     readonly maxResidualScore: number;
     readonly residualScoreSum: number;
-    /** Anteil des durch wirksame Kontrollen abgedeckten Restrisikos, 0…1. */
+    /** Share of the residual risk covered by effective controls, 0…1. */
     readonly coverageRatio?: number;
     readonly openFindings?: number;
   };
 }
 
 /* ------------------------------------------------------------------ *
- * Objektgruppe B — Asset, RACI, Simulation, DMN
+ * Object group B — asset, RACI, simulation, DMN
  * ------------------------------------------------------------------ */
 
-/** `process_step_asset` → `asset` (vorhanden, ohne UI). */
+/** `process_step_asset` → `asset` (present, without UI). */
 export interface GrcAsset extends GrcObjectRef {
   readonly criticality: GrcCriticality;
-  /** C/I/A-Profil als Kürzel, z. B. `H/H/M`. */
+  /** C/I/A profile as an abbreviation, e.g. `H/H/M`. */
   readonly cia?: string;
   readonly owner?: string;
   readonly openVulnerabilities?: number;
 }
 
 /**
- * Vollständige RACI-Zuordnung.
+ * Complete RACI assignment.
  *
- * *Schemabedarf:* C und I haben heute keine Datenbankheimat (§3.5/B2) — sie
- * stehen nur als Komma-String im XML. Erst `process_step_raci` macht diesen Typ
- * befüllbar.
+ * *Schema need:* C and I have no home in the database today (§3.5/B2) — they
+ * exist only as a comma-separated string in the XML. Only `process_step_raci`
+ * makes this type fillable.
  */
 export interface GrcRaci {
   readonly responsible?: GrcRoleRef;
@@ -145,7 +147,7 @@ export interface GrcRaci {
   readonly informed?: readonly GrcRoleRef[];
 }
 
-/** `simulation_activity_param` (vorhanden). */
+/** `simulation_activity_param` (present). */
 export interface GrcSimulation {
   readonly durationMinutes?: number;
   readonly costPerExecution?: number;
@@ -154,24 +156,24 @@ export interface GrcSimulation {
 }
 
 /* ------------------------------------------------------------------ *
- * Objektgruppe C/D — Datenschutz, Kontinuität, Nachweis, Rahmenwerk
+ * Object group C/D — data protection, continuity, evidence, framework
  * ------------------------------------------------------------------ */
 
-/** *Schemabedarf:* `process_step_ropa` + `process_step_data_category` (§3.9). */
+/** *Schema need:* `process_step_ropa` + `process_step_data_category` (§3.9). */
 export interface GrcRopa {
   readonly isProcessingActivity: boolean;
   readonly purpose?: string;
   readonly legalBasis?: string;
   readonly dataCategories?: readonly GrcDataCategory[];
-  /** Aufbewahrungsfrist in Monaten — Grundlage von F10. */
+  /** Retention period in months — the basis of F10. */
   readonly retentionMonths?: number;
   readonly retentionBasis?: string;
   readonly requiresDpia?: boolean;
-  /** Verknüpfte DPIA. Fehlt sie bei `requiresDpia`, ist das ein Befund. */
+  /** Linked DPIA. If it is missing while `requiresDpia` is set, that is a finding. */
   readonly dpiaId?: string;
   readonly dpiaStatus?: "not_required" | "required" | "in_progress" | "done";
   readonly transferThirdCountry?: boolean;
-  /** ISO-3166-1 alpha-2, z. B. `US`. */
+  /** ISO-3166-1 alpha-2, e.g. `US`. */
   readonly transferCountry?: string;
   readonly transferSafeguard?: string;
   readonly recipients?: readonly GrcObjectRef[];
@@ -181,7 +183,7 @@ export interface GrcDataCategory extends GrcObjectRef {
   readonly isSpecialCategory?: boolean;
 }
 
-/** *Schemabedarf:* `process_step_bia` (§3.10). */
+/** *Schema need:* `process_step_bia` (§3.10). */
 export interface GrcBia {
   readonly criticality: GrcCriticality;
   readonly mtpdMinutes?: number;
@@ -196,28 +198,28 @@ export interface GrcFrameworkMapping {
   readonly id: string;
   readonly frameworkId: string;
   readonly frameworkName: string;
-  /** Anforderungskennung, z. B. `A.8.2`. */
+  /** Requirement identifier, e.g. `A.8.2`. */
   readonly requirementRef: string;
   readonly requirementTitle?: string;
-  /** Abdeckungsgrad dieser Anforderung an diesem Schritt. */
+  /** Degree of coverage of this requirement at this step. */
   readonly coverage: "covered" | "partial" | "gap";
 }
 
-/** `process_comment(entity_type='process_step')` — vorhanden, ungenutzt (§3.7). */
+/** `process_comment(entity_type='process_step')` — present, unused (§3.7). */
 export interface GrcComments {
   readonly openThreads: number;
   readonly totalThreads: number;
   readonly lastAuthor?: string;
   readonly lastAt?: string;
-  /** Im Reviewmodus: Anmerkungen, die eine Freigabe blockieren. */
+  /** In review mode: annotations that block an approval. */
   readonly blocking?: number;
 }
 
-/** Zuordnung Ereignisprotokoll ↔ Element (§3.8). */
+/** Mapping event log ↔ element (§3.8). */
 export type GrcActivityMatchKind =
   "exact" | "normalized" | "fuzzy" | "manual" | "unmapped";
 
-/** Mining-Kennzahlen je Element. */
+/** Mining metrics per element. */
 export interface GrcConformanceElement {
   readonly matchKind: GrcActivityMatchKind;
   readonly observedCases?: number;
@@ -227,108 +229,109 @@ export interface GrcConformanceElement {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-008] Ein Risikoindikator am Schritt (F15).
+ * [ARCTOS-FULL-2026-08-31 · OP-008] A risk indicator at the step (F15).
  *
- * **Der Befund, der diesen Typ möglich gemacht hat.** `STUFE2-A2-GRC.md` §6
- * hat F15 zurückgestellt, weil `kri_measurement` „keinen Zeitreihenvertrag und
- * keine Richtungsaussage" habe — ohne Richtung wäre die Ampel eine Zahl ohne
- * Bedeutung. Nachgemessen am Schema stimmt das nicht: `kri.direction`
- * (`asc` | `desc`, NOT NULL) steht seit Sprint 2, ebenso die drei Schwellen,
- * der Ampelstand, der Trend und `last_measured_at`. Und die Bedeutung ist
- * nicht nur da, sie ist auch **angewandt**: `POST /kris/:id/measurements`
- * rechnet Ampel und Trend bei jeder Messung aus der Richtung und schreibt sie
- * an die Zeile zurück. Die Ampel hat also eine feste Bedeutung — dieselbe, die
- * das ganze Produkt benutzt.
+ * **The finding that made this type possible.** `STUFE2-A2-GRC.md` §6
+ * deferred F15 because `kri_measurement` supposedly had "no time-series
+ * contract and no statement of direction" — without a direction the traffic
+ * light would be a number without meaning. Measured against the schema, that
+ * is not true: `kri.direction` (`asc` | `desc`, NOT NULL) has existed since
+ * Sprint 2, as have the three thresholds, the traffic-light state, the trend
+ * and `last_measured_at`. And the meaning is not only there, it is also
+ * **applied**: `POST /kris/:id/measurements` computes traffic light and trend
+ * from the direction on every measurement and writes them back to the row.
+ * So the traffic light has a fixed meaning — the same one the whole product
+ * uses.
  *
- * **Zwei Dinge, die dieser Typ deshalb trennt.**
+ * **Two things this type therefore keeps apart.**
  *
- * 1. `alert` ist **optional**. Die Datenbank hat `current_alert_status` mit
- *    Vorgabewert `green`, und die Rechnung liefert `green`, sobald EINE der
- *    drei Schwellen fehlt. „Grün" heißt dort also auch „keine Schwellen
- *    hinterlegt" — im Diagramm wäre das eine Entwarnung aus fehlenden Daten,
- *    also genau die Zahl, die dieser Audit an anderer Stelle beanstandet.
- *    Ohne vollständige Schwellen bleibt das Feld deshalb leer.
- * 2. `measuredAt` und `frequency` gehören dazu. Ein grüner Indikator, dessen
- *    letzte Messung acht Monate alt ist, sagt nichts über heute; ohne den
- *    Stand ist die Ampel eine Behauptung über die Gegenwart aus Daten der
- *    Vergangenheit. Das ist derselbe Grund, aus dem `computedAt` im ganzen
- *    Vertrag Pflichtfeld ist.
+ * 1. `alert` is **optional**. The database has `current_alert_status` with
+ *    default `green`, and the calculation returns `green` as soon as ONE of
+ *    the three thresholds is missing. So "green" there also means "no
+ *    thresholds recorded" — in the diagram that would be an all-clear from
+ *    missing data, i.e. exactly the kind of number this audit objects to
+ *    elsewhere. Without complete thresholds the field therefore stays empty.
+ * 2. `measuredAt` and `frequency` belong with it. A green indicator whose
+ *    last measurement is eight months old says nothing about today; without
+ *    the as-of date the traffic light is a claim about the present from data
+ *    of the past. That is the same reason why `computedAt` is a mandatory
+ *    field throughout the contract.
  */
 export interface GrcKri extends GrcObjectRef {
-  /** `asc` = hoch ist schlecht, `desc` = niedrig ist schlecht. */
+  /** `asc` = high is bad, `desc` = low is bad. */
   readonly direction: "asc" | "desc";
-  /** Ampelstand — fehlt, wenn nicht alle drei Schwellen hinterlegt sind. */
+  /** Traffic-light state — missing if not all three thresholds are recorded. */
   readonly alert?: "green" | "yellow" | "red";
   readonly trend?: "improving" | "stable" | "worsening";
   readonly value?: number;
   readonly unit?: string;
-  /** `kri.last_measured_at` — ohne ihn ist die Ampel undatiert. */
+  /** `kri.last_measured_at` — without it the traffic light is undated. */
   readonly measuredAt?: string;
-  /** Messtakt; Grundlage der Veraltungsprüfung. */
+  /** Measurement interval; the basis of the staleness check. */
   readonly frequency?: "daily" | "weekly" | "monthly" | "quarterly";
-  /** Das Risiko, dessen Frühwarnsignal dieser Indikator ist. */
+  /** The risk whose early-warning signal this indicator is. */
   readonly riskId?: string;
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-004] Ein Sicherheitsvorfall an einem Schritt
- * (F14) — `security_incident` mit `process_step_id` seit Migration 0454.
+ * [ARCTOS-FULL-2026-08-31 · OP-004] A security incident at a step (F14) —
+ * `security_incident` with `process_step_id` since migration 0454.
  *
- * Bis Welle 3b führte der Vertrag hier `GrcObjectRef`, also Kennung und Titel.
- * Das reicht für eine Liste und nicht für ein Diagramm: ein Badge, das „2
- * Vorfälle" sagt, ohne zu sagen, ob sie laufen und wie schwer sie sind, ist
- * eine Zahl ohne Handlungsfolge. Schwere und Offenheit sind die beiden
- * Angaben, nach denen ein Prüfer als erstes fragt — sie gehören deshalb an das
- * Element und nicht in ein Panel dahinter.
+ * Until Wave 3b the contract carried `GrcObjectRef` here, i.e. ID and title.
+ * That is enough for a list and not for a diagram: a badge that says "2
+ * incidents" without saying whether they are running and how severe they
+ * are is a number without a consequence for action. Severity and openness
+ * are the two pieces of information a reviewer asks for first — they
+ * therefore belong on the element and not in a panel behind it.
  */
 export interface GrcIncident extends GrcObjectRef {
   readonly severity: GrcFindingSeverity;
-  /** `security_incident.status` als Rohwert — für die Textform. */
+  /** `security_incident.status` as a raw value — for the text form. */
   readonly status?: string;
   /**
-   * Läuft der Vorfall noch?
+   * Is the incident still running?
    *
-   * **Bewusst hier und nicht aus `status` abgeleitet.** Der Lebenszyklus hat
-   * sieben Stufen, und welche davon als abgeschlossen gilt, ist eine fachliche
-   * Festlegung des Endpunkts (`closed_at IS NULL AND status <> 'closed'`) —
-   * nicht eine Zeichenkettenprüfung in der Zeichenschicht.
+   * **Deliberately here and not derived from `status`.** The life cycle has
+   * seven stages, and which of them counts as closed is a domain decision of
+   * the endpoint (`closed_at IS NULL AND status <> 'closed'`) — not a string
+   * check in the drawing layer.
    */
   readonly isOpen: boolean;
   readonly detectedAt?: string;
-  /** Meldepflichtiger Datenschutzvorfall (Art. 33 DSGVO). */
+  /** Reportable personal data breach (Art. 33 GDPR). */
   readonly isDataBreach?: boolean;
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-005] Eine offene Maßnahme an einem Schritt
- * (F16) — `work_item` mit `process_step_id` seit Migration 0454.
+ * [ARCTOS-FULL-2026-08-31 · OP-005] An open action at a step (F16) —
+ * `work_item` with `process_step_id` since migration 0454.
  *
- * Wie bei F14 trug der Vertrag nur `GrcObjectRef`. Die **Fälligkeit** ist hier
- * aber die ganze Aussage: „drei offene Maßnahmen" ist eine Zahl, „eine davon
- * seit zwölf Tagen überfällig" ist ein Befund. `dueAt` ist deshalb Teil des
- * Datensatzes und nicht optionaler Beiwert.
+ * As with F14, the contract carried only `GrcObjectRef`. Here, however, the
+ * **due date** is the whole statement: "three open actions" is a number,
+ * "one of them twelve days overdue" is a finding. `dueAt` is therefore part
+ * of the data set and not an optional extra.
  */
 export interface GrcWorkItem extends GrcObjectRef {
-  /** `work_item.due_date`; fehlt, wenn keine Frist gesetzt ist. */
+  /** `work_item.due_date`; missing if no deadline is set. */
   readonly dueAt?: string;
-  /** `work_item.status` als Rohwert — für die Textform. */
+  /** `work_item.status` as a raw value — for the text form. */
   readonly status?: string;
   /** `work_item.type_key` (`audit`, `control`, `risk`, …). */
   readonly typeKey?: string;
-  /** Verantwortliche Person, soweit benannt. */
+  /** Responsible person, where named. */
   readonly responsible?: string;
 }
 
 /* ------------------------------------------------------------------ *
- * Element-, Kanten- und Lane-Datensatz
+ * Element, edge and lane data set
  * ------------------------------------------------------------------ */
 
 /**
- * Alles, was an *einem* BPMN-Element hängt.
+ * Everything attached to *one* BPMN element.
  *
- * Schlüssel im Datensatz ist die BPMN-Element-ID. Sobald `process_step.step_key`
- * existiert (§3.2), tritt `stepKey` an ihre Stelle — deshalb ist er hier schon
- * vorgesehen, aber nicht tragend.
+ * The key in the data set is the BPMN element ID. As soon as
+ * `process_step.step_key` exists (§3.2), `stepKey` takes its place — that is
+ * why it is already provided for here, but not load-bearing.
  */
 export interface GrcElementData {
   readonly stepKey?: string;
@@ -347,132 +350,132 @@ export interface GrcElementData {
   readonly frameworks?: readonly GrcFrameworkMapping[];
   readonly comments?: GrcComments;
   readonly conformance?: GrcConformanceElement;
-  /** [OP-008] Risikoindikatoren an diesem Schritt (F15). */
+  /** [OP-008] Risk indicators at this step (F15). */
   readonly kris?: readonly GrcKri[];
-  /** [OP-004] Sicherheitsvorfälle an diesem Schritt (F14). */
+  /** [OP-004] Security incidents at this step (F14). */
   readonly incidents?: readonly GrcIncident[];
-  /** [OP-005] Offene Maßnahmen an diesem Schritt (F16). */
+  /** [OP-005] Open actions at this step (F16). */
   readonly workItems?: readonly GrcWorkItem[];
 }
 
-/** Was an einer Kante hängt (SequenceFlow, MessageFlow). */
+/** What is attached to an edge (SequenceFlow, MessageFlow). */
 export interface GrcEdgeData {
-  /** Beobachtete Häufigkeit aus dem Ereignisprotokoll. */
+  /** Observed frequency from the event log. */
   readonly frequency?: number;
-  /** Verzweigungswahrscheinlichkeit, 0…1. */
+  /** Branching probability, 0…1. */
   readonly probability?: number;
   readonly waitMinutes?: number;
   /**
-   * Beobachtungsstand: modelliert und beobachtet, modelliert aber nie
-   * beobachtet, oder beobachtete Abweichung ohne Modellentsprechung.
+   * Observation status: modelled and observed, modelled but never observed,
+   * or an observed deviation without a counterpart in the model.
    */
   readonly observation?: "observed" | "unobserved";
   /**
-   * Übertragung personenbezogener Daten über diese Kante — Voraussetzung
-   * dafür, dass F5 die Kante überhaupt als Datenfluss wertet.
+   * Transfer of personal data over this edge — the precondition for F5 to
+   * treat the edge as a data flow at all.
    */
   readonly carriesPersonalData?: boolean;
 }
 
-/** *Schemabedarf:* `process_lane` (§3.11) — heute gibt es keine Lane-Tabelle. */
+/** *Schema need:* `process_lane` (§3.11) — today there is no lane table. */
 export interface GrcLaneData {
   readonly name?: string;
   readonly kind?: "lane" | "pool";
   readonly orgUnit?: GrcObjectRef;
   readonly role?: GrcRoleRef;
-  /** Träger der Lane ist ein Dienstleister → Auslöser der Vertrauensgrenze. */
+  /** The lane's owner is a service provider → trigger of the trust boundary. */
   readonly vendor?: {
     readonly id: string;
     readonly name: string;
     readonly riskClass?: string;
   };
   readonly isExternal?: boolean;
-  /** ISO-3166-1 alpha-2 des Sitzlandes, wenn Drittland. */
+  /** ISO-3166-1 alpha-2 of the country of domicile, if a third country. */
   readonly thirdCountry?: string;
-  /** Anteil der Rollenmitglieder mit abgeschlossener Pflichtschulung, 0…1. */
+  /** Share of role members with completed mandatory training, 0…1. */
   readonly trainingRatio?: number;
-  /** Quote der Richtlinien-Kenntnisnahme, 0…1. */
+  /** Rate of policy acknowledgement, 0…1. */
   readonly acknowledgmentRatio?: number;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-010] Die Aufschlüsselung je Rolle — der
-   * fehlende Teil von F17.
+   * [ARCTOS-FULL-2026-08-31 · OP-010] The breakdown per role — the missing
+   * part of F17.
    *
-   * `trainingRatio` oben ist eine **Quote der Lane-Rolle**: eine Zahl, die
-   * sagt, dass etwas fehlt, aber nicht, bei wem und wie viel. „75 %" ist bei
-   * vier Mitgliedern etwas anderes als bei vierzig, und in einer Lane
-   * arbeiten in aller Regel mehrere Rollen — die Lane-Rolle ist nur die
-   * tragende. Ohne die Aufschlüsselung ist die Kenntnisnahmelücke zählbar
-   * und nicht handlungsfähig.
+   * `trainingRatio` above is a **ratio of the lane role**: a number that says
+   * something is missing, but not for whom and how much. "75 %" means
+   * something different with four members than with forty, and as a rule
+   * several roles work in a lane — the lane role is only the owning one.
+   * Without the breakdown the acknowledgement gap is countable but not
+   * actionable.
    *
-   * Die Rollen sind die Trägerrolle der Lane **und** die RACI-Rollen der
-   * Schritte, die dieser Lane zugeordnet sind (`process_step.lane_step_id`,
-   * Migration 0445) — nicht geometrisch geraten.
+   * The roles are the owning role of the lane **and** the RACI roles of the
+   * steps assigned to this lane (`process_step.lane_step_id`, migration
+   * 0445) — not guessed geometrically.
    */
   readonly qualification?: readonly GrcLaneQualification[];
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-010] Der Qualifikationsstand einer Rolle an
- * einer Lane.
+ * [ARCTOS-FULL-2026-08-31 · OP-010] The qualification status of a role in a
+ * lane.
  *
- * **Absolute Zahlen, keine Quoten.** Die Quote steht schon an der Lane; was
- * hier fehlte, war die Grundlage: `3 von 12` ist eine Arbeitsanweisung, `75 %`
- * ist eine Kennzahl. Die Flags `hasMandatoryTraining`/`hasMandatoryPolicy`
- * bleiben erhalten, weil `0 von 0` keine Null-Prozent-Quote ist, sondern keine
- * Quote — dieselbe Regel wie bei `trainingRatio` (STUFE2-E-SCHEMA.md §3.1).
+ * **Absolute numbers, not ratios.** The ratio is already on the lane; what
+ * was missing here was the basis: `3 of 12` is a work instruction, `75 %` is
+ * a metric. The flags `hasMandatoryTraining`/`hasMandatoryPolicy` are kept
+ * because `0 of 0` is not a zero-percent ratio but no ratio at all — the same
+ * rule as for `trainingRatio` (STUFE2-E-SCHEMA.md §3.1).
  */
 export interface GrcLaneQualification {
   readonly role: GrcRoleRef;
-  /** Mitglieder der Rolle im Mandanten. */
+  /** Members of the role in the tenant. */
   readonly memberCount: number;
-  /** Mit abgeschlossener Pflichtschulung; fehlt ohne Pflichtschulung. */
+  /** With completed mandatory training; missing without mandatory training. */
   readonly trainedCount?: number;
-  /** Mit Kenntnisnahme; fehlt ohne Pflichtverteilung. */
+  /** With acknowledgement; missing without mandatory distribution. */
   readonly acknowledgedCount?: number;
-  /** Ob die Rolle die Trägerrolle der Lane ist oder nur darin arbeitet. */
+  /** Whether the role is the owning role of the lane or merely works in it. */
   readonly isLaneRole: boolean;
 }
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-011] Validierungsbefunde (Sicht „Modellierung")
+ * [ARCTOS-FULL-2026-08-31 · OP-011] Validation findings ("Modelling" view)
  * ------------------------------------------------------------------ */
 
 export type GrcValidationSeverity = "error" | "warning";
 
 /**
- * Ein Modellierungsbefund, an ein Element geheftet.
+ * A modelling finding, attached to an element.
  *
- * **Warum das nicht Teil von `GrcOverlayData` ist.** Alles andere in dieser
- * Datei ist Serverdatum: es kommt aus der Datenbank und wird über den
- * Overlay-Endpunkt geholt. Ein Validierungsbefund ist etwas anderes — er
- * entsteht aus dem Dokument, das der Modellierer gerade **im Browser**
- * bearbeitet, und ändert sich mit jeder Operation. Ihn durch den Endpunkt zu
- * schleifen hieße, den Server nach dem Zustand eines Dokuments zu fragen, das
- * er nicht hat. Er wird deshalb dem Kontext beigelegt
- * (`GrcLayerContext.validation`), nicht dem Datensatz.
+ * **Why this is not part of `GrcOverlayData`.** Everything else in this file
+ * is server data: it comes from the database and is fetched via the overlay
+ * endpoint. A validation finding is something else — it arises from the
+ * document that the modeller is currently editing **in the browser**, and
+ * changes with every operation. Routing it through the endpoint would mean
+ * asking the server about the state of a document it does not have. It is
+ * therefore attached to the context (`GrcLayerContext.validation`), not to
+ * the data set.
  *
- * **Warum die Schicht ihre eigene Form deklariert.** Die Prüfwerkzeuge liegen
- * in `src/verify/` und in `src/modeling/invariants.ts` und führen jeweils
- * eigene Befundtypen (`InvariantViolation` mit `code`, `SchemaFinding` mit
- * `kind`/`line`). Einen davon hier zu importieren hieße, die Zeichenschicht
- * an ein Prüfwerkzeug zu binden — und `src/verify/` darf ausdrücklich in
- * keinem Anwendungsbündel landen (siehe dessen Kopfkommentar). Die Umsetzung
- * steht deshalb dort, wo die Werkzeuge stehen: `src/verify/markers.ts`.
+ * **Why the layer declares its own form.** The checking tools live in
+ * `src/verify/` and in `src/modeling/invariants.ts` and each carry their own
+ * finding types (`InvariantViolation` with `code`, `SchemaFinding` with
+ * `kind`/`line`). Importing one of them here would tie the drawing layer to a
+ * checking tool — and `src/verify/` must explicitly not end up in any
+ * application bundle (see its header comment). The implementation therefore
+ * lives where the tools live: `src/verify/markers.ts`.
  */
 export interface GrcValidationFinding {
-  /** Stabile Kennung der Regel, z. B. `DI_MISSING` oder `attribute-type`. */
+  /** Stable identifier of the rule, e.g. `DI_MISSING` or `attribute-type`. */
   readonly rule: string;
   readonly severity: GrcValidationSeverity;
-  /** BPMN-Element-ID; fehlt, wenn der Befund das Dokument als Ganzes trifft. */
+  /** BPMN element ID; missing if the finding concerns the document as a whole. */
   readonly elementId?: string;
   readonly message: string;
 }
 
 /* ------------------------------------------------------------------ *
- * Diagrammweite Angaben
+ * Diagram-wide information
  * ------------------------------------------------------------------ */
 
-/** *Schemabedarf:* `sod_rule` (§3.11) — im Schema existiert dafür nichts. */
+/** *Schema need:* `sod_rule` (§3.11) — nothing exists for it in the schema. */
 export interface GrcSodRule {
   readonly id: string;
   readonly roleAId: string;
@@ -482,35 +485,35 @@ export interface GrcSodRule {
   readonly frameworkRef?: string;
 }
 
-/** Auswahl für die Ausfallsimulation (F6). */
+/** Selection for the outage simulation (F6). */
 export interface GrcOutageScenario {
   readonly assetId: string;
   readonly assetName?: string;
-  /** Wie lange der Ausfall bereits andauert (für den MTPD-Reißpunkt). */
+  /** How long the outage has already lasted (for the MTPD breaking point). */
   readonly elapsedMinutes?: number;
 }
 
-/** Auswahl für die Framework-Abdeckungssicht (F8). */
+/** Selection for the framework coverage view (F8). */
 export interface GrcFrameworkSelection {
   readonly frameworkId: string;
   readonly frameworkName?: string;
-  /** Ausgewählte Anforderungen; leer = alle des Rahmenwerks. */
+  /** Selected requirements; empty = all of the framework. */
   readonly requirementRefs?: readonly string[];
 }
 
 /** `process_conformance_result` + `process_event_activity_map` (§3.8). */
 export interface GrcConformanceSummary {
   /**
-   * Anteil der Ereignisse, deren Aktivität einem Element zugeordnet ist, 0…1.
+   * Share of events whose activity is assigned to an element, 0…1.
    *
-   * **Ohne diese Angabe wird keine Heatmap gezeichnet** (Plan §3.8): eine
-   * Heatmap, die stumm falsch ist, ist schlimmer als keine.
+   * **Without this value no heatmap is drawn** (Plan §3.8): a heatmap that is
+   * silently wrong is worse than none.
    */
   readonly coverageRatio?: number;
   readonly unmappedActivities?: readonly string[];
   readonly totalTraces?: number;
   readonly conformantTraces?: number;
-  /** Beobachtete, nicht modellierte Pfade aus `fitness_gaps`. */
+  /** Observed, unmodelled paths from `fitness_gaps`. */
   readonly deviations?: readonly {
     readonly fromElementId: string;
     readonly toElementId: string;
@@ -520,29 +523,29 @@ export interface GrcConformanceSummary {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-012] Ein beobachteter Übergang, als Knotenpaar.
+ * [ARCTOS-FULL-2026-08-31 · OP-012] An observed transition, as a node pair.
  *
- * **Warum als Paar und nicht als Kantenkennung.** `GrcEdgeData` ist ein Record
- * über **Kanten-IDs**, und genau die kennt der Server nicht: die BPMN-Kennung
- * eines SequenceFlow steht in keiner Tabelle des Schemas (nachgesehen —
- * `process_step` führt Knoten, Kanten führt niemand). Ein Endpunkt, der keine
- * BPMN-Datei parst, könnte eine Kantenkennung nur erfinden. Deshalb liefert er
- * das Paar, und die Diagrammschicht löst es auf — die Szene kennt zu jeder
- * Verbindung Quelle und Ziel. Denselben Weg geht `conformance.deviations`
- * seit 0465.
+ * **Why as a pair and not as an edge identifier.** `GrcEdgeData` is a record
+ * over **edge IDs**, and those are exactly what the server does not know: the
+ * BPMN identifier of a SequenceFlow is in no table of the schema (checked —
+ * `process_step` holds nodes, nobody holds edges). An endpoint that does not
+ * parse a BPMN file could only invent an edge identifier. It therefore
+ * delivers the pair, and the diagram layer resolves it — the scene knows the
+ * source and target of every connection. `conformance.deviations` has taken
+ * the same route since 0465.
  *
- * `probability` ist eine **beobachtete** Quote: dieser Übergang geteilt durch
- * alle beobachteten Übergänge ab demselben Knoten. Sie sagt nicht, mit welcher
- * Wahrscheinlichkeit ein Gateway einen Zweig wählt — ein nie beobachteter
- * Zweig kommt in der Rechnung nicht vor.
+ * `probability` is an **observed** ratio: this transition divided by all
+ * observed transitions from the same node. It does not say with what
+ * probability a gateway chooses a branch — a branch never observed does not
+ * appear in the calculation.
  */
 export interface GrcObservedTransition {
   readonly fromElementId: string;
   readonly toElementId: string;
   readonly frequency: number;
-  /** Anteil an allen beobachteten Abgängen des Quellknotens, 0…1. */
+  /** Share of all observed exits of the source node, 0…1. */
   readonly probability?: number;
-  /** Ob das Modell die beiden Knoten unmittelbar verbindet. */
+  /** Whether the model connects the two nodes directly. */
   readonly isModelled?: boolean;
 }
 
@@ -555,21 +558,21 @@ export interface GrcDiagramData {
   readonly framework?: GrcFrameworkSelection;
   readonly conformance?: GrcConformanceSummary;
   /**
-   * [OP-012] Beobachtete Übergänge aus dem Ereignisprotokoll
-   * (`process_event_transition_map`, Migration 0476). Die Layer lösen sie auf
-   * die Verbindungen der Szene auf.
+   * [OP-012] Observed transitions from the event log
+   * (`process_event_transition_map`, migration 0476). The layers resolve them
+   * to the connections of the scene.
    */
   readonly transitions?: readonly GrcObservedTransition[];
-  /** Bezugszeitpunkt aller Fälligkeitsrechnungen (Vorgabe: `computedAt`). */
+  /** Reference date of all due-date calculations (default: `computedAt`). */
   readonly asOf?: string;
 }
 
 /**
- * Die vollständige Nutzlast des Overlay-Endpunkts.
+ * The complete payload of the overlay endpoint.
  *
- * `computedAt` ist Pflicht: jede Anzeige, die aus zwischengespeicherten Daten
- * entsteht, muss ihren Stand nennen können („Stand: vor 3 Minuten"). Ein
- * Diagramm mit stillschweigend veralteten Kontrollständen ist ein Prüfungsrisiko.
+ * `computedAt` is mandatory: every display that is built from cached data
+ * must be able to state its as-of time ("As of: 3 minutes ago"). A diagram
+ * with silently outdated control states is an audit risk.
  */
 export interface GrcOverlayData {
   readonly computedAt: string;
@@ -580,22 +583,23 @@ export interface GrcOverlayData {
   readonly diagram?: GrcDiagramData;
 }
 
-/** Leerer Datensatz — für Tests und für den Zustand „noch nichts geladen". */
+/** Empty data set — for tests and for the "nothing loaded yet" state. */
 export const EMPTY_OVERLAY_DATA: GrcOverlayData = {
   computedAt: "1970-01-01T00:00:00.000Z",
   elements: {},
 };
 
 /* ------------------------------------------------------------------ *
- * Ereignisse nach oben
+ * Events upwards
  * ------------------------------------------------------------------ */
 
 /**
- * Was passiert, wenn jemand etwas anklickt oder mit der Tastatur aktiviert.
+ * What happens when someone clicks something or activates it with the
+ * keyboard.
  *
- * Die Diagrammschicht öffnet **kein** Panel und navigiert nirgendwohin — sie
- * meldet, was gemeint war. Das hält sie frei von Routing und macht sie in
- * Storybook, Tests und serverseitigem Rendern gleichermaßen benutzbar.
+ * The diagram layer opens **no** panel and navigates nowhere — it reports
+ * what was meant. That keeps it free of routing and makes it equally usable
+ * in Storybook, tests and server-side rendering.
  */
 export type GrcInteraction =
   | {
@@ -603,13 +607,13 @@ export type GrcInteraction =
       readonly elementId: string;
       readonly layerId: string;
       readonly slot: "TL" | "TR" | "BL" | "BR";
-      /** Die Objekte hinter dem Badge — Grundlage der Panelauswahl. */
+      /** The objects behind the badge — the basis for choosing the panel. */
       readonly refs: readonly GrcObjectRef[];
     }
   | {
       readonly type: "overflow.open";
       readonly elementId: string;
-      /** Verdrängte Signale mit Layer-ID und Beschreibung. */
+      /** Displaced signals with layer ID and description. */
       readonly suppressed: readonly {
         readonly layerId: string;
         readonly text: string;

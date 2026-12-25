@@ -1,30 +1,32 @@
 /// <reference lib="dom" />
 
 /**
- * Kopieren, Ausschneiden, Einfügen, Duplizieren — BPMN-tauglich gemacht.
+ * Copy, cut, paste, duplicate — made fit for BPMN.
  *
- * `diagram-js` bringt `features/copy-paste` mit: Baumbildung, Reihenfolge nach
- * Priorität (erst Knoten, dann Anhefter, dann Kanten, dann Beschriftungen),
- * Zwischenablage, direktes Einfügen an einem Punkt. Das alles wird benutzt.
+ * `diagram-js` ships `features/copy-paste`: tree building, ordering by
+ * priority (nodes first, then attachers, then edges, then labels), clipboard,
+ * direct pasting at a point. All of that is used.
  *
- * Was es **nicht** kann, ist alles Semantische — es kopiert den grafischen
- * Baum. Diese Klasse hängt sich in die zwei dafür vorgesehenen Ereignisse:
+ * What it can **not** do is anything semantic — it copies the graphical tree.
+ * This class hooks into the two events provided for this purpose:
  *
- *   `copyPaste.copyElement`  → Abschrift des `businessObject` in den Deskriptor
- *   `copyPaste.pasteElement` → neues `businessObject` aus der Abschrift
+ *   `copyPaste.copyElement`  → transcript of the `businessObject` into the descriptor
+ *   `copyPaste.pasteElement` → new `businessObject` from the transcript
  *
- * Damit wandert `arctos:grcMetadata` mit (Auftrag Punkt 6), die ID wird neu
- * vergeben, und die Verweise (`sourceRef`, `attachedToRef`, `flowNodeRef`)
- * werden **nicht** kopiert — die stellt der `BpmnUpdater` beim Einhängen neu
- * her. Warum das so und nicht anders geht, steht in `copy/serialize.ts`.
+ * This way `arctos:grcMetadata` travels along (brief item 6), the ID is
+ * reassigned, and the references (`sourceRef`, `attachedToRef`, `flowNodeRef`)
+ * are **not** copied — the `BpmnUpdater` re-establishes them when attaching.
+ * Why it works this way and not otherwise is explained in `copy/serialize.ts`.
  *
- * Das Ziel des Einfügens wird über die Regeln bestimmt, nicht geraten: geprüft
- * wird mit Attrappen aus echten moddle-Objekten (die tragen `$instanceOf`, ohne
- * das `canDrop` die Typhierarchie nicht sieht) und **ohne** IDs zu verbrauchen.
+ * The paste target is determined by the rules, not guessed: the check uses
+ * dummies made from real moddle objects (they carry `$instanceOf`, without
+ * which `canDrop` cannot see the type hierarchy) and does so **without**
+ * using up IDs.
  */
 
 import type { EditorAnnouncer } from "./announce";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText } from "../i18n/text";
 import { hasGrcMetadata, materialize, snapshotOf } from "./copy/serialize";
 import type { ProbeFactory } from "./probe";
 import type { SemanticSnapshot } from "./copy/serialize";
@@ -64,10 +66,12 @@ export class BpmnCopyPaste {
     "rules",
     "selection",
     "editorAnnouncer",
+    "injector",
   ];
 
   private lastCopyCount = 0;
   private lastCopyHadGrc = false;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -79,14 +83,16 @@ export class BpmnCopyPaste {
     private readonly rules: RulesLike,
     private readonly selection: SelectionLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
   ) {
+    this.text = textFrom(injector);
     eventBus.on(
       "copyPaste.copyElement",
       (event: { descriptor?: Descriptor; element?: BpmnElement }) => {
         const { descriptor, element } = event;
         if (!descriptor || !element) return;
-        // Beschriftungen tragen das `businessObject` ihres Ziels; eine eigene
-        // Abschrift wäre eine zweite Kopie desselben Objekts.
+        // Labels carry the `businessObject` of their target; a transcript of
+        // their own would be a second copy of the same object.
         if ((element as BpmnShape).labelTarget !== undefined) return;
         const bo = element.businessObject;
         if (!bo || typeof bo.$type !== "string") return;
@@ -109,11 +115,11 @@ export class BpmnCopyPaste {
 
   // -------------------------------------------------------------------------
 
-  /** Auswahl in die Zwischenablage. */
+  /** Selection to the clipboard. */
   copy(elements?: readonly BpmnElement[]): boolean {
     const chosen = this.resolve(elements);
     if (chosen.length === 0) {
-      this.announcer.reject("Es ist nichts ausgewählt.");
+      this.announcer.reject(this.text.t("editor.copyPaste.nothingSelected"));
       return false;
     }
     this.copyPaste.copy([...chosen]);
@@ -123,35 +129,44 @@ export class BpmnCopyPaste {
       return bo ? hasGrcMetadata(snapshotOf(bo)) : false;
     });
     this.announcer.announce(
-      `${countLabel(chosen.length)} kopiert${this.lastCopyHadGrc ? ", einschließlich der GRC-Angaben" : ""}.`,
+      this.text.t(
+        this.lastCopyHadGrc
+          ? "editor.copyPaste.copiedWithGrc"
+          : "editor.copyPaste.copied",
+        { count: this.countLabel(chosen.length) },
+      ),
     );
     return true;
   }
 
-  /** Auswahl ausschneiden. */
+  /** Cut the selection. */
   cut(elements?: readonly BpmnElement[]): boolean {
     const chosen = this.resolve(elements);
     if (chosen.length === 0) {
-      this.announcer.reject("Es ist nichts ausgewählt.");
+      this.announcer.reject(this.text.t("editor.copyPaste.nothingSelected"));
       return false;
     }
     this.copyPaste.cut([...chosen]);
     this.lastCopyCount = chosen.length;
-    this.announcer.announce(`${countLabel(chosen.length)} ausgeschnitten.`);
+    this.announcer.announce(
+      this.text.t("editor.copyPaste.cut", {
+        count: this.countLabel(chosen.length),
+      }),
+    );
     return true;
   }
 
   /**
-   * Einfügen an eine Stelle, an der es zulässig ist.
+   * Paste at a place where it is permitted.
    *
-   * Ohne Angabe wird versetzt zur Kopie eingefügt (rechts unten daneben),
-   * damit das Eingefügte sichtbar neben dem Original liegt und nicht darunter
-   * verschwindet — für einen Tastaturnutzer der Unterschied zwischen
-   * „eingefügt" und „verschwunden".
+   * Without a point, the paste is offset from the copy (beside it, to the
+   * bottom right), so that the pasted content lies visibly next to the
+   * original and does not disappear beneath it — for a keyboard user the
+   * difference between "pasted" and "vanished".
    */
   paste(point?: Point, target?: BpmnParent): BpmnElement[] {
     if (this.clipboard.isEmpty()) {
-      this.announcer.reject("Die Zwischenablage ist leer.");
+      this.announcer.reject(this.text.t("editor.copyPaste.clipboardEmpty"));
       return [];
     }
     const tree = this.clipboard.get();
@@ -159,9 +174,7 @@ export class BpmnCopyPaste {
     const where = point ?? this.defaultPastePoint();
     const container = target ?? this.pasteTarget(types, where);
     if (!container) {
-      this.announcer.reject(
-        "An dieser Stelle lässt sich der Inhalt der Zwischenablage nicht einfügen.",
-      );
+      this.announcer.reject(this.text.t("editor.copyPaste.noPasteTarget"));
       return [];
     }
     const pasted = this.copyPaste.paste({ element: container, point: where });
@@ -171,17 +184,22 @@ export class BpmnCopyPaste {
     }
     this.announcer.announce(
       created.length === 0
-        ? "Es wurde nichts eingefügt."
-        : `${countLabel(created.length)} eingefügt${this.lastCopyHadGrc ? ", GRC-Angaben übernommen" : ""}. Neue Kennungen vergeben.`,
+        ? this.text.t("editor.copyPaste.nothingPasted")
+        : this.text.t(
+            this.lastCopyHadGrc
+              ? "editor.copyPaste.pastedWithGrc"
+              : "editor.copyPaste.pasted",
+            { count: this.countLabel(created.length) },
+          ),
     );
     return created;
   }
 
-  /** Kopieren und sofort einfügen — ohne die Zwischenablage zu verändern. */
+  /** Copy and paste immediately — without changing the clipboard. */
   duplicate(elements?: readonly BpmnElement[]): BpmnElement[] {
     const chosen = this.resolve(elements);
     if (chosen.length === 0) {
-      this.announcer.reject("Es ist nichts ausgewählt.");
+      this.announcer.reject(this.text.t("editor.copyPaste.nothingSelected"));
       return [];
     }
     const first = chosen[0];
@@ -195,18 +213,24 @@ export class BpmnCopyPaste {
     if (created.length > 0) this.selection.select(created);
     this.announcer.announce(
       created.length === 0
-        ? "Es wurde nichts dupliziert."
-        : `${countLabel(created.length)} dupliziert. Neue Kennungen vergeben.`,
+        ? this.text.t("editor.copyPaste.nothingDuplicated")
+        : this.text.t("editor.copyPaste.duplicated", {
+            count: this.countLabel(created.length),
+          }),
     );
     return created;
   }
 
-  /** Anzahl der zuletzt kopierten Elemente — für Tests und Ansagen. */
+  /** Number of most recently copied elements — for tests and announcements. */
   copiedCount(): number {
     return this.lastCopyCount;
   }
 
   // -------------------------------------------------------------------------
+
+  private countLabel(count: number): string {
+    return this.text.count("editor.copyPaste.elements", count);
+  }
 
   private resolve(elements?: readonly BpmnElement[]): BpmnElement[] {
     const chosen = elements ? [...elements] : this.selection.get();
@@ -226,12 +250,12 @@ export class BpmnCopyPaste {
   }
 
   /**
-   * Der Container, der die Zwischenablage aufnehmen darf.
+   * The container that may receive the clipboard.
    *
-   * Gefragt wird mit Attrappen — echte moddle-Objekte ohne ID, damit die
-   * Typhierarchie stimmt und der ID-Zähler nicht für eine Prüfung
-   * weiterzählt (er zählt über das ganze Dokument, `src/modeling/ids.ts`, und
-   * eine verbrannte ID macht zwei gleiche Bedienfolgen unterscheidbar).
+   * The question is asked with dummies — real moddle objects without an ID,
+   * so that the type hierarchy is right and the ID counter does not advance
+   * for a check (it counts across the whole document, `src/modeling/ids.ts`,
+   * and a burnt ID makes two identical interaction sequences distinguishable).
    */
   private pasteTarget(
     types: readonly string[],
@@ -262,7 +286,7 @@ export class BpmnCopyPaste {
 
 export default BpmnCopyPaste;
 
-/** Die Typen der obersten Baumebene der Zwischenablage. */
+/** The types of the clipboard's top tree level. */
 function topLevelTypes(tree: unknown): string[] {
   if (typeof tree !== "object" || tree === null) return [];
   const branch = (tree as Record<string, unknown>)["0"];
@@ -270,10 +294,6 @@ function topLevelTypes(tree: unknown): string[] {
   return branch
     .map((entry) => (entry as { type?: unknown }).type)
     .filter((type): type is string => typeof type === "string");
-}
-
-function countLabel(count: number): string {
-  return count === 1 ? "Ein Element" : `${String(count)} Elemente`;
 }
 
 function boundingMid(elements: readonly BpmnElement[]): Point {
@@ -296,7 +316,7 @@ function boundingMid(elements: readonly BpmnElement[]): Point {
   };
 }
 
-/** Nur für Tests: liest die Abschrift eines Elements. */
+/** For tests only: reads the transcript of an element. */
 export function semanticSnapshot(
   element: BpmnElement,
 ): SemanticSnapshot | null {
@@ -304,7 +324,7 @@ export function semanticSnapshot(
   return bo ? snapshotOf(bo) : null;
 }
 
-/** Wird von den Tests gebraucht, um die Attrappenprüfung zu beschreiben. */
+/** Needed by the tests to describe the dummy check. */
 export function describeElement(element: BpmnElement): string {
   return describe(element);
 }

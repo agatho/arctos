@@ -3,6 +3,8 @@
 import React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { WidgetProps } from "../widget-registry";
+import { useEnumLabel } from "@/lib/enum-label";
+import { widgetCategoryLabel } from "./widget-enum-label";
 import {
   BarChart,
   Bar,
@@ -47,12 +49,13 @@ export function BarChartWidget({
   isLoading,
   error,
 }: WidgetProps) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Der Leerzustand („Keine Daten
-  // verfuegbar") stand in SIEBEN Kachelbausteinen wortgleich und fest
-  // verdrahtet im Quelltext — und zwar mit „verfuegbar" statt „verfügbar".
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The empty state ("No data
+  // available") was hard-wired in the source, word for word, in SEVEN tile
+  // components — and misspelt at that (umlaut transliterated as "ue").
   const t = useTranslations("dashboard.widget");
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Das Gebietsschema stand fest auf
-  // `de-DE`: der englische Leser sah „1.234,5" statt „1,234.5".
+  const label = useEnumLabel();
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The locale was hard-coded to
+  // `de-DE`: the English reader saw "1.234,5" instead of "1,234.5".
   const locale = useLocale();
   if (isLoading) {
     return (
@@ -70,7 +73,10 @@ export function BarChartWidget({
     );
   }
 
-  const chartData = parseBarData(data);
+  const chartData = parseBarData(data).map((point) => ({
+    ...point,
+    name: widgetCategoryLabel(label, String(point.name)),
+  }));
   if (chartData.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">

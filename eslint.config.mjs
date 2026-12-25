@@ -1,25 +1,25 @@
 /**
  * [ARCTOS-FULL-2026-08-31 / WP10 · S13-17]
  *
- * Bis zum Audit lief ESLint in genau EINEM von zwölf Workspaces
- * (`apps/web`) — und zwar nicht über `turbo lint`, sondern über einen
- * direkten `npx eslint .` in `ci.yml`. `apps/worker` (132 Dateien) und alle
- * zehn Packages, darunter `packages/auth`, `packages/db` und
- * `packages/shared`, waren vollständig ungelintet, weil sie kein
- * `lint`-Skript definierten und `turbo lint` Workspaces ohne Task
- * stillschweigend überspringt.
+ * Until the audit, ESLint ran in exactly ONE of twelve workspaces
+ * (`apps/web`) — and not via `turbo lint` but via a direct
+ * `npx eslint .` in `ci.yml`. `apps/worker` (132 files) and all ten
+ * packages, among them `packages/auth`, `packages/db` and
+ * `packages/shared`, were completely unlinted, because they defined no
+ * `lint` script and `turbo lint` silently skips workspaces without the
+ * task.
  *
- * Diese Datei ist die Basis-Konfiguration für die elf Nicht-Web-Workspaces.
- * `apps/web` behält seine eigene, deutlich strengere Konfiguration
- * (`apps/web/eslint.config.mjs`, WP12) — Flat Config sucht vom gelinteten
- * File aufwärts und findet dort zuerst, deshalb ist `apps/web` hier
- * zusätzlich ignoriert.
+ * This file is the base configuration for the eleven non-web workspaces.
+ * `apps/web` keeps its own, considerably stricter configuration
+ * (`apps/web/eslint.config.mjs`, WP12) — flat config searches upwards from
+ * the linted file and finds that one first, which is why `apps/web` is
+ * additionally ignored here.
  *
- * Severity-Politik: Die Regeln, die echte Defektklassen aus diesem Audit
- * treffen, sind `error`. Regeln, deren Bestand erst abgebaut werden muss,
- * sind `warn` und werden über `scripts/lint-ratchet.mjs` mit einer
- * eingecheckten Obergrenze gedeckelt — die Zahl darf nur sinken. Ein
- * pauschales `off` gibt es nicht.
+ * Severity policy: the rules that hit real defect classes from this audit
+ * are `error`. Rules whose existing violations first have to be worked
+ * off are `warn` and are capped via `scripts/lint-ratchet.mjs` with a
+ * committed upper bound — the number may only fall. There is no blanket
+ * `off`.
  */
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
@@ -33,9 +33,9 @@ export default tseslint.config(
       "**/.turbo/**",
       "**/coverage/**",
       "**/*.d.ts",
-      // eigener, strengerer Regelsatz (WP12)
+      // own, stricter rule set (WP12)
       "apps/web/**",
-      // generierte Artefakte
+      // generated artefacts
       "SBOM/**",
       "packages/db/drizzle/**",
       "docs/**",
@@ -86,19 +86,18 @@ export default tseslint.config(
       },
     },
     rules: {
-      // ── Defektklassen aus diesem Audit: hart ─────────────────────────
-      // S10-11: 39 leere `catch`-Blöcke haben Fehler stillschweigend
-      // verschluckt; genau das ist die Klasse, die S13-04 und S13-23 gross
-      // gemacht hat.
+      // ── Defect classes from this audit: hard ─────────────────────────
+      // S10-11: 39 empty `catch` blocks silently swallowed errors; that is
+      // exactly the class that made S13-04 and S13-23 big.
       "no-empty": ["error", { allowEmptyCatch: false }],
-      // Vergessene `await` sind die Ursache mehrerer "meldet Erfolg, tut
-      // nichts"-Findings (S14-02, S10-06).
+      // Forgotten `await`s are the cause of several "reports success, does
+      // nothing" findings (S14-02, S10-06).
       "require-atomic-updates": "error",
       "no-unsafe-finally": "error",
       "no-fallthrough": "error",
       "no-self-assign": "error",
       "no-constant-condition": ["error", { checkLoops: false }],
-      // `eval`/`new Function` — Injection-Fläche (S04).
+      // `eval`/`new Function` — injection surface (S04).
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
@@ -117,11 +116,11 @@ export default tseslint.config(
       "@typescript-eslint/no-require-imports": "error",
       "@typescript-eslint/triple-slash-reference": "error",
 
-      // ── Bestand, der abgebaut wird: Ratsche statt `off` ──────────────
-      // S14-19 zählt 267 `any` im Repo. Die Regel bleibt aktiv (`warn`) und
-      // die Gesamtzahl ist über scripts/lint-ratchet.mjs gedeckelt; sie darf
-      // nur sinken. `off` hätte den Bestand unsichtbar gemacht — genau der
-      // Zustand, den S14-19 beanstandet.
+      // ── Existing violations being worked off: ratchet instead of `off` ──
+      // S14-19 counts 267 `any` in the repo. The rule stays active (`warn`)
+      // and the total is capped via scripts/lint-ratchet.mjs; it may only
+      // fall. `off` would have made the existing violations invisible —
+      // exactly the state S14-19 objects to.
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-empty-object-type": "warn",
       "@typescript-eslint/no-unused-expressions": "warn",
@@ -130,50 +129,49 @@ export default tseslint.config(
   },
 
   {
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152] Ein `console.log` geht am
-    // Field-Scrubbing des Log-Shippers vorbei (S13-15). Die `allow`-Liste ist
-    // der Grund, warum die Ratsche hier nur 23 Befunde sah, wo 88
-    // `console.*`-Aufrufe standen: `warn`, `error`, `info` und `debug` waren
-    // ausgenommen — also gerade die Stufen, auf denen ein Fehlerobjekt
-    // ausgegeben wird.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152] A `console.log` bypasses
+    // the log shipper's field scrubbing (S13-15). The `allow` list is the
+    // reason why the ratchet here saw only 23 findings where there were 88
+    // `console.*` calls: `warn`, `error`, `info` and `debug` were exempt —
+    // i.e. precisely the levels at which an error object is printed.
     //
-    // Dieser nachsichtige Satz steht bewusst in einem EIGENEN Objekt mit
-    // `ignores`, statt im Basisblock: Flat Config behaelt die OPTIONEN eines
-    // frueheren Blocks bei, wenn ein spaeterer nur die Schwere setzt. Stand
-    // die `allow`-Liste im Basisblock, liesse sich sie weiter unten gar nicht
-    // mehr loswerden — `"no-console": ["error", { allow: [] }]` ist kein
-    // Ausweg, denn das ESLint-Schema verlangt fuer `allow` mindestens einen
-    // Eintrag (`Value [] should NOT have fewer than 1 items`). Aufgefallen ist
-    // beides dem Tor-Test selbst
+    // This lenient set deliberately sits in a SEPARATE object with
+    // `ignores` instead of in the base block: flat config keeps the OPTIONS
+    // of an earlier block when a later one only sets the severity. Had the
+    // `allow` list been in the base block, it could not be got rid of
+    // further down at all — `"no-console": ["error", { allow: [] }]` is no
+    // way out, because the ESLint schema requires at least one entry for
+    // `allow` (`Value [] should NOT have fewer than 1 items`). Both were
+    // noticed by the gate test itself
     // (`apps/worker/tests/lib/no-console-gate.test.ts`).
     //
-    // Fuer `apps/worker/src/**` gilt dieses Objekt deshalb nicht; dort greift
-    // weiter unten `"no-console": "error"` ohne geerbte Ausnahmen. Fuer
-    // `packages/**` steht die Nachsicht noch, weil dort ein Restbestand
-    // liegt, den dieser Strang nicht abgetragen hat.
+    // This object therefore does not apply to `apps/worker/src/**`; there,
+    // `"no-console": "error"` further down applies without inherited
+    // exceptions. For `packages/**` the leniency still stands, because
+    // there is a remainder there that this strand has not worked off.
     ignores: ["apps/worker/src/**/*.ts", "apps/worker/src/**/*.tsx"],
     rules: {
       "no-console": ["warn", { allow: ["warn", "error", "info", "debug"] }],
     },
   },
   {
-    // Testdateien: Fixtures dürfen `any` und leere Funktionen verwenden.
-    // `require-atomic-updates` ist hier durchgehend falsch-positiv: Tests
-    // setzen `process.env.X` bewusst um einen `await` herum.
+    // Test files: fixtures may use `any` and empty functions.
+    // `require-atomic-updates` is consistently a false positive here: tests
+    // deliberately set `process.env.X` around an `await`.
     files: [
       "**/tests/**/*.{ts,tsx,mjs,js}",
-      // `packages/bpmn` legt seine Tests unter `test/` ab, nicht `tests/`.
-      // Ohne dieses Muster fielen 3.400 Zeilen Prüfstand unter den
-      // Produktivregelsatz — aufgefallen an `no-console` in
-      // `test/model/measure-roundtrip.ts`, einem Messwerkzeug, dessen
-      // Ausgabe der Bericht ist.
+      // `packages/bpmn` keeps its tests under `test/`, not `tests/`.
+      // Without this pattern 3,400 lines of test bench would fall under the
+      // production rule set — noticed through `no-console` in
+      // `test/model/measure-roundtrip.ts`, a measuring tool whose output
+      // is the report.
       "**/test/**/*.{ts,tsx,mjs,js}",
       "**/__tests__/**/*.{ts,tsx}",
       "**/*.test.{ts,tsx}",
     ],
-    // Die `eslint-disable`-Direktiven in den Testdateien wurden gegen die
-    // strengere apps/web-Konfiguration geschrieben; hier sind sie ungenutzt.
-    // Das ist kein Defekt und soll den Ratschen-Zähler nicht füllen.
+    // The `eslint-disable` directives in the test files were written against
+    // the stricter apps/web configuration; here they are unused. That is
+    // not a defect and should not fill the ratchet counter.
     linterOptions: { reportUnusedDisableDirectives: "off" },
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
@@ -183,23 +181,22 @@ export default tseslint.config(
     },
   },
   {
-    // Einmalläufer auf der Kommandozeile: ihre Ausgabe **ist** die
-    // Schnittstelle.
+    // One-shot command-line runners: their output **is** the interface.
     //
-    // [ARCTOS-FULL-2026-08-31 · OP-064] Die Begründung der Regel oben nennt
-    // ausdrücklich den Worker: dort geht `console.log` am Log-Shipper vorbei
-    // (S13-15). Ein Seed, den ein Betreiber mit `npm run db:seed` startet und
-    // dessen letzte Zeilen die zu exportierenden Variablen nennen, hat keinen
-    // Log-Shipper, an dem er vorbeigehen könnte. Ihn auf den strukturierten
-    // Logger umzustellen hiesse, die Ausgabe an ein Ziel zu schicken, an dem
-    // der Mensch vor dem Terminal sie nicht sieht.
+    // [ARCTOS-FULL-2026-08-31 · OP-064] The justification of the rule above
+    // explicitly names the worker: there `console.log` bypasses the log
+    // shipper (S13-15). A seed that an operator starts with
+    // `npm run db:seed` and whose last lines name the variables to export
+    // has no log shipper it could bypass. Switching it to the structured
+    // logger would mean sending the output to a destination where the
+    // person at the terminal does not see it.
     //
-    // Der Geltungsbereich ist deshalb genau auf diese Dateien beschränkt und
-    // nicht auf `packages/db/**`: alles andere in dem Paket läuft im
-    // Serverprozess und bleibt unter der Regel. `scripts/**` ist hier auf
-    // `.ts` erweitert — dass `coverage-aggregate.ts` bisher unter die Regel
-    // fiel und `coverage-aggregate.mjs` nicht, war eine Lücke der Endung,
-    // keine Aussage.
+    // The scope is therefore restricted to exactly these files and not to
+    // `packages/db/**`: everything else in the package runs in the server
+    // process and stays under the rule. `scripts/**` is extended to `.ts`
+    // here — that `coverage-aggregate.ts` used to fall under the rule and
+    // `coverage-aggregate.mjs` did not was a gap in the file extension,
+    // not a statement.
     files: [
       "scripts/**/*.{mjs,js,ts}",
       "**/*.mjs",
@@ -215,42 +212,41 @@ export default tseslint.config(
     },
   },
   {
-    // ── Das Tor zu OP-152 ────────────────────────────────────────────────
+    // ── The gate for OP-152 ──────────────────────────────────────────────
     //
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
     //
-    // `apps/worker/src` hatte 85 `console.*`-Aufrufe. Sie gingen roh auf
-    // stdout/stderr — ohne Field-Scrubbing, obwohl ADR-017 das Scrubbing zur
-    // Voraussetzung für externes Log-Shipping macht. Alle 85 sind auf
-    // `apps/worker/src/lib/logger.ts` umgestellt.
+    // `apps/worker/src` had 85 `console.*` calls. They went raw to
+    // stdout/stderr — without field scrubbing, although ADR-017 makes
+    // scrubbing a precondition for external log shipping. All 85 have been
+    // switched to `apps/worker/src/lib/logger.ts`.
     //
-    // Ohne Tor hält das nicht: die nächste Kopiervorlage bringt den nächsten
-    // `console.error(err)` zurück. Deshalb hier `error` OHNE `allow`-Liste —
-    // die alte Liste nahm `warn`/`error`/`info`/`debug` aus und liess damit
-    // 65 der 88 Aufrufe unsichtbar durch die Ratsche.
+    // Without a gate this does not hold: the next copy-paste template
+    // brings the next `console.error(err)` back. Hence `error` here WITHOUT
+    // an `allow` list — the old list exempted `warn`/`error`/`info`/`debug`
+    // and thereby let 65 of the 88 calls slip invisibly through the ratchet.
     //
-    // Der Geltungsbereich ist genau `src/`: `apps/worker/tests/**` bleibt
-    // ausgenommen (Testcode, weiter oben geregelt), und
-    // `tests/require-db.mjs` ist ein Einmalläufer, dessen Ausgabe der
-    // Betreiber vor `npm test` liest — dort gibt es keinen Log-Empfänger, an
-    // dem etwas vorbeigehen könnte.
+    // The scope is exactly `src/`: `apps/worker/tests/**` stays exempt (test
+    // code, handled further up), and `tests/require-db.mjs` is a one-shot
+    // runner whose output the operator reads before `npm test` — there is
+    // no log receiver there that anything could bypass.
     //
-    // Der einzige zulässige Ausgang für eine fertige, bereits gescrubbte
-    // Zeile ist `writeLine()` in `packages/shared/src/logger.ts`; er trägt
-    // dort eine benannte `eslint-disable`-Direktive.
+    // The only permitted outlet for a finished, already scrubbed line is
+    // `writeLine()` in `packages/shared/src/logger.ts`; it carries a named
+    // `eslint-disable` directive there.
     files: ["apps/worker/src/**/*.{ts,tsx}"],
     rules: {
-      // Ohne geerbte `allow`-Liste: Der nachsichtige Satz weiter oben nimmt
-      // `apps/worker/src/**` ausdruecklich aus, deshalb genuegt hier die
-      // Schwere. Stuende die Nachsicht im Basisblock, behielte Flat Config
-      // ihre OPTIONEN bei und `console.error(err)` waere im Worker weiter
-      // erlaubt — also genau die Form, um die es bei OP-152 geht.
+      // Without an inherited `allow` list: the lenient set further up
+      // explicitly excludes `apps/worker/src/**`, so the severity is enough
+      // here. Were the leniency in the base block, flat config would keep
+      // its OPTIONS and `console.error(err)` would still be allowed in the
+      // worker — exactly the form OP-152 is about.
       "no-console": "error",
     },
   },
   {
-    // k6-Lastskripte laufen in der k6-Runtime, nicht in Node: `__ENV`,
-    // `__VU` und `__ITER` sind dort Laufzeit-Globals.
+    // k6 load scripts run in the k6 runtime, not in Node: `__ENV`, `__VU`
+    // and `__ITER` are runtime globals there.
     files: ["scripts/perf/**/*.js"],
     languageOptions: {
       globals: {

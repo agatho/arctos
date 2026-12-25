@@ -6,6 +6,8 @@ import {
   assertZipWithinLimits,
   ZipBombError,
   verifyUploadSignature,
+  guardWorkbookReaderModel,
+  moveWorksheetsLast,
 } from "@grc/shared";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
 
@@ -171,13 +173,24 @@ async function parseExcel(buffer: Buffer): Promise<ParsedFileResult> {
   // #S04-04 layer 2: streaming read. `Workbook.xlsx.load(buffer)` builds the
   // entire sheet in memory before the first row is visible; WorkbookReader
   // emits rows as they are parsed, so the ceilings below can abort early.
-  const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from(buffer), {
-    entries: "emit",
-    sharedStrings: "cache",
-    hyperlinks: "ignore",
-    styles: "ignore",
-    worksheets: "emit",
-  });
+  // [OP-352] Worksheets moved behind the other parts first: a worksheet
+  // stored before the shared strings made this reader lose the entries after
+  // it (see packages/shared/src/lib/excel-stream-reader.ts).
+  const ordered = moveWorksheetsLast(buffer);
+  const reader = guardWorkbookReaderModel(
+    new ExcelJS.stream.xlsx.WorkbookReader(
+      Readable.from(
+        Buffer.from(ordered.buffer, ordered.byteOffset, ordered.byteLength),
+      ),
+      {
+        entries: "emit",
+        sharedStrings: "cache",
+        hyperlinks: "ignore",
+        styles: "ignore",
+        worksheets: "emit",
+      },
+    ),
+  );
 
   const headers: string[] = [];
   const rows: Record<string, string>[] = [];

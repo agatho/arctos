@@ -26,18 +26,22 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { EsrsMetric, EsgMeasurement } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 export default function MetricDetailPage() {
   return (
     <ModuleGate moduleKey="esg">
+      <ModuleTabNav />
       <MetricDetailInner />
     </ModuleGate>
   );
 }
 
 function MetricDetailInner() {
-  const { formatDate, formatNumber } = useDateFormat();
+  const { formatDate, formatDay, formatNumber } = useDateFormat();
   const t = useTranslations("esg");
+  const label = useEnumLabel();
   const params = useParams();
   const router = useRouter();
   const metricId = params.id as string;
@@ -53,10 +57,10 @@ function MetricDetailInner() {
   const [formSource, setFormSource] = useState("");
   const [formNotes, setFormNotes] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Kennzahl und Messwerte wurden
-  // immer zusammen geladen und verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The metric and its measurements were always
+  // loaded and used together — one query, one object.
   const {
     data: pageData,
     isPending: loading,
@@ -67,7 +71,10 @@ function MetricDetailInner() {
     queryFn: async () => {
       const [mRes, measRes] = await Promise.all([
         fetch(`/api/v1/esg/metrics/${metricId}`),
-        fetch(`/api/v1/esg/metrics/${metricId}/measurements`),
+        // [OP-466] Measurements are a top-level collection filtered by metric.
+        fetch(
+          `/api/v1/esg/measurements?metricId=${encodeURIComponent(metricId)}&limit=100`,
+        ),
       ]);
       let metric: EsrsMetric | null = null;
       let measurements: EsgMeasurement[] = [];
@@ -93,10 +100,11 @@ function MetricDetailInner() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/v1/esg/metrics/${metricId}/measurements`, {
+      const res = await fetch("/api/v1/esg/measurements", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          metricId,
           periodStart: formPeriodStart,
           periodEnd: formPeriodEnd,
           value: Number(formValue),
@@ -120,8 +128,11 @@ function MetricDetailInner() {
 
   const handleVerify = async (measurementId: string) => {
     try {
+      // [OP-466] The verify route is a PUT that takes `{ verified }`.
       await fetch(`/api/v1/esg/measurements/${measurementId}/verify`, {
-        method: "POST",
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verified: true }),
       });
       await fetchData();
     } catch {
@@ -179,7 +190,7 @@ function MetricDetailInner() {
             <h1 className="text-2xl font-bold text-gray-900">{metric.name}</h1>
             <p className="text-sm text-gray-500 mt-1">
               {t("metrics.detail")} | {metric.unit} |{" "}
-              {metric.frequency.replace("_", " ")}
+              {label("frequency", metric.frequency)}
             </p>
           </div>
         </div>
@@ -386,7 +397,7 @@ function MetricDetailInner() {
               {measurements.map((m) => (
                 <tr key={m.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 text-gray-900">
-                    {m.periodStart} - {m.periodEnd}
+                    {formatDay(m.periodStart)} - {formatDay(m.periodEnd)}
                   </td>
                   <td className="px-4 py-3 text-right font-medium text-gray-900">
                     {formatNumber(Number(m.value))} {m.unit}

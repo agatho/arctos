@@ -15,6 +15,21 @@ VALUES (
   ARRAY['esg']
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "cdp_climate_2024" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('cdp_climate_2024', 'CDP-Fragebogen Klimawandel 2024', 'Carbon Disclosure Project: Aufbau des Fragebogens zum Klimawandel mit 12 Modulen. Über 23.000 Unternehmen weltweit legen damit Umweltdaten gegenüber Investoren offen.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (id, catalog_id, code, name, name_de, description, level, sort_order, status)
 SELECT gen_random_uuid(), c.id, e.code, e.name, e.name_de, e.description, e.level, e.sort_order, 'active'
 FROM catalog c
@@ -37,3 +52,37 @@ CROSS JOIN (VALUES
 ) AS e(code, name, name_de, description, level, sort_order)
 WHERE c.source = 'cdp_climate_2024'
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "cdp_climate_2024" — generated from sql/catalog-i18n/cdp_climate_2024.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('C0', NULL, 'Einführung', NULL, 'Unternehmensprofil, Berichtsjahr und organisatorische Berichtsgrenzen.'),
+  ('C1', NULL, 'Governance', NULL, 'Aufsicht durch das Aufsichtsorgan und Verantwortung des Managements für Klimafragen.'),
+  ('C2', NULL, 'Risiken und Chancen', NULL, 'Ermittlung und Management klimabezogener Risiken und Chancen.'),
+  ('C3', NULL, 'Geschäftsstrategie', NULL, 'Klimabezogene Szenarien, Übergangsplan und Finanzplanung.'),
+  ('C4', NULL, 'Ziele und Leistung', NULL, 'Ziele zur Emissionsminderung und Fortschritt bei deren Erreichung.'),
+  ('C5', NULL, 'Emissionsmethodik', NULL, 'Basisjahr, Methodik, Ausschlüsse und GWP-Werte.'),
+  ('C6', NULL, 'Emissionsdaten', NULL, 'Emissionen nach Scope 1, 2 und 3, biogene Emissionen und Intensitätskennzahlen.'),
+  ('C7', NULL, 'Emissionsaufschlüsselung', NULL, 'Emissionen nach Land bzw. Region, Geschäftsbereich, Standort und Tätigkeit.'),
+  ('C8', NULL, 'Energie', NULL, 'Energieverbrauch, Energieerzeugung, Brennstoffquellen und erneuerbare Energien.'),
+  ('C9', NULL, 'Zusätzliche Metriken', NULL, 'CO2-arme Produkte, Ausgaben für Forschung und Entwicklung sowie interne CO2-Bepreisung.'),
+  ('C10', NULL, 'Verifizierung', NULL, 'Verifizierung der Scope-1-, Scope-2- und Scope-3-Emissionen durch Dritte.'),
+  ('C11', NULL, 'CO2-Bepreisung', NULL, 'Mechanismen der internen CO2-Bepreisung und Teilnahme an Emissionshandelssystemen (ETS).'),
+  ('C12', NULL, 'Engagement', NULL, 'Einbindung der Wertschöpfungskette, politisches Engagement und Mitgliedschaft in Branchenverbänden.'),
+  ('C13', NULL, 'Landnutzungsmanagement', NULL, 'Auswirkungen der Landbewirtschaftung auf die Emissionen (für betroffene Sektoren).'),
+  ('C14', NULL, 'Freigabe', NULL, 'Freigabe der Einreichung und Kontaktangaben.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'cdp_climate_2024'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

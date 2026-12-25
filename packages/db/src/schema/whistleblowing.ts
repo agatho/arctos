@@ -69,13 +69,16 @@ export const wbReport = pgTable(
     }).notNull(),
     category: wbCategoryEnum("category").notNull(),
     description: text("description").notNull(), // AES-256-GCM encrypted
-    // #WP8 (Migration 0433): `text`, nicht varchar(320). Die Spalte haelt
-    // das AES-256-GCM-Chiffrat, nicht die Klartextadresse — bei einer
-    // laengeren Adresse war der Wert breiter als die Spalte und der
-    // Meldevorgang brach mit 22001 ab, nachdem die Meldung abgesetzt war.
+    // #WP8 (Migration 0433): `text`, not varchar(320). The column holds
+    // the AES-256-GCM ciphertext, not the plaintext address — with a
+    // longer address the value was wider than the column and the
+    // reporting process aborted with 22001 after the report had been sent.
     contactEmail: text("contact_email"), // optional, encrypted
     language: varchar("language", { length: 2 }).notNull().default("de"),
     ipHash: varchar("ip_hash", { length: 64 }), // SHA-256, NOT plaintext
+    // [OP-400] How the report came in; reports recorded by the reporting
+    // office (telephone, postal, walk-in) are documented as such.
+    channel: varchar("channel", { length: 20 }).notNull().default("web_form"),
     submittedAt: timestamp("submitted_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -103,7 +106,9 @@ export const wbCase = pgTable(
     reportId: uuid("report_id")
       .notNull()
       .references(() => wbReport.id, { onDelete: "cascade" }),
-    caseNumber: varchar("case_number", { length: 20 }).notNull().unique(),
+    // Unique per organisation (wc_org_case_number_uq, migration 0548); the
+    // intake numbers the cases of each organisation on their own.
+    caseNumber: varchar("case_number", { length: 20 }).notNull(),
     status: wbCaseStatusEnum("status").notNull().default("received"),
     priority: wbPriorityEnum("priority").default("medium"),
     assignedTo: uuid("assigned_to").references(() => user.id),
@@ -131,6 +136,7 @@ export const wbCase = pgTable(
   },
   (table) => [
     index("wc_org_idx").on(table.orgId),
+    uniqueIndex("wc_org_case_number_uq").on(table.orgId, table.caseNumber),
     index("wc_status_idx").on(table.orgId, table.status),
     index("wc_deadline_idx").on(table.acknowledgeDeadline),
   ],
@@ -187,10 +193,10 @@ export const wbCaseEvidence = pgTable(
       .notNull()
       .defaultNow(),
     isImmutable: boolean("is_immutable").notNull().default(true),
-    // #WP8-S07-20 (Migration 0433): Nachweis, dass der Dateiinhalt
-    // tatsaechlich im Objektspeicher liegt. NULL heisst: es gibt keine
-    // Datei zu dieser Zeile. Vorher quittierte die Upload-Route jeden
-    // Vorgang mit 201, ohne je etwas zu speichern.
+    // #WP8-S07-20 (Migration 0433): proof that the file content
+    // actually lies in the object store. NULL means: there is no
+    // file for this row. Previously the upload route acknowledged every
+    // request with 201 without ever storing anything.
     storedAt: timestamp("stored_at", { withTimezone: true }),
     storageBackend: text("storage_backend"),
   },

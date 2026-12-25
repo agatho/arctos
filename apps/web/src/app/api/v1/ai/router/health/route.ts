@@ -2,29 +2,29 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-14, S05-10]
 //
-// Drei Defekte des Auditstands:
+// Three defects of the audited state:
 //
-//  1. **Die angezeigte Privacy-Matrix war erfunden.** `tierRouting()`
-//     hatte `?? "ollama"` als Fallback: war Ollama NICHT konfiguriert,
-//     meldete die Antwort dem Administrator trotzdem
-//     `confidential: "ollama"`, während `aiComplete()` für dieselbe
-//     Anfrage in die Cloud routete. Der Administrator sah eine
-//     Schutzmassnahme, die es nicht gab. Die Matrix wird jetzt aus
-//     `selectProvider()` abgeleitet — derselben Funktion, die im
-//     Ernstfall entscheidet — und meldet ausdrücklich `null` plus den
-//     Ablehnungsgrund, wenn eine Stufe nicht bedient werden kann.
+//  1. **The displayed privacy matrix was invented.** `tierRouting()`
+//     had `?? "ollama"` as a fallback: if Ollama was NOT configured,
+//     the response still reported `confidential: "ollama"` to the
+//     administrator, while `aiComplete()` routed the same request to the
+//     cloud. The administrator saw a safeguard that did not exist. The
+//     matrix is now derived from `selectProvider()` — the same function
+//     that decides in earnest — and explicitly reports `null` plus the
+//     rejection reason when a tier cannot be served.
 //
-//  2. **`?probe=true` war ein unlimitierter Kostenhebel.** Die Route war
-//     mit `withAuth()` ohne Rollenliste geschützt (jeder Nutzer inkl.
-//     `viewer`) und löste pro Aufruf eine Completion gegen JEDEN
-//     konfigurierten Provider aus. Der Probe ist jetzt auf `admin`
-//     beschränkt und hat einen eigenen Rate-Limit-Eimer.
+//  2. **`?probe=true` was an unlimited cost lever.** The route was
+//     protected with `withAuth()` without a role list (every user incl.
+//     `viewer`) and triggered a completion against EVERY configured
+//     provider per call. The probe is now restricted to `admin` and has
+//     its own rate-limit bucket.
 //
-//  3. **Provider-Fehlertexte an jeden Nutzer.** `p.error = err.message`
-//     enthielt Ziel-URLs und interne Pfade („Claude CLI not found at
-//     '/opt/…'"). Der Rohtext geht nur noch an `admin`; alle anderen
-//     sehen den Status.
+//  3. **Provider error texts to every user.** `p.error = err.message`
+//     contained target URLs and internal paths ("Claude CLI not found at
+//     '/opt/…'"). The raw text now only goes to `admin`; everyone else
+//     sees the status.
 
+import { apiError } from "@/lib/route-responses";
 import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 import {
@@ -42,7 +42,7 @@ import { aiRateLimit } from "../../_shared/ai-route";
 interface ProviderStatus {
   name: AiProvider;
   configured: boolean;
-  /** Nach der Richtlinie dieser Organisation zulässig? */
+  /** Permitted under this organisation's policy? */
   permitted: boolean;
   placement: "local" | "third_country";
   country: string;
@@ -107,9 +107,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     };
   });
 
-  // Die Stufenmatrix wird AUS DER ENTSCHEIDUNGSFUNKTION abgeleitet.
-  // `null` heisst: diese Stufe kann derzeit nicht bedient werden — was
-  // fachlich korrekt ist und vorher als "ollama" gemeldet wurde.
+  // The tier matrix is derived FROM THE DECISION FUNCTION.
+  // `null` means: this tier cannot currently be served — which is
+  // correct in substance and was previously reported as "ollama".
   const tier = (personalData: boolean) => {
     try {
       const sel = selectProvider({
@@ -132,12 +132,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const confidentialTier = tier(true);
 
   if (probeRequested && !isAdmin) {
-    return Response.json(
-      {
-        error:
-          "Die Liveness-Probe löst kostenpflichtige Modellaufrufe aus und ist Administratoren vorbehalten.",
-      },
-      { status: 403 },
+    return apiError(
+      403,
+      "liveness_probe_admin_only",
+      "The liveness probe triggers paid model calls and is reserved for administrators.",
     );
   }
 

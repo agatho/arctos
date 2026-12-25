@@ -23,7 +23,7 @@ SELECT set_config('app.current_user_name', 'Platform Admin', true);
 -- 1. BIA Assessments (2 campaigns)
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- BIA-001: IT-Kernprozesse Q1 2026 (approved)
+-- BIA-001: IT core processes Q1 2026 (approved)
 INSERT INTO bia_assessment (id, org_id, name, description, status,
   period_start, period_end, lead_assessor_id, approved_by, approved_at, created_by)
 VALUES (
@@ -40,7 +40,7 @@ VALUES (
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT (id) DO NOTHING;
 
--- BIA-002: Verwaltungsprozesse Q2 2026 (in_progress)
+-- BIA-002: administrative processes Q2 2026 (in_progress)
 INSERT INTO bia_assessment (id, org_id, name, description, status,
   period_start, period_end, lead_assessor_id, created_by)
 VALUES (
@@ -59,7 +59,7 @@ VALUES (
 -- 2. BIA Process Impacts (4 entries, 2 per BIA)
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- BIA-001 → Process 0C01 (ERP-Betrieb)
+-- BIA-001 → Process 0C01 (ERP operations)
 INSERT INTO bia_process_impact (id, org_id, bia_assessment_id, process_id,
   mtpd_hours, rto_hours, rpo_hours,
   impact_1h, impact_4h, impact_24h, impact_72h, impact_1w,
@@ -83,7 +83,7 @@ VALUES (
   '2026-02-10T10:00:00Z'
 ) ON CONFLICT (id) DO NOTHING;
 
--- BIA-001 → Process 0C02 (E-Mail/Collaboration)
+-- BIA-001 → Process 0C02 (email/collaboration)
 INSERT INTO bia_process_impact (id, org_id, bia_assessment_id, process_id,
   mtpd_hours, rto_hours, rpo_hours,
   impact_1h, impact_4h, impact_24h, impact_72h,
@@ -106,7 +106,7 @@ VALUES (
   '2026-02-12T14:00:00Z'
 ) ON CONFLICT (id) DO NOTHING;
 
--- BIA-002 → Process 0C03 (Finanzbuchhaltung)
+-- BIA-002 → Process 0C03 (financial accounting)
 INSERT INTO bia_process_impact (id, org_id, bia_assessment_id, process_id,
   mtpd_hours, rto_hours, rpo_hours,
   impact_1h, impact_4h, impact_24h, impact_72h, impact_1w,
@@ -130,7 +130,7 @@ VALUES (
   '2026-04-05T09:00:00Z'
 ) ON CONFLICT (id) DO NOTHING;
 
--- BIA-002 → Process 0C01 (Personalverwaltung — same process, different BIA context)
+-- BIA-002 → Process 0C01 (HR administration — same process, different BIA context)
 INSERT INTO bia_process_impact (id, org_id, bia_assessment_id, process_id,
   mtpd_hours, rto_hours, rpo_hours,
   impact_1h, impact_4h, impact_24h, impact_72h,
@@ -263,9 +263,9 @@ VALUES (
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- Crisis-001: Ransomware (level_3_crisis)
--- Demo-Daten: Krise wurde vor ~30h aktiviert, damit der DORA-Timer eine
--- aussagekraeftige Szene zeigt: 4h Early-Warning ist ueberfaellig, 72h
--- Intermediate und 1-Monat-Final sind noch offen.
+-- Demo data: the crisis was activated ~30h ago, so that the DORA timer shows a
+-- meaningful scene: the 4h early warning is overdue, the 72h
+-- intermediate and 1-month final reports are still open.
 INSERT INTO crisis_scenario (id, org_id, name, description, category, severity, status,
   escalation_matrix, communication_template, bcp_id, activated_at, activated_by,
   created_by)
@@ -296,7 +296,7 @@ Bei Rueckfragen wenden Sie sich bitte an: krisen-hotline@meridian-holdings.examp
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT (id) DO NOTHING;
 
--- Crisis-002: Rechenzentrumsausfall (level_2_emergency)
+-- Crisis-002: data centre outage (level_2_emergency)
 INSERT INTO crisis_scenario (id, org_id, name, description, category, severity, status,
   escalation_matrix, communication_template, bcp_id, created_by)
 VALUES (

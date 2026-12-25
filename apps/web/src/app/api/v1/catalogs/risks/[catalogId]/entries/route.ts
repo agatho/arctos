@@ -39,7 +39,12 @@ export const GET = withErrorHandler(async function GET(
   if (search) {
     const pattern = `%${search}%`;
     conditions.push(
-      or(ilike(catalogEntry.code, pattern), ilike(catalogEntry.name, pattern))!,
+      // [OP-492] German titles are searchable too.
+      or(
+        ilike(catalogEntry.code, pattern),
+        ilike(catalogEntry.name, pattern),
+        ilike(catalogEntry.nameDe, pattern),
+      )!,
     );
   }
 

@@ -6,22 +6,51 @@ import {
 } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and } from "drizzle-orm";
+import { z } from "zod";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
+const roadmapGroupBySchema = z
+  .enum([
+    "lifecycleStatus",
+    "timeClassification",
+    "sixRStrategy",
+    "businessCriticality",
+  ])
+  .default("lifecycleStatus");
+
 // GET /api/v1/eam/roadmap — Gantt roadmap data (all applications with lifecycle phases)
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
+  // [OP-391] groupBy was any property name of the portfolio row (an
+  // unknown one grouped everything as "unassigned", "orgId" or "annualCost"
+  // grouped by values that are no grouping); it is one of four fields now.
   const url = new URL(req.url);
-  const groupBy = url.searchParams.get("groupBy") ?? "lifecycleStatus";
+  const parsedGroupBy = roadmapGroupBySchema.safeParse(
+    url.searchParams.get("groupBy") ?? undefined,
+  );
+  if (!parsedGroupBy.success) {
+    return Response.json(
+      { error: "Validation failed", details: parsedGroupBy.error.flatten() },
+      { status: 422 },
+    );
+  }
+  const groupBy = parsedGroupBy.data;
 
   const apps = await db
     .select({
@@ -54,7 +83,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const entries = apps.map((app) => {
     const portfolio = app.portfolio;
     const groupValue = portfolio
-      ? ((portfolio as Record<string, unknown>)[groupBy] ?? "unassigned")
+      ? (portfolio[groupBy] ?? "unassigned")
       : "unassigned";
 
     return {

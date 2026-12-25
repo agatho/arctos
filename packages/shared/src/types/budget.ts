@@ -151,6 +151,8 @@ export interface BudgetForecast {
 export interface RoiOverviewItem {
   entityType: string;
   entityId: string;
+  /** [OP-479] Control title, treatment description or risk title. */
+  entityTitle: string;
   investmentCost: number;
   riskReductionValue: number;
   roiPercent: number;
@@ -160,6 +162,7 @@ export interface RoiOverviewItem {
 export interface RoniOverviewItem {
   entityType: string;
   entityId: string;
+  entityTitle: string;
   roniCfo: number;
   roniCiso: number;
   inherentAle: number;
@@ -169,8 +172,10 @@ export interface RoniOverviewItem {
 export interface RoniVsRoiItem {
   entityType: string;
   entityId: string;
+  entityTitle: string;
   investmentCost: number;
-  roiPercent: number;
+  /** null: the risk reduction is not quantified. */
+  roiPercent: number | null;
   roniCfo: number;
   roniCiso: number;
   inherentAle: number;
@@ -181,9 +186,18 @@ export interface BudgetCutScenarioInput {
   cutPercent: number;
 }
 
+// [OP-471] `droppedTreatments` was typed `string[]`; both scenario routes
+// have always answered with one object per dropped investment.
 export interface BudgetCutScenarioResult {
   cutPercent: number;
-  droppedTreatments: string[];
+  droppedTreatments: Array<{
+    entityType: string;
+    entityId: string;
+    entityTitle?: string;
+    investmentCost: number;
+    roiPercent: number | null;
+    aleIncrease: number;
+  }>;
   newRoni: number;
   deltaRoni: number;
   totalBudget: number;

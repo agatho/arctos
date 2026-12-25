@@ -1,64 +1,64 @@
 /**
- * Andockpunkte importierter Kanten — der *logische* Endpunkt hinter dem
- * gezeichneten.
+ * Docking points of imported edges — the *logical* end point behind the
+ * drawn one.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-021] **Warum es diese Datei gibt.**
+ * [ARCTOS-FULL-2026-08-31 · OP-021] **Why this file exists.**
  *
- * Ein Wegpunkt einer Kante hat zwei Bedeutungen zugleich. Gezeichnet wird der
- * Punkt auf der Kontur der Form (`{x, y}`); gerechnet wird mit dem Punkt, den
- * die Kante *gemeint* hat, bevor sie auf die Kontur gezogen wurde — in
- * `diagram-js` steht der als `waypoint.original` daneben. Jede Neuberechnung
- * einer Kante (`repairConnection`, `getDockingPoint`, `getMovedSourceAnchor`)
- * arbeitet mit `original ?? point`.
+ * A waypoint of an edge has two meanings at once. What is drawn is the point
+ * on the outline of the shape (`{x, y}`); what is computed with is the point
+ * the edge *meant* before it was pulled onto the outline — in `diagram-js`
+ * that sits alongside as `waypoint.original`. Every recomputation of an edge
+ * (`repairConnection`, `getDockingPoint`, `getMovedSourceAnchor`) works with
+ * `original ?? point`.
  *
- * Aus einer importierten BPMN-DI kommt nur die gezeichnete Hälfte: `di:waypoint`
- * kennt kein `original`. Ohne Ersatz nimmt jede spätere Rechnung den
- * abgeschnittenen Punkt als logischen Anker — und der wandert dann bei jeder
- * Bearbeitung ein Stück weiter auf der Kontur entlang, weil der Punkt auf der
- * Kontur zur Vorlage für den nächsten Punkt auf der Kontur wird.
+ * An imported BPMN DI only provides the drawn half: `di:waypoint` has no
+ * `original`. Without a substitute, every later computation takes the
+ * cropped point as the logical anchor — and that anchor then wanders a bit
+ * further along the outline with every edit, because the point on the
+ * outline becomes the template for the next point on the outline.
  *
- * **Gemessen.** `synth-foreign-camunda-extensions`, eine einzige
- * `reparent`-Operation. `FF_1` beginnt am Start-Ereignis (152…188 × 102…138,
- * Mitte 170/120), die DI legt den Punkt auf `(188,120)` — den rechten Rand.
- * Nach dem Verschieben des Ziels nach unten will die Kante das Ereignis nach
- * *unten* verlassen. `getDockingPoint` behält dabei die x-Koordinate des
- * Ankers bei:
+ * **Measured.** `synth-foreign-camunda-extensions`, a single `reparent`
+ * operation. `FF_1` starts at the start event (152…188 × 102…138,
+ * centre 170/120), the DI puts the point at `(188,120)` — the right edge.
+ * After the target is moved down, the edge wants to leave the event
+ * *downwards*. `getDockingPoint` keeps the x coordinate of the anchor while
+ * doing so:
  *
- *   - ohne `original`: Anker `(188,120)` → Ausgang `(188,138)` — die untere
- *     **rechte Ecke** der Bounding-Box, also gar nicht auf dem Kreis;
- *   - mit `original` `(170,120)`: Ausgang `(170,138)` — die Unterseite des
- *     Kreises, dort wo eine Kante ein Start-Ereignis verlässt.
+ *   - without `original`: anchor `(188,120)` → exit `(188,138)` — the lower
+ *     **right corner** of the bounding box, so not on the circle at all;
+ *   - with `original` `(170,120)`: exit `(170,138)` — the bottom of the
+ *     circle, where an edge leaves a start event.
  *
- * Die Referenz hat für genau das einen eigenen Baustein
- * (`ImportDockingFix`), ARCTOS hatte ihn nicht. Diese Datei ist die
- * BPMN-unabhängige Rechnung dazu, mit denselben Regeln:
+ * The reference has a dedicated building block for exactly this
+ * (`ImportDockingFix`); ARCTOS did not. This file is the BPMN-independent
+ * computation for it, with the same rules:
  *
- *  1. `original` ist der Schnittpunkt des ersten Kantensegments mit dem
- *     **Mittelkreuz** der Form (waagerechte bzw. senkrechte Mittellinie);
- *  2. schneidet das Segment beide Mittellinien, gewinnt die *nähere* am
- *     Formmittelpunkt — sonst zöge eine schräg anlaufende Kante ihren Anker
- *     weit aus der Form heraus;
- *  3. schneidet es keine, bleibt der Punkt ohne `original` und die Rechnung
- *     fällt wie bisher auf den gezeichneten Punkt zurück.
+ *  1. `original` is the intersection of the first edge segment with the
+ *     **centre cross** of the shape (horizontal or vertical centre line);
+ *  2. if the segment intersects both centre lines, the one *closer* to the
+ *     shape's centre wins — otherwise an edge approaching at an angle would
+ *     pull its anchor far out of the shape;
+ *  3. if it intersects neither, the point stays without `original` and the
+ *     computation falls back to the drawn point as before.
  *
- * Wirkung im Vergleichslauf (100 Folgen à 10 Operationen, Seed 13337):
+ * Effect in the comparison run (100 sequences of 10 operations, seed 13337):
  * `waypoints/bpmn:SequenceFlow/position` 25 → 4,
  * `waypoints/bpmn:MessageFlow/position` 2 → 0.
  */
 
 import type { BpmnConnection, BpmnShape, Point } from "./types";
 
-/** Halbe Länge der Mittellinien, mit denen geschnitten wird. */
+/** Half length of the centre lines used for the intersection. */
 const CENTRE_CROSS_REACH = 50;
 
 /**
- * Schnittpunkt zweier Geraden durch die gegebenen Strecken.
+ * Intersection of two lines through the given segments.
  *
- * Die Strecken werden **unendlich** verlängert — gesucht ist der Punkt, an dem
- * die Kante die Mittellinie träfe, auch wenn sie vorher endet. Parallelen
- * liefern `undefined`. Gerundet, weil daraus DI-Koordinaten werden und ein
- * Anker mit sechzehn Nachkommastellen bei jedem Export einen anderen Diff
- * erzeugt.
+ * The segments are extended **infinitely** — what we want is the point where
+ * the edge would hit the centre line, even if it ends before that. Parallel
+ * lines return `undefined`. Rounded, because these become DI coordinates and
+ * an anchor with sixteen decimal places produces a different diff on every
+ * export.
  */
 export function lineIntersect(
   a1: Point,
@@ -86,7 +86,7 @@ function midOf(shape: BpmnShape): Point {
   return { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 };
 }
 
-/** Setzt `original` auf einem Endpunkt, wenn sich einer berechnen lässt. */
+/** Sets `original` on an end point if one can be computed. */
 function adjustDocking(
   endpoint: Point & { original?: Point },
   next: Point | undefined,
@@ -115,11 +115,11 @@ function adjustDocking(
 }
 
 /**
- * Ergänzt die logischen Andockpunkte einer frisch importierten Kante.
+ * Adds the logical docking points of a freshly imported edge.
  *
- * Idempotent und nicht überschreibend: ein Endpunkt, der bereits ein
- * `original` trägt, bleibt unangetastet — der Wert ist dann aus einer echten
- * Rechnung entstanden und besser als jede Rekonstruktion.
+ * Idempotent and non-overwriting: an end point that already carries an
+ * `original` is left untouched — that value then came from a real
+ * computation and is better than any reconstruction.
  */
 export function fixImportDockings(connection: BpmnConnection): void {
   const waypoints = connection.waypoints as (Point & { original?: Point })[];
@@ -137,7 +137,7 @@ export function fixImportDockings(connection: BpmnConnection): void {
   }
 }
 
-/** Nur Formen mit Geometrie haben einen Mittelpunkt; Wurzeln haben keine. */
+/** Only shapes with geometry have a centre; roots have none. */
 function isSized(shape: BpmnShape | undefined): shape is BpmnShape {
   return (
     !!shape &&

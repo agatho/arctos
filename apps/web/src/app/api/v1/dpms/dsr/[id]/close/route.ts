@@ -31,7 +31,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (existing.status !== "response_sent" && existing.status !== "rejected") {
     return Response.json(
-      { error: "DSR must be in response_sent or rejected status to close" },
+      {
+        error: "DSR must be in response_sent or rejected status to close",
+        detailCode: "status_precondition",
+      },
       { status: 422 },
     );
   }

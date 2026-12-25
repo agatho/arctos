@@ -45,12 +45,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (jurisdiction)
     conditions.push(eq(horizonScanItem.jurisdiction, jurisdiction));
   if (since) conditions.push(gte(horizonScanItem.publishedAt, new Date(since)));
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-176] `framework` war entnommen
-  // und wurde in keine Bedingung uebersetzt: wer nach einem Rahmenwerk
-  // filterte, bekam die ungefilterte Liste — inklusive `total`, das den
-  // Filter ebenfalls nicht kannte. `affected_frameworks` ist `text[]`, die
-  // Bedingung ist deshalb eine Enthaltensein-Pruefung (dieselbe Form wie in
-  // `assets/route.ts` fuer `visible_in_modules`).
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-176] `framework` was extracted
+  // and translated into no condition at all: anyone filtering by a framework
+  // got the unfiltered list — including `total`, which did not know the
+  // filter either. `affected_frameworks` is `text[]`, so the condition is
+  // a containment check (the same form as in `assets/route.ts` for
+  // `visible_in_modules`).
   if (framework)
     conditions.push(
       sql`${horizonScanItem.affectedFrameworks} @> ARRAY[${framework}]::text[]`,

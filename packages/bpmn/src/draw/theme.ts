@@ -1,26 +1,26 @@
 /**
- * Darstellungstoken der BPMN-Formensprache.
+ * Presentation tokens of the BPMN shape language.
  *
- * Alle Strichstärken und Größen stammen aus der BPMN-2.0-Notation (OMG
- * formal/2013-12-09, Kapitel 10 „BPMN Notation and Diagrams"), nicht aus einer
- * fremden Implementierung:
+ * All stroke widths and sizes come from the BPMN 2.0 notation (OMG
+ * formal/2013-12-09, chapter 10 "BPMN Notation and Diagrams"), not from a
+ * third-party implementation:
  *
- * - Aktivität: Rechteck mit abgerundeten Ecken, *dünner* Rand
- * - CallActivity: Aktivitätsrechteck mit *dickem* Rand
- * - Transaktion: doppelter dünner Rand
- * - Startereignis: Kreis, dünner Rand
- * - Zwischenereignis: Doppelkreis, dünne Ränder
- * - Endereignis: Kreis, *dicker* Rand
- * - Ereignis-Subprozess-Start / nicht unterbrechendes Ereignis: gestrichelt
- * - Gateway: Raute, dünner Rand
+ * - Activity: rectangle with rounded corners, *thin* border
+ * - CallActivity: activity rectangle with a *thick* border
+ * - Transaction: double thin border
+ * - Start event: circle, thin border
+ * - Intermediate event: double circle, thin borders
+ * - End event: circle, *thick* border
+ * - Event sub-process start / non-interrupting event: dashed
+ * - Gateway: diamond, thin border
  */
 
 export const STROKE_THIN = 2;
 export const STROKE_THICK = 4;
-/** Kontur der Symbole innerhalb von Ereignissen/Gateways. */
+/** Outline of the symbols inside events/gateways. */
 export const STROKE_SYMBOL = 1.5;
 
-/** Kanonische Standardgrößen (BPMN-DI liefert meist genau diese). */
+/** Canonical default sizes (BPMN DI usually supplies exactly these). */
 export const SIZE = {
   event: { width: 36, height: 36 },
   gateway: { width: 50, height: 50 },
@@ -34,11 +34,11 @@ export const SIZE = {
   group: { width: 300, height: 300 },
 } as const;
 
-/** Höhe der Kopfleiste von Pools und Lanes. */
+/** Height of the header bar of pools and lanes. */
 export const LANE_HEADER = 30;
-/** Eckenradius der Aktivitätsrechtecke. */
+/** Corner radius of activity rectangles. */
 export const ACTIVITY_RADIUS = 10;
-/** Innenabstand von Beschriftungen. */
+/** Inner padding of labels. */
 export const LABEL_PADDING = 5;
 
 export interface Palette {
@@ -46,9 +46,9 @@ export interface Palette {
   readonly fill: string;
   readonly text: string;
   readonly canvas: string;
-  /** Füllung geworfener Ereignissymbole. */
+  /** Fill of throwing event symbols. */
   readonly symbolSolid: string;
-  /** Füllung gefangener Ereignissymbole. */
+  /** Fill of catching event symbols. */
   readonly symbolHollow: string;
   readonly groupStroke: string;
   readonly laneFill: string;
@@ -66,9 +66,9 @@ export const DEFAULT_PALETTE: Palette = {
 };
 
 /**
- * Variante für `prefers-contrast: more` (§4.4 Regel 7): keine Flächen, nur
- * Konturen. Die Formensprache bleibt identisch, damit die Elemente in beiden
- * Varianten dieselben Merkmale tragen.
+ * Variant for `prefers-contrast: more` (§4.4 rule 7): no fills, outlines
+ * only. The shape language stays identical so that the elements carry the
+ * same features in both variants.
  */
 export const HIGH_CONTRAST_PALETTE: Palette = {
   stroke: "#000000",
@@ -86,11 +86,11 @@ export const DEFAULT_FONT_FAMILY =
 export const DEFAULT_FONT_SIZE = 12;
 export const LINE_HEIGHT_FACTOR = 1.2;
 
-/** Strichmuster für gestrichelte Ränder (nicht unterbrechende Ereignisse). */
+/** Dash pattern for dashed borders (non-interrupting events). */
 export const DASH_EVENT = "6,4";
-/** Strichmuster für Assoziationen und Textannotationen. */
+/** Dash pattern for associations and text annotations. */
 export const DASH_ASSOCIATION = "0.5,5";
-/** Strichmuster für Message Flows. */
+/** Dash pattern for message flows. */
 export const DASH_MESSAGE_FLOW = "10,7";
-/** Strichmuster für Gruppen. */
+/** Dash pattern for groups. */
 export const DASH_GROUP = "10,6,0.5,6";

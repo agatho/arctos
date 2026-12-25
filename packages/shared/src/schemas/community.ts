@@ -57,7 +57,7 @@ export const createContributionSchema = z.object({
   description: z.string().max(10000).optional(),
   repositoryUrl: z.string().url().max(2000).optional(),
   prUrl: z.string().url().max(2000).optional(),
-  metadataJson: z.record(z.unknown()).default({}),
+  metadataJson: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updateContributionSchema = createContributionSchema.partial();

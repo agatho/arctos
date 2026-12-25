@@ -1,11 +1,14 @@
 "use client";
 
-// Read-only Gantt chart für eine Programme-Journey.
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `programme.programmeGantt` now.
+
+// Read-only Gantt chart for a programme journey.
 // Zero dependencies — pure SVG + CSS.
-// Renderbar bei beliebiger Step-Anzahl (vertikal scrollbar bei > 30 Steps).
+// Renders with any number of steps (vertically scrollable at > 30 steps).
 
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useDateFormat } from "@/lib/format-date";
 
 interface GanttPhase {
@@ -71,6 +74,7 @@ export function ProgrammeGantt({
   startDate,
   endDate,
 }: Props) {
+  const t = useTranslations("programme.programmeGantt");
   const { formatDate } = useDateFormat();
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
@@ -97,13 +101,12 @@ export function ProgrammeGantt({
     };
   }, [phases, steps, startDate, endDate, todayStr]);
 
-  // [Welle 7a · OP-080] `xPct` wird in der `useMemo` fuer die Monatsmarken
-  // unten benutzt, stand aber nicht in deren Abhaengigkeiten — die Liste
-  // zaehlte stattdessen `rangeStart` und `rangeEnd` auf und liess `totalDays`
-  // aus, das `xPct` ebenfalls liest. Dass daraus heute keine falsche Marke
-  // folgt, haengt allein daran, dass alle drei aus DERSELBEN `useMemo`
-  // stammen. Als `useCallback` gefasst und genannt, sagt die Liste das, was
-  // der Code tut.
+  // [Wave 7a · OP-080] `xPct` is used in the `useMemo` for the month markers
+  // below but was not among its dependencies — the list instead enumerated
+  // `rangeStart` and `rangeEnd` and left out `totalDays`, which `xPct` also
+  // reads. That no wrong marker results from this today depends solely on
+  // all three coming from the SAME `useMemo`. Wrapped as a `useCallback`
+  // and named, the list says what the code does.
   const xPct = useCallback(
     (date: string | null): number => {
       if (!date) return 0;
@@ -235,7 +238,7 @@ export function ProgrammeGantt({
                         width: s.isMilestone ? "1rem" : "4rem",
                         backgroundColor: STATUS_COLORS[s.status] ?? "#94a3b8",
                       }}
-                      title={`${s.code} fällig: ${s.dueDate}`}
+                      title={t("dueTitle", { code: s.code, date: s.dueDate })}
                     >
                       {s.isMilestone ? "★" : ""}
                     </Link>
@@ -249,18 +252,18 @@ export function ProgrammeGantt({
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-        <span className="font-semibold">Status:</span>
+        <span className="font-semibold">{t("legendStatus")}</span>
         {Object.entries(STATUS_COLORS).map(([k, v]) => (
           <span key={k} className="flex items-center gap-1">
             <span
               className="inline-block size-3 rounded"
               style={{ backgroundColor: v }}
             />
-            {k}
+            {t.has(`status.${k}`) ? t(`status.${k}`) : k}
           </span>
         ))}
-        <span className="ml-3">★ Meilenstein</span>
-        <span className="ml-3 text-red-500">| Heute</span>
+        <span className="ml-3">★ {t("milestone")}</span>
+        <span className="ml-3 text-red-500">| {t("today")}</span>
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import {
   VALID_FINDING_TRANSITIONS,
 } from "@grc/shared";
 import { eq, and, isNull } from "drizzle-orm";
-import { requireModule } from "@grc/auth";
+import { requireModule, getRolesInOrg } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { emitEntityStatusChanged } from "@/lib/entity-events";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
@@ -28,6 +28,9 @@ const FINDING_TO_WORK_ITEM_STATUS: Record<string, string> = {
 // and ciso could raise a finding but couldn't transition it through
 // remediation. Adding them here closes the workflow asymmetry the
 // post-Wave-25 RBAC audit flagged.
+const INDEPENDENT_TARGETS = new Set(["verified", "accepted", "closed"]);
+const INDEPENDENT_ROLES = new Set(["admin", "risk_manager", "auditor", "ciso"]);
+
 export const PUT = withErrorHandler(async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -81,6 +84,24 @@ export const PUT = withErrorHandler(async function PUT(
         error: `Invalid transition from '${currentStatus}' to '${targetStatus}'. Allowed: ${(allowed ?? []).join(", ")}`,
       },
       { status: 422 },
+    );
+  }
+
+  // [OP-513] Verifying a remediation, accepting the risk of a finding and
+  // closing it are second- or third-line decisions. The first line (control
+  // and process owners) remediates; it verified, accepted and closed its own
+  // findings because the role list above admits it for every transition.
+  if (
+    INDEPENDENT_TARGETS.has(targetStatus) &&
+    !getRolesInOrg(ctx.session, ctx.orgId).some((r) => INDEPENDENT_ROLES.has(r))
+  ) {
+    return Response.json(
+      {
+        error: `Moving a finding to '${targetStatus}' needs a second- or third-line role`,
+        code: "finding_needs_independent_role",
+        detailCode: "finding_needs_independent_role",
+      },
+      { status: 403 },
     );
   }
 
@@ -147,6 +168,13 @@ export const PUT = withErrorHandler(async function PUT(
           findingTitle: existing.title,
           fromStatus: currentStatus,
           toStatus: targetStatus,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "finding_status_changed",
+          bodyParams: {
+            findingTitle: existing.title,
+            fromStatus: currentStatus,
+            toStatus: targetStatus,
+          },
         },
         createdBy: ctx.userId,
       });

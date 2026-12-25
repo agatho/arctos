@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -80,6 +81,7 @@ interface BudgetOption {
 
 function CreateControlInner() {
   const t = useTranslations("controls");
+  const { formatNumber } = useDateFormat();
   const tActions = useTranslations("actions");
   const router = useRouter();
 
@@ -423,7 +425,7 @@ function CreateControlInner() {
                   {budgets.map((b) => (
                     <SelectItem key={b.id} value={b.id}>
                       {b.name} ({b.currency}{" "}
-                      {parseFloat(b.totalAmount).toLocaleString()})
+                      {formatNumber(parseFloat(b.totalAmount))})
                     </SelectItem>
                   ))}
                 </SelectContent>

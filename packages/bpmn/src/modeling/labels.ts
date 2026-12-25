@@ -1,18 +1,18 @@
 /**
- * Externe Beschriftungen (Punkt 7 des Auftrags).
+ * External labels (item 7 of the brief).
  *
- * Ereignisse, Gateways und Datenobjekte tragen ihren Namen **außerhalb** der
- * Form, Kanten in der Mitte. Im Modell ist das kein eigenes Element: es gibt
- * nur `bo.name` und optional `BPMNShape/BPMNEdge → label → bounds`. In
- * `diagram-js` dagegen ist es ein eigenes Shape mit `labelTarget`, damit man
- * es anfassen, verschieben und mit dem Element löschen kann.
+ * Events, gateways and data objects carry their name **outside** the shape,
+ * edges in the middle. In the model this is not an element of its own: there
+ * is only `bo.name` and optionally `BPMNShape/BPMNEdge → label → bounds`. In
+ * `diagram-js`, on the other hand, it is a shape of its own with
+ * `labelTarget`, so that it can be grabbed, moved and deleted together with
+ * the element.
  *
- * Die Messung des Renderer-Strangs hat dazu einen harten Befund geliefert: der
- * Korpus zeigt, dass fremde Werkzeuge `BPMNLabel/bounds` unzuverlässig
- * pflegen. Daraus folgt die Regel dieser Datei — **robust lesen, sauber
- * schreiben**: fehlt die Box, wird eine berechnet; ist sie da, wird sie
- * respektiert; sobald der Benutzer die Beschriftung anfasst, wird sie
- * geschrieben.
+ * The measurement in the renderer strand produced a hard finding on this: the
+ * corpus shows that foreign tools maintain `BPMNLabel/bounds` unreliably.
+ * Hence the rule of this file — **read robustly, write cleanly**: if the box
+ * is missing, one is computed; if it is there, it is respected; as soon as
+ * the user touches the label, it is written.
  */
 
 import type { BpmnFactory } from "./BpmnFactory";
@@ -29,10 +29,10 @@ import { boOf, is, isAny, isConnectionElement, isModdleElement } from "./util";
 
 export const DEFAULT_LABEL_WIDTH = 90;
 export const DEFAULT_LABEL_HEIGHT = 20;
-/** Abstand zwischen Form und Beschriftung. */
+/** Gap between shape and label. */
 export const LABEL_GAP = 7;
 
-/** Trägt dieser Typ seine Beschriftung außerhalb der Form? */
+/** Does this type carry its label outside the shape? */
 export function hasExternalLabel(bo: ModdleElement | undefined): boolean {
   return (
     isAny(bo, [
@@ -73,8 +73,8 @@ function midOfWaypoints(waypoints: readonly Point[]): Point {
 }
 
 /**
- * Wo die Beschriftung eines Elements hingehört, wenn nichts anderes bekannt
- * ist: unter der Form, mittig; an der Kante über ihrer Mitte.
+ * Where an element's label belongs when nothing else is known: below the
+ * shape, centred; on an edge, above its midpoint.
  */
 export function defaultLabelBounds(element: BpmnElement): Bounds {
   if (isConnectionElement(element)) {
@@ -96,12 +96,11 @@ export function defaultLabelBounds(element: BpmnElement): Bounds {
 }
 
 /**
- * Die Beschriftungsbox aus der DI, sonst die berechnete.
+ * The label box from the DI, otherwise the computed one.
  *
- * Reihenfolge ist bewusst so: eine vorhandene Box eines Fremdwerkzeugs wird
- * **nie** überschrieben, nur ergänzt. Sonst verschöbe schon das Öffnen einer
- * fremden Datei jede Beschriftung und erzeugte einen Diff über das ganze
- * Diagramm.
+ * The order is deliberate: an existing box from a foreign tool is **never**
+ * overwritten, only completed. Otherwise merely opening a foreign file would
+ * move every label and produce a diff across the whole diagram.
  */
 export function externalLabelBounds(
   element: BpmnElement,
@@ -111,10 +110,10 @@ export function externalLabelBounds(
   if (stored && stored.width > 0 && stored.height > 0) return stored;
 
   const fallback = defaultLabelBounds(element);
-  // Box **ohne Maße** kommt im Korpus vor: `dc:Bounds` mit x und y, aber ohne
-  // width/height. `boundsOf` liefert dafür nichts, weil es alle vier Werte
-  // verlangt. Die Position ist trotzdem die Angabe des Autors und wird
-  // übernommen; nur die Maße werden ergänzt.
+  // A box **without dimensions** occurs in the corpus: `dc:Bounds` with x and
+  // y but without width/height. `boundsOf` returns nothing for it, because it
+  // requires all four values. The position is still the author's choice and
+  // is taken over; only the dimensions are filled in.
   const partial = di ? partialLabelPosition(di) : undefined;
   if (partial) {
     return {
@@ -127,7 +126,7 @@ export function externalLabelBounds(
   return fallback;
 }
 
-/** x/y einer `BPMNLabel`-Box, auch wenn width/height fehlen. */
+/** x/y of a `BPMNLabel` box, even if width/height are missing. */
 function partialLabelPosition(
   di: ModdleElement,
 ): { x?: number; y?: number } | undefined {
@@ -144,9 +143,8 @@ function partialLabelPosition(
 }
 
 /**
- * Schreibt die Beschriftungsbox in die DI zurück und liefert den Rückweg.
- * Wird aufgerufen, wenn der Benutzer die Beschriftung verschiebt oder das
- * Element mit ihr wandert.
+ * Writes the label box back into the DI and returns the way back.
+ * Called when the user moves the label or the element moves with it.
  */
 export function writeLabelBounds(
   factory: BpmnFactory,
@@ -172,7 +170,7 @@ export function writeLabelBounds(
   };
 }
 
-/** Entfernt die Beschriftungsbox aus der DI (Beschriftung gelöscht). */
+/** Removes the label box from the DI (label deleted). */
 export function clearLabelBounds(di: ModdleElement): () => void {
   const previous = di["label"];
   if (previous === undefined) return () => undefined;
@@ -183,17 +181,17 @@ export function clearLabelBounds(di: ModdleElement): () => void {
 }
 
 /**
- * Soll für dieses Element ein Beschriftungs-Shape existieren?
- * Nur bei nicht-leerem Text — eine leere Beschriftung ist kein Element,
- * sondern nichts. (Anders als in `bpmn-js`, wo leere Labels als unsichtbare
- * Shapes weiterleben und beim Export Geisterboxen hinterlassen.)
+ * Should a label shape exist for this element?
+ * Only for non-empty text — an empty label is not an element but nothing.
+ * (Unlike in `bpmn-js`, where empty labels live on as invisible shapes and
+ * leave ghost boxes behind on export.)
  */
 export function needsLabelShape(element: BpmnElement): boolean {
   const bo = boOf(element);
   return hasExternalLabel(bo) && labelText(bo).trim() !== "";
 }
 
-/** Die Verschiebung, die eine Beschriftung beim Bewegen ihres Ziels mitmacht. */
+/** The displacement a label follows when its target is moved. */
 export function labelDelta(
   oldBounds: Bounds | undefined,
   newBounds: Bounds | undefined,
@@ -206,17 +204,17 @@ export function labelDelta(
   };
 }
 
-/** Bounds eines DI-Eintrags — für die Delta-Rechnung beim Mitbewegen. */
+/** Bounds of a DI entry — for the delta computation when moving along. */
 export function diBounds(di: ModdleElement | undefined): Bounds | undefined {
   return di ? boundsOf(di) : undefined;
 }
 
-/** Beschriftungs-Shapes eines Elements. */
+/** Label shapes of an element. */
 export function labelsOf(element: BpmnElement): BpmnShape[] {
   return Array.isArray(element.labels) ? element.labels : [];
 }
 
-/** Der Mittelpunkt, an dem eine neue Beschriftung für eine Kante sitzt. */
+/** The midpoint at which a new label for an edge sits. */
 export function connectionLabelPosition(connection: BpmnConnection): Point {
   return midOfWaypoints(connection.waypoints);
 }

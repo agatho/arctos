@@ -28,9 +28,9 @@
   "relationshipTypes": {
     "realizes": "Realisiert",
     "serves": "Bedient",
-    "runs_on": "Laeuft auf",
+    "runs_on": "Läuft auf",
     "accesses": "Zugriff auf",
-    "flows_to": "Fliesst zu",
+    "flows_to": "Fließt zu",
     "composes": "Besteht aus",
     "depends_on": "Abhängig von",
     "deployed_on": "Deployed auf",
@@ -43,7 +43,9 @@
     "strategicImportance": "Strategische Bedeutung",
     "core": "Kern",
     "supporting": "Unterstützend",
-    "commodity": "Standard"
+    "commodity": "Standard",
+    "unnamedCapability": "Fähigkeit",
+    "unnamedSubCapability": "Teilfähigkeit"
   },
   "portfolio": {
     "title": "Anwendungsportfolio",
@@ -61,7 +63,34 @@
     "annualCost": "Jährliche Kosten",
     "userCount": "Benutzeranzahl",
     "plannedEol": "Geplantes Lebensende",
-    "approachingEol": "Nahendes Lebensende"
+    "approachingEol": "Nahendes Lebensende",
+    "loadFailed": "Die Anwendungen konnten nicht geladen werden.",
+    "quadrant": {
+      "loadFailed": "Die Quadrantendaten konnten nicht geladen werden.",
+      "empty": "Noch keine Anwendung hat sowohl einen Geschäftswert als auch einen technischen Zustand. Erfassen Sie beide auf der Detailseite der Anwendung.",
+      "hint": "Zeilen: Geschäftswert, Spalten: technischer Zustand (1 niedrig bis 5 hoch). Ab 3 gilt ein Wert als hoch.",
+      "caption": "Anwendungen nach Geschäftswert und technischem Zustand",
+      "conditionScore": "Zustand {score}",
+      "valueScore": "Wert {score}",
+      "legend": "TIME-Quadranten",
+      "meaning": {
+        "invest": "hoher Wert, guter Zustand",
+        "migrate": "hoher Wert, schlechter Zustand",
+        "tolerate": "geringer Wert, guter Zustand",
+        "eliminate": "geringer Wert, schlechter Zustand"
+      },
+      "unscored": "{count, plural, one {# Anwendung wird} other {# Anwendungen werden}} nicht angezeigt, weil eine Bewertung fehlt.",
+      "corner": "Geschäftswert ↓ / technischer Zustand →"
+    },
+    "timeline": {
+      "loadFailed": "Die Lebenszyklusdaten konnten nicht geladen werden.",
+      "empty": "Noch keine Anwendung hat Portfoliodaten.",
+      "range": "Zeitachse von {from} bis {to}",
+      "introduction": "Einführung (geplante Einführung bis Produktivsetzung)",
+      "operation": "Betrieb (Produktivsetzung bis geplantes Lebensende)",
+      "application": "Anwendung",
+      "bars": "Zeitachse"
+    }
   },
   "diagram": {
     "title": "Architekturdiagramm",
@@ -69,7 +98,9 @@
     "exportSvg": "Als SVG exportieren",
     "exportPng": "Als PNG exportieren",
     "autoLayout": "Automatisches Layout",
-    "resetZoom": "Zoom zurücksetzen"
+    "resetZoom": "Zoom zurücksetzen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern"
   },
   "spof": {
     "title": "Single Points of Failure",
@@ -82,7 +113,7 @@
   "rules": {
     "title": "Architekturregeln",
     "createRule": "Regel erstellen",
-    "violations": "Verstoesse",
+    "violations": "Verstöße",
     "acknowledge": "Bestätigen",
     "resolve": "Beheben",
     "falsePositive": "Falsch-positiv"
@@ -92,45 +123,230 @@
     "archimateImport": "ArchiMate-Import",
     "archimateExport": "ArchiMate-Export",
     "csvImport": "CSV-Import",
-    "preview": "Vorschau"
+    "preview": "Vorschau",
+    "archimateHint": "Eine ArchiMate-Open-Exchange-Datei (etwa aus Archi exportiert). Elemente, die ein früherer Import oder Export schon gebracht hat, werden wiederverwendet, vorhandene Beziehungen nicht verdoppelt.",
+    "run": "Importieren",
+    "failed": "Die Datei konnte nicht importiert werden.",
+    "previewOf": "Vorschau für {file}",
+    "doneOf": "{file} importiert",
+    "elements": "Elemente: {created} neu, {reused} bereits vorhanden",
+    "relationshipsRead": "Gelesene Beziehungen: {count}",
+    "relationships": "Beziehungen: {created} neu, {existing} bereits vorhanden",
+    "skipped": "Nicht importiert: Elementtypen ohne Gegenstück {types}; {relationships} Beziehungen",
+    "exportHint": "Alle Elemente und Beziehungen der Organisation als ArchiMate-Open-Exchange-Datei.",
+    "download": "Herunterladen",
+    "csv": {
+      "title": "CSV-Import: Anwendungsportfolio",
+      "hint": "Eine Zeile je Anwendung. Vorhandene Anwendungen (gleicher Name) werden aktualisiert, neue angelegt. Spalten auf Deutsch oder Englisch; Werte als Schlüssel oder Bezeichnung; Trennzeichen Komma oder Semikolon.",
+      "choose": "CSV-Datei wählen…",
+      "check": "Prüfen",
+      "import": "Importieren",
+      "template": "Vorlage herunterladen",
+      "preview": "{create} neu anzulegen, {update} zu aktualisieren.",
+      "imported": "Importiert: {create} angelegt, {update} aktualisiert.",
+      "ignored": "Ignorierte Spalten: {columns}",
+      "rowError": "Zeile {row}: {message}",
+      "moreErrors": "… und {count} weitere",
+      "failed": "Der Import ist fehlgeschlagen.",
+      "rowProblems": {
+        "no_name_column": "Die Datei hat keine Spalte „Name“.",
+        "unknown_value": "{column}: unbekannter Wert „{value}“",
+        "not_an_amount": "{column}: „{value}“ ist kein Betrag",
+        "integer_range": "{column}: erwartet wird eine ganze Zahl von {min} bis {max}, nicht „{value}“",
+        "not_a_date": "{column}: „{value}“ ist kein Datum (JJJJ-MM-TT oder TT.MM.JJJJ)",
+        "too_long": "{column}: länger als {max} Zeichen",
+        "name_empty": "Der Name ist leer.",
+        "duplicate_name": "„{name}“ steht bereits in Zeile {firstRow}.",
+        "other": "Die Zeile ist ungültig."
+      }
+    }
   },
   "dataFlows": {
-    "title": "Datenfluesse",
+    "title": "Datenflüsse",
     "createFlow": "Datenfluss erstellen",
     "personalData": "Personenbezogene Daten",
     "crossBorder": "Grenzüberschreitend",
     "gdprReport": "DSGVO-Bericht",
     "legalBasis": "Rechtsgrundlage",
-    "safeguard": "Schutznahmnahme",
-    "encryption": "Verschlüsselung"
+    "safeguard": "Schutzmaßnahme",
+    "encryption": "Verschlüsselung",
+    "noSafeguard": "Keine Schutzmaßnahme",
+    "total": "Gesamt",
+    "missingSafeguards": "Fehlende Schutzmaßnahmen",
+    "filterAll": "Alle"
   },
   "techRadar": {
     "title": "Technologie-Radar",
-    "addTechnology": "Technologie hinzufuegen",
+    "addTechnology": "Technologie hinzufügen",
     "adopt": "Übernehmen",
     "trial": "Testen",
     "assess": "Bewerten",
     "hold": "Halten",
-    "holdWarning": "Technologien im HOLD-Ring mit aktiven Anwendungen"
+    "holdWarning": "Technologien im HOLD-Ring mit aktiven Anwendungen",
+    "technologyCount": "{count, plural, one {# Technologie} other {# Technologien}}",
+    "appCount": "{count, plural, one {# Anwendung} other {# Anwendungen}}"
   },
   "changeRequests": {
-    "title": "Änderungsantraege",
+    "title": "Änderungsanträge",
     "createRequest": "Antrag erstellen",
     "submit": "Einreichen",
     "vote": "Abstimmen",
     "approve": "Genehmigen",
     "reject": "Ablehnen",
     "defer": "Zurückstellen",
-    "impact": "Auswirkungsanalyse"
+    "impact": "Auswirkungsanalyse",
+    "affectedElements": "{count, plural, one {# betroffenes Element} other {# betroffene Elemente}}",
+    "detail": {
+      "back": "Zurück zu den Änderungsanträgen",
+      "loadFailed": "Der Änderungsantrag konnte nicht geladen werden.",
+      "notFound": "Dieser Änderungsantrag existiert nicht oder ist für Sie nicht sichtbar.",
+      "changeType": "Änderungsart",
+      "affectedElements": "Betroffene Elemente",
+      "costEstimate": "Kostenschätzung",
+      "deadline": "Umsetzungsfrist",
+      "submittedAt": "Eingereicht am",
+      "reviewedAt": "Entschieden am",
+      "description": "Beschreibung",
+      "justification": "Begründung",
+      "decisionRationale": "Entscheidungsbegründung",
+      "conditions": "Auflagen",
+      "submitHint": "Mit dem Einreichen geht der Antrag zur Prüfung und Abstimmung an das Architekturgremium.",
+      "submitFailed": "Der Änderungsantrag konnte nicht eingereicht werden.",
+      "choose": "Bitte wählen",
+      "voteLabel": "Ihre Stimme",
+      "voteComment": "Kommentar (optional)",
+      "castVote": "Stimme abgeben",
+      "voteRecorded": "Ihre Stimme wurde erfasst.",
+      "voteFailed": "Die Stimme konnte nicht erfasst werden.",
+      "voteValues": {
+        "approve": "Zustimmen",
+        "reject": "Ablehnen",
+        "defer": "Zurückstellen",
+        "abstain": "Enthalten"
+      },
+      "decisionTitle": "Entscheidung",
+      "decisionLabel": "Ergebnis",
+      "rationale": "Begründung der Entscheidung",
+      "conditionsInput": "Auflagen (optional)",
+      "recordDecision": "Entscheidung erfassen",
+      "decideFailed": "Die Entscheidung konnte nicht erfasst werden.",
+      "decisionValues": {
+        "approved": "Genehmigt",
+        "rejected": "Abgelehnt",
+        "deferred": "Zurückgestellt"
+      },
+      "votesTitle": "Stimmen",
+      "noVotes": "Es wurden noch keine Stimmen abgegeben.",
+      "unknownVoter": "Unbekannter Benutzer"
+    },
+    "loadFailed": "Die Änderungsanträge konnten nicht geladen werden.",
+    "empty": "Noch keine Änderungsanträge vorhanden.",
+    "createForm": {
+      "title": "Neuer Änderungsantrag",
+      "titleField": "Titel",
+      "risk": "Risikoeinschätzung",
+      "elementsLoading": "Architekturelemente werden geladen…",
+      "elementsLoadFailed": "Die Architekturelemente konnten nicht geladen werden.",
+      "noElements": "Noch keine Architekturelemente erfasst.",
+      "cancel": "Abbrechen",
+      "submit": "Antrag anlegen",
+      "createFailed": "Der Änderungsantrag konnte nicht angelegt werden."
+    }
   },
   "health": {
     "title": "Architektur-Gesundheit",
     "overallScore": "Gesamtbewertung",
     "portfolioAge": "Portfolioalter",
-    "techCurrency": "Technologieaktualitaet",
+    "techCurrency": "Technologieaktualität",
     "integrationComplexity": "Integrationskomplexität",
     "ruleCompliance": "Regelkonformität",
     "dataFlowCompliance": "Datenfluss-Konformität",
-    "technicalDebt": "Technische Schulden"
+    "technicalDebt": "Technische Schulden",
+    "spofScore": "Single Points of Failure",
+    "loadFailed": "Der Architektur-Gesundheitswert konnte nicht geladen werden.",
+    "noData": "Noch nichts gemessen: zuerst Anwendungen, Technologien oder Datenflüsse erfassen.",
+    "coverage": "Deckt {weight} % des Modells ab; Faktoren ohne Daten bleiben außen vor.",
+    "notMeasured": "Nicht gemessen",
+    "trend": "Verlauf über 12 Monate"
+  },
+  "values": {
+    "licenseType": {
+      "saas": "SaaS",
+      "on_premise": "On-Premises",
+      "hybrid": "Hybrid",
+      "open_source": "Open Source"
+    },
+    "lifecycleStatus": {
+      "planned": "Geplant",
+      "active": "Aktiv",
+      "phase_in": "Einführung",
+      "phase_out": "Auslaufend",
+      "end_of_life": "Lebensende erreicht",
+      "retired": "Außer Betrieb"
+    },
+    "changeType": {
+      "add_element": "Element hinzufügen",
+      "remove_element": "Element entfernen",
+      "modify_element": "Element ändern",
+      "add_relationship": "Beziehung hinzufügen",
+      "migration": "Migration"
+    },
+    "transferMechanism": {
+      "api": "API",
+      "file_transfer": "Dateiübertragung",
+      "message_queue": "Nachrichtenwarteschlange",
+      "database_replication": "Datenbankreplikation",
+      "manual": "Manuell"
+    },
+    "encryption": {
+      "tls": "TLS",
+      "vpn": "VPN",
+      "aes256": "AES-256",
+      "none": "Unverschlüsselt"
+    }
+  },
+  "applicationDetail": {
+    "back": "Zurück zum Anwendungsportfolio",
+    "loadFailed": "Die Anwendung konnte nicht geladen werden.",
+    "notFound": "Diese Anwendung existiert nicht oder ist für Sie nicht sichtbar.",
+    "general": "Allgemein",
+    "name": "Bezeichnung",
+    "description": "Beschreibung",
+    "department": "Abteilung",
+    "criticality": "Kritikalität",
+    "criticalityValues": {
+      "critical": "Kritisch",
+      "important": "Wichtig",
+      "normal": "Mittel",
+      "low": "Gering"
+    },
+    "portfolio": "Portfoliodaten",
+    "portfolioLoadFailed": "Die Portfoliodaten konnten nicht geladen werden.",
+    "noPortfolio": "Noch keine Portfoliodaten erfasst.",
+    "vendorName": "Hersteller",
+    "version": "Versionsstand",
+    "licenseType": "Lizenzmodell",
+    "lifecycleStatus": "Lebenszyklusstatus",
+    "dataClassification": "Datenklassifizierung",
+    "classificationValues": {
+      "public": "Öffentlich",
+      "internal": "Intern",
+      "confidential": "Vertraulich",
+      "restricted": "Streng vertraulich"
+    },
+    "plannedIntroduction": "Geplante Einführung",
+    "goLiveDate": "Produktivsetzung",
+    "costCenter": "Kostenstelle",
+    "relationships": "Beziehungen",
+    "noRelationships": "Keine Beziehungen erfasst.",
+    "namesLoadFailed": "Die Namen der verbundenen Elemente konnten nicht geladen werden.",
+    "unknownElement": "Unbekanntes Element",
+    "outgoing": "Ausgehend",
+    "incoming": "Eingehend",
+    "none": "Nicht angegeben",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "saveFailed": "Die Änderungen konnten nicht gespeichert werden."
   }
 }

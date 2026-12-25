@@ -6,26 +6,26 @@ import { TENANT_TABLE_RLS_EXCEPTIONS } from "../../src/rls-audit";
  * Log-table RLS guard.
  *
  * ---------------------------------------------------------------------------
- * [ARCTOS-FULL-2026-08-31 / WP2 · S01-06, S01-16] Dieser Test hat sich
- * umgedreht.
+ * [ARCTOS-FULL-2026-08-31 / WP2 · S01-06, S01-16] This test has been
+ * reversed.
  * ---------------------------------------------------------------------------
- * Er prüfte bis zur Remediation, dass `audit_log`, `access_log` und
- * `audit_anchor` KEINE RLS tragen — er zementierte damit den Befund S01-06 als
- * Sollzustand und wäre fehlgeschlagen, sobald jemand die Mandantentrennung
- * dieser Tabellen wiederherstellt.
+ * Until the remediation it checked that `audit_log`, `access_log` and
+ * `audit_anchor` carry NO RLS — it thereby cemented finding S01-06 as the
+ * target state and would have failed as soon as someone restored the tenant
+ * separation of these tables.
  *
- * Die Ausnahme aus `0379_logtables_rls_exception.sql` ruhte auf zwei
- * Begründungen. Die erste (org-loses INSERT beim Login) trägt und ist in
- * `0396_rls_log_tables.sql` durch eine permissive INSERT-Policy gelöst — die
- * Form, die `0381` für `notification`/`data_export_log` bereits vorgemacht
- * hat. Die zweite (Lesen über die Org-Hierarchie via `includeDescendants`)
- * trug nicht: unter RLS zeigte die rekursive CTE auf `organization` immer nur
- * die eigene Org, die Funktion existierte im abgesicherten Betrieb also gar
- * nicht (S01-26). `app_current_org_scope()` löst sie jetzt sauber.
+ * The exception from `0379_logtables_rls_exception.sql` rested on two
+ * justifications. The first (org-less INSERT at login) holds and is solved
+ * in `0396_rls_log_tables.sql` by a permissive INSERT policy — the shape that
+ * `0381` had already demonstrated for `notification`/`data_export_log`. The
+ * second (reading across the org hierarchy via `includeDescendants`) did not
+ * hold: under RLS the recursive CTE on `organization` only ever showed the
+ * own org, so in secured operation the feature did not exist at all
+ * (S01-26). `app_current_org_scope()` now solves it cleanly.
  *
- * Der Test prüft ab jetzt das Gegenteil: die Ausnahmeliste ist leer, die drei
- * Tabellen tragen RLS + FORCE + Policies, und der org-lose Login-INSERT
- * funktioniert weiterhin.
+ * From now on the test checks the opposite: the exception list is empty, the
+ * three tables carry RLS + FORCE + policies, and the org-less login INSERT
+ * still works.
  */
 
 const adminDb = createTestDb();

@@ -1,33 +1,33 @@
-Kreditantrag — Datenschutz
+Loan application — data protection
 
-Sicht: Datenschutz — Wo entstehen personenbezogene Daten, wohin fließen sie, wann werden sie gelöscht?
-Stand der GRC-Daten: 2026-03-01T09:00:00.000Z
-Kante Flow_B2: Vertrauensgrenze: Übergang von Sachbearbeitung nach ScoreWorks Inc. (Drittland, US). Es werden besondere Kategorien personenbezogener Daten übertragen. Keine Übermittlungsgarantie hinterlegt.
-Kante MessageFlow_1: Vertrauensgrenze: Übergang von Kunde nach Sachbearbeitung (externe Stelle). Es werden personenbezogene Daten übertragen.
-Kante MessageFlow_2: Vertrauensgrenze: Übergang von ScoreWorks Inc. nach Kunde (externe Stelle, US). Es werden besondere Kategorien personenbezogener Daten übertragen. Keine Übermittlungsgarantie hinterlegt.
+View: Data protection — Where is personal data created, where does it flow, when is it deleted?
+GRC data as of: 2026-03-01T09:00:00.000Z
+Edge Flow_B2: Trust boundary: transition from Sachbearbeitung to ScoreWorks Inc. (third country, US). Special categories of personal data are transferred. No transfer safeguard recorded.
+Edge MessageFlow_1: Trust boundary: transition from Kunde to Sachbearbeitung (external party). Personal data is transferred.
+Edge MessageFlow_2: Trust boundary: transition from ScoreWorks Inc. to Kunde (external party, US). Special categories of personal data are transferred. No transfer safeguard recorded.
 
-Der Prozess hat 2 Startereignisse: „Antrag eingegangen“, „Startereignis Start_Kunde“. Schritt 1: „Antrag eingegangen“ (Sachbearbeitung) führt zu „Antrag pruefen“. Schritt 2: „Antrag pruefen“ (Sachbearbeitung) führt zu „Entscheiden“. Schritt 3: „Entscheiden“ (Genehmigung) verzweigt in 2 Pfade: nach „Bearbeitet“, bei „Bescheid“ nach „Bescheid empfangen“. Schritt 4: „Bearbeitet“ (Genehmigung) endet hier. Schritt 5: „Bescheid empfangen“ (Kunde) führt zu „Endereignis End_Kunde“. Schritt 6: „Endereignis End_Kunde“ (Kunde) endet hier. Schritt 7: „Startereignis Start_Kunde“ (Kunde) führt zu „Antrag stellen“. Schritt 8: „Antrag stellen“ (Kunde) verzweigt in 2 Pfade: nach „Bescheid empfangen“, bei „Antrag“ nach „Antrag pruefen“. 5 Elemente tragen GRC-Hinweise in der Sicht „Datenschutz".
+The process has 2 start events: "Antrag eingegangen", "start event Start_Kunde". Step 1: "Antrag eingegangen" (Sachbearbeitung) leads to "Antrag pruefen". Step 2: "Antrag pruefen" (Sachbearbeitung) leads to "Entscheiden". Step 3: "Entscheiden" (Genehmigung) branches into 2 paths: to "Bearbeitet", on "Bescheid" to "Bescheid empfangen". Step 4: "Bearbeitet" (Genehmigung) ends here. Step 5: "Bescheid empfangen" (Kunde) leads to "end event End_Kunde". Step 6: "end event End_Kunde" (Kunde) ends here. Step 7: "start event Start_Kunde" (Kunde) leads to "Antrag stellen". Step 8: "Antrag stellen" (Kunde) branches into 2 paths: to "Bescheid empfangen", on "Antrag" to "Antrag pruefen". 5 elements carry GRC notes in the view “Data protection”.
 
-1. Antrag eingegangen (Startereignis)
-2. Antrag pruefen (Aufgabe)
-    Personenbezug: Verarbeitet personenbezogene Daten: Antragsdaten, Bonitätsdaten. Zweck: Prüfung der Kreditwürdigkeit. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertragsanbahnung).
-    Aufbewahrung: Aufbewahrung 120 Monate (§ 147 AO).
-    Kommentare: Kommentare: 1 offen von 2.
-3. Entscheiden (Benutzeraufgabe)
-    Personenbezug: Verarbeitet personenbezogene Daten einschließlich besonderer Kategorien: Bonitätsdaten, Gesundheitsdaten (Restschuldversicherung) (besondere Kategorie). Zweck: Kreditentscheidung einschließlich Scoring. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO): Gesundheitsdaten (Restschuldversicherung).
-    Datenschutz-Folgenabschätzung: Datenschutz-Folgenabschätzung erforderlich, aber keine verknüpft — Compliance-Befund.
-    Aufbewahrung: Aufbewahrung 6 Monate (Löschkonzept Ziffer 4.2), kürzer als 12 Monate — Löschung ist zeitnah zu steuern, besondere Kategorien betroffen.
-    Weitere Hinweise: Aufbewahrung 6 Monate (Löschkonzept Ziffer 4.2), kürzer als 12 Monate — Löschung ist zeitnah zu steuern, besondere Kategorien betroffen.
-4. Bearbeitet (Endereignis)
-5. Bescheid empfangen (Empfangsaufgabe)
-6. End_Kunde (Endereignis)
-7. Start_Kunde (Startereignis)
-8. Antrag stellen (Sendeaufgabe)
-    Personenbezug: Verarbeitet personenbezogene Daten: Antragsdaten. Zweck: Antragstellung.
-    Aufbewahrung: Aufbewahrung 24 Monate.
-9. Bank (Pool)
-10. Sachbearbeitung (Lane)
-    Lane-Träger: Rolle Sachbearbeitung, Organisationseinheit Kreditbearbeitung Inland, Qualifikationsquote 92 %, offen: Buchhaltung — 5 von 8 ohne Pflichtschulung; Sachbearbeitung — 2 von 25 ohne Pflichtschulung. Qualifikationsquote 92 % der Rollenmitglieder. Offen: Buchhaltung — 5 von 8 ohne Pflichtschulung; Sachbearbeitung — 2 von 25 ohne Pflichtschulung.
-11. Genehmigung (Lane)
-    Lane-Träger: Rolle Kreditentscheidung, Dienstleister ScoreWorks Inc. (Risikoklasse hoch), Sitz im Drittland US, Qualifikationsquote 61 %. Qualifikationsquote 61 % der Rollenmitglieder.
-12. Kunde (Pool)
+1. Antrag eingegangen (start event)
+2. Antrag pruefen (task)
+    Personal data: Processes personal data: Antragsdaten, Bonitätsdaten. Purpose: Prüfung der Kreditwürdigkeit. Legal basis: Art. 6 Abs. 1 lit. b DSGVO (Vertragsanbahnung).
+    Retention: Retention 120 months (§ 147 AO).
+    Comments: Comments: 1 open of 2.
+3. Entscheiden (user task)
+    Personal data: Processes personal data including special categories: Bonitätsdaten, Gesundheitsdaten (Restschuldversicherung) (special category). Purpose: Kreditentscheidung einschließlich Scoring. Legal basis: Art. 6 Abs. 1 lit. b DSGVO. Special categories of personal data (Art. 9 GDPR): Gesundheitsdaten (Restschuldversicherung).
+    Data protection impact assessment: Data protection impact assessment required, but none linked — compliance finding.
+    Retention: Retention 6 months (Löschkonzept Ziffer 4.2), shorter than 12 months — deletion must be managed promptly, special categories affected.
+    More notes: Retention 6 months (Löschkonzept Ziffer 4.2), shorter than 12 months — deletion must be managed promptly, special categories affected.
+4. Bearbeitet (end event)
+5. Bescheid empfangen (receive task)
+6. End_Kunde (end event)
+7. Start_Kunde (start event)
+8. Antrag stellen (send task)
+    Personal data: Processes personal data: Antragsdaten. Purpose: Antragstellung.
+    Retention: Retention 24 months.
+9. Bank (pool)
+10. Sachbearbeitung (lane)
+    Lane owner: Role Sachbearbeitung, Organisational unit Kreditbearbeitung Inland, Qualification ratio 92%, open: Buchhaltung — 5 of 8 without mandatory training; Sachbearbeitung — 2 of 25 without mandatory training. Qualification ratio 92% of the role members. Open: Buchhaltung — 5 of 8 without mandatory training; Sachbearbeitung — 2 of 25 without mandatory training.
+11. Genehmigung (lane)
+    Lane owner: Role Kreditentscheidung, Service provider ScoreWorks Inc. (risk class hoch), Based in third country US, Qualification ratio 61%. Qualification ratio 61% of the role members.
+12. Kunde (pool)

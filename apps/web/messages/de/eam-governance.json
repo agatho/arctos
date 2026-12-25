@@ -91,5 +91,18 @@
     "active": "Aktiv",
     "phaseOut": "Auslaufen",
     "retired": "Außer Betrieb"
+  },
+  "page": {
+    "subtitle": "Architekturelemente nach Governance-Status. Ausgewählte einreichen, prüfen, archivieren oder zurückgeben; wer ein Element eingereicht hat, kann es nicht prüfen, eine Ablehnung braucht eine Begründung.",
+    "filter": "Status",
+    "allStatuses": "Alle Status",
+    "justification": "Begründung (Pflicht bei Ablehnung)",
+    "failed": "Die Aktion konnte nicht ausgeführt werden.",
+    "result": "{done} geändert, {refused} abgewiesen",
+    "loadFailed": "Die Elemente konnten nicht geladen werden.",
+    "empty": "Keine Elemente in diesem Status.",
+    "name": "Name",
+    "type": "Typ",
+    "statusLabel": "Status"
   }
 }

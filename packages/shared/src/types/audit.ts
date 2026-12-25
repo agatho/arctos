@@ -10,9 +10,9 @@ export type AuditStatus =
   | "completed"
   | "cancelled";
 export type AuditPlanStatus = "draft" | "approved" | "active" | "completed";
-// ISO 19011 § 3.4 / ISO/IEC 17021-1 § 9.4.8 — siehe Migration 0290.
-// "nonconforming" ist [DEPRECATED] und nach Minor NC gemappt — neue Inserts
-// sollen minor_nonconformity oder major_nonconformity nutzen.
+// ISO 19011 § 3.4 / ISO/IEC 17021-1 § 9.4.8 — see migration 0290.
+// "nonconforming" is [DEPRECATED] and mapped to minor NC — new inserts should
+// use minor_nonconformity or major_nonconformity.
 export type ChecklistResult =
   | "positive"
   | "conforming"
@@ -34,8 +34,8 @@ export type AuditMethod =
 
 export type AuditRiskRating = "low" | "medium" | "high" | "critical";
 
-// ISO 19011 § 6.4.5/6.4.7 — typisierter Audit-Nachweis. Pro Bewertung können
-// mehrere Entries angelegt werden, jeder mit method-spezifischen Details.
+// ISO 19011 § 6.4.5/6.4.7 — typed audit evidence. Several entries can be
+// created per evaluation, each with method-specific details.
 export interface MethodEntryBase {
   id: string;
   /** YYYY-MM-DD */
@@ -192,6 +192,8 @@ export interface AuditChecklist {
   auditId: string;
   name: string;
   sourceType?: string;
+  /** [OP-498] Catalog the checklist was imported from */
+  sourceCatalogId?: string | null;
   totalItems?: number;
   completedItems?: number;
   createdAt: string;
@@ -203,14 +205,16 @@ export interface AuditChecklistItem {
   orgId: string;
   checklistId: string;
   controlId?: string;
+  /** [OP-498] Catalog entry an imported item stands for */
+  catalogEntryId?: string | null;
   question: string;
   expectedEvidence?: string;
   result?: ChecklistResult;
   notes?: string;
   evidenceIds?: string[];
-  // ISO 19011 § 6.4.5/6.4.7 — prüfungssicheres Arbeitspapier
+  // ISO 19011 § 6.4.5/6.4.7 — audit-proof working paper
   criterionReference?: string | null;
-  /** ISO 19011 § 6.4.5/6.4.7: typisierte Nachweis-Einträge */
+  /** ISO 19011 § 6.4.5/6.4.7: typed evidence entries */
   methodEntries?: MethodEntry[] | null;
   riskRating?: AuditRiskRating | null;
   correctiveActionSuggestion?: string | null;

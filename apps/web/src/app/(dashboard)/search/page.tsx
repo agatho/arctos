@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useEnumLabel } from "@/lib/enum-label";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -75,6 +77,7 @@ function entityPath(type: string, id: string): string {
 export default function SearchPage() {
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <SearchPageInner />
     </ModuleGate>
   );
@@ -82,6 +85,7 @@ export default function SearchPage() {
 
 function SearchPageInner() {
   const t = useTranslations("documents");
+  const label = useEnumLabel();
 
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<string>("all");
@@ -110,19 +114,19 @@ function SearchPageInner() {
       .catch(() => {});
   }, []);
 
-  // [Welle 7a · OP-080] PRODUKTDEFEKT: `tagFilter` wurde hier an zwei
-  // Stellen gelesen — im Wachtposten und beim Bauen der Abfrage —, stand aber
-  // nicht in der Abhaengigkeitsliste. `useCallback` gibt bei unveraendertem
-  // `[query, scope]` die ALTE Funktion zurueck, also die mit dem Stand von
-  // `tagFilter` aus dem Augenblick, in dem zuletzt getippt oder der
-  // Suchbereich gewechselt wurde. Zwei sichtbare Folgen:
+  // [Wave 7a · OP-080] PRODUCT DEFECT: `tagFilter` was read here in two
+  // places — in the sentinel and when building the query — but was not in
+  // the dependency list. With an unchanged `[query, scope]`, `useCallback`
+  // returns the OLD function, i.e. the one with the value of `tagFilter`
+  // from the moment the user last typed or switched the search scope. Two
+  // visible consequences:
   //
-  //   * Leere Suchzeile, Schlagwort gewaehlt, „Suchen" gedrueckt: im alten
-  //     Abschluss ist `tagFilter` noch leer, der Wachtposten greift, und die
-  //     Schaltflaeche tut GAR NICHTS.
-  //   * Suchbegriff getippt, DANACH ein Schlagwort gesetzt: die Anfrage geht
-  //     ohne `tags`-Parameter hinaus — die Ergebnisse ignorieren den Filter,
-  //     den der Nutzer auf dem Bildschirm gesetzt sieht.
+  //   * Empty search field, tag selected, "Search" pressed: in the old
+  //     closure `tagFilter` is still empty, the sentinel kicks in, and the
+  //     button does NOTHING AT ALL.
+  //   * Search term typed, THEN a tag set: the request goes out without
+  //     the `tags` parameter — the results ignore the filter the user sees
+  //     set on the screen.
   const handleSearch = useCallback(async () => {
     if (!query.trim() && tagFilter.length === 0) return;
     setLoading(true);
@@ -205,7 +209,7 @@ function SearchPageInner() {
       {/* Tag Filter */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-gray-500 flex items-center gap-1">
-          <Tag size={12} /> Tags:
+          <Tag size={12} /> {t("search.tagsLabel")}
         </span>
         {tagFilter.map((tag) => (
           <Badge
@@ -229,7 +233,7 @@ function SearchPageInner() {
             onClick={() => setShowTagPicker(!showTagPicker)}
             className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1"
           >
-            + Tag hinzufügen
+            {t("search.addTag")}
           </button>
           {showTagPicker && (
             <div className="absolute z-50 mt-1 w-48 rounded-md border border-gray-200 bg-white shadow-lg max-h-48 overflow-y-auto">
@@ -307,7 +311,7 @@ function SearchPageInner() {
                         variant="outline"
                         className="text-[10px] shrink-0 ml-2"
                       >
-                        {item.status}
+                        {label("status", item.status)}
                       </Badge>
                     )}
                   </Link>

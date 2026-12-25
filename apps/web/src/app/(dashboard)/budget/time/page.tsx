@@ -4,7 +4,10 @@ import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/lib/format-date";
 import { useTranslations } from "next-intl";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   Loader2,
   RefreshCcw,
@@ -13,6 +16,8 @@ import {
   CalendarDays,
   List,
   Clock,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -44,18 +49,28 @@ const AREA_COLORS: Record<GrcArea, string> = {
 };
 
 interface DeptAnalysisRow {
-  department: string;
+  // [OP-471] null: hours of users without a department.
+  department: string | null;
   areas: Record<GrcArea, number>;
   totalHours: number;
   calculatedCost: number;
 }
 
 export default function TimeTrackingPage() {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Feste `de-DE`-Formatierung in einer
-  // uebersetzten Seite — `lib/format-date.ts` (FE-HIGH-2) gibt es genau
-  // dafuer und war hier nicht angeschlossen.
-  const { locale: numberLocale } = useDateFormat();
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Fixed `de-DE` formatting in a
+  // translated page — `lib/format-date.ts` (FE-HIGH-2) exists exactly
+  // for that and was not wired up here.
+  const {
+    locale: numberLocale,
+    formatDay: fmtDay,
+    formatNumber,
+  } = useDateFormat();
+  // [OP-477] Hours and days in the reader's locale (2,5 h / 27.10.2026),
+  // not as `toFixed` and ISO strings.
+  const fmtHours = (n: number) =>
+    formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const t = useTranslations("budget");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [view, setView] = useState<"calendar" | "list">("list");
   const [showCreate, setShowCreate] = useState(false);
@@ -65,14 +80,32 @@ export default function TimeTrackingPage() {
   const [newHours, setNewHours] = useState("1");
   const [newArea, setNewArea] = useState<GrcArea>("general");
   const [newDescription, setNewDescription] = useState("");
+  // [OP-477] The form also corrects an entry: `editingId` set means PATCH.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<string | null>(null);
+  const { data: session } = useSession();
+  const currentOrgId =
+    session?.user?.currentOrgId ?? session?.user?.roles?.[0]?.orgId;
+  // Same rule as budget/time/[id]: own entries, or every entry for the
+  // budget owners. Auditors see all entries but change none.
+  const editsAll =
+    session?.user?.roles?.some(
+      (r) =>
+        r.orgId === currentOrgId &&
+        (r.role === "admin" || r.role === "risk_manager"),
+    ) ?? false;
+  const canChange = (entry: GrcTimeEntry) =>
+    editsAll || entry.userId === session?.user?.id;
   const [creating, setCreating] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Zeiteintraege und
-  // Abteilungsanalyse liefen immer zusammen und werden zusammen gelesen,
-  // daher eine Abfrage mit einem Ergebnisobjekt. Eine nicht-ok-Antwort
-  // liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Time entries and
+  // department analysis always ran together and are read together,
+  // hence one query with one result object. A non-ok response
+  // yields an empty list as before.
   const {
     data: timeData,
     isPending: loading,
@@ -82,7 +115,9 @@ export default function TimeTrackingPage() {
     queryKey: ["budget", "time"],
     queryFn: async () => {
       const [eRes, dRes] = await Promise.all([
-        fetch("/api/v1/budget/time"),
+        // [OP-471] The list's default page is 20 entries; the totals above
+        // are summed over what is listed.
+        fetch("/api/v1/budget/time?limit=100"),
         fetch("/api/v1/budget/time/department-analysis"),
       ]);
       let entries: GrcTimeEntry[] = [];
@@ -105,27 +140,79 @@ export default function TimeTrackingPage() {
     await refetch();
   }, [refetch]);
 
-  const handleCreate = async () => {
+  /** [OP-506] A failed write in the reader's language, else the page text. */
+  const failure = async (res: Response, fallback: string) =>
+    apiErrorMessage(await apiErrorFromResponse(res), fallback);
+
+  const resetForm = () => {
+    setShowCreate(false);
+    setEditingId(null);
+    setFormError(null);
+    setNewDate(new Date().toISOString().slice(0, 10));
+    setNewHours("1");
+    setNewArea("general");
+    setNewDescription("");
+  };
+
+  const startEdit = (entry: GrcTimeEntry) => {
+    setEditingId(entry.id);
+    setFormError(null);
+    setRowError(null);
+    setNewDate(entry.date);
+    setNewHours(String(Number(entry.hours)));
+    setNewArea(entry.grcArea);
+    setNewDescription(entry.description ?? "");
+    setShowCreate(true);
+  };
+
+  const handleSave = async () => {
     setCreating(true);
+    setFormError(null);
     try {
-      const res = await fetch("/api/v1/budget/time", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          date: newDate,
-          hours: newHours,
-          grcArea: newArea,
-          description: newDescription || undefined,
-        }),
-      });
-      if (res.ok) {
-        setShowCreate(false);
-        setNewDescription("");
-        await fetchEntries();
+      const res = editingId
+        ? await fetch(`/api/v1/budget/time/${editingId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              date: newDate,
+              hours: newHours,
+              grcArea: newArea,
+              description: newDescription || null,
+            }),
+          })
+        : await fetch("/api/v1/budget/time", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              date: newDate,
+              hours: newHours,
+              grcArea: newArea,
+              description: newDescription || undefined,
+            }),
+          });
+      if (!res.ok) {
+        setFormError(await failure(res, t("time.saveFailed")));
+        return;
       }
+      resetForm();
+      await fetchEntries();
     } finally {
       setCreating(false);
     }
+  };
+
+  const handleDelete = async (id: string) => {
+    setRowError(null);
+    const res = await fetch(`/api/v1/budget/time/${id}`, {
+      method: "DELETE",
+    });
+    setConfirmDeleteId(null);
+    if (!res.ok) {
+      setRowError(await failure(res, t("time.deleteFailed")));
+      return;
+    }
+    if (editingId === id) resetForm();
+    await fetchEntries();
   };
 
   const totalHours = entries.reduce((sum, e) => sum + Number(e.hours || 0), 0);
@@ -196,7 +283,10 @@ export default function TimeTrackingPage() {
               className={isFetching ? "animate-spin" : ""}
             />
           </Button>
-          <Button size="sm" onClick={() => setShowCreate(!showCreate)}>
+          <Button
+            size="sm"
+            onClick={() => (showCreate ? resetForm() : setShowCreate(true))}
+          >
             <Plus size={14} className="mr-1" />
             {t("time.recordTime")}
           </Button>
@@ -213,37 +303,47 @@ export default function TimeTrackingPage() {
             </span>
           </div>
           <p className="text-2xl font-bold text-gray-900">
-            {totalHours.toFixed(1)}
+            {fmtHours(totalHours)}h
           </p>
         </div>
-        {GRC_AREAS.slice(0, 3).map((area) => {
-          const areaHours = entries
+        {/* [OP-481] One card per area with hours, largest first: the first
+            three areas of the list were shown, with 0,0h, while the hours
+            of every other area appeared in no card. */}
+        {GRC_AREAS.map((area) => ({
+          area,
+          areaHours: entries
             .filter((e) => e.grcArea === area)
-            .reduce((sum, e) => sum + Number(e.hours || 0), 0);
-          return (
-            <div
-              key={area}
-              className="rounded-lg border border-gray-200 bg-white p-4"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <div className={`w-3 h-3 rounded-full ${AREA_COLORS[area]}`} />
-                <span className="text-xs font-medium text-gray-600">
-                  {t(`areas.${area}`)}
-                </span>
+            .reduce((sum, e) => sum + Number(e.hours || 0), 0),
+        }))
+          .filter((a) => a.areaHours > 0)
+          .sort((a, b) => b.areaHours - a.areaHours)
+          .map(({ area, areaHours }) => {
+            return (
+              <div
+                key={area}
+                className="rounded-lg border border-gray-200 bg-white p-4"
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <div
+                    className={`w-3 h-3 rounded-full ${AREA_COLORS[area]}`}
+                  />
+                  <span className="text-xs font-medium text-gray-600">
+                    {t(`areas.${area}`)}
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-gray-900">
+                  {fmtHours(areaHours)}h
+                </p>
               </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {areaHours.toFixed(1)}h
-              </p>
-            </div>
-          );
-        })}
+            );
+          })}
       </div>
 
       {/* Create Form */}
       {showCreate && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-6">
           <h2 className="text-base font-semibold text-gray-900 mb-4">
-            {t("time.recordTime")}
+            {editingId ? t("time.editEntry") : t("time.recordTime")}
           </h2>
           <div className="flex flex-wrap items-end gap-4">
             <div className="flex flex-col gap-1">
@@ -298,18 +398,19 @@ export default function TimeTrackingPage() {
                 className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
               />
             </div>
-            <Button size="sm" onClick={handleCreate} disabled={creating}>
+            <Button size="sm" onClick={handleSave} disabled={creating}>
               {creating && <Loader2 size={14} className="animate-spin mr-1" />}
               {t("actions.save")}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCreate(false)}
-            >
+            <Button variant="outline" size="sm" onClick={resetForm}>
               {t("actions.cancel")}
             </Button>
           </div>
+          {formError && (
+            <p role="alert" className="mt-3 text-sm text-red-600">
+              {formError}
+            </p>
+          )}
         </div>
       )}
 
@@ -334,10 +435,10 @@ export default function TimeTrackingPage() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-gray-900">
-                        {date}
+                        {fmtDay(date)}
                       </span>
                       <span className="text-sm font-bold text-gray-700">
-                        {dayTotal.toFixed(1)}h
+                        {fmtHours(dayTotal)}h
                       </span>
                     </div>
                     <div className="flex gap-1 h-6">
@@ -351,9 +452,9 @@ export default function TimeTrackingPage() {
                             key={entry.id}
                             className={`${AREA_COLORS[entry.grcArea]} rounded flex items-center justify-center text-[10px] text-gray-700`}
                             style={{ width: `${widthPct}%`, minWidth: "24px" }}
-                            title={`${t(`areas.${entry.grcArea}`)}: ${entry.hours}h`}
+                            title={`${t(`areas.${entry.grcArea}`)}: ${fmtHours(Number(entry.hours))}h`}
                           >
-                            {Number(entry.hours).toFixed(1)}
+                            {fmtHours(Number(entry.hours))}
                           </div>
                         );
                       })}
@@ -370,6 +471,11 @@ export default function TimeTrackingPage() {
         </div>
       ) : (
         <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
+          {rowError && (
+            <p role="alert" className="px-4 pt-3 text-sm text-red-600">
+              {rowError}
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50">
@@ -386,13 +492,16 @@ export default function TimeTrackingPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
                     {t("time.description")}
                   </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
+                    <span className="sr-only">{t("time.rowActions")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {entries.map((entry) => (
                   <tr key={entry.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                      {entry.date}
+                      {fmtDay(entry.date)}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -405,17 +514,62 @@ export default function TimeTrackingPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-gray-900">
-                      {Number(entry.hours).toFixed(1)}
+                      {fmtHours(Number(entry.hours))}
                     </td>
                     <td className="px-4 py-3 text-gray-600 max-w-xs truncate">
                       {entry.description ?? "-"}
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {canChange(entry) &&
+                        (confirmDeleteId === entry.id ? (
+                          <span className="inline-flex items-center gap-2">
+                            <span className="text-xs text-gray-600">
+                              {t("time.confirmDelete")}
+                            </span>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDelete(entry.id)}
+                            >
+                              {t("actions.delete")}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              {t("actions.cancel")}
+                            </Button>
+                          </span>
+                        ) : (
+                          <span className="inline-flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={t("actions.edit")}
+                              title={t("actions.edit")}
+                              onClick={() => startEdit(entry)}
+                            >
+                              <Pencil size={14} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={t("actions.delete")}
+                              title={t("actions.delete")}
+                              onClick={() => setConfirmDeleteId(entry.id)}
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </span>
+                        ))}
                     </td>
                   </tr>
                 ))}
                 {entries.length === 0 && (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       className="px-4 py-8 text-center text-gray-400"
                     >
                       {t("time.noEntries")}
@@ -461,27 +615,26 @@ export default function TimeTrackingPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {deptAnalysis.map((row) => (
-                  <tr key={row.department} className="hover:bg-gray-50">
+                  <tr key={row.department ?? ""} className="hover:bg-gray-50">
                     <td className="px-4 py-3 font-medium text-gray-900">
-                      {row.department}
+                      {row.department ?? t("time.noDepartment")}
                     </td>
                     {GRC_AREAS.map((a) => (
                       <td
                         key={a}
                         className="px-4 py-3 text-right text-gray-600"
                       >
-                        {(row.areas[a] ?? 0) > 0
-                          ? row.areas[a].toFixed(1)
-                          : "-"}
+                        {(row.areas[a] ?? 0) > 0 ? fmtHours(row.areas[a]) : "-"}
                       </td>
                     ))}
                     <td className="px-4 py-3 text-right font-medium text-gray-900 bg-gray-50">
-                      {row.totalHours.toFixed(1)}
+                      {fmtHours(row.totalHours)}
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-gray-900 bg-gray-50">
                       {row.calculatedCost.toLocaleString(numberLocale, {
                         minimumFractionDigits: 2,
-                      })}
+                      })}{" "}
+                      {t("currency")}
                     </td>
                   </tr>
                 ))}

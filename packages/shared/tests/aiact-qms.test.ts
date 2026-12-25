@@ -58,6 +58,10 @@ describe("assessQmsReadinessForCe", () => {
     });
     expect(r.readyForCe).toBe(false);
     expect(r.reasoning).toContain("humanOversight");
+    expect(r.reasoningCode).toBe("missing_critical_procedures");
+    expect(r.reasoningParams).toEqual({
+      procedures: "humanOversightProcedure",
+    });
   });
   it("not ready at 70% maturity even with all critical", () => {
     const qms: QmsProcedureChecklist = {
@@ -66,7 +70,7 @@ describe("assessQmsReadinessForCe", () => {
       technicalDocumentationProcedure: true,
       humanOversightProcedure: true,
       cybersecurityProcedure: true,
-      // Plus 3 nicht-critical -> total 7/10 = 70%
+      // Plus 3 non-critical -> total 7/10 = 70%
       dataGovernanceProcedure: true,
       transparencyProcedure: true,
       incidentReportingProcedure: true,
@@ -74,6 +78,8 @@ describe("assessQmsReadinessForCe", () => {
     const r = assessQmsReadinessForCe(qms);
     expect(r.readyForCe).toBe(false);
     expect(r.reasoning).toContain("80");
+    expect(r.reasoningCode).toBe("maturity_too_low");
+    expect(r.reasoningParams).toEqual({ maturity: 70 });
   });
 });
 
@@ -95,7 +101,7 @@ describe("assessIso42001Gap", () => {
     expect(r.coveragePercent).toBe(0);
   });
 
-  it("AI-Act QMS deckt ~60 % ab", () => {
+  it("AI Act QMS covers ~60 %", () => {
     const ctx: Iso42001Context = {
       qms: allTrueQms,
       hasAiPolicy: false,
@@ -111,7 +117,7 @@ describe("assessIso42001Gap", () => {
     expect(r.coveragePercent).toBeLessThan(70);
   });
 
-  it("100% wenn alles", () => {
+  it("100% when everything is implemented", () => {
     const ctx: Iso42001Context = {
       qms: allTrueQms,
       hasAiPolicy: true,

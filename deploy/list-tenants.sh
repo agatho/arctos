@@ -1,7 +1,7 @@
 #!/bin/bash
-# ARCTOS — Alle Mandanten auflisten
+# ARCTOS — list all tenants
 echo "============================================="
-echo "  ARCTOS Mandanten"
+echo "  ARCTOS tenants"
 echo "============================================="
 echo ""
 printf "%-15s %-40s %-8s %-10s\n" "TENANT" "SUBDOMAIN" "PORT" "STATUS"

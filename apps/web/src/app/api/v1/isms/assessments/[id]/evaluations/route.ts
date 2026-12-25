@@ -113,7 +113,10 @@ export const POST = withErrorHandler(async function POST(
   const items = Array.isArray(body) ? body : [body];
   if (items.length > 100) {
     return Response.json(
-      { error: "Maximum 100 evaluations per request" },
+      {
+        error: "Maximum 100 evaluations per request",
+        detailCode: "bulk_limit",
+      },
       { status: 400 },
     );
   }

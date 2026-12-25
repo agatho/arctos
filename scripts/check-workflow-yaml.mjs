@@ -1,63 +1,62 @@
 #!/usr/bin/env node
 // check-workflow-yaml.mjs
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 8i]
+// [ARCTOS-FULL-2026-08-31 · Wave 8i]
 //
-// DER BEFUND, DER DIESES SKRIPT AUSGELOEST HAT
+// THE FINDING THAT TRIGGERED THIS SCRIPT
 //
-// Ich habe in `.github/workflows/ci.yml` einem Schritt ein `env:` gegeben, der
-// schon eines hatte — zwei `env:`-Schluessel in derselben Zuordnung. Danach
-// meldete GitHub fuer JEDEN Lauf nur noch:
+// In `.github/workflows/ci.yml` I gave a step an `env:` that already had
+// one — two `env:` keys in the same mapping. After that GitHub reported only
+// this for EVERY run:
 //
 //   This run likely failed because of a workflow file issue.
 //
-// Der gesamte CI-Workflow ist dadurch drei Commits lang gar nicht gestartet,
-// und die Pull-Request-Uebersicht zeigte trotzdem gruene Checks — die der
-// uebrigen, eigenstaendigen Workflows.
+// As a result the entire CI workflow did not start at all for three commits,
+// and the pull request overview still showed green checks — those of the
+// other, independent workflows.
 //
-// Geprueft hatte ich es. Mit `yaml.safe_load`. Und genau das ist der Punkt:
-// die YAML-Spezifikation verbietet doppelte Schluessel, aber die meisten
-// Lader — PyYAML wie `js-yaml` in der Vorgabe — nehmen sie stillschweigend
-// hin und behalten den letzten. Meine Pruefung KONNTE den Fehler nicht
-// finden. Sie war gruen, weil sie blind war.
+// I had checked it. With `yaml.safe_load`. And that is exactly the point:
+// the YAML specification forbids duplicate keys, but most loaders — PyYAML as
+// well as `js-yaml` by default — silently accept them and keep the last one.
+// My check COULD not find the error. It was green because it was blind.
 //
-// WAS DIESES SKRIPT PRUEFT
+// WHAT THIS SCRIPT CHECKS
 //
-// Jede Datei unter `.github/workflows/` wird mit einem Lader gelesen, der bei
-// doppelten Schluesseln abbricht. Zusaetzlich die zwei Formfehler, die GitHub
-// ebenfalls nur mit „workflow file issue" quittiert: ein Job ohne `steps`,
-// und ein Schritt ohne `uses` und ohne `run`.
+// Every file under `.github/workflows/` is read with a loader that aborts on
+// duplicate keys. In addition, the two form errors that GitHub likewise only
+// acknowledges with "workflow file issue": a job without `steps`, and a step
+// without `uses` and without `run`.
 //
-// Aufruf: node scripts/check-workflow-yaml.mjs
+// Usage: node scripts/check-workflow-yaml.mjs
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { load, CORE_SCHEMA } from "js-yaml";
 
 const DIR = resolve(process.cwd(), ".github/workflows");
-const befunde = [];
-let geprueft = 0;
+const findings = [];
+let checked = 0;
 
-for (const datei of readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f))) {
-  const pfad = join(DIR, datei);
+for (const file of readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f))) {
+  const path = join(DIR, file);
   let doc;
   try {
-    // `json: false` ist die Vorgabe und laesst doppelte Schluessel NICHT zu —
-    // js-yaml wirft dann. Genau das ist hier gewollt.
-    doc = load(readFileSync(pfad, "utf8"), {
-      filename: datei,
+    // `json: false` is the default and does NOT allow duplicate keys —
+    // js-yaml throws then. That is exactly what is wanted here.
+    doc = load(readFileSync(path, "utf8"), {
+      filename: file,
       schema: CORE_SCHEMA,
       json: false,
     });
   } catch (e) {
-    befunde.push(`${datei}: ${String(e.message).split("\n")[0]}`);
+    findings.push(`${file}: ${String(e.message).split("\n")[0]}`);
     continue;
   }
-  geprueft++;
+  checked++;
 
   const jobs = doc?.jobs;
   if (!jobs || typeof jobs !== "object") {
-    befunde.push(`${datei}: kein \`jobs\`-Block.`);
+    findings.push(`${file}: no \`jobs\` block.`);
     continue;
   }
   for (const [name, job] of Object.entries(jobs)) {
@@ -70,8 +69,8 @@ for (const datei of readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f))) {
     // step.
     for (const key of ["env", "with", "defaults", "services", "strategy"]) {
       if (key in (job ?? {}) && (job[key] === null || job[key] === undefined)) {
-        befunde.push(
-          `${datei} · Job "${name}": \`${key}:\` is present but empty — ` +
+        findings.push(
+          `${file} · job "${name}": \`${key}:\` is present but empty — ` +
             "remove the key or give it an entry.",
         );
       }
@@ -90,59 +89,59 @@ for (const datei of readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f))) {
       for (const port of cfg?.ports ?? []) {
         const text = String(port);
         if (/^[0-9]+:[0-9]+$/.test(text)) {
-          befunde.push(
-            `${datei} · Job "${name}", service "${svc}": fixed host port ` +
+          findings.push(
+            `${file} · job "${name}", service "${svc}": fixed host port ` +
               `\`${text}\` — publish \`${text.split(":")[1]}\` alone and read ` +
               `the assigned port from \`job.services.${svc}.ports\`.`,
           );
         }
       }
     }
-    if (job?.uses) continue; // wiederverwendeter Workflow, hat keine steps
+    if (job?.uses) continue; // reusable workflow, has no steps
     if (!Array.isArray(job?.steps)) {
-      befunde.push(`${datei} · Job "${name}": kein \`steps\`-Feld.`);
+      findings.push(`${file} · job "${name}": no \`steps\` field.`);
       continue;
     }
     job.steps.forEach((s, i) => {
       for (const key of ["env", "with"]) {
         if (key in (s ?? {}) && (s[key] === null || s[key] === undefined)) {
-          befunde.push(
-            `${datei} · Job "${name}", Schritt ${i + 1}` +
+          findings.push(
+            `${file} · job "${name}", step ${i + 1}` +
               (s?.name ? ` ("${s.name}")` : "") +
               `: \`${key}:\` is present but empty.`,
           );
         }
       }
       if (!s || (!s.uses && !s.run)) {
-        befunde.push(
-          `${datei} · Job "${name}", Schritt ${i + 1}` +
+        findings.push(
+          `${file} · job "${name}", step ${i + 1}` +
             (s?.name ? ` ("${s.name}")` : "") +
-            ": weder `uses` noch `run`.",
+            ": neither `uses` nor `run`.",
         );
       }
     });
   }
 }
 
-console.log(`Workflow-Dateien geprueft: ${geprueft}.`);
+console.log(`Workflow files checked: ${checked}.`);
 
-if (befunde.length > 0) {
-  console.error(`\n✗ ${befunde.length} Befund(e):\n`);
-  for (const b of befunde) console.error(`  ✗ ${b}`);
+if (findings.length > 0) {
+  console.error(`\n✗ ${findings.length} finding(s):\n`);
+  for (const b of findings) console.error(`  ✗ ${b}`);
   console.error(
-    "\n  GitHub quittiert alle drei Faelle mit derselben Zeile:\n" +
+    "\n  GitHub acknowledges all three cases with the same line:\n" +
       '    "This run likely failed because of a workflow file issue."\n' +
-      "  Der Workflow startet dann GAR NICHT — und die Uebersicht des Pull\n" +
-      "  Requests sieht trotzdem teilweise gruen aus, weil die uebrigen\n" +
-      "  Workflows davon nichts wissen.\n" +
-      "  Ein `yaml.safe_load` findet den ersten Fall nicht: doppelte\n" +
-      "  Schluessel sind laut Spezifikation verboten, werden von den meisten\n" +
-      "  Ladern aber stillschweigend hingenommen.",
+      "  The workflow then does NOT START AT ALL — and the pull request\n" +
+      "  overview still looks partly green, because the other workflows\n" +
+      "  know nothing about it.\n" +
+      "  A `yaml.safe_load` does not find the first case: duplicate keys\n" +
+      "  are forbidden by the specification, but most loaders silently\n" +
+      "  accept them.",
   );
   process.exit(1);
 }
 
 console.log(
-  "\n✓ Keine doppelten Schluessel, jeder Job hat Schritte, jeder Schritt hat `uses` oder `run`." +
+  "\n✓ No duplicate keys, every job has steps, every step has `uses` or `run`." +
     "\n✓ No service container pins a host port, and no key is written and left empty.",
 );

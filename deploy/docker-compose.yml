@@ -1,73 +1,74 @@
 # ============================================================================
-# ARCTOS GRC Platform — Single-Host-Stack
+# ARCTOS GRC Platform — single-host stack
 #
 # [ARCTOS-FULL-2026-08-31 / WP10 · S13-09]
 #
-# Diese Datei hiess im README "Quick Deploy (5 minutes)" und erzeugte eine
-# Installation mit VIER eigenstaendigen Defekten. Sie ist repariert, nicht
-# entfernt — ein einfacher Einstieg hat seine Berechtigung, er darf nur nicht
-# still unsicher sein.
+# In the README this file was called "Quick Deploy (5 minutes)" and produced
+# an installation with FOUR independent defects. It has been repaired, not
+# removed — a simple entry point has its justification, it just must not be
+# silently insecure.
 #
-#  (a) KEIN APP_DATABASE_URL — DIE GESAMTE ANWENDUNG LIEF ALS SUPERUSER.
-#      `packages/db/src/index.ts` liest
-#      `process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL`; `grc` ist
-#      SUPERUSER mit BYPASSRLS. Saemtliche RLS-Policies waren in dieser
-#      Installation WIRKUNGSLOS — genau der Zustand, den Pentest-Finding F-01
-#      adressiert hatte. `.env.sample` kannte weder `APP_DATABASE_URL` noch
-#      `GRC_APP_PASSWORD`, es gab also ueber den dokumentierten Weg keine
-#      Moeglichkeit, das zu korrigieren. Die CI-Assertion griff nicht: sie
-#      prueft ausschliesslich `docker-compose.production.yml`.
-#      → `APP_DATABASE_URL` ist gesetzt und `:?`-erzwungen; der Service
-#        `provision-roles` legt die Rolle beim Start an.
+#  (a) NO APP_DATABASE_URL — THE WHOLE APPLICATION RAN AS SUPERUSER.
+#      `packages/db/src/index.ts` reads
+#      `process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL`; `grc` is
+#      SUPERUSER with BYPASSRLS. All RLS policies were INEFFECTIVE in this
+#      installation — exactly the state that pentest finding F-01 had
+#      addressed. `.env.sample` knew neither `APP_DATABASE_URL` nor
+#      `GRC_APP_PASSWORD`, so the documented path offered no way to
+#      correct it. The CI assertion did not apply: it
+#      checks `docker-compose.production.yml` exclusively.
+#      → `APP_DATABASE_URL` is set and `:?`-enforced; the service
+#        `provision-roles` creates the role on start.
 #
-#  (b) KEIN uploads-VOLUME — DMS-DATEIEN GINGEN BEI JEDEM UPDATE VERLOREN.
-#      Der `web`-Service hatte keinen `volumes:`-Block, `STORAGE_BACKEND` war
-#      nicht gesetzt (Default `local`). Die Dateien landeten im
-#      Container-Dateisystem. Der Update-Weg im selben README
-#      (`docker compose pull web && docker compose up -d web`) ERSETZT den
-#      Container — die Schicht mit den Uploads wurde verworfen. Jeder
-#      Update-Zyklus loeschte saemtliche hochgeladenen DMS-Dokumente,
-#      Vertragsanhaenge und Nachweise, waehrend ihre DB-Zeilen und
-#      Hash-Ketten bestehen blieben. Datenverlust im dokumentierten
-#      NORMALBETRIEB, nicht im Katastrophenfall.
-#      → `uploads`- und `branding`-Volume, `UPLOAD_DIR` gesetzt.
+#  (b) NO uploads VOLUME — DMS FILES WERE LOST ON EVERY UPDATE.
+#      The `web` service had no `volumes:` block, `STORAGE_BACKEND` was
+#      not set (default `local`). The files landed in the
+#      container file system. The update path in the same README
+#      (`docker compose pull web && docker compose up -d web`) REPLACES the
+#      container — the layer with the uploads was discarded. Every
+#      update cycle deleted all uploaded DMS documents,
+#      contract attachments and evidence, while their DB rows and
+#      hash chains remained. Data loss in documented
+#      NORMAL OPERATION, not in a disaster.
+#      → `uploads` and `branding` volumes, `UPLOAD_DIR` set.
 #
-#  (c) KEIN worker-SERVICE. Definiert waren postgres, redis, web — mehr
-#      nicht. Saemtliche Cron-Handler existierten in dieser Installation
-#      nicht: Retention/Loeschung nach Art. 17 DSGVO, `daily-audit-anchor`
-#      (die Tamper-Evidence-Verankerung), `breach-72h-monitor` (Art. 33
-#      DSGVO), `wb-deadline-monitor` (HinSchG-Rueckmeldefristen).
-#      `CRON_SECRET` wurde gesetzt, aber es gab nichts, was es benutzt haette.
-#      → `worker` ist enthalten, mit Scheduler.
+#  (c) NO worker SERVICE. Defined were postgres, redis, web — nothing
+#      more. None of the cron handlers existed in this installation:
+#      retention/deletion under Art. 17 GDPR, `daily-audit-anchor`
+#      (the tamper-evidence anchoring), `breach-72h-monitor` (Art. 33
+#      GDPR), `wb-deadline-monitor` (HinSchG feedback deadlines).
+#      `CRON_SECRET` was set, but there was nothing that would have used it.
+#      → `worker` is included, with the scheduler.
 #
-#  (d) KLARTEXT-HTTP. `ports: "${PORT:-3000}:3000"` band an ALLE Interfaces,
-#      anders als die Produktions-Compose (`127.0.0.1:3000:3000`), und das
-#      README wies ausdruecklich `http://your-server:3000` an. Kein Caddy,
-#      kein TLS: Session-Cookies und Anmeldedaten gingen im Klartext ueber
-#      das Netz.
-#      → Bindung an 127.0.0.1 und ein `caddy`-Service mit automatischem
-#        Let's-Encrypt-Zertifikat. Wer bewusst ohne TLS testen will, setzt
-#        `BIND_ADDRESS=0.0.0.0` — sichtbar und begruendungspflichtig.
+#  (d) PLAINTEXT HTTP. `ports: "${PORT:-3000}:3000"` bound to ALL interfaces,
+#      unlike the production Compose file (`127.0.0.1:3000:3000`), and the
+#      README explicitly instructed `http://your-server:3000`. No Caddy,
+#      no TLS: session cookies and credentials went over the network in
+#      plain text.
+#      → Binding to 127.0.0.1 and a `caddy` service with an automatic
+#        Let's Encrypt certificate. Anyone who deliberately wants to test
+#        without TLS sets `BIND_ADDRESS=0.0.0.0` — visible and requiring a
+#        justification.
 #
-#  (e) DOKU-DRIFT MIT FEHLBEDIENUNGSRISIKO. Das README nannte
-#      `admin@arctos.dev / admin123` als Login. Dieser Account entsteht nur
-#      aus `seed_demo_00_platform.sql`, das der Entrypoint bei
-#      NODE_ENV=production verweigert. Der Operator, der dem README folgte,
-#      konnte sich NICHT einloggen — und setzte plausibel
-#      `ALLOW_DEMO_SEED_IN_PROD=true`, womit ein Admin-Konto mit oeffentlich
-#      bekanntem Passwort in Produktion landete. `.env.sample:47` lieferte
-#      `RUN_SEEDS=true` bereits als Default aus.
-#      → Der Ersteinrichtungsweg ist `db:create-admin` (Service
-#        `create-admin`); das README ist entsprechend korrigiert.
+#  (e) DOCUMENTATION DRIFT WITH A RISK OF OPERATOR ERROR. The README gave
+#      `admin@arctos.dev / admin123` as the login. That account only comes
+#      from `seed_demo_00_platform.sql`, which the entrypoint refuses under
+#      NODE_ENV=production. The operator who followed the README
+#      could NOT log in — and plausibly set
+#      `ALLOW_DEMO_SEED_IN_PROD=true`, which put an admin account with a
+#      publicly known password into production. `.env.sample:47` already
+#      shipped `RUN_SEEDS=true` as the default.
+#      → The first-time setup path is `db:create-admin` (service
+#        `create-admin`); the README has been corrected accordingly.
 #
-# Verwendung:
-#   1. deploy/ auf den Server kopieren
-#   2. .env.sample nach .env kopieren und AUSFUELLEN — alle Pflichtwerte sind
-#      `:?`-erzwungen, `docker compose up` bricht sonst mit einer lesbaren
-#      Meldung ab statt still unsicher zu starten
+# Usage:
+#   1. copy deploy/ to the server
+#   2. copy .env.sample to .env and FILL IT IN — all mandatory values are
+#      `:?`-enforced, otherwise `docker compose up` aborts with a readable
+#      message instead of starting silently insecure
 #   3. docker compose up -d
 #   4. ADMIN_EMAIL=chef@firma.de docker compose run --rm create-admin
-#   5. https://<ARCTOS_DOMAIN> oeffnen
+#   5. open https://<ARCTOS_DOMAIN>
 # ============================================================================
 
 x-logging: &default-logging # #S13-16
@@ -79,7 +80,7 @@ x-logging: &default-logging # #S13-16
 services:
   # ── Database ──────────────────────────────────────────────────
   postgres:
-    # #S08-21: fester Minor statt des beweglichen `latest-pg16`.
+    # #S08-21: a fixed minor instead of the moving `latest-pg16`.
     image: timescale/timescaledb:2.17.2-pg16
     logging: *default-logging
     restart: unless-stopped
@@ -99,7 +100,7 @@ services:
     networks:
       - internal
 
-  # ── Cache / Rate-Limit-Backend ────────────────────────────────
+  # ── Cache / rate-limit backend ────────────────────────────────
   redis:
     image: redis:7-alpine
     logging: *default-logging
@@ -117,10 +118,10 @@ services:
     networks:
       - internal
 
-  # ── Laufzeitrollen anlegen (#S13-09a) ─────────────────────────
-  # Laeuft EINMAL vor web/worker und legt `grc_app` (kein BYPASSRLS) und
-  # `grc_worker` (BYPASSRLS, kein SUPERUSER) an. Ohne diesen Schritt
-  # verbindet die Anwendung als Superuser und RLS ist wirkungslos.
+  # ── Create the runtime roles (#S13-09a) ───────────────────────
+  # Runs ONCE before web/worker and creates `grc_app` (no BYPASSRLS) and
+  # `grc_worker` (BYPASSRLS, no SUPERUSER). Without this step the
+  # application connects as superuser and RLS is ineffective.
   provision-roles:
     image: postgres:16-alpine
     logging: *default-logging
@@ -150,24 +151,24 @@ services:
     logging: *default-logging
     restart: unless-stopped
     ports:
-      # #S13-09d: Bindung an 127.0.0.1 statt an alle Interfaces. Der
-      # Klartext-Port ist NUR fuer den Reverse-Proxy unten erreichbar.
-      # BIND_ADDRESS=0.0.0.0 oeffnet ihn bewusst — dann gehen Login und
-      # Session-Cookie im Klartext ueber das Netz.
+      # #S13-09d: binding to 127.0.0.1 instead of all interfaces. The
+      # plaintext port is reachable ONLY for the reverse proxy below.
+      # BIND_ADDRESS=0.0.0.0 opens it deliberately — then login and
+      # session cookie go over the network in plain text.
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
     environment:
-      # Migrationen und Provisionierung: Superuser.
+      # Migrations and provisioning: superuser.
       #
-      # [ARCTOS-FULL-2026-08-31 · OP-091] Beide URLs standen mit nacktem
-      # `${VAR}`. Die Pflichtpruefung stand nur an den Deklarationen weiter
-      # oben (postgres.POSTGRES_PASSWORD, provision-roles.GRC_*_PASSWORD).
-      # Das traegt, solange BEIDE Dienste in der Datei stehen — faellt einer
-      # weg oder wandert in ein Profil, entsteht hier lautlos ein
-      # syntaktisch gueltiger URL mit LEEREM Passwort. Ein Dienst, dessen
-      # Sicherheitszusage von der Anwesenheit eines anderen Dienstes
-      # abhaengt, sagt sie nicht selbst zu. `:?` an der Verwendungsstelle.
+      # [ARCTOS-FULL-2026-08-31 · OP-091] Both URLs were written with a bare
+      # `${VAR}`. The mandatory check was only at the declarations further
+      # up (postgres.POSTGRES_PASSWORD, provision-roles.GRC_*_PASSWORD).
+      # That holds as long as BOTH services are in the file — if one is
+      # dropped or moves into a profile, a syntactically valid URL with an
+      # EMPTY password silently appears here. A service whose security
+      # promise depends on the presence of another service does not make
+      # that promise itself. `:?` at the point of use.
       DATABASE_URL: postgresql://grc:${DB_PASSWORD:?Set DB_PASSWORD in .env — openssl rand -hex 24}@postgres:5432/grc_platform
-      # #S13-09a: LAUFZEIT als Nicht-Superuser — nur so wirkt RLS.
+      # #S13-09a: RUNTIME as non-superuser — only then does RLS apply.
       APP_DATABASE_URL: postgresql://grc_app:${GRC_APP_PASSWORD:?Set GRC_APP_PASSWORD in .env — ohne die Nicht-Superuser-Rolle grc_app ist RLS wirkungslos; anlegen mit deploy/provision-grc-app.sh}@postgres:5432/grc_platform
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env — openssl rand -hex 32}
       AUTH_URL: ${AUTH_URL:?Set AUTH_URL in .env — z.B. https://grc.ihre-domain.de}
@@ -177,24 +178,24 @@ services:
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:?Set SECRET_ENCRYPTION_KEY in .env — openssl rand -base64 32}
       SECRET_ENCRYPTION_KEY_PREVIOUS: ${SECRET_ENCRYPTION_KEY_PREVIOUS:-}
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in .env — openssl rand -hex 16}
-      # Remediation-Pflichtvariablen (WP4/S03-01, WP8/S07-03).
+      # Remediation mandatory variables (WP4/S03-01, WP8/S07-03).
       AUDIT_SEAL_KEY: ${AUDIT_SEAL_KEY:?Set AUDIT_SEAL_KEY in .env — openssl rand -hex 32}
       AUDIT_SEAL_KEY_ID: ${AUDIT_SEAL_KEY_ID:-k1}
       PII_PSEUDONYM_KEY: ${PII_PSEUDONYM_KEY:?Set PII_PSEUDONYM_KEY in .env — openssl rand -hex 32}
       PII_PSEUDONYM_KEY_ID: ${PII_PSEUDONYM_KEY_ID:-default}
       NODE_ENV: production
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
-      # Caddy sitzt davor und haengt genau einen X-Forwarded-For-Eintrag an.
+      # Caddy sits in front and appends exactly one X-Forwarded-For entry.
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
-      # #S13-09b: persistente DMS-Ablage.
+      # #S13-09b: persistent DMS storage.
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
       UPLOAD_DIR: /app/uploads/documents
-      # [ARCTOS-FULL-2026-08-31 · OP-259] Ohne diese Zeile faellt
-      # `packages/reporting/src/generator.ts` auf `os.tmpdir()` zurueck —
-      # also auf das container-private tmpfs.
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Without this line
+      # `packages/reporting/src/generator.ts` falls back to `os.tmpdir()` —
+      # i.e. to the container-private tmpfs.
       REPORT_OUTPUT_DIR: ${REPORT_OUTPUT_DIR:-/app/reports}
-      # #S13-09e: KEIN Demo-Seed. Der Admin entsteht ueber den Service
-      # `create-admin`, nicht ueber ein oeffentlich bekanntes Standardpasswort.
+      # #S13-09e: NO demo seed. The admin is created via the service
+      # `create-admin`, not via a publicly known default password.
       RUN_SEEDS: ${RUN_SEEDS:-true}
       SEED_DEMO_DATA: "false"
       ALLOW_DEMO_SEED_IN_PROD: "false"
@@ -205,22 +206,31 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       # Optional — Email
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-noreply@arctos.local}
       EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-noreply@arctos.local}
+      RESEND_FROM_NAME: ${RESEND_FROM_NAME:-ARCTOS GRC Platform}
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+      RESEND_MAX_REQUESTS_PER_SECOND: ${RESEND_MAX_REQUESTS_PER_SECOND:-}
+      MAIL_DISPATCH_BATCH: ${MAIL_DISPATCH_BATCH:-}
+      MAIL_DISPATCH_CONCURRENCY: ${MAIL_DISPATCH_CONCURRENCY:-}
+      MAIL_RUN_BUDGET_SECONDS: ${MAIL_RUN_BUDGET_SECONDS:-}
+      MAIL_LEASE_TIMEOUT_SECONDS: ${MAIL_LEASE_TIMEOUT_SECONDS:-}
+      MAIL_BLOCKED_DOMAINS: ${MAIL_BLOCKED_DOMAINS:-}
+      MAIL_RETENTION_DAYS: ${MAIL_RETENTION_DAYS:-}
       # Optional — SSO
       AZURE_AD_CLIENT_ID: ${AZURE_AD_CLIENT_ID:-}
       AZURE_AD_CLIENT_SECRET: ${AZURE_AD_CLIENT_SECRET:-}
       AZURE_AD_TENANT_ID: ${AZURE_AD_TENANT_ID:-}
     volumes:
-      # #S13-09b: ohne diese beiden Volumes loescht jeder
-      # `docker compose up -d web` nach einem `pull` saemtliche
-      # hochgeladenen Dokumente.
+      # #S13-09b: without these two volumes every
+      # `docker compose up -d web` after a `pull` deletes all
+      # uploaded documents.
       - uploads:/app/uploads
-      # [ARCTOS-FULL-2026-08-31 · OP-259] Reports muessen dieselbe Sicht
-      # haben wie Uploads. Der Worker erzeugt sie, `web` liefert sie aus —
-      # ohne gemeinsames Volume schreibt der Worker in sein EIGENES `/tmp`,
-      # und `fs.readFile(log.filePath)` in der Download-Route findet dort
-      # nichts.
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Reports must have the same view
+      # as uploads. The worker generates them, `web` serves them —
+      # without a shared volume the worker writes into its OWN `/tmp`,
+      # and `fs.readFile(log.filePath)` in the download route finds nothing
+      # there.
       - reports:/app/reports
       - branding:/app/public/branding
     healthcheck:
@@ -242,16 +252,16 @@ services:
       - internal
 
   # ── ARCTOS Worker (#S13-09c) ──────────────────────────────────
-  # Ohne diesen Service laeuft KEIN Cron-Job: keine Loeschfristen
-  # (Art. 17 DSGVO), keine 72-h-Meldefrist (Art. 33 DSGVO), keine
-  # HinSchG-Rueckmeldefristen, keine taegliche Verankerung der
-  # Audit-Hash-Kette.
+  # Without this service NO cron job runs: no deletion deadlines
+  # (Art. 17 GDPR), no 72-hour notification deadline (Art. 33 GDPR), no
+  # HinSchG feedback deadlines, no daily anchoring of the
+  # audit hash chain.
   worker:
     image: ghcr.io/agatho/arctos/grc-worker:${IMAGE_TAG:-latest}
     logging: *default-logging
     restart: unless-stopped
     environment:
-      # [ARCTOS-FULL-2026-08-31 · OP-091] `:?` wie bei web — siehe dort.
+      # [ARCTOS-FULL-2026-08-31 · OP-091] `:?` as for web — see there.
       DATABASE_URL: postgresql://grc_worker:${GRC_WORKER_PASSWORD:?Set GRC_WORKER_PASSWORD in .env — siehe deploy/provision-grc-app.sh}@postgres:5432/grc_platform
       ARCTOS_ALLOW_PRIVILEGED_DB: "true"
       CRON_SECRET: ${CRON_SECRET}
@@ -264,28 +274,38 @@ services:
       WB_ENCRYPTION_KEY: ${WB_ENCRYPTION_KEY}
       CONNECTOR_ENCRYPTION_KEY: ${CONNECTOR_ENCRYPTION_KEY}
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY}
-      # [OP-265] Der Waechter prueft `process.env.GRC_WORKER_PASSWORD`. Bisher
-      # wurde der Wert hier nur IN die `DATABASE_URL` interpoliert (Zeile
-      # darueber) — das genuegt der Verbindung, nicht der Pruefung. Dieselbe
-      # Luecke wie im Produktions-Compose, hier fuer die Tenant-Worker.
+      # [OP-265] The guard checks `process.env.GRC_WORKER_PASSWORD`. Until
+      # now the value was only interpolated INTO the `DATABASE_URL` here (the
+      # line above) — that is enough for the connection, not for the check.
+      # The same gap as in the production Compose file, here for the tenant workers.
       GRC_WORKER_PASSWORD: ${GRC_WORKER_PASSWORD:?Set GRC_WORKER_PASSWORD in .env — siehe deploy/provision-grc-app.sh}
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
       UPLOAD_DIR: /app/uploads/documents
-      # [ARCTOS-FULL-2026-08-31 · OP-259] Ohne diese Zeile faellt
-      # `packages/reporting/src/generator.ts` auf `os.tmpdir()` zurueck —
-      # also auf das container-private tmpfs.
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Without this line
+      # `packages/reporting/src/generator.ts` falls back to `os.tmpdir()` —
+      # i.e. to the container-private tmpfs.
       REPORT_OUTPUT_DIR: ${REPORT_OUTPUT_DIR:-/app/reports}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-noreply@arctos.local}
+      RESEND_FROM_NAME: ${RESEND_FROM_NAME:-ARCTOS GRC Platform}
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+      RESEND_MAX_REQUESTS_PER_SECOND: ${RESEND_MAX_REQUESTS_PER_SECOND:-}
+      MAIL_DISPATCH_BATCH: ${MAIL_DISPATCH_BATCH:-}
+      MAIL_DISPATCH_CONCURRENCY: ${MAIL_DISPATCH_CONCURRENCY:-}
+      MAIL_RUN_BUDGET_SECONDS: ${MAIL_RUN_BUDGET_SECONDS:-}
+      MAIL_LEASE_TIMEOUT_SECONDS: ${MAIL_LEASE_TIMEOUT_SECONDS:-}
+      MAIL_BLOCKED_DOMAINS: ${MAIL_BLOCKED_DOMAINS:-}
+      MAIL_RETENTION_DAYS: ${MAIL_RETENTION_DAYS:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
       - uploads:/app/uploads
-      # [ARCTOS-FULL-2026-08-31 · OP-259] Reports muessen dieselbe Sicht
-      # haben wie Uploads. Der Worker erzeugt sie, `web` liefert sie aus —
-      # ohne gemeinsames Volume schreibt der Worker in sein EIGENES `/tmp`,
-      # und `fs.readFile(log.filePath)` in der Download-Route findet dort
-      # nichts.
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Reports must have the same view
+      # as uploads. The worker generates them, `web` serves them —
+      # without a shared volume the worker writes into its OWN `/tmp`,
+      # and `fs.readFile(log.filePath)` in the download route finds nothing
+      # there.
       - reports:/app/reports
     healthcheck:
       test:
@@ -305,19 +325,19 @@ services:
     networks:
       - internal
 
-  # ── Erstadministrator anlegen (#S13-09e) ──────────────────────
-  # Ersetzt den frueheren Weg "Demo-Seed einspielen und sich mit
-  # admin@arctos.dev / admin123 anmelden". Einmalig aufrufen:
+  # ── Create the first administrator (#S13-09e) ─────────────────
+  # Replaces the former path "load the demo seed and log in with
+  # admin@arctos.dev / admin123". Call once:
   #   ADMIN_EMAIL=chef@firma.de docker compose run --rm create-admin
-  # Das Skript gibt ein zufaelliges Erstpasswort aus und erzwingt die
-  # Aenderung bei der ersten Anmeldung (WP3/S02-01).
+  # The script prints a random initial password and enforces the
+  # change at the first login (WP3/S02-01).
   create-admin:
     image: ghcr.io/agatho/arctos/grc-worker:${IMAGE_TAG:-latest}
     logging: *default-logging
     profiles: ["setup"]
     restart: "no"
     environment:
-      # [ARCTOS-FULL-2026-08-31 · OP-091] `:?` wie bei web — siehe dort.
+      # [ARCTOS-FULL-2026-08-31 · OP-091] `:?` as for web — see there.
       DATABASE_URL: postgresql://grc:${DB_PASSWORD:?Set DB_PASSWORD in .env — openssl rand -hex 24}@postgres:5432/grc_platform
       ARCTOS_SKIP_CONFIG_ASSERT: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL setzen — z.B. ADMIN_EMAIL=chef@firma.de docker compose run --rm create-admin}
@@ -330,10 +350,10 @@ services:
     networks:
       - internal
 
-  # ── Reverse-Proxy mit TLS (#S13-09d) ──────────────────────────
-  # Caddy holt und erneuert das Let's-Encrypt-Zertifikat selbst. Ohne
-  # diesen Service gingen Session-Cookies und Anmeldedaten im Klartext
-  # ueber das Netz — das README wies genau das an
+  # ── Reverse proxy with TLS (#S13-09d) ─────────────────────────
+  # Caddy obtains and renews the Let's Encrypt certificate itself. Without
+  # this service, session cookies and credentials went over the network in
+  # plain text — the README instructed exactly that
   # ("http://your-server:3000").
   caddy:
     image: caddy:2-alpine
@@ -347,8 +367,8 @@ services:
       ARCTOS_DOMAIN: ${ARCTOS_DOMAIN:?Set ARCTOS_DOMAIN in .env — die oeffentliche Domain, auf die das TLS-Zertifikat ausgestellt wird}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env — Kontaktadresse fuer Let's Encrypt}
     volumes:
-      # #S13-09d: Container-Variante — `deploy/Caddyfile` proxyt nach
-      # localhost:3000 und gehoert dem Hetzner-Host-Pfad (WP12-Hoheit).
+      # #S13-09d: container variant — `deploy/Caddyfile` proxies to
+      # localhost:3000 and belongs to the Hetzner host path (WP12 ownership).
       - ./Caddyfile.compose:/etc/caddy/Caddyfile:ro
       - caddydata:/data
       - caddyconfig:/config
@@ -362,8 +382,8 @@ volumes:
   pgdata:
   reports:
   redisdata:
-  # #S13-09b: DIE beiden Volumes, deren Fehlen bei jedem Update saemtliche
-  # DMS-Dokumente geloescht hat.
+  # #S13-09b: THE two volumes whose absence deleted all DMS documents on
+  # every update.
   uploads:
   branding:
   caddydata:

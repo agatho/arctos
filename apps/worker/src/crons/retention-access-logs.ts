@@ -1,34 +1,34 @@
-// Retention: Zugriffs-, Sitzungs- und Telemetrieprotokolle
+// Retention: access, session and telemetry logs
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-24 (Low), S07-23 (Low) ────────
 //
-// Befund S07-24: Tabellen mit IP-Adresse und/oder User-Agent —
+// Finding S07-24: tables with an IP address and/or user agent —
 // `access_log`, `audit_log`, `audit_sign_off`, `consent_record`,
 // `data_export_log`, `dd_session.ip_address_log`, `document_signature`,
 // `mobile_session`, `policy_acknowledgment`, `portal_audit_trail`,
 // `portal_session`, `process_sign_off`, `sovereignty_audit_log`,
-// `vendor_sign_off` — unterlagen keiner Löschfrist. Kein einziger
-// Worker-Job berührte eine davon löschend. `access_log` hält zusätzlich
-// `email_attempted`, `geo_location` und `failure_reason`, also auch
-// fehlgeschlagene Anmeldeversuche mit E-Mail-Adresse, unbefristet.
+// `vendor_sign_off` — were subject to no deletion period. Not a single
+// worker job touched any of them to delete. `access_log` additionally holds
+// `email_attempted`, `geo_location` and `failure_reason`, i.e. also
+// failed login attempts with an email address, indefinitely.
 //
-// Dieser Job setzt die Fristen der PLATTFORM-Vorgaben durch (die Zeilen
-// mit `org_id IS NULL` in `retention_binding`, Migration 0429), also
-// unabhängig davon, ob ein Mandant eine `retention_schedule` gepflegt
-// hat. Eine mandantenspezifische Frist übersteuert die Vorgabe;
-// `retention-monitoring` führt diesen Fall aus.
+// This job enforces the periods of the PLATFORM defaults (the rows
+// with `org_id IS NULL` in `retention_binding`, migration 0429), i.e.
+// regardless of whether a tenant has maintained a `retention_schedule`.
+// A tenant-specific period overrides the default;
+// `retention-monitoring` carries out that case.
 //
-// Bewusst NICHT hier: `audit_log` und die Sign-off-Tabellen. Der
-// Audit-Trail ist append-only und trägt die Nachweisfunktion des
-// Produkts; sein Personenbezug wird durch Redaktion beendet
-// (`gdpr_erase_subject`, Migration 0434), nicht durch Löschung. Das ist
-// der Zielkonflikt aus S07-28 und die Stelle, an der er aufgelöst wird —
-// siehe docs/compliance/gdpr-erasure-vs-immutability.md.
+// Deliberately NOT here: `audit_log` and the sign-off tables. The
+// audit trail is append-only and carries the product's evidential
+// function; its personal reference is ended by redaction
+// (`gdpr_erase_subject`, migration 0434), not by deletion. That is
+// the trade-off from S07-28 and the place where it is resolved —
+// see docs/compliance/gdpr-erasure-vs-immutability.md.
 //
-// SCHEDULER: Registrierung in `apps/worker/src/index.ts` (WP9) nötig.
-// Empfehlung: täglich 03:45 UTC.
+// SCHEDULER: registration in `apps/worker/src/index.ts` (WP9) required.
+// Recommendation: daily 03:45 UTC.
 
-import { db } from "@grc/db";
+import { pgArray, db } from "@grc/db";
 import { sql } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 
@@ -52,7 +52,7 @@ function unwrap<T>(rows: unknown): T[] {
   ) as T[];
 }
 
-/** Kategorien, die dieser Job durchsetzt. */
+/** Categories this job enforces. */
 const CATEGORIES = [
   "access_log",
   "session",
@@ -76,7 +76,7 @@ export const processRetentionAccessLogs = withCronInstrumentation(
           FROM retention_binding
          WHERE is_active
            AND org_id IS NULL
-           AND data_category = ANY(${categories}::text[])
+           AND data_category = ANY(${pgArray(categories, "text[]")})
          ORDER BY data_category, table_name
       `),
     );
@@ -87,8 +87,8 @@ export const processRetentionAccessLogs = withCronInstrumentation(
 
     for (const b of bindings) {
       try {
-        // org_id = NULL → über alle Mandanten. Die Altersbedingung
-        // bestimmt die Datenbankfunktion, nicht dieser Job.
+        // org_id = NULL → across all tenants. The age condition is
+        // determined by the database function, not by this job.
         const rows = await db.execute(sql`
           SELECT public.retention_purge_table(
             ${b.id}::bigint, NULL::uuid, NULL::int, ${dryRun}

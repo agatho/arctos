@@ -44,14 +44,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 //     policy — a deny-all table                        → rlsDrift
 //   * one SQL table claimed by two `pgTable` definitions (S09-08)
 //
-// [ARCTOS-FULL-2026-08-31 · OP-155] Und seit Welle 4a den ENABLE-Zustand der
-// Trigger → `triggerDrift`. Der Endpunkt sah bis dahin nicht, ob die 17
-// `ENABLE ALWAYS`-Wächter des Audit-Trails noch auf `'A'` stehen. Welle 1b hat
-// gemessen, dass ein einziges `ALTER TABLE … ENABLE TRIGGER ALL` sie auf `'O'`
-// zurückstuft, womit sie unter `session_replication_role = 'replica'` nicht
-// mehr feuern — die Trigger sind dann weiterhin da, mit unveränderter
-// Definition, und wirkungslos. Für einen Deploy-Gate ist das der Unterschied
-// zwischen „Guard vorhanden" und „Guard wirkt".
+// [ARCTOS-FULL-2026-08-31 · OP-155] And since Wave 4a the ENABLE state of the
+// triggers → `triggerDrift`. Until then the endpoint did not see whether the
+// 17 `ENABLE ALWAYS` guards of the audit trail are still set to `'A'`. Wave 1b
+// measured that a single `ALTER TABLE … ENABLE TRIGGER ALL` downgrades them to
+// `'O'`, after which they no longer fire under
+// `session_replication_role = 'replica'` — the triggers are then still there,
+// with an unchanged definition, and ineffective. For a deploy gate that is the
+// difference between "guard present" and "guard effective".
 //
 // Admin-only. Three catalog queries plus one in-memory pass over the schema
 // exports. Runs synchronously — not a cron.
@@ -64,12 +64,14 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     return Array.isArray(result) ? (result as unknown as T[]) : [];
   };
 
-  const [tableRows, columnRows, flagRows, triggerRows] = await Promise.all([
-    rows<{ table_name: string }>(DRIFT_QUERIES.tables),
-    rows<DbColumn>(DRIFT_QUERIES.columns),
-    rows<DbTableFlags>(DRIFT_QUERIES.flags),
-    rows<DbTrigger>(DRIFT_QUERIES.triggers),
-  ]);
+  const [tableRows, columnRows, flagRows, triggerRows, hiddenRows] =
+    await Promise.all([
+      rows<{ table_name: string }>(DRIFT_QUERIES.tables),
+      rows<DbColumn>(DRIFT_QUERIES.columns),
+      rows<DbTableFlags>(DRIFT_QUERIES.flags),
+      rows<DbTrigger>(DRIFT_QUERIES.triggers),
+      rows<{ table_name: string }>(DRIFT_QUERIES.hiddenTables),
+    ]);
 
   const schemaExports = schemas as unknown as Record<string, unknown>;
   const report = compareSchema(
@@ -85,7 +87,21 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
   // legitimately have no `pgTable`. Everything else does — a missing table, a
   // missing or mistyped column, a tenant table without RLS and a table claimed
   // by two definitions each produce runtime 500s or a tenancy hole.
-  const healthy = report.healthy && duplicateDefinitions.length === 0;
+  //
+  // [OP-464] A table that exists but that this role may not read is not
+  // missing: the Auth.js token tables are deny-all for the app role on
+  // purpose. They are listed as `notVisibleToRole`; their columns cannot be
+  // compared from here (the CI rehearsal runs the same comparison as the
+  // owner and sees them).
+  const hidden = new Set(hiddenRows.map((r) => r.table_name));
+  const missingInDb = report.missingInDb.filter((t) => !hidden.has(t));
+  const notVisibleToRole = report.missingInDb.filter((t) => hidden.has(t));
+  const healthy =
+    missingInDb.length === 0 &&
+    report.columnDrift.length === 0 &&
+    report.rlsDrift.length === 0 &&
+    report.triggerDrift.length === 0 &&
+    duplicateDefinitions.length === 0;
 
   return Response.json(
     {
@@ -93,14 +109,16 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
         healthy,
         expectedCount: report.expectedTableCount,
         dbCount: report.dbTableCount,
-        missingInDb: report.missingInDb,
+        missingInDb,
+        notVisibleToRole,
         extraInDb: report.extraInDb,
         columnDrift: report.columnDrift,
         rlsDrift: report.rlsDrift,
         triggerDrift: report.triggerDrift,
         duplicateDefinitions,
         counts: {
-          missingInDb: report.missingInDb.length,
+          missingInDb: missingInDb.length,
+          notVisibleToRole: notVisibleToRole.length,
           extraInDb: report.extraInDb.length,
           columnDrift: report.columnDrift.length,
           rlsDrift: report.rlsDrift.length,

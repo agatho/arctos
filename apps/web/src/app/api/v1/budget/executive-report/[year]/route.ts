@@ -13,8 +13,10 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { outputFormatter, outputTranslator } from "@/lib/output-i18n";
 
-// GET /api/v1/budget/executive-report/:year — Executive budget report (JSON for rendering)
+// GET /api/v1/budget/executive-report/:year?lang=de|en —Executive budget report (JSON for rendering)
 export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ year: string }> },
@@ -121,6 +123,24 @@ export const GET = withErrorHandler(async function GET(
     .orderBy(sql`${grcRoiCalculation.roiPercent} DESC`)
     .limit(10);
 
+  // [OP-497] The RONI warning was an English sentence with the amount in
+  // the server's number format. It is worded in the requesting user's
+  // language (`lang`, else the stored language); `warningKey` names it for
+  // clients that render it themselves.
+  const roniCfo = Number(roniSummary.totalRoniCfo);
+  let roniWarning: string | null = null;
+  if (roniCfo < -100000) {
+    const locale = await resolveOutputLocale(req, ctx);
+    roniWarning = outputTranslator(
+      locale,
+      "serverOutput.sentences.budgetExecutive",
+    )("roniWarning", {
+      amount: outputFormatter(locale).currency(Math.abs(roniCfo), "EUR", {
+        maximumFractionDigits: 0,
+      }),
+    });
+  }
+
   return Response.json({
     data: {
       year,
@@ -174,10 +194,8 @@ export const GET = withErrorHandler(async function GET(
         aleReduction:
           Number(roniSummary.totalInherentAle) -
           Number(roniSummary.totalResidualAle),
-        warning:
-          Number(roniSummary.totalRoniCfo) < -100000
-            ? `RONI warning: Total cost of non-investment is ${Math.abs(Number(roniSummary.totalRoniCfo)).toLocaleString()} EUR. Board-level attention required.`
-            : null,
+        warning: roniWarning,
+        warningKey: roniWarning ? "roniWarning" : null,
       },
       lineItems: lines.map((l) => ({
         grcArea: l.grcArea,

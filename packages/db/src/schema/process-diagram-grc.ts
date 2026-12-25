@@ -1,32 +1,32 @@
 /**
- * STUFE2-E — Die Tabellen, die die zehn leeren GRC-Diagramm-Layer scharfschalten.
+ * STUFE2-E — The tables that arm the ten empty GRC diagram layers.
  *
- * Bedarfsliste: `docs/bpmn-engine/STUFE2-A2-GRC.md` §5.1, Umsetzung und
- * Begruendungen: `docs/bpmn-engine/STUFE2-E-SCHEMA.md`, Migrationen 0444–0452.
- * Jede fachliche Entscheidung steht im Kopfkommentar der jeweiligen Migration;
- * hier steht nur, was Drizzle wissen muss, damit der Schema-Drift-Test in
- * beide Richtungen leer bleibt.
+ * Requirements list: `docs/bpmn-engine/STUFE2-A2-GRC.md` §5.1, implementation
+ * and rationale: `docs/bpmn-engine/STUFE2-E-SCHEMA.md`, migrations 0444–0452.
+ * Every domain decision is in the header comment of the respective migration;
+ * here is only what Drizzle needs to know so that the schema drift test stays
+ * empty in both directions.
  *
- * | Tabelle                      | Migration | schaltet frei                        |
+ * | Table                        | Migration | unlocks                              |
  * | ---------------------------- | --------- | ------------------------------------ |
  * | `process_lane`               | 0444      | `trust-boundary` (F5), `lane` (F17)  |
  * | `sod_rule`                   | 0446      | `sod` (F3)                           |
  * | `process_step_raci`          | 0447      | `raci.consulted` / `.informed`       |
  * | `process_step_ropa`          | 0448      | `privacy`, `dpia`, `retention` (F10) |
- * | `process_step_data_category` | 0448      | Kategoriechips, Art.-9-Stufe         |
+ * | `process_step_data_category` | 0448      | category chips, Art. 9 level         |
  * | `process_step_recipient`     | 0448      | `GrcRopa.recipients`                 |
  * | `process_step_bia`           | 0449      | `bcm` (§3.10), `outage` (F6)         |
  * | `process_step_document`      | 0450      | `document` (§3.6)                    |
  * | `process_event_activity_map` | 0451      | `conformance` (F7)                   |
- * | `user_diagram_preference`    | 0452      | — (Sichtvoreinstellung, §3.3.4)      |
+ * | `user_diagram_preference`    | 0452      | — (view preset, §3.3.4)              |
  *
- * **Fremdschluessel, die hier fehlen und in der Migration stehen.**
- * `process_step_*.process_step_id` traegt in dieser Datei kein
- * `.references()`: `process.ts` importiert nicht aus dieser Datei, wohl aber
- * umgekehrt, und ein Drizzle-Fremdschluessel in beide Richtungen erzeugte
- * einen Zyklus. Dieselbe Loesung wie bei `finding.processStepId` und
- * `processFrameworkMapping.processStepId`. Die Bedingungen selbst stehen in
- * der Datenbank — der RLS- und der Index-Systemtest pruefen sie dort.
+ * **Foreign keys that are missing here and live in the migration.**
+ * `process_step_*.process_step_id` carries no `.references()` in this file:
+ * `process.ts` does not import from this file, but the reverse is true, and
+ * a Drizzle foreign key in both directions would create a cycle. The same
+ * solution as for `finding.processStepId` and
+ * `processFrameworkMapping.processStepId`. The constraints themselves live in
+ * the database — the RLS and the index system tests check them there.
  */
 
 import {
@@ -60,7 +60,7 @@ import { biaAssessment } from "./bcms";
 import { processEventLog } from "./bpm-advanced";
 
 // ──────────────────────────────────────────────────────────────
-// process_lane (0444) — Lane bzw. Pool mit ihrem Traeger
+// process_lane (0444) — lane or pool with its owner
 // ──────────────────────────────────────────────────────────────
 
 export const processLane = pgTable(
@@ -74,10 +74,10 @@ export const processLane = pgTable(
       .notNull()
       .references(() => process.id, { onDelete: "cascade" }),
     bpmnElementId: varchar("bpmn_element_id", { length: 100 }).notNull(),
-    /** Stabile Identitaet ueber Round-Trips durch fremde Editoren (Plan §3.2). */
+    /** Stable identity across round trips through third-party editors (plan §3.2). */
     stepKey: uuid("step_key").notNull().defaultRandom(),
     name: text("name"),
-    /** `lane` | `pool` — CHECK in der Migration. */
+    /** `lane` | `pool` — CHECK in the migration. */
     kind: varchar("kind", { length: 10 }).notNull().default("lane"),
     parentLaneId: uuid("parent_lane_id").references(
       (): AnyPgColumn => processLane.id,
@@ -86,9 +86,9 @@ export const processLane = pgTable(
     orgUnitId: uuid("org_unit_id").references(() => eamOrgUnit.id, {
       onDelete: "set null",
     }),
-    // ON DELETE RESTRICT: Rolle und Dienstleister einer Lane sind Befunde
-    // (SoD-Rueckfallrolle bzw. Vertrauensgrenze) — ein Loeschvorgang darf sie
-    // nicht still mitnehmen (S09-10).
+    // ON DELETE RESTRICT: the role and the service provider of a lane are
+    // findings (SoD fallback role and trust boundary respectively) — a delete
+    // must not silently take them along (S09-10).
     customRoleId: uuid("custom_role_id").references(() => customRole.id, {
       onDelete: "restrict",
     }),
@@ -96,7 +96,7 @@ export const processLane = pgTable(
       onDelete: "restrict",
     }),
     isExternal: boolean("is_external").notNull().default(false),
-    /** ISO-3166-1 alpha-2 des Sitzlandes, wenn Drittland. */
+    /** ISO-3166-1 alpha-2 of the country of domicile, if a third country. */
     thirdCountry: char("third_country", { length: 2 }),
     sequenceOrder: integer("sequence_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -121,7 +121,7 @@ export const processLane = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// sod_rule (0446) — Regelmenge der Aufgabentrennung (F3)
+// sod_rule (0446) — rule set for segregation of duties (F3)
 // ──────────────────────────────────────────────────────────────
 
 export const sodRule = pgTable(
@@ -131,16 +131,16 @@ export const sodRule = pgTable(
     orgId: uuid("org_id")
       .notNull()
       .references(() => organization.id),
-    // Die Selbstpaarung role_a_id = role_b_id ist ausdruecklich zulaessig —
-    // sie ist der eigentliche Verstoss (STUFE2-A2-GRC.md §7.3). Deshalb gibt
-    // es hier und in der Datenbank KEINE CHECK(role_a_id <> role_b_id).
+    // The self-pairing role_a_id = role_b_id is expressly permitted —
+    // it is the actual violation (STUFE2-A2-GRC.md §7.3). That is why there
+    // is NO CHECK(role_a_id <> role_b_id) here or in the database.
     roleAId: uuid("role_a_id")
       .notNull()
       .references(() => customRole.id, { onDelete: "restrict" }),
     roleBId: uuid("role_b_id")
       .notNull()
       .references(() => customRole.id, { onDelete: "restrict" }),
-    /** `low` | `medium` | `high` | `critical` — die vier Vertragsstufen. */
+    /** `low` | `medium` | `high` | `critical` — the four contract levels. */
     severity: varchar("severity", { length: 10 }).notNull().default("high"),
     rationale: text("rationale"),
     frameworkRef: varchar("framework_ref", { length: 80 }),
@@ -159,13 +159,13 @@ export const sodRule = pgTable(
     index("sod_rule_role_a_idx").on(t.roleAId),
     index("sod_rule_role_b_idx").on(t.roleBId),
     index("sod_rule_active_idx").on(t.orgId, t.isActive),
-    // sod_rule_pair_uniq ist ein funktionaler Index ueber
-    // (org_id, LEAST(a,b), GREATEST(a,b)) und steht nur in Migration 0446.
+    // sod_rule_pair_uniq is a functional index over
+    // (org_id, LEAST(a,b), GREATEST(a,b)) and exists only in Migration 0446.
   ],
 );
 
 // ──────────────────────────────────────────────────────────────
-// process_step_raci (0447) — vollstaendige RACI-Zuordnung
+// process_step_raci (0447) — complete RACI assignment
 // ──────────────────────────────────────────────────────────────
 
 export const processStepRaci = pgTable(
@@ -179,7 +179,7 @@ export const processStepRaci = pgTable(
     roleId: uuid("role_id")
       .notNull()
       .references(() => customRole.id, { onDelete: "restrict" }),
-    /** `R` | `A` | `C` | `I`. varchar, nicht char — bpchar fuellt auf. */
+    /** `R` | `A` | `C` | `I`. varchar, not char — bpchar pads. */
     raciRole: varchar("raci_role", { length: 1 }).notNull(),
     /** `manual` | `derived` | `override`. */
     source: varchar("source", { length: 12 }).notNull().default("manual"),
@@ -205,7 +205,7 @@ export const processStepRaci = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// process_step_ropa (0448) — Art.-30-Angaben je Schritt
+// process_step_ropa (0448) — Art. 30 details per step
 // ──────────────────────────────────────────────────────────────
 
 export const processStepRopa = pgTable(
@@ -231,7 +231,7 @@ export const processStepRopa = pgTable(
     transferThirdCountry: boolean("transfer_third_country")
       .notNull()
       .default(false),
-    /** ISO-3166-1 alpha-2, wie `process_lane.third_country`. */
+    /** ISO-3166-1 alpha-2, like `process_lane.third_country`. */
     transferCountry: char("transfer_country", { length: 2 }),
     transferSafeguard: varchar("transfer_safeguard", { length: 120 }),
     notes: text("notes"),
@@ -267,8 +267,8 @@ export const processStepDataCategory = pgTable(
       .notNull()
       .references(() => ropaDataCategory.id, { onDelete: "cascade" }),
     /**
-     * Art.-9-Stufe. Ausdruecklich gesetzt und nicht aus dem Kategorienamen
-     * abgeleitet — `ropa_data_category.category` ist Freitext.
+     * Art. 9 level. Set explicitly and not derived from the category name —
+     * `ropa_data_category.category` is free text.
      */
     isSpecialCategory: boolean("is_special_category").notNull().default(false),
     subjectTypeId: uuid("subject_type_id").references(
@@ -293,7 +293,7 @@ export const processStepDataCategory = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// process_step_recipient (0448) — polymorph, ohne FK auf recipient_id
+// process_step_recipient (0448) — polymorphic, without an FK on recipient_id
 // ──────────────────────────────────────────────────────────────
 
 export const processStepRecipient = pgTable(
@@ -304,7 +304,7 @@ export const processStepRecipient = pgTable(
       .notNull()
       .references(() => organization.id),
     processStepId: uuid("process_step_id").notNull(),
-    /** Zeigt je nach `kind` auf `vendor` oder `eam_org_unit`. */
+    /** Points to `vendor` or `eam_org_unit`, depending on `kind`. */
     recipientId: uuid("recipient_id").notNull(),
     /** `vendor` | `org_unit`. */
     kind: varchar("kind", { length: 12 }).notNull(),
@@ -326,7 +326,7 @@ export const processStepRecipient = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// process_step_bia (0449) — Kontinuitaet je Schritt, in MINUTEN
+// process_step_bia (0449) — continuity per step, in MINUTES
 // ──────────────────────────────────────────────────────────────
 
 export const processStepBia = pgTable(
@@ -337,7 +337,7 @@ export const processStepBia = pgTable(
       .notNull()
       .references(() => organization.id),
     processStepId: uuid("process_step_id").notNull(),
-    /** `very_high` | `high` | `medium` | `low` — Pflichtfeld des Vertrags. */
+    /** `very_high` | `high` | `medium` | `low` — mandatory field of the contract. */
     criticality: varchar("criticality", { length: 10 }).notNull(),
     mtpdMinutes: integer("mtpd_minutes"),
     rtoMinutes: integer("rto_minutes"),
@@ -346,7 +346,7 @@ export const processStepBia = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     workaround: text("workaround"),
-    /** 0 ist eine Aussage ("traegt nicht"), kein fehlender Wert (§7.4). */
+    /** 0 is a statement ("does not hold"), not a missing value (§7.4). */
     workaroundMaxDurationMinutes: integer("workaround_max_duration_minutes"),
     biaAssessmentId: uuid("bia_assessment_id").references(
       () => biaAssessment.id,
@@ -380,7 +380,7 @@ export const processStepDocument = pgTable(
       .notNull()
       .references(() => organization.id),
     processStepId: uuid("process_step_id").notNull(),
-    // ON DELETE RESTRICT: die Verknuepfung ist ein Nachweis (S09-10).
+    // ON DELETE RESTRICT: the link is a piece of evidence (S09-10).
     documentId: uuid("document_id")
       .notNull()
       .references(() => document.id, { onDelete: "restrict" }),
@@ -402,7 +402,7 @@ export const processStepDocument = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// process_event_activity_map (0451) — der Torwaechter von F7
+// process_event_activity_map (0451) — the gatekeeper of F7
 // ──────────────────────────────────────────────────────────────
 
 export const processEventActivityMap = pgTable(
@@ -446,14 +446,14 @@ export const processEventActivityMap = pgTable(
 // ──────────────────────────────────────────────────────────────
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-012] Beobachtete Uebergaenge je
- * Ereignisprotokoll.
+ * [ARCTOS-FULL-2026-08-31 · OP-012] Observed transitions per
+ * event log.
  *
- * 0451 ordnet Aktivitaetsnamen einzelnen Elementen zu; ein Uebergang ist ein
- * PAAR, und aus zwei Knotenzuordnungen laesst sich keins rekonstruieren — die
- * Reihenfolge innerhalb eines Falls ist danach weg. Gespeichert wird deshalb
- * das Knotenpaar; Kantenkennungen fuehrt keine Tabelle dieses Schemas (die
- * ausfuehrliche Begruendung steht im Kopf der Migration).
+ * 0451 maps activity names to individual elements; a transition is a
+ * PAIR, and none can be reconstructed from two node mappings — the order
+ * within a case is gone afterwards. What is stored is therefore the node
+ * pair; no table of this schema keeps edge identifiers (the detailed
+ * rationale is in the header of the migration).
  */
 export const processEventTransitionMap = pgTable(
   "process_event_transition_map",
@@ -472,9 +472,9 @@ export const processEventTransitionMap = pgTable(
     toElementId: varchar("to_element_id", { length: 100 }).notNull(),
     frequency: integer("frequency").notNull().default(0),
     /**
-     * BEOBACHTETE Quote, keine Modellaussage: `frequency` geteilt durch alle
-     * beobachteten Uebergaenge ab `from_element_id`. Ein nie beobachteter
-     * Zweig kommt in dieser Rechnung nicht vor.
+     * OBSERVED ratio, not a model statement: `frequency` divided by all
+     * observed transitions from `from_element_id`. A branch that was never
+     * observed does not appear in this calculation.
      */
     probability: numeric("probability", { precision: 6, scale: 5 }),
     isModelled: boolean("is_modelled").notNull().default(false),
@@ -517,13 +517,13 @@ export const userDiagramPreference = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     /**
-     * [ARCTOS-FULL-2026-08-31 · OP-016] Gewaehltes Rahmenwerk der Sicht F8
+     * [ARCTOS-FULL-2026-08-31 · OP-016] Selected framework of view F8
      * (Migration 0475).
      *
-     * Vergleichsgroesse ist `process_framework_mapping.framework_code` — eine
-     * freie Zeichenkette, kein Schluessel. Ein Fremdschluessel auf `catalog`
-     * waere hier eine ANDERE Groesse unter demselben Namen: er liesse sich
-     * speichern und traefe in `computeFrameworkElement` nie eine Zuordnung.
+     * The value compared against is `process_framework_mapping.framework_code`
+     * — a free string, not a key. A foreign key to `catalog` would be a
+     * DIFFERENT quantity under the same name here: it could be stored and
+     * would never hit a mapping in `computeFrameworkElement`.
      */
     frameworkCode: varchar("framework_code", { length: 40 }),
     createdAt: timestamp("created_at", { withTimezone: true })

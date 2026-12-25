@@ -18,12 +18,12 @@ import { BpmnCanvas } from "../../src/viewer/BpmnCanvas";
 import { installSvgPolyfills, JSDOM_LIMITATIONS } from "./helpers/jsdom-svg";
 
 /**
- * Barrierefreiheit (Aufgabe 3).
+ * Accessibility (task 3).
  *
- * Audit-Finding S14-10: im heutigen Modul **kein einziges** `aria-*`, `role`,
- * `tabIndex` oder Tastatur-Handler. Hier wird geprüft, dass die
- * Eigenimplementierung das von Anfang an mitbringt — und ehrlich festgehalten,
- * was jsdom davon *nicht* prüfen kann (`JSDOM_LIMITATIONS`).
+ * Audit finding S14-10: in today's module **not a single** `aria-*`, `role`,
+ * `tabIndex` or keyboard handler. This checks that the in-house
+ * implementation brings that along from the start — and honestly records
+ * what jsdom *cannot* check of it (`JSDOM_LIMITATIONS`).
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,20 +63,20 @@ function liveText(): string {
   return container.querySelector(".arctos-bpmn-live")?.textContent ?? "";
 }
 
-describe("Fokusmodell und ARIA", () => {
-  it("die Fläche ist ein Tabstopp mit Rolle und Namen", async () => {
+describe("focus model and ARIA", () => {
+  it("the surface is one tab stop with a role and a name", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
 
     expect(container.getAttribute("role")).toBe("application");
     expect(container.getAttribute("aria-roledescription")).toBe(
-      "BPMN-Prozessdiagramm",
+      "BPMN process diagram",
     );
     expect(container.getAttribute("aria-label")).toBeTruthy();
     expect(container.tabIndex).toBe(0);
     canvas.destroy();
   });
 
-  it("jeder Knoten trägt Rolle, Namen und maschinenlesbare Position", async () => {
+  it("every node carries a role, a name and a machine-readable position", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const scene = canvas.getScene();
     expect(scene).not.toBeNull();
@@ -93,9 +93,9 @@ describe("Fokusmodell und ARIA", () => {
         (graphics?.getAttribute("aria-label") ?? "").length,
         shape.id,
       ).toBeGreaterThan(0);
-      // `aria-posinset`/`aria-setsize` sind an `button`/`img` nicht erlaubt
-      // (ARIA 1.2) — die Position steht deshalb in `data-order`, wird angesagt
-      // und erscheint in der Textalternative.
+      // `aria-posinset`/`aria-setsize` are not allowed on `button`/`img`
+      // (ARIA 1.2) — the position is therefore in `data-order`, is announced
+      // and appears in the text alternative.
       expect(graphics?.getAttribute("aria-posinset"), shape.id).toBeNull();
       expect(
         Number(graphics?.getAttribute("data-order")),
@@ -106,7 +106,7 @@ describe("Fokusmodell und ARIA", () => {
     canvas.destroy();
   });
 
-  it("Kanten sind benannt und nennen Quelle und Ziel", async () => {
+  it("edges are named and name their source and target", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const scene = canvas.getScene();
 
@@ -116,13 +116,13 @@ describe("Fokusmodell und ARIA", () => {
       );
       expect(graphics?.getAttribute("role"), connection.id).toBe("img");
       expect(graphics?.getAttribute("aria-label"), connection.id).toMatch(
-        /von .* nach /,
+        /from .* to /,
       );
     }
     canvas.destroy();
   });
 
-  it("die Visuals sind aria-hidden, damit der Name genau einmal vorkommt", async () => {
+  it("the visuals are aria-hidden so that the name occurs exactly once", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const visuals = container.querySelectorAll("g.djs-visual");
     expect(visuals.length).toBeGreaterThan(0);
@@ -133,8 +133,8 @@ describe("Fokusmodell und ARIA", () => {
   });
 });
 
-describe("Tastaturnavigation über den Graphen", () => {
-  it("Pfeil rechts bewegt den Fokus in topologischer Ordnung", async () => {
+describe("keyboard navigation across the graph", () => {
+  it("arrow right moves the focus in topological order", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const scene = canvas.getScene();
     const order = buildGraphOrder(
@@ -151,30 +151,30 @@ describe("Tastaturnavigation über den Graphen", () => {
     key({ key: "ArrowRight" });
     const first = order.nodes[0];
     expect(first).toBeDefined();
-    expect(liveText()).toContain("Schritt 1 von");
+    expect(liveText()).toContain("Step 1 of");
 
     key({ key: "ArrowRight" });
-    expect(liveText()).toContain("Schritt 2 von");
+    expect(liveText()).toContain("Step 2 of");
 
     key({ key: "ArrowLeft" });
-    expect(liveText()).toContain("Schritt 1 von");
+    expect(liveText()).toContain("Step 1 of");
     canvas.destroy();
   });
 
-  it("die Ordnung beginnt beim Startereignis, nicht bei der DI-Reihenfolge", async () => {
+  it("the order starts at the start event, not at the DI order", async () => {
     const result = await importXml(corpus("repo-prd-sales-with-gateway"));
     const scene = buildScene(result.definitions);
     const order = buildGraphOrder(scene);
 
     expect(order.nodes[0]?.shape.type).toBe("bpmn:StartEvent");
-    // Jeder Nachfolger steht nach seinem Vorgänger, solange der Graph azyklisch ist.
+    // Every successor comes after its predecessor, as long as the graph is acyclic.
     const positions = new Map(
       order.nodes.map((node) => [node.shape.id, node.index]),
     );
     expect(positions.size).toBe(order.nodes.length);
   });
 
-  it("an einer Verzweigung wechseln Pfeil ab/auf zwischen den Zweigen", async () => {
+  it("at a branch, arrow down/up switches between the branches", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const scene = canvas.getScene();
     const order = buildGraphOrder(
@@ -188,10 +188,10 @@ describe("Tastaturnavigation über den Graphen", () => {
       },
     );
     const gateway = order.nodes.find((node) => node.outgoing.length > 1);
-    expect(gateway, "Korpusdiagramm ohne Verzweigung").toBeDefined();
+    expect(gateway, "corpus diagram without a branch").toBeDefined();
 
     canvas.focusElement(gateway?.shape.id ?? "");
-    expect(liveText()).toContain("ausgehende Pfade");
+    expect(liveText()).toContain("outgoing paths");
 
     key({ key: "ArrowDown" });
     const afterDown = liveText();
@@ -201,7 +201,7 @@ describe("Tastaturnavigation über den Graphen", () => {
     canvas.destroy();
   });
 
-  it("Leertaste wählt aus, Enter meldet die Aktivierung", async () => {
+  it("space selects, Enter reports the activation", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const activated: string[] = [];
     canvas.on("element.activate", (event) => {
@@ -212,7 +212,7 @@ describe("Tastaturnavigation über den Graphen", () => {
 
     key({ key: "ArrowRight" });
     key({ key: " " });
-    expect(liveText()).toContain("ausgewählt");
+    expect(liveText()).toContain("selected");
     const selection = canvas.get<{ get: () => Array<{ id: string }> }>(
       "selection",
     );
@@ -223,7 +223,7 @@ describe("Tastaturnavigation über den Graphen", () => {
     canvas.destroy();
   });
 
-  it("Strg + Pfeil verschiebt die Fläche, statt den Fokus zu bewegen", async () => {
+  it("Ctrl + arrow pans the surface instead of moving the focus", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     key({ key: "ArrowRight" });
     const before = liveText();
@@ -233,14 +233,14 @@ describe("Tastaturnavigation über den Graphen", () => {
     canvas.destroy();
   });
 
-  it("0 passt die Ansicht ein und meldet es", async () => {
+  it("0 fits the view and announces it", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     key({ key: "0" });
-    expect(liveText()).toContain("eingepasst");
+    expect(liveText()).toContain("View fitted");
     canvas.destroy();
   });
 
-  it("die Live-Region ist eine höfliche Statusregion", async () => {
+  it("the live region is a polite status region", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const live = container.querySelector(".arctos-bpmn-live");
     expect(live?.getAttribute("role")).toBe("status");
@@ -249,8 +249,8 @@ describe("Tastaturnavigation über den Graphen", () => {
   });
 });
 
-describe("Textalternative", () => {
-  it("nummeriert wie die Tastaturordnung", async () => {
+describe("text alternative", () => {
+  it("numbers like the keyboard order", async () => {
     const result = await importXml(corpus("synth-collaboration-pools-lanes"));
     const scene = buildScene(result.definitions);
     const order = buildGraphOrder(scene);
@@ -261,7 +261,7 @@ describe("Textalternative", () => {
     expect(alternative.rows[0]?.id).toBe(order.nodes[0]?.shape.id);
   });
 
-  it("nennt Lane, Vorgänger und Nachfolger", async () => {
+  it("names lane, predecessors and successors", async () => {
     const result = await importXml(corpus("synth-collaboration-pools-lanes"));
     const alternative = buildTextAlternative(buildScene(result.definitions));
 
@@ -273,15 +273,15 @@ describe("Textalternative", () => {
     expect(withSuccessors.length).toBeGreaterThan(0);
   });
 
-  it("erzeugt eine Fließtextform des Ablaufs", async () => {
+  it("produces a prose form of the flow", async () => {
     const result = await importXml(corpus("repo-prd-sales-with-gateway"));
     const alternative = buildTextAlternative(buildScene(result.definitions));
 
-    expect(alternative.prose).toMatch(/Der Prozess beginnt mit/);
-    expect(alternative.prose).toMatch(/Schritt 2/);
+    expect(alternative.prose).toMatch(/The process starts with/);
+    expect(alternative.prose).toMatch(/Step 2/);
   });
 
-  it("die Tabelle hat Beschriftung, Spalten- und Zeilenköpfe", async () => {
+  it("the table has a caption, column and row headers", async () => {
     const result = await importXml(corpus("repo-prd-sales-with-gateway"));
     const table = renderTextAlternativeTable(
       buildTextAlternative(buildScene(result.definitions)),
@@ -296,7 +296,7 @@ describe("Textalternative", () => {
 });
 
 describe("axe-core", () => {
-  it("die Textalternative ist frei von Verstößen", async () => {
+  it("the text alternative has no violations", async () => {
     const result = await importXml(corpus("repo-prd-sales-with-gateway"));
     const table = renderTextAlternativeTable(
       buildTextAlternative(buildScene(result.definitions)),
@@ -307,9 +307,9 @@ describe("axe-core", () => {
 
     const report = await axe.run(region, { resultTypes: ["violations"] });
     expect(report.violations.map((violation) => violation.id)).toEqual([]);
-  }, 30_000);
+  }, 180_000);
 
-  it("die Diagrammfläche ist frei von Verstößen", async () => {
+  it("the diagram surface has no violations", async () => {
     const canvas = await mount("repo-prd-sales-with-gateway");
     const report = await axe.run(container, { resultTypes: ["violations"] });
     expect(
@@ -318,12 +318,12 @@ describe("axe-core", () => {
       ),
     ).toEqual([]);
     canvas.destroy();
-  }, 30_000);
+  }, 180_000);
 
-  it("hält fest, was jsdom nicht prüfen kann", () => {
-    // Kein Verhaltenstest, sondern ein dokumentierender: die Grenzen sollen im
-    // Testlauf sichtbar sein und nicht nur im Protokoll stehen.
+  it("records what jsdom cannot check", () => {
+    // Not a behavioural test but a documenting one: the limitations should be
+    // visible in the test run and not only be written in the protocol.
     expect(JSDOM_LIMITATIONS.length).toBeGreaterThan(3);
-    expect(JSDOM_LIMITATIONS.join(" ")).toMatch(/Farbkontrast/);
+    expect(JSDOM_LIMITATIONS.join(" ")).toMatch(/colour contrast/);
   });
 });

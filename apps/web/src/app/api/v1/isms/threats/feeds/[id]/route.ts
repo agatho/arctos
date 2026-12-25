@@ -30,7 +30,10 @@ export const PUT = withErrorHandler(async function PUT(
     const literal = checkOutboundUrl(body.feedUrl, { purpose: "threat feeds" });
     if (!literal.ok) {
       return Response.json(
-        { error: `Feed URL rejected: ${literal.reason}` },
+        {
+          error: `Feed URL rejected: ${literal.reason}`,
+          detailCode: "feed_url_rejected",
+        },
         { status: 422 },
       );
     }
@@ -39,7 +42,10 @@ export const PUT = withErrorHandler(async function PUT(
     });
     if (!resolved.ok) {
       return Response.json(
-        { error: `Feed URL rejected: ${resolved.reason}` },
+        {
+          error: `Feed URL rejected: ${resolved.reason}`,
+          detailCode: "feed_url_rejected",
+        },
         { status: 422 },
       );
     }

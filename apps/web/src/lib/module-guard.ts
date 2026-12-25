@@ -1,38 +1,38 @@
-// #WP3-S02-11 / S02-10 — Zentrale Modul- und Rollenregistrierung für alle
-// API-Routen unter /api/v1.
+// #WP3-S02-11 / S02-10 — Central module and role registration for all
+// API routes under /api/v1.
 //
-// Befund S02-11 (Medium): von 985 mutierenden Handlern riefen 368 kein
-// `requireModule(...)` auf. `requireModule` ist die EINZIGE Stelle, an der
-// Modul-Freischaltung (`disabled`/`maintenance` → 404) und der
-// Preview-Schreibschutz (`preview` + non-GET → 403) durchgesetzt werden. Eine
-// Organisation, für die ein Modul abgeschaltet ist, konnte über die
-// ungeschützten Routen weiterhin schreiben.
+// Finding S02-11 (Medium): of 985 mutating handlers, 368 did not call
+// `requireModule(...)`. `requireModule` is the ONLY place where module
+// enablement (`disabled`/`maintenance` → 404) and the preview write
+// protection (`preview` + non-GET → 403) are enforced. An organisation for
+// which a module is switched off could still write through the unprotected
+// routes.
 //
-// Befund S02-10 (Medium): 91 mutierende Handler rufen `withAuth()` ganz ohne
-// Rollenargument auf — `apps/web/src/lib/api.ts` überspringt den Rollenblock
-// dann vollständig (`if (roles.length)`), sodass auch `viewer` schreiben darf.
+// Finding S02-10 (Medium): 91 mutating handlers call `withAuth()` with no
+// role argument at all — `apps/web/src/lib/api.ts` then skips the role block
+// completely (`if (roles.length)`), so that even `viewer` may write.
 //
-// Warum eine Registry statt 368 Einzeleinfügungen:
-//   * Eine Kontrolle, die in jeder neuen Routendatei erneut von Hand gesetzt
-//     werden muss, ist genau die Kontrolle, die wieder vergessen wird — der
-//     Befund selbst ist der Beleg dafür.
-//   * `withAuth()` wertet die Registry zentral aus. Jede Route erbt damit den
-//     Modulguard und eine Rollenuntergrenze, ohne dass 368 Dateien angefasst
-//     werden. Routen, die `requireModule` bereits selbst aufrufen, behalten
-//     ihren Aufruf — der zusätzliche Check ist idempotent und gecacht.
-//   * `apps/web/src/__tests__/api/route-role-matrix.test.ts` prüft, dass JEDE
-//     mutierende Route einen Registry-Eintrag hat und dass keine mutierende
-//     Route allein mit `viewer` erreichbar ist. Eine neue Route ohne Eintrag
-//     lässt den Test rot werden.
+// Why a registry instead of 368 individual insertions:
+//   * A control that has to be set by hand again in every new route file is
+//     exactly the control that gets forgotten again — the finding itself is
+//     the proof of that.
+//   * `withAuth()` evaluates the registry centrally. Every route thereby
+//     inherits the module guard and a role floor without touching 368 files.
+//     Routes that already call `requireModule` themselves keep their call —
+//     the additional check is idempotent and cached.
+//   * `apps/web/src/__tests__/api/route-role-matrix.test.ts` checks that EVERY
+//     mutating route has a registry entry and that no mutating route is
+//     reachable with `viewer` alone. A new route without an entry turns the
+//     test red.
 //
-// Die Modulzuordnung ist aus der tatsächlich beobachteten
-// `requireModule(...)`-Verwendung der 617 bereits abgesicherten Handler
-// abgeleitet (Audit-Artefakt `S02-routes-matrix.csv`), damit zentrale und
-// lokale Prüfung nie widersprüchliche Modulschlüssel verwenden.
+// The module assignment is derived from the actually observed
+// `requireModule(...)` usage of the 617 already protected handlers
+// (audit artefact `S02-routes-matrix.csv`), so that central and local
+// checks never use contradictory module keys.
 //
-// "platform" bedeutet: die Route gehört zu KEINEM lizenzierbaren Fachmodul
-// (Nutzer-, Organisations-, Auth-, Abrechnungs- und Betriebsverwaltung). Für
-// diese Routen gibt es bewusst keinen Modulguard; die Rollenprüfung bleibt.
+// "platform" means: the route belongs to NO licensable business module
+// (user, organisation, auth, billing and operations administration). For
+// these routes there is deliberately no module guard; the role check stays.
 
 import type { ModuleKey } from "@grc/shared";
 import { requireModule } from "@grc/auth";
@@ -40,8 +40,8 @@ import { requireModule } from "@grc/auth";
 export type RouteModuleScope = ModuleKey | "platform";
 
 /**
- * Prefix → Modul. Längster Präfix gewinnt (die Liste ist danach sortiert).
- * Pfade ohne `/api/v1`-Präfix; dynamische Segmente stehen als `[id]`.
+ * Prefix → module. Longest prefix wins (the list is sorted accordingly).
+ * Paths without the `/api/v1` prefix; dynamic segments appear as `[id]`.
  */
 export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   readonly [string, RouteModuleScope]
@@ -98,9 +98,14 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/ai", "dms"],
   ["/ai-act", "isms"],
   ["/api-keys", "platform"],
+  // [OP-470] Platform administration workflows: org-scoped (org_id + RLS),
+  // admin-held, and not part of any licensable module.
+  ["/approvals", "platform"],
   ["/asset-classification-overrides", "isms"],
   ["/assets", "isms"],
   ["/assurance", "platform"],
+  // [OP-472] Statistical audit sampling.
+  ["/audit/samples", "audit"],
   ["/audit-log", "platform"],
   ["/audit-mgmt", "audit"],
   ["/auth", "platform"],
@@ -113,18 +118,19 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/budget", "platform"],
   ["/budgets", "platform"],
   ["/calendar", "platform"],
-  // Persönliche/übergreifende Oberfläche bzw. Referenzdaten — kein
-  // lizenzierbares Fachmodul, deshalb bewusst "platform" statt einer
-  // erfundenen Modulzuordnung, die eine Org aussperren würde.
+  // Personal/cross-cutting surface or reference data — not a
+  // licensable business module, hence deliberately "platform" instead of an
+  // invented module assignment that would lock an org out.
   ["/catalog-references", "platform"],
-  // Persönliche/übergreifende Oberfläche bzw. Referenzdaten — kein
-  // lizenzierbares Fachmodul, deshalb bewusst "platform" statt einer
-  // erfundenen Modulzuordnung, die eine Org aussperren würde.
+  // Personal/cross-cutting surface or reference data — not a
+  // licensable business module, hence deliberately "platform" instead of an
+  // invented module assignment that would lock an org out.
   ["/catalogs", "platform"],
   ["/cert-wizard", "audit"],
   ["/cloud-connectors", "ics"],
   ["/community", "community"],
   ["/compliance", "ics"],
+  ["/content-requests", "platform"], // [OP-470]
   ["/connectors", "ics"],
   ["/contracts", "contract"],
   ["/control-test-campaigns", "ics"],
@@ -135,10 +141,12 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/costs", "platform"],
   ["/cross", "isms"],
   ["/dashboard", "audit"],
-  // Persönliche/übergreifende Oberfläche bzw. Referenzdaten — kein
-  // lizenzierbares Fachmodul, deshalb bewusst "platform" statt einer
-  // erfundenen Modulzuordnung, die eine Org aussperren würde.
+  // Personal/cross-cutting surface or reference data — not a
+  // licensable business module, hence deliberately "platform" instead of an
+  // invented module assignment that would lock an org out.
   ["/dashboards", "platform"],
+  ["/data-links", "platform"], // [OP-470]
+  ["/data-quality", "platform"], // [OP-470]
   ["/data-sovereignty", "platform"],
   ["/dd-sessions", "tprm"],
   ["/developer-apps", "platform"],
@@ -154,10 +162,19 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/esg", "esg"],
   ["/events", "platform"],
   ["/evidence", "ics"],
+  // [OP-472] Evidence requests on controls and audits.
+  ["/evidence-requests", "ics"],
   ["/evidence-review", "ics"],
+  // [OP-472] Exception tracking belongs to the audit module.
+  ["/exception-reports", "audit"],
   ["/executive", "platform"],
   ["/export", "platform"],
+  // [OP-401] The external-audit portal belongs to the audit module.
+  ["/external-audit", "audit"],
   ["/feature-gates", "platform"],
+  // [OP-474] Board reports, consolidation and ESEF filings belong to the
+  // reporting module, like the report engine.
+  ["/financial-reporting", "reporting"],
   ["/findings", "ics"],
   ["/framework-mappings", "ics"],
   ["/graph", "platform"],
@@ -176,7 +193,10 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/marketplace", "marketplace"],
   ["/maturity", "isms"],
   ["/meta", "platform"],
+  ["/messaging", "platform"], // [OP-470]
   ["/mobile", "platform"],
+  ["/my-attestations", "dms"], // [OP-487]
+  ["/my-policies", "dms"], // [OP-487]
   ["/notifications", "platform"],
   ["/onboarding", "platform"],
   ["/organizations", "erm"],
@@ -200,19 +220,23 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/registrations", "platform"],
   ["/regulatory", "platform"],
   ["/regulatory-changes", "platform"],
+  ["/reminders", "platform"], // [OP-470]
   ["/reports", "reporting"],
   ["/retention-policies", "dms"],
+  ["/review-cycles", "platform"], // [OP-470]
   ["/risk-acceptance", "erm"],
   ["/risk-acceptances", "erm"],
   ["/risk-quantification", "erm"],
   ["/risk-treatment-links", "erm"],
   ["/risks", "erm"],
   ["/roi", "platform"],
-  // Persönliche/übergreifende Oberfläche bzw. Referenzdaten — kein
-  // lizenzierbares Fachmodul, deshalb bewusst "platform" statt einer
-  // erfundenen Modulzuordnung, die eine Org aussperren würde.
+  // Personal/cross-cutting surface or reference data — not a
+  // licensable business module, hence deliberately "platform" instead of an
+  // invented module assignment that would lock an org out.
   ["/role-dashboards", "platform"],
   ["/roni", "platform"],
+  // [OP-472] Root cause analyses of findings and incidents.
+  ["/root-cause-analysis", "audit"],
   ["/scim", "platform"],
   ["/search", "platform"],
   ["/signature-requests", "dms"],
@@ -231,6 +255,9 @@ export const ROUTE_MODULE_REGISTRY: ReadonlyArray<
   ["/webhooks", "platform"],
   ["/whistleblowing", "whistleblowing"],
   ["/work-items", "platform"],
+  // [OP-474] XBRL taxonomies and tagging feed the ESEF filings.
+  ["/xbrl", "reporting"],
+  ["/workflow-entities", "platform"], // [OP-470]
 ];
 
 const SORTED = [...ROUTE_MODULE_REGISTRY].sort(
@@ -282,28 +309,28 @@ export async function requireModuleForRequest(
 }
 
 // ════════════════════════════════════════════════════════════════════
-// S02-10 — Rollenuntergrenze für mutierende Routen
+// S02-10 — Role floor for mutating routes
 // ════════════════════════════════════════════════════════════════════
 //
-// `withAuth()` ohne Rollenargument übersprang den Rollenblock vollständig, so
-// dass ein `viewer` — im Rollenmodell ausdrücklich die Nur-Lese-Rolle —
-// ISMS-Assessments löschen, den Risiko-Propagationsgraphen ändern und
-// Prüfungsfeststellungen anlegen konnte.
+// `withAuth()` without a role argument skipped the role block completely, so
+// that a `viewer` — in the role model explicitly the read-only role — could
+// delete ISMS assessments, change the risk propagation graph and create
+// audit findings.
 //
-// Zwei Ebenen:
-//   1. `MUTATING_ROLE_REGISTRY` — fachlich enge Rollenlisten für die im
-//      Auditbericht namentlich genannten Pfade.
-//   2. `DEFAULT_MUTATING_ROLES` — die Untergrenze für alles andere: jede Rolle
-//      AUSSER den reinen Leserollen. Bewusst weit gefasst, weil eine zu enge
-//      zentrale Voreinstellung legitime Fachanwender aussperren würde; sie
-//      schließt aber genau die Lücke, die der Befund beschreibt.
+// Two levels:
+//   1. `MUTATING_ROLE_REGISTRY` — functionally narrow role lists for the paths
+//      named explicitly in the audit report.
+//   2. `DEFAULT_MUTATING_ROLES` — the floor for everything else: every role
+//      EXCEPT the pure read roles. Deliberately broad, because too narrow a
+//      central default would lock out legitimate business users; it does,
+//      however, close exactly the gap the finding describes.
 //
-// Explizite Argumente an `withAuth(...)` haben immer Vorrang.
+// Explicit arguments to `withAuth(...)` always take precedence.
 
 import type { UserRole } from "@grc/shared";
 import { USER_ROLES } from "@grc/shared";
 
-/** Rollen, die ausschließlich lesen dürfen. */
+/** Roles that may only read. */
 export const READ_ONLY_ROLES: readonly UserRole[] = ["viewer"];
 
 export const DEFAULT_MUTATING_ROLES: readonly UserRole[] = USER_ROLES.filter(
@@ -313,7 +340,7 @@ export const DEFAULT_MUTATING_ROLES: readonly UserRole[] = USER_ROLES.filter(
 export const MUTATING_ROLE_REGISTRY: ReadonlyArray<
   readonly [string, readonly UserRole[]]
 > = [
-  // S02-06 — hash-ketten-verankerter Audit-Sign-off
+  // S02-06 — audit sign-off anchored in the hash chain
   [
     "/audit-mgmt/audits/[id]/sign-off",
     ["admin", "auditor", "external_auditor", "compliance_officer"],
@@ -328,7 +355,7 @@ export const MUTATING_ROLE_REGISTRY: ReadonlyArray<
       "compliance_officer",
     ],
   ],
-  // S02-10 — ISMS-Bewertungen, Vorfälle, SoA
+  // S02-10 — ISMS assessments, incidents, SoA
   [
     "/isms",
     [
@@ -340,11 +367,11 @@ export const MUTATING_ROLE_REGISTRY: ReadonlyArray<
       "compliance_officer",
     ],
   ],
-  // S02-10 — Risiko-Propagationsgraph
+  // S02-10 — risk propagation graph
   ["/erm/propagation", ["admin", "risk_manager"]],
   ["/erm/predictions", ["admin", "risk_manager"]],
   ["/esg/materiality", ["admin", "esg_manager", "esg_contributor"]],
-  // S02-07 — Massenexport (der Endpunkt selbst gehört WP8, siehe WP3.md)
+  // S02-07 — bulk export (the endpoint itself belongs to WP8, see WP3.md)
   ["/export/bulk", ["admin", "dpo", "compliance_officer"]],
   ["/compliance/simulator", ["admin", "risk_manager", "compliance_officer"]],
 ] as const;
@@ -365,19 +392,19 @@ export function mutatingRolesForPath(pathname: string): readonly UserRole[] {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// S02-03 — plattformweite Konfiguration
+// S02-03 — platform-wide configuration
 // ════════════════════════════════════════════════════════════════════
 //
-// `feature_gate`, `subscription_plan`, `plugin`, `data_region` und
-// `framework_mapping` haben kein `org_id`, keine RLS und keine Policy; ihre
-// Schreib-Endpunkte waren nur mit `withAuth("admin")` geschützt — und `admin`
-// ist eine PRO-ORGANISATION vergebene Rolle. Ein Mandanten-Admin konnte damit
-// Feature-, Abrechnungs- und Data-Sovereignty-Konfiguration ALLER Mandanten
-// ändern; für `framework_mapping` genügte sogar `risk_manager`.
+// `feature_gate`, `subscription_plan`, `plugin`, `data_region` and
+// `framework_mapping` have no `org_id`, no RLS and no policy; their write
+// endpoints were protected only by `withAuth("admin")` — and `admin` is a
+// role granted PER ORGANISATION. A tenant admin could therefore change the
+// feature, billing and data sovereignty configuration of ALL tenants; for
+// `framework_mapping` even `risk_manager` was enough.
 //
-// Schreibzugriff auf diese Pfade verlangt ab sofort einen Plattform-Admin
-// (Tabelle `platform_admin`, Migration 0411). Die Rolle ist ausschließlich am
-// DB-Prompt vergebbar — es gibt bewusst keinen API-Pfad dafür.
+// Write access to these paths now requires a platform admin
+// (table `platform_admin`, migration 0411). The role can only be granted at
+// the DB prompt — there is deliberately no API path for it.
 export const PLATFORM_SCOPED_WRITE_PREFIXES: readonly string[] = [
   "/feature-gates",
   "/subscriptions/plans",
@@ -386,6 +413,24 @@ export const PLATFORM_SCOPED_WRITE_PREFIXES: readonly string[] = [
   "/framework-mappings",
   "/template-packs",
   "/catalogs",
+  // [OP-474] `xbrl_taxonomy` and `xbrl_tag` are reference data without
+  // org_id, shared by every tenant.
+  "/xbrl/taxonomies",
+];
+
+// [OP-520] Tenant-scoped sub-paths below a platform-scoped prefix. The
+// `/plugins` prefix exists for the global `plugin` registry, but
+// `plugin_installation`, `plugin_setting` and `plugin_execution_log` carry
+// `org_id` and an RLS policy (migrations 0141 to 0143): installing,
+// configuring and uninstalling a plugin is an organisation admin's decision
+// and must not demand a platform administrator.
+//
+// [OP-522] `/plugins/log-retention` sets how long this organisation keeps
+// its plugin execution log (organization.settings): an organisation admin's
+// decision as well.
+const TENANT_SCOPED_WRITE_EXCEPTIONS: readonly string[] = [
+  "/plugins/installations",
+  "/plugins/log-retention",
 ];
 
 export function requiresPlatformAdmin(
@@ -395,6 +440,13 @@ export function requiresPlatformAdmin(
   if (["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) return false;
   const path = normalizeApiPath(pathname);
   if (path === null) return false;
+  if (
+    TENANT_SCOPED_WRITE_EXCEPTIONS.some(
+      (p) => path === p || path.startsWith(p + "/"),
+    )
+  ) {
+    return false;
+  }
   return PLATFORM_SCOPED_WRITE_PREFIXES.some(
     (p) => path === p || path.startsWith(p + "/"),
   );

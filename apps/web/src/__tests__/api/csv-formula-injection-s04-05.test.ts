@@ -202,7 +202,8 @@ describe("#S04-05 — GET /api/v1/isms/soa/export emits no formula cells", () =>
 
     const { GET } = await import("../../app/api/v1/isms/soa/export/route");
     const res = await GET(
-      new Request("http://localhost/api/v1/isms/soa/export"),
+      // [OP-497] `lang` decides the language without a user lookup.
+      new Request("http://localhost/api/v1/isms/soa/export?lang=en"),
     );
     expect(res.status).toBe(200);
     const csv = await res.text();

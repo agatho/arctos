@@ -12,6 +12,8 @@ import {
   ExternalLink,
   AlertTriangle,
 } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ──────────────────────────────────────────────────────────────
 // Types
@@ -31,14 +33,14 @@ interface SubmitResult {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Nur noch die REIHENFOLGE der Kategorien,
- * nicht mehr ihre Beschriftungen. Beschriftung und Erlaeuterung stehen unter
- * `wbPortal.categories.<key>` in beiden Katalogen.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Only the ORDER of the categories any
+ * more, no longer their labels. Label and explanation live under
+ * `wbPortal.categories.<key>` in both catalogues.
  *
- * Der Schluessel ist zugleich der Wert, den die Route entgegennimmt; die
- * Liste bleibt deshalb bewusst im Quelltext und wird nicht aus dem Katalog
- * abgeleitet — ein fehlender Katalogeintrag darf keine Kategorie aus dem
- * Formular entfernen.
+ * The key is at the same time the value the route accepts; the list
+ * therefore deliberately stays in the source code and is not derived from
+ * the catalogue — a missing catalogue entry must not remove a category from
+ * the form.
  */
 const CATEGORY_KEYS = [
   "fraud",
@@ -65,35 +67,36 @@ export default function ReportPage() {
   const [description, setDescription] = useState("");
   const [contactEmail, setContactEmail] = useState("");
 
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Diese Seite fuehrte eine EIGENE
-  // Zweisprachigkeit: ein `useState<"de"|"en">`, ein Helfer
-  // `t(de, en)` mit beiden Fassungen im Quelltext und ein eigener
-  // Umschalter im Seitenkopf. Sie war damit zweisprachig — aber an der
-  // Uebersetzungsinfrastruktur vorbei, und mit einem zweiten Satz Texte, der
-  // gepflegt werden musste. Die 32 Nachrichten unter `wbPortal.*` lagen
-  // bereits in beiden Katalogen und wurden von KEINER Aufrufstelle erreicht.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] This page ran its OWN bilingualism:
+  // a `useState<"de"|"en">`, a helper `t(de, en)` with both versions in the
+  // source code and a separate toggle in the page header. It was thus
+  // bilingual — but bypassing the translation infrastructure, and with a
+  // second set of texts that had to be maintained. The 32 messages under
+  // `wbPortal.*` already lived in both catalogues and were reached by NO
+  // call site.
   //
-  // Nebenbefund, den die Umstellung mitnimmt: die fest verdrahtete deutsche
-  // Fassung schrieb „Identitaet", „geschuetzt", „verschluesselt",
-  // „moeglich", „koennen", „pruefen", „Fuer" — Umlaute als ae/oe/ue. Der
-  // Katalog schreibt sie richtig. Ein gesetzlich vorgeschriebener
-  // Meldekanal nach HinSchG hat neun Woerter falsch geschrieben.
+  // A side finding the switch-over takes care of: the hard-wired German
+  // version wrote "Identitaet", "geschuetzt", "verschluesselt",
+  // "moeglich", "koennen", "pruefen", "Fuer" — umlauts as ae/oe/ue. The
+  // catalogue spells them correctly. A legally mandated reporting channel
+  // under the HinSchG (German Whistleblower Protection Act) misspelt nine words.
   //
-  // Der Umschalter sitzt jetzt im Portalrahmen
-  // (`components/layout/locale-switcher.tsx`) und gilt fuer alle
-  // Portalseiten statt nur fuer diese.
+  // The toggle now sits in the portal frame
+  // (`components/layout/locale-switcher.tsx`) and applies to all portal
+  // pages instead of only to this one.
   const t = useTranslations("wbPortal");
+  const apiErrorMessage = useApiErrorMessage();
   const locale = useLocale();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Fehlertext des Abrufs
-  // (Organisation unbekannt / Verbindungsfehler) kommt wie vorher uebersetzt
-  // aus der Abfrage selbst — nur der Fehlertext des ABSENDENS lebt noch in
-  // einem eigenen Zustand; beide muenden wie vorher in dasselbe `error`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The error text of the fetch (organisation
+  // unknown / connection error) comes translated from the query itself, as
+  // before — only the error text of SUBMITTING still lives in a separate
+  // state; both flow into the same `error`, as before.
   const { data: orgLoad, isPending: loading } = useQuery<{
     orgInfo: OrgInfo | null;
-    error: string | null;
+    loadMessage: string | null;
   }>({
     queryKey: ["portal", "report", orgCode],
     queryFn: async () => {
@@ -101,16 +104,16 @@ export default function ReportPage() {
         const res = await fetch(`/api/v1/portal/report/${orgCode}`);
         if (res.ok) {
           const json = await res.json();
-          return { orgInfo: json.data as OrgInfo, error: null };
+          return { orgInfo: json.data as OrgInfo, loadMessage: null };
         }
-        return { orgInfo: null, error: t("orgNotFound") };
+        return { orgInfo: null, loadMessage: t("orgNotFound") };
       } catch {
-        return { orgInfo: null, error: t("connectionError") };
+        return { orgInfo: null, loadMessage: t("connectionError") };
       }
     },
   });
   const orgInfo = orgLoad?.orgInfo ?? null;
-  const error = submitError ?? orgLoad?.error ?? null;
+  const error = submitError ?? orgLoad?.loadMessage ?? null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,10 +130,10 @@ export default function ReportPage() {
           category,
           description,
           contactEmail: contactEmail || undefined,
-          // Die gewaehlte Oberflaechensprache wird weiterhin mitgeschickt —
-          // die Ombudsstelle braucht sie, um in der Sprache des Hinweisgebers
-          // zu antworten. Quelle ist jetzt das Gebietsschema der Anfrage
-          // statt eines seitenlokalen Zustands.
+          // The selected UI language is still sent along — the ombuds
+          // office needs it to reply in the whistleblower's language. The
+          // source is now the locale of the request instead of a page-local
+          // state.
           language: locale,
         }),
       });
@@ -139,8 +142,9 @@ export default function ReportPage() {
         const json = await res.json();
         setResult(json.data);
       } else {
-        const json = await res.json();
-        setSubmitError(json.error || t("submitError"));
+        setSubmitError(
+          apiErrorMessage(await apiErrorFromResponse(res), t("submitError")),
+        );
       }
     } catch {
       setSubmitError(t("connectionError"));

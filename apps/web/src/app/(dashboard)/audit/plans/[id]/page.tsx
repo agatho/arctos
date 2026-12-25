@@ -3,6 +3,8 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus, ArrowLeft, Check } from "lucide-react";
@@ -19,10 +21,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { AuditPlan, AuditPlanItem } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 export default function PlanDetailPage() {
   return (
     <ModuleGate moduleKey="audit">
+      <ModuleTabNav />
       <PlanDetailInner />
     </ModuleGate>
   );
@@ -30,14 +34,16 @@ export default function PlanDetailPage() {
 
 function PlanDetailInner() {
   const t = useTranslations("auditMgmt");
+  const { formatDay } = useDateFormat();
+  const label = useEnumLabel();
   const params = useParams<{ id: string }>();
   const _router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Plan und Positionen wurden immer
-  // zusammen geladen und verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Plan and items were always loaded
+  // and used together — one query, one object.
   const {
     data: pageData,
     isPending: loading,
@@ -321,16 +327,18 @@ function PlanDetailInner() {
                     {item.scopeDescription ?? "-"}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {item.plannedStart ?? "-"}
+                    {formatDay(item.plannedStart)}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {item.plannedEnd ?? "-"}
+                    {formatDay(item.plannedEnd)}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {item.estimatedDays ?? "-"}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant="outline">{item.status}</Badge>
+                    <Badge variant="outline">
+                      {label("status", item.status)}
+                    </Badge>
                   </td>
                 </tr>
               ))}

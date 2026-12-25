@@ -1,85 +1,84 @@
-// bpmn-lanes.ts — Lanes und Pools aus dem BPMN-XML lesen und nach
-// `process_lane` schreiben.
+// bpmn-lanes.ts — read lanes and pools from the BPMN XML and write them to
+// `process_lane`.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-002] **`process_lane` blieb beim Import leer.**
+// [ARCTOS-FULL-2026-08-31 · OP-002] **`process_lane` stayed empty on import.**
 //
-// Gemessen am Stand `c635a970`: kein `INSERT INTO process_lane` und kein
-// `insert(processLane)` irgendwo im Produktivcode — die einzige Fundstelle im
-// ganzen Baum ist `packages/db/tests/rls/process-diagram-grc-isolation.test.ts`.
-// In der geseedeten Datenbank `welle1_verify` (424 Migrationen) standen
-// entsprechend **0 Zeilen** in `process_lane`, und `process_step.lane_step_id`
-// war in **allen 17** Schrittzeilen NULL. Beide Layer, die von der Tabelle
-// leben (`trust-boundary`/F5 und `lane`/F17), bekamen damit nie Daten.
+// Measured at `c635a970`: no `INSERT INTO process_lane` and no
+// `insert(processLane)` anywhere in production code — the only occurrence in
+// the whole tree is `packages/db/tests/rls/process-diagram-grc-isolation.test.ts`.
+// Accordingly, the seeded database `welle1_verify` (424 migrations) had
+// **0 rows** in `process_lane`, and `process_step.lane_step_id` was NULL in
+// **all 17** step rows. Both layers that live off the table
+// (`trust-boundary`/F5 and `lane`/F17) therefore never received any data.
 //
-// ── Warum das ein Produktdefekt ist und nicht nur eine fehlende Funktion ──
+// ── Why this is a product defect and not just a missing feature ──────────
 //
-// Ohne Zeilen faellt die Diagrammschicht auf `laneOf()` aus
-// `packages/bpmn/src/grc/graph.ts` zurueck. Das ist eine rein **geometrische**
-// Regel: „der flaechenkleinste Rahmen, der den Mittelpunkt des Elements
-// enthaelt, gewinnt" (`graph.ts:57` — „Containment rein geometrisch"). Bei
-// sauber gestapelten Lanes stimmt das. Bei **ueberlappenden** Rahmen — und die
-// erzeugt jeder Editor, der Lanes frei verschieben laesst — gewinnt der
-// kleinere Rahmen, auch wenn das BPMN-Modell den Schritt ausdruecklich der
-// anderen Lane zuweist. Nachgemessen in
-// `src/__tests__/api/process-lane-import.test.ts`, Teil A.
+// Without rows, the diagram layer reverts to `laneOf()` from
+// `packages/bpmn/src/grc/graph.ts`. That is a purely **geometric** rule:
+// "the frame with the smallest area that contains the element's centre
+// wins" (`graph.ts:57` — "containment purely geometric"). With neatly stacked
+// lanes that is correct. With **overlapping** frames — and every editor that
+// lets lanes be moved freely produces them — the smaller frame wins, even if
+// the BPMN model explicitly assigns the step to the other lane. Re-measured in
+// `src/__tests__/api/process-lane-import.test.ts`, part A.
 //
-// In einem GRC-Produkt ist das keine Kosmetik: die Lane traegt die
-// **Verantwortlichkeit** (Rolle, Organisationseinheit, Dienstleister,
-// Drittland). Eine falsch zugeordnete Lane heisst falsche Rolle in der
-// SoD-Rueckfallbestimmung (F3), falsche Vertrauensgrenze (F5) und eine
-// Kenntnisnahmequote (F17), die der falschen Einheit zugerechnet wird.
+// In a GRC product this is not cosmetic: the lane carries the
+// **accountability** (role, organisational unit, service provider, third
+// country). A wrongly assigned lane means the wrong role in the SoD fallback
+// determination (F3), the wrong trust boundary (F5) and an acknowledgement
+// rate (F17) attributed to the wrong unit.
 //
-// ── Die Reparatur: BPMN sagt es selbst ────────────────────────────────────
+// ── The fix: BPMN says it itself ──────────────────────────────────────────
 //
-// BPMN 2.0 braucht keine Geometrie. `bpmn:lane` fuehrt seine Mitglieder
-// explizit als `bpmn:flowNodeRef`-Kindelemente, und `bpmn:participant`
-// (der Pool) zeigt mit `processRef` auf den Prozess, dessen Elemente er
-// enthaelt. Das ist die **Aussage des Modellierers**, nicht eine Ableitung
-// aus Pixeln — und sie ueberlebt jedes Verschieben eines Rahmens.
+// BPMN 2.0 needs no geometry. `bpmn:lane` lists its members explicitly as
+// `bpmn:flowNodeRef` child elements, and `bpmn:participant` (the pool) points
+// via `processRef` to the process whose elements it contains. That is the
+// **modeller's statement**, not a derivation from pixels — and it survives
+// any move of a frame.
 //
-// Dieser Leser benutzt denselben XML-Leser wie `packages/shared/bpmn-parser.ts`
-// (`parseXml` aus `@grc/bpmn/util`) und dieselbe Namensraumaufloesung. Grund
-// steht dort (OP-037): Praefixvergleiche lehnen `ns0:`- und
-// `semantic:`-Dokumente ab, die gueltiges BPMN 2.0 sind.
+// This reader uses the same XML reader as `packages/shared/bpmn-parser.ts`
+// (`parseXml` from `@grc/bpmn/util`) and the same namespace resolution. The
+// reason is given there (OP-037): prefix comparisons reject `ns0:` and
+// `semantic:` documents that are valid BPMN 2.0.
 
 import { parseXml, XmlParseError, type XmlElement } from "@grc/bpmn/util";
 
-/** Der Namensraum des BPMN-Metamodells (OMG formal/2011-01-03). */
+/** The namespace of the BPMN metamodel (OMG formal/2011-01-03). */
 const BPMN_MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
 
 export interface ParsedBpmnLane {
-  /** `bpmn:lane`- bzw. `bpmn:participant`-ID aus dem XML. */
+  /** `bpmn:lane` or `bpmn:participant` ID from the XML. */
   bpmnElementId: string;
   name: string | null;
   kind: "lane" | "pool";
-  /** ID der umschliessenden Lane bzw. des Pools; `null` auf der Wurzelebene. */
+  /** ID of the enclosing lane or pool; `null` at the root level. */
   parentBpmnElementId: string | null;
-  /** Dokumentreihenfolge, ab 0 — wird als `sequence_order` abgelegt. */
+  /** Document order, from 0 — stored as `sequence_order`. */
   sequenceOrder: number;
   /**
-   * Die BPMN-IDs der Elemente, die **diese** Lane als Mitglied fuehrt.
+   * The BPMN IDs of the elements that **this** lane lists as members.
    *
-   * Bei `bpmn:lane` sind das die `flowNodeRef`-Eintraege. Bei einem Pool
-   * bleibt die Liste leer: seine Mitgliedschaft ergibt sich mittelbar ueber
-   * `processRef` und wird in `assignLaneMembership()` aufgeloest, damit eine
-   * inhaltlich engere Lane immer gewinnt.
+   * For `bpmn:lane` these are the `flowNodeRef` entries. For a pool the list
+   * stays empty: its membership follows indirectly via `processRef` and is
+   * resolved in `assignLaneMembership()`, so that a lane that is narrower in
+   * content always wins.
    */
   flowNodeRefs: string[];
   /**
-   * Nur bei `kind === "pool"`: die `process`-ID, auf die `processRef` zeigt.
-   * `null`, wenn der Pool leer ist (ein „black box pool" nach BPMN — genau die
-   * Form, mit der ein externer Beteiligter modelliert wird).
+   * Only for `kind === "pool"`: the `process` ID that `processRef` points to.
+   * `null` if the pool is empty (a "black box pool" in BPMN terms — exactly
+   * the form used to model an external participant).
    */
   processRef: string | null;
 }
 
 export interface ParsedBpmnLanes {
   lanes: ParsedBpmnLane[];
-  /** BPMN-ID des `bpmn:process` → seine unmittelbaren Flow-Node-IDs. */
+  /** BPMN ID of the `bpmn:process` → its immediate flow node IDs. */
   flowNodesByProcess: Map<string, string[]>;
 }
 
-// ── Namensraumaufloesung (wie in packages/shared/src/bpmn-parser.ts) ────────
+// ── Namespace resolution (as in packages/shared/src/bpmn-parser.ts) ─────────
 
 type NsScope = ReadonlyMap<string, string>;
 
@@ -121,13 +120,12 @@ function textOf(element: XmlElement): string {
 }
 
 /**
- * Elementnamen, die als Flow-Node eines Prozesses gelten.
+ * Element names that count as a flow node of a process.
  *
- * Bewusst **nicht** deckungsgleich mit der Schritt-Liste von
- * `parseBpmnXml`: hier zaehlt, was ein Pool ueber `processRef` einschliesst.
- * Kanten (`sequenceFlow`), Datenobjekte und Artefakte tragen keine
- * Lane-Zugehoerigkeit im Sinne einer Verantwortlichkeit und wuerden die
- * Mitgliederliste nur aufblaehen.
+ * Deliberately **not** identical to the step list of `parseBpmnXml`: what
+ * counts here is what a pool encloses via `processRef`. Edges
+ * (`sequenceFlow`), data objects and artefacts carry no lane membership in
+ * the sense of accountability and would only bloat the member list.
  */
 const FLOW_NODE_LOCALS = new Set([
   "task",
@@ -155,11 +153,11 @@ const FLOW_NODE_LOCALS = new Set([
 ]);
 
 /**
- * Liest alle Lanes und Pools eines BPMN-Dokuments.
+ * Reads all lanes and pools of a BPMN document.
  *
- * Wirft nur, wenn das Dokument als Ganzes unlesbar ist — ein Diagramm **ohne**
- * Lanes ist kein Fehler, sondern der Normalfall eines einfachen Prozesses und
- * liefert eine leere Liste.
+ * Throws only if the document as a whole is unreadable — a diagram **without**
+ * lanes is not an error but the normal case for a simple process, and returns
+ * an empty list.
  */
 export function parseBpmnLanes(xml: string): ParsedBpmnLanes {
   let root: XmlElement;
@@ -228,9 +226,10 @@ function collectParticipants(
 /**
  * `bpmn:laneSet` → `bpmn:lane` → (`bpmn:flowNodeRef` | `bpmn:childLaneSet`).
  *
- * Die Elternbeziehung kommt aus dem Modell, nicht aus der Geometrie: eine Lane
- * unterhalb eines `childLaneSet` ist Kind der Lane, die dieses `childLaneSet`
- * traegt. Genau diese Verschachtelung bildet `process_lane.parent_lane_id` ab.
+ * The parent relationship comes from the model, not from the geometry: a lane
+ * below a `childLaneSet` is a child of the lane that carries this
+ * `childLaneSet`. Exactly this nesting is what `process_lane.parent_lane_id`
+ * represents.
  */
 function collectLaneSets(
   container: XmlElement,
@@ -257,7 +256,7 @@ function collectLaneSets(
         if (ref.kind !== "element") continue;
         const refScope = extendScope(ref, laneScope);
         if (!isBpmn(ref, refScope) || ref.local !== "flowNodeRef") continue;
-        // `flowNodeRef` ist ein IDREF im Textinhalt, kein Attribut.
+        // `flowNodeRef` is an IDREF in the text content, not an attribute.
         const value = textOf(ref);
         if (value) flowNodeRefs.push(value);
       }
@@ -277,7 +276,7 @@ function collectLaneSets(
   }
 }
 
-/** Die unmittelbaren Flow-Node-IDs eines `bpmn:process` (ohne Rekursion). */
+/** The immediate flow node IDs of a `bpmn:process` (without recursion). */
 function collectFlowNodeIds(process: XmlElement, scope: NsScope): string[] {
   const ids: string[] = [];
   for (const child of process.children) {
@@ -292,23 +291,23 @@ function collectFlowNodeIds(process: XmlElement, scope: NsScope): string[] {
 }
 
 /**
- * Ordnet jedem Flow-Node **genau eine** Lane zu.
+ * Assigns **exactly one** lane to every flow node.
  *
- * Rangfolge, und sie ist die eigentliche fachliche Entscheidung dieser Datei:
+ * Order of precedence, and it is the actual domain decision of this file:
  *
- *  1. Die **tiefste** Lane, die das Element als `flowNodeRef` fuehrt. Eine
- *     Unterlane („Sachbearbeitung Team Nord") ist die genauere Aussage als die
- *     Oberlane („Sachbearbeitung"), und die Verantwortlichkeit haengt an der
- *     genaueren.
- *  2. Nur wenn keine Lane das Element nennt: der Pool, dessen `processRef` auf
- *     den Prozess zeigt, in dem das Element steht. Ein Pool ohne Lanes ist die
- *     uebliche Form fuer einen externen Beteiligten — dort ist der Pool die
- *     Verantwortlichkeitsaussage.
+ *  1. The **deepest** lane that lists the element as a `flowNodeRef`. A child
+ *     lane ("Case handling team North") is the more precise statement than the
+ *     parent lane ("Case handling"), and the accountability attaches to the
+ *     more precise one.
+ *  2. Only if no lane names the element: the pool whose `processRef` points to
+ *     the process the element is in. A pool without lanes is the usual form
+ *     for an external participant — there the pool is the accountability
+ *     statement.
  *
- * Ein Element, das **mehrere** Lanes derselben Tiefe nennen, ist im Modell ein
- * Widerspruch (BPMN erlaubt einem Flow-Node genau eine Lane je LaneSet). Hier
- * gewinnt die zuerst dokumentierte — und `syncProcessLanes` meldet den Fall in
- * `ambiguous`, statt ihn zu verschlucken.
+ * An element named by **several** lanes of the same depth is a contradiction
+ * in the model (BPMN allows a flow node exactly one lane per LaneSet). Here
+ * the first one documented wins — and `syncProcessLanes` reports the case in
+ * `ambiguous` instead of swallowing it.
  */
 export function assignLaneMembership(parsed: ParsedBpmnLanes): {
   laneByFlowNode: Map<string, string>;

@@ -179,17 +179,16 @@ describe("Email template render-smoke", () => {
   }
 });
 
-// [Welle 4b, Strang 6 · OP-065] `UserInvited` und die Prototypenkette.
+// [Wave 4b, Strand 6 · OP-065] `UserInvited` and the prototype chain.
 //
-// `roleLabels[lang][roleName]` schlug die Rollenbezeichnung mit einer
-// Zeichenkette aus dem Aufrufer in einem `Record<string, string>` nach.
-// Gemessen am 2026-09-03 gegen 01d0e4cc: für `roleName = "constructor"` kam
-// der Object-Konstruktor zurück, also eine FUNKTION. `|| roleName` greift
-// darauf nicht — eine Funktion ist wahr —, und React lehnt eine Funktion als
-// Kind mit „Functions are not valid as a React child" ab. Aus einer
-// unbekannten Rolle wurde damit keine unbekannte Rolle, sondern eine
-// unbrauchbare E-Mail.
-describe("UserInvited — Rollenbezeichnung", () => {
+// `roleLabels[lang][roleName]` looked up the role label with a string from
+// the caller in a `Record<string, string>`. Measured on 2026-09-03 against
+// 01d0e4cc: for `roleName = "constructor"` the Object constructor came back,
+// i.e. a FUNCTION. `|| roleName` does not kick in for it — a function is
+// truthy — and React rejects a function as a child with "Functions are not
+// valid as a React child". An unknown role thus did not become an unknown
+// role, but an unusable email.
+describe("UserInvited — role label", () => {
   const props = {
     lang: "de" as const,
     orgName: "ACME GmbH",
@@ -197,7 +196,7 @@ describe("UserInvited — Rollenbezeichnung", () => {
     acceptUrl: "https://example.org/invite/abc",
   };
 
-  it("übersetzt eine bekannte Rolle", async () => {
+  it("translates a known role", async () => {
     const html = await render(
       React.createElement(UserInvited, { ...props, roleName: "risk_manager" }),
     );
@@ -205,7 +204,7 @@ describe("UserInvited — Rollenbezeichnung", () => {
   });
 
   it.each(["constructor", "toString", "valueOf", "hasOwnProperty"])(
-    "zeigt für den Prototyp-Schlüssel %s den Rohwert, nicht eine Funktion",
+    "shows the raw value for the prototype key %s, not a function",
     async (roleName) => {
       const html = await render(
         React.createElement(UserInvited, { ...props, roleName }),
@@ -215,13 +214,13 @@ describe("UserInvited — Rollenbezeichnung", () => {
     },
   );
 
-  it("zeigt eine unbekannte Rolle unverändert an", async () => {
+  it("shows an unknown role unchanged", async () => {
     const html = await render(
       React.createElement(UserInvited, {
         ...props,
-        roleName: "erfundene_rolle",
+        roleName: "invented_role",
       }),
     );
-    expect(html).toContain("erfundene_rolle");
+    expect(html).toContain("invented_role");
   });
 });

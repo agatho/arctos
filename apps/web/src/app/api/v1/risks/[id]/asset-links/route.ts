@@ -14,7 +14,7 @@ import {
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const createAssetLinkSchema = z.object({
-  assetId: z.string().uuid(),
+  assetId: z.string().guid(),
 });
 
 // POST /api/v1/risks/:id/asset-links — Link risk to asset
@@ -83,7 +83,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (dup) {
     return Response.json(
-      { error: "This risk is already linked to this asset" },
+      {
+        error: "This risk is already linked to this asset",
+        detailCode: "already_linked",
+      },
       { status: 409 },
     );
   }

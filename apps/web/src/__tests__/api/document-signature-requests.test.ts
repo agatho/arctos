@@ -159,6 +159,13 @@ function auditEntryCall(): { text: string; values: unknown[] } | undefined {
   return executed.find((q) => q?.text?.includes("write_audit_entry"));
 }
 
+// [OP-506] The certificate reads the organisation's zone; the select queue
+// below holds only the rows the route itself reads.
+vi.mock("@/lib/output-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/output-locale")>()),
+  organisationTimeZone: async () => "Europe/Berlin",
+}));
+
 let authResult: unknown = null; // set in beforeEach
 
 vi.mock("@/lib/api", () => ({
@@ -588,7 +595,8 @@ describe("GET /signature-requests/[id]/certificate", () => {
 
     const res = await certificateRoute(
       new Request(
-        "http://localhost/api/v1/signature-requests/req-1/certificate",
+        // [OP-497] An explicit language: the mocked db has no user row.
+        "http://localhost/api/v1/signature-requests/req-1/certificate?lang=de",
       ),
       { params: Promise.resolve({ requestId: "req-1" }) },
     );

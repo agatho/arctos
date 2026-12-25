@@ -14,6 +14,7 @@ import {
   jsonb,
   index,
   uniqueIndex,
+  foreignKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { organization, user } from "./platform";
@@ -284,6 +285,8 @@ export const architectureChangeRequest = pgTable(
   (table) => ({
     orgIdx: index("acr_org_idx").on(table.orgId),
     statusIdx: index("acr_status_idx").on(table.orgId, table.status),
+    // [OP-531] Target of the votes' composite foreign key (0534).
+    idOrgUnique: uniqueIndex("acr_id_org_uidx").on(table.id, table.orgId),
   }),
 );
 
@@ -302,10 +305,16 @@ export const architectureChangeRequestRelations = relations(
 // Architecture Change Vote
 // ──────────────────────────────────────────────────────────────
 
+// [OP-531] org_id since 0534: backfilled from the change request, isolated
+// by its own RLS policies, and held to the request's organisation by the
+// composite foreign key (change_request_id, org_id).
 export const architectureChangeVote = pgTable(
   "architecture_change_vote",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id),
     changeRequestId: uuid("change_request_id")
       .notNull()
       .references(() => architectureChangeRequest.id, { onDelete: "cascade" }),
@@ -323,6 +332,15 @@ export const architectureChangeVote = pgTable(
       table.changeRequestId,
       table.userId,
     ),
+    orgIdx: index("acv_org_idx").on(table.orgId),
+    requestOrgFk: foreignKey({
+      name: "architecture_change_vote_request_org_fk",
+      columns: [table.changeRequestId, table.orgId],
+      foreignColumns: [
+        architectureChangeRequest.id,
+        architectureChangeRequest.orgId,
+      ],
+    }).onDelete("cascade"),
   }),
 );
 

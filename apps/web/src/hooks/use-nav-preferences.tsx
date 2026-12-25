@@ -90,21 +90,21 @@ interface NavPreferencesProviderProps {
 // of firing another /nav-preferences fetch.
 const NAV_PREFS_QUERY_KEY = ["user", "me", "nav-preferences"] as const;
 
-// [Welle 7b · OP-080] Dieser Anbieter trug ZWEI Fundstellen von
-// `react-hooks/set-state-in-effect` — und Welle 7a hat sie als „Browserspeicher
-// beim Einhaengen lesen" gefuehrt. Nachgemessen stimmt das nicht: hier wird
-// nichts aus dem Browserspeicher gelesen. Beide Fundstellen sind GESPIEGELTER
-// ZUSTAND, dieselbe Klasse wie `org-switcher` in Welle 7a §4.5:
+// [Wave 7b · OP-080] This provider carried TWO occurrences of
+// `react-hooks/set-state-in-effect` — and Wave 7a listed them as "read browser
+// storage on mount". Re-measured, that is not true: nothing is read from
+// browser storage here. Both occurrences are MIRRORED STATE, the same class
+// as `org-switcher` in Wave 7a §4.5:
 //
 //   1. `useEffect(() => { if (serverData) setLocalPrefs(serverData) }, [...])`
-//      spiegelte das Ergebnis von react-query in ein eigenes Zustandsfeld.
+//      mirrored the react-query result into a state field of its own.
 //   2. `useEffect(() => { ... setExpandedGroups(new Set(prefs.collapsedGroups))
-//      }, [loading, prefs.collapsedGroups])` spiegelte einen Teil DIESES
-//      Zustands in einen weiteren.
+//      }, [loading, prefs.collapsedGroups])` mirrored part of THAT state into
+//      yet another one.
 //
-// Der Zwischenspeicher der Abfrage ist jetzt der einzige Ort, an dem die
-// Einstellungen liegen — was `persist` mit `queryClient.setQueryData` ohnehin
-// schon voraussetzte, nur eben erst NACH der Antwort des Servers.
+// The query cache is now the only place where the preferences live — which
+// `persist` already assumed with `queryClient.setQueryData`, just only
+// AFTER the server's response.
 export function NavPreferencesProvider({
   children,
 }: NavPreferencesProviderProps) {
@@ -127,10 +127,10 @@ export function NavPreferencesProvider({
   const prefs = serverPrefs ?? DEFAULT_PREFS;
   const loading = isPending;
 
-  // Sofort sichtbar, dann zum Server. Vorher schrieb `persist` den
-  // Zwischenspeicher erst NACH der Antwort fort und aktualisierte davor ein
-  // zweites, gespiegeltes Zustandsfeld — daher die zusaetzlichen
-  // Renderdurchlaeufe und die Moeglichkeit, dass beide auseinanderlaufen.
+  // Visible immediately, then to the server. Previously `persist` updated
+  // the cache only AFTER the response and before that updated a second,
+  // mirrored state field — hence the extra render passes and the
+  // possibility of the two drifting apart.
   const persist = useCallback(
     (updated: NavPreferences) => {
       queryClient.setQueryData(NAV_PREFS_QUERY_KEY, updated);
@@ -156,11 +156,11 @@ export function NavPreferencesProvider({
     [queryClient],
   );
 
-  // [Welle 7a · OP-080] Hier stand `const setPrefs = setLocalPrefs;` — eine
-  // reine Umbenennung ohne Aufrufstelle ausserhalb dieser Datei. Fuer die Regel
-  // war sie eine gewoehnliche, bei jedem Rendern neu gebundene Variable, also
-  // eine fehlende Abhaengigkeit in zwei Rueckrufen; fuer den Leser verdeckte
-  // sie, dass es sich um den unveraenderlichen Setzer aus `useState` handelt.
+  // [Wave 7a · OP-080] This said `const setPrefs = setLocalPrefs;` — a mere
+  // rename with no call site outside this file. For the rule it was an
+  // ordinary variable rebound on every render, hence a missing dependency in
+  // two callbacks; for the reader it hid that this is the stable setter from
+  // `useState`.
 
   const togglePin = useCallback(
     (route: string) => {
@@ -187,21 +187,20 @@ export function NavPreferencesProvider({
   // which groups are EXPANDED (despite the field name, for backward compat).
   // If collapsedGroups is empty (fresh user), all groups start collapsed.
   //
-  // [Welle 7b · OP-080] PRODUKTDEFEKT: **die Gruppe der aufgerufenen Seite fiel
-  // wieder zu, sobald die gespeicherten Einstellungen eintrafen.**
+  // [Wave 7b · OP-080] PRODUCT DEFECT: **the group of the visited page
+  // collapsed again as soon as the stored preferences arrived.**
   //
-  // Die Seitenleiste ruft `setActiveGroup(<Gruppe des Pfads>)` beim ersten
-  // Rendern — also BEVOR die Abfrage geantwortet hat. Der Effekt, der hier
-  // stand, lief danach und setzte `expandedGroups` auf den GESPEICHERTEN Stand.
-  // Wer `/risks` aufrief, sah die ERM-Gruppe aufgehen und einen Augenblick
-  // spaeter wieder zuklappen, waehrend statt dessen eine andere aufging.
+  // The sidebar calls `setActiveGroup(<group of the path>)` on the first
+  // render — i.e. BEFORE the query has answered. The effect that stood here
+  // ran afterwards and set `expandedGroups` to the STORED state. Anyone
+  // visiting `/risks` saw the ERM group open and collapse again a moment
+  // later, while a different one opened instead.
   //
-  // Es war ein Wettlauf zweier Setzer um dasselbe Feld. Aufgeloest wird er
-  // nicht durch eine andere Reihenfolge, sondern dadurch, dass es nur noch
-  // EINEN Stand gibt: der gespeicherte Stand ist die SAAT, und was in dieser
-  // Sitzung ausdruecklich auf- oder zugeklappt wurde, liegt als Auflage
-  // darueber. Eine Auflage kann die Saat nicht mehr verlieren, und die Saat
-  // kann die Auflage nicht mehr ueberschreiben.
+  // It was a race between two setters for the same field. It is resolved
+  // not by a different order but by there being only ONE state: the stored
+  // state is the SEED, and whatever was explicitly expanded or collapsed in
+  // this session lies on top of it as an overlay. An overlay can no longer
+  // lose the seed, and the seed can no longer overwrite the overlay.
   const [expandedOverride, setExpandedOverride] = useState<Set<string> | null>(
     null,
   );

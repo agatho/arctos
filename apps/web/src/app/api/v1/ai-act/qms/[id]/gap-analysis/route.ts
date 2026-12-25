@@ -1,7 +1,7 @@
 // GET /api/v1/ai-act/qms/[id]/gap-analysis
 //
 // Sprint 5.2: QMS-Maturity + ISO-42001-Gap-Analysis.
-// Liefert Composite-Report fuer Sprint 5.2 Dashboard.
+// Returns the composite report for the Sprint 5.2 dashboard.
 
 import { db, aiProviderQms } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -54,8 +54,8 @@ export const GET = withErrorHandler(async function GET(
 
   const readiness = assessQmsReadinessForCe(checklist);
 
-  // ISO-42001-Context: aus URL-Params oder Defaults. In spaeterer Iteration:
-  // eigene Tabelle iso_42001_assessment.
+  // ISO 42001 context: from URL params or defaults. In a later iteration:
+  // a separate table iso_42001_assessment.
   const url = new URL(req.url);
   const hasAiPolicy = url.searchParams.get("hasAiPolicy") === "true";
   const hasManagementObjectives =
@@ -89,6 +89,9 @@ export const GET = withErrorHandler(async function GET(
       maturityScore: readiness.maturityScore,
       readyForCe: readiness.readyForCe,
       reasoning: readiness.reasoning,
+      // [OP-546] `reasoning` as a code with its parameters.
+      reasoningCode: readiness.reasoningCode,
+      reasoningParams: readiness.reasoningParams,
       procedureChecklist: checklist,
       completed: readiness.completed,
       missing: readiness.missing,

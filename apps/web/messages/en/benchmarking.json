@@ -9,7 +9,8 @@
     "title": "Maturity Overview",
     "description": "View maturity levels across all modules",
     "currentLevel": "Current Level",
-    "targetLevel": "Target Level"
+    "targetLevel": "Target Level",
+    "loadFailed": "The maturity models could not be loaded"
   },
   "assessments": {
     "title": "Maturity Assessments",
@@ -18,7 +19,17 @@
     "module": "Module",
     "status": "Status",
     "score": "Score",
-    "assessor": "Assessor"
+    "assessor": "Assessor",
+    "refresh": "Reload assessments",
+    "moduleFilter": "Filter by module",
+    "allModules": "All modules",
+    "statusFilter": "Filter by status",
+    "allStatuses": "All statuses",
+    "loadFailed": "The assessments could not be loaded",
+    "empty": "No assessments found",
+    "level": "Level",
+    "period": "Assessment period",
+    "createdAt": "Created"
   },
   "roadmap": {
     "title": "Maturity Roadmap",
@@ -39,7 +50,17 @@
     "title": "Maturity Scorecard",
     "description": "Board-ready maturity scorecard with optional benchmark comparison",
     "compareBenchmark": "Compare with Benchmark",
-    "includeHistory": "Include History"
+    "includeHistory": "Include History",
+    "refresh": "Reload scorecard",
+    "noComparison": "No benchmark comparison",
+    "loadFailed": "The scorecard could not be loaded",
+    "empty": "No maturity models recorded yet",
+    "targetDate": "Target date",
+    "benchmarkAvg": "Benchmark average",
+    "benchmarkMedian": "Benchmark median",
+    "benchmarkRange": "Benchmark P25 – P75",
+    "participants": "Participants",
+    "generatedAt": "Generated on {date}"
   },
   "levels": {
     "initial": "Initial",
@@ -47,5 +68,79 @@
     "defined": "Defined",
     "quantitatively_managed": "Quantitatively Managed",
     "optimizing": "Optimizing"
+  },
+  "backToOverview": "Back to maturity overview",
+  "industries": {
+    "financial_services": "Financial services",
+    "healthcare": "Healthcare",
+    "manufacturing": "Manufacturing",
+    "technology": "Technology",
+    "energy": "Energy",
+    "retail": "Retail",
+    "public_sector": "Public sector",
+    "insurance": "Insurance",
+    "automotive": "Automotive",
+    "other": "Other"
+  },
+  "moduleKeys": {
+    "erm": "Enterprise risk management (ERM)",
+    "isms": "Information security (ISMS)",
+    "bcms": "Business continuity management (BCMS)",
+    "dpms": "Data protection (DPMS)",
+    "audit": "Internal audit",
+    "ics": "Internal control system (ICS)",
+    "esg": "ESG and sustainability",
+    "tprm": "Third-party risk management (TPRM)",
+    "bpm": "Business process management (BPM)",
+    "overall": "Overall"
+  },
+  "assessmentStatus": {
+    "draft": "Draft",
+    "in_progress": "In progress",
+    "completed": "Completed",
+    "approved": "Approved"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {totalPages}"
+  },
+  "assessmentForm": {
+    "title": "New maturity assessment",
+    "module": "Module",
+    "choose": "Please choose",
+    "periodStart": "Period start",
+    "periodEnd": "Period end",
+    "periodInvalid": "The period end must not be before its start.",
+    "criteria": "Criteria scores",
+    "criteriaHint": "Optional: add the criteria you scored (0 to 5).",
+    "criterionName": "Criterion {n}",
+    "criterionScore": "Score {n} (0–5)",
+    "criterionNotes": "Notes {n}",
+    "removeCriterion": "Remove criterion {n}",
+    "addCriterion": "Add criterion",
+    "cancel": "Cancel",
+    "create": "Start assessment",
+    "createFailed": "The assessment could not be created"
+  },
+  "assessmentDetail": {
+    "back": "Back to assessments",
+    "notFound": "Assessment not found",
+    "loadFailed": "The assessment could not be loaded",
+    "saveFailed": "The assessment could not be updated",
+    "title": "Maturity assessment: {module}",
+    "approvedAt": "Approved",
+    "start": "Start assessment",
+    "complete": "Mark as completed",
+    "approve": "Approve",
+    "result": "Result",
+    "saveResult": "Save result",
+    "noCriteria": "No criteria scores recorded",
+    "criterion": "Criterion",
+    "notes": "Evidence and notes",
+    "findings": "Findings",
+    "noFindings": "No findings recorded",
+    "recommendations": "Recommendations",
+    "noRecommendations": "No recommendations recorded"
   }
 }

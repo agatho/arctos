@@ -4,26 +4,26 @@ import { path, polygonPath, svgAppend, svgCreate } from "./svg";
 import type { EventDefinitionType } from "./semantic";
 
 /**
- * Symbolvorrat als SVG-Pfade.
+ * Symbol set as SVG paths.
  *
- * Bewusst *keine* Icon-Schrift: `bpmn-font` liegt in `bpmn-js/dist` und entfällt
- * mit der Ablösung. Alle Symbole sind hier in einem 20×20-Einheitsquadrat
- * beschrieben und werden beim Zeichnen in die Zielbox skaliert. Die Formen folgen
- * BPMN 2.0, Kapitel 10 (Tabellen 10.87 Ereignisse, 10.3 Aktivitätsmarker,
- * 10.31 Gateways).
+ * Deliberately *no* icon font: `bpmn-font` lives in `bpmn-js/dist` and goes
+ * away with the replacement. All symbols are described here in a 20×20 unit
+ * square and are scaled into the target box when drawn. The shapes follow
+ * BPMN 2.0, chapter 10 (tables 10.87 events, 10.3 activity markers,
+ * 10.31 gateways).
  */
 
 /**
- * Farbrollen eines Symbolteils.
+ * Colour roles of a symbol part.
  *
- * Drei Rollen statt zwei, weil BPMN *gefangene* und *geworfene* Ereignisse
- * genau darüber unterscheidet (BPMN 2.0, 10.4.3): dieselbe Form, einmal
- * ungefüllt mit dunkler Kontur, einmal dunkel gefüllt mit hellen Innenlinien.
- * Mit nur „gefüllt/ungefüllt" ließe sich das nicht ausdrücken.
+ * Three roles instead of two, because this is exactly how BPMN distinguishes
+ * *catching* from *throwing* events (BPMN 2.0, 10.4.3): the same shape, once
+ * unfilled with a dark outline, once filled dark with light inner lines.
+ * With only "filled/unfilled" this could not be expressed.
  *
- * - `body`   – die Grundfläche des Symbols
- * - `line`   – Kontur und tragende Linien
- * - `detail` – Innenlinien, die *auf* der Grundfläche liegen müssen
+ * - `body`   – the base area of the symbol
+ * - `line`   – outline and load-bearing lines
+ * - `detail` – inner lines that must lie *on* the base area
  */
 export type SymbolColorRole = "body" | "line" | "detail" | "none";
 
@@ -39,7 +39,7 @@ export type SymbolDef = readonly SymbolPart[];
 export const SYMBOL_BOX = 20;
 
 /* ------------------------------------------------------------------ *
- * Ereignissymbole
+ * Event symbols
  * ------------------------------------------------------------------ */
 
 const ENVELOPE: SymbolDef = [
@@ -50,7 +50,7 @@ const ENVELOPE: SymbolDef = [
 function timerSymbol(): SymbolDef {
   const parts: SymbolPart[] = [
     { d: circleOutline(10, 10, 9), fill: "body", stroke: "line" },
-    // Zeiger: 11 Uhr und 3 Uhr, damit die Uhr auch klein als Uhr lesbar ist.
+    // Hands: 11 o'clock and 3 o'clock, so the clock still reads as a clock when small.
     {
       d: path("M", 10, 10, "L", 10, 3.5),
       fill: "none",
@@ -230,7 +230,7 @@ const EVENT_SYMBOLS: Readonly<Record<EventDefinitionType, SymbolDef>> = {
       stroke: "line",
     },
   ],
-  // Terminierung ist immer schwarz gefüllt — sie kommt nur an Endereignissen vor.
+  // Terminate is always filled black — it only occurs on end events.
   terminate: [{ d: circleOutline(10, 10, 8.5), fill: "line", stroke: "none" }],
   multiple: [
     {
@@ -273,10 +273,10 @@ export function getEventSymbol(type: EventDefinitionType): SymbolDef {
 }
 
 /* ------------------------------------------------------------------ *
- * Aufgabentyp-Symbole (oben links in der Aktivität)
+ * Task type symbols (top left in the activity)
  * ------------------------------------------------------------------ */
 
-/** Zahnrad, aus Zähnezahl und Radien erzeugt statt als Literalpfad gepflegt. */
+/** Gear, generated from tooth count and radii instead of maintained as a literal path. */
 function gearPath(
   cx: number,
   cy: number,
@@ -311,14 +311,14 @@ function gearPath(
 
 const TASK_SYMBOLS: Readonly<Record<string, SymbolDef>> = {
   "bpmn:UserTask": [
-    // Kopf
+    // Head
     {
       d: circleOutline(10, 5.5, 4),
       fill: "body",
       stroke: "line",
       strokeWidth: 1.2,
     },
-    // Schultern
+    // Shoulders
     {
       d: path(
         "M",
@@ -344,7 +344,7 @@ const TASK_SYMBOLS: Readonly<Record<string, SymbolDef>> = {
       stroke: "line",
       strokeWidth: 1.2,
     },
-    // Kragen
+    // Collar
     {
       d: path("M", 10, 10.5, "L", 10, 19),
       fill: "none",
@@ -395,7 +395,7 @@ const TASK_SYMBOLS: Readonly<Record<string, SymbolDef>> = {
     },
   ],
   "bpmn:ManualTask": [
-    // Handrücken mit vier angedeuteten Fingern (vereinfachter Umriss)
+    // Back of the hand with four suggested fingers (simplified outline)
     {
       d: path(
         "M",
@@ -483,7 +483,7 @@ const TASK_SYMBOLS: Readonly<Record<string, SymbolDef>> = {
     },
   ],
   "bpmn:ScriptTask": [
-    // Blatt mit gewellten Kanten
+    // Sheet with wavy edges
     {
       d: path(
         "M",
@@ -552,7 +552,7 @@ export function getTaskSymbol(type: string): SymbolDef | undefined {
 }
 
 /* ------------------------------------------------------------------ *
- * Aktivitätsmarker (unten mittig)
+ * Activity markers (bottom centre)
  * ------------------------------------------------------------------ */
 
 export const MARKER_BOX = 14;
@@ -580,7 +580,7 @@ export const MARKER_SYMBOLS = {
   ] satisfies SymbolDef,
   loop: [
     {
-      // Offener Kreisbogen mit Pfeilspitze — Schleifenmarker
+      // Open circular arc with arrowhead — loop marker
       d: path("M", 12.4, 10.4, "A", 5.5, 5.5, 0, 1, 1, 9.4, 2.1),
       fill: "none",
       stroke: "line",
@@ -703,7 +703,7 @@ export const MARKER_SYMBOLS = {
 } as const;
 
 /* ------------------------------------------------------------------ *
- * Gateway-Symbole (in einem 20×20-Feld in der Rautenmitte)
+ * Gateway symbols (in a 20×20 field at the centre of the diamond)
  * ------------------------------------------------------------------ */
 
 export const GATEWAY_SYMBOLS = {
@@ -821,21 +821,21 @@ export const GATEWAY_SYMBOLS = {
 } as const;
 
 /* ------------------------------------------------------------------ *
- * Zeichnen
+ * Drawing
  * ------------------------------------------------------------------ */
 
 export interface DrawSymbolOptions {
-  /** Zielbereich im Diagrammkoordinatensystem. */
+  /** Target area in the diagram coordinate system. */
   readonly x: number;
   readonly y: number;
   readonly size: number;
-  /** Kantenlänge des Quellquadrats (Vorgabe: 20). */
+  /** Edge length of the source square (default: 20). */
   readonly sourceSize?: number;
-  /** Grundfläche des Symbols. */
+  /** Base area of the symbol. */
   readonly body: string;
-  /** Kontur und tragende Linien. */
+  /** Outline and load-bearing lines. */
   readonly line: string;
-  /** Innenlinien auf der Grundfläche (Kontrastfarbe bei gefüllten Symbolen). */
+  /** Inner lines on the base area (contrast colour for filled symbols). */
   readonly detail: string;
   readonly defaultStrokeWidth?: number;
   readonly className?: string;
@@ -855,12 +855,12 @@ function colorFor(role: SymbolColorRole, options: DrawSymbolOptions): string {
 }
 
 /**
- * Zeichnet eine Symboldefinition skaliert in die Zielbox.
+ * Draws a symbol definition scaled into the target box.
  *
- * Die Strichstärken werden bewusst *nicht* mitskaliert (`vector-effect` scheidet
- * aus, weil es in Exporten uneinheitlich unterstützt wird) — stattdessen wird
- * die angegebene Strichstärke mit dem Skalierungsfaktor multipliziert, damit
- * kleine Symbole nicht als schwarze Klumpen erscheinen.
+ * The stroke widths are deliberately *not* scaled along (`vector-effect` is
+ * ruled out because it is supported inconsistently in exports) — instead the
+ * given stroke width is multiplied by the scale factor so that small symbols
+ * do not appear as black blobs.
  */
 export function drawSymbol(
   parent: SVGElement,

@@ -1,23 +1,23 @@
-// grc-maintenance-surface.test.ts — der Wächter zu OP-001.
+// grc-maintenance-surface.test.ts — the guard for OP-001.
 //
 // [ARCTOS-FULL-2026-08-31 · OP-001]
 //
-// Der Befund ist eine FEHLENDE Fläche, kein falscher Wert. Ein Wächter darüber
-// muss deshalb zweierlei können:
+// The finding is a MISSING surface, not a wrong value. A guard over it
+// therefore has to do two things:
 //
-//   A  **Die Fläche festhalten, die es jetzt gibt** — Seite, Leseroute,
-//      Schreibroute und ein Verweis, der die Seite erreichbar macht. Der
-//      letzte Punkt ist nicht formal: `processes/[id]/racm` ist gebaut, ohne
-//      i18n und von KEINER Stelle im Baum verlinkt — gemessen an `c635a970`
-//      nennen nur die Seite selbst, drei Tests und `audit-pack/route.ts` das
-//      Wort „racm", und keiner davon ist ein Verweis, dem ein Benutzer folgen
-//      koennte. Eine Pflegeoberflaeche, die niemand findet, pflegt nichts.
-//   B  **Den Rest ehrlich führen.** Sechs der zehn Tabellen haben weiterhin
-//      keine Maske. Die Liste steht hier und MUSS schrumpfen — trägt eine
-//      Tabelle eine Maske, wird der Test rot, bis der Eintrag verschwindet.
+//   A  **Pin the surface that exists now** — page, read route, write route
+//      and a link that makes the page reachable. The last point is not a
+//      formality: `processes/[id]/racm` is built, without i18n and linked
+//      from NO place in the tree — measured at `c635a970`, only the page
+//      itself, three tests and `audit-pack/route.ts` mention the word
+//      "racm", and none of them is a link a user could follow. A
+//      maintenance surface that nobody finds maintains nothing.
+//   B  **Keep honest track of the rest.** Six of the ten tables still have
+//      no form. The list lives here and MUST shrink — once a table gets a
+//      form, the test turns red until the entry disappears.
 //
-// Dazu die beiden Umrechnungen, an denen ein `||` statt `??` eine Aussage in
-// eine Lücke verwandelt hätte.
+// Plus the two conversions where a `||` instead of `??` would have turned a
+// statement into a gap.
 
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -35,8 +35,8 @@ import {
 const SRC = join(__dirname, "../..");
 const APP = join(SRC, "app");
 
-/** Die vier gebauten Masken: Tabelle → Seite, Leseroute, Schreibroute. */
-const GEBAUT = [
+/** The four built forms: table → page, read route, write route. */
+const BUILT = [
   {
     table: "process_lane",
     page: "app/(dashboard)/processes/[id]/lanes/page.tsx",
@@ -68,45 +68,45 @@ const GEBAUT = [
 ] as const;
 
 /**
- * Die zurückgestellten sechs, mit dem Grund in einem Satz. Die Liste ist eine
- * Übergabe, keine Duldung: sie MUSS schrumpfen, und der Test sagt es, sobald
- * eine dieser Tabellen eine Maske bekommt.
+ * The six deferred ones, each with its reason in one sentence. The list is a
+ * handover, not a tolerance: it MUST shrink, and the test says so as soon as
+ * one of these tables gets a form.
  */
-const ZURUECKGESTELLT: ReadonlyArray<{ table: string; grund: string }> = [
+const DEFERRED: ReadonlyArray<{ table: string; reason: string }> = [
   {
     table: "process_step_ropa",
-    grund:
-      "Drei Tabellen in einem Zug (ROPA, Datenkategorien, Empfänger) — das nächste Arbeitspaket, nicht das nebenbei erledigte.",
+    reason:
+      "Three tables in one go (RoPA, data categories, recipients) — the next work package, not one done on the side.",
   },
   {
     table: "process_step_data_category",
-    grund:
-      "Fachlich eine Einheit mit process_step_ropa (Migration 0448) — die Kategoriechips sind ohne die ROPA-Zeile darüber nicht darstellbar.",
+    reason:
+      "Functionally one unit with process_step_ropa (migration 0448) — the category chips cannot be shown without the RoPA row above them.",
   },
   {
     table: "process_step_recipient",
-    grund:
-      "Fachlich eine Einheit mit process_step_ropa; polymorph über kind (vendor|org_unit) und damit zwei Auswahllisten in einer Maske.",
+    reason:
+      "Functionally one unit with process_step_ropa; polymorphic via kind (vendor|org_unit) and therefore two pick lists in one form.",
   },
   {
     table: "process_step_document",
-    grund:
-      "Braucht die Dokumentauswahl aus dem DMS; die Verknüpfung ist ON DELETE RESTRICT und damit ein Nachweis, keine Beschriftung.",
+    reason:
+      "Needs the document picker from the DMS; the link is ON DELETE RESTRICT and therefore evidence, not a label.",
   },
   {
     table: "process_event_activity_map",
-    grund:
-      "Wird maschinell befüllt (ein Import mit 400 Aktivitätsnamen erzeugt 400 Zeilen); die Maske korrigiert nur — sie hat ohne einen Importpfad nichts zu zeigen.",
+    reason:
+      "Filled by machine (an import with 400 activity names creates 400 rows); the form only corrects — without an import path it has nothing to show.",
   },
   {
     table: "user_diagram_preference",
-    grund:
-      "Der Schreiber gehört in `components/bpmn/grc-view-select.tsx` — fremde Dateihoheit in dieser Welle (OP-003).",
+    reason:
+      "The writer belongs in `components/bpmn/grc-view-select.tsx` — a file owned by someone else in this wave (OP-003).",
   },
 ];
 
-/** Alle zehn Tabellen aus STUFE2-E §6.4. */
-const ZEHN = [
+/** All ten tables from STUFE2-E §6.4. */
+const ALL_TEN = [
   "process_lane",
   "sod_rule",
   "process_step_raci",
@@ -119,9 +119,9 @@ const ZEHN = [
   "user_diagram_preference",
 ] as const;
 
-describe("OP-001 · Teil A — die gebaute Fläche", () => {
-  it.each(GEBAUT)(
-    "$table hat Seite, Leseroute und Schreibroute",
+describe("OP-001 · part A — the built surface", () => {
+  it.each(BUILT)(
+    "$table has a page, a read route and a write route",
     ({ page, read, write }) => {
       expect(existsSync(join(SRC, page)), page).toBe(true);
       expect(existsSync(join(SRC, read)), read).toBe(true);
@@ -129,48 +129,48 @@ describe("OP-001 · Teil A — die gebaute Fläche", () => {
     },
   );
 
-  it.each(GEBAUT)("$table: die Seite ist übersetzt", ({ page }) => {
+  it.each(BUILT)("$table: the page is translated", ({ page }) => {
     const src = readFileSync(join(SRC, page), "utf8");
-    // Die i18n-Ratsche zählt Dateien ohne `useTranslations`. Ein neuer
-    // Verstoss hier risse sie — und zwar erst im CI-Lauf. Hier bricht er sofort.
+    // The i18n ratchet counts files without `useTranslations`. A new
+    // violation here would break it — but only in the CI run. Here it fails
+    // immediately.
     expect(src).toMatch(/useTranslations\("processGrc"\)/);
   });
 
-  it.each(GEBAUT)(
-    "$table: die Seite lädt über den Vertragsclient, nicht über nacktes fetch",
+  it.each(BUILT)(
+    "$table: the page loads via the contract client, not via bare fetch",
     ({ page }) => {
       const src = readFileSync(join(SRC, page), "utf8");
       expect(src).toMatch(/from "@\/lib\/api-client"/);
-      // OP-050: ein nacktes `fetch(` ohne Statusprüfung ist der Weg, auf dem
-      // aus einem 422 eine leere Liste wird. Diese vier Seiten dürfen ihn
-      // nicht nehmen.
+      // OP-050: a bare `fetch(` without a status check is the way a 422
+      // turns into an empty list. These four pages must not take it.
       expect(src).not.toMatch(/[^a-zA-Z.]fetch\(/);
     },
   );
 
-  it.each(GEBAUT)(
-    "$table: die Seite zeigt im Fehlerfall den Fehler, nicht den Leerzustand",
+  it.each(BUILT)(
+    "$table: on failure the page shows the error, not the empty state",
     ({ page }) => {
       const src = readFileSync(join(SRC, page), "utf8");
       expect(src).toMatch(/ErrorRetry/);
     },
   );
 
-  it("die Prozessseite verlinkt alle vier Masken", () => {
+  it("the process page links all four forms", () => {
     const detail = readFileSync(
       join(APP, "(dashboard)/processes/[id]/page.tsx"),
       "utf8",
     );
-    for (const { href, table } of GEBAUT) {
-      expect(detail, `${table}: kein Verweis auf ${href}`).toContain(href);
+    for (const { href, table } of BUILT) {
+      expect(detail, `${table}: no link to ${href}`).toContain(href);
     }
   });
 
-  it("die Schreibrouten laufen im Audit-Rahmen", () => {
-    // Neun der zehn Tabellen hängen am `audit_trigger` (STUFE2-E §1). Ohne
-    // `withAuditContext` stünde die Änderung ohne Urheber in einer
-    // hashverketteten Tabelle — der Nachweis wäre da und unbrauchbar.
-    for (const { write } of GEBAUT) {
+  it("the write routes run inside the audit context", () => {
+    // Nine of the ten tables hang off `audit_trigger` (STUFE2-E §1). Without
+    // `withAuditContext` the change would sit without an author in a
+    // hash-chained table — the record would exist and be useless.
+    for (const { write } of BUILT) {
       const src = readFileSync(join(SRC, write), "utf8");
       expect(src, write).toMatch(/withAuditContext/);
       expect(src, write).toMatch(/withErrorHandler/);
@@ -178,56 +178,57 @@ describe("OP-001 · Teil A — die gebaute Fläche", () => {
   });
 });
 
-describe("OP-001 · Teil B — was zurückgestellt ist, ist benannt", () => {
-  it("gebaut + zurückgestellt ergibt genau die zehn Tabellen", () => {
-    const abgedeckt = [
-      ...GEBAUT.map((g) => g.table),
-      ...ZURUECKGESTELLT.map((z) => z.table),
+describe("OP-001 · part B — what is deferred is named", () => {
+  it("built + deferred yields exactly the ten tables", () => {
+    const covered = [
+      ...BUILT.map((g) => g.table),
+      ...DEFERRED.map((z) => z.table),
     ].sort();
-    expect(abgedeckt).toEqual([...ZEHN].sort());
+    expect(covered).toEqual([...ALL_TEN].sort());
   });
 
-  it("jede zurückgestellte Tabelle trägt einen Grund", () => {
-    for (const z of ZURUECKGESTELLT) {
-      expect(z.grund.length, z.table).toBeGreaterThan(30);
+  it("every deferred table carries a reason", () => {
+    for (const z of DEFERRED) {
+      expect(z.reason.length, z.table).toBeGreaterThan(30);
     }
   });
 
-  it("keine zurückgestellte Tabelle hat heimlich doch eine Maske", () => {
-    // Sobald jemand eine baut, wird dieser Test rot — und der Eintrag muss
-    // aus der Übergabeliste verschwinden. Eine Ausnahmeliste, die nicht
-    // schrumpfen muss, ist keine.
-    const alleRouten: string[] = [];
+  it("no deferred table secretly has a form after all", () => {
+    // As soon as someone builds one, this test turns red — and the entry
+    // must disappear from the handover list. An exception list that does
+    // not have to shrink is not one.
+    const allRoutes: string[] = [];
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = join(dir, e.name);
         if (e.isDirectory()) walk(p);
-        else if (e.name === "route.ts") alleRouten.push(p);
+        else if (e.name === "route.ts") allRoutes.push(p);
       }
     };
     walk(join(APP, "api/v1/processes"));
 
-    const schreibend = alleRouten.filter((f) => {
+    const writing = allRoutes.filter((f) => {
       const src = readFileSync(f, "utf8");
       return /export const (POST|PUT|PATCH|DELETE)/.test(src);
     });
-    for (const z of ZURUECKGESTELLT) {
+    for (const z of DEFERRED) {
       const camel = z.table.replace(/_([a-z])/g, (_, c: string) =>
         c.toUpperCase(),
       );
-      const treffer = schreibend.filter((f) =>
+      const hits = writing.filter((f) =>
         new RegExp(`\\b${camel}\\b`).test(readFileSync(f, "utf8")),
       );
-      expect(treffer, `${z.table} hat jetzt eine Schreibroute`).toEqual([]);
+      expect(hits, `${z.table} now has a write route`).toEqual([]);
     }
   });
 });
 
-describe("OP-001 · Teil C — die beiden Umrechnungen", () => {
-  it("lanePatchFrom fasst nur an, was im Aufruf stand", () => {
+describe("OP-001 · part C — the two conversions", () => {
+  it("lanePatchFrom touches only what was in the call", () => {
     const actor = { userId: "u1", now: new Date(0) };
-    // Nur `isExternal` gesetzt: der Dienstleister darf NICHT mitgelöscht
-    // werden. Genau das täte ein `{ vendorId: v.vendorId ?? null, … }`.
+    // Only `isExternal` set: the service provider must NOT be cleared along
+    // with it. That is exactly what a `{ vendorId: v.vendorId ?? null, … }`
+    // would do.
     const patch = lanePatchFrom({ isExternal: true }, actor);
     expect(Object.keys(patch).sort()).toEqual([
       "isExternal",
@@ -237,55 +238,55 @@ describe("OP-001 · Teil C — die beiden Umrechnungen", () => {
     expect("vendorId" in patch).toBe(false);
   });
 
-  it("lanePatchFrom unterscheidet null (löschen) von fehlend (unverändert)", () => {
+  it("lanePatchFrom distinguishes null (clear) from absent (unchanged)", () => {
     const actor = { userId: "u1", now: new Date(0) };
     expect(lanePatchFrom({ vendorId: null }, actor).vendorId).toBeNull();
     expect("vendorId" in lanePatchFrom({}, actor)).toBe(false);
   });
 
-  it("lanePatchFrom normalisiert das Länderkürzel auf Grossbuchstaben", () => {
+  it("lanePatchFrom normalises the country code to upper case", () => {
     const actor = { userId: "u1", now: new Date(0) };
-    // `char(2)` in 0444 — „us" und „US" wären sonst zwei Drittländer.
+    // `char(2)` in 0444 — "us" and "US" would otherwise be two third countries.
     expect(
       lanePatchFrom({ thirdCountry: "us" as string }, actor).thirdCountry,
     ).toBe("US");
   });
 
-  it("biaValuesFrom laesst 0 durch: 0 heisst 'traegt nicht', nicht 'leer'", () => {
-    const eingabe = {
+  it("biaValuesFrom lets 0 through: 0 means 'does not hold', not 'empty'", () => {
+    const biaInput = {
       criticality: "high" as const,
       workaroundMaxDurationMinutes: 0,
       rpoMinutes: 0,
     };
-    const v = biaValuesFrom(eingabe);
+    const v = biaValuesFrom(biaInput);
     expect(v.workaroundMaxDurationMinutes).toBe(0);
     expect(v.rpoMinutes).toBe(0);
 
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b-5 · OP-173] Der Gegenbeweis — an
-    // derselben Eingabe statt an einem Literal.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b-5 · OP-173] The counter-proof — on
+    // the same input instead of on a literal.
     //
-    // Hier stand `expect(0 || null).toBeNull()`. Das war eine Aussage ueber
-    // JavaScript, nicht ueber `biaValuesFrom`: die Zeile waere auch dann gruen
-    // geblieben, wenn die Funktion `|| null` benutzt haette, ja sogar dann,
-    // wenn es sie gar nicht mehr gaebe. ESLint hat genau das als
-    // `no-constant-binary-expression` gemeldet („Unexpected constant truthiness
-    // on the left-hand side of a `||` expression") — die Regel benennt eine
-    // Zusicherung, die nicht fallen kann.
+    // This used to read `expect(0 || null).toBeNull()`. That was a statement
+    // about JavaScript, not about `biaValuesFrom`: the line would have stayed
+    // green even if the function had used `|| null`, indeed even if it no
+    // longer existed at all. ESLint reported exactly that as
+    // `no-constant-binary-expression` ("Unexpected constant truthiness
+    // on the left-hand side of a `||` expression") — the rule names an
+    // assertion that cannot fail.
     //
-    // Jetzt laeuft dieselbe Eingabe durch die falsche Normalisierung, und der
-    // Test behauptet den UNTERSCHIED. Faellt `biaValuesFrom` auf `|| null`
-    // zurueck, wird aus dem Unterschied Gleichheit und die beiden letzten
-    // Zusicherungen reissen.
-    const mitOderNull = (n: number | undefined) => n || null;
-    expect(mitOderNull(eingabe.rpoMinutes)).toBeNull();
-    expect(mitOderNull(eingabe.workaroundMaxDurationMinutes)).toBeNull();
-    expect(v.rpoMinutes).not.toBe(mitOderNull(eingabe.rpoMinutes));
+    // Now the same input runs through the wrong normalisation, and the
+    // test asserts the DIFFERENCE. If `biaValuesFrom` falls back to
+    // `|| null`, the difference becomes equality and the last two
+    // assertions break.
+    const orNull = (n: number | undefined) => n || null;
+    expect(orNull(biaInput.rpoMinutes)).toBeNull();
+    expect(orNull(biaInput.workaroundMaxDurationMinutes)).toBeNull();
+    expect(v.rpoMinutes).not.toBe(orNull(biaInput.rpoMinutes));
     expect(v.workaroundMaxDurationMinutes).not.toBe(
-      mitOderNull(eingabe.workaroundMaxDurationMinutes),
+      orNull(biaInput.workaroundMaxDurationMinutes),
     );
   });
 
-  it("biaValuesFrom macht aus fehlenden Angaben null, nicht undefined", () => {
+  it("biaValuesFrom turns missing values into null, not undefined", () => {
     const v = biaValuesFrom({ criticality: "low" });
     expect(v.mtpdMinutes).toBeNull();
     expect(v.workaround).toBeNull();
@@ -293,11 +294,12 @@ describe("OP-001 · Teil C — die beiden Umrechnungen", () => {
   });
 });
 
-describe("OP-001 · Teil D — die Verträge der Masken", () => {
-  it("die SoD-Selbstpaarung ist zulässig — sie IST der Verstoss", () => {
-    // STUFE2-A2-GRC.md §7.3 verbietet ein `CHECK (role_a_id <> role_b_id)`
-    // ausdrücklich. Ein `refine` im Schema wäre dieselbe Sperre eine Schicht
-    // höher und hätte `computeSod` stumm entwertet.
+describe("OP-001 · part D — the contracts of the forms", () => {
+  it("the SoD self-pairing is permitted — it IS the violation", () => {
+    // STUFE2-A2-GRC.md §7.3 explicitly forbids a
+    // `CHECK (role_a_id <> role_b_id)`. A `refine` in the schema would be the
+    // same block one layer higher and would have silently defeated
+    // `computeSod`.
     const same = "11111111-1111-4111-8111-111111111111";
     const parsed = createSodRuleSchema.safeParse({
       roleAId: same,
@@ -306,8 +308,8 @@ describe("OP-001 · Teil D — die Verträge der Masken", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("ein Drittland ohne die Markierung 'extern' wird abgelehnt", () => {
-    // F5 zöge daraus eine Vertrauensgrenze, die die Maske gerade verneint hat.
+  it("a third country without the 'external' flag is rejected", () => {
+    // F5 would derive a trust boundary from it that the form has just denied.
     expect(
       updateProcessLaneSchema.safeParse({
         thirdCountry: "US",
@@ -322,11 +324,11 @@ describe("OP-001 · Teil D — die Verträge der Masken", () => {
     ).toBe(true);
   });
 
-  it("ein leerer Lane-PATCH wird abgelehnt", () => {
+  it("an empty lane PATCH is rejected", () => {
     expect(updateProcessLaneSchema.safeParse({}).success).toBe(false);
   });
 
-  it("das Länderkürzel muss ISO-3166-1 alpha-2 sein", () => {
+  it("the country code must be ISO 3166-1 alpha-2", () => {
     expect(
       updateProcessLaneSchema.safeParse({
         thirdCountry: "USA",
@@ -341,8 +343,8 @@ describe("OP-001 · Teil D — die Verträge der Masken", () => {
     ).toBe(false);
   });
 
-  it("die BIA-Kritikalität ist Pflicht und hat keinen Vorgabewert", () => {
-    // STUFE2-E §1.5: „ein Vorgabewert wäre hier eine Behauptung."
+  it("the BIA criticality is required and has no default", () => {
+    // STUFE2-E §1.5: "a default value would be a claim here."
     expect(putStepBiaSchema.safeParse({}).success).toBe(false);
     const parsed = putStepBiaSchema.safeParse({ criticality: "medium" });
     expect(parsed.success).toBe(true);
@@ -351,7 +353,7 @@ describe("OP-001 · Teil D — die Verträge der Masken", () => {
     }
   });
 
-  it("negative Minuten werden abgelehnt, 0 nicht", () => {
+  it("negative minutes are rejected, 0 is not", () => {
     expect(
       putStepBiaSchema.safeParse({ criticality: "low", rtoMinutes: -1 })
         .success,

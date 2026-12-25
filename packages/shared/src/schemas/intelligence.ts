@@ -18,7 +18,7 @@ export const updateFindingSlaConfigSchema = z.object({
 // ─── CES Recompute Request ─────────────────────────────────────
 
 export const cesRecomputeSchema = z.object({
-  controlIds: z.array(z.string().uuid()).optional(),
+  controlIds: z.array(z.string().guid()).optional(),
 });
 
 // ─── Regulatory Feed Query ─────────────────────────────────────
@@ -48,7 +48,7 @@ export const createAiPromptLogSchema = z.object({
 // ─── AI Control Suggestions Request ────────────────────────────
 
 export const aiControlSuggestionsSchema = z.object({
-  riskId: z.string().uuid(),
+  riskId: z.string().guid(),
 });
 
 // ─── AI RCM Gap Analysis Request ───────────────────────────────
@@ -66,7 +66,7 @@ export const aiRootCausePatternsSchema = z.object({
 // ─── AI Test Plan Request ──────────────────────────────────────
 
 export const aiTestPlanSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
 });
 
 // ─── AI Usage Query ────────────────────────────────────────────

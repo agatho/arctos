@@ -41,14 +41,14 @@ export const processBudgetForecast = withCronInstrumentation(
 
         if (!budget) continue;
 
-        // [N-2 · Welle 6a] Hier stand eine zweite Abfrage auf
-        // `grc_budget_line` (grcArea, costCategory, plannedAmount), deren
-        // Ergebnis keine Zeile darunter gelesen hat — eine
-        // Datenbankrunde je Budget und Lauf, fuer nichts. Die Prognose
-        // rechnet ausschliesslich mit den Ist-Kosten unten. Die Aufteilung
-        // nach Bereich und Kostenart, fuer die die Abfrage gedacht war,
-        // gibt es nicht; sie zu erfinden waere eine fachliche Festlegung.
-        // Die Abfrage ist entfernt, der Befund steht in
+        // [N-2 · Wave 6a] There used to be a second query here on
+        // `grc_budget_line` (grcArea, costCategory, plannedAmount) whose
+        // result was not read by any line below — one database round
+        // trip per budget and run, for nothing. The forecast calculates
+        // exclusively with the actual costs below. The breakdown by area
+        // and cost type that the query was meant for does not exist;
+        // inventing it would be a business decision.
+        // The query has been removed; the finding is recorded in
         // `docs/UMSETZUNG-WELLE-6A.md` §5.
 
         // Get actual costs year-to-date grouped by category

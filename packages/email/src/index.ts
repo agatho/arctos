@@ -125,6 +125,7 @@ export { EmailDeliveryError } from "./types";
 export type {
   EmailProvider,
   OutboundMessage,
+  OutboundAttachment,
   ProviderResult,
   FailureClass,
 } from "./providers/types";
@@ -139,3 +140,9 @@ export { MemoryProvider } from "./providers/memory";
 export { selectProvider } from "./providers/select";
 export { renderMessage, sanitiseSubject } from "./render";
 export type { RenderedMessage } from "./render";
+// [OP-444] Root export: the worker resolves `@grc/email`, not its subpaths.
+export { localiseNotification } from "./messages";
+// [OP-497] The worker writes the stored fallback text of a catalogue
+// notification through the same resolver.
+export { resolveBody } from "./messages";
+export type { MailBodyKey } from "./messages";

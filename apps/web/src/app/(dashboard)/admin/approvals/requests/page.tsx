@@ -2,20 +2,54 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, ClipboardCheck, RefreshCcw, ArrowLeft } from "lucide-react";
+import {
+  Loader2,
+  ClipboardCheck,
+  RefreshCcw,
+  ArrowLeft,
+  Plus,
+  Check,
+  X,
+  Ban,
+} from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
 import { useDateFormat } from "@/lib/format-date";
+import { fetchAllPages } from "@/lib/api-client";
+import { sendJson } from "@/components/admin-workflows/api";
+import {
+  EntityPicker,
+  Field,
+  FormError,
+  NativeSelect,
+  useEntityTypeLabel,
+  type EntityRef,
+} from "@/components/admin-workflows/form-controls";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch mit
- * transliterierten Umlauten ("Entitaetstyp", "Faellig", "ausgewaehlten").
- * `statusLabel` stand ausserhalb der Komponente und lieferte die fertige
- * Beschriftung; aufgeloest wird jetzt ueber ein Template aus dem Katalog.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German with
+ * transliterated umlauts ("Entitaetstyp", "Faellig", "ausgewaehlten").
+ * `statusLabel` lived outside the component and returned the finished
+ * label; it is now resolved via a template from the catalogue.
+ *
+ * [OP-470] Requests are now real: they can be raised against a workflow,
+ * decided (approve / reject with a comment) by the approvers of the open
+ * step, and cancelled by the requester or an admin. The status filter runs
+ * on the server.
  */
 import {
   Select,
@@ -24,6 +58,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -33,16 +68,35 @@ interface ApprovalRequest {
   id: string;
   title: string;
   entityType: string;
-  currentStep: string;
-  requesterName: string;
-  requesterEmail: string;
+  entityName: string | null;
+  workflowName: string | null;
+  stepsCount: number;
+  approvedSteps: number;
+  currentStep: string | null;
+  requesterName: string | null;
+  requesterEmail: string | null;
   dueDate: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  canDecide: boolean;
+  canCancel: boolean;
   createdAt: string;
-  updatedAt: string;
 }
 
-const STATUSES = ["pending", "approved", "rejected"] as const;
+interface WorkflowOption {
+  id: string;
+  name: string;
+  entityType: string | null;
+}
+
+interface RequestForm {
+  workflowId: string;
+  entity: EntityRef;
+  title: string;
+  description: string;
+  dueDate: string;
+}
+
+const STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -56,6 +110,8 @@ function statusBadgeClass(status: string): string {
       return "bg-green-100 text-green-800 border-green-200 hover:bg-green-100/80";
     case "rejected":
       return "bg-red-100 text-red-800 border-red-200 hover:bg-red-100/80";
+    case "cancelled":
+      return "bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-100/80";
     default:
       return "";
   }
@@ -77,39 +133,112 @@ function dueDateClass(dueDate: string | null): string {
 // ---------------------------------------------------------------------------
 
 export default function ApprovalRequestsPage() {
+  const apiErrorMessage = useApiErrorMessage();
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
   const { formatDate } = useDateFormat();
+  const typeLabel = useEntityTypeLabel();
   const [statusFilter, setStatusFilter] = useState<string>("__all__");
+  const [form, setForm] = useState<RequestForm | null>(null);
+  const [decision, setDecision] = useState<{
+    request: ApprovalRequest;
+    decision: "approved" | "rejected";
+    comment: string;
+  } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Statusfilter wird wie vorher
-  // clientseitig angewendet und gehoert daher nicht in den Schluessel. Eine
-  // nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query`.
+  // [OP-470] The status filter now runs on the server and therefore belongs
+  // in the key.
   const {
     data: requests = [],
     isPending: loading,
     isFetching,
     refetch,
   } = useQuery<ApprovalRequest[]>({
-    queryKey: ["approvals", "requests"],
-    queryFn: async () => {
-      const res = await fetch("/api/v1/approvals/requests");
-      if (!res.ok) return [];
-      const json = await res.json();
-      return (json.data ?? []) as ApprovalRequest[];
-    },
+    queryKey: ["approvals", "requests", statusFilter],
+    queryFn: () =>
+      fetchAllPages<ApprovalRequest>("/api/v1/approvals/requests", {
+        params: statusFilter !== "__all__" ? { status: statusFilter } : {},
+      }),
+  });
+
+  const { data: workflows = [] } = useQuery<WorkflowOption[]>({
+    queryKey: ["approvals", "workflows", "active"],
+    queryFn: () =>
+      fetchAllPages<WorkflowOption>("/api/v1/approvals", {
+        params: { active: "true" },
+      }),
   });
 
   const fetchRequests = useCallback(async () => {
     await refetch();
   }, [refetch]);
 
-  const filteredRequests = requests.filter((r) => {
-    if (statusFilter !== "__all__" && r.status !== statusFilter) return false;
-    return true;
-  });
+  const selectedWorkflow = workflows.find((w) => w.id === form?.workflowId);
+
+  const create = async () => {
+    if (!form) return;
+    setSaving(true);
+    setFormError(null);
+    const result = await sendJson("/api/v1/approvals/requests", "POST", {
+      workflowId: form.workflowId,
+      entityType: form.entity.entityType,
+      entityId: form.entity.entityId,
+      title: form.title,
+      ...(form.description ? { description: form.description } : {}),
+      ...(form.dueDate ? { dueDate: form.dueDate } : {}),
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setFormError(
+        apiErrorMessage(result.error, t("workflowForms.saveFailed")),
+      );
+      return;
+    }
+    setForm(null);
+    await refetch();
+  };
+
+  const decide = async () => {
+    if (!decision) return;
+    setSaving(true);
+    setFormError(null);
+    const result = await sendJson(
+      `/api/v1/approvals/requests/${decision.request.id}/decide`,
+      "POST",
+      {
+        decision: decision.decision,
+        ...(decision.comment ? { comment: decision.comment } : {}),
+      },
+    );
+    setSaving(false);
+    if (!result.ok) {
+      setFormError(
+        apiErrorMessage(result.error, t("workflowForms.saveFailed")),
+      );
+      return;
+    }
+    setDecision(null);
+    await refetch();
+  };
+
+  const cancel = async (request: ApprovalRequest) => {
+    if (!confirm(t("approvalRequests.confirmCancel", { title: request.title })))
+      return;
+    setActionError(null);
+    const result = await sendJson(
+      `/api/v1/approvals/requests/${request.id}/cancel`,
+      "POST",
+    );
+    if (!result.ok)
+      setActionError(
+        apiErrorMessage(result.error, t("workflowForms.actionFailed")),
+      );
+    await refetch();
+  };
 
   return (
     <div className="space-y-6">
@@ -157,15 +286,33 @@ export default function ApprovalRequestsPage() {
               {t("approvalRequests.workflows")}
             </Button>
           </Link>
+          <Button
+            size="sm"
+            onClick={() => {
+              setFormError(null);
+              setForm({
+                workflowId: "",
+                entity: { entityType: "", entityId: "" },
+                title: "",
+                description: "",
+                dueDate: "",
+              });
+            }}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            {t("approvalRequests.create")}
+          </Button>
         </div>
       </div>
+
+      <FormError message={actionError} />
 
       {/* Content */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      ) : filteredRequests.length > 0 ? (
+      ) : requests.length > 0 ? (
         <div className="overflow-x-auto">
           <Card>
             <CardContent className="p-0">
@@ -190,19 +337,40 @@ export default function ApprovalRequestsPage() {
                     <th className="text-left py-3 px-4 text-sm font-medium">
                       {t("approvalRequests.column.status")}
                     </th>
+                    <th className="text-right py-3 px-4 text-sm font-medium">
+                      {t("workflowForms.actions")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRequests.map((request) => (
+                  {requests.map((request) => (
                     <tr key={request.id} className="border-b last:border-b-0">
                       <td className="py-3 px-4">
                         <span className="font-medium">{request.title}</span>
+                        {request.workflowName && (
+                          <span className="block text-xs text-muted-foreground">
+                            {request.workflowName}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
-                        <Badge variant="secondary">{request.entityType}</Badge>
+                        <Badge variant="secondary">
+                          {typeLabel(request.entityType)}
+                        </Badge>
+                        {request.entityName && (
+                          <span className="block text-xs text-muted-foreground">
+                            {request.entityName}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-sm text-muted-foreground">
-                        {request.currentStep}
+                        {request.currentStep ?? "—"}
+                        <span className="block text-xs">
+                          {t("approvalRequests.progress", {
+                            done: request.approvedSteps,
+                            total: request.stepsCount,
+                          })}
+                        </span>
                       </td>
                       <td className="py-3 px-4 text-sm">
                         <span className="text-foreground">
@@ -226,6 +394,52 @@ export default function ApprovalRequestsPage() {
                           {t(`approvalRequests.status.${request.status}`)}
                         </Badge>
                       </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        {request.canDecide && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={t("approvalRequests.approve")}
+                              onClick={() => {
+                                setFormError(null);
+                                setDecision({
+                                  request,
+                                  decision: "approved",
+                                  comment: "",
+                                });
+                              }}
+                            >
+                              <Check className="h-4 w-4 text-green-600" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={t("approvalRequests.reject")}
+                              onClick={() => {
+                                setFormError(null);
+                                setDecision({
+                                  request,
+                                  decision: "rejected",
+                                  comment: "",
+                                });
+                              }}
+                            >
+                              <X className="h-4 w-4 text-red-600" />
+                            </Button>
+                          </>
+                        )}
+                        {request.canCancel && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={t("approvalRequests.cancelRequest")}
+                            onClick={() => void cancel(request)}
+                          >
+                            <Ban className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -248,6 +462,154 @@ export default function ApprovalRequestsPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Create */}
+      <Dialog
+        open={form !== null}
+        onOpenChange={(open) => !open && setForm(null)}
+      >
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("approvalRequests.create")}</DialogTitle>
+            <DialogDescription>
+              {t("approvalRequests.createHint")}
+            </DialogDescription>
+          </DialogHeader>
+          {form && (
+            <div className="space-y-4">
+              <Field
+                label={t("approvalRequests.workflow")}
+                htmlFor="ar-workflow"
+              >
+                <NativeSelect
+                  id="ar-workflow"
+                  value={form.workflowId}
+                  placeholder={t("workflowForms.select")}
+                  onChange={(v) => setForm({ ...form, workflowId: v })}
+                  options={workflows.map((w) => ({
+                    value: w.id,
+                    label: w.name,
+                  }))}
+                />
+              </Field>
+              <EntityPicker
+                value={form.entity}
+                fixedType={selectedWorkflow?.entityType ?? null}
+                onChange={(entity) =>
+                  setForm((f) => (f ? { ...f, entity } : f))
+                }
+              />
+              <Field
+                label={t("approvalRequests.column.title")}
+                htmlFor="ar-title"
+              >
+                <Input
+                  id="ar-title"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                />
+              </Field>
+              <Field
+                label={t("workflowForms.descriptionLabel")}
+                htmlFor="ar-desc"
+              >
+                <Textarea
+                  id="ar-desc"
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                />
+              </Field>
+              <Field
+                label={t("approvalRequests.column.dueDate")}
+                htmlFor="ar-due"
+              >
+                <Input
+                  id="ar-due"
+                  type="date"
+                  value={form.dueDate}
+                  onChange={(e) =>
+                    setForm({ ...form, dueDate: e.target.value })
+                  }
+                />
+              </Field>
+              <FormError message={formError} />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setForm(null)}>
+              {tCommon("actions.cancel")}
+            </Button>
+            <Button
+              onClick={() => void create()}
+              disabled={
+                saving ||
+                !form?.workflowId ||
+                !form?.entity.entityId ||
+                !form?.title
+              }
+            >
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {tCommon("actions.create")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Decide */}
+      <Dialog
+        open={decision !== null}
+        onOpenChange={(open) => !open && setDecision(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {decision?.decision === "approved"
+                ? t("approvalRequests.approve")
+                : t("approvalRequests.reject")}
+            </DialogTitle>
+            <DialogDescription>{decision?.request.title}</DialogDescription>
+          </DialogHeader>
+          {decision && (
+            <div className="space-y-3">
+              <Field
+                label={t("workflowForms.comment")}
+                htmlFor="ar-comment"
+                hint={
+                  decision.decision === "rejected"
+                    ? t("workflowForms.commentRequired")
+                    : undefined
+                }
+              >
+                <Textarea
+                  id="ar-comment"
+                  value={decision.comment}
+                  onChange={(e) =>
+                    setDecision({ ...decision, comment: e.target.value })
+                  }
+                />
+              </Field>
+              <FormError message={formError} />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDecision(null)}>
+              {tCommon("actions.cancel")}
+            </Button>
+            <Button
+              onClick={() => void decide()}
+              disabled={
+                saving ||
+                (decision?.decision === "rejected" && !decision.comment.trim())
+              }
+            >
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {tCommon("actions.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

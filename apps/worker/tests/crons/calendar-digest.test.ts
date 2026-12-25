@@ -137,6 +137,22 @@ describe("processCalendarDigest", () => {
     expect(r.digestsCreated).toBe(1);
   });
 
+  it("leaves out occurrences marked as done (OP-501)", async () => {
+    mockDb.execute.mockResolvedValue([MEMBERS[0]!]);
+    await run();
+    const text = JSON.stringify(txExecute.mock.calls[0]![0]);
+    expect(text).toContain("compliance_calendar_completion");
+    expect(text).toContain("c.occurrence_index = o.n");
+  });
+
+  it("dates occurrences on the anchor day, like the calendar (OP-504)", async () => {
+    mockDb.execute.mockResolvedValue([MEMBERS[0]!]);
+    await run();
+    const text = JSON.stringify(txExecute.mock.calls[0]![0]);
+    expect(text).toContain("compliance_calendar_occurrence(");
+    expect(text).toContain("e.recurrence_day");
+  });
+
   it("writes no digest for a week without events", async () => {
     mockDb.execute.mockResolvedValue([MEMBERS[0]!]);
     txExecute.mockResolvedValue([]);

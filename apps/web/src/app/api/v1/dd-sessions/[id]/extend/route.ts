@@ -43,14 +43,20 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (session.status === "submitted") {
     return Response.json(
-      { error: "Cannot extend a submitted session" },
+      {
+        error: "Cannot extend a submitted session",
+        detailCode: "status_precondition",
+      },
       { status: 400 },
     );
   }
 
   if (session.status === "revoked") {
     return Response.json(
-      { error: "Cannot extend a revoked session" },
+      {
+        error: "Cannot extend a revoked session",
+        detailCode: "status_precondition",
+      },
       { status: 400 },
     );
   }

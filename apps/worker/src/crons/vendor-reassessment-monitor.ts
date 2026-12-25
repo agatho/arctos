@@ -63,6 +63,13 @@ export const processVendorReassessmentMonitor = withCronInstrumentation(
             channel: "both" as const,
             templateKey: "vendor_reassessment_overdue",
             templateData: {
+              bodyKey: "vendor_reassessment_overdue",
+              bodyParams: {
+                vendorName: v.name,
+                tier: v.tier,
+                dueDate: v.nextAssessmentDate ?? "",
+                days: daysOverdue,
+              },
               vendorId: v.id,
               vendorName: v.name,
               vendorTier: v.tier,

@@ -10,16 +10,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 // GET /api/v1/ai/usage — AI usage summary for admin
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-10, S05-11]
-// Zwei Ergänzungen:
-//   * `byProvider`/`byJurisdiction` aus `ai_egress_log` — die Frage
-//     „welche Inhalte gingen in welchem Zeitraum an welchen
-//     Drittlandempfänger" (DSGVO Art. 30 Abs. 1 lit. e) war aus
-//     `ai_prompt_log` nicht zu beantworten: die Tabelle hatte keine
-//     Provider-Spalte.
-//   * `costCoverage` — `cost_usd` wurde nur von 4 der 23 Routen gesetzt,
-//     das Dashboard summierte deshalb strukturell zu niedrig, ohne das zu
-//     sagen. Die Kennzahl weist jetzt aus, für wie viele Aufrufe
-//     überhaupt Kosten vorliegen.
+// Two additions:
+//   * `byProvider`/`byJurisdiction` from `ai_egress_log` — the question
+//     "which content went to which third-country recipient in which
+//     period" (GDPR Art. 30(1)(e)) could not be answered from
+//     `ai_prompt_log`: the table had no provider column.
+//   * `costCoverage` — `cost_usd` was only set by 4 of the 23 routes, so
+//     the dashboard structurally summed too low, without saying so. The
+//     metric now shows for how many calls costs are available at all.
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth("admin");
   if (ctx instanceof Response) return ctx;
@@ -170,7 +168,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       costCoverage: {
         promptsWithCost: Number(costRows?.with_cost ?? 0),
         promptsTotal: Number(costRows?.total ?? 0),
-        note: "cost_usd wird nicht von allen Aufrufpfaden gesetzt; totalCostUsd ist eine Untergrenze.",
+        note: "cost_usd is not set by every call path; totalCostUsd is a lower bound.",
       },
       egress: {
         thirdCountryCalls,

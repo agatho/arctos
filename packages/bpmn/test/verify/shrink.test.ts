@@ -1,29 +1,28 @@
-// [ARCTOS-FULL-2026-08-31 · Abnahme Welle 2] Der Schrumpfer.
+// [ARCTOS-FULL-2026-08-31 · Acceptance Wave 2] The shrinker.
 //
-// ── Warum diese Datei existiert ──────────────────────────────────────
+// ── Why this file exists ─────────────────────────────────────────────
 //
-// `shrinkSequence` und die Berichtsformatierer laufen **nur, wenn ein
-// Eigenschaftstest fehlschlägt**. Die Eigenschaftstests sind grün — 0 von
-// 3.000 Folgen rot —, also ist dieser Code in keinem einzigen grünen Lauf
-// jemals ausgeführt worden. Gemessen: 12 der 21 Funktionen in
-// `src/verify/property.ts` ohne Abdeckung, darunter `shrinkSequence`,
-// `simplifications`, `sameFailure`, `violationKey` und `formatFailure`.
+// `shrinkSequence` and the report formatters run **only when a property test
+// fails**. The property tests are green — 0 of 3,000 sequences red — so this
+// code has never been executed in a single green run. Measured: 12 of the 21
+// functions in `src/verify/property.ts` without coverage, among them
+// `shrinkSequence`, `simplifications`, `sameFailure`, `violationKey` and
+// `formatFailure`.
 //
-// Das ist dieselbe Klasse, die dieser Audit wiederholt gefunden hat, und hier
-// ist sie besonders teuer: Der Schrumpfer ist das Werkzeug, auf das sich ein
-// Entwickler an genau dem Tag verlässt, an dem eine Eigenschaft zum ersten Mal
-// wirklich bricht. Ist er defekt, liefert der erste echte Fehlschlag einen
-// falschen oder unbrauchbaren Minimalfall — und die Suche beginnt bei einer
-// Zehn-Schritt-Folge statt bei einem Schritt.
+// This is the same class this audit has found repeatedly, and here it is
+// particularly expensive: the shrinker is the tool a developer relies on on
+// exactly the day a property really breaks for the first time. If it is
+// defective, the first real failure yields a wrong or useless minimal case —
+// and the search starts from a ten-step sequence instead of from one step.
 //
-// ── Warum ein Doppel und nicht die echte Engine ──────────────────────
+// ── Why a double and not the real engine ─────────────────────────────
 //
-// `shrinkSequence` nimmt den Läufer als Parameter. Was hier geprüft wird, ist
-// **die Schrumpflogik**, nicht die Engine: welche Kandidaten sie bildet, wann
-// sie einen Fehlschlag als „denselben" akzeptiert, und ob sie ihren
-// Versuchshaushalt einhält. Ein Doppel, das eine bekannte Bedingung als
-// Fehlschlag meldet, macht genau diese Fragen beantwortbar — mit der echten
-// Engine wären sie es nicht, weil dort kein Fehlschlag zum Schrumpfen da ist.
+// `shrinkSequence` takes the runner as a parameter. What is checked here is
+// **the shrinking logic**, not the engine: which candidates it forms, when it
+// accepts a failure as "the same", and whether it keeps to its attempt
+// budget. A double that reports a known condition as a failure makes exactly
+// these questions answerable — with the real engine they would not be,
+// because there is no failure there to shrink.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -33,15 +32,16 @@ import {
 } from "../../src/verify/property";
 import type { Operation } from "../../src/verify/operations";
 
-// [ARCTOS-FULL-2026-08-31 · OP-011] `kind: "index"` gibt es nicht.
-// `CandidateKind` (src/verify/operations.ts) führt fünf Werte — `container`,
-// `activity`, `flowNode`, `lane`, `removable` —, und keiner davon heißt so.
-// Der Typprüfer hat das gemeldet, seit die Datei entstand (Welle 2, c635a97);
-// `npx tsc --noEmit` war in diesem Paket dadurch dauerhaft rot, und damit war
-// das Tor für jeden folgenden Fehler blind. Behoben ist der DEFEKT, nicht die
-// Erwartung: `flowNode` ist die Kategorie, in der ein `move` tatsächlich
-// auflöst. Am Verhalten des Tests ändert das nichts — `shrinkSequence` sieht
-// die Kategorie nie an —, an seiner Aussagekraft schon.
+// [ARCTOS-FULL-2026-08-31 · OP-011] `kind: "index"` does not exist.
+// `CandidateKind` (src/verify/operations.ts) lists five values — `container`,
+// `activity`, `flowNode`, `lane`, `removable` — and none of them is called
+// that. The type checker had reported it since the file was created (Wave 2,
+// c635a97); `npx tsc --noEmit` was therefore permanently red in this package,
+// and so the gate could not see any subsequent error. What was fixed is the
+// DEFECT, not the expectation: `flowNode` is the category in which a `move`
+// actually resolves. It changes nothing about the test's behaviour —
+// `shrinkSequence` never looks at the category — but it does change its
+// meaningfulness.
 const ref = (n: number) => ({ kind: "flowNode" as const, index: n });
 
 const move = (n: number, dx: number, dy: number): Operation => ({
@@ -57,17 +57,17 @@ const rename = (n: number, name: string): Operation => ({
   name,
 });
 
-const FEHLSCHLAG: SequenceFailure = {
+const FAILURE: SequenceFailure = {
   step: 0,
   phase: "step",
   violations: [
     {
       id: "di-shape-bounds",
-      message: "Bounds fehlen",
+      message: "bounds missing",
       elementId: "Task_1",
     } as never,
   ],
-  message: "Bounds fehlen",
+  message: "bounds missing",
 };
 
 const ok = (ops: readonly Operation[]): SequenceResult => ({
@@ -80,7 +80,7 @@ const ok = (ops: readonly Operation[]): SequenceResult => ({
   })),
 });
 
-const rot = (ops: readonly Operation[]): SequenceResult => ({
+const red = (ops: readonly Operation[]): SequenceResult => ({
   ok: false,
   trace: ops.map((operation, index) => ({
     index,
@@ -88,25 +88,25 @@ const rot = (ops: readonly Operation[]): SequenceResult => ({
     outcome: "applied" as const,
     resolved: [`Task_${String(index)}`],
   })),
-  failure: FEHLSCHLAG,
+  failure: FAILURE,
 });
 
 /**
- * Ein Läufer, der genau dann rot meldet, wenn die Folge eine bestimmte
- * Operation enthält. Zählt seine Aufrufe mit.
+ * A runner that reports red exactly when the sequence contains a particular
+ * operation. Counts its calls.
  */
-function laeuferMit(bedingung: (ops: readonly Operation[]) => boolean) {
-  const gesehen: Operation[][] = [];
+function runnerWith(condition: (ops: readonly Operation[]) => boolean) {
+  const seen: Operation[][] = [];
   const run = (ops: readonly Operation[]): Promise<SequenceResult> => {
-    gesehen.push([...ops]);
-    return Promise.resolve(bedingung(ops) ? rot(ops) : ok(ops));
+    seen.push([...ops]);
+    return Promise.resolve(condition(ops) ? red(ops) : ok(ops));
   };
-  return { run, gesehen };
+  return { run, seen };
 }
 
-describe("shrinkSequence — der Minimalfall", () => {
-  it("streicht alles, was den Fehlschlag nicht trägt", async () => {
-    // Zehn Operationen, der Fehlschlag hängt allein an `rename(3, "boom")`.
+describe("shrinkSequence — the minimal case", () => {
+  it("removes everything that does not carry the failure", async () => {
+    // Ten operations, the failure depends solely on `rename(3, "boom")`.
     const ops: Operation[] = [
       move(0, 10, 10),
       move(1, 20, 0),
@@ -119,29 +119,29 @@ describe("shrinkSequence — der Minimalfall", () => {
       move(8, 2, 2),
       rename(9, "egal"),
     ];
-    const { run } = laeuferMit((cand) =>
+    const { run } = runnerWith((cand) =>
       cand.some((o) => o.kind === "rename" && o.name === "boom"),
     );
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops).toHaveLength(1);
     expect(result.ops[0]).toMatchObject({ kind: "rename", name: "boom" });
   });
 
-  it("halbiert dabei auch den Auswahlindex, solange der Fehlschlag bleibt", async () => {
-    // Gemessen beim Schreiben dieses Tests: aus `rename(#3, "boom")` wird
-    // `rename(#1, "boom")`. Das ist Absicht und steht im Code begründet —
-    // die Auflösung eines Index geschieht modulo der Kandidatenzahl, ein
-    // kleinerer Index liest sich besser und trifft meist dasselbe Element.
-    // Der Test hält es fest, weil es sonst wie ein Fehler des Schrumpfers
-    // aussieht: der Bericht nennt eine andere Nummer als der Lauf.
+  it("also halves the pick index while the failure persists", async () => {
+    // Measured while writing this test: `rename(#3, "boom")` becomes
+    // `rename(#1, "boom")`. That is intentional and justified in the code —
+    // an index is resolved modulo the number of candidates, a smaller index
+    // reads better and usually hits the same element. The test pins it down
+    // because otherwise it looks like a defect of the shrinker: the report
+    // names a different number than the run.
     const ops: Operation[] = [rename(3, "boom")];
-    const { run } = laeuferMit((cand) =>
+    const { run } = runnerWith((cand) =>
       cand.some((o) => o.kind === "rename" && o.name === "boom"),
     );
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops[0]).toMatchObject({
       kind: "rename",
@@ -150,144 +150,143 @@ describe("shrinkSequence — der Minimalfall", () => {
     });
   });
 
-  it("vereinfacht die verbliebene Operation, ohne den Fehlschlag zu verlieren", async () => {
-    // Der Fehlschlag hängt an der Operation, nicht an ihren Zahlen: dann muss
-    // `move(dx, dy)` auf `move(0, 0)` zusammenfallen. Ein Bericht, der
-    // `move(+137, -42)` nennt, obwohl `move(0, 0)` genügt, schickt den Leser
-    // auf die Suche nach einer Bedeutung, die die Zahlen nicht haben.
+  it("simplifies the remaining operation without losing the failure", async () => {
+    // The failure depends on the operation, not on its numbers: then
+    // `move(dx, dy)` must collapse to `move(0, 0)`. A report that names
+    // `move(+137, -42)` although `move(0, 0)` suffices sends the reader
+    // searching for a meaning the numbers do not have.
     const ops: Operation[] = [move(0, 137, -42)];
-    const { run } = laeuferMit((cand) =>
+    const { run } = runnerWith((cand) =>
       cand.some((o) => o.kind === "move" && o.target.index === 0),
     );
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops).toEqual([move(0, 0, 0)]);
   });
 
-  it("behält die Zahl, an der der Fehlschlag hängt — und nur sie", async () => {
-    // Die Gegenprobe zum Test darüber: hier IST `dx` die Ursache. Der
-    // Schrumpfer probiert der Reihe nach `(0,0)`, `(0,-42)` und `(137,0)`;
-    // die ersten beiden verlieren den Fehlschlag, die dritte nicht. `dy`
-    // fällt also weg und `dx` bleibt — genau die Trennung, die der Bericht
-    // leisten soll.
+  it("keeps the number the failure depends on — and only that one", async () => {
+    // The counter-check to the test above: here `dx` IS the cause. The
+    // shrinker tries `(0,0)`, `(0,-42)` and `(137,0)` in turn; the first two
+    // lose the failure, the third does not. So `dy` drops out and `dx` stays
+    // — exactly the separation the report is meant to provide.
     const ops: Operation[] = [move(0, 137, -42)];
-    const { run } = laeuferMit((cand) =>
+    const { run } = runnerWith((cand) =>
       cand.some((o) => o.kind === "move" && o.dx === 137),
     );
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops).toEqual([move(0, 137, 0)]);
   });
 
-  it("kürzt einen Namen auf `a`, wenn der Name beliebig ist", async () => {
-    const ops: Operation[] = [rename(0, "ein sehr langer Name")];
-    const { run } = laeuferMit((cand) => cand.some((o) => o.kind === "rename"));
+  it("shortens a name to `a` when the name is arbitrary", async () => {
+    const ops: Operation[] = [rename(0, "a very long name")];
+    const { run } = runnerWith((cand) => cand.some((o) => o.kind === "rename"));
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops).toEqual([rename(0, "a")]);
   });
 });
 
-describe("shrinkSequence — wann ein Fehlschlag als derselbe gilt", () => {
-  it("akzeptiert einen Kandidaten nur bei überlappender Invariantenkennung", async () => {
-    // Sonst schrumpft der Schrumpfer auf einen ANDEREN Defekt und der Bericht
-    // beschreibt eine Folge, die den gemeldeten Fehler gar nicht auslöst.
+describe("shrinkSequence — when a failure counts as the same one", () => {
+  it("accepts a candidate only with an overlapping invariant code", async () => {
+    // Otherwise the shrinker shrinks onto a DIFFERENT defect and the report
+    // describes a sequence that does not trigger the reported failure at all.
     const ops: Operation[] = [move(0, 1, 1), rename(1, "boom")];
-    const andererFehlschlag: SequenceFailure = {
-      ...FEHLSCHLAG,
+    const otherFailure: SequenceFailure = {
+      ...FAILURE,
       violations: [
         { id: "flow-endpoints", message: "x", elementId: "F_1" } as never,
       ],
     };
-    // JEDER Kandidat ausser der Ausgangsfolge meldet einen ANDEREN Befund.
-    // Nach Länge zu unterscheiden reichte nicht: die Vereinfachung einzelner
-    // Operationen lässt die Länge gleich.
+    // EVERY candidate except the original sequence reports a DIFFERENT
+    // finding. Distinguishing by length was not enough: simplifying individual
+    // operations leaves the length unchanged.
     const original = JSON.stringify(ops);
     const run = (cand: readonly Operation[]): Promise<SequenceResult> =>
       Promise.resolve(
         JSON.stringify(cand) === original
-          ? rot(cand)
-          : { ...rot(cand), failure: andererFehlschlag },
+          ? red(cand)
+          : { ...red(cand), failure: otherFailure },
       );
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
-    // Kein Kandidat trug denselben Befund, also bleibt die Folge ungekürzt.
+    // No candidate carried the same finding, so the sequence stays unshortened.
     expect(result.ops).toEqual(ops);
   });
 
-  it("nimmt die Phase als Kennung, wenn ein Fehlschlag keine Invariante trägt", async () => {
-    // `violationIds` fällt dann auf `phase:<phase>` zurück. Ohne diesen
-    // Rückfall wäre die Kennungsmenge leer, `sameFailure` immer falsch, und
-    // ein Export-Fehlschlag liesse sich nie schrumpfen.
-    const ohneInvariante: SequenceFailure = {
+  it("uses the phase as the code when a failure carries no invariant", async () => {
+    // `violationIds` then falls back to `phase:<phase>`. Without this
+    // fallback the identifier set would be empty, `sameFailure` always false,
+    // and an export failure could never be shrunk.
+    const withoutInvariant: SequenceFailure = {
       step: -1,
       phase: "export",
       violations: [],
-      message: "Export schlug fehl",
+      message: "export failed",
     };
     const ops: Operation[] = [move(0, 1, 1), move(1, 2, 2), move(2, 3, 3)];
     const run = (cand: readonly Operation[]): Promise<SequenceResult> =>
       Promise.resolve(
         cand.some((o) => o.kind === "move" && o.target.index === 2)
-          ? { ...rot(cand), failure: ohneInvariante }
+          ? { ...red(cand), failure: withoutInvariant }
           : ok(cand),
       );
 
-    const result = await shrinkSequence(ops, ohneInvariante, run);
+    const result = await shrinkSequence(ops, withoutInvariant, run);
 
     expect(result.ops).toHaveLength(1);
     expect(result.ops[0]).toMatchObject({ kind: "move", target: ref(2) });
   });
 });
 
-describe("shrinkSequence — die Ränder", () => {
-  it("hält den Versuchshaushalt ein", async () => {
+describe("shrinkSequence — the edges", () => {
+  it("keeps to the attempt budget", async () => {
     const ops: Operation[] = Array.from({ length: 20 }, (_, i) =>
       move(i, i + 1, i + 1),
     );
-    const { run, gesehen } = laeuferMit(() => true);
+    const { run, seen } = runnerWith(() => true);
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run, 5);
+    const result = await shrinkSequence(ops, FAILURE, run, 5);
 
-    // Ein Schrumpflauf ohne Obergrenze kann bei einem teuren Läufer länger
-    // dauern als der Testlauf, der ihn ausgelöst hat.
+    // A shrink run without an upper bound can, with an expensive runner, take
+    // longer than the test run that triggered it.
     expect(result.attempts).toBeLessThanOrEqual(5);
-    // Ein abschliessender Lauf für die Auflösung der Kennungen kommt hinzu.
-    expect(gesehen.length).toBeLessThanOrEqual(6);
+    // One final run for resolving the identifiers is added on top.
+    expect(seen.length).toBeLessThanOrEqual(6);
   });
 
-  it("gibt eine einelementige Folge unverändert zurück", async () => {
+  it("returns a one-element sequence unchanged", async () => {
     const ops: Operation[] = [{ kind: "undo" }];
-    const { run } = laeuferMit(() => true);
+    const { run } = runnerWith(() => true);
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops).toEqual(ops);
   });
 
-  it("kürzt nicht auf die leere Folge, auch wenn der Läufer das zuliesse", async () => {
-    // Eine leere Folge „schlägt fehl" wäre die kürzeste Antwort und die
-    // nutzloseste: sie beschreibt keinen Weg zum Defekt.
+  it("does not shrink to the empty sequence even if the runner allowed it", async () => {
+    // "An empty sequence fails" would be the shortest answer and the most
+    // useless one: it describes no path to the defect.
     const ops: Operation[] = [move(0, 1, 1), move(1, 2, 2)];
-    const { run } = laeuferMit(() => true);
+    const { run } = runnerWith(() => true);
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.ops.length).toBeGreaterThan(0);
   });
 
-  it("liefert die Spur des geschrumpften Laufs mit, nicht die des ursprünglichen", async () => {
-    // Der Bericht nennt daraus die echten Elementkennungen. Eine Spur des
-    // ursprünglichen Laufs würde Elemente nennen, die in der geschrumpften
-    // Folge gar nicht vorkommen.
+  it("returns the trace of the shrunk run, not that of the original", async () => {
+    // The report takes the real element identifiers from it. A trace of the
+    // original run would name elements that do not occur in the shrunk
+    // sequence at all.
     const ops: Operation[] = [move(0, 1, 1), rename(1, "boom"), move(2, 3, 3)];
-    const { run } = laeuferMit((cand) => cand.some((o) => o.kind === "rename"));
+    const { run } = runnerWith((cand) => cand.some((o) => o.kind === "rename"));
 
-    const result = await shrinkSequence(ops, FEHLSCHLAG, run);
+    const result = await shrinkSequence(ops, FAILURE, run);
 
     expect(result.trace).toHaveLength(result.ops.length);
     expect(result.attempts).toBeGreaterThan(0);

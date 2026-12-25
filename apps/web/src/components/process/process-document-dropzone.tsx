@@ -1,12 +1,16 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.processDocumentDropzone` now.
 
 // BPM Overhaul Phase 2: drag-drop docs onto the process header.
 // Accepts either a file (uploads via documents API) or a document-id
 // dragged from the DMS list (custom mime type).
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 export function ProcessDocumentDropzone({
   processId,
@@ -15,6 +19,8 @@ export function ProcessDocumentDropzone({
   processId: string;
   onAttached?: () => void;
 }) {
+  const t = useTranslations("bpmAdvanced.processDocumentDropzone");
+  const apiErrorMessage = useApiErrorMessage();
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -50,15 +56,21 @@ export function ProcessDocumentDropzone({
           if (resp.ok) {
             const j = await resp.json();
             toast.success(
-              `Attached ${j.data?.created ?? 0} document(s)` +
-                (j.data?.skippedDuplicates
-                  ? ` (${j.data.skippedDuplicates} duplicate)`
-                  : ""),
+              j.data?.skippedDuplicates
+                ? t("attachedWithDuplicates", {
+                    count: j.data?.created ?? 0,
+                    duplicates: j.data.skippedDuplicates,
+                  })
+                : t("attached", { count: j.data?.created ?? 0 }),
             );
             onAttached?.();
           } else {
-            const err = await resp.json().catch(() => ({}));
-            toast.error(err.error ?? "Attach failed");
+            toast.error(
+              apiErrorMessage(
+                await apiErrorFromResponse(resp),
+                t("attachFailed"),
+              ),
+            );
           }
           return;
         }
@@ -89,19 +101,19 @@ export function ProcessDocumentDropzone({
                 body: JSON.stringify({ documentIds: uploaded }),
               },
             );
-            toast.success(`Uploaded + attached ${uploaded.length} document(s)`);
+            toast.success(t("uploadedAndAttached", { count: uploaded.length }));
             onAttached?.();
           } else {
-            toast.error("No documents uploaded");
+            toast.error(t("noneUploaded"));
           }
         }
       } catch (err) {
-        toast.error((err as Error).message ?? "Drop failed");
+        toast.error((err as Error).message ?? t("dropFailed"));
       } finally {
         setBusy(false);
       }
     },
-    [processId, busy, onAttached],
+    [processId, busy, onAttached, t, apiErrorMessage],
   );
 
   return (
@@ -119,11 +131,11 @@ export function ProcessDocumentDropzone({
       }`}
     >
       {busy ? (
-        <span>Uploading…</span>
+        <span>{t("uploading")}</span>
       ) : (
         <span className="inline-flex items-center gap-2">
           <Upload className="h-3 w-3" />
-          Drop documents here to attach
+          {t("hint")}
         </span>
       )}
     </div>

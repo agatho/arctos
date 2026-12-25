@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Shield, AlertTriangle } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const t = useTranslations("identity");
+  const apiErrorMessage = useApiErrorMessage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,7 +33,12 @@ export default function AdminLoginPage() {
       const json = await res.json();
 
       if (!res.ok) {
-        setError(json.error ?? t("breakGlassError"));
+        setError(
+          apiErrorMessage(
+            apiErrorFromBody(res.status, json),
+            t("breakGlassError"),
+          ),
+        );
         setLoading(false);
         return;
       }

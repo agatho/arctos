@@ -60,15 +60,15 @@ export function getEmbeddingProvider(): EmbeddingProviderInfo | null {
     };
   }
   // [ARCTOS-FULL-2026-08-31 / WP6 · S05-07]
-  // Die Reihenfolge war ["openai", "ollama"]: ein Betreiber, der Ollama
-  // GERADE DESHALB einrichtet, um lokal zu bleiben, und daneben einen
-  // OPENAI_API_KEY für unkritische Aufgaben behält, schickte Titel und
-  // Beschreibung JEDER Kontrolle JEDES Mandanten an OpenAI. Der sichere
-  // Zustand war weder voreingestellt noch dokumentiert
-  // (`grep EMBEDDING .env.example` → kein Treffer).
+  // The order was ["openai", "ollama"]: an operator who sets up Ollama
+  // PRECISELY IN ORDER to stay local, and keeps an OPENAI_API_KEY alongside
+  // it for non-critical tasks, sent the title and description of EVERY
+  // control of EVERY tenant to OpenAI. The safe state was neither the
+  // default nor documented
+  // (`grep EMBEDDING .env.example` → no match).
   //
-  // Die Reihenfolge ist jetzt umgekehrt: lokal zuerst. `EMBEDDING_PROVIDER`
-  // überschreibt sie weiterhin explizit in beide Richtungen.
+  // The order is now reversed: local first. `EMBEDDING_PROVIDER` still
+  // overrides it explicitly in either direction.
   for (const provider of ["ollama", "openai"] as const) {
     if (isProviderConfigured(provider)) {
       return {

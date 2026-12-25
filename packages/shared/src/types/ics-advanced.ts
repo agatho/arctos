@@ -1,23 +1,24 @@
 // Sprint 40: ICS Advanced Types
 
+/** [OP-483] A connector as the API answers it; the credential stays sealed. */
 export interface CCMConnector {
   id: string;
   orgId: string;
   name: string;
-  connectorType: string;
-  config: Record<string, unknown>;
-  credentialRef?: string;
+  connectorType: "custom_api";
+  config: { url: string; authHeaderName?: string };
+  hasCredential: boolean;
   targetControlIds: string[];
   schedule: "hourly" | "daily" | "weekly";
   evaluationRules: Array<{
     field: string;
-    operator: string;
-    expectedValue: unknown;
-    threshold?: number;
+    operator: "gte" | "lte" | "eq" | "ne" | "contains" | "not_contains";
+    expectedValue: string | number | boolean;
   }>;
   isActive: boolean;
-  lastRunAt?: string;
-  lastRunStatus?: string;
+  lastRunAt: string | null;
+  lastRunStatus: string | null;
+  createdAt: string;
 }
 
 export interface CCMEvidence {
@@ -37,12 +38,27 @@ export interface CCMDashboardData {
   failCount: number;
   degradedCount: number;
   errorCount: number;
+  /** [OP-472] Targeted by an active connector, no evidence collected yet. */
+  pendingCount: number;
+  /** [OP-472] Latest evidence older than its connector's schedule allows. */
+  staleCount: number;
+  connectors: {
+    total: number;
+    active: number;
+    /** Last run ended in an error. */
+    failing: number;
+    /** Active, but the last run is older than twice its schedule. */
+    overdue: number;
+  };
   controls: Array<{
     controlId: string;
     controlTitle: string;
+    /** pass | fail | degraded | error | pending */
     latestResult: string;
     latestScore: number;
     trendDirection: "improving" | "stable" | "declining";
+    collectedAt: string | null;
+    isStale: boolean;
   }>;
 }
 

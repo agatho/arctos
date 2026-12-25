@@ -1,13 +1,12 @@
 /**
- * `GET /api/v1/processes/:id/diagram-overlay` — der Overlay-Endpunkt aus
- * Plan §3.3.6.
+ * `GET /api/v1/processes/:id/diagram-overlay` — the overlay endpoint from
+ * plan §3.3.6.
  *
- * Geprüft wird die **Route**, nicht die Abbildung (die steht in
- * `__tests__/lib/grc-overlay.test.ts`): dass sie hinter `withErrorHandler` und
- * `withAuth` liegt, dass sie einen fremden Prozess nicht ausliefert, dass sie
- * eine unbekannte Layergruppe zurückweist statt sie still zu schlucken, und
- * dass sie mit `?layers=` wirklich weniger abfragt statt nur weniger
- * auszuliefern.
+ * What is checked is the **route**, not the mapping (that lives in
+ * `__tests__/lib/grc-overlay.test.ts`): that it sits behind `withErrorHandler`
+ * and `withAuth`, that it does not deliver a foreign process, that it rejects
+ * an unknown layer group instead of silently swallowing it, and that with
+ * `?layers=` it really queries less instead of merely delivering less.
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -24,6 +23,8 @@ vi.mock("@grc/db", () => ({
     },
   },
   toRows: (result: unknown) => (Array.isArray(result) ? result : []),
+  // [OP-463] The route builds its id arrays with pgArray from @grc/db.
+  pgArray: (values: readonly string[], cast: string) => ({ values, cast }),
 }));
 
 vi.mock("@grc/auth", () => ({
@@ -57,7 +58,7 @@ const AUTH_CTX = {
 const PROCESS_ID = "11111111-1111-4111-8111-111111111111";
 const URL_BASE = `http://localhost/api/v1/processes/${PROCESS_ID}/diagram-overlay`;
 
-/** Reihum die vorbereiteten Ergebnisse; alles Weitere ist leer. */
+/** The prepared results in turn; everything after that is empty. */
 function queue(results: unknown[][]): void {
   let call = 0;
   executeMock.mockImplementation(() => {
@@ -83,34 +84,34 @@ describe("GET /processes/:id/diagram-overlay", () => {
     executeMock.mockResolvedValue([]);
   });
 
-  it("reicht die Antwort von withAuth unverändert durch", async () => {
+  it("passes the withAuth response through unchanged", async () => {
     withAuthMock.mockResolvedValue(new Response(null, { status: 401 }));
     const res = await callRoute();
     expect(res.status).toBe(401);
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it("hält den Modulguard vor jede Abfrage", async () => {
+  it("puts the module guard before every query", async () => {
     requireModuleMock.mockResolvedValue(new Response(null, { status: 404 }));
     const res = await callRoute();
     expect(res.status).toBe(404);
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it("antwortet 404, wenn der Prozess nicht zur Organisation gehört", async () => {
+  it("answers 404 when the process does not belong to the organisation", async () => {
     queue([[]]);
     const res = await callRoute();
     expect(res.status).toBe(404);
-    // Genau eine Abfrage: die Existenzprüfung. Kein Schritt, kein Risiko.
+    // Exactly one query: the existence check. No step, no risk.
     expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
-  it("weist eine unbekannte Layergruppe mit 422 zurück", async () => {
-    // [STUFE2-E] Der frühere Fall war `ropa` — er war unbekannt, weil das
-    // Schema die Tabelle nicht hatte. Seit Migration 0448 ist er eine gültige
-    // Gruppe (siehe den Test unten), und der Wächter braucht einen Namen, den
-    // es wirklich nicht gibt. Die Aussage des Tests bleibt unverändert: eine
-    // unbekannte Gruppe wird zurückgewiesen, nicht still geschluckt.
+  it("rejects an unknown layer group with 422", async () => {
+    // [STUFE2-E] The earlier case was `ropa` — it was unknown because the
+    // schema did not have the table. Since migration 0448 it is a valid
+    // group (see the test below), and the guard needs a name that really
+    // does not exist. The test's statement is unchanged: an unknown group
+    // is rejected, not silently swallowed.
     queue([[{ id: PROCESS_ID, name: "P" }]]);
     const res = await callRoute(`${URL_BASE}?layers=hellsehen`);
     expect(res.status).toBe(422);
@@ -118,7 +119,7 @@ describe("GET /processes/:id/diagram-overlay", () => {
     expect(body.error).toBe("Validation failed");
   });
 
-  it("kennt die Gruppen der zehn nachgereichten Layer", async () => {
+  it("knows the groups of the ten layers added later", async () => {
     queue([[{ id: PROCESS_ID, name: "P" }], []]);
     const res = await callRoute(
       `${URL_BASE}?layers=lane,sod,ropa,bia,document,conformance`,
@@ -126,13 +127,13 @@ describe("GET /processes/:id/diagram-overlay", () => {
     expect(res.status).toBe(200);
   });
 
-  it("weist eine Ausfallauswahl zurück, die keine UUID ist", async () => {
+  it("rejects an outage selection that is not a UUID", async () => {
     queue([[{ id: PROCESS_ID, name: "P" }]]);
     const res = await callRoute(`${URL_BASE}?outage=SAP-FI`);
     expect(res.status).toBe(422);
   });
 
-  it("weist eine Version zurück, die nicht zu diesem Prozess gehört", async () => {
+  it("rejects a version that does not belong to this process", async () => {
     queue([[{ id: PROCESS_ID, name: "P" }], []]);
     const res = await callRoute(
       `${URL_BASE}?version=22222222-2222-4222-8222-222222222222`,
@@ -140,7 +141,7 @@ describe("GET /processes/:id/diagram-overlay", () => {
     expect(res.status).toBe(404);
   });
 
-  it("liefert einen Datensatz mit computedAt, auch ohne einen einzigen Schritt", async () => {
+  it("returns a record with computedAt, even without a single step", async () => {
     queue([[{ id: PROCESS_ID, name: "Beschaffung" }], []]);
     const res = await callRoute();
     expect(res.status).toBe(200);
@@ -158,11 +159,11 @@ describe("GET /processes/:id/diagram-overlay", () => {
     expect(body.data.diagram.processId).toBe(PROCESS_ID);
     expect(body.data.diagram.processName).toBe("Beschaffung");
     expect(body.data.ttlSeconds).toBe(60);
-    // Nutzerabhängig, weil RLS-gefiltert — nie in einen geteilten Cache.
+    // User-dependent because RLS-filtered — never into a shared cache.
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=60");
   });
 
-  it("OP-016: nimmt die Rahmenwerkauswahl aus dem Parameter", async () => {
+  it("OP-016: takes the framework selection from the parameter", async () => {
     const step = {
       id: "step-1",
       bpmnElementId: "Task_1",
@@ -201,12 +202,12 @@ describe("GET /processes/:id/diagram-overlay", () => {
       frameworkId: "iso-27001",
       frameworkName: "ISO/IEC 27001:2022 Annex A",
     });
-    // Prozess, Schritte, Zuordnungen — die Voreinstellung wird gar nicht
-    // erst gelesen, weil der Parameter sie überstimmt.
+    // Process, steps, mappings — the preference is not even read, because
+    // the parameter overrides it.
     expect(executeMock).toHaveBeenCalledTimes(3);
   });
 
-  it("OP-016: greift ohne Parameter auf die gespeicherte Wahl zurück", async () => {
+  it("OP-016: falls back to the saved choice without a parameter", async () => {
     const step = {
       id: "step-1",
       bpmnElementId: "Task_1",
@@ -225,13 +226,13 @@ describe("GET /processes/:id/diagram-overlay", () => {
     const body = (await res.json()) as {
       data: { diagram: { framework?: { frameworkId: string } } };
     };
-    // Kein Anzeigename: der Code ist an keinem Schritt dieses Prozesses
-    // zugeordnet. Einen Namen zu erfinden waere die Sorte Behauptung, gegen
-    // die dieser Endpunkt gebaut ist.
+    // No display name: the code is not mapped to any step of this process.
+    // Inventing a name would be exactly the kind of claim this endpoint is
+    // built against.
     expect(body.data.diagram.framework).toEqual({ frameworkId: "eu-dora" });
   });
 
-  it("OP-016: ohne Auswahl bleibt diagram.framework weg", async () => {
+  it("OP-016: without a selection diagram.framework is omitted", async () => {
     queue([[{ id: PROCESS_ID, name: "P" }], [], [], []]);
     const res = await callRoute(`${URL_BASE}?layers=framework`);
     const body = (await res.json()) as {
@@ -240,15 +241,15 @@ describe("GET /processes/:id/diagram-overlay", () => {
     expect(body.data.diagram).not.toHaveProperty("framework");
   });
 
-  it("OP-016: fragt die Voreinstellung nur, wenn die Gruppe gewollt ist", async () => {
-    // Sonst kostete `?layers=lane` eine Abfrage fuer eine Angabe, die in der
-    // Antwort gar nicht vorkommt — und der Zaehltest unten waere eine Luege.
+  it("OP-016: queries the preference only when the group is wanted", async () => {
+    // Otherwise `?layers=lane` would cost a query for a value that does not
+    // even appear in the response — and the counting test below would be a lie.
     queue([[{ id: PROCESS_ID, name: "P" }], []]);
     await callRoute(`${URL_BASE}?layers=line-of-defense`);
     expect(executeMock).toHaveBeenCalledTimes(2);
   });
 
-  it("fragt mit ?layers= wirklich weniger ab, nicht nur weniger aus", async () => {
+  it("with ?layers= really queries less, not just outputs less", async () => {
     const step = {
       id: "step-1",
       bpmnElementId: "Task_1",
@@ -260,10 +261,10 @@ describe("GET /processes/:id/diagram-overlay", () => {
     queue([[{ id: PROCESS_ID, name: "P" }], [step]]);
     const res = await callRoute(`${URL_BASE}?layers=line-of-defense`);
     expect(res.status).toBe(200);
-    // Prozess + Schritte. Risiken, Kontrollen, Feststellungen, Assets,
-    // Kommentare, Simulation, DMN — und seit STUFE2-E auch Lanes, SoD, ROPA,
-    // Kategorien, Empfänger, BIA, Dokumente und die beiden
-    // Conformance-Abfragen — entfallen vollständig.
+    // Process + steps. Risks, controls, findings, assets, comments,
+    // simulation, DMN — and since STUFE2-E also lanes, SoD, ROPA,
+    // categories, recipients, BIA, documents and the two conformance
+    // queries — are dropped entirely.
     expect(executeMock).toHaveBeenCalledTimes(2);
     const body = (await res.json()) as {
       data: { elements: Record<string, { lineOfDefense?: string }> };
@@ -271,10 +272,10 @@ describe("GET /processes/:id/diagram-overlay", () => {
     expect(body.data.elements["Task_1"]?.lineOfDefense).toBe("first");
   });
 
-  it("fragt für ?layers=lane nur die Lane-Kette ab, nicht die Elementtabellen", async () => {
-    // Die Lane-Abfrage hängt nicht an den Schritten (eine Lane ist keine
-    // Aktivität), die Quotenabfrage nur an den gefundenen Lane-Rollen. Ohne
-    // Lane mit Rolle darf die zweite gar nicht laufen.
+  it("for ?layers=lane queries only the lane chain, not the element tables", async () => {
+    // The lane query does not depend on the steps (a lane is not an
+    // activity), the quota query only on the lane roles found. Without a
+    // lane with a role, the second one must not run at all.
     queue([
       [{ id: PROCESS_ID, name: "P" }],
       [],
@@ -289,8 +290,8 @@ describe("GET /processes/:id/diagram-overlay", () => {
     ]);
     const res = await callRoute(`${URL_BASE}?layers=lane`);
     expect(res.status).toBe(200);
-    // Prozess + Schritte + Lanes. Keine Rollen (keine Rolle an der Lane),
-    // keine Quoten, nichts sonst.
+    // Process + steps + lanes. No roles (no role on the lane), no quotas,
+    // nothing else.
     expect(executeMock).toHaveBeenCalledTimes(3);
     const body = (await res.json()) as {
       data: { lanes?: Record<string, { name?: string }> };

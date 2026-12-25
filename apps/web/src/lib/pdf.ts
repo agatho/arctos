@@ -23,6 +23,8 @@
 
 import PDFDocument from "pdfkit";
 import { log } from "@/lib/logger";
+import type { OutputLocale } from "@/lib/output-locale";
+import { outputFormatter, outputTranslator } from "@/lib/output-i18n";
 
 // ─── Structured-content shape ────────────────────────────────────
 
@@ -48,6 +50,15 @@ export interface PdfSection {
 }
 
 export interface PdfReport {
+  /**
+   * [OP-497] The language of the document chrome (cover meta, page footer)
+   * and of the generation timestamp. Callers resolve it with
+   * `resolveOutputLocale` (lib/output-locale.ts) and render their own
+   * labels and values in the same language.
+   */
+  locale: OutputLocale;
+  /** [OP-506] The organisation's zone for the generation timestamp. */
+  timeZone?: string;
   title: string;
   subtitle?: string;
   orgName?: string;
@@ -94,6 +105,7 @@ export async function renderStructuredPdfResponse(
     return new Response(
       JSON.stringify({
         type: "https://arctos.charliehund.de/errors/pdf-render-failed",
+        code: "pdf_render_failed",
         title: "PDF generation failed",
         status: 503,
         detail: "PDF generation failed. The error has been logged server-side.",
@@ -143,17 +155,13 @@ export function renderStructuredPdfBuffer(report: PdfReport): Promise<Buffer> {
           .fillColor("#6b7280")
           .text(report.subtitle, { align: "left" });
       }
-      const meta: string[] = [];
-      if (report.orgName) meta.push(`Organisation: ${report.orgName}`);
-      meta.push(
-        `Generiert: ${(report.generatedAt ?? new Date()).toLocaleString("de-DE")}`,
-      );
+      const chrome = pdfChrome(report);
       doc
         .moveDown(0.5)
         .font("Helvetica")
         .fontSize(9)
         .fillColor("#9ca3af")
-        .text(meta.join("  ·  "));
+        .text(chrome.meta);
 
       doc.moveDown(1);
       doc
@@ -178,7 +186,7 @@ export function renderStructuredPdfBuffer(report: PdfReport): Promise<Buffer> {
           .fontSize(8)
           .fillColor("#9ca3af")
           .text(
-            `${report.title} — Seite ${i + 1} von ${range.count}`,
+            `${report.title} — ${chrome.page(i + 1, range.count)}`,
             50,
             800,
             { align: "center", width: 495 },
@@ -190,6 +198,30 @@ export function renderStructuredPdfBuffer(report: PdfReport): Promise<Buffer> {
       reject(err);
     }
   });
+}
+
+/**
+ * [OP-497] The localised chrome of a report: the cover meta line
+ * ("Organisation: … · Erstellt: 08.02.2027 14:30") and the page footer.
+ * Exported so the document model can be tested without parsing a PDF.
+ */
+export function pdfChrome(
+  report: Pick<PdfReport, "locale" | "orgName" | "generatedAt" | "timeZone">,
+): {
+  meta: string;
+  page: (page: number, pages: number) => string;
+} {
+  const t = outputTranslator(report.locale, "serverOutput.pdf");
+  const f = outputFormatter(report.locale, report.timeZone);
+  const meta: string[] = [];
+  if (report.orgName) meta.push(`${t("organisation")}: ${report.orgName}`);
+  meta.push(
+    `${t("generated")}: ${f.dateTime(report.generatedAt ?? new Date())}`,
+  );
+  return {
+    meta: meta.join("  ·  "),
+    page: (page, pages) => t("page", { page, pages }),
+  };
 }
 
 function renderSection(doc: PDFKit.PDFDocument, section: PdfSection): void {
@@ -371,6 +403,8 @@ export const STANDARD_PDF_CSS = `
 export async function renderHtmlToPdfResponse(
   html: string,
   baseFilename: string,
+  locale: OutputLocale,
+  timeZone?: string,
 ): Promise<Response> {
   const titleMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   const title = titleMatch
@@ -392,13 +426,15 @@ export async function renderHtmlToPdfResponse(
   if (sections.length === 0) {
     // Fallback: dump the body text in one section.
     sections.push({
-      heading: "Inhalt",
+      heading: outputTranslator(locale, "serverOutput.pdf")("contents"),
       paragraph: extractParagraphs(html),
     });
   }
 
   return renderStructuredPdfResponse(
     {
+      locale,
+      timeZone,
       title,
       sections,
       generatedAt: new Date(),

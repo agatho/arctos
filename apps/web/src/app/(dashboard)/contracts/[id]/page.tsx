@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -53,6 +55,7 @@ const NO_ROWS: Array<Record<string, unknown>> = [];
 export default function ContractDetailPage() {
   return (
     <ModuleGate moduleKey="contract">
+      <ModuleTabNav />
       <ContractDetailInner />
     </ModuleGate>
   );
@@ -60,18 +63,19 @@ export default function ContractDetailPage() {
 
 function ContractDetailInner() {
   const t = useTranslations("contracts");
+  const label = useEnumLabel();
   const { formatCurrency: money } = useDateFormat();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
 
   const [tab, setTab] = useState("overview");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Abrufe liefen immer
-  // zusammen — daher eine Abfrage mit einem Objekt. Ein Netzfehler wird nicht
-  // mehr verschluckt, sondern landet im Fehlerzustand der Abfrage; die Seite
-  // zeigt dann wie vorher „nicht gefunden".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four fetches always ran
+  // together — hence one query with one object. A network error is no
+  // longer swallowed but ends up in the query's error state; the page
+  // then shows "not found" as before.
   const {
     data: bundle,
     isPending: loading,
@@ -313,7 +317,11 @@ function ContractDetailInner() {
                     </span>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-xs">
-                        {String(o.obligationType)}
+                        {enumLabel(
+                          t,
+                          "obligationType",
+                          o.obligationType as string | null,
+                        )}
                       </Badge>
                       <Badge
                         variant="outline"
@@ -372,7 +380,10 @@ function ContractDetailInner() {
                           {String(sla.unit)}
                         </span>
                         <Badge variant="outline">
-                          {String(sla.measurementFrequency)}
+                          {label(
+                            "frequency",
+                            sla.measurementFrequency as string | null,
+                          )}
                         </Badge>
                       </div>
                     </div>

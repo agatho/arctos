@@ -57,6 +57,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         email: body.data.email,
         role: body.data.role,
         lineOfDefense: body.data.lineOfDefense,
+        language: body.data.locale,
         status: "pending",
         invitedBy: ctx.userId,
         expiresAt,

@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import {
   Card,
   CardContent,
@@ -37,14 +38,15 @@ import type { CacheStatsResponse, SlowQueriesResponse } from "@grc/shared";
 
 export default function PerformanceDashboardPage() {
   const t = useTranslations("performance");
+  const { formatNumber } = useDateFormat();
   const [clearing, setClearing] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Kennzahlen wurden immer
-  // zusammen geholt — daher EINE Abfrage. Eine nicht-ok-Antwort laesst den
-  // jeweiligen Teil wie vorher leer; ein Netzfehler wird wie vorher nur
-  // protokolliert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both metrics were always fetched
+  // together — hence ONE query. A non-ok response leaves the
+  // respective part empty as before; a network error is only logged, as
+  // before.
   const {
     data,
     isPending: loading,
@@ -121,94 +123,106 @@ export default function PerformanceDashboardPage() {
             <RefreshCw className="mr-2 h-4 w-4" />
             {t("refresh")}
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">
-                <Trash2 className="mr-2 h-4 w-4" />
-                {t("clearCache")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("clearCacheConfirmTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("clearCacheConfirmDescription")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={handleClearCache}
-                  disabled={clearing}
-                >
-                  {clearing && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  {t("confirm")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {cacheStats?.configured && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm">
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  {t("clearCache")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {t("clearCacheConfirmTitle")}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t("clearCacheConfirmDescription")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleClearCache}
+                    disabled={clearing}
+                  >
+                    {clearing && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {t("confirm")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+      {/* [OP-414] There is no dashboard cache in this build (DashboardCache
+          has no instance); the route says so instead of reporting zeros. */}
+      {cacheStats && !cacheStats.configured ? (
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <Zap className="h-8 w-8 text-blue-500" />
-              <div>
-                <p className="text-2xl font-bold">
-                  {cacheStats?.overallHitRate.toFixed(1) ?? 0}%
-                </p>
-                <p className="text-xs text-gray-500">{t("hitRate")}</p>
-              </div>
-            </div>
+          <CardContent className="pt-6 text-sm text-gray-600">
+            {t("cacheNotConfigured")}
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <Database className="h-8 w-8 text-green-500" />
-              <div>
-                <p className="text-2xl font-bold">
-                  {cacheStats?.totalKeys ?? 0}
-                </p>
-                <p className="text-xs text-gray-500">{t("cachedKeys")}</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <Zap className="h-8 w-8 text-blue-500" />
+                <div>
+                  <p className="text-2xl font-bold">
+                    {cacheStats?.overallHitRate.toFixed(1) ?? 0}%
+                  </p>
+                  <p className="text-xs text-gray-500">{t("hitRate")}</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <HardDrive className="h-8 w-8 text-purple-500" />
-              <div>
-                <p className="text-2xl font-bold">
-                  {cacheStats?.memoryUsedMb.toFixed(1) ?? 0} MB
-                </p>
-                <p className="text-xs text-gray-500">{t("memoryUsed")}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <Database className="h-8 w-8 text-green-500" />
+                <div>
+                  <p className="text-2xl font-bold">
+                    {cacheStats?.totalKeys ?? 0}
+                  </p>
+                  <p className="text-xs text-gray-500">{t("cachedKeys")}</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <Clock className="h-8 w-8 text-orange-500" />
-              <div>
-                <p className="text-2xl font-bold">
-                  {cacheStats?.totalHits ?? 0}
-                </p>
-                <p className="text-xs text-gray-500">{t("savedQueries")}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <HardDrive className="h-8 w-8 text-purple-500" />
+                <div>
+                  <p className="text-2xl font-bold">
+                    {cacheStats?.memoryUsedMb.toFixed(1) ?? 0} MB
+                  </p>
+                  <p className="text-xs text-gray-500">{t("memoryUsed")}</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <Clock className="h-8 w-8 text-orange-500" />
+                <div>
+                  <p className="text-2xl font-bold">
+                    {cacheStats?.totalHits ?? 0}
+                  </p>
+                  <p className="text-xs text-gray-500">{t("savedQueries")}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Slow Queries Table */}
       <Card>
@@ -253,7 +267,7 @@ export default function PerformanceDashboardPage() {
                         {q.avgDurationMs.toFixed(1)} ms
                       </td>
                       <td className="whitespace-nowrap px-4 py-2 text-right text-sm">
-                        {q.callCount.toLocaleString()}
+                        {formatNumber(q.callCount)}
                       </td>
                       <td className="px-4 py-2 text-xs text-gray-500">
                         {q.tables.join(", ")}

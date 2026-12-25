@@ -3,7 +3,14 @@
 import { use, useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
+import {
+  programmeDescription,
+  programmeName,
+  programmeSubtaskTitle,
+} from "@/lib/programme/programme-text";
 import { toast } from "sonner";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
@@ -27,6 +34,8 @@ import { ProgrammeStepStatusBadge } from "@/components/programme/programme-statu
 import { PROGRAMME_STEP_STATUSES, type ProgrammeStepStatus } from "@grc/shared";
 // [WP12 · S12-06] Scheme allow-list for URLs that come out of the database.
 import { safeExternalHref } from "@grc/ui";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const SUBTASK_STATUSES = [
   "pending",
@@ -64,7 +73,10 @@ interface Subtask {
   id: string;
   sequence: number;
   title: string;
+  /** [OP-533] German template texts; shown to German readers. */
+  titleDe?: string | null;
   description: string | null;
+  descriptionDe?: string | null;
   status: SubtaskStatus;
   ownerId: string | null;
   dueDate: string | null;
@@ -96,7 +108,9 @@ interface StepDetail {
     id: string;
     code: string;
     name: string;
+    nameDe?: string | null;
     description: string | null;
+    descriptionDe?: string | null;
     isoClause: string | null;
     status: ProgrammeStepStatus;
     ownerId: string | null;
@@ -196,7 +210,7 @@ function StepHeaderEditor({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="step-cost">Kosten-Schätzung (EUR)</Label>
+          <Label htmlFor="step-cost">{t("step.costEstimate")}</Label>
           <Input
             id="step-cost"
             type="number"
@@ -207,7 +221,7 @@ function StepHeaderEditor({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="step-effort">Aufwand (Stunden)</Label>
+          <Label htmlFor="step-effort">{t("step.effortHours")}</Label>
           <Input
             id="step-effort"
             type="number"
@@ -251,6 +265,9 @@ export default function StepDetailPage({
 }) {
   const { id, stepId } = use(params);
   const t = useTranslations("programme");
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
   const queryClient = useQueryClient();
 
   // [OP-245 · Gestalt A] The four resources `load()` used to fetch in one
@@ -268,7 +285,7 @@ export default function StepDetailPage({
       const r = await fetch(
         `/api/v1/programmes/journeys/${id}/steps/${stepId}`,
       );
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       return j.data as StepDetail;
     },
@@ -313,9 +330,7 @@ export default function StepDetailPage({
   // state; the render sites below read the union.
   const [error, setError] = useState<string | null>(null);
   const loadError = stepQuery.error
-    ? stepQuery.error instanceof Error
-      ? stepQuery.error.message
-      : String(stepQuery.error)
+    ? apiErrorMessage(stepQuery.error, t("errors.loadFailed"))
     : null;
   const shownError = error ?? loadError;
 
@@ -352,13 +367,16 @@ export default function StepDetailPage({
     title: string;
     score: number;
     reason: string;
+    // [OP-497] Key under link.suggestionReason and its parameters.
+    reasonKey?: "tag" | "title" | "control" | "risk";
+    reasonParams?: Record<string, string | number>;
   }
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
 
-  // [OP-249] Ein misslungener Abruf liess den Knopf einmal drehen und schwieg
-  // danach — kein Fehler, keine Vorschläge, kein Unterschied zu „es gibt
-  // nichts". Der Erfolgsweg ist unverändert.
+  // [OP-249] A failed fetch made the button spin once and then went silent —
+  // no error, no suggestions, no difference from "there is nothing". The
+  // success path is unchanged.
   async function loadSuggestions() {
     setSuggestionsLoading(true);
     try {
@@ -398,10 +416,7 @@ export default function StepDetailPage({
           }),
         },
       );
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw new Error(j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       queryClient.setQueryData<StepLink[]>(linksKey, (prev) => [
         j.data,
@@ -409,7 +424,7 @@ export default function StepDetailPage({
       ]);
       setSuggestions((prev) => prev.filter((x) => x.id !== s.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -455,14 +470,11 @@ export default function StepDetailPage({
           body: JSON.stringify(payload),
         },
       );
-      if (!r.ok) {
-        const j = await r.json();
-        throw new Error(j.reason ?? j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       setEditingHeader(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -484,16 +496,13 @@ export default function StepDetailPage({
           body: JSON.stringify(update),
         },
       );
-      if (!r.ok) {
-        const j = await r.json();
-        throw new Error(j.reason ?? j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       queryClient.setQueryData<Subtask[]>(subtasksKey, (prev) =>
         (prev ?? []).map((s) => (s.id === subtaskId ? j.data : s)),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -536,16 +545,13 @@ export default function StepDetailPage({
           }),
         },
       );
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw new Error(j.error ?? j.reason ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       // Reload all subtasks (server-side date shift needs re-fetch)
       await queryClient.invalidateQueries({ queryKey: subtasksKey });
       clearSelection();
       setBulkAction("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     } finally {
       setBulkBusy(false);
     }
@@ -559,15 +565,12 @@ export default function StepDetailPage({
         `/api/v1/programmes/journeys/${id}/steps/${stepId}/subtasks/${subtaskId}`,
         { method: "DELETE" },
       );
-      if (!r.ok) {
-        const j = await r.json();
-        throw new Error(j.reason ?? j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       queryClient.setQueryData<Subtask[]>(subtasksKey, (prev) =>
         (prev ?? []).filter((s) => s.id !== subtaskId),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -586,10 +589,7 @@ export default function StepDetailPage({
           }),
         },
       );
-      if (!r.ok) {
-        const j = await r.json();
-        throw new Error(j.reason ?? j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       queryClient.setQueryData<Subtask[]>(subtasksKey, (prev) => [
         ...(prev ?? []),
@@ -599,7 +599,7 @@ export default function StepDetailPage({
       setNewSubtaskDescription("");
       setShowNewSubtask(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -621,10 +621,7 @@ export default function StepDetailPage({
           }),
         },
       );
-      if (!r.ok) {
-        const j = await r.json();
-        throw new Error(j.reason ?? j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       queryClient.setQueryData<StepLink[]>(linksKey, (prev) => [
         j.data,
@@ -635,7 +632,7 @@ export default function StepDetailPage({
       setLinkNotes("");
       setShowNewLink(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -650,10 +647,7 @@ export default function StepDetailPage({
         `/api/v1/programmes/journeys/${id}/steps/${stepId}/evidence/upload`,
         { method: "POST", body: fd },
       );
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw new Error(j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       // Append the new link to the cached list
       if (j.data?.link) {
@@ -663,7 +657,7 @@ export default function StepDetailPage({
         ]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -698,15 +692,12 @@ export default function StepDetailPage({
         `/api/v1/programmes/journeys/${id}/steps/${stepId}/links/${linkId}`,
         { method: "DELETE" },
       );
-      if (!r.ok) {
-        const j = await r.json();
-        throw new Error(j.reason ?? j.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       queryClient.setQueryData<StepLink[]>(linksKey, (prev) =>
         (prev ?? []).filter((l) => l.id !== linkId),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     }
   }
 
@@ -727,15 +718,12 @@ export default function StepDetailPage({
           }),
         },
       );
-      const json = await r.json();
-      if (!r.ok) {
-        throw new Error(json.reason ?? json.error ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       setTransitionTarget("");
       setReason("");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.actionFailed")));
     } finally {
       setSubmitting(false);
     }
@@ -788,7 +776,9 @@ export default function StepDetailPage({
         <header>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-semibold">{step.name}</h1>
+              <h1 className="text-2xl font-semibold">
+                {programmeName(locale, step)}
+              </h1>
               <p className="mt-1 text-xs font-mono uppercase text-slate-500">
                 {step.code}
                 {step.isoClause && ` • ${step.isoClause}`}
@@ -801,14 +791,14 @@ export default function StepDetailPage({
             </div>
             <ProgrammeStepStatusBadge status={step.status} />
           </div>
-          {step.description && (
+          {programmeDescription(locale, step) && (
             <p className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-500">
-              {step.description}
+              {programmeDescription(locale, step)}
             </p>
           )}
         </header>
 
-        {/* Header-Editor: Owner + Due-Date */}
+        {/* Header editor: owner + due date */}
         <Card>
           <CardHeader>
             <CardTitle>{t("step.detailsTitle")}</CardTitle>
@@ -822,7 +812,7 @@ export default function StepDetailPage({
                 </div>
                 <div>
                   <Label className="text-slate-500">{t("step.dueDate")}</Label>
-                  <div className="mt-1">{step.dueDate ?? "—"}</div>
+                  <div className="mt-1">{formatDay(step.dueDate)}</div>
                 </div>
                 <div>
                   <Label className="text-slate-500">
@@ -1087,11 +1077,11 @@ export default function StepDetailPage({
                           : "")
                       }
                     >
-                      {sub.title}
+                      {programmeSubtaskTitle(locale, sub)}
                     </div>
-                    {sub.description && (
+                    {programmeDescription(locale, sub) && (
                       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                        {sub.description}
+                        {programmeDescription(locale, sub)}
                       </p>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -1195,7 +1185,7 @@ export default function StepDetailPage({
           </CardContent>
         </Card>
 
-        {/* Verknüpfungen */}
+        {/* Links */}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -1210,7 +1200,7 @@ export default function StepDetailPage({
                   {suggestionsLoading && (
                     <Loader2 className="mr-1 size-3 animate-spin" />
                   )}
-                  Vorschläge
+                  {t("link.suggestions")}
                 </Button>
                 <Button
                   size="sm"
@@ -1225,7 +1215,7 @@ export default function StepDetailPage({
             {suggestions.length > 0 && (
               <div className="mt-3 rounded-md border border-purple-200 bg-purple-50/40 p-3 dark:border-purple-900 dark:bg-purple-950/20">
                 <div className="mb-2 text-xs font-semibold text-purple-900 dark:text-purple-200">
-                  {suggestions.length} Vorschläge basierend auf Step-Kontext
+                  {t("link.suggestionsHeading", { count: suggestions.length })}
                 </div>
                 <ul className="space-y-1.5">
                   {suggestions.map((s) => (
@@ -1235,11 +1225,18 @@ export default function StepDetailPage({
                     >
                       <span className="flex items-center gap-2">
                         <Badge variant="outline" className="text-xs">
-                          {s.kind}
+                          {enumLabel(t, "link.kind", s.kind)}
                         </Badge>
                         <span>{s.title}</span>
                         <span className="text-xs text-slate-500">
-                          ({s.reason})
+                          (
+                          {s.reasonKey
+                            ? t(
+                                `link.suggestionReason.${s.reasonKey}`,
+                                s.reasonParams ?? {},
+                              )
+                            : null}
+                          )
                         </span>
                       </span>
                       <button
@@ -1247,7 +1244,7 @@ export default function StepDetailPage({
                         onClick={() => acceptSuggestion(s)}
                         className="rounded border border-purple-300 px-2 py-0.5 text-xs hover:bg-purple-100 dark:border-purple-700 dark:hover:bg-purple-900"
                       >
-                        + verlinken
+                        {t("link.acceptSuggestion")}
                       </button>
                     </li>
                   ))}
@@ -1448,15 +1445,14 @@ export default function StepDetailPage({
           </CardContent>
         </Card>
 
-        {/* Approval-Workflow */}
+        {/* Approval workflow */}
         <Card>
           <CardHeader>
-            <CardTitle>Approval-Workflow</CardTitle>
+            <CardTitle>{t("approval.title")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="text-sm text-slate-600 dark:text-slate-400">
-              Genehmigungs-Pflicht für Status-Übergang aktivieren oder als
-              Reviewer zustimmen/ablehnen.
+              {t("approval.description")}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -1464,17 +1460,14 @@ export default function StepDetailPage({
                 variant="outline"
                 onClick={async () => {
                   const target = window.prompt(
-                    "Für welchen Ziel-Status soll Approval geholt werden? (z. B. completed)",
+                    t("approval.targetPrompt"),
                     "completed",
                   );
                   if (!target) return;
-                  const notes = window.prompt(
-                    "Optionale Notiz für Reviewer:",
-                    "",
-                  );
-                  // [OP-249] Die Antwort wurde nicht gelesen: ein 4xx/5xx
-                  // führte trotzdem zum Neuladen, und die Seite sah aus wie
-                  // nach einer erfolgreichen Anfrage.
+                  const notes = window.prompt(t("approval.notesPrompt"), "");
+                  // [OP-249] The response was not read: a 4xx/5xx still led
+                  // to a reload, and the page looked as it does after a
+                  // successful request.
                   try {
                     const res = await fetch(
                       `/api/v1/programmes/journeys/${id}/approval`,
@@ -1497,15 +1490,18 @@ export default function StepDetailPage({
                   await load();
                 }}
               >
-                Approval anfragen
+                {t("approval.request")}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={async () => {
-                  const notes = window.prompt("Approval-Notiz (Reviewer):", "");
-                  // [OP-249] Wie oben: eine abgelehnte Genehmigung sah aus
-                  // wie eine erteilte.
+                  const notes = window.prompt(
+                    t("approval.reviewerNotesPrompt"),
+                    "",
+                  );
+                  // [OP-249] As above: a refused approval looked like a
+                  // granted one.
                   try {
                     const res = await fetch(
                       `/api/v1/programmes/journeys/${id}/approval`,
@@ -1528,16 +1524,16 @@ export default function StepDetailPage({
                 }}
                 className="text-emerald-700"
               >
-                Approve (Admin)
+                {t("approval.approveAdmin")}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={async () => {
-                  const notes = window.prompt("Begründung für Ablehnung:", "");
+                  const notes = window.prompt(t("approval.rejectPrompt"), "");
                   if (!notes) return;
-                  // [OP-249] Wie oben: eine misslungene Ablehnung sah aus wie
-                  // eine vollzogene.
+                  // [OP-249] As above: a failed rejection looked like a
+                  // completed one.
                   try {
                     const res = await fetch(
                       `/api/v1/programmes/journeys/${id}/approval`,
@@ -1560,7 +1556,7 @@ export default function StepDetailPage({
                 }}
                 className="text-red-700"
               >
-                Reject (Admin)
+                {t("approval.rejectAdmin")}
               </Button>
             </div>
           </CardContent>

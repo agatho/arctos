@@ -44,8 +44,13 @@ export async function sendAccountMail(
   });
   if (!tokenId) return false;
 
+  // OP-436: no deployment sets NEXT_PUBLIC_APP_URL, so every link pointed at
+  // localhost. AUTH_URL is required for login and is set per instance and per
+  // tenant, so it is the right host whenever the explicit override is absent.
   const base = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.AUTH_URL ||
+    "http://localhost:3000"
   ).replace(/\/+$/, "");
 
   const deliveryId = await enqueueAccountMail({

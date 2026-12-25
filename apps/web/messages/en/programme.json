@@ -64,7 +64,16 @@
     "cancel": "Cancel"
   },
   "dashboard": {
-    "health": "Health reason",
+    "health": "Status reason",
+    "healthReason": {
+      "completed": "All steps are completed.",
+      "noSteps": "The programme has no steps yet.",
+      "onTrack": "The programme is on track.",
+      "overdueShare": "{count} of {total} steps are overdue (at least 20 %).",
+      "blocked_steps": "{count, plural, one {# step is} other {# steps are}} blocked.",
+      "overdue_steps": "{count, plural, one {# step is} other {# steps are}} overdue.",
+      "unassigned_steps": "{count, plural, one {# mandatory step has} other {# mandatory steps have}} no owner."
+    },
     "openTimeline": "Open timeline",
     "openGantt": "Gantt chart",
     "openEvents": "Activity log",
@@ -84,14 +93,15 @@
       "blocked": "blocked",
       "overdue": "overdue",
       "healthScore": "Health score"
-    }
+    },
+    "auditSimulation": "Synthetic auditor"
   },
   "kanban": {
     "emptyPhase": "No steps in this phase."
   },
   "blockers": {
     "title": "Blockers",
-    "summary": "{blocked} steps blocked, {overdue} steps overdue.",
+    "summary": "{blocked, plural, one {# step} other {# steps}} blocked, {overdue, plural, one {# step} other {# steps}} overdue.",
     "blockedHeading": "Blocked",
     "overdueHeading": "Overdue"
   },
@@ -131,7 +141,9 @@
     "milestone": "Milestone",
     "edit": "Edit",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "costEstimate": "Cost estimate (EUR)",
+    "effortHours": "Effort (hours)"
   },
   "subtask": {
     "title": "Tasks",
@@ -189,6 +201,12 @@
     "urlLabel": "URL",
     "notesLabel": "Note",
     "suggestionsError": "Suggestions could not be loaded",
+    "suggestionReason": {
+      "tag": "Tag contains the step code {code}",
+      "title": "Title match ({count, plural, one {# keyword} other {# keywords}})",
+      "control": "Control name matches the step context",
+      "risk": "Risk name matches the step context"
+    },
     "kind": {
       "risk": "Risk",
       "control": "Control",
@@ -208,12 +226,24 @@
       "evidences": "evidences",
       "deliverable": "deliverable",
       "reference": "reference"
-    }
+    },
+    "suggestions": "Suggestions",
+    "suggestionsHeading": "{count, plural, one {# suggestion} other {# suggestions}} based on the step context",
+    "acceptSuggestion": "+ link"
   },
   "approval": {
     "requestError": "The approval could not be requested",
     "approveError": "The approval could not be granted",
-    "rejectError": "The approval could not be rejected"
+    "rejectError": "The approval could not be rejected",
+    "title": "Approval workflow",
+    "description": "Require approval for a status transition, or approve or reject as reviewer.",
+    "targetPrompt": "For which target status should approval be requested? (e.g. completed)",
+    "notesPrompt": "Optional note for the reviewer:",
+    "request": "Request approval",
+    "reviewerNotesPrompt": "Approval note (reviewer):",
+    "approveAdmin": "Approve (admin)",
+    "rejectPrompt": "Reason for rejection:",
+    "rejectAdmin": "Reject (admin)"
   },
   "gantt": {
     "title": "Gantt chart",
@@ -228,7 +258,29 @@
   },
   "events": {
     "title": "Activity log",
-    "empty": "No events yet."
+    "empty": "No events yet.",
+    "type": {
+      "evidence_uploaded": "Evidence uploaded",
+      "journey_created": "Programme created",
+      "journey_deleted": "Programme deleted",
+      "journey_health_status_changed": "Health status changed",
+      "journey_progress_snapshot": "Progress snapshot",
+      "journey_reverse_created": "Programme derived from existing data",
+      "journey_transition": "Programme status changed",
+      "journey_updated": "Programme updated",
+      "link_created": "Link created",
+      "link_deleted": "Link removed",
+      "step_custom_added": "Custom step added",
+      "step_evidence_added": "Evidence added to step",
+      "step_evidence_removed": "Evidence removed from step",
+      "step_overdue_detected": "Step overdue",
+      "step_transition": "Step status changed",
+      "step_updated": "Step updated",
+      "subtask_bulk_updated": "Subtasks bulk-updated",
+      "subtask_created": "Subtask created",
+      "subtask_deleted": "Subtask deleted",
+      "subtask_updated": "Subtask updated"
+    }
   },
   "msType": {
     "isms": "ISMS",
@@ -271,5 +323,107 @@
     "label": "Progress",
     "percent": "{percent} percent complete",
     "unknown": "Progress unknown"
+  },
+  "customStepDialog": {
+    "buttonLabel": "Add custom step",
+    "title": "Add a custom step to the journey",
+    "description": "A step that is not part of the standard template — e.g. an organisation-specific approval process. It applies to this journey only and is worked through together with the other steps.",
+    "phaseLabel": "Phase *",
+    "selectPlaceholder": "— please select —",
+    "nameLabel": "Name *",
+    "namePlaceholder": "e.g. Internal management approval before stage 1",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "What needs to be done? What is the output? Who is involved?",
+    "isoClauseLabel": "ISO clause (optional)",
+    "isoClausePlaceholder": "e.g. 5.1, A.5.9",
+    "ownerRoleLabel": "Default owner role",
+    "noRole": "— none —",
+    "ownerLabel": "Owner",
+    "unassigned": "— unassigned —",
+    "dueDateLabel": "Due date",
+    "evidenceCountLabel": "Required evidence (count)",
+    "milestone": "Milestone",
+    "mandatory": "Mandatory step (cannot be skipped)",
+    "cancel": "Cancel",
+    "submit": "Create step",
+    "roles": {
+      "admin": "Administrator",
+      "risk_manager": "Risk manager",
+      "control_owner": "Control owner",
+      "process_owner": "Process owner",
+      "auditor": "Auditor",
+      "dpo": "Data protection officer",
+      "viewer": "Viewer"
+    },
+    "errors": {
+      "phaseRequired": "Please select a phase.",
+      "nameTooShort": "The name must be at least 2 characters long.",
+      "failed": "The step could not be created."
+    }
+  },
+  "createRemediationButton": {
+    "trigger": "Remediation programme",
+    "title": "Create a remediation programme from the finding",
+    "description": "Generates a mini journey in the programme cockpit with 3 steps: <strong>root cause analysis</strong>, <strong>corrective action</strong>, <strong>effectiveness verification</strong>. Each step gets 2-3 pre-generated subtasks. A cross-link to the original finding is set automatically.",
+    "source": "Source: <em>{title}</em>",
+    "severityLabel": "Severity (determines the default deadline)",
+    "severityOptions": {
+      "major": "Major (default deadline {days} days)",
+      "minor": "Minor (default deadline {days} days)",
+      "observation": "Observation (default deadline {days} days)"
+    },
+    "autoMapped": "Auto-mapped from finding severity “{severity}”. Adjustable.",
+    "dueLabel": "Deadline (days)",
+    "descriptionLabel": "Additional description (optional)",
+    "descriptionPlaceholder": "Context, supervisory notice, reference to audit stage etc.",
+    "cancel": "Cancel",
+    "submit": "Create + open programme",
+    "errors": {
+      "noJourneyId": "No journey ID in the response",
+      "failed": "The remediation programme could not be created."
+    }
+  },
+  "programmeGantt": {
+    "dueTitle": "{code} due: {date}",
+    "legendStatus": "Status:",
+    "milestone": "Milestone",
+    "today": "Today",
+    "status": {
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "blocked": "Blocked",
+      "review": "In review",
+      "completed": "Completed",
+      "skipped": "Skipped",
+      "cancelled": "Cancelled"
+    }
+  },
+  "predictiveWidget": {
+    "title": "Predictive completion",
+    "calibrating": "Calibrating",
+    "calibratingNotice": "The project has only been running for {days, plural, one {# day} other {# days}} — velocity is extrapolated over this short window, so the forecast is not yet statistically reliable. It becomes more robust from day 14.",
+    "calibratingNoticeUnknownAge": "The project has only been running for ? days — velocity is extrapolated over this short window, so the forecast is not yet statistically reliable. It becomes more robust from day 14.",
+    "velocity": "Velocity ({days} d)",
+    "itemsPerDay": "{count}/day",
+    "health": {
+      "healthy": "Healthy pace",
+      "slow": "Slow",
+      "very_slow": "Very slow",
+      "stalled": "Stalled"
+    },
+    "remainingBacklog": "Remaining backlog",
+    "backlogBreakdown": "{steps} steps + {subtasks} tasks",
+    "expectedCompletion": "Expected completion",
+    "daysRemaining": "{days} days",
+    "probability": "Probability of meeting the target date {date}",
+    "whatIfLabel": "What-if: delay in days",
+    "shiftDays": "{days} d",
+    "newDate": "→ New expected date: <strong>{date}</strong>"
+  },
+  "errors": {
+    "loadFailed": "The data could not be loaded.",
+    "deleteFailed": "Deleting failed.",
+    "createFailed": "The programme could not be created.",
+    "actionFailed": "The action failed."
   }
 }

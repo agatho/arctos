@@ -19,12 +19,12 @@ let existingEnrollment: Record<string, unknown> | undefined;
 let updateCapture: Record<string, unknown> | undefined;
 let insertCapture: Record<string, unknown> | undefined;
 
-// [ARCTOS-FULL-2026-08-31 / Restarbeiten] Der Mock zaehlt die Exporte von
-// `@grc/db` einzeln auf. Die Route nutzt zusaetzlich die reinen
-// Grenzwandler aus packages/db/src/column-input.ts (numeric/timestamp).
-// Sie haben keine DB-Abhaengigkeit und werden deshalb ECHT eingebunden,
-// statt nachgebaut zu werden — ein nachgebauter Konverter wuerde genau
-// die Umwandlung nicht pruefen, um die es geht.
+// [ARCTOS-FULL-2026-08-31 / Remaining work] The mock lists the exports of
+// `@grc/db` one by one. The route additionally uses the pure boundary
+// converters from packages/db/src/column-input.ts (numeric/timestamp).
+// They have no DB dependency and are therefore wired in FOR REAL instead
+// of being re-implemented — a re-implemented converter would not test
+// precisely the conversion that matters.
 vi.mock("@grc/db", async () => ({
   ...(await vi.importActual<Record<string, unknown>>(
     "@grc/db/src/column-input",

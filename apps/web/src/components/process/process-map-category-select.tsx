@@ -32,11 +32,11 @@ export function ProcessMapCategorySelect({
   onChanged?: (newValue: ProcessMapCategory | null) => void;
 }) {
   const t = useTranslations("processMap");
-  // [OP-245 · Gestalt E] `current` spiegelte das Prop `value` in einen
-  // Zustand und zog ihn per Effekt nach. Jetzt gilt das Prop, solange keine
-  // eigene Wahl vorliegt; die eigene Wahl merkt sich den Prop-Stand, unter
-  // dem sie getroffen wurde, und verfaellt, sobald der Aufrufer einen neuen
-  // Wert liefert — dasselbe Verhalten, ohne Effekt und ohne Spiegelzustand.
+  // [OP-245 · Shape E] `current` mirrored the prop `value` into state and
+  // kept it in sync via an effect. Now the prop applies as long as there is
+  // no choice of its own; the own choice remembers the prop value under
+  // which it was made, and lapses as soon as the caller supplies a new
+  // value — the same behaviour, without an effect and without mirror state.
   const [override, setOverride] = useState<{
     base: ProcessMapCategory | null;
     value: string;

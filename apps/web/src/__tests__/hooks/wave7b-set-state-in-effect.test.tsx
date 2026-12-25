@@ -1,23 +1,24 @@
 // @vitest-environment jsdom
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 7b · OP-080]
+ * [ARCTOS-FULL-2026-08-31 / Wave 7b · OP-080]
  *
- * `react-hooks/set-state-in-effect` — die zwanzig Fundstellen, die Welle 7a
- * bewusst nicht angefasst hat. Hier stehen die Defekte, die beim Abtragen
- * sichtbar geworden sind, jeder an dem gemessen, was der Nutzer sieht.
+ * `react-hooks/set-state-in-effect` — the twenty occurrences that Wave 7a
+ * deliberately left untouched. Here are the defects that became visible
+ * while clearing them, each measured against what the user sees.
  *
- * NACHWEIS, DASS DIESE PRUEFUNGEN GEGEN DEN ALTEN STAND FALLEN — gemessen,
- * nicht behauptet; die Ausgaben stehen in `docs/UMSETZUNG-WELLE-7B.md` §6:
+ * PROOF THAT THESE TESTS FAIL AGAINST THE OLD STATE — measured, not claimed;
+ * the outputs are in `docs/UMSETZUNG-WELLE-7B.md` §6:
  *
- *   1  gegen altes `use-nav-preferences.tsx`      → rot (Gruppe faellt zu)
- *   2  gegen altes `use-layout-preference.tsx`    → rot (Muell wird Layout)
- *   3  gegen altes `use-layout-preference.tsx`    → rot (Anbieter faellt aus)
- *   4  gegen altes `entity-documents-panel.tsx`   → rot (veraltete Liste)
+ *   1  against old `use-nav-preferences.tsx`      → red (group collapses)
+ *   2  against old `use-layout-preference.tsx`    → red (garbage becomes layout)
+ *   3  against old `use-layout-preference.tsx`    → red (provider fails)
+ *   4  against old `entity-documents-panel.tsx`   → red (stale list)
  *
- * Pruefung 1 war im ersten Anlauf GRUEN gegen den alten Stand — sie las eine
- * Festschreibung zu frueh. Die Spur und die Behebung stehen an der Pruefung
- * selbst; das ist im Sinne von OP-205 und OP-211 der wichtigste Teil dieser
- * Datei. Zur Gestalt B steht hier KEINE Pruefung, mit Begruendung ganz unten.
+ * Test 1 was GREEN against the old state on the first attempt — it read a
+ * commit too early. The trace and the fix are documented at the test itself;
+ * in the sense of OP-205 and OP-211 that is the most important part of this
+ * file. For shape B there is NO test here, with the reasoning at the very
+ * bottom.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import {
@@ -44,31 +45,34 @@ import { EntityDocumentsPanel } from "@/components/documents/entity-documents-pa
 const MESSAGES = path.join(__dirname, "../../../messages");
 
 /**
- * Der vollstaendige, GEBAUTE Nachrichtenbaum — derselbe, den die App laedt.
+ * The complete, BUILT message tree — the same one the app loads.
  *
- * [ARCTOS-FULL-2026-08-31 · Welle 8g] `messages/<locale>.json` ist
- * Bauausgabe von `scripts/build-messages.ts` und steht in `.gitignore`
- * (Zeile 42/43). Lokal war sie immer da, in CI nie: die Test-Jobs bauen sie
- * nicht, und der rohe `ENOENT` sagte niemandem, warum. Dieselbe Klasse wie
- * C-15 und OP-066 — eine Eingabe, die im Repository nicht existiert.
+ * [ARCTOS-FULL-2026-08-31 · Wave 8g] `messages/<locale>.json` is build
+ * output of `scripts/build-messages.ts` and is listed in `.gitignore`
+ * (line 42/43). Locally it was always there, in CI never: the test jobs do
+ * not build it, and the raw `ENOENT` told nobody why. The same class as
+ * C-15 and OP-066 — an input that does not exist in the repository.
  *
- * Behoben wird das am Manifest (`pretest` / `pretest:coverage` bauen das
- * Buendel, wie `prebuild` es fuer den Bau tut). Diese Meldung bleibt trotzdem
- * stehen: wer die Suite an den npm-Skripten vorbei startet, soll lesen
- * koennen, was fehlt, statt einen Dateipfad zu sehen.
+ * The fix is in the manifest (`pretest` / `pretest:coverage` build the
+ * bundle, as `prebuild` does for the build). This message stays anyway:
+ * whoever starts the suite bypassing the npm scripts should be able to read
+ * what is missing instead of seeing a file path.
  */
 function messagesFor(locale: string): Record<string, unknown> {
-  const datei = path.join(MESSAGES, `${locale}.json`);
-  if (!existsSync(datei)) {
+  const bundlePath = path.join(MESSAGES, `${locale}.json`);
+  if (!existsSync(bundlePath)) {
     throw new Error(
-      `Das gebaute Nachrichtenbuendel ${locale}.json fehlt.\n` +
-        `  Erwartet: ${datei}\n` +
-        "  Es ist Bauausgabe und steht in .gitignore. Erzeugen mit:\n" +
+      `The built message bundle ${locale}.json is missing.\n` +
+        `  Expected: ${bundlePath}\n` +
+        "  It is build output and listed in .gitignore. Generate it with:\n" +
         "    npx tsx apps/web/scripts/build-messages.ts\n" +
-        "  Ueber `npm test` geschieht das automatisch (pretest).",
+        "  `npm test` does this automatically (pretest).",
     );
   }
-  return JSON.parse(readFileSync(datei, "utf8")) as Record<string, unknown>;
+  return JSON.parse(readFileSync(bundlePath, "utf8")) as Record<
+    string,
+    unknown
+  >;
 }
 
 vi.mock("next-auth/react", () => ({
@@ -101,14 +105,14 @@ afterEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// 1 — Die Gruppe der aufgerufenen Seite fiel wieder zu
+// 1 — The group of the visited page collapsed again
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] NavPreferences: die aktive Gruppe ueberlebt die geladenen Einstellungen", () => {
+describe("[OP-080] NavPreferences: the active group survives the loaded settings", () => {
   /**
-   * Bildet nach, was `components/layout/sidebar.tsx` tut: die Gruppe des
-   * aktuellen Pfads wird WAEHREND DES ERSTEN RENDERNS angemeldet, also lange
-   * bevor `/api/v1/users/me/nav-preferences` geantwortet hat.
+   * Reproduces what `components/layout/sidebar.tsx` does: the group of the
+   * current path is registered DURING THE FIRST RENDER, i.e. long before
+   * `/api/v1/users/me/nav-preferences` has responded.
    */
   function SidebarLike({ activeGroupKey }: { activeGroupKey: string }) {
     const { setActiveGroup, isGroupCollapsed, prefs } = useNavPreferences();
@@ -119,18 +123,20 @@ describe("[OP-080] NavPreferences: die aktive Gruppe ueberlebt die geladenen Ein
     return (
       <div>
         <span data-testid="erm">
-          {isGroupCollapsed("erm") ? "zu" : "offen"}
+          {isGroupCollapsed("erm") ? "closed" : "open"}
         </span>
         <span data-testid="isms">
-          {isGroupCollapsed("isms") ? "zu" : "offen"}
+          {isGroupCollapsed("isms") ? "closed" : "open"}
         </span>
-        {/* Der WACHTPOSTEN der Pruefung — siehe die Bemerkung unten. */}
-        <span data-testid="stand">{JSON.stringify(prefs.collapsedGroups)}</span>
+        {/* The test's SENTINEL — see the remark below. */}
+        <span data-testid="collapsed-groups">
+          {JSON.stringify(prefs.collapsedGroups)}
+        </span>
       </div>
     );
   }
 
-  it("die Gruppe des Pfads bleibt offen, wenn der Server eine ANDERE gespeichert hat", async () => {
+  it("the group of the path stays open when the server stored a DIFFERENT one", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
@@ -138,7 +144,7 @@ describe("[OP-080] NavPreferences: die aktive Gruppe ueberlebt die geladenen Ein
         json: async () => ({
           data: {
             pinnedRoutes: [],
-            // Der Nutzer hatte zuletzt „isms" aufgeklappt — NICHT „erm".
+            // The user last had "isms" expanded — NOT "erm".
             collapsedGroups: ["isms"],
             sidebarMode: "condensed",
           },
@@ -154,51 +160,54 @@ describe("[OP-080] NavPreferences: die aktive Gruppe ueberlebt die geladenen Ein
       ),
     );
 
-    // WORAUF GEWARTET WIRD, ENTSCHEIDET, OB DIESE PRUEFUNG FALLEN KANN.
+    // WHAT IS WAITED FOR DECIDES WHETHER THIS TEST CAN FAIL.
     //
-    // Die erste Fassung wartete auf `loading === false` und war damit GRUEN
-    // gegen den alten Stand — sie las eine Festschreibung zu frueh. Die Spur
-    // des alten Standes, gemessen (`docs/UMSETZUNG-WELLE-7B.md` §6.1):
+    // The first version waited for `loading === false` and was therefore
+    // GREEN against the old state — it read a commit too early. The trace of
+    // the old state, measured (`docs/UMSETZUNG-WELLE-7B.md` §6.1), where
+    // "closed" = collapsed and "open" = open:
     //
-    //   render loading=true  collapsedGroups=[]       erm=zu     isms=zu
-    //   render loading=true  collapsedGroups=[]       erm=offen  isms=zu
-    //   render loading=false collapsedGroups=[]       erm=offen  isms=zu   ← hier las sie
-    //   render loading=false collapsedGroups=["isms"] erm=offen  isms=zu
-    //   render loading=false collapsedGroups=["isms"] erm=zu     isms=offen ← der Defekt
+    //   render loading=true  collapsedGroups=[]       erm=closed isms=closed
+    //   render loading=true  collapsedGroups=[]       erm=open   isms=closed
+    //   render loading=false collapsedGroups=[]       erm=open   isms=closed  ← it read here
+    //   render loading=false collapsedGroups=["isms"] erm=open   isms=closed
+    //   render loading=false collapsedGroups=["isms"] erm=closed isms=open    ← the defect
     //
-    // `loading` wird frei, BEVOR die gespiegelten Einstellungen ueberhaupt im
-    // Anbieter angekommen sind. Gewartet wird deshalb darauf, dass der
-    // gespeicherte Stand WIRKLICH da ist, und danach wird die Warteschlange
-    // geleert — erst dann steht fest, was der Nutzer zu sehen bekommt.
+    // `loading` is released BEFORE the mirrored settings have even arrived in
+    // the provider. The test therefore waits until the stored state is REALLY
+    // there, and then the queue is drained — only then is it settled what the
+    // user gets to see.
     await waitFor(() =>
-      expect(screen.getByTestId("stand").textContent).toBe('["isms"]'),
+      expect(screen.getByTestId("collapsed-groups").textContent).toBe(
+        '["isms"]',
+      ),
     );
     await act(async () => {
       await new Promise((r) => setTimeout(r, 20));
     });
 
-    // Vor Welle 7b: der Effekt `setExpandedGroups(new Set(prefs.collapsedGroups))`
-    // lief NACH der Anmeldung der Seitenleiste und ersetzte sie — gemessen
-    // „zu" fuer erm und „offen" fuer isms. Der Nutzer sah die Gruppe seiner
-    // eigenen Seite aufgehen und einen Augenblick spaeter wieder zuklappen.
-    expect(screen.getByTestId("erm").textContent).toBe("offen");
-    expect(screen.getByTestId("isms").textContent).toBe("zu");
+    // Before Wave 7b: the effect `setExpandedGroups(new Set(prefs.collapsedGroups))`
+    // ran AFTER the sidebar's registration and replaced it — measured "closed"
+    // for erm and "open" for isms. The user saw the group
+    // of their own page open and collapse again a moment later.
+    expect(screen.getByTestId("erm").textContent).toBe("open");
+    expect(screen.getByTestId("isms").textContent).toBe("closed");
   });
 });
 
 // ---------------------------------------------------------------------------
-// 2 + 3 — Der Browserspeicher als aeusserer Speicher
+// 2 + 3 — Browser storage as an external store
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] LayoutProvider liest den Browserspeicher geprueft", () => {
+describe("[OP-080] LayoutProvider reads browser storage with validation", () => {
   function Show() {
     const { layout } = useLayout();
     return <span data-testid="layout">{layout}</span>;
   }
 
-  it("ein unbekannter Wert im Speicher wird NICHT zum Layoutnamen", async () => {
-    // Eine aeltere Fassung, ein fremdes Skript, eine halb geschriebene
-    // Zeichenkette — alles drei landet hier.
+  it("an unknown value in storage does NOT become the layout name", async () => {
+    // An older version, a foreign script, a half-written string — all three
+    // end up here.
     localStorage.setItem("arctos-layout", "compact");
 
     render(
@@ -207,25 +216,25 @@ describe("[OP-080] LayoutProvider liest den Browserspeicher geprueft", () => {
       </LayoutProvider>,
     );
 
-    // Vor Welle 7b stand hier `localStorage.getItem(...) as LayoutMode`, eine
-    // BEHAUPTUNG: gemessen „compact", und damit traf weder die klassische noch
-    // die moderne Ansicht zu.
+    // Before Wave 7b this read `localStorage.getItem(...) as LayoutMode`, an
+    // ASSERTION: measured "compact", and so neither the classic nor the
+    // modern view applied.
     await waitFor(() =>
       expect(screen.getByTestId("layout").textContent).toBe("modern"),
     );
   });
 
-  it("ein gesperrter Browserspeicher legt den Anbieter nicht lahm", async () => {
-    // Safari im privaten Modus, gesperrter Speicher von Drittanbietern: der
-    // ZUGRIFF wirft, nicht erst das Schreiben.
+  it("blocked browser storage does not cripple the provider", async () => {
+    // Safari in private mode, blocked third-party storage: the ACCESS
+    // throws, not just the write.
     const spy = vi
       .spyOn(Storage.prototype, "getItem")
       .mockImplementation(() => {
         throw new DOMException("The operation is insecure.", "SecurityError");
       });
 
-    // Vor Welle 7b lag der Zugriff ungeschuetzt in einem Effekt; die Ausnahme
-    // riss den Anbieter und mit ihm den ganzen Teilbaum mit.
+    // Before Wave 7b the access sat unguarded in an effect; the exception
+    // took down the provider and with it the whole subtree.
     expect(() =>
       render(
         <LayoutProvider>
@@ -240,14 +249,13 @@ describe("[OP-080] LayoutProvider liest den Browserspeicher geprueft", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 4 — Zwei Suchanfragen, die in der falschen Reihenfolge zurueckkommen
+// 4 — Two search requests that come back in the wrong order
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] Dokumentensuche: die JUENGSTE Anfrage bestimmt die Liste", () => {
-  it("eine spaet eintreffende alte Antwort ueberschreibt die neue nicht", async () => {
-    // Nach Suchbegriff abgelegt, nicht nach Reihenfolge: beim Oeffnen laeuft
-    // bereits eine Anfrage mit leerem Begriff, und die soll die Zaehlung nicht
-    // verschieben.
+describe("[OP-080] document search: the MOST RECENT request determines the list", () => {
+  it("a late old response does not overwrite the new one", async () => {
+    // Stored by search term, not by order: on opening, a request with an
+    // empty term is already running, and it must not shift the count.
     const pending = new Map<string, () => void>();
 
     vi.stubGlobal(
@@ -257,7 +265,7 @@ describe("[OP-080] Dokumentensuche: die JUENGSTE Anfrage bestimmt die Liste", ()
         if (u.startsWith("/api/v1/entity-documents")) {
           return { ok: true, json: async () => ({ data: [] }) };
         }
-        // `/api/v1/documents?...` — die Suche im Verknuepfungsdialog.
+        // `/api/v1/documents?...` — the search in the link dialog.
         const search = new URL(u, "http://x").searchParams.get("search") ?? "";
         const body = {
           ok: true,
@@ -265,7 +273,7 @@ describe("[OP-080] Dokumentensuche: die JUENGSTE Anfrage bestimmt die Liste", ()
             data: [
               {
                 id: `doc-${search}`,
-                title: `Treffer fuer ${search || "(leer)"}`,
+                title: `Hit for ${search || "(empty)"}`,
                 category: "policy",
                 status: "approved",
               },
@@ -286,22 +294,22 @@ describe("[OP-080] Dokumentensuche: die JUENGSTE Anfrage bestimmt die Liste", ()
       ),
     );
 
-    // Den Verknuepfungsdialog oeffnen.
+    // Open the link dialog.
     await waitFor(() =>
-      expect(screen.getByText("Dokument anhaengen")).toBeTruthy(),
+      expect(screen.getByText("Dokument anhängen")).toBeTruthy(),
     );
-    fireEvent.click(screen.getByText("Dokument anhaengen"));
+    fireEvent.click(screen.getByText("Dokument anhängen"));
 
     const input = await screen.findByPlaceholderText(/Dokumente suchen/i);
 
-    // Zwei Tastenfolgen kurz hintereinander: „A", dann „AB".
+    // Two keystroke sequences in quick succession: "A", then "AB".
     fireEvent.change(input, { target: { value: "A" } });
     await waitFor(() => expect(pending.has("A")).toBe(true));
     fireEvent.change(input, { target: { value: "AB" } });
     await waitFor(() => expect(pending.has("AB")).toBe(true));
 
-    // Die Antworten kommen in der FALSCHEN Reihenfolge zurueck — erst die
-    // juengere, dann die aeltere. Genau das passiert im Netz staendig.
+    // The responses come back in the WRONG order — first the newer one, then
+    // the older one. Exactly that happens on the network all the time.
     await act(async () => {
       pending.get("AB")!();
       await new Promise((r) => setTimeout(r, 0));
@@ -309,43 +317,38 @@ describe("[OP-080] Dokumentensuche: die JUENGSTE Anfrage bestimmt die Liste", ()
       await new Promise((r) => setTimeout(r, 0));
     });
 
-    // Vor Welle 7b schrieb jeder Abruf sein Ergebnis mit `setAvailableDocs`
-    // ungeprueft in denselben Zustand; die zuletzt eintreffende Antwort gewann.
-    // Der Nutzer sah die Treffer zu „A", waehrend „AB" in der Suchzeile stand.
-    await waitFor(() =>
-      expect(screen.queryByText("Treffer fuer AB")).toBeTruthy(),
-    );
-    expect(screen.queryByText("Treffer fuer A")).toBeNull();
+    // Before Wave 7b every fetch wrote its result with `setAvailableDocs`
+    // unchecked into the same state; the last response to arrive won. The
+    // user saw the hits for "A" while "AB" stood in the search field.
+    await waitFor(() => expect(screen.queryByText("Hit for AB")).toBeTruthy());
+    expect(screen.queryByText("Hit for A")).toBeNull();
     expect((input as HTMLInputElement).value).toBe("AB");
   });
 });
 
 // ---------------------------------------------------------------------------
-// Was hier NICHT steht, und warum — Gestalt B
+// What is NOT here, and why — shape B
 // ---------------------------------------------------------------------------
 //
-// Fuer die vier Fundstellen der Gestalt B (Formular beim Oeffnen
-// zuruecksetzen) steht hier KEINE Pruefung. Nicht aus Nachlaessigkeit,
-// sondern weil zwei Anlaeufe gemessen haben, dass es dort nichts zu
-// widerlegen gibt — und eine Pruefung, die nicht fallen kann, ist in diesem
-// Audit schlimmer als keine.
+// For the four occurrences of shape B (reset a form on opening) there is NO
+// test here. Not out of carelessness, but because two attempts measured that
+// there is nothing to disprove there — and a test that cannot fail is worse
+// than none in this audit.
 //
-//   1. Ein Zeuge mit `useLayoutEffect` als Geschwister der Seite: gruen gegen
-//      den alten Stand, gemessen `seen=[]`. Er rendert nur mit, wenn sein
-//      eigener Elternteil rendert; der Zustand, der den Dialog oeffnet, liegt
-//      aber INNERHALB der Seite. Das Messgeraet nahm an keiner der fraglichen
-//      Festschreibungen teil.
-//   2. Ein Aufzeichner am Setzer von `HTMLInputElement.prototype.value`:
-//      ebenfalls gruen, gemessen `written=[]`. React legt fuer ein
-//      gesteuertes Feld einen eigenen Setzer auf dem ELEMENT an, der den des
-//      Prototyps verdeckt.
+//   1. A witness with `useLayoutEffect` as a sibling of the page: green
+//      against the old state, measured `seen=[]`. It only re-renders when its
+//      own parent renders; the state that opens the dialog, however, lives
+//      INSIDE the page. The measuring instrument took part in none of the
+//      commits in question.
+//   2. A recorder on the setter of `HTMLInputElement.prototype.value`:
+//      likewise green, measured `written=[]`. For a controlled field React
+//      installs its own setter on the ELEMENT, which shadows the prototype's.
 //
-// Was beide Messungen zusammen zeigen: der Rueckstelleffekt des alten Standes
-// lief, BEVOR Radix den Dialoginhalt ueberhaupt einhaengte — `DialogContent`
-// erscheint eine Festschreibung spaeter als die Eigenschaft `open`. Der
-// veraltete Entwurf wurde also nie festgeschrieben. Die Umstellung der Gestalt
-// B ist damit eine reine Strukturaenderung: sie traegt die Fundstelle ab und
-// nimmt der Klasse die Grundlage, aber sie behebt keinen sichtbaren Defekt,
-// und genau das steht hier statt einer Pruefung, die das Gegenteil behaupten
-// wuerde. Ihre Absicherung ist der E2E-Lauf ueber `/tasks`, `/organizations`
-// und `/settings/notifications/scheduled`.
+// What both measurements show together: the old state's reset effect ran
+// BEFORE Radix had even mounted the dialog content — `DialogContent` appears
+// one commit later than the `open` property. The stale draft was therefore
+// never committed. The conversion of shape B is thus a purely structural
+// change: it clears the occurrence and removes the basis for the class, but
+// it fixes no visible defect, and exactly that is stated here instead of a
+// test that would claim the opposite. Its safeguard is the E2E run over
+// `/tasks`, `/organizations` and `/settings/notifications/scheduled`.

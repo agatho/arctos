@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { catalogEntryTitle, catalogName } from "@/lib/catalog-entry-text";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Search,
   Loader2,
@@ -17,10 +19,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { fetchAllPages } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface Catalog {
   id: string;
   name: string;
+  nameDe?: string | null;
   source: string;
   version: string | null;
   catalogType: string;
@@ -30,6 +34,7 @@ interface CatalogEntry {
   id: string;
   code: string;
   name: string;
+  nameDe?: string | null;
   level: number;
 }
 
@@ -37,14 +42,18 @@ interface MappingEntry {
   sourceEntry: {
     code: string;
     name: string;
+    nameDe?: string | null;
     catalogName: string;
+    catalogNameDe?: string | null;
     catalogSource: string;
     catalogId: string;
   };
   targetEntry: {
     code: string;
     name: string;
+    nameDe?: string | null;
     catalogName: string;
+    catalogNameDe?: string | null;
     catalogSource: string;
     catalogId: string;
   };
@@ -58,32 +67,24 @@ interface GroupedMappings {
   entries: MappingEntry[];
 }
 
-const relationshipConfig: Record<
-  string,
-  { label: string; color: string; bgColor: string }
-> = {
+const relationshipConfig: Record<string, { color: string; bgColor: string }> = {
   equivalent: {
-    label: "Equivalent",
     color: "text-green-700",
     bgColor: "bg-green-50 border-green-200",
   },
   partial_overlap: {
-    label: "Partial Overlap",
     color: "text-yellow-700",
     bgColor: "bg-yellow-50 border-yellow-200",
   },
   subset: {
-    label: "Subset",
     color: "text-blue-700",
     bgColor: "bg-blue-50 border-blue-200",
   },
   superset: {
-    label: "Superset",
     color: "text-purple-700",
     bgColor: "bg-purple-50 border-purple-200",
   },
   related: {
-    label: "Related",
     color: "text-gray-700",
     bgColor: "bg-gray-50 border-gray-200",
   },
@@ -92,7 +93,6 @@ const relationshipConfig: Record<
 function getRelationshipStyle(relationship: string) {
   return (
     relationshipConfig[relationship] ?? {
-      label: relationship,
       color: "text-gray-700",
       bgColor: "bg-gray-50 border-gray-200",
     }
@@ -120,20 +120,21 @@ function ConfidenceBar({ value }: { value: number }) {
   );
 }
 
-export default function CrossFrameworkMappingsPage() {
+function CrossFrameworkMappingsPageContent() {
   const t = useTranslations("catalogs");
+  const locale = useLocale();
 
   const [catalogs, setCatalogs] = useState<Catalog[]>([]);
   const [selectedCatalog, setSelectedCatalog] = useState<Catalog | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   const [entrySearch, setEntrySearch] = useState("");
   const [loading, setLoading] = useState(true);
-  // [OP-245 · Gestalt E] `expandedGroups` wurde beim Laden der Mappings mit
-  // allen Gruppennamen gesät („alle aufgeklappt") und danach vom Nutzer
-  // umgeschaltet — ein vom Server gesäter Bearbeitungszustand. Gespeichert
-  // wird jetzt nur die Abweichung vom Standard, also die zugeklappten
-  // Gruppen; aufgeklappt ist alles, was nicht darin steht. Die Auswahl eines
-  // Eintrags setzt die Menge zurück, wie es vorher der Abruf tat.
+  // [OP-245 · Shape E] `expandedGroups` was seeded with all group names
+  // when the mappings were loaded ("all expanded") and then toggled by the
+  // user — an editing state seeded by the server. Now only the
+  // deviation from the default is stored, i.e. the collapsed
+  // groups; everything not in it is expanded. Selecting an
+  // entry resets the set, as the fetch used to do.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
     new Set(),
   );
@@ -164,14 +165,14 @@ export default function CrossFrameworkMappingsPage() {
     })();
   }, []);
 
-  // [OP-245 · Gestalt A] Quelleinträge des gewählten Katalogs (mit
-  // Suchbegriff) — vorher ein Effekt, der `loadingEntries` synchron setzte,
-  // Auswahl und Mappings zurücksetzte und dann abrief. Katalog-Id, Katalogtyp
-  // und Suchbegriff stehen im Schlüssel; die OP-050-Fehlerbehandlung (Konsole
-  // + leere Liste) bleibt. Das Zurücksetzen der Auswahl bei Katalog- oder
-  // Suchwechsel geschieht in den Ereignisbehandlern, die den Wechsel
-  // auslösen; die Mappings hängen am gewählten Eintrag und fallen damit von
-  // selbst weg.
+  // [OP-245 · Shape A] Source entries of the selected catalogue (with
+  // search term) — previously an effect that set `loadingEntries` synchronously,
+  // reset selection and mappings and then fetched. Catalogue id, catalogue type
+  // and search term are part of the key; the OP-050 error handling (console
+  // + empty list) stays. Resetting the selection on a catalogue or
+  // search change happens in the event handlers that trigger the
+  // change; the mappings hang off the selected entry and thus drop away
+  // by themselves.
   const selectedCatalogId = selectedCatalog?.id ?? null;
   const selectedCatalogType = selectedCatalog?.catalogType ?? null;
   const { data: entries = [], isPending: entriesPending } = useQuery<
@@ -192,25 +193,25 @@ export default function CrossFrameworkMappingsPage() {
           ? `/api/v1/catalogs/risks/${selectedCatalogId}/entries`
           : `/api/v1/catalogs/controls/${selectedCatalogId}/entries`;
       try {
-        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=300` ⇒ 422, und
-        // `catch { setEntries([]) }` hat den Fehler in genau die Aussage
-        // übersetzt, die er nicht ist. Die Mapping-Seite blieb dadurch
-        // dauerhaft ohne Quelleinträge.
+        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=300` ⇒ 422, and
+        // `catch { setEntries([]) }` translated the error into exactly the
+        // statement it is not. The mapping page was thus
+        // permanently without source entries.
         const params: Record<string, string> = {};
         if (entrySearch) params.search = entrySearch;
         return await fetchAllPages<CatalogEntry>(base, { params });
       } catch (err) {
-        console.error("catalogs/mappings: Einträge nicht geladen", err);
+        console.error("catalogs/mappings: entries not loaded", err);
         return [];
       }
     },
   });
   const loadingEntries = selectedCatalogId !== null && entriesPending;
 
-  // [OP-245 · Gestalt A] Mappings des gewählten Eintrags — vorher
-  // `fetchMappings(selectedEntry.id)` im Effekt, das nebenbei alle Gruppen
-  // aufklappte (siehe `collapsedGroups`). Die Antwort wird wie vorher ohne
-  // Statusprüfung gelesen; ein Fehler ergibt wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Mappings of the selected entry — previously
+  // `fetchMappings(selectedEntry.id)` in the effect, which incidentally expanded all
+  // groups (see `collapsedGroups`). The response is read without a
+  // status check as before; an error yields an empty list as before.
   const selectedEntryId = selectedEntry?.id ?? null;
   const { data: mappings = [], isPending: mappingsPending } = useQuery<
     MappingEntry[]
@@ -245,7 +246,11 @@ export default function CrossFrameworkMappingsPage() {
       const key = otherEntry.catalogName;
       if (!groups[key]) {
         groups[key] = {
-          catalogName: otherEntry.catalogName,
+          // [OP-527] the framework name in the user's language
+          catalogName: catalogName(locale, {
+            name: otherEntry.catalogName,
+            nameDe: otherEntry.catalogNameDe,
+          }),
           catalogSource: otherEntry.catalogSource,
           entries: [],
         };
@@ -306,7 +311,7 @@ export default function CrossFrameworkMappingsPage() {
             </p>
             <p className="mt-0.5 text-sm text-indigo-700">
               {t("mappings.implementOnceDetail", {
-                control: `${selectedEntry.code} - ${selectedEntry.name}`,
+                control: `${selectedEntry.code} - ${catalogEntryTitle(locale, selectedEntry)}`,
                 requirements: totalMappings,
                 frameworks: totalFrameworks,
               })}
@@ -332,7 +337,7 @@ export default function CrossFrameworkMappingsPage() {
           >
             {catalogs.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.source})
+                {catalogName(locale, c)} ({c.source})
               </option>
             ))}
           </select>
@@ -368,7 +373,10 @@ export default function CrossFrameworkMappingsPage() {
             <div className="border-b border-gray-200 px-4 py-3">
               <h3 className="flex items-center gap-2 text-sm font-medium text-gray-700">
                 <Shield className="h-4 w-4" />
-                {selectedCatalog?.name ?? t("mappings.selectCatalog")}
+                {selectedCatalog
+                  ? catalogName(locale, selectedCatalog)
+                  : t("mappings.selectCatalog")}
+
                 <Badge variant="secondary" className="text-xs">
                   {entries.length}
                 </Badge>
@@ -401,7 +409,7 @@ export default function CrossFrameworkMappingsPage() {
                       {entry.code}
                     </span>
                     <span className="truncate text-sm text-gray-900">
-                      {entry.name}
+                      {catalogEntryTitle(locale, entry)}
                     </span>
                   </button>
                 ))
@@ -446,7 +454,8 @@ export default function CrossFrameworkMappingsPage() {
               <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3">
                 <div>
                   <h3 className="text-sm font-medium text-gray-900">
-                    {selectedEntry.code} — {selectedEntry.name}
+                    {selectedEntry.code} —{" "}
+                    {catalogEntryTitle(locale, selectedEntry)}
                   </h3>
                   <p className="mt-0.5 text-xs text-gray-500">
                     {t("mappings.mappingSummary", {
@@ -540,7 +549,11 @@ export default function CrossFrameworkMappingsPage() {
                                 <span
                                   className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${style.bgColor} ${style.color}`}
                                 >
-                                  {style.label}
+                                  {enumLabel(
+                                    t,
+                                    "mappings.relationships",
+                                    m.relationship,
+                                  )}
                                 </span>
                               </div>
 
@@ -551,7 +564,7 @@ export default function CrossFrameworkMappingsPage() {
                                     {otherEntry.code}
                                   </span>
                                   <span className="truncate text-sm text-gray-900">
-                                    {otherEntry.name}
+                                    {catalogEntryTitle(locale, otherEntry)}
                                   </span>
                                 </div>
                               </div>
@@ -573,5 +586,14 @@ export default function CrossFrameworkMappingsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CrossFrameworkMappingsPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <CrossFrameworkMappingsPageContent />
+    </>
   );
 }

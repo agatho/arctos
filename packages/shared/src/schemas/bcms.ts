@@ -15,12 +15,12 @@ export const createBiaAssessmentSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
-  leadAssessorId: z.string().uuid().optional(),
+  leadAssessorId: z.string().guid().optional(),
 });
 
 export const submitBiaProcessImpactSchema = z
   .object({
-    processId: z.string().uuid(),
+    processId: z.string().guid(),
     mtpdHours: z.number().int().min(0).optional(),
     rtoHours: z.number().int().min(0).optional(),
     rpoHours: z.number().int().min(0).optional(),
@@ -59,8 +59,8 @@ export const createBcpSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().optional(),
   scope: z.string().optional(),
-  processIds: z.array(z.string().uuid()).default([]),
-  bcManagerId: z.string().uuid().optional(),
+  processIds: z.array(z.string().guid()).default([]),
+  bcManagerId: z.string().guid().optional(),
   activationCriteria: z.string().optional(),
   activationAuthority: z.string().max(255).optional(),
 });
@@ -79,7 +79,7 @@ export const createBcpProcedureSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().optional(),
   responsibleRole: z.string().max(255).optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   estimatedDurationMinutes: z.number().int().min(0).optional(),
   requiredResources: z.string().optional(),
   prerequisites: z.string().optional(),
@@ -99,7 +99,7 @@ export const createBcpResourceSchema = z.object({
   name: z.string().min(1).max(500),
   description: z.string().optional(),
   quantity: z.number().int().min(1).default(1),
-  assetId: z.string().uuid().optional(),
+  assetId: z.string().guid().optional(),
   isAvailableOffsite: z.boolean().default(false),
   alternativeResource: z.string().max(500).optional(),
   priority: z.enum(["required", "nice_to_have"]).default("required"),
@@ -127,7 +127,7 @@ export const createCrisisScenarioSchema = z.object({
       "level_4_catastrophe",
     ])
     .default("level_2_emergency"),
-  bcpId: z.string().uuid().optional(),
+  bcpId: z.string().guid().optional(),
   escalationMatrix: z
     .array(
       z.object({
@@ -142,7 +142,7 @@ export const createCrisisScenarioSchema = z.object({
 });
 
 export const activateCrisisSchema = z.object({
-  scenarioId: z.string().uuid(),
+  scenarioId: z.string().guid(),
   initialAssessment: z.string().optional(),
 });
 
@@ -161,7 +161,7 @@ export const addCrisisLogEntrySchema = z.object({
 // ──────────── Continuity Strategy ────────────
 
 export const createContinuityStrategySchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   strategyType: z.enum([
     "active_active",
     "active_passive",
@@ -191,12 +191,14 @@ export const createBcExerciseSchema = z.object({
     "functional",
     "full_simulation",
   ]),
-  crisisScenarioId: z.string().uuid().optional(),
-  bcpId: z.string().uuid().optional(),
+  crisisScenarioId: z.string().guid().optional(),
+  // [OP-397] Scenario template with timed injects (bc_exercise_scenario).
+  scenarioId: z.string().guid().optional(),
+  bcpId: z.string().guid().optional(),
   plannedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   plannedDurationHours: z.number().int().min(1).optional(),
-  exerciseLeadId: z.string().uuid().optional(),
-  participantIds: z.array(z.string().uuid()).default([]),
+  exerciseLeadId: z.string().guid().optional(),
+  participantIds: z.array(z.string().guid()).default([]),
   objectives: z
     .array(
       z.object({
@@ -246,7 +248,7 @@ export const updateBcExerciseSchema = createBcExerciseSchema.partial();
 // ──────────── Crisis Team Member ────────────
 
 export const addCrisisTeamMemberSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.string().guid(),
   role: z.enum([
     "crisis_lead",
     "communication",
@@ -255,7 +257,7 @@ export const addCrisisTeamMemberSchema = z.object({
     "legal",
   ]),
   isPrimary: z.boolean().default(true),
-  deputyUserId: z.string().uuid().optional(),
+  deputyUserId: z.string().guid().optional(),
   phoneNumber: z.string().max(50).optional(),
 });
 

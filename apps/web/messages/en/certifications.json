@@ -26,7 +26,6 @@
   "auditPrepDescription": "Checklist and evidence collection for certification",
   "exportPackage": "Generate Auditor Package",
   "exporting": "Exporting...",
-  "exportStarted": "Export has been started. You will be notified when the package is ready.",
   "notImplemented": "Not Implemented",
   "planned": "Planned",
   "partiallyImplemented": "Partially Implemented",
@@ -50,5 +49,45 @@
     "noControlsNeeded": "No controls need evidence",
     "linked": "Linked",
     "missing": "Missing"
+  },
+  "exportPackageXlsx": "Auditor package (Excel)",
+  "readinessDetails": {
+    "soaAddressed": "{done}/{total} applicable controls addressed",
+    "scopeDefined": "ISMS scope defined via SoA",
+    "scopeMissing": "No SoA entries found – scope not defined",
+    "evidence": "{done}/{total} controls with evidence",
+    "reviewLast": "Last review: {date}",
+    "reviewNone": "No completed management review found",
+    "auditDocumented": "Audit results documented",
+    "auditNone": "No audit results found",
+    "policyLast": "Last policy review: {date}",
+    "policyNone": "No policy review found",
+    "findingsNoneSignificant": "No open major or significant nonconformity ({other} other open findings)",
+    "findingsSignificant": "{count} open major or significant nonconformities",
+    "assetsClassified": "{done}/{total} assets classified",
+    "risksNone": "No assessed risks",
+    "risksTreated": "{done}/{total} assessed risks treated or accepted",
+    "awarenessNone": "No enrollments in mandatory awareness courses",
+    "awarenessCompleted": "{done}/{total} mandatory awareness enrollments completed in the last 12 months"
+  },
+  "priorityReason": {
+    "notImplemented": "This control is not implemented yet and matters a great deal for certification.",
+    "planned": "This control is planned and should be implemented as a priority."
+  },
+  "priorityEffort": {
+    "high": "High (strategic)",
+    "medium": "Medium (operational)"
+  },
+  "readinessChecks": {
+    "soa_complete": "SoA complete",
+    "mgmt_review": "Management Review (< 12 months)",
+    "internal_audit": "Internal audits completed",
+    "findings_closed": "Significant findings closed",
+    "prq_complete": "Protection requirements for all assets",
+    "risk_treatment": "Risk treatment plan current",
+    "awareness": "Awareness training documented",
+    "evidence": "Evidence for implemented controls",
+    "policy_current": "ISMS policy current (< 12 months)",
+    "scope_defined": "ISMS scope defined"
   }
 }

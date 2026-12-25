@@ -42,5 +42,12 @@
   "responsibleShort": "R",
   "accountableShort": "A",
   "documents": "Linked documents",
-  "noDocuments": "No documents linked."
+  "noDocuments": "No documents linked.",
+  "documentType": {
+    "policy": "Policy",
+    "procedure": "Procedure",
+    "guideline": "Guideline",
+    "sop": "Standard operating procedure (SOP)",
+    "form": "Form"
+  }
 }

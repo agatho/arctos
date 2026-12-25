@@ -33,10 +33,10 @@ function ConfigDetail() {
   const t = useTranslations("portals");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null`, as
+  // before.
   const { data: config = null, isPending: loading } =
     useQuery<PortalConfigDetail | null>({
       queryKey: ["portals", "configs", id],

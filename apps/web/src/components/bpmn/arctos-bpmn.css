@@ -1,27 +1,27 @@
 /*
- * Das Aussehen der eigenen Engine.
+ * The appearance of the own engine.
  *
- * `@grc/bpmn` bringt bewusst kein Stylesheet mit (STUFE2-B1-EDITOR.md §8): die
- * Bedienschicht setzt die Klassennamen, das Aussehen liefert die Anwendung.
- * Ohne diese Datei ist die Bearbeitungsfläche vollständig und unsichtbar — die
- * Palette steht im DOM, hat aber keine Position, keinen Rahmen und keinen
- * Fokusindikator.
+ * `@grc/bpmn` deliberately ships no stylesheet (STUFE2-B1-EDITOR.md §8): the
+ * interaction layer sets the class names, the application supplies the looks.
+ * Without this file the editing surface is complete and invisible — the
+ * palette is in the DOM, but has no position, no border and no
+ * focus indicator.
  *
- * **Warum nicht `bpmn-editor.css`.** Die dort importierten Stylesheets kommen
- * aus `bpmn-js/dist/assets/` — dieselbe Abhängigkeit, die dieser Pfad gerade
- * ablösen soll, samt Wasserzeichenregel. Hier wird ausschließlich
- * `diagram-js/assets/diagram-js.css` benutzt (MIT, Teil der eigenen
- * Abhängigkeiten). Der Rest sind die drei Klassen, die `src/editor` selbst
- * vergibt und für die es in `diagram-js` nichts gibt.
+ * **Why not `bpmn-editor.css`.** The stylesheets imported there come
+ * from `bpmn-js/dist/assets/` — the same dependency this path is meant
+ * to replace, watermark rule included. Here only
+ * `diagram-js/assets/diagram-js.css` is used (MIT, part of the own
+ * dependencies). The rest are the three classes that `src/editor` assigns
+ * itself and for which `diagram-js` has nothing.
  */
 
 @import "diagram-js/assets/diagram-js.css";
 
 /*
- * Fokusindikator, Plan §4.4 Regel 6: doppelter Ring, damit er auf hellem und
- * auf dunklem Grund sichtbar bleibt. Er gilt für jedes Bedienelement der
- * Editor-Schicht, nicht nur für die Palette — Maus- und Tastaturweg sollen
- * sich nicht unterscheiden.
+ * Focus indicator, plan §4.4 rule 6: a double ring, so that it stays visible
+ * on light and on dark backgrounds. It applies to every control of the
+ * editor layer, not only to the palette — the mouse path and the keyboard
+ * path should not differ.
  */
 .djs-palette .entry:focus-visible,
 .djs-context-pad .entry:focus-visible,
@@ -32,13 +32,13 @@
   box-shadow: 0 0 0 4px #ffffff;
 }
 
-/* Eine Palette ohne Bearbeitungsrecht: sichtbar, bedienlos, mit Begründung. */
+/* A palette without edit permission: visible, inoperable, with a reason. */
 .djs-palette .entry[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-/* Typwechselmenü. `diagram-js` kennt es nicht; die Klasse kommt aus src/editor. */
+/* Type change menu. `diagram-js` does not know it; the class comes from src/editor. */
 .arctos-bpmn-replace-menu {
   position: absolute;
   z-index: 100;
@@ -69,7 +69,7 @@
   background: #eff6ff;
 }
 
-/* Direktbeschriftung: liegt über der Form und übernimmt deren Maße. */
+/* Direct labelling: sits over the shape and takes over its dimensions. */
 .arctos-bpmn-label-editing {
   position: absolute;
   z-index: 100;
@@ -91,12 +91,12 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Suche (`/`) und Tastaturhilfe (`?`) — STUFE2-D
+ * Search (`/`) and keyboard help (`?`) — STUFE2-D
  *
- * Beide leben im Canvas-Container und müssen deshalb `position: absolute`
- * tragen; der Container ist bereits `position: relative` (diagram-js setzt das
- * auf `.djs-container`). `z-index` liegt über Palette und Kontextmenü: sie sind
- * das, was gerade den Fokus hat.
+ * Both live in the canvas container and therefore have to carry
+ * `position: absolute`; the container is already `position: relative`
+ * (diagram-js sets that on `.djs-container`). `z-index` lies above palette and
+ * context menu: they are what currently has the focus.
  * ------------------------------------------------------------------------- */
 
 .arctos-bpmn-find {
@@ -193,8 +193,8 @@
   font-size: 12px;
 }
 
-/* Kandidatenmarkierung des Containerwechsels — dieselbe Sprache wie beim
- * Verbinden, damit die beiden Betriebsarten auch optisch eine Familie sind. */
+/* Candidate highlighting for the container change — the same language as when
+ * connecting, so that the two modes are visibly one family too. */
 .djs-element.arctos-container-candidate .djs-visual > :first-child {
   stroke: #7c3aed;
   stroke-dasharray: 6 3;

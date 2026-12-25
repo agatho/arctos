@@ -1,7 +1,9 @@
 "use client";
 
+// [OP-424] Texts were hard-coded (the default locale is English); they come from `isms.assessmentNewPage` now.
+
 // ISMS Assessment Setup Wizard -- 3-Step
-// Sprint 1.1 aus docs/assessment-plans/06-implementation-roadmap.md
+// Sprint 1.1 from docs/assessment-plans/06-implementation-roadmap.md
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,6 +15,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
@@ -20,37 +23,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
+import { UserSelect } from "@/components/admin-workflows/form-controls";
 
-const FRAMEWORKS = [
-  {
-    code: "iso27001",
-    label: "ISO/IEC 27001:2022",
-    desc: "ISMS + 93 Annex-A-Controls",
-  },
-  {
-    code: "iso27002",
-    label: "ISO/IEC 27002:2022",
-    desc: "Control-Implementation-Guidance",
-  },
-  {
-    code: "nist_csf",
-    label: "NIST CSF 2.0",
-    desc: "6 Funktionen, 131 Subcategories",
-  },
-  {
-    code: "bsi_grundschutz",
-    label: "BSI IT-Grundschutz",
-    desc: "Deutsche Bausteine-Methodik",
-  },
-  { code: "tisax", label: "TISAX 6.0", desc: "Automotive-ISMS (VDA ISA)" },
-  {
-    code: "cis_igx",
-    label: "CIS Controls v8",
-    desc: "Prioritized Control List",
-  },
-];
+// Codes are sent to the API; labels and descriptions come from the catalogue.
+const FRAMEWORK_CODES = [
+  "iso27001",
+  "iso27002",
+  "nist_csf",
+  "bsi_grundschutz",
+  "tisax",
+  "cis_igx",
+] as const;
+
+const SCOPE_TYPES = ["full", "department", "asset_group", "custom"] as const;
 
 type Step = 1 | 2 | 3;
+
+const STEP_KEYS: Record<Step, string> = {
+  1: "basics",
+  2: "scope",
+  3: "team",
+};
 
 interface WizardState {
   name: string;
@@ -85,12 +80,19 @@ export default function AssessmentSetupWizardPage() {
 }
 
 function WizardInner() {
+  const t = useTranslations("isms.assessmentNewPage");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
   const [state, setState] = useState<WizardState>(INITIAL_STATE);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  // Unknown codes fall back to the raw value.
+  function label(key: string, raw: string): string {
+    return t.has(key) ? t(key) : raw;
+  }
 
   function update<K extends keyof WizardState>(key: K, value: WizardState[K]) {
     setState((s) => ({ ...s, [key]: value }));
@@ -148,16 +150,21 @@ function WizardInner() {
         const body = await res.json().catch(() => ({}));
         if (body?.details?.fieldErrors) {
           setFieldErrors(body.details.fieldErrors);
-          setError("Validierung fehlgeschlagen. Siehe markierte Felder.");
+          setError(t("errors.validation"));
         } else {
-          setError(body?.error ?? `HTTP ${res.status}`);
+          setError(
+            apiErrorMessage(
+              apiErrorFromBody(res.status, body),
+              t("errors.createFailed"),
+            ),
+          );
         }
         return;
       }
       const body = await res.json();
       router.push(`/isms/assessments/${body.data.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unbekannter Fehler");
+      setError(apiErrorMessage(e, t("errors.createFailed")));
     } finally {
       setSubmitting(false);
     }
@@ -173,20 +180,16 @@ function WizardInner() {
           href="/isms/assessments"
           className="text-sm text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
         >
-          <ArrowLeft className="h-4 w-4" /> Zurueck zur Uebersicht
+          <ArrowLeft className="h-4 w-4" /> {t("back")}
         </Link>
       </div>
 
-      <h1 className="text-2xl font-bold mb-2">Neuer ISMS-Assessment-Run</h1>
-      <p className="text-sm text-gray-600 mb-6">
-        3-Step-Wizard gemaess ISO 27001 Clause 4.3 (Scope) + 6.1 (Risk +
-        Opportunities). Fuer Gate G1 (Finalize zum Production-Run) muss das
-        Scope-Statement mindestens 200 Zeichen umfassen.
-      </p>
+      <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
+      <p className="text-sm text-gray-600 mb-6">{t("intro")}</p>
 
       {/* Stepper */}
       <div className="flex items-center justify-center gap-4 mb-8">
-        {[1, 2, 3].map((s) => (
+        {([1, 2, 3] as const).map((s) => (
           <div key={s} className="flex items-center gap-2">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
@@ -202,11 +205,7 @@ function WizardInner() {
             <span
               className={`text-sm ${s === step ? "font-semibold" : "text-gray-500"}`}
             >
-              {s === 1
-                ? "Basics + Framework"
-                : s === 2
-                  ? "Scope"
-                  : "Team + Timeline"}
+              {t(`steps.${STEP_KEYS[s]}`)}
             </span>
             {s < 3 && <div className="w-8 h-0.5 bg-gray-300" />}
           </div>
@@ -224,57 +223,55 @@ function WizardInner() {
       {step === 1 && (
         <div className="space-y-5 bg-white rounded-lg border border-gray-200 p-6">
           <div>
-            <Label htmlFor="name">Name des Assessment-Runs *</Label>
+            <Label htmlFor="name">{t("fields.name")}</Label>
             <Input
               id="name"
               value={state.name}
               onChange={(e) => update("name", e.target.value)}
-              placeholder="z. B. ISMS-Jahresassessment 2026"
+              placeholder={t("fields.namePlaceholder")}
               maxLength={500}
             />
             {fieldErrors.name && (
               <p className="text-xs text-red-600 mt-1">
-                {fieldErrors.name.join(", ")}
+                {t("errors.fieldInvalid")}
               </p>
             )}
           </div>
 
           <div>
             <Label htmlFor="description">
-              Scope-Statement *
+              {t("fields.description")}
               <span
                 className={`ml-2 text-xs ${descriptionOk ? "text-green-600" : "text-yellow-600"}`}
               >
-                ({descriptionChars} / min. 200 Zeichen fuer Finalize)
+                {t("fields.descriptionCounter", { count: descriptionChars })}
               </span>
             </Label>
             <Textarea
               id="description"
               value={state.description}
               onChange={(e) => update("description", e.target.value)}
-              placeholder="Beschreibe Organisations-Grenzen, einbezogene Assets/Prozesse/Standorte, Ausschluesse und Rechtfertigung."
+              placeholder={t("fields.descriptionPlaceholder")}
               rows={5}
               maxLength={5000}
             />
             {fieldErrors.description && (
               <p className="text-xs text-red-600 mt-1">
-                {fieldErrors.description.join(", ")}
+                {t("errors.fieldInvalid")}
               </p>
             )}
           </div>
 
           <div>
-            <Label>
-              Frameworks * (mehrere moeglich via Cross-Framework-Mapping)
-            </Label>
+            <Label>{t("fields.frameworks")}</Label>
             <div className="grid grid-cols-2 gap-2 mt-2">
-              {FRAMEWORKS.map((f) => {
-                const selected = state.frameworks.includes(f.code);
+              {FRAMEWORK_CODES.map((code) => {
+                const selected = state.frameworks.includes(code);
                 return (
                   <button
-                    key={f.code}
+                    key={code}
                     type="button"
-                    onClick={() => toggleFramework(f.code)}
+                    onClick={() => toggleFramework(code)}
                     className={`text-left p-3 rounded-md border-2 transition-colors ${
                       selected
                         ? "border-blue-500 bg-blue-50"
@@ -283,8 +280,12 @@ function WizardInner() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-medium text-sm">{f.label}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">{f.desc}</p>
+                        <p className="font-medium text-sm">
+                          {label(`frameworks.${code}.label`, code)}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {label(`frameworks.${code}.desc`, "")}
+                        </p>
                       </div>
                       {selected && (
                         <Check className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
@@ -296,9 +297,7 @@ function WizardInner() {
             </div>
             {state.frameworks.length > 1 && (
               <p className="text-xs text-green-700 mt-2">
-                ✓ Multi-Framework-Run -- Cross-Framework-Mappings werden
-                automatisch genutzt (z. B. ein ISO-27002-Control-Eval deckt
-                NIST-CSF automatisch mit ab).
+                {t("fields.multiFrameworkHint")}
               </p>
             )}
           </div>
@@ -309,42 +308,36 @@ function WizardInner() {
       {step === 2 && (
         <div className="space-y-5 bg-white rounded-lg border border-gray-200 p-6">
           <div>
-            <Label>Scope-Typ *</Label>
+            <Label>{t("fields.scopeType")}</Label>
             <div className="grid grid-cols-2 gap-2 mt-2">
-              {(["full", "department", "asset_group", "custom"] as const).map(
-                (t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => update("scopeType", t)}
-                    className={`text-left p-3 rounded-md border-2 ${
-                      state.scopeType === t
-                        ? "border-blue-500 bg-blue-50"
-                        : "border-gray-200 bg-white hover:border-gray-300"
-                    }`}
-                  >
-                    <p className="font-medium text-sm capitalize">
-                      {t.replace("_", " ")}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {t === "full"
-                        ? "Gesamte Organisation"
-                        : t === "department"
-                          ? "Nur ausgewaehlte Abteilungen"
-                          : t === "asset_group"
-                            ? "Nur ausgewaehlte Asset-Gruppen"
-                            : "Custom-Filter"}
-                    </p>
-                  </button>
-                ),
-              )}
+              {SCOPE_TYPES.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => update("scopeType", type)}
+                  className={`text-left p-3 rounded-md border-2 ${
+                    state.scopeType === type
+                      ? "border-blue-500 bg-blue-50"
+                      : "border-gray-200 bg-white hover:border-gray-300"
+                  }`}
+                >
+                  <p className="font-medium text-sm capitalize">
+                    {label(`scopeTypes.${type}.label`, type)}
+                  </p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {label(`scopeTypes.${type}.desc`, "")}
+                  </p>
+                </button>
+              ))}
             </div>
           </div>
 
           <div>
             <Label htmlFor="contextFactors">
-              Kontext-Faktoren (ISO 27001 Clause 4.1)
-              <span className="text-xs text-gray-500 ml-2">optional</span>
+              {t("fields.contextFactors")}
+              <span className="text-xs text-gray-500 ml-2">
+                {t("fields.optional")}
+              </span>
             </Label>
             <Textarea
               id="contextFactors"
@@ -355,24 +348,17 @@ function WizardInner() {
                   contextFactors: e.target.value,
                 })
               }
-              placeholder="Externe + interne Themen, die das ISMS beeinflussen (z. B. regulatorisch, technologisch, Lieferkette)."
+              placeholder={t("fields.contextFactorsPlaceholder")}
               rows={4}
               maxLength={2000}
             />
           </div>
 
           <div className="p-3 bg-gray-50 rounded text-sm text-gray-600">
-            <p className="font-medium mb-1">
-              Detail-Scope wird im naechsten Schritt befuellt:
-            </p>
+            <p className="font-medium mb-1">{t("fields.detailScopeTitle")}</p>
             <ul className="list-disc list-inside text-xs space-y-0.5">
-              <li>
-                Assets, Prozesse, Standorte koennen nach Erstellung zugewiesen
-                werden
-              </li>
-              <li>
-                SoA-Initialization fuehrt zum naechsten Workflow-Gate (G2)
-              </li>
+              <li>{t("fields.detailScopeAssets")}</li>
+              <li>{t("fields.detailScopeSoa")}</li>
             </ul>
           </div>
         </div>
@@ -382,22 +368,19 @@ function WizardInner() {
       {step === 3 && (
         <div className="space-y-5 bg-white rounded-lg border border-gray-200 p-6">
           <div>
-            <Label htmlFor="leadAssessorId">Lead-Assessor (User-ID) *</Label>
-            <Input
+            <Label htmlFor="leadAssessorId">{t("fields.leadAssessor")}</Label>
+            {/* [OP-367] Was a UUID text field with the hint "a user picker
+                follows in Sprint 1.2; copy the UUID from /users". */}
+            <UserSelect
               id="leadAssessorId"
               value={state.leadAssessorId}
-              onChange={(e) => update("leadAssessorId", e.target.value)}
-              placeholder="UUID des Lead-Assessors"
+              onChange={(v) => update("leadAssessorId", v)}
             />
-            <p className="text-xs text-gray-500 mt-1">
-              Hinweis: User-Picker mit Suche/Rollen-Filter folgt in Sprint 1.2.
-              Aktuell UUID aus `/users` Uebersicht kopieren.
-            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="periodStart">Periode Start *</Label>
+              <Label htmlFor="periodStart">{t("fields.periodStart")}</Label>
               <Input
                 id="periodStart"
                 type="date"
@@ -407,9 +390,9 @@ function WizardInner() {
             </div>
             <div>
               <Label htmlFor="periodEnd">
-                Periode Ende *
+                {t("fields.periodEnd")}
                 <span className="text-xs text-gray-500 ml-2">
-                  min. 14 Tage nach Start
+                  {t("fields.periodEndHint")}
                 </span>
               </Label>
               <Input
@@ -423,16 +406,16 @@ function WizardInner() {
 
           {state.periodStart && state.periodEnd && (
             <div className="p-3 bg-gray-50 rounded text-sm">
-              <p className="font-medium">Summary:</p>
+              <p className="font-medium">{t("summary.title")}</p>
               <div className="mt-2 space-y-1 text-xs text-gray-600">
                 <p>
-                  Name:{" "}
+                  {t("summary.name")}{" "}
                   {state.name || (
-                    <span className="italic">(noch nicht gesetzt)</span>
+                    <span className="italic">{t("summary.notSet")}</span>
                   )}
                 </p>
                 <p>
-                  Frameworks:{" "}
+                  {t("summary.frameworks")}{" "}
                   {state.frameworks.map((f) => (
                     <Badge key={f} variant="outline" className="mr-1">
                       {f}
@@ -440,21 +423,24 @@ function WizardInner() {
                   ))}
                 </p>
                 <p>
-                  Dauer:{" "}
-                  {Math.floor(
-                    (new Date(state.periodEnd).getTime() -
-                      new Date(state.periodStart).getTime()) /
-                      (1000 * 60 * 60 * 24),
-                  )}{" "}
-                  Tage
+                  {t("summary.duration")}{" "}
+                  {t("summary.days", {
+                    count: Math.floor(
+                      (new Date(state.periodEnd).getTime() -
+                        new Date(state.periodStart).getTime()) /
+                        (1000 * 60 * 60 * 24),
+                    ),
+                  })}
                 </p>
                 <p>
-                  Scope-Statement: {descriptionChars} Zeichen{" "}
+                  {t("summary.scopeStatement", { count: descriptionChars })}{" "}
                   {descriptionOk ? (
-                    <span className="text-green-700">✓ Gate G1-ready</span>
+                    <span className="text-green-700">
+                      {t("summary.gateReady")}
+                    </span>
                   ) : (
                     <span className="text-yellow-700">
-                      ⚠ &lt; 200, spaeter nachtragen
+                      {t("summary.gateNotReady")}
                     </span>
                   )}
                 </p>
@@ -471,7 +457,7 @@ function WizardInner() {
           onClick={() => setStep((step - 1) as Step)}
           disabled={step === 1 || submitting}
         >
-          <ArrowLeft className="h-4 w-4 mr-1" /> Zurueck
+          <ArrowLeft className="h-4 w-4 mr-1" /> {t("actions.back")}
         </Button>
 
         {step < 3 ? (
@@ -479,17 +465,18 @@ function WizardInner() {
             onClick={() => setStep((step + 1) as Step)}
             disabled={!canAdvance()}
           >
-            Weiter <ArrowRight className="h-4 w-4 ml-1" />
+            {t("actions.next")} <ArrowRight className="h-4 w-4 ml-1" />
           </Button>
         ) : (
           <Button onClick={handleSubmit} disabled={!canAdvance() || submitting}>
             {submitting ? (
               <>
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" /> Erstellen...
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />{" "}
+                {t("actions.creating")}
               </>
             ) : (
               <>
-                <Check className="h-4 w-4 mr-1" /> Assessment anlegen
+                <Check className="h-4 w-4 mr-1" /> {t("actions.create")}
               </>
             )}
           </Button>

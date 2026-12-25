@@ -3,21 +3,21 @@
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 ─────────────────────────────────────
 //
-// S02-05 (von WP3 übergeben): Diese Route löste ihren Token kontextfrei
-// auf. Unter der Laufzeitrolle `grc_app` (kein BYPASSRLS) filtern die
-// FORCE-RLS-Policies von `wb_anonymous_mailbox`, `wb_report`, `wb_case`
-// und `wb_case_message` jede dieser Abfragen auf null Zeilen — der
-// anonyme Rückkanal der hinweisgebenden Person antwortete also mit 401
-// bzw. 404 für jeden gültigen Token. Der Resolver liegt seit Migration
-// 0412 bereit; ab hier läuft der Rest des Handlers in einem org-gebundenen
-// Kontext, also wieder vollständig unter RLS.
+// S02-05 (handed over from WP3): This route resolved its token without a
+// context. Under the runtime role `grc_app` (no BYPASSRLS) the FORCE RLS
+// policies of `wb_anonymous_mailbox`, `wb_report`, `wb_case` and
+// `wb_case_message` filter every one of these queries down to zero rows —
+// so the whistleblower's anonymous back channel answered with 401 or 404
+// for every valid token. The resolver has been available since migration
+// 0412; from here on the rest of the handler runs in an org-bound
+// context, i.e. fully under RLS again.
 //
-// S07-19.3: Die Fallnachrichten sind jetzt per AAD an ihre Fall-ID
-// gebunden. Ein Chiffrat, das jemand von Fall A nach Fall B kopiert,
-// entschlüsselt nicht mehr stillschweigend, sondern wirft.
+// S07-19.3: The case messages are now bound to their case ID via AAD. A
+// ciphertext that someone copies from case A to case B no longer
+// decrypts silently, it throws.
 //
-// S07-19.5: Fehlt der Schlüssel, antwortet die Route mit 503 statt mit
-// einem 500 aus der Tiefe der Krypto-Bibliothek.
+// S07-19.5: If the key is missing, the route answers with 503 instead of
+// a 500 from the depths of the crypto library.
 
 import {
   db,
@@ -39,16 +39,16 @@ interface RouteParams {
   params: Promise<{ token: string }>;
 }
 
-/** AAD-Bindung: ein Nachrichtenchiffrat gehört genau zu einem Fall. */
+/** AAD binding: a message ciphertext belongs to exactly one case. */
 function messageAad(caseId: string): string {
   return `wb_case_message:${caseId}`;
 }
 
 /**
- * Löst den Mailbox-Token auf, OHNE einen RLS-Kontext vorauszusetzen (den
- * es hier per Konstruktion nicht geben kann — die Organisation folgt erst
- * aus dem Token). Gibt `null` zurück, wenn der Token unbekannt oder
- * abgelaufen ist; die Route unterscheidet die beiden Fälle bewusst nicht.
+ * Resolves the mailbox token WITHOUT presupposing an RLS context (which
+ * by construction cannot exist here — the organisation only follows from
+ * the token). Returns `null` if the token is unknown or expired; the
+ * route deliberately does not distinguish between the two cases.
  */
 async function resolveMailbox(token: string) {
   if (!token || token.length < 32) return null;
@@ -75,8 +75,8 @@ export const GET = withErrorHandler(async function GET(
 ) {
   const { token } = await params;
 
-  // Reihenfolge: erst der Token, dann die Konfiguration. Ein unbekannter
-  // Token darf den Betriebszustand des Kanals nicht offenlegen.
+  // Order: first the token, then the configuration. An unknown token must
+  // not reveal the operating state of the channel.
   const mailbox = await resolveMailbox(token);
   if (!mailbox) {
     return Response.json(
@@ -89,9 +89,8 @@ export const GET = withErrorHandler(async function GET(
   return runWithRequestContext(
     { orgId: mailbox.orgId, userId: "" },
     async () => {
-      // Zugriffszählung — innerhalb des Kontexts, sonst greift die
-      // Parent-Policy von wb_anonymous_mailbox und das UPDATE trifft
-      // null Zeilen.
+      // Access count — inside the context, otherwise the parent policy of
+      // wb_anonymous_mailbox applies and the UPDATE hits zero rows.
       await db
         .update(wbAnonymousMailbox)
         .set({
@@ -126,10 +125,9 @@ export const GET = withErrorHandler(async function GET(
         try {
           content = decrypt(m.content, aad);
         } catch (err) {
-          // Ein Chiffrat, das nicht zu diesem Fall gehört (oder unter einem
-          // vernichteten Schlüssel liegt), darf nicht die gesamte Mailbox
-          // unerreichbar machen — es wird als unlesbar geliefert und der
-          // Vorfall protokolliert.
+          // A ciphertext that does not belong to this case (or is under a
+          // destroyed key) must not make the entire mailbox unreachable —
+          // it is delivered as unreadable and the incident is logged.
           log.error("[portal/mailbox] message could not be decrypted", { err });
           content = "";
         }
@@ -173,10 +171,9 @@ export const GET = withErrorHandler(async function GET(
             fileName: e.fileName,
             fileSize: e.fileSize,
             uploadedAt: e.uploadedAt.toISOString(),
-            // S07-20: die hinweisgebende Person sieht, ob die Datei
-            // tatsächlich verwahrt wird. Vorher quittierte das Portal jeden
-            // Upload als erfolgreich, obwohl nie eine Datei gespeichert
-            // wurde.
+            // S07-20: the whistleblower sees whether the file is actually
+            // kept. Previously the portal acknowledged every upload as
+            // successful, although no file was ever stored.
             stored: e.storedAt !== null,
           })),
         },

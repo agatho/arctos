@@ -21,7 +21,7 @@ export function isValidInvestigationTransition(
 
 // ─── Investigation ──────────────────────────────────────────
 export const createInvestigationSchema = z.object({
-  caseId: z.string().uuid(),
+  caseId: z.string().guid(),
   priority: z.enum(["low", "medium", "high", "critical"]).default("medium"),
 });
 
@@ -37,7 +37,7 @@ export const advanceInvestigationPhaseSchema = z.object({
 });
 
 export const assignInvestigatorSchema = z.object({
-  investigatorId: z.string().uuid(),
+  investigatorId: z.string().guid(),
   overrideConflict: z.boolean().default(false),
   conflictJustification: z.string().max(2000).optional(),
 });
@@ -81,9 +81,9 @@ export const createInterviewSchema = z.object({
 
 // ─── Protection Case ────────────────────────────────────────
 export const createProtectionCaseSchema = z.object({
-  caseId: z.string().uuid(),
+  caseId: z.string().guid(),
   reporterReference: z.string().max(200).optional(),
-  reporterUserId: z.string().uuid().optional(),
+  reporterUserId: z.string().guid().optional(),
   protectionStartDate: z.string().date(),
   monitoringFrequency: z.enum(["monthly", "quarterly"]).default("monthly"),
 });
@@ -164,7 +164,7 @@ export const createPostalIntakeSchema = z.object({
   receiptDate: z.string().date(),
   senderInfo: z.string().max(1000).optional(),
   reportTranscription: z.string().min(1).max(20000),
-  scanDocumentId: z.string().uuid().optional(),
+  scanDocumentId: z.string().guid().optional(),
   isAnonymous: z.boolean().default(true),
   category: z.string().max(50).optional(),
 });
@@ -185,8 +185,8 @@ export const updateRoutingRulesSchema = z.object({
     .array(
       z.object({
         category: z.string().min(1).max(50),
-        defaultInvestigatorId: z.string().uuid().optional(),
-        departmentExclusions: z.array(z.string().uuid()).max(20).optional(),
+        defaultInvestigatorId: z.string().guid().optional(),
+        departmentExclusions: z.array(z.string().guid()).max(20).optional(),
         escalationConditions: z.array(z.string().max(200)).max(10).optional(),
       }),
     )
@@ -195,8 +195,8 @@ export const updateRoutingRulesSchema = z.object({
 
 // ─── Ombudsperson ───────────────────────────────────────────
 export const createOmbudspersonAssignmentSchema = z.object({
-  ombudspersonUserId: z.string().uuid(),
-  caseId: z.string().uuid(),
+  ombudspersonUserId: z.string().guid(),
+  caseId: z.string().guid(),
   scope: z.enum(["full_investigation", "consultation"]),
   expiresAt: z.string().datetime(),
 });

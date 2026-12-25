@@ -1,5 +1,5 @@
 // GET /api/v1/programmes/journeys/[id]/dashboard
-// Aggregierte Daten für die Cockpit-Oberfläche.
+// Aggregated data for the cockpit UI.
 
 import {
   db,
@@ -69,8 +69,8 @@ export const GET = withErrorHandler(async function GET(
     data: {
       journey: {
         ...journey,
-        // health-recompute hat ggf. neue Werte gesetzt — re-fetch wäre teuer,
-        // wir liefern die vom recomputeJourneyHealth zurückgegebenen Werte.
+        // health-recompute may have set new values — a re-fetch would be expensive,
+        // so we return the values returned by recomputeJourneyHealth.
         status: health?.derivedStatus ?? journey.status,
         healthReason: health?.reason ?? journey.healthReason,
         progressPercent:

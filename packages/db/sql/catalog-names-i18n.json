@@ -1,0 +1,287 @@
+{
+  "catalogs": [
+    {
+      "source": "arctos_crisis_templates",
+      "name_de": "Krisenszenario-Vorlagen",
+      "description_de": "Vordefinierte Krisenszenarien für das Business Continuity Management auf Grundlage des BSI-Standards 200-4"
+    },
+    {
+      "source": "arctos_dd_template",
+      "name_de": "Standard-Due-Diligence-Fragebogen",
+      "description_de": "Standardfragebogen zur Due-Diligence-Prüfung von Lieferanten"
+    },
+    {
+      "source": "arctos_default",
+      "name_de": "Standard-KRI-Vorlagen",
+      "description_de": "Plattformseitig empfohlene Key-Risk-Indikatoren für GRC-Programme. Deckt ERM, ISMS, DPMS, BCMS, Audit und TPRM ab."
+    },
+    {
+      "source": "arctos_default_calendar",
+      "name_de": "Standardvorlagen für den Compliance-Kalender",
+      "description_de": "Plattformseitig empfohlene wiederkehrende Compliance-Ereignisse: Managementbewertungen, Überprüfung des Auditplans, Überprüfung von DSFA, Penetrationstests, Business-Impact-Analysen und regulatorische Meldefristen."
+    },
+    {
+      "source": "arctos_dpia_criteria",
+      "name_de": "DSFA-Prüfkriterien",
+      "description_de": "Kriterien zur Prüfung, ob nach Art. 35 DSGVO eine Datenschutz-Folgenabschätzung erforderlich ist"
+    },
+    {
+      "source": "arctos_incident_taxonomy",
+      "name_de": "Vorfallkategorien",
+      "description_de": "Taxonomie von Sicherheitsvorfällen auf Grundlage von NIST, BSI und ENISA"
+    },
+    {
+      "source": "arctos_lksg",
+      "name_de": "LkSG-Risikokategorien",
+      "description_de": "Risikokategorien nach dem Lieferkettensorgfaltspflichtengesetz (LkSG)"
+    },
+    {
+      "source": "bsi_c5_2020",
+      "name_de": "BSI C5:2020 Kriterienkatalog Cloud Computing",
+      "description_de": "Kriterienkatalog Cloud Computing C5:2020 des BSI. 124 Kriterien in 17 Bereichen zur Prüfung der Informationssicherheit von Cloud-Anbietern; Grundlage für Testate nach dem Vorbild von SOC 2 in Deutschland."
+    },
+    {
+      "source": "bsi_itgs_bausteine",
+      "name_de": "BSI IT-Grundschutz-Kompendium",
+      "description": "BSI IT-Grundschutz Compendium 2023 — building blocks (Bausteine) for information security management. 10 layers with process, system and infrastructure modules.",
+      "description_de": "IT-Grundschutz-Kompendium 2023 des BSI – Bausteine für das Informationssicherheitsmanagement. 10 Schichten mit Prozess-, System- und Infrastrukturbausteinen."
+    },
+    {
+      "source": "bsi_itgs_elementar",
+      "name": "BSI Elementary Threats",
+      "name_de": "BSI Elementargefährdungen",
+      "description": "BSI IT-Grundschutz Compendium — the 47 elementary threats (G 0.1 to G 0.47)",
+      "description_de": "IT-Grundschutz-Kompendium des BSI – 47 Elementargefährdungen (G 0.1 bis G 0.47)"
+    },
+    {
+      "source": "cambridge_taxonomy_v2",
+      "name_de": "Cambridge-Taxonomie der Geschäftsrisiken v2.0",
+      "description_de": "Umfassende Taxonomie der Bedrohungen für den Unternehmenswert. 5 Risikoklassen mit Risikofamilien und Risikoarten."
+    },
+    {
+      "source": "cdp_climate_2024",
+      "name_de": "CDP-Fragebogen Klimawandel 2024",
+      "description_de": "Carbon Disclosure Project: Aufbau des Fragebogens zum Klimawandel mit 12 Modulen. Über 23.000 Unternehmen weltweit legen damit Umweltdaten gegenüber Investoren offen."
+    },
+    {
+      "source": "cis_controls_v8",
+      "name_de": "CIS Critical Security Controls v8",
+      "description_de": "CIS Controls v8 – 18 Controls mit 153 Safeguards in 3 Implementierungsgruppen (IG1/IG2/IG3)"
+    },
+    {
+      "source": "cmmc_v2",
+      "name_de": "CMMC 2.0",
+      "description_de": "Cybersecurity Maturity Model Certification 2.0 des US-Verteidigungsministeriums. Drei Stufen: Stufe 1 (grundlegend, 17 Praktiken), Stufe 2 (fortgeschritten, 110 Praktiken = NIST 800-171), Stufe 3 (Experte, 110 + erweiterte Anforderungen aus NIST 800-172)."
+    },
+    {
+      "source": "cobit_2019",
+      "name_de": "COBIT 2019",
+      "description_de": "COBIT 2019 – Governance- und Managementziele für die Unternehmens-IT. 5 Domänen mit 40 Zielen."
+    },
+    {
+      "source": "coso_erm_2017",
+      "name_de": "COSO-ERM-Rahmenwerk",
+      "description_de": "COSO Enterprise Risk Management – Integration mit Strategie und Leistung (2017). 5 Komponenten mit 20 Grundsätzen."
+    },
+    {
+      "source": "coso_icif_2013",
+      "name_de": "COSO ICIF 2013 – Rahmenwerk für interne Kontrollen",
+      "description_de": "Committee of Sponsoring Organizations: Internal Control – Integrated Framework (2013). 5 Komponenten mit 17 Grundsätzen für wirksame interne Kontrollsysteme."
+    },
+    {
+      "source": "csa_ccm_v4",
+      "name_de": "CSA Cloud Controls Matrix v4.0",
+      "description_de": "Cloud Controls Matrix v4.0 der Cloud Security Alliance: 17 Kontrolldomänen und 197 Kontrollziele zur cloudspezifischen Sicherheit für IaaS, PaaS und SaaS."
+    },
+    {
+      "source": "esrs_csrd",
+      "name_de": "ESRS / CSRD",
+      "description_de": "Europäische Standards für die Nachhaltigkeitsberichterstattung – Angabepflichten nach der Richtlinie zur Nachhaltigkeitsberichterstattung von Unternehmen (CSRD). Übergreifende Standards (ESRS 1–2), Umwelt (E1–E5), Soziales (S1–S4) und Unternehmensführung (G1)."
+    },
+    {
+      "source": "eu_ai_act",
+      "name_de": "EU-KI-Verordnung",
+      "description_de": "Verordnung (EU) 2024/1689 – Verordnung über künstliche Intelligenz. Harmonisierte Vorschriften für künstliche Intelligenz zu verbotenen Praktiken, Hochrisiko-KI-Systemen, Transparenzpflichten, KI-Modellen mit allgemeinem Verwendungszweck, Governance und Sanktionen."
+    },
+    {
+      "source": "eu_cra_2024",
+      "name_de": "EU-Cyberresilienzverordnung (CRA, 2024/2847)",
+      "description_de": "EU-Cyberresilienzverordnung: horizontale Cybersicherheitsanforderungen an Produkte mit digitalen Elementen. Anhang I mit den grundlegenden Anforderungen und Anhang II zur Behandlung von Schwachstellen. CE-Kennzeichnung für alle Produkte mit digitalen Elementen auf dem EU-Markt ab 2027 verpflichtend."
+    },
+    {
+      "source": "eu_dora",
+      "name_de": "EU-DORA-Verordnung (2022/2554)",
+      "description_de": "Verordnung (EU) 2022/2554 über die digitale operationale Resilienz im Finanzsektor. Harmonisierte Anforderungen an das IKT-Risikomanagement, die Meldung von Vorfällen, das Testen der Resilienz, das Management des IKT-Drittparteienrisikos und den Informationsaustausch für Finanzunternehmen."
+    },
+    {
+      "source": "eu_gdpr",
+      "name_de": "EU-DSGVO (2016/679)",
+      "description_de": "Datenschutz-Grundverordnung – Verordnung der Europäischen Union zum Schutz personenbezogener Daten. Kapitel II bis XI zu Grundsätzen, Betroffenenrechten, Pflichten von Verantwortlichen und Auftragsverarbeitern, internationalen Datenübermittlungen und Durchsetzung."
+    },
+    {
+      "source": "eu_nis2",
+      "name_de": "NIS-2-Richtlinie (EU) 2022/2555",
+      "description_de": "Richtlinie über Maßnahmen für ein hohes gemeinsames Cybersicherheitsniveau in der Union. Umfasst Governance, Risikomanagement, Bewältigung von Sicherheitsvorfällen, Aufrechterhaltung des Betriebs, Sicherheit der Lieferkette und Meldepflichten für wesentliche und wichtige Einrichtungen."
+    },
+    {
+      "source": "eu_taxonomy_2023",
+      "name_de": "EU-Taxonomie – nachhaltige Wirtschaftstätigkeiten",
+      "description_de": "EU-Taxonomieverordnung: 6 Umweltziele mit technischen Bewertungskriterien, DNSH-Kriterien (keine erhebliche Beeinträchtigung) und Mindestschutz. Verpflichtend für Unternehmen, die nach der CSRD berichten."
+    },
+    {
+      "source": "gdpr_art32_toms",
+      "name_de": "Technische und organisatorische Maßnahmen (TOM)",
+      "description_de": "Art. 32 DSGVO – Technische und organisatorische Maßnahmen, um ein dem Risiko angemessenes Schutzniveau zu gewährleisten. Kategorien nach Vertraulichkeit, Integrität, Verfügbarkeit und Belastbarkeit."
+    },
+    {
+      "source": "gdpr_data_categories",
+      "name_de": "DSGVO-Datenkategorien",
+      "description_de": "Einteilung der Kategorien personenbezogener Daten nach der Datenschutz-Grundverordnung, einschließlich allgemeiner personenbezogener Daten (Art. 4), besonderer Kategorien (Art. 9) und Daten über strafrechtliche Verurteilungen (Art. 10)."
+    },
+    {
+      "source": "gdpr_legal_bases",
+      "name_de": "DSGVO-Rechtsgrundlagen",
+      "description_de": "Rechtmäßigkeit der Verarbeitung nach der Datenschutz-Grundverordnung – Rechtsgrundlagen für die allgemeine Verarbeitung (Art. 6), für besondere Kategorien (Art. 9) und für Übermittlungen in Drittländer (Art. 49)."
+    },
+    {
+      "source": "gri_standards_2021",
+      "name_de": "GRI-Standards 2021",
+      "description_de": "Global Reporting Initiative: universelle Standards (GRI 1–3) und themenspezifische Standards (Serien 200–400). Die weltweit am häufigsten verwendeten Standards für die Nachhaltigkeitsberichterstattung."
+    },
+    {
+      "source": "hipaa_security",
+      "name_de": "HIPAA Security Rule",
+      "description_de": "HIPAA Security Rule der USA (45 CFR Part 164, Subpart C). Gilt für elektronische geschützte Gesundheitsdaten (ePHI) bei Covered Entities und Business Associates. 18 Standards zu administrativen, physischen und technischen Schutzmaßnahmen."
+    },
+    {
+      "source": "idw_ps",
+      "name": "IDW Auditing Standards (PS 980/981/982/983, PH 1/2016)",
+      "name_de": "IDW Prüfungsstandards (PS 980/981/982/983, PH 1/2016)",
+      "description_de": "IDW Prüfungsstandards für Compliance-Management-, Risikomanagement-, interne Kontroll- und interne Revisionssysteme sowie der IDW Praxishinweis zu Tax-Compliance-Management-Systemen."
+    },
+    {
+      "source": "iec_62443",
+      "name_de": "IEC 62443 OT-/ICS-Sicherheit",
+      "description_de": "Normenreihe IEC/ISA 62443 zur Sicherheit industrieller Automatisierungs- und Steuerungssysteme. Enthält die 7 grundlegenden Anforderungen sowie die meistzitierten System- und Komponentenanforderungen."
+    },
+    {
+      "source": "iia_standards_2024",
+      "name_de": "IIA Globale Standards für die Interne Revision 2024",
+      "description_de": "Globale Standards für die Interne Revision (GIAS) 2024 – 5 Bereiche mit 23 Standards sowie themenbezogene Anforderungen an die berufliche Praxis der Internen Revision."
+    },
+    {
+      "source": "isae3402_soc2",
+      "name_de": "ISAE 3402 / SOC 2 Trust Services Criteria",
+      "description_de": "Trust Services Criteria für Berichte nach SOC 2 und ISAE 3402. 5 Kategorien: Sicherheit (Common Criteria), Verfügbarkeit, Verarbeitungsintegrität, Vertraulichkeit und Datenschutz."
+    },
+    {
+      "source": "iso27002_2022",
+      "name_de": "ISO/IEC 27002:2022",
+      "description_de": "Informationssicherheit, Cybersicherheit und Datenschutz – Informationssicherheitsmaßnahmen. 93 Maßnahmen in 4 Themen."
+    },
+    {
+      "source": "iso_22301_2019",
+      "name_de": "ISO 22301:2019",
+      "description_de": "Sicherheit und Resilienz – Business-Continuity-Managementsysteme – Anforderungen. Abschnitte 4 bis 10 mit den Anforderungen an Einführung, Aufrechterhaltung und Verbesserung eines BCMS."
+    },
+    {
+      "source": "iso_27001_2022_annex_a",
+      "name_de": "ISO/IEC 27001:2022 Anhang A",
+      "description_de": "Normativer Anhang A der ISO/IEC 27001:2022 als Referenz der Maßnahmen. 93 Maßnahmen in 4 Themen für die Erklärung zur Anwendbarkeit (SoA). Abgestimmt auf ISO/IEC 27002:2022."
+    },
+    {
+      "source": "iso_27005_2022_threats",
+      "name": "ISO/IEC 27005:2022 Threat Catalogue",
+      "name_de": "ISO/IEC 27005:2022 Bedrohungskatalog",
+      "description": "Threat examples from ISO/IEC 27005:2022 Annex A",
+      "description_de": "Bedrohungsbeispiele aus ISO/IEC 27005:2022 Anhang A"
+    },
+    {
+      "source": "iso_27005_2022_vulnerabilities",
+      "name": "ISO/IEC 27005:2022 Vulnerability Catalogue",
+      "name_de": "ISO/IEC 27005:2022 Schwachstellenkatalog",
+      "description": "Vulnerability examples from ISO/IEC 27005:2022 Annex D",
+      "description_de": "Schwachstellenbeispiele aus ISO/IEC 27005:2022 Anhang D"
+    },
+    {
+      "source": "iso_27017_2015",
+      "name_de": "ISO/IEC 27017:2015 Cloud-Sicherheit",
+      "description_de": "Leitfaden für Informationssicherheitsmaßnahmen für Cloud-Dienste auf Grundlage von ISO/IEC 27002. Enthält 7 cloudspezifische Zusatzmaßnahmen (CLD) sowie Umsetzungshinweise für die Cloud zu den Maßnahmen der ISO 27002."
+    },
+    {
+      "source": "iso_27018_2019",
+      "name_de": "ISO/IEC 27018:2019 Schutz personenbezogener Daten in der Cloud",
+      "description_de": "Leitfaden zum Schutz personenbezogener Daten (PII) in öffentlichen Clouds, die als Auftragsverarbeiter tätig sind. Ergänzt ISO 27002 um 25 Pflichten für Cloud-Auftragsverarbeiter."
+    },
+    {
+      "source": "iso_27019_2017",
+      "name_de": "ISO/IEC 27019:2017 Energieversorgung",
+      "description_de": "Branchenspezifische Informationssicherheitsmaßnahmen für die Energieversorgung. Ergänzt ISO 27002 um 11 ENR-Maßnahmen und Hinweise zu Prozessleitsystemen."
+    },
+    {
+      "source": "iso_27701_2019",
+      "name_de": "ISO/IEC 27701:2019 PIMS",
+      "description_de": "Erweiterung der ISO 27001/27002 um ein Datenschutz-Informationsmanagementsystem (PIMS). Enthält Erweiterungen des Managementsystems und 50 Datenschutzmaßnahmen (32 für Verantwortliche, 18 für Auftragsverarbeiter)."
+    },
+    {
+      "source": "iso_42001_2023",
+      "name_de": "ISO/IEC 42001:2023 KI-Managementsystem",
+      "description_de": "Anforderungen an ein KI-Managementsystem und Maßnahmen nach Anhang A. Ergänzendes Managementsystem zu ISO 27001 für Organisationen, die KI-Systeme entwickeln, bereitstellen oder nutzen. 38 Maßnahmen in 9 Kategorien."
+    },
+    {
+      "source": "issb_ifrs_s1_s2",
+      "name_de": "IFRS S1 & S2 – ISSB-Nachhaltigkeitsstandards",
+      "description_de": "International Sustainability Standards Board: IFRS S1 (allgemeine Anforderungen) und IFRS S2 (klimabezogene Angaben). Anzuwenden ab Januar 2024."
+    },
+    {
+      "source": "mitre_attack_enterprise",
+      "name_de": "MITRE ATT&CK Enterprise",
+      "description_de": "MITRE ATT&CK Enterprise Framework – Taktiken, Techniken und Erkenntnisse über Angreifer (Adversarial Tactics, Techniques, and Common Knowledge) für Unternehmens-IT-Umgebungen"
+    },
+    {
+      "source": "nist_800_171_r3",
+      "name_de": "NIST SP 800-171 Rev. 3 / CMMC 2.0",
+      "description_de": "NIST Special Publication 800-171 Rev. 3 – Sicherheitsanforderungen zum Schutz von Controlled Unclassified Information (CUI) in nicht bundesstaatlichen Systemen und Organisationen. 1:1 abgestimmt auf CMMC 2.0 Stufe 2. 17 Familien, 110 Anforderungen."
+    },
+    {
+      "source": "nist_800_53_r5",
+      "name_de": "NIST SP 800-53 Rev. 5",
+      "description_de": "NIST Special Publication 800-53 Revision 5: Sicherheits- und Datenschutzmaßnahmen für Informationssysteme und Organisationen. 20 Maßnahmenfamilien zu Zugriff, Protokollierung, Sensibilisierung, Konfiguration, Notfallvorsorge, Identifizierung, Reaktion auf Vorfälle, Wartung, Datenträgern, physischer Sicherheit, Planung, Personal, Risikobewertung, Systemdiensten, Kommunikation, Integrität, Lieferkette und Datenschutz."
+    },
+    {
+      "source": "nist_csf_2",
+      "name_de": "NIST Cybersecurity Framework 2.0",
+      "description_de": "NIST CSF 2.0 – 6 Funktionen, 22 Kategorien und 106 Unterkategorien für das Management von Cybersicherheitsrisiken."
+    },
+    {
+      "source": "owasp_asvs",
+      "name_de": "OWASP ASVS 4.0.3",
+      "description_de": "OWASP Application Security Verification Standard – 14 Kapitel mit Anforderungen zur Sicherheitsverifizierung für Entwurf, Entwicklung und Test moderner Webanwendungen. Drei Verifizierungsstufen (L1, L2, L3)."
+    },
+    {
+      "source": "pci_dss_v4",
+      "name_de": "PCI DSS v4.0.1",
+      "description_de": "Payment Card Industry Data Security Standard v4.0.1: 12 Anforderungen zu sicheren Netzwerken, Schutz von Karteninhaberdaten, Schwachstellenmanagement, Zugriffskontrolle, Überwachung und Informationssicherheitsrichtlinie."
+    },
+    {
+      "source": "swift_cscf_v2024",
+      "name_de": "SWIFT CSCF v2024",
+      "description_de": "SWIFT Customer Security Controls Framework v2024: 32 Kontrollen (24 verpflichtende und 8 empfohlene) in 7 Kontrollzielen. Jährliche Selbstbestätigung für alle SWIFT-Nutzer verpflichtend."
+    },
+    {
+      "source": "tcfd_2017",
+      "name_de": "TCFD-Empfehlungen",
+      "description_de": "Task Force on Climate-Related Financial Disclosures: 4 Säulen (Governance, Strategie, Risikomanagement, Kennzahlen und Ziele) mit 11 Empfehlungen. Weltweit verbreitet und in die ISSB-Standards übernommen."
+    },
+    {
+      "source": "vda_isa_tisax",
+      "name_de": "TISAX / VDA ISA 6.0",
+      "description_de": "VDA Information Security Assessment (ISA) 6.0 – Prüfkatalog für die TISAX-Zertifizierung in der Automobilindustrie"
+    },
+    {
+      "source": "wef_global_risks",
+      "name_de": "WEF Globale Risiken 2025",
+      "description_de": "Global Risks Report des Weltwirtschaftsforums – die wichtigsten globalen Risiken nach Kategorie"
+    }
+  ]
+}

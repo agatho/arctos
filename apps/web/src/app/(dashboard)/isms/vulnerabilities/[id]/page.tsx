@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -22,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface Vulnerability {
   id: string;
@@ -44,6 +46,7 @@ interface Asset {
 export default function VulnerabilityDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <VulnerabilityDetailInner />
     </ModuleGate>
   );
@@ -54,13 +57,14 @@ function VulnerabilityDetailInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const t = useTranslations("isms");
+  const tAssets = useTranslations("assets");
 
   const [activeTab, setActiveTab] = useState("overview");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Asset-Nachabruf hängt vom
-  // Ergebnis des ersten ab und bleibt darum in derselben `queryFn`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The follow-up asset fetch depends on the
+  // result of the first one and therefore stays in the same `queryFn`.
   const { data, isPending: loading } = useQuery<{
     vuln: Vulnerability | null;
     asset: Asset | null;
@@ -129,11 +133,11 @@ function VulnerabilityDetailInner() {
     info: "bg-blue-100 text-blue-900 border-blue-300",
   };
 
-  // [ARCTOS-FULL-2026-08-31 · Welle 8b] Der Wertevorrat stand hier auf
-  // `in_remediation` / `accepted` / `closed` — die Listenseite, der Katalog
-  // (`isms.vulnerabilityStatus`) und die Daten kennen aber `in_progress`,
-  // `accepted_risk` und `false_positive`. Drei von fuenf Zustaenden konnten
-  // hier nie eine Farbe bekommen.
+  // [ARCTOS-FULL-2026-08-31 · Wave 8b] The value set here was
+  // `in_remediation` / `accepted` / `closed` — but the list page, the
+  // catalogue (`isms.vulnerabilityStatus`) and the data know `in_progress`,
+  // `accepted_risk` and `false_positive`. Three of five states could never
+  // get a colour here.
   const statusColor: Record<string, string> = {
     open: "bg-red-100 text-red-900 border-red-300",
     in_progress: "bg-yellow-100 text-yellow-900 border-yellow-300",
@@ -169,13 +173,13 @@ function VulnerabilityDetailInner() {
               variant="outline"
               className={`text-xs ${severityColor[vuln.severity] ?? ""}`}
             >
-              {vuln.severity}
+              {enumLabel(t, "incidentSeverity", vuln.severity)}
             </Badge>
             <Badge
               variant="outline"
               className={`text-xs ${statusColor[vuln.status] ?? ""}`}
             >
-              {vuln.status}
+              {enumLabel(t, "vulnerabilityStatus", vuln.status)}
             </Badge>
           </div>
         </div>
@@ -328,7 +332,7 @@ function VulnerabilityDetailInner() {
                       {asset.name}
                     </Link>
                     <p className="text-xs text-gray-500 mt-0.5">
-                      {asset.assetTier}
+                      {enumLabel(tAssets, "tiers", asset.assetTier)}
                     </p>
                   </div>
                   <Link href={`/isms/assets/${asset.id}`}>

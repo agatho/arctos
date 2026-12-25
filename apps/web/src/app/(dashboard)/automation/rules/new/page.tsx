@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { TriggerConfig } from "@/components/automation/trigger-config";
 import { ConditionBuilder } from "@/components/automation/condition-builder";
 import { ActionConfig } from "@/components/automation/action-config";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface EntityFieldOption {
   field: string;
@@ -35,6 +37,7 @@ interface AutomationAction {
 
 export default function NewRulePage() {
   const t = useTranslations("automation");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const templateId = searchParams.get("templateId");
@@ -122,8 +125,12 @@ export default function NewRulePage() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        alert(err.error ?? t("designer.saveFailed"));
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("designer.saveFailed"),
+          ),
+        );
         return;
       }
 

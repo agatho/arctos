@@ -1,20 +1,20 @@
 // ISMS Nonconformity & Corrective Action State Machines
 //
-// Bezug: ISO/IEC 27001:2022 Klausel 10.1 — Nichtkonformität und Korrekturmaßnahmen
-// CAP-Anforderungen aus REQ-ISMS-031, REQ-ISMS-032, REQ-ISMS-034 (siehe
+// Reference: ISO/IEC 27001:2022 clause 10.1 — nonconformity and corrective action
+// CAP requirements from REQ-ISMS-031, REQ-ISMS-032, REQ-ISMS-034 (see
 // docs/isms-bcms/05-requirements-catalog.md).
 //
-// DB-Spalten:
+// DB columns:
 //   isms_nonconformity.status: varchar(30)
-//     erlaubte Werte (lt. Schema-Kommentar):
+//     allowed values (according to the schema comment):
 //     open | analysis | action_planned | in_progress | verification | closed | reopened
 //   isms_corrective_action.status: varchar(30)
-//     erlaubte Werte:
+//     allowed values:
 //     planned | in_progress | completed | verified | closed | failed
 //
-// Diese State-Machine ergänzt die textbasierten Spalten um typsichere
-// Übergangs-Validierung. Die API-Layer (PUT /api/v1/isms/nonconformities/[id])
-// nutzt `validateNcTransition()` und `assertCanCloseNc()` vor dem Update.
+// This state machine adds type-safe transition validation to the text-based
+// columns. The API layer (PUT /api/v1/isms/nonconformities/[id]) uses
+// `validateNcTransition()` and `assertCanCloseNc()` before the update.
 
 // ──────────────────────────────────────────────────────────────
 // Nonconformity (NC) — Status & Transitions
@@ -32,14 +32,14 @@ export const NC_STATUSES = [
 export type NcStatus = (typeof NC_STATUSES)[number];
 
 /**
- * ISO 27001 §10.1 Workflow-Sequenz:
+ * ISO 27001 §10.1 workflow sequence:
  *
  *   open → analysis → action_planned → in_progress → verification → closed
  *                                                                   ↓
  *                                                                  reopened → analysis
  *
- * Rückwärts-Sprünge erlaubt zwischen analysis ↔ action_planned ↔ in_progress
- * (für iterative Korrektur). Closure bleibt einseitig.
+ * Backward jumps allowed between analysis ↔ action_planned ↔ in_progress
+ * (for iterative correction). Closure stays one-way.
  */
 export const NC_ALLOWED_TRANSITIONS: Record<NcStatus, NcStatus[]> = {
   open: ["analysis"],
@@ -103,15 +103,15 @@ export const CA_STATUSES = [
 export type CaStatus = (typeof CA_STATUSES)[number];
 
 /**
- * ISO 27001 §10.1 e/f — Verifikation + Wirksamkeitsprüfung Pflicht.
+ * ISO 27001 §10.1 e/f — verification + effectiveness review mandatory.
  *
  *   planned → in_progress → completed → verified → closed
  *                                          ↓
  *                                        failed → in_progress
  *
- * `failed` markiert eine fehlgeschlagene Wirksamkeitsprüfung (REQ-ISMS-032).
- * `closed` erfordert vorgängig `verified` UND verificationResult=effective
- * (in `assertCanCloseNc()` zusammen mit dem NC-Closure geprüft).
+ * `failed` marks a failed effectiveness review (REQ-ISMS-032).
+ * `closed` requires prior `verified` AND verificationResult=effective
+ * (checked in `assertCanCloseNc()` together with the NC closure).
  */
 export const CA_ALLOWED_TRANSITIONS: Record<CaStatus, CaStatus[]> = {
   planned: ["in_progress", "failed"],
@@ -149,21 +149,21 @@ export function validateCaTransition(input: {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Closure-Vorbedingungen — REQ-ISMS-032
+// Closure preconditions — REQ-ISMS-032
 // ──────────────────────────────────────────────────────────────
 
 /**
- * ISO 27001 §10.1 g — Bewertung der Wirksamkeit ist Pflichtschritt
- * vor dem Schließen einer Nichtkonformität.
+ * ISO 27001 §10.1 g — evaluating effectiveness is a mandatory step before
+ * closing a nonconformity.
  *
- * Eine NC darf nur in den Status `closed` überführt werden, wenn
- * mindestens eine der zugehörigen Corrective Actions:
- *   1. verified wurde (`status='verified'` ODER `closed`), UND
- *   2. die Wirksamkeitsprüfung positiv ausgefallen ist
+ * An NC may only be moved to the status `closed` if at least one of the
+ * associated corrective actions:
+ *   1. has been verified (`status='verified'` OR `closed`), AND
+ *   2. has passed the effectiveness review
  *      (`verification_result='effective'`).
  *
- * `assertCanCloseNc` verarbeitet einen Snapshot der gemappten
- * CAs und liefert ein Result inkl. menschenlesbarem Grund.
+ * `assertCanCloseNc` processes a snapshot of the mapped CAs and returns a
+ * result including a human-readable reason.
  */
 export interface CorrectiveActionSnapshot {
   status: CaStatus;
@@ -200,15 +200,15 @@ export function assertCanCloseNc(
         "Cannot close NC: at least one corrective action must be verified with verification_result='effective' (ISO 27001 §10.1 g).",
     };
   }
-  // Wirksamkeits-Review ist als Folgeprüfung empfohlen — wir machen sie
-  // zur Pflicht, wenn die NC severity=major ist (Eingangs-Parameter
-  // wird optional über die overload-Variante übergeben).
+  // An effectiveness review is recommended as a follow-up check — we make it
+  // mandatory when the NC has severity=major (the input parameter is passed
+  // optionally via the overload variant).
   return { ok: true };
 }
 
 /**
- * Strenge Variante für Major-NCs — verlangt zusätzlich einen
- * Effectiveness-Review-Eintrag (Datum + Rating).
+ * Strict variant for major NCs — additionally requires an effectiveness
+ * review entry (date + rating).
  */
 export function assertCanCloseMajorNc(
   actions: CorrectiveActionSnapshot[],

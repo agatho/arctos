@@ -617,6 +617,9 @@ export function renderTemplate(
           message,
           bodyKey,
           bodyParams,
+          // [OP-506] Set by the dispatcher from the organisation's zone.
+          timeZone:
+            typeof data.__timeZone === "string" ? data.__timeZone : undefined,
           facts,
           actionUrl: (data.actionUrl as string) || (data.url as string),
           recipientName: data.recipientName as string | undefined,

@@ -1,7 +1,7 @@
 {
   "customFields": "Benutzerdefinierte Felder",
   "customFieldsDescription": "Definieren Sie benutzerdefinierte Felder für Entitätstypen über Module hinweg",
-  "addField": "Feld hinzufuegen",
+  "addField": "Feld hinzufügen",
   "noCustomFields": "Keine benutzerdefinierten Felder für diesen Entitätstyp definiert",
   "required": "Pflichtfeld",
   "showInList": "In Liste anzeigen",
@@ -37,5 +37,17 @@
   "setParent": "Elternorganisation festlegen",
   "removeParent": "Elternorganisation entfernen",
   "kpiRollup": "KPI-Zusammenfassung",
-  "comparison": "Vergleich"
+  "comparison": "Vergleich",
+  "fieldTypes": {
+    "text": "Text",
+    "number": "Zahl",
+    "date": "Datum",
+    "single_select": "Einfachauswahl",
+    "multi_select": "Mehrfachauswahl",
+    "url": "URL",
+    "email": "E-Mail",
+    "checkbox": "Kontrollkästchen",
+    "rich_text": "Formatierter Text",
+    "currency": "Währung"
+  }
 }

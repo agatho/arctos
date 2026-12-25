@@ -5,12 +5,12 @@
  */
 
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06]
-// Beide Builder lieferten einen FLIESSTEXT-Prompt, in den SoA-Zeilen,
-// Asset-, Prozess- und Risikozusammenfassungen mit `##`-Überschriften
-// eingebaut wurden. `sanitizeForPrompt()` war die einzige Schranke — eine
-// Blocklist ohne Delimiterschutz. Jetzt strukturierter Datenumschlag; die
-// Builder geben Messages zurück statt eines Strings, damit System- und
-// Datenkanal getrennt bleiben.
+// Both builders returned a RUNNING-TEXT prompt into which SoA rows and
+// asset, process and risk summaries were inserted under `##` headings.
+// `sanitizeForPrompt()` was the only barrier — a blocklist without
+// delimiter protection. Now a structured data envelope; the builders
+// return messages instead of a string so that the system channel and the
+// data channel stay separate.
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 
@@ -147,15 +147,16 @@ export function parseSoaGapResponse(text: string): ParsedSoaGap[] {
   try {
     // Extract JSON array from response.
     //
-    // [CodeQL js/polynomial-redos] Hier stand `text.match(/\[[\s\S]*\]/)`.
-    // Unverankert ist jede `[`-Position ein möglicher Startpunkt, und das
-    // gierige `[\s\S]*` läuft von jedem davon bis zum Textende und backtrackt
-    // zurück — auf `"[[[[…"` (kein `]`) ist das O(n²) auf dem Event-Loop.
+    // [CodeQL js/polynomial-redos] This used to read
+    // `text.match(/\[[\s\S]*\]/)`. Unanchored, every `[` position is a
+    // possible starting point, and the greedy `[\s\S]*` runs from each of
+    // them to the end of the text and backtracks — on `"[[[[…"` (no `]`)
+    // that is O(n²) on the event loop.
     //
-    // Äquivalenz: Das gierige `[\s\S]*` dehnt sich immer bis zur LETZTEN `]`
-    // aus, und die am weitesten links stehende `[` ist immer ein gültiger
-    // Startpunkt, sobald überhaupt eine `]` danach folgt. Der Treffer ist also
-    // exakt `slice(erste "[", letzte "]" + 1)`.
+    // Equivalence: the greedy `[\s\S]*` always extends to the LAST `]`, and
+    // the leftmost `[` is always a valid starting point as soon as any `]`
+    // follows it. The match is therefore exactly
+    // `slice(first "[", last "]" + 1)`.
     const start = text.indexOf("[");
     const end = text.lastIndexOf("]");
     if (start === -1 || end < start) return [];
@@ -195,10 +196,10 @@ export function parseMaturityRoadmapResponse(
   text: string,
 ): ParsedRoadmapAction[] {
   try {
-    // [CodeQL js/polynomial-redos] Siehe `parseSoaGapResponse` oben: dieselbe
-    // unverankerte, gierige `/\[[\s\S]*\]/`-Suche, dieselbe lineare Ersetzung.
-    // Der gierige Treffer endet immer an der LETZTEN `]`, und die erste `[` ist
-    // immer ein gültiger Startpunkt — `slice` liefert denselben Ausschnitt.
+    // [CodeQL js/polynomial-redos] See `parseSoaGapResponse` above: the same
+    // unanchored, greedy `/\[[\s\S]*\]/` search, the same linear replacement.
+    // The greedy match always ends at the LAST `]`, and the first `[` is
+    // always a valid starting point — `slice` returns the same excerpt.
     const start = text.indexOf("[");
     const end = text.lastIndexOf("]");
     if (start === -1 || end < start) return [];

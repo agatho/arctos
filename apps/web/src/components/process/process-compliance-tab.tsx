@@ -1,7 +1,9 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.processComplianceTab` now.
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Plus, Loader2, Trash2, Sparkles } from "lucide-react";
 
@@ -14,6 +16,8 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 async function syntheticUuid(input: string): Promise<string> {
   const bytes = new TextEncoder().encode(input);
@@ -55,7 +59,17 @@ const frameworkLabels: Record<string, string> = {
   cobit: "COBIT",
 };
 
+const MAPPING_STRENGTHS: readonly string[] = [
+  "covers",
+  "partial",
+  "references",
+];
+
 export function ProcessComplianceTab({ processId }: { processId: string }) {
+  const t = useTranslations("bpmAdvanced.processComplianceTab");
+  const apiErrorMessage = useApiErrorMessage();
+  const strengthLabel = (v: string) =>
+    MAPPING_STRENGTHS.includes(v) ? t(`strength.${v}`) : v;
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [suggesting, setSuggesting] = useState(false);
 
@@ -96,13 +110,14 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
         const j = await resp.json();
         setSuggestions(j.data?.suggestions ?? []);
       } else {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? "AI suggestion failed");
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(resp), t("suggestFailed")),
+        );
       }
     } finally {
       setSuggesting(false);
     }
-  }, [processId]);
+  }, [processId, t, apiErrorMessage]);
 
   const accept = useCallback(
     async (s: Suggestion) => {
@@ -123,14 +138,20 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
         }),
       });
       if (resp.ok) {
-        toast.success(`Mapped ${s.frameworkCode} · ${s.entryCode ?? ""}`);
+        toast.success(
+          t("mapped", {
+            framework: s.frameworkCode,
+            entry: s.entryCode ?? "",
+          }),
+        );
         reload();
       } else {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? "Mapping failed");
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(resp), t("mappingFailed")),
+        );
       }
     },
-    [processId, reload],
+    [processId, reload, t, apiErrorMessage],
   );
 
   const remove = useCallback(
@@ -140,13 +161,13 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
         { method: "DELETE" },
       );
       if (resp.status === 204) {
-        toast.success("Mapping removed");
+        toast.success(t("removed"));
         reload();
       } else {
-        toast.error("Remove failed");
+        toast.error(t("removeFailed"));
       }
     },
-    [processId, reload],
+    [processId, reload, t],
   );
 
   const byFramework = mappings.reduce<Record<string, Mapping[]>>((acc, m) => {
@@ -160,10 +181,12 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Compliance Framework Coverage</CardTitle>
+            <CardTitle>{t("title")}</CardTitle>
             <CardDescription>
-              {mappings.length} mapping(s) across{" "}
-              {Object.keys(byFramework).length} framework(s)
+              {t("summary", {
+                mappings: mappings.length,
+                frameworks: Object.keys(byFramework).length,
+              })}
             </CardDescription>
           </div>
           <Button size="sm" onClick={suggest} disabled={suggesting}>
@@ -172,7 +195,7 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
             ) : (
               <Sparkles className="mr-2 h-4 w-4" />
             )}
-            AI Suggest
+            {t("suggest")}
           </Button>
         </CardHeader>
         <CardContent>
@@ -180,7 +203,7 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
             <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
           ) : mappings.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground">
-              No framework mappings yet. Use AI Suggest to bootstrap.
+              {t("empty")}
             </p>
           ) : (
             <div className="space-y-4">
@@ -211,13 +234,15 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
                               — {m.entryTitle}
                             </span>
                           ) : null}{" "}
-                          <Badge variant="outline">{m.mappingStrength}</Badge>
+                          <Badge variant="outline">
+                            {strengthLabel(m.mappingStrength)}
+                          </Badge>
                           {!m.catalogEntryId && (
                             <Badge
                               variant="outline"
                               className="ml-1 bg-amber-50 text-amber-800"
                             >
-                              unresolved
+                              {t("unresolved")}
                             </Badge>
                           )}
                           {m.rationale && (
@@ -230,6 +255,7 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
                           size="sm"
                           variant="ghost"
                           onClick={() => remove(m.id)}
+                          aria-label={t("remove")}
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -246,10 +272,8 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
       {suggestions.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>AI Suggestions</CardTitle>
-            <CardDescription>
-              Review and accept the relevant mappings.
-            </CardDescription>
+            <CardTitle>{t("suggestionsTitle")}</CardTitle>
+            <CardDescription>{t("suggestionsDescription")}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
@@ -278,7 +302,7 @@ export function ProcessComplianceTab({ processId }: { processId: string }) {
                   </div>
                   <Button size="sm" variant="outline" onClick={() => accept(s)}>
                     <Plus className="mr-1 h-3 w-3" />
-                    Accept
+                    {t("accept")}
                   </Button>
                 </li>
               ))}

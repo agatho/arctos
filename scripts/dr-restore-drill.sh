@@ -1,74 +1,72 @@
 #!/usr/bin/env bash
 # ============================================================================
-# ARCTOS — DR-Restore-Drill (docs/dr-playbook.md, Szenario 2, Schritt 4)
+# ARCTOS — DR restore drill (docs/dr-playbook.md, scenario 2, step 4)
 #
-# [ARCTOS-FULL-2026-08-31 / WP10 · S13-08, S13-06; WP4-Uebergabe zu S03-12]
+# [ARCTOS-FULL-2026-08-31 / WP10 · S13-08, S13-06; WP4 hand-over on S03-12]
 #
-# Fuenf belegte Defekte der Fassung vom 2026-08-31, alle hier behoben:
+# Five documented defects of the version of 2026-08-31, all fixed here:
 #
-#  (a) UEBERFAELLIG UND NICHT AUSGELOEST. Der Uebungsplan terminierte den
-#      Drill monatlich auf den 2026-05-01; am Pruaeftag war er vier Monate
-#      ueberfaellig, und kein Cron rief ihn auf (backup-cron-install.sh
-#      installierte nur Backup + Rotation). → Der Cron-Eintrag existiert
-#      jetzt; dieses Skript schreibt zusaetzlich einen maschinenlesbaren
-#      Stempel, aus dem scripts/ops-metrics.mjs die Metrik
-#      `arctos_dr_drill_age_seconds` bildet. Ein ueberfaelliger Drill ist
-#      damit ALARMFAEHIG statt unsichtbar.
+#  (a) OVERDUE AND NOT TRIGGERED. The exercise plan scheduled the drill
+#      monthly from 2026-05-01; on the day of the review it was four months
+#      overdue, and no cron called it (backup-cron-install.sh only
+#      installed backup + rotation). → The cron entry exists now; this
+#      script additionally writes a machine-readable stamp from which
+#      scripts/ops-metrics.mjs builds the metric
+#      `arctos_dr_drill_age_seconds`. An overdue drill can thus raise an
+#      ALERT instead of being invisible.
 #
-#  (b) ES WURDE GENAU EINE, NICHT DETERMINISTISCH GEWAEHLTE DB GEPRUEFT.
-#      `ls -1t *.dump | head -1` lieferte den zuletzt geschriebenen Dump —
-#      also die alphabetisch letzte Tenant-DB, nicht `grc_platform`. Die
-#      Tabellenzahl wurde dann trotzdem gegen `grc_platform` verglichen:
-#      ein kleinerer Tenant loeste einen falschen `schema drift`-Alarm aus,
-#      und ein erfolgreicher Drill bestaetigte NIE die
-#      Wiederherstellbarkeit von `grc_platform`. Fuer die uebrigen Tenants
-#      gab es ueberhaupt keinen Nachweis. → Der Drill iteriert ueber ALLE
-#      Datenbanken und vergleicht jede gegen IHRE eigene Quelle.
+#  (b) EXACTLY ONE, NON-DETERMINISTICALLY CHOSEN DB WAS CHECKED.
+#      `ls -1t *.dump | head -1` returned the most recently written dump —
+#      i.e. the alphabetically last tenant DB, not `grc_platform`. The
+#      table count was nevertheless compared against `grc_platform`:
+#      a smaller tenant triggered a false `schema drift` alarm, and a
+#      successful drill NEVER confirmed that `grc_platform` could be
+#      restored. For the remaining tenants there was no evidence at all.
+#      → The drill iterates over ALL databases and compares each against
+#      ITS own source.
 #
-#  (c) DAS ERGEBNIS WURDE NICHT PROTOKOLLIERT. Der Kopfkommentar versprach
+#  (c) THE RESULT WAS NOT RECORDED. The header comment promised
 #      "Records the result via the BCMS bc_exercise endpoint (so monthly
-#      cadence is provable in the audit log)"; implementiert war eine
-#      Log-Zeile "Record this run in BCMS bc_exercise". Es wurde nur
-#      ERINNERT. Damit fehlte genau der Nachweis, den ein GRC-Produkt in
-#      seinem eigenen BCMS-Modul fuehren muesste — ISO 22301 Kap. 8.6
-#      verlangt dokumentierte Uebungsergebnisse. → Der Lauf schreibt eine
-#      `bc_exercise`-Zeile je Organisation und einen JSON-Stempel.
+#      cadence is provable in the audit log)"; what was implemented was a
+#      log line "Record this run in BCMS bc_exercise". It was only a
+#      REMINDER. That left out exactly the evidence that a GRC product
+#      ought to keep in its own BCMS module — ISO 22301 clause 8.6
+#      requires documented exercise results. → The run writes one
+#      `bc_exercise` row per organisation and a JSON stamp.
 #
-#  (d) EIN BRUCH DER AUDIT-HASH-KETTE WURDE TOLERIERT. `CHAIN_THRESHOLD=10`
-#      liess bis zu 10 Mismatches in einer 1000-Zeilen-Stichprobe als
-#      "bekannt" durchgehen — ein Angreifer, der bis zu fuenf zusaetzliche
-#      Eintraege manipuliert, blieb unterhalb der Schwelle. Die fuenf
-#      historischen Anomalien sind von WP4 (S03-12) erklaert und
-#      hashwahrend repariert; die Toleranz hat keine Grundlage mehr.
-#      → CHAIN_THRESHOLD ist 0. Geprueft wird nicht mehr per
-#      Fensterfunktion auf einer Stichprobe, sondern mit der DB-Funktion
-#      `audit_chain_verify()`, die Zeilen-Hash, Content-Commitment und
-#      Verkettung je Scope kryptografisch prueft. Auch das fruehere
-#      `|| echo "?"` ist entfernt: ein Query-Fehler gilt nicht mehr als
-#      bestanden.
+#  (d) A BREAK IN THE AUDIT HASH CHAIN WAS TOLERATED. `CHAIN_THRESHOLD=10`
+#      let up to 10 mismatches in a 1000-row sample pass as "known" — an
+#      attacker who manipulated up to five additional entries stayed below
+#      the threshold. The five historical anomalies have been explained
+#      by WP4 (S03-12) and repaired hash-preservingly; the tolerance has
+#      no basis any more.
+#      → CHAIN_THRESHOLD is 0. The check no longer uses a window function
+#      on a sample, but the DB function `audit_chain_verify()`, which
+#      cryptographically verifies row hash, content commitment and
+#      chaining per scope. The former `|| echo "?"` is removed as well: a
+#      query error no longer counts as passed.
 #
-#  (e) ES WURDE KEIN APPLICATION-RESTORE GEPRUEFT. Der Drill prueafte
-#      Tabellenzahl, vier Sentinel-Spalten und eine Chain-Stichprobe. Er
-#      startete keine Anwendung gegen die restaurierte DB, fuehrte keinen
-#      Login und keinen Read durch — die zentrale Frage "laeuft das Produkt
-#      nach einem Restore?" blieb unbeantwortet. → Der Drill startet das
-#      produktive Web-Image gegen die restaurierte Datenbank und prueft
-#      /api/v1/health.
+#  (e) NO APPLICATION RESTORE WAS CHECKED. The drill checked table count,
+#      four sentinel columns and a chain sample. It started no application
+#      against the restored DB, performed no login and no read — the
+#      central question "does the product run after a restore?" remained
+#      unanswered. → The drill starts the production web image against
+#      the restored database and checks /api/v1/health.
 #
-#  Zusaetzlich #S13-06: Der Objektspeicher kam im Drill nicht vor. Er wird
-#  jetzt mitgeprueft (Existenz, Entschluesselbarkeit, Inhalt).
+#  Additionally #S13-06: the object store did not appear in the drill. It
+#  is now checked as well (existence, decryptability, content).
 #
-# Verwendung:
-#   sudo /opt/arctos/scripts/dr-restore-drill.sh            # alle DBs
-#   sudo /opt/arctos/scripts/dr-restore-drill.sh grc_daimon # eine DB
-#   DRILL_SKIP_APP=1 …                                      # ohne App-Start
+# Usage:
+#   sudo /opt/arctos/scripts/dr-restore-drill.sh            # all DBs
+#   sudo /opt/arctos/scripts/dr-restore-drill.sh grc_daimon # one DB
+#   DRILL_SKIP_APP=1 …                                      # without app start
 #
-# Exit-Codes:
-#   0 — Restore erfolgreich, alle Pruefungen gruen
-#   1 — Backup fehlt, unlesbar oder nicht entschluesselbar
-#   2 — pg_restore fehlgeschlagen
-#   3 — Sanity-Check fehlgeschlagen (Schema-Drift, Kettenbruch, App tot,
-#       Objektspeicher fehlt)
+# Exit codes:
+#   0 — restore successful, all checks green
+#   1 — backup missing, unreadable or not decryptable
+#   2 — pg_restore failed
+#   3 — sanity check failed (schema drift, chain break, app dead,
+#       object store missing)
 # ============================================================================
 
 set -euo pipefail
@@ -77,7 +75,7 @@ BACKUP_DIR="${BACKUP_DIR:-/opt/arctos/backups}"
 COMPOSE_FILE="${COMPOSE_FILE:-/opt/arctos/docker-compose.production.yml}"
 PSQL_USER="${PSQL_USER:-grc}"
 BACKUP_KEY_FILE="${BACKUP_KEY_FILE:-/opt/arctos/.backup.key}"
-# #S13-08d: keine Toleranz mehr. Wer sie wieder anhebt, tut das sichtbar.
+# #S13-08d: no tolerance any more. Whoever raises it again does so visibly.
 CHAIN_THRESHOLD="${CHAIN_THRESHOLD:-0}"
 TIMESTAMP="$(date -u +%Y%m%d-%H%M%S)"
 ONLY_DB="${1:-}"
@@ -101,13 +99,13 @@ fatal() { log "FATAL: $1"; write_result "failed" "$1"; exit "${2:-1}"; }
 
 pg_exec() { docker compose -f "$COMPOSE_FILE" exec -T postgres "$@"; }
 
-# ── 0. Vorbedingungen ─────────────────────────────────────────────────────
-[ -d "$BACKUP_DIR" ] || fatal "Backup-Verzeichnis $BACKUP_DIR fehlt" 1
-[ -f "$COMPOSE_FILE" ] || fatal "Compose-Datei $COMPOSE_FILE fehlt" 1
+# ── 0. Preconditions ──────────────────────────────────────────────────────
+[ -d "$BACKUP_DIR" ] || fatal "backup directory $BACKUP_DIR is missing" 1
+[ -f "$COMPOSE_FILE" ] || fatal "compose file $COMPOSE_FILE is missing" 1
 
-# ── 1. Fuer JEDE Datenbank den juengsten Dump bestimmen (#S13-08b) ────────
-# Dateiname: <db>-<YYYYMMDD-HHMMSS>[-label].dump[.gpg]
-log "Backup-Bestand in $BACKUP_DIR inventarisieren..."
+# ── 1. Determine the most recent dump for EVERY database (#S13-08b) ───────
+# File name: <db>-<YYYYMMDD-HHMMSS>[-label].dump[.gpg]
+log "Taking inventory of the backups in $BACKUP_DIR..."
 declare -A LATEST_FOR
 while IFS= read -r f; do
   [ -n "$f" ] || continue
@@ -115,28 +113,28 @@ while IFS= read -r f; do
   db="${base%%-20*}"
   [ -n "$db" ] || continue
   if [ -n "$ONLY_DB" ] && [ "$db" != "$ONLY_DB" ]; then continue; fi
-  # `ls -t` liefert absteigend; der erste Treffer je DB ist der juengste.
+  # `ls -t` returns in descending order; the first hit per DB is the most recent.
   if [ -z "${LATEST_FOR[$db]:-}" ]; then LATEST_FOR["$db"]="$f"; fi
 done < <(ls -1t "$BACKUP_DIR"/*.dump "$BACKUP_DIR"/*.dump.gpg 2>/dev/null || true)
 
 if [ "${#LATEST_FOR[@]}" -eq 0 ]; then
-  fatal "Kein Dump in $BACKUP_DIR gefunden${ONLY_DB:+ (fuer $ONLY_DB)}" 1
+  fatal "no dump found in $BACKUP_DIR${ONLY_DB:+ (for $ONLY_DB)}" 1
 fi
-log "Datenbanken im Backup: ${!LATEST_FOR[*]}"
+log "Databases in the backup: ${!LATEST_FOR[*]}"
 
 FAILED=0
 CHECKED=0
 PER_DB=""
 
-# ── 2. Restore + Pruefungen je Datenbank ──────────────────────────────────
+# ── 2. Restore + checks per database ──────────────────────────────────────
 for DB in "${!LATEST_FOR[@]}"; do
   LATEST="${LATEST_FOR[$DB]}"
   TEMP_DB="${DB}_restore_test_${TIMESTAMP}"
   TMP_PLAIN=""
   log "──────────────────────────────────────────────"
-  log "Datenbank: $DB"
-  log "  Backup:   $LATEST ($(stat -c %s "$LATEST" 2>/dev/null || echo '?') Bytes)"
-  [ -r "$LATEST" ] || fatal "Backup $LATEST ist nicht lesbar" 1
+  log "Database: $DB"
+  log "  Backup:   $LATEST ($(stat -c %s "$LATEST" 2>/dev/null || echo '?') bytes)"
+  [ -r "$LATEST" ] || fatal "backup $LATEST is not readable" 1
 
   cleanup_temp() {
     pg_exec psql -U "$PSQL_USER" -d postgres \
@@ -145,28 +143,28 @@ for DB in "${!LATEST_FOR[@]}"; do
     return 0
   }
 
-  # 2a. Entschluesseln (#S13-07)
+  # 2a. Decrypt (#S13-07)
   PLAIN="$LATEST"
   case "$LATEST" in
     *.gpg)
       [ -f "$BACKUP_KEY_FILE" ] || fatal \
-        "Backup ist verschluesselt, aber $BACKUP_KEY_FILE fehlt — RESTORE UNMOEGLICH. Genau deshalb muss eine Schluesselkopie ausserhalb des Hosts liegen (docs/dr-playbook.md §0)." 1
+        "backup is encrypted, but $BACKUP_KEY_FILE is missing — RESTORE IMPOSSIBLE. This is exactly why a copy of the key must be kept outside the host (docs/dr-playbook.md §0)." 1
       TMP_PLAIN="$(mktemp "${TMPDIR:-/tmp}/arctos-restore-XXXXXX.dump")"
-      log "  Entschluesseln..."
+      log "  Decrypting..."
       if ! gpg --batch --quiet --yes --decrypt --pinentry-mode loopback \
              --passphrase-file "$BACKUP_KEY_FILE" "$LATEST" > "$TMP_PLAIN"; then
         rm -f "$TMP_PLAIN"
-        fatal "Entschluesselung von $LATEST fehlgeschlagen — falscher Schluessel oder defekte Datei" 1
+        fatal "decryption of $LATEST failed — wrong key or damaged file" 1
       fi
       PLAIN="$TMP_PLAIN"
       ;;
   esac
 
-  # 2b. Temp-DB anlegen + restaurieren
-  log "  Temp-DB anlegen: $TEMP_DB"
+  # 2b. Create temp DB + restore
+  log "  Creating temp DB: $TEMP_DB"
   if ! pg_exec psql -U "$PSQL_USER" -d postgres -c "CREATE DATABASE \"$TEMP_DB\";" >/dev/null; then
     [ -n "$TMP_PLAIN" ] && rm -f "$TMP_PLAIN"
-    fatal "Temp-DB $TEMP_DB nicht anlegbar" 2
+    fatal "temp DB $TEMP_DB cannot be created" 2
   fi
 
   log "  Restore..."
@@ -178,16 +176,16 @@ for DB in "${!LATEST_FOR[@]}"; do
     if grep -qE "^pg_restore: error|ERROR:|FATAL:" "$RESTORE_LOG"; then
       tail -10 "$RESTORE_LOG" | sed 's/^/      /'
       rm -f "$RESTORE_LOG"; cleanup_temp
-      fatal "Restore von $DB mit harten Fehlern fehlgeschlagen" 2
+      fatal "restore of $DB failed with hard errors" 2
     fi
-    log "  (pg_restore meldete nicht-fatale Warnungen)"
+    log "  (pg_restore reported non-fatal warnings)"
   fi
   rm -f "$RESTORE_LOG"
   pg_exec rm -f "/tmp/restore-${DB}.dump" >/dev/null 2>&1 || true
   DURATION=$(( $(date +%s) - START_S ))
-  log "  Restore in ${DURATION}s abgeschlossen"
+  log "  Restore finished in ${DURATION}s"
 
-  # 2c. Tabellenzahl gegen die EIGENE Quelle (#S13-08b)
+  # 2c. Table count against its OWN source (#S13-08b)
   TABLES_RESTORED=$(pg_exec psql -U "$PSQL_USER" -d "$TEMP_DB" -tAc \
     "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';" | tr -d '[:space:]')
   SOURCE_EXISTS=$(pg_exec psql -U "$PSQL_USER" -d postgres -tAc \
@@ -196,19 +194,19 @@ for DB in "${!LATEST_FOR[@]}"; do
     TABLES_LIVE=$(pg_exec psql -U "$PSQL_USER" -d "$DB" -tAc \
       "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';" | tr -d '[:space:]')
   else
-    # Host-Ausfall-Szenario: die Quelle existiert nicht mehr. Dann gegen den
-    # Erwartungswert pruefen statt gar nicht.
+    # Host failure scenario: the source no longer exists. Then check against
+    # the expected value instead of not at all.
     TABLES_LIVE="${DRILL_EXPECTED_TABLES:-500}"
-    log "  Quelle $DB existiert nicht (Host-Ausfall-Szenario) — Vergleich gegen Erwartungswert $TABLES_LIVE"
+    log "  Source $DB does not exist (host loss scenario) — comparing against the expected value $TABLES_LIVE"
   fi
-  log "  Tabellen: restauriert=$TABLES_RESTORED  Quelle=$TABLES_LIVE"
+  log "  Tables: restored=$TABLES_RESTORED  source=$TABLES_LIVE"
   if [ "$TABLES_RESTORED" -lt $(( TABLES_LIVE - 5 )) ]; then
     cleanup_temp
-    fatal "$DB: $TABLES_RESTORED Tabellen restauriert, Quelle hat $TABLES_LIVE — Schema-Drift" 3
+    fatal "$DB: $TABLES_RESTORED tables restored, the source has $TABLES_LIVE — schema drift" 3
   fi
 
-  # 2d. Audit-Kette kryptografisch pruefen (#S13-08d, WP4/S03-12)
-  log "  Audit-Kette pruefen (audit_chain_verify je Scope)..."
+  # 2d. Verify the audit chain cryptographically (#S13-08d, WP4/S03-12)
+  log "  Checking the audit chain (audit_chain_verify per scope)..."
   CHAIN_BAD=$(pg_exec psql -U "$PSQL_USER" -d "$TEMP_DB" -tAc "
     SELECT COALESCE(sum(
       (v->>'rowMismatches')::int + (v->>'chainMismatches')::int
@@ -220,18 +218,18 @@ for DB in "${!LATEST_FOR[@]}"; do
     ) t;
   " | tr -d '[:space:]')
   if [ -z "$CHAIN_BAD" ]; then
-    # Kein `|| echo "?"` mehr (#S13-08d): ein Query-Fehler ist ein Fehler.
+    # No more `|| echo "?"` (#S13-08d): a query error is an error.
     cleanup_temp
-    fatal "$DB: audit_chain_verify() nicht ausfuehrbar — die Kettenpruefung ist der Kern dieses Drills und darf nicht stillschweigend entfallen" 3
+    fatal "$DB: audit_chain_verify() cannot be executed — the chain check is the core of this drill and must not be dropped silently" 3
   fi
-  log "  Kettenfehler: $CHAIN_BAD (Schwelle $CHAIN_THRESHOLD)"
+  log "  Chain errors: $CHAIN_BAD (threshold $CHAIN_THRESHOLD)"
   if [ "$CHAIN_BAD" -gt "$CHAIN_THRESHOLD" ]; then
     pg_exec psql -U "$PSQL_USER" -d "$TEMP_DB" -tAc "
       SELECT jsonb_pretty(audit_chain_verify(s))
       FROM (SELECT DISTINCT previous_hash_scope AS s FROM audit_log
             WHERE previous_hash_scope IS NOT NULL) x(s) LIMIT 3;" 2>/dev/null | sed 's/^/      /' || true
     cleanup_temp
-    fatal "$DB: $CHAIN_BAD Kettenfehler im wiederhergestellten Backup" 3
+    fatal "$DB: $CHAIN_BAD chain errors in the restored backup" 3
   fi
 
   # 2e. Application-Restore (#S13-08e)
@@ -239,10 +237,10 @@ for DB in "${!LATEST_FOR[@]}"; do
   if [ "${DRILL_SKIP_APP:-0}" != "1" ]; then
     WEB_IMAGE=$(docker compose -f "$COMPOSE_FILE" config --images 2>/dev/null | grep -i 'grc-web' | head -1 || true)
     if [ -z "$WEB_IMAGE" ]; then
-      log "  WARN: Web-Image nicht ermittelbar — Application-Restore uebersprungen"
+      log "  WARN: web image could not be determined — application restore skipped"
       APP_OK="unavailable"
     else
-      log "  Anwendung gegen die restaurierte DB starten ($WEB_IMAGE)..."
+      log "  Starting the application against the restored DB ($WEB_IMAGE)..."
       PG_CONTAINER=$(docker compose -f "$COMPOSE_FILE" ps --format '{{.Name}}' postgres 2>/dev/null | head -1)
       NET_ARG=()
       [ -n "$PG_CONTAINER" ] && NET_ARG=(--network "container:${PG_CONTAINER}")
@@ -257,7 +255,7 @@ for DB in "${!LATEST_FOR[@]}"; do
         --entrypoint node \
         "$WEB_IMAGE" apps/web/server.js 2>/dev/null || true)
       if [ -z "$CID" ]; then
-        log "  WARN: Anwendungscontainer nicht startbar — Application-Restore nicht geprueft"
+        log "  WARN: application container cannot be started — application restore not checked"
         APP_OK="unavailable"
       else
         APP_OK="failed"
@@ -272,15 +270,15 @@ for DB in "${!LATEST_FOR[@]}"; do
         [ "$APP_OK" != "ok" ] && docker logs "$CID" 2>&1 | tail -20 | sed 's/^/      /'
         docker rm -f "$CID" >/dev/null 2>&1 || true
       fi
-      log "  Application-Restore: $APP_OK"
+      log "  Application restore: $APP_OK"
       if [ "$APP_OK" = "failed" ]; then
         cleanup_temp
-        fatal "$DB: die Anwendung startet nicht gegen die wiederhergestellte Datenbank — ein Restore, nach dem das Produkt nicht laeuft, ist kein Restore (#S13-08e)" 3
+        fatal "$DB: the application does not start against the restored database — a restore after which the product does not run is no restore (#S13-08e)" 3
       fi
     fi
   fi
 
-  # 2f. Ergebnis in bc_exercise schreiben (#S13-08c) — in der LIVE-DB.
+  # 2f. Write the result into bc_exercise (#S13-08c) — in the LIVE DB.
   if [ "$SOURCE_EXISTS" = "1" ]; then
     if pg_exec psql -U "$PSQL_USER" -d "$DB" -v ON_ERROR_STOP=1 -q -c "
       INSERT INTO bc_exercise (
@@ -298,9 +296,9 @@ for DB in "${!LATEST_FOR[@]}"; do
              now()
       FROM organization o
       WHERE o.parent_org_id IS NULL;" >/dev/null 2>&1; then
-      log "  bc_exercise-Nachweis geschrieben"
+      log "  bc_exercise evidence written"
     else
-      log "  WARN: bc_exercise-Nachweis konnte nicht geschrieben werden (Tabelle/Spalten pruefen)"
+      log "  WARN: bc_exercise evidence could not be written (check table/columns)"
     fi
   fi
 
@@ -311,26 +309,26 @@ done
 
 RESULTS_JSON="[${PER_DB}]"
 
-# ── 3. Objektspeicher-Backup pruefen (#S13-06) ────────────────────────────
+# ── 3. Check the object store backup (#S13-06) ────────────────────────────
 log "──────────────────────────────────────────────"
-log "Objektspeicher-Backup pruefen (#S13-06)..."
+log "Checking the object storage backup (#S13-06)..."
 OBJ=$(ls -1t "$BACKUP_DIR"/objects-*.tar.gz "$BACKUP_DIR"/objects-*.tar.gz.gpg 2>/dev/null | head -1 || true)
 if [ -z "$OBJ" ]; then
-  log "FEHLER: kein Objektspeicher-Backup gefunden."
-  log "  Die signierten DMS-Dokumente sind damit NICHT gesichert. Nach einem"
-  log "  Host-Verlust blieben die document-Zeilen mit ihren Hashes und"
-  log "  Signaturketten — und die Dateien selbst waeren weg. Die Kette"
-  log "  bewiese dann nur noch, dass ein nicht mehr vorhandenes Dokument"
-  log "  einmal existierte (#S13-06)."
-  log "  Beheben: bash deploy/db-backup.sh  (Objekte sind Standard)."
+  log "ERROR: no object storage backup found."
+  log "  The signed DMS documents are therefore NOT backed up. After a host"
+  log "  loss the document rows with their hashes and signature chains would"
+  log "  remain — and the files themselves would be gone. The chain would"
+  log "  then only prove that a document that no longer exists once"
+  log "  existed (#S13-06)."
+  log "  Fix: bash deploy/db-backup.sh  (objects are the default)."
   FAILED=$((FAILED + 1))
 else
-  log "  Datei: $OBJ ($(stat -c %s "$OBJ" 2>/dev/null || echo '?') Bytes)"
+  log "  File: $OBJ ($(stat -c %s "$OBJ" 2>/dev/null || echo '?') bytes)"
   OBJ_ENTRIES="0"
   case "$OBJ" in
     *.gpg)
       if [ ! -f "$BACKUP_KEY_FILE" ]; then
-        log "FEHLER: Objekt-Backup verschluesselt, Schluessel $BACKUP_KEY_FILE fehlt."
+        log "ERROR: object backup is encrypted, key $BACKUP_KEY_FILE is missing."
         FAILED=$((FAILED + 1))
       else
         OBJ_ENTRIES=$(gpg --batch --quiet --decrypt --pinentry-mode loopback \
@@ -339,23 +337,23 @@ else
       fi ;;
     *) OBJ_ENTRIES=$(tar -tzf "$OBJ" 2>/dev/null | head -20000 | wc -l || echo 0) ;;
   esac
-  log "  Lesbare Eintraege im Archiv: $OBJ_ENTRIES"
+  log "  Readable entries in the archive: $OBJ_ENTRIES"
   if [ "${OBJ_ENTRIES:-0}" -lt 1 ]; then
-    log "FEHLER: Objekt-Archiv ist leer oder nicht lesbar."
+    log "ERROR: object archive is empty or not readable."
     FAILED=$((FAILED + 1))
   fi
 fi
 
-# ── 4. Ergebnis ───────────────────────────────────────────────────────────
+# ── 4. Result ─────────────────────────────────────────────────────────────
 log "──────────────────────────────────────────────"
 if [ "$FAILED" -gt 0 ]; then
-  write_result "failed" "$FAILED Teilpruefungen fehlgeschlagen; $CHECKED Datenbanken geprueft"
-  log "DR-Drill FEHLGESCHLAGEN — $FAILED Teilpruefungen, $CHECKED Datenbanken."
-  log "Ergebnis: $RESULT_FILE"
+  write_result "failed" "$FAILED sub-checks failed; $CHECKED databases checked"
+  log "DR drill FAILED — $FAILED sub-checks, $CHECKED databases."
+  log "Result: $RESULT_FILE"
   exit 3
 fi
-write_result "ok" "$CHECKED Datenbanken wiederhergestellt und geprueft"
-log "DR-Drill ERFOLGREICH — $CHECKED Datenbanken, Objektspeicher geprueft."
-log "Ergebnis: $RESULT_FILE (Grundlage von arctos_dr_drill_age_seconds)"
-log "bc_exercise-Nachweis je Organisation geschrieben (ISO 22301 Kap. 8.6)."
+write_result "ok" "$CHECKED databases restored and checked"
+log "DR drill SUCCEEDED — $CHECKED databases, object storage checked."
+log "Result: $RESULT_FILE (basis of arctos_dr_drill_age_seconds)"
+log "bc_exercise evidence written per organisation (ISO 22301 clause 8.6)."
 exit 0

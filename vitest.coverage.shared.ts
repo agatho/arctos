@@ -106,16 +106,15 @@ export const COVERAGE_FLOORS: Record<string, CoverageFloor> = {
   // (tests/integration, tests/rls), which run as separate vitest projects
   // whose v8 coverage is NOT merged into this number.
   "packages/db": { lines: 28, branches: 26 },
-  // @grc/bpmn: eigene BPMN-Engine auf diagram-js + bpmn-moddle.
+  // @grc/bpmn: our own BPMN engine on diagram-js + bpmn-moddle.
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-068] Der Boden stand auf 40/30 mit dem
-  // Vermerk "provisorisch, nachmessen sobald beide Stränge gelandet sind".
-  // Beide sind gelandet; gemessen am 2026-09-02 über 727 Tests: **89,0 %
-  // Lines, 72,7 % Branches**. Ein Boden, der 49 Punkte unter dem Ist liegt,
-  // schützt nichts — die halbe Testsuite dürfte verschwinden, ohne dass er
-  // anschlägt. Nachgezogen auf 85/68: knapp unter dem gemessenen Wert, mit
-  // Luft für die Schwankung zwischen Läufen, aber eng genug, um einen echten
-  // Rückschritt zu fangen.
+  // [ARCTOS-FULL-2026-08-31 · OP-068] The floor stood at 40/30 with the
+  // note "provisional, re-measure once both strands have landed". Both
+  // have landed; measured on 2026-09-02 over 727 tests: **89.0 % lines,
+  // 72.7 % branches**. A floor 49 points below the actual value protects
+  // nothing — half the test suite could disappear without it triggering.
+  // Raised to 85/68: just below the measured value, with headroom for
+  // run-to-run variation, but tight enough to catch a real regression.
   "packages/bpmn": { lines: 85, branches: 68 },
   // @grc/mail: the 70/60 this replaced was provisional, carried forward from
   // Task 6's 94.44 %/94.73 % measurement (S11-14) of a package that at the

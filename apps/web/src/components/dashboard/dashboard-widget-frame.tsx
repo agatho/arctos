@@ -43,11 +43,10 @@ export function DashboardWidgetFrame({
   onRemove,
   onRetry,
 }: DashboardWidgetFrameProps) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Der Rahmen jeder Kachel des
-  // Startbildschirms. Seine drei Werkzeugknoepfe tragen nur ein Symbol; ihr
-  // `title` war zugleich der einzige zugaengliche Name und stand fest auf
-  // Deutsch. Die Fehlermeldung schrieb ausserdem „verfuegbar" statt
-  // „verfügbar".
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The frame of every tile on the home
+  // screen. Its three tool buttons carry only an icon; their `title` was at
+  // the same time the only accessible name and was hard-coded in German. The
+  // error message also misspelt "available" (umlaut transliterated as "ue").
   const t = useTranslations("dashboard.widget");
   const displayTitle = config?.displayOptions?.title ?? title;
 

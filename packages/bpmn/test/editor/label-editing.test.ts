@@ -1,11 +1,11 @@
 /// <reference lib="dom" />
 
 /**
- * Direktes Beschriften (Auftrag Punkt 3).
+ * Direct labelling (brief item 3).
  *
- * Doppelklick und `F2`, Textfeld über dem Element, mehrzeilig, `Escape`
- * verwirft, `Enter` übernimmt, `Tab` geht weiter — und nach jeder Übernahme
- * halten die Invarianten, auch nach dem Undo.
+ * Double click and `F2`, text field over the element, multi-line, `Escape`
+ * discards, `Enter` commits, `Tab` moves on — and after every commit the
+ * invariants hold, also after the undo.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -25,8 +25,8 @@ function nameOf(harness: EditorHarness, id: string): string {
   return typeof bo.name === "string" ? bo.name : "";
 }
 
-describe("Öffnen", () => {
-  it("öffnet ein mehrzeiliges Feld mit zugänglichem Namen", async () => {
+describe("opening", () => {
+  it("opens a multi-line field with an accessible name", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     expect(editing.activate(harness.session.shape("Task_1"))).toBe(true);
@@ -35,14 +35,14 @@ describe("Öffnen", () => {
     expect(input).not.toBeNull();
     expect(input?.tagName.toLowerCase()).toBe("textarea");
     expect(input?.value).toBe("Antrag pruefen");
-    expect(input?.getAttribute("aria-label")).toContain("Beschriftung von");
+    expect(input?.getAttribute("aria-label")).toContain("Label of");
     expect(document.activeElement).toBe(input);
-    expect(harness.said()).toContain("wird bearbeitet");
+    expect(harness.said()).toContain("Editing the label");
     editing.cancel();
     harness.destroy();
   });
 
-  it("öffnet bei Doppelklick auf das Element", async () => {
+  it("opens on double click on the element", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     harness.session.eventBus.fire("element.dblclick", {
@@ -53,7 +53,7 @@ describe("Öffnen", () => {
     harness.destroy();
   });
 
-  it("öffnet mit F2 das fokussierte Element", async () => {
+  it("opens the focused element with F2", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness.session
       .get<{ select(element: unknown): void }>("selection")
@@ -64,7 +64,7 @@ describe("Öffnen", () => {
     harness.destroy();
   });
 
-  it("bearbeitet bei einer Beschriftung das beschriftete Element", async () => {
+  it("edits the labelled element when given a label", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     const label = harness.session.elementRegistry
@@ -76,21 +76,21 @@ describe("Öffnen", () => {
     expect(label).toBeDefined();
     editing.activate(label as never);
     expect(editing.input()?.getAttribute("aria-label")).toContain(
-      "Startereignis",
+      "start event",
     );
     editing.cancel();
     harness.destroy();
   });
 });
 
-describe("Übernehmen und Verwerfen", () => {
-  it("übernimmt mit Enter und hält die Invarianten, auch nach Undo", async () => {
+describe("committing and discarding", () => {
+  it("commits with Enter and keeps the invariants, also after undo", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
 
     act(
       harness,
-      "Beschriftung übernehmen",
+      "commit label",
       () => {
         editing.activate(harness.session.shape("Task_1"));
         const input = editing.input();
@@ -103,7 +103,7 @@ describe("Übernehmen und Verwerfen", () => {
         undoSteps: 1,
         after: () => {
           expect(nameOf(harness, "Task_1")).toBe("Antrag sorgfältig prüfen");
-          expect(harness.said()).toContain("beschriftet mit");
+          expect(harness.said()).toContain("labelled");
         },
         afterUndo: () => {
           expect(nameOf(harness, "Task_1")).toBe("Antrag pruefen");
@@ -113,7 +113,7 @@ describe("Übernehmen und Verwerfen", () => {
     harness.destroy();
   });
 
-  it("verwirft mit Escape ohne Kommando", async () => {
+  it("discards with Escape without a command", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     const canUndoBefore = harness.session.commandStack.canUndo();
@@ -127,12 +127,12 @@ describe("Übernehmen und Verwerfen", () => {
 
     expect(nameOf(harness, "Task_1")).toBe("Antrag pruefen");
     expect(harness.session.commandStack.canUndo()).toBe(canUndoBefore);
-    expect(harness.said()).toBe("Beschriftung verworfen.");
-    harness.session.assertInvariants("nach dem Verwerfen");
+    expect(harness.said()).toBe("Label discarded.");
+    harness.session.assertInvariants("after discarding");
     harness.destroy();
   });
 
-  it("lässt Umschalt+Enter die Zeile umbrechen, statt zu übernehmen", async () => {
+  it("lets Shift+Enter break the line instead of committing", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     editing.activate(harness.session.shape("Task_1"));
@@ -148,10 +148,10 @@ describe("Übernehmen und Verwerfen", () => {
     harness.destroy();
   });
 
-  it("übernimmt eine mehrzeilige Beschriftung wörtlich", async () => {
+  it("commits a multi-line label verbatim", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
-    act(harness, "mehrzeilig beschriften", () => {
+    act(harness, "label on several lines", () => {
       editing.activate(harness.session.shape("Task_1"));
       const input = editing.input();
       if (input) input.value = "Antrag\nsorgfältig\nprüfen";
@@ -161,12 +161,12 @@ describe("Übernehmen und Verwerfen", () => {
     harness.destroy();
   });
 
-  it("entfernt eine geleerte Beschriftung", async () => {
+  it("removes an emptied label", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     act(
       harness,
-      "Beschriftung leeren",
+      "clear label",
       () => {
         editing.activate(harness.session.shape("StartEvent_1"));
         const input = editing.input();
@@ -177,7 +177,7 @@ describe("Übernehmen und Verwerfen", () => {
         undoSteps: 1,
         after: () => {
           expect(nameOf(harness, "StartEvent_1")).toBe("");
-          expect(harness.said()).toContain("entfernt");
+          expect(harness.said()).toContain("removed");
         },
         afterUndo: () => {
           expect(nameOf(harness, "StartEvent_1")).toBe("Antrag geht ein");
@@ -188,8 +188,8 @@ describe("Übernehmen und Verwerfen", () => {
   });
 });
 
-describe("Tabulator", () => {
-  it("übernimmt und öffnet das nächste Element", async () => {
+describe("Tab key", () => {
+  it("commits and opens the next element", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const editing = harness.service<LabelEditing>("labelEditing");
     editing.activate(harness.session.shape("StartEvent_1"));
@@ -203,7 +203,7 @@ describe("Tabulator", () => {
     expect(editing.isActive()).toBe(true);
     expect(editing.isActive(harness.session.shape("StartEvent_1"))).toBe(false);
     editing.cancel();
-    harness.session.assertInvariants("nach dem Tabulatorwechsel");
+    harness.session.assertInvariants("after the Tab move");
     harness.destroy();
   });
 });

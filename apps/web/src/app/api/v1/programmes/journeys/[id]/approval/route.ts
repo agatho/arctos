@@ -3,14 +3,14 @@
 // Two-actions: { action: "request" | "approve" | "reject", notes?, stepId?,
 // targetStatus? }
 //
-// - request: User markiert Step (oder Journey) als "pending approval".
-//   Setzt approvalStatus=pending. Optional approvalRequiredForStatus
-//   (z.B. "completed" wenn Approval für Status-Change gebraucht wird).
-// - approve / reject: Nur admin oder risk_manager. Setzt approvalStatus
-//   + approverId + approvedAt. Bei approve+approvalRequiredForStatus:
-//   wendet Status-Change automatisch an.
+// - request: the user marks a step (or journey) as "pending approval".
+//   Sets approvalStatus=pending. Optionally approvalRequiredForStatus
+//   (e.g. "completed" if approval is needed for a status change).
+// - approve / reject: only admin or risk_manager. Sets approvalStatus
+//   + approverId + approvedAt. On approve+approvalRequiredForStatus:
+//   applies the status change automatically.
 //
-// Alle Aktionen werden in programme_approval_event geloggt (append-only).
+// All actions are logged in programme_approval_event (append-only).
 
 import {
   db,
@@ -31,7 +31,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 const approvalSchema = z.object({
   action: z.enum(["request", "approve", "reject"]),
   notes: z.string().max(2000).optional(),
-  stepId: z.string().uuid().optional(),
+  stepId: z.string().guid().optional(),
   targetStatus: z.string().max(30).optional(),
 });
 

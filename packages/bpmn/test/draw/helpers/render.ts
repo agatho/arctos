@@ -11,17 +11,17 @@ import type {
 } from "../../../src/draw/types";
 
 /**
- * Zeichenhilfen für die Tests.
+ * Drawing helpers for the tests.
  *
- * Der Renderer wird ohne `diagram-js`-Canvas betrieben: `BaseRenderer` meldet
- * sich nur beim EventBus an, und für die Prüfung der Formen genügt ein
- * losgelöstes `<svg>`. Das hält die Formtests schnell und frei von
- * Layout-Annahmen.
+ * The renderer is operated without a `diagram-js` canvas: `BaseRenderer` only
+ * registers with the EventBus, and for checking the shapes a detached
+ * `<svg>` is enough. That keeps the shape tests fast and free of layout
+ * assumptions.
  */
 
 class NoopEventBus {
   on(): void {
-    /* keine Ereignisse in den Formtests */
+    /* no events in the shape tests */
   }
 }
 
@@ -117,11 +117,11 @@ export function drawConnection(
   return { svg, visual };
 }
 
-/** Die tragende Kontur eines gezeichneten Elements. */
+/** The main outline of a drawn element. */
 export function outlineOf(visual: SVGElement): SVGElement {
   const outline = visual.querySelector(".bpmn-outline");
   if (!outline) {
-    throw new Error("kein Element mit der Klasse .bpmn-outline gefunden");
+    throw new Error("no element with the class .bpmn-outline found");
   }
   return outline as SVGElement;
 }
@@ -143,8 +143,8 @@ export function markerNames(visual: SVGElement): string[] {
 }
 
 /**
- * Sichtbarer Text eines Visuals — Zeilen (`<tspan>`) mit Leerzeichen verbunden,
- * damit ein Umbruch die Prüfung auf den Beschriftungstext nicht zerreißt.
+ * Visible text of a visual — lines (`<tspan>`) joined with spaces, so that a
+ * line break does not tear apart the check on the label text.
  */
 export function textContentOf(visual: SVGElement): string {
   const lines = Array.from(visual.querySelectorAll("tspan")).map(

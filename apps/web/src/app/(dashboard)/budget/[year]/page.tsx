@@ -24,6 +24,7 @@ import type {
   CostCategory,
   BudgetStatus,
 } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const GRC_AREAS: GrcArea[] = [
   "erm",
@@ -88,16 +89,19 @@ export default function BudgetYearPage() {
   const params = useParams();
   const year = params.year as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`). Wie vorher lässt eine
-  // nicht-ok-Antwort Budget bzw. Zeilen leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`). As before, a
+  // non-ok response leaves the budget or the rows empty.
   const { data, isPending, isFetching, refetch } = useQuery<BudgetYearData>({
     queryKey: ["budget", year],
     queryFn: async () => {
       const [bRes, lRes] = await Promise.all([
         fetch(`/api/v1/budget/${year}`),
-        fetch(`/api/v1/budget/${year}/lines`),
+        // [OP-471] The matrix has 54 cells and the list's default page holds
+        // 20: every further line showed as 0, and the next save, which
+        // replaces the whole matrix, would have deleted it.
+        fetch(`/api/v1/budget/${year}/lines?limit=100`),
       ]);
       const budget = bRes.ok
         ? (((await bRes.json()).data ?? null) as GrcBudget | null)
@@ -109,16 +113,16 @@ export default function BudgetYearPage() {
     },
   });
 
-  // [OP-245 · Gestalt E] Die Matrix ist ein Formular, dessen Saat der Server
-  // setzt: aus den Zeilen gebaut, danach vom Nutzer bearbeitet. Sie lebt
-  // deshalb in einem eigenen Bauteil, das mit dem geladenen Stand EINGEHÄNGT
-  // wird (Muster aus Welle 7b, `processes/[id]/ropa`). Der Schlüssel wird
-  // nur nach einem ausdrücklichen Neuladen erhöht — Speichern, Statuswechsel,
-  // Aktualisieren-Knopf —, nicht bei jedem Hintergrundabruf; sonst risse ein
-  // Abruf dem Nutzer die Eingaben unter den Händen weg.
+  // [OP-245 · Shape E] The matrix is a form whose seed the server
+  // sets: built from the rows, then edited by the user. It therefore
+  // lives in a component of its own that is MOUNTED with the loaded state
+  // (pattern from Wave 7b, `processes/[id]/ropa`). The key is
+  // only incremented after an explicit reload — save, status change,
+  // refresh button — not on every background fetch; otherwise a
+  // fetch would snatch the inputs out from under the user's hands.
   const [seedVersion, setSeedVersion] = useState(0);
-  // Die Quartalsansicht bleibt über ein Neuladen hinweg erhalten, darum
-  // liegt sie hier und nicht im Bauteil, das neu eingehängt wird.
+  // The quarter view is preserved across a reload, which is why it
+  // lives here and not in the component that is remounted.
   const [quarterly, setQuarterly] = useState(false);
 
   const reload = useCallback(async () => {
@@ -165,15 +169,15 @@ function BudgetMatrixEditor({
   onToggleQuarterly: () => void;
   onReload: () => Promise<void>;
 }) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Feste `de-DE`-Formatierung in einer
-  // uebersetzten Seite — `lib/format-date.ts` (FE-HIGH-2) gibt es genau
-  // dafuer und war hier nicht angeschlossen.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Fixed `de-DE` formatting in a
+  // translated page — `lib/format-date.ts` (FE-HIGH-2) exists exactly
+  // for that and was not wired up here.
   const { locale: numberLocale } = useDateFormat();
   const t = useTranslations("budget");
   const router = useRouter();
 
   const [saving, setSaving] = useState(false);
-  // Saat beim Einhängen — danach gehört die Matrix dem Nutzer.
+  // Seed on mount — after that the matrix belongs to the user.
   const [matrix, setMatrix] = useState<MatrixCell[]>(() => buildMatrix(lines));
 
   const updateCell = (
@@ -243,6 +247,7 @@ function BudgetMatrixEditor({
 
   return (
     <div className="space-y-6">
+      <ModuleTabNav />
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -489,8 +494,8 @@ function MatrixRow({
   areaTotal: number;
   t: (key: string) => string;
 }) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Gebietsschema aus `useDateFormat`
-  // (FE-HIGH-2) statt fest `de-DE`.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Locale from `useDateFormat`
+  // (FE-HIGH-2) instead of a fixed `de-DE`.
   const { locale: numberLocale } = useDateFormat();
   return (
     <tr className="hover:bg-gray-50">

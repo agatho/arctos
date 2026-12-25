@@ -21,7 +21,7 @@ export const createAssetSchema = z.object({
   dpoEmail: z.string().email().optional(),
   latestAuditDate: z.string().optional(),
   latestAuditResult: z.string().max(50).optional(),
-  parentAssetId: z.string().uuid().nullable().optional(),
+  parentAssetId: z.string().guid().nullable().optional(),
   visibleInModules: z.array(z.string()).default([]),
 });
 
@@ -59,8 +59,8 @@ export const createWorkItemSchema = z.object({
       "cancelled",
     ])
     .default("draft"),
-  responsibleId: z.string().uuid().optional(),
-  reviewerId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
+  reviewerId: z.string().guid().optional(),
   dueDate: z.string().datetime().optional(),
   grcPerspective: z.array(z.string()).default([]),
 });
@@ -70,8 +70,8 @@ export const updateWorkItemSchema = createWorkItemSchema
   .omit({ typeKey: true });
 
 export const createWorkItemLinkSchema = z.object({
-  sourceId: z.string().uuid(),
-  targetId: z.string().uuid(),
+  sourceId: z.string().guid(),
+  targetId: z.string().guid(),
   linkType: z.string().max(50).default("related"),
   linkContext: z.string().optional(),
 });

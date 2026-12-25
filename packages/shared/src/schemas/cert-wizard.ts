@@ -76,7 +76,7 @@ export const createCertReadinessSchema = z.object({
   frameworkVersion: z.string().max(50).optional(),
   scope: z.string().max(5000).optional(),
   targetCertDate: z.string().optional(),
-  leadAssessorId: z.string().uuid().optional(),
+  leadAssessorId: z.string().guid().optional(),
 });
 
 export const updateCertReadinessSchema = z.object({
@@ -143,7 +143,7 @@ export const certReadinessQuerySchema = z.object({
 // ─── Evidence Package ───────────────────────────────────────
 
 export const createCertEvidencePackageSchema = z.object({
-  assessmentId: z.string().uuid().optional(),
+  assessmentId: z.string().guid().optional(),
   packageCode: z.string().min(1).max(30),
   title: z.string().min(1).max(500),
   framework: certFrameworkEnum,
@@ -172,14 +172,14 @@ export const certEvidenceQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   framework: certFrameworkEnum.optional(),
-  assessmentId: z.string().uuid().optional(),
+  assessmentId: z.string().guid().optional(),
   status: evidenceStatusEnum.optional(),
 });
 
 // ─── Mock Audit ─────────────────────────────────────────────
 
 export const createCertMockAuditSchema = z.object({
-  assessmentId: z.string().uuid().optional(),
+  assessmentId: z.string().guid().optional(),
   auditCode: z.string().min(1).max(30),
   title: z.string().min(1).max(500),
   framework: certFrameworkEnum,

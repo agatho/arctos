@@ -5,7 +5,7 @@
 import { db, policyDistribution, policyAcknowledgment } from "@grc/db";
 import { eq, and, sql } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
-import { insertNotification } from "../lib/notify";
+import { catalogueNotification, insertNotification } from "../lib/notify";
 
 import { log } from "../lib/logger";
 interface PolicyReminderResult {
@@ -56,6 +56,14 @@ export const processPolicyReminder = withCronInstrumentation(
             ),
           );
 
+        // [OP-497] Title and message come from the catalogue entry the
+        // reader sees; they were an English sentence with a German date.
+        const text = catalogueNotification("policy_reminder_acknowledgement", {
+          policyTitle: dist.title,
+          days: daysUntilDeadline,
+          deadline: deadlineDate.toISOString().slice(0, 10),
+        });
+
         for (const ack of pendingAcks) {
           try {
             await insertNotification(
@@ -65,11 +73,13 @@ export const processPolicyReminder = withCronInstrumentation(
                 type: "deadline_approaching",
                 entityType: "policy_distribution",
                 entityId: dist.id,
-                title: `Reminder: Policy acknowledgment due in ${daysUntilDeadline} day(s)`,
-                message: `Please read and acknowledge "${dist.title}" by ${deadlineDate.toLocaleDateString("de-DE")}.`,
+                title: text.title,
+                message: text.message,
                 channel: "both",
                 templateKey: "policy_reminder",
                 templateData: {
+                  bodyKey: text.bodyKey,
+                  bodyParams: text.bodyParams,
                   policyTitle: dist.title,
                   deadline: dist.deadline,
                   daysRemaining: daysUntilDeadline,

@@ -1,21 +1,22 @@
 /// <reference lib="dom" />
 
 /**
- * `ElementCreation` — der eine Weg, auf dem ein Element entsteht.
+ * `ElementCreation` — the one path by which an element comes into being.
  *
- * Palette, Kontextmenü und Tastatur benutzen ihn gemeinsam. Das ist keine
- * Sparsamkeit: Sobald jede Bedienung ihren eigenen Weg zum Anlegen hat,
- * unterscheiden sich Elternwahl, Regelprüfung und Ansage zwischen Maus und
- * Tastatur — und dann ist „ohne Maus baubar" eine Behauptung statt einer
- * Eigenschaft. Hier gibt es genau eine Antwort auf „wo landet das Element, ist
- * das erlaubt, und was wird angesagt".
+ * Palette, context menu and keyboard all share it. That is not thrift: as
+ * soon as each interaction has its own path for creating, parent selection,
+ * rule checking and announcement differ between mouse and keyboard — and
+ * then "buildable without a mouse" is a claim instead of a property. Here
+ * there is exactly one answer to "where does the element land, is that
+ * allowed, and what is announced".
  *
- * Die Regeln kommen aus `src/modeling/BpmnRules.ts` und werden über den
- * `rules`-Dienst gefragt — genau so, wie `diagram-js` sie beim Ziehen fragt.
- * Diese Schicht erfindet keine.
+ * The rules come from `src/modeling/BpmnRules.ts` and are queried via the
+ * `rules` service — exactly the way `diagram-js` queries them while
+ * dragging. This layer invents none.
  */
 
 import { getTypeLabel } from "../draw/semantic";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
 import type { EditorAnnouncer } from "./announce";
 import type { ProbeFactory } from "./probe";
 import type {
@@ -35,13 +36,13 @@ import type {
 } from "./types";
 import { visibleElements } from "./visibility";
 
-/** Abstand, den ein frei platziertes Element zu vorhandenen hält. */
+/** Distance a freely placed element keeps from existing ones. */
 const FREE_SPOT_STEP = 140;
 const FREE_SPOT_TRIES = 40;
 
 export interface CreationResult {
   readonly shape: BpmnShape | null;
-  /** Warum es nicht ging — bereits als Satz, für die Ansage. */
+  /** Why it did not work — already as a sentence, for the announcement. */
   readonly rejected?: string | undefined;
 }
 
@@ -57,7 +58,10 @@ export class ElementCreation {
     "autoPlace",
     "create",
     "probeFactory",
+    "injector",
   ];
+
+  private readonly text: BpmnText;
 
   constructor(
     private readonly elementFactory: ElementFactoryLike,
@@ -70,13 +74,16 @@ export class ElementCreation {
     private readonly autoPlace: AutoPlaceLike,
     private readonly create: CreateLike,
     private readonly probes: ProbeFactory,
-  ) {}
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
+  ) {
+    this.text = textFrom(injector);
+  }
 
   // -------------------------------------------------------------------------
-  // Erzeugen
+  // Creating
   // -------------------------------------------------------------------------
 
-  /** Grafik-Attribute aus einem Paletteneintrag. */
+  /** Graphic attributes from a palette entry. */
   attrsFor(item: PaletteItem): Record<string, unknown> {
     const attrs: Record<string, unknown> = {
       type: item.type,
@@ -88,14 +95,14 @@ export class ElementCreation {
     return attrs;
   }
 
-  /** Ein noch nicht eingehängtes Shape zum Ziehen oder Ablegen. */
+  /** A not yet attached shape for dragging or dropping. */
   prepare(item: PaletteItem): BpmnShape {
     return this.elementFactory.createShape(this.attrsFor(item));
   }
 
   /**
-   * Legt ein Element an — mit Maus (Position vom Zeiger) oder ohne
-   * (Position berechnet).
+   * Creates an element — with the mouse (position from the pointer) or
+   * without (position computed).
    */
   createAt(
     item: PaletteItem,
@@ -108,103 +115,116 @@ export class ElementCreation {
 
     if (!target) {
       return this.reject(
-        `${item.title} lässt sich hier nicht ablegen: es gibt keinen zulässigen Container.`,
+        this.text.t("editor.create.noContainer", { title: item.title }),
       );
     }
     if (
       this.rules.allowed("shape.create", { shape, parent: target }) !== true
     ) {
       return this.reject(
-        `${item.title} ist an dieser Stelle nach den BPMN-Regeln nicht zulässig.`,
+        this.text.t("editor.create.notAllowedHere", { title: item.title }),
       );
     }
 
     const created = this.modeling.createShape(shape, where, target);
     this.selection.select(created);
+    const container = containerName(target, this.text);
     this.announcer.announce(
-      `${item.title} angelegt${containerSuffix(target)}. Beschriftung mit F2.`,
+      container === undefined
+        ? this.text.t("editor.create.created", { title: item.title })
+        : this.text.t("editor.create.createdIn", {
+            title: item.title,
+            container,
+          }),
     );
     return { shape: created };
   }
 
   /**
-   * Hängt ein Element an ein vorhandenes an — Knoten **und** Kante in einem
-   * Bedienschritt, also auch in einem Undo-Schritt.
+   * Appends an element to an existing one — node **and** edge in one
+   * interaction step, and therefore in one undo step too.
    *
-   * Vorher wird gefragt, ob die Kante überhaupt zulässig ist. Ohne diese Frage
-   * würde `modeling.connect` mitten in `shape.append` werfen und einen halb
-   * ausgeführten Kommandostapel hinterlassen.
+   * Beforehand it asks whether the edge is allowed at all. Without that
+   * question `modeling.connect` would throw in the middle of `shape.append`
+   * and leave a half-executed command stack behind.
    */
   append(source: BpmnShape, item: PaletteItem): CreationResult {
     const shape = this.prepare(item);
     const parent = source.parent;
     if (!parent) {
-      return this.reject("Das Ausgangselement hängt an keinem Container.");
+      return this.reject(this.text.t("editor.create.sourceWithoutContainer"));
     }
     if (this.rules.allowed("shape.create", { shape, parent }) !== true) {
       return this.reject(
-        `${item.title} ist in diesem Container nicht zulässig.`,
+        this.text.t("editor.create.notAllowedInContainer", {
+          title: item.title,
+        }),
       );
     }
-    // Gefragt wird mit einer Attrappe **im künftigen Container**, nicht mit dem
-    // frisch erzeugten Shape: Ein Sequenzfluss ist nur innerhalb desselben
-    // Containers zulässig, und ein noch nicht eingehängtes Shape hat gar
-    // keinen. Ohne den Container lehnt die Regel jedes Anhängen ab — und der
-    // Fehler sähe aus, als sei sie zu streng. (Das Shape selbst lässt sich
-    // dafür nicht kopieren: `diagram-js` legt `businessObject`, `parent` und
-    // die Kantenlisten als nicht aufzählbare Zugriffseigenschaften an, ein
-    // Spread verliert sie also stillschweigend.)
+    // The question is asked with a dummy **in the future container**, not
+    // with the freshly created shape: a sequence flow is only allowed within
+    // the same container, and a not yet attached shape has none at all.
+    // Without the container the rule rejects every append — and the defect
+    // would look as if the rule were too strict. (The shape itself cannot be
+    // copied for this: `diagram-js` defines `businessObject`, `parent` and
+    // the edge lists as non-enumerable accessor properties, so a spread
+    // silently loses them.)
     const connectionRule = this.rules.allowed("connection.create", {
       source,
       target: this.probes.shapeIn(item.type, parent),
     });
     if (!isAllowedConnection(connectionRule)) {
       return this.reject(
-        `Von ${describe(source)} aus ist keine Verbindung zu ${item.title} zulässig.`,
+        this.text.t("editor.create.noConnection", {
+          source: describe(source, this.text),
+          title: item.title,
+        }),
       );
     }
 
     const created = this.autoPlace.append(source, shape) as BpmnShape;
     this.selection.select(created);
     this.announcer.announce(
-      `${item.title} an ${describe(source)} angehängt und verbunden. Beschriftung mit F2.`,
+      this.text.t("editor.create.appended", {
+        title: item.title,
+        source: describe(source, this.text),
+      }),
     );
     return { shape: created };
   }
 
   /**
-   * Heftet ein Ereignis an eine Aktivität — und macht dabei ein Randereignis
-   * daraus.
+   * Attaches an event to an activity — turning it into a boundary event in
+   * the process.
    *
-   * [ARCTOS-FULL-2026-08-31 · OP-019] **Hier stand eine Verweigerung.** Bis zu
-   * dieser Welle lehnte diese Methode jeden Typ ab, der nicht schon
-   * `bpmn:BoundaryEvent` war, mit dem Satz „Nur ein Randereignis lässt sich an
-   * eine Aktivität anheften" und der Begründung, die Modellierungsschicht baue
-   * den Typwechsel nicht (STUFE2-A1 §7, Punkt 1).
+   * [ARCTOS-FULL-2026-08-31 · OP-019] **There used to be a refusal here.**
+   * Until this wave this method rejected every type that was not already
+   * `bpmn:BoundaryEvent`, with the sentence "Only a boundary event can be
+   * attached to an activity" and the justification that the modelling layer
+   * did not build the type change (STUFE2-A1 §7, point 1).
    *
-   * **Gegen den Code geprüft trägt diese Begründung nicht mehr.**
-   * `BpmnRules.canAttach` lässt `bpmn:IntermediateThrowEvent` und
-   * `bpmn:IntermediateCatchEvent` ausdrücklich zu; der Kommentar dort lautet
-   * wörtlich „(und zwischenzeitliche Ereignisse, die dabei zu welchen
-   * werden)". Und `modeling.replaceShape` gibt es samt Übernahme von
-   * `extensionElements`, ID und Anheftern (`cmd/ReplaceShapeHandler.ts`). Es
-   * fehlte allein die **Bedienung**: die Regel erlaubte es, die Operation
-   * konnte es, und die Schicht dazwischen sagte nein.
+   * **Checked against the code, that justification no longer holds.**
+   * `BpmnRules.canAttach` explicitly allows `bpmn:IntermediateThrowEvent` and
+   * `bpmn:IntermediateCatchEvent`; the comment there literally reads "(and
+   * intermediate events that become such in the process)". And
+   * `modeling.replaceShape` exists, including carrying over
+   * `extensionElements`, ID and attachers (`cmd/ReplaceShapeHandler.ts`).
+   * Only the **interaction** was missing: the rule allowed it, the operation
+   * could do it, and the layer in between said no.
    *
-   * **Was jetzt geschieht.** Ein angeheftetes Zwischenereignis wird zum
-   * Randereignis, mit derselben Ereignisdefinition. Der Nutzer bekommt, was er
-   * meint, statt einer Ablehnung — und die Ansage nennt den Wechsel
-   * ausdrücklich, weil ein stiller Typwechsel eine Überraschung wäre.
+   * **What happens now.** An attached intermediate event becomes a boundary
+   * event, with the same event definition. The user gets what they mean
+   * instead of a rejection — and the announcement names the change
+   * explicitly, because a silent type change would be a surprise.
    *
-   * Ein Typ, der **kein** Ereignis ist (eine Aufgabe, ein Gateway), wird
-   * weiterhin abgelehnt: dafür gibt es keine Lesart, in der der Nutzer ein
-   * Randereignis gemeint hätte.
+   * A type that is **not** an event (a task, a gateway) is still rejected:
+   * there is no reading in which the user would have meant a boundary event.
    */
   attachBoundary(host: BpmnShape, item: PaletteItem): CreationResult {
-    const attachable = asBoundaryItem(item);
+    const attachable = asBoundaryItem(item, this.text);
     if (!attachable) {
       return this.reject(
-        `${item.title} lässt sich nicht anheften — an den Rand einer Aktivität gehört ein Ereignis.`,
+        this.text.t("editor.create.notAttachable", { title: item.title }),
       );
     }
     const converted = attachable.type !== item.type;
@@ -213,39 +233,48 @@ export class ElementCreation {
       this.rules.allowed("shape.attach", { shape, target: host }) !== "attach"
     ) {
       return this.reject(
-        `An ${describe(host)} lässt sich kein Randereignis anheften.`,
+        this.text.t("editor.create.noBoundaryOn", {
+          host: describe(host, this.text),
+        }),
       );
     }
     const parent = host.parent;
     if (!parent) {
-      return this.reject("Der Wirt hängt an keinem Container.");
+      return this.reject(this.text.t("editor.create.hostWithoutContainer"));
     }
     const position = { x: host.x + host.width, y: host.y + host.height };
     const created = this.modeling.createShape(shape, position, host, {
       attach: true,
     });
     this.selection.select(created);
+    const hostName = describe(host, this.text);
     this.announcer.announce(
       converted
-        ? `${item.title} an ${describe(host)} angeheftet und dabei in ein Randereignis umgewandelt. Beschriftung mit F2.`
-        : `${attachable.title} an ${describe(host)} angeheftet. Beschriftung mit F2.`,
+        ? this.text.t("editor.create.attachedConverted", {
+            title: item.title,
+            host: hostName,
+          })
+        : this.text.t("editor.create.attached", {
+            title: attachable.title,
+            host: hostName,
+          }),
     );
     return { shape: created };
   }
 
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-019] Ein **vorhandenes** Element an eine
-   * Aktivität anheften.
+   * [ARCTOS-FULL-2026-08-31 · OP-019] Attach an **existing** element to an
+   * activity.
    *
-   * Der zweite Weg desselben Punkts: nicht „neu anlegen und anheften", sondern
-   * „das hier gehört an den Rand von dem da". Mit der Maus ist das ein Zug, mit
-   * der Tastatur der Containerwechsel (`m`). Beide landen hier.
+   * The second path of the same item: not "create new and attach", but
+   * "this one belongs on the boundary of that one". With the mouse that is a
+   * drag, with the keyboard the container change (`m`). Both land here.
    *
-   * Die Reihenfolge ist Absicht: **erst anheften, dann den Typ wechseln.**
-   * `ReplaceShapeHandler` übernimmt `host` des alten Shapes und legt das neue
-   * mit `attach: true` an; wer umgekehrt vorginge, hätte zwischendurch ein
-   * `bpmn:BoundaryEvent` ohne Wirt — genau der Zustand, den die Invariante
-   * `BOUNDARY_WITHOUT_HOST` zu Recht bemängelt.
+   * The order is intentional: **attach first, then change the type.**
+   * `ReplaceShapeHandler` takes over the `host` of the old shape and creates
+   * the new one with `attach: true`; doing it the other way round would
+   * leave, in between, a `bpmn:BoundaryEvent` without a host — exactly the
+   * state the invariant `BOUNDARY_WITHOUT_HOST` rightly complains about.
    */
   attachExisting(element: BpmnShape, host: BpmnShape): CreationResult {
     if (
@@ -253,7 +282,10 @@ export class ElementCreation {
       "attach"
     ) {
       return this.reject(
-        `${describe(element)} lässt sich nicht an ${describe(host)} anheften.`,
+        this.text.t("editor.create.cannotAttach", {
+          element: describe(element, this.text),
+          host: describe(host, this.text),
+        }),
       );
     }
     const wasType = boTypeOf(element);
@@ -270,29 +302,36 @@ export class ElementCreation {
     this.selection.select(current);
     this.announcer.announce(
       wasType === "bpmn:BoundaryEvent"
-        ? `${describe(current)} an ${describe(host)} angeheftet.`
-        : `${getTypeLabel(wasType)} an ${describe(host)} angeheftet und dabei in ein Randereignis umgewandelt. Die Kennung ${current.id} bleibt erhalten.`,
+        ? this.text.t("editor.create.existingAttached", {
+            element: describe(current, this.text),
+            host: describe(host, this.text),
+          })
+        : this.text.t("editor.create.existingAttachedConverted", {
+            type: getTypeLabel(wasType, this.text),
+            host: describe(host, this.text),
+            id: current.id,
+          }),
     );
     return { shape: current };
   }
 
-  /** Ziehen aus der Palette (Maus). */
+  /** Dragging from the palette (mouse). */
   startDrag(event: Event, item: PaletteItem): void {
     const shape = this.prepare(item);
     this.create.start(event, shape);
   }
 
   // -------------------------------------------------------------------------
-  // Wo hin?
+  // Where to?
   // -------------------------------------------------------------------------
 
   /**
-   * Der innerste Container an dieser Stelle, der das Element aufnehmen darf.
+   * The innermost container at this spot that may take the element.
    *
-   * Von innen nach außen, damit eine Lane vor ihrem Pool und ein Subprozess
-   * vor dem Prozess gewinnt. Endet bei der Wurzel — nimmt auch die es nicht,
-   * gibt es keinen Platz, und das ist eine Meldung wert statt eines stillen
-   * Fehlschlags.
+   * From the inside out, so that a lane wins over its pool and a subprocess
+   * over the process. Ends at the root — if that does not take it either,
+   * there is no room, and that is worth a message rather than a silent
+   * failure.
    */
   parentAt(position: Point, shape: BpmnShape): BpmnParent | null {
     const candidates = this.containersAt(position);
@@ -311,13 +350,12 @@ export class ElementCreation {
     return null;
   }
 
-  /** Alle Container unter dem Punkt, innerste zuerst. */
+  /** All containers under the point, innermost first. */
   private containersAt(position: Point): BpmnParent[] {
     const hits: Array<{ element: BpmnShape; area: number }> = [];
-    // [ARCTOS-FULL-2026-08-31 · OP-033] Die Kinder eines eingeklappten
-    // Subprozesses behalten ihre alte Geometrie. Sie als Container unter dem
-    // Zeigepunkt zu melden, legte ein neues Element in einen Behälter, den
-    // niemand sieht.
+    // [ARCTOS-FULL-2026-08-31 · OP-033] The children of a collapsed
+    // subprocess keep their old geometry. Reporting them as containers under
+    // the pointer placed a new element into a container nobody can see.
     for (const element of visibleElements(this.elementRegistry)) {
       const shape = element as BpmnShape;
       if (typeof shape.width !== "number" || typeof shape.height !== "number") {
@@ -338,13 +376,13 @@ export class ElementCreation {
   }
 
   /**
-   * Eine freie Stelle im sichtbaren Bereich.
+   * A free spot in the visible area.
    *
-   * Ohne Maus gibt es keinen Zeiger, aber es muss trotzdem eine
-   * *vorhersagbare* Stelle geben — ein Element, das unter einem anderen
-   * verschwindet, ist für einen Tastaturnutzer nicht wiederzufinden. Deshalb:
-   * Mitte des sichtbaren Bereichs, dann nach rechts und unten in festen
-   * Schritten, bis nichts mehr überlappt.
+   * Without a mouse there is no pointer, but there still has to be a
+   * *predictable* spot — an element that disappears beneath another cannot
+   * be found again by a keyboard user. Hence: centre of the visible area,
+   * then to the right and downwards in fixed steps until nothing overlaps
+   * any more.
    */
   freePosition(shape: BpmnShape): Point {
     const viewbox = this.canvas.viewbox();
@@ -372,9 +410,9 @@ export class ElementCreation {
       width: shape.width,
       height: shape.height,
     };
-    // [ARCTOS-FULL-2026-08-31 · OP-033] Ein unsichtbares Element belegt
-    // keinen Platz: sonst weicht die Suche nach einer freien Stelle einem
-    // Kasten aus, der gar nicht da ist.
+    // [ARCTOS-FULL-2026-08-31 · OP-033] An invisible element occupies no
+    // space: otherwise the search for a free spot would avoid a box that is
+    // not there at all.
     return visibleElements(this.elementRegistry).some((element) => {
       const other = element as BpmnShape;
       if (typeof other.width !== "number") return false;
@@ -398,31 +436,40 @@ export class ElementCreation {
 
 export default ElementCreation;
 
-/** `„Rechnung prüfen“` bzw. der Typname, wenn es keinen Namen gibt. */
-export function describe(element: BpmnElement | undefined): string {
-  if (!element) return "dem Element";
+/** `"Check invoice"`, or the type name if there is no name. */
+export function describe(
+  element: BpmnElement | undefined,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  if (!element) return text.t("editor.create.describe.fallback");
   const bo = element.businessObject as { name?: unknown; $type?: unknown };
   const name = typeof bo?.name === "string" ? bo.name : "";
   const type = getTypeLabel(
     typeof bo?.$type === "string" ? bo.$type : (element.type ?? ""),
+    text,
   );
-  return name ? `${type} „${name}“` : `${type} ${element.id}`;
+  return name
+    ? text.t("editor.create.describe.named", { type, name })
+    : `${type} ${element.id}`;
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-019] Der Paletteneintrag, so wie er am Rand
- * einer Aktivität gemeint ist.
+ * [ARCTOS-FULL-2026-08-31 · OP-019] The palette entry as it is meant on the
+ * boundary of an activity.
  *
- * `undefined` heißt „das gehört da nicht hin". Ein Ereignis wird zum
- * `bpmn:BoundaryEvent` und behält seine Ereignisdefinition — sie ist der Grund,
- * warum der Nutzer *dieses* Ereignis gewählt hat, und ein Randereignis ohne
- * Auslöser wäre ein anderes Element unter demselben Namen.
+ * `undefined` means "that does not belong there". An event becomes a
+ * `bpmn:BoundaryEvent` and keeps its event definition — it is the reason the
+ * user chose *this* event, and a boundary event without a trigger would be a
+ * different element under the same name.
  *
- * `bpmn:StartEvent` und `bpmn:EndEvent` bleiben draußen: Ein Start am Rand
- * einer Aktivität ist der Auslöser eines Ereignis-Subprozesses und entsteht
- * dort, nicht durch Anheften; ein Ende hat am Rand keine Bedeutung.
+ * `bpmn:StartEvent` and `bpmn:EndEvent` stay out: a start on the boundary of
+ * an activity is the trigger of an event subprocess and is created there,
+ * not by attaching; an end has no meaning on the boundary.
  */
-export function asBoundaryItem(item: PaletteItem): PaletteItem | undefined {
+export function asBoundaryItem(
+  item: PaletteItem,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): PaletteItem | undefined {
   if (item.type === "bpmn:BoundaryEvent") return item;
   if (
     item.type !== "bpmn:IntermediateCatchEvent" &&
@@ -433,17 +480,17 @@ export function asBoundaryItem(item: PaletteItem): PaletteItem | undefined {
   return {
     ...item,
     type: "bpmn:BoundaryEvent",
-    title: `${item.title} als Randereignis`,
+    title: text.t("editor.create.asBoundary", { title: item.title }),
   };
 }
 
-/** Der `$type` des Geschäftsobjekts, mit dem Shape-Typ als Rückfall. */
+/** The `$type` of the business object, with the shape type as fallback. */
 export function boTypeOf(element: BpmnElement): string {
   const bo = element.businessObject as { $type?: unknown } | undefined;
   return typeof bo?.$type === "string" ? bo.$type : (element.type ?? "");
 }
 
-/** Die Ereignisdefinition eines Ereignisses, falls es eine trägt. */
+/** The event definition of an event, if it carries one. */
 export function eventDefinitionOf(element: BpmnElement): string | undefined {
   const bo = element.businessObject as
     { eventDefinitions?: unknown } | undefined;
@@ -453,15 +500,19 @@ export function eventDefinitionOf(element: BpmnElement): string | undefined {
   return typeof first?.$type === "string" ? first.$type : undefined;
 }
 
-function containerSuffix(parent: BpmnParent): string {
+/** The named container for the announcement; `undefined` for the root. */
+function containerName(parent: BpmnParent, text: BpmnText): string | undefined {
   const bo = parent.businessObject as { name?: unknown; $type?: unknown };
-  if (typeof bo?.$type !== "string") return "";
+  if (typeof bo?.$type !== "string") return undefined;
   if (bo.$type === "bpmn:Process" || bo.$type === "bpmn:Collaboration") {
-    return "";
+    return undefined;
   }
   const name =
     typeof bo.name === "string" && bo.name !== "" ? bo.name : parent.id;
-  return ` in ${getTypeLabel(bo.$type)} „${name}“`;
+  return text.t("editor.create.describe.named", {
+    type: getTypeLabel(bo.$type, text),
+    name,
+  });
 }
 
 function isAllowedConnection(result: unknown): boolean {

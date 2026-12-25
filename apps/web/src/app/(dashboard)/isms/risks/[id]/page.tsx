@@ -1,5 +1,10 @@
 "use client";
 
+// [OP-420] Texts were hard-coded German (the default locale is English);
+// they come from `isms.riskScenarioPage` now.
+
+import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -18,6 +23,8 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { riskScoreLevel, type RiskScoreLevel } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /* ── Types ── */
 
@@ -62,14 +69,9 @@ interface RiskScenarioDetail {
   updated_at: string | null;
 }
 
-/* ── Label Maps (German) ── */
+/* ── Known values (labels in isms.riskScenarioPage) ── */
 
-const TREATMENT_LABELS: Record<string, string> = {
-  mitigate: "Mindern",
-  accept: "Akzeptieren",
-  transfer: "Transferieren",
-  avoid: "Vermeiden",
-};
+const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
 
 const STATUS_COLORS: Record<string, string> = {
   identified: "bg-yellow-100 text-yellow-900",
@@ -79,13 +81,7 @@ const STATUS_COLORS: Record<string, string> = {
   closed: "bg-gray-100 text-gray-600",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  identified: "Identifiziert",
-  analyzed: "Analysiert",
-  treated: "Behandelt",
-  accepted: "Akzeptiert",
-  closed: "Geschlossen",
-};
+const STATUSES = ["identified", "analyzed", "treated", "accepted", "closed"];
 
 const VULN_SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-900",
@@ -96,40 +92,44 @@ const VULN_SEVERITY_COLORS: Record<string, string> = {
 
 /* ── Helpers ── */
 
+// [OP-447] Same bands as the risk register (@grc/shared). These pages had
+// their own and rated score 4 "medium" where the register says "low".
+const LEVEL_COLORS: Record<RiskScoreLevel, string> = {
+  critical: "bg-red-600 text-white",
+  veryHigh: "bg-red-500 text-white",
+  high: "bg-orange-500 text-white",
+  medium: "bg-yellow-400 text-yellow-900",
+  low: "bg-green-400 text-green-900",
+};
+
 function riskColor(score: number): string {
-  if (score >= 20) return "bg-red-600 text-white";
-  if (score >= 15) return "bg-red-500 text-white";
-  if (score >= 9) return "bg-orange-500 text-white";
-  if (score >= 4) return "bg-yellow-400 text-yellow-900";
-  return "bg-green-400 text-green-900";
+  return LEVEL_COLORS[riskScoreLevel(score)];
 }
 
-function riskLabel(score: number): string {
-  if (score >= 20) return "Kritisch";
-  if (score >= 15) return "Sehr Hoch";
-  if (score >= 9) return "Hoch";
-  if (score >= 4) return "Mittel";
-  return "Niedrig";
-}
+const riskLevel = riskScoreLevel;
 
 /* ── Component ── */
 
 export default function IsmsRiskDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <RiskDetailInner />
     </ModuleGate>
   );
 }
 
 function RiskDetailInner() {
+  const t = useTranslations("isms.riskScenarioPage");
+  const tIsms = useTranslations("isms");
+  const label = useEnumLabel();
   const { formatDate: fmtDate } = useDateFormat();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` („nicht gefunden").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // ("not found").
   const { data = null, isPending: loading } =
     useQuery<RiskScenarioDetail | null>({
       queryKey: ["isms", "risk-scenarios", id],
@@ -151,9 +151,7 @@ function RiskDetailInner() {
 
   if (!data) {
     return (
-      <p className="text-center text-gray-500 py-12">
-        Risikoszenario nicht gefunden.
-      </p>
+      <p className="text-center text-gray-500 py-12">{t("detail.notFound")}</p>
     );
   }
 
@@ -170,6 +168,7 @@ function RiskDetailInner() {
             variant="ghost"
             size="sm"
             onClick={() => router.push("/isms/risks")}
+            aria-label={t("detail.back")}
           >
             <ArrowLeft size={16} />
           </Button>
@@ -183,21 +182,24 @@ function RiskDetailInner() {
               <h1 className="text-2xl font-bold text-gray-900">
                 {data.title ||
                   data.description?.slice(0, 60) ||
-                  "Risikoszenario"}
+                  t("detail.fallbackTitle")}
               </h1>
             </div>
             <div className="flex items-center gap-2 mt-1">
               <Badge
                 className={STATUS_COLORS[data.status ?? ""] ?? "bg-gray-100"}
               >
-                {STATUS_LABELS[data.status ?? ""] ?? data.status ?? "—"}
+                {data.status && STATUSES.includes(data.status)
+                  ? t(`status.${data.status}`)
+                  : (data.status ?? "—")}
               </Badge>
               {data.synced_to_erm && (
                 <Badge
                   variant="outline"
                   className="text-blue-600 border-blue-200"
                 >
-                  <ArrowRight size={10} className="mr-1" /> ERM-Register
+                  <ArrowRight size={10} className="mr-1" />{" "}
+                  {t("detail.ermRegister")}
                 </Badge>
               )}
             </div>
@@ -205,11 +207,11 @@ function RiskDetailInner() {
         </div>
       </div>
 
-      {/* Beschreibung */}
+      {/* Description */}
       {data.description && (
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-2">
-            Beschreibung
+            {t("description")}
           </h2>
           <p className="text-sm text-gray-800 whitespace-pre-wrap">
             {data.description}
@@ -222,32 +224,36 @@ function RiskDetailInner() {
         {/* Inherent Risk */}
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-4 flex items-center gap-2">
-            <AlertTriangle size={14} /> Inhärentes Risiko
+            <AlertTriangle size={14} /> {t("detail.inherentRisk")}
           </h2>
           <div className="flex items-center justify-center mb-4">
             <div
               className={`rounded-lg px-6 py-4 text-center ${riskColor(score)}`}
             >
               <div className="text-3xl font-bold">{score}</div>
-              <div className="text-sm font-medium">{riskLabel(score)}</div>
+              <div className="text-sm font-medium">
+                {t(`level.${riskLevel(score)}`)}
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center">
               <div className="text-xs text-gray-500 mb-1">
-                Eintrittswahrscheinlichkeit
+                {t("detail.likelihood")}
               </div>
               <div className="text-2xl font-bold text-gray-900">
                 {data.likelihood}
               </div>
-              <div className="text-xs text-gray-500">von 5</div>
+              <div className="text-xs text-gray-500">{t("detail.ofFive")}</div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500 mb-1">Auswirkung</div>
+              <div className="text-xs text-gray-500 mb-1">
+                {t("detail.impact")}
+              </div>
               <div className="text-2xl font-bold text-gray-900">
                 {data.impact}
               </div>
-              <div className="text-xs text-gray-500">von 5</div>
+              <div className="text-xs text-gray-500">{t("detail.ofFive")}</div>
             </div>
           </div>
         </div>
@@ -255,37 +261,43 @@ function RiskDetailInner() {
         {/* Residual Risk */}
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-4 flex items-center gap-2">
-            <Shield size={14} /> Restrisiko
+            <Shield size={14} /> {t("detail.residualRisk")}
           </h2>
           <div className="flex items-center justify-center mb-4">
             <div
               className={`rounded-lg px-6 py-4 text-center ${riskColor(residual)}`}
             >
               <div className="text-3xl font-bold">{residual}</div>
-              <div className="text-sm font-medium">{riskLabel(residual)}</div>
+              <div className="text-sm font-medium">
+                {t(`level.${riskLevel(residual)}`)}
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center">
               <div className="text-xs text-gray-500 mb-1">
-                Eintrittswahrscheinlichkeit
+                {t("detail.likelihood")}
               </div>
               <div className="text-2xl font-bold text-gray-900">
                 {data.residual_likelihood}
               </div>
-              <div className="text-xs text-gray-500">von 5</div>
+              <div className="text-xs text-gray-500">{t("detail.ofFive")}</div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500 mb-1">Auswirkung</div>
+              <div className="text-xs text-gray-500 mb-1">
+                {t("detail.impact")}
+              </div>
               <div className="text-2xl font-bold text-gray-900">
                 {data.residual_impact}
               </div>
-              <div className="text-xs text-gray-500">von 5</div>
+              <div className="text-xs text-gray-500">{t("detail.ofFive")}</div>
             </div>
           </div>
           {score > 0 && (
             <div className="mt-3 text-center">
-              <span className="text-xs text-gray-500">Risikoreduktion: </span>
+              <span className="text-xs text-gray-500">
+                {t("detail.reduction")}{" "}
+              </span>
               <span className="text-sm font-semibold text-green-600">
                 {score > 0 ? Math.round(((score - residual) / score) * 100) : 0}
                 %
@@ -300,7 +312,7 @@ function RiskDetailInner() {
         {/* Threat */}
         <div className="rounded-lg border border-gray-200 bg-white p-5">
           <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-            <Target size={12} /> Bedrohung
+            <Target size={12} /> {t("threat")}
           </h3>
           {data.threat_title ? (
             <div>
@@ -309,19 +321,21 @@ function RiskDetailInner() {
               </p>
               {data.threat_category && (
                 <Badge variant="outline" className="text-[10px] mt-2">
-                  {data.threat_category}
+                  {enumLabel(tIsms, "threatCategories", data.threat_category)}
                 </Badge>
               )}
             </div>
           ) : (
-            <p className="text-sm text-gray-400 italic">Nicht zugeordnet</p>
+            <p className="text-sm text-gray-400 italic">
+              {t("detail.notAssigned")}
+            </p>
           )}
         </div>
 
         {/* Vulnerability */}
         <div className="rounded-lg border border-gray-200 bg-white p-5">
           <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-            <Bug size={12} /> Schwachstelle
+            <Bug size={12} /> {t("vulnerability")}
           </h3>
           {data.vulnerability_title ? (
             <div>
@@ -333,19 +347,21 @@ function RiskDetailInner() {
                   variant="outline"
                   className={`text-[10px] mt-2 ${VULN_SEVERITY_COLORS[data.vulnerability_severity] ?? ""}`}
                 >
-                  {data.vulnerability_severity}
+                  {label("severity", data.vulnerability_severity)}
                 </Badge>
               )}
             </div>
           ) : (
-            <p className="text-sm text-gray-400 italic">Nicht zugeordnet</p>
+            <p className="text-sm text-gray-400 italic">
+              {t("detail.notAssigned")}
+            </p>
           )}
         </div>
 
         {/* Asset */}
         <div className="rounded-lg border border-gray-200 bg-white p-5">
           <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-            <Server size={12} /> Asset
+            <Server size={12} /> {t("asset")}
           </h3>
           {data.asset_name ? (
             <div>
@@ -354,37 +370,43 @@ function RiskDetailInner() {
               </p>
               {data.asset_tier && (
                 <Badge variant="outline" className="text-[10px] mt-2">
-                  Tier {data.asset_tier}
+                  {t("detail.tier", { tier: data.asset_tier })}
                 </Badge>
               )}
             </div>
           ) : (
-            <p className="text-sm text-gray-400 italic">Nicht zugeordnet</p>
+            <p className="text-sm text-gray-400 italic">
+              {t("detail.notAssigned")}
+            </p>
           )}
         </div>
       </div>
 
-      {/* Behandlungsstrategie */}
+      {/* Treatment */}
       <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-4 flex items-center gap-2">
-          <Activity size={14} /> Behandlungsstrategie
+          <Activity size={14} /> {t("detail.treatmentStrategy")}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <FieldRow
-            label="Strategie"
+            label={t("detail.strategy")}
             value={
-              TREATMENT_LABELS[data.treatment_strategy ?? ""] ??
-              data.treatment_strategy ??
-              "—"
+              data.treatment_strategy &&
+              TREATMENTS.includes(data.treatment_strategy)
+                ? t(`treatment.${data.treatment_strategy}`)
+                : (data.treatment_strategy ?? "—")
             }
           />
-          <FieldRow label="Verantwortlich" value={data.owner_name ?? "—"} />
-          <FieldRow label="Review-Datum" value={fmtDate(data.review_date)} />
+          <FieldRow label={t("detail.owner")} value={data.owner_name ?? "—"} />
           <FieldRow
-            label="Verknüpfte Controls"
+            label={t("detail.reviewDate")}
+            value={fmtDate(data.review_date)}
+          />
+          <FieldRow
+            label={t("detail.linkedControls")}
             value={
               data.control_ids?.length
-                ? `${data.control_ids.length} Controls`
+                ? t("detail.controlCount", { count: data.control_ids.length })
                 : "—"
             }
           />
@@ -392,7 +414,7 @@ function RiskDetailInner() {
         {data.treatment_description && (
           <div className="mt-4">
             <dt className="text-xs font-medium text-gray-500 mb-1">
-              Maßnahmenbeschreibung
+              {t("detail.treatmentDescription")}
             </dt>
             <dd className="text-sm text-gray-800 whitespace-pre-wrap">
               {data.treatment_description}
@@ -401,20 +423,26 @@ function RiskDetailInner() {
         )}
       </div>
 
-      {/* Metadaten */}
+      {/* Metadata */}
       <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-4">
-          Metadaten
+          {t("detail.metadata")}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <FieldRow label="Erstellt am" value={fmtDate(data.created_at)} />
-          <FieldRow label="Aktualisiert am" value={fmtDate(data.updated_at)} />
           <FieldRow
-            label="ERM-Sync"
-            value={data.synced_to_erm ? "Ja" : "Nein"}
+            label={t("detail.createdAt")}
+            value={fmtDate(data.created_at)}
           />
           <FieldRow
-            label="Tags"
+            label={t("detail.updatedAt")}
+            value={fmtDate(data.updated_at)}
+          />
+          <FieldRow
+            label={t("detail.ermSync")}
+            value={data.synced_to_erm ? t("detail.yes") : t("detail.no")}
+          />
+          <FieldRow
+            label={t("detail.tags")}
             value={data.tags?.length ? data.tags.join(", ") : "—"}
           />
         </div>
@@ -425,12 +453,9 @@ function RiskDetailInner() {
         <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
           <div className="flex items-center gap-2 text-sm font-medium text-blue-700">
             <ArrowRight size={14} />
-            Im ERM-Risikoregister synchronisiert
+            {t("detail.syncedTitle")}
           </div>
-          <p className="text-sm text-blue-600 mt-1">
-            Dieses IS-Risikoszenario ist mit dem unternehmensweiten
-            Risikoregister verknüpft.
-          </p>
+          <p className="text-sm text-blue-600 mt-1">{t("detail.syncedText")}</p>
         </div>
       )}
     </div>

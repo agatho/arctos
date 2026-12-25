@@ -103,25 +103,25 @@ arctos/
 
 ### Extended Platform (Sprints 10–86)
 
-| Sprint Range | Features                                                                                | Status                  |
-| ------------ | --------------------------------------------------------------------------------------- | ----------------------- |
-| 10–15        | Module System, Assets, Work Items                                                       | ✅ Done                 |
-| 16–19        | Incident Playbooks, Compliance Calendar, Custom Dashboards, Bulk Import/Export          | ⚠️ Bulk-Import fehlt    |
-| 20–23        | SSO/SCIM, Multi-Language CMS, Where-Used Tracking, Risk Appetite Framework              | ✅ Done                 |
-| 24–27        | NIS2 Tracker, FAIR Quantification, ISMS Intelligence, Compliance Culture                | ✅ Done                 |
-| 28–30        | Workflow Automation, Knowledge Graph, Report Engine                                     | ✅ Done                 |
-| 31–33        | Regulatory Simulator, Risk Propagation, Audit Analytics                                 | ✅ Done                 |
-| 34–37        | ABAC, GRC Agents (MCP), EAM Foundation + Advanced                                       | ⚠️ MCP-Agents fehlen    |
-| 38–42        | Platform/ERM/ICS/BCMS/DPMS Advanced modules                                             | ✅ Done                 |
-| 43–47        | Audit/TPRM/ESG/Whistleblowing/BPM Advanced                                              | ✅ Done                 |
-| 48–53        | EAM Dashboards, Visualizations, Data Architecture, AI, Catalog, Governance              | ✅ Done                 |
-| 54–56        | ERM Evaluation UX, GRC UX Enhancements, BPM Derived Views                               | ✅ Done                 |
-| 57–61        | API Platform, Plugin Architecture, Onboarding, Mobile, SaaS Metering                    | ✅ Done                 |
-| 62–66        | Evidence Connectors, Cloud/Identity/DevOps Connectors, Cross-Framework Mapping          | ⚠️ kein Provider-Client |
-| 67–71        | GRC Copilot, AI Evidence Review, Regulatory Change, Control Testing, Predictive Risk    | ⚠️ 3 von 5 fehlen       |
-| 72–76        | DORA, EU AI Act, Tax CMS, Horizon Scanner, Cert Wizard                                  | ✅ Done                 |
-| 77–81        | BI Report Builder, Benchmarking, Risk Quantification, Data Sovereignty, Role Dashboards | ✅ Done                 |
-| 82–86        | Marketplace, Stakeholder Portals, GRC Academy, Simulation Engine, Community Edition     | ⚠️ Simulation fehlt     |
+| Sprint Range | Features                                                                                | Status                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10–15        | Module System, Assets, Work Items                                                       | ✅ Done                                                                                                                                                     |
+| 16–19        | Incident Playbooks, Compliance Calendar, Custom Dashboards, Bulk Import/Export          | ✅ Done (Vorlagenpakete seit OP-404)                                                                                                                        |
+| 20–23        | SSO/SCIM, Multi-Language CMS, Where-Used Tracking, Risk Appetite Framework              | ✅ Done                                                                                                                                                     |
+| 24–27        | NIS2 Tracker, FAIR Quantification, ISMS Intelligence, Compliance Culture                | ✅ Done                                                                                                                                                     |
+| 28–30        | Workflow Automation, Knowledge Graph, Report Engine                                     | ✅ Done                                                                                                                                                     |
+| 31–33        | Regulatory Simulator, Risk Propagation, Audit Analytics                                 | ✅ Done                                                                                                                                                     |
+| 34–37        | ABAC, GRC Agents (MCP), EAM Foundation + Advanced                                       | ⚠️ MCP-Agents fehlen                                                                                                                                        |
+| 38–42        | Platform/ERM/ICS/BCMS/DPMS Advanced modules                                             | ✅ Done                                                                                                                                                     |
+| 43–47        | Audit/TPRM/ESG/Whistleblowing/BPM Advanced                                              | ✅ Done                                                                                                                                                     |
+| 48–53        | EAM Dashboards, Visualizations, Data Architecture, AI, Catalog, Governance              | ✅ Done                                                                                                                                                     |
+| 54–56        | ERM Evaluation UX, GRC UX Enhancements, BPM Derived Views                               | ✅ Done                                                                                                                                                     |
+| 57–61        | API Platform, Plugin Architecture, Onboarding, Mobile, SaaS Metering                    | ✅ Done                                                                                                                                                     |
+| 62–66        | Evidence Connectors, Cloud/Identity/DevOps Connectors, Cross-Framework Mapping          | ⚠️ kein Provider-Client (nur Erreichbarkeitsprüfung, OP-417)                                                                                                |
+| 67–71        | GRC Copilot, AI Evidence Review, Regulatory Change, Control Testing, Predictive Risk    | ⚠️ eingeschränkt: Control Testing fehlt; Evidence Review regelbasiert ohne KI (OP-416); Predictive Risk nur KRI-Trend und Eskalation daraus (OP-409/OP-415) |
+| 72–76        | DORA, EU AI Act, Tax CMS, Horizon Scanner, Cert Wizard                                  | ✅ Done                                                                                                                                                     |
+| 77–81        | BI Report Builder, Benchmarking, Risk Quantification, Data Sovereignty, Role Dashboards | ✅ Done                                                                                                                                                     |
+| 82–86        | Marketplace, Stakeholder Portals, GRC Academy, Simulation Engine, Community Edition     | ⚠️ Simulation nur Monte Carlo (OP-405)                                                                                                                      |
 
 > **[Welle 5b · OP-104, 2026-09-05]** Fünf Zeilen dieser Tabelle standen bis
 > heute auf „✅ Done", obwohl der Code die jeweilige Fähigkeit ausdrücklich als
@@ -201,13 +201,13 @@ Config: `apps/web/src/components/layout/nav-config.ts`
 | 12  | EU NIS2 (2022/2555)                     | Control   | 50      | isms, bcms, erm  |
 | 13  | EU AI Act (2024/1689)                   | Control   | 63      | isms             |
 | 14  | EU DORA (2022/2554)                     | Control   | 53      | isms, bcms, tprm |
-| 15  | BSI IT-Grundschutz Bausteine            | Control   | 160     | isms, ics        |
+| 15  | BSI IT-Grundschutz Bausteine            | Control   | 154     | isms, ics        |
 | 16  | ISO 27001:2022 Annex A                  | Control   | 97      | isms             |
 | 17  | MITRE ATT&CK Enterprise v15.1           | Risk      | 266     | isms             |
 | 18  | TISAX (VDA ISA 6.0)                     | Control   | 110     | isms, tprm       |
 | 19  | COSO ERM 2017                           | Control   | 25      | erm, ics         |
 | 20  | COBIT 2019                              | Control   | 45      | ics, audit       |
-| 21  | IDW PS 980/981/982/986                  | Control   | 30      | ics, audit       |
+| 21  | IDW PS 980–983, PH 1/2016               | Control   | 31      | ics, audit       |
 | 22  | IIA Standards 2024                      | Reference | 34      | audit            |
 | 23  | ISAE 3402 / SOC 2                       | Control   | 51      | audit, tprm      |
 | 24  | TOMs (Art. 32 GDPR)                     | Control   | 56      | dpms, isms       |

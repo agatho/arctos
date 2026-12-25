@@ -21,10 +21,10 @@ export const updateDeviceSchema = z.object({
 
 // Push Notification
 export const sendPushNotificationSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.string().guid(),
   title: z.string().min(1).max(255),
   body: z.string().max(2000).optional(),
-  data: z.record(z.unknown()).default({}),
+  data: z.record(z.string(), z.unknown()).default({}),
   category: z
     .enum(["general", "task", "approval", "alert", "incident", "finding"])
     .default("general"),
@@ -32,10 +32,10 @@ export const sendPushNotificationSchema = z.object({
 });
 
 export const bulkSendPushSchema = z.object({
-  userIds: z.array(z.string().uuid()).min(1).max(100),
+  userIds: z.array(z.string().guid()).min(1).max(100),
   title: z.string().min(1).max(255),
   body: z.string().max(2000).optional(),
-  data: z.record(z.unknown()).default({}),
+  data: z.record(z.string(), z.unknown()).default({}),
   category: z
     .enum(["general", "task", "approval", "alert", "incident", "finding"])
     .default("general"),
@@ -44,15 +44,15 @@ export const bulkSendPushSchema = z.object({
 
 // Offline Sync
 export const syncRequestSchema = z.object({
-  deviceId: z.string().uuid(),
+  deviceId: z.string().guid(),
   entityType: z.string().min(1).max(50),
   lastSyncVersion: z.number().int().min(0).default(0),
   pendingChanges: z
     .array(
       z.object({
         action: z.enum(["create", "update", "delete"]),
-        entityId: z.string().uuid().optional(),
-        data: z.record(z.unknown()),
+        entityId: z.string().guid().optional(),
+        data: z.record(z.string(), z.unknown()),
         timestamp: z.string().datetime(),
       }),
     )
@@ -62,7 +62,7 @@ export const syncRequestSchema = z.object({
 
 // Mobile Session
 export const createMobileSessionSchema = z.object({
-  deviceId: z.string().uuid(),
+  deviceId: z.string().guid(),
   biometricToken: z.string().max(500).optional(),
 });
 
@@ -70,7 +70,7 @@ export const createMobileSessionSchema = z.object({
 export const assetScanSchema = z.object({
   scanType: z.enum(["qr", "barcode"]),
   scanData: z.string().min(1).max(1000),
-  deviceId: z.string().uuid(),
+  deviceId: z.string().guid(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
 });

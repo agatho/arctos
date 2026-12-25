@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import {
   Loader2,
@@ -54,10 +55,10 @@ export default function NIS2ReportingPage() {
 function NIS2ReportingInner() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("nis2");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Liste und Kennzahlen kommen aus
-  // derselben Antwort.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The list and the metrics come from the
+  // same response.
   const {
     data,
     isPending: loading,
@@ -259,21 +260,16 @@ function NIS2ReportingInner() {
 }
 
 function ReportTypeBadge({ type }: { type: string }) {
+  const tReporting = useTranslations("nis2.reporting");
   const colors: Record<string, string> = {
     early_warning: "bg-red-100 text-red-900 border-red-200",
     full_notification: "bg-yellow-100 text-yellow-900 border-yellow-200",
     intermediate_report: "bg-blue-100 text-blue-900 border-blue-200",
     final_report: "bg-green-100 text-green-900 border-green-200",
   };
-  const labels: Record<string, string> = {
-    early_warning: "Fruehwarnung",
-    full_notification: "Vollmeldung",
-    intermediate_report: "Zwischenbericht",
-    final_report: "Abschlussbericht",
-  };
   return (
     <Badge variant="outline" className={`text-[10px] ${colors[type] ?? ""}`}>
-      {labels[type] ?? type}
+      {enumLabel(tReporting, "types", type)}
     </Badge>
   );
 }
@@ -285,13 +281,14 @@ function ReportStatusBadge({
   status: string;
   isOverdue: boolean;
 }) {
+  const tReporting = useTranslations("nis2.reporting");
   if (isOverdue) {
     return (
       <Badge
         variant="outline"
         className="text-[10px] bg-red-50 text-red-700 border-red-200"
       >
-        Ueberfaellig
+        {tReporting("overdue")}
       </Badge>
     );
   }
@@ -303,7 +300,7 @@ function ReportStatusBadge({
   };
   return (
     <Badge variant="outline" className={`text-[10px] ${colors[status] ?? ""}`}>
-      {status}
+      {enumLabel(tReporting, "statuses", status)}
     </Badge>
   );
 }

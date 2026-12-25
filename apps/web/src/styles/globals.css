@@ -95,6 +95,38 @@
   --font-mono: var(--font-geist-mono, ui-monospace), SFMono-Regular, monospace;
 }
 
+/* [OP-526] Semantic colour tokens of the shadcn/ui vocabulary.
+   `text-muted-foreground`, `bg-muted`, `bg-primary`, `bg-destructive`,
+   `border-border` and the rest are used in about 300 components, but no
+   token behind them was ever defined: Tailwind emitted the utilities with
+   an undefined variable, so muted text rendered as body text, and bars,
+   tracks and badges painted with these tokens were invisible (the tornado
+   chart of the sensitivity analysis drew nothing). They are mapped onto
+   the existing palette; `inline` makes each utility read the palette
+   variable directly, so the dark and high-contrast themes, which redefine
+   the gray scale and the surface, carry over without their own copies. */
+@theme inline {
+  --color-background: var(--color-gray-50);
+  --color-foreground: var(--color-gray-900);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-gray-900);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-gray-900);
+  --color-primary: var(--color-gray-900);
+  --color-primary-foreground: var(--color-gray-50);
+  --color-secondary: var(--color-gray-100);
+  --color-secondary-foreground: var(--color-gray-900);
+  --color-muted: var(--color-gray-100);
+  --color-muted-foreground: var(--color-gray-500);
+  --color-accent: var(--color-gray-100);
+  --color-accent-foreground: var(--color-gray-900);
+  --color-destructive: var(--color-red-600);
+  --color-destructive-foreground: var(--color-gray-50);
+  --color-border: var(--color-gray-200);
+  --color-input: var(--color-gray-200);
+  --color-ring: var(--color-gray-400);
+}
+
 /* ── Obsidian (Dark) Theme ── */
 .dark {
   --color-gray-50: oklch(0.178 0.006 260);

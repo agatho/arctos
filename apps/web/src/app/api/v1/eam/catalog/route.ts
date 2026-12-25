@@ -13,53 +13,52 @@ import { pgArray } from "../../_lib/pg-array";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-179 (und der `page`-Fall von
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-179 (and the `page` case of
 // OP-176)]
 //
-// Der Katalog konnte nicht geblaettert werden. `offset` wurde berechnet und
-// nie angewandt: die drei Teilabfragen holten je `LIMIT pageSize` OHNE
-// `OFFSET`, die Antwort schnitt `items.slice(0, pageSize)` und gab `page`
-// zurueck. Jede Seite war die erste.
+// The catalogue could not be paged. `offset` was computed and never
+// applied: the three sub-queries each fetched `LIMIT pageSize` WITHOUT
+// `OFFSET`, the response cut `items.slice(0, pageSize)` and returned
+// `page`. Every page was the first one.
 //
-// Die tote Rechnung zu entfernen haette den Befund verdeckt, sie einzusetzen
-// haette ihn verschoben: `offset` auf drei getrennte Teilabfragen anzuwenden
-// blaettert DREI Listen unabhaengig voneinander, nicht die eine Liste, die
-// der Aufrufer sieht. Dazu kamen die beiden Folgefehler, die im Register
-// ausdruecklich mitzuklaeren waren:
-//   * `total` war `items.length`, also die Groesse der bereits
-//     abgeschnittenen Menge — die Seitenzahl der Oberflaeche war damit
-//     immer 1;
-//   * die Facetten wurden ueber genau dieselbe abgeschnittene Menge
-//     gezaehlt: die Zaehlstaende neben den Filtern beschrieben die
-//     angezeigte Seite und nicht den Bestand.
+// Removing the dead calculation would have hidden the finding, plugging it
+// in would have moved it: applying `offset` to three separate sub-queries
+// pages THREE lists independently of one another, not the one list the
+// caller sees. On top of that came the two follow-on defects that the
+// register explicitly required to be cleared up as well:
+//   * `total` was `items.length`, i.e. the size of the already truncated
+//     set — so the page count in the UI was always 1;
+//   * the facets were counted over exactly the same truncated set: the
+//     counts next to the filters described the displayed page and not the
+//     full inventory.
 //
-// Deshalb entsteht die Liste jetzt in ZWEI Schritten:
-//   1. ein Verzeichnis (`catalog`) als `UNION ALL` ueber die drei Quellen —
-//      nur Kennung, Quellenrang, Objekttyp, Status, Typ und Name. Darauf
-//      laufen `ORDER BY … LIMIT … OFFSET` (die Seite), `count(*)` (`total`)
-//      und die Facetten. Alle drei sehen dieselbe, vollstaendige Menge.
-//   2. die Volldatensaetze zu den Kennungen DIESER Seite, je Quelle mit der
-//      bisherigen Spaltenauswahl — die Form der Eintraege bleibt damit
-//      unveraendert.
+// That is why the list is now built in TWO steps:
+//   1. an index (`catalog`) as a `UNION ALL` over the three sources —
+//      only identifier, source rank, object type, status, type and name.
+//      `ORDER BY … LIMIT … OFFSET` (the page), `count(*)` (`total`) and the
+//      facets run on it. All three see the same, complete set.
+//   2. the full records for the identifiers of THIS page, per source with
+//      the previous column selection — so the shape of the entries stays
+//      unchanged.
 //
-// Neu ist eine feste Reihenfolge (`source_rank, name, id`). Ohne sie ist
-// Blaettern nicht definiert; `source_rank` haelt die bisherige Gruppierung
-// (Architekturelemente, dann Faehigkeiten, dann Datenobjekte).
+// New is a fixed order (`source_rank, name, id`). Without it, paging is
+// not defined; `source_rank` keeps the previous grouping (architecture
+// elements, then capabilities, then data objects).
 //
-// Unveraendert uebernommen — und ausdruecklich NICHT stillschweigend
-// mitrepariert, weil es ein anderer Befund ist: `search` wirkt weiterhin nur
-// auf `architecture_element` und `eam_data_object`, `keyword` nur auf
-// `architecture_element` (obwohl `business_capability.keywords` existiert und
-// einen GIN-Index hat). Siehe docs/UMSETZUNG-WELLE-4B-4.md §7.
+// Carried over unchanged — and explicitly NOT silently repaired along the
+// way, because it is a different finding: `search` still only applies to
+// `architecture_element` and `eam_data_object`, `keyword` only to
+// `architecture_element` (although `business_capability.keywords` exists
+// and has a GIN index). See docs/UMSETZUNG-WELLE-4B-4.md §7.
 
-/** Zeilenform des Verzeichnisses — benannt aus der SELECT-Liste unten. */
+/** Row shape of the index — named from the SELECT list below. */
 type CatalogIndexRow = {
   id: string;
   source_rank: number;
   object_type: string;
 };
 
-/** Zeilenform der Facetten-/Zaehlabfrage. */
+/** Row shape of the facet/count query. */
 type FacetRow = {
   field: string;
   value: string | null;
@@ -74,7 +73,7 @@ const IT_COMPONENT_TYPES = [
   "infrastructure_service",
 ];
 
-/** Ganzzahl aus einem Abfrageparameter, mit Untergrenze und Vorgabe. */
+/** Integer from a query parameter, with lower bound and default. */
 function positiveInt(raw: string | null, fallback: number, max?: number) {
   const parsed = Number.parseInt(raw ?? "", 10);
   const value = Number.isFinite(parsed) && parsed >= 1 ? parsed : fallback;
@@ -83,7 +82,14 @@ function positiveInt(raw: string | null, fallback: number, max?: number) {
 
 // GET /api/v1/eam/catalog — Unified catalog with faceted filters
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -93,16 +99,16 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const search = url.searchParams.get("search");
   const objectTypes = url.searchParams.getAll("objectType");
   const keywords = url.searchParams.getAll("keyword");
-  // Vorher `parseInt(…)` ohne Pruefung: `?page=abc` ergab `NaN`, was ohne
-  // `OFFSET` folgenlos blieb. Mit `OFFSET` waere daraus ein Datenbankfehler
-  // geworden — die Untergrenze gehoert zur Reparatur.
+  // Previously `parseInt(…)` without a check: `?page=abc` gave `NaN`, which
+  // had no effect without `OFFSET`. With `OFFSET` it would have become a
+  // database error — the lower bound is part of the repair.
   const page = positiveInt(url.searchParams.get("page"), 1);
   const pageSize = positiveInt(url.searchParams.get("pageSize"), 50, 200);
   const offset = (page - 1) * pageSize;
 
   const searchPattern = search ? `%${search}%` : null;
 
-  // ── Schritt 1: das Verzeichnis ────────────────────────────────────────
+  // ── Step 1: the index ─────────────────────────────────────────────────
   const catalogCte = sql`
     WITH catalog AS (
       SELECT
@@ -118,6 +124,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         ae.name AS name
       FROM architecture_element ae
       WHERE ae.org_id = ${ctx.orgId}
+        -- [OP-393] A capability is listed once, as its business_capability
+        -- row below; its element was listed a second time here.
+        AND NOT EXISTS (
+          SELECT 1 FROM business_capability bc0 WHERE bc0.element_id = ae.id
+        )
         ${searchPattern ? sql`AND ae.name ILIKE ${searchPattern}` : sql``}
         ${keywords.length > 0 ? sql`AND ae.keywords @> ${pgArray(keywords, "text[]")}` : sql``}
       UNION ALL
@@ -127,9 +138,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         'business_capability',
         NULL::text,
         NULL::text,
-        (SELECT ae2.name FROM architecture_element ae2 WHERE ae2.id = bc.element_id)
+        ae2.name
       FROM business_capability bc
+      LEFT JOIN architecture_element ae2 ON ae2.id = bc.element_id
       WHERE bc.org_id = ${ctx.orgId}
+        -- [OP-393] Search and keywords did not apply to capabilities: every
+        -- capability matched every search.
+        ${searchPattern ? sql`AND ae2.name ILIKE ${searchPattern}` : sql``}
+        ${keywords.length > 0 ? sql`AND bc.keywords @> ${pgArray(keywords, "text[]")}` : sql``}
       UNION ALL
       SELECT
         d.id,
@@ -141,6 +157,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       FROM eam_data_object d
       WHERE d.org_id = ${ctx.orgId}
         ${searchPattern ? sql`AND d.name ILIKE ${searchPattern}` : sql``}
+        -- [OP-393] Data objects carry no keywords, so a keyword filter
+        -- matches none of them (it matched all of them).
+        ${keywords.length > 0 ? sql`AND false` : sql``}
     ),
     filtered AS (
       SELECT * FROM catalog
@@ -174,12 +193,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         WHERE type IS NOT NULL AND type <> '' GROUP BY type
     `),
   ]);
-  // Die Zeilenform ist aus der SELECT-Liste benannt (die Regel aus
-  // Welle 4b-3 §4): eine nachlesbare Zusicherung, keine Ableitung.
+  // The row shape is named from the SELECT list (the rule from
+  // Wave 4b-3 §4): a verifiable assertion, not an inference.
   const indexRows = indexResult as unknown as CatalogIndexRow[];
   const facetRows = facetResult as unknown as FacetRow[];
 
-  // ── Schritt 2: die Volldatensaetze dieser Seite ───────────────────────
+  // ── Step 2: the full records of this page ─────────────────────────────
   const idsOfRank = (rank: number) =>
     indexRows.filter((r) => r.source_rank === rank).map((r) => r.id);
   const aeIds = idsOfRank(0);
@@ -235,11 +254,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
           ),
   ]);
 
-  // architecture_type kennt keinen eigenen „it_component"-Wert; nur
-  // „application" bildet 1:1 ab, die Infrastrukturvarianten fallen
-  // zusammen. Dieselbe Zuordnung steht als CASE im Verzeichnis oben —
-  // sie MUSS mit dieser hier uebereinstimmen, sonst filtert das
-  // Verzeichnis nach einem anderen Objekttyp als die Antwort ausweist.
+  // architecture_type has no "it_component" value of its own; only
+  // "application" maps 1:1, the infrastructure variants are merged. The
+  // same mapping is the CASE in the index above — it MUST match this
+  // one, otherwise the index filters by a different object type than the
+  // response reports.
   const objectTypeOf = (type: string) =>
     type === "application"
       ? "application"
@@ -258,21 +277,21 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     byId.set(dobj.id, { ...dobj, objectType: "data_object" });
   }
 
-  // Die Reihenfolge der Antwort ist die des Verzeichnisses, nicht die der
-  // drei Nachladeabfragen.
+  // The order of the response is that of the index, not that of the three
+  // follow-up load queries.
   const items = indexRows
     .map((r) => byId.get(r.id))
     .filter((item): item is Record<string, unknown> => item !== undefined);
 
-  // ── Facetten und Gesamtzahl, beide ueber den vollen Bestand ───────────
+  // ── Facets and total, both over the full inventory ────────────────────
   const total = Number(facetRows.find((r) => r.field === "_total")?.count ?? 0);
   const facets = ["objectType", "status", "type"].map((field) => ({
     field,
     values: facetRows
       .filter((r) => r.field === field && r.value)
       .map((r) => ({ value: String(r.value), count: Number(r.count) }))
-      // Bei Gleichstand entscheidet der Wert, damit die Reihenfolge
-      // zwischen zwei Aufrufen dieselbe ist.
+      // On a tie the value decides, so that the order is the same
+      // between two calls.
       .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
   }));
 

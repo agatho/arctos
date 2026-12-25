@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   ArrowLeft,
   Loader2,
@@ -11,7 +12,6 @@ import {
   Calendar,
   Activity,
   FileCheck,
-  Upload,
 } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -21,8 +21,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CreateRemediationButton } from "@/components/programme/create-remediation-button";
-import type { Finding, Evidence, FindingStatus } from "@grc/shared";
+import { FindingStatusActions } from "@/components/control/finding-status-actions";
+import type { Finding, FindingStatus } from "@grc/shared";
+import { EntityEvidencePanel } from "@/components/control/evidence/entity-evidence-panel";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,7 +40,8 @@ interface StatusHistoryEntry {
   id: string;
   fromStatus: FindingStatus;
   toStatus: FindingStatus;
-  changedBy: string;
+  // [OP-472] Null when the change was made by a job, not a person.
+  changedBy: string | null;
   changedAt: string;
   comment?: string;
 }
@@ -73,6 +77,7 @@ function statusBadgeClass(status: FindingStatus): string {
 export default function FindingDetailPage() {
   return (
     <ModuleGate moduleKey="ics">
+      <ModuleTabNav />
       <FindingDetailInner />
     </ModuleGate>
   );
@@ -80,34 +85,32 @@ export default function FindingDetailPage() {
 
 function FindingDetailInner() {
   const t = useTranslations("findings");
+  const tAuditLabels = useTranslations("auditLabels");
   const params = useParams();
   const router = useRouter();
   const findingId = params.id as string;
   const { formatDate } = useDateFormat();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Anfragen wurden immer
-  // gemeinsam gestellt, daher eine Abfrage mit einem Objekt als Ergebnis.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four requests were always made
+  // together, hence one query with one object as its result.
   const { data, isPending: loading } = useQuery<{
     finding: FindingDetail | null;
     statusHistory: StatusHistoryEntry[];
-    evidence: Evidence[];
     auditLog: AuditLogEntry[];
   }>({
     queryKey: ["findings", "detail", findingId],
     queryFn: async () => {
-      const [findingRes, historyRes, evidenceRes, logRes] = await Promise.all([
+      const [findingRes, historyRes, logRes] = await Promise.all([
         fetch(`/api/v1/findings/${findingId}`),
         fetch(`/api/v1/findings/${findingId}/status-history`),
-        fetch(`/api/v1/evidence?entityType=finding&entityId=${findingId}`),
         fetch(
           `/api/v1/audit-log?entityType=finding&entityId=${findingId}&limit=50`,
         ),
       ]);
       let finding: FindingDetail | null = null;
       let statusHistory: StatusHistoryEntry[] = [];
-      let evidence: Evidence[] = [];
       let auditLog: AuditLogEntry[] = [];
       if (findingRes.ok) {
         const json = await findingRes.json();
@@ -117,21 +120,23 @@ function FindingDetailInner() {
         const json = await historyRes.json();
         statusHistory = json.data ?? [];
       }
-      if (evidenceRes.ok) {
-        const json = await evidenceRes.json();
-        evidence = json.data ?? [];
-      }
       if (logRes.ok) {
         const json = await logRes.json();
         auditLog = json.data ?? [];
       }
-      return { finding, statusHistory, evidence, auditLog };
+      return { finding, statusHistory, auditLog };
     },
   });
 
+  const queryClient = useQueryClient();
+  // [OP-515] reload the finding, its status history and audit log
+  const refreshDetail = () =>
+    queryClient.invalidateQueries({
+      queryKey: ["findings", "detail", findingId],
+    });
+
   const finding = data?.finding ?? null;
   const statusHistory = data?.statusHistory ?? [];
-  const evidence = data?.evidence ?? [];
   const auditLog = data?.auditLog ?? [];
 
   if (loading) {
@@ -188,7 +193,13 @@ function FindingDetailInner() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-start gap-2">
+          {/* [OP-515] move the finding through remediation */}
+          <FindingStatusActions
+            findingId={finding.id}
+            status={finding.status}
+            onChanged={refreshDetail}
+          />
           <CreateRemediationButton
             findingId={finding.id}
             findingTitle={finding.title}
@@ -311,7 +322,9 @@ function FindingDetailInner() {
                   <Activity size={14} className="text-gray-400 shrink-0" />
                   <div className="flex-1">
                     <p className="text-sm">
-                      <span className="font-medium">{entry.changedBy}</span>{" "}
+                      <span className="font-medium">
+                        {entry.changedBy ?? tAuditLabels("systemActor")}
+                      </span>{" "}
                       <Badge
                         variant="outline"
                         className={statusBadgeClass(entry.fromStatus)}
@@ -382,43 +395,9 @@ function FindingDetailInner() {
         </TabsContent>
 
         {/* Evidence */}
+        {/* [OP-495] upload, download and references through the evidence routes */}
         <TabsContent value="evidence" className="mt-4">
-          {evidence.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 py-12">
-              <Upload size={28} className="text-gray-400 mb-3" />
-              <p className="text-sm text-gray-500">{t("evidence.empty")}</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {evidence.map((e) => (
-                <div
-                  key={e.id}
-                  className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Upload size={14} className="text-gray-400" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">
-                        {e.fileName}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {e.category} |{" "}
-                        {e.fileSize
-                          ? `${(e.fileSize / 1024).toFixed(1)} KB`
-                          : ""}{" "}
-                        | {formatDate(e.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                  {e.description && (
-                    <span className="text-xs text-gray-500">
-                      {e.description}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          <EntityEvidencePanel entityType="finding" entityId={findingId} />
         </TabsContent>
 
         {/* History */}
@@ -442,9 +421,11 @@ function FindingDetailInner() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-gray-700">
                       <span className="font-medium">
-                        {entry.userName ?? "System"}
+                        {entry.userName ?? tAuditLabels("systemActor")}
                       </span>{" "}
-                      <span className="text-gray-500">{entry.action}</span>
+                      <span className="text-gray-500">
+                        {enumLabel(tAuditLabels, "actions", entry.action)}
+                      </span>
                     </p>
                     {entry.changes && (
                       <div className="mt-1 text-xs text-gray-500">

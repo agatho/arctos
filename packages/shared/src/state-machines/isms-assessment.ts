@@ -1,19 +1,18 @@
 // ISMS Assessment State-Machine
 //
-// Referenz: docs/assessment-plans/01-isms-assessment-plan.md Section 8
-// Workflow-Gates G1-G8.
+// Reference: docs/assessment-plans/01-isms-assessment-plan.md Section 8
+// workflow gates G1-G8.
 //
-// Die DB-Enum (`assessment_status`) hat 5 Werte: planning | in_progress |
-// review | completed | cancelled. Die Assessment-Plan-Spec faechert das
-// in 8 logische Phasen auf (Setup, Framework-Select, Risk-Assessment,
-// Control-Eval, Gap-Analysis, Treatment, Reporting, Follow-up), die
-// INNERHALB der 5 Enum-Werte ueber `completionPercentage` +
-// Gate-Validators abgebildet werden.
+// The DB enum (`assessment_status`) has 5 values: planning | in_progress |
+// review | completed | cancelled. The assessment plan spec fans that out
+// into 8 logical phases (setup, framework select, risk assessment, control
+// eval, gap analysis, treatment, reporting, follow-up), which are mapped
+// WITHIN the 5 enum values via `completionPercentage` + gate validators.
 //
-// Dieser State-Machine:
-//   - Enumeriert erlaubte Transitionen
-//   - Prueft Gate-Conditions vor Transitions
-//   - Gibt strukturierte Blocker zurueck (fuer UI-Feedback)
+// This state machine:
+//   - Enumerates allowed transitions
+//   - Checks gate conditions before transitions
+//   - Returns structured blockers (for UI feedback)
 
 import type { AssessmentStatus } from "../types/isms";
 export type { AssessmentStatus };
@@ -28,7 +27,7 @@ export type AssessmentPhase =
   | "reporting"
   | "follow_up";
 
-// Phase-zu-Status-Mapping: welche Phase aktiv ist bei welchem Enum-Status
+// Phase-to-status mapping: which phase is active at which enum status
 export function phaseForStatus(
   status: AssessmentStatus,
   completionPercentage: number,
@@ -37,7 +36,7 @@ export function phaseForStatus(
   if (status === "completed") return "follow_up";
   if (status === "review") return "reporting";
 
-  // Innerhalb "planning" + "in_progress" nach Completion-% aufteilen:
+  // Within "planning" + "in_progress", split by completion %:
   if (status === "planning") {
     return completionPercentage < 50 ? "setup" : "framework_select";
   }
@@ -49,9 +48,9 @@ export function phaseForStatus(
   return "treatment";
 }
 
-// Erlaubte Status-Transitionen. Jede Transition braucht eine Gate-
-// Validation (siehe validateTransition). Zusaetzlich kann in denselben
-// Status "in_progress" zurueckgekehrt werden (Status-idempotent).
+// Allowed status transitions. Every transition needs a gate validation (see
+// validateTransition). In addition, it is possible to return to the same
+// status "in_progress" (status-idempotent).
 export const ALLOWED_TRANSITIONS: Record<AssessmentStatus, AssessmentStatus[]> =
   {
     planning: ["in_progress", "cancelled"],
@@ -78,21 +77,24 @@ export interface AssessmentSnapshot {
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
 
 // ─── Gate Validators ───────────────────────────────────────────
 
-/** G1: Setup → Framework-Select (planning → in_progress Teil-1) */
+/** G1: Setup → framework select (planning → in_progress part 1) */
 export function validateGate1Setup(run: AssessmentSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
 
   if (!run.name || run.name.trim().length === 0) {
     blockers.push({
       code: "missing_name",
-      message: "Assessment-Run braucht einen Namen.",
+      message: "The assessment run needs a name.",
       gate: "G1",
       severity: "error",
     });
@@ -102,7 +104,7 @@ export function validateGate1Setup(run: AssessmentSnapshot): Blocker[] {
     blockers.push({
       code: "scope_description_too_short",
       message:
-        "Scope-Statement (description) muss mindestens 200 Zeichen haben.",
+        "The scope statement (description) must be at least 200 characters long.",
       gate: "G1",
       severity: "error",
     });
@@ -111,7 +113,7 @@ export function validateGate1Setup(run: AssessmentSnapshot): Blocker[] {
   if (!run.leadAssessorId) {
     blockers.push({
       code: "missing_lead_assessor",
-      message: "Lead-Assessor muss zugewiesen sein.",
+      message: "A lead assessor must be assigned.",
       gate: "G1",
       severity: "error",
     });
@@ -120,19 +122,19 @@ export function validateGate1Setup(run: AssessmentSnapshot): Blocker[] {
   if (!run.periodStart || !run.periodEnd) {
     blockers.push({
       code: "missing_period",
-      message: "periodStart und periodEnd muessen gesetzt sein.",
+      message: "periodStart and periodEnd must be set.",
       gate: "G1",
       severity: "error",
     });
   } else {
-    // Mindestens 14 Tage Fenster
+    // Window of at least 14 days
     const start = new Date(run.periodStart);
     const end = new Date(run.periodEnd);
     const diffDays = (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
     if (diffDays < 14) {
       blockers.push({
         code: "period_too_short",
-        message: "Assessment-Periode muss mindestens 14 Tage umfassen.",
+        message: "The assessment period must cover at least 14 days.",
         gate: "G1",
         severity: "error",
       });
@@ -142,7 +144,7 @@ export function validateGate1Setup(run: AssessmentSnapshot): Blocker[] {
   if (!run.framework) {
     blockers.push({
       code: "missing_framework",
-      message: "Mindestens ein Framework muss gewaehlt sein.",
+      message: "At least one framework must be selected.",
       gate: "G1",
       severity: "error",
     });
@@ -152,16 +154,16 @@ export function validateGate1Setup(run: AssessmentSnapshot): Blocker[] {
 }
 
 /**
- * G2: Framework-Select → Execution
- * Fuer SoA-Coverage wird ein separater Context gebraucht (Zahlen aus der
- * Datenbank, nicht aus AssessmentSnapshot). Daher Validator mit SoA-Stats.
+ * G2: Framework select → execution
+ * SoA coverage needs a separate context (numbers from the database, not
+ * from AssessmentSnapshot). Hence a validator with SoA stats.
  */
 export interface SoaStats {
-  /** Gesamt-Anzahl `catalog_entry` in den aktivierten Katalogen */
+  /** Total number of `catalog_entry` rows in the activated catalogues */
   totalCatalogEntries: number;
-  /** Anzahl dieser mit einem `soa_entry` */
+  /** Number of these with a `soa_entry` */
   entriesWithSoa: number;
-  /** Anzahl soa_entry mit applicability='not_applicable' ohne Justification (>= 50 chars) */
+  /** Number of soa_entry rows with applicability='not_applicable' without justification (>= 50 chars) */
   notApplicableWithoutJustification: number;
 }
 
@@ -172,7 +174,7 @@ export function validateGate2SoaCoverage(stats: SoaStats): Blocker[] {
     blockers.push({
       code: "no_active_catalogs",
       message:
-        "Keine aktiven Kataloge fuer diese Org. Aktiviere zuerst mindestens ein Framework (z. B. ISO 27001 Annex A).",
+        "No active catalogues for this organisation. Activate at least one framework first (e.g. ISO 27001 Annex A).",
       gate: "G2",
       severity: "error",
     });
@@ -183,7 +185,8 @@ export function validateGate2SoaCoverage(stats: SoaStats): Blocker[] {
   if (coverage < 0.8) {
     blockers.push({
       code: "soa_coverage_below_threshold",
-      message: `SoA-Coverage bei ${(coverage * 100).toFixed(1)}%. Mindestens 80% aller catalog_entries muessen einen soa_entry haben. Fuehre initialize-soa aus.`,
+      message: `SoA coverage is ${(coverage * 100).toFixed(1)}%. At least 80% of all catalog_entries need a soa_entry. Run initialize-soa.`,
+      params: { coverage: Number((coverage * 100).toFixed(1)) },
       gate: "G2",
       severity: "error",
     });
@@ -192,7 +195,8 @@ export function validateGate2SoaCoverage(stats: SoaStats): Blocker[] {
   if (stats.notApplicableWithoutJustification > 0) {
     blockers.push({
       code: "not_applicable_without_justification",
-      message: `${stats.notApplicableWithoutJustification} soa_entry(s) sind "not_applicable", haben aber keine Justification (>= 50 Zeichen).`,
+      message: `${stats.notApplicableWithoutJustification} soa_entry(s) are "not_applicable" but have no justification (>= 50 characters).`,
+      params: { count: stats.notApplicableWithoutJustification },
       gate: "G2",
       severity: "error",
     });
@@ -202,15 +206,15 @@ export function validateGate2SoaCoverage(stats: SoaStats): Blocker[] {
 }
 
 /**
- * G3: Risk-Assessment → Control-Evaluation
- * Alle Risk-Scenarios im Run haben eine Decision (!= 'pending').
+ * G3: Risk assessment → control evaluation
+ * All risk scenarios in the run have a decision (!= 'pending').
  */
 export interface RiskEvalStats {
-  /** Gesamt-Anzahl assessment_risk_eval im Run */
+  /** Total number of assessment_risk_eval rows in the run */
   totalRiskEvals: number;
-  /** Anzahl mit decision != 'pending' */
+  /** Number with decision != 'pending' */
   decided: number;
-  /** Anzahl mit residualLikelihood AND residualImpact gesetzt */
+  /** Number with residualLikelihood AND residualImpact set */
   scored: number;
 }
 
@@ -221,7 +225,7 @@ export function validateGate3RiskAssessment(stats: RiskEvalStats): Blocker[] {
     blockers.push({
       code: "no_risk_evals",
       message:
-        "Keine Risk-Scenarios fuer diesen Run. Fuehre risk-assessment/generate-scenarios aus.",
+        "No risk scenarios for this run. Run risk-assessment/generate-scenarios.",
       gate: "G3",
       severity: "error",
     });
@@ -232,7 +236,8 @@ export function validateGate3RiskAssessment(stats: RiskEvalStats): Blocker[] {
   if (pending > 0) {
     blockers.push({
       code: "pending_decisions",
-      message: `${pending} von ${stats.totalRiskEvals} Risk-Scenarios haben decision='pending'. Jedes Scenario braucht eine Entscheidung (accept|mitigate|transfer|avoid).`,
+      message: `${pending} of ${stats.totalRiskEvals} risk scenarios have decision='pending'. Every scenario needs a decision (accept|mitigate|transfer|avoid).`,
+      params: { pending, total: stats.totalRiskEvals },
       gate: "G3",
       severity: "error",
     });
@@ -242,7 +247,8 @@ export function validateGate3RiskAssessment(stats: RiskEvalStats): Blocker[] {
   if (unscored > 0) {
     blockers.push({
       code: "unscored_scenarios",
-      message: `${unscored} Scenarios ohne residualLikelihood/residualImpact-Score. Bewertung unvollstaendig.`,
+      message: `${unscored} scenarios have no residualLikelihood/residualImpact score. The assessment is incomplete.`,
+      params: { count: unscored },
       gate: "G3",
       severity: "warning",
     });
@@ -251,7 +257,7 @@ export function validateGate3RiskAssessment(stats: RiskEvalStats): Blocker[] {
   return blockers;
 }
 
-/** G4: Control-Eval → Gap-Analysis */
+/** G4: Control eval → gap analysis */
 export function validateGate4Coverage(run: AssessmentSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
 
@@ -259,7 +265,7 @@ export function validateGate4Coverage(run: AssessmentSnapshot): Blocker[] {
     blockers.push({
       code: "no_evaluations",
       message:
-        "Keine Evaluations erzeugt. Fuehre initialize-soa + generate-evaluations zuerst aus.",
+        "No evaluations generated. Run initialize-soa + generate-evaluations first.",
       gate: "G4",
       severity: "error",
     });
@@ -270,7 +276,8 @@ export function validateGate4Coverage(run: AssessmentSnapshot): Blocker[] {
   if (coverage < 0.8) {
     blockers.push({
       code: "coverage_below_threshold",
-      message: `Nur ${(coverage * 100).toFixed(1)}% der Evaluations abgeschlossen. Mindestens 80% fuer Gap-Analysis.`,
+      message: `Only ${(coverage * 100).toFixed(1)}% of the evaluations are completed. The gap analysis needs at least 80%.`,
+      params: { coverage: Number((coverage * 100).toFixed(1)) },
       gate: "G4",
       severity: "error",
     });
@@ -279,7 +286,7 @@ export function validateGate4Coverage(run: AssessmentSnapshot): Blocker[] {
   return blockers;
 }
 
-// ─── Transition-Validator ──────────────────────────────────────
+// ─── Transition validator ──────────────────────────────────────
 
 export interface TransitionRequest {
   currentStatus: AssessmentStatus;
@@ -290,14 +297,14 @@ export interface TransitionRequest {
 export interface TransitionResult {
   allowed: boolean;
   blockers: Blocker[];
-  /** Neue Status-Werte die angewendet werden sollen (falls allowed=true) */
+  /** New status values to be applied (if allowed=true) */
   updates?: Partial<AssessmentSnapshot>;
 }
 
 export function validateTransition(req: TransitionRequest): TransitionResult {
   const { currentStatus, targetStatus, snapshot } = req;
 
-  // 1. Ist die Transition im Prinzip erlaubt?
+  // 1. Is the transition allowed in principle?
   const allowedFrom = ALLOWED_TRANSITIONS[currentStatus] ?? [];
   if (!allowedFrom.includes(targetStatus)) {
     return {
@@ -305,7 +312,8 @@ export function validateTransition(req: TransitionRequest): TransitionResult {
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition von ${currentStatus} nach ${targetStatus} nicht erlaubt. Zulaessig: ${allowedFrom.join(", ") || "(keine)"}.`,
+          message: `Transition from ${currentStatus} to ${targetStatus} not allowed. Allowed: ${allowedFrom.join(", ") || "(none)"}.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -313,16 +321,16 @@ export function validateTransition(req: TransitionRequest): TransitionResult {
     };
   }
 
-  // 2. Gate-spezifische Pruefungen pro Transition
+  // 2. Gate-specific checks per transition
   let gateBlockers: Blocker[] = [];
 
   if (currentStatus === "planning" && targetStatus === "in_progress") {
-    // Gate G1: Setup muss vollstaendig sein
+    // Gate G1: setup must be complete
     gateBlockers = validateGate1Setup(snapshot);
   }
 
   if (currentStatus === "in_progress" && targetStatus === "review") {
-    // Gate G4: Coverage muss >= 80% sein
+    // Gate G4: coverage must be >= 80%
     gateBlockers = validateGate4Coverage(snapshot);
   }
 
@@ -337,7 +345,7 @@ export function validateTransition(req: TransitionRequest): TransitionResult {
   };
 }
 
-// ─── Phase-Checklist Helper (fuer UI) ──────────────────────────
+// ─── Phase checklist helper (for UI) ───────────────────────────
 
 export interface PhaseChecklist {
   phase: AssessmentPhase;
@@ -355,22 +363,22 @@ export function buildSetupChecklist(
   const steps = [
     {
       key: "name",
-      label: "Assessment-Name gesetzt",
+      label: "Assessment name set",
       done: !!(snapshot.name && snapshot.name.trim().length > 0),
     },
     {
       key: "scope_statement",
-      label: "Scope-Statement >= 200 Zeichen",
+      label: "Scope statement >= 200 characters",
       done: !!(snapshot.description && snapshot.description.length >= 200),
     },
     {
       key: "framework",
-      label: "Framework gewaehlt",
+      label: "Framework selected",
       done: !!snapshot.framework,
     },
     {
       key: "period",
-      label: "Assessment-Periode (min. 14 Tage) gesetzt",
+      label: "Assessment period (min. 14 days) set",
       done:
         !!snapshot.periodStart &&
         !!snapshot.periodEnd &&
@@ -381,7 +389,7 @@ export function buildSetupChecklist(
     },
     {
       key: "lead_assessor",
-      label: "Lead-Assessor zugewiesen",
+      label: "Lead assessor assigned",
       done: !!snapshot.leadAssessorId,
     },
   ];

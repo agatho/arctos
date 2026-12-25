@@ -1,9 +1,14 @@
 "use client";
 
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmn.riskLinkSearch` now.
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { Search, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,6 +51,8 @@ export function RiskLinkSearch({
   processStepId,
   onRiskLinked,
 }: RiskLinkSearchProps) {
+  const t = useTranslations("bpmn.riskLinkSearch");
+  const apiErrorMessage = useApiErrorMessage();
   const [query, setQuery] = useState("");
   // The dropdown is closed by an outside click and re-opened by typing or by
   // focusing the input while it has results; below two characters there is
@@ -124,22 +131,17 @@ export function RiskLinkSearch({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(
-            (err as Record<string, string>).error ?? "Link failed",
-          );
-        }
-        toast.success("Risk linked");
+        if (!res.ok) throw await apiErrorFromResponse(res);
+        toast.success(t("linked"));
         setQuery("");
         onRiskLinked();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to link risk");
+        toast.error(apiErrorMessage(err, t("linkError")));
       } finally {
         setLinking(null);
       }
     },
-    [processId, processStepId, onRiskLinked],
+    [processId, processStepId, onRiskLinked, t, apiErrorMessage],
   );
 
   return (
@@ -159,7 +161,7 @@ export function RiskLinkSearch({
           onFocus={() => {
             if (results.length > 0) setDismissed(false);
           }}
-          placeholder="Search risks..."
+          placeholder={t("placeholder")}
           className="w-full rounded-md border border-gray-200 pl-9 pr-3 py-1.5 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
         {searching && (
@@ -214,7 +216,7 @@ export function RiskLinkSearch({
       {/* No results */}
       {showDropdown && !searching && !isError && results.length === 0 && (
         <div className="absolute z-20 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-lg p-3 text-center text-sm text-gray-400">
-          No risks found
+          {t("noResults")}
         </div>
       )}
     </div>

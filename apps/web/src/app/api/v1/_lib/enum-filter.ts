@@ -1,29 +1,28 @@
-// Filterwerte gegen eine Datenbank-Aufzaehlung pruefen.
+// Check filter values against a database enum.
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
 //
-// Anlass: An mehreren Stellen unter `api/v1/**` wurde ein roher
-// Abfrageparameter mit `as any` in eine `pgEnum`-Spalte gereicht:
+// Reason: in several places under `api/v1/**` a raw query parameter was
+// passed into a `pgEnum` column with `as any`:
 //
 //   const status = searchParams.get("status");
 //   if (status) conditions.push(eq(wbCase.status, status as any));
 //
-// Das `as any` war nicht nur eine Typluecke, es hatte eine Wirkung. Postgres
-// weist einen unbekannten Aufzaehlungswert zurueck — nachgemessen gegen die
-// laufende Datenbank:
+// The `as any` was not just a type gap, it had an effect. Postgres rejects
+// an unknown enum value — re-measured against the running database:
 //
 //   SELECT count(*) FROM wb_case WHERE status = 'bogus';
 //   ERROR:  invalid input value for enum wb_case_status: "bogus"
 //
-// Ein Aufrufer, der `?status=bogus` schickt, bekam damit einen 500er aus der
-// Datenbank statt einer Aussage ueber seine Eingabe. `isEnumValue` macht aus
-// derselben Stelle eine Eingabepruefung: die erlaubten Werte stehen an der
-// Spalte selbst (`column.enumValues`), es gibt also keine zweite Liste, die
-// von der Datenbank wegdriften kann.
+// A caller sending `?status=bogus` thus got a 500 from the database instead
+// of a statement about their input. `isEnumValue` turns the same spot into
+// an input check: the allowed values live on the column itself
+// (`column.enumValues`), so there is no second list that can drift away
+// from the database.
 
 /**
- * Engt `value` auf die Werte von `values` ein. Die Liste kommt aus
- * `<column>.enumValues`, damit sie nicht neben dem Schema gepflegt wird.
+ * Narrows `value` to the values of `values`. The list comes from
+ * `<column>.enumValues`, so that it is not maintained alongside the schema.
  */
 export function isEnumValue<T extends string>(
   values: readonly T[],

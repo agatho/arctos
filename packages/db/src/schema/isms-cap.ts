@@ -1,13 +1,13 @@
 // ISMS Corrective Action Plan (CAP) (ADR-014 Phase 3)
 //
-// Umsetzt ISO 27001 Clause 10 (Improvement):
+// Implements ISO 27001 Clause 10 (Improvement):
 // - 10.1 Nonconformity and corrective action -- isms_nonconformity +
 //   isms_corrective_action
-// - 10.2 Continual improvement -- via Metadaten in CAP-Status-Trail
+// - 10.2 Continual improvement -- via metadata in the CAP status trail
 //
-// Ergaenzt isms.ts um die konkreten CAP-Tabellen. Das generische
-// root_cause_analysis kann auch in anderen Kontexten (Incidents ohne
-// direkten NC-Bezug) genutzt werden.
+// Extends isms.ts with the concrete CAP tables. The generic
+// root_cause_analysis can also be used in other contexts (incidents without
+// a direct NC reference).
 //
 // Migration: 0079_round2_features.sql, 0086_isms_corrective_actions.sql
 
@@ -52,14 +52,14 @@ export const ismsNonconformity = pgTable("isms_nonconformity", {
   // Zuweisung
   identifiedBy: uuid("identified_by").references(() => user.id),
   assignedTo: uuid("assigned_to").references(() => user.id),
-  // Root-Cause (optional — kann auch ueber root_cause_analysis verlinkt werden)
+  // Root cause (optional — can also be linked via root_cause_analysis)
   rootCause: text("root_cause"),
   // 5_why | fishbone | pareto | fault_tree
   rootCauseMethod: varchar("root_cause_method", { length: 50 }),
   // open | analysis | action_planned | in_progress | verification |
   // closed | reopened
   status: varchar("status", { length: 30 }).default("open").notNull(),
-  // DB-Typ: TEXT[] -- jsonb erspart einen weiteren Drizzle-Import
+  // DB type: TEXT[] -- jsonb saves another Drizzle import
   tags: jsonb("tags").default([]).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()

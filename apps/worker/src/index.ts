@@ -67,21 +67,22 @@ initAutomationEngine();
 registerWebhookEnqueueHandler();
 
 // [S10-02] The scheduler. Everything above this line existed before; this
-// line is what makes the 133 registered jobs actually run.
+// line is what makes the 143 registered jobs actually run.
 //
-// [Welle 5c] The figure had read "129" since WP9 — here, in
+// [Wave 5c] The figure had read "129" since WP9 — here, in
 // `crons/job-run-retention.ts` and in `tests/lib/job-registry.test.ts`.
 // `JOB_REGISTRY.length` is 132 (mail-queue-health added, OP-281) and then
-// 133 (mail-ledger-prune added, OP-283); the test pins it from now on,
+// 133 (mail-ledger-prune added, OP-283) and 134 (module-background-processes,
+// OP-368); the test pins it from now on,
 // instead of repeating it across three comments.
 const scheduler = startScheduler(JOB_REGISTRY);
 
-// [OP-100 · Welle 5c] Nachholabgleich gegen `job_run`: ein Job, dessen
-// Solltermin in ein Neustartfenster fiel, läuft heute gar nicht und
-// hinterlässt keine Spur. Nur wenn der Scheduler wirklich läuft — bei
-// `CRON_SCHEDULER_ENABLED != true` ist auch das Nachholen abgeschaltet.
-// Bewusst nicht awaited: der Worker muss seinen Port binden, während die
-// nachgeholten Läufe im Hintergrund abarbeiten.
+// [OP-100 · Wave 5c] Catch-up reconciliation against `job_run`: a job whose
+// scheduled time fell into a restart window does not run at all today and
+// leaves no trace. Only when the scheduler really runs — with
+// `CRON_SCHEDULER_ENABLED != true` the catch-up is switched off as well.
+// Deliberately not awaited: the worker must bind its port while the
+// caught-up runs are processed in the background.
 if (scheduler) {
   void reconcileMissedRuns(JOB_REGISTRY).catch((err: unknown) => {
     emitCronEvent("error", {

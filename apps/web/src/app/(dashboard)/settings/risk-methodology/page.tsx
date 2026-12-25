@@ -17,15 +17,19 @@ interface MethodologyConfig {
   customLabelsJson: Record<string, unknown> | null;
 }
 
-const methodologies = [
+// [OP-502] "custom" carries a translated label, added inside the component.
+const NAMED_METHODOLOGIES = [
   { value: "iso_31000", label: "ISO 31000" },
   { value: "coso_erm", label: "COSO ERM" },
   { value: "fair", label: "FAIR" },
-  { value: "custom", label: "Hybrid / Custom" },
 ];
 
 export default function RiskMethodologySettingsPage() {
   const t = useTranslations("catalogs");
+  const methodologies = [
+    ...NAMED_METHODOLOGIES,
+    { value: "custom", label: t("methodology.customLabel") },
+  ];
   const { data: session } = useSession();
   const [config, setConfig] = useState<MethodologyConfig | null>(null);
   const [loading, setLoading] = useState(true);

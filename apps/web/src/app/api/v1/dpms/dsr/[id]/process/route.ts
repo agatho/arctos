@@ -25,7 +25,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 const processBodySchema = z.object({
   // Optional: reassign the handler when starting processing. If
   // omitted, the existing handlerId on the DSR row stays put.
-  handlerId: z.string().uuid().optional(),
+  handlerId: z.string().guid().optional(),
   // Optional human note captured on the activity log.
   note: z.string().max(2000).optional(),
 });
@@ -62,6 +62,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
     return Response.json(
       {
         error: `DSR must be in 'verified' status to start processing — current status is '${existing.status}'`,
+        detailCode: "status_precondition",
         currentStatus: existing.status,
         expectedStatus: "verified",
         hint: "Use POST /verify first if status='received'; use POST /respond once processing is complete.",

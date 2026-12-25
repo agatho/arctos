@@ -1,34 +1,34 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · Strang 3 — OP-076, OP-077, OP-152]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · Strand 3 — OP-076, OP-077, OP-152]
 //
-// `apps/web/eslint.config.mjs` hatte fuer `src/app/api/v1/**` ein eigenes
-// Konfigurationsobjekt, das zwei Regeln abschaltete, und die `no-console`-
-// Regel liess dieses Verzeichnis aus. Gemessen am 2026-09-03, vor dieser
-// Welle:
+// `apps/web/eslint.config.mjs` had its own configuration object for
+// `src/app/api/v1/**` that switched off two rules, and the `no-console`
+// rule left this directory out. Measured on 2026-09-03, before this
+// wave:
 //
 //   @typescript-eslint/no-unused-vars   500
 //   @typescript-eslint/no-explicit-any  128
 //   no-console                           53
 //
-// Alle drei stehen auf 0, die Ausnahmen sind gefallen. Ohne Tor haelt das
-// nicht: die naechste Kopiervorlage bringt den naechsten `as any[]` und den
-// naechsten `console.error(err)` zurueck, und weil `apps/web` als einziger
-// Workspace KEINE Lint-Ratsche hat (OP-173), wuerde das niemand zaehlen.
+// All three are at 0, the exceptions are gone. Without a gate this does not
+// hold: the next copy template brings back the next `as any[]` and the
+// next `console.error(err)`, and because `apps/web` is the only
+// workspace WITHOUT a lint ratchet (OP-173), nobody would count it.
 //
-// Der Test macht deshalb zwei unabhaengige Aussagen, wie das Tor in
+// The test therefore makes two independent statements, like the gate in
 // `apps/worker/tests/lib/no-console-gate.test.ts`:
 //
-//   1. **Ueber die aufgeloeste Konfiguration** — was ESLint fuer eine
-//      Routendatei tatsaechlich einschaltet. Das ist eine Aussage ueber die
-//      AUFLOESUNG der Flat-Config, nicht ueber ihren Text; ein spaeterer
-//      Block, der die Regel wieder abschaltet, faellt hier auf.
-//      Bei `no-console` wird zusaetzlich geprueft, dass KEINE `allow`-Liste
-//      geerbt wird: Flat Config vererbt Rule-OPTIONEN, wenn ein spaeterer
-//      Block nur die Schwere setzt — genau daran ist die Ratsche in
-//      Welle 4b-2 vorbeigelaufen (23 gezaehlte Befunde bei 88 Aufrufen).
+//   1. **About the resolved configuration** — what ESLint actually switches on
+//      for a route file. That is a statement about the
+//      RESOLUTION of the flat config, not about its text; a later
+//      block that switches the rule off again is caught here.
+//      For `no-console` it is additionally checked that NO `allow` list is
+//      inherited: flat config inherits rule OPTIONS when a later
+//      block only sets the severity — exactly how the ratchet in
+//      Wave 4b-2 missed things (23 counted findings for 88 calls).
 //
-//   2. **Ueber den Baum** — kein `console.*`-AUFRUF unter `api/v1`. Das
-//      deckt auch, was ein kuenftiges `ignores` dem Blick von ESLint
-//      entzoege.
+//   2. **About the tree** — no `console.*` CALL under `api/v1`. This
+//      also covers what a future `ignores` would hide from ESLint's
+//      view.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -37,11 +37,11 @@ import { ESLint } from "eslint";
 const WEB = path.join(__dirname, "../../..");
 const API_V1 = path.join(WEB, "src/app/api/v1");
 
-// `cwd` ist BEWUSST `apps/web` und nicht die Wurzel: die Wurzelkonfiguration
-// nimmt `apps/web/**` ausdruecklich aus ("eigener, strengerer Regelsatz"),
-// und `calculateConfigForFile` liefert fuer eine ausgenommene Datei
-// `undefined`. Geprueft wird also genau die Konfiguration, die fuer diese
-// Dateien wirklich gilt: `apps/web/eslint.config.mjs`.
+// `cwd` is DELIBERATELY `apps/web` and not the root: the root configuration
+// explicitly excludes `apps/web/**` ("own, stricter rule set"),
+// and `calculateConfigForFile` returns `undefined` for an excluded file.
+// What is checked is therefore exactly the configuration that really applies
+// to these files: `apps/web/eslint.config.mjs`.
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -54,20 +54,20 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const FILES = walk(API_V1);
 
-/** Aufrufe, keine Erwaehnungen: Kommentare und Zeichenketten zaehlen nicht. */
+/** Calls, not mentions: comments and strings do not count. */
 const CONSOLE_CALL_RE =
   /(^|[^.\w$])console\s*\.\s*(log|warn|error|info|debug|trace|table|dir|group|groupEnd|time|timeEnd|assert|count)\s*\(/;
 
-// [OP-257] Die Alternative war mehrdeutig: die Auffangklasse erfasste auch
-// das Dollarzeichen und die geschweiften Klammern, also konnte eine
-// Einsetzung sowohl vom eigenen Zweig als auch zeichenweise verschluckt
-// werden. Genau diese Ueberlappung macht den Ausdruck auf einer nie
-// geschlossenen Vorlage exponentiell — gemessen: ein Backtick gefolgt von
-// 26 leeren Einsetzungen brauchte 971 ms, mit je vier weiteren das
-// Sechzehnfache; nach der Umstellung 0 ms. Das Dollarzeichen ist jetzt aus
-// der Auffangklasse heraus und hat eigene Zweige, damit keine zwei Zweige
-// dasselbe Zeichen erfassen koennen. Die Ausgabe ist auf allen 1.522
-// geprueften Dateien unveraendert (nachgemessen).
+// [OP-257] The alternation was ambiguous: the catch-all class also matched
+// the dollar sign and the curly braces, so an
+// interpolation could be swallowed either by its own branch or character by
+// character. Exactly this overlap makes the expression exponential on a never
+// closed template — measured: a backtick followed by
+// 26 empty interpolations took 971 ms, with each four more
+// sixteen times as long; after the change 0 ms. The dollar sign is now out of
+// the catch-all class and has its own branches, so that no two branches
+// can match the same character. The output is unchanged on all 1,522
+// checked files (re-measured).
 function stripCommentsAndStrings(src: string): string {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, " ")
@@ -85,50 +85,50 @@ async function rulesFor(file: string): Promise<Record<string, unknown>> {
   return config.rules ?? {};
 }
 
-/** ESLint normalisiert die Schwere auf die Zahl: 0 = off, 1 = warn, 2 = error. */
+/** ESLint normalises the severity to the number: 0 = off, 1 = warn, 2 = error. */
 function severityOf(entry: unknown): unknown {
   return Array.isArray(entry) ? entry[0] : entry;
 }
 
-// Eine gewoehnliche Routendatei als Sonde — keine Sonderform, kein `_lib`.
+// An ordinary route file as a probe — no special form, no `_lib`.
 const PROBE = path.join(API_V1, "processes/audit-pack/route.ts");
 
-describe("Welle 4b/3 — das Tor ueber apps/web/src/app/api/v1", () => {
-  it("hat ueberhaupt Routendateien gefunden (sonst prueft der Rest nichts)", () => {
+describe("Wave 4b/3 — the gate over apps/web/src/app/api/v1", () => {
+  it("found route files at all (otherwise the rest checks nothing)", () => {
     expect(FILES.length).toBeGreaterThan(1000);
   });
 
-  it("no-unused-vars gilt hier als Fehler (Ausnahme OP-077 gefallen)", async () => {
+  it("no-unused-vars is an error here (exception OP-077 removed)", async () => {
     const rules = await rulesFor(PROBE);
     expect(severityOf(rules["@typescript-eslint/no-unused-vars"])).toBe(2);
   });
 
-  it("no-explicit-any gilt hier als Fehler (Ausnahme OP-076 gefallen)", async () => {
+  it("no-explicit-any is an error here (exception OP-076 removed)", async () => {
     const rules = await rulesFor(PROBE);
     expect(severityOf(rules["@typescript-eslint/no-explicit-any"])).toBe(2);
   });
 
-  it("no-console gilt hier als Fehler und ohne allow-Liste (OP-152)", async () => {
+  it("no-console is an error here, without an allow list (OP-152)", async () => {
     const rules = await rulesFor(PROBE);
     const entry = rules["no-console"];
     expect(severityOf(entry)).toBe(2);
-    // Flat Config vererbt Rule-OPTIONEN. Eine `allow`-Liste aus einem
-    // frueheren Block wuerde genau die Stufen durchlassen, auf denen man ein
-    // Fehlerobjekt ausgibt — die Form, um die es bei OP-152 geht.
+    // Flat config inherits rule OPTIONS. An `allow` list from an
+    // earlier block would let through exactly the levels at which one
+    // logs an error object — the form that OP-152 is about.
     const options = Array.isArray(entry) ? entry.slice(1) : [];
     expect(JSON.stringify(options)).not.toContain("allow");
   });
 
-  it("die Ausnahme fuer Testcode bleibt bestehen", async () => {
-    // Ein Tor, das den Pruefstand mitreisst, wird umgangen statt befolgt:
-    // in Mocks und Fixtures ist `any` die ehrliche Form.
+  it("the exception for test code remains", async () => {
+    // A gate that drags the test bench along gets bypassed instead of obeyed:
+    // in mocks and fixtures `any` is the honest form.
     const rules = await rulesFor(
       path.join(__dirname, "api-v1-lint-gate.test.ts"),
     );
     expect(severityOf(rules["@typescript-eslint/no-explicit-any"])).toBe(0);
   });
 
-  it("keine Routendatei ruft console.* auf", () => {
+  it("no route file calls console.*", () => {
     const offenders: string[] = [];
     for (const file of FILES) {
       const code = stripCommentsAndStrings(readFileSync(file, "utf8"));
@@ -137,17 +137,17 @@ describe("Welle 4b/3 — das Tor ueber apps/web/src/app/api/v1", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("keine Routendatei schreibt `any`", () => {
-    // Gegenprobe zur Konfigurationsaussage oben: die Regel koennte scharf
-    // sein und der Bestand trotzdem dastehen, wenn irgendwo ein
-    // `eslint-disable` haengt. Zeilenweise geprueft, Kommentare und
-    // Zeichenketten entfernt.
+  it("no route file writes `any`", () => {
+    // Cross-check of the configuration statement above: the rule could be
+    // armed and the existing code still be in place if an
+    // `eslint-disable` is hanging somewhere. Checked line by line, comments and
+    // strings removed.
     const ANY_RE = /(^|[^.\w$])any(?![\w$])/;
     const offenders: string[] = [];
     for (const file of FILES) {
       const code = stripCommentsAndStrings(readFileSync(file, "utf8"));
       code.split("\n").forEach((line, i) => {
-        // `as any`, `: any`, `<any>`, `any[]` — alles Typpositionen.
+        // `as any`, `: any`, `<any>`, `any[]` — all type positions.
         if (/\b(as|:|<)\s*any\b|\bany\[\]/.test(line) && ANY_RE.test(line)) {
           offenders.push(`${path.relative(WEB, file)}:${i + 1}`);
         }
@@ -156,8 +156,8 @@ describe("Welle 4b/3 — das Tor ueber apps/web/src/app/api/v1", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("kein `eslint-disable` fuer die drei Regeln unter api/v1", () => {
-    // Die einfachste Art, ein Tor zu umgehen, ist die Zeile daneben.
+  it("no `eslint-disable` for the three rules under api/v1", () => {
+    // The simplest way to bypass a gate is the line next to it.
     const offenders: string[] = [];
     for (const file of FILES) {
       const src = readFileSync(file, "utf8");

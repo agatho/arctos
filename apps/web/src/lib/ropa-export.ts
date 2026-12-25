@@ -2,11 +2,18 @@
 //
 // Produces GDPR Art. 30 standard-compliant exports. The CSV format mirrors
 // the BfDI/LfDI behoerden-template column order; the PDF is built via
-// renderHtmlToPdfResponse from lib/pdf.
+// renderHtmlToPdfResponse from lib/pdf. [OP-497] Both take the output
+// language; labels come from serverOutput.exports.ropa.
 
 import { escHtml } from "@/lib/pdf";
 import { toCsvCell } from "@/lib/import-export/csv-sanitizer";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import type { OutputLocale } from "@/lib/output-locale";
+import {
+  outputEnumLabel,
+  outputFormatter,
+  outputTranslator,
+} from "@/lib/output-i18n";
 
 export interface RopaRow {
   processId: string;
@@ -29,15 +36,6 @@ export interface RopaRow {
   processorVendorNames: string[] | null;
 }
 
-const LEGAL_BASIS_LABELS: Record<string, string> = {
-  consent: "Einwilligung (Art. 6(1)(a) DSGVO)",
-  contract: "Vertragserfuellung (Art. 6(1)(b) DSGVO)",
-  legal_obligation: "Rechtliche Verpflichtung (Art. 6(1)(c) DSGVO)",
-  vital_interest: "Lebenswichtige Interessen (Art. 6(1)(d) DSGVO)",
-  public_interest: "Oeffentliches Interesse (Art. 6(1)(e) DSGVO)",
-  legitimate_interest: "Berechtigtes Interesse (Art. 6(1)(f) DSGVO)",
-};
-
 // #S04-05: the local implementation quoted `" , \n ;` but did not
 // neutralize the Excel formula triggers `= + - @`, so a process name,
 // purpose or TOM description could execute on the recipient's machine.
@@ -52,85 +50,106 @@ function csvCell(s: unknown): string {
   return cell.includes(";") ? `"${cell.replace(/"/g, '""')}"` : cell;
 }
 
+/** The CSV columns in the column order of the supervisory-authority template. */
 const CSV_COLUMNS = [
-  ["processId", "Prozess-ID"],
-  ["processName", "Bezeichnung der Verarbeitungstätigkeit"],
-  ["department", "Abteilung / Bereich"],
-  ["processingPurpose", "Zwecke der Verarbeitung"],
-  ["legalBasis", "Rechtsgrundlage"],
-  ["legalBasisDetail", "Rechtsgrundlage Detail"],
-  ["dataSubjectCategories", "Kategorien betroffener Personen"],
-  ["personalDataCategories", "Kategorien personenbezogener Daten"],
-  ["specialCategories", "Besondere Kategorien (Art. 9 DSGVO)"],
-  ["recipients", "Kategorien von Empfaengern"],
-  ["thirdCountryTransfers", "Drittlandsuebermittlung"],
-  ["thirdCountrySafeguards", "Garantien gem. Art. 46 DSGVO"],
-  ["retentionPeriodDescription", "Loeschfristen / Speicherdauer"],
-  ["retentionPeriodMonths", "Speicherdauer (Monate)"],
-  ["tomDescription", "Technisch-organisatorische Massnahmen"],
-  ["requiresDpia", "DSFA erforderlich"],
-  ["controllerOrgName", "Verantwortlicher (Controller)"],
-  ["processorVendorNames", "Auftragsverarbeiter"],
-] as const;
+  "processId",
+  "processName",
+  "department",
+  "processingPurpose",
+  "legalBasis",
+  "legalBasisDetail",
+  "dataSubjectCategories",
+  "personalDataCategories",
+  "specialCategories",
+  "recipients",
+  "thirdCountryTransfers",
+  "thirdCountrySafeguards",
+  "retentionPeriodDescription",
+  "retentionPeriodMonths",
+  "tomDescription",
+  "requiresDpia",
+  "controllerOrgName",
+  "processorVendorNames",
+] as const satisfies ReadonlyArray<keyof RopaRow>;
 
-export function rowsToCsv(rows: RopaRow[]): string {
-  const header = CSV_COLUMNS.map((c) => csvCell(c[1])).join(",");
+/** [OP-497] The GDPR Art. 6 legal basis as a label in `locale`. */
+function legalBasisLabel(
+  locale: OutputLocale,
+  value: string | null | undefined,
+): string {
+  return outputEnumLabel(locale, "legalBasis", value, "");
+}
+
+/**
+ * [OP-497] The RoPA as CSV with headers, legal basis and yes/no in `locale`.
+ */
+export function rowsToCsv(rows: RopaRow[], locale: OutputLocale): string {
+  const t = outputTranslator(locale, "serverOutput.exports.ropa");
+  const f = outputFormatter(locale);
+  const header = CSV_COLUMNS.map((key) => csvCell(t(key))).join(",");
   const dataLines = rows.map((r) =>
-    CSV_COLUMNS.map(([key]) => {
+    CSV_COLUMNS.map((key) => {
       const v: UnvalidatedJson = (r as UnvalidatedJson)[key];
       if (key === "legalBasis" && typeof v === "string") {
-        return csvCell(LEGAL_BASIS_LABELS[v] ?? v);
+        return csvCell(legalBasisLabel(locale, v));
       }
-      if (typeof v === "boolean") return csvCell(v ? "Ja" : "Nein");
+      if (typeof v === "boolean") return csvCell(f.yesNo(v));
       return csvCell(v);
     }).join(","),
   );
   return [header, ...dataLines].join("\n");
 }
 
-export function rowsToHtml(rows: RopaRow[], orgName: string): string {
-  const now = new Date().toLocaleDateString("de-DE", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+/**
+ * [OP-497] The RoPA as HTML for the PDF renderer, every label, the legal
+ * basis, yes/no and the cut-off date in `locale`.
+ */
+export function rowsToHtml(
+  rows: RopaRow[],
+  orgName: string,
+  locale: OutputLocale,
+): string {
+  const t = outputTranslator(locale, "serverOutput.exports.ropa");
+  const f = outputFormatter(locale);
+  const now = f.longDate(new Date());
+  const list = (v: string[] | null) => escHtml((v ?? []).join(", ") || "—");
   const sections = rows
     .map(
       (r, i) => `
     <h2>${i + 1}. ${escHtml(r.processName)}</h2>
-    <p><strong>Prozess-ID:</strong> ${escHtml(r.processId)}<br/>
-       <strong>Abteilung:</strong> ${escHtml(r.department ?? "—")}<br/>
-       <strong>Verantwortlicher:</strong> ${escHtml(r.controllerOrgName ?? orgName)}
+    <p><strong>${t("processId")}:</strong> ${escHtml(r.processId)}<br/>
+       <strong>${t("department")}:</strong> ${escHtml(r.department ?? "—")}<br/>
+       <strong>${t("controller")}:</strong> ${escHtml(r.controllerOrgName ?? orgName)}
     </p>
-    <p><strong>Zweck:</strong> ${escHtml(r.processingPurpose ?? "—")}</p>
-    <p><strong>Rechtsgrundlage:</strong> ${escHtml(LEGAL_BASIS_LABELS[r.legalBasis ?? ""] ?? r.legalBasis ?? "—")}
+    <p><strong>${t("purpose")}:</strong> ${escHtml(r.processingPurpose ?? "—")}</p>
+    <p><strong>${t("legalBasis")}:</strong> ${escHtml(legalBasisLabel(locale, r.legalBasis) || "—")}
        ${r.legalBasisDetail ? `<br/><em>${escHtml(r.legalBasisDetail)}</em>` : ""}
     </p>
-    <p><strong>Kategorien betroffener Personen:</strong> ${escHtml((r.dataSubjectCategories ?? []).join(", ") || "—")}</p>
-    <p><strong>Datenkategorien:</strong> ${escHtml((r.personalDataCategories ?? []).join(", ") || "—")}</p>
-    ${(r.specialCategories ?? []).length ? `<p><strong>Besondere Kategorien (Art. 9):</strong> ${escHtml(r.specialCategories!.join(", "))}</p>` : ""}
-    <p><strong>Empfaenger:</strong> ${escHtml((r.recipients ?? []).join(", ") || "—")}</p>
-    <p><strong>Drittlandsuebermittlung:</strong> ${r.thirdCountryTransfers ? "Ja" : "Nein"}
-       ${r.thirdCountrySafeguards ? `<br/><em>Garantien: ${escHtml(r.thirdCountrySafeguards)}</em>` : ""}
+    <p><strong>${t("dataSubjectCategories")}:</strong> ${list(r.dataSubjectCategories)}</p>
+    <p><strong>${t("dataCategories")}:</strong> ${list(r.personalDataCategories)}</p>
+    ${(r.specialCategories ?? []).length ? `<p><strong>${t("specialCategoriesShort")}:</strong> ${list(r.specialCategories)}</p>` : ""}
+    <p><strong>${t("recipientsShort")}:</strong> ${list(r.recipients)}</p>
+    <p><strong>${t("thirdCountryTransfers")}:</strong> ${f.yesNo(r.thirdCountryTransfers)}
+       ${r.thirdCountrySafeguards ? `<br/><em>${t("safeguards")}: ${escHtml(r.thirdCountrySafeguards)}</em>` : ""}
     </p>
-    <p><strong>Loeschfristen:</strong> ${escHtml(r.retentionPeriodDescription ?? "—")}${r.retentionPeriodMonths ? ` (${r.retentionPeriodMonths} Monate)` : ""}</p>
-    <p><strong>TOMs:</strong> ${escHtml(r.tomDescription ?? "—")}</p>
-    <p><strong>DSFA erforderlich:</strong> ${r.requiresDpia ? "Ja" : "Nein"}</p>
-    ${(r.processorVendorNames ?? []).length ? `<p><strong>Auftragsverarbeiter:</strong> ${escHtml(r.processorVendorNames!.join(", "))}</p>` : ""}
+    <p><strong>${t("retention")}:</strong> ${escHtml(r.retentionPeriodDescription ?? "—")}${r.retentionPeriodMonths ? ` (${t("months", { months: r.retentionPeriodMonths })})` : ""}</p>
+    <p><strong>${t("toms")}:</strong> ${escHtml(r.tomDescription ?? "—")}</p>
+    <p><strong>${t("requiresDpia")}:</strong> ${f.yesNo(r.requiresDpia)}</p>
+    ${(r.processorVendorNames ?? []).length ? `<p><strong>${t("processorVendorNames")}:</strong> ${list(r.processorVendorNames)}</p>` : ""}
     `,
     )
     .join("\n");
 
   return `<!DOCTYPE html>
-  <html>
-    <head><meta charset="utf-8"/><title>ROPA – ${escHtml(orgName)}</title></head>
+  <html lang="${locale}">
+    <head><meta charset="utf-8"/><title>${escHtml(t("documentTitle"))} – ${escHtml(orgName)}</title></head>
     <body>
-      <h1>Verzeichnis von Verarbeitungstaetigkeiten (Art. 30 DSGVO)</h1>
-      <p><strong>Verantwortlicher:</strong> ${escHtml(orgName)}<br/>
-         <strong>Stichtag:</strong> ${now}<br/>
-         <strong>Anzahl Verarbeitungstaetigkeiten:</strong> ${rows.length}
+      <h1>${escHtml(t("documentTitle"))}</h1>
+      <p><strong>${t("controller")}:</strong> ${escHtml(orgName)}<br/>
+         <strong>${t("cutoffDate")}:</strong> ${now}<br/>
+         <strong>${t("activityCount")}:</strong> ${rows.length}
       </p>
-      ${sections || "<p>Keine als Verarbeitungstaetigkeit markierten Prozesse gefunden.</p>"}
+      ${sections || `<p>${escHtml(t("empty"))}</p>`}
     </body>
   </html>`;
 }

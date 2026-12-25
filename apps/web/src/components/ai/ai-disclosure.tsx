@@ -9,7 +9,7 @@
  * WP6 fixed the API side: `aiCompleteGoverned()` attaches a complete
  * disclosure — provider, model, whether processing stayed local or went to a
  * third country, which country, which controller, the egress mode, and a
- * ready-made German notice — to EVERY AI response. Before that, three React
+ * ready-made English notice — to EVERY AI response. Before that, three React
  * components displayed a hardcoded `common.aiDisclaimer` string that named
  * neither the recipient of the data nor the fact that data left the
  * installation at all, and the other 20 AI features displayed nothing.
@@ -20,11 +20,14 @@
  *
  * Two design points that matter for the legal function rather than the visual:
  *
- *  - **The text comes from the server, not from the catalogue.** `notice` is
- *    composed from the org's actual policy and the provider actually used, so
- *    it cannot drift away from what happened. A translated UI string would be
- *    a second, independent claim about the same fact — which is how the
- *    hardcoded disclaimer came to be wrong.
+ *  - **The facts come from the server.** The sentence is chosen by the
+ *    server's `processing` field and filled with the server's
+ *    `processingController` and `processingCountry`, so it cannot drift away
+ *    from what happened — only the wording is the catalogue's
+ *    (`common.ai.notice.<processing>`), in the reader's language [OP-546].
+ *    The hardcoded disclaimer was wrong because it made its own claim; this
+ *    one restates the server's. The server's English `notice` is the
+ *    fallback for a `processing` value the catalogue does not know.
  *  - **A third-country transfer is visually distinct.** "Processed locally"
  *    and "sent to a provider in the US" are different statements under Art. 50
  *    and under GDPR Chapter V, and a single grey line of small print does not
@@ -52,7 +55,7 @@ export interface AiDisclosureData {
   thirdCountryTransfer: boolean;
   egressMode: string;
   policySource: string;
-  /** Server-composed notice text. Authoritative. */
+  /** Server-composed English notice; fallback for an unknown `processing`. */
   notice: string;
   humanReviewRequired: boolean;
 }
@@ -93,8 +96,15 @@ export function AiDisclosureNotice({
         <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       )}
       <div className="space-y-1">
-        {/* The server-composed sentence. Authoritative — see the header. */}
-        <p>{disclosure.notice}</p>
+        {/* The server's facts in the catalogue's words — see the header. */}
+        <p>
+          {t.has(`ai.notice.${disclosure.processing}`)
+            ? t(`ai.notice.${disclosure.processing}`, {
+                controller: disclosure.processingController,
+                country: disclosure.processingCountry,
+              })
+            : disclosure.notice}
+        </p>
         <p className="text-[11px] opacity-80">
           {t("ai.providerLine", {
             provider: disclosure.provider,

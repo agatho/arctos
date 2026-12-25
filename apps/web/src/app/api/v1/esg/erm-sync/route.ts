@@ -7,6 +7,8 @@ import { problem, getRequestId } from "@/lib/api-errors";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 /**
  * POST /api/v1/esg/erm-sync
@@ -28,6 +30,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const moduleCheck = await requireModule("esg", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
+  // [OP-532] The synchronised risk is a record every member reads: written
+  // in the organisation's default language (`serverOutput.records.ermSync`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.ermSync",
+  );
   const synced = await withAuditContext(ctx, async (tx) => {
     // 1. Read threshold from erm_sync_config
     const configResult = await tx.execute(
@@ -58,21 +66,36 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
     // 3. For each candidate, create a risk entry and link back
     for (const row of toRows(candidates)) {
-      const title = `ESG-Risiko: ${row.title}`;
-      const description = `ESRS ${row.esrs_topic} — Automatisch aus ESG-Wesentlichkeitsanalyse synchronisiert. Finanzielle Wesentlichkeit: ${row.financial_materiality_score}, Impact: ${row.impact_materiality_score ?? "k.A."}`;
+      const title = recordText("esgRiskTitle", { title: String(row.title) });
+      const description = recordText("esgRiskDescription", {
+        topic: String(row.esrs_topic),
+        financial: String(row.financial_materiality_score),
+        impact:
+          row.impact_materiality_score == null
+            ? recordText("notAvailable")
+            : String(row.impact_materiality_score),
+      });
 
+      // [OP-536] The insert named `inherent_score`, a column risk does not
+      // have: every sync failed with 42703 and no IRO ever reached the ERM
+      // register. risk_score_inherent is computed by compute_risk_scores()
+      // from likelihood x impact; the financial materiality score (0-100)
+      // maps onto the 1-5 impact scale.
+      const impact = Math.max(
+        1,
+        Math.min(5, Math.ceil(Number(row.financial_materiality_score) / 20)),
+      );
       const riskResult = await tx.execute(
         sql`INSERT INTO risk (
               id, org_id, title, description,
               risk_source, risk_category, status,
-              inherent_likelihood, inherent_impact, inherent_score,
+              inherent_likelihood, inherent_impact,
               created_by, created_at, updated_at
             ) VALUES (
               gen_random_uuid(), ${ctx.orgId}, ${title},
               ${description},
               'esg', 'esg', 'identified',
-              3, ${Math.min(5, Math.ceil((row.financial_materiality_score as number) / 5))},
-              ${row.financial_materiality_score},
+              3, ${impact},
               ${ctx.userId}, NOW(), NOW()
             )
             RETURNING id`,

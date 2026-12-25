@@ -32,7 +32,7 @@ import {
 } from "@/lib/reporting";
 
 const querySchema = z.object({
-  frameworkId: z.string().uuid(),
+  frameworkId: z.string().guid(),
   format: z.enum(["pdf", "xlsx"]).default("pdf"),
   lang: z.enum(["de", "en"]).default("de"),
   // Optional override of org_branding.report_template (standard|formal|minimal)
@@ -58,7 +58,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const locale = query.lang;
 
   const [framework] = await db
-    .select({ id: catalog.id, name: catalog.name, version: catalog.version })
+    .select({
+      id: catalog.id,
+      name: catalog.name,
+      nameDe: catalog.nameDe,
+      version: catalog.version,
+    })
     .from(catalog)
     .where(and(eq(catalog.id, query.frameworkId), eq(catalog.isActive, true)))
     .limit(1);
@@ -66,6 +71,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (!framework) {
     return Response.json({ error: "Framework not found" }, { status: 404 });
   }
+  // [OP-527] the framework name in the report's language
+  const frameworkName =
+    locale === "de" ? (framework.nameDe ?? framework.name) : framework.name;
 
   const [entries, soaRows] = await Promise.all([
     db
@@ -144,7 +152,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const sections: ReportSection[] = [
     {
       kind: "paragraph",
-      text: `${reportLabel(locale, "framework")}: ${framework.name}${framework.version ? ` (${framework.version})` : ""}`,
+      text: `${reportLabel(locale, "framework")}: ${frameworkName}${framework.version ? ` (${framework.version})` : ""}`,
     },
     {
       kind: "kpis",
@@ -160,15 +168,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
           value: implemented,
           tone: "ok",
         },
-        // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-077] Diese Kachel fehlte.
-        // `partiallyImplemented` wurde gezaehlt, die Beschriftung
-        // `soaPartially` liegt seit jeher in BEIDEN Sprachen vor — nur
-        // ausgegeben wurde der Wert nie. Folge: `anwendbar` = `umgesetzt` +
-        // `teilweise` + `offen`, gezeigt wurden aber nur `umgesetzt` und
-        // `offen`; die Kachelzeile ging nicht auf, und die teilweise
-        // umgesetzten Massnahmen verschwanden aus dem SoA-Bericht.
-        // Sichtbar wurde es als tote Bindung, nachdem `no-unused-vars` in
-        // diesem Verzeichnis eingeschaltet war.
+        // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-077] This tile was missing.
+        // `partiallyImplemented` was counted, and the label `soaPartially`
+        // has always existed in BOTH languages — only the value was never
+        // output. Consequence: "applicable" = "implemented" + "partial" +
+        // "open", but only "implemented" and "open" were shown; the tile row
+        // did not add up, and the partially implemented measures vanished
+        // from the SoA report. It became visible as a dead binding after
+        // `no-unused-vars` was switched on in this directory.
         {
           label: reportLabel(locale, "soaPartially"),
           value: partiallyImplemented,
@@ -232,7 +239,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const branding = await loadReportBranding(ctx.orgId);
   const def: ReportDefinition = {
     title: reportLabel(locale, "soaTitle"),
-    subtitle: `${reportLabel(locale, "soaSubtitle")} — ${framework.name}`,
+    subtitle: `${reportLabel(locale, "soaSubtitle")} — ${frameworkName}`,
     locale,
     branding,
     generatedAt: new Date(),

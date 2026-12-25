@@ -18,13 +18,20 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   );
 
   // Top 5 risks in plain language
+  // [OP-462] `risk` has no risk_level column; the level is derived from the
+  // inherent score with the bands of riskScoreLevel (@grc/shared).
   const topRisks = await db.execute(sql`
-    SELECT id, title, description, risk_level, status
-    FROM risk WHERE org_id = ${ctx.orgId}
-    ORDER BY
-      CASE risk_level
-        WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4
-      END
+    SELECT id, title, description, status,
+      CASE
+        WHEN risk_score_inherent IS NULL THEN NULL
+        WHEN risk_score_inherent <= 4 THEN 'low'
+        WHEN risk_score_inherent <= 8 THEN 'medium'
+        WHEN risk_score_inherent <= 14 THEN 'high'
+        WHEN risk_score_inherent <= 19 THEN 'veryHigh'
+        ELSE 'critical'
+      END AS risk_level
+    FROM risk WHERE org_id = ${ctx.orgId} AND deleted_at IS NULL
+    ORDER BY risk_score_inherent DESC NULLS LAST
     LIMIT 5
   `);
 
@@ -38,9 +45,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const [complianceSummary] = await db.execute(sql`
     SELECT
       count(*)::int as total_controls,
-      count(*) FILTER (WHERE effectiveness = 'effective')::int as compliant,
+      count(*) FILTER (WHERE status = 'effective')::int as compliant,
       ROUND(
-        100.0 * count(*) FILTER (WHERE effectiveness = 'effective') / NULLIF(count(*), 0),
+        100.0 * count(*) FILTER (WHERE status = 'effective') / NULLIF(count(*), 0),
         1
       ) as compliance_pct
     FROM control WHERE org_id = ${ctx.orgId}

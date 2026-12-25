@@ -17,6 +17,7 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency as formatMoney } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 interface ClimateScenario {
   id: string;
@@ -57,8 +58,8 @@ const HORIZON_KEYS = ["short", "medium", "long"];
 const STATUS_KEYS = ["draft", "identified", "assessed", "mitigated", "closed"];
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Steht ausserhalb der Komponente
- * und kann keinen Hook lesen — das Gebietsschema kommt als Parameter.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Lives outside the component
+ * and cannot read a hook — the locale comes in as a parameter.
  */
 function formatCurrency(
   locale: string,
@@ -105,9 +106,9 @@ function ClimateScenarioInner() {
     "all",
   );
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Filter steht im Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filter is part of the key.
   const {
     data = [],
     isPending: loading,
@@ -303,7 +304,13 @@ function ClimateScenarioInner() {
                             : t("climateScenarios.filterTransition")}
                         </Badge>
                       </td>
-                      <td className="p-3 capitalize">{s.risk_category}</td>
+                      <td className="p-3">
+                        {enumLabel(
+                          t,
+                          "climateScenarios.riskCategories",
+                          s.risk_category,
+                        )}
+                      </td>
                       <td className="p-3 text-center">
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${PATHWAY_COLORS[s.temperature_pathway] ?? ""}`}

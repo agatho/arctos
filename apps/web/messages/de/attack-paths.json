@@ -6,14 +6,13 @@
   "attackGraph": "Angriffsgraph",
   "noPathsCalculated": "Klicken Sie 'Pfade berechnen', um die Analyse zu starten",
   "pathsFound": "Pfade gefunden",
-  "graphPlaceholder": "D3.js-Kraftlayout wird hier gerendert",
   "criticalPaths": "Kritische Pfade",
   "entryPoint": "Eintrittspunkt",
   "target": "Ziel",
   "hops": "Hops",
   "riskScore": "Risiko-Score",
   "recommendations": "Empfehlungen",
-  "wouldEliminate": "Würde {count} Pfade eliminieren",
+  "wouldEliminate": "Lücke auf {count} Pfad(en)",
   "paths": "Pfade",
   "pathDetail": "Pfad-Details",
   "missingControls": "Fehlende Kontrollen",
@@ -26,5 +25,29 @@
   "runComparison": "Vergleich starten",
   "pathsEliminated": "Pfade eliminiert",
   "pathsShortened": "Pfade verkürzt",
-  "newPathsDetected": "Neue Pfade erkannt"
+  "newPathsDetected": "Neue Pfade erkannt",
+  "surface": {
+    "title": "Angriffsfläche",
+    "hint": "Einstiegspunkte sind Assets, die zum Internet oder zu Partnern offen sind; Kronjuwelen sind Assets, die ein Angreifer nicht erreichen darf. Verbindungen sind die Kanten der Angriffspfadanalyse.",
+    "exposure": "Exponierung",
+    "exposureNone": "nicht festgelegt",
+    "exposures": {
+      "internet": "Internet",
+      "partner": "Partner",
+      "internal": "Intern",
+      "isolated": "Isoliert"
+    },
+    "crownJewel": "Kronjuwel",
+    "reaches": "Erreicht",
+    "reachedFrom": "Erreichbar von",
+    "noConnections": "Noch keine Verbindungen.",
+    "addConnection": "Verbindung hinzufügen",
+    "choose": "Asset auswählen…",
+    "remove": "Verbindung entfernen",
+    "saved": "Gespeichert.",
+    "failed": "Die Anfrage ist fehlgeschlagen."
+  },
+  "noPaths": "Keine Angriffspfade",
+  "preconditions": "{entryPoints} Einstiegspunkt(e), {crownJewels} Kronjuwel(en), {connections} Verbindung(en).",
+  "hopChain": "Wahrscheinlichste Pfade"
 }

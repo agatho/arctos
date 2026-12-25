@@ -2,23 +2,23 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-14, S05-10]
 //
-// Der Vertrag dieser Route hat sich an drei Stellen geändert; diese Datei
-// zieht nach und pinnt die neue Zusage:
+// The contract of this route changed in three places; this file follows
+// suit and pins the new promise:
 //
-//  1. `privacyTierRouting` gibt es nicht mehr. Die alte Matrix war
-//     erfunden: `localPreferred.find(...) ?? "ollama"` meldete
-//     `confidential: "ollama"` auch dann, wenn Ollama gar nicht
-//     konfiguriert war — während `aiComplete()` für dieselbe Anfrage in
-//     die Cloud routete. Ersetzt durch `effectiveRouting`, das aus
-//     `selectProvider()` abgeleitet wird (derselben Funktion, die im
-//     Ernstfall entscheidet) und `null` **plus Grund** meldet, wenn eine
-//     Stufe nicht bedient werden kann.
-//  2. `?probe=true` ist admin-only. Vorher löste jeder authentifizierte
-//     Nutzer inkl. `viewer` eine Completion gegen JEDEN konfigurierten
-//     Provider aus.
-//  3. Provider-Fehlertexte gehen nur an `admin`.
+//  1. `privacyTierRouting` no longer exists. The old matrix was made up:
+//     `localPreferred.find(...) ?? "ollama"` reported
+//     `confidential: "ollama"` even when Ollama was not configured at
+//     all — while `aiComplete()` routed the same request to the cloud.
+//     Replaced by `effectiveRouting`, which is derived from
+//     `selectProvider()` (the same function that decides when it
+//     matters) and reports `null` **plus a reason** when a tier cannot be
+//     served.
+//  2. `?probe=true` is admin-only. Previously every authenticated user,
+//     including `viewer`, triggered a completion against EVERY configured
+//     provider.
+//  3. Provider error texts go to `admin` only.
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 const withAuthMock = vi.fn();
 const rateLimitMock = vi.fn();
@@ -80,6 +80,15 @@ async function callHealth(url: string) {
 }
 
 describe("GET /api/v1/ai/router/health", () => {
+  // [OP-307] Load the route once, before the first test. Its cold import
+  // pulls in the real @grc/ai (via importActual above) and through it all of
+  // @grc/shared; measured on 2026-10-21 at ~14 s for @grc/ai alone outside
+  // vitest, and above 30 s inside it -- the first test timed out locally as
+  // well as in CI. A warm module cache leaves each test its own budget.
+  beforeAll(async () => {
+    await import("../../app/api/v1/ai/router/health/route");
+  }, 180_000);
+
   beforeEach(() => {
     withAuthMock.mockReset();
     withAuthMock.mockResolvedValue(authedCtx(["admin"]));
@@ -108,7 +117,7 @@ describe("GET /api/v1/ai/router/health", () => {
     });
   });
 
-  it("routet personenbezogene Daten auf ein lokales Modell, wenn eines da ist", async () => {
+  it("routes personal data to a local model when one is available", async () => {
     const res = await callHealth("http://localhost/api/v1/ai/router/health");
     const body = await res.json();
     expect(body.data.effectiveRouting.personalData.provider).toMatch(
@@ -118,7 +127,7 @@ describe("GET /api/v1/ai/router/health", () => {
     expect(body.data.privacyRoutingEffective).toBe(true);
   });
 
-  it("jeder Providereintrag nennt Status, Zulässigkeit und Jurisdiktion", async () => {
+  it("every provider entry names status, admissibility and jurisdiction", async () => {
     const res = await callHealth("http://localhost/api/v1/ai/router/health");
     const body = await res.json();
     for (const p of body.data.providers) {
@@ -136,17 +145,17 @@ describe("GET /api/v1/ai/router/health", () => {
     }
   });
 
-  it("?probe=true ist Administratoren vorbehalten (S05-10)", async () => {
+  it("?probe=true is reserved for administrators (S05-10)", async () => {
     withAuthMock.mockResolvedValue(authedCtx(["viewer"]));
     const res = await callHealth(
       "http://localhost/api/v1/ai/router/health?probe=true",
     );
     expect(res.status).toBe(403);
-    // Kein einziger Providerkontakt für einen Nicht-Admin.
+    // Not a single provider contact for a non-admin.
     expect(aiCompleteWithFailoverMock).not.toHaveBeenCalled();
   });
 
-  it("?probe=true als admin misst Latenz je zulässigem Provider", async () => {
+  it("?probe=true as admin measures latency per admissible provider", async () => {
     const res = await callHealth(
       "http://localhost/api/v1/ai/router/health?probe=true",
     );
@@ -163,7 +172,7 @@ describe("GET /api/v1/ai/router/health", () => {
     }
   });
 
-  it("?probe=true respektiert das Rate-Limit", async () => {
+  it("?probe=true respects the rate limit", async () => {
     rateLimitMock.mockResolvedValue({
       allowed: false,
       remaining: 0,

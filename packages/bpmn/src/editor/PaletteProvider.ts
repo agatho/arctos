@@ -1,27 +1,29 @@
 /// <reference lib="dom" />
 
 /**
- * Die Paletteninhalte.
+ * The palette contents.
  *
- * `diagram-js` liefert den Rahmen (`features/palette`) vollständig — Plan §2.2
- * hält das ausdrücklich fest. Was fehlt, sind die BPMN-Inhalte, und die stehen
- * in `catalog.ts`.
+ * `diagram-js` supplies the framework (`features/palette`) completely — plan
+ * §2.2 states this explicitly. What is missing are the BPMN contents, and
+ * they live in `catalog.ts`.
  *
- * Zwei Dinge macht dieser Provider anders, als der Rahmen es vorgibt:
+ * This provider does two things differently from what the framework
+ * prescribes:
  *
- * 1. **Jeder Eintrag ist ein echter `<button>`.** Der Vorgabe-Rahmen erzeugt
- *    `<div class="entry" draggable="true">` mit `title` — für die Maus in
- *    Ordnung, für die Tastatur nicht: kein Fokus, keine Rolle, kein
- *    zugänglicher Name, kein Enter. Der Rahmen sieht `entry.html` genau dafür
- *    vor; hier wird es benutzt.
- * 2. **Anlegen geht auch mit einem Klick**, nicht nur mit Ziehen. Ein
- *    Ziehvorgang ist ohne Zeigegerät nicht nachbildbar; ein Klick ist es. Der
- *    Klick legt das Element an — an das ausgewählte Element angehängt, wenn das
- *    zulässig ist, sonst an eine freie Stelle im sichtbaren Bereich.
+ * 1. **Every entry is a real `<button>`.** The default framework produces
+ *    `<div class="entry" draggable="true">` with `title` — fine for the
+ *    mouse, not for the keyboard: no focus, no role, no accessible name, no
+ *    Enter. The framework provides `entry.html` for exactly this; it is used
+ *    here.
+ * 2. **Creating also works with a click**, not only by dragging. A drag
+ *    cannot be reproduced without a pointing device; a click can. The click
+ *    creates the element — appended to the selected element if that is
+ *    allowed, otherwise at a free spot in the visible area.
  */
 
 import { escapeHtml, focusDiagram } from "./dom";
-import { TOOL_IDS, TOOL_LABELS, type ToolId } from "./Tools";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
+import { TOOL_IDS, toolLabels, type ToolLabel, type ToolId } from "./Tools";
 import type { ElementCreation } from "./ElementCreation";
 import type { EditorConfiguration } from "./config";
 import type { EditorAnnouncer } from "./announce";
@@ -41,16 +43,16 @@ interface InjectorLike {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-031] Der Ausschnitt des Werkzeugdienstes, den
- * die Palette braucht. Fehlt der Dienst (fremder `diagram-js`-Aufbau), fehlt
- * nur die Werkzeuggruppe — der Vorrat bleibt vollständig.
+ * [ARCTOS-FULL-2026-08-31 · OP-031] The slice of the tool service that the
+ * palette needs. If the service is missing (foreign `diagram-js` set-up),
+ * only the tool group is missing — the element stock stays complete.
  */
 interface EditorToolsLike {
   isActive(tool: ToolId): boolean;
   toggle(tool: ToolId): boolean;
 }
 
-/** Symbolklassen der drei Werkzeuge; dieselben Namen wie in bpmn-js' Stylesheet. */
+/** Icon classes of the three tools; the same names as in bpmn-js' stylesheet. */
 const TOOL_ICONS: Readonly<Record<ToolId, string>> = {
   hand: "bpmn-icon-hand-tool",
   lasso: "bpmn-icon-lasso-tool",
@@ -77,6 +79,8 @@ export class ArctosPaletteProvider {
     "canvas",
   ];
 
+  private readonly text: BpmnText;
+
   constructor(
     palette: PaletteLike,
     private readonly injector: InjectorLike,
@@ -85,34 +89,44 @@ export class ArctosPaletteProvider {
     private readonly selection: SelectionLike,
     private readonly canvas: CanvasLike,
   ) {
+    this.text = textFrom(injector);
     palette.registerProvider(this);
   }
 
-  /** Die Einträge des Vorrats, in Gruppen. */
+  /** The entries of the element stock, in groups. */
   getPaletteEntries(): Record<string, PaletteEntry> {
     const entries: Record<string, PaletteEntry> = {};
     const editable = this.config.editable;
 
-    // [ARCTOS-FULL-2026-08-31 · OP-031] Die Werkzeuge stehen **vor** dem
-    // Vorrat, in einer eigenen Gruppe. Das ist die Reihenfolge, die jedes
-    // Modellierungswerkzeug hat, und für die Tastatur ist sie die wichtigere:
-    // wer den Bereich mit `F6` betritt, landet auf dem Werkzeug und nicht auf
-    // dem achtzehnten Elementtyp.
+    // [ARCTOS-FULL-2026-08-31 · OP-031] The tools come **before** the element
+    // stock, in a group of their own. That is the order every modelling tool
+    // has, and for the keyboard it is the more important one: whoever enters
+    // the region with `F6` lands on the tool and not on the eighteenth
+    // element type.
     const tools = this.injector.get<EditorToolsLike>("editorTools", false);
     if (tools) {
+      const labels = toolLabels(this.text);
       for (const tool of TOOL_IDS) {
-        const label = TOOL_LABELS[tool];
+        const label = labels[tool];
         entries[`tool.${tool}`] = {
-          group: "werkzeuge",
+          group: "tools",
           title: editable
-            ? `${label.title} (Taste ${label.key}) — ${label.description}`
-            : `${label.title} (${this.config.disabledReason})`,
+            ? this.text.t("editor.palette.toolTitle", {
+                title: label.title,
+                key: label.key,
+                description: label.description,
+              })
+            : this.text.t("editor.palette.disabledTitle", {
+                title: label.title,
+                reason: this.config.disabledReason,
+              }),
           className: TOOL_ICONS[tool],
           html: toolMarkup(
-            tool,
+            label,
             tools.isActive(tool),
             editable,
             this.config.disabledReason,
+            this.text,
           ),
           action: {
             click: (event: Event) => {
@@ -131,9 +145,9 @@ export class ArctosPaletteProvider {
     for (const item of this.config.paletteItems) {
       entries[item.id] = {
         group: item.group,
-        title: titleOf(item, editable, this.config.disabledReason),
+        title: titleOf(item, editable, this.config.disabledReason, this.text),
         className: item.className ?? "",
-        html: markupFor(item, editable, this.config.disabledReason),
+        html: markupFor(item, editable, this.config.disabledReason, this.text),
         action: editable
           ? {
               click: (event: Event) => {
@@ -156,12 +170,12 @@ export class ArctosPaletteProvider {
   }
 
   /**
-   * Anlegen per Klick beziehungsweise per Enter/Leertaste.
+   * Create by click or by Enter/Space.
    *
-   * Ist genau ein Knoten ausgewählt und lässt sich der neue Typ daran
-   * anhängen, entsteht Knoten **und** Kante — das ist der Schritt, den ein
-   * Modellierer sonst zweimal macht, und er ist der Grund, warum ein Diagramm
-   * ohne Maus überhaupt zügig entsteht. Sonst wird frei platziert.
+   * If exactly one node is selected and the new type can be appended to it,
+   * node **and** edge are created — that is the step a modeller otherwise
+   * takes twice, and it is the reason a diagram can be built quickly without
+   * a mouse at all. Otherwise it is placed freely.
    */
   createByClick(item: PaletteItem): BpmnShape | null {
     const creation = this.creation();
@@ -181,16 +195,16 @@ export class ArctosPaletteProvider {
       item.type !== "bpmn:Participant" &&
       item.type !== "bpmn:Group"
     ) {
-      // Kein Anhängen möglich (eine Regel greift)? Dann frei platzieren, statt
-      // die Handlung ganz zu verweigern.
+      // No append possible (a rule applies)? Then place freely instead of
+      // refusing the action altogether.
       created = creation.append(source, item).shape;
     }
     created ??= creation.createAt(item).shape;
 
-    // Der Fokus gehört zurück auf die Zeichenfläche: Nach dem Anlegen ist der
-    // nächste Schritt (beschriften, verbinden, verschieben) immer einer *am
-    // Element*. Bliebe der Fokus in der Palette, müsste ein Tastaturnutzer nach
-    // jedem Element den Bereich wechseln.
+    // The focus belongs back on the canvas: after creating, the next step
+    // (label, connect, move) is always one *on the element*. If the focus
+    // stayed in the palette, a keyboard user would have to switch regions
+    // after every element.
     if (created) focusDiagram(this.canvas.getContainer());
     return created;
   }
@@ -210,44 +224,57 @@ function isAppendSource(element: unknown): boolean {
   return true;
 }
 
-function titleOf(item: PaletteItem, editable: boolean, reason: string): string {
+function titleOf(
+  item: PaletteItem,
+  editable: boolean,
+  reason: string,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   const base = item.description
-    ? `${item.title} — ${item.description}`
+    ? text.t("editor.palette.itemTitle", {
+        title: item.title,
+        description: item.description,
+      })
     : item.title;
-  return editable ? base : `${base} (${reason})`;
+  return editable
+    ? base
+    : text.t("editor.palette.disabledTitle", { title: base, reason });
 }
 
 /**
- * Markup eines Eintrags.
+ * Markup of an entry.
  *
- * `aria-label` trägt Name **und** Kurzbeschreibung, weil ein Symbolknopf ohne
- * Beschriftung sonst nur „Aufgabe" ansagt und der Unterschied zwischen
- * „Aufgabe" und „Benutzeraufgabe" hörbar verschwindet. Das Symbol selbst ist
- * `aria-hidden`, sonst liest der Screenreader den Klassennamen vor.
+ * `aria-label` carries name **and** short description, because an icon
+ * button without a label would otherwise only announce "Task", and the
+ * difference between "Task" and "User task" audibly disappears. The icon
+ * itself is `aria-hidden`, otherwise the screen reader reads out the class
+ * name.
  *
- * Deaktivierte Einträge bekommen `aria-disabled` statt `disabled`: ein
- * `disabled`-Knopf fällt aus dem Fokus und aus der Ansage — und dann erfährt
- * ein Tastaturnutzer nie, dass es die Funktion gibt und warum sie gerade nicht
- * geht. Genau das soll `chrome="full"` verhindern.
+ * Disabled entries get `aria-disabled` instead of `disabled`: a `disabled`
+ * button drops out of the focus order and the announcement — and then a
+ * keyboard user never learns that the function exists and why it is not
+ * available right now. That is exactly what `chrome="full"` is meant to
+ * prevent.
  */
 /**
- * Markup eines Werkzeugknopfs.
+ * Markup of a tool button.
  *
- * `aria-pressed` statt eines Klassennamens: „welches Werkzeug ist an" ist eine
- * Zustandsaussage, und ein Screenreader liest sie nur, wenn sie als solche
- * ausgezeichnet ist. Eine Klasse `.active` sieht man; hören kann man sie nicht.
+ * `aria-pressed` instead of a class name: "which tool is on" is a statement
+ * of state, and a screen reader only reads it if it is marked up as such. A
+ * class `.active` can be seen; it cannot be heard.
  */
 function toolMarkup(
-  tool: ToolId,
+  label: ToolLabel,
   pressed: boolean,
   editable: boolean,
   reason: string,
+  text: BpmnText,
 ): string {
-  const label = TOOL_LABELS[tool];
   const name = escapeHtml(
-    editable
-      ? `${label.title}. ${label.description}`
-      : `${label.title}. ${reason}`,
+    text.t("editor.palette.toolLabel", {
+      title: label.title,
+      description: editable ? label.description : reason,
+    }),
   );
   const disabled = editable ? "" : ' aria-disabled="true"';
   return (
@@ -262,8 +289,9 @@ function markupFor(
   item: PaletteItem,
   editable: boolean,
   reason: string,
+  text: BpmnText,
 ): string {
-  const label = escapeHtml(titleOf(item, editable, reason));
+  const label = escapeHtml(titleOf(item, editable, reason, text));
   const disabled = editable ? "" : ' aria-disabled="true"';
   const draggable = editable ? ' draggable="true"' : "";
   return (

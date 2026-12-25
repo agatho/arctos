@@ -1,23 +1,21 @@
 // POST /api/v1/export/bulk — Multi-entity export
 //
-// ── ARCTOS-FULL-2026-08-31 · WP8 · S07-14, zugleich S02-07 (WP3) ─────
+// ── ARCTOS-FULL-2026-08-31 · WP8 · S07-14, also S02-07 (WP3) ─────────
 //
-// Vorher: `withAuth()` ohne Rollenliste — jede authentifizierte Rolle,
-// einschliesslich `viewer`, durfte den vollständigen Datenbestand der
-// Organisation exportieren. Kein Vier-Augen-Prinzip, keine
-// Mengenbegrenzung im datenschutzrechtlichen Sinn, fester Leerfilter
-// (`exportEntities(entityType, "csv", {}, orgId)` = alles), ein falsches
-// PII-Kennzeichen und eine Protokollierung, die im `catch` verschluckt
-// wurde. Der Export gelang also auch dann, wenn `data_export_log` nicht
-// geschrieben werden konnte.
+// Before: `withAuth()` without a role list — every authenticated role,
+// including `viewer`, was allowed to export the organisation's complete
+// data inventory. No four-eyes principle, no volume limit in the data
+// protection sense, a fixed empty filter
+// (`exportEntities(entityType, "csv", {}, orgId)` = everything), a wrong
+// PII flag and logging that was swallowed in the `catch`. So the export
+// succeeded even when `data_export_log` could not be written.
 //
-// WP3 hat die Entscheidungsfunktion `decideBulkExport()` gebaut (Rolle,
-// Anzahl Entitätstypen, Vier-Augen, Zeilenobergrenze) und den Einbau an
-// WP8 übergeben, weil diese Datei WP8 gehört. Hier ist er — plus die
-// beiden Teile, die eine reine Entscheidungsfunktion nicht leisten kann:
-// die Auflösung der Freigabe durch einen zweiten Menschen
-// (`export_approval_consume`, Migration 0432) und die verbindliche
-// Protokollierung.
+// WP3 built the decision function `decideBulkExport()` (role, number of
+// entity types, four-eyes, row limit) and handed the integration over to
+// WP8, because this file belongs to WP8. Here it is — plus the two parts
+// that a pure decision function cannot provide: resolving the approval by
+// a second human (`export_approval_consume`, migration 0432) and the
+// mandatory logging.
 
 import { db } from "@grc/db";
 import { sql } from "drizzle-orm";
@@ -25,6 +23,7 @@ import { bulkExportSchema } from "@grc/shared";
 import { decideBulkExport } from "@grc/auth";
 import { withAuth } from "@/lib/api";
 import { exportEntities } from "@/lib/import-export/export-engine";
+import { resolveOutputLocale } from "@/lib/output-locale";
 import {
   anyExportContainsPersonalData,
   clientIpForAudit,
@@ -52,10 +51,10 @@ function forbidden(reason: string, detail: string): Response {
 }
 
 /**
- * Löst `approvalId` gegen `export_approval` auf und VERBRAUCHT die
- * Freigabe im selben Schritt. Der DB-seitige CHECK stellt sicher, dass
- * der Genehmigende nicht der Antragsteller ist; die Funktion prüft
- * zusätzlich Ablauf, Status und Abdeckung der Entitätstypen.
+ * Resolves `approvalId` against `export_approval` and CONSUMES the
+ * approval in the same step. The DB-side CHECK ensures that the approver
+ * is not the requester; the function additionally checks expiry, status
+ * and coverage of the entity types.
  */
 async function approvalIsValid(
   approvalId: string | null | undefined,
@@ -98,10 +97,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const approvalId =
     (body.data as { approvalId?: string | null }).approvalId ?? null;
 
-  // Rolle und Mengenbegrenzung entscheiden sich ohne Datenbankzugriff.
-  // Die Vier-Augen-Frage wird nur gestellt, wenn der Export überhaupt
-  // personenbezogene Daten berührt — sonst würde jede Freigabe verbraucht,
-  // bevor die Rollenprüfung greift.
+  // Role and volume limit are decided without database access. The
+  // four-eyes question is only asked if the export touches personal data
+  // at all — otherwise every approval would be consumed before the role
+  // check applies.
   const preDecision = decideBulkExport(
     { entityTypes, approvalId },
     ctx.roles ?? [],
@@ -131,12 +130,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       [];
     let totalRecords = 0;
 
+    // [OP-497] Headers, values and dates in the requesting user's language.
+    const locale = await resolveOutputLocale(req, ctx);
     for (const entityType of entityTypes) {
-      const result = await exportEntities(entityType, "csv", {}, ctx.orgId);
+      const result = await exportEntities(
+        entityType,
+        "csv",
+        {},
+        ctx.orgId,
+        locale,
+      );
 
-      // `decision.maxRows` ist die Obergrenze über den GESAMTEN Vorgang.
-      // Die Engine begrenzt je Entitätstyp; ohne diese Prüfung addieren
-      // sich fünf Typen zu einem Vielfachen der Grenze.
+      // `decision.maxRows` is the upper limit across the ENTIRE operation.
+      // The engine limits per entity type; without this check five types
+      // add up to a multiple of the limit.
       if (totalRecords + result.rowCount > decision.maxRows) {
         return Response.json(
           {
@@ -162,7 +169,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       });
     }
 
-    // Der Nachweis steht VOR der Auslieferung und ist nicht optional.
+    // The record is written BEFORE delivery and is not optional.
     await logExportOrThrow({
       orgId: ctx.orgId,
       userId: ctx.userId,

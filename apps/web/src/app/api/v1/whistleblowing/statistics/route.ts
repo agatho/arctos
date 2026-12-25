@@ -14,20 +14,20 @@ import { withAuth } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
 //
-// Sieben Aggregatabfragen ueber `db.execute(sql`…`)`. Bis Welle 4b stand
-// hier siebenmal `as any[]` bzw. `(x as any)[0]`.
+// Seven aggregate queries via `db.execute(sql`…`)`. Until Wave 4b this
+// said `as any[]` or `(x as any)[0]` seven times.
 //
-// Wichtig an dieser Datei: `COUNT(*)` ist in Postgres `bigint`, und der
-// Treiber `postgres` liefert `bigint` und `numeric` als ZEICHENKETTE. Der
-// Code rechnete an drei Stellen bereits mit `Number(...)`, an zwei aber
-// nicht (`sla7dRow.compliant / sla7dRow.total`) — das ging nur gut, weil
-// JavaScript beim `/` selbst umwandelt und weil `any` die Frage gar nicht
-// erst stellte. Die Zeilenformen nennen den Treibertyp deshalb ehrlich als
-// `string | number`; die beiden Divisionen wandeln jetzt sichtbar um.
+// What matters in this file: `COUNT(*)` is `bigint` in Postgres, and the
+// `postgres` driver returns `bigint` and `numeric` as a STRING. The code
+// already computed with `Number(...)` in three places, but not in two
+// (`sla7dRow.compliant / sla7dRow.total`) — that only worked because
+// JavaScript converts by itself on `/` and because `any` never even raised
+// the question. The row shapes therefore honestly name the driver type as
+// `string | number`; the two divisions now convert visibly.
 
-/** `COUNT(*)`/`AVG(...)` — vom Treiber als Zeichenkette geliefert. */
+/** `COUNT(*)`/`AVG(...)` — returned by the driver as a string. */
 type NumericCell = string | number;
 
 type AvgDaysRow = { avg_days: NumericCell | null };
@@ -111,11 +111,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       : 100;
 
   // Category distribution (YTD)
+  // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+  // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
   const categoryResult = await db.execute(
     sql`SELECT r.category, COUNT(*) as cnt
         FROM wb_case c
         JOIN wb_report r ON r.id = c.report_id
-        WHERE c.org_id = ${ctx.orgId} AND c.created_at >= ${startOfYear}
+        WHERE c.org_id = ${ctx.orgId} AND c.created_at >= ${startOfYear.toISOString()}::timestamptz
         GROUP BY r.category`,
   );
   const byCategory: Record<string, number> = {};

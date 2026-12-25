@@ -1,19 +1,28 @@
-import { db, auditAnalyticsResult } from "@grc/db";
+import {
+  db,
+  auditAnalyticsResult,
+  auditAnalyticsImport,
+  finding,
+  workItem,
+} from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { createFindingFromAnalysisSchema } from "@grc/shared";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
+class FindingAlreadyLinked extends Error {}
+
 // POST /api/v1/audit-mgmt/analytics/results/:id/create-finding — Create finding from flagged items
 export const POST = withErrorHandler(async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const ctx = await withAuth();
+  // [OP-365] Same roles as creating a finding from a checklist item.
+  const ctx = await withAuth("admin", "auditor");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("audit", ctx.orgId, req.method);
@@ -28,8 +37,18 @@ export const POST = withErrorHandler(async function POST(
 
   // Verify result exists
   const [result] = await db
-    .select()
+    .select({
+      id: auditAnalyticsResult.id,
+      analysisType: auditAnalyticsResult.analysisType,
+      summaryJson: auditAnalyticsResult.summaryJson,
+      findingId: auditAnalyticsResult.findingId,
+      auditId: auditAnalyticsImport.auditId,
+    })
     .from(auditAnalyticsResult)
+    .innerJoin(
+      auditAnalyticsImport,
+      eq(auditAnalyticsImport.id, auditAnalyticsResult.importId),
+    )
     .where(
       and(
         eq(auditAnalyticsResult.id, id),
@@ -62,21 +81,73 @@ export const POST = withErrorHandler(async function POST(
     parsed.data.description ??
     `Automated finding from ${result.analysisType} analysis. ${summary.flaggedCount} of ${summary.totalAnalyzed} items flagged for review.`;
 
-  // Create finding would use the finding entity from Sprint 4/8
-  // For now, simulate finding creation and link back
-  const findingId = crypto.randomUUID();
+  // [OP-365] This used to store a crypto.randomUUID() as finding_id and
+  // create nothing: the result showed a linked finding that did not exist.
+  // It now creates the shared finding (with its work item, as every other
+  // finding route does), tied to the import's audit when it has one, and
+  // links it in the same transaction. The update only applies while no
+  // finding is linked, so two concurrent requests cannot both create one.
+  const created = await withAuditContext(ctx, async (tx) => {
+    const [wi] = await tx
+      .insert(workItem)
+      .values({
+        orgId: ctx.orgId,
+        typeKey: "finding",
+        name: title,
+        status: "draft",
+        responsibleId: parsed.data.ownerId,
+        grcPerspective: ["audit"],
+        createdBy: ctx.userId,
+        updatedBy: ctx.userId,
+      })
+      .returning();
 
-  await withAuditContext(ctx, async (tx) => {
-    await tx
+    const [row] = await tx
+      .insert(finding)
+      .values({
+        orgId: ctx.orgId,
+        workItemId: wi.id,
+        title,
+        description,
+        severity: parsed.data.severity,
+        source: "audit",
+        auditId: result.auditId,
+        ownerId: parsed.data.ownerId,
+        createdBy: ctx.userId,
+        updatedBy: ctx.userId,
+      })
+      .returning();
+
+    const linked = await tx
       .update(auditAnalyticsResult)
-      .set({ findingId })
-      .where(eq(auditAnalyticsResult.id, id));
+      .set({ findingId: row.id })
+      .where(
+        and(
+          eq(auditAnalyticsResult.id, id),
+          isNull(auditAnalyticsResult.findingId),
+        ),
+      )
+      .returning({ id: auditAnalyticsResult.id });
+    if (linked.length === 0) {
+      throw new FindingAlreadyLinked();
+    }
+    return row;
+  }).catch((err: unknown) => {
+    if (err instanceof FindingAlreadyLinked) return null;
+    throw err;
   });
+
+  if (!created) {
+    return Response.json(
+      { error: "Finding already created for this analysis result" },
+      { status: 409 },
+    );
+  }
 
   return Response.json(
     {
       data: {
-        findingId,
+        findingId: created.id,
         title,
         description,
         linkedAnalysisResultId: id,

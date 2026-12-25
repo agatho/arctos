@@ -4,7 +4,8 @@
     "bia": "BIA",
     "findings": "Findings",
     "compliance": "Compliance",
-    "signoff": "Freigabe"
+    "signoff": "Freigabe",
+    "auditTrail": "Audit-Trail"
   },
   "cockpit": {
     "title": "Process Cockpit",
@@ -12,7 +13,26 @@
     "inReview": "In Prüfung",
     "pendingApproval": "Freigabe ausstehend",
     "overdueReview": "Überfällige Reviews",
-    "criticalRisks": "Prozesse mit kritischen Risiken"
+    "criticalRisks": "Prozesse mit kritischen Risiken",
+    "selectAtLeastOne": "Wählen Sie mindestens einen Prozess aus",
+    "bulkResult": "{successful}/{total} {status, select, published {veröffentlicht} other {freigegeben}}{skipped, plural, =0 {} other { (# blockiert)}}",
+    "bulkApproveFailed": "Sammelfreigabe fehlgeschlagen",
+    "stats": {
+      "total": "Gesamt",
+      "draft": "Entwurf",
+      "approved": "Freigegeben",
+      "published": "Veröffentlicht"
+    },
+    "ownerReviewer": "Verantwortlich: {owner} · Prüfer: {reviewer}",
+    "pendingApprovalQm": "Freigabe ausstehend (Qualitätsmanager)",
+    "itemCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "selectedCount": "{count} ausgewählt",
+    "bulkPublish": "Sammelveröffentlichung",
+    "nothingPending": "Nichts ausstehend.",
+    "owner": "Verantwortlich: {owner}",
+    "ownerDue": "Verantwortlich: {owner} · Fällig: {due}",
+    "criticalCount": "{count} kritisch",
+    "nothingHere": "Keine Einträge."
   },
   "racm": {
     "title": "RACM — Risiko- und Kontrollmatrix",

@@ -6,33 +6,30 @@ const execFileAsync = promisify(execFile);
 
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-05]
 //
-// Drei Härtungen gegenüber dem Auditstand:
+// Three hardenings compared with the audited state:
 //
-//  1. **Prompt nicht mehr in `argv`.** Der vollständige Prompt — inklusive
-//     Risiko-, ROPA- und Vorfalltexten — stand in der Kommandozeile des
-//     `claude`-Prozesses und war damit über `/proc/<pid>/cmdline` bzw.
-//     `ps auxww` für jeden lokalen Benutzer im selben PID-Namespace
-//     lesbar. Der Prompt geht jetzt über **stdin**; `argv` enthält nur
-//     noch Schalter. (`--system-prompt` bleibt in argv: er ist eine
-//     Konstante des Builders, kein Nutzerinhalt — siehe Prüfung unten,
-//     die das erzwingt.)
-//  2. **Minimales Environment.** `env: { ...process.env }` reichte
+//  1. **Prompt no longer in `argv`.** The complete prompt — including
+//     risk, ROPA and incident texts — was on the command line of the
+//     `claude` process and was thus readable via `/proc/<pid>/cmdline` or
+//     `ps auxww` by every local user in the same PID namespace. The
+//     prompt now goes via **stdin**; `argv` contains only switches.
+//     (`--system-prompt` stays in argv: it is a constant of the builder,
+//     not user content — see the check below, which enforces this.)
+//  2. **Minimal environment.** `env: { ...process.env }` passed
 //     `DATABASE_URL`, `APP_DATABASE_URL`, `AUTH_SECRET`, `RESEND_API_KEY`
-//     und sämtliche Provider-Keys an den Subprozess weiter. Der
-//     Subprozess bekommt jetzt eine Allowlist: PATH, HOME und die
-//     `CLAUDE_*`/`ANTHROPIC_*`-Variablen, die er für seine eigene
-//     Authentifizierung braucht.
-//  3. **Werkzeug-Allowlist.** Es wurden weder `--allowedTools`/
-//     `--disallowedTools` noch ein Permission-Mode gesetzt; ein
-//     allgemeiner Coding-Agent lief mit angreiferbeeinflusstem Text auf
-//     dem Applikationsserver. Jetzt: `--disallowedTools` für alle
-//     Werkzeuge mit Seiteneffekt und
-//     `--permission-mode plan` (überschreibbar via
-//     `CLAUDE_CLI_PERMISSION_MODE`, falls eine CLI-Version den Schalter
-//     anders nennt — der Aufruf scheitert dann sichtbar statt still
-//     unbeschränkt zu laufen).
+//     and all provider keys on to the subprocess. The subprocess now gets
+//     an allowlist: PATH, HOME and the `CLAUDE_*`/`ANTHROPIC_*` variables
+//     it needs for its own authentication.
+//  3. **Tool allowlist.** Neither `--allowedTools`/`--disallowedTools`
+//     nor a permission mode was set; a general-purpose coding agent ran
+//     with attacker-influenced text on the application server. Now:
+//     `--disallowedTools` for all tools with side effects and
+//     `--permission-mode plan` (overridable via
+//     `CLAUDE_CLI_PERMISSION_MODE` in case a CLI version names the switch
+//     differently — the call then fails visibly instead of silently
+//     running unrestricted).
 
-/** Werkzeuge, die eine Textvervollständigung nie braucht. */
+/** Tools a text completion never needs. */
 const DISALLOWED_TOOLS = [
   "Bash",
   "Edit",
@@ -46,7 +43,7 @@ const DISALLOWED_TOOLS = [
   "Task",
 ].join(",");
 
-/** Variablen, die der Subprozess sehen darf. Alles andere bleibt draußen. */
+/** Variables the subprocess may see. Everything else stays out. */
 function subprocessEnv(): Record<string, string> {
   const allowPrefixes = ["CLAUDE_", "ANTHROPIC_"];
   const allowExact = new Set([
@@ -70,7 +67,7 @@ function subprocessEnv(): Record<string, string> {
       env[k] = v;
     }
   }
-  // Der CLI-Pfad selbst ist kein Auth-Material und wird nicht gebraucht.
+  // The CLI path itself is not auth material and is not needed.
   delete env.CLAUDE_CLI_PATH;
   return env;
 }
@@ -91,7 +88,7 @@ export async function callClaudeCli(
   const userMsgs = request.messages.filter((m) => m.role !== "system");
   const userPrompt = userMsgs.map((m) => m.content).join("\n\n");
 
-  // Prompt kommt über stdin (`-p` ohne Argument liest stdin).
+  // The prompt comes via stdin (`-p` without an argument reads stdin).
   const args: string[] = ["-p", "--output-format", "text"];
 
   args.push("--disallowedTools", DISALLOWED_TOOLS);
@@ -109,10 +106,10 @@ export async function callClaudeCli(
     const child = execFileAsync(claudePath, args, {
       timeout: 120_000, // 2 minute timeout
       maxBuffer: 10 * 1024 * 1024, // 10 MB
-      // `NodeJS.ProcessEnv` ist im Repo so augmentiert, dass NODE_ENV
-      // Pflicht ist. Die Allowlist ist bewusst eine reine Untermenge —
-      // der Cast hält das Env klein, statt NODE_ENV nur der Typprüfung
-      // wegen an den Subprozess durchzureichen.
+      // `NodeJS.ProcessEnv` is augmented in the repo so that NODE_ENV is
+      // mandatory. The allowlist is deliberately a pure subset — the cast
+      // keeps the env small instead of passing NODE_ENV to the subprocess
+      // merely for the sake of the type check.
       env: subprocessEnv() as NodeJS.ProcessEnv,
     });
     child.child.stdin?.end(userPrompt);
@@ -135,8 +132,8 @@ export async function callClaudeCli(
       throw new Error("Claude CLI timed out after 120 seconds");
     }
     if (error.code === "ENOENT") {
-      // Kein Pfad in der Fehlermeldung: sie wird bei ?probe=true an
-      // authentifizierte Nutzer zurückgegeben (S05-14).
+      // No path in the error message: with ?probe=true it is returned to
+      // authenticated users (S05-14).
       throw new Error(
         "Claude CLI not found. Install it or set CLAUDE_CLI_PATH in the server environment.",
       );

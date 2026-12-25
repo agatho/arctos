@@ -1,7 +1,7 @@
 // GET   /api/v1/programmes/journeys/[id]/steps/[stepId]
 // PATCH /api/v1/programmes/journeys/[id]/steps/[stepId]
 //
-// Detail eines Schritts und Update von Owner / Due-Date / Notes.
+// Detail of a step and update of owner / due date / notes.
 
 import {
   db,
@@ -61,7 +61,7 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Step not found" }, { status: 404 });
   }
 
-  // Template-Daten ergänzen
+  // Add template data
   const [tplStep] = await db
     .select()
     .from(programmeTemplateStep)

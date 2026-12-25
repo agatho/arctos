@@ -77,7 +77,10 @@ export const PATCH = withErrorHandler(async function PATCH(
     });
     if (!transition.ok) {
       return Response.json(
-        { error: `Cannot revoke acceptance: ${transition.reason}` },
+        {
+          error: `Cannot revoke acceptance: ${transition.reason}`,
+          detailCode: "status_precondition",
+        },
         { status: 409 },
       );
     }

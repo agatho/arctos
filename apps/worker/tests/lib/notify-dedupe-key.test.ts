@@ -1,15 +1,15 @@
 // notify-dedupe-key.test.ts — [ARCTOS-FULL-2026-08-31 · OP-105]
 //
-// Der Befund war nicht „der Schlüssel ist unschön", sondern: eine Erinnerung,
-// deren Titel herunterzählt, wird jeden Tag erneut zugestellt, obwohl das
-// Dedup-Fenster eine Woche ist. Beides steht hier als Test.
+// The finding was not "the key is ugly", but: a reminder whose title counts
+// down is delivered again every day, even though the dedup window is one
+// week. Both are covered here as tests.
 
 import { describe, it, expect } from "vitest";
 import { deriveDedupeKey } from "../../src/lib/notify";
 
-type Werte = Parameters<typeof deriveDedupeKey>[0];
+type Values = Parameters<typeof deriveDedupeKey>[0];
 
-function meldung(over: Partial<Werte> = {}): Werte {
+function notification(over: Partial<Values> = {}): Values {
   return {
     userId: "11111111-1111-4111-8111-111111111111",
     orgId: "22222222-2222-4222-8222-222222222222",
@@ -19,87 +19,89 @@ function meldung(over: Partial<Werte> = {}): Werte {
     title: "DD reminder: Contoso — 7 days remaining",
     templateKey: "dd_session_reminder",
     ...over,
-  } as Werte;
+  } as Values;
 }
 
-const MONTAG = new Date("2026-09-07T08:00:00Z");
-const DIENSTAG = new Date("2026-09-08T08:00:00Z");
+const MONDAY = new Date("2026-09-07T08:00:00Z");
+const TUESDAY = new Date("2026-09-08T08:00:00Z");
 
 describe("deriveDedupeKey", () => {
-  it("bleibt gleich, wenn nur der Titel herunterzählt (OP-105)", () => {
-    const montag = deriveDedupeKey(meldung(), "week", MONTAG);
-    const dienstag = deriveDedupeKey(
-      meldung({ title: "DD reminder: Contoso — 6 days remaining" }),
+  it("stays the same when only the title counts down (OP-105)", () => {
+    const monday = deriveDedupeKey(notification(), "week", MONDAY);
+    const tuesday = deriveDedupeKey(
+      notification({ title: "DD reminder: Contoso — 6 days remaining" }),
       "week",
-      DIENSTAG,
+      TUESDAY,
     );
-    expect(dienstag).toBe(montag);
+    expect(tuesday).toBe(monday);
   });
 
-  it("bleibt gleich, wenn nur die Dringlichkeitsstufe im Titel wechselt", () => {
-    const warnung = deriveDedupeKey(
-      meldung({ title: "[WARNING] ISMS NC: NC-1 Kennwortrichtlinie" }),
+  it("stays the same when only the urgency level in the title changes", () => {
+    const warning = deriveDedupeKey(
+      notification({ title: "[WARNING] ISMS NC: NC-1 Kennwortrichtlinie" }),
       "day",
-      MONTAG,
+      MONDAY,
     );
-    const ueberfaellig = deriveDedupeKey(
-      meldung({ title: "[CRITICAL_OVERDUE] ISMS NC: NC-1 Kennwortrichtlinie" }),
+    const overdue = deriveDedupeKey(
+      notification({
+        title: "[CRITICAL_OVERDUE] ISMS NC: NC-1 Kennwortrichtlinie",
+      }),
       "day",
-      MONTAG,
+      MONDAY,
     );
-    expect(ueberfaellig).toBe(warnung);
+    expect(overdue).toBe(warning);
   });
 
-  it("trennt weiterhin, was verschieden gemeint ist", () => {
-    // Zwei Fristen desselben Hinweisgeberfalls an dieselbe Person: gleiche
-    // Entität, gleicher Typ, verschiedene Vorlage.
-    const bestaetigung = deriveDedupeKey(
-      meldung({
+  it("still separates what is meant differently", () => {
+    // Two deadlines of the same whistleblower case to the same person: same
+    // entity, same type, different template.
+    const acknowledgment = deriveDedupeKey(
+      notification({
         entityType: "wb_case",
         templateKey: "wb_acknowledge_reminder",
         title: "Whistleblowing: WB-7 — acknowledgment deadline approaching",
       }),
       "day",
-      MONTAG,
+      MONDAY,
     );
-    const antwort = deriveDedupeKey(
-      meldung({
+    const response = deriveDedupeKey(
+      notification({
         entityType: "wb_case",
         templateKey: "wb_response_reminder",
         title: "Whistleblowing: WB-7 — 3-month response deadline approaching",
       }),
       "day",
-      MONTAG,
+      MONDAY,
     );
-    expect(antwort).not.toBe(bestaetigung);
+    expect(response).not.toBe(acknowledgment);
   });
 
-  it("trennt weiterhin nach Entität, Empfänger und Fenster", () => {
-    const basis = deriveDedupeKey(meldung(), "week", MONTAG);
+  it("still separates by entity, recipient and window", () => {
+    const base = deriveDedupeKey(notification(), "week", MONDAY);
     expect(
-      deriveDedupeKey(meldung({ entityId: "andere" }), "week", MONTAG),
-    ).not.toBe(basis);
+      deriveDedupeKey(notification({ entityId: "other" }), "week", MONDAY),
+    ).not.toBe(base);
     expect(
-      deriveDedupeKey(meldung({ userId: "andere" }), "week", MONTAG),
-    ).not.toBe(basis);
-    // Nächste Kalenderwoche: neuer Schlüssel, die Erinnerung darf wiederkommen.
+      deriveDedupeKey(notification({ userId: "other" }), "week", MONDAY),
+    ).not.toBe(base);
+    // Next calendar week: new key, the reminder may come back.
     expect(
-      deriveDedupeKey(meldung(), "week", new Date("2026-09-15T08:00:00Z")),
-    ).not.toBe(basis);
+      deriveDedupeKey(notification(), "week", new Date("2026-09-15T08:00:00Z")),
+    ).not.toBe(base);
   });
 
-  it("fällt ohne templateKey auf den Titel zurück — dort lieber einmal zu viel", () => {
-    const ohne = meldung({ templateKey: null });
-    const a = deriveDedupeKey(ohne, "week", MONTAG);
+  it("falls back to the title without a templateKey — better one too many there", () => {
+    const withoutTemplate = notification({ templateKey: null });
+    const a = deriveDedupeKey(withoutTemplate, "week", MONDAY);
     const b = deriveDedupeKey(
-      { ...ohne, title: "anderer Titel" } as Werte,
+      { ...withoutTemplate, title: "another title" } as Values,
       "week",
-      MONTAG,
+      MONDAY,
     );
     expect(a).not.toBe(b);
   });
 
-  it("liefert null bei dedupeWindow 'none'", () => {
-    expect(deriveDedupeKey(meldung(), "none", MONTAG)).toBeNull();
+  it("returns null for dedupeWindow 'none'", () => {
+    expect(deriveDedupeKey(notification(), "none", MONDAY)).toBeNull();
   });
 });

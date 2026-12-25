@@ -58,12 +58,12 @@ const relationshipValues = [
 
 export const entityReferenceQuerySchema = z.object({
   entityType: z.enum(entityTypeValues),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
 });
 
 export const impactQuerySchema = z.object({
   entityType: z.enum(entityTypeValues),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   maxDepth: z.coerce.number().int().min(1).max(5).default(3),
 });
 
@@ -83,8 +83,8 @@ const eventTypeValues = [
 export const eventLogQuerySchema = z.object({
   entityType: z.enum(entityTypeValues).optional(),
   eventType: z.enum(eventTypeValues).optional(),
-  entityId: z.string().uuid().optional(),
-  userId: z.string().uuid().optional(),
+  entityId: z.string().guid().optional(),
+  userId: z.string().guid().optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -104,7 +104,7 @@ export const createWebhookSchema = z.object({
   name: z.string().min(1).max(200),
   url: safeWebhookUrl,
   eventFilter: eventFilterSchema,
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
   templateType: z.enum(templateTypeValues).default("generic"),
 });
 
@@ -112,7 +112,7 @@ export const updateWebhookSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   url: safeWebhookUrl.optional(),
   eventFilter: eventFilterSchema.optional(),
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
   isActive: z.boolean().optional(),
   templateType: z.enum(templateTypeValues).optional(),
 });

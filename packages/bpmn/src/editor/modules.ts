@@ -1,34 +1,33 @@
 /// <reference lib="dom" />
 
 /**
- * Die Modulliste der Editor-Schicht — und die zweite Achse aus Plan §2.4.
+ * The module list of the editor layer — and the second axis from plan §2.4.
  *
- * **Der Modus-Schalter bleibt, wie er ist.** `src/viewer/modules.ts` entscheidet
- * über den Modus, indem es die Bearbeitungsmodule schlicht nicht registriert.
- * Diese Datei baut *darauf auf*, sie ersetzt es nicht: {@link editorModulesFor}
- * ruft `modulesFor(mode)` des Betrachters und legt nur oben drauf, was zum
- * Bearbeiten dazukommt. Es gibt weiterhin ein Bauteil und eine Wahrheit über
- * den Modus.
+ * **The mode switch stays as it is.** `src/viewer/modules.ts` decides the
+ * mode by simply not registering the editing modules. This file builds *on
+ * top of that*, it does not replace it: {@link editorModulesFor} calls the
+ * viewer's `modulesFor(mode)` and only adds on top what editing requires.
+ * There is still one component and one truth about the mode.
  *
- * **Die zweite Achse, `chrome`,** ist die Ergänzung, die der Plan verlangt und
- * die es noch nicht gab:
+ * **The second axis, `chrome`,** is the addition the plan calls for and that
+ * did not exist yet:
  *
  * | | `chrome="full"` | `chrome="minimal"` |
  * |---|---|---|
- * | `edit` | Palette, Kontextmenü, alles aktiv | dito (Bearbeiten ohne Bedienelemente wäre sinnlos) |
- * | `read`/`review` | Palette **sichtbar, deaktiviert, mit Begründung** | keine Palette |
+ * | `edit` | palette, context menu, everything active | same (editing without controls would be pointless) |
+ * | `read`/`review` | palette **visible, disabled, with a reason** | no palette |
  *
- * Der Fall unten links ist der, für den die Achse gebaut wurde: Auf
- * `processes/[id]` folgt `readOnly` aus einem **fehlenden Recht**. Eine
- * ausgegraute Palette mit „Bearbeitung erfordert die Rolle Prozessmodellierer"
- * ist dort ehrlicher als eine Oberfläche, die so tut, als gäbe es die Funktion
- * nicht. Im Mitarbeiterportal dagegen folgt `read` aus dem **Kontext** — dort
- * will niemand eine dauerhaft graue Werkzeugleiste sehen, und `minimal` lässt
- * sie weg.
+ * The bottom-left case is the one the axis was built for: on
+ * `processes/[id]`, `readOnly` follows from a **missing permission**. A
+ * greyed-out palette saying "Editing requires the process modeller role" is
+ * more honest there than a surface that pretends the function does not
+ * exist. In the employee portal, by contrast, `read` follows from the
+ * **context** — nobody there wants to see a permanently grey toolbar, and
+ * `minimal` leaves it out.
  *
- * Der deaktivierte Fall registriert **nur** Palette und Ansage, kein
- * `modeling`, kein `contextPad`, keine Tastaturbefehle. Ein Bedienelement, das
- * aussieht wie eines und keines ist, muss auch keines sein können.
+ * The disabled case registers **only** the palette and the announcer, no
+ * `modeling`, no `contextPad`, no keyboard commands. A control that looks
+ * like one and is not one must not be able to become one either.
  */
 
 import AlignElementsModule from "diagram-js/lib/features/align-elements/index.js";
@@ -40,11 +39,11 @@ import CopyPasteModule from "diagram-js/lib/features/copy-paste/index.js";
 import CreateModule from "diagram-js/lib/features/create/index.js";
 import DistributeElementsModule from "diagram-js/lib/features/distribute-elements/index.js";
 import GridSnappingModule from "diagram-js/lib/features/grid-snapping/index.js";
-// [ARCTOS-FULL-2026-08-31 · OP-031] Die drei Werkzeugmodule. Sie lagen in
-// `node_modules` und waren nirgends registriert — `grep -r "lasso-tool" src/`
-// fand vor dieser Arbeit null Treffer. `tool-manager` kommt über deren
-// `__depends__` mit und ist der Ort, an dem `diagram-js` „genau ein Werkzeug
-// ist an" führt.
+// [ARCTOS-FULL-2026-08-31 · OP-031] The three tool modules. They sat in
+// `node_modules` and were registered nowhere — `grep -r "lasso-tool" src/`
+// found zero hits before this work. `tool-manager` comes along via their
+// `__depends__` and is the place where `diagram-js` keeps track of "exactly
+// one tool is on".
 import HandToolModule from "diagram-js/lib/features/hand-tool/index.js";
 import LassoToolModule from "diagram-js/lib/features/lasso-tool/index.js";
 import SpaceToolModule from "diagram-js/lib/features/space-tool/index.js";
@@ -81,12 +80,12 @@ import type { EditorChrome } from "./types";
 export type DiagramModule = Record<string, unknown>;
 
 /**
- * Die Bedienschicht, vollständig.
+ * The interaction layer, complete.
  *
- * `__depends__` nennt nur, was ohne diese Schicht nicht laufen kann; alles
- * Übrige (`move`, `resize`, `snapping`) kommt über {@link editorModulesFor}
- * dazu, damit ein Aufrufer die Bedienschicht auch in einen eigenen Aufbau
- * hängen kann.
+ * `__depends__` names only what this layer cannot run without; everything
+ * else (`move`, `resize`, `snapping`) is added via {@link editorModulesFor},
+ * so that a caller can also hang the interaction layer into a setup of its
+ * own.
  */
 export const editorModule = {
   __depends__: [
@@ -140,12 +139,12 @@ export const editorModule = {
 } as const;
 
 /**
- * Nur die Bedienoberfläche, ohne jede Bearbeitungsfähigkeit.
+ * Only the user interface, without any editing capability.
  *
- * Für `chrome="full"` im Lesemodus: die Palette wird gezeigt und ist
- * deaktiviert. Ohne `modeling` erkennt {@link EditorConfiguration} das von
- * selbst — die Deaktivierung ist damit keine zweite Behauptung, sondern eine
- * Ableitung aus der Modulliste.
+ * For `chrome="full"` in read mode: the palette is shown and is disabled.
+ * Without `modeling`, {@link EditorConfiguration} detects this by itself —
+ * the disabling is therefore not a second claim but a derivation from the
+ * module list.
  */
 export const editorChromeModule = {
   __depends__: [PaletteModule],
@@ -162,9 +161,9 @@ export interface EditorModulesOptions {
 }
 
 /**
- * Die vollständige Modulliste für einen Modus.
+ * The complete module list for a mode.
  *
- * Baut auf `modulesFor` des Betrachters auf — der Modus-Schalter bleibt dort.
+ * Builds on the viewer's `modulesFor` — the mode switch stays there.
  */
 export function editorModulesFor(
   options: EditorModulesOptions,
@@ -185,7 +184,7 @@ export function editorModulesFor(
   return base;
 }
 
-/** Welche Dienste dieser Modus bereitstellt — für Tests und Fehlermeldungen. */
+/** Which services this mode provides — for tests and error messages. */
 export function editorServicesFor(
   options: EditorModulesOptions,
 ): readonly string[] {

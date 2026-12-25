@@ -29,12 +29,11 @@ export default function TechRadarPage() {
 
 function TechRadarInner() {
   const t = useTranslations("eam");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen liefen immer
-  // zusammen und werden zusammen gelesen, daher eine Abfrage mit einem
-  // Ergebnisobjekt. Eine nicht-ok-Antwort liefert wie vorher den
-  // Ausgangswert (null bzw. leere Liste).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests always ran together and are
+  // read together, hence one query with one result object. A non-ok
+  // response yields the initial value as before (null or empty list).
   const { data: radar, isPending: loading } = useQuery<{
     data: {
       technologies: UnvalidatedJson[];
@@ -106,7 +105,9 @@ function TechRadarInner() {
               />
             ))}
             <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-              {data.technologies.length} technologies
+              {t("techRadar.technologyCount", {
+                count: data.technologies.length,
+              })}
             </div>
           </div>
         </div>
@@ -149,7 +150,9 @@ function TechRadarInner() {
                       </p>
                     </div>
                     {tech.appCount > 0 && (
-                      <Badge variant="outline">{tech.appCount} apps</Badge>
+                      <Badge variant="outline">
+                        {t("techRadar.appCount", { count: tech.appCount })}
+                      </Badge>
                     )}
                   </CardContent>
                 </Card>

@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RegulatorySource } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 export default function RegulatorySourcesPage() {
   const t = useTranslations("regulatory");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const { data: sources = [], isPending: loading } = useQuery<
     RegulatorySource[]
   >({
@@ -60,7 +61,8 @@ export default function RegulatorySourcesPage() {
             <CardContent>
               <div className="text-sm text-muted-foreground space-y-1">
                 <p>
-                  {t("sources.type")}: {src.sourceType}
+                  {t("sources.type")}:{" "}
+                  {enumLabel(t, "sourceTypes", src.sourceType)}
                 </p>
                 <p>
                   {t("sources.jurisdiction")}: {src.jurisdiction}

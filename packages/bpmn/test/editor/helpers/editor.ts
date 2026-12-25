@@ -1,22 +1,22 @@
 /// <reference lib="dom" />
 
 /**
- * Prüfstand der Editor-Schicht.
+ * Test bench of the editor layer.
  *
- * Die Regel ist dieselbe wie in `test/modeling/helpers/harness.ts` und aus
- * demselben Grund: **nach jeder Bedienhandlung und nach jedem Undo laufen die
- * Invarianten.** Der Auftrag verlangt das ausdrücklich („Für jede
- * Bedienhandlung ein Test, der nach der Handlung und nach Undo die Invarianten
- * prüft"), und die Modellierungsschicht hat vorgemacht, warum: Ein Fehler in
- * Schritt 3, der sich in Schritt 7 zeigt, ist hier der Normalfall.
+ * The rule is the same as in `test/modeling/helpers/harness.ts` and for the
+ * same reason: **after every user action and after every undo the
+ * invariants run.** The brief demands this explicitly ("For every user
+ * action a test that checks the invariants after the action and after
+ * undo"), and the modelling layer has shown why: a defect in step 3 that
+ * shows up in step 7 is the normal case here.
  *
- * {@link act} macht daraus einen Aufruf. Der Unterschied zu `operate()` der
- * Modellierungsschicht ist die Maßeinheit: dort wird pro *Kommando* geprüft,
- * hier pro *Bedienhandlung*. Eine Bedienhandlung kann mehrere Kommandos kosten
- * (Anlegen samt Kante kostet drei), die `undo()` aber gemeinsam zurücknimmt.
- * Gezählt wird deshalb in Strg-Z — der Zahl, die der Benutzer erlebt. Eine
- * Handlung, die mehr als einen Rückschritt kostet, ist selbst ein Befund;
- * {@link act} macht ihn sichtbar, statt ihn zu verstecken.
+ * {@link act} turns that into one call. The difference from the modelling
+ * layer's `operate()` is the unit of measure: there it checks per *command*,
+ * here per *user action*. A user action can cost several commands (creating
+ * together with an edge costs three), which `undo()` however reverts
+ * together. Counting is therefore done in Ctrl-Z — the number the user
+ * experiences. An action that costs more than one step back is itself a
+ * finding; {@link act} makes it visible instead of hiding it.
  */
 
 import type CommandStack from "diagram-js/lib/command/CommandStack.js";
@@ -28,15 +28,15 @@ import type { ModelingSession } from "../../../src/modeling/session";
 import type { InvariantCode } from "../../../src/modeling/invariants";
 import type { EditorAnnouncer } from "../../../src/editor/announce";
 
-// `installSvgPolyfills` bringt `CSS.escape` mit — dieselbe Rechenhilfe wie für
-// jede andere jsdom-Lücke, an einer Stelle.
+// `installSvgPolyfills` brings `CSS.escape` along — the same computation aid
+// as for every other jsdom gap, in one place.
 installSvgPolyfills();
 
 export interface OpenEditorOptions {
   readonly editor?: EditorConfig;
   readonly width?: number;
   readonly height?: number;
-  /** Invariantenprüfungen, die in dieser Sitzung nicht gelten (mit Begründung!). */
+  /** Invariant checks that do not apply in this session (with a reason!). */
   readonly ignoreInvariants?: readonly InvariantCode[];
 }
 
@@ -46,13 +46,13 @@ export interface EditorHarness {
   readonly canvasContainer: HTMLElement;
   service<T>(name: string): T;
   announcer(): EditorAnnouncer;
-  /** Der zuletzt angesagte Satz. */
+  /** The most recently announced sentence. */
   said(): string;
   key(init: KeyboardEventInit, target?: EventTarget): void;
   destroy(): void;
 }
 
-/** Öffnet eine bearbeitbare Sitzung samt Bedienschicht in einem DOM-Container. */
+/** Opens an editable session including the interaction layer in a DOM container. */
 export async function openEditor(
   xml: string,
   options: OpenEditorOptions = {},
@@ -69,7 +69,7 @@ export async function openEditor(
       ? { ignoreInvariants: options.ignoreInvariants }
       : {}),
   });
-  session.assertInvariants("nach dem Import");
+  session.assertInvariants("after the import");
 
   const canvasContainer = session.canvas.getContainer();
 
@@ -104,32 +104,33 @@ export async function openEditor(
 }
 
 export interface ActOptions {
-  /** Zusicherung nach der Handlung, vor dem Undo. */
+  /** Assertion after the action, before the undo. */
   readonly after?: () => void;
-  /** Zusicherung, nachdem die Handlung zurückgenommen wurde. */
+  /** Assertion after the action has been reverted. */
   readonly afterUndo?: () => void;
-  /** Undo/Redo mitprüfen. Vorgabe `true`; Abweichungen sind zu begründen. */
+  /** Also check undo/redo. Default `true`; deviations must be justified. */
   readonly undo?: boolean;
-  /** Erwartete Zahl der Strg-Z. Vorgabe: keine Erwartung. */
+  /** Expected number of Ctrl-Z. Default: no expectation. */
   readonly undoSteps?: number;
 }
 
 export interface ActResult<T> {
   readonly value: T;
-  /** Wie viele Strg-Z die Handlung gekostet hat. */
+  /** How many Ctrl-Z the action cost. */
   readonly undoSteps: number;
 }
 
 /**
- * Führt eine Bedienhandlung aus und prüft die Invarianten danach, nach jedem
- * Undo und nach jedem Redo.
+ * Executes a user action and checks the invariants afterwards, after every
+ * undo and after every redo.
  *
- * **Gezählt wird in Strg-Z, nicht in Kommandos.** `commandStack._stackIdx`
- * zählt Kommandos; ein zusammengesetztes Kommando (Anlegen samt Kante) besteht
- * aus dreien, die `undo()` aber gemeinsam zurücknimmt — sie teilen sich eine
- * Aktions-Kennung. Die Zahl, die den Benutzer interessiert, ist die der
- * Tastendrücke: „ein Bedienschritt, ein Strg-Z". Deshalb wird zurückgenommen,
- * bis der Stapelzeiger wieder auf dem Ausgangswert steht, und dabei gezählt.
+ * **Counting is in Ctrl-Z, not in commands.** `commandStack._stackIdx`
+ * counts commands; a composite command (creating together with an edge)
+ * consists of three, which `undo()` however reverts together — they share
+ * an action identifier. The number that interests the user is that of the
+ * key presses: "one user step, one Ctrl-Z". That is why reverting continues
+ * until the stack pointer is back at its starting value, counting along the
+ * way.
  */
 export function act<T>(
   harness: EditorHarness,
@@ -143,7 +144,7 @@ export function act<T>(
   const before = stack._stackIdx;
   const value = handling();
 
-  harness.session.assertInvariants(`${label} — nach der Handlung`);
+  harness.session.assertInvariants(`${label} — after the action`);
   options.after?.();
 
   if (options.undo === false || stack._stackIdx <= before) {
@@ -155,30 +156,30 @@ export function act<T>(
     harness.session.undo();
     undoSteps += 1;
     harness.session.assertInvariants(
-      `${label} — nach Undo ${String(undoSteps)}`,
+      `${label} — after undo ${String(undoSteps)}`,
     );
   }
   options.afterUndo?.();
 
   if (options.undoSteps !== undefined && undoSteps !== options.undoSteps) {
     throw new Error(
-      `${label}: ${String(undoSteps)} mal Strg-Z statt ${String(options.undoSteps)}. ` +
-        "Eine Bedienhandlung, die mehr als einen Rückschritt kostet, ist selbst ein Befund.",
+      `${label}: ${String(undoSteps)} times Ctrl+Z instead of ${String(options.undoSteps)}. ` +
+        "A user action that costs more than one undo step is a finding in itself.",
     );
   }
 
   for (let step = 0; step < undoSteps; step += 1) {
     harness.session.redo();
     harness.session.assertInvariants(
-      `${label} — nach Redo ${String(step + 1)} von ${String(undoSteps)}`,
+      `${label} — after redo ${String(step + 1)} of ${String(undoSteps)}`,
     );
   }
   return { value, undoSteps };
 }
 
 /**
- * Wie {@link act}, nimmt die Handlung am Ende aber dauerhaft zurück — für
- * Handlungen, die den Aufbau für die folgenden Prüfungen zerstören würden.
+ * Like {@link act}, but permanently reverts the action at the end — for
+ * actions that would destroy the setup for the following checks.
  */
 export function actAndUndo<T>(
   harness: EditorHarness,
@@ -190,6 +191,6 @@ export function actAndUndo<T>(
   for (let step = 0; step < result.undoSteps; step += 1) {
     harness.session.undo();
   }
-  harness.session.assertInvariants(`${label} — endgültig zurückgenommen`);
+  harness.session.assertInvariants(`${label} — finally reverted`);
   return result;
 }

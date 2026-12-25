@@ -1,32 +1,32 @@
-// POST /api/v1/dpms/dsr/:id/erase — Art. 17: Löschung ausführen
+// POST /api/v1/dpms/dsr/:id/erase — Art. 17: carry out erasure
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-04/-06/-13/-15/-28 ────────────
 //
-// Bis hierher gab es für Art. 17 genau zwei Dinge: einen Vorgangsstatus
-// und `POST /dpms/audit-log-tombstone`, das GENAU EINE Audit-Zeile per
-// UUID redigiert. Ein Löschantrag betrifft typischerweise hunderte
-// Zeilen in dutzenden Tabellen, die zuerst gefunden werden müssen — und
-// die Fachdaten selbst fasste nichts davon an.
+// Until now there were exactly two things for Art. 17: a case status and
+// `POST /dpms/audit-log-tombstone`, which redacts EXACTLY ONE audit row by
+// UUID. An erasure request typically affects hundreds of rows in dozens of
+// tables that first have to be found — and none of it touched the business
+// data itself.
 //
-// Diese Route führt den Löschantrag aus:
-//   1. Fachdaten in allen registrierten Tabellen anonymisieren
-//   2. Zugangsdaten der Person vernichten, Sitzungen löschen
-//   3. Audit-Trail redigieren statt löschen — die Kette verifiziert
-//      danach weiter, weil WP4s Content-Commitment (v4) erhalten bleibt
-//   4. Nachweis in `gdpr_erasure_log`
+// This route carries out the erasure request:
+//   1. Anonymise business data in all registered tables
+//   2. Destroy the person's credentials, delete sessions
+//   3. Redact the audit trail instead of deleting it — the chain still
+//      verifies afterwards, because WP4's content commitment (v4) is kept
+//   4. Record in `gdpr_erasure_log`
 //
-// Ausgenommen: `wb_*` (HinSchG §8/§11 Abs. 5 — eigene Frist, kein
-// Löschantrag Dritter) und die Protokolltabellen, die über die Retention
-// laufen. Beides steht in der Antwort, damit die Einschränkung im
-// Vorgang dokumentiert ist und nicht stillschweigend bleibt.
+// Excluded: `wb_*` (HinSchG §8/§11(5) — own retention period, no erasure
+// request by third parties) and the log tables that are handled by
+// retention. Both are stated in the response, so that the restriction is
+// documented in the case and does not remain unspoken.
 //
-// `dryRun` ist der Regelfall vor der Ausführung: der DSB sieht, was
-// passieren wird, bevor es unumkehrbar ist.
+// `dryRun` is the normal case before execution: the DPO sees what will
+// happen before it is irreversible.
 //
-// Rechtlicher Vorbehalt: ob im Einzelfall eine Aufbewahrungspflicht
-// (§ 147 AO, § 257 HGB) oder ein Rechtsstreit der Löschung vorgeht,
-// entscheidet die verantwortliche Stelle. Die Route setzt um, was
-// entschieden wurde; sie entscheidet nicht.
+// Legal caveat: whether in an individual case a retention obligation
+// (§ 147 AO, § 257 HGB) or litigation takes precedence over erasure is
+// decided by the controller. The route implements what was decided; it
+// does not decide.
 
 import { db, dsr, dsrActivity } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -49,7 +49,7 @@ const eraseBodySchema = z.object({
     ])
     .optional()
     .default("gdpr_art_17"),
-  /** Pflicht bei der echten Ausführung — die bewusste Bestätigung. */
+  /** Mandatory for the real execution — the deliberate confirmation. */
   confirm: z.literal(true).optional(),
 });
 
@@ -91,6 +91,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
     return Response.json(
       {
         error: `This request is of type "${row.requestType}". Only erasure requests can be executed here.`,
+        detailCode: "dsr_not_erasure",
       },
       { status: 409 },
     );
@@ -101,6 +102,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
       {
         error:
           "The requester's identity has not been verified (Art. 12(6) GDPR). Erasing on an unverified request is itself a data-protection incident.",
+        detailCode: "identity_not_verified",
       },
       { status: 409 },
     );
@@ -112,6 +114,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
       {
         error:
           "An irreversible erasure requires `confirm: true` alongside `dryRun: false`.",
+        detailCode: "confirmation_required",
       },
       { status: 428 },
     );

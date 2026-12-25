@@ -1,0 +1,335 @@
+{
+  "source": "bsi_itgs_elementar",
+  "entries": [
+    {
+      "code": "G 0.1",
+      "name": "Fire",
+      "description": "Fire in buildings, data centres or server rooms",
+      "name_de": "Feuer",
+      "description_de": "Brand in Gebäuden, Rechenzentren oder Serverräumen"
+    },
+    {
+      "code": "G 0.2",
+      "name": "Unfavourable climatic conditions",
+      "description": "Extreme temperatures, humidity or dust",
+      "name_de": "Ungünstige klimatische Bedingungen",
+      "description_de": "Extreme Temperaturen, Feuchtigkeit oder Staub"
+    },
+    {
+      "code": "G 0.3",
+      "name": "Water",
+      "description": "Flooding, water ingress, leakages",
+      "name_de": "Wasser",
+      "description_de": "Überschwemmung, Wassereinbruch, Leckagen"
+    },
+    {
+      "code": "G 0.4",
+      "name": "Pollution, dust, corrosion",
+      "description": "Physical contamination of IT systems",
+      "name_de": "Verschmutzung, Staub, Korrosion",
+      "description_de": "Physische Verschmutzung von IT-Systemen"
+    },
+    {
+      "code": "G 0.5",
+      "name": "Natural disasters",
+      "description": "Earthquake, storm, flooding",
+      "name_de": "Naturkatastrophen",
+      "description_de": "Erdbeben, Sturm, Überschwemmung"
+    },
+    {
+      "code": "G 0.6",
+      "name": "Catastrophes in the vicinity",
+      "description": "Industrial accidents, chemical accidents in the neighbourhood",
+      "name_de": "Katastrophen im Umfeld",
+      "description_de": "Industrieunfälle, Chemieunfälle in der Nachbarschaft"
+    },
+    {
+      "code": "G 0.7",
+      "name": "Major events in the vicinity",
+      "description": "Demonstrations, strikes, terrorist attacks",
+      "name_de": "Großereignisse im Umfeld",
+      "description_de": "Demonstrationen, Streiks, Terroranschläge"
+    },
+    {
+      "code": "G 0.8",
+      "name": "Failure or disruption of the power supply",
+      "description": "Power outage, UPS failure",
+      "name_de": "Ausfall oder Störung der Stromversorgung",
+      "description_de": "Stromausfall, USV-Versagen"
+    },
+    {
+      "code": "G 0.9",
+      "name": "Failure or disruption of communication networks",
+      "description": "Network outage, internet outage, WAN disruption",
+      "name_de": "Ausfall oder Störung von Kommunikationsnetzen",
+      "description_de": "Netzwerkausfall, Internetausfall, WAN-Störung"
+    },
+    {
+      "code": "G 0.10",
+      "name": "Failure or disruption of supply networks",
+      "description": "Failure of water, gas or air-conditioning supply",
+      "name_de": "Ausfall oder Störung von Versorgungsnetzen",
+      "description_de": "Wasser-, Gas-, Klimaanlagenausfall"
+    },
+    {
+      "code": "G 0.11",
+      "name": "Failure or disruption of service providers",
+      "description": "Cloud provider outage, outsourcing partner outage",
+      "name_de": "Ausfall oder Störung von Dienstleistern",
+      "description_de": "Cloud-Provider-Ausfall, Outsourcing-Partner-Ausfall"
+    },
+    {
+      "code": "G 0.12",
+      "name": "Electromagnetic interference",
+      "description": "EMC problems, interference",
+      "name_de": "Elektromagnetische Störstrahlung",
+      "description_de": "EMV-Probleme, Interferenzen"
+    },
+    {
+      "code": "G 0.13",
+      "name": "Interception of compromising emissions",
+      "description": "TEMPEST, electromagnetic emanations",
+      "name_de": "Abfangen kompromittierender Strahlung",
+      "description_de": "TEMPEST, elektromagnetische Abstrahlungen"
+    },
+    {
+      "code": "G 0.14",
+      "name": "Interception of information / espionage",
+      "description": "Industrial espionage, social engineering aimed at information theft",
+      "name_de": "Ausspähen von Informationen / Spionage",
+      "description_de": "Industriespionage, Social Engineering zum Informationsdiebstahl"
+    },
+    {
+      "code": "G 0.15",
+      "name": "Eavesdropping",
+      "description": "Eavesdropping on telephone calls, room conversations or data transmissions",
+      "name_de": "Abhören",
+      "description_de": "Abhören von Telefonaten, Raumgesprächen oder Datenübertragungen"
+    },
+    {
+      "code": "G 0.16",
+      "name": "Theft of devices, storage media or documents",
+      "description": "Theft of IT equipment, mobile devices or confidential documents",
+      "name_de": "Diebstahl von Geräten, Datenträgern oder Dokumenten",
+      "description_de": "Entwendung von IT-Equipment, mobilen Geräten oder vertraulichen Unterlagen"
+    },
+    {
+      "code": "G 0.17",
+      "name": "Loss of devices, storage media or documents",
+      "description": "Unintentional loss of IT equipment or information carriers",
+      "name_de": "Verlust von Geräten, Datenträgern oder Dokumenten",
+      "description_de": "Unbeabsichtigter Verlust von IT-Equipment oder Informationsträgern"
+    },
+    {
+      "code": "G 0.18",
+      "name": "Poor planning or lack of adaptation",
+      "description": "Inadequate planning of IT systems or failure to adapt them to changed requirements",
+      "name_de": "Fehlplanung oder fehlende Anpassung",
+      "description_de": "Unzureichende Planung von IT-Systemen oder fehlende Anpassung an veränderte Anforderungen"
+    },
+    {
+      "code": "G 0.19",
+      "name": "Disclosure of sensitive information",
+      "description": "Unintentional or unauthorised disclosure of confidential information",
+      "name_de": "Offenlegung schützenswerter Informationen",
+      "description_de": "Unbeabsichtigte oder unbefugte Weitergabe vertraulicher Informationen"
+    },
+    {
+      "code": "G 0.20",
+      "name": "Information or products from an unreliable source",
+      "description": "Use of manipulated or faulty information and software",
+      "name_de": "Informationen oder Produkte aus unzuverlässiger Quelle",
+      "description_de": "Verwendung manipulierter oder fehlerhafter Informationen und Software"
+    },
+    {
+      "code": "G 0.21",
+      "name": "Manipulation of hardware or software",
+      "description": "Deliberate alteration of IT systems or programs",
+      "name_de": "Manipulation von Hard- oder Software",
+      "description_de": "Absichtliche Veränderung von IT-Systemen oder Programmen"
+    },
+    {
+      "code": "G 0.22",
+      "name": "Manipulation of information",
+      "description": "Deliberate falsification of data or documents",
+      "name_de": "Manipulation von Informationen",
+      "description_de": "Absichtliche Verfälschung von Daten oder Dokumenten"
+    },
+    {
+      "code": "G 0.23",
+      "name": "Unauthorised access to IT systems",
+      "description": "Hacking, exploitation of vulnerabilities, unauthorised access",
+      "name_de": "Unbefugtes Eindringen in IT-Systeme",
+      "description_de": "Hacking, Exploitation von Schwachstellen, unbefugter Zugriff"
+    },
+    {
+      "code": "G 0.24",
+      "name": "Destruction of devices or storage media",
+      "description": "Physical destruction of IT hardware or storage media",
+      "name_de": "Zerstörung von Geräten oder Datenträgern",
+      "description_de": "Physische Zerstörung von IT-Hardware oder Speichermedien"
+    },
+    {
+      "code": "G 0.25",
+      "name": "Failure of devices or systems",
+      "description": "Hardware defects, system crashes, technical failure",
+      "name_de": "Ausfall von Geräten oder Systemen",
+      "description_de": "Hardware-Defekte, Systemabstürze, technisches Versagen"
+    },
+    {
+      "code": "G 0.26",
+      "name": "Malfunction of devices or systems",
+      "description": "Faulty operation of hardware or software without complete failure",
+      "name_de": "Fehlfunktion von Geräten oder Systemen",
+      "description_de": "Fehlerhafte Funktion von Hardware oder Software ohne vollständigen Ausfall"
+    },
+    {
+      "code": "G 0.27",
+      "name": "Lack of resources",
+      "description": "Insufficient staffing, missing skills, lack of budget",
+      "name_de": "Ressourcenmangel",
+      "description_de": "Unzureichende Personalausstattung, fehlende Kompetenzen, Budget-Mangel"
+    },
+    {
+      "code": "G 0.28",
+      "name": "Software vulnerabilities or errors",
+      "description": "Bugs, security holes, design flaws in software",
+      "name_de": "Software-Schwachstellen oder -Fehler",
+      "description_de": "Bugs, Sicherheitslücken, Design-Fehler in Software"
+    },
+    {
+      "code": "G 0.29",
+      "name": "Violation of laws or regulations",
+      "description": "Non-compliance with the GDPR, NIS2, the German IT Security Act or internal policies",
+      "name_de": "Verstoß gegen Gesetze oder Regelungen",
+      "description_de": "Non-Compliance mit DSGVO, NIS2, IT-Sicherheitsgesetz oder internen Richtlinien"
+    },
+    {
+      "code": "G 0.30",
+      "name": "Unauthorised use or administration of devices and systems",
+      "description": "Misuse of admin rights, shadow IT, unauthorised use of devices",
+      "name_de": "Unberechtigte Nutzung oder Administration von Geräten und Systemen",
+      "description_de": "Missbrauch von Admin-Rechten, Shadow-IT, unerlaubte Gerätenutzung"
+    },
+    {
+      "code": "G 0.31",
+      "name": "Incorrect use or administration of devices and systems",
+      "description": "Operating errors, misconfiguration, accidental deletion of data",
+      "name_de": "Fehlerhafte Nutzung oder Administration von Geräten und Systemen",
+      "description_de": "Bedienungsfehler, Fehlkonfiguration, versehentliche Datenlöschung"
+    },
+    {
+      "code": "G 0.32",
+      "name": "Misuse of authorisations",
+      "description": "Insider threat: authorised users exceed their permissions",
+      "name_de": "Missbrauch von Berechtigungen",
+      "description_de": "Insider-Threat: autorisierte Nutzer überschreiten ihre Befugnisse"
+    },
+    {
+      "code": "G 0.33",
+      "name": "Shortage of personnel",
+      "description": "Absence of key personnel due to illness, resignation or accident",
+      "name_de": "Personalausfall",
+      "description_de": "Abwesenheit von Schlüsselpersonal durch Krankheit, Kündigung oder Unfall"
+    },
+    {
+      "code": "G 0.34",
+      "name": "Attack",
+      "description": "Targeted physical attack on buildings, data centres or infrastructure",
+      "name_de": "Anschlag",
+      "description_de": "Gezielter physischer Angriff auf Gebäude, Rechenzentren oder Infrastruktur"
+    },
+    {
+      "code": "G 0.35",
+      "name": "Coercion, blackmail or corruption",
+      "description": "Ransomware extortion, bribery, threats against employees",
+      "name_de": "Nötigung, Erpressung oder Korruption",
+      "description_de": "Ransomware-Erpressung, Bestechung, Drohungen gegen Mitarbeiter"
+    },
+    {
+      "code": "G 0.36",
+      "name": "Identity theft",
+      "description": "Taking over other identities for fraud or unauthorised access",
+      "name_de": "Identitätsdiebstahl",
+      "description_de": "Übernahme fremder Identitäten für Betrug oder unbefugten Zugriff"
+    },
+    {
+      "code": "G 0.37",
+      "name": "Repudiation of actions",
+      "description": "Non-repudiation problem: actions cannot be proven",
+      "name_de": "Abstreiten von Handlungen",
+      "description_de": "Non-Repudiation-Problem: Handlungen können nicht nachgewiesen werden"
+    },
+    {
+      "code": "G 0.38",
+      "name": "Misuse of personal data",
+      "description": "Use for other purposes, unauthorised processing of personal data (GDPR violation)",
+      "name_de": "Missbrauch personenbezogener Daten",
+      "description_de": "Zweckentfremdung, unbefugte Verarbeitung personenbezogener Daten (DSGVO-Verstoß)"
+    },
+    {
+      "code": "G 0.39",
+      "name": "Malware",
+      "description": "Malware: viruses, trojans, ransomware, spyware, rootkits, worms",
+      "name_de": "Schadprogramme",
+      "description_de": "Malware: Viren, Trojaner, Ransomware, Spyware, Rootkits, Würmer"
+    },
+    {
+      "code": "G 0.40",
+      "name": "Denial of service",
+      "description": "DDoS attacks, resource exhaustion, service overload",
+      "name_de": "Verhinderung von Diensten (Denial of Service)",
+      "description_de": "DDoS-Angriffe, Ressourcenerschöpfung, Service-Überlastung"
+    },
+    {
+      "code": "G 0.41",
+      "name": "Sabotage",
+      "description": "Targeted disruption or destruction of IT systems by insiders or outsiders",
+      "name_de": "Sabotage",
+      "same_as_en": true,
+      "description_de": "Gezielte Störung oder Zerstörung von IT-Systemen durch Insider oder Externe"
+    },
+    {
+      "code": "G 0.42",
+      "name": "Social engineering",
+      "description": "Manipulating people into disclosing confidential information (phishing, pretexting, baiting)",
+      "name_de": "Social Engineering",
+      "description_de": "Manipulation von Menschen zur Preisgabe vertraulicher Informationen (Phishing, Pretexting, Baiting)"
+    },
+    {
+      "code": "G 0.43",
+      "name": "Attack with specially crafted messages",
+      "description": "Replay attacks, man-in-the-middle, session hijacking",
+      "name_de": "Einspielen von Nachrichten",
+      "description_de": "Replay-Angriffe, Man-in-the-Middle, Session-Hijacking"
+    },
+    {
+      "code": "G 0.44",
+      "name": "Unauthorised entry to premises",
+      "description": "Physical intrusion into secured areas (data centre, server room)",
+      "name_de": "Unbefugtes Eindringen in Räumlichkeiten",
+      "description_de": "Physisches Eindringen in gesicherte Bereiche (Rechenzentrum, Serverraum)"
+    },
+    {
+      "code": "G 0.45",
+      "name": "Data loss",
+      "description": "Irretrievable loss of data through deletion, corruption or media failure",
+      "name_de": "Datenverlust",
+      "description_de": "Unwiederbringlicher Verlust von Daten durch Löschung, Korruption oder Medienfehler"
+    },
+    {
+      "code": "G 0.46",
+      "name": "Loss of integrity of sensitive information",
+      "description": "Undetected falsification of data that impairs business logic",
+      "name_de": "Integritätsverlust schützenswerter Informationen",
+      "description_de": "Unbemerkte Verfälschung von Daten, die die Geschäftslogik beeinträchtigt"
+    },
+    {
+      "code": "G 0.47",
+      "name": "Harmful side effects of IT-supported attacks",
+      "description": "Collateral damage from cyber attacks on third parties (supply chain attacks)",
+      "name_de": "Schädliche Seiteneffekte IT-gestützter Angriffe",
+      "description_de": "Kollateralschäden durch Cyberangriffe auf Dritte (Supply-Chain-Attacks)"
+    }
+  ]
+}

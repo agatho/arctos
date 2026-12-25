@@ -242,10 +242,10 @@ function renderSVGBarChart(data: ChartData): string {
     (chartWidth - barWidth * dataset.data.length) / (dataset.data.length + 1);
 
   let bars = "";
-  // [OP-065] Über die Werte statt über den Index: `dataset.data[i]` war
-  // `number | undefined`, und `undefined / maxVal` ist `NaN` — ein Balken mit
-  // `height="NaN"` im SVG, den kein Betrachter zeichnet und keine Meldung
-  // erklärt.
+  // [OP-065] Over the values instead of the index: `dataset.data[i]` was
+  // `number | undefined`, and `undefined / maxVal` is `NaN` — a bar with
+  // `height="NaN"` in the SVG, which no viewer draws and no message
+  // explains.
   for (const [i, value] of dataset.data.entries()) {
     const x = padding + gap + i * (barWidth + gap);
     const barHeight = (value / maxVal) * chartHeight;

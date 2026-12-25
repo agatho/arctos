@@ -79,15 +79,15 @@ const DEMO_SEEDS = [
   "seed_demo_04_tprm_contracts.sql", // vendors, contracts, SLA
   "seed_demo_05_bcms.sql", // BIA, crisis, strategies, exercises
   "seed_demo_06_kris.sql", // KRIs + measurements
-  // [ARCTOS-FULL-2026-08-31 · OP-111] _10 steht vor _07, weil _07 im eigenen
-  // Kopf "Depends on: seed_demo_10_control_tests.sql" schreibt und
-  // `finding.control_test_id` auf dessen Zeilen zeigt. Die falsche Reihenfolge
-  // fiel nie auf, weil `DISABLE TRIGGER ALL` auch die RI-Trigger abgeschaltet
-  // hat: der Fremdschlüssel wurde beim INSERT nicht geprüft und stimmte erst
-  // hinterher wieder, als _10 die fehlenden Zeilen nachlieferte. Mit
-  // `DISABLE TRIGGER USER` prüft die Datenbank wieder, und die Reihenfolge
-  // muss stimmen — gemessen: sonst bricht _07 mit
-  // `finding_control_test_id_control_test_id_fk` ab.
+  // [ARCTOS-FULL-2026-08-31 · OP-111] _10 comes before _07, because _07 says
+  // "Depends on: seed_demo_10_control_tests.sql" in its own header and
+  // `finding.control_test_id` points to its rows. The wrong order never
+  // stood out, because `DISABLE TRIGGER ALL` also switched off the RI
+  // triggers: the foreign key was not checked on INSERT and only became
+  // correct again afterwards, when _10 delivered the missing rows. With
+  // `DISABLE TRIGGER USER` the database checks again, and the order has to
+  // be right — measured: otherwise _07 aborts with
+  // `finding_control_test_id_control_test_id_fk`.
   "seed_demo_10_control_tests.sql", // control test runs
   "seed_demo_07_tasks_findings.sql", // tasks, findings
   "seed_demo_11_extended.sql", // 15 additional risks, 10 controls, 5 findings
@@ -177,31 +177,32 @@ async function main() {
     "audit",
     "audit_plan",
   ];
-  // [ARCTOS-FULL-2026-08-31 · OP-111] Warum hier gemerkt und nicht pauschal
-  // wieder eingeschaltet wird:
+  // [ARCTOS-FULL-2026-08-31 · OP-111] Why the state is remembered here instead
+  // of everything being switched back on wholesale:
   //
-  // `ENABLE TRIGGER ALL` kennt nur einen Zielzustand — 'O' (origin). Ein
-  // Trigger, der vorher `ENABLE ALWAYS` ('A') war, kommt als origin-only
-  // zurück und feuert danach unter `session_replication_role = 'replica'`
-  // NICHT mehr. Genau so sind die Guards gebaut, die den Audit-Trail und die
-  // Hash-Kette schützen (`audit_log_refuse_delete_trg`,
+  // `ENABLE TRIGGER ALL` knows only one target state — 'O' (origin). A
+  // trigger that was `ENABLE ALWAYS` ('A') before comes back as origin-only
+  // and afterwards NO longer fires under `session_replication_role =
+  // 'replica'`. That is exactly how the guards that protect the audit trail
+  // and the hash chain are built (`audit_log_refuse_delete_trg`,
   // `audit_anchor_append_only_trg`, `document_version_file_immutable_trg`, …):
-  // sie sind `ENABLE ALWAYS`, weil ein Replikationspfad sie sonst umgeht.
+  // they are `ENABLE ALWAYS` because a replication path would otherwise
+  // bypass them.
   //
-  // Auf den 13 Tabellen unten liegt heute kein solcher Guard — die Falle ist
-  // gestellt, aber noch nicht zugeschnappt. Dieselbe Falle hat in WP11
-  // (S11-11) bereits zugeschnappt, in `tests/rls/tenant-isolation-cleanup.sql`,
-  // und der Fehler tauchte damals in einer ganz anderen Suite auf. Ein Seed,
-  // der eine Sicherheitskontrolle dauerhaft entschärft, ist schlimmer als ein
-  // Seed, der nicht durchläuft.
+  // None of the 13 tables below carries such a guard today — the trap is
+  // set, but has not yet sprung. The same trap already sprang in WP11
+  // (S11-11), in `tests/rls/tenant-isolation-cleanup.sql`, and the error
+  // surfaced back then in an entirely different suite. A seed that
+  // permanently defuses a security control is worse than a seed that does
+  // not run through.
   //
-  // Zweite Änderung: `DISABLE TRIGGER USER` statt `… ALL`. `ALL` schaltet auch
-  // die internen RI-Constraint-Trigger ab — auf `document` allein 36 Stück,
-  // gemessen auf einer von Null migrierten Datenbank —,
-  // also läuft der komplette Demo-Seed ohne Fremdschlüsselprüfung und legt
-  // Zeilen an, die das Schema verbietet. Gewollt war laut Kommentar oben nur
-  // der Audit-Trigger; `USER` trifft genau die.
-  const triggerState = new Map<string, string>(); // "tabelle\ttrigger" → tgenabled
+  // Second change: `DISABLE TRIGGER USER` instead of `… ALL`. `ALL` also
+  // switches off the internal RI constraint triggers — 36 of them on
+  // `document` alone, measured on a database migrated from zero —,
+  // so the complete demo seed runs without foreign-key checks and creates
+  // rows the schema forbids. According to the comment above, only the audit
+  // trigger was meant; `USER` hits exactly those.
+  const triggerState = new Map<string, string>(); // "table\ttrigger" → tgenabled
   for (const table of triggerTables) {
     try {
       const rows = await client.unsafe(
@@ -241,10 +242,10 @@ async function main() {
     }
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-111] Zustand je Trigger zurücksetzen:
-  // 'A' bleibt 'A', 'R' bleibt 'R', 'D' bleibt 'D'. Trigger, die beim
-  // Abschalten noch nicht existierten, bleiben unberührt — ein Seed soll
-  // nichts einschalten, was er nicht ausgeschaltet hat.
+  // [ARCTOS-FULL-2026-08-31 · OP-111] Restore the state per trigger:
+  // 'A' stays 'A', 'R' stays 'R', 'D' stays 'D'. Triggers that did not yet
+  // exist when switching off stay untouched — a seed should switch on
+  // nothing that it did not switch off.
   const RESTORE: Record<string, string> = {
     A: "ENABLE ALWAYS",
     R: "ENABLE REPLICA",
@@ -258,10 +259,10 @@ async function main() {
         `ALTER TABLE "${table}" ${RESTORE[prev] ?? "ENABLE"} TRIGGER "${tgname}"`,
       );
     } catch (err) {
-      // Sichtbar machen: ein nicht wiederhergestellter Guard ist genau der
-      // Zustand, den dieser Block verhindern soll.
+      // Make it visible: a guard that was not restored is exactly the
+      // state this block is meant to prevent.
       console.error(
-        `  ✗ Trigger ${table}.${tgname} nicht wiederhergestellt:`,
+        `  ✗ Trigger ${table}.${tgname} not restored:`,
         (err as Error).message,
       );
     }
@@ -275,7 +276,7 @@ async function main() {
       await import("./seeds/programme-templates.js");
     const r = await seedProgrammeTemplates();
     console.log(
-      `  ✓ ${r.templatesSeeded} templates, ${r.phasesSeeded} phases, ${r.stepsSeeded} steps`,
+      `  ✓ ${r.templatesSeeded} templates, ${r.phasesSeeded} phases, ${r.stepsSeeded} steps, ${r.templatesCorrected} corrected`,
     );
   } catch (err) {
     console.error("  ✗ programme-templates seed:", (err as Error).message);
@@ -300,21 +301,21 @@ async function main() {
       await client.unsafe<{ n: number }[]>(
         `SELECT count(*)::int AS n FROM programme_journey WHERE org_id = '${newOrgId}'`,
       ),
-      "Programme-Journeys zaehlen",
+      "Count programme journeys",
     );
     console.log(`  ✓ ${n} programme journeys for Meridian`);
   } catch (err) {
     console.error("  ✗ seed_demo_13_programmes.sql:", (err as Error).message);
   }
 
-  // ── 3.7 Juli-2026-Feature-Demo-Daten ────────────────────────────────────
-  // seed_demo_14_july_features.sql: Prozesslandkarte, Freigabekette +
-  // Kenntnisnahme, Management-Review-Cockpit, DMS Effective-Dating +
-  // e-Signatur (pgcrypto-Hash-Kette), Risk-Acceptance + Authority-Matrix,
-  // Retention-Policy. Idempotent (ON CONFLICT DO NOTHING + UPDATE-Guards).
-  // Der Seed referenziert neben dem Haupt-User weitere Demo-User per
-  // fester UUID; auf frisch geseedeten DBs (seed.ts) werden diese per
-  // E-Mail nachgeschlagen und ersetzt (Fallback: Admin-User).
+  // ── 3.7 July 2026 feature demo data ─────────────────────────────────────
+  // seed_demo_14_july_features.sql: process map, approval chain +
+  // acknowledgement, management review cockpit, DMS effective dating +
+  // e-signature (pgcrypto hash chain), risk acceptance + authority matrix,
+  // retention policy. Idempotent (ON CONFLICT DO NOTHING + UPDATE guards).
+  // Besides the main user, the seed references further demo users by
+  // fixed UUID; on freshly seeded DBs (seed.ts) these are looked up by
+  // e-mail and replaced (fallback: admin user).
   console.log("\nPhase 2.7: July 2026 feature demo data");
   try {
     let sql = readFileSync(

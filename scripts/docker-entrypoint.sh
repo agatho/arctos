@@ -3,35 +3,35 @@
 # ARCTOS Docker Entrypoint
 # Runs database migrations on startup, then starts the application
 #
-# [ARCTOS-FULL-2026-08-31 / WP1] Überarbeitet für S13-03, S13-21, S09-12
-# und ADR-023 §1. Vorher galt:
-#   * `-v ON_ERROR_STOP=0`  → Statements liefen nach einem Fehler weiter, eine
-#     Migration konnte halb greifen; das Ergebnis war kein „angewendet oder
-#     nicht", sondern ein undefinierter Zwischenzustand pro Datei.
-#   * `>/dev/null 2>&1`     → die Fehlermeldung wurde vernichtet. Der Operator
-#     erfuhr eine Zahl („37 failed"), nie welche Datei mit welchem Fehler.
-#   * kein Abbruch          → `exec "$@"` lief unbedingt, der Container meldete
-#     sich „gestartet", und die Routen ohne Tabellen lieferten 500.
-#   * keine Serialisierung  → mehrere Container führten dieselbe DDL-Sequenz
-#     nebenläufig gegen dieselbe Datenbank aus.
+# [ARCTOS-FULL-2026-08-31 / WP1] Reworked for S13-03, S13-21, S09-12
+# and ADR-023 §1. Previously:
+#   * `-v ON_ERROR_STOP=0`  → statements kept running after an error, a
+#     migration could half take effect; the result was not "applied or
+#     not", but an undefined intermediate state per file.
+#   * `>/dev/null 2>&1`     → the error message was destroyed. The operator
+#     learned a number ("37 failed"), never which file with which error.
+#   * no abort              → `exec "$@"` ran unconditionally, the container
+#     reported itself "started", and the routes without tables returned 500.
+#   * no serialisation      → several containers ran the same DDL sequence
+#     concurrently against the same database.
 # ============================================================================
 set -e
 
 echo "ARCTOS GRC Platform starting..."
 
 MIGRATION_DIR="${MIGRATION_DIR:-/app/packages/db/drizzle}"
-# Konvergenz-Pässe. Ein kleiner Rest der Migrationen ist nicht strikt
-# topologisch sortiert (0068/0069 brauchen `catalog` aus 0075, 0106 braucht
-# `framework_mapping` aus 0107). Der Runner packages/db/src/migrate-all.ts
-# löst das seit jeher über mehrere Pässe; damit Produktion, CI, Dev und DR
-# dasselbe Schema erzeugen (S09-02), tut der Entrypoint das jetzt ebenso —
-# aber mit ON_ERROR_STOP=1 und hartem Abbruch, wenn nach dem letzten Pass
-# noch etwas fehlschlägt.
+# Convergence passes. A small remainder of the migrations is not strictly
+# topologically sorted (0068/0069 need `catalog` from 0075, 0106 needs
+# `framework_mapping` from 0107). The runner packages/db/src/migrate-all.ts
+# has always solved this with several passes; so that production, CI, dev and
+# DR produce the same schema (S09-02), the entrypoint now does the same —
+# but with ON_ERROR_STOP=1 and a hard abort if anything still fails after
+# the last pass.
 MIGRATION_PASSES="${MIGRATION_PASSES:-3}"
-# Beliebige, aber feste Kennung für den Advisory-Lock.
+# Arbitrary but fixed identifier for the advisory lock.
 MIGRATION_LOCK_KEY="${MIGRATION_LOCK_KEY:-491972031}"
-# Adoption einer bereits bestehenden Datenbank: siehe Kommentar bei
-# _arctos_migrations weiter unten.
+# Adoption of an already existing database: see the comment at
+# _arctos_migrations further down.
 MIGRATION_ADOPT_EXISTING="${MIGRATION_ADOPT_EXISTING:-true}"
 
 # ─────────────────────────────────────────────────────────────────
@@ -78,16 +78,16 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
     -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";" \
     >/dev/null || echo "WARNING: could not ensure extensions (continuing)." >&2
 
-  # ── Serialisierung mehrerer Container (S13-03) ──────────────────
-  # `docker compose up -d --force-recreate` startet web, worker und die
-  # Tenant-Container gleichzeitig; alle durchlaufen diesen Entrypoint und
-  # fuhren dieselbe DDL-Sequenz gegen dieselbe Datenbank aus. Ohne Lock sind
-  # Deadlocks und Teil-Anwendungen moeglich.
+  # ── Serialisation of several containers (S13-03) ────────────────
+  # `docker compose up -d --force-recreate` starts web, worker and the
+  # tenant containers at the same time; all of them go through this entrypoint
+  # and ran the same DDL sequence against the same database. Without a lock,
+  # deadlocks and partial applications are possible.
   #
-  # Ein Hintergrund-psql haelt einen Session-Advisory-Lock, solange es lebt.
-  # pg_advisory_lock() blockiert, bis der Lock frei ist — der zweite Container
-  # wartet also, statt parallel zu migrieren. Faellt der Container aus, bricht
-  # die Verbindung ab und PostgreSQL gibt den Lock von selbst frei.
+  # A background psql holds a session advisory lock for as long as it lives.
+  # pg_advisory_lock() blocks until the lock is free — so the second container
+  # waits instead of migrating in parallel. If the container dies, the
+  # connection drops and PostgreSQL releases the lock by itself.
   MIGRATION_LOCK_TIMEOUT="${MIGRATION_LOCK_TIMEOUT:-1800}"
   LOCK_HELD=0
   LOCK_PID=""
@@ -120,20 +120,20 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
     fi
   }
 
-  # ── Migrationen anwenden ────────────────────────────────────────
-  # Einheitliche Sortierung: LC_ALL=C, also reine Byte-Reihenfolge. Bei den
-  # vierstellig nullgepolsterten Präfixen ist das numerisch korrekt und
-  # zugleich bit-identisch zu `Array.prototype.sort()` in
-  # packages/db/src/migrate-all.ts. Damit wenden Produktion, CI, Dev und DR
-  # dieselbe Reihenfolge an (S09-15, S13-21) — anders als früher, wo der
-  # Entrypoint `sort -V`, CI `sort` und der Runner `.sort()` benutzte.
-  # ── Applied-State-Ledger (S09-06, S13-21) ───────────────────────
-  # Vorher fuehrte niemand Buch: drizzle/meta/_journal.json deckte 25 von 357
-  # Dateien ab, und dieser Entrypoint spielte bei JEDEM Containerstart das
-  # ganze Verzeichnis erneut ein. Idempotenz war damit Voraussetzung, ist aber
-  # nicht durchgaengig gegeben (0285 legt einen Trigger an, 0306 eine Policy —
-  # beide ohne Guard). Sichtbar wurde das nie, weil ON_ERROR_STOP=0 den Fehler
-  # verschluckte. Mit dem Ledger laeuft jede Datei genau einmal.
+  # ── Apply migrations ────────────────────────────────────────────
+  # Uniform sorting: LC_ALL=C, i.e. pure byte order. With the four-digit
+  # zero-padded prefixes this is numerically correct and at the same time
+  # bit-identical to `Array.prototype.sort()` in
+  # packages/db/src/migrate-all.ts. Production, CI, dev and DR thus apply
+  # the same order (S09-15, S13-21) — unlike before, when the
+  # entrypoint used `sort -V`, CI `sort` and the runner `.sort()`.
+  # ── Applied-state ledger (S09-06, S13-21) ───────────────────────
+  # Previously nobody kept records: drizzle/meta/_journal.json covered 25 of
+  # 357 files, and this entrypoint replayed the whole directory on EVERY
+  # container start. Idempotency was thus a prerequisite, but it does not
+  # hold throughout (0285 creates a trigger, 0306 a policy — both without a
+  # guard). This never became visible, because ON_ERROR_STOP=0 swallowed the
+  # error. With the ledger every file runs exactly once.
   $PSQL -v ON_ERROR_STOP=1 -q -c "
     CREATE TABLE IF NOT EXISTS _arctos_migrations (
       filename    TEXT PRIMARY KEY,
@@ -146,13 +146,13 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
   LEDGER_COUNT=$($PSQL -Atc "SELECT count(*) FROM _arctos_migrations")
   HAS_APP_SCHEMA=$($PSQL -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('organization','user','risk')")
 
-  # Adoption: Eine bereits deployte Datenbank hat kein Ledger, ist aber das
-  # Ergebnis vieler frueherer Laeufe. Dort wuerde ein strikter Neuanlauf an
-  # "already exists" scheitern. In diesem einen Fall gilt ein Fehler der Form
-  # "already exists" als Beleg, dass die Datei ihre Wirkung bereits hat: sie
-  # wird als adopted verbucht statt den Deploy zu blockieren. Jeder andere
-  # Fehler bleibt fatal. Ab dem zweiten Start greift ausschliesslich das
-  # Ledger.  Abschaltbar mit MIGRATION_ADOPT_EXISTING=false.
+  # Adoption: an already deployed database has no ledger, but is the
+  # result of many earlier runs. There a strict fresh run would fail on
+  # "already exists". In this one case an error of the form
+  # "already exists" counts as evidence that the file already has its effect:
+  # it is recorded as adopted instead of blocking the deploy. Every other
+  # error stays fatal. From the second start on only the ledger
+  # applies.  Can be switched off with MIGRATION_ADOPT_EXISTING=false.
   ADOPT=0
   if [ "$LEDGER_COUNT" = "0" ] && [ "$HAS_APP_SCHEMA" != "0" ] && [ "$MIGRATION_ADOPT_EXISTING" = "true" ]; then
     ADOPT=1
@@ -177,7 +177,7 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
 
   TOTAL=$(wc -l <"$PENDING_LIST" | tr -d ' ')
 
-  # Bereits verbuchte Dateien herausfiltern.
+  # Filter out files that are already recorded.
   APPLIED_LIST="/tmp/arctos-migration-applied.$$"
   $PSQL -Atc "SELECT filename FROM _arctos_migrations" >"$APPLIED_LIST" 2>/dev/null || : >"$APPLIED_LIST"
   TODO_LIST="/tmp/arctos-migration-todo.$$"
@@ -221,8 +221,8 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
       else
         PASS_FAIL=$((PASS_FAIL + 1))
         echo "$f" >>"$NEXT_LIST"
-        # stderr wird NICHT verworfen (S13-03). Sie ist die einzige Grundlage
-        # für die Post-Mortem-Analyse eines fehlgeschlagenen Deploys.
+        # stderr is NOT discarded (S13-03). It is the only basis for the
+        # post-mortem analysis of a failed deploy.
         printf '%s\n%s\n\n' "MIGRATION FAILED: $f" "$ERR" >>"$MIGRATION_ERR"
       fi
     done <"$PENDING_LIST"
@@ -265,12 +265,14 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
   if [ "$RUN_SEEDS" = "true" ] && [ -d "/app/packages/db/sql" ]; then
     echo "Seeding catalog data..."
     SEED_FAILED=0
-    for f in /app/packages/db/sql/seed_catalog_*.sql /app/packages/db/sql/seed_fachliche_stammdaten.sql /app/packages/db/sql/seed_cross_framework_mappings*.sql; do
+    # [OP-536] The global emission factor library is reference data too; the
+    # file skips factors that exist, so it is safe on every start.
+    for f in /app/packages/db/sql/seed_catalog_*.sql /app/packages/db/sql/seed_fachliche_stammdaten.sql /app/packages/db/sql/seed_emission_factors_eu.sql /app/packages/db/sql/seed_cross_framework_mappings*.sql; do
       [ -f "$f" ] || continue
       if ! ERR=$($PSQL -v ON_ERROR_STOP=1 -q -f "$f" 2>&1 >/dev/null); then
         SEED_FAILED=$((SEED_FAILED + 1))
-        # Seeds sind Referenzdaten, kein Schema: ein Fehlschlag wird laut
-        # gemeldet, bricht den Start aber nicht ab.
+        # Seeds are reference data, not schema: a failure is reported
+        # loudly, but does not abort the start.
         echo "WARNING: seed failed: $f" >&2
         echo "$ERR" >&2
       fi
@@ -285,13 +287,52 @@ elif [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
         echo "WARNING: refusing to seed demo/test accounts in production; set ALLOW_DEMO_SEED_IN_PROD=true to override (SEED_DEMO_DATA=true was set)."
       else
         echo "Seeding demo data (SEED_DEMO_DATA=true)..."
-        for f in /app/packages/db/sql/seed_demo_*.sql; do
+        # [OP-358] The order comes from packages/db/sql/demo-seed-order.txt,
+        # generated from seed-demo.ts. A seed_demo_*.sql glob is not an order:
+        # it ran seed_demo_01..18 before seed_demo_data.sql, which sorts last
+        # and creates the risks, controls, assets and processes they
+        # reference. On a fresh database eight files failed on first boot and
+        # four never recovered. The manifest also carries the reference seeds
+        # those files need (Annex A projection, module definitions); the
+        # catalogs the loop above applied are not run a second time.
+        SEED_DIR=/app/packages/db/sql
+        if [ -f "$SEED_DIR/demo-seed-order.txt" ]; then
+          DEMO_SEEDS=$(tr -d '\r' < "$SEED_DIR/demo-seed-order.txt" | grep -v -e '^#' -e '^$')
+        else
+          echo "WARNING: $SEED_DIR/demo-seed-order.txt is missing; falling back to name order, in which several demo seeds fail on foreign keys." >&2
+          DEMO_SEEDS=$(cd "$SEED_DIR" && ls seed_demo_*.sql)
+        fi
+        for name in $DEMO_SEEDS; do
+          case "$name" in
+            seed_catalog_*|seed_cross_framework_mappings*|seed_fachliche_stammdaten.sql|seed_emission_factors_eu.sql) continue ;;
+          esac
+          f="$SEED_DIR/$name"
           [ -f "$f" ] || continue
           if ! ERR=$($PSQL -v ON_ERROR_STOP=1 -q -f "$f" 2>&1 >/dev/null); then
             SEED_FAILED=$((SEED_FAILED + 1))
             echo "WARNING: demo seed failed: $f" >&2
             echo "$ERR" >&2
           fi
+        done
+        # Seeds generated on the installation. The whistleblowing texts are
+        # stored encrypted under WB_ENCRYPTION_KEY, so no file can carry
+        # them: the script encrypts with this installation's key and prints
+        # SQL. Without a key it prints a comment and nothing is inserted.
+        # The SQL goes through a file, not a pipe, so that a failure of the
+        # generator is not hidden behind psql's exit status.
+        for gen in seed_demo_66_whistleblowing.mjs; do
+          g="$SEED_DIR/$gen"
+          [ -f "$g" ] || continue
+          GEN_SQL=$(mktemp)
+          if ! node "$g" > "$GEN_SQL"; then
+            SEED_FAILED=$((SEED_FAILED + 1))
+            echo "WARNING: demo seed generator failed: $g" >&2
+          elif ! ERR=$($PSQL -v ON_ERROR_STOP=1 -q -f "$GEN_SQL" 2>&1 >/dev/null); then
+            SEED_FAILED=$((SEED_FAILED + 1))
+            echo "WARNING: demo seed failed: $g" >&2
+            echo "$ERR" >&2
+          fi
+          rm -f "$GEN_SQL"
         done
       fi
     else

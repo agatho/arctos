@@ -9,34 +9,62 @@ import {
   RefreshCcw,
   ArrowLeft,
   CheckCircle,
-  ArrowRight,
-  Shield,
+  Play,
+  ListPlus,
 } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type {
   EsgMaterialityAssessment,
   EsgMaterialityTopic,
   EsgMaterialityVote,
 } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import {
+  MaterialityIroPanel,
+  type MaterialityIroItem,
+} from "@/components/esg/materiality-iro-panel";
+import {
+  MaterialityEngagementPanel,
+  type MaterialityEngagementItem,
+} from "@/components/esg/materiality-engagement-panel";
+import { MaterialityThresholdPanel } from "@/components/esg/materiality-threshold-panel";
 
-interface MaterialityIroItem {
-  id: string;
-  esrsTopic: string;
-  iroType: string;
-  title: string;
-  financialMaterialityScore: number | null;
-  impactMaterialityScore: number | null;
-  isMaterial: boolean;
-  ermRiskId: string | null;
-  ermSyncedAt: string | null;
+// [OP-473] Aggregate returned next to the vote list by
+// GET /api/v1/esg/materiality/topics/:id/votes.
+interface VoteSummary {
+  voteCount: number;
+  avgImpactScore: number | null;
+  avgFinancialScore: number | null;
+}
+
+// [OP-536] The stakeholder groups POST /esg/materiality/[year]/vote accepts
+// (voterTypeValues in @grc/shared).
+const VOTER_TYPES = [
+  "internal",
+  "customer",
+  "supplier",
+  "investor",
+  "ngo",
+  "regulator",
+] as const;
+
+// [OP-473] numeric columns arrive as strings ("5.00"); `toFixed` on the
+// raw value threw as soon as a topic had a score.
+function formatScore(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "-";
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toFixed(1) : "-";
 }
 
 export default function MaterialityYearPage() {
   return (
     <ModuleGate moduleKey="esg">
+      <ModuleTabNav />
       <MaterialityYearInner />
     </ModuleGate>
   );
@@ -50,12 +78,16 @@ function MaterialityYearInner() {
 
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [votes, setVotes] = useState<EsgMaterialityVote[]>([]);
-  const [syncingErm, setSyncingErm] = useState(false);
+  const [voteSummary, setVoteSummary] = useState<VoteSummary | null>(null);
+  // [OP-536] The workflow of a year: start it, load the ESRS topics, collect
+  // the votes, finalize. The routes existed; the page offered none of them.
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die drei Abrufe wurden immer
-  // zusammen ausgelöst und zusammen verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The three fetches were always triggered
+  // together and used together — one query, one object.
   const {
     data: pageData,
     isPending: loading,
@@ -65,6 +97,7 @@ function MaterialityYearInner() {
     assessment: EsgMaterialityAssessment | null;
     topics: EsgMaterialityTopic[];
     iroItems: MaterialityIroItem[];
+    engagements: MaterialityEngagementItem[];
   }>({
     queryKey: ["esg", "materiality", year],
     queryFn: async () => {
@@ -83,23 +116,24 @@ function MaterialityYearInner() {
         topics = json.data ?? [];
       }
 
-      // Fetch IRO items for ERM bridge
-      let iroItems: MaterialityIroItem[] = [];
-      try {
-        const iroRes = await fetch(`/api/v1/esg/materiality/${year}/iro`);
-        if (iroRes.ok) {
-          const iroJson = await iroRes.json();
-          iroItems = iroJson.data ?? [];
-        }
-      } catch {
-        // non-critical
-      }
-      return { assessment, topics, iroItems };
+      // [OP-536] IROs and stakeholder engagements of the year.
+      const [iroRes, engRes] = await Promise.all([
+        fetch(`/api/v1/esg/materiality/${year}/iro`),
+        fetch(`/api/v1/esg/materiality/${year}/engagements`),
+      ]);
+      const iroItems: MaterialityIroItem[] = iroRes.ok
+        ? ((await iroRes.json()).data ?? [])
+        : [];
+      const engagements: MaterialityEngagementItem[] = engRes.ok
+        ? ((await engRes.json()).data ?? [])
+        : [];
+      return { assessment, topics, iroItems, engagements };
     },
   });
   const assessment = pageData?.assessment ?? null;
   const topics = pageData?.topics ?? [];
   const iroItems = pageData?.iroItems ?? [];
+  const engagements = pageData?.engagements ?? [];
 
   const fetchData = useCallback(async () => {
     await refetch();
@@ -112,37 +146,95 @@ function MaterialityYearInner() {
         `/api/v1/esg/materiality/topics/${topicId}/votes`,
       );
       if (res.ok) {
-        const json = await res.json();
+        const json = (await res.json()) as {
+          data?: EsgMaterialityVote[];
+          summary?: VoteSummary;
+        };
         setVotes(json.data ?? []);
+        setVoteSummary(json.summary ?? null);
+      } else {
+        setVotes([]);
+        setVoteSummary(null);
       }
     } catch {
       setVotes([]);
+      setVoteSummary(null);
     }
   }, []);
 
-  const handleErmSync = async () => {
-    setSyncingErm(true);
+  // Runs one workflow request; on failure the page says so instead of
+  // staying silent.
+  const runAction = async (
+    request: () => Promise<Response>,
+    onSuccess?: () => Promise<void>,
+  ): Promise<boolean> => {
+    setBusy(true);
+    setActionError(null);
     try {
-      const res = await fetch("/api/v1/esg/erm-sync", { method: "POST" });
-      if (res.ok) await fetchData();
+      const res = await request();
+      if (!res.ok) {
+        setActionError(t("materiality.actionFailed"));
+        return false;
+      }
+      await fetchData();
+      if (onSuccess) await onSuccess();
+      return true;
+    } catch {
+      setActionError(t("materiality.actionFailed"));
+      return false;
     } finally {
-      setSyncingErm(false);
+      setBusy(false);
     }
+  };
+
+  const handleStart = () =>
+    runAction(() =>
+      fetch(`/api/v1/esg/materiality/${year}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "in_progress" }),
+      }),
+    );
+
+  const handleSeedTopics = () =>
+    runAction(() =>
+      fetch(`/api/v1/esg/materiality/${year}/topics`, { method: "POST" }),
+    );
+
+  const handleVote = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedTopic) return;
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const voterName = String(data.get("voterName") ?? "").trim();
+    const comment = String(data.get("comment") ?? "").trim();
+    const topicId = selectedTopic;
+    const ok = await runAction(
+      () =>
+        fetch(`/api/v1/esg/materiality/${year}/vote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topicId,
+            voterType: String(data.get("voterType")),
+            impactScore: Number(data.get("impactScore")),
+            financialScore: Number(data.get("financialScore")),
+            ...(voterName ? { voterName } : {}),
+            ...(comment ? { comment } : {}),
+          }),
+        }),
+      () => fetchVotes(topicId),
+    );
+    if (ok) form.reset();
   };
 
   const handleFinalize = async () => {
     if (!assessment) return;
     if (!confirm(t("materiality.finalizeConfirm"))) return;
-    try {
-      const res = await fetch(`/api/v1/esg/materiality/${year}/finalize`, {
-        method: "POST",
-      });
-      if (res.ok) {
-        await fetchData();
-      }
-    } catch {
-      // error handling
-    }
+    // [OP-469] The route exports PUT; POST answered 405.
+    await runAction(() =>
+      fetch(`/api/v1/esg/materiality/${year}/finalize`, { method: "PUT" }),
+    );
   };
 
   if (loading && !assessment) {
@@ -208,10 +300,30 @@ function MaterialityYearInner() {
               className={isFetching ? "animate-spin" : ""}
             />
           </Button>
-          {assessment.status !== "completed" && (
+          {assessment.status !== "completed" && topics.length === 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSeedTopics}
+              disabled={busy}
+            >
+              <ListPlus size={14} className="mr-1" />
+              {t("materiality.seedTopics")}
+            </Button>
+          )}
+          {assessment.status === "draft" && (
+            <Button size="sm" onClick={handleStart} disabled={busy}>
+              <Play size={14} className="mr-1" />
+              {t("materiality.start")}
+            </Button>
+          )}
+          {/* Finalize needs a running assessment with topics (server-side
+              rule of PUT /finalize). */}
+          {assessment.status === "in_progress" && topics.length > 0 && (
             <Button
               size="sm"
               onClick={handleFinalize}
+              disabled={busy}
               className="bg-green-600 hover:bg-green-700"
             >
               <CheckCircle size={14} className="mr-1" />
@@ -220,6 +332,27 @@ function MaterialityYearInner() {
           )}
         </div>
       </div>
+
+      <div className="flex items-center gap-2 text-sm text-gray-600">
+        <span>{t("status")}:</span>
+        <Badge variant="outline" className="text-[10px]">
+          {t(`materiality.status.${assessment.status}`)}
+        </Badge>
+        {assessment.status === "draft" && (
+          <span className="text-gray-500">{t("materiality.draftHint")}</span>
+        )}
+        {assessment.status === "in_progress" && (
+          <span className="text-gray-500">
+            {t("materiality.inProgressHint")}
+          </span>
+        )}
+      </div>
+
+      {actionError && (
+        <p className="text-sm text-red-600" role="alert">
+          {actionError}
+        </p>
+      )}
 
       {/* Materiality Matrix (Scatter Plot) */}
       <div className="rounded-lg border border-gray-200 bg-white p-6">
@@ -307,7 +440,7 @@ function MaterialityYearInner() {
                     className="cursor-pointer hover:fill-opacity-100 transition-all"
                     onClick={() => fetchVotes(tp.id)}
                   >
-                    <title>{`${tp.topicName} (${tp.esrsStandard})\nImpact: ${tp.impactScore}\nFinancial: ${tp.financialScore}`}</title>
+                    <title>{`${tp.topicName} (${tp.esrsStandard})\n${t("materialityYear.tooltipImpact")}: ${tp.impactScore}\n${t("materialityYear.tooltipFinancial")}: ${tp.financialScore}`}</title>
                   </circle>
                 );
               })}
@@ -375,23 +508,23 @@ function MaterialityYearInner() {
                     {tp.topicName}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">
-                    {tp.impactScore?.toFixed(1) ?? "-"}
+                    {formatScore(tp.impactScore)}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">
-                    {tp.financialScore?.toFixed(1) ?? "-"}
+                    {formatScore(tp.financialScore)}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">
-                    {tp.stakeholderConsensus?.toFixed(1) ?? "-"}
+                    {formatScore(tp.stakeholderConsensus)}
                   </td>
                   <td className="px-4 py-3 text-center">
                     {tp.isMaterial === true && (
                       <Badge className="bg-green-100 text-green-900 text-[10px]">
-                        Yes
+                        {t("materialityYear.yes")}
                       </Badge>
                     )}
                     {tp.isMaterial === false && (
                       <Badge className="bg-gray-100 text-gray-500 text-[10px]">
-                        No
+                        {t("materialityYear.no")}
                       </Badge>
                     )}
                     {tp.isMaterial == null && (
@@ -415,94 +548,26 @@ function MaterialityYearInner() {
         </div>
       </div>
 
-      {/* IRO Risk Items — ERM Bridge */}
-      {iroItems.filter((iro) => iro.iroType === "risk" && iro.isMaterial)
-        .length > 0 && (
-        <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-              <Shield size={16} className="text-blue-600" />
-              Wesentliche Risiken (IRO) — ERM-Verknuepfung
-            </h2>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-blue-300 text-blue-700 hover:bg-blue-50"
-              onClick={handleErmSync}
-              disabled={syncingErm}
-            >
-              {syncingErm ? (
-                <Loader2 size={14} className="animate-spin mr-1" />
-              ) : (
-                <ArrowRight size={14} className="mr-1" />
-              )}
-              Alle ins ERM synchronisieren
-            </Button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
-                    ESRS
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
-                    Risiko-Titel
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
-                    Finanz-Score
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
-                    Impact-Score
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
-                    ERM-Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {iroItems
-                  .filter((iro) => iro.iroType === "risk" && iro.isMaterial)
-                  .map((iro) => (
-                    <tr key={iro.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" className="text-[10px]">
-                          {iro.esrsTopic}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 font-medium text-gray-900">
-                        {iro.title}
-                      </td>
-                      <td className="px-4 py-3 text-right text-gray-700">
-                        {iro.financialMaterialityScore ?? "-"}
-                      </td>
-                      <td className="px-4 py-3 text-right text-gray-700">
-                        {iro.impactMaterialityScore ?? "-"}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        {iro.ermRiskId ? (
-                          <Badge
-                            variant="outline"
-                            className="text-blue-600 border-blue-200 text-[10px]"
-                          >
-                            <ArrowRight size={10} className="mr-1" /> Im ERM
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="text-gray-400 border-gray-200 text-[10px]"
-                          >
-                            Ausstehend
-                          </Badge>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {/* [OP-356] The thresholds that decide which IROs are material */}
+      <MaterialityThresholdPanel
+        year={year}
+        editable={assessment.status !== "completed"}
+        onChanged={fetchData}
+      />
+      {/* [OP-536] IROs (with the ERM bridge) and stakeholder engagements */}
+      <MaterialityIroPanel
+        year={year}
+        items={iroItems}
+        editable={assessment.status !== "completed"}
+        onChanged={fetchData}
+      />
+      <MaterialityEngagementPanel
+        year={year}
+        items={engagements}
+        iros={iroItems}
+        editable={assessment.status !== "completed"}
+        onChanged={fetchData}
+      />
 
       {/* Voting Panel */}
       {selectedTopic && (
@@ -510,12 +575,87 @@ function MaterialityYearInner() {
           <h2 className="text-base font-semibold text-gray-900 mb-4">
             {t("materiality.voting")}
           </h2>
+          {assessment.status === "in_progress" && (
+            <form
+              onSubmit={handleVote}
+              className="grid gap-3 md:grid-cols-6 items-end mb-4"
+            >
+              <div className="space-y-1">
+                <Label htmlFor="voterType">{t("materiality.voterType")}</Label>
+                <select
+                  id="voterType"
+                  name="voterType"
+                  defaultValue="internal"
+                  className="h-9 w-full rounded-md border border-gray-300 bg-white px-2 text-sm"
+                >
+                  {VOTER_TYPES.map((vt) => (
+                    <option key={vt} value={vt}>
+                      {t(`materiality.voterTypes.${vt}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="voterName">{t("materiality.voterName")}</Label>
+                <Input id="voterName" name="voterName" maxLength={200} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="impactScore">
+                  {t("materiality.impactScore")}
+                </Label>
+                <Input
+                  id="impactScore"
+                  name="impactScore"
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="financialScore">
+                  {t("materiality.financialScore")}
+                </Label>
+                <Input
+                  id="financialScore"
+                  name="financialScore"
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="comment">{t("notes")}</Label>
+                <Input id="comment" name="comment" maxLength={2000} />
+              </div>
+              <Button type="submit" size="sm" disabled={busy}>
+                {busy && <Loader2 size={14} className="mr-1 animate-spin" />}
+                {t("materiality.submitVote")}
+              </Button>
+            </form>
+          )}
           {votes.length === 0 ? (
             <p className="text-sm text-gray-400 py-4 text-center">
               {t("empty")}
             </p>
           ) : (
             <div className="overflow-x-auto">
+              {voteSummary && voteSummary.voteCount > 0 && (
+                <p className="text-sm text-gray-700 mb-3">
+                  {t("materiality.averageOfVotes", {
+                    count: voteSummary.voteCount,
+                  })}
+                  {": "}
+                  {t("materiality.impactScore")}{" "}
+                  {voteSummary.avgImpactScore?.toFixed(2) ?? "-"}
+                  {" · "}
+                  {t("materiality.financialScore")}{" "}
+                  {voteSummary.avgFinancialScore?.toFixed(2) ?? "-"}
+                </p>
+              )}
               <table className="w-full text-sm">
                 <thead className="bg-gray-50">
                   <tr>

@@ -9,6 +9,8 @@ import { syncSoaEntryToProgramme } from "@grc/db";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { apiError } from "@/lib/route-responses";
+import { lacksExclusionJustification } from "@/lib/soa-justification";
 
 // GET /api/v1/isms/soa/[id]
 export const GET = withErrorHandler(async function GET(
@@ -82,6 +84,17 @@ export const PUT = withErrorHandler(async function PUT(
   }
 
   const data = parsed.data;
+
+  // [OP-519] ISO/IEC 27001 6.1.3 d: an excluded control needs the reason for
+  // its exclusion. The page showed the reason, but nothing required one.
+  if (lacksExclusionJustification(existing, data)) {
+    return apiError(
+      422,
+      "soa_justification_required",
+      "A control that is not applicable needs a justification for its exclusion",
+    );
+  }
+
   const result = await withAuditContext(ctx, async (tx) => {
     const updates: Record<string, unknown> = {
       updatedAt: new Date(),

@@ -1,22 +1,21 @@
 // [ARCTOS-FULL-2026-08-31 / WP6]
 //
-// `aiCompleteGoverned()` — der eine Weg, auf dem eine Fachroute oder ein
-// Cron eine Modellantwort bekommt. Er bündelt die fünf Kontrollen, die
-// der Audit über 23 Routen hinweg als je einzeln fehlend gemeldet hat:
+// `aiCompleteGoverned()` — the one path by which a business route or a
+// cron obtains a model response. It bundles the five controls that the
+// audit reported as individually missing across 23 routes:
 //
-//   S05-01/-02/-03/-22  Provider nach ORG-Richtlinie, fail-closed
-//   S05-09              Ausgabevalidierung gegen ein Schema
-//   S05-11              Protokollierung MIT Provider und Jurisdiktion
-//   S05-12              Transparenzangabe in der Antwort (AI Act Art. 50)
-//   S05-23              Längenkappen und Prompt-Hash statt Prompt-Text
+//   S05-01/-02/-03/-22  Provider per ORG policy, fail-closed
+//   S05-09              Output validation against a schema
+//   S05-11              Logging WITH provider and jurisdiction
+//   S05-12              Transparency notice in the response (AI Act Art. 50)
+//   S05-23              Length caps and prompt hash instead of prompt text
 //
-// Warum ein Wrapper und nicht 23 Einzelkorrekturen: der Auditbericht
-// zeigt genau das Muster, das entsteht, wenn jede Route ihre eigene
-// Variante mitbringt — 5 von 23 mit Rate-Limit, 7 von 23 mit
-// Protokollierung, 3 von 23 mit Schemaprüfung, 2 mit hartkodiertem
-// `provider: "claude_api"`. Ein zentraler Aufrufpunkt macht die nächste
-// Route automatisch konform, statt die Abdeckung erneut abhängig davon zu
-// machen, dass jemand daran denkt.
+// Why a wrapper and not 23 individual fixes: the audit report shows
+// exactly the pattern that emerges when every route brings its own
+// variant — 5 of 23 with a rate limit, 7 of 23 with logging, 3 of 23 with
+// schema validation, 2 with a hard-coded `provider: "claude_api"`. A
+// central call point makes the next route compliant automatically,
+// instead of once again making coverage depend on someone remembering it.
 
 import { createHash } from "node:crypto";
 import { aiComplete } from "./router";
@@ -32,7 +31,7 @@ import {
 } from "./org-policy";
 import type { AiCompletionResponse, AiMessage, AiProvider } from "./types";
 
-/** Minimalvertrag, den ein Zod-Schema strukturell erfüllt. */
+/** Minimal contract that a Zod schema satisfies structurally. */
 export interface OutputSchema<T> {
   safeParse(value: unknown): { success: boolean; data?: T; error?: unknown };
 }
@@ -47,33 +46,38 @@ export class AiOutputInvalidError extends Error {
 }
 
 /**
- * Transparenzangabe nach AI Act Art. 50 / DSGVO Art. 13. Wird von JEDER
- * AI-Route mit der Antwort zurückgegeben, damit die Oberfläche den
- * Hinweis anzeigen kann, ohne ihn je Feature neu zu erfinden — der Audit
- * hat ihn in 3 von 23 Features gefunden (S05-12).
+ * Transparency notice per AI Act Art. 50 / GDPR Art. 13. Returned by EVERY
+ * AI route together with the response, so that the UI can display the
+ * notice without reinventing it per feature — the audit found it in 3 of
+ * 23 features (S05-12).
  */
 export interface AiDisclosure {
-  /** Schlüssel aus `ai_feature_registry`. */
+  /** Key from `ai_feature_registry`. */
   feature: string;
   aiGenerated: true;
   provider: AiProvider;
   model: string;
-  /** `local` = die Daten haben die Installation nicht verlassen. */
+  /** `local` = the data has not left the installation. */
   processing: "local" | "third_country";
   processingCountry: string;
   processingController: string;
-  /** Nur bei `third_country`: Übermittlung in ein Drittland. */
+  /** Only for `third_country`: transfer to a third country. */
   thirdCountryTransfer: boolean;
   egressMode: OrgAiPolicySnapshot["egressMode"];
   policySource: OrgAiPolicySnapshot["modeSource"];
-  /** Kurztext für die Oberfläche (de). */
+  /**
+   * Short English text, for logs and API clients without a catalogue. The
+   * web UI renders the catalogue sentence `common.ai.notice.<processing>`
+   * with the same `processingController` / `processingCountry`, so the
+   * notice follows the user's language and still states what happened.
+   */
   notice: string;
-  /** Menschliche Prüfung erforderlich? Immer true auf interaktiven Pfaden. */
+  /** Human review required? Always true on interactive paths. */
   humanReviewRequired: boolean;
 }
 
 export interface GovernedRequest<T = unknown> {
-  /** Schlüssel aus `ai_feature_registry` — Pflicht, kein Freitext. */
+  /** Key from `ai_feature_registry` — mandatory, not free text. */
   feature: string;
   orgId: string;
   userId?: string | null;
@@ -81,36 +85,36 @@ export interface GovernedRequest<T = unknown> {
   maxTokens?: number;
   temperature?: number;
   model?: string;
-  /** Wunsch aus dem Request; wird gegen die Richtlinie geprüft. */
+  /** Preference from the request; checked against the policy. */
   requestedProvider?: AiProvider | null;
   containsPersonalData?: boolean;
-  /** Fachobjekt, auf das sich der Aufruf bezieht (für den Nachweis). */
+  /** Business object the call refers to (for the evidence trail). */
   entityType?: string | null;
   entityId?: string | null;
   /**
-   * Schema der Modellausgabe. Ohne Schema wird der Rohtext
-   * zurückgegeben — das ist ausdrücklich nur für Pfade gedacht, die den
-   * Text als Text weiterverwenden (Übersetzung).
+   * Schema of the model output. Without a schema the raw text is
+   * returned — that is expressly intended only for paths that reuse the
+   * text as text (translation).
    */
   outputSchema?: OutputSchema<T>;
-  /** Wandelt den Rohtext in das Objekt, das `outputSchema` prüft. */
+  /** Turns the raw text into the object that `outputSchema` checks. */
   parse?: (raw: string) => unknown;
-  /** Vorgeladene Richtlinie (spart eine Abfrage in Schleifen). */
+  /** Preloaded policy (saves a query in loops). */
   policy?: LoadedOrgAiPolicy;
   /**
-   * Org-gescopte Verbindung für die Protokolltabellen. Nur für Aufrufer
-   * ohne Request-Kontext (Worker-Crons) — sonst greift der `db`-Proxy
-   * über AsyncLocalStorage automatisch auf die richtige Verbindung zu.
-   * `ai_egress_log` und `ai_prompt_log` tragen RLS + FORCE; ohne
-   * gesetzten `app.current_org_id` schlägt der INSERT an der
-   * WITH-CHECK-Policy fehl (genau das Muster aus S05-08).
+   * Org-scoped connection for the log tables. Only for callers without
+   * a request context (worker crons) — otherwise the `db` proxy
+   * automatically uses the right connection via AsyncLocalStorage.
+   * `ai_egress_log` and `ai_prompt_log` have RLS + FORCE; without
+   * `app.current_org_id` set, the INSERT fails at the WITH CHECK policy
+   * (exactly the pattern from S05-08).
    */
   logDb?: SqlExecutor;
   humanReviewRequired?: boolean;
 }
 
 export interface GovernedResult<T> {
-  /** Validierte Ausgabe (oder der Rohtext, wenn kein Schema gesetzt ist). */
+  /** Validated output (or the raw text when no schema is set). */
   data: T;
   text: string;
   provider: AiProvider;
@@ -119,9 +123,9 @@ export interface GovernedResult<T> {
   latencyMs: number;
   disclosure: AiDisclosure;
   policy: LoadedOrgAiPolicy;
-  /** Zeile in `ai_egress_log` — als Provenienz an persistierte Ausgaben. */
+  /** Row in `ai_egress_log` — attached to persisted outputs as provenance. */
   egressLogId: string | null;
-  /** SHA-256 des gesendeten Prompts (kein Klartext). */
+  /** SHA-256 of the prompt sent (no plain text). */
   promptSha256: string;
 }
 
@@ -135,19 +139,19 @@ function noticeText(
   country: string,
 ): string {
   return placement === "local"
-    ? "KI-generierter Vorschlag. Die Verarbeitung fand ausschließlich auf einem Modell im " +
-        "Netz des Betreibers statt; die Inhalte haben die Installation nicht verlassen. " +
-        "Bitte fachlich prüfen — die Ausgabe kann fehlerhaft sein."
-    : `KI-generierter Vorschlag. Für die Erzeugung wurden die zugrunde liegenden Inhalte an ` +
-        `${controller} (${country}) übermittelt. Bitte fachlich prüfen — die Ausgabe kann ` +
-        `fehlerhaft sein.`;
+    ? "AI-generated suggestion. Processing took place exclusively on a model in " +
+        "the operator's network; the content did not leave the installation. " +
+        "Please review it on its merits — the output may be wrong."
+    : `AI-generated suggestion. To produce it, the underlying content was sent to ` +
+        `${controller} (${country}). Please review it on its merits — the output may ` +
+        `be wrong.`;
 }
 
 /**
- * Schreibt `ai_prompt_log` und `ai_egress_log`. Fehler beim Protokollieren
- * werden geloggt, aber nicht verschluckt-und-vergessen wie im alten
- * `catch {}` der Übersetzungsroute (S05-11): sie erscheinen mit dem
- * echten Fehlertext auf stderr.
+ * Writes `ai_prompt_log` and `ai_egress_log`. Errors while recording are
+ * logged, but not swallowed and forgotten as in the old `catch {}` of the
+ * translation route (S05-11): they appear on stderr with the real error
+ * text.
  */
 async function record(args: {
   orgId: string;
@@ -168,10 +172,10 @@ async function record(args: {
   logDb?: SqlExecutor;
 }): Promise<string | null> {
   try {
-    // `@grc/db` NUR laden, wenn kein Adapter mitgegeben wurde: der
-    // Modul-Load baut Verbindungspools auf und startet die
-    // Runtime-Rollenprüfung. Aufrufer ohne Request-Kontext (Crons, Tests)
-    // reichen ihre eigene, org-gescopte Verbindung ein.
+    // Load `@grc/db` ONLY when no adapter was passed in: loading the module
+    // sets up connection pools and starts the runtime role check. Callers
+    // without a request context (crons, tests) pass in their own
+    // org-scoped connection.
     const { sql } = await import("drizzle-orm");
     const db = (args.logDb ?? (await import("@grc/db")).db) as {
       execute: (q: unknown) => Promise<unknown>;
@@ -211,8 +215,8 @@ async function record(args: {
     `)) as unknown as Array<{ id: string }>;
     const egressLogId = inserted?.[0]?.id ?? null;
 
-    // `ai_prompt_log` bleibt die Kosten-/Nutzungssicht (GET /ai/usage).
-    // Sie wird nur bei einem tatsächlichen Providerkontakt geschrieben.
+    // `ai_prompt_log` remains the cost/usage view (GET /ai/usage).
+    // It is only written when a provider was actually contacted.
     if (args.provider && args.outcome !== "blocked") {
       await db.execute(sql`
         INSERT INTO ai_prompt_log (
@@ -231,8 +235,8 @@ async function record(args: {
     }
     return egressLogId;
   } catch (err) {
-    // Die Protokollierung darf den Fachaufruf nicht scheitern lassen —
-    // aber sie verschwindet auch nicht lautlos.
+    // Recording must not make the business call fail — but it does not
+    // vanish silently either.
     console.error(
       `[ai/governed] recording failed for feature=${args.feature} outcome=${args.outcome}:`,
       err instanceof Error ? err.message : String(err),
@@ -242,11 +246,11 @@ async function record(args: {
 }
 
 /**
- * Der zentrale Aufrufpunkt. Wirft
- *   * `AiPolicyViolationError` — Richtlinie verbietet den Aufruf
- *   * `AiOutputInvalidError`   — Modellausgabe entspricht nicht dem Schema
- *   * den Providerfehler       — Provider nicht erreichbar
- * und protokolliert in allen drei Fällen.
+ * The central call point. Throws
+ *   * `AiPolicyViolationError` — the policy forbids the call
+ *   * `AiOutputInvalidError`   — the model output does not match the schema
+ *   * the provider error       — provider not reachable
+ * and records in all three cases.
  */
 export async function aiCompleteGoverned<T = string>(
   req: GovernedRequest<T>,
@@ -307,7 +311,7 @@ export async function aiCompleteGoverned<T = string>(
     humanReviewRequired: req.humanReviewRequired ?? true,
   };
 
-  // ── Ausgabevalidierung (S05-09) ──────────────────────────────────
+  // ── Output validation (S05-09) ───────────────────────────────────
   let data: T;
   if (req.outputSchema) {
     const raw = req.parse ? req.parse(response.text) : response.text;
@@ -332,7 +336,7 @@ export async function aiCompleteGoverned<T = string>(
         logDb: req.logDb,
       });
       throw new AiOutputInvalidError(
-        "Die Modellausgabe entspricht nicht dem erwarteten Schema.",
+        "The model output does not match the expected schema.",
         response.text.slice(0, 300),
       );
     }

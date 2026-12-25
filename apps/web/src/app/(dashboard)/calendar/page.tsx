@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
   Loader2,
@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Calendar as CalendarIcon,
   Filter,
+  LayoutTemplate,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Select,
   SelectContent,
@@ -41,6 +43,13 @@ import type {
   CapacityHeatmapEntry,
 } from "@grc/shared";
 import { MODULE_COLORS } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { CalendarTemplateDialog } from "@/components/calendar/template-dialog";
+import { CalendarOccurrenceDialog } from "@/components/calendar/occurrence-dialog";
+import { calendarEventTitle } from "@/lib/calendar-event-title";
+// [OP-515] one route map for the calendar and the widget, without dead links
+import { calendarEntityRoute } from "@/lib/calendar-entity-route";
+import { formatDateKey, getMonthDays } from "@/lib/calendar-grid";
 
 // ──────────────────────────────────────────────────────────────
 // Module labels for display
@@ -64,71 +73,26 @@ const MODULE_LABELS: Record<string, string> = {
 type CalendarView = "month" | "week" | "day" | "agenda";
 
 // ──────────────────────────────────────────────────────────────
-// Helper: entity type to route mapping for deep-link navigation
-// ──────────────────────────────────────────────────────────────
-function getEntityRoute(entityType: string, entityId: string): string {
-  const routes: Record<string, string> = {
-    audit: `/audit/${entityId}`,
-    control_test: `/controls/tests/${entityId}`,
-    dsr: `/dpms/dsr/${entityId}`,
-    data_breach: `/dpms/breaches/${entityId}`,
-    contract: `/contracts/${entityId}`,
-    ropa_entry: `/dpms/ropa/${entityId}`,
-    bc_exercise: `/bcms/exercises/${entityId}`,
-    esg_annual_report: `/esg/reports/${entityId}`,
-    rcsa_campaign: `/rcsa/campaigns/${entityId}`,
-    finding: `/findings/${entityId}`,
-    calendar_event: `/calendar`,
-  };
-  return routes[entityType] ?? "/calendar";
-}
-
-// ──────────────────────────────────────────────────────────────
-// Helper: get days in month grid (includes prev/next padding)
-// ──────────────────────────────────────────────────────────────
-function getMonthDays(year: number, month: number) {
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  const startPadding = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1; // Monday start
-  const days: Date[] = [];
-
-  // Padding from previous month
-  for (let i = startPadding - 1; i >= 0; i--) {
-    days.push(new Date(year, month, -i));
-  }
-  // Current month days
-  for (let i = 1; i <= lastDay.getDate(); i++) {
-    days.push(new Date(year, month, i));
-  }
-  // Padding for next month
-  while (days.length % 7 !== 0) {
-    days.push(
-      new Date(
-        year,
-        month + 1,
-        days.length - startPadding - lastDay.getDate() + 1,
-      ),
-    );
-  }
-  return days;
-}
-
-function formatDateKey(d: Date): string {
-  return d.toISOString().substring(0, 10);
-}
-
-// ──────────────────────────────────────────────────────────────
 // Calendar Page Component
 // ──────────────────────────────────────────────────────────────
-export default function CalendarPage() {
+function CalendarPageContent() {
   const t = useTranslations("calendar");
+  const tEnums = useTranslations("enums");
+  // [OP-496] "manual" was shown in English in the German interface.
+  const moduleLabel = (key: string) =>
+    key === "manual" ? t("moduleManual") : (MODULE_LABELS[key] ?? key);
+  const locale = useLocale();
   const router = useRouter();
-  const { formatDate, formatDateTime } = useDateFormat();
+  const { formatDate, formatDay, formatDateTime } = useDateFormat();
 
   // State
   const [view, setView] = useState<CalendarView>("month");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  // [OP-501] "create from template" and the occurrence of a manual event
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [openOccurrence, setOpenOccurrence] =
+    useState<AggregatedCalendarEvent | null>(null);
 
   // Filters
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
@@ -189,13 +153,13 @@ export default function CalendarPage() {
   // ──────────────────────────────────────────────────────────
   // Fetch events
   // ──────────────────────────────────────────────────────────
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Zeitraum, Modulfilter und Ansicht
-  // stehen im Schlüssel; Termine und Kapazitäts-Heatmap kommen aus einem
-  // Abruf als ein Objekt. `loading` ist hier `isFetching`, weil der kleine
-  // Kreisel neben dem Titel wie vorher bei JEDEM Abruf laufen soll, auch beim
-  // Aktualisieren über den Knopf.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Period, module filter and view
+  // are part of the key; events and capacity heatmap come from one
+  // fetch as one object. `loading` here is `isFetching`, because the small
+  // spinner next to the title should run on EVERY fetch as before, including
+  // a refresh via the button.
   const {
     data: calendarData,
     isFetching: loading,
@@ -242,12 +206,36 @@ export default function CalendarPage() {
       return { events, heatmap };
     },
   });
-  const events = useMemo(() => calendarData?.events ?? [], [calendarData]);
+  // [OP-501] an event created from a template shows the template's name in
+  // the viewer's language; [OP-508] a source event gets its prefix in it
+  const events = useMemo(
+    () =>
+      (calendarData?.events ?? []).map((e) => ({
+        ...e,
+        title: calendarEventTitle(e, locale, t, tEnums),
+      })),
+    [calendarData, locale, t, tEnums],
+  );
   const heatmap = useMemo(() => calendarData?.heatmap ?? [], [calendarData]);
 
   const fetchEvents = useCallback(async () => {
     await refetch();
   }, [refetch]);
+
+  // [OP-501] a manual event opens its occurrence (status, "mark as done");
+  // every other event leads to its source record
+  function openEvent(event: AggregatedCalendarEvent) {
+    if (event.entityType === "calendar_event") {
+      setOpenOccurrence(event);
+      return;
+    }
+    router.push(calendarEntityRoute(event));
+  }
+
+  /** Completed occurrences are struck through. */
+  function doneClass(event: AggregatedCalendarEvent): string {
+    return event.isCompleted ? "line-through opacity-60" : "";
+  }
 
   // ──────────────────────────────────────────────────────────
   // Group events by date
@@ -255,7 +243,7 @@ export default function CalendarPage() {
   const eventsByDate = useMemo(() => {
     const map: Record<string, AggregatedCalendarEvent[]> = {};
     for (const event of events) {
-      const key = event.startAt.substring(0, 10);
+      const key = event.day;
       if (!map[key]) map[key] = [];
       map[key].push(event);
     }
@@ -419,11 +407,7 @@ export default function CalendarPage() {
                   {dayEvents.slice(0, 3).map((event) => (
                     <button
                       key={`${event.entityType}-${event.id}`}
-                      onClick={() =>
-                        router.push(
-                          getEntityRoute(event.entityType, event.entityId),
-                        )
-                      }
+                      onClick={() => openEvent(event)}
                       className={`w-full text-left text-xs px-1 py-0.5 rounded truncate ${
                         event.isOverdue
                           ? "border border-dashed border-red-500"
@@ -435,7 +419,7 @@ export default function CalendarPage() {
                       }}
                       title={`${event.title} (${event.module})`}
                     >
-                      {event.title}
+                      <span className={doneClass(event)}>{event.title}</span>
                     </button>
                   ))}
                   {dayEvents.length > 3 && (
@@ -469,9 +453,7 @@ export default function CalendarPage() {
         {events.map((event) => (
           <button
             key={`${event.entityType}-${event.id}`}
-            onClick={() =>
-              router.push(getEntityRoute(event.entityType, event.entityId))
-            }
+            onClick={() => openEvent(event)}
             className={`w-full text-left p-3 rounded-lg border hover:bg-muted/50 transition-colors ${
               event.isOverdue ? "border-red-300 border-dashed" : ""
             }`}
@@ -481,9 +463,11 @@ export default function CalendarPage() {
                 className="w-3 h-3 rounded-full flex-shrink-0"
                 style={{ backgroundColor: event.color }}
               />
-              <span className="font-medium text-sm">{event.title}</span>
+              <span className={`font-medium text-sm ${doneClass(event)}`}>
+                {event.title}
+              </span>
               <Badge variant="outline" className="text-xs ml-auto">
-                {MODULE_LABELS[event.module] ?? event.module}
+                {moduleLabel(event.module)}
               </Badge>
               {event.isOverdue && (
                 <Badge variant="destructive" className="text-xs">
@@ -492,7 +476,8 @@ export default function CalendarPage() {
               )}
             </div>
             <div className="text-xs text-muted-foreground mt-1 ml-5">
-              {formatDate(event.startAt)} &middot; {event.eventType}
+              {event.allDay ? formatDay(event.day) : formatDate(event.startAt)}{" "}
+              &middot; {enumLabel(t, "types", event.eventType)}
             </div>
           </button>
         ))}
@@ -512,8 +497,11 @@ export default function CalendarPage() {
       currentDate.getDate() + mondayOffset,
     );
     const weekDays: Date[] = [];
+    // [OP-508] by calendar day: adding 24 h crosses a DST change an hour off
     for (let i = 0; i < 7; i++) {
-      weekDays.push(new Date(monday.getTime() + i * 24 * 60 * 60 * 1000));
+      weekDays.push(
+        new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i),
+      );
     }
     const todayKey = formatDateKey(new Date());
 
@@ -540,11 +528,7 @@ export default function CalendarPage() {
                   {dayEvents.map((event) => (
                     <button
                       key={`${event.entityType}-${event.id}`}
-                      onClick={() =>
-                        router.push(
-                          getEntityRoute(event.entityType, event.entityId),
-                        )
-                      }
+                      onClick={() => openEvent(event)}
                       className={`w-full text-left text-xs p-1.5 rounded ${
                         event.isOverdue
                           ? "border border-dashed border-red-500"
@@ -555,12 +539,18 @@ export default function CalendarPage() {
                         color: event.color,
                       }}
                     >
-                      <div className="font-medium truncate">{event.title}</div>
+                      <div
+                        className={`font-medium truncate ${doneClass(event)}`}
+                      >
+                        {event.title}
+                      </div>
                       <div className="opacity-75">
-                        {formatDateTime(event.startAt, {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {event.allDay
+                          ? t("allDay")
+                          : formatDateTime(event.startAt, {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
                       </div>
                     </button>
                   ))}
@@ -597,9 +587,7 @@ export default function CalendarPage() {
             {dayEvents.map((event) => (
               <button
                 key={`${event.entityType}-${event.id}`}
-                onClick={() =>
-                  router.push(getEntityRoute(event.entityType, event.entityId))
-                }
+                onClick={() => openEvent(event)}
                 className={`w-full text-left p-4 rounded-lg border hover:bg-muted/50 transition-colors ${
                   event.isOverdue ? "border-red-300 border-dashed" : ""
                 }`}
@@ -610,18 +598,26 @@ export default function CalendarPage() {
                     style={{ backgroundColor: event.color }}
                   />
                   <div>
-                    <div className="font-medium">{event.title}</div>
+                    <div className={`font-medium ${doneClass(event)}`}>
+                      {event.title}
+                    </div>
                     <div className="text-sm text-muted-foreground">
-                      {formatDateTime(event.startAt, {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      {event.endAt &&
-                        ` - ${formatDateTime(event.endAt, { hour: "2-digit", minute: "2-digit" })}`}
+                      {event.allDay ? (
+                        t("allDay")
+                      ) : (
+                        <>
+                          {formatDateTime(event.startAt, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {event.endAt &&
+                            ` - ${formatDateTime(event.endAt, { hour: "2-digit", minute: "2-digit" })}`}
+                        </>
+                      )}
                     </div>
                   </div>
                   <Badge variant="outline" className="ml-auto">
-                    {MODULE_LABELS[event.module] ?? event.module}
+                    {moduleLabel(event.module)}
                   </Badge>
                   {event.isOverdue && (
                     <Badge variant="destructive">{t("overdue")}</Badge>
@@ -668,6 +664,24 @@ export default function CalendarPage() {
             <Filter className="h-4 w-4 mr-1" />
             {t("filters")}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowTemplateDialog(true)}
+          >
+            <LayoutTemplate className="h-4 w-4 mr-1" />
+            {t("fromTemplate.open")}
+          </Button>
+          <CalendarTemplateDialog
+            open={showTemplateDialog}
+            onOpenChange={setShowTemplateDialog}
+            onApplied={() => void fetchEvents()}
+          />
+          <CalendarOccurrenceDialog
+            event={openOccurrence}
+            onClose={() => setOpenOccurrence(null)}
+            onChanged={() => void fetchEvents()}
+          />
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger asChild>
               <Button size="sm">
@@ -785,6 +799,9 @@ export default function CalendarPage() {
                       <SelectItem value="quarterly">
                         {t("recurrences.quarterly")}
                       </SelectItem>
+                      <SelectItem value="semiannually">
+                        {t("recurrences.semiannually")}
+                      </SelectItem>
                       <SelectItem value="annually">
                         {t("recurrences.annually")}
                       </SelectItem>
@@ -840,7 +857,7 @@ export default function CalendarPage() {
             <div>
               <h3 className="font-medium text-sm mb-2">{t("moduleFilter")}</h3>
               <div className="space-y-2">
-                {Object.entries(MODULE_LABELS).map(([key, label]) => (
+                {Object.keys(MODULE_LABELS).map((key) => (
                   <label key={key} className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={
@@ -853,7 +870,7 @@ export default function CalendarPage() {
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: MODULE_COLORS[key] }}
                     />
-                    {label}
+                    {moduleLabel(key)}
                   </label>
                 ))}
               </div>
@@ -907,5 +924,14 @@ export default function CalendarPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CalendarPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <CalendarPageContent />
+    </>
   );
 }

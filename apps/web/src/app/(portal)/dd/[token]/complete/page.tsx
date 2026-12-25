@@ -1,12 +1,13 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
 
 interface CompletionData {
   vendorName: string;
+  contactName: string;
   templateName: string;
   submittedAt: string;
   totalQuestions: number;
@@ -18,38 +19,63 @@ interface CompletionData {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Die Abschlussseite des
- * Due-Diligence-Portals stand — wie `dd/expired` — fest auf ENGLISCH, obwohl
- * der Fragebogen davor zweisprachig ist. Saemtliche Kernsaetze lagen bereits
- * unter `portal.*` in beiden Katalogen; ergaenzt sind nur die sechs
- * Feldbeschriftungen der Zusammenfassung.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] The completion page of the
+ * due diligence portal was — like `dd/expired` — hard-wired to ENGLISH,
+ * even though the questionnaire before it is bilingual. All the core
+ * sentences already lived under `portal.*` in both catalogues; only the six
+ * field labels of the summary have been added.
  *
- * Zwei Fallstricke beim Umstellen, beide vermieden:
+ * Two pitfalls when switching over, both avoided:
  *
- * 1. `toLocaleString()` ohne Argument nimmt das Gebietsschema des BROWSERS,
- *    nicht das der Oberflaeche. Ein Lieferant mit englischem Betriebssystem
- *    und deutscher Oberflaeche bekam ein amerikanisches Datum in einen
- *    deutschen Satz. Das Gebietsschema wird jetzt ausdruecklich uebergeben.
- * 2. Zahlen in ICU-Platzhaltern werden als Zeichenkette uebergeben — ein
- *    blosses `{answered}` mit Zahlenwert liefe durch `Intl.NumberFormat` und
- *    ergaebe fuer vierstellige Werte Tausendertrennzeichen in einer Zaehlung.
+ * 1. `toLocaleString()` without an argument takes the locale of the
+ *    BROWSER, not that of the UI. A supplier with an English operating
+ *    system and a German UI got an American date in a German sentence. The
+ *    locale is now passed explicitly.
+ * 2. Numbers in ICU placeholders are passed as strings — a bare
+ *    `{answered}` with a numeric value would run through `Intl.NumberFormat`
+ *    and produce thousands separators in a count for four-digit values.
  */
 export default function DdCompletePage() {
   const t = useTranslations("portal");
   const locale = useLocale();
   const { token } = useParams<{ token: string }>();
+  const router = useRouter();
   const [data, setData] = useState<CompletionData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
+      // Keeps the spinner while the page navigates away.
+      let leaving = false;
       try {
-        const res = await fetch(`/api/v1/portal/dd/${token}`);
+        // [OP-475] `GET /portal/dd/:token` serves the editable questionnaire
+        // and refuses a submitted session; the summary has its own route.
+        const res = await fetch(`/api/v1/portal/dd/${token}/summary`);
+        // [OP-507] This page confirmed a submission for any answer, also for
+        // a replaced link and for a questionnaire reopened for clarification.
+        if (res.status === 401) {
+          leaving = true;
+          router.replace("/dd/invalid");
+          return;
+        }
+        if (res.status === 403 || res.status === 404 || res.status === 410) {
+          leaving = true;
+          router.replace("/dd/expired");
+          return;
+        }
         if (res.ok) {
           const json = await res.json();
+          if (json.data?.status && json.data.status !== "submitted") {
+            leaving = true;
+            router.replace(`/dd/${token}`);
+            return;
+          }
           setData({
-            vendorName: json.data?.supplierName ?? "Supplier",
-            templateName: json.data?.templateName ?? "Questionnaire",
+            // [OP-491] The vendor's name; the invited contact separately
+            // (the route used to answer the contact as the vendor).
+            vendorName: json.data?.vendorName ?? "",
+            contactName: json.data?.contactName ?? "",
+            templateName: json.data?.templateName ?? "",
             submittedAt: json.data?.submittedAt ?? new Date().toISOString(),
             totalQuestions: json.data?.totalQuestions ?? 0,
             answeredQuestions: json.data?.answeredQuestions ?? 0,
@@ -62,11 +88,11 @@ export default function DdCompletePage() {
       } catch {
         // Show default completion page
       } finally {
-        setLoading(false);
+        if (!leaving) setLoading(false);
       }
     }
     void load();
-  }, [token]);
+  }, [token, router]);
 
   if (loading) {
     return (
@@ -98,7 +124,12 @@ export default function DdCompletePage() {
               label={t("fieldQuestionnaire")}
               value={data.templateName}
             />
-            <SummaryRow label={t("fieldVendor")} value={data.vendorName} />
+            {data.vendorName && (
+              <SummaryRow label={t("fieldVendor")} value={data.vendorName} />
+            )}
+            {data.contactName && (
+              <SummaryRow label={t("fieldContact")} value={data.contactName} />
+            )}
             <SummaryRow
               label={t("fieldSubmitted")}
               value={new Date(data.submittedAt).toLocaleString(locale)}
@@ -121,8 +152,10 @@ export default function DdCompletePage() {
         type="button"
         className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors mb-8"
         onClick={() => {
-          // PDF download would be triggered here
-          window.open(`/api/v1/portal/dd/${token}/pdf`, "_blank");
+          window.open(
+            `/api/v1/portal/dd/${token}/pdf?lang=${locale === "en" ? "en" : "de"}`,
+            "_blank",
+          );
         }}
       >
         <Download size={16} aria-hidden="true" />
@@ -132,10 +165,10 @@ export default function DdCompletePage() {
       {/* Contact info */}
       <p className="text-sm text-gray-500 max-w-md">
         {data?.contactEmail
-          ? // `t.rich` statt `t`, damit die Kontaktadresse ein anklickbarer
-            // `mailto:`-Verweis bleibt. Die urspruengliche Fassung hatte den
-            // Verweis im Markup; ihn beim Umstellen auf reinen Text zu
-            // reduzieren waere eine stille Verschlechterung gewesen.
+          ? // `t.rich` instead of `t`, so that the contact address stays a
+            // clickable `mailto:` link. The original version had the link in
+            // the markup; reducing it to plain text when switching over
+            // would have been a silent change for the worse.
             t.rich("completeClose", {
               email: data.contactEmail,
               mail: (chunks) => (

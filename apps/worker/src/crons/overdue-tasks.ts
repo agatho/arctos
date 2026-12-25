@@ -84,6 +84,9 @@ export const processOverdueTasks = withCronInstrumentation(
             dueDate: overdueTask.dueDate?.toISOString() ?? "",
             daysOverdue,
             priority: overdueTask.priority,
+            // [OP-444] Resolved in the recipient's language (mail and app).
+            bodyKey: "task_overdue",
+            bodyParams: { taskTitle: overdueTask.title, days: daysOverdue },
           },
           createdAt: now,
           updatedAt: now,

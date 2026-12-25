@@ -4,7 +4,7 @@ import { getAccessibleOrgIds } from "@grc/auth";
 import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-const switchOrgSchema = z.object({ orgId: z.string().uuid() });
+const switchOrgSchema = z.object({ orgId: z.string().guid() });
 
 export const POST = withErrorHandler(async function POST(req: Request) {
   const session = await auth();

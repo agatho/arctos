@@ -22,25 +22,25 @@
 //   connectors/[id]/health      healthy iff our own status column says active
 //   identity-connectors/sync    complianceRate: "95.00", totalUsers: 100
 //
-// [Welle 5c] Der Kopf sagte „fourteen code paths" und zählte darunter
-// dreizehn Zeilen auf. Beide Zahlen nachgemessen am 2026-09-05:
+// [Wave 5c] The header said "fourteen code paths" and listed thirteen
+// lines below it. Both figures re-measured on 2026-09-05:
 //
-//   Dateien in dieser Liste (= CASES.length)                      13
-//   davon adressierbare Pfade                                     24
-//     — zwölf Dateien mit je einem Pfad                           12
-//     — module-aware-cron.ts mit zwölf Modulprozessen             12
+//   Files in this list (= CASES.length)                           13
+//   of which addressable paths                                    24
+//     — twelve files with one path each                           12
+//     — module-aware-cron.ts with twelve module processes         12
 //
-// „Vierzehn" war weder das eine noch das andere. Die Liste ist eine
-// DATEI-Liste — deshalb steht jetzt „dreizehn Dateien" da, und der Test
-// unten rechnet CASES.length nach, statt die Zahl im Fliesstext zu führen.
+// "Fourteen" was neither one nor the other. The list is a FILE list —
+// that is why it now says "thirteen files", and the test below recomputes
+// CASES.length instead of carrying the number in the prose.
 //
-// Nicht zu verwechseln mit den 19 Pfaden in 12 Dateien aus Welle 5b
-// (`docs/feature-catalog.md`): das ist eine andere Frage — was sich HEUTE
-// ehrlich als „nicht implementiert" meldet — und deshalb eine andere
-// Menge. `executive-kpi-snapshot.ts` etwa steht hier, weil es einmal
-// erfunden hat, und dort nicht, weil es inzwischen misst. Umgekehrt zählt
-// 5b von den zwölf Prozessen in `module-aware-cron.ts` nur die acht, die
-// heute noch verweigern; die anderen vier sind delegiert.
+// Not to be confused with the 19 paths in 12 files from Wave 5b
+// (`docs/feature-catalog.md`): that is a different question — what TODAY
+// honestly reports itself as "not implemented" — and therefore a different
+// set. `executive-kpi-snapshot.ts`, for example, is here because it once
+// fabricated, and not there because it measures by now. Conversely, 5b
+// counts only eight of the twelve processes in `module-aware-cron.ts`, the
+// ones that still refuse today; the other four are delegated.
 //
 // A test that asserts specific behaviour per path would need thirteen
 // fixtures. What actually has to hold is simpler and checkable at the
@@ -74,7 +74,10 @@ const CASES: Array<{ file: string; forbidden: RegExp[]; why: string }> = [
   },
   {
     file: "apps/worker/src/crons/simulation-runner.ts",
-    forbidden: [/Math\.random\(\)/, /simulationRunResult/],
+    // [OP-405] Results are written again, computed by
+    // @grc/shared/monte-carlo (seeded): what stays forbidden is a figure
+    // that comes from Math.random() in the runner itself.
+    forbidden: [/Math\.random\(\)/, /meanValue:\s*String\(Math/],
     why: "Monte-Carlo/VaR figures in EUR generated from Math.random()",
   },
   {
@@ -86,12 +89,18 @@ const CASES: Array<{ file: string; forbidden: RegExp[]; why: string }> = [
   },
   {
     file: "apps/worker/src/crons/evidence-review-processor.ts",
-    forbidden: [/status:\s*"completed"/],
+    // [OP-416] The rule-based review completes jobs for real, in the same
+    // update that records how many artifacts it reviewed. Still forbidden:
+    // a completion that records no reviewed artifacts.
+    forbidden: [/\.set\(\{(?:(?!reviewedArtifacts)[^}])*status:\s*"completed"/],
     why: "evidence review went pending → running → completed with nothing between",
   },
   {
     file: "apps/worker/src/crons/predictive-risk-trainer.ts",
-    forbidden: [/lastTrainedAt:\s*now/],
+    // [OP-409] The KRI trend model is trained for real now and its update
+    // sets lastTrainedAt together with the fitted modelState. What stays
+    // forbidden is advancing lastTrainedAt in an update that stores no model.
+    forbidden: [/\.set\(\{(?:(?!modelState)[^}])*lastTrainedAt/],
     why: "model reported a training run it never had",
   },
   {
@@ -174,11 +183,12 @@ describe("no fabricated evidence (S14-02, S10-06, S10-15)", () => {
     expect(err.capability).toBe("probe");
   });
 
-  it("answers 501 instead of writing a result, on all four web paths", () => {
+  // [OP-417] connectors/[id]/health measures reachability now and records
+  // what it measured; the three paths below still have nothing to measure.
+  it("answers 501 instead of writing a result, on the three web paths", () => {
     for (const file of [
       "apps/web/src/app/api/v1/cloud-connectors/executions/route.ts",
       "apps/web/src/app/api/v1/connectors/[id]/test-run/route.ts",
-      "apps/web/src/app/api/v1/connectors/[id]/health/route.ts",
       "apps/web/src/app/api/v1/identity-connectors/sync/route.ts",
     ]) {
       const src = readFileSync(join(REPO, file), "utf8");
@@ -191,7 +201,13 @@ describe("no fabricated evidence (S14-02, S10-06, S10-15)", () => {
     const { registerModuleCrons } =
       await import("../src/lib/module-aware-cron");
     const registry = registerModuleCrons();
-    // The eight without an implementation must FAIL, not report success.
+    // [OP-368] The eight that used to FAIL are implemented now; none of the
+    // twelve may fall back to a refusal or a successful no-op again.
+    const src = readFileSync(
+      join(REPO, "apps/worker/src/lib/module-aware-cron.ts"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/notImplemented\(|NotImplementedEvidenceError/);
     for (const name of [
       "kri-threshold-check",
       "control-test-reminders",
@@ -202,9 +218,7 @@ describe("no fabricated evidence (S14-02, S10-06, S10-15)", () => {
       "audit-plan-reminders",
       "finding-follow-up",
     ]) {
-      await expect(registry[name](), name).rejects.toThrow(
-        /No evidence produced/,
-      );
+      expect(typeof registry[name], name).toBe("function");
     }
     // The four with a real implementation must be wired to it.
     for (const name of [
@@ -217,19 +231,21 @@ describe("no fabricated evidence (S14-02, S10-06, S10-15)", () => {
     }
   });
 
-  // [Welle 5c] Die Zahlen im Kopf dieser Datei, nachgerechnet statt
-  // fortgeschrieben. „Fourteen code paths" über einer Liste mit dreizehn
-  // Einträgen war jahrelang unbemerkt, weil nichts sie geprüft hat.
-  it("rechnet die Zahlen im Kopfkommentar nach", async () => {
-    expect(CASES.length, "Dateien in der Fundliste").toBe(13);
+  // [Wave 5c] The figures in the header of this file, recomputed rather
+  // than carried forward. "Fourteen code paths" above a list with thirteen
+  // entries went unnoticed for years, because nothing checked them.
+  it("recomputes the figures in the header comment", async () => {
+    expect(CASES.length, "files in the findings list").toBe(13);
 
     const { registerModuleCrons } =
       await import("../src/lib/module-aware-cron");
     const moduleProcesses = Object.keys(registerModuleCrons()).length;
-    expect(moduleProcesses, "Modulprozesse in module-aware-cron.ts").toBe(12);
+    expect(moduleProcesses, "module processes in module-aware-cron.ts").toBe(
+      12,
+    );
 
-    // Adressierbare Pfade: zwölf Dateien mit je einem, plus die
-    // Modulprozesse aus der dreizehnten.
+    // Addressable paths: twelve files with one each, plus the module
+    // processes from the thirteenth.
     expect(CASES.length - 1 + moduleProcesses).toBe(24);
 
     // Normalize CRLF -> LF: git commits this file with LF endings, but a
@@ -245,7 +261,7 @@ describe("no fabricated evidence (S14-02, S10-06, S10-15)", () => {
       .slice(0, 4000);
     expect(
       header,
-      "Der Kopfkommentar nennt wieder eine Zahl, die nicht CASES.length ist",
+      "the header comment again states a figure that is not CASES.length",
     ).toContain("pattern repeated across\n// thirteen files");
   });
 });

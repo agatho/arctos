@@ -1,10 +1,10 @@
 // Data-Governance (ADR-014 Phase 3)
 //
-// - data_lineage_source / data_lineage_entry -- Nachweis welche Quelle
-//   welchen Feldwert geliefert hat (fuer CSRD-Assurance, SOX-Controls,
-//   forensische Audits)
-// - data_link -- polymorphe Cross-Entity-Links (Source-Entity.Field ->
-//   Target-Entity.Field), z. B. Risk-Amount <-> Contract-Value
+// - data_lineage_source / data_lineage_entry -- proof of which source
+//   delivered which field value (for CSRD assurance, SOX controls,
+//   forensic audits)
+// - data_link -- polymorphic cross-entity links (Source-Entity.Field ->
+//   Target-Entity.Field), e.g. Risk-Amount <-> Contract-Value
 // - data_validation_rule / data_validation_result -- Data-Quality-Engine
 //   (range, regex, enum, cross-field, uniqueness)
 //
@@ -18,6 +18,7 @@ import {
   boolean,
   timestamp,
   jsonb,
+  integer,
 } from "drizzle-orm/pg-core";
 import { organization, user } from "./platform";
 import { connectorInstance } from "./connector";
@@ -82,7 +83,7 @@ export const dataLink = pgTable("data_link", {
   targetType: varchar("target_type", { length: 50 }).notNull(),
   targetId: uuid("target_id").notNull(),
   targetField: varchar("target_field", { length: 100 }).notNull(),
-  // reference | calculation | copy | aggregation
+  // reference | aggregate | mirror (OP-470, normalised by 0506)
   linkType: varchar("link_type", { length: 30 }).default("reference").notNull(),
   isBidirectional: boolean("is_bidirectional").default(false),
   isActive: boolean("is_active").default(true).notNull(),
@@ -90,6 +91,15 @@ export const dataLink = pgTable("data_link", {
     .defaultNow()
     .notNull(),
   createdBy: uuid("created_by").references(() => user.id),
+  // [OP-470] Result of the most recent integrity check (migration 0506).
+  lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+  // ok | error
+  lastCheckStatus: varchar("last_check_status", { length: 20 }),
+  lastCheckMessage: text("last_check_message"),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedBy: uuid("updated_by"),
 });
 
 // ─────────── Data Validation ───────────
@@ -103,16 +113,33 @@ export const dataValidationRule = pgTable("data_validation_rule", {
   description: text("description"),
   entityType: varchar("entity_type", { length: 50 }).notNull(),
   fieldName: varchar("field_name", { length: 100 }).notNull(),
-  // range | regex | enum | cross_field | uniqueness | reference | custom
+  // range | pattern | required | unique (OP-470, normalised by 0506)
   ruleType: varchar("rule_type", { length: 30 }).default("range").notNull(),
+  // range: { min?, max? } · pattern: { pattern } · required/unique: {}
   configuration: jsonb("configuration").default({}).notNull(),
-  // info | warning | error | critical
-  severity: varchar("severity", { length: 20 }).default("warning").notNull(),
+  // low | medium | high | critical
+  severity: varchar("severity", { length: 20 }).default("medium").notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
   createdBy: uuid("created_by").references(() => user.id),
+  // [OP-470] Outcome of the most recent evaluation (migration 0506).
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  // ok | error
+  lastRunStatus: varchar("last_run_status", { length: 20 }),
+  lastRunError: text("last_run_error"),
+  lastCheckedCount: integer("last_checked_count"),
+  lastViolationCount: integer("last_violation_count"),
+  // Up to 50 ids of violating records.
+  lastViolationSample: jsonb("last_violation_sample")
+    .$type<string[]>()
+    .default([])
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedBy: uuid("updated_by"),
 });
 
 export const dataValidationResult = pgTable("data_validation_result", {

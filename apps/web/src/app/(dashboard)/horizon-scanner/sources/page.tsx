@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { HorizonScanSource } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 export default function HorizonSourcesPage() {
   const t = useTranslations("horizonScanner");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const { data: rows = [], isPending: loading } = useQuery<HorizonScanSource[]>(
     {
       queryKey: ["horizon-scanner", "sources"],
@@ -36,7 +37,7 @@ export default function HorizonSourcesPage() {
         <h1 className="text-2xl font-bold">{t("nav.sources")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          Add Source
+          {t("addSource")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -46,22 +47,26 @@ export default function HorizonSourcesPage() {
               <div>
                 <p className="font-medium">{src.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {src.sourceType} | {src.jurisdiction} | {src.parserType} |
-                  every {src.fetchFrequencyHours}h
+                  {enumLabel(t, "sourceTypes", src.sourceType)} |{" "}
+                  {src.jurisdiction} |{" "}
+                  {enumLabel(t, "parserTypes", src.parserType)} |{" "}
+                  {t("fetchEvery", { hours: src.fetchFrequencyHours })}
                 </p>
               </div>
               <div className="flex gap-2">
                 <Badge variant={src.isActive ? "default" : "secondary"}>
-                  {src.isActive ? "Active" : "Inactive"}
+                  {src.isActive ? t("sourceActive") : t("sourceInactive")}
                 </Badge>
-                <Badge variant="outline">{src.totalItemsFetched} items</Badge>
+                <Badge variant="outline">
+                  {t("itemsFetched", { count: src.totalItemsFetched })}
+                </Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No regulatory sources configured
+            {t("noSources")}
           </p>
         )}
       </div>

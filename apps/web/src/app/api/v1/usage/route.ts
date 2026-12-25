@@ -1,11 +1,19 @@
 import { db, usageRecord, usageMeter } from "@grc/db";
 import { recordUsageSchema, usageQuerySchema } from "@grc/shared";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
-import { withAuth, paginate, paginatedResponse } from "@/lib/api";
+import { withAuth, paginate } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+
+/** `date_trunc` unit per `granularity` (a fixed set, never user text). */
+const GRANULARITY_UNIT = {
+  hourly: "hour",
+  daily: "day",
+  weekly: "week",
+  monthly: "month",
+} as const;
 
 // POST /api/v1/usage — Record usage
 //
@@ -135,6 +143,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     );
   if (query.data.endDate)
     conditions.push(lte(usageRecord.periodEnd, new Date(query.data.endDate)));
+  // [OP-176] `meterKey` and `granularity` were validated and dropped.
+  // `meterKey` selects one meter; `granularity` sets the bucket size of
+  // `series`, the summed quantity per meter and bucket of `period_start`
+  // over all matching records (not only the current page).
+  if (query.data.meterKey)
+    conditions.push(eq(usageMeter.key, query.data.meterKey));
+  const unit = GRANULARITY_UNIT[query.data.granularity];
 
   const { page, limit, offset } = paginate(req);
 
@@ -157,7 +172,32 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)` })
     .from(usageRecord)
+    .innerJoin(usageMeter, eq(usageRecord.meterId, usageMeter.id))
     .where(and(...conditions));
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  // Grouped by position: the unit is a bound parameter, and Postgres does
+  // not treat two parameters as the same expression.
+  const series = await db
+    .select({
+      meterKey: usageMeter.key,
+      bucketStart: sql<string>`date_trunc(${unit}, ${usageRecord.periodStart})`,
+      quantity: sql<string>`sum(${usageRecord.quantity})`,
+    })
+    .from(usageRecord)
+    .innerJoin(usageMeter, eq(usageRecord.meterId, usageMeter.id))
+    .where(and(...conditions))
+    .groupBy(sql`1, 2`)
+    .orderBy(sql`2, 1`);
+
+  return Response.json({
+    data: rows,
+    pagination: {
+      page,
+      limit,
+      total: Number(count),
+      totalPages: Math.ceil(Number(count) / limit),
+    },
+    granularity: query.data.granularity,
+    series,
+  });
 });

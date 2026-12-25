@@ -40,16 +40,16 @@ import { corpusModel, corpusScene } from "./helpers";
 const asOf = new Date(AS_OF);
 
 /**
- * Die Rechenkerne der Funktionen aus §3.12 — jeweils gegen ein echtes
- * Korpusdiagramm und erfundene, aber plausible GRC-Daten.
+ * The computation cores of the functions from §3.12 — each against a real
+ * corpus diagram and invented but plausible GRC data.
  */
 
-describe("F1 — Kontrollabdeckung", () => {
+describe("F1 — control coverage", () => {
   const data = salesRiskControlData();
 
-  it("rechnet die Quote über Restrisikoscores, nicht über Kontrollanzahl", () => {
+  it("computes the ratio over residual risk scores, not over the control count", () => {
     const result = computeCoverage(data.elements["Task_offer"]);
-    // 16 (unwirksame Kontrolle) + 9 (wirksam) = 25 gesamt, 9 abgedeckt.
+    // 16 (ineffective control) + 9 (effective) = 25 in total, 9 covered.
     expect(result.totalScore).toBe(25);
     expect(result.coveredScore).toBe(9);
     expect(result.ratio).toBeCloseTo(0.36, 5);
@@ -57,12 +57,12 @@ describe("F1 — Kontrollabdeckung", () => {
     expect(result.effectiveControlCount).toBe(1);
   });
 
-  it("meldet das unkontrollierte Risiko namentlich", () => {
+  it("reports the uncontrolled risk by name", () => {
     const result = computeCoverage(data.elements["Task_offer"]);
     expect(result.uncoveredRisks.map((risk) => risk.id)).toEqual(["risk-3"]);
   });
 
-  it("stuft ein hohes unkontrolliertes Risiko unabhängig von der Quote als unkontrolliert ein", () => {
+  it("classifies a high uncontrolled risk as uncovered regardless of the ratio", () => {
     const result = computeCoverage({
       risks: [
         { id: "a", title: "klein", residualScore: 1, controlIds: ["c1"] },
@@ -74,24 +74,24 @@ describe("F1 — Kontrollabdeckung", () => {
     expect(result.stage).toBe("uncovered");
   });
 
-  it("wertet ein Risiko ohne Kontrollverknüpfung als unkontrolliert", () => {
+  it("treats a risk without a control link as uncovered", () => {
     const result = computeCoverage(data.elements["Gateway_1"]);
     expect(result.stage).toBe("uncovered");
     expect(result.ratio).toBe(0);
   });
 
-  it("meldet ohne Risiken die Stufe „kein Risiko“", () => {
+  it("reports the stage “no risk” without risks", () => {
     expect(computeCoverage(data.elements["Task_reject"]).stage).toBe("none");
     expect(computeCoverage(undefined).stage).toBe("none");
   });
 
-  it("erkennt vollständige Abdeckung", () => {
+  it("detects full coverage", () => {
     expect(computeCoverage(data.elements["Task_qualify"]).stage).toBe("full");
   });
 });
 
-describe("F2 — Risiko-Roll-up", () => {
-  it("erbt das Risiko des Zielprozesses an der Call Activity", async () => {
+describe("F2 — risk roll-up", () => {
+  it("inherits the target process's risk at the call activity", async () => {
     const scene = await corpusScene("repo-seed-order-callactivity");
     const graph = buildGrcGraph(scene);
     const data = orderRollupData();
@@ -105,7 +105,7 @@ describe("F2 — Risiko-Roll-up", () => {
     expect(profile.inheritedFrom).toContain("Tourenplanung");
   });
 
-  it("zeigt an der Lane die Risikokonzentration ihrer Aktivitäten", async () => {
+  it("shows the risk concentration of its activities at the lane", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const data = laneRiskConcentrationData();
@@ -119,7 +119,7 @@ describe("F2 — Risiko-Roll-up", () => {
     expect(profile.inheritedFrom).toContain("Entscheiden");
   });
 
-  it("aggregiert am Pool über alle Lanes", async () => {
+  it("aggregates over all lanes at the pool", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const pool = graph.shapes.get("Participant_Bank");
@@ -129,7 +129,7 @@ describe("F2 — Risiko-Roll-up", () => {
     expect(profile.sumResidual).toBe(25);
   });
 
-  it("lässt ein Element ohne Kinder unverändert", async () => {
+  it("leaves an element without children unchanged", async () => {
     const scene = await corpusScene("synth-collaboration-pools-lanes");
     const graph = buildGrcGraph(scene);
     const leaf = graph.shapes.get("Task_Bank_Entscheiden");
@@ -139,19 +139,19 @@ describe("F2 — Risiko-Roll-up", () => {
     expect(profile.count).toBe(1);
   });
 
-  it("färbt die Call Activity nach der geerbten Abdeckung ein", async () => {
+  it("colours the call activity by the inherited coverage", async () => {
     const scene = await corpusScene("repo-seed-order-callactivity");
     const model = buildOverlayModel(scene, orderRollupData(), {
       view: viewById("risk-control"),
     });
     const decoration = model.elements.get("CallActivity_OA_Touren");
     const shape = decoration?.resolution.shape;
-    // Der Zielprozess ist zu 35 % abgedeckt → teilweise, mit Hinweis „geerbt".
+    // The target process is 35 % covered → partial, with the note "inherited".
     expect(shape?.signal.tone).toBe("warn");
-    expect(shape?.signal.describe).toMatch(/geerbt aus „Tourenplanung"/);
+    expect(shape?.signal.describe).toMatch(/inherited from “Tourenplanung”/);
   });
 
-  it("benutzt die Ampelschwellen des Bestands", () => {
+  it("uses the existing traffic-light thresholds", () => {
     expect(riskLevel(16)).toBe("high");
     expect(riskLevel(15)).toBe("high");
     expect(riskLevel(9)).toBe("medium");
@@ -159,28 +159,28 @@ describe("F2 — Risiko-Roll-up", () => {
   });
 });
 
-describe("F4 — Nachweisfälligkeit", () => {
+describe("F4 — evidence due dates", () => {
   const data = procurementComplianceData();
 
-  it("stuft einen frischen Nachweis als aktuell ein", () => {
+  it("classifies fresh evidence as current", () => {
     const result = computeEvidence(data.elements["Task_pr"], asOf);
     expect(result.stage).toBe("fresh");
     expect(result.ageDays).toBe(20);
   });
 
-  it("erkennt eine Fälligkeit innerhalb von 30 Tagen", () => {
+  it("detects a due date within 30 days", () => {
     const result = computeEvidence(data.elements["Task_approve_pr"], asOf);
     expect(result.stage).toBe("due");
     expect(result.daysUntilDue).toBe(21);
   });
 
-  it("erkennt Überfälligkeit mit Tagesangabe", () => {
+  it("detects overdue state with the number of days", () => {
     const result = computeEvidence(data.elements["Task_rfq"], asOf);
     expect(result.stage).toBe("overdue");
     expect(result.daysUntilDue).toBe(-135);
   });
 
-  it("hält „nie erbracht“ als eigene Stufe von „sehr überfällig“ getrennt", () => {
+  it("keeps “never provided” as a stage separate from “very overdue”", () => {
     const result = computeEvidence(data.elements["Task_po"], asOf);
     expect(result.stage).toBe("never");
     expect(result.withoutEvidence.map((control) => control.id)).toEqual([
@@ -189,8 +189,8 @@ describe("F4 — Nachweisfälligkeit", () => {
   });
 });
 
-describe("A3 — Feststellungen mit Fälligkeit", () => {
-  it("zählt offen, überfällig, bald fällig und kritisch getrennt", () => {
+describe("A3 — findings with due dates", () => {
+  it("counts open, overdue, due soon and critical separately", () => {
     const result = computeFindings(
       salesRiskControlData().elements["Task_offer"],
       asOf,
@@ -202,7 +202,7 @@ describe("A3 — Feststellungen mit Fälligkeit", () => {
     expect(result.stage).toBe("overdue");
   });
 
-  it("ignoriert geschlossene Feststellungen", () => {
+  it("ignores closed findings", () => {
     const result = computeFindings(
       {
         findings: [
@@ -215,23 +215,23 @@ describe("A3 — Feststellungen mit Fälligkeit", () => {
   });
 });
 
-describe("F10 — Aufbewahrung und Löschung", () => {
+describe("F10 — retention and deletion", () => {
   const data = goodsReceiptRetentionData();
 
-  it("stuft kurze Fristen als steuerungsbedürftig ein", () => {
+  it("classifies short periods as needing management", () => {
     const result = computeRetention(data.elements["Task_WE_Annahme"]?.ropa);
     expect(result.months).toBe(3);
     expect(result.stage).toBe("short");
     expect(result.categories).toContain("Fahrerdaten");
   });
 
-  it("erkennt handelsrechtliche Langfristen", () => {
+  it("detects long commercial-law periods", () => {
     const result = computeRetention(data.elements["Task_WE_Sortierung"]?.ropa);
     expect(result.stage).toBe("long");
     expect(result.basis).toBe("§ 257 HGB");
   });
 
-  it("unterscheidet Personenbezug und besondere Kategorie", () => {
+  it("distinguishes personal data and special category", () => {
     expect(personalDataStage(undefined)).toBe("none");
     expect(personalDataStage(data.elements["Task_WE_Annahme"]?.ropa)).toBe(
       "personal",
@@ -247,25 +247,25 @@ describe("F10 — Aufbewahrung und Löschung", () => {
   });
 });
 
-describe("F7 — Torwächter der Conformance-Heatmap", () => {
-  it("gibt die Heatmap nur mit ausgewiesener Abdeckungsquote frei", () => {
+describe("F7 — gatekeeper of the conformance heatmap", () => {
+  it("releases the heatmap only with a stated coverage ratio", () => {
     const gate = conformanceGate(largeProcessData());
     expect(gate.available).toBe(true);
-    expect(gate.note).toContain("87 %");
-    expect(gate.note).toContain("nicht zugeordnet");
+    expect(gate.note).toContain("87%");
+    expect(gate.note).toContain("not mapped");
   });
 
-  it("verweigert die Heatmap ohne Quote — mit Begründung", () => {
+  it("refuses the heatmap without a ratio — with a reason", () => {
     const gate = conformanceGate(largeProcessWithoutCoverage());
     expect(gate.available).toBe(false);
-    expect(gate.note).toMatch(/Abdeckungsquote/);
+    expect(gate.note).toMatch(/coverage ratio/);
   });
 });
 
-describe("F8 — Framework-Abdeckung", () => {
+describe("F8 — framework coverage", () => {
   const data = procurementComplianceData();
 
-  it("wertet je Element die einschlägigen Anforderungen aus", () => {
+  it("evaluates the relevant requirements per element", () => {
     const result = computeFrameworkElement(
       data.elements["Task_rfq"],
       data.diagram?.framework,
@@ -274,11 +274,11 @@ describe("F8 — Framework-Abdeckung", () => {
     expect(result.relevant).toHaveLength(1);
   });
 
-  it("zählt je Anforderung, nicht je Verknüpfung — eine Lücke deckt nichts zu", () => {
+  it("counts per requirement, not per link — a gap covers nothing up", () => {
     const summary = summarizeFramework(data, data.diagram?.framework);
     expect(summary).toBeDefined();
-    // A.5.19 abgedeckt, A.5.20 (zweimal verknüpft: partial + covered) teilweise,
-    // A.5.21 Lücke.
+    // A.5.19 covered, A.5.20 (linked twice: partial + covered) partial,
+    // A.5.21 gap.
     expect(summary?.requirements).toBe(3);
     expect(summary?.covered).toBe(1);
     expect(summary?.partial).toBe(1);
@@ -287,7 +287,7 @@ describe("F8 — Framework-Abdeckung", () => {
     expect(summary?.coverageRatio).toBeCloseTo(1 / 3, 5);
   });
 
-  it("filtert auf die ausgewählten Anforderungen", () => {
+  it("filters to the selected requirements", () => {
     const result = computeFrameworkElement(data.elements["Task_pr"], {
       frameworkId: "iso27001",
       requirementRefs: ["A.8"],
@@ -297,22 +297,22 @@ describe("F8 — Framework-Abdeckung", () => {
 });
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-004] F14 — Vorfälle am Schritt
+ * [ARCTOS-FULL-2026-08-31 · OP-004] F14 — incidents at the step
  * ------------------------------------------------------------------ */
 
-describe("F14 — Vorfälle am Schritt", () => {
+describe("F14 — incidents at the step", () => {
   const data = salesRiskControlData();
 
-  it("zählt laufende und abgeschlossene getrennt", () => {
+  it("counts ongoing and closed separately", () => {
     const result = computeIncidents(data.elements["Task_offer"]);
     expect(result.total).toBe(2);
     expect(result.open).toBe(1);
     expect(result.stage).toBe("critical");
   });
 
-  it("lässt einen abgeschlossenen Vorfall NICHT verschwinden", () => {
-    // Der Schritt, an dem aufgeräumt wurde, darf nicht aussehen wie der, an
-    // dem nie etwas war. Er wechselt die Stufe, nicht die Sichtbarkeit.
+  it("does NOT make a closed incident disappear", () => {
+    // The step that was cleaned up must not look like the one where there
+    // never was anything. It changes its level, not its visibility.
     const result = computeIncidents({
       incidents: [
         {
@@ -328,7 +328,7 @@ describe("F14 — Vorfälle am Schritt", () => {
     expect(result.open).toBe(0);
   });
 
-  it("nimmt den schwersten LAUFENDEN, nicht den schwersten überhaupt", () => {
+  it("takes the most severe ONGOING one, not the most severe overall", () => {
     const result = computeIncidents({
       incidents: [
         { id: "alt", title: "alt", severity: "critical", isOpen: false },
@@ -339,25 +339,25 @@ describe("F14 — Vorfälle am Schritt", () => {
     expect(result.stage).toBe("open");
   });
 
-  it("hebt auf `critical`, sobald ein laufender Vorfall hoch oder kritisch ist", () => {
+  it("raises to `critical` as soon as an ongoing incident is high or critical", () => {
     const result = computeIncidents({
       incidents: [{ id: "i", title: "x", severity: "high", isOpen: true }],
     });
     expect(result.stage).toBe("critical");
   });
 
-  it("zählt meldepflichtige Datenschutzvorfälle mit", () => {
+  it("also counts reportable data breaches", () => {
     const result = computeIncidents(data.elements["Task_offer"]);
     expect(result.dataBreaches).toBe(1);
   });
 
-  it("meldet ohne Vorfälle gar nichts", () => {
+  it("reports nothing without incidents", () => {
     expect(computeIncidents(undefined).stage).toBe("none");
     expect(computeIncidents({}).stage).toBe("none");
   });
 
-  it("ist deterministisch bei gleichem Schweregrad", () => {
-    // Sonst hinge das Bild an der Reihenfolge der Datenbankzeilen.
+  it("is deterministic for equal severity", () => {
+    // Otherwise the picture would depend on the order of the database rows.
     const items = [
       { id: "b", title: "B", severity: "high" as const, isOpen: true },
       { id: "a", title: "A", severity: "high" as const, isOpen: true },
@@ -370,13 +370,13 @@ describe("F14 — Vorfälle am Schritt", () => {
 });
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-005] F16 — Offene Maßnahmen
+ * [ARCTOS-FULL-2026-08-31 · OP-005] F16 — open measures
  * ------------------------------------------------------------------ */
 
-describe("F16 — Offene Maßnahmen mit Fälligkeit", () => {
+describe("F16 — open measures with due dates", () => {
   const data = salesRiskControlData();
 
-  it("trennt überfällig, bald fällig und ohne Frist", () => {
+  it("separates overdue, due soon and without due date", () => {
     const result = computeWorkItems(data.elements["Task_offer"], asOf);
     expect(result.open).toBe(3);
     expect(result.overdue).toBe(1);
@@ -385,14 +385,14 @@ describe("F16 — Offene Maßnahmen mit Fälligkeit", () => {
     expect(result.stage).toBe("overdue");
   });
 
-  it("nennt die älteste Überfälligkeit in Tagen", () => {
+  it("names the oldest overdue item in days", () => {
     const result = computeWorkItems(data.elements["Task_offer"], asOf);
     expect(Math.round(result.daysUntilDue ?? 0)).toBe(-12);
   });
 
-  it("zählt eine Maßnahme ohne Frist, statt sie zu verschweigen", () => {
-    // Sie taucht in keiner Fälligkeitsliste auf und sähe in jeder Ampel grün
-    // aus. Genau deshalb wird sie gezählt.
+  it("counts a measure without a due date instead of hiding it", () => {
+    // It shows up in no due-date list and would look green in every traffic
+    // light. That is exactly why it is counted.
     const result = computeWorkItems(
       { workItems: [{ id: "w", title: "ohne Frist" }] },
       asOf,
@@ -402,7 +402,7 @@ describe("F16 — Offene Maßnahmen mit Fälligkeit", () => {
     expect(result.daysUntilDue).toBeUndefined();
   });
 
-  it("wertet ein unlesbares Datum als fehlende Frist, nicht als heute fällig", () => {
+  it("treats an unreadable date as a missing due date, not as due today", () => {
     const result = computeWorkItems(
       { workItems: [{ id: "w", title: "x", dueAt: "irgendwann" }] },
       asOf,
@@ -412,18 +412,18 @@ describe("F16 — Offene Maßnahmen mit Fälligkeit", () => {
     expect(result.dueSoon).toBe(0);
   });
 
-  it("meldet ohne Maßnahmen gar nichts", () => {
+  it("reports nothing without measures", () => {
     expect(computeWorkItems(undefined, asOf).stage).toBe("none");
     expect(computeWorkItems({}, asOf).stage).toBe("none");
   });
 });
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-010] F17 — Aufschlüsselung je Rolle
+ * [ARCTOS-FULL-2026-08-31 · OP-010] F17 — breakdown per role
  * ------------------------------------------------------------------ */
 
-describe("F17 — Aufschlüsselung je Rolle", () => {
-  it("nennt nur die Rollen mit einer Lücke, größte zuerst", () => {
+describe("F17 — breakdown per role", () => {
+  it("names only the roles with a gap, largest first", () => {
     const gaps = describeQualificationGaps([
       {
         role: { id: "a", name: "Sachbearbeitung" },
@@ -441,14 +441,13 @@ describe("F17 — Aufschlüsselung je Rolle", () => {
       },
     ]);
     expect(gaps).toEqual([
-      "Buchhaltung — 5 von 8 ohne Pflichtschulung",
-      "Sachbearbeitung — 2 von 25 ohne Pflichtschulung",
+      "Buchhaltung — 5 of 8 without mandatory training",
+      "Sachbearbeitung — 2 of 25 without mandatory training",
     ]);
   });
 
-  it("schweigt über eine vollständig geschulte Rolle", () => {
-    // Eine Aufzählung, in der jede Zeile „12 von 12" sagt, verdeckt die eine,
-    // die es nicht tut.
+  it("stays silent about a fully trained role", () => {
+    // A list in which every line says "12 of 12" hides the one that does not.
     expect(
       describeQualificationGaps([
         {
@@ -462,9 +461,10 @@ describe("F17 — Aufschlüsselung je Rolle", () => {
     ).toEqual([]);
   });
 
-  it("macht aus einer fehlenden Pflicht keine Lücke", () => {
-    // Ohne Pflichtschulung fehlt `trainedCount` ganz. Daraus „12 von 12 ohne
-    // Schulung" zu machen wäre ein Befund, den die Daten nicht tragen.
+  it("does not turn a missing obligation into a gap", () => {
+    // Without mandatory training `trainedCount` is missing entirely. Turning
+    // that into "12 of 12 without training" would be a finding the data does
+    // not support.
     expect(
       describeQualificationGaps([
         {
@@ -476,7 +476,7 @@ describe("F17 — Aufschlüsselung je Rolle", () => {
     ).toEqual([]);
   });
 
-  it("nennt beide Lücken einer Rolle in einem Satzteil", () => {
+  it("names both gaps of a role in one clause", () => {
     expect(
       describeQualificationGaps([
         {
@@ -488,12 +488,12 @@ describe("F17 — Aufschlüsselung je Rolle", () => {
         },
       ]),
     ).toEqual([
-      "A — 3 von 10 ohne Pflichtschulung, 8 von 10 ohne Kenntnisnahme",
+      "A — 3 of 10 without mandatory training, 8 of 10 without acknowledgement",
     ]);
   });
 
-  it("ist unabhängig von der Reihenfolge der Eingabe", () => {
-    const eintraege = [
+  it("is independent of the input order", () => {
+    const entries = [
       {
         role: { id: "a", name: "A" },
         memberCount: 10,
@@ -507,12 +507,12 @@ describe("F17 — Aufschlüsselung je Rolle", () => {
         isLaneRole: false,
       },
     ];
-    expect(describeQualificationGaps(eintraege)).toEqual(
-      describeQualificationGaps([...eintraege].reverse()),
+    expect(describeQualificationGaps(entries)).toEqual(
+      describeQualificationGaps([...entries].reverse()),
     );
   });
 
-  it("landet in der Beschreibung der Lane — dem Panel dieser Schicht", async () => {
+  it("ends up in the lane's description — the panel of this layer", async () => {
     const { model } = await corpusModel(
       "synth-collaboration-pools-lanes",
       bankPrivacyData(),
@@ -521,16 +521,18 @@ describe("F17 — Aufschlüsselung je Rolle", () => {
     const text = model.elements
       .get("Lane_Sachbearbeitung")
       ?.descriptions.join(" ");
-    expect(text).toContain("Buchhaltung — 5 von 8 ohne Pflichtschulung");
-    expect(text).toContain("Sachbearbeitung — 2 von 25 ohne Pflichtschulung");
+    expect(text).toContain("Buchhaltung — 5 of 8 without mandatory training");
+    expect(text).toContain(
+      "Sachbearbeitung — 2 of 25 without mandatory training",
+    );
   });
 });
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-008] F15 — KRI-Schwellenampel
+ * [ARCTOS-FULL-2026-08-31 · OP-008] F15 — KRI threshold traffic light
  * ------------------------------------------------------------------ */
 
-describe("F15 — KRI-Schwellenampel", () => {
+describe("F15 — KRI threshold traffic light", () => {
   const kri = (over: Record<string, unknown> = {}) => ({
     id: "k1",
     title: "Ausfallquote",
@@ -538,17 +540,17 @@ describe("F15 — KRI-Schwellenampel", () => {
     ...over,
   });
 
-  it("zeigt Rot, wenn ein Indikator über der roten Schwelle liegt", () => {
+  it("shows red when an indicator is above the red threshold", () => {
     const result = computeKri({ kris: [kri({ alert: "red" })] }, asOf);
     expect(result.stage).toBe("critical");
     expect(result.red).toBe(1);
   });
 
-  it("macht aus einem Indikator OHNE Schwellen kein Grün", () => {
-    // Gemessen am laufenden Schema: `current_alert_status` steht auf `green`,
-    // obwohl keine einzige Schwelle hinterlegt ist (NOT NULL DEFAULT). Ein
-    // grüner Punkt wäre hier eine Entwarnung aus fehlenden Daten.
-    // Frisch gemessen — die Lücke ist ausschliesslich die fehlende Schwelle.
+  it("does not turn an indicator WITHOUT thresholds into green", () => {
+    // Measured on the running schema: `current_alert_status` is `green`
+    // although not a single threshold is configured (NOT NULL DEFAULT). A
+    // green dot here would be an all-clear derived from missing data.
+    // Freshly measured — the gap is exclusively the missing threshold.
     const result = computeKri(
       {
         kris: [
@@ -561,9 +563,9 @@ describe("F15 — KRI-Schwellenampel", () => {
     expect(result.withoutThresholds).toBe(1);
   });
 
-  it("macht aus einer veralteten Messung kein Grün", () => {
-    // Ebenfalls gemessen: ein Indikator mit monatlichem Takt und einer 240
-    // Tage alten Messung steht in der Datenbank auf `green`.
+  it("does not turn a stale measurement into green", () => {
+    // Also measured: an indicator with a monthly cadence and a 240-day-old
+    // measurement is `green` in the database.
     const result = computeKri(
       {
         kris: [
@@ -576,35 +578,34 @@ describe("F15 — KRI-Schwellenampel", () => {
     expect(result.stale).toBe(1);
   });
 
-  it("lässt einen verpassten Messtakt durchgehen, zwei nicht", () => {
-    // Ein verpasster Takt ist Betriebsrauschen, zwei sind eine Lücke.
-    const frisch = kri({
+  it("lets one missed cadence pass, two not", () => {
+    // One missed cadence is operational noise, two are a gap.
+    const fresh = kri({
       alert: "green",
       frequency: "monthly",
       measuredAt: iso(-45),
     });
-    const alt = kri({
+    const old = kri({
       alert: "green",
       frequency: "monthly",
       measuredAt: iso(-30 * KRI_STALE_FACTOR - 1),
     });
-    expect(isKriStale(frisch, asOf)).toBe(false);
-    expect(isKriStale(alt, asOf)).toBe(true);
+    expect(isKriStale(fresh, asOf)).toBe(false);
+    expect(isKriStale(old, asOf)).toBe(true);
   });
 
-  it("nennt einen nie gemessenen Indikator ausdrücklich", () => {
+  it("names a never-measured indicator explicitly", () => {
     const result = computeKri({ kris: [kri({ alert: "green" })] }, asOf);
     expect(result.neverMeasured).toBe(1);
     expect(result.stage).toBe("stale");
   });
 
-  it("sagt ohne bekannten Messtakt NICHT „veraltet“", () => {
-    // Eine Erwartung zu wählen, die niemand vereinbart hat, wäre eine
-    // erfundene Frist.
+  it("does NOT say “stale” without a known cadence", () => {
+    // Choosing an expectation nobody agreed on would be an invented deadline.
     expect(isKriStale(kri({ measuredAt: iso(-5000) }), asOf)).toBe(false);
   });
 
-  it("lässt Rot vor Ungeklärtem und Ungeklärtes vor Gelb gewinnen", () => {
+  it("lets red win over unset and unset over yellow", () => {
     expect(
       computeKri(
         {
@@ -634,7 +635,7 @@ describe("F15 — KRI-Schwellenampel", () => {
     ).toBe("critical");
   });
 
-  it("meldet Grün nur, wenn alles gemessen UND beschwellt ist", () => {
+  it("reports green only when everything is measured AND has thresholds", () => {
     const result = computeKri(
       {
         kris: [
@@ -646,7 +647,7 @@ describe("F15 — KRI-Schwellenampel", () => {
     expect(result.stage).toBe("ok");
   });
 
-  it("meldet ohne Indikatoren gar nichts", () => {
+  it("reports nothing without indicators", () => {
     expect(computeKri(undefined, asOf).stage).toBe("none");
   });
 });

@@ -24,24 +24,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Die LETZTE Datei mit festem
- * Gebietsschema. Welle 5a hatte hier eine Teilaenderung ZURUECKGENOMMEN: die
- * Datei fuehrte ihre eigene Zweisprachigkeit (`const t = (de, en) => …`) und
- * waehlte in JEDEM der beiden Zweige das passende Tag — `de-DE` im deutschen,
- * `en-US` im englischen. Ein `numberLocale` nur an einer Stelle haette sie
- * inkonsistent gemacht: der deutsche Zweig waere dem Cookie gefolgt, der
- * englische fest geblieben. Deshalb galt: ganz oder gar nicht.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. The LAST file with a hard-wired
+ * locale. Wave 5a had WITHDRAWN a partial change here: the
+ * file maintained its own bilingualism (`const t = (de, en) => …`) and
+ * chose the matching tag in EACH of the two branches — `de-DE` in the German,
+ * `en-US` in the English one. A `numberLocale` in only one place would have
+ * made it inconsistent: the German branch would have followed the cookie, the
+ * English one would have stayed fixed. Hence: all or nothing.
  *
- * Jetzt ganz. Die Seite bindet den Katalog, das Datum kommt aus
- * `useDateFormat()` — und damit ist die Zahl der Fundstellen mit festem
- * Gebietsschema im Bildschirmbereich auf NULL.
+ * Now all. The page binds the catalogue, the date comes from
+ * `useDateFormat()` — and with that the number of hits with a hard-wired
+ * locale in the screen area is ZERO.
  *
- * Mitgenommen: Die Haken und Kreuze in den Spalten RLS und FORCE waren reine
- * Symbole ohne zugaenglichen Namen. Ein Screenreader las eine Zeile als
- * "org_unit, tenant, (nichts), (nichts), SELECT INSERT, OK" — die beiden
- * Spalten, um die es auf dieser Seite geht, fehlten. Sie tragen jetzt einen.
+ * Taken along: the ticks and crosses in the RLS and FORCE columns were pure
+ * symbols without an accessible name. A screen reader read a row as
+ * "org_unit, tenant, (nothing), (nothing), SELECT INSERT, OK" — the two
+ * columns that this page is about were missing. They now carry one.
  */
 interface TableStatus {
   tableName: string;
@@ -77,21 +79,22 @@ type FilterMode = "gaps" | "tenant" | "all";
 
 export default function RlsAuditPage() {
   const t = useTranslations("admin");
+  const apiErrorMessage = useApiErrorMessage();
   const tCommon = useTranslations("common");
   const { formatDateTime } = useDateFormat();
   const [filter, setFilter] = useState<FilterMode>("gaps");
 
-  // [Welle 7a · OP-080] `fetchReport` stand in `useCallback` und in den
-  // Abhaengigkeiten des Effekts. Die leere Liste war eine Behauptung ueber
-  // eine Funktion, die bei jedem Rendern neu entsteht.
+  // [Wave 7a · OP-080] `fetchReport` was in `useCallback` and in the
+  // effect's dependencies. The empty list was a claim about
+  // a function that is created anew on every render.
   //
-  // [OP-245 · Gestalt A] Der Effekt ist jetzt ganz weg: Abruf beim Einhängen
-  // über `@tanstack/react-query` statt Effekt plus gespiegeltem Lade-,
-  // Daten- und Fehlerzustand (Muster aus Welle 7b,
-  // `catalogs/objects/page.tsx`). Ein anderer Status als 200/503 wirft wie
-  // vorher mit uebersetzter Meldung; die Meldung kommt aus dem Fehlerzustand
-  // der Abfrage. Der Ladekreis sitzt nur im Knopf „erneut pruefen" und folgt
-  // daher `isFetching`.
+  // [OP-245 · Shape A] The effect is now gone entirely: fetch on mount
+  // via `@tanstack/react-query` instead of an effect plus mirrored loading,
+  // data and error state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A status other than 200/503 throws with a
+  // translated message, as before; the message comes from the query's error
+  // state. The spinner sits only in the "check again" button and therefore
+  // follows `isFetching`.
   const {
     data: report = null,
     isFetching: loading,
@@ -102,7 +105,7 @@ export default function RlsAuditPage() {
     queryFn: async () => {
       const res = await fetch("/api/v1/admin/rls-audit");
       if (res.status !== 200 && res.status !== 503) {
-        throw new Error(tCommon("common.httpError", { status: res.status }));
+        throw await apiErrorFromResponse(res);
       }
       const json = (await res.json()) as { data: AuditReport };
       return json.data;
@@ -111,9 +114,7 @@ export default function RlsAuditPage() {
   const error =
     queryError === null
       ? null
-      : queryError instanceof Error
-        ? queryError.message
-        : String(queryError);
+      : apiErrorMessage(queryError, tCommon("common.loadError"));
 
   const fetchReport = useCallback(async () => {
     await refetch();

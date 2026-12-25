@@ -1,0 +1,21 @@
+{
+  "source": "iso_27005_2022_threats",
+  "entries": [
+    {
+      "code": "T.INT.02",
+      "name_de": "Phishing / Social Engineering",
+      "same_as_en": true
+    },
+    {
+      "code": "T.INT.03",
+      "name_de": "Denial of Service (DoS/DDoS)",
+      "same_as_en": true
+    },
+    {
+      "code": "T.INT.11",
+      "name_de": "Advanced Persistent Threat (APT)",
+      "same_as_en": true
+    },
+    { "code": "T.INT.13", "name_de": "Sabotage", "same_as_en": true }
+  ]
+}

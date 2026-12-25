@@ -1,0 +1,551 @@
+{
+  "source": "nist_csf_2",
+  "entries": [
+    {
+      "code": "GV",
+      "name_de": "Steuern (Govern)",
+      "description_de": "Strategie, Erwartungen und Richtlinie der Organisation für das Management von Cybersicherheitsrisiken festlegen und überwachen."
+    },
+    {
+      "code": "GV.OC",
+      "name_de": "Organisatorischer Kontext",
+      "description_de": "Die Rahmenbedingungen, unter denen die Organisation Entscheidungen zum Management von Cybersicherheitsrisiken trifft, sind bekannt."
+    },
+    {
+      "code": "GV.OC-01",
+      "name_de": "Der Auftrag der Organisation ist bekannt und fließt in das Management von Cybersicherheitsrisiken ein"
+    },
+    {
+      "code": "GV.OC-02",
+      "name_de": "Interne und externe Stakeholder sind bekannt, und ihre Bedürfnisse und Erwartungen an das Management von Cybersicherheitsrisiken sind verstanden und berücksichtigt"
+    },
+    {
+      "code": "GV.OC-03",
+      "name_de": "Gesetzliche, regulatorische und vertragliche Anforderungen an die Cybersicherheit sind bekannt und werden gesteuert"
+    },
+    {
+      "code": "GV.OC-04",
+      "name_de": "Kritische Ziele, Fähigkeiten und Dienste, auf die Stakeholder angewiesen sind, sind bekannt und kommuniziert"
+    },
+    {
+      "code": "GV.OC-05",
+      "name_de": "Ergebnisse, Fähigkeiten und Dienste, auf die die Organisation angewiesen ist, sind bekannt und kommuniziert"
+    },
+    {
+      "code": "GV.RM",
+      "name_de": "Risikomanagementstrategie",
+      "description_de": "Prioritäten, Rahmenbedingungen, Risikotoleranz und Risikobereitschaft der Organisation sind festgelegt und kommuniziert."
+    },
+    {
+      "code": "GV.RM-01",
+      "name_de": "Ziele des Risikomanagements sind festgelegt und mit den Stakeholdern der Organisation abgestimmt"
+    },
+    {
+      "code": "GV.RM-02",
+      "name_de": "Aussagen zu Risikobereitschaft und Risikotoleranz sind festgelegt, kommuniziert und werden gepflegt"
+    },
+    {
+      "code": "GV.RM-03",
+      "name_de": "Aktivitäten und Ergebnisse des Managements von Cybersicherheitsrisiken sind in die Prozesse des unternehmensweiten Risikomanagements eingebunden"
+    },
+    {
+      "code": "GV.RM-04",
+      "name_de": "Eine strategische Ausrichtung, die geeignete Optionen zur Risikobehandlung beschreibt, ist festgelegt und kommuniziert"
+    },
+    {
+      "code": "GV.RR",
+      "name_de": "Rollen, Verantwortlichkeiten und Befugnisse",
+      "description_de": "Rollen, Verantwortlichkeiten und Befugnisse für die Cybersicherheit sind festgelegt und kommuniziert."
+    },
+    {
+      "code": "GV.RR-01",
+      "name_de": "Die Leitung der Organisation ist für Cybersicherheitsrisiken verantwortlich und rechenschaftspflichtig"
+    },
+    {
+      "code": "GV.RR-02",
+      "name_de": "Rollen, Verantwortlichkeiten und Befugnisse im Management von Cybersicherheitsrisiken sind festgelegt und kommuniziert"
+    },
+    {
+      "code": "GV.RR-03",
+      "name_de": "Angemessene Ressourcen sind entsprechend der Cybersicherheits-Risikostrategie, den Rollen und Verantwortlichkeiten sowie den Richtlinien zugewiesen"
+    },
+    {
+      "code": "GV.RR-04",
+      "name_de": "Cybersicherheit ist in die Personalprozesse eingebunden"
+    },
+    {
+      "code": "GV.PO",
+      "name_de": "Richtlinie",
+      "description_de": "Die Cybersicherheitsrichtlinie der Organisation ist festgelegt, kommuniziert und wird durchgesetzt."
+    },
+    {
+      "code": "GV.PO-01",
+      "name_de": "Eine Richtlinie für das Management von Cybersicherheitsrisiken ist auf Grundlage des organisatorischen Kontexts, der Cybersicherheitsstrategie und der Prioritäten festgelegt"
+    },
+    {
+      "code": "GV.PO-02",
+      "name_de": "Die Richtlinie für das Management von Cybersicherheitsrisiken wird überprüft, aktualisiert, kommuniziert und durchgesetzt"
+    },
+    {
+      "code": "GV.OV",
+      "name_de": "Aufsicht",
+      "description_de": "Die Ergebnisse und die Leistung des organisationsweiten Managements von Cybersicherheitsrisiken werden genutzt, um die Strategie zu informieren und anzupassen."
+    },
+    {
+      "code": "GV.OV-01",
+      "name_de": "Die Ergebnisse der Strategie für das Management von Cybersicherheitsrisiken werden überprüft, um Strategie und Ausrichtung zu informieren und anzupassen"
+    },
+    {
+      "code": "GV.OV-02",
+      "name_de": "Die Strategie für das Management von Cybersicherheitsrisiken wird überprüft und angepasst, damit sie die Anforderungen und Risiken der Organisation abdeckt"
+    },
+    {
+      "code": "GV.OV-03",
+      "name_de": "Die Leistung des Managements von Cybersicherheitsrisiken der Organisation wird bewertet und auf notwendige Anpassungen überprüft"
+    },
+    {
+      "code": "GV.SC",
+      "name_de": "Management von Cybersicherheitsrisiken in der Lieferkette",
+      "description_de": "Prozesse für das Management von Cyberrisiken in der Lieferkette sind identifiziert, eingerichtet, gesteuert, überwacht und werden verbessert."
+    },
+    {
+      "code": "GV.SC-01",
+      "name_de": "Ein Programm für das Management von Cybersicherheitsrisiken in der Lieferkette ist eingerichtet"
+    },
+    {
+      "code": "GV.SC-02",
+      "name_de": "Rollen und Verantwortlichkeiten für Cybersicherheit sind für Lieferanten, Kunden und Partner festgelegt"
+    },
+    {
+      "code": "GV.SC-03",
+      "name_de": "Das Management von Cybersicherheitsrisiken in der Lieferkette ist in das Cybersicherheits- und das unternehmensweite Risikomanagement integriert"
+    },
+    {
+      "code": "GV.SC-04",
+      "name_de": "Lieferanten sind bekannt und nach Kritikalität priorisiert"
+    },
+    {
+      "code": "GV.SC-05",
+      "name_de": "Anforderungen zum Umgang mit Cybersicherheitsrisiken in Lieferketten sind festgelegt und an die Lieferanten kommuniziert"
+    },
+    {
+      "code": "GV.SC-06",
+      "name_de": "Vor dem Eingehen von Lieferantenbeziehungen werden Planung und Due-Diligence-Prüfungen durchgeführt, um Risiken zu verringern"
+    },
+    {
+      "code": "GV.SC-07",
+      "name_de": "Die von einem Lieferanten, seinen Produkten und Dienstleistungen sowie von sonstigen Dritten ausgehenden Risiken sind bekannt, erfasst, priorisiert, beurteilt, behandelt und überwacht"
+    },
+    {
+      "code": "GV.SC-08",
+      "name_de": "Relevante Lieferanten und sonstige Dritte sind in die Planung, Bewältigung und Wiederherstellung bei Sicherheitsvorfällen eingebunden"
+    },
+    {
+      "code": "GV.SC-09",
+      "name_de": "Sicherheitspraktiken für die Lieferkette sind in die Programme für Cybersicherheit und unternehmensweites Risikomanagement integriert"
+    },
+    {
+      "code": "GV.SC-10",
+      "name_de": "Pläne für das Management von Cybersicherheitsrisiken in der Lieferkette enthalten Regelungen für Aktivitäten nach Beendigung einer Partnerschaft oder Dienstleistungsvereinbarung"
+    },
+    {
+      "code": "ID",
+      "name_de": "Identifizieren",
+      "description_de": "Die aktuelle Cybersicherheits-Risikolage der Organisation verstehen, um Maßnahmen zu priorisieren."
+    },
+    {
+      "code": "ID.AM",
+      "name_de": "Asset-Management",
+      "description_de": "Assets, mit denen die Organisation ihre Geschäftszwecke erreicht, sind identifiziert und werden verwaltet."
+    },
+    {
+      "code": "ID.AM-01",
+      "name_de": "Inventare der von der Organisation verwalteten Hardware werden gepflegt"
+    },
+    {
+      "code": "ID.AM-02",
+      "name_de": "Inventare der von der Organisation verwalteten Software, Dienste und Systeme werden gepflegt"
+    },
+    {
+      "code": "ID.AM-03",
+      "name_de": "Darstellungen der autorisierten Netzwerkkommunikation sowie der internen und externen Netzwerkdatenflüsse der Organisation werden gepflegt"
+    },
+    {
+      "code": "ID.AM-04",
+      "name_de": "Inventare der von Lieferanten erbrachten Dienste werden gepflegt"
+    },
+    {
+      "code": "ID.AM-05",
+      "name_de": "Assets werden auf Grundlage von Klassifizierung, Kritikalität, Ressourcen und Auswirkung auf den Auftrag priorisiert"
+    },
+    {
+      "code": "ID.AM-07",
+      "name_de": "Inventare der Daten und zugehörigen Metadaten für festgelegte Datentypen werden gepflegt"
+    },
+    {
+      "code": "ID.AM-08",
+      "name_de": "Systeme, Hardware, Software, Dienste und Daten werden über ihren gesamten Lebenszyklus verwaltet"
+    },
+    {
+      "code": "ID.RA",
+      "name_de": "Risikobeurteilung",
+      "description_de": "Das Cybersicherheitsrisiko für die Organisation, ihre Assets und Einzelpersonen ist bekannt."
+    },
+    {
+      "code": "ID.RA-01",
+      "name_de": "Schwachstellen in Assets werden identifiziert, validiert und erfasst"
+    },
+    {
+      "code": "ID.RA-02",
+      "name_de": "Cyber Threat Intelligence wird aus Foren und Quellen für den Informationsaustausch bezogen"
+    },
+    {
+      "code": "ID.RA-03",
+      "name_de": "Interne und externe Bedrohungen für die Organisation werden identifiziert und erfasst"
+    },
+    {
+      "code": "ID.RA-04",
+      "name_de": "Mögliche Auswirkungen und Eintrittswahrscheinlichkeiten der Ausnutzung von Schwachstellen durch Bedrohungen werden identifiziert und erfasst"
+    },
+    {
+      "code": "ID.RA-05",
+      "name_de": "Bedrohungen, Schwachstellen, Eintrittswahrscheinlichkeiten und Auswirkungen werden genutzt, um das inhärente Risiko zu verstehen und die Priorisierung der Risikobehandlung zu unterstützen"
+    },
+    {
+      "code": "ID.RA-06",
+      "name_de": "Maßnahmen zur Risikobehandlung werden ausgewählt, priorisiert, geplant, nachverfolgt und kommuniziert"
+    },
+    {
+      "code": "ID.RA-07",
+      "name_de": "Änderungen und Ausnahmen werden gesteuert, auf ihre Risikoauswirkung beurteilt, erfasst und nachverfolgt"
+    },
+    {
+      "code": "ID.RA-08",
+      "name_de": "Prozesse für die Entgegennahme, Analyse und Bearbeitung von Schwachstellenmeldungen sind eingerichtet"
+    },
+    {
+      "code": "ID.RA-09",
+      "name_de": "Authentizität und Integrität von Hardware und Software werden vor Beschaffung und Nutzung beurteilt"
+    },
+    {
+      "code": "ID.IM",
+      "name_de": "Verbesserung",
+      "description_de": "Verbesserungen an Prozessen, Verfahren und Aktivitäten des Managements von Cybersicherheitsrisiken der Organisation werden identifiziert."
+    },
+    {
+      "code": "ID.RA-10",
+      "name_de": "Kritische Lieferanten werden vor der Beschaffung beurteilt"
+    },
+    {
+      "code": "ID.IM-01",
+      "name_de": "Verbesserungen werden aus Bewertungen abgeleitet"
+    },
+    {
+      "code": "ID.IM-02",
+      "name_de": "Verbesserungen werden aus Sicherheitstests und Übungen abgeleitet, auch aus solchen, die gemeinsam mit Lieferanten und relevanten Dritten durchgeführt werden"
+    },
+    {
+      "code": "ID.IM-03",
+      "name_de": "Verbesserungen werden aus der Durchführung betrieblicher Prozesse, Verfahren und Aktivitäten abgeleitet"
+    },
+    {
+      "code": "ID.IM-04",
+      "name_de": "Pläne zur Reaktion auf Sicherheitsvorfälle und andere betriebsrelevante Cybersicherheitspläne sind festgelegt, kommuniziert, werden gepflegt und verbessert"
+    },
+    {
+      "code": "PR",
+      "name_de": "Schützen",
+      "description_de": "Schutzmaßnahmen einsetzen, um die Cybersicherheitsrisiken der Organisation zu steuern."
+    },
+    {
+      "code": "PR.AA",
+      "name_de": "Identitätsmanagement, Authentisierung und Zugriffssteuerung",
+      "description_de": "Der Zugang zu physischen und logischen Assets ist auf autorisierte Benutzer, Dienste und Hardware beschränkt."
+    },
+    {
+      "code": "PR.AA-01",
+      "name_de": "Identitäten und Anmeldedaten autorisierter Benutzer, Dienste und Hardware werden von der Organisation verwaltet"
+    },
+    {
+      "code": "PR.AA-02",
+      "name_de": "Identitäten werden geprüft und abhängig vom Kontext der Interaktion an Anmeldedaten gebunden"
+    },
+    {
+      "code": "PR.AA-03",
+      "name_de": "Benutzer, Dienste und Hardware werden authentisiert"
+    },
+    {
+      "code": "PR.AA-04",
+      "name_de": "Identitätszusicherungen werden geschützt, übermittelt und verifiziert"
+    },
+    {
+      "code": "PR.AA-05",
+      "name_de": "Zugriffsrechte, Berechtigungen und Autorisierungen sind in einer Richtlinie festgelegt und werden verwaltet, durchgesetzt und überprüft"
+    },
+    {
+      "code": "PR.AA-06",
+      "name_de": "Der physische Zugang zu Assets wird risikoangemessen gesteuert, überwacht und durchgesetzt"
+    },
+    {
+      "code": "PR.AT",
+      "name_de": "Sensibilisierung und Schulung",
+      "description_de": "Die Beschäftigten der Organisation erhalten Sensibilisierung und Schulung zur Cybersicherheit."
+    },
+    {
+      "code": "PR.AT-01",
+      "name_de": "Beschäftigte werden sensibilisiert und geschult, sodass sie über das Wissen und die Fähigkeiten verfügen, allgemeine Aufgaben unter Berücksichtigung von Cybersicherheitsrisiken auszuführen"
+    },
+    {
+      "code": "PR.AT-02",
+      "name_de": "Personen in spezialisierten Rollen werden sensibilisiert und geschult, sodass sie über das Wissen und die Fähigkeiten verfügen, ihre Aufgaben unter Berücksichtigung von Cybersicherheitsrisiken auszuführen"
+    },
+    {
+      "code": "PR.DS",
+      "name_de": "Datensicherheit",
+      "description_de": "Daten werden im Einklang mit der Risikostrategie der Organisation verwaltet, um Vertraulichkeit, Integrität und Verfügbarkeit zu schützen."
+    },
+    {
+      "code": "PR.DS-01",
+      "name_de": "Vertraulichkeit, Integrität und Verfügbarkeit gespeicherter Daten (Data at Rest) sind geschützt"
+    },
+    {
+      "code": "PR.DS-02",
+      "name_de": "Vertraulichkeit, Integrität und Verfügbarkeit übertragener Daten (Data in Transit) sind geschützt"
+    },
+    {
+      "code": "PR.DS-10",
+      "name_de": "Vertraulichkeit, Integrität und Verfügbarkeit von Daten in Verarbeitung (Data in Use) sind geschützt"
+    },
+    {
+      "code": "PR.DS-11",
+      "name_de": "Datensicherungen werden erstellt, geschützt, gepflegt und getestet"
+    },
+    {
+      "code": "PR.PS",
+      "name_de": "Plattformsicherheit",
+      "description_de": "Hardware, Software und Dienste physischer und virtueller Plattformen werden im Einklang mit der Risikostrategie der Organisation verwaltet."
+    },
+    {
+      "code": "PR.PS-01",
+      "name_de": "Verfahren des Konfigurationsmanagements sind festgelegt und werden angewendet"
+    },
+    {
+      "code": "PR.PS-02",
+      "name_de": "Software wird risikoangemessen gewartet, ersetzt und entfernt"
+    },
+    {
+      "code": "PR.PS-03",
+      "name_de": "Hardware wird risikoangemessen gewartet, ersetzt und entfernt"
+    },
+    {
+      "code": "PR.PS-04",
+      "name_de": "Protokolldaten werden erzeugt und für die kontinuierliche Überwachung bereitgestellt"
+    },
+    {
+      "code": "PR.PS-05",
+      "name_de": "Installation und Ausführung nicht autorisierter Software werden verhindert"
+    },
+    {
+      "code": "PR.PS-06",
+      "name_de": "Verfahren der sicheren Softwareentwicklung sind integriert, und ihre Wirksamkeit wird über den gesamten Softwareentwicklungslebenszyklus überwacht"
+    },
+    {
+      "code": "PR.IR",
+      "name_de": "Resilienz der technischen Infrastruktur",
+      "description_de": "Sicherheitsarchitekturen werden im Einklang mit der Risikostrategie der Organisation verwaltet, um Vertraulichkeit, Integrität und Verfügbarkeit zu schützen."
+    },
+    {
+      "code": "PR.IR-01",
+      "name_de": "Netzwerke und Umgebungen sind vor unbefugtem logischem Zugriff und unbefugter Nutzung geschützt"
+    },
+    {
+      "code": "PR.IR-02",
+      "name_de": "Die technischen Assets der Organisation sind vor umweltbedingten Bedrohungen geschützt"
+    },
+    {
+      "code": "PR.IR-03",
+      "name_de": "Mechanismen zur Erfüllung der Resilienzanforderungen im Normalbetrieb und unter widrigen Bedingungen sind umgesetzt"
+    },
+    {
+      "code": "PR.IR-04",
+      "name_de": "Ausreichende Ressourcenkapazität zur Sicherstellung der Verfügbarkeit wird aufrechterhalten"
+    },
+    {
+      "code": "DE",
+      "name_de": "Erkennen",
+      "description_de": "Mögliche Cybersicherheitsangriffe und Kompromittierungen aufspüren und analysieren."
+    },
+    {
+      "code": "DE.CM",
+      "name_de": "Kontinuierliche Überwachung",
+      "description_de": "Assets werden überwacht, um Anomalien, Kompromittierungsindikatoren und andere potenziell schädliche Ereignisse aufzuspüren."
+    },
+    {
+      "code": "DE.CM-01",
+      "name_de": "Netzwerke und Netzwerkdienste werden überwacht, um potenziell schädliche Ereignisse aufzuspüren"
+    },
+    {
+      "code": "DE.CM-02",
+      "name_de": "Die physische Umgebung wird überwacht, um potenziell schädliche Ereignisse aufzuspüren"
+    },
+    {
+      "code": "DE.CM-03",
+      "name_de": "Aktivitäten der Beschäftigten und die Nutzung von Technologie werden überwacht, um potenziell schädliche Ereignisse aufzuspüren"
+    },
+    {
+      "code": "DE.CM-06",
+      "name_de": "Aktivitäten und Dienste externer Dienstleister werden überwacht, um potenziell schädliche Ereignisse aufzuspüren"
+    },
+    {
+      "code": "DE.CM-09",
+      "name_de": "Rechnerhardware und Software, Laufzeitumgebungen und deren Daten werden überwacht, um potenziell schädliche Ereignisse aufzuspüren"
+    },
+    {
+      "code": "DE.AE",
+      "name_de": "Analyse schädlicher Ereignisse",
+      "description_de": "Anomalien, Kompromittierungsindikatoren und andere potenziell schädliche Ereignisse werden analysiert, um die Ereignisse einzuordnen und Cybersicherheitsvorfälle zu erkennen."
+    },
+    {
+      "code": "DE.AE-02",
+      "name_de": "Potenziell schädliche Ereignisse werden analysiert, um die zugehörigen Aktivitäten besser zu verstehen"
+    },
+    {
+      "code": "DE.AE-03",
+      "name_de": "Informationen aus mehreren Quellen werden korreliert"
+    },
+    {
+      "code": "DE.AE-04",
+      "name_de": "Die geschätzte Auswirkung und der Umfang schädlicher Ereignisse sind bekannt"
+    },
+    {
+      "code": "DE.AE-06",
+      "name_de": "Informationen über schädliche Ereignisse werden autorisiertem Personal und Werkzeugen bereitgestellt"
+    },
+    {
+      "code": "DE.AE-07",
+      "name_de": "Cyber Threat Intelligence und weitere Kontextinformationen werden in die Analyse einbezogen"
+    },
+    {
+      "code": "DE.AE-08",
+      "name_de": "Sicherheitsvorfälle werden ausgerufen, wenn schädliche Ereignisse die festgelegten Vorfallskriterien erfüllen"
+    },
+    {
+      "code": "RS",
+      "name_de": "Reagieren",
+      "description_de": "Maßnahmen in Bezug auf einen erkannten Cybersicherheitsvorfall ergreifen."
+    },
+    {
+      "code": "RS.MA",
+      "name_de": "Vorfallmanagement",
+      "description_de": "Die Reaktion auf erkannte Cybersicherheitsvorfälle wird gesteuert."
+    },
+    {
+      "code": "RS.MA-01",
+      "name_de": "Der Plan zur Reaktion auf Sicherheitsvorfälle wird nach Ausrufen eines Vorfalls in Abstimmung mit relevanten Dritten umgesetzt"
+    },
+    {
+      "code": "RS.MA-02",
+      "name_de": "Vorfallsmeldungen werden gesichtet (Triage) und validiert"
+    },
+    {
+      "code": "RS.MA-03",
+      "name_de": "Sicherheitsvorfälle werden kategorisiert und priorisiert"
+    },
+    {
+      "code": "RS.MA-04",
+      "name_de": "Sicherheitsvorfälle werden bei Bedarf eskaliert"
+    },
+    {
+      "code": "RS.MA-05",
+      "name_de": "Die Kriterien für die Einleitung der Wiederherstellung nach einem Vorfall werden angewendet"
+    },
+    {
+      "code": "RS.AN",
+      "name_de": "Vorfallsanalyse",
+      "description_de": "Untersuchungen werden durchgeführt, um eine wirksame Reaktion sicherzustellen und forensische Analysen sowie die Wiederherstellung zu unterstützen."
+    },
+    {
+      "code": "RS.AN-03",
+      "name_de": "Es wird analysiert, was während eines Vorfalls geschehen ist und was seine Grundursache ist"
+    },
+    {
+      "code": "RS.AN-06",
+      "name_de": "Die während einer Untersuchung durchgeführten Handlungen werden aufgezeichnet, und Integrität und Herkunft der Aufzeichnungen werden gewahrt"
+    },
+    {
+      "code": "RS.AN-07",
+      "name_de": "Vorfallsdaten und Metadaten werden erhoben, und ihre Integrität und Herkunft werden gewahrt"
+    },
+    {
+      "code": "RS.AN-08",
+      "name_de": "Das Ausmaß eines Vorfalls wird abgeschätzt und validiert"
+    },
+    {
+      "code": "RS.CO",
+      "name_de": "Berichterstattung und Kommunikation bei der Vorfallsreaktion",
+      "description_de": "Die Reaktionsmaßnahmen werden mit internen und externen Stakeholdern abgestimmt."
+    },
+    {
+      "code": "RS.CO-02",
+      "name_de": "Interne und externe Stakeholder werden über Sicherheitsvorfälle benachrichtigt"
+    },
+    {
+      "code": "RS.CO-03",
+      "name_de": "Informationen werden mit festgelegten internen und externen Stakeholdern geteilt"
+    },
+    {
+      "code": "RS.MI",
+      "name_de": "Eindämmung von Vorfällen",
+      "description_de": "Es werden Maßnahmen ergriffen, um die Ausweitung eines Ereignisses zu verhindern und seine Auswirkungen zu begrenzen."
+    },
+    { "code": "RS.MI-01", "name_de": "Sicherheitsvorfälle werden eingedämmt" },
+    { "code": "RS.MI-02", "name_de": "Sicherheitsvorfälle werden beseitigt" },
+    {
+      "code": "RC",
+      "name_de": "Wiederherstellen",
+      "description_de": "Von einem Cybersicherheitsvorfall betroffene Assets und Betriebsabläufe wiederherstellen."
+    },
+    {
+      "code": "RC.RP",
+      "name_de": "Umsetzung des Wiederherstellungsplans",
+      "description_de": "Wiederherstellungsmaßnahmen werden durchgeführt, um die betriebliche Verfügbarkeit der von Cybersicherheitsvorfällen betroffenen Systeme und Dienste sicherzustellen."
+    },
+    {
+      "code": "RC.RP-01",
+      "name_de": "Der Wiederherstellungsteil des Plans zur Reaktion auf Sicherheitsvorfälle wird umgesetzt, sobald er aus dem Vorfallsreaktionsprozess heraus angestoßen wird"
+    },
+    {
+      "code": "RC.RP-02",
+      "name_de": "Wiederherstellungsmaßnahmen werden ausgewählt, abgegrenzt, priorisiert und durchgeführt"
+    },
+    {
+      "code": "RC.RP-03",
+      "name_de": "Die Integrität von Datensicherungen und anderen Wiederherstellungsressourcen wird vor ihrer Verwendung für die Wiederherstellung überprüft"
+    },
+    {
+      "code": "RC.RP-04",
+      "name_de": "Kritische Auftragsfunktionen und das Management von Cybersicherheitsrisiken werden berücksichtigt, um den Normalbetrieb nach dem Vorfall festzulegen"
+    },
+    {
+      "code": "RC.RP-05",
+      "name_de": "Die Integrität wiederhergestellter Assets wird überprüft, Systeme und Dienste werden wiederhergestellt und der normale Betriebszustand wird bestätigt"
+    },
+    {
+      "code": "RC.RP-06",
+      "name_de": "Das Ende der Wiederherstellung wird anhand von Kriterien erklärt, und die vorfallsbezogene Dokumentation wird abgeschlossen"
+    },
+    {
+      "code": "RC.CO",
+      "name_de": "Kommunikation bei der Wiederherstellung",
+      "description_de": "Wiederherstellungsmaßnahmen werden mit internen und externen Parteien abgestimmt."
+    },
+    {
+      "code": "RC.CO-03",
+      "name_de": "Wiederherstellungsmaßnahmen und Fortschritte bei der Wiederherstellung der Betriebsfähigkeit werden an festgelegte interne und externe Stakeholder kommuniziert"
+    },
+    {
+      "code": "RC.CO-04",
+      "name_de": "Öffentliche Mitteilungen zur Wiederherstellung nach einem Vorfall werden über freigegebene Kanäle und mit abgestimmten Botschaften veröffentlicht"
+    }
+  ]
+}

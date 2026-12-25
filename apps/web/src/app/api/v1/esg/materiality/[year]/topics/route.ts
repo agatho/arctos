@@ -11,6 +11,8 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 // POST /api/v1/esg/materiality/[year]/topics — Seed ESRS topics for assessment
 export const POST = withErrorHandler(async function POST(
@@ -73,18 +75,19 @@ export const POST = withErrorHandler(async function POST(
     .from(esrsDatapointDefinition);
 
   // Derive unique topics from ESRS standards
-  const standardTopicMap: Record<string, string> = {
-    E1: "Klimawandel / Climate Change",
-    E2: "Umweltverschmutzung / Pollution",
-    E3: "Wasser- und Meeresressourcen / Water and Marine Resources",
-    E4: "Biodiversitaet / Biodiversity and Ecosystems",
-    E5: "Kreislaufwirtschaft / Resource Use and Circular Economy",
-    S1: "Eigene Belegschaft / Own Workforce",
-    S2: "Arbeitnehmer in der Wertschoepfungskette / Workers in the Value Chain",
-    S3: "Betroffene Gemeinschaften / Affected Communities",
-    S4: "Verbraucher und Endnutzer / Consumers and End-users",
-    G1: "Unternehmensfuehrung / Business Conduct",
-  };
+  // [OP-532] Topic names are records every member reads: written in the
+  // organisation's default language (`serverOutput.records.esrsTopics`)
+  // instead of a fixed "German / English" pair.
+  const topicText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.esrsTopics",
+  );
+  const standardTopicMap: Record<string, string> = Object.fromEntries(
+    ["E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1"].map((s) => [
+      s,
+      topicText(s),
+    ]),
+  );
 
   const uniqueStandards = [...new Set(datapoints.map((d) => d.esrsStandard))];
 

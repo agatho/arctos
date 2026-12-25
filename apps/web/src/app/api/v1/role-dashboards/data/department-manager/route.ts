@@ -4,49 +4,48 @@ import { withAuth } from "@/lib/api";
 import { departmentManagerDashboardQuerySchema } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
+/** Days per `timeRange`, as in the auditor view. */
+const TIME_RANGE_DAYS: Record<"month" | "quarter" | "year", number> = {
+  month: 30,
+  quarter: 90,
+  year: 365,
+};
+
 // GET /api/v1/role-dashboards/data/department-manager — Department Manager View
 async function GET__ctx(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
   const url = new URL(req.url);
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-176] Diese Route ist die
-  // EINZIGE der sieben, deren Parameter BEIDE offen bleiben. Das ist ein
-  // Befund, keine Auslassung — nachgeschlagen im laufenden Schema:
+  // [OP-176] The view is the caller's own work list: every block filters on
+  // `assignee_id` / `owner_id = ctx.userId`.
   //
-  // `departmentId` ist `z.string().uuid()` und hat kein Ziel. `task` fuehrt
-  // ueberhaupt keine Abteilung; `risk.department` und `control.department`
-  // sind `character varying`, also Namen und keine Schluessel. Die einzige
-  // schluesselgefuehrte Abteilungstabelle des Schemas ist `eam_org_unit`,
-  // und die haengt ausschliesslich an `eam_business_context` und
-  // `process_lane` — es gibt keinen Weg von ihr zu `task`, `risk` oder
-  // `control`. Eine Zuordnung waere hier zu erfinden.
+  // `departmentId` was removed from the schema. No table read here has a
+  // department key: `task` has no department column, `risk.department` and
+  // `control.department` are free-text names, and the one keyed unit table
+  // (`eam_org_unit`) hangs only off `eam_business_context` and
+  // `process_lane`. A department view is product work, not a filter.
   //
-  // `timeRange` hat keine Kennzahl, an der es greifen koennte: alle drei
-  // Bloecke zaehlen, was der AUFRUFER gerade besitzt („Offene Aufgaben",
-  // „Meine Risiken", „Meine Kontrollen" in
-  // `role-dashboards/department-manager/page.tsx`). Ein Fenster ueber
-  // `created_at` wuerde eine alte, weiterhin offene Aufgabe verschwinden
-  // lassen — es machte die Kachel falsch statt genauer.
-  //
-  // Der tiefere Befund liegt darunter und ist der eigentliche Grund, warum
-  // beide Parameter nirgends ankommen: die Route filtert durchweg auf
-  // `assignee_id = ctx.userId` bzw. `owner_id = ctx.userId`. Sie zeigt die
-  // persoenliche Arbeitsliste des Aufrufers, nicht die seiner Abteilung —
-  // eine „Abteilungsleiter"-Ansicht ohne Abteilungsbegriff. Beschrieben in
-  // docs/UMSETZUNG-WELLE-4B-4.md §7; der `parse`-Aufruf bleibt, weil er die
-  // Eingabepruefung ist.
-  departmentManagerDashboardQuerySchema.parse(
+  // `timeRange` bounds the only flow figure of the view, the tasks completed
+  // in the window (by `completed_at`, falling back to `updated_at` for rows
+  // marked done without a completion stamp). The other figures are stock
+  // figures (what is open, overdue or owned now); a window over their
+  // `created_at` would hide an old item that is still open. Without
+  // `timeRange` the completed figure counts every completed task.
+  const { timeRange } = departmentManagerDashboardQuerySchema.parse(
     Object.fromEntries(url.searchParams),
   );
+  const completedWindow = timeRange
+    ? sql`AND coalesce(completed_at, updated_at) > now() - make_interval(days => ${TIME_RANGE_DAYS[timeRange]})`
+    : sql``;
 
-  // Tasks assigned to current user or department
+  // Tasks assigned to the current user
   const [taskSummary] = await db.execute(sql`
     SELECT
       count(*)::int as total_tasks,
       count(*) FILTER (WHERE status = 'open')::int as open_tasks,
       count(*) FILTER (WHERE status = 'overdue' OR (due_date < now() AND status NOT IN ('done', 'cancelled')))::int as overdue_tasks,
-      count(*) FILTER (WHERE status = 'done')::int as completed_tasks
+      count(*) FILTER (WHERE status = 'done' ${completedWindow})::int as completed_tasks
     FROM task WHERE org_id = ${ctx.orgId} AND assignee_id = ${ctx.userId}
   `);
 
@@ -71,6 +70,7 @@ async function GET__ctx(req: Request) {
       tasks: taskSummary,
       risks: riskSummary,
       controls: controlSummary,
+      timeRange: timeRange ?? null,
       generatedAt: new Date().toISOString(),
     },
   });

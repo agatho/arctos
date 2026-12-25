@@ -1,15 +1,15 @@
-// [ARCTOS-FULL-2026-08-31 / WP6] Regressionstests für die beiden
-// POSITIVEN Befunde des Streams S05.
+// [ARCTOS-FULL-2026-08-31 / WP6] Regression tests for the two POSITIVE
+// findings of stream S05.
 //
-// S05-20 — pgvector-Mandantentrennung: der `org_id`-Filter ist ein echter
-//          PRE-Filter vor `ORDER BY`/`LIMIT`, zusätzlich greift RLS.
-// S05-21 — kein XSS-Pfad aus Modellausgaben: kein
-//          `dangerouslySetInnerHTML`, kein Markdown-Renderer.
+// S05-20 — pgvector tenant separation: the `org_id` filter is a genuine
+//          PRE-filter before `ORDER BY`/`LIMIT`, and RLS applies in addition.
+// S05-21 — no XSS path from model output: no
+//          `dangerouslySetInnerHTML`, no Markdown renderer.
 //
-// Beide Befunde waren im Audit in Ordnung. Diese Tests halten sie fest,
-// damit sie nicht unbemerkt kaputtgehen — genau das ist ihr Zweck. Sie
-// prüfen die EIGENSCHAFT, nicht den Wortlaut: der Datenbanktest führt die
-// Query wirklich aus, der XSS-Test durchsucht den echten Quellbaum.
+// Both findings were fine in the audit. These tests pin them down so that
+// they do not break unnoticed — that is exactly their purpose. They check
+// the PROPERTY, not the wording: the database test really runs the query,
+// the XSS test searches the real source tree.
 
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -18,7 +18,7 @@ import { join, resolve } from "node:path";
 const REPO = resolve(__dirname, "../../..");
 
 // ────────────────────────────────────────────────────────────────
-// S05-21 — kein XSS-Pfad aus Modellausgaben
+// S05-21 — no XSS path from model output
 // ────────────────────────────────────────────────────────────────
 
 function walk(dir: string, exts: string[], out: string[] = []): string[] {
@@ -35,19 +35,19 @@ function walk(dir: string, exts: string[], out: string[] = []): string[] {
   return out;
 }
 
-describe("S05-21 (Info, positiv) — kein XSS-Pfad aus Modellausgaben", () => {
+describe("S05-21 (info, positive) — no XSS path from model output", () => {
   const webSrc = join(REPO, "apps/web/src");
   const uiSrc = join(REPO, "packages/ui/src");
 
-  it("kein dangerouslySetInnerHTML im Web-Quellbaum", () => {
-    // [ARCTOS-FULL-2026-08-31 / WP11 · S11-11] Testdateien ausgenommen.
-    // Der Scanner suchte im GESAMTEN Baum nach der Zeichenkette und schlug
-    // fehl, sobald WP12 den Sicherheitstest
-    // `apps/web/src/__tests__/security/frontend-invariants.test.ts` anlegte —
-    // eine Datei, die dieselbe Eigenschaft prueft und den Namen deshalb
-    // zwangslaeufig nennt. Ein Regressionstest, der an einem zweiten
-    // Regressionstest scheitert, misst den Dateinamen und nicht die
-    // Eigenschaft. Produktivcode bleibt vollstaendig abgedeckt.
+  it("no dangerouslySetInnerHTML in the web source tree", () => {
+    // [ARCTOS-FULL-2026-08-31 / WP11 · S11-11] Test files excluded.
+    // The scanner searched the ENTIRE tree for the string and failed as
+    // soon as WP12 created the security test
+    // `apps/web/src/__tests__/security/frontend-invariants.test.ts` — a file
+    // that checks the same property and therefore necessarily names it. A
+    // regression test that fails on a second regression test measures the
+    // file name and not the property. Production code remains fully
+    // covered.
     const files = walk(webSrc, [".ts", ".tsx"]).filter(
       (f) => !f.includes("__tests__") && !f.includes("/e2e/"),
     );
@@ -57,12 +57,12 @@ describe("S05-21 (Info, positiv) — kein XSS-Pfad aus Modellausgaben", () => {
     );
     expect(
       hits.map((h) => h.slice(REPO.length + 1)),
-      "Modellausgaben werden ausschliesslich als React-Text-Children gerendert. " +
-        "Wer dangerouslySetInnerHTML einführt, muss zuerst sanitizen (S05-21).",
+      "Model output is rendered exclusively as React text children. " +
+        "Whoever introduces dangerouslySetInnerHTML must sanitise first (S05-21).",
     ).toEqual([]);
   });
 
-  it("kein dangerouslySetInnerHTML im UI-Paket", () => {
+  it("no dangerouslySetInnerHTML in the UI package", () => {
     const files = walk(uiSrc, [".ts", ".tsx"]);
     const hits = files.filter((f) =>
       readFileSync(f, "utf8").includes("dangerouslySetInnerHTML"),
@@ -70,10 +70,10 @@ describe("S05-21 (Info, positiv) — kein XSS-Pfad aus Modellausgaben", () => {
     expect(hits.map((h) => h.slice(REPO.length + 1))).toEqual([]);
   });
 
-  it("kein Markdown-/HTML-Renderer in den Abhängigkeiten", () => {
-    // Der Befund gilt genau so lange, wie es keinen Renderer gibt. Käme
-    // einer dazu, müsste er mit Sanitizing kommen — dieser Test zwingt
-    // die Entscheidung, statt sie zu übersehen.
+  it("no Markdown/HTML renderer in the dependencies", () => {
+    // The finding holds exactly as long as there is no renderer. If one
+    // were added, it would have to come with sanitising — this test forces
+    // the decision instead of letting it be overlooked.
     const RENDERERS = [
       "react-markdown",
       "marked",
@@ -96,15 +96,15 @@ describe("S05-21 (Info, positiv) — kein XSS-Pfad aus Modellausgaben", () => {
       for (const r of RENDERERS) {
         expect(
           deps[r],
-          `${pkg} zieht ${r} — ohne Sanitizer wird S05-21 damit wieder aktiv.`,
+          `${pkg} pulls in ${r} — without a sanitiser this reopens S05-21.`,
         ).toBeUndefined();
       }
     }
   });
 
-  it("der Copilot speichert Assistentenantworten nicht als markdown", () => {
-    // Nebenbefund aus S05-17/S05-21: der Stub schrieb die zurück-
-    // gespiegelte Nutzereingabe als contentType "markdown".
+  it("the copilot does not store assistant replies as markdown", () => {
+    // Side finding from S05-17/S05-21: the stub wrote the echoed-back
+    // user input as contentType "markdown".
     const route = join(
       REPO,
       "apps/web/src/app/api/v1/copilot/conversations/[id]/messages/route.ts",
@@ -116,7 +116,7 @@ describe("S05-21 (Info, positiv) — kein XSS-Pfad aus Modellausgaben", () => {
 });
 
 // ────────────────────────────────────────────────────────────────
-// S05-20 — pgvector-Mandantentrennung
+// S05-20 — pgvector tenant separation
 // ────────────────────────────────────────────────────────────────
 
 const SUGGEST_CONTROLS_ROUTE = join(
@@ -124,38 +124,38 @@ const SUGGEST_CONTROLS_ROUTE = join(
   "apps/web/src/app/api/v1/ai/suggest-controls/route.ts",
 );
 
-describe("S05-20 (Info, positiv) — pgvector-Pre-Filter, statisch", () => {
+describe("S05-20 (info, positive) — pgvector pre-filter, static", () => {
   const src = readFileSync(SUGGEST_CONTROLS_ROUTE, "utf8");
 
-  it("filtert org_id auf BEIDEN Seiten des Joins", () => {
+  it("filters org_id on BOTH sides of the join", () => {
     expect(src).toContain("ce.org_id = ${orgId}::uuid");
     expect(src).toContain("c.org_id = ${orgId}::uuid");
   });
 
-  it("hat die org_id-Prädikate VOR ORDER BY / LIMIT", () => {
+  it("has the org_id predicates BEFORE ORDER BY / LIMIT", () => {
     const where = src.indexOf("WHERE ce.org_id");
     const order = src.indexOf("ORDER BY ce.embedding");
-    // lastIndexOf: "LIMIT 40" kommt auch im erklärenden Kommentar vor.
+    // lastIndexOf: "LIMIT 40" also appears in the explanatory comment.
     const limit = src.lastIndexOf("LIMIT 40");
     expect(where).toBeGreaterThan(-1);
     expect(order).toBeGreaterThan(where);
     expect(limit).toBeGreaterThan(order);
   });
 
-  it("filtert nicht erst nach dem LIMIT auf die Organisation", () => {
-    // Ein Post-Filter sähe so aus: rows.filter(r => r.orgId === orgId)
+  it("does not filter on the organisation only after the LIMIT", () => {
+    // A post-filter would look like this: rows.filter(r => r.orgId === orgId)
     expect(src).not.toMatch(/\.filter\([^)]*orgId\s*===/);
   });
 });
 
-// Datenbankgestützter Gegenbeweis. Läuft nur, wenn eine Datenbank
-// bereitsteht; ohne DATABASE_URL wird die Suite übersprungen statt
-// falsch-grün zu melden.
+// Database-backed counter-proof. Runs only when a database is available;
+// without DATABASE_URL the suite is skipped instead of reporting a false
+// green.
 const DB_URL = process.env.DATABASE_URL;
 const describeDb = DB_URL ? describe : describe.skip;
 
 describeDb(
-  "S05-20 (Info, positiv) — pgvector-Pre-Filter gegen die Datenbank",
+  "S05-20 (info, positive) — pgvector pre-filter against the database",
   () => {
     /* eslint-disable @typescript-eslint/no-explicit-any */
     let sql: any;
@@ -174,11 +174,11 @@ describeDb(
       await sql`DELETE FROM control_embedding WHERE org_id IN (${ORG_A}::uuid, ${ORG_B}::uuid)`;
       await sql`DELETE FROM control WHERE org_id IN (${ORG_A}::uuid, ${ORG_B}::uuid)`;
 
-      // Die beiden Fixture-Organisationen werden NICHT geloescht: seit WP2
-      // tragen die referenzierenden Tabellen FORCE RLS, und die
-      // FK-Integritaetsabfrage von `DELETE FROM organization` scheitert
-      // dann mit "referential integrity query gave unexpected result".
-      // Idempotentes Anlegen genuegt.
+      // The two fixture organisations are NOT deleted: since WP2 the
+      // referencing tables carry FORCE RLS, and the FK integrity query of
+      // `DELETE FROM organization` then fails with
+      // "referential integrity query gave unexpected result".
+      // Idempotent creation is sufficient.
       await sql`INSERT INTO organization (id, name)
               VALUES (${ORG_A}::uuid, 'WP6 Org A'),
                      (${ORG_B}::uuid, 'WP6 Org B')
@@ -198,8 +198,8 @@ describeDb(
         return `[${v.join(",")}]`;
       };
 
-      // OrgA bekommt EIN weit entferntes Embedding, OrgB drei nahe. Bei
-      // einem Post-Filter nach LIMIT hätte OrgA null Treffer.
+      // OrgA gets ONE distant embedding, OrgB three near ones. With a
+      // post-filter after LIMIT, OrgA would have zero hits.
       const [a] = await sql`
       INSERT INTO control (org_id, title, control_type)
       VALUES (${ORG_A}::uuid, 'A-Far control', 'preventive')
@@ -215,7 +215,7 @@ describeDb(
         await sql`INSERT INTO control_embedding (org_id, control_id, embedding, content_hash, model)
                 VALUES (${ORG_B}::uuid, ${b.id}::uuid, ${near(i)}::vector, ${"h-b" + i}, 'wp6-test-model')`;
       }
-    }, 60_000);
+    }, 180_000);
 
     afterAll(async () => {
       if (!sql) return;
@@ -223,19 +223,19 @@ describeDb(
         await sql`DELETE FROM control_embedding WHERE org_id IN (${ORG_A}::uuid, ${ORG_B}::uuid)`;
         await sql`DELETE FROM control WHERE org_id IN (${ORG_A}::uuid, ${ORG_B}::uuid)`;
       } catch {
-        // Aufräumen ist best effort.
+        // Cleanup is best effort.
       }
       await sql.end({ timeout: 5 });
-    }, 60_000);
+    }, 180_000);
 
-    it("liefert für OrgA NUR die eigene Kontrolle, obwohl OrgB näher liegt", async () => {
+    it("returns ONLY its own control for OrgA, although OrgB is nearer", async () => {
       if (!available) return;
       const q = new Array<number>(1536).fill(0);
       q[0] = 1;
       q[1] = 0.0005;
       const vec = `[${q.join(",")}]`;
 
-      // Die wörtliche Query aus suggest-controls/route.ts.
+      // The verbatim query from suggest-controls/route.ts.
       const rows = await sql`
       SELECT c.title, 1 - (ce.embedding <=> ${vec}::vector) AS score
       FROM control_embedding ce
@@ -250,9 +250,9 @@ describeDb(
       expect(rows.map((r: { title: string }) => r.title)).toEqual([
         "A-Far control",
       ]);
-    }, 60_000);
+    }, 180_000);
 
-    it("führt den org_id-Filter unterhalb von Sort/Limit aus (EXPLAIN)", async () => {
+    it("applies the org_id filter below Sort/Limit (EXPLAIN)", async () => {
       if (!available) return;
       const q = new Array<number>(1536).fill(0);
       q[0] = 1;
@@ -276,9 +276,9 @@ describeDb(
       const filterAt = text.search(/org_id/);
       expect(limitAt).toBeGreaterThanOrEqual(0);
       expect(filterAt).toBeGreaterThan(limitAt); // Filter tiefer im Plan
-    }, 60_000);
+    }, 180_000);
 
-    it("hat RLS mit FORCE auf control_embedding", async () => {
+    it("has RLS with FORCE on control_embedding", async () => {
       if (!available) return;
       const [row] = await sql`
       SELECT relrowsecurity, relforcerowsecurity
@@ -290,6 +290,6 @@ describeDb(
       SELECT policyname FROM pg_policies
        WHERE tablename = 'control_embedding'`;
       expect(policies.length).toBeGreaterThan(0);
-    }, 60_000);
+    }, 180_000);
   },
 );

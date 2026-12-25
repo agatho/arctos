@@ -9,19 +9,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { AutomationEngine } from "../rule-engine";
 import type { ActionServices } from "../action-executor";
 
-// [N-2 · Welle 6a] Der db-Mock liefert jetzt STEUERBARE Regeln. Vorher gab
-// er immer `[]` zurueck — `handleEvent` hatte damit nichts auszufuehren, der
-// Zwischenspeicher blieb leer, und jede Cooldown-Zusicherung war
-// gegenstandslos.
-const { aktiveRegelnRef } = vi.hoisted(() => ({
-  aktiveRegelnRef: { current: [] as unknown[] },
+// [N-2 · Wave 6a] The db mock now returns CONTROLLABLE rules. Previously it
+// always returned `[]` — `handleEvent` therefore had nothing to execute, the
+// cache stayed empty, and every cooldown assertion was meaningless.
+const { activeRulesRef } = vi.hoisted(() => ({
+  activeRulesRef: { current: [] as unknown[] },
 }));
 
 vi.mock("@grc/db", () => ({
   db: {
     select: vi.fn().mockReturnValue({
       from: vi.fn().mockReturnValue({
-        where: vi.fn(() => Promise.resolve(aktiveRegelnRef.current)),
+        where: vi.fn(() => Promise.resolve(activeRulesRef.current)),
       }),
     }),
     insert: vi.fn().mockReturnValue({
@@ -42,12 +41,12 @@ vi.mock("@grc/db", () => ({
   automationRuleExecution: {},
 }));
 
-const benachrichtigungen: unknown[] = [];
+const notifications: unknown[] = [];
 
 const mockServices: ActionServices = {
   createTask: vi.fn().mockResolvedValue({ id: "task-1" }),
   sendNotification: vi.fn(async (...args: unknown[]) => {
-    benachrichtigungen.push(args);
+    notifications.push(args);
   }),
   sendEmail: vi.fn().mockResolvedValue(undefined),
   changeStatus: vi.fn().mockResolvedValue(undefined),
@@ -58,34 +57,34 @@ const mockServices: ActionServices = {
 describe("AutomationEngine throttling — boundary cases", () => {
   let engine: AutomationEngine;
 
-  function setAktiveRegeln(rules: unknown[]): void {
-    aktiveRegelnRef.current = rules;
+  function setActiveRules(rules: unknown[]): void {
+    activeRulesRef.current = rules;
   }
 
   beforeEach(() => {
     engine = new AutomationEngine({ services: mockServices });
     engine.clearCaches();
-    benachrichtigungen.length = 0;
-    setAktiveRegeln([]);
+    notifications.length = 0;
+    setActiveRules([]);
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  // ── [N-2 · Welle 6a] Diese Suite konnte den Cooldown nie pruefen ─────
+  // ── [N-2 · Wave 6a] This suite could never test the cooldown ─────────
   //
-  // Jede Zusicherung hier lief gegen einen LEEREN Zwischenspeicher, und bei
-  // leerem Speicher gibt `isInCooldown` immer `false` zurueck — unabhaengig
-  // davon, was die Methode rechnet. Die Kommentare sagten das sogar selbst
-  // („if cache is empty, both return false"). Eine Suite mit dem Titel
-  // „boundary cases", die die Grenze nie erreicht.
+  // Every assertion here ran against an EMPTY cache, and with an empty
+  // cache `isInCooldown` always returns `false` — regardless of what the
+  // method computes. The comments even said so themselves ("if cache is
+  // empty, both return false"). A suite titled "boundary cases" that never
+  // reaches the boundary.
   //
-  // Der Speicher wird deshalb jetzt ueber den OEFFENTLICHEN Weg gefuellt:
-  // `handleEvent` fuehrt eine Regel aus und schreibt dabei den Zeitpunkt.
-  // Erst danach hat der Cooldown ueberhaupt etwas zu entscheiden.
+  // The cache is therefore now filled via the PUBLIC path: `handleEvent`
+  // executes a rule and records the point in time while doing so. Only
+  // after that does the cooldown have anything to decide at all.
 
-  function regel(overrides: Record<string, unknown> = {}) {
+  function rule(overrides: Record<string, unknown> = {}) {
     return {
       id: "r1",
       orgId: "org-1",
@@ -101,7 +100,7 @@ describe("AutomationEngine throttling — boundary cases", () => {
     };
   }
 
-  function ereignis() {
+  function event() {
     return {
       orgId: "org-1",
       eventType: "entity.updated",
@@ -112,84 +111,84 @@ describe("AutomationEngine throttling — boundary cases", () => {
     };
   }
 
-  async function ausfuehren(rule: Record<string, unknown>) {
-    setAktiveRegeln([rule]);
-    await engine.handleEvent(ereignis() as never);
+  async function execute(candidate: Record<string, unknown>) {
+    setActiveRules([candidate]);
+    await engine.handleEvent(event() as never);
   }
 
-  describe("isInCooldown liest die konfigurierte Dauer", () => {
-    it("haelt einen Treffer unmittelbar nach der Ausfuehrung zurueck", async () => {
+  describe("isInCooldown reads the configured duration", () => {
+    it("holds back a match immediately after execution", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-05-10T10:00:00Z"));
 
-      await ausfuehren(regel({ cooldownMinutes: 60 }));
+      await execute(rule({ cooldownMinutes: 60 }));
 
       expect(engine.isInCooldown("r1", "e1", 60)).toBe(true);
     });
 
-    it("laesst nach Ablauf der Dauer wieder durch", async () => {
+    it("lets it through again once the duration has elapsed", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-05-10T10:00:00Z"));
-      await ausfuehren(regel({ cooldownMinutes: 60 }));
+      await execute(rule({ cooldownMinutes: 60 }));
       expect(engine.isInCooldown("r1", "e1", 60)).toBe(true);
 
       vi.setSystemTime(new Date("2026-05-10T11:00:01Z"));
       expect(engine.isInCooldown("r1", "e1", 60)).toBe(false);
     });
 
-    it("nimmt eine KURZE konfigurierte Dauer ernst (5 statt 60 Minuten)", async () => {
-      // Der Defekt: der Produktionspfad rechnete fest mit einer Stunde. Eine
-      // Regel mit `cooldown_minutes = 5` feuerte deshalb hoechstens
-      // stuendlich — zwoelfmal seltener als konfiguriert.
+    it("honours a SHORT configured duration (5 instead of 60 minutes)", async () => {
+      // The defect: the production path calculated with a fixed hour. A
+      // rule with `cooldown_minutes = 5` therefore fired at most hourly —
+      // twelve times less often than configured.
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-05-10T10:00:00Z"));
-      await ausfuehren(regel({ cooldownMinutes: 5 }));
+      await execute(rule({ cooldownMinutes: 5 }));
 
       vi.setSystemTime(new Date("2026-05-10T10:06:00Z"));
       expect(engine.isInCooldown("r1", "e1", 5)).toBe(false);
 
-      // Und der Produktionspfad muss dieselbe Antwort geben: das zweite
-      // Ereignis wird ausgefuehrt, nicht als `skipped_cooldown` verworfen.
-      benachrichtigungen.length = 0;
-      await ausfuehren(regel({ cooldownMinutes: 5 }));
-      expect(benachrichtigungen.length).toBe(1);
+      // And the production path must give the same answer: the second
+      // event is executed, not discarded as `skipped_cooldown`.
+      notifications.length = 0;
+      await execute(rule({ cooldownMinutes: 5 }));
+      expect(notifications.length).toBe(1);
     });
 
-    it("nimmt eine LANGE konfigurierte Dauer ernst (1440 statt 60 Minuten)", async () => {
-      // Die Gegenrichtung: eine Regel mit `cooldown_minutes = 1440` feuerte
-      // stuendlich statt einmal am Tag.
+    it("honours a LONG configured duration (1440 instead of 60 minutes)", async () => {
+      // The opposite direction: a rule with `cooldown_minutes = 1440` fired
+      // hourly instead of once a day.
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-05-10T10:00:00Z"));
-      await ausfuehren(regel({ cooldownMinutes: 1440 }));
+      await execute(rule({ cooldownMinutes: 1440 }));
 
       vi.setSystemTime(new Date("2026-05-10T13:00:00Z"));
       expect(engine.isInCooldown("r1", "e1", 1440)).toBe(true);
 
-      benachrichtigungen.length = 0;
-      await ausfuehren(regel({ cooldownMinutes: 1440 }));
-      expect(benachrichtigungen.length).toBe(0);
+      notifications.length = 0;
+      await execute(rule({ cooldownMinutes: 1440 }));
+      expect(notifications.length).toBe(0);
     });
 
-    it("faellt ohne gesetzten Wert auf die 60 Minuten der Spalte zurueck", async () => {
+    it("falls back to the column default of 60 minutes without a set value", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-05-10T10:00:00Z"));
-      await ausfuehren(regel({ cooldownMinutes: null }));
+      await execute(rule({ cooldownMinutes: null }));
 
       vi.setSystemTime(new Date("2026-05-10T10:30:00Z"));
-      benachrichtigungen.length = 0;
-      await ausfuehren(regel({ cooldownMinutes: null }));
-      expect(benachrichtigungen.length).toBe(0);
+      notifications.length = 0;
+      await execute(rule({ cooldownMinutes: null }));
+      expect(notifications.length).toBe(0);
 
       vi.setSystemTime(new Date("2026-05-10T11:00:01Z"));
-      benachrichtigungen.length = 0;
-      await ausfuehren(regel({ cooldownMinutes: null }));
-      expect(benachrichtigungen.length).toBe(1);
+      notifications.length = 0;
+      await execute(rule({ cooldownMinutes: null }));
+      expect(notifications.length).toBe(1);
     });
 
-    it("haelt (Regel, Entitaet) auseinander", async () => {
+    it("keeps (rule, entity) pairs apart", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-05-10T10:00:00Z"));
-      await ausfuehren(regel({ cooldownMinutes: 60 }));
+      await execute(rule({ cooldownMinutes: 60 }));
 
       expect(engine.isInCooldown("r1", "e1", 60)).toBe(true);
       expect(engine.isInCooldown("r1", "e2", 60)).toBe(false);

@@ -1,6 +1,11 @@
 "use client";
 
+// [OP-419] Texts were hard-coded German (the default locale is English);
+// they come from `isms.capPage` now. A failed creation is shown instead of
+// being dropped.
+
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
@@ -37,6 +42,8 @@ import { useDateFormat } from "@/lib/format-date";
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] Keyboard equivalent for the
 // click-only rows below — see lib/keyboard-activation.ts.
 import { activateOnKey } from "@/lib/keyboard-activation";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 interface Nonconformity {
   id: string;
@@ -64,15 +71,15 @@ const STATUS_COLORS: Record<string, string> = {
   reopened: "bg-red-100 text-red-900",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  open: "Offen",
-  analysis: "Analyse",
-  action_planned: "Maßnahme geplant",
-  in_progress: "In Bearbeitung",
-  verification: "Verifizierung",
-  closed: "Geschlossen",
-  reopened: "Wiedereröffnet",
-};
+const STATUSES = [
+  "open",
+  "analysis",
+  "action_planned",
+  "in_progress",
+  "verification",
+  "closed",
+  "reopened",
+];
 
 const SEVERITY_COLORS: Record<string, string> = {
   major: "bg-red-100 text-red-900",
@@ -80,16 +87,22 @@ const SEVERITY_COLORS: Record<string, string> = {
   observation: "bg-blue-100 text-blue-900",
 };
 
-const SOURCE_LABELS: Record<string, string> = {
-  internal_audit: "Internes Audit",
-  management_review: "Management Review",
-  incident: "Sicherheitsvorfall",
-  assessment: "ISMS-Bewertung",
-  external_audit: "Externes Audit",
-  complaint: "Beschwerde",
-};
+const SOURCES = [
+  "internal_audit",
+  "management_review",
+  "incident",
+  "assessment",
+  "external_audit",
+  "complaint",
+];
+const SEVERITIES = ["major", "minor", "observation"];
 
 function CapInner() {
+  const t = useTranslations("isms.capPage");
+  const apiErrorMessage = useApiErrorMessage();
+  const label = (group: string, key: string, known: string[]) =>
+    known.includes(key) ? t(`${group}.${key}`) : key;
+  const [createError, setCreateError] = useState<string | null>(null);
   const { formatDate } = useDateFormat();
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState("");
@@ -104,10 +117,9 @@ function CapInner() {
   });
   const [creating, setCreating] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); der Statusfilter steht im
-  // Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the status filter is part of the key.
   const {
     data: items = [],
     isPending: loading,
@@ -132,6 +144,7 @@ function CapInner() {
 
   const handleCreate = async () => {
     setCreating(true);
+    setCreateError(null);
     try {
       const res = await fetch("/api/v1/isms/nonconformities", {
         method: "POST",
@@ -149,6 +162,14 @@ function CapInner() {
           dueDate: "",
         });
         await fetchData();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setCreateError(
+          apiErrorMessage(
+            apiErrorFromBody(res.status, json),
+            t("createFailed"),
+          ),
+        );
       }
     } finally {
       setCreating(false);
@@ -165,13 +186,16 @@ function CapInner() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Korrekturmaßnahmen (CAP)</h1>
-          <p className="text-muted-foreground">
-            ISO 27001 Kap. 10 — Nichtkonformitäten und Korrekturmaßnahmen
-          </p>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={fetchData}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchData}
+            aria-label={t("refresh")}
+          >
             <RefreshCcw
               size={14}
               className={isFetching ? "animate-spin" : ""}
@@ -180,26 +204,26 @@ function CapInner() {
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
-                <Plus size={14} className="mr-1" /> Nichtkonformität melden
+                <Plus size={14} className="mr-1" /> {t("report")}
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>Neue Nichtkonformität</DialogTitle>
+                <DialogTitle>{t("dialogTitle")}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 mt-2">
                 <div>
-                  <Label>Titel</Label>
+                  <Label>{t("fieldTitle")}</Label>
                   <Input
                     value={form.title}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, title: e.target.value }))
                     }
-                    placeholder="Kurzbeschreibung der Abweichung"
+                    placeholder={t("titlePlaceholder")}
                   />
                 </div>
                 <div>
-                  <Label>Beschreibung</Label>
+                  <Label>{t("description")}</Label>
                   <Textarea
                     value={form.description}
                     onChange={(e) =>
@@ -210,7 +234,7 @@ function CapInner() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Quelle</Label>
+                    <Label>{t("source")}</Label>
                     <Select
                       value={form.sourceType}
                       onValueChange={(v) =>
@@ -221,16 +245,16 @@ function CapInner() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(SOURCE_LABELS).map(([k, v]) => (
+                        {SOURCES.map((k) => (
                           <SelectItem key={k} value={k}>
-                            {v}
+                            {t(`sources.${k}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label>Schweregrad</Label>
+                    <Label>{t("severity")}</Label>
                     <Select
                       value={form.severity}
                       onValueChange={(v) =>
@@ -241,26 +265,28 @@ function CapInner() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="major">Wesentlich</SelectItem>
-                        <SelectItem value="minor">Geringfügig</SelectItem>
-                        <SelectItem value="observation">Beobachtung</SelectItem>
+                        {SEVERITIES.map((k) => (
+                          <SelectItem key={k} value={k}>
+                            {t(`severities.${k}`)}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>ISO-Klausel (optional)</Label>
+                    <Label>{t("isoClause")}</Label>
                     <Input
                       value={form.isoClause}
                       onChange={(e) =>
                         setForm((f) => ({ ...f, isoClause: e.target.value }))
                       }
-                      placeholder="z.B. A.8.24"
+                      placeholder={t("isoClausePlaceholder")}
                     />
                   </div>
                   <div>
-                    <Label>Frist</Label>
+                    <Label>{t("dueDate")}</Label>
                     <Input
                       type="date"
                       value={form.dueDate}
@@ -278,8 +304,11 @@ function CapInner() {
                   {creating && (
                     <Loader2 size={14} className="mr-2 animate-spin" />
                   )}
-                  Nichtkonformität erstellen
+                  {t("create")}
                 </Button>
+                {createError && (
+                  <p className="text-sm text-red-700">{createError}</p>
+                )}
               </div>
             </DialogContent>
           </Dialog>
@@ -289,12 +318,12 @@ function CapInner() {
       {/* KPI Cards */}
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-lg border p-4">
-          <div className="text-sm text-muted-foreground">Offen</div>
+          <div className="text-sm text-muted-foreground">{t("open")}</div>
           <div className="text-2xl font-bold text-red-600">{openCount}</div>
         </div>
         <div className="rounded-lg border p-4">
           <div className="text-sm text-muted-foreground flex items-center gap-1">
-            <Clock size={12} /> Überfällig
+            <Clock size={12} /> {t("overdue")}
           </div>
           <div className="text-2xl font-bold text-orange-600">
             {overdueCount}
@@ -302,7 +331,7 @@ function CapInner() {
         </div>
         <div className="rounded-lg border p-4">
           <div className="text-sm text-muted-foreground flex items-center gap-1">
-            <CheckCircle size={12} /> Geschlossen
+            <CheckCircle size={12} /> {t("closed")}
           </div>
           <div className="text-2xl font-bold text-green-600">
             {items.filter((i) => i.status === "closed").length}
@@ -319,7 +348,7 @@ function CapInner() {
             size="sm"
             onClick={() => setStatusFilter(s)}
           >
-            {s === "" ? "Alle" : STATUS_LABELS[s] || s}
+            {s === "" ? t("all") : label("statuses", s, STATUSES)}
           </Button>
         ))}
       </div>
@@ -332,10 +361,8 @@ function CapInner() {
       ) : items.length === 0 ? (
         <div className="text-center py-12">
           <CheckCircle className="h-12 w-12 mx-auto text-green-400 mb-4" />
-          <h3 className="text-lg font-medium">Keine Nichtkonformitäten</h3>
-          <p className="text-muted-foreground mt-1">
-            Alle Anforderungen werden erfüllt
-          </p>
+          <h3 className="text-lg font-medium">{t("emptyTitle")}</h3>
+          <p className="text-muted-foreground mt-1">{t("emptyHint")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -368,15 +395,15 @@ function CapInner() {
                       <span className="font-medium">{nc.title}</span>
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                      <span>
-                        {SOURCE_LABELS[nc.source_type] || nc.source_type}
-                      </span>
+                      <span>{label("sources", nc.source_type, SOURCES)}</span>
                       {nc.iso_clause && (
                         <span className="font-mono">{nc.iso_clause}</span>
                       )}
                       <span>
-                        {nc.action_count} Maßnahmen ({nc.completed_actions}{" "}
-                        abgeschlossen)
+                        {t("actions", {
+                          count: nc.action_count,
+                          completed: nc.completed_actions,
+                        })}
                       </span>
                       {nc.due_date && (
                         <span
@@ -387,7 +414,7 @@ function CapInner() {
                               : ""
                           }
                         >
-                          Frist: {formatDate(nc.due_date)}
+                          {t("dueLine", { date: formatDate(nc.due_date) })}
                         </span>
                       )}
                     </div>
@@ -397,14 +424,10 @@ function CapInner() {
                   <Badge
                     className={SEVERITY_COLORS[nc.severity] || "bg-gray-100"}
                   >
-                    {nc.severity === "major"
-                      ? "Wesentlich"
-                      : nc.severity === "minor"
-                        ? "Geringfügig"
-                        : "Beobachtung"}
+                    {label("severities", nc.severity, SEVERITIES)}
                   </Badge>
                   <Badge className={STATUS_COLORS[nc.status] || "bg-gray-100"}>
-                    {STATUS_LABELS[nc.status] || nc.status}
+                    {label("statuses", nc.status, STATUSES)}
                   </Badge>
                 </div>
               </div>

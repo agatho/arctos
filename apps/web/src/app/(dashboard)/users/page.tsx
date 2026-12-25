@@ -29,6 +29,9 @@ import {
 import { Label } from "@/components/ui/label";
 
 import type { UserRole, LineOfDefense } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------- Types ----------
 
@@ -108,14 +111,18 @@ function roleBadgeVariant(
 
 // ---------- Page Component ----------
 
-export default function UsersPage() {
+function UsersPageContent() {
   const { formatDateTime } = useDateFormat();
   const t = useTranslations();
+  const apiErrorMessage = useApiErrorMessage();
   const locale = useLocale() === "en" ? "en" : "de";
 
   const [showInvite, setShowInvite] = useState(false);
   const [invEmail, setInvEmail] = useState("");
   const [invRole, setInvRole] = useState<UserRole>("viewer");
+  // OP-439: the invitee has no account yet, so the admin picks the language
+  // of the mail and of the account it creates. Defaults to the admin's own.
+  const [invLocale, setInvLocale] = useState<"de" | "en">(locale);
   const [inviting, setInviting] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState("");
   // null until an invitation is created. false means the API reported that
@@ -143,13 +150,13 @@ export default function UsersPage() {
 
   // ---------- Fetch users + their roles ----------
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Fehlerpfad bleibt wie er
-  // war: ein Toast, und die zuletzt geladene Liste bleibt stehen — dafür
-  // wirft die Abfrage nach dem Toast weiter. `retry: false`, weil die
-  // Voreinstellung des Providers (ein Wiederholungsversuch) den Toast
-  // sonst zweimal zeigte; vorher gab es keinen Wiederholungsversuch.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The error path stays as it was: a toast,
+  // and the last loaded list stays on screen — for that the query rethrows
+  // after the toast. `retry: false`, because the provider's default (one
+  // retry) would otherwise show the toast twice; previously there was no
+  // retry.
   const {
     data: users = NO_USERS,
     isPending: loading,
@@ -217,19 +224,13 @@ export default function UsersPage() {
         body: JSON.stringify(body),
       });
 
-      if (!res.ok) {
-        const err = (await res.json()) as { error?: string };
-        throw new Error(err.error ?? "Unknown error");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       toast.success(t("users.assignSuccess"));
       setAssignDialogOpen(false);
       await fetchUsers();
     } catch (err) {
-      toast.error(
-        t("users.assignError") +
-          (err instanceof Error ? `: ${err.message}` : ""),
-      );
+      toast.error(apiErrorMessage(err, t("users.assignError")));
     } finally {
       setAssigning(false);
     }
@@ -252,19 +253,13 @@ export default function UsersPage() {
         { method: "DELETE" },
       );
 
-      if (!res.ok) {
-        const err = (await res.json()) as { error?: string };
-        throw new Error(err.error ?? "Unknown error");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       toast.success(t("users.revokeSuccess"));
       setRevokeDialogOpen(false);
       await fetchUsers();
     } catch (err) {
-      toast.error(
-        t("users.revokeError") +
-          (err instanceof Error ? `: ${err.message}` : ""),
-      );
+      toast.error(apiErrorMessage(err, t("users.revokeError")));
     } finally {
       setRevoking(false);
     }
@@ -380,12 +375,12 @@ export default function UsersPage() {
       },
     ],
 
-    // [Welle 7a · OP-080] `formatDateTime` gehoert in die Abhaengigkeiten. Die
-    // Spaltendefinitionen formatieren damit Datum bzw. Zahl; ohne den Eintrag
-    // blieb die Tabelle nach einem Sprachwechsel in der alten Schreibweise
-    // stehen (deutsch „23.05.2026" auf der englischen Oberflaeche), denn der
-    // Sprachwaehler haengt Clientkomponenten nicht neu ein — er setzt nur einen
-    // Keks und ruft `router.refresh()`.
+    // [Wave 7a · OP-080] `formatDateTime` belongs in the dependencies. The
+    // column definitions use it to format dates and numbers; without the
+    // entry the table stayed in the old notation after a language switch
+    // (German "23.05.2026" on the English UI), because the language
+    // selector does not remount client components — it only sets a cookie
+    // and calls `router.refresh()`.
     [t, formatDateTime],
   );
 
@@ -420,7 +415,7 @@ export default function UsersPage() {
           }}
         >
           <UserPlus size={16} className="mr-2" />
-          Benutzer einladen
+          {t("users.inviteButton")}
         </Button>
       </div>
 
@@ -429,7 +424,7 @@ export default function UsersPage() {
         <div className="rounded-lg border-2 border-blue-200 bg-blue-50/50 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-blue-900">
-              Neuen Benutzer einladen
+              {t("invitation.title")}
             </h3>
             <Button
               size="sm"
@@ -444,7 +439,7 @@ export default function UsersPage() {
               type="email"
               value={invEmail}
               onChange={(e) => setInvEmail(e.target.value)}
-              placeholder="kollege@firma.de"
+              placeholder={t("invitation.emailPlaceholder")}
               className="flex-1 min-w-[200px] rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
             <select
@@ -458,6 +453,18 @@ export default function UsersPage() {
                 </option>
               ))}
             </select>
+            <select
+              value={invLocale}
+              onChange={(e) =>
+                setInvLocale(e.target.value === "en" ? "en" : "de")
+              }
+              aria-label={t("invitation.language")}
+              title={t("invitation.language")}
+              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="de">{t("invitation.languageDe")}</option>
+              <option value="en">{t("invitation.languageEn")}</option>
+            </select>
             <Button
               disabled={inviting || !invEmail.trim()}
               onClick={async () => {
@@ -469,7 +476,7 @@ export default function UsersPage() {
                     body: JSON.stringify({
                       email: invEmail.trim(),
                       role: invRole,
-                      locale,
+                      locale: invLocale,
                     }),
                   });
                   if (res.ok) {
@@ -488,8 +495,12 @@ export default function UsersPage() {
                       t(mailed ? "invitation.created" : "invitation.notMailed"),
                     );
                   } else {
-                    const json = await res.json();
-                    toast.error(json.error ?? t("invitation.failed"));
+                    toast.error(
+                      apiErrorMessage(
+                        await apiErrorFromResponse(res),
+                        t("invitation.failed"),
+                      ),
+                    );
                   }
                 } finally {
                   setInviting(false);
@@ -545,7 +556,7 @@ export default function UsersPage() {
                 setInvEmail("");
               }}
             >
-              Weitere einladen
+              {t("users.inviteAnother")}
             </Button>
           </div>
         </div>
@@ -579,9 +590,9 @@ export default function UsersPage() {
                 onValueChange={(val) => {
                   const role = val as UserRole;
                   setSelectedRole(role);
-                  // [OP-245 · Gestalt E] Die LoD-Vorbelegung folgt der
-                  // Rollenwahl — sie gehört in den Handler, der die Rolle
-                  // ändert, nicht in einen nachlaufenden Effekt.
+                  // [OP-245 · Shape E] The LoD pre-selection follows the
+                  // role choice — it belongs in the handler that changes the
+                  // role, not in a trailing effect.
                   setSelectedLod(suggestLod(role) ?? "none");
                 }}
               >
@@ -682,5 +693,14 @@ export default function UsersPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function UsersPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <UsersPageContent />
+    </>
   );
 }

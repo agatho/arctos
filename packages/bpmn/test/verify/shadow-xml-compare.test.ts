@@ -1,28 +1,28 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-163] Der XML-Vergleich des Shadow-Compare — und
- * der Nachweis, dass die Klasse `both-lossy` überhaupt auftreten KANN.
+ * [ARCTOS-FULL-2026-08-31 · OP-163] The XML comparison of the shadow compare —
+ * and the proof that the class `both-lossy` CAN occur at all.
  *
- * Der Befund. `shadowCompare` vergleicht die exportierten Dokumente nur, wenn
- * `compareXml === true` gesetzt ist. Kein Aufrufer hat das getan. Da
- * `lossySignatures()` ausschliesslich `xml/…`-Signaturen erzeugt und `classify`
- * das Urteil `both-lossy` allein über diese Menge vergibt, konnte das Urteil
- * nicht vergeben werden: die Null im Bericht bedeutete nicht „bpmn-moddle
- * verliert nichts", sondern „auf dieser Ebene wird nicht gemessen".
+ * The finding. `shadowCompare` compares the exported documents only when
+ * `compareXml === true` is set. No caller did that. Since `lossySignatures()`
+ * produces exclusively `xml/…` signatures and `classify` assigns the verdict
+ * `both-lossy` solely via that set, the verdict could not be assigned: the
+ * zero in the report did not mean "bpmn-moddle loses nothing" but "nothing is
+ * measured at this level".
  *
- * Diese Datei hält beide Hälften der Reparatur fest:
+ * This file pins down both halves of the repair:
  *
- *   1. der XML-Vergleich ist standardmässig AN und filtert die Zeichenebene
- *      (DI/DC), die `compareSnapshots` mit Toleranzen ohnehin vergleicht;
- *   2. `lossySignatures()` zählt nur, was wirklich fehlt — nicht, was der
- *      LCS-Diff durch eine Sortierverschiebung zweimal meldet;
- *   3. eine Divergenz, deren Signatur in der Verlustmenge steht, wird
- *      tatsächlich als `both-lossy` klassifiziert. Ende zu Ende, durch
- *      `shadowCompare`, nicht durch einen Aufruf der internen Funktion.
+ *   1. the XML comparison is ON by default and filters out the drawing level
+ *      (DI/DC), which `compareSnapshots` compares with tolerances anyway;
+ *   2. `lossySignatures()` counts only what is really missing — not what the
+ *      LCS diff reports twice because of a sort shift;
+ *   3. a divergence whose signature is in the loss set really is classified
+ *      as `both-lossy`. End to end, through `shadowCompare`, not through a
+ *      call of the internal function.
  *
- * Die Treiber sind Attrappen. Das ist hier kein Ersatz, sondern das
- * Instrument: um zu zeigen, dass eine bestimmte Divergenzklasse den Weg durch
- * die Klassifikation findet, muss man diese Divergenz herstellen können — und
- * mit zwei echten Engines liesse sie sich nur beobachten, nicht erzeugen.
+ * The drivers are stubs. Here that is not a substitute but the instrument: to
+ * show that a particular divergence class finds its way through the
+ * classification, one has to be able to produce that divergence — and with
+ * two real engines it could only be observed, not produced.
  */
 
 import { describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ import {
 } from "../../src/verify/shadow";
 import { editableBases } from "./bases";
 
-/** Ein Treiber, der genau das Dokument zurückgibt, das man ihm mitgibt. */
+/** A driver that returns exactly the document it is given. */
 class FixedDriver implements ModelingDriver {
   constructor(
     readonly name: string,
@@ -59,13 +59,13 @@ class FixedDriver implements ModelingDriver {
 }
 
 /**
- * Kleinstmögliches Dokument mit einem Attribut, das bpmn-moddle beim reinen
- * Lesen und Schreiben verliert. `isCollection="false"` ist der Vorgabewert der
- * Eigenschaft; moddle schreibt Vorgabewerte nicht zurück. Gemessen am
- * 2026-09-03 über das Korpus: dieselbe Ursache liegt hinter allen 13
- * Signaturen der Verlustmenge (`cancelActivity`, `instantiate`,
- * `eventGatewayType`, `isSequential`, `expressionLanguage`, `typeLanguage` —
- * plus Kommentare und Processing Instructions).
+ * Smallest possible document with an attribute that bpmn-moddle loses on
+ * plain reading and writing. `isCollection="false"` is the property's default
+ * value; moddle does not write default values back. Measured on 2026-09-03
+ * over the corpus: the same cause lies behind all 13 signatures of the loss
+ * set (`cancelActivity`, `instantiate`, `eventGatewayType`, `isSequential`,
+ * `expressionLanguage`, `typeLanguage` — plus comments and processing
+ * instructions).
  */
 const BASE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -85,34 +85,36 @@ const BASE_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-/** Dasselbe Dokument, aber ohne das Attribut, das moddle ohnehin verliert. */
+/** The same document, but without the attribute that moddle loses anyway. */
 const WITHOUT_IS_COLLECTION = BASE_XML.replace(' isCollection="false"', "");
 
-/** Dasselbe Dokument mit einer reinen Geometrie-Abweichung (2 px). */
+/** The same document with a pure geometry deviation (2 px). */
 const SHIFTED_BOUNDS = BASE_XML.replace('x="100" y="100"', 'x="102" y="100"');
 
-describe("OP-163 · Verlustmenge zählt nur, was wirklich fehlt", () => {
-  it("meldet für das Prüfdokument genau die eine verlorene Eigenschaft", async () => {
+describe("OP-163 · the loss set counts only what is really missing", () => {
+  it("reports exactly the one lost property for the test document", async () => {
     const lossy = [...(await lossySignatures(BASE_XML))];
     expect(lossy).toEqual([
       "xml/{http://www.omg.org/spec/BPMN/20100524/MODEL}dataObject/isCollection",
     ]);
   });
 
-  // Die Messung, an der die alte Fassung scheiterte. `diffCanonical` sortiert
-  // Geschwister; faellt EIN Attribut weg, aendert sich der Sortierschluessel
-  // seines Elements und der ganze Block wandert — der Diff meldet ihn als
-  // „entfernt" plus „hinzugefuegt". Auf `synth-boundary-events` wurden aus
-  // einem verlorenen Attribut so 23 Diff-Zeilen und 12 Signaturen, darunter
-  // `outgoing/<outgoing>`. Da eine Signatur bewusst inhaltsfrei ist, passte
-  // sie danach auf JEDE outgoing-Differenz irgendeines anderen Dokuments und
-  // haette dort „bpmn-moddle verliert das ohnehin" behauptet, wo bpmn-moddle
-  // nichts verliert.
-  it("zählt eine verschobene Zeile nicht als Verlust (synth-boundary-events)", async () => {
+  // The measurement on which the old version failed. `diffCanonical` sorts
+  // siblings; if ONE attribute disappears, the sort key of its element
+  // changes and the whole block moves — the diff reports it as "removed"
+  // plus "added". On `synth-boundary-events` one lost attribute thus turned
+  // into 23 diff lines and 12 signatures, among them `outgoing/<outgoing>`.
+  // Since a signature is deliberately content-free, it then matched EVERY
+  // outgoing difference of any other document and would have claimed there
+  // "bpmn-moddle loses that anyway" where bpmn-moddle loses nothing.
+  it("does not count a moved line as a loss (synth-boundary-events)", async () => {
     const base = editableBases().find(
       (e) => e.name === "synth-boundary-events",
     );
-    expect(base, "Korpusdokument synth-boundary-events fehlt").toBeDefined();
+    expect(
+      base,
+      "corpus document synth-boundary-events is missing",
+    ).toBeDefined();
     const lossy = [...(await lossySignatures(base!.xml))];
     expect(lossy).toEqual([
       "xml/{http://www.omg.org/spec/BPMN/20100524/MODEL}boundaryEvent/cancelActivity",
@@ -120,8 +122,8 @@ describe("OP-163 · Verlustmenge zählt nur, was wirklich fehlt", () => {
   });
 });
 
-describe("OP-163 · der XML-Vergleich ist an und filtert die Zeichenebene", () => {
-  it("erkennt die DI/DC-Namensräume als Zeichenebene", () => {
+describe("OP-163 · the XML comparison is on and filters the drawing layer", () => {
+  it("recognises the DI/DC namespaces as the drawing layer", () => {
     expect(
       isDiagramInterchange(
         "{http://www.omg.org/spec/DD/20100524/DC}Bounds",
@@ -136,9 +138,10 @@ describe("OP-163 · der XML-Vergleich ist an und filtert die Zeichenebene", () =
     ).toBe(false);
   });
 
-  it("meldet eine reine Geometriedifferenz NICHT als XML-Divergenz", async () => {
-    // Sie gehört `compareSnapshots` — dort mit Toleranz. Zweimal gemeldet,
-    // einmal davon ohne Toleranz, wäre schlechter als einmal gemeldet.
+  it("does NOT report a pure geometry difference as an XML divergence", async () => {
+    // It belongs to `compareSnapshots` — with tolerance there. Reported
+    // twice, once of them without tolerance, would be worse than reported
+    // once.
     const result = await shadowCompare({
       baseXml: BASE_XML,
       ops: [],
@@ -148,10 +151,10 @@ describe("OP-163 · der XML-Vergleich ist an und filtert die Zeichenebene", () =
     expect(result.divergences.filter((d) => d.kind === "xml")).toEqual([]);
   });
 
-  it("meldet eine semantische Differenz OHNE gesetzten Schalter", async () => {
-    // Der Kern von OP-163: der Vergleich muss laufen, ohne dass ein Aufrufer
-    // daran denkt. Vorher war `compareXml === true` verlangt, und kein
-    // Aufrufer setzte es.
+  it("reports a semantic difference WITHOUT the switch set", async () => {
+    // The core of OP-163: the comparison must run without a caller having to
+    // think of it. Before, `compareXml === true` was required, and no caller
+    // set it.
     const result = await shadowCompare({
       baseXml: BASE_XML,
       ops: [],
@@ -160,13 +163,13 @@ describe("OP-163 · der XML-Vergleich ist an und filtert die Zeichenebene", () =
     });
     expect(
       result.divergences.some((d) => d.kind === "xml"),
-      "ohne XML-Vergleich bleibt die semantische Ebene ungeprüft",
+      "without the XML comparison the semantic layer stays unchecked",
     ).toBe(true);
   });
 });
 
-describe("OP-163 · both-lossy kann auftreten", () => {
-  it("vergibt das Urteil für eine Divergenz aus der Verlustmenge", async () => {
+describe("OP-163 · both-lossy can occur", () => {
+  it("assigns the verdict for a divergence from the loss set", async () => {
     const result = await shadowCompare({
       baseXml: BASE_XML,
       ops: [],
@@ -179,7 +182,7 @@ describe("OP-163 · both-lossy kann auftreten", () => {
     );
     expect(
       bothLossy.length,
-      "die Klasse both-lossy muss erreichbar sein — genau das war OP-163",
+      "the class both-lossy must be reachable — that is exactly what OP-163 was",
     ).toBeGreaterThan(0);
     expect(bothLossy.map((d) => d.signature)).toContain(
       "xml/{http://www.omg.org/spec/BPMN/20100524/MODEL}dataObject/isCollection",
@@ -187,10 +190,11 @@ describe("OP-163 · both-lossy kann auftreten", () => {
     expect(summarize(result.divergences)["both-lossy"]).toBe(bothLossy.length);
   });
 
-  // Die Gegenprobe, und zugleich die Reproduktion des Befunds: mit
-  // abgeschaltetem XML-Vergleich — dem Zustand vor dieser Welle — bleibt die
-  // Klasse leer, obwohl dieselben zwei Dokumente denselben Unterschied tragen.
-  it("bleibt bei abgeschaltetem XML-Vergleich leer — der Zustand vor OP-163", async () => {
+  // The counter-check, and at the same time the reproduction of the finding:
+  // with the XML comparison switched off — the state before this wave — the
+  // class stays empty, although the same two documents carry the same
+  // difference.
+  it("stays empty with the XML comparison switched off — the state before OP-163", async () => {
     const result = await shadowCompare({
       baseXml: BASE_XML,
       ops: [],

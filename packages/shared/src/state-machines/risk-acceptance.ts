@@ -1,21 +1,21 @@
-// Risk-Acceptance State Machine + Governance-Regeln (ISO 27005 Clause 10)
+// Risk acceptance state machine + governance rules (ISO 27005 clause 10)
 //
-// Eine Akzeptanz-Entscheidung ist ein append-only Governance-Artefakt:
+// An acceptance decision is an append-only governance artefact:
 //
-//   active ──→ expired   (valid_until abgelaufen — Worker-Cron
+//   active ──→ expired   (valid_until elapsed — worker cron
 //        │                `risk-acceptance-expiry`)
-//        └──→ revoked    (manueller Widerruf mit Pflicht-Begruendung,
+//        └──→ revoked    (manual revocation with mandatory justification,
 //                         PATCH /risks/:id/acceptance/:acceptanceId/revoke)
 //
-// `expired` und `revoked` sind terminal — eine erneute Akzeptanz erzeugt
-// IMMER eine neue Row (POST /risks/:id/acceptance), damit der Audit-Trail
-// jede einzelne Management-Entscheidung als eigenen Datensatz fuehrt.
+// `expired` and `revoked` are terminal — a renewed acceptance ALWAYS creates
+// a new row (POST /risks/:id/acceptance), so that the audit trail records
+// every single management decision as its own record.
 //
-// Zusaetzlich hier als Single Source of Truth (Route + Tests):
-//   - Vier-Augen-Prinzip: der Risk-Owner darf sein eigenes Risiko nicht
-//     formal akzeptieren (422 in der Route).
-//   - Authority-Matrix-Aufloesung: welche Rolle darf welches Score-Band
-//     akzeptieren (Tabelle risk_acceptance_authority).
+// Additionally here as the single source of truth (route + tests):
+//   - Four-eyes principle: the risk owner may not formally accept their own
+//     risk (422 in the route).
+//   - Authority matrix resolution: which role may accept which score band
+//     (table risk_acceptance_authority).
 
 export const RISK_ACCEPTANCE_STATUSES = [
   "active",
@@ -69,11 +69,11 @@ export function validateRiskAcceptanceTransition(input: {
   return { ok: true };
 }
 
-// ─── Vier-Augen-Prinzip ──────────────────────────────────────────────
+// ─── Four-eyes principle ─────────────────────────────────────────────
 //
-// Der Owner eines Risikos (1st Line) darf die formale Akzeptanz nicht
-// selbst aussprechen — Akzeptanz ist eine unabhaengige 2nd-Line-/
-// Management-Entscheidung. Route antwortet mit 422.
+// The owner of a risk (1st line) may not pronounce the formal acceptance
+// themselves — acceptance is an independent 2nd-line/management decision.
+// The route responds with 422.
 
 export function validateAcceptanceFourEyes(input: {
   riskOwnerId: string | null | undefined;
@@ -89,13 +89,13 @@ export function validateAcceptanceFourEyes(input: {
   return { ok: true };
 }
 
-// ─── Authority-Matrix-Aufloesung ─────────────────────────────────────
+// ─── Authority matrix resolution ─────────────────────────────────────
 //
-// Regel: erste aktive Band-Row (ASC nach maxScore) mit
-// minScore <= score <= maxScore bestimmt die erforderliche Rolle.
-// Faellt der Score in kein Band (z. B. katastrophal ueber dem hoechsten
-// Band), gilt der admin-Fallback. `admin` darf immer akzeptieren
-// (universeller Escape-Hatch, von der Route zusaetzlich erzwungen).
+// Rule: the first active band row (ASC by maxScore) with
+// minScore <= score <= maxScore determines the required role.
+// If the score falls into no band (e.g. catastrophic, above the highest
+// band), the admin fallback applies. `admin` may always accept (universal
+// escape hatch, additionally enforced by the route).
 
 export interface AcceptanceAuthorityBand {
   minScore: number;
@@ -132,7 +132,7 @@ export function canAcceptWithRoles(
   return roles.includes(requiredRole) || roles.includes("admin");
 }
 
-// Score → Level-Snapshot (identische Bänder wie die Risk-Heatmap).
+// Score → level snapshot (identical bands to the risk heatmap).
 export function riskLevelFromScore(score: number | null | undefined): string {
   if (score === null || score === undefined) return "unknown";
   if (score <= 3) return "low";

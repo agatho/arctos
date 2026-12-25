@@ -1,7 +1,7 @@
 // POST /api/v1/ai-act/systems/[id]/substantial-change-check
 //
-// Sprint 5.3: Art. 43 (4) Substantial-Change-Detection.
-// Bei substantial change => Re-Assessment + ggf. neuer Conformity-Assessment noetig.
+// Sprint 5.3: Art. 43 (4) substantial change detection.
+// On a substantial change => re-assessment + possibly a new conformity assessment required.
 
 import { db, aiSystem } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -73,9 +73,12 @@ export const POST = withErrorHandler(async function POST(
       requiresReassessment: result.requiresReassessment,
       requiresConformityReassessment,
       reason: result.reason,
+      // [OP-546] `reason` as a code with its figures.
+      reasonCode: result.reasonCode,
+      reasonParams: result.reasonParams,
       warnings: requiresConformityReassessment
         ? [
-            "Substantial change an High-Risk-System: neues Conformity-Assessment nach Art. 43 (4) erforderlich.",
+            "Substantial change to a high-risk system: a new conformity assessment under Art. 43(4) is required.",
           ]
         : [],
     },

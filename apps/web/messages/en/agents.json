@@ -43,7 +43,11 @@
       "warning": "Warning",
       "critical": "Critical"
     },
-    "dismissReason": "Dismiss Reason"
+    "dismissReason": "Dismiss Reason",
+    "loadFailed": "The recommendations could not be loaded.",
+    "emptyTitle": "No pending recommendations",
+    "emptyDescription": "When a GRC agent finds something worth acting on, its recommendation appears here for you to accept or dismiss.",
+    "updateFailed": "The recommendation could not be updated."
   },
   "log": {
     "title": "Execution Log",
@@ -52,6 +56,8 @@
     "duration": "Duration",
     "tokensUsed": "AI Tokens Used",
     "observedData": "Observed Data",
-    "evaluation": "Evaluation"
-  }
+    "evaluation": "Evaluation",
+    "runCount": "{count, plural, one {# run} other {# runs}}"
+  },
+  "runFailed": "The run failed."
 }

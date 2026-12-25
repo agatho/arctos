@@ -1,12 +1,15 @@
 import { db, riskPrediction } from "@grc/db";
 import { radarQuerySchema } from "@grc/shared";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, inArray } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+
+/** Risk levels, lowest first. */
+const RISK_LEVELS = ["low", "medium", "high", "critical"] as const;
 
 // GET /api/v1/predictive-risk/radar — Predictive Risk Radar data
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -26,7 +29,22 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     );
   }
 
-  const { horizonDays } = query.data;
+  // [OP-176] `entityTypes` and `minRiskLevel` were validated and dropped.
+  const { horizonDays, entityTypes, minRiskLevel } = query.data;
+  const conditions = [
+    eq(riskPrediction.orgId, ctx.orgId),
+    eq(riskPrediction.isActive, true),
+    sql`${riskPrediction.predictionHorizonDays} <= ${horizonDays}`,
+  ];
+  if (entityTypes)
+    conditions.push(inArray(riskPrediction.entityType, entityTypes));
+  if (minRiskLevel)
+    conditions.push(
+      inArray(
+        riskPrediction.riskLevel,
+        RISK_LEVELS.slice(RISK_LEVELS.indexOf(minRiskLevel)),
+      ),
+    );
 
   const radarData = await db
     .select({
@@ -40,13 +58,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       earlyWarning: riskPrediction.earlyWarning,
     })
     .from(riskPrediction)
-    .where(
-      and(
-        eq(riskPrediction.orgId, ctx.orgId),
-        eq(riskPrediction.isActive, true),
-        sql`${riskPrediction.predictionHorizonDays} <= ${horizonDays}`,
-      ),
-    )
+    .where(and(...conditions))
     .orderBy(sql`${riskPrediction.riskLevel} desc`)
     .limit(100);
 

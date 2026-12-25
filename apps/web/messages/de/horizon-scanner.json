@@ -27,5 +27,45 @@
     "cert": "CERT",
     "national_gazette": "Bundesanzeiger",
     "custom": "Benutzerdefiniert"
-  }
+  },
+  "eventTypes": {
+    "compliance_deadline": "Compliance-Frist",
+    "enforcement_date": "Inkrafttreten",
+    "consultation_end": "Ende der Konsultation",
+    "reporting_deadline": "Meldefrist",
+    "transition_period": "Übergangsfrist"
+  },
+  "priorities": {
+    "critical": "Kritisch",
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig"
+  },
+  "calendarView": {
+    "addEvent": "Ereignis hinzufügen",
+    "empty": "Keine anstehenden regulatorischen Fristen"
+  },
+  "itemTypes": {
+    "regulation": "Verordnung",
+    "directive": "Richtlinie",
+    "guideline": "Leitlinie",
+    "consultation": "Konsultation",
+    "enforcement": "Durchsetzungsmaßnahme",
+    "standard": "Norm",
+    "alert": "Warnmeldung"
+  },
+  "parserTypes": {
+    "rss": "RSS-Feed",
+    "html_scraper": "Webseiten-Auswertung",
+    "api": "API",
+    "email": "E-Mail",
+    "manual": "Manuell"
+  },
+  "fetchEvery": "alle {hours} Std.",
+  "sourceActive": "Aktiv",
+  "sourceInactive": "Inaktiv",
+  "itemsFetched": "{count, plural, one {# Eintrag} other {# Einträge}}",
+  "noItems": "Keine regulatorischen Einträge gefunden",
+  "addSource": "Quelle hinzufügen",
+  "noSources": "Keine regulatorischen Quellen konfiguriert"
 }

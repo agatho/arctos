@@ -12,7 +12,18 @@
     "steps": "Schritte:",
     "createdAt": "Erstellt: {value}",
     "empty": "Keine Workflows vorhanden",
-    "emptyHint": "Erstellen Sie Ihren ersten Freigabe-Workflow, um Genehmigungsprozesse zu automatisieren."
+    "emptyHint": "Erstellen Sie Ihren ersten Freigabe-Workflow, um Genehmigungsprozesse zu automatisieren.",
+    "confirmDelete": "Workflow „{name}“ löschen?",
+    "namedApprovers": "{count, plural, one {# benannte Person} other {# benannte Personen}}",
+    "edit": "Workflow bearbeiten",
+    "formHint": "Jeder Schritt wird von den benannten Personen oder von allen mit der Rolle des Schritts entschieden. Sequenzielle Workflows laufen Schritt für Schritt, parallele fragen alle Schritte zugleich an.",
+    "typeLabel": "Workflow-Typ",
+    "stepsLabel": "Schritte",
+    "stepName": "Schritt {number}",
+    "stepRole": "Entscheidungsberechtigte Rolle",
+    "removeStep": "Schritt entfernen",
+    "stepApprovers": "Benannte Personen",
+    "addStep": "Schritt hinzufügen"
   },
   "approvalRequests": {
     "description": "Freigabeanfragen einsehen und bearbeiten",
@@ -22,7 +33,8 @@
     "status": {
       "pending": "Ausstehend",
       "approved": "Genehmigt",
-      "rejected": "Abgelehnt"
+      "rejected": "Abgelehnt",
+      "cancelled": "Zurückgezogen"
     },
     "column": {
       "title": "Titel",
@@ -34,7 +46,15 @@
     },
     "empty": "Keine Anfragen vorhanden",
     "emptyFiltered": "Keine Anfragen mit dem ausgewählten Status gefunden. Versuchen Sie einen anderen Filter.",
-    "emptyHint": "Es liegen derzeit keine Freigabeanfragen vor."
+    "emptyHint": "Es liegen derzeit keine Freigabeanfragen vor.",
+    "create": "Freigabe anfordern",
+    "createHint": "Ein Objekt durch einen aktiven Freigabe-Workflow schicken. Die Berechtigten des ersten Schritts werden benachrichtigt.",
+    "workflow": "Workflow",
+    "confirmCancel": "Anfrage „{title}“ zurückziehen?",
+    "progress": "{done} von {total} Schritten freigegeben",
+    "approve": "Freigeben",
+    "reject": "Ablehnen",
+    "cancelRequest": "Anfrage zurückziehen"
   },
   "reminders": {
     "title": "Erinnerungsregeln",
@@ -55,8 +75,28 @@
     "channel": {
       "in_app": "In-App",
       "email": "E-Mail",
-      "slack": "Slack"
-    }
+      "slack": "Slack",
+      "teams": "Microsoft Teams"
+    },
+    "createHint": "Die Regel wird einmal täglich geprüft. In-App- und E-Mail-Erinnerungen gehen an die verantwortliche Person des jeweiligen Objekts, Slack- und Teams-Erinnerungen an die Integrationen, die Erinnerungsregeln abonniert haben.",
+    "conditionType": {
+      "days_before_due": "Tage vor einem Datum",
+      "days_overdue": "Tage nach einem Datum",
+      "no_activity": "Tage ohne Änderung"
+    },
+    "condition": {
+      "days_before_due": "{days, plural, one {# Tag} other {# Tage}} vor {field}",
+      "days_overdue": "{days, plural, one {# Tag} other {# Tage}} nach {field}",
+      "no_activity": "Seit {days, plural, one {# Tag} other {# Tagen}} unverändert"
+    },
+    "days": "Tage",
+    "dateField": "Datumsfeld",
+    "noOwnerHint": "Objekte dieses Typs haben keine verantwortliche Person; bitte Slack oder Microsoft Teams wählen.",
+    "template": "Nachricht (optional)",
+    "templateHint": "Platzhalter: '{ruleName}', '{entityName}', '{date}', '{days}'.",
+    "lastRun": "Zuletzt ausgeführt {value}",
+    "neverRun": "Noch nicht ausgeführt",
+    "confirmDelete": "Regel „{name}“ löschen?"
   },
   "reviewCycles": {
     "title": "Review-Zyklen",
@@ -78,9 +118,18 @@
       "in_review": "In Prüfung",
       "approved": "Genehmigt",
       "rejected": "Abgelehnt",
-      "escalated": "Eskaliert"
+      "escalated": "Eskaliert",
+      "cancelled": "Abgebrochen"
     },
-    "days": "{count, plural, one {# Tag} other {# Tage}}"
+    "days": "{count, plural, one {# Tag} other {# Tage}}",
+    "createHint": "Die Prüfenden entscheiden nacheinander in der angekreuzten Reihenfolge. Entscheidet jemand nicht innerhalb der Eskalationsfrist, wird der Zyklus eskaliert.",
+    "reviewersInOrder": "Prüfende (in Reihenfolge)",
+    "escalationTo": "Eskalation an",
+    "currentReviewer": "Aktuell: {name}",
+    "start": "Zyklus starten",
+    "cancel": "Zyklus abbrechen",
+    "confirmCancel": "Review-Zyklus „{name}“ abbrechen?",
+    "confirmDelete": "Review-Zyklus „{name}“ löschen?"
   },
   "messaging": {
     "title": "Messaging-Integrationen",
@@ -97,7 +146,22 @@
     "eventTypes": "Ereignistypen",
     "noEvents": "Keine Ereignisse konfiguriert",
     "lastSent": "Letzter Versand",
-    "errorCount": "Fehleranzahl"
+    "errorCount": "Fehleranzahl",
+    "edit": "Integration bearbeiten",
+    "formHint": "Nachrichten werden an die Webhook-URL gesendet. Die URL wird verschlüsselt gespeichert und nie wieder vollständig angezeigt.",
+    "providerLabel": "Anbieter",
+    "webhookUrl": "Webhook-URL",
+    "webhookUrlHint": "Slack: https://hooks.slack.com/… · Microsoft Teams: die URL des eingehenden Webhooks bzw. Workflows.",
+    "webhookUrlKeep": "Leer lassen, um die gespeicherte URL zu behalten.",
+    "test": "Testnachricht senden",
+    "testOk": "Testnachricht zugestellt (HTTP {status}, {ms} ms).",
+    "testFailed": "Testnachricht fehlgeschlagen: {reason}",
+    "confirmDelete": "Integration „{name}“ löschen?",
+    "event": {
+      "reminder_triggered": "Erinnerungsregeln",
+      "review_cycle_escalated": "Eskalationen von Review-Zyklen",
+      "data_quality_violations": "Neue Datenqualitätsverstöße"
+    }
   },
   "dataLinks": {
     "title": "Live-Datenverknüpfungen",
@@ -128,7 +192,18 @@
       "active": "Aktiv",
       "inactive": "Inaktiv",
       "error": "Fehler"
-    }
+    },
+    "createHint": "Ein Feld eines Objekts mit einem Feld eines anderen verknüpfen. Bei Spiegelungen wird geprüft, ob beide Werte übereinstimmen.",
+    "check": "Verknüpfung prüfen",
+    "checkResult": {
+      "source_missing": "Der Quelldatensatz existiert nicht mehr",
+      "target_missing": "Der Zieldatensatz existiert nicht mehr",
+      "mirror_differs": "Quelle und Ziel haben unterschiedliche Werte",
+      "source_field_not_addressable": "Das Quellfeld kann nicht verknüpft werden",
+      "target_field_not_addressable": "Das Zielfeld kann nicht verknüpft werden"
+    },
+    "checkAll": "Alle Verknüpfungen prüfen",
+    "confirmDelete": "Diese Datenverknüpfung löschen?"
   },
   "dataQuality": {
     "title": "Datenqualitätsregeln",
@@ -138,7 +213,7 @@
       "activeRules": "Aktive Regeln",
       "lastCheck": "Letzte Prüfung",
       "errorRate": "Fehlerquote",
-      "openViolations": "Verstösse offen"
+      "openViolations": "Verstöße offen"
     },
     "tableTitle": "Validierungsregeln ({count})",
     "empty": "Keine Regeln konfiguriert",
@@ -147,7 +222,7 @@
       "field": "Feld",
       "ruleType": "Regeltyp",
       "severity": "Schweregrad",
-      "violations": "Verstösse"
+      "violations": "Verstöße"
     },
     "ruleType": {
       "range": "Wertebereich",
@@ -160,7 +235,18 @@
       "medium": "Mittel",
       "high": "Hoch",
       "critical": "Kritisch"
-    }
+    },
+    "createHint": "Eine Plausibilitätsprüfung über ein Feld eines Objekttyps festlegen. Eine aktive Regel wird sofort und danach jede Nacht ausgewertet.",
+    "run": "Regel jetzt ausführen",
+    "runAll": "Alle aktiven Regeln ausführen",
+    "lastRun": "Zuletzt ausgeführt {value} · {checked} Datensätze geprüft",
+    "neverRun": "Noch nicht ausgeführt",
+    "runFailed": "Konnte nicht ausgewertet werden: {reason}",
+    "confirmDelete": "Regel „{name}“ löschen?",
+    "min": "Minimum",
+    "max": "Maximum",
+    "pattern": "Muster (regulärer Ausdruck)",
+    "patternHint": "Werte, die nicht zum Muster passen, zählen als Verstoß; leere Werte prüft eine Pflichtfeld-Regel."
   },
   "contentRequests": {
     "title": "Inhaltliche Anfragen",
@@ -171,7 +257,8 @@
       "open": "Offen",
       "overdue": "Überfällig",
       "answered": "Beantwortet",
-      "cancelled": "Abgebrochen"
+      "cancelled": "Abgebrochen",
+      "declined": "Abgelehnt"
     },
     "daysShort": "{value} Tg.",
     "avgResponseTime": "Durchschnittl. Antwortzeit",
@@ -182,7 +269,22 @@
       "requestedBy": "Angefordert von",
       "recipient": "Empfänger",
       "priority": "Priorität"
-    }
+    },
+    "createHint": "Eine Person um die benötigten Angaben bitten – mit Frist und den auszufüllenden Feldern. Die Person wird benachrichtigt.",
+    "aboutRecord": "Die Anfrage betrifft ein Objekt",
+    "fields": "Auszufüllende Felder",
+    "fieldLabel": "Feld {number}",
+    "fieldRequired": "Pflicht",
+    "removeField": "Feld entfernen",
+    "addField": "Feld hinzufügen",
+    "respond": "Beantworten",
+    "submitResponse": "Antwort senden",
+    "decline": "Ablehnen",
+    "declineReason": "Begründung",
+    "remind": "Erinnerung senden",
+    "reminderCount": "{count, plural, =0 {Noch keine Erinnerung gesendet} one {# Erinnerung gesendet} other {# Erinnerungen gesendet}}",
+    "cancelRequest": "Anfrage abbrechen",
+    "confirmCancel": "Anfrage „{title}“ abbrechen?"
   },
   "syncLog": {
     "title": "Synchronisations-Protokoll",
@@ -343,5 +445,268 @@
     },
     "noGaps": "Keine Lücken — gut gemacht.",
     "noEntries": "Keine Einträge."
+  },
+  "organizationNewPage": {
+    "title": "Neue Organisation anlegen",
+    "stepOf": "Schritt {current} von {total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "create": "Organisation erstellen",
+    "backToList": "Zurück zur Organisationsliste",
+    "select": "Auswählen...",
+    "other": "Andere",
+    "steps": {
+      "basic": "Stammdaten",
+      "address": "Adresse & Kontakt",
+      "identifiers": "Identifikatoren",
+      "classification": "Klassifikation",
+      "compliance": "Compliance",
+      "contacts": "Ansprechpartner"
+    },
+    "errors": {
+      "createFailed": "Fehler beim Erstellen"
+    },
+    "tagPicker": {
+      "customEntry": "Eigener Eintrag...",
+      "removeTag": "{tag} entfernen"
+    },
+    "basic": {
+      "heading": "Grundlegende Informationen",
+      "name": "Name der Organisation",
+      "namePlaceholder": "z.B. Meridian Holdings GmbH",
+      "shortName": "Kurzname",
+      "shortNamePlaceholder": "z.B. Meridian",
+      "type": "Organisationstyp",
+      "parent": "Übergeordnete Organisation",
+      "parentHint": "Optional — stellt die Konzernhierarchie her und aktiviert Vererbung/Aggregation.",
+      "parentNone": "Keine weiteren Organisationen vorhanden",
+      "parentStandalone": "— Keine (eigenständig) —",
+      "legalForm": "Rechtsform",
+      "foundingDate": "Gründungsdatum",
+      "fiscalYearEnd": "Geschäftsjahresende",
+      "fiscalYearEndHint": "Format: MM-TT (z.B. 12-31 für Kalenderjahr)"
+    },
+    "orgTypes": {
+      "holding": "Holding",
+      "subsidiary": "Tochtergesellschaft",
+      "branch": "Niederlassung",
+      "division": "Bereich",
+      "department": "Abteilung",
+      "joint_venture": "Joint Venture"
+    },
+    "address": {
+      "heading": "Adresse & Kontakt",
+      "street": "Straße & Hausnummer",
+      "streetPlaceholder": "Musterstraße 1",
+      "zip": "Postleitzahl",
+      "city": "Stadt",
+      "cityPlaceholder": "Berlin",
+      "state": "Bundesland / Region",
+      "statePlaceholder": "Berlin",
+      "country": "Land",
+      "phone": "Telefon",
+      "phonePlaceholder": "z. B. +49 30 12345678",
+      "email": "E-Mail (zentral)",
+      "emailPlaceholder": "info@firma.de",
+      "website": "Website",
+      "websitePlaceholder": "https://firma.de"
+    },
+    "identifiers": {
+      "heading": "Identifikatoren",
+      "description": "Eindeutige Kennungen der Organisation für Behörden und Geschäftspartner.",
+      "taxId": "USt-IdNr / Steuer-ID",
+      "taxIdHint": "z.B. DE123456789",
+      "registrationNumber": "Handelsregisternummer",
+      "registrationNumberHint": "z.B. HRB 12345",
+      "lei": "LEI (Rechtsträgerkennung)",
+      "leiHint": "20-stellig, für Finanzgeschäfte",
+      "duns": "D-U-N-S Nummer",
+      "dunsHint": "9-stellig, Dun & Bradstreet"
+    },
+    "classification": {
+      "heading": "Klassifikation",
+      "industry": "Branche",
+      "naceCode": "NACE-Code",
+      "naceCodeHint": "EU-Branchenklassifikation, z.B. 62.01",
+      "employeeCount": "Mitarbeiteranzahl",
+      "revenue": "Jahresumsatz (EUR)",
+      "totalAssets": "Bilanzsumme (EUR)",
+      "totalAssetsHint": "Relevant für CSRD-Schwellenwerte",
+      "isListed": "Börsennotiertes Unternehmen",
+      "stockExchange": "Börse",
+      "stockExchangePlaceholder": "z. B. Frankfurt (XETRA)",
+      "tickerSymbol": "Ticker-Symbol"
+    },
+    "industries": {
+      "automotive": "Automotive",
+      "bankingFinance": "Banking & Finance",
+      "chemicals": "Chemie",
+      "energyUtilities": "Energie & Versorgung",
+      "healthcare": "Gesundheitswesen",
+      "retailConsumer": "Handel & Konsumgüter",
+      "itTelecom": "IT & Telekommunikation",
+      "food": "Lebensmittel",
+      "logistics": "Logistik & Transport",
+      "mechanicalEngineering": "Maschinenbau",
+      "mediaPublishing": "Medien & Verlage",
+      "publicSector": "Öffentlicher Sektor",
+      "pharma": "Pharma",
+      "professionalServices": "Professional Services",
+      "insurance": "Versicherungen",
+      "other": "Andere"
+    },
+    "compliance": {
+      "heading": "Compliance-Status",
+      "criticalInfrastructure": "Kritische Infrastruktur",
+      "isKritis": "Unternehmen fällt unter KRITIS-Verordnung",
+      "kritisSector": "KRITIS-Sektor",
+      "kritisSectorPlaceholder": "Sektor wählen...",
+      "nis2Category": "NIS2-Kategorie",
+      "supervisoryAuthority": "Aufsichtsbehörde",
+      "supervisoryAuthorityPlaceholder": "BaFin, BfDI usw.",
+      "csrdReporting": "CSRD-berichtspflichtig",
+      "lksgApplicable": "LkSG-anwendbar",
+      "isDataController": "DSGVO-Verantwortlicher",
+      "certifications": "Zertifizierungen",
+      "certificationsPlaceholder": "Zertifizierung hinzufügen..."
+    },
+    "nis2Categories": {
+      "essential": "Wesentlich (essential)",
+      "important": "Wichtig (important)",
+      "none": "Nicht betroffen"
+    },
+    "kritisSectors": {
+      "energy": "Energie",
+      "itTelecom": "Informationstechnik und Telekommunikation",
+      "transport": "Transport und Verkehr",
+      "health": "Gesundheit",
+      "water": "Wasser",
+      "food": "Ernährung",
+      "financeInsurance": "Finanz- und Versicherungswesen",
+      "government": "Staat und Verwaltung",
+      "mediaCulture": "Medien und Kultur",
+      "wasteDisposal": "Entsorgung"
+    },
+    "contacts": {
+      "heading": "Ansprechpartner",
+      "add": "Ansprechpartner hinzufügen",
+      "description": "Erfassen Sie wichtige Ansprechpartner der Organisation (kann später ergänzt werden).",
+      "role": "Rolle",
+      "name": "Name",
+      "namePlaceholder": "Max Mustermann",
+      "title": "Titel",
+      "titlePlaceholder": "Dr.",
+      "position": "Position",
+      "positionPlaceholder": "Leitung Recht",
+      "email": "E-Mail",
+      "emailPlaceholder": "m.mustermann@firma.de",
+      "phone": "Telefon",
+      "phonePlaceholder": "z. B. +49 30 12345678",
+      "isPrimary": "Primärer Ansprechpartner",
+      "isExternal": "Extern (z.B. externer DSB)",
+      "addButton": "Hinzufügen",
+      "cancel": "Abbrechen",
+      "empty": "Noch keine Ansprechpartner erfasst",
+      "primaryBadge": "Primär",
+      "externalBadge": "Extern",
+      "remove": "{name} entfernen"
+    },
+    "contactRoles": {
+      "ceo": "Geschäftsführer / CEO",
+      "cfo": "Finanzchef / CFO",
+      "coo": "Operativer Leiter / COO",
+      "cto": "Technischer Leiter / CTO",
+      "dpo": "Datenschutzbeauftragter",
+      "ciso": "CISO / ISB",
+      "compliance_officer": "Compliance Officer",
+      "risk_manager": "Risikomanager",
+      "whistleblowing_officer": "Hinweisgeberbeauftragter",
+      "audit_coordinator": "Audit-Koordinator",
+      "legal_representative": "Rechtsvertreter",
+      "works_council": "Betriebsrat",
+      "external_auditor": "Externer Prüfer",
+      "other": "Andere"
+    }
+  },
+  "workflowForms": {
+    "entityType": "Objekttyp",
+    "record": "Objekt",
+    "searchRecord": "Objekte suchen …",
+    "noRecords": "Keine Objekte gefunden",
+    "select": "Bitte auswählen …",
+    "nobody": "— niemand —",
+    "anyType": "Beliebiger Objekttyp",
+    "activeToggle": "Aktiv",
+    "actions": "Aktionen",
+    "name": "Name",
+    "descriptionLabel": "Beschreibung",
+    "comment": "Kommentar",
+    "commentRequired": "Eine Ablehnung braucht einen Kommentar.",
+    "entityTypes": {
+      "risk": "Risiko",
+      "control": "Kontrolle",
+      "finding": "Feststellung",
+      "document": "Dokument",
+      "process": "Prozess",
+      "asset": "Asset",
+      "vendor": "Lieferant",
+      "contract": "Vertrag",
+      "task": "Aufgabe"
+    },
+    "fields": {
+      "annual_value": "Jahreswert",
+      "approver_id": "Freigebende Person",
+      "assignee_id": "Zuständige Person",
+      "contact_person": "Ansprechperson",
+      "contract_number": "Vertragsnummer",
+      "cost_annual": "Jährliche Kosten",
+      "country": "Land",
+      "created_at": "Angelegt am",
+      "default_availability": "Verfügbarkeit (Standard)",
+      "default_confidentiality": "Vertraulichkeit (Standard)",
+      "default_integrity": "Integrität (Standard)",
+      "department": "Abteilung",
+      "description": "Beschreibung",
+      "dpo_email": "E-Mail Datenschutz",
+      "due_date": "Fälligkeitsdatum",
+      "effective_date": "Gültig ab",
+      "effort_hours": "Aufwand (Stunden)",
+      "evidence_due_at": "Nachweis fällig",
+      "expiration_date": "Ablaufdatum",
+      "expires_at": "Läuft ab am",
+      "financial_impact_expected": "Erwartete finanzielle Auswirkung",
+      "inherent_impact": "Brutto-Auswirkung",
+      "inherent_likelihood": "Brutto-Wahrscheinlichkeit",
+      "inherent_risk_score": "Brutto-Risikowert",
+      "latest_audit_date": "Letztes Audit",
+      "legal_name": "Firmenname",
+      "name": "Name",
+      "next_assessment_date": "Nächste Bewertung",
+      "next_evaluation_date": "Nächste Evaluierung",
+      "notice_period_days": "Kündigungsfrist (Tage)",
+      "objective": "Ziel",
+      "owner_id": "Verantwortliche Person",
+      "priority": "Priorität",
+      "process_owner_id": "Prozessverantwortliche Person",
+      "remediation_due_date": "Behebung fällig",
+      "remediation_plan": "Behebungsplan",
+      "residual_impact": "Netto-Auswirkung",
+      "residual_likelihood": "Netto-Wahrscheinlichkeit",
+      "residual_risk_score": "Netto-Risikowert",
+      "review_date": "Überprüfungsdatum",
+      "reviewer_id": "Prüfende Person",
+      "risk_score_inherent": "Brutto-Risikowert",
+      "risk_score_residual": "Netto-Risikowert",
+      "severity": "Schweregrad",
+      "status": "Status",
+      "tax_id": "Steuernummer",
+      "tier": "Stufe",
+      "title": "Titel",
+      "total_value": "Gesamtwert",
+      "updated_at": "Zuletzt geändert",
+      "website": "Webseite"
+    },
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "actionFailed": "Die Aktion konnte nicht ausgeführt werden."
   }
 }

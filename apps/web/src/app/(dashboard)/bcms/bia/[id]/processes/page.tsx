@@ -1,10 +1,13 @@
 "use client";
 
+// [OP-421] Texts were hard-coded German (the default locale is English); they come from `bcmsAdvanced.biaProcessesPage` now.
+
 // BPM Overhaul Phase 4 C1: BIA-Processes overview with inline MTPD/RTO/RPO editor.
 
 import { useCallback, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
@@ -21,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface ImpactRow {
   id?: string;
@@ -38,17 +43,19 @@ interface ImpactRow {
 }
 
 export default function BiaProcessesPage() {
+  const t = useTranslations("bcmsAdvanced.biaProcessesPage");
+  const apiErrorMessage = useApiErrorMessage();
   const params = useParams<{ id: string }>();
   const biaId = params?.id ?? "";
 
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  // [Welle 7b · OP-080, Gestalt A] Der Abruf beim Einhaengen lag in einem
-  // Effekt, der `setRows`/`setLoading` synchron rief
-  // (`react-hooks/set-state-in-effect`). Fuer genau diese Gestalt ist
-  // `@tanstack/react-query` die vorgesehene Aufloesung — und es ist seit
-  // langem Abhaengigkeit dieses Arbeitsbereichs. Der Ladezustand kommt jetzt
-  // aus der Abfrage selbst, nicht aus einem gespiegelten Zustandsfeld.
+  // [Wave 7b · OP-080, Shape A] The fetch on mount lived in an
+  // effect that called `setRows`/`setLoading` synchronously
+  // (`react-hooks/set-state-in-effect`). For exactly this shape,
+  // `@tanstack/react-query` is the intended resolution — and it has long
+  // been a dependency of this workspace. The loading state now comes
+  // from the query itself, not from a mirrored state field.
   const {
     data: serverRows = [],
     isPending,
@@ -64,7 +71,7 @@ export default function BiaProcessesPage() {
       return ((j.data ?? []) as UnvalidatedJson[]).map((d) => ({
         id: d.id,
         processId: d.processId,
-        processName: d.processName ?? "(unbenannt)",
+        processName: d.processName ?? t("unnamedProcess"),
         department: d.department ?? null,
         mtpdHours: d.mtpdHours,
         rtoHours: d.rtoHours,
@@ -78,15 +85,15 @@ export default function BiaProcessesPage() {
     },
   });
 
-  // Ohne `id` in der URL fragt die Abfrage nichts ab; dann ist auch nichts zu
-  // laden. `isPending` allein bliebe in diesem Fall dauerhaft wahr und die
-  // Seite zeigte fuer immer den Ladekreis.
+  // Without `id` in the URL the query fetches nothing; then there is nothing
+  // to load either. `isPending` alone would stay true permanently in that case and the
+  // page would show the spinner forever.
   const loading = biaId !== "" && isPending;
 
-  // Die Tabelle ist ein Inline-Editor: der Serverstand bleibt der Serverstand,
-  // die Eingaben des Nutzers liegen als Auflage darueber. Vorher war beides
-  // dasselbe Zustandsfeld, weshalb ein erneuter Abruf die offenen Eingaben
-  // stillschweigend ueberschrieben haette.
+  // The table is an inline editor: the server state remains the server state,
+  // the user's inputs lie on top of it as an overlay. Previously both were
+  // the same state field, which is why a refetch would have silently
+  // overwritten the pending inputs.
   const [edits, setEdits] = useState<Record<string, Partial<ImpactRow>>>({});
 
   const rows = useMemo<ImpactRow[]>(
@@ -112,9 +119,9 @@ export default function BiaProcessesPage() {
         }),
       });
       if (resp.ok) {
-        toast.success("Saved");
-        // Die Auflage dieser Zeile ist gespeichert; ab jetzt gilt wieder der
-        // Serverstand fuer sie.
+        toast.success(t("saved"));
+        // This row's overlay is saved; from now on the server state applies
+        // to it again.
         setEdits((cur) => {
           if (!(row.processId in cur)) return cur;
           const next = { ...cur };
@@ -123,12 +130,13 @@ export default function BiaProcessesPage() {
         });
         void refetch();
       } else {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? "Save failed");
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(resp), t("saveFailed")),
+        );
       }
       setSavingId(null);
     },
-    [biaId, refetch],
+    [biaId, refetch, t, apiErrorMessage],
   );
 
   const update = (i: number, patch: Partial<ImpactRow>) => {
@@ -147,37 +155,35 @@ export default function BiaProcessesPage() {
           href={`/bcms/bia/${biaId}`}
           className="inline-flex items-center text-sm text-muted-foreground hover:underline"
         >
-          <ArrowLeft className="mr-1 h-4 w-4" /> Zurück zur BIA
+          <ArrowLeft className="mr-1 h-4 w-4" /> {t("backToBia")}
         </Link>
 
         <Card>
           <CardHeader>
-            <CardTitle>Prozesse in dieser BIA</CardTitle>
-            <CardDescription>
-              MTPD / RTO / RPO und Impact-Werte pro Prozess
-            </CardDescription>
+            <CardTitle>{t("title")}</CardTitle>
+            <CardDescription>{t("description")}</CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
             ) : rows.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground">
-                Keine Prozesse in dieser BIA gescored.
+                {t("empty")}
               </p>
             ) : (
               <div className="overflow-auto">
                 <table className="min-w-full text-sm">
                   <thead className="border-b text-left">
                     <tr>
-                      <th className="px-2 py-2">Prozess</th>
-                      <th className="px-2 py-2">Abteilung</th>
-                      <th className="px-2 py-2">MTPD (h)</th>
-                      <th className="px-2 py-2">RTO (h)</th>
-                      <th className="px-2 py-2">RPO (h)</th>
-                      <th className="px-2 py-2">Op (1-5)</th>
-                      <th className="px-2 py-2">Fin (1-5)</th>
-                      <th className="px-2 py-2">Prio</th>
-                      <th className="px-2 py-2">Essential</th>
+                      <th className="px-2 py-2">{t("columns.process")}</th>
+                      <th className="px-2 py-2">{t("columns.department")}</th>
+                      <th className="px-2 py-2">{t("columns.mtpd")}</th>
+                      <th className="px-2 py-2">{t("columns.rto")}</th>
+                      <th className="px-2 py-2">{t("columns.rpo")}</th>
+                      <th className="px-2 py-2">{t("columns.operational")}</th>
+                      <th className="px-2 py-2">{t("columns.financial")}</th>
+                      <th className="px-2 py-2">{t("columns.priority")}</th>
+                      <th className="px-2 py-2">{t("columns.essential")}</th>
                       <th className="px-2 py-2">&nbsp;</th>
                     </tr>
                   </thead>
@@ -251,6 +257,7 @@ export default function BiaProcessesPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => saveRow(r)}
+                            aria-label={t("save")}
                             disabled={savingId === r.processId}
                           >
                             {savingId === r.processId ? (

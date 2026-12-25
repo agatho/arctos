@@ -47,7 +47,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (template.status !== "draft") {
     return Response.json(
-      { error: "Only draft templates can be published" },
+      {
+        error: "Only draft templates can be published",
+        detailCode: "only_draft_editable",
+      },
       { status: 400 },
     );
   }
@@ -60,7 +63,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (sections.length === 0) {
     return Response.json(
-      { error: "Template must have at least one section" },
+      {
+        error: "Template must have at least one section",
+        detailCode: "template_section_required",
+      },
       { status: 400 },
     );
   }

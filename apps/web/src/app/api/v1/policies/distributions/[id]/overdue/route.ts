@@ -23,7 +23,8 @@ export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const ctx = await withAuth("admin", "risk_manager", "dpo");
+  // [OP-523] The auditor reads distributions; writes stay as they are.
+  const ctx = await withAuth("admin", "risk_manager", "dpo", "auditor");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("dms", ctx.orgId, req.method);
@@ -47,6 +48,9 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Distribution not found" }, { status: 404 });
   }
 
+  // [OP-462] "user" has no department column; the department is kept per
+  // organisation on user_organization_role (one row per role, so the first
+  // non-null value is taken).
   const rows = await db.execute(sql`
     SELECT
       pa.id,
@@ -56,7 +60,9 @@ export const GET = withErrorHandler(async function GET(
       pa.created_at as "createdAt",
       u.name as "userName",
       u.email as "userEmail",
-      u.department,
+      (SELECT MIN(uor.department) FROM user_organization_role uor
+         WHERE uor.user_id = pa.user_id AND uor.org_id = pa.org_id
+           AND uor.deleted_at IS NULL) as department,
       EXTRACT(DAY FROM (NOW() - ${dist.deadline}::timestamptz))::int as "overdueDays"
     FROM policy_acknowledgment pa
     INNER JOIN "user" u ON u.id = pa.user_id
@@ -85,7 +91,7 @@ export const GET = withErrorHandler(async function GET(
 });
 // POST /api/v1/policies/distributions/:id/overdue — Send reminders to overdue users
 const sendReminderSchema = z.object({
-  userIds: z.array(z.string().uuid()).min(1).max(100),
+  userIds: z.array(z.string().guid()).min(1).max(100),
 });
 
 export const POST = withErrorHandler(async function POST(
@@ -142,6 +148,9 @@ export const POST = withErrorHandler(async function POST(
           policyTitle: dist.title,
           deadline: dist.deadline,
           distributionId: id,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "policy_acknowledgement_overdue_reminder",
+          bodyParams: { policyTitle: dist.title },
         },
         createdAt: now,
         updatedAt: now,

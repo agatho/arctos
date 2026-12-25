@@ -30,7 +30,8 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@grc/ui";
 import type { RiskCategory, RiskSource, TreatmentStrategy } from "@grc/shared";
-import { fetchAllPages } from "@/lib/api-client";
+import { fetchAllPages, apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -128,6 +129,7 @@ export default function NewRiskPage() {
 
 function NewRiskForm() {
   const t = useTranslations("risk");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
 
   // Pre-fill from catalog entry query params
@@ -154,10 +156,10 @@ function NewRiskForm() {
 
   // Fetch users for owner picker
   useEffect(() => {
-    // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ die Auswahl des
-    // Risikoeigentümers war leer, und `catch(() => {})` hat den 422 restlos
-    // verschluckt. Ein Pflichtfeld ohne Optionen blockiert das Anlegen eines
-    // Risikos, ohne zu sagen warum.
+    // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ the risk owner
+    // selection was empty, and `catch(() => {})` swallowed the 422
+    // completely. A mandatory field without options blocks the creation of a
+    // risk without saying why.
     fetchAllPages<Record<string, unknown>>("/api/v1/users")
       .then((rows) => {
         setOrgUsers(
@@ -169,7 +171,7 @@ function NewRiskForm() {
         );
       })
       .catch((err) => {
-        console.error("risks/new: Nutzerliste nicht geladen", err);
+        console.error("risks/new: user list not loaded", err);
       });
   }, []);
 
@@ -246,24 +248,9 @@ function NewRiskForm() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        const errJson = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          details?: { fieldErrors?: Record<string, string[]> };
-        };
-        // Surface field-level Zod errors when available, otherwise the API's
-        // top-level message, otherwise a generic line with the HTTP status.
-        const fieldMsg = errJson.details?.fieldErrors
-          ? Object.entries(errJson.details.fieldErrors)
-              .map(([k, v]) => `${k}: ${(v ?? []).join(", ")}`)
-              .join(" — ")
-          : null;
-        const reason =
-          fieldMsg ||
-          errJson.error ||
-          `${t("form.saveError")} (HTTP ${res.status})`;
-        throw new Error(reason);
-      }
+      // [OP-506] The field-level zod messages and the `error` text are
+      // English server prose; the reader gets the localised message.
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       const json = await res.json();
       const riskId = json.data?.id;
@@ -271,7 +258,7 @@ function NewRiskForm() {
       toast.success(t("form.created"));
       router.push(riskId ? `/risks/${riskId}` : "/risks");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("form.saveError"));
+      toast.error(apiErrorMessage(err, t("form.saveError")));
     } finally {
       setSaving(false);
     }
@@ -309,20 +296,13 @@ function NewRiskForm() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        const errJson = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(
-          errJson.error ?? `${t("form.saveError")} (HTTP ${res.status})`,
-        );
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       const json = await res.json();
       toast.success(t("form.draftSaved"));
       router.push(json.data?.id ? `/risks/${json.data.id}` : "/risks");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("form.saveError"));
+      toast.error(apiErrorMessage(err, t("form.saveError")));
     } finally {
       setSaving(false);
     }

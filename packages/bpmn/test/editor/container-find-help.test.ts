@@ -1,18 +1,18 @@
 /// <reference lib="dom" />
 
 /**
- * Die drei Bedienlücken, die `STUFE2-D` geschlossen hat — plus das Auto-Resize.
+ * The three interaction gaps that `STUFE2-D` closed — plus auto-resize.
  *
- * Alle vier standen in `STUFE2-C-ABSCHLUSS.md` §5 als offene Punkte:
+ * All four were listed as open items in `STUFE2-C-ABSCHLUSS.md` §5:
  *
- *   6. kein Auto-Resize — ein Element am Rand vergrößert den Container nicht;
- *   7. Containerwechsel nur mit der Maus;
- *   8. keine Suche, keine Tastaturhilfe.
+ *   6. no auto-resize — an element at the edge does not enlarge the container;
+ *   7. changing the container only with the mouse;
+ *   8. no search, no keyboard help.
  *
- * Geprüft wird jeweils über **echte Tastaturereignisse** und über die
- * Invarianten nach der Handlung und nach dem Undo — der Maßstab dieser Suite:
- * eine Bedienhandlung, ein Strg-Z, und danach ein Dokument, das ein
- * Fremdwerkzeug noch lesen kann.
+ * Each is checked via **real keyboard events** and via the invariants after
+ * the action and after the undo — the yardstick of this suite: one user
+ * action, one Ctrl-Z, and afterwards a document that a foreign tool can still
+ * read.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -40,11 +40,11 @@ beforeEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// Containerwechsel per Tastatur
+// Changing the container via the keyboard
 // ---------------------------------------------------------------------------
 
-describe("Containerwechsel per Tastatur (`m`)", () => {
-  it("bietet nur Container an, die die Regeln zulassen — und nicht den bisherigen", async () => {
+describe("changing the container by keyboard (`m`)", () => {
+  it("offers only containers the rules permit — and not the previous one", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const task = harness.session.shape("Task_Kunde_Antrag");
     harness.session.get<{ select(e: unknown): void }>("selection").select(task);
@@ -54,15 +54,15 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
     expect(mode.isActive()).toBe(true);
 
     const ids = mode.candidates().map((element) => element.id);
-    // Der bisherige Container steht nicht zur Wahl …
+    // The previous container is not offered …
     expect(ids).not.toContain(task.parent?.id);
-    // … die fremde Lane und der fremde Pool schon.
+    // … the other lane and the other pool are.
     expect(ids).toContain("Lane_Sachbearbeitung");
     expect(ids).toContain("Participant_Bank");
     harness.destroy();
   });
 
-  it("legt die Aktivität wirklich in die gewählte Lane — ein Strg-Z nimmt es zurück", async () => {
+  it("really puts the activity into the chosen lane — one Ctrl+Z reverts it", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const task = harness.session.shape("Task_Kunde_Antrag");
     const before = task.parent?.id;
@@ -71,10 +71,10 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
 
     act(
       harness,
-      "Containerwechsel",
+      "container change",
       () => {
         harness.key({ key: "m" });
-        // Bis zur gesuchten Lane blättern — genau so, wie ein Nutzer es tut.
+        // Page through to the lane we are looking for — exactly as a user does.
         let guard = 0;
         while (mode.current()?.id !== "Lane_Genehmigung" && guard < 50) {
           harness.key({ key: "ArrowRight" });
@@ -87,7 +87,7 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
         after: () => {
           const moved = harness.session.shape("Task_Kunde_Antrag");
           expect(moved.parent?.id).toBe("Lane_Genehmigung");
-          expect(harness.said()).toContain("liegt jetzt in");
+          expect(harness.said()).toContain("is now in");
         },
         afterUndo: () => {
           expect(harness.session.shape("Task_Kunde_Antrag").parent?.id).toBe(
@@ -100,7 +100,7 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
     harness.destroy();
   });
 
-  it("bricht mit Escape ab, ohne etwas zu ändern", async () => {
+  it("cancels with Escape without changing anything", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const task = harness.session.shape("Task_Kunde_Antrag");
     const before = task.parent?.id;
@@ -117,7 +117,7 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
     harness.destroy();
   });
 
-  it("setzt das Element in den Container hinein, nicht auf seine Kante", () => {
+  it("places the element inside the container, not on its edge", () => {
     const box = { x: 100, y: 100, width: 400, height: 200 } as BpmnShape;
     const shape = { x: 0, y: 0, width: 100, height: 80 } as BpmnShape;
     const at = placeInside(box, shape);
@@ -127,9 +127,9 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
     expect(at.y + shape.height).toBeLessThanOrEqual(box.y + box.height);
   });
 
-  it("lässt ein Ziel ohne Geometrie das Element, wo es ist", () => {
-    // Die Wurzel hat keine Bounds; sie soll das Element nicht auf (NaN|NaN)
-    // schieben, sondern es stehen lassen.
+  it("a target without geometry leaves the element where it is", () => {
+    // The root has no bounds; it should not push the element to (NaN|NaN) but
+    // leave it where it is.
     const root = { id: "Process_1" } as unknown as BpmnShape;
     const shape = { x: 42, y: 43, width: 100, height: 80 } as BpmnShape;
     expect(placeInside(root, shape)).toEqual({ x: 42, y: 43 });
@@ -137,20 +137,20 @@ describe("Containerwechsel per Tastatur (`m`)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Suche
+// Search
 // ---------------------------------------------------------------------------
 
-describe("Suche (`/`)", () => {
-  it("normalisiert Umlaute und Groß-/Kleinschreibung", () => {
+describe("search (`/`)", () => {
+  it("normalises umlauts and upper/lower case", () => {
     expect(searchKey("Prüfung  DURCHFÜHREN")).toBe("prufung durchfuhren");
   });
 
-  it("findet den Schritt über seinen Namen, ohne die Beschriftungselemente", async () => {
+  it("finds the step by its name, without the label elements", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const all = harness.session.elementRegistry.getAll();
     const hits = matchesFor(all as never, "antrag");
     expect(hits.length).toBeGreaterThan(0);
-    // Kein Treffer ist eine Beschriftung, keiner ist die Wurzel.
+    // No match is a label, none is the root.
     for (const hit of hits) {
       expect((hit as BpmnShape).labelTarget).toBeUndefined();
       expect(hit.parent).toBeDefined();
@@ -158,14 +158,14 @@ describe("Suche (`/`)", () => {
     harness.destroy();
   });
 
-  it("liefert für eine leere Anfrage nichts — nicht alles", async () => {
+  it("returns nothing for an empty query — not everything", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const all = harness.session.elementRegistry.getAll();
     expect(matchesFor(all as never, "   ")).toEqual([]);
     harness.destroy();
   });
 
-  it("öffnet mit `/`, wählt den Treffer aus und schließt mit Escape", async () => {
+  it("opens with `/`, selects the match and closes with Escape", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     harness.key({ key: "/" });
     const find = harness.service<DiagramFind>("diagramFind");
@@ -173,12 +173,12 @@ describe("Suche (`/`)", () => {
 
     const input = find.element()?.querySelector("input");
     expect(input).toBeTruthy();
-    if (!(input instanceof HTMLInputElement)) throw new Error("kein Feld");
+    if (!(input instanceof HTMLInputElement)) throw new Error("no field");
     input.value = "Antrag";
     input.dispatchEvent(new Event("input", { bubbles: true }));
 
     expect(find.matches().length).toBeGreaterThan(0);
-    expect(harness.said()).toContain("Treffer 1 von");
+    expect(harness.said()).toContain("Match 1 of");
 
     input.dispatchEvent(
       new KeyboardEvent("keydown", {
@@ -191,14 +191,14 @@ describe("Suche (`/`)", () => {
     harness.destroy();
   });
 
-  it("verschluckt Tastendrücke im Eingabefeld — `Entf` löscht dort kein Element", async () => {
+  it("swallows key presses in the input field — `Delete` deletes no element there", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const task = harness.session.shape("Task_Kunde_Antrag");
     harness.session.get<{ select(e: unknown): void }>("selection").select(task);
     harness.key({ key: "/" });
     const find = harness.service<DiagramFind>("diagramFind");
     const input = find.element()?.querySelector("input");
-    if (!(input instanceof HTMLInputElement)) throw new Error("kein Feld");
+    if (!(input instanceof HTMLInputElement)) throw new Error("no field");
 
     input.dispatchEvent(
       new KeyboardEvent("keydown", {
@@ -213,11 +213,11 @@ describe("Suche (`/`)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Tastaturhilfe
+// Keyboard help
 // ---------------------------------------------------------------------------
 
-describe("Tastaturhilfe (`?`)", () => {
-  it("öffnet und schließt mit derselben Taste", async () => {
+describe("keyboard help (`?`)", () => {
+  it("opens and closes with the same key", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const help = harness.service<KeyboardHelp>("keyboardHelp");
     harness.key({ key: "?", shiftKey: true });
@@ -228,11 +228,11 @@ describe("Tastaturhilfe (`?`)", () => {
     harness.destroy();
   });
 
-  it("nennt jede Taste, die die Tastenbehandlung wirklich kennt", async () => {
-    // Der Wächter gegen Drift: die Hilfe ist die einzige Quelle der Belegung,
-    // also muss jede Taste, die sie nennt, auch verarbeitet werden. Geprüft
-    // werden die Einzeltasten — die Modifikatorenkürzel hängen an
-    // Browserkonventionen und stehen in keyboard.test.ts.
+  it("names every key the key handling really knows", async () => {
+    // The guard against drift: the help is the only source of the key
+    // bindings, so every key it names must also be handled. Checked are the
+    // single keys — the modifier shortcuts depend on browser conventions and
+    // live in keyboard.test.ts.
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const keyboard = harness.service<{ handle(e: KeyboardEvent): boolean }>(
       "editorKeyboard",
@@ -243,13 +243,13 @@ describe("Tastaturhilfe (`?`)", () => {
     for (const key of ["c", "m", "r", "b", "g", "/", "?"]) {
       expect(
         KEY_BINDINGS.some((binding) => binding.keys.split(" ")[0] === key),
-        `«${key}» fehlt in KEY_BINDINGS`,
+        `«${key}» is missing from KEY_BINDINGS`,
       ).toBe(true);
       const handled = keyboard.handle(
         new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
       );
-      expect(handled, `«${key}» wird nicht verarbeitet`).toBe(true);
-      // Betriebsart wieder verlassen, damit die nächste Taste frei ist.
+      expect(handled, `«${key}» is not handled`).toBe(true);
+      // Leave the mode again, so that the next key is free.
       keyboard.handle(
         new KeyboardEvent("keydown", {
           key: "Escape",
@@ -266,11 +266,11 @@ describe("Tastaturhilfe (`?`)", () => {
     harness.destroy();
   });
 
-  it("baut Knoten statt Markup — Text bleibt Text", () => {
-    // Der Wächter zur Auflage S12-15 („kein HTML-Einfüllpunkt im Baum"): der
-    // Inhalt landet als `textContent`, also kann er niemals als Markup
-    // ausgewertet werden. Ein Test gegen escapetes Markup prüfte nur, dass die
-    // Escape-Funktion funktioniert; dieser prüft, dass es keine gibt.
+  it("builds nodes instead of markup — text stays text", () => {
+    // The guard for requirement S12-15 ("no HTML injection point in the
+    // tree"): the content ends up as `textContent`, so it can never be
+    // evaluated as markup. A test against escaped markup would only check that
+    // the escape function works; this one checks that there is none.
     const nodes = buildHelp(document, [
       { group: "<b>G</b>", keys: "a & b", what: "x < y" },
     ]);
@@ -284,11 +284,11 @@ describe("Tastaturhilfe (`?`)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Auto-Resize
+// Auto-resize
 // ---------------------------------------------------------------------------
 
-describe("Auto-Resize der Container", () => {
-  it("vergrößert einen aufgeklappten Subprozess, wenn ein Element an seinen Rand kommt", async () => {
+describe("auto-resize of containers", () => {
+  it("enlarges an expanded sub-process when an element reaches its edge", async () => {
     harness = await openEditor(corpus("synth-all-event-types"));
     const sub = harness.session.shape("E_EventSub");
     const before = { width: sub.width, height: sub.height };
@@ -298,7 +298,7 @@ describe("Auto-Resize der Container", () => {
 
     act(
       harness,
-      "Element an den Rand legen",
+      "place element at the edge",
       () =>
         harness.session.modeling.createShape(
           factory.createShape({ type: "bpmn:Task" }),
@@ -321,17 +321,17 @@ describe("Auto-Resize der Container", () => {
     harness.destroy();
   });
 
-  it("zieht die Lanes mit, wenn der Pool wächst — lückenlos", async () => {
+  it("pulls the lanes along when the pool grows — without gaps", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const pool = harness.session.shape("Participant_Bank");
     const node = harness.session.shape("Task_Bank_Pruefen");
-    // Der Shape ist ein *lebendes* Objekt: nach der Handlung trägt er bereits
-    // die neue Höhe. Der Vergleichswert muss deshalb vorher kopiert werden.
+    // The shape is a *live* object: after the action it already carries the
+    // new height. The comparison value therefore has to be copied beforehand.
     const poolBefore = { y: pool.y, height: pool.height };
 
     act(
       harness,
-      "Knoten an den unteren Poolrand",
+      "node to the bottom pool edge",
       () =>
         harness.session.modeling.moveElements([node] as never, {
           x: 0,
@@ -341,9 +341,9 @@ describe("Auto-Resize der Container", () => {
         after: () => {
           const grown = harness.session.shape("Participant_Bank");
           expect(grown.height).toBeGreaterThan(poolBefore.height);
-          // Die Lanes teilen die neue Fläche restlos auf. Bliebe ein Streifen
-          // übrig, verlöre ein Knoten dort seine `flowNodeRef` — und die
-          // Invariante LANE_REF_* fände es erst beim nächsten Speichern.
+          // The lanes divide up the new area completely. If a strip were left
+          // over, a node there would lose its `flowNodeRef` — and the
+          // invariant LANE_REF_* would only find it on the next save.
           const lanes = ["Lane_Sachbearbeitung", "Lane_Genehmigung"]
             .map((id) => harness.session.shape(id))
             .sort((a, b) => a.y - b.y);
@@ -360,7 +360,7 @@ describe("Auto-Resize der Container", () => {
     harness.destroy();
   });
 
-  it("lässt einen eingeklappten Subprozess und eine Lane in Ruhe", () => {
+  it("leaves a collapsed sub-process and a lane alone", () => {
     const collapsed = {
       id: "Sub_1",
       businessObject: { $type: "bpmn:SubProcess" },
@@ -376,7 +376,7 @@ describe("Auto-Resize der Container", () => {
     } as unknown as BpmnShape;
     expect(canAutoResize([task], collapsed)).toBe(false);
     expect(canAutoResize([task], lane)).toBe(false);
-    // Eine bewegte Lane löst nirgends Wachstum aus.
+    // A moved lane triggers growth nowhere.
     const pool = {
       id: "Pool_1",
       businessObject: { $type: "bpmn:Participant" },

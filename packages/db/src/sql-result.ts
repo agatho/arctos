@@ -1,44 +1,44 @@
 /**
- * Normalisierung des Rückgabewerts von `db.execute()` / `tx.execute()`.
+ * Normalisation of the return value of `db.execute()` / `tx.execute()`.
  *
- * [ARCTOS-FULL-2026-08-31 / Restarbeiten · Wurzel der 40 `.rows`-Typfehler]
+ * [ARCTOS-FULL-2026-08-31 / Remaining work · root of the 40 `.rows` type errors]
  *
- * Hintergrund
- * -----------
- * Die Plattform verwendet den `postgres-js`-Treiber. Dessen Drizzle-Adapter
- * gibt aus `execute()` eine `RowList<T[]>` zurück — das ist ein ECHTES Array
- * der Zeilen, angereichert um `count` / `command` / `columns`. Es gibt dort
- * KEINE `.rows`-Eigenschaft; die kennt nur `node-postgres` (`pg`), dessen
- * `QueryResult` die Zeilen in `{ rows: [...] }` verpackt.
- *
- * In `apps/web/src/app/api/v1/**` finden sich beide Annahmen nebeneinander:
- *
- *   const rows = Array.isArray(r) ? r : (r?.rows ?? []);   // defensiv, läuft
- *   return res.rows[0];                                    // undefined!
- *   if (!candidates.rows?.length) return [];               // immer wahr!
- *
- * Die erste Form ist nur ein Typfehler. Die zweite und dritte sind
- * FUNKTIONALE Defekte: `.rows` ist zur Laufzeit `undefined`, also liefern die
- * betroffenen POST-Routen `data: undefined` und die ERM-Sync-Routen melden
- * konstant „0 synchronisiert“, obwohl Kandidaten vorhanden sind. Verdeckt
- * wurde das von `typescript.ignoreBuildErrors: true` (von WP12 entfernt).
- *
- * Konsequenz
+ * Background
  * ----------
- * Statt 40 Einzelkorrekturen gibt es hier EINEN Helfer, der beide Treiber-
- * Formen akzeptiert und immer ein Array liefert. Er ist bewusst tolerant
- * gegenüber `pg`-Ergebnissen, damit ein späterer Treiberwechsel die
- * Aufrufstellen nicht erneut bricht.
+ * The platform uses the `postgres-js` driver. Its Drizzle adapter returns
+ * a `RowList<T[]>` from `execute()` — that is a REAL array of the rows,
+ * enriched with `count` / `command` / `columns`. There is NO `.rows`
+ * property there; only `node-postgres` (`pg`) knows that one, whose
+ * `QueryResult` wraps the rows in `{ rows: [...] }`.
+ *
+ * In `apps/web/src/app/api/v1/**` both assumptions sit side by side:
+ *
+ *   const rows = Array.isArray(r) ? r : (r?.rows ?? []);   // defensive, works
+ *   return res.rows[0];                                    // undefined!
+ *   if (!candidates.rows?.length) return [];               // always true!
+ *
+ * The first form is only a type error. The second and third are
+ * FUNCTIONAL defects: `.rows` is `undefined` at run time, so the affected
+ * POST routes return `data: undefined` and the ERM sync routes constantly
+ * report "0 synchronised" although candidates exist. This was masked
+ * by `typescript.ignoreBuildErrors: true` (removed by WP12).
+ *
+ * Consequence
+ * -----------
+ * Instead of 40 individual fixes there is ONE helper here that accepts both
+ * driver shapes and always returns an array. It is deliberately tolerant
+ * of `pg` results, so that a later driver change does not break the
+ * call sites again.
  */
 
-/** Was ein `execute()` je nach Treiber zurückgeben kann. */
+/** What an `execute()` can return, depending on the driver. */
 export type SqlExecuteResult<T = Record<string, unknown>> =
   readonly T[] | { rows?: readonly T[] | null } | null | undefined;
 
 /**
- * Liefert die Zeilen eines `execute()`-Ergebnisses als echtes Array —
- * unabhängig davon, ob der Treiber `RowList` (postgres-js) oder
- * `QueryResult { rows }` (node-postgres) zurückgibt.
+ * Returns the rows of an `execute()` result as a real array —
+ * regardless of whether the driver returns `RowList` (postgres-js) or
+ * `QueryResult { rows }` (node-postgres).
  */
 export function toRows<T = Record<string, unknown>>(
   result: SqlExecuteResult<T>,
@@ -50,8 +50,8 @@ export function toRows<T = Record<string, unknown>>(
 }
 
 /**
- * Erste Zeile eines `execute()`-Ergebnisses oder `undefined`.
- * Ersetzt das verbreitete — und unter postgres-js kaputte — `res.rows[0]`.
+ * First row of an `execute()` result, or `undefined`.
+ * Replaces the widespread — and, under postgres-js, broken — `res.rows[0]`.
  */
 export function firstRow<T = Record<string, unknown>>(
   result: SqlExecuteResult<T>,
@@ -59,36 +59,36 @@ export function firstRow<T = Record<string, unknown>>(
   return toRows<T>(result)[0];
 }
 
-/** Anzahl der zurückgegebenen Zeilen, treiberunabhängig. */
+/** Number of rows returned, independent of the driver. */
 export function rowCount(result: SqlExecuteResult): number {
   return toRows(result).length;
 }
 
 /**
- * Genau eine Zeile aus einem Abfrageergebnis entnehmen.
+ * Take exactly one row from a query result.
  *
- * [ARCTOS-FULL-2026-08-31 / Welle 4b, Strang 6 · OP-065]
+ * [ARCTOS-FULL-2026-08-31 / Wave 4b, strand 6 · OP-065]
  *
- * `noUncheckedIndexedAccess` macht aus `const [row] = await sql\`… RETURNING
- * id\`` ein `row: T | undefined`. In den Seed- und Betriebsskripten dieses
- * Pakets ist das kein Formalismus: sie legen Organisationen, Benutzer,
- * Kataloge und Vorlagen an und tragen die zurückgegebenen Kennungen durch den
- * ganzen Lauf. Bleibt eine Zeile aus, lief der Seed bisher WEITER — mit
- * `undefined` als UUID in der nächsten Anweisung — und meldete am Ende
- * trotzdem „12 Vorlagen angelegt".
+ * `noUncheckedIndexedAccess` turns `const [row] = await sql\`… RETURNING
+ * id\`` into `row: T | undefined`. In the seed and operations scripts of this
+ * package that is no formality: they create organisations, users,
+ * catalogues and templates and carry the returned identifiers through the
+ * whole run. If a row was missing, the seed so far CARRIED ON — with
+ * `undefined` as the UUID in the next statement — and still reported
+ * "12 templates created" at the end.
  *
- * Diese Funktion macht daraus einen Abbruch mit Namen, an der Stelle, an der
- * er entsteht. Sie steht hier und nicht achtmal kopiert in den einzelnen
- * Skripten, damit es EINE Stelle gibt, an der die Entscheidung „kein
- * Datensatz ⇒ Abbruch" getroffen wird.
+ * This function turns that into an abort with a name, at the point where
+ * it arises. It lives here and not copied eight times into the individual
+ * scripts, so that there is ONE place where the decision "no
+ * record ⇒ abort" is made.
  *
- * Ein `!` an den Fundstellen hätte das Gegenteil bewirkt: dieselbe Annahme,
- * nur ohne Prüfung und ohne Meldung.
+ * A `!` at the call sites would have achieved the opposite: the same
+ * assumption, only without a check and without a message.
  */
 export function requireRow<T>(rows: readonly T[], what: string): T {
   const row = rows[0];
   if (row === undefined) {
-    throw new Error(`${what}: Abfrage lieferte keine Zeile`);
+    throw new Error(`${what}: query returned no row`);
   }
   return row;
 }

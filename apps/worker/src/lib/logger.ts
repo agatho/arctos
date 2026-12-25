@@ -1,25 +1,25 @@
-// Strukturierter Logger für `apps/worker`.
+// Structured logger for `apps/worker`.
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
 //
-// Vor Welle 4b hatte der Worker keinen. Er hatte:
+// Before Wave 4b the worker had none. It had:
 //
-//   * 85 `console.*`-Aufrufe in `src/`, die roh auf stdout/stderr gingen —
-//     ohne Field-Scrubbing, ohne Stufe, ohne `service`-Feld. Sie hätten am
-//     Log-Empfänger aus ADR-017 unverändert angeschlagen.
-//   * `cron-instrument.ts` mit einem ZWEITEN, eigenen NDJSON-Schreiber, der
-//     das Format zwar traf, aber ebenfalls nicht scrubbte.
+//   * 85 `console.*` calls in `src/` that went raw to stdout/stderr —
+//     without field scrubbing, without a level, without a `service` field.
+//     They would have arrived unchanged at the log receiver from ADR-017.
+//   * `cron-instrument.ts` with a SECOND, separate NDJSON writer that did
+//     match the format but did not scrub either.
 //
-// Beide benutzen jetzt dieselben Regeln wie `apps/web`
-// (`packages/shared/src/logger.ts`). Das Ausgabeformat ist unverändert:
+// Both now use the same rules as `apps/web`
+// (`packages/shared/src/logger.ts`). The output format is unchanged:
 //
 //   {"ts":"…","level":"info","service":"arctos-worker","message":"…", …}
 //
-// Merkregel für den Aufruf: **die Nachricht ist konstant, die Werte sind
-// Felder.** `log.error("purge failed", { docId, err })` statt
-// `console.error(\`purge failed for ${docId}\`, err)` — nur was in einem FELD
-// steht, geht durch das Scrubbing. Ein interpolierter Wert in der Nachricht
-// wird nur noch auf 512 Zeichen gekürzt, sonst nichts.
+// Rule of thumb for the call: **the message is constant, the values are
+// fields.** `log.error("purge failed", { docId, err })` instead of
+// `console.error(\`purge failed for ${docId}\`, err)` — only what is in a
+// FIELD goes through scrubbing. An interpolated value in the message is
+// only truncated to 512 characters, nothing else.
 import { createLogger } from "@grc/shared/logger";
 
 export type { LogLevel, LogFields, Logger } from "@grc/shared/logger";

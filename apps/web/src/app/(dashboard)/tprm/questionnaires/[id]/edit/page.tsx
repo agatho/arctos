@@ -2,7 +2,12 @@
 
 import { useCallback, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  catalogEntryDescription,
+  catalogEntryTitle,
+  localizedText,
+} from "@/lib/catalog-entry-text";
 import { useParams, useRouter } from "next/navigation";
 import {
   Loader2,
@@ -103,27 +108,29 @@ interface Template {
   sections: Section[];
 }
 
+// [OP-492] Generic catalog entries from /api/v1/tprm/templates: English in
+// `name`/`description`, German in `nameDe`/`descriptionDe`. The import used
+// to read a `title` the route never sent and copied it into both languages.
 interface ImportCatalogEntry {
   id: string;
   code: string;
-  title: string;
-  description?: string;
+  name: string;
+  nameDe: string | null;
+  description: string | null;
+  descriptionDe: string | null;
   level: number;
-  parentCode?: string;
+  parentCode: string | null;
 }
 
-const IMPORT_FRAMEWORKS = [
-  {
-    value: "vda_isa_tisax",
-    label: "TISAX (VDA ISA 6.0)",
-    labelDe: "TISAX (VDA ISA 6.0)",
-  },
-  {
-    value: "eu_dora",
-    label: "DORA ICT Third-Party",
-    labelDe: "DORA IKT-Drittparteien",
-  },
-] as const;
+// [OP-502] A null label is translated at the render site; the TISAX label
+// is a product name and stays as it is.
+const IMPORT_FRAMEWORKS: ReadonlyArray<{
+  value: string;
+  label: string | null;
+}> = [
+  { value: "vda_isa_tisax", label: "TISAX (VDA ISA 6.0)" },
+  { value: "eu_dora", label: null },
+];
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700 border-gray-200",
@@ -163,14 +170,15 @@ export default function QuestionnaireEditPage() {
   );
 }
 
-// [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-// statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-// Welle 7b, `catalogs/objects/page.tsx`). Wie in `processes/[id]/ropa` ist
-// der Serverstand die SAAT des Editors, nicht sein Inhalt: der Editor wandert
-// in ein eigenes Bauteil, das mit der geladenen Vorlage EINGEHÄNGT wird und
-// Vorlage sowie aufgeklappte Abschnitte beim Einhängen setzt — ohne Effekt.
+// [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+// an effect plus mirrored loading and data state (pattern from Wave 7b,
+// `catalogs/objects/page.tsx`). As in `processes/[id]/ropa`, the server
+// state is the SEED of the editor, not its content: the editor moves into
+// its own component that is MOUNTED with the loaded template and sets the
+// template and the expanded sections on mount — without an effect.
 function QuestionnaireEditInner() {
   const { id } = useParams<{ id: string }>();
+  const t = useTranslations("questionnaire");
 
   const { data, isPending: loading } = useQuery<Template | null>({
     queryKey: ["questionnaire-templates", id],
@@ -181,7 +189,7 @@ function QuestionnaireEditInner() {
         const json = await res.json();
         return (json.data ?? null) as Template | null;
       } catch {
-        toast.error("Failed to load template");
+        toast.error(t("loadFailed"));
         return null;
       }
     },
@@ -198,7 +206,7 @@ function QuestionnaireEditInner() {
   if (!data) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Template not found</p>
+        <p className="text-gray-500">{t("notFound")}</p>
       </div>
     );
   }
@@ -219,6 +227,7 @@ function QuestionnaireEditor({
   const a11yId = useId();
 
   const t = useTranslations("questionnaire");
+  const locale = useLocale();
   const router = useRouter();
 
   const [template, setTemplate] = useState<Template | null>(initial);
@@ -262,10 +271,10 @@ function QuestionnaireEditor({
         const json = await res.json();
         setTemplate(json.data);
       } else {
-        toast.error("Failed to save template");
+        toast.error(t("saveFailed"));
       }
     } catch {
-      toast.error("Failed to save template");
+      toast.error(t("saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -409,33 +418,36 @@ function QuestionnaireEditor({
   // Import from Framework
   // ──────────────────────────────────────────────────────────────
 
-  const handleFrameworkChange = useCallback(async (source: string) => {
-    setImportFramework(source);
-    setImportEntries([]);
-    setImportSelectedSections(new Set());
-    if (!source) return;
-    setImportLoading(true);
-    try {
-      const res = await fetch(
-        `/api/v1/tprm/templates?source=${encodeURIComponent(source)}`,
-      );
-      if (res.ok) {
-        const json = await res.json();
-        setImportEntries(json.data ?? []);
-        // Pre-select all top-level sections
-        const sections = (json.data ?? []).filter(
-          (e: ImportCatalogEntry) => e.level === 0,
+  const handleFrameworkChange = useCallback(
+    async (source: string) => {
+      setImportFramework(source);
+      setImportEntries([]);
+      setImportSelectedSections(new Set());
+      if (!source) return;
+      setImportLoading(true);
+      try {
+        const res = await fetch(
+          `/api/v1/tprm/templates?source=${encodeURIComponent(source)}`,
         );
-        setImportSelectedSections(
-          new Set(sections.map((s: ImportCatalogEntry) => s.code)),
-        );
+        if (res.ok) {
+          const json = await res.json();
+          setImportEntries(json.data ?? []);
+          // Pre-select all top-level sections
+          const sections = (json.data ?? []).filter(
+            (e: ImportCatalogEntry) => e.level === 0,
+          );
+          setImportSelectedSections(
+            new Set(sections.map((s: ImportCatalogEntry) => s.code)),
+          );
+        }
+      } catch {
+        toast.error(t("importFramework.loadFailed"));
+      } finally {
+        setImportLoading(false);
       }
-    } catch {
-      toast.error("Failed to load framework entries");
-    } finally {
-      setImportLoading(false);
-    }
-  }, []);
+    },
+    [t],
+  );
 
   const toggleImportSection = useCallback((code: string) => {
     setImportSelectedSections((prev) => {
@@ -460,10 +472,10 @@ function QuestionnaireEditor({
           id: `temp-import-q-${Date.now()}-${sIdx}-${qIdx}`,
           sectionId: `temp-import-s-${Date.now()}-${sIdx}`,
           questionType: "text",
-          questionDe: q.title,
-          questionEn: q.title,
-          helpTextDe: q.description ?? "",
-          helpTextEn: q.description ?? "",
+          questionDe: catalogEntryTitle("de", q),
+          questionEn: catalogEntryTitle("en", q),
+          helpTextDe: localizedText("de", q.descriptionDe, q.description) ?? "",
+          helpTextEn: localizedText("en", q.descriptionDe, q.description) ?? "",
           options: [],
           isRequired: true,
           isEvidenceRequired: false,
@@ -476,10 +488,12 @@ function QuestionnaireEditor({
       return {
         id: `temp-import-s-${Date.now()}-${sIdx}`,
         templateId: template.id,
-        titleDe: section.title,
-        titleEn: section.title,
-        descriptionDe: section.description ?? "",
-        descriptionEn: section.description ?? "",
+        titleDe: catalogEntryTitle("de", section),
+        titleEn: catalogEntryTitle("en", section),
+        descriptionDe:
+          localizedText("de", section.descriptionDe, section.description) ?? "",
+        descriptionEn:
+          localizedText("en", section.descriptionDe, section.description) ?? "",
         sortOrder: template.sections.length + sIdx,
         weight: "1.0",
         questions,
@@ -523,7 +537,7 @@ function QuestionnaireEditor({
   if (!template) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Template not found</p>
+        <p className="text-gray-500">{t("notFound")}</p>
       </div>
     );
   }
@@ -731,7 +745,7 @@ function QuestionnaireEditor({
             <div className="flex items-center justify-center h-full text-gray-400 text-sm">
               <div className="text-center">
                 <Eye size={32} className="mx-auto mb-2" />
-                <p>Select a section or question to edit its properties</p>
+                <p>{t("properties.selectHint")}</p>
               </div>
             </div>
           )}
@@ -741,7 +755,7 @@ function QuestionnaireEditor({
             <div className="p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-gray-900">
-                  Section Properties
+                  {t("properties.section")}
                 </h3>
                 <Button
                   variant="ghost"
@@ -846,7 +860,7 @@ function QuestionnaireEditor({
             <div className="p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-gray-900">
-                  Question Properties
+                  {t("properties.question")}
                 </h3>
                 <Button
                   variant="ghost"
@@ -1012,7 +1026,9 @@ function QuestionnaireEditor({
 
               {/* Scoring */}
               <div className="rounded-lg border border-gray-100 bg-gray-50 p-4 space-y-3">
-                <h4 className="text-xs font-semibold text-gray-700">Scoring</h4>
+                <h4 className="text-xs font-semibold text-gray-700">
+                  {t("scoring.title")}
+                </h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs text-gray-600">
@@ -1067,7 +1083,7 @@ function QuestionnaireEditor({
                         htmlFor={`${a11yId}-field`}
                         className="text-xs text-gray-600"
                       >
-                        Score for Yes
+                        {t("scoring.scoreForYes")}
                       </label>
                       <input
                         id={`${a11yId}-field`}
@@ -1104,7 +1120,7 @@ function QuestionnaireEditor({
                         htmlFor={`${a11yId}-score-for-no`}
                         className="text-xs text-gray-600"
                       >
-                        Score for No
+                        {t("scoring.scoreForNo")}
                       </label>
                       <input
                         id={`${a11yId}-score-for-no`}
@@ -1313,7 +1329,7 @@ function QuestionnaireEditor({
                     }
                     className="rounded-md border border-gray-300 px-2 py-1 text-xs"
                   >
-                    <option value="">None</option>
+                    <option value="">{t("conditionalNone")}</option>
                     {template.sections
                       .flatMap((s) => s.questions)
                       .filter((q) => q.id !== selectedQuestion.id)
@@ -1338,9 +1354,15 @@ function QuestionnaireEditor({
                     disabled={!selectedQuestion.conditionalOn}
                     className="rounded-md border border-gray-300 px-2 py-1 text-xs"
                   >
-                    <option value="equals">equals</option>
-                    <option value="not_equals">not equals</option>
-                    <option value="contains">contains</option>
+                    <option value="equals">
+                      {t("conditionalOperators.equals")}
+                    </option>
+                    <option value="not_equals">
+                      {t("conditionalOperators.notEquals")}
+                    </option>
+                    <option value="contains">
+                      {t("conditionalOperators.contains")}
+                    </option>
                   </select>
                   <input
                     type="text"
@@ -1356,7 +1378,7 @@ function QuestionnaireEditor({
                       })
                     }
                     disabled={!selectedQuestion.conditionalOn}
-                    placeholder="Value"
+                    placeholder={t("optionValue")}
                     className="rounded-md border border-gray-300 px-2 py-1 text-xs"
                   />
                 </div>
@@ -1390,7 +1412,7 @@ function QuestionnaireEditor({
                 <option value="">{t("importFramework.chooseFramework")}</option>
                 {IMPORT_FRAMEWORKS.map((fw) => (
                   <option key={fw.value} value={fw.value}>
-                    {fw.label}
+                    {fw.label ?? t("importFramework.doraIct")}
                   </option>
                 ))}
               </select>
@@ -1441,11 +1463,11 @@ function QuestionnaireEditor({
                           />
                           <div className="flex-1">
                             <span className="text-sm font-medium text-gray-900">
-                              {section.title}
+                              {catalogEntryTitle(locale, section)}
                             </span>
-                            {section.description && (
+                            {catalogEntryDescription(locale, section) && (
                               <p className="text-xs text-gray-500 mt-0.5">
-                                {section.description}
+                                {catalogEntryDescription(locale, section)}
                               </p>
                             )}
                             <p className="text-xs text-gray-400 mt-0.5">

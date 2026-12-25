@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { useParams, useRouter } from "next/navigation";
 import {
   Loader2,
@@ -18,6 +20,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { EsgAnnualReport } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface CompletenessItem {
   standard: string;
@@ -29,13 +32,16 @@ interface CompletenessItem {
 interface GapItem {
   datapointCode: string;
   datapointName: string;
+  datapointNameEn?: string;
+  datapointNameDe?: string;
   standard: string;
-  issue: string;
+  issue: "no_metric" | "no_value";
 }
 
 export default function ReportYearPage() {
   return (
     <ModuleGate moduleKey="esg">
+      <ModuleTabNav />
       <ReportYearInner />
     </ModuleGate>
   );
@@ -43,14 +49,17 @@ export default function ReportYearPage() {
 
 function ReportYearInner() {
   const t = useTranslations("esg");
+  const apiErrorMessage = useApiErrorMessage();
   const params = useParams();
   const router = useRouter();
   const year = params.year as string;
+  const locale = useLocale();
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die drei Abrufe wurden immer
-  // zusammen ausgelöst und zusammen verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The three fetches were always triggered
+  // together and used together — one query, one object.
   const {
     data: pageData,
     isPending: loading,
@@ -60,53 +69,90 @@ function ReportYearInner() {
     report: EsgAnnualReport | null;
     completeness: CompletenessItem[];
     gaps: GapItem[];
+    materialTopicCount: number | null;
   }>({
     queryKey: ["esg", "reports", year],
     queryFn: async () => {
-      const [rRes, cRes, gRes] = await Promise.all([
-        fetch(`/api/v1/esg/reports/${year}`),
-        fetch(`/api/v1/esg/reports/${year}/completeness`),
-        fetch(`/api/v1/esg/reports/${year}/gaps`),
+      // [OP-466] There is no `esg/reports/:year` route. The completeness
+      // check under `esg/report/:year/completeness` returns the annual
+      // report row alongside the freshly computed percentage, so it serves
+      // both. [OP-473] It also carries the per-standard breakdown, and the
+      // gap list and workflow actions live in the same `esg/report/:year`
+      // tree.
+      const [cRes, gRes] = await Promise.all([
+        fetch(`/api/v1/esg/report/${year}/completeness`),
+        fetch(`/api/v1/esg/report/${year}/gaps`),
       ]);
       let report: EsgAnnualReport | null = null;
       let completeness: CompletenessItem[] = [];
       let gaps: GapItem[] = [];
-      if (rRes.ok) {
-        const json = await rRes.json();
-        report = json.data;
-      }
+      let materialTopicCount: number | null = null;
       if (cRes.ok) {
-        const json = await cRes.json();
-        completeness = json.data ?? [];
+        const json = (await cRes.json()) as {
+          data?: {
+            completenessPercent?: number;
+            byStandard?: CompletenessItem[];
+            report?: EsgAnnualReport | null;
+          };
+        };
+        completeness = json.data?.byStandard ?? [];
+        const row = json.data?.report ?? null;
+        report = row
+          ? {
+              ...row,
+              completenessPercent:
+                json.data?.completenessPercent ?? row.completenessPercent,
+            }
+          : null;
       }
       if (gRes.ok) {
-        const json = await gRes.json();
+        const json = (await gRes.json()) as {
+          data?: GapItem[];
+          meta?: { materialTopics?: string[] };
+        };
         gaps = json.data ?? [];
+        materialTopicCount = json.meta?.materialTopics?.length ?? null;
       }
-      return { report, completeness, gaps };
+      return { report, completeness, gaps, materialTopicCount };
     },
   });
   const report = pageData?.report ?? null;
   const completeness = pageData?.completeness ?? [];
   const gaps = pageData?.gaps ?? [];
+  const materialTopicCount = pageData?.materialTopicCount ?? null;
+  // No row yet means the report has not left draft: submitting creates it.
+  const status = report?.status ?? "draft";
 
   const fetchData = useCallback(async () => {
     await refetch();
   }, [refetch]);
 
-  const handleWorkflow = async (action: string) => {
+  const handleWorkflow = async (
+    action: "submit" | "approve" | "revert" | "publish",
+  ) => {
+    setActionError(null);
     try {
-      await fetch(`/api/v1/esg/reports/${year}/${action}`, { method: "POST" });
+      const res = await fetch(`/api/v1/esg/report/${year}/${action}`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        setActionError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("report.actionFailed"),
+          ),
+        );
+      }
       await fetchData();
-    } catch {
-      // error handling
+    } catch (err) {
+      setActionError(apiErrorMessage(err, t("report.actionFailed")));
     }
   };
 
   const handleExport = async (format: string) => {
     try {
       const res = await fetch(
-        `/api/v1/esg/reports/${year}/export?format=${format}`,
+        `/api/v1/esg/report/${year}/export?format=${format}&lang=${locale}`,
       );
       if (res.ok) {
         const blob = await res.blob();
@@ -227,18 +273,18 @@ function ReportYearInner() {
           </h2>
           <div className="flex items-center gap-3 mb-4">
             <span className="text-sm text-gray-600">{t("status")}:</span>
-            <ReportStatusBadge status={report?.status ?? "draft"} t={t} />
+            <ReportStatusBadge status={status} t={t} />
           </div>
 
           {/* Workflow steps visualization */}
           <div className="flex items-center gap-2 mb-4">
             {(["draft", "in_review", "approved", "published"] as const).map(
               (step, idx) => {
-                const isActive = report?.status === step;
+                const isActive = status === step;
                 const isPast =
                   (
                     ["draft", "in_review", "approved", "published"] as const
-                  ).indexOf(report?.status ?? "draft") > idx;
+                  ).indexOf(status) > idx;
                 return (
                   <div key={step} className="flex items-center gap-2">
                     <div
@@ -265,13 +311,13 @@ function ReportYearInner() {
 
           {/* Workflow Actions */}
           <div className="flex gap-2">
-            {report?.status === "draft" && (
+            {status === "draft" && (
               <Button size="sm" onClick={() => handleWorkflow("submit")}>
                 <Send size={14} className="mr-1" />
                 {t("report.submitForReview")}
               </Button>
             )}
-            {report?.status === "in_review" && (
+            {status === "in_review" && (
               <>
                 <Button
                   size="sm"
@@ -290,12 +336,26 @@ function ReportYearInner() {
                 </Button>
               </>
             )}
-            {report?.status === "approved" && (
-              <Button size="sm" onClick={() => handleWorkflow("publish")}>
-                {t("report.publish")}
-              </Button>
+            {status === "approved" && (
+              <>
+                <Button size="sm" onClick={() => handleWorkflow("publish")}>
+                  {t("report.publish")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleWorkflow("revert")}
+                >
+                  {t("report.revertToDraft")}
+                </Button>
+              </>
             )}
           </div>
+          {actionError && (
+            <p className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+              {actionError}
+            </p>
+          )}
         </div>
       </div>
 
@@ -371,10 +431,10 @@ function ReportYearInner() {
                         className={`${statusColor} text-[10px]`}
                       >
                         {item.percentage >= 80
-                          ? "OK"
+                          ? t("report.completenessStatus.ok")
                           : item.percentage >= 50
-                            ? "Partial"
-                            : "Gap"}
+                            ? t("report.completenessStatus.partial")
+                            : t("report.completenessStatus.gap")}
                       </Badge>
                     </td>
                   </tr>
@@ -404,7 +464,9 @@ function ReportYearInner() {
         </div>
         {gaps.length === 0 ? (
           <div className="px-6 py-8 text-center text-gray-400">
-            {t("noData")}
+            {materialTopicCount === 0
+              ? t("report.noMaterialTopics")
+              : t("noData")}
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
@@ -418,7 +480,9 @@ function ReportYearInner() {
                     {gap.datapointCode}
                   </span>
                   <span className="text-sm text-gray-900 truncate">
-                    {gap.datapointName}
+                    {(locale === "de"
+                      ? gap.datapointNameDe
+                      : gap.datapointNameEn) ?? gap.datapointName}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-3">
@@ -429,7 +493,7 @@ function ReportYearInner() {
                     variant="outline"
                     className="bg-red-50 text-red-600 text-[10px]"
                   >
-                    {t("report.datapointMissing")}
+                    {t(`report.gapIssue.${gap.issue}`)}
                   </Badge>
                 </div>
               </div>

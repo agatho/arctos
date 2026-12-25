@@ -2,26 +2,26 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestDb, createAppDb, requireRow } from "../helpers";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-085] Sitzungs-Invalidierung beim Rollenentzug.
+ * [ARCTOS-FULL-2026-08-31 · OP-085] Session invalidation on role revocation.
  *
- * Befund (WP2/S01-22, an WP3 uebergeben): "nach Entzug einer Mitgliedschaft
- * behaelt das JWT die Rolle bis zum naechsten Refresh, und RLS kennt nur den
- * GUC, nicht die Mitgliedschaft."
+ * Finding (WP2/S01-22, handed over to WP3): "after a membership is revoked
+ * the JWT keeps the role until the next refresh, and RLS only knows the
+ * GUC, not the membership."
  *
- * Migration 0457 fuehrt `user.sessions_valid_from` ein — eine Epoche je
- * Nutzer — und die Kapsel `auth_invalidate_user_sessions(user, actor)`.
- * `apps/web/src/auth.ts` vergleicht sie im `session`-Callback mit `token.iat`.
+ * Migration 0457 introduces `user.sessions_valid_from` — one epoch per
+ * user — and the capsule `auth_invalidate_user_sessions(user, actor)`.
+ * `apps/web/src/auth.ts` compares it with `token.iat` in the `session`
+ * callback.
  *
- * Was dieser Test misst, ist die DATENBANKHAELFTE: dass die Epoche gesetzt
- * wird, dass sie nach vorn springt, und — der Teil, der eine reine
- * UPDATE-Loesung scheitern lassen wuerde — dass sie sich auch dann noch setzen
- * laesst, wenn dem Betroffenen GERADE die letzte Mitgliedschaft entzogen
- * wurde. Und dass ein Administrator sie nicht ueber die Mandantengrenze hinweg
- * setzen kann.
+ * What this test measures is the DATABASE HALF: that the epoch is set, that
+ * it jumps forward, and — the part that would make a plain UPDATE solution
+ * fail — that it can still be set even when the affected user has JUST had
+ * their last membership revoked. And that an administrator cannot set it
+ * across the tenant boundary.
  *
- * Die JWT-Haelfte (iat-Vergleich) liegt in `apps/web/src/auth.ts` und ist
- * hier bewusst nicht nachgebaut: ein Nachbau der Callback-Logik wuerde nur
- * sich selbst pruefen.
+ * The JWT half (iat comparison) lives in `apps/web/src/auth.ts` and is
+ * deliberately not replicated here: a replica of the callback logic would
+ * only check itself.
  */
 
 const admin = createTestDb();
@@ -31,8 +31,8 @@ const suffix = Date.now();
 let orgAId: string;
 let orgBId: string;
 let adminAId: string; // Administrator in Org A
-let victimId: string; // Nutzer in Org A, dem die Rolle entzogen wird
-let strangerId: string; // Nutzer ausschliesslich in Org B
+let victimId: string; // user in Org A whose role is revoked
+let strangerId: string; // user exclusively in Org B
 let victimRoleId: string;
 
 beforeAll(async () => {
@@ -111,11 +111,11 @@ async function epochOf(userId: string): Promise<Date | null> {
 }
 
 describe("OP-085 — Sitzungs-Epoche", () => {
-  it("ist zu Beginn leer — eine frische Anmeldung wird nicht ohne Grund beendet", async () => {
+  it("is empty at the start — a fresh sign-in is not ended without cause", async () => {
     expect(await epochOf(victimId)).toBeNull();
   });
 
-  it("ein Administrator derselben Org kann die Sitzung beenden", async () => {
+  it("an administrator of the same org can end the session", async () => {
     await app.client`SELECT set_config('app.current_org_id', ${orgAId}, false),
                             set_config('app.current_user_id', ${adminAId}, false)`;
     const before = Date.now();
@@ -123,40 +123,40 @@ describe("OP-085 — Sitzungs-Epoche", () => {
       SELECT public.auth_invalidate_user_sessions(${victimId}::uuid, ${adminAId}::uuid)`;
     const epoch = await epochOf(victimId);
     expect(epoch).not.toBeNull();
-    // Kein Zukunftswert und kein Wert aus der Vergangenheit: now().
+    // No future value and no value from the past: now().
     expect(epoch!.getTime()).toBeGreaterThanOrEqual(before - 5_000);
     expect(epoch!.getTime()).toBeLessThanOrEqual(Date.now() + 5_000);
   });
 
-  it("KERNFALL: sie laesst sich auch NACH dem Entzug der letzten Rolle noch setzen", async () => {
-    // Genau hier waere ein UPDATE aus der Route heraus gescheitert:
-    // `user_tenant_update` erlaubt dem Administrator die fremde Zeile nur ueber
-    // die Mitgliedschaft, und die ist jetzt weg. Die Reihenfolge der Route
-    // (erst entziehen, dann invalidieren) ist die fachlich richtige — der Fix
-    // muss also mit ihr umgehen koennen.
+  it("CORE CASE: it can still be set even AFTER the last role is revoked", async () => {
+    // Exactly here an UPDATE from within the route would have failed:
+    // `user_tenant_update` only grants the administrator another user's row
+    // via the membership, and that is now gone. The route's order (revoke
+    // first, then invalidate) is the correct one in business terms — so the
+    // fix has to be able to cope with it.
     await admin.client`
       UPDATE user_organization_role SET deleted_at = now() WHERE id = ${victimRoleId}`;
 
     await app.client`SELECT set_config('app.current_org_id', ${orgAId}, false),
                             set_config('app.current_user_id', ${adminAId}, false)`;
 
-    // BEOBACHTUNG, gemessen und bewusst NICHT als Erwartung formuliert:
-    // ein direktes UPDATE trifft hier HEUTE noch eine Zeile, weil das
-    // Mitgliedschaftspraedikat der `user`-Policy (0392, unveraendert durch
-    // 0456) `user_organization_role.deleted_at` nicht filtert:
+    // OBSERVATION, measured and deliberately NOT phrased as an expectation:
+    // a direct UPDATE here TODAY still hits a row, because the membership
+    // predicate of the `user` policy (0392, unchanged by 0456) does not
+    // filter `user_organization_role.deleted_at`:
     //
     //   EXISTS (SELECT 1 FROM user_organization_role r
     //            WHERE r.user_id = "user".id AND r.org_id = <org-GUC>)
     //
-    // Eine beendete Mitgliedschaft macht den Nutzer fuer die Org also weiter
-    // sichtbar UND aenderbar. Fuer SELECT ist das vertretbar (die Org muss die
-    // Namen frueherer Akteure in ihren Audit-Eintraegen aufloesen koennen);
-    // fuer UPDATE ist es fragwuerdig. Das ist eine eigene Entscheidung mit
-    // Folgen fuer die Oberflaeche und gehoert nicht in diese Welle — sie ist
-    // im Protokoll als Weitergabe vermerkt.
+    // An ended membership therefore keeps the user visible AND modifiable
+    // for the org. For SELECT that is defensible (the org must be able to
+    // resolve the names of former actors in its audit entries); for UPDATE
+    // it is questionable. That is a separate decision with consequences for
+    // the UI and does not belong in this wave — it is recorded in the log as
+    // a hand-over.
     //
-    // Fuer OP-085 ist wichtig: die Kapsel haengt NICHT an dieser Lockerung.
-    // Wird das Praedikat spaeter verschaerft, bleibt sie richtig.
+    // What matters for OP-085: the capsule does NOT depend on this
+    // relaxation. If the predicate is tightened later, it remains correct.
     const previous = await epochOf(victimId);
     await new Promise((r) => setTimeout(r, 25));
     await app.client`
@@ -165,7 +165,7 @@ describe("OP-085 — Sitzungs-Epoche", () => {
     expect(now!.getTime()).toBeGreaterThan(previous!.getTime());
   });
 
-  it("ueber die Mandantengrenze hinweg geht sie NICHT", async () => {
+  it("it does NOT work across the tenant boundary", async () => {
     await app.client`SELECT set_config('app.current_org_id', ${orgBId}, false),
                             set_config('app.current_user_id', ${strangerId}, false)`;
     await expect(
@@ -173,7 +173,7 @@ describe("OP-085 — Sitzungs-Epoche", () => {
     ).rejects.toThrow(/keine gemeinsame Organisation/);
   });
 
-  it("die eigene Sitzung darf jeder beenden (Passwortwechsel, 'ueberall abmelden')", async () => {
+  it("anyone may end their own session (password change, 'sign out everywhere')", async () => {
     await app.client`SELECT set_config('app.current_org_id', ${orgBId}, false),
                             set_config('app.current_user_id', ${strangerId}, false)`;
     await app.client`
@@ -181,7 +181,7 @@ describe("OP-085 — Sitzungs-Epoche", () => {
     expect(await epochOf(strangerId)).not.toBeNull();
   });
 
-  it("die Kapsel ist PUBLIC entzogen und nur grc_app erteilt (S01-13)", async () => {
+  it("the capsule is revoked from PUBLIC and granted only to grc_app (S01-13)", async () => {
     const row = requireRow(
       await admin.client<{ acl: string }[]>`
       SELECT coalesce(array_to_string(p.proacl, ','), '') AS acl

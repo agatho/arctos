@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import { FileSearch, Plus, AlertTriangle } from "lucide-react";
 
@@ -28,9 +29,10 @@ const SEVERITY_COLORS: Record<string, string> = {
 
 export default function EvidenceReviewPage() {
   const t = useTranslations("evidenceReview");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data = null,
     isPending: loading,
@@ -179,7 +181,7 @@ export default function EvidenceReviewPage() {
                     <span className="text-sm">{gap.title}</span>
                   </div>
                   <Badge className={SEVERITY_COLORS[gap.severity] ?? ""}>
-                    {gap.severity}
+                    {label("severity", gap.severity)}
                   </Badge>
                 </div>
               ))}

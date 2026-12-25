@@ -1,15 +1,15 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-17]
 //
-// Prompt-Builder für die beiden Pfade ausserhalb der Fachmodule:
+// Prompt builders for the two paths outside the business modules:
 //
-//   * `regulatory-relevance-scorer` (Worker-Cron). Sein Prompt entstand
-//     in der Cron-Datei per String-Interpolation aus Organisationsname,
-//     Meldungstitel und Zusammenfassung — der einzige unbeaufsichtigte
-//     KI-Pfad des Produkts, und damit der einzige, bei dem eine
-//     manipulierte Ausgabe ohne menschliche Zwischenstufe in den
-//     Datenbestand geht.
-//   * GRC-Copilot. Der Endpunkt war ein Stub, der die Nutzereingabe
-//     zurückspiegelte (S05-17).
+//   * `regulatory-relevance-scorer` (worker cron). Its prompt was built
+//     in the cron file via string interpolation from the organisation
+//     name, the notice title and the summary — the only unsupervised AI
+//     path in the product, and therefore the only one on which a
+//     manipulated output reaches the data store without a human
+//     intermediate step.
+//   * GRC Copilot. The endpoint was a stub that echoed the user input
+//     back (S05-17).
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 
@@ -119,12 +119,12 @@ Rules:
 
 // ── EAM ────────────────────────────────────────────────────────────
 //
-// [WP6 · S05-13.4, S05-06] Die EAM-Routen führten keinen Modellaufruf
-// durch und antworteten trotzdem „executed through provider abstraction
-// layer". Zusätzlich baute `generate-suggestions` den Prompt per
-// `template.replace("{industry}", parsed.data.industry)` — der
-// Nutzerwert landete unmaskiert im Instruktionstext einer aus der
-// Datenbank geladenen Vorlage.
+// [WP6 · S05-13.4, S05-06] The EAM routes made no model call and still
+// answered "executed through provider abstraction layer". In addition,
+// `generate-suggestions` built the prompt via
+// `template.replace("{industry}", parsed.data.industry)` — the user value
+// ended up unmasked in the instruction text of a template loaded from the
+// database.
 
 export function buildEamDescriptionPrompt(args: {
   elementName: string;
@@ -153,7 +153,7 @@ Language: ${locale === "de" ? "Antworte auf Deutsch." : "Reply in English."}`,
 }
 
 export function buildEamSuggestionsPrompt(args: {
-  /** Betreiber-Vorlage aus `eam_ai_prompt_template` — Instruktionskanal. */
+  /** Operator template from `eam_ai_prompt_template` — instruction channel. */
   templateText: string;
   objectType: string;
   industry: string;
@@ -163,9 +163,9 @@ export function buildEamSuggestionsPrompt(args: {
 }) {
   const locale = args.locale ?? "de";
   return buildDataPrompt({
-    // Die Vorlage stammt vom Betreiber (bzw. aus dem Seed) und ist
-    // Instruktion. Die NUTZERWERTE stehen ausschliesslich im
-    // Datenumschlag — sie werden nicht mehr in die Vorlage interpoliert.
+    // The template comes from the operator (or from the seed) and is
+    // instruction. The USER VALUES are only in the data envelope — they
+    // are no longer interpolated into the template.
     system: `${args.templateText}
 
 Output ONLY a JSON object of this exact shape — no prose, no markdown fences:

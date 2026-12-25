@@ -25,7 +25,7 @@ const controlStatusValues = [
   "ineffective",
   "retired",
 ] as const;
-const controlAssertionValues = [
+export const controlAssertionValues = [
   "completeness",
   "accuracy",
   "obligations_and_rights",
@@ -60,7 +60,7 @@ export const findingSeverityValues = [
 ] as const;
 export type FindingSeverityValue = (typeof findingSeverityValues)[number];
 
-// Map von Legacy → ISO — UI zeigt ISO-Label, Altdaten bleiben lesbar.
+// Map from legacy → ISO — the UI shows the ISO label, old data stays readable.
 export function normalizeFindingSeverity(
   v: string | null | undefined,
 ): FindingSeverityValue | null {
@@ -79,8 +79,8 @@ export function normalizeFindingSeverity(
   }
 }
 
-// Map Checklist-Item-Result → Finding-Severity (ISO-konform).
-// Ermöglicht das Auto-Prefill beim „Finding erstellen" aus einer NC-Bewertung.
+// Map checklist item result → finding severity (ISO-compliant).
+// Enables the auto-prefill on "Create finding" from an NC evaluation.
 export function checklistResultToFindingSeverity(
   r: string | null | undefined,
 ): FindingSeverityValue | null {
@@ -90,7 +90,7 @@ export function checklistResultToFindingSeverity(
     case "minor_nonconformity":
       return "minor_nonconformity";
     case "nonconforming":
-      // Legacy aus vor-0290 Items — auf Minor mappen (konservativ).
+      // Legacy from pre-0290 items — map to minor (conservative).
       return "minor_nonconformity";
     case "opportunity_for_improvement":
       return "opportunity_for_improvement";
@@ -170,7 +170,7 @@ export const createControlSchema = z.object({
   frequency: z.enum(controlFreqValues).default("event_driven"),
   automationLevel: z.enum(automationLevelValues).default("manual"),
   assertions: z.array(z.enum(controlAssertionValues)).default([]),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   department: z.string().max(255).optional(),
   objective: z.string().optional(),
   testInstructions: z.string().optional(),
@@ -179,7 +179,7 @@ export const createControlSchema = z.object({
   costOnetime: z.number().nonnegative().optional(),
   costAnnual: z.number().nonnegative().optional(),
   effortHours: z.number().nonnegative().optional(),
-  budgetId: z.string().uuid().optional(),
+  budgetId: z.string().guid().optional(),
   costNote: z.string().optional(),
 });
 
@@ -190,7 +190,7 @@ export const updateControlSchema = z.object({
   frequency: z.enum(controlFreqValues).optional(),
   automationLevel: z.enum(automationLevelValues).optional(),
   assertions: z.array(z.enum(controlAssertionValues)).optional(),
-  ownerId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
   department: z.string().max(255).optional(),
   objective: z.string().optional(),
   testInstructions: z.string().optional(),
@@ -199,7 +199,7 @@ export const updateControlSchema = z.object({
   costOnetime: z.number().nonnegative().nullable().optional(),
   costAnnual: z.number().nonnegative().nullable().optional(),
   effortHours: z.number().nonnegative().nullable().optional(),
-  budgetId: z.string().uuid().nullable().optional(),
+  budgetId: z.string().guid().nullable().optional(),
   costNote: z.string().nullable().optional(),
 });
 
@@ -215,7 +215,7 @@ export const createCampaignSchema = z
     description: z.string().optional(),
     periodStart: z.string().min(1),
     periodEnd: z.string().min(1),
-    responsibleId: z.string().uuid().optional(),
+    responsibleId: z.string().guid().optional(),
   })
   .refine((data) => data.periodEnd >= data.periodStart, {
     message: "periodEnd must be >= periodStart",
@@ -225,8 +225,8 @@ export const createCampaignSchema = z
 // ─── Control Test ────────────────────────────────────────────
 
 export const executeTestSchema = z.object({
-  controlId: z.string().uuid(),
-  campaignId: z.string().uuid().optional(),
+  controlId: z.string().guid(),
+  campaignId: z.string().guid().optional(),
   testType: z.enum(testTypeValues),
   todResult: z.enum(testResultValues).optional(),
   toeResult: z.enum(testResultValues).optional(),
@@ -243,11 +243,11 @@ export const createFindingSchema = z.object({
   description: z.string().optional(),
   severity: z.enum(findingSeverityValues),
   source: z.enum(findingSourceValues).default("control_test"),
-  controlId: z.string().uuid().optional(),
-  controlTestId: z.string().uuid().optional(),
-  riskId: z.string().uuid().optional(),
-  auditId: z.string().uuid().optional(),
-  ownerId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
+  controlTestId: z.string().guid().optional(),
+  riskId: z.string().guid().optional(),
+  auditId: z.string().guid().optional(),
+  ownerId: z.string().guid().optional(),
   remediationPlan: z.string().optional(),
   remediationDueDate: z.string().optional(),
 });
@@ -271,26 +271,117 @@ export const updateFindingSchema = z.object({
   description: z.string().nullable().optional(),
   severity: z.enum(findingSeverityValues).optional(),
   source: z.enum(findingSourceValues).optional(),
-  controlId: z.string().uuid().nullable().optional(),
-  controlTestId: z.string().uuid().nullable().optional(),
-  riskId: z.string().uuid().nullable().optional(),
-  auditId: z.string().uuid().nullable().optional(),
-  ownerId: z.string().uuid().nullable().optional(),
+  controlId: z.string().guid().nullable().optional(),
+  controlTestId: z.string().guid().nullable().optional(),
+  riskId: z.string().guid().nullable().optional(),
+  auditId: z.string().guid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
   remediationPlan: z.string().nullable().optional(),
   remediationDueDate: z.string().nullable().optional(),
 });
 
 // ─── Evidence ────────────────────────────────────────────────
 
-export const createEvidenceSchema = z.object({
-  entityType: z.string().min(1).max(100),
-  entityId: z.string().uuid(),
+// [OP-495] The objects evidence can be attached to. The route checks that
+// the object exists in the caller's organisation; the column itself is
+// polymorphic and has no foreign key.
+export const EVIDENCE_ENTITY_TYPES = [
+  "control",
+  "control_test",
+  "finding",
+] as const;
+export type EvidenceEntityType = (typeof EVIDENCE_ENTITY_TYPES)[number];
+
+/** Largest evidence file (50 MB, the same limit as DMS uploads). */
+export const EVIDENCE_MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+/** MIME types accepted as evidence files. */
+export const EVIDENCE_ALLOWED_MIMES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "image/png",
+  "image/jpeg",
+  "text/plain",
+  "text/csv",
+  "application/json",
+  "application/xml",
+  "text/xml",
+  "message/rfc822",
+] as const;
+type EvidenceMime = (typeof EVIDENCE_ALLOWED_MIMES)[number];
+
+// Browsers send no type (or a generic one) for log, config and mail
+// exports; for these the allow-listed extension decides.
+const EVIDENCE_MIME_BY_EXTENSION: Record<string, EvidenceMime> = {
+  ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xls": "application/vnd.ms-excel",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".ppt": "application/vnd.ms-powerpoint",
+  ".pptx":
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".txt": "text/plain",
+  ".log": "text/plain",
+  ".conf": "text/plain",
+  ".cfg": "text/plain",
+  ".ini": "text/plain",
+  ".yaml": "text/plain",
+  ".yml": "text/plain",
+  ".csv": "text/csv",
+  ".json": "application/json",
+  ".xml": "application/xml",
+  ".eml": "message/rfc822",
+};
+
+/**
+ * The MIME type an evidence upload is validated as: the declared type when
+ * the browser sent a specific one, otherwise the type of an allow-listed
+ * extension. Returns the declared value unchanged when neither applies, so
+ * the schema rejects it.
+ */
+export function evidenceMimeFor(fileName: string, declared: string): string {
+  if (declared !== "" && declared !== "application/octet-stream") {
+    return declared;
+  }
+  const dot = fileName.lastIndexOf(".");
+  const ext = dot >= 0 ? fileName.slice(dot).toLowerCase() : "";
+  return EVIDENCE_MIME_BY_EXTENSION[ext] ?? declared;
+}
+
+const evidenceEntityFields = {
+  entityType: z.enum(EVIDENCE_ENTITY_TYPES),
+  entityId: z.string().guid(),
   category: z.enum(evidenceCategoryValues).default("other"),
-  fileName: z.string().min(1).max(500),
-  filePath: z.string().min(1).max(1000),
+  description: z.string().max(5000).optional(),
+};
+
+// Reference evidence (JSON body): `filePath` names where the evidence is kept
+// (a URL, a ticket, a path in another system); no file is stored.
+export const createEvidenceSchema = z.object({
+  ...evidenceEntityFields,
+  fileName: z.string().trim().min(1).max(500),
+  filePath: z.string().trim().min(1).max(1000),
   fileSize: z.number().int().positive().optional(),
   mimeType: z.string().max(255).optional(),
-  description: z.string().optional(),
+});
+
+// [OP-495] Metadata of a multipart evidence upload. The route builds it from
+// the form fields and the uploaded File; the file itself is the payload.
+export const evidenceUploadSchema = z.object({
+  ...evidenceEntityFields,
+  fileName: z.string().min(1).max(500),
+  fileType: z.enum(EVIDENCE_ALLOWED_MIMES),
+  fileSize: z.number().int().min(1).max(EVIDENCE_MAX_FILE_SIZE),
 });
 
 // Sprint 4: Document Management System (DMS) schemas
@@ -324,9 +415,9 @@ export const createDocumentSchema = z.object({
   category: z.enum(documentCategoryValues).default("other"),
   requiresAcknowledgment: z.boolean().default(false),
   tags: z.array(z.string()).default([]),
-  ownerId: z.string().uuid().optional(),
-  reviewerId: z.string().uuid().optional(),
-  approverId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
+  reviewerId: z.string().guid().optional(),
+  approverId: z.string().guid().optional(),
   expiresAt: z.string().datetime().optional(),
   reviewDate: z.string().datetime().optional(),
 });
@@ -337,13 +428,13 @@ export const updateDocumentSchema = z.object({
   category: z.enum(documentCategoryValues).optional(),
   requiresAcknowledgment: z.boolean().optional(),
   tags: z.array(z.string()).optional(),
-  ownerId: z.string().uuid().nullable().optional(),
-  reviewerId: z.string().uuid().nullable().optional(),
-  approverId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
+  reviewerId: z.string().guid().nullable().optional(),
+  approverId: z.string().guid().nullable().optional(),
   expiresAt: z.string().datetime().nullable().optional(),
   reviewDate: z.string().datetime().nullable().optional(),
   // D3: retention assignment + legal hold
-  retentionPolicyId: z.string().uuid().nullable().optional(),
+  retentionPolicyId: z.string().guid().nullable().optional(),
   legalHold: z.boolean().optional(),
 });
 
@@ -376,7 +467,7 @@ export const createDocumentApprovalStepsSchema = z.object({
       z.object({
         stepOrder: z.number().int().min(1),
         stepType: z.enum(["review", "approval"]).default("review"),
-        assigneeUserId: z.string().uuid(),
+        assigneeUserId: z.string().guid(),
       }),
     )
     .min(1)
@@ -416,8 +507,8 @@ export const eraseDocumentSchema = z.object({
 // ─── Document Entity Link ────────────────────────────────────
 
 export const createDocumentEntityLinkSchema = z.object({
-  documentId: z.string().uuid(),
+  documentId: z.string().guid(),
   entityType: z.string().min(1).max(100),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   linkDescription: z.string().optional(),
 });

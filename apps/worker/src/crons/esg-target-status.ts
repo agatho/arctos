@@ -120,6 +120,7 @@ export const processEsgTargetStatus = withCronInstrumentation(
               .where(eq(esrsMetric.id, target.metricId));
 
             if (metric?.responsibleUserId) {
+              const isOffTrack = newStatus === "off_track";
               await insertNotification(
                 {
                   userId: metric.responsibleUserId,
@@ -137,6 +138,15 @@ export const processEsgTargetStatus = withCronInstrumentation(
                     oldStatus: target.status,
                     newStatus,
                     currentValue,
+                    bodyKey: isOffTrack
+                      ? "esg_target_off_track"
+                      : "esg_target_at_risk",
+                    bodyParams: {
+                      targetName: target.name,
+                      currentValue,
+                      expectedValue: expectedValue.toFixed(2),
+                      targetValue: targetVal,
+                    },
                   },
                   createdAt: now,
                   updatedAt: now,

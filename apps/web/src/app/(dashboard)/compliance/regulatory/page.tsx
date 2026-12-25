@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import {
   Loader2,
   RefreshCcw,
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -56,10 +58,10 @@ function relevanceBadge(score: number) {
   return "bg-green-100 text-green-800 border-green-300";
 }
 
-function relevanceLabel(score: number) {
-  if (score >= 70) return "High";
-  if (score >= 40) return "Medium";
-  return "Low";
+function relevanceLevel(score: number) {
+  if (score >= 70) return "high";
+  if (score >= 40) return "medium";
+  return "low";
 }
 
 function sourceBadge(source: string) {
@@ -79,6 +81,8 @@ const SOURCES = ["all", "BSI", "EUR-Lex", "BaFin"];
 
 export default function RegulatoryFeedPage() {
   const t = useTranslations("intelligence");
+  const tModules = useTranslations("admin.roles.module");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
 
   const [page, setPage] = useState(1);
@@ -86,10 +90,10 @@ export default function RegulatoryFeedPage() {
   const [minRelevance, setMinRelevance] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Seite und Mindestrelevanz sind
-  // Teil des Schlüssels; Treffer und Seitenzahl kommen aus derselben Antwort.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Page and minimum relevance are
+  // part of the key; hits and page count come from the same response.
   const {
     data,
     isPending: loading,
@@ -125,6 +129,7 @@ export default function RegulatoryFeedPage() {
 
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -224,8 +229,11 @@ export default function RegulatoryFeedPage() {
                           variant="outline"
                           className={relevanceBadge(item.relevanceScore)}
                         >
-                          {relevanceLabel(item.relevanceScore)} (
-                          {item.relevanceScore})
+                          {label(
+                            "riskLevel",
+                            relevanceLevel(item.relevanceScore),
+                          )}{" "}
+                          ({item.relevanceScore})
                         </Badge>
                         {item.frameworks?.map((fw) => (
                           <Badge
@@ -288,7 +296,7 @@ export default function RegulatoryFeedPage() {
                             <div className="flex gap-1 flex-wrap">
                               {item.affectedModules.map((mod) => (
                                 <Badge key={mod} variant="secondary">
-                                  {mod}
+                                  {enumLabel(tModules, "", mod)}
                                 </Badge>
                               ))}
                             </div>

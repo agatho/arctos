@@ -1,14 +1,14 @@
 // POST /api/v1/isms/assessments/setup-wizard
 //
-// Sprint 1.1 Endpoint fuer das 3-Step-Setup-Wizard-UI. Bindet die
-// state-machine-Pre-Conditions an und speichert den initialen Run.
+// Sprint 1.1 endpoint for the 3-step setup wizard UI. Wires in the
+// state-machine preconditions and stores the initial run.
 //
-// Semantik:
-//   - Legt einen `assessment_run` mit status='planning' an
-//   - Berechnet sofort die Gate-G1-Checklist (fuer UI-Feedback)
-//   - Speichert `framework` als comma-separated string wenn mehrere
-//     Frameworks gewaehlt wurden (DB-Feld ist varchar(100))
-//   - Gibt den erzeugten Run + Checklist + hint-naechster-Schritt zurueck
+// Semantics:
+//   - Creates an `assessment_run` with status='planning'
+//   - Immediately computes the gate G1 checklist (for UI feedback)
+//   - Stores `framework` as a comma-separated string when several
+//     frameworks were selected (DB field is varchar(100))
+//   - Returns the created run + checklist + next-step hint
 
 import { assessmentRun } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -43,15 +43,15 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   }
   const data = parsed.data;
 
-  // Frameworks als comma-separated speichern. Beim spaeteren
-  // Read-Path kann der Client wieder splitten. DB-Spalte bleibt
-  // varchar(100) -- wir limitieren Liste auf 10 Eintraege in Zod.
+  // Store frameworks comma-separated. On the later read path the
+  // client can split them again. The DB column stays
+  // varchar(100) -- we limit the list to 10 entries in Zod.
   const frameworkStr = data.frameworks.join(",");
   if (frameworkStr.length > 100) {
     return Response.json(
       {
         error: "Frameworks list too long",
-        hint: "Die Summe der Framework-Codes darf 100 Zeichen nicht ueberschreiten. Verwende Kurz-Codes (iso27001, nist_csf, etc.).",
+        hint: "The framework codes together must not exceed 100 characters. Use short codes (iso27001, nist_csf, etc.).",
       },
       { status: 422 },
     );
@@ -80,8 +80,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return created;
   });
 
-  // Sofort Gate-G1-Checklist berechnen, damit die UI dem User
-  // zeigen kann, was noch fehlt (z. B. wenn description < 200 chars)
+  // Compute the gate G1 checklist immediately so that the UI can show
+  // the user what is still missing (e.g. when description < 200 chars)
   const snapshot: AssessmentSnapshot = {
     status: result.status,
     completionPercentage: result.completionPercentage,
@@ -106,7 +106,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         {
           step: "initialize-soa",
           label:
-            "Statement of Applicability aus gewaehlten Frameworks aufbauen",
+            "Build the Statement of Applicability from the selected frameworks",
           endpoint: `/api/v1/isms/assessments/${result.id}/initialize-soa`,
           ready:
             snapshot.description !== null && snapshot.description.length >= 200,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
@@ -10,6 +10,10 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { SimulationRunResults } from "@/components/simulations/run-results";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 interface ScenarioDetail {
   id: string;
@@ -52,15 +56,18 @@ export default function ScenarioDetailPage() {
 
 function ScenarioDetail() {
   const t = useTranslations("simulations");
+  const apiErrorMessage = useApiErrorMessage();
+  const label = useEnumLabel();
+  // [OP-405] A refused run (no model, invalid parameters) said nothing.
+  const [runError, setRunError] = useState<string | null>(null);
   const { formatDateTime, formatNumber } = useDateFormat();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Szenario, Laeufe und Parameter
-  // wurden immer zusammen geholt — daher EINE Abfrage mit `id` im
-  // Schluessel. Eine nicht-ok-Antwort laesst den jeweiligen Teil wie vorher
-  // leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Scenario, runs and parameters were always
+  // fetched together — hence ONE query with `id` in the key. A non-ok
+  // response leaves the respective part empty, as before.
   const {
     data,
     isPending: loading,
@@ -102,7 +109,18 @@ function ScenarioDetail() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ scenarioId: id, iterations: 10000 }),
     });
-    if (res.ok) void fetchData();
+    if (res.ok) {
+      setRunError(null);
+      void fetchData();
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setRunError(
+        apiErrorMessage(
+          apiErrorFromBody(res.status, json),
+          t("results.startFailed"),
+        ),
+      );
+    }
   };
 
   if (loading)
@@ -130,16 +148,24 @@ function ScenarioDetail() {
           <h1 className="text-2xl font-bold text-gray-900">{scenario.name}</h1>
           <div className="flex gap-2 mt-1">
             <Badge variant="outline">
-              {scenario.simulationType.replace(/_/g, " ")}
+              {enumLabel(t, "types", scenario.simulationType)}
             </Badge>
-            <Badge variant="outline">{scenario.tag.replace(/_/g, " ")}</Badge>
-            <Badge variant="outline">{scenario.status}</Badge>
+            <Badge variant="outline">
+              {enumLabel(t, "tags", scenario.tag)}
+            </Badge>
+            <Badge variant="outline">{label("status", scenario.status)}</Badge>
           </div>
         </div>
         <Button onClick={handleRun}>
           <Play size={14} className="mr-1" /> {t("runSimulation")}
         </Button>
       </div>
+
+      {runError && (
+        <p role="alert" className="text-sm text-red-700">
+          {runError}
+        </p>
+      )}
 
       {scenario.description && (
         <div className="rounded-lg border border-gray-200 bg-white p-6">
@@ -197,21 +223,24 @@ function ScenarioDetail() {
             {runs.map((r) => (
               <div
                 key={r.id}
-                className="flex items-center justify-between rounded border border-gray-100 p-3 text-sm"
+                className="rounded border border-gray-100 p-3 text-sm"
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">#{r.runNumber}</span>
-                  <Badge variant="outline" className="text-[10px]">
-                    {r.status}
-                  </Badge>
-                  <span className="text-gray-400">
-                    {formatNumber(r.iterations)} {t("iterations")}
-                  </span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">#{r.runNumber}</span>
+                    <Badge variant="outline" className="text-[10px]">
+                      {label("status", r.status)}
+                    </Badge>
+                    <span className="text-gray-400">
+                      {formatNumber(r.iterations)} {t("iterations")}
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-400">
+                    {r.durationMs && <span>{r.durationMs}ms</span>}
+                    <span className="ml-2">{formatDateTime(r.startedAt)}</span>
+                  </div>
                 </div>
-                <div className="text-xs text-gray-400">
-                  {r.durationMs && <span>{r.durationMs}ms</span>}
-                  <span className="ml-2">{formatDateTime(r.startedAt)}</span>
-                </div>
+                <SimulationRunResults runId={r.id} />
               </div>
             ))}
           </div>

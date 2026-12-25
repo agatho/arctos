@@ -100,7 +100,11 @@ export const POST = withErrorHandler(async function POST(
     acceptedBy: ctx.userId,
   });
   if (!fourEyes.ok) {
-    return Response.json({ error: fourEyes.reason }, { status: 422 });
+    // [OP-506] The only refusal of the four-eyes check: the owner accepts their own risk.
+    return Response.json(
+      { error: fourEyes.reason, detailCode: "segregation_of_duties" },
+      { status: 422 },
+    );
   }
 
   // Acceptance must be a legal move in the risk lifecycle (e.g. a closed
@@ -112,7 +116,10 @@ export const POST = withErrorHandler(async function POST(
     });
     if (!transition.ok) {
       return Response.json(
-        { error: `Cannot accept risk: ${transition.reason}` },
+        {
+          error: `Cannot accept risk: ${transition.reason}`,
+          detailCode: "status_precondition",
+        },
         { status: 422 },
       );
     }
@@ -129,6 +136,7 @@ export const POST = withErrorHandler(async function POST(
       {
         error:
           "Cannot accept an unscored risk. Set residual likelihood + impact (or inherent) first.",
+        detailCode: "risk_not_scored",
       },
       { status: 422 },
     );
@@ -254,6 +262,16 @@ export const POST = withErrorHandler(async function POST(
             score: acceptanceScore,
             riskLevel: riskLevelFromScore(acceptanceScore),
             validUntil: body.data.validUntil ?? null,
+            // [OP-448] Resolved in the reader's language (app and mail).
+            bodyKey: body.data.validUntil
+              ? "risk_acceptance_recorded_until"
+              : "risk_acceptance_recorded",
+            bodyParams: {
+              riskTitle: target.title,
+              score: acceptanceScore ?? "",
+              riskLevel: riskLevelFromScore(acceptanceScore),
+              validUntil: body.data.validUntil ?? "",
+            },
           },
         });
       }

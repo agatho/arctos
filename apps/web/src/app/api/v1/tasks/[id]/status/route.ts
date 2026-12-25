@@ -119,6 +119,9 @@ export const PUT = withErrorHandler(async function PUT(
           taskId: id,
           taskTitle: existing.title,
           completedBy: ctx.userId,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "task_completed",
+          bodyParams: { taskTitle: existing.title },
         },
         createdBy: ctx.userId,
       });

@@ -1,9 +1,9 @@
 // GET /api/v1/programmes/journeys/[id]/budget
 //
-// Aggregat-Sicht der Cost- und Effort-Daten einer Journey:
-// - Total cost_estimate / cost_actual (über Steps + Subtasks)
-// - Pro Phase: Aggregate
-// - Pro Step: Aggregate (eigene + alle Subtasks)
+// Aggregate view of a journey's cost and effort data:
+// - Total cost_estimate / cost_actual (across steps + subtasks)
+// - Per phase: aggregates
+// - Per step: aggregates (its own + all subtasks)
 // - Currency: assumed-uniform per journey (default EUR)
 
 import {
@@ -59,6 +59,7 @@ export const GET = withErrorHandler(async function GET(
       phaseId: programmeJourneyStep.phaseId,
       code: programmeJourneyStep.code,
       name: programmeJourneyStep.name,
+      nameDe: programmeJourneyStep.nameDe,
       costEstimate: programmeJourneyStep.costEstimate,
       costActual: programmeJourneyStep.costActual,
       costCurrency: programmeJourneyStep.costCurrency,
@@ -110,6 +111,7 @@ export const GET = withErrorHandler(async function GET(
       phaseId: s.phaseId,
       code: s.code,
       name: s.name,
+      nameDe: s.nameDe,
       stepEstimate: num(s.costEstimate),
       stepActual: num(s.costActual),
       stepEffort: s.effortHours ?? 0,
@@ -127,6 +129,7 @@ export const GET = withErrorHandler(async function GET(
     return {
       id: p.id,
       name: p.name,
+      nameDe: p.nameDe,
       totalEstimate: phaseSteps.reduce((a, s) => a + s.totalEstimate, 0),
       totalActual: phaseSteps.reduce((a, s) => a + s.totalActual, 0),
       totalEffort: phaseSteps.reduce((a, s) => a + s.totalEffort, 0),

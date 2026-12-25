@@ -1,4 +1,4 @@
-// #WP3-S02-07 — Massenexport ohne Rolle, Limit und Vier-Augen.
+// #WP3-S02-07 — Bulk export without role, limit and four-eyes approval.
 import { describe, it, expect } from "vitest";
 import {
   decideBulkExport,

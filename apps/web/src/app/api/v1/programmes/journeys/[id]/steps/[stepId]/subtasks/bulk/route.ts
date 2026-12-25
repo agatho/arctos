@@ -1,10 +1,10 @@
 // PATCH /api/v1/programmes/journeys/[id]/steps/[stepId]/subtasks/bulk
 //
-// Bulk-Update mehrerer Subtasks eines Steps in einem Aufruf. Effizient für
-// "alle 30 ISMS-Awareness-Subtasks dem neuen Verantwortlichen zuweisen"
-// oder "alle Aufgaben um 14 Tage verschieben".
+// Bulk update of several subtasks of a step in one call. Efficient for
+// "assign all 30 ISMS awareness subtasks to the new owner"
+// or "shift all tasks by 14 days".
 //
-// Begrenzt auf 100 Items pro Call (Konvention im Repo).
+// Limited to 100 items per call (repo convention).
 
 import {
   db,
@@ -22,17 +22,17 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const bulkUpdateSchema = z.object({
-  subtaskIds: z.array(z.string().uuid()).min(1).max(100),
+  subtaskIds: z.array(z.string().guid()).min(1).max(100),
   update: z
     .object({
       status: z.enum(PROGRAMME_SUBTASK_STATUS_VALUES).optional(),
-      ownerId: z.string().uuid().nullable().optional(),
+      ownerId: z.string().guid().nullable().optional(),
       dueDate: z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .nullable()
         .optional(),
-      /** Verschiebt dueDate um delta Tage (kombinierbar mit absolutem dueDate -> absoluter gewinnt) */
+      /** Shifts dueDate by delta days (combinable with an absolute dueDate -> the absolute one wins) */
       dueDateShiftDays: z.number().int().min(-365).max(365).optional(),
     })
     .refine(
@@ -68,7 +68,7 @@ export const PATCH = withErrorHandler(async function PATCH(
     );
   }
 
-  // Lade alle existing subtasks zur Validierung (Org+Step-Match)
+  // Load all existing subtasks for validation (org + step match)
   const existing = await db
     .select()
     .from(programmeJourneySubtask)
@@ -83,7 +83,7 @@ export const PATCH = withErrorHandler(async function PATCH(
   const validIds = new Set(existing.map((e) => e.id));
   const missingIds = parsed.data.subtaskIds.filter((id) => !validIds.has(id));
 
-  // Pro Subtask Update zusammenstellen (dueDateShiftDays braucht per-row-Logik)
+  // Assemble the update per subtask (dueDateShiftDays needs per-row logic)
   const upd = parsed.data.update;
   const updated: Array<{ id: string }> = [];
 
@@ -126,7 +126,7 @@ export const PATCH = withErrorHandler(async function PATCH(
     }
   });
 
-  // Single audit-event (nicht ein Event pro Subtask, sonst fluten wir den Log)
+  // Single audit event (not one event per subtask, otherwise we flood the log)
   await db.insert(programmeJourneyEvent).values({
     orgId: ctx.orgId,
     journeyId,

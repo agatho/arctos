@@ -1,36 +1,36 @@
 /**
- * Container wachsen mit ihrem Inhalt.
+ * Containers grow with their content.
  *
- * **Was hier fehlte.** Ein Element an den Rand eines Subprozesses zu legen —
- * oder es dort zu erzeugen — vergrößerte den Subprozess nicht. Das Element lag
- * dann halb über der Kontur, im schlimmsten Fall vollständig außerhalb, während
- * der semantische Baum es korrekt als Kind führt: ein Bild, das dem Modell
- * widerspricht. `STUFE2-B1-EDITOR.md` §7 und `STUFE2-C-ABSCHLUSS.md` §5 führen
- * das als offenen Punkt; der Vergleichslauf gegen `bpmn-js` meldete dieselbe
- * Lücke von der anderen Seite als `bounds/bpmn:SubProcess` und
- * `bounds/bpmn:Participant` — nach derselben Operationsfolge waren die
- * Container verschieden groß (gemessen 300 px gegen 390 px Breite).
+ * **What was missing here.** Placing an element on the edge of a sub-process
+ * — or creating it there — did not enlarge the sub-process. The element then
+ * lay half over the outline, in the worst case completely outside, while the
+ * semantic tree correctly holds it as a child: a picture that contradicts the
+ * model. `STUFE2-B1-EDITOR.md` §7 and `STUFE2-C-ABSCHLUSS.md` §5 list this as
+ * an open item; the comparison run against `bpmn-js` reported the same gap
+ * from the other side as `bounds/bpmn:SubProcess` and
+ * `bounds/bpmn:Participant` — after the same sequence of operations the
+ * containers were of different sizes (measured 300 px against 390 px width).
  *
- * **Warum das generische Modul und nicht ein eigenes.** `diagram-js` bringt
- * `features/auto-resize` mit: Auslöser (`shape.create`, `elements.move`,
- * `shape.resize`, `shape.toggleCollapse`), die Rechnung der neuen Bounds aus
- * Randabstand und Auslöseschwelle, die Rekursion nach oben und die Frage an
- * die Regel `element.autoResize`. Nachgebaut würde daraus eine zweite Wahrheit
- * über dieselbe Geometrie — und die Zahlen des Vergleichslaufs stimmten dann
- * bestenfalls zufällig überein. `diagram-js` ist eine eigene Abhängigkeit
- * (Plan §2.2); benutzt wird sie, nicht abgeschrieben.
+ * **Why the generic module and not one of our own.** `diagram-js` ships
+ * `features/auto-resize`: triggers (`shape.create`, `elements.move`,
+ * `shape.resize`, `shape.toggleCollapse`), the calculation of the new bounds
+ * from padding and trigger threshold, the recursion upwards and the question
+ * to the rule `element.autoResize`. Rebuilding it would produce a second
+ * truth about the same geometry — and the numbers of the comparison run
+ * would then match at best by chance. `diagram-js` is a dependency in its own
+ * right (Plan §2.2); it is used, not copied.
  *
- * Diese Datei liefert deshalb nur die **BPMN-Antworten**:
+ * This file therefore only supplies the **BPMN answers**:
  *
- *  1. *Wer* darf wachsen (`AutoResizeRules`) — und
- *  2. *wie* ein Pool wächst, dessen Lanes mitgezogen werden müssen
+ *  1. *who* may grow (`AutoResizeRules`) — and
+ *  2. *how* a pool grows whose lanes have to be pulled along
  *     (`BpmnAutoResize.resize`).
  *
- * **Die eine bewusste Einschränkung.** Eine Lane löst kein Wachstum aus und
- * wächst nicht für sich: Lanes teilen die Fläche ihres Pools restlos auf, eine
- * einzelne Lane zu vergrößern hieße, eine Nachbarlane zu verkleinern oder eine
- * Lücke zu lassen. Wächst der **Pool**, verteilt `resize()` die neue Höhe auf
- * die Lanes, damit die Aufteilung lückenlos bleibt.
+ * **The one deliberate restriction.** A lane does not trigger growth and
+ * does not grow on its own: lanes divide the area of their pool completely;
+ * enlarging a single lane would mean shrinking a neighbouring lane or leaving
+ * a gap. If the **pool** grows, `resize()` distributes the new height across
+ * the lanes so that the division stays gapless.
  */
 
 import AutoResize from "diagram-js/lib/features/auto-resize/AutoResize.js";
@@ -47,7 +47,7 @@ import type { Bounds, BpmnElement, BpmnShape } from "../types";
 import { boOf, isAny } from "../util";
 import { isHorizontalDi } from "../di";
 
-/** Container, die überhaupt mitwachsen. */
+/** Containers that grow along at all. */
 const GROWABLE = [
   "bpmn:SubProcess",
   "bpmn:Transaction",
@@ -56,11 +56,11 @@ const GROWABLE = [
 ];
 
 /**
- * Darf `target` wegen `elements` wachsen?
+ * May `target` grow because of `elements`?
  *
- * Als freie Funktion, damit ein Test sie ohne Editor-Instanz prüfen kann — und
- * damit die Antwort an **einer** Stelle steht, wie bei allen anderen Regeln
- * dieser Schicht.
+ * As a free function, so that a test can check it without an editor
+ * instance — and so that the answer lives in **one** place, as with all other
+ * rules of this layer.
  */
 export function canAutoResize(
   elements: readonly BpmnElement[],
@@ -69,15 +69,14 @@ export function canAutoResize(
   const bo = boOf(target);
   if (!bo || !isAny(bo, GROWABLE)) return false;
 
-  // Ein eingeklappter Subprozess zeigt seinen Inhalt gar nicht; ihn wachsen zu
-  // lassen, weil jemand ein Element hineingelegt hat, wäre eine Reaktion auf
-  // etwas, das niemand sieht.
+  // A collapsed sub-process does not show its content at all; letting it
+  // grow because someone placed an element in it would be a reaction to
+  // something nobody sees.
   if ((target as BpmnShape).collapsed === true) return false;
 
   for (const element of elements) {
-    // Lanes und Beschriftungen lösen kein Wachstum aus: die Lane *ist* die
-    // Fläche des Pools, und eine Beschriftung hat keine eigene Ausdehnung im
-    // Sinne des Inhalts.
+    // Lanes and labels do not trigger growth: the lane *is* the area of the
+    // pool, and a label has no extent of its own in terms of content.
     if (isLaneShape(element)) return false;
     if ((element as BpmnShape).labelTarget !== undefined) return false;
   }
@@ -118,13 +117,13 @@ export interface ModelingLike {
 }
 
 /**
- * `diagram-js`' `AutoResize` mit **einer** überschriebenen Methode.
+ * `diagram-js`' `AutoResize` with **one** overridden method.
  *
- * `resize()` ist genau der Punkt, an dem BPMN mehr weiß als `diagram-js`: ein
- * Pool ist nicht bloß ein Rechteck, sondern ein Rechteck, dessen Fläche seine
- * Lanes restlos aufteilen. Wächst er, müssen sie mitwachsen — sonst entsteht
- * unter der letzten Lane ein Streifen, der zu keiner Lane gehört, und ein
- * Knoten, der dort landet, hat keine `flowNodeRef`.
+ * `resize()` is exactly the point where BPMN knows more than `diagram-js`: a
+ * pool is not merely a rectangle but a rectangle whose area its lanes divide
+ * completely. If it grows, they must grow along — otherwise a strip appears
+ * below the last lane that belongs to no lane, and a node that lands there
+ * has no `flowNodeRef`.
  */
 class BpmnAutoResize extends (AutoResize as unknown as {
   new (...args: unknown[]): {
@@ -157,15 +156,14 @@ class BpmnAutoResize extends (AutoResize as unknown as {
       width: shape.width,
       height: shape.height,
     };
-    // [ARCTOS-FULL-2026-08-31 · OP-041] `laneRedistribution: true` heißt hier
-    // „diese Größenänderung besorgt die Umverteilung gleich selbst" — die
-    // Zeile darunter tut es. Ohne den Hint griffe zusätzlich das
-    // `LaneResizeBehavior`, das an jedem ungeflaggten `shape.resize` eines
-    // Pools hängt: die Lanes würden **zweimal** verteilt, beim zweiten Mal
-    // gegen bereits verteilte Bounds. Gemessen führte das auf
-    // `synth-collaboration-pools-lanes` zu negativen Lane-Höhen und der
-    // Ausnahme „width and height cannot be less than 10px" mitten im
-    // Auto-Resize.
+    // [ARCTOS-FULL-2026-08-31 · OP-041] `laneRedistribution: true` means here
+    // "this size change takes care of the redistribution itself" — the line
+    // below does it. Without the hint the `LaneResizeBehavior`, which hangs
+    // on every unflagged `shape.resize` of a pool, would also kick in: the
+    // lanes would be distributed **twice**, the second time against bounds
+    // already distributed. Measured on `synth-collaboration-pools-lanes`, this
+    // led to negative lane heights and the exception "width and height cannot
+    // be less than 10px" in the middle of the auto-resize.
     this.bpmnModeling.resizeShape(shape, newBounds, null, {
       ...(hints ?? {}),
       autoResize: (hints ?? {})["autoResize"] ?? false,
@@ -177,27 +175,27 @@ class BpmnAutoResize extends (AutoResize as unknown as {
 }
 
 /**
- * Verteilt die neue Fläche eines Containers auf seine Lanes — rekursiv.
+ * Distributes the new area of a container across its lanes — recursively.
  *
- * Waagerechte Lanes (der Normalfall) übernehmen die Breite des Containers und
- * teilen seine Höhe im bisherigen Verhältnis; die **letzte** Lane bekommt den
- * Rundungsrest, damit die Summe exakt aufgeht. Das ist die Eigenschaft, an der
- * es hängt: bliebe ein Pixel übrig, entstünde ein Streifen ohne Lane, und ein
- * Knoten dort verlöre seine `flowNodeRef`.
+ * Horizontal lanes (the normal case) take over the width of the container
+ * and divide its height in the previous ratio; the **last** lane gets the
+ * rounding remainder so that the sum comes out exactly. That is the property
+ * everything depends on: if one pixel were left over, a strip without a lane
+ * would appear, and a node there would lose its `flowNodeRef`.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-039] **Senkrechte Pools rechnen entlang der
- * anderen Achse.** Bis hierher teilte diese Funktion *immer* die Höhe und
- * übernahm *immer* die Breite. In einem senkrechten Pool sind die Lanes
- * Spalten: sie sind so hoch wie der Pool und teilen seine Breite. Die alte
- * Rechnung gab jeder Spalte die volle Pool-Höhe **und** eine Höhe aus dem
- * Höhenverhältnis — die letzte Spalte bekam als Rest eine negative Höhe.
+ * [ARCTOS-FULL-2026-08-31 · OP-039] **Vertical pools compute along the other
+ * axis.** Until now this function *always* divided the height and *always*
+ * took over the width. In a vertical pool the lanes are columns: they are as
+ * tall as the pool and divide its width. The old calculation gave each column
+ * the full pool height **and** a height from the height ratio — the last
+ * column got a negative height as the remainder.
  *
- * Aufgefallen ist das nicht am Bild, sondern als Ausnahme: Sobald der Korpus
- * einen senkrechten Pool enthielt (`synth-vertical-pool-lanes`, OP-039), warf
- * der Eigenschaftslauf bei Startwert 20260901, Folge 50, in
- * `createShape(bpmn:SubProcess, in Participant_Amt)` die diagram-js-Prüfung
- * „width and height cannot be less than 10px". Ohne das Korpusdokument gab es
- * keinen Lauf, der die Zeile je ausgeführt hätte.
+ * This was not noticed in the picture but as an exception: as soon as the
+ * corpus contained a vertical pool (`synth-vertical-pool-lanes`, OP-039), the
+ * property run with seed 20260901, sequence 50, threw the diagram-js check
+ * "width and height cannot be less than 10px" in
+ * `createShape(bpmn:SubProcess, in Participant_Amt)`. Without the corpus
+ * document there was no run that would ever have executed the line.
  */
 export function redistributeLanes(
   modeling: ModelingLike,
@@ -207,9 +205,10 @@ export function redistributeLanes(
 ): void {
   if (lanes.length === 0 || previous.height <= 0 || previous.width <= 0) return;
 
-  // Die Ausrichtung wird an den Lanes selbst abgelesen und nicht am Pool: die
-  // Rekursion bekommt hier Kind-Lanes einer Lane, und deren DI trägt dasselbe
-  // `isHorizontal`. Fällt die DI aus, gilt die BPMN-Vorgabe „waagerecht".
+  // The orientation is read from the lanes themselves and not from the
+  // pool: here the recursion receives child lanes of a lane, and their DI
+  // carries the same `isHorizontal`. If the DI is missing, the BPMN default
+  // "horizontal" applies.
   const horizontal = isHorizontalDi(lanes[0]?.di);
 
   const sorted = [...lanes].sort((a, b) =>
@@ -245,11 +244,12 @@ export function redistributeLanes(
       width: lane.width,
       height: lane.height,
     };
-    // [ARCTOS-FULL-2026-08-31 · OP-041] Der Hint sagt dem `LaneResizeBehavior`,
-    // dass diese Größenänderung schon eine Umverteilung *ist* — sonst
-    // verteilte es dieselben Kinder gleich noch einmal, und beim zweiten Mal
-    // mit dem falschen Ausgangsverhältnis. Die Rekursion in die Kind-Lanes
-    // steht unten und ist die einzige, die hier stattfinden soll.
+    // [ARCTOS-FULL-2026-08-31 · OP-041] The hint tells the
+    // `LaneResizeBehavior` that this size change already *is* a
+    // redistribution — otherwise it would distribute the same children once
+    // more, and the second time with the wrong initial ratio. The recursion
+    // into the child lanes is below and is the only one that should happen
+    // here.
     modeling.resizeShape(lane, bounds, null, {
       autoResize: false,
       laneRedistribution: true,
@@ -264,39 +264,39 @@ export function redistributeLanes(
 }
 
 /**
- * Verschiebt den Inhalt einer Lane um dasselbe Stück, um das ihre führende
- * Kante gewandert ist.
+ * Shifts the content of a lane by the same amount that its leading edge has
+ * moved.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-024] **Der Befund, der hinter „5 px" steckte.**
- * Der Bericht `STUFE2-D-OFFENE-PUNKTE.md` §2.6 führt die Klasse
- * `bounds/bpmn:EndEvent` als kosmetische Differenz: „Keine Seite verliert
- * Daten, beide Dokumente sind gültig" (End_Bank y=255 gegen y=275). Gemessen
- * ist das nicht kosmetisch. `synth-collaboration-pools-lanes`,
- * `Participant_Bank` von 260 auf 390 px vergrößert:
+ * [ARCTOS-FULL-2026-08-31 · OP-024] **The finding behind "5 px".** The report
+ * `STUFE2-D-OFFENE-PUNKTE.md` §2.6 lists the class `bounds/bpmn:EndEvent` as
+ * a cosmetic difference: "Neither side loses data, both documents are valid"
+ * (End_Bank y=255 against y=275). Measured, it is not cosmetic.
+ * `synth-collaboration-pools-lanes`, `Participant_Bank` enlarged from 260 to
+ * 390 px:
  *
  * ```
- * vorher : Lane_Sachbearbeitung y= 80 h=130  → Start_Bank, Task_Bank_Pruefen
+ * before : Lane_Sachbearbeitung y= 80 h=130  → Start_Bank, Task_Bank_Pruefen
  *          Lane_Genehmigung      y=210 h=130  → Task_Bank_Entscheiden, End_Bank
- * nachher: Lane_Sachbearbeitung y= 80 h=195  → Start_Bank, Task_Bank_Pruefen,
+ * after  : Lane_Sachbearbeitung y= 80 h=195  → Start_Bank, Task_Bank_Pruefen,
  *                                              **Task_Bank_Entscheiden**
  *          Lane_Genehmigung      y=275 h=195  → End_Bank
  * ```
  *
- * Die Lane-Kante wandert unter dem Knoten weg, `syncLaneMembership` rechnet
- * die Zugehörigkeit aus der Geometrie neu — und `Task_Bank_Entscheiden` gehört
- * danach der Sachbearbeitung. In diesem Produkt ist das keine Kosmetik: die
- * Lane sagt, **wer** den Schritt tut; `flowNodeRef` trägt die
- * Rollenzuordnung, an der RACI und Verteidigungslinie hängen. Eine
- * Größenänderung an einer ganz anderen Stelle des Diagramms ändert damit still
- * die Verantwortung. Dazu lag `End_Bank` (y=252) danach **oberhalb** der
- * Oberkante seiner eigenen Lane (y=275).
+ * The lane edge moves away from under the node, `syncLaneMembership`
+ * recomputes membership from the geometry — and `Task_Bank_Entscheiden`
+ * afterwards belongs to the case-handling lane (Sachbearbeitung). In this
+ * product that is not cosmetic: the lane says **who** performs the step;
+ * `flowNodeRef` carries the role assignment on which RACI and line of defence
+ * depend. A size change at a completely different place in the diagram thus
+ * silently changes responsibility. On top of that, `End_Bank` (y=252) then
+ * lay **above** the top edge of its own lane (y=275).
  *
- * Die Referenz macht es anders und richtig: ihr `ResizeLaneBehavior` schafft
- * Platz über den `SpaceTool` und nimmt den Inhalt mit. Hier steht die
- * einfachere Fassung derselben Aussage — jeder Knoten behält seinen Abstand
- * zur führenden Kante seiner Lane. Nur Blatt-Lanes bewegen ihren Inhalt; eine
- * Lane mit Kind-Lanes überlässt das den Kindern, sonst wanderte ein Knoten
- * zweimal.
+ * The reference does it differently and correctly: its
+ * `ResizeLaneBehavior` makes room via the `SpaceTool` and takes the content
+ * along. Here is the simpler version of the same statement — every node keeps
+ * its distance to the leading edge of its lane. Only leaf lanes move their
+ * content; a lane with child lanes leaves that to the children, otherwise a
+ * node would move twice.
  */
 function moveLaneContents(
   modeling: ModelingLike,
@@ -310,32 +310,32 @@ function moveLaneContents(
     : { x: after.x - before.x, y: 0 };
   if (delta.x === 0 && delta.y === 0) return;
 
-  // Der Inhalt wird **vor** der Größenänderung bestimmt — `nodesInLane` liest
-  // die Geometrie, und die Lane hat ihre neue schon. Deshalb wird gegen die
-  // alten Bounds gefragt.
+  // The content is determined **before** the size change — `nodesInLane`
+  // reads the geometry, and the lane already has its new one. That is why
+  // the query is made against the old bounds.
   const probe = { ...lane, ...before } as BpmnShape;
   const nodes = nodesInLane(probe, lanesRootOf(lane)).filter(
     (node) =>
-      // Anhefter kommen mit ihrem Wirt; sie selbst zu bewegen risse sie vom
-      // Rand.
+      // Attachers come with their host; moving them themselves would tear them
+      // off the edge.
       node.host === undefined &&
-      // **Nur wer sonst herausfiele.** Ein Knoten, dessen Mitte auch in der
-      // neuen Lane liegt, bleibt stehen. Das ist der Unterschied zwischen
-      // „Zugehörigkeit bewahren" und „alles mitschieben", und er ist
-      // gemessen: `shape.resize` auf `Sub_A` in `COLLABORATION` lässt den Pool
-      // wachsen; würde die Lane ihren ganzen Inhalt mitziehen, wanderte der
-      // gerade vom Benutzer auf y=230 gesetzte Subprozess auf y=275 — die
-      // Größenänderung würde ihre eigene Ursache verschieben.
+      // **Only those that would otherwise fall out.** A node whose centre also
+      // lies in the new lane stays where it is. That is the difference
+      // between "preserving membership" and "pushing everything along", and
+      // it is measured: `shape.resize` on `Sub_A` in `COLLABORATION` makes
+      // the pool grow; if the lane pulled its entire content along, the
+      // sub-process just placed by the user at y=230 would move to y=275 —
+      // the size change would shift its own cause.
       !containsMid(after, node),
   );
   if (nodes.length === 0) return;
 
-  // `autoResize: false` — der Container wächst gerade selbst; ihn aus dieser
-  // Bewegung heraus noch einmal wachsen zu lassen wäre eine Rückkopplung.
+  // `autoResize: false` — the container is growing itself right now;
+  // letting it grow again out of this movement would be a feedback loop.
   modeling.moveElements(nodes, delta, undefined, { autoResize: false });
 }
 
-/** Liegt der Mittelpunkt der Form in diesen Bounds? */
+/** Does the centre of the shape lie within these bounds? */
 function containsMid(bounds: Bounds, shape: BpmnShape): boolean {
   const x = shape.x + shape.width / 2;
   const y = shape.y + shape.height / 2;

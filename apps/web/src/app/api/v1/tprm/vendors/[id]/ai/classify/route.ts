@@ -1,9 +1,9 @@
 // TPRM Overhaul: AI vendor classification suggester.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-11, S05-12]
-// Der im Audit genannte Fall: die Modellausgabe bestimmt eine
-// DORA-Kritikalitätseinstufung, und der Wert wurde nicht gegen das Enum
-// geprüft, bevor er dem Nutzer als Vorschlag angezeigt wurde.
+// The case named in the audit: the model output determines a
+// DORA criticality classification, and the value was not checked against
+// the enum before it was shown to the user as a suggestion.
 
 import { db, vendor } from "@grc/db";
 import {

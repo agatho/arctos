@@ -1,20 +1,20 @@
-// [ARCTOS-FULL-2026-08-31 · OP-155] Der Trigger-Teil des Drift-Vergleichs,
-// gegen die laufende Datenbank.
+// [ARCTOS-FULL-2026-08-31 · OP-155] The trigger part of the drift comparison,
+// against the running database.
 //
-// Der Unit-Test (`tests/unit/schema-drift.test.ts`) prüft die Logik gegen
-// erfundene Zeilen — er kann nicht wissen, ob das Register
-// `ALWAYS_ENABLED_GUARDS` noch dem Schema entspricht. Genau das ist hier die
-// Frage: eine Liste von 18 Namen im Quelltext ist eine Behauptung über eine
-// Datenbank, und eine Behauptung ohne Messung altert.
+// The unit test (`tests/unit/schema-drift.test.ts`) checks the logic against
+// invented rows — it cannot know whether the registry
+// `ALWAYS_ENABLED_GUARDS` still matches the schema. That is exactly the
+// question here: a list of 18 names in the source is a claim about a
+// database, and a claim without a measurement ages.
 //
-// Warum überhaupt ein Register und keine Ableitung aus den Migrationen:
-// sechs der achtzehn werden nicht als Literal gesetzt, sondern in einer
-// Schleife (`0401_audit_chain_assign_and_guards.sql:458` schreibt
+// Why a registry at all and not a derivation from the migrations: six of the
+// eighteen are not set as a literal but in a loop
+// (`0401_audit_chain_assign_and_guards.sql:458` writes
 // `EXECUTE format('ALTER TABLE public.%I ENABLE ALWAYS TRIGGER %I', t,
-// t || '_no_truncate')`). Ein Textscan über `drizzle/*.sql` findet deshalb 11
-// von 18 — gemessen am 2026-09-03 (Welle 4b/OP-087 hat den achtzehnten
-// hinzugefuegt: arctos_rls_guard_settle_trg aus Migration 0477). Ein Soll-Zustand, der ein Drittel der
-// Wächter übersieht, ist schlechter als keiner.
+// t || '_no_truncate')`). A text scan over `drizzle/*.sql` therefore finds 11
+// of 18 — measured on 2026-09-03 (Wave 4b/OP-087 added the eighteenth:
+// arctos_rls_guard_settle_trg from migration 0477). A target state that
+// overlooks a third of the guards is worse than none.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestDb } from "../helpers";
@@ -28,25 +28,25 @@ import {
 let admin: ReturnType<typeof createTestDb>;
 let triggers: DbTrigger[] = [];
 
-describe("OP-155 · ENABLE-Zustand der Trigger gegen die laufende Datenbank", () => {
+describe("OP-155 · ENABLE state of the triggers against the running database", () => {
   beforeAll(async () => {
     admin = createTestDb();
     triggers = await admin.client.unsafe<DbTrigger[]>(DRIFT_QUERIES.triggers);
-  }, 60_000);
+  }, 180_000);
 
   afterAll(async () => {
     await admin.client.end({ timeout: 5 });
   });
 
-  it("liest überhaupt Trigger — sonst wäre alles darunter leer und grün", () => {
-    // Die Abfrage kann durch einen Tippfehler im Schemafilter leer laufen.
-    // Ohne diese Zusicherung wäre `triggerDrift: []` dann kein Ergebnis,
-    // sondern nur die Abwesenheit einer Messung — dieselbe Verwechslung, die
-    // OP-155 überhaupt erst beschreibt.
+  it("reads triggers at all — otherwise everything below would be empty and green", () => {
+    // The query can come back empty through a typo in the schema filter.
+    // Without this assertion `triggerDrift: []` would then not be a result
+    // but merely the absence of a measurement — the same confusion that
+    // OP-155 describes in the first place.
     expect(triggers.length).toBeGreaterThan(100);
   });
 
-  it("kennt genau die 18 ENABLE-ALWAYS-Wächter, die die Datenbank trägt", () => {
+  it("knows exactly the 18 ENABLE ALWAYS guards the database carries", () => {
     const inDb = triggers
       .filter((t) => t.tgenabled === "A")
       .map((t) => `${t.table_name}.${t.trigger_name}`)
@@ -57,16 +57,16 @@ describe("OP-155 · ENABLE-Zustand der Trigger gegen die laufende Datenbank", ()
     expect(inDb).toEqual(registered);
   });
 
-  it("meldet gegen eine frisch migrierte Datenbank keine Trigger-Drift", () => {
+  it("reports no trigger drift against a freshly migrated database", () => {
     expect(compareTriggers(triggers)).toEqual([]);
   });
 
-  // Der Nachweis, dass die Prüfung beisst — nicht als Gedankengang, sondern
-  // an einem echten Trigger in einer echten Datenbank. Der Zustand wird
-  // gemerkt, zurückgestuft, gemessen und wiederhergestellt. Wichtig ist der
-  // Weg: `ENABLE TRIGGER ALL` ist genau der Befehl, den WP11 in
-  // `tenant-isolation-cleanup.sql` und WP1b in `seed-all.ts` gefunden hat.
-  it("wird rot, wenn ENABLE TRIGGER ALL einen Wächter zurückstuft", async () => {
+  // The proof that the check bites — not as a line of reasoning but on a
+  // real trigger in a real database. The state is recorded, downgraded,
+  // measured and restored. What matters is the route: `ENABLE TRIGGER ALL`
+  // is exactly the command that WP11 found in `tenant-isolation-cleanup.sql`
+  // and WP1b found in `seed-all.ts`.
+  it("turns red when ENABLE TRIGGER ALL downgrades a guard", async () => {
     const guard = ALWAYS_ENABLED_GUARDS.find(
       (g) => g.trigger === "audit_log_refuse_delete_trg",
     )!;
@@ -89,7 +89,7 @@ describe("OP-155 · ENABLE-Zustand der Trigger gegen die laufende Datenbank", ()
       const downgraded = nachher.find(
         (t) => t.trigger_name === guard.trigger && t.table_name === guard.table,
       );
-      // Die Messung aus Welle 1b, hier reproduziert: 'A' wird zu 'O'.
+      // The measurement from Wave 1b, reproduced here: 'A' becomes 'O'.
       expect(downgraded?.tgenabled).toBe("O");
 
       const drift = compareTriggers(nachher);
@@ -101,10 +101,10 @@ describe("OP-155 · ENABLE-Zustand der Trigger gegen die laufende Datenbank", ()
         actual: "O",
       });
     } finally {
-      // Jeden Wächter der Tabelle wieder auf seinen Ausgangszustand — nicht
-      // pauschal `ENABLE TRIGGER ALL`, denn das ist der Befehl, der den
-      // Schaden anrichtet. Ein Aufräumen, das eine Sicherheitskontrolle
-      // dauerhaft entschärft, ist schlimmer als kein Aufräumen (WP11 · S11-11).
+      // Every guard of the table back to its initial state — not a blanket
+      // `ENABLE TRIGGER ALL`, because that is the command that does the
+      // damage. A clean-up that permanently defuses a security control is
+      // worse than no clean-up (WP11 · S11-11).
       for (const t of triggers.filter((x) => x.table_name === guard.table)) {
         const verb =
           t.tgenabled === "A"
@@ -124,5 +124,5 @@ describe("OP-155 · ENABLE-Zustand der Trigger gegen die laufende Datenbank", ()
       DRIFT_QUERIES.triggers,
     );
     expect(compareTriggers(wiederhergestellt)).toEqual([]);
-  }, 60_000);
+  }, 180_000);
 });

@@ -1,8 +1,14 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `processGrc.racmPage` now.
+
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+// [OP-515] `/findings/:id` has no page; findings live under /controls
+import { findingRoute } from "@/lib/calendar-entity-route";
 import {
   Loader2,
   Download,
@@ -73,6 +79,14 @@ const ctrlStatusBadge: Record<string, string> = {
   designed: "bg-amber-100 text-amber-800",
 };
 
+const SEVERITIES: readonly string[] = ["critical", "high", "medium", "low"];
+const CONTROL_STATUSES: readonly string[] = [
+  "effective",
+  "ineffective",
+  "implemented",
+  "designed",
+];
+
 function residualBg(score: number | null): string {
   if (score == null) return "";
   if (score >= 15) return "bg-red-50";
@@ -82,6 +96,14 @@ function residualBg(score: number | null): string {
 }
 
 export default function RacmPage() {
+  const t = useTranslations("processGrc.racmPage");
+  const tCommon = useTranslations();
+  const label = useEnumLabel();
+  const lodLabel = (v: string | null) => enumLabel(tCommon, "lod", v, "");
+  const controlStatusLabel = (v: string) =>
+    CONTROL_STATUSES.includes(v) ? t(`controlStatus.${v}`) : v;
+  const severityLabel = (v: string) =>
+    SEVERITIES.includes(v) ? t(`severity.${v}`) : v;
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
   const [data, setData] = useState<RacmResponse | null>(null);
@@ -106,9 +128,7 @@ export default function RacmPage() {
 
   const exportCsv = () => {
     if (!data) return;
-    const lines: string[] = [
-      "Activity,LineOfDefense,Risk,Inherent,Residual,Control,ControlStatus,ToE,Finding,FindingSeverity",
-    ];
+    const lines: string[] = [t("csvHeader")];
     for (const r of data.rows) {
       const maxN = Math.max(
         r.risks.length,
@@ -123,15 +143,15 @@ export default function RacmPage() {
         lines.push(
           [
             i === 0 ? csv(r.stepName ?? r.bpmnElementId) : "",
-            i === 0 ? csv(r.lineOfDefense ?? "") : "",
+            i === 0 ? csv(lodLabel(r.lineOfDefense)) : "",
             csv(risk?.title ?? ""),
             risk?.inherent?.toString() ?? "",
             risk?.residual?.toString() ?? "",
             csv(ctrl?.title ?? ""),
-            csv(ctrl?.status ?? ""),
-            csv(ctrl?.latestToeResult ?? ""),
+            csv(ctrl ? controlStatusLabel(ctrl.status) : ""),
+            csv(label("result", ctrl?.latestToeResult, "")),
             csv(find?.title ?? ""),
-            csv(find?.severity ?? ""),
+            csv(find ? severityLabel(find.severity) : ""),
           ].join(","),
         );
       }
@@ -157,7 +177,7 @@ export default function RacmPage() {
             href={`/processes/${processId}`}
             className="flex items-center text-sm text-muted-foreground hover:underline"
           >
-            <ArrowLeft className="mr-1 h-4 w-4" /> Back to process
+            <ArrowLeft className="mr-1 h-4 w-4" /> {t("back")}
           </Link>
           <Button
             size="sm"
@@ -165,20 +185,23 @@ export default function RacmPage() {
             onClick={exportCsv}
             disabled={!data}
           >
-            <Download className="mr-2 h-4 w-4" /> Export CSV
+            <Download className="mr-2 h-4 w-4" /> {t("exportCsv")}
           </Button>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>RACM — Risk and Control Matrix</CardTitle>
+            <CardTitle>{t("title")}</CardTitle>
             <CardDescription>
               {data?.processName ?? "…"}
               {data && (
                 <span className="ml-3 text-xs">
-                  {data.counts.totalActivities} activities ·{" "}
-                  {data.counts.totalRisks} risks · {data.counts.totalControls}{" "}
-                  controls · {data.counts.totalFindings} findings
+                  {t("counts", {
+                    activities: data.counts.totalActivities ?? 0,
+                    risks: data.counts.totalRisks ?? 0,
+                    controls: data.counts.totalControls ?? 0,
+                    findings: data.counts.totalFindings ?? 0,
+                  })}
                 </span>
               )}
             </CardDescription>
@@ -189,7 +212,7 @@ export default function RacmPage() {
             )}
             {!loading && data && data.rows.length === 0 && (
               <p className="text-center text-sm text-muted-foreground">
-                This process has no activities yet.
+                {t("empty")}
               </p>
             )}
             {!loading && data && data.rows.length > 0 && (
@@ -197,11 +220,13 @@ export default function RacmPage() {
                 <table className="min-w-full text-sm">
                   <thead className="border-b text-left">
                     <tr>
-                      <th className="px-3 py-2">Activity</th>
-                      <th className="px-3 py-2">LoD</th>
-                      <th className="px-3 py-2">Risks</th>
-                      <th className="px-3 py-2">Controls</th>
-                      <th className="px-3 py-2">Findings</th>
+                      <th className="px-3 py-2">{t("columns.activity")}</th>
+                      <th className="px-3 py-2">
+                        {t("columns.lineOfDefense")}
+                      </th>
+                      <th className="px-3 py-2">{t("columns.risks")}</th>
+                      <th className="px-3 py-2">{t("columns.controls")}</th>
+                      <th className="px-3 py-2">{t("columns.findings")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -220,7 +245,9 @@ export default function RacmPage() {
                           </td>
                           <td className="px-3 py-2">
                             {r.lineOfDefense ? (
-                              <Badge variant="outline">{r.lineOfDefense}</Badge>
+                              <Badge variant="outline">
+                                {lodLabel(r.lineOfDefense)}
+                              </Badge>
                             ) : (
                               <span className="text-xs text-muted-foreground">
                                 —
@@ -230,7 +257,7 @@ export default function RacmPage() {
                           <td className="px-3 py-2">
                             {r.risks.length === 0 ? (
                               <span className="text-xs text-muted-foreground">
-                                No risks
+                                {t("noRisks")}
                               </span>
                             ) : (
                               <ul className="space-y-1">
@@ -247,8 +274,10 @@ export default function RacmPage() {
                                       {risk.title}
                                     </Link>
                                     <span className="text-xs text-muted-foreground">
-                                      I:{risk.inherent ?? "—"} R:
-                                      {risk.residual ?? "—"}
+                                      {t("riskScores", {
+                                        inherent: risk.inherent ?? "—",
+                                        residual: risk.residual ?? "—",
+                                      })}
                                     </span>
                                   </li>
                                 ))}
@@ -258,7 +287,7 @@ export default function RacmPage() {
                           <td className="px-3 py-2">
                             {r.controls.length === 0 ? (
                               <span className="text-xs text-red-600">
-                                No controls
+                                {t("noControls")}
                               </span>
                             ) : (
                               <ul className="space-y-1">
@@ -280,11 +309,16 @@ export default function RacmPage() {
                                         ctrlStatusBadge[ctrl.status] ?? ""
                                       }
                                     >
-                                      {ctrl.status}
+                                      {controlStatusLabel(ctrl.status)}
                                     </Badge>
                                     {ctrl.latestToeResult && (
                                       <span className="text-xs text-muted-foreground">
-                                        ToE: {ctrl.latestToeResult}
+                                        {t("toe", {
+                                          result: label(
+                                            "result",
+                                            ctrl.latestToeResult,
+                                          ),
+                                        })}
                                       </span>
                                     )}
                                   </li>
@@ -306,7 +340,7 @@ export default function RacmPage() {
                                   >
                                     <AlertOctagon className="h-3 w-3 text-red-600" />
                                     <Link
-                                      href={`/findings/${f.id}`}
+                                      href={findingRoute(f.id)}
                                       className="hover:underline"
                                     >
                                       {f.title}
@@ -314,7 +348,7 @@ export default function RacmPage() {
                                     <Badge
                                       className={sevBadge[f.severity] ?? ""}
                                     >
-                                      {f.severity}
+                                      {severityLabel(f.severity)}
                                     </Badge>
                                   </li>
                                 ))}

@@ -17,22 +17,22 @@ import {
 } from "lucide-react";
 import { ModuleIcon } from "@/components/module/module-icon";
 import type { ModuleConfig, ModuleKey } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Diese Seite war bereits
- * zweisprachig — ueber `labelDe`/`labelEn`-Paare und eine seitenlokale
- * Hilfsfunktion `const t = (de, en) => locale === "de" ? de : en`. Fuer den
- * Nutzer wirkte das; fuer jede Ratsche, jedes Werkzeug und jede
- * Uebersetzungsschleife war es unsichtbar. 157 Zeichenketten lagen so
- * ausserhalb des Katalogs.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page was already
+ * bilingual — via `labelDe`/`labelEn` pairs and a page-local helper
+ * function `const t = (de, en) => locale === "de" ? de : en`. For the user
+ * it worked; for every ratchet, every tool and every translation loop it
+ * was invisible. 157 strings lived outside the catalogue this way.
  *
- * Kuratierte Verweise je Modul auf bestehende Einstellungsseiten. Die
- * Beschriftungen stehen jetzt unter `modules.detail.module.<modul>.*` in
- * BEIDEN Katalogen; hier bleibt nur noch der Schluessel.
+ * Curated links per module to existing settings pages. The labels now
+ * live under `modules.detail.module.<module>.*` in BOTH catalogues; only
+ * the key remains here.
  *
- * `useLocale` bleibt: die Anzeigenamen der Module kommen aus der DATENBANK
- * (`displayNameDe`/`displayNameEn` in `module_config`) und nicht aus dem
- * Katalog. Das ist kein Restbestand, sondern mandantenspezifischer Inhalt.
+ * `useLocale` stays: the display names of the modules come from the
+ * DATABASE (`displayNameDe`/`displayNameEn` in `module_config`) and not
+ * from the catalogue. That is not a leftover but tenant-specific content.
  */
 const MODULE_SETTINGS: Record<
   string,
@@ -324,8 +324,8 @@ export default function ModuleSettingsPage() {
     locale === "de" ? config.descriptionDe : config.descriptionEn;
 
   const settingsLinks = moduleInfo?.links ?? [];
-  // `MODULE_SETTINGS` fuehrt genau die Module, fuer die eine Zweckbeschreibung
-  // im Katalog liegt — die Existenz des Eintrags ist die Bedingung.
+  // `MODULE_SETTINGS` lists exactly the modules for which a purpose
+  // description exists in the catalogue — the existence of the entry is the condition.
   const moduleDescription = moduleInfo
     ? t(`modules.detail.module.${moduleKey}.description`)
     : null;
@@ -348,8 +348,8 @@ export default function ModuleSettingsPage() {
       {/* Header */}
       <div className="flex items-start gap-4">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 text-white shadow-md">
-          {/* [OP-245] `<ModuleIcon>` statt eines Nachschlags im Rumpf — dieselbe
-              Aufloesung wie Welle 7a (`module-icon.tsx`) fuer
+          {/* [OP-245] `<ModuleIcon>` instead of a lookup in the body — the same
+              resolution as Wave 7a (`module-icon.tsx`) for
               `react-hooks/static-components`. */}
           <ModuleIcon name={config.icon} size={22} />
         </div>
@@ -371,10 +371,10 @@ export default function ModuleSettingsPage() {
               }`}
             >
               {isEnabled ? <Check size={12} /> : <XIcon size={12} />}
-              {config.uiStatus}
+              {enumLabel(t, "modules", config.uiStatus)}
             </span>
             <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-700">
-              {config.licenseTier}
+              {enumLabel(t, "modules.license", config.licenseTier)}
             </span>
             <code className="rounded bg-gray-100 px-2 py-0.5 font-mono text-[10px] text-gray-600">
               {config.moduleKey}

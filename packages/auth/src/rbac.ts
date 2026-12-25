@@ -128,21 +128,21 @@ export function getAccessibleOrgIds(session: Session | null): string[] {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// HinSchG-Isolation (#WAVE13-RBAC-03, verschärft durch WP3/S12-17)
+// HinSchG isolation (#WAVE13-RBAC-03, tightened by WP3/S12-17)
 // ════════════════════════════════════════════════════════════════════
 //
-// Nutzer, deren EINZIGE Rollen `whistleblowing_officer` und/oder
-// `ombudsperson` sind, bleiben auf das Whistleblowing-Modul beschränkt
-// (§§ 16, 32 HinSchG — Vertraulichkeit der Meldung).
+// Users whose ONLY roles are `whistleblowing_officer` and/or
+// `ombudsperson` remain restricted to the whistleblowing module
+// (§§ 16, 32 HinSchG — confidentiality of the report).
 //
-// #WP3-S12-17: Das Gatter stand ausschließlich in der Edge-Middleware und
-// bewertete die JWT-Kopie der Rollen, die bis zu 8 Stunden alt sein konnte.
-// Wurde einem Nutzer die zweite Rolle (z. B. `admin`) entzogen, GERADE DAMIT
-// die Isolation greift, lief er bis zum Tokenablauf weiter uneingeschränkt.
-// Die Prädikate leben deshalb jetzt hier — edge-sicher, ohne DB-Import — und
-// werden ZWEIMAL ausgewertet: in der Middleware (JWT-Kopie, deckt UI-Pfade und
-// Modul-Discovery ab) und in `withAuth` (frisch aus der DB gelesene Rollen,
-// deckt jede API-Autorisierung ab).
+// #WP3-S12-17: The gate lived exclusively in the edge middleware and
+// evaluated the JWT copy of the roles, which could be up to 8 hours old.
+// If a user's second role (e.g. `admin`) was revoked PRECISELY SO THAT the
+// isolation takes effect, they kept unrestricted access until the token
+// expired. The predicates therefore now live here — edge-safe, without a DB
+// import — and are evaluated TWICE: in the middleware (JWT copy, covers UI
+// paths and module discovery) and in `withAuth` (roles freshly read from the
+// DB, covers every API authorisation).
 
 export const HINSCHG_ISOLATED_ROLES: ReadonlySet<string> = new Set([
   "whistleblowing_officer",
@@ -195,13 +195,13 @@ export function isHinSchgAllowedPath(pathname: string): boolean {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// Public-Path-Allowlist der Edge-Middleware (#WP3-S02-04/S12-09/S12-18)
+// Public-path allowlist of the edge middleware (#WP3-S02-04/S12-09/S12-18)
 // ════════════════════════════════════════════════════════════════════
 //
-// Liegt hier statt in `apps/web/src/middleware.ts`, weil die Middleware
-// NextAuth initialisiert und deshalb in einem Unit-Test nicht importierbar
-// ist — eine Allowlist, die man nicht testen kann, ist genau die Kontrolle,
-// die unbemerkt driftet (S12-18). Edge-sicher: keine DB-Importe.
+// Lives here instead of in `apps/web/src/middleware.ts` because the
+// middleware initialises NextAuth and therefore cannot be imported in a unit
+// test — an allowlist that cannot be tested is exactly the control that
+// drifts unnoticed (S12-18). Edge-safe: no DB imports.
 
 /**
  * #WP3-S12-18 — prefix matching with an explicit boundary.
@@ -320,14 +320,14 @@ const PUBLIC_PREFIXES: ReadonlyArray<readonly [string, string]> = [
     "SCIM 2.0 provisioning; validates its own Bearer token (packages/auth/src/scim/token-auth.ts)",
   ],
 
-  // [ARCTOS-FULL-2026-08-31 · OP-082] Die Liste wurde entlang der API-Befunde
-  // (S02-04/S12-09) gepflegt; die SEITENBÄUME hat niemand danebengelegt.
-  // Deshalb fielen genau die Seiten durch, deren URL jemand von aussen
-  // bekommt — per E-Mail, per Aushang, per Gesetz —, während der zugehörige
-  // API-Kanal darunter längst offen war. Der Wächter dagegen steht jetzt über
-  // der Dateiliste `apps/web/src/app/**/page.tsx` statt über einer Handvoll
-  // Literale: eine neue Portalseite ohne Eintrag wird rot, statt still hinter
-  // dem Login zu verschwinden.
+  // [ARCTOS-FULL-2026-08-31 · OP-082] The list was maintained along the API
+  // findings (S02-04/S12-09); nobody laid the PAGE TREES next to it. That is
+  // why exactly the pages whose URL someone receives from outside — by email,
+  // by notice board, by law — fell through, while the matching API channel
+  // underneath had long been open. The guard, by contrast, now runs over the
+  // file list `apps/web/src/app/**/page.tsx` instead of a handful of
+  // literals: a new portal page without an entry turns red instead of
+  // silently disappearing behind the login.
   [
     "/trust",
     "Trust Center — public per-org compliance status page; reads only publicly classified fields, scoped through withOrgReadContext (S12-05 defect B)",

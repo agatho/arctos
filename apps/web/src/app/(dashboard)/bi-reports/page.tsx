@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -28,6 +28,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { enumLabel } from "@/lib/enum-label";
+import { RecentRuns } from "./recent-runs";
 
 interface BiReportRecord {
   id: string;
@@ -45,11 +47,11 @@ export default function BiReportsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Suchbegriff und Statusfilter
-  // gehen in die Anfrage und stehen deshalb im Schluessel. Der Antwort-
-  // koerper wird wie vorher ohne `ok`-Pruefung gelesen.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Search term and status filter
+  // go into the request and are therefore part of the key. The response
+  // body is read without an `ok` check, as before.
   const { data: reports = [], isPending: loading } = useQuery<BiReportRecord[]>(
     {
       queryKey: ["bi-reports", "list", search, statusFilter],
@@ -138,7 +140,7 @@ export default function BiReportsPage() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">{report.name}</CardTitle>
                   <Badge variant={statusColor(report.status)}>
-                    {report.status}
+                    {enumLabel(t, "status", report.status)}
                   </Badge>
                 </div>
                 {report.description && (
@@ -162,6 +164,11 @@ export default function BiReportsPage() {
           ))}
         </div>
       )}
+
+      {/* [OP-357] Runs and their files; the delivery mail links here. */}
+      <Suspense>
+        <RecentRuns />
+      </Suspense>
     </div>
   );
 }

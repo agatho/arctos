@@ -1,26 +1,26 @@
 /// <reference lib="dom" />
 
 /**
- * Direktes Beschriften — Doppelklick und `F2`.
+ * Direct labelling — double-click and `F2`.
  *
- * **Warum hier ein `<textarea>` steht und nicht `diagram-js-direct-editing`.**
- * Das Paket (MIT, im Monorepo vorhanden) trägt in `bpmn-js` die Hauptlast; sein
- * Eingabefeld ist ein `contenteditable`-`<div>`. Für diese Schicht sprechen
- * drei Gründe dagegen, und alle drei stehen im Auftrag:
+ * **Why there is a `<textarea>` here and not `diagram-js-direct-editing`.**
+ * That package (MIT, present in the monorepo) carries the main load in
+ * `bpmn-js`; its input field is a `contenteditable` `<div>`. Three reasons
+ * speak against it for this layer, and all three are in the brief:
  *
- * 1. **Barrierefreiheit ist kein Nachtrag.** Ein `contenteditable`-`div` hat
- *    keine Rolle, keinen zugänglichen Namen und in mehreren Screenreadern kein
- *    verlässliches Eingabeverhalten. Ein `<textarea>` mit `aria-label` ist ein
- *    Formularfeld, das jede Hilfstechnik kennt.
- * 2. **`@grc/bpmn` deklariert das Paket nicht** als Abhängigkeit; es liegt nur
- *    hochgehoben im Wurzel-`node_modules` von `apps/web`. Eine stille Nutzung
- *    wäre eine Abhängigkeit, die im Paketmanifest fehlt.
- * 3. Es liefert **keine Typen**; unter `strict` bräuchte es eine eigene
- *    Deklarationsdatei — also ohnehin Code hier.
+ * 1. **Accessibility is not an afterthought.** A `contenteditable` `div` has
+ *    no role, no accessible name and, in several screen readers, no reliable
+ *    input behaviour. A `<textarea>` with `aria-label` is a form field that
+ *    every assistive technology knows.
+ * 2. **`@grc/bpmn` does not declare the package** as a dependency; it only
+ *    sits hoisted in the root `node_modules` of `apps/web`. Silent use would
+ *    be a dependency missing from the package manifest.
+ * 3. It ships **no types**; under `strict` it would need its own declaration
+ *    file — so code here in any case.
  *
- * Das Verhalten ist dasselbe: Feld über dem Element, mehrzeilig,
- * `Escape` verwirft, `Enter` übernimmt, `Umschalt+Enter` bricht die Zeile um,
- * `Tab` übernimmt und geht zum nächsten Element weiter.
+ * The behaviour is the same: field over the element, multi-line, `Escape`
+ * discards, `Enter` applies, `Shift+Enter` breaks the line, `Tab` applies and
+ * moves on to the next element.
  */
 
 import { getTypeLabel } from "../draw/semantic";
@@ -31,6 +31,7 @@ import {
 } from "../modeling/labels";
 import { boOf } from "../modeling/util";
 import type { EditorAnnouncer } from "./announce";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
 import { describe } from "./ElementCreation";
 import { focusDiagram, isTextInput } from "./dom";
 import type {
@@ -46,7 +47,7 @@ import type {
 } from "./types";
 import { visibleElements } from "./visibility";
 
-/** Mindestmaße des Eingabefelds, damit auch ein Ereignis beschriftbar bleibt. */
+/** Minimum size of the input field, so that an event stays labellable too. */
 const MIN_WIDTH = 90;
 const MIN_HEIGHT = 24;
 
@@ -57,6 +58,10 @@ interface ActiveEditing {
   readonly wrapper: HTMLElement;
 }
 
+interface InjectorLike {
+  get<T>(name: string, strict?: boolean): T | null;
+}
+
 export class LabelEditing {
   static $inject = [
     "eventBus",
@@ -65,9 +70,11 @@ export class LabelEditing {
     "elementRegistry",
     "selection",
     "editorAnnouncer",
+    "injector",
   ];
 
   private active: ActiveEditing | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -76,13 +83,15 @@ export class LabelEditing {
     private readonly elementRegistry: ElementRegistryLike,
     private readonly selection: SelectionLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: InjectorLike | null,
   ) {
+    this.text = textFrom(injector);
     eventBus.on("element.dblclick", (event: { element?: BpmnElement }) => {
       if (event.element) this.activate(event.element);
     });
-    // Wird das Diagramm ausgetauscht, hängt das Feld über einem Element, das
-    // es nicht mehr gibt. Verwerfen ist hier die einzige richtige Antwort:
-    // übernehmen hieße, in ein fremdes Dokument zu schreiben.
+    // If the diagram is replaced, the field hangs over an element that no
+    // longer exists. Discarding is the only correct answer here: applying
+    // would mean writing into a foreign document.
     eventBus.on(["diagram.clear", "diagram.destroy"], () => {
       this.cancel();
     });
@@ -93,12 +102,12 @@ export class LabelEditing {
     return element === undefined || this.active.element === element;
   }
 
-  /** Das laufende Eingabefeld — für Tests und für den Tastaturweg. */
+  /** The active input field — for tests and for the keyboard path. */
   input(): HTMLTextAreaElement | null {
     return this.active?.textarea ?? null;
   }
 
-  /** Ist dieses Element überhaupt beschriftbar? */
+  /** Can this element be labelled at all? */
   canEdit(element: BpmnElement | undefined): boolean {
     if (!element) return false;
     const shape = element as BpmnShape;
@@ -109,17 +118,19 @@ export class LabelEditing {
   }
 
   /**
-   * Öffnet das Feld über dem Element.
+   * Opens the field over the element.
    *
-   * Bei einer Beschriftung (`labelTarget`) wird das **Ziel** bearbeitet, nicht
-   * die Beschriftung: sonst schriebe man den Namen auf das Beschriftungs-Shape,
-   * das im Modell gar keine eigene Semantik hat.
+   * For a label (`labelTarget`) the **target** is edited, not the label:
+   * otherwise the name would be written onto the label shape, which has no
+   * semantics of its own in the model.
    */
   activate(element: BpmnElement): boolean {
     const target = (element as BpmnShape).labelTarget ?? element;
     if (!this.canEdit(target)) {
       this.announcer.reject(
-        `${describe(target)} lässt sich nicht beschriften.`,
+        this.text.t("editor.label.notLabellable", {
+          element: describe(target, this.text),
+        }),
       );
       return false;
     }
@@ -144,7 +155,9 @@ export class LabelEditing {
     textarea.value = labelText(boOf(target));
     textarea.setAttribute(
       "aria-label",
-      `Beschriftung von ${describe(target)}. Eingabetaste übernimmt, Escape verwirft.`,
+      this.text.t("editor.label.inputLabel", {
+        element: describe(target, this.text),
+      }),
     );
     textarea.style.width = "100%";
     textarea.style.minHeight = `${String(Math.max(bounds.height, MIN_HEIGHT) * scale)}px`;
@@ -153,7 +166,7 @@ export class LabelEditing {
     textarea.addEventListener("keydown", (event) => {
       this.handleKey(event);
     });
-    // Klick daneben übernimmt — das ist die Erwartung aus jedem Editor.
+    // Clicking elsewhere applies — that is the expectation from every editor.
     textarea.addEventListener("blur", () => {
       if (this.active?.textarea === textarea) this.complete();
     });
@@ -171,12 +184,14 @@ export class LabelEditing {
     textarea.focus();
     textarea.select();
     this.announcer.announce(
-      `Beschriftung von ${describe(target)} wird bearbeitet. Escape verwirft.`,
+      this.text.t("editor.label.editing", {
+        element: describe(target, this.text),
+      }),
     );
     return true;
   }
 
-  /** Übernimmt den Wert und schließt das Feld. */
+  /** Applies the value and closes the field. */
   complete(): void {
     const active = this.active;
     if (!active) return;
@@ -186,20 +201,25 @@ export class LabelEditing {
       this.modeling.updateLabel(active.element, value);
       this.announcer.announce(
         value.trim() === ""
-          ? `Beschriftung von ${describe(active.element)} entfernt.`
-          : `${describe(active.element)} beschriftet mit „${value}“.`,
+          ? this.text.t("editor.label.removed", {
+              element: describe(active.element, this.text),
+            })
+          : this.text.t("editor.label.labelled", {
+              element: describe(active.element, this.text),
+              value,
+            }),
       );
     } else {
-      this.announcer.announce("Beschriftung unverändert.");
+      this.announcer.announce(this.text.t("editor.label.unchanged"));
     }
   }
 
-  /** Verwirft den Wert und schließt das Feld. */
+  /** Discards the value and closes the field. */
   cancel(): void {
     const active = this.active;
     if (!active) return;
     this.close();
-    this.announcer.announce("Beschriftung verworfen.");
+    this.announcer.announce(this.text.t("editor.label.discarded"));
   }
 
   private close(): void {
@@ -237,7 +257,8 @@ export class LabelEditing {
       event.stopPropagation();
       return;
     }
-    // Alles Übrige gehört dem Textfeld — der Editor darf es nicht abfangen.
+    // Everything else belongs to the text field — the editor must not
+    // intercept it.
     event.stopPropagation();
   }
 
@@ -246,19 +267,19 @@ export class LabelEditing {
   }
 
   /**
-   * Das nächste beschriftbare Element in Lesereihenfolge (oben-links zuerst).
+   * The next labellable element in reading order (top-left first).
    *
-   * Bewusst geometrisch und nicht topologisch: `Tab` im Beschriftungsmodus ist
-   * ein *Erfassungs*-Weg („alle Kästen der Reihe nach benennen"), und dabei
-   * hilft die Anordnung im Bild mehr als der Ablauf.
+   * Deliberately geometric and not topological: `Tab` in labelling mode is a
+   * *data-entry* path ("name all boxes one after another"), and for that the
+   * arrangement in the picture helps more than the flow.
    */
   private nextLabelable(
     current: BpmnElement | undefined,
     direction: 1 | -1,
   ): BpmnElement | undefined {
-    // [ARCTOS-FULL-2026-08-31 · OP-033] `Tab` darf nicht in einem
-    // eingeklappten Subprozess landen: das Eingabefeld erschiene an der
-    // Stelle, an der das Element gezeichnet WÜRDE, und die ist leer.
+    // [ARCTOS-FULL-2026-08-31 · OP-033] `Tab` must not land in a collapsed
+    // subprocess: the input field would appear at the spot where the
+    // element WOULD be drawn, and that spot is empty.
     const candidates = visibleElements(this.elementRegistry)
       .filter(
         (element) =>
@@ -291,7 +312,7 @@ export class LabelEditing {
 
 export default LabelEditing;
 
-/** Ist dieses Textfeld gerade im Fokus? Der Tastaturdienst fragt danach. */
+/** Is this text field currently focused? The keyboard service asks this. */
 export function isEditingTarget(target: EventTarget | null): boolean {
   return isTextInput(target);
 }
@@ -313,8 +334,11 @@ function anchorOf(element: BpmnElement): { x: number; y: number } {
   return first ?? { x: 0, y: 0 };
 }
 
-/** Nur für die Ansage: Typname eines Elements. */
-export function typeNameOf(element: BpmnElement): string {
+/** Only for the announcement: type name of an element. */
+export function typeNameOf(
+  element: BpmnElement,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   const bo = boOf(element);
-  return getTypeLabel(bo?.$type ?? element.type ?? "");
+  return getTypeLabel(bo?.$type ?? element.type ?? "", text);
 }

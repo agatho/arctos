@@ -1,14 +1,16 @@
 /**
- * Die Rechenkerne der GRC-Funktionen — ohne DOM, ohne Datenbank, ohne Zeitzone.
+ * The computational cores of the GRC functions — no DOM, no database, no time
+ * zone.
  *
- * Bewusst getrennt von der Zeichenschicht: die fachlich heiklen Stellen (was
- * heißt „abgedeckt", wann ist ein Nachweis „überfällig", was erbt eine Call
- * Activity) sollen für sich prüfbar sein. Jede Funktion hier ist rein und nimmt
- * den Bezugszeitpunkt als Argument entgegen — ein Test, der von `Date.now()`
- * abhängt, ist kein Test.
+ * Deliberately separated from the drawing layer: the domain-sensitive points
+ * (what "covered" means, when evidence is "overdue", what a call activity
+ * inherits) should be testable on their own. Every function here is pure and
+ * takes the reference point in time as an argument — a test that depends on
+ * `Date.now()` is not a test.
  */
 
 import type { BpmnShape } from "../draw/types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import type {
   GrcControl,
   GrcElementData,
@@ -24,21 +26,22 @@ import type {
   GrcWorkItem,
 } from "./contract";
 import { descendants, type GrcGraph } from "./graph";
+import { formatPercent } from "./text";
 
-/** Ab diesem Restscore gilt ein Risiko als hoch (heutige Ampelschwelle). */
+/** From this residual score on, a risk counts as high (current traffic-light threshold). */
 export const HIGH_RISK_SCORE = 15;
-/** Ab diesem Restscore gilt ein Risiko als mittel. */
+/** From this residual score on, a risk counts as medium. */
 export const MEDIUM_RISK_SCORE = 9;
 
 /* ------------------------------------------------------------------ *
- * F1 — Kontrollabdeckung
+ * F1 — Control coverage
  * ------------------------------------------------------------------ */
 
 export type CoverageStage = "none" | "full" | "partial" | "uncovered";
 
 export interface CoverageResult {
   readonly stage: CoverageStage;
-  /** Abgedeckter Anteil des Restrisikos, 0…1; `undefined` ohne Risiken. */
+  /** Covered share of the residual risk, 0…1; `undefined` without risks. */
   readonly ratio: number | undefined;
   readonly totalScore: number;
   readonly coveredScore: number;
@@ -46,28 +49,28 @@ export interface CoverageResult {
   readonly controlCount: number;
   readonly effectiveControlCount: number;
   readonly keyControlCount: number;
-  /** Risiken ohne *wirksame* Kontrolle — der eigentliche Befund. */
+  /** Risks without an *effective* control — the actual finding. */
   readonly uncoveredRisks: readonly GrcRisk[];
 }
 
 /**
- * Kontrollabdeckung je Schritt (Plan §3.4/A2, F1).
+ * Control coverage per step (plan §3.4/A2, F1).
  *
  * ```
- * abdeckung = Σ residualScore der Risiken mit ≥1 wirksamer Kontrolle
- *             ───────────────────────────────────────────────────────
- *             Σ residualScore aller Risiken am Schritt
+ * coverage = Σ residualScore of the risks with ≥1 effective control
+ *            ───────────────────────────────────────────────────────
+ *            Σ residualScore of all risks at the step
  * ```
  *
- * Zwei Festlegungen, die der Plan offenlässt und die hier bewusst getroffen
- * werden:
+ * Two decisions that the plan leaves open and that are deliberately made
+ * here:
  *
- * - Ein Risiko *ohne* `controlIds` gilt als unkontrolliert. Alles andere würde
- *   fehlende Daten als Entwarnung lesen.
- * - Ein unkontrolliertes Risiko mit Restscore ≥ {@link HIGH_RISK_SCORE} setzt
- *   die Stufe auf `uncovered`, auch wenn die Quote rechnerisch gut aussieht.
- *   Sonst verschwindet genau der Befund, wegen dem man das Diagramm öffnet,
- *   hinter dem Durchschnitt vieler kleiner abgedeckter Risiken.
+ * - A risk *without* `controlIds` counts as uncontrolled. Anything else would
+ *   read missing data as an all-clear.
+ * - An uncontrolled risk with residual score ≥ {@link HIGH_RISK_SCORE} sets
+ *   the stage to `uncovered`, even if the ratio looks good arithmetically.
+ *   Otherwise exactly the finding for which one opens the diagram disappears
+ *   behind the average of many small covered risks.
  */
 export function computeCoverage(
   element: GrcElementData | undefined,
@@ -106,8 +109,8 @@ export function computeCoverage(
   } else if (severeUncovered) {
     stage = "uncovered";
   } else if (ratio === undefined) {
-    // Risiken ohne Bewertung: die Quote ist nicht rechenbar, die Aussage
-    // „Risiko vorhanden, Wirksamkeit unbekannt" bleibt trotzdem wahr.
+    // Risks without an assessment: the ratio cannot be computed, but the
+    // statement "risk present, effectiveness unknown" still holds.
     stage = uncovered.length > 0 ? "partial" : "full";
   } else if (ratio >= 1) {
     stage = "full";
@@ -132,16 +135,16 @@ export function computeCoverage(
 }
 
 /* ------------------------------------------------------------------ *
- * F2 — Risikoprofil und Roll-up
+ * F2 — Risk profile and roll-up
  * ------------------------------------------------------------------ */
 
 export interface RiskProfile {
   readonly count: number;
   readonly maxResidual: number;
   readonly sumResidual: number;
-  /** `own` = am Element selbst, `rolled-up` = aus Kindern/Zielprozess geerbt. */
+  /** `own` = on the element itself, `rolled-up` = inherited from children/target process. */
   readonly origin: "own" | "rolled-up" | "mixed";
-  /** Woher die geerbten Anteile stammen (für die Beschreibung). */
+  /** Where the inherited shares come from (for the description). */
   readonly inheritedFrom: readonly string[];
 }
 
@@ -162,13 +165,12 @@ export function riskProfileOf(
 }
 
 /**
- * Risiko-Roll-up über SubProcess, Lane und CallActivity (F2, §3.4/A5).
+ * Risk roll-up across SubProcess, Lane and CallActivity (F2, §3.4/A5).
  *
- * Das ist die Aussage, die ein generischer Editor nicht treffen kann: Ein
- * Prozess, der einen unkontrollierten Teilprozess aufruft, ist selbst nicht
- * kontrolliert. Für Container wird über die geometrisch enthaltenen Elemente
- * aggregiert, für Call Activities über das serverseitig gelieferte Aggregat des
- * Zielprozesses.
+ * This is the statement a generic editor cannot make: a process that calls an
+ * uncontrolled sub-process is itself not controlled. For containers the
+ * aggregation runs over the geometrically contained elements, for call
+ * activities over the server-supplied aggregate of the target process.
  */
 export function rollupRisk(
   graph: GrcGraph,
@@ -212,7 +214,7 @@ export function rollupRisk(
   };
 }
 
-/** Ampelstufe eines Restscores — dieselben Schwellen wie im Bestand. */
+/** Traffic-light level of a residual score — the same thresholds as in the existing code. */
 export function riskLevel(score: number): "low" | "medium" | "high" {
   if (score >= HIGH_RISK_SCORE) {
     return "high";
@@ -221,32 +223,32 @@ export function riskLevel(score: number): "low" | "medium" | "high" {
 }
 
 /* ------------------------------------------------------------------ *
- * F4 — Nachweisfälligkeit
+ * F4 — Evidence due dates
  * ------------------------------------------------------------------ */
 
 export type EvidenceStage = "fresh" | "due" | "overdue" | "never";
 
 export interface EvidenceResult {
   readonly stage: EvidenceStage;
-  /** Tage bis zur Fälligkeit; negativ = überfällig. */
+  /** Days until due; negative = overdue. */
   readonly daysUntilDue: number | undefined;
-  /** Alter des jüngsten Nachweises in Tagen. */
+  /** Age of the most recent evidence in days. */
   readonly ageDays: number | undefined;
   readonly controlCount: number;
-  /** Kontrollen ohne jeden Nachweis. */
+  /** Controls without any evidence. */
   readonly withoutEvidence: readonly GrcControl[];
   readonly worstControl: GrcControl | undefined;
 }
 
-/** Frist, ab der ein Nachweis als „bald fällig" gilt (§3.12/F4: 30 Tage). */
+/** Period from which evidence counts as "due soon" (§3.12/F4: 30 days). */
 export const EVIDENCE_DUE_SOON_DAYS = 30;
 
 /**
- * Nachweisfälligkeit über alle Kontrollen eines Schritts (F4).
+ * Evidence due status across all controls of a step (F4).
  *
- * Der Schritt ist so frisch wie sein *ältester* Nachweis — die schlechteste
- * Kontrolle bestimmt die Stufe. Eine Kontrolle ohne jeden Nachweis schlägt jede
- * Fristbetrachtung: „nie" ist eine eigene Stufe und nicht bloß „sehr überfällig".
+ * The step is as fresh as its *oldest* evidence — the worst control
+ * determines the stage. A control without any evidence beats any deadline
+ * consideration: "never" is a stage of its own and not merely "very overdue".
  */
 export function computeEvidence(
   element: GrcElementData | undefined,
@@ -301,8 +303,8 @@ export function computeEvidence(
 
   let stage: EvidenceStage;
   if (worstDue === undefined) {
-    // Ohne Fälligkeitsdatum entscheidet das Alter: älter als ein Jahr gilt als
-    // überfällig, das entspricht dem üblichen jährlichen Kontrolltestzyklus.
+    // Without a due date the age decides: older than one year counts as
+    // overdue, which matches the usual annual control testing cycle.
     stage =
       oldestAge !== undefined && oldestAge > 365
         ? "overdue"
@@ -328,7 +330,7 @@ export function computeEvidence(
 }
 
 /* ------------------------------------------------------------------ *
- * Feststellungen (A3)
+ * Findings (A3)
  * ------------------------------------------------------------------ */
 
 export interface FindingResult {
@@ -340,7 +342,7 @@ export interface FindingResult {
   readonly items: readonly GrcFinding[];
 }
 
-/** Feststellungen mit Fälligkeit statt bloßer Anzahl (§3.4/A3). */
+/** Findings with due dates instead of a mere count (§3.4/A3). */
 export const FINDING_DUE_SOON_DAYS = 14;
 
 export function computeFindings(
@@ -380,30 +382,30 @@ export function computeFindings(
 }
 
 /* ------------------------------------------------------------------ *
- * F7/B4 — Kantenkennzahlen aus beobachteten Übergängen (OP-012)
+ * F7/B4 — Edge metrics from observed transitions (OP-012)
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-012] Beobachtete Übergänge, aufgelöst auf die
- * Verbindungen der Szene.
+ * [ARCTOS-FULL-2026-08-31 · OP-012] Observed transitions, resolved onto the
+ * connections of the scene.
  *
- * Der Endpunkt liefert Knotenpaare, weil er keine Kantenkennungen kennt
- * (Begründung an `GrcObservedTransition`). Diese Funktion macht daraus einen
- * Record über **Kanten-IDs** — dieselbe Form, die `GrcEdgeData` hat, nur
- * gerechnet statt geliefert.
+ * The endpoint supplies node pairs because it knows no edge identifiers
+ * (reasoning at `GrcObservedTransition`). This function turns them into a
+ * record keyed by **edge IDs** — the same shape that `GrcEdgeData` has, only
+ * computed instead of supplied.
  *
- * **Der Fall, an dem eine naive Auflösung falsch wäre:** zwei Verbindungen
- * zwischen denselben beiden Knoten (im BPMN erlaubt, etwa eine Rückkopplung
- * über zwei Wege). Beiden dieselbe Häufigkeit zuzuschreiben verdoppelte die
- * Zahl im Bild; sie zu teilen wäre geraten. Deshalb: ein Paar, das auf
- * **mehr als eine** Verbindung passt, wird gar nicht zugeordnet. Es bleibt in
- * `unresolved` und kann als Geisterkante gezeichnet werden — sichtbar, aber
- * nicht falsch beziffert.
+ * **The case where a naive resolution would be wrong:** two connections
+ * between the same two nodes (allowed in BPMN, e.g. a feedback loop over two
+ * paths). Attributing the same frequency to both would double the number in
+ * the picture; splitting it would be guesswork. Therefore: a pair that
+ * matches **more than one** connection is not assigned at all. It stays in
+ * `unresolved` and can be drawn as a ghost edge — visible, but not given a
+ * wrong number.
  */
 export interface TransitionResolution {
-  /** Kanten-ID → beobachteter Übergang. */
+  /** Edge ID → observed transition. */
   readonly byEdge: ReadonlyMap<string, GrcObservedTransition>;
-  /** Übergänge ohne eindeutige Verbindung im Modell. */
+  /** Transitions without an unambiguous connection in the model. */
   readonly unresolved: readonly GrcObservedTransition[];
 }
 
@@ -411,7 +413,7 @@ export function resolveTransitions(
   graph: GrcGraph,
   transitions: readonly GrcObservedTransition[],
 ): TransitionResolution {
-  // Paar → alle Verbindungen, die es verbinden.
+  // Pair → all connections that connect it.
   const byPair = new Map<string, string[]>();
   for (const connection of graph.scene.connections) {
     const from = connection.source?.id;
@@ -440,18 +442,18 @@ export function resolveTransitions(
 }
 
 /* ------------------------------------------------------------------ *
- * F11 — Kostenverteilung je Lane
+ * F11 — Cost distribution per lane
  * ------------------------------------------------------------------ */
 
 export interface LaneCostEntry {
   readonly laneId: string;
-  /** Summe über die Aktivitäten der Lane, in der Währung des Datensatzes. */
+  /** Sum over the lane's activities, in the currency of the data set. */
   readonly cost: number;
-  /** Anteil an den Gesamtkosten des Diagramms, 0…1. */
+  /** Share of the diagram's total cost, 0…1. */
   readonly share: number;
-  /** Aktivitäten in dieser Lane mit vollständiger Kostenangabe. */
+  /** Activities in this lane with a complete cost figure. */
   readonly activitiesWithCost: number;
-  /** Aktivitäten in dieser Lane insgesamt. */
+  /** Activities in this lane in total. */
   readonly activities: number;
 }
 
@@ -459,38 +461,37 @@ export interface LaneCostResult {
   readonly byLane: ReadonlyMap<string, LaneCostEntry>;
   readonly total: number;
   readonly currency: string | undefined;
-  /** Aktivitäten im ganzen Diagramm mit vollständiger Kostenangabe. */
+  /** Activities in the whole diagram with a complete cost figure. */
   readonly withCost: number;
-  /** Aktivitäten im ganzen Diagramm, die eine Kostenangabe tragen KÖNNTEN. */
+  /** Activities in the whole diagram that COULD carry a cost figure. */
   readonly activities: number;
-  /** Anteil der Aktivitäten mit Kostenangabe, 0…1. */
+  /** Share of activities with a cost figure, 0…1. */
   readonly coverage: number;
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-006] Kostenanteile je Lane (F11).
+ * [ARCTOS-FULL-2026-08-31 · OP-006] Cost shares per lane (F11).
  *
- * **Die Quelle ist `simulation_activity_param`, nicht `grc_cost_entry` — und
- * das ist eine gemessene Entscheidung.** `STUFE2-A2-GRC.md` §6 nennt für den
- * Anteilsbalken `grc_cost_entry`/`grc_time_entry`. Beide Tabellen sind
- * polymorph (`entity_type`, `entity_id`) und werden im ganzen Produkt von
- * keinem Pfad mit `entity_type = 'process_step'` beschrieben; in der
- * gemigrierten und geseedeten Datenbank stehen null Zeilen. Ein Layer über
- * einer Tabelle, die niemand füllt, ist ein Layer, der immer schweigt — die
- * teuerste Form von „gebaut". `simulation_activity_param` dagegen trägt die
- * Angabe, und der Gutter zeigt sie bereits: der Balken kann dem Gutter
- * darunter damit nicht widersprechen.
+ * **The source is `simulation_activity_param`, not `grc_cost_entry` — and
+ * that is a measured decision.** `STUFE2-A2-GRC.md` §6 names
+ * `grc_cost_entry`/`grc_time_entry` for the share bar. Both tables are
+ * polymorphic (`entity_type`, `entity_id`) and are written by no path in the
+ * whole product with `entity_type = 'process_step'`; the migrated and seeded
+ * database holds zero rows. A layer over a table that nobody fills is a layer
+ * that is always silent — the most expensive form of "built".
+ * `simulation_activity_param`, by contrast, carries the figure, and the
+ * gutter already shows it: so the bar cannot contradict the gutter below it.
  *
- * **Warum beide Angaben nötig sind.** Eine Aktivität zählt nur, wenn sie
- * `costPerExecution` **und** `executions` trägt. Fehlt die zweite, wäre die
- * Summe eine Mischung aus Kosten je Durchlauf und Gesamtkosten — zwei
- * verschiedene Größen unter einem Namen. `executions = 1` zu unterstellen wäre
- * dieselbe Erfindung, nur unauffälliger.
+ * **Why both figures are needed.** An activity only counts if it carries
+ * `costPerExecution` **and** `executions`. If the second is missing, the sum
+ * would be a mixture of cost per run and total cost — two different
+ * quantities under one name. Assuming `executions = 1` would be the same
+ * invention, only less conspicuous.
  *
- * **`coverage` ist Pflichtangabe, kein Beiwerk.** Ein Anteilsbalken über
- * Aktivitäten, von denen die Hälfte keine Kosten führt, sagt „34 % der
- * bekannten Kosten" und nicht „34 % der Kosten". Wer das nicht dazusagt,
- * erzeugt genau die Zahl, die dieser Audit an anderer Stelle beanstandet.
+ * **`coverage` is mandatory, not an extra.** A share bar over activities half
+ * of which carry no cost says "34 % of the known cost" and not "34 % of the
+ * cost". Whoever does not say so produces exactly the number this audit
+ * objects to elsewhere.
  */
 export function computeLaneCosts(
   graph: GrcGraph,
@@ -507,8 +508,8 @@ export function computeLaneCosts(
   let currency: string | undefined;
 
   for (const shape of graph.shapes.values()) {
-    // Nur Aktivitäten: Ereignisse und Gateways tragen keine Kosten, und ein
-    // Rahmen wäre die Summe seiner Kinder — doppelt gezählt.
+    // Activities only: events and gateways carry no cost, and a frame would
+    // be the sum of its children — counted twice.
     if (!isCostBearing(shape.type)) continue;
     const laneId = laneOfShape(shape.id);
     activities += 1;
@@ -538,7 +539,7 @@ export function computeLaneCosts(
     entries.set(laneId, {
       laneId,
       cost: bucket.cost,
-      // Ohne Gesamtsumme keine Quote. `0/0` ist kein Nullanteil.
+      // No total, no ratio. `0/0` is not a zero share.
       share: total > 0 ? bucket.cost / total : 0,
       activitiesWithCost: bucket.withCost,
       activities: bucket.activities,
@@ -575,15 +576,15 @@ function isCostBearing(type: string): boolean {
 }
 
 /* ------------------------------------------------------------------ *
- * F14 — Vorfälle am Schritt
+ * F14 — Incidents at the step
  * ------------------------------------------------------------------ */
 
 export interface IncidentResult {
-  /** Laufende Vorfälle. */
+  /** Ongoing incidents. */
   readonly open: number;
-  /** Vorfälle insgesamt, auch die abgeschlossenen. */
+  /** Incidents in total, including the closed ones. */
   readonly total: number;
-  /** Schwerster laufender Vorfall; ohne laufende der schwerste überhaupt. */
+  /** Most severe ongoing incident; without ongoing ones, the most severe of all. */
   readonly worst: GrcIncident | undefined;
   readonly dataBreaches: number;
   readonly stage: "none" | "closed" | "open" | "critical";
@@ -591,18 +592,18 @@ export interface IncidentResult {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-004] Vorfälle an einem Schritt (F14).
+ * [ARCTOS-FULL-2026-08-31 · OP-004] Incidents at a step (F14).
  *
- * **Die eine Entscheidung, die diese Funktion trifft: ein abgeschlossener
- * Vorfall verschwindet nicht.** Er wechselt die Stufe (`closed`) und bleibt
- * sichtbar. Ein Prüfer, der wissen will, wo in diesem Prozess in den letzten
- * Monaten etwas passiert ist, bekommt sonst genau an den Schritten nichts
- * angezeigt, an denen aufgeräumt wurde — und der aufgeräumte Schritt sähe aus
- * wie der nie betroffene. Die Stufe unterscheidet beides, die Farbe auch.
+ * **The one decision this function makes: a closed incident does not
+ * disappear.** It changes stage (`closed`) and stays visible. An auditor who
+ * wants to know where in this process something happened in recent months
+ * would otherwise see nothing at exactly the steps where things were cleaned
+ * up — and the cleaned-up step would look like one that was never affected.
+ * The stage distinguishes the two, and so does the colour.
  *
- * Die zweite Entscheidung ist die Rangfolge: ein einzelner **laufender**
- * kritischer Vorfall schlägt fünf abgeschlossene. `worst` liest deshalb zuerst
- * unter den laufenden.
+ * The second decision is the ranking: a single **ongoing** critical incident
+ * beats five closed ones. `worst` therefore reads among the ongoing ones
+ * first.
  */
 export function computeIncidents(
   element: GrcElementData | undefined,
@@ -657,14 +658,14 @@ const SEVERITY_RANK: Readonly<Record<GrcFinding["severity"], number>> = {
 };
 
 /* ------------------------------------------------------------------ *
- * F15 — KRI-Schwellenampel
+ * F15 — KRI threshold traffic light
  * ------------------------------------------------------------------ */
 
 /**
- * Erwartungsabstand je Messtakt, in Tagen.
+ * Expected interval per measurement frequency, in days.
  *
- * `quarterly` = 91 statt 90: ein Quartal ist im Mittel 91,3 Tage, und eine zu
- * knapp gesetzte Erwartung meldet jede pünktliche Messung als verspätet.
+ * `quarterly` = 91 instead of 90: a quarter is 91.3 days on average, and an
+ * expectation set too tightly reports every punctual measurement as late.
  */
 const KRI_INTERVAL_DAYS: Readonly<
   Record<NonNullable<GrcKri["frequency"]>, number>
@@ -676,47 +677,47 @@ const KRI_INTERVAL_DAYS: Readonly<
 };
 
 /**
- * Ab dem Wievielfachen des Messtakts eine Messung als veraltet gilt.
+ * The multiple of the measurement interval from which a measurement counts
+ * as stale.
  *
- * **Zwei, nicht eins — und das ist eine Festlegung, keine Vorsicht.** Ein
- * verpasster Takt ist Betriebsrauschen: der Messtermin fällt auf einen
- * Feiertag, der Import läuft einen Tag später. Zwei verpasste Takte sind eine
- * Lücke, und ab da behauptet die Ampel etwas über einen Zeitraum, den sie
- * nicht gesehen hat. Der Faktor steht hier einmal und wird mitgeteilt
- * (`describe`), damit ein Prüfer die Regel nachrechnen kann, statt sie zu
- * erraten.
+ * **Two, not one — and that is a decision, not caution.** One missed
+ * interval is operational noise: the measurement date falls on a public
+ * holiday, the import runs a day later. Two missed intervals are a gap, and
+ * from then on the traffic light claims something about a period it has not
+ * seen. The factor is stated here once and is reported (`describe`), so that
+ * an auditor can recompute the rule instead of guessing it.
  */
 export const KRI_STALE_FACTOR = 2;
 
 export interface KriResult {
   readonly stage: "none" | "ok" | "unset" | "stale" | "warn" | "critical";
-  /** Der Indikator, der die Stufe bestimmt. */
+  /** The indicator that determines the stage. */
   readonly worst: GrcKri | undefined;
   readonly red: number;
   readonly yellow: number;
-  /** Indikatoren ohne vollständige Schwellen — Ampel ohne Bedeutung. */
+  /** Indicators without complete thresholds — traffic light without meaning. */
   readonly withoutThresholds: number;
-  /** Indikatoren, deren letzte Messung zu alt ist. */
+  /** Indicators whose last measurement is too old. */
   readonly stale: number;
-  /** Indikatoren ganz ohne Messung. */
+  /** Indicators without any measurement at all. */
   readonly neverMeasured: number;
   readonly items: readonly GrcKri[];
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-008] Die Schwellenampel eines Schritts (F15).
+ * [ARCTOS-FULL-2026-08-31 · OP-008] The threshold traffic light of a step
+ * (F15).
  *
- * **Die Rangfolge ist die fachliche Aussage dieser Funktion**, und sie ist
- * nicht die naheliegende. Rot schlägt alles — aber ein **veralteter** oder
- * schwellenloser Indikator schlägt Gelb und Grün. Der Grund: „gelb" ist eine
- * Auskunft, „ich weiß es seit acht Monaten nicht" ist ein Befund über das
- * Kontrollsystem selbst, und der wiegt schwerer als ein Indikator im
- * Toleranzband. Ein grüner Punkt an einem Schritt, dessen Indikator seit
- * einem Jahr niemand gemessen hat, ist die gefährlichste Anzeige dieser
- * ganzen Schicht.
+ * **The ranking is the domain statement of this function**, and it is not
+ * the obvious one. Red beats everything — but a **stale** or threshold-less
+ * indicator beats yellow and green. The reason: "yellow" is information, "I
+ * have not known for eight months" is a finding about the control system
+ * itself, and that weighs more than an indicator within the tolerance band.
+ * A green dot on a step whose indicator nobody has measured for a year is the
+ * most dangerous display in this whole layer.
  *
- * Ein Indikator ohne Ampel wird **nicht** grün: `alert` fehlt genau dann,
- * wenn die Schwellen unvollständig sind (Begründung am Typ).
+ * An indicator without a traffic light does **not** become green: `alert` is
+ * missing exactly when the thresholds are incomplete (reasoning at the type).
  */
 export function computeKri(
   element: GrcElementData | undefined,
@@ -791,52 +792,52 @@ export function computeKri(
   };
 }
 
-/** Ist die letzte Messung älter als {@link KRI_STALE_FACTOR} Messtakte? */
+/** Is the last measurement older than {@link KRI_STALE_FACTOR} measurement intervals? */
 export function isKriStale(kri: GrcKri, asOf: Date): boolean {
   if (kri.measuredAt === undefined) return true;
-  // Ohne bekannten Messtakt lässt sich „zu alt" nicht sagen. Eine Vorgabe zu
-  // wählen hieße, eine Erwartung zu erfinden, die niemand vereinbart hat.
+  // Without a known measurement interval "too old" cannot be stated.
+  // Choosing a default would mean inventing an expectation nobody agreed on.
   if (kri.frequency === undefined) return false;
-  // `daysBetween` zählt vom Zeitpunkt bis `asOf`, ist für eine vergangene
-  // Messung also positiv — das ist genau das Alter.
+  // `daysBetween` counts from the point in time to `asOf`, so it is positive
+  // for a past measurement — that is exactly the age.
   const age = daysBetween(kri.measuredAt, asOf);
-  // Ein unlesbares Datum ist kein Stand. Es als frisch zu werten wäre die
-  // Entwarnung, die diese Funktion nicht geben darf.
+  // An unreadable date is not a state. Treating it as fresh would be the
+  // all-clear this function must not give.
   if (!Number.isFinite(age)) return true;
   return age > KRI_INTERVAL_DAYS[kri.frequency] * KRI_STALE_FACTOR;
 }
 
 /* ------------------------------------------------------------------ *
- * F16 — Offene Maßnahmen mit Fälligkeit
+ * F16 — Open measures with due dates
  * ------------------------------------------------------------------ */
 
 export interface WorkItemResult {
   readonly open: number;
   readonly overdue: number;
   readonly dueSoon: number;
-  /** Offene Maßnahmen ganz ohne Frist. */
+  /** Open measures without any deadline. */
   readonly withoutDueDate: number;
-  /** Tage bis zur nächsten Frist; negativ = überfällig. */
+  /** Days until the next deadline; negative = overdue. */
   readonly daysUntilDue: number | undefined;
   readonly stage: "none" | "open" | "due" | "overdue";
   readonly items: readonly GrcWorkItem[];
 }
 
-/** Dieselbe Vorwarnzeit wie bei Feststellungen — eine Frist ist eine Frist. */
+/** The same advance warning as for findings — a deadline is a deadline. */
 export const WORK_ITEM_DUE_SOON_DAYS = FINDING_DUE_SOON_DAYS;
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-005] Offene Maßnahmen an einem Schritt (F16).
+ * [ARCTOS-FULL-2026-08-31 · OP-005] Open measures at a step (F16).
  *
- * **`withoutDueDate` ist der eigentliche Grund dieser Funktion.** Eine offene
- * Maßnahme ohne Frist ist in einem Prüfungswerkzeug kein neutraler Fall: sie
- * taucht in keiner Fälligkeitsliste auf, wird von keiner Erinnerung getroffen
- * und sieht in jeder Ampel grün aus. Sie deshalb aus der Rechnung zu lassen
- * wäre bequem und falsch; sie als „fällig" zu zählen wäre eine erfundene
- * Frist. Sie wird gezählt und genannt.
+ * **`withoutDueDate` is the actual reason for this function.** An open
+ * measure without a deadline is not a neutral case in an audit tool: it
+ * appears in no due list, is hit by no reminder and looks green in every
+ * traffic light. Leaving it out of the calculation would therefore be
+ * convenient and wrong; counting it as "due" would be an invented deadline.
+ * It is counted and named.
  *
- * Welche Zustände als offen gelten, entscheidet der Endpunkt: hier kommen nur
- * noch die offenen an. Die Zeichenschicht prüft keine Statuszeichenketten.
+ * Which states count as open is decided by the endpoint: only the open ones
+ * arrive here. The drawing layer checks no status strings.
  */
 export function computeWorkItems(
   element: GrcElementData | undefined,
@@ -865,8 +866,8 @@ export function computeWorkItems(
     }
     const days = -daysBetween(item.dueAt, asOf);
     if (!Number.isFinite(days)) {
-      // Ein unlesbares Datum ist keine Frist. Es als „heute fällig" zu werten
-      // wäre eine erfundene Zahl — es zählt wie eine fehlende Frist.
+      // An unreadable date is not a deadline. Treating it as "due today"
+      // would be an invented number — it counts like a missing deadline.
       withoutDueDate += 1;
       continue;
     }
@@ -893,7 +894,7 @@ export function computeWorkItems(
 }
 
 /* ------------------------------------------------------------------ *
- * F10 — Aufbewahrung und Löschung
+ * F10 — Retention and deletion
  * ------------------------------------------------------------------ */
 
 export type RetentionStage = "none" | "short" | "standard" | "long";
@@ -906,7 +907,7 @@ export interface RetentionResult {
   readonly categories: readonly string[];
 }
 
-/** Schwelle des Filters „Löschfrist < 12 Monate" aus §3.12/F10. */
+/** Threshold of the filter "deletion period < 12 months" from §3.12/F10. */
 export const SHORT_RETENTION_MONTHS = 12;
 
 export function computeRetention(ropa: GrcRopa | undefined): RetentionResult {
@@ -937,7 +938,7 @@ export function computeRetention(ropa: GrcRopa | undefined): RetentionResult {
   };
 }
 
-/** Personenbezugsstufe für die Formkodierung der Sicht „Datenschutz". */
+/** Personal-data level for the shape encoding of the "Data protection" view. */
 export type PersonalDataStage = "none" | "personal" | "special";
 
 export function personalDataStage(
@@ -958,23 +959,26 @@ export function personalDataStage(
  * ------------------------------------------------------------------ */
 
 export interface ConformanceGate {
-  /** Darf die Heatmap gezeichnet werden? */
+  /** May the heatmap be drawn? */
   readonly available: boolean;
   readonly coverageRatio: number | undefined;
   readonly unmappedCount: number;
-  /** Der Satz, der bei aktiver Heatmap *immer* mit angezeigt wird. */
+  /** The sentence that is *always* shown along with an active heatmap. */
   readonly note: string;
 }
 
 /**
- * Torwächter für die Conformance-Heatmap (§3.8).
+ * Gatekeeper for the conformance heatmap (§3.8).
  *
- * Ohne ausgewiesene Abdeckungsquote wird die Funktion **nicht** ausgeliefert.
- * `process_event.activity` ist ein Name, keine BPMN-ID; ohne die Zuordnung aus
- * `process_event_activity_map` wäre die Heatmap stumm falsch — und das ist
- * schlimmer als keine Heatmap.
+ * Without a stated coverage ratio the feature is **not** delivered.
+ * `process_event.activity` is a name, not a BPMN ID; without the mapping from
+ * `process_event_activity_map` the heatmap would be silently wrong — and that
+ * is worse than no heatmap.
  */
-export function conformanceGate(data: GrcOverlayData): ConformanceGate {
+export function conformanceGate(
+  data: GrcOverlayData,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): ConformanceGate {
   const summary = data.diagram?.conformance;
   const ratio = summary?.coverageRatio;
   const unmapped = summary?.unmappedActivities ?? [];
@@ -984,27 +988,28 @@ export function conformanceGate(data: GrcOverlayData): ConformanceGate {
       available: false,
       coverageRatio: undefined,
       unmappedCount: unmapped.length,
-      note: "Conformance-Heatmap nicht verfügbar: die Abdeckungsquote der Aktivitätszuordnung fehlt.",
+      note: text.t("grc.conformance.gate.unavailable"),
     };
   }
 
-  const percent = Math.round(ratio * 100);
   const unmappedNote =
     unmapped.length > 0
-      ? ` ${String(unmapped.length)} ${
-          unmapped.length === 1 ? "Aktivität ist" : "Aktivitäten sind"
-        } nicht zugeordnet: ${unmapped.join(", ")}.`
+      ? ` ${text.count("grc.conformance.gate.unmapped", unmapped.length, {
+          list: unmapped.join(", "),
+        })}`
       : "";
   return {
     available: true,
     coverageRatio: ratio,
     unmappedCount: unmapped.length,
-    note: `Heatmap basiert auf ${String(percent)} % der Ereignisse.${unmappedNote}`,
+    note: `${text.t("grc.conformance.gate.basis", {
+      percent: formatPercent(ratio, text),
+    })}${unmappedNote}`,
   };
 }
 
 /* ------------------------------------------------------------------ *
- * F8 — Framework-Abdeckung
+ * F8 — Framework coverage
  * ------------------------------------------------------------------ */
 
 export interface FrameworkElementResult {
@@ -1054,18 +1059,18 @@ export interface FrameworkSummary {
   readonly covered: number;
   readonly partial: number;
   readonly gaps: number;
-  /** Anteil vollständig abgedeckter Anforderungen, 0…1. */
+  /** Share of fully covered requirements, 0…1. */
   readonly coverageRatio: number;
   readonly gapRequirements: readonly string[];
 }
 
 /**
- * Abdeckungsgrad des gewählten Rahmenwerks über das ganze Diagramm (F8).
+ * Degree of coverage of the selected framework across the whole diagram (F8).
  *
- * Gezählt wird je **Anforderung**, nicht je Verknüpfung: eine Anforderung, die
- * an fünf Schritten hängt, ist eine Anforderung. Sie gilt als abgedeckt, wenn
- * mindestens eine Verknüpfung `covered` meldet und keine `gap` — sonst würde
- * eine Lücke von vier erfüllten Nachbarn zugedeckt.
+ * Counting is per **requirement**, not per link: a requirement attached to
+ * five steps is one requirement. It counts as covered if at least one link
+ * reports `covered` and none reports `gap` — otherwise a gap would be
+ * covered up by four fulfilled neighbours.
  */
 export function summarizeFramework(
   data: GrcOverlayData,
@@ -1114,10 +1119,10 @@ export function summarizeFramework(
 }
 
 /* ------------------------------------------------------------------ *
- * Hilfen
+ * Helpers
  * ------------------------------------------------------------------ */
 
-/** Ganze Tage zwischen einem ISO-Zeitpunkt und dem Bezugszeitpunkt. */
+/** Whole days between an ISO point in time and the reference point in time. */
 export function daysBetween(iso: string, asOf: Date): number {
   const then = Date.parse(iso);
   if (!Number.isFinite(then)) {
@@ -1126,7 +1131,7 @@ export function daysBetween(iso: string, asOf: Date): number {
   return Math.floor((asOf.getTime() - then) / 86_400_000);
 }
 
-/** Bezugszeitpunkt aller Fristen: `diagram.asOf`, sonst `computedAt`. */
+/** Reference point in time for all deadlines: `diagram.asOf`, otherwise `computedAt`. */
 export function asOfDate(data: GrcOverlayData): Date {
   const raw = data.diagram?.asOf ?? data.computedAt;
   const parsed = Date.parse(raw);

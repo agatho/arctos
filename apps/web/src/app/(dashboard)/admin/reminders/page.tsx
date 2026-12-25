@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Loader2,
@@ -10,6 +10,8 @@ import {
   Mail,
   MessageSquare,
   BellOff,
+  Hash,
+  Trash2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -21,29 +23,81 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { fetchAllPages } from "@/lib/api-client";
+import {
+  sendJson,
+  useWorkflowEntities,
+} from "@/components/admin-workflows/api";
+import {
+  Field,
+  FormError,
+  NativeSelect,
+  useEntityTypeLabel,
+  useWorkflowFieldLabel,
+} from "@/components/admin-workflows/form-controls";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German.
  *
- * Ein Nebenbefund, der beim Umstellen sichtbar wurde: die Mehrzahl wurde von
- * Hand gebaut — `Regel{rules.length !== 1 ? "n" : ""}`. Das ist genau die
- * Regel, die ICU kennt und die in anderen Sprachen anders lautet; sie steht
- * jetzt als `plural`-Ausdruck im Katalog.
+ * A side finding that became visible during the switch: the plural was
+ * hand-built — `Regel{rules.length !== 1 ? "n" : ""}`. That is exactly the
+ * rule that ICU knows and that reads differently in other languages; it now
+ * lives in the catalogue as a `plural` expression.
+ *
+ * [OP-470] Rules can now be created, switched on and off and deleted, and
+ * they fire: the worker job `reminder-rules` evaluates every active rule
+ * once a day.
  */
 
 // ── Types ─────────────────────────────────────────────────────
+
+type ConditionType = "days_before_due" | "days_overdue" | "no_activity";
+type Channel = "in_app" | "email" | "slack" | "teams";
 
 interface ReminderRule {
   id: string;
   name: string;
   entityType: string;
-  condition: string;
-  channel: "in_app" | "email" | "slack";
+  conditionType: ConditionType;
+  conditionField: string;
+  conditionValue: number;
+  channel: Channel;
+  template: string | null;
   isActive: boolean;
+  lastExecuted: string | null;
   createdAt: string;
-  updatedAt: string;
 }
+
+interface RuleForm {
+  name: string;
+  entityType: string;
+  conditionType: ConditionType;
+  conditionField: string;
+  conditionValue: string;
+  channel: Channel;
+  template: string;
+}
+
+const CONDITION_TYPES: readonly ConditionType[] = [
+  "days_before_due",
+  "days_overdue",
+  "no_activity",
+];
+const CHANNELS: readonly Channel[] = ["in_app", "email", "slack", "teams"];
 
 // ── Helpers ───────────────────────────────────────────────────
 
@@ -66,17 +120,29 @@ const CHANNEL_CONFIG: Record<
     icon: MessageSquare,
     className: "bg-green-100 text-green-800 border-green-200",
   },
+  teams: {
+    key: "teams",
+    icon: Hash,
+    className: "bg-indigo-100 text-indigo-800 border-indigo-200",
+  },
 };
 
 // ── Component ─────────────────────────────────────────────────
 
 export default function RemindersPage() {
+  const apiErrorMessage = useApiErrorMessage();
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher und landet im Fehlerzustand der Abfrage.
+  const { formatDateTime } = useDateFormat();
+  const typeLabel = useEntityTypeLabel();
+  const fieldLabel = useWorkflowFieldLabel();
+  const { data: entities = [] } = useWorkflowEntities();
+  const [form, setForm] = useState<RuleForm | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query`.
   const {
     data: rules = [],
     isPending: loading,
@@ -85,17 +151,67 @@ export default function RemindersPage() {
     refetch,
   } = useQuery<ReminderRule[]>({
     queryKey: ["reminders", "rules"],
-    queryFn: async () => {
-      const res = await fetch("/api/v1/reminders/rules");
-      if (!res.ok) throw new Error("Failed to load");
-      const json = await res.json();
-      return (json.data ?? []) as ReminderRule[];
-    },
+    queryFn: () => fetchAllPages<ReminderRule>("/api/v1/reminders/rules"),
   });
 
   const fetchData = useCallback(async () => {
     await refetch();
   }, [refetch]);
+
+  const conditionText = (rule: {
+    conditionType: string;
+    conditionField: string;
+    conditionValue: number;
+  }) =>
+    CONDITION_TYPES.includes(rule.conditionType as ConditionType)
+      ? t(`reminders.condition.${rule.conditionType}`, {
+          days: rule.conditionValue,
+          field: fieldLabel(rule.conditionField),
+        })
+      : rule.conditionType;
+
+  const dateFields = (entityType: string) =>
+    (entities.find((e) => e.type === entityType)?.fields ?? []).filter(
+      (f) => f.kind === "date",
+    );
+  const selectedEntity = entities.find((e) => e.type === form?.entityType);
+
+  const save = async () => {
+    if (!form) return;
+    setSaving(true);
+    setFormError(null);
+    const result = await sendJson("/api/v1/reminders/rules", "POST", {
+      name: form.name,
+      entityType: form.entityType,
+      conditionType: form.conditionType,
+      conditionField:
+        form.conditionType === "no_activity"
+          ? "updated_at"
+          : form.conditionField,
+      conditionValue: Number(form.conditionValue),
+      channel: form.channel,
+      ...(form.template ? { template: form.template } : {}),
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setFormError(
+        apiErrorMessage(result.error, t("workflowForms.saveFailed")),
+      );
+      return;
+    }
+    setForm(null);
+    await refetch();
+  };
+
+  const rowAction = async (call: Promise<{ ok: boolean; error: unknown }>) => {
+    setActionError(null);
+    const result = await call;
+    if (!result.ok)
+      setActionError(
+        apiErrorMessage(result.error, t("workflowForms.actionFailed")),
+      );
+    await refetch();
+  };
 
   if (loading) {
     return (
@@ -130,7 +246,21 @@ export default function RemindersPage() {
             />
             <span className="sr-only">{tCommon("actions.refresh")}</span>
           </Button>
-          <Button size="sm">
+          <Button
+            size="sm"
+            onClick={() => {
+              setFormError(null);
+              setForm({
+                name: "",
+                entityType: "",
+                conditionType: "days_before_due",
+                conditionField: "",
+                conditionValue: "7",
+                channel: "in_app",
+                template: "",
+              });
+            }}
+          >
             <Plus size={16} className="mr-1" />
             {t("reminders.create")}
           </Button>
@@ -143,6 +273,7 @@ export default function RemindersPage() {
           {t("reminders.loadError")}
         </div>
       )}
+      <FormError message={actionError} />
 
       {/* Table */}
       {rules.length === 0 && !error ? (
@@ -185,6 +316,9 @@ export default function RemindersPage() {
                     <th className="text-left py-2 px-3 font-medium text-gray-600">
                       {t("reminders.column.status")}
                     </th>
+                    <th className="text-right py-2 px-3 font-medium text-gray-600">
+                      {t("workflowForms.actions")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -200,12 +334,19 @@ export default function RemindersPage() {
                       >
                         <td className="py-3 px-3 font-medium text-gray-900">
                           {rule.name}
+                          <span className="block text-xs font-normal text-gray-500">
+                            {rule.lastExecuted
+                              ? t("reminders.lastRun", {
+                                  value: formatDateTime(rule.lastExecuted),
+                                })
+                              : t("reminders.neverRun")}
+                          </span>
                         </td>
                         <td className="py-3 px-3 text-gray-600">
-                          {rule.entityType}
+                          {typeLabel(rule.entityType)}
                         </td>
                         <td className="py-3 px-3 text-gray-600">
-                          {rule.condition}
+                          {conditionText(rule)}
                         </td>
                         <td className="py-3 px-3">
                           <Badge
@@ -233,6 +374,44 @@ export default function RemindersPage() {
                             </Badge>
                           )}
                         </td>
+                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                          <Switch
+                            checked={rule.isActive}
+                            aria-label={t("workflowForms.activeToggle")}
+                            onCheckedChange={() =>
+                              void rowAction(
+                                sendJson(
+                                  `/api/v1/reminders/rules/${rule.id}`,
+                                  "PATCH",
+                                  { isActive: !rule.isActive },
+                                ),
+                              )
+                            }
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={tCommon("actions.delete")}
+                            onClick={() => {
+                              if (
+                                !confirm(
+                                  t("reminders.confirmDelete", {
+                                    name: rule.name,
+                                  }),
+                                )
+                              )
+                                return;
+                              void rowAction(
+                                sendJson(
+                                  `/api/v1/reminders/rules/${rule.id}`,
+                                  "DELETE",
+                                ),
+                              );
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </td>
                       </tr>
                     );
                   })}
@@ -242,6 +421,145 @@ export default function RemindersPage() {
           </CardContent>
         </Card>
       )}
+
+      <Dialog
+        open={form !== null}
+        onOpenChange={(open) => !open && setForm(null)}
+      >
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("reminders.create")}</DialogTitle>
+            <DialogDescription>{t("reminders.createHint")}</DialogDescription>
+          </DialogHeader>
+          {form && (
+            <div className="space-y-4">
+              <Field label={t("reminders.column.name")} htmlFor="rr-name">
+                <Input
+                  id="rr-name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  label={t("workflowForms.entityType")}
+                  htmlFor="rr-entity"
+                >
+                  <NativeSelect
+                    id="rr-entity"
+                    value={form.entityType}
+                    placeholder={t("workflowForms.select")}
+                    onChange={(v) =>
+                      setForm({ ...form, entityType: v, conditionField: "" })
+                    }
+                    options={entities.map((e) => ({
+                      value: e.type,
+                      label: typeLabel(e.type),
+                    }))}
+                  />
+                </Field>
+                <Field
+                  label={t("reminders.column.channel")}
+                  htmlFor="rr-channel"
+                >
+                  <NativeSelect
+                    id="rr-channel"
+                    value={form.channel}
+                    onChange={(v) =>
+                      setForm({ ...form, channel: v as Channel })
+                    }
+                    options={CHANNELS.map((c) => ({
+                      value: c,
+                      label: t(`reminders.channel.${c}`),
+                    }))}
+                  />
+                </Field>
+                <Field
+                  label={t("reminders.column.condition")}
+                  htmlFor="rr-cond"
+                >
+                  <NativeSelect
+                    id="rr-cond"
+                    value={form.conditionType}
+                    onChange={(v) =>
+                      setForm({ ...form, conditionType: v as ConditionType })
+                    }
+                    options={CONDITION_TYPES.map((c) => ({
+                      value: c,
+                      label: t(`reminders.conditionType.${c}`),
+                    }))}
+                  />
+                </Field>
+                <Field label={t("reminders.days")} htmlFor="rr-days">
+                  <Input
+                    id="rr-days"
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={form.conditionValue}
+                    onChange={(e) =>
+                      setForm({ ...form, conditionValue: e.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+              {form.conditionType !== "no_activity" && (
+                <Field label={t("reminders.dateField")} htmlFor="rr-field">
+                  <NativeSelect
+                    id="rr-field"
+                    value={form.conditionField}
+                    placeholder={t("workflowForms.select")}
+                    disabled={!form.entityType}
+                    onChange={(v) => setForm({ ...form, conditionField: v })}
+                    options={dateFields(form.entityType).map((f) => ({
+                      value: f.name,
+                      label: fieldLabel(f.name),
+                    }))}
+                  />
+                </Field>
+              )}
+              {selectedEntity &&
+                !selectedEntity.hasOwner &&
+                (form.channel === "in_app" || form.channel === "email") && (
+                  <p className="text-xs text-orange-700">
+                    {t("reminders.noOwnerHint")}
+                  </p>
+                )}
+              <Field
+                label={t("reminders.template")}
+                htmlFor="rr-template"
+                hint={t("reminders.templateHint")}
+              >
+                <Textarea
+                  id="rr-template"
+                  value={form.template}
+                  onChange={(e) =>
+                    setForm({ ...form, template: e.target.value })
+                  }
+                />
+              </Field>
+              <FormError message={formError} />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setForm(null)}>
+              {tCommon("actions.cancel")}
+            </Button>
+            <Button
+              onClick={() => void save()}
+              disabled={
+                saving ||
+                !form?.name ||
+                !form?.entityType ||
+                (form?.conditionType !== "no_activity" && !form?.conditionField)
+              }
+            >
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {tCommon("actions.create")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -48,7 +48,7 @@ SELECT
 FROM programme_template pt
 WHERE pt.code = 'iso27001-2022'
 LIMIT 1
-ON CONFLICT (org_id, name) DO NOTHING;
+ON CONFLICT (org_id, name) WHERE deleted_at IS NULL DO NOTHING;
 
 -- ── Programme 2: DSGVO-Compliance-Roadmap ──────────────────────────────────
 INSERT INTO programme_journey (
@@ -76,6 +76,6 @@ SELECT
 FROM programme_template pt
 WHERE pt.code = 'gdpr-2016-679'
 LIMIT 1
-ON CONFLICT (org_id, name) DO NOTHING;
+ON CONFLICT (org_id, name) WHERE deleted_at IS NULL DO NOTHING;
 
 -- COMMIT;

@@ -22,7 +22,9 @@ export const POST = withErrorHandler(async function POST(
   { params }: RouteParams,
 ) {
   const { id } = await params;
-  const ctx = await withAuth("admin", "auditor", "risk_manager");
+  // [OP-513] not the auditor: the third line reviews, it does not author
+  // the records it audits (role matrix: "read-only cross-module")
+  const ctx = await withAuth("admin", "risk_manager");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("erm", ctx.orgId, req.method);
@@ -57,13 +59,17 @@ export const POST = withErrorHandler(async function POST(
       {
         error:
           "Finding has no riskId — link a risk first before syncing a treatment.",
+        detailCode: "finding_without_risk",
       },
       { status: 422 },
     );
   }
   if (!f.remediationPlan) {
     return Response.json(
-      { error: "Finding has no remediation plan to sync." },
+      {
+        error: "Finding has no remediation plan to sync.",
+        detailCode: "finding_without_remediation",
+      },
       { status: 422 },
     );
   }

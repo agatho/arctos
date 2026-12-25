@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useId } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -43,8 +43,21 @@ import type {
 } from "@grc/shared";
 import { checklistResultToFindingSeverity } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { frameworkName } from "@/lib/framework-names";
+import { enumLabel } from "@/lib/enum-label";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
-import { fetchAllPages } from "@/lib/api-client";
+import {
+  fetchAllPages,
+  apiErrorFromResponse,
+  apiErrorFromBody,
+} from "@/lib/api-client";
+import {
+  ChecklistImportDialog,
+  type ChecklistImportResult,
+} from "@/components/audit/checklist-import-dialog";
+import { ChecklistAddItemDialog } from "@/components/audit/checklist-add-item-dialog";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface AuditDetail extends Audit {
   leadAuditorName?: string | null;
@@ -88,6 +101,7 @@ function checklistItemsQueryKey(auditId: string, checklistId: string) {
 export default function ExecutionDetailPage() {
   return (
     <ModuleGate moduleKey="audit">
+      <ModuleTabNav />
       <ExecutionDetailInner />
     </ModuleGate>
   );
@@ -102,24 +116,32 @@ function ExecutionDetailInner() {
   const a11yId = useId();
 
   const t = useTranslations("auditMgmt");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-455] Dates were printed as stored (2027-02-08).
+  const { formatDay } = useDateFormat();
   const params = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  // Transition-Dialog: wenn Audit in "completed"/"review" wechselt, braucht
-  // es laut ISO 19011 § 6.5 eine formale Audit-Konklusion.
+  // Transition dialog: when an audit moves to "completed"/"review",
+  // ISO 19011 § 6.5 requires a formal audit conclusion.
   const [transitionTo, setTransitionTo] = useState<string | null>(null);
-  // Closure-Readiness-Blocker (aus dem Endpoint closure-readiness),
-  // angezeigt im Transition-Dialog damit der Auditor bewusst abschließt.
+  // Closure readiness blockers (from the closure-readiness endpoint),
+  // shown in the transition dialog so that the auditor closes deliberately.
   const [closureBlockers, setClosureBlockers] = useState<
-    Array<{ kind: string; message: string; severity: "warning" | "error" }>
+    Array<{
+      kind: string;
+      message: string;
+      count?: number;
+      severity: "warning" | "error";
+    }>
   >([]);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`). Eine nicht-ok-Antwort wirft,
-  // damit — wie vorher — ein fehlgeschlagener Neuabruf nach einem
-  // Statuswechsel die bereits angezeigte Akte stehen lässt; beim ersten
-  // Abruf bleibt sie `null` (→ „auditNotFound").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`). A non-ok response throws, so that
+  // — as before — a failed refetch after a status change leaves the
+  // already displayed record in place; on the first fetch it stays
+  // `null` (→ "auditNotFound").
   const {
     data: audit = null,
     isPending: loading,
@@ -139,13 +161,13 @@ function ExecutionDetailInner() {
   }, [refetchAudit]);
 
   const handleStatusChange = async (newStatus: string, conclusion?: string) => {
-    // ISO 19011 § 6.5: Audit-Konklusion beim Übergang in "review"/"completed"
-    // zwingend erforderlich. UI öffnet Dialog statt still zu transitionieren.
+    // ISO 19011 § 6.5: an audit conclusion is mandatory on the transition to
+    // "review"/"completed". The UI opens a dialog instead of transitioning silently.
     const needsConclusion =
       (newStatus === "review" || newStatus === "completed") && !conclusion;
     if (needsConclusion) {
       setTransitionTo(newStatus);
-      // Closure-Readiness-Check aufrufen für Warnungen
+      // Call the closure readiness check for warnings
       try {
         const r = await fetch(
           `/api/v1/audit-mgmt/audits/${params.id}/closure-readiness`,
@@ -172,9 +194,11 @@ function ExecutionDetailInner() {
       setTransitionTo(null);
       void fetchAudit();
     } else {
-      const j = await res.json().catch(() => ({}));
       alert(
-        `Statuswechsel fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("execution.errors.statusChange"),
+        ),
       );
     }
   };
@@ -278,12 +302,14 @@ function ExecutionDetailInner() {
                         : "bg-gray-100 text-gray-700 border-gray-200"
                 }
               >
-                {audit.conclusion === "conforming" && "✓ Konform"}
+                {audit.conclusion === "conforming" &&
+                  `✓ ${t("execution.conclusionBadge.conforming")}`}
                 {audit.conclusion === "minor_nonconformity" &&
-                  "◆ Mit Nebenabweichung"}
+                  `◆ ${t("execution.conclusionBadge.minor_nonconformity")}`}
                 {audit.conclusion === "major_nonconformity" &&
-                  "✗ Mit Hauptabweichung"}
-                {audit.conclusion === "not_applicable" && "— N/A"}
+                  `✗ ${t("execution.conclusionBadge.major_nonconformity")}`}
+                {audit.conclusion === "not_applicable" &&
+                  `— ${t("execution.conclusionBadge.not_applicable")}`}
               </Badge>
             )}
           </div>
@@ -292,7 +318,7 @@ function ExecutionDetailInner() {
               ? `${t("lead")}: ${audit.leadAuditorName}`
               : ""}{" "}
             {audit.plannedStart
-              ? `| ${audit.plannedStart} - ${audit.plannedEnd ?? ""}`
+              ? `| ${formatDay(audit.plannedStart)} – ${audit.plannedEnd ? formatDay(audit.plannedEnd) : ""}`
               : ""}
           </p>
         </div>
@@ -301,7 +327,7 @@ function ExecutionDetailInner() {
           variant="outline"
           onClick={() => setEditDialogOpen(true)}
         >
-          Details bearbeiten
+          {t("execution.header.editDetails")}
         </Button>
         <Button
           size="sm"
@@ -329,7 +355,8 @@ function ExecutionDetailInner() {
             URL.revokeObjectURL(url);
           }}
         >
-          <Download size={14} className="mr-1" /> Audit-Pack
+          <Download size={14} className="mr-1" />{" "}
+          {t("execution.header.auditPack")}
         </Button>
         {nextStatus[audit.status] && (
           <Button
@@ -352,7 +379,7 @@ function ExecutionDetailInner() {
         }}
       />
 
-      {/* Transition-Dialog: Conclusion-Capture beim Übergang nach review/completed */}
+      {/* Transition dialog: conclusion capture on the transition to review/completed */}
       <Dialog
         open={transitionTo !== null}
         onOpenChange={(o) => {
@@ -365,23 +392,21 @@ function ExecutionDetailInner() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Übergang zu „
-              {transitionTo ? t(`auditStatus.${transitionTo}`) : ""}&quot; —
-              Audit-Konklusion erforderlich
+              {t("execution.transition.title", {
+                status: transitionTo ? t(`auditStatus.${transitionTo}`) : "",
+              })}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-md bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
-              ISO 19011 § 6.5: Beim Abschluss eines Audits muss eine formale
-              Konklusion dokumentiert sein. Diese fließt in den Audit-Report und
-              die Management-Review-Aggregation ein.
+              {t("execution.transition.isoHint")}
             </div>
 
             {/* Closure-Readiness-Hinweise */}
             {closureBlockers.length > 0 && (
               <div className="rounded-md bg-amber-50 border border-amber-300 p-3 text-xs">
                 <p className="font-semibold text-amber-900 mb-2">
-                  Review vor Abschluss — folgende Punkte sind offen:
+                  {t("execution.transition.blockersTitle")}
                 </p>
                 <ul className="space-y-1">
                   {closureBlockers.map((b) => (
@@ -394,13 +419,21 @@ function ExecutionDetailInner() {
                       }`}
                     >
                       <span>{b.severity === "error" ? "✗" : "⚠"}</span>
-                      <span>{b.message}</span>
+                      {/* [OP-532] Sentence per blocker kind from the
+                          catalogue; the API message is English protocol
+                          text and only the fallback for an unknown kind. */}
+                      <span>
+                        {t.has(`execution.transition.blockers.${b.kind}`)
+                          ? t(`execution.transition.blockers.${b.kind}`, {
+                              count: b.count ?? 0,
+                            })
+                          : b.message}
+                      </span>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-2 text-amber-700">
-                  Warnungen können ignoriert werden, Fehler müssen behoben sein
-                  (z. B. Konklusion-Feld unten ausfüllen).
+                  {t("execution.transition.blockersHint")}
                 </p>
               </div>
             )}
@@ -417,32 +450,32 @@ function ExecutionDetailInner() {
             >
               <div>
                 <label
-                  htmlFor={`${a11yId}-audit-konklusion`}
+                  htmlFor={`${a11yId}-audit-conclusion`}
                   className="text-sm font-medium"
                 >
-                  Audit-Konklusion
+                  {t("execution.transition.conclusionLabel")}
                 </label>
                 <select
-                  id={`${a11yId}-audit-konklusion`}
+                  id={`${a11yId}-audit-conclusion`}
                   name="conclusion"
                   required
                   defaultValue={audit.conclusion ?? ""}
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                 >
-                  <option value="">— Konklusion wählen —</option>
+                  <option value="">
+                    {t("execution.transition.chooseConclusion")}
+                  </option>
                   <option value="conforming">
-                    ✓ Konform — Management-System erfüllt die Kriterien
+                    ✓ {t("execution.transition.options.conforming")}
                   </option>
                   <option value="minor_nonconformity">
-                    ◆ Mit Nebenabweichung — isolierte Lücke(n), Korrektur
-                    dokumentiert
+                    ◆ {t("execution.transition.options.minor_nonconformity")}
                   </option>
                   <option value="major_nonconformity">
-                    ✗ Mit Hauptabweichung — systemische Lücke, Zertifizierung
-                    blockiert
+                    ✗ {t("execution.transition.options.major_nonconformity")}
                   </option>
                   <option value="not_applicable">
-                    — Nicht anwendbar / Audit abgebrochen
+                    — {t("execution.transition.options.not_applicable")}
                   </option>
                 </select>
               </div>
@@ -452,17 +485,19 @@ function ExecutionDetailInner() {
                   variant="outline"
                   onClick={() => setTransitionTo(null)}
                 >
-                  Abbrechen
+                  {t("execution.common.cancel")}
                 </Button>
-                <Button type="submit">Status setzen</Button>
+                <Button type="submit">
+                  {t("execution.transition.submit")}
+                </Button>
               </div>
             </form>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Context-Tip — führt Auditor:innen zur nächsten sinnvollen Aktion
-          je nach Audit-Phase (ISO 19011 § 6). i18n via auditMgmt.tips.*. */}
+      {/* Context tip — guides auditors to the next sensible action
+          depending on the audit phase (ISO 19011 § 6). i18n via auditMgmt.tips.*. */}
       {(() => {
         const key =
           audit.status &&
@@ -477,7 +512,7 @@ function ExecutionDetailInner() {
         } catch {
           return null;
         }
-        // Wenn der Key nicht existiert, gibt next-intl den Key selbst zurück
+        // If the key does not exist, next-intl returns the key itself
         if (text === key || text.startsWith("tips.")) return null;
         return (
           <div className="rounded-md bg-sky-50 border border-sky-200 px-3 py-2 text-xs text-sky-900 print:hidden">
@@ -508,9 +543,7 @@ function ExecutionDetailInner() {
 
       {/* Tab Content */}
       {activeTab === "overview" && <OverviewTab audit={audit} />}
-      {activeTab === "checklists" && (
-        <ChecklistsTab auditId={params.id} orgId={audit.orgId} />
-      )}
+      {activeTab === "checklists" && <ChecklistsTab auditId={params.id} />}
       {activeTab === "activities" && <ActivitiesTab auditId={params.id} />}
       {activeTab === "findings" && <FindingsTab auditId={params.id} />}
       {activeTab === "report" && <ReportTab audit={audit} />}
@@ -522,6 +555,8 @@ function ExecutionDetailInner() {
 
 function OverviewTab({ audit }: { audit: AuditDetail }) {
   const t = useTranslations("auditMgmt");
+  const { formatDay } = useDateFormat();
+  const day = (d: string | null | undefined) => (d ? formatDay(d) : "-");
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -538,13 +573,10 @@ function OverviewTab({ audit }: { audit: AuditDetail }) {
           />
           <InfoRow label={t("description")} value={audit.description ?? "-"} />
           <InfoRow label={t("scope")} value={audit.scopeDescription ?? "-"} />
-          <InfoRow
-            label={t("plannedStart")}
-            value={audit.plannedStart ?? "-"}
-          />
-          <InfoRow label={t("plannedEnd")} value={audit.plannedEnd ?? "-"} />
-          <InfoRow label={t("actualStart")} value={audit.actualStart ?? "-"} />
-          <InfoRow label={t("actualEnd")} value={audit.actualEnd ?? "-"} />
+          <InfoRow label={t("plannedStart")} value={day(audit.plannedStart)} />
+          <InfoRow label={t("plannedEnd")} value={day(audit.plannedEnd)} />
+          <InfoRow label={t("actualStart")} value={day(audit.actualStart)} />
+          <InfoRow label={t("actualEnd")} value={day(audit.actualEnd)} />
         </dl>
       </div>
       <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-4">
@@ -570,7 +602,7 @@ function OverviewTab({ audit }: { audit: AuditDetail }) {
             <div className="flex flex-wrap gap-1">
               {audit.scopeFrameworks.map((fw) => (
                 <Badge key={fw} variant="outline">
-                  {fw}
+                  {frameworkName(fw)}
                 </Badge>
               ))}
             </div>
@@ -581,13 +613,13 @@ function OverviewTab({ audit }: { audit: AuditDetail }) {
   );
 }
 
-// ─── Vollfeld-Editor für Audit-Details ───────────────────────
-// Deckt die Felder ab, die ISO 19011 / IIA 2330 verlangen, aber die
-// bisher in Create-Form + Read-only-Overview versteckt waren:
+// ─── Full-field editor for audit details ─────────────────────
+// Covers the fields that ISO 19011 / IIA 2330 require but that
+// were so far hidden in the create form + read-only overview:
 //   scope{Description, Processes, Departments, Frameworks}, actual dates,
-//   conclusion, auditorIds (kommagetrennt). Lead-/Auditee-IDs sind UUIDs
-//   und werden hier NICHT als Freitext gepflegt — dafür braucht es den
-//   User-Picker (separate Story).
+//   conclusion, auditorIds (comma-separated). Lead/auditee IDs are UUIDs
+//   and are NOT maintained as free text here — that needs the
+//   user picker (separate story).
 
 function AuditEditDialog({
   open,
@@ -605,12 +637,13 @@ function AuditEditDialog({
   const a11yId = useId();
 
   const t = useTranslations("auditMgmt");
+  const apiErrorMessage = useApiErrorMessage();
   const [saving, setSaving] = useState(false);
   const [auditors, setAuditors] = useState<
     Array<{ id: string; name: string | null; email: string; role: string }>
   >([]);
 
-  // Lade Auditor-Liste einmalig beim Öffnen des Dialogs
+  // Load the auditor list once when the dialog opens
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -657,9 +690,9 @@ function AuditEditDialog({
         auditorIdsRaw.filter(Boolean).length > 0
           ? auditorIdsRaw.filter(Boolean)
           : [],
-      // actualStart/End + conclusion werden via Status-Transition-Endpoint
-      // gepflegt, NICHT via PUT /audits/[id] (dessen Schema updateAuditSchema
-      // enthält sie nicht). Wir fassen deshalb nur Planungs-/Scope-Felder an.
+      // actualStart/End + conclusion are maintained via the status transition endpoint,
+      // NOT via PUT /audits/[id] (whose schema updateAuditSchema
+      // does not contain them). We therefore only touch planning/scope fields.
     };
 
     setSaving(true);
@@ -672,9 +705,11 @@ function AuditEditDialog({
       if (res.ok) {
         onSaved();
       } else {
-        const j = await res.json().catch(() => ({}));
         alert(
-          `Speichern fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("execution.errors.save"),
+          ),
         );
       }
     } finally {
@@ -686,7 +721,7 @@ function AuditEditDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Audit-Details bearbeiten</DialogTitle>
+          <DialogTitle>{t("execution.editDialog.title")}</DialogTitle>
         </DialogHeader>
         <form
           onSubmit={(e) => {
@@ -730,14 +765,14 @@ function AuditEditDialog({
           {/* Auditor-Team */}
           <fieldset className="border border-gray-200 rounded-md p-3 space-y-3">
             <legend className="text-xs font-semibold text-gray-600 px-1">
-              Auditor-Team (ISO 19011 § 5.4.4)
+              {t("execution.editDialog.teamLegend")}
             </legend>
             <div>
               <label
                 htmlFor={`${a11yId}-lead-auditor`}
                 className="text-sm font-medium"
               >
-                Lead-Auditor
+                {t("execution.editDialog.leadAuditor")}
               </label>
               <select
                 id={`${a11yId}-lead-auditor`}
@@ -745,11 +780,15 @@ function AuditEditDialog({
                 defaultValue={audit.leadAuditorId ?? ""}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               >
-                <option value="">— niemand zugewiesen —</option>
+                <option value="">
+                  {t("execution.editDialog.nobodyAssigned")}
+                </option>
                 {auditors.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name ?? u.email}
-                    {u.role === "admin" ? " (admin)" : ""}
+                    {u.role === "admin"
+                      ? ` (${t("execution.editDialog.roleAdmin")})`
+                      : ""}
                   </option>
                 ))}
               </select>
@@ -764,7 +803,7 @@ function AuditEditDialog({
                   id={`${a11yId}-audit-team`}
                   className="text-sm font-medium"
                 >
-                  Audit-Team
+                  {t("execution.editDialog.auditTeam")}
                 </span>
                 <div
                   role="group"
@@ -788,7 +827,7 @@ function AuditEditDialog({
                       <span>{u.name ?? u.email}</span>
                       {u.role === "admin" && (
                         <span className="text-[10px] text-gray-400">
-                          · admin
+                          · {t("execution.editDialog.roleAdmin")}
                         </span>
                       )}
                     </label>
@@ -800,29 +839,31 @@ function AuditEditDialog({
 
           <fieldset className="border border-gray-200 rounded-md p-3 space-y-3">
             <legend className="text-xs font-semibold text-gray-600 px-1">
-              Audit-Umfang (ISO 19011 § 5.4)
+              {t("execution.editDialog.scopeLegend")}
             </legend>
             <div>
               <label
-                htmlFor={`${a11yId}-scope-beschreibung`}
+                htmlFor={`${a11yId}-scope-description`}
                 className="text-sm font-medium"
               >
-                Scope-Beschreibung
+                {t("execution.editDialog.scopeDescription")}
               </label>
               <textarea
-                id={`${a11yId}-scope-beschreibung`}
+                id={`${a11yId}-scope-description`}
                 name="scopeDescription"
                 rows={2}
                 defaultValue={audit.scopeDescription ?? ""}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                placeholder="Welche Organisationsteile, Standorte, Systeme, Zeitraum?"
+                placeholder={t(
+                  "execution.editDialog.scopeDescriptionPlaceholder",
+                )}
               />
             </div>
             <div>
               <label className="text-sm font-medium">
-                Prozesse{" "}
+                {t("execution.editDialog.processes")}{" "}
                 <span className="text-xs font-normal text-gray-400">
-                  (kommagetrennt)
+                  {t("execution.editDialog.commaSeparated")}
                 </span>
               </label>
               <Input
@@ -832,9 +873,9 @@ function AuditEditDialog({
             </div>
             <div>
               <label className="text-sm font-medium">
-                Abteilungen / Standorte{" "}
+                {t("execution.editDialog.departments")}{" "}
                 <span className="text-xs font-normal text-gray-400">
-                  (kommagetrennt)
+                  {t("execution.editDialog.commaSeparated")}
                 </span>
               </label>
               <Input
@@ -844,32 +885,30 @@ function AuditEditDialog({
             </div>
             <div>
               <label className="text-sm font-medium">
-                Geprüfte Frameworks{" "}
+                {t("execution.editDialog.frameworks")}{" "}
                 <span className="text-xs font-normal text-gray-400">
-                  (kommagetrennt)
+                  {t("execution.editDialog.commaSeparated")}
                 </span>
               </label>
               <Input
                 name="scopeFrameworks"
                 defaultValue={(audit.scopeFrameworks ?? []).join(", ")}
-                placeholder="z. B. ISO 27001, CIS Controls v8 IG2, NIS2"
+                placeholder={t("execution.editDialog.frameworksPlaceholder")}
               />
             </div>
           </fieldset>
 
           <div className="rounded-md bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
-            <strong>Hinweis:</strong> Tatsächliche Start-/Endtermine und die
-            Audit-Konklusion werden beim Statuswechsel gesetzt (Buttons oben
-            rechts: „Weiter zu…&quot;). Findings + Auditor-Zuweisungen pflegst
-            du in den jeweiligen Tabs.
+            <strong>{t("execution.editDialog.noteLabel")}</strong>{" "}
+            {t("execution.editDialog.noteText")}
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t">
             <Button type="button" variant="outline" onClick={onClose}>
-              Abbrechen
+              {t("execution.common.cancel")}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Speichern…" : "Speichern"}
+              {saving ? t("execution.common.saving") : t("save")}
             </Button>
           </div>
         </form>
@@ -889,23 +928,23 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-// ─── ISO-19011-konforme Labels (DE) ──────────────────────────
-// Zentral, damit Items-Tabelle + Dialog + Report identisch beschriften.
-// i18n-fähige Helper: nehmen einen next-intl-Translator entgegen statt
-// hardcodierte Strings zurückzuliefern. Für DE bleiben die Labels identisch
-// zur vorherigen Hardcoded-Version (siehe auditMgmt.results / auditMgmt.methods
-// in apps/web/messages/{de,en}/common.json), in EN wird automatisch
-// "Major Nonconformity" / "Document Review" etc. ausgegeben.
+// ─── ISO 19011-compliant labels (DE) ─────────────────────────
+// Central, so that items table + dialog + report label identically.
+// i18n-capable helpers: they take a next-intl translator instead of
+// returning hard-coded strings. For DE the labels stay identical
+// to the previous hard-coded version (see auditMgmt.results / auditMgmt.methods
+// in apps/web/messages/{de,en}/common.json), in EN
+// "Major Nonconformity" / "Document Review" etc. is output automatically.
 //
-// `t` ist hier breit getypt mit `(key: string) => string` damit jeder
-// next-intl-Translator zuweisbar ist. Im Helper rufen wir `t(key)` ohne
-// Variablen auf — das ist mit allen next-intl-Versionen kompatibel.
+// `t` is typed broadly here as `(key: string) => string` so that any
+// next-intl translator is assignable. In the helper we call `t(key)` without
+// variables — that is compatible with all next-intl versions.
 type TFn = (key: string) => string;
 
 function resultLabel(r: string | null | undefined, t: TFn): string {
   if (!r) return t("results.open");
-  // Defensive Fallback: wenn der Key nicht existiert (z. B. neuer Enum-Wert
-  // ohne i18n-Update), gibt next-intl den Key selbst zurück.
+  // Defensive fallback: if the key does not exist (e.g. a new enum value
+  // without an i18n update), next-intl returns the key itself.
   const key = `results.${r}`;
   const translated = t(key);
   if (translated === key || translated.startsWith("results.")) return r;
@@ -917,6 +956,18 @@ function methodLabel(m: string | null | undefined, t: TFn): string {
   const key = `methods.${m}`;
   const translated = t(key);
   if (translated === key || translated.startsWith("methods.")) return m;
+  return translated;
+}
+
+/**
+ * Translate a stored enum value through `key`, falling back to the raw value
+ * when the catalogue has no entry for it (a new enum value without a label).
+ * next-intl answers a missing key with the key path itself, optionally
+ * prefixed by the namespace.
+ */
+function labelOr(t: TFn, key: string, fallback: string): string {
+  const translated = t(key);
+  if (translated === key || translated.endsWith(`.${key}`)) return fallback;
   return translated;
 }
 
@@ -942,15 +993,15 @@ function methodIcon(m: string | null | undefined): string {
 }
 
 // ─── MethodEntriesEditor ─────────────────────────────────────
-// Liste typisierter Audit-Nachweise. Jeder Eintrag ist ein eigener Nachweis
-// mit method-spezifischen Feldern (Interview → Person, Stichprobe → Population+IDs,
-// etc.). Der:die Auditor:in kann beliebig viele Einträge anlegen — pro Bewertung
-// sind üblicherweise 2–4 Nachweise nötig (ISO 19011 § 6.4.7 Abs. 2).
+// List of typed audit evidence. Each entry is a piece of evidence of its own
+// with method-specific fields (interview → person, sample → population+IDs,
+// etc.). The auditor can create any number of entries — per assessment
+// 2–4 pieces of evidence are usually needed (ISO 19011 § 6.4.7 para. 2).
 
 type MethodKind = MethodEntry["method"];
 
-// Lokaler Typ für teilweise ausgefüllte Entries (während Eingabe);
-// id bleibt immer gesetzt.
+// Local type for partially filled entries (during input);
+// id is always set.
 type EditableMethodEntry = Partial<MethodEntry> & {
   id: string;
   method: MethodKind;
@@ -994,10 +1045,7 @@ function MethodEntriesEditor({
       {/* Entries */}
       {value.length === 0 && (
         <div className="text-xs text-gray-400 border border-dashed border-gray-200 rounded-md p-4 text-center">
-          Noch keine Nachweise erfasst. Unten „+ Nachweis hinzufügen&quot;
-          klicken — pro Methode erscheint ein eigenes Mini-Formular mit den
-          passenden Feldern (z. B. Interview → Person, Stichprobe → Population +
-          IDs).
+          {t("execution.evidence.empty")}
         </div>
       )}
       {value.map((entry, idx) => (
@@ -1019,7 +1067,7 @@ function MethodEntriesEditor({
           onClick={() => setAddMenuOpen((v) => !v)}
         >
           <Plus size={14} className="mr-1" />
-          Nachweis hinzufügen
+          {t("execution.evidence.add")}
           <ChevronDown size={12} className="ml-1" />
         </Button>
         {addMenuOpen && (
@@ -1051,8 +1099,7 @@ function MethodEntriesEditor({
 
       {value.length >= 2 && (
         <p className="text-[11px] text-emerald-600">
-          ✓ {value.length} Nachweise kombiniert — stärkste Form der Evidenz (ISO
-          19011 § 6.4.7 Abs. 2).
+          ✓ {t("execution.evidence.combined", { count: value.length })}
         </p>
       )}
     </div>
@@ -1092,8 +1139,8 @@ function MethodEntryCard({
           type="button"
           onClick={onRemove}
           className="text-gray-400 hover:text-red-600 p-1"
-          aria-label="Nachweis entfernen"
-          title="Nachweis entfernen"
+          aria-label={t("execution.evidence.remove")}
+          title={t("execution.evidence.remove")}
         >
           <X size={14} />
         </button>
@@ -1103,13 +1150,13 @@ function MethodEntryCard({
       <div className="grid grid-cols-3 gap-2">
         <div className="col-span-1">
           <label
-            htmlFor={`${a11yId}-datum`}
+            htmlFor={`${a11yId}-date`}
             className="text-xs font-medium text-gray-600"
           >
-            Datum
+            {t("execution.evidence.date")}
           </label>
           <Input
-            id={`${a11yId}-datum`}
+            id={`${a11yId}-date`}
             type="date"
             value={entry.date ?? ""}
             onChange={(e) => onChange({ date: e.target.value || undefined })}
@@ -1118,16 +1165,16 @@ function MethodEntryCard({
         </div>
         <div className="col-span-2">
           <label
-            htmlFor={`${a11yId}-kurz-notiz-zum-nachweis`}
+            htmlFor={`${a11yId}-evidence-short-note`}
             className="text-xs font-medium text-gray-600"
           >
-            Kurz-Notiz zum Nachweis
+            {t("execution.evidence.shortNote")}
           </label>
           <Input
-            id={`${a11yId}-kurz-notiz-zum-nachweis`}
+            id={`${a11yId}-evidence-short-note`}
             value={entry.notes ?? ""}
             onChange={(e) => onChange({ notes: e.target.value || undefined })}
-            placeholder="optional — detaillierte Notizen kommen in das Haupt-Notizfeld unten"
+            placeholder={t("execution.evidence.shortNotePlaceholder")}
             className="text-sm"
           />
         </div>
@@ -1141,7 +1188,7 @@ function MethodEntryCard({
               htmlFor={`${a11yId}-person`}
               className="text-xs font-medium text-gray-600"
             >
-              Person
+              {t("execution.evidence.person")}
             </label>
             <Input
               id={`${a11yId}-person`}
@@ -1154,18 +1201,18 @@ function MethodEntryCard({
                   interviewee: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="Max Mustermann"
+              placeholder={t("execution.evidence.personPlaceholder")}
             />
           </div>
           <div>
             <label
-              htmlFor={`${a11yId}-rolle-funktion`}
+              htmlFor={`${a11yId}-role-function`}
               className="text-xs font-medium text-gray-600"
             >
-              Rolle / Funktion
+              {t("execution.evidence.role")}
             </label>
             <Input
-              id={`${a11yId}-rolle-funktion`}
+              id={`${a11yId}-role-function`}
               value={
                 (entry as MethodEntry & { intervieweeRole?: string })
                   .intervieweeRole ?? ""
@@ -1175,7 +1222,7 @@ function MethodEntryCard({
                   intervieweeRole: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="z. B. CISO, IT-Leitung"
+              placeholder={t("execution.evidence.rolePlaceholder")}
             />
           </div>
         </div>
@@ -1189,13 +1236,13 @@ function MethodEntryCard({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label
-              htmlFor={`${a11yId}-ort-standort`}
+              htmlFor={`${a11yId}-location`}
               className="text-xs font-medium text-gray-600"
             >
-              Ort / Standort
+              {t("execution.evidence.location")}
             </label>
             <Input
-              id={`${a11yId}-ort-standort`}
+              id={`${a11yId}-location`}
               value={
                 (entry as MethodEntry & { location?: string }).location ?? ""
               }
@@ -1204,18 +1251,18 @@ function MethodEntryCard({
                   location: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="z. B. RZ Frankfurt, Büro Berlin"
+              placeholder={t("execution.evidence.locationPlaceholder")}
             />
           </div>
           <div>
             <label
-              htmlFor={`${a11yId}-beobachteter-prozess`}
+              htmlFor={`${a11yId}-observed-process`}
               className="text-xs font-medium text-gray-600"
             >
-              Beobachteter Prozess
+              {t("execution.evidence.observedProcess")}
             </label>
             <Input
-              id={`${a11yId}-beobachteter-prozess`}
+              id={`${a11yId}-observed-process`}
               value={
                 (entry as MethodEntry & { observedProcess?: string })
                   .observedProcess ?? ""
@@ -1225,7 +1272,7 @@ function MethodEntryCard({
                   observedProcess: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="z. B. Change-Approval-Meeting, Zutritt Serverraum"
+              placeholder={t("execution.evidence.observedProcessPlaceholder")}
             />
           </div>
         </div>
@@ -1235,13 +1282,13 @@ function MethodEntryCard({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label
-              htmlFor={`${a11yId}-prozess-aktivitat`}
+              htmlFor={`${a11yId}-process-activity`}
               className="text-xs font-medium text-gray-600"
             >
-              Prozess / Aktivität
+              {t("execution.evidence.processActivity")}
             </label>
             <Input
-              id={`${a11yId}-prozess-aktivitat`}
+              id={`${a11yId}-process-activity`}
               value={
                 (entry as MethodEntry & { process?: string }).process ?? ""
               }
@@ -1250,18 +1297,18 @@ function MethodEntryCard({
                   process: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="z. B. Incident-Response Walkthrough"
+              placeholder={t("execution.evidence.processActivityPlaceholder")}
             />
           </div>
           <div>
             <label
-              htmlFor={`${a11yId}-teilnehmer`}
+              htmlFor={`${a11yId}-participants`}
               className="text-xs font-medium text-gray-600"
             >
-              Teilnehmer
+              {t("execution.evidence.participants")}
             </label>
             <Input
-              id={`${a11yId}-teilnehmer`}
+              id={`${a11yId}-participants`}
               value={
                 (entry as MethodEntry & { participants?: string })
                   .participants ?? ""
@@ -1271,7 +1318,7 @@ function MethodEntryCard({
                   participants: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="Namen / Rollen, kommagetrennt"
+              placeholder={t("execution.evidence.participantsPlaceholder")}
             />
           </div>
         </div>
@@ -1285,7 +1332,7 @@ function MethodEntryCard({
                 htmlFor={`${a11yId}-system`}
                 className="text-xs font-medium text-gray-600"
               >
-                System
+                {t("execution.evidence.system")}
               </label>
               <Input
                 id={`${a11yId}-system`}
@@ -1297,18 +1344,18 @@ function MethodEntryCard({
                     system: e.target.value || undefined,
                   } as Partial<EditableMethodEntry>)
                 }
-                placeholder="z. B. Firewall FW-01, AD-Server dc01"
+                placeholder={t("execution.evidence.systemPlaceholder")}
               />
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-testbeschreibung`}
+                htmlFor={`${a11yId}-test-description`}
                 className="text-xs font-medium text-gray-600"
               >
-                Testbeschreibung
+                {t("execution.evidence.testDescription")}
               </label>
               <Input
-                id={`${a11yId}-testbeschreibung`}
+                id={`${a11yId}-test-description`}
                 value={
                   (entry as MethodEntry & { testDescription?: string })
                     .testDescription ?? ""
@@ -1318,19 +1365,19 @@ function MethodEntryCard({
                     testDescription: e.target.value || undefined,
                   } as Partial<EditableMethodEntry>)
                 }
-                placeholder="z. B. Rule-Review, Config-Screenshot"
+                placeholder={t("execution.evidence.testDescriptionPlaceholder")}
               />
             </div>
           </div>
           <div>
             <label
-              htmlFor={`${a11yId}-test-ergebnis`}
+              htmlFor={`${a11yId}-test-result`}
               className="text-xs font-medium text-gray-600"
             >
-              Test-Ergebnis
+              {t("execution.evidence.testResult")}
             </label>
             <textarea
-              id={`${a11yId}-test-ergebnis`}
+              id={`${a11yId}-test-result`}
               value={
                 (entry as MethodEntry & { testResult?: string }).testResult ??
                 ""
@@ -1341,7 +1388,7 @@ function MethodEntryCard({
                 } as Partial<EditableMethodEntry>)
               }
               rows={2}
-              placeholder="z. B. 12 obsolete Firewall-Regeln gefunden · Audit-Log-Retention: 45 Tage (Soll: 90)"
+              placeholder={t("execution.evidence.testResultPlaceholder")}
               className="w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
             />
           </div>
@@ -1356,7 +1403,7 @@ function MethodEntryCard({
                 htmlFor={`${a11yId}-population-n`}
                 className="text-xs font-medium text-gray-600"
               >
-                Population N
+                {t("execution.evidence.population")}
               </label>
               <Input
                 id={`${a11yId}-population-n`}
@@ -1373,18 +1420,18 @@ function MethodEntryCard({
                       : undefined,
                   } as Partial<EditableMethodEntry>)
                 }
-                placeholder="z. B. 500"
+                placeholder={t("execution.evidence.populationPlaceholder")}
               />
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-stichprobe-n`}
+                htmlFor={`${a11yId}-sample-n`}
                 className="text-xs font-medium text-gray-600"
               >
-                Stichprobe n
+                {t("execution.evidence.sampleSize")}
               </label>
               <Input
-                id={`${a11yId}-stichprobe-n`}
+                id={`${a11yId}-sample-n`}
                 type="number"
                 min={0}
                 value={
@@ -1398,18 +1445,18 @@ function MethodEntryCard({
                       : undefined,
                   } as Partial<EditableMethodEntry>)
                 }
-                placeholder="z. B. 25"
+                placeholder={t("execution.evidence.sampleSizePlaceholder")}
               />
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-auswahlverfahren`}
+                htmlFor={`${a11yId}-selection-method`}
                 className="text-xs font-medium text-gray-600"
               >
-                Auswahlverfahren
+                {t("execution.evidence.selectionMethod")}
               </label>
               <Input
-                id={`${a11yId}-auswahlverfahren`}
+                id={`${a11yId}-selection-method`}
                 value={
                   (entry as MethodEntry & { selectionMethod?: string })
                     .selectionMethod ?? ""
@@ -1419,7 +1466,7 @@ function MethodEntryCard({
                     selectionMethod: e.target.value || undefined,
                   } as Partial<EditableMethodEntry>)
                 }
-                placeholder="zufällig · geschichtet · risiko-basiert"
+                placeholder={t("execution.evidence.selectionMethodPlaceholder")}
               />
             </div>
           </div>
@@ -1428,7 +1475,7 @@ function MethodEntryCard({
               htmlFor={`${a11yId}-field`}
               className="text-xs font-medium text-gray-600"
             >
-              Sample-IDs / Referenzen (kommagetrennt)
+              {t("execution.evidence.sampleIds")}
             </label>
             <textarea
               id={`${a11yId}-field`}
@@ -1457,13 +1504,13 @@ function MethodEntryCard({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label
-              htmlFor={`${a11yId}-nachvollzogene-aktivitat`}
+              htmlFor={`${a11yId}-traced-activity`}
               className="text-xs font-medium text-gray-600"
             >
-              Nachvollzogene Aktivität
+              {t("execution.evidence.reperformedActivity")}
             </label>
             <Input
-              id={`${a11yId}-nachvollzogene-aktivitat`}
+              id={`${a11yId}-traced-activity`}
               value={
                 (entry as MethodEntry & { activity?: string }).activity ?? ""
               }
@@ -1472,18 +1519,20 @@ function MethodEntryCard({
                   activity: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="z. B. Berechtigungs-Review, Backup-Restore-Test"
+              placeholder={t(
+                "execution.evidence.reperformedActivityPlaceholder",
+              )}
             />
           </div>
           <div>
             <label
-              htmlFor={`${a11yId}-baseline-vergleich`}
+              htmlFor={`${a11yId}-baseline-comparison`}
               className="text-xs font-medium text-gray-600"
             >
-              Baseline / Vergleich
+              {t("execution.evidence.baseline")}
             </label>
             <Input
-              id={`${a11yId}-baseline-vergleich`}
+              id={`${a11yId}-baseline-comparison`}
               value={
                 (entry as MethodEntry & { baseline?: string }).baseline ?? ""
               }
@@ -1492,7 +1541,7 @@ function MethodEntryCard({
                   baseline: e.target.value || undefined,
                 } as Partial<EditableMethodEntry>)
               }
-              placeholder="z. B. Soll-Prozess aus Policy v3.2"
+              placeholder={t("execution.evidence.baselinePlaceholder")}
             />
           </div>
         </div>
@@ -1501,7 +1550,7 @@ function MethodEntryCard({
   );
 }
 
-// Dokumentenliste — eigene Unter-Liste innerhalb des Document-Review-Entry.
+// Document list — its own sub-list within the document review entry.
 function DocumentReviewFields({
   entry,
   onChange,
@@ -1513,6 +1562,7 @@ function DocumentReviewFields({
   // renders once per method entry, so a fixed id would collide and every
   // `aria-labelledby` would resolve to the first instance's heading.
   const a11yId = useId();
+  const t = useTranslations("auditMgmt");
   const docs =
     (
       entry as MethodEntry & {
@@ -1550,11 +1600,11 @@ function DocumentReviewFields({
         id={`${a11yId}-checked-docs`}
         className="text-xs font-medium text-gray-600"
       >
-        Geprüfte Dokumente
+        {t("execution.evidence.checkedDocs")}
       </span>
       {docs.length === 0 && (
         <p className="text-[11px] text-gray-400">
-          Noch keine Dokumente — Klick unten hinzufügt eine Zeile.
+          {t("execution.evidence.noDocs")}
         </p>
       )}
       {docs.map((d, i) => (
@@ -1562,12 +1612,12 @@ function DocumentReviewFields({
           <Input
             value={d.title}
             onChange={(e) => update(i, { title: e.target.value })}
-            placeholder="Titel z. B. IT-Security-Richtlinie"
+            placeholder={t("execution.evidence.docTitlePlaceholder")}
           />
           <Input
             value={d.reference ?? ""}
             onChange={(e) => update(i, { reference: e.target.value })}
-            placeholder="Dok-ID / Link"
+            placeholder={t("execution.evidence.docReferencePlaceholder")}
           />
           <Input
             value={d.version ?? ""}
@@ -1578,7 +1628,7 @@ function DocumentReviewFields({
             type="button"
             onClick={() => removeAt(i)}
             className="text-gray-400 hover:text-red-600"
-            aria-label="Dokument entfernen"
+            aria-label={t("execution.evidence.removeDoc")}
           >
             <X size={14} />
           </button>
@@ -1589,7 +1639,7 @@ function DocumentReviewFields({
         onClick={addDoc}
         className="text-xs text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
       >
-        <Plus size={12} /> Dokument hinzufügen
+        <Plus size={12} /> {t("execution.evidence.addDoc")}
       </button>
     </div>
   );
@@ -1597,31 +1647,50 @@ function DocumentReviewFields({
 
 // ─── Checklists Tab ──────────────────────────────────────────
 
-function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
+// Rating options of the evaluate dialog (ISO 19011 § 3.4), in display order.
+// Labels and hints live in `auditMgmt.execution.evaluate.{options,hints}`.
+const EVALUATION_OPTIONS = [
+  { value: "positive", icon: "★" },
+  { value: "conforming", icon: "✓" },
+  { value: "opportunity_for_improvement", icon: "💡" },
+  { value: "observation", icon: "⚠" },
+  { value: "minor_nonconformity", icon: "◆" },
+  { value: "major_nonconformity", icon: "✗" },
+  { value: "not_applicable", icon: "—" },
+] as const;
+
+function ChecklistsTab({ auditId }: { auditId: string }) {
+  // [OP-506] The export is written in the language of the UI.
+  const locale = useLocale();
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control.
   const a11yId = useId();
 
   const t = useTranslations("auditMgmt");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
   const queryClient = useQueryClient();
-  // Ausdrückliche Wahl des Nutzers; die wirksame Auswahl (mit der ersten
-  // Checkliste als Vorgabe) wird weiter unten beim Rendern abgeleitet.
+  // The user's explicit choice; the effective selection (with the first
+  // checklist as default) is derived further below during render.
   const [selectedChecklistState, setSelectedChecklist] = useState<
     string | null
   >(null);
   const [generating, setGenerating] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importMenuOpen, setImportMenuOpen] = useState(false);
-  const [importResult, setImportResult] = useState<{
-    count: number;
-    source: string;
+  // [OP-498] Framework import and manual items run through their own dialogs.
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [addItemOpen, setAddItemOpen] = useState(false);
+  const [importResult, setImportResult] =
+    useState<ChecklistImportResult | null>(null);
+  const [findingNotice, setFindingNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
   } | null>(null);
   const [evaluateItem, setEvaluateItem] = useState<AuditChecklistItem | null>(
     null,
   );
-  // Evidenz-IDs, die in der Evaluate-Dialog gerade gepflegt werden —
-  // initial aus item.evidenceIds, werden über Add/Remove-Buttons verändert,
-  // erst beim Submit als evidenceIds an PUT .../items/[itemId] geschickt.
+  // Evidence IDs currently being maintained in the evaluate dialog —
+  // initially from item.evidenceIds, changed via add/remove buttons,
+  // only sent as evidenceIds to PUT .../items/[itemId] on submit.
   const [evaluateEvidenceIds, setEvaluateEvidenceIds] = useState<string[]>([]);
   const [evidencePickerOpen, setEvidencePickerOpen] = useState(false);
   const [createFindingItem, setCreateFindingItem] =
@@ -1629,27 +1698,17 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
   const [risks, setRisks] = useState<
     Array<{ id: string; title: string; riskCategory?: string | null }>
   >([]);
-  const [activeCatalogs, setActiveCatalogs] = useState<
-    Array<{
-      catalogId: string;
-      name: string;
-      source: string | null;
-      version: string | null;
-    }>
-  >([]);
-
-  // Fetch risks for the risk-picker in the create-finding dialog + active
-  // control catalogs for the framework-import dropdown (F-13: previously
-  // hardcoded to IIA/SOC2/COBIT, now dynamic).
+  // Fetch risks for the risk-picker in the create-finding dialog. The
+  // catalogs for the framework import are loaded by ChecklistImportDialog.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422; der `catch`
-        // daneben nennt den Ausgang selbst beim Namen ("UI falls back to
-        // empty lists"). Damit war die Risiko-Auswahl im Befund-Dialog
-        // dauerhaft leer, und ein Befund liess sich nicht mit dem Risiko
-        // verknüpfen, das ihn ausgelöst hat.
+        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422; the `catch`
+        // next to it names the outcome itself ("UI falls back to
+        // empty lists"). As a result the risk selection in the finding dialog
+        // was permanently empty, and a finding could not be linked to the
+        // risk that triggered it.
         const rows = await fetchAllPages<{
           id: string;
           title: string;
@@ -1665,75 +1724,18 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
           );
         }
       } catch (err) {
-        console.error("audit/executions: Risikoliste nicht geladen", err);
-      }
-      // Active control catalogs of the current org
-      try {
-        const ac = await fetch(
-          `/api/v1/organizations/${orgId}/active-catalogs?catalogType=control`,
-        );
-        if (ac.ok) {
-          const aj = await ac.json();
-          // Enrich with catalog name via separate fetch on /api/v1/catalogs
-          const ids: string[] = (aj.data ?? []).map(
-            (x: { catalogId: string }) => x.catalogId,
-          );
-          if (ids.length > 0) {
-            // [ARCTOS-FULL-2026-08-31 · OP-050] war `limit=200` ⇒ 422 ⇒
-            // die Katalognamen fehlten, und die Framework-Auswahl blieb leer.
-            const catRes = await fetch(
-              "/api/v1/catalogs?type=control&limit=100",
-            );
-            if (catRes.ok) {
-              const catJ = await catRes.json();
-              const byId = new Map(
-                (catJ.data ?? []).map(
-                  (c: {
-                    id: string;
-                    name: string;
-                    source: string | null;
-                    version: string | null;
-                  }) => [c.id, c],
-                ),
-              );
-              if (!cancelled) {
-                setActiveCatalogs(
-                  ids
-                    .map((id) => byId.get(id))
-                    .filter(
-                      (
-                        x,
-                      ): x is {
-                        id: string;
-                        name: string;
-                        source: string | null;
-                        version: string | null;
-                      } => !!x,
-                    )
-                    .map((c) => ({
-                      catalogId: c.id,
-                      name: c.name,
-                      source: c.source,
-                      version: c.version,
-                    })),
-                );
-              }
-            }
-          }
-        }
-      } catch {
-        // ignore preload errors — UI falls back to empty lists
+        console.error("audit/executions: risk list not loaded", err);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [orgId]);
+  }, []);
 
-  // [OP-245 · Gestalt A] Checklisten, Items und Evidenz-Pool über
-  // `@tanstack/react-query` statt Effekt plus gespiegeltem Lade- und
-  // Datenzustand (Muster aus Welle 7b, `dashboard/page.tsx`). Eine
-  // nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Checklists, items and evidence pool via
+  // `@tanstack/react-query` instead of an effect plus mirrored loading and
+  // data state (pattern from Wave 7b, `dashboard/page.tsx`). A
+  // non-ok response yields an empty list as before.
   const {
     data: checklists = NO_CHECKLISTS,
     isPending: loading,
@@ -1754,14 +1756,14 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     await refetchChecklists();
   }, [refetchChecklists]);
 
-  // [OP-245 · Gestalt E, Zug 3] Auto-select first checklist: beim Rendern
-  // abgeleitet statt in einem nachlaufenden Effekt gesetzt. Die
-  // ausdrückliche Wahl des Nutzers bleibt im Zustand; ohne Wahl gilt die
-  // erste Checkliste.
+  // [OP-245 · Shape E, move 3] Auto-select first checklist: derived during
+  // render instead of being set in a trailing effect. The
+  // user's explicit choice stays in state; without a choice the
+  // first checklist applies.
   const selectedChecklist = selectedChecklistState ?? checklists[0]?.id ?? null;
 
-  // Die Items hängen an der gewählten Checkliste: sie steht im Schlüssel,
-  // und ohne Auswahl fragt die Abfrage nichts ab.
+  // The items hang off the selected checklist: it is part of the key,
+  // and without a selection the query fetches nothing.
   const { data: items = NO_ITEMS } = useQuery<AuditChecklistItem[]>({
     queryKey: checklistItemsQueryKey(auditId, selectedChecklist ?? ""),
     enabled: selectedChecklist !== null,
@@ -1775,10 +1777,10 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     },
   });
 
-  // Invalidiert genau die Checkliste, die übergeben wird — so bleiben die
-  // Aufrufstellen (nach Generieren, Duplizieren, Bewerten, Import)
-  // unverändert. Für eine gerade erst gewählte Checkliste holt der
-  // Schlüsselwechsel die Items ohnehin; die Invalidierung schadet nicht.
+  // Invalidates exactly the checklist that is passed — so the
+  // call sites (after generate, duplicate, evaluate, import)
+  // stay unchanged. For a checklist that has only just been selected, the
+  // key change fetches the items anyway; the invalidation does no harm.
   const fetchItems = useCallback(
     async (checklistId: string) => {
       await queryClient.invalidateQueries({
@@ -1788,9 +1790,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     [queryClient, auditId],
   );
 
-  // Evidence-Pool laden (scope: org-weit, damit Auditor alles verknüpfen kann
-  // was im Audit-Kontext sinnvoll ist — Kontroll-Tests, bestehende Audit-
-  // Evidenzen, Policy-Dokumente usw.)
+  // Load the evidence pool (scope: org-wide, so that the auditor can link everything
+  // that makes sense in the audit context — control tests, existing audit
+  // evidence, policy documents etc.)
   const { data: evidencePool = NO_EVIDENCE } = useQuery<EvidencePoolEntry[]>({
     queryKey: ["evidence", "pool", { limit: 100, sortDir: "desc" }],
     queryFn: async () => {
@@ -1806,21 +1808,21 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     },
   });
 
-  // Task-13-Filter über die Items-Tabelle.
+  // Task 13 filter over the items table.
   const [resultFilter, setResultFilter] = useState<string>("");
   const [methodFilter, setMethodFilter] = useState<string>("");
 
-  // Selektierter Result-Wert + Methoden-Entries-Liste im Dialog.
-  // methodEntries: jeder Eintrag ist ein typisierter Nachweis mit eigenen
-  // Detail-Feldern (ISO 19011 § 6.4.5/6.4.7).
+  // Selected result value + method entries list in the dialog.
+  // methodEntries: each entry is a typed piece of evidence with its own
+  // detail fields (ISO 19011 § 6.4.5/6.4.7).
   const [selectedResult, setSelectedResult] = useState<string>("");
   const [methodEntries, setMethodEntries] = useState<EditableMethodEntry[]>([]);
 
-  // Beim Öffnen der Evaluate-Dialog: Evidenz-Liste + Form-State aus Item
-  // ziehen, damit das Dialog den bisherigen Stand anzeigt.
-  // [OP-245 · Gestalt E, Zug 2] Vorbelegen und Zurücksetzen gehören in die
-  // Handler, die den Dialog öffnen bzw. schließen — nicht in einen Effekt,
-  // der der Zustandsänderung nachläuft.
+  // When the evaluate dialog opens: pull the evidence list + form state from the item,
+  // so that the dialog shows the current state.
+  // [OP-245 · Shape E, move 2] Prefilling and resetting belong in the
+  // handlers that open or close the dialog — not in an effect
+  // that trails the state change.
   const openEvaluateDialog = useCallback((target: AuditChecklistItem) => {
     const item = target as AuditChecklistItem & {
       methodEntries?: MethodEntry[] | null;
@@ -1828,8 +1830,8 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     setEvaluateItem(target);
     setEvaluateEvidenceIds(item.evidenceIds ?? []);
     setSelectedResult(item.result ?? "");
-    // Defensiv kopieren — wir mutieren die Entries-Liste nicht in place,
-    // aber die Server-Antwort kann jsonb-Frozen/flat sein.
+    // Copy defensively — we do not mutate the entries list in place,
+    // but the server response may be jsonb-frozen/flat.
     setMethodEntries(
       (item.methodEntries ?? []).map((e) => ({
         ...e,
@@ -1845,17 +1847,12 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     setMethodEntries([]);
   }, []);
 
-  const handleGenerate = async (
-    catalogId?: string,
-    implementationGroup?: "ig1" | "ig2" | "ig3",
-  ) => {
+  // Auto-generate from the org's controls; picking a catalog is the
+  // import dialog's job (OP-498).
+  const handleGenerate = async () => {
     setGenerating(true);
-    setImportMenuOpen(false);
     try {
       const payload: Record<string, unknown> = {};
-      if (catalogId) payload.catalogId = catalogId;
-      if (implementationGroup)
-        payload.implementationGroup = implementationGroup;
       const res = await fetch(
         `/api/v1/audit-mgmt/audits/${auditId}/checklists/generate`,
         {
@@ -1865,9 +1862,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
         },
       );
       if (res.ok) {
-        // Neu generierte Checkliste direkt selektieren, damit die Items
-        // sofort sichtbar werden — sonst müsste der User erst manuell auf
-        // den Checklist-Button klicken.
+        // Select the newly generated checklist directly, so that the items
+        // become visible immediately — otherwise the user would first have to click
+        // the checklist button manually.
         const json = await res.json().catch(() => null);
         const newId: string | undefined = json?.data?.checklist?.id;
         await fetchChecklists();
@@ -1876,9 +1873,11 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
           void fetchItems(newId);
         }
       } else {
-        const j = await res.json().catch(() => ({}));
         alert(
-          `Generieren fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("execution.errors.generate"),
+          ),
         );
       }
     } finally {
@@ -1886,51 +1885,12 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     }
   };
 
-  const FRAMEWORK_SOURCES = [
-    { key: "iia_standards_2024", labelKey: "importIia" },
-    { key: "isae3402_soc2", labelKey: "importSoc2" },
-    { key: "cobit_2019", labelKey: "importCobit" },
-  ] as const;
-
-  const handleImportFromFramework = async (
-    source: string,
-    labelKey: string,
-  ) => {
-    setImporting(true);
-    setImportMenuOpen(false);
-    setImportResult(null);
-    try {
-      const templateRes = await fetch(
-        `/api/v1/audit-mgmt/templates?source=${source}`,
-      );
-      if (!templateRes.ok) return;
-      const templateJson = await templateRes.json();
-      const entries: Array<{ question: string; reference?: string }> =
-        templateJson.data ?? [];
-
-      let created = 0;
-      for (const entry of entries) {
-        const body = {
-          question: entry.question ?? entry.reference ?? "",
-          reference: entry.reference,
-        };
-        const res = await fetch(
-          `/api/v1/audit-mgmt/audits/${auditId}/checklists`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          },
-        );
-        if (res.ok) created++;
-      }
-
-      setImportResult({ count: created, source: labelKey });
-      void fetchChecklists();
-      if (selectedChecklist) void fetchItems(selectedChecklist);
-    } finally {
-      setImporting(false);
-    }
+  // [OP-498] After an import: show the checklist the items went into.
+  const handleImported = async (result: ChecklistImportResult) => {
+    setImportResult(result);
+    await fetchChecklists();
+    setSelectedChecklist(result.checklistId);
+    void fetchItems(result.checklistId);
   };
 
   const handleEvaluate = async (
@@ -1941,13 +1901,13 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
   ) => {
     if (!selectedChecklist) return;
 
-    // Nur komplett ausgefüllte Entries an den Server schicken — leere Shells
-    // (Entry mit nur method+id, kein einziges ausgefülltes Feld) filtern wir
-    // wegen der Zod-Validation defensiv raus. Der User kann sie beim nächsten
-    // Öffnen neu anlegen.
+    // Only send fully filled entries to the server — empty shells
+    // (entry with only method+id, not a single filled field) are filtered out
+    // defensively because of the Zod validation. The user can create them anew
+    // the next time the dialog is opened.
     const cleanedEntries = entries
       .map((e) => {
-        // Basis-Cleanup: leere Strings auf undefined
+        // Basic cleanup: empty strings to undefined
         const cleaned: Record<string, unknown> = { id: e.id, method: e.method };
         for (const [k, v] of Object.entries(e)) {
           if (k === "id" || k === "method") continue;
@@ -1958,9 +1918,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
         return cleaned;
       })
       .filter((e) => Object.keys(e).length > 2 || entries.length > 0);
-    // Wenn Einträge bestehen, alle weiterreichen (auch leere Shells sind
-    // gültig, weil alle Detail-Felder optional sind) — erst oben gefiltert
-    // um `""` → `undefined` zu normalisieren.
+    // If entries exist, pass all of them on (empty shells are also
+    // valid, because all detail fields are optional) — filtered above only
+    // to normalise `""` → `undefined`.
 
     const body: Record<string, unknown> = {
       result: formData.get("result") as string,
@@ -1990,9 +1950,11 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
       void fetchItems(selectedChecklist);
       void fetchChecklists();
     } else {
-      const j = await res.json().catch(() => ({}));
       alert(
-        `Speichern fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("execution.errors.save"),
+        ),
       );
     }
   };
@@ -2001,12 +1963,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
     checklistId: string,
     name: string,
   ) => {
-    if (
-      !confirm(
-        `Checkliste "${name}" duplizieren?\n\nEs werden alle Fragen + Kriterien kopiert — OHNE die bereits erfassten Bewertungen und Evidenzen.`,
-      )
-    )
-      return;
+    if (!confirm(t("execution.checklists.confirmDuplicate", { name }))) return;
     const res = await fetch(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists/${checklistId}/duplicate`,
       {
@@ -2024,35 +1981,34 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
         void fetchItems(newId);
       }
     } else {
-      const j = await res.json().catch(() => ({}));
       alert(
-        `Duplizieren fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("execution.errors.duplicate"),
+        ),
       );
     }
   };
 
   const handleDeleteChecklist = async (checklistId: string, name: string) => {
-    if (
-      !confirm(
-        `Checkliste "${name}" unwiderruflich löschen?\n\nAlle Fragen und erfassten Bewertungen gehen verloren.\n\nNicht möglich, wenn das Audit bereits abgeschlossen/reported ist.`,
-      )
-    )
-      return;
+    if (!confirm(t("execution.checklists.confirmDelete", { name }))) return;
     const res = await fetch(
       `/api/v1/audit-mgmt/audits/${auditId}/checklists/${checklistId}`,
       { method: "DELETE" },
     );
     if (res.ok) {
       if (selectedChecklist === checklistId) {
-        // Zurück auf die abgeleitete Vorgabe (erste Checkliste); die Items
-        // folgen dem Schlüssel der Auswahl.
+        // Back to the derived default (first checklist); the items
+        // follow the key of the selection.
         setSelectedChecklist(null);
       }
       void fetchChecklists();
     } else {
-      const j = await res.json().catch(() => ({}));
       alert(
-        `Löschen fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("execution.errors.delete"),
+        ),
       );
     }
   };
@@ -2083,8 +2039,25 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
       },
     );
 
+    // [OP-498] The dialog used to close on success without a word and to
+    // stay open without one on failure.
+    const j = await res.json().catch(() => ({}));
     if (res.ok) {
       setCreateFindingItem(null);
+      setFindingNotice({
+        kind: "success",
+        text: t("execution.createFinding.created", {
+          title: String(j?.data?.title ?? body.title),
+          elementId: String(j?.data?.elementId ?? ""),
+        }),
+      });
+    } else {
+      alert(
+        apiErrorMessage(
+          apiErrorFromBody(res.status, j),
+          t("execution.errors.save"),
+        ),
+      );
     }
   };
 
@@ -2103,8 +2076,8 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
       case "major_nonconformity":
         return <XCircle className="h-4 w-4 text-red-700" />;
       case "nonconforming":
-        // Legacy: nach Migration auf minor_nonconformity gemappt, kann aber
-        // in Altdaten noch vorkommen.
+        // Legacy: mapped to minor_nonconformity after the migration, but can
+        // still occur in old data.
         return <XCircle className="h-4 w-4 text-red-600" />;
       case "not_applicable":
         return <MinusCircle className="h-4 w-4 text-gray-400" />;
@@ -2121,9 +2094,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
   const progressPct =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-  // ── Client-seitige Filter über die Items-Tabelle (Task 13) ──
-  // Auditor-Workflow: nur offene Items, nur NC-Items, oder nur Interview-Items
-  // anzeigen. Filter wirken additiv (UND-Verknüpfung).
+  // ── Client-side filters over the items table (Task 13) ──
+  // Auditor workflow: show only open items, only NC items, or only interview items.
+  // Filters are additive (AND combination).
   const filterOnlyOpen = resultFilter === "__open__";
   const filterOnlyNC = resultFilter === "__nc__";
   const displayItems = items.filter((item) => {
@@ -2187,8 +2160,10 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                     ? "border-blue-500 hover:bg-blue-700"
                     : "border-gray-300 hover:bg-blue-50 hover:text-blue-600"
                 }`}
-                title="Checkliste duplizieren (neue leere Kopie der Fragen)"
-                aria-label={`${cl.name} duplizieren`}
+                title={t("execution.checklists.duplicateTitle")}
+                aria-label={t("execution.checklists.duplicateAria", {
+                  name: cl.name,
+                })}
               >
                 <Copy size={14} />
               </button>
@@ -2203,8 +2178,10 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                     ? "border-blue-500 hover:bg-blue-700"
                     : "border-gray-300 hover:bg-red-50 hover:text-red-600"
                 }`}
-                title="Checkliste löschen"
-                aria-label={`${cl.name} löschen`}
+                title={t("execution.checklists.deleteTitle")}
+                aria-label={t("execution.checklists.deleteAria", {
+                  name: cl.name,
+                })}
               >
                 <Trash2 size={14} />
               </button>
@@ -2212,117 +2189,31 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
           ))}
           {checklists.length === 0 && !loading && (
             <span className="text-sm text-gray-400">
-              Noch keine Checklisten. Rechts auf „Generieren&quot; oder
-              „Framework-Import&quot; klicken.
+              {t("execution.checklists.empty")}
             </span>
           )}
         </div>
         <div className="flex gap-2">
-          {/* Import from Framework dropdown */}
-          <div className="relative">
+          {/* [OP-498] Import from a framework: catalog, entries, language */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setImportDialogOpen(true)}
+          >
+            <BookOpen size={14} className="mr-1" />
+            {t("importFromFramework")}
+          </Button>
+
+          {selectedChecklist && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setImportMenuOpen(!importMenuOpen)}
-              disabled={importing}
+              onClick={() => setAddItemOpen(true)}
             >
-              {importing ? (
-                <Loader2 size={14} className="mr-1 animate-spin" />
-              ) : (
-                <BookOpen size={14} className="mr-1" />
-              )}
-              {t("importFromFramework")}
-              <ChevronDown size={12} className="ml-1" />
+              <Plus size={14} className="mr-1" />
+              {t("execution.addItem.button")}
             </Button>
-            {importMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-72 rounded-md border border-gray-200 bg-white shadow-lg z-20 max-h-96 overflow-y-auto">
-                {/* Audit-Framework-Templates (hardcoded, eigene API-Route) */}
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                  Audit-Framework-Vorlagen
-                </div>
-                {FRAMEWORK_SOURCES.map((fw) => (
-                  <button
-                    key={fw.key}
-                    type="button"
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                    onClick={() =>
-                      handleImportFromFramework(fw.key, fw.labelKey)
-                    }
-                  >
-                    {t(fw.labelKey)}
-                  </button>
-                ))}
-
-                {/* Dynamisch: aktive Kontroll-Kataloge der Org (F-13) */}
-                {activeCatalogs.length > 0 && (
-                  <>
-                    <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider border-t border-b border-gray-100">
-                      Aktive Kontroll-Kataloge
-                    </div>
-                    {activeCatalogs.map((cat) => {
-                      const isCis = cat.source === "cis_controls_v8";
-                      return (
-                        <div key={cat.catalogId}>
-                          <button
-                            type="button"
-                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            onClick={() => handleGenerate(cat.catalogId)}
-                            title={
-                              cat.source && cat.version
-                                ? `${cat.source} ${cat.version}`
-                                : undefined
-                            }
-                          >
-                            {cat.name}
-                            {cat.version && (
-                              <span className="text-xs text-gray-400 ml-1">
-                                · {cat.version}
-                              </span>
-                            )}
-                            {isCis && (
-                              <span className="text-[10px] text-gray-400 ml-1">
-                                · alle Safeguards
-                              </span>
-                            )}
-                          </button>
-                          {/* CIS: zusätzlich IG1/IG2/IG3-scoped Generieren */}
-                          {isCis && (
-                            <div className="pl-6 pb-1 flex gap-1">
-                              {(["ig1", "ig2", "ig3"] as const).map((ig) => (
-                                <button
-                                  key={ig}
-                                  type="button"
-                                  className="text-[11px] px-2 py-0.5 rounded border border-gray-300 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700"
-                                  onClick={() =>
-                                    handleGenerate(cat.catalogId, ig)
-                                  }
-                                  title={
-                                    ig === "ig1"
-                                      ? "Essential Cyber Hygiene — Baseline für jede Org"
-                                      : ig === "ig2"
-                                        ? "Risk-Based — umfasst IG1 + zusätzliche Safeguards"
-                                        : "Mature Program — umfasst IG1 + IG2 + erweiterte Safeguards"
-                                  }
-                                >
-                                  {ig.toUpperCase()}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </>
-                )}
-                {activeCatalogs.length === 0 && (
-                  <div className="px-4 py-2 text-xs text-gray-400 border-t border-gray-100">
-                    Keine Kontroll-Kataloge aktiviert. Aktiviere z. B. ISO 27001
-                    oder NIST CSF unter <em>/catalogs/controls</em>.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          )}
 
           <Button
             variant="outline"
@@ -2337,20 +2228,20 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
             {t("generateChecklist")}
           </Button>
 
-          {/* CSV-Export der aktuell selektierten Checkliste (ISO 17021-1 § 9.5
-              Arbeitspapier-Archivierung) */}
+          {/* CSV export of the currently selected checklist (ISO 17021-1 § 9.5
+              working paper archiving) */}
           {selectedChecklist && (
-            // [ARCTOS-FULL-2026-08-31 · OP-243] Ein Download, keine
-            // Seitennavigation: `router.push` waere hier falsch (es wuerde die
-            // API-Route als Seite zu laden versuchen), und
-            // `window.location.href` verlaesst die Anwendung fuer einen
-            // Moment ganz. Ein Anker mit `download` ist beides nicht — der
-            // Browser holt die Datei und laesst die Seite stehen.
+            // [ARCTOS-FULL-2026-08-31 · OP-243] A download, not a
+            // page navigation: `router.push` would be wrong here (it would
+            // try to load the API route as a page), and
+            // `window.location.href` leaves the application for a
+            // moment entirely. An anchor with `download` is neither — the
+            // browser fetches the file and leaves the page in place.
             <Button variant="outline" size="sm" asChild>
               <a
-                href={`/api/v1/audit-mgmt/audits/${auditId}/checklists/${selectedChecklist}/export?format=csv`}
+                href={`/api/v1/audit-mgmt/audits/${auditId}/checklists/${selectedChecklist}/export?format=csv&lang=${locale}`}
                 download
-                title="Als CSV exportieren (Excel-kompatibel)"
+                title={t("execution.checklists.csvTitle")}
               >
                 <Download size={14} className="mr-1" />
                 CSV
@@ -2362,16 +2253,41 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
 
       {/* Import Result */}
       {importResult && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-3 flex items-center justify-between">
+        <div
+          role="status"
+          className="rounded-lg border border-green-200 bg-green-50 p-3 flex items-center justify-between"
+        >
           <p className="text-sm text-green-800">
-            {t("importResult", {
-              count: importResult.count,
-              source: t(importResult.source),
+            {t("execution.importDialog.result", {
+              created: importResult.created,
+              skipped: importResult.skipped,
+              checklist: importResult.checklistName,
             })}
           </p>
           <button
+            type="button"
             onClick={() => setImportResult(null)}
             className="text-green-600 hover:text-green-800 text-sm font-medium"
+          >
+            {t("dismiss")}
+          </button>
+        </div>
+      )}
+
+      {findingNotice && (
+        <div
+          role={findingNotice.kind === "error" ? "alert" : "status"}
+          className={`rounded-lg border p-3 flex items-center justify-between ${
+            findingNotice.kind === "error"
+              ? "border-red-200 bg-red-50 text-red-800"
+              : "border-green-200 bg-green-50 text-green-800"
+          }`}
+        >
+          <p className="text-sm">{findingNotice.text}</p>
+          <button
+            type="button"
+            onClick={() => setFindingNotice(null)}
+            className="text-sm font-medium"
           >
             {t("dismiss")}
           </button>
@@ -2395,43 +2311,61 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
             </div>
           </div>
 
-          {/* Filter-Zeile (Task 13): Result + Methode + Shortcut „nur offene/NC" */}
+          {/* Filter row (Task 13): result + method + shortcut "open/NC only" */}
           {items.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-xs font-semibold text-gray-600">
-                Filter:
+                {t("execution.checklists.filterLabel")}
               </span>
               <select
                 value={resultFilter}
                 onChange={(e) => setResultFilter(e.target.value)}
                 className="rounded-md border border-gray-300 px-2 py-1 text-xs"
               >
-                <option value="">Alle Bewertungen</option>
-                <option value="__open__">↻ Nur offene (unbewertet)</option>
-                <option value="__nc__">✗ Nur Abweichungen</option>
-                <option value="major_nonconformity">Hauptabweichung</option>
-                <option value="minor_nonconformity">Nebenabweichung</option>
-                <option value="opportunity_for_improvement">
-                  Hinweis / OFI
+                <option value="">{t("execution.checklists.allResults")}</option>
+                <option value="__open__">
+                  ↻ {t("execution.checklists.onlyOpen")}
                 </option>
-                <option value="observation">Feststellung</option>
-                <option value="conforming">Konform</option>
-                <option value="positive">Positiv-Bewertung</option>
-                <option value="not_applicable">Nicht anwendbar</option>
+                <option value="__nc__">
+                  ✗ {t("execution.checklists.onlyNonconformities")}
+                </option>
+                {(
+                  [
+                    "major_nonconformity",
+                    "minor_nonconformity",
+                    "opportunity_for_improvement",
+                    "observation",
+                    "conforming",
+                    "positive",
+                    "not_applicable",
+                  ] as const
+                ).map((r) => (
+                  <option key={r} value={r}>
+                    {resultLabel(r, t)}
+                  </option>
+                ))}
               </select>
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value)}
                 className="rounded-md border border-gray-300 px-2 py-1 text-xs"
               >
-                <option value="">Alle Methoden</option>
-                <option value="interview">👤 Interview</option>
-                <option value="document_review">📄 Dokumentenprüfung</option>
-                <option value="observation">👁 Beobachtung</option>
-                <option value="walkthrough">🚶 Walkthrough</option>
-                <option value="technical_test">🔧 Tech-Test</option>
-                <option value="sampling">🎯 Stichprobe</option>
-                <option value="reperformance">🔁 Reperformance</option>
+                <option value="">{t("execution.checklists.allMethods")}</option>
+                {(
+                  [
+                    "interview",
+                    "document_review",
+                    "observation",
+                    "walkthrough",
+                    "technical_test",
+                    "sampling",
+                    "reperformance",
+                  ] as const
+                ).map((m) => (
+                  <option key={m} value={m}>
+                    {methodIcon(m)} {methodLabel(m, t)}
+                  </option>
+                ))}
               </select>
               {(resultFilter || methodFilter) && (
                 <button
@@ -2442,7 +2376,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                   }}
                   className="text-xs text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
                 >
-                  <X size={12} /> Filter zurücksetzen
+                  <X size={12} /> {t("execution.checklists.resetFilter")}
                 </button>
               )}
               <span className="text-xs text-gray-500 ml-auto">
@@ -2458,7 +2392,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
             </div>
           ) : displayItems.length === 0 ? (
             <div className="text-center py-8 text-gray-400 text-sm">
-              Keine Items passen zum Filter.{" "}
+              {t("execution.checklists.noMatch")}{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -2467,7 +2401,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                 }}
                 className="text-blue-600 hover:text-blue-800 underline"
               >
-                Filter entfernen
+                {t("execution.checklists.removeFilter")}
               </button>
             </div>
           ) : (
@@ -2498,10 +2432,15 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       remediationDeadline?: string | null;
                     };
                     const entries = extItem.methodEntries ?? [];
-                    const isNC =
+                    const canRaiseFinding =
                       item.result === "minor_nonconformity" ||
                       item.result === "major_nonconformity" ||
-                      item.result === "nonconforming";
+                      item.result === "nonconforming" ||
+                      // [OP-498] Observations and improvement opportunities
+                      // are findings too (ISO 19011 § 3.4); the dialog
+                      // offers both severities but the button never showed.
+                      item.result === "observation" ||
+                      item.result === "opportunity_for_improvement";
                     return (
                       <tr key={item.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3 text-gray-500 align-top">
@@ -2519,8 +2458,8 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                               {item.notes}
                             </p>
                           )}
-                          {/* Audit-Nachweise kompakt — ein Badge pro Entry,
-                            tooltip mit den wichtigsten Detail-Feldern */}
+                          {/* Audit evidence, compact — one badge per entry,
+                            tooltip with the most important detail fields */}
                           <div className="flex flex-wrap gap-1.5 mt-1.5">
                             {entries.map((e) => {
                               const details: string[] = [];
@@ -2540,7 +2479,11 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                                   documents?: Array<{ title: string }>;
                                 };
                                 if (de.documents && de.documents.length > 0)
-                                  details.push(`${de.documents.length} Dok.`);
+                                  details.push(
+                                    t("execution.checklists.docCount", {
+                                      count: de.documents.length,
+                                    }),
+                                  );
                               } else if (e.method === "sampling") {
                                 const se = e as MethodEntry & {
                                   sampleSize?: number;
@@ -2596,19 +2539,28 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                                         : "bg-green-100 text-green-800"
                                 }`}
                               >
-                                Risiko: {extItem.riskRating}
+                                {t("execution.checklists.riskBadge", {
+                                  rating: labelOr(
+                                    t,
+                                    `execution.riskRating.${extItem.riskRating}`,
+                                    extItem.riskRating,
+                                  ),
+                                })}
                               </span>
                             )}
                             {extItem.remediationDeadline && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">
-                                Frist: {extItem.remediationDeadline}
+                                {t("execution.checklists.deadlineBadge", {
+                                  date: formatDay(extItem.remediationDeadline),
+                                })}
                               </span>
                             )}
                             {item.evidenceIds &&
                               item.evidenceIds.length > 0 && (
                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                                  {item.evidenceIds.length} Evidenz
-                                  {item.evidenceIds.length === 1 ? "" : "en"}
+                                  {t("execution.checklists.evidenceCount", {
+                                    count: item.evidenceIds.length,
+                                  })}
                                 </span>
                               )}
                           </div>
@@ -2630,7 +2582,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                             >
                               {t("evaluate")}
                             </Button>
-                            {isNC && (
+                            {canRaiseFinding && (
                               <Button
                                 variant="destructive"
                                 size="sm"
@@ -2655,7 +2607,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
       <Dialog open={!!evaluateItem} onOpenChange={() => closeEvaluateDialog()}>
         <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Audit-Bewertung erfassen</DialogTitle>
+            <DialogTitle>{t("execution.evaluate.title")}</DialogTitle>
           </DialogHeader>
           {evaluateItem &&
             (() => {
@@ -2693,7 +2645,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                     </p>
                     {evaluateItem.expectedEvidence && (
                       <p className="text-xs text-gray-600">
-                        <span className="font-medium">Erwartete Evidenz:</span>{" "}
+                        <span className="font-medium">
+                          {t("execution.evaluate.expectedEvidence")}
+                        </span>{" "}
                         {evaluateItem.expectedEvidence}
                       </p>
                     )}
@@ -2702,22 +2656,22 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                   {/* Kriterium-Referenz */}
                   <div>
                     <label className="text-sm font-medium">
-                      Audit-Kriterium{" "}
+                      {t("execution.evaluate.criterion")}{" "}
                       <span className="text-xs font-normal text-gray-400">
-                        (Norm / Framework-Referenz)
+                        {t("execution.evaluate.criterionHint")}
                       </span>
                     </label>
                     <Input
                       name="criterionReference"
                       defaultValue={item.criterionReference ?? ""}
-                      placeholder="z. B. ISO 27001 A.5.1 · CIS v8 06.3 · NIS2 Art. 21(2)(a)"
+                      placeholder={t("execution.evaluate.criterionPlaceholder")}
                     />
                   </div>
 
                   {/* Bewertung (ISO 19011 § 3.4) */}
                   <div>
                     <label className="text-sm font-medium">
-                      Bewertung{" "}
+                      {t("execution.evaluate.rating")}{" "}
                       <span className="text-xs font-normal text-gray-400">
                         (ISO 19011 § 3.4 · ISO 17021-1 § 9.4.8)
                       </span>
@@ -2729,56 +2683,32 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       onChange={(e) => setSelectedResult(e.target.value)}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     >
-                      <option value="">— Bewertung wählen —</option>
-                      <option value="positive">
-                        ★ Positiv-Bewertung / Best-Practice
+                      <option value="">
+                        {t("execution.evaluate.chooseRating")}
                       </option>
-                      <option value="conforming">
-                        ✓ Konform (keine Abweichung)
-                      </option>
-                      <option value="opportunity_for_improvement">
-                        💡 Hinweis / OFI (Verbesserungspotenzial, nicht bindend)
-                      </option>
-                      <option value="observation">
-                        ⚠ Feststellung / Beobachtung (noch keine Abweichung)
-                      </option>
-                      <option value="minor_nonconformity">
-                        ◆ Nebenabweichung (Minor NC — isolierter Einzelfall)
-                      </option>
-                      <option value="major_nonconformity">
-                        ✗ Hauptabweichung (Major NC — systemisches Versagen)
-                      </option>
-                      <option value="not_applicable">
-                        — Nicht anwendbar (N/A)
-                      </option>
+                      {EVALUATION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.icon} {t(`execution.evaluate.options.${o.value}`)}
+                        </option>
+                      ))}
                     </select>
-                    {selectedResult && (
-                      <p className="mt-1 text-[11px] text-gray-500">
-                        {selectedResult === "positive" &&
-                          "Umsetzung übertrifft die Anforderung; keine Maßnahme erforderlich."}
-                        {selectedResult === "conforming" &&
-                          "Kriterium wird erfüllt; keine weitere Aktion."}
-                        {selectedResult === "opportunity_for_improvement" &&
-                          "Empfehlung des Auditors, nicht zertifizierungsrelevant."}
-                        {selectedResult === "observation" &&
-                          "Aufmerksamkeitspunkt — könnte ohne Gegensteuern zur Abweichung werden."}
-                        {selectedResult === "minor_nonconformity" &&
-                          "Einzelne Lücke in der Umsetzung. Korrekturmaßnahme in Standard-Frist (üblicherweise 90 Tage)."}
-                        {selectedResult === "major_nonconformity" &&
-                          "Systemische Lücke; Zertifikat blockiert bis Nachweis der Korrektur (ISO 17021-1 § 9.4.9)."}
-                        {selectedResult === "not_applicable" &&
-                          "Kriterium ist für diesen Scope nicht relevant; im Report begründen."}
-                      </p>
-                    )}
+                    {selectedResult &&
+                      EVALUATION_OPTIONS.some(
+                        (o) => o.value === selectedResult,
+                      ) && (
+                        <p className="mt-1 text-[11px] text-gray-500">
+                          {t(`execution.evaluate.hints.${selectedResult}`)}
+                        </p>
+                      )}
                   </div>
 
-                  {/* Audit-Nachweise (ISO 19011 § 6.4.5/6.4.7) — pro Methode
-                  eine typisierte Karte mit eigenen Detail-Feldern */}
+                  {/* Audit evidence (ISO 19011 § 6.4.5/6.4.7) — per method
+                  a typed card with its own detail fields */}
                   <div>
                     <label className="text-sm font-medium">
-                      Audit-Nachweise{" "}
+                      {t("execution.evaluate.evidenceEntries")}{" "}
                       <span className="text-xs font-normal text-gray-400">
-                        (ISO 19011 § 6.4.5/6.4.7 — typisiert, mehrere möglich)
+                        {t("execution.evaluate.evidenceEntriesHint")}
                       </span>
                     </label>
                     <div className="mt-1">
@@ -2795,30 +2725,30 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       htmlFor={`${a11yId}-field-2`}
                       className="text-sm font-medium"
                     >
-                      Beobachtungen & Auditor-Notizen
+                      {t("execution.evaluate.notes")}
                     </label>
                     <textarea
                       id={`${a11yId}-field-2`}
                       name="notes"
                       defaultValue={evaluateItem.notes ?? ""}
                       rows={4}
-                      placeholder="Konkrete Feststellungen, geprüfte Dokumente/Systeme, Zitate aus Interview, Screenshots, Begründung der Bewertung, …"
+                      placeholder={t("execution.evaluate.notesPlaceholder")}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-mono"
                     />
                   </div>
 
-                  {/* Risiko + Korrekturmaßnahme — nur bei NC/Observation/OFI */}
+                  {/* Risk + corrective action — only for NC/Observation/OFI */}
                   {(isNC || isObs) && (
                     <fieldset className="border border-orange-200 bg-orange-50/30 rounded-md p-3 space-y-3">
                       <legend className="text-xs font-semibold text-orange-700 px-1">
                         {isNC
-                          ? "Abweichungs-Behandlung (ISO 27001 § 10.1 · ISO 9001 § 10.2)"
-                          : "Aufmerksamkeits-/Verbesserungs-Hinweis"}
+                          ? t("execution.evaluate.ncLegend")
+                          : t("execution.evaluate.obsLegend")}
                       </legend>
 
                       <div>
                         <label className="text-sm font-medium">
-                          Risikobewertung der Abweichung{" "}
+                          {t("execution.evaluate.riskRating")}{" "}
                           <span className="text-xs font-normal text-gray-400">
                             (ISO 31000 § 6.4.3)
                           </span>
@@ -2828,11 +2758,16 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                           defaultValue={item.riskRating ?? ""}
                           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         >
-                          <option value="">— Risiko einstufen —</option>
-                          <option value="low">Niedrig</option>
-                          <option value="medium">Mittel</option>
-                          <option value="high">Hoch</option>
-                          <option value="critical">Kritisch</option>
+                          <option value="">
+                            {t("execution.evaluate.chooseRiskRating")}
+                          </option>
+                          {(["low", "medium", "high", "critical"] as const).map(
+                            (r) => (
+                              <option key={r} value={r}>
+                                {t(`execution.riskRating.${r}`)}
+                              </option>
+                            ),
+                          )}
                         </select>
                       </div>
 
@@ -2841,7 +2776,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                           htmlFor={`${a11yId}-field-3`}
                           className="text-sm font-medium"
                         >
-                          Vorgeschlagene Korrekturmaßnahme
+                          {t("execution.evaluate.correctiveAction")}
                         </label>
                         <textarea
                           id={`${a11yId}-field-3`}
@@ -2850,8 +2785,12 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                           rows={3}
                           placeholder={
                             isNC
-                              ? "Konkret: wer macht was bis wann? Welche Wirksamkeits-Prüfung folgt?"
-                              : "Empfehlung zur Verbesserung — der Org bleibt die Umsetzung freigestellt."
+                              ? t(
+                                  "execution.evaluate.correctiveActionPlaceholderNc",
+                                )
+                              : t(
+                                  "execution.evaluate.correctiveActionPlaceholderObs",
+                                )
                           }
                           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         />
@@ -2860,10 +2799,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       {isNC && (
                         <div>
                           <label className="text-sm font-medium">
-                            Frist zur Umsetzung{" "}
+                            {t("execution.evaluate.deadline")}{" "}
                             <span className="text-xs font-normal text-gray-400">
-                              (Minor: üblicherweise 90 Tage · Major: vor
-                              Rezertifizierung)
+                              {t("execution.evaluate.deadlineHint")}
                             </span>
                           </label>
                           <Input
@@ -2876,11 +2814,11 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                     </fieldset>
                   )}
 
-                  {/* Evidenz-Verknüpfung */}
+                  {/* Evidence linking */}
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="text-sm font-medium">
-                        Evidenzen{" "}
+                        {t("execution.evaluate.evidenceLinks")}{" "}
                         <span className="text-xs font-normal text-gray-500">
                           ({evaluateEvidenceIds.length})
                         </span>
@@ -2892,17 +2830,16 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       >
                         <Paperclip size={12} />
                         {evidencePickerOpen
-                          ? "Schließen"
-                          : "Evidenz hinzufügen"}
+                          ? t("execution.common.close")
+                          : t("execution.evaluate.addEvidence")}
                       </button>
                     </div>
 
-                    {/* Bereits verknüpfte Evidenzen als Chips mit X-Button */}
+                    {/* Already linked evidence as chips with an X button */}
                     <div className="mt-2 flex flex-wrap gap-1.5 min-h-[32px] rounded-md border border-dashed border-gray-200 p-2">
                       {evaluateEvidenceIds.length === 0 && (
                         <span className="text-xs text-gray-400">
-                          Keine Evidenzen verknüpft. Klicke oben auf „Evidenz
-                          hinzufügen&quot; um aus dem Evidenz-Pool zu wählen.
+                          {t("execution.evaluate.noEvidenceLinked")}
                         </span>
                       )}
                       {evaluateEvidenceIds.map((id) => {
@@ -2913,15 +2850,24 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                             className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700 border border-blue-200"
                           >
                             <Paperclip size={10} />
-                            <span
-                              className="max-w-[180px] truncate"
+                            {/* [OP-495] opens the evidence (download or reference) */}
+                            <a
+                              href={`/controls/evidence/${id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="max-w-[180px] truncate hover:underline"
                               title={ev?.fileName ?? id}
                             >
                               {ev?.fileName ?? id.slice(0, 8)}
-                            </span>
+                            </a>
                             {ev?.category && (
                               <span className="text-[10px] text-blue-500">
-                                · {ev.category}
+                                ·{" "}
+                                {labelOr(
+                                  t,
+                                  `execution.evidenceCategory.${ev.category}`,
+                                  ev.category,
+                                )}
                               </span>
                             )}
                             <button
@@ -2932,7 +2878,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                                 )
                               }
                               className="ml-0.5 hover:text-red-600"
-                              aria-label="Entfernen"
+                              aria-label={t("execution.common.remove")}
                             >
                               <X size={11} />
                             </button>
@@ -2941,14 +2887,14 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       })}
                     </div>
 
-                    {/* Picker: scroll-baren Auszug aus dem Pool */}
+                    {/* Picker: scrollable excerpt from the pool */}
                     {evidencePickerOpen && (
                       <div className="mt-2 max-h-56 overflow-y-auto rounded-md border border-gray-200">
                         {evidencePool.length === 0 && (
                           <div className="p-3 text-xs text-gray-400">
-                            Noch keine Evidenzen in der Org angelegt. Erstelle
-                            erst Evidenzen unter <em>/ics/evidence</em> oder
-                            importiere sie aus einem Kontroll-Test.
+                            {t.rich("execution.evaluate.emptyEvidencePool", {
+                              em: (chunks) => <em>{chunks}</em>,
+                            })}
                           </div>
                         )}
                         {evidencePool
@@ -2972,7 +2918,11 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                                 </span>
                                 {ev.category && (
                                   <span className="text-[10px] text-gray-500 shrink-0">
-                                    {ev.category}
+                                    {labelOr(
+                                      t,
+                                      `execution.evidenceCategory.${ev.category}`,
+                                      ev.category,
+                                    )}
                                   </span>
                                 )}
                               </div>
@@ -2993,7 +2943,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       variant="outline"
                       onClick={() => closeEvaluateDialog()}
                     >
-                      Abbrechen
+                      {t("execution.common.cancel")}
                     </Button>
                     <Button type="submit">{t("save")}</Button>
                   </div>
@@ -3014,11 +2964,11 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
           </DialogHeader>
           {createFindingItem &&
             (() => {
-              // Auto-Prefill aus dem Checklist-Item:
+              // Auto-prefill from the checklist item:
               //  • Severity via Result-Mapping (ISO 19011)
-              //  • Title aus Kriterium + Frage-Kurzform
-              //  • Description aus Notes + Korrekturmaßnahmen-Vorschlag
-              //  • Remediation-Due aus remediationDeadline
+              //  • Title from criterion + short form of the question
+              //  • Description from notes + suggested corrective action
+              //  • Remediation-Due from remediationDeadline
               const cfItem = createFindingItem as AuditChecklistItem & {
                 criterionReference?: string | null;
                 correctiveActionSuggestion?: string | null;
@@ -3033,7 +2983,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
               const prefillDescription = [
                 cfItem.notes,
                 cfItem.correctiveActionSuggestion
-                  ? `\nVorschlag Korrekturmaßnahme:\n${cfItem.correctiveActionSuggestion}`
+                  ? `\n${t("execution.createFinding.correctiveSuggestionPrefix")}\n${cfItem.correctiveActionSuggestion}`
                   : "",
               ]
                 .filter(Boolean)
@@ -3049,17 +2999,18 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                   }}
                   className="space-y-4"
                 >
-                  {/* Kontext-Box: zeigt Bewertung + Kriterium aus Checklist-Item */}
+                  {/* Context box: shows assessment + criterion from the checklist item */}
                   <div className="rounded-md bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
                     <p className="font-semibold">
-                      Auto-Prefill aus Checklist-Bewertung
+                      {t("execution.createFinding.prefillTitle")}
                     </p>
                     <p className="mt-1">
-                      Bewertung:{" "}
+                      {t("execution.createFinding.ratingLabel")}{" "}
                       <strong>{resultLabel(cfItem.result, t)}</strong>
                       {cfItem.criterionReference && (
                         <>
-                          {" · "}Kriterium:{" "}
+                          {" · "}
+                          {t("execution.createFinding.criterionLabel")}{" "}
                           <code className="font-mono">
                             {cfItem.criterionReference}
                           </code>
@@ -3099,16 +3050,20 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     >
                       <option value="major_nonconformity">
-                        ✗ Hauptabweichung (Major NC)
+                        ✗ {t("execution.createFinding.severityMajor")}
                       </option>
                       <option value="minor_nonconformity">
-                        ◆ Nebenabweichung (Minor NC)
+                        ◆ {t("execution.createFinding.severityMinor")}
                       </option>
                       <option value="opportunity_for_improvement">
-                        💡 Hinweis / OFI
+                        💡 {t("severity.opportunity_for_improvement")}
                       </option>
-                      <option value="observation">⚠ Feststellung</option>
-                      <option value="recommendation">📌 Empfehlung</option>
+                      <option value="observation">
+                        ⚠ {t("severity.observation")}
+                      </option>
+                      <option value="recommendation">
+                        📌 {t("severity.recommendation")}
+                      </option>
                     </select>
                   </div>
                   <div>
@@ -3116,9 +3071,9 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       htmlFor={`${a11yId}-field-4`}
                       className="text-sm font-medium"
                     >
-                      Risiko-Verknüpfung
+                      {t("execution.common.riskLink")}
                       <span className="ml-1 text-xs text-gray-400">
-                        (optional, ISO 27001 9.2 · ISO 31000 6.6)
+                        {t("execution.createFinding.riskLinkHint")}
                       </span>
                     </label>
                     <select
@@ -3127,19 +3082,24 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       defaultValue=""
                     >
-                      <option value="">— kein Risiko verknüpfen —</option>
+                      <option value="">
+                        {t("execution.common.noRiskLink")}
+                      </option>
                       {risks.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.title}
-                          {r.riskCategory ? ` (${r.riskCategory})` : ""}
+                          {r.riskCategory
+                            ? ` (${labelOr(
+                                t,
+                                `execution.riskCategory.${r.riskCategory}`,
+                                r.riskCategory,
+                              )})`
+                            : ""}
                         </option>
                       ))}
                     </select>
                     <p className="text-xs text-gray-500 mt-1">
-                      Bei Verknüpfung wird die Feststellung als
-                      Wirksamkeitsnachweis für das Risiko geführt — ein
-                      Maßnahmen-Plan kann per Sync als Risk-Treatment übernommen
-                      werden.
+                      {t("execution.createFinding.riskLinkHelp")}
                     </p>
                   </div>
                   <div>
@@ -3158,7 +3118,7 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
                       variant="outline"
                       onClick={() => setCreateFindingItem(null)}
                     >
-                      Abbrechen
+                      {t("execution.common.cancel")}
                     </Button>
                     <Button type="submit">{t("save")}</Button>
                   </div>
@@ -3167,72 +3127,81 @@ function ChecklistsTab({ auditId, orgId }: { auditId: string; orgId: string }) {
             })()}
         </DialogContent>
       </Dialog>
+
+      <ChecklistImportDialog
+        auditId={auditId}
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        onImported={(r) => void handleImported(r)}
+      />
+      <ChecklistAddItemDialog
+        auditId={auditId}
+        checklistId={selectedChecklist}
+        open={addItemOpen}
+        onOpenChange={setAddItemOpen}
+        onCreated={() => {
+          if (selectedChecklist) void fetchItems(selectedChecklist);
+          void fetchChecklists();
+        }}
+      />
     </div>
   );
 }
 
 // ─── Activities Tab ──────────────────────────────────────────
 
-// Typisierte Activity-Templates für typische Audit-Phasen nach IIA 2330 /
-// ISO 19011 § 6.4: Opening/Closing Meeting + Field-Work-Typen. Das Dialog
-// kann per Quick-Button vorbelegt werden — schneller als alles manuell.
+// Typed activity templates for typical audit phases per IIA 2330 /
+// ISO 19011 § 6.4: opening/closing meeting + field work types. The dialog
+// can be prefilled via a quick button — faster than doing everything manually.
 type ActivityTemplate = {
-  key: string;
+  // Title and description live in
+  // `auditMgmt.execution.activities.templates.<key>.{title,description}`.
+  key:
+    | "opening"
+    | "closing"
+    | "interview"
+    | "docreview"
+    | "walkthrough"
+    | "testing";
   activityType: string;
-  titleDe: string;
   icon: string;
-  description?: string;
   defaultDurationMinutes?: number;
 };
 const ACTIVITY_TEMPLATES: ActivityTemplate[] = [
   {
     key: "opening",
     activityType: "meeting",
-    titleDe: "Eröffnungsgespräch",
     icon: "🚪",
-    description:
-      "Audit-Start mit Auditee: Ziele, Scope, Kriterien, Kommunikationsplan (ISO 19011 § 6.4.2).",
     defaultDurationMinutes: 60,
   },
   {
     key: "closing",
     activityType: "meeting",
-    titleDe: "Abschlussgespräch",
     icon: "🏁",
-    description:
-      "Zusammenfassung der Feststellungen, Klärung offener Punkte (ISO 19011 § 6.4.10).",
     defaultDurationMinutes: 60,
   },
   {
     key: "interview",
     activityType: "interview",
-    titleDe: "Field-Interview",
     icon: "👤",
-    description: "Befragung mit Prozess-Eigner / Verantwortlichem.",
     defaultDurationMinutes: 45,
   },
   {
     key: "docreview",
     activityType: "document_review",
-    titleDe: "Dokumentenprüfung",
     icon: "📄",
-    description: "Review von Richtlinien, Protokollen, Berichten.",
     defaultDurationMinutes: 30,
   },
   {
     key: "walkthrough",
     activityType: "walkthrough",
-    titleDe: "Walkthrough",
     icon: "🚶",
-    description: "Prozess-Durchlauf mit Prozess-Eigner.",
     defaultDurationMinutes: 45,
   },
   {
     key: "testing",
     activityType: "testing",
-    titleDe: "Technischer Test",
     icon: "🔧",
-    description: "Config-Prüfung, Sample-Test, Log-Analyse.",
     defaultDurationMinutes: 30,
   },
 ];
@@ -3249,10 +3218,10 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
     null,
   );
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Fehlerpfad bleibt: Konsole
-  // und leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The error path stays: console
+  // and empty list.
   const {
     data: activities = NO_ACTIVITIES,
     isPending: loading,
@@ -3261,14 +3230,14 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
     queryKey: ["audit-mgmt", "audits", auditId, "activities"],
     queryFn: async () => {
       try {
-        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ das
-        // Prüfungsprogramm war leer. Für eine Prüfungsakte ist das die
-        // schlimmste Anzeige: „keine Prüfungshandlungen durchgeführt".
+        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ the
+        // audit programme was empty. For an audit record that is the
+        // worst possible display: "no audit procedures performed".
         return await fetchAllPages<ActivityWithUser>(
           `/api/v1/audit-mgmt/audits/${auditId}/activities`,
         );
       } catch (err) {
-        console.error("audit/executions: Aktivitäten nicht geladen", err);
+        console.error("audit/executions: activities not loaded", err);
         return [];
       }
     },
@@ -3331,6 +3300,22 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
   }
   const sortedDays = Array.from(byDay.keys()).sort().reverse();
 
+  const templateTitle = (tpl: ActivityTemplate) =>
+    t(`execution.activities.templates.${tpl.key}.title`);
+  const templateDescription = (tpl: ActivityTemplate) =>
+    t(`execution.activities.templates.${tpl.key}.description`);
+  const activityTypeLabel = (k: string) =>
+    labelOr(
+      t,
+      `activityTypes.${k === "document_review" ? "documentReview" : k}`,
+      k,
+    );
+  const durationLabel = (minutes: number) =>
+    t("execution.activities.duration", {
+      hours: Math.floor(minutes / 60),
+      minutes: minutes % 60,
+    });
+
   const iconForType = (t: string): string => {
     switch (t) {
       case "meeting":
@@ -3361,14 +3346,10 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
             onChange={(e) => setFilterType(e.target.value)}
             className="text-sm rounded-md border border-gray-300 px-2 py-1"
           >
-            <option value="">Alle Typen</option>
+            <option value="">{t("allTypes")}</option>
             {Object.keys(byType).map((k) => (
               <option key={k} value={k}>
-                {t(
-                  `activityTypes.${k === "document_review" ? "documentReview" : k}`,
-                  { defaultValue: k },
-                )}{" "}
-                ({byType[k]})
+                {activityTypeLabel(k)} ({byType[k]})
               </option>
             ))}
           </select>
@@ -3387,22 +3368,21 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
 
       {/* Summary-Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <StatCard label="Aktivitäten" value={totalActivities} />
         <StatCard
-          label="Dauer gesamt"
-          value={
-            totalDurationMin > 0
-              ? `${Math.floor(totalDurationMin / 60)}h ${totalDurationMin % 60}min`
-              : "—"
-          }
+          label={t("execution.activities.statActivities")}
+          value={totalActivities}
         />
         <StatCard
-          label="Meetings"
+          label={t("execution.activities.statDuration")}
+          value={totalDurationMin > 0 ? durationLabel(totalDurationMin) : "—"}
+        />
+        <StatCard
+          label={t("execution.activities.statMeetings")}
           value={byType.meeting ?? 0}
           color="bg-purple-50 text-purple-900"
         />
         <StatCard
-          label="Interviews"
+          label={t("execution.activities.statInterviews")}
           value={byType.interview ?? 0}
           color="bg-indigo-50 text-indigo-900"
         />
@@ -3411,7 +3391,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
       {/* Quick-Templates (IIA 2330 / ISO 19011 § 6.4) */}
       <div className="rounded-lg border border-gray-200 bg-white p-3">
         <p className="text-xs font-semibold text-gray-600 mb-2">
-          Schnell-Templates
+          {t("execution.activities.quickTemplates")}
         </p>
         <div className="flex flex-wrap gap-1.5">
           {ACTIVITY_TEMPLATES.map((tpl) => (
@@ -3420,16 +3400,16 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
               type="button"
               onClick={() => openWithPreset(tpl)}
               className="inline-flex items-center gap-1 px-2 py-1 rounded border border-gray-200 text-xs hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700"
-              title={tpl.description}
+              title={templateDescription(tpl)}
             >
               <span>{tpl.icon}</span>
-              <span>{tpl.titleDe}</span>
+              <span>{templateTitle(tpl)}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Dialog — mit Preset-Unterstützung */}
+      {/* Dialog — with preset support */}
       <Dialog
         open={dialogOpen}
         onOpenChange={(o) => {
@@ -3441,7 +3421,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
           <DialogHeader>
             <DialogTitle>
               {presetValues
-                ? `${presetValues.icon} ${presetValues.titleDe}`
+                ? `${presetValues.icon} ${templateTitle(presetValues)}`
                 : t("addActivity")}
             </DialogTitle>
           </DialogHeader>
@@ -3481,14 +3461,16 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
               <Input
                 name="title"
                 required
-                defaultValue={presetValues?.titleDe ?? ""}
+                defaultValue={presetValues ? templateTitle(presetValues) : ""}
               />
             </div>
             <div>
               <label className="text-sm font-medium">{t("description")}</label>
               <Input
                 name="description"
-                defaultValue={presetValues?.description ?? ""}
+                defaultValue={
+                  presetValues ? templateDescription(presetValues) : ""
+                }
               />
             </div>
             <div>
@@ -3507,7 +3489,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
               <textarea
                 name="notes"
                 rows={3}
-                placeholder="Teilnehmer, Themen, Beobachtungen, offene Punkte, …"
+                placeholder={t("execution.activities.notesPlaceholder")}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               />
             </div>
@@ -3517,7 +3499,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
               >
-                Abbrechen
+                {t("execution.common.cancel")}
               </Button>
               <Button type="submit">{t("save")}</Button>
             </div>
@@ -3525,7 +3507,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
         </DialogContent>
       </Dialog>
 
-      {/* Timeline (gruppiert nach Tag) */}
+      {/* Timeline (grouped by day) */}
       {loading ? (
         <div className="flex items-center justify-center h-32">
           <Loader2 size={24} className="animate-spin text-gray-400" />
@@ -3533,7 +3515,9 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
       ) : filteredActivities.length === 0 ? (
         <div className="text-center py-8 text-gray-400">
           {filterType
-            ? `Keine Aktivitäten vom Typ "${filterType}" erfasst.`
+            ? t("execution.activities.emptyForType", {
+                type: activityTypeLabel(filterType),
+              })
             : t("emptyActivities")}
         </div>
       ) : (
@@ -3548,20 +3532,24 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
               <div key={day} className="space-y-2">
                 <div className="flex items-center gap-2 sticky top-0 bg-gray-50 -mx-1 px-2 py-1 rounded border-l-4 border-blue-500">
                   <span className="text-xs font-semibold text-gray-700">
+                    {/* `day` is a UTC calendar day (see the grouping above),
+                        so it is shown in UTC as well. */}
                     {formatDate(day, {
                       weekday: "long",
                       day: "2-digit",
                       month: "2-digit",
                       year: "numeric",
+                      timeZone: "UTC",
                     })}
                   </span>
                   <span className="text-[11px] text-gray-500">
-                    {dayActivities.length} Aktivität
-                    {dayActivities.length === 1 ? "" : "en"}
+                    {t("execution.activities.dayCount", {
+                      count: dayActivities.length,
+                    })}
                     {dayDuration > 0 && (
                       <>
                         {" · "}
-                        {Math.floor(dayDuration / 60)}h {dayDuration % 60}min
+                        {durationLabel(dayDuration)}
                       </>
                     )}
                   </span>
@@ -3578,7 +3566,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
                             {iconForType(activity.activityType)}
                           </span>
                           <Badge variant="outline" className="text-[10px]">
-                            {activity.activityType}
+                            {activityTypeLabel(activity.activityType)}
                           </Badge>
                           <span className="font-medium text-gray-900 text-sm">
                             {activity.title}
@@ -3590,7 +3578,7 @@ function ActivitiesTab({ auditId }: { auditId: string }) {
                             minute: "2-digit",
                           })}
                           {activity.duration
-                            ? ` · ${activity.duration} min`
+                            ? ` · ${t("execution.activities.minutes", { count: activity.duration })}`
                             : ""}
                           {activity.performedByName && (
                             <> · {activity.performedByName}</>
@@ -3627,15 +3615,17 @@ function FindingsTab({ auditId }: { auditId: string }) {
   const a11yId = useId();
 
   const t = useTranslations("auditMgmt");
+  const apiErrorMessage = useApiErrorMessage();
+  const tFindings = useTranslations("findings");
   const { formatDate } = useDateFormat();
   const [addOpen, setAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // [OP-245 · Gestalt A] Beide Abrufe über `@tanstack/react-query` statt
-  // Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus Welle 7b,
-  // `dashboard/page.tsx`). Die Welle-7a-Bemerkung zu den Abhaengigkeiten
-  // ist damit gegenstandslos: es gibt keinen Effekt mehr, dessen Liste
-  // von Hand gefuehrt werden muesste — der Schluessel traegt `auditId`.
+  // [OP-245 · Shape A] Both fetches via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `dashboard/page.tsx`). The Wave 7a remark about the dependencies
+  // is thus moot: there is no longer an effect whose list
+  // would have to be maintained by hand — the key carries `auditId`.
   const {
     data: findings = NO_FINDINGS,
     isPending: loading,
@@ -3670,7 +3660,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
         );
         return rows.map((x) => ({ id: x.id, title: x.title }));
       } catch (err) {
-        console.error("audit/executions: Risikoliste nicht geladen", err);
+        console.error("audit/executions: risk list not loaded", err);
         return [];
       }
     },
@@ -3706,7 +3696,12 @@ function FindingsTab({ auditId }: { auditId: string }) {
   };
 
   const severityBadge = (severity: string) => {
+    // [OP-509] the ISO 19011 grades, which the form now offers, and their
+    // legacy synonyms
     const map: Record<string, string> = {
+      major_nonconformity: "bg-red-100 text-red-900",
+      minor_nonconformity: "bg-orange-100 text-orange-900",
+      opportunity_for_improvement: "bg-yellow-100 text-yellow-900",
       significant_nonconformity: "bg-red-100 text-red-900",
       insignificant_nonconformity: "bg-orange-100 text-orange-900",
       improvement_requirement: "bg-yellow-100 text-yellow-900",
@@ -3715,25 +3710,14 @@ function FindingsTab({ auditId }: { auditId: string }) {
     };
     return (
       <Badge className={map[severity] ?? "bg-gray-100 text-gray-700"}>
-        {t(
-          `severity.${severity.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`,
-        )}
+        {enumLabel(tFindings, "severity", severity)}
       </Badge>
     );
   };
 
   const [bulkCreating, setBulkCreating] = useState(false);
   const handleBulkCreate = async () => {
-    if (
-      !confirm(
-        "Für jede NC-Bewertung ohne Finding automatisch ein Finding anlegen?\n\n" +
-          "• Severity wird aus der Bewertung abgeleitet\n" +
-          "• Title aus Kriterium + Frage\n" +
-          "• Beschreibung aus Notes + Korrekturmaßnahmen-Vorschlag\n" +
-          "• Duplikate (gleicher Titel) werden übersprungen",
-      )
-    )
-      return;
+    if (!confirm(t("execution.findingsTab.confirmBulk"))) return;
     setBulkCreating(true);
     try {
       const res = await fetch(
@@ -3743,12 +3727,20 @@ function FindingsTab({ auditId }: { auditId: string }) {
       if (res.ok) {
         const j = await res.json();
         alert(
-          `Bulk-Erstellung abgeschlossen:\n${j.data.created} neu, ${j.data.skipped} übersprungen (Duplikat), ${j.data.total} total.`,
+          t("execution.findingsTab.bulkDone", {
+            created: j.data.created,
+            skipped: j.data.skipped,
+            total: j.data.total,
+          }),
         );
         await fetchFindings();
       } else {
-        const j = await res.json().catch(() => ({}));
-        alert(`Fehler: ${j.error ?? res.statusText}`);
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("execution.errors.generic"),
+          ),
+        );
       }
     } finally {
       setBulkCreating(false);
@@ -3767,25 +3759,25 @@ function FindingsTab({ auditId }: { auditId: string }) {
             size="sm"
             onClick={handleBulkCreate}
             disabled={bulkCreating}
-            title="Für jede NC-Bewertung ohne Finding automatisch eins anlegen (ISO 19011 § 6.4.8)"
+            title={t("execution.findingsTab.bulkTitle")}
           >
             {bulkCreating ? (
               <Loader2 size={14} className="mr-1 animate-spin" />
             ) : (
               <Sparkles size={14} className="mr-1" />
             )}
-            Alle NC → Findings
+            {t("execution.findingsTab.bulkButton")}
           </Button>
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
                 <Plus size={14} className="mr-1" />
-                Feststellung hinzufügen
+                {t("execution.findingsTab.add")}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Feststellung hinzufügen</DialogTitle>
+                <DialogTitle>{t("execution.findingsTab.add")}</DialogTitle>
               </DialogHeader>
               <form
                 onSubmit={(e) => {
@@ -3796,22 +3788,22 @@ function FindingsTab({ auditId }: { auditId: string }) {
               >
                 <div>
                   <label
-                    htmlFor={`${a11yId}-titel`}
+                    htmlFor={`${a11yId}-title`}
                     className="text-sm font-medium"
                   >
-                    Titel
+                    {t("findingTitle")}
                   </label>
-                  <Input id={`${a11yId}-titel`} name="title" required />
+                  <Input id={`${a11yId}-title`} name="title" required />
                 </div>
                 <div>
                   <label
-                    htmlFor={`${a11yId}-beschreibung`}
+                    htmlFor={`${a11yId}-description`}
                     className="text-sm font-medium"
                   >
-                    Beschreibung
+                    {t("description")}
                   </label>
                   <textarea
-                    id={`${a11yId}-beschreibung`}
+                    id={`${a11yId}-description`}
                     name="description"
                     rows={3}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
@@ -3819,48 +3811,54 @@ function FindingsTab({ auditId }: { auditId: string }) {
                 </div>
                 <div>
                   <label
-                    htmlFor={`${a11yId}-schweregrad`}
+                    htmlFor={`${a11yId}-severity`}
                     className="text-sm font-medium"
                   >
-                    Schweregrad
+                    {t("findingSeverity")}
                   </label>
                   <select
-                    id={`${a11yId}-schweregrad`}
+                    id={`${a11yId}-severity`}
                     name="severity"
                     required
                     defaultValue="observation"
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
-                    <option value="significant_nonconformity">
-                      Wesentliche Abweichung
+                    {/* [OP-509] ISO 19011 grades; the legacy ones stay valid
+                        in the data but are no longer offered */}
+                    <option value="major_nonconformity">
+                      {t("severity.major_nonconformity")}
                     </option>
-                    <option value="insignificant_nonconformity">
-                      Geringfügige Abweichung
+                    <option value="minor_nonconformity">
+                      {t("severity.minor_nonconformity")}
                     </option>
-                    <option value="improvement_requirement">
-                      Verbesserungsanforderung
+                    <option value="opportunity_for_improvement">
+                      {t("severity.opportunity_for_improvement")}
                     </option>
-                    <option value="recommendation">Empfehlung</option>
-                    <option value="observation">Beobachtung</option>
+                    <option value="recommendation">
+                      {t("severity.recommendation")}
+                    </option>
+                    <option value="observation">
+                      {t("execution.findingsTab.severityObservation")}
+                    </option>
                   </select>
                 </div>
                 <div>
                   <label
-                    htmlFor={`${a11yId}-risiko-verknupfung`}
+                    htmlFor={`${a11yId}-risk-link`}
                     className="text-sm font-medium"
                   >
-                    Risiko-Verknüpfung
+                    {t("execution.common.riskLink")}
                     <span className="ml-1 text-xs text-gray-400">
-                      (optional, ISO 31000 6.6)
+                      {t("execution.findingsTab.riskLinkHint")}
                     </span>
                   </label>
                   <select
-                    id={`${a11yId}-risiko-verknupfung`}
+                    id={`${a11yId}-risk-link`}
                     name="riskId"
                     defaultValue=""
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
-                    <option value="">— kein Risiko verknüpfen —</option>
+                    <option value="">{t("execution.common.noRiskLink")}</option>
                     {risks.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.title}
@@ -3870,13 +3868,13 @@ function FindingsTab({ auditId }: { auditId: string }) {
                 </div>
                 <div>
                   <label
-                    htmlFor={`${a11yId}-falligkeit`}
+                    htmlFor={`${a11yId}-due`}
                     className="text-sm font-medium"
                   >
-                    Fälligkeit
+                    {t("execution.findingsTab.dueDate")}
                   </label>
                   <Input
-                    id={`${a11yId}-falligkeit`}
+                    id={`${a11yId}-due`}
                     name="remediationDueDate"
                     type="date"
                   />
@@ -3885,7 +3883,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
                   {saving ? (
                     <Loader2 size={12} className="animate-spin mr-1" />
                   ) : null}
-                  Speichern
+                  {t("save")}
                 </Button>
               </form>
             </DialogContent>
@@ -3900,10 +3898,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
       ) : findings.length === 0 ? (
         <div className="text-center py-8 text-gray-400">
           <p>{t("emptyFindings")}</p>
-          <p className="text-xs mt-2">
-            Nutze „Feststellung hinzufügen&quot; für Ad-hoc-Befunde oder
-            erstelle aus einer nicht-konformen Checklisten-Position heraus.
-          </p>
+          <p className="text-xs mt-2">{t("execution.findingsTab.emptyHint")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -3916,7 +3911,13 @@ function FindingsTab({ auditId }: { auditId: string }) {
                 <span className="font-medium text-gray-900">{f.title}</span>
                 <div className="flex items-center gap-2">
                   {severityBadge(f.severity)}
-                  <Badge variant="outline">{f.status}</Badge>
+                  <Badge variant="outline">
+                    {labelOr(
+                      t,
+                      `execution.findingStatus.${f.status}`,
+                      f.status,
+                    )}
+                  </Badge>
                 </div>
               </div>
               <p className="text-xs text-gray-500 mt-1">
@@ -4013,7 +4014,7 @@ interface ReportData {
 
 function ReportTab({ audit }: { audit: AuditDetail }) {
   const t = useTranslations("auditMgmt");
-  const { formatDateTime } = useDateFormat();
+  const { formatDateTime, formatDay } = useDateFormat();
   const params = useParams<{ id: string }>();
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -4051,7 +4052,7 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-6">
         <p className="text-sm text-gray-400">
-          Bericht konnte nicht geladen werden.
+          {t("execution.report.loadFailed")}
         </p>
       </div>
     );
@@ -4072,18 +4073,20 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
     positive: "bg-emerald-100 text-emerald-900 border-emerald-200",
     conforming: "bg-green-100 text-green-900 border-green-200",
   };
-  const sevLabels: Record<string, string> = {
-    major_nonconformity: "Hauptabweichung",
-    significant_nonconformity: "Wesentliche Abweichung (Legacy)",
-    minor_nonconformity: "Nebenabweichung",
-    insignificant_nonconformity: "Geringfügige Abweichung (Legacy)",
-    opportunity_for_improvement: "Hinweis / OFI",
-    improvement_requirement: "Verbesserungsanforderung (Legacy)",
-    observation: "Feststellung / Beobachtung",
-    recommendation: "Empfehlung",
-    positive: "Positiv-Bewertung",
-    conforming: "Konform",
-  };
+  const sevLabels: Record<string, string> = Object.fromEntries(
+    [
+      "major_nonconformity",
+      "significant_nonconformity",
+      "minor_nonconformity",
+      "insignificant_nonconformity",
+      "opportunity_for_improvement",
+      "improvement_requirement",
+      "observation",
+      "recommendation",
+      "positive",
+      "conforming",
+    ].map((sev) => [sev, t(`execution.report.severity.${sev}`)]),
+  );
 
   const sumBreakdown = (key: keyof ReportData["breakdown"][number]): number =>
     report.breakdown.reduce(
@@ -4099,7 +4102,7 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
   const totalConforming = sumBreakdown("conforming");
   const totalNA = sumBreakdown("not_applicable");
   const totalUnevaluated = sumBreakdown("unevaluated");
-  // Legacy-nonconforming: im Report als "Abweichung" — zusätzlich zu major/minor.
+  // Legacy nonconforming: in the report as "deviation" — in addition to major/minor.
   const totalLegacyNonconforming = sumBreakdown("nonconforming");
 
   const totalEvaluated =
@@ -4124,7 +4127,7 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
         <h2 className="text-base font-semibold text-gray-900">{t("report")}</h2>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => window.print()}>
-            Drucken / Als PDF speichern
+            {t("execution.report.print")}
           </Button>
         </div>
       </div>
@@ -4132,11 +4135,21 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
       {/* Executive Summary */}
       <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3 print:border-0">
         <h3 className="text-sm font-semibold text-gray-900">
-          Executive Summary
+          {t("execution.report.executiveSummary")}
         </h3>
         <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-          <InfoRow label="Audit" value={report.audit.title} />
-          <InfoRow label="Status" value={report.audit.status} />
+          <InfoRow
+            label={t("execution.report.audit")}
+            value={report.audit.title}
+          />
+          <InfoRow
+            label={t("status")}
+            value={labelOr(
+              t,
+              `auditStatus.${report.audit.status}`,
+              report.audit.status,
+            )}
+          />
           <InfoRow
             label={t("conclusion")}
             value={
@@ -4145,28 +4158,41 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
                 : "-"
             }
           />
-          <InfoRow label="Audit-Typ" value={report.audit.auditType} />
           <InfoRow
-            label="Leitender Prüfer"
+            label={t("auditType")}
+            value={labelOr(
+              t,
+              `auditTypes.${report.audit.auditType === "follow_up" ? "followUp" : report.audit.auditType}`,
+              report.audit.auditType,
+            )}
+          />
+          <InfoRow
+            label={t("lead")}
             value={report.audit.leadAuditorName ?? "-"}
           />
           <InfoRow
-            label="E-Mail"
+            label={t("execution.report.email")}
             value={(report.audit as UnvalidatedJson).leadAuditorEmail ?? "-"}
           />
           <InfoRow
             label={t("actualStart")}
-            value={report.audit.actualStart ?? "-"}
+            value={
+              report.audit.actualStart
+                ? formatDay(report.audit.actualStart)
+                : "-"
+            }
           />
           <InfoRow
             label={t("actualEnd")}
-            value={report.audit.actualEnd ?? "-"}
+            value={
+              report.audit.actualEnd ? formatDay(report.audit.actualEnd) : "-"
+            }
           />
         </div>
         {report.audit.description && (
           <div className="pt-2 border-t">
             <p className="text-xs font-medium text-gray-500 mb-1">
-              Beschreibung
+              {t("description")}
             </p>
             <p className="text-sm text-gray-700">{report.audit.description}</p>
           </div>
@@ -4180,7 +4206,7 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
         report.audit.scopeProcesses?.length) && (
         <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3">
           <h3 className="text-sm font-semibold text-gray-900">
-            Geltungsbereich
+            {t("execution.report.scope")}
           </h3>
           {report.audit.scopeDescription && (
             <p className="text-sm text-gray-700">
@@ -4189,29 +4215,29 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
           )}
           {report.audit.scopeFrameworks?.length ? (
             <InfoRow
-              label="Frameworks"
+              label={t("execution.report.frameworks")}
               value={report.audit.scopeFrameworks.join(", ")}
             />
           ) : null}
           {report.audit.scopeDepartments?.length ? (
             <InfoRow
-              label="Abteilungen"
+              label={t("execution.report.departments")}
               value={report.audit.scopeDepartments.join(", ")}
             />
           ) : null}
           {report.audit.scopeProcesses?.length ? (
             <InfoRow
-              label="Prozesse"
+              label={t("execution.report.processes")}
               value={report.audit.scopeProcesses.join(", ")}
             />
           ) : null}
         </div>
       )}
 
-      {/* Checklist Conformance — 7-stufige ISO-19011-Aufschlüsselung */}
+      {/* Checklist conformance — 7-level ISO 19011 breakdown */}
       <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3">
         <h3 className="text-sm font-semibold text-gray-900">
-          Checklisten-Auswertung{" "}
+          {t("execution.report.checklistEvaluation")}{" "}
           <span className="text-xs font-normal text-gray-500">
             (ISO 19011 § 3.4)
           </span>
@@ -4219,104 +4245,108 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
           {totalMajor > 0 && (
             <StatCard
-              label="Hauptabweichung"
+              label={t("results.major_nonconformity")}
               value={totalMajor}
               color="bg-red-50 text-red-900 border border-red-200"
             />
           )}
           {totalMinor > 0 && (
             <StatCard
-              label="Nebenabweichung"
+              label={t("results.minor_nonconformity")}
               value={totalMinor}
               color="bg-orange-50 text-orange-900 border border-orange-200"
             />
           )}
           {totalOfi > 0 && (
             <StatCard
-              label="Hinweis (OFI)"
+              label={t("results.opportunity_for_improvement")}
               value={totalOfi}
               color="bg-yellow-50 text-yellow-900 border border-yellow-200"
             />
           )}
           {totalObservation > 0 && (
             <StatCard
-              label="Feststellung"
+              label={t("results.observation")}
               value={totalObservation}
               color="bg-blue-50 text-blue-900 border border-blue-200"
             />
           )}
           {totalPositive > 0 && (
             <StatCard
-              label="Positiv"
+              label={t("execution.report.statPositive")}
               value={totalPositive}
               color="bg-emerald-50 text-emerald-900 border border-emerald-200"
             />
           )}
           <StatCard
-            label="Konform"
+            label={t("results.conforming")}
             value={totalConforming}
             color="bg-green-50 text-green-900"
           />
           {totalLegacyNonconforming > 0 && (
             <StatCard
-              label="Abweichung (Legacy)"
+              label={t("results.nonconforming")}
               value={totalLegacyNonconforming}
               color="bg-red-50/60 text-red-800 border border-dashed border-red-200"
             />
           )}
           <StatCard
-            label="Nicht anwendbar"
+            label={t("results.not_applicable")}
             value={totalNA}
             color="bg-gray-50 text-gray-800"
           />
           {totalUnevaluated > 0 && (
             <StatCard
-              label="Unbewertet"
+              label={t("execution.report.statUnevaluated")}
               value={totalUnevaluated}
               color="bg-yellow-50 text-yellow-900"
             />
           )}
         </div>
         <div className="pt-2 text-xs text-gray-500">
-          Konformitätsgrad (positiv + konform / bewertet):{" "}
+          {t("execution.report.conformanceRate")}{" "}
           <span className="font-semibold text-gray-900">
             {conformanceRate}%
           </span>{" "}
-          · Bewertet: {totalEvaluated} / {totalItems}
+          ·{" "}
+          {t("execution.report.evaluatedCount", {
+            evaluated: totalEvaluated,
+            total: totalItems,
+          })}
         </div>
         {report.checklists.length > 0 && (
           <div className="text-xs text-gray-500 pt-1">
-            Checklisten:{" "}
+            {t("execution.report.checklistsLabel")}{" "}
             {report.checklists
               .map((cl) => `${cl.name} (${cl.completedItems}/${cl.totalItems})`)
               .join(" · ")}
           </div>
         )}
 
-        {/* Remediation-Timeline — aus API seit 0293 */}
+        {/* Remediation timeline — from the API since 0293 */}
         {report.remediationTimeline && (
           <div className="mt-4 pt-4 border-t border-gray-100">
             <h4 className="text-xs font-semibold text-gray-700 mb-2">
-              Korrektur-Timeline (Fristen aus NC-Bewertungen)
+              {t("execution.report.remediationTimeline")}
             </h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               <StatCard
-                label="Überfällig"
+                label={t("overdue")}
                 value={report.remediationTimeline.overdue}
                 color="bg-red-100 text-red-900 border border-red-200"
               />
               <StatCard
-                label="Fällig ≤ 30 Tage"
+                label={t("execution.report.dueWithin30")}
                 value={report.remediationTimeline.dueSoon}
                 color="bg-orange-50 text-orange-900 border border-orange-200"
               />
               <StatCard
-                label="In Plan"
+                label={t("execution.report.onTrack")}
                 value={report.remediationTimeline.onTrack}
                 color="bg-green-50 text-green-900"
               />
               <StatCard
-                label="Keine Frist"
+                label={t("execution.report.noDeadline")}
                 value={report.remediationTimeline.noDeadline}
                 color="bg-gray-50 text-gray-700"
               />
@@ -4329,7 +4359,9 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
       <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-gray-900">
-            Feststellungen ({report.findings.length})
+            {t("execution.report.findingsHeading", {
+              count: report.findings.length,
+            })}
           </h3>
         </div>
         {Object.keys(report.findingsBySeverity).length > 0 && (
@@ -4345,7 +4377,9 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
           </div>
         )}
         {report.findings.length === 0 ? (
-          <p className="text-sm text-gray-400">Keine Feststellungen.</p>
+          <p className="text-sm text-gray-400">
+            {t("execution.report.noFindings")}
+          </p>
         ) : (
           <ul className="divide-y divide-gray-100">
             {report.findings.map((f) => (
@@ -4372,7 +4406,9 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
         <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-gray-900">
-              Betroffene Risiken ({report.affectedRisks.length})
+              {t("execution.report.affectedRisks", {
+                count: report.affectedRisks.length,
+              })}
             </h3>
             <span className="text-xs text-gray-500">
               ISO 27001 9.2 · ISO 31000 6.6
@@ -4388,46 +4424,64 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     {r.needsReassessment && (
                       <span className="inline-block text-[10px] px-2 py-0.5 rounded-full border bg-red-100 text-red-900 border-red-200 font-medium">
-                        Neubewertung erforderlich
+                        {t("execution.report.needsReassessment")}
                       </span>
                     )}
                     {r.hasTreatmentFromAudit && (
                       <span className="inline-block text-[10px] px-2 py-0.5 rounded-full border bg-green-100 text-green-900 border-green-200">
-                        Treatment aus Audit übernommen
+                        {t("execution.report.treatmentFromAudit")}
                       </span>
                     )}
                     {r.maxSeverity && (
                       <span
                         className={`inline-block text-[10px] px-2 py-0.5 rounded-full border ${sevColors[r.maxSeverity] ?? "bg-gray-100 border-gray-200"}`}
                       >
-                        max. {sevLabels[r.maxSeverity] ?? r.maxSeverity}
+                        {t("execution.report.maxSeverity", {
+                          label: sevLabels[r.maxSeverity] ?? r.maxSeverity,
+                        })}
                       </span>
                     )}
                     <span className="text-xs text-gray-400">
-                      · Status: {r.status ?? "-"}
+                      ·{" "}
+                      {t("execution.common.statusValue", {
+                        status: r.status
+                          ? labelOr(
+                              t,
+                              `execution.riskStatus.${r.status}`,
+                              r.status,
+                            )
+                          : "-",
+                      })}
                     </span>
                     {r.category && (
                       <span className="text-xs text-gray-400">
-                        · {r.category}
+                        ·{" "}
+                        {labelOr(
+                          t,
+                          `execution.riskCategory.${r.category}`,
+                          r.category,
+                        )}
                       </span>
                     )}
                   </div>
                   <p className="text-sm font-medium text-gray-900 mt-1">
-                    {r.title ?? "(ohne Titel)"}
+                    {r.title ?? t("execution.common.untitled")}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    {r.linkedFindingCount} Feststellung
-                    {r.linkedFindingCount === 1 ? "" : "en"} aus diesem Audit
-                    {r.openFindingCount > 0 && ` · ${r.openFindingCount} offen`}
+                    {t("execution.report.linkedFindings", {
+                      count: r.linkedFindingCount,
+                    })}
+                    {r.openFindingCount > 0 &&
+                      ` · ${t("execution.report.openCount", { count: r.openFindingCount })}`}
                     {r.riskScoreResidual != null &&
-                      ` · Residualrisiko: ${r.riskScoreResidual}`}
+                      ` · ${t("execution.report.residualRisk", { score: r.riskScoreResidual })}`}
                   </p>
                 </div>
                 <Link
                   href={`/risks/${r.riskId}`}
                   className="text-xs text-blue-600 hover:text-blue-800 whitespace-nowrap print:hidden"
                 >
-                  Risiko ansehen →
+                  {t("execution.report.viewRisk")}
                 </Link>
               </li>
             ))}
@@ -4440,10 +4494,12 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
         <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-gray-900">
-              Betroffene Kontrollen ({report.affectedControls.length})
+              {t("execution.report.affectedControls", {
+                count: report.affectedControls.length,
+              })}
             </h3>
             <span className="text-xs text-gray-500">
-              ISO 27001 Annex A Wirksamkeitsnachweis
+              {t("execution.report.controlsEffectiveness")}
             </span>
           </div>
           <ul className="divide-y divide-gray-100">
@@ -4458,28 +4514,35 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
                       <span
                         className={`inline-block text-[10px] px-2 py-0.5 rounded-full border ${sevColors[c.maxSeverity] ?? "bg-gray-100 border-gray-200"}`}
                       >
-                        max. {sevLabels[c.maxSeverity] ?? c.maxSeverity}
+                        {t("execution.report.maxSeverity", {
+                          label: sevLabels[c.maxSeverity] ?? c.maxSeverity,
+                        })}
                       </span>
                     )}
                     {c.controlType && (
                       <span className="text-xs text-gray-400">
-                        {c.controlType}
+                        {labelOr(
+                          t,
+                          `execution.controlType.${c.controlType}`,
+                          c.controlType,
+                        )}
                       </span>
                     )}
                   </div>
                   <p className="text-sm font-medium text-gray-900 mt-1">
-                    {c.title ?? "(ohne Titel)"}
+                    {c.title ?? t("execution.common.untitled")}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    {c.openFindingCount} offene Feststellung
-                    {c.openFindingCount === 1 ? "" : "en"}
+                    {t("execution.report.openFindings", {
+                      count: c.openFindingCount,
+                    })}
                   </p>
                 </div>
                 <Link
                   href={`/controls/${c.controlId}`}
                   className="text-xs text-blue-600 hover:text-blue-800 whitespace-nowrap print:hidden"
                 >
-                  Kontrolle ansehen →
+                  {t("execution.report.viewControl")}
                 </Link>
               </li>
             ))}
@@ -4491,7 +4554,7 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
       {report.nonconformingItems.length > 0 && (
         <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-3">
           <h3 className="text-sm font-semibold text-gray-900">
-            Nicht konforme Checklisten-Positionen
+            {t("execution.report.nonconformingItems")}
           </h3>
           <ul className="divide-y divide-gray-100">
             {report.nonconformingItems.map((it) => (
@@ -4499,7 +4562,7 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
                 <p className="text-sm text-gray-800">{it.question}</p>
                 {it.notes && (
                   <p className="text-xs text-gray-500 mt-1">
-                    Notiz: {it.notes}
+                    {t("execution.report.note", { notes: it.notes })}
                   </p>
                 )}
               </li>
@@ -4509,7 +4572,9 @@ function ReportTab({ audit }: { audit: AuditDetail }) {
       )}
 
       <p className="text-xs text-gray-400 text-right">
-        Bericht generiert: {formatDateTime(report.generatedAt)}
+        {t("execution.report.generatedAt", {
+          date: formatDateTime(report.generatedAt),
+        })}
       </p>
 
       {audit.reportDocumentId && (
@@ -4543,35 +4608,40 @@ function StatCard({
 
 // ─── Finding Row (with inline Treatment Plan editor) ─────────
 
-// ISO-konforme Status-Transitions laut VALID_FINDING_TRANSITIONS aus
-// @grc/shared. Lokal spiegeln wir nur die "vorwärts" + "rückwärts" für die
-// UI-Buttons — der Server validiert die volle Transition-Matrix.
+// ISO-compliant status transitions per VALID_FINDING_TRANSITIONS from
+// @grc/shared. Locally we only mirror the "forward" + "backward" ones for the
+// UI buttons — the server validates the full transition matrix.
+// Button labels live in `auditMgmt.execution.findingRow.actions.<labelKey>`.
 const FINDING_NEXT_STATUS: Record<
   string,
   Array<{
     status: string;
-    label: string;
+    labelKey: string;
     variant: "primary" | "secondary" | "danger";
   }>
 > = {
   identified: [
-    { status: "in_remediation", label: "In Behebung", variant: "primary" },
-    { status: "accepted", label: "Akzeptieren", variant: "secondary" },
-    { status: "closed", label: "Schließen", variant: "secondary" },
-  ],
-  in_remediation: [
-    { status: "remediated", label: "Behoben", variant: "primary" },
-  ],
-  remediated: [
-    { status: "verified", label: "Verifiziert", variant: "primary" },
     {
       status: "in_remediation",
-      label: "Zurück zu Behebung",
+      labelKey: "startRemediation",
+      variant: "primary",
+    },
+    { status: "accepted", labelKey: "accept", variant: "secondary" },
+    { status: "closed", labelKey: "close", variant: "secondary" },
+  ],
+  in_remediation: [
+    { status: "remediated", labelKey: "markRemediated", variant: "primary" },
+  ],
+  remediated: [
+    { status: "verified", labelKey: "markVerified", variant: "primary" },
+    {
+      status: "in_remediation",
+      labelKey: "backToRemediation",
       variant: "secondary",
     },
   ],
-  verified: [{ status: "closed", label: "Schließen", variant: "primary" }],
-  accepted: [{ status: "closed", label: "Schließen", variant: "primary" }],
+  verified: [{ status: "closed", labelKey: "close", variant: "primary" }],
+  accepted: [{ status: "closed", labelKey: "close", variant: "primary" }],
   closed: [],
 };
 
@@ -4589,6 +4659,9 @@ function FindingRow({
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control.
   const a11yId = useId();
+  const t = useTranslations("auditMgmt");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -4609,8 +4682,12 @@ function FindingRow({
       if (res.ok) {
         onUpdated();
       } else {
-        const j = await res.json().catch(() => ({}));
-        alert(`Statuswechsel fehlgeschlagen: ${j.error ?? res.statusText}`);
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("execution.errors.statusChangeShort"),
+          ),
+        );
       }
     } finally {
       setTransitioning(false);
@@ -4650,8 +4727,8 @@ function FindingRow({
     }
   };
 
-  // Überfälligkeits-Marker: Finding hat eine Frist, die in der Vergangenheit
-  // liegt UND Status ist noch offen. Rot-Pill im Header.
+  // Overdue marker: the finding has a deadline that lies in the past
+  // AND the status is still open. Red pill in the header.
   const today = new Date().toISOString().slice(0, 10);
   const isOverdue =
     finding.remediationDueDate != null &&
@@ -4683,22 +4760,33 @@ function FindingRow({
               <span className="text-xs text-gray-400">{finding.elementId}</span>
             )}
             <span className="text-xs text-gray-400">
-              · Status: {finding.status}
+              ·{" "}
+              {t("execution.common.statusValue", {
+                status: labelOr(
+                  t,
+                  `execution.findingStatus.${finding.status}`,
+                  finding.status,
+                ),
+              })}
             </span>
             {isOverdue && (
               <span
                 className="inline-block text-[10px] px-2 py-0.5 rounded-full border bg-red-100 border-red-300 text-red-900 animate-pulse"
-                title={`Frist ${finding.remediationDueDate} — bereits überschritten`}
+                title={t("execution.findingRow.overdueTitle", {
+                  date: formatDay(finding.remediationDueDate),
+                })}
               >
-                ⚠ Überfällig
+                ⚠ {t("execution.findingRow.overdue")}
               </span>
             )}
             {isDueSoon && (
               <span
                 className="inline-block text-[10px] px-2 py-0.5 rounded-full border bg-amber-50 border-amber-300 text-amber-900"
-                title={`Frist ${finding.remediationDueDate} — in ≤14 Tagen`}
+                title={t("execution.findingRow.dueSoonTitle", {
+                  date: formatDay(finding.remediationDueDate),
+                })}
               >
-                ⏰ Fällig ≤14 Tage
+                ⏰ {t("execution.findingRow.dueSoon")}
               </span>
             )}
           </div>
@@ -4713,7 +4801,7 @@ function FindingRow({
         </div>
         {!editing && (
           <div className="flex flex-wrap items-center gap-1.5 print:hidden">
-            {/* Status-Transition-Buttons nach ISO 19011 Follow-up */}
+            {/* Status transition buttons per ISO 19011 follow-up */}
             {nextStatuses.map((next) => (
               <Button
                 key={next.status}
@@ -4721,9 +4809,11 @@ function FindingRow({
                 variant={next.variant === "primary" ? "default" : "outline"}
                 disabled={transitioning}
                 onClick={() => void transitionTo(next.status)}
-                title={`Status → ${next.label}`}
+                title={t("execution.findingRow.transitionTitle", {
+                  label: t(`execution.findingRow.actions.${next.labelKey}`),
+                })}
               >
-                {next.label}
+                {t(`execution.findingRow.actions.${next.labelKey}`)}
               </Button>
             ))}
             <Button
@@ -4732,8 +4822,8 @@ function FindingRow({
               onClick={() => setEditing(true)}
             >
               {finding.remediationPlan
-                ? "Maßnahme bearbeiten"
-                : "Maßnahme erfassen"}
+                ? t("execution.findingRow.editPlan")
+                : t("execution.findingRow.addPlan")}
             </Button>
           </div>
         )}
@@ -4743,29 +4833,29 @@ function FindingRow({
         <div className="rounded-md border border-blue-200 bg-blue-50/50 p-3 space-y-2 print:hidden">
           <div>
             <label
-              htmlFor={`${a11yId}-ma-nahmen-plan`}
+              htmlFor={`${a11yId}-action-plan`}
               className="text-xs font-medium text-gray-700 block mb-1"
             >
-              Maßnahmen-Plan
+              {t("execution.findingRow.plan")}
             </label>
             <textarea
-              id={`${a11yId}-ma-nahmen-plan`}
+              id={`${a11yId}-action-plan`}
               value={plan}
               onChange={(e) => setPlan(e.target.value)}
               rows={3}
               className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              placeholder="Welche Maßnahme(n) werden ergriffen, um die Feststellung zu beheben?"
+              placeholder={t("execution.findingRow.planPlaceholder")}
             />
           </div>
           <div>
             <label
-              htmlFor={`${a11yId}-falligkeitsdatum`}
+              htmlFor={`${a11yId}-due-date`}
               className="text-xs font-medium text-gray-700 block mb-1"
             >
-              Fälligkeitsdatum
+              {t("execution.findingRow.dueDate")}
             </label>
             <input
-              id={`${a11yId}-falligkeitsdatum`}
+              id={`${a11yId}-due-date`}
               type="date"
               value={due}
               onChange={(e) => setDue(e.target.value)}
@@ -4781,10 +4871,9 @@ function FindingRow({
                 className="mt-0.5 h-4 w-4 rounded text-blue-600"
               />
               <span className="text-xs text-gray-700">
-                <strong>Als Risk-Treatment übernehmen.</strong> Der Plan wird
-                automatisch in das verknüpfte Risiko als formale Maßnahme
-                eingetragen (ISO 31000 6.6). Idempotent — wiederholtes Speichern
-                aktualisiert den bestehenden Treatment-Eintrag.
+                {t.rich("execution.findingRow.syncToRisk", {
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
               </span>
             </label>
           )}
@@ -4793,7 +4882,7 @@ function FindingRow({
               {saving ? (
                 <Loader2 size={12} className="animate-spin mr-1" />
               ) : null}
-              Speichern
+              {t("save")}
             </Button>
             <Button
               size="sm"
@@ -4805,7 +4894,7 @@ function FindingRow({
                 setSyncToRiskTreatment(hasRiskLink);
               }}
             >
-              Abbrechen
+              {t("execution.common.cancel")}
             </Button>
           </div>
         </div>
@@ -4814,12 +4903,14 @@ function FindingRow({
           <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-700 space-y-0.5">
             {finding.remediationPlan && (
               <p>
-                <strong>Maßnahmen-Plan:</strong> {finding.remediationPlan}
+                <strong>{t("execution.findingRow.planLabel")}</strong>{" "}
+                {finding.remediationPlan}
               </p>
             )}
             {finding.remediationDueDate && (
               <p>
-                <strong>Fällig:</strong> {finding.remediationDueDate}
+                <strong>{t("execution.findingRow.dueLabel")}</strong>{" "}
+                {formatDay(finding.remediationDueDate)}
               </p>
             )}
           </div>

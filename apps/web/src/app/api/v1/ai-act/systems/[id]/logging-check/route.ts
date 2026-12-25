@@ -84,6 +84,8 @@ export const POST = withErrorHandler(async function POST(
       missingCategories: result.missingCategories,
       meetsMinimumRequirement: result.meetsMinimumRequirement,
       issues: result.issues,
+      // [OP-546] The same findings as codes (`aiAct.notices.<code>`).
+      issueItems: result.issueItems,
     },
   });
 });

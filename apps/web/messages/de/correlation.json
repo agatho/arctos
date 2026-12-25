@@ -1,6 +1,6 @@
 {
   "title": "Vorfallkorrelation",
-  "description": "Erkennen Sie automatisch Zusammenhaenge zwischen Sicherheitsvorfällen",
+  "description": "Erkennen Sie automatisch Zusammenhänge zwischen Sicherheitsvorfällen",
   "days": "Tage",
   "year": "Jahr",
   "runAnalysis": "Analyse starten",
@@ -14,5 +14,16 @@
   "reasoning": "Begründung",
   "sharedFactors": "Gemeinsame Faktoren",
   "correlatedIncidents": "Korrelierte Vorfälle",
-  "notFound": "Korrelation nicht gefunden"
+  "notFound": "Korrelation nicht gefunden",
+  "types": {
+    "temporal": "Zeitlich",
+    "asset": "Gemeinsames Asset",
+    "pattern": "Muster",
+    "mitre": "MITRE ATT&CK"
+  },
+  "confidence": {
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "high": "Hoch"
+  }
 }

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-P05: Evidence-Workflow — review-Übergang wird blockiert ohne ausreichende Belege.
+// E2E-P05: Evidence workflow — the review transition is blocked without sufficient evidence.
 
 test("E2E-P05: in_progress → review blocked when evidence count not met", async ({
   page,
@@ -21,7 +21,7 @@ test("E2E-P05: in_progress → review blocked when evidence count not met", asyn
   const journeyId = created?.data?.journey?.id as string | undefined;
   test.skip(!journeyId, "journey not created");
 
-  // Charter hat keine Prereqs und benötigt 1 Evidence
+  // The charter has no prereqs and requires 1 evidence item
   const stepsResp = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/programmes/journeys/${id}/steps`);
     return await r.json();
@@ -34,7 +34,7 @@ test("E2E-P05: in_progress → review blocked when evidence count not met", asyn
   const charter = steps.find((s) => s.code === "S00-CHARTER");
   test.skip(!charter, "charter step not found");
 
-  // pending → in_progress (sollte ohne Prereqs erlaubt sein)
+  // pending → in_progress (should be allowed without prereqs)
   const start = await page.evaluate(
     async ({ jId, sId }) => {
       const r = await fetch(
@@ -51,7 +51,7 @@ test("E2E-P05: in_progress → review blocked when evidence count not met", asyn
   );
   expect(start.status).toBe(200);
 
-  // in_progress → review ohne Evidence sollte 422 zurückliefern
+  // in_progress → review without evidence should return 422
   const review = await page.evaluate(
     async ({ jId, sId }) => {
       const r = await fetch(

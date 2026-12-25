@@ -15,7 +15,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 // The lease fields are cleared too, in case the row was mid-lease when an
 // operator decided to force a retry.
 
-const paramsSchema = z.object({ id: z.string().uuid() });
+const paramsSchema = z.object({ id: z.string().guid() });
 
 export const POST = withErrorHandler(async function POST(
   req: Request,

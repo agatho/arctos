@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-P01: Programme Templates Liste — vier Norm-Templates müssen verfügbar sein.
+// E2E-P01: Programme templates list — four standard templates must be available.
 
 test("E2E-P01: programme templates list returns ISO 27001 + ISO 22301 + GDPR + ISO 42001", async ({
   page,

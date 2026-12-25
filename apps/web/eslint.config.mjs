@@ -122,44 +122,43 @@ export default tseslint.config(
     },
   },
 
-  // ── Das Tor zu OP-152: kein `console.*` auf den Serverpfaden ──────────
+  // ── The gate for OP-152: no `console.*` on the server paths ──────────
   //
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
   //
-  // Bis Welle 4b kannte diese Konfiguration `no-console` ueberhaupt nicht —
-  // fuer den groessten Workspace des Repositories gab es zu dieser
-  // Defektklasse gar keine Regel, auch keine als `warn`. Die Lint-Ratsche
-  // zaehlte `apps/web` ausserdem nicht, also war der Bestand auch nicht
-  // gedeckelt.
+  // Until Wave 4b this configuration did not know `no-console` at all —
+  // for the largest workspace in the repository there was no rule for this
+  // class of defect, not even as `warn`. The lint ratchet also did not
+  // count `apps/web`, so the existing stock was not capped either.
   //
-  // [Welle 4b-5 · OP-173] Der zweite Halbsatz gilt nicht mehr: seit Welle
-  // 4b-5 fuehrt `.eslint-ratchet.json` einen eigenen Bereich `apps/web`
-  // (gemessen mit `cwd: apps/web`, also gegen GENAU DIESE Datei), und sein
-  // Bestand steht bei 0. Jeder neue Befund — Fehler wie Warnung — laesst
-  // `scripts/lint-ratchet.mjs` fallen.
+  // [Wave 4b-5 · OP-173] The second half-sentence no longer holds: since
+  // Wave 4b-5 `.eslint-ratchet.json` has its own `apps/web` section
+  // (measured with `cwd: apps/web`, i.e. against EXACTLY THIS file), and its
+  // stock stands at 0. Every new finding — error and warning alike — fails
+  // `scripts/lint-ratchet.mjs`.
   //
-  // Der Geltungsbereich ist bewusst genau der SERVERSEITIGE Code, denn nur
-  // dort trifft die Begruendung aus ADR-017 zu:
+  // The scope is deliberately exactly the SERVER-SIDE code, because only
+  // there does the reasoning from ADR-017 apply:
   //
-  //   * `src/lib/**`      — Node- und Edge-Laufzeit, schreibt in den
-  //                         Prozess-Log-Strom, der an den Log-Empfaenger
-  //                         geht. Alle zehn Aufrufe sind umgestellt.
+  //   * `src/lib/**`      — Node and Edge runtime, writes to the process
+  //                         log stream that goes to the log receiver.
+  //                         All ten calls have been converted.
   //   * `src/auth.ts`, `src/middleware.ts`, `src/app/api/auth/**`,
-  //     `src/app/api/health/**` — dieselbe Laufzeit, heute schon frei von
-  //     `console.*`. Die Regel haelt sie frei.
-  //   * `src/app/api/v1/**` — seit Welle 4b, Strang 3 IM Geltungsbereich.
-  //     Die 53 Aufrufe dieses Verzeichnisses sind auf `@/lib/logger`
-  //     umgestellt; siehe docs/UMSETZUNG-WELLE-4B-3.md §2.
+  //     `src/app/api/health/**` — the same runtime, already free of
+  //     `console.*` today. The rule keeps them free.
+  //   * `src/app/api/v1/**` — IN scope since Wave 4b, strand 3. The 53
+  //     calls in this directory have been converted to `@/lib/logger`;
+  //     see docs/UMSETZUNG-WELLE-4B-3.md §2.
   //
-  // NICHT im Geltungsbereich, jeweils mit Grund:
+  // NOT in scope, each with its reason:
   //
-  //   * `"use client"`-Komponenten (26 Aufrufe in 24 Seiten, `src/hooks`,
-  //     `src/components`) — sie laufen im BROWSER des Nutzers. Dort gibt es
-  //     weder `process.stdout` noch einen Log-Empfaenger, an dem etwas
-  //     vorbeigehen koennte; der Kopfkommentar des Loggers sagt seit WP10
-  //     ausdruecklich, dass Browsercode bei `console.*` bleibt. Sie unter
-  //     diese Regel zu nehmen hiesse, eine ANDERE Frage (Konsolenrauschen
-  //     im Browser) unter der Nummer von OP-152 zu beantworten.
+  //   * `"use client"` components (26 calls in 24 pages, `src/hooks`,
+  //     `src/components`) — they run in the user's BROWSER. There is
+  //     neither `process.stdout` nor a log receiver there that anything
+  //     could bypass; since WP10 the logger's header comment has said
+  //     explicitly that browser code stays with `console.*`. Bringing them
+  //     under this rule would mean answering a DIFFERENT question (console
+  //     noise in the browser) under the number of OP-152.
   {
     files: [
       "src/lib/**/*.{ts,tsx}",
@@ -167,69 +166,68 @@ export default tseslint.config(
       "src/middleware.ts",
       "src/app/api/auth/**/*.{ts,tsx}",
       "src/app/api/health/**/*.{ts,tsx}",
-      // [Welle 4b · Strang 3] 1.375 Routendateien, 53 Aufrufe umgestellt.
+      // [Wave 4b · strand 3] 1.375 route files, 53 calls converted.
       "src/app/api/v1/**/*.{ts,tsx}",
     ],
-    // Ohne Optionen: Diese Konfiguration kannte `no-console` bis Welle 4b
-    // gar nicht, es gibt also keine `allow`-Liste aus einem frueheren Block,
-    // die geerbt werden koennte. (`{ allow: [] }` waere ohnehin kein
-    // Ausweg — das ESLint-Schema verlangt fuer `allow` mindestens einen
-    // Eintrag.) Kommt spaeter ein nachsichtiger Block hinzu, gehoert er wie
-    // in der Wurzelkonfiguration in ein eigenes Objekt mit `ignores`, nicht
-    // vor diesen hier.
+    // No options: until Wave 4b this configuration did not know `no-console`
+    // at all, so there is no `allow` list from an earlier block that could be
+    // inherited. (`{ allow: [] }` would not be a way out anyway — the ESLint
+    // schema requires at least one entry for `allow`.) If a more lenient
+    // block is added later, it belongs, as in the root configuration, in an
+    // object of its own with `ignores`, not before this one.
     rules: { "no-console": "error" },
   },
 
   // ── Deliberate exceptions ─────────────────────────────────────────────
   //
-  // [ARCTOS-FULL-2026-08-31 / Welle 7a · OP-080]
+  // [ARCTOS-FULL-2026-08-31 / Wave 7a · OP-080]
   //
-  // Hier standen bis Welle 7a ACHT abgeschaltete Regeln mit EINER gemeinsamen
-  // Begründung: eine Umstellung sei „eine Verhaltensänderung in 18/19 Seiten,
-  // die dieses Paket ohne die E2E-Suite nicht verifizieren kann".
+  // Until Wave 7a this place held EIGHT disabled rules with ONE shared
+  // justification: converting them would be "a behaviour change in 18/19
+  // pages that this package cannot verify without the E2E suite".
   //
-  // Beide Hälften dieser Begründung sind gemessen und beide waren falsch:
+  // Both halves of this justification have been measured and both were
+  // wrong:
   //
-  //   * Die E2E-Suite läuft (OP-204, Welle 6c). Sie war nie durch den
-  //     Produktionsbau blockiert; `playwright.config.ts` startet ausserhalb
-  //     von CI `npm run dev`.
-  //   * Die ZAHLEN stimmten nicht, und die BESCHREIBUNG der Fundstellen
-  //     stimmte nicht. Gemessen am 2026-09-08 gegen genau diese
-  //     Konfiguration (`npx eslint . -f json --rule '{…:"error"}'`,
-  //     2.290 Dateien):
+  //   * The E2E suite runs (OP-204, Wave 6c). It was never blocked by the
+  //     production build; outside CI `playwright.config.ts` starts
+  //     `npm run dev`.
+  //   * The NUMBERS were wrong, and the DESCRIPTION of the occurrences was
+  //     wrong. Measured on 2026-09-08 against exactly this configuration
+  //     (`npx eslint . -f json --rule '{…:"error"}'`, 2.290 files):
   //
-  //       Regel                            notiert   gemessen   heute
+  //       Rule                             recorded  measured   today
   //       ──────────────────────────────── ───────── ────────── ──────
-  //       react-hooks/exhaustive-deps      23        37         0  AN
-  //       react-hooks/set-state-in-effect  19        20         0  AN
-  //       react-hooks/purity                8         8         0  AN
-  //       react-hooks/static-components     3         3         0  AN
-  //       react-hooks/immutability          2         3         0  AN
-  //       react-hooks/incompatible-library  2         2         2  aus
-  //       react-hooks/preserve-manual-mem.  1         1         0  AN
-  //       react-hooks/refs                  1         2         0  AN
+  //       react-hooks/exhaustive-deps      23        37         0  ON
+  //       react-hooks/set-state-in-effect  19        20         0  ON
+  //       react-hooks/purity                8         8         0  ON
+  //       react-hooks/static-components     3         3         0  ON
+  //       react-hooks/immutability          2         3         0  ON
+  //       react-hooks/incompatible-library  2         2         2  off
+  //       react-hooks/preserve-manual-mem.  1         1         0  ON
+  //       react-hooks/refs                  1         2         0  ON
   //       ──────────────────────────────── ───────── ────────── ──────
-  //       Summe                            59        76         2
+  //       Total                            59        76         2
   //
-  //     Vier der acht Zahlen waren zu niedrig; `exhaustive-deps` um 14.
+  //     Four of the eight numbers were too low; `exhaustive-deps` by 14.
   //
-  // [Welle 7b · OP-080] Die Spalte „heute" ist fortgeschrieben: sieben von
-  // acht Regeln sind AN. `set-state-in-effect` ist von 20 auf 0 gefallen —
-  // nachgemessen mit derselben Zeile, 2.293 Dateien. Uebrig bleibt EINE Regel,
-  // `incompatible-library`, und ihre Begruendung lautet nicht „noch nicht
-  // getan", sondern „von hier aus nicht behebbar".
+  // [Wave 7b · OP-080] The "today" column has been brought up to date: seven
+  // of eight rules are ON. `set-state-in-effect` has fallen from 20 to 0 —
+  // re-measured with the same command line, 2.293 files. What remains is ONE
+  // rule, `incompatible-library`, and its justification is not "not done
+  // yet" but "not fixable from here".
   //
-  // Sieben Regeln sind damit AN (sechs seit Welle 7a, `set-state-in-effect`
-  // seit Welle 7b), und keine davon war eine Stilfrage — die
-  // Befunde und ihre Nachweise stehen in `docs/UMSETZUNG-WELLE-7A.md`. Die
-  // Trennung „eine Regel je Eintrag" bleibt aus demselben Grund erhalten wie
-  // vorher: damit eine andere Art von Meldung nicht mitgeschwiegen wird.
+  // Seven rules are thus ON (six since Wave 7a, `set-state-in-effect` since
+  // Wave 7b), and none of them was a matter of style — the findings and
+  // their evidence are in `docs/UMSETZUNG-WELLE-7A.md`. The "one rule per
+  // entry" separation is kept for the same reason as before: so that a
+  // different kind of report is not silenced along with it.
   {
     rules: {
-      // ── Was jetzt AN ist ────────────────────────────────────────────
+      // ── What is ON now ──────────────────────────────────────────────
       //
-      // Diese sieben stehen NICHT hier — sie stehen nirgends mehr in dieser
-      // Datei, gelten also wie jede andere Regel des Regelwerks:
+      // These seven are NOT listed here — they no longer appear anywhere in
+      // this file, so they apply like any other rule of the rule set:
       //
       //   react-hooks/exhaustive-deps          37 → 0
       //   react-hooks/purity                    8 → 0
@@ -237,84 +235,83 @@ export default tseslint.config(
       //   react-hooks/immutability              3 → 0
       //   react-hooks/refs                      2 → 0
       //   react-hooks/preserve-manual-memoization 1 → 0
-      //   react-hooks/set-state-in-effect      20 → 0   [Welle 7b]
+      //   react-hooks/set-state-in-effect      20 → 0   [Wave 7b]
       //
-      // ── Was aus bleibt, mit gemessener Zahl und Grund ───────────────
+      // ── What stays off, with measured number and reason ─────────────
 
-      // [Welle 7b · OP-080] `react-hooks/set-state-in-effect` steht seit dieser
-      // Welle NICHT mehr hier — sie gilt wie jede andere Regel des Regelwerks.
+      // [Wave 7b · OP-080] Since this wave `react-hooks/set-state-in-effect`
+      // is NO longer listed here — it applies like any other rule of the
+      // rule set.
       //
-      // Gemessen 2026-09-08 gegen genau diese Konfiguration: 20 Fundstellen
-      // vorher, 0 nachher, 2.293 Dateien. Kein `eslint-disable` an keiner
-      // Fundstelle.
+      // Measured 2026-09-08 against exactly this configuration: 20
+      // occurrences before, 0 after, 2.293 files. No `eslint-disable` at any
+      // occurrence.
       //
-      // Die alte Begruendung sagte: „every one of them is the same shape: a
-      // `useEffect` that fetches on mount", und die Aufloesung sei
-      // `@tanstack/react-query`. Welle 7a hat nachgezaehlt, dass das fuer NEUN
-      // von zwanzig gilt. Welle 7b hat jede Fundstelle einzeln nachgesehen und
-      // kommt auf eine noch andere Aufteilung — die Gestalt „Browserspeicher"
-      // war zu gross gefasst:
+      // The old justification said: "every one of them is the same shape: a
+      // `useEffect` that fetches on mount", and that the resolution was
+      // `@tanstack/react-query`. Wave 7a re-counted and found that this holds
+      // for NINE out of twenty. Wave 7b looked at every occurrence
+      // individually and arrives at yet another split — the "browser
+      // storage" shape had been drawn too broadly:
       //
-      //   A  Abruf beim Einhaengen             9  → @tanstack/react-query
-      //   B  Formular beim Oeffnen zuruecksetzen 4 → Einhaengen statt Effekt
-      //   C  Browserspeicher beim Einhaengen    2  → useSyncExternalStore
-      //   C' gespiegelter Serverzustand         2  → beim Rendern ableiten
-      //   D  Anhydrier-Wachtposten              1  → useSyncExternalStore
-      //   D' Uebergang einer Eigenschaft        1  → Anpassung beim Rendern
-      //   E  abgeleiteter Anzeigezustand        1  → beim Rendern ableiten
+      //   A  fetch on mount                     9  → @tanstack/react-query
+      //   B  reset form on open                 4  → mount instead of effect
+      //   C  browser storage on mount           2  → useSyncExternalStore
+      //   C' mirrored server state              2  → derive during render
+      //   D  hydration sentinel                 1  → useSyncExternalStore
+      //   D' transition of a prop               1  → adjust during render
+      //   E  derived display state              1  → derive during render
       //
-      // Welle 7a hatte C mit 5 und D mit 2 gefuehrt; zwei der fuenf
-      // C-Fundstellen (`use-nav-preferences`) lesen keinen Browserspeicher,
-      // sondern spiegeln ein react-query-Ergebnis, und eine der beiden
-      // C-Fundstellen in `use-tab-navigation` war ein abgeleiteter
-      // Anzeigezustand. Einzelheiten und die Belege in
-      // `docs/UMSETZUNG-WELLE-7B.md`.
+      // Wave 7a had listed C with 5 and D with 2; two of the five C
+      // occurrences (`use-nav-preferences`) do not read browser storage but
+      // mirror a react-query result, and one of the two C occurrences in
+      // `use-tab-navigation` was derived display state. Details and evidence
+      // in `docs/UMSETZUNG-WELLE-7B.md`.
 
-      // 2 Fundstellen, gemessen 2026-09-08 — und beide sind DIESELBE
-      // Tatsache über eine fremde Bibliothek, nicht über diesen Code:
+      // 2 occurrences, measured 2026-09-08 — and both are the SAME fact
+      // about a third-party library, not about this code:
       //
       //   audit-log/page.tsx:1321   useReactTable(...)
       //   components/ui/data-table.tsx:68   useReactTable(...)
       //
-      // Der volle Meldungstext: „TanStack Table's `useReactTable()` API
-      // returns functions that cannot be memoized safely" — und die Meldung
-      // ist ausdrücklich eine MITTEILUNG („Compilation Skipped"), kein
-      // Defekt an der Fundstelle: der Compiler verzichtet dort auf die
-      // Optimierung. Es gibt keine Behebung ausser dem Verzicht auf
-      // `@tanstack/react-table`, und das ist keine Frage, die eine
-      // Lint-Regel entscheidet. Anders als bei den sechs eingeschalteten
-      // Regeln steht hier also nicht „noch nicht getan", sondern „von hier
-      // aus nicht behebbar".
-      // [Welle 8e · OP-080] Bis hierher stand die Regel global auf `off`.
-      // Das ist eine Aussage ueber ZWEI Dateien, aber sie galt fuer 2.298 —
-      // eine dritte `useReactTable`-Stelle waere stillschweigend
-      // dazugekommen, und die Begruendung „von hier aus nicht behebbar"
-      // haette sie mitgedeckt, ohne dass jemand sie je gelesen haette. Genau
-      // diese Form — eine wahre Begruendung, die mehr abdeckt als das, was
-      // sie begruendet — ist in diesem Audit mehrfach die Ursache gewesen.
+      // The full message text: "TanStack Table's `useReactTable()` API
+      // returns functions that cannot be memoized safely" — and the message
+      // is explicitly a NOTICE ("Compilation Skipped"), not a defect at the
+      // occurrence: the compiler forgoes the optimisation there. There is no
+      // fix other than dropping `@tanstack/react-table`, and that is not a
+      // question a lint rule decides. Unlike the six rules that were
+      // switched on, the status here is therefore not "not done yet" but
+      // "not fixable from here".
+      // [Wave 8e · OP-080] Up to this point the rule was globally `off`.
+      // That is a statement about TWO files, but it applied to 2.298 — a
+      // third `useReactTable` site would have slipped in silently, and the
+      // justification "not fixable from here" would have covered it without
+      // anyone ever having read it. Exactly this pattern — a true
+      // justification that covers more than what it justifies — has been
+      // the cause several times in this audit.
       //
-      // Sie steht deshalb jetzt AUF ERROR, und `off` gilt nur noch fuer die
-      // zwei benannten Dateien (Block unten). Kommt eine dritte hinzu, faellt
-      // der Lint-Lauf und die Entscheidung wird bewusst getroffen statt
-      // geerbt. Entscheidung und Alternativen:
+      // It is therefore now SET TO ERROR, and `off` applies only to the two
+      // named files (block below). If a third is added, the lint run fails
+      // and the decision is made deliberately instead of being inherited.
+      // Decision and alternatives:
       // docs/ADR-028-tanstack-table-und-react-compiler.md.
       "react-hooks/incompatible-library": "error",
-      // `react-hooks/rules-of-hooks` — die Regel, die einen echten Fehler in
-      // der Hook-Reihenfolge findet — ist oben ERROR.
+      // `react-hooks/rules-of-hooks` — the rule that finds a genuine bug in
+      // hook order — is ERROR above.
     },
   },
   {
-    // [Welle 8e · OP-080] Die zwei — und nur die zwei — Dateien, die
-    // `useReactTable` aufrufen. Gemessen am 2026-09-09 gegen genau diese
-    // Konfiguration: zwei Fundstellen, beide mit demselben Meldungstext
-    // („Compilation Skipped: Use of incompatible library"), beide eine
-    // Mitteilung ueber @tanstack/react-table und keine ueber diesen Code.
+    // [Wave 8e · OP-080] The two — and only the two — files that call
+    // `useReactTable`. Measured on 2026-09-09 against exactly this
+    // configuration: two occurrences, both with the same message text
+    // ("Compilation Skipped: Use of incompatible library"), both a notice
+    // about @tanstack/react-table and none about this code.
     //
-    // Die Ausnahme ist NAMENTLICH, nicht global: eine dritte Aufrufstelle
-    // faellt auf. Sie ist auch nicht `eslint-disable` an der Zeile, weil die
-    // Begruendung nicht an der Zeile haengt, sondern an der Abhaengigkeit —
-    // sie gehoert in die Konfiguration und in den ADR, wo sie beim naechsten
-    // Bibliothekswechsel wiedergefunden wird.
+    // The exception is BY NAME, not global: a third call site stands out.
+    // Nor is it an `eslint-disable` on the line, because the justification
+    // does not hang on the line but on the dependency — it belongs in the
+    // configuration and in the ADR, where it will be found again at the
+    // next library change.
     files: [
       "src/app/(dashboard)/audit-log/page.tsx",
       "src/components/ui/data-table.tsx",
@@ -351,29 +348,30 @@ export default tseslint.config(
     ],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   },
-  // ── Die Uebergabe unter `src/app/api/v1/**` ist eingeloest ────────────
+  // ── The handover under `src/app/api/v1/**` has been honoured ──────────
   //
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · Strang 3 — OP-076, OP-077]
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · strand 3 — OP-076, OP-077]
   //
-  // Hier stand bis Welle 4b ein eigenes Konfigurationsobjekt fuer
-  // `src/app/api/v1/**` mit zwei abgeschalteten Regeln:
+  // Until Wave 4b this place held a separate configuration object for
+  // `src/app/api/v1/**` with two disabled rules:
   //
-  //   "@typescript-eslint/no-explicit-any": "off"   (gemessen 128 Stellen)
-  //   "@typescript-eslint/no-unused-vars":  "off"   (gemessen 500 Stellen)
+  //   "@typescript-eslint/no-explicit-any": "off"   (measured 128 sites)
+  //   "@typescript-eslint/no-unused-vars":  "off"   (measured 500 sites)
   //
-  // Beide waren als HANDOVER begruendet, nicht in der Sache: WP12 durfte
-  // diese 1.375 Routendateien nicht anfassen. Strang 3 dieser Welle hat die
-  // Dateihoheit und hat den Bestand abgetragen — beide Zahlen stehen auf 0,
-  // nachgemessen mit `eslint --rule` gegen dasselbe Regelwerk, das oben
-  // fuer den Rest des Workspaces gilt.
+  // Both were justified as a HANDOVER, not on the merits: WP12 was not
+  // allowed to touch these 1.375 route files. Strand 3 of this wave owns
+  // the files and has cleared the stock — both numbers stand at 0,
+  // re-measured with `eslint --rule` against the same rule set that applies
+  // above to the rest of the workspace.
   //
-  // Damit faellt das Objekt ersatzlos: die zwei Regeln gelten in diesem
-  // Verzeichnis wieder wie ueberall sonst. Einzelheiten und die Befunde,
-  // die dabei sichtbar wurden, in docs/UMSETZUNG-WELLE-4B-3.md.
+  // The object is therefore dropped without replacement: the two rules
+  // apply in this directory again like everywhere else. Details and the
+  // findings that became visible along the way are in
+  // docs/UMSETZUNG-WELLE-4B-3.md.
   //
-  // (Die dritte Ausnahme dieses Objekts,
-  // `@next/next/no-assign-module-variable`, war schon in Welle 4b-1 mit
-  // OP-078 gefallen.)
+  // (The third exception of this object,
+  // `@next/next/no-assign-module-variable`, had already gone in Wave 4b-1
+  // with OP-078.)
 
   {
     ignores: [

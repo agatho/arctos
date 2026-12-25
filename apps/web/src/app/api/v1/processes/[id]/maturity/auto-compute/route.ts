@@ -18,7 +18,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 interface DimensionScore {
   dimension: string;
   level: number; // 1–5
+  /**
+   * English summary, kept for API consumers and for rows written before
+   * OP-497. Pages render `basisParams` through
+   * `processGrc.maturityPage.basis.<dimension>` instead.
+   */
   basis: string;
+  /** [OP-497] The figures behind `basis`, rendered in the reader's language. */
+  basisParams: Record<string, number>;
 }
 
 function bucket(pct: number): number {
@@ -29,8 +36,8 @@ function bucket(pct: number): number {
   return 1;
 }
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform aus der
-// SELECT-Liste benannt statt `any`.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape named from the
+// SELECT list instead of `any`.
 type SignalRow = Record<string, unknown>;
 
 export const POST = withErrorHandler(async function POST(
@@ -78,7 +85,7 @@ export const POST = withErrorHandler(async function POST(
           ) u JOIN control c ON c.id = u.control_id WHERE c.status = 'effective')::int AS effective_controls,
         (SELECT COUNT(*) FROM finding f
            WHERE f.org_id = ${ctx.orgId} AND f.deleted_at IS NULL
-             AND f.status NOT IN ('verified','closed','cancelled','remediated')
+             AND f.status IN ('identified','in_remediation')
              AND (f.process_id = ${id} OR f.process_step_id IN (SELECT id FROM process_step WHERE process_id = ${id}))
         )::int AS open_findings,
         (SELECT COUNT(*) FROM process_kpi_definition WHERE process_id = ${id} AND is_active = true)::int AS kpi_defs,
@@ -108,26 +115,31 @@ export const POST = withErrorHandler(async function POST(
       dimension: "control_coverage",
       level: bucket(coveragePct),
       basis: `${Math.round(coveragePct)}% coverage`,
+      basisParams: { pct: Math.round(coveragePct) },
     },
     {
       dimension: "control_effectiveness",
       level: bucket(effectivenessPct),
       basis: `${effective}/${total} effective`,
+      basisParams: { effective, total },
     },
     {
       dimension: "kpi_performance",
       level: bucket(kpiPct),
       basis: `${kpiGreen}/${kpiDefs} green`,
+      basisParams: { green: kpiGreen, total: kpiDefs },
     },
     {
       dimension: "audit_health",
       level: bucket(auditPenalty),
       basis: `${openFindings} open findings`,
+      basisParams: { count: openFindings },
     },
     {
       dimension: "documentation_completeness",
       level: bucket(docPct),
       basis: `${steps - stepsNoDesc}/${steps} activities described`,
+      basisParams: { described: steps - stepsNoDesc, total: steps },
     },
   ];
 

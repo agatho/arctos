@@ -1,15 +1,6 @@
 {
   "title": "KI-Kontrollprüfung",
   "description": "Automatisierte Kontrollprüfung mit KI-generierten Skripten und Checklisten",
-  "scripts": "Testskripte",
-  "checklists": "Checklisten",
-  "activeScripts": "Aktive Skripte",
-  "passRate": "Bestehensquote",
-  "failRate": "Durchfallquote",
-  "learningPatterns": "Lernmuster",
-  "recentExecutions": "Letzte Ausführungen",
-  "execution": "Ausführung",
-  "inProgress": "In Bearbeitung",
   "scripts": {
     "title": "Testskripte",
     "create": "Skript erstellen",
@@ -17,18 +8,72 @@
     "active": "Aktiv",
     "inactive": "Inaktiv",
     "run": "Ausführen",
-    "aiGenerated": "KI-generiert"
+    "aiGenerated": "KI-generiert",
+    "form": {
+      "description": "Legen Sie ein Testskript für eine Kontrolle an.",
+      "control": "Kontrolle",
+      "selectControl": "Kontrolle auswählen",
+      "testType": "Testart",
+      "name": "Bezeichnung",
+      "descriptionLabel": "Beschreibung",
+      "scriptContent": "Skriptinhalt",
+      "frequency": "Häufigkeit",
+      "noFrequency": "Keine feste Häufigkeit",
+      "cancel": "Abbrechen",
+      "submit": "Skript anlegen",
+      "created": "Das Testskript wurde angelegt.",
+      "failed": "Das Testskript konnte nicht angelegt werden."
+    },
+    "generateForm": {
+      "description": "Aus Titel, Beschreibung und Typ der Kontrolle wird ein Skriptentwurf erzeugt. Prüfen Sie ihn vor der Verwendung.",
+      "context": "Zusätzlicher Kontext (optional)",
+      "submit": "Skript generieren",
+      "created": "Das Testskript wurde generiert.",
+      "failed": "Das Testskript konnte nicht generiert werden."
+    }
   },
   "checklists": {
     "title": "Prüfchecklisten",
     "create": "Checkliste erstellen",
     "aiGenerate": "KI-Generierung",
     "items": "Punkte",
-    "due": "Fällig"
+    "due": "Fällig",
+    "form": {
+      "description": "Legen Sie eine Prüfcheckliste für eine Kontrolle an.",
+      "control": "Kontrolle",
+      "selectControl": "Kontrolle auswählen",
+      "name": "Bezeichnung",
+      "descriptionLabel": "Beschreibung",
+      "questions": "Prüffragen (eine pro Zeile)",
+      "questionsHint": "{count} von höchstens {max} Fragen",
+      "dueDate": "Fällig am",
+      "cancel": "Abbrechen",
+      "submit": "Checkliste anlegen",
+      "created": "Die Checkliste wurde angelegt.",
+      "failed": "Die Checkliste konnte nicht angelegt werden."
+    },
+    "generateForm": {
+      "description": "Aus Titel, Beschreibung und Typ der Kontrolle wird ein Checklistenentwurf erzeugt. Prüfen Sie ihn vor der Verwendung.",
+      "context": "Zusätzlicher Kontext (optional)",
+      "submit": "Checkliste generieren",
+      "created": "Die Checkliste wurde generiert.",
+      "failed": "Die Checkliste konnte nicht generiert werden."
+    }
   },
+  "activeScripts": "Aktive Skripte",
+  "passRate": "Bestehensquote",
+  "failRate": "Durchfallquote",
+  "learningPatterns": "Lernmuster",
+  "recentExecutions": "Letzte Ausführungen",
+  "execution": "Ausführung",
+  "inProgress": "In Bearbeitung",
   "executions": {
     "title": "Testausführungen",
-    "findings": "Feststellungen"
+    "findings": "Feststellungen",
+    "loadFailed": "Die Testausführungen konnten nicht geladen werden.",
+    "emptyTitle": "Noch keine Testausführungen",
+    "emptyDescription": "Jeder Lauf eines Testskripts wird hier mit Ergebnis und Feststellungen erfasst. Führen Sie ein Testskript aus, um zu beginnen.",
+    "toScripts": "Zu den Testskripten"
   },
   "learning": {
     "title": "Lernmuster",
@@ -38,5 +83,15 @@
       "false_positive": "Falsch-Positiv",
       "improvement": "Verbesserung"
     }
+  },
+  "testTypes": {
+    "automated": "Automatisiert",
+    "manual": "Manuell",
+    "hybrid": "Hybrid"
+  },
+  "triggeredBy": {
+    "manual": "Manuell",
+    "scheduled": "Geplant",
+    "agent": "Agent"
   }
 }

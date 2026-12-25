@@ -64,7 +64,7 @@ export const createAiSystemSchema = z.object({
   providerJurisdiction: z.string().max(100).optional(),
   deploymentDate: z.string().optional(),
   humanOversightRequired: z.boolean().default(false),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
 });
 
 export const updateAiSystemSchema = createAiSystemSchema.partial().extend({
@@ -78,9 +78,9 @@ export const updateAiSystemSchema = createAiSystemSchema.partial().extend({
       "decommissioned",
     ])
     .optional(),
-  trainingData: z.record(z.unknown()).optional(),
-  inputData: z.record(z.unknown()).optional(),
-  outputData: z.record(z.unknown()).optional(),
+  trainingData: z.record(z.string(), z.unknown()).optional(),
+  inputData: z.record(z.string(), z.unknown()).optional(),
+  outputData: z.record(z.string(), z.unknown()).optional(),
   affectedPersons: z
     .array(
       z.object({
@@ -91,7 +91,7 @@ export const updateAiSystemSchema = createAiSystemSchema.partial().extend({
     )
     .max(50)
     .optional(),
-  technicalDocumentation: z.record(z.unknown()).optional(),
+  technicalDocumentation: z.record(z.string(), z.unknown()).optional(),
   transparencyObligations: z.array(z.string()).max(20).optional(),
 });
 
@@ -117,7 +117,7 @@ export const aiSystemQuerySchema = z.object({
 // ─── Conformity Assessment ──────────────────────────────────
 
 export const createAiConformityAssessmentSchema = z.object({
-  aiSystemId: z.string().uuid(),
+  aiSystemId: z.string().guid(),
   assessmentCode: z.string().min(1).max(30),
   assessmentType: z.enum(["self_assessment", "third_party", "notified_body"]),
   assessorName: z.string().max(500).optional(),
@@ -168,7 +168,7 @@ export const updateAiConformityAssessmentSchema = z.object({
 export const aiConformityQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  aiSystemId: z.string().uuid().optional(),
+  aiSystemId: z.string().guid().optional(),
   overallResult: z.enum(["pass", "fail", "conditional", "pending"]).optional(),
   status: z.enum(["draft", "in_progress", "completed", "expired"]).optional(),
 });
@@ -176,7 +176,7 @@ export const aiConformityQuerySchema = z.object({
 // ─── Human Oversight Log ────────────────────────────────────
 
 export const createAiOversightLogSchema = z.object({
-  aiSystemId: z.string().uuid(),
+  aiSystemId: z.string().guid(),
   logType: z.enum([
     "decision_override",
     "intervention",
@@ -196,7 +196,7 @@ export const createAiOversightLogSchema = z.object({
 export const aiOversightLogQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  aiSystemId: z.string().uuid().optional(),
+  aiSystemId: z.string().guid().optional(),
   logType: z
     .enum([
       "decision_override",
@@ -212,7 +212,7 @@ export const aiOversightLogQuerySchema = z.object({
 // ─── Transparency Entry ─────────────────────────────────────
 
 export const createAiTransparencyEntrySchema = z.object({
-  aiSystemId: z.string().uuid(),
+  aiSystemId: z.string().guid(),
   entryType: z.enum([
     "eu_database_registration",
     "public_disclosure",
@@ -235,7 +235,7 @@ export const updateAiTransparencyEntrySchema = z.object({
 // ─── FRIA ───────────────────────────────────────────────────
 
 export const createAiFriaSchema = z.object({
-  aiSystemId: z.string().uuid(),
+  aiSystemId: z.string().guid(),
   assessmentCode: z.string().min(1).max(30),
   rightsAssessed: z
     .array(
@@ -264,9 +264,9 @@ export const updateAiFriaSchema = z.object({
     )
     .max(50)
     .optional(),
-  discriminationRisk: z.record(z.unknown()).optional(),
-  dataProtectionImpact: z.record(z.unknown()).optional(),
-  accessToJustice: z.record(z.unknown()).optional(),
+  discriminationRisk: z.record(z.string(), z.unknown()).optional(),
+  dataProtectionImpact: z.record(z.string(), z.unknown()).optional(),
+  accessToJustice: z.record(z.string(), z.unknown()).optional(),
   overallImpact: z.enum(["high", "medium", "low", "negligible"]).optional(),
   mitigationPlan: z.string().max(10000).optional(),
   consultationResults: z
@@ -292,7 +292,7 @@ export const createAiFrameworkMappingSchema = z.object({
   implementationStatus: z
     .enum(["not_started", "in_progress", "implemented", "not_applicable"])
     .default("not_started"),
-  evidence: z.array(z.record(z.unknown())).max(20).optional(),
+  evidence: z.array(z.record(z.string(), z.unknown())).max(20).optional(),
   notes: z.string().max(5000).optional(),
 });
 
@@ -308,16 +308,79 @@ export const aiFrameworkMappingQuerySchema = z.object({
     .optional(),
 });
 
+// ─── Option lists shared with the pages ───────────────────
+//
+// [OP-540] The AI Act pages offered values their API rejected with 422:
+// incident status "mitigating" (API: "mitigated"), corrective action type
+// "decommission", penalty types "market_restriction" and "withdrawal_order",
+// authority direction "outgoing"/"incoming" (API: "inbound"/"outbound"),
+// GPAI model type "open_source" and the AI-system status list on the GPAI
+// form. The pages now render exactly these lists, so a select can no longer
+// offer a value the schema does not accept.
+
+export const AI_INCIDENT_STATUSES = [
+  "detected",
+  "investigating",
+  "mitigated",
+  "resolved",
+  "closed",
+] as const;
+
+export const AI_CORRECTIVE_ACTION_TYPES = [
+  "corrective",
+  "preventive",
+  "recall",
+  "withdrawal",
+  "modification",
+  "decommission",
+] as const;
+
+export const AI_CORRECTIVE_EFFECTIVENESS_RATINGS = [
+  "effective",
+  "partially_effective",
+  "ineffective",
+] as const;
+
+export const AI_PENALTY_TYPES = [
+  "fine",
+  "warning",
+  "market_restriction",
+  "withdrawal_order",
+  "ban",
+  "corrective_order",
+  "other",
+] as const;
+
+export const AI_AUTHORITY_DIRECTIONS = ["outgoing", "incoming"] as const;
+
+export const AI_GPAI_MODEL_TYPES = [
+  "general_purpose",
+  "foundation",
+  "fine_tuned",
+  "open_source",
+  "specialized",
+] as const;
+
+export const AI_GPAI_MODEL_STATUSES = [
+  "draft",
+  "registered",
+  "active",
+  "deprecated",
+  "withdrawn",
+] as const;
+
 // ─── Authority Communication ───────────────────────────────
 
 export const createAiAuthorityCommunicationSchema = z.object({
   authority_name: z.string().min(1).max(500),
   subject: z.string().min(1).max(1000),
-  direction: z.enum(["inbound", "outbound"]),
+  // [OP-540] The table, its default and the page all use outgoing/incoming;
+  // the enum said inbound/outbound, so every form submission was rejected.
+  direction: z.enum(AI_AUTHORITY_DIRECTIONS),
   communication_date: z.string().optional(),
   response_deadline: z.string().optional(),
   content: z.string().max(10000).optional(),
-  ai_system_id: z.string().uuid().optional(),
+  ai_system_id: z.string().guid().optional(),
 });
 
 export const updateAiAuthorityCommunicationSchema =
@@ -330,14 +393,8 @@ export const updateAiAuthorityCommunicationSchema =
 export const createAiCorrectiveActionSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
-  ai_system_id: z.string().uuid().optional(),
-  action_type: z.enum([
-    "corrective",
-    "preventive",
-    "recall",
-    "withdrawal",
-    "modification",
-  ]),
+  ai_system_id: z.string().guid().optional(),
+  action_type: z.enum(AI_CORRECTIVE_ACTION_TYPES),
   priority: z.enum(["critical", "high", "medium", "low"]),
   due_date: z.string().optional(),
   is_recall: z.boolean().default(false),
@@ -349,7 +406,7 @@ export const updateAiCorrectiveActionSchema = createAiCorrectiveActionSchema
   .extend({
     non_conformity_description: z.string().max(5000).optional(),
     recall_reason: z.string().max(5000).optional(),
-    assigned_to: z.string().uuid().optional(),
+    assigned_to: z.string().guid().optional(),
     status: z
       .enum(["open", "in_progress", "completed", "verified", "closed"])
       .optional(),
@@ -357,7 +414,11 @@ export const updateAiCorrectiveActionSchema = createAiCorrectiveActionSchema
     authority_notified_at: z.string().optional(),
     authority_reference: z.string().max(200).optional(),
     verification_notes: z.string().max(5000).optional(),
-    effectiveness_rating: z.number().int().min(1).max(5).optional(),
+    // [OP-540] The column is a varchar holding the verdict the page offers
+    // (effective / partially / ineffective); a 1–5 number never reached it.
+    effectiveness_rating: z
+      .enum(AI_CORRECTIVE_EFFECTIVENESS_RATINGS)
+      .optional(),
   });
 
 // ─── GPAI Model ────────────────────────────────────────────
@@ -365,9 +426,7 @@ export const updateAiCorrectiveActionSchema = createAiCorrectiveActionSchema
 export const createAiGpaiModelSchema = z.object({
   name: z.string().min(1).max(500),
   provider: z.string().min(1).max(500),
-  model_type: z
-    .enum(["foundation", "fine_tuned", "general_purpose", "specialized"])
-    .default("foundation"),
+  model_type: z.enum(AI_GPAI_MODEL_TYPES).default("foundation"),
   is_systemic_risk: z.boolean().default(false),
   training_data_summary: z.string().max(10000).optional(),
   energy_consumption_kwh: z.number().min(0).optional(),
@@ -378,9 +437,9 @@ export const updateAiGpaiModelSchema = createAiGpaiModelSchema
   .partial()
   .extend({
     systemic_risk_justification: z.string().max(5000).optional(),
-    status: z
-      .enum(["draft", "registered", "active", "deprecated", "withdrawn"])
-      .optional(),
+    status: z.enum(AI_GPAI_MODEL_STATUSES).optional(),
+    // [OP-540] Edited on the detail page, dropped until now (not in the schema).
+    release_date: z.string().date().optional(),
     capabilities_summary: z.string().max(10000).optional(),
     limitations_summary: z.string().max(10000).optional(),
     intended_use: z.string().max(5000).optional(),
@@ -397,14 +456,23 @@ export const updateAiGpaiModelSchema = createAiGpaiModelSchema
 export const createAiIncidentSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(10000).optional(),
-  ai_system_id: z.string().uuid().optional(),
+  ai_system_id: z.string().guid().optional(),
   severity: z.enum(["critical", "high", "medium", "low"]),
   is_serious: z.boolean().default(false),
 });
 
 export const updateAiIncidentSchema = createAiIncidentSchema.partial().extend({
-  status: z
-    .enum(["detected", "investigating", "mitigated", "resolved", "closed"])
+  status: z.enum(AI_INCIDENT_STATUSES).optional(),
+  // [OP-540] The detail page edits the detection time; the field was not in
+  // the schema, so the value was dropped. An ISO timestamp with offset, not
+  // in the future (five minutes of clock skew allowed).
+  detected_at: z
+    .string()
+    .datetime({ offset: true })
+    .refine(
+      (v) => new Date(v).getTime() <= Date.now() + 5 * 60 * 1000,
+      "detected_at must not be in the future",
+    )
     .optional(),
   affected_persons_count: z.number().int().min(0).optional(),
   root_cause: z.string().max(5000).optional(),
@@ -422,12 +490,12 @@ export const updateAiIncidentSchema = createAiIncidentSchema.partial().extend({
 
 export const createAiPenaltySchema = z.object({
   authority: z.string().min(1).max(500),
-  penalty_type: z.enum(["fine", "warning", "ban", "corrective_order", "other"]),
+  penalty_type: z.enum(AI_PENALTY_TYPES),
   fine_amount: z.number().min(0).default(0),
   fine_currency: z.string().max(3).default("EUR"),
   article_reference: z.string().max(200).optional(),
   description: z.string().max(5000).optional(),
-  ai_system_id: z.string().uuid().optional(),
+  ai_system_id: z.string().guid().optional(),
   appeal_status: z
     .enum(["none", "filed", "pending", "decided"])
     .default("none"),
@@ -436,7 +504,7 @@ export const createAiPenaltySchema = z.object({
 // ─── Prohibited Screening ──────────────────────────────────
 
 export const createAiProhibitedScreeningSchema = z.object({
-  ai_system_id: z.string().uuid(),
+  ai_system_id: z.string().guid(),
   social_scoring: z.boolean().default(false),
   real_time_biometric: z.boolean().default(false),
   emotion_recognition: z.boolean().default(false),
@@ -450,7 +518,7 @@ export const createAiProhibitedScreeningSchema = z.object({
 // ─── Provider QMS ──────────────────────────────────────────
 
 export const createAiProviderQmsSchema = z.object({
-  ai_system_id: z.string().uuid(),
+  ai_system_id: z.string().guid(),
   risk_management_procedure: z.boolean().default(false),
   data_governance_procedure: z.boolean().default(false),
   technical_documentation_procedure: z.boolean().default(false),

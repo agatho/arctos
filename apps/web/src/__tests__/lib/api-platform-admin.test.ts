@@ -1,26 +1,26 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4c · OP-069] Die ungedeckten Stellen in
+// [ARCTOS-FULL-2026-08-31 / Wave 4c · OP-069] The uncovered spots in
 // `apps/web/src/lib/api.ts`.
 //
-// Warum ausgerechnet diese Datei: `api.ts` wird von 1.329 Dateien importiert
-// (gemessen über `from "@/lib/api"` in apps/web/src) — sie ist zusammen mit
-// `api-wrapper.ts` der einzige Code, den praktisch JEDE der rund 1.376
-// Routen ausführt. Ein Fehler hier ist kein Fehler in einer Route, sondern in
-// allen gleichzeitig. Ungedeckt waren darin genau die Teile, deren Zusage im
-// Kommentar steht und deren Einhaltung niemand geprüft hat:
+// Why this file of all files: `api.ts` is imported by 1,329 files
+// (measured via `from "@/lib/api"` in apps/web/src) — together with
+// `api-wrapper.ts` it is the only code that practically EVERY one of the
+// roughly 1,376 routes executes. A defect here is not a defect in one route but
+// in all of them at once. Uncovered in it were exactly the parts whose promise
+// is stated in a comment and whose compliance nobody had checked:
 //
 //   isPlatformAdmin        "Fail closed. A missing function (migration not yet
 //                          applied) must deny, never grant — otherwise the fix
 //                          would be weaker than the finding."
-//   requirePlatformAdmin   die Schranke vor plattformweiten Änderungen; ihre
-//                          Begründung sagt ausdrücklich, dass die
-//                          org-skalierte Rolle `admin` NICHT genügt.
-//   searchParamsToObject   #NIGHT-039: leere Parameter sind KEINE Einschränkung.
-//   paginatedResponse      die Hülle, in der jede Listenantwort ausgeliefert wird.
-//   withReadContext        setzt die zwei GUCs, ohne die RLS jede Zeile
-//                          wegfiltert.
+//   requirePlatformAdmin   the barrier before platform-wide changes; its
+//                          justification states explicitly that the
+//                          org-scoped role `admin` is NOT sufficient.
+//   searchParamsToObject   #NIGHT-039: empty parameters are NOT a restriction.
+//   paginatedResponse      the envelope in which every list response is delivered.
+//   withReadContext        sets the two GUCs without which RLS filters out
+//                          every row.
 //
-// Die Tests prüfen jeweils die Zusage, nicht die Zeilen: zu jedem Pfad gehört
-// eine Aussage, die falsch werden kann.
+// Each test checks the promise, not the lines: every path comes with a
+// statement that can become false.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -44,8 +44,8 @@ vi.mock("@grc/db", () => ({
   },
 }));
 
-// `sql` als Markierungsobjekt: die Tests interessiert, WAS gesetzt wird, nicht
-// wie drizzle es serialisiert.
+// `sql` as a marker object: the tests care about WHAT is set, not
+// how drizzle serialises it.
 vi.mock("drizzle-orm", () => ({
   sql: (strings: TemplateStringsArray, ...vals: unknown[]) => ({
     strings: [...strings.raw],
@@ -83,44 +83,44 @@ beforeEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// isPlatformAdmin — die Antwort kommt aus auth_is_platform_admin(), und im
-// Zweifel lautet sie NEIN.
+// isPlatformAdmin — the answer comes from auth_is_platform_admin(), and when
+// in doubt it is NO.
 // ---------------------------------------------------------------------------
 describe("isPlatformAdmin", () => {
-  it("bejaht nur bei is_admin === true", async () => {
+  it("says yes only when is_admin === true", async () => {
     dbExecuteMock.mockResolvedValueOnce([{ is_admin: true }]);
     await expect(isPlatformAdmin("u1")).resolves.toBe(true);
   });
 
-  it("verneint bei is_admin === false", async () => {
+  it("says no when is_admin === false", async () => {
     dbExecuteMock.mockResolvedValueOnce([{ is_admin: false }]);
     await expect(isPlatformAdmin("u1")).resolves.toBe(false);
   });
 
-  it("verneint bei leerem Ergebnis — kein Treffer ist kein Admin", async () => {
+  it("says no on an empty result — no row means no admin", async () => {
     dbExecuteMock.mockResolvedValueOnce([]);
     await expect(isPlatformAdmin("u1")).resolves.toBe(false);
   });
 
-  it("liest auch die {rows: […]}-Form des Treibers", async () => {
-    // Je nach Treiberpfad liefert `db.execute` ein Array ODER ein Objekt mit
-    // `rows`. Die Funktion behandelt beides; ohne diesen Fall wäre der
-    // zweite Pfad eine unbelegte Behauptung.
+  it("also reads the driver's {rows: […]} shape", async () => {
+    // Depending on the driver path, `db.execute` returns an array OR an object
+    // with `rows`. The function handles both; without this case the
+    // second path would be an unsupported claim.
     dbExecuteMock.mockResolvedValueOnce({ rows: [{ is_admin: true }] });
     await expect(isPlatformAdmin("u1")).resolves.toBe(true);
   });
 
-  it("verneint bei einem Wahrheitswert, der nicht exakt true ist", async () => {
-    // Postgres kann `t`/`1` liefern, wenn ein Treiber nicht typisiert. Die
-    // Funktion vergleicht bewusst mit `=== true`; das ist die strengere und
-    // damit richtige Richtung, und genau das wird hier festgeschrieben.
+  it("says no for a truthy value that is not exactly true", async () => {
+    // Postgres can return `t`/`1` when a driver does not type the value. The
+    // function deliberately compares with `=== true`; that is the stricter and
+    // therefore correct direction, and exactly that is pinned here.
     dbExecuteMock.mockResolvedValueOnce([{ is_admin: "t" }]);
     await expect(isPlatformAdmin("u1")).resolves.toBe(false);
   });
 
-  it("verneint, wenn die Abfrage fehlschlägt (fail closed)", async () => {
-    // Der dokumentierte Kernpunkt: eine nicht angewandte Migration oder eine
-    // gestörte Datenbank darf niemals Plattformrechte VERGEBEN.
+  it("says no when the query fails (fail closed)", async () => {
+    // The documented core point: an unapplied migration or a
+    // broken database must never GRANT platform rights.
     dbExecuteMock.mockRejectedValueOnce(
       new Error("function auth_is_platform_admin(uuid) does not exist"),
     );
@@ -130,17 +130,17 @@ describe("isPlatformAdmin", () => {
 });
 
 // ---------------------------------------------------------------------------
-// requirePlatformAdmin — die Schranke selbst.
+// requirePlatformAdmin — the barrier itself.
 // ---------------------------------------------------------------------------
 describe("requirePlatformAdmin", () => {
   const ctx = { userId: "u1", orgId: "o1" } as ApiContext;
 
-  it("lässt einen Plattform-Admin durch (null = keine Ablehnung)", async () => {
+  it("lets a platform admin through (null = no rejection)", async () => {
     dbExecuteMock.mockResolvedValueOnce([{ is_admin: true }]);
     await expect(requirePlatformAdmin(ctx)).resolves.toBeNull();
   });
 
-  it("lehnt sonst mit 403 und problem+json ab", async () => {
+  it("otherwise rejects with 403 and problem+json", async () => {
     dbExecuteMock.mockResolvedValueOnce([{ is_admin: false }]);
     const res = await requirePlatformAdmin(ctx);
     expect(res).not.toBeNull();
@@ -156,7 +156,7 @@ describe("requirePlatformAdmin", () => {
     expect(body.requestId).toBe("req-4c");
   });
 
-  it("lehnt auch dann ab, wenn die Prüfung selbst fehlschlägt", async () => {
+  it("also rejects when the check itself fails", async () => {
     dbExecuteMock.mockRejectedValueOnce(new Error("db down"));
     const res = await requirePlatformAdmin(ctx);
     expect(res?.status).toBe(403);
@@ -167,36 +167,36 @@ describe("requirePlatformAdmin", () => {
 // searchParamsToObject — #NIGHT-039.
 // ---------------------------------------------------------------------------
 describe("searchParamsToObject", () => {
-  it("lässt leere Werte weg — `&search=` ist keine Einschränkung", () => {
+  it("drops empty values — `&search=` is not a restriction", () => {
     const p = new URLSearchParams("search=&status=open&owner=");
     expect(searchParamsToObject(p)).toEqual({ status: "open" });
   });
 
-  it("behält Werte, die nur aus Leerzeichen bestehen", () => {
-    // Bewusst: `" "` ist nicht `""`. Wer ein Leerzeichen schickt, hat etwas
-    // ausgedrückt; das nachgelagerte Zod-Schema entscheidet darüber, nicht
-    // dieser Helfer.
+  it("keeps values that consist only of spaces", () => {
+    // Deliberate: `" "` is not `""`. Whoever sends a space has expressed
+    // something; the downstream Zod schema decides on it, not
+    // this helper.
     expect(searchParamsToObject(new URLSearchParams("q=%20"))).toEqual({
       q: " ",
     });
   });
 
-  it("nimmt bei Mehrfachnennung den letzten Wert", () => {
+  it("takes the last value when a parameter repeats", () => {
     expect(searchParamsToObject(new URLSearchParams("s=a&s=b"))).toEqual({
       s: "b",
     });
   });
 
-  it("liefert für leere Parameter ein leeres Objekt, nicht undefined", () => {
+  it("returns an empty object for empty parameters, not undefined", () => {
     expect(searchParamsToObject(new URLSearchParams(""))).toEqual({});
   });
 });
 
 // ---------------------------------------------------------------------------
-// paginatedResponse — die Hülle jeder Listenantwort.
+// paginatedResponse — the envelope of every list response.
 // ---------------------------------------------------------------------------
 describe("paginatedResponse", () => {
-  it("liefert data und den vollständigen pagination-Block", async () => {
+  it("returns data and the complete pagination block", async () => {
     const res = paginatedResponse([{ id: 1 }], 42, 2, 20);
     const body = await res.json();
     expect(body.data).toEqual([{ id: 1 }]);
@@ -208,15 +208,15 @@ describe("paginatedResponse", () => {
     });
   });
 
-  it("rundet totalPages auf — ein Rest ist eine weitere Seite", () => {
-    // Abrundung hier hiesse: die letzten Datensätze sind über die
-    // Seitennavigation nicht erreichbar.
+  it("rounds totalPages up — a remainder is another page", () => {
+    // Rounding down here would mean: the last records are not reachable via
+    // the page navigation.
     return paginatedResponse([], 21, 1, 20)
       .json()
       .then((b) => expect(b.pagination.totalPages).toBe(2));
   });
 
-  it("meldet bei 0 Treffern 0 Seiten", async () => {
+  it("reports 0 pages for 0 rows", async () => {
     const body = await paginatedResponse([], 0, 1, 20).json();
     expect(body.pagination.totalPages).toBe(0);
     expect(body.data).toEqual([]);
@@ -224,10 +224,10 @@ describe("paginatedResponse", () => {
 });
 
 // ---------------------------------------------------------------------------
-// withReadContext — ohne die zwei GUCs filtert RLS jede Zeile weg.
+// withReadContext — without the two GUCs, RLS filters out every row.
 // ---------------------------------------------------------------------------
 describe("withReadContext", () => {
-  it("setzt org- und user-Kontext IN der Transaktion, bevor gelesen wird", async () => {
+  it("sets org and user context IN the transaction before reading", async () => {
     const calls: unknown[] = [];
     const tx = {
       execute: vi.fn(async (arg: unknown) => {
@@ -242,14 +242,14 @@ describe("withReadContext", () => {
     const result = await withReadContext(
       { orgId: "org-1", userId: "user-1" } as ApiContext,
       async () => {
-        // Zum Zeitpunkt des Rumpfs müssen BEIDE set_config bereits gelaufen
-        // sein — sonst liest der Rumpf kontextlos.
+        // At the time the body runs, BOTH set_config calls must already have
+        // run — otherwise the body reads without context.
         seen.push(...calls);
-        return "ergebnis";
+        return "result";
       },
     );
 
-    expect(result).toBe("ergebnis");
+    expect(result).toBe("result");
     expect(seen).toHaveLength(2);
     const flat = JSON.stringify(seen);
     expect(flat).toContain("app.current_org_id");
@@ -258,15 +258,15 @@ describe("withReadContext", () => {
     expect(flat).toContain("user-1");
   });
 
-  it("reicht den Rumpf-Fehler durch, statt ihn zu verschlucken", async () => {
+  it("passes the body's error through instead of swallowing it", async () => {
     dbTransactionMock.mockImplementation(
       async (fn: (t: unknown) => Promise<unknown>) =>
         fn({ execute: vi.fn(async () => {}) }),
     );
     await expect(
       withReadContext({ orgId: "o", userId: "u" } as ApiContext, async () => {
-        throw new Error("Lesefehler");
+        throw new Error("read error");
       }),
-    ).rejects.toThrow("Lesefehler");
+    ).rejects.toThrow("read error");
   });
 });

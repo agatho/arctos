@@ -39,12 +39,12 @@ describe("RLS Cross-Tenant Isolation", () => {
       END $$;
       GRANT USAGE ON SCHEMA public TO grc_app;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO grc_app;
-      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] Der pauschale GRANT
-      -- oben erfasst auch die Auth.js-Token-Tabellen (deny-all seit Migration
-      -- 0392) und die Materialized Views (kein security_invoker moeglich,
-      -- Migration 0393). Ohne diesen REVOKE hebt er genau die Kontrollen
-      -- wieder auf, die tenant-isolation-systemtest.test.ts prueft — ein
-      -- spaeter laufender Test faende sie dann geoeffnet vor.
+      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] The blanket GRANT
+      -- above also covers the Auth.js token tables (deny-all since migration
+      -- 0392) and the materialized views (no security_invoker possible,
+      -- migration 0393). Without this REVOKE it lifts exactly the controls
+      -- that tenant-isolation-systemtest.test.ts checks — a test running
+      -- later would then find them open.
       REVOKE ALL ON public.session, public.account, public.verification_token
         FROM grc_app;
       DO $revoke_mv$ DECLARE r record; BEGIN

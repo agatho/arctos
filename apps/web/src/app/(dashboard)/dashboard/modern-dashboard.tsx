@@ -18,8 +18,9 @@ import {
   Inbox,
 } from "lucide-react";
 import { AuditQuickStatsBar } from "@/components/audit/audit-quick-stats-bar";
-import { useNow } from "next-intl";
+import { useNow, useTranslations } from "next-intl";
 import { useDateFormat } from "@/lib/format-date";
+import { useAuditLabels } from "@/lib/audit-labels";
 
 // ---------------------------------------------------------------------------
 // Types (shared with classic dashboard)
@@ -91,6 +92,10 @@ export interface ModernDashboardProps {
   tasksError: boolean;
   riskSummary: RiskDashboardSummary | null;
   riskSummaryLoading: boolean;
+  /** [OP-451] Implemented or effective controls; null if not readable. */
+  activeControls: number | null;
+  /** [OP-451] Open findings of every source; null if not readable. */
+  openFindings: number | null;
   markAsRead: (id: string) => void;
   timeAgo: (date: string) => string;
 }
@@ -175,18 +180,24 @@ export function ModernDashboard({
   tasksError,
   riskSummary,
   riskSummaryLoading,
+  activeControls,
+  openFindings,
   markAsRead,
   timeAgo,
 }: ModernDashboardProps) {
   const { formatDate } = useDateFormat();
-  // [Welle 7a · OP-080] `Date.now()` stand an drei Stellen im Renderpfad —
-  // einmal fuer die Zahl der ueberfaelligen Aufgaben und zweimal in DERSELBEN
-  // Bedingung („ueberfaellig" / „faellig in <= 3 Tagen"), also zwei Ablesungen
-  // der Uhr in einem Ausdruck. Unrein: derselbe Rendervorgang kann zwei Werte
-  // sehen, Server- und Browserdurchlauf sehen ohnehin verschiedene — das ist
-  // die Klasse, aus der Abweichungen beim Anhydrieren entstehen. `useNow()`
-  // aus next-intl gibt EINEN Zeitpunkt je Einhaengung, aus demselben
-  // Anbieter, den die Seite fuer Sprache und Zeitzone schon benutzt.
+  // [OP-459] Actions, entity types and task priorities were shown as stored.
+  const auditLabel = useAuditLabels();
+  const taskT = useTranslations("tasks");
+  const tCommon = useTranslations("common");
+  // [Wave 7a · OP-080] `Date.now()` appeared in three places in the render
+  // path — once for the number of overdue tasks and twice in THE SAME
+  // condition ("overdue" / "due in <= 3 days"), i.e. two readings of the
+  // clock in one expression. Impure: the same render can see two values,
+  // and the server and browser passes see different ones anyway — that is
+  // the class from which hydration mismatches arise. `useNow()` from
+  // next-intl gives ONE point in time per mount, from the same provider the
+  // page already uses for language and time zone.
   const nowMs = useNow().getTime();
   // Derived stats
   const complianceScore = (() => {
@@ -197,11 +208,14 @@ export function ModernDashboard({
     return Math.round(((closed + accepted) / total) * 100);
   })();
 
-  const openRisks = ermEnabled && riskSummary ? riskSummary.totalRisks : null;
-  const treatedCount =
+  // [OP-451] Open = not closed and not accepted; totalRisks counts all.
+  // "Active controls" and "open findings" came from risk statuses; they are
+  // now passed in from the controls and findings they name.
+  const openRisks =
     ermEnabled && riskSummary
-      ? (riskSummary.byStatus?.treated ?? 0) +
-        (riskSummary.byStatus?.closed ?? 0)
+      ? riskSummary.totalRisks -
+        (riskSummary.byStatus?.closed ?? 0) -
+        (riskSummary.byStatus?.accepted ?? 0)
       : null;
   const exceededCount =
     ermEnabled && riskSummary ? riskSummary.appetiteExceededCount : null;
@@ -223,10 +237,22 @@ export function ModernDashboard({
         {/* Quick actions — floating row */}
         <div className="hidden sm:flex items-center gap-1.5">
           {[
-            { href: "/risks/new", icon: Shield, label: "Risk" },
-            { href: "/controls/new", icon: CheckCircle2, label: "Control" },
-            { href: "/audits", icon: BarChart3, label: "Audit" },
-            { href: "/reports", icon: FileText, label: "Report" },
+            { href: "/risks/new", icon: Shield, label: t("quickActions.risk") },
+            {
+              href: "/controls/new",
+              icon: CheckCircle2,
+              label: t("quickActions.control"),
+            },
+            {
+              href: "/audits",
+              icon: BarChart3,
+              label: t("quickActions.audit"),
+            },
+            {
+              href: "/reports",
+              icon: FileText,
+              label: t("quickActions.report"),
+            },
           ].map((action) => (
             <Link
               key={action.href}
@@ -250,19 +276,21 @@ export function ModernDashboard({
             label: t("widgets.openRisks"),
             value: openRisks,
             trend: exceededCount && exceededCount > 0 ? "up" : "flat",
-            trendLabel: exceededCount ? `${exceededCount} exceeded` : undefined,
+            trendLabel: exceededCount
+              ? t("widgets.appetiteExceeded", { count: exceededCount })
+              : undefined,
             accent: "text-orange-600",
           },
           {
             label: t("widgets.activeControls"),
-            value: treatedCount,
+            value: activeControls,
             trend: "flat" as const,
             accent: "text-emerald-600",
           },
           {
             label: t("widgets.pendingFindings"),
-            value: exceededCount,
-            trend: exceededCount && exceededCount > 0 ? "up" : "flat",
+            value: openFindings,
+            trend: openFindings && openFindings > 0 ? "up" : "flat",
             accent: "text-red-600",
           },
           {
@@ -342,32 +370,46 @@ export function ModernDashboard({
                   <p className="text-sm text-gray-400 mt-0.5">
                     {rt("sectionTitle")}
                   </p>
-                  {riskSummary && (
-                    <div className="flex items-center gap-4 mt-4">
-                      {/* KRI dots */}
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                        <span className="text-sm font-semibold text-gray-700">
-                          {riskSummary.kriSummary.green}
+                  {/* [OP-459] Three zeros read as "all KRIs fine" when none exist. */}
+                  {riskSummary &&
+                    riskSummary.kriSummary.green +
+                      riskSummary.kriSummary.yellow +
+                      riskSummary.kriSummary.red ===
+                      0 && (
+                      <p className="text-sm text-gray-400 mt-4">
+                        {rt("noKris")}
+                      </p>
+                    )}
+                  {riskSummary &&
+                    riskSummary.kriSummary.green +
+                      riskSummary.kriSummary.yellow +
+                      riskSummary.kriSummary.red >
+                      0 && (
+                      <div className="flex items-center gap-4 mt-4">
+                        {/* KRI dots */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                          <span className="text-sm font-semibold text-gray-700">
+                            {riskSummary.kriSummary.green}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                          <span className="text-sm font-semibold text-gray-700">
+                            {riskSummary.kriSummary.yellow}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                          <span className="text-sm font-semibold text-gray-700">
+                            {riskSummary.kriSummary.red}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-gray-400 ml-1">
+                          {rt("kriStatus")}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                        <span className="text-sm font-semibold text-gray-700">
-                          {riskSummary.kriSummary.yellow}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
-                        <span className="text-sm font-semibold text-gray-700">
-                          {riskSummary.kriSummary.red}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-gray-400 ml-1">
-                        {rt("kriStatus")}
-                      </span>
-                    </div>
-                  )}
+                    )}
                   {riskSummary && riskSummary.appetiteExceededCount > 0 && (
                     <p className="flex items-center gap-1 text-xs text-red-500 mt-2">
                       <AlertTriangle size={12} />
@@ -435,7 +477,9 @@ export function ModernDashboard({
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-gray-600 leading-relaxed">
                           <span className="font-medium text-gray-800">
-                            {entry.userName ?? entry.userEmail ?? "System"}
+                            {entry.userName ??
+                              entry.userEmail ??
+                              tCommon("common.systemActor")}
                           </span>{" "}
                           {/* [E2E-TRIAGE-2026-09-02 · C-05b] Audit-trail action
                               chip. `text-emerald-600` on `bg-emerald-50`
@@ -456,10 +500,10 @@ export function ModernDashboard({
                                   : "bg-blue-50 text-blue-600"
                             }`}
                           >
-                            {entry.action}
+                            {auditLabel.action(entry.action)}
                           </span>{" "}
                           <span className="text-gray-500">
-                            {entry.entityType}
+                            {auditLabel.entity(entry.entityType)}
                           </span>
                           {entry.entityTitle && (
                             <span className="text-gray-700">
@@ -590,7 +634,7 @@ export function ModernDashboard({
                                 : "text-gray-400"
                         }`}
                       >
-                        {task.priority}
+                        {taskT(`priorities.${task.priority}`)}
                       </span>
                     </Link>
                   );
@@ -717,7 +761,11 @@ export function ModernDashboard({
                             count > 0 ? "text-white" : "text-transparent"
                           }`}
                           style={{ width: 36, height: 36 }}
-                          title={`L${l} x I${i}: ${count} risk(s)`}
+                          title={t("heatmapCellTitle", {
+                            likelihood: l,
+                            impact: i,
+                            count,
+                          })}
                         >
                           {count > 0 ? count : ""}
                         </div>

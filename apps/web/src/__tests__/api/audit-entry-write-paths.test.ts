@@ -1,57 +1,57 @@
-// [ARCTOS-FULL-2026-08-31 · OP-047] Die vier `audit_log`-Schreibwege ohne Test.
+// [ARCTOS-FULL-2026-08-31 · OP-047] The four `audit_log` write paths without a test.
 //
-// Was war. `E2E-TRIAGE-4.md` §9 hat acht Stellen gefunden, die den Audit-Trail
-// mit `tx.insert(auditLog)` direkt beschrieben haben. Migration
-// `0407_audit_grants_and_migration_anchor.sql` entzieht der Laufzeitrolle
-// `grc_app` genau dieses Recht (`GRANT SELECT`, dann ausdrückliches
-// `REVOKE INSERT/UPDATE/DELETE`) und verweist auf die SECURITY-DEFINER-Funktion
-// `write_audit_entry()`. Die acht Pfade waren seit 0407 tot: sie antworteten
-// `42501 permission denied for table audit_log`, der Aufruf endete in 500, und
-// die Ereignisse — wer eine kontrollierte Kopie bezogen hat, wer nach Art. 17
-// DSGVO gelöscht hat, ob eine Integritätsprüfung bestanden hat, welche
-// Massenänderung an Prozessen lief — fehlten vollständig im Trail. Gemessen
-// wurde das erst, als eine übersprungene E2E-Datei zum ersten Mal wirklich lief.
+// What was. `E2E-TRIAGE-4.md` §9 found eight places that wrote to the audit
+// trail directly with `tx.insert(auditLog)`. Migration
+// `0407_audit_grants_and_migration_anchor.sql` revokes exactly this right from
+// the runtime role `grc_app` (`GRANT SELECT`, then an explicit
+// `REVOKE INSERT/UPDATE/DELETE`) and points to the SECURITY DEFINER function
+// `write_audit_entry()`. The eight paths had been dead since 0407: they answered
+// `42501 permission denied for table audit_log`, the call ended in a 500, and
+// the events — who obtained a controlled copy, who erased under Art. 17
+// GDPR, whether an integrity check passed, which bulk change to processes
+// ran — were entirely missing from the trail. This was only measured when a
+// skipped E2E file actually ran for the first time.
 //
-// Warum diese Datei nötig ist. Nach der Reparatur gehen sechs Schreibwege durch
-// `writeAuditEntry()`. Zwei davon sind gepinnt:
-// `document-signature-requests.test.ts` (signature-provider) und
-// `documents-upload-immutability.test.ts` (upload). Die übrigen **vier** hatte
-// niemand:
+// Why this file is needed. After the repair, six write paths go through
+// `writeAuditEntry()`. Two of them are pinned:
+// `document-signature-requests.test.ts` (signature-provider) and
+// `documents-upload-immutability.test.ts` (upload). The remaining **four** were
+// covered by nobody:
 //
-//   * `lib/documents/controlled-copy.ts`  — jede Herausgabe aus dem DMS
-//   * `documents/[id]/erase`              — die DSGVO-Löschung samt Begründung
-//   * `documents/[id]/verify-integrity`   — das Ergebnis der Hash-Prüfung
-//   * `processes/bulk`                    — die Massenänderung
+//   * `lib/documents/controlled-copy.ts`  — every release from the DMS
+//   * `documents/[id]/erase`              — the GDPR erasure with its justification
+//   * `documents/[id]/verify-integrity`   — the result of the hash check
+//   * `processes/bulk`                    — the bulk change
 //
-// `documents-controlled-copy.test.ts` deckt den Download inhaltlich ab, mockt
-// aber `drizzle-orm.sql` als `noop` und `recordControlledCopyDownload` ganz weg
-// — der Audit-Schreibweg ist dort konstruktionsbedingt unsichtbar. Genau so
-// konnte der Defekt acht Monate unbemerkt bleiben.
+// `documents-controlled-copy.test.ts` covers the download's content, but mocks
+// `drizzle-orm.sql` as `noop` and `recordControlledCopyDownload` away entirely
+// — the audit write path is invisible there by construction. That is exactly
+// how the defect could go unnoticed for eight months.
 //
-// Was hier geprüft wird, und warum in dieser Form. Der Nachweis muss zwei Dinge
-// gleichzeitig treffen, weil der Defekt aus ihrem Zusammenspiel entstand:
+// What is checked here, and why in this form. The proof has to hit two things
+// at once, because the defect arose from their interplay:
 //
-//   1. die Zeile geht durch `write_audit_entry(...)` — also über die Funktion,
-//      auf die die Laufzeitrolle EXECUTE hat, nicht über `INSERT INTO audit_log`;
-//   2. sie läuft innerhalb von `withAuditContext`, denn der BEFORE-INSERT-Trigger
-//      aus `0401` liest `app.current_org_id` / `app.current_user_id` von genau
-//      dieser Verbindung, um Kette und Geltungsbereich zu setzen.
+//   1. the row goes through `write_audit_entry(...)` — i.e. via the function
+//      the runtime role has EXECUTE on, not via `INSERT INTO audit_log`;
+//   2. it runs inside `withAuditContext`, because the BEFORE INSERT trigger
+//      from `0401` reads `app.current_org_id` / `app.current_user_id` from
+//      exactly this connection to set the chain and the scope.
 //
-// Deshalb behält der `drizzle-orm`-Mock hier — anders als in
-// `documents-controlled-copy.test.ts` — sein `sql`-Template: nur so ist der
-// abgesetzte Funktionsaufruf im Test überhaupt lesbar.
+// That is why the `drizzle-orm` mock here — unlike in
+// `documents-controlled-copy.test.ts` — keeps its `sql` template: only then is
+// the issued function call readable in the test at all.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createHash } from "node:crypto";
 
-// ── Aufzeichnung dessen, was auf der Transaktion passiert ──────────────────
-/** Rohe Statements auf der Transaktion — hier landet `write_audit_entry`. */
+// ── Recording of what happens on the transaction ───────────────────────────
+/** Raw statements on the transaction — this is where `write_audit_entry` lands. */
 const executed: Array<{ text: string; values: unknown[] }> = [];
-/** Direkte ORM-Inserts. Muss für `audit_log` IMMER leer bleiben (0407). */
+/** Direct ORM inserts. Must ALWAYS stay empty for `audit_log` (0407). */
 const inserted: Array<{ table: string; values: unknown }> = [];
 const updated: Array<{ table: string; values: unknown }> = [];
 const deleted: string[] = [];
-/** Die Annotation, mit der `withAuditContext` aufgerufen wurde. */
+/** The annotation `withAuditContext` was called with. */
 const auditContextCalls: unknown[] = [];
 
 function tableName(t: unknown): string {
@@ -88,17 +88,17 @@ const tx = {
   },
 };
 
-/** Der `write_audit_entry(...)`-Aufruf, oder `undefined`. */
+/** The `write_audit_entry(...)` call, or `undefined`. */
 function auditEntryCall(): { text: string; values: unknown[] } | undefined {
   return executed.find((q) => q?.text?.includes("write_audit_entry"));
 }
 
-/** Alle `write_audit_entry(...)`-Aufrufe (bulk schreibt genau einen). */
+/** All `write_audit_entry(...)` calls (bulk writes exactly one). */
 function auditEntryCalls(): Array<{ text: string; values: unknown[] }> {
   return executed.filter((q) => q?.text?.includes("write_audit_entry"));
 }
 
-// ── Modulgrenzen ───────────────────────────────────────────────────────────
+// ── Module boundaries ──────────────────────────────────────────────────────
 const selectQueue: unknown[][] = [];
 
 vi.mock("@grc/db", () => ({
@@ -120,9 +120,9 @@ vi.mock("@grc/db", () => ({
 
 vi.mock("drizzle-orm", () => {
   const noop = () => ({}) as unknown;
-  // Das `sql`-Template bleibt erhalten: der Funktionsaufruf, den 0407
-  // vorschreibt, ist sonst im Test nicht von einem beliebigen `execute`
-  // unterscheidbar — und der ganze Punkt dieser Datei ist, ihn zu sehen.
+  // The `sql` template is kept: otherwise the function call that 0407
+  // prescribes cannot be told apart from an arbitrary `execute` in the
+  // test — and the whole point of this file is to see it.
   const sqlTag = (strings: TemplateStringsArray, ...values: unknown[]) => ({
     text: Array.isArray(strings) ? strings.join("?") : String(strings),
     values,
@@ -195,35 +195,35 @@ beforeEach(() => {
 });
 
 /**
- * Die gemeinsame Zusicherung aller vier Pfade. Sie steht hier einmal, damit
- * ein neuer Schreibweg sie in einer Zeile übernehmen kann — und damit die
- * beiden Hälften des Befunds nie wieder getrennt geprüft werden.
+ * The shared assertion of all four paths. It lives here once so that a new
+ * write path can adopt it in a single line — and so that the two halves of
+ * the finding are never again checked separately.
  */
 function expectChainedAuditEntry(actionDetail: string): void {
   const call = auditEntryCall();
   expect(
     call,
-    `Die Zeile muss durch write_audit_entry() gehen: die Laufzeitrolle hat auf ` +
-      `audit_log nur SELECT (Migration 0407). Ausgeführt wurde stattdessen: ` +
+    `The row must go through write_audit_entry(): the runtime role has only ` +
+      `SELECT on audit_log (migration 0407). Executed instead: ` +
       JSON.stringify(executed.map((e) => e.text.slice(0, 60))),
   ).toBeDefined();
   expect(call!.values).toContain(actionDetail);
-  // Der zweite Teil des Befunds: ohne `withAuditContext` fehlen
-  // `app.current_org_id`/`app.current_user_id` auf der Verbindung, und der
-  // Ketten-Trigger aus 0401 setzt Geltungsbereich und `previous_hash` nicht.
+  // The second part of the finding: without `withAuditContext`,
+  // `app.current_org_id`/`app.current_user_id` are missing on the connection,
+  // and the chain trigger from 0401 does not set the scope and `previous_hash`.
   expect(
     auditContextCalls.length,
-    "der Schreibweg muss innerhalb von withAuditContext laufen",
+    "the write path must run inside withAuditContext",
   ).toBeGreaterThan(0);
-  // Und niemals wieder der direkte Weg.
+  // And never again the direct path.
   expect(
     inserted.filter((i) => i.table === "audit_log"),
-    "kein direktes INSERT INTO audit_log — genau daran starben die acht Pfade",
+    "no direct INSERT INTO audit_log — exactly what broke the eight paths",
   ).toEqual([]);
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-describe("OP-047 · controlled-copy — jede Herausgabe aus dem DMS", () => {
+describe("OP-047 · controlled-copy — every release from the DMS", () => {
   const info = {
     documentId: "doc-1",
     title: "IS-Richtlinie",
@@ -234,7 +234,7 @@ describe("OP-047 · controlled-copy — jede Herausgabe aus dem DMS", () => {
     documentStatus: "approved",
   };
 
-  it("schreibt die gestempelte Kopie über write_audit_entry()", async () => {
+  it("writes the stamped copy via write_audit_entry()", async () => {
     await recordControlledCopyDownload(ctx as never, {
       ...info,
       outcome: "watermarked",
@@ -242,10 +242,10 @@ describe("OP-047 · controlled-copy — jede Herausgabe aus dem DMS", () => {
     expectChainedAuditEntry("controlled_copy_download");
   });
 
-  // #S06-08: der unkontrollierte Bezug ist der forensisch wertvollere. Er war
-  // vor der Reparatur der einzige, der GAR NICHT protokolliert wurde — die
-  // Beweislage war invertiert.
-  it("schreibt auch den ?raw=1-Bezug — mit eigenem actionDetail", async () => {
+  // #S06-08: the uncontrolled retrieval is the forensically more valuable one.
+  // Before the repair it was the only one that was NOT logged AT ALL — the
+  // evidence situation was inverted.
+  it("also writes the ?raw=1 retrieval — with its own actionDetail", async () => {
     await recordControlledCopyDownload(ctx as never, {
       ...info,
       outcome: "uncontrolled_raw",
@@ -262,10 +262,10 @@ describe("OP-047 · controlled-copy — jede Herausgabe aus dem DMS", () => {
     });
   });
 
-  // Eine verweigerte Herausgabe ist ein Ereignis, kein Nicht-Ereignis: sie
-  // muss im Trail stehen und `served: false` tragen, sonst sieht eine spätere
-  // Auswertung eine Lücke statt einer Ablehnung.
-  it("schreibt die verweigerte Herausgabe mit served=false", async () => {
+  // A refused release is an event, not a non-event: it must be in the trail
+  // and carry `served: false`, otherwise a later analysis sees a gap instead
+  // of a refusal.
+  it("writes the refused release with served=false", async () => {
     await recordControlledCopyDownload(ctx as never, {
       ...info,
       outcome: "watermark_failed",
@@ -283,7 +283,7 @@ describe("OP-047 · controlled-copy — jede Herausgabe aus dem DMS", () => {
 });
 
 // ───────────────────────────────────────────────────────────────────────────
-describe("OP-047 · DELETE /documents/:id/erase — Art. 17 DSGVO", () => {
+describe("OP-047 · DELETE /documents/:id/erase — Art. 17 GDPR", () => {
   function docRow(over: Record<string, unknown> = {}) {
     return {
       id: "doc-1",
@@ -311,7 +311,7 @@ describe("OP-047 · DELETE /documents/:id/erase — Art. 17 DSGVO", () => {
     );
   }
 
-  it("schreibt den Löschvorgang VOR dem harten DELETE", async () => {
+  it("writes the erasure BEFORE the hard DELETE", async () => {
     selectQueue.push([docRow()]);
     selectQueue.push([{ filePath: "org-1/doc-1/v2.pdf" }]);
 
@@ -321,8 +321,8 @@ describe("OP-047 · DELETE /documents/:id/erase — Art. 17 DSGVO", () => {
     expect(res.status).toBe(200);
     expectChainedAuditEntry("gdpr_erasure");
 
-    // Reihenfolge ist hier die Aussage: nach dem DELETE gibt es die Zeile
-    // nicht mehr, deren Löschung begründet werden soll.
+    // The order is the point here: after the DELETE, the row whose erasure
+    // is to be justified no longer exists.
     const auditIndex = executed.findIndex((e) =>
       e.text.includes("write_audit_entry"),
     );
@@ -334,7 +334,7 @@ describe("OP-047 · DELETE /documents/:id/erase — Art. 17 DSGVO", () => {
     expect(deleted).toContain("document");
   });
 
-  it("trägt Begründung und Dateiliste in die Zeile", async () => {
+  it("puts the reason and the file list into the row", async () => {
     selectQueue.push([docRow()]);
     selectQueue.push([
       { filePath: "org-1/doc-1/v1.pdf" },
@@ -357,16 +357,16 @@ describe("OP-047 · DELETE /documents/:id/erase — Art. 17 DSGVO", () => {
       "org-1/doc-1/v1.pdf",
       "org-1/doc-1/v2.pdf",
     ]);
-    // Und die Annotation geht mit — `app.audit_reason` ist die einzige
-    // Eingangsseite für die Begründung (OP-124).
+    // And the annotation goes along — `app.audit_reason` is the only
+    // entry point for the justification (OP-124).
     expect(auditContextCalls[0]).toMatchObject({
       actionDetail: "gdpr_erasure",
     });
   });
 
-  // Die Gegenprobe zur Zusicherung: wo nicht gelöscht wird, darf auch keine
-  // Löschung im Trail stehen. Ein Wächter, der immer schreibt, belegt nichts.
-  it("schreibt NICHTS, wenn ein Legal Hold die Löschung verweigert", async () => {
+  // The counter-check to the assertion: where nothing is erased, no erasure
+  // may appear in the trail either. A guard that always writes proves nothing.
+  it("writes NOTHING when a legal hold refuses the erasure", async () => {
     selectQueue.push([docRow({ legalHold: true })]);
     const res = await callErase("Versuch trotz laufendem Rechtsstreit");
     expect(res.status).toBe(422);
@@ -402,7 +402,7 @@ describe("OP-047 · GET /documents/:id/verify-integrity", () => {
     );
   }
 
-  it("protokolliert die bestandene Prüfung", async () => {
+  it("records the passed check", async () => {
     selectQueue.push([docRow()]);
     const res = await callVerify();
     expect(res.status).toBe(200);
@@ -410,10 +410,10 @@ describe("OP-047 · GET /documents/:id/verify-integrity", () => {
     expectChainedAuditEntry("integrity_check_passed");
   });
 
-  // Der Fall, für den die Route existiert. Wenn ausgerechnet die
-  // fehlgeschlagene Integritätsprüfung nicht im Trail landet, ist die Route
-  // ein Anzeigeinstrument ohne Beweiswert.
-  it("protokolliert die FEHLGESCHLAGENE Prüfung mit beiden Hashes", async () => {
+  // The case the route exists for. If of all things the failed integrity
+  // check does not land in the trail, the route is a display instrument
+  // without evidential value.
+  it("records the FAILED check with both hashes", async () => {
     selectQueue.push([docRow({ fileSha256: "b".repeat(64) })]);
     const res = await callVerify();
     expect((await res.json()).data.valid).toBe(false);
@@ -429,7 +429,7 @@ describe("OP-047 · GET /documents/:id/verify-integrity", () => {
     });
   });
 
-  it("protokolliert die fehlende Datei als eigenen Ausgang", async () => {
+  it("records the missing file as its own outcome", async () => {
     selectQueue.push([docRow()]);
     storageGet.mockRejectedValueOnce(new Error("ENOENT"));
     const res = await callVerify();
@@ -439,7 +439,7 @@ describe("OP-047 · GET /documents/:id/verify-integrity", () => {
 });
 
 // ───────────────────────────────────────────────────────────────────────────
-describe("OP-047 · POST /processes/bulk — die Massenänderung", () => {
+describe("OP-047 · POST /processes/bulk — the bulk change", () => {
   const P1 = "11111111-1111-4111-8111-111111111111";
   const P2 = "22222222-2222-4222-8222-222222222222";
 
@@ -462,7 +462,7 @@ describe("OP-047 · POST /processes/bulk — die Massenänderung", () => {
     );
   }
 
-  it("schreibt genau EINEN Eintrag für die ganze Operation", async () => {
+  it("writes exactly ONE entry for the whole operation", async () => {
     selectQueue.push([procRow(P1), procRow(P2)]);
     const res = await callBulk({
       action: "change_department",
@@ -470,16 +470,15 @@ describe("OP-047 · POST /processes/bulk — die Massenänderung", () => {
       department: "Einkauf",
     });
     expect(res.status).toBe(200);
-    // Die Zusicherung ist "einer", nicht "mindestens einer": eine
-    // Massenoperation ist ein Vorgang mit einer Kennung, keine n Vorgänge.
-    // Ein Eintrag je Zeile würde den Trail fluten und die Zusammengehörigkeit
-    // verlieren.
+    // The assertion is "one", not "at least one": a bulk operation is one
+    // transaction with one identifier, not n transactions. One entry per
+    // row would flood the trail and lose the fact that they belong together.
     expect(auditEntryCalls()).toHaveLength(1);
     expectChainedAuditEntry("bulk_change_department");
   });
 
-  it("zählt Erfolge und Fehlschläge in derselben Zeile", async () => {
-    // Nur einer der beiden Prozesse existiert in dieser Organisation.
+  it("counts successes and failures in the same row", async () => {
+    // Only one of the two processes exists in this organisation.
     selectQueue.push([procRow(P1)]);
     const ids = [P1, P2];
     const res = await callBulk({
@@ -501,19 +500,19 @@ describe("OP-047 · POST /processes/bulk — die Massenänderung", () => {
       processIds: string[];
       bulk_operation_id: string;
     };
-    // Die Zeile muss den TATSÄCHLICHEN Ausgang tragen. Stünde dort die Zahl
-    // der angeforderten statt der geänderten Zeilen, behauptete der Trail eine
-    // Änderung, die nie stattgefunden hat.
+    // The row must carry the ACTUAL outcome. If it held the number of
+    // requested rows instead of changed rows, the trail would claim a change
+    // that never happened.
     expect(parsed.succeeded).toBe(1);
     expect(parsed.failed).toBe(1);
     expect(parsed.processIds).toEqual(ids);
     expect(parsed.bulk_operation_id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("schreibt auch dann, wenn KEINE Zeile geändert werden konnte", async () => {
-    // Kein Prozess gefunden: die Operation ist trotzdem passiert und der
-    // Versuch gehört in den Trail. Ein Trail, der nur Erfolge kennt, ist als
-    // Nachweis wertlos.
+  it("writes even when NO row could be changed", async () => {
+    // No process found: the operation still happened and the attempt
+    // belongs in the trail. A trail that knows only successes is worthless
+    // as evidence.
     selectQueue.push([]);
     const res = await callBulk({
       action: "change_status",

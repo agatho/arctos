@@ -1,18 +1,18 @@
-// #WP3-S02-02 / S12-14 (Critical) — Reproduktion der Rechteeskalation.
+// #WP3-S02-02 / S12-14 (Critical) — reproduction of the privilege escalation.
 //
-// Vor dem Fix fiel `withAuth(...roles)` bei verweigerter Standardrolle auf
-// `checkCustomRoleAccess(userId, orgId)` zurück, das lediglich prüfte, ob der
-// Nutzer IRGENDEINE Custom-Rolle mit IRGENDEINER Berechtigung != 'none' in der
-// Org besitzt — ohne Modul- und ohne Aktionsbezug. Damit bestand ein `viewer`
-// mit einer Custom-Rolle "Leserecht Academy" JEDE Rollenprüfung der Plattform,
-// inklusive `withAuth("admin")` auf `POST /api/v1/users/:id/roles`, und konnte
-// sich selbst die Rolle `admin` zuweisen (Auditbericht, Abschnitt S02-02).
+// Before the fix, `withAuth(...roles)` fell back, when the standard role was
+// refused, to `checkCustomRoleAccess(userId, orgId)`, which merely checked
+// whether the user holds ANY custom role with ANY permission != 'none' in the
+// org — with no reference to module or action. As a result, a `viewer` with a
+// custom role "Academy read access" passed EVERY role check of the platform,
+// including `withAuth("admin")` on `POST /api/v1/users/:id/roles`, and could
+// assign themselves the `admin` role (audit report, section S02-02).
 //
-// Dieser Test fährt exakt diesen Pfad:
-//   1. Session: Rolle `viewer` in Org A.
-//   2. DB: eine Custom-Rolle mit `academy:read` in Org A.
-//   3. Aufruf einer Route, die `admin` verlangt.
-// Vor dem Fix → ApiContext (Eskalation). Nach dem Fix → 403.
+// This test runs exactly this path:
+//   1. Session: role `viewer` in org A.
+//   2. DB: a custom role with `academy:read` in org A.
+//   3. Call of a route that requires `admin`.
+// Before the fix → ApiContext (escalation). After the fix → 403.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 

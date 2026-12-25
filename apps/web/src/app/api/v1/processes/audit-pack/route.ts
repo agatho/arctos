@@ -28,7 +28,7 @@ import { toCsvRow } from "@/lib/import-export/csv-sanitizer";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const schema = z.object({
-  processIds: z.array(z.string().uuid()).optional(),
+  processIds: z.array(z.string().guid()).optional(),
   frameworkCode: z.string().optional(),
 });
 
@@ -38,21 +38,21 @@ const schema = z.object({
 // it is an availability risk.
 const AUDIT_PACK_MAX_PROCESSES = 250;
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
 //
-// Die sechs Abfragen dieser Route laufen ueber `tx.execute(sql`…`)`. Drizzle
-// kann fuer rohes SQL keine Zeilenform ableiten; bis Welle 4b stand deshalb
-// ueberall `as any[]`, und damit war JEDER Feldzugriff darunter ungeprueft —
-// ein Tippfehler in `r.line_of_defense` haette schweigend `undefined` in die
-// RACM-CSV geschrieben.
+// The six queries of this route run through `tx.execute(sql`…`)`. Drizzle
+// cannot derive a row shape for raw SQL; until Wave 4b there was therefore
+// `as any[]` everywhere, and with it EVERY field access below was unchecked
+// — a typo in `r.line_of_defense` would have silently written `undefined`
+// into the RACM CSV.
 //
-// Die Form wird hier aus der SELECT-Liste der jeweiligen Abfrage benannt.
-// Das bleibt eine Zusicherung (`as unknown as …`) und keine Ableitung — die
-// Datenbank kann sie nicht bestaetigen —, aber sie ist UEBERPRUEFBAR: sie
-// steht neben der Abfrage, und wer die SELECT-Liste aendert, sieht die
-// Zeilenform daneben. Genau das ist der Unterschied zu `any`, das gar nichts
-// behauptet. Spalten, die der Treiber je nach Konfiguration als `Date` oder
-// als `string` liefert, sind als Vereinigung genannt statt erfunden.
+// The shape is named here from the SELECT list of the respective query.
+// That remains an assertion (`as unknown as …`) and not a derivation — the
+// database cannot confirm it — but it is VERIFIABLE: it sits next to the
+// query, and whoever changes the SELECT list sees the row shape beside it.
+// That is exactly the difference from `any`, which asserts nothing at all.
+// Columns that the driver returns as `Date` or as `string` depending on
+// configuration are named as a union rather than invented.
 
 type ProcessRow = {
   id: string;
@@ -95,7 +95,7 @@ type RacmRow = {
   bpmn_element_id: string | null;
   step_name: string | null;
   line_of_defense: string | null;
-  /** `json_agg(…)` liefert `null`, wenn es keine verknuepfte Zeile gibt. */
+  /** `json_agg(…)` returns `null` when there is no linked row. */
   risks: string[] | null;
   controls: string[] | null;
 };

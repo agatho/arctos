@@ -11,7 +11,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 // `email_delivery_reason_ck` is satisfied (`status IN ('skipped','failed')`
 // requires `failure_reason IS NOT NULL`).
 
-const paramsSchema = z.object({ id: z.string().uuid() });
+const paramsSchema = z.object({ id: z.string().guid() });
 
 export const POST = withErrorHandler(async function POST(
   req: Request,

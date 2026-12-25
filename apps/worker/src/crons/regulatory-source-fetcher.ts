@@ -19,7 +19,9 @@ export const processRegulatorySources = withCronInstrumentation(
       .where(
         and(
           eq(regulatorySource.isActive, true),
-          sql`(${regulatorySource.lastFetchedAt} IS NULL OR ${regulatorySource.lastFetchedAt} + (${regulatorySource.fetchFrequencyHours} * interval '1 hour') <= ${now})`,
+          // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+          // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+          sql`(${regulatorySource.lastFetchedAt} IS NULL OR ${regulatorySource.lastFetchedAt} + (${regulatorySource.fetchFrequencyHours} * interval '1 hour') <= ${now.toISOString()}::timestamptz)`,
         ),
       );
 

@@ -13,5 +13,6 @@
   "algorithm": "Algorithmus",
   "whyEscalation": "Warum Eskalation?",
   "escalationProbability": "Eskalationswahrscheinlichkeit",
-  "topFactors": "Top-3 Einflussfaktoren"
+  "topFactors": "Top-3 Einflussfaktoren",
+  "retrainFailed": "Das Modell konnte nicht neu trainiert werden."
 }

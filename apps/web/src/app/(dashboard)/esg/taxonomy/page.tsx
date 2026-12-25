@@ -157,10 +157,10 @@ function TaxonomyInner() {
   const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). `fetchTaxonomyData` liefert
-  // bereits Aktivitäten und Zusammenfassung als ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). `fetchTaxonomyData` already returns
+  // activities and summary as one object.
   const {
     data: pageData,
     isPending: loading,
@@ -189,8 +189,8 @@ function TaxonomyInner() {
         Number(formData.get("reportingYear")) || new Date().getFullYear(),
     });
     setSaving(false);
-    // [ARCTOS-FULL-2026-08-31 · Welle 8b] `if (ok)` ohne `else`: eine
-    // abgelehnte Anlage blieb ohne jede Rueckmeldung stehen.
+    // [ARCTOS-FULL-2026-08-31 · Wave 8b] `if (ok)` without `else`: a
+    // rejected creation was left without any feedback at all.
     if (ok) {
       setDialogOpen(false);
       setCreateError(null);
@@ -485,8 +485,8 @@ function KpiCard({
 
 function BoolIcon({ value }: { value: boolean }) {
   const t = useTranslations("esg");
-  // Ein blosses Symbol hat keinen zugaenglichen Namen: ein Screenreader las
-  // die Zeile ohne die Spalten, um die es geht (dieselbe Klasse wie C-13).
+  // A bare icon has no accessible name: a screen reader read the row
+  // without the columns it is about (the same class as C-13).
   return value ? (
     <CheckCircle2
       size={16}
@@ -548,8 +548,8 @@ function StatusBadge({ status }: { status: string }) {
 /* ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Steht ausserhalb der Komponente
- * und kann keinen Hook lesen — das Gebietsschema kommt als Parameter.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Lives outside the component
+ * and cannot read a hook — the locale comes in as a parameter.
  */
 function formatEuro(locale: string, value: number): string {
   return formatMoney(locale, value, "EUR", {

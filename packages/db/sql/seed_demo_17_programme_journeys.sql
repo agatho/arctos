@@ -73,11 +73,11 @@ INSERT INTO seed17_plan VALUES
 -- Phases: end to end from the journey start, as instantiate.ts lays them out
 -- -----------------------------------------------------------------------------
 INSERT INTO programme_journey_phase
-  (org_id, journey_id, template_phase_id, code, sequence, name, pdca_phase,
+  (org_id, journey_id, template_phase_id, code, sequence, name, name_de, pdca_phase,
    status, progress_percent, planned_start_date, planned_end_date,
    actual_start_date, actual_end_date)
 SELECT
-  x.org_id, x.journey_id, x.template_phase_id, x.code, x.sequence, x.name, x.pdca_phase,
+  x.org_id, x.journey_id, x.template_phase_id, x.code, x.sequence, x.name, x.name_de, x.pdca_phase,
   CASE
     WHEN x.rank <= x.completed_phases     THEN 'completed'
     WHEN x.rank =  x.completed_phases + 1 THEN 'in_progress'
@@ -93,7 +93,7 @@ SELECT
 FROM (
   SELECT
     j.org_id, j.id AS journey_id, tp.id AS template_phase_id, tp.code,
-    tp.sequence, tp.name, tp.pdca_phase, plan.completed_phases,
+    tp.sequence, tp.name, tp.name_de, tp.pdca_phase, plan.completed_phases,
     row_number() OVER w AS rank,
     (j.started_at + ((sum(coalesce(tp.default_duration_days, 30)) OVER w)
                      - coalesce(tp.default_duration_days, 30)) * interval '1 day')::date AS planned_start,
@@ -110,12 +110,12 @@ FROM (
 -- -----------------------------------------------------------------------------
 INSERT INTO programme_journey_step
   (org_id, journey_id, phase_id, template_step_id, code, sequence, name,
-   description, iso_clause, status, owner_id, due_date, started_at,
+   name_de, description, description_de, iso_clause, status, owner_id, due_date, started_at,
    completed_at, target_module_link, required_evidence_count, is_milestone,
    is_mandatory, updated_by)
 SELECT
   y.org_id, y.journey_id, y.phase_id, y.template_step_id, y.code, y.sequence,
-  y.name, y.description, y.iso_clause,
+  y.name, y.name_de, y.description, y.description_de, y.iso_clause,
   y.status::programme_step_status,
   y.owner_id, y.due_date,
   CASE WHEN y.status IN ('completed', 'in_progress', 'review')
@@ -126,7 +126,8 @@ SELECT
 FROM (
   SELECT
     jp.org_id, jp.journey_id, jp.id AS phase_id, ts.id AS template_step_id,
-    ts.code, ts.sequence, ts.name, ts.description, ts.iso_clause,
+    ts.code, ts.sequence, ts.name, ts.name_de, ts.description,
+    ts.description_de, ts.iso_clause,
     plan.owner_id, ts.default_duration_days AS duration,
     coalesce(ts.target_module_link, '{}'::jsonb) AS target_module_link,
     coalesce(ts.required_evidence_count, 0) AS required_evidence_count,
@@ -174,18 +175,20 @@ WHERE jp.id = s.phase_id
 -- Subtasks: due with their step; a step in progress has its first one done
 -- -----------------------------------------------------------------------------
 INSERT INTO programme_journey_subtask
-  (org_id, journey_step_id, template_subtask_id, sequence, title, description,
-   status, owner_id, due_date, completed_at, is_mandatory, deliverable_type,
+  (org_id, journey_step_id, template_subtask_id, sequence, title, title_de,
+   description, description_de, status, owner_id, due_date, completed_at, is_mandatory, deliverable_type,
    updated_by)
 SELECT
-  z.org_id, z.step_id, z.template_subtask_id, z.sequence, z.title, z.description,
+  z.org_id, z.step_id, z.template_subtask_id, z.sequence, z.title, z.title_de,
+  z.description, z.description_de,
   z.status::programme_subtask_status, z.owner_id, z.due_date,
   CASE WHEN z.status = 'completed' THEN z.due_date::timestamptz END,
   z.is_mandatory, z.deliverable_type, z.owner_id
 FROM (
   SELECT
     st.org_id, st.id AS step_id, tst.id AS template_subtask_id, tst.sequence,
-    tst.title, tst.description, st.owner_id, st.due_date,
+    tst.title, tst.title_de, tst.description, tst.description_de,
+    st.owner_id, st.due_date,
     coalesce(tst.is_mandatory, true) AS is_mandatory, tst.deliverable_type,
     CASE
       WHEN st.status IN ('completed', 'review') THEN 'completed'

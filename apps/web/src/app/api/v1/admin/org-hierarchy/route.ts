@@ -67,14 +67,18 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
     }
     if ((parent.hierarchyLevel ?? 0) >= 3) {
       return Response.json(
-        { error: "Maximum hierarchy depth of 4 exceeded" },
+        {
+          error: "Maximum hierarchy depth of 4 exceeded",
+          detailCode: "hierarchy_too_deep",
+          detailParams: { max: 4 },
+        },
         { status: 422 },
       );
     }
     // Prevent cycles
     if (parentOrgId === ctx.orgId) {
       return Response.json(
-        { error: "Cannot set self as parent" },
+        { error: "Cannot set self as parent", detailCode: "self_reference" },
         { status: 422 },
       );
     }

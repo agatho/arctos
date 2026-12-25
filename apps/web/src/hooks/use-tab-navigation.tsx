@@ -51,51 +51,51 @@ const TabNavigationContext = createContext<TabNavigationContextValue>({
 });
 
 // ---------------------------------------------------------------------------
-// Der Browserspeicher als AEUSSERER SPEICHER
+// Browser storage as an EXTERNAL STORE
 //
-// [Welle 7b · OP-080, Gestalt C] Diese Datei trug ZWEI Fundstellen von
-// `react-hooks/set-state-in-effect`, und keine davon war ein Abruf beim
-// Einhaengen — `@tanstack/react-query` haette hier nichts zu tun:
+// [Wave 7b · OP-080, Shape C] This file carried TWO occurrences of
+// `react-hooks/set-state-in-effect`, and neither of them was a fetch on
+// mount — `@tanstack/react-query` would have nothing to do here:
 //
-//   1. Der Anbieter las die Reiter beim Einhaengen aus dem Sitzungsspeicher
-//      und schrieb sie mit `setTabs(...)` in den Zustand. Die Reiter lebten
-//      damit an ZWEI Orten: im Speicher und in React. Ein zweiter Effekt
-//      (`[tabs, initialized]`) hielt beide von Hand gleich.
-//   2. `activeTab` war ein eigener Zustand, den ein dritter Effekt bei jedem
-//      Wegwechsel aus `pathname` und `tabs` nachzog.
+//   1. On mount the provider read the tabs from session storage and wrote
+//      them into state with `setTabs(...)`. The tabs thus lived in TWO
+//      places: in storage and in React. A second effect
+//      (`[tabs, initialized]`) kept the two in sync by hand.
+//   2. `activeTab` was a state of its own that a third effect re-derived
+//      from `pathname` and `tabs` on every route change.
 //
-// Beides ist jetzt fort, und zwar auf dem Weg, den React fuer genau diese
-// Frage vorsieht:
+// Both are now gone, and by the path React provides for exactly this
+// question:
 //
-//   * Die Reiter leben nur noch im Sitzungsspeicher, und der Anbieter LIEST
-//     sie mit `useSyncExternalStore`. Das ist keine Umschreibung des alten
-//     Effekts, sondern nimmt ihm die Ursache: es gibt keine zwei Staende mehr,
-//     die auseinanderlaufen koennten, kein `initialized`-Merkerfeld und keinen
-//     Persistenz-Effekt. Die Server-Momentaufnahme ist die leere Liste, also
-//     bleibt das Anhydrieren abweichungsfrei.
+//   * The tabs live only in session storage, and the provider READS them
+//     with `useSyncExternalStore`. That is not a rewrite of the old effect
+//     but removes its cause: there are no longer two states that could
+//     drift apart, no `initialized` marker field and no persistence effect.
+//     The server snapshot is the empty list, so hydration stays free of
+//     mismatches.
 //
-//     Damit faellt auch die URSACHE von OP-211 fort statt nur ihrer Wirkung:
-//     Kindeffekte laufen vor denen des Elternteils, und ein `setTabs(...)` des
-//     Elternteils konnte die soeben angemeldete Anmeldung eines Kindes wieder
-//     wegwerfen. Ein Kind, das jetzt anmeldet, schreibt in DENSELBEN Speicher,
-//     aus dem der Anbieter liest; es gibt nichts mehr, was es ueberholen
-//     koennte. Die Pruefungen aus Welle 7a bleiben trotzdem stehen — sie messen
-//     das Verhalten, nicht den Aufbau.
+//     This also removes the CAUSE of OP-211 instead of just its effect:
+//     child effects run before those of the parent, and a `setTabs(...)` of
+//     the parent could throw away a child's registration that had just been
+//     made. A child that registers now writes into the SAME store the
+//     provider reads from; there is nothing left that could overtake it.
+//     The checks from Wave 7a stay in place nonetheless — they measure the
+//     behaviour, not the structure.
 //
-//   * `activeTab` wird beim Rendern ABGELEITET. Es war nie eine eigene
-//     Tatsache: der Effekt setzte genau die Kennung des Reiters, dessen Ziel
-//     dem Pfad entspricht, sonst `null`.
+//   * `activeTab` is DERIVED during render. It was never a fact of its own:
+//     the effect set exactly the ID of the tab whose target matches the
+//     path, otherwise `null`.
 //
-// Der Sitzungsspeicher gehoert je einem Reiter des Browsers, der dauerhafte
-// Speicher der Anheftungen aber allen; das `storage`-Ereignis (das nur in den
-// ANDEREN Reitern feuert) gehoert deshalb zum Abonnement.
+// Session storage belongs to one browser tab each, but the persistent
+// storage of the pins belongs to all of them; the `storage` event (which
+// fires only in the OTHER tabs) therefore belongs to the subscription.
 // ---------------------------------------------------------------------------
 
 const EMPTY_TABS: TabItem[] = [];
 
 const listeners = new Set<() => void>();
 
-/** Der Rohstand, aus dem `cachedTabs` gebaut wurde. `null` = noch nie gebaut. */
+/** The raw state `cachedTabs` was built from. `null` = never built yet. */
 let cachedKey: string | null = null;
 let cachedTabs: TabItem[] = EMPTY_TABS;
 
@@ -105,7 +105,7 @@ function readRaw(storage: "session" | "local", key: string): string {
     const s = storage === "session" ? sessionStorage : localStorage;
     return s.getItem(key) ?? "";
   } catch {
-    // Speicher gesperrt (privater Modus, Richtlinie fuer Drittanbieter).
+    // Storage blocked (private mode, third-party policy).
     return "";
   }
 }
@@ -131,9 +131,9 @@ function parsePinnedIds(raw: string): Set<string> {
 }
 
 /**
- * `useSyncExternalStore` verlangt eine Momentaufnahme, die bei unveraendertem
- * Speicher DIESELBE Kennung zurueckgibt — sonst rendert React endlos. Daher
- * der Zwischenspeicher auf den beiden Rohzeichenketten.
+ * `useSyncExternalStore` requires a snapshot that returns the SAME identity
+ * while storage is unchanged — otherwise React renders endlessly. Hence the
+ * cache keyed on the two raw strings.
  */
 function getTabsSnapshot(): TabItem[] {
   const rawTabs = readRaw("session", SESSION_KEY);
@@ -151,7 +151,7 @@ function getTabsSnapshot(): TabItem[] {
   return cachedTabs;
 }
 
-/** Der Server kennt weder Sitzungs- noch dauerhaften Speicher. */
+/** The server knows neither session nor persistent storage. */
 function getTabsServerSnapshot(): TabItem[] {
   return EMPTY_TABS;
 }
@@ -202,9 +202,9 @@ export function TabProvider({ children }: { children: ReactNode }) {
     getTabsServerSnapshot,
   );
 
-  // Abgeleitet, nicht gesetzt: aktiv ist der Reiter, dessen Ziel dem aktuellen
-  // Pfad entspricht. Genau das tat der Effekt vorher, nur einen
-  // Renderdurchlauf spaeter.
+  // Derived, not set: the active tab is the one whose target matches the
+  // current path. That is exactly what the effect did before, just one
+  // render pass later.
   const activeTab = useMemo(
     () => tabs.find((t) => t.href === pathname)?.id ?? null,
     [tabs, pathname],
@@ -214,29 +214,29 @@ export function TabProvider({ children }: { children: ReactNode }) {
     (newTab: Omit<TabItem, "pinned" | "openedAt">) => {
       const prev = getTabsSnapshot();
 
-      // [Welle 7a · OP-080] Ein bereits offener Reiter wird AKTUALISIERT,
-      // nicht nur aktiviert.
+      // [Wave 7a · OP-080] An already open tab is UPDATED, not just
+      // activated.
       //
-      // Vorher stand hier `return prev` — der Reiter behielt Beschriftung,
-      // Ziel und Sinnbild aus dem Augenblick seiner Anlage, fuer immer. Das
-      // traf zwei Faelle, die beide auf dem Bildschirm sichtbar sind:
+      // Previously this said `return prev` — the tab kept the label, target
+      // and icon from the moment it was created, forever. That hit two
+      // cases, both visible on screen:
       //
-      //   * Sprachwechsel. Die Seiten melden ihren Reiter mit `t("title")` an.
-      //     Der Sprachwaehler setzt nur einen Keks und ruft `router.refresh()`;
-      //     Clientkomponenten werden dabei NICHT neu eingehaengt. Die
-      //     Reiterleiste blieb deshalb deutsch, waehrend die uebrige
-      //     Oberflaeche englisch war — und der falschsprachige Text wanderte
-      //     zusaetzlich in den Sitzungsspeicher, wo er den Rest der Sitzung
-      //     ueberlebte.
-      //   * Umbenennen. `/assets/[id]` und `/work-items/[id]` melden den Namen
-      //     des Objekts als Beschriftung an. Nach einer Umbenennung stand im
-      //     Reiter weiter der alte Name.
+      //   * Language switch. Pages register their tab with `t("title")`.
+      //     The language picker only sets a cookie and calls
+      //     `router.refresh()`; client components are NOT remounted in the
+      //     process. The tab bar therefore stayed German while the rest of
+      //     the UI was English — and the wrong-language text additionally
+      //     moved into session storage, where it survived the rest of the
+      //     session.
+      //   * Renaming. `/assets/[id]` and `/work-items/[id]` register the
+      //     object's name as the label. After a rename the tab still showed
+      //     the old name.
       //
-      // Bei unveraenderten Werten wird NICHT geschrieben. Sonst schriebe jeder
-      // Aufruf in den Speicher, benachrichtigte die Zuhoerer, loeste ein neues
-      // Rendern aus und damit den anmeldenden Effekt erneut — eine Schleife.
-      // Das ist dieselbe Falle wie vorher beim `setTabs` mit jedes Mal neuem
-      // Feld, und sie ist weiterhin mitgeprueft.
+      // Unchanged values are NOT written. Otherwise every call would write to
+      // storage, notify the listeners, trigger a new render and with it the
+      // registering effect again — a loop. That is the same trap as before
+      // with `setTabs` and a new array every time, and it is still covered
+      // by the checks.
       const existing = prev.find((t) => t.id === newTab.id);
       if (existing) {
         if (

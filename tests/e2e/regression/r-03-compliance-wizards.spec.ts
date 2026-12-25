@@ -34,14 +34,15 @@ test.describe("R-03: Compliance-Wizard smoke", () => {
     );
     expect(resp?.status()).toBeLessThan(500);
 
-    // [ARCTOS-FULL-2026-08-31 · Welle 8a] Beide Assistenten wurden in Welle 6b
-    // (OP-070) übersetzt. Die englischen Erwartungen und `/^Pruefen$/` waren
-    // seither unerfüllbar; rot geworden sind sie nie, weil das
-    // `regression`-Projekt seit Welle 6c ungemessen blieb. Gemessen am
+    // [ARCTOS-FULL-2026-08-31 · Wave 8a] Both wizards were translated in
+    // Wave 6b (OP-070). The English expectations and `/^Pruefen$/` have been
+    // impossible to meet since then; they never turned red because the
+    // `regression` project went unmeasured since Wave 6c. Measured on
     // 2026-09-08: `getByText('AI-Act Compliance Wizard')` — element(s) not
-    // found, während die Seite `heading "KI-Verordnung: Konformitätsassistent"`
-    // rendert. Die Zeichenketten stammen aus `apps/web/messages/de.json`
-    // (`aiAct.systemWizard.*`); die Zusicherungen sind unverändert.
+    // found, while the page renders
+    // `heading "KI-Verordnung: Konformitätsassistent"` ("AI Act: conformity
+    // wizard"). The strings come from `apps/web/messages/de.json`
+    // (`aiAct.systemWizard.*`); the assertions are unchanged.
     await expect(
       page.getByText("KI-Verordnung: Konformitätsassistent"),
     ).toBeVisible({
@@ -51,7 +52,7 @@ test.describe("R-03: Compliance-Wizard smoke", () => {
       page.getByText("Daten-Governance (Art. 10)").first(),
     ).toBeVisible();
 
-    // Click the first "Prüfen" button (Data-Governance section).
+    // Click the first "Check" button (Data-Governance section).
     const [response] = await Promise.all([
       page.waitForResponse(
         (r) =>
@@ -68,9 +69,9 @@ test.describe("R-03: Compliance-Wizard smoke", () => {
     ]);
     expect(response.status()).toBeLessThan(500);
 
-    // Wait for either "Bestanden", "Nicht bestanden" or "Warnung" pill to
+    // Wait for either the "Passed", "Failed" or "Warning" pill to
     // appear -- indicates the result rendered without a crash.
-    // (`aiAct.systemWizard.status.*`; vorher englisch `/Pass|Fail|Warnung/`.)
+    // (`aiAct.systemWizard.status.*`; previously English `/Pass|Fail|Warnung/`.)
     await expect(
       page.getByText(/Bestanden|Nicht bestanden|Warnung/).first(),
     ).toBeVisible({
@@ -89,7 +90,7 @@ test.describe("R-03: Compliance-Wizard smoke", () => {
     const resp = await page.goto(`/ai-act/gpai/${gpaiId}/compliance-wizard`);
     expect(resp?.status()).toBeLessThan(500);
 
-    // [Welle 8a] Wie oben: `aiAct.gpaiWizard.*` aus `messages/de.json`.
+    // [Wave 8a] As above: `aiAct.gpaiWizard.*` from `messages/de.json`.
     await expect(page.getByText("GPAI-Konformitätsassistent")).toBeVisible({
       timeout: 15_000,
     });
@@ -109,7 +110,7 @@ test.describe("R-03: Compliance-Wizard smoke", () => {
     expect(response.status()).toBeLessThan(500);
 
     // One of the three tier badges should appear.
-    // (`aiAct.gpaiWizard.tier.*`; vorher englisch
+    // (`aiAct.gpaiWizard.tier.*`; previously English
     // `/SYSTEMIC|HIGH-CAPABILITY|STANDARD/`.)
     await expect(
       page.getByText(/SYSTEMISCH|HOHE LEISTUNGSFÄHIGKEIT|STANDARD/).first(),

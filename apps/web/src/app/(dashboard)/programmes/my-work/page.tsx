@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,11 +19,16 @@ import {
 } from "lucide-react";
 import { ProgrammeStepStatusBadge } from "@/components/programme/programme-status-badge";
 import type { ProgrammeStepStatus } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { programmeSubtaskTitle } from "@/lib/programme/programme-text";
 
 interface WorkItem {
   kind: "step" | "subtask";
   id: string;
   title: string;
+  /** [OP-533] German template text; shown to German readers. */
+  titleDe?: string | null;
   code: string | null;
   status:
     ProgrammeStepStatus | "in_progress" | "pending" | "completed" | "skipped";
@@ -68,19 +74,22 @@ const MS_TYPES = [
 
 export default function MyWorkPage() {
   const t = useTranslations("programme");
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
   const [includeCompleted, setIncludeCompleted] = useState(false);
   const [msTypeFilter, setMsTypeFilter] = useState<string>("");
 
-  // [Welle 7a · OP-080] Die Ladefunktion stand in `useCallback` und in den
-  // Abhaengigkeiten des Effekts.
+  // [Welle 7a · OP-080] The load function sat in `useCallback` and in the
+  // effect's dependencies.
   //
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Daten- und Fehlerzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Filter stehen im Schlüssel;
-  // `keepPreviousData` haelt wie vorher die alte Liste sichtbar, waehrend die
-  // neue geladen wird (die Seite hatte keinen Ladezustand pro Filterwechsel).
-  // Eine nicht-ok-Antwort wirft wie vorher; der Fehlertext kommt aus dem
-  // Fehlerzustand der Abfrage.
+  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  // of an effect plus mirrored data and error state (pattern from wave 7b,
+  // `catalogs/objects/page.tsx`). The filters are part of the key;
+  // `keepPreviousData` keeps the old list visible while the new one loads,
+  // as before (the page had no loading state per filter change). A non-OK
+  // answer throws as before; the error text comes from the query's error
+  // state.
   const { data = null, error: queryError } = useQuery<MyWorkResponse | null>({
     queryKey: ["programmes", "my-work", includeCompleted, msTypeFilter],
     placeholderData: keepPreviousData,
@@ -89,15 +98,13 @@ export default function MyWorkPage() {
       if (includeCompleted) params.set("includeCompleted", "1");
       if (msTypeFilter) params.set("msType", msTypeFilter);
       const r = await fetch(`/api/v1/programmes/my-work?${params}`);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const j = await r.json();
       return (j.data ?? null) as MyWorkResponse | null;
     },
   });
   const error: string | null = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : String(queryError)
+    ? apiErrorMessage(queryError, t("errors.loadFailed"))
     : null;
 
   if (error) {
@@ -256,7 +263,7 @@ export default function MyWorkPage() {
                           href={href}
                           className="font-medium hover:underline"
                         >
-                          {it.title}
+                          {programmeSubtaskTitle(locale, it)}
                         </Link>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                           <Badge
@@ -297,7 +304,7 @@ export default function MyWorkPage() {
                                 ? t("myWork.overdueDays", {
                                     days: it.overdueDays ?? 0,
                                   })
-                                : `${t("step.dueDate")}: ${it.dueDate}`}
+                                : `${t("step.dueDate")}: ${formatDay(it.dueDate)}`}
                             </span>
                           )}
                         </div>

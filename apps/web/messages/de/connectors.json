@@ -1,7 +1,7 @@
 {
   "title": "Evidence-Konnektoren",
   "subtitle": "Automatische Evidenz-Sammlung aus Cloud-, Identitäts-, DevOps- und IT-Systemen",
-  "addConnector": "Konnektor hinzufuegen",
+  "addConnector": "Konnektor hinzufügen",
   "dashboard": {
     "totalConnectors": "Konnektoren gesamt",
     "active": "aktiv",
@@ -25,7 +25,7 @@
   },
   "connectorList": {
     "title": "Alle Konnektoren",
-    "empty": "Noch keine Konnektoren konfiguriert. Fuegen Sie einen Konnektor hinzu, um automatisch Evidenzen zu sammeln."
+    "empty": "Noch keine Konnektoren konfiguriert. Fügen Sie einen Konnektor hinzu, um automatisch Nachweise zu sammeln."
   },
   "statuses": {
     "active": "Aktiv",
@@ -66,7 +66,7 @@
   "frameworks": {
     "title": "Cross-Framework Mapping Engine",
     "subtitle": "Einmal bewerten, überall compliant — Abdeckung über 10+ Frameworks",
-    "runGapAnalysis": "Lueckenanalyse",
+    "runGapAnalysis": "Lückenanalyse",
     "heatmap": "Abdeckungs-Heatmap",
     "overallCoverage": "Gesamtabdeckung",
     "acrossFrameworks": "über {count} Frameworks",
@@ -74,25 +74,25 @@
     "lastAnalysis": "Letzte Analyse",
     "noAnalysis": "Noch keine Analyse durchgeführt",
     "coverageByFramework": "Abdeckung je Framework",
-    "noData": "Noch keine Framework-Abdeckungsdaten. Führen Sie eine Lueckenanalyse durch.",
-    "gaps": "Luecken",
-    "topGaps": "Groesste Compliance-Luecken"
+    "noData": "Noch keine Framework-Abdeckungsdaten. Führen Sie eine Lückenanalyse durch.",
+    "gaps": "Lücken",
+    "topGaps": "Größte Compliance-Lücken"
   },
   "heatmap": {
     "title": "Abdeckungs-Heatmap",
     "subtitle": "Visuelle Übersicht der Compliance-Abdeckung über Frameworks und Kategorien",
     "framework": "Framework",
     "overall": "Gesamt",
-    "noData": "Keine Heatmap-Daten verfügbar. Führen Sie zuerst Lueckenanalysen durch.",
+    "noData": "Keine Heatmap-Daten verfügbar. Führen Sie zuerst Lückenanalysen durch.",
     "legend": "Legende",
     "categoryNotMeasured": "Für die Kategorien liegt keine Messung vor. Die Kategorie-Abdeckung wird erst befüllt, wenn ein Framework-Coverage-Snapshot eine Kategoriematrix enthält; bis dahin werden hier keine Werte ausgewiesen."
   },
   "gapAnalysis": {
-    "title": "Lueckenanalyse",
-    "subtitle": "Compliance-Luecken je Framework identifizieren und Maßnahmen priorisieren",
+    "title": "Lückenanalyse",
+    "subtitle": "Compliance-Lücken je Framework identifizieren und Maßnahmen priorisieren",
     "runForFramework": "Analyse für Framework starten",
     "results": "Analyseergebnisse",
-    "noResults": "Noch keine Lueckenanalysen durchgeführt. Wählen Sie oben ein Framework.",
+    "noResults": "Noch keine Lückenanalysen durchgeführt. Wählen Sie oben ein Framework.",
     "controls": "Kontrollen",
     "covered": "abgedeckt",
     "missing": "fehlend"
@@ -108,5 +108,37 @@
     "noTestResults": "Noch keine Testergebnisse. „Tests ausführen“ klicken.",
     "scanned": "{category} – {count} geprüft",
     "durationMs": "{ms} ms"
+  },
+  "connectorTypes": {
+    "aws": "AWS",
+    "azure": "Microsoft Azure",
+    "gcp": "Google Cloud",
+    "entra_id": "Microsoft Entra ID",
+    "google_workspace": "Google Workspace",
+    "m365": "Microsoft 365",
+    "git_platform": "Git-Plattform",
+    "issue_tracker": "Ticketsystem",
+    "endpoint_mgmt": "Endpoint-Management",
+    "network_firewall": "Netzwerk-Firewall",
+    "wiki": "Wiki",
+    "hr_system": "HR-System",
+    "custom_api": "Eigene API",
+    "file_import": "Dateiimport"
+  },
+  "authMethods": {
+    "api_key": "API-Schlüssel",
+    "oauth2": "OAuth 2.0",
+    "service_account": "Dienstkonto",
+    "basic_auth": "Benutzername und Passwort",
+    "certificate": "Zertifikat"
+  },
+  "newPage": {
+    "name": "Name",
+    "description": "Beschreibung",
+    "connectorType": "Konnektortyp",
+    "authMethod": "Authentifizierungsverfahren",
+    "baseUrl": "Basis-URL (optional)",
+    "cancel": "Abbrechen",
+    "createFailed": "Der Konnektor konnte nicht angelegt werden."
   }
 }

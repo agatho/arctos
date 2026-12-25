@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 8b · OP-218, OP-219]
+// [ARCTOS-FULL-2026-08-31 / Wave 8b · OP-218, OP-219]
 //
-// Welle 8a (§7.2) hat gemessen und liegen gelassen: JEDE Modulseite zeigte
-// beim Laden kurz den Teaser mit dem ROHEN Modulschluessel, dazu eine
-// Konsolenwarnung, die dem Betreiber eine fehlende `module_definition`-Zeile
-// meldete, die es gab. Die Ursache liegt in `ModuleConfigProvider`: `orgId`
-// kommt aus `useSession()` und ist in zwei verschiedenen Lagen `null` — „die
-// Sitzung laedt noch" und „die Sitzung ist da und hat keine Organisation".
-// Der Anbieter behandelte beide gleich und meldete `loading: false` mit
-// leerer Liste; fuer jedes `ModuleGate` ist das `status: "disabled"`.
+// Wave 8a (§7.2) measured this and left it: EVERY module page briefly showed,
+// while loading, the teaser with the RAW module key, plus a console warning
+// that reported to the operator a missing `module_definition` row which did
+// exist. The cause lies in `ModuleConfigProvider`: `orgId` comes from
+// `useSession()` and is `null` in two different situations — "the session is
+// still loading" and "the session is there and has no organisation". The
+// provider treated both the same and reported `loading: false` with an empty
+// list; for every `ModuleGate` that means `status: "disabled"`.
 //
-// Welle 8a hat den Fall nicht angefasst, weil die naheliegende Behebung („bei
-// `orgId === null` in `loading` bleiben") ein angemeldetes Konto OHNE
-// Mitgliedschaft in einen Dauerladekreis geschickt haette. Diese Welle
-// unterscheidet die beiden Lagen statt sie zusammenzuwerfen — und genau das
-// pruefen die ersten drei Faelle: waehrend die Sitzung laedt der Ladekreis,
-// danach der Teaser.
+// Wave 8a did not touch the case because the obvious fix ("stay in `loading`
+// while `orgId === null`") would have sent a signed-in account WITHOUT a
+// membership into a permanent loading spinner. This wave distinguishes the
+// two situations instead of lumping them together — and that is exactly what
+// the first three cases check: while the session loads, the spinner;
+// afterwards, the teaser.
 //
-// Ein Aufblitzen laesst sich in einem E2E-Test nicht verlaesslich zusichern;
-// als Rendertest ist es eine gewoehnliche Zusicherung.
+// A flash cannot be asserted reliably in an E2E test; as a render test it is
+// an ordinary assertion.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
@@ -43,9 +43,9 @@ vi.mock("next-intl", () => ({
   useLocale: () => "de",
 }));
 
-// Fuer den Aktivierungsfall: eine geladene Definition und ein Administrator.
-// Der Anbieter selbst wird dafuer NICHT gebraucht — geprueft wird der Zweig
-// im Teaser, nicht das Laden.
+// For the activation case: a loaded definition and an administrator. The
+// provider itself is NOT needed for this — what is checked is the branch in
+// the teaser, not the loading.
 vi.mock("@/hooks/use-module-config", async (orig) => {
   const echt = await orig<typeof import("@/hooks/use-module-config")>();
   return {
@@ -85,9 +85,9 @@ import { ModuleTeaser } from "@/components/module/module-teaser";
 
 const MODULE_KEY = "erm" as never;
 
-// [OP-245] `ModuleConfigProvider` holt seine Konfigurationen jetzt ueber
-// `useQuery`; im Baum steht der Anbieter im Wurzel-Layout, hier stellt ihn
-// die Pruefung selbst bereit.
+// [OP-245] `ModuleConfigProvider` now fetches its configurations via
+// `useQuery`; in the tree the provider sits in the root layout, here the test
+// supplies it itself.
 function withQuery(children: React.ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -95,15 +95,15 @@ function withQuery(children: React.ReactNode) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-describe("Welle 8b — der Teaser-Blitz mit dem rohen Modulschluessel", () => {
+describe("wave 8b — the teaser flash with the raw module key", () => {
   let warn: { mockRestore: () => void };
-  let warnungen: string[] = [];
+  let warnings: string[] = [];
 
   beforeEach(() => {
     sessionState.status = "loading";
-    warnungen = [];
+    warnings = [];
     warn = vi.spyOn(console, "warn").mockImplementation((...args) => {
-      warnungen.push(String(args[0]));
+      warnings.push(String(args[0]));
     });
     vi.stubGlobal(
       "fetch",
@@ -117,58 +117,58 @@ describe("Welle 8b — der Teaser-Blitz mit dem rohen Modulschluessel", () => {
     vi.unstubAllGlobals();
   });
 
-  it("zeigt waehrend der Sitzung KEINEN Teaser mit dem rohen Schluessel", () => {
+  it("shows NO teaser with the raw key while the session loads", () => {
     render(
       withQuery(
         <ModuleConfigProvider orgId={null} sessionLoading>
           <ModuleGate moduleKey={MODULE_KEY}>
-            <div>Modulinhalt</div>
+            <div>Module content</div>
           </ModuleGate>
         </ModuleConfigProvider>,
       ),
     );
-    // Der rohe Schluessel stand als UEBERSCHRIFT auf dem Bildschirm —
-    // `definition?.displayNameDe ?? moduleKey`. Genau das ist der Beleg aus
-    // dem Wiederholungsprotokoll in Welle 8a §7.2: "…Organisation U erm ©".
+    // The raw key stood on screen as a HEADING —
+    // `definition?.displayNameDe ?? moduleKey`. That is exactly the evidence
+    // from the reproduction log in Wave 8a §7.2: "…Organisation U erm ©".
     expect(screen.queryByRole("heading", { name: "erm" })).toBeNull();
-    expect(screen.queryByText("Modulinhalt")).toBeNull();
+    expect(screen.queryByText("Module content")).toBeNull();
   });
 
-  it("meldet keine fehlende module_definition, solange nichts geladen ist", () => {
-    // ANDERER Modulschluessel als im Fall darueber, und das ist kein Zufall:
-    // `warnedMissingKeys` in `use-module-config.tsx` warnt genau EINMAL je
-    // Schluessel. Mit demselben Schluessel waere dieser Fall auch auf dem
-    // alten Stand gruen gewesen — nicht weil nicht gewarnt wird, sondern
-    // weil die Warnung schon im Fall darueber verbraucht war. Eine Pruefung,
-    // die aus diesem Grund besteht, ist keine.
+  it("reports no missing module_definition while nothing is loaded", () => {
+    // A DIFFERENT module key from the case above, and that is no accident:
+    // `warnedMissingKeys` in `use-module-config.tsx` warns exactly ONCE per
+    // key. With the same key this case would have been green on the old
+    // state too — not because no warning is issued, but because the warning
+    // had already been used up in the case above. A test that passes for
+    // that reason is no test.
     render(
       withQuery(
         <ModuleConfigProvider orgId={null} sessionLoading>
           <ModuleGate moduleKey={"isms" as never}>
-            <div>Modulinhalt</div>
+            <div>Module content</div>
           </ModuleGate>
         </ModuleConfigProvider>,
       ),
     );
-    // Die Warnung schickte den Betreiber in die falsche Richtung: sie nannte
-    // eine fehlende Zeile in `module_definition`, die es gab.
-    expect(warnungen.filter((m) => m.includes("useModuleConfig"))).toEqual([]);
+    // The warning sent the operator in the wrong direction: it named a
+    // missing row in `module_definition` that did exist.
+    expect(warnings.filter((m) => m.includes("useModuleConfig"))).toEqual([]);
   });
 
-  it("zeigt den Teaser, sobald die Sitzung ohne Organisation dasteht", async () => {
-    // Die Kehrseite, an der Welle 8a die Behebung aufgehaengt hat: ein Konto
-    // ohne Mitgliedschaft darf KEINEN Dauerladekreis bekommen.
+  it("shows the teaser as soon as the session has no organisation", async () => {
+    // The flip side on which Wave 8a hung the fix: an account without a
+    // membership must NOT get a permanent loading spinner.
     //
-    // Redlichkeit: dieser Fall faellt gegen den alten Stand NICHT — dort war
-    // dieses Verhalten schon richtig, es war ja der EINZIGE Zweig. Er steht
-    // hier als Regressionsposten, weil die Behebung ihn haette kaputt machen
-    // koennen; der Beweis fuer die Behebung liegt im ersten Fall.
+    // Honesty: this case does NOT fail against the old state — there this
+    // behaviour was already correct, it was after all the ONLY branch. It
+    // stands here as a regression item because the fix could have broken it;
+    // the proof of the fix lies in the first case.
     sessionState.status = "authenticated";
     render(
       withQuery(
         <ModuleConfigProvider orgId={null} sessionLoading={false}>
           <ModuleGate moduleKey={MODULE_KEY}>
-            <div>Modulinhalt</div>
+            <div>Module content</div>
           </ModuleGate>
         </ModuleConfigProvider>,
       ),
@@ -179,20 +179,20 @@ describe("Welle 8b — der Teaser-Blitz mit dem rohen Modulschluessel", () => {
   });
 });
 
-describe("Welle 8b — OP-219: die abgelehnte Aktivierung", () => {
+describe("wave 8b — OP-219: the refused activation", () => {
   afterEach(() => {
     teaserStub.aktiv = false;
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it("sagt es, wenn die Aktivierung abgelehnt wird", async () => {
+  it("says so when the activation is refused", async () => {
     teaserStub.aktiv = true;
-    // `if (res.ok) { refetch(); }` ohne `else`, dazu ein `catch`, der den
-    // Fehler ausdruecklich verwarf ("handled silently") — dieselbe Signatur
-    // wie OP-216/OP-217, diesmal im Teaser selbst. Ein Administrator drueckte
-    // „Modul aktivieren", die Antwort war 403, und die Seite blieb
-    // unveraendert stehen: kein Hinweis, keine Spur, kein Fehler.
+    // `if (res.ok) { refetch(); }` without `else`, plus a `catch` that
+    // explicitly discarded the error ("handled silently") — the same
+    // signature as OP-216/OP-217, this time in the teaser itself. An
+    // administrator pressed "Activate module", the response was 403, and the
+    // page stayed unchanged: no notice, no trace, no error.
     const fetchMock = vi.fn(async () => ({ ok: false, status: 403 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -212,16 +212,16 @@ describe("Welle 8b — OP-219: die abgelehnte Aktivierung", () => {
   });
 });
 
-describe("OP-256 — ein fehlgeschlagener Abruf ist kein abgeschaltetes Modul", () => {
-  // Gefunden im E2E-Lauf 34398654753 (W22-C1-03): der Abruf von
-  // `/api/v1/organizations/<id>/modules` bekam 429, und die Finding-
-  // Detailseite zeigte 60 Sekunden lang den Teaser mit dem ROHEN
-  // Modulschluessel statt des angelegten Findings.
+describe("OP-256 — a failed fetch is not a disabled module", () => {
+  // Found in E2E run 34398654753 (W22-C1-03): the fetch of
+  // `/api/v1/organizations/<id>/modules` got 429, and the finding detail
+  // page showed for 60 seconds the teaser with the RAW module key instead of
+  // the finding that had been created.
   //
-  // Der Anbieter liefert bei einem Fehler eine LEERE Liste plus `error`. Das
-  // Tor las nur die Liste: kein Eintrag → `status: "disabled"` → Teaser. Die
-  // Anwendung behauptete damit etwas ueber den Vertrag („nicht
-  // freigeschaltet"), wo nur eine wiederholbare Anfrage gescheitert war.
+  // On an error the provider returns an EMPTY list plus `error`. The gate
+  // read only the list: no entry → `status: "disabled"` → teaser. The
+  // application thereby claimed something about the contract ("not
+  // unlocked") where only a retryable request had failed.
   beforeEach(() => {
     sessionState.status = "authenticated";
   });
@@ -231,7 +231,7 @@ describe("OP-256 — ein fehlgeschlagener Abruf ist kein abgeschaltetes Modul", 
     vi.unstubAllGlobals();
   });
 
-  it("zeigt den benannten Fehler statt des Teasers", async () => {
+  it("shows the named error instead of the teaser", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: false, status: 429, json: async () => ({}) })),
@@ -241,7 +241,7 @@ describe("OP-256 — ein fehlgeschlagener Abruf ist kein abgeschaltetes Modul", 
       withQuery(
         <ModuleConfigProvider orgId="org-1" sessionLoading={false}>
           <ModuleGate moduleKey={MODULE_KEY}>
-            <div>Modulinhalt</div>
+            <div>Module content</div>
           </ModuleGate>
         </ModuleConfigProvider>,
       ),
@@ -252,13 +252,13 @@ describe("OP-256 — ein fehlgeschlagener Abruf ist kein abgeschaltetes Modul", 
         "modules.unavailable.title",
       ),
     );
-    // Gegen den alten Stand faellt genau das hier: dort stand die
-    // Teaser-Ueberschrift mit dem rohen Schluessel.
+    // Against the old state exactly this fails: there the teaser heading
+    // with the raw key was shown.
     expect(screen.queryByRole("heading", { name: "erm" })).toBeNull();
-    expect(screen.queryByText("Modulinhalt")).toBeNull();
+    expect(screen.queryByText("Module content")).toBeNull();
   });
 
-  it("laesst den Abruf wiederholen, statt die Seite tot stehen zu lassen", async () => {
+  it("lets the fetch be retried instead of leaving the page dead", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: false,
       status: 429,
@@ -270,7 +270,7 @@ describe("OP-256 — ein fehlgeschlagener Abruf ist kein abgeschaltetes Modul", 
       withQuery(
         <ModuleConfigProvider orgId="org-1" sessionLoading={false}>
           <ModuleGate moduleKey={MODULE_KEY}>
-            <div>Modulinhalt</div>
+            <div>Module content</div>
           </ModuleGate>
         </ModuleConfigProvider>,
       ),
@@ -281,11 +281,11 @@ describe("OP-256 — ein fehlgeschlagener Abruf ist kein abgeschaltetes Modul", 
         screen.getByRole("button", { name: "modules.unavailable.retry" }),
       ).toBeTruthy(),
     );
-    const versucheVorher = fetchMock.mock.calls.length;
+    const attemptsBefore = fetchMock.mock.calls.length;
     screen.getByRole("button", { name: "modules.unavailable.retry" }).click();
 
     await waitFor(() =>
-      expect(fetchMock.mock.calls.length).toBeGreaterThan(versucheVorher),
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(attemptsBefore),
     );
   });
 });

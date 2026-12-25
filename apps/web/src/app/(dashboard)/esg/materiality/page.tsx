@@ -21,15 +21,20 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+// [OP-536] The same bounds the server validates against.
+import {
+  MATERIALITY_MIN_REPORTING_YEAR,
+  maxMaterialityReportingYear,
+} from "@grc/shared";
 
+// [OP-536] Rows of esg_materiality_assessment, the model the detail page,
+// finalize and the dashboard read.
 interface MaterialityAssessment {
   id: string;
-  reportingPeriodYear: number;
+  reportingYear: number;
   status: string;
   createdAt: string;
-  finalizedAt?: string;
-  topicCount?: number;
-  completionPercent?: number;
+  completedAt?: string | null;
 }
 
 const STATUS_KEYS = ["draft", "in_progress", "completed"];
@@ -56,11 +61,11 @@ function PageInner() {
   const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state.
   const {
     data: assessments = [],
     isPending: loading,
@@ -88,21 +93,23 @@ function PageInner() {
       const res = await fetch("/api/v1/esg/materiality", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          reportingYear: year,
-          reportingPeriodYear: year,
-        }),
+        body: JSON.stringify({ reportingYear: year }),
       });
-      // [ARCTOS-FULL-2026-08-31 · Welle 8b] Hier stand `if (res.ok)` ohne
-      // `else` — dieselbe Signatur wie OP-216/OP-217. Bei einer abgelehnten
-      // Antwort blieb der Dialog offen und sagte nicht, dass nichts
-      // angelegt wurde.
+      // [ARCTOS-FULL-2026-08-31 · Wave 8b] There was an `if (res.ok)` here
+      // without an `else` — the same signature as OP-216/OP-217. On a
+      // rejected response the dialog stayed open and did not say that
+      // nothing had been created.
       if (res.ok) {
         setDialogOpen(false);
         setCreateError(null);
         void fetchAssessments();
       } else {
-        setCreateError(t("materiality.createFailed"));
+        // [OP-536] One assessment per reporting year.
+        setCreateError(
+          res.status === 409
+            ? t("materiality.yearExists", { year: String(year) })
+            : t("materiality.createFailed"),
+        );
       }
     } finally {
       setSaving(false);
@@ -158,8 +165,8 @@ function PageInner() {
                   id="reportingYear"
                   name="reportingYear"
                   type="number"
-                  min={2024}
-                  max={2035}
+                  min={MATERIALITY_MIN_REPORTING_YEAR}
+                  max={maxMaterialityReportingYear()}
                   defaultValue={new Date().getFullYear()}
                   required
                 />
@@ -242,13 +249,13 @@ function PageInner() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {assessments.map((a) => (
-            <Link key={a.id} href={`/esg/materiality/${a.reportingPeriodYear}`}>
+            <Link key={a.id} href={`/esg/materiality/${a.reportingYear}`}>
               <Card className="hover:border-blue-300 transition-colors cursor-pointer h-full">
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-lg font-semibold">
                       {t("materiality.cardYear", {
-                        year: String(a.reportingPeriodYear),
+                        year: String(a.reportingYear),
                       })}
                     </CardTitle>
                     <Badge
@@ -267,10 +274,10 @@ function PageInner() {
                       <span>{t("materiality.createdAt")}</span>
                       <span>{formatDate(a.createdAt)}</span>
                     </div>
-                    {a.finalizedAt && (
+                    {a.completedAt && (
                       <div className="flex justify-between">
                         <span>{t("materiality.finalizedAt")}</span>
-                        <span>{formatDate(a.finalizedAt)}</span>
+                        <span>{formatDate(a.completedAt)}</span>
                       </div>
                     )}
                   </div>

@@ -1,13 +1,14 @@
-// GET /api/v1/processes/:id/step-bia — Kontinuitätskennzahlen je Schritt.
+// GET /api/v1/processes/:id/step-bia — continuity metrics per step.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] `process_step_bia` (0449) trägt MTPD, RTO
-// und RPO auf **Elementebene**. `bia_process_impact` führt `mtpd_hours` je
-// Prozess; §3.10 rechnet den Reisspunkt aber als Minimum über die Schritte —
-// ohne Elementebene gäbe es nichts zu minimieren (STUFE2-E §1.5). Ohne diese
-// Maske blieb die Tabelle leer und die Layer `bcm` und `outage` (F6) datenlos.
+// [ARCTOS-FULL-2026-08-31 · OP-001] `process_step_bia` (0449) carries MTPD, RTO
+// and RPO at **element level**. `bia_process_impact` holds `mtpd_hours` per
+// process; §3.10, however, computes the breaking point as the minimum over the
+// steps — without the element level there would be nothing to minimise
+// (STUFE2-E §1.5). Without this form the table stayed empty and the layers
+// `bcm` and `outage` (F6) had no data.
 //
-// Wie bei RACI liefert die Route die Schritte **mit** ihren Kennzahlen, damit
-// die Maske auch die Schritte zeigen kann, an denen noch nichts hängt.
+// As with RACI, the route returns the steps **with** their metrics, so that
+// the form can also show the steps that have nothing attached yet.
 
 import {
   db,
@@ -108,9 +109,9 @@ export const GET = withErrorHandler(async function GET(
     .orderBy(desc(biaAssessment.createdAt))
     .limit(100);
 
-  // Der Reisspunkt des Prozesses: das Minimum der MTPD über alle Schritte,
-  // die einen führen (§3.10). Ausdrücklich `null`, wenn kein Schritt einen
-  // Wert hat — eine 0 wäre hier eine Behauptung.
+  // The breaking point of the process: the minimum MTPD over all steps that
+  // carry one (§3.10). Explicitly `null` when no step has a value — a 0
+  // would be an assertion here.
   const mtpds = bia
     .map((b) => b.mtpdMinutes)
     .filter((v): v is number => typeof v === "number");

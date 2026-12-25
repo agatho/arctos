@@ -3,6 +3,7 @@ import { db } from "@grc/db";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { GraphNode, GraphResult } from "./types";
+import { ENTITY_TABLE_MAP } from "./entity-table-map";
 
 /** Type-safe wrapper for db.execute with sql template literals */
 function execSql(query: SQL<unknown>) {
@@ -17,80 +18,8 @@ interface EntityDetail {
   elementId?: string;
 }
 
-// Entity type -> table name + columns mapping
-const ENTITY_TABLE_MAP: Record<
-  string,
-  {
-    table: string;
-    nameCol: string;
-    statusCol?: string;
-    severityCol?: string;
-    elementIdCol?: string;
-  }
-> = {
-  risk: {
-    table: "risk",
-    nameCol: "title",
-    statusCol: "status",
-    severityCol: "inherent_severity",
-    elementIdCol: "element_id",
-  },
-  control: {
-    table: "control",
-    nameCol: "title",
-    statusCol: "status",
-    elementIdCol: "element_id",
-  },
-  asset: {
-    table: "asset",
-    nameCol: "name",
-    statusCol: "status",
-    elementIdCol: "element_id",
-  },
-  process: {
-    table: "process",
-    nameCol: "name",
-    statusCol: "status",
-    elementIdCol: "element_id",
-  },
-  vendor: {
-    table: "vendor",
-    nameCol: "name",
-    statusCol: "status",
-    elementIdCol: "element_id",
-  },
-  document: {
-    table: "document",
-    nameCol: "title",
-    statusCol: "status",
-    elementIdCol: "element_id",
-  },
-  finding: {
-    table: "finding",
-    nameCol: "title",
-    statusCol: "status",
-    severityCol: "severity",
-    elementIdCol: "element_id",
-  },
-  incident: {
-    table: "incident",
-    nameCol: "title",
-    statusCol: "status",
-    severityCol: "severity",
-    elementIdCol: "element_id",
-  },
-  audit: { table: "audit", nameCol: "title", statusCol: "status" },
-  kri: { table: "kri", nameCol: "name", statusCol: "status" },
-  bcp: { table: "bcp", nameCol: "name", statusCol: "status" },
-  ropa_entry: {
-    table: "ropa_entry",
-    nameCol: "processing_name",
-    statusCol: "status",
-  },
-  dpia: { table: "dpia", nameCol: "title", statusCol: "status" },
-  contract: { table: "contract", nameCol: "title", statusCol: "status" },
-  process_step: { table: "process_step", nameCol: "name" },
-};
+// [OP-462] The table/column map lives in ./entity-table-map, where a unit
+// test checks it against the Drizzle schema.
 
 /**
  * Batch-fetch entity details per type (one query per entity type, not per node).

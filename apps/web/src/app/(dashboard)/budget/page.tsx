@@ -94,12 +94,12 @@ export default function BudgetOverviewPage() {
   const [formPeriodEnd, setFormPeriodEnd] = useState("");
   const [formNotes, setFormNotes] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen liefen immer
-  // zusammen und werden zusammen gelesen, daher eine Abfrage mit einem
-  // Ergebnisobjekt. Eine nicht-ok-Antwort liefert wie vorher den
-  // Ausgangswert (leere Liste bzw. leere Karte).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests always ran
+  // together and are read together, hence one query with one
+  // result object. A non-ok response yields the
+  // initial value as before (empty list or empty map).
   const {
     data: overview,
     isPending: loading,
@@ -425,7 +425,7 @@ export default function BudgetOverviewPage() {
                   htmlFor={`${a11yId}-currency`}
                   className="text-sm font-medium text-gray-700"
                 >
-                  Currency
+                  {t("currencyLabel")}
                 </label>
                 <input
                   id={`${a11yId}-currency`}
@@ -611,9 +611,9 @@ function BudgetRow({
   isExpanded?: boolean;
   onToggle?: () => void;
 }) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Betraege standen fest im deutschen
-  // Format; `formatCurrency` nimmt das Gebietsschema jetzt entgegen.
-  const { locale: numberLocale } = useDateFormat();
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Amounts were fixed in German
+  // format; `formatCurrency` now takes the locale as an argument.
+  const { locale: numberLocale, formatDay } = useDateFormat();
   const planned = Number(budget.totalAmount);
   const used = usage ? Number(usage.totalUsed) : 0;
   const remaining = planned - used;
@@ -628,26 +628,26 @@ function BudgetRow({
         : "bg-green-500";
 
   return (
-    // [ARCTOS-FULL-2026-08-31 · OP-157] Die ganze Zeile war ein <button> und
-    // trug drei weitere Bedienelemente in sich. Warum das nicht nur formal
-    // falsch war: der HTML-Parser darf ein <button> nicht schachteln, er
-    // SCHLIESST das äussere beim inneren. Serverseitig gerendert kommt beim
-    // Browser also eine andere Baumform an als die, die React beim
-    // Hydrieren aufbaut (createElement/appendChild kennt die Regel nicht) —
-    // dieselbe Zeile hat vor und nach der Hydrierung eine andere Struktur,
-    // und der Text hinter dem inneren Element rutscht aus der Kachel heraus.
-    // axe meldet dieselbe Stelle als `nested-interactive`, Schweregrad
-    // `serious`; das ist genau die Schwelle, ab der die a11y-Suite bricht.
+    // [ARCTOS-FULL-2026-08-31 · OP-157] The whole row was a <button> and
+    // carried three further controls inside it. Why that was not just formally
+    // wrong: the HTML parser may not nest a <button>, it
+    // CLOSES the outer one at the inner one. Rendered on the server, the
+    // browser therefore receives a different tree shape from the one React
+    // builds while hydrating (createElement/appendChild does not know the rule) —
+    // the same row has a different structure before and after hydration,
+    // and the text after the inner element slips out of the tile.
+    // axe reports the same spot as `nested-interactive`, severity
+    // `serious`; that is exactly the threshold at which the a11y suite breaks.
     //
-    // Aufgelöst wie im Register entschieden: eine Kachel mit einem BENANNTEN
-    // Link als Titel statt einer flächig klickbaren Fläche. Der Gewinn ist
-    // nicht nur Gültigkeit — vorher hiess das einzige Ziel der Tastatur
-    // "Budget 2026 Betrieb ISO 27001 aktiv 2026 verbraucht: 12.000,00 EUR /
-    // …", also die vorgelesene Gesamtsumme aller Texte der Zeile; jetzt
-    // heisst der Link wie das Budget, und die zwei Aktionen behalten ihre
-    // eigenen Namen. Das ist auch der Grund, aus dem der `stopPropagation`
-    // auf den inneren Schaltern entfallen kann: es gibt keinen äusseren
-    // Klick mehr, der abgefangen werden müsste.
+    // Resolved as decided in the register: a tile with a NAMED
+    // link as its title instead of an area that is clickable all over. The gain is
+    // not just validity — previously the keyboard's only target was named
+    // "Budget 2026 Operations ISO 27001 active 2026 consumed: 12.000,00 EUR /
+    // …", i.e. the read-out sum of all texts in the row; now
+    // the link is named like the budget, and the two actions keep their
+    // own names. That is also the reason the `stopPropagation`
+    // on the inner switches can be dropped: there is no outer
+    // click any more that would have to be intercepted.
     <div className="w-full rounded-lg border border-gray-200 bg-white p-4 text-left transition-shadow hover:shadow-md focus-within:shadow-md">
       <div className="flex items-start gap-3">
         {/* Expand toggle */}
@@ -682,11 +682,11 @@ function BudgetRow({
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2 min-w-0">
-              {/* [ARCTOS-FULL-2026-08-31 · OP-157] Der Titel IST das Ziel.
-                  Ein echtes <a href> statt eines programmatischen
-                  router.push: Mittelklick, "in neuem Tab öffnen" und die
-                  Statuszeile des Browsers funktionieren damit wieder, und
-                  der Link heisst wie das Budget statt wie die ganze Zeile. */}
+              {/* [ARCTOS-FULL-2026-08-31 · OP-157] The title IS the target.
+                  A real <a href> instead of a programmatic
+                  router.push: middle click, "open in new tab" and the
+                  browser's status bar work again with it, and
+                  the link is named like the budget instead of like the whole row. */}
               <Link
                 href={`/budget/${budget.year}`}
                 className="truncate font-semibold text-gray-900 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-950 rounded-sm"
@@ -743,18 +743,20 @@ function BudgetRow({
           {/* Period info */}
           {(budget.periodStart || budget.periodEnd) && (
             <div className="mt-2 text-xs text-gray-400">
-              {t("period")}: {budget.periodStart ?? "..."} -{" "}
-              {budget.periodEnd ?? "..."}
+              {/* [OP-477] calendar days in the locale, not ISO strings */}
+              {t("period")}:{" "}
+              {budget.periodStart ? formatDay(budget.periodStart) : "..."} -{" "}
+              {budget.periodEnd ? formatDay(budget.periodEnd) : "..."}
             </div>
           )}
         </div>
 
         {/* Actions */}
-        {/* [ARCTOS-FULL-2026-08-31 · OP-157] `asChild` statt <Link><Button>:
-            der Slot legt die Button-Klassen auf das <a>, es entsteht EIN
-            Element statt eines <button> im <a>. Damit ist auch das zweite
-            Muster derselben Klasse hier nicht mehr vertreten — die 110
-            übrigen Fundstellen im Baum listet
+        {/* [ARCTOS-FULL-2026-08-31 · OP-157] `asChild` instead of <Link><Button>:
+            the slot puts the button classes on the <a>, resulting in ONE
+            element instead of a <button> inside an <a>. With that, the second
+            pattern of the same class is no longer present here either — the 110
+            remaining hits in the tree are listed in
             `__tests__/a11y/nested-interactive.baseline.json`. */}
         <div className="flex-shrink-0 flex gap-1 mt-1">
           <Button variant="outline" size="sm" className="text-xs" asChild>
@@ -830,11 +832,11 @@ function NavCard({
 // ─── Helpers ────────────────────────────────────────────────
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Das Gebietsschema ist jetzt ein Parameter
- * und keine Konstante mehr. Die Funktion steht ausserhalb der Komponente, kann
- * also keinen Hook lesen — der Aufrufer reicht durch, was `useDateFormat`
- * ihm gibt. Betraege standen bis hierher immer im deutschen Format, auch auf
- * einer sonst vollstaendig englischen Seite.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] The locale is now a parameter
+ * and no longer a constant. The function lives outside the component, so it
+ * cannot read a hook — the caller passes on what `useDateFormat`
+ * gives it. Until now amounts were always in German format, even on
+ * an otherwise fully English page.
  */
 function formatCurrency(
   locale: string,

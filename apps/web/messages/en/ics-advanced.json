@@ -36,5 +36,370 @@
   "secondLine": "2nd Line",
   "thirdLine": "3rd Line",
   "coverageGaps": "Coverage Gaps",
-  "costEffectiveness": "Cost-Effectiveness"
+  "costEffectiveness": "Cost-Effectiveness",
+  "soxIcfr": {
+    "title": "SOX / ICFR",
+    "subtitle": "Internal control over financial reporting per fiscal year: scope, design and operating effectiveness, deficiencies",
+    "fiscalYear": "Fiscal year",
+    "calendarYear": "Fiscal year = calendar year",
+    "conclusion": {
+      "effective": "ICFR effective",
+      "not_effective": "ICFR not effective: material weakness open",
+      "incomplete": "Conclusion not yet possible",
+      "no_scope": "No relevant controls"
+    },
+    "conclusionHint": {
+      "effective": "Every relevant control is designed and operating effectively, or only deficiencies below a material weakness are open.",
+      "not_effective": "At least one material weakness is open at year end.",
+      "incomplete": "{notTested} control(s) not yet tested, {unclassified} failed test(s) without a classified deficiency.",
+      "no_scope": "A control is relevant when it carries at least one financial statement assertion. Set the assertions on the control."
+    },
+    "derivedNote": "Derived from the recorded tests and deficiencies; it supports the assessment by management but does not replace it.",
+    "kpi": {
+      "controls": "Relevant controls",
+      "designEvaluated": "Design evaluated",
+      "operatingTested": "Operating tested",
+      "effective": "Effective",
+      "materialWeaknesses": "Material weaknesses",
+      "significantDeficiencies": "Significant deficiencies",
+      "deficiencies": "Deficiencies"
+    },
+    "assertionCoverage": "Assertion coverage",
+    "assertionGap": "no control",
+    "assertionCount": "{effective} of {controls} effective",
+    "controls": "Relevant controls",
+    "col": {
+      "control": "Control",
+      "assertions": "Assertions",
+      "design": "Design",
+      "operating": "Operating",
+      "deficiencies": "Open deficiencies",
+      "conclusion": "Conclusion"
+    },
+    "outcome": {
+      "effective": "effective",
+      "partially_effective": "partially effective",
+      "ineffective": "ineffective",
+      "none": "not evaluated"
+    },
+    "source": {
+      "walkthrough": "walkthrough",
+      "test": "design test"
+    },
+    "controlConclusion": {
+      "effective": "effective",
+      "deficient": "deficient",
+      "not_tested": "not tested"
+    },
+    "class": {
+      "deficiency": "Deficiency",
+      "significant_deficiency": "Significant deficiency",
+      "material_weakness": "Material weakness"
+    },
+    "scope": {
+      "title": "Scope",
+      "status": {
+        "none": "not defined",
+        "draft": "draft",
+        "in_progress": "in progress",
+        "approved": "approved",
+        "archived": "archived"
+      },
+      "approvedOn": "Approved {date}",
+      "materiality": "Materiality threshold",
+      "currency": "Currency",
+      "accounts": "Significant accounts (one per line)",
+      "locations": "Locations (one per line)",
+      "assertions": "Assertions in scope (none = all)",
+      "save": "Save scope",
+      "approve": "Approve scope",
+      "reopen": "Reopen scope",
+      "saved": "Scope saved.",
+      "approved": "Scope approved.",
+      "reopened": "Scope reopened.",
+      "frozen": "The approved scope cannot be changed; reopen it first."
+    },
+    "walkthrough": {
+      "title": "Record walkthrough",
+      "control": "Control",
+      "choose": "Choose…",
+      "narrative": "Walkthrough narrative",
+      "procedures": "Procedures performed",
+      "evidence": "Evidence",
+      "designEffective": "Design effective",
+      "designIneffective": "Design not effective",
+      "save": "Save walkthrough",
+      "saved": "Walkthrough saved."
+    },
+    "deficiency": {
+      "title": "Record deficiency",
+      "control": "Control",
+      "summary": "Title",
+      "classification": "Classification",
+      "save": "Save deficiency",
+      "saved": "Deficiency saved."
+    },
+    "failed": "The request failed.",
+    "walkthroughList": {
+      "title": "Walkthroughs in {year}",
+      "loadFailed": "The walkthroughs could not be loaded.",
+      "empty": "No walkthroughs have been recorded for this year.",
+      "performed": "Performed",
+      "review": "Review",
+      "byOn": "{name}, {date}",
+      "reviewedByOn": "Reviewed by {name} on {date}",
+      "notReviewed": "Not reviewed yet",
+      "ownWalkthrough": "You performed this walkthrough; someone else has to review it.",
+      "markReviewed": "Mark as reviewed",
+      "reviewed": "The walkthrough has been marked as reviewed.",
+      "unknown": "unknown"
+    }
+  },
+  "evidenceRequestsPage": {
+    "title": "Evidence requests",
+    "subtitle": "Manage requests for control evidence",
+    "requestEvidence": "Request evidence",
+    "kpi": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "answered": "Answered",
+      "avgResponseTime": "Avg. response time",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "listTitle": "Requests",
+    "empty": "No evidence requests yet.",
+    "columns": {
+      "title": "Title",
+      "control": "Control",
+      "requestedBy": "Requested by",
+      "deadline": "Deadline",
+      "priority": "Priority",
+      "status": "Status"
+    },
+    "priority": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "submitted": "Submitted",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "cancelled": "Withdrawn"
+    },
+    "form": {
+      "title": "Title",
+      "description": "What is needed",
+      "requestedFrom": "Requested from",
+      "control": "Control",
+      "none": "None",
+      "choose": "Please choose",
+      "dueDate": "Due date",
+      "save": "Send request",
+      "error": "The request could not be saved.",
+      "optionsError": "The selection lists could not be loaded."
+    },
+    "detail": {
+      "noDescription": "No description given.",
+      "assignee": "Assignee",
+      "responseNote": "Response",
+      "note": "Note",
+      "notePlaceholder": "Optional for a submission, required for a rejection",
+      "actions": {
+        "submitted": "Submit evidence",
+        "accepted": "Accept",
+        "rejected": "Reject",
+        "cancelled": "Withdraw request",
+        "remind": "Send reminder"
+      },
+      "evidence": "Linked evidence",
+      "attach": "Attach a file as evidence (optional)",
+      "attachHint": "The file is attached to the control of this request and linked when you submit.",
+      "uploadError": "The file could not be uploaded."
+    }
+  },
+  "controlMonitoringPage": {
+    "title": "Continuous control monitoring",
+    "subtitle": "Automated test rules for control effectiveness",
+    "createRule": "Create rule",
+    "kpi": {
+      "activeRules": "Active rules",
+      "lastCheck": "Last check",
+      "errorRate": "Error rate",
+      "consecutiveFailures": "Consecutive failures"
+    },
+    "listTitle": "Monitoring rules",
+    "empty": "No monitoring rules yet. Create your first rule.",
+    "columns": {
+      "name": "Name",
+      "controlRef": "Control reference",
+      "frequency": "Frequency",
+      "lastResult": "Last result",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "result": {
+      "pass": "Passed",
+      "fail": "Failed",
+      "error": "Error",
+      "pending": "Pending"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "disabled": "Disabled"
+    },
+    "actions": {
+      "pause": "Pause rule",
+      "activate": "Activate rule",
+      "delete": "Delete rule",
+      "confirmDelete": "Delete this rule and its check history?"
+    },
+    "form": {
+      "control": "Monitored control",
+      "choose": "Please choose",
+      "optionsError": "The controls could not be loaded.",
+      "ruleType": "Rule type",
+      "save": "Create rule",
+      "error": "The rule could not be saved.",
+      "fields": {
+        "alertThreshold": "Alert after failures",
+        "metric": "Metric",
+        "operator": "Condition",
+        "value": "Limit",
+        "warningValue": "Warning limit",
+        "windowDays": "Window (days)",
+        "event": "Event",
+        "maxDays": "Maximum age (days)",
+        "warningDays": "Warning after (days)",
+        "maxDecline": "Maximum decline (points)",
+        "warningDecline": "Warning decline (points)",
+        "zScore": "Standard deviations",
+        "minRatio": "Minimum pass rate (%)",
+        "warningRatio": "Warning pass rate (%)"
+      }
+    },
+    "ruleTypes": {
+      "threshold": "Threshold",
+      "time_since": "Time since",
+      "trend": "Trend",
+      "anomaly": "Anomaly",
+      "ratio": "Pass rate"
+    },
+    "ruleTypeHints": {
+      "threshold": "Compares a measured value of the control with a limit.",
+      "time_since": "Fails when the last test, evidence or CCM check is too old.",
+      "trend": "Fails when the mean CCM score of the window declines too much.",
+      "anomaly": "Fails when the latest CCM score deviates strongly from the window.",
+      "ratio": "Fails when too few CCM checks of the window pass."
+    },
+    "frequencies": {
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "metrics": {
+      "ccm_score_latest": "Latest CCM score",
+      "test_effectiveness_rate": "Share of effective tests (%)",
+      "open_findings": "Unresolved findings"
+    },
+    "operators": {
+      "gte": "at least",
+      "gt": "more than",
+      "lte": "at most",
+      "lt": "less than"
+    },
+    "events": {
+      "control_test": "Completed control test",
+      "evidence": "Uploaded evidence",
+      "ccm_evidence": "CCM check"
+    }
+  },
+  "ccmConnectorsActive": "Active connectors",
+  "ccmConnectorsFailing": "Connectors with errors or overdue runs",
+  "ccmStaleEvidence": "Controls with stale evidence",
+  "ccmStale": "stale",
+  "ccmResult": {
+    "pass": "Pass",
+    "fail": "Fail",
+    "degraded": "Degraded",
+    "error": "Error",
+    "pending": "No evidence yet"
+  },
+  "ccmConnector": {
+    "intro": "A connector queries an HTTPS endpoint that answers JSON on its schedule, checks the answer against rules and records an immutable piece of evidence for every control it covers.",
+    "none": "No connector yet.",
+    "formIntro": "The endpoint must be publicly reachable over HTTPS and answer JSON. Internal addresses are refused.",
+    "name": "Name",
+    "url": "Endpoint address (HTTPS)",
+    "authHeaderName": "Header for authentication",
+    "credential": "Credential (e.g. a bearer token)",
+    "credentialHint": "The credential is stored encrypted and never shown again. Without one, the endpoint is queried unauthenticated.",
+    "credentialIn": "credential in {header}",
+    "schedule": "Schedule",
+    "schedules": {
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly"
+    },
+    "covers": "Covered controls",
+    "rulesLabel": "Rules",
+    "rulesHint": "Field as a path into the answer, e.g. data.openFindings, or items.length for the number of entries. All rules met: pass; none: fail; some: degraded.",
+    "field": "Field",
+    "fieldPlaceholder": "e.g. summary.critical",
+    "operator": "Comparison",
+    "expectedValue": "Expected value",
+    "operators": {
+      "gte": "at least",
+      "lte": "at most",
+      "eq": "equals",
+      "ne": "differs from",
+      "contains": "contains",
+      "not_contains": "does not contain"
+    },
+    "addRule": "Add rule",
+    "removeRule": "Remove rule",
+    "create": "Create connector",
+    "created": "Connector created",
+    "createFailed": "The connector could not be created",
+    "cancel": "Cancel",
+    "runFailed": "The query could not be run",
+    "saveFailed": "The change could not be saved",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "lastRun": "Last query",
+    "lastRunOk": "Last query answered",
+    "lastRunError": "Last query failed",
+    "neverRun": "Not queried yet",
+    "rulesPassed": "{passed} of {total} rules passed",
+    "runErrors": {
+      "blocked": "The address was refused (internal or not permitted).",
+      "no_answer": "The endpoint did not answer.",
+      "http_status": "The endpoint answered with status {status}.",
+      "too_large": "The answer is larger than 2 MB.",
+      "not_json": "The answer is not JSON.",
+      "misconfigured": "The connector has no address."
+    }
+  },
+  "deficiencyForm": {
+    "description": "Record a control deficiency. It starts with the status “Open”.",
+    "control": "Control",
+    "selectControl": "Select a control",
+    "title": "Title",
+    "classification": "Classification",
+    "descriptionLabel": "Description",
+    "remediationPlan": "Remediation plan",
+    "responsible": "Responsible for remediation",
+    "none": "Nobody assigned",
+    "deadline": "Remediation deadline",
+    "cancel": "Cancel",
+    "submit": "Create deficiency",
+    "created": "The deficiency was created.",
+    "failed": "The deficiency could not be created."
+  }
 }

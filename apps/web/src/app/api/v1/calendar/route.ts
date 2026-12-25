@@ -34,7 +34,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const maxRange = 13 * 30 * 24 * 60 * 60 * 1000;
   if (toDate.getTime() - fromDate.getTime() > maxRange) {
     return Response.json(
-      { error: "Date range must not exceed 13 months" },
+      {
+        error: "Date range must not exceed 13 months",
+        detailCode: "calendar_range_too_long",
+      },
       { status: 422 },
     );
   }

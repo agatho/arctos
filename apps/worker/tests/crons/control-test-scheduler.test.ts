@@ -23,7 +23,7 @@ vi.mock("@grc/db", () => ({
     testType: "x",
     frequency: "x",
   },
-  controlTestExecution: { scriptId: "x", createdAt: "x" },
+  controlTestExecution: { scriptId: "x", createdAt: "x", status: "x" },
 }));
 
 vi.mock("../../src/lib/job-runtime", () => ({
@@ -50,10 +50,16 @@ async function run() {
 type Result = { scriptsChecked: number; testsScheduled: number };
 
 /** script list, then one "last execution" row per script */
-function queue(scripts: unknown[], lastRuns: Array<Date | null>) {
+function queue(
+  scripts: unknown[],
+  lastRuns: Array<Date | null>,
+  lastStatus = "passed",
+) {
   mockDb.select.mockReturnValueOnce(chainable(scripts));
   for (const d of lastRuns) {
-    mockDb.select.mockReturnValueOnce(chainable(d ? [{ createdAt: d }] : []));
+    mockDb.select.mockReturnValueOnce(
+      chainable(d ? [{ createdAt: d, status: lastStatus }] : []),
+    );
   }
   mockDb.select.mockReturnValue(chainable([]));
 }
@@ -125,8 +131,36 @@ describe("processControlTestScheduler", () => {
     expect(p.scriptId).toBe("scr-w");
   });
 
-  it("falls back to the weekly interval for an unknown frequency", async () => {
+  // Until 2026-12-24 an unknown frequency fell back to the weekly interval,
+  // and "on_demand" is unknown to the interval table -- so a script its
+  // author wanted started by hand was run every week.
+  it("does not schedule an on-demand script", async () => {
+    queue([script("on_demand")], [daysAgo(400)]);
+    const r = (await run()) as Result;
+    expect(r.scriptsChecked).toBe(1);
+    expect(r.testsScheduled).toBe(0);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it("does not schedule an unknown frequency", async () => {
     queue([script("fortnightly")], [daysAgo(8)]);
+    const r = (await run()) as Result;
+    expect(r.testsScheduled).toBe(0);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it("does not stack a new run on one that is still open", async () => {
+    for (const open of ["pending", "running"]) {
+      mockDb = makeMockDb();
+      queue([script("daily")], [daysAgo(5)], open);
+      const r = (await run()) as Result;
+      expect(r.testsScheduled).toBe(0);
+      expect(mockDb.insert).not.toHaveBeenCalled();
+    }
+  });
+
+  it("schedules again once the last run has finished", async () => {
+    queue([script("daily")], [daysAgo(5)], "failed");
     const r = (await run()) as Result;
     expect(r.testsScheduled).toBe(1);
   });

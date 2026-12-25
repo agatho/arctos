@@ -1,19 +1,18 @@
-// #WP3-S02-10 / S02-11 — Rollenmatrix über ALLE mutierenden Routen.
+// #WP3-S02-10 / S02-11 — role matrix across ALL mutating routes.
 //
-// Der Auditbericht misst zwei Lücken maschinell:
-//   * 91 von 985 mutierenden Handlern rufen `withAuth()` OHNE Rollenargument
-//     auf — `apps/web/src/lib/api.ts` überspringt den Rollenblock dann
-//     vollständig (`if (roles.length)`), sodass auch `viewer` schreiben darf.
-//   * 368 von 985 mutierenden Handlern rufen `requireModule(...)` nicht auf —
-//     die einzige Stelle, an der Modul-Freischaltung und Preview-Schreibschutz
-//     durchgesetzt werden.
+// The audit report measures two gaps mechanically:
+//   * 91 of 985 mutating handlers call `withAuth()` WITHOUT a role argument
+//     — `apps/web/src/lib/api.ts` then skips the role block entirely
+//     (`if (roles.length)`), so that even `viewer` may write.
+//   * 368 of 985 mutating handlers do not call `requireModule(...)` — the
+//     only place where module activation and preview write protection are
+//     enforced.
 //
-// Dieser Test misst dieselben beiden Kennzahlen wieder, jetzt gegen den
-// reparierten Zustand: für JEDE mutierende Route muss eine wirksame
-// Rollenanforderung existieren (explizit im Code ODER aus der Registry), und
-// jede Route muss einen Modul-Registry-Eintrag haben. Eine neue Route ohne
-// Eintrag lässt den Test rot werden — genau die Regression, die den Befund
-// ursprünglich erzeugt hat.
+// This test measures the same two figures again, now against the repaired
+// state: for EVERY mutating route an effective role requirement must exist
+// (explicitly in the code OR from the registry), and every route must have
+// a module registry entry. A new route without an entry turns the test red
+// — exactly the regression that originally produced the finding.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -157,6 +156,19 @@ describe("S02-10/S02-11 — route/role matrix", () => {
     // Tenant-scoped routes must NOT demand a platform admin.
     expect(requiresPlatformAdmin("/api/v1/risks", "POST")).toBe(false);
     expect(requiresPlatformAdmin("/api/v1/users/x/roles", "POST")).toBe(false);
+    // [OP-520] Plugin installations are tenant-scoped (org_id + RLS); the
+    // global plugin registry below the same prefix is not.
+    expect(requiresPlatformAdmin("/api/v1/plugins/installations", "POST")).toBe(
+      false,
+    );
+    expect(
+      requiresPlatformAdmin("/api/v1/plugins/installations/x/settings", "PUT"),
+    ).toBe(false);
+    // [OP-522] The organisation's plugin log retention is tenant-scoped too.
+    expect(requiresPlatformAdmin("/api/v1/plugins/log-retention", "PUT")).toBe(
+      false,
+    );
+    expect(requiresPlatformAdmin("/api/v1/plugins/x", "DELETE")).toBe(true);
   });
 
   it("routes owned by other remediation packages are named, not silently skipped", () => {
@@ -170,11 +182,11 @@ describe("S02-10/S02-11 — route/role matrix", () => {
   });
 
   // ── S02-21 (Info) ────────────────────────────────────────────────
-  // Der projekteigene Auth-Smoke-Test deckt NUR mutierende Handler ab
-  // (`all-mutating-routes-auth-smoke.test.ts:359` überspringt read-only
-  // Routen). 1.035 GET-Handler — darunter die 618 ohne Rollenprüfung — waren
-  // damit gegen fehlende Autorisierung ungetestet. Hier wird zumindest das
-  // erste Kettenglied für JEDEN lesenden Handler statisch nachgewiesen.
+  // The project's own auth smoke test covers ONLY mutating handlers
+  // (`all-mutating-routes-auth-smoke.test.ts:359` skips read-only routes).
+  // 1,035 GET handlers — among them the 618 without a role check — were
+  // therefore untested against missing authorisation. Here at least the
+  // first link of the chain is proven statically for EVERY reading handler.
   it("every read handler runs an authentication primitive (S02-21)", () => {
     // `auth()` (the bare Auth.js session read) is a legitimate primitive for
     // the two org-less platform catalogues that only need "any signed-in user".
@@ -224,12 +236,12 @@ describe("S02-10/S02-11 — route/role matrix", () => {
   });
 
   // ── S02-22 (Info) ────────────────────────────────────────────────
-  // 26 Discovery-/Alias-/405-Stub-Handler führen keine eigene Auth-Prüfung
-  // durch. Sie sind kein Finding, weil sie nur statische Listen, 308-Redirects
-  // oder 405 liefern — aber ein Middleware-Umbau (S02-04) darf sie nicht
-  // versehentlich freischalten. Die Allowlist-Tests decken das ab; hier wird
-  // zusätzlich sichergestellt, dass kein Alias sein Redirect-Ziel aus der
-  // Anfrage übernimmt (Open Redirect).
+  // 26 discovery/alias/405 stub handlers perform no auth check of their own.
+  // They are not a finding, because they only return static lists, 308
+  // redirects or 405 — but a middleware rework (S02-04) must not open them up
+  // by accident. The allowlist tests cover that; here it is additionally
+  // ensured that no alias takes its redirect target from the request (open
+  // redirect).
   it("alias/redirect routes build their Location from a static path (S02-22)", () => {
     const offenders: string[] = [];
     for (const r of ROUTES) {

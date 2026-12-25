@@ -24,6 +24,7 @@ import type {
   EventFilter,
 } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 // ── Status badge config ───────────────────────────────────────
 
@@ -36,17 +37,21 @@ const STATUS_STYLES: Record<string, { color: string; icon: typeof Check }> = {
 
 export default function WebhookDetailPage() {
   const t = useTranslations("platform");
+  const label = useEnumLabel();
+  // [OP-496] "entity.created" -> catalogue key "created".
+  const eventLabel = (eventType: string) =>
+    enumLabel(t, "events.types", eventType.replace(/^entity\./, ""));
   const { formatDateTime } = useDateFormat();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [deliveryPage, setDeliveryPage] = useState(1);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Webhook und Zustellungen wurden
-  // immer zusammen geholt — daher EINE Abfrage; `id` und Seite gehen in die
-  // Anfrage und stehen deshalb im Schluessel. Eine nicht-ok-Antwort laesst
-  // den jeweiligen Teil wie vorher leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Webhook and deliveries were always fetched
+  // together — hence ONE query; `id` and page go into the
+  // request and are therefore part of the key. A non-ok response leaves
+  // the respective part empty as before.
   const {
     data,
     isPending: loading,
@@ -150,8 +155,12 @@ export default function WebhookDetailPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <span className="font-medium capitalize">
-              {webhook.templateType ?? "generic"}
+            <span className="font-medium">
+              {enumLabel(
+                t,
+                "webhooks.templateTypes",
+                webhook.templateType ?? "generic",
+              )}
             </span>
           </CardContent>
         </Card>
@@ -184,7 +193,7 @@ export default function WebhookDetailPage() {
                   variant="outline"
                   className="text-[10px] bg-blue-50"
                 >
-                  {ev.replace("entity.", "")}
+                  {eventLabel(ev)}
                 </Badge>
               ))}
               {!filter?.entityTypes?.length && !filter?.events?.length && (
@@ -253,12 +262,14 @@ export default function WebhookDetailPage() {
                     className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm"
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <Badge className={statusMeta.color}>{d.status}</Badge>
+                    <Badge className={statusMeta.color}>
+                      {enumLabel(t, "webhooks.deliveryStatus", d.status)}
+                    </Badge>
                     <span className="text-muted-foreground">
-                      {d.eventType.replace("entity.", "")}
+                      {eventLabel(d.eventType)}
                     </span>
                     <Badge variant="outline" className="text-[10px]">
-                      {d.entityType}
+                      {label("entityType", d.entityType)}
                     </Badge>
                     <span className="font-mono text-xs text-muted-foreground truncate">
                       {d.entityId.slice(0, 8)}...

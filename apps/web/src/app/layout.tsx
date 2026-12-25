@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { Inter, Instrument_Sans } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ReactQueryProvider } from "@/components/providers/query-provider";
 import { LegalFooter } from "@/components/layout/legal-footer";
@@ -26,10 +26,11 @@ const instrumentSans = Instrument_Sans({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "ARCTOS — GRC Platform",
-  description: "Audit, Risk, Compliance & Trust Operating System",
-};
+// [OP-502] Title and description come from the catalogue in the request locale.
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("app");
+  return { title: t("title"), description: t("description") };
+}
 
 export default async function RootLayout({
   children,

@@ -3,30 +3,31 @@
  *
  * [ARCTOS-FULL-2026-08-31 / WP6 · S05-01, S05-02, S05-15]
  *
- * Zwei Verhaltensänderungen gegenüber dem Auditstand, die beide die
- * Produktzusage „keine US-Cloud-Abhängigkeit" betreffen:
+ * Two behavioural changes compared with the audited state, both of which
+ * concern the product promise "no US cloud dependency":
  *
- *  1. **`claude_cli` ist nicht mehr voreingestellt verfügbar.** Vorher:
+ *  1. **`claude_cli` is no longer available by default.** Previously:
  *
  *         if (process.env.CLAUDE_CLI_ENABLED !== "false") available.push("claude_cli");
  *
- *     Eine Installation ohne eine einzige AI-Variable meldete damit
- *     `["claude_cli"]` und schickte jeden Prompt an Anthropic, ohne dass
- *     der Betreiber je etwas entschieden hätte. Jetzt muss der CLI-Pfad
- *     ausdrücklich freigeschaltet werden (`CLAUDE_CLI_ENABLED=true` oder
- *     `CLAUDE_CLI_PATH`). Ohne AI-Konfiguration ist die Liste leer und
- *     jede AI-Route scheitert sichtbar — das ist der gewollte Zustand.
+ *     An installation without a single AI variable thus reported
+ *     `["claude_cli"]` and sent every prompt to Anthropic without the
+ *     operator ever having decided anything. Now the CLI path must be
+ *     enabled explicitly (`CLAUDE_CLI_ENABLED=true` or
+ *     `CLAUDE_CLI_PATH`). Without AI configuration the list is empty and
+ *     every AI route fails visibly — that is the intended state.
  *
- *  2. **Kein stiller Cloud-Fallback für personenbezogene Daten.**
- *     `containsPersonalData: true` ohne lokales Modell wirft jetzt einen
- *     `AiPolicyViolationError`, statt auf den Cloud-Default auszuweichen.
- *     Dieselbe Regel gilt in `aiCompleteWithFailover` — die Privacy-
- *     Bedingung galt dort vorher nur für den ERSTEN Versuch (S05-15).
+ *  2. **No silent cloud fallback for personal data.**
+ *     `containsPersonalData: true` without a local model now throws an
+ *     `AiPolicyViolationError` instead of falling back to the cloud
+ *     default. The same rule applies in `aiCompleteWithFailover` — the
+ *     privacy condition there previously applied only to the FIRST
+ *     attempt (S05-15).
  *
- * Die org-bezogene Richtlinie (`packages/ai/src/policy.ts`) wird über das
- * optionale Feld `policy` am Request durchgereicht. Aufrufer, die einen
- * Org-Kontext haben, benutzen `aiCompleteGoverned()` aus `governed.ts`
- * und bekommen sie automatisch.
+ * The org-specific policy (`packages/ai/src/policy.ts`) is passed through
+ * via the optional `policy` field on the request. Callers that have an
+ * org context use `aiCompleteGoverned()` from `governed.ts` and get it
+ * automatically.
  */
 
 import type {
@@ -73,23 +74,23 @@ export function isAiProvider(v: unknown): v is AiProvider {
   return typeof v === "string" && (ALL_PROVIDERS as string[]).includes(v);
 }
 
-/** Region, in der die lokalen Modelle laufen (Default EU). */
+/** Region in which the local models run (default EU). */
 export function localModelRegion(): string {
   return process.env.AI_LOCAL_REGION?.trim() || DEFAULT_LOCAL_REGION;
 }
 
 /**
- * Welche Provider hat der Betreiber ausdrücklich freigeschaltet?
+ * Which providers has the operator explicitly enabled?
  *
- * „Ausdrücklich" ist hier das ganze Design: kein Provider ist ohne eine
- * gesetzte Variable verfügbar — auch `claude_cli` nicht (S05-02).
+ * "Explicitly" is the whole design here: no provider is available without
+ * a variable being set — not even `claude_cli` (S05-02).
  */
 export function getAvailableProviders(): AiProvider[] {
   const available: AiProvider[] = [];
 
-  // Claude CLI — Abo-basiert, kein API-Key. Muss deshalb explizit
-  // eingeschaltet werden, sonst wäre "nichts konfiguriert" nicht von
-  // "Cloud-Default" zu unterscheiden.
+  // Claude CLI — subscription-based, no API key. It must therefore be
+  // switched on explicitly, otherwise "nothing configured" would be
+  // indistinguishable from "cloud default".
   if (
     process.env.CLAUDE_CLI_ENABLED === "true" ||
     (process.env.CLAUDE_CLI_PATH ?? "").trim().length > 0
@@ -111,18 +112,18 @@ export function getAvailableProviders(): AiProvider[] {
   return available;
 }
 
-/** Lokale (egress-freie) Provider unter den konfigurierten. */
+/** Local (egress-free) providers among the configured ones. */
 export function getLocalProviders(): AiProvider[] {
   const placements = providerPlacements(localModelRegion());
   return getAvailableProviders().filter((p) => placements[p].kind === "local");
 }
 
 /**
- * Der vom Betreiber gewünschte Default — oder `null`.
+ * The default the operator wants — or `null`.
  *
- * Vorher endete diese Funktion mit `?? "claude_cli"`: sie lieferte auch
- * dann einen Cloud-Provider, wenn keiner konfiguriert war. Jetzt ist
- * „keiner" ein darstellbarer Zustand, den die Aufrufer behandeln müssen.
+ * Previously this function ended with `?? "claude_cli"`: it returned a
+ * cloud provider even when none was configured. Now "none" is a
+ * representable state that callers must handle.
  */
 export function getDefaultProvider(): AiProvider | null {
   const explicit = process.env.AI_DEFAULT_PROVIDER as AiProvider | undefined;
@@ -134,9 +135,9 @@ export function getDefaultProvider(): AiProvider | null {
 }
 
 /**
- * Richtlinien-Schnappschuss für Aufrufer ohne Org-Kontext (Systemjobs,
- * Health-Probe). Er wertet nur die Betreiber-Ebene aus; die Org-Ebene
- * liefert `org-policy.ts`.
+ * Policy snapshot for callers without an org context (system jobs,
+ * health probe). It evaluates only the operator level; the org level is
+ * supplied by `org-policy.ts`.
  */
 export function operatorPolicySnapshot(): OrgAiPolicySnapshot {
   return {
@@ -155,11 +156,11 @@ export function operatorPolicySnapshot(): OrgAiPolicySnapshot {
 /**
  * Route an AI completion request to a provider.
  *
- * Reihenfolge der Entscheidung:
- *   1. `request.policy` (Org-Richtlinie) — falls gesetzt, entscheidet
- *      ausschließlich `selectProvider()`. Der Nutzerwunsch
- *      (`request.provider`) wird dort gegen die Richtlinie geprüft.
- *   2. Ohne Richtlinie: Betreiber-Ebene, aber weiterhin fail-closed für
+ * Order of decision:
+ *   1. `request.policy` (org policy) — if set, `selectProvider()` alone
+ *      decides. The user's preference (`request.provider`) is checked
+ *      against the policy there.
+ *   2. Without a policy: operator level, but still fail-closed for
  *      `containsPersonalData`.
  */
 export async function aiComplete(
@@ -179,8 +180,8 @@ export async function aiComplete(
     throw new Error(`Unknown AI provider: ${selection.provider}`);
   }
 
-  // Der gewählte Provider wird explizit mitgegeben, damit die
-  // Provider-Implementierung und die Protokollierung dasselbe sehen.
+  // The chosen provider is passed explicitly so that the provider
+  // implementation and the logging see the same thing.
   return fn({ ...request, provider: selection.provider });
 }
 
@@ -191,12 +192,11 @@ export { AiPolicyViolationError };
 // Failover wrapper (Wave-19-N2)
 // ──────────────────────────────────────────────────────────────────
 //
-// [WP6 · S05-15] `fallbackProviders` wurde vorher ungefiltert an die
-// Versuchsliste angehängt. Ein Timeout des lokalen Modells schickte
-// damit genau die Inhalte an OpenAI, die das `containsPersonalData`-Flag
-// schützen sollte. Die Liste läuft jetzt durch dieselbe
-// Richtlinienprüfung wie der Erstversuch; unzulässige Fallbacks werden
-// verworfen, nicht versucht.
+// [WP6 · S05-15] `fallbackProviders` used to be appended to the attempt
+// list unfiltered. A timeout of the local model thus sent to OpenAI
+// exactly the content the `containsPersonalData` flag was meant to
+// protect. The list now goes through the same policy check as the first
+// attempt; non-permitted fallbacks are discarded, not attempted.
 
 export interface FailoverOptions {
   /** Providers to try in order if the primary attempt fails. */
@@ -211,7 +211,7 @@ export interface FailoverOptions {
     error?: string;
     elapsedMs: number;
   }) => void | Promise<void>;
-  /** Fallbacks, die die Richtlinie ausschließt (nur zur Anzeige). */
+  /** Fallbacks the policy excludes (for display only). */
   onRejectedFallback?: (provider: AiProvider, reasons: string[]) => void;
 }
 
@@ -257,8 +257,8 @@ export async function aiCompleteWithFailover(
   const policy = request.policy ?? operatorPolicySnapshot();
   const configured = getAvailableProviders();
 
-  // Der Erstversuch ist genau der, den aiComplete gewählt hätte —
-  // inklusive Richtlinienprüfung. Wirft, wenn nichts zulässig ist.
+  // The first attempt is exactly the one aiComplete would have chosen —
+  // including the policy check. Throws if nothing is permitted.
   const primarySelection = selectProvider({
     policy,
     configured,
@@ -268,9 +268,9 @@ export async function aiCompleteWithFailover(
   });
   const primary = primarySelection.provider;
 
-  // Fallbacks müssen dieselbe Prüfung bestehen. `selectProvider` mit
-  // `requested` liefert entweder genau diesen Provider oder wirft — der
-  // Wurf wird hier in ein Verwerfen übersetzt.
+  // Fallbacks must pass the same check. `selectProvider` with `requested`
+  // either returns exactly this provider or throws — the throw is turned
+  // into a discard here.
   const permittedFallbacks: AiProvider[] = [];
   for (const candidate of fallbackProviders) {
     if (candidate === primary) continue;
@@ -294,10 +294,10 @@ export async function aiCompleteWithFailover(
   const order: AiProvider[] = [primary, ...permittedFallbacks];
   const attempts: Array<{ provider: AiProvider; error: string }> = [];
 
-  // [OP-065] `order[i]` war `AiProvider | undefined` und wurde als Schlüssel
-  // in `PROVIDER_FNS` benutzt sowie in jeden `attempts`-Eintrag geschrieben.
-  // `entries()` reicht Rang und Anbieter gemeinsam heraus und kennt kein
-  // `undefined` — der Zugriff verschwindet, statt abgesichert zu werden.
+  // [OP-065] `order[i]` was `AiProvider | undefined` and was used as a key
+  // into `PROVIDER_FNS` as well as written into every `attempts` entry.
+  // `entries()` hands out rank and provider together and knows no
+  // `undefined` — the access disappears instead of being guarded.
   for (const [i, provider] of order.entries()) {
     const fn = PROVIDER_FNS[provider];
     if (!fn) {

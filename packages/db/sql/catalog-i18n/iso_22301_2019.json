@@ -1,0 +1,165 @@
+{
+  "source": "iso_22301_2019",
+  "entries": [
+    {
+      "code": "4",
+      "name_de": "Kontext der Organisation",
+      "description_de": "Verständnis der Organisation und ihres Umfelds sowie der Erwartungen interessierter Parteien; Festlegung des Anwendungsbereichs und des BCMS."
+    },
+    {
+      "code": "4.1",
+      "name_de": "Verstehen der Organisation und ihres Kontexts",
+      "description_de": "Die Organisation ermittelt die internen und externen Themen, die für ihren Zweck relevant sind und beeinflussen, ob das BCMS seine beabsichtigten Ergebnisse erreichen kann."
+    },
+    {
+      "code": "4.2",
+      "name_de": "Erfordernisse und Erwartungen interessierter Parteien",
+      "description_de": "Die Organisation bestimmt, welche interessierten Parteien für das BCMS relevant sind und welche Anforderungen sie stellen, einschließlich gesetzlicher und regulatorischer Vorgaben."
+    },
+    {
+      "code": "4.3",
+      "name_de": "Festlegung des Anwendungsbereichs des BCMS",
+      "description_de": "Legt Grenzen und Geltungsbereich des BCMS unter Berücksichtigung interner und externer Themen, der Anforderungen interessierter Parteien sowie der Produkte und Dienstleistungen der Organisation fest."
+    },
+    {
+      "code": "4.4",
+      "name_de": "Business-Continuity-Managementsystem",
+      "description_de": "Die Organisation baut ein BCMS mit den erforderlichen Prozessen und deren Wechselwirkungen auf, betreibt es, hält es aufrecht und verbessert es fortlaufend."
+    },
+    {
+      "code": "5",
+      "name_de": "Führung",
+      "description_de": "Engagement der obersten Leitung, Business-Continuity-Politik sowie Rollen, Verantwortlichkeiten und Befugnisse in der Organisation."
+    },
+    {
+      "code": "5.1",
+      "name_de": "Führung und Verpflichtung",
+      "description_de": "Die oberste Leitung zeigt Führung und Engagement für das BCMS, indem sie für festgelegte Politik und Ziele, ausreichende Ressourcen und das Erreichen der beabsichtigten Ergebnisse sorgt."
+    },
+    {
+      "code": "5.2",
+      "name_de": "Business-Continuity-Politik",
+      "description_de": "Die oberste Leitung legt eine angemessene Business-Continuity-Politik fest, die einen Rahmen für die Ziele bietet und sich zur Erfüllung geltender Anforderungen und zur fortlaufenden Verbesserung bekennt."
+    },
+    {
+      "code": "5.3",
+      "name_de": "Rollen, Verantwortlichkeiten und Befugnisse in der Organisation",
+      "description_de": "Die oberste Leitung sorgt dafür, dass Verantwortlichkeiten und Befugnisse für relevante Rollen zugewiesen und innerhalb der Organisation bekannt gemacht werden."
+    },
+    {
+      "code": "6",
+      "name_de": "Planung",
+      "description_de": "Umgang mit Risiken und Chancen, Business-Continuity-Ziele und die Planung zu ihrer Erreichung."
+    },
+    {
+      "code": "6.1",
+      "name_de": "Maßnahmen zum Umgang mit Risiken und Chancen",
+      "description_de": "Die Organisation ermittelt die Risiken und Chancen, die sie angehen muss, damit das BCMS seine Ergebnisse erreicht, unerwünschte Auswirkungen vermieden oder verringert werden und eine fortlaufende Verbesserung gelingt."
+    },
+    {
+      "code": "6.2",
+      "name_de": "Business-Continuity-Ziele und Planung zu deren Erreichung",
+      "description_de": "Für relevante Funktionen und Ebenen werden messbare, mit der BC-Politik vereinbare Business-Continuity-Ziele festgelegt, überwacht, kommuniziert und bei Bedarf aktualisiert."
+    },
+    {
+      "code": "6.3",
+      "name_de": "Planung von Änderungen",
+      "description_de": "Stellt die Organisation fest, dass das BCMS geändert werden muss, werden die Änderungen geplant und systematisch umgesetzt."
+    },
+    {
+      "code": "7",
+      "name_de": "Unterstützung",
+      "description_de": "Ressourcen, Kompetenz, Bewusstsein, Kommunikation und dokumentierte Information."
+    },
+    {
+      "code": "7.1",
+      "name_de": "Ressourcen",
+      "description_de": "Die Organisation bestimmt die für Aufbau, Umsetzung, Aufrechterhaltung und fortlaufende Verbesserung des BCMS benötigten Ressourcen und stellt sie bereit."
+    },
+    {
+      "code": "7.2",
+      "name_de": "Kompetenz",
+      "description_de": "Die Organisation legt fest, welche Kompetenz Personen benötigen, deren Tätigkeit die Business-Continuity-Leistung beeinflusst, und stellt sicher, dass sie diese durch Ausbildung, Schulung oder Erfahrung besitzen."
+    },
+    {
+      "code": "7.3",
+      "name_de": "Bewusstsein",
+      "description_de": "Personen, die unter der Aufsicht der Organisation arbeiten, kennen die BC-Politik, ihren Beitrag zur Wirksamkeit des BCMS und die Folgen, wenn Anforderungen nicht erfüllt werden."
+    },
+    {
+      "code": "7.4",
+      "name_de": "Kommunikation",
+      "description_de": "Die Organisation legt fest, welche interne und externe Kommunikation zum BCMS erforderlich ist: was, wann, mit wem und auf welchem Weg kommuniziert wird."
+    },
+    {
+      "code": "7.5",
+      "name_de": "Dokumentierte Information",
+      "description_de": "Das BCMS umfasst die von der Norm geforderte sowie die von der Organisation für seine Wirksamkeit als notwendig erachtete dokumentierte Information."
+    },
+    {
+      "code": "8",
+      "name_de": "Betrieb",
+      "description_de": "Betriebliche Planung und Steuerung, Business-Impact-Analyse, Risikobeurteilung, BC-Strategien, BC-Pläne und Übungsprogramm."
+    },
+    {
+      "code": "8.1",
+      "name_de": "Betriebliche Planung und Steuerung",
+      "description_de": "Die Organisation plant, verwirklicht und steuert die erforderlichen Prozesse und die in der Planung festgelegten Maßnahmen, einschließlich geplanter Änderungen und der Überprüfung unbeabsichtigter Änderungen."
+    },
+    {
+      "code": "8.2",
+      "name_de": "Business-Impact-Analyse und Risikobeurteilung",
+      "description_de": "Die Organisation betreibt einen formellen, dokumentierten Prozess für BIA und Risikobeurteilung, der den Kontext festlegt, die Auswirkungen von Unterbrechungen auf den Geschäftsbetrieb bewertet und Unterbrechungsrisiken einschätzt."
+    },
+    {
+      "code": "8.3",
+      "name_de": "Business-Continuity-Strategien und -Lösungen",
+      "description_de": "Auf Grundlage der Ergebnisse von BIA und Risikobeurteilung werden Strategien und Lösungen ausgewählt, die priorisierte Aktivitäten schützen, den Betrieb stabilisieren und wiederaufnehmen und Auswirkungen begrenzen."
+    },
+    {
+      "code": "8.4",
+      "name_de": "Business-Continuity-Pläne und -Verfahren",
+      "description_de": "Die Organisation erstellt und pflegt Pläne und Verfahren, um störende Ereignisse zu bewältigen, Aktivitäten gemäß den in der BIA ermittelten Wiederanlaufzielen fortzuführen und den Betrieb wiederherzustellen."
+    },
+    {
+      "code": "8.5",
+      "name_de": "Übungsprogramm",
+      "description_de": "Ein Übungsprogramm auf Basis geeigneter Szenarien prüft, ob BC-Strategien und -Lösungen mit den BC-Zielen übereinstimmen, und hält die Ergebnisse jeder Übung in einem Bericht fest."
+    },
+    {
+      "code": "9",
+      "name_de": "Bewertung der Leistung",
+      "description_de": "Überwachung, Messung, Analyse und Bewertung, internes Audit und Managementbewertung."
+    },
+    {
+      "code": "9.1",
+      "name_de": "Überwachung, Messung, Analyse und Bewertung",
+      "description_de": "Die Organisation legt fest, was mit welchen Methoden und zu welchem Zeitpunkt überwacht und gemessen wird und wann die Ergebnisse analysiert und bewertet werden."
+    },
+    {
+      "code": "9.2",
+      "name_de": "Internes Audit",
+      "description_de": "In geplanten Abständen werden interne Audits durchgeführt, die zeigen, ob das BCMS den eigenen Anforderungen der Organisation und denen der Norm entspricht sowie wirksam umgesetzt und aufrechterhalten wird."
+    },
+    {
+      "code": "9.3",
+      "name_de": "Managementbewertung",
+      "description_de": "Die oberste Leitung bewertet das BCMS regelmäßig auf fortdauernde Eignung, Angemessenheit und Wirksamkeit und berücksichtigt dabei den Stand der Maßnahmen, Veränderungen interner und externer Themen sowie die BC-Leistung."
+    },
+    {
+      "code": "10",
+      "name_de": "Verbesserung",
+      "description_de": "Nichtkonformität, Korrekturmaßnahmen und fortlaufende Verbesserung."
+    },
+    {
+      "code": "10.1",
+      "name_de": "Nichtkonformität und Korrekturmaßnahmen",
+      "description_de": "Bei einer Nichtkonformität reagiert die Organisation, prüft, ob Ursachen beseitigt werden müssen, setzt die nötigen Maßnahmen um, bewertet deren Wirksamkeit und passt das BCMS bei Bedarf an."
+    },
+    {
+      "code": "10.2",
+      "name_de": "Fortlaufende Verbesserung",
+      "description_de": "Eignung, Angemessenheit und Wirksamkeit des BCMS werden unter Nutzung von BC-Politik, Zielen, Auditergebnissen, Ereignisanalysen, Korrekturmaßnahmen und Managementbewertung fortlaufend verbessert."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import {
   db,
+  acknowledgment,
   policyDistribution,
   policyAcknowledgment,
   policyQuizResponse,
@@ -75,6 +76,8 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: `Minimum reading time of ${MIN_READ_DURATION_SECONDS} seconds required`,
+        detailCode: "min_reading_time",
+        detailParams: { seconds: MIN_READ_DURATION_SECONDS },
       },
       { status: 422 },
     );
@@ -92,7 +95,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (dist.status !== "active") {
     return Response.json(
-      { error: "This distribution is no longer active" },
+      {
+        error: "This distribution is no longer active",
+        detailCode: "campaign_not_active",
+      },
       { status: 409 },
     );
   }
@@ -115,7 +121,10 @@ export const POST = withErrorHandler(async function POST(
 
     if (!body.data.quizResponses || body.data.quizResponses.length === 0) {
       return Response.json(
-        { error: "Quiz responses are required for this policy" },
+        {
+          error: "Quiz responses are required for this policy",
+          detailCode: "quiz_answers_required",
+        },
         { status: 422 },
       );
     }
@@ -124,6 +133,7 @@ export const POST = withErrorHandler(async function POST(
       return Response.json(
         {
           error: `Expected ${questions.length} quiz responses, got ${body.data.quizResponses.length}`,
+          detailCode: "quiz_answers_required",
         },
         { status: 422 },
       );
@@ -277,6 +287,29 @@ export const POST = withErrorHandler(async function POST(
         ),
       )
       .returning();
+
+    // [OP-509] The document's own acknowledgment (one row per user and
+    // document) is what the document list and its acknowledgment status
+    // read; a confirmation through a distribution never reached it. A
+    // failed quiz is no confirmation.
+    if (updated && finalStatus === "acknowledged") {
+      await tx
+        .insert(acknowledgment)
+        .values({
+          orgId: ctx.orgId,
+          documentId: dist.documentId,
+          userId: ctx.userId,
+          versionAcknowledged: dist.documentVersion,
+          acknowledgedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [acknowledgment.documentId, acknowledgment.userId],
+          set: {
+            versionAcknowledged: sql`GREATEST(${acknowledgment.versionAcknowledged}, excluded.version_acknowledged)`,
+            acknowledgedAt: now,
+          },
+        });
+    }
 
     // Store quiz responses if applicable
     if (quizResponseRecords.length > 0 && updated) {

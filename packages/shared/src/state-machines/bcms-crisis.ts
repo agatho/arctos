@@ -1,9 +1,9 @@
-// BCMS Crisis State-Machine + DORA-Timer-Helpers
+// BCMS crisis state machine + DORA timer helpers
 //
-// Referenz: docs/assessment-plans/02-bcms-assessment-plan.md §3.7 + §8
-// Gates B9 (Activate), B10 (Resolve).
+// Reference: docs/assessment-plans/02-bcms-assessment-plan.md §3.7 + §8
+// Gates B9 (activate), B10 (resolve).
 //
-// DB-Enum `crisis_status`: standby | activated | resolved | post_mortem
+// DB enum `crisis_status`: standby | activated | resolved | post_mortem
 
 import type { CrisisStatus } from "../types/bcms";
 export type { CrisisStatus };
@@ -13,12 +13,15 @@ export const CRISIS_ALLOWED_TRANSITIONS: Record<CrisisStatus, CrisisStatus[]> =
     standby: ["activated"],
     activated: ["resolved"],
     resolved: ["post_mortem"],
-    post_mortem: ["standby"], // Zurueck auf Standby nach Post-Mortem
+    post_mortem: ["standby"], // back to standby after the post-mortem
   };
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
@@ -36,7 +39,7 @@ export interface CrisisSnapshot {
   communicationCount: number;
 }
 
-/** B9: Standby -> Activated -- Severity-Assessment + Authority-Check */
+/** B9: Standby -> Activated -- severity assessment + authority check */
 export function validateCrisisGate9Activate(
   snapshot: CrisisSnapshot,
   activatingUserId: string | null,
@@ -46,7 +49,7 @@ export function validateCrisisGate9Activate(
   if (!activatingUserId) {
     blockers.push({
       code: "missing_activator",
-      message: "Activating-User muss identifiziert sein.",
+      message: "The activating user must be identified.",
       gate: "B9",
       severity: "error",
     });
@@ -55,7 +58,7 @@ export function validateCrisisGate9Activate(
   if (!snapshot.severity) {
     blockers.push({
       code: "missing_severity",
-      message: "Severity muss vor Activation gesetzt sein.",
+      message: "The severity must be set before activation.",
       gate: "B9",
       severity: "error",
     });
@@ -64,7 +67,7 @@ export function validateCrisisGate9Activate(
   if (!snapshot.bcpId) {
     blockers.push({
       code: "no_bcp_linked",
-      message: "Keinen BCP referenziert -- Recovery-Plan fehlt.",
+      message: "No BCP referenced -- the recovery plan is missing.",
       gate: "B9",
       severity: "warning",
     });
@@ -73,7 +76,7 @@ export function validateCrisisGate9Activate(
   return blockers;
 }
 
-/** B10: Activated -> Resolved -- Alle Logs erfasst, RCA-Start */
+/** B10: Activated -> Resolved -- all logs recorded, RCA start */
 export function validateCrisisGate10Resolve(
   snapshot: CrisisSnapshot,
 ): Blocker[] {
@@ -82,7 +85,7 @@ export function validateCrisisGate10Resolve(
   if (!snapshot.activatedAt) {
     blockers.push({
       code: "not_activated",
-      message: "Crisis muss erst activated werden bevor resolved.",
+      message: "The crisis must be activated before it can be resolved.",
       gate: "B10",
       severity: "error",
     });
@@ -92,7 +95,7 @@ export function validateCrisisGate10Resolve(
     blockers.push({
       code: "no_crisis_log_entries",
       message:
-        "Mindestens 1 crisis_log-Eintrag erforderlich (Initial-Assessment, Decisions, Actions).",
+        "At least 1 crisis_log entry is required (initial assessment, decisions, actions).",
       gate: "B10",
       severity: "error",
     });
@@ -102,7 +105,7 @@ export function validateCrisisGate10Resolve(
     blockers.push({
       code: "no_communication_log",
       message:
-        "Keine crisis_communication_log-Eintraege. Mindestens eine Kommunikation (intern oder extern) sollte dokumentiert sein.",
+        "No crisis_communication_log entries. At least one communication (internal or external) should be documented.",
       gate: "B10",
       severity: "warning",
     });
@@ -136,7 +139,8 @@ export function validateCrisisTransition(
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition ${currentStatus} → ${targetStatus} nicht erlaubt.`,
+          message: `Transition ${currentStatus} → ${targetStatus} not allowed.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -166,12 +170,12 @@ export function validateCrisisTransition(
   };
 }
 
-// ─── DORA-Timer-Helpers (Art. 17 + 19) ────────────────────────
+// ─── DORA timer helpers (Art. 17 + 19) ────────────────────────
 //
-// DORA-Meldefristen fuer signifikante ICT-related-Incidents:
-//   - Early-Warning:     4h nach Classification
-//   - Intermediate:     72h nach Classification
-//   - Final-Report:      1 Monat nach Classification
+// DORA reporting deadlines for significant ICT-related incidents:
+//   - Early warning:     4h after classification
+//   - Intermediate:     72h after classification
+//   - Final report:      1 month after classification
 
 export interface DoraDeadlines {
   classifiedAt: Date;
@@ -181,7 +185,7 @@ export interface DoraDeadlines {
   earlyWarningOverdue: boolean;
   intermediateOverdue: boolean;
   finalOverdue: boolean;
-  /** Sekunden bis zur naechsten Frist (negativ wenn bereits ueberfaellig) */
+  /** Seconds until the next deadline (negative if already overdue) */
   secondsToNextDeadline: number | null;
   nextDeadlineLabel: "early_warning" | "intermediate" | "final" | "none";
 }

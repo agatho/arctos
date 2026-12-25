@@ -1,7 +1,10 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `grcUx.riskSyncPage` now.
+
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Loader2,
   ArrowRight,
@@ -22,8 +25,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { enumLabel } from "@/lib/enum-label";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface SyncDraft {
   title: string;
@@ -39,7 +46,7 @@ interface SyncDraft {
 
 interface SkippedEntry {
   catalogEntryId: string;
-  reason: string;
+  score: number;
 }
 
 interface SyncedRiskEntry {
@@ -72,13 +79,12 @@ interface LiveResponse {
 
 type ApiResponse = DryRunResponse | LiveResponse;
 
-const SOURCE_LABELS: Record<string, string> = {
-  dpms_dpia_risk: "DPIA Risk",
-  ai_act_fria_right: "AI-Act FRIA Right",
-  ai_act_incident: "AI-Act Incident",
-};
-
-export default function GrcRiskSyncPage() {
+function GrcRiskSyncPageContent() {
+  const t = useTranslations("grcUx.riskSyncPage");
+  const apiErrorMessage = useApiErrorMessage();
+  const riskT = useTranslations("risk");
+  const sourceLabel = (src: string) =>
+    t.has(`sources.${src}`) ? t(`sources.${src}`) : src;
   const [minScore, setMinScore] = useState(6);
   const [preview, setPreview] = useState<DryRunResponse | null>(null);
   const [liveResult, setLiveResult] = useState<LiveResponse | null>(null);
@@ -96,8 +102,7 @@ export default function GrcRiskSyncPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ minScore, dryRun }),
         });
-        if (!res.ok)
-          throw new Error(`API returned ${res.status}: ${await res.text()}`);
+        if (!res.ok) throw await apiErrorFromResponse(res);
         const json = (await res.json()) as { data: ApiResponse };
         if (dryRun) {
           setPreview(json.data as DryRunResponse);
@@ -107,13 +112,13 @@ export default function GrcRiskSyncPage() {
           setPreview(null);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Fehler beim Sync");
+        setError(apiErrorMessage(e, t("syncError")));
       } finally {
         setLoading(false);
         setConfirmOpen(false);
       }
     },
-    [minScore],
+    [minScore, t, apiErrorMessage],
   );
 
   const scoreBadge = (score: number) => {
@@ -136,30 +141,21 @@ export default function GrcRiskSyncPage() {
     <div className="space-y-6 p-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Cross-Module Risk Sync
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Synchronisiert DPIA-Risks, AI-Act FRIA Rechte und AI-Incidents ins
-            Enterprise Risk Register. Idempotent via (catalogSource,
-            catalogEntryId).
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
       </div>
 
       {/* Config */}
       <Card>
         <CardHeader>
-          <CardTitle>Konfiguration</CardTitle>
-          <CardDescription>
-            Minimum-Score filtert irrelevante Risiken aus. Empfehlung: 6 (medium
-            x medium - hohe Impakte weiter unten haben Score &gt;= 9).
-          </CardDescription>
+          <CardTitle>{t("config.title")}</CardTitle>
+          <CardDescription>{t("config.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex items-end gap-4">
           <div className="flex-1 max-w-xs">
             <Label htmlFor="min-score" className="text-xs">
-              Minimum Score (1-25)
+              {t("config.minScoreLabel")}
             </Label>
             <Input
               id="min-score"
@@ -185,14 +181,14 @@ export default function GrcRiskSyncPage() {
             ) : (
               <FlaskConical className="h-4 w-4 mr-2" />
             )}
-            Preview (Dry Run)
+            {t("config.preview")}
           </Button>
           <Button
             onClick={() => setConfirmOpen(true)}
             disabled={loading || !preview || preview.eligibleForSync === 0}
           >
             <Play className="h-4 w-4 mr-2" />
-            Sync ausfuehren
+            {t("config.run")}
           </Button>
         </CardContent>
       </Card>
@@ -203,7 +199,7 @@ export default function GrcRiskSyncPage() {
           <CardContent className="p-4 flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-medium text-red-800">Sync fehlgeschlagen</p>
+              <p className="font-medium text-red-800">{t("errorTitle")}</p>
               <p className="text-sm text-red-700 mt-1">{error}</p>
             </div>
           </CardContent>
@@ -216,12 +212,13 @@ export default function GrcRiskSyncPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-600" />
-              Bestaetigung Sync
+              {t("confirm.title")}
             </CardTitle>
             <CardDescription>
-              Dies erstellt oder aktualisiert{" "}
-              <strong>{preview.eligibleForSync}</strong> Eintraege im ERM Risk
-              Register.
+              {t.rich("confirm.description", {
+                count: preview.eligibleForSync,
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex gap-2">
@@ -231,10 +228,10 @@ export default function GrcRiskSyncPage() {
               ) : (
                 <CheckCircle2 className="h-4 w-4 mr-2" />
               )}
-              Ja, ausfuehren
+              {t("confirm.yes")}
             </Button>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Abbrechen
+              {t("confirm.cancel")}
             </Button>
           </CardContent>
         </Card>
@@ -246,32 +243,42 @@ export default function GrcRiskSyncPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              Sync abgeschlossen
+              {t("result.title")}
             </CardTitle>
             <CardDescription>
-              {liveResult.createdCount} neue Risiken erstellt,{" "}
-              {liveResult.updatedCount} bestehende aktualisiert.
+              {t("result.description", {
+                created: liveResult.createdCount,
+                updated: liveResult.updatedCount,
+              })}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <p className="text-xs text-muted-foreground">Kandidaten gesamt</p>
+              <p className="text-xs text-muted-foreground">
+                {t("stats.totalCandidates")}
+              </p>
               <p className="text-2xl font-bold">{liveResult.totalCandidates}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Erstellt</p>
+              <p className="text-xs text-muted-foreground">
+                {t("stats.created")}
+              </p>
               <p className="text-2xl font-bold text-emerald-700">
                 {liveResult.createdCount}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Aktualisiert</p>
+              <p className="text-xs text-muted-foreground">
+                {t("stats.updated")}
+              </p>
               <p className="text-2xl font-bold text-sky-700">
                 {liveResult.updatedCount}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Gefiltert</p>
+              <p className="text-xs text-muted-foreground">
+                {t("stats.filtered")}
+              </p>
               <p className="text-2xl font-bold text-muted-foreground">
                 {liveResult.filteredByThreshold}
               </p>
@@ -288,7 +295,7 @@ export default function GrcRiskSyncPage() {
             <Card>
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground">
-                  Kandidaten gesamt
+                  {t("stats.totalCandidates")}
                 </p>
                 <p className="text-2xl font-bold">{preview.totalCandidates}</p>
               </CardContent>
@@ -301,7 +308,7 @@ export default function GrcRiskSyncPage() {
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <ArrowRight className="h-3 w-3" />
-                  Zum Sync bereit
+                  {t("stats.eligible")}
                 </p>
                 <p className="text-2xl font-bold text-emerald-700">
                   {preview.eligibleForSync}
@@ -312,7 +319,7 @@ export default function GrcRiskSyncPage() {
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <SkipForward className="h-3 w-3" />
-                  Gefiltert
+                  {t("stats.filtered")}
                 </p>
                 <p className="text-2xl font-bold text-muted-foreground">
                   {preview.filteredByThreshold}
@@ -321,7 +328,9 @@ export default function GrcRiskSyncPage() {
             </Card>
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground">Min. Score</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("stats.minScore")}
+                </p>
                 <p className="text-2xl font-bold">{minScore}</p>
               </CardContent>
             </Card>
@@ -331,11 +340,10 @@ export default function GrcRiskSyncPage() {
           {preview.drafts.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Zum Sync bereit ({preview.drafts.length})</CardTitle>
-                <CardDescription>
-                  Diese Risiken werden im ERM Register erstellt oder
-                  aktualisiert (idempotent via catalogSource + catalogEntryId).
-                </CardDescription>
+                <CardTitle>
+                  {t("drafts.title", { count: preview.drafts.length })}
+                </CardTitle>
+                <CardDescription>{t("drafts.description")}</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
@@ -343,19 +351,19 @@ export default function GrcRiskSyncPage() {
                     <thead>
                       <tr className="border-b bg-muted/30">
                         <th className="text-left p-3 font-medium text-xs uppercase">
-                          Score
+                          {t("drafts.columns.score")}
                         </th>
                         <th className="text-left p-3 font-medium text-xs uppercase">
-                          Quelle
+                          {t("drafts.columns.source")}
                         </th>
                         <th className="text-left p-3 font-medium text-xs uppercase">
-                          Titel
+                          {t("drafts.columns.title")}
                         </th>
                         <th className="text-left p-3 font-medium text-xs uppercase">
-                          Kategorie
+                          {t("drafts.columns.category")}
                         </th>
                         <th className="text-right p-3 font-medium text-xs uppercase">
-                          Likelihood x Impact
+                          {t("drafts.columns.likelihoodImpact")}
                         </th>
                       </tr>
                     </thead>
@@ -369,11 +377,13 @@ export default function GrcRiskSyncPage() {
                             {scoreBadge(d.riskScoreInherent)}
                           </td>
                           <td className="p-3 text-xs text-muted-foreground">
-                            {SOURCE_LABELS[d.catalogSource] ?? d.catalogSource}
+                            {sourceLabel(d.catalogSource)}
                           </td>
                           <td className="p-3">{d.title}</td>
                           <td className="p-3 text-xs">
-                            <Badge variant="outline">{d.riskCategory}</Badge>
+                            <Badge variant="outline">
+                              {enumLabel(riskT, "category", d.riskCategory)}
+                            </Badge>
                           </td>
                           <td className="p-3 text-right font-mono text-xs">
                             {d.inherentLikelihood} x {d.inherentImpact}
@@ -393,12 +403,9 @@ export default function GrcRiskSyncPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Info className="h-4 w-4 text-muted-foreground" />
-                  Gefiltert ({preview.skipped.length})
+                  {t("skipped.title", { count: preview.skipped.length })}
                 </CardTitle>
-                <CardDescription>
-                  Diese Kandidaten wurden nicht aufgenommen (Score unter
-                  Threshold).
-                </CardDescription>
+                <CardDescription>{t("skipped.description")}</CardDescription>
               </CardHeader>
               <CardContent className="max-h-64 overflow-y-auto">
                 <ul className="space-y-1 text-xs">
@@ -410,7 +417,9 @@ export default function GrcRiskSyncPage() {
                       <span className="font-mono text-muted-foreground">
                         {s.catalogEntryId}
                       </span>
-                      <span className="text-muted-foreground">{s.reason}</span>
+                      <span className="text-muted-foreground">
+                        {t("skipped.reason", { score: s.score, minScore })}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -422,8 +431,7 @@ export default function GrcRiskSyncPage() {
             <Card>
               <CardContent className="p-6 text-center text-muted-foreground">
                 <Info className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                Keine Risiken erreichen den Minimum-Score von {minScore}.
-                Threshold senken oder neue DPIAs/FRIAs/Incidents erfassen.
+                {t("noneEligible", { minScore })}
               </CardContent>
             </Card>
           )}
@@ -435,19 +443,28 @@ export default function GrcRiskSyncPage() {
           <CardContent className="p-8 text-center">
             <FlaskConical className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-50" />
             <p className="text-muted-foreground">
-              Klicke auf <strong>Preview</strong> um zu sehen welche DPIA-Risks,
-              FRIA-Rechte und AI-Incidents ins ERM Register synchronisiert
-              werden wuerden.
+              {t.rich("emptyHint", {
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
             <Link
               href="/grc-composite"
               className="text-xs text-primary hover:underline inline-block mt-4"
             >
-              &larr; Zurueck zum GRC Composite Dashboard
+              &larr; {t("backToComposite")}
             </Link>
           </CardContent>
         </Card>
       )}
     </div>
+  );
+}
+
+export default function GrcRiskSyncPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <GrcRiskSyncPageContent />
+    </>
   );
 }

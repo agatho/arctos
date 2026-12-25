@@ -17,17 +17,17 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 // GET /api/v1/audit-mgmt/audits/[id]/closure-readiness
 //
-// Liefert eine Liste der Gründe, die gegen einen Audit-Abschluss sprechen.
-// Wird vor dem Übergang in status=completed aufgerufen — wenn `blockers`
-// nicht leer ist, zeigt die UI einen Review-Dialog statt sofort zu
-// transitionieren (ISO 19011 § 6.5: die Audit-Schlussfolgerung muss auf
-// allen erhobenen Nachweisen basieren).
+// Returns a list of the reasons that speak against closing an audit.
+// Called before the transition to status=completed — if `blockers` is not
+// empty, the UI shows a review dialog instead of transitioning
+// immediately (ISO 19011 § 6.5: the audit conclusion must be based on all
+// evidence collected).
 //
-// Blocker (jeder ist ein Grund vor dem Abschluss):
-//   • unevaluatedItems — Checklist-Items ohne result
-//   • ncWithoutFinding — NC-Items (major/minor) ohne ein verlinktes Finding
-//   • missingConclusion — audit.conclusion ist null
-//   • openFindings — Findings mit status in (identified, in_remediation)
+// Blockers (each one is a reason before closure):
+//   • unevaluatedItems — checklist items without a result
+//   • ncWithoutFinding — NC items (major/minor) without a linked finding
+//   • missingConclusion — audit.conclusion is null
+//   • openFindings — findings with status in (identified, in_remediation)
 export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: RouteParams,
@@ -57,7 +57,7 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Audit not found" }, { status: 404 });
   }
 
-  // Alle Checkliste-Items für das Audit, gruppiert nach Result
+  // All checklist items for the audit, grouped by result
   const [
     [{ c: unevaluatedCount }],
     [{ c: ncWithoutFindingCount, ncIds }],
@@ -77,11 +77,11 @@ export const GET = withErrorHandler(async function GET(
           isNull(auditChecklistItem.result),
         ),
       ),
-    // NC-Items deren ID NICHT in finding.sourceItemId auftaucht.
-    // Finding hat kein sourceItemId → wir approximieren via Title-Match
-    // (schnelle Heuristik: ein NC-Item mit Kriterium "X" ist erschlagen,
-    // wenn ein Finding des Audits mit Title beginnt mit dem Kriterium).
-    // Für echten Link braucht's ein separates Sprint.
+    // NC items whose ID does NOT appear in finding.sourceItemId.
+    // Finding has no sourceItemId → we approximate via a title match
+    // (quick heuristic: an NC item with criterion "X" is covered when a
+    // finding of the audit has a title starting with the criterion).
+    // A real link needs a separate sprint.
     db
       .select({
         c: sql<number>`count(*)::int`,
@@ -116,7 +116,7 @@ export const GET = withErrorHandler(async function GET(
       ),
   ]);
 
-  // Wieviele Findings hat das Audit insgesamt?
+  // How many findings does the audit have in total?
   const [{ c: totalFindingsCount }] = await db
     .select({ c: sql<number>`count(*)::int` })
     .from(finding)
@@ -128,9 +128,9 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  // Heuristik für ncWithoutFinding:
-  // Wenn NCs existieren aber 0 Findings, ist mindestens 1 ohne Finding.
-  // Wir schätzen konservativ: max(ncCount - findingsCount, 0)
+  // Heuristic for ncWithoutFinding:
+  // If NCs exist but 0 findings, at least 1 is without a finding.
+  // We estimate conservatively: max(ncCount - findingsCount, 0)
   const uncoveredNc =
     ncWithoutFindingCount > 0
       ? Math.max(ncWithoutFindingCount - totalFindingsCount, 0)
@@ -146,7 +146,7 @@ export const GET = withErrorHandler(async function GET(
   if (unevaluatedCount > 0) {
     blockers.push({
       kind: "unevaluated_items",
-      message: `${unevaluatedCount} Checklist-Item(s) ohne Bewertung`,
+      message: `${unevaluatedCount} checklist item(s) without an assessment`,
       count: unevaluatedCount,
       severity: "warning",
     });
@@ -154,7 +154,7 @@ export const GET = withErrorHandler(async function GET(
   if (uncoveredNc > 0) {
     blockers.push({
       kind: "nc_without_finding",
-      message: `${uncoveredNc} Nebenabweichung(en)/Hauptabweichung(en) wurden bewertet, aber nicht in ein Finding überführt`,
+      message: `${uncoveredNc} minor/major nonconformity(ies) assessed but not turned into a finding`,
       count: uncoveredNc,
       severity: "warning",
     });
@@ -163,7 +163,7 @@ export const GET = withErrorHandler(async function GET(
     blockers.push({
       kind: "missing_conclusion",
       message:
-        "Audit-Konklusion fehlt — wird beim Übergang nach completed zwingend abgefragt",
+        "Audit conclusion missing — it is required for the transition to completed",
       count: 1,
       severity: "error",
     });
@@ -171,7 +171,7 @@ export const GET = withErrorHandler(async function GET(
   if (openFindingsCount > 0) {
     blockers.push({
       kind: "open_findings",
-      message: `${openFindingsCount} Finding(s) sind noch in status identified/in_remediation`,
+      message: `${openFindingsCount} finding(s) still in status identified/in_remediation`,
       count: openFindingsCount,
       severity: "warning",
     });

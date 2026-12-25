@@ -263,40 +263,39 @@ export function normalizeGeneratedIds(
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-022] **Eine inhaltsbasierte Ausrichtung wurde
- * gebaut, gemessen und wieder entfernt.**
+ * [ARCTOS-FULL-2026-08-31 · OP-022] **A content-based alignment was built,
+ * measured and removed again.**
  *
- * `STUFE2-D-OFFENE-PUNKTE.md` §2.8 nennt die positionelle Ausrichtung als
- * Schwäche des Prüfstands und schlägt vor: „Eine inhaltsbasierte Ausrichtung
- * (Typ + Container + Nachbarn) wäre die nächste Verbesserung dort." Sie wurde
- * gebaut — erzeugte Elemente nach `Typ ‖ Container` gruppiert und innerhalb
- * der Gruppe nummeriert — und gegen denselben Lauf gemessen (100 Folgen à 10
- * Operationen, Startwert 13337):
+ * `STUFE2-D-OFFENE-PUNKTE.md` §2.8 names the positional alignment as a
+ * weakness of the test bench and proposes: "A content-based alignment
+ * (type + container + neighbours) would be the next improvement there." It
+ * was built — created elements grouped by `type ‖ container` and numbered
+ * within the group — and measured against the same run (100 sequences of 10
+ * operations, seed 13337):
  *
- * | Ausrichtung                                   | `ours-wrong` |
+ * | Alignment                                     | `ours-wrong` |
  * | --------------------------------------------- | -----------: |
- * | positionell (diese Funktion)                  |       **20** |
- * | Typ + Container, Dokumentordnung in der Gruppe |           52 |
- * | zusätzlich mit dem Namen im Schlüssel          |           70 |
- * | Typ + Container, Ordnung nach Name/Geometrie   |           52 |
+ * | positional (this function)                    |       **20** |
+ * | type + container, document order in the group |           52 |
+ * | additionally with the name in the key         |           70 |
+ * | type + container, order by name/geometry      |           52 |
  *
- * **Warum sie schlechter ist.** Die Gruppierung nach Typ entkoppelt die
- * Nummerierung von Formen und Kanten. Genau das darf sie nicht: `CandidateOrder`
- * (`driver.ts`) sorgt dafür, dass beide Engines dieselbe Folge von Elementen in
- * derselben Reihenfolge **erzeugen**, und die Dokumentreihenfolge des Exports
- * folgt der Erzeugungsreihenfolge. Die globale Position ist damit gar keine
- * Verlegenheitslösung, sondern die Größe, die zwischen den beiden Engines
- * tatsächlich übereinstimmt. Erst die Gruppierung zerreißt sie: fehlt einer
- * Seite eine Form, verschiebt sich in der Gruppierung nur die Formgruppe, und
- * die Kanten paaren sich anschließend gegen fremde Endpunkte —
- * `element-set/bpmn:SequenceFlow/sourceRef` stieg dabei von 1 auf 13.
+ * **Why it is worse.** Grouping by type decouples the numbering of shapes and
+ * edges. That is exactly what it must not do: `CandidateOrder` (`driver.ts`)
+ * ensures that both engines **create** the same sequence of elements in the
+ * same order, and the document order of the export follows the creation
+ * order. The global position is thus not a stopgap at all but the quantity
+ * that actually matches between the two engines. Only the grouping tears it
+ * apart: if one side is missing a shape, only the shape group shifts in the
+ * grouping, and the edges subsequently pair up against foreign end points —
+ * `element-set/bpmn:SequenceFlow/sourceRef` rose from 1 to 13 in the process.
  *
- * Die Vermutung des Berichts war plausibel und ist widerlegt. Der Rest der
- * Klasse `element-set`/`element-type` hat eine andere Ursache und steht in
- * `docs/UMSETZUNG-WELLE-2A.md` §OP-022.
+ * The report's assumption was plausible and has been refuted. The rest of the
+ * class `element-set`/`element-type` has a different cause and is described
+ * in `docs/UMSETZUNG-WELLE-2A.md` §OP-022.
  */
 
-/** Setzt eine fertige Id-Zuordnung im Text um — Attribute und Textknoten. */
+/** Applies a finished id mapping in the text — attributes and text nodes. */
 function rewriteIds(xml: string, mapping: ReadonlyMap<string, string>): string {
   if (mapping.size === 0) return xml;
 

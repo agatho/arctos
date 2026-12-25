@@ -137,14 +137,14 @@ vi.mock("bpmn-js/lib/Modeler", () => ({
   },
 }));
 
-// [ARCTOS-FULL-2026-08-31 · OP-167] Kein Typargument an `import.meta.glob`.
+// [ARCTOS-FULL-2026-08-31 · OP-167] No type argument to `import.meta.glob`.
 //
-// Next 16.3 bringt eine eigene Deklaration von `import.meta.glob` mit, die
-// KEIN Typargument nimmt; Vites Deklaration nimmt eines. Wer eines übergibt,
-// bekommt unter 16.3 `TS2558: Expected 0 type arguments, but got 1` und
-// darunter eine Kaskade von `unknown`. Die Form unten ist unter beiden
-// Deklarationen gültig und sagt dasselbe: ein Verzeichnis von Pfaden auf
-// Lader, die ein Modulobjekt liefern.
+// Next 16.3 ships its own declaration of `import.meta.glob` that takes NO
+// type argument; Vite's declaration takes one. Anyone who passes one gets
+// `TS2558: Expected 0 type arguments, but got 1` under 16.3 and a cascade of
+// `unknown` beneath it. The form below is valid under both declarations and
+// says the same thing: a map of paths to loaders that return a module
+// object.
 const componentModules = import.meta.glob(
   "../../components/**/*.tsx",
 ) as Record<string, () => Promise<Record<string, unknown>>>;
@@ -164,14 +164,14 @@ describe("Frontend components — module integrity (auto-discovered)", () => {
     expect(Object.keys(componentModules).length).toBeGreaterThanOrEqual(100);
   });
 
-  // [OP-246, Zeitlimit unter Last] Dieser Test importiert JEDES Bauteil
-  // unter src/components — die Arbeit waechst mit dem Verzeichnis, nicht mit
-  // der Aussage. Gemessen: allein auf dieser Maschine 6 s, im vollen Lauf
-  // derselben Maschine 17,9 s, im CI-Unit-Job 15,03 s gegen die 15 s aus
-  // vitest.config.ts (Lauf 34395761770). Die Vorgabe war also knapp
-  // UNTERHALB der gemessenen Dauer, und der Test fiel an der Uhr statt an
-  // einem kaputten Import. Eigenes, ausdrueckliches Budget; die Erwartung
-  // (kein Modul wirft) bleibt unveraendert.
+  // [OP-246, timeout under load] This test imports EVERY component under
+  // src/components — the work grows with the directory, not with the
+  // assertion. Measured: alone on this machine 6 s, in the full run on the
+  // same machine 17.9 s, in the CI unit job 15.03 s against the 15 s from
+  // vitest.config.ts (run 34395761770). The limit was thus just BELOW the
+  // measured duration, and the test failed on the clock instead of on a
+  // broken import. Its own, explicit budget; the expectation (no module
+  // throws) stays unchanged.
   it("imports every component module without throwing", async () => {
     const broken: string[] = [];
     for (const [path, importer] of Object.entries(componentModules)) {
@@ -188,7 +188,10 @@ describe("Frontend components — module integrity (auto-discovered)", () => {
       broken,
       `component modules that fail to import:\n${broken.join("\n")}`,
     ).toEqual([]);
-  }, 60_000);
+    // [OP-246] 60 s became too tight as well: main runs on 2026-10-25 took
+    // 48.0 s, 58.6 s and 56.6 s, and the run for 5d5059740 timed out at 60 s
+    // with no broken import. 180 s leaves room for a loaded runner.
+  }, 180_000);
 
   it("exports at least one component from every component module", async () => {
     const empty: string[] = [];

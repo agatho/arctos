@@ -110,8 +110,19 @@ export const processCalendarDigest = withCronInstrumentation(
             // Query calendar events for this week across all sources
             // Simplified: check manual events + audit + control tests
             const weekEvents = await tx.execute(sql`
-          SELECT title, start_at, 'manual' as module FROM compliance_calendar_event
-          WHERE org_id = ${orgId} AND start_at >= ${weekStartStr}::timestamptz AND start_at <= ${weekEndStr}::timestamptz AND deleted_at IS NULL
+          SELECT e.title, o.occ as start_at, 'manual' as module FROM compliance_calendar_event e
+          CROSS JOIN LATERAL (
+            -- [OP-364] expand recurring events, as the calendar does
+            -- [OP-504] with the same function, on the anchor day
+            SELECT g.n, compliance_calendar_occurrence(
+                e.start_at, e.recurrence::text, e.recurrence_day, g.n) as occ
+            FROM generate_series(0, CASE WHEN e.recurrence = 'none' THEN 0 ELSE 520 END) as g(n)
+          ) o
+          WHERE e.org_id = ${orgId} AND o.occ >= ${weekStartStr}::timestamptz AND o.occ <= ${weekEndStr}::timestamptz
+            AND (e.recurrence_end_at IS NULL OR o.occ <= e.recurrence_end_at) AND e.deleted_at IS NULL
+            -- [OP-501] an occurrence marked as done is not announced
+            AND NOT EXISTS (SELECT 1 FROM compliance_calendar_completion c
+                            WHERE c.event_id = e.id AND c.occurrence_index = o.n)
           UNION ALL
           SELECT 'Audit: ' || title as title, planned_start::timestamptz as start_at, 'audit' as module FROM audit
           WHERE org_id = ${orgId} AND planned_start IS NOT NULL AND planned_start::timestamptz >= ${weekStartStr}::timestamptz AND planned_start::timestamptz <= ${weekEndStr}::timestamptz AND deleted_at IS NULL
@@ -135,6 +146,8 @@ export const processCalendarDigest = withCronInstrumentation(
                     eventCount: weekEvents.length,
                     weekStart: weekStartStr,
                     weekEnd: weekEndStr,
+                    bodyKey: "calendar_digest_weekly_summary",
+                    bodyParams: { count: weekEvents.length },
                     events: (weekEvents as Array<Record<string, unknown>>)
                       .slice(0, 10)
                       .map((e) => ({

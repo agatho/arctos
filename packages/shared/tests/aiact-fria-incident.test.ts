@@ -27,6 +27,7 @@ describe("determineFriaRequirement", () => {
     });
     expect(r.isFriaRequired).toBe(true);
     expect(r.recommendationLevel).toBe("mandatory");
+    expect(r.reasonCode).toBe("public_sector");
   });
 
   it("credit scoring => mandatory", () => {

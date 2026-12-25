@@ -1,35 +1,35 @@
 // ============================================================================
-// Das Umschlagformat der Hinweisgeber-Chiffrate, als eigenes Modul.
+// The envelope format of the whistleblower ciphertexts, as a module of its own.
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 5c · OP-128]
+// [ARCTOS-FULL-2026-08-31 · Wave 5c · OP-128]
 //
-// `scripts/reseal-wb-secrets.mjs` muss byteweise dasselbe Format lesen und
-// schreiben wie `packages/shared/src/wb-crypto.ts`. Eine .mjs kann die
-// TypeScript-Quelle nicht importieren, also gibt es die Regeln zweimal — und
-// genau das ist die Stelle, an der so etwas auseinanderläuft.
+// `scripts/reseal-wb-secrets.mjs` has to read and write byte for byte the
+// same format as `packages/shared/src/wb-crypto.ts`. An .mjs cannot import
+// the TypeScript source, so the rules exist twice — and that is exactly the
+// spot where such things drift apart.
 //
-// Deshalb steht das Format hier statt im Skript: als Modul lässt es sich
-// prüfen. `packages/shared/tests/wb-crypto-reseal-format.test.ts` verschlüsselt
-// mit der einen Seite und entschlüsselt mit der anderen, in beide Richtungen,
-// mit und ohne AAD-Bindung. Bewegt sich eine Seite, fällt der Test.
+// That is why the format lives here instead of in the script: as a module it
+// can be tested. `packages/shared/tests/wb-crypto-reseal-format.test.ts`
+// encrypts with one side and decrypts with the other, in both directions,
+// with and without AAD binding. If one side moves, the test fails.
 //
-// Format (siehe wb-crypto.ts `encrypt`/`decrypt`):
-//   v2:  `v2:<keyId>:<aadBase64Url>:<base64(ivHex:tagHex:ciphertextHex)>`
-//   alt: `base64(ivHex:tagHex:ciphertextHex)` — ohne Kennung, ohne AAD
+// Format (see wb-crypto.ts `encrypt`/`decrypt`):
+//   v2:     `v2:<keyId>:<aadBase64Url>:<base64(ivHex:tagHex:ciphertextHex)>`
+//   legacy: `base64(ivHex:tagHex:ciphertextHex)` — no key id, no AAD
 //
-// AES-256-GCM, IV 16 Byte wie `wb-crypto.ts` (`randomBytes(16)`), Tag 16
-// Byte, Nutzlast hex-kodiert INNERHALB der base64-Hülle.
+// AES-256-GCM, IV 16 bytes like `wb-crypto.ts` (`randomBytes(16)`), tag 16
+// bytes, payload hex-encoded INSIDE the base64 wrapper.
 //
-// Zur IV-Länge, gemessen statt behauptet: eine hier abweichende Länge wäre
-// NICHT der gefährliche Fall — die IV steht im Umschlag, GCM nimmt jede
-// Länge, und `createDecipheriv` bekommt sie aus derselben Zeichenkette
-// zurück. Ein künstlich auf 12 gesetztes `WB_IV_BYTES` lief in der
-// Gegenprobe grün durch. Was WIRKLICH bricht, ist jede Änderung an der
-// Zerlegung: Präfix, Reihenfolge der drei Teile, Kodierung, AAD-Abschnitt.
-// Genau darauf zielt `packages/shared/tests/wb-crypto-reseal-format.test.ts`;
-// ein `v3:` statt `v2:` lässt dort fünf Prüfungen fallen.
+// On the IV length, measured rather than claimed: a different length here
+// would NOT be the dangerous case — the IV is in the envelope, GCM accepts
+// any length, and `createDecipheriv` gets it back from the same string. A
+// `WB_IV_BYTES` artificially set to 12 passed green in the cross-check. What
+// REALLY breaks is any change to the decomposition: prefix, order of the
+// three parts, encoding, AAD section. That is exactly what
+// `packages/shared/tests/wb-crypto-reseal-format.test.ts` targets; a `v3:`
+// instead of `v2:` makes five checks there fail.
 //
-// Gibt niemals Klartext oder Schlüsselmaterial aus.
+// Never outputs plaintext or key material.
 // ============================================================================
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
@@ -39,11 +39,11 @@ export const WB_IV_BYTES = 16;
 export const WB_HEX_KEY_RE = /^[0-9a-fA-F]{64}$/;
 
 /**
- * Zerlegt ein Chiffrat in seine Bestandteile.
+ * Splits a ciphertext into its components.
  *
- * Gibt `null` zurück, wenn der Wert nicht wie ein Chiffrat aussieht. Der
- * Aufrufer zählt das getrennt, statt es für einen Schlüsselfehler zu halten —
- * „nicht lesbar" und „gar kein Chiffrat" sind zwei verschiedene Befunde.
+ * Returns `null` if the value does not look like a ciphertext. The caller
+ * counts that separately instead of taking it for a key error — "not
+ * readable" and "not a ciphertext at all" are two different findings.
  */
 export function parseWbEnvelope(value) {
   if (typeof value !== "string" || value === "") return null;
@@ -78,7 +78,7 @@ export function parseWbEnvelope(value) {
   return { ivHex, tagHex, ciphertext, aad, keyId, legacy: !isV2 };
 }
 
-/** Entschlüsselt einen zerlegten Umschlag. Wirft bei falschem Schlüssel. */
+/** Decrypts a split envelope. Throws on a wrong key. */
 export function decryptWbEnvelope(key, env) {
   const decipher = createDecipheriv(
     WB_ALGO,
@@ -93,10 +93,10 @@ export function decryptWbEnvelope(key, env) {
 }
 
 /**
- * Öffnet das Chiffrat oder gibt `null` zurück — ohne je zu werfen.
+ * Opens the ciphertext or returns `null` — without ever throwing.
  *
- * Ein Re-Seal probiert zwei Schlüssel; „passt nicht" ist dort der Normalfall
- * und kein Ausnahmezustand.
+ * A re-seal tries two keys; "does not fit" is the normal case there and not
+ * an exceptional state.
  */
 export function tryDecryptWbEnvelope(key, env) {
   try {
@@ -107,11 +107,11 @@ export function tryDecryptWbEnvelope(key, env) {
 }
 
 /**
- * Schreibt ein Chiffrat im v2-Format.
+ * Writes a ciphertext in the v2 format.
  *
- * `aad === undefined` erzeugt einen leeren AAD-Abschnitt — genau das, was
- * `wb-crypto.ts` für einen Aufruf ohne Bindung schreibt und beim Lesen als
- * „keine Bindung verlangt" interpretiert.
+ * `aad === undefined` produces an empty AAD section — exactly what
+ * `wb-crypto.ts` writes for a call without binding and interprets on reading
+ * as "no binding required".
  */
 export function encryptWbEnvelope(key, keyId, plaintext, aad) {
   const iv = randomBytes(WB_IV_BYTES);

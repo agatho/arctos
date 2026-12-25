@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   Building2,
@@ -36,6 +36,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fetchAllPages } from "@/lib/api-client";
+import { enumLabel } from "@/lib/enum-label";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -76,55 +78,58 @@ interface GdprFormData {
   dpoUserId: string;
 }
 
+// [OP-502] Country names come from Intl.DisplayNames in the active locale;
+// `code` (ISO 3166 alpha-3) stays the stored value, `region` (alpha-2) is
+// what Intl.DisplayNames accepts.
 const EU_COUNTRIES = [
-  { code: "AUT", label: "Austria" },
-  { code: "BEL", label: "Belgium" },
-  { code: "BGR", label: "Bulgaria" },
-  { code: "HRV", label: "Croatia" },
-  { code: "CYP", label: "Cyprus" },
-  { code: "CZE", label: "Czech Republic" },
-  { code: "DNK", label: "Denmark" },
-  { code: "EST", label: "Estonia" },
-  { code: "FIN", label: "Finland" },
-  { code: "FRA", label: "France" },
-  { code: "DEU", label: "Germany" },
-  { code: "GRC", label: "Greece" },
-  { code: "HUN", label: "Hungary" },
-  { code: "IRL", label: "Ireland" },
-  { code: "ITA", label: "Italy" },
-  { code: "LVA", label: "Latvia" },
-  { code: "LTU", label: "Lithuania" },
-  { code: "LUX", label: "Luxembourg" },
-  { code: "MLT", label: "Malta" },
-  { code: "NLD", label: "Netherlands" },
-  { code: "POL", label: "Poland" },
-  { code: "PRT", label: "Portugal" },
-  { code: "ROU", label: "Romania" },
-  { code: "SVK", label: "Slovakia" },
-  { code: "SVN", label: "Slovenia" },
-  { code: "ESP", label: "Spain" },
-  { code: "SWE", label: "Sweden" },
+  { code: "AUT", region: "AT" },
+  { code: "BEL", region: "BE" },
+  { code: "BGR", region: "BG" },
+  { code: "HRV", region: "HR" },
+  { code: "CYP", region: "CY" },
+  { code: "CZE", region: "CZ" },
+  { code: "DNK", region: "DK" },
+  { code: "EST", region: "EE" },
+  { code: "FIN", region: "FI" },
+  { code: "FRA", region: "FR" },
+  { code: "DEU", region: "DE" },
+  { code: "GRC", region: "GR" },
+  { code: "HUN", region: "HU" },
+  { code: "IRL", region: "IE" },
+  { code: "ITA", region: "IT" },
+  { code: "LVA", region: "LV" },
+  { code: "LTU", region: "LT" },
+  { code: "LUX", region: "LU" },
+  { code: "MLT", region: "MT" },
+  { code: "NLD", region: "NL" },
+  { code: "POL", region: "PL" },
+  { code: "PRT", region: "PT" },
+  { code: "ROU", region: "RO" },
+  { code: "SVK", region: "SK" },
+  { code: "SVN", region: "SI" },
+  { code: "ESP", region: "ES" },
+  { code: "SWE", region: "SE" },
 ] as const;
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-// [OP-245 · Gestalt A] Die Seite rief ihren Abruf in einem Effekt und schrieb
-// Ergebnis, Ladezustand UND die beiden Formulare synchron zurueck
-// (`react-hooks/set-state-in-effect`). Der Abruf liegt jetzt in
-// `@tanstack/react-query` (Muster aus Welle 7b,
-// `processes/[id]/ropa/page.tsx`): der Serverstand ist die SAAT der
-// Formulare, nicht ihr Inhalt. Die Formulare sind deshalb in ein eigenes
-// Bauteil gewandert, das mit dem geladenen Stand EINGEHAENGT wird — React
-// setzt den Anfangswert beim Einhaengen, ein spiegelnder Effekt entfaellt.
+// [OP-245 · Shape A] The page made its fetch in an effect and wrote the
+// result, the loading state AND the two forms back synchronously
+// (`react-hooks/set-state-in-effect`). The fetch now lives in
+// `@tanstack/react-query` (pattern from Wave 7b,
+// `processes/[id]/ropa/page.tsx`): the server state is the SEED of the
+// forms, not their content. The forms have therefore moved into their own
+// component that is MOUNTED with the loaded state — React sets the initial
+// value on mount, and a mirroring effect is no longer needed.
 export default function OrganizationDetailPage() {
   const params = useParams();
   const orgId = params.id as string;
   const t = useTranslations("organizations");
 
-  // Fetch organization. Eine nicht-ok-Antwort ergibt wie vorher `null` (die
-  // „nicht gefunden"-Ansicht); ein Netzfehler landet im Fehlerzustand.
+  // Fetch organization. A non-ok response yields `null` as before (the
+  // "not found" view); a network error ends up in the error state.
   const {
     data: org = null,
     isPending: loading,
@@ -173,9 +178,9 @@ export default function OrganizationDetailPage() {
     },
   });
 
-  // Der Schluessel wird NUR nach einem erfolgreichen Speichern erhoeht, nicht
-  // bei jedem Abruf. Sonst risse ein Hintergrundabruf dem Nutzer das Formular
-  // unter den Haenden weg.
+  // The key is incremented ONLY after a successful save, not on every
+  // fetch. Otherwise a background fetch would pull the form out from under
+  // the user.
   const [seedVersion, setSeedVersion] = useState(0);
 
   if (loading) {
@@ -229,6 +234,14 @@ function OrganizationDetailForm({
   const tGdpr = useTranslations("organizations.gdpr");
   const tStatus = useTranslations("status");
   const tActions = useTranslations("actions");
+  const locale = useLocale();
+  const euCountries = useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: "region" });
+    return EU_COUNTRIES.map((c) => ({
+      code: c.code,
+      label: names.of(c.region) ?? c.code,
+    })).sort((a, b) => a.label.localeCompare(b.label, locale));
+  }, [locale]);
 
   // GDPR form — seeded from the loaded organization on mount
   const [gdprForm, setGdprForm] = useState<GdprFormData>(() => ({
@@ -287,9 +300,9 @@ function OrganizationDetailForm({
 
   // Fetch DPO users (users with dpo role in this org)
   useEffect(() => {
-    // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ die DSB-Auswahl
-    // blieb für jeden Mandanten leer. Ein leeres Auswahlfeld liest sich hier
-    // wie „es gibt keinen Datenschutzbeauftragten", nicht wie ein Fehler.
+    // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ the DPO
+    // selection stayed empty for every tenant. An empty selection field
+    // reads here like "there is no data protection officer", not like an error.
     fetchAllPages<Record<string, unknown>>("/api/v1/users")
       .then((rows) => {
         const users = rows
@@ -308,7 +321,7 @@ function OrganizationDetailForm({
         setDpoUsers(users);
       })
       .catch((err) => {
-        console.error("organizations: DSB-Auswahl nicht geladen", err);
+        console.error("organizations: DPO options not loaded", err);
       });
   }, [orgId]);
 
@@ -376,6 +389,7 @@ function OrganizationDetailForm({
 
   return (
     <div className="space-y-6">
+      <ModuleTabNav />
       {/* Back + header */}
       <div className="flex items-center gap-4">
         <Link href="/organizations">
@@ -518,7 +532,9 @@ function OrganizationDetailForm({
                       </SelectItem>
                       {parentOptions.map((o) => (
                         <SelectItem key={o.id} value={o.id}>
-                          {o.type ? `${o.name} (${o.type})` : o.name}
+                          {o.type
+                            ? `${o.name} (${enumLabel(t, "types", o.type)})`
+                            : o.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -537,7 +553,7 @@ function OrganizationDetailForm({
                         legalForm: e.target.value,
                       })
                     }
-                    placeholder="GmbH, AG, ..."
+                    placeholder={t("legalFormPlaceholder")}
                   />
                 </div>
               </div>
@@ -610,8 +626,8 @@ function OrganizationDetailForm({
                       <SelectValue placeholder={tGdpr("selectCountry")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">\u2014</SelectItem>
-                      {EU_COUNTRIES.map((c) => (
+                      <SelectItem value="__none__">{"\u2014"}</SelectItem>
+                      {euCountries.map((c) => (
                         <SelectItem key={c.code} value={c.code}>
                           {c.label} ({c.code})
                         </SelectItem>
@@ -654,7 +670,7 @@ function OrganizationDetailForm({
                       <SelectValue placeholder={tGdpr("selectDpo")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">\u2014</SelectItem>
+                      <SelectItem value="__none__">{"\u2014"}</SelectItem>
                       {dpoUsers.map((u) => (
                         <SelectItem key={u.id} value={u.id}>
                           {u.name} ({u.email})

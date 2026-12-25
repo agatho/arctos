@@ -43,7 +43,7 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (existing.status !== "pending") {
     return Response.json(
-      { error: "Suggestion already reviewed" },
+      { error: "Suggestion already reviewed", detailCode: "already_processed" },
       { status: 409 },
     );
   }

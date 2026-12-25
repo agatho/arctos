@@ -37,5 +37,17 @@
   "setParent": "Set Parent",
   "removeParent": "Remove Parent",
   "kpiRollup": "KPI Rollup",
-  "comparison": "Comparison"
+  "comparison": "Comparison",
+  "fieldTypes": {
+    "text": "Text",
+    "number": "Number",
+    "date": "Date",
+    "single_select": "Single select",
+    "multi_select": "Multi select",
+    "url": "URL",
+    "email": "Email",
+    "checkbox": "Checkbox",
+    "rich_text": "Rich text",
+    "currency": "Currency"
+  }
 }

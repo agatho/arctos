@@ -30,15 +30,15 @@
   // finding; raising these two flags is the ratchet, and it is handed over in
   // /work/audit/remediation/WP12.md.
 
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b, Strang 6 · OP-065] Die Messung oben
-  // stammt vom 2026-09-01 und war NICHT die Zahl dieses Pakets: sie zählte
-  // beide Schalter zusammen und, weil beim Einschalten in einem Paket auch
-  // die Quellen seiner Geschwisterpakete in das Programm geraten, dieselben
-  // Fundstellen in `shared` und `db` in jedem Paket erneut mit. Neu gemessen
-  // am 2026-09-03, nur `noUncheckedIndexedAccess`, je Paket die EIGENEN
-  // Dateien:
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b, strand 6 · OP-065] The measurement above
+  // dates from 2026-09-01 and was NOT this package's figure: it counted
+  // both switches together and, because switching them on in one package also
+  // pulls the sources of its sibling packages into the program, counted the same
+  // findings in `shared` and `db` again in every package. Re-measured
+  // on 2026-09-03, `noUncheckedIndexedAccess` only, per package its OWN
+  // files:
   //
-  //   Paket        eigene Fehler   davon src   davon tests
+  //   package      own errors        in src    in tests
   //   shared            278            172         106
   //   db                452             57         395
   //   ai                 80              9          71
@@ -50,14 +50,14 @@
   //   graph               3              3           0
   //   ui                  0              0           0
   //
-  // Alle abgetragen; `noUncheckedIndexedAccess` steht deshalb wieder auf dem
-  // ererbten `true` aus tsconfig.base.json.
-  // Belege: docs/UMSETZUNG-WELLE-4B-6.md
+  // All cleared; `noUncheckedIndexedAccess` is therefore back on the
+  // inherited `true` from tsconfig.base.json.
+  // Evidence: docs/UMSETZUNG-WELLE-4B-6.md
   //
-  // [N-2 · Welle 6a] `noUnusedLocals` steht jetzt ebenfalls auf dem ererbten
-  // `true`. Gemessen am 2026-09-07: 2 eigene Fundstelle(n) in diesem Paket,
-  // alle abgetragen — keine per `!`, keine per `as`, keine per
-  // `// @ts-expect-error`. Belege und die dabei freigelegten Produktdefekte:
+  // [N-2 · Wave 6a] `noUnusedLocals` is now also on the inherited
+  // `true`. Measured on 2026-09-07: 2 own finding(s) in this package,
+  // all cleared — none via `!`, none via `as`, none via
+  // `// @ts-expect-error`. Evidence and the product defects uncovered on the way:
   // docs/UMSETZUNG-WELLE-6A.md
 
   "extends": "../../tsconfig.base.json",

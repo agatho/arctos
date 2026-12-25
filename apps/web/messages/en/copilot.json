@@ -14,7 +14,13 @@
     "create": "Create Template",
     "noDescription": "No description",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "categories": {
+      "risk": "Risk",
+      "control": "Control",
+      "compliance": "Compliance",
+      "general": "General"
+    }
   },
   "rag": {
     "title": "RAG Sources",

@@ -26,9 +26,9 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
 
   return Response.json({
     data: {
-      // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Die Zeilenform steht
-      // bereits als Typargument an `db.execute<…>` oben; die vier `as any`
-      // haben sie nur wieder weggeworfen.
+      // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] The row shape is
+      // already given as the type argument to `db.execute<…>` above; the four
+      // `as any` only threw it away again.
       lastSync: stats?.last_sync ?? null,
       syncedUsers: stats?.synced_users ?? 0,
       errorCount: stats?.error_count ?? 0,

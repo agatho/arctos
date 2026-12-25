@@ -70,5 +70,6 @@
   "ago": "ago",
   "convertSuccess": "Vulnerability created from CVE",
   "acknowledgeSuccess": "Match acknowledged",
-  "rateLimited": "Please wait before syncing again"
+  "rateLimited": "Please wait before syncing again",
+  "syncTriggered": "Sync triggered"
 }

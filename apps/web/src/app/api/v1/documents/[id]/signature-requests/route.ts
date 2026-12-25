@@ -27,7 +27,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 const createSignatureRequestSchema = z.object({
   // Ordered — index defines sign_order.
-  signers: z.array(z.string().uuid()).min(1).max(20),
+  signers: z.array(z.string().guid()).min(1).max(20),
   sequential: z.boolean().default(false),
   title: z.string().min(1).max(500).optional(),
   message: z.string().max(4000).optional().nullable(),

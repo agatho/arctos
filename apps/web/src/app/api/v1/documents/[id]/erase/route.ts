@@ -53,6 +53,7 @@ export const DELETE = withErrorHandler(async function DELETE(
       {
         error:
           "Document is under legal hold and cannot be erased. Remove the legal hold first.",
+        detailCode: "legal_hold",
         code: "legal_hold_active",
       },
       { status: 422 },

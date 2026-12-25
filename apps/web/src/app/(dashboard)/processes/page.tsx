@@ -65,10 +65,10 @@ interface TreeNode {
 
 type ViewMode = "list" | "gallery";
 
-// [OP-245 · immutability] `flattenTree` und `filterTree` waren rekursive
-// `useCallback`-Bindungen, die sich selbst vor ihrer Erklärung aufriefen.
-// Beide brauchen nichts aus dem Bauteil, was sich nicht als Argument
-// übergeben ließe — sie leben jetzt auf Modulebene.
+// [OP-245 · immutability] `flattenTree` and `filterTree` were recursive
+// `useCallback` bindings that called themselves before their declaration.
+// Neither needs anything from the component that could not be passed as an
+// argument — they now live at module level.
 
 /** Flatten a tree into a pre-order list of nodes. */
 function flattenTree(nodes: TreeNode[]): TreeNode[] {
@@ -125,12 +125,12 @@ function ProcessLandscape() {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // [OP-245 · Gestalt A] Der Prozessbaum — vorher `fetchTree` im Effekt beim
-  // Einhängen, mit gespiegeltem Lade-, Fehler- und Datenzustand. Jetzt eine
-  // Abfrage über `@tanstack/react-query` (Muster aus Welle 7b,
-  // `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort landet wie vorher als
-  // Fehlertext in `error`, und im Fehlerfall ist der Baum wie vorher leer;
-  // `fetchTree` bleibt als dünne Hülle für die Sammelaktionen.
+  // [OP-245 · Shape A] The process tree — previously `fetchTree` in the
+  // effect on mount, with mirrored loading, error and data state. Now a
+  // query via `@tanstack/react-query` (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response ends up as error text
+  // in `error`, as before, and in the error case the tree is empty, as
+  // before; `fetchTree` stays as a thin wrapper for the bulk actions.
   const {
     data: loadedTree,
     isPending: loading,
@@ -198,14 +198,14 @@ function ProcessLandscape() {
   );
 
   // Auto-expand root nodes on load.
-  // [Welle 7a · OP-080] Bis Welle 7a las ein Effekt hier `expandedIds`
-  // ausserhalb seiner Abhaengigkeitsliste; danach klappte er die
-  // Wurzelknoten per funktionalem Aktualisierer auf, sobald `treeData` kam.
-  // [OP-245 · Gestalt E] Der Zustand hält jetzt nur noch die Abweichung des
-  // Nutzers vom Standard: solange er nichts umgeschaltet hat, sind alle
-  // Wurzelknoten aufgeklappt (abgeleitet beim Rendern); sobald er umschaltet,
-  // gilt seine Menge — auch nach einem Neuladen, das sie vorher wieder
-  // aufklappte, wenn alles zugeklappt war.
+  // [Wave 7a · OP-080] Until Wave 7a an effect here read `expandedIds`
+  // outside its dependency list; afterwards it expanded the root nodes via
+  // a functional updater as soon as `treeData` arrived.
+  // [OP-245 · Shape E] The state now only holds the user's deviation from
+  // the default: as long as the user has not toggled anything, all root
+  // nodes are expanded (derived during render); as soon as the user
+  // toggles, their set applies — even after a reload, which previously
+  // expanded it again when everything was collapsed.
   const [expandedOverride, setExpandedOverride] = useState<Set<string> | null>(
     null,
   );

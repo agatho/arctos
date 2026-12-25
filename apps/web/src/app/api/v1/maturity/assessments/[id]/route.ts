@@ -47,6 +47,11 @@ export const PATCH = withErrorHandler(async function PATCH(
       .set({
         ...body,
         overallScore: toNumericInput(body.overallScore),
+        // [OP-359] approved_by / approved_at were never written: an
+        // approved assessment did not say who approved it or when.
+        ...(body.status === "approved"
+          ? { approvedBy: ctx.userId, approvedAt: new Date() }
+          : {}),
         updatedAt: new Date(),
       })
       .where(

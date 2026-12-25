@@ -99,6 +99,14 @@ export const processDocumentReviewReminders = withCronInstrumentation(
                 reviewDate: reviewDateStr,
                 daysUntilReview,
                 stage,
+                bodyKey: isOverdue
+                  ? "document_review_reminder_overdue"
+                  : "document_review_reminder_due_soon",
+                bodyParams: {
+                  documentTitle: doc.title,
+                  reviewDate: reviewDateStr,
+                  days: daysUntilReview,
+                },
               },
               createdAt: now,
               updatedAt: now,

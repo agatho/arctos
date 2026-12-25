@@ -6,6 +6,8 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 /**
  * GET /api/v1/dpms/erm-sync?check=true
@@ -86,7 +88,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (config && config.sync_enabled === false) {
     return Response.json(
-      { error: "ERM-Synchronisation ist fuer DPMS deaktiviert" },
+      {
+        error: "ERM synchronisation is disabled for DPMS",
+        detailCode: "erm_sync_disabled",
+      },
       { status: 400 },
     );
   }
@@ -116,12 +121,18 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return Response.json({
       data: {
         syncedCount: 0,
-        message: "Keine unzugeordneten Hochrisiko-DSFA-Risiken gefunden",
+        message: "No unassigned high-risk DPIA risks found",
       },
     });
   }
 
   // 3. Create risk entries + update dpia_risk
+  // [OP-532] The synchronised risk is a record every member reads: written
+  // in the organisation's default language (`serverOutput.records.ermSync`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.ermSync",
+  );
   const syncedCount = await withAuditContext(ctx, async (tx) => {
     let count = 0;
 
@@ -140,7 +151,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         ) VALUES (
           ${ctx.orgId},
           ${"DPMS: " + dpiaTitle + " - " + desc.slice(0, 100)},
-          ${"Automatisch synchronisiertes Datenschutzrisiko aus DSFA: " + dpiaTitle},
+          ${recordText("dpmsRiskDescription", { title: dpiaTitle })},
           ${riskCategory}::risk_category,
           'dpms'::risk_source,
           'identified'::risk_status,
@@ -169,7 +180,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   return Response.json({
     data: {
       syncedCount,
-      message: `${syncedCount} Datenschutzrisiken ins ERM synchronisiert`,
+      message: `${syncedCount} privacy risks synchronised to ERM`,
     },
   });
 });

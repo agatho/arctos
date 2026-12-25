@@ -38,5 +38,89 @@
   "spof": "Single Points of Failure",
   "simulate": "Simulate Scenario",
   "recoveryReadiness": "Recovery Readiness",
-  "exerciseCompliance": "Exercise Compliance"
+  "exerciseCompliance": "Exercise Compliance",
+  "readinessMonitorPage": {
+    "errorFallback": "Error",
+    "loadError": "Monitor could not be loaded",
+    "backToBcms": "Back to BCMS",
+    "title": "BCMS Readiness Monitor",
+    "subtitle": "Active crises with DORA 4h/72h/1-month timers + BCP freshness + ISO 22301 clause 8.5 exercise coverage.",
+    "refresh": "Refresh",
+    "pdf": "PDF",
+    "overallTitle": "Overall BCMS Readiness",
+    "ready": "READY",
+    "gaps": "GAPS",
+    "kpi": {
+      "activeCrises": "Active crises",
+      "bcpsWithGaps": "BCPs with gaps",
+      "exercisesYtd": "Exercises YTD",
+      "doraOverdue": "DORA overdue"
+    },
+    "dora": {
+      "finalOverdue": "FINAL OVERDUE (1-month report)",
+      "intermediateOverdue": "72H OVERDUE",
+      "earlyWarningPassed": "4H PASSED",
+      "onTrack": "ON TRACK"
+    },
+    "deadlineLabel": {
+      "early_warning": "early warning",
+      "intermediate": "intermediate",
+      "final": "final"
+    },
+    "activeCrises": {
+      "title": "Active crises ({count})",
+      "description": "DORA timers: 4h early warning → 72h intermediate → 1-month final report.",
+      "activatedAt": "Activated: {date}",
+      "earlyWarning": "4h early warning",
+      "intermediate": "72h intermediate",
+      "final": "1-month final",
+      "nextDeadline": "Next deadline ({label}): in {hours}h"
+    },
+    "noActiveCrises": {
+      "title": "No active crises",
+      "description": "All crisis scenarios are on standby. DORA timers start as soon as a scenario transitions to \"activated\"."
+    },
+    "exerciseCoverage": {
+      "title": "ISO 22301 clause 8.5 exercise coverage",
+      "description": "At least one exercise per calendar year. A live exercise during an actual crisis also counts.",
+      "gap": "GAP",
+      "met": "MET",
+      "completedSuffix": "{count, plural, one {completed exercise} other {completed exercises}} in this calendar year.",
+      "violation": "ISO 22301 clause 8.5 violation — schedule an exercise before the calendar year ends."
+    },
+    "bcpIssues": {
+      "title": "BCPs with freshness gaps ({count})",
+      "description": "Review date overdue, not tested, or last test more than 1 year ago.",
+      "nextReview": "Next review: {date}",
+      "lastTest": "Last test: {date}",
+      "reviewOverdue": "Review {days}d overdue",
+      "neverTested": "Never tested",
+      "testAge": "Test {days}d old"
+    },
+    "allBcpsCurrent": {
+      "title": "All BCPs current ({count})",
+      "description": "No reviews overdue; all published/approved BCPs tested within the last 12 months."
+    }
+  },
+  "biaProcessesPage": {
+    "unnamedProcess": "(unnamed)",
+    "saved": "Saved",
+    "saveFailed": "Save failed",
+    "save": "Save",
+    "backToBia": "Back to BIA",
+    "title": "Processes in this BIA",
+    "description": "MTPD / RTO / RPO and impact values per process",
+    "empty": "No processes scored in this BIA.",
+    "columns": {
+      "process": "Process",
+      "department": "Department",
+      "mtpd": "MTPD (h)",
+      "rto": "RTO (h)",
+      "rpo": "RPO (h)",
+      "operational": "Op (1-5)",
+      "financial": "Fin (1-5)",
+      "priority": "Priority",
+      "essential": "Essential"
+    }
+  }
 }

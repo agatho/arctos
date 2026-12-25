@@ -57,14 +57,19 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     .where(
       and(
         eq(soaAiSuggestion.orgId, ctx.orgId),
-        sql`${soaAiSuggestion.createdAt} > ${fiveMinutesAgo}`,
+        // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+        // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+        sql`${soaAiSuggestion.createdAt} > ${fiveMinutesAgo.toISOString()}::timestamptz`,
       ),
     )
     .limit(1);
 
   if (recent) {
     return Response.json(
-      { error: "Rate limited. Please wait 5 minutes between analyses." },
+      {
+        error: "Rate limited. Please wait 5 minutes between analyses.",
+        detailCode: "ai_cooldown",
+      },
       { status: 429 },
     );
   }
@@ -84,7 +89,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (soaRows.length === 0) {
     return Response.json(
-      { error: "No SoA entries found. Please generate SoA first." },
+      {
+        error: "No SoA entries found. Please generate SoA first.",
+        detailCode: "soa_missing",
+      },
       { status: 400 },
     );
   }
@@ -141,10 +149,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     framework: parsed.data.framework,
   });
 
-  // [WP6 · S05-01/-03] Vorher stand hier `provider: "claude_api"` plus ein
-  // hartkodierter Modellname — eine Route, die den Drittlandtransfer
-  // unabhängig von jeder Betreiber- oder Org-Einstellung erzwang.
-  // Provider und Modell bestimmt jetzt die Richtlinie.
+  // [WP6 · S05-01/-03] This used to say `provider: "claude_api"` plus a
+  // hard-coded model name — a route that forced the third-country transfer
+  // regardless of any operator or org setting.
+  // Provider and model are now determined by the policy.
   let aiResult;
   try {
     aiResult = await aiCompleteGoverned({
@@ -158,7 +166,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       outputSchema: soaGapArraySchema,
     });
   } catch (err) {
-    // Nichts wird persistiert, wenn die Ausgabe unbrauchbar ist.
+    // Nothing is persisted if the output is unusable.
     return aiErrorResponse(err, { roles: ctx.roles });
   }
 
@@ -201,11 +209,11 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       suggestions.push(row);
     }
 
-    // [WP6 · S05-11] Provenienz der persistierten KI-Bewertung. Die
-    // Spalten kommen aus Migration 0417 und sind (noch) nicht im
-    // Drizzle-Schema von `soa_ai_suggestion` deklariert — das Schemafile
-    // gehört einem anderen Paket, deshalb hier als expliziter UPDATE
-    // statt als Feld im `values()`-Objekt.
+    // [WP6 · S05-11] Provenance of the persisted AI assessment. The
+    // columns come from migration 0417 and are not (yet) declared in the
+    // Drizzle schema of `soa_ai_suggestion` — the schema file belongs to
+    // another package, hence an explicit UPDATE here instead of a field
+    // in the `values()` object.
     await tx.execute(sql`
       UPDATE soa_ai_suggestion
          SET ai_provider = ${aiResult.provider},

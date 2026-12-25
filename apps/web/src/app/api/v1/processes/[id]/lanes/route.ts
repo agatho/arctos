@@ -1,24 +1,25 @@
-// GET /api/v1/processes/:id/lanes — Lanes eines Prozesses samt Träger.
+// GET /api/v1/processes/:id/lanes — Lanes of a process together with their
+// holders.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] `process_lane` war bis hierher nur per SQL
-// pflegbar. Diese Route ist die Leseseite der ersten Pflegemaske; geschrieben
-// wird über `lanes/[laneId]` (PATCH).
+// [ARCTOS-FULL-2026-08-31 · OP-001] Until now `process_lane` could only be
+// maintained via SQL. This route is the read side of the first maintenance
+// form; writes go through `lanes/[laneId]` (PATCH).
 //
-// Die Antwort trägt drei Dinge, die die Maske sonst nicht wissen könnte:
+// The response carries three things the form could not otherwise know:
 //
-//  1. **Aufgelöste Namen** statt blosser Kennungen — eine Maske, die
-//     `vendor_id` als UUID zeigt, ist keine Pflegeoberfläche.
-//  2. **`inDiagram`** — ob die Lane im aktuellen BPMN-Stand noch vorkommt.
-//     `syncProcessLanes` löscht eine verschwundene Lane bewusst NICHT, wenn
-//     sie einen Träger führt (der Träger ist ein Compliance-Befund, siehe
-//     `_lib/sync-process-lanes.ts`). Ohne diese Kennzeichnung sähe eine
-//     solche Zeile wie eine gültige Lane aus.
-//  3. **Die Auswahllisten** für Rolle, Organisationseinheit und
-//     Dienstleister. Bewusst hier und nicht über `/admin/roles`,
-//     `/eam/org-units` und `/vendors`: die drei hängen an den Modulen `eam`
-//     bzw. `tprm` und an Rollen, die ein `process_owner` nicht hat — die
-//     Maske zeigte dann drei leere Auswahllisten und behauptete damit, es
-//     gäbe keine Dienstleister.
+//  1. **Resolved names** instead of bare identifiers — a form that shows
+//     `vendor_id` as a UUID is not a maintenance UI.
+//  2. **`inDiagram`** — whether the lane still occurs in the current BPMN
+//     state. `syncProcessLanes` deliberately does NOT delete a vanished lane
+//     if it carries a holder (the holder is a compliance finding, see
+//     `_lib/sync-process-lanes.ts`). Without this marker such a row would
+//     look like a valid lane.
+//  3. **The selection lists** for role, organisational unit and service
+//     provider. Deliberately here and not via `/admin/roles`,
+//     `/eam/org-units` and `/vendors`: those three depend on the modules
+//     `eam` and `tprm` respectively and on roles that a `process_owner` does
+//     not have — the form then showed three empty selection lists and
+//     thereby claimed there were no service providers.
 
 import {
   db,
@@ -40,9 +41,9 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 import { parseBpmnLanes } from "../../_lib/bpmn-lanes";
 
 /**
- * Obergrenze der Dienstleisterliste. Wird sie erreicht, sagt die Antwort das
- * ausdrücklich (`vendorsTruncated`) — eine stillschweigend gekappte
- * Auswahlliste ist derselbe Defekt wie ein stiller Leerzustand (OP-050).
+ * Upper limit of the service provider list. If it is reached, the response
+ * says so explicitly (`vendorsTruncated`) — a silently capped selection list
+ * is the same defect as a silent empty state (OP-050).
  */
 const VENDOR_LIMIT = 200;
 
@@ -124,8 +125,8 @@ export const GET = withErrorHandler(async function GET(
     .where(and(eq(processLane.orgId, ctx.orgId), eq(processLane.processId, id)))
     .orderBy(asc(processLane.sequenceOrder), asc(processLane.bpmnElementId));
 
-  // Wie viele Schritte hängen an jeder Lane? Die Zahl ist die Probe darauf,
-  // ob die Zuordnung aus OP-002 tatsächlich angekommen ist.
+  // How many steps hang on each lane? The number is the test of whether
+  // the assignment from OP-002 actually arrived.
   const counts = await db
     .select({
       laneStepId: processStep.laneStepId,
@@ -151,7 +152,7 @@ export const GET = withErrorHandler(async function GET(
     counts.find((c) => c.laneStepId === null)?.n ?? 0,
   );
 
-  // Welche Lanes stehen noch im aktuellen BPMN-Stand?
+  // Which lanes are still in the current BPMN state?
   const [current] = await db
     .select({ bpmnXml: processVersion.bpmnXml })
     .from(processVersion)
@@ -167,9 +168,9 @@ export const GET = withErrorHandler(async function GET(
         parseBpmnLanes(current.bpmnXml).lanes.map((l) => l.bpmnElementId),
       );
     } catch {
-      // Unlesbares XML: dann wird nichts behauptet. `inDiagram: null` heisst
-      // „unbekannt", nicht „nicht im Diagramm" — der Unterschied ist genau
-      // der zwischen einem Hinweis und einer Falschaussage.
+      // Unreadable XML: then nothing is claimed. `inDiagram: null` means
+      // "unknown", not "not in the diagram" — the difference is exactly
+      // that between a hint and a false statement.
       inDiagram = null;
     }
   }

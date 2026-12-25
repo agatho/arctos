@@ -17,7 +17,7 @@ import { emitEntityStatusChanged } from "@/lib/entity-events";
 import type { ProcessStatus } from "@grc/shared";
 import { evaluateTransitionGates } from "@/lib/process-gates";
 import { promoteWorkingVersion } from "@/lib/process-working-version";
-// [ARCTOS-FULL-2026-08-31 · OP-002] siehe `../../_lib/bpmn-lanes.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-002] see `../../_lib/bpmn-lanes.ts`.
 import { syncLanesFromCurrentVersion } from "../../_lib/sync-process-lanes";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -31,7 +31,14 @@ export const PUT = withErrorHandler(async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const ctx = await withAuth("admin", "process_owner", "auditor");
+  // [OP-523] The roles of PROCESS_TRANSITION_ROLES. The auditor (third
+  // line) is not among them: it approves, rejects and sends back nothing.
+  const ctx = await withAuth(
+    "admin",
+    "process_owner",
+    "risk_manager",
+    "compliance_officer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("bpm", ctx.orgId, req.method);
@@ -72,24 +79,24 @@ export const PUT = withErrorHandler(async function PUT(
   const currentStatus = existing.status as ProcessStatus;
   const targetStatus = body.data.status;
 
-  // [ARCTOS-FULL-2026-08-31 · OP-099] Dieselbe Einzelabfrage wie in der
-  // resolve-Route: die ERSTE Rollenzeile ohne ORDER BY entschied ueber den
-  // Statuswechsel. Der Index `uor_user_org_role_active_uniq` sortiert nach der
-  // Enum-Deklarationsreihenfolge von `user_role`, nicht nach Rechtestaerke —
-  // ein Nutzer mit `process_owner` und `auditor` wurde als `auditor` bewertet
-  // und bekam 403 auf einen Uebergang, den `process_owner` erlaubt.
+  // [ARCTOS-FULL-2026-08-31 · OP-099] The same single query as in the
+  // resolve route: the FIRST role row without ORDER BY decided the status
+  // change. The index `uor_user_org_role_active_uniq` sorts by the enum
+  // declaration order of `user_role`, not by strength of permissions — a
+  // user with `process_owner` and `auditor` was evaluated as `auditor` and
+  // got 403 on a transition that `process_owner` allows.
   //
-  // Eine Mitgliedschaft ist keine Rangfolge: der Nutzer HAT alle seine Rollen
-  // gleichzeitig. Der Uebergang ist deshalb erlaubt, sobald IRGENDEINE davon
-  // ihn erlaubt. `ctx.roles` liefert genau die Rollen dieser Org, frisch aus
-  // der Datenbank gelesen (apps/web/src/auth.ts, fetchFreshRoles) — dieselbe
-  // Quelle, gegen die `withAuth` oben schon geprueft hat.
+  // A membership is not a ranking: the user HAS all of their roles at the
+  // same time. The transition is therefore allowed as soon as ANY of them
+  // allows it. `ctx.roles` returns exactly the roles of this org, freshly
+  // read from the database (apps/web/src/auth.ts, fetchFreshRoles) — the
+  // same source that `withAuth` above already checked against.
   const rolesInOrg = ctx.roles?.length ? ctx.roles : ["viewer"];
   const isReviewer = existing.reviewerId === ctx.userId;
 
-  // Validate transition — erlaubt, wenn eine der gehaltenen Rollen es erlaubt.
-  // Bei Ablehnung wird die Meldung der ERSTEN Rolle zurueckgegeben; sie nennt
-  // den Uebergang, und der ist der eigentliche Grund.
+  // Validate transition — allowed if one of the held roles allows it. On
+  // rejection the message of the FIRST role is returned; it names the
+  // transition, and that is the actual reason.
   let validation: { valid: boolean; error?: string } = { valid: false };
   for (const candidate of rolesInOrg) {
     validation = validateStatusTransition(
@@ -127,10 +134,10 @@ export const PUT = withErrorHandler(async function PUT(
         tx,
         processId: id,
         orgId: ctx.orgId,
-        // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] `targetStatus`
-        // stammt aus `transitionProcessStatusSchema` und hat damit genau
-        // die fuenf Werte, die `ProcessStatus` nennt; die Zusicherung war
-        // ueberfluessig.
+        // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] `targetStatus`
+        // comes from `transitionProcessStatusSchema` and thus has exactly
+        // the five values that `ProcessStatus` names; the assertion was
+        // superfluous.
         target: targetStatus,
       }),
     );
@@ -181,10 +188,10 @@ export const PUT = withErrorHandler(async function PUT(
             orgId: ctx.orgId,
             userId: ctx.userId,
           });
-          // [ARCTOS-FULL-2026-08-31 · OP-002] Die Beförderung synchronisiert
-          // `process_step`, aber nicht `process_lane`. Ohne diesen Aufruf
-          // zeigte die Lane-Tabelle nach einer Veröffentlichung den Stand vor
-          // der Arbeitskopie.
+          // [ARCTOS-FULL-2026-08-31 · OP-002] The promotion synchronises
+          // `process_step`, but not `process_lane`. Without this call the
+          // lane table showed the state before the working copy after a
+          // publication.
           if (promoted) {
             try {
               await syncLanesFromCurrentVersion({
@@ -265,7 +272,7 @@ export const PUT = withErrorHandler(async function PUT(
       }
     }
 
-    // B2.3 Kenntnisnahme: on publish, pending acknowledgment steps become
+    // B2.3 Acknowledgement: on publish, pending acknowledgment steps become
     // active and every assignee is notified.
     if (targetStatus === "published") {
       try {
@@ -309,6 +316,12 @@ export const PUT = withErrorHandler(async function PUT(
                 processId: id,
                 processName: existing.name,
                 requestedBy: ctx.userId,
+                // [OP-448] Resolved in the reader's language (app and mail).
+                bodyKey: "process_acknowledgment_requested",
+                bodyParams: {
+                  processName: existing.name,
+                  comment: body.data.comment ?? "",
+                },
               },
               createdBy: ctx.userId,
             });
@@ -337,6 +350,11 @@ export const PUT = withErrorHandler(async function PUT(
           processId: id,
           processName: existing.name,
           requestedBy: ctx.userId,
+          bodyKey: "process_review_requested",
+          bodyParams: {
+            processName: existing.name,
+            comment: body.data.comment ?? "",
+          },
         },
         createdBy: ctx.userId,
       });
@@ -369,6 +387,14 @@ export const PUT = withErrorHandler(async function PUT(
           processName: existing.name,
           reviewedBy: ctx.userId,
           comment: body.data.comment,
+          bodyKey:
+            targetStatus === "approved"
+              ? "process_approved"
+              : "process_returned_to_draft",
+          bodyParams: {
+            processName: existing.name,
+            comment: body.data.comment ?? "",
+          },
         },
         createdBy: ctx.userId,
       });

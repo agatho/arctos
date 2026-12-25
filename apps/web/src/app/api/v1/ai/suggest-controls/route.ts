@@ -144,10 +144,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // [WP6 · S05-02] Frueh scheitern, bevor die Route DB-Arbeit leistet:
-  // hat der Betreiber ueberhaupt keinen Provider freigeschaltet, ist der
-  // Aufruf aussichtslos. Die eigentliche Richtlinienpruefung (Org-Ebene,
-  // Jurisdiktion, Nutzerwunsch) macht `aiCompleteGoverned`.
+  // [WP6 · S05-02] Fail early, before the route does any DB work: if the
+  // operator has not enabled any provider at all, the call is hopeless.
+  // The actual policy check (org level, jurisdiction, user preference) is
+  // done by `aiCompleteGoverned`.
   if (getAvailableProviders().length === 0) {
     return aiErrorResponse(noProviderConfiguredError({ orgId: ctx.orgId }), {
       roles: ctx.roles,

@@ -1,25 +1,31 @@
 /// <reference lib="dom" />
 
 /**
- * Die Tastaturhilfe (`?`) aus Plan §4.2.
+ * The keyboard help (`?`) from plan §4.2.
  *
- * **Warum sie zur Bedienung gehört und nicht zur Dokumentation.** Diese Schicht
- * behauptet, ohne Maus vollständig bedienbar zu sein. Eine Belegung, die man
- * nur erfährt, indem man den Quelltext liest, macht diese Zusage wertlos: Wer
- * `c` für „verbinden" nicht kennt, kann nicht verbinden. Genau deshalb ist die
- * Hilfe im Plan neben der Suche aufgeführt und nicht in einem Handbuch.
+ * **Why it belongs to the interaction and not to the documentation.** This
+ * layer claims to be fully operable without a mouse. A binding that you can
+ * only learn by reading the source code makes that promise worthless: anyone
+ * who does not know `c` for "connect" cannot connect. That is exactly why the
+ * plan lists the help next to the search and not in a manual.
  *
- * **Die eine Entwurfsentscheidung.** Die Tabelle steht in `KEY_BINDINGS` und
- * ist die **einzige** Quelle: `EditorKeyboard` liest keine zweite Liste, und
- * ein Test hält jede Zeile gegen die Tastenbehandlung. Eine Hilfe, die von der
- * Bedienung abweicht, ist schlimmer als keine — sie schickt den Nutzer auf eine
- * Taste, die nichts tut, und er schließt daraus, dass die Funktion fehlt.
+ * **The one design decision.** The table lives in `KEY_BINDINGS` and is the
+ * **only** source: `EditorKeyboard` reads no second list, and a test holds
+ * every row against the key handling. A help that diverges from the actual
+ * behaviour is worse than none — it sends the user to a key that does
+ * nothing, and they conclude that the function is missing.
  *
- * Aufbau wie beim Typwechselmenü (`ReplaceMenu`): eigenes DOM statt der
- * Preact-Schicht von `diagram-js`, `role="dialog"` mit `aria-modal`, `Escape`
- * schließt und gibt den Fokus **an die Fläche zurück**.
+ * Built like the type-change menu (`ReplaceMenu`): its own DOM instead of the
+ * Preact layer of `diagram-js`, `role="dialog"` with `aria-modal`, `Escape`
+ * closes and returns focus **to the canvas**.
  */
 
+import {
+  DEFAULT_BPMN_TEXT,
+  textFrom,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
 import { focusDiagram } from "./dom";
 import type { EditorAnnouncer } from "./announce";
 import type { CanvasLike, EventBusLike } from "./types";
@@ -27,139 +33,153 @@ import type { CanvasLike, EventBusLike } from "./types";
 export const HELP_CLASS = "arctos-bpmn-keyboard-help";
 
 export interface KeyBinding {
-  /** Die Taste, wie sie ein Mensch nennt. */
+  /** The key, as a human would name it. */
   readonly keys: string;
   readonly what: string;
   readonly group: string;
 }
 
+type HelpGroup = "edit" | "modes" | "tools" | "navigate";
+
+const GROUP_KEYS: Readonly<Record<HelpGroup, BpmnTextKey>> = {
+  edit: "editor.help.group.edit",
+  modes: "editor.help.group.modes",
+  tools: "editor.help.group.tools",
+  navigate: "editor.help.group.navigate",
+};
+
 /**
- * Die Belegung — eine Zeile je Taste, gruppiert wie die Hilfe sie zeigt.
- *
- * Reihenfolge ist Absicht: erst was man ständig braucht, dann die Modi, dann
- * die Ansichtssachen. Wer die Hilfe zum ersten Mal öffnet, soll oben das
- * finden, was er gerade wollte.
+ * One row of the table: the key either as a literal (a single character or
+ * a key name that reads the same in every language) or as a catalogue key
+ * (anything with a modifier name in it), and the effect as a catalogue key.
  */
-export const KEY_BINDINGS: readonly KeyBinding[] = [
-  { group: "Bearbeiten", keys: "F2", what: "Beschriftung bearbeiten" },
-  { group: "Bearbeiten", keys: "Entf / Rück", what: "Auswahl löschen" },
+interface BindingRow {
+  readonly group: HelpGroup;
+  readonly keys: string | { readonly key: BpmnTextKey };
+  readonly what: BpmnTextKey;
+}
+
+/**
+ * The bindings — one row per key, grouped as the help shows them.
+ *
+ * The order is intentional: first what you need all the time, then the
+ * modes, then the view matters. Anyone opening the help for the first time
+ * should find at the top what they were just looking for.
+ */
+const BINDING_ROWS: readonly BindingRow[] = [
+  { group: "edit", keys: "F2", what: "editor.help.row.label" },
   {
-    group: "Bearbeiten",
-    keys: "Umschalt + Pfeil",
-    what: "Auswahl im Raster verschieben",
+    group: "edit",
+    keys: { key: "editor.help.keys.delete" },
+    what: "editor.help.row.delete",
   },
   {
-    group: "Bearbeiten",
-    keys: "Umschalt + Alt + Pfeil",
-    what: "Auswahl fein verschieben",
+    group: "edit",
+    keys: { key: "editor.help.keys.moveGrid" },
+    what: "editor.help.row.moveGrid",
   },
   {
-    group: "Bearbeiten",
-    keys: "Strg + Umschalt + Pfeil",
-    what: "Auswahl größer/kleiner",
-  },
-  { group: "Bearbeiten", keys: "Strg + Z", what: "Rückgängig" },
-  {
-    group: "Bearbeiten",
-    keys: "Strg + Y, Strg + Umschalt + Z",
-    what: "Wiederholen",
+    group: "edit",
+    keys: { key: "editor.help.keys.moveFine" },
+    what: "editor.help.row.moveFine",
   },
   {
-    group: "Bearbeiten",
-    keys: "Strg + C / X / V / D",
-    what: "Kopieren / ausschneiden / einfügen / duplizieren",
+    group: "edit",
+    keys: { key: "editor.help.keys.resize" },
+    what: "editor.help.row.resize",
   },
-  { group: "Bearbeiten", keys: "Strg + A", what: "Alles auswählen" },
   {
-    group: "Bearbeiten",
-    keys: "Strg + Leertaste",
-    what: "Fokussiertes Element zur Auswahl hinzunehmen",
+    group: "edit",
+    keys: { key: "editor.help.keys.undo" },
+    what: "editor.help.row.undo",
+  },
+  {
+    group: "edit",
+    keys: { key: "editor.help.keys.redo" },
+    what: "editor.help.row.redo",
+  },
+  {
+    group: "edit",
+    keys: { key: "editor.help.keys.clipboard" },
+    what: "editor.help.row.clipboard",
+  },
+  {
+    group: "edit",
+    keys: { key: "editor.help.keys.selectAll" },
+    what: "editor.help.row.selectAll",
+  },
+  {
+    group: "edit",
+    keys: { key: "editor.help.keys.addToSelection" },
+    what: "editor.help.row.addToSelection",
   },
   // [ARCTOS-FULL-2026-08-31 · OP-032]
   {
-    group: "Bearbeiten",
-    keys: "Strg + Umschalt + A",
-    what: "Alles im selben Container auswählen (alles in dieser Lane)",
+    group: "edit",
+    keys: { key: "editor.help.keys.selectContainer" },
+    what: "editor.help.row.selectContainer",
   },
   {
-    group: "Bearbeiten",
-    keys: "Umschalt + Leertaste",
-    what: "Strecke vom Anker bis zum fokussierten Element auswählen",
+    group: "edit",
+    keys: { key: "editor.help.keys.selectRange" },
+    what: "editor.help.row.selectRange",
   },
 
+  { group: "modes", keys: "c", what: "editor.help.row.connect" },
+  { group: "modes", keys: "m", what: "editor.help.row.container" },
+  { group: "modes", keys: "r", what: "editor.help.row.replace" },
   {
-    group: "Betriebsarten",
-    keys: "c",
-    what: "Verbinden (Ziele durchblättern, Eingabetaste verbindet)",
+    group: "modes",
+    keys: { key: "editor.help.keys.reconnectEnd" },
+    what: "editor.help.row.reconnectEnd",
   },
-  {
-    group: "Betriebsarten",
-    keys: "m",
-    what: "In einen anderen Container legen (Pool, Lane, Subprozess)",
-  },
-  {
-    group: "Betriebsarten",
-    keys: "r",
-    what: "Typ wechseln — an einer Kante: Anfang umhängen",
-  },
-  { group: "Betriebsarten", keys: "Umschalt + R", what: "Kantenende umhängen" },
-  {
-    group: "Betriebsarten",
-    keys: "b",
-    what: "Stützpunkte einer Kante bearbeiten",
-  },
-  {
-    group: "Betriebsarten",
-    keys: "Escape",
-    what: "Betriebsart oder Menü abbrechen",
-  },
+  { group: "modes", keys: "b", what: "editor.help.row.bendpoints" },
+  { group: "modes", keys: "Escape", what: "editor.help.row.cancel" },
 
   // [ARCTOS-FULL-2026-08-31 · OP-031]
-  {
-    group: "Werkzeuge",
-    keys: "h",
-    what: "Hand-Werkzeug: Ansicht ziehen (Tastatur: Strg + Pfeil)",
-  },
-  {
-    group: "Werkzeuge",
-    keys: "l",
-    what: "Lasso-Werkzeug: Rahmenauswahl (Tastatur: Strg + Umschalt + A)",
-  },
-  {
-    group: "Werkzeuge",
-    keys: "s",
-    what: "Platz schaffen: mit Pfeiltasten ab dem fokussierten Element",
-  },
+  { group: "tools", keys: "h", what: "editor.help.row.hand" },
+  { group: "tools", keys: "l", what: "editor.help.row.lasso" },
+  { group: "tools", keys: "s", what: "editor.help.row.space" },
 
-  { group: "Finden und Bewegen", keys: "/", what: "Im Diagramm suchen" },
+  { group: "navigate", keys: "/", what: "editor.help.row.find" },
   // [ARCTOS-FULL-2026-08-31 · OP-018]
+  { group: "navigate", keys: "o", what: "editor.help.row.levelDown" },
   {
-    group: "Finden und Bewegen",
-    keys: "o",
-    what: "Ebene eines Subprozesses öffnen (Drill-Down)",
+    group: "navigate",
+    keys: { key: "editor.help.keys.levelUp" },
+    what: "editor.help.row.levelUp",
   },
   {
-    group: "Finden und Bewegen",
-    keys: "Umschalt + O",
-    what: "Eine Ebene zurück",
+    group: "navigate",
+    keys: { key: "editor.help.keys.region" },
+    what: "editor.help.row.region",
   },
   {
-    group: "Finden und Bewegen",
-    keys: "F6 / Umschalt + F6",
-    what: "Bereich wechseln: Fläche ↔ Palette",
+    group: "navigate",
+    keys: { key: "editor.help.keys.contextMenu" },
+    what: "editor.help.row.contextMenu",
   },
-  {
-    group: "Finden und Bewegen",
-    keys: "Umschalt + F10, Kontextmenü",
-    what: "Kontextmenü am Element öffnen",
-  },
-  {
-    group: "Finden und Bewegen",
-    keys: "g",
-    what: "Einrasten am Raster umschalten",
-  },
-  { group: "Finden und Bewegen", keys: "?", what: "Diese Hilfe" },
+  { group: "navigate", keys: "g", what: "editor.help.row.grid" },
+  { group: "navigate", keys: "?", what: "editor.help.row.help" },
 ];
+
+/** The bindings in the language of `text`. */
+export function keyBindings(
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): readonly KeyBinding[] {
+  return BINDING_ROWS.map((row) => ({
+    group: text.t(GROUP_KEYS[row.group]),
+    keys: typeof row.keys === "string" ? row.keys : text.t(row.keys.key),
+    what: text.t(row.what),
+  }));
+}
+
+/** The bindings in English — the table a test holds against the handler. */
+export const KEY_BINDINGS: readonly KeyBinding[] = keyBindings();
+
+interface InjectorLike {
+  get<T>(name: string, strict?: boolean): T | null;
+}
 
 interface OpenHelp {
   readonly node: HTMLElement;
@@ -167,15 +187,18 @@ interface OpenHelp {
 }
 
 export class KeyboardHelp {
-  static $inject = ["eventBus", "canvas", "editorAnnouncer"];
+  static $inject = ["eventBus", "canvas", "editorAnnouncer", "injector"];
 
   private open_: OpenHelp | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
     private readonly canvas: CanvasLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: InjectorLike | null,
   ) {
+    this.text = textFrom(injector);
     eventBus.on(["diagram.clear", "diagram.destroy"], () => {
       this.close(false);
     });
@@ -185,7 +208,7 @@ export class KeyboardHelp {
     return this.open_ !== null;
   }
 
-  /** Der Dialog im DOM — für Tests und für `axe`. */
+  /** The dialog in the DOM — for tests and for `axe`. */
   element(): HTMLElement | null {
     return this.open_?.node ?? null;
   }
@@ -202,15 +225,16 @@ export class KeyboardHelp {
     node.className = HELP_CLASS;
     node.setAttribute("role", "dialog");
     node.setAttribute("aria-modal", "true");
-    node.setAttribute("aria-label", "Tastaturbedienung");
+    node.setAttribute("aria-label", this.text.t("editor.help.title"));
     node.tabIndex = -1;
-    // [ARCTOS-FULL-2026-08-31 · S12-15] Kein `innerHTML` — dieselbe Auflage
-    // wie im Typwechselmenü. Die Texte hier sind zwar Konstanten dieser Datei
-    // und keine Fremdeingabe, aber eine Ausnahme von der Regel „kein
-    // HTML-Einfüllpunkt im Baum" wäre genau die Ausnahme, an der sich der
-    // nächste Beitrag orientiert. `createElement`/`textContent` macht die
-    // Fehlerklasse unmöglich, statt sie zu bewachen.
-    for (const section of buildHelp(node.ownerDocument, KEY_BINDINGS)) {
+    // [ARCTOS-FULL-2026-08-31 · S12-15] No `innerHTML` — the same requirement
+    // as in the type-change menu. The texts here are constants of this file
+    // and not foreign input, but an exception to the rule "no HTML injection
+    // point in the tree" would be exactly the exception the next contribution
+    // takes its cue from. `createElement`/`textContent` makes the defect
+    // class impossible instead of guarding against it.
+    const bindings = keyBindings(this.text);
+    for (const section of buildHelp(node.ownerDocument, bindings, this.text)) {
       node.appendChild(section);
     }
     container.appendChild(node);
@@ -226,7 +250,7 @@ export class KeyboardHelp {
     node.focus();
     this.open_ = { node, onKeyDown };
     this.announcer.announce(
-      `Tastaturhilfe geöffnet, ${String(KEY_BINDINGS.length)} Tastenkürzel. Escape schließt.`,
+      this.text.t("editor.help.opened", { n: bindings.length }),
     );
   }
 
@@ -238,7 +262,7 @@ export class KeyboardHelp {
     open.node.remove();
     if (returnFocus) {
       focusDiagram(this.canvas.getContainer());
-      this.announcer.announce("Tastaturhilfe geschlossen.");
+      this.announcer.announce(this.text.t("editor.help.closed"));
     }
   }
 }
@@ -246,19 +270,20 @@ export class KeyboardHelp {
 export default KeyboardHelp;
 
 /**
- * Der DOM der Hilfe — Überschrift plus eine Definitionsliste je Gruppe.
+ * The DOM of the help — a heading plus one definition list per group.
  *
- * `dt` trägt die Taste, `dd` die Wirkung; das ist die Struktur, die ein
- * Screenreader als Paar vorliest. Eine Tabelle müsste dafür zwei
- * Spaltenüberschriften mitschleppen, die nichts sagen („Taste", „Wirkung").
+ * `dt` carries the key, `dd` the effect; that is the structure a screen
+ * reader reads out as a pair. A table would have to drag along two column
+ * headings that say nothing ("Key", "Effect").
  *
- * Als freie Funktion mit ausdrücklichem `Document`, damit ein Test sie ohne
- * Editor-Instanz aufrufen kann — und damit sichtbar bleibt, dass hier
- * **Knoten** entstehen und kein Markup.
+ * A free function with an explicit `Document`, so that a test can call it
+ * without an editor instance — and so that it stays visible that **nodes**
+ * are created here, not markup.
  */
 export function buildHelp(
   doc: Document,
   bindings: readonly KeyBinding[],
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): HTMLElement[] {
   const groups = new Map<string, KeyBinding[]>();
   for (const binding of bindings) {
@@ -268,7 +293,7 @@ export function buildHelp(
   }
 
   const heading = doc.createElement("h2");
-  heading.textContent = "Tastaturbedienung";
+  heading.textContent = text.t("editor.help.title");
   const out: HTMLElement[] = [heading];
 
   for (const [group, list] of groups) {

@@ -1,0 +1,640 @@
+{
+  "source": "nist_800_53_r5",
+  "entries": [
+    {
+      "code": "AC",
+      "name_de": "Zugriffskontrolle",
+      "description_de": "Steuerung des logischen Zugriffs auf Informationen und Informationssysteme"
+    },
+    {
+      "code": "AC-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie und Verfahren zur Zugriffskontrolle erstellen, dokumentieren und verbreiten"
+    },
+    {
+      "code": "AC-2",
+      "name_de": "Kontenverwaltung",
+      "description_de": "Kontotypen, Gruppen- und Rollenzugehörigkeiten sowie Berechtigungen festlegen und dokumentieren"
+    },
+    {
+      "code": "AC-3",
+      "name_de": "Durchsetzung des Zugriffs",
+      "description_de": "Genehmigte Berechtigungen für den logischen Zugriff durchsetzen"
+    },
+    {
+      "code": "AC-4",
+      "name_de": "Steuerung des Informationsflusses",
+      "description_de": "Genehmigte Berechtigungen für Informationsflüsse innerhalb von und zwischen Systemen durchsetzen"
+    },
+    {
+      "code": "AC-5",
+      "name_de": "Funktionstrennung",
+      "description_de": "Aufgaben einzelner Personen trennen und diese Trennung dokumentieren"
+    },
+    {
+      "code": "AC-6",
+      "name_de": "Minimale Rechte",
+      "description_de": "Das Prinzip der minimalen Rechte (Least Privilege) anwenden"
+    },
+    {
+      "code": "AC-7",
+      "name_de": "Fehlgeschlagene Anmeldeversuche",
+      "description_de": "Eine Obergrenze für aufeinanderfolgende ungültige Anmeldeversuche durchsetzen"
+    },
+    {
+      "code": "AC-17",
+      "name_de": "Fernzugriff",
+      "description_de": "Nutzungsbeschränkungen und Umsetzungsvorgaben für den Fernzugriff festlegen und dokumentieren"
+    },
+    {
+      "code": "AC-18",
+      "name_de": "Drahtloser Zugriff",
+      "description_de": "Nutzungsbeschränkungen für den drahtlosen Zugriff festlegen und dokumentieren"
+    },
+    {
+      "code": "AC-19",
+      "name_de": "Zugriffskontrolle für mobile Endgeräte",
+      "description_de": "Nutzungsbeschränkungen für mobile Endgeräte festlegen und dokumentieren"
+    },
+    {
+      "code": "AT",
+      "name_de": "Sensibilisierung und Schulung",
+      "description_de": "Sicherheitssensibilisierung und rollenbezogene Schulung der Beschäftigten"
+    },
+    {
+      "code": "AT-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zu Sensibilisierung und Schulung erstellen und verbreiten"
+    },
+    {
+      "code": "AT-2",
+      "name_de": "Grundlagenschulung und Sensibilisierung",
+      "description_de": "Systembenutzern Grundlagenschulungen zu Informationssicherheit und Datenschutz anbieten"
+    },
+    {
+      "code": "AT-3",
+      "name_de": "Rollenbezogene Schulung",
+      "description_de": "Vor der Zugriffsgewährung rollenbezogene Schulungen zu Informationssicherheit und Datenschutz durchführen"
+    },
+    {
+      "code": "AT-4",
+      "name_de": "Schulungsnachweise",
+      "description_de": "Schulungsaktivitäten zu Informationssicherheit und Datenschutz dokumentieren und überwachen"
+    },
+    {
+      "code": "AU",
+      "name_de": "Protokollierung und Nachvollziehbarkeit",
+      "description_de": "Protokollierung prüfungsrelevanter Ereignisse und Nachvollziehbarkeit"
+    },
+    {
+      "code": "AU-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zu Protokollierung und Nachvollziehbarkeit erstellen und verbreiten"
+    },
+    {
+      "code": "AU-2",
+      "name_de": "Ereignisprotokollierung",
+      "description_de": "Die Arten der zu protokollierenden Ereignisse festlegen"
+    },
+    {
+      "code": "AU-3",
+      "name_de": "Inhalt von Protokolleinträgen",
+      "description_de": "Sicherstellen, dass Protokolleinträge Wer, Was, Wann, Wo, Quelle und Ergebnis enthalten"
+    },
+    {
+      "code": "AU-6",
+      "name_de": "Überprüfung, Analyse und Berichterstattung von Protokolleinträgen",
+      "description_de": "Protokolleinträge überprüfen und analysieren"
+    },
+    {
+      "code": "AU-9",
+      "name_de": "Schutz von Protokollinformationen",
+      "description_de": "Protokollinformationen und Protokollierungswerkzeuge vor unbefugtem Zugriff schützen"
+    },
+    {
+      "code": "AU-12",
+      "name_de": "Erzeugung von Protokolleinträgen",
+      "description_de": "Die Fähigkeit bereitstellen, Protokolleinträge für die prüfungsrelevanten Ereignisse zu erzeugen"
+    },
+    {
+      "code": "CA",
+      "name_de": "Bewertung, Autorisierung und Überwachung",
+      "description_de": "Systembewertung, Betriebsgenehmigung (ATO) und kontinuierliche Überwachung"
+    },
+    {
+      "code": "CA-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zu Bewertung, Autorisierung und Überwachung erstellen und verbreiten"
+    },
+    {
+      "code": "CA-2",
+      "name_de": "Bewertung von Kontrollen",
+      "description_de": "Einen Bewertungsplan für Kontrollen erstellen und die Kontrollen bewerten"
+    },
+    {
+      "code": "CA-3",
+      "name_de": "Informationsaustausch",
+      "description_de": "Den Informationsaustausch zwischen Systemen genehmigen und steuern"
+    },
+    {
+      "code": "CA-5",
+      "name_de": "Maßnahmenplan und Meilensteine",
+      "description_de": "Maßnahmenpläne mit Meilensteinen (POA&M) erstellen und aktualisieren"
+    },
+    {
+      "code": "CA-7",
+      "name_de": "Kontinuierliche Überwachung",
+      "description_de": "Eine Strategie zur kontinuierlichen Überwachung entwickeln und umsetzen"
+    },
+    {
+      "code": "CM",
+      "name_de": "Konfigurationsmanagement",
+      "description_de": "Basiskonfigurationen, Änderungssteuerung und Konfigurationseinstellungen"
+    },
+    {
+      "code": "CM-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zum Konfigurationsmanagement erstellen und verbreiten"
+    },
+    {
+      "code": "CM-2",
+      "name_de": "Basiskonfiguration",
+      "description_de": "Eine aktuelle Basiskonfiguration erstellen, dokumentieren und pflegen"
+    },
+    {
+      "code": "CM-3",
+      "name_de": "Steuerung von Konfigurationsänderungen",
+      "description_de": "Änderungen an der Basiskonfiguration festlegen, dokumentieren und umsetzen"
+    },
+    {
+      "code": "CM-6",
+      "name_de": "Konfigurationseinstellungen",
+      "description_de": "Konfigurationseinstellungen im Einklang mit den Sicherheitsanforderungen festlegen und dokumentieren"
+    },
+    {
+      "code": "CM-7",
+      "name_de": "Minimale Funktionalität",
+      "description_de": "Das System so konfigurieren, dass es nur die unbedingt erforderlichen Funktionen bereitstellt"
+    },
+    {
+      "code": "CM-8",
+      "name_de": "Inventar der Systemkomponenten",
+      "description_de": "Ein Inventar der Systemkomponenten erstellen und dokumentieren"
+    },
+    {
+      "code": "CP",
+      "name_de": "Notfallplanung",
+      "description_de": "Notfallplanung, Datensicherung, Wiederherstellung und Ausweichstandorte für Systeme"
+    },
+    {
+      "code": "CP-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Notfallplanung erstellen und verbreiten"
+    },
+    {
+      "code": "CP-2",
+      "name_de": "Notfallplan",
+      "description_de": "Einen Notfallplan erstellen, der die identifizierten Notfallszenarien abdeckt"
+    },
+    {
+      "code": "CP-3",
+      "name_de": "Notfallschulung",
+      "description_de": "Die Beschäftigten für den Notfall schulen"
+    },
+    {
+      "code": "CP-4",
+      "name_de": "Test des Notfallplans",
+      "description_de": "Den Notfallplan in festgelegten Abständen testen"
+    },
+    {
+      "code": "CP-9",
+      "name_de": "Systemdatensicherung",
+      "description_de": "Datensicherungen im Einklang mit den Wiederherstellungszielen durchführen"
+    },
+    {
+      "code": "CP-10",
+      "name_de": "Systemwiederherstellung und Wiederaufbau",
+      "description_de": "Die Wiederherstellung und den Wiederaufbau des Systems nach einer Störung sicherstellen"
+    },
+    {
+      "code": "IA",
+      "name_de": "Identifikation und Authentisierung",
+      "description_de": "Identifikation und Authentisierung organisationsinterner und organisationsexterner Benutzer"
+    },
+    {
+      "code": "IA-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zu Identifikation und Authentisierung erstellen und verbreiten"
+    },
+    {
+      "code": "IA-2",
+      "name_de": "Identifikation und Authentisierung (organisationsinterne Benutzer)",
+      "description_de": "Organisationsinterne Benutzer eindeutig identifizieren und authentisieren"
+    },
+    {
+      "code": "IA-3",
+      "name_de": "Identifikation und Authentisierung von Geräten",
+      "description_de": "Geräte vor dem Verbindungsaufbau eindeutig identifizieren und authentisieren"
+    },
+    {
+      "code": "IA-5",
+      "name_de": "Verwaltung von Authentisierungsmitteln",
+      "description_de": "Authentisierungsmittel des Systems (Passwörter, Token, biometrische Merkmale) verwalten"
+    },
+    {
+      "code": "IA-7",
+      "name_de": "Authentisierung kryptografischer Module",
+      "description_de": "Mechanismen zur Authentisierung gegenüber kryptografischen Modulen umsetzen"
+    },
+    {
+      "code": "IA-8",
+      "name_de": "Identifikation und Authentisierung (organisationsexterne Benutzer)",
+      "description_de": "Organisationsexterne Benutzer eindeutig identifizieren und authentisieren"
+    },
+    {
+      "code": "IR",
+      "name_de": "Reaktion auf Sicherheitsvorfälle",
+      "description_de": "Schulung, Test, Behandlung und Meldung im Rahmen der Reaktion auf Sicherheitsvorfälle"
+    },
+    {
+      "code": "IR-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Reaktion auf Sicherheitsvorfälle erstellen und verbreiten"
+    },
+    {
+      "code": "IR-2",
+      "name_de": "Schulung zur Reaktion auf Sicherheitsvorfälle",
+      "description_de": "Die Beschäftigten in der Reaktion auf Sicherheitsvorfälle schulen"
+    },
+    {
+      "code": "IR-4",
+      "name_de": "Behandlung von Sicherheitsvorfällen",
+      "description_de": "Eine Fähigkeit zur Behandlung von Sicherheitsvorfällen einrichten"
+    },
+    {
+      "code": "IR-5",
+      "name_de": "Überwachung von Sicherheitsvorfällen",
+      "description_de": "Sicherheitsvorfälle nachverfolgen und dokumentieren"
+    },
+    {
+      "code": "IR-6",
+      "name_de": "Meldung von Sicherheitsvorfällen",
+      "description_de": "Sicherheitsvorfälle an die zuständigen Stellen melden"
+    },
+    {
+      "code": "IR-8",
+      "name_de": "Plan zur Reaktion auf Sicherheitsvorfälle",
+      "description_de": "Einen Plan zur Reaktion auf Sicherheitsvorfälle erstellen, verteilen und pflegen"
+    },
+    {
+      "code": "MA",
+      "name_de": "Wartung",
+      "description_de": "Kontrollierte Systemwartung und Fernwartung"
+    },
+    {
+      "code": "MA-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Wartung erstellen und verbreiten"
+    },
+    {
+      "code": "MA-2",
+      "name_de": "Kontrollierte Wartung",
+      "description_de": "Systemwartung planen, dokumentieren und die Wartungsaufzeichnungen überprüfen"
+    },
+    {
+      "code": "MA-4",
+      "name_de": "Fernwartung",
+      "description_de": "Fernwartungs- und Ferndiagnoseaktivitäten genehmigen, überwachen und steuern"
+    },
+    {
+      "code": "MP",
+      "name_de": "Schutz von Datenträgern",
+      "description_de": "Schutz, Transport, Bereinigung und Vernichtung von Datenträgern"
+    },
+    {
+      "code": "MP-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zum Schutz von Datenträgern erstellen und verbreiten"
+    },
+    {
+      "code": "MP-2",
+      "name_de": "Zugriff auf Datenträger",
+      "description_de": "Den Zugriff auf digitale und nicht digitale Datenträger beschränken"
+    },
+    {
+      "code": "MP-3",
+      "name_de": "Kennzeichnung von Datenträgern",
+      "description_de": "Systemdatenträger mit Hinweisen auf Verteilungsbeschränkungen kennzeichnen"
+    },
+    {
+      "code": "MP-6",
+      "name_de": "Bereinigung von Datenträgern",
+      "description_de": "Datenträger vor Entsorgung, Herausgabe aus dem Verfügungsbereich der Organisation oder Wiederverwendung bereinigen"
+    },
+    {
+      "code": "PE",
+      "name_de": "Physischer und umgebungsbezogener Schutz",
+      "description_de": "Physischer Zutritt, Umgebungsbedingungen, Brandschutz und Betriebsmittel"
+    },
+    {
+      "code": "PE-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zum physischen und umgebungsbezogenen Schutz erstellen und verbreiten"
+    },
+    {
+      "code": "PE-2",
+      "name_de": "Zutrittsberechtigungen",
+      "description_de": "Physische Zutrittsberechtigungen erstellen, genehmigen und pflegen"
+    },
+    {
+      "code": "PE-3",
+      "name_de": "Zutrittskontrolle",
+      "description_de": "Physische Zutrittsberechtigungen an Ein- und Ausgängen durchsetzen"
+    },
+    {
+      "code": "PE-6",
+      "name_de": "Überwachung des physischen Zutritts",
+      "description_de": "Den physischen Zutritt überwachen, um physische Sicherheitsvorfälle zu erkennen und darauf zu reagieren"
+    },
+    {
+      "code": "PE-13",
+      "name_de": "Brandschutz",
+      "description_de": "Einrichtungen zur Branderkennung und Brandbekämpfung einsetzen"
+    },
+    {
+      "code": "PE-14",
+      "name_de": "Umgebungskontrollen",
+      "description_de": "Temperatur und Luftfeuchtigkeit in zulässigen Bereichen halten"
+    },
+    {
+      "code": "PL",
+      "name_de": "Planung",
+      "description_de": "Sicherheits- und Datenschutzplanung, Systemsicherheitspläne"
+    },
+    {
+      "code": "PL-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Planung erstellen und verbreiten"
+    },
+    {
+      "code": "PL-2",
+      "name_de": "System-Sicherheits- und Datenschutzpläne",
+      "description_de": "Einen Systemsicherheitsplan (SSP) erstellen, der das System und die Sicherheitsanforderungen beschreibt"
+    },
+    {
+      "code": "PL-4",
+      "name_de": "Verhaltensregeln",
+      "description_de": "Verhaltensregeln für Benutzer festlegen"
+    },
+    {
+      "code": "PL-8",
+      "name_de": "Sicherheits- und Datenschutzarchitekturen",
+      "description_de": "Sicherheits- und Datenschutzarchitekturen für das System entwickeln"
+    },
+    {
+      "code": "PM",
+      "name_de": "Programmmanagement",
+      "description_de": "Management des Informationssicherheits- und Datenschutzprogramms"
+    },
+    {
+      "code": "PM-1",
+      "name_de": "Plan des Informationssicherheitsprogramms",
+      "description_de": "Einen organisationsweiten Plan für das Informationssicherheitsprogramm erstellen und verbreiten"
+    },
+    {
+      "code": "PM-9",
+      "name_de": "Risikomanagementstrategie",
+      "description_de": "Eine umfassende Risikomanagementstrategie entwickeln"
+    },
+    {
+      "code": "PM-30",
+      "name_de": "Strategie für das Lieferketten-Risikomanagement",
+      "description_de": "Eine organisationsweite Strategie für das Lieferketten-Risikomanagement (SCRM) entwickeln"
+    },
+    {
+      "code": "PS",
+      "name_de": "Personelle Sicherheit",
+      "description_de": "Sicherheitsüberprüfung, Versetzung, Beendigung des Beschäftigungsverhältnisses und Sanktionen"
+    },
+    {
+      "code": "PS-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur personellen Sicherheit erstellen und verbreiten"
+    },
+    {
+      "code": "PS-3",
+      "name_de": "Sicherheitsüberprüfung von Personal",
+      "description_de": "Personen vor der Zugriffsgewährung überprüfen"
+    },
+    {
+      "code": "PS-4",
+      "name_de": "Beendigung des Beschäftigungsverhältnisses",
+      "description_de": "Zugriffe bei Beendigung des Beschäftigungsverhältnisses entziehen"
+    },
+    {
+      "code": "PS-5",
+      "name_de": "Versetzung von Personal",
+      "description_de": "Den fortbestehenden betrieblichen Bedarf für bestehende logische Zugriffe überprüfen und bestätigen"
+    },
+    {
+      "code": "PS-6",
+      "name_de": "Zugangsvereinbarungen",
+      "description_de": "Zugangsvereinbarungen für die Systeme der Organisation erstellen und dokumentieren"
+    },
+    {
+      "code": "PT",
+      "name_de": "Verarbeitung personenbezogener Daten und Transparenz",
+      "description_de": "Datenschutzkontrollen für die Verarbeitung personenbezogener Daten"
+    },
+    {
+      "code": "PT-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Verarbeitung personenbezogener Daten und zur Transparenz erstellen und verbreiten"
+    },
+    {
+      "code": "PT-2",
+      "name_de": "Befugnis zur Verarbeitung personenbezogener Daten",
+      "description_de": "Die Rechtsgrundlage, die die Verarbeitung personenbezogener Daten erlaubt, bestimmen und dokumentieren"
+    },
+    {
+      "code": "PT-3",
+      "name_de": "Zwecke der Verarbeitung personenbezogener Daten",
+      "description_de": "Die Zwecke der Verarbeitung personenbezogener Daten festlegen und dokumentieren"
+    },
+    {
+      "code": "PT-5",
+      "name_de": "Datenschutzhinweis",
+      "description_de": "Betroffene Personen über die Verarbeitung ihrer personenbezogenen Daten informieren"
+    },
+    {
+      "code": "RA",
+      "name_de": "Risikobeurteilung",
+      "description_de": "Risikobeurteilung, Schwachstellenscans und Threat Hunting"
+    },
+    {
+      "code": "RA-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Risikobeurteilung erstellen und verbreiten"
+    },
+    {
+      "code": "RA-2",
+      "name_de": "Sicherheitskategorisierung",
+      "description_de": "Das System und die von ihm verarbeiteten Informationen kategorisieren"
+    },
+    {
+      "code": "RA-3",
+      "name_de": "Risikobeurteilung",
+      "description_de": "Eine Risikobeurteilung durchführen und die Ergebnisse dokumentieren"
+    },
+    {
+      "code": "RA-5",
+      "name_de": "Schwachstellenüberwachung und -scans",
+      "description_de": "Auf Schwachstellen überwachen und scannen"
+    },
+    {
+      "code": "RA-7",
+      "name_de": "Risikobehandlung",
+      "description_de": "Auf die Feststellungen aus Sicherheits- und Datenschutz-Risikobeurteilungen reagieren"
+    },
+    {
+      "code": "RA-9",
+      "name_de": "Kritikalitätsanalyse",
+      "description_de": "Kritische Systemkomponenten und -funktionen identifizieren"
+    },
+    {
+      "code": "SA",
+      "name_de": "Beschaffung von Systemen und Dienstleistungen",
+      "description_de": "Beschaffungsprozesse, Lieferantenrisiken und sichere Entwicklung"
+    },
+    {
+      "code": "SA-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur Beschaffung von Systemen und Dienstleistungen erstellen und verbreiten"
+    },
+    {
+      "code": "SA-3",
+      "name_de": "Systementwicklungslebenszyklus",
+      "description_de": "Das System mithilfe eines Entwicklungslebenszyklus (SDLC) steuern, der Sicherheit und Datenschutz berücksichtigt"
+    },
+    {
+      "code": "SA-4",
+      "name_de": "Beschaffungsprozess",
+      "description_de": "Sicherheits- und Datenschutzanforderungen in Beschaffungsverträge aufnehmen"
+    },
+    {
+      "code": "SA-9",
+      "name_de": "Externe Systemdienste",
+      "description_de": "Anbieter externer Systemdienste zur Einhaltung der Sicherheits- und Datenschutzanforderungen verpflichten"
+    },
+    {
+      "code": "SA-11",
+      "name_de": "Tests und Bewertung durch Entwickler",
+      "description_de": "Tests und Bewertungen durch die Entwickler verlangen"
+    },
+    {
+      "code": "SA-15",
+      "name_de": "Entwicklungsprozess, Standards und Werkzeuge",
+      "description_de": "Entwickler zur Einhaltung eines dokumentierten Prozesses verpflichten"
+    },
+    {
+      "code": "SC",
+      "name_de": "System- und Kommunikationsschutz",
+      "description_de": "Kryptografie, Netzwerkschutz und Trennung von Anwendungen"
+    },
+    {
+      "code": "SC-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zum System- und Kommunikationsschutz erstellen und verbreiten"
+    },
+    {
+      "code": "SC-7",
+      "name_de": "Schutz der Systemgrenzen",
+      "description_de": "Die Kommunikation an der externen Systemgrenze überwachen und steuern"
+    },
+    {
+      "code": "SC-8",
+      "name_de": "Vertraulichkeit und Integrität bei der Übertragung",
+      "description_de": "Vertraulichkeit und Integrität übertragener Informationen schützen"
+    },
+    {
+      "code": "SC-12",
+      "name_de": "Erzeugung und Verwaltung kryptografischer Schlüssel",
+      "description_de": "Kryptografische Schlüssel erzeugen und verwalten"
+    },
+    {
+      "code": "SC-13",
+      "name_de": "Kryptografischer Schutz",
+      "description_de": "Zugelassene kryptografische Verfahren einsetzen"
+    },
+    {
+      "code": "SC-28",
+      "name_de": "Schutz gespeicherter Informationen",
+      "description_de": "Vertraulichkeit und Integrität gespeicherter Informationen (Data at Rest) schützen"
+    },
+    {
+      "code": "SI",
+      "name_de": "System- und Informationsintegrität",
+      "description_de": "Fehlerbehebung, Schutz vor Schadcode und Systemüberwachung"
+    },
+    {
+      "code": "SI-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zur System- und Informationsintegrität erstellen und verbreiten"
+    },
+    {
+      "code": "SI-2",
+      "name_de": "Fehlerbehebung",
+      "description_de": "Systemfehler identifizieren, melden und beheben"
+    },
+    {
+      "code": "SI-3",
+      "name_de": "Schutz vor Schadcode",
+      "description_de": "Schutzmaßnahmen gegen Schadcode umsetzen"
+    },
+    {
+      "code": "SI-4",
+      "name_de": "Systemüberwachung",
+      "description_de": "Das System überwachen, um Angriffe und Hinweise auf mögliche Angriffe zu erkennen"
+    },
+    {
+      "code": "SI-7",
+      "name_de": "Integrität von Software, Firmware und Informationen",
+      "description_de": "Werkzeuge zur Integritätsprüfung einsetzen, um unbefugte Änderungen zu erkennen"
+    },
+    {
+      "code": "SR",
+      "name_de": "Lieferketten-Risikomanagement",
+      "description_de": "Richtlinie, Plan und Kontrollen für das Lieferketten-Risikomanagement"
+    },
+    {
+      "code": "SR-1",
+      "name_de": "Richtlinie und Verfahren",
+      "description_de": "Richtlinie zum Lieferketten-Risikomanagement erstellen und verbreiten"
+    },
+    {
+      "code": "SR-2",
+      "name_de": "Plan für das Lieferketten-Risikomanagement",
+      "description_de": "Einen Plan für das Lieferketten-Risikomanagement erstellen, umsetzen und aktualisieren"
+    },
+    {
+      "code": "SR-3",
+      "name_de": "Kontrollen und Prozesse in der Lieferkette",
+      "description_de": "Einen Prozess zur Identifizierung und Behebung von Schwächen in der Lieferkette einrichten"
+    },
+    {
+      "code": "SR-5",
+      "name_de": "Beschaffungsstrategien, -werkzeuge und -methoden",
+      "description_de": "Beschaffungsstrategien einsetzen, die Lieferkettenrisiken mindern"
+    },
+    {
+      "code": "SR-6",
+      "name_de": "Bewertung und Überprüfung von Lieferanten",
+      "description_de": "Die mit Lieferanten verbundenen Lieferkettenrisiken bewerten und überprüfen"
+    },
+    {
+      "code": "SR-11",
+      "name_de": "Echtheit von Komponenten",
+      "description_de": "Eine Richtlinie und Verfahren gegen gefälschte Komponenten erstellen und umsetzen"
+    }
+  ]
+}

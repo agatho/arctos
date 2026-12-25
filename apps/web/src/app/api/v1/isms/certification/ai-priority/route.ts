@@ -11,6 +11,9 @@ interface PriorityRecommendation {
   rank: number;
   catalogCode: string;
   catalogTitle: string;
+  // [OP-492] Both languages, so the page shows the one of its locale.
+  catalogTitleDe: string | null;
+  catalogTitleEn: string | null;
   implementation: string;
   reason: string;
   estimatedEffort: string;
@@ -68,15 +71,18 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       rank: i + 1,
       catalogCode: g.catalogCode ?? "",
       catalogTitle: g.catalogTitleDe ?? g.catalogTitleEn ?? "",
+      catalogTitleDe: g.catalogTitleDe ?? null,
+      catalogTitleEn: g.catalogTitleEn ?? null,
       implementation: g.implementation ?? "not_implemented",
       reason:
         g.implementation === "not_implemented"
-          ? "Dieses Control ist noch nicht implementiert und hat hohe Relevanz fuer die Zertifizierung."
-          : "Dieses Control ist geplant, sollte aber priorisiert umgesetzt werden.",
+          ? "This control is not implemented yet and is highly relevant for certification."
+          : "This control is planned but should be implemented with priority.",
+      // [OP-532] A value, not a sentence: the page translates it.
       estimatedEffort:
         g.catalogLevel && g.catalogLevel <= 2
-          ? "Hoch (strategisch)"
-          : "Mittel (operativ)",
+          ? ("high" as const)
+          : ("medium" as const),
     }));
 
   return Response.json({

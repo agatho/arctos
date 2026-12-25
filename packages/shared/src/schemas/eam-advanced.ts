@@ -7,8 +7,8 @@ import { z } from "zod";
 // ──────────────────────────────────────────────────────────────
 
 export const createDataFlowSchema = z.object({
-  sourceElementId: z.string().uuid(),
-  targetElementId: z.string().uuid(),
+  sourceElementId: z.string().guid(),
+  targetElementId: z.string().guid(),
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   dataCategories: z.array(z.string().max(50)).min(1).max(20),
@@ -39,7 +39,7 @@ export const createDataFlowSchema = z.object({
   schremsIiSafeguard: z
     .enum(["adequacy_decision", "scc", "bcr", "none"])
     .optional(),
-  ropaEntryId: z.string().uuid().optional(),
+  ropaEntryId: z.string().guid().optional(),
   status: z.enum(["active", "planned", "deprecated"]).default("active"),
 });
 
@@ -108,7 +108,7 @@ export const createTechnologySchema = z.object({
 export const updateTechnologySchema = createTechnologySchema.partial();
 
 export const linkTechnologySchema = z.object({
-  elementId: z.string().uuid(),
+  elementId: z.string().guid(),
   versionUsed: z.string().max(100).optional(),
   notes: z.string().max(2000).optional(),
 });
@@ -128,7 +128,7 @@ export const createAcrSchema = z.object({
     "add_relationship",
     "migration",
   ]),
-  affectedElementIds: z.array(z.string().uuid()).max(100).default([]),
+  affectedElementIds: z.array(z.string().guid()).max(100).default([]),
   riskAssessment: z
     .enum(["low", "medium", "high", "critical"])
     .default("medium"),
@@ -154,7 +154,7 @@ export const acrDecisionSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const linkRopaSchema = z.object({
-  ropaEntryId: z.string().uuid(),
+  ropaEntryId: z.string().guid(),
 });
 
 // ──────────────────────────────────────────────────────────────

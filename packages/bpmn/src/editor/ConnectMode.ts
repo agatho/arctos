@@ -1,33 +1,34 @@
 /// <reference lib="dom" />
 
 /**
- * Verbinden ohne Maus — und das Umhängen einer vorhandenen Kante.
+ * Connecting without a mouse — and reconnecting an existing edge.
  *
- * `diagram-js` bringt `features/connect` mit; das ist ein **Ziehvorgang**. Ein
- * Ziehvorgang lässt sich ohne Zeigegerät nicht nachbilden, und ein Editor, in
- * dem man Elemente anlegen, aber nicht verbinden kann, ist kein Editor. Diese
- * Betriebsart ersetzt den Zug durch drei Schritte, die jede Tastatur kann:
+ * `diagram-js` ships `features/connect`; that is a **drag operation**. A drag
+ * cannot be reproduced without a pointing device, and an editor in which you
+ * can create elements but not connect them is not an editor. This mode
+ * replaces the drag with three steps that any keyboard can do:
  *
- *   1. Quelle wählen (die Auswahl), Modus starten;
- *   2. mit `←`/`→` durch die **zulässigen** Ziele blättern — zulässig heißt:
- *      `rules.allowed("connection.create", …)` sagt ja, und zwar für *jedes*
- *      angebotene Ziel einzeln, sodass gar nicht erst eine Kante angeboten
- *      wird, die die Regeln anschließend ablehnen;
- *   3. `Enter` verbindet, `Escape` bricht ab.
+ *   1. choose the source (the selection), start the mode;
+ *   2. page through the **permitted** targets with `←`/`→` — permitted means:
+ *      `rules.allowed("connection.create", …)` says yes, and does so for
+ *      *each* offered target individually, so that no edge is ever offered
+ *      that the rules would then reject;
+ *   3. `Enter` connects, `Escape` cancels.
  *
- * Die Reihenfolge der Ziele ist die Entfernung zur Quelle, bei Gleichstand die
- * Lesereihenfolge. Sie ist damit **stabil** — dieselbe Quelle bietet dieselbe
- * Reihenfolge, auch nach einem Undo.
+ * The order of the targets is the distance to the source, with reading order
+ * as the tie-breaker. It is therefore **stable** — the same source offers the
+ * same order, even after an undo.
  *
- * Dieselbe Mechanik trägt das Umhängen (`connection.reconnect`): dort ist die
- * Quelle die Kante und die Frage lautet, welches Element neuer Anfang oder
- * neues Ende sein darf.
+ * The same mechanism carries reconnecting (`connection.reconnect`): there the
+ * source is the edge, and the question is which element may be the new start
+ * or the new end.
  */
 
 import { getTypeLabel } from "../draw/semantic";
 import type { EditorAnnouncer } from "./announce";
 import { focusDiagram } from "./dom";
 import { describe } from "./ElementCreation";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
 import type {
   BpmnConnection,
   BpmnElement,
@@ -63,9 +64,11 @@ export class ConnectMode {
     "modeling",
     "selection",
     "editorAnnouncer",
+    "injector",
   ];
 
   private active: ActiveMode | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -75,7 +78,9 @@ export class ConnectMode {
     private readonly modeling: ModelingLike,
     private readonly selection: SelectionLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
   ) {
+    this.text = textFrom(injector);
     eventBus.on(["diagram.clear", "diagram.destroy"], () => {
       this.reset();
     });
@@ -85,7 +90,7 @@ export class ConnectMode {
     return this.active !== null;
   }
 
-  /** Das gerade angebotene Ziel — für Tests und für die Ansage. */
+  /** The target currently offered — for tests and for the announcement. */
   current(): BpmnElement | undefined {
     const active = this.active;
     return active ? active.candidates[active.index] : undefined;
@@ -97,13 +102,13 @@ export class ConnectMode {
 
   // -------------------------------------------------------------------------
 
-  /** Verbindungsmodus für eine Quelle starten. */
+  /** Start connect mode for a source. */
   start(source: BpmnElement): boolean {
     const candidates = this.sortByDistance(
       source,
-      // [ARCTOS-FULL-2026-08-31 · OP-033] Ein Ziel, das der Benutzer nicht
-      // sieht, kann er nicht wählen wollen — und die Kante liefe quer in
-      // einen zugeklappten Subprozess hinein.
+      // [ARCTOS-FULL-2026-08-31 · OP-033] A target the user cannot see is not
+      // one they can want to choose — and the edge would run straight into a
+      // collapsed subprocess.
       visibleElements(this.elementRegistry).filter(
         (target) =>
           target !== source &&
@@ -113,15 +118,15 @@ export class ConnectMode {
           ),
       ),
     );
-    return this.begin(
-      { kind: "connect", source },
-      candidates,
-      () =>
-        `Verbinden von ${describe(source)}. ${countLabel(candidates.length)}. Pfeiltasten wählen, Eingabetaste verbindet, Escape bricht ab.`,
+    return this.begin({ kind: "connect", source }, candidates, () =>
+      this.text.t("editor.connect.started", {
+        source: describe(source, this.text),
+        count: this.text.count("editor.connect.targets", candidates.length),
+      }),
     );
   }
 
-  /** Eine vorhandene Kante an einem Ende umhängen. */
+  /** Reconnect an existing edge at one end. */
   startReconnect(
     connection: BpmnConnection,
     end: "source" | "target",
@@ -130,7 +135,7 @@ export class ConnectMode {
     const candidates = this.sortByDistance(
       connection,
       visibleElements(this.elementRegistry).filter((element) => {
-        // [ARCTOS-FULL-2026-08-31 · OP-033] wie in `start()`.
+        // [ARCTOS-FULL-2026-08-31 · OP-033] as in `start()`.
         if (!isConnectable(element)) return false;
         if (element === other) return false;
         const source = end === "source" ? element : connection.source;
@@ -150,13 +155,16 @@ export class ConnectMode {
         );
       }),
     );
-    return this.begin(
-      { kind: "reconnect", connection, end },
-      candidates,
-      () =>
-        `${end === "source" ? "Anfang" : "Ende"} von ${describe(connection)} umhängen. ${countLabel(
-          candidates.length,
-        )}. Pfeiltasten wählen, Eingabetaste übernimmt, Escape bricht ab.`,
+    return this.begin({ kind: "reconnect", connection, end }, candidates, () =>
+      this.text.t(
+        end === "source"
+          ? "editor.connect.reconnectSourceStarted"
+          : "editor.connect.reconnectTargetStarted",
+        {
+          connection: describe(connection, this.text),
+          count: this.text.count("editor.connect.targets", candidates.length),
+        },
+      ),
     );
   }
 
@@ -169,34 +177,36 @@ export class ConnectMode {
     if (candidates.length === 0) {
       this.announcer.reject(
         mode.kind === "connect"
-          ? `Von ${describe(mode.source)} aus lässt sich nach den BPMN-Regeln nichts verbinden.`
-          : "Für dieses Kantenende gibt es kein zulässiges Ziel.",
+          ? this.text.t("editor.connect.noTargets", {
+              source: describe(mode.source, this.text),
+            })
+          : this.text.t("editor.connect.noReconnectTargets"),
       );
       return false;
     }
     this.active = { mode, candidates, index: 0 };
     this.mark(true);
-    // [WELLE-6C · 2026-09-08] Der Fokus muss auf die Zeichenfläche.
+    // [WAVE-6C · 2026-09-08] Focus must be on the canvas.
     //
-    // Diese Betriebsart wird mit `←`/`→`/`Enter` bedient, und `EditorKeyboard`
-    // hört am Behälter der Fläche — ignoriert dort aber ausdrücklich alles,
-    // was aus `.djs-palette` oder `.djs-context-pad` kommt (`OWNED_BY_OTHERS`).
-    // Wer „Verbinden" im Kontextmenü ANKLICKT, lässt den Fokus damit genau in
-    // dem Bereich stehen, dessen Tasten der Editor absichtlich nicht
-    // verarbeitet: die Ziele wurden markiert und angesagt, aber weder
-    // Pfeiltaste noch `Enter` kamen an. Gemessen am Stand `f512c704` im
-    // E2E-Lauf: die Aufgabe war als `arctos-connect-candidate` markiert und
-    // `Enter` erzeugte keine Kante — die Betriebsart war mit der Maus
-    // startbar und nicht abschliessbar.
+    // This mode is operated with `←`/`→`/`Enter`, and `EditorKeyboard`
+    // listens on the canvas container — but explicitly ignores everything
+    // there that comes from `.djs-palette` or `.djs-context-pad`
+    // (`OWNED_BY_OTHERS`). Whoever CLICKS "Connect" in the context menu
+    // thereby leaves the focus exactly in the area whose keys the editor
+    // deliberately does not process: the targets were marked and announced,
+    // but neither arrow key nor `Enter` arrived. Measured at `f512c704` in
+    // the E2E run: the task was marked as `arctos-connect-candidate` and
+    // `Enter` created no edge — the mode could be started with the mouse
+    // but not completed.
     //
-    // Der Tastaturweg (`c` auf der Fläche) verliert dadurch nichts: dort ist
-    // der Fokus bereits auf der Fläche, und `focusDiagram` lässt ihn stehen.
+    // The keyboard route (`c` on the canvas) loses nothing as a result: there
+    // the focus is already on the canvas, and `focusDiagram` leaves it there.
     focusDiagram(this.canvas.getContainer());
     this.announcer.announce(`${message()} ${this.describeCurrent()}`);
     return true;
   }
 
-  /** Zum nächsten (`1`) oder vorigen (`-1`) Ziel. */
+  /** To the next (`1`) or previous (`-1`) target. */
   step(direction: 1 | -1): void {
     const active = this.active;
     if (!active) return;
@@ -208,7 +218,7 @@ export class ConnectMode {
     this.announcer.announce(this.describeCurrent());
   }
 
-  /** Führt die Verbindung beziehungsweise das Umhängen aus. */
+  /** Carries out the connection or the reconnection respectively. */
   confirm(): BpmnElement | null {
     const active = this.active;
     if (!active) return null;
@@ -221,7 +231,11 @@ export class ConnectMode {
       const connection = this.modeling.connect(mode.source, target);
       this.selection.select(connection);
       this.announcer.announce(
-        `${describe(mode.source)} mit ${describe(target)} verbunden: ${describe(connection)}.`,
+        this.text.t("editor.connect.connected", {
+          source: describe(mode.source, this.text),
+          target: describe(target, this.text),
+          connection: describe(connection, this.text),
+        }),
       );
       return connection;
     }
@@ -234,16 +248,24 @@ export class ConnectMode {
     }
     this.selection.select(mode.connection);
     this.announcer.announce(
-      `${mode.end === "source" ? "Anfang" : "Ende"} von ${describe(mode.connection)} auf ${describe(target)} umgehängt.`,
+      this.text.t(
+        mode.end === "source"
+          ? "editor.connect.reconnectedSource"
+          : "editor.connect.reconnectedTarget",
+        {
+          connection: describe(mode.connection, this.text),
+          target: describe(target, this.text),
+        },
+      ),
     );
     return mode.connection;
   }
 
-  /** Bricht ab, ohne etwas zu ändern. */
+  /** Cancels without changing anything. */
   cancel(): void {
     if (!this.active) return;
     this.reset();
-    this.announcer.announce("Abgebrochen.");
+    this.announcer.announce(this.text.t("editor.connect.cancelled"));
   }
 
   private reset(): void {
@@ -258,7 +280,7 @@ export class ConnectMode {
       if (on) this.canvas.addMarker(target, CANDIDATE_MARKER);
       else this.canvas.removeMarker(target, CANDIDATE_MARKER);
     } catch {
-      // Ein Element ohne Grafik (noch nicht gezeichnet) ist hier kein Fehler.
+      // An element without graphics (not yet drawn) is not an error here.
     }
   }
 
@@ -266,7 +288,11 @@ export class ConnectMode {
     const active = this.active;
     const target = this.current();
     if (!active || !target) return "";
-    return `Ziel ${String(active.index + 1)} von ${String(active.candidates.length)}: ${describe(target)}.`;
+    return this.text.t("editor.connect.current", {
+      index: active.index + 1,
+      total: active.candidates.length,
+      target: describe(target, this.text),
+    });
   }
 
   private sortByDistance(
@@ -286,13 +312,7 @@ export class ConnectMode {
 
 export default ConnectMode;
 
-function countLabel(count: number): string {
-  return count === 1
-    ? "ein zulässiges Ziel"
-    : `${String(count)} zulässige Ziele`;
-}
-
-/** Mittelpunkt einer Form oder einer Kante. */
+/** Centre point of a shape or an edge. */
 export function midOf(element: BpmnElement): Point {
   const shape = element as BpmnShape;
   if (typeof shape.width === "number" && typeof shape.height === "number") {
@@ -323,10 +343,14 @@ function isAllowed(result: unknown): boolean {
   );
 }
 
-/** Nur für die Ansage: Typname einer Kante. */
-export function connectionTypeName(connection: BpmnConnection): string {
+/** For the announcement only: type name of an edge. */
+export function connectionTypeName(
+  connection: BpmnConnection,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   const bo = connection.businessObject as { $type?: unknown };
   return getTypeLabel(
     typeof bo?.$type === "string" ? bo.$type : (connection.type ?? ""),
+    text,
   );
 }

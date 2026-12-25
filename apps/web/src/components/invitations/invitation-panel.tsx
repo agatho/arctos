@@ -34,6 +34,8 @@ import { toast } from "sonner";
 import { useDateFormat } from "@/lib/format-date";
 import { UserPlus, XCircle, Mail, Clock, Loader2 } from "lucide-react";
 import type { UserRole, LineOfDefense, InvitationStatus } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface InvitationRow {
   id: string;
@@ -80,6 +82,7 @@ function StatusBadge({
 
 export function InvitationPanel() {
   const t = useTranslations();
+  const apiErrorMessage = useApiErrorMessage();
   const { formatDateTime } = useDateFormat();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -91,11 +94,11 @@ export function InvitationPanel() {
   const [role, setRole] = useState<UserRole>("viewer");
   const [lineOfDefense, setLineOfDefense] = useState<string>("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Statusfilter steht im
-  // Schlüssel. Der Fehlerpfad bleibt wie vorher ein Toast; die Liste ist
-  // danach leer statt (wie vorher) auf dem letzten Stand.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The status filter is part of the key. The
+  // error path remains a toast as before; afterwards the list is empty
+  // instead of (as before) showing the last state.
   const {
     data: invitations = [],
     isPending: loading,
@@ -141,19 +144,14 @@ export function InvitationPanel() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       toast.success(t("invitations.sent"));
       setDialogOpen(false);
       resetForm();
       fetchInvitations();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : t("invitations.sendError");
-      toast.error(message);
+      toast.error(apiErrorMessage(err, t("invitations.sendError")));
     } finally {
       setSubmitting(false);
     }

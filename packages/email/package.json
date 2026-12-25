@@ -12,12 +12,12 @@
   "dependencies": {
     "@grc/shared": "^0.1.0",
     "@react-email/components": "^1.0.12",
-    "react": "^19.3.0",
-    "resend": "^6.32.1"
+    "react": "^19.3.1",
+    "resend": "^6.35.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.7",
     "vitest": "^4.1.5"
   }

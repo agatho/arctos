@@ -5,7 +5,7 @@ import {
   computeBreachSeverity,
 } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -16,10 +16,18 @@ import {
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { TPRM_WRITE_ROLES } from "@/lib/tprm-vendor";
 
 // GET /api/v1/tprm/sla-measurements?slaDefinitionId=...
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "process_owner");
+  // [OP-377] vendor_manager owns TPRM (role matrix) and was refused.
+  const ctx = await withAuth(
+    ...TPRM_WRITE_ROLES,
+    "process_owner",
+    "contract_manager",
+    "ciso",
+    "auditor",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("tprm", ctx.orgId, req.method);
@@ -27,24 +35,29 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const url = new URL(req.url);
   const slaId = url.searchParams.get("slaDefinitionId");
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
 
   const conditions = [eq(vendorSlaMeasurement.orgId, ctx.orgId)];
   if (slaId) conditions.push(eq(vendorSlaMeasurement.slaDefinitionId, slaId));
 
-  const rows = await db
-    .select()
-    .from(vendorSlaMeasurement)
-    .where(and(...conditions))
-    .orderBy(desc(vendorSlaMeasurement.measuredAt))
-    .limit(limit)
-    .offset(offset);
+  // [OP-377] The total was the page length.
+  const where = and(...conditions);
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select()
+      .from(vendorSlaMeasurement)
+      .where(where)
+      .orderBy(desc(vendorSlaMeasurement.measuredAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(vendorSlaMeasurement).where(where),
+  ]);
 
-  return paginatedResponse(rows, rows.length, limit, offset);
+  return paginatedResponse(rows, total, page, limit);
 });
 // POST /api/v1/tprm/sla-measurements
 export const POST = withErrorHandler(async function POST(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager");
+  const ctx = await withAuth(...TPRM_WRITE_ROLES);
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("tprm", ctx.orgId, req.method);
@@ -58,11 +71,24 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // Lookup SLA definition to get metric type and target
+  if (body.data.periodEnd < body.data.periodStart) {
+    return Response.json(
+      { error: "periodEnd must not be before periodStart" },
+      { status: 422 },
+    );
+  }
+
+  // Lookup SLA definition to get metric type and target. [OP-377] Scoped to
+  // the organisation explicitly, as every other lookup of a write route.
   const [slaDef] = await db
     .select()
     .from(vendorSlaDefinition)
-    .where(eq(vendorSlaDefinition.id, body.data.slaDefinitionId));
+    .where(
+      and(
+        eq(vendorSlaDefinition.id, body.data.slaDefinitionId),
+        eq(vendorSlaDefinition.orgId, ctx.orgId),
+      ),
+    );
 
   if (!slaDef)
     return Response.json(

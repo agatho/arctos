@@ -1,24 +1,24 @@
 // POST /api/v1/isms/assessments/[id]/risk-assessment/generate-scenarios
 //
-// Sprint 1.3: ISO 27005 Risk-Scenario-Bulk-Generation.
-// Fuer jede (Threat x Vulnerability x Asset)-Kombination im Scope:
-//   - Wenn bereits ein risk_scenario existiert: skip
-//   - Sonst: neuen risk_scenario anlegen
-//   - Fuer jedes neue scenario: assessment_risk_eval-Stub mit decision='pending'
+// Sprint 1.3: ISO 27005 risk scenario bulk generation.
+// For every (threat x vulnerability x asset) combination in scope:
+//   - If a risk_scenario already exists: skip
+//   - Otherwise: create a new risk_scenario
+//   - For every new scenario: assessment_risk_eval stub with decision='pending'
 //
-// Body (alle optional):
-//   - assetIds: uuid[] -- auf diese Assets einschraenken
-//   - threatIds: uuid[] -- auf diese Threats einschraenken
-//   - includeCatalogThreats: boolean (default true) -- system-threats aus Katalog
-//   - minVulnSeverity: 'low'|'medium'|'high'|'critical' -- Filter
+// Body (all optional):
+//   - assetIds: uuid[] -- restrict to these assets
+//   - threatIds: uuid[] -- restrict to these threats
+//   - includeCatalogThreats: boolean (default true) -- system threats from catalogue
+//   - minVulnSeverity: 'low'|'medium'|'high'|'critical' -- filter
 //
-// Matching-Regel:
-//   - Wenn Vulnerability.affectedAssetId gesetzt: Asset-Link automatisch
-//   - Threats werden jedem Asset zugeordnet (M:N) -- bei grossen Orgs
-//     per scope_filter eingrenzen
+// Matching rule:
+//   - If Vulnerability.affectedAssetId is set: asset link automatically
+//   - Threats are assigned to every asset (M:N) -- for large orgs
+//     narrow down via scope_filter
 //
 // Safeguards:
-//   - Max 10.000 Scenarios pro Call (DB-Schutz)
+//   - Max 10,000 scenarios per call (DB protection)
 //   - withAuditContext wrap
 
 import {
@@ -42,8 +42,8 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 type RouteParams = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({
-  assetIds: z.array(z.string().uuid()).optional(),
-  threatIds: z.array(z.string().uuid()).optional(),
+  assetIds: z.array(z.string().guid()).optional(),
+  threatIds: z.array(z.string().guid()).optional(),
   includeCatalogThreats: z.boolean().default(true),
   minVulnSeverity: z.enum(["low", "medium", "high", "critical"]).default("low"),
 });
@@ -103,7 +103,8 @@ export const POST = withErrorHandler(async function POST(
   if (run.status !== "in_progress" && run.status !== "planning") {
     return Response.json(
       {
-        error: `Run status '${run.status}' -- Scenario-Generation nur fuer planning/in_progress`,
+        error: `Run status '${run.status}' — generating scenarios is only possible for planning/in_progress`,
+        detailCode: "status_precondition",
       },
       { status: 422 },
     );
@@ -127,7 +128,8 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: "No threats available",
-        hint: "Aktiviere ISO 27005 Threats-Katalog oder lege eigene Threats an.",
+        detailCode: "threat_catalog_missing",
+        hint: "Activate the ISO 27005 threat catalogue or create your own threats.",
       },
       { status: 400 },
     );
@@ -151,7 +153,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (filteredVulns.length === 0) {
     return Response.json(
-      { error: "No vulnerabilities matching severity filter" },
+      {
+        error: "No vulnerabilities matching severity filter",
+        detailCode: "threat_catalog_missing",
+      },
       { status: 400 },
     );
   }
@@ -174,12 +179,12 @@ export const POST = withErrorHandler(async function POST(
   }> = [];
 
   for (const vuln of filteredVulns) {
-    // Wenn Vuln an ein Asset gebunden ist: nur dieses Asset
+    // If the vuln is bound to an asset: only this asset
     const vulnAssetIds = vuln.affectedAssetId
       ? assets.some((a) => a.id === vuln.affectedAssetId)
         ? [vuln.affectedAssetId]
-        : [] // asset nicht in scope
-      : assets.map((a) => a.id); // vuln generisch: alle Assets
+        : [] // asset not in scope
+      : assets.map((a) => a.id); // generic vuln: all assets
 
     for (const assetId of vulnAssetIds) {
       for (const t of threats) {
@@ -203,6 +208,11 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: `Too many combinations (${combinations.length}). Max ${MAX_SCENARIOS_PER_CALL}.`,
+        detailCode: "too_many_items",
+        detailParams: {
+          count: combinations.length,
+          max: MAX_SCENARIOS_PER_CALL,
+        },
         hint: "Engere scope_filter (assetIds, threatIds, minVulnSeverity).",
       },
       { status: 413 },
@@ -254,8 +264,8 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // Pro (neues + alle vorhandenen) Scenarios: assessment_risk_eval-Stub anlegen
-  // wenn noch keiner fuer diesen Run existiert
+  // Per scenario (new + all existing): create an assessment_risk_eval stub
+  // if none exists yet for this run
   const allScenarioIds = [...newScenarioIds, ...existing.map((e) => e.id)];
 
   const existingEvals = await db
@@ -300,8 +310,8 @@ export const POST = withErrorHandler(async function POST(
       evalStubsCreated,
       hint:
         missingEvalScenarioIds.length > 0
-          ? "Bearbeite jetzt die assessment_risk_evals -- setze per Scenario eine Decision (accept|mitigate|transfer|avoid)."
-          : "Alle Scenarios haben bereits Evals.",
+          ? "Now work through the assessment_risk_evals — set a decision per scenario (accept|mitigate|transfer|avoid)."
+          : "All scenarios already have evaluations.",
     },
   });
 });

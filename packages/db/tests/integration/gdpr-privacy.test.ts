@@ -7,11 +7,11 @@ import { requireRow, requireAt } from "../helpers";
  * ARCTOS-FULL-2026-08-31 · WP8 · S07-01, S07-02, S07-03, S07-04, S07-05,
  * S07-06, S07-07, S07-08, S07-09, S07-12, S07-13, S07-24, S07-25, S07-28.
  *
- * Jeder Test hier fährt einen Angriff oder eine Prüfung, die der
- * Auditbericht reproduziert hat, und fällt gegen den Stand VOR dieser
- * Remediation um. Die Bezugsstellen stehen jeweils am Test.
+ * Every test here runs an attack or a check that the audit report
+ * reproduced, and falls over against the state BEFORE this remediation. The
+ * references are given at each test.
  *
- * Voraussetzung: eine echte Datenbank mit den Migrationen bis 0434.
+ * Prerequisite: a real database with the migrations up to 0434.
  *   DATABASE_URL=postgresql://grc:grc_dev_password@localhost:5432/<db> \
  *     npx vitest run --config vitest.integration.config.ts \
  *     tests/integration/gdpr-privacy.test.ts
@@ -23,10 +23,9 @@ const DATABASE_URL =
 
 let sql: postgres.Sql;
 let orgId: string;
-/** Eigener Mandant je Lauf — `audit_log` hat einen FK auf `organization`
- *  und ist append-only, die Organisation kann danach also nicht mehr
- *  gelöscht werden. Ein zufälliger Code hält parallele und wiederholte
- *  Läufe auseinander. */
+/** A tenant of its own per run — `audit_log` has an FK to `organization`
+ *  and is append-only, so the organisation can no longer be deleted
+ *  afterwards. A random code keeps parallel and repeated runs apart. */
 const ORG_CODE = `W8${Math.floor(Math.random() * 90000 + 10000)}`;
 const SUFFIX = ORG_CODE.toLowerCase();
 
@@ -92,19 +91,18 @@ afterAll(async () => {
     await sql`DELETE FROM export_approval WHERE org_id = ${orgId}::uuid`;
     await sql`DELETE FROM user_organization_role WHERE org_id = ${orgId}::uuid`;
     await sql`DELETE FROM "user" WHERE email LIKE ${"%." + SUFFIX + "@wp8-test.example"}`;
-    // Die Organisation selbst bleibt stehen: `audit_log` hat einen
-    // Fremdschlüssel darauf und ist append-only (genau die Eigenschaft,
-    // die dieses Paket absichert). Jeder Lauf legt deshalb einen eigenen
-    // Mandanten mit zufälligem org_code an.
+    // The organisation itself stays: `audit_log` has a foreign key on it
+    // and is append-only (exactly the property this package secures).
+    // Each run therefore creates its own tenant with a random org_code.
   } catch {
-    // Aufräumen ist best effort; ein Rest stört den nächsten Lauf nicht,
-    // weil jeder Lauf seine eigene Organisation anlegt.
+    // Clean-up is best effort; a remnant does not disturb the next run,
+    // because every run creates its own organisation.
   }
   await sql.end();
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-01 — HinSchG-Vertraulichkeit im org-weiten audit_log", () => {
+describe("S07-01 — HinSchG confidentiality in the org-wide audit_log", () => {
   let reportId: string;
   let caseId: string;
   const MAILBOX_TOKEN = `MAILBOXTOKEN_SECRET_${SUFFIX}_abcdefghij0123456789`;
@@ -156,12 +154,11 @@ describe("S07-01 — HinSchG-Vertraulichkeit im org-weiten audit_log", () => {
   });
 
   it("no whistleblowing entity writes into the org-wide audit_log at all", async () => {
-    // Der Befund: der generische `audit_trigger()` lag ZUSÄTZLICH zum
-    // dedizierten Trigger auf allen 13 wb-Tabellen und schrieb die
-    // komplette Zeile nach `audit_log.changes` — lesbar für admin,
-    // auditor und dpo, also genau die Rollen, die
-    // `whistleblowing/cases/route.ts` unter Verweis auf HinSchG §8
-    // ausschliesst.
+    // The finding: the generic `audit_trigger()` sat IN ADDITION to the
+    // dedicated trigger on all 13 wb tables and wrote the complete row to
+    // `audit_log.changes` — readable by admin, auditor and dpo, that is,
+    // exactly the roles that `whistleblowing/cases/route.ts` excludes with
+    // reference to HinSchG §8.
     const { n } = requireRow(
       await sql<{ n: number }[]>`
       SELECT count(*)::int AS n FROM audit_log
@@ -184,9 +181,9 @@ describe("S07-01 — HinSchG-Vertraulichkeit im org-weiten audit_log", () => {
   });
 
   it("the mailbox token appears in no audit_log row", async () => {
-    // Der Kern des Critical: mit diesem Token ist
-    // GET /api/v1/portal/mailbox/<token> (unauthentifiziert) und damit
-    // der gesamte Meldekanal übernehmbar.
+    // The core of the critical finding: with this token
+    // GET /api/v1/portal/mailbox/<token> (unauthenticated), and with it the
+    // entire reporting channel, can be taken over.
     const { n } = requireRow(
       await sql<{ n: number }[]>`
       SELECT count(*)::int AS n FROM audit_log a
@@ -209,8 +206,8 @@ describe("S07-01 — HinSchG-Vertraulichkeit im org-weiten audit_log", () => {
   });
 
   it("the confidential log did record the events", async () => {
-    // Gegenprobe: die Vertraulichkeit darf nicht dadurch entstehen, dass
-    // gar nichts mehr protokolliert wird.
+    // Cross-check: confidentiality must not come about because nothing is
+    // logged at all any more.
     const rows = await sql<{ entity_type: string }[]>`
       SELECT DISTINCT entity_type FROM whistleblowing_audit_log
        WHERE org_id = ${orgId}::uuid ORDER BY entity_type`;
@@ -223,11 +220,11 @@ describe("S07-01 — HinSchG-Vertraulichkeit im org-weiten audit_log", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-08 — actor_hash lässt sich nicht über die Fallmenge zurückrechnen", () => {
+describe("S07-08 — actor_hash cannot be reversed over the set of cases", () => {
   it("is not sha256(user_id || '|' || case_id)", async () => {
-    // Reproduktion des Berichts: die Kandidatenmenge sind die UUIDs aus
-    // `user` (10^2..10^4 je Mandant), der Salt `case_id` steht in
-    // derselben Zeile. Der Angriff braucht genau |user| × |Zeilen| Hashes.
+    // Reproduction of the report: the candidate set is the UUIDs from
+    // `user` (10^2..10^4 per tenant), the salt `case_id` is in the same
+    // row. The attack needs exactly |user| × |rows| hashes.
     const { n } = requireRow(
       await sql<{ n: number }[]>`
       SELECT count(*)::int AS n
@@ -266,7 +263,7 @@ describe("S07-08 — actor_hash lässt sich nicht über die Fallmenge zurückrec
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-09 — Mandantengrenze und Rollenschnitt im vertraulichen Log", () => {
+describe("S07-09 — tenant boundary and role cut in the confidential log", () => {
   it("whistleblowing_audit_log carries an org_id on every new row", async () => {
     const { n } = requireRow(
       await sql<{ n: number }[]>`
@@ -295,7 +292,7 @@ describe("S07-09 — Mandantengrenze und Rollenschnitt im vertraulichen Log", ()
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-06 — redact_pii_jsonb erfasst Verschachtelung, Arrays und alle Typen", () => {
+describe("S07-06 — redact_pii_jsonb covers nesting, arrays and all types", () => {
   it("redacts a nested email that the old top-level-only version never reached", async () => {
     const row = requireRow(
       await sql<{ out: Record<string, unknown> }[]>`
@@ -336,15 +333,15 @@ describe("S07-06 — redact_pii_jsonb erfasst Verschachtelung, Arrays und alle T
       SELECT count(*)::int AS n FROM pii_redaction_rule`,
       "n",
     );
-    // Das Inventar weist 96 direkt identifizierende und 418 Freitext-
-    // Spalten aus; nach Zusammenfassung gleichnamiger Spalten bleiben
-    // über 160 Schlüsselnamen. 26 waren es vorher.
+    // The inventory lists 96 directly identifying and 418 free-text
+    // columns; after merging columns of the same name, over 160 key names
+    // remain. Before, there were 26.
     expect(n).toBeGreaterThan(150);
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-03/-04/-05 — Tombstone: Schlüssel, entity_title, Authentifikatoren", () => {
+describe("S07-03/-04/-05 — tombstone: keys, entity_title, authenticators", () => {
   let auditId: string;
 
   beforeAll(async () => {
@@ -374,9 +371,9 @@ describe("S07-03/-04/-05 — Tombstone: Schlüssel, entity_title, Authentifikato
   });
 
   it("redacts entity_title, which was previously unreachable by design", async () => {
-    // Der Befund: `entity_title` trug den Klarnamen, war von der
-    // Redaktion ausgenommen UND per Guard dauerhaft unveränderbar. Der
-    // Reproduktionslauf des Auditors endete mit
+    // The finding: `entity_title` carried the real name, was excluded from
+    // redaction AND permanently immutable via the guard. The auditor's
+    // reproduction run ended with
     //   ERROR: audit_log is append-only — column entity_title cannot be updated
     await sql`SELECT tombstone_audit_entry(${auditId}::uuid, 'gdpr_art_17')`;
     const row = requireRow(
@@ -404,9 +401,9 @@ describe("S07-03/-04/-05 — Tombstone: Schlüssel, entity_title, Authentifikato
   });
 
   it("the tombstone hash is not sha256(value || '|' || entry_hash)", async () => {
-    // Genau die Rückrechnung aus evidence/S07-repro-tombstone-reversal:
-    // Kandidatenliste (der Inhalt von `user`) gegen den Hash, mit dem
-    // `entry_hash` aus derselben Zeile als Salt.
+    // Exactly the reversal from evidence/S07-repro-tombstone-reversal:
+    // candidate list (the contents of `user`) against the hash, with the
+    // `entry_hash` from the same row as the salt.
     const { n } = requireRow(
       await sql<{ n: number }[]>`
       SELECT count(*)::int AS n
@@ -435,9 +432,8 @@ describe("S07-03/-04/-05 — Tombstone: Schlüssel, entity_title, Authentifikato
   });
 
   it("a second erasure on the same row is possible (two data subjects)", async () => {
-    // Vorher: `RAISE EXCEPTION 'already tombstoned'` — ein Audit-Eintrag,
-    // der zwei Personen betrifft, konnte für die zweite nie redigiert
-    // werden.
+    // Before: `RAISE EXCEPTION 'already tombstoned'` — an audit entry that
+    // concerns two people could never be redacted for the second one.
     await expect(
       sql`SELECT tombstone_audit_entry(${auditId}::uuid, 'gdpr_art_17')`,
     ).resolves.toBeDefined();
@@ -454,7 +450,7 @@ describe("S07-03/-04/-05 — Tombstone: Schlüssel, entity_title, Authentifikato
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-13 + S07-28 — Art. 17 über alle Schemas, Kette bleibt heil", () => {
+describe("S07-13 + S07-28 — Art. 17 across all schemas, the chain stays intact", () => {
   let userId: string;
 
   beforeAll(async () => {
@@ -491,9 +487,8 @@ describe("S07-13 + S07-28 — Art. 17 über alle Schemas, Kette bleibt heil", ()
   });
 
   it("excludes the whistleblowing tables from the access request", async () => {
-    // Art. 15 Abs. 4 DSGVO / HinSchG §8: die Auskunft darf nicht das
-    // Werkzeug sein, mit dem eine beschuldigte Person die hinweisgebende
-    // Person identifiziert.
+    // Art. 15(4) GDPR / HinSchG §8: the access request must not be the
+    // tool with which an accused person identifies the whistleblower.
     const rows = await sql<{ table_name: string }[]>`
       SELECT table_name FROM dsr_subject_index
        WHERE table_name LIKE 'wb\\_%' AND is_active`;
@@ -563,7 +558,7 @@ describe("S07-13 + S07-28 — Art. 17 über alle Schemas, Kette bleibt heil", ()
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-07 / S07-24 — Retention löscht tatsächlich, und zwar fristbezogen", () => {
+describe("S07-07 / S07-24 — retention actually deletes, and by deadline", () => {
   let bindingId: string;
 
   beforeAll(async () => {
@@ -594,9 +589,9 @@ describe("S07-07 / S07-24 — Retention löscht tatsächlich, und zwar fristbezo
   });
 
   it("the retention run deletes only what is past its deadline", async () => {
-    // Der Befund: der einzige Retention-Job erzeugte Tickets und rechnete
-    // die Frist gegen das Anlagedatum der REGEL statt gegen das Alter der
-    // DATEN.
+    // The finding: the only retention job created tickets and calculated
+    // the deadline against the creation date of the RULE instead of the age
+    // of the DATA.
     const { n } = requireRow(
       await sql<{ n: number }[]>`
       SELECT retention_purge_table(${bindingId}::bigint, ${orgId}::uuid, NULL, false) AS n`,
@@ -611,8 +606,8 @@ describe("S07-07 / S07-24 — Retention löscht tatsächlich, und zwar fristbezo
         FROM access_log WHERE org_id = ${orgId}::uuid`,
       "row",
     );
-    // Fristbezogen: nichts jenseits der Frist bleibt übrig, alles
-    // innerhalb der Frist bleibt stehen.
+    // Deadline-based: nothing beyond the deadline remains, everything
+    // within the deadline stays.
     expect(row.overdue).toBe(0);
     expect(row.oldest).toBeLessThan(90);
   });
@@ -647,7 +642,7 @@ describe("S07-07 / S07-24 — Retention löscht tatsächlich, und zwar fristbezo
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-12 — HinSchG §11 Abs. 5: drei Jahre nach Verfahrensabschluss", () => {
+describe("S07-12 — HinSchG §11(5): three years after the case is closed", () => {
   it("purges a case that was closed more than three years ago", async () => {
     const r = requireRow(
       await sql<{ id: string }[]>`
@@ -685,9 +680,9 @@ describe("S07-12 — HinSchG §11 Abs. 5: drei Jahre nach Verfahrensabschluss", 
     );
     expect(n).toBe(0);
 
-    // Auch die Kopie im vertraulichen Fachlog ist weg — sonst überlebt
-    // der Fall die gesetzliche Löschung in genau dem Log, das ihn am
-    // detailliertesten beschreibt.
+    // The copy in the confidential domain log is gone too — otherwise the
+    // case would survive the statutory erasure in precisely the log that
+    // describes it in most detail.
     const { m } = requireRow(
       await sql<{ m: number }[]>`
       SELECT count(*)::int AS m FROM whistleblowing_audit_log WHERE case_id = ${c.id}`,
@@ -698,11 +693,11 @@ describe("S07-12 — HinSchG §11 Abs. 5: drei Jahre nach Verfahrensabschluss", 
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-02 — ip_hash (Referenz auf die Anwendungsschicht)", () => {
+describe("S07-02 — ip_hash (reference to the application layer)", () => {
   it("the unsalted SHA-256 of an IP is trivially reversible over a /24", () => {
-    // Dieser Test dokumentiert, WARUM `hashIp()` geändert wurde. Der
-    // Nachweis, dass die neue Implementierung dem standhält, liegt in
-    // packages/shared/tests/wb-crypto.test.ts (sie ist Anwendungscode).
+    // This test documents WHY `hashIp()` was changed. The proof that the
+    // new implementation withstands this is in
+    // packages/shared/tests/wb-crypto.test.ts (it is application code).
     const target = createHash("sha256").update("10.20.30.44").digest("hex");
     let found: string | null = null;
     for (let i = 0; i < 256; i++) {
@@ -717,7 +712,7 @@ describe("S07-02 — ip_hash (Referenz auf die Anwendungsschicht)", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-25 — search_index und copilot_rag_source folgen dem Soft-Delete", () => {
+describe("S07-25 — search_index and copilot_rag_source follow the soft delete", () => {
   it("removes a soft-deleted risk from the search index", async () => {
     const r = requireRow(
       await sql<{ id: string }[]>`
@@ -783,7 +778,7 @@ describe("S07-25 — search_index und copilot_rag_source folgen dem Soft-Delete"
 });
 
 // ─────────────────────────────────────────────────────────────────────
-describe("S07-14 — Vier-Augen-Prinzip beim Massenexport", () => {
+describe("S07-14 — four-eyes principle for bulk export", () => {
   it("refuses an approval granted by the requester themselves", async () => {
     const u1 = requireRow(
       await sql<{ id: string }[]>`
@@ -791,7 +786,7 @@ describe("S07-14 — Vier-Augen-Prinzip beim Massenexport", () => {
       VALUES (${`requester.${SUFFIX}@wp8-test.example`}, 'Requester', ${LEGACY_PW}) RETURNING id`,
       "u1",
     );
-    // Der CHECK-Constraint, nicht die Anwendungslogik, hält das Prinzip.
+    // The CHECK constraint, not the application logic, upholds the principle.
     await expect(
       sql`INSERT INTO export_approval
             (org_id, requested_by, entity_types, reason, status, approved_by, approved_at)

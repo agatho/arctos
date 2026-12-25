@@ -1,32 +1,32 @@
-// client-pagination-contract.test.ts — der Wächter zu OP-050.
+// client-pagination-contract.test.ts — the guard for OP-050.
 //
 // [ARCTOS-FULL-2026-08-31 · OP-050]
 //
-// Warum ein Test über den Quelltext und keine Lint-Regel und keine
-// Laufzeitprüfung:
+// Why a test over the source and not a lint rule and not a
+// runtime check:
 //
-//   * Eine **Lint-Regel** sieht `limit=200` in einer Zeichenkette, aber nicht,
-//     wohin die Zeichenkette zeigt. Sie müsste jede URL mit einer grossen Zahl
-//     verbieten — auch die drei, die heute korrekt sind, weil ihre Route den
-//     Vertrag gar nicht spricht. Eine Regel, die man in drei Dateien
-//     abschalten muss, wird in der vierten auch abgeschaltet.
-//   * Eine **Laufzeitprüfung im Fetch-Helfer** fängt nur, wer den Helfer
-//     benutzt. Der Defekt ist aber gerade, dass 30 Stellen `fetch()` direkt
-//     aufrufen. Der Helfer (`lib/api-client.ts`) ist die Reparatur, nicht der
-//     Wächter.
-//   * Dieser Test kann beides, was zählt: er liest die Aufrufstelle **und**
-//     löst die Zielroute auf. Er verbietet nicht „grosse Zahl", sondern die
-//     eigentliche Paarung — *Client fragt mehr als `MAX_PAGE_SIZE` von einer
-//     Route, die `paginate()` benutzt*. Genau die endet in 422 und genau die
-//     ist der Befund.
+//   * A **lint rule** sees `limit=200` in a string, but not
+//     where the string points. It would have to forbid every URL with a large
+//     number — including the three that are correct today because their route
+//     does not speak the contract at all. A rule that has to be switched off
+//     in three files will be switched off in the fourth as well.
+//   * A **runtime check in the fetch helper** only catches whoever uses the
+//     helper. But the defect is precisely that 30 places call `fetch()`
+//     directly. The helper (`lib/api-client.ts`) is the repair, not the
+//     guard.
+//   * This test can do both things that matter: it reads the call site **and**
+//     resolves the target route. It does not forbid "large number" but the
+//     actual pairing — *client asks for more than `MAX_PAGE_SIZE` from a
+//     route that uses `paginate()`*. Exactly that ends in 422 and exactly that
+//     is the finding.
 //
-// Der zweite, wichtigere Teil: die Übergabeliste `NOCH_OHNE_VERTRAG`. Drei
-// Aufrufstellen fragen heute mehr als 100 von Routen, die `paginate()` NICHT
-// benutzen, sondern selbst auf 500 klemmen. Sie laufen — bis jemand die Route
-// auf den Vertrag umstellt. Dann wird dieser Test rot, und zwar an der
-// Aufrufstelle, nicht erst im Browser eines Mandanten. Ein Eintrag, der nicht
-// mehr zutrifft, lässt den Test ebenfalls fehlschlagen: eine Ausnahmeliste,
-// die nicht schrumpfen muss, ist keine Ausnahmeliste.
+// The second, more important part: the handover list `NOT_YET_ON_CONTRACT`. Three
+// call sites today ask for more than 100 from routes that do NOT use
+// `paginate()` but clamp to 500 themselves. They work — until someone switches
+// the route to the contract. Then this test turns red, and it does so at the
+// call site, not only in a tenant's browser. An entry that no longer
+// applies also makes the test fail: an exception list that does not have to
+// shrink is not an exception list.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -37,52 +37,52 @@ const WEB_SRC = join(__dirname, "../..");
 const API_ROOT = join(WEB_SRC, "app/api/v1");
 
 /**
- * Aufrufstellen, die mehr als `MAX_PAGE_SIZE` anfordern, deren Zielroute
- * `paginate()` aber nicht benutzt (sie klemmt selbst auf 500 und kennt kein
- * `page`). Heute kein 422 — aber auch kein Vertrag.
+ * Call sites that request more than `MAX_PAGE_SIZE` but whose target route
+ * does not use `paginate()` (it clamps to 500 itself and knows no
+ * `page`). No 422 today — but no contract either.
  *
- * Die Umstellung der Routen liegt bei Strang 1a; siehe
- * `docs/UMSETZUNG-WELLE-1B.md`, Abschnitt „Was 1a übernehmen muss".
+ * Switching the routes over lies with strand 1a; see
+ * `docs/UMSETZUNG-WELLE-1B.md`, section "What 1a must take over".
  */
-const NOCH_OHNE_VERTRAG: ReadonlyArray<string> = [
+const NOT_YET_ON_CONTRACT: ReadonlyArray<string> = [
   "app/(dashboard)/eam/applications/page.tsx",
   "app/(dashboard)/eam/data-flows/page.tsx",
   "app/(dashboard)/programmes/[id]/events/page.tsx",
-  // Dateihoheit Strang 1c (apps/web/src/components/**) — dieselbe Lage:
-  // `GET /api/v1/processes/[id]/audit-trail` und
-  // `GET /api/v1/compliance/frameworks/[code]` klemmen selbst.
+  // File authority of strand 1c (apps/web/src/components/**) — the same situation:
+  // `GET /api/v1/processes/[id]/audit-trail` and
+  // `GET /api/v1/compliance/frameworks/[code]` clamp by themselves.
   "components/process/process-audit-trail-tab.tsx",
   "components/documents/ai-draft-policy-dialog.tsx",
 ];
 
 /**
- * Aufrufstellen aus fremder Dateihoheit, die den Vertrag verletzen und in
- * dieser Welle nicht angefasst werden durften. Die Liste MUSS leer werden.
+ * Call sites under another owner's file authority that violate the contract
+ * and were not allowed to be touched in this wave. The list MUST become empty.
  *
- * **Sie ist leer.** Hier standen `process-controls-tab.tsx` (Auswahldialog
- * für Kontrollen) und `process-review-config.tsx` (Prüferauswahl); beide
- * fragten `limit=200` von einer `paginate()`-Route, bekamen 422 und zeigten
- * das Ergebnis als leere Liste — der eine als „diese Organisation hat keine
- * Kontrollen", der andere als „es gibt niemanden, den man als Prüfer
- * eintragen könnte". Beide laufen jetzt über `fetchAllPages` und sagen im
- * Fehlerfall, dass etwas fehlgeschlagen ist, statt eine Aussage über den
- * Datenbestand zu erfinden.
+ * **It is empty.** Listed here were `process-controls-tab.tsx` (selection
+ * dialog for controls) and `process-review-config.tsx` (reviewer selection);
+ * both requested `limit=200` from a `paginate()` route, received 422 and showed
+ * the result as an empty list — one as "this organisation has no
+ * controls", the other as "there is nobody who could be entered as a
+ * reviewer". Both now go through `fetchAllPages` and, on
+ * error, say that something failed instead of inventing a statement about the
+ * data.
  *
- * Ein neuer Eintrag hier braucht denselben Nachweis wie ein Eintrag in
- * `NOCH_OHNE_VERTRAG`: welche Route, warum jetzt nicht, und wer sie nachzieht.
+ * A new entry here needs the same evidence as an entry in
+ * `NOT_YET_ON_CONTRACT`: which route, why not now, and who follows up on it.
  */
-const UEBERGABE_1C: ReadonlyArray<string> = [];
+const HANDOVER_1C: ReadonlyArray<string> = [];
 
-interface Fundstelle {
-  datei: string;
-  zeile: number;
+interface CallSite {
+  file: string;
+  line: number;
   limit: number;
   url: string | null;
 }
 
 /**
  * `path.relative()` returns backslash-separated paths on Windows; every entry
- * in `NOCH_OHNE_VERTRAG` / `UEBERGABE_1C` is written with forward slashes.
+ * in `NOT_YET_ON_CONTRACT` / `HANDOVER_1C` is written with forward slashes.
  * Without this, every finding fails to match its allowlist entry on Windows
  * (`app\(dashboard)\...` !== `app/(dashboard)/...`), producing both a false
  * "entry no longer applies" and a false "unknown call site" at once.
@@ -101,14 +101,17 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 /**
- * Löst `/api/v1/foo/${bar}/baz` auf die zugehörige `route.ts` auf. Dynamische
- * Segmente werden auf das einzige `[…]`-Verzeichnis der Ebene abgebildet.
+ * Resolves `/api/v1/foo/${bar}/baz` to the matching `route.ts`. Dynamic
+ * segments are mapped to the single `[…]` directory of that level.
  */
 function routeFor(url: string): string | null {
-  const pfad = url.split("?")[0];
-  if (!pfad.startsWith("/api/v1/")) return null;
+  const urlPath = url.split("?")[0];
+  if (!urlPath.startsWith("/api/v1/")) return null;
   let dir = API_ROOT;
-  for (const seg of pfad.slice("/api/v1/".length).split("/").filter(Boolean)) {
+  for (const seg of urlPath
+    .slice("/api/v1/".length)
+    .split("/")
+    .filter(Boolean)) {
     const literal = join(dir, seg);
     if (
       !/\$\{/.test(seg) &&
@@ -118,123 +121,123 @@ function routeFor(url: string): string | null {
       dir = literal;
       continue;
     }
-    const dynamisch = readdirSync(dir).find(
+    const dynamicDir = readdirSync(dir).find(
       (e) => /^\[.*\]$/.test(e) && statSync(join(dir, e)).isDirectory(),
     );
-    if (!dynamisch) return null;
-    dir = join(dir, dynamisch);
+    if (!dynamicDir) return null;
+    dir = join(dir, dynamicDir);
   }
   const rf = join(dir, "route.ts");
   return existsSync(rf) ? rf : null;
 }
 
 /**
- * Sammelt alle Stellen, an denen Client-Code eine Seitengrösse über
- * `MAX_PAGE_SIZE` an die eigene API schickt — als `?limit=NNN` in einer URL
- * oder als `limit: "NNN"` in einem `URLSearchParams`-Objekt.
+ * Collects every place where client code sends a page size above
+ * `MAX_PAGE_SIZE` to its own API — as `?limit=NNN` in a URL
+ * or as `limit: "NNN"` in a `URLSearchParams` object.
  */
-function fundstellen(): Fundstelle[] {
-  const dateien = walk(WEB_SRC).filter(
+function callSites(): CallSite[] {
+  const files = walk(WEB_SRC).filter(
     (f) =>
       !f.includes(`${join("app", "api")}`) &&
       !f.includes("__tests__") &&
       !f.endsWith("api-client.ts") &&
       !f.endsWith("pagination-contract.ts"),
   );
-  const treffer: Fundstelle[] = [];
+  const hits: CallSite[] = [];
 
-  for (const datei of dateien) {
-    const zeilen = readFileSync(datei, "utf8").split("\n");
-    zeilen.forEach((zeile, i) => {
-      // Kommentare zählen nicht — sie beschreiben den Defekt oft.
-      if (/^\s*(\/\/|\*|\/\*)/.test(zeile)) return;
-      const werte = [
-        ...zeile.matchAll(/limit=(\d+)/g),
-        ...zeile.matchAll(/limit:\s*"(\d+)"/g),
+  for (const file of files) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, i) => {
+      // Comments do not count — they often describe the defect.
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+      const matches = [
+        ...line.matchAll(/limit=(\d+)/g),
+        ...line.matchAll(/limit:\s*"(\d+)"/g),
       ];
-      for (const m of werte) {
+      for (const m of matches) {
         const n = Number(m[1]);
         if (n <= MAX_PAGE_SIZE) continue;
-        // URL derselben Zeile oder — bei URLSearchParams — der Datei.
-        const inline = zeile.match(/["'`](\/api\/v1\/[^"'`?\s]*)/);
-        const inDatei = zeilen
+        // URL on the same line or — for URLSearchParams — in the file.
+        const inline = line.match(/["'`](\/api\/v1\/[^"'`?\s]*)/);
+        const inFile = lines
           .slice(Math.max(0, i - 15), i + 15)
           .join("\n")
           .match(/["'`](\/api\/v1\/[^"'`?\s]*)/);
-        treffer.push({
-          datei: toPosix(relative(WEB_SRC, datei)),
-          zeile: i + 1,
+        hits.push({
+          file: toPosix(relative(WEB_SRC, file)),
+          line: i + 1,
           limit: n,
-          url: (inline ?? inDatei)?.[1] ?? null,
+          url: (inline ?? inFile)?.[1] ?? null,
         });
       }
     });
   }
-  return treffer;
+  return hits;
 }
 
-function benutztPaginate(url: string | null): boolean {
+function usesPaginate(url: string | null): boolean {
   if (!url) return false;
   const rf = routeFor(url);
   if (!rf) return false;
   return /\bpaginate\s*\(/.test(readFileSync(rf, "utf8"));
 }
 
-describe("OP-050 — kein Client-Aufruf über MAX_PAGE_SIZE gegen eine paginate()-Route", () => {
-  const alle = fundstellen();
+describe("OP-050 — no client call above MAX_PAGE_SIZE against a paginate() route", () => {
+  const all = callSites();
 
-  it("findet keine Aufrufstelle, die in 422 laufen würde", () => {
-    const verletzungen = alle
-      .filter((f) => benutztPaginate(f.url))
-      // Die Übergabe an 1c ist namentlich, datiert und im nächsten Test
-      // gegengeprüft — sie darf nicht wachsen und muss verschwinden.
-      .filter((f) => !UEBERGABE_1C.includes(f.datei))
+  it("finds no call site that would run into 422", () => {
+    const violations = all
+      .filter((f) => usesPaginate(f.url))
+      // The handover to 1c is by name, dated and cross-checked in the next
+      // test — it must not grow and has to disappear.
+      .filter((f) => !HANDOVER_1C.includes(f.file))
       .map(
         (f) =>
-          `${f.datei}:${f.zeile} — limit=${f.limit} gegen ${f.url} ` +
-          `(Route benutzt paginate() ⇒ 422 ⇒ leere Liste)`,
+          `${f.file}:${f.line} — limit=${f.limit} against ${f.url} ` +
+          `(route uses paginate() ⇒ 422 ⇒ empty list)`,
       );
-    expect(verletzungen).toEqual([]);
+    expect(violations).toEqual([]);
   });
 
-  it("hält die Übergabeliste an Strang 1c aktuell", () => {
-    const offen = alle
-      .filter((f) => UEBERGABE_1C.includes(f.datei))
-      .map((f) => f.datei);
-    // Jede gelistete Datei muss noch verletzen; sonst ist der Eintrag tot
-    // und gehört entfernt (samt dieser Zeile im Protokoll).
-    for (const datei of UEBERGABE_1C) {
+  it("keeps the handover list to strand 1c current", () => {
+    const open = all
+      .filter((f) => HANDOVER_1C.includes(f.file))
+      .map((f) => f.file);
+    // Every listed file must still violate; otherwise the entry is dead
+    // and belongs removed (together with this line in the log).
+    for (const file of HANDOVER_1C) {
       expect(
-        offen,
-        `${datei} ist repariert — Eintrag aus UEBERGABE_1C entfernen`,
-      ).toContain(datei);
+        open,
+        `${file} is fixed — remove its entry from HANDOVER_1C`,
+      ).toContain(file);
     }
   });
 
-  it("hält NOCH_OHNE_VERTRAG aktuell: keine dieser Routen benutzt paginate()", () => {
-    for (const datei of NOCH_OHNE_VERTRAG) {
-      const treffer = alle.filter((f) => f.datei === datei);
+  it("keeps NOT_YET_ON_CONTRACT current: none of these routes uses paginate()", () => {
+    for (const file of NOT_YET_ON_CONTRACT) {
+      const hits = all.filter((f) => f.file === file);
       expect(
-        treffer.length,
-        `${datei} fragt nicht mehr über ${MAX_PAGE_SIZE} — Eintrag aus ` +
-          `NOCH_OHNE_VERTRAG entfernen`,
+        hits.length,
+        `${file} no longer asks for more than ${MAX_PAGE_SIZE} — remove its ` +
+          `entry from NOT_YET_ON_CONTRACT`,
       ).toBeGreaterThan(0);
-      for (const f of treffer) {
+      for (const f of hits) {
         expect(
-          benutztPaginate(f.url),
-          `${datei}:${f.zeile} — die Route ${f.url} benutzt jetzt paginate(). ` +
-            `Die Aufrufstelle muss auf ${MAX_PAGE_SIZE} + Blättern umgestellt ` +
-            `werden, sonst antwortet sie ab sofort mit 422.`,
+          usesPaginate(f.url),
+          `${file}:${f.line} — the route ${f.url} now uses paginate(). ` +
+            `The call site must move to ${MAX_PAGE_SIZE} plus paging, ` +
+            `otherwise it gets 422 from now on.`,
         ).toBe(false);
       }
     }
   });
 
-  it("kennt keine Aufrufstelle ausserhalb der beiden Listen", () => {
-    const bekannt = new Set([...NOCH_OHNE_VERTRAG, ...UEBERGABE_1C]);
-    const unbekannt = alle
-      .filter((f) => !bekannt.has(f.datei))
-      .map((f) => `${f.datei}:${f.zeile} (limit=${f.limit} → ${f.url})`);
-    expect(unbekannt).toEqual([]);
+  it("knows no call site outside the two lists", () => {
+    const known = new Set([...NOT_YET_ON_CONTRACT, ...HANDOVER_1C]);
+    const unknown = all
+      .filter((f) => !known.has(f.file))
+      .map((f) => `${f.file}:${f.line} (limit=${f.limit} → ${f.url})`);
+    expect(unknown).toEqual([]);
   });
 });

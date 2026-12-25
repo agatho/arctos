@@ -25,18 +25,18 @@ function hostForUrl(hostname: string): string {
     : hostname;
 }
 
-/** Eine aufgeloeste Adresse, so wie `dns.lookup(..., { all: true })` sie liefert. */
+/** A resolved address, as `dns.lookup(..., { all: true })` returns it. */
 export interface ResolvedAddress {
   address: string;
   family: number;
 }
 
 /**
- * Ergebnis von `checkResolvedHostIsPublic`. Der `ok`-Zweig traegt zusaetzlich
- * die Adressen, die geprueft wurden — genau sie muessen an den nachfolgenden
- * `fetch` gepinnt werden, sonst bleibt zwischen Pruefung und Verbindung das
- * Rebinding-Fenster offen. `WebhookUrlCheckResult` bleibt zuweisbar, damit
- * Bestandsaufrufer unveraendert uebersetzen.
+ * Result of `checkResolvedHostIsPublic`. The `ok` branch additionally carries
+ * the addresses that were checked — exactly these must be pinned to the
+ * subsequent `fetch`, otherwise the rebinding window between check and
+ * connection stays open. `WebhookUrlCheckResult` stays assignable so that
+ * existing callers compile unchanged.
  */
 export type ResolvedHostCheckResult =
   | (Extract<WebhookUrlCheckResult, { ok: true }> & {
@@ -45,33 +45,33 @@ export type ResolvedHostCheckResult =
   | Extract<WebhookUrlCheckResult, { ok: false }>;
 
 // ─────────────────────────────────────────────────────────────────────
-// [OP-112 · Welle 6a] Der Dispatcher, der das TOCTOU-Fenster schliesst.
+// [OP-112 · Wave 6a] The dispatcher that closes the TOCTOU window.
 //
-// `checkResolvedHostIsPublic` loest auf und prueft. Danach loest `fetch`
-// ERNEUT auf — und ein Angreifer-Resolver, der beim zweiten Mal eine andere
-// Adresse liefert, umgeht die gesamte Pruefung. Das ist kein theoretisches
-// Restrisiko; es ist am 2026-09-07 in dieser Umgebung gemessen worden
-// (zwei HTTP-Server auf 127.0.0.1 und 127.0.0.2 am selben Port, ein
-// Resolver, der beim zweiten Aufruf umschwenkt):
+// `checkResolvedHostIsPublic` resolves and checks. Afterwards `fetch`
+// resolves AGAIN — and an attacker resolver that returns a different address
+// the second time bypasses the whole check. This is not a theoretical
+// residual risk; it was measured in this environment on 2026-09-07 (two
+// HTTP servers on 127.0.0.1 and 127.0.0.2 on the same port, a resolver that
+// switches over on the second call):
 //
-//   Vorabpruefung loest auf auf: [{"address":"127.0.0.1","family":4}]
-//   UNGEPINNT   -> server=B-rebind-ziel            ← Pruefung umgangen
-//   GEPINNT     -> server=A-oeffentlich-validiert  ← Pruefung haelt
-//   lookup-Aufrufe des Agents:
+//   pre-check resolves to: [{"address":"127.0.0.1","family":4}]
+//   UNPINNED    -> server=B-rebind-target          ← check bypassed
+//   PINNED      -> server=A-public-validated       ← check holds
+//   lookup calls of the agent:
 //     [{"hostname":"rebind.invalid","opts":{"hints":32,"all":true}}]
 //
-// Zwei Eigenschaften des Weges, die ihn erst brauchbar machen:
+// Two properties of the approach that make it usable in the first place:
 //
-//   * `Host`-Header und TLS-SNI bleiben der HOSTNAME. Der Pin wirkt nur auf
-//     die Transportadresse; das Zertifikat wird weiterhin gegen den Namen
-//     geprueft. Ein `fetch` auf die IP-Adresse haette beides zerstoert.
-//   * undici ruft `lookup` mit `{ all: true }`. Die Rueckgabe MUSS dann ein
-//     Array sein — die Einzeladressform endet in „Invalid IP address:
-//     undefined". Beide Formen werden hier bedient.
+//   * The `Host` header and TLS SNI remain the HOSTNAME. The pin only acts
+//     on the transport address; the certificate is still checked against
+//     the name. A `fetch` to the IP address would have destroyed both.
+//   * undici calls `lookup` with `{ all: true }`. The return value MUST then
+//     be an array — the single-address form ends in "Invalid IP address:
+//     undefined". Both forms are served here.
 //
-// `undici` ist seit dieser Welle eine echte `dependency` von `@grc/shared`
-// (vorher lag es nur als devDependency von `jsdom` im Baum, weshalb Welle 5c
-// den Dispatcher gemessen, aber nicht eingesetzt hat):
+// Since this wave `undici` is a real `dependency` of `@grc/shared`
+// (previously it was only in the tree as a devDependency of `jsdom`, which is
+// why Wave 5c measured the dispatcher but did not deploy it):
 //
 //   $ npm ls undici --all --omit=dev
 //   `-- @grc/shared@0.1.0 -> ./packages/shared
@@ -79,36 +79,36 @@ export type ResolvedHostCheckResult =
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * `RequestInit` ohne das Dispatcher-Feld.
+ * `RequestInit` without the dispatcher field.
  *
- * Diese Datei wird unter ZWEI verschiedenen `lib`-Einstellungen uebersetzt:
- * in `apps/web` gilt die DOM-Deklaration von `RequestInit` (sie kennt
- * `dispatcher` nicht, `Pick<RequestInit, "dispatcher">` ist dort ein
- * Uebersetzungsfehler), im Worker und in `packages/*` die von `@types/node`
- * (sie kennt es). `Omit` ist in beiden Faellen gueltig — deshalb steht hier
- * `Omit` und nicht `Pick`.
+ * This file is compiled under TWO different `lib` settings: in `apps/web`
+ * the DOM declaration of `RequestInit` applies (it does not know
+ * `dispatcher`; `Pick<RequestInit, "dispatcher">` is a compile error there),
+ * in the worker and in `packages/*` the one from `@types/node` (it does know
+ * it). `Omit` is valid in both cases — which is why this says `Omit` and not
+ * `Pick`.
  */
 type PinnableInit = Omit<RequestInit, "dispatcher">;
 
 /**
- * Baut einen undici-`Agent`, der beim Verbindungsaufbau NICHT mehr aufloest,
- * sondern genau die uebergebenen Adressen verwendet.
+ * Builds an undici `Agent` that NO longer resolves when connecting, but uses
+ * exactly the addresses passed in.
  *
- * Der Agent bedient genau eine Anfrage und gehoert danach geschlossen —
- * `withPinnedDispatcher` nimmt einem das ab. Aufrufer, die ihre eigene
- * `fetch`-Schleife fahren (Webhook-Zustellung, Schnittstellen-Health-Check),
- * benutzen diese Funktion direkt.
+ * The agent serves exactly one request and should be closed afterwards —
+ * `withPinnedDispatcher` takes care of that for you. Callers that drive their
+ * own `fetch` loop (webhook delivery, interface health check) use this
+ * function directly.
  */
 export function createPinnedDispatcher(
   addresses: readonly ResolvedAddress[],
 ): Agent {
   const [first, ...rest] = addresses;
   if (first === undefined) {
-    throw new Error("createPinnedDispatcher: keine Adresse zum Festnageln.");
+    throw new Error("createPinnedDispatcher: no address to pin.");
   }
-  // undici gibt das Array unveraendert an Node weiter; Node erwartet ein
-  // beschreibbares `LookupAddress[]`. Also eine eigene Kopie je Aufruf,
-  // statt die Eingabe des Aufrufers preiszugeben.
+  // undici passes the array to Node unchanged; Node expects a writable
+  // `LookupAddress[]`. So a separate copy per call, instead of exposing the
+  // caller's input.
   const pinned: readonly ResolvedAddress[] = [first, ...rest];
   const lookupPinned: LookupFunction = (_hostname, options, callback) => {
     if (options.all === true) {
@@ -122,8 +122,8 @@ export function createPinnedDispatcher(
   };
 
   return new Agent({
-    // Eine Anfrage je Agent; kurze Keep-alive-Zeit, damit ein nicht
-    // ausgelesener Antwortkoerper keine Verbindung minutenlang haelt.
+    // One request per agent; short keep-alive time, so that an unread
+    // response body does not hold a connection for minutes.
     connections: 1,
     keepAliveTimeout: 1_000,
     keepAliveMaxTimeout: 1_000,
@@ -132,29 +132,29 @@ export function createPinnedDispatcher(
 }
 
 /**
- * `fetch`, aber auf genau die uebergebenen Adressen festgenagelt: zwischen
- * der Pruefung, die diese Adressen geliefert hat, und dem Verbindungsaufbau
- * findet keine zweite Namensaufloesung statt. `Host`-Header und TLS-SNI
- * bleiben der Hostname aus `url`.
+ * `fetch`, but pinned to exactly the addresses passed in: between the check
+ * that produced these addresses and the connection being established, no
+ * second name resolution takes place. The `Host` header and TLS SNI remain
+ * the hostname from `url`.
  *
- * Das ist der Weg fuer jeden Aufrufer, der `checkResolvedHostIsPublic` selbst
- * ruft und danach selbst fetcht (Webhook-Zustellung, Schnittstellen-
- * Health-Check, Automatisierungs-Webhooks). `safeFetch` benutzt ihn intern.
+ * This is the path for every caller that calls `checkResolvedHostIsPublic`
+ * itself and then fetches itself (webhook delivery, interface health check,
+ * automation webhooks). `safeFetch` uses it internally.
  *
- * Der Dispatcher wird nach dem Aufruf geschlossen. `close()` wartet auf die
- * laufende Anfrage — also auch auf den Antwortkoerper — und wird deshalb
- * bewusst nicht awaited; der Aufrufer bekommt die Antwort sofort.
+ * The dispatcher is closed after the call. `close()` waits for the running
+ * request — and therefore also for the response body — and is thus
+ * deliberately not awaited; the caller gets the response immediately.
  *
- * ── Der eine Typ-Sonderfall dieser Datei, und er ist KEIN Laufzeitproblem ──
+ * ── The one type special case in this file, and it is NOT a runtime problem ──
  *
- * `@types/node` beschreibt `RequestInit.dispatcher` ueber sein mitgeliefertes
- * `undici-types@6.21.0`; unser `Agent` stammt aus `undici@7.29.0`. Die beiden
- * Deklarationen sind strukturell unvereinbar (abweichende `FormData`- und
- * Iterator-Signaturen), obwohl das globale `fetch` von Node den fremden
- * Dispatcher zur Laufzeit annimmt — gemessen am 2026-09-07, Node 22.22.2.
- * Die Verengung sitzt deshalb an dieser EINEN Stelle und nur auf dem
- * `dispatcher`-Feld; Methode, Header, `redirect` und `signal` bleiben ueberall
- * voll typgeprueft.
+ * `@types/node` describes `RequestInit.dispatcher` via its bundled
+ * `undici-types@6.21.0`; our `Agent` comes from `undici@7.29.0`. The two
+ * declarations are structurally incompatible (differing `FormData` and
+ * iterator signatures), although Node's global `fetch` accepts the foreign
+ * dispatcher at runtime — measured on 2026-09-07, Node 22.22.2. The narrowing
+ * therefore sits at this ONE place and only on the `dispatcher` field;
+ * method, headers, `redirect` and `signal` stay fully type-checked
+ * everywhere.
  */
 export async function fetchPinned(
   url: string,
@@ -170,22 +170,22 @@ export async function fetchPinned(
     return await fetch(url, withDispatcher as RequestInit);
   } finally {
     void dispatcher.close().catch(() => {
-      /* Abraeumen darf den Aufrufer nicht zu Fall bringen. */
+      /* Cleanup must not bring down the caller. */
     });
   }
 }
 
 /**
- * Der Weg fuer Aufrufer, die `checkResolvedHostIsPublic` selbst rufen und
- * danach selbst fetchen: sie reichen das Pruefergebnis durch, und diese
- * Funktion nagelt den Verbindungsaufbau auf die geprueften Adressen fest.
+ * The path for callers that call `checkResolvedHostIsPublic` themselves and
+ * then fetch themselves: they pass the check result through, and this
+ * function pins the connection to the checked addresses.
  *
- * Eine LEERE Adressliste ist kein Randfall, sondern genau EIN Zustand, und
- * er entsteht nur an einer Stelle in dieser Datei: `WEBHOOK_ALLOW_PRIVATE_HOSTS=1`
- * hat die Pruefung ausgeschaltet und deshalb gar nicht aufgeloest. Dann gibt
- * es nichts festzunageln — und auch nichts zu schuetzen. Ein Pin auf eine
- * leere Liste waere ein Fehler und wird von `createPinnedDispatcher`
- * entsprechend laut abgelehnt.
+ * An EMPTY address list is not an edge case but exactly ONE state, and it
+ * arises at only one place in this file: `WEBHOOK_ALLOW_PRIVATE_HOSTS=1` has
+ * switched the check off and therefore did not resolve at all. Then there is
+ * nothing to pin — and nothing to protect either. A pin to an empty list
+ * would be an error and is rejected loudly accordingly by
+ * `createPinnedDispatcher`.
  */
 export async function fetchResolvedHost(
   url: string,
@@ -204,18 +204,17 @@ export async function fetchResolvedHost(
  * land on a private IP all get caught) and verifies the resolved IP is
  * not in a private/reserved range.
  *
- * [OP-112 · Welle 6a] Das TOCTOU-Fenster zwischen diesem Lookup und der
- * Aufloesung durch `fetch` ist NICHT mehr Restrisiko: der `ok`-Zweig gibt die
- * geprueften Adressen zurueck, und wer danach fetcht, nagelt sie ueber
- * `createPinnedDispatcher`/`withPinnedDispatcher` fest. `safeFetch` tut das
- * von selbst. Ein Aufrufer, der `addresses` ignoriert, hat das Fenster
- * weiterhin offen — deshalb steht das Feld im Ergebnis und nicht in einer
- * Fussnote.
+ * [OP-112 · Wave 6a] The TOCTOU window between this lookup and the
+ * resolution by `fetch` is NO longer a residual risk: the `ok` branch returns
+ * the checked addresses, and whoever fetches afterwards pins them via
+ * `createPinnedDispatcher`/`withPinnedDispatcher`. `safeFetch` does that by
+ * itself. A caller that ignores `addresses` still has the window open —
+ * which is why the field is in the result and not in a footnote.
  *
  * Caveats:
  * - Skips when WEBHOOK_ALLOW_PRIVATE_HOSTS=1, matching the sync check's
- *   escape hatch. In diesem Fall ist `addresses` leer: es gibt keine
- *   geprueften Adressen, also wird auch nichts gepinnt.
+ *   escape hatch. In that case `addresses` is empty: there are no checked
+ *   addresses, so nothing is pinned either.
  */
 export async function checkResolvedHostIsPublic(
   hostname: string,
@@ -285,18 +284,18 @@ export async function checkResolvedHostIsPublic(
 // `redirect: "manual"` and re-running the full guard (literal check +
 // DNS resolution) on EVERY hop, including the first.
 //
-// [OP-112 · Welle 6a] Die dritte Luecke — DNS-REBINDING — ist seit dieser
-// Welle ebenfalls zu: jeder Hop faehrt ueber einen `Agent`, dessen
-// `connect.lookup` genau die Adressen liefert, die `checkResolvedHostIsPublic`
-// eine Zeile vorher geprueft hat. Zwischen Pruefung und Verbindungsaufbau
-// findet keine zweite Namensaufloesung mehr statt. Messung und Begruendung
-// stehen am Kopf von `createPinnedDispatcher`.
+// [OP-112 · Wave 6a] The third hole — DNS REBINDING — is closed as of this
+// wave too: every hop goes through an `Agent` whose `connect.lookup` returns
+// exactly the addresses that `checkResolvedHostIsPublic` checked one line
+// earlier. No second name resolution takes place any more between check and
+// connection. Measurement and rationale are at the head of
+// `createPinnedDispatcher`.
 //
-// Welle 5c hatte den Weg gemessen und bewusst NICHT eingesetzt, weil `undici`
-// damals nur als devDependency von `jsdom` im Baum lag und ein Import in
-// Produktion (`npm ci --omit=dev`) jeden ausgehenden Aufruf mit
-// ERR_MODULE_NOT_FOUND gebrochen haette. Das ist behoben: `undici` steht in
-// den `dependencies` von `packages/shared/package.json`.
+// Wave 5c had measured the approach and deliberately NOT deployed it, because
+// `undici` was then only in the tree as a devDependency of `jsdom`, and an
+// import in production (`npm ci --omit=dev`) would have broken every outbound
+// call with ERR_MODULE_NOT_FOUND. That is fixed: `undici` is in the
+// `dependencies` of `packages/shared/package.json`.
 
 export interface SafeFetchOptions extends OutboundUrlCheckOptions {
   /** Maximum redirect hops to follow. 0 disables redirect following. */
@@ -307,6 +306,11 @@ export interface SafeFetchOptions extends OutboundUrlCheckOptions {
   headers?: Record<string, string>;
   /** HTTP method. Default GET. */
   method?: string;
+  /**
+   * [OP-470] Request body (messaging webhooks post JSON). Sent on every hop
+   * unchanged, so callers that post should pass `maxRedirects: 0`.
+   */
+  body?: string;
 }
 
 export class SsrfBlockedError extends Error {
@@ -329,8 +333,8 @@ export async function assertUrlIsSafe(
   if (!literal.ok) return literal;
   const resolved = await checkResolvedHostIsPublic(literal.url.hostname);
   if (!resolved.ok) return resolved;
-  // Die URL kommt aus der Literalpruefung (Pfad, Port, Schema bleiben
-  // erhalten), die Adressen aus der Namensaufloesung.
+  // The URL comes from the literal check (path, port, scheme are preserved),
+  // the addresses from the name resolution.
   return { ok: true, url: literal.url, addresses: resolved.addresses };
 }
 
@@ -354,14 +358,15 @@ export async function safeFetch(
     });
     if (!check.ok) throw new SsrfBlockedError(check.reason);
 
-    // [OP-112] Der Hop faehrt ueber genau die Adressen, die `check` eine
-    // Zeile vorher geprueft hat. Ohne Adressen (Fluchtluke
-    // WEBHOOK_ALLOW_PRIVATE_HOSTS=1) gibt es nichts festzunageln — dann
-    // ist die Pruefung ohnehin abgeschaltet.
+    // [OP-112] The hop goes through exactly the addresses that `check`
+    // checked one line earlier. Without addresses (escape hatch
+    // WEBHOOK_ALLOW_PRIVATE_HOSTS=1) there is nothing to pin — the check is
+    // switched off in that case anyway.
     const target = check.url.toString();
     const init: PinnableInit = {
       method: options.method ?? "GET",
       headers: options.headers,
+      body: options.body,
       // We follow redirects ourselves so every hop is validated.
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),

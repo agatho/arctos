@@ -22,12 +22,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     conditions.push(eq(extensionMarketplace.pricingModel, pricingModel));
   if (featured === "true")
     conditions.push(eq(extensionMarketplace.isFeatured, true));
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-176] `search` wurde gelesen und
-  // nie in eine Bedingung uebersetzt: die Marktplatzsuche filterte nichts.
-  // Gesucht wird ueber die beiden Spalten, die die Kachel anzeigt (`title`,
-  // `short_description`) — beide liegen auf `extension_marketplace`, damit
-  // die Zaehlabfrage weiter ohne den Verbund auf `plugin` auskommt und
-  // Liste und `total` dieselbe Bedingung sehen.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-176] `search` was read and
+  // never turned into a condition: the marketplace search filtered nothing.
+  // The search covers the two columns the tile shows (`title`,
+  // `short_description`) — both live on `extension_marketplace`, so that
+  // the count query still manages without the join on `plugin` and the
+  // list and `total` see the same condition.
   const term = search?.trim();
   if (term) {
     const pattern = `%${term}%`;
@@ -69,5 +69,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(extensionMarketplace)
     .where(whereClause);
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  // [OP-520] paginatedResponse() already is a Response; wrapping it in
+  // Response.json() serialised it to "{}" and every list came back empty.
+  return paginatedResponse(rows, Number(count), page, limit);
 });

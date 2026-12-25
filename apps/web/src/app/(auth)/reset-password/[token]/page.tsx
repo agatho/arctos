@@ -4,11 +4,14 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MIN_PASSWORD_LENGTH } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 // This page never calls the API on load. The token is single-use and mail
 // clients prefetch links; only the explicit form submit consumes it.
 export default function ResetPasswordPage() {
   const t = useTranslations("identity.resetPassword");
+  const apiErrorMessage = useApiErrorMessage();
   const params = useParams<{ token: string }>();
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -41,7 +44,9 @@ export default function ResetPasswordPage() {
       const payload = (await res.json().catch(() => ({}))) as {
         error?: string;
       };
-      setError(payload.error ?? t("failed"));
+      setError(
+        apiErrorMessage(apiErrorFromBody(res.status, payload), t("failed")),
+      );
     } catch {
       setError(t("failed"));
     } finally {

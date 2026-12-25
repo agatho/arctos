@@ -30,5 +30,29 @@
   "timeline": "Timeline",
   "analytics": "Analytics",
   "radar": "Radar View",
-  "promote": "Promote to Active Risk"
+  "promote": "Promote to Active Risk",
+  "emergingStatus": {
+    "monitoring": "Monitoring",
+    "escalating": "Escalating",
+    "materializing": "Materialising",
+    "promoted": "Promoted",
+    "archived": "Archived"
+  },
+  "timeHorizons": {
+    "1y": "1 year",
+    "3y": "3 years",
+    "5y": "5 years",
+    "10y": "10 years"
+  },
+  "emergingForm": {
+    "description": "Put an emerging risk on the radar. It starts with the status “Monitoring”.",
+    "title": "Title",
+    "descriptionLabel": "Description",
+    "monitoringTriggers": "Monitoring triggers",
+    "nextReviewDate": "Next review",
+    "cancel": "Cancel",
+    "submit": "Create risk",
+    "created": "The emerging risk was created.",
+    "failed": "The emerging risk could not be created."
+  }
 }

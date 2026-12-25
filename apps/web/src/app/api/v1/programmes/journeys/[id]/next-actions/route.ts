@@ -1,5 +1,5 @@
 // GET /api/v1/programmes/journeys/[id]/next-actions
-// Liefert die priorisierten nächsten Aktionen für die Journey.
+// Returns the prioritised next actions for the journey.
 
 import {
   db,
@@ -64,6 +64,7 @@ export const GET = withErrorHandler(async function GET(
         id: programmeJourneyStep.id,
         code: programmeJourneyStep.code,
         name: programmeJourneyStep.name,
+        nameDe: programmeJourneyStep.nameDe,
         phaseId: programmeJourneyStep.phaseId,
         sequence: programmeJourneyStep.sequence,
         status: programmeJourneyStep.status,
@@ -79,7 +80,7 @@ export const GET = withErrorHandler(async function GET(
         ),
       );
 
-    // Prerequisite-Codes aus Template laden über typsicheren Drizzle-Join.
+    // Load prerequisite codes from the template via a type-safe Drizzle join.
     const prereqByCode = new Map<string, string[]>();
     if (stepRows.length > 0) {
       const tplPrereqs = await db
@@ -125,16 +126,24 @@ export const GET = withErrorHandler(async function GET(
       limit,
     });
 
-    return Response.json({ data: actions });
+    // [OP-533] German template text next to the English name; the widget
+    // picks by locale.
+    const nameDeById = new Map(stepRows.map((s) => [s.id, s.nameDe]));
+    return Response.json({
+      data: actions.map((a) => ({
+        ...a,
+        nameDe: nameDeById.get(a.stepId) ?? null,
+      })),
+    });
   } catch (err) {
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-174] `reason: message` gab den
-    // rohen Treibertext an den Aufrufer zurueck — genau der Befund, den
-    // E2E-TRIAGE-2026-09-02 in der Schwesterroute `journeys/route.ts`
-    // (POST) behoben hat: ein fehlschlagendes Statement liefert dort den
-    // vollstaendigen SQL-Text samt gebundener Werte (`org_id`, `owner_id`,
-    // `created_by`), also Schema- und Bezeichnerpreisgabe an jeden, der
-    // einen 500er provozieren kann. Die Behebung hat diese Datei nicht
-    // erfasst. Der Grund gehoert in den Serverlog, nicht in die Antwort.
+    // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-174] `reason: message` returned
+    // the raw driver text to the caller — exactly the finding that
+    // E2E-TRIAGE-2026-09-02 fixed in the sibling route `journeys/route.ts`
+    // (POST): a failing statement there yields the full SQL text including
+    // bound values (`org_id`, `owner_id`, `created_by`), i.e. schema and
+    // identifier disclosure to anyone who can provoke a 500. The fix did
+    // not cover this file. The reason belongs in the server log, not in the
+    // response.
     log.error("[programmes/next-actions/GET] failed", { err });
     return Response.json(
       {

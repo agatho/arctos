@@ -186,3 +186,165 @@ describe("seed-all.ts wiring (Wave-21-W22-B2/B6)", () => {
     ).toBeGreaterThan(loop);
   });
 });
+
+// [OP-358] The container entrypoint applied the demo seeds in name order
+// (`seed_demo_*.sql`), which runs seed_demo_01..18 before seed_demo_data.sql.
+// On a fresh database eight files failed on first boot and four never
+// recovered. It now reads demo-seed-order.txt, generated from seed-demo.ts.
+describe("demo seed order manifest (OP-358)", () => {
+  const sqlDir = join(__dirname, "..", "..", "sql");
+  const entrypoint = readFileSync(
+    join(__dirname, "..", "..", "..", "..", "scripts", "docker-entrypoint.sh"),
+    "utf8",
+  );
+
+  it("demo-seed-order.txt matches seed-demo.ts", async () => {
+    const { demoSeedFiles } = await import("../../src/seed-demo");
+    const listed = readFileSync(join(sqlDir, "demo-seed-order.txt"), "utf8")
+      .split(/\r?\n/)
+      .filter((line) => line !== "" && !line.startsWith("#"));
+    expect(
+      listed,
+      "Stale manifest: run `npx tsx packages/db/src/seed-demo.ts --write-order`.",
+    ).toEqual(demoSeedFiles(sqlDir));
+  });
+
+  it("seed_demo_data.sql comes before every numbered demo seed that needs it", async () => {
+    const { demoSeedFiles } = await import("../../src/seed-demo");
+    const order = demoSeedFiles(sqlDir);
+    const data = order.indexOf("seed_demo_data.sql");
+    expect(data).toBeGreaterThan(-1);
+    for (const f of [
+      "seed_demo_01_assets_isms.sql",
+      "seed_demo_03_audit.sql",
+      "seed_demo_07_tasks_findings.sql",
+      "seed_demo_10_control_tests.sql",
+    ]) {
+      expect(order.indexOf(f), f).toBeGreaterThan(data);
+    }
+  });
+
+  it("the entrypoint reads the manifest instead of globbing seed_demo_*.sql", () => {
+    expect(entrypoint).toContain("demo-seed-order.txt");
+    expect(entrypoint).not.toMatch(/for f in \S*seed_demo_\*\.sql/);
+  });
+});
+
+// [OP-525] The five platform reference catalogs (incident categories, crisis
+// scenario templates, DD questionnaire, LkSG risk categories, DPIA criteria)
+// live in seed_fachliche_stammdaten.sql, which only the demo runners applied.
+// No database set up or updated through the deploy path had them, so the
+// DPIA wizard offered no screening criteria. deploy/seed-catalogs.sh runs for
+// every database and must apply the file; it also creates the hosting data
+// region, without which the data sovereignty page offers nothing.
+describe("deploy/seed-catalogs.sh reference data (OP-525)", () => {
+  const script = readFileSync(
+    join(__dirname, "..", "..", "..", "..", "deploy", "seed-catalogs.sh"),
+    "utf-8",
+  );
+  const sql = readFileSync(
+    join(__dirname, "..", "..", "sql", "seed_fachliche_stammdaten.sql"),
+    "utf-8",
+  );
+
+  it("applies seed_fachliche_stammdaten.sql after the catalog loop", () => {
+    const loop = script.indexOf('for f in "$SQL_DIR"/seed_catalog_');
+    const reference = script.indexOf("$SQL_DIR/seed_fachliche_stammdaten.sql");
+    expect(loop).toBeGreaterThan(0);
+    expect(reference).toBeGreaterThan(loop);
+    expect(script).toMatch(/run_sql "\$REFERENCE"/);
+  });
+
+  it("keeps the file re-runnable and corrective: every insert is an upsert of the text columns", () => {
+    const entryInserts = sql.match(/INSERT INTO catalog_entry\b/g) ?? [];
+    const entryUpserts =
+      sql.match(/ON CONFLICT \(catalog_id, code\) DO UPDATE/g) ?? [];
+    const catalogInserts = sql.match(/INSERT INTO catalog \(/g) ?? [];
+    const catalogUpserts = sql.match(/ON CONFLICT \(id\) DO UPDATE/g) ?? [];
+    expect(entryInserts.length).toBe(5);
+    expect(entryUpserts.length).toBe(entryInserts.length);
+    expect(catalogInserts.length).toBe(5);
+    expect(catalogUpserts.length).toBe(catalogInserts.length);
+    expect(sql).not.toMatch(/DO NOTHING/);
+  });
+
+  it("creates the hosting data region only when its code is missing", () => {
+    expect(script).toContain("INSERT INTO data_region");
+    expect(script).toMatch(
+      /WHERE NOT EXISTS \(SELECT 1 FROM data_region WHERE code = /,
+    );
+    expect(script).toMatch(
+      /NOT EXISTS \(SELECT 1 FROM data_region WHERE is_default\)/,
+    );
+    expect(script).not.toMatch(/UPDATE data_region/);
+    for (const name of [
+      "ARCTOS_DATA_REGION_CODE",
+      "ARCTOS_DATA_REGION_NAME",
+      "ARCTOS_DATA_REGION_LOCATION",
+      "ARCTOS_DATA_REGION_PROVIDER",
+    ]) {
+      expect(script, name).toContain(name);
+    }
+  });
+});
+
+// [OP-536] The global emission factor library (emission_factor, org_id NULL)
+// was loaded only by the two seed runners. deploy/create-tenant.sh and
+// deploy/update-all.sh run neither, so a tenant set up or updated through
+// the deploy path had no factors and activity data got no CO2e. The file is
+// now idempotent and applied by deploy/seed-catalogs.sh, which both deploy
+// scripts call for every database, and by the container entrypoint.
+describe("emission factor library on every deploy path (OP-536)", () => {
+  const repo = join(__dirname, "..", "..", "..", "..");
+  const read = (...p: string[]) => readFileSync(join(repo, ...p), "utf-8");
+  // Statements only: the header comment explains the old ON CONFLICT.
+  const seed = read("packages", "db", "sql", "seed_emission_factors_eu.sql")
+    .split(/\r?\n/)
+    .filter((l) => !l.trimStart().startsWith("--"))
+    .join("\n");
+  const catalogs = read("deploy", "seed-catalogs.sh");
+
+  it("seed_emission_factors_eu.sql skips factors that already exist", () => {
+    const inserts = seed.match(/INSERT INTO emission_factor\b/g) ?? [];
+    const guards =
+      seed.match(/WHERE NOT EXISTS \(\s*SELECT 1 FROM emission_factor ef/g) ??
+      [];
+    expect(inserts.length).toBeGreaterThan(0);
+    expect(guards.length).toBe(inserts.length);
+    // A fresh uuid per run made ON CONFLICT DO NOTHING a no-op.
+    expect(seed).not.toMatch(/ON CONFLICT DO NOTHING/);
+    expect(seed).not.toMatch(/VALUES[\s\S]*?\(gen_random_uuid\(\)/);
+    expect(seed).toMatch(/ef\.org_id IS NULL/);
+  });
+
+  it("deploy/seed-catalogs.sh applies it and counts a failure", () => {
+    expect(catalogs).toContain("$SQL_DIR/seed_emission_factors_eu.sql");
+    expect(catalogs).toMatch(/run_sql "\$EMISSION_FACTORS"/);
+  });
+
+  it("create-tenant.sh and update-all.sh both run seed-catalogs.sh", () => {
+    expect(read("deploy", "create-tenant.sh")).toMatch(
+      /bash \/opt\/arctos\/deploy\/seed-catalogs\.sh "\$DB_NAME"/,
+    );
+    const update = read("deploy", "update-all.sh");
+    expect(update).toContain("SEEDER=/opt/arctos/deploy/seed-catalogs.sh");
+    expect(update).toMatch(/bash "\$SEEDER" "grc_\$\{TENANT\}"/);
+  });
+
+  it("the container entrypoint applies it with the reference seeds", () => {
+    const entrypoint = read("scripts", "docker-entrypoint.sh");
+    const loop = entrypoint
+      .split("\n")
+      .find((l) => l.includes("for f in /app/packages/db/sql/seed_catalog_"));
+    expect(loop).toBeDefined();
+    expect(loop).toContain("seed_emission_factors_eu.sql");
+  });
+
+  it("both seed runners still load it", () => {
+    for (const runner of ["seed-all.ts", "seed-demo.ts"]) {
+      expect(read("packages", "db", "src", runner), runner).toContain(
+        '"seed_emission_factors_eu.sql"',
+      );
+    }
+  });
+});

@@ -12,7 +12,7 @@
  *
  * **How to tell that its time is up.** All four together:
  *   1. `packages/bpmn/package.json` (or the workspace root) no longer lists
- *      `bpmn-js` — plan §5.4, stage S5, "Wasserzeichen fällt";
+ *      `bpmn-js` — plan §5.4, stage S5, "watermark drops";
  *   2. the shadow comparison has run green over the whole corpus for a full
  *      release cycle and the divergence registry in `../shadow.ts` contains no
  *      entry with verdict `ours-wrong` (plan §5.6, criterion 2);
@@ -389,13 +389,13 @@ export class BpmnJsDriver implements ModelingDriver {
           }
           const allowed = modeler
             .get("rules")
-            // `target` des Kontexts ist das **Ziel** der Bewegung, nicht das
-            // bewegte Element. Hier stand `target` (das bewegte Element) —
-            // die Regel bekam damit die Frage „darf X in X?" gestellt und
-            // antwortete für einen Subprozess mit „ja". Ein `reparent` in
-            // eine `bpmn:Collaboration` lief deshalb an den Regeln vorbei und
-            // erzeugte einen `CONTAINER_MISMATCH`, den keine Engine
-            // verschuldet hatte. Gefunden im 500er-Lauf mit Startwert 424242.
+            // The context's `target` is the **destination** of the move, not
+            // the moved element. Here it said `target` (the moved element) —
+            // the rule was thus asked "may X go into X?" and answered "yes"
+            // for a subprocess. A `reparent` into a `bpmn:Collaboration`
+            // therefore bypassed the rules and produced a
+            // `CONTAINER_MISMATCH` that no engine was to blame for. Found in
+            // the 500 run with seed 424242.
             .allowed("elements.move", { shapes: [target], target: parent });
           if (allowed === false) return { outcome: "rejected", resolved };
           const position = this.inside(parent, op.x, op.y);

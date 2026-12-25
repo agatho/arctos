@@ -9,7 +9,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/eam/technologies/hold-with-usage — HOLD technologies with active applications
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;

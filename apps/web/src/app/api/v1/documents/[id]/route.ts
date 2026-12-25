@@ -1,6 +1,7 @@
 import { db, document, workItem, user, retentionPolicy } from "@grc/db";
 import { updateDocumentSchema, computeRetentionUntil } from "@grc/shared";
 import { eq, and, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { createDocumentVersion } from "@/lib/document-versioning";
@@ -24,6 +25,11 @@ export const GET = withErrorHandler(async function GET(
 
   const { id } = await params;
 
+  // [OP-519] Reviewer and approver were returned as ids only; the page
+  // showed "—" for a reviewer that was set, and the approver not at all.
+  const reviewerUser = alias(user, "reviewer_user");
+  const approverUser = alias(user, "approver_user");
+
   const [row] = await db
     .select({
       id: document.id,
@@ -42,7 +48,9 @@ export const GET = withErrorHandler(async function GET(
       ownerName: user.name,
       ownerEmail: user.email,
       reviewerId: document.reviewerId,
+      reviewerName: reviewerUser.name,
       approverId: document.approverId,
+      approverName: approverUser.name,
       publishedAt: document.publishedAt,
       expiresAt: document.expiresAt,
       reviewDate: document.reviewDate,
@@ -61,6 +69,8 @@ export const GET = withErrorHandler(async function GET(
     .from(document)
     .leftJoin(workItem, eq(document.workItemId, workItem.id))
     .leftJoin(user, eq(document.ownerId, user.id))
+    .leftJoin(reviewerUser, eq(document.reviewerId, reviewerUser.id))
+    .leftJoin(approverUser, eq(document.approverId, approverUser.id))
     .where(
       and(
         eq(document.id, id),
@@ -138,6 +148,7 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json(
       {
         error: `Document is '${existing.status}' — the content of a released document must not be changed in place. Move it back to 'draft' via PUT /api/v1/documents/${id}/status first; approve/publish then re-apply the four-eyes check.`,
+        detailCode: "document_released",
         code: "document_released",
         status: existing.status,
       },
@@ -148,6 +159,7 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json(
       {
         error: "Document is under legal hold — its content must not change.",
+        detailCode: "legal_hold",
         code: "legal_hold",
       },
       { status: 409 },

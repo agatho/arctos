@@ -53,7 +53,12 @@ const nextConfig: NextConfig = {
   // .afm font-metric files as bundled chunks at paths pdfkit's runtime
   // doesn't expect (the Wave-11 ENOENT looking for
   // .next/server/chunks/data/Helvetica.afm).
-  serverExternalPackages: ["javascript-opentimestamps", "pdfkit"],
+  // unzipper (via exceljs' streaming workbook reader) stays external as
+  // well: from 0.12 its Open module carries an optional
+  // `require("@aws-sdk/client-s3")` for S3 sources. ARCTOS never uses
+  // that path and does not install the SDK, so the bundler fails the
+  // build with "Module not found" when it tries to inline the package.
+  serverExternalPackages: ["javascript-opentimestamps", "pdfkit", "unzipper"],
   // #WAVE12-PDF-01: pdfkit reads its Standard-14 font metrics
   // (Helvetica.afm etc.) from node_modules/pdfkit/js/data/ at
   // runtime via __dirname-relative fs.readFileSync. The standalone

@@ -5,73 +5,85 @@ import { buildScene, type Scene } from "./scene";
 import { getAriaRole, getLabelText, getTypeLabel } from "./semantic";
 import { svgAppend, svgAttr, svgCreate } from "./svg";
 import { DEFAULT_PALETTE } from "./theme";
+import {
+  BPMN_TEXT_SERVICE,
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+} from "../i18n/text";
 import { isConnection, type BpmnElement, type ModdleElement } from "./types";
 
 /**
- * Rendert eine Szene ohne `diagram-js`-Canvas in ein eigenständiges SVG.
+ * Renders a scene into a standalone SVG without a `diagram-js` canvas.
  *
- * Zweck (drei auf einmal):
- * 1. **Beleg.** Korpusdiagramme werden als `.svg`-Dateien abgelegt und lassen
- *    sich in jedem Betrachter ansehen — der eigentliche Spike-Nachweis.
- * 2. **Test.** Prüfungen auf Formen, Marker und Randstärken brauchen weder
- *    Canvas noch Browser-Layout, laufen also in jsdom.
- * 3. **Serverseite.** Derselbe Weg trägt später PDF-/PNG-Export im Worker
- *    (Plan §2.5: die Engine bleibt framework-frei).
+ * Purpose (three at once):
+ * 1. **Evidence.** Corpus diagrams are stored as `.svg` files and can be
+ *    viewed in any viewer — the actual proof of the spike.
+ * 2. **Tests.** Checks on shapes, markers and border widths need neither a
+ *    canvas nor browser layout, so they run in jsdom.
+ * 3. **Server side.** The same path will later carry PDF/PNG export in the
+ *    worker (plan §2.5: the engine stays framework-free).
  *
- * Der *Zeichencode ist derselbe* wie im Canvas-Betrieb — es wird derselbe
- * `BpmnRenderer` benutzt, nur die Einbettung unterscheidet sich. Damit kann das
- * Exportbild nicht vom Bildschirmbild abweichen.
+ * The *drawing code is the same* as in canvas mode — the same `BpmnRenderer`
+ * is used, only the embedding differs. This means the exported image cannot
+ * diverge from the on-screen image.
  */
 
-/** Minimaler EventBus-Ersatz: `BaseRenderer` registriert nur Handler. */
+/** Minimal EventBus stand-in: `BaseRenderer` only registers handlers. */
 class NoopEventBus {
   on(): void {
-    /* der statische Renderer ruft die Zeichenmethoden direkt auf */
+    /* the static renderer calls the drawing methods directly */
   }
 }
 
 export interface StaticRenderOptions {
-  /** Rand um die Zeichnung in px. */
+  /** Margin around the drawing in px. */
   readonly padding?: number;
-  /** Titel des SVG (`<title>`, WCAG 1.1.1 für die eigenständige Datei). */
+  /** Title of the SVG (`<title>`, WCAG 1.1.1 for the standalone file). */
   readonly title?: string;
-  /** Beschreibung (`<desc>`). */
+  /** Description (`<desc>`). */
   readonly description?: string;
   readonly fontFamily?: string;
   readonly fontSize?: number;
   readonly contrast?: "normal" | "more";
-  /** Hintergrundfläche zeichnen (für Dateien sinnvoll, im Canvas nicht). */
+  /** Draw a background area (useful for files, not in the canvas). */
   readonly background?: boolean;
+  /** [OP-546] Text of the accessible names and the default title (default: English). */
+  readonly text?: BpmnText;
 }
 
 export interface StaticRenderResult {
   readonly svg: SVGSVGElement;
   readonly scene: Scene;
-  /** Anzahl gezeichneter Elemente (Knoten + Kanten, ohne Beschriftungen). */
+  /** Number of drawn elements (nodes + edges, without labels). */
   readonly elementCount: number;
 }
 
-/** Zeichnet eine bereits gebaute Szene. */
+/** Draws an already built scene. */
 export function renderScene(
   scene: Scene,
   options: StaticRenderOptions = {},
 ): StaticRenderResult {
   const padding = options.padding ?? 20;
-  const renderer = new BpmnRenderer(new NoopEventBus(), {
-    fontFamily: options.fontFamily,
-    fontSize: options.fontSize,
-    contrast: options.contrast,
-  });
+  const text = options.text ?? DEFAULT_BPMN_TEXT;
+  const renderer = new BpmnRenderer(
+    new NoopEventBus(),
+    {
+      fontFamily: options.fontFamily,
+      fontSize: options.fontSize,
+      contrast: options.contrast,
+    },
+    textInjector(text),
+  );
 
   const width = Math.max(scene.bounds.width + padding * 2, 1);
   const height = Math.max(scene.bounds.height + padding * 2, 1);
   const minX = scene.bounds.x - padding;
   const minY = scene.bounds.y - padding;
 
-  // Kein eigenes `xmlns`-Attribut: der Knoten liegt bereits im SVG-Namensraum,
-  // und `XMLSerializer` schreibt die Deklaration selbst. Setzt man sie zusätzlich
-  // von Hand, entsteht `xmlns` doppelt und strenge Parser (librsvg, Batik,
-  // Browser im XML-Modus) lehnen die Datei ab.
+  // No `xmlns` attribute of our own: the node already lives in the SVG
+  // namespace, and `XMLSerializer` writes the declaration itself. Setting it
+  // by hand as well produces a duplicate `xmlns`, and strict parsers (librsvg,
+  // Batik, browsers in XML mode) reject the file.
   const svg = svgCreate("svg", {
     version: "1.1",
     width,
@@ -83,7 +95,7 @@ export function renderScene(
     class: "arctos-bpmn",
   });
 
-  const titleText = options.title ?? "BPMN-Diagramm";
+  const titleText = options.title ?? text.t("draw.svg.title");
   const titleNode = svgCreate("title", { id: "arctos-bpmn-title" });
   titleNode.textContent = titleText;
   svgAppend(svg, titleNode);
@@ -115,12 +127,12 @@ export function renderScene(
 
   let count = 0;
   for (const shape of scene.shapes) {
-    const group = elementGroup(layer, shape, "djs-shape");
+    const group = elementGroup(layer, shape, "djs-shape", text);
     renderer.drawShape(visualOf(group), shape);
     count += 1;
   }
   for (const connection of scene.connections) {
-    const group = elementGroup(layer, connection, "djs-connection");
+    const group = elementGroup(layer, connection, "djs-connection", text);
     renderer.drawConnection(visualOf(group), {
       ...connection,
       waypoints: [...connection.waypoints],
@@ -128,14 +140,14 @@ export function renderScene(
     count += 1;
   }
   for (const label of scene.labels) {
-    const group = elementGroup(layer, label, "djs-label-shape");
+    const group = elementGroup(layer, label, "djs-label-shape", text);
     renderer.drawShape(visualOf(group), label);
   }
 
   return { svg, scene, elementCount: count };
 }
 
-/** Baut die Szene aus `definitions` und zeichnet sie. */
+/** Builds the scene from `definitions` and draws it. */
 export function renderDefinitions(
   definitions: ModdleElement,
   options: StaticRenderOptions = {},
@@ -144,10 +156,10 @@ export function renderDefinitions(
 }
 
 /**
- * Serialisiert das Ergebnis als eigenständige SVG-Datei.
+ * Serialises the result as a standalone SVG file.
  *
- * `XMLSerializer` steht in jsdom zur Verfügung; ein eigener Serialisierer wäre
- * nur eine Fehlerquelle mehr.
+ * `XMLSerializer` is available in jsdom; a serialiser of our own would only be
+ * one more source of errors.
  */
 export function toSvgString(result: StaticRenderResult): string {
   const serialized = new XMLSerializer().serializeToString(result.svg);
@@ -155,22 +167,23 @@ export function toSvgString(result: StaticRenderResult): string {
 }
 
 /**
- * Erzeugt die äußere Elementgruppe mit Rolle und zugänglichem Namen.
+ * Creates the outer element group with role and accessible name.
  *
- * Der zugängliche Name entsteht *zentral* aus dem Modell (Plan §4.5) — nicht an
- * zwanzig Aufrufstellen. Die Visuals darunter sind `aria-hidden`, damit
- * Screenreader den Namen genau einmal hören.
+ * The accessible name is derived *centrally* from the model (plan §4.5) — not
+ * at twenty call sites. The visuals below it are `aria-hidden` so that screen
+ * readers hear the name exactly once.
  */
 function elementGroup(
   parent: SVGElement,
   element: BpmnElement,
   className: string,
+  text: BpmnText,
 ): SVGGElement {
   const group = svgCreate("g", {
     class: `djs-element ${className}`,
     "data-element-id": element.id,
     role: getAriaRole(element),
-    "aria-label": describeElement(element),
+    "aria-label": describeElement(element, text),
     tabindex: -1,
   });
   svgAppend(parent, group);
@@ -182,20 +195,26 @@ function elementGroup(
 function visualOf(group: SVGGElement): SVGElement {
   const visual = group.firstElementChild;
   if (!visual) {
-    throw new Error("Elementgruppe ohne Visual");
+    throw new Error("Element group without a visual");
   }
   return visual as SVGElement;
 }
 
-/** Kurzbeschreibung eines Elements für `aria-label` und Textalternative. */
-export function describeElement(element: BpmnElement): string {
+/** Short description of an element for `aria-label` and the text alternative. */
+export function describeElement(
+  element: BpmnElement,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   const typeLabel = getTypeLabel(
     element.type === "label" ? "label" : element.type,
+    text,
   );
   const name = getLabelText(element);
 
   if (element.type === "label") {
-    return name ? `Beschriftung ${name}` : "Beschriftung";
+    return name
+      ? text.t("draw.describe.labelNamed", { name })
+      : text.t("draw.describe.label");
   }
   if (isConnection(element)) {
     const from = element.source
@@ -205,12 +224,29 @@ export function describeElement(element: BpmnElement): string {
       ? getLabelText(element.target) || element.target.id
       : "?";
     return name
-      ? `${typeLabel} „${name}“ von ${from} nach ${to}`
-      : `${typeLabel} von ${from} nach ${to}`;
+      ? text.t("draw.describe.connectionNamed", {
+          type: typeLabel,
+          name,
+          from,
+          to,
+        })
+      : text.t("draw.describe.connection", { type: typeLabel, from, to });
   }
   return name
-    ? `${typeLabel} „${name}“`
-    : `${typeLabel} ohne Namen (${element.id})`;
+    ? text.t("draw.describe.named", { type: typeLabel, name })
+    : text.t("draw.describe.unnamed", { type: typeLabel, id: element.id });
+}
+
+/**
+ * The renderer reads its text through `textFrom(injector)`; outside a `didi`
+ * container this stand-in answers that one lookup.
+ */
+function textInjector(text: BpmnText): { get<T>(name: string): T | null } {
+  return {
+    get<T>(name: string): T | null {
+      return name === BPMN_TEXT_SERVICE ? (text as T) : null;
+    },
+  };
 }
 
 function round(value: number): number {

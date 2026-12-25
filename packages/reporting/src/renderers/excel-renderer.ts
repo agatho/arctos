@@ -45,8 +45,8 @@ export async function renderExcel(
         const ws = wb.addWorksheet(sheetName);
 
         // Determine columns from first row keys
-        // [OP-065] `rows.length > 0` steht in der Zeile darüber; `?? {}`
-        // schreibt das auf, ohne einen erreichbaren Zweig hinzuzufügen.
+        // [OP-065] `rows.length > 0` is in the line above; `?? {}` spells
+        // that out without adding a reachable branch.
         const keys = Object.keys(tableData.rows[0] ?? {});
         ws.columns = keys.map((key, i) => ({
           header: tableData.headers[i] ?? key,
@@ -126,10 +126,10 @@ export async function renderExcel(
 function sanitizeSheetName(name: string): string {
   return (
     name
-      // [Welle 8c] `\[` innerhalb einer Zeichenklasse ist ueberfluessig und
-      // war der einzige `no-useless-escape` der Lint-Ratsche. `\]` bleibt
-      // noetig. Verhaltensgleichheit gemessen: beide Fassungen liefern fuer
-      // "A[B]C", "x/y*z?", "Sheet:1" und "a\\b" dasselbe Ergebnis.
+      // [Wave 8c] `\[` inside a character class is superfluous and was the
+      // only `no-useless-escape` of the lint ratchet. `\]` remains necessary.
+      // Identical behaviour measured: both versions return the same result
+      // for "A[B]C", "x/y*z?", "Sheet:1" and "a\\b".
       .replace(/[\\/*?[\]:]/g, "")
       .substring(0, 31)
       .trim() || "Sheet"

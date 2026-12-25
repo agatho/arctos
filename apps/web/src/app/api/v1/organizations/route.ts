@@ -8,6 +8,7 @@ import {
 import { createOrganizationSchema } from "@grc/shared";
 import { eq, and, isNull, inArray, count, or, sql } from "drizzle-orm";
 import { getAccessibleOrgIds } from "@grc/auth";
+import { seedDefaultTemplates, seedDefaultThreatFeeds } from "@grc/reporting";
 import {
   withAuth,
   withAuditContext,
@@ -151,6 +152,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       WHERE license_tier = 'included' AND is_active_in_platform = true
       ON CONFLICT (org_id, module_key) DO NOTHING
     `);
+
+    // [OP-349] The eight default report templates and the three default
+    // threat feeds. Same transaction and the new org's context, so an
+    // organization never exists without them.
+    await seedDefaultTemplates(newOrgId, tx);
+    await seedDefaultThreatFeeds(newOrgId, tx);
 
     const [row] = await tx
       .select()

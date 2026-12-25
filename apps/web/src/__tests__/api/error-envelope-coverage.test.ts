@@ -1,30 +1,30 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079 / OP-084]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079 / OP-084]
 //
-// Strukturprüfung über den gesamten Routenbaum: JEDER exportierte
-// HTTP-Handler unter `app/api/**` läuft entweder durch `withErrorHandler`
-// (RFC-7807-Problemdetails), durch `withScimErrorHandler`
-// (`application/scim+json`, RFC 7644 §3.12) — oder er steht namentlich in der
-// Ausnahmeliste unten, mit Begründung.
+// Structural check over the entire route tree: EVERY exported HTTP handler
+// under `app/api/**` runs either through `withErrorHandler`
+// (RFC 7807 problem details), through `withScimErrorHandler`
+// (`application/scim+json`, RFC 7644 §3.12) — or it is listed by name in the
+// exception list below, with a justification.
 //
-// Warum eine Strukturprüfung und kein Zählwert: das Register führte für
-// OP-079 die Zahl „107 von 1.362" aus WP12. Nachgemessen am 2026-09-04 waren
-// es **94 ungewickelte Handler in 49 Dateien** von 2.039 Handlern in 1.372
-// Dateien. Eine Zahl in einem Dokument altert; diese Prüfung nicht. Sie fällt
-// in dem Moment, in dem eine neue Route ohne Fehlerhülle dazukommt — und sie
-// fällt auch, wenn eine Ausnahme unnötig geworden ist und niemand sie
-// austrägt (`stale`-Prüfung am Ende).
+// Why a structural check and not a count: for OP-079 the register carried
+// the figure "107 of 1,362" from WP12. Re-measured on 2026-09-04 there were
+// **94 unwrapped handlers in 49 files** out of 2,039 handlers in 1,372
+// files. A number in a document ages; this check does not. It fails the
+// moment a new route without an error envelope is added — and it also fails
+// when an exception has become unnecessary and nobody removes it (`stale`
+// check at the end).
 //
-// Die Ausnahmen sind KEINE Sammelposition. Jede ist eine der drei Formen:
+// The exceptions are NOT a catch-all. Each is one of the three forms:
 //
-//   * `constant` — der Handler baut eine konstante Antwort (308-Alias,
-//     Discovery-Nutzlast, 405 mit `Allow`). Kein `await`, keine Datenbank,
-//     kein Wurfpfad. Ein Wickel hätte hier nichts zu fangen.
-//   * `probe` — die beiden Health-Sonden. Ihr Vertrag IST der Rumpf
-//     (`status: healthy|degraded`); eine Normalisierung auf problem+json
-//     würde jeden Monitor brechen, der sie liest.
+//   * `constant` — the handler builds a constant response (308 alias,
+//     discovery payload, 405 with `Allow`). No `await`, no database,
+//     no throw path. A wrapper would have nothing to catch here.
+//   * `probe` — the two health probes. Their contract IS the body
+//     (`status: healthy|degraded`); normalising to problem+json would
+//     break every monitor that reads them.
 //
-// Wird eine dieser Dateien eines Tages um einen echten Handler erweitert,
-// fällt die Prüfung — der Eintrag beschreibt die DATEI, nicht die Methode.
+// If one of these files is one day extended with a real handler, the check
+// fails — the entry describes the FILE, not the method.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -41,9 +41,9 @@ const METHODS = [
   "OPTIONS",
 ] as const;
 
-/** Datei → Grund, warum sie ohne Fehlerhülle auskommt. */
+/** File → reason why it manages without an error envelope. */
 const JUSTIFIED: Record<string, string> = {
-  // ── konstante 308-Aliasse (`alias308` / lokales `redirect308`) ──────
+  // ── constant 308 aliases (`alias308` / local `redirect308`) ─────────
   "v1/admin/api-keys/route.ts": "constant: 308 → /admin/scim/tokens",
   "v1/admin/organizations/route.ts": "constant: 308 → /organizations",
   "v1/admin/sso-providers/route.ts": "constant: 308 → /admin/sso",
@@ -54,25 +54,25 @@ const JUSTIFIED: Record<string, string> = {
   "v1/identity/sso-providers/route.ts": "constant: 308 → /admin/sso",
   "v1/isms/management-reviews/route.ts": "constant: 308 → /isms/reviews",
 
-  // ── konstante Discovery-Nutzlasten und 405 mit Allow-Kopf ──────────
-  "v1/bcms/crisis/dashboard/route.ts": "constant: 404 mit Hinweis",
-  "v1/compliance/route.ts": "constant: Discovery-Nutzlast",
-  "v1/eam/applications/route.ts": "constant: 405 (GET ist gewickelt)",
-  "v1/esg/erm-sync/route.ts": "constant: 405 (POST ist gewickelt)",
-  "v1/identity/route.ts": "constant: Discovery-Nutzlast",
-  "v1/isms/nis2/route.ts": "constant: Discovery-Nutzlast",
-  "v1/marketplace/route.ts": "constant: Discovery-Nutzlast",
-  "v1/meta/build/route.ts": "constant: Build-Kennwerte, null DB-Zugriffe",
+  // ── constant discovery payloads and 405 with Allow header ──────────
+  "v1/bcms/crisis/dashboard/route.ts": "constant: 404 with a hint",
+  "v1/compliance/route.ts": "constant: discovery payload",
+  "v1/eam/applications/route.ts": "constant: 405 (GET is wrapped)",
+  "v1/esg/erm-sync/route.ts": "constant: 405 (POST is wrapped)",
+  "v1/identity/route.ts": "constant: discovery payload",
+  "v1/isms/nis2/route.ts": "constant: discovery payload",
+  "v1/marketplace/route.ts": "constant: discovery payload",
+  "v1/meta/build/route.ts": "constant: build metrics, zero DB access",
   "v1/programmes/route.ts": "constant: Discovery + 405",
-  "v1/rcsa/route.ts": "constant: Discovery-Nutzlast",
-  "v1/reports/route.ts": "constant: Discovery-Nutzlast",
-  "v1/risk-acceptances/route.ts": "constant: 405 (GET ist gewickelt)",
-  "v1/whistleblowing/cases/route.ts": "constant: 405 (GET ist gewickelt)",
-  "v1/whistleblowing/intake/route.ts": "constant: Discovery-Nutzlast",
+  "v1/rcsa/route.ts": "constant: discovery payload",
+  "v1/reports/route.ts": "constant: discovery payload",
+  "v1/risk-acceptances/route.ts": "constant: 405 (GET is wrapped)",
+  "v1/whistleblowing/cases/route.ts": "constant: 405 (GET is wrapped)",
+  "v1/whistleblowing/intake/route.ts": "constant: discovery payload",
 
-  // ── Sonden mit eigenem Antwortvertrag ──────────────────────────────
-  "health/route.ts": "probe: {status, checks} ist der Vertrag",
-  "v1/health/route.ts": "probe: {status, dbLatencyMs} ist der Vertrag",
+  // ── probes with their own response contract ────────────────────────
+  "health/route.ts": "probe: {status, checks} is the contract",
+  "v1/health/route.ts": "probe: {status, dbLatencyMs} is the contract",
 };
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -125,8 +125,8 @@ function isWrapped(
   if (!d) return false;
   if (d.kind === "function") return false;
   if (d.kind === "const" && WRAPPER.test(d.rhs)) return true;
-  // `export const DELETE = GET;` und `export { PUT as PATCH }` — dem Alias
-  // folgen, sonst zählt eine gewickelte Route als ungewickelt.
+  // `export const DELETE = GET;` and `export { PUT as PATCH }` — follow the
+  // alias, otherwise a wrapped route counts as unwrapped.
   const id =
     d.kind === "reexport"
       ? d.rhs
@@ -150,10 +150,10 @@ function localConsts(src: string): Map<string, string> {
 }
 
 /**
- * Der Quelltext EINES Handlers, ohne Kommentarzeilen — von seiner Deklaration
- * bis zu der Zeile, die ihn auf Spaltenebene schliesst (`}` oder `});`).
- * Eine Datei mit einem gewickelten GET und einem konstanten 405 daneben
- * darf sich die 422 des GET nicht anrechnen lassen.
+ * The source text of ONE handler, without comment lines — from its
+ * declaration to the line that closes it at column level (`}` or `});`).
+ * A file with a wrapped GET and a constant 405 next to it must not get
+ * credit for the GET's 422.
  */
 function handlerBody(
   src: string,
@@ -182,14 +182,14 @@ function handlerBody(
   }));
 }
 
-describe("[OP-079/OP-084] jede Route hat eine Fehlerhülle", () => {
+describe("[OP-079/OP-084] every route has an error envelope", () => {
   const files = walk(API_ROOT);
 
-  it("findet den erwarteten Routenbestand (Schutz gegen einen leeren Lauf)", () => {
+  it("finds the expected route stock (guard against an empty run)", () => {
     expect(files.length).toBeGreaterThan(1300);
   });
 
-  it("kein exportierter Handler ohne Wickel ausserhalb der Ausnahmeliste", () => {
+  it("no exported handler without a wrapper outside the exception list", () => {
     const offenders: string[] = [];
     for (const file of files) {
       const src = readFileSync(file, "utf8");
@@ -205,15 +205,15 @@ describe("[OP-079/OP-084] jede Route hat eine Fehlerhülle", () => {
     expect(offenders.sort()).toEqual([]);
   });
 
-  // [Welle 4b-7 · OP-079] Die zweite Hälfte der Zusage. Ein Wickel deckt die
-  // 1.977 gewickelten Handler ab; für die 62 begründeten Ausnahmen muss die
-  // FORM von Hand stimmen, weil sie niemand normalisiert. Nachgemessen am
-  // 2026-09-04 war genau eine Stelle übrig — der 405 von
-  // `risk-acceptances`, der `{ error, detail }` in `application/json`
-  // schickte, während die dreizehn anderen 405 des Repositories längst
-  // `problem.methodNotAllowed` benutzten.
-  it("die ungewickelten Ausnahmen bauen keine {error}-Rümpfe mit Status >= 400", () => {
-    // Die beiden Sonden sind ausgenommen: ihr Rumpf IST ihr Vertrag.
+  // [Wave 4b-7 · OP-079] The second half of the promise. A wrapper covers the
+  // 1,977 wrapped handlers; for the 62 justified exceptions the FORM has to
+  // be right by hand, because nobody normalises it. Re-measured on
+  // 2026-09-04, exactly one place was left — the 405 of
+  // `risk-acceptances`, which sent `{ error, detail }` as `application/json`
+  // while the thirteen other 405s of the repository had long been using
+  // `problem.methodNotAllowed`.
+  it("the unwrapped exceptions build no {error} bodies with status >= 400", () => {
+    // The two probes are exempt: their body IS their contract.
     const PROBES = new Set(["health/route.ts", "v1/health/route.ts"]);
     const offenders: string[] = [];
     for (const rel of Object.keys(JUSTIFIED)) {
@@ -223,21 +223,23 @@ describe("[OP-079/OP-084] jede Route hat eine Fehlerhülle", () => {
       const locals = localConsts(src);
       for (const method of decl.keys()) {
         if (isWrapped(method, decl, locals)) continue;
-        // Nur den Rumpf DIESES Handlers ansehen. Mehrere dieser Dateien
-        // haben einen gewickelten GET und daneben einen konstanten 405 —
-        // die 422 des GET werden normalisiert, die des 405 nicht.
+        // Look only at the body of THIS handler. Several of these files
+        // have a wrapped GET and a constant 405 next to it — the GET's 422s
+        // are normalised, the 405's are not.
         for (const line of handlerBody(src, method)) {
           const m = /status:\s*(\d{3})/.exec(line.text);
           if (!m || Number(m[1]) < 400) continue;
           if (/problem\s*\.|type:\s*["'`]https?:/.test(line.context)) continue;
-          offenders.push(`${rel} ${method} — Status ${m[1]} ohne problem+json`);
+          offenders.push(
+            `${rel} ${method} — status ${m[1]} without problem+json`,
+          );
         }
       }
     }
     expect(offenders).toEqual([]);
   });
 
-  it("keine Ausnahme ist veraltet — jede gelistete Datei existiert und ist wirklich ungewickelt", () => {
+  it("no exception is stale — every listed file exists and is really unwrapped", () => {
     const stale: string[] = [];
     for (const [rel, reason] of Object.entries(JUSTIFIED)) {
       const file = join(API_ROOT, rel);
@@ -245,7 +247,7 @@ describe("[OP-079/OP-084] jede Route hat eine Fehlerhülle", () => {
       try {
         src = readFileSync(file, "utf8");
       } catch {
-        stale.push(`${rel} — Datei existiert nicht mehr (${reason})`);
+        stale.push(`${rel} — file no longer exists (${reason})`);
         continue;
       }
       const decl = declarationsOf(src);
@@ -254,9 +256,7 @@ describe("[OP-079/OP-084] jede Route hat eine Fehlerhülle", () => {
         (m) => !isWrapped(m, decl, locals),
       );
       if (!anyUnwrapped) {
-        stale.push(
-          `${rel} — inzwischen vollständig gewickelt, Eintrag streichen`,
-        );
+        stale.push(`${rel} — now fully wrapped, remove the entry`);
       }
     }
     expect(stale).toEqual([]);

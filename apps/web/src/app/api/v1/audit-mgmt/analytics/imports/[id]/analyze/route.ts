@@ -66,6 +66,8 @@ export const POST = withErrorHandler(async function POST(
         return Response.json(
           {
             error: `Minimum ${config.minCount ?? 100} valid numeric values required for Benford analysis`,
+            detailCode: "benford_too_few_values",
+            detailParams: { min: config.minCount ?? 100 },
           },
           { status: 400 },
         );

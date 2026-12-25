@@ -1,23 +1,23 @@
 /// <reference lib="dom" />
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-031, OP-032] Werkzeuge und Bereichsauswahl.
+ * [ARCTOS-FULL-2026-08-31 · OP-031, OP-032] Tools and range selection.
  *
- * **Reproduktion vor der Reparatur, beides gemessen.**
+ * **Reproduction before the repair, both measured.**
  *
- * - OP-031: `grep -rn "lasso\|space-tool\|hand-tool" packages/bpmn/src/` ergab
- *   vor dieser Welle **einen** Treffer, und der stand in einem Kommentar
- *   (`src/verify/shadow.ts:339`). Die Module waren also nicht „vorhanden, aber
- *   ohne Palette-Eintrag" (so der Registereintrag), sondern gar nicht
- *   registriert. `injector.get("lassoTool", false)` lieferte `null`.
- * - OP-032: die Palette hatte 17 Knöpfe, die Tastenbehandlung kannte `Strg+A`
- *   (alles) und `Strg+Leertaste` (eines dazu). Um die sechs Elemente **einer**
- *   Lane von `synth-collaboration-pools-lanes` zu wählen, brauchte es sechs
- *   Fokusfahrten und sechs Tastendrücke.
+ * - OP-031: `grep -rn "lasso\|space-tool\|hand-tool" packages/bpmn/src/`
+ *   returned **one** match before this wave, and it was in a comment
+ *   (`src/verify/shadow.ts:339`). So the modules were not "present, but
+ *   without a palette entry" (as the registry entry said) but not registered
+ *   at all. `injector.get("lassoTool", false)` returned `null`.
+ * - OP-032: the palette had 17 buttons, the key handling knew `Ctrl+A`
+ *   (everything) and `Ctrl+Space` (add one). Selecting the six elements of
+ *   **one** lane of `synth-collaboration-pools-lanes` took six focus moves
+ *   and six key presses.
  *
- * Jeder Test hier führt seine Handlung **ausschließlich über Tastenereignisse**
- * aus — das ist der Nachweis, den die Arbeitsweise für eine neue Bedienfunktion
- * verlangt — und prüft die Ansage mit.
+ * Every test here performs its action **exclusively via key events** — that
+ * is the proof the working method demands for a new interaction function —
+ * and checks the announcement as well.
  */
 
 import { readFileSync } from "node:fs";
@@ -53,13 +53,14 @@ interface SelectionLike {
 }
 
 /**
- * Fokus im DOM setzen — die Tastenbehandlung liest ihn von dort
+ * Set the focus in the DOM — the key handling reads it from there
  * (`EditorKeyboard.focusedFromDom`).
  *
- * `tabindex` gehört dazu: jsdom vergibt `document.activeElement` nur an
- * fokussierbare Knoten, und die a11y-Schicht, die das sonst besorgt
- * (`viewer/a11y.ts`), läuft im Prüfstand der Bedienschicht nicht mit. Ohne die
- * Zeile bliebe `focused()` leer und der Test prüfte nichts.
+ * `tabindex` is part of it: jsdom only assigns `document.activeElement` to
+ * focusable nodes, and the a11y layer that otherwise takes care of that
+ * (`viewer/a11y.ts`) does not run in the interaction layer's test bench.
+ * Without the line `focused()` would stay empty and the test would check
+ * nothing.
  */
 function focus(h: EditorHarness, id: string): void {
   const graphics = h.session
@@ -73,70 +74,68 @@ function focus(h: EditorHarness, id: string): void {
     h.canvasContainer.ownerDocument.activeElement?.getAttribute(
       "data-element-id",
     ),
-    `Fokus auf ${id} liess sich nicht setzen`,
+    `focus could not be set on ${id}`,
   ).toBe(id);
 }
 
-describe("OP-031 — die drei Werkzeuge sind registriert", () => {
-  it("stellt handTool, lassoTool und spaceTool im Bearbeitungsmodus bereit", async () => {
+describe("OP-031 — the three tools are registered", () => {
+  it("provides handTool, lassoTool and spaceTool in edit mode", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     for (const name of ["handTool", "lassoTool", "spaceTool", "toolManager"]) {
       expect(
         harness.session.get<unknown>(name),
-        `«${name}» fehlt im Container`,
+        `«${name}» is missing from the container`,
       ).toBeDefined();
     }
     harness.destroy();
   });
 
-  it("zeigt sie als eigene Palettengruppe mit aria-pressed", async () => {
+  it("shows them as a palette group of their own with aria-pressed", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const node = harness
       .service<PaletteChrome>("paletteChrome")
       .element() as HTMLElement;
 
     const toolButtons = Array.from(
-      node.querySelectorAll<HTMLElement>(
-        '[data-group="werkzeuge"] button.entry',
-      ),
+      node.querySelectorAll<HTMLElement>('[data-group="tools"] button.entry'),
     );
     expect(toolButtons).toHaveLength(TOOL_IDS.length);
     for (const button of toolButtons) {
-      // `aria-pressed` und nicht eine Klasse: „welches Werkzeug ist an" ist
-      // eine Zustandsaussage, die auch hörbar sein muss.
+      // `aria-pressed` and not a class: "which tool is on" is a statement of
+      // state that must also be audible.
       expect(button.getAttribute("aria-pressed")).toBe("false");
       expect(button.getAttribute("aria-label")?.length ?? 0).toBeGreaterThan(
         10,
       );
     }
-    // Die Gruppe hat einen Namen — sonst hört ein Screenreader drei Knöpfe
-    // ohne Zusammenhang.
-    const group = node.querySelector('[data-group="werkzeuge"]');
-    expect(group?.getAttribute("aria-label")).toBe("Werkzeuge");
+    // The group has a name — otherwise a screen reader hears three buttons
+    // without context.
+    const group = node.querySelector('[data-group="tools"]');
+    expect(group?.getAttribute("aria-label")).toBe("Tools");
     harness.destroy();
   });
 });
 
-describe("OP-031 — Werkzeuge lassen sich ohne Maus schalten", () => {
-  it("schaltet mit h, l und s ein und wieder aus, jeweils mit Ansage", async () => {
+describe("OP-031 — tools can be switched without a mouse", () => {
+  it("switches on and off again with h, l and s, each with an announcement", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const tools = harness.service<EditorTools>("editorTools");
 
     for (const tool of TOOL_IDS) {
       const key = TOOL_LABELS[tool].key.toLowerCase();
       harness.key({ key });
-      expect(tools.active(), `«${key}» schaltet ${tool} nicht ein`).toBe(tool);
+      expect(tools.active(), `«${key}» does not switch ${tool} on`).toBe(tool);
       expect(harness.said()).toContain(TOOL_LABELS[tool].title);
       expect(harness.said()).toContain("Escape");
 
       harness.key({ key });
-      expect(tools.active(), `«${key}» schaltet ${tool} nicht aus`).toBeNull();
-      expect(harness.said()).toContain("ausgeschaltet");
+      expect(tools.active(), `«${key}» does not switch ${tool} off`).toBeNull();
+      expect(harness.said()).toContain(" off.");
     }
     harness.destroy();
   });
 
-  it("hält genau ein Werkzeug aktiv und beendet es mit Escape", async () => {
+  it("keeps exactly one tool active and ends it with Escape", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const tools = harness.service<EditorTools>("editorTools");
 
@@ -150,7 +149,7 @@ describe("OP-031 — Werkzeuge lassen sich ohne Maus schalten", () => {
     harness.destroy();
   });
 
-  it("spiegelt den Zustand in aria-pressed der Palette", async () => {
+  it("mirrors the state in the palette's aria-pressed", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     harness.key({ key: "l" });
     const pressed = harness
@@ -163,21 +162,21 @@ describe("OP-031 — Werkzeuge lassen sich ohne Maus schalten", () => {
     harness.destroy();
   });
 
-  it("nennt jede Werkzeugtaste in der Tastaturhilfe", async () => {
-    // Derselbe Wächter gegen Drift wie für die übrigen Tasten: die Hilfe ist
-    // die einzige Quelle der Belegung.
+  it("names every tool key in the keyboard help", async () => {
+    // The same guard against drift as for the other keys: the help is the
+    // only source of the key bindings.
     for (const tool of TOOL_IDS) {
       const key = TOOL_LABELS[tool].key.toLowerCase();
       expect(
         KEY_BINDINGS.some((binding) => binding.keys === key),
-        `«${key}» fehlt in KEY_BINDINGS`,
+        `«${key}» is missing from KEY_BINDINGS`,
       ).toBe(true);
     }
   });
 });
 
-describe("OP-031 — der Tastatur-Zwilling des Platz-Werkzeugs", () => {
-  it("schiebt mit Pfeiltasten Platz hinter das fokussierte Element", async () => {
+describe("OP-031 — the keyboard twin of the space tool", () => {
+  it("pushes space behind the focused element with arrow keys", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const registry = harness.session.get<{
       get(id: string): BpmnShape | undefined;
@@ -202,7 +201,7 @@ describe("OP-031 — der Tastatur-Zwilling des Platz-Werkzeugs", () => {
     focus(harness, "Task_Kunde_Antrag");
     act(
       harness,
-      "Platz schaffen per Tastatur",
+      "make space by keyboard",
       () => {
         harness.key({ key: "s" });
         harness.key({ key: "ArrowRight" });
@@ -213,33 +212,31 @@ describe("OP-031 — der Tastatur-Zwilling des Platz-Werkzeugs", () => {
           const moved = [...before].filter(
             ([id, x]) => (after.get(id) ?? x) > x,
           );
-          // Mindestens ein Element ist gerückt — sonst hätte die Taste nichts
-          // getan.
-          expect(moved.length, "nichts ist gerückt").toBeGreaterThan(0);
-          // Und **nichts** vor dem Schnitt: „Platz hinter diesem Schritt"
-          // heißt, dass davor alles stehen bleibt. Das ist die Aussage, die
-          // ein falsch gesetztes `start` als Erstes bricht.
+          // At least one element has moved — otherwise the key would have
+          // done nothing.
+          expect(moved.length, "nothing has moved").toBeGreaterThan(0);
+          // And **nothing** before the cut: "space after this step" means
+          // that everything before it stays put. That is the statement a
+          // wrongly set `start` breaks first.
           for (const [id, x] of before) {
             if (x + (registry.get(id)?.width ?? 0) <= cut) {
-              expect(after.get(id), `${id} steht nicht mehr, wo es war`).toBe(
-                x,
-              );
+              expect(after.get(id), `${id} is no longer where it was`).toBe(x);
             }
           }
         },
         afterUndo: () => {
           const restored = positions();
           for (const [id, x] of before) {
-            expect(restored.get(id), `${id} ist nach Undo verschoben`).toBe(x);
+            expect(restored.get(id), `${id} is displaced after undo`).toBe(x);
           }
         },
       },
     );
-    expect(harness.said()).toContain("Platz");
+    expect(harness.said()).toContain("space");
     harness.destroy();
   });
 
-  it("sagt es an, statt stumm zu bleiben, wenn dahinter nichts liegt", async () => {
+  it("announces it instead of staying silent when nothing lies behind", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const tools = harness.service<EditorTools>("editorTools");
     const shapes = harness.session
@@ -253,11 +250,11 @@ describe("OP-031 — der Tastatur-Zwilling des Platz-Werkzeugs", () => {
       .sort((a, b) => b.x + b.width - (a.x + a.width));
     const rightmost = shapes[0]!;
     expect(tools.makeSpace(rightmost, { x: 20, y: 0 })).toBe(false);
-    expect(harness.said()).toContain("nichts");
+    expect(harness.said()).toContain("Nothing");
     harness.destroy();
   });
 
-  it("übersetzt Achse und Vorzeichen in die Himmelsrichtung", () => {
+  it("translates axis and sign into the compass direction", () => {
     expect(directionOf("x", 20)).toBe("e");
     expect(directionOf("x", -20)).toBe("w");
     expect(directionOf("y", 20)).toBe("s");
@@ -265,8 +262,8 @@ describe("OP-031 — der Tastatur-Zwilling des Platz-Werkzeugs", () => {
   });
 });
 
-describe("OP-032 — alles in dieser Lane, per Tastatur", () => {
-  it("wählt mit Strg+Umschalt+A alles im Container des fokussierten Elements", async () => {
+describe("OP-032 — everything in this lane, by keyboard", () => {
+  it("selects everything in the focused element's container with Ctrl+Shift+A", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const selection = harness.session.get<SelectionLike>("selection");
     const task = harness.session.shape("Task_Kunde_Antrag");
@@ -277,18 +274,18 @@ describe("OP-032 — alles in dieser Lane, per Tastatur", () => {
 
     const selected = selection.get();
     expect(selected.length).toBeGreaterThan(1);
-    // Genau der Container — nichts aus einer anderen Lane.
+    // Exactly the container — nothing from another lane.
     for (const element of selected) {
       expect(element.parent).toBe(lane);
     }
-    // Und die Ansage nennt Zahl **und** Container, sonst weiß ein
-    // Screenreader-Nutzer nicht, was gerade markiert ist.
+    // And the announcement names the number **and** the container, otherwise
+    // a screen reader user does not know what is currently selected.
     expect(harness.said()).toContain(String(selected.length));
     expect(harness.said()).toContain(containerLabel(lane as never));
     harness.destroy();
   });
 
-  it("trifft weniger als Strg+A — sonst wäre die Taste ohne Wert", async () => {
+  it("hits less than Ctrl+A — otherwise the key would be worthless", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const selection = harness.session.get<SelectionLike>("selection");
 
@@ -304,19 +301,19 @@ describe("OP-032 — alles in dieser Lane, per Tastatur", () => {
     harness.destroy();
   });
 
-  it("sagt an, wenn kein Element im Fokus ist", async () => {
+  it("announces when no element has the focus", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     harness.session.get<SelectionLike>("selection").select(null);
     harness
       .service<RangeSelection>("rangeSelection")
       .selectContainer(undefined);
-    expect(harness.said()).toContain("kein Element");
+    expect(harness.said()).toContain("No element");
     harness.destroy();
   });
 });
 
-describe("OP-032 — Strecke vom Anker bis hierher", () => {
-  it("setzt beim ersten Druck den Anker und spannt beim zweiten auf", async () => {
+describe("OP-032 — range from the anchor to here", () => {
+  it("sets the anchor on the first press and spans on the second", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const selection = harness.session.get<SelectionLike>("selection");
     const range = harness.service<RangeSelection>("rangeSelection");
@@ -325,7 +322,7 @@ describe("OP-032 — Strecke vom Anker bis hierher", () => {
     const first = harness.session.shape("Task_Kunde_Antrag");
     range.extendRange(first);
     expect(selection.get()).toEqual([first]);
-    expect(harness.said()).toContain("Anfang");
+    expect(harness.said()).toContain("start");
 
     const second = harness.session.shape("Task_Kunde_Empfang");
     const spanned = range.extendRange(second);
@@ -336,7 +333,7 @@ describe("OP-032 — Strecke vom Anker bis hierher", () => {
     harness.destroy();
   });
 
-  it("erreicht dieselbe Strecke allein über Tastenereignisse", async () => {
+  it("reaches the same range through key events alone", async () => {
     harness = await openEditor(corpus("synth-collaboration-pools-lanes"));
     const selection = harness.session.get<SelectionLike>("selection");
     selection.select(null);
@@ -351,7 +348,7 @@ describe("OP-032 — Strecke vom Anker bis hierher", () => {
     harness.destroy();
   });
 
-  it("ordnet nach Zeichenposition, nicht nach Kennung", () => {
+  it("orders by drawing position, not by identifier", () => {
     const at = (id: string, x: number, y: number): BpmnElement =>
       ({ id, x, y, width: 10, height: 10 }) as unknown as BpmnElement;
     const sorted = [at("c", 0, 100), at("a", 200, 0), at("b", 0, 0)]

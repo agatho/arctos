@@ -1,30 +1,29 @@
 /// <reference lib="dom" />
 
 /**
- * Suche im Diagramm (Plan §4.2: „Suche mit `/`").
+ * Search within the diagram (plan §4.2: "search with `/`").
  *
- * **Wozu.** Ein Diagramm mit 60 Aktivitäten hat keine Gliederung, an der man
- * sich entlanghangeln könnte; die Graphnavigation des Betrachters führt Schritt
- * für Schritt am Kontrollfluss entlang, und das ist genau dann zu langsam, wenn
- * man weiß, wohin man will. Die Suche ist deshalb kein Komfort, sondern die
- * einzige *sprungfähige* Bedienung, die diese Schicht kennt — und ohne Maus die
- * einzige überhaupt.
+ * **What for.** A diagram with 60 activities has no outline you could work
+ * your way along; the viewer's graph navigation moves step by step along the
+ * control flow, and that is too slow precisely when you know where you want
+ * to go. Search is therefore not a convenience but the only *jump-capable*
+ * interaction this layer knows — and, without a mouse, the only one at all.
  *
- * **Aufbau.** Ein Eingabefeld mit `role="searchbox"` über der Fläche, ein Live-
- * Ergebniszähler, `Enter` springt zum nächsten Treffer, `Umschalt+Enter` zum
- * vorigen, `Escape` schließt und gibt den Fokus an die Fläche zurück. Getroffen
- * wird auf **Name und Kennung**, nach Groß-/Kleinschreibung und Akzenten
- * normalisiert: wer „prufung" tippt, meint „Prüfung", und ein Werkzeug, das
- * darauf besteht, ist keines.
+ * **Structure.** An input field with `role="searchbox"` above the canvas, a
+ * live result counter, `Enter` jumps to the next match, `Shift+Enter` to the
+ * previous one, `Escape` closes and returns focus to the canvas. Matching is
+ * on **name and identifier**, normalised for case and accents: whoever types
+ * "resume" means "résumé", and a tool that insists otherwise is no tool.
  *
- * **Was die Suche nicht tut.** Sie blendet nichts aus und ändert nichts. Sie
- * wählt den Treffer aus, rückt ihn in den sichtbaren Bereich und sagt ihn an —
- * dieselben drei Dinge, die auch ein Klick täte. Damit gibt es keinen Zustand,
- * aus dem man sie wieder herausholen müsste.
+ * **What the search does not do.** It hides nothing and changes nothing. It
+ * selects the match, scrolls it into the visible area and announces it — the
+ * same three things a click would do. So there is no state you would have to
+ * get it back out of.
  */
 
 import { getTypeLabel } from "../draw/semantic";
 import type { EditorAnnouncer } from "./announce";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
 import { describe } from "./ElementCreation";
 import { focusDiagram } from "./dom";
 import type {
@@ -48,13 +47,13 @@ interface OpenFind {
 }
 
 /**
- * Normalform für den Vergleich: Kleinschreibung, Akzente entfernt,
- * Leerraum zusammengezogen.
+ * Normal form for comparison: lower case, accents removed, whitespace
+ * collapsed.
  *
- * `normalize("NFD")` zerlegt „ü" in „u" + Diakritikum, das Ersetzen entfernt
- * das Diakritikum. Ohne diesen Schritt findet „prufung" das „Prüfung" nicht,
- * und in einem deutschsprachigen Diagramm ist das der Regelfall, nicht der
- * Sonderfall.
+ * `normalize("NFD")` decomposes "é" into "e" + diacritic, the
+ * replacement removes the diacritic. Without this step a query without
+ * accents does not find a name with them, and in a diagram written in a
+ * language with umlauts that is the rule, not the exception.
  */
 export function searchKey(value: string): string {
   return value
@@ -65,27 +64,32 @@ export function searchKey(value: string): string {
     .trim();
 }
 
-/** Der Text, in dem gesucht wird: Name, Kennung, Typbezeichnung. */
-export function haystack(element: BpmnElement): string {
+/** The text that is searched: name, identifier, type label. */
+export function haystack(
+  element: BpmnElement,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   const bo = element.businessObject as
     { name?: unknown; $type?: unknown } | undefined;
   const name = typeof bo?.name === "string" ? bo.name : "";
   const type = getTypeLabel(
     typeof bo?.$type === "string" ? bo.$type : (element.type ?? ""),
+    text,
   );
   return searchKey(`${name} ${element.id} ${type}`);
 }
 
 /**
- * Die Treffer zu einer Anfrage, in Lesereihenfolge.
+ * The matches for a query, in reading order.
  *
- * Als freie Funktion, damit ein Test sie ohne DOM prüfen kann — die Auswahl
- * der Treffer ist die eigentliche Aussage dieser Datei, das Eingabefeld ist
- * nur ihre Bedienung.
+ * A free function, so that a test can check it without a DOM — choosing the
+ * matches is the actual substance of this file, the input field is merely
+ * its control.
  */
 export function matchesFor(
   elements: readonly BpmnElement[],
   query: string,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): BpmnElement[] {
   const key = searchKey(query);
   if (key === "") return [];
@@ -93,7 +97,7 @@ export function matchesFor(
     .filter((element) => {
       if ((element as BpmnShape).labelTarget !== undefined) return false;
       if (element.parent === undefined) return false;
-      return haystack(element).includes(key);
+      return haystack(element, text).includes(key);
     })
     .sort((a, b) => {
       const sa = a as BpmnShape;
@@ -106,6 +110,10 @@ export function matchesFor(
     });
 }
 
+interface InjectorLike {
+  get<T>(name: string, strict?: boolean): T | null;
+}
+
 export class DiagramFind {
   static $inject = [
     "eventBus",
@@ -113,9 +121,11 @@ export class DiagramFind {
     "elementRegistry",
     "selection",
     "editorAnnouncer",
+    "injector",
   ];
 
   private open_: OpenFind | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -123,7 +133,9 @@ export class DiagramFind {
     private readonly elementRegistry: ElementRegistryLike,
     private readonly selection: SelectionLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: InjectorLike | null,
   ) {
+    this.text = textFrom(injector);
     eventBus.on(["diagram.clear", "diagram.destroy"], () => {
       this.close(false);
     });
@@ -133,12 +145,12 @@ export class DiagramFind {
     return this.open_ !== null;
   }
 
-  /** Das Eingabefeld im DOM — für Tests und für `axe`. */
+  /** The input field in the DOM — for tests and for `axe`. */
   element(): HTMLElement | null {
     return this.open_?.node ?? null;
   }
 
-  /** Die aktuellen Treffer — für Tests und für die Ansage. */
+  /** The current matches — for tests and for the announcement. */
   matches(): readonly BpmnElement[] {
     return this.open_?.matches ?? [];
   }
@@ -162,13 +174,13 @@ export class DiagramFind {
     node.className = FIND_CLASS;
     node.setAttribute("role", "search");
 
-    // [ARCTOS-FULL-2026-08-31 · S12-15] Kein `innerHTML`, wie im
-    // Typwechselmenü und in der Tastaturhilfe: kein HTML-Einfüllpunkt im Baum,
-    // auch nicht für Konstanten.
+    // [ARCTOS-FULL-2026-08-31 · S12-15] No `innerHTML`, as in the type-change
+    // menu and in the keyboard help: no HTML injection point in the tree, not
+    // even for constants.
     const label = doc.createElement("label");
     label.className = `${FIND_CLASS}-label`;
     label.htmlFor = `${FIND_CLASS}-input`;
-    label.textContent = "Im Diagramm suchen";
+    label.textContent = this.text.t("editor.find.label");
 
     const input = doc.createElement("input");
     input.id = `${FIND_CLASS}-input`;
@@ -195,9 +207,7 @@ export class DiagramFind {
       this.onKeyDown(event as KeyboardEvent);
     });
     open.input.focus();
-    this.announcer.announce(
-      "Suche geöffnet. Eingabetaste springt zum nächsten Treffer, Umschalt+Eingabetaste zum vorigen, Escape schließt.",
-    );
+    this.announcer.announce(this.text.t("editor.find.opened"));
   }
 
   close(returnFocus = true): void {
@@ -207,11 +217,11 @@ export class DiagramFind {
     open.node.remove();
     if (returnFocus) {
       focusDiagram(this.canvas.getContainer());
-      this.announcer.announce("Suche geschlossen.");
+      this.announcer.announce(this.text.t("editor.find.closed"));
     }
   }
 
-  /** Zum nächsten (`1`) oder vorigen (`-1`) Treffer springen. */
+  /** Jump to the next (`1`) or previous (`-1`) match. */
   step(direction: 1 | -1): void {
     const open = this.open_;
     if (!open || open.matches.length === 0) return;
@@ -235,8 +245,9 @@ export class DiagramFind {
       this.step(event.shiftKey ? -1 : 1);
       return;
     }
-    // Alles andere gehört dem Eingabefeld; es darf nicht als Editortaste
-    // durchschlagen — sonst löschte `Entf` beim Tippen das ausgewählte Element.
+    // Everything else belongs to the input field; it must not pass through as
+    // an editor key — otherwise `Del` would delete the selected element while
+    // typing.
     event.stopPropagation();
   }
 
@@ -244,25 +255,23 @@ export class DiagramFind {
     const open = this.open_;
     if (!open) return;
     const query = open.input.value;
-    // [ARCTOS-FULL-2026-08-31 · OP-033] Kein Treffer, den man nicht sehen
-    // kann. Sobald es einen Drill-down in Subprozesse gibt (OP-018), gehört
-    // die Suche zurückgedreht — dann soll sie finden UND die Ebene öffnen;
-    // die Begründung steht im Kopf von `visibility.ts`.
-    open.matches = matchesFor(visibleElements(this.elementRegistry), query);
+    // [ARCTOS-FULL-2026-08-31 · OP-033] No match that cannot be seen. As
+    // soon as there is a drill-down into subprocesses (OP-018), the search
+    // should be turned back — then it is to find AND open the level; the
+    // reasoning is in the header of `visibility.ts`.
+    open.matches = matchesFor(
+      visibleElements(this.elementRegistry),
+      query,
+      this.text,
+    );
     open.index = 0;
     const count = open.matches.length;
     open.status.textContent =
-      query.trim() === ""
-        ? ""
-        : count === 0
-          ? "kein Treffer"
-          : count === 1
-            ? "1 Treffer"
-            : `${String(count)} Treffer`;
+      query.trim() === "" ? "" : countText(count, this.text);
     if (count > 0) this.reveal();
   }
 
-  /** Treffer auswählen, in den Blick rücken, ansagen. */
+  /** Select the match, bring it into view, announce it. */
   private reveal(): void {
     const open = this.open_;
     const element = this.current();
@@ -275,21 +284,26 @@ export class DiagramFind {
         }
       ).scrollToElement?.(element);
     } catch {
-      // Ohne Viewport (jsdom, Export) gibt es nichts zu scrollen.
+      // Without a viewport (jsdom, export) there is nothing to scroll.
     }
     this.announcer.announce(
-      `Treffer ${String(open.index + 1)} von ${String(open.matches.length)}: ${describe(element)}.`,
+      this.text.t("editor.find.match", {
+        index: open.index + 1,
+        count: open.matches.length,
+        element: describe(element, this.text),
+      }),
     );
   }
 }
 
 export default DiagramFind;
 
-/** Nur intern gebraucht, aber getestet: Text für den Zähler. */
-export function countText(count: number): string {
+/** Only needed internally, but tested: text for the counter. */
+export function countText(
+  count: number,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   return count === 0
-    ? "kein Treffer"
-    : count === 1
-      ? "1 Treffer"
-      : `${String(count)} Treffer`;
+    ? text.t("editor.find.noMatches")
+    : text.count("editor.find.matches", count);
 }

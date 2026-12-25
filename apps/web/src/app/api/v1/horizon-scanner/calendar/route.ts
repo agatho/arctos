@@ -46,12 +46,15 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       { error: "Invalid query", details: query.error.flatten() },
       { status: 422 },
     );
-  const { page, limit, from, to, priority, isCompleted } = query.data;
+  const { page, limit, from, to, priority, eventType, isCompleted } =
+    query.data;
   const offset = (page - 1) * limit;
   const conditions = [eq(horizonCalendarEvent.orgId, ctx.orgId)];
   if (from) conditions.push(gte(horizonCalendarEvent.eventDate, from));
   if (to) conditions.push(lte(horizonCalendarEvent.eventDate, to));
   if (priority) conditions.push(eq(horizonCalendarEvent.priority, priority));
+  // [OP-176] `eventType` was validated and dropped.
+  if (eventType) conditions.push(eq(horizonCalendarEvent.eventType, eventType));
   if (isCompleted !== undefined)
     conditions.push(eq(horizonCalendarEvent.isCompleted, isCompleted));
 

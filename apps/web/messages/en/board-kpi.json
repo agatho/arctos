@@ -80,5 +80,12 @@
     "assuranceWeightsDesc": "Weighting of the five assurance factors (must sum to 100%)",
     "postureWeights": "Posture Weighting",
     "postureWeightsDesc": "Weighting of the seven security posture factors (must sum to 100%)"
+  },
+  "assuranceRecommendations": {
+    "refresh_evidence": "Refresh evidence",
+    "run_open_control_tests": "Run open control tests",
+    "replace_estimates": "Replace estimates with measurements",
+    "independent_assessments": "Have assessments performed by the 2nd/3rd line",
+    "automate_evidence": "Set up automated evidence collection"
   }
 }

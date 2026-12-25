@@ -14,7 +14,7 @@ const updateAssessmentSchema = z.object({
   status: z.string().max(30).optional(),
   scopeType: z.string().max(50).optional(),
   scopeFilter: z.record(z.string(), z.unknown()).optional(),
-  leadAssessorId: z.string().uuid().optional(),
+  leadAssessorId: z.string().guid().optional(),
   periodStart: z.string().optional(),
   periodEnd: z.string().optional(),
 });
@@ -143,7 +143,10 @@ export const DELETE = withErrorHandler(async function DELETE(
 
   if (existing.status === "completed") {
     return Response.json(
-      { error: "Cannot delete a completed assessment" },
+      {
+        error: "Cannot delete a completed assessment",
+        detailCode: "record_locked",
+      },
       { status: 400 },
     );
   }

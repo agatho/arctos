@@ -44,7 +44,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return Response.json({
       data: [],
       meta: {
-        message: "Nicht genug Daten fuer Korrelationsanalyse",
+        message: "Not enough data for a correlation analysis",
         incidentCount: incidents.length,
         minimumRequired: MIN_INCIDENTS_FOR_CORRELATION,
       },

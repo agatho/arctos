@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 5a · OP-070]
+ * [ARCTOS-FULL-2026-08-31 / Wave 5a · OP-070]
  *
- * OP-070 sagt: „Das Produkt fuehrt zwei Sprachen und einen Sprachumschalter;
- * auf diesen Seiten wirkt er nicht." Alle anderen Pruefungen dieser Welle
- * lesen Quelltext. Diese hier RENDERT — zweimal, einmal je Sprache — und
- * vergleicht, was auf dem Bildschirm steht. Das ist die einzige Form, in der
- * sich die Aussage von OP-070 direkt widerlegen laesst.
+ * OP-070 says: "The product carries two languages and a language switcher;
+ * on these pages it has no effect." All other checks in this wave read
+ * source text. This one RENDERS — twice, once per language — and compares
+ * what is on the screen. That is the only form in which the claim of OP-070
+ * can be refuted directly.
  *
- * Geprueft werden die drei Bausteine mit der groessten Reichweite:
+ * Checked are the three building blocks with the widest reach:
  *
- *   `LegalFooter`  steht in `app/layout.tsx` und damit unter JEDER Seite.
- *   `DataTable`    traegt 27 Listenansichten — und zeigte einem deutschen
- *                  Nutzer ENGLISCHEN Rahmen („No results.", „Page x of y").
- *   `LocaleSwitcher` ist der Umschalter selbst, den externe Besucher bis
- *                  zu dieser Welle gar nicht hatten.
+ *   `LegalFooter`  sits in `app/layout.tsx` and therefore under EVERY page.
+ *   `DataTable`    carries 27 list views — and showed a German user an
+ *                  ENGLISH frame ("No results.", "Page x of y").
+ *   `LocaleSwitcher` is the switcher itself, which external visitors did
+ *                  not have at all until this wave.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
@@ -34,10 +34,10 @@ vi.mock("next/navigation", () => ({
 const MESSAGES = path.join(__dirname, "../../../messages");
 
 /**
- * Baut den Nachrichtenbaum GENAU so, wie `src/i18n/request.ts` es tut:
- * `common.json` einmal in die Wurzel gespreizt und einmal als `common`
- * gefuehrt, mit dem verschachtelten `common`-Knoten hineingemischt. Wer hier
- * abkuerzt, testet einen Baum, den die Anwendung nie sieht.
+ * Builds the message tree EXACTLY the way `src/i18n/request.ts` does:
+ * `common.json` spread once into the root and carried once as `common`,
+ * with the nested `common` node merged in. Whoever takes a shortcut here
+ * tests a tree the application never sees.
  */
 function messagesFor(locale: string): Record<string, unknown> {
   const read = (ns: string) =>
@@ -63,8 +63,8 @@ function renderIn(locale: string, ui: React.ReactNode) {
 
 afterEach(cleanup);
 
-describe("[OP-070] Der Sprachumschalter wirkt auf dem Rahmen jeder Seite", () => {
-  it("LegalFooter: die Rechtsverweise wechseln die Sprache", () => {
+describe("[OP-070] The language switcher takes effect on the frame of every page", () => {
+  it("LegalFooter: the legal links switch language", () => {
     renderIn("de", <LegalFooter />);
     expect(screen.getByText("Impressum")).toBeTruthy();
     expect(screen.getByText("Datenschutz")).toBeTruthy();
@@ -73,15 +73,15 @@ describe("[OP-070] Der Sprachumschalter wirkt auf dem Rahmen jeder Seite", () =>
     renderIn("en", <LegalFooter />);
     expect(screen.getByText("Imprint")).toBeTruthy();
     expect(screen.getByText("Privacy")).toBeTruthy();
-    // Und die deutsche Fassung ist wirklich weg — ein Rueckfall auf DE waere
-    // genau der Zustand, den OP-070 beschreibt.
+    // And the German version is really gone — a fallback to DE would be
+    // exactly the state OP-070 describes.
     expect(screen.queryByText("Impressum")).toBeNull();
   });
 
-  it("LegalFooter: die Jahreszahl bleibt eine Jahreszahl", () => {
-    // ICU formatiert ein blosses `{year}` mit `Intl.NumberFormat`. Waere der
-    // Wert als Zahl uebergeben, stuende hier im deutschen Gebietsschema
-    // „2.026". Der Test haelt die Zeichenketten-Uebergabe fest.
+  it("LegalFooter: the year stays a year", () => {
+    // ICU formats a bare `{year}` with `Intl.NumberFormat`. Were the value
+    // passed as a number, the German locale would show "2.026" here. The
+    // test pins down passing it as a string.
     renderIn("de", <LegalFooter />);
     const year = String(new Date().getFullYear());
     const footer = screen.getByRole("contentinfo");
@@ -91,12 +91,12 @@ describe("[OP-070] Der Sprachumschalter wirkt auf dem Rahmen jeder Seite", () =>
     );
   });
 
-  it("DataTable: der Tabellenrahmen war ENGLISCH und ist jetzt zweisprachig", () => {
+  it("DataTable: the table frame was ENGLISH and is now bilingual", () => {
     const columns = [{ accessorKey: "name", header: "Name" }];
 
     renderIn("de", <DataTable columns={columns} data={[]} />);
     expect(screen.getByText("Keine Einträge gefunden.")).toBeTruthy();
-    // Der alte Zustand: „No results." in einem deutschsprachigen Produkt.
+    // The old state: "No results." in a German-language product.
     expect(screen.queryByText("No results.")).toBeNull();
     cleanup();
 
@@ -104,7 +104,7 @@ describe("[OP-070] Der Sprachumschalter wirkt auf dem Rahmen jeder Seite", () =>
     expect(screen.getByText("No entries found.")).toBeTruthy();
   });
 
-  it("DataTable: die Seitenblaetterknoepfe tragen einen uebersetzten Namen", () => {
+  it("DataTable: the pagination buttons carry a translated name", () => {
     const columns = [{ accessorKey: "name", header: "Name" }];
 
     renderIn("de", <DataTable columns={columns} data={[]} />);
@@ -116,13 +116,13 @@ describe("[OP-070] Der Sprachumschalter wirkt auf dem Rahmen jeder Seite", () =>
     expect(screen.getByLabelText("Previous page")).toBeTruthy();
   });
 
-  it("LocaleSwitcher: bietet beide Sprachen als Endonym an und markiert die aktive", () => {
+  it("LocaleSwitcher: offers both languages as endonyms and marks the active one", () => {
     renderIn("de", <LocaleSwitcher />);
     const de = screen.getByRole("button", { name: "Deutsch" });
     const en = screen.getByRole("button", { name: "English" });
-    // Endonyme: in BEIDEN Gebietsschemata gleich geschrieben, damit ein
-    // Besucher seine eigene Sprache erkennt, auch wenn er die aktuelle
-    // Oberflaeche nicht liest.
+    // Endonyms: written the same in BOTH locales, so that a visitor
+    // recognises their own language even if they cannot read the current
+    // interface.
     expect(de.getAttribute("aria-current")).toBe("true");
     expect(en.getAttribute("aria-current")).toBeNull();
     cleanup();
@@ -135,12 +135,12 @@ describe("[OP-070] Der Sprachumschalter wirkt auf dem Rahmen jeder Seite", () =>
     ).toBe("true");
   });
 
-  it("LocaleSwitcher: setzt das Cookie, aus dem request.ts das Gebietsschema liest", () => {
+  it("LocaleSwitcher: sets the cookie request.ts reads the locale from", () => {
     renderIn("de", <LocaleSwitcher />);
     screen.getByRole("button", { name: "English" }).click();
-    // `src/i18n/request.ts` liest ausschliesslich `NEXT_LOCALE`. Ein
-    // Umschalter, der irgendein anderes Cookie setzt, sieht richtig aus und
-    // wirkt nicht — genau die Fehlerform, um die es in OP-070 geht.
+    // `src/i18n/request.ts` reads `NEXT_LOCALE` exclusively. A switcher
+    // that sets any other cookie looks right and has no effect — exactly
+    // the failure mode OP-070 is about.
     expect(document.cookie).toContain("NEXT_LOCALE=en");
   });
 });

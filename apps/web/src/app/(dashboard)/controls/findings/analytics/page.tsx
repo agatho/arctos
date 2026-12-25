@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Loader2,
   RefreshCcw,
@@ -113,15 +114,16 @@ const BUCKET_COLORS: Record<string, string> = {
 
 export default function FindingAnalyticsPage() {
   const t = useTranslations("intelligence");
+  const tFindings = useTranslations("findings");
 
   const [showConfig, setShowConfig] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `dashboard/page.tsx`). Die vier Abrufe wurden immer zusammen
-  // geholt und zusammen gezeigt, darum eine Abfrage mit einem Objekt. Wie
-  // vorher werden die Antworten ohne `ok`-Prüfung gelesen; ein Fehler lässt
-  // die Karten leer (kein eigener Fehlerzustand, so war es auch).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `dashboard/page.tsx`). The four fetches were always made together
+  // and shown together, hence one query with one object. As
+  // before, the responses are read without an `ok` check; an error leaves
+  // the cards empty (no error state of its own, that is how it was too).
   const {
     data,
     isPending: loading,
@@ -159,12 +161,12 @@ export default function FindingAnalyticsPage() {
     await refetch();
   }, [refetch]);
 
-  // [OP-245 · Gestalt E] Die SLA-Tabelle ist ein Formular, dessen Saat der
-  // Server setzt (Konfiguration, sonst Vorgaben) und das der Nutzer danach
-  // bearbeitet. Sie lebt in einem eigenen Bauteil (`SlaConfigEditor`), das
-  // beim Öffnen der Karte mit dieser Saat EINGEHÄNGT wird — kein
-  // spiegelnder Effekt, und ein Hintergrundabruf überschreibt keine
-  // Eingaben mehr (Muster aus Welle 7b, `processes/[id]/ropa`).
+  // [OP-245 · Shape E] The SLA table is a form whose seed the
+  // server sets (configuration, otherwise defaults) and which the user then
+  // edits. It lives in a component of its own (`SlaConfigEditor`) that is
+  // MOUNTED with this seed when the card is opened — no
+  // mirroring effect, and a background fetch no longer overwrites any
+  // inputs (pattern from Wave 7b, `processes/[id]/ropa`).
   const slaSeed: SlaConfigDraft[] =
     slaConfig.length > 0
       ? slaConfig.map((c) => ({ severity: c.severity, slaDays: c.slaDays }))
@@ -234,11 +236,14 @@ export default function FindingAnalyticsPage() {
                     <div key={item.severity} className="space-y-1">
                       <div className="flex justify-between text-sm">
                         <Badge className={severityBadge(item.severity)}>
-                          {item.severity.replace(/_/g, " ")}
+                          {enumLabel(tFindings, "severity", item.severity)}
                         </Badge>
                         <span className="text-muted-foreground">
-                          {item.avgDays}d avg / {item.medianDays}d med (n=
-                          {item.count})
+                          {t("findingAnalytics.ttrStats", {
+                            avg: item.avgDays,
+                            median: item.medianDays,
+                            count: item.count,
+                          })}
                         </span>
                       </div>
                       <div className="relative h-6 bg-muted rounded">
@@ -331,7 +336,7 @@ export default function FindingAnalyticsPage() {
                           className="flex items-center justify-between text-sm"
                         >
                           <Badge className={severityBadge(s.severity)}>
-                            {s.severity.replace(/_/g, " ")}
+                            {enumLabel(tFindings, "severity", s.severity)}
                           </Badge>
                           <span>
                             {s.complianceRate}% ({s.withinSla}/{s.total})
@@ -400,10 +405,12 @@ export default function FindingAnalyticsPage() {
                             <div key={severity} className="space-y-1">
                               <div className="flex justify-between text-sm">
                                 <Badge className={severityBadge(severity)}>
-                                  {severity.replace(/_/g, " ")}
+                                  {enumLabel(tFindings, "severity", severity)}
                                 </Badge>
                                 <span className="text-muted-foreground">
-                                  {total} open
+                                  {t("findingAnalytics.openCount", {
+                                    count: total,
+                                  })}
                                 </span>
                               </div>
                               <div className="flex h-4 rounded overflow-hidden">
@@ -461,6 +468,7 @@ function SlaConfigEditor({
   onSaved: () => Promise<void>;
 }) {
   const t = useTranslations("intelligence");
+  const tFindings = useTranslations("findings");
   const [editConfig, setEditConfig] = useState<SlaConfigDraft[]>(() => seed);
   const [saving, setSaving] = useState(false);
 
@@ -495,7 +503,7 @@ function SlaConfigEditor({
               <Badge
                 className={`w-56 justify-center ${severityBadge(config.severity)}`}
               >
-                {config.severity.replace(/_/g, " ")}
+                {enumLabel(tFindings, "severity", config.severity)}
               </Badge>
               <Input
                 type="number"

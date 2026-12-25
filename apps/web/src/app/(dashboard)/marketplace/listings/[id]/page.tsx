@@ -16,6 +16,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface ListingDetail {
   id: string;
@@ -67,9 +68,10 @@ export default function MarketplaceListingDetailPage() {
 function ListingDetail() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("marketplace");
+  const label = useEnumLabel();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). The three requests were always issued and
   // consumed together, so one `queryFn` returns them as one object; each
@@ -206,7 +208,7 @@ function ListingDetail() {
                 <div>
                   <span className="text-sm font-medium">{v.version}</span>
                   <Badge variant="outline" className="ml-2 text-[10px]">
-                    {v.status}
+                    {label("status", v.status)}
                   </Badge>
                 </div>
                 {v.publishedAt && (

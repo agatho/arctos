@@ -20,12 +20,15 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // Look up asset by scan data (element_id or custom barcode field)
+  // Look up asset by scan data (custom barcode field or asset id).
+  //
+  // [OP-462] asset has neither element_id nor metadata: the element-id match
+  // is removed (assets carry no work item, so no element id), and the barcode
+  // is read from custom_fields, the asset's free-form JSON column.
   const result = await db.execute(
     sql`SELECT a.* FROM asset a
         WHERE a.org_id = ${ctx.orgId}
-        AND (a.element_id = ${body.data.scanData}
-             OR a.metadata->>'barcode' = ${body.data.scanData}
+        AND (a.custom_fields->>'barcode' = ${body.data.scanData}
              OR a.id::text = ${body.data.scanData})
         LIMIT 1`,
   );

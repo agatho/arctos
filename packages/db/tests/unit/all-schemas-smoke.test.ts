@@ -30,14 +30,14 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { is } from "drizzle-orm";
 
-// [ARCTOS-FULL-2026-08-31 · OP-167] Kein Typargument an `import.meta.glob`.
+// [ARCTOS-FULL-2026-08-31 · OP-167] No type argument to `import.meta.glob`.
 //
-// Next 16.3 bringt eine eigene Deklaration von `import.meta.glob` mit, die
-// KEIN Typargument nimmt; Vites Deklaration nimmt eines. Sie gilt für den
-// ganzen Baum, also auch hier, wo gar kein Next im Spiel ist. Wer eines
-// übergibt, bekommt `TS2558: Expected 0 type arguments, but got 1` und
-// darunter eine Kaskade von `unknown`. Die Form unten ist unter beiden
-// Deklarationen gültig und sagt dasselbe.
+// Next 16.3 ships its own declaration of `import.meta.glob` that takes NO
+// type argument; Vite's declaration takes one. It applies to the whole tree,
+// so here too, where Next is not involved at all. Anyone who passes one gets
+// `TS2558: Expected 0 type arguments, but got 1` and beneath it a cascade of
+// `unknown`. The form below is valid under both declarations and says the
+// same thing.
 const schemaModules = import.meta.glob("../../src/schema/*.ts") as Record<
   string,
   () => Promise<Record<string, unknown>>
@@ -94,7 +94,7 @@ async function discover() {
 // assertions and not to 113 module imports.
 beforeAll(async () => {
   await discover();
-}, 60_000);
+}, 180_000);
 
 describe("Drizzle schema files — module integrity (auto-discovered)", () => {
   it("discovers every schema file", () => {

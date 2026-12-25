@@ -19,7 +19,19 @@
   "completedAt": "Completed",
   "courses": {
     "title": "Courses",
-    "description": "Browse and manage compliance training courses"
+    "description": "Browse and manage compliance training courses",
+    "refresh": "Reload courses",
+    "create": "New course",
+    "searchPlaceholder": "Search courses",
+    "typeFilter": "Course type",
+    "allTypes": "All course types",
+    "loadFailed": "Courses could not be loaded",
+    "empty": "No courses found",
+    "inactive": "Inactive",
+    "minutes": "{count} min",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {totalPages}"
   },
   "enrollments": {
     "title": "Enrollments",
@@ -54,5 +66,39 @@
     "whistleblowing": "Whistleblowing Awareness",
     "it_security": "IT Security",
     "custom": "Custom Training"
+  },
+  "lessonTypes": {
+    "video": "Video",
+    "text": "Text",
+    "interactive": "Interactive",
+    "quiz": "Quiz",
+    "simulation": "Simulation",
+    "document": "Document"
+  },
+  "enrollmentStatus": {
+    "assigned": "Assigned",
+    "in_progress": "In progress",
+    "completed": "Completed",
+    "overdue": "Overdue",
+    "exempted": "Exempted"
+  },
+  "courseForm": {
+    "title": "New course",
+    "courseTitle": "Title",
+    "courseType": "Course type",
+    "choose": "Please choose",
+    "description": "Description",
+    "durationMinutes": "Duration (minutes)",
+    "passingScorePct": "Passing score (%)",
+    "validityDays": "Validity (days)",
+    "language": "Language",
+    "languages": {
+      "de": "German",
+      "en": "English"
+    },
+    "isMandatory": "Mandatory course",
+    "cancel": "Cancel",
+    "create": "Create course",
+    "createFailed": "The course could not be created"
   }
 }

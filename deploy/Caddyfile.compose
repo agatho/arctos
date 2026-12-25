@@ -1,25 +1,25 @@
 # ============================================================================
-# ARCTOS — Caddy-Konfiguration für den Single-Host-Compose-Stack
+# ARCTOS — Caddy configuration for the single-host Compose stack
 #
 # [ARCTOS-FULL-2026-08-31 / WP10 · S13-09d]
 #
-# WARUM ES DIESE ZWEITE DATEI GIBT
+# WHY THIS SECOND FILE EXISTS
 #
-# `deploy/Caddyfile` ist die Vorlage für den Hetzner-Einzelserver-Pfad
-# (`setup-hetzner.sh` installiert sie auf dem HOST). Sie proxyt nach
-# `localhost:3000` und ersetzt `__DOMAIN__` per sed. Beides passt im
-# Container nicht: dort ist `localhost` der Caddy-Container selbst, und die
-# Ersetzung findet nie statt. Diese Datei ist die Container-Variante —
-# gleiche Sicherheitshaltung, anderer Upstream und Domain aus der Umgebung.
+# `deploy/Caddyfile` is the template for the Hetzner single-server path
+# (`setup-hetzner.sh` installs it on the HOST). It proxies to
+# `localhost:3000` and replaces `__DOMAIN__` via sed. Neither works in the
+# container: there `localhost` is the Caddy container itself, and the
+# replacement never happens. This file is the container variant — the
+# same security stance, a different upstream and the domain from the
+# environment.
 #
-# `deploy/Caddyfile` selbst bleibt unangetastet (Dateihoheit WP12,
-# S12-04/S12-08 — dort steht die Begründung der Header-Auswahl).
+# `deploy/Caddyfile` itself stays untouched (file ownership WP12,
+# S12-04/S12-08 — the reasoning for the choice of headers is there).
 #
-# BEHOBEN WIRD DAMIT: bis zum Audit hatte der Compose-Stack ÜBERHAUPT
-# KEINEN Reverse-Proxy. `ports: "${PORT:-3000}:3000"` band an alle
-# Interfaces, und `deploy/README.md:23` wies ausdrücklich
-# `http://your-server:3000` an — Session-Cookies und Anmeldedaten gingen im
-# Klartext über das Netz.
+# WHAT THIS FIXES: until the audit the Compose stack had NO reverse
+# proxy AT ALL. `ports: "${PORT:-3000}:3000"` bound to all interfaces, and
+# `deploy/README.md:23` explicitly instructed `http://your-server:3000` —
+# session cookies and credentials went over the network in plain text.
 # ============================================================================
 
 {
@@ -27,29 +27,29 @@
 }
 
 {$ARCTOS_DOMAIN} {
-	# TRACE/TRACK blockieren (Cross-Site Tracing).
+	# Block TRACE/TRACK (cross-site tracing).
 	@trace method TRACE TRACK
 	respond @trace 405
 
 	reverse_proxy web:3000 {
-		# RSC-Payloads ungepuffert durchreichen — sonst hält Caddy die
-		# React-Server-Component-Chunks bis zum Ende der Antwort zurück und
-		# grosse Bäume laufen in den Gateway-Timeout (HTTP 503 auf `?_rsc=…`).
+		# Pass RSC payloads through unbuffered — otherwise Caddy holds back the
+		# React Server Component chunks until the end of the response and
+		# large trees run into the gateway timeout (HTTP 503 on `?_rsc=…`).
 		flush_interval -1
 		transport http {
 			response_header_timeout 90s
 			read_timeout 90s
 			write_timeout 90s
 		}
-		# Genau EIN X-Forwarded-For-Hop. Muss zu TRUSTED_PROXY_HOPS=1 in der
-		# Anwendung passen (WP9/S10-05): stimmen die Zahlen nicht überein, ist
-		# das Login-Rate-Limit per Header umgehbar.
+		# Exactly ONE X-Forwarded-For hop. Must match TRUSTED_PROXY_HOPS=1 in the
+		# application (WP9/S10-05): if the numbers do not agree, the login rate
+		# limit can be bypassed via the header.
 		header_up X-Forwarded-For {remote_host}
 	}
 
-	# `defer`: die Anwendung setzt ihre eigenen Header
-	# (apps/web/src/lib/security-headers.ts, inkl. nonce-basierter CSP).
-	# Dieser Block füllt nur Lücken und überschreibt nichts.
+	# `defer`: the application sets its own headers
+	# (apps/web/src/lib/security-headers.ts, incl. nonce-based CSP).
+	# This block only fills gaps and overrides nothing.
 	header {
 		defer
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
@@ -61,8 +61,8 @@
 		-X-Powered-By
 	}
 
-	# #S13-16: Caddy rotiert seinen eigenen Zugriffslog. Für die
-	# Container-Logs sorgt der `logging:`-Block der Compose-Datei.
+	# #S13-16: Caddy rotates its own access log. The container logs are
+	# taken care of by the `logging:` block of the Compose file.
 	log {
 		output file /data/access.log {
 			roll_size 10mb

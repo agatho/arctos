@@ -1,23 +1,23 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09]
 //
-// Prompt-Builder für die vier AI-Routen, die ihren Prompt bisher INLINE
-// per String-Interpolation zusammensetzten:
+// Prompt builders for the four AI routes that used to assemble their prompt
+// INLINE via string interpolation:
 //
 //   POST /api/v1/ai/control-suggestions   (route.ts:83-92)
 //   POST /api/v1/ai/test-plan
 //   POST /api/v1/ai/rcm-gap-analysis
 //   POST /api/v1/ai/root-cause-patterns
 //
-// `ai/control-suggestions` war der schwerste Fall: dieselbe Fachfunktion
-// wie das gehärtete `ai/suggest-controls`, aber mit
-// `Risk: "${riskRow.title}"` direkt im Fliesstext und ohne jede
-// Ausgabevalidierung. Ein `risk_manager` konnte über die Risiko-
-// beschreibung die Empfehlung steuern, die dem Kontrollverantwortlichen
-// als Entscheidungsgrundlage angezeigt wird.
+// `ai/control-suggestions` was the most severe case: the same business
+// function as the hardened `ai/suggest-controls`, but with
+// `Risk: "${riskRow.title}"` directly in the running text and without any
+// output validation. Through the risk description a `risk_manager` could
+// steer the recommendation that is shown to the control owner as the
+// basis for a decision.
 //
-// Die Builder liegen bewusst hier und nicht in der Route: ein Prompt, der
-// in einer Route entsteht, entzieht sich der zentralen Härtung — genau so
-// sind die vier Ausreisser entstanden.
+// The builders live here and not in the route on purpose: a prompt that
+// is built in a route escapes the central hardening — that is exactly how
+// the four outliers came about.
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 

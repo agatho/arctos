@@ -109,7 +109,7 @@ describe("POST /api/v1/risks", () => {
   // 15080ms on the FIRST it(), 80ms past the 15s budget.
   beforeAll(async () => {
     await import("../../app/api/v1/risks/route");
-  }, 90_000);
+  }, 180_000);
 
   beforeEach(() => {
     mockDb = makeMockDb();

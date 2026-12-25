@@ -1,4 +1,4 @@
-import { db, asset, workItem, workItemType } from "@grc/db";
+import { db, asset, workItem, workItemType, user } from "@grc/db";
 import { eq, and, isNull, count, desc, inArray, sql } from "drizzle-orm";
 import { withAuth, paginate, paginatedResponse } from "@/lib/api";
 import type { SQL } from "drizzle-orm";
@@ -69,6 +69,8 @@ export const GET = withErrorHandler(async function GET(
         name: workItem.name,
         status: workItem.status,
         responsibleId: workItem.responsibleId,
+        // [OP-510] the list's "responsible" column read this and got nothing
+        responsibleName: user.name,
         dueDate: workItem.dueDate,
         createdAt: workItem.createdAt,
         updatedAt: workItem.updatedAt,
@@ -79,6 +81,7 @@ export const GET = withErrorHandler(async function GET(
       })
       .from(workItem)
       .leftJoin(workItemType, eq(workItem.typeKey, workItemType.typeKey))
+      .leftJoin(user, eq(workItem.responsibleId, user.id))
       .where(where)
       .orderBy(desc(workItem.updatedAt))
       .limit(limit)

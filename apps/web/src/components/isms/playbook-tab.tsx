@@ -3,6 +3,8 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import {
   Loader2,
   CheckCircle2,
@@ -101,10 +103,13 @@ const PHASE_STATUS_COLORS: Record<string, string> = {
 
 export function PlaybookTab({ incidentId }: { incidentId: string }) {
   const t = useTranslations("isms.playbook");
+  const { formatDateTime } = useDateFormat();
+  const tIsms = useTranslations("isms");
+  const label = useEnumLabel();
   const [activating, setActivating] = useState(false);
   const [aborting, setAborting] = useState(false);
 
-  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). Status and suggestions are two independent
   // queries, as they were two independent requests. A non-ok response leaves
@@ -214,7 +219,7 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}{" "}
                       <span className="text-gray-400">
-                        (Score: {s.matchScore})
+                        {t("matchScore", { score: s.matchScore })}
                       </span>
                     </SelectItem>
                   ))}
@@ -247,7 +252,7 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                   </DialogHeader>
                   <DialogFooter>
                     <Button variant="outline" size="sm">
-                      Cancel
+                      {t("cancel")}
                     </Button>
                     <Button onClick={handleActivate}>{t("activate")}</Button>
                   </DialogFooter>
@@ -282,7 +287,7 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
               ) : (
                 <XCircle size={14} className="text-red-500" />
               )}
-              {template?.name ?? "Playbook"} -{" "}
+              {template?.name ?? t("tabLabel")} -{" "}
               {activation.status === "completed"
                 ? t("completed")
                 : t("aborted")}
@@ -311,7 +316,9 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
               </div>
               <div>
                 <span className="text-gray-500">{t("status")}</span>
-                <p className="font-medium capitalize">{activation.status}</p>
+                <p className="font-medium">
+                  {enumLabel(t, "activationStatus", activation.status)}
+                </p>
               </div>
             </div>
 
@@ -358,7 +365,7 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                     className="flex items-start gap-2 text-xs"
                   >
                     <span className="text-gray-400 shrink-0">
-                      {new Date(entry.occurredAt).toLocaleString()}
+                      {formatDateTime(entry.occurredAt)}
                     </span>
                     <span className="text-gray-600">{entry.description}</span>
                   </div>
@@ -379,7 +386,7 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm flex items-center gap-2">
-              {template?.name ?? "Playbook"}
+              {template?.name ?? t("tabLabel")}
             </CardTitle>
             <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" onClick={handleAdvancePhase}>
@@ -403,7 +410,7 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                   </DialogHeader>
                   <DialogFooter>
                     <Button variant="outline" size="sm">
-                      Cancel
+                      {t("cancel")}
                     </Button>
                     <Button onClick={handleAbort}>{t("abort")}</Button>
                   </DialogFooter>
@@ -517,11 +524,11 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                       ) && (
                         <Badge
                           variant="outline"
-                          // [ARCTOS-FULL-2026-08-31 · OP-049] red-600 auf red-50 = 4,36:1, und
-                          // bei 8 px greift keine Grosstext-Ausnahme.
+                          // [ARCTOS-FULL-2026-08-31 · OP-049] red-600 on red-50 = 4.36:1, and
+                          // at 8 px no large-text exception applies.
                           className="text-[8px] bg-red-50 text-red-700 border-red-200 shrink-0"
                         >
-                          Critical
+                          {t("criticalBadge")}
                         </Badge>
                       )}
                     </div>
@@ -529,13 +536,13 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                       {tk.assigneeRole && (
                         <span className="flex items-center gap-0.5">
                           <User size={10} />
-                          {tk.assigneeRole}
+                          {enumLabel(t, "roles", tk.assigneeRole)}
                         </span>
                       )}
                       {tk.dueDate && (
                         <span className="flex items-center gap-0.5">
                           <Calendar size={10} />
-                          {new Date(tk.dueDate).toLocaleString(undefined, {
+                          {formatDateTime(tk.dueDate, {
                             month: "short",
                             day: "numeric",
                             hour: "2-digit",
@@ -547,15 +554,15 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
                         variant="outline"
                         className={`text-[8px] ${
                           tk.status === "done"
-                            ? // [ARCTOS-FULL-2026-08-31 · OP-049] 3,07:1 bzw. 4,36:1 auf den
-                              // sehr hellen -50-Flächen, bei 8 px Schriftgrösse.
+                            ? // [ARCTOS-FULL-2026-08-31 · OP-049] 3.07:1 and 4.36:1 respectively on the
+                              // very light -50 surfaces, at 8 px font size.
                               "bg-green-50 text-green-700"
                             : tk.status === "overdue"
                               ? "bg-red-50 text-red-700"
                               : "bg-gray-50 text-gray-600"
                         }`}
                       >
-                        {tk.status}
+                        {label("status", tk.status)}
                       </Badge>
                     </div>
                   </div>
@@ -576,10 +583,10 @@ export function PlaybookTab({ incidentId }: { incidentId: string }) {
               {timeline.map((entry) => (
                 <div key={entry.id} className="flex items-start gap-2 text-xs">
                   <span className="text-gray-400 shrink-0 whitespace-nowrap">
-                    {new Date(entry.occurredAt).toLocaleString()}
+                    {formatDateTime(entry.occurredAt)}
                   </span>
                   <Badge variant="outline" className="text-[8px] shrink-0">
-                    {entry.actionType}
+                    {enumLabel(tIsms, "timelineActionTypes", entry.actionType)}
                   </Badge>
                   <span className="text-gray-600">{entry.description}</span>
                 </div>

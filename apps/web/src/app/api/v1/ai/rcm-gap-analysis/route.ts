@@ -1,10 +1,10 @@
 // POST /api/v1/ai/rcm-gap-analysis — AI-driven RCM gap analysis
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-11, S05-12]
-// Vorher: Inline-Prompt mit `JSON.stringify(riskData.slice(0,50))` im
-// Fliesstext, kein Rate-Limit, `result = { gaps: [] }` als stiller
-// Fallback bei unparsebarer Antwort — ein leeres Ergebnis war nicht von
-// „keine Lücken gefunden" zu unterscheiden.
+// Before: an inline prompt with `JSON.stringify(riskData.slice(0,50))` in
+// the running text, no rate limit, `result = { gaps: [] }` as a silent
+// fallback on an unparseable response — an empty result could not be told
+// apart from "no gaps found".
 
 import { db, risk, riskControl, control } from "@grc/db";
 import { eq, and, isNull, sql, inArray } from "drizzle-orm";
@@ -124,9 +124,9 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       outputSchema: rcmGapsSchema,
     });
 
-    // Serverseitige Härtung analog ai/suggest-controls: eine Lücke darf
-    // sich nur auf ein Risiko beziehen, das der Server selbst geliefert
-    // hat. Erfundene oder eingeschleuste IDs fallen heraus.
+    // Server-side hardening analogous to ai/suggest-controls: a gap may
+    // only refer to a risk that the server itself supplied. Invented or
+    // injected IDs drop out.
     const gaps = result.data.gaps.filter((g) => knownRiskIds.has(g.riskId));
 
     return aiJson(

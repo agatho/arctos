@@ -22,11 +22,11 @@ export function OrgSwitcher({ currentOrgId }: OrgSwitcherProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   // Get accessible org IDs from session roles.
-  // [Welle 7a · OP-080] `useMemo` statt eines bei jedem Rendern neu gebauten
-  // Feldes: sonst ist der Wert bei jedem Rendern ein anderer, und jede
-  // ehrliche Abhaengigkeitsliste, die ihn nennt, laeuft in eine Schleife.
-  // Genau daran scheiterte die alte Fassung — sie nannte ersatzweise
-  // `session` und war damit eine von Hand gefuehrte Kopie.
+  // [Wave 7a · OP-080] `useMemo` instead of an array rebuilt on every
+  // render: otherwise the value is different on every render, and every
+  // honest dependency list that names it runs into a loop. That is exactly
+  // where the old version failed — it named `session` as a substitute and
+  // was thus a hand-maintained copy.
   const accessibleOrgIds = useMemo(
     () => [...new Set(session?.user?.roles?.map((r) => r.orgId) ?? [])],
     [session],
@@ -48,13 +48,13 @@ export function OrgSwitcher({ currentOrgId }: OrgSwitcherProps) {
     enabled: accessibleOrgIds.length > 0,
   });
 
-  // [Welle 7a · OP-080] Die Liste der erreichbaren Organisationen ist
-  // ABGELEITETER Wert und war Zustand: ein Effekt spiegelte das Ergebnis von
-  // react-query in ein `useState`. Das kostete einen zusaetzlichen
-  // Renderdurchlauf je Aenderung — der Kopf zeigte kurz „keine Auswahl", weil
-  // `orgs.length <= 1` im ersten Durchlauf noch galt — und zwang die
-  // Abhaengigkeitsliste zur Unwahrheit. Jetzt wird sie beim Rendern
-  // berechnet; damit entfaellt der Effekt und mit ihm die falsche Liste.
+  // [Wave 7a · OP-080] The list of reachable organisations is a DERIVED
+  // value and was state: an effect mirrored the react-query result into a
+  // `useState`. That cost an extra render pass per change — the header
+  // briefly showed "no selection" because `orgs.length <= 1` still held in
+  // the first pass — and forced the dependency list into untruth. Now it is
+  // computed during render; that removes the effect and with it the wrong
+  // list.
   const orgs = useMemo(
     () =>
       (orgList ?? [])

@@ -1,0 +1,250 @@
+{
+  "source": "gdpr_data_categories",
+  "entries": [
+    {
+      "code": "DC-PID",
+      "name_de": "Identifikationsdaten",
+      "description_de": "Daten, die eine natürliche Person unmittelbar identifizieren"
+    },
+    {
+      "code": "DC-PID.01",
+      "name_de": "Vollständiger Name",
+      "description_de": "Vorname, Nachname, Geburtsname, Aliasnamen"
+    },
+    {
+      "code": "DC-PID.02",
+      "name_de": "Wohnanschrift",
+      "description_de": "Straße und Hausnummer, Ort, Postleitzahl, Wohnsitzland"
+    },
+    {
+      "code": "DC-PID.03",
+      "name_de": "Geburtsdatum",
+      "description_de": "Geburtsdatum und Geburtsort"
+    },
+    {
+      "code": "DC-PID.04",
+      "name_de": "Nationale Kennnummern",
+      "description_de": "Behördlich vergebene Identifikationsnummern (z. B. Personalausweisnummer, Reisepassnummer, Sozialversicherungsnummer)"
+    },
+    {
+      "code": "DC-PID.05",
+      "name_de": "Fotos und Bildaufnahmen",
+      "description_de": "Fotos, Videoaufnahmen und sonstige bildliche Darstellungen einer Person"
+    },
+    {
+      "code": "DC-CON",
+      "name_de": "Kontaktdaten",
+      "description_de": "Daten, die zur Kontaktaufnahme oder Kommunikation mit einer natürlichen Person verwendet werden"
+    },
+    {
+      "code": "DC-CON.01",
+      "name_de": "E-Mail-Adresse",
+      "description_de": "Private und berufliche E-Mail-Adressen"
+    },
+    {
+      "code": "DC-CON.02",
+      "name_de": "Telefonnummer",
+      "description_de": "Mobil-, Festnetz- und Faxnummern"
+    },
+    {
+      "code": "DC-CON.03",
+      "name_de": "Postanschrift",
+      "description_de": "Anschrift für den Schriftverkehr"
+    },
+    {
+      "code": "DC-EMP",
+      "name_de": "Beschäftigtendaten",
+      "description_de": "Daten zum Beschäftigungsverhältnis und zur beruflichen Tätigkeit einer Person"
+    },
+    {
+      "code": "DC-EMP.01",
+      "name_de": "Stellenbezeichnung und Funktion",
+      "description_de": "Aktuelle und frühere Stellenbezeichnungen, Abteilung, Funktion in der Organisation"
+    },
+    {
+      "code": "DC-EMP.02",
+      "name_de": "Angaben zum Arbeitgeber",
+      "description_de": "Name und Anschrift aktueller und früherer Arbeitgeber"
+    },
+    {
+      "code": "DC-EMP.03",
+      "name_de": "Gehalt und Vergütung",
+      "description_de": "Gehalt, Boni, Zusatzleistungen, Beiträge zur Altersversorgung"
+    },
+    {
+      "code": "DC-EMP.04",
+      "name_de": "Beruflicher Werdegang",
+      "description_de": "Beschäftigungshistorie, Leistungsbeurteilungen, Unterlagen zu Disziplinarmaßnahmen"
+    },
+    {
+      "code": "DC-EMP.05",
+      "name_de": "Arbeitsverträge",
+      "description_de": "Beschäftigungsbedingungen, vertragliche Pflichten, Unterlagen zur Beendigung des Arbeitsverhältnisses"
+    },
+    {
+      "code": "DC-FIN",
+      "name_de": "Finanzdaten",
+      "description_de": "Daten zur finanziellen Situation und zu Transaktionen einer Person"
+    },
+    {
+      "code": "DC-FIN.01",
+      "name_de": "Bankverbindung",
+      "description_de": "Name der Bank, IBAN, BIC, Kontonummern"
+    },
+    {
+      "code": "DC-FIN.02",
+      "name_de": "Bonitätsdaten",
+      "description_de": "Bonitäts-Scores, Kredithistorie, Bewertungen der Kreditwürdigkeit"
+    },
+    {
+      "code": "DC-FIN.03",
+      "name_de": "Zahlungsdaten",
+      "description_de": "Kreditkartennummern, Aufzeichnungen über Zahlungsvorgänge, Rechnungsinformationen"
+    },
+    {
+      "code": "DC-FIN.04",
+      "name_de": "Steuerliche Identifikation",
+      "description_de": "Steuer-Identifikationsnummern, Steuererklärungen, steuerbezogener Schriftverkehr"
+    },
+    {
+      "code": "DC-HEA",
+      "name_de": "Gesundheitsdaten (Art. 9)",
+      "description_de": "Besondere Kategorie: Daten, die sich auf die körperliche oder geistige Gesundheit einer natürlichen Person beziehen, einschließlich der Erbringung von Gesundheitsdienstleistungen"
+    },
+    {
+      "code": "DC-HEA.01",
+      "name_de": "Medizinische Unterlagen",
+      "description_de": "Diagnosen, Behandlungsunterlagen, Krankengeschichte, Verordnungen"
+    },
+    {
+      "code": "DC-HEA.02",
+      "name_de": "Angaben zu Behinderungen",
+      "description_de": "Status einer körperlichen oder geistigen Behinderung, Grad der Behinderung, Bedarf an Anpassungen"
+    },
+    {
+      "code": "DC-HEA.03",
+      "name_de": "Krankenversicherungsdaten",
+      "description_de": "Krankenversicherer, Versicherungsnummern, Leistungshistorie"
+    },
+    {
+      "code": "DC-HEA.04",
+      "name_de": "Genetische Daten",
+      "description_de": "Daten zu den ererbten oder erworbenen genetischen Eigenschaften einer natürlichen Person (Art. 4 Nr. 13 DSGVO)"
+    },
+    {
+      "code": "DC-BIO",
+      "name_de": "Biometrische Daten (Art. 9)",
+      "description_de": "Besondere Kategorie: biometrische Daten, die zur eindeutigen Identifizierung einer natürlichen Person verarbeitet werden (Art. 4 Nr. 14 DSGVO)"
+    },
+    {
+      "code": "DC-BIO.01",
+      "name_de": "Fingerabdrücke",
+      "description_de": "Fingerabdruck-Scans und -Templates zur Identifizierung"
+    },
+    {
+      "code": "DC-BIO.02",
+      "name_de": "Gesichtserkennungsdaten",
+      "description_de": "Daten zur Gesichtsgeometrie, Templates für die Gesichtserkennung"
+    },
+    {
+      "code": "DC-BIO.03",
+      "name_de": "Iris-Scans",
+      "description_de": "Irismusterdaten zur biometrischen Identifizierung"
+    },
+    {
+      "code": "DC-RAC",
+      "name_de": "Rassische oder ethnische Herkunft (Art. 9)",
+      "description_de": "Besondere Kategorie: Daten, aus denen die rassische oder ethnische Herkunft hervorgeht"
+    },
+    {
+      "code": "DC-POL",
+      "name_de": "Politische Meinungen (Art. 9)",
+      "description_de": "Besondere Kategorie: Daten, aus denen politische Meinungen oder die Mitgliedschaft in einer politischen Partei hervorgehen"
+    },
+    {
+      "code": "DC-REL",
+      "name_de": "Religiöse oder weltanschauliche Überzeugungen (Art. 9)",
+      "description_de": "Besondere Kategorie: Daten, aus denen religiöse oder weltanschauliche Überzeugungen hervorgehen"
+    },
+    {
+      "code": "DC-TRU",
+      "name_de": "Gewerkschaftszugehörigkeit (Art. 9)",
+      "description_de": "Besondere Kategorie: Daten, aus denen die Gewerkschaftszugehörigkeit hervorgeht"
+    },
+    {
+      "code": "DC-SEX",
+      "name_de": "Sexuelle Orientierung (Art. 9)",
+      "description_de": "Besondere Kategorie: Daten zum Sexualleben oder zur sexuellen Orientierung einer natürlichen Person"
+    },
+    {
+      "code": "DC-CRM",
+      "name_de": "Strafrechtliche Daten (Art. 10)",
+      "description_de": "Daten über strafrechtliche Verurteilungen und Straftaten; ihre Verarbeitung ist nur unter behördlicher Aufsicht oder auf Grundlage des Unionsrechts oder des Rechts eines Mitgliedstaats zulässig (Art. 10 DSGVO)"
+    },
+    {
+      "code": "DC-OID",
+      "name_de": "Online-Kennungen",
+      "description_de": "Daten zur Online-Präsenz und digitalen Identität einer Person (Erwägungsgrund 30 DSGVO)"
+    },
+    {
+      "code": "DC-OID.01",
+      "name_de": "IP-Adressen",
+      "description_de": "IPv4- und IPv6-Adressen, die Endgeräten von Nutzern zugewiesen sind"
+    },
+    {
+      "code": "DC-OID.02",
+      "name_de": "Cookies und Tracking-Kennungen",
+      "description_de": "Cookie-IDs, Werbe-IDs, Browser-Fingerprints"
+    },
+    {
+      "code": "DC-OID.03",
+      "name_de": "Gerätekennungen",
+      "description_de": "IMEI, MAC-Adressen, Geräteseriennummern, Hardware-IDs"
+    },
+    {
+      "code": "DC-OID.04",
+      "name_de": "Standortdaten",
+      "description_de": "GPS-Koordinaten, Funkzellendaten, WLAN-basierte Ortung, Standortverlauf"
+    },
+    {
+      "code": "DC-BEH",
+      "name_de": "Verhaltensdaten",
+      "description_de": "Daten zum Verhalten, zu Vorlieben und Gewohnheiten einer Person"
+    },
+    {
+      "code": "DC-BEH.01",
+      "name_de": "Browserverlauf",
+      "description_de": "Besuchte Websites, Suchanfragen, Seitenaufrufe, Klickmuster"
+    },
+    {
+      "code": "DC-BEH.02",
+      "name_de": "Kaufhistorie",
+      "description_de": "Gekaufte Produkte und Dienstleistungen, Transaktionsbeträge, Kaufdaten"
+    },
+    {
+      "code": "DC-BEH.03",
+      "name_de": "Präferenzen und Interessen",
+      "description_de": "Nutzerpräferenzen, angegebene Interessen, Profileinstellungen, Marketingsegmente"
+    },
+    {
+      "code": "DC-COM",
+      "name_de": "Kommunikationsdaten",
+      "description_de": "Daten zur Kommunikation einer Person"
+    },
+    {
+      "code": "DC-COM.01",
+      "name_de": "E-Mail-Inhalte",
+      "description_de": "Inhalte gesendeter und empfangener E-Mails, Anhänge"
+    },
+    {
+      "code": "DC-COM.02",
+      "name_de": "Verbindungsdaten von Anrufen",
+      "description_de": "Metadaten von Telefonanrufen, Gesprächsdauer, Angaben zu Anrufer und Angerufenem"
+    },
+    {
+      "code": "DC-COM.03",
+      "name_de": "Chat- und Messaging-Verläufe",
+      "description_de": "Inhalte von Instant Messaging, Chatverläufe, Metadaten von Nachrichten"
+    }
+  ]
+}

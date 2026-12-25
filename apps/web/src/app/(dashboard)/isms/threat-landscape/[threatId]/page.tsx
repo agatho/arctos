@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Shield, Loader2, RefreshCcw, Plus } from "lucide-react";
@@ -35,13 +36,14 @@ interface _AffectedAsset {
 export default function ThreatDetailPage() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("reporting");
+  const tIsms = useTranslations("isms");
   const params = useParams();
   const threatId = params.threatId as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` („nicht gefunden").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // ("not found").
   const {
     data: threat = null,
     isPending: loading,
@@ -107,7 +109,13 @@ export default function ThreatDetailPage() {
               </div>
               <div className="flex gap-2 mt-1">
                 {threat.threatCategory && (
-                  <Badge variant="outline">{threat.threatCategory}</Badge>
+                  <Badge variant="outline">
+                    {enumLabel(
+                      tIsms,
+                      "threatCategories",
+                      threat.threatCategory,
+                    )}
+                  </Badge>
                 )}
                 {threat.likelihoodRating !== null && (
                   <Badge
@@ -165,7 +173,11 @@ export default function ThreatDetailPage() {
                       {t("threatCategory")}
                     </dt>
                     <dd className="font-medium">
-                      {threat.threatCategory || "—"}
+                      {enumLabel(
+                        tIsms,
+                        "threatCategories",
+                        threat.threatCategory,
+                      )}
                     </dd>
                   </div>
                   <div>

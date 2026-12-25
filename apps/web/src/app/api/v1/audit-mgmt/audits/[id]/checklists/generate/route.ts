@@ -14,6 +14,8 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -37,10 +39,16 @@ export const POST = withErrorHandler(async function POST(
 
   const moduleCheck = await requireModule("audit", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
+  // [OP-532] Generated questions are records every member reads: the
+  // organisation's default language (`serverOutput.records.audit`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.audit",
+  );
 
   // Optional body — tolerate empty body for backwards compatibility.
   //   { catalogId?: string,
-  //     implementationGroup?: "ig1" | "ig2" | "ig3"  // nur sinnvoll bei CIS
+  //     implementationGroup?: "ig1" | "ig2" | "ig3"  // only meaningful for CIS
   //   }
   let targetCatalogId: string | undefined;
   let implementationGroup: "ig1" | "ig2" | "ig3" | undefined;
@@ -83,7 +91,7 @@ export const POST = withErrorHandler(async function POST(
     controlId: string | null;
     title: string;
     description: string | null;
-    criterionReference: string | null; // z.B. "CIS v8 · CIS-06.3", "ISO 27002 A.5.1"
+    criterionReference: string | null; // e.g. "CIS v8 · CIS-06.3", "ISO 27002 A.5.1"
     source: "control" | "catalog_entry";
   };
   const items: Item[] = [];
@@ -104,14 +112,17 @@ export const POST = withErrorHandler(async function POST(
       );
     if (!activation) {
       return Response.json(
-        { error: "Catalog is not activated on this organization" },
+        {
+          error: "Catalog is not activated on this organization",
+          detailCode: "catalog_not_active",
+        },
         { status: 422 },
       );
     }
-    // IG-Filter: nur Level-1-Safeguards, deren metadata.{ig}=true ist.
-    // Level-0-Controls sind per Definition IG-übergreifend (Headers) und
-    // werden bei IG-Auswahl nicht separat als Checklisten-Item ausgegeben —
-    // sonst hätten wir 18 zusätzliche schwammige „Umsetzt?"-Fragen.
+    // IG filter: only level-1 safeguards whose metadata.{ig}=true.
+    // Level-0 controls are by definition cross-IG (headers) and are not
+    // emitted as a separate checklist item when an IG is selected —
+    // otherwise we would have 18 additional vague "Implemented?" questions.
     const igPredicate = implementationGroup
       ? and(
           eq(catalogEntry.level, 1),
@@ -119,7 +130,7 @@ export const POST = withErrorHandler(async function POST(
         )
       : undefined;
 
-    // Catalog-Quelle holen für Kriterien-Präfix (z.B. "CIS v8")
+    // Fetch the catalogue source for the criterion prefix (e.g. "CIS v8")
     const [targetCatalog] = await db
       .select({ source: orgActiveCatalog.catalogId })
       .from(orgActiveCatalog)
@@ -179,7 +190,7 @@ export const POST = withErrorHandler(async function POST(
         controlId: c.id,
         title: c.title,
         description: c.description,
-        criterionReference: null, // Kein externes Kriterium — eigenes Control
+        criterionReference: null, // No external criterion — own control
         source: "control",
       });
     }
@@ -234,6 +245,7 @@ export const POST = withErrorHandler(async function POST(
       {
         error:
           "No controls or active catalog entries in scope. Activate a control catalog (e.g. ISO 27001 Annex A) on this organization or add controls before generating a checklist.",
+        detailCode: "no_controls_in_scope",
       },
       { status: 422 },
     );
@@ -260,7 +272,7 @@ export const POST = withErrorHandler(async function POST(
       orgId: ctx.orgId,
       checklistId: checklist.id,
       controlId: item.controlId,
-      question: `Ist "${item.title}" in der Organisation wirksam umgesetzt?`,
+      question: recordText("checklistQuestion", { title: item.title }),
       expectedEvidence: item.description
         ? item.description.substring(0, 200)
         : undefined,

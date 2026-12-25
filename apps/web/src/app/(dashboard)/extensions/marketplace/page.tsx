@@ -42,10 +42,9 @@ export default function MarketplacePage() {
   const [search, setSearch] = useState("");
   const [pricingFilter, setPricingFilter] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Preisfilter ist Teil des
-  // Schlüssels.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The price filter is part of the key.
   const {
     data: items = [],
     isPending: loading,

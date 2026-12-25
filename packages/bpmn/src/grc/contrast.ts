@@ -1,11 +1,11 @@
 /**
- * Farbrechnung für die Marker-Token (Plan §4.4).
+ * Colour calculation for the marker tokens (Plan §4.4).
  *
- * Alles hier ist reine Arithmetik nach veröffentlichten Formeln — WCAG 2.2
- * (Relative Luminanz, Kontrastverhältnis), CIE L* aus der Luminanz und die
- * Farbsehsimulation nach Viénot/Brettel/Mollon (1999) über den linearen
- * LMS-Raum. Kein Bildvergleich, keine Bibliothek: die Kontrastregeln sollen als
- * deterministischer Unit-Test prüfbar sein und nicht als Screenshot.
+ * Everything here is pure arithmetic according to published formulas — WCAG
+ * 2.2 (relative luminance, contrast ratio), CIE L* from the luminance and the
+ * colour-vision simulation after Viénot/Brettel/Mollon (1999) via the linear
+ * LMS space. No image comparison, no library: the contrast rules are meant to
+ * be checkable as a deterministic unit test and not as a screenshot.
  */
 
 export interface Rgb {
@@ -14,7 +14,7 @@ export interface Rgb {
   readonly b: number;
 }
 
-/** `#rgb` oder `#rrggbb` → 0…255-Kanäle. */
+/** `#rgb` or `#rrggbb` → 0…255 channels. */
 export function parseHex(hex: string): Rgb {
   const value = hex.trim().replace(/^#/, "");
   const expanded =
@@ -25,7 +25,7 @@ export function parseHex(hex: string): Rgb {
           .join("")
       : value;
   if (!/^[0-9a-fA-F]{6}$/.test(expanded)) {
-    throw new Error(`keine Farbe: ${hex}`);
+    throw new Error(`not a colour: ${hex}`);
   }
   return {
     r: Number.parseInt(expanded.slice(0, 2), 16),
@@ -42,7 +42,7 @@ export function toHex(rgb: Rgb): string {
   return `#${clamp(rgb.r)}${clamp(rgb.g)}${clamp(rgb.b)}`;
 }
 
-/** sRGB-Kanal → linearer Wert (WCAG 2.x, identisch zu IEC 61966-2-1). */
+/** sRGB channel → linear value (WCAG 2.x, identical to IEC 61966-2-1). */
 function linearize(channel: number): number {
   const c = channel / 255;
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -55,13 +55,13 @@ function delinearize(value: number): number {
   );
 }
 
-/** Relative Luminanz nach WCAG 2.2. */
+/** Relative luminance according to WCAG 2.2. */
 export function relativeLuminance(color: string): number {
   const { r, g, b } = parseHex(color);
   return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
 }
 
-/** Kontrastverhältnis nach WCAG 2.2 (1…21). */
+/** Contrast ratio according to WCAG 2.2 (1…21). */
 export function contrastRatio(a: string, b: string): number {
   const la = relativeLuminance(a);
   const lb = relativeLuminance(b);
@@ -71,10 +71,10 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /**
- * CIE L* (Helligkeit) aus der relativen Luminanz.
+ * CIE L* (lightness) from the relative luminance.
  *
- * Plan §4.4 Regel 3 verlangt L* ≥ 80 für jede Heatmap-Füllung — nur dann hält
- * die Elementbeschriftung ihre 4,5:1 gegen die Füllung.
+ * Plan §4.4 rule 3 requires L* ≥ 80 for every heatmap fill — only then does
+ * the element label keep its 4.5:1 against the fill.
  */
 export function lightness(color: string): number {
   const y = relativeLuminance(color);
@@ -85,11 +85,11 @@ export type ColorVisionDeficiency =
   "protanopia" | "deuteranopia" | "tritanopia";
 
 /**
- * Simuliert Farbfehlsichtigkeit (Viénot, Brettel & Mollon 1999).
+ * Simulates colour-vision deficiency (Viénot, Brettel & Mollon 1999).
  *
- * Zweck ist nicht Bildschöne, sondern der Nachweis aus §4.4 Regel 5: wenn zwei
- * Signale nach der Simulation ununterscheidbar werden, muss ein Formzeichen
- * dazukommen. Der Test in `test/grc/contrast.test.ts` prüft genau das.
+ * The purpose is not visual beauty but the proof required by §4.4 rule 5: if
+ * two signals become indistinguishable after the simulation, a shape glyph
+ * must be added. The test in `test/grc/contrast.test.ts` checks exactly that.
  */
 export function simulateCvd(
   color: string,
@@ -100,7 +100,7 @@ export function simulateCvd(
   const gl = linearize(g);
   const bl = linearize(b);
 
-  // linearer sRGB → LMS (Hunt-Pointer-Estevez, wie bei Viénot 1999)
+  // linear sRGB → LMS (Hunt-Pointer-Estevez, as in Viénot 1999)
   const l = 0.31399022 * rl + 0.63951294 * gl + 0.04649755 * bl;
   const m = 0.15537241 * rl + 0.75789446 * gl + 0.08670142 * bl;
   const s = 0.01775239 * rl + 0.10944209 * gl + 0.87256922 * bl;
@@ -124,10 +124,10 @@ export function simulateCvd(
 }
 
 /**
- * Wahrnehmungsabstand zweier Farben im OKLab-Raum.
+ * Perceptual distance between two colours in the OKLab space.
  *
- * Wird nur benutzt, um zu *belegen*, dass zwei Tönungen nach einer
- * CVD-Simulation zusammenfallen — nicht, um Design zu betreiben.
+ * Only used to *prove* that two tints coincide after a CVD simulation — not to
+ * do design.
  */
 export function perceptualDistance(a: string, b: string): number {
   const [la, aa, ba] = toOklab(a);

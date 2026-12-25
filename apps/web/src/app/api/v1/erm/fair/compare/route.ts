@@ -1,4 +1,4 @@
-import { db } from "@grc/db";
+import { pgArray, db } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { fairCompareQuerySchema } from "@grc/shared";
 import { sql } from "drizzle-orm";
@@ -56,7 +56,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     INNER JOIN risk r ON r.id = fsr.risk_id AND r.deleted_at IS NULL
     WHERE fsr.org_id = ${ctx.orgId}
       AND fsr.status = 'completed'
-      AND fsr.risk_id = ANY(${riskIds})
+      AND fsr.risk_id = ANY(${pgArray(riskIds, "uuid[]")})
       AND r.org_id = ${ctx.orgId}
     ORDER BY fsr.risk_id, fsr.computed_at DESC
   `);

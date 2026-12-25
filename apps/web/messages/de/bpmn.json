@@ -45,5 +45,1201 @@
     "up": "Eine Ebene zurück",
     "breadcrumb": "Ebenen des Diagramms",
     "openHint": "Doppelklick oder Taste O öffnet die Ebene eines Subprozesses."
+  },
+  "riskLinkSearch": {
+    "placeholder": "Risiken suchen...",
+    "linked": "Risiko verknüpft",
+    "linkError": "Risiko konnte nicht verknüpft werden",
+    "noResults": "Keine Risiken gefunden"
+  },
+  "shapeSidePanel": {
+    "close": "Bereich schließen",
+    "linkedRisks": "Verknüpfte Risiken",
+    "unlinkRisk": "Verknüpfung aufheben",
+    "noRisks": "Keine Risiken verknüpft",
+    "responsibleRole": "Verantwortliche Rolle",
+    "rolePlaceholder": "Rolle eingeben...",
+    "notAssigned": "Nicht zugewiesen",
+    "stepTypes": {
+      "task": "Aufgabe",
+      "userTask": "Benutzeraufgabe",
+      "serviceTask": "Serviceaufgabe",
+      "sendTask": "Sendeaufgabe",
+      "receiveTask": "Empfangsaufgabe",
+      "manualTask": "Manuelle Aufgabe",
+      "businessRuleTask": "Geschäftsregelaufgabe",
+      "scriptTask": "Skriptaufgabe",
+      "exclusiveGateway": "Exklusives Gateway",
+      "parallelGateway": "Paralleles Gateway",
+      "inclusiveGateway": "Inklusives Gateway",
+      "eventBasedGateway": "Ereignisbasiertes Gateway",
+      "complexGateway": "Komplexes Gateway",
+      "startEvent": "Startereignis",
+      "endEvent": "Endereignis",
+      "intermediateCatchEvent": "Eintretendes Zwischenereignis",
+      "intermediateThrowEvent": "Auslösendes Zwischenereignis",
+      "boundaryEvent": "Angeheftetes Ereignis",
+      "subProcess": "Teilprozess",
+      "adHocSubProcess": "Ad-hoc-Teilprozess",
+      "transaction": "Transaktion",
+      "callActivity": "Aufrufaktivität"
+    }
+  },
+  "toolbar": {
+    "save": "Speichern",
+    "saving": "Speichern...",
+    "saved": "Gespeichert",
+    "export": "Exportieren",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "unsavedChanges": "Ungespeicherte Änderungen",
+    "readOnly": "Nur Lesen"
+  },
+  "load": {
+    "diagramFailed": "BPMN-Diagramm konnte nicht geladen werden",
+    "editorFailed": "BPMN-Editor konnte nicht geladen werden",
+    "viewerFailed": "BPMN-Ansicht konnte nicht geladen werden",
+    "noDiagram": "Kein BPMN-Diagramm verfügbar"
+  },
+  "engine": {
+    "draw": {
+      "describe": {
+        "connection": "{type} von {from} nach {to}",
+        "connectionNamed": "{type} „{name}“ von {from} nach {to}",
+        "label": "Beschriftung",
+        "labelNamed": "Beschriftung {name}",
+        "named": "{type} „{name}“",
+        "unnamed": "{type} ohne Namen ({id})"
+      },
+      "eventDefinition": {
+        "cancel": "Abbruch",
+        "compensate": "Kompensation",
+        "conditional": "Bedingung",
+        "error": "Fehler",
+        "escalation": "Eskalation",
+        "link": "Verknüpfung",
+        "message": "Nachricht",
+        "multiple": "mehrere Auslöser",
+        "parallelMultiple": "mehrere parallele Auslöser",
+        "signal": "Signal",
+        "terminate": "Terminierung",
+        "timer": "Zeit"
+      },
+      "planes": {
+        "fallback": "Ebene"
+      },
+      "svg": {
+        "title": "BPMN-Diagramm"
+      },
+      "type": {
+        "adHocSubProcess": "Ad-hoc-Unterprozess",
+        "association": "Assoziation",
+        "boundaryEvent": "Randereignis",
+        "businessRuleTask": "Geschäftsregelaufgabe",
+        "callActivity": "Aufruf eines Unterprozesses",
+        "complexGateway": "komplexes Gateway",
+        "dataInput": "Dateneingabe",
+        "dataInputAssociation": "Dateneingabe-Assoziation",
+        "dataObjectReference": "Datenobjekt",
+        "dataOutput": "Datenausgabe",
+        "dataOutputAssociation": "Datenausgabe-Assoziation",
+        "dataStoreReference": "Datenspeicher",
+        "endEvent": "Endereignis",
+        "eventBasedGateway": "ereignisbasiertes Gateway",
+        "exclusiveGateway": "exklusives Gateway",
+        "group": "Gruppe",
+        "implicitThrowEvent": "Implizites Wurfereignis",
+        "inclusiveGateway": "inklusives Gateway",
+        "intermediateCatchEvent": "eintretendes Zwischenereignis",
+        "intermediateThrowEvent": "ausgelöstes Zwischenereignis",
+        "lane": "Lane",
+        "manualTask": "manuelle Aufgabe",
+        "messageFlow": "Nachrichtenfluss",
+        "parallelGateway": "paralleles Gateway",
+        "participant": "Pool",
+        "receiveTask": "Empfangsaufgabe",
+        "scriptTask": "Skriptaufgabe",
+        "sendTask": "Sendeaufgabe",
+        "sequenceFlow": "Sequenzfluss",
+        "serviceTask": "Serviceaufgabe",
+        "startEvent": "Startereignis",
+        "subProcess": "Unterprozess",
+        "task": "Aufgabe",
+        "textAnnotation": "Textanmerkung",
+        "transaction": "Transaktion",
+        "userTask": "Benutzeraufgabe"
+      }
+    },
+    "editor": {
+      "align": {
+        "aligned": {
+          "bottom": "{n} Elemente unten ausgerichtet.",
+          "center": "{n} Elemente waagerecht mittig ausgerichtet.",
+          "left": "{n} Elemente links ausgerichtet.",
+          "middle": "{n} Elemente senkrecht mittig ausgerichtet.",
+          "right": "{n} Elemente rechts ausgerichtet.",
+          "top": "{n} Elemente oben ausgerichtet."
+        },
+        "distributed": {
+          "horizontal": "{n} Elemente waagerecht gleichmäßig verteilt.",
+          "vertical": "{n} Elemente senkrecht gleichmäßig verteilt."
+        },
+        "gridOff": "Einrasten am Raster ausgeschaltet.",
+        "gridOn": "Einrasten am Raster eingeschaltet.",
+        "needThree": "Zum Verteilen müssen mindestens drei Elemente ausgewählt sein.",
+        "needTwo": "Zum Ausrichten müssen mindestens zwei Elemente ausgewählt sein."
+      },
+      "bendpoints": {
+        "added": "Stützpunkt {index} von {total} an {connection} gesetzt.",
+        "moved": "Stützpunkt {index} verschoben auf {x}, {y}.",
+        "noBendpoint": "Diesen Stützpunkt gibt es an der Kante nicht.",
+        "noGeometry": "Diese Kante hat keine Geometrie.",
+        "noSegment": "Diese Strecke gibt es an der Kante nicht.",
+        "noneRemaining": "Keine Stützpunkte mehr",
+        "notEditable": "Die Geometrie von {connection} lässt sich nicht ändern.",
+        "remaining": {
+          "one": "Noch ein Stützpunkt",
+          "other": "Noch {n} Stützpunkte"
+        },
+        "removed": "Stützpunkt {index} entfernt. {remaining}."
+      },
+      "catalog": {
+        "definition": {
+          "conditional": "Bedingung",
+          "error": "Fehler",
+          "escalation": "Eskalation",
+          "message": "Nachricht",
+          "signal": "Signal",
+          "terminate": "Terminierung",
+          "timer": "Zeit"
+        },
+        "group": {
+          "artifacts": "Artefakte",
+          "data": "Daten",
+          "events": "Ereignisse",
+          "gateways": "Verzweigungen",
+          "structure": "Struktur",
+          "tasks": "Aufgaben",
+          "tools": "Werkzeuge"
+        },
+        "item": {
+          "businessRuleTask": {
+            "description": "Anknüpfungspunkt einer DMN-Entscheidung",
+            "title": "Geschäftsregelaufgabe"
+          },
+          "callActivity": {
+            "description": "verweist auf einen eigenständigen Prozess",
+            "title": "Aufruf eines Unterprozesses"
+          },
+          "dataObject": {
+            "description": "Träger von Datenkategorien und Löschfristen",
+            "title": "Datenobjekt"
+          },
+          "dataStore": {
+            "description": "dauerhafte Ablage",
+            "title": "Datenspeicher"
+          },
+          "endEvent": {
+            "description": "Ende des Prozesses",
+            "title": "Endereignis"
+          },
+          "exclusiveGateway": {
+            "description": "genau ein Pfad wird gewählt",
+            "title": "Exklusive Verzweigung"
+          },
+          "group": {
+            "description": "fachliche Klammer um mehrere Schritte",
+            "title": "Gruppe"
+          },
+          "intermediateEvent": {
+            "description": "wartet auf ein Ereignis im Ablauf",
+            "title": "Zwischenereignis (eintretend)"
+          },
+          "parallelGateway": {
+            "description": "alle Pfade laufen gleichzeitig",
+            "title": "Parallele Verzweigung"
+          },
+          "participant": {
+            "description": "eigenständiger Beteiligter mit eigenem Ablauf",
+            "title": "Pool"
+          },
+          "serviceTask": {
+            "description": "ein System führt den Schritt aus",
+            "title": "Serviceaufgabe"
+          },
+          "startEvent": {
+            "description": "Beginn des Prozesses",
+            "title": "Startereignis"
+          },
+          "subProcess": {
+            "description": "aufgeklappter Unterprozess",
+            "title": "Unterprozess"
+          },
+          "task": {
+            "description": "unspezifizierter Prozessschritt",
+            "title": "Aufgabe"
+          },
+          "textAnnotation": {
+            "description": "Hinweis am Element",
+            "title": "Textanmerkung"
+          },
+          "timerEvent": {
+            "description": "Frist oder Wartezeit im Ablauf",
+            "title": "Zeitereignis"
+          },
+          "userTask": {
+            "description": "ein Mensch führt den Schritt aus",
+            "title": "Benutzeraufgabe"
+          }
+        },
+        "noTrigger": "{type} ohne Auslöser",
+        "withDefinition": "{type}: {definition}"
+      },
+      "connect": {
+        "cancelled": "Abgebrochen.",
+        "connected": "{source} mit {target} verbunden: {connection}.",
+        "current": "Ziel {index} von {total}: {target}.",
+        "noReconnectTargets": "Für dieses Kantenende gibt es kein zulässiges Ziel.",
+        "noTargets": "Von {source} aus lässt sich nach den BPMN-Regeln nichts verbinden.",
+        "reconnectSourceStarted": "Anfang von {connection} umhängen. {count}. Pfeiltasten wählen, Eingabetaste übernimmt, Escape bricht ab.",
+        "reconnectTargetStarted": "Ende von {connection} umhängen. {count}. Pfeiltasten wählen, Eingabetaste übernimmt, Escape bricht ab.",
+        "reconnectedSource": "Anfang von {connection} auf {target} umgehängt.",
+        "reconnectedTarget": "Ende von {connection} auf {target} umgehängt.",
+        "started": "Verbinden von {source}. {count}. Pfeiltasten wählen, Eingabetaste verbindet, Escape bricht ab.",
+        "targets": {
+          "one": "ein zulässiges Ziel",
+          "other": "{n} zulässige Ziele"
+        }
+      },
+      "container": {
+        "cancelled": "Abgebrochen.",
+        "currentAttach": "Anheften an {index} von {total}: {target}.",
+        "currentContainer": "Container {index} von {total}: {target}.",
+        "moved": "{element} liegt jetzt in {target}.",
+        "noTargets": "{element} lässt sich nach den BPMN-Regeln in keinen anderen Container legen.",
+        "nothingSelected": "Es ist kein Element ausgewählt.",
+        "started": "Container wechseln für {element}. {count}. Pfeiltasten wählen, Eingabetaste legt hinein, Escape bricht ab.",
+        "targets": {
+          "one": "ein zulässiger Container",
+          "other": "{n} zulässige Container"
+        }
+      },
+      "contextPad": {
+        "addBendpoint": "Stützpunkt setzen (Taste B)",
+        "addLaneBelow": "Lane darunter einfügen",
+        "alignBottom": "Unten ausrichten",
+        "alignCenter": "Waagerecht mittig ausrichten",
+        "alignLeft": "Links ausrichten",
+        "alignMiddle": "Senkrecht mittig ausrichten",
+        "alignRight": "Rechts ausrichten",
+        "alignTop": "Oben ausrichten",
+        "annotationItem": {
+          "description": "Hinweis, mit dem Element verbunden",
+          "title": "Anmerkung"
+        },
+        "append": "{title} anhängen",
+        "appendAnnotation": "Anmerkung anfügen",
+        "attachBoundary": "Randereignis anheften",
+        "attachToActivity": "An eine Aktivität anheften (Taste M)",
+        "boundaryItem": {
+          "description": "Störung oder Frist am Rand der Aktivität",
+          "title": "Randereignis"
+        },
+        "closed": "Kontextmenü geschlossen.",
+        "connect": "Verbinden (Taste C)",
+        "copy": "Kopieren (Strg+C)",
+        "delete": "Löschen (Entf)",
+        "deleteSelection": "Auswahl löschen (Entf)",
+        "deleted": "{names} gelöscht. Rückgängig mit Strg und Z.",
+        "distributeHorizontal": "Waagerecht gleichmäßig verteilen",
+        "distributeVertical": "Senkrecht gleichmäßig verteilen",
+        "drillDown": "Ebene öffnen (Taste O)",
+        "editLabel": "Beschriftung bearbeiten (F2)",
+        "group": {
+          "align": "Ausrichten und verteilen",
+          "append": "Anfügen",
+          "connect": "Verbinden",
+          "edit": "Bearbeiten",
+          "navigate": "Navigieren",
+          "remove": "Entfernen",
+          "structure": "Struktur"
+        },
+        "laneAddedBelow": "Lane unterhalb von {element} eingefügt.",
+        "laneRemoved": "Lane entfernt.",
+        "nothingToDelete": "Es lässt sich nichts löschen.",
+        "reconnectEnd": "Ende der Kante umhängen",
+        "reconnectStart": "Anfang der Kante umhängen",
+        "removeLane": "Lane entfernen",
+        "replace": "Typ wechseln (Taste R)",
+        "toolbarLabel": {
+          "fallback": "Aktionen für das Element",
+          "multiple": "Aktionen für {n} ausgewählte Elemente",
+          "single": "Aktionen für {element}"
+        }
+      },
+      "copyPaste": {
+        "clipboardEmpty": "Die Zwischenablage ist leer.",
+        "copied": "{count} kopiert.",
+        "copiedWithGrc": "{count} kopiert, einschließlich der GRC-Angaben.",
+        "cut": "{count} ausgeschnitten.",
+        "duplicated": "{count} dupliziert. Neue Kennungen vergeben.",
+        "elements": {
+          "one": "Ein Element",
+          "other": "{n} Elemente"
+        },
+        "noPasteTarget": "An dieser Stelle lässt sich der Inhalt der Zwischenablage nicht einfügen.",
+        "nothingDuplicated": "Es wurde nichts dupliziert.",
+        "nothingPasted": "Es wurde nichts eingefügt.",
+        "nothingSelected": "Es ist nichts ausgewählt.",
+        "pasted": "{count} eingefügt. Neue Kennungen vergeben.",
+        "pastedWithGrc": "{count} eingefügt, GRC-Angaben übernommen. Neue Kennungen vergeben."
+      },
+      "create": {
+        "appended": "{title} an {source} angehängt und verbunden. Beschriftung mit F2.",
+        "asBoundary": "{title} als Randereignis",
+        "attached": "{title} an {host} angeheftet. Beschriftung mit F2.",
+        "attachedConverted": "{title} an {host} angeheftet und dabei in ein Randereignis umgewandelt. Beschriftung mit F2.",
+        "cannotAttach": "{element} lässt sich nicht an {host} anheften.",
+        "created": "{title} angelegt. Beschriftung mit F2.",
+        "createdIn": "{title} angelegt in {container}. Beschriftung mit F2.",
+        "describe": {
+          "fallback": "dem Element",
+          "named": "{type} „{name}“"
+        },
+        "existingAttached": "{element} an {host} angeheftet.",
+        "existingAttachedConverted": "{type} an {host} angeheftet und dabei in ein Randereignis umgewandelt. Die Kennung {id} bleibt erhalten.",
+        "hostWithoutContainer": "Der Wirt hängt an keinem Container.",
+        "noBoundaryOn": "An {host} lässt sich kein Randereignis anheften.",
+        "noConnection": "Von {source} aus ist keine Verbindung zu {title} zulässig.",
+        "noContainer": "{title} lässt sich hier nicht ablegen: es gibt keinen zulässigen Container.",
+        "notAllowedHere": "{title} ist an dieser Stelle nach den BPMN-Regeln nicht zulässig.",
+        "notAllowedInContainer": "{title} ist in diesem Container nicht zulässig.",
+        "notAttachable": "{title} lässt sich nicht anheften — an den Rand einer Aktivität gehört ein Ereignis.",
+        "sourceWithoutContainer": "Das Ausgangselement hängt an keinem Container."
+      },
+      "disabledReason": "Bearbeitung erfordert die Rolle Prozessmodellierer.",
+      "find": {
+        "closed": "Suche geschlossen.",
+        "label": "Im Diagramm suchen",
+        "match": "Treffer {index} von {count}: {element}.",
+        "matches": {
+          "one": "{n} Treffer",
+          "other": "{n} Treffer"
+        },
+        "noMatches": "kein Treffer",
+        "opened": "Suche geöffnet. Eingabetaste springt zum nächsten Treffer, Umschalt+Eingabetaste zum vorigen, Escape schließt."
+      },
+      "help": {
+        "closed": "Tastaturhilfe geschlossen.",
+        "group": {
+          "edit": "Bearbeiten",
+          "modes": "Betriebsarten",
+          "navigate": "Finden und Bewegen",
+          "tools": "Werkzeuge"
+        },
+        "keys": {
+          "addToSelection": "Strg + Leertaste",
+          "clipboard": "Strg + C / X / V / D",
+          "contextMenu": "Umschalt + F10, Kontextmenü",
+          "delete": "Entf / Rück",
+          "levelUp": "Umschalt + O",
+          "moveFine": "Umschalt + Alt + Pfeil",
+          "moveGrid": "Umschalt + Pfeil",
+          "reconnectEnd": "Umschalt + R",
+          "redo": "Strg + Y, Strg + Umschalt + Z",
+          "region": "F6 / Umschalt + F6",
+          "resize": "Strg + Umschalt + Pfeil",
+          "selectAll": "Strg + A",
+          "selectContainer": "Strg + Umschalt + A",
+          "selectRange": "Umschalt + Leertaste",
+          "undo": "Strg + Z"
+        },
+        "opened": "Tastaturhilfe geöffnet, {n} Tastenkürzel. Escape schließt.",
+        "row": {
+          "addToSelection": "Fokussiertes Element zur Auswahl hinzunehmen",
+          "bendpoints": "Stützpunkte einer Kante bearbeiten",
+          "cancel": "Betriebsart oder Menü abbrechen",
+          "clipboard": "Kopieren / ausschneiden / einfügen / duplizieren",
+          "connect": "Verbinden (Ziele durchblättern, Eingabetaste verbindet)",
+          "container": "In einen anderen Container legen (Pool, Lane, Subprozess)",
+          "contextMenu": "Kontextmenü am Element öffnen",
+          "delete": "Auswahl löschen",
+          "find": "Im Diagramm suchen",
+          "grid": "Einrasten am Raster umschalten",
+          "hand": "Hand-Werkzeug: Ansicht ziehen (Tastatur: Strg + Pfeil)",
+          "help": "Diese Hilfe",
+          "label": "Beschriftung bearbeiten",
+          "lasso": "Lasso-Werkzeug: Rahmenauswahl (Tastatur: Strg + Umschalt + A)",
+          "levelDown": "Ebene eines Subprozesses öffnen (Drill-Down)",
+          "levelUp": "Eine Ebene zurück",
+          "moveFine": "Auswahl fein verschieben",
+          "moveGrid": "Auswahl im Raster verschieben",
+          "reconnectEnd": "Kantenende umhängen",
+          "redo": "Wiederholen",
+          "region": "Bereich wechseln: Fläche ↔ Palette",
+          "replace": "Typ wechseln — an einer Kante: Anfang umhängen",
+          "resize": "Auswahl größer/kleiner",
+          "selectAll": "Alles auswählen",
+          "selectContainer": "Alles im selben Container auswählen (alles in dieser Lane)",
+          "selectRange": "Strecke vom Anker bis zum fokussierten Element auswählen",
+          "space": "Platz schaffen: mit Pfeiltasten ab dem fokussierten Element",
+          "undo": "Rückgängig"
+        },
+        "title": "Tastaturbedienung"
+      },
+      "keyboard": {
+        "addedToSelection": "{element} zur Auswahl hinzugefügt. {n} ausgewählt.",
+        "bendpointAt": "Stützpunkt {index} von {count} bei {x}, {y}.",
+        "bendpointMode": {
+          "one": "Stützpunkt-Bearbeitung an {element}. {n} Stützpunkt. Pfeiltasten wählen, Umschalt und Pfeil verschiebt, Entf entfernt, Escape beendet.",
+          "other": "Stützpunkt-Bearbeitung an {element}. {n} Stützpunkte. Pfeiltasten wählen, Umschalt und Pfeil verschiebt, Entf entfernt, Escape beendet."
+        },
+        "bendpointsEnded": "Stützpunkt-Bearbeitung beendet.",
+        "bendpointsOnlyOnEdges": "Stützpunkte gibt es nur an einer Kante.",
+        "canvasRegion": "Zeichenfläche.",
+        "contextPadOpened": "Kontextmenü geöffnet. Tabulator und Pfeiltasten wählen, Escape schließt.",
+        "deleted": {
+          "one": "{n} Element gelöscht.",
+          "other": "{n} Elemente gelöscht."
+        },
+        "movedBy": "{n} Elemente um {dx}, {dy} verschoben.",
+        "movedTo": "{element} verschoben auf {x}, {y}.",
+        "noElementFocused": "Es ist kein Element im Fokus.",
+        "noElementSelected": "Es ist kein Element ausgewählt.",
+        "noShapeSelected": "Es ist keine Form ausgewählt.",
+        "nothingSelected": "Es ist nichts ausgewählt.",
+        "nothingToRedo": "Es gibt nichts zu wiederholen.",
+        "nothingToUndo": "Es gibt nichts rückgängig zu machen.",
+        "redone": "Wiederholt.",
+        "removedFromSelection": "{element} aus der Auswahl entfernt. {n} ausgewählt.",
+        "selectedAll": {
+          "one": "{n} Element ausgewählt.",
+          "other": "{n} Elemente ausgewählt."
+        },
+        "spaceNeedsOrigin": "Platz schaffen braucht ein Element als Anfang.",
+        "undone": "Rückgängig gemacht."
+      },
+      "label": {
+        "discarded": "Beschriftung verworfen.",
+        "editing": "Beschriftung von {element} wird bearbeitet. Escape verwirft.",
+        "inputLabel": "Beschriftung von {element}. Eingabetaste übernimmt, Escape verwirft.",
+        "labelled": "{element} beschriftet mit „{value}“.",
+        "notLabellable": "{element} lässt sich nicht beschriften.",
+        "removed": "Beschriftung von {element} entfernt.",
+        "unchanged": "Beschriftung unverändert."
+      },
+      "palette": {
+        "disabledTitle": "{title} ({reason})",
+        "itemTitle": "{title} — {description}",
+        "label": "Elementpalette. Pfeiltasten wählen, Eingabetaste legt an.",
+        "labelReadOnly": "Elementpalette (nur Ansicht). {reason}",
+        "left": "Palette verlassen.",
+        "toolLabel": "{title}. {description}",
+        "toolTitle": "{title} (Taste {key}) — {description}"
+      },
+      "replace": {
+        "cancelled": "Typwechsel abgebrochen.",
+        "done": "Typ gewechselt zu {option}. Die Kennung {id} bleibt erhalten.",
+        "menuLabel": "Typ wechseln für {element}",
+        "noOptions": "Für {element} gibt es keinen zulässigen Typwechsel.",
+        "notAllowed": "Der Wechsel zu {option} ist für {element} nicht zulässig.",
+        "opened": "Typ wechseln für {element}. {n} Möglichkeiten. Pfeiltasten wählen, Escape schließt."
+      },
+      "resize": {
+        "minimumReached": "Mindestmaß erreicht: {width} mal {height}.",
+        "notAllowed": "Diese Größe ist nach den Regeln nicht zulässig.",
+        "notResizable": "{element} lässt sich in der Größe nicht ändern.",
+        "resized": "{element} ist jetzt {width} mal {height} groß."
+      },
+      "selection": {
+        "anchorSet": "{element} als Anfang gesetzt. Zum Elementende fahren und Umschalt und Leertaste drücken.",
+        "containerName": "„{name}“",
+        "containerSelected": {
+          "one": "{n} Element in {container} ausgewählt.",
+          "other": "{n} Elemente in {container} ausgewählt."
+        },
+        "noContainer": "Dieses Element hat keinen Container.",
+        "noElementFocused": "Es ist kein Element im Fokus.",
+        "nothingSelectable": "In diesem Container ist nichts auswählbar.",
+        "outsideLevel": "Anfang oder Ende liegt nicht auf dieser Ebene.",
+        "rangeSelected": "{n} Elemente von {from} bis {to} ausgewählt.",
+        "thisDiagram": "diesem Diagramm"
+      },
+      "tools": {
+        "hand": {
+          "description": "Ansicht verschieben, ohne etwas auszuwählen. Mit der Tastatur: Strg und Pfeiltaste.",
+          "title": "Hand-Werkzeug"
+        },
+        "lasso": {
+          "description": "Mehrere Elemente mit einem Rahmen auswählen. Mit der Tastatur: Strg, Umschalt und A wählt alles im Container.",
+          "title": "Lasso-Werkzeug"
+        },
+        "nothingBehind": "Hinter {element} steht nichts, was Platz brauchte.",
+        "space": {
+          "description": "Platz einfügen oder entfernen. Mit der Tastatur: Pfeiltasten ab dem fokussierten Element.",
+          "title": "Platz schaffen"
+        },
+        "spaceInserted": "{amount} Pixel Platz hinter {element} eingefügt. {moved} Elemente gerückt, {resized} vergrößert.",
+        "spaceRemoved": "{amount} Pixel Platz hinter {element} entfernt. {moved} Elemente gerückt.",
+        "spaceUnavailable": "Platz schaffen ist hier nicht verfügbar.",
+        "switchedOff": "{title} ausgeschaltet.",
+        "switchedOn": "{title} eingeschaltet. {description} Escape schaltet es aus."
+      }
+    },
+    "grc": {
+      "announce": {
+        "asOf": "Stand der Daten: {computedAt}.",
+        "badge": "{layer}, Hinweis {index} von {total}: {describe}",
+        "flagged": "{flagged} von {total} Elementen tragen Hinweise.",
+        "noBadges": "Dieses Element trägt keine GRC-Hinweise.",
+        "noFocus": "Kein Element im Fokus.",
+        "view": "Sicht {view}."
+      },
+      "asset": {
+        "describe": {
+          "item": "{title} (Kritikalität {level})",
+          "itemVulnerabilities": "{title} (Kritikalität {level}, {n} offene Schwachstellen)",
+          "list": "Anwendungen: {list}."
+        },
+        "title": "Anwendungen"
+      },
+      "bcm": {
+        "badge": {
+          "noWorkaround": "AV nein",
+          "noWorkaroundDescribe": "Kein Ausweichverfahren dokumentiert.",
+          "workaround": "AV ja",
+          "workaroundDescribe": "Ausweichverfahren vorhanden: {workaround}."
+        },
+        "describe": {
+          "criticality": "Kritikalität {level}",
+          "noWorkaround": "kein Ausweichverfahren dokumentiert",
+          "workaround": "Ausweichverfahren: {workaround}"
+        },
+        "title": "Kontinuität"
+      },
+      "callActivity": {
+        "describe": {
+          "calls": "Ruft den Prozess „{name}\" auf.",
+          "coverage": "Kontrollabdeckung {ratio}",
+          "openFindings": "{n} offene Feststellungen",
+          "rollup": "Geerbt: {risks} Risiken, höchster Restwert {max}"
+        },
+        "title": "Aufgerufener Prozess"
+      },
+      "comments": {
+        "describe": {
+          "blocking": "davon {n} blockierend",
+          "last": "zuletzt {author}",
+          "summary": "Kommentare: {open} offen von {total}"
+        },
+        "title": "Kommentare"
+      },
+      "conformance": {
+        "badge": {
+          "bottleneck": "Engpass"
+        },
+        "describe": {
+          "bottleneck": "als Engpass erkannt",
+          "cases": "{n} beobachtete Fälle",
+          "match": "Zuordnung {kind}",
+          "meanDuration": "mittlere Durchlaufzeit {duration}",
+          "rework": "{n} Nacharbeitsschleifen",
+          "unmapped": "Keine Zuordnung zum Ereignisprotokoll — dieser Schritt geht nicht in die Heatmap ein."
+        },
+        "deviation": "Beobachteter, nicht modellierter Pfad: {n} Fälle",
+        "edge": {
+          "observed": "Beobachtet in {n} Fällen",
+          "unobserved": "Modelliert, aber nie beobachtet."
+        },
+        "gate": {
+          "basis": "Heatmap basiert auf {percent} der Ereignisse.",
+          "unavailable": "Conformance-Heatmap nicht verfügbar: die Abdeckungsquote der Aktivitätszuordnung fehlt.",
+          "unmapped": {
+            "one": "{n} Aktivität ist nicht zugeordnet: {list}.",
+            "other": "{n} Aktivitäten sind nicht zugeordnet: {list}."
+          }
+        },
+        "legend": {
+          "fast": "unter 1 h mittlere Durchlaufzeit",
+          "medium": "1–4 h",
+          "slow": "über 4 h (Schraffur)",
+          "unobserved": "modelliert, nie beobachtet (gestrichelt)"
+        },
+        "match": {
+          "exact": "exakt",
+          "fuzzy": "unscharf",
+          "manual": "manuell",
+          "normalized": "normalisiert",
+          "open": "offen"
+        },
+        "title": "Conformance"
+      },
+      "control": {
+        "describe": {
+          "count": {
+            "one": "{n} Kontrolle",
+            "other": "{n} Kontrollen"
+          },
+          "effective": "davon {n} wirksam",
+          "keys": {
+            "one": "{n} Schlüsselkontrolle",
+            "other": "{n} Schlüsselkontrollen"
+          }
+        },
+        "title": "Kontrollen"
+      },
+      "controlCoverage": {
+        "describe": {
+          "allCovered": "alle Risiken haben eine wirksame Kontrolle",
+          "inherited": "Kontrollabdeckung {ratio} des Restrisikos, geerbt aus „{name}\".",
+          "notComputable": "Kontrollabdeckung nicht berechenbar (Risiken ohne Bewertung)",
+          "ratio": "Kontrollabdeckung {ratio} des Restrisikos",
+          "uncovered": {
+            "one": "{n} Risiko ohne wirksame Kontrolle: {risks}",
+            "other": "{n} Risiken ohne wirksame Kontrolle: {risks}"
+          },
+          "uncoveredRisk": "„{title}\" (Restwert {score})"
+        },
+        "legend": {
+          "full": "Restrisiko vollständig abgedeckt",
+          "none": "kein Risiko am Schritt",
+          "partial": "teilweise abgedeckt (feine Schraffur)",
+          "uncovered": "Risiko ohne wirksame Kontrolle (grobe Schraffur)"
+        },
+        "title": "Kontrollabdeckung"
+      },
+      "controlTest": {
+        "describe": {
+          "failed": "nicht bestanden: {controls}",
+          "summary": "Kontrolltests: {tested} geprüft, {passed} bestanden"
+        },
+        "title": "Kontrolltests"
+      },
+      "cost": {
+        "describe": {
+          "basis": "Grundlage: {withCost} von {activities} Aktivitäten mit Kostenangabe",
+          "share": "Kostenanteil {share} ({cost} von {total})"
+        },
+        "legend": {
+          "basis": "Anteile beziehen sich auf {withCost} von {activities} Aktivitäten mit Kostenangabe",
+          "high": "Rahmen mit {percent} oder mehr der bekannten Kosten",
+          "share": "Kostenanteil des Rahmens"
+        },
+        "title": "Kostenverteilung"
+      },
+      "criticality": {
+        "high": "hoch",
+        "low": "niedrig",
+        "medium": "mittel",
+        "veryHigh": "sehr hoch"
+      },
+      "document": {
+        "describe": "Dokumente: {list}.",
+        "title": "Dokumente und Arbeitsanweisungen"
+      },
+      "dpia": {
+        "describe": {
+          "missing": "Datenschutz-Folgenabschätzung erforderlich, aber keine verknüpft — Compliance-Befund.",
+          "status": "Datenschutz-Folgenabschätzung {status}."
+        },
+        "status": {
+          "done": "abgeschlossen",
+          "inProgress": "laufend",
+          "notRequired": "nicht erforderlich",
+          "required": "erforderlich"
+        },
+        "title": "Datenschutz-Folgenabschätzung"
+      },
+      "duration": {
+        "unit": {
+          "days": "T",
+          "hours": "h",
+          "minutes": "min"
+        }
+      },
+      "engine": {
+        "filterDimmed": "Vom Filter „{filter}\" nicht erfasst.",
+        "filterSummary": "Filter „{filter}\": {n} Elemente abgeblendet (nichts ausgeblendet)."
+      },
+      "evidence": {
+        "badge": {
+          "days": "{n}T",
+          "never": "nie"
+        },
+        "describe": {
+          "age": "jüngster Nachweis {n} Tage alt",
+          "dueIn": "fällig in {n} Tagen",
+          "never": {
+            "one": "Nachweis: {n} Kontrolle ohne jeden Nachweis ({controls}).",
+            "other": "Nachweis: {n} Kontrollen ohne jeden Nachweis ({controls})."
+          },
+          "overdueSince": "überfällig seit {n} Tagen",
+          "stage": "Nachweis {stage}"
+        },
+        "legend": {
+          "due": "fällig in ≤ 30 Tagen",
+          "fresh": "Nachweis aktuell",
+          "overdue": "überfällig oder nie erbracht"
+        },
+        "stage": {
+          "due": "fällig",
+          "fresh": "aktuell",
+          "never": "kein Nachweis",
+          "overdue": "überfällig"
+        },
+        "title": "Nachweisfälligkeit"
+      },
+      "filter": {
+        "openFindings": "Nur Schritte mit offenen Feststellungen",
+        "outage": "Nur vom Ausfall betroffene Schritte",
+        "shortRetention": "Nur Schritte mit Löschfrist unter {months} Monaten"
+      },
+      "finding": {
+        "badge": "F{n}",
+        "describe": {
+          "critical": "{n} kritisch",
+          "dueSoon": "{n} fällig in 14 Tagen",
+          "open": {
+            "one": "{n} offene Feststellung",
+            "other": "{n} offene Feststellungen"
+          },
+          "overdue": "{n} überfällig"
+        },
+        "title": "Feststellungen"
+      },
+      "format": {
+        "numberLocale": "de-DE",
+        "percent": "{n} %",
+        "quoted": "„{text}\""
+      },
+      "framework": {
+        "banner": {
+          "gaps": {
+            "one": "{n} Lücke: {refs}",
+            "other": "{n} Lücken: {refs}"
+          },
+          "summary": "{framework}: {covered} von {total} Anforderungen abgedeckt ({ratio})"
+        },
+        "coverage": {
+          "covered": "abgedeckt",
+          "gap": "Lücke",
+          "partial": "teilweise"
+        },
+        "describe": {
+          "requirements": "Anforderungen: {list}."
+        },
+        "legend": {
+          "covered": "Anforderung abgedeckt",
+          "gap": "Lücke",
+          "partial": "teilweise abgedeckt",
+          "ratio": "Abdeckungsgrad {ratio} ({covered}/{total})"
+        },
+        "title": "Rahmenwerk"
+      },
+      "incident": {
+        "badge": "V{n}",
+        "describe": {
+          "breaches": {
+            "one": "{n} meldepflichtiger Datenschutzvorfall",
+            "other": "{n} meldepflichtige Datenschutzvorfälle"
+          },
+          "closed": "{n} abgeschlossen",
+          "open": {
+            "one": "{n} laufender Vorfall",
+            "other": "{n} laufende Vorfälle"
+          },
+          "worst": "schwerster: {title} ({severity})"
+        },
+        "legend": {
+          "closed": "nur abgeschlossene Vorfälle",
+          "critical": "laufender Vorfall, hohe oder kritische Schwere",
+          "open": "laufender Vorfall"
+        },
+        "title": "Vorfälle"
+      },
+      "kri": {
+        "describe": {
+          "green": "{n} Indikator(en) im grünen Bereich",
+          "highIsBad": "hoch ist schlecht",
+          "lowIsBad": "niedrig ist schlecht",
+          "measuredAgo": "Stand vor {n} Tagen",
+          "neverMeasured": "{n} nie gemessen",
+          "notMeasuredYet": "noch nie gemessen",
+          "red": "{n} Indikator(en) über der roten Schwelle",
+          "stale": "{n} veraltet (letzte Messung älter als {factor} Messtakte)",
+          "withoutThresholds": "{n} ohne hinterlegte Schwellen (keine Ampel möglich)",
+          "yellow": "{n} im Warnbereich"
+        },
+        "legend": {
+          "none": "keine Ampel möglich: Schwellen fehlen oder Messung veraltet",
+          "ok": "Indikator im grünen Bereich",
+          "red": "Indikator über der roten Schwelle",
+          "warn": "Indikator im Warnbereich"
+        },
+        "title": "Risikoindikatoren",
+        "trend": {
+          "improving": "Trend verbessert sich",
+          "stable": "Trend stabil",
+          "worsening": "Trend verschlechtert sich"
+        }
+      },
+      "lane": {
+        "badge": {
+          "external": "» extern"
+        },
+        "describe": {
+          "acknowledgmentRatio": "Richtlinien-Kenntnisnahme {ratio}",
+          "gaps": "offen: {gaps}",
+          "orgUnit": "Organisationseinheit {name}",
+          "role": "Rolle {name}",
+          "thirdCountry": "Sitz im Drittland {country}",
+          "trainingRatio": "Qualifikationsquote {ratio}",
+          "vendor": "Dienstleister {name}",
+          "vendorRiskClass": "Dienstleister {name} (Risikoklasse {riskClass})"
+        },
+        "gap": {
+          "unacknowledged": "{open} von {total} ohne Kenntnisnahme",
+          "untrained": "{open} von {total} ohne Pflichtschulung"
+        },
+        "qualification": {
+          "describe": "Qualifikationsquote {ratio} der Rollenmitglieder.",
+          "open": "Offen: {gaps}."
+        },
+        "title": "Lane-Träger"
+      },
+      "legend": {
+        "title": "Sicht „{view}\" — Stand {computedAt}"
+      },
+      "lineOfDefense": {
+        "first": "1. Verteidigungslinie",
+        "oversight": "Aufsicht",
+        "second": "2. Verteidigungslinie",
+        "third": "3. Verteidigungslinie",
+        "title": "Verteidigungslinie"
+      },
+      "operations": {
+        "describe": {
+          "cost": "Kosten je Durchlauf {cost} {currency}",
+          "meanDuration": "mittlere Dauer {duration}",
+          "runs": "{n} Durchläufe"
+        },
+        "edge": {
+          "fromLog": "(aus dem Ereignisprotokoll)",
+          "observed": "beobachtet in {n} Fällen",
+          "probability": "Verzweigungswahrscheinlichkeit {probability}"
+        },
+        "title": "Betrieb und Kosten"
+      },
+      "outage": {
+        "badge": {
+          "affected": "AUS",
+          "blocked": "BLOCK",
+          "workaround": "AV"
+        },
+        "legend": {
+          "affected": "direkt betroffen (grobe Schraffur)",
+          "blocked": "blockiert, kein Ausweichverfahren",
+          "workaround": "Ausweichverfahren dokumentiert"
+        },
+        "step": {
+          "affected": "Direkt vom Ausfall betroffen",
+          "blocked": "Blockiert: „{name}\" hängt an einem ausgefallenen Schritt und hat kein dokumentiertes Ausweichverfahren.",
+          "unaffected": "Nicht betroffen.",
+          "workaround": "Ausweichverfahren vorhanden",
+          "workaroundLasts": "trägt {duration}"
+        },
+        "summary": {
+          "breachIn": "MTPD {mtpd} — Reißpunkt in {remaining}",
+          "breached": "MTPD {mtpd} seit {overdue} überschritten",
+          "head": "Ausfall „{asset}\": {affected} von {total} Schritten betroffen ({direct} direkt, {blocked} blockiert)",
+          "noMtpd": "kein MTPD hinterlegt",
+          "shortestMtpd": "kürzestes MTPD {mtpd}",
+          "workaround": "{n} mit Ausweichverfahren"
+        },
+        "title": "Ausfallsimulation",
+        "value": {
+          "affected": "Ausfall",
+          "blocked": "blockiert",
+          "workaround": "Ausweichverf."
+        }
+      },
+      "overflow": {
+        "describe": {
+          "one": "{n} weiterer Hinweis: {list}",
+          "other": "{n} weitere Hinweise: {list}"
+        },
+        "title": "Weitere Hinweise"
+      },
+      "privacy": {
+        "describe": {
+          "legalBasis": "Rechtsgrundlage: {basis}",
+          "processes": "Verarbeitet personenbezogene Daten",
+          "processesSpecial": "Verarbeitet personenbezogene Daten einschließlich besonderer Kategorien",
+          "purpose": "Zweck: {purpose}",
+          "specialBadge": "Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO): {categories}.",
+          "specialCategory": "{title} (besondere Kategorie)"
+        },
+        "legend": {
+          "personal": "personenbezogene Daten",
+          "special": "besondere Kategorie (Art. 9 DSGVO, Schraffur)"
+        },
+        "title": "Personenbezug",
+        "value": {
+          "personal": "personenbezogen",
+          "special": "bes. Kategorie"
+        }
+      },
+      "raci": {
+        "describe": {
+          "accountable": "Rechenschaft: {name}",
+          "consulted": "Beteiligt: {names}",
+          "informed": "Informiert: {names}",
+          "responsible": "Durchführung: {name}"
+        },
+        "title": "Verantwortung (RACI)"
+      },
+      "retention": {
+        "badge": "{n}M",
+        "describe": {
+          "months": "Aufbewahrung {n} Monate",
+          "short": "kürzer als {n} Monate — Löschung ist zeitnah zu steuern",
+          "special": "besondere Kategorien betroffen"
+        },
+        "gutter": "{n} Mon.",
+        "title": "Aufbewahrung"
+      },
+      "risk": {
+        "describe": {
+          "inherited": "Davon geerbt aus: {sources}.",
+          "summary": {
+            "one": "{n} Risiko, höchster Restwert {max} ({level}), Summe {sum}.",
+            "other": "{n} Risiken, höchster Restwert {max} ({level}), Summe {sum}."
+          }
+        },
+        "legend": {
+          "high": "Restwert ≥ 15 (hoch)",
+          "inherited": "Wert aus Subprozess oder Call Activity geerbt",
+          "low": "Restwert < 9 (niedrig)",
+          "medium": "Restwert 9–14 (mittel)"
+        },
+        "level": {
+          "high": "hoch",
+          "low": "niedrig",
+          "medium": "mittel"
+        },
+        "title": "Risiken"
+      },
+      "severity": {
+        "critical": "kritisch",
+        "high": "hoch",
+        "low": "gering",
+        "medium": "mittel"
+      },
+      "slots": {
+        "dimmed": "Vom aktiven Filter nicht erfasst (abgeblendet)."
+      },
+      "sod": {
+        "banner": {
+          "conflicts": {
+            "one": "{n} Aufgabentrennungskonflikt",
+            "other": "{n} Aufgabentrennungskonflikte"
+          },
+          "drawn": "{drawn} gezeichnet, übrige in der Liste",
+          "selfControls": {
+            "one": "{n} Selbstkontrolle",
+            "other": "{n} Selbstkontrollen"
+          }
+        },
+        "conflict": "Aufgabentrennungskonflikt ({severity}): „{a}“ ({roleA}) und „{b}“ ({roleB}) liegen im selben Prozesspfad.",
+        "legend": {
+          "conflict": "SoD-Konflikt (gestrichelter Bogen mit Schloss)",
+          "selfControl": "Selbstkontrolle"
+        },
+        "reference": "Bezug: {reference}.",
+        "selfControl": "Selbstkontrolle: „{step}“ wird von {role} ausgeführt und die einzige Kontrolle „{control}“ wird von derselben Rolle verantwortet.",
+        "title": "Aufgabentrennung"
+      },
+      "textAlternative": {
+        "caption": "Textalternative mit GRC-Angaben. {notes}",
+        "column": {
+          "lane": "Lane / Rolle",
+          "name": "Name",
+          "number": "Nr.",
+          "predecessors": "Vorgänger",
+          "successors": "Nachfolger",
+          "type": "Typ"
+        },
+        "filterHeader": "Filter",
+        "filtered": "vom Filter nicht erfasst",
+        "flagged": {
+          "one": "{n} Element trägt GRC-Hinweise in der Sicht „{view}\".",
+          "other": "{n} Elemente tragen GRC-Hinweise in der Sicht „{view}\"."
+        },
+        "noteAsOf": "Stand der GRC-Daten: {computedAt}",
+        "noteEdge": "Kante {id}: {descriptions}",
+        "noteView": "Sicht: {view} — {purpose}",
+        "unnamed": "(ohne Namen)"
+      },
+      "tone": {
+        "accent": "besonders",
+        "critical": "kritisch",
+        "info": "Hinweis",
+        "neutral": "ohne Befund",
+        "ok": "unauffällig",
+        "warn": "auffällig"
+      },
+      "trust": {
+        "crossing": "Vertrauensgrenze: Übergang von {from} nach {to} ({reason}).",
+        "noPersonal": "Kein Personenbezug hinterlegt.",
+        "noSafeguard": "Keine Übermittlungsgarantie hinterlegt.",
+        "ownArea": "eigener Bereich",
+        "personal": "Es werden personenbezogene Daten übertragen.",
+        "reason": {
+          "external": "externe Stelle",
+          "thirdCountry": "Drittland",
+          "vendor": "Dienstleister"
+        },
+        "safeguard": "Garantie: {safeguard}.",
+        "special": "Es werden besondere Kategorien personenbezogener Daten übertragen."
+      },
+      "trustBoundary": {
+        "chip": "extern",
+        "legend": {
+          "noPersonal": "Übergang ohne hinterlegten Personenbezug",
+          "personal": "Doppelkante: personenbezogene Daten verlassen den Verantwortungsbereich"
+        },
+        "title": "Vertrauensgrenzen"
+      },
+      "validation": {
+        "describe": {
+          "errors": {
+            "one": "{n} Modellfehler: {messages}",
+            "other": "{n} Modellfehler: {messages}"
+          },
+          "warnings": {
+            "one": "{n} Warnung: {messages}",
+            "other": "{n} Warnungen: {messages}"
+          }
+        },
+        "legend": {
+          "error": "Modellfehler — Dokument verliert beim Speichern Angaben",
+          "warning": "Warnung — legales BPMN, aber ein Hinweis auf ein Versehen"
+        },
+        "title": "Modellprüfung"
+      },
+      "views": {
+        "architecture": {
+          "purpose": "Welche Anwendung hängt an welchem Schritt?",
+          "title": "Architektur (EAM)"
+        },
+        "compliance": {
+          "purpose": "Welche Schritte haben keinen frischen Nachweis — die Vorbereitungsfrage jedes Audits.",
+          "title": "Compliance & Nachweis"
+        },
+        "continuity": {
+          "purpose": "Was steht still, wenn eine Anwendung ausfällt — und ab wann reißt das MTPD?",
+          "title": "Kontinuität (BCM)"
+        },
+        "modeling": {
+          "purpose": "Zeichnen ohne Ablenkung. Ein Modellierer will beim Zeichnen keine Heatmap.",
+          "title": "Modellierung"
+        },
+        "operations": {
+          "purpose": "Modell gegen Wirklichkeit: Durchlaufzeiten, Engpässe, Abweichungen.",
+          "title": "Betrieb & Effizienz"
+        },
+        "organization": {
+          "purpose": "Aufgabentrennung zwischen Lanes — die klassische Prüfungsfrage jedes IKS-Audits.",
+          "title": "Organisation & SoD"
+        },
+        "privacy": {
+          "purpose": "Wo entstehen personenbezogene Daten, wohin fließen sie, wann werden sie gelöscht?",
+          "title": "Datenschutz"
+        },
+        "responsibility": {
+          "purpose": "Die Sicht des Mitarbeiters: was ist mein Schritt, wer ist zuständig, welche Arbeitsanweisung gilt.",
+          "title": "Verantwortung"
+        },
+        "riskControl": {
+          "purpose": "Wo ballt sich Restrisiko und wo fehlt die wirksame Kontrolle?",
+          "title": "Risiko & Kontrolle"
+        }
+      },
+      "workItem": {
+        "badge": "M{n}",
+        "describe": {
+          "dueSoon": "{n} fällig in {days} Tagen",
+          "noDueDate": "{n} ohne Frist",
+          "open": {
+            "one": "{n} offene Maßnahme",
+            "other": "{n} offene Maßnahmen"
+          },
+          "overdue": "{n} überfällig",
+          "overdueOldest": "{n} überfällig, älteste seit {days} Tagen"
+        },
+        "legend": {
+          "due": "Maßnahme fällig in {days} Tagen",
+          "open": "offene Maßnahme ohne nahe Frist",
+          "overdue": "Maßnahme überfällig"
+        },
+        "title": "Offene Maßnahmen"
+      }
+    },
+    "modeling": {
+      "import": {
+        "noPlane": "Das Dokument enthält keine BPMNPlane.",
+        "nothingToEdit": "Das Dokument enthält weder eine BPMNPlane noch einen Prozess — nichts zu bearbeiten.",
+        "planeWithoutRoot": "BPMNPlane ohne bpmnElement — es gibt keine Wurzel."
+      }
+    },
+    "viewer": {
+      "a11y": {
+        "branches": "{n} ausgehende Pfade: {branches}",
+        "fitted": "Ansicht eingepasst.",
+        "label": "Prozessdiagramm. Pfeiltasten bewegen den Fokus zwischen den Elementen.",
+        "lane": "Lane {name}",
+        "left": "Diagramm verlassen.",
+        "noFocus": "Es ist kein Element im Fokus.",
+        "noOutgoing": "kein ausgehender Pfad",
+        "noOwnPlane": "{element} hat keine eigene Ebene.",
+        "noPlanes": "Diese Fläche führt keine Ebenen.",
+        "roleDescription": "BPMN-Prozessdiagramm",
+        "selected": "{element} ausgewählt.",
+        "step": "Schritt {index} von {total}",
+        "topPlane": "Dies ist bereits die oberste Ebene.",
+        "unnamedBranch": "unbenannt"
+      },
+      "canvas": {
+        "noDiagram": "Es ist kein Diagramm geladen.",
+        "planeChanged": {
+          "one": "Ebene {plane}. {n} Element. Umschalt und O führt zurück.",
+          "other": "Ebene {plane}. {n} Elemente. Umschalt und O führt zurück."
+        }
+      },
+      "quoted": "„{text}“",
+      "textAlternative": {
+        "branch": "nach „{target}“",
+        "branchLabelled": "bei „{label}“ nach „{target}“",
+        "caption": "Textalternative: alle Elemente des Diagramms in Ablaufreihenfolge",
+        "column": {
+          "container": "Lane / Rolle",
+          "index": "Nr.",
+          "name": "Name",
+          "predecessors": "Vorgänger",
+          "successors": "Nachfolger",
+          "type": "Typ"
+        },
+        "empty": "Das Diagramm enthält keine Elemente.",
+        "noStart": "Das Diagramm enthält kein Startereignis.",
+        "starts": "Der Prozess hat {n} Startereignisse: {names}.",
+        "startsWith": "Der Prozess beginnt mit „{name}“.",
+        "stepBranches": "Schritt {index}: „{name}“{where} verzweigt in {n} Pfade: {branches}.",
+        "stepEnds": "Schritt {index}: „{name}“{where} endet hier.",
+        "stepLeadsTo": "Schritt {index}: „{name}“{where} führt zu „{target}“.",
+        "unknown": "unbekannt",
+        "unknownTarget": "einem unbekannten Element",
+        "unnamed": "(ohne Namen)"
+      }
+    }
   }
 }

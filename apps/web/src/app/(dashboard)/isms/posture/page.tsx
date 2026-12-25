@@ -53,11 +53,11 @@ export default function SecurityPosturePage() {
 
 function PostureInner() {
   const t = useTranslations("boardKpi");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die drei Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt; die
-  // Leerwerte je nicht-ok-Antwort sind die bisherigen Anfangswerte.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The three partial fetches were always
+  // loaded together, hence one query with one result object; the empty
+  // values per non-ok response are the previous initial values.
   const {
     data,
     isPending: loading,

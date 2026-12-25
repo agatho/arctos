@@ -1,11 +1,11 @@
 // GET /api/v1/isms/assessments/[id]/risk-gate-check
 //
-// Sprint 1.3 Gate-G3-Check. Live-Stats pro Run:
-//   - Wie viele risk_scenario-Evals sind im Run?
-//   - Wie viele haben eine Decision != 'pending'?
-//   - Wie viele haben residual-Score?
+// Sprint 1.3 gate G3 check. Live stats per run:
+//   - How many risk_scenario evals are in the run?
+//   - How many have a decision != 'pending'?
+//   - How many have a residual score?
 //
-// Liefert Gate-G3-Blocker-Array.
+// Returns the gate G3 blocker array.
 
 import { db, assessmentRun, assessmentRiskEval } from "@grc/db";
 import { requireModule } from "@grc/auth";

@@ -367,7 +367,7 @@ export const createVendorSchema = z.object({
   taxId: z.string().max(100).optional(),
   isLksgRelevant: z.boolean().default(false),
   lksgTier: z.string().max(20).optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
 });
 
 export const updateVendorSchema = z.object({
@@ -382,7 +382,7 @@ export const updateVendorSchema = z.object({
   taxId: z.string().max(100).nullable().optional(),
   isLksgRelevant: z.boolean().optional(),
   lksgTier: z.string().max(20).nullable().optional(),
-  ownerId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
 });
 
 export const vendorStatusTransitionSchema = z.object({
@@ -419,7 +419,7 @@ export const createVendorRiskAssessmentSchema = z.object({
   complianceScore: z.number().int().min(1).max(5).optional(),
   financialScore: z.number().int().min(1).max(5).optional(),
   reputationScore: z.number().int().min(1).max(5).optional(),
-  controlsApplied: z.array(z.record(z.unknown())).optional(),
+  controlsApplied: z.array(z.record(z.string(), z.unknown())).optional(),
   riskTrend: z.enum(["improving", "stable", "deteriorating"]).optional(),
   notes: z.string().optional(),
 });
@@ -431,7 +431,7 @@ export const createDueDiligenceSchema = z.object({
 });
 
 export const completeDueDiligenceSchema = z.object({
-  responses: z.record(z.unknown()),
+  responses: z.record(z.string(), z.unknown()),
   riskScore: z.number().int().min(0).max(100).optional(),
 });
 
@@ -544,7 +544,7 @@ const expirationAfterEffective = (data: {
 export const createContractSchema = aliasContractInput.pipe(
   z
     .object({
-      vendorId: z.string().uuid().optional(),
+      vendorId: z.string().guid().optional(),
       title: z.string().min(1).max(500),
       description: z.string().optional(),
       contractType: z.enum(contractTypeValues).default("service_agreement"),
@@ -558,9 +558,9 @@ export const createContractSchema = aliasContractInput.pipe(
       currency: z.string().length(3).default("EUR"),
       annualValue: monetaryString.optional(),
       paymentTerms: z.string().max(255).optional(),
-      documentId: z.string().uuid().optional(),
-      ownerId: z.string().uuid().optional(),
-      approverId: z.string().uuid().optional(),
+      documentId: z.string().guid().optional(),
+      ownerId: z.string().guid().optional(),
+      approverId: z.string().guid().optional(),
     })
     .refine(expirationAfterEffective, {
       message: "expirationDate must be on or after effectiveDate",
@@ -571,7 +571,7 @@ export const createContractSchema = aliasContractInput.pipe(
 export const updateContractSchema = aliasContractInput.pipe(
   z
     .object({
-      vendorId: z.string().uuid().nullable().optional(),
+      vendorId: z.string().guid().nullable().optional(),
       title: z.string().min(1).max(500).optional(),
       description: z.string().nullable().optional(),
       contractType: z.enum(contractTypeValues).optional(),
@@ -585,9 +585,9 @@ export const updateContractSchema = aliasContractInput.pipe(
       currency: z.string().length(3).optional(),
       annualValue: monetaryString.nullable().optional(),
       paymentTerms: z.string().max(255).nullable().optional(),
-      documentId: z.string().uuid().nullable().optional(),
-      ownerId: z.string().uuid().nullable().optional(),
-      approverId: z.string().uuid().nullable().optional(),
+      documentId: z.string().guid().nullable().optional(),
+      ownerId: z.string().guid().nullable().optional(),
+      approverId: z.string().guid().nullable().optional(),
     })
     .refine(expirationAfterEffective, {
       message: "expirationDate must be on or after effectiveDate",
@@ -608,7 +608,7 @@ export const createObligationSchema = z.object({
   dueDate: z.string().optional(),
   recurring: z.boolean().default(false),
   recurringIntervalMonths: z.number().int().min(1).optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
 });
 
 export const updateObligationSchema = z.object({
@@ -618,7 +618,7 @@ export const updateObligationSchema = z.object({
   dueDate: z.string().nullable().optional(),
   recurring: z.boolean().optional(),
   recurringIntervalMonths: z.number().int().min(1).nullable().optional(),
-  responsibleId: z.string().uuid().nullable().optional(),
+  responsibleId: z.string().guid().nullable().optional(),
 });
 
 export const obligationStatusTransitionSchema = z.object({
@@ -631,7 +631,7 @@ export const createAmendmentSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().optional(),
   effectiveDate: z.string().optional(),
-  documentId: z.string().uuid().optional(),
+  documentId: z.string().guid().optional(),
 });
 
 // ─── Contract SLA ────────────────────────────────────────────
@@ -655,7 +655,7 @@ export const updateSlaSchema = z.object({
 // ─── SLA Measurement ─────────────────────────────────────────
 
 export const createSlaMeasurementSchema = z.object({
-  slaDefinitionId: z.string().uuid(),
+  slaDefinitionId: z.string().guid(),
   periodStart: z.string().min(1),
   periodEnd: z.string().min(1),
   actualValue: z.number(),
@@ -669,8 +669,8 @@ export const createSlaMeasurementSchema = z.object({
 export const createLksgAssessmentSchema = z.object({
   assessmentDate: z.string().min(1),
   lksgTier: z.enum(["direct_supplier", "indirect_supplier", "own_operations"]),
-  riskAreas: z.array(z.record(z.unknown())).optional(),
-  mitigationPlans: z.array(z.record(z.unknown())).optional(),
+  riskAreas: z.array(z.record(z.string(), z.unknown())).optional(),
+  mitigationPlans: z.array(z.record(z.string(), z.unknown())).optional(),
   overallRiskLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
 });
 
@@ -678,8 +678,8 @@ export const updateLksgAssessmentSchema = z.object({
   lksgTier: z
     .enum(["direct_supplier", "indirect_supplier", "own_operations"])
     .optional(),
-  riskAreas: z.array(z.record(z.unknown())).optional(),
-  mitigationPlans: z.array(z.record(z.unknown())).optional(),
+  riskAreas: z.array(z.record(z.string(), z.unknown())).optional(),
+  mitigationPlans: z.array(z.record(z.string(), z.unknown())).optional(),
   status: z.enum(["draft", "in_progress", "completed", "reviewed"]).optional(),
   overallRiskLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
   nextReviewDate: z.string().optional(),
@@ -696,12 +696,16 @@ export const vendorListQuerySchema = z.object({
     .enum(["true", "false"])
     .transform((v) => v === "true")
     .optional(),
-  page: z.string().transform(Number).pipe(z.number().int().min(1)).default("1"),
+  page: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().min(1))
+    .prefault("1"),
   limit: z
     .string()
     .transform(Number)
     .pipe(z.number().int().min(1).max(100))
-    .default("25"),
+    .prefault("25"),
 });
 
 // ─── Contract List Query ─────────────────────────────────────
@@ -709,19 +713,23 @@ export const vendorListQuerySchema = z.object({
 export const contractListQuerySchema = z.object({
   status: z.enum(contractStatusValues).optional(),
   contractType: z.enum(contractTypeValues).optional(),
-  vendorId: z.string().uuid().optional(),
+  vendorId: z.string().guid().optional(),
   search: z.string().max(200).optional(),
   expiringWithinDays: z
     .string()
     .transform(Number)
     .pipe(z.number().int().min(1).max(365))
     .optional(),
-  page: z.string().transform(Number).pipe(z.number().int().min(1)).default("1"),
+  page: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().min(1))
+    .prefault("1"),
   limit: z
     .string()
     .transform(Number)
     .pipe(z.number().int().min(1).max(100))
-    .default("25"),
+    .prefault("25"),
 });
 
 // Sprint 9b: Supplier Portal & Questionnaire Designer
@@ -736,7 +744,7 @@ export const questionOptionSchema = z.object({
 });
 
 export const conditionalSchema = z.object({
-  questionId: z.string().uuid(),
+  questionId: z.string().guid(),
   operator: z.enum(["eq", "neq", "in", "contains"]),
   value: z.union([z.string(), z.array(z.string())]),
 });
@@ -835,7 +843,7 @@ export const updateQuestionSchema = z.object({
 // ─── DD Session / Invitation ─────────────────────────────────
 
 export const inviteVendorSchema = z.object({
-  templateId: z.string().uuid(),
+  templateId: z.string().guid(),
   supplierEmail: z.string().email(),
   supplierName: z.string().min(1).max(500),
   language: z.enum(["de", "en"]).default("de"),
@@ -850,7 +858,7 @@ export const extendSessionSchema = z.object({
 // ─── Portal (Supplier-facing) ────────────────────────────────
 
 export const portalResponseSchema = z.object({
-  questionId: z.string().uuid(),
+  questionId: z.string().guid(),
   answerText: z.string().max(5000).optional(),
   answerChoice: z.array(z.string()).optional(),
   answerNumber: z.number().optional(),
@@ -864,25 +872,64 @@ export const portalSaveResponsesSchema = z.object({
 
 export const portalSubmitSchema = z.object({
   confirmComplete: z.literal(true, {
-    errorMap: () => ({ message: "Must confirm completion" }),
+    error: "Must confirm completion",
   }),
 });
 
+/** MIME types a supplier may upload as due-diligence evidence. */
+export const PORTAL_EVIDENCE_ALLOWED_MIMES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "image/png",
+  "image/jpeg",
+] as const;
+
+/** Largest single evidence file (25 MB). */
+export const PORTAL_EVIDENCE_MAX_FILE_SIZE = 25 * 1024 * 1024;
+
+/** Largest total of all evidence files in one DD session (100 MB). */
+export const PORTAL_EVIDENCE_SESSION_LIMIT = 100 * 1024 * 1024;
+
+// [OP-475] Validates the metadata of a multipart upload (the route builds it
+// from the uploaded File), not a JSON body — the file itself is the payload.
 export const portalEvidenceUploadSchema = z.object({
-  questionId: z.string().uuid().optional(),
+  questionId: z.string().guid().optional(),
   fileName: z.string().min(1).max(500),
-  fileType: z.enum([
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "image/png",
-    "image/jpeg",
-  ]),
-  fileSize: z
-    .number()
-    .int()
-    .min(1)
-    .max(25 * 1024 * 1024),
+  fileType: z.enum(PORTAL_EVIDENCE_ALLOWED_MIMES),
+  fileSize: z.number().int().min(1).max(PORTAL_EVIDENCE_MAX_FILE_SIZE),
+});
+
+// ─── Questionnaire template lifecycle (OP-475) ───────────────
+
+/** Optional body of POST /questionnaire-templates/:id/duplicate. */
+export const duplicateTemplateSchema = z.object({
+  name: z.string().trim().min(1).max(500).optional(),
+});
+
+// ─── DD session review (OP-475) ──────────────────────────────
+
+/** Optional body of POST /dd-sessions/:id/accept. */
+export const acceptDdSessionSchema = z.object({
+  comment: z.string().trim().max(2000).optional(),
+});
+
+/**
+ * [OP-491] Body of POST /dd-sessions/:id/request-clarification. The message
+ * goes to the supplier; `questionIds` names the questions it concerns (they
+ * must belong to the session's questionnaire, which the route checks).
+ * `deadline` optionally sets the new end of the reopened session; without it
+ * the route keeps the current deadline or extends it to a minimum window.
+ */
+export const requestDdClarificationSchema = z.object({
+  message: z.string().trim().min(1).max(4000),
+  questionIds: z.array(z.string().guid()).max(100).default([]),
+  deadline: z.string().datetime().optional(),
+});
+
+/** Query of the DD results PDF exports: the language of the report. */
+export const ddReportQuerySchema = z.object({
+  lang: z.enum(["de", "en"]).optional(),
 });

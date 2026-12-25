@@ -7,17 +7,25 @@ import {
   esgMeasurement,
   esgTarget,
   esrsDatapointDefinition,
+  organization,
 } from "@grc/db";
 import { requireModule } from "@grc/auth";
+import {
+  esgReportExportQuerySchema,
+  esgReportingYearSchema,
+} from "@grc/shared";
 import { eq, and, gte, lte } from "drizzle-orm";
-import { withAuth, withAuditContext } from "@/lib/api";
+import { withAuth, withAuditContext, searchParamsToObject } from "@/lib/api";
+import { renderStructuredPdfResponse } from "@/lib/pdf";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { buildEsrsReportPdf } from "@/lib/reports/esrs-report-pdf";
+import { loadEsrsCompleteness } from "@/lib/esg-report-completeness";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// /api/v1/esg/report/[year]/export — JSON export for the annual
-// report.
+// /api/v1/esg/report/[year]/export — export of the annual report.
 //
 // POST  — generate AND record the export (stamps `exportedAt` on the
 //         annual_report row so the compliance log shows when the
@@ -27,6 +35,10 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 // #WAVE11-EXPORT: GET added to close the 405 regression Cowork QA
 // flagged. The body is identical; the only difference is whether the
 // export-log gets a timestamp.
+//
+// [OP-473] `?format=pdf` renders the same content as a PDF (pdfkit, see
+// lib/pdf.ts). The report page offered "Export PDF" and received the JSON
+// body under a .pdf name. `format=json` (the default) is unchanged.
 
 interface RouteCtx {
   params: Promise<{ year: string }>;
@@ -44,6 +56,7 @@ export const GET = withErrorHandler(async function GET(
 ) {
   return handleExport(req, routeCtx, /* recordExport */ false);
 });
+
 async function handleExport(
   req: Request,
   { params }: RouteCtx,
@@ -56,10 +69,22 @@ async function handleExport(
   if (moduleCheck) return moduleCheck;
 
   const { year } = await params;
-  const reportingYear = parseInt(year, 10);
-  if (isNaN(reportingYear)) {
-    return Response.json({ error: "Invalid year" }, { status: 400 });
+  const parsedYear = esgReportingYearSchema.safeParse(year);
+  const query = esgReportExportQuerySchema.safeParse(
+    searchParamsToObject(new URL(req.url).searchParams),
+  );
+  if (!parsedYear.success || !query.success) {
+    return Response.json(
+      {
+        error: "Validation failed",
+        details: !parsedYear.success
+          ? parsedYear.error.flatten()
+          : query.error?.flatten(),
+      },
+      { status: 422 },
+    );
   }
+  const reportingYear = parsedYear.data;
 
   const yearStart = `${reportingYear}-01-01`;
   const yearEnd = `${reportingYear}-12-31`;
@@ -75,7 +100,7 @@ async function handleExport(
       ),
     );
 
-  let topics: Record<string, unknown>[] = [];
+  let topics: (typeof esgMaterialityTopic.$inferSelect)[] = [];
   if (assessment) {
     topics = await db
       .select()
@@ -173,5 +198,33 @@ async function handleExport(
     targets,
   };
 
-  return Response.json({ data: exportData });
+  if (query.data.format === "json") {
+    return Response.json({ data: exportData });
+  }
+
+  const [org] = await db
+    .select({ name: organization.name })
+    .from(organization)
+    .where(eq(organization.id, ctx.orgId));
+  const completeness = await loadEsrsCompleteness(ctx.orgId, reportingYear);
+
+  // [OP-497] In the requester's language (lang, user, org default).
+  // [OP-176] The validated `lang`, not the raw query string again.
+  const locale = await resolveOutputLocale(query.data.lang, ctx);
+  const pdf = buildEsrsReportPdf(
+    {
+      reportingYear,
+      orgName: org?.name,
+      status: report.status,
+      kind: exportData.meta.kind,
+      assessmentStatus: assessment?.status ?? null,
+      topics,
+      metrics,
+      measurements,
+      targets,
+      completeness,
+    },
+    locale,
+  );
+  return renderStructuredPdfResponse(pdf, `esrs-report-${reportingYear}`);
 }

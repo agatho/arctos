@@ -1,36 +1,34 @@
 // @vitest-environment jsdom
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 6b · OP-070]
+ * [ARCTOS-FULL-2026-08-31 / Wave 6b · OP-070]
  *
- * `wave6b-surfaces.test.ts` liest Quelltext. Diese Datei RENDERT — zweimal,
- * einmal je Sprache — und vergleicht, was auf dem Bildschirm steht. Das ist
- * die einzige Form, in der sich die Aussage von OP-070 direkt widerlegen
- * laesst.
+ * `wave6b-surfaces.test.ts` reads source text. This file RENDERS — twice,
+ * once per language — and compares what is on the screen. That is the only
+ * form in which the claim of OP-070 can be refuted directly.
  *
- * Zwei Seiten, jede fuer einen der beiden Befunde dieser Welle:
+ * Two pages, each for one of the two findings of this wave:
  *
- *   `SettingsPage`  war ueber `titleDe`/`titleEn`-Paare BEREITS zweisprachig —
- *                   mit EINER Ausnahme: das Abzeichen trug den fertigen Text
- *                   „neu", auch auf der englischen Seite.
- *   `RlsAuditPage`  war der LETZTE Bildschirmpfad mit fest verdrahtetem
- *                   Gebietsschema. Welle 5a hatte ihre Teilaenderung dort
- *                   zurueckgenommen; hier steht der Beleg, dass das Datum
- *                   jetzt dem Gebietsschema folgt — und dass die beiden
- *                   Spalten, um die es auf der Seite geht, endlich einen
- *                   zugaenglichen Namen tragen.
+ *   `SettingsPage`  was ALREADY bilingual via `titleDe`/`titleEn` pairs —
+ *                   with ONE exception: the badge carried the finished text
+ *                   "neu" ("new"), on the English page as well.
+ *   `RlsAuditPage`  was the LAST screen path with a hard-wired locale.
+ *                   Wave 5a had reverted its partial change there; here is
+ *                   the evidence that the date now follows the locale — and
+ *                   that the two columns the page is about finally carry an
+ *                   accessible name.
  *
- * EIN WORT ZUM NACHWEIS, dass diese Pruefungen gegen den ALTEN Stand fallen.
- * Beide Seiten WAREN fuer den Nutzer bereits zweisprachig — ueber ihre eigene
- * Mechanik. „Plattform-Einstellungen" wechselte auch vorher zu „Platform
- * settings", und das Datum stand im deutschen Zweig auf `de-DE`, im
- * englischen auf `en-US`. Eine Pruefung, die nur DAS behauptet, faellt gegen
- * den alten Stand NICHT — sie ist ein Regressionsposten, kein Nachweis.
+ * A WORD ON THE EVIDENCE that these checks fail against the OLD state.
+ * Both pages WERE already bilingual for the user — via their own
+ * mechanism. "Plattform-Einstellungen" switched to "Platform settings"
+ * before as well, and the date was set to `de-DE` in the German branch and
+ * to `en-US` in the English one. A check that asserts only THAT does NOT
+ * fail against the old state — it is a regression guard, not evidence.
  *
- * Deshalb traegt jede der beiden Pruefungen hier zusaetzlich die Aussage, die
- * vorher FALSCH war: das Abzeichen („neu" auch auf der englischen Seite) und
- * die namenlosen Haken der Spalten RLS und FORCE. Der strukturelle Nachweis
- * fuer das feste Gebietsschema steht in `wave6b-surfaces.test.ts` §2 — dort
- * faellt er.
+ * That is why each of the two checks here also carries the assertion that
+ * was WRONG before: the badge ("neu" on the English page as well) and the
+ * nameless ticks of the RLS and FORCE columns. The structural evidence for
+ * the fixed locale is in `wave6b-surfaces.test.ts` §2 — that is where it
+ * fails.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, waitFor } from "@testing-library/react";
@@ -46,15 +44,16 @@ import RlsAuditPage from "@/app/(dashboard)/admin/rls-audit/page";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
   useParams: () => ({}),
+  usePathname: () => "/settings",
 }));
 
 const MESSAGES = path.join(__dirname, "../../../messages");
 
 /**
- * Baut den Nachrichtenbaum GENAU so, wie `src/i18n/request.ts` es tut:
- * `common.json` einmal in die Wurzel gespreizt und einmal als `common`
- * gefuehrt, mit dem verschachtelten `common`-Knoten hineingemischt. Wer hier
- * abkuerzt, testet einen Baum, den die Anwendung nie sieht.
+ * Builds the message tree EXACTLY the way `src/i18n/request.ts` does:
+ * `common.json` spread once into the root and carried once as `common`,
+ * with the nested `common` node merged in. Whoever takes a shortcut here
+ * tests a tree the application never sees.
  */
 function messagesFor(locale: string): Record<string, unknown> {
   const read = (ns: string) =>
@@ -72,8 +71,8 @@ function messagesFor(locale: string): Record<string, unknown> {
 }
 
 function renderIn(locale: string, ui: React.ReactNode) {
-  // [OP-245] Die Seiten holen ihre Daten jetzt ueber `useQuery`; im Baum
-  // steht der Anbieter im Wurzel-Layout, hier stellt ihn die Pruefung bereit.
+  // [OP-245] The pages now fetch their data via `useQuery`; in the app tree
+  // the provider sits in the root layout, here the check supplies it.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -91,14 +90,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("[OP-070] Welle 6b — der Umschalter wirkt auf settings und rls-audit", () => {
-  it("SettingsPage: die Seite wechselt die Sprache — und das Abzeichen jetzt mit", () => {
+describe("[OP-070] Wave 6b — the switcher takes effect on settings and rls-audit", () => {
+  it("SettingsPage: the page switches language — and now the badge does too", () => {
     renderIn("de", <SettingsPage />);
     expect(screen.getByText("Plattform-Einstellungen")).toBeTruthy();
     expect(screen.getByText("Nutzer, Rollen & Zugriff")).toBeTruthy();
     expect(screen.getByText("Sprachen & Übersetzungen")).toBeTruthy();
-    // Das Abzeichen: vorher stand in der Tabelle `badge: "neu"` — der fertige
-    // TEXT, nicht sein Schluessel.
+    // The badge: before, the table held `badge: "neu"` — the finished
+    // TEXT, not its key.
     expect(screen.getByText("neu")).toBeTruthy();
     cleanup();
 
@@ -106,10 +105,10 @@ describe("[OP-070] Welle 6b — der Umschalter wirkt auf settings und rls-audit"
     expect(screen.getByText("Platform settings")).toBeTruthy();
     expect(screen.getByText("Users, roles & access")).toBeTruthy();
     expect(screen.getByText("Languages & translations")).toBeTruthy();
-    // Und die deutsche Fassung ist wirklich weg — das Abzeichen eingeschlossen.
-    // DAS ist die Aussage, die gegen den alten Stand faellt: ein
-    // englischsprachiger Nutzer las auf einer sonst vollstaendig englischen
-    // Seite „NEU".
+    // And the German version is really gone — the badge included.
+    // THAT is the assertion that fails against the old state: an
+    // English-speaking user read "NEU" ("NEW") on an otherwise fully English
+    // page.
     expect(screen.getByText("new")).toBeTruthy();
     expect(screen.queryByText("Plattform-Einstellungen")).toBeNull();
     expect(screen.queryByText("neu")).toBeNull();
@@ -152,26 +151,26 @@ describe("[OP-070] Welle 6b — der Umschalter wirkt auf settings und rls-audit"
     );
   }
 
-  it("formatCurrency: Geldbetraege folgen dem Gebietsschema", () => {
-    // [Welle 6b] `formatNumber` gab es seit FE-HIGH-2; fuer GELD gab es
-    // nichts — und genau deshalb steht in 19 Bildschirmdateien
-    // `new Intl.NumberFormat("de-DE", { style: "currency" })`, eine Form, die
-    // weder der Detektor noch der Wachposten aus Welle 5a sieht (dort steht
-    // sie beziffert in `wave6b-surfaces.test.ts` §8).
+  it("formatCurrency: money amounts follow the locale", () => {
+    // [Wave 6b] `formatNumber` has existed since FE-HIGH-2; for MONEY there
+    // was nothing — and that is exactly why 19 screen files contain
+    // `new Intl.NumberFormat("de-DE", { style: "currency" })`, a form that
+    // neither the detector nor the guard from Wave 5a sees (there it is
+    // quantified in `wave6b-surfaces.test.ts` §8).
     //
-    // Der Unterschied, um den es geht: Stellung des Waehrungszeichens und
-    // Dezimaltrennzeichen. „1.234,50 €" gegen „€1,234.50".
+    // The difference at stake: position of the currency sign and the
+    // decimal separator. "1.234,50 €" versus "€1,234.50".
     const de = formatCurrency("de", 1234.5, "EUR");
     const en = formatCurrency("en", 1234.5, "EUR");
     expect(de).toMatch(/1\.234,50/);
     expect(en).toMatch(/1,234\.50/);
     expect(de).not.toBe(en);
-    // Und der Nullfall gibt denselben Gedankenstrich wie `formatNumber`,
-    // damit eine Tabelle nicht zwei Schreibweisen fuer „kein Wert" fuehrt.
+    // And the null case returns the same dash as `formatNumber`, so that a
+    // table does not carry two spellings for "no value".
     expect(formatCurrency("de", null, "EUR")).toBe("—");
   });
 
-  it("RlsAuditPage: Sprache, Datum und die Namen der beiden Spalten", async () => {
+  it("RlsAuditPage: language, date and the names of the two columns", async () => {
     stubFetch();
     const { container: deBox } = renderIn("de", <RlsAuditPage />);
     await waitFor(() =>
@@ -179,16 +178,16 @@ describe("[OP-070] Welle 6b — der Umschalter wirkt auf settings und rls-audit"
     );
     expect(screen.getByText("RLS-Audit")).toBeTruthy();
     expect(screen.getByText("Nur Lücken")).toBeTruthy();
-    // Das Datum folgt dem Gebietsschema: TT.MM.JJJJ. Der alte Stand kam hier
-    // zum selben Ergebnis — er schrieb `toLocaleString("de-DE")` fest in den
-    // deutschen Zweig. Beweiskraeftig ist deshalb nicht diese Zeile, sondern
-    // §2 in `wave6b-surfaces.test.ts`; hier steht sie als Regressionsposten.
+    // The date follows the locale: DD.MM.YYYY. The old state reached the
+    // same result here — it hard-coded `toLocaleString("de-DE")` in the
+    // German branch. The conclusive evidence is therefore not this line but
+    // §2 in `wave6b-surfaces.test.ts`; here it stands as a regression guard.
     expect(deBox.textContent).toMatch(/31\.12\.2026/);
     expect(deBox.textContent).not.toMatch(/12\/31\/2026/);
-    // DAS faellt gegen den alten Stand: die Haken und Kreuze der Spalten RLS
-    // und FORCE waren reine Symbole ohne zugaenglichen Namen. Ein
-    // Screenreader las „risk, tenant, (nichts), (nichts), …" — die beiden
-    // Spalten, um die es auf dieser Seite ueberhaupt geht, fehlten.
+    // THIS fails against the old state: the ticks and crosses of the RLS and
+    // FORCE columns were bare symbols without an accessible name. A screen
+    // reader read "risk, tenant, (nothing), (nothing), …" — the two
+    // columns this page is about in the first place were missing.
     expect(screen.getAllByLabelText("RLS fehlt").length).toBeGreaterThan(0);
     cleanup();
 

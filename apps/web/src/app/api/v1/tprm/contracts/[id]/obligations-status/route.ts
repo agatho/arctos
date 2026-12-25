@@ -34,9 +34,11 @@ export const GET = withErrorHandler(async function GET(
 
   const data = await withReadContext(ctx, async (tx) => {
     const obligations = await tx.execute(sql`
-      SELECT id, title, description, obligation_type, status, due_date, owner_id,
+      SELECT id, title, description, obligation_type, status, due_date,
+             -- [OP-468] The column is responsible_id; owner_id is the name callers read.
+             responsible_id AS owner_id,
              CASE
-               WHEN status IN ('completed','waived','cancelled') THEN 'closed'
+               WHEN status = 'completed' THEN 'closed'
                WHEN due_date < now() THEN 'overdue'
                WHEN due_date < now() + interval '14 days' THEN 'due_soon'
                ELSE 'on_track'

@@ -8,16 +8,16 @@ import {
 } from "../helpers";
 
 /**
- * RLS Cross-Tenant Isolation — Audit-Checklist-Item (inkl. method_entries jsonb).
+ * RLS Cross-Tenant Isolation — Audit-Checklist-Item (incl. method_entries jsonb).
  *
- * Overnight-Session Task 5. Verifiziert, dass:
- *   • Org B die audit_checklist-Einträge von Org A nicht sieht
- *   • Org B die audit_checklist_item-Einträge (inkl. method_entries jsonb)
- *     von Org A nicht sieht
- *   • Die GIN-Index-Query `@> '[{"method":"interview"}]'` respektiert RLS
+ * Overnight session task 5. Verifies that:
+ *   • Org B does not see Org A's audit_checklist entries
+ *   • Org B does not see Org A's audit_checklist_item entries (incl.
+ *     method_entries jsonb)
+ *   • The GIN index query `@> '[{"method":"interview"}]'` respects RLS
  *
- * Das jsonb-Feld method_entries (Migration 0292) enthält potenziell
- * sensible Details (Interviewpartner, Systemnamen, Sample-IDs).
+ * The jsonb field method_entries (migration 0292) potentially contains
+ * sensitive details (interviewees, system names, sample IDs).
  */
 
 let adminDb: ReturnType<typeof createTestDb>;
@@ -43,12 +43,12 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
       END $$;
       GRANT USAGE ON SCHEMA public TO grc_app;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO grc_app;
-      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] Der pauschale GRANT
-      -- oben erfasst auch die Auth.js-Token-Tabellen (deny-all seit Migration
-      -- 0392) und die Materialized Views (kein security_invoker moeglich,
-      -- Migration 0393). Ohne diesen REVOKE hebt er genau die Kontrollen
-      -- wieder auf, die tenant-isolation-systemtest.test.ts prueft — ein
-      -- spaeter laufender Test faende sie dann geoeffnet vor.
+      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] The blanket GRANT
+      -- above also covers the Auth.js token tables (deny-all since migration
+      -- 0392) and the materialized views (no security_invoker possible,
+      -- migration 0393). Without this REVOKE it lifts exactly the controls
+      -- that tenant-isolation-systemtest.test.ts checks — a test running
+      -- later would then find them open.
       REVOKE ALL ON public.session, public.account, public.verification_token
         FROM grc_app;
       DO $revoke_mv$ DECLARE r record; BEGIN
@@ -107,7 +107,7 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
              (${userBId}, ${orgBId}, 'auditor')
     `;
 
-    // Audit für Org A
+    // Audit for Org A
     const audit = requireRow(
       await adminDb.client<{ id: string }[]>`
       INSERT INTO audit (org_id, title, audit_type, status)
@@ -118,7 +118,7 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
     );
     auditAId = audit.id;
 
-    // Checklist für Org A
+    // Checklist for Org A
     const cl = requireRow(
       await adminDb.client<{ id: string }[]>`
       INSERT INTO audit_checklist (org_id, audit_id, name, source_type)
@@ -129,7 +129,7 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
     );
     checklistAId = cl.id;
 
-    // Checklist-Item für Org A mit method_entries (sensible Details)
+    // Checklist item for Org A with method_entries (sensitive details)
     const methodEntriesJson = JSON.stringify([
       {
         id: "entry-rls-1",
@@ -207,9 +207,9 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
     expect(rows.length).toBe(0);
   });
 
-  it("method_entries jsonb GIN-Query respektiert RLS", async () => {
-    // Org B darf nichts finden, auch wenn sie nach dem jsonb-Predikat
-    // sucht, das die Org-A-Daten eigentlich treffen würde.
+  it("method_entries jsonb GIN query respects RLS", async () => {
+    // Org B must find nothing, even when it searches for the jsonb
+    // predicate that would actually match Org A's data.
     await setRlsContext(appDb.client, orgBId, userBId);
     const rows = await appDb.client<{ id: string }[]>`
       SELECT id
@@ -217,13 +217,13 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
       WHERE method_entries @> '[{"method":"interview"}]'::jsonb
     `;
     await clearRlsContext(appDb.client);
-    // Falls in der Test-DB weitere audit_checklist_items mit Interview-
-    // Entries existieren, sind sie entweder Org B oder ein dritter Mandant —
-    // das Item aus setup MUSS fehlen.
+    // If further audit_checklist_items with interview entries exist in the
+    // test DB, they belong either to Org B or to a third tenant — the item
+    // from setup MUST be absent.
     expect(rows.map((r) => r.id)).not.toContain(itemAId);
   });
 
-  it("Sensible Detail-Werte aus method_entries leaken nicht an Org B", async () => {
+  it("sensitive detail values from method_entries do not leak to Org B", async () => {
     await setRlsContext(appDb.client, orgBId, userBId);
     const rows = await appDb.client<{ entries: unknown }[]>`
       SELECT method_entries AS entries
@@ -231,7 +231,7 @@ describe("RLS Audit-Checklist-Item Isolation (method_entries jsonb)", () => {
       WHERE org_id = ${orgAId}
     `;
     await clearRlsContext(appDb.client);
-    // Egal was RLS zurückgibt — es darf keine Zeile mit Org A's Daten sein.
+    // Whatever RLS returns — there must be no row with Org A's data.
     expect(rows.length).toBe(0);
   });
 });

@@ -42,5 +42,12 @@
   "responsibleShort": "R",
   "accountableShort": "A",
   "documents": "Verknüpfte Dokumente",
-  "noDocuments": "Keine Dokumente verknüpft."
+  "noDocuments": "Keine Dokumente verknüpft.",
+  "documentType": {
+    "policy": "Richtlinie",
+    "procedure": "Verfahrensanweisung",
+    "guideline": "Leitfaden",
+    "sop": "Standardarbeitsanweisung (SOP)",
+    "form": "Formular"
+  }
 }

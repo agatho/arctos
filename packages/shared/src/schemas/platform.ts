@@ -16,7 +16,7 @@ export const createOrganizationSchema = z.object({
     ])
     .default("subsidiary"),
   legalForm: z.string().max(100).optional(),
-  parentOrgId: z.string().uuid().optional(),
+  parentOrgId: z.string().guid().optional(),
   foundingDate: z.string().optional(),
   fiscalYearEnd: z
     .string()
@@ -100,7 +100,7 @@ export const createOrganizationContactSchema = z.object({
   mobile: z.string().max(50).optional(),
   isPrimary: z.boolean().default(false),
   isExternal: z.boolean().default(false),
-  internalUserId: z.string().uuid().optional(),
+  internalUserId: z.string().guid().optional(),
   addressOverride: z.string().max(500).optional(),
   validFrom: z.string().optional(),
   validUntil: z.string().optional(),
@@ -211,11 +211,11 @@ export const createTaskSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().optional(),
   priority: z.enum(["low", "medium", "high", "critical"]).default("medium"),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
   dueDate: z.string().datetime().optional(),
   reminderAt: z.string().datetime().optional(),
   sourceEntityType: z.string().max(50).optional(),
-  sourceEntityId: z.string().uuid().optional(),
+  sourceEntityId: z.string().guid().optional(),
   tags: z.array(z.string()).optional(),
 });
 
@@ -233,7 +233,7 @@ export const updateOrganizationGdprSchema = z.object({
     .regex(/^[A-Za-z0-9]*$/, "orgCode must be alphanumeric")
     .optional(),
   isDataController: z.boolean().optional(),
-  dpoUserId: z.string().uuid().nullable().optional(),
+  dpoUserId: z.string().guid().nullable().optional(),
   supervisoryAuthority: z.string().max(500).nullable().optional(),
   dataResidency: z
     .string()
@@ -241,12 +241,12 @@ export const updateOrganizationGdprSchema = z.object({
     .regex(/^[A-Z]{2}$/, "dataResidency must be 2 uppercase letters")
     .nullable()
     .optional(),
-  gdprSettings: z.record(z.unknown()).optional(),
+  gdprSettings: z.record(z.string(), z.unknown()).optional(),
 });
 
 // DPO assignment schema (Sprint 1.2)
 export const assignDpoSchema = z.object({
-  dpoUserId: z.string().uuid(),
+  dpoUserId: z.string().guid(),
 });
 
 // Scheduled notification schema (Sprint 1.2)
@@ -262,7 +262,7 @@ export const createScheduledNotificationSchema = z.object({
       "viewer",
     ])
     .optional(),
-  recipientUserIds: z.array(z.string().uuid()).optional(),
+  recipientUserIds: z.array(z.string().guid()).optional(),
   subject: z.string().min(1).max(500),
   message: z.string().min(1),
   scheduledFor: z.string().datetime(),
@@ -274,7 +274,7 @@ export const updateModuleConfigSchema = z.object({
   uiStatus: z
     .enum(["disabled", "preview", "enabled", "maintenance"])
     .optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 // Notification preferences schema (Sprint 1.2)

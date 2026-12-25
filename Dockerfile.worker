@@ -1,6 +1,6 @@
 # ============================================================================
 # ARCTOS Worker — Production Docker Image
-# Hono.js Cron-Server fuer Background Jobs
+# Hono.js cron server for background jobs
 # ============================================================================
 #
 # #DEP-CONFIG: base image pinned to a specific minor.patch tag (was
@@ -19,15 +19,14 @@
 # a small global install — so no package.json / package-lock.json change
 # is required. Expect the image to shrink by multiple GB.
 
-# [ARCTOS-FULL-2026-08-31 / WP10 · S08-21] Digest-Pinning.
-# Der Tag `node:22.20-alpine` ist innerhalb der Patch-Linie beweglich: zwei
-# Builds desselben Commits ergaben unterschiedliche Images. Fuer ein Produkt
-# mit Auditierbarkeitsanspruch heisst das, dass sich von einem laufenden
-# Container nicht auf einen reproduzierbaren Bauzustand zurueckschliessen
-# laesst. Der Digest unten ist bit-identisch-oder-Fehlschlag; der Tag bleibt
-# als Kommentar stehen, damit ein Bump lesbar ist. Dependabot bumpt
-# `docker`-Ecosystem-Digests automatisch (.github/dependabot.yml).
-# Ermittelt am 2026-09-01 mit:
+# [ARCTOS-FULL-2026-08-31 / WP10 · S08-21] Digest pinning.
+# The tag `node:22.20-alpine` moves within the patch line: two builds of the
+# same commit produced different images. For a product that claims
+# auditability, that means a running container cannot be traced back to a
+# reproducible build state. The digest below is bit-identical-or-failure;
+# the tag stays as a comment so that a bump is readable. Dependabot bumps
+# `docker` ecosystem digests automatically (.github/dependabot.yml).
+# Determined on 2026-09-01 with:
 #   docker buildx imagetools inspect node:22.20-alpine --format '{{.Manifest.Digest}}'
 ARG NODE_IMAGE=node:22.20-alpine@sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af
 ARG TSX_VERSION=4.23.1
@@ -66,8 +65,10 @@ WORKDIR /app
 
 # Pull Alpine security patches into the runtime layer — see comment
 # in apps' Dockerfile for context. Same Trivy gate applies to the
-# worker image.
-RUN apk upgrade --no-cache
+# worker image. APK_UPGRADE_DAY keeps a persistent build cache from
+# reusing this layer for longer than a day (see the web Dockerfile).
+ARG APK_UPGRADE_DAY=unset
+RUN echo "apk upgrade for ${APK_UPGRADE_DAY}" && apk upgrade --no-cache
 
 # tsx is the runtime executor (CMD below) but is a devDependency, so it is
 # NOT in the --omit=dev tree. Install it globally instead of moving it to
@@ -87,52 +88,57 @@ RUN addgroup --system --gid 1001 arctos && \
 COPY --from=deps /app ./
 
 # [ARCTOS-FULL-2026-08-31 / WP10 · S08-11]
-# Vorher stand hier `COPY . .` — der komplette Quellbaum landete im
-# Runtime-Image: 412 getrackte Testdateien, `deploy/` mit
+# This used to be `COPY . .` — the complete source tree landed in the
+# runtime image: 412 tracked test files, `deploy/` with
 # setup-hetzner.sh / harden-server.sh / create-tenant.sh / db-backup.sh /
-# offsite-sync.sh / Caddyfile / provision-grc-app.sh, beide Compose-Dateien
-# und 81 SQL-Skripte. Wer ueber eine andere Schwachstelle Dateizugriff im
-# Container erlangte, fand dort die vollstaendige Betriebstopologie der
-# Zielumgebung. Das Web-Image machte es bereits richtig (selektives COPY aus
-# der Builder-Stage).
+# offsite-sync.sh / Caddyfile / provision-grc-app.sh, both Compose files
+# and 81 SQL scripts. Anyone who gained file access in the container via
+# another vulnerability found the complete operational topology of the
+# target environment there. The web image already did it right (selective
+# COPY from the builder stage).
 #
-# Kopiert wird jetzt gezielt, was der Worker zur Laufzeit braucht:
-# Manifeste (Workspace-Aufloesung), Worker-Quellen, Package-Quellen und die
-# Migrations-/Seed-SQL, die einige Jobs lesen. `.dockerignore` schliesst
-# Tests, deploy/, Compose und Doku zusaetzlich aus — beide Massnahmen
-# zusammen, damit ein spaeteres `COPY . .` nicht wieder alles hereinholt.
+# What is copied now is exactly what the worker needs at runtime:
+# manifests (workspace resolution), worker sources, package sources and the
+# migration/seed SQL that some jobs read. `.dockerignore` additionally
+# excludes tests, deploy/, Compose and docs — both measures together, so
+# that a later `COPY . .` does not pull everything in again.
 COPY package.json package-lock.json turbo.json tsconfig.base.json ./
 COPY apps/worker/package.json apps/worker/tsconfig.json apps/worker/
 COPY apps/worker/src apps/worker/src
 COPY packages packages
 COPY scripts/prestart.sh /app/prestart.sh
 COPY scripts/assert-runtime-config.mjs /app/scripts/assert-runtime-config.mjs
-# [WP10 · S13-11/S13-12] Der Metrik- und Alarmdienst laeuft aus DIESEM Image
-# (Compose-Service `ops-metrics`, eigener entrypoint). Er nutzt den
-# `postgres`-Client aus dem Produktionsbaum — deshalb braucht das Image
-# kein zusaetzliches postgresql-client-Paket (#S08-11).
+# [WP10 · S13-11/S13-12] The metrics and alerting service runs from THIS
+# image (Compose service `ops-metrics`, its own entrypoint). It uses the
+# `postgres` client from the production tree — that is why the image needs
+# no additional postgresql-client package (#S08-11).
 COPY scripts/ops-metrics.mjs /app/scripts/ops-metrics.mjs
 
-# [WP10 · S08-16 / S08-12] Namensnennung und Stueckliste im Image.
+# [WP10 · S08-16 / S08-12] Attribution and bill of materials in the image.
 COPY LICENSE LICENSING.md NOTICE THIRD-PARTY-LICENSES.md ./
 COPY SBOM/arctos-sbom-prod.cdx.json SBOM/arctos-sbom-prod.cdx.json
 
 RUN chmod +x /app/prestart.sh
 
+# [OP-489] Mount points of the volumes the worker writes to, owned by the
+# runtime user (see Dockerfile).
+RUN mkdir -p /app/uploads/documents /app/reports && \
+    chown -R arctos /app/uploads /app/reports
+
 USER arctos
 
 EXPOSE 3001
 
-# [WP10 · S13-13] Der Worker-Healthcheck aus WP9 (S10-21) wird hier im
-# Image verankert, damit er auch ausserhalb der Produktions-Compose gilt
+# [WP10 · S13-13] The worker healthcheck from WP9 (S10-21) is anchored in
+# the image here, so that it also applies outside the production Compose
 # (deploy/docker-compose.yml, k8s, `docker run`).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/health')\
     .then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-# [WP10 · S13-10] Pflichtkonfiguration vor dem Start pruefen. Ohne
-# GRC_WORKER_PASSWORD, AUDIT_SEAL_KEY oder PII_PSEUDONYM_KEY startet der
-# Worker in NODE_ENV=production nicht mehr.
+# [WP10 · S13-10] Check the mandatory configuration before starting. Without
+# GRC_WORKER_PASSWORD, AUDIT_SEAL_KEY or PII_PSEUDONYM_KEY the worker no
+# longer starts under NODE_ENV=production.
 # Use the global tsx (on PATH) rather than `npx tsx` — npx would try to
 # resolve/-install tsx from the (now dev-pruned) local tree.
 ENTRYPOINT ["/app/prestart.sh", "worker"]

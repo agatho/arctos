@@ -21,6 +21,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { PluginLogRetentionCard } from "@/components/extensions/plugin-log-retention-card";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import { useEnumLabel } from "@/lib/enum-label";
+
+// [OP-522] withAuth("admin") of GET/PUT /api/v1/plugins/log-retention.
+const RETENTION_ROLES = ["admin"] as const;
 
 interface InstalledPlugin {
   installation: {
@@ -60,12 +67,14 @@ interface MarketplaceListing {
   };
 }
 
-export default function ExtensionsPage() {
+function ExtensionsPageContent() {
   const t = useTranslations("extensions");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen wurden immer
-  // gemeinsam gestellt, daher eine Abfrage mit einem Objekt als Ergebnis.
+  const label = useEnumLabel();
+  const isAdmin = useHasOrgRole(RETENTION_ROLES);
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests were always made together,
+  // hence one query with an object as its result.
   const { data, isPending: loading } = useQuery<{
     installed: InstalledPlugin[];
     featured: MarketplaceListing[];
@@ -157,7 +166,7 @@ export default function ExtensionsPage() {
                           : "secondary"
                       }
                     >
-                      {installation.status}
+                      {label("status", installation.status)}
                     </Badge>
                     <Link href={`/extensions/installed/${installation.id}`}>
                       <Button variant="ghost" size="sm">
@@ -171,6 +180,8 @@ export default function ExtensionsPage() {
           </div>
         )}
       </div>
+
+      {isAdmin && <PluginLogRetentionCard />}
 
       {/* Featured Extensions */}
       {featured.length > 0 && (
@@ -220,5 +231,14 @@ export default function ExtensionsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ExtensionsPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <ExtensionsPageContent />
+    </>
   );
 }

@@ -17,16 +17,17 @@ const LANGUAGES = [
 export function UserMenu() {
   const { data: session, update } = useSession();
   const t = useTranslations("profile");
+  const tNav = useTranslations("nav");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [switchingLang, setSwitchingLang] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const currentLanguage = (session?.user as UnvalidatedJson)?.language ?? "de";
-  // [OP-245] `react-hooks/preserve-manual-memoization`: der Rueckruf las
-  // `session.user.id` ueber `session`, die Abhaengigkeitsliste nannte aber nur
-  // `session?.user?.id` — enger als das, was der Compiler ableitet. Die Kennung
-  // wird einmal hier gelesen, damit Rumpf und Liste dieselbe Groesse nennen.
+  // [OP-245] `react-hooks/preserve-manual-memoization`: the callback read
+  // `session.user.id` via `session`, but the dependency list named only
+  // `session?.user?.id` — narrower than what the compiler infers. The ID is
+  // read once here so that body and list name the same value.
   const userId = session?.user?.id;
 
   useEffect(() => {
@@ -73,10 +74,13 @@ export function UserMenu() {
 
   return (
     <div ref={ref} className="relative">
+      {/* [OP-534] WCAG 2.5.3 (label in name): the accessible name contains
+          the visible initials, so speech users can say what they see. */}
       <button
         onClick={() => setOpen(!open)}
         className="flex items-center gap-2 p-1 rounded-md hover:bg-gray-100 transition-colors"
-        aria-label="User menu"
+        aria-label={`${initials} – ${t("userMenu")}`}
+        aria-expanded={open}
       >
         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
           {initials}
@@ -118,7 +122,8 @@ export function UserMenu() {
                       ? "bg-blue-600 text-white"
                       : "bg-white text-gray-600 hover:bg-gray-50"
                   } ${switchingLang ? "opacity-50 cursor-not-allowed" : ""}`}
-                  aria-label={t(`languages.${code}`)}
+                  // [OP-534] WCAG 2.5.3: the visible code is part of the name.
+                  aria-label={`${label} – ${t(`languages.${code}`)}`}
                   aria-pressed={currentLanguage === code}
                 >
                   {label}
@@ -137,7 +142,7 @@ export function UserMenu() {
             className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
             <Settings size={14} />
-            <span>Settings</span>
+            <span>{tNav("settings")}</span>
           </Link>
 
           <div className="border-t border-gray-100 mt-1 pt-1">

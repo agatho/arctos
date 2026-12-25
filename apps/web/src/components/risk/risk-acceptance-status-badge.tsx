@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { useEnumLabel } from "@/lib/enum-label";
 import { isRiskAcceptanceStatus, type RiskAcceptanceStatus } from "@grc/shared";
 
 // Status badge for risk-acceptance records (active / expired / revoked).
@@ -16,6 +17,7 @@ const STATUS_CLASSES: Record<RiskAcceptanceStatus, string> = {
 
 export function RiskAcceptanceStatusBadge({ status }: { status: string }) {
   const t = useTranslations("risk.acceptance");
+  const label = useEnumLabel();
 
   if (!isRiskAcceptanceStatus(status)) {
     return (
@@ -23,7 +25,7 @@ export function RiskAcceptanceStatusBadge({ status }: { status: string }) {
         variant="outline"
         className="bg-gray-100 text-gray-600 border-gray-200"
       >
-        {status}
+        {label("status", status)}
       </Badge>
     );
   }

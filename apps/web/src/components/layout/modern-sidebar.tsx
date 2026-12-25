@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Search, Star, Settings, X } from "lucide-react";
 import { NAV_GROUPS_CONDENSED, getAllFlatNavItems } from "./nav-config";
+import { isModuleShown, useHiddenNavModules } from "./nav-module-filter";
 import { useNavPreferences } from "@/hooks/use-nav-preferences";
 import type { UserRole } from "@grc/shared";
 // [WP12 · S14-13] Dialog semantics for the hand-built command palette.
@@ -49,18 +50,18 @@ function isItemVisible(
 // Search overlay
 // ──────────────────────────────────────────────────────────────
 
-// [Welle 7b · OP-080, Gestalt B] Diese Einblendung hatte einen Effekt
-// `if (open) { setQuery(""); ... }` — ein Zuruecksetzen beim Oeffnen, also
-// `react-hooks/set-state-in-effect`. Kein Abruf; `@tanstack/react-query` waere
-// hier keine Antwort.
+// [Wave 7b · OP-080, Shape B] This overlay had an effect
+// `if (open) { setQuery(""); ... }` — a reset on open, i.e.
+// `react-hooks/set-state-in-effect`. No fetch; `@tanstack/react-query` would
+// not be the answer here.
 //
-// Sie war ausserdem DAUERHAFT eingehaengt und gab nur `null` zurueck, solange
-// sie zu war — deshalb ueberlebte der Suchtext das Schliessen ueberhaupt und
-// musste eigens geloescht werden. Die Aufrufstelle haengt sie jetzt nur ein,
-// solange sie offen ist; der Anfangszustand kommt damit vom Einhaengen, und die
-// `open`-Eigenschaft entfaellt mitsamt dem `if (!open) return null`. Nebenbei
-// laufen die Zuhoerer von `useModalDialog` (Escape, Tabfalle, `aria-hidden` der
-// uebrigen Seite) nur noch, solange die Einblendung wirklich sichtbar ist.
+// It was also PERMANENTLY mounted and only returned `null` while it was
+// closed — which is why the search text survived closing at all and had to
+// be cleared explicitly. The call site now mounts it only while it is open;
+// the initial state thus comes from mounting, and the `open` prop goes away
+// together with the `if (!open) return null`. As a side effect, the
+// listeners of `useModalDialog` (Escape, tab trap, `aria-hidden` on the rest
+// of the page) now only run while the overlay is actually visible.
 function SearchOverlay({
   onClose,
   items,
@@ -75,9 +76,9 @@ function SearchOverlay({
   const inputRef = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
 
-  // Beim Einhaengen in die Suchzeile springen. `useModalDialog` setzt den
-  // Tastenfokus auf das erste bedienbare Element des Feldes — das ist der
-  // Schliessen-Knopf des Hintergrunds, nicht die Eingabe.
+  // Jump into the search line on mount. `useModalDialog` puts keyboard
+  // focus on the first operable element of the panel — that is the
+  // backdrop's close button, not the input.
   useEffect(() => {
     const id = setTimeout(() => inputRef.current?.focus(), 50);
     return () => clearTimeout(id);
@@ -186,6 +187,7 @@ function ModernNavItem({
   pinned: boolean;
   onTogglePin?: () => void;
 }) {
+  const t = useTranslations();
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -227,7 +229,7 @@ function ModernNavItem({
               ? "text-amber-500 hover:text-amber-600"
               : "text-gray-500 hover:text-gray-500"
           }`}
-          aria-label={pinned ? "Unpin from favorites" : "Pin to favorites"}
+          aria-label={pinned ? t("nav.unpinFavorite") : t("nav.pinFavorite")}
         >
           <Star size={12} className={pinned ? "fill-current" : ""} />
         </button>
@@ -249,6 +251,8 @@ export function ModernSidebar({
   const t = useTranslations();
   const { data: session } = useSession();
   const roles = useUserRoles(currentOrgId);
+  // [OP-518] entries of switched-off modules stay out of the sidebar
+  const hiddenModules = useHiddenNavModules(roles);
   const { isPinned, togglePin } = useNavPreferences();
 
   const [expanded, setExpanded] = useState(false);
@@ -259,8 +263,13 @@ export function ModernSidebar({
   const allItems = useMemo(() => getAllFlatNavItems(), []);
 
   const visibleItems = useMemo(
-    () => allItems.filter((item) => isItemVisible(roles, item.roles)),
-    [allItems, roles],
+    () =>
+      allItems.filter(
+        (item) =>
+          isItemVisible(roles, item.roles) &&
+          isModuleShown(hiddenModules, item.moduleKey),
+      ),
+    [allItems, roles, hiddenModules],
   );
 
   // Pinned items
@@ -279,12 +288,14 @@ export function ModernSidebar({
   // horizontal tab nav on sub-pages (see module-tab-nav.tsx).
   const groupedNav = useMemo(() => {
     return NAV_GROUPS_CONDENSED.map((group) => {
-      const items = group.items.filter((item) =>
-        isItemVisible(roles, item.roles),
+      const items = group.items.filter(
+        (item) =>
+          isItemVisible(roles, item.roles) &&
+          isModuleShown(hiddenModules, item.moduleKey),
       );
       return { ...group, items };
     }).filter((group) => group.items.length > 0);
-  }, [roles]);
+  }, [roles, hiddenModules]);
 
   const userName = session?.user?.name ?? session?.user?.email ?? "";
   const userInitial = userName.charAt(0).toUpperCase() || "U";
@@ -302,7 +313,7 @@ export function ModernSidebar({
           <button
             onClick={() => setExpanded(!expanded)}
             className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-xs font-bold shrink-0 hover:shadow-md transition-shadow cursor-pointer"
-            title={expanded ? "Collapse sidebar" : "Expand sidebar"}
+            title={expanded ? t("nav.collapseSidebar") : t("nav.expandSidebar")}
           >
             A
           </button>

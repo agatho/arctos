@@ -141,11 +141,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
     // #WP3-S02-24 — Validate the ID token INCLUDING its signature.
     //
-    // Vorher: `validateIdToken` dekodierte den Payload per base64 und prüfte
-    // nur iss/aud/exp/iat/nonce. Die JWKS-Abholung im selben Modul wurde nie
-    // aufgerufen, `alg` nie geprüft — jedes JWT mit den richtigen Claims wurde
-    // akzeptiert. Jetzt wird gegen `jwks_uri` aus dem Discovery-Dokument
-    // kryptografisch verifiziert; `alg: none` und HMAC sind ausgeschlossen.
+    // Before: `validateIdToken` decoded the payload via base64 and checked
+    // only iss/aud/exp/iat/nonce. The JWKS fetch in the same module was never
+    // called, `alg` never checked — any JWT with the right claims was
+    // accepted. Now it is verified cryptographically against `jwks_uri` from
+    // the discovery document; `alg: none` and HMAC are excluded.
     const claims = await validateIdToken(tokens.id_token, {
       issuer: discovery.issuer,
       audience: config.oidcClientId,
@@ -228,15 +228,15 @@ export const GET = withErrorHandler(async function GET(req: Request) {
           config.defaultRole ?? "viewer",
         );
 
-        // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] `resolveRole` gibt
-        // `string` zurueck — die Zuordnung Gruppe→Rolle stammt aus der
-        // IdP-Konfiguration der Organisation und ist damit frei getippter
-        // Text. Mit `as any` ging ein Tippfehler in dieser Konfiguration
-        // ungeprueft in eine Aufzaehlungsspalte: die Datenbank wies ihn ab
-        // (`invalid input value for enum user_role`), und der SSO-Login
-        // scheiterte mit einem 500er statt mit einer Rolle. Unbekannte
-        // Werte fallen jetzt auf `viewer` zurueck — den Wert, den die
-        // Konfiguration ohnehin als Vorgabe fuehrt — und werden protokolliert.
+        // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] `resolveRole` returns
+        // `string` — the group→role mapping comes from the organisation's
+        // IdP configuration and is therefore freely typed text. With
+        // `as any`, a typo in this configuration went unchecked into an
+        // enum column: the database rejected it
+        // (`invalid input value for enum user_role`), and the SSO login
+        // failed with a 500 instead of with a role. Unknown values now fall
+        // back to `viewer` — the value the configuration carries as its
+        // default anyway — and are logged.
         const safeRole = isEnumValue(userOrganizationRole.role.enumValues, role)
           ? role
           : "viewer";

@@ -1,23 +1,36 @@
 /// <reference lib="dom" />
 
 /**
- * `@grc/bpmn` — eigene BPMN-Engine auf `diagram-js` (MIT) und `bpmn-moddle` (MIT).
+ * `@grc/bpmn` — our own BPMN engine on `diagram-js` (MIT) and `bpmn-moddle`
+ * (MIT).
  *
- * Öffentliche Fläche des Pakets. Der `didi`-Container bleibt gekapselt; nach
- * außen gibt es genau ein Bauteil (`BpmnCanvas`) mit einem Modus-Schalter, die
- * Zeichenschicht für serverseitiges Rendern und die Barrierefreiheitsschicht.
+ * Public surface of the package. The `didi` container stays encapsulated;
+ * towards the outside there is exactly one component (`BpmnCanvas`) with a
+ * mode switch, the drawing layer for server-side rendering and the
+ * accessibility layer.
  *
- * Das Paket importiert **nie** `bpmn-js` — das ist der Zweck des Vorhabens.
+ * The package **never** imports `bpmn-js` — that is the purpose of the
+ * undertaking.
  */
 
-/** GRC-Diagrammschicht (Plan §3) — als Namensraum, damit nichts kollidiert. */
+/** GRC diagram layer (Plan §3) — as a namespace, so that nothing collides. */
 export * as grc from "./grc/index";
 
-/** Modellierungsschicht (Plan §2.3.1) — als Namensraum, damit nichts kollidiert. */
+/** Modelling layer (Plan §2.3.1) — as a namespace, so that nothing collides. */
 export * as modeling from "./modeling/index";
 
-/** Editor-Schicht (Plan §2.3: Palette, ContextPad, Beschriften, Tastatur). */
+/** Editor layer (Plan §2.3: palette, ContextPad, labelling, keyboard). */
 export * as editor from "./editor/index";
+
+/** [OP-546] User-facing engine text: English catalogue and host hook. */
+export {
+  createBpmnText,
+  EN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+  type BpmnTextParams,
+  type BpmnTranslate,
+} from "./i18n/text";
 
 export { default as drawModule } from "./draw/index";
 export {

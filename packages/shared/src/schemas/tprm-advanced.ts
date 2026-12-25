@@ -14,7 +14,7 @@ export const DEFAULT_SCORECARD_WEIGHTS = {
 };
 
 export const updateScorecardWeightsSchema = z.object({
-  weights: z.record(z.number().min(0).max(1)).refine(
+  weights: z.record(z.string(), z.number().min(0).max(1)).refine(
     (w) => {
       const sum = Object.values(w).reduce((a, b) => a + b, 0);
       return Math.abs(sum - 1.0) < 0.001;
@@ -70,8 +70,8 @@ export function computeExitReadiness(data: {
 
 // ─── SLA Definition ─────────────────────────────────────────
 export const createSlaDefinitionSchema = z.object({
-  vendorId: z.string().uuid(),
-  contractId: z.string().uuid().optional(),
+  vendorId: z.string().guid(),
+  contractId: z.string().guid().optional(),
   metricName: z.string().min(1).max(200),
   metricType: z.enum([
     "availability",
@@ -92,7 +92,7 @@ export const updateSlaDefinitionSchema = createSlaDefinitionSchema.partial();
 
 // ─── SLA Measurement ────────────────────────────────────────
 export const createTprmSlaMeasurementSchema = z.object({
-  slaDefinitionId: z.string().uuid(),
+  slaDefinitionId: z.string().guid(),
   periodStart: z.string().date(),
   periodEnd: z.string().date(),
   actualValue: z.number(),
@@ -139,7 +139,7 @@ export const createExitPlanSchema = z.object({
   terminationNoticeDays: z.number().int().min(0).max(730).optional(),
   estimatedTimelineMonths: z.number().int().min(1).max(60).optional(),
   estimatedCost: z.number().min(0).optional(),
-  alternativeVendorIds: z.array(z.string().uuid()).max(10).optional(),
+  alternativeVendorIds: z.array(z.string().guid()).max(10).optional(),
   keyRisks: z.string().max(10000).optional(),
   reviewCycleMonths: z.number().int().min(3).max(24).default(12),
 });
@@ -159,7 +159,7 @@ export const updateSubProcessorSchema = createSubProcessorSchema.partial();
 
 // ─── Sub-Processor Notification ─────────────────────────────
 export const createTprmSubProcessorNotificationSchema = z.object({
-  vendorId: z.string().uuid(),
+  vendorId: z.string().guid(),
   notificationType: z.enum(["add", "remove", "change"]),
   subProcessorName: z.string().min(1).max(500),
   changeDescription: z.string().max(5000).optional(),

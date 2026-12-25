@@ -49,6 +49,7 @@ import {
   timestampChainLink,
   type SignatureTsaStatus,
 } from "./signature-timestamp";
+import { pgErrorOf } from "@/lib/pg-error";
 
 // ─── Row types ──────────────────────────────────────────────────────
 
@@ -553,6 +554,13 @@ class InHouseSignatureProvider implements SignatureProvider {
               documentTitle: request.title,
               signOrder: sig.signOrder,
               dueDate: input.dueDate ?? null,
+              // [OP-448] Resolved in the reader's language (app and mail).
+              bodyKey: "document_signature_requested",
+              bodyParams: {
+                requestTitle: request.title,
+                signOrder: sig.signOrder,
+                signerCount: signatures.length,
+              },
             },
             createdBy: ctx.userId,
           });
@@ -625,6 +633,8 @@ class InHouseSignatureProvider implements SignatureProvider {
               documentId: req.documentId,
               requestId: req.id,
               reason,
+              bodyKey: "document_signature_invalidated",
+              bodyParams: { requestTitle: req.title, reason },
             },
             createdBy: ctx.userId,
           });
@@ -827,7 +837,12 @@ class InHouseSignatureProvider implements SignatureProvider {
                 message: `Signature request '${req.title}' is complete — all signers have signed.`,
                 channel: "both",
                 templateKey: "document_signature_completed",
-                templateData: { documentId: req.documentId, requestId: req.id },
+                templateData: {
+                  documentId: req.documentId,
+                  requestId: req.id,
+                  bodyKey: "document_signature_completed",
+                  bodyParams: { requestTitle: req.title },
+                },
                 createdBy: ctx.userId,
               });
             }
@@ -850,6 +865,11 @@ class InHouseSignatureProvider implements SignatureProvider {
                 requestId: req.id,
                 documentTitle: req.title,
                 signOrder: next.signOrder,
+                bodyKey: "document_signature_next",
+                bodyParams: {
+                  requestTitle: req.title,
+                  signOrder: next.signOrder,
+                },
               },
               createdBy: ctx.userId,
             });
@@ -864,7 +884,7 @@ class InHouseSignatureProvider implements SignatureProvider {
     } catch (err) {
       // Migration 0375: partial UNIQUE (request_id, previous_chain_hash)
       // NULLS NOT DISTINCT rejects concurrent appends to the same head.
-      if ((err as { code?: string }).code === "23505") {
+      if (pgErrorOf(err).code === "23505") {
         throw new SignatureWorkflowError(
           "conflict",
           "Concurrent signature detected — chain head moved, retry",
@@ -1001,6 +1021,11 @@ class InHouseSignatureProvider implements SignatureProvider {
                 documentId: req.documentId,
                 requestId: req.id,
                 reason: input.reason,
+                bodyKey: "document_signature_declined",
+                bodyParams: {
+                  requestTitle: req.title,
+                  reason: input.reason ?? "",
+                },
               },
               createdBy: ctx.userId,
             });
@@ -1011,7 +1036,7 @@ class InHouseSignatureProvider implements SignatureProvider {
         { actionDetail: "Document signature declined", reason: input.reason },
       );
     } catch (err) {
-      if ((err as { code?: string }).code === "23505") {
+      if (pgErrorOf(err).code === "23505") {
         throw new SignatureWorkflowError(
           "conflict",
           "Concurrent signature detected — chain head moved, retry",

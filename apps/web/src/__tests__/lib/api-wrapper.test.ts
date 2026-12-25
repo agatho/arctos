@@ -27,18 +27,18 @@ vi.mock("@/lib/logger", () => {
   };
 });
 
-// [ARCTOS-FULL-2026-08-31 · OP-110] Diese Factory ersetzte `@/lib/api-errors`
-// vollstaendig und exportierte `normaliseErrorResponse` **nicht**. Der Wrapper
-// faengt einen Fehlschlag der Normalisierung seit WP12 ab und gibt die
-// Originalantwort zurueck — der Test lief damit gruen, pruefte den
-// RFC-7807-Ausgang aber gar nicht. Ein Test, der wegen eines Rettungspfads
-// gruen ist, misst den Rettungspfad, nicht den Vertrag.
+// [ARCTOS-FULL-2026-08-31 · OP-110] This factory replaced `@/lib/api-errors`
+// completely and did **not** export `normaliseErrorResponse`. Since WP12 the
+// wrapper catches a failure of the normalisation and returns the original
+// response — the test thus ran green but did not check the RFC 7807 output at
+// all. A test that is green because of a rescue path measures the rescue path,
+// not the contract.
 //
-// `importOriginal` holt das echte Modul; ueberschrieben wird nur, was
-// deterministisch sein muss.
+// `importOriginal` fetches the real module; only what has to be
+// deterministic is overridden.
 //
-// Die handgebaute `problem.validation` ist damit weg: sie hat den Vertrag
-// nachgebaut, den zu pruefen der Zweck dieser Datei ist.
+// The hand-built `problem.validation` is therefore gone: it re-implemented the
+// contract that this file exists to check.
 vi.mock("@/lib/api-errors", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-errors")>()),
   getRequestId: () => "test-req-id",
@@ -110,22 +110,39 @@ describe("withErrorHandler — Postgres constraint errors → 422", () => {
     expect(res.status).toBe(422);
   });
 
+  // [OP-467] The shape drizzle-orm 0.45 actually throws: its own Error with
+  // the failed SQL as message and the driver's PostgresError as `cause`.
+  // The cases above only ever used a bare error with `code`, so every real
+  // query error reached the caller as 500.
+  it.each([
+    ["23505", 422],
+    ["22P02", 422],
+  ])("maps a Drizzle-wrapped SQLSTATE %s to %i", async (code, status) => {
+    const wrapped = withErrorHandler(async () => {
+      throw new Error('Failed query: select "id" from "risk" where "id" = $1', {
+        cause: Object.assign(new Error("driver message"), { code }),
+      });
+    });
+    const res = await wrapped(req(), undefined);
+    expect(res.status).toBe(status);
+  });
+
   // ─────────────────────────────────────────────────────────────────────
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079]
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079]
   //
-  // Bis zum 2026-09-04 stand hier `expect(body.detail).toContain("demo
-  // detail")` — der Test SICHERTE ZU, dass der Treibertext in der Antwort
-  // steht. Dreissig Zeilen tiefer steht in derselben Datei die Gegenregel
-  // ("the error message MUST NOT appear in the response body"), und sie galt
-  // ausgerechnet nur fuer den unbekannten Fehler.
+  // Until 2026-09-04 this read `expect(body.detail).toContain("demo
+  // detail")` — the test GUARANTEED that the driver text appears in the
+  // response. Thirty lines further down in the same file is the opposite rule
+  // ("the error message MUST NOT appear in the response body"), and of all
+  // things it applied only to the unknown error.
   //
-  // Die drei folgenden Faelle sind WOERTLICH das, was der `postgres`-Treiber
-  // dieses Repositories am 2026-09-04 gegen die laufende Datenbank `grc_v4c`
-  // geliefert hat. Die Erwartung ist umgedreht: der Text darf NICHT
-  // hinausgehen, die betroffene SPALTE schon.
+  // The three following cases are VERBATIM what this repository's `postgres`
+  // driver returned against the running database `grc_v4c` on 2026-09-04.
+  // The expectation is reversed: the text must NOT go out, the affected
+  // COLUMN may.
   // ─────────────────────────────────────────────────────────────────────
 
-  it("23502: gibt die 'Failing row contains (…)'-Zeile NICHT heraus", async () => {
+  it("23502: does NOT disclose the 'Failing row contains (…)' line", async () => {
     const wrapped = withErrorHandler(async () => {
       throw Object.assign(
         new Error(
@@ -144,7 +161,7 @@ describe("withErrorHandler — Postgres constraint errors → 422", () => {
     expect(raw).not.toContain("Failing row contains");
     expect(raw).not.toContain("313defd8-bcc4-4090-b823-f4b7fa43744a");
     expect(raw).not.toContain('relation "user"');
-    // Die Spalte bleibt — sie ist die einzige handlungsleitende Angabe.
+    // The column stays — it is the only actionable piece of information.
     const body = JSON.parse(raw) as {
       detail: string;
       errors: Array<{ path: string; message: string }>;
@@ -153,7 +170,7 @@ describe("withErrorHandler — Postgres constraint errors → 422", () => {
     expect(body.detail).toBe("A required field was empty.");
   });
 
-  it("23505: gibt weder den Constraint-Namen noch den fremden Wert heraus", async () => {
+  it("23505: discloses neither the constraint name nor the other value", async () => {
     const wrapped = withErrorHandler(async () => {
       throw Object.assign(
         new Error(
@@ -168,8 +185,8 @@ describe("withErrorHandler — Postgres constraint errors → 422", () => {
     const res = await wrapped(req(), undefined);
     expect(res.status).toBe(422);
     const raw = await res.text();
-    // `user_email_unique` ist eine GLOBALE Eindeutigkeit: der Wert gehoert
-    // moeglicherweise einer FREMDEN Organisation.
+    // `user_email_unique` is a GLOBAL uniqueness: the value may belong to a
+    // FOREIGN organisation.
     expect(raw).not.toContain("ciso@arctos.dev");
     expect(raw).not.toContain("user_email_unique");
     const body = JSON.parse(raw) as {
@@ -179,7 +196,7 @@ describe("withErrorHandler — Postgres constraint errors → 422", () => {
     expect(body.errors[0]!.message).toBe("must be unique");
   });
 
-  it("23503: gibt weder Relationsname noch Schluesselwert heraus", async () => {
+  it("23503: discloses neither the relation name nor the key value", async () => {
     const wrapped = withErrorHandler(async () => {
       throw Object.assign(
         new Error(
@@ -195,8 +212,8 @@ describe("withErrorHandler — Postgres constraint errors → 422", () => {
     const res = await wrapped(req(), undefined);
     const raw = await res.text();
     expect(raw).not.toContain("work_item");
-    // `organization` als Wort steht im ersetzten Text („not visible to this
-    // organization") — gemeint ist der RELATIONSNAME aus der Treibermeldung.
+    // `organization` as a word appears in the replacement text ("not visible
+    // to this organization") — what is meant is the RELATION NAME from the driver message.
     expect(raw).not.toContain('in table "organization"');
     expect(raw).not.toContain("work_item_org_id_organization_id_fk");
     expect(raw).not.toContain("00000000-0000-0000-0000-000000000001");
@@ -221,10 +238,10 @@ describe("withErrorHandler — Postgres invalid input → 422", () => {
     expect(res.status).toBe(422);
   });
 
-  // [Welle 4b-7 · OP-079] Auch dieser Zweig setzte `detail: e.message`. Der
-  // 22P02-Text enthaelt den EINGEREICHTEN Wert; der stammt nicht immer vom
-  // Aufrufer, sondern oft aus einer serverseitig gebildeten Zwischengroesse.
-  it("22P02: nennt den Typ, nicht den Wert", async () => {
+  // [Wave 4b-7 · OP-079] This branch, too, set `detail: e.message`. The
+  // 22P02 text contains the SUBMITTED value; that does not always come from
+  // the caller, but often from an intermediate value built on the server side.
+  it("22P02: names the type, not the value", async () => {
     const wrapped = withErrorHandler(async () => {
       throw Object.assign(
         new Error('invalid input syntax for type uuid: "geheimes-praefix-42"'),
@@ -237,7 +254,7 @@ describe("withErrorHandler — Postgres invalid input → 422", () => {
     expect(raw).toContain("uuid");
   });
 
-  it("22P02 (Enum): nennt den Enum-Typ, nicht den Wert", async () => {
+  it("22P02 (enum): names the enum type, not the value", async () => {
     const wrapped = withErrorHandler(async () => {
       throw Object.assign(
         new Error('invalid input value for enum risk_status: "bogus"'),
@@ -372,27 +389,27 @@ describe("withErrorHandler — observability", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────
-// [ARCTOS-FULL-2026-08-31 · OP-110] Der Ausgang, den die Datei bis hierher
-// nicht geprüft hat.
+// [ARCTOS-FULL-2026-08-31 · OP-110] The output that this file had not
+// checked up to this point.
 //
-// Bis WP12 wickelte `withErrorHandler` **auch den Erfolgspfad** in
-// `normaliseErrorResponse` — und weil die Mock-Factory dieser Datei die
-// Funktion nicht exportierte, lief der Aufruf gegen `undefined`, warf, und
-// aus einer 201 wurde eine 500. Die Reparatur war zweiteilig: die Frage „ist
-// das überhaupt ein Fehler?" fällt jetzt **vor** dem Aufruf, und ein
-// Fehlschlag der Normalisierung gibt die Originalantwort zurück statt zu
-// eskalieren.
+// Until WP12, `withErrorHandler` wrapped **the success path as well** in
+// `normaliseErrorResponse` — and because this file's mock factory did not
+// export the function, the call ran against `undefined`, threw, and a 201
+// became a 500. The repair had two parts: the question "is this an error at
+// all?" is now decided **before** the call, and a failure of the
+// normalisation returns the original response instead of
+// escalating.
 //
-// Genau diese zweite Hälfte hat den Test danach grün gehalten, ohne dass er
-// die Normalisierung prüfte. Seit die Factory das echte Modul spreizt, prüft
-// er sie — und diese vier Fälle pinnen den Vertrag, damit ein künftiger
-// unvollständiger Mock wieder auffällt.
+// Exactly this second half then kept the test green without it checking the
+// normalisation. Since the factory spreads the real module, it does check
+// it — and these four cases pin the contract, so that a future
+// incomplete mock is caught again.
 // ─────────────────────────────────────────────────────────────────
 
-describe("withErrorHandler — Normalisierung der Antwort des Handlers", () => {
+describe("withErrorHandler — normalising the handler's response", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("schreibt eine Alt-Fehlerantwort nach RFC 7807 um und behält jedes Feld", async () => {
+  it("rewrites a legacy error response to RFC 7807 and keeps every field", async () => {
     const wrapped = withErrorHandler(async () =>
       Response.json(
         { error: "Not found", hint: "check the id" },
@@ -407,15 +424,15 @@ describe("withErrorHandler — Normalisierung der Antwort des Handlers", () => {
     expect(body.title).toBeTypeOf("string");
     expect(body.type).toBeTypeOf("string");
     expect(body.status).toBe(404);
-    // `error` wird zu `detail` — und bleibt zugleich als Erweiterungsfeld
-    // stehen, weil ein Client, der heute `json.error` liest, weiterlaufen soll.
+    // `error` becomes `detail` — and at the same time stays as an extension
+    // field, because a client that reads `json.error` today should keep working.
     expect(body.detail).toBe("Not found");
     expect(body.error).toBe("Not found");
     expect(body.hint).toBe("check the id");
     expect(body.requestId).toBe("test-req-id");
   });
 
-  it("lässt eine Erfolgsantwort unangetastet — auch mit einem `error`-Feld", async () => {
+  it("leaves a success response untouched — even with an `error` field", async () => {
     const wrapped = withErrorHandler(async () =>
       Response.json({ data: [1, 2], error: null }, { status: 200 }),
     );
@@ -426,7 +443,7 @@ describe("withErrorHandler — Normalisierung der Antwort des Handlers", () => {
     expect(await res.json()).toEqual({ data: [1, 2], error: null });
   });
 
-  it("wickelt eine bereits problem-förmige Antwort nicht doppelt", async () => {
+  it("does not wrap an already problem-shaped response twice", async () => {
     const original = {
       type: "https://arctos.charliehund.de/errors/validation",
       title: "Validation failed",
@@ -446,7 +463,7 @@ describe("withErrorHandler — Normalisierung der Antwort des Handlers", () => {
     expect(await res.json()).toEqual(original);
   });
 
-  it("liest den Körper einer Nicht-JSON-Antwort nicht — ein Download bleibt ein Download", async () => {
+  it("does not read the body of a non-JSON response — a download stays a download", async () => {
     const wrapped = withErrorHandler(
       async () =>
         new Response("id;name\n1;a\n", {

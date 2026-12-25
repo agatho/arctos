@@ -6,6 +6,11 @@ import { cacheInvalidateSchema } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 // POST /api/v1/admin/performance/cache-invalidate — Manual cache invalidation
+//
+// [OP-414] This answered "Cache invalidation completed" with keysRemoved 0
+// ("In production, use the DashboardCache.invalidateForOrg() method"). No
+// route uses DashboardCache, so there is no cache to clear; the route says
+// so instead of confirming an action that did not happen.
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin");
   if (ctx instanceof Response) return ctx;
@@ -18,26 +23,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // Invalidate cache for the requesting org (never cross-org)
-  const targetOrgId = ctx.orgId; // Always scope to current org, ignore body.orgId
-  let keysRemoved = 0;
-
-  try {
-    const redisUrl = process.env.REDIS_URL;
-    if (redisUrl) {
-      // In production, use the DashboardCache.invalidateForOrg() method
-      // For now, report success with the pattern
-      keysRemoved = 0;
-    }
-  } catch {
-    // Redis not available
-  }
-
-  return Response.json({
-    data: {
-      orgId: targetOrgId,
-      keysRemoved,
-      message: "Cache invalidation completed",
+  return Response.json(
+    {
+      error: "Not implemented",
+      detail:
+        "No dashboard cache is configured in this build, so there is nothing to invalidate.",
     },
-  });
+    { status: 501 },
+  );
 });

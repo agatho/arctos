@@ -64,11 +64,11 @@ export default function AutomationOverviewPage() {
   const queryClient = useQueryClient();
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Kennzahlen und Regeln wurden
-  // immer gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt;
-  // das lokale Umschalten einer Regel läuft unten über `setQueryData`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Metrics and rules were always loaded
+  // together, hence one query with one result object;
+  // toggling a rule locally runs below via `setQueryData`.
   const {
     data,
     isPending: loading,

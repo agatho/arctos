@@ -1,16 +1,16 @@
 // [ARCTOS-FULL-2026-08-31 / WP6]
 //
-// `aiCompleteGoverned` — der zentrale Aufrufpunkt. Geprueft werden die
-// Zusagen, die alle 23 Routen von ihm erben:
-//   * Richtlinienverstoss -> kein Providerkontakt, Protokolleintrag
+// `aiCompleteGoverned` — the central call site. Tested are the guarantees
+// that all 23 routes inherit from it:
+//   * policy violation -> no provider contact, log entry
 //     `outcome='blocked'`
-//   * unbrauchbare Ausgabe -> AiOutputInvalidError, NICHTS wird
-//     zurueckgegeben, Protokolleintrag `outcome='invalid_output'`
-//   * Erfolg -> Transparenzangabe mit Provider, Jurisdiktion und
-//     Drittlandkennzeichen
+//   * unusable output -> AiOutputInvalidError, NOTHING is returned,
+//     log entry `outcome='invalid_output'`
+//   * success -> transparency notice with provider, jurisdiction and
+//     third-country flag
 //
-// Die Protokollschreibvorgaenge laufen ueber einen eingespeisten
-// `logDb`-Adapter; die Datenbank wird nicht angefasst.
+// The log writes go through an injected `logDb` adapter; the database is
+// not touched.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,8 +40,8 @@ vi.mock("../src/providers/lmstudio", () => ({
   callLmStudio: (...a: unknown[]) => callLmStudioMock(...a),
 }));
 
-// `@grc/db` wird in governed.ts dynamisch importiert. Der Mock verhindert,
-// dass ein Verbindungspool aufgebaut wird.
+// `@grc/db` is imported dynamically in governed.ts. The mock prevents a
+// connection pool from being set up.
 vi.mock("@grc/db", () => ({ db: { execute: vi.fn(async () => []) } }));
 
 import { defaultPolicySnapshot } from "../src/policy";
@@ -70,7 +70,7 @@ function policy(over: Partial<LoadedOrgAiPolicy> = {}): LoadedOrgAiPolicy {
   };
 }
 
-/** Sammelt die Protokoll-INSERTs, statt sie in die DB zu schreiben. */
+/** Collects the log INSERTs instead of writing them to the DB. */
 function recordingLogDb() {
   const statements: string[] = [];
   return {
@@ -109,7 +109,7 @@ afterEach(() => {
 });
 
 describe("aiCompleteGoverned", () => {
-  it("blockiert und ruft KEINEN Provider auf, wenn die Richtlinie es verbietet", async () => {
+  it("blocks and calls NO provider when the policy forbids it", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     const { aiCompleteGoverned } = await import("../src/governed");
     const log = recordingLogDb();
@@ -125,13 +125,13 @@ describe("aiCompleteGoverned", () => {
     ).rejects.toMatchObject({ name: "AiPolicyViolationError" });
 
     expect(callOpenAIMock).not.toHaveBeenCalled();
-    // Auch der abgelehnte Aufruf wird protokolliert — der Nachweis, dass
-    // fail-closed gegriffen hat, ist Teil der Nachweispflicht.
+    // The rejected call is logged too — the proof that fail-closed took
+    // effect is part of the duty to provide evidence.
     expect(log.statements.join(" ")).toContain("ai_egress_log");
     expect(log.statements.join(" ")).toContain("blocked");
   });
 
-  it("gibt bei schemawidriger Ausgabe NICHTS zurueck", async () => {
+  it("returns NOTHING for output that violates the schema", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     callOpenAIMock.mockResolvedValue({
       text: '{"relevanceScore": "sehr hoch"}',
@@ -158,7 +158,7 @@ describe("aiCompleteGoverned", () => {
     expect(log.statements.join(" ")).toContain("invalid_output");
   });
 
-  it("liefert bei Erfolg eine vollstaendige Transparenzangabe (Drittland)", async () => {
+  it("returns a complete transparency notice on success (third country)", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     callOpenAIMock.mockResolvedValue({
       text: '{"ok": true}',
@@ -189,12 +189,12 @@ describe("aiCompleteGoverned", () => {
       humanReviewRequired: true,
     });
     expect(result.disclosure.notice).toContain("OpenAI");
-    // Prompt-Hash statt Prompt-Text im Protokoll.
+    // Prompt hash instead of prompt text in the log.
     expect(result.promptSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(log.statements.join(" ")).not.toContain("x\\n\\n");
   });
 
-  it("kennzeichnet lokale Verarbeitung als egress-frei", async () => {
+  it("marks local processing as egress-free", async () => {
     process.env.OLLAMA_ENABLED = "true";
     callOllamaMock.mockResolvedValue({
       text: "Antwort",
@@ -216,12 +216,12 @@ describe("aiCompleteGoverned", () => {
     expect(result.disclosure.processing).toBe("local");
     expect(result.disclosure.thirdCountryTransfer).toBe(false);
     expect(result.disclosure.notice).toContain(
-      "die Installation nicht verlassen",
+      "did not leave the installation",
     );
     expect(result.data).toBe("Antwort");
   });
 
-  it("reicht den Nutzerwunsch nur nach Richtlinienpruefung durch", async () => {
+  it("passes the user's choice through only after the policy check", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.GOOGLE_AI_API_KEY = "g-test";
     const { aiCompleteGoverned } = await import("../src/governed");

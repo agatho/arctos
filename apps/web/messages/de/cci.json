@@ -2,16 +2,16 @@
   "title": "Compliance-Kultur-Index",
   "description": "Messen Sie die Compliance-Kultur Ihrer Organisation anhand objektiver Verhaltensdaten in 6 Schlüsselfaktoren.",
   "outOf100": "von 100",
-  "vsPreviousMonth": "ggue. Vormonat",
+  "vsPreviousMonth": "ggü. Vormonat",
   "factorRadar": "Faktor-Radar",
   "factorRadarDescription": "Aktueller Monat (blau) vs. Vormonat (grau) über alle 6 CCI-Faktoren.",
   "trendChart": "12-Monats-Trend",
-  "trendChartDescription": "CCI-Score-Verlauf über die Zeit. Gruene Referenzlinie zeigt den Zielwert.",
+  "trendChartDescription": "CCI-Score-Verlauf über die Zeit. Grüne Referenzlinie zeigt den Zielwert.",
   "cciScore": "CCI-Score",
   "currentMonth": "Aktueller Monat",
   "previousMonth": "Vormonat",
   "departmentHeatmap": "Abteilungs-Heatmap",
-  "departmentHeatmapDescription": "CCI-Faktor-Scores pro Abteilung. Rot = Verbesserungsbedarf, gruen = auf Kurs.",
+  "departmentHeatmapDescription": "CCI-Faktor-Scores pro Abteilung. Rot = Verbesserungsbedarf, grün = auf Kurs.",
   "department": "Abteilung",
   "overall": "Gesamt",
   "improvementArea": "Verbesserungsbereich",
@@ -35,5 +35,14 @@
   "restoreDefaults": "Standards wiederherstellen",
   "save": "Speichern",
   "saveFailed": "Konfiguration konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
-  "saveSuccess": "Konfiguration erfolgreich gespeichert."
+  "saveSuccess": "Konfiguration erfolgreich gespeichert.",
+  "factors": {
+    "task_compliance": "Aufgaben-Compliance",
+    "policy_ack_rate": "Richtlinien-Kenntnisnahme",
+    "training_completion": "Schulungsabschluss",
+    "incident_response_time": "Vorfallreaktionszeit",
+    "audit_finding_closure": "Behebung von Audit-Feststellungen",
+    "self_assessment_participation": "Teilnahme an Selbstbewertungen"
+  },
+  "targetLine": "Ziel"
 }

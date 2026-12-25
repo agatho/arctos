@@ -24,7 +24,9 @@
       "internal": "Internal",
       "confidential": "Confidential",
       "restricted": "Restricted"
-    }
+    },
+    "subtitle": "Business data objects with category, protection class and data quality.",
+    "empty": "No data objects yet."
   },
   "contexts": {
     "title": "Architecture Contexts",
@@ -41,7 +43,20 @@
     "useGlobal": "Use Global Value",
     "draft": "Draft",
     "active": "Active",
-    "archived": "Archived"
+    "archived": "Archived",
+    "subtitle": "Architecture contexts: the current state, target states and scenarios the landscape is described in.",
+    "empty": "No contexts yet.",
+    "type": "Type",
+    "statusLabel": "Status",
+    "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "description": "Description",
+    "types": {
+      "as_is": "AS-IS",
+      "to_be": "TO-BE",
+      "scenario": "Scenario",
+      "historical": "Historical"
+    }
   },
   "orgUnits": {
     "title": "Organizational Units",
@@ -50,7 +65,9 @@
     "location": "Location",
     "head": "Head",
     "headCount": "Head Count",
-    "applicationMatrix": "Application Usage Matrix"
+    "applicationMatrix": "Application Usage Matrix",
+    "subtitle": "Organisational units that use and own applications.",
+    "empty": "No organisational units yet."
   },
   "businessContexts": {
     "title": "Business Contexts",
@@ -63,6 +80,32 @@
   "diagrams": {
     "itComponents": "IT Component Diagram",
     "dataObjects": "Data Object Diagram",
-    "fourLayer": "4-Layer Architecture Overview"
+    "fourLayer": "4-Layer Architecture Overview",
+    "dataObjectsSubtitle": "Data objects by their hierarchy, with the applications that create, read, update or delete them.",
+    "crudHint": "C create, R read, U update, D delete",
+    "itComponentsSubtitle": "IT components of the technology layer, nested by their composes relationships.",
+    "itComponentsEmpty": "No IT components yet.",
+    "cycle": "Cycle: already shown above",
+    "componentTypes": {
+      "business_capability": "Business capability",
+      "business_service": "Business service",
+      "business_function": "Business function",
+      "application": "Application",
+      "app_service": "Application service",
+      "app_interface": "Interface",
+      "app_component": "Application component",
+      "data_object": "Data object",
+      "server": "Server",
+      "network": "Network",
+      "cloud_service": "Cloud service",
+      "database": "Database",
+      "infrastructure_service": "Infrastructure service",
+      "provider": "Provider"
+    }
+  },
+  "list": {
+    "loadFailed": "The records could not be loaded.",
+    "createFailed": "Could not be saved.",
+    "none": "—"
   }
 }

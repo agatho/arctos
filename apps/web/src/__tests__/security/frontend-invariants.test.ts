@@ -130,12 +130,12 @@ describe("S12-03 — no secret is inlined into the client bundle", () => {
       "NEXT_PUBLIC_GIT_SHA",
       "NEXT_PUBLIC_GIT_BRANCH",
       "NEXT_PUBLIC_BUILD_TIME",
-      // Angesehen (BPMN-Engine-Umstellung, Parallelbetrieb): der Wert ist
-      // eines von zwei Literalen, `legacy` oder `arctos`, und wählt zur
-      // Laufzeit die Diagramm-Engine. Er muss im Client-Bündel stehen, weil
-      // die Diagrammfläche eine Client-Komponente ist. Kein Geheimnis, keine
-      // Mandantenkennung, kein Endpunkt — die Belegung ist ohnehin am
-      // gerenderten DOM ablesbar (`data-bpmn-engine`).
+      // Reviewed (BPMN engine switch, parallel operation): the value is
+      // one of two literals, `legacy` or `arctos`, and selects the
+      // diagram engine at runtime. It has to be in the client bundle, because
+      // the diagram surface is a client component. No secret, no
+      // tenant identifier, no endpoint — the assignment can be read off the
+      // rendered DOM anyway (`data-bpmn-engine`).
       "NEXT_PUBLIC_ARCTOS_BPMN_ENGINE",
     ]);
     const found = new Set<string>();

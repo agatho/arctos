@@ -43,16 +43,16 @@
 // `N × capacity`. A Redis backend is the next step (`REDIS_URL` is already
 // in the compose file); this API does not change when it lands.
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152] Hier stand: "no `@/lib/logger`
-// import here on purpose" — dieses Modul wird von `middleware.ts` importiert
-// und laeuft damit in der EDGE-Laufzeit, in der es `process.stdout.write`
-// nicht gibt. Der Ausweg war eine handgebaute JSON-Zeile an `console.error`,
-// die dasselbe Format traf, aber am Field-Scrubbing vorbeiging — und
-// `key: opts.key` enthaelt bei den Auth-Limits eine IP-Adresse.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152] This used to say: "no
+// `@/lib/logger` import here on purpose" — this module is imported by
+// `middleware.ts` and therefore runs in the EDGE runtime, where
+// `process.stdout.write` does not exist. The workaround was a hand-built JSON
+// line to `console.error` that matched the same format but bypassed field
+// scrubbing — and for the auth limits `key: opts.key` contains an IP address.
 //
-// Der Logger faellt jetzt auf `console` zurueck, wenn `process.stdout.write`
-// fehlt (`packages/shared/src/logger.ts`, `writeLine`). Die Laufzeit bleibt
-// unveraendert, das Scrubbing gilt auch hier.
+// The logger now reverts to `console` when `process.stdout.write` is missing
+// (`packages/shared/src/logger.ts`, `writeLine`). The runtime stays
+// unchanged; scrubbing applies here too.
 import { log } from "@/lib/logger";
 
 export interface RateLimitOptions {

@@ -97,6 +97,7 @@ export const DELETE = withErrorHandler<RouteParams>(async function DELETE(
       {
         error:
           "Only the override creator or an admin can revoke. Use /reject if you're an approver declining a pending request.",
+        detailCode: "not_record_owner",
       },
       { status: 403 },
     );

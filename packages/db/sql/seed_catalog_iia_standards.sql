@@ -12,6 +12,21 @@ VALUES (
   'reference', 'platform', 'iia_standards_2024', '2024', true, '{audit}'
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "iia_standards_2024" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('iia_standards_2024', 'IIA Globale Standards für die Interne Revision 2024', 'Globale Standards für die Interne Revision (GIAS) 2024 – 5 Bereiche mit 23 Standards sowie themenbezogene Anforderungen an die berufliche Praxis der Internen Revision.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- ============================================================================
 -- Domain I: Purpose of Internal Auditing (Standards 1.1–1.3)
 -- ============================================================================
@@ -81,3 +96,56 @@ INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_orde
 ('c0000000-0000-0000-0000-11a000000000', '11.4', 'Privacy', 'Requirements and considerations for internal audit engagements relating to data privacy, protection of personal information, and regulatory compliance.', 1, 604, 'active'),
 ('c0000000-0000-0000-0000-11a000000000', '11.5', 'Fraud', 'Requirements and considerations for internal audit engagements relating to fraud risk assessment, detection, investigation, and prevention.', 1, 605, 'active')
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "iia_standards_2024" — generated from sql/catalog-i18n/iia_standards_2024.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('DOM-I', NULL, 'Domäne I – Zweck der Internen Revision', NULL, 'Die Interne Revision stärkt die Fähigkeit der Organisation, Werte zu schaffen, zu schützen und zu erhalten, indem sie Aufsichtsorgan und Geschäftsleitung unabhängige, risikoorientierte und objektive Prüfungs- und Beratungsleistungen sowie Erkenntnisse liefert.'),
+  ('1.1', NULL, 'Mandat der Internen Revision', NULL, 'Das Mandat der Internen Revision ist in einer Geschäftsordnung formal festgelegt, vom Aufsichtsorgan genehmigt und in der Organisation bekannt gemacht.'),
+  ('1.2', NULL, 'Ethik und Berufsauffassung – Bezug zum Zweck', NULL, 'Interne Revisoren handeln integer und professionell, soweit es den Zweck der Internen Revision betrifft.'),
+  ('1.3', NULL, 'Befugnisse und Verantwortung der Internen Revision', NULL, 'Die Interne Revision verfügt über ausreichende Befugnisse und Verantwortlichkeiten, um ihr in der Geschäftsordnung festgelegtes Mandat zu erfüllen.'),
+  ('DOM-II', NULL, 'Domäne II – Ethik und Berufsauffassung', NULL, 'Interne Revisoren verhalten sich ethisch und arbeiten mit berufsüblicher Sorgfalt, um Vertrauen und Glaubwürdigkeit zu sichern.'),
+  ('2.1', NULL, 'Integrität', NULL, 'Interne Revisoren arbeiten ehrlich, gewissenhaft und verantwortungsvoll, damit ihrem Urteil vertraut werden kann.'),
+  ('2.2', NULL, 'Objektivität', NULL, 'Interne Revisoren bewahren eine unvoreingenommene Grundhaltung und vermeiden Interessenkonflikte, die eine unparteiische Aufgabenerfüllung beeinträchtigen würden.'),
+  ('2.3', NULL, 'Fachkompetenz', NULL, 'Interne Revisoren verfügen über das Wissen, die Fähigkeiten und Fertigkeiten, die sie für ihre individuellen und gemeinsamen Aufgaben benötigen, und setzen sie ein.'),
+  ('2.4', NULL, 'Berufsübliche Sorgfalt', NULL, 'Interne Revisoren gehen mit der Sorgfalt und Sachkunde vor, die von einem umsichtigen und kompetenten Revisor bei vergleichbaren Aufträgen zu erwarten ist.'),
+  ('2.5', NULL, 'Kontinuierliche berufliche Weiterbildung', NULL, 'Interne Revisoren bauen ihr Wissen, ihre Fähigkeiten und weiteren Kompetenzen durch fortlaufende berufliche Weiterbildung aus.'),
+  ('DOM-III', NULL, 'Domäne III – Leitung und Überwachung der Internen Revision', NULL, 'Das Aufsichtsorgan begründet und schützt die Rolle der Internen Revision durch Überwachung, Sicherung der Unabhängigkeit und angemessene Ressourcen.'),
+  ('3.1', NULL, 'Überwachung der Internen Revision durch das Aufsichtsorgan', NULL, 'Das Aufsichtsorgan überwacht die Interne Revision, damit sie wirksam arbeitet und ihr Mandat erfüllt.'),
+  ('3.2', NULL, 'Unabhängigkeit der Internen Revision', NULL, 'Das Aufsichtsorgan sichert die Unabhängigkeit der Internen Revision und schützt sie vor Umständen, die eine unvoreingenommene Aufgabenerfüllung gefährden.'),
+  ('3.3', NULL, 'Qualifizierte Leitung der Internen Revision', NULL, 'Die Leitung der Internen Revision ist für ihre Rolle geeignet und verfügt über die nötigen Kompetenzen, Erfahrung und beruflichen Zertifizierungen.'),
+  ('3.4', NULL, 'Ressourcen der Internen Revision', NULL, 'Die Leitung der Internen Revision sorgt dafür, dass die Funktion über ausreichende und geeignete Ressourcen zur Erfüllung ihres Mandats verfügt.'),
+  ('DOM-IV', NULL, 'Domäne IV – Management der Internen Revision', NULL, 'Die Leitung der Internen Revision führt die Funktion wirksam, sodass sie einen Mehrwert für die Organisation schafft.'),
+  ('4.1', NULL, 'Strategische Revisionsplanung', NULL, 'Die Leitung der Internen Revision erstellt und pflegt einen strategischen Plan, der auf die Prioritäten und das Risikoprofil der Organisation abgestimmt ist.'),
+  ('4.2', NULL, 'Risikoorientierter Prüfungsplan', NULL, 'Die Leitung der Internen Revision erstellt einen risikoorientierten Prüfungsplan, der die Prioritäten der Revision bestimmt und mit den Zielen der Organisation übereinstimmt.'),
+  ('4.3', NULL, 'Ressourcenmanagement', NULL, 'Die Leitung der Internen Revision setzt die personellen, technischen und finanziellen Ressourcen der Funktion wirksam ein.'),
+  ('4.4', NULL, 'Programm zur Qualitätssicherung und -verbesserung', NULL, 'Die Leitung der Internen Revision richtet ein Programm zur Qualitätssicherung und -verbesserung ein, das alle Bereiche der Funktion abdeckt, und hält es aktuell.'),
+  ('4.5', NULL, 'Kommunikation mit Aufsichtsorgan und Geschäftsleitung', NULL, 'Die Leitung der Internen Revision informiert Aufsichtsorgan und Geschäftsleitung über Planungen, Ressourcenbedarf und Ergebnisse der Revision.'),
+  ('DOM-V', NULL, 'Domäne V – Durchführung von Revisionsleistungen', NULL, 'Interne Revisoren planen und führen Prüfungs- und Beratungsaufträge wirksam durch und kommunizieren deren Ergebnisse.'),
+  ('5.1', NULL, 'Auftragsplanung', NULL, 'Für jeden Auftrag wird ein dokumentierter Plan erstellt, damit die Auftragsziele erreicht werden.'),
+  ('5.2', NULL, 'Durchführung der Auftragsarbeiten', NULL, 'Interne Revisoren ermitteln, analysieren, bewerten und dokumentieren ausreichende Informationen, um die Auftragsziele zu erreichen.'),
+  ('5.3', NULL, 'Kommunikation der Auftragsergebnisse', NULL, 'Die Ergebnisse von Aufträgen werden zeitnah, zutreffend, objektiv, klar, prägnant und konstruktiv kommuniziert.'),
+  ('5.4', NULL, 'Überwachung der Umsetzung von Auftragsergebnissen', NULL, 'Die Leitung der Internen Revision richtet ein Follow-up-Verfahren ein, um nachzuverfolgen, wie mit den an Geschäftsleitung und Aufsichtsorgan berichteten Ergebnissen umgegangen wird.'),
+  ('5.5', NULL, 'Kommunikation der Risikoakzeptanz', NULL, 'Kommt die Leitung der Internen Revision zu dem Schluss, dass die Geschäftsleitung ein für die Organisation möglicherweise nicht tragbares Risiko akzeptiert hat, bespricht sie dies mit der Geschäftsleitung und bringt es gegebenenfalls vor das Aufsichtsorgan.'),
+  ('5.6', NULL, 'Nutzung der Arbeit anderer Dienstleister', NULL, 'Interne Revisoren können auf Arbeiten anderer interner und externer Prüfungs- und Beratungsdienstleister zurückgreifen; die Leitung der Internen Revision beurteilt dabei deren Kompetenz, Objektivität und Sorgfalt.'),
+  ('TR', NULL, 'Themenspezifische Anforderungen', NULL, 'Themenspezifische Anforderungen geben zusätzliche Hinweise zu bestimmten Prüfungsgebieten, mit denen Interne Revisoren bei ihren Aufträgen zu tun haben können.'),
+  ('11.1', NULL, 'Informationssicherheit', NULL, 'Anforderungen und Hinweise für Revisionsaufträge zu Governance, Risikomanagement und Kontrollen der Informationssicherheit.'),
+  ('11.2', NULL, 'Informationstechnologie', NULL, 'Anforderungen und Hinweise für Revisionsaufträge zu IT-Governance, generellen IT-Kontrollen, Anwendungskontrollen und neuen Technologien.'),
+  ('11.3', NULL, 'Betriebliche Kontinuität (Business Continuity)', NULL, 'Anforderungen und Hinweise für Revisionsaufträge zu Notfallplanung, Wiederherstellung nach Katastrophen (Disaster Recovery) und organisatorischer Resilienz.'),
+  ('11.4', NULL, 'Datenschutz', NULL, 'Anforderungen und Hinweise für Revisionsaufträge zum Datenschutz, zum Schutz personenbezogener Daten und zur Einhaltung regulatorischer Vorgaben.'),
+  ('11.5', NULL, 'Betrug (Fraud)', NULL, 'Anforderungen und Hinweise für Revisionsaufträge zur Beurteilung von Betrugsrisiken sowie zur Aufdeckung, Untersuchung und Verhinderung von Betrug.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'iia_standards_2024'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

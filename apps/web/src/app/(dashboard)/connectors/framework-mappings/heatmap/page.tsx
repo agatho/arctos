@@ -29,10 +29,10 @@ interface HeatmapResponse {
 
 export default function CoverageHeatmapPage() {
   const t = useTranslations("connectors");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus drei gespiegelten Zustaenden aus einer Antwort (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher die Ausgangswerte (leere Liste, leere Karte, nicht gemessen).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus three mirrored states from one response (pattern
+  // from Wave 7b, `catalogs/objects/page.tsx`). A non-ok response yields
+  // the initial values as before (empty list, empty map, not measured).
   const {
     data: heatmap = null,
     isPending: loading,

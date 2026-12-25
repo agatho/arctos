@@ -1,11 +1,11 @@
 /**
- * Kanten nach einem Containerwechsel wieder in Ordnung bringen.
+ * Putting edges right again after a change of container.
  *
- * Ein Knoten, der in einen anderen Pool oder Subprozess gezogen wird, nimmt
- * seine Kanten mit — und **danach** sind sie falsch: Ein Sequenzfluss darf
- * nach BPMN 2.0 (§7.3, §10) nur innerhalb *eines* Containers laufen,
- * zwischen Pools gehört ein Nachrichtenfluss hin. Ohne Nachführung entsteht
- * genau das, wovor der Invariantenprüfer warnt:
+ * A node that is dragged into another pool or sub-process takes its edges
+ * along — and **afterwards** they are wrong: according to BPMN 2.0 (§7.3,
+ * §10) a sequence flow may only run within *one* container; between pools a
+ * message flow belongs. Without adjustment, exactly what the invariant
+ * checker warns about arises:
  *
  * ```
  * structure/sequence-flow-crosses-container @ Flow_K1:
@@ -13,27 +13,29 @@
  *   in Process_Bank
  * ```
  *
- * Und das ist keine Schönheitsfrage: `moddle` schreibt den Fluss beim Export
- * in `flowElements` **eines** Prozesses; der Leser findet dort einen Verweis
- * auf einen Knoten, den dieser Prozess nicht enthält, und verwirft ihn still
- * (Round-Trip-Bericht, Ursache 2). Am Bild sieht die Kante völlig richtig aus.
+ * And that is not a matter of looks: on export `moddle` writes the flow into
+ * the `flowElements` of **one** process; the reader finds there a reference
+ * to a node that this process does not contain, and silently discards it
+ * (round-trip report, cause 2). In the picture the edge looks perfectly
+ * correct.
  *
- * **Was hier geschieht.** Nach jedem `elements.move` wird jede Kante, die an
- * einem bewegten Knoten hängt, den Regeln vorgelegt (`connection.reconnect`).
- * Ist sie dort weiterhin zulässig, bleibt sie unangetastet. Ist sie es nicht,
- * entscheidet **dieselbe** Regelfunktion, die auch beim Ziehen einer neuen
- * Kante entscheidet (`canConnect`), was aus ihr wird:
+ * **What happens here.** After every `elements.move`, every edge attached to
+ * a moved node is submitted to the rules (`connection.reconnect`). If it is
+ * still permissible there, it stays untouched. If it is not, **the same**
+ * rule function that decides when a new edge is drawn (`canConnect`) decides
+ * what becomes of it:
  *
- *  - Sie schlägt einen anderen Kantentyp vor — der Regelfall beim Wechsel
- *    zwischen Pools: aus dem Sequenzfluss wird ein `bpmn:MessageFlow`. Die
- *    Kante wird ersetzt, ihr Name geht mit.
- *  - Sie schlägt nichts vor — etwa beim Zug in einen Ereignis-Subprozess, der
- *    an keinem Sequenzfluss hängen darf. Dann wird die Kante entfernt.
+ *  - It proposes a different edge type — the normal case when changing
+ *    between pools: the sequence flow becomes a `bpmn:MessageFlow`. The edge
+ *    is replaced, its name goes with it.
+ *  - It proposes nothing — for instance when dragging into an event
+ *    sub-process, which must not be attached to any sequence flow. Then the
+ *    edge is removed.
  *
- * Beides läuft in `postExecuted`, also **innerhalb** desselben
- * Kommandodurchlaufs: ein einziges Strg-Z nimmt Zug und Kantenumbau gemeinsam
- * zurück. Eine stumme dritte Möglichkeit — die Kante falsch stehen lassen —
- * gibt es nicht, und das ist der ganze Zweck dieser Datei.
+ * Both run in `postExecuted`, i.e. **within** the same command execution: a
+ * single Ctrl+Z undoes the drag and the edge rebuild together. A silent third
+ * option — leaving the edge wrong — does not exist, and that is the whole
+ * purpose of this file.
  */
 
 import CommandInterceptor from "diagram-js/lib/command/CommandInterceptor.js";
@@ -56,12 +58,12 @@ interface RulesLike {
 }
 
 /**
- * Alle Kanten, die von einer Bewegung betroffen sein können.
+ * All edges that can be affected by a move.
  *
- * `MoveElementsHandler` legt die Hülle der Bewegung in `context.closure`; sie
- * enthält bereits jede ein- und ausgehende Kante. Fehlt sie (ein Aufrufer, der
- * das Kommando selbst zusammensetzt), werden die Kanten aus den bewegten
- * Formen gelesen — dasselbe Ergebnis, nur langsamer.
+ * `MoveElementsHandler` puts the closure of the move in `context.closure`; it
+ * already contains every incoming and outgoing edge. If it is missing (a
+ * caller that assembles the command itself), the edges are read from the
+ * moved shapes — the same result, only slower.
  */
 export function affectedConnections(
   context: Record<string, unknown>,
@@ -108,8 +110,8 @@ export class ConnectionBehavior extends CommandInterceptor {
       const source = connection.source;
       const target = connection.target;
       if (!source || !target) continue;
-      // Die Kante ist inzwischen vielleicht schon weg (Löschkaskade eines
-      // anderen Zuhörers) — dann gibt es nichts zu reparieren.
+      // The edge may already be gone by now (delete cascade of another
+      // listener) — then there is nothing to repair.
       if (connection.parent === undefined) continue;
 
       const stillValid = this.rules.allowed("connection.reconnect", {

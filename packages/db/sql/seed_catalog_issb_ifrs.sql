@@ -16,6 +16,21 @@ VALUES (
   ARRAY['esg']
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "issb_ifrs_s1_s2" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('issb_ifrs_s1_s2', 'IFRS S1 & S2 – ISSB-Nachhaltigkeitsstandards', 'International Sustainability Standards Board: IFRS S1 (allgemeine Anforderungen) und IFRS S2 (klimabezogene Angaben). Anzuwenden ab Januar 2024.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- IFRS S1 entries
 INSERT INTO catalog_entry (id, catalog_id, code, name, name_de, description, level, sort_order, status)
 SELECT gen_random_uuid(), c.id, e.code, e.name, e.name_de, e.description, e.level, e.sort_order, 'active'
@@ -45,3 +60,42 @@ CROSS JOIN (VALUES
 ) AS e(code, name, name_de, description, level, sort_order)
 WHERE c.source = 'issb_ifrs_s1_s2'
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "issb_ifrs_s1_s2" — generated from sql/catalog-i18n/issb_ifrs_s1_s2.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('S1.1', NULL, 'Zielsetzung', NULL, 'Angabe nachhaltigkeitsbezogener Finanzinformationen, die für die Adressaten von Mehrzweck-Finanzberichten nützlich sind.'),
+  ('S1.2', NULL, 'Anwendungsbereich', NULL, 'Nachhaltigkeitsbezogene Risiken und Chancen, von denen vernünftigerweise erwartet werden kann, dass sie sich auf Zahlungsströme, Finanzierungszugang oder Kapitalkosten auswirken.'),
+  ('S1.3', NULL, 'Kerninhalt — Governance', NULL, 'Governance-Prozesse, Kontrollen und Verfahren zur Überwachung und Steuerung nachhaltigkeitsbezogener Risiken und Chancen.'),
+  ('S1.4', NULL, 'Kerninhalt — Strategie', NULL, 'Strategie für den Umgang mit nachhaltigkeitsbezogenen Risiken und Chancen.'),
+  ('S1.5', NULL, 'Kerninhalt — Risikomanagement', NULL, 'Prozesse zur Ermittlung, Beurteilung, Priorisierung und Überwachung nachhaltigkeitsbezogener Risiken und Chancen.'),
+  ('S1.6', NULL, 'Kerninhalt — Metriken und Ziele', NULL, 'Leistungskennzahlen und Ziele für nachhaltigkeitsbezogene Risiken und Chancen.'),
+  ('S1.7', NULL, 'Verbundene Informationen', NULL, 'Zusammenhänge zwischen nachhaltigkeitsbezogenen Finanzangaben und dem Abschluss.'),
+  ('S1.8', NULL, 'Wesentlichkeit', NULL, 'Wesentliche nachhaltigkeitsbezogene Finanzinformationen für die primären Adressaten.'),
+  ('S1.9', NULL, 'Vergleichsinformationen', NULL, 'Vergleichsdaten aus früheren Berichtsperioden.'),
+  ('S1.10', NULL, 'Quellen der Schätzungsunsicherheit', NULL, 'Wesentliche Schätzungsunsicherheiten in den Nachhaltigkeitsangaben.'),
+  ('S2.1', NULL, 'Klima-Governance', NULL, 'Governance-Prozesse für klimabezogene Risiken und Chancen.'),
+  ('S2.2', NULL, 'Klimastrategie', NULL, 'Klimabezogener Übergangsplan, Beurteilung der Resilienz und Szenarioanalyse.'),
+  ('S2.3', NULL, 'Klima-Risikomanagement', NULL, 'Prozesse zur Ermittlung, Beurteilung und Priorisierung klimabezogener Risiken.'),
+  ('S2.4', NULL, 'THG-Emissionen — Scope 1', NULL, 'Absolute THG-Bruttoemissionen: Scope 1.'),
+  ('S2.5', NULL, 'THG-Emissionen — Scope 2', NULL, 'Absolute THG-Bruttoemissionen: Scope 2.'),
+  ('S2.6', NULL, 'THG-Emissionen — Scope 3', NULL, 'Absolute THG-Bruttoemissionen: Scope 3.'),
+  ('S2.7', NULL, 'Klimaziele', NULL, 'Klimabezogene Ziele einschließlich Zielen zur Verringerung der THG-Emissionen.'),
+  ('S2.8', NULL, 'Transformationsplan', NULL, 'Derzeitige und erwartete Auswirkungen klimabezogener Risiken auf Geschäftsmodell und Strategie.'),
+  ('S2.9', NULL, 'Klimaresilienz', NULL, 'Beurteilung der Klimaresilienz unter verschiedenen Szenarien.'),
+  ('S2.10', NULL, 'CO2-Bepreisung', NULL, 'Interne CO2-Preise und ihre Verwendung bei Entscheidungen.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'issb_ifrs_s1_s2'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

@@ -19,5 +19,6 @@
   "tables": "Tables",
   "status": "Status",
   "indexRecommended": "Index Recommended",
-  "noSlowQueries": "No slow queries detected. Database performance is within acceptable limits."
+  "noSlowQueries": "No slow queries detected. Database performance is within acceptable limits.",
+  "cacheNotConfigured": "No dashboard cache is configured in this build: dashboards are computed on every request, so there are no hit rates or cached keys to show."
 }

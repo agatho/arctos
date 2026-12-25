@@ -37,6 +37,9 @@ export const importJob = pgTable(
     logJson: jsonb("log_json").default("[]"),
     rawHeaders: jsonb("raw_headers").default("[]"),
     rawPreviewRows: jsonb("raw_preview_rows").default("[]"),
+    // [OP-367] Every parsed row of the upload (0546); validation and
+    // execution read these. Job lists leave the column out.
+    rawRows: jsonb("raw_rows"),
     // Sprint 59: template-pack import source + progress tracking
     source: varchar("source", { length: 30 }),
     templatePackId: uuid("template_pack_id"),

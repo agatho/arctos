@@ -15,7 +15,7 @@
 import { db, wbCase, wbReport, user } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { isEnumValue } from "../../_lib/enum-filter";
-import { eq, and, desc, count } from "drizzle-orm";
+import { eq, and, desc, count, inArray } from "drizzle-orm";
 import { withAuth, paginate, paginatedResponse } from "@/lib/api";
 import { problem, getRequestId } from "@/lib/api-errors";
 import type { SQL } from "drizzle-orm";
@@ -23,6 +23,7 @@ import type { SQL } from "drizzle-orm";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { assignedCases } from "@/lib/whistleblowing-access";
 
 export const GET = withErrorHandler(async function GET(req: Request) {
   // HinSchG isolation — admin deliberately excluded; see file header.
@@ -41,10 +42,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   // Build filters
   const conditions: SQL[] = [eq(wbCase.orgId, ctx.orgId)];
 
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Frueher `as any`: ein
-  // unbekannter Filterwert lief bis in die Datenbank und kam als 500er
-  // zurueck (`invalid input value for enum wb_case_status`). Jetzt eine
-  // Aussage ueber die Eingabe.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Formerly `as any`: an
+  // unknown filter value ran all the way into the database and came back
+  // as a 500 (`invalid input value for enum wb_case_status`). Now a
+  // statement about the input.
   const status = searchParams.get("status");
   if (status) {
     if (!isEnumValue(wbCase.status.enumValues, status)) {
@@ -65,6 +66,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       );
     }
     conditions.push(eq(wbCase.priority, priority));
+  }
+
+  // [OP-399] An ombudsperson lists only the cases assigned to them.
+  const scope = await assignedCases(ctx);
+  if (scope !== null) {
+    if (scope.size === 0) return paginatedResponse([], 0, page, limit);
+    conditions.push(inArray(wbCase.id, [...scope.keys()]));
   }
 
   const where = and(...conditions);

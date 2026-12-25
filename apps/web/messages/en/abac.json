@@ -69,6 +69,46 @@
     "linkToProcess": "Link to Process Step",
     "draft": "Draft",
     "active": "Active",
-    "deprecated": "Deprecated"
+    "deprecated": "Deprecated",
+    "hitPolicies": {
+      "UNIQUE": "Unique",
+      "FIRST": "First match",
+      "COLLECT": "Collect",
+      "RULE_ORDER": "Rule order",
+      "ANY": "Any"
+    },
+    "detail": {
+      "back": "Back to decision tables",
+      "loadFailed": "The decision table could not be loaded.",
+      "updatedAt": "last changed",
+      "description": "Description",
+      "dmnXml": "DMN XML",
+      "retireHint": "To retire a decision, set its status to Deprecated. Changing the XML raises the version.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saveFailed": "The decision could not be saved.",
+      "decisionTable": "Decision table",
+      "rule": "Rule",
+      "inputHeader": "Input",
+      "outputHeader": "Output",
+      "matched": "matched",
+      "noRules": "This decision has no rules yet.",
+      "noInputColumns": "This decision has no input columns to evaluate.",
+      "noValue": "No value",
+      "yes": "Yes",
+      "no": "No",
+      "evaluateFailed": "The decision could not be evaluated.",
+      "noMatch": "none",
+      "ofRules": "of {total, plural, one {# rule} other {# rules}}",
+      "delete": "Delete",
+      "deleteTitle": "Delete decision?",
+      "deleteText": "The decision \"{name}\" will be deleted and no longer evaluated. A decision that a process step uses cannot be deleted.",
+      "confirmDelete": "Delete decision",
+      "deleteFailed": "The decision could not be deleted."
+    }
+  },
+  "emptyState": {
+    "title": "No ABAC policies defined yet",
+    "description": "Create your first policy to configure attribute-based access (e.g. by department, location or data classification). ABAC extends role-based access control (RBAC) with fine-grained conditions."
   }
 }

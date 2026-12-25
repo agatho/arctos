@@ -25,7 +25,7 @@ async function seed() {
   let riskCatalogId: string;
 
   if (existingRiskCatalog.length > 0) {
-    riskCatalogId = requireRow(existingRiskCatalog, "Risikokatalog suchen")
+    riskCatalogId = requireRow(existingRiskCatalog, "Find risk catalog")
       .id as string;
     console.log(
       "  Cambridge v2 risk catalog already exists, skipping catalog insert.",
@@ -45,7 +45,7 @@ async function seed() {
       )
       RETURNING id
     `);
-    riskCatalogId = requireRow(inserted, "Risikokatalog anlegen").id as string;
+    riskCatalogId = requireRow(inserted, "Create risk catalog").id as string;
     console.log("  Created Cambridge v2 risk catalog.");
   }
 
@@ -162,11 +162,11 @@ async function seed() {
     SELECT COUNT(*) as cnt FROM risk_catalog_entry WHERE catalog_id = ${riskCatalogId}
   `);
   await db.execute(sql`
-    UPDATE risk_catalog SET entry_count = ${Number(requireRow(riskEntryCount, "Risikoeintraege zaehlen").cnt)} WHERE id = ${riskCatalogId}
+    UPDATE risk_catalog SET entry_count = ${Number(requireRow(riskEntryCount, "Count risk entries").cnt)} WHERE id = ${riskCatalogId}
   `);
 
   console.log(
-    `  Cambridge v2 risk catalog: ${requireRow(riskEntryCount, "Risikoeintraege zaehlen").cnt} entries (5 L1, 15 L2, 30 L3)`,
+    `  Cambridge v2 risk catalog: ${requireRow(riskEntryCount, "Count risk entries").cnt} entries (5 L1, 15 L2, 30 L3)`,
   );
 
   // ══════════════════════════════════════════════════════════════
@@ -182,7 +182,7 @@ async function seed() {
   if (existingControlCatalog.length > 0) {
     controlCatalogId = requireRow(
       existingControlCatalog,
-      "Kontrollkatalog suchen",
+      "Find control catalog",
     ).id as string;
     console.log(
       "  ISO 27002:2022 control catalog already exists, skipping catalog insert.",
@@ -202,7 +202,7 @@ async function seed() {
       )
       RETURNING id
     `);
-    controlCatalogId = requireRow(inserted, "Kontrollkatalog anlegen")
+    controlCatalogId = requireRow(inserted, "Create control catalog")
       .id as string;
     console.log("  Created ISO 27002:2022 control catalog.");
   }
@@ -229,29 +229,29 @@ async function seed() {
     INSERT INTO control_catalog_entry (catalog_id, parent_entry_id, code, title_de, title_en, description_de, description_en, level, control_type_cat, default_frequency, sort_order)
     VALUES
     -- A.5: Organizational Controls
-    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.1', 'Informationssicherheitsrichtlinien', 'Policies for Information Security', 'Richtlinien fuer die Informationssicherheit muessen definiert, genehmigt und kommuniziert werden', 'Policies for information security shall be defined, approved and communicated', 2, 'preventive', 'monthly', 101),
-    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.2', 'Rollen und Verantwortlichkeiten', 'Information Security Roles', 'Rollen und Verantwortlichkeiten fuer die Informationssicherheit muessen definiert und zugewiesen werden', 'Information security roles and responsibilities shall be defined and allocated', 2, 'preventive', 'quarterly', 102),
-    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.3', 'Aufgabentrennung', 'Segregation of Duties', 'Widerspruechliche Aufgaben und Verantwortlichkeiten muessen getrennt werden', 'Conflicting duties and responsibilities shall be segregated', 2, 'preventive', 'quarterly', 103),
-    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.4', 'Verantwortung der Leitung', 'Management Responsibilities', 'Die Leitung muss sicherstellen, dass Informationssicherheitsrichtlinien eingehalten werden', 'Management shall ensure information security policies are followed', 2, 'preventive', 'quarterly', 104),
-    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.5', 'Kontakt mit Behoerden', 'Contact with Authorities', 'Kontakte zu relevanten Behoerden muessen gepflegt werden', 'Contact with relevant authorities shall be maintained', 2, 'preventive', 'annually', 105),
+    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.1', 'Informationssicherheitsrichtlinien', 'Policies for Information Security', 'Richtlinien fuer die Informationssicherheit muessen definiert, genehmigt und kommuniziert werden', 'The organisation sets out an overall security policy plus supporting topic policies, has leadership approve them, makes sure staff and relevant outside parties know and confirm them, and revisits them periodically or after major change.', 2, 'preventive', 'monthly', 101),
+    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.2', 'Rollen und Verantwortlichkeiten', 'Information Security Roles', 'Rollen und Verantwortlichkeiten fuer die Informationssicherheit muessen definiert und zugewiesen werden', 'Makes clear which security roles exist in the organisation and who holds each of them, so that every security task has a named owner.', 2, 'preventive', 'quarterly', 102),
+    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.3', 'Aufgabentrennung', 'Segregation of Duties', 'Widerspruechliche Aufgaben und Verantwortlichkeiten muessen getrennt werden', 'Keeps tasks and areas of responsibility that conflict with one another in separate hands, reducing the chance of error, misuse or fraud going unnoticed.', 2, 'preventive', 'quarterly', 103),
+    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.4', 'Verantwortung der Leitung', 'Management Responsibilities', 'Die Leitung muss sicherstellen, dass Informationssicherheitsrichtlinien eingehalten werden', 'Leadership expects and makes sure that everyone working for the organisation follows its security policy, the topic policies and the related procedures in their daily work.', 2, 'preventive', 'quarterly', 104),
+    (${controlCatalogId}, ${cl1Map["A.5"]}, 'A.5.5', 'Kontakt mit Behoerden', 'Contact with Authorities', 'Kontakte zu relevanten Behoerden muessen gepflegt werden', 'The organisation builds and keeps up working relationships with the public authorities that matter for its security, such as regulators and law enforcement.', 2, 'preventive', 'annually', 105),
     -- A.6: People Controls
     (${controlCatalogId}, ${cl1Map["A.6"]}, 'A.6.1', 'Sicherheitsueberpruefung', 'Screening', 'Hintergrundpruefungen aller Kandidaten vor Einstellung', 'Background checks on all candidates before hiring', 2, 'preventive', 'event_driven', 201),
-    (${controlCatalogId}, ${cl1Map["A.6"]}, 'A.6.2', 'Arbeitsvertragsbedingungen', 'Terms and Conditions of Employment', 'Arbeitsvertraege muessen Informationssicherheitspflichten enthalten', 'Employment contracts shall include information security obligations', 2, 'preventive', 'event_driven', 202),
+    (${controlCatalogId}, ${cl1Map["A.6"]}, 'A.6.2', 'Arbeitsvertragsbedingungen', 'Terms and Conditions of Employment', 'Arbeitsvertraege muessen Informationssicherheitspflichten enthalten', 'Employment contracts set out the information security responsibilities of both the employee and the organisation, so obligations are agreed from the start.', 2, 'preventive', 'event_driven', 202),
     (${controlCatalogId}, ${cl1Map["A.6"]}, 'A.6.3', 'Sensibilisierung und Schulung', 'Information Security Awareness and Training', 'Regelmaessige Schulungen zur Informationssicherheit', 'Regular information security awareness and training', 2, 'preventive', 'quarterly', 203),
     (${controlCatalogId}, ${cl1Map["A.6"]}, 'A.6.4', 'Disziplinarverfahren', 'Disciplinary Process', 'Formales Disziplinarverfahren bei Sicherheitsverstoessen', 'Formal disciplinary process for security violations', 2, 'corrective', 'event_driven', 204),
     (${controlCatalogId}, ${cl1Map["A.6"]}, 'A.6.5', 'Verantwortlichkeiten bei Beendigung', 'Responsibilities After Termination', 'Sicherheitsverantwortlichkeiten nach Beendigung des Arbeitsverhaeltnisses', 'Security responsibilities after termination of employment', 2, 'preventive', 'event_driven', 205),
     -- A.7: Physical Controls
-    (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.1', 'Physische Sicherheitsperimeter', 'Physical Security Perimeters', 'Definition und Nutzung von Sicherheitsperimetern zum Schutz von Bereichen', 'Security perimeters shall be defined and used to protect areas', 2, 'preventive', 'monthly', 301),
-    (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.2', 'Physische Zutrittskontrollen', 'Physical Entry Controls', 'Sichere Bereiche muessen durch angemessene Zugangskontrollen geschuetzt werden', 'Secure areas shall be protected by appropriate entry controls', 2, 'preventive', 'continuous', 302),
+    (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.1', 'Physische Sicherheitsperimeter', 'Physical Security Perimeters', 'Definition und Nutzung von Sicherheitsperimetern zum Schutz von Bereichen', 'The organisation draws clear boundaries around sites and zones that hold information or related assets and uses those boundaries as a physical barrier against unauthorised access.', 2, 'preventive', 'monthly', 301),
+    (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.2', 'Physische Zutrittskontrollen', 'Physical Entry Controls', 'Sichere Bereiche muessen durch angemessene Zugangskontrollen geschuetzt werden', 'Restricts who can physically enter protected areas by controlling doors, gates, delivery points and other access points, so only authorised people get in.', 2, 'preventive', 'continuous', 302),
     (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.3', 'Sicherung von Bueros und Raeumen', 'Securing Offices, Rooms and Facilities', 'Physische Sicherheit fuer Bueros, Raeume und Einrichtungen', 'Physical security for offices, rooms and facilities', 2, 'preventive', 'quarterly', 303),
     (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.4', 'Physische Sicherheitsueberwachung', 'Physical Security Monitoring', 'Ueberwachung des physischen Zugangs zu sensiblen Bereichen', 'Monitoring physical access to sensitive areas', 2, 'detective', 'continuous', 304),
     (${controlCatalogId}, ${cl1Map["A.7"]}, 'A.7.5', 'Schutz vor Umweltbedrohungen', 'Protecting Against Environmental Threats', 'Schutz gegen natuerliche Katastrophen und Umweltbedrohungen', 'Protection against natural disasters and environmental threats', 2, 'preventive', 'annually', 305),
     -- A.8: Technological Controls
-    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.1', 'Endgeraetesicherheit', 'User Endpoint Devices', 'Informationen auf Endgeraeten muessen geschuetzt werden', 'Information stored on user endpoint devices shall be protected', 2, 'preventive', 'monthly', 401),
+    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.1', 'Endgeraetesicherheit', 'User Endpoint Devices', 'Informationen auf Endgeraeten muessen geschuetzt werden', 'Secures laptops, phones, desktops and other end-user devices so that the information they hold, process or give access to stays protected.', 2, 'preventive', 'monthly', 401),
     (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.2', 'Privilegierte Zugriffsrechte', 'Privileged Access Rights', 'Zuweisung und Nutzung privilegierter Zugriffsrechte einschraenken und steuern', 'Restrict and control allocation and use of privileged access rights', 2, 'preventive', 'quarterly', 402),
-    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.3', 'Informationszugangsbeschraenkung', 'Information Access Restriction', 'Zugang zu Informationen und Funktionen muss eingeschraenkt werden', 'Access to information and functions shall be restricted', 2, 'preventive', 'monthly', 403),
-    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.4', 'Zugriff auf Quellcode', 'Access to Source Code', 'Lese- und Schreibzugriff auf Quellcode muss angemessen gesteuert werden', 'Read and write access to source code shall be appropriately managed', 2, 'preventive', 'quarterly', 404),
-    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.5', 'Sichere Authentifizierung', 'Secure Authentication', 'Sichere Authentifizierungsverfahren muessen implementiert werden', 'Secure authentication technologies and procedures shall be implemented', 2, 'preventive', 'continuous', 405)
+    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.3', 'Informationszugangsbeschraenkung', 'Information Access Restriction', 'Zugang zu Informationen und Funktionen muss eingeschraenkt werden', 'Grants access to information and related assets only as permitted by the organisation''s access control policy, preventing unauthorised use.', 2, 'preventive', 'monthly', 403),
+    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.4', 'Zugriff auf Quellcode', 'Access to Source Code', 'Lese- und Schreibzugriff auf Quellcode muss angemessen gesteuert werden', 'Controls who may read or change source code, development tools and software libraries, so that code cannot be altered or exposed without authorisation.', 2, 'preventive', 'quarterly', 404),
+    (${controlCatalogId}, ${cl1Map["A.8"]}, 'A.8.5', 'Sichere Authentifizierung', 'Secure Authentication', 'Sichere Authentifizierungsverfahren muessen implementiert werden', 'Puts in place robust login methods and procedures, such as strong passwords or multi-factor authentication, matched to the sensitivity of what is accessed and the access control policy.', 2, 'preventive', 'continuous', 405)
     ON CONFLICT DO NOTHING
   `);
 
@@ -260,11 +260,11 @@ async function seed() {
     SELECT COUNT(*) as cnt FROM control_catalog_entry WHERE catalog_id = ${controlCatalogId}
   `);
   await db.execute(sql`
-    UPDATE control_catalog SET entry_count = ${Number(requireRow(ctrlEntryCount, "Kontrolleintraege zaehlen").cnt)} WHERE id = ${controlCatalogId}
+    UPDATE control_catalog SET entry_count = ${Number(requireRow(ctrlEntryCount, "Count control entries").cnt)} WHERE id = ${controlCatalogId}
   `);
 
   console.log(
-    `  ISO 27002:2022 control catalog: ${requireRow(ctrlEntryCount, "Kontrolleintraege zaehlen").cnt} entries (4 L1, 20 L2)`,
+    `  ISO 27002:2022 control catalog: ${requireRow(ctrlEntryCount, "Count control entries").cnt} entries (4 L1, 20 L2)`,
   );
 
   // ══════════════════════════════════════════════════════════════

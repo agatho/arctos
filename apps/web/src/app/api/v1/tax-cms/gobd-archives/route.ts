@@ -1,6 +1,6 @@
 import { db, taxGobdArchive } from "@grc/db";
 import { createTaxGobdArchiveSchema, taxGobdQuerySchema } from "@grc/shared";
-import { eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -37,20 +37,31 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       { error: "Invalid query", details: query.error.flatten() },
       { status: 422 },
     );
-  const { page, limit } = query.data;
+  // [OP-176] The filters were validated and dropped; each matches its
+  // column.
+  const { page, limit, documentType, taxYear, gobdCompliant, status } =
+    query.data;
   const offset = (page - 1) * limit;
+  const conditions = [eq(taxGobdArchive.orgId, ctx.orgId)];
+  if (documentType !== undefined)
+    conditions.push(eq(taxGobdArchive.documentType, documentType));
+  if (taxYear !== undefined)
+    conditions.push(eq(taxGobdArchive.taxYear, taxYear));
+  if (gobdCompliant !== undefined)
+    conditions.push(eq(taxGobdArchive.gobdCompliant, gobdCompliant));
+  if (status !== undefined) conditions.push(eq(taxGobdArchive.status, status));
   const [rows, countResult] = await Promise.all([
     db
       .select()
       .from(taxGobdArchive)
-      .where(eq(taxGobdArchive.orgId, ctx.orgId))
+      .where(and(...conditions))
       .orderBy(desc(taxGobdArchive.createdAt))
       .limit(limit)
       .offset(offset),
     db
       .select({ count: sql<number>`count(*)` })
       .from(taxGobdArchive)
-      .where(eq(taxGobdArchive.orgId, ctx.orgId)),
+      .where(and(...conditions)),
   ]);
   return Response.json({
     data: rows,

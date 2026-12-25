@@ -172,8 +172,19 @@ describe("POST /api/v1/programmes/journeys", () => {
         },
       ]),
     );
+    // [OP-511] The shape Drizzle throws: its own message, the driver error
+    // with the SQLSTATE on `cause`. The route matched the message and
+    // answered 500 to the real error.
     instantiateJourneyMock.mockRejectedValue(
-      new Error("duplicate key value violates unique constraint"),
+      Object.assign(
+        new Error('Failed query: insert into "programme_journey" ...'),
+        {
+          cause: Object.assign(
+            new Error("duplicate key value violates unique constraint"),
+            { code: "23505" },
+          ),
+        },
+      ),
     );
     const { POST } = await import("../../app/api/v1/programmes/journeys/route");
     const res = await POST(
@@ -187,5 +198,8 @@ describe("POST /api/v1/programmes/journeys", () => {
       }),
     );
     expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      detailCode: "programme_name_taken",
+    });
   });
 });

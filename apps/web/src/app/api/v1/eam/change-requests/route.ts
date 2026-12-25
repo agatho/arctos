@@ -39,8 +39,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   return Response.json({ data: result }, { status: 201 });
 });
 // GET /api/v1/eam/change-requests — List ACRs
+//
+// [OP-522] Readers widened from admin + viewer to risk_manager and auditor,
+// as the role matrix (CLAUDE.md) gives the auditor read-only access across
+// modules. [OP-531] Every EAM read admits the same four roles now.
+// Writing (create, submit, vote, decide) stays admin.
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;

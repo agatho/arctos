@@ -42,34 +42,35 @@ interface TableDrift {
 }
 
 // [ARCTOS-FULL-2026-08-31 · OP-155]
-// Der Drift-Bericht verglich Tabellen, Spalten, Typen, Nullability und RLS —
-// aber nicht den ENABLE-Zustand der Trigger. Warum ausgerechnet der zählt:
-// Welle 1b hat gemessen, dass `ALTER TABLE … ENABLE TRIGGER ALL` nur EINEN
-// Zielzustand kennt, `'O'` (origin). Ein Trigger, der vorher `ENABLE ALWAYS`
-// (`'A'`) war, kommt als origin-only zurück und feuert danach unter
-// `session_replication_role = 'replica'` NICHT mehr:
+// The drift report compared tables, columns, types, nullability and RLS —
+// but not the ENABLE state of the triggers. Why that one in particular
+// matters: Wave 1b measured that `ALTER TABLE … ENABLE TRIGGER ALL` knows only
+// ONE target state, `'O'` (origin). A trigger that was `ENABLE ALWAYS`
+// (`'A'`) before comes back as origin-only and afterwards NO longer fires
+// under `session_replication_role = 'replica'`:
 //
 //   CREATE TRIGGER _probe …; ALTER TABLE _probe ENABLE ALWAYS TRIGGER _probe;
 //   -- tgenabled = 'A'
 //   ALTER TABLE _probe DISABLE TRIGGER ALL;
 //   ALTER TABLE _probe ENABLE  TRIGGER ALL;   -- tgenabled = 'O'
 //
-// Genau so sind die 17 Wächter des Audit-Trails gebaut. Nach einer solchen
-// Rückstufung steht der Trigger unverändert in `pg_trigger`, mit unveränderter
-// Definition — und ist wirkungslos, sobald jemand als Replikationsrolle
-// schreibt (Seed, Datenmigration, Cleanup-Skript). Ein Bericht, der den
-// ENABLE-Zustand nicht liest, meldet für eine so entschärfte Datenbank
-// `healthy: true`: „Guard vorhanden" ist eben nicht „Guard wirkt".
+// That is exactly how the 17 guards of the audit trail are built. After such
+// a downgrade the trigger sits unchanged in `pg_trigger`, with an unchanged
+// definition — and is ineffective as soon as someone writes as the
+// replication role (seed, data migration, cleanup script). A report that does
+// not read the ENABLE state reports `healthy: true` for a database defused
+// like this: "guard present" is simply not "guard works".
 //
-// Die vier Befundklassen:
-//   `guard-missing`       — registrierter Wächter fehlt in der Datenbank ganz;
-//   `guard-not-always`    — er steht nicht mehr auf ENABLE ALWAYS (der Fall
-//                           aus Welle 1b);
-//   `trigger-disabled`    — irgendein Trigger steht auf `'D'`; ein
-//                           abgeschalteter Trigger ist ein entfernter Trigger,
-//                           der aussieht, als wäre er da;
-//   `unregistered-always` — ENABLE ALWAYS in der Datenbank, aber nicht im
-//                           Register (siehe ALWAYS_ENABLED_GUARDS).
+// The four finding classes:
+//   `guard-missing`       — a registered guard is missing from the database
+//                           entirely;
+//   `guard-not-always`    — it is no longer set to ENABLE ALWAYS (the case
+//                           from Wave 1b);
+//   `trigger-disabled`    — some trigger is set to `'D'`; a disabled trigger
+//                           is a removed trigger that looks as if it were
+//                           there;
+//   `unregistered-always` — ENABLE ALWAYS in the database, but not in the
+//                           register (see ALWAYS_ENABLED_GUARDS).
 type TriggerDriftKind =
   | "guard-missing"
   | "guard-not-always"
@@ -105,23 +106,23 @@ export interface DbTrigger {
 }
 
 /**
- * Die Wächter, die `ENABLE ALWAYS` sein MÜSSEN.
+ * The guards that MUST be `ENABLE ALWAYS`.
  *
- * Warum ein Register im Code und keine Ableitung aus den Migrationen: sechs der
- * achtzehn werden gar nicht als Literal gesetzt, sondern in einer Schleife —
- * `0401_audit_chain_assign_and_guards.sql:458` schreibt
+ * Why a register in code and not a derivation from the migrations: six of the
+ * eighteen are not set as a literal at all, but in a loop —
+ * `0401_audit_chain_assign_and_guards.sql:458` writes
  * `EXECUTE format('ALTER TABLE public.%I ENABLE ALWAYS TRIGGER %I', t, t ||
- * '_no_truncate')`. Ein Textscan über `drizzle/*.sql` findet deshalb nur 11 von
- * 18 (gemessen 2026-09-03), und eine Ableitung, die ein Drittel der Wächter
- * übersieht, ist als Soll-Zustand schlechter als gar keine.
+ * '_no_truncate')`. A text scan over `drizzle/*.sql` therefore finds only 11 of
+ * 18 (measured 2026-09-03), and a derivation that overlooks a third of the
+ * guards is worse as a target state than none at all.
  *
- * Das Register bleibt trotzdem nicht sich selbst überlassen: `unregistered-
- * always` meldet jeden Trigger, der in der Datenbank auf `'A'` steht und hier
- * fehlt. Ein neuer Wächter macht den Vergleich also rot, bis er eingetragen
- * ist — die Liste kann nicht stillschweigend hinter dem Schema zurückbleiben.
+ * The register is nevertheless not left to itself: `unregistered-
+ * always` reports every trigger that is set to `'A'` in the database and is
+ * missing here. A new guard therefore turns the comparison red until it is
+ * entered — the list cannot silently fall behind the schema.
  *
- * Gemessen am 2026-09-03 gegen eine von Null migrierte Datenbank
- * (427 Migrationen): genau diese 18, und keine weiteren.
+ * Measured on 2026-09-03 against a database migrated from zero
+ * (427 migrations): exactly these 18, and no others.
  */
 export const ALWAYS_ENABLED_GUARDS: readonly {
   readonly table: string;
@@ -131,105 +132,105 @@ export const ALWAYS_ENABLED_GUARDS: readonly {
   {
     table: "access_log",
     trigger: "access_log_no_truncate",
-    why: "TRUNCATE auf einer Protokolltabelle ist eine Löschung ohne Spur.",
+    why: "TRUNCATE on a log table is a deletion without a trace.",
   },
   {
     table: "audit_anchor",
     trigger: "audit_anchor_append_only_trg",
-    why: "Der externe Anker darf nach dem Setzen nicht mehr verändert werden.",
+    why: "Once set, the external anchor must not be changed again.",
   },
   {
     table: "audit_anchor",
     trigger: "audit_anchor_no_truncate",
-    why: "Wie oben, für den Weg über TRUNCATE.",
+    why: "As above, for the path through TRUNCATE.",
   },
   {
     table: "audit_anchor_seal",
     trigger: "audit_anchor_seal_immutable_trg",
-    why: "Das Siegel des Ankers ist der Beweis; ein änderbarer Beweis ist keiner.",
+    why: "The anchor's seal is the proof; a proof that can be changed is none.",
   },
   {
     table: "audit_anchor_seal",
     trigger: "audit_anchor_seal_no_truncate",
-    why: "Wie oben, für den Weg über TRUNCATE.",
+    why: "As above, for the path through TRUNCATE.",
   },
   {
     table: "audit_chain_verification",
     trigger: "audit_chain_verification_immutable_trg",
-    why: "Das Prüfprotokoll der Hash-Kette darf nicht nachträglich geglättet werden.",
+    why: "The verification record of the hash chain must not be smoothed over afterwards.",
   },
   {
     table: "audit_log",
     trigger: "audit_log_chain_assign_trg",
-    why: "Weist Geltungsbereich, previous_hash und entry_hash zu (0401). Feuert er nicht, entstehen Zeilen ausserhalb der Kette.",
+    why: "Assigns scope, previous_hash and entry_hash (0401). If it does not fire, rows arise outside the chain.",
   },
   {
     table: "audit_log",
     trigger: "audit_log_no_truncate",
-    why: "TRUNCATE würde den gesamten Trail spurlos entfernen.",
+    why: "TRUNCATE would remove the entire trail without a trace.",
   },
   {
     table: "audit_log",
     trigger: "audit_log_redaction_event_trg",
-    why: "Jede Schwärzung ist selbst ein protokollpflichtiges Ereignis.",
+    why: "Every redaction is itself an event that must be logged.",
   },
   {
     table: "audit_log",
     trigger: "audit_log_refuse_delete_trg",
-    why: "Append-only. Ohne ihn ist der Audit-Trail löschbar.",
+    why: "Append-only. Without it the audit trail can be deleted.",
   },
   {
     table: "audit_log",
     trigger: "audit_log_tombstone_guard",
-    why: "Grenzt die eine erlaubte Ausnahme (Tombstone) gegen freie Änderung ab.",
+    why: "Separates the one permitted exception (tombstone) from free modification.",
   },
   {
-    // [Welle 4b · OP-087] Der einzige CONSTRAINT TRIGGER des Registers und der
-    // einzige, der nichts bewahrt, sondern etwas wiederherstellt: er feuert
-    // beim COMMIT und schliesst eine Mandantentabelle, die die Transaktion
-    // offen gelassen hat (Migration 0477). Auf `ENABLE ALWAYS`, weil
-    // `SET session_replication_role = 'replica'` ihn sonst genau dann
-    // abschaltet, wenn jemand ohnehin an den Sicherungen vorbeiarbeitet.
+    // [Wave 4b · OP-087] The only CONSTRAINT TRIGGER in the register and the
+    // only one that preserves nothing but restores something: it fires
+    // at COMMIT and closes a tenant table that the transaction left
+    // open (Migration 0477). Set to `ENABLE ALWAYS`, because otherwise
+    // `SET session_replication_role = 'replica'` switches it off exactly
+    // when someone is working around the safeguards anyway.
     table: "arctos_rls_guard_event",
     trigger: "arctos_rls_guard_settle_trg",
-    why: "Stellt RLS, FORCE und die Org-Policy wieder her, bevor die Transaktion committet (0477).",
+    why: "Restores RLS, FORCE and the org policy before the transaction commits (0477).",
   },
   {
     table: "audit_log_write_attempt",
     trigger: "audit_log_write_attempt_no_truncate",
-    why: "Die Tabelle hält die abgewiesenen Schreibversuche — gerade sie.",
+    why: "The table holds the rejected write attempts — it above all.",
   },
   {
     table: "data_export_log",
     trigger: "data_export_log_no_truncate",
-    why: "Datenexporte sind DSGVO-relevant und müssen nachweisbar bleiben.",
+    why: "Data exports are GDPR-relevant and must remain provable.",
   },
   {
     table: "document_signature",
     trigger: "document_signature_append_only_trg",
-    why: "Eine getroffene Signaturentscheidung ist ein Kettenglied (0421).",
+    why: "A signature decision once made is a link in the chain (0421).",
   },
   {
     table: "document_version",
     trigger: "document_version_file_immutable_trg",
-    why: "Verhindert den Dateitausch hinter einer freigegebenen Version (0422).",
+    why: "Prevents swapping the file behind a released version (0422).",
   },
   {
     table: "whistleblowing_audit_log",
     trigger: "wb_audit_log_append_only_trg",
-    why: "HinSchG §8: das Hinweisgeberprotokoll ist unveränderlich.",
+    why: "HinSchG §8: the whistleblowing log is immutable.",
   },
   {
     table: "whistleblowing_audit_log",
     trigger: "whistleblowing_audit_log_no_truncate",
-    why: "Wie oben, für den Weg über TRUNCATE.",
+    why: "As above, for the path through TRUNCATE.",
   },
 ];
 
 /**
- * Vergleicht den ENABLE-Zustand der Trigger gegen das Register.
+ * Compares the ENABLE state of the triggers against the register.
  *
- * Vier Befundklassen — siehe `TriggerDriftKind`.
+ * Four finding classes — see `TriggerDriftKind`.
  */
 export function compareTriggers(dbTriggers: DbTrigger[]): TriggerDrift[] {
   const byKey = new Map<string, DbTrigger>();
@@ -402,17 +403,17 @@ export function duplicateTableDefinitions(
  * still fails on anything not listed here.
  */
 const ACCEPTED_TYPE_DRIFT: Record<string, string> = {
-  // [ARCTOS-FULL-2026-08-31 · OP-137] Die fuenf Eintraege, die hier standen,
-  // sind erledigt: `*_sign_off.ip_address` ist im Schema jetzt `inet`, und
-  // `catalog_entry_mapping.relationship`/`.mapping_source` benutzen die
-  // pgEnum-Deklarationen aus `schema/phase3-extras.ts`. Damit ist diese Liste
-  // leer — und das ist der Zustand, den sie anstreben soll: eine akzeptierte
-  // Abweichung ist eine unbeantwortete Frage, keine Antwort.
+  // [ARCTOS-FULL-2026-08-31 · OP-137] The five entries that stood here are
+  // done: `*_sign_off.ip_address` is now `inet` in the schema, and
+  // `catalog_entry_mapping.relationship`/`.mapping_source` use the
+  // pgEnum declarations from `schema/phase3-extras.ts`. That leaves this list
+  // empty — and that is the state it should aim for: an accepted deviation
+  // is an unanswered question, not an answer.
   //
-  // Eine neue Zeile hier braucht denselben Nachweis wie damals: WARUM die
-  // Datenbank strenger sein DARF als der Code, und wer die Code-Seite
-  // nachzieht. „Faellt schon nicht auf" ist keine Begruendung — der Grund,
-  // aus dem diese fuenf ueberhaupt entstanden sind, war genau der.
+  // A new row here needs the same proof as back then: WHY the database MAY
+  // be stricter than the code, and who brings the code side into line.
+  // "Nobody will notice" is not a justification — it was exactly the reason
+  // these five came into being in the first place.
 };
 
 export function compareSchema(
@@ -420,12 +421,12 @@ export function compareSchema(
   dbTables: string[],
   dbColumns: DbColumn[],
   dbFlags: DbTableFlags[],
-  // [ARCTOS-FULL-2026-08-31 · OP-155] Pflichtparameter, ohne Vorgabewert.
-  // Ein optionales `dbTriggers = []` hätte für jeden Aufrufer, der ihn
-  // vergisst, „17 Wächter fehlen" gemeldet — laut, aber am falschen Ort. Ein
-  // optionales „dann eben nicht vergleichen" wäre die andere Richtung: still,
-  // und genau der Zustand, den OP-155 beschreibt. Jeder Aufrufer entscheidet
-  // deshalb ausdrücklich.
+  // [ARCTOS-FULL-2026-08-31 · OP-155] Mandatory parameter, no default value.
+  // An optional `dbTriggers = []` would have reported "17 guards missing" for
+  // every caller that forgets it — loud, but in the wrong place. An optional
+  // "then just don't compare" would be the other direction: silent, and
+  // exactly the state OP-155 describes. Every caller therefore decides
+  // explicitly.
   dbTriggers: DbTrigger[],
 ): DriftReport {
   const expected = expectedTables(schemaExports);
@@ -521,9 +522,9 @@ export function compareSchema(
   }
   rlsDrift.sort((a, b) => (a.table < b.table ? -1 : 1));
 
-  // [OP-155] Der ENABLE-Zustand ist Teil der Gesundheit, nicht Beiwerk: ein
-  // zurückgestufter Wächter ist genau der Unterschied zwischen „Guard
-  // vorhanden" und „Guard wirkt", und er ist von aussen nicht sichtbar.
+  // [OP-155] The ENABLE state is part of health, not an extra: a downgraded
+  // guard is exactly the difference between "guard present" and "guard
+  // works", and it is not visible from the outside.
   const triggerDrift = compareTriggers(dbTriggers);
 
   return {
@@ -550,6 +551,17 @@ export const DRIFT_QUERIES = {
     FROM information_schema.tables
     WHERE table_type = 'BASE TABLE'
       AND table_schema = 'public'`,
+  // [OP-464] information_schema lists only tables the current role holds a
+  // privilege on. The web endpoint runs as the app role, which deliberately
+  // has no grant on the Auth.js token tables (deny-all), so they looked
+  // "missing" and the endpoint answered 503 on every call. pg_class sees
+  // them; the route reports such tables separately instead of as missing.
+  hiddenTables: `
+    SELECT c.relname AS table_name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+    WHERE c.relkind IN ('r', 'p')
+      AND NOT has_table_privilege(c.oid, 'SELECT, INSERT, UPDATE, DELETE')`,
   columns: `
     SELECT table_name, column_name, data_type, udt_name, is_nullable
     FROM information_schema.columns
@@ -567,12 +579,12 @@ export const DRIFT_QUERIES = {
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
     WHERE c.relkind = 'r'`,
-  // [ARCTOS-FULL-2026-08-31 · OP-155] `NOT tgisinternal` schliesst die
-  // RI-Constraint-Trigger aus, die PostgreSQL selbst anlegt (auf `document`
-  // allein 36). Sie tragen denselben `tgenabled`-Zustand, gehören aber der
-  // Fremdschlüsselmechanik und nicht dem Audit-Trail — sie hier zu melden
-  // würde den Bericht mit hunderten Zeilen füllen und die 17 Wächter darin
-  // begraben.
+  // [ARCTOS-FULL-2026-08-31 · OP-155] `NOT tgisinternal` excludes the
+  // RI constraint triggers that PostgreSQL creates itself (36 on `document`
+  // alone). They carry the same `tgenabled` state, but belong to the
+  // foreign-key machinery and not to the audit trail — reporting them here
+  // would fill the report with hundreds of rows and bury the 17 guards in
+  // it.
   triggers: `
     SELECT c.relname  AS table_name,
            t.tgname   AS trigger_name,

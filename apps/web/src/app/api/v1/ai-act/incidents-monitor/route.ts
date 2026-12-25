@@ -80,9 +80,9 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
 
     const overdue = checkIncidentOverdue(status);
 
-    // Regulatorischer Framework-Overlay: AI-Act Art. 73 ist die primaere
-    // Quelle. Bei Personaldaten-Impact greift zusaetzlich GDPR Art. 33, DORA
-    // wenn ICT-System.
+    // Regulatory framework overlay: AI Act Art. 73 is the primary
+    // source. With a personal-data impact GDPR Art. 33 also applies, DORA
+    // if it is an ICT system.
     const frameworks = ["EU AI Act Art. 73"];
     if (r.harmType === "privacy" || (r.affectedPersonsCount ?? 0) > 0) {
       frameworks.push("GDPR Art. 33");

@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { layoutText, measureText } from "../../src/draw/text";
 
 /**
- * Das Textlayout ist der Teil des Renderers, der ohne DOM-Messung auskommen
- * muss (jsdom, Worker, SVG-Export). Geprüft wird deshalb die Schätzung selbst.
+ * Text layout is the part of the renderer that has to manage without DOM
+ * measurement (jsdom, worker, SVG export). That is why the estimate itself
+ * is checked.
  */
 
-/** Setzt hart getrennte Zeilen wieder zum ursprünglichen Text zusammen. */
+/** Joins hard-broken lines back together into the original text. */
 function joinBroken(lines: readonly string[]): string {
   return lines
     .map((line, index) =>
@@ -16,8 +17,8 @@ function joinBroken(lines: readonly string[]): string {
     .join("");
 }
 
-describe("Textlayout", () => {
-  it("schätzt Breiten monoton und schriftgrößenproportional", () => {
+describe("text layout", () => {
+  it("estimates widths monotonically and proportionally to the font size", () => {
     expect(measureText("", 12)).toBe(0);
     expect(measureText("iiii", 12)).toBeLessThan(measureText("WWWW", 12));
     expect(measureText("Rechnung", 24)).toBeCloseTo(
@@ -26,7 +27,7 @@ describe("Textlayout", () => {
     );
   });
 
-  it("bricht an Leerzeichen um", () => {
+  it("wraps at spaces", () => {
     const layout = layoutText("Eingehende Rechnung sachlich prüfen", {
       width: 90,
       fontSize: 12,
@@ -37,18 +38,18 @@ describe("Textlayout", () => {
     }
   });
 
-  it("bricht auch Wörter, die allein nicht passen", () => {
+  it("also breaks words that do not fit on their own", () => {
     const layout = layoutText("Lieferantenstammdatenpflegeprozess", {
       width: 60,
       fontSize: 12,
     });
     expect(layout.lines.length).toBeGreaterThan(1);
-    // Der Trennstrich ist Zusatz, kein Zeichenverlust: ohne ihn steht das
-    // ursprüngliche Wort wieder da.
+    // The hyphen is an addition, not a loss of characters: without it the
+    // original word is back.
     expect(joinBroken(layout.lines)).toBe("Lieferantenstammdatenpflegeprozess");
   });
 
-  it("behält vorhandene Zeilenumbrüche", () => {
+  it("keeps existing line breaks", () => {
     const layout = layoutText("Zeile eins\nZeile zwei", {
       width: 200,
       fontSize: 12,
@@ -56,7 +57,7 @@ describe("Textlayout", () => {
     expect(layout.lines).toEqual(["Zeile eins", "Zeile zwei"]);
   });
 
-  it("kürzt mit Auslassungszeichen, wenn die Höhe nicht reicht", () => {
+  it("truncates with an ellipsis when the height is not enough", () => {
     const layout = layoutText(
       "Ein sehr langer Text, der in eine flache Form nicht hineinpasst und deshalb gekürzt werden muss",
       { width: 80, fontSize: 12, maxHeight: 30 },
@@ -65,34 +66,34 @@ describe("Textlayout", () => {
     expect(layout.lines.at(-1)).toMatch(/…$/);
   });
 
-  it("liefert Höhe und Breite passend zu den Zeilen", () => {
+  it("returns height and width matching the lines", () => {
     const layout = layoutText("Kurz", { width: 200, fontSize: 12 });
     expect(layout.lines).toEqual(["Kurz"]);
     expect(layout.height).toBeCloseTo(12 * 1.2, 5);
     expect(layout.width).toBeCloseTo(measureText("Kurz", 12), 5);
   });
 
-  it("Umlaute und Sonderzeichen zählen mit", () => {
+  it("umlauts and special characters count", () => {
     expect(measureText("Prüfung", 12)).toBeGreaterThan(
       measureText("Prfung", 12),
     );
   });
 
   /**
-   * Der Kern der Umbruchregel, gemessen am Fall aus dem Korpus
-   * (`repo-seed-goods-receipt`: Aufgabe „Nach Behandlungsklassen sortieren"
-   * in einer 100 px breiten Form, also 90 px Textbreite).
+   * The core of the wrapping rule, measured on the case from the corpus
+   * (`repo-seed-goods-receipt`: the task `"Nach Behandlungsklassen
+   * sortieren"` in a 100 px wide shape, i.e. 90 px text width).
    *
-   * Geprüft wird gegen `measureText` — die eigene Messfunktion. jsdom hat
-   * keine Textmetrik: `getComputedTextLength` fehlt, `getBBox` liefert
-   * Nullflächen. Eine Prüfung gegen den DOM würde nichts messen, sondern nur
-   * die Nullwerte von jsdom bestätigen.
+   * Checked against `measureText` — our own measuring function. jsdom has no
+   * text metrics: `getComputedTextLength` is missing, `getBBox` returns zero
+   * areas. A check against the DOM would measure nothing, but merely confirm
+   * jsdom's zero values.
    */
-  describe("Wortgrenzen", () => {
+  describe("word boundaries", () => {
     const WIDTH = 90;
     const SIZE = 12;
 
-    it("zerteilt kein Wort, das allein in eine Zeile passt", () => {
+    it("splits no word that fits on a line on its own", () => {
       const words = ["Nach", "Behandlungsklassen", "sortieren"];
       const layout = layoutText(words.join(" "), {
         width: WIDTH,
@@ -104,19 +105,19 @@ describe("Textlayout", () => {
           const fragment = raw.replace(/-$/, "");
           if (fragment === "") continue;
           if (words.includes(fragment)) continue;
-          // Kein vollständiges Wort: das ist nur zulässig, wenn das Wort,
-          // aus dem das Fragment stammt, allein breiter als die Zeile ist.
+          // Not a complete word: that is only permissible if the word the
+          // fragment comes from is on its own wider than the line.
           const source = words.find((word) => word.includes(fragment));
           expect(
             source,
-            `Fragment „${fragment}" gehört zu keinem Wort`,
+            `fragment "${fragment}" belongs to no word`,
           ).toBeDefined();
           expect(measureText(source ?? "", SIZE)).toBeGreaterThan(WIDTH);
         }
       }
     });
 
-    it("hält jede Zeile innerhalb der gemessenen Breite", () => {
+    it("keeps every line within the measured width", () => {
       const texts = [
         "Nach Behandlungsklassen sortieren",
         "Eingehende Rechnung sachlich und rechnerisch prüfen",
@@ -130,13 +131,13 @@ describe("Textlayout", () => {
         for (const line of layout.lines) {
           expect(
             measureText(line, SIZE),
-            `Zeile „${line}" aus „${text}"`,
+            `line "${line}" of "${text}"`,
           ).toBeLessThanOrEqual(WIDTH);
         }
       }
     });
 
-    it("trennt im Wort nur, wenn das Wort breiter als die Zeile ist", () => {
+    it("breaks inside a word only when the word is wider than the line", () => {
       const layout = layoutText("Antrag pruefen und danach entscheiden", {
         width: WIDTH,
         fontSize: SIZE,
@@ -150,7 +151,7 @@ describe("Textlayout", () => {
       );
     });
 
-    it("markiert einen harten Bruch mit einem Trennstrich", () => {
+    it("marks a hard break with a hyphen", () => {
       expect(measureText("Behandlungsklassen", SIZE)).toBeGreaterThan(WIDTH);
       const layout = layoutText("Behandlungsklassen", {
         width: WIDTH,
@@ -162,7 +163,7 @@ describe("Textlayout", () => {
       expect(joinBroken(layout.lines)).toBe("Behandlungsklassen");
     });
 
-    it("bevorzugt vorhandene Trennstellen vor dem harten Bruch", () => {
+    it("prefers existing break points over the hard break", () => {
       const layout = layoutText("Lieferanten-Stammdaten-Pflege", {
         width: WIDTH,
         fontSize: SIZE,
@@ -170,7 +171,7 @@ describe("Textlayout", () => {
       expect(layout.lines).toEqual(["Lieferanten-", "Stammdaten-", "Pflege"]);
     });
 
-    it("trennt camelCase am Wortübergang", () => {
+    it("breaks camelCase at the word transition", () => {
       const layout = layoutText("wareneingangPruefungDurchfuehren", {
         width: WIDTH,
         fontSize: SIZE,

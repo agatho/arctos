@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AI_INCIDENT_STATUSES } from "@grc/shared";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,16 +22,23 @@ import { Switch } from "@/components/ui/switch";
 import { Loader2, ArrowLeft, Save, AlertTriangle, Clock } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
+import {
+  fromDateTimeLocalValue,
+  toDateTimeLocalValue,
+} from "@/lib/datetime-local";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch mit
- * transliterierten Umlauten ("Zurueck", "ueberschritten", "Eindaemmung",
- * "Praeventivmassnahmen", "Behoerde"). Der Katalog schreibt sie richtig.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German with
+ * transliterated umlauts ("Zurueck", "ueberschritten", "Eindaemmung",
+ * "Praeventivmassnahmen", "Behoerde"). The catalogue spells them correctly.
  *
- * `getDeadlineInfo` steht ausserhalb der Komponente und rechnet nur noch;
- * die Beschriftung des Countdowns wird in der Komponente aus dem Katalog
- * geholt, weil eine Hilfsfunktion keinen Hook lesen kann.
+ * `getDeadlineInfo` lives outside the component and now only computes;
+ * the countdown label is fetched from the catalogue in the component,
+ * because a helper function cannot read a hook.
  */
 interface AiIncident {
   id: string;
@@ -69,7 +77,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 const STATUS_COLORS: Record<string, string> = {
   detected: "bg-red-100 text-red-900",
   investigating: "bg-orange-100 text-orange-900",
-  mitigating: "bg-yellow-100 text-yellow-900",
+  mitigated: "bg-yellow-100 text-yellow-900",
   resolved: "bg-green-100 text-green-900",
   closed: "bg-gray-100 text-gray-700",
 };
@@ -92,12 +100,12 @@ function IncidentDetailInner() {
   const t = useTranslations("aiAct");
   const { id } = useParams<{ id: string }>();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`): das Formular wird aus dem
-  // Serverstand gesät, deshalb lebt es in einer eigenen Komponente, die erst
-  // eingehängt wird, wenn die Daten da sind. Eine nicht-ok-Antwort liefert
-  // wie vorher „nicht gefunden".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`): the form is seeded from the server
+  // state, which is why it lives in a component of its own that is only
+  // mounted once the data is there. A non-ok response yields
+  // "not found" as before.
   const { data = null, isPending: loading } = useQuery<AiIncident | null>({
     queryKey: incidentKey(id),
     queryFn: async () => {
@@ -141,14 +149,18 @@ function IncidentForm({ id, initial }: { id: string; initial: AiIncident }) {
       const res = await fetch(`/api/v1/ai-act/incidents/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        // [OP-540] Without the null fields of the stored row, which the
+        // update schema rejects (it accepts an absent field, not null).
+        body: JSON.stringify(
+          withoutEmptyValues(form, { keepEmptyStrings: true }),
+        ),
       });
       if (res.ok) {
         const updated = (await res.json()).data as AiIncident;
         setData(updated);
         setForm(updated);
-        // Den Abfrage-Cache mitziehen, damit ein erneutes Einhängen nicht den
-        // alten Stand als Saat nimmt.
+        // Update the query cache as well, so that a remount does not take the
+        // old state as its seed.
         queryClient.setQueryData(incidentKey(id), updated);
       }
     } finally {
@@ -185,10 +197,10 @@ function IncidentForm({ id, initial }: { id: string; initial: AiIncident }) {
           <Badge variant="outline">{data.incident_code}</Badge>
         )}
         <Badge className={SEVERITY_COLORS[data.severity] ?? ""}>
-          {data.severity}
+          {enumLabel(t, "incidentDetail.severityOption", data.severity)}
         </Badge>
         <Badge className={STATUS_COLORS[data.status] ?? ""}>
-          {data.status}
+          {enumLabel(t, "incidentDetail.statusOption", data.status)}
         </Badge>
         {data.is_serious && (
           <Badge className="bg-red-600 text-white">
@@ -304,21 +316,11 @@ function IncidentForm({ id, initial }: { id: string; initial: AiIncident }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="detected">
-                  {t("incidentDetail.statusOption.detected")}
-                </SelectItem>
-                <SelectItem value="investigating">
-                  {t("incidentDetail.statusOption.investigating")}
-                </SelectItem>
-                <SelectItem value="mitigating">
-                  {t("incidentDetail.statusOption.mitigating")}
-                </SelectItem>
-                <SelectItem value="resolved">
-                  {t("incidentDetail.statusOption.resolved")}
-                </SelectItem>
-                <SelectItem value="closed">
-                  {t("incidentDetail.statusOption.closed")}
-                </SelectItem>
+                {AI_INCIDENT_STATUSES.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {t(`incidentDetail.statusOption.${v}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -346,8 +348,10 @@ function IncidentForm({ id, initial }: { id: string; initial: AiIncident }) {
             <Label>{t("incidentDetail.detectedAt")}</Label>
             <Input
               type="datetime-local"
-              value={form.detected_at ? form.detected_at.slice(0, 16) : ""}
-              onChange={(e) => set("detected_at", e.target.value)}
+              value={toDateTimeLocalValue(form.detected_at)}
+              onChange={(e) =>
+                set("detected_at", fromDateTimeLocalValue(e.target.value))
+              }
             />
           </div>
         </CardContent>
@@ -498,6 +502,7 @@ function IncidentForm({ id, initial }: { id: string; initial: AiIncident }) {
 export default function IncidentDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <IncidentDetailInner />
     </ModuleGate>
   );

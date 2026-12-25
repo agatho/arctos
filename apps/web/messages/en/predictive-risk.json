@@ -1,16 +1,6 @@
 {
   "title": "Predictive Risk Intelligence",
   "description": "ML-based risk predictions, anomaly detection, and early warning system",
-  "models": "Models",
-  "radar": "Risk Radar",
-  "anomalies": "Anomalies",
-  "activeModels": "Active Models",
-  "totalPredictions": "Total Predictions",
-  "earlyWarnings": "Early Warnings",
-  "criticalAnomalies": "Critical Anomalies",
-  "avgAccuracy": "Avg. Accuracy",
-  "topEarlyWarnings": "Top Early Warnings",
-  "topAnomalies": "Top Anomalies",
   "models": {
     "title": "Prediction Models",
     "create": "Create Model",
@@ -19,13 +9,13 @@
     "target": "Target Metric",
     "accuracy": "Accuracy",
     "samples": "Training Samples",
-    "train": "Train"
-  },
-  "anomalies": {
-    "title": "Anomaly Detection",
-    "deviation": "deviation",
-    "investigate": "Investigate",
-    "resolve": "Resolve"
+    "train": "Train",
+    "createTrend": "Create KRI trend model",
+    "trendName": "KRI trend forecast",
+    "predict": "Predict 90 days",
+    "trained": "Trained.",
+    "predicted": "{count} predictions for the next {days} days written.",
+    "failed": "The request failed."
   },
   "radar": {
     "title": "Predictive Risk Radar",
@@ -34,6 +24,23 @@
     "predicted": "Predicted",
     "noData": "No prediction data available. Create and train a model to generate predictions."
   },
+  "anomalies": {
+    "title": "Anomaly Detection",
+    "deviation": "deviation",
+    "investigate": "Investigate",
+    "resolve": "Resolve",
+    "loadFailed": "The anomalies could not be loaded.",
+    "emptyTitle": "No anomalies detected",
+    "emptyDescription": "Anomalies appear here once a trained anomaly detection model finds unusual values in a monitored metric.",
+    "updateFailed": "The status could not be changed."
+  },
+  "activeModels": "Active Models",
+  "totalPredictions": "Total Predictions",
+  "earlyWarnings": "Early Warnings",
+  "criticalAnomalies": "Critical Anomalies",
+  "avgAccuracy": "Avg. Accuracy",
+  "topEarlyWarnings": "Top Early Warnings",
+  "topAnomalies": "Top Anomalies",
   "predictions": {
     "title": "Predictions",
     "horizon": "Horizon",
@@ -48,5 +55,44 @@
     "title": "No Predictive Models Yet",
     "description": "Create and train a prediction model to start generating risk forecasts, anomaly detection, and early warnings.",
     "createModel": "Create First Model"
-  }
+  },
+  "anomalyTypes": {
+    "spike": "Spike",
+    "drop": "Drop",
+    "pattern_break": "Pattern break",
+    "drift": "Drift",
+    "outlier": "Outlier"
+  },
+  "anomalyStatus": {
+    "new": "New",
+    "investigating": "Investigating",
+    "resolved": "Resolved",
+    "false_positive": "False positive"
+  },
+  "modelStatus": {
+    "untrained": "Untrained",
+    "training": "Training",
+    "active": "Active",
+    "degraded": "Degraded",
+    "archived": "Archived"
+  },
+  "modelTypes": {
+    "anomaly_detection": "Anomaly detection",
+    "trend_forecast": "Trend forecast",
+    "correlation": "Correlation",
+    "score_prediction": "Score prediction",
+    "early_warning": "Early warning"
+  },
+  "algorithms": {
+    "linear_trend": "Linear trend",
+    "arima": "ARIMA",
+    "prophet": "Prophet",
+    "isolation_forest": "Isolation forest",
+    "random_forest": "Random forest",
+    "neural_net": "Neural network",
+    "ensemble": "Ensemble"
+  },
+  "loadFailed": "The dashboard could not be loaded.",
+  "noEarlyWarnings": "There are no early warnings.",
+  "noAnomalies": "There are no open anomalies."
 }

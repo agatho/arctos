@@ -66,7 +66,7 @@ test("E2E-101: ISMS setup wizard initializes assessment + SoA", async ({
 
   const assessmentId = setupResult.body.data.id as string;
 
-  // SoA muss initialisiert sein
+  // SoA must be initialised
   const soaInit = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/isms/soa?assessmentId=${id}&limit=5`);
     return { status: r.status, body: await r.json().catch(() => null) };

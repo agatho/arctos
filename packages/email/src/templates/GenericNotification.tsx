@@ -25,7 +25,7 @@ import { resolveBody, type MailBodyKey } from "../messages";
 
 export interface GenericNotificationProps {
   lang: "de" | "en";
-  /** Subject-line stem from the registry, e.g. "Richtlinie überfällig". */
+  /** Subject-line stem from the registry, e.g. "Policy overdue" (in German). */
   headline: string;
   severity: EmailSeverity;
   /** The notification's own title. */
@@ -38,6 +38,11 @@ export interface GenericNotificationProps {
    */
   bodyKey?: MailBodyKey;
   bodyParams?: Record<string, string | number>;
+  /**
+   * [OP-506] The organisation's time zone, in which timestamp params are
+   * shown. Supplied by the dispatcher (`__timeZone` in the row's data).
+   */
+  timeZone?: string;
   /** Optional labelled facts, rendered as a definition card. */
   facts?: Array<{ label: string; value: string }>;
   actionUrl?: string;
@@ -85,17 +90,17 @@ const ACCENT: Record<
 };
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-066] `data` kommt aus `notification.template_data`
- * — einer JSONB-Spalte. Dort steht, was die Cron-Jobs hineingeschrieben haben,
- * und das ist nicht zwingend eine Zeichenkette. `(data.x as string)` war eine
- * Behauptung, keine Prüfung: bei einer Zahl wanderte sie unverändert in die
- * Betreffzeile, bei einem Objekt "[object Object]", und eine Zeichenkette mit
- * CR/LF haette die Betreffzeile verlassen und eigene Kopfzeilen aufgemacht.
- * Der Fund stammt aus dem Test, der zu dieser Datei fehlte.
+ * [ARCTOS-FULL-2026-08-31 · OP-066] `data` comes from
+ * `notification.template_data` — a JSONB column. It holds whatever the cron
+ * jobs wrote into it, and that is not necessarily a string.
+ * `(data.x as string)` was an assertion, not a check: a number went into the
+ * subject line unchanged, an object as "[object Object]", and a string with
+ * CR/LF would have left the subject line and opened header lines of its own.
+ * The finding came from the test that this file was missing.
  */
 function asSubjectText(value: unknown): string {
   if (typeof value !== "string") return "";
-  // Kopfzeilen sind einzeilig. Alles, was umbricht, wird zu einem Leerzeichen.
+  // Header lines are single-line. Everything that breaks becomes a space.
   return value.replace(/[\r\n]+/g, " ").trim();
 }
 
@@ -122,6 +127,7 @@ export const GenericNotification: React.FC<GenericNotificationProps> = ({
   message,
   bodyKey,
   bodyParams,
+  timeZone,
   facts,
   actionUrl,
   recipientName,
@@ -135,7 +141,7 @@ export const GenericNotification: React.FC<GenericNotificationProps> = ({
   // happened to render in. Absent, the component behaves exactly as before —
   // this is the fallback that lets crons migrate one at a time.
   const resolved = bodyKey
-    ? resolveBody(bodyKey, bodyParams ?? {}, lang)
+    ? resolveBody(bodyKey, bodyParams ?? {}, lang, timeZone)
     : null;
   const shownTitle = resolved?.title ?? title;
   const shownMessage = resolved?.message ?? message;

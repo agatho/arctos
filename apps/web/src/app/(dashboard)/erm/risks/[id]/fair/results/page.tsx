@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { Loader2, ArrowLeft, RefreshCcw, BarChart3 } from "lucide-react";
 import {
   BarChart,
@@ -63,15 +64,16 @@ export default function FAIRResultsPage() {
 function FAIRResultsInner() {
   const { formatDateTime, formatNumber, locale } = useDateFormat();
   const t = useTranslations("fair");
+  const label = useEnumLabel();
   const params = useParams();
   const router = useRouter();
   const riskId = params.id as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` und eine leere Liste; ein Netzfehler landet im Fehlerzustand
-  // der Abfrage statt still verschluckt zu werden (Anzeige bleibt gleich).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` and an
+  // empty list, as before; a network error ends up in the query's error
+  // state instead of being silently swallowed (display stays the same).
   const {
     data: bundle,
     isPending: loading,
@@ -165,7 +167,9 @@ function FAIRResultsInner() {
           <p className="text-xs text-muted-foreground">{t("median")} (P50)</p>
         </Card>
         <Card className="p-4 border-l-4 border-l-red-500">
-          <p className="text-sm text-muted-foreground">VaR (95%)</p>
+          <p className="text-sm text-muted-foreground">
+            {t("chartLabels.var95")}
+          </p>
           <p className="text-2xl font-bold text-red-700">
             {formatEUR(locale, aleP95)}
           </p>
@@ -440,7 +444,7 @@ function FAIRResultsInner() {
                               : "secondary"
                         }
                       >
-                        {r.status}
+                        {label("status", r.status)}
                       </Badge>
                     </td>
                   </tr>
@@ -455,10 +459,10 @@ function FAIRResultsInner() {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Steht ausserhalb der Komponente
- * und kann keinen Hook lesen — das Gebietsschema kommt deshalb als Parameter.
- * Vorher: `new Intl.NumberFormat("de-DE", { style: "currency" })`, also
- * deutsche Geldbetraege auf einer englisch gelesenen Seite.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Lives outside the component
+ * and cannot read a hook — so the locale comes in as a parameter.
+ * Before: `new Intl.NumberFormat("de-DE", { style: "currency" })`, i.e.
+ * German currency amounts on a page read in English.
  */
 function formatEUR(locale: string, value: number): string {
   return formatCurrency(locale, value, "EUR", { maximumFractionDigits: 0 });

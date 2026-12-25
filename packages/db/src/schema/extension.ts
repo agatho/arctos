@@ -130,9 +130,14 @@ export const pluginExecutionLog = pgTable(
     orgId: uuid("org_id")
       .notNull()
       .references(() => organization.id),
-    installationId: uuid("installation_id")
-      .notNull()
-      .references(() => pluginInstallation.id),
+    // [OP-522] Nullable, ON DELETE SET NULL (0528): the log outlives an
+    // uninstalled installation and stays attributable through `pluginId`
+    // and `orgId` until the retention cron removes it.
+    installationId: uuid("installation_id").references(
+      () => pluginInstallation.id,
+      { onDelete: "set null" },
+    ),
+    pluginId: uuid("plugin_id").references(() => plugin.id),
     hookKey: varchar("hook_key", { length: 150 }).notNull(),
     status: varchar("status", { length: 20 }).notNull(),
     durationMs: integer("duration_ms"),
@@ -150,6 +155,8 @@ export const pluginExecutionLog = pgTable(
     index("plugin_exec_install_idx").on(table.installationId),
     index("plugin_exec_created_idx").on(table.createdAt),
     index("plugin_exec_hook_idx").on(table.hookKey),
+    index("plugin_exec_plugin_idx").on(table.pluginId),
+    index("plugin_exec_org_created_idx").on(table.orgId, table.createdAt),
   ],
 );
 

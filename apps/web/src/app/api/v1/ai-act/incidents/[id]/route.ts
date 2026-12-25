@@ -56,6 +56,7 @@ export const PUT = withErrorHandler(async function PUT(
     severity,
     is_serious,
     status,
+    detected_at,
     affected_persons_count,
     root_cause,
     root_cause_category,
@@ -70,16 +71,24 @@ export const PUT = withErrorHandler(async function PUT(
 
   // If being resolved, set resolved_at
   //
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-077] Dieser Ausdruck wurde
-  // gebaut und dann NIE in das UPDATE eingesetzt — `resolved_at` blieb
-  // beim Abschluss eines KI-Vorfalls leer. Sichtbar wurde das erst, als
-  // `no-unused-vars` in diesem Verzeichnis eingeschaltet wurde: die tote
-  // Bindung war der einzige Hinweis. Fuer Art. 73 KI-VO ist der Zeitpunkt
-  // des Abschlusses ein berichtspflichtiges Datum, nicht Kosmetik.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-077] This expression was
+  // built and then NEVER inserted into the UPDATE — `resolved_at` stayed
+  // empty when an AI incident was closed. This only became visible when
+  // `no-unused-vars` was switched on in this directory: the dead binding
+  // was the only hint. For Art. 73 of the AI Act the time of closure is a
+  // reportable date, not cosmetics.
   const resolvedClause =
     status === "resolved"
       ? sql`, resolved_at = COALESCE(resolved_at, now())`
       : sql``;
+
+  // [OP-540] The detection time is editable now. The reporting deadline is
+  // derived from it as on creation (POST: detection + 2 days for a serious
+  // incident, 15 days otherwise), so it is recomputed when the detection time
+  // or the seriousness changes; an unchanged resend keeps the stored
+  // deadline. On the right-hand side of SET the columns hold the old values.
+  const detectedAt = detected_at ?? null;
+  const seriousFlag = is_serious ?? null;
 
   const result = await withAuditContext(ctx, async (tx) => {
     const res = await tx.execute(sql`
@@ -88,6 +97,16 @@ export const PUT = withErrorHandler(async function PUT(
         description = COALESCE(${description ?? null}, description),
         severity = COALESCE(${severity ?? null}, severity),
         is_serious = COALESCE(${is_serious ?? null}, is_serious),
+        detected_at = COALESCE(${detectedAt}::timestamptz, detected_at),
+        authority_deadline = CASE
+          WHEN (${detectedAt}::timestamptz IS NOT NULL
+                AND ${detectedAt}::timestamptz IS DISTINCT FROM detected_at)
+            OR (${seriousFlag}::boolean IS NOT NULL
+                AND ${seriousFlag}::boolean IS DISTINCT FROM is_serious)
+          THEN COALESCE(${detectedAt}::timestamptz, detected_at)
+               + make_interval(days => CASE WHEN COALESCE(${seriousFlag}::boolean, is_serious) THEN 2 ELSE 15 END)
+          ELSE authority_deadline
+        END,
         status = COALESCE(${status ?? null}, status),
         affected_persons_count = COALESCE(${affected_persons_count ?? null}, affected_persons_count),
         root_cause = COALESCE(${root_cause ?? null}, root_cause),

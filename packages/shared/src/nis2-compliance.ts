@@ -21,9 +21,7 @@ export interface NIS2RequirementResult {
   id: string;
   article: string;
   chapter: string;
-  nameDE: string;
   nameEN: string;
-  descriptionDE: string;
   descriptionEN: string;
   status: NIS2RequirementStatus;
   avgCES: number;
@@ -45,11 +43,13 @@ export interface NIS2OverallScore {
 
 export interface CertReadinessCheckResult {
   id: string;
-  labelDE: string;
   labelEN: string;
   category: string;
   passed: boolean;
   details?: string;
+  /** [OP-456] Catalogue key and values of `details`, for translation. */
+  detailKey?: string;
+  detailParams?: Record<string, string | number>;
 }
 
 export interface CertReadinessResult {
@@ -105,9 +105,7 @@ export function computeSingleRequirement(
     id: req.id,
     article: req.article,
     chapter: req.chapter,
-    nameDE: req.nameDE,
     nameEN: req.nameEN,
-    descriptionDE: req.descriptionDE,
     descriptionEN: req.descriptionEN,
     status,
     avgCES,

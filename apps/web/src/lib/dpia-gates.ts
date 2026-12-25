@@ -67,7 +67,9 @@ export async function evaluateDpiaGates({
            d.consultation_result, d.residual_risk_sign_off_id,
            (SELECT COUNT(*) FROM dpia_risk WHERE dpia_id = d.id)::int AS risk_count,
            (SELECT COUNT(*) FROM dpia_measure WHERE dpia_id = d.id)::int AS measure_count,
-           (SELECT COUNT(*) FROM dpia_risk WHERE dpia_id = d.id AND residual_risk_score >= 15)::int AS high_residual_count
+           -- [OP-465] dpia_risk has no residual score (measures are not scored
+           -- against risks), so the warning uses the risk score itself.
+           (SELECT COUNT(*) FROM dpia_risk WHERE dpia_id = d.id AND risk_score >= 15)::int AS high_residual_count
     FROM dpia d
     WHERE d.id = ${dpiaId} AND d.org_id = ${orgId} AND d.deleted_at IS NULL
   `)) as SqlRow[];

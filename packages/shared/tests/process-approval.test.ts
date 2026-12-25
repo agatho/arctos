@@ -12,14 +12,15 @@ import {
   evaluateApprovalDecision,
   type ApprovalStepLike,
 } from "../src/process-approval";
+import { createApprovalStepsSchema } from "../src/schemas/process";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] `arr[i]` is `T | undefined` under `noUncheckedIndexedAccess`.
+// In a test a missing element is not an edge case to be pushed away with `!`,
+// but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -93,10 +94,20 @@ describe("canDecideApprovalStep", () => {
   it("holder of assigned role may decide", () => {
     expect(
       canDecideApprovalStep(
+        { assigneeUserId: null, assigneeRole: "risk_manager" },
+        { userId: "u2", roles: ["risk_manager"] },
+      ),
+    ).toBe(true);
+  });
+
+  // [OP-523] The third line does not approve processes.
+  it("the auditor role does not decide a gate assigned to it", () => {
+    expect(
+      canDecideApprovalStep(
         { assigneeUserId: null, assigneeRole: "auditor" },
         { userId: "u2", roles: ["auditor"] },
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("admin may always decide", () => {
@@ -215,5 +226,24 @@ describe("evaluateApprovalDecision", () => {
     const chain = mkChain().reverse();
     const outcome = evaluateApprovalDecision(chain, "s1", "approve");
     expect(outcome.nextStepId).toBe("s2");
+  });
+});
+
+// [OP-523] A review or approval gate is never assigned to the auditor role.
+describe("createApprovalStepsSchema and the auditor", () => {
+  it("refuses a review or approval gate assigned to the auditor role", () => {
+    for (const stepType of ["review", "approval"] as const) {
+      const parsed = createApprovalStepsSchema.safeParse({
+        steps: [{ stepType, assigneeRole: "auditor" }],
+      });
+      expect(parsed.success).toBe(false);
+    }
+  });
+
+  it("accepts a gate assigned to a second-line role", () => {
+    const parsed = createApprovalStepsSchema.safeParse({
+      steps: [{ stepType: "review", assigneeRole: "risk_manager" }],
+    });
+    expect(parsed.success).toBe(true);
   });
 });

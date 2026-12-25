@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus } from "lucide-react";
@@ -12,6 +13,12 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { DataBreach } from "@grc/shared";
+import { useEnumLabel, enumLabel } from "@/lib/enum-label";
+import { BreachCreateDialog } from "@/components/dpms/breach-create-dialog";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+
+/** Roles of `POST /api/v1/dpms/breaches`. */
+const BREACH_CREATE_ROLES = ["admin", "dpo"] as const;
 
 const STATUS_COLORS: Record<string, string> = {
   detected: "bg-red-100 text-red-900",
@@ -40,15 +47,19 @@ export default function BreachListPage() {
 
 function BreachListInner() {
   const t = useTranslations("dpms");
+  const { formatDate } = useDateFormat();
+  const label = useEnumLabel();
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const canCreate = useHasOrgRole(BREACH_CREATE_ROLES);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Filter stehen im Schlüssel;
-  // eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filters are part of the key; a non-ok
+  // response yields an empty list, as before.
   const { data: items = [], isPending: loading } = useQuery<DataBreach[]>({
     queryKey: ["dpms", "breaches", statusFilter, severityFilter, search],
     queryFn: async () => {
@@ -73,11 +84,19 @@ function BreachListInner() {
           </h1>
           <p className="text-sm text-gray-500 mt-1">{t("breaches.subtitle")}</p>
         </div>
-        <Button size="sm" onClick={() => router.push("/dpms/breaches/new")}>
-          <Plus size={14} className="mr-1" />
-          {t("breaches.create")}
-        </Button>
+        {canCreate && (
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus size={14} className="mr-1" />
+            {t("breaches.create")}
+          </Button>
+        )}
       </div>
+
+      <BreachCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={(id) => router.push(`/dpms/breaches/${id}`)}
+      />
 
       <div className="flex flex-wrap gap-3">
         <input
@@ -184,7 +203,7 @@ function BreachListInner() {
                         variant="outline"
                         className={`text-xs ${SEVERITY_COLORS[item.severity] ?? ""}`}
                       >
-                        {item.severity}
+                        {label("severity", item.severity)}
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
@@ -192,7 +211,7 @@ function BreachListInner() {
                         variant="outline"
                         className={`text-xs ${STATUS_COLORS[item.status] ?? ""}`}
                       >
-                        {item.status.replace(/_/g, " ")}
+                        {enumLabel(t, "breaches.status", item.status)}
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
@@ -218,7 +237,7 @@ function BreachListInner() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">
-                      {detectedAt.toLocaleDateString()}
+                      {formatDate(detectedAt)}
                     </td>
                   </tr>
                 );

@@ -1,19 +1,19 @@
-// [N-2 · Welle 6a] `noUnusedLocals` steht jetzt an.
+// [N-2 · Wave 6a] `noUnusedLocals` is now on.
 //
-// Diese Datei erbt NICHT von `tsconfig.base.json` (anders als die elf
-// Pakete unter `packages/`), der Schalter musste deshalb hier gesetzt
-// werden. Gemessen am 2026-09-07 vor dem Anschalten: 138 eigene
-// Fundstellen unter `src/`, alle abgetragen — keine per `!`, keine per
-// `as`, keine per `// @ts-expect-error`.
+// This file does NOT inherit from `tsconfig.base.json` (unlike the eleven
+// packages under `packages/`), so the switch had to be set here.
+// Measured on 2026-09-07 before switching it on: 138 own
+// findings under `src/`, all cleared — none via `!`, none via
+// `as`, none via `// @ts-expect-error`.
 //
-// Was dabei ans Licht kam, steht in `docs/UMSETZUNG-WELLE-6A.md` §5. Der
-// haerteste Fall: `crons/risk-prediction-weekly.ts` importierte seine
-// gesamte Vorhersagemaschinerie und benutzte nichts davon — der Job lief
-// jede Woche und quittierte Erfolg, ohne etwas zu tun.
+// What came to light along the way is in `docs/UMSETZUNG-WELLE-6A.md` §5. The
+// hardest case: `crons/risk-prediction-weekly.ts` imported its
+// entire prediction machinery and used none of it — the job ran
+// every week and acknowledged success without doing anything.
 //
-// `include` deckt `src/**/*.ts` ab; `tests/**` ist ueber `exclude`
-// (`**/*.test.ts`) und den fehlenden Pfad nicht Teil dieses Programms.
-// Der Testbaum wird von vitest uebersetzt, nicht von diesem Projekt.
+// `include` covers `src/**/*.ts`; `tests/**` is not part of this program,
+// via `exclude` (`**/*.test.ts`) and the missing path.
+// The test tree is compiled by vitest, not by this project.
 {
   "compilerOptions": {
     "target": "ES2022",

@@ -4,7 +4,7 @@
 // the matching ISO 27001 journey:
 //
 //   - applicable / partially_applicable + (planned | not_implemented)
-//       → ensure a subtask exists at step Y1-M5-01 ("Maßnahmen Welle 1")
+//       → ensure a subtask exists at step Y1-M5-01 ("Measures wave 1")
 //       → status: pending
 //
 //   - applicable + partially_implemented
@@ -17,7 +17,7 @@
 //       → if subtask exists, mark it skipped with applicabilityJustification
 //
 // Plus: for every applicable entry, ensure a programme_step_link of type
-// "deliverable" exists at step Y1-M3-05 ("SoA-Entwurf") — gives auditors a
+// "deliverable" exists at step Y1-M3-05 ("Draft Statement of Applicability") — gives auditors a
 // direct trace from the SoA-step to the actual control list.
 //
 // Reverse-sync: when a subtask carrying metadata.soaEntryId is set to
@@ -39,10 +39,12 @@ import {
   programmeJourneyEvent,
 } from "./schema/programme";
 import { soaEntry } from "./schema/isms";
+import { organization } from "./schema/platform";
 import { controlCatalogEntry } from "./schema/catalog";
 import type { db as Db } from "./index";
 import { and, eq, isNull, inArray, sql } from "drizzle-orm";
 import { requireRow } from "./sql-result";
+import SOA_SYNC_LABELS from "./soa-sync-labels.json";
 
 type DbClient = typeof Db;
 
@@ -168,7 +170,9 @@ export async function syncSoaEntryToProgramme(
       catalogTitleDe: controlCatalogEntry.titleDe,
       catalogTitleEn: controlCatalogEntry.titleEn,
       catalogDescriptionDe: controlCatalogEntry.descriptionDe,
+      catalogDescriptionEn: controlCatalogEntry.descriptionEn,
       catalogImplementationDe: controlCatalogEntry.implementationDe,
+      catalogImplementationEn: controlCatalogEntry.implementationEn,
     })
     .from(soaEntry)
     .leftJoin(
@@ -200,6 +204,43 @@ export async function syncSoaEntryToProgramme(
     linkAction: "noop",
   };
 
+  // [OP-533] The subtask carries both languages like every programme
+  // text: English in title/description, German in title_de /
+  // description_de. Labels come from soa-sync-labels.json.
+  const texts = (lang: "en" | "de") => {
+    const l = SOA_SYNC_LABELS[lang];
+    const catalogTitle =
+      lang === "de"
+        ? entry.catalogTitleDe
+        : entry.catalogTitleEn || entry.catalogTitleDe;
+    const baseTitle =
+      entry.catalogCode && catalogTitle
+        ? `${entry.catalogCode} ${catalogTitle}`
+        : (entry.catalogCode ?? l.fallbackControl);
+    const catalogDescription =
+      lang === "de"
+        ? entry.catalogDescriptionDe
+        : entry.catalogDescriptionEn || entry.catalogDescriptionDe;
+    const catalogImplementation =
+      lang === "de"
+        ? entry.catalogImplementationDe
+        : entry.catalogImplementationEn || entry.catalogImplementationDe;
+    return {
+      baseTitle,
+      title: `${l.titlePrefix}: ${baseTitle}`,
+      description: [
+        catalogDescription,
+        catalogImplementation
+          ? `\n\n${l.implementation}: ${catalogImplementation}`
+          : null,
+        entry.implementationNotes
+          ? `\n\n${l.notes}: ${entry.implementationNotes}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(""),
+    };
+  };
   // ── Subtask side ─────────────────────────────────────────────────
   if (ctx.implementationStepId) {
     const [existingSub] = await db
@@ -215,22 +256,8 @@ export async function syncSoaEntryToProgramme(
       .limit(1);
 
     const cat = annexCategory(entry.catalogCode);
-    const baseTitle =
-      entry.catalogCode && entry.catalogTitleDe
-        ? `${entry.catalogCode} ${entry.catalogTitleDe}`
-        : (entry.catalogCode ?? "Annex-A-Kontrolle");
-    const title = `Implementierung: ${baseTitle}`;
-    const description = [
-      entry.catalogDescriptionDe,
-      entry.catalogImplementationDe
-        ? `\n\nUmsetzung: ${entry.catalogImplementationDe}`
-        : null,
-      entry.implementationNotes
-        ? `\n\nNotizen: ${entry.implementationNotes}`
-        : null,
-    ]
-      .filter(Boolean)
-      .join("");
+    const { title, description } = texts("en");
+    const { title: titleDe, description: descriptionDe } = texts("de");
 
     if (entry.applicability === "not_applicable") {
       // Mark existing subtask skipped (or noop if never created).
@@ -241,7 +268,7 @@ export async function syncSoaEntryToProgramme(
             status: "skipped",
             completionNotes:
               entry.applicabilityJustification ??
-              "SoA: nicht anwendbar (keine Begründung erfasst)",
+              SOA_SYNC_LABELS.en.notApplicable,
             updatedAt: new Date(),
             updatedBy: actorId,
           })
@@ -275,7 +302,9 @@ export async function syncSoaEntryToProgramme(
           .update(programmeJourneySubtask)
           .set({
             title,
+            titleDe,
             description,
+            descriptionDe,
             status: targetStatus,
             ownerId: ownerId ?? existingSub.ownerId,
             metadata: { ...(existingSub.metadata ?? {}), ...dueMetadata },
@@ -290,10 +319,10 @@ export async function syncSoaEntryToProgramme(
         result.subtaskAction = "updated";
         result.subtaskId = existingSub.id;
       } else {
-        // [OP-065] `const [{ maxSeq }] = …` zerlegte eine Zeile, die der
-        // Compiler als `| undefined` kennt. Eine Aggregatabfrage liefert immer
-        // genau eine Zeile — `?? 0` schreibt das auf und ist zugleich derselbe
-        // Ausgangswert, den das `coalesce(…, 0)` in der Abfrage vorgibt.
+        // [OP-065] `const [{ maxSeq }] = …` destructured a row the compiler
+        // knows as `| undefined`. An aggregate query always returns exactly
+        // one row — `?? 0` writes that down and is at the same time the same
+        // starting value the `coalesce(…, 0)` in the query prescribes.
         const [seqRow] = await db
           .select({
             maxSeq: sql<number>`coalesce(max(${programmeJourneySubtask.sequence}), 0)::int`,
@@ -310,7 +339,9 @@ export async function syncSoaEntryToProgramme(
             journeyStepId: ctx.implementationStepId,
             sequence: maxSeq + 1,
             title,
+            titleDe,
             description,
+            descriptionDe,
             status: targetStatus,
             ownerId,
             isMandatory: true,
@@ -320,16 +351,15 @@ export async function syncSoaEntryToProgramme(
             completedAt: targetStatus === "completed" ? new Date() : null,
           })
           .returning();
-        // [OP-065] `created.id` war ein ungeprüfter Zugriff auf `rows[0]`.
-        // `.returning()` auf einem schlichten INSERT (ohne
-        // `onConflictDoNothing`) liefert genau eine Zeile — bleibt sie aus,
-        // ist der Datensatz NICHT angelegt worden, und ein Ergebnisbericht,
-        // der „created" meldet, wäre schlimmer als ein Fehlschlag.
-        // `requireRow` (sql-result.ts) trifft diese Entscheidung an einer
-        // Stelle für das ganze Paket.
+        // [OP-065] `created.id` was an unchecked access to `rows[0]`.
+        // `.returning()` on a plain INSERT (without `onConflictDoNothing`)
+        // returns exactly one row — if it is missing, the record was NOT
+        // created, and a result report claiming "created" would be worse
+        // than a failure. `requireRow` (sql-result.ts) makes this decision in
+        // one place for the whole package.
         const createdSubtask = requireRow(
           createdRows,
-          "Journey-Subtask anlegen",
+          "create journey subtask",
         );
         result.subtaskAction = "created";
         result.subtaskId = createdSubtask.id;
@@ -356,10 +386,16 @@ export async function syncSoaEntryToProgramme(
       )
       .limit(1);
     if (!existingLink) {
-      const label =
-        entry.catalogCode && entry.catalogTitleDe
-          ? `${entry.catalogCode} ${entry.catalogTitleDe}`
-          : (entry.catalogCode ?? "Annex-A-Kontrolle");
+      // [OP-533] A link label is a single text that every member reads:
+      // the organisation's language, German unless it says English.
+      const [org] = await db
+        .select({ language: organization.defaultLanguage })
+        .from(organization)
+        .where(eq(organization.id, orgId))
+        .limit(1);
+      const label = texts(
+        org?.language?.toLowerCase().startsWith("en") ? "en" : "de",
+      ).baseTitle;
       const linkRows = await db
         .insert(programmeStepLink)
         .values({
@@ -373,7 +409,7 @@ export async function syncSoaEntryToProgramme(
           createdBy: actorId,
         })
         .returning();
-      const createdLink = requireRow(linkRows, "Programme-Step-Link anlegen");
+      const createdLink = requireRow(linkRows, "create programme step link");
       result.linkAction = "created";
       result.linkId = createdLink.id;
     }

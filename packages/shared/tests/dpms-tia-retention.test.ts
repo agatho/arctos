@@ -155,7 +155,7 @@ describe("validateConsentType", () => {
       canBeWithdrawnEasily: true,
     });
     expect(r.valid).toBe(false);
-    expect(r.issues.some((i) => i.includes("Koppelungsverbot"))).toBe(true);
+    expect(r.issues.some((i) => i.includes("prohibition of tying"))).toBe(true);
   });
 
   it("flags easy-withdraw false", () => {
@@ -215,28 +215,27 @@ describe("isConsentStillValid", () => {
   });
 });
 
-// ── [N-2 · Welle 6a] `ADEQUACY_COUNTRIES` stand in der Importliste dieser
-// Suite und wurde von keiner Zusicherung angefasst. Beim Nachziehen der
-// fehlenden Pruefung kam der Befund heraus, der in
-// `src/types/eam-advanced.ts` dokumentiert ist: es gab eine zweite,
-// verdeckte Liste mit dem Nicht-ISO-Code "UK".
-describe("ADEQUACY_COUNTRIES — ISO 3166-1 alpha-2, und nur einmal", () => {
-  it("fuehrt das Vereinigte Koenigreich als GB, nicht als UK", () => {
+// ── [N-2 · Wave 6a] `ADEQUACY_COUNTRIES` was in the import list of this
+// suite and was touched by no assertion. Adding the missing check brought out
+// the finding documented in `src/types/eam-advanced.ts`: there was a second,
+// shadowed list with the non-ISO code "UK".
+describe("ADEQUACY_COUNTRIES — ISO 3166-1 alpha-2, and only once", () => {
+  it("lists the United Kingdom as GB, not as UK", () => {
     expect(ADEQUACY_COUNTRIES.has("GB")).toBe(true);
-    // "UK" ist kein ISO-3166-1-alpha-2-Code. Stuende er hier, traefe ihn
-    // kein Laendercode aus der Datenbank.
+    // "UK" is not an ISO 3166-1 alpha-2 code. If it were here, no country
+    // code from the database would match it.
     expect(ADEQUACY_COUNTRIES.has("UK")).toBe(false);
   });
 
-  it("besteht ausschliesslich aus zweistelligen Grossbuchstaben-Codes", () => {
+  it("consists exclusively of two-letter upper-case codes", () => {
     for (const code of ADEQUACY_COUNTRIES) {
       expect(code).toMatch(/^[A-Z]{2}$/);
     }
   });
 
-  it("stimmt mit der Entscheidung von assessTransferRisk ueberein", () => {
-    // Die Liste und die Funktion duerfen nicht auseinanderlaufen — genau
-    // das war der Befund an der zweiten Kopie.
+  it("agrees with the decision of assessTransferRisk", () => {
+    // The list and the function must not drift apart — that was exactly the
+    // finding on the second copy.
     for (const code of ADEQUACY_COUNTRIES) {
       expect(assessTransferRisk(code).hasAdequacy).toBe(true);
     }
@@ -244,69 +243,68 @@ describe("ADEQUACY_COUNTRIES — ISO 3166-1 alpha-2, und nur einmal", () => {
   });
 });
 
-describe("Laenderlisten — genau eine Deklaration je Name im Paket", () => {
-  // Der eigentliche Befund war nicht der Inhalt, sondern die ZAHL: derselbe
-  // Name wurde zweimal exportiert, der Stern-Export aus `types.ts` vom
-  // namentlichen Export in `index.ts` verdeckt, und die verdeckte Kopie war
-  // die falsche. Eine Zusicherung auf den Inhalt haette das nie gesehen —
-  // sie las ja die richtige Liste. Diese hier zaehlt.
+describe("country lists — exactly one declaration per name in the package", () => {
+  // The actual finding was not the content but the COUNT: the same name was
+  // exported twice, the star export from `types.ts` was shadowed by the
+  // named export in `index.ts`, and the shadowed copy was the wrong one. An
+  // assertion on the content would never have seen that — it was reading the
+  // right list, after all. This one counts.
   //
-  // [Welle 8c] Die Zusicherung zaehlte bis hierher nur `ADEQUACY_COUNTRIES`.
-  // `EU_EEA_COUNTRIES` lag im selben Zustand (Array in `types/eam-advanced.ts`,
-  // ohne Verwender) und blieb dabei unsichtbar — bis in dieser Welle beim
-  // Beheben von OP-201 eine zweite Deklaration entstand und die Verdeckung
-  // wiederherstellte. Der Fehler war also nicht, dass niemand hinsah, sondern
-  // dass die Zusicherung EINEN Namen fest verdrahtet hatte. Sie zaehlt jetzt
-  // beide, und neue Listen werden hier eingetragen, nicht neu geschrieben.
-  const LISTEN: Array<[name: string, heimat: string]> = [
+  // [Wave 8c] Until now the assertion only counted `ADEQUACY_COUNTRIES`.
+  // `EU_EEA_COUNTRIES` was in the same state (an array in
+  // `types/eam-advanced.ts`, without users) and stayed invisible — until in
+  // this wave, while fixing OP-201, a second declaration came into being and
+  // restored the shadowing. So the defect was not that nobody looked, but
+  // that the assertion had hard-wired ONE name. It now counts both, and new
+  // lists are entered here, not written anew.
+  const COUNTRY_LISTS: Array<[name: string, home: string]> = [
     ["ADEQUACY_COUNTRIES", "src/state-machines/dpms-tia.ts"],
     ["EU_EEA_COUNTRIES", "src/state-machines/dpms-tia.ts"],
   ];
 
-  function alleQuelldateien(dir: string, acc: string[] = []): string[] {
-    for (const eintrag of readdirSync(dir)) {
-      const p = join(dir, eintrag);
-      if (statSync(p).isDirectory()) alleQuelldateien(p, acc);
+  function allSourceFiles(dir: string, acc: string[] = []): string[] {
+    for (const entry of readdirSync(dir)) {
+      const p = join(dir, entry);
+      if (statSync(p).isDirectory()) allSourceFiles(p, acc);
       else if (p.endsWith(".ts") || p.endsWith(".tsx")) acc.push(p);
     }
     return acc;
   }
 
-  const quellen = alleQuelldateien(join(__dirname, "../src")).map((f) => ({
-    pfad: f.replace(/.*\/src\//, "src/"),
-    inhalt: readFileSync(f, "utf8"),
+  const sources = allSourceFiles(join(__dirname, "../src")).map((f) => ({
+    path: f.replace(/.*\/src\//, "src/"),
+    content: readFileSync(f, "utf8"),
   }));
 
-  it.each(LISTEN)(
-    "%s wird in packages/shared/src genau einmal deklariert",
-    (name, heimat) => {
-      const treffer = quellen
+  it.each(COUNTRY_LISTS)(
+    "%s is declared exactly once in packages/shared/src",
+    (name, home) => {
+      const hits = sources
         .filter((q) =>
-          new RegExp(`^\\s*export const ${name}\\b`, "m").test(q.inhalt),
+          new RegExp(`^\\s*export const ${name}\\b`, "m").test(q.content),
         )
-        .map((q) => q.pfad);
-      expect(treffer).toEqual([heimat]);
+        .map((q) => q.path);
+      expect(hits).toEqual([home]);
     },
   );
 
-  it.each(LISTEN)(
-    "%s wird aus dem Barrel namentlich gereicht, nicht nur per Stern-Export",
-    (name, heimat) => {
-      // Die Verdeckung entsteht genau dort, wo BEIDES gilt: ein namentlicher
-      // Export in `index.ts` und ein Stern-Export derselben Datei. Solange es
-      // nur eine Deklaration gibt, ist der namentliche Export der eindeutige
-      // Weg — und diese Zusicherung haelt fest, dass er auf die Heimatdatei
-      // zeigt.
+  it.each(COUNTRY_LISTS)(
+    "%s is re-exported from the barrel by name, not only via a star export",
+    (name, home) => {
+      // The shadowing arises exactly where BOTH hold: a named export in
+      // `index.ts` and a star export of the same file. As long as there is
+      // only one declaration, the named export is the unambiguous path — and
+      // this assertion pins down that it points at the home file.
       const barrel = readFileSync(join(__dirname, "../src/index.ts"), "utf8");
-      const bloecke = [
+      const blocks = [
         ...barrel.matchAll(/export \{([\s\S]*?)\} from "([^"]+)";/g),
       ];
-      const treffer = bloecke
-        .filter(([, namen]) =>
-          new RegExp(`(^|[\\s,])${name}\\s*,`, "m").test(namen ?? ""),
+      const hits = blocks
+        .filter(([, names]) =>
+          new RegExp(`(^|[\\s,])${name}\\s*,`, "m").test(names ?? ""),
         )
-        .map(([, , quelle]) => `src/${(quelle ?? "").replace(/^\.\//, "")}.ts`);
-      expect(treffer).toEqual([heimat]);
+        .map(([, , source]) => `src/${(source ?? "").replace(/^\.\//, "")}.ts`);
+      expect(hits).toEqual([home]);
     },
   );
 });

@@ -39,10 +39,10 @@ export const createSimulationScenarioSchema = z.object({
   name: z.string().min(1).max(500),
   description: z.string().max(10000).optional(),
   tag: z.enum(simulationScenarioTagValues).default("as_is"),
-  inputParametersJson: z.record(z.unknown()).default({}),
+  inputParametersJson: z.record(z.string(), z.unknown()).default({}),
   assumptionsJson: z.array(z.string().max(2000)).max(50).default([]),
   sourceEntityType: z.string().max(100).optional(),
-  sourceEntityId: z.string().uuid().optional(),
+  sourceEntityId: z.string().guid().optional(),
 });
 
 export const updateSimulationScenarioSchema =
@@ -61,7 +61,7 @@ export const listSimulationScenariosQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const startSimulationRunSchema = z.object({
-  scenarioId: z.string().uuid(),
+  scenarioId: z.string().guid(),
   iterations: z.number().int().min(100).max(1000000).default(10000),
   confidenceLevel: z.number().min(50).max(99.99).default(95),
 });
@@ -71,7 +71,7 @@ export const startSimulationRunSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createSimulationParameterSchema = z.object({
-  scenarioId: z.string().uuid(),
+  scenarioId: z.string().guid(),
   parameterKey: z.string().min(1).max(200),
   displayName: z.string().min(1).max(300),
   parameterType: z
@@ -87,7 +87,7 @@ export const createSimulationParameterSchema = z.object({
 });
 
 export const bulkCreateParametersSchema = z.object({
-  scenarioId: z.string().uuid(),
+  scenarioId: z.string().guid(),
   parameters: z
     .array(createSimulationParameterSchema.omit({ scenarioId: true }))
     .max(100),
@@ -100,7 +100,7 @@ export const bulkCreateParametersSchema = z.object({
 export const createSimulationComparisonSchema = z.object({
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
-  scenarioIds: z.array(z.string().uuid()).min(2).max(10),
+  scenarioIds: z.array(z.string().guid()).min(2).max(10),
   comparisonMetrics: z.array(z.string().max(200)).max(20).default([]),
 });
 

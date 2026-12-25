@@ -84,10 +84,10 @@ export const eamBpmnElementPlacement = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // STUFE2-E (0454): F12 (zweite Zeichenebene) — nicht gebaut, die Spalten
-    // stehen, damit der Arbeitsstrang Modellierung sie nicht selbst erfindet.
-    // `bpmnNodeId` bleibt die Anzeigezuordnung; `processStepId` ueberlebt
-    // einen Re-Export.
+    // STUFE2-E (0454): F12 (second drawing layer) — not built; the columns
+    // exist so that the modelling work stream does not invent them itself.
+    // `bpmnNodeId` remains the display mapping; `processStepId` survives
+    // a re-export.
     processStepId: uuid("process_step_id"),
     labelVisible: boolean("label_visible").notNull().default(true),
     relationType: varchar("relation_type", { length: 20 }),

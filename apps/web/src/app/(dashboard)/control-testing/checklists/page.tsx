@@ -2,13 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ListChecks, Plus, Sparkles } from "lucide-react";
+import { useEnumLabel } from "@/lib/enum-label";
+import { ListChecks, Sparkles } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { ChecklistActions } from "@/components/control/test-checklist-actions";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ControlTestChecklist } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -17,16 +19,19 @@ const STATUS_COLORS: Record<string, string> = {
   archived: "bg-gray-100 text-gray-500",
 };
 
-export default function ControlTestChecklistsPage() {
+function ControlTestChecklistsPageContent() {
   const t = useTranslations("controlTesting");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
-  const { data: checklists = [], isPending: loading } = useQuery<
-    ControlTestChecklist[]
-  >({
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
+  const {
+    data: checklists = [],
+    isPending: loading,
+    refetch,
+  } = useQuery<ControlTestChecklist[]>({
     queryKey: ["control-testing", "checklists"],
     queryFn: async () => {
       const res = await fetch("/api/v1/control-testing/checklists?limit=50");
@@ -47,16 +52,9 @@ export default function ControlTestChecklistsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("checklists.title")}</h1>
-        <div className="flex gap-2">
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            {t("checklists.create")}
-          </Button>
-          <Button variant="outline">
-            <Sparkles className="h-4 w-4 mr-2" />
-            {t("checklists.aiGenerate")}
-          </Button>
-        </div>
+        {/* [OP-517] Create and generate dialogs; hidden from roles the
+            routes refuse. */}
+        <ChecklistActions onCreated={() => void refetch()} />
       </div>
       <div className="space-y-3">
         {checklists.map((cl) => (
@@ -87,7 +85,7 @@ export default function ControlTestChecklistsPage() {
                   </div>
                 </div>
                 <Badge className={STATUS_COLORS[cl.status] ?? ""}>
-                  {cl.status}
+                  {label("status", cl.status)}
                 </Badge>
               </div>
             </CardContent>
@@ -95,5 +93,14 @@ export default function ControlTestChecklistsPage() {
         ))}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function ControlTestChecklistsPage() {
+  return (
+    <ModuleGate moduleKey="ics">
+      <ControlTestChecklistsPageContent />
+    </ModuleGate>
   );
 }

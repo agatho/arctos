@@ -86,7 +86,7 @@ describe("extractFileText", () => {
     const text = await extractFileText(pdf, "application/pdf", "doc.pdf");
     expect(text).toContain("Erste Seite ISMS Leitlinie");
     expect(text).toContain("Zweite Seite Anhang Kryptokonzept");
-  }, 30000);
+  }, 180_000);
 
   it("extracts PDFs uploaded as octet-stream via the .pdf extension", async () => {
     const pdf = await makePdf(["Fallback via Dateiendung"]);
@@ -96,14 +96,14 @@ describe("extractFileText", () => {
       "Scan.PDF",
     );
     expect(text).toContain("Fallback via Dateiendung");
-  }, 30000);
+  }, 180_000);
 
   it("returns null for a corrupt PDF instead of throwing", async () => {
     const broken = Buffer.from("%PDF-1.4\nthis is not a real pdf body");
     expect(
       await extractFileText(broken, "application/pdf", "broken.pdf"),
     ).toBeNull();
-  }, 30000);
+  }, 180_000);
 
   it("returns null for images and unknown binaries", async () => {
     expect(

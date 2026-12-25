@@ -16,17 +16,17 @@ import { boOf } from "../../src/modeling/util";
 import type { BpmnShape } from "../../src/modeling/types";
 
 /**
- * Für **jede** Operation aus Punkt 2 des Auftrags mindestens ein Test, der die
- * Invarianten nach der Operation **und nach Undo** prüft.
+ * For **every** operation from item 2 of the assignment at least one test that
+ * checks the invariants after the operation **and after undo**.
  *
- * Das erledigt `operate()` aus dem Prüfstand: es führt aus, prüft, macht
- * rückgängig, prüft, wiederholt, prüft. Die einzelnen `expect` darunter prüfen
- * die *Absicht* der Operation — die Konsistenz der drei Bäume ist bereits
- * zugesichert, wenn `operate` zurückkommt.
+ * That is done by `operate()` from the test bench: it executes, checks, undoes,
+ * checks, redoes, checks. The individual `expect` calls below check the
+ * *intent* of the operation — the consistency of the three trees is already
+ * assured by the time `operate` returns.
  */
 
 describe("shape.create", () => {
-  it("legt Knoten, DI und flowElements-Zugehörigkeit gemeinsam an", async () => {
+  it("creates node, DI and flowElements membership together", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const process = boOf(session.root());
 
@@ -50,7 +50,7 @@ describe("shape.create", () => {
     session.destroy();
   });
 
-  it("vergibt IDs, die im gesamten Dokument frei sind", async () => {
+  it("assigns IDs that are free across the whole document", async () => {
     const session = await openSession(COLLABORATION);
     const created = operate(session, "shape.create (id)", () =>
       session.modeling.createShape(
@@ -67,7 +67,7 @@ describe("shape.create", () => {
     session.destroy();
   });
 
-  it("legt einen Knoten im Subprozess in dessen flowElements ab", async () => {
+  it("puts a node in a sub-process into its flowElements", async () => {
     const session = await openSession(COLLABORATION);
     const sub = boOf(session.shape("Sub_A"));
 
@@ -85,7 +85,7 @@ describe("shape.create", () => {
 });
 
 describe("shape.move", () => {
-  it("führt die DI-Bounds nach", async () => {
+  it("updates the DI bounds", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const task = session.shape("Task_1");
 
@@ -106,7 +106,7 @@ describe("shape.move", () => {
     session.destroy();
   });
 
-  it("hängt beim Wechsel der Lane nur flowNodeRef um, nicht flowElements", async () => {
+  it("only moves flowNodeRef on a lane change, not flowElements", async () => {
     const session = await openSession(COLLABORATION);
     const task = session.shape("Task_A1");
     const process = boOf(session.shape("Pool_A"))!["processRef"] as Record<
@@ -118,9 +118,9 @@ describe("shape.move", () => {
 
     operate(
       session,
-      "shape.move (Lane-Wechsel)",
+      "shape.move (lane change)",
       () => {
-        // 150 px nach unten: aus Lane_A1 (y 60–210) in Lane_A2 (y 210–360)
+        // 150 px downwards: from Lane_A1 (y 60–210) into Lane_A2 (y 210–360)
         session.modeling.moveShape(
           task as never,
           { x: 0, y: 160 },
@@ -131,7 +131,7 @@ describe("shape.move", () => {
         after: () => {
           expect(laneRefs(session, "Lane_A2")).toContain("Task_A1");
           expect(laneRefs(session, "Lane_A1")).not.toContain("Task_A1");
-          // flowElements bleibt unverändert am Prozess — der Kernpunkt.
+          // flowElements stays unchanged on the process — the key point.
           expect(flowElementIds(process)).toContain("Task_A1");
         },
         afterUndo: () => {
@@ -143,7 +143,7 @@ describe("shape.move", () => {
     session.destroy();
   });
 
-  it("wechselt beim Zug in einen Subprozess den flowElements-Container", async () => {
+  it("changes the flowElements container on a move into a sub-process", async () => {
     const session = await openSession(COLLABORATION);
     const start = session.shape("Start_A");
     const processA = boOf(session.shape("Pool_A"))!["processRef"] as Record<
@@ -157,7 +157,7 @@ describe("shape.move", () => {
 
     operate(
       session,
-      "shape.move (SubProcess-Wechsel)",
+      "shape.move (sub-process change)",
       () => {
         session.modeling.moveShape(
           start as never,
@@ -181,7 +181,7 @@ describe("shape.move", () => {
 });
 
 describe("shape.delete", () => {
-  it("nimmt Knoten, DI, Kanten und Lane-Verweise gemeinsam mit", async () => {
+  it("removes node, DI, edges and lane references together", async () => {
     const session = await openSession(COLLABORATION);
     const process = boOf(session.shape("Pool_A"))!["processRef"] as Record<
       string,
@@ -197,11 +197,11 @@ describe("shape.delete", () => {
       {
         after: () => {
           expect(session.has("Task_A1")).toBe(false);
-          // Die anhängenden Kanten sind mitgegangen …
+          // The attached edges went with it …
           expect(session.has("Flow_A1")).toBe(false);
           expect(session.has("Flow_A2")).toBe(false);
           expect(session.has("Message_1")).toBe(false);
-          // … und der Lane-Verweis auch.
+          // … and so did the lane reference.
           expect(laneRefs(session, "Lane_A1")).not.toContain("Task_A1");
           expect(flowElementIds(process)).not.toContain("Task_A1");
         },
@@ -215,12 +215,12 @@ describe("shape.delete", () => {
     session.destroy();
   });
 
-  it("löscht mit dem Wirt auch sein Boundary Event und dessen Fluss", async () => {
+  it("deletes the host's boundary event and its flow along with the host", async () => {
     const session = await openSession(BOUNDARY_PROCESS);
 
     operate(
       session,
-      "shape.delete (Wirt mit Boundary)",
+      "shape.delete (host with boundary)",
       () => {
         session.modeling.removeShape(session.shape("Task_A") as never);
       },
@@ -240,7 +240,7 @@ describe("shape.delete", () => {
     session.destroy();
   });
 
-  it("räumt den default-Fluss mit, wenn er gelöscht wird", async () => {
+  it("clears the default flow when it is deleted", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const gateway = boOf(session.shape("Gateway_1"));
     expect(gateway?.["default"]).toBe(boOf(session.connection("Flow_3")));
@@ -267,7 +267,7 @@ describe("shape.delete", () => {
 });
 
 describe("shape.resize", () => {
-  it("führt die DI-Bounds nach", async () => {
+  it("updates the DI bounds", async () => {
     const session = await openSession(COLLABORATION);
     const sub = session.shape("Sub_A");
 
@@ -289,14 +289,14 @@ describe("shape.resize", () => {
     session.destroy();
   });
 
-  it("hält ein Boundary Event beim Verkleinern auf dem Rand des Wirts", async () => {
+  it("keeps a boundary event on the host's border when shrinking", async () => {
     const session = await openSession(BOUNDARY_PROCESS);
     const host = session.shape("Task_A");
     const boundary = session.shape("Boundary_1");
 
     operate(
       session,
-      "shape.resize (Boundary auf dem Rand)",
+      "shape.resize (boundary on the border)",
       () => {
         session.modeling.resizeShape(host as never, {
           x: 200,
@@ -318,7 +318,7 @@ describe("shape.resize", () => {
 });
 
 describe("shape.toggleCollapse", () => {
-  it("führt isExpanded in der DI nach", async () => {
+  it("updates isExpanded in the DI", async () => {
     const session = await openSession(COLLABORATION);
     const sub = session.shape("Sub_A");
     expect(sub.di?.["isExpanded"]).toBe(true);
@@ -344,15 +344,15 @@ describe("shape.toggleCollapse", () => {
 });
 
 describe("connection.create", () => {
-  it("verdrahtet sourceRef/targetRef, beide Listen, flowElements und DI", async () => {
+  it("wires sourceRef/targetRef, both lists, flowElements and DI", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const start = session.shape("StartEvent_1");
     const gateway = session.shape("Gateway_1");
     const process = boOf(session.root()) as unknown as Record<string, unknown>;
 
-    // Erst den bestehenden Weg auftrennen, damit eine neue Kante Sinn ergibt.
+    // First cut the existing path so that a new edge makes sense.
     session.modeling.removeConnection(session.connection("Flow_1") as never);
-    session.assertInvariants("Vorbereitung");
+    session.assertInvariants("preparation");
 
     const connection = operate(session, "connection.create", () =>
       session.modeling.connect(start, gateway),
@@ -367,17 +367,17 @@ describe("connection.create", () => {
     session.destroy();
   });
 
-  it("erzeugt zwischen Pools einen Nachrichtenfluss statt eines Sequenzflusses", async () => {
+  it("creates a message flow instead of a sequence flow between pools", async () => {
     const session = await openSession(COLLABORATION);
     const collaboration = boOf(session.root()) as unknown as Record<
       string,
       unknown
     >;
 
-    // Quelle ist eine **Aktivität**, nicht mehr `Start_A`: seit der
-    // Richtungsprüfung (STUFE2-D) darf ein Start-Ereignis keine Nachricht
-    // senden — es fängt eine. Der Fall, den dieser Test meint, ist der
-    // gewöhnliche Nachrichtenfluss zwischen zwei Pools.
+    // The source is an **activity**, no longer `Start_A`: since the direction
+    // check (STUFE2-D) a start event may not send a message — it catches one.
+    // The case this test means is the ordinary message flow between two
+    // pools.
     const connection = operate(session, "connection.create (MessageFlow)", () =>
       session.modeling.connect(
         session.shape("Task_A1"),
@@ -391,7 +391,7 @@ describe("connection.create", () => {
     session.destroy();
   });
 
-  it("erzeugt zwischen Aktivität und Datenobjekt eine Datenassoziation", async () => {
+  it("creates a data association between activity and data object", async () => {
     const session = await openSession(DATA_PROCESS);
 
     const connection = operate(
@@ -416,7 +416,7 @@ describe("connection.create", () => {
 });
 
 describe("connection.delete", () => {
-  it("löst beide Listen und die DI", async () => {
+  it("detaches both lists and the DI", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const start = boOf(session.shape("StartEvent_1"))!;
     const task = boOf(session.shape("Task_1"))!;
@@ -445,16 +445,16 @@ describe("connection.delete", () => {
 });
 
 describe("connection.reconnect", () => {
-  it("hängt sourceRef und beide Listen um", async () => {
+  it("moves sourceRef and both lists", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const flow = session.connection("Flow_3");
     const gateway = boOf(session.shape("Gateway_1"))!;
     const task = boOf(session.shape("Task_1"))!;
 
-    // Vorbedingung schaffen: Task_1 darf noch einen Ausgang bekommen.
+    // Establish the precondition: Task_1 may still receive an outgoing flow.
     operate(
       session,
-      "connection.reconnect (Quelle)",
+      "connection.reconnect (source)",
       () => {
         session.modeling.reconnectStart(
           flow as never,
@@ -469,8 +469,8 @@ describe("connection.reconnect", () => {
             boOf(flow),
           );
           expect(task["outgoing"] as unknown[]).toContain(boOf(flow));
-          // Der default-Verweis des Gateways geht mit — sonst zeigt er auf
-          // einen Fluss, der das Gateway nicht mehr verlässt.
+          // The gateway's default reference goes with it — otherwise it points
+          // to a flow that no longer leaves the gateway.
           expect(gateway["default"]).toBeUndefined();
         },
         afterUndo: () => {
@@ -482,11 +482,11 @@ describe("connection.reconnect", () => {
     session.destroy();
   });
 
-  it("hängt targetRef um", async () => {
+  it("moves targetRef", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const flow = session.connection("Flow_1");
 
-    operate(session, "connection.reconnect (Ziel)", () => {
+    operate(session, "connection.reconnect (target)", () => {
       session.modeling.reconnectEnd(
         flow as never,
         session.shape("Gateway_1") as never,
@@ -500,7 +500,7 @@ describe("connection.reconnect", () => {
 });
 
 describe("connection.layout / updateWaypoints", () => {
-  it("schreibt neue Wegpunkte in die DI", async () => {
+  it("writes new waypoints into the DI", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const flow = session.connection("Flow_1");
 
@@ -520,7 +520,7 @@ describe("connection.layout / updateWaypoints", () => {
     session.destroy();
   });
 
-  it("führt die DI auch beim Neurouten nach", async () => {
+  it("updates the DI on rerouting too", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const flow = session.connection("Flow_1");
 
@@ -528,9 +528,9 @@ describe("connection.layout / updateWaypoints", () => {
       session.modeling.layoutConnection(flow as never);
     });
 
-    // `waypointsOf` liefert reine Punkte; die Grafik trägt an Andockpunkten
-    // zusätzlich `original` (das Docking von `diagram-js`). Verglichen werden
-    // die Koordinaten.
+    // `waypointsOf` returns plain points; at docking points the graphic also
+    // carries `original` (the docking of `diagram-js`). The coordinates are
+    // what is compared.
     expect(waypointsOf(flow.di!)).toEqual(
       flow.waypoints.map((p) => ({ x: p.x, y: p.y })),
     );
@@ -539,7 +539,7 @@ describe("connection.layout / updateWaypoints", () => {
 });
 
 describe("element.updateProperties", () => {
-  it("schreibt semantische Eigenschaften und macht sie exakt rückgängig", async () => {
+  it("writes semantic properties and undoes them exactly", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const task = session.shape("Task_1");
     const bo = boOf(task)!;
@@ -549,20 +549,20 @@ describe("element.updateProperties", () => {
       "element.updateProperties",
       () => {
         session.modeling.updateProperties(task, {
-          name: "Antrag gründlich prüfen",
+          name: "Review application thoroughly",
           isForCompensation: true,
         });
       },
       {
         after: () => {
-          expect(bo["name"]).toBe("Antrag gründlich prüfen");
+          expect(bo["name"]).toBe("Review application thoroughly");
           expect(bo["isForCompensation"]).toBe(true);
         },
         afterUndo: () => {
           expect(bo["name"]).toBe("Antrag pruefen");
-          // Nie gesetzte Eigenschaften dürfen nach dem Undo nicht als
-          // `undefined` zurückbleiben — sonst entsteht beim Schreiben ein
-          // leeres Attribut.
+          // Properties that were never set must not remain behind as
+          // `undefined` after the undo — otherwise writing produces an empty
+          // attribute.
           expect(Object.hasOwn(bo, "isForCompensation")).toBe(false);
         },
       },
@@ -570,7 +570,7 @@ describe("element.updateProperties", () => {
     session.destroy();
   });
 
-  it("ändert die id in allen drei Bäumen", async () => {
+  it("changes the id in all three trees", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const task = session.shape("Task_1");
 
@@ -596,14 +596,14 @@ describe("element.updateProperties", () => {
 });
 
 describe("element.updateLabel", () => {
-  it("legt bei einem benannten Ereignis ein externes Label an und entfernt es wieder", async () => {
+  it("creates an external label for a named event and removes it again", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const gateway = session.shape("Gateway_1");
     expect(gateway.labels).toHaveLength(1);
 
     operate(
       session,
-      "element.updateLabel (leeren)",
+      "element.updateLabel (clear)",
       () => {
         session.modeling.updateLabel(gateway, "");
       },
@@ -620,7 +620,7 @@ describe("element.updateLabel", () => {
     session.destroy();
   });
 
-  it("beschriftet eine Textannotation über `text`, nicht über `name`", async () => {
+  it("labels a text annotation via `text`, not via `name`", async () => {
     const session = await openSession(DATA_PROCESS);
     const note = session.shape("Note_1");
 
@@ -633,7 +633,7 @@ describe("element.updateLabel", () => {
     session.destroy();
   });
 
-  it("schreibt die Beschriftungsbox in die DI, wenn das Label bewegt wird", async () => {
+  it("writes the label box into the DI when the label is moved", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const label = session.shape("StartEvent_1").labels[0]!;
 
@@ -653,17 +653,17 @@ describe("element.updateLabel", () => {
 });
 
 describe("element.updateAttachment", () => {
-  it("führt attachedToRef beim Umhängen nach", async () => {
+  it("updates attachedToRef on reattaching", async () => {
     const session = await openSession(BOUNDARY_PROCESS);
     const boundary = session.shape("Boundary_1");
 
-    // Zweite Aktivität als neuer Wirt.
+    // Second activity as the new host.
     const host2 = session.modeling.createShape(
       { type: "bpmn:Task", id: "Task_B" },
       { x: 600, y: 160 },
       session.root() as never,
     ) as unknown as BpmnShape;
-    session.assertInvariants("Vorbereitung");
+    session.assertInvariants("preparation");
 
     operate(
       session,

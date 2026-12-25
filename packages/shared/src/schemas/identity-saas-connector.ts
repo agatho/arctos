@@ -54,7 +54,7 @@ export const syncIntervalValues = ["hourly", "daily", "weekly"] as const;
 // ─── Identity Connector Config CRUD ────────────────────────
 
 export const createIdentityConnectorConfigSchema = z.object({
-  connectorId: z.string().uuid(),
+  connectorId: z.string().guid(),
   identityProvider: z.enum(identityProviderValues),
   tenantId: z.string().max(255).optional(),
   domain: z.string().max(255).optional(),
@@ -71,7 +71,7 @@ export const createIdentityConnectorConfigSchema = z.object({
   retentionPolicyCheck: z.boolean().default(false),
   onboardingCheck: z.boolean().default(false),
   offboardingCheck: z.boolean().default(false),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateIdentityConnectorConfigSchema = z.object({
@@ -88,13 +88,13 @@ export const updateIdentityConnectorConfigSchema = z.object({
   retentionPolicyCheck: z.boolean().optional(),
   onboardingCheck: z.boolean().optional(),
   offboardingCheck: z.boolean().optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ─── Query Schemas ─────────────────────────────────────────
 
 export const identityTestResultQuerySchema = z.object({
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   testCategory: z.enum(identityTestCategoryValues).optional(),
   status: z.enum(["pass", "fail", "warning", "error", "skipped"]).optional(),
   from: z.string().datetime().optional(),
@@ -104,7 +104,7 @@ export const identityTestResultQuerySchema = z.object({
 });
 
 export const saasComplianceQuerySchema = z.object({
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   platform: z.enum(saasPlatformValues).optional(),
   checkType: z.enum(saasCheckTypeValues).optional(),
   status: z.enum(saasComplianceStatusValues).optional(),
@@ -115,7 +115,7 @@ export const saasComplianceQuerySchema = z.object({
 // ─── Trigger Sync ──────────────────────────────────────────
 
 export const triggerIdentitySyncSchema = z.object({
-  configId: z.string().uuid(),
+  configId: z.string().guid(),
   categories: z
     .array(z.enum(identityTestCategoryValues))
     .min(1)

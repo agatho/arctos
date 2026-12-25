@@ -1,7 +1,7 @@
 // TPRM Overhaul: vendor sign-off with hash chain.
 
 import { db, vendor, vendorSignOff } from "@grc/db";
-import { requireModule } from "@grc/auth";
+import { getRolesInOrg, requireModule } from "@grc/auth";
 import { eq, and, isNull, desc } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import {
@@ -15,6 +15,17 @@ import { z } from "zod";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { pgErrorOf } from "@/lib/pg-error";
+
+const SIGNER_ROLES = [
+  "admin",
+  "vendor_manager",
+  "contract_manager",
+  "compliance_officer",
+  "dpo",
+  "ciso",
+  "risk_manager",
+] as const;
 
 const schema = z.object({
   signoffType: z.enum([
@@ -24,15 +35,7 @@ const schema = z.object({
     "exit",
     "dd_complete",
   ]),
-  signerRole: z.enum([
-    "admin",
-    "vendor_manager",
-    "contract_manager",
-    "compliance_officer",
-    "dpo",
-    "ciso",
-    "risk_manager",
-  ]),
+  signerRole: z.enum(SIGNER_ROLES),
   comments: z.string().max(2000).optional().nullable(),
 });
 
@@ -40,7 +43,9 @@ export const POST = withErrorHandler(async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const ctx = await withAuth();
+  // [OP-513] Only the roles a sign-off can be given in; the bare withAuth()
+  // let every role except viewer in.
+  const ctx = await withAuth(...SIGNER_ROLES);
   if (ctx instanceof Response) return ctx;
   const m = await requireModule("tprm", ctx.orgId, req.method);
   if (m) return m;
@@ -63,6 +68,20 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       { error: "Validation failed", details: parsed.error.flatten() },
       { status: 422 },
+    );
+  }
+
+  // [OP-513] The role the sign-off is recorded under must be one the signer
+  // holds in this organisation. It came from the request body unchecked, so
+  // any user could put "admin" into the hash-chained record.
+  if (!getRolesInOrg(ctx.session, ctx.orgId).includes(parsed.data.signerRole)) {
+    return Response.json(
+      {
+        error: "You do not hold the role this sign-off is given in",
+        code: "signer_role_not_held",
+        detailCode: "signer_role_not_held",
+      },
+      { status: 403 },
     );
   }
 
@@ -126,7 +145,7 @@ export const POST = withErrorHandler(async function POST(
     // (vendor_id, previous_chain_hash) NULLS NOT DISTINCT so concurrent
     // POSTs to the same chain head are rejected here instead of silently
     // branching the chain. Client should re-GET the latest sign-off and retry.
-    if ((err as { code?: string }).code === "23505") {
+    if (pgErrorOf(err).code === "23505") {
       return Response.json(
         {
           error: "Concurrent sign-off detected — chain head moved",

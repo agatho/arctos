@@ -37,32 +37,32 @@ const BASELINE = path.join(__dirname, "route-rls-context-baseline.txt");
 
 const RE_AUTH = /\bwithAuth\b/;
 const RE_WEH = /\bwithErrorHandler\b/;
-// [ARCTOS-FULL-2026-08-31 · OP-084] `runWithRequestContext` fehlte in dieser
-// Liste. Es ist der EXPLIZITE Rahmen aus packages/db/src/request-context.ts:
-// es reserviert eine eigene Verbindung, setzt die GUCs darauf und gibt sie
-// danach zurueck — genau das, was die drei Read-Helfer auch tun, nur ohne
-// deren Lesefilter. Eine Route, die ihn benutzt (der iCal-Feed tut es), war
-// damit als Befund gemeldet, obwohl sie den staerkeren der beiden Wege geht.
+// [ARCTOS-FULL-2026-08-31 · OP-084] `runWithRequestContext` was missing from
+// this list. It is the EXPLICIT frame from packages/db/src/request-context.ts:
+// it reserves a connection of its own, sets the GUCs on it and returns it
+// afterwards — exactly what the three read helpers do too, only without
+// their read filter. A route using it (the iCal feed does) was therefore
+// reported as a finding, although it takes the stronger of the two paths.
 const RE_RC =
   /\b(with(Read|Audit|OrgRead|UserRead)Context|runWithRequestContext)\b/;
 const RE_DBREAD = /\bdb\.(select|query|insert|update|delete|execute)\b/;
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-084] Kommentare und Zeichenketten entfernen,
- * BEVOR gemustert wird.
+ * [ARCTOS-FULL-2026-08-31 · OP-084] Strip comments and strings BEFORE
+ * matching.
  *
- * Der Waechter las die Datei roh. Das ist bei diesem Regelwerk fatal, weil die
- * Begruendungen in diesem Repository die verbotene Form ZITIEREN: der iCal-Feed
- * erklaert in seinem Kopfkommentar, dass er „uses no `withAuth`" und wie das
- * frühere `db.execute(...)` aussah — beide Muster trafen, keines davon ist
- * Code. Ein Waechter, der Kommentare mitliest, bestraft die Dokumentation
- * eines behobenen Defekts wie den Defekt selbst; ein Autor lernt daraus, den
- * Grund nicht aufzuschreiben. Genau die Klasse Fehlanreiz, die dieser Audit
- * an mehreren Toren gefunden hat.
+ * The guard read the file raw. With this rule set that is fatal, because the
+ * justifications in this repository QUOTE the forbidden form: the iCal feed
+ * explains in its header comment that it "uses no `withAuth`" and what the
+ * former `db.execute(...)` looked like — both patterns matched, neither of
+ * them is code. A guard that reads comments too punishes the documentation of
+ * a fixed defect like the defect itself; an author learns from it not to
+ * write the reason down. Exactly the class of perverse incentive this audit
+ * found at several gates.
  *
- * Bewusst ein Zeichenscanner und kein Parser: er muss nur wissen, wo Code
- * aufhoert, nicht was der Code bedeutet. Template-Literale bleiben stehen —
- * `db.execute(sql`…`)` steht IM Code und soll treffen.
+ * Deliberately a character scanner and not a parser: it only needs to know
+ * where code ends, not what the code means. Template literals stay —
+ * `db.execute(sql`…`)` is IN the code and is meant to match.
  */
 function stripCommentsAndStrings(src) {
   let out = "";
@@ -149,9 +149,9 @@ const baseline = fs.existsSync(BASELINE)
       .readFileSync(BASELINE, "utf8")
       .split("\n")
       .map((l) => l.trim())
-      // [ARCTOS-FULL-2026-08-31 · OP-084] Kommentarzeilen zulassen. Die Liste
-      // steht seit dieser Welle auf 0 Eintraegen; ohne Kopftext waere die Datei
-      // leer und niemand wuesste, dass die 0 eine Messung ist und kein Verlust.
+      // [ARCTOS-FULL-2026-08-31 · OP-084] Allow comment lines. Since this wave
+      // the list has 0 entries; without header text the file would be empty
+      // and nobody would know that the 0 is a measurement and not a loss.
       .filter((l) => l && !l.startsWith("#"))
   : [];
 const baseSet = new Set(baseline);

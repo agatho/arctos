@@ -53,7 +53,7 @@ export const updateAssessmentSchema = z.object({
 });
 
 export const bulkAssessmentSchema = z.object({
-  applicationIds: z.array(z.string().uuid()).min(1).max(100),
+  applicationIds: z.array(z.string().guid()).min(1).max(100),
   assessment: updateAssessmentSchema,
 });
 

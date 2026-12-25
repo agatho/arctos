@@ -14,22 +14,26 @@ import MoveCanvasModule from "diagram-js/lib/navigation/movecanvas/index.js";
 import ZoomScrollModule from "diagram-js/lib/navigation/zoomscroll/index.js";
 
 import DrawModule from "../draw/index";
+import { bpmnTextModule } from "../i18n/text";
 
 /**
- * Modus statt zweiter Implementierung (Plan §2.4).
+ * A mode instead of a second implementation (plan §2.4).
  *
- * `read` ist nicht „ein anderer Viewer", sondern dieselbe Komponente ohne die
- * Bearbeitungsmodule. Renderer, Schriftmetrik, Marker, Tastaturbelegung und
- * Textalternative sind in allen Modi dasselbe Modul mit derselben Konfiguration
- * — genau der Punkt, an dem der Ist-Zustand (Modeler vs. NavigatedViewer)
- * auseinanderläuft.
+ * `read` is not "a different viewer" but the same component without the
+ * editing modules. Renderer, font metrics, markers, key bindings and text
+ * alternative are the same module with the same configuration in all modes
+ * — exactly the point at which the current state (Modeler vs.
+ * NavigatedViewer) diverges.
  */
 export type BpmnCanvasMode = "read" | "review" | "edit";
 
 export type DiagramModule = Record<string, unknown>;
 
-/** In allen Modi aktiv. */
+/** Active in all modes. */
 const BASE_MODULES: DiagramModule[] = [
+  // [OP-546] English by default; BpmnCanvas registers the host translation
+  // after this list, and a later registration of a name wins.
+  bpmnTextModule as unknown as DiagramModule,
   DrawModule as unknown as DiagramModule,
   ChangeSupportModule as DiagramModule,
   InteractionEventsModule as DiagramModule,
@@ -42,23 +46,23 @@ const BASE_MODULES: DiagramModule[] = [
 ];
 
 /**
- * Generische Bearbeitungsmodule aus `diagram-js`.
+ * Generic editing modules from `diagram-js`.
  *
- * Das **BPMN-spezifische** Gegenstück — `bpmnRules`, `bpmnFactory`,
- * `bpmnUpdater`, `bpmnLayouter`, Palette, Kontextmenü, Direktbeschriftung —
- * steht in `src/modeling` und `src/editor` und kommt über
- * `editorModulesFor({ mode: "edit" })` hinzu. Diese Liste hier bleibt bewusst
- * frei davon: sonst wüssten zwei Dateien über den Modus Bescheid.
+ * The **BPMN-specific** counterpart — `bpmnRules`, `bpmnFactory`,
+ * `bpmnUpdater`, `bpmnLayouter`, palette, context menu, direct editing — lives
+ * in `src/modeling` and `src/editor` and is added via
+ * `editorModulesFor({ mode: "edit" })`. This list here deliberately stays
+ * free of it: otherwise two files would know about the mode.
  *
- * **Nicht enthalten: `diagram-js/features/modeling`.** Es registriert
- * `modeling` und `layouter`, und beide liefert `src/modeling` in einer
- * BPMN-fähigen Fassung. Zwei Anbieter desselben Dienstnamens wären eine
- * Reihenfolgenfrage statt einer Entscheidung; die Modellierungsschicht bringt
- * das generische Modul über ihre eigenen `__depends__` mit, wo es hingehört.
+ * **Not included: `diagram-js/features/modeling`.** It registers `modeling`
+ * and `layouter`, and `src/modeling` provides both in a BPMN-capable version.
+ * Two providers of the same service name would be a question of ordering
+ * instead of a decision; the modelling layer brings the generic module along
+ * via its own `__depends__`, where it belongs.
  */
 const EDITING_MODULES: DiagramModule[] = [
   RulesModule as DiagramModule,
-  // `label-support` hängt an `modeling` und gehört deshalb in diese Gruppe.
+  // `label-support` depends on `modeling` and therefore belongs in this group.
   LabelSupportModule as DiagramModule,
   MoveModule as DiagramModule,
   ResizeModule as DiagramModule,
@@ -73,7 +77,7 @@ export function modulesFor(mode: BpmnCanvasMode): DiagramModule[] {
   return [...BASE_MODULES];
 }
 
-/** Sind in diesem Modus Modelländerungen vorgesehen? */
+/** Are model changes intended in this mode? */
 export function isEditable(mode: BpmnCanvasMode): boolean {
   return mode === "edit";
 }

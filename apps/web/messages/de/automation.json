@@ -6,7 +6,6 @@
   "executions": "Ausführungen",
   "errors": "Fehler",
   "viewExecutionLog": "Ausführungsprotokoll anzeigen",
-
   "dashboard": {
     "activeRules": "Aktive Regeln",
     "total": "gesamt",
@@ -16,19 +15,16 @@
     "errorRate": "Fehlerrate",
     "topRules": "Top-Regeln nach Ausführungen"
   },
-
   "ruleList": {
     "title": "Alle Regeln",
     "empty": "Noch keine Automatisierungsregeln erstellt. Beginnen Sie mit einer Vorlage oder erstellen Sie eine neue Regel."
   },
-
   "triggerTypes": {
     "entity_change": "Entitätsänderung",
     "deadline_expired": "Frist abgelaufen",
     "score_threshold": "Score-Schwellenwert",
     "periodic": "Periodisch"
   },
-
   "actionTypes": {
     "create_task": "Aufgabe erstellen",
     "send_notification": "Benachrichtigung",
@@ -37,7 +33,6 @@
     "escalate": "Eskalation",
     "trigger_webhook": "Webhook auslösen"
   },
-
   "categories": {
     "risk_management": "Risikomanagement",
     "control_testing": "Control-Testing",
@@ -48,7 +43,6 @@
     "isms": "ISMS",
     "esg": "ESG"
   },
-
   "triggerConfig": {
     "title": "Trigger-Konfiguration",
     "entityType": "Entitätstyp",
@@ -60,18 +54,27 @@
     "selectSchedule": "Zeitplan wählen...",
     "daily": "Täglich",
     "weekly": "Wöchentlich",
-    "monthly": "Monatlich"
+    "monthly": "Monatlich",
+    "eventTypes": {
+      "created": "Erstellt",
+      "updated": "Aktualisiert",
+      "deleted": "Gelöscht",
+      "statusChanged": "Status geändert"
+    }
   },
-
   "conditionBuilder": {
     "title": "Bedingungen (WENN)",
     "selectField": "Feld wählen...",
     "value": "Wert",
     "addCondition": "Bedingung",
     "addGroup": "Gruppe (UND/ODER)",
-    "clickToToggle": "Klicken zum Umschalten"
+    "clickToToggle": "Klicken zum Umschalten",
+    "operators": {
+      "contains": "enthält",
+      "notContains": "enthält nicht",
+      "daysSince": "Tage seit >"
+    }
   },
-
   "actionConfig": {
     "title": "Aktionen (DANN)",
     "addAction": "Aktion hinzufügen:",
@@ -85,7 +88,6 @@
     "webhookId": "Webhook-ID",
     "variableHint": "Variablen: {entity.title}, {entity.score}, {entity.status}"
   },
-
   "designer": {
     "createTitle": "Neue Automatisierungsregel",
     "editTitle": "Regel bearbeiten",
@@ -108,7 +110,6 @@
     "conditionsNotMatched": "Bedingungen nicht erfüllt - keine Aktionen.",
     "wouldExecute": "Folgende Aktionen würden ausgeführt"
   },
-
   "executionLog": {
     "title": "Ausführungsprotokoll",
     "totalExecutions": "Ausführungen gesamt",
@@ -126,9 +127,10 @@
       "skipped_cooldown": "Übersprungen (Cooldown)",
       "skipped_ratelimit": "Übersprungen (Rate-Limit)",
       "dry_run": "Dry Run"
-    }
+    },
+    "yes": "Ja",
+    "no": "Nein"
   },
-
   "templates": {
     "title": "Vorlagen-Galerie",
     "subtitle": "Vorkonfigurierte Best-Practice-Regeln als Ausgangspunkt",

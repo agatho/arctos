@@ -37,9 +37,9 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         typeKey: "tia",
         name: body.data.title,
-        // [ARCTOS-FULL-2026-08-31 / Restarbeiten] "open" ist kein Wert des
-        // Enums work_item_status_generic — der INSERT brach ab. Alle anderen
-        // Routen legen Work Items als "draft" an.
+        // [ARCTOS-FULL-2026-08-31 / Remaining work] "open" is not a value of the
+        // enum work_item_status_generic — the INSERT aborted. All other
+        // routes create work items as "draft".
         status: "draft",
         responsibleId: body.data.responsibleId,
         grcPerspective: ["dpms"],

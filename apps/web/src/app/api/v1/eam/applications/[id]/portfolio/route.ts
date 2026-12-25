@@ -18,7 +18,14 @@ export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const ctx = await withAuth("admin", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -38,6 +45,10 @@ export const GET = withErrorHandler(async function GET(
   return Response.json({ data: portfolio ?? null });
 });
 // PUT /api/v1/eam/applications/:id/portfolio — Update TIME assessment + lifecycle
+//
+// [OP-531] Only the fields in the body change; `null` clears a field (see
+// applicationPortfolioSchema). An omitted lifecycleStatus is kept, where the
+// former schema default reset it to "active" on every update.
 export const PUT = withErrorHandler(async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> },

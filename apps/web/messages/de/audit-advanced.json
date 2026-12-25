@@ -37,7 +37,38 @@
     "threeRoleError": "Ersteller, Prüfer und Genehmiger müssen drei verschiedene Personen sein",
     "evidenceDocuments": "Nachweisdokumente",
     "crossReferences": "Querverweise",
-    "export": "Arbeitspapier-Paket exportieren"
+    "export": "Arbeitspapier-Paket exportieren",
+    "subtitle": "Arbeitspapiere einer Prüfung, nach Ordnern abgelegt. Ein Papier wird erstellt, zur Durchsicht eingereicht, durchgesehen und freigegeben; Ersteller, Reviewer und Freigebender müssen drei verschiedene Personen sein.",
+    "audit": "Prüfung",
+    "chooseAudit": "Prüfung auswählen",
+    "chooseAuditHint": "Wählen Sie eine Prüfung, um ihre Arbeitspapiere zu sehen.",
+    "folderCode": "Ordnerkürzel",
+    "folderTitle": "Ordnertitel",
+    "addFolder": "Ordner anlegen",
+    "chooseFolder": "Ordner auswählen",
+    "paperTitle": "Titel",
+    "empty": "Noch keine Arbeitspapiere in dieser Prüfung.",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden. Seite neu laden und erneut versuchen.",
+    "loadFailed": "Das Arbeitspapier konnte nicht geladen werden.",
+    "openNotesWarning": "Nicht als durchgesehen markierbar: Review-Notizen mit Handlungsbedarf sind noch offen.",
+    "save": "Speichern",
+    "sendBack": "Zur Überarbeitung zurückgeben",
+    "markReviewed": "Als durchgesehen markieren",
+    "noNotes": "Keine Review-Notizen.",
+    "section": {
+      "objective": "Ziel",
+      "scope": "Umfang",
+      "procedure": "Vorgehen",
+      "results": "Ergebnisse",
+      "conclusion": "Schlussfolgerung",
+      "general": "Allgemein"
+    },
+    "reply": "Antwort",
+    "sendReply": "Antwort senden",
+    "markAddressed": "Als bearbeitet markieren",
+    "closeNote": "Notiz schließen",
+    "sectionLabel": "Abschnitt",
+    "severityLabel": "Schweregrad"
   },
   "resourcePlanning": {
     "title": "Ressourcenplanung",
@@ -71,7 +102,34 @@
     "skillGap": "Kompetenzlückenanalyse",
     "timeEntry": "Zeiteintrag",
     "timesheet": "Zeiterfassung",
-    "budgetVariance": "Budgetabweichung"
+    "budgetVariance": "Budgetabweichung",
+    "subtitle": "Auf den Prüfungen des Jahres geplante Stunden gegen die Kapazität jedes Prüfers, dazu die erfassten Stunden. Eine Zuteilung zählt im Jahr ihres Beginns, sonst im Jahr des geplanten Prüfungsbeginns.",
+    "year": "Jahr",
+    "loadFailed": "Die Ressourcenplanung konnte nicht geladen werden.",
+    "empty": "Noch keine Prüferprofile.",
+    "plannedOfAvailable": "{planned} von {available} h geplant",
+    "loggedHours": "{hours} h erfasst",
+    "noAllocations": "Keine Zuteilungen in diesem Jahr.",
+    "audit": "Prüfung",
+    "roleLabel": "Rolle",
+    "period": "Zeitraum",
+    "unscheduled": "Nicht terminiert",
+    "chooseAudit": "Prüfung auswählen",
+    "workDate": "Datum",
+    "hours": "Stunden",
+    "activity": "Tätigkeit",
+    "logTime": "Zeit erfassen",
+    "logFailed": "Die Stunden konnten nicht erfasst werden.",
+    "logged": "Stunden erfasst.",
+    "editProfile": "Profil bearbeiten",
+    "profileLoadFailed": "Das Prüferprofil konnte nicht geladen werden.",
+    "profileSaveFailed": "Das Prüferprofil konnte nicht gespeichert werden.",
+    "seniorityLabel": "Erfahrungsstufe",
+    "team": "Team",
+    "skillsHint": "Fähigkeiten (durch Kommas getrennt)",
+    "notes": "Notizen",
+    "saveProfile": "Profil speichern",
+    "cancel": "Abbrechen"
   },
   "continuousAudit": {
     "title": "Kontinuierliche Prüfung",
@@ -106,7 +164,82 @@
     "falsePositive": "Als Falsch-Positiv markieren",
     "readOnlyWarning": "Benutzerdefiniertes SQL muss schreibgeschützt sein (nur SELECT)",
     "dashboard": "Dashboard Kontinuierliche Prüfung",
-    "report": "Monatsbericht"
+    "report": "Monatsbericht",
+    "subtitle": "Regeln laufen nach ihrem Zeitplan gegen Ihre Daten. Jeder Datensatz, den ein Lauf meldet, wird zu einer Ausnahme, die ein Prüfer bestätigt, zu einer Feststellung eskaliert oder als Falsch-Positiv schließt.",
+    "activeRules": "Aktive Regeln",
+    "openExceptions": "Offene Ausnahmen",
+    "failingRules": "Regeln mit fehlgeschlagenem letztem Lauf",
+    "colRule": "Regel",
+    "colSchedule": "Zeitplan",
+    "colSeverity": "Schweregrad",
+    "colLastRun": "Letzter Lauf",
+    "colOpen": "Offen",
+    "colActions": "Aktionen",
+    "inactive": "inaktiv",
+    "never": "Noch nicht gelaufen",
+    "activate": "Aktivieren",
+    "deactivate": "Deaktivieren",
+    "noRules": "Noch keine Regeln angelegt.",
+    "noExceptions": "Keine Ausnahmen.",
+    "filterOpen": "Offen",
+    "filterAll": "Alle",
+    "flaggedAt": "Gemeldet {date}",
+    "justification": "Begründung",
+    "cancel": "Abbrechen",
+    "viewFinding": "Feststellung öffnen",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden. Seite neu laden und erneut versuchen.",
+    "loadFailed": "Die Daten der kontinuierlichen Prüfung konnten nicht geladen werden.",
+    "severity": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "builtin": {
+      "title": "Eingebaute Prüfung hinzufügen",
+      "check": "Prüfung",
+      "schedule": "Rhythmus",
+      "severity": "Schwere",
+      "roleA": "Rolle",
+      "roleB": "Nicht kombinierbar mit",
+      "choose": "Wählen",
+      "maxAgeDays": "Geprüft innerhalb (Tage)",
+      "create": "Prüfung hinzufügen",
+      "failed": "Die Prüfung konnte nicht hinzugefügt werden.",
+      "names": {
+        "segregation_of_duties": "Funktionstrennung",
+        "lines_of_defense_independence": "Unabhängigkeit der Revision (Three Lines)",
+        "stale_control_tests": "Kontrollen ohne aktuelle Prüfung"
+      },
+      "hints": {
+        "segregation_of_duties": "Meldet jede Person, die in dieser Organisation beide Rollen hat.",
+        "lines_of_defense_independence": "Meldet jede Person mit der Rolle Auditor, die zugleich eine Rolle der ersten Linie hat (Prozess- oder Kontrollverantwortung).",
+        "stale_control_tests": "Meldet jede nicht abgelöste Kontrolle ohne abgeschlossene Prüfung im Zeitraum."
+      },
+      "schedules": {
+        "daily": "Täglich",
+        "weekly": "Wöchentlich",
+        "monthly": "Monatlich"
+      },
+      "severities": {
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch",
+        "critical": "Kritisch"
+      }
+    },
+    "apiCheck": {
+      "title": "API-Prüfung hinzufügen",
+      "name": "Name",
+      "url": "Endpunkt (https)",
+      "urlPlaceholder": "z. B. https://status.example.com/health",
+      "expectedStatus": "Erwartete Statuscodes",
+      "maxResponseMs": "Antwortzeitgrenze (ms, optional)",
+      "bodyContains": "Antwort muss enthalten (optional)",
+      "create": "API-Prüfung hinzufügen",
+      "failed": "Die API-Prüfung konnte nicht angelegt werden.",
+      "hint": "Ruft den Endpunkt nach Zeitplan ohne Zugangsdaten auf. Nur öffentliche https-Adressen sind zulässig. Jede Abweichung und ein Endpunkt, der nicht antwortet, wird als Ausnahme erfasst."
+    }
   },
   "qaReview": {
     "title": "Qualitätssicherungsprüfung",
@@ -132,7 +265,33 @@
       "red": "Rot (Unzureichend)"
     },
     "independenceError": "QS-Prüfer muss unabhängig vom Prüfungsteam sein",
-    "dashboard": "QS-Dashboard"
+    "dashboard": "QS-Dashboard",
+    "subtitle": "Qualitätssicherung abgeschlossener Prüfungen durch einen vom Prüfteam unabhängigen Reviewer (IIA 1130). Nur der zugewiesene Reviewer bewertet die Checkliste; die Bewertung ist über alle Positionen gewichtet.",
+    "loadFailed": "Die QA-Reviews konnten nicht geladen werden.",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden. Seite neu laden und erneut versuchen.",
+    "audit": "Prüfung",
+    "chooseAudit": "Prüfung auswählen",
+    "reviewer": "QA-Reviewer",
+    "chooseReviewer": "Reviewer auswählen",
+    "assign": "Zuweisen",
+    "empty": "Noch keine QA-Reviews.",
+    "statusLabel": "Status",
+    "progress": "Bewertet",
+    "assignedAt": "Zugewiesen am {date}",
+    "status": {
+      "assigned": "Zugewiesen",
+      "in_progress": "In Bearbeitung",
+      "completed": "Abgeschlossen"
+    },
+    "onlyReviewer": "Nur der zugewiesene Reviewer ({name}) kann diese Checkliste bewerten.",
+    "weight": "Gewicht {weight}",
+    "comment": "Kommentar des Reviewers",
+    "complianceLabel": "Bewertung",
+    "notAssessed": "Nicht bewertet",
+    "observations": "Gesamtbeobachtungen",
+    "save": "Speichern",
+    "complete": "Review abschließen",
+    "assessAllFirst": "Alle Positionen bewerten, um das Review abzuschließen."
   },
   "externalPortal": {
     "title": "Externes Prüferportal",
@@ -147,6 +306,386 @@
     "revoke": "Zugriff widerrufen",
     "workspace": "Externer Arbeitsbereich",
     "isa610": "ISA 610 Bewertung",
-    "activityLog": "Aktivitätsprotokoll"
+    "activityLog": "Aktivitätsprotokoll",
+    "subtitleInternal": "Einzelne Datensätze mit den externen Prüfern der Organisation bis zu einem Datum teilen. Externe Prüfer sehen nichts anderes; jeder geöffnete Datensatz wird protokolliert.",
+    "subtitleExternal": "Die Datensätze, die die Organisation mit Ihnen geteilt hat, und bis wann.",
+    "auditor": "Externer Prüfer",
+    "type": "Art",
+    "record": "Datensatz",
+    "choose": "Wählen",
+    "share": "Teilen",
+    "noAuditors": "Noch kein externer Prüfer in dieser Organisation: zuerst einem Mitglied die Rolle externer Prüfer geben.",
+    "failed": "Die Aktion ist fehlgeschlagen.",
+    "notAvailable": "Dieser Datensatz ist nicht mehr mit Ihnen geteilt.",
+    "loadFailed": "Die Freigaben konnten nicht geladen werden.",
+    "empty": "Nichts geteilt.",
+    "state": "Stand",
+    "open": "Öffnen",
+    "details": "Geteilter Datensatz",
+    "noActivity": "Noch nichts angesehen.",
+    "types": {
+      "risk": "Risiko",
+      "control": "Kontrolle",
+      "finding": "Feststellung",
+      "document": "Dokument",
+      "evidence": "Nachweis"
+    },
+    "states": {
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "revoked": "Entzogen",
+      "inactive": "Inaktiv"
+    },
+    "fields": {
+      "title": "Titel",
+      "description": "Beschreibung",
+      "control_type": "Kontrollart",
+      "status": "Status",
+      "risk_category": "Risikokategorie",
+      "risk_score_inherent": "Inhärenter Score",
+      "risk_score_residual": "Residualer Score",
+      "severity": "Schwere",
+      "category": "Kategorie",
+      "current_version": "Version",
+      "file_name": "Datei",
+      "mime_type": "Dateityp",
+      "file_size": "Größe (Bytes)",
+      "entity_type": "Gehört zu",
+      "entity_id": "Gehört zu (Id)",
+      "created_at": "Angelegt"
+    }
+  },
+  "samplingPage": {
+    "title": "Stichprobenprüfung",
+    "subtitle": "Audit Sampling — Statistische und ermessensbasierte Stichprobenverfahren",
+    "createSample": "Stichprobe erstellen",
+    "methods": {
+      "random": "Zufallsstichprobe",
+      "systematic": "Systematische Stichprobe",
+      "stratified": "Geschichtete Stichprobe",
+      "judgmental": "Ermessensstichprobe",
+      "monetary_unit": "Geldeinheitenstichprobe"
+    },
+    "calculator": {
+      "title": "Stichprobenkalkulator",
+      "population": "Grundgesamtheit",
+      "populationPlaceholder": "z.B. 500",
+      "confidenceLevel": "Konfidenzniveau",
+      "tolerableErrorRate": "Tolerierbare Fehlerrate",
+      "calculate": "Berechnen",
+      "expectedErrorRate": "Erwartete Fehlerrate",
+      "result": "Erforderlicher Stichprobenumfang: {sampleSize} Elemente; der Test toleriert {deviations, plural, =0 {keine Abweichung} one {# Abweichung} other {# Abweichungen}}.",
+      "fullPopulation": "Die gesamte Grundgesamtheit prüfen.",
+      "error": "Der Stichprobenumfang konnte nicht berechnet werden."
+    },
+    "empty": {
+      "title": "Keine Stichproben vorhanden",
+      "description": "Erstellen Sie eine Stichprobe für Kontrollprüfungen"
+    },
+    "sampleFallback": "Stichprobe",
+    "entries": "{sampleSize}/{populationSize} Einträge",
+    "confidence": "{level}% Konfidenz",
+    "exceptions": "{count, plural, one {# Ausnahme} other {# Ausnahmen}}",
+    "status": {
+      "planned": "Geplant",
+      "in_progress": "In Bearbeitung",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen"
+    },
+    "form": {
+      "control": "Kontrolle",
+      "none": "Keine",
+      "method": "Verfahren",
+      "sampleSize": "Stichprobenumfang",
+      "sampleSizeHint": "Leer lassen, um den berechneten Umfang zu verwenden; ein größerer Umfang ist erlaubt, ein kleinerer nicht.",
+      "sampleSizeJudgmental": "Eine bewusste Auswahl braucht die Zahl der Elemente, die Sie auswählen.",
+      "optionsError": "Die Kontrollen konnten nicht geladen werden.",
+      "error": "Die Stichprobe konnte nicht gespeichert werden.",
+      "save": "Stichprobe planen"
+    },
+    "detail": {
+      "loadError": "Die Stichprobe konnte nicht geladen werden.",
+      "tolerable": "tolerierbare Rate {rate} %",
+      "seed": "Startwert (Seed)",
+      "seedPlaceholder": "Optional; wird sonst erzeugt und gespeichert",
+      "positions": "Ausgewählte Positionen",
+      "positionsPlaceholder": "z. B. 4, 17, 230",
+      "population": "Liste der Grundgesamtheit",
+      "populationPlaceholder": "RE-1001;2500;Nord",
+      "populationHint": "Optional, ein Element pro Zeile: Referenz;Betrag;Schicht. Für geschichtete und Monetary-Unit-Stichproben erforderlich.",
+      "draw": "Stichprobe ziehen",
+      "delete": "Stichprobe löschen",
+      "confirmDelete": "Diese Stichprobe löschen?",
+      "progress": "{tested} von {drawn} Elementen geprüft",
+      "exceptionHint": "Jedes Element mit Abweichung ankreuzen und speichern. Die Stichprobe ist abgeschlossen, sobald jedes Element ein Ergebnis hat.",
+      "saveResults": "Ergebnisse speichern",
+      "reset": "Ziehung verwerfen",
+      "conclusionReliance": "Die Stichprobe stützt das Vertrauen in die Kontrolle.",
+      "conclusionNoReliance": "Die Stichprobe stützt das Vertrauen in die Kontrolle nicht.",
+      "upperLimit": "Obere Abweichungsgrenze {limit} % bei einer tolerierbaren Rate von {tolerable} %."
+    }
+  },
+  "exceptionReportsPage": {
+    "title": "Ausnahmeberichte",
+    "subtitle": "Gemeldete Anomalien, Schwellenwertüberschreitungen und Kontrollfehler",
+    "reportException": "Ausnahme melden",
+    "kpi": {
+      "open": "Offen",
+      "critical": "Kritisch",
+      "resolved": "Gelöst",
+      "resolutionRate": "Lösungsrate"
+    },
+    "empty": {
+      "title": "Keine Ausnahmen gemeldet",
+      "description": "Anomalien werden automatisch oder manuell erfasst"
+    },
+    "types": {
+      "threshold_breach": "Schwellenwertüberschreitung",
+      "data_anomaly": "Datenanomalie",
+      "control_failure": "Kontrollfehler",
+      "compliance_gap": "Compliance-Lücke",
+      "deadline_missed": "Fristüberschreitung",
+      "variance": "Abweichung"
+    },
+    "severity": {
+      "critical": "Kritisch",
+      "high": "Hoch",
+      "medium": "Mittel",
+      "low": "Niedrig"
+    },
+    "form": {
+      "entityType": "Betrifft",
+      "entity": "Objekt",
+      "choose": "Bitte auswählen",
+      "title": "Titel",
+      "exceptionType": "Art",
+      "severity": "Schweregrad",
+      "detectedMethod": "Erkannt durch",
+      "description": "Beschreibung",
+      "expectedValue": "Erwartet",
+      "actualValue": "Tatsächlich",
+      "deviation": "Abweichung (%)",
+      "optionsError": "Die Objekte konnten nicht geladen werden.",
+      "error": "Die Ausnahme konnte nicht gespeichert werden.",
+      "save": "Ausnahme melden"
+    },
+    "entityTypes": {
+      "control": "Kontrolle",
+      "finding": "Feststellung",
+      "risk": "Risiko"
+    },
+    "detectionMethods": {
+      "manual": "Manuelle Prüfung",
+      "automated": "Automatisierte Prüfung",
+      "reconciliation": "Abstimmung",
+      "sampling": "Stichprobe"
+    },
+    "detail": {
+      "resolution": "Behebung",
+      "resolutionNote": "Wie wurde die Ausnahme behoben?",
+      "reopenReason": "Warum wird die Ausnahme wieder geöffnet?",
+      "resolve": "Als behoben markieren",
+      "reopen": "Wieder öffnen"
+    }
+  },
+  "rootCauseAnalysisPage": {
+    "title": "Ursachenanalyse",
+    "subtitle": "Ursachen von Feststellungen und Vorfällen ermitteln — 5-Why, Ishikawa, Fehlerbaum",
+    "createAnalysis": "Analyse erstellen",
+    "methodologies": {
+      "5_why": "5-Why-Analyse",
+      "fishbone": "Ishikawa-Diagramm",
+      "fault_tree": "Fehlerbaumanalyse",
+      "pareto": "Pareto-Analyse",
+      "fmea": "FMEA"
+    },
+    "empty": {
+      "title": "Keine Ursachenanalysen vorhanden",
+      "description": "Erstellen Sie eine Analyse aus einer Feststellung oder einem Vorfall"
+    },
+    "rootCausesIdentified": "{count, plural, one {# Ursache identifiziert} other {# Ursachen identifiziert}}",
+    "status": {
+      "open": "Offen",
+      "in_progress": "In Bearbeitung",
+      "completed": "Abgeschlossen",
+      "closed": "Geschlossen"
+    },
+    "form": {
+      "title": "Titel",
+      "methodology": "Methode",
+      "dueDate": "Frist",
+      "finding": "Feststellung",
+      "none": "Keine",
+      "description": "Problembeschreibung",
+      "optionsError": "Die Feststellungen konnten nicht geladen werden.",
+      "error": "Die Analyse konnte nicht gespeichert werden.",
+      "save": "Analyse anlegen"
+    },
+    "detail": {
+      "owner": "Verantwortlich",
+      "lists": {
+        "rootCauses": "Grundursachen",
+        "contributingFactors": "Begünstigende Faktoren",
+        "correctiveActions": "Korrekturmaßnahmen",
+        "preventiveActions": "Vorbeugende Maßnahmen"
+      },
+      "emptyList": "Noch nichts erfasst.",
+      "remove": "Entfernen",
+      "addPlaceholder": "Eintrag hinzufügen",
+      "add": "Hinzufügen",
+      "moveTo": {
+        "open": "Zurück auf offen",
+        "in_progress": "Analyse beginnen",
+        "completed": "Analyse abschließen",
+        "closed": "Nach Prüfung schließen"
+      }
+    }
+  },
+  "policyAttestationPage": {
+    "title": "Bestätigungskampagnen",
+    "subtitle": "Schulungsnachweise, Rechte-Rezertifizierungen und Zugriffsüberprüfungen",
+    "createCampaign": "Kampagne erstellen",
+    "empty": "Keine Kampagnen vorhanden. Erstellen Sie Ihre erste Bestätigungskampagne.",
+    "deadline": "Frist: {date}",
+    "progress": "Fortschritt",
+    "confirmed": "{confirmed}/{total} bestätigt ({progress}%)",
+    "status": {
+      "active": "Aktiv",
+      "completed": "Abgeschlossen",
+      "overdue": "Überfällig",
+      "cancelled": "Abgebrochen",
+      "draft": "Entwurf"
+    },
+    "launched": "Kampagne gestartet; die Benutzer wurden benachrichtigt.",
+    "targetUsers": "{count, plural, one {# benannter Benutzer} other {# benannte Benutzer}}",
+    "form": {
+      "name": "Name",
+      "type": "Kampagnenart",
+      "targetRole": "Zielrolle",
+      "dueDate": "Fälligkeitsdatum",
+      "statement": "Aussage, die bestätigt wird",
+      "statementHint": "Zum Beispiel: „Ich habe die Zugriffsrechte meines Teams geprüft; nicht mehr benötigte Rechte sind entzogen.“",
+      "controls": "Betroffene Kontrollen",
+      "controlsHint": "Mit Strg oder Cmd mehrere auswählen."
+    },
+    "type": {
+      "training": "Schulungsnachweis",
+      "rights_recertification": "Rechte-Rezertifizierung",
+      "access_review": "Zugriffsüberprüfung"
+    },
+    "actions": {
+      "responses": "Antworten",
+      "launch": "Starten",
+      "close": "Kampagne abschließen",
+      "cancel": "Kampagne abbrechen",
+      "export": {
+        "csv": "CSV",
+        "pdf": "PDF"
+      }
+    },
+    "confirmCancel": "Diese Kampagne abbrechen? Offene Anfragen verfallen.",
+    "confirmDelete": "Diese Entwurfskampagne löschen?",
+    "dialogs": {
+      "editTitle": "Kampagne bearbeiten"
+    },
+    "columns": {
+      "user": "Benutzer",
+      "response": "Antwort",
+      "attestedAt": "Beantwortet am"
+    },
+    "response": {
+      "pending": "Ausstehend",
+      "acknowledged": "Bestätigt",
+      "declined": "Abgelehnt",
+      "expired": "Verfallen"
+    },
+    "errors": {
+      "generic": "Die Kampagne konnte nicht gespeichert werden."
+    },
+    "policiesElsewhere": "Richtlinien werden über die Richtlinienverteilung zur Kenntnis gegeben:",
+    "policiesLink": "zur Richtlinienverteilung",
+    "controlCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}}",
+    "report": {
+      "user": "Benutzer",
+      "email": "E-Mail",
+      "response": "Antwort",
+      "comment": "Begründung",
+      "attestedAt": "Beantwortet am",
+      "dueDate": "Fällig bis",
+      "summary": "Zusammenfassung",
+      "total": "Angefragt",
+      "started": "Gestartet",
+      "completed": "Abgeschlossen",
+      "controls": "Betroffene Kontrollen",
+      "declined": "Ablehnungen",
+      "responses": "Alle Antworten"
+    }
+  },
+  "auditSimulationPage": {
+    "backToCockpit": "Zurück zum Cockpit",
+    "title": "Synthetic-Auditor",
+    "description": "Simuliert einen Stage-1-Audit-Pass und identifiziert wahrscheinliche Findings basierend auf der aktuellen Journey-Struktur. Prüft Belege, Ownership, Meilensteine, Konsistenz, Pacing.",
+    "rerun": "Erneut simulieren",
+    "loadError": "Simulation fehlgeschlagen: {message}",
+    "readinessLabel": "Audit-Readiness",
+    "readiness": {
+      "READY_FOR_STAGE_1": "Bereit für Stage-1",
+      "READY_AFTER_REMEDIATION": "Bereit nach Behebung",
+      "NOT_READY": "Nicht bereit"
+    },
+    "summary": {
+      "major": "Hauptabweichungen",
+      "minor": "Nebenabweichungen",
+      "observation": "Beobachtungen",
+      "ofi": "Verbesserungspotenziale"
+    },
+    "severity": {
+      "major": "Hauptabweichung",
+      "minor": "Nebenabweichung",
+      "observation": "Beobachtung",
+      "ofi": "Verbesserungspotenzial"
+    },
+    "noFindings": {
+      "title": "Keine Findings identifiziert",
+      "description": "Journey ist nach aktuellen Heuristiken bereit für Stage-1-Audit."
+    },
+    "findingsTitle": "Findings ({count})",
+    "recommendation": "Empfehlung:",
+    "openStep": "Schritt öffnen →",
+    "generatedAt": "Generiert: {date}",
+    "category": {
+      "Evidence": "Nachweise",
+      "Schedule": "Zeitplan",
+      "Blocker": "Blocker",
+      "Ownership": "Verantwortlichkeit",
+      "Subtasks": "Unteraufgaben",
+      "Stagnation": "Stillstand",
+      "Pacing": "Tempo"
+    }
+  },
+  "auditDashboardKpis": {
+    "totalAudits": "Audits gesamt",
+    "planned": "Geplant",
+    "inProgress": "In Bearbeitung",
+    "pendingClose": "Abschluss ausstehend",
+    "completed": "Abgeschlossen",
+    "overdue": "Überfällig",
+    "openFindings": "Offene Feststellungen",
+    "openCritical": "Offen kritisch",
+    "openHigh": "Offen hoch",
+    "overdueRemediation": "Behebung überfällig",
+    "totalUniverse": "Einträge im Audit-Universum",
+    "overdueAuditCycle": "Prüfzyklus überfällig"
+  },
+  "auditQuickStatsBar": {
+    "loading": "Lade Audit-Kennzahlen…",
+    "allClear": "✓ Keine offenen Audits oder überfälligen Korrekturen.",
+    "regionLabel": "Audit-Schnellkennzahlen",
+    "heading": "AUDIT-KPI:",
+    "openAudits": "offene Audits",
+    "nonconformities": "Abweichungen",
+    "openFindings": "offene Feststellungen",
+    "overdueRemediations": "Korrekturen überfällig",
+    "dueSoon": "≤30 Tage fällig"
   }
 }

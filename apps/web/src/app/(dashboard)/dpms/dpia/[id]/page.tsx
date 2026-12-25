@@ -2,7 +2,11 @@
 
 import { useCallback, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  catalogEntryDescription,
+  catalogEntryTitle,
+} from "@/lib/catalog-entry-text";
 import { useParams, useRouter } from "next/navigation";
 import {
   Loader2,
@@ -22,6 +26,24 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
+import { DPIA_ALLOWED_TRANSITIONS, type DpiaStatus } from "@grc/shared";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import {
+  StatusTransitionActions,
+  type TransitionAction,
+} from "@/components/dpms/status-transition-actions";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+
+// [OP-516] POST /dpia/:id/transition admits admin, dpo and risk_manager.
+// Rejecting and approving are the DPO's decision: approval goes through
+// /sign-off (admin, dpo), and the page offers rejection to the same roles.
+const DPIA_TRANSITION_ROLES = ["admin", "dpo", "risk_manager"] as const;
+const DPIA_DECISION_ROLES = ["admin", "dpo"] as const;
+// [OP-525] PUT /dpia/:id (which stores the pre-screening) admits admin, dpo.
+const DPIA_EDIT_ROLES = ["admin", "dpo"] as const;
 
 const WIZARD_STEPS = [
   "prescreen",
@@ -44,12 +66,29 @@ const STATUS_COLORS: Record<string, string> = {
   rejected: "bg-red-100 text-red-900",
 };
 
-const SCORE_LABELS: Record<number, string> = {
-  1: "Sehr gering",
-  2: "Gering",
-  3: "Mittel",
-  4: "Hoch",
-  5: "Sehr hoch",
+// Score -> catalogue key under "dpms.dpiaDetail.riskStep.scoreLabels".
+// [OP-460] Stored values ("legal_obligation", "pending_dpo_review",
+// "medium") were shown as they are. `storedLabel` looks them up under
+// `prefix`; a value without a label stays readable with spaces.
+function storedLabel(
+  t: ReturnType<typeof useTranslations>,
+  prefix: string,
+  value: string,
+): string {
+  const key = `${prefix}.${value}`;
+  return t.has(key) ? t(key) : value.replace(/_/g, " ");
+}
+
+// The legal-basis labels are keyed in camelCase (`legalObligation`).
+const camel = (value: string) =>
+  value.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
+const SCORE_LABEL_KEYS: Record<number, string> = {
+  1: "veryLow",
+  2: "low",
+  3: "medium",
+  4: "high",
+  5: "veryHigh",
 };
 
 interface CriteriaCatalogEntry {
@@ -111,6 +150,7 @@ interface DpiaDetail {
   dpoOpinion?: string | null;
   residualRiskSignOffId?: string | null;
   signOffName?: string | null;
+  prescreenCriteria?: string[] | null;
   createdAt: string;
   updatedAt: string;
   risks: DpiaRiskExt[];
@@ -120,6 +160,7 @@ interface DpiaDetail {
 export default function DpiaDetailPage() {
   return (
     <ModuleGate moduleKey="dpms">
+      <ModuleTabNav />
       <DpiaDetailInner />
     </ModuleGate>
   );
@@ -127,6 +168,7 @@ export default function DpiaDetailPage() {
 
 function DpiaDetailInner() {
   const t = useTranslations("dpms");
+  const locale = useLocale();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const { formatDate: _formatDate } = useDateFormat();
@@ -134,15 +176,27 @@ function DpiaDetailInner() {
   const [signingOff, setSigningOff] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [signOffError, setSignOffError] = useState<string | null>(null);
+  const apiErrorMessage = useApiErrorMessage();
+  const canTransition = useHasOrgRole(DPIA_TRANSITION_ROLES);
+  const canDecide = useHasOrgRole(DPIA_DECISION_ROLES);
 
-  const [checkedCriteria, setCheckedCriteria] = useState<Set<string>>(
-    new Set(),
+  const canEdit = useHasOrgRole(DPIA_EDIT_ROLES);
+  const tPrescreen = useTranslations("dpmsAdvanced.dpiaPrescreen");
+
+  // [OP-525] The pre-screening is stored on the DPIA (prescreen_criteria).
+  // It used to live in component state only and was gone after a reload.
+  // While a change is being saved, the override shows it optimistically.
+  const [criteriaOverride, setCriteriaOverride] = useState<string[] | null>(
+    null,
   );
+  const [criteriaSaving, setCriteriaSaving] = useState(false);
+  const [criteriaError, setCriteriaError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Zwei Abrufe beim Einhängen über
-  // `@tanstack/react-query` statt Effekt plus gespiegeltem Lade- und
-  // Datenzustand (Muster aus Welle 7b, `catalogs/objects/page.tsx`). Eine
-  // nicht-ok-Antwort liefert wie vorher `null` bzw. eine leere Liste.
+  // [OP-245 · Shape A] Two fetches on mount via `@tanstack/react-query`
+  // instead of an effect plus mirrored loading and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response yields `null`
+  // or an empty list respectively, as before.
   const {
     data = null,
     isPending: loading,
@@ -156,23 +210,26 @@ function DpiaDetailInner() {
     },
   });
 
-  const { data: criteria = [], isPending: criteriaLoading } = useQuery<
-    CriteriaCatalogEntry[]
-  >({
-    queryKey: ["dpms", "templates", "arctos_dpia_criteria"],
+  const {
+    data: criteria = [],
+    isPending: criteriaLoading,
+    isError: criteriaLoadFailed,
+  } = useQuery<CriteriaCatalogEntry[]>({
+    queryKey: ["dpms", "templates", "arctos_dpia_criteria", locale],
     queryFn: async () => {
       const res = await fetch(
         "/api/v1/dpms/templates?source=arctos_dpia_criteria",
       );
-      if (!res.ok) return [];
+      // [OP-525] A failed load is an error, not "no criteria in the catalog".
+      if (!res.ok) throw new Error(`criteria ${res.status}`);
       const json = await res.json();
       const items = json.data?.items ?? json.data ?? [];
       return Array.isArray(items)
         ? items.map((i: Record<string, string>) => ({
             id: i.id,
             code: i.code,
-            title: i.nameDe || i.name || i.code,
-            description: i.descriptionDe || i.description,
+            title: catalogEntryTitle(locale, i) || i.code,
+            description: catalogEntryDescription(locale, i),
           }))
         : [];
     },
@@ -182,7 +239,44 @@ function DpiaDetailInner() {
     await refetch();
   }, [refetch]);
 
+  const selectedCodes = criteriaOverride ?? data?.prescreenCriteria ?? [];
+  // Only codes the catalog still knows count towards the result.
+  const checkedCriteria = new Set(
+    selectedCodes.filter((code) => criteria.some((c) => c.code === code)),
+  );
   const dpiaRequired = checkedCriteria.size >= 2;
+
+  const toggleCriterion = async (code: string) => {
+    if (!canEdit || criteriaSaving) return;
+    const previous = selectedCodes;
+    const next = previous.includes(code)
+      ? previous.filter((c) => c !== code)
+      : [...previous, code];
+    setCriteriaOverride(next);
+    setCriteriaSaving(true);
+    setCriteriaError(null);
+    try {
+      const res = await fetch(`/api/v1/dpms/dpia/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prescreenCriteria: next }),
+      });
+      if (!res.ok) {
+        setCriteriaOverride(previous);
+        setCriteriaError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            tPrescreen("saveFailed"),
+          ),
+        );
+        return;
+      }
+      await refetch();
+      setCriteriaOverride(null);
+    } finally {
+      setCriteriaSaving(false);
+    }
+  };
 
   const saveField = async (fields: Record<string, unknown>) => {
     setSaving(true);
@@ -200,11 +294,19 @@ function DpiaDetailInner() {
 
   const handleSignOff = async () => {
     setSigningOff(true);
+    setSignOffError(null);
     try {
       const res = await fetch(`/api/v1/dpms/dpia/${id}/sign-off`, {
         method: "POST",
       });
       if (res.ok) await fetchData();
+      else
+        setSignOffError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("dpia.signOffFailed"),
+          ),
+        );
     } finally {
       setSigningOff(false);
     }
@@ -213,7 +315,9 @@ function DpiaDetailInner() {
   const handleExportPdf = async () => {
     setExporting(true);
     try {
-      const res = await fetch(`/api/v1/dpms/dpia/${id}/export-pdf`);
+      const res = await fetch(
+        `/api/v1/dpms/dpia/${id}/export-pdf?lang=${locale}`,
+      );
       if (res.ok) {
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
@@ -237,9 +341,32 @@ function DpiaDetailInner() {
   }
   if (!data) {
     return (
-      <p className="text-center text-gray-500 py-8">DSFA nicht gefunden</p>
+      <p className="text-center text-gray-500 py-8">
+        {t("dpiaDetail.notFound")}
+      </p>
     );
   }
+
+  // [OP-516] The lifecycle moves of DPIA_ALLOWED_TRANSITIONS (the table the
+  // transition route checks), sent to POST /dpia/:id/transition. No page
+  // called that route, so a DPIA never reached "pending_dpo_review" and the
+  // approval below stayed disabled. Approval itself stays with /sign-off,
+  // which records the approver the approval gate (G3c) asks for.
+  const transitionActions: TransitionAction[] = canTransition
+    ? (DPIA_ALLOWED_TRANSITIONS[data.status as DpiaStatus] ?? [])
+        .filter((target) => target !== "approved")
+        .filter((target) => target !== "rejected" || canDecide)
+        .map((target): TransitionAction => ({
+          target,
+          label: t(`transitions.dpia.${target}`),
+          variant:
+            target === "pending_dpo_review"
+              ? "default"
+              : target === "rejected"
+                ? "destructive"
+                : "outline",
+        }))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -259,7 +386,7 @@ function DpiaDetailInner() {
               variant="outline"
               className={STATUS_COLORS[data.status] ?? ""}
             >
-              {data.status.replace(/_/g, " ")}
+              {storedLabel(t, "dpia.status", data.status)}
             </Badge>
           </div>
         </div>
@@ -274,9 +401,22 @@ function DpiaDetailInner() {
           ) : (
             <Download size={14} className="mr-1" />
           )}
-          PDF herunterladen
+          {t("dpiaDetail.downloadPdf")}
         </Button>
       </div>
+
+      {transitionActions.length > 0 && (
+        <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-2">
+          <h2 className="text-sm font-semibold text-gray-700">
+            {t("dpia.workflow")}
+          </h2>
+          <StatusTransitionActions
+            endpoint={`/api/v1/dpms/dpia/${id}/transition`}
+            actions={transitionActions}
+            onDone={fetchData}
+          />
+        </div>
+      )}
 
       {/* Wizard Steps */}
       <div className="flex items-center gap-1 overflow-x-auto pb-2">
@@ -305,19 +445,13 @@ function DpiaDetailInner() {
           <PrescreenStep
             criteria={criteria}
             criteriaLoading={criteriaLoading}
+            criteriaLoadFailed={criteriaLoadFailed}
             checkedCriteria={checkedCriteria}
             dpiaRequired={dpiaRequired}
-            toggleCriterion={(code) => {
-              setCheckedCriteria((prev) => {
-                const n = new Set(prev);
-                if (n.has(code)) {
-                  n.delete(code);
-                } else {
-                  n.add(code);
-                }
-                return n;
-              });
-            }}
+            readOnly={!canEdit}
+            saving={criteriaSaving}
+            saveError={criteriaError}
+            toggleCriterion={(code) => void toggleCriterion(code)}
             t={t}
           />
         )}
@@ -337,12 +471,16 @@ function DpiaDetailInner() {
               {t("dpia.steps.necessity")}
             </h2>
             <FieldRow
-              label="Notwendigkeit & Verhaeltnismaessigkeit"
+              label={t("dpiaFields.necessity")}
               value={data.necessityAssessment ?? "-"}
             />
             <FieldRow
-              label="DSB-Konsultation erforderlich"
-              value={data.dpoConsultationRequired ? "Ja" : "Nein"}
+              label={t("dpiaFields.dpoConsultationRequired")}
+              value={
+                data.dpoConsultationRequired
+                  ? t("dpiaDetail.yes")
+                  : t("dpiaDetail.no")
+              }
             />
           </div>
         )}
@@ -377,6 +515,8 @@ function DpiaDetailInner() {
             data={data}
             signingOff={signingOff}
             onSignOff={handleSignOff}
+            canSignOff={canDecide}
+            error={signOffError}
             t={t}
           />
         )}
@@ -393,7 +533,7 @@ function DpiaDetailInner() {
             if (idx > 0) setActiveStep(WIZARD_STEPS[idx - 1]);
           }}
         >
-          Zurueck
+          {t("dpiaDetail.back")}
         </Button>
         <Button
           variant="outline"
@@ -405,7 +545,7 @@ function DpiaDetailInner() {
               setActiveStep(WIZARD_STEPS[idx + 1]);
           }}
         >
-          Weiter
+          {t("dpiaDetail.next")}
         </Button>
       </div>
     </div>
@@ -432,6 +572,7 @@ function TagList({
   tags: string[] | null | undefined;
   label: string;
 }) {
+  const t = useTranslations("dpms");
   return (
     <div>
       <dt className="text-xs font-medium text-gray-500 mb-1">{label}</dt>
@@ -446,7 +587,9 @@ function TagList({
             </span>
           ))
         ) : (
-          <span className="text-sm text-gray-400">Nicht angegeben</span>
+          <span className="text-sm text-gray-400">
+            {t("dpiaDetail.notSpecified")}
+          </span>
         )}
       </dd>
     </div>
@@ -466,6 +609,7 @@ function EditableTextarea({
   onSave: (f: Record<string, unknown>) => Promise<void>;
   saving: boolean;
 }) {
+  const t = useTranslations("dpms");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
 
@@ -482,11 +626,13 @@ function EditableTextarea({
             }}
             className="opacity-0 group-hover:opacity-100 text-blue-600 text-xs"
           >
-            bearbeiten
+            {t("dpiaDetail.edit")}
           </button>
         </dt>
         <dd className="text-sm text-gray-900 mt-0.5 whitespace-pre-wrap">
-          {value || <span className="text-gray-400">Nicht ausgefuellt</span>}
+          {value || (
+            <span className="text-gray-400">{t("dpiaDetail.notFilled")}</span>
+          )}
         </dd>
       </div>
     );
@@ -514,10 +660,10 @@ function EditableTextarea({
           ) : (
             <Save size={12} className="mr-1" />
           )}{" "}
-          Speichern
+          {t("dpiaDetail.save")}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-          Abbrechen
+          {t("dpiaFields.cancel")}
         </Button>
       </div>
     </div>
@@ -537,6 +683,7 @@ function EditableTagInput({
   onSave: (f: Record<string, unknown>) => Promise<void>;
   saving: boolean;
 }) {
+  const t = useTranslations("dpms");
   const [editing, setEditing] = useState(false);
   const [items, setItems] = useState<string[]>(tags ?? []);
   const [input, setInput] = useState("");
@@ -561,7 +708,7 @@ function EditableTagInput({
           }}
           className="opacity-0 group-hover:opacity-100 text-blue-600 text-xs mt-1"
         >
-          bearbeiten
+          {t("dpiaDetail.edit")}
         </button>
       </div>
     );
@@ -595,7 +742,7 @@ function EditableTagInput({
               addItem();
             }
           }}
-          placeholder="Eingabe + Enter"
+          placeholder={t("dpiaDetail.tagInputPlaceholder")}
           className="flex-1 rounded-md border border-gray-300 px-2 py-1 text-sm"
         />
         <Button size="sm" variant="outline" onClick={addItem}>
@@ -616,10 +763,10 @@ function EditableTagInput({
           ) : (
             <Save size={12} className="mr-1" />
           )}{" "}
-          Speichern
+          {t("dpiaDetail.save")}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-          Abbrechen
+          {t("dpiaFields.cancel")}
         </Button>
       </div>
     </div>
@@ -631,18 +778,27 @@ function EditableTagInput({
 function PrescreenStep({
   criteria,
   criteriaLoading,
+  criteriaLoadFailed,
   checkedCriteria,
   dpiaRequired,
+  readOnly,
+  saving,
+  saveError,
   toggleCriterion,
   t,
 }: {
   criteria: CriteriaCatalogEntry[];
   criteriaLoading: boolean;
+  criteriaLoadFailed: boolean;
   checkedCriteria: Set<string>;
   dpiaRequired: boolean;
+  readOnly: boolean;
+  saving: boolean;
+  saveError: string | null;
   toggleCriterion: (code: string) => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const tPrescreen = useTranslations("dpmsAdvanced.dpiaPrescreen");
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -660,6 +816,14 @@ function PrescreenStep({
         )}
       </div>
       <p className="text-sm text-gray-600">{t("dpia.prescreen.description")}</p>
+      {readOnly && (
+        <p className="text-xs text-gray-500">{tPrescreen("readOnly")}</p>
+      )}
+      {saveError && (
+        <p role="alert" className="text-sm text-red-700">
+          {saveError}
+        </p>
+      )}
       {checkedCriteria.size > 0 && (
         <div
           className={`rounded-lg p-4 flex items-center gap-3 ${dpiaRequired ? "bg-red-50 border border-red-200" : "bg-green-50 border border-green-200"}`}
@@ -691,7 +855,11 @@ function PrescreenStep({
           )}
         </div>
       )}
-      {criteriaLoading ? (
+      {criteriaLoadFailed ? (
+        <p role="alert" className="text-sm text-red-700 py-4">
+          {tPrescreen("loadFailed")}
+        </p>
+      ) : criteriaLoading ? (
         <div className="flex items-center gap-2 py-4 text-sm text-gray-400">
           <Loader2 size={14} className="animate-spin" />{" "}
           {t("dpia.prescreen.loading")}
@@ -714,6 +882,7 @@ function PrescreenStep({
               <input
                 type="checkbox"
                 checked={checkedCriteria.has(c.code)}
+                disabled={readOnly || saving}
                 onChange={() => toggleCriterion(c.code)}
                 className="h-4 w-4 rounded text-blue-600 mt-0.5"
               />
@@ -755,7 +924,7 @@ function DescriptionStep({
       </h2>
 
       <EditableTextarea
-        label="Systematische Beschreibung (Art. 35(7)(a))"
+        label={t("dpiaFields.systematicDescription")}
         value={data.systematicDescription}
         field="systematicDescription"
         onSave={onSave}
@@ -763,7 +932,7 @@ function DescriptionStep({
       />
 
       <EditableTextarea
-        label="Verarbeitungsbeschreibung"
+        label={t("dpiaFields.processingDescription")}
         value={data.processingDescription}
         field="processingDescription"
         onSave={onSave}
@@ -771,17 +940,21 @@ function DescriptionStep({
       />
 
       <FieldRow
-        label="Rechtsgrundlage"
-        value={data.legalBasis?.replace(/_/g, " ") ?? "Nicht angegeben"}
+        label={t("dpiaFields.legalBasis")}
+        value={
+          data.legalBasis
+            ? storedLabel(t, "dpiaForm.legalBases", camel(data.legalBasis))
+            : t("dpiaDetail.notSpecified")
+        }
       />
 
       <div className="border-t border-gray-100 pt-4">
         <h3 className="text-sm font-semibold text-gray-700 mb-3">
-          Datenkategorien & Betroffene
+          {t("dpiaFields.dataSection")}
         </h3>
 
         <EditableTagInput
-          label="Datenkategorien"
+          label={t("dpiaFields.dataCategories")}
           tags={data.dataCategories}
           field="dataCategories"
           onSave={onSave}
@@ -790,7 +963,7 @@ function DescriptionStep({
 
         <div className="mt-3">
           <EditableTagInput
-            label="Betroffenenkategorien"
+            label={t("dpiaFields.dataSubjectCategories")}
             tags={data.dataSubjectCategories}
             field="dataSubjectCategories"
             onSave={onSave}
@@ -800,7 +973,7 @@ function DescriptionStep({
 
         <div className="mt-3">
           <EditableTagInput
-            label="Empfaenger"
+            label={t("dpiaFields.recipients")}
             tags={data.recipients}
             field="recipients"
             onSave={onSave}
@@ -811,7 +984,7 @@ function DescriptionStep({
 
       <div className="border-t border-gray-100 pt-4">
         <h3 className="text-sm font-semibold text-gray-700 mb-3">
-          Drittlandtransfers
+          {t("dpiaFields.transfers")}
         </h3>
         <TransferTable
           transfers={data.thirdCountryTransfers}
@@ -822,7 +995,7 @@ function DescriptionStep({
 
       <div className="border-t border-gray-100 pt-4">
         <EditableTextarea
-          label="Aufbewahrungsfrist"
+          label={t("dpiaFields.retentionPeriod")}
           value={data.retentionPeriod}
           field="retentionPeriod"
           onSave={onSave}
@@ -842,6 +1015,10 @@ function TransferTable({
   onSave: (f: Record<string, unknown>) => Promise<void>;
   saving: boolean;
 }) {
+  const t = useTranslations("dpms");
+  // [OP-496] The legal basis is free text; known transfer mechanisms
+  // ("sccs", "adequacy") are shown with their catalogue label.
+  const label = useEnumLabel();
   const [editing, setEditing] = useState(false);
   const [rows, setRows] = useState<ThirdCountryTransfer[]>(transfers ?? []);
 
@@ -853,29 +1030,31 @@ function TransferTable({
             <thead>
               <tr className="bg-gray-50">
                 <th className="p-2 text-left text-xs font-medium text-gray-500">
-                  Land
+                  {t("dpiaFields.country")}
                 </th>
                 <th className="p-2 text-left text-xs font-medium text-gray-500">
-                  Rechtsgrundlage
+                  {t("dpiaFields.legalBasis")}
                 </th>
                 <th className="p-2 text-left text-xs font-medium text-gray-500">
-                  Schutzmassnahmen
+                  {t("dpiaFields.safeguards")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {transfers.map((t, i) => (
+              {transfers.map((tr, i) => (
                 <tr key={i} className="border-t">
-                  <td className="p-2">{t.country}</td>
-                  <td className="p-2">{t.legalBasis}</td>
-                  <td className="p-2">{t.safeguards}</td>
+                  <td className="p-2">{tr.country}</td>
+                  <td className="p-2">
+                    {label("transferMechanism", tr.legalBasis, "")}
+                  </td>
+                  <td className="p-2">{tr.safeguards}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
           <span className="text-sm text-gray-400">
-            Keine Drittlandtransfers
+            {t("dpiaDetail.noTransfers")}
           </span>
         )}
         <button
@@ -886,7 +1065,7 @@ function TransferTable({
           }}
           className="opacity-0 group-hover:opacity-100 text-blue-600 text-xs mt-1"
         >
-          bearbeiten
+          {t("dpiaDetail.edit")}
         </button>
       </div>
     );
@@ -903,7 +1082,7 @@ function TransferTable({
               n[i] = { ...n[i], country: e.target.value };
               setRows(n);
             }}
-            placeholder="Land"
+            placeholder={t("dpiaFields.country")}
             className="flex-1 rounded-md border px-2 py-1 text-sm"
           />
           <input
@@ -913,7 +1092,7 @@ function TransferTable({
               n[i] = { ...n[i], legalBasis: e.target.value };
               setRows(n);
             }}
-            placeholder="Rechtsgrundlage"
+            placeholder={t("dpiaFields.legalBasis")}
             className="flex-1 rounded-md border px-2 py-1 text-sm"
           />
           <input
@@ -923,7 +1102,7 @@ function TransferTable({
               n[i] = { ...n[i], safeguards: e.target.value };
               setRows(n);
             }}
-            placeholder="Schutzmassnahmen"
+            placeholder={t("dpiaFields.safeguards")}
             className="flex-1 rounded-md border px-2 py-1 text-sm"
           />
           <Button
@@ -942,7 +1121,7 @@ function TransferTable({
           setRows([...rows, { country: "", legalBasis: "", safeguards: "" }])
         }
       >
-        <Plus size={12} className="mr-1" /> Transfer hinzufuegen
+        <Plus size={12} className="mr-1" /> {t("dpiaFields.addTransfer")}
       </Button>
       <div className="flex gap-2 mt-2">
         <Button
@@ -960,10 +1139,10 @@ function TransferTable({
           ) : (
             <Save size={12} className="mr-1" />
           )}{" "}
-          Speichern
+          {t("dpiaDetail.save")}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-          Abbrechen
+          {t("dpiaFields.cancel")}
         </Button>
       </div>
     </div>
@@ -986,6 +1165,7 @@ function MeasuresStep({
   // [ARCTOS-FULL-2026-08-31 · OP-070] Kosten der Massnahmen standen fest im
   // deutschen Zahlenformat.
   const { locale: numberLocale } = useDateFormat();
+  const t = useTranslations("dpms");
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control
   // even when this component is rendered more than once on a page.
@@ -1038,10 +1218,12 @@ function MeasuresStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-gray-900">Abhilfemassnahmen</h2>
+        <h2 className="font-semibold text-gray-900">
+          {t("dpiaDetail.measureStep.title")}
+        </h2>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500">
-            {measures.length} Massnahmen
+            {t("dpiaDetail.measureStep.count", { count: measures.length })}
           </span>
           {!showForm && (
             <Button
@@ -1049,7 +1231,8 @@ function MeasuresStep({
               variant="outline"
               onClick={() => setShowForm(true)}
             >
-              <Plus size={12} className="mr-1" /> Neue Massnahme
+              <Plus size={12} className="mr-1" />{" "}
+              {t("dpiaDetail.measureStep.newButton")}
             </Button>
           )}
         </div>
@@ -1059,13 +1242,13 @@ function MeasuresStep({
       {showForm && (
         <div className="rounded-lg border-2 border-blue-200 bg-blue-50/50 p-4 space-y-3">
           <p className="text-sm font-medium text-blue-900">
-            Neue Abhilfemassnahme
+            {t("dpiaDetail.measureStep.formTitle")}
           </p>
           <textarea
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
             rows={2}
-            placeholder="Beschreibung der Massnahme..."
+            placeholder={t("dpiaDetail.measureStep.descriptionPlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1074,7 +1257,7 @@ function MeasuresStep({
                 htmlFor={`${a11yId}-field`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Verknuepftes Risiko (optional)
+                {t("dpiaDetail.measureStep.linkedRisk")}
               </label>
               <select
                 id={`${a11yId}-field`}
@@ -1082,7 +1265,9 @@ function MeasuresStep({
                 onChange={(e) => setRiskId(e.target.value)}
                 className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
               >
-                <option value="">DSFA-weite Massnahme</option>
+                <option value="">
+                  {t("dpiaDetail.measureStep.assessmentWide")}
+                </option>
                 {risks.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.description.substring(0, 60)}
@@ -1092,16 +1277,16 @@ function MeasuresStep({
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-umsetzungszeitraum`}
+                htmlFor={`${a11yId}-implementation-period`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Umsetzungszeitraum
+                {t("dpiaDetail.measureStep.timeline")}
               </label>
               <input
-                id={`${a11yId}-umsetzungszeitraum`}
+                id={`${a11yId}-implementation-period`}
                 value={timeline}
                 onChange={(e) => setTimeline(e.target.value)}
-                placeholder="z.B. Q2 2026"
+                placeholder={t("dpiaDetail.measureStep.timelinePlaceholder")}
                 className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
               />
             </div>
@@ -1109,13 +1294,13 @@ function MeasuresStep({
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label
-                htmlFor={`${a11yId}-einmalkosten-eur`}
+                htmlFor={`${a11yId}-one-time-cost-eur`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Einmalkosten (EUR)
+                {t("dpiaDetail.measureStep.costOnetime")}
               </label>
               <input
-                id={`${a11yId}-einmalkosten-eur`}
+                id={`${a11yId}-one-time-cost-eur`}
                 type="number"
                 value={costOnetime}
                 onChange={(e) => setCostOnetime(e.target.value)}
@@ -1125,13 +1310,13 @@ function MeasuresStep({
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-jaehrliche-kosten-eur`}
+                htmlFor={`${a11yId}-annual-cost-eur`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Jaehrliche Kosten (EUR)
+                {t("dpiaDetail.measureStep.costAnnual")}
               </label>
               <input
-                id={`${a11yId}-jaehrliche-kosten-eur`}
+                id={`${a11yId}-annual-cost-eur`}
                 type="number"
                 value={costAnnual}
                 onChange={(e) => setCostAnnual(e.target.value)}
@@ -1141,13 +1326,13 @@ function MeasuresStep({
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-aufwand-stunden`}
+                htmlFor={`${a11yId}-effort-hours`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Aufwand (Stunden)
+                {t("dpiaDetail.measureStep.effortHours")}
               </label>
               <input
-                id={`${a11yId}-aufwand-stunden`}
+                id={`${a11yId}-effort-hours`}
                 type="number"
                 value={effortHours}
                 onChange={(e) => setEffortHours(e.target.value)}
@@ -1167,10 +1352,10 @@ function MeasuresStep({
               ) : (
                 <Plus size={12} className="mr-1" />
               )}{" "}
-              Hinzufuegen
+              {t("dpiaDetail.measureStep.add")}
             </Button>
             <Button size="sm" variant="ghost" onClick={resetForm}>
-              Abbrechen
+              {t("dpiaFields.cancel")}
             </Button>
           </div>
         </div>
@@ -1178,7 +1363,9 @@ function MeasuresStep({
 
       {/* Existing Measures */}
       {measures.length === 0 && !showForm ? (
-        <p className="text-sm text-gray-400">Keine Massnahmen erfasst</p>
+        <p className="text-sm text-gray-400">
+          {t("dpiaDetail.measureStep.empty")}
+        </p>
       ) : (
         <div className="space-y-3">
           {measures.map((m) => {
@@ -1197,35 +1384,47 @@ function MeasuresStep({
                       variant="outline"
                       className="text-[10px] bg-blue-50 text-blue-700 border-blue-200"
                     >
-                      Risiko: {linkedRisk.description.substring(0, 50)}...
+                      {t("dpiaDetail.measureStep.riskBadge", {
+                        text: linkedRisk.description.substring(0, 50),
+                      })}
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-[10px]">
-                      DSFA-weite Massnahme
+                      {t("dpiaDetail.measureStep.assessmentWide")}
                     </Badge>
                   )}
                   {m.implementationTimeline && (
                     <Badge variant="outline" className="text-[10px]">
-                      Zeitplan: {m.implementationTimeline}
+                      {t("dpiaDetail.measureStep.timelineBadge", {
+                        value: m.implementationTimeline,
+                      })}
                     </Badge>
                   )}
                   {m.costOnetime && Number(m.costOnetime) > 0 && (
                     <Badge variant="outline" className="text-[10px]">
-                      Einmalkosten:{" "}
-                      {Number(m.costOnetime).toLocaleString(numberLocale)}{" "}
-                      {m.costCurrency ?? "EUR"}
+                      {t("dpiaDetail.measureStep.costOnetimeBadge", {
+                        amount: Number(m.costOnetime).toLocaleString(
+                          numberLocale,
+                        ),
+                        currency: m.costCurrency ?? "EUR",
+                      })}
                     </Badge>
                   )}
                   {m.costAnnual && Number(m.costAnnual) > 0 && (
                     <Badge variant="outline" className="text-[10px]">
-                      Jaehrlich:{" "}
-                      {Number(m.costAnnual).toLocaleString(numberLocale)}{" "}
-                      {m.costCurrency ?? "EUR"}
+                      {t("dpiaDetail.measureStep.costAnnualBadge", {
+                        amount: Number(m.costAnnual).toLocaleString(
+                          numberLocale,
+                        ),
+                        currency: m.costCurrency ?? "EUR",
+                      })}
                     </Badge>
                   )}
                   {m.effortHours && Number(m.effortHours) > 0 && (
                     <Badge variant="outline" className="text-[10px]">
-                      Aufwand: {m.effortHours}h
+                      {t("dpiaDetail.measureStep.effortBadge", {
+                        hours: m.effortHours,
+                      })}
                     </Badge>
                   )}
                 </div>
@@ -1250,22 +1449,25 @@ function ConsultationStep({
   onSave: (f: Record<string, unknown>) => Promise<void>;
 }) {
   const { formatDate } = useDateFormat();
+  const t = useTranslations("dpms");
   return (
     <div className="space-y-5">
-      <h2 className="font-semibold text-gray-900">DSB-Konsultation</h2>
+      <h2 className="font-semibold text-gray-900">
+        {t("dpiaDetail.consultationStep.title")}
+      </h2>
       <p className="text-sm text-gray-600">
-        Stellungnahme des Datenschutzbeauftragten gemaess Art. 35(2) DSGVO
+        {t("dpiaDetail.consultationStep.description")}
       </p>
 
       <EditableTextarea
-        label="DPO-Stellungnahme"
+        label={t("dpiaDetail.consultationStep.dpoOpinion")}
         value={data.dpoOpinion}
         field="dpoOpinion"
         onSave={onSave}
         saving={saving}
       />
       <EditableTextarea
-        label="Konsultationsergebnis"
+        label={t("dpiaDetail.consultationStep.result")}
         value={data.consultationResult}
         field="consultationResult"
         onSave={onSave}
@@ -1274,13 +1476,15 @@ function ConsultationStep({
 
       <div className="group">
         <dt className="text-xs font-medium text-gray-500">
-          Konsultationsdatum
+          {t("dpiaDetail.consultationStep.date")}
         </dt>
         <dd className="text-sm text-gray-900 mt-0.5">
           {data.consultationDate ? (
             formatDate(data.consultationDate)
           ) : (
-            <span className="text-gray-400">Nicht gesetzt</span>
+            <span className="text-gray-400">
+              {t("dpiaDetail.consultationStep.notSet")}
+            </span>
           )}
         </dd>
       </div>
@@ -1299,6 +1503,7 @@ function ReviewStep({
   saving: boolean;
   onSave: (f: Record<string, unknown>) => Promise<void>;
 }) {
+  const t = useTranslations("dpms");
   const highRisks = data.risks.filter((r) => (r.risk_score ?? 0) >= 12).length;
   const measuresWithRisk = data.measures.filter((m) => m.riskId).length;
   const fields = [
@@ -1315,14 +1520,14 @@ function ReviewStep({
   return (
     <div className="space-y-5">
       <h2 className="font-semibold text-gray-900">
-        Zusammenfassung & Pruefungstermin
+        {t("dpiaDetail.reviewStep.title")}
       </h2>
 
       {/* Completeness */}
       <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 space-y-3">
         <div className="flex justify-between items-center">
           <span className="text-sm font-medium text-gray-700">
-            Vollstaendigkeit
+            {t("dpiaDetail.reviewStep.completeness")}
           </span>
           <span
             className={`text-sm font-bold ${completeness >= 80 ? "text-green-600" : completeness >= 50 ? "text-yellow-600" : "text-red-600"}`}
@@ -1342,40 +1547,42 @@ function ReviewStep({
       <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-lg border p-3">
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <AlertTriangle size={14} /> Risiken
+            <AlertTriangle size={14} /> {t("dpiaDetail.reviewStep.risks")}
           </div>
           <p className="text-lg font-bold mt-1">{data.risks.length}</p>
           {highRisks > 0 && (
             <p className="text-xs text-red-600">
-              {highRisks} mit hohem Score ({"\u2265"}12)
+              {t("dpiaDetail.reviewStep.highRisks", { count: highRisks })}
             </p>
           )}
         </div>
         <div className="rounded-lg border p-3">
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <ClipboardList size={14} /> Massnahmen
+            <ClipboardList size={14} /> {t("dpiaDetail.reviewStep.measures")}
           </div>
           <p className="text-lg font-bold mt-1">{data.measures.length}</p>
           <p className="text-xs text-gray-500">
-            {measuresWithRisk} mit Risiko verknuepft
+            {t("dpiaDetail.reviewStep.measuresLinked", {
+              count: measuresWithRisk,
+            })}
           </p>
         </div>
         <div className="rounded-lg border p-3">
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <FileText size={14} /> Status
+            <FileText size={14} /> {t("dpiaDetail.reviewStep.status")}
           </div>
           <p className="text-lg font-bold mt-1">
             <Badge
               variant="outline"
               className={STATUS_COLORS[data.status] ?? ""}
             >
-              {data.status.replace(/_/g, " ")}
+              {storedLabel(t, "dpia.status", data.status)}
             </Badge>
           </p>
           <p className="text-xs text-gray-500">
             {data.dpoOpinion
-              ? "DSB-Stellungnahme vorhanden"
-              : "DSB-Stellungnahme fehlt"}
+              ? t("dpiaDetail.reviewStep.opinionPresent")
+              : t("dpiaDetail.reviewStep.opinionMissing")}
           </p>
         </div>
       </div>
@@ -1383,7 +1590,7 @@ function ReviewStep({
       {/* Next Review Date */}
       <div className="border-t border-gray-100 pt-4">
         <EditableTextarea
-          label="Naechster Pruefungstermin"
+          label={t("dpiaDetail.reviewStep.nextReviewDate")}
           value={data.nextReviewDate}
           field="nextReviewDate"
           onSave={onSave}
@@ -1400,11 +1607,16 @@ function SignOffStep({
   data,
   signingOff,
   onSignOff,
+  canSignOff,
+  error,
   t,
 }: {
   data: DpiaDetail;
   signingOff: boolean;
   onSignOff: () => void;
+  // [OP-516] Only the roles /sign-off admits see the approval button.
+  canSignOff: boolean;
+  error: string | null;
   t: ReturnType<typeof useTranslations>;
 }) {
   return (
@@ -1428,16 +1640,24 @@ function SignOffStep({
           <p className="text-sm text-gray-600">
             {t("dpia.signOffDescription")}
           </p>
-          <Button
-            size="sm"
-            onClick={onSignOff}
-            disabled={signingOff || data.status !== "pending_dpo_review"}
-          >
-            <CheckCircle size={14} className="mr-1" /> {t("dpia.approveButton")}
-          </Button>
+          {canSignOff && (
+            <Button
+              size="sm"
+              onClick={onSignOff}
+              disabled={signingOff || data.status !== "pending_dpo_review"}
+            >
+              <CheckCircle size={14} className="mr-1" />{" "}
+              {t("dpia.approveButton")}
+            </Button>
+          )}
           {data.status !== "pending_dpo_review" && (
             <p className="text-xs text-amber-600">
               {t("dpia.mustBePendingReview")}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
             </p>
           )}
         </div>
@@ -1467,6 +1687,7 @@ function DpiaRiskStep({
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control.
   const a11yId = useId();
+  const t = useTranslations("dpms");
 
   const [edits, setEdits] = useState<
     Record<string, { likelihood: number; impact: number }>
@@ -1532,16 +1753,21 @@ function DpiaRiskStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-gray-900">Risikoanalyse</h2>
+        <h2 className="font-semibold text-gray-900">
+          {t("dpiaDetail.riskStep.title")}
+        </h2>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">{risks.length} Risiken</span>
+          <span className="text-sm text-gray-500">
+            {t("dpiaDetail.riskStep.count", { count: risks.length })}
+          </span>
           {!showForm && (
             <Button
               size="sm"
               variant="outline"
               onClick={() => setShowForm(true)}
             >
-              <Plus size={12} className="mr-1" /> Neues Risiko
+              <Plus size={12} className="mr-1" />{" "}
+              {t("dpiaDetail.riskStep.newButton")}
             </Button>
           )}
         </div>
@@ -1551,72 +1777,72 @@ function DpiaRiskStep({
       {showForm && (
         <div className="rounded-lg border-2 border-red-200 bg-red-50/30 p-4 space-y-3">
           <p className="text-sm font-medium text-red-900">
-            Neues Risiko identifizieren
+            {t("dpiaDetail.riskStep.formTitle")}
           </p>
           <textarea
             value={newDesc}
             onChange={(e) => setNewDesc(e.target.value)}
             rows={2}
-            placeholder="Beschreibung des Risikos fuer die Betroffenen..."
+            placeholder={t("dpiaDetail.riskStep.descriptionPlaceholder")}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           />
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label
-                htmlFor={`${a11yId}-schweregrad`}
+                htmlFor={`${a11yId}-severity`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Schweregrad
+                {t("dpiaDetail.riskStep.severity")}
               </label>
               <select
-                id={`${a11yId}-schweregrad`}
+                id={`${a11yId}-severity`}
                 value={newSeverity}
                 onChange={(e) => setNewSeverity(e.target.value)}
                 className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
               >
                 {["low", "medium", "high", "critical"].map((v) => (
                   <option key={v} value={v}>
-                    {v}
+                    {storedLabel(t, "dpiaDetail.levels", v)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-eintrittswahrscheinlichkeit`}
+                htmlFor={`${a11yId}-likelihood`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Eintrittswahrscheinlichkeit
+                {t("dpiaDetail.riskStep.likelihood")}
               </label>
               <select
-                id={`${a11yId}-eintrittswahrscheinlichkeit`}
+                id={`${a11yId}-likelihood`}
                 value={newLikelihood}
                 onChange={(e) => setNewLikelihood(e.target.value)}
                 className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
               >
                 {["low", "medium", "high", "critical"].map((v) => (
                   <option key={v} value={v}>
-                    {v}
+                    {storedLabel(t, "dpiaDetail.levels", v)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label
-                htmlFor={`${a11yId}-auswirkung`}
+                htmlFor={`${a11yId}-impact`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Auswirkung
+                {t("dpiaDetail.riskStep.impact")}
               </label>
               <select
-                id={`${a11yId}-auswirkung`}
+                id={`${a11yId}-impact`}
                 value={newImpact}
                 onChange={(e) => setNewImpact(e.target.value)}
                 className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
               >
                 {["low", "medium", "high", "critical"].map((v) => (
                   <option key={v} value={v}>
-                    {v}
+                    {storedLabel(t, "dpiaDetail.levels", v)}
                   </option>
                 ))}
               </select>
@@ -1633,21 +1859,23 @@ function DpiaRiskStep({
               ) : (
                 <Plus size={12} className="mr-1" />
               )}{" "}
-              Hinzufuegen
+              {t("dpiaDetail.riskStep.add")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setShowForm(false)}
             >
-              Abbrechen
+              {t("dpiaFields.cancel")}
             </Button>
           </div>
         </div>
       )}
 
       {risks.length === 0 && !showForm ? (
-        <p className="text-sm text-gray-400">Keine Risiken erfasst</p>
+        <p className="text-sm text-gray-400">
+          {t("dpiaDetail.riskStep.empty")}
+        </p>
       ) : (
         <div className="space-y-4">
           {risks.map((risk) => {
@@ -1668,26 +1896,36 @@ function DpiaRiskStep({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline" className="text-[10px]">
-                    Schwere: {risk.severity}
+                    {t("dpiaDetail.riskStep.severityBadge", {
+                      value: storedLabel(t, "dpiaDetail.levels", risk.severity),
+                    })}
                   </Badge>
                   <Badge variant="outline" className="text-[10px]">
-                    Eintritt: {risk.likelihood}
+                    {t("dpiaDetail.riskStep.likelihoodBadge", {
+                      value: storedLabel(
+                        t,
+                        "dpiaDetail.levels",
+                        risk.likelihood,
+                      ),
+                    })}
                   </Badge>
                   <Badge variant="outline" className="text-[10px]">
-                    Auswirkung: {risk.impact}
+                    {t("dpiaDetail.riskStep.impactBadge", {
+                      value: storedLabel(t, "dpiaDetail.levels", risk.impact),
+                    })}
                   </Badge>
                   {risk.erm_risk_id && (
                     <Badge
                       variant="outline"
                       className="text-[10px] bg-green-50 text-green-700 border-green-200"
                     >
-                      Im ERM synchronisiert
+                      {t("dpiaDetail.riskStep.ermSynced")}
                     </Badge>
                   )}
                 </div>
                 <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 space-y-3">
                   <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                    Numerische Bewertung
+                    {t("dpiaDetail.riskStep.numericAssessment")}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -1700,7 +1938,7 @@ function DpiaRiskStep({
                         htmlFor={`dpia-likelihood-${risk.id}`}
                         className="block text-xs font-medium text-gray-600 mb-1"
                       >
-                        Eintrittswahrscheinlichkeit (1-5)
+                        {t("dpiaDetail.riskStep.likelihoodScale")}
                       </label>
                       <select
                         id={`dpia-likelihood-${risk.id}`}
@@ -1719,7 +1957,10 @@ function DpiaRiskStep({
                       >
                         {[1, 2, 3, 4, 5].map((v) => (
                           <option key={v} value={v}>
-                            {v} - {SCORE_LABELS[v]}
+                            {v} -{" "}
+                            {t(
+                              `dpiaDetail.riskStep.scoreLabels.${SCORE_LABEL_KEYS[v]}`,
+                            )}
                           </option>
                         ))}
                       </select>
@@ -1730,7 +1971,7 @@ function DpiaRiskStep({
                         htmlFor={`dpia-impact-${risk.id}`}
                         className="block text-xs font-medium text-gray-600 mb-1"
                       >
-                        Auswirkung (1-5)
+                        {t("dpiaDetail.riskStep.impactScale")}
                       </label>
                       <select
                         id={`dpia-impact-${risk.id}`}
@@ -1749,7 +1990,10 @@ function DpiaRiskStep({
                       >
                         {[1, 2, 3, 4, 5].map((v) => (
                           <option key={v} value={v}>
-                            {v} - {SCORE_LABELS[v]}
+                            {v} -{" "}
+                            {t(
+                              `dpiaDetail.riskStep.scoreLabels.${SCORE_LABEL_KEYS[v]}`,
+                            )}
                           </option>
                         ))}
                       </select>
@@ -1758,7 +2002,7 @@ function DpiaRiskStep({
                       {/* [WP12 · S14-09] Derived read-only value, not a
                           control: a <label> here names nothing. */}
                       <span className="block text-xs font-medium text-gray-600 mb-1">
-                        Risiko-Score
+                        {t("dpiaDetail.riskStep.score")}
                       </span>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span
@@ -1768,7 +2012,7 @@ function DpiaRiskStep({
                         </span>
                         {stored > 0 && stored !== computedScore && (
                           <span className="text-xs text-gray-400">
-                            (gespeichert: {stored})
+                            {t("dpiaDetail.riskStep.stored", { value: stored })}
                           </span>
                         )}
                       </div>
@@ -1787,7 +2031,7 @@ function DpiaRiskStep({
                         ) : (
                           <Save size={12} className="mr-1" />
                         )}{" "}
-                        Bewertung speichern
+                        {t("dpiaDetail.riskStep.saveAssessment")}
                       </Button>
                     </div>
                   )}

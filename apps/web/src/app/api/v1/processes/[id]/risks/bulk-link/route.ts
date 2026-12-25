@@ -11,7 +11,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const bulkSchema = z.object({
-  riskIds: z.array(z.string().uuid()).min(1).max(100),
+  riskIds: z.array(z.string().guid()).min(1).max(100),
   riskContext: z.string().optional(),
 });
 

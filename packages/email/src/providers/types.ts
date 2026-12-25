@@ -24,6 +24,18 @@ export interface OutboundMessage {
   text?: string;
   /** Sent to the provider as `Idempotency-Key` (OP-278). */
   idempotencyKey?: string;
+  /**
+   * [OP-357] Files sent with the message. The outbox stores only storage
+   * keys (`email_delivery.attachments`); the dispatcher loads the bytes
+   * right before the send.
+   */
+  attachments?: OutboundAttachment[];
+}
+
+export interface OutboundAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
 }
 
 export type ProviderResult =

@@ -1,4 +1,4 @@
-import { db, bcExercise } from "@grc/db";
+import { db, bcExercise, bcExerciseScenario } from "@grc/db";
 import { createBcExerciseSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
 import { eq, and, count, desc, ilike, or, inArray } from "drizzle-orm";
@@ -30,6 +30,19 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
+  if (body.data.scenarioId) {
+    const [scenario] = await db
+      .select({ id: bcExerciseScenario.id })
+      .from(bcExerciseScenario)
+      .where(eq(bcExerciseScenario.id, body.data.scenarioId));
+    if (!scenario) {
+      return Response.json(
+        { error: "scenarioId does not refer to a scenario template" },
+        { status: 422 },
+      );
+    }
+  }
+
   const created = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
       .insert(bcExercise)
@@ -39,6 +52,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         description: body.data.description,
         exerciseType: body.data.exerciseType,
         crisisScenarioId: body.data.crisisScenarioId,
+        scenarioId: body.data.scenarioId,
         bcpId: body.data.bcpId,
         plannedDate: body.data.plannedDate,
         plannedDurationHours: body.data.plannedDurationHours,

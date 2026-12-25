@@ -1,5 +1,5 @@
 // GET /api/v1/programmes/journeys/[id]/timeline
-// Daten für eine Gantt-Darstellung (Phasen + Milestones).
+// Data for a Gantt view (phases + milestones).
 
 import {
   db,
@@ -70,6 +70,8 @@ export const GET = withErrorHandler(async function GET(
         code: p.code,
         sequence: p.sequence,
         name: p.name,
+        // [OP-533] German template text; the client picks by locale
+        nameDe: p.nameDe,
         pdcaPhase: p.pdcaPhase,
         status: p.status,
         progressPercent: p.progressPercent,
@@ -83,6 +85,7 @@ export const GET = withErrorHandler(async function GET(
         phaseId: s.phaseId,
         code: s.code,
         name: s.name,
+        nameDe: s.nameDe,
         status: s.status,
         dueDate: s.dueDate,
         completedAt: s.completedAt,

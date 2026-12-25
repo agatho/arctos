@@ -1,8 +1,12 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `processGrc.vsmPage` now.
+
 // BPM Overhaul Phase 8: Value Stream Map view.
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -37,6 +41,7 @@ interface Vsm {
 }
 
 export default function VsmPage() {
+  const t = useTranslations("processGrc.vsmPage");
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
   const { formatDate } = useDateFormat();
@@ -66,16 +71,14 @@ export default function VsmPage() {
           href={`/processes/${processId}`}
           className="inline-flex items-center text-sm text-muted-foreground hover:underline"
         >
-          <ArrowLeft className="mr-1 h-4 w-4" /> Back to process
+          <ArrowLeft className="mr-1 h-4 w-4" /> {t("back")}
         </Link>
 
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <GitMerge className="h-6 w-6" /> Value Stream Maps
+            <GitMerge className="h-6 w-6" /> {t("title")}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Current vs. future state with waste analysis (ISO 22301 / Lean)
-          </p>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
 
         {loading && <Loader2 className="mx-auto h-6 w-6 animate-spin" />}
@@ -83,7 +86,7 @@ export default function VsmPage() {
         {!loading && maps.length === 0 && (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              No value-stream maps yet for this process.
+              {t("empty")}
             </CardContent>
           </Card>
         )}
@@ -103,51 +106,52 @@ export default function VsmPage() {
                   <CardTitle className="flex items-center justify-between">
                     <span>{m.title}</span>
                     <Badge variant="outline">
-                      {m.mapType === "current"
-                        ? "IS"
-                        : m.mapType === "future"
-                          ? "SOLL"
-                          : m.mapType}
+                      {m.mapType === "current" || m.mapType === "future"
+                        ? t(`mapType.${m.mapType}`)
+                        : m.mapType}
                     </Badge>
                   </CardTitle>
                   <CardDescription>
-                    Status: {m.status} · Erstellt: {formatDate(m.createdAt)}
+                    {t("meta", {
+                      status: m.status,
+                      date: formatDate(m.createdAt),
+                    })}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="mb-4 grid grid-cols-3 gap-3">
                     <Metric
                       icon={<Hourglass className="h-4 w-4" />}
-                      label="Lead Time"
-                      value={`${(lead / 60).toFixed(1)} h`}
+                      label={t("metrics.leadTime")}
+                      value={t("hours", { value: (lead / 60).toFixed(1) })}
                     />
                     <Metric
                       icon={<TrendingUp className="h-4 w-4" />}
-                      label="Value-Add"
-                      value={`${(va / 60).toFixed(1)} h`}
+                      label={t("metrics.valueAdd")}
+                      value={t("hours", { value: (va / 60).toFixed(1) })}
                     />
                     <Metric
                       icon={<GitMerge className="h-4 w-4" />}
-                      label="VA-Ratio"
-                      value={`${ratio.toFixed(1)} %`}
+                      label={t("metrics.valueAddRatio")}
+                      value={t("percent", { value: ratio.toFixed(1) })}
                       tone={ratio >= 60 ? "ok" : ratio >= 30 ? "warn" : "bad"}
                     />
                   </div>
                   {(m.wasteAnalysis ?? []).length > 0 && (
                     <div>
                       <h4 className="mb-1 text-sm font-semibold">
-                        Waste Analysis
+                        {t("wasteAnalysis")}
                       </h4>
                       <ul className="space-y-1">
                         {m.wasteAnalysis.map((w, i) => (
                           <li key={i} className="text-sm">
                             <Badge variant="outline" className="mr-2">
-                              {w.type}
+                              {enumLabel(t, "wasteType", w.type)}
                             </Badge>
                             {w.description}
                             {w.impact && (
                               <span className="ml-2 text-xs text-muted-foreground">
-                                Impact: {w.impact}
+                                {t("impact", { impact: w.impact })}
                               </span>
                             )}
                           </li>

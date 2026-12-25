@@ -57,8 +57,11 @@ export function validatePhaseTransition(
   currentPhase: string,
   targetPhase: string,
   riskData: Record<string, unknown>,
-  userRole: string,
+  /** [OP-513] every role the user holds in the organisation (a single role
+   *  is accepted for existing callers) */
+  userRoles: string | readonly string[],
 ): PhaseTransitionResult {
+  const roles = typeof userRoles === "string" ? [userRoles] : userRoles;
   const rule = PHASE_TRANSITIONS.find(
     (r) => r.from === currentPhase && r.to === targetPhase,
   );
@@ -74,8 +77,8 @@ export function validatePhaseTransition(
 
   if (
     rule.requiredRole &&
-    userRole !== rule.requiredRole &&
-    userRole !== "admin"
+    !roles.includes(rule.requiredRole) &&
+    !roles.includes("admin")
   ) {
     return {
       valid: false,

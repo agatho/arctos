@@ -14,7 +14,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const runSimulationSchema = z.object({
-  scenarioId: z.string().uuid(),
+  scenarioId: z.string().guid(),
 });
 
 // POST /api/v1/processes/:id/simulation/run — Run simulation

@@ -42,8 +42,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   }
 
   // Filter by time range
-  // [Welle 4b-7 · OP-116] `new Date("garbage")` wirft nicht — der Treiber
-  // wirft, mit `RangeError` statt SQLSTATE, und der Wickel macht daraus 500.
+  // [Wave 4b-7 · OP-116] `new Date("garbage")` does not throw — the driver
+  // throws, with `RangeError` instead of SQLSTATE, and the wrapper turns it into a 500.
   const from = searchParams.get("from");
   if (from) {
     const d = toDateParam(from);

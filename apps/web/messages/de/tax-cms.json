@@ -28,5 +28,60 @@
     "org_structure": "Organisation",
     "communication": "Kommunikation",
     "monitoring": "Überwachung"
+  },
+  "auditPrepList": {
+    "startToBeDetermined": "Beginn noch offen"
+  },
+  "auditTypes": {
+    "regular": "Regelmäßige Betriebsprüfung",
+    "special": "Sonderprüfung",
+    "follow_up": "Anschlussprüfung",
+    "vat_audit": "Umsatzsteuer-Sonderprüfung",
+    "transfer_pricing": "Verrechnungspreisprüfung"
+  },
+  "taxTypes": {
+    "corporate_tax": "Körperschaftsteuer",
+    "vat": "Umsatzsteuer",
+    "trade_tax": "Gewerbesteuer",
+    "withholding_tax": "Quellensteuer",
+    "transfer_pricing": "Verrechnungspreise",
+    "customs": "Zölle",
+    "payroll_tax": "Lohnsteuer",
+    "real_estate_tax": "Grundsteuer"
+  },
+  "documentTypes": {
+    "invoice": "Rechnung",
+    "receipt": "Beleg",
+    "contract": "Vertrag",
+    "correspondence": "Korrespondenz",
+    "booking_record": "Buchungsbeleg",
+    "tax_return": "Steuererklärung",
+    "assessment_notice": "Steuerbescheid"
+  },
+  "controlTypes": {
+    "preventive": "Präventiv",
+    "detective": "Detektiv",
+    "corrective": "Korrektiv"
+  },
+  "automationLevels": {
+    "manual": "Manuell",
+    "semi_automated": "Teilautomatisiert",
+    "automated": "Automatisiert"
+  },
+  "page": {
+    "newAuditPrep": "Neue Prüfungsvorbereitung",
+    "dateOpen": "Termin offen",
+    "emptyAuditPreps": "Noch keine Prüfungsvorbereitungen vorhanden",
+    "emptyElements": "Noch keine Elemente nach IDW PS 980 eingerichtet",
+    "addDocument": "Dokument hinzufügen",
+    "retention": "Aufbewahrung: {years} Jahre",
+    "gobdCompliant": "GoBD-konform",
+    "gobdNonCompliant": "Nicht GoBD-konform",
+    "emptyGobd": "Noch keine Dokumente im GoBD-Archiv",
+    "addControl": "Kontrolle hinzufügen",
+    "keyControl": "Schlüsselkontrolle",
+    "emptyIcfr": "Noch keine ICFR-Kontrollen definiert",
+    "addTaxRisk": "Steuerrisiko hinzufügen",
+    "emptyRisks": "Noch keine Steuerrisiken erfasst"
   }
 }

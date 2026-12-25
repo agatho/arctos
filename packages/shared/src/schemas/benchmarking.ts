@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 78: GRC Benchmarking und Maturity Model — Zod schemas
 
@@ -161,7 +162,7 @@ export const createMaturityRoadmapItemSchema = z.object({
   fromLevel: z.enum(maturityLevelValues),
   toLevel: z.enum(maturityLevelValues),
   priority: z.enum(roadmapItemPriorityValues).default("medium"),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
   estimatedEffortDays: z.number().int().min(1).max(365).optional(),
   dueDate: z.string().datetime().optional(),
 });
@@ -205,8 +206,8 @@ export const listBenchmarksQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const maturityScorecardQuerySchema = z.object({
-  includeHistory: z.coerce.boolean().default(false),
-  compareBenchmark: z.coerce.boolean().default(false),
+  includeHistory: queryBoolean.default(false),
+  compareBenchmark: queryBoolean.default(false),
   industry: z.enum(benchmarkIndustryValues).optional(),
 });
 

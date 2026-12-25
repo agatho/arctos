@@ -8,8 +8,19 @@ import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/eam/dashboards/business-alignment — Capability coverage heatmap
+//
+// [OP-390] Only applications count as realising a capability (other element
+// types realising it were counted too), and the coverage is null when the
+// organisation has no capabilities instead of a measured 0 %.
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -21,6 +32,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     FROM business_capability bc
     JOIN architecture_element ae_cap ON bc.element_id = ae_cap.id
     LEFT JOIN architecture_relationship ar ON ar.target_id = ae_cap.id AND ar.relationship_type = 'realizes'
+      AND ar.org_id = ${ctx.orgId}
+      AND EXISTS (SELECT 1 FROM architecture_element ae_app
+                  WHERE ae_app.id = ar.source_id AND ae_app.type = 'application')
     WHERE bc.org_id = ${ctx.orgId}
     GROUP BY bc.id, ae_cap.name
     ORDER BY ae_cap.name
@@ -31,7 +45,6 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     capability_name: string;
     application_count: number;
   }>;
-  const total = rows.length || 1;
   const covered = rows.filter((r) => r.application_count > 0).length;
 
   return Response.json({
@@ -47,7 +60,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
               ? "partial"
               : "none",
       })),
-      coverageScorePct: Math.round((covered / total) * 100),
+      coverageScorePct:
+        rows.length > 0 ? Math.round((covered / rows.length) * 100) : null,
     },
   });
 });

@@ -1,5 +1,6 @@
 import { db, catalog, catalogEntry } from "@grc/db";
 import { requireModule } from "@grc/auth";
+import { AUDIT_TEMPLATE_CATALOG_SOURCES } from "@grc/shared";
 import { eq, and, asc } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
@@ -7,11 +8,7 @@ import { withAuth } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-const VALID_SOURCES = [
-  "iia_standards_2024",
-  "isae3402_soc2",
-  "cobit_2019",
-] as const;
+const VALID_SOURCES = AUDIT_TEMPLATE_CATALOG_SOURCES;
 
 type TemplateSource = (typeof VALID_SOURCES)[number];
 

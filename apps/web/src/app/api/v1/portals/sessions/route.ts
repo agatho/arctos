@@ -26,6 +26,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (query.portalConfigId)
     conditions.push(eq(portalSession.portalConfigId, query.portalConfigId));
   if (query.status) conditions.push(eq(portalSession.status, query.status));
+  // [OP-176] `email` was validated and dropped. It matches the external
+  // participant's address, ignoring case.
+  if (query.email)
+    conditions.push(
+      sql`lower(${portalSession.externalEmail}) = lower(${query.email})`,
+    );
 
   const offset = (query.page - 1) * query.limit;
   const [rows, [{ total }]] = await Promise.all([

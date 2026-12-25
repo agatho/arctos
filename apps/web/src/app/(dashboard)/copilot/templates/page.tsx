@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CopilotPromptTemplate } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 export default function PromptTemplatesPage() {
   const t = useTranslations("copilot");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: templates = [], isPending: loading } = useQuery<
     CopilotPromptTemplate[]
   >({
@@ -57,7 +58,7 @@ export default function PromptTemplatesPage() {
                   {template.name}
                 </CardTitle>
                 <Badge variant={template.isActive ? "default" : "secondary"}>
-                  {template.category}
+                  {enumLabel(t, "templates.categories", template.category)}
                 </Badge>
               </div>
             </CardHeader>

@@ -4,10 +4,15 @@
 // literally called `Image`; jsx-a11y's alt-text rule treats every <Image> as
 // an <img> and demanded an alt prop on a decorative SVG icon. Aliased so the
 // rule stays on for real images.
+//
+// [OP-495] Rows link to the evidence detail page (which did not exist), show
+// the translated object type and the object's title with a link, offer the
+// download of uploaded files, and mark references as such. "Add evidence"
+// opens the upload dialog; the upload icon used to be decoration only.
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Loader2,
   RefreshCcw,
@@ -17,6 +22,7 @@ import {
   FileText,
   Image as ImageIcon,
   File,
+  Download,
 } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -26,6 +32,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Evidence, EvidenceCategory } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import {
+  evidenceDownloadUrl,
+  formatFileSize,
+  useEvidenceLabels,
+} from "@/components/control/evidence/evidence-labels";
+import { EvidenceUploadDialog } from "@/components/control/evidence/evidence-upload-dialog";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -56,13 +68,6 @@ function categoryBadgeClass(category: EvidenceCategory): string {
   return map[category] ?? "bg-gray-100 text-gray-600 border-gray-200";
 }
 
-function formatFileSize(bytes?: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 // ---------------------------------------------------------------------------
 // Main Page
 // ---------------------------------------------------------------------------
@@ -77,14 +82,16 @@ export default function EvidencePage() {
 }
 
 function EvidencePageInner() {
-  const t = useTranslations("controls");
+  const t = useTranslations("controls.evidence");
+  const { entityTypeLabel, categoryLabel } = useEvidenceLabels();
   const { formatDate } = useDateFormat();
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: evidence = [],
     isPending: loading,
@@ -112,23 +119,29 @@ function EvidencePageInner() {
     );
   }
 
+  /** "Control: Quarterly access review" — the object type and its title. */
+  function entityLine(e: Evidence): string {
+    const title = e.entity?.title;
+    return title
+      ? `${entityTypeLabel(e.entityType)}: ${title}`
+      : entityTypeLabel(e.entityType);
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {t("evidence.title")}
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {t("evidence.subtitle")} &mdash; {evidence.length}{" "}
-            {t("evidence.items")}
+            {t("subtitle")} &mdash; {evidence.length} {t("items")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-md border border-gray-200 overflow-hidden">
             <button
               type="button"
+              aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
               className={`px-2 py-1 ${viewMode === "list" ? "bg-slate-900 text-white" : "bg-white text-gray-500 hover:bg-gray-50"}`}
             >
@@ -136,6 +149,7 @@ function EvidencePageInner() {
             </button>
             <button
               type="button"
+              aria-pressed={viewMode === "grid"}
               onClick={() => setViewMode("grid")}
               className={`px-2 py-1 ${viewMode === "grid" ? "bg-slate-900 text-white" : "bg-white text-gray-500 hover:bg-gray-50"}`}
             >
@@ -150,43 +164,61 @@ function EvidencePageInner() {
           >
             <RefreshCcw size={14} />
           </Button>
+          <Button size="sm" onClick={() => setUploadOpen(true)}>
+            <Upload size={14} />
+            {t("upload")}
+          </Button>
         </div>
       </div>
 
       {evidence.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 py-12">
           <Upload size={28} className="text-gray-400 mb-3" />
-          <p className="text-sm font-medium text-gray-500">
-            {t("evidence.empty")}
-          </p>
+          <p className="text-sm font-medium text-gray-500">{t("empty")}</p>
         </div>
       ) : viewMode === "list" ? (
         <div className="space-y-2">
           {evidence.map((e) => (
-            <Link
+            <div
               key={e.id}
-              href={`/controls/evidence/${e.id}`}
-              className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3 hover:border-blue-300 cursor-pointer transition-colors"
+              className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 hover:border-blue-300 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 {categoryIcon(e.category)}
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-blue-700 hover:text-blue-900 truncate">
+                  <Link
+                    href={`/controls/evidence/${e.id}`}
+                    className="block text-sm font-medium text-blue-700 hover:text-blue-900 truncate"
+                  >
                     {e.fileName}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {e.entityType} | {formatDate(e.createdAt)}
+                  </Link>
+                  <p className="text-xs text-gray-500 truncate">
+                    {entityLine(e)} | {formatDate(e.createdAt)}
                     {e.fileSize ? ` | ${formatFileSize(e.fileSize)}` : ""}
                   </p>
                 </div>
               </div>
-              <Badge
-                variant="outline"
-                className={categoryBadgeClass(e.category)}
-              >
-                {t(`evidence.category.${e.category}`)}
-              </Badge>
-            </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                {e.kind === "file" ? (
+                  <Button asChild size="sm" variant="ghost">
+                    <a href={evidenceDownloadUrl(e.id)} download>
+                      <Download size={14} />
+                      {t("download")}
+                    </a>
+                  </Button>
+                ) : (
+                  <Badge variant="outline" className="bg-gray-50 text-gray-600">
+                    {t("kind.reference")}
+                  </Badge>
+                )}
+                <Badge
+                  variant="outline"
+                  className={categoryBadgeClass(e.category)}
+                >
+                  {categoryLabel(e.category)}
+                </Badge>
+              </div>
+            </div>
           ))}
         </div>
       ) : (
@@ -205,12 +237,20 @@ function EvidencePageInner() {
                   <p className="text-sm font-medium text-blue-700 hover:text-blue-900 truncate">
                     {e.fileName}
                   </p>
+                  <p className="text-[11px] text-gray-500 truncate">
+                    {entityLine(e)}
+                  </p>
                   <Badge
                     variant="outline"
                     className={`mt-2 ${categoryBadgeClass(e.category)}`}
                   >
-                    {t(`evidence.category.${e.category}`)}
+                    {categoryLabel(e.category)}
                   </Badge>
+                  {e.kind !== "file" && (
+                    <p className="text-[10px] text-gray-500 mt-1">
+                      {t("kind.reference")}
+                    </p>
+                  )}
                   <p className="text-[10px] text-gray-400 mt-1">
                     {formatDate(e.createdAt)}
                   </p>
@@ -220,6 +260,8 @@ function EvidencePageInner() {
           ))}
         </div>
       )}
+
+      <EvidenceUploadDialog open={uploadOpen} onOpenChange={setUploadOpen} />
     </div>
   );
 }

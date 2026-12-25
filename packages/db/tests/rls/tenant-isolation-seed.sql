@@ -1,40 +1,40 @@
 -- ===========================================================================
--- [ARCTOS-FULL-2026-08-31 / WP2] Zwei-Mandanten-Seed für den RLS-Systemtest
+-- [ARCTOS-FULL-2026-08-31 / WP2] Two-tenant seed for the RLS system test
 -- ===========================================================================
 --
--- Legt je eine Zeile pro Mandant in JEDEM Objekt an, das Mandantentrennung
--- leisten muss, und merkt sich die Primärschlüssel in `_wp2_seed_ids`. Der
--- Probe-Teil (tenant-isolation-systemtest.test.ts) fragt danach als Rolle
--- `grc_app` im Kontext von Org A gezielt nach den Zeilen von Org B — per ID,
--- unabhängig davon, ob das Objekt eine `org_id` trägt.
+-- Creates one row per tenant in EVERY object that has to provide tenant
+-- separation, and records the primary keys in `_wp2_seed_ids`. The
+-- probe part (tenant-isolation-systemtest.test.ts) then asks, as role
+-- `grc_app` in the context of org A, specifically for the rows of org B — by
+-- ID, regardless of whether the object carries an `org_id`.
 --
--- Warum ID-basiert und nicht `WHERE org_id = B`: die Lücken aus Stream S01
--- lagen gerade in den Objekten OHNE `org_id` (18 Kindtabellen, die
--- Auth-Kerntabellen). Ein org_id-basierter Test kann sie konstruktionsbedingt
--- nicht sehen — genau der Fehler, den `rls-audit.ts` vorher hatte (S01-15).
+-- Why ID-based and not `WHERE org_id = B`: the gaps from stream S01
+-- lay precisely in the objects WITHOUT `org_id` (18 child tables, the
+-- core auth tables). An org_id-based test cannot see them by construction
+-- — exactly the defect that `rls-audit.ts` had before (S01-15).
 --
--- Läuft als Superuser (`session_replication_role = 'replica'` überspringt FK-
--- Prüfungen und Trigger, damit auch Tabellen mit zyklischen Abhängigkeiten
--- oder strengen Triggern befüllbar sind). Werte werden typgetrieben erzeugt.
+-- Runs as superuser (`session_replication_role = 'replica'` skips FK
+-- checks and triggers, so that tables with cyclic dependencies or strict
+-- triggers can also be filled). Values are generated type-driven.
 --
--- Idempotent: `_wp2_seed_ids` wird geleert, vorhandene Zeilen der beiden
--- Test-Orgs werden von `tenant-isolation-cleanup.sql` entfernt.
+-- Idempotent: `_wp2_seed_ids` is emptied, existing rows of the two
+-- test orgs are removed by `tenant-isolation-cleanup.sql`.
 -- ===========================================================================
 
 SET session_replication_role = 'replica';
 SET client_min_messages = warning;
 
--- [ARCTOS-FULL-2026-08-31 · OP-088] `id` ist `text`, nicht `uuid`.
+-- [ARCTOS-FULL-2026-08-31 · OP-088] `id` is `text`, not `uuid`.
 --
--- Fünf Tabellen tragen einen `bigint`-Primärschlüssel (`retention_binding`,
+-- Five tables carry a `bigint` primary key (`retention_binding`,
 -- `retention_run_log`, `dsr_subject_index`, `pii_redaction_rule`,
--- `audit_log_write_attempt`). Der Seed hat sie befüllt, konnte ihre Kennung
--- aber nicht in einer `uuid`-Spalte ablegen: `new_id` blieb NULL, und der
--- Probe-Teil verlangt `a.id IS NOT NULL` — sie fielen ohne Fehlermeldung aus
--- der Prüfung. `retention_binding` und `retention_run_log` tragen `org_id` und
--- RLS, waren also mandantenbezogen UND ungeprüft, ohne irgendwo aufzutauchen.
--- Als Text gespeichert und mit `id::text` verglichen, ist der Probe-Teil vom
--- Typ des Schlüssels unabhängig.
+-- `audit_log_write_attempt`). The seed filled them but could not store
+-- their key in a `uuid` column: `new_id` stayed NULL, and the probe part
+-- requires `a.id IS NOT NULL` — they dropped out of the check without an
+-- error message. `retention_binding` and `retention_run_log` carry `org_id`
+-- and RLS, so they were tenant-scoped AND unchecked, without showing up
+-- anywhere. Stored as text and compared with `id::text`, the probe part is
+-- independent of the key's type.
 DROP TABLE IF EXISTS _wp2_seed_ids;
 CREATE TABLE _wp2_seed_ids (
   tbl text NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE _wp2_seed_ids (
 CREATE TABLE IF NOT EXISTS _wp2_seed_errors (tbl text, org text, err text);
 TRUNCATE _wp2_seed_errors;
 
--- ── 1. Die beiden Mandanten ────────────────────────────────────────────────
+-- ── 1. The two tenants ─────────────────────────────────────────────────────
 INSERT INTO organization (id, name, type, country, is_eu) VALUES
   ('aa000000-0000-4000-8000-000000000001', 'WP2-RLS-ORG-A', 'subsidiary', 'DEU', true),
   ('bb000000-0000-4000-8000-000000000002', 'WP2-RLS-ORG-B', 'subsidiary', 'AUT', true)
@@ -56,10 +56,10 @@ INSERT INTO _wp2_seed_ids VALUES
   ('organization', 'A', 'aa000000-0000-4000-8000-000000000001'),
   ('organization', 'B', 'bb000000-0000-4000-8000-000000000002');
 
--- ── 2. Ein Nutzer je Mandant + echte Mitgliedschaft ────────────────────────
--- Explizit statt generisch, weil der Systemtest die Policy auf `user`
--- (Mitgliedschaft über user_organization_role, S01-04) tatsächlich prüfen
--- soll — mit einem zufälligen user_id wäre die Mitgliedschaft nicht echt.
+-- ── 2. One user per tenant + a real membership ─────────────────────────────
+-- Explicit instead of generic, because the system test is meant to actually
+-- check the policy on `user` (membership via user_organization_role,
+-- S01-04) — with a random user_id the membership would not be real.
 INSERT INTO "user" (id, email, name, password_hash, is_active) VALUES
   ('aa000000-0000-4000-8000-0000000000a1', 'wp2-rls-a@example.invalid', 'WP2 A', 'x', true),
   ('bb000000-0000-4000-8000-0000000000b1', 'wp2-rls-b@example.invalid', 'WP2 B', 'x', true)
@@ -80,12 +80,12 @@ INSERT INTO _wp2_seed_ids VALUES
   ('user_organization_role', 'A', 'aa000000-0000-4000-8000-0000000000a2'),
   ('user_organization_role', 'B', 'bb000000-0000-4000-8000-0000000000b2');
 
--- ── 3. Typgetriebener Wertgenerator ────────────────────────────────────────
--- Liefert, falls die Tabelle für diese Spalte eine CHECK-Constraint der Form
--- `(col)::text = ANY (ARRAY[...])` trägt, den ersten erlaubten Wert. Ohne das
--- scheitert der Seed an Tabellen mit Wertelisten-Constraints
--- (audit_anchor.provider, automation_rule.trigger_type, …) — und eine nicht
--- befüllte Tabelle ist eine nicht geprüfte Tabelle.
+-- ── 3. Type-driven value generator ─────────────────────────────────────────
+-- If the table carries a CHECK constraint of the form
+-- `(col)::text = ANY (ARRAY[...])` for this column, returns the first allowed
+-- value. Without this the seed fails on tables with value-list constraints
+-- (audit_anchor.provider, automation_rule.trigger_type, …) — and an unfilled
+-- table is an unchecked table.
 CREATE OR REPLACE FUNCTION _wp2_check_literal(p_tbl text, p_col text)
 RETURNS text LANGUAGE plpgsql STABLE AS $chk$
 DECLARE
@@ -99,13 +99,13 @@ BEGIN
        AND c.contype = 'c'
   LOOP
     CONTINUE WHEN position(p_col IN def) = 0;
-    -- [ARCTOS-FULL-2026-08-31 · OP-088] `::text` ist OPTIONAL. Der Cast steht
-    -- nur dort, wo die Spalte `varchar` ist; bei einer `text`-Spalte schreibt
-    -- PostgreSQL `CHECK ((strategy = ANY (ARRAY['hard_delete'::text, …])))`
-    -- ohne Cast auf der linken Seite. Das alte Muster verlangte ihn und ging
-    -- deshalb an genau diesen Tabellen vorbei — gemessen an
-    -- `retention_binding.strategy`, das mit `'W1001WP2RLS'` befüllt wurde und
-    -- an seiner eigenen Werteliste scheiterte.
+    -- [ARCTOS-FULL-2026-08-31 · OP-088] `::text` is OPTIONAL. The cast appears
+    -- only where the column is `varchar`; for a `text` column PostgreSQL
+    -- writes `CHECK ((strategy = ANY (ARRAY['hard_delete'::text, …])))`
+    -- without a cast on the left-hand side. The old pattern required it and
+    -- therefore missed exactly these tables — measured on
+    -- `retention_binding.strategy`, which was filled with `'W1001WP2RLS'` and
+    -- failed on its own value list.
     CONTINUE WHEN def !~ ('\(\(?"?' || p_col || '"?\)?(::text)? = ANY');
     m := regexp_match(substr(def, position(p_col IN def)), $re$'([^']+)'$re$);
     IF m IS NOT NULL THEN RETURN m[1]; END IF;
@@ -114,14 +114,15 @@ BEGIN
 END
 $chk$;
 
--- [ARCTOS-FULL-2026-08-31 · OP-088] Mindestlänge aus einer CHECK-Constraint.
+-- [ARCTOS-FULL-2026-08-31 · OP-088] Minimum length from a CHECK constraint.
 --
--- `asset_classification_override.reason` trägt `CHECK (length(reason) >= 20)`;
--- der Generator lieferte `'W1042WP2RLS'` (11 Zeichen) und die Zeile wurde
--- abgelehnt. Die Tabelle stand danach als „nicht per Zeilenprobe geprüft" im
--- Register (OP-088) — für eine Spalte, deren Begründungspflicht der einzige
--- Grund der Constraint ist. Statt die Zeichenkette pauschal zu verlängern
--- (was Tabellen mit Höchstlängen brechen würde) wird die Forderung gelesen.
+-- `asset_classification_override.reason` carries `CHECK (length(reason) >= 20)`;
+-- the generator returned `'W1042WP2RLS'` (11 characters) and the row was
+-- rejected. The table then appeared in the register as "not checked by row
+-- probe" (OP-088) — for a column whose mandatory justification is the only
+-- reason for the constraint. Instead of lengthening the string across the
+-- board (which would break tables with maximum lengths), the requirement is
+-- read.
 CREATE OR REPLACE FUNCTION _wp2_check_minlen(p_tbl text, p_col text)
 RETURNS int LANGUAGE plpgsql STABLE AS $chk$
 DECLARE
@@ -144,16 +145,16 @@ BEGIN
 END
 $chk$;
 
--- [ARCTOS-FULL-2026-08-31 · OP-088] Wird die Spalte von einer CHECK-Constraint
--- ihrer eigenen Tabelle überhaupt erwähnt?
+-- [ARCTOS-FULL-2026-08-31 · OP-088] Is the column mentioned at all by a CHECK
+-- constraint of its own table?
 --
--- Der Generator überspringt jede NULLable Spalte — sinnvoll, solange eine
--- Constraint nur eine Spalte betrifft. `wb_case_evidence` zeigt den Fall, in
--- dem das falsch ist: `CHECK (is_immutable IS NOT TRUE OR (storage_path IS NOT
+-- The generator skips every NULLable column — sensible as long as a
+-- constraint concerns only one column. `wb_case_evidence` shows the case in
+-- which that is wrong: `CHECK (is_immutable IS NOT TRUE OR (storage_path IS NOT
 -- NULL AND sha256_hash IS NOT NULL AND stored_at IS NOT NULL))`. `is_immutable`
--- hat den Default `true`, `stored_at` ist NULLable — übersprungen, Constraint
--- verletzt, Tabelle ungeprüft. Eine NULLable Spalte, die in einer CHECK
--- vorkommt, bekommt deshalb einen Wert.
+-- has the default `true`, `stored_at` is NULLable — skipped, constraint
+-- violated, table unchecked. A NULLable column that appears in a CHECK
+-- therefore gets a value.
 CREATE OR REPLACE FUNCTION _wp2_in_check(p_tbl text, p_col text)
 RETURNS boolean LANGUAGE plpgsql STABLE AS $chk$
 DECLARE
@@ -171,16 +172,16 @@ BEGIN
 END
 $chk$;
 
--- [ARCTOS-FULL-2026-08-31 · OP-088] Gehört die Spalte zu einem UNIQUE-Index
--- mit `NULLS NOT DISTINCT`?
+-- [ARCTOS-FULL-2026-08-31 · OP-088] Does the column belong to a UNIQUE index
+-- with `NULLS NOT DISTINCT`?
 --
--- `audit_anchor_seal.prev_seal_hash` ist NULLable und trägt
--- `UNIQUE (prev_seal_hash) NULLS NOT DISTINCT`. Der Generator überspringt sie
--- für BEIDE Mandanten, beide Zeilen bekommen NULL — und unter NULLS NOT
--- DISTINCT ist das eine Kollision. Die Zeile von Org B scheiterte, die von
--- Org A blieb allein zurück, und weil der Probe-Teil beide verlangt, fiel die
--- Tabelle stillschweigend aus der Prüfung. Sie ist die Siegel-Tabelle des
--- Audit-Ankers: ausgerechnet dort war die Mandantentrennung ungeprüft.
+-- `audit_anchor_seal.prev_seal_hash` is NULLable and carries
+-- `UNIQUE (prev_seal_hash) NULLS NOT DISTINCT`. The generator skips it
+-- for BOTH tenants, both rows get NULL — and under NULLS NOT
+-- DISTINCT that is a collision. The row of org B failed, the one of
+-- org A remained alone, and because the probe part requires both, the
+-- table silently dropped out of the check. It is the seal table of the
+-- audit anchor: of all places, tenant separation was unchecked there.
 CREATE OR REPLACE FUNCTION _wp2_unique_nulls_not_distinct(p_tbl text, p_col text)
 RETURNS boolean LANGUAGE plpgsql STABLE AS $chk$
 DECLARE
@@ -200,11 +201,11 @@ BEGIN
 END
 $chk$;
 
--- `p_uniq` ist ein laufender, prozessweit eindeutiger Zähler. Er verhindert,
--- dass die beiden Mandantenzeilen einer Tabelle an einem UNIQUE-Index
--- kollidieren (Token-, Slug-, Nummernspalten) — ohne ihn scheiterte der Seed
--- an ~20 Tabellen, und ein nicht befülltes Objekt ist ein nicht geprüftes
--- Objekt.
+-- `p_uniq` is a running, process-wide unique counter. It prevents the
+-- two tenant rows of a table from colliding on a UNIQUE index
+-- (token, slug, number columns) — without it the seed failed on
+-- ~20 tables, and an unfilled object is an unchecked
+-- object.
 CREATE OR REPLACE FUNCTION _wp2_seed_value(
   p_tbl text, p_attname text, p_ftype text, p_typtype "char",
   p_typcategory "char", p_typoid oid, p_maxlen int, p_uniq text
@@ -221,10 +222,10 @@ BEGIN
     IF lit IS NOT NULL THEN RETURN quote_literal(lit); END IF;
   END IF;
   -- [ARCTOS-FULL-2026-08-31 · OP-088] pgvector. `control_embedding.embedding`
-  -- ist `vector(1536) NOT NULL`; der Generator fiel in den ELSE-Zweig und
-  -- lieferte `NULL`. Die Dimension steht im Typnamen und wird von dort
-  -- gelesen — ein festes Literal wäre beim nächsten Modellwechsel falsch.
-  -- Kein Nullvektor: die HNSW-Cosinus-Distanz ist für ihn nicht definiert.
+  -- is `vector(1536) NOT NULL`; the generator fell into the ELSE branch and
+  -- returned `NULL`. The dimension is in the type name and is read from
+  -- there — a fixed literal would be wrong at the next model change.
+  -- No zero vector: the HNSW cosine distance is not defined for it.
   IF p_ftype LIKE 'vector%' THEN
     dim := COALESCE((regexp_match(p_ftype, '\((\d+)\)'))[1]::int, 3);
     RETURN quote_literal(
@@ -242,10 +243,10 @@ BEGIN
   ELSIF p_ftype LIKE 'character varying%' OR p_ftype LIKE 'character%'
      OR p_ftype IN ('text', 'citext') THEN
     base := 'W' || p_uniq || 'WP2RLS';
-    -- Nur so lang wie gefordert: eine pauschal verlängerte Zeichenkette
-    -- verletzte die Höchstlängen anderer Tabellen (`left()` schneidet dann
-    -- unter die geforderte Mindestlänge zurück und die Zeile scheitert
-    -- trotzdem — nur an einer schwerer zu lesenden Stelle).
+    -- Only as long as required: a string lengthened across the board
+    -- violated the maximum lengths of other tables (`left()` then cuts back
+    -- below the required minimum length and the row fails anyway — just at
+    -- a place that is harder to read).
     minlen := _wp2_check_minlen(p_tbl, p_attname);
     IF minlen > length(base) THEN
       base := rpad(base, minlen, 'X');
@@ -270,11 +271,11 @@ BEGIN
 END
 $fn$;
 
--- ── 4. Generischer Seed ────────────────────────────────────────────────────
--- Runde 0  : alle Tabellen mit org_id.
--- Runde 1-4: Tabellen OHNE org_id, deren Fremdschlüssel auf eine bereits
---            geseedete Tabelle zeigt — so entstehen Kind- und Enkelzeilen mit
---            korrekter Abstammung je Mandant.
+-- ── 4. Generic seed ────────────────────────────────────────────────────────
+-- Round 0  : all tables with org_id.
+-- Round 1-4: tables WITHOUT org_id whose foreign key points to an already
+--            seeded table — this produces child and grandchild rows with
+--            correct lineage per tenant.
 DO $seed$
 DECLARE
   round_no int;
@@ -287,7 +288,7 @@ DECLARE
   vals     text;
   v        text;
   stmt     text;
-  -- [OP-088] text statt uuid — s. den Kommentar an `_wp2_seed_ids`.
+  -- [OP-088] text instead of uuid — see the comment on `_wp2_seed_ids`.
   new_id   text;
   progress boolean;
   fk_val   uuid;
@@ -313,19 +314,19 @@ BEGIN
       CONTINUE WHEN EXISTS (SELECT 1 FROM _wp2_seed_ids s WHERE s.tbl = t.tbl);
       CONTINUE WHEN (round_no = 0) <> t.has_org;
 
-      -- Für org-lose Tabellen brauchen wir eine ABSTAMMUNG: einen
-      -- Fremdschlüssel, der die Zeile eindeutig einem Mandanten zuordnet.
-      -- Drei zulässige Formen — und `user` ist bewusst KEINE davon, ausser
-      -- die Tabelle ist erkennbar nutzerskaliert:
-      --   (a) das Ziel trägt selbst `org_id`,
-      --   (b) das Ziel ist `user` UND die Tabelle hat eine Policy auf
+      -- For org-less tables we need a LINEAGE: a foreign key that assigns
+      -- the row unambiguously to one tenant.
+      -- Three permitted forms — and `user` is deliberately NONE of them,
+      -- unless the table is recognisably user-scoped:
+      --   (a) the target itself carries `org_id`,
+      --   (b) the target is `user` AND the table has a policy on
       --       `app.current_user_id` (notification_preference),
-      --   (c) das Ziel ist eine bereits geseedete Kindtabelle (Enkelkette).
-      -- Ohne (b)/(c)-Einschränkung würde ein reiner Akteursverweis
-      -- (`created_by`, `verified_by` → user) plattformglobale Tabellen wie
-      -- `framework_mapping` oder `programme_template` fälschlich als
-      -- Mandantendaten behandeln — der Probe-Teil meldete sie dann als Leck,
-      -- obwohl sie bewusst global sind.
+      --   (c) the target is an already seeded child table (grandchild chain).
+      -- Without the (b)/(c) restriction a mere actor reference
+      -- (`created_by`, `verified_by` → user) would wrongly treat
+      -- platform-global tables such as `framework_mapping` or
+      -- `programme_template` as tenant data — the probe part then reported
+      -- them as a leak, although they are deliberately global.
       IF NOT t.has_org THEN
         fk_col := NULL; fk_parent := NULL;
         SELECT a.attname, tgt.relname INTO fk_col, fk_parent
@@ -369,9 +370,9 @@ BEGIN
         cols := ''; vals := '';
 
         IF NOT t.has_org THEN
-          -- Die Abstammung geht immer über einen uuid-Fremdschlüssel; eine
-          -- Elternzeile mit bigint-Schlüssel kommt als Ziel nicht in Frage
-          -- und wird hier verworfen statt einen Cast-Fehler zu erzeugen.
+          -- The lineage always runs via a uuid foreign key; a parent row
+          -- with a bigint key is not eligible as a target and is discarded
+          -- here instead of producing a cast error.
           BEGIN
             SELECT s.id::uuid INTO fk_val FROM _wp2_seed_ids s
              WHERE s.tbl = fk_parent AND s.org = o.tag;
@@ -399,17 +400,17 @@ BEGIN
                  || '::uuid';
           ELSIF NOT t.has_org AND c.attname = fk_col THEN
             v := quote_literal(fk_val::text) || '::uuid';
-          -- [ARCTOS-FULL-2026-08-31 · OP-088] Zwei Ausnahmen von „NULLable
-          -- oder Default → überspringen". Beide sind gemessene Ursachen dafür,
-          -- dass eine Tabelle stillschweigend aus der Zeilenprobe fiel:
-          --   * die Spalte steht in einer CHECK-Constraint ihrer Tabelle
+          -- [ARCTOS-FULL-2026-08-31 · OP-088] Two exceptions to "NULLable
+          -- or default → skip". Both are measured causes of a table silently
+          -- dropping out of the row probe:
+          --   * the column appears in a CHECK constraint of its table
           --     (`wb_case_evidence.stored_at`),
-          --   * sie gehört zu einem UNIQUE-Index mit NULLS NOT DISTINCT, unter
-          --     dem die beiden Mandantenzeilen sonst mit NULL kollidieren
+          --   * it belongs to a UNIQUE index with NULLS NOT DISTINCT, under
+          --     which the two tenant rows would otherwise collide on NULL
           --     (`audit_anchor_seal.prev_seal_hash`).
-          -- Eine Spalte MIT Default bleibt in beiden Fällen unangetastet: der
-          -- Default ist eine Aussage des Schemas, und ihn zu überschreiben
-          -- würde genau die Konstellation wegprüfen, die in Produktion gilt.
+          -- A column WITH a default stays untouched in both cases: the
+          -- default is a statement of the schema, and overwriting it would
+          -- test away exactly the constellation that applies in production.
           ELSIF NOT c.attnotnull AND NOT c.atthasdef
                 AND (_wp2_in_check(t.tbl, c.attname)
                   OR _wp2_unique_nulls_not_distinct(t.tbl, c.attname)) THEN
@@ -430,11 +431,11 @@ BEGIN
         END LOOP;
 
         BEGIN
-          -- [ARCTOS-FULL-2026-08-31 · OP-088] Die Bedingung war
-          -- `AND col.data_type = 'uuid'`. Tabellen mit `bigint`-Schlüssel
-          -- landeten deshalb im ELSE-Zweig, ihre Kennung ging verloren, und
-          -- der Probe-Teil übersprang sie schweigend. Jetzt zählt nur, DASS es
-          -- eine `id`-Spalte gibt; der Typ wird in Text überführt.
+          -- [ARCTOS-FULL-2026-08-31 · OP-088] The condition was
+          -- `AND col.data_type = 'uuid'`. Tables with a `bigint` key therefore
+          -- ended up in the ELSE branch, their key was lost, and the probe
+          -- part silently skipped them. Now all that counts is THAT there is
+          -- an `id` column; the type is converted to text.
           IF EXISTS (SELECT 1 FROM information_schema.columns col
                       WHERE col.table_schema = 'public' AND col.table_name = t.tbl
                         AND col.column_name = 'id')
@@ -462,8 +463,8 @@ BEGIN
 END
 $seed$;
 
--- Tabellen, in denen nur EINE der beiden Orgs befüllt werden konnte, taugen
--- nicht als Nachweis — der Probe-Teil verlangt beide.
+-- Tables in which only ONE of the two orgs could be filled are no good
+-- as evidence — the probe part requires both.
 DELETE FROM _wp2_seed_ids s
  WHERE NOT EXISTS (SELECT 1 FROM _wp2_seed_ids o
                     WHERE o.tbl = s.tbl AND o.org <> s.org);

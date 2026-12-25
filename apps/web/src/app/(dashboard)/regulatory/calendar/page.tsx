@@ -3,12 +3,14 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { Calendar, Plus, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { RegulatoryCalendarEvent } from "@grc/shared";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 const PRIORITY_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-900",
@@ -19,10 +21,12 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 export default function RegulatoryCalendarPage() {
   const t = useTranslations("regulatory");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  const label = useEnumLabel();
+  const { formatDay } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const {
     data: events = [],
     isPending: loading,
@@ -81,13 +85,14 @@ export default function RegulatoryCalendarPage() {
                   <div>
                     <p className="font-medium text-sm">{event.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      {event.eventDate} - {event.eventType}
+                      {formatDay(event.eventDate)} -{" "}
+                      {enumLabel(t, "eventTypes", event.eventType)}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge className={PRIORITY_COLORS[event.priority] ?? ""}>
-                    {event.priority}
+                    {label("priority", event.priority)}
                   </Badge>
                   <Button
                     variant="ghost"

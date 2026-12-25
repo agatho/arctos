@@ -1,13 +1,13 @@
 /**
- * Der Rechenkern des Overlay-Endpunkts (Plan §3.3.6).
+ * The computational core of the overlay endpoint (plan §3.3.6).
  *
- * Geprüft wird hier, was ohne Datenbank prüfbar ist — und das ist der Teil, an
- * dem die fachlichen Entscheidungen hängen: die Zuordnung der zehn
- * ISO-19011-Schweregrade auf die vier Stufen des Vertrags, der Join
- * `process_step_risk ⋈ risk_control ⋈ process_step_control`, der Roll-up eines
- * aufgerufenen Prozesses und — der wichtigste Block — dass jedes Feld, das
- * `MISSING_TODAY` als „heute nicht befüllbar" führt, im Ergebnis tatsächlich
- * **fehlt**, statt still mit einem Ersatzwert dazustehen.
+ * What is checked here is what can be checked without a database — and that
+ * is the part on which the domain decisions hinge: the mapping of the ten
+ * ISO 19011 severity grades onto the four levels of the contract, the join
+ * `process_step_risk ⋈ risk_control ⋈ process_step_control`, the roll-up of a
+ * called process and — the most important block — that every field that
+ * `MISSING_TODAY` lists as "not fillable today" is actually **absent** from the
+ * result, instead of silently standing there with a substitute value.
  */
 
 import { describe, it, expect } from "vitest";
@@ -57,17 +57,17 @@ function build(partial: Partial<OverlayQueryResult>) {
 }
 
 describe("buildDiagramOverlay", () => {
-  it("liefert computedAt und den Prozessbezug, auch ohne einen einzigen Schritt", () => {
+  it("returns computedAt and the process reference, even without a single step", () => {
     const out = build({});
     expect(out.computedAt).toBe(AT);
     expect(out.elements).toEqual({});
     expect(out.diagram?.processId).toBe("proc-1");
     expect(out.diagram?.processName).toBe("Beschaffung");
-    // `asOf` ist der Bezugszeitpunkt jeder Fristenrechnung der GRC-Schicht.
+    // `asOf` is the reference point of every deadline calculation of the GRC layer.
     expect(out.diagram?.asOf).toBe(AT);
   });
 
-  it("schlüsselt nach BPMN-Element-ID, nicht nach process_step.id", () => {
+  it("keys by BPMN element ID, not by process_step.id", () => {
     const out = build({
       steps: [STEP],
       risks: [
@@ -93,7 +93,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  it("ignoriert Zeilen zu Schritten ohne BPMN-Element-ID", () => {
+  it("ignores rows for steps without a BPMN element ID", () => {
     const out = build({
       steps: [{ ...STEP, bpmnElementId: null }],
       findings: [
@@ -110,7 +110,7 @@ describe("buildDiagramOverlay", () => {
     expect(out.elements).toEqual({});
   });
 
-  describe("der Join aus §3.3.6 — risks[].controlIds", () => {
+  describe("the join from §3.3.6 — risks[].controlIds", () => {
     const base = {
       steps: [STEP],
       risks: [
@@ -137,7 +137,7 @@ describe("buildDiagramOverlay", () => {
       ],
     };
 
-    it("verknüpft nur Kontrollen, die das Risiko behandeln UND am Schritt hängen", () => {
+    it("links only controls that treat the risk AND hang on the step", () => {
       const out = build({
         ...base,
         riskControls: [{ riskId: "r1", controlId: "c1" }],
@@ -145,18 +145,18 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]?.risks?.[0]?.controlIds).toEqual(["c1"]);
     });
 
-    it("lässt controlIds weg, wenn die Kontrolle das Risiko woanders behandelt", () => {
-      // `risk_control` ist global; eine Kontrolle, die an einem anderen Schritt
-      // hängt, deckt diesen Schritt nicht ab. Ohne den Schnitt wäre die
-      // Abdeckungsampel (F1) systematisch zu grün.
+    it("omits controlIds when the control treats the risk elsewhere", () => {
+      // `risk_control` is global; a control attached to a different step
+      // does not cover this step. Without the intersection the
+      // coverage traffic light (F1) would be systematically too green.
       const out = build({
         ...base,
-        riskControls: [{ riskId: "r1", controlId: "c-anderswo" }],
+        riskControls: [{ riskId: "r1", controlId: "c-elsewhere" }],
       });
       expect(out.elements["Task_1"]?.risks?.[0]?.controlIds).toBeUndefined();
     });
 
-    it("liefert die Kontroll-IDs sortiert — gleiche Zeilen, gleiches Bild", () => {
+    it("returns the control IDs sorted — same rows, same picture", () => {
       const out = build({
         ...base,
         controls: [
@@ -183,7 +183,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("Kontrollen", () => {
+  describe("controls", () => {
     const control = {
       processStepId: "step-1",
       controlId: "c1",
@@ -194,7 +194,7 @@ describe("buildDiagramOverlay", () => {
       lastEvidenceAt: null as string | null,
     };
 
-    it("wertet nur status='effective' als wirksam — wie GET /control-coverage", () => {
+    it("counts only status='effective' as effective — like GET /control-coverage", () => {
       for (const [status, expected] of [
         ["effective", "effective"],
         ["ineffective", "ineffective"],
@@ -212,7 +212,7 @@ describe("buildDiagramOverlay", () => {
       }
     });
 
-    it("gibt `partial` nur aus, wenn ein Test es festgestellt hat", () => {
+    it("emits `partial` only when a test established it", () => {
       const out = build({
         steps: [STEP],
         controls: [
@@ -230,7 +230,7 @@ describe("buildDiagramOverlay", () => {
       expect(got?.lastTestedAt).toBe("2026-05-01");
     });
 
-    it("lässt einen ausdrücklichen Status gewinnen — der Test ändert ihn nicht", () => {
+    it("lets an explicit status win — the test does not change it", () => {
       const out = build({
         steps: [STEP],
         controls: [
@@ -246,7 +246,7 @@ describe("buildDiagramOverlay", () => {
       );
     });
 
-    it("lässt lastEvidenceAt weg, wenn kein Nachweis existiert", () => {
+    it("omits lastEvidenceAt when no evidence exists", () => {
       const out = build({ steps: [STEP], controls: [control] });
       expect(out.elements["Task_1"]?.controls?.[0]).not.toHaveProperty(
         "lastEvidenceAt",
@@ -254,10 +254,10 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("Feststellungen", () => {
-    it("bildet die zehn ISO-19011-Schweregrade auf die vier Vertragsstufen ab", () => {
-      // Ohne diese Tabelle fiele jeder Wert auf `medium` — eine schwere
-      // Nichtkonformität sähe aus wie eine Anmerkung.
+  describe("findings", () => {
+    it("maps the ten ISO 19011 severities onto the four contract levels", () => {
+      // Without this table every value would fall to `medium` — a major
+      // nonconformity would look like an observation.
       expect(toSeverity("major_nonconformity")).toBe("critical");
       expect(toSeverity("significant_nonconformity")).toBe("critical");
       expect(toSeverity("minor_nonconformity")).toBe("high");
@@ -270,12 +270,12 @@ describe("buildDiagramOverlay", () => {
       expect(toSeverity("positive")).toBe("low");
     });
 
-    it("lässt einen unbekannten Wert nicht als Entwarnung durchgehen", () => {
-      expect(toSeverity("was-auch-immer")).toBe("medium");
+    it("does not let an unknown value pass as an all-clear", () => {
+      expect(toSeverity("whatever")).toBe("medium");
       expect(toSeverity(null)).toBe("medium");
     });
 
-    it("nimmt die Fälligkeit aus remediation_due_date", () => {
+    it("takes the due date from remediation_due_date", () => {
       const out = build({
         steps: [STEP],
         findings: [
@@ -298,7 +298,7 @@ describe("buildDiagramOverlay", () => {
       });
     });
 
-    it("zählt unbekannte Zustände als offen, nicht als erledigt", () => {
+    it("counts unknown states as open, not as done", () => {
       const out = build({
         steps: [STEP],
         findings: [
@@ -307,7 +307,7 @@ describe("buildDiagramOverlay", () => {
             id: "f1",
             title: "t",
             severity: "observation",
-            status: "voellig-neu",
+            status: "brand-new",
             dueAt: null,
           },
         ],
@@ -328,7 +328,7 @@ describe("buildDiagramOverlay", () => {
       ownerName: "IT-Betrieb",
     };
 
-    it("übersetzt die Schutzbedarfsklasse und das CIA-Profil", () => {
+    it("translates the protection requirement class and the CIA profile", () => {
       const out = build({ steps: [STEP], assets: [assetRow] });
       expect(out.elements["Task_1"]?.assets?.[0]).toEqual({
         id: "a1",
@@ -339,7 +339,7 @@ describe("buildDiagramOverlay", () => {
       });
     });
 
-    it("lässt ein Asset ohne Schutzbedarf weg statt es auf `low` zu setzen", () => {
+    it("omits an asset without a protection requirement instead of setting it to `low`", () => {
       const out = build({
         steps: [STEP],
         assets: [{ ...assetRow, protectionGoalClass: null }],
@@ -347,7 +347,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]?.assets).toBeUndefined();
     });
 
-    it("lässt cia weg, wenn eine der drei Angaben fehlt", () => {
+    it("omits cia when one of the three values is missing", () => {
       const out = build({
         steps: [STEP],
         assets: [{ ...assetRow, integrity: null }],
@@ -356,12 +356,12 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("Roll-up der Call Activity (§3.4/A5)", () => {
+  describe("roll-up of the call activity (§3.4/A5)", () => {
     const withCall = {
       steps: [{ ...STEP, calledProcessId: "proc-child" }],
     };
 
-    it("rechnet die Abdeckungsquote aus abgedecktem und gesamtem Restrisiko", () => {
+    it("computes the coverage ratio from covered and total residual risk", () => {
       const out = build({
         ...withCall,
         calledProcesses: [
@@ -389,8 +389,8 @@ describe("buildDiagramOverlay", () => {
       });
     });
 
-    it("lässt die Quote weg, wenn es kein bewertetes Restrisiko gibt", () => {
-      // 0/0 ist keine vollständige Abdeckung, sondern keine Aussage.
+    it("omits the ratio when there is no assessed residual risk", () => {
+      // 0/0 is not full coverage, but no statement at all.
       const out = build({
         ...withCall,
         calledProcesses: [
@@ -410,7 +410,7 @@ describe("buildDiagramOverlay", () => {
       );
     });
 
-    it("nennt den Zielprozess auch ohne Aggregat — dann aber ohne rollup", () => {
+    it("names the target process even without an aggregate — but then without rollup", () => {
       const out = build(withCall);
       expect(out.elements["Task_1"]?.calledProcess?.processId).toBe(
         "proc-child",
@@ -419,7 +419,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  it("nimmt R und A aus custom_role, mit Kürzel für die Anzeige", () => {
+  it("takes R and A from custom_role, with an abbreviation for display", () => {
     const out = build({
       steps: [
         {
@@ -441,12 +441,12 @@ describe("buildDiagramOverlay", () => {
       },
       accountable: { id: "role-2", name: "Leitung", short: "LE" },
     });
-    // C und I haben keine DB-Heimat — sie fehlen, statt leer dazustehen.
+    // C and I have no DB home — they are absent instead of standing there empty.
     expect(out.elements["Task_1"]?.raci).not.toHaveProperty("consulted");
     expect(out.elements["Task_1"]?.raci).not.toHaveProperty("informed");
   });
 
-  it("hängt Simulationsparameter an die BPMN-ID, nicht an die Schritt-ID", () => {
+  it("attaches simulation parameters to the BPMN ID, not the step ID", () => {
     const out = build({
       steps: [STEP],
       simulation: [
@@ -465,7 +465,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  it("hängt eine Framework-Anforderung an den Schritt (F8, seit Migration 0443)", () => {
+  it("attaches a framework requirement to the step (F8, since migration 0443)", () => {
     const out = build({
       steps: [STEP],
       frameworks: [
@@ -489,14 +489,14 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  it("übersetzt `references` als Lücke, nicht als Teilabdeckung", () => {
+  it("translates `references` as a gap, not as partial coverage", () => {
     expect(toCoverage("covers")).toBe("covered");
     expect(toCoverage("partial")).toBe("partial");
     expect(toCoverage("references")).toBe("gap");
     expect(toCoverage(null)).toBe("gap");
   });
 
-  it("lässt eine Zuordnung ohne Anforderungskennung weg", () => {
+  it("omits a mapping without a requirement identifier", () => {
     const out = build({
       steps: [STEP],
       frameworks: [
@@ -513,7 +513,7 @@ describe("buildDiagramOverlay", () => {
     expect(out.elements["Task_1"]?.frameworks).toBeUndefined();
   });
 
-  it("zählt Kommentarstränge und nennt den letzten Autor", () => {
+  it("counts comment threads and names the last author", () => {
     const out = build({
       steps: [STEP],
       comments: [
@@ -534,7 +534,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  it("ordnet die Elemente stabil — zweimal dieselbe Eingabe, dieselbe Reihenfolge", () => {
+  it("orders the elements stably — same input twice, same order", () => {
     const input = rows({
       steps: [
         { ...STEP, id: "s2", bpmnElementId: "Task_Z" },
@@ -566,17 +566,17 @@ describe("buildDiagramOverlay", () => {
   });
 
   /**
-   * Der maximal besetzte Datensatz: jede der zehn STUFE2-E-Tabellen liefert
-   * eine Zeile, jede Bestandstabelle ihre Spalten. Genau der Fall, in dem eine
-   * versehentliche Erfindung sichtbar wird — was hier trotz voller Eingabe
-   * fehlt, fehlt, weil die Daten es nicht hergeben.
+   * The maximally populated record: each of the ten STUFE2-E tables returns
+   * a row, each existing table its columns. Exactly the case in which an
+   * accidental invention becomes visible — what is missing here despite full
+   * input is missing because the data does not provide it.
    *
-   * [ARCTOS-FULL-2026-08-31 · OP-017] Herausgezogen, damit der mechanische
-   * MISSING_TODAY-Wächter (unten) gegen dieselbe Eingabe misst wie der
-   * Wächter, der die Abwesenheit prüft. Zwei Wächter über zwei verschiedene
-   * Eingaben hätten genau die Lücke gelassen, durch die OP-017 gefallen ist.
+   * [ARCTOS-FULL-2026-08-31 · OP-017] Extracted so that the mechanical
+   * MISSING_TODAY guard (below) measures against the same input as the
+   * guard that checks the absence. Two guards over two different
+   * inputs would have left exactly the gap through which OP-017 fell.
    */
-  function vollerDatensatz() {
+  function fullDataSet() {
     return buildDiagramOverlay(
       rows({
         steps: [
@@ -666,9 +666,9 @@ describe("buildDiagramOverlay", () => {
             reworkLoops: 1,
           },
         ],
-        // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] Vorfall und Maßnahme
-        // gehören ebenfalls in die volle Eingabe — sonst prüfte der Wächter
-        // ihre Abwesenheit an einer Stelle, an der nie eine Zeile stand.
+        // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] Incident and measure
+        // also belong in the full input — otherwise the guard would check
+        // their absence at a place where there never was a row.
         incidents: [
           {
             processStepId: "step-1",
@@ -692,11 +692,11 @@ describe("buildDiagramOverlay", () => {
             responsibleName: "A. Beispiel",
           },
         ],
-        // [ARCTOS-FULL-2026-08-31 · OP-015] Auch die Rahmenwerkzuordnung
-        // gehört in den maximal besetzten Datensatz. Sie fehlte, und deshalb
-        // lief die Sonde auf `frameworks[].frameworkName` ins Leere: sie las
-        // an einer Stelle nach, an der gar keine Zeile stand. Ein Wächter, der
-        // über eine leere Eingabe prüft, prüft nichts.
+        // [ARCTOS-FULL-2026-08-31 · OP-015] The framework mapping also
+        // belongs in the maximally populated record. It was missing, and so
+        // the probe on `frameworks[].frameworkName` ran into nothing: it looked
+        // things up at a place where there was no row at all. A guard that
+        // checks over an empty input checks nothing.
         frameworks: [
           {
             processStepId: "step-1",
@@ -749,8 +749,8 @@ describe("buildDiagramOverlay", () => {
     );
   }
 
-  describe("MISSING_TODAY ist keine Behauptung, sondern geprüft", () => {
-    it("nennt jedes Feld mit einem Grund", () => {
+  describe("MISSING_TODAY is not a claim but checked", () => {
+    it("names every field with a reason", () => {
       expect(MISSING_TODAY.length).toBeGreaterThan(0);
       for (const entry of MISSING_TODAY) {
         expect(entry.field.length).toBeGreaterThan(3);
@@ -758,12 +758,12 @@ describe("buildDiagramOverlay", () => {
       }
     });
 
-    it("liefert keines der dort genannten Felder mit einem Ersatzwert", () => {
-      // [STUFE2-E] Nachgezogen: der Datensatz ist jetzt **maximal** besetzt —
-      // jede der zehn neuen Tabellen liefert eine Zeile. Genau das ist der
-      // Fall, in dem eine versehentliche Erfindung sichtbar würde: was hier
-      // trotz voller Eingabe fehlt, fehlt, weil die Daten es nicht hergeben.
-      const out = vollerDatensatz();
+    it("returns none of the fields listed there with a substitute value", () => {
+      // [STUFE2-E] Followed up: the record is now **maximally** populated —
+      // each of the ten new tables returns a row. That is exactly the
+      // case in which an accidental invention would become visible: what is
+      // missing here despite full input is missing because the data does not provide it.
+      const out = fullDataSet();
 
       const element = out.elements["Task_1"];
       expect(element).toBeDefined();
@@ -775,11 +775,11 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram).not.toHaveProperty("framework");
     });
 
-    it("führt kein Feld mehr, das der Endpunkt inzwischen liefert", () => {
-      // Der Wächter gegen die eigentliche Gefahr dieser Liste: dass sie nach
-      // einer Schemaerweiterung stehen bleibt und behauptet, etwas sei
-      // unmöglich, was längst geliefert wird. Genannt sind die Felder, die die
-      // Migrationen 0444–0454 befüllbar gemacht haben.
+    it("no longer lists a field the endpoint now returns", () => {
+      // The guard against the actual danger of this list: that it stays put
+      // after a schema extension and claims something is impossible
+      // that has long been delivered. Named are the fields that
+      // migrations 0444–0454 made fillable.
       const nowDelivered = [
         "isKey",
         "ownerRole",
@@ -796,32 +796,32 @@ describe("buildDiagramOverlay", () => {
       for (const field of nowDelivered) {
         expect(
           listed.includes(field),
-          `MISSING_TODAY fuehrt "${field}" noch, obwohl der Endpunkt es liefert`,
+          `MISSING_TODAY still lists "${field}" although the endpoint returns it`,
         ).toBe(false);
       }
     });
 
     /* -------------------------------------------------------------- *
-     * [ARCTOS-FULL-2026-08-31 · OP-017] Der mechanische Wächter
+     * [ARCTOS-FULL-2026-08-31 · OP-017] The mechanical guard
      * -------------------------------------------------------------- */
 
     /**
-     * Zu jedem Eintrag der Liste eine Sonde, die das Feld am maximal
-     * besetzten Datensatz **ausliest**.
+     * For every entry of the list, a probe that **reads** the field from the
+     * maximally populated record.
      *
-     * Der Wächter darüber ist eine Namensliste, und eine Namensliste hat
-     * genau den Fehler gemacht, den sie verhindern sollte: sie nannte
-     * `lastTestResult` nicht, also durfte der Eintrag behaupten, ein Feld
-     * fehle, das in derselben Schleife entsteht wie `effectiveness`. Eine
-     * Sonde kann das nicht: sie liest nach.
+     * The guard above is a list of names, and a list of names made
+     * exactly the mistake it was meant to prevent: it did not name
+     * `lastTestResult`, so the entry was allowed to claim that a field was
+     * missing that is produced in the same loop as `effectiveness`. A
+     * probe cannot do that: it looks it up.
      *
-     * Die Paarung ist in beide Richtungen erzwungen — ein neuer Eintrag
-     * ohne Sonde ist rot, eine Sonde ohne Eintrag ebenfalls. Damit kommt
-     * kein Feld mehr auf die Liste, ohne dass jemand einmal hinschaut, ob
-     * es wirklich fehlt.
+     * The pairing is enforced in both directions — a new entry
+     * without a probe is red, a probe without an entry likewise. Thus
+     * no field gets onto the list any more without someone looking once
+     * whether it is really missing.
      */
     const PROBES: Readonly<
-      Record<string, (out: ReturnType<typeof vollerDatensatz>) => unknown>
+      Record<string, (out: ReturnType<typeof fullDataSet>) => unknown>
     > = {
       "elements[].conformance.meanDurationMinutes, .isBottleneck": (out) =>
         out.elements["Task_1"]?.conformance?.meanDurationMinutes ??
@@ -831,24 +831,24 @@ describe("buildDiagramOverlay", () => {
       edges: (out) => out.edges,
     };
 
-    it("hat zu jedem Eintrag eine Sonde und umgekehrt", () => {
+    it("has a probe for every entry and vice versa", () => {
       expect(Object.keys(PROBES).sort()).toEqual(
         MISSING_TODAY.map((entry) => entry.field).sort(),
       );
     });
 
-    it("jede Sonde liest am vollen Datensatz nichts — sonst ist der Eintrag falsch", () => {
-      const out = vollerDatensatz();
+    it("every probe reads nothing on the full data set — otherwise the entry is wrong", () => {
+      const out = fullDataSet();
       for (const [field, probe] of Object.entries(PROBES)) {
         expect(
           probe(out),
-          `MISSING_TODAY fuehrt "${field}", der Endpunkt liefert es aber`,
+          `MISSING_TODAY lists "${field}", but the endpoint returns it`,
         ).toBeUndefined();
       }
     });
 
-    it("OP-004/OP-005: Vorfall und Massnahme kommen durch", () => {
-      const element = vollerDatensatz().elements["Task_1"];
+    it("OP-004/OP-005: incident and measure come through", () => {
+      const element = fullDataSet().elements["Task_1"];
       expect(element?.incidents).toEqual([
         {
           id: "inc-1",
@@ -872,14 +872,14 @@ describe("buildDiagramOverlay", () => {
       ]);
     });
 
-    it("OP-016: ohne Auswahl bleibt diagram.framework weg", () => {
-      // Die Abwesenheit einer Frage ist kein fehlendes Datum. Eine Vorgabe
-      // „das erste Rahmenwerk, das der Prozess fuehrt" machte aus der
-      // Sortierreihenfolge eine Pruefaussage.
-      expect(vollerDatensatz().diagram).not.toHaveProperty("framework");
+    it("OP-016: without a selection diagram.framework stays absent", () => {
+      // The absence of a question is not a missing data point. A default
+      // "the first framework the process carries" would turn the
+      // sort order into an audit statement.
+      expect(fullDataSet().diagram).not.toHaveProperty("framework");
     });
 
-    it("OP-016: mit Auswahl steht sie im Datensatz, samt Anzeigename", () => {
+    it("OP-016: with a selection it is in the data set, with its display name", () => {
       const out = buildDiagramOverlay(rows({ steps: [STEP] }), {
         computedAt: AT,
         processId: "proc-1",
@@ -896,7 +896,7 @@ describe("buildDiagramOverlay", () => {
       });
     });
 
-    it("OP-016: ein Code ohne Anzeigenamen bekommt keinen erfundenen", () => {
+    it("OP-016: a code without a display name does not get an invented one", () => {
       const out = buildDiagramOverlay(rows({ steps: [STEP] }), {
         computedAt: AT,
         processId: "proc-1",
@@ -908,11 +908,11 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram?.framework).not.toHaveProperty("frameworkName");
     });
 
-    it("OP-016: eine leere Anforderungsliste ist keine Auswahl", () => {
-      // `requirementRefs: []` heisst im Vertrag „alle Anforderungen des
-      // Rahmenwerks" (contract.ts). Sie als leere Liste durchzureichen waere
-      // dasselbe Ergebnis mit einem zusaetzlichen Feld, das aussieht wie eine
-      // Einschraenkung auf nichts.
+    it("OP-016: an empty requirement list is not a selection", () => {
+      // `requirementRefs: []` means "all requirements of the
+      // framework" in the contract (contract.ts). Passing them through as an
+      // empty list would be the same result with an additional field that looks
+      // like a restriction to nothing.
       const out = buildDiagramOverlay(rows({ steps: [STEP] }), {
         computedAt: AT,
         processId: "proc-1",
@@ -921,16 +921,16 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram?.framework).not.toHaveProperty("requirementRefs");
     });
 
-    it("OP-015: frameworkName kommt aus dem Katalog, nicht aus dem Code", () => {
-      // Der Chip trug bis Welle 3b den Code. `catalog.name` stand die ganze
-      // Zeit bereit; gefehlt hat der Verbund, nicht die Angabe.
-      const mapping = vollerDatensatz().elements["Task_1"]?.frameworks?.[0];
+    it("OP-015: frameworkName comes from the catalogue, not from the code", () => {
+      // Until Wave 3b the chip carried the code. `catalog.name` was available
+      // all along; what was missing was the join, not the data.
+      const mapping = fullDataSet().elements["Task_1"]?.frameworks?.[0];
       expect(mapping?.frameworkName).toBe("ISO/IEC 27001:2022 Annex A");
       expect(mapping?.frameworkId).toBe("iso-27001");
       expect(mapping?.requirementRef).toBe("A.5.1");
     });
 
-    it("OP-015: ohne Katalogbezug bleibt der Code stehen — kein erfundener Name", () => {
+    it("OP-015: without a catalogue reference the code stays — no invented name", () => {
       const out = build({
         steps: [STEP],
         frameworks: [
@@ -946,17 +946,17 @@ describe("buildDiagramOverlay", () => {
         ],
       });
       const mapping = out.elements["Task_1"]?.frameworks?.[0];
-      // Eine Abkuerzung ist wahr. Aus `eigenes-regelwerk` einen Klarnamen zu
-      // bauen waere geraten — die Zeichenkette ist ein freies Feld.
+      // An abbreviation is true. Building a full name out of `eigenes-regelwerk`
+      // would be guesswork — the string is a free-text field.
       expect(mapping?.frameworkName).toBe("eigenes-regelwerk");
     });
 
-    it("OP-017: lastTestResult und lastEvidenceAt WERDEN geliefert", () => {
-      // Der positive Gegenbeleg zur Streichung. Beide Werte entstehen aus
-      // korrelierten Unterabfragen (`control_test`, `evidence`) — abgeleitet,
-      // nicht aus einer Spalte gelesen. Genau deshalb sind sie aktuell und
-      // gehörten nie auf die Liste der fehlenden Felder.
-      const control = vollerDatensatz().elements["Task_1"]?.controls?.[0];
+    it("OP-017: lastTestResult and lastEvidenceAt ARE returned", () => {
+      // The positive counter-evidence to the removal. Both values come from
+      // correlated subqueries (`control_test`, `evidence`) — derived,
+      // not read from a column. Precisely because of that they are current and
+      // never belonged on the list of missing fields.
+      const control = fullDataSet().elements["Task_1"]?.controls?.[0];
       expect(control?.lastTestResult).toBe("passed");
       expect(control?.lastEvidenceAt).toBe(AT);
       expect(control?.lastTestedAt).toBe("2026-01-01");
@@ -964,11 +964,11 @@ describe("buildDiagramOverlay", () => {
   });
 
   /* ---------------------------------------------------------------- *
-   * STUFE2-E — die zehn Layer, die durch die neuen Tabellen leben
+   * STUFE2-E — the ten layers that live through the new tables
    * ---------------------------------------------------------------- */
 
-  describe("Welle 3b: beobachtete Uebergaenge (OP-012)", () => {
-    it("liefert die Uebergaenge als Knotenpaar am Diagramm", () => {
+  describe("Wave 3b: observed transitions (OP-012)", () => {
+    it("returns the transitions as node pairs on the diagram", () => {
       const out = build({
         steps: [STEP],
         transitions: [
@@ -992,9 +992,9 @@ describe("buildDiagramOverlay", () => {
       ]);
     });
 
-    it("laesst eine fehlende Quote weg statt sie auf 0 zu setzen", () => {
-      // „0 %" hiesse „dieser Weg wird nie genommen". Das ist etwas anderes als
-      // „nicht gerechnet".
+    it("omits a missing ratio instead of setting it to 0", () => {
+      // "0 %" would mean "this path is never taken". That is something other
+      // than "not computed".
       const out = build({
         steps: [STEP],
         transitions: [
@@ -1011,15 +1011,15 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram?.transitions?.[0]?.frequency).toBe(3);
     });
 
-    it("gibt ohne Uebergaenge kein leeres Feld aus", () => {
+    it("emits no empty field without transitions", () => {
       expect(build({ steps: [STEP] }).diagram).not.toHaveProperty(
         "transitions",
       );
     });
 
-    it("liefert `edges` weiterhin NICHT — der Schluessel fehlt, nicht die Zahl", () => {
-      // Der Eintrag in MISSING_TODAY beschreibt seit OP-012 den Schluessel
-      // (die Kantenkennung), nicht mehr die Zahl.
+    it("still does NOT return `edges` — the key is missing, not the number", () => {
+      // Since OP-012 the entry in MISSING_TODAY describes the key
+      // (the edge identifier), no longer the number.
       const out = build({
         steps: [STEP],
         transitions: [
@@ -1036,7 +1036,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("Welle 3b: KRI-Schwellenampel (OP-008)", () => {
+  describe("Wave 3b: KRI threshold traffic light (OP-008)", () => {
     const KRI = {
       processStepId: "step-1",
       id: "k1",
@@ -1052,7 +1052,7 @@ describe("buildDiagramOverlay", () => {
       riskId: "r1",
     };
 
-    it("reicht Richtung, Ampel, Trend und Stand durch", () => {
+    it("passes direction, traffic light, trend and as-of date through", () => {
       const out = build({ steps: [STEP], kris: [KRI] });
       expect(out.elements["Task_1"]?.kris?.[0]).toEqual({
         id: "k1",
@@ -1068,24 +1068,24 @@ describe("buildDiagramOverlay", () => {
       });
     });
 
-    it("laesst die Ampel weg, wenn die Schwellen unvollstaendig sind", () => {
-      // Gemessen am laufenden Schema: `current_alert_status` steht auf
-      // `green`, obwohl keine Schwelle hinterlegt ist. Diese Zeile ist der
-      // Unterschied zwischen einem Fruehwarnsignal und einer Entwarnung aus
-      // fehlenden Daten.
+    it("omits the traffic light when the thresholds are incomplete", () => {
+      // Measured on the running schema: `current_alert_status` is
+      // `green` although no threshold is stored. This line is the
+      // difference between an early-warning signal and an all-clear derived from
+      // missing data.
       const out = build({
         steps: [STEP],
         kris: [{ ...KRI, alertStatus: "green", hasThresholds: false }],
       });
       const kri = out.elements["Task_1"]?.kris?.[0];
       expect(kri).not.toHaveProperty("alert");
-      // Alles andere kommt weiterhin durch — der Wert ist ja gemessen.
+      // Everything else still comes through — the value has been measured after all.
       expect(kri?.value).toBe(6.2);
     });
 
-    it("verwirft einen Indikator ohne Richtung", () => {
-      // Ohne Richtung ist der Wert eine Zahl ohne Bedeutung: „18 % — gut oder
-      // schlecht?" Eine Richtung zu unterstellen waere geraten.
+    it("discards an indicator without a direction", () => {
+      // Without a direction the value is a number without meaning: "18 % — good or
+      // bad?" Assuming a direction would be guesswork.
       const out = build({
         steps: [STEP],
         kris: [{ ...KRI, direction: null }],
@@ -1093,12 +1093,12 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]).toBeUndefined();
     });
 
-    it("verwirft einen Indikator ohne Namen", () => {
+    it("discards an indicator without a name", () => {
       const out = build({ steps: [STEP], kris: [{ ...KRI, name: null }] });
       expect(out.elements["Task_1"]).toBeUndefined();
     });
 
-    it("laesst einen unbekannten Trend weg statt ihn auf `stable` zu setzen", () => {
+    it("omits an unknown trend instead of setting it to `stable`", () => {
       const out = build({
         steps: [STEP],
         kris: [{ ...KRI, trend: "seitwaerts" }],
@@ -1107,7 +1107,7 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("Welle 3b: F17-Aufschlüsselung je Rolle (OP-010)", () => {
+  describe("Wave 3b: F17 breakdown per role (OP-010)", () => {
     const LANE = {
       bpmnElementId: "Lane_1",
       name: "Einkauf",
@@ -1126,7 +1126,7 @@ describe("buildDiagramOverlay", () => {
       { id: "role-2", name: "Buchhaltung" },
     ];
 
-    it("nennt Traegerrolle UND die Rollen, die in der Lane arbeiten", () => {
+    it("names the owning role AND the roles working in the lane", () => {
       const out = build({
         steps: [STEP],
         roles: ROLES,
@@ -1152,7 +1152,7 @@ describe("buildDiagramOverlay", () => {
         ],
       });
       const q = out.lanes?.["Lane_1"]?.qualification;
-      // Traegerrolle zuerst, dann nach Namen.
+      // Carrier role first, then by name.
       expect(q?.map((entry) => entry.role.id)).toEqual(["role-1", "role-2"]);
       expect(q?.[0]).toMatchObject({
         role: { id: "role-1", name: "Einkauf" },
@@ -1164,9 +1164,9 @@ describe("buildDiagramOverlay", () => {
       expect(q?.[1]?.isLaneRole).toBe(false);
     });
 
-    it("laesst die Zaehlwerte weg, wo es die Pflicht gar nicht gibt", () => {
-      // Sonst laese sich „0 von 12 geschult" als Befund, wo in Wahrheit keine
-      // Pflichtschulung existiert. `0/0` ist keine Null-Prozent-Quote.
+    it("omits the counts where the obligation does not exist at all", () => {
+      // Otherwise "0 of 12 trained" would read as a finding where in truth no
+      // mandatory training exists. `0/0` is not a zero-percent rate.
       const out = build({
         steps: [STEP],
         roles: ROLES,
@@ -1187,9 +1187,9 @@ describe("buildDiagramOverlay", () => {
       expect(entry?.acknowledgedCount).toBe(0);
     });
 
-    it("verwirft eine Rolle, die der Datensatz nicht kennt", () => {
-      // Eine UUID als Rollenname waere die Sorte Platzhalter, die dieser
-      // Endpunkt nicht macht — dieselbe Regel wie bei RACI und SoD.
+    it("discards a role the data set does not know", () => {
+      // A UUID as a role name would be the kind of placeholder that this
+      // endpoint does not produce — the same rule as for RACI and SoD.
       const out = build({
         steps: [STEP],
         roles: [],
@@ -1209,7 +1209,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.lanes?.["Lane_1"]).not.toHaveProperty("qualification");
     });
 
-    it("verwirft eine Rolle ohne Mitglieder", () => {
+    it("discards a role without members", () => {
       const out = build({
         steps: [STEP],
         roles: ROLES,
@@ -1229,8 +1229,8 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("Welle 3b: Vorfälle (F14) und Maßnahmen (F16)", () => {
-    it("verwirft einen Vorfall ohne Titel — eine UUID ist kein Vorfall", () => {
+  describe("Wave 3b: incidents (F14) and measures (F16)", () => {
+    it("discards an incident without a title — a UUID is not an incident", () => {
       const out = build({
         steps: [STEP],
         incidents: [
@@ -1249,9 +1249,9 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]).toBeUndefined();
     });
 
-    it("macht aus einem unbekannten Schweregrad `medium`, nicht `low`", () => {
-      // Eine fehlende Angabe als „gering" auszugeben waere eine Aussage, die
-      // die Daten nicht tragen — und sie fiele in der Ampel nach unten durch.
+    it("turns an unknown severity into `medium`, not `low`", () => {
+      // Returning a missing value as "low" would be a statement that
+      // the data does not support — and it would fall through to the bottom of the traffic light.
       const out = build({
         steps: [STEP],
         incidents: [
@@ -1270,8 +1270,8 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]?.incidents?.[0]?.severity).toBe("medium");
     });
 
-    it("unterscheidet `isDataBreach: false` von „nicht abgefragt“", () => {
-      const geprueft = build({
+    it('distinguishes `isDataBreach: false` from "not queried"', () => {
+      const queried = build({
         steps: [STEP],
         incidents: [
           {
@@ -1286,10 +1286,10 @@ describe("buildDiagramOverlay", () => {
           },
         ],
       });
-      expect(geprueft.elements["Task_1"]?.incidents?.[0]?.isDataBreach).toBe(
+      expect(queried.elements["Task_1"]?.incidents?.[0]?.isDataBreach).toBe(
         false,
       );
-      const unbekannt = build({
+      const notQueried = build({
         steps: [STEP],
         incidents: [
           {
@@ -1304,14 +1304,14 @@ describe("buildDiagramOverlay", () => {
           },
         ],
       });
-      expect(unbekannt.elements["Task_1"]?.incidents?.[0]).not.toHaveProperty(
+      expect(notQueried.elements["Task_1"]?.incidents?.[0]).not.toHaveProperty(
         "isDataBreach",
       );
     });
 
-    it("laesst dueAt weg, wenn keine Frist gesetzt ist", () => {
-      // Kein Ersatzdatum: `computeWorkItems` zaehlt diesen Fall ausdruecklich
-      // als „ohne Frist" und verschweigt ihn nicht.
+    it("omits dueAt when no deadline is set", () => {
+      // No substitute date: `computeWorkItems` explicitly counts this case
+      // as "without deadline" and does not hide it.
       const out = build({
         steps: [STEP],
         workItems: [
@@ -1332,8 +1332,8 @@ describe("buildDiagramOverlay", () => {
     });
   });
 
-  describe("STUFE2-E: die nachgereichten Layer bekommen echte Daten", () => {
-    it("RACI: eine Zeile aus process_step_raci gewinnt gegen die Spalte", () => {
+  describe("STUFE2-E: the layers added later get real data", () => {
+    it("RACI: a row from process_step_raci wins over the column", () => {
       const out = build({
         steps: [
           {
@@ -1356,11 +1356,11 @@ describe("buildDiagramOverlay", () => {
         ],
       });
       const raci = out.elements["Task_1"]?.raci;
-      // A steht in der Tabelle und gewinnt gegen die Spalte; für R gibt es
-      // keine Zeile, also bleibt die Spalte stehen.
+      // A is in the table and wins over the column; for R there is
+      // no row, so the column stays.
       expect(raci?.accountable?.id).toBe("role-1");
       expect(raci?.responsible?.id).toBe("role-alt");
-      // C und I: ausschließlich aus der Tabelle, nach Namen sortiert.
+      // C and I: exclusively from the table, sorted by name.
       expect(raci?.consulted?.map((role) => role.name)).toEqual([
         "Aufsicht",
         "Buchhaltung",
@@ -1368,7 +1368,7 @@ describe("buildDiagramOverlay", () => {
       expect(raci?.informed?.map((role) => role.id)).toEqual(["role-2"]);
     });
 
-    it("RACI: eine Rolle, die der Datensatz nicht kennt, wird verworfen", () => {
+    it("RACI: a role the data set does not know is discarded", () => {
       const out = build({
         steps: [STEP],
         roles: [],
@@ -1377,7 +1377,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]).toBeUndefined();
     });
 
-    it("Kontrolle: isKey, ownerRole und evidenceDueAt kommen durch", () => {
+    it("control: isKey, ownerRole and evidenceDueAt come through", () => {
       const out = build({
         steps: [STEP],
         roles: [{ id: "role-1", name: "Interne Revision" }],
@@ -1403,7 +1403,7 @@ describe("buildDiagramOverlay", () => {
       expect(control?.evidenceDueAt).toBe(AT);
     });
 
-    it("Kontrolle: eine nicht abgefragte is_key-Spalte wird nicht zu false", () => {
+    it("control: an unqueried is_key column does not become false", () => {
       const out = build({
         steps: [STEP],
         controls: [
@@ -1421,7 +1421,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]?.controls?.[0]).not.toHaveProperty("isKey");
     });
 
-    it("ROPA: Kategorien und Empfänger hängen am ROPA-Datensatz", () => {
+    it("ROPA: categories and recipients hang on the ROPA record", () => {
       const out = build({
         steps: [STEP],
         ropa: [
@@ -1455,16 +1455,16 @@ describe("buildDiagramOverlay", () => {
       const ropa = out.elements["Task_1"]?.ropa;
       expect(ropa?.isProcessingActivity).toBe(true);
       expect(ropa?.retentionMonths).toBe(6);
-      // ISO-3166-1 alpha-2 großgeschrieben — der Chip an der Doppelkante zeigt
-      // `US`, nicht `us`.
+      // ISO 3166-1 alpha-2 in upper case — the chip on the double edge shows
+      // `US`, not `us`.
       expect(ropa?.transferCountry).toBe("US");
       expect(ropa?.dpiaStatus).toBe("done");
       expect(ropa?.dataCategories?.[0]?.isSpecialCategory).toBe(true);
       expect(ropa?.recipients?.[0]?.title).toBe("CloudCo Inc.");
     });
 
-    it("ROPA: Kategorien ohne ROPA-Zeile erzeugen keinen Personenbezug", () => {
-      // Eine Kategorie allein ist keine Feststellung „hier wird verarbeitet".
+    it("ROPA: categories without a ROPA row create no personal-data reference", () => {
+      // A category alone is not a determination "processing happens here".
       const out = build({
         steps: [STEP],
         dataCategories: [
@@ -1479,7 +1479,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]).toBeUndefined();
     });
 
-    it("DPIA: eine abgelehnte Folgenabschätzung ist nicht abgeschlossen", () => {
+    it("DPIA: a rejected impact assessment is not completed", () => {
       const out = build({
         steps: [STEP],
         ropa: [
@@ -1502,7 +1502,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]?.ropa?.dpiaStatus).toBe("required");
     });
 
-    it("DPIA: ohne verknüpfte Akte bleibt der Status weg", () => {
+    it("DPIA: without a linked record the status stays absent", () => {
       const out = build({
         steps: [STEP],
         ropa: [
@@ -1528,7 +1528,7 @@ describe("buildDiagramOverlay", () => {
       expect(ropa).not.toHaveProperty("dpiaStatus");
     });
 
-    it("BIA: Minuten kommen durch, die 0 des Workarounds bleibt erhalten", () => {
+    it("BIA: minutes come through, the workaround's 0 is kept", () => {
       const out = build({
         steps: [STEP],
         bia: [
@@ -1546,12 +1546,12 @@ describe("buildDiagramOverlay", () => {
       const bia = out.elements["Task_1"]?.bia;
       expect(bia?.criticality).toBe("high");
       expect(bia?.rpoMinutes).toBe(15);
-      // 0 heißt „trägt nicht" und ist eine Aussage — sie darf nicht
-      // wegfallen, sonst gälte der Schritt fälschlich als gedeckt.
+      // 0 means "does not carry" and is a statement — it must not
+      // be dropped, otherwise the step would wrongly count as covered.
       expect(bia?.workaroundMaxDurationMinutes).toBe(0);
     });
 
-    it("BIA: eine unlesbare Kritikalität wird verworfen, nicht auf low gesetzt", () => {
+    it("BIA: an unreadable criticality is discarded, not set to low", () => {
       const out = build({
         steps: [STEP],
         bia: [
@@ -1569,7 +1569,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.elements["Task_1"]).toBeUndefined();
     });
 
-    it("Dokumente: Titel statt Kennung, Zeile ohne Titel fällt weg", () => {
+    it("documents: title instead of identifier, a row without a title is dropped", () => {
       const out = build({
         steps: [STEP],
         documents: [
@@ -1584,7 +1584,7 @@ describe("buildDiagramOverlay", () => {
       ]);
     });
 
-    it("Lanes: Träger, Drittland und Quoten landen unter der Element-ID", () => {
+    it("lanes: owner, third country and ratios land under the element ID", () => {
       const out = build({
         steps: [STEP],
         roles: [{ id: "role-1", name: "Einkauf" }],
@@ -1630,14 +1630,14 @@ describe("buildDiagramOverlay", () => {
       expect(out.lanes?.["Lane_1"]?.role?.id).toBe("role-1");
       expect(out.lanes?.["Lane_1"]?.orgUnit?.title).toBe("Zentraleinkauf");
       expect(out.lanes?.["Lane_1"]?.trainingRatio).toBe(0.5);
-      // Keine Pflichtverteilung im Mandanten → keine Quote, nicht „0 %".
+      // No mandatory assignment in the tenant → no rate, not "0 %".
       expect(out.lanes?.["Lane_1"]).not.toHaveProperty("acknowledgmentRatio");
       expect(out.lanes?.["Pool_Ext"]?.vendor?.riskClass).toBe("critical");
       expect(out.lanes?.["Pool_Ext"]?.thirdCountry).toBe("US");
       expect(out.lanes?.["Pool_Ext"]?.isExternal).toBe(true);
     });
 
-    it("Lanes: ohne Mitglieder gibt es keine Quote", () => {
+    it("lanes: without members there is no ratio", () => {
       const out = build({
         steps: [STEP],
         roles: [{ id: "role-1", name: "Einkauf" }],
@@ -1671,7 +1671,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.lanes?.["Lane_1"]).not.toHaveProperty("acknowledgmentRatio");
     });
 
-    it("SoD: die Selbstpaarung überlebt die Abbildung", () => {
+    it("SoD: the self-pairing survives the mapping", () => {
       const out = build({
         steps: [STEP],
         roles: [{ id: "role-1", name: "Einkauf" }],
@@ -1698,7 +1698,7 @@ describe("buildDiagramOverlay", () => {
       ]);
     });
 
-    it("SoD: eine Regel mit unbekannter Rolle wird nicht mitgezählt", () => {
+    it("SoD: a rule with an unknown role is not counted", () => {
       const out = build({
         steps: [STEP],
         roles: [{ id: "role-1", name: "Einkauf" }],
@@ -1716,7 +1716,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram).not.toHaveProperty("sodRules");
     });
 
-    it("Conformance: Quote, nicht zugeordnete Aktivitäten und Rework je Schritt", () => {
+    it("conformance: ratio, unmapped activities and rework per step", () => {
       const out = build({
         steps: [STEP],
         conformanceElements: [
@@ -1746,10 +1746,10 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram?.conformance?.conformantTraces).toBe(1);
     });
 
-    // [ARCTOS-FULL-2026-08-31 · OP-014] Die Abweichungen als Kantenpaar —
-    // vorher blieb `deviations` unter jeder Eingabe leer, weil die einzige
-    // Quelle (`fitness_gaps`) Knoten führt.
-    it("Conformance: abweichende Übergänge kommen als Kantenpaar durch", () => {
+    // [ARCTOS-FULL-2026-08-31 · OP-014] The deviations as an edge pair —
+    // previously `deviations` stayed empty under every input, because the only
+    // source (`fitness_gaps`) carries nodes.
+    it("conformance: deviating transitions come through as edge pairs", () => {
       const out = build({
         steps: [STEP],
         conformanceSummary: {
@@ -1771,7 +1771,7 @@ describe("buildDiagramOverlay", () => {
             frequency: 9,
             share: 0.9,
           },
-          // Ein Ende ohne Kennung: nicht zeichenbar, fliegt raus.
+          // An end without an identifier: cannot be drawn, gets dropped.
           {
             fromElementId: "Task_1",
             toElementId: null,
@@ -1796,7 +1796,7 @@ describe("buildDiagramOverlay", () => {
       ]);
     });
 
-    it("Conformance: ohne Abfrage der Route bleibt deviations weg, nicht leer", () => {
+    it("conformance: without the route's query deviations stays absent, not empty", () => {
       const out = build({
         steps: [STEP],
         conformanceSummary: {
@@ -1809,7 +1809,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram?.conformance).not.toHaveProperty("deviations");
     });
 
-    it("Conformance: ohne Ereignisse keine Quote und damit keine Heatmap", () => {
+    it("conformance: without events no ratio and therefore no heatmap", () => {
       const out = build({
         steps: [STEP],
         conformanceSummary: {
@@ -1822,7 +1822,7 @@ describe("buildDiagramOverlay", () => {
       expect(out.diagram).not.toHaveProperty("conformance");
     });
 
-    it("Ausfallszenario: nur auf Ansage, mit aufgelöstem Assetnamen", () => {
+    it("outage scenario: only on request, with the resolved asset name", () => {
       const withoutSelection = build({ steps: [STEP] });
       expect(withoutSelection.diagram).not.toHaveProperty("outage");
 
@@ -1855,7 +1855,7 @@ describe("buildDiagramOverlay", () => {
       });
     });
 
-    it("stepKey wird geliefert, sobald die Spalte einen Wert hat", () => {
+    it("stepKey is returned as soon as the column has a value", () => {
       const out = build({
         steps: [{ ...STEP, stepKey: "11111111-1111-4111-8111-111111111111" }],
       });

@@ -1,17 +1,17 @@
-// [ARCTOS-FULL-2026-08-31 · Welle 5c · OP-100]
+// [ARCTOS-FULL-2026-08-31 · Wave 5c · OP-100]
 //
-// Der Scheduler aus S10-02 feuert einen Job genau dann, wenn die laufende
-// Minute auf seinen Ausdruck passt. Fällt diese eine Minute in ein
-// Neustart-, Deploy- oder Ausfallfenster, läuft der Job an diesem Tag GAR
-// NICHT — und es entsteht keine Zeile in `job_run`, über die ein Alarm
-// stolpern könnte. Die Lücke ist eine fehlende Zeile, keine auffällige.
+// The scheduler from S10-02 fires a job exactly when the current minute
+// matches its expression. If that one minute lands in a restart, deploy or
+// outage window, the job does NOT RUN AT ALL that day — and no row is created
+// in `job_run` that an alert could trip over. The gap is a missing row, not a
+// conspicuous one.
 //
-// `findMissedRuns` ist die Antwort darauf, und sie ist bewusst rein:
-// Zeitpläne, letzte Läufe, „jetzt" — Liste. Diese Suite prüft sie ohne
-// Datenbank.
+// `findMissedRuns` is the answer to that, and it is deliberately pure:
+// schedules, last runs, "now" — list. This suite checks it without a
+// database.
 //
-// Gegen den Stand vor dieser Welle fällt sie beim Import:
-// `findMissedRuns` und `previousRunAtOrBefore` gab es nicht.
+// Against the state before this wave it fails on import:
+// `findMissedRuns` and `previousRunAtOrBefore` did not exist.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -35,43 +35,43 @@ function job(name: string, schedule: string): JobDefinition {
   return { name, schedule, run: noop };
 }
 
-/** Namen der versaeumten Laeufe, in der Reihenfolge der Registry. */
+/** Names of the missed runs, in registry order. */
 function names(missed: readonly MissedRun[]): string[] {
   return missed.map((m) => m.job.name);
 }
 
 describe("previousRunAtOrBefore (OP-100)", () => {
-  it("findet den letzten Solltermin vor einem Zeitpunkt", () => {
+  it("finds the last scheduled time before a point in time", () => {
     const p = parseCron("30 6 * * *");
     expect(
       previousRunAtOrBefore(p, at("2026-09-05T09:12:00Z"))?.toISOString(),
     ).toBe("2026-09-05T06:30:00.000Z");
   });
 
-  it("greift über den Tageswechsel zurück", () => {
+  it("reaches back across midnight", () => {
     const p = parseCron("30 6 * * *");
     expect(
       previousRunAtOrBefore(p, at("2026-09-05T02:00:00Z"))?.toISOString(),
     ).toBe("2026-09-04T06:30:00.000Z");
   });
 
-  it("zählt die laufende Minute selbst als Solltermin", () => {
-    // „Strictly before" würde einen Neustart exakt in der Minute des Jobs
-    // dessen eigenen Termin überspringen lassen.
+  it("counts the current minute itself as a scheduled time", () => {
+    // "Strictly before" would make a restart in exactly the job's minute
+    // skip the job's own due time.
     const p = parseCron("30 6 * * *");
     expect(
       previousRunAtOrBefore(p, at("2026-09-05T06:30:41Z"))?.toISOString(),
     ).toBe("2026-09-05T06:30:00.000Z");
   });
 
-  it("greift bei einem Monatsausdruck über den Monatswechsel", () => {
+  it("reaches back across the month boundary for a monthly expression", () => {
     const p = parseCron("0 3 1 * *");
     expect(
       previousRunAtOrBefore(p, at("2026-09-15T00:00:00Z"))?.toISOString(),
     ).toBe("2026-09-01T03:00:00.000Z");
   });
 
-  it("ist das Gegenstück zu nextRunAfter", () => {
+  it("is the counterpart of nextRunAfter", () => {
     for (const expr of [
       "30 6 * * *",
       "0 */6 * * *",
@@ -86,7 +86,7 @@ describe("previousRunAtOrBefore (OP-100)", () => {
       expect(cronMatches(p, prev), expr).toBe(true);
       const next = nextRunAfter(p, prev);
       expect(next, expr).not.toBeNull();
-      // Zwischen dem letzten Solltermin und dem nächsten liegt „jetzt".
+      // "Now" lies between the last due time and the next one.
       expect(next && next.getTime() > from.getTime(), expr).toBe(true);
     }
   });
@@ -95,7 +95,7 @@ describe("previousRunAtOrBefore (OP-100)", () => {
 describe("findMissedRuns (OP-100)", () => {
   const now = at("2026-09-05T09:00:00Z");
 
-  it("erkennt einen täglichen Job, dessen Minute im Neustartfenster lag", () => {
+  it("detects a daily job whose minute fell into the restart window", () => {
     const jobs = [job("morning-report", "30 6 * * *")];
     const missed = findMissedRuns(
       jobs,
@@ -107,7 +107,7 @@ describe("findMissedRuns (OP-100)", () => {
     expect(missed[0]?.intervalMs).toBe(24 * 60 * 60 * 1000);
   });
 
-  it("meldet nichts, wenn der Job an seinem Termin gelaufen ist", () => {
+  it("reports nothing when the job ran at its scheduled time", () => {
     const jobs = [job("morning-report", "30 6 * * *")];
     const missed = findMissedRuns(
       jobs,
@@ -117,9 +117,9 @@ describe("findMissedRuns (OP-100)", () => {
     expect(missed).toEqual([]);
   });
 
-  it("holt einen Job ohne jede Historie NICHT nach", () => {
-    // Grenze 1: beim ersten Start einer Installation ist nichts versäumt.
-    // Ohne diese Regel führe der erste Start 131 Jobs gleichzeitig.
+  it("does NOT catch up a job without any history", () => {
+    // Boundary 1: on the first start of an installation nothing has been
+    // missed. Without this rule the first start would run 131 jobs at once.
     const missed = findMissedRuns(
       [job("morning-report", "30 6 * * *")],
       new Map(),
@@ -128,9 +128,9 @@ describe("findMissedRuns (OP-100)", () => {
     expect(missed).toEqual([]);
   });
 
-  it("holt kurz getaktete Jobs NICHT nach", () => {
-    // Grenze 2: `webhook-dispatch` (*/2) heilt sich binnen zwei Minuten
-    // selbst. Ein Nachholen bei jedem Rolling Deploy brächte nichts.
+  it("does NOT catch up short-interval jobs", () => {
+    // Boundary 2: `webhook-dispatch` (*/2) heals itself within two minutes.
+    // Catching up on every rolling deploy would achieve nothing.
     const jobs = [
       job("webhook-dispatch", "*/2 * * * *"),
       job("queue", "*/15 * * * *"),
@@ -141,11 +141,11 @@ describe("findMissedRuns (OP-100)", () => {
       ["queue", at("2026-09-05T07:00:00Z")],
       ["hourly", at("2026-09-05T07:17:00Z")],
     ]);
-    // Nur der stündliche Job (Intervall = Schwelle) wird nachgeholt.
+    // Only the hourly job (interval = threshold) is caught up.
     expect(names(findMissedRuns(jobs, lastRuns, now))).toEqual(["hourly"]);
   });
 
-  it("holt einen monatlichen Job nach, dessen Termin verstrichen ist", () => {
+  it("catches up a monthly job whose scheduled time has passed", () => {
     const jobs = [job("cci-monthly-aggregation", "0 2 1 * *")];
     const missed = findMissedRuns(
       jobs,
@@ -156,7 +156,7 @@ describe("findMissedRuns (OP-100)", () => {
     expect(missed[0]?.dueAt.toISOString()).toBe("2026-09-01T02:00:00.000Z");
   });
 
-  it("überspringt einen Job mit unlesbarem Ausdruck, statt abzubrechen", () => {
+  it("skips a job with an unreadable expression instead of aborting", () => {
     const jobs = [job("broken", "not a cron"), job("fine", "30 6 * * *")];
     const lastRuns = new Map([
       ["broken", at("2026-09-01T00:00:00Z")],
@@ -165,17 +165,18 @@ describe("findMissedRuns (OP-100)", () => {
     expect(names(findMissedRuns(jobs, lastRuns, now))).toEqual(["fine"]);
   });
 
-  it("meldet gegen die echte Registry nichts, wenn alles gerade lief", () => {
-    // Negativkontrolle: wäre die Vergleichsrichtung vertauscht, meldete
-    // dieser Fall alle 131 Jobs statt keinen.
+  it("reports nothing against the real registry when everything just ran", () => {
+    // Negative control: if the comparison direction were reversed, this
+    // case would report all 131 jobs instead of none.
     const lastRuns = new Map(JOB_REGISTRY.map((j) => [j.name, now]));
     expect(findMissedRuns(JOB_REGISTRY, lastRuns, now)).toEqual([]);
   });
 });
 
-// [Welle 5c] Die Zahlen, die `crons/job-run-retention.ts` und
-// `src/index.ts` im Kommentar führen — nachgerechnet statt fortgeschrieben.
-describe("Kennzahlen der Job-Registry", () => {
+// [Wave 5c] The figures that `crons/job-run-retention.ts` and
+// `src/index.ts` carry in their comments — recomputed rather than carried
+// forward.
+describe("job registry metrics", () => {
   function runsPerDay(): number {
     let perYear = 0;
     for (const j of JOB_REGISTRY) {
@@ -184,8 +185,8 @@ describe("Kennzahlen der Job-Registry", () => {
       const hours = p.fields[1];
       if (!minutes || !hours) continue;
       const minuteHourSlots = minutes.size * hours.size;
-      // Der Tagesteil (dom/month/dow) hängt nicht von Minute und Stunde ab,
-      // also genügt eine Probeminute je Tag.
+      // The day part (dom/month/dow) does not depend on minute and hour,
+      // so one probe minute per day is enough.
       const probeMinute = [...minutes][0] ?? 0;
       const probeHour = [...hours][0] ?? 0;
       let days = 0;
@@ -199,10 +200,17 @@ describe("Kennzahlen der Job-Registry", () => {
     return Math.round(perYear / 366);
   }
 
-  it("führt 133 Jobs, nicht 129", () => {
+  it("registers 143 jobs, not 129", () => {
     // [OP-281] mail-queue-health added afterwards: 131 -> 132.
     // [OP-283] mail-ledger-prune added afterwards: 132 -> 133.
-    expect(JOB_REGISTRY.length).toBe(133);
+    // [OP-368] module-background-processes added afterwards: 133 -> 134.
+    // [OP-470] three admin-workflow jobs, [OP-472] the monitoring evaluator: 134 -> 138.
+    // [OP-483] ccm-collector added afterwards: 138 -> 139.
+    // [OP-487] attestation-reminder added afterwards: 139 -> 140.
+    // [OP-521] sensitivity-analysis-runner added afterwards: 140 -> 141.
+    // [OP-522] plugin-execution-log-retention added afterwards: 141 -> 142.
+    // [OP-357] bi-report-executor added afterwards: 142 -> 143.
+    expect(JOB_REGISTRY.length).toBe(143);
   });
 
   // [OP-282] `scheduled-notifications` moved from `*/5 * * * *` to
@@ -211,15 +219,18 @@ describe("Kennzahlen der Job-Registry", () => {
   // from ~4.000 to ~5.200. Re-measured, not just widened: this suite's own
   // rule is to compute against the registry rather than carry a stale
   // number forward.
-  it("generates around 5,200 job_run rows a day, not 40,000", () => {
+  // [OP-521/OP-522] The sensitivity runner (every ten minutes, 144 runs a
+  // day) and the plugin log retention (daily) moved the figure to 5,500.
+  // [OP-357] bi-report-executor, every five minutes (288 a day): ~5,800.
+  it("generates around 5,800 job_run rows a day, not 40,000", () => {
     const perDay = runsPerDay();
-    expect(perDay).toBeGreaterThan(4800);
-    expect(perDay).toBeLessThan(5500);
-    // Die alte Zahl im Kommentar lag um den Faktor zehn daneben.
+    expect(perDay).toBeGreaterThan(5100);
+    expect(perDay).toBeLessThan(6100);
+    // The old figure in the comment was off by a factor of ten.
     expect(perDay).toBeLessThan(40_000 / 5);
   });
 
-  it("hat genau einen Job mit einer Taktung unter fünf Minuten", () => {
+  it("has exactly one job with an interval below five minutes", () => {
     const fast = JOB_REGISTRY.filter((j) => {
       const m = /^\*\/(\d+) /.exec(j.schedule);
       return m !== null && Number(m[1]) < 5;
@@ -227,11 +238,11 @@ describe("Kennzahlen der Job-Registry", () => {
     expect(fast.map((j) => j.name)).toEqual(["webhook-dispatch"]);
   });
 
-  it("hält die Kommentare an diesen Zahlen fest", () => {
-    // Beide Dateien ZITIEREN die alte Zahl in ihrer Korrektur, ein
-    // Verbotsmuster auf „129" würde also die Berichtigung selbst treffen.
-    // Geprüft wird deshalb, dass die GEMESSENE Zahl dasteht — und dass sie
-    // dieselbe ist, die `JOB_REGISTRY` heute hergibt.
+  it("pins the comments to these figures", () => {
+    // Both files QUOTE the old figure in their correction, so a forbidden
+    // pattern on "129" would hit the correction itself. What is checked
+    // instead is that the MEASURED figure is there — and that it is the same
+    // one `JOB_REGISTRY` yields today.
     const count = String(JOB_REGISTRY.length);
 
     const retention = readFileSync(
@@ -240,7 +251,7 @@ describe("Kennzahlen der Job-Registry", () => {
     );
     expect(
       retention,
-      `job-run-retention.ts nennt nicht die gemessene Jobzahl ${count}`,
+      `job-run-retention.ts does not state the measured job count ${count}`,
     ).toContain(count);
 
     const index = readFileSync(
@@ -249,7 +260,7 @@ describe("Kennzahlen der Job-Registry", () => {
     );
     expect(
       index,
-      `index.ts nennt nicht die gemessene Jobzahl ${count}`,
+      `index.ts does not state the measured job count ${count}`,
     ).toContain(`${count} registered jobs`);
   });
 });

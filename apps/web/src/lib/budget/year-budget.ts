@@ -174,3 +174,30 @@ export function mergeAreaCategory(
 }
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Months of `year` counted as elapsed: the current month in the current
+ * year, 12 otherwise (the rule of GET /budget/:year/forecast).
+ */
+export function monthsElapsedIn(year: number, now: Date = new Date()): number {
+  const currentMonth = now.getFullYear() === year ? now.getMonth() + 1 : 12;
+  return Math.max(1, currentMonth);
+}
+
+/**
+ * [OP-471] Year-end projection of one area/category, shared by the forecast
+ * route and the executive report: the actuals plus the known forecast
+ * entries if there are any, otherwise the monthly run rate continued.
+ */
+export function projectYearEnd(
+  actualToDate: number,
+  knownForecast: number,
+  monthsElapsed: number,
+): number {
+  const monthlyRate = actualToDate / monthsElapsed;
+  return round2(
+    knownForecast > 0
+      ? actualToDate + knownForecast
+      : actualToDate + monthlyRate * (12 - monthsElapsed),
+  );
+}

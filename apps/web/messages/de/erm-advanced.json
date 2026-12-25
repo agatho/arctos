@@ -1,7 +1,7 @@
 {
   "emergingRisks": "Aufkommende Risiken",
   "emergingRisksDescription": "Aufkommende Risiken auf dem Radar überwachen und verfolgen",
-  "addEmergingRisk": "Aufkommendes Risiko hinzufuegen",
+  "addEmergingRisk": "Aufkommendes Risiko hinzufügen",
   "category": "Kategorie",
   "timeHorizon": "Zeithorizont",
   "potentialImpact": "Potenzielle Auswirkung",
@@ -15,20 +15,44 @@
   "treatments": "Maßnahmentracking",
   "treatmentDashboard": "Maßnahmen-Dashboard",
   "milestones": "Meilensteine",
-  "addMilestone": "Meilenstein hinzufuegen",
+  "addMilestone": "Meilenstein hinzufügen",
   "ganttView": "Gantt-Ansicht",
   "interconnections": "Risikoverbindungen",
   "interconnectionMatrix": "Verbindungsmatrix",
   "cascadeSimulation": "Kaskadensimulation",
   "riskEvents": "Risikoereignisse",
-  "addRiskEvent": "Risikoereignis hinzufuegen",
+  "addRiskEvent": "Risikoereignis hinzufügen",
   "materialized": "Eingetreten",
   "nearMiss": "Beinahevorfall",
   "lessonsLearned": "Lessons Learned",
-  "addLesson": "Lesson hinzufuegen",
+  "addLesson": "Lesson hinzufügen",
   "searchLessons": "Lessons durchsuchen",
   "timeline": "Zeitachse",
   "analytics": "Analytik",
   "radar": "Radaransicht",
-  "promote": "Zum aktiven Risiko hochstufen"
+  "promote": "Zum aktiven Risiko hochstufen",
+  "emergingStatus": {
+    "monitoring": "In Beobachtung",
+    "escalating": "Eskalierend",
+    "materializing": "Tritt ein",
+    "promoted": "Hochgestuft",
+    "archived": "Archiviert"
+  },
+  "timeHorizons": {
+    "1y": "1 Jahr",
+    "3y": "3 Jahre",
+    "5y": "5 Jahre",
+    "10y": "10 Jahre"
+  },
+  "emergingForm": {
+    "description": "Nehmen Sie ein aufkommendes Risiko auf den Radar. Es beginnt im Status „In Beobachtung“.",
+    "title": "Titel",
+    "descriptionLabel": "Beschreibung",
+    "monitoringTriggers": "Beobachtungsauslöser",
+    "nextReviewDate": "Nächste Überprüfung",
+    "cancel": "Abbrechen",
+    "submit": "Risiko anlegen",
+    "created": "Das aufkommende Risiko wurde angelegt.",
+    "failed": "Das aufkommende Risiko konnte nicht angelegt werden."
+  }
 }

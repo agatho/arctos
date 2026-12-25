@@ -50,8 +50,8 @@ function parseMappings(): ParsedMapping[] {
     let m: RegExpExecArray | null;
     while ((m = callRe.exec(sql)) !== null) {
       results.push({
-        // [OP-065] Die ersten vier Gruppen sind im Muster nicht optional;
-        // `?? ""` schreibt das auf, statt es viermal mit `!` zu behaupten.
+        // [OP-065] The first four groups are not optional in the pattern;
+        // `?? ""` writes that down instead of asserting it four times with `!`.
         sourceCode: m[1] ?? "",
         sourceCatalog: m[2] ?? "",
         targetCode: m[3] ?? "",

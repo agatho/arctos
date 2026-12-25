@@ -4,7 +4,8 @@
 // Read-only advisory — the dialog never mutates data.
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { catalogLanguage } from "@/lib/catalog-entry-text";
 import { Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,8 @@ import {
   readAiDisclosure,
   type AiDisclosureData,
 } from "@/components/ai/ai-disclosure";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 interface GapExplanation {
   requirement: { code: string; title: string; framework: string };
@@ -32,6 +35,8 @@ interface GapExplanation {
 
 export function AiExplainGapDialog({ soaEntryId }: { soaEntryId: string }) {
   const t = useTranslations("aiAssist");
+  const apiErrorMessage = useApiErrorMessage();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,14 +54,22 @@ export function AiExplainGapDialog({ soaEntryId }: { soaEntryId: string }) {
       const res = await fetch("/api/v1/ai/explain-gap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ soaEntryId }),
+        // [OP-492] The control text and the explanation follow the UI
+        // language; the route used to fall back to German every time.
+        body: JSON.stringify({
+          soaEntryId,
+          language: catalogLanguage(locale),
+        }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
         setError(
           res.status === 503
             ? t("common.unavailable")
-            : (json?.error ?? t("explainGap.error")),
+            : apiErrorMessage(
+                apiErrorFromBody(res.status, json),
+                t("explainGap.error"),
+              ),
         );
         return;
       }

@@ -150,21 +150,21 @@ describe("fetchKPIValue", () => {
   });
 });
 
-// ── [N-2 · Welle 6a] Keine erfundene Kennzahl im Bericht ───────────────
+// ── [N-2 · Wave 6a] No invented KPI in the report ──────────────────────
 //
-// `fetchPostureScore` gab bis hierher `{ value: 0, label: "Security Posture
-// Score", trend: "stable" }` zurueck, ohne je Daten zu lesen — erkennbar
-// daran, dass sie ihr `ctx`-Argument nicht anfasste. In einem erzeugten
-// ISMS-Bericht stand damit eine Sicherheitsbewertung, die niemand gemessen
-// hatte, ununterscheidbar von einer echten.
-describe("isms.posture_score meldet keine Zahl, die es nicht gemessen hat", () => {
-  it("gibt keinen numerischen Wert und keinen Trend zurueck", async () => {
+// Until now `fetchPostureScore` returned `{ value: 0, label: "Security
+// Posture Score", trend: "stable" }` without ever reading data — recognisable
+// by the fact that it did not touch its `ctx` argument. A generated ISMS
+// report thus contained a security rating that nobody had measured,
+// indistinguishable from a real one.
+describe("isms.posture_score reports no figure it has not measured", () => {
+  it("returns no numeric value and no trend", async () => {
     const result = await fetchKPIValue("isms.posture_score", ctx);
     expect(typeof result.value).not.toBe("number");
     expect(result.trend).toBeUndefined();
   });
 
-  it("sagt im Etikett, dass die Kennzahl nicht berechnet ist", () => {
+  it("says in the label that the metric is not computed", () => {
     return fetchKPIValue("isms.posture_score", ctx).then((result) => {
       expect(String(result.label).toLowerCase()).toContain("not computed");
     });

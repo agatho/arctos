@@ -6,7 +6,6 @@
   "executions": "executions",
   "errors": "errors",
   "viewExecutionLog": "View Execution Log",
-
   "dashboard": {
     "activeRules": "Active Rules",
     "total": "total",
@@ -16,19 +15,16 @@
     "errorRate": "Error Rate",
     "topRules": "Top Rules by Executions"
   },
-
   "ruleList": {
     "title": "All Rules",
     "empty": "No automation rules created yet. Start from a template or create a new rule."
   },
-
   "triggerTypes": {
     "entity_change": "Entity Change",
     "deadline_expired": "Deadline Expired",
     "score_threshold": "Score Threshold",
     "periodic": "Periodic"
   },
-
   "actionTypes": {
     "create_task": "Create Task",
     "send_notification": "Notification",
@@ -37,7 +33,6 @@
     "escalate": "Escalation",
     "trigger_webhook": "Trigger Webhook"
   },
-
   "categories": {
     "risk_management": "Risk Management",
     "control_testing": "Control Testing",
@@ -48,7 +43,6 @@
     "isms": "ISMS",
     "esg": "ESG"
   },
-
   "triggerConfig": {
     "title": "Trigger Configuration",
     "entityType": "Entity Type",
@@ -60,18 +54,27 @@
     "selectSchedule": "Select schedule...",
     "daily": "Daily",
     "weekly": "Weekly",
-    "monthly": "Monthly"
+    "monthly": "Monthly",
+    "eventTypes": {
+      "created": "Created",
+      "updated": "Updated",
+      "deleted": "Deleted",
+      "statusChanged": "Status changed"
+    }
   },
-
   "conditionBuilder": {
     "title": "Conditions (IF)",
     "selectField": "Select field...",
     "value": "Value",
     "addCondition": "Condition",
     "addGroup": "Group (AND/OR)",
-    "clickToToggle": "Click to toggle"
+    "clickToToggle": "Click to toggle",
+    "operators": {
+      "contains": "contains",
+      "notContains": "does not contain",
+      "daysSince": "days since >"
+    }
   },
-
   "actionConfig": {
     "title": "Actions (THEN)",
     "addAction": "Add action:",
@@ -85,7 +88,6 @@
     "webhookId": "Webhook ID",
     "variableHint": "Variables: {entity.title}, {entity.score}, {entity.status}"
   },
-
   "designer": {
     "createTitle": "New Automation Rule",
     "editTitle": "Edit Rule",
@@ -108,7 +110,6 @@
     "conditionsNotMatched": "Conditions not matched — no actions.",
     "wouldExecute": "The following actions would be executed"
   },
-
   "executionLog": {
     "title": "Execution Log",
     "totalExecutions": "total executions",
@@ -126,9 +127,10 @@
       "skipped_cooldown": "Skipped (Cooldown)",
       "skipped_ratelimit": "Skipped (Rate Limit)",
       "dry_run": "Dry Run"
-    }
+    },
+    "yes": "Yes",
+    "no": "No"
   },
-
   "templates": {
     "title": "Template Gallery",
     "subtitle": "Pre-configured best-practice rules as a starting point",

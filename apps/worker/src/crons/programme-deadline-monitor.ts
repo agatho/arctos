@@ -1,10 +1,10 @@
-// Cron Job: Programme Cockpit — Deadline-Monitor
+// Cron Job: Programme Cockpit — deadline monitor
 //
-// Findet Schritte, deren due_date überschritten ist, ohne dass sie bereits
-// completed/skipped/cancelled sind, und benachrichtigt den jeweiligen Owner
-// (oder den Journey-Owner falls kein Step-Owner zugewiesen ist).
+// Finds steps whose due_date has passed without them being
+// completed/skipped/cancelled yet, and notifies the respective owner
+// (or the journey owner if no step owner is assigned).
 //
-// Frequenz: täglich 06:00.
+// Frequency: daily 06:00.
 
 import {
   db,
@@ -31,7 +31,7 @@ export const processProgrammeDeadlineMonitor = withCronInstrumentation(
     let notified = 0;
     let events = 0;
 
-    // Schritte mit überschrittenem due_date in noch aktiven Status
+    // Steps with a passed due_date in a still-active status
     const overdue = await db
       .select({
         id: programmeJourneyStep.id,
@@ -39,6 +39,7 @@ export const processProgrammeDeadlineMonitor = withCronInstrumentation(
         journeyId: programmeJourneyStep.journeyId,
         code: programmeJourneyStep.code,
         name: programmeJourneyStep.name,
+        nameDe: programmeJourneyStep.nameDe,
         ownerId: programmeJourneyStep.ownerId,
         dueDate: programmeJourneyStep.dueDate,
       })
@@ -59,7 +60,7 @@ export const processProgrammeDeadlineMonitor = withCronInstrumentation(
       return { stepsScanned: 0, notificationsCreated: 0, eventsCreated: 0 };
     }
 
-    // Journey-Owner als Fallback, gruppiert nach journeyId
+    // Journey owner as fallback, grouped by journeyId
     const journeyIds = Array.from(new Set(overdue.map((s) => s.journeyId)));
     const journeys = await db
       .select({
@@ -96,11 +97,23 @@ export const processProgrammeDeadlineMonitor = withCronInstrumentation(
               type: "deadline_approaching" as const,
               entityType: "programme_journey_step",
               entityId: s.id,
-              title: `Programmschritt überfällig: ${s.name}`,
-              message: `Schritt "${s.name}" ist seit ${overdueDays} Tag(en) überfällig (${s.dueDate}).`,
+              // [OP-533] Stored fallback only: readers see the catalogue
+              // text of `bodyKey` in their own language.
+              title: `Programme step overdue: ${s.name}`,
+              message: `Step "${s.name}" has been overdue for ${overdueDays} day(s) (${s.dueDate}).`,
               channel: "both" as const,
               templateKey: "programme_step_overdue",
               templateData: {
+                bodyKey: "programme_deadline_step_overdue",
+                bodyParams: {
+                  stepName: s.name,
+                  // [OP-533] German template text; the catalogue picks it
+                  // for a German reader, an empty one is replaced by stepName
+                  // (packages/email resolveBody)
+                  stepNameDe: s.nameDe ?? "",
+                  days: overdueDays,
+                  dueDate: String(s.dueDate),
+                },
                 stepName: s.name,
                 stepCode: s.code,
                 dueDate: s.dueDate,

@@ -1,15 +1,14 @@
 /// <reference lib="dom" />
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-012] Kantenkennzahlen aus dem
- * Ereignisprotokoll.
+ * [ARCTOS-FULL-2026-08-31 · OP-012] Edge metrics from the event log.
  *
- * `MISSING_TODAY` führte `edges` mit der Begründung, Häufigkeit je Kante
- * brauche eine Zuordnung auf Übergänge. Die gibt es jetzt
- * (`process_event_transition_map`, Migration 0476) — als **Knotenpaar**, weil
- * Kantenkennungen in keiner Tabelle des Schemas stehen. Diese Datei prüft die
- * Auflösung: aus Paaren werden Kanten, und wo das nicht eindeutig geht,
- * passiert nichts statt etwas Falsches.
+ * `MISSING_TODAY` listed `edges` with the rationale that frequency per edge
+ * needs a mapping to transitions. That now exists
+ * (`process_event_transition_map`, migration 0476) — as a **node pair**,
+ * because edge identifiers are in no table of the schema. This file checks
+ * the resolution: pairs become edges, and where that is not unambiguous,
+ * nothing happens rather than something wrong.
  */
 
 import { describe, expect, it } from "vitest";
@@ -22,8 +21,8 @@ import type { Scene } from "../../src/draw/scene";
 import { largeProcessData } from "./fixtures";
 import { corpusScene } from "./helpers";
 
-/** Zwei Knoten, zwei Verbindungen dazwischen — der mehrdeutige Fall. */
-function doppelteVerbindung(): Scene {
+/** Two nodes, two connections between them — the ambiguous case. */
+function duplicateConnection(): Scene {
   return {
     id: "s",
     shapes: [
@@ -55,30 +54,30 @@ function doppelteVerbindung(): Scene {
   } as unknown as Scene;
 }
 
-describe("OP-012 — Übergänge auf Kanten auflösen", () => {
-  it("ordnet ein eindeutiges Paar der Verbindung zu", async () => {
+describe("OP-012 — resolving transitions onto edges", () => {
+  it("maps an unambiguous pair to its connection", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const graph = buildGrcGraph(scene);
-    const erste = scene.connections.find(
+    const first = scene.connections.find(
       (connection) => connection.source && connection.target,
     );
     const result = resolveTransitions(graph, [
       {
-        fromElementId: erste!.source!.id,
-        toElementId: erste!.target!.id,
+        fromElementId: first!.source!.id,
+        toElementId: first!.target!.id,
         frequency: 42,
         probability: 0.75,
       },
     ]);
-    expect(result.byEdge.get(erste!.id)?.frequency).toBe(42);
+    expect(result.byEdge.get(first!.id)?.frequency).toBe(42);
     expect(result.unresolved).toHaveLength(0);
   });
 
-  it("ordnet ein mehrdeutiges Paar KEINER Verbindung zu", () => {
-    // Beiden dieselbe Häufigkeit zu geben verdoppelte die Zahl im Bild; sie zu
-    // teilen wäre geraten. Der Übergang bleibt unaufgelöst — sichtbar, aber
-    // nicht falsch beziffert.
-    const graph = buildGrcGraph(doppelteVerbindung());
+  it("maps an ambiguous pair to NO connection", () => {
+    // Giving both the same frequency would double the number in the picture;
+    // splitting it would be guesswork. The transition stays unresolved —
+    // visible, but not wrongly quantified.
+    const graph = buildGrcGraph(duplicateConnection());
     const result = resolveTransitions(graph, [
       { fromElementId: "A", toElementId: "B", frequency: 10 },
     ]);
@@ -86,8 +85,8 @@ describe("OP-012 — Übergänge auf Kanten auflösen", () => {
     expect(result.unresolved).toHaveLength(1);
   });
 
-  it("ordnet ein Paar ohne Verbindung im Modell nicht zu", () => {
-    const graph = buildGrcGraph(doppelteVerbindung());
+  it("does not map a pair without a connection in the model", () => {
+    const graph = buildGrcGraph(duplicateConnection());
     const result = resolveTransitions(graph, [
       { fromElementId: "B", toElementId: "A", frequency: 3 },
     ]);
@@ -95,22 +94,22 @@ describe("OP-012 — Übergänge auf Kanten auflösen", () => {
     expect(result.unresolved).toHaveLength(1);
   });
 
-  it("färbt die Kante im Diagramm, sobald ein Übergang vorliegt", async () => {
+  it("colours the edge in the diagram as soon as a transition exists", async () => {
     const scene = await corpusScene("synth-large-flat-process");
     const data = largeProcessData();
-    const kante = scene.connections.find((c) => c.source && c.target)!;
+    const edge = scene.connections.find((c) => c.source && c.target)!;
     const model = buildOverlayModel(
       scene,
       {
         ...data,
-        // Ohne `edges` — genau der Zustand, den der Endpunkt liefert.
+        // Without `edges` — exactly the state the endpoint delivers.
         edges: {},
         diagram: {
           ...data.diagram,
           transitions: [
             {
-              fromElementId: kante.source!.id,
-              toElementId: kante.target!.id,
+              fromElementId: edge.source!.id,
+              toElementId: edge.target!.id,
               frequency: 1234,
               probability: 0.42,
               isModelled: true,
@@ -120,27 +119,27 @@ describe("OP-012 — Übergänge auf Kanten auflösen", () => {
       },
       { view: viewById("operations") },
     );
-    const decoration = model.edges.get(kante.id);
+    const decoration = model.edges.get(edge.id);
     expect(decoration).toBeDefined();
-    expect(decoration?.descriptions.join(" ")).toContain("1.234");
+    expect(decoration?.descriptions.join(" ")).toContain("1,234");
   });
 
-  it("lässt eine hinterlegte Kantenangabe die beobachtete schlagen", async () => {
-    // Eine gemessene Größe darf eine hinterlegte Tatsache nicht überschreiben.
+  it("lets a recorded edge value beat the observed one", async () => {
+    // A measured quantity must not overwrite a recorded fact.
     const scene = await corpusScene("synth-large-flat-process");
     const data = largeProcessData();
-    const kante = scene.connections.find((c) => c.source && c.target)!;
+    const edge = scene.connections.find((c) => c.source && c.target)!;
     const model = buildOverlayModel(
       scene,
       {
         ...data,
-        edges: { [kante.id]: { frequency: 7, probability: 0.1 } },
+        edges: { [edge.id]: { frequency: 7, probability: 0.1 } },
         diagram: {
           ...data.diagram,
           transitions: [
             {
-              fromElementId: kante.source!.id,
-              toElementId: kante.target!.id,
+              fromElementId: edge.source!.id,
+              toElementId: edge.target!.id,
               frequency: 9999,
               probability: 0.99,
             },
@@ -149,6 +148,6 @@ describe("OP-012 — Übergänge auf Kanten auflösen", () => {
       },
       { view: viewById("operations") },
     );
-    expect(model.edges.get(kante.id)?.descriptions.join(" ")).toContain("7");
+    expect(model.edges.get(edge.id)?.descriptions.join(" ")).toContain("7");
   });
 });

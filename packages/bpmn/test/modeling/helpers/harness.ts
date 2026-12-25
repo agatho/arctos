@@ -1,18 +1,18 @@
 /// <reference lib="dom" />
 
 /**
- * Prüfstand der Modellierungsschicht.
+ * Test bench of the modelling layer.
  *
- * Die Regel dieses Prüfstands ist die Lehre des Spikes: **nach jeder Operation
- * und nach jedem Undo laufen die Invarianten.** Nicht am Ende eines Tests,
- * nicht stichprobenhaft — nach jeder einzelnen. Ein Fehler in Schritt 3, der
- * sich in Schritt 7 zeigt, ist in dieser Schicht der Normalfall
- * (SPIKE-MESSUNG-MODEL §6); nur eine Prüfung nach jedem Schritt zeigt
- * *welcher* Schritt es war.
+ * The rule of this test bench is the lesson of the spike: **after every
+ * operation and after every undo the invariants run.** Not at the end of a
+ * test, not by sampling — after every single one. A defect in step 3 that
+ * shows up in step 7 is the normal case in this layer
+ * (SPIKE-MESSUNG-MODEL §6); only a check after every step shows *which* step
+ * it was.
  *
- * {@link operate} macht daraus einen einzigen Aufruf: Operation ausführen →
- * prüfen → Undo → prüfen → Redo → prüfen. Damit hat jede Operation ohne
- * zusätzlichen Testcode die Abdeckung, die die Abnahme verlangt.
+ * {@link operate} turns that into a single call: execute operation → check →
+ * undo → check → redo → check. That way every operation has the coverage the
+ * acceptance demands without additional test code.
  */
 
 import { installSvgPolyfills } from "../../draw/helpers/jsdom-svg";
@@ -26,7 +26,7 @@ import { formatViolations } from "../../../src/modeling/invariants";
 
 installSvgPolyfills();
 
-/** Eine Sitzung mit Container, so wie sie im Browser entstünde. */
+/** A session with a container, as it would be created in the browser. */
 export async function openSession(
   xml: string,
   options: ModelingSessionOptions = {},
@@ -42,25 +42,25 @@ export async function openSession(
     ...options,
   });
   await session.importXml(xml);
-  session.assertInvariants("nach dem Import");
+  session.assertInvariants("after the import");
   return session;
 }
 
 export interface OperateOptions {
-  /** Undo/Redo mitprüfen. Vorgabe `true` — Abweichungen sind zu begründen. */
+  /** Also check undo/redo. Default `true` — deviations must be justified. */
   readonly undo?: boolean;
-  /** Zusicherung, die nach der Operation gelten muss (vor dem Undo). */
+  /** Assertion that must hold after the operation (before the undo). */
   readonly after?: () => void;
-  /** Zusicherung, die nach dem Undo gelten muss. */
+  /** Assertion that must hold after the undo. */
   readonly afterUndo?: () => void;
 }
 
 /**
- * Führt eine Operation aus und prüft die Invarianten danach, nach dem Undo und
- * nach dem Redo.
+ * Executes an operation and checks the invariants afterwards, after the undo
+ * and after the redo.
  *
- * Der Rückgabewert ist der der Operation — so lassen sich erzeugte Elemente
- * weiterverwenden, ohne die Prüfung zu umgehen.
+ * The return value is that of the operation — so created elements can be
+ * reused without bypassing the check.
  */
 export function operate<T>(
   session: ModelingSession,
@@ -69,25 +69,25 @@ export function operate<T>(
   options: OperateOptions = {},
 ): T {
   const result = operation();
-  session.assertInvariants(`${label} — nach der Operation`);
+  session.assertInvariants(`${label} — after the operation`);
   options.after?.();
 
   if (options.undo === false) return result;
 
   session.undo();
-  session.assertInvariants(`${label} — nach dem Undo`);
+  session.assertInvariants(`${label} — after the undo`);
   options.afterUndo?.();
 
   session.redo();
-  session.assertInvariants(`${label} — nach dem Redo`);
+  session.assertInvariants(`${label} — after the redo`);
 
   return result;
 }
 
 /**
- * Wie {@link operate}, macht die Operation aber am Ende dauerhaft rückgängig.
- * Für Operationen, die den Aufbau des Diagramms für nachfolgende Prüfungen
- * zerstören würden.
+ * Like {@link operate}, but permanently undoes the operation at the end.
+ * For operations that would destroy the structure of the diagram for
+ * subsequent checks.
  */
 export function operateAndUndo<T>(
   session: ModelingSession,
@@ -97,16 +97,16 @@ export function operateAndUndo<T>(
 ): T {
   const result = operate(session, label, operation, options);
   session.undo();
-  session.assertInvariants(`${label} — endgültig zurückgenommen`);
+  session.assertInvariants(`${label} — finally reverted`);
   return result;
 }
 
-/** Lesbare Fehlermeldung für erwartete Verletzungen (Negativtests). */
+/** Readable error message for expected violations (negative tests). */
 export function describeViolations(session: ModelingSession): string {
   return formatViolations(session.checkInvariants());
 }
 
-/** Alle `flowNodeRef`-Ids einer Lane. */
+/** All `flowNodeRef` ids of a lane. */
 export function laneRefs(session: ModelingSession, laneId: string): string[] {
   const lane = session.shape(laneId).businessObject;
   const refs = lane["flowNodeRef"];
@@ -117,7 +117,7 @@ export function laneRefs(session: ModelingSession, laneId: string): string[] {
     .sort();
 }
 
-/** Ids der `flowElements` eines semantischen Containers. */
+/** Ids of the `flowElements` of a semantic container. */
 export function flowElementIds(container: {
   [key: string]: unknown;
 }): string[] {

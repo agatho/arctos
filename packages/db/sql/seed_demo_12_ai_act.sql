@@ -83,7 +83,7 @@ INSERT INTO ai_incident (id, org_id, ai_system_id, incident_code, title, descrip
  'Das Bewerbermanagement-System hat systematisch Bewerberinnen über 50 Jahre benachteiligt. Die Ursache war ein Bias in den Trainingsdaten, die überwiegend jüngere erfolgreiche Kandidaten enthielten. Betroffen waren ca. 120 Bewerbungen im Zeitraum Q3/2025.',
  'critical', true,
  '2026-01-15 09:00:00+01', '2026-01-17 09:00:00+01',
- 'contained',
+ 'mitigated',
  'Altersbias in Trainingsdaten: 85% der positiven Trainingsbeispiele waren Kandidaten unter 45 Jahren',
  'System sofort deaktiviert. Manuelle Nachbewertung aller betroffenen Bewerbungen. Retraining mit ausbalancierten Daten geplant.',
  120, 'discrimination'),

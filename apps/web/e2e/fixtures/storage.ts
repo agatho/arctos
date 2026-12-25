@@ -29,7 +29,9 @@ export const STORAGE_STATE = path.resolve(__dirname, "../.auth/admin.json");
  * one storage state each:
  *
  *   owner     process_owner                 the producing side
- *   reviewer  auditor + compliance_officer  decides the review gate
+ *   reviewer  auditor + compliance_officer  decides the review gate (as
+ *                                           compliance_officer: [OP-523] the
+ *                                           auditor role approves nothing)
  *   approver  admin                         decides the approval gate; also
  *                                           the org-admin-but-NOT-platform-
  *                                           admin `f-02-org-create` needs

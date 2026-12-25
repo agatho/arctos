@@ -14,7 +14,13 @@
     "create": "Vorlage erstellen",
     "noDescription": "Keine Beschreibung",
     "edit": "Bearbeiten",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "categories": {
+      "risk": "Risiko",
+      "control": "Kontrolle",
+      "compliance": "Compliance",
+      "general": "Allgemein"
+    }
   },
   "rag": {
     "title": "RAG-Quellen",

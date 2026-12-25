@@ -8,7 +8,9 @@ import {
   budgetTreeIds,
   costsByAreaCategory,
   mergeAreaCategory,
+  monthsElapsedIn,
   plannedByAreaCategory,
+  projectYearEnd,
   resolveYearBudget,
   round2,
 } from "@/lib/budget/year-budget";
@@ -39,9 +41,7 @@ export const GET = withErrorHandler(async function GET(
   }
 
   // Current month (1-12)
-  const now = new Date();
-  const currentMonth = now.getFullYear() === year ? now.getMonth() + 1 : 12;
-  const monthsElapsed = Math.max(1, currentMonth);
+  const monthsElapsed = monthsElapsedIn(year);
   const monthsRemaining = 12 - monthsElapsed;
 
   const ids = await budgetTreeIds(ctx.orgId, budget.id);
@@ -53,13 +53,13 @@ export const GET = withErrorHandler(async function GET(
 
   const breakdown = mergeAreaCategory(planned, actuals, forecasts).map((r) => {
     const [plannedVal = 0, actualToDate = 0, existingForecast = 0] = r.values;
-    // Linear projection: actual/month * remaining months + actuals + known forecast
-    const monthlyRate = actualToDate / monthsElapsed;
-    const projected =
-      existingForecast > 0
-        ? actualToDate + existingForecast
-        : actualToDate + monthlyRate * monthsRemaining;
-    const forecast = round2(projected);
+    // Linear projection: actual/month * remaining months + actuals + known
+    // forecast ([OP-471] shared with the executive report).
+    const forecast = projectYearEnd(
+      actualToDate,
+      existingForecast,
+      monthsElapsed,
+    );
     return {
       grcArea: r.grcArea,
       costCategory: r.costCategory,

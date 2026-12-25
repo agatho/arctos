@@ -10,7 +10,8 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/erm/risk-appetite — All thresholds for org
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager");
+  // [OP-523] The auditor reads the risk appetite; writes stay with admin.
+  const ctx = await withAuth("admin", "risk_manager", "auditor");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("erm", ctx.orgId, req.method);

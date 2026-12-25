@@ -5,8 +5,8 @@
 // anything handed out must be marked so a printed/saved copy is
 // recognizably UNCONTROLLED. We stamp a footer line on every page:
 //
-//   <Titel> · v<versionLabel> · freigegeben <Datum> ·
-//   Abgerufen von <User> am <Datum> · Unkontrollierte Kopie nach Ausdruck
+//   <Title> · v<versionLabel> · released <Date> ·
+//   Retrieved by <User> on <Date> · Uncontrolled copy once printed
 //
 // Implementation: pdf-lib (pure JS, no native binaries) — the only
 // library in the workspace able to modify EXISTING PDFs (pdfkit can
@@ -31,6 +31,12 @@
 // handing out an unmarked original.
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { outputFormatter, outputTranslator } from "@/lib/output-i18n";
+import type { OutputLocale } from "@/lib/output-locale";
+
+// [OP-532] German when the caller names no language, as OUTPUT_FALLBACK_LOCALE
+// in lib/output-locale.ts (not imported: that module loads the database).
+const OUTPUT_FALLBACK_LOCALE: OutputLocale = "de";
 
 /** Cap for in-memory stamping (#S06-18): pdf-lib holds the parsed
  *  document plus the serialized copy, so a 50 MB upload costs several
@@ -106,12 +112,16 @@ export interface ControlledCopyInfo {
    * printout does the most damage.
    */
   documentStatus?: string | null;
+  /**
+   * [OP-532] Language of the footer (the downloading user's output
+   * language); German when absent.
+   */
+  locale?: OutputLocale;
 }
 
-function formatDate(date: Date): string {
-  const dd = String(date.getUTCDate()).padStart(2, "0");
-  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}.${mm}.${date.getUTCFullYear()}`;
+/** [OP-532] Footer texts from `serverOutput.documents.controlledCopy`. */
+function footerText(locale: OutputLocale) {
+  return outputTranslator(locale, "serverOutput.documents.controlledCopy");
 }
 
 /**
@@ -128,30 +138,37 @@ function toWinAnsiSafe(value: string): string {
 }
 
 /** The invariant tail of every controlled-copy footer. Tests and the
- *  truncation loop below both key off this constant. */
-export const CONTROLLED_COPY_MARKER = "Unkontrollierte Kopie nach Ausdruck";
+ *  truncation loop below both key off it. */
+export function controlledCopyMarker(
+  locale: OutputLocale = OUTPUT_FALLBACK_LOCALE,
+): string {
+  return footerText(locale)("marker");
+}
 
-/** #S06-07 — status suffixes for non-current revisions. */
-const STATUS_MARKER: Record<string, string> = {
-  archived: "ARCHIVIERTE FASSUNG - NICHT GUELTIG",
-  expired: "ABGELAUFENE FASSUNG - NICHT GUELTIG",
-  approved: "FREIGEGEBEN, NOCH NICHT VEROEFFENTLICHT",
-  draft: "ENTWURF",
-  in_review: "IN PRUEFUNG",
-};
+/** #S06-07 — status suffixes for non-current revisions (archived, expired,
+ *  approved, draft, in_review). */
+const STATUS_MARKER_KEYS = new Set([
+  "archived",
+  "expired",
+  "approved",
+  "draft",
+  "in_review",
+]);
 
 export function buildControlledCopyFooter(info: ControlledCopyInfo): string {
+  const locale = info.locale ?? OUTPUT_FALLBACK_LOCALE;
+  const t = footerText(locale);
+  const { day } = outputFormatter(locale);
   const parts: string[] = [info.title];
   if (info.versionLabel) parts.push(`v${info.versionLabel}`);
-  if (info.releasedAt) parts.push(`freigegeben ${formatDate(info.releasedAt)}`);
+  if (info.releasedAt)
+    parts.push(t("released", { date: day(info.releasedAt) }));
   parts.push(
-    `Abgerufen von ${info.retrievedBy} am ${formatDate(info.retrievedAt)}`,
+    t("retrieved", { user: info.retrievedBy, date: day(info.retrievedAt) }),
   );
-  const statusMarker = info.documentStatus
-    ? STATUS_MARKER[info.documentStatus]
-    : undefined;
-  if (statusMarker) parts.push(statusMarker);
-  parts.push(CONTROLLED_COPY_MARKER);
+  if (info.documentStatus && STATUS_MARKER_KEYS.has(info.documentStatus))
+    parts.push(t(`status.${info.documentStatus}`));
+  parts.push(controlledCopyMarker(locale));
   return parts.join(" · ");
 }
 
@@ -225,7 +242,9 @@ async function stampInner(
     // Keep the marker itself intact even when the title is long: only
     // the leading part is shortened (#S06-17 — the old loop chopped
     // from the right and could eat the marker entirely).
-    const marker = toWinAnsiSafe(` · ${CONTROLLED_COPY_MARKER}`);
+    const marker = toWinAnsiSafe(
+      ` · ${controlledCopyMarker(info.locale ?? OUTPUT_FALLBACK_LOCALE)}`,
+    );
     const head = fullText.endsWith(marker)
       ? fullText.slice(0, -marker.length)
       : fullText;

@@ -48,7 +48,7 @@ export const resolveCaseSchema = z.object({
 });
 
 export const assignWbCaseSchema = z.object({
-  assignedTo: z.string().uuid(),
+  assignedTo: z.string().guid(),
 });
 
 export const sendWbMessageSchema = z.object({

@@ -119,7 +119,7 @@ export type UpdatePlaybookTemplateInput = z.infer<
 // ─── Activate Playbook ──────────────────────────────────────────
 
 export const activatePlaybookSchema = z.object({
-  templateId: z.string().uuid(),
+  templateId: z.string().guid(),
 });
 
 // ─── List Query ─────────────────────────────────────────────────
@@ -245,8 +245,8 @@ export function getNextPhase<T extends { id: string; sortOrder: number }>(
 ): T | null {
   const sorted = [...phases].sort((a, b) => a.sortOrder - b.sortOrder);
   const currentIdx = sorted.findIndex((p) => p.id === currentPhaseId);
-  // [OP-065] Beide Ausschlüsse stehen in der Zeile darüber, `?? null` ist
-  // derselbe Rückgabewert wie dort — kein zusätzlicher Ausgang.
+  // [OP-065] Both exclusions are in the line above, `?? null` is the same
+  // return value as there — no additional exit.
   if (currentIdx === -1 || currentIdx === sorted.length - 1) return null;
   return sorted[currentIdx + 1] ?? null;
 }

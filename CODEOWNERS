@@ -1,21 +1,21 @@
 # CODEOWNERS — ARCTOS
 #
-# GitHub nutzt diese Datei, um fuer jeden geaenderten Pfad einen Review-
-# Owner anzufordern. Erst wenn ein CODEOWNER den PR approved hat, kann
-# gemerged werden.
+# GitHub uses this file to request a review owner for every changed
+# path. Only once a CODEOWNER has approved the PR can it be
+# merged.
 #
 # Syntax: <path-pattern> <@user-or-@team>
-# Siehe: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
-# Default — alle Aenderungen brauchen mindestens ein Maintainer-Approval
+# Default — every change needs at least one maintainer approval
 *                                   @agatho
 
-# Architektur + ADRs
+# Architecture + ADRs
 /docs/ADR-*.md                      @agatho
 /docs/architecture.md               @agatho
 /AGENTS.md                          @agatho
 
-# Sicherheit + Compliance
+# Security + Compliance
 /SECURITY.md                        @agatho
 /docs/security/                     @agatho
 /docs/compliance/                   @agatho

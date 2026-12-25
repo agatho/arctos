@@ -25,11 +25,11 @@ export function parseScimFilter(filterStr: string): ScimFilter | null {
 
   if (!match) return null;
 
-  // [OP-065] Drei Fanggruppen aus einem geglückten Treffer. Sie sind
-  // vorhanden — das Muster hat genau drei —, aber statt das dreimal mit `!`
-  // zu behaupten, wird es einmal geprüft: ein Filter, dessen Teile nicht
-  // vollständig sind, ist kein Filter, und `null` ist die Antwort, die diese
-  // Funktion für jede unlesbare Eingabe ohnehin gibt.
+  // [OP-065] Three capture groups from a successful match. They are
+  // present — the pattern has exactly three — but instead of asserting that
+  // three times with `!`, it is checked once: a filter whose parts are not
+  // complete is not a filter, and `null` is the answer this function gives
+  // for any unreadable input anyway.
   const [, attribute, operator, value] = match;
   if (
     attribute === undefined ||

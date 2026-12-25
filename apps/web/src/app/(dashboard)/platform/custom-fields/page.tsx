@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { CustomFieldDefinition } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 export default function CustomFieldsPage() {
   return (
@@ -34,10 +35,9 @@ function CustomFieldsInner() {
     "finding",
   ];
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); der Entitätstyp steht im
-  // Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the entity type is part of the key.
   const { data: fields = [], isPending: loading } = useQuery<
     CustomFieldDefinition[]
   >({
@@ -103,7 +103,9 @@ function CustomFieldsInner() {
                     {field.fieldKey}
                   </span>
                 </div>
-                <Badge variant="outline">{field.fieldType}</Badge>
+                <Badge variant="outline">
+                  {enumLabel(t, "fieldTypes", field.fieldType)}
+                </Badge>
                 {field.validation?.required && (
                   <Badge variant="destructive">{t("required")}</Badge>
                 )}

@@ -131,11 +131,11 @@ export async function processWebhookDelivery(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), DELIVERY_TIMEOUT);
 
-    // [OP-112] Die Zustellung faehrt ueber genau die Adressen, die
-    // `safetyCheck` oben geprueft hat. Ohne diesen Pin loest `fetch`
-    // erneut auf, und ein Resolver, der nach der Pruefung umschwenkt,
-    // umgeht sie vollstaendig — das ist derselbe DNS-Rebinding-Angriff,
-    // gegen den die Pruefung ueberhaupt erst eingebaut wurde.
+    // [OP-112] The delivery goes via exactly the addresses that
+    // `safetyCheck` checked above. Without this pin `fetch` resolves
+    // again, and a resolver that switches after the check bypasses it
+    // completely — that is the same DNS rebinding attack against which
+    // the check was built in the first place.
     const response = await fetchResolvedHost(webhook.url, safetyCheck, {
       method: "POST",
       headers: {

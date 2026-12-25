@@ -1,11 +1,12 @@
-import { db, wbInvestigation, wbInvestigationLog } from "@grc/db";
+import { db, wbCase, wbInvestigation, wbInvestigationLog } from "@grc/db";
 import {
   createInvestigationSchema,
   advanceInvestigationPhaseSchema,
   isValidInvestigationTransition,
+  INVESTIGATION_TRANSITIONS,
 } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count, inArray } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -17,22 +18,31 @@ import {
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { isUuidParam, invalidUuidParam } from "@/lib/query-schema";
+import {
+  WB_HANDLER_ROLES,
+  WB_READ_ROLES,
+  assignedCases,
+  caseInOrg,
+  denyCaseAccess,
+  handlesCases,
+  redactFor,
+} from "@/lib/whistleblowing-access";
 
 // #WAVE13-RBAC-03: risk_manager removed from all three handlers — HinSchG
 // case files contain protected reporter identities (§§16, 32 HinSchG) and
 // don't belong in regular risk-management workflows. Replaced with the
 // whistleblowing officer set + auditor (LoD3 oversight).
+//
+// [OP-381] The auditor reads only (see lib/whistleblowing-access.ts): the
+// decision and recommended actions are case content and are left out of
+// the auditor's rows.
 
 // GET /api/v1/whistleblowing/investigations
 export const GET = withErrorHandler(async function GET(req: Request) {
   // #WAVE19-W7: admin removed (HinSchG isolation; see /cases/route.ts).
   // Auditor retained for LoD3 oversight per §16/§32 HinSchG (assurance
   // that the channel exists + works, without exposing case-content).
-  const ctx = await withAuth(
-    "whistleblowing_officer",
-    "ombudsperson",
-    "auditor",
-  );
+  const ctx = await withAuth(...WB_READ_ROLES);
   if (ctx instanceof Response) return ctx;
   const moduleCheck = await requireModule(
     "whistleblowing",
@@ -42,31 +52,51 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (moduleCheck) return moduleCheck;
 
   const url = new URL(req.url);
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
   const phase = url.searchParams.get("phase");
 
   const conditions = [eq(wbInvestigation.orgId, ctx.orgId)];
   if (phase) conditions.push(eq(wbInvestigation.phase, phase));
+  // [OP-399] An ombudsperson sees the investigations of assigned cases.
+  const scope = await assignedCases(ctx);
+  if (scope !== null) {
+    if (scope.size === 0) return paginatedResponse([], 0, page, limit);
+    conditions.push(inArray(wbInvestigation.caseId, [...scope.keys()]));
+  }
+  const where = and(...conditions);
 
-  const rows = await db
-    .select()
-    .from(wbInvestigation)
-    .where(and(...conditions))
-    .orderBy(desc(wbInvestigation.createdAt))
-    .limit(limit)
-    .offset(offset);
-  return paginatedResponse(rows, rows.length, limit, offset);
-});
-// POST /api/v1/whistleblowing/investigations — Start investigation from case
-export const POST = withErrorHandler(async function POST(req: Request) {
-  // #WAVE19-W7: admin removed (HinSchG isolation; see /cases/route.ts).
-  // Auditor retained for LoD3 oversight per §16/§32 HinSchG (assurance
-  // that the channel exists + works, without exposing case-content).
-  const ctx = await withAuth(
-    "whistleblowing_officer",
-    "ombudsperson",
-    "auditor",
+  // [OP-381] With the case number, and the real total (was the page length).
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({ investigation: wbInvestigation, caseNumber: wbCase.caseNumber })
+      .from(wbInvestigation)
+      .innerJoin(wbCase, eq(wbCase.id, wbInvestigation.caseId))
+      .where(where)
+      .orderBy(desc(wbInvestigation.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(wbInvestigation).where(where),
+  ]);
+
+  const handler = handlesCases(ctx.roles);
+  return paginatedResponse(
+    rows.map((r) => ({
+      ...redactFor(r.investigation, handler, [
+        "decisionOutcome",
+        "recommendedActions",
+        "finalReportDocumentId",
+      ]),
+      caseNumber: r.caseNumber,
+      nextPhases: INVESTIGATION_TRANSITIONS[r.investigation.phase] ?? [],
+    })),
+    total,
+    page,
+    limit,
   );
+});
+
+export const POST = withErrorHandler(async function POST(req: Request) {
+  const ctx = await withAuth(...WB_HANDLER_ROLES);
   if (ctx instanceof Response) return ctx;
   const moduleCheck = await requireModule(
     "whistleblowing",
@@ -82,6 +112,33 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { status: 422 },
     );
 
+  if (!(await caseInOrg(ctx.orgId, body.data.caseId))) {
+    return Response.json({ error: "Case not found" }, { status: 404 });
+  }
+  const denied = await denyCaseAccess(
+    ctx,
+    body.data.caseId,
+    "handle",
+    "open_investigation",
+  );
+  if (denied) return denied;
+  // [OP-381] One investigation per case; a second one split the record.
+  const [existing] = await db
+    .select({ id: wbInvestigation.id })
+    .from(wbInvestigation)
+    .where(
+      and(
+        eq(wbInvestigation.orgId, ctx.orgId),
+        eq(wbInvestigation.caseId, body.data.caseId),
+      ),
+    );
+  if (existing) {
+    return Response.json(
+      { error: "This case already has an investigation", id: existing.id },
+      { status: 409 },
+    );
+  }
+
   const created = await withAuditContext(ctx, async (tx) => {
     const [investigation] = await tx
       .insert(wbInvestigation)
@@ -92,7 +149,6 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       })
       .returning();
 
-    // Log investigation creation
     await tx.insert(wbInvestigationLog).values({
       investigationId: investigation.id,
       activityType: "status_changed",
@@ -105,16 +161,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   return Response.json({ data: created }, { status: 201 });
 });
-// PATCH /api/v1/whistleblowing/investigations — Advance phase
+
+// PATCH /api/v1/whistleblowing/investigations?id=...
 export const PATCH = withErrorHandler(async function PATCH(req: Request) {
-  // #WAVE19-W7: admin removed (HinSchG isolation; see /cases/route.ts).
-  // Auditor retained for LoD3 oversight per §16/§32 HinSchG (assurance
-  // that the channel exists + works, without exposing case-content).
-  const ctx = await withAuth(
-    "whistleblowing_officer",
-    "ombudsperson",
-    "auditor",
-  );
+  const ctx = await withAuth(...WB_HANDLER_ROLES);
   if (ctx instanceof Response) return ctx;
   const moduleCheck = await requireModule(
     "whistleblowing",
@@ -127,8 +177,6 @@ export const PATCH = withErrorHandler(async function PATCH(req: Request) {
   const investigationId = url.searchParams.get("id");
   if (!investigationId)
     return Response.json({ error: "id required" }, { status: 400 });
-  // [Welle 4b-7 · OP-116] UUID-Form vor der Abfrage pruefen — sonst
-  // entscheidet Postgres (22P02) und die Antwort nennt den Parameter nicht.
   if (!isUuidParam(investigationId)) return invalidUuidParam(req, "id");
 
   const body = advanceInvestigationPhaseSchema.safeParse(await req.json());
@@ -149,6 +197,13 @@ export const PATCH = withErrorHandler(async function PATCH(req: Request) {
     );
   if (!current)
     return Response.json({ error: "Investigation not found" }, { status: 404 });
+  const denied = await denyCaseAccess(
+    ctx,
+    current.caseId,
+    "handle",
+    "investigation_phase",
+  );
+  if (denied) return denied;
 
   if (!isValidInvestigationTransition(current.phase, body.data.newPhase)) {
     return Response.json(
@@ -168,6 +223,8 @@ export const PATCH = withErrorHandler(async function PATCH(req: Request) {
   };
 
   const updated = await withAuditContext(ctx, async (tx) => {
+    // [OP-381] Conditional on the phase read above, so two concurrent
+    // transitions cannot both apply (the second would skip a phase).
     const [row] = await tx
       .update(wbInvestigation)
       .set({
@@ -175,8 +232,14 @@ export const PATCH = withErrorHandler(async function PATCH(req: Request) {
         ...phaseTimestamps[body.data.newPhase],
         updatedAt: new Date(),
       })
-      .where(eq(wbInvestigation.id, investigationId))
+      .where(
+        and(
+          eq(wbInvestigation.id, investigationId),
+          eq(wbInvestigation.phase, current.phase),
+        ),
+      )
       .returning();
+    if (!row) return null;
 
     await tx.insert(wbInvestigationLog).values({
       investigationId: investigationId,
@@ -187,6 +250,12 @@ export const PATCH = withErrorHandler(async function PATCH(req: Request) {
 
     return row;
   });
+  if (!updated) {
+    return Response.json(
+      { error: "The investigation changed in the meantime; reload it" },
+      { status: 409 },
+    );
+  }
 
   return Response.json({ data: updated });
 });

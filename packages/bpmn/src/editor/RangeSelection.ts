@@ -1,42 +1,42 @@
 /// <reference lib="dom" />
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-032] Mehrfachauswahl per Tastatur über einen
- * Bereich.
+ * [ARCTOS-FULL-2026-08-31 · OP-032] Multiple selection by keyboard over a
+ * range.
  *
- * **Der Befund, wörtlich aus `STUFE2-B1-EDITOR.md` §7.11:** „`Strg+Leertaste`
- * nimmt das fokussierte Element hinzu, `Strg+A` alles — ‚alles in dieser Lane'
- * gibt es nicht." Nachgemessen an `synth-collaboration-pools-lanes`: um die
- * sechs Elemente einer Lane auszuwählen, brauchte es sechs Fokusfahrten plus
- * sechsmal `Strg+Leertaste`; mit der Maus genügt ein Lassozug. Das ist der
- * Abstand, den diese Datei schließt.
+ * **The finding, verbatim from `STUFE2-B1-EDITOR.md` §7.11:** "`Ctrl+Space`
+ * adds the focused element, `Ctrl+A` everything — 'everything in this lane'
+ * does not exist." Re-measured on `synth-collaboration-pools-lanes`: to
+ * select the six elements of a lane took six focus moves plus six times
+ * `Ctrl+Space`; with the mouse a single lasso stroke is enough. That is the
+ * gap this file closes.
  *
- * **Zwei Bereiche, weil „Bereich" zwei Dinge heißt.**
+ * **Two ranges, because "range" means two things.**
  *
- * 1. **Der Container** (`Strg+Umschalt+A`) — „alles in dieser Lane", der Fall,
- *    den der Befund nennt. Der Bereich ist die Lane, der Pool, der Subprozess:
- *    eine Aussage des Modells, nicht der Geometrie. Genau deshalb ist er der
- *    bessere Tastaturzwilling des Lassos — er trifft, was zusammengehört, und
- *    nicht, was zufällig nebeneinander liegt.
- * 2. **Die Strecke** (`Umschalt+Leertaste`) — vom Anker (dem zuerst
- *    ausgewählten Element) bis zum fokussierten, entlang der Zeichenordnung.
- *    Das ist die Tastaturform von „anklicken, dann mit Umschalt woanders hin
- *    klicken", die es mit der Maus längst gibt.
+ * 1. **The container** (`Ctrl+Shift+A`) — "everything in this lane", the
+ *    case the finding names. The range is the lane, the pool, the
+ *    sub-process: a statement of the model, not of the geometry. That is
+ *    exactly why it is the better keyboard twin of the lasso — it hits what
+ *    belongs together, not what happens to lie side by side.
+ * 2. **The stretch** (`Shift+Space`) — from the anchor (the element selected
+ *    first) to the focused one, along the drawing order. That is the
+ *    keyboard form of "click, then Shift-click somewhere else", which has
+ *    long existed for the mouse.
  *
- * **Warum die Zeichenordnung und nicht die Ablaufordnung.** Die
- * Graphnavigation des Betrachters (`viewer/order.ts`) läuft topologisch —
- * sinnvoll zum Lesen. Für eine Strecke wäre sie falsch: an einer Verzweigung
- * ist „alles dazwischen" topologisch nicht definiert, und der Benutzer sieht
- * ohnehin eine Fläche. Genommen wird deshalb dieselbe Ordnung, die die Formen
- * auf dem Bildschirm haben (oben nach unten, links nach rechts) — die einzige,
- * bei der „von hier bis dort" das meint, was man sieht.
+ * **Why the drawing order and not the flow order.** The viewer's graph
+ * navigation (`viewer/order.ts`) runs topologically — sensible for reading.
+ * For a stretch it would be wrong: at a branch, "everything in between" is
+ * not defined topologically, and the user sees an area anyway. So the order
+ * used is the same order the shapes have on screen (top to bottom, left to
+ * right) — the only one in which "from here to there" means what one sees.
  *
- * Beide Bereiche zählen nur, was sichtbar ist (`visibility.ts`, OP-033) und
- * lassen Beschriftungs-Shapes aus — eine Auswahl, die Beschriftungen mitzählt,
- * sagt Zahlen an, die zu nichts auf dem Bildschirm passen.
+ * Both ranges count only what is visible (`visibility.ts`, OP-033) and leave
+ * out label shapes — a selection that counts labels announces numbers that
+ * match nothing on the screen.
  */
 
 import type { EditorAnnouncer } from "./announce";
+import { DEFAULT_BPMN_TEXT, textFrom, type BpmnText } from "../i18n/text";
 import { describe } from "./ElementCreation";
 import type {
   BpmnElement,
@@ -47,38 +47,49 @@ import type {
 } from "./types";
 import { visibleElements } from "./visibility";
 
+interface InjectorLike {
+  get<T>(name: string, strict?: boolean): T | null;
+}
+
 export class RangeSelection {
   static $inject = [
     "elementRegistry",
     "selection",
     "canvas",
     "editorAnnouncer",
+    "injector",
   ];
+
+  private readonly text: BpmnText;
 
   constructor(
     private readonly elementRegistry: ElementRegistryLike,
     private readonly selection: SelectionLike,
     private readonly canvas: { getRootElement(): BpmnParent },
     private readonly announcer: EditorAnnouncer,
-  ) {}
+    injector?: InjectorLike | null,
+  ) {
+    this.text = textFrom(injector);
+  }
 
   /**
-   * „Alles in dieser Lane" — alles, was denselben Container hat wie `element`.
+   * "Everything in this lane" — everything that has the same container as
+   * `element`.
    *
-   * Der Container ist `element.parent`; für ein Element unmittelbar in der
-   * Wurzel ist das das Diagramm selbst, und dann ist die Handlung dasselbe wie
-   * `Strg+A` — das ist richtig so und wird auch so angesagt, statt die Taste
-   * ins Leere laufen zu lassen.
+   * The container is `element.parent`; for an element directly in the root
+   * that is the diagram itself, and then the action is the same as `Ctrl+A`
+   * — that is correct and is announced as such, instead of letting the key
+   * run into nothing.
    */
   selectContainer(element: BpmnElement | undefined): BpmnElement[] {
     if (!element) {
-      this.announcer.reject("Es ist kein Element im Fokus.");
+      this.announcer.reject(this.text.t("editor.selection.noElementFocused"));
       return [];
     }
     const container = (element.parent ?? this.canvas.getRootElement()) as
       BpmnParent | undefined;
     if (!container) {
-      this.announcer.reject("Dieses Element hat keinen Container.");
+      this.announcer.reject(this.text.t("editor.selection.noContainer"));
       return [];
     }
 
@@ -86,34 +97,39 @@ export class RangeSelection {
       (candidate) => candidate.parent === container,
     );
     if (members.length === 0) {
-      this.announcer.reject("In diesem Container ist nichts auswählbar.");
+      this.announcer.reject(this.text.t("editor.selection.nothingSelectable"));
       return [];
     }
     this.selection.select(members);
     this.announcer.announce(
-      `${String(members.length)} Elemente in ${containerLabel(container)} ausgewählt.`,
+      this.text.count("editor.selection.containerSelected", members.length, {
+        container: containerLabel(container, this.text),
+      }),
     );
     return members;
   }
 
   /**
-   * Die Strecke vom Anker bis `element`, entlang der Zeichenordnung.
+   * The stretch from the anchor to `element`, along the drawing order.
    *
-   * Der Anker ist das **erste** Element der laufenden Auswahl. Ist nichts
-   * ausgewählt, wird `element` zum Anker: der erste Tastendruck setzt ihn, der
-   * zweite spannt auf — dieselbe Zweischrittform wie beim Verbinden und beim
-   * Containerwechsel, damit die Bedienung sich nicht auseinanderentwickelt.
+   * The anchor is the **first** element of the current selection. If nothing
+   * is selected, `element` becomes the anchor: the first key press sets it,
+   * the second spans the range — the same two-step form as for connecting
+   * and for changing containers, so that the interaction does not drift
+   * apart.
    */
   extendRange(element: BpmnElement | undefined): BpmnElement[] {
     if (!element) {
-      this.announcer.reject("Es ist kein Element im Fokus.");
+      this.announcer.reject(this.text.t("editor.selection.noElementFocused"));
       return [];
     }
     const anchor = this.selection.get()[0];
     if (!anchor || anchor === element) {
       this.selection.select(element);
       this.announcer.announce(
-        `${describe(element)} als Anfang gesetzt. Zum Elementende fahren und Umschalt und Leertaste drücken.`,
+        this.text.t("editor.selection.anchorSet", {
+          element: describe(element, this.text),
+        }),
       );
       return [element];
     }
@@ -122,18 +138,22 @@ export class RangeSelection {
     const from = ordered.indexOf(anchor);
     const to = ordered.indexOf(element);
     if (from === -1 || to === -1) {
-      this.announcer.reject("Anfang oder Ende liegt nicht auf dieser Ebene.");
+      this.announcer.reject(this.text.t("editor.selection.outsideLevel"));
       return [];
     }
     const range = ordered.slice(Math.min(from, to), Math.max(from, to) + 1);
     this.selection.select(range);
     this.announcer.announce(
-      `${String(range.length)} Elemente von ${describe(anchor)} bis ${describe(element)} ausgewählt.`,
+      this.text.t("editor.selection.rangeSelected", {
+        n: range.length,
+        from: describe(anchor, this.text),
+        to: describe(element, this.text),
+      }),
     );
     return range;
   }
 
-  /** Was überhaupt ausgewählt werden darf. Siehe Kopf der Datei. */
+  /** What may be selected at all. See the head of the file. */
   private selectable(): BpmnElement[] {
     return visibleElements(this.elementRegistry).filter(
       (candidate) =>
@@ -146,10 +166,11 @@ export class RangeSelection {
 export default RangeSelection;
 
 /**
- * Zeichenordnung: oben vor unten, links vor rechts.
+ * Drawing order: top before bottom, left before right.
  *
- * Kanten haben keine `x`/`y`; sie erben die Position ihres Quellknotens, damit
- * eine Strecke die Kanten dazwischen mitnimmt statt sie ans Ende zu schieben.
+ * Edges have no `x`/`y`; they inherit the position of their source node, so
+ * that a stretch takes the edges in between along instead of pushing them to
+ * the end.
  */
 export function compareByPosition(a: BpmnElement, b: BpmnElement): number {
   const pa = positionOf(a);
@@ -171,14 +192,19 @@ function positionOf(element: BpmnElement): { x: number; y: number } {
   return waypoint ?? { x: 0, y: 0 };
 }
 
-/** Der Container so benennen, wie er auf dem Bildschirm heißt. */
-export function containerLabel(container: BpmnParent): string {
+/** Name the container the way it is called on the screen. */
+export function containerLabel(
+  container: BpmnParent,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
   const bo = (
     container as { businessObject?: { name?: unknown; $type?: unknown } }
   ).businessObject;
   const name =
     typeof bo?.name === "string" && bo.name !== "" ? bo.name : undefined;
-  if (name) return `„${name}“`;
+  if (name) return text.t("editor.selection.containerName", { name });
   const id = (container as { id?: string }).id;
-  return id && !id.startsWith("__") ? id : "diesem Diagramm";
+  return id && !id.startsWith("__")
+    ? id
+    : text.t("editor.selection.thisDiagram");
 }

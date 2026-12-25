@@ -54,10 +54,10 @@ function VulnerabilitiesInner() {
   const [severityFilter, setSeverityFilter] = useState("__all__");
   const [showCreate, setShowCreate] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Das lokale Entfernen nach dem
-  // Löschen läuft unten über `setQueryData` unter demselben Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The local removal after deletion runs
+  // below via `setQueryData` under the same key.
   const {
     data: vulns = [],
     isPending: loading,
@@ -318,7 +318,7 @@ function CreateVulnForm({
           htmlFor={`${a11yId}-cve-reference`}
           className="block text-sm font-medium text-gray-700 mb-1"
         >
-          CVE Reference
+          {t("vulnDetail.cveReference")}
         </label>
         <input
           id={`${a11yId}-cve-reference`}

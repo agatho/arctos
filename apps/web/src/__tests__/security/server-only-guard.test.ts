@@ -1,26 +1,26 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-081]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-081]
 //
-// `packages/db/src/index.ts` exportiert den postgres-js-Pool samt
-// `DATABASE_URL`; `packages/auth/src/providers.ts` traegt den Anmeldepfad
-// samt Entra-ID-Zugangsdaten. Beide waren gegen einen Import aus einer
-// `"use client"`-Datei nur durch einen Kommentar geschuetzt ("Node.js only").
-// Der Bundler haette daraus ein Browser-Bundle gebaut — kein Fehler, nur ein
-// Shim und moeglicherweise inlinierte Serverkonstanten.
+// `packages/db/src/index.ts` exports the postgres-js pool together with
+// `DATABASE_URL`; `packages/auth/src/providers.ts` carries the sign-in path
+// together with Entra ID credentials. Both were protected against an import from a
+// `"use client"` file only by a comment ("Node.js only").
+// The bundler would have built a browser bundle from it — no error, just a
+// shim and possibly inlined server constants.
 //
-// Das Mittel ist der Marker `server-only`. Diese Datei haelt die drei Haelften
-// fest, aus denen seine Wirkung besteht — und die dritte ist der eigentliche
-// Grund, warum es diesen Test gibt:
+// The remedy is the `server-only` marker. This file pins the three halves
+// of which its effect consists — and the third is the actual
+// reason this test exists:
 //
-//   1. Der Marker steht im Browser-Modulgraphen beider Dateien.
-//   2. Der Marker ist echt (sein Standard-Einstieg wirft) und Next.js traegt
-//      die Regel, die daraus einen Buildfehler macht.
-//   3. UNTER NODE passiert nichts. Der naheliegende Einbau —
-//      `import "server-only";` — wurde am 2026-09-03 ausprobiert und machte
-//      1 Suite in packages/db, 4 in packages/auth und 4 in apps/worker rot,
-//      weil das Paket seinen Wurf ueber die `default`-Condition ausliefert und
-//      nur Next.js die Condition `react-server` setzt. apps/worker importiert
-//      `@grc/db` in 137 Dateien. Ohne (3) waere die Reparatur schlimmer als
-//      der Befund.
+//   1. The marker is in the browser module graph of both files.
+//   2. The marker is real (its default entry throws) and Next.js carries
+//      the rule that turns it into a build error.
+//   3. UNDER NODE nothing happens. The obvious installation —
+//      `import "server-only";` — was tried on 2026-09-03 and turned
+//      1 suite in packages/db, 4 in packages/auth and 4 in apps/worker red,
+//      because the package delivers its throw via the `default` condition and
+//      only Next.js sets the `react-server` condition. apps/worker imports
+//      `@grc/db` in 137 files. Without (3) the repair would be worse than
+//      the finding.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,14 +33,14 @@ const GUARDED = [
   "packages/auth/src/providers.ts",
 ] as const;
 
-describe("OP-081 — Server-Guard, Bundler-Haelfte", () => {
+describe("OP-081 — server guard, bundler half", () => {
   it.each(GUARDED)(
-    "%s zieht `server-only` in den Browser-Modulgraphen",
+    "%s pulls `server-only` into the browser module graph",
     async (rel) => {
-      // Alles Fremde bleibt extern; nur der eigene Baum und `server-only`
-      // werden wirklich aufgeloest. Der Metafile beantwortet damit genau eine
-      // Frage: steht der Marker im Graphen dieses Moduls, wenn es fuer den
-      // Browser gebuendelt wird?
+      // Everything foreign stays external; only our own tree and `server-only`
+      // are actually resolved. The metafile thus answers exactly one
+      // question: is the marker in this module's graph when it is bundled
+      // for the browser?
       const result = await build({
         entryPoints: [path.join(REPO, rel)],
         bundle: true,
@@ -51,7 +51,7 @@ describe("OP-081 — Server-Guard, Bundler-Haelfte", () => {
         logLevel: "silent",
         plugins: [
           {
-            name: "extern-ausser-server-only",
+            name: "external-except-server-only",
             setup(b) {
               b.onResolve({ filter: /.*/ }, (args) => {
                 if (args.kind === "entry-point") return null;
@@ -69,27 +69,27 @@ describe("OP-081 — Server-Guard, Bundler-Haelfte", () => {
     },
   );
 
-  it("der Marker ist echt — sein Standard-Einstieg wirft", () => {
+  it("the marker is real — its default entry throws", () => {
     const require_ = createRequire(path.join(REPO, "package.json"));
     const entry = require_.resolve("server-only");
     expect(entry).toMatch(/server-only/);
-    // Kein Stub: die Datei besteht aus einem `throw`.
+    // No stub: the file consists of a `throw`.
     expect(readFileSync(entry, "utf8")).toMatch(/^\s*throw new Error\(/);
-    // Und die `react-server`-Condition zeigt auf eine LEERE Datei — das ist
-    // der Grund, warum Next.js auf dem Server nicht stolpert.
+    // And the `react-server` condition points to an EMPTY file — that is
+    // the reason Next.js does not trip on the server.
     const pkg = JSON.parse(
       readFileSync(path.join(path.dirname(entry), "package.json"), "utf8"),
     ) as { exports: Record<string, Record<string, string>> };
     expect(pkg.exports["."]["react-server"]).toBe("./empty.js");
   });
 
-  it("Next.js traegt die Regel, die daraus einen Buildfehler macht", () => {
+  it("Next.js carries the rule that turns it into a build error", () => {
     const require_ = createRequire(path.join(REPO, "apps/web/package.json"));
     const aliases = readFileSync(
       require_.resolve("next/dist/build/create-compiler-aliases.js"),
       "utf8",
     );
-    // Server-Schichten -> empty, alle uebrigen -> index (der Wurf).
+    // Server layers -> empty, all others -> index (the throw).
     expect(aliases).toContain(
       "'server-only$': 'next/dist/compiled/server-only/empty'",
     );
@@ -106,7 +106,7 @@ describe("OP-081 — Server-Guard, Bundler-Haelfte", () => {
     );
   });
 
-  it("das Paket ist deklariert und im Lockfile fixiert", () => {
+  it("the package is declared and pinned in the lockfile", () => {
     const root = JSON.parse(
       readFileSync(path.join(REPO, "package.json"), "utf8"),
     ) as { dependencies?: Record<string, string> };
@@ -118,16 +118,16 @@ describe("OP-081 — Server-Guard, Bundler-Haelfte", () => {
   });
 });
 
-describe("OP-081 — Server-Guard, Node-Haelfte", () => {
-  // Die Zusicherung, die den naiven Einbau ausschliesst. Faellt sie, ist
-  // apps/worker (137 Dateien mit `import … from "@grc/db"`), `migrate-all.ts`
-  // und jede vitest-Suite dieses Monorepos mit betroffen.
-  it("`@grc/db` laesst sich unter Node importieren", async () => {
+describe("OP-081 — server guard, Node half", () => {
+  // The assurance that rules out the naive installation. If it fails,
+  // apps/worker (137 files with `import … from "@grc/db"`), `migrate-all.ts`
+  // and every vitest suite of this monorepo are affected as well.
+  it("`@grc/db` can be imported under Node", async () => {
     const mod = (await import("@grc/db")) as Record<string, unknown>;
     expect(mod.db).toBeDefined();
   });
 
-  it("`@grc/auth/providers` laesst sich unter Node importieren", async () => {
+  it("`@grc/auth/providers` can be imported under Node", async () => {
     const mod = (await import("@grc/auth/providers")) as Record<
       string,
       unknown
@@ -135,23 +135,23 @@ describe("OP-081 — Server-Guard, Node-Haelfte", () => {
     expect(typeof mod.pickAttributableOrgId).toBe("function");
   });
 
-  it("der Guard laeuft nicht in eine unbehandelte Ablehnung", async () => {
+  it("the guard does not run into an unhandled rejection", async () => {
     const seen: unknown[] = [];
     const onReject = (r: unknown) => seen.push(r);
     process.on("unhandledRejection", onReject);
     await import("@grc/db");
-    // Zwei Ticks: die abgelehnte Zusage des dynamischen Imports wuerde
-    // spaetestens hier als unbehandelt gemeldet.
+    // Two ticks: the rejected promise of the dynamic import would be
+    // reported as unhandled by this point at the latest.
     await new Promise((r) => setTimeout(r, 50));
     process.off("unhandledRejection", onReject);
     expect(seen).toEqual([]);
   });
 
-  it("beide Dateien tragen den Guard und keinen statischen Import", () => {
+  it("both files carry the guard and no static import", () => {
     for (const rel of GUARDED) {
       const src = readFileSync(path.join(REPO, rel), "utf8");
       expect(src).toMatch(/import\("server-only"\)/);
-      // Genau das darf NICHT dastehen — siehe Kopfkommentar.
+      // Exactly this must NOT be there — see the header comment.
       expect(src).not.toMatch(/^\s*import\s+["']server-only["']\s*;/m);
     }
   });

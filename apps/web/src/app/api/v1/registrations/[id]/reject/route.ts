@@ -7,7 +7,7 @@ import {
   requireRegistrationReviewer,
 } from "@/lib/registration-admin";
 
-const paramsSchema = z.object({ id: z.string().uuid() });
+const paramsSchema = z.object({ id: z.string().guid() });
 const bodySchema = z.object({ reason: z.string().trim().max(2000).optional() });
 
 // POST /api/v1/registrations/:id/reject

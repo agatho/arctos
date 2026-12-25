@@ -26,6 +26,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDateFormat } from "@/lib/format-date";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface CockpitData {
   stats: {
@@ -47,14 +49,15 @@ interface CockpitData {
 
 export default function CockpitPage() {
   const t = useTranslations("bpmOverhaul");
+  const apiErrorMessage = useApiErrorMessage();
   const { formatDate } = useDateFormat();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPending, setBulkPending] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Ladekreis hing vorher an
-  // JEDEM Abruf (auch dem nach der Sammelfreigabe), darum `isFetching`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The spinner used to depend on EVERY fetch
+  // (including the one after the bulk approval), hence `isFetching`.
   const {
     data = null,
     isFetching: loading,
@@ -84,7 +87,7 @@ export default function CockpitPage() {
 
   const bulkApprove = async (targetStatus: "approved" | "published") => {
     if (selected.size === 0) {
-      toast.error("Select at least one process");
+      toast.error(t("cockpit.selectAtLeastOne"));
       return;
     }
     setBulkPending(true);
@@ -102,14 +105,22 @@ export default function CockpitPage() {
       if (resp.ok) {
         const j = await resp.json();
         toast.success(
-          `${j.data.successful}/${j.data.total} ${targetStatus} ` +
-            (j.data.skipped ? `(${j.data.skipped} blocked)` : ""),
+          t("cockpit.bulkResult", {
+            successful: j.data.successful,
+            total: j.data.total,
+            status: targetStatus,
+            skipped: j.data.skipped ?? 0,
+          }),
         );
         setSelected(new Set());
         await reload();
       } else {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? "Bulk-approve failed");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(resp),
+            t("cockpit.bulkApproveFailed"),
+          ),
+        );
       }
     } finally {
       setBulkPending(false);
@@ -133,20 +144,26 @@ export default function CockpitPage() {
         {data && (
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              <StatCard label="Total" value={data.stats.total} />
-              <StatCard label="Draft" value={data.stats.draft} />
               <StatCard
-                label="In Review"
+                label={t("cockpit.stats.total")}
+                value={data.stats.total}
+              />
+              <StatCard
+                label={t("cockpit.stats.draft")}
+                value={data.stats.draft}
+              />
+              <StatCard
+                label={t("cockpit.inReview")}
                 value={data.stats.in_review}
                 tone="info"
               />
               <StatCard
-                label="Approved"
+                label={t("cockpit.stats.approved")}
                 value={data.stats.approved}
                 tone="warn"
               />
               <StatCard
-                label="Published"
+                label={t("cockpit.stats.published")}
                 value={data.stats.published}
                 tone="ok"
               />
@@ -161,8 +178,10 @@ export default function CockpitPage() {
                   <>
                     <strong>{r.name}</strong>
                     <div className="text-xs text-muted-foreground">
-                      Owner: {r.owner_name ?? "—"} · Reviewer:{" "}
-                      {r.reviewer_name ?? "—"}
+                      {t("cockpit.ownerReviewer", {
+                        owner: r.owner_name ?? "—",
+                        reviewer: r.reviewer_name ?? "—",
+                      })}
                     </div>
                   </>
                 )}
@@ -172,11 +191,14 @@ export default function CockpitPage() {
                   <div>
                     <CardTitle className="flex items-center gap-2 text-base">
                       <CheckCircle2 className="h-5 w-5 text-amber-600" />
-                      Pending Approval (Quality Manager)
+                      {t("cockpit.pendingApprovalQm")}
                     </CardTitle>
                     <CardDescription>
-                      {data.quadrants.pendingApproval.length} item(s)
-                      {selected.size > 0 && ` · ${selected.size} selected`}
+                      {t("cockpit.itemCount", {
+                        count: data.quadrants.pendingApproval.length,
+                      })}
+                      {selected.size > 0 &&
+                        ` · ${t("cockpit.selectedCount", { count: selected.size })}`}
                     </CardDescription>
                   </div>
                   <div className="flex gap-2">
@@ -186,14 +208,14 @@ export default function CockpitPage() {
                       disabled={selected.size === 0 || bulkPending}
                       onClick={() => bulkApprove("published")}
                     >
-                      Bulk publish
+                      {t("cockpit.bulkPublish")}
                     </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
                   {data.quadrants.pendingApproval.length === 0 ? (
                     <p className="text-center text-sm text-muted-foreground">
-                      Nothing pending.
+                      {t("cockpit.nothingPending")}
                     </p>
                   ) : (
                     <ul className="max-h-96 space-y-1 overflow-auto">
@@ -216,7 +238,9 @@ export default function CockpitPage() {
                             >
                               <strong>{r.name}</strong>
                               <div className="text-xs text-muted-foreground">
-                                Owner: {r.owner_name ?? "—"}
+                                {t("cockpit.owner", {
+                                  owner: r.owner_name ?? "—",
+                                })}
                               </div>
                             </Link>
                           </li>
@@ -233,8 +257,10 @@ export default function CockpitPage() {
                   <>
                     <strong>{r.name}</strong>
                     <div className="text-xs text-muted-foreground">
-                      Owner: {r.owner_name ?? "—"} · Due:{" "}
-                      {formatDate(r.review_date)}
+                      {t("cockpit.ownerDue", {
+                        owner: r.owner_name ?? "—",
+                        due: formatDate(r.review_date),
+                      })}
                     </div>
                   </>
                 )}
@@ -247,7 +273,7 @@ export default function CockpitPage() {
                   <>
                     <strong>{r.name}</strong>
                     <Badge className="ml-2 bg-red-600 text-white">
-                      {r.critical_count} critical
+                      {t("cockpit.criticalCount", { count: r.critical_count })}
                     </Badge>
                   </>
                 )}
@@ -298,6 +324,7 @@ function Quadrant({
   rows: UnvalidatedJson[];
   renderRow: (r: UnvalidatedJson) => React.ReactNode;
 }) {
+  const t = useTranslations("bpmOverhaul");
   return (
     <Card>
       <CardHeader>
@@ -305,12 +332,14 @@ function Quadrant({
           {icon}
           {title}
         </CardTitle>
-        <CardDescription>{rows.length} item(s)</CardDescription>
+        <CardDescription>
+          {t("cockpit.itemCount", { count: rows.length })}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground">
-            Nothing here.{" "}
+            {t("cockpit.nothingHere")}
           </p>
         ) : (
           <ul className="max-h-96 space-y-1 overflow-auto">

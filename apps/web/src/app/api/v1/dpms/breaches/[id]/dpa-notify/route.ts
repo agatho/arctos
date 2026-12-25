@@ -1,5 +1,9 @@
 import { db, dataBreach, dataBreachNotification } from "@grc/db";
-import { createDataBreachNotificationSchema } from "@grc/shared";
+import {
+  createDataBreachNotificationSchema,
+  isValidBreachTransition,
+} from "@grc/shared";
+import { apiError } from "@/lib/route-responses";
 import { requireModule } from "@grc/auth";
 import { eq, and, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
@@ -7,6 +11,14 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+
+// [OP-516] The status this route moves a breach to, per recipient. The move
+// has to be allowed by BREACH_STATUS_TRANSITIONS; it used to be written from
+// any status (a closed breach went back to "notifying_dpa").
+const STATUS_FOR_RECIPIENT: Partial<Record<string, string>> = {
+  dpa: "notifying_dpa",
+  individual: "notifying_individuals",
+};
 
 // POST /api/v1/dpms/breaches/:id/dpa-notify — Record DPA notification
 export const POST = withErrorHandler(async function POST(
@@ -41,6 +53,23 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
+    );
+  }
+
+  // [OP-516] A further notification while the breach is already in the
+  // target status is recorded without a status change; any other move must
+  // be in the transition table.
+  const targetStatus = STATUS_FOR_RECIPIENT[body.data.recipientType];
+  if (
+    targetStatus !== undefined &&
+    existing.status !== targetStatus &&
+    !isValidBreachTransition(existing.status, targetStatus)
+  ) {
+    return apiError(
+      409,
+      "breach_notification_status",
+      `A ${body.data.recipientType} notification cannot be recorded while the breach is '${existing.status}'`,
+      { extra: { currentStatus: existing.status, targetStatus } },
     );
   }
 

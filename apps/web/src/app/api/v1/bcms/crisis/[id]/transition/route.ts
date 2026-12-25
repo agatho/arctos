@@ -1,8 +1,8 @@
 // POST /api/v1/bcms/crisis/[id]/transition
 //
-// Sprint 2.4: Crisis-Status-Transitions mit Gates B9/B10.
+// Sprint 2.4: crisis status transitions with gates B9/B10.
 
-import { db, crisisScenario, crisisLog } from "@grc/db";
+import { db, crisisScenario, crisisLog, crisisCommunicationLog } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import {
   validateCrisisTransition,
@@ -60,10 +60,19 @@ export const POST = withErrorHandler(async function POST(
     .from(crisisLog)
     .where(eq(crisisLog.crisisScenarioId, id));
 
-  // crisisCommunicationLog hat keinen direkten FK zu crisisScenario.
-  // Fuer Gate B10 setzen wir Communication-Count default 0 -- wird zum
-  // Warning, nicht Error. Nachrechnung wenn Schema erweitert wird.
-  const commCount = 0;
+  // [OP-353] Counted by crisis_id. The column has no declared foreign key,
+  // which is why this was a fixed 0; POST /bcms/crisis/[id]/notify writes
+  // it. A failed attempt counts too: gate B10 asks whether communication
+  // was documented, and a refused channel is documented.
+  const [{ commCount }] = await db
+    .select({ commCount: sql<number>`count(*)::int` })
+    .from(crisisCommunicationLog)
+    .where(
+      and(
+        eq(crisisCommunicationLog.crisisId, id),
+        eq(crisisCommunicationLog.orgId, ctx.orgId),
+      ),
+    );
 
   const snapshot: CrisisSnapshot = {
     status: crisis.status,
@@ -120,7 +129,7 @@ export const POST = withErrorHandler(async function POST(
     return updated;
   });
 
-  // Auto-Log-Entry fuer Transition
+  // Automatic log entry for the transition
   await withAuditContext(ctx, async (tx) => {
     await tx.insert(crisisLog).values({
       crisisScenarioId: id,

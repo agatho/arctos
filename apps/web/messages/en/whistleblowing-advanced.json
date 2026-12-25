@@ -29,7 +29,19 @@
       "acknowledgmentDeadline": "Acknowledgment Deadline (7 days)",
       "feedbackDeadline": "Feedback Deadline (3 months)",
       "overdue": "Overdue"
-    }
+    },
+    "subtitle": "Investigations of reported cases through intake, triage, investigation, decision and resolution. Case handlers advance them; auditors see the list without case content.",
+    "loadFailed": "Investigations could not be loaded.",
+    "empty": "No investigations yet.",
+    "caseNumber": "Case",
+    "phaseLabel": "Phase",
+    "priorityLabel": "Priority",
+    "opened": "Opened",
+    "advance": "Move to",
+    "open": "Open investigation",
+    "chooseCase": "Choose a case",
+    "alreadyOpen": "This case already has an investigation.",
+    "actionFailed": "The change could not be saved."
   },
   "evidence": {
     "title": "Evidence Management",
@@ -74,7 +86,24 @@
       "critical": "Critical"
     },
     "retaliationAlert": "Retaliation Alert",
-    "dashboard": "Protection Dashboard"
+    "dashboard": "Protection Dashboard",
+    "subtitle": "Protection of reporting persons against retaliation (HinSchG section 36). Each case is reviewed monthly or quarterly; overdue reviews are marked.",
+    "loadFailed": "Protection cases could not be loaded.",
+    "empty": "No protection cases yet.",
+    "caseNumber": "Case",
+    "statusLabel": "Status",
+    "since": "Protected since",
+    "frequencyLabel": "Review",
+    "frequency": {
+      "monthly": "monthly",
+      "quarterly": "quarterly"
+    },
+    "nextReview": "Next review",
+    "overdue": "overdue",
+    "open": "Open protection case",
+    "chooseCase": "Choose a case",
+    "reporterReference": "Reporter reference",
+    "createFailed": "The protection case could not be opened."
   },
   "intake": {
     "title": "Multi-Channel Intake",
@@ -88,7 +117,36 @@
       "walk_in": "Walk-In",
       "ombudsperson": "Ombudsperson"
     },
-    "analytics": "Channel Analytics"
+    "analytics": "Channel Analytics",
+    "subtitle": "The public reporting channel of the organisation, and reports the reporting office receives by telephone, post or in person. All reports are stored encrypted.",
+    "publicLink": "Public reporting form",
+    "noCode": "The organisation has no intake code yet.",
+    "recordTitle": "Record a report",
+    "channelLabel": "Channel",
+    "categoryLabel": "Category",
+    "descriptionLabel": "What was reported (at least 20 characters)",
+    "contactLabel": "Contact address of the reporting person (optional)",
+    "languageLabel": "Language",
+    "languages": {
+      "de": "German",
+      "en": "English"
+    },
+    "record": "Record report",
+    "recorded": "Recorded as case {caseNumber}. Hand this mailbox token to the reporting person:",
+    "tokenHint": "It is shown only once. With it the reporting person follows the case and answers questions without an account.",
+    "failed": "The report could not be recorded.",
+    "thisYear": "This year",
+    "total": "Total",
+    "noReports": "No reports yet.",
+    "categories": {
+      "fraud": "Fraud",
+      "corruption": "Corruption",
+      "discrimination": "Discrimination",
+      "privacy": "Privacy",
+      "environmental": "Environment",
+      "health_safety": "Health and safety",
+      "other": "Other"
+    }
   },
   "routing": {
     "title": "Case Routing",
@@ -96,7 +154,31 @@
     "rules": "Routing Rules",
     "conflictCheck": "Conflict of Interest Check",
     "conflictWarning": "Potential conflict of interest detected",
-    "workloadBalance": "Workload Balance"
+    "workloadBalance": "Workload Balance",
+    "subtitle": "Hand each open case to a handler of the organisation. The number of open cases per handler helps to balance the workload.",
+    "officerOnly": "Only the whistleblowing officer routes cases.",
+    "noHandlers": "No whistleblowing officer or ombudsperson in this organisation.",
+    "openCases": "{count, plural, one {# open case} other {# open cases}}",
+    "loadFailed": "The cases could not be loaded.",
+    "failed": "The case could not be routed.",
+    "empty": "No open cases.",
+    "case": "Case",
+    "priority": "Priority",
+    "handler": "Handler",
+    "routeTo": "Route to",
+    "unassigned": "Not routed",
+    "choose": "Choose",
+    "assign": "Route",
+    "roles": {
+      "whistleblowing_officer": "Officer",
+      "ombudsperson": "Ombudsperson"
+    },
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    }
   },
   "ombudsperson": {
     "title": "Ombudsperson Portal",
@@ -108,6 +190,41 @@
     },
     "workspace": "Ombudsperson Workspace",
     "activityLog": "Activity Log",
-    "expiry": "Access Expires"
+    "expiry": "Access Expires",
+    "subtitleOfficer": "Assign cases to ombudspersons, read-only or to handle, until a date. An ombudsperson reaches only the cases assigned to them; every access is recorded.",
+    "subtitleOmbudsperson": "The cases assigned to you and until when.",
+    "ombudspersonLabel": "Ombudsperson",
+    "caseLabel": "Case",
+    "scopeLabel": "Scope",
+    "stateLabel": "State",
+    "choose": "Choose",
+    "assign": "Assign",
+    "revoke": "Revoke",
+    "assignments": "Assignments",
+    "empty": "No assignments.",
+    "noActivity": "No activity yet.",
+    "loadFailed": "The assignments could not be loaded.",
+    "failed": "The action failed.",
+    "scopes": {
+      "read": "Read only",
+      "handle": "Handle"
+    },
+    "states": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "inactive": "Inactive"
+    },
+    "actions": {
+      "view_case": "Opened the case",
+      "acknowledge": "Acknowledged",
+      "assign": "Routed",
+      "message": "Sent a message",
+      "resolve": "Resolved",
+      "open_investigation": "Opened an investigation",
+      "investigation_phase": "Moved the investigation",
+      "open_protection": "Opened a protection case",
+      "record_report": "Recorded a report"
+    }
   }
 }

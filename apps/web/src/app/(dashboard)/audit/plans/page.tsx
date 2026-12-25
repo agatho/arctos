@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus, RefreshCcw, Sparkles } from "lucide-react";
@@ -50,10 +51,10 @@ function PlansInner() {
     }>
   >([]);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Jahresfilter steht im
-  // Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The year filter is part of the
+  // key.
   const {
     data: plans = [],
     isPending: loading,
@@ -255,7 +256,7 @@ function PlansInner() {
                     {s.name}
                   </span>
                   <span className="ml-2 text-xs text-gray-500">
-                    {s.entityType}
+                    {enumLabel(t, "entityTypes", s.entityType)}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">

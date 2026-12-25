@@ -3,7 +3,7 @@
 # ARCTOS GRC Platform — Hetzner CX42 Setup
 # Server: 178.104.186.121 | Domain: arctos.charliehund.de
 #
-# Ausfuehren als root auf dem Server:
+# Run as root on the server:
 #   bash setup-hetzner.sh
 # ============================================================================
 
@@ -11,15 +11,15 @@ set -euo pipefail
 
 REPO="https://github.com/agatho/arctos.git"
 
-# Domain: erster Parameter oder aus .env oder interaktiv abfragen
+# Domain: first parameter, or from .env, or asked interactively
 if [ -n "${1:-}" ]; then
   DOMAIN="$1"
 elif [ -f /opt/arctos/.env ] && grep -q "^DOMAIN=" /opt/arctos/.env; then
   DOMAIN=$(grep "^DOMAIN=" /opt/arctos/.env | cut -d= -f2)
 else
-  read -rp "Domain fuer ARCTOS (z.B. arctos.firma.de): " DOMAIN
+  read -rp "Domain for ARCTOS (e.g. arctos.example.com): " DOMAIN
   if [ -z "$DOMAIN" ]; then
-    echo "FEHLER: Domain ist erforderlich"
+    echo "ERROR: a domain is required"
     exit 1
   fi
 fi
@@ -28,14 +28,14 @@ echo "=== ARCTOS GRC Platform Setup ==="
 echo "Server: $(hostname) | Domain: $DOMAIN"
 echo ""
 
-# ── 1. System-Updates ──────────────────────────────────────
-echo "[1/8] System-Updates..."
+# ── 1. System updates ──────────────────────────────────────
+echo "[1/8] System updates..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get upgrade -y -qq
 
-# ── 2. Docker installieren ─────────────────────────────────
-echo "[2/8] Docker installieren..."
+# ── 2. Install Docker ──────────────────────────────────────
+echo "[2/8] Installing Docker..."
 if ! command -v docker &> /dev/null; then
   curl -fsSL https://get.docker.com | sh
   systemctl enable docker
@@ -44,7 +44,7 @@ fi
 echo "  Docker $(docker --version | cut -d' ' -f3)"
 
 # ── 3. Caddy (Reverse Proxy + Auto-HTTPS) ──────────────────
-echo "[3/8] Caddy installieren..."
+echo "[3/8] Installing Caddy..."
 if ! command -v caddy &> /dev/null; then
   apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg 2>/dev/null
@@ -53,12 +53,12 @@ if ! command -v caddy &> /dev/null; then
 fi
 echo "  Caddy $(caddy version | head -1)"
 
-# ── 4. Git + Node (fuer Seeds) ─────────────────────────────
-echo "[4/8] Tools installieren..."
+# ── 4. Git + Node (for seeds) ──────────────────────────────
+echo "[4/8] Installing tools..."
 apt-get install -y -qq git
 
-# ── 5. Repository klonen ───────────────────────────────────
-echo "[5/8] Repository klonen..."
+# ── 5. Clone the repository ────────────────────────────────
+echo "[5/8] Cloning the repository..."
 mkdir -p /opt/arctos
 cd /opt/arctos
 if [ ! -d ".git" ]; then
@@ -67,19 +67,19 @@ else
   git pull --rebase origin main
 fi
 
-# ── 6. .env generieren ─────────────────────────────────────
-echo "[6/8] Konfiguration generieren..."
+# ── 6. Generate .env ───────────────────────────────────────
+echo "[6/8] Generating the configuration..."
 if [ ! -f ".env" ]; then
   AUTH_SECRET=$(openssl rand -hex 32)
   WB_KEY=$(openssl rand -hex 32)
   CRON_SECRET=$(openssl rand -hex 16)
   DB_PW=$(openssl rand -base64 24 | tr -d '=/+' | head -c 24)
-  # #SEC-F01: Passwort fuer die Nicht-Superuser-Runtime-Rolle grc_app.
+  # #SEC-F01: password for the non-superuser runtime role grc_app.
   GRC_APP_PW=$(openssl rand -hex 24)
 
   cat > .env << ENVEOF
 # ARCTOS GRC Platform — Production
-# Generiert am $(date -u +"%Y-%m-%d %H:%M UTC")
+# Generated on $(date -u +"%Y-%m-%d %H:%M UTC")
 
 DOMAIN=$DOMAIN
 AUTH_URL=https://$DOMAIN
@@ -88,9 +88,9 @@ AUTH_TRUST_HOST=true
 
 DB_PASSWORD=$DB_PW
 DATABASE_URL=postgresql://grc:$DB_PW@postgres:5432/grc_platform
-# #SEC-F01: Runtime-Rolle grc_app (Nicht-Superuser, RLS wirkt). Die App
-# verbindet zur Laufzeit ueber APP_DATABASE_URL=grc_app (siehe
-# docker-compose.production.yml); Migrationen laufen weiter als grc.
+# #SEC-F01: runtime role grc_app (non-superuser, RLS applies). At runtime
+# the app connects via APP_DATABASE_URL=grc_app (see
+# docker-compose.production.yml); migrations still run as grc.
 GRC_APP_PASSWORD=$GRC_APP_PW
 
 WB_ENCRYPTION_KEY=$WB_KEY
@@ -108,13 +108,13 @@ EMAIL_ENABLED=false
 # ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxx
 ENVEOF
 
-  echo "  .env generiert mit sicheren Secrets"
+  echo "  .env generated with secure secrets"
 else
-  echo "  .env existiert bereits"
+  echo "  .env already exists"
 fi
 
-# ── 7. Caddyfile schreiben ─────────────────────────────────
-echo "[7/8] Caddyfile konfigurieren..."
+# ── 7. Write the Caddyfile ─────────────────────────────────
+echo "[7/8] Configuring the Caddyfile..."
 mkdir -p /var/log/caddy
 
 # Generate Caddyfile from template with actual domain
@@ -122,22 +122,22 @@ sed "s/__DOMAIN__/$DOMAIN/g" /opt/arctos/deploy/Caddyfile > /etc/caddy/Caddyfile
 
 systemctl enable caddy
 systemctl restart caddy
-echo "  Caddy konfiguriert fuer $DOMAIN"
+echo "  Caddy configured for $DOMAIN"
 
-# ── 8. Docker Compose starten ──────────────────────────────
-echo "[8/8] ARCTOS starten..."
+# ── 8. Start Docker Compose ────────────────────────────────
+echo "[8/8] Starting ARCTOS..."
 cd /opt/arctos
 docker compose -f docker-compose.production.yml up -d --build
 
-# ── 8b. grc_app-Rolle provisionieren (#SEC-F01) ────────────
-# Der Web-Entrypoint hat die Migrationen als grc ausgefuehrt (Tabellen
-# existieren). Jetzt die Nicht-Superuser-Rolle grc_app anlegen + granten und
-# web+worker neu starten, damit sie ueber APP_DATABASE_URL=grc_app verbinden.
+# ── 8b. Provision the grc_app role (#SEC-F01) ──────────────
+# The web entrypoint has run the migrations as grc (the tables exist). Now
+# create the non-superuser role grc_app + grant it, and restart web+worker
+# so that they connect via APP_DATABASE_URL=grc_app.
 echo ""
-echo "[8b] grc_app-Rolle provisionieren..."
+echo "[8b] Provisioning the grc_app role..."
 GRC_APP_PW=$(grep -E '^GRC_APP_PASSWORD=' /opt/arctos/.env | head -1 | cut -d= -f2-)
 if [ -n "$GRC_APP_PW" ] && [ -f /opt/arctos/deploy/provision-grc-app.sh ]; then
-  # Warten bis Postgres gesund ist (Migrationen des Entrypoints koennen laufen).
+  # Wait until Postgres is healthy (the entrypoint's migrations may be running).
   for i in $(seq 1 30); do
     if docker compose -f docker-compose.production.yml exec -T postgres \
          pg_isready -U grc -d grc_platform >/dev/null 2>&1; then
@@ -148,36 +148,35 @@ if [ -n "$GRC_APP_PW" ] && [ -f /opt/arctos/deploy/provision-grc-app.sh ]; then
   GRC_APP_PASSWORD="$GRC_APP_PW" \
   COMPOSE_FILE=/opt/arctos/docker-compose.production.yml \
     bash /opt/arctos/deploy/provision-grc-app.sh grc_platform 2>&1 | sed 's/^/  /' || \
-    echo "  WARNUNG: Provisionierung meldete Fehler — bitte pruefen."
-  echo "  web+worker neu starten (verbinden nun als grc_app)..."
+    echo "  WARNING: provisioning reported errors — please check."
+  echo "  Restarting web+worker (they now connect as grc_app)..."
   docker compose -f docker-compose.production.yml up -d --force-recreate web worker 2>&1 | tail -3
 else
-  echo "  WARNUNG: GRC_APP_PASSWORD oder provision-grc-app.sh fehlt — grc_app nicht provisioniert."
+  echo "  WARNING: GRC_APP_PASSWORD or provision-grc-app.sh is missing — grc_app not provisioned."
 fi
 
 echo ""
 echo "============================================="
-echo "  ARCTOS GRC Platform — Setup abgeschlossen"
+echo "  ARCTOS GRC Platform — setup complete"
 echo "============================================="
 echo ""
 echo "  URL:   https://$DOMAIN"
 echo ""
-# [ARCTOS-FULL-2026-08-31 / WP10 · S13-09e, Uebergabe aus WP3/S02-01]
-# Hier stand "Login: admin@arctos.dev / admin123" und darunter sechs
-# Test-Konten mit demselben Passwort. Diese Konten entstehen nur aus dem
-# DEMO-Seed, den der Entrypoint in NODE_ENV=production verweigert — die
-# Ausgabe war also entweder falsch (kein Login moeglich) oder, wenn der
-# Operator sie zum Laufen brachte, ein Admin-Konto mit oeffentlich
-# bekanntem Passwort in Produktion.
-echo "  ERSTADMINISTRATOR ANLEGEN (einmalig):"
+# [ARCTOS-FULL-2026-08-31 / WP10 · S13-09e, handover from WP3/S02-01]
+# This used to read "Login: admin@arctos.dev / admin123", followed by six
+# test accounts with the same password. Those accounts only come from the
+# DEMO seed, which the entrypoint refuses under NODE_ENV=production — so the
+# output was either wrong (no login possible) or, if the operator got it
+# working, an admin account with a publicly known password in production.
+echo "  CREATE THE FIRST ADMINISTRATOR (once):"
 echo ""
 echo "    cd /opt/arctos && docker compose -f docker-compose.production.yml \\"
-echo "      exec -T worker sh -c 'cd /app && ADMIN_EMAIL=<ihre-adresse> \\"
-echo "      tsx packages/db/src/create-admin.ts --email <ihre-adresse>'"
+echo "      exec -T worker sh -c 'cd /app && ADMIN_EMAIL=<your-address> \\"
+echo "      tsx packages/db/src/create-admin.ts --email <your-address>'"
 echo ""
-echo "  Das Kommando gibt ein zufaelliges Erstpasswort aus und erzwingt die"
-echo "  Aenderung bei der ersten Anmeldung. Es gibt KEIN Standardpasswort"
-echo "  und keine vorangelegten Test-Konten (#S13-09e / #SEC-F04)."
+echo "  The command prints a random initial password and forces a change"
+echo "  at the first login. There is NO default password and there are"
+echo "  no pre-created test accounts (#S13-09e / #SEC-F04)."
 echo ""
 echo "  Logs:  docker compose -f docker-compose.production.yml logs -f web"
 echo "  Stop:  docker compose -f docker-compose.production.yml down"

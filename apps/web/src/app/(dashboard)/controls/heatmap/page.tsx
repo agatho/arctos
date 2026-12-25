@@ -16,6 +16,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -68,10 +70,11 @@ function _scoreBgStyle(score: number): string {
 
 export default function CesHeatmapPage() {
   const t = useTranslations("intelligence");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher und landet im Fehlerzustand der Abfrage.
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws
+  // as before and ends up in the query's error state.
   const {
     data: cells = [],
     isPending: loading,
@@ -82,15 +85,13 @@ export default function CesHeatmapPage() {
     queryKey: ["ics", "ces", "heatmap"],
     queryFn: async () => {
       const res = await fetch("/api/v1/ics/ces/heatmap");
-      if (!res.ok) throw new Error("Failed to load heatmap data");
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       return (json.data ?? []) as HeatmapCell[];
     },
   });
   const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : "Unknown error"
+    ? apiErrorMessage(queryError, t("heatmapLoadFailed"))
     : null;
 
   const fetchData = useCallback(async () => {

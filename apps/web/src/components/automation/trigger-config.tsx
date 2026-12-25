@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { RefreshCcw, Clock, BarChart3, CalendarClock } from "lucide-react";
 
 interface TriggerConfigData {
@@ -41,13 +42,6 @@ const TRIGGER_TYPES = [
   },
 ];
 
-const EVENT_OPTIONS = [
-  { value: "created", label: "Created" },
-  { value: "updated", label: "Updated" },
-  { value: "deleted", label: "Deleted" },
-  { value: "status_changed", label: "Status Changed" },
-];
-
 export function TriggerConfig({
   triggerType,
   onTriggerTypeChange,
@@ -56,6 +50,16 @@ export function TriggerConfig({
   entityTypes,
 }: TriggerConfigProps) {
   const t = useTranslations("automation");
+  const label = useEnumLabel();
+  const eventOptions = [
+    { value: "created", label: t("triggerConfig.eventTypes.created") },
+    { value: "updated", label: t("triggerConfig.eventTypes.updated") },
+    { value: "deleted", label: t("triggerConfig.eventTypes.deleted") },
+    {
+      value: "status_changed",
+      label: t("triggerConfig.eventTypes.statusChanged"),
+    },
+  ];
 
   const toggleEvent = (event: string) => {
     const current = triggerConfig.events ?? [];
@@ -115,7 +119,7 @@ export function TriggerConfig({
             <option value="">{t("triggerConfig.selectEntity")}</option>
             {entityTypes.map((et) => (
               <option key={et} value={et}>
-                {et.replace(/_/g, " ")}
+                {label("entityType", et)}
               </option>
             ))}
           </select>
@@ -128,7 +132,7 @@ export function TriggerConfig({
               {t("triggerConfig.events")}
             </label>
             <div className="flex flex-wrap gap-2">
-              {EVENT_OPTIONS.map((ev) => (
+              {eventOptions.map((ev) => (
                 <label
                   key={ev.value}
                   className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs cursor-pointer transition-colors ${

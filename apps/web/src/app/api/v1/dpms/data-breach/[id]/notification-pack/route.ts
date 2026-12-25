@@ -1,4 +1,5 @@
 // DPMS Overhaul: Authority-ready breach notification pack (ZIP).
+// POST /api/v1/dpms/data-breach/[id]/notification-pack?lang=de|en
 
 import JSZip from "jszip";
 import { db, dataBreach, dataBreachNotification } from "@grc/db";
@@ -9,6 +10,12 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import {
+  outputEnumLabel,
+  outputFormatter,
+  outputTranslator,
+} from "@/lib/output-i18n";
 
 function csv(s: unknown): string {
   if (s == null) return "";
@@ -44,91 +51,104 @@ export const POST = withErrorHandler(async function POST(
     .from(dataBreachNotification)
     .where(eq(dataBreachNotification.dataBreachId, id));
 
+  // [OP-497] The texts of the pack were English with a German Art. 33 form,
+  // severity and status as stored codes and timestamps in ISO form. They
+  // follow the requesting user's language now (`lang`, else the stored
+  // language). File names and the CSV columns stay as they are: they are
+  // the pack's structure, and the notification log is read by tools.
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const t = outputTranslator(locale, "serverOutput.sentences.breachPack");
+  const f = outputFormatter(locale, timeZone);
+  const when = (v: Date | string | null | undefined) => f.dateTime(v) || "—";
+  const none = t("none");
+
   const zip = new JSZip();
 
   zip.file(
     "README.txt",
     [
-      `Data Breach Notification Pack`,
-      `Generated: ${new Date().toISOString()}`,
-      `Breach: ${b.title}`,
-      `Severity: ${b.severity}`,
-      `Status: ${b.status}`,
-      `Detected at: ${b.detectedAt}`,
-      `DPA notified at: ${b.dpaNotifiedAt ?? "—"}`,
-      `Individuals notified at: ${b.individualsNotifiedAt ?? "—"}`,
-      `Estimated records affected: ${b.estimatedRecordsAffected ?? "—"}`,
+      t("readmeTitle"),
+      `${t("generated")}: ${f.dateTime(new Date())}`,
+      `${t("breach")}: ${b.title}`,
+      `${t("severity")}: ${outputEnumLabel(locale, "severity", b.severity, "—")}`,
+      `${t("status")}: ${outputEnumLabel(locale, "status", b.status, "—")}`,
+      `${t("detectedAt")}: ${when(b.detectedAt)}`,
+      `${t("dpaNotifiedAt")}: ${when(b.dpaNotifiedAt)}`,
+      `${t("individualsNotifiedAt")}: ${when(b.individualsNotifiedAt)}`,
+      `${t("estimatedRecords")}: ${b.estimatedRecordsAffected != null ? f.number(b.estimatedRecordsAffected) : "—"}`,
       ``,
-      `Contents:`,
-      `- breach-summary.txt`,
-      `- authority-notification.txt (Art. 33 template, fill in placeholders)`,
-      `- affected-data-categories.csv`,
-      `- notifications-log.csv`,
+      `${t("contents")}:`,
+      `- ${t("contentsSummary")}`,
+      `- ${t("contentsAuthority")}`,
+      `- ${t("contentsCategories")}`,
+      `- ${t("contentsLog")}`,
     ].join("\n"),
   );
 
   zip.file(
     "breach-summary.txt",
     [
-      `Title: ${b.title}`,
-      `Description:`,
-      b.description ?? "(none)",
+      `${t("title")}: ${b.title}`,
+      `${t("description")}:`,
+      b.description ?? none,
       ``,
-      `Containment measures:`,
-      b.containmentMeasures ?? "(none)",
+      `${t("containment")}:`,
+      b.containmentMeasures ?? none,
       ``,
-      `Remediation measures:`,
-      b.remediationMeasures ?? "(none)",
+      `${t("remediation")}:`,
+      b.remediationMeasures ?? none,
       ``,
-      `Lessons learned:`,
-      b.lessonsLearned ?? "(none)",
+      `${t("lessonsLearned")}:`,
+      b.lessonsLearned ?? none,
     ].join("\n"),
   );
 
   zip.file(
     "authority-notification.txt",
     [
-      `MELDUNG EINER VERLETZUNG DES SCHUTZES PERSONENBEZOGENER DATEN`,
-      `(Art. 33 DSGVO)`,
+      t("authorityHeading"),
+      t("authorityBasis"),
       ``,
-      `1. Verantwortlicher / Organisation: <ORG_NAME>`,
-      `2. Datenschutzbeauftragter: <DPO_NAME, DPO_EMAIL>`,
-      `3. Datum + Uhrzeit der Feststellung: ${b.detectedAt}`,
-      `4. Art der Verletzung: ${b.title}`,
-      `5. Beschreibung:`,
+      `${t("authorityController")}: <ORG_NAME>`,
+      `${t("authorityDpo")}: <DPO_NAME, DPO_EMAIL>`,
+      `${t("authorityDetected")}: ${when(b.detectedAt)}`,
+      `${t("authorityKind")}: ${b.title}`,
+      `${t("authorityDescription")}:`,
       `   ${b.description ?? ""}`,
-      `6. Kategorien betroffener personenbezogener Daten:`,
+      `${t("authorityCategories")}:`,
       `   ${(b.dataCategoriesAffected ?? []).join(", ")}`,
-      `7. Geschätzte Anzahl der betroffenen Personen: ${b.estimatedRecordsAffected ?? "—"}`,
-      `8. Wahrscheinliche Folgen:`,
+      `${t("authorityCount")}: ${b.estimatedRecordsAffected != null ? f.number(b.estimatedRecordsAffected) : "—"}`,
+      `${t("authorityConsequences")}:`,
       `   <FILL_IN>`,
-      `9. Getroffene oder vorgeschlagene Maßnahmen:`,
+      `${t("authorityMeasures")}:`,
       `   ${b.containmentMeasures ?? ""}`,
       `   ${b.remediationMeasures ?? ""}`,
-      `10. Wurde Aufsichtsbehörde fristgerecht (72h) informiert: ${b.dpaNotifiedAt ? "Ja" : "Nein"}`,
-      `    ggf. Begründung der Verzögerung: <FILL_IN>`,
+      `${t("authorityInTime")}: ${f.yesNo(Boolean(b.dpaNotifiedAt))}`,
+      `    ${t("authorityDelay")}: <FILL_IN>`,
     ].join("\n"),
   );
 
   zip.file(
     "affected-data-categories.csv",
-    "Category\n" +
+    `${t("categoryColumn")}\n` +
       (b.dataCategoriesAffected ?? []).map((c) => csv(c)).join("\n"),
   );
 
   zip.file(
     "notifications-log.csv",
     [
-      // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076 → OP-181]
-      // Vier der fuenf Spalten gab es in `data_breach_notification` nicht:
-      // `recipient`, `channel`, `notifiedAt` und `status` sind keine Felder
-      // dieser Tabelle (sie heissen `recipient_email`, `sent_at`,
-      // `response_status`, ein `channel` gibt es nicht). Unter `(n: any)`
-      // lieferte jeder dieser Zugriffe `undefined`, und `csv(undefined)`
-      // schreibt eine leere Zelle: das Meldeprotokoll im DSGVO-Meldepaket
-      // (Art. 33/34) war seit jeher bis auf die erste Spalte LEER, ohne
-      // dass irgendetwas fehlschlug. Die Kopfzeile nennt jetzt die Spalten,
-      // die es wirklich gibt.
+      // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076 → OP-181]
+      // Four of the five columns did not exist in `data_breach_notification`:
+      // `recipient`, `channel`, `notifiedAt` and `status` are not fields of
+      // this table (they are called `recipient_email`, `sent_at`,
+      // `response_status`; there is no `channel`). Under `(n: any)` each of
+      // these accesses returned `undefined`, and `csv(undefined)` writes an
+      // empty cell: the notification log in the GDPR notification pack
+      // (Art. 33/34) had always been EMPTY except for the first column,
+      // without anything failing. The header row now names the columns
+      // that actually exist.
       "RecipientType,RecipientEmail,SentAt,ResponseStatus",
       ...notifications.map((n) =>
         [

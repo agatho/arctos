@@ -1,27 +1,27 @@
 /// <reference lib="dom" />
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-046] Die Renderer-Kleinlücken aus
+ * [ARCTOS-FULL-2026-08-31 · OP-046] The small renderer gaps from
  * `SPIKE-MESSUNG-DRAW.md` §2.3.
  *
- * **Reproduktion.** Der Spike listet sieben Punkte. Gemessen am Code vor
- * dieser Welle:
+ * **Reproduction.** The spike lists seven items. Measured on the code before
+ * this wave:
  *
- * | Lücke | Befund |
+ * | Gap | Finding |
  * |---|---|
- * | `ImplicitThrowEvent` | nicht in `SUPPORTED_SHAPE_TYPES` → gestricheltes Rechteck mit `data-unsupported="true"` |
- * | `participantMultiplicity` | kein Treffer in `src/draw/` |
- * | Nachrichtensymbol am MessageFlow | nur Start- und Endmarker, kein Symbol |
- * | `isMarkerVisible=false` | kein Treffer in `src/draw/`; das X wurde immer gezeichnet |
- * | DI-Farbattribute | kein Treffer für `bioc:` in `src/draw/` |
- * | Label-Kollision | offen — siehe `docs/UMSETZUNG-WELLE-2B.md` |
- * | Clipping am Subprozessrand | offen — siehe `docs/UMSETZUNG-WELLE-2B.md` |
+ * | `ImplicitThrowEvent` | not in `SUPPORTED_SHAPE_TYPES` → dashed rectangle with `data-unsupported="true"` |
+ * | `participantMultiplicity` | no match in `src/draw/` |
+ * | Message symbol on the MessageFlow | only start and end markers, no symbol |
+ * | `isMarkerVisible=false` | no match in `src/draw/`; the X was always drawn |
+ * | DI colour attributes | no match for `bioc:` in `src/draw/` |
+ * | Label collision | open — see `docs/UMSETZUNG-WELLE-2B.md` |
+ * | Clipping at the subprocess edge | open — see `docs/UMSETZUNG-WELLE-2B.md` |
  *
- * Keine der fünf behobenen Lücken kommt im Testkorpus vor (`grep` über
- * `test/corpus/`: `isMarkerVisible` nur als `"true"`, kein `bioc:`, kein
- * `participantMultiplicity`, kein `implicitThrowEvent`) — deshalb bewegt sich
- * kein einziges Referenzbild, und deshalb braucht jede Lücke hier eine eigene
- * Zusicherung: der Korpustest kann sie nicht sehen.
+ * None of the five fixed gaps occurs in the test corpus (`grep` over
+ * `test/corpus/`: `isMarkerVisible` only as `"true"`, no `bioc:`, no
+ * `participantMultiplicity`, no `implicitThrowEvent`) — that is why not a
+ * single reference image moves, and that is why every gap needs its own
+ * guarantee here: the corpus test cannot see them.
  */
 
 import { describe, expect, it } from "vitest";
@@ -44,7 +44,7 @@ function bo(type: string, extra: Record<string, unknown> = {}): ModdleElement {
 }
 
 describe("OP-046 · ImplicitThrowEvent", () => {
-  it("gilt als unterstützter Typ und wirft", () => {
+  it("counts as a supported type and throws", () => {
     expect(isSupportedShapeType("bpmn:ImplicitThrowEvent")).toBe(true);
     expect(isThrowing("bpmn:ImplicitThrowEvent")).toBe(true);
     expect(getTypeLabel("bpmn:ImplicitThrowEvent")).not.toBe(
@@ -52,7 +52,7 @@ describe("OP-046 · ImplicitThrowEvent", () => {
     );
   });
 
-  it("wird als Ereignis gezeichnet, nicht als „nicht unterstützt“", () => {
+  it('is drawn as an event, not as "unsupported"', () => {
     const { visual } = drawShape({
       id: "Implicit_1",
       type: "bpmn:ImplicitThrowEvent",
@@ -62,13 +62,13 @@ describe("OP-046 · ImplicitThrowEvent", () => {
       height: 36,
       businessObject: bo("bpmn:ImplicitThrowEvent"),
     });
-    // Die Ersatzdarstellung markiert sich selbst — sie darf hier nicht kommen.
+    // The fallback representation marks itself — it must not appear here.
     expect(visual.querySelector('[data-unsupported="true"]')).toBeNull();
     expect(visual.querySelectorAll("circle").length).toBeGreaterThan(1);
   });
 });
 
-describe("OP-046 · isMarkerVisible am exklusiven Gateway", () => {
+describe("OP-046 · isMarkerVisible on the exclusive gateway", () => {
   const gateway = (di?: Record<string, unknown>): BpmnShape =>
     ({
       id: "Gw_1",
@@ -81,17 +81,17 @@ describe("OP-046 · isMarkerVisible am exklusiven Gateway", () => {
       ...(di ? { di: di as ModdleElement } : {}),
     }) as BpmnShape;
 
-  it("zeichnet das X, solange nichts anderes dasteht", () => {
+  it("draws the X as long as nothing else is stated", () => {
     const { visual } = drawShape(gateway());
     expect(visual.querySelector('[data-symbol="exclusive"]')).not.toBeNull();
   });
 
-  it("lässt es weg bei isMarkerVisible=false", () => {
+  it("leaves it out for isMarkerVisible=false", () => {
     for (const value of [false, "false"]) {
       const { visual } = drawShape(gateway({ isMarkerVisible: value }));
       expect(
         visual.querySelector('[data-symbol="exclusive"]'),
-        `isMarkerVisible=${String(value)} lässt das X stehen`,
+        `isMarkerVisible=${String(value)} keeps the X`,
       ).toBeNull();
       expect(
         visual.querySelector('[data-marker-visible="false"]'),
@@ -99,14 +99,14 @@ describe("OP-046 · isMarkerVisible am exklusiven Gateway", () => {
     }
   });
 
-  it("liest den Wert auch aus $attrs — moddle legt Unbekanntes dort ab", () => {
+  it("also reads the value from $attrs — moddle puts unknown attributes there", () => {
     const { visual } = drawShape(
       gateway({ $attrs: { isMarkerVisible: "false" } }),
     );
     expect(visual.querySelector('[data-symbol="exclusive"]')).toBeNull();
   });
 
-  it("gilt nur für das exklusive Gateway — sonst ist das Symbol der Typ", () => {
+  it("applies only to the exclusive gateway — otherwise the symbol is the type", () => {
     const { visual } = drawShape({
       id: "Gw_2",
       type: "bpmn:ParallelGateway",
@@ -121,7 +121,7 @@ describe("OP-046 · isMarkerVisible am exklusiven Gateway", () => {
   });
 });
 
-describe("OP-046 · Mehrfachbeteiligter am Pool", () => {
+describe("OP-046 · multi-instance participant on the pool", () => {
   const pool = (multiplicity?: Record<string, unknown>): BpmnShape =>
     ({
       id: "Pool_1",
@@ -138,25 +138,25 @@ describe("OP-046 · Mehrfachbeteiligter am Pool", () => {
       }),
     }) as BpmnShape;
 
-  it("zeichnet drei Striche, wenn maximum grösser als 1 ist", () => {
+  it("draws three bars when maximum is greater than 1", () => {
     const { visual } = drawShape(pool({ maximum: 5 }));
     expect(
       visual.querySelectorAll('[data-marker="participant-multiplicity"]'),
     ).toHaveLength(3);
   });
 
-  it("zeichnet nichts ohne Angabe oder bei maximum 1", () => {
+  it("draws nothing without a value or with maximum 1", () => {
     for (const value of [undefined, { maximum: 1 }, {}]) {
       const { visual } = drawShape(pool(value));
       expect(
         visual.querySelectorAll('[data-marker="participant-multiplicity"]'),
-        `maximum=${JSON.stringify(value)} zeichnet einen Marker`,
+        `maximum=${JSON.stringify(value)} draws a marker`,
       ).toHaveLength(0);
     }
   });
 });
 
-describe("OP-046 · Nachrichtensymbol am Nachrichtenfluss", () => {
+describe("OP-046 · message symbol on the message flow", () => {
   const flow = (
     businessObject: ModdleElement,
     source?: BpmnShape,
@@ -173,21 +173,21 @@ describe("OP-046 · Nachrichtensymbol am Nachrichtenfluss", () => {
       ...(source ? { source } : {}),
     }) as BpmnConnection;
 
-  it("zeichnet es nur, wenn eine Nachricht daran hängt", () => {
-    const ohne = drawConnection(flow(bo("bpmn:MessageFlow")));
+  it("draws it only when a message is attached", () => {
+    const without = drawConnection(flow(bo("bpmn:MessageFlow")));
     expect(
-      ohne.visual.querySelector('[data-marker="messageflow-message"]'),
+      without.visual.querySelector('[data-marker="messageflow-message"]'),
     ).toBeNull();
 
-    const mit = drawConnection(
+    const withMessage = drawConnection(
       flow(bo("bpmn:MessageFlow", { messageRef: bo("bpmn:Message") })),
     );
     expect(
-      mit.visual.querySelector('[data-marker="messageflow-message"]'),
+      withMessage.visual.querySelector('[data-marker="messageflow-message"]'),
     ).not.toBeNull();
   });
 
-  it("füllt das Symbol beim Sender und lässt es beim Empfänger offen", () => {
+  it("fills the symbol at the sender and leaves it open at the receiver", () => {
     const sender = {
       id: "Send_1",
       type: "bpmn:SendTask",
@@ -197,28 +197,28 @@ describe("OP-046 · Nachrichtensymbol am Nachrichtenfluss", () => {
       height: 80,
       businessObject: bo("bpmn:SendTask"),
     } as BpmnShape;
-    const gesendet = drawConnection(
+    const sent = drawConnection(
       flow(bo("bpmn:MessageFlow", { messageRef: bo("bpmn:Message") }), sender),
     );
     expect(
-      gesendet.visual
+      sent.visual
         .querySelector('[data-marker="messageflow-message"]')
         ?.getAttribute("data-initiating"),
     ).toBe("true");
 
-    const empfangen = drawConnection(
+    const received = drawConnection(
       flow(bo("bpmn:MessageFlow", { messageRef: bo("bpmn:Message") })),
     );
     expect(
-      empfangen.visual
+      received.visual
         .querySelector('[data-marker="messageflow-message"]')
         ?.getAttribute("data-initiating"),
     ).toBe("false");
   });
 
-  it("setzt es auf halbe Länge des Polygonzugs, nicht in die Mitte der Box", () => {
-    // Bei einer L-förmigen Kante sind das zwei verschiedene Punkte, und nur
-    // der erste liegt auf der Linie.
+  it("places it at half the length of the polyline, not in the middle of the box", () => {
+    // For an L-shaped edge these are two different points, and only the
+    // first lies on the line.
     expect(
       midpointOf([
         { x: 0, y: 0 },
@@ -236,7 +236,7 @@ describe("OP-046 · Nachrichtensymbol am Nachrichtenfluss", () => {
   });
 });
 
-describe("OP-046 · DI-Farbattribute", () => {
+describe("OP-046 · DI colour attributes", () => {
   const task = (di: Record<string, unknown>): BpmnShape =>
     ({
       id: "Task_1",
@@ -249,7 +249,7 @@ describe("OP-046 · DI-Farbattribute", () => {
       di: di as unknown as ModdleElement,
     }) as BpmnShape;
 
-  it("übernimmt die bpmn.io-Schreibweise", () => {
+  it("takes over the bpmn.io notation", () => {
     const { visual } = drawShape(
       task({ "bioc:stroke": "#ff0000", "bioc:fill": "#00ff00" }),
     );
@@ -258,7 +258,7 @@ describe("OP-046 · DI-Farbattribute", () => {
     expect(outline?.getAttribute("fill")).toBe("#00ff00");
   });
 
-  it("übernimmt auch die OMG-Schreibweise aus $attrs", () => {
+  it("also takes over the OMG notation from $attrs", () => {
     const { visual } = drawShape(
       task({
         $attrs: {
@@ -272,11 +272,10 @@ describe("OP-046 · DI-Farbattribute", () => {
     ).toBe("#123456");
   });
 
-  it("verwirft alles, was keine Hexfarbe ist", () => {
-    // Der Wert kommt aus einer hochgeladenen Datei und landet in einem
-    // SVG-Attribut. Genau das ist die Stelle, an der eine ungeprüfte
-    // Zeichenkette nichts zu suchen hat.
-    for (const böse of [
+  it("discards everything that is not a hex colour", () => {
+    // The value comes from an uploaded file and ends up in an SVG attribute.
+    // That is exactly the place where an unchecked string has no business.
+    for (const evil of [
       "url(#x)",
       "expression(alert(1))",
       "red; stroke: black",
@@ -286,18 +285,18 @@ describe("OP-046 · DI-Farbattribute", () => {
       null,
     ]) {
       expect(
-        hexColor(böse),
-        `„${String(böse)}“ wurde durchgelassen`,
+        hexColor(evil),
+        `"${String(evil)}" was let through`,
       ).toBeUndefined();
-      const { visual } = drawShape(task({ "bioc:stroke": böse }));
+      const { visual } = drawShape(task({ "bioc:stroke": evil }));
       expect(visual.querySelector("[data-di-stroke]")).toBeNull();
     }
     expect(hexColor(undefined)).toBeUndefined();
   });
 
-  it("färbt eine Kante nicht zu", () => {
-    // Eine Kante hat `fill="none"`; ein Hintergrund an ihr liesse sie als
-    // Fläche zulaufen.
+  it("does not colour an edge", () => {
+    // An edge has `fill="none"`; a background on it would make it fill up as
+    // an area.
     const { visual } = drawConnection({
       id: "Flow_1",
       type: "bpmn:SequenceFlow",

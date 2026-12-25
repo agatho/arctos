@@ -1,58 +1,57 @@
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 6b · OP-070]
+ * [ARCTOS-FULL-2026-08-31 / Wave 6b · OP-070]
  *
- * Welle 5a hat die Reihenfolge fuer den Rest von OP-070 festgelegt:
- * `ai-act` → `settings` → `admin` → `admin/rls-audit`. Diese Datei prueft die
- * vier Bereiche nach denselben Massstaeben wie `wave5a-surfaces.test.ts` —
- * also EIGENSCHAFTEN und nicht Importe, weil ein `useTranslations`, das
- * niemand benutzt, die Ratsche senkt und am Bildschirm nichts aendert:
+ * Wave 5a fixed the order for the rest of OP-070:
+ * `ai-act` → `settings` → `admin` → `admin/rls-audit`. This file checks the
+ * four areas by the same standards as `wave5a-surfaces.test.ts` — that is,
+ * PROPERTIES and not imports, because a `useTranslations` that nobody uses
+ * lowers the ratchet and changes nothing on the screen:
  *
- *   §1 Die 36 umgestellten Seiten binden next-intl UND tragen keinen
- *      satzfoermigen Text mehr.
- *   §2 KEIN Pfad im Bildschirmbereich formatiert mehr mit einem fest
- *      verdrahteten Gebietsschema — ohne Ausnahme. Welle 5a musste
- *      `admin/rls-audit` namentlich ausnehmen; diese Welle hat die Datei
- *      umgestellt, und mit ihr faellt die Ausnahme.
- *   §3 Jeder Schluessel der bespielten Namensraeume liegt in BEIDEN Katalogen
- *      (OP-072), und der neue Namensraum `admin` ist registriert.
- *   §4 Der Befund aus Welle 5a wiederholt sich: `admin/connectors` baute
- *      „vor 3 Std." von Hand nach, obwohl `common.dashboard.timeAgo.*` seit
- *      jeher in beiden Sprachen im Katalog steht. Die Seite benutzt jetzt den
- *      Katalog.
- *   §5 Keine Seite der vier Bereiche fuehrt mehr eine EIGENE Zweitmechanik
- *      (`titleDe`/`titleEn`, `const t = (de, en) => …`). Fuer den Nutzer war
- *      das zweisprachig, fuer jedes Werkzeug unsichtbar.
- *   §6 Die Jahreszahl des Jahresberichts geht als ZEICHENKETTE in ICU — als
- *      Zahl uebergeben stuende dort im deutschen Gebietsschema „2.026".
+ *   §1 The 36 converted pages bind next-intl AND no longer carry any
+ *      sentence-shaped text.
+ *   §2 NO path in the screen area formats with a hard-wired locale any
+ *      more — without exception. Wave 5a had to exempt `admin/rls-audit` by
+ *      name; this wave converted the file, and with it the exemption goes.
+ *   §3 Every key of the namespaces touched lies in BOTH catalogues
+ *      (OP-072), and the new namespace `admin` is registered.
+ *   §4 The finding from Wave 5a repeats itself: `admin/connectors` rebuilt
+ *      "3 hrs ago" by hand, although `common.dashboard.timeAgo.*` has always
+ *      been in the catalogue in both languages. The page now uses the
+ *      catalogue.
+ *   §5 No page of the four areas carries its OWN second mechanism any more
+ *      (`titleDe`/`titleEn`, `const t = (de, en) => …`). For the user that
+ *      was bilingual, for every tool invisible.
+ *   §6 The year of the annual report goes into ICU as a STRING — passed as a
+ *      number, the German locale would show "2.026" there.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 
-// [ARCTOS-FULL-2026-08-31 · Welle 8d] Die Regel kannte bis hierher nur die
-// halbe Form. `toLocaleString("de-DE")` fiel auf, `new Intl.NumberFormat(
-// "de-DE")` nicht — dieselbe Wirkung, anderer Aufruf. Genau darueber sind in
-// Welle 6b 20 Geldbetraege durchgerutscht. Die Regel deckt jetzt beide Formen;
-// `g` ist absichtlich NICHT gesetzt, weil ein `RegExp` mit `g` zwischen
-// Aufrufen seinen `lastIndex` behaelt und dann jeden zweiten Treffer
-// verschluckt — die Kopie fuer `matchAll` wird an der Fundstelle erzeugt.
-const FESTES_GEBIETSSCHEMA_QUELLE =
+// [ARCTOS-FULL-2026-08-31 · Wave 8d] Up to this point the rule knew only
+// half the form. `toLocaleString("de-DE")` was caught, `new Intl.NumberFormat(
+// "de-DE")` was not — the same effect, a different call. Exactly that is how
+// 20 money amounts slipped through in Wave 6b. The rule now covers both
+// forms; `g` is deliberately NOT set, because a `RegExp` with `g` keeps its
+// `lastIndex` between calls and then swallows every second match — the copy
+// for `matchAll` is created at the point of use.
+const FIXED_LOCALE_SOURCE =
   "(?:toLocale[A-Za-z]*|Intl\\.(?:NumberFormat|DateTimeFormat|RelativeTimeFormat|ListFormat|PluralRules|Collator))\\(\\s*[\"'][a-z]{2}-[A-Z]{2}[\"']";
-const FESTES_GEBIETSSCHEMA = () => new RegExp(FESTES_GEBIETSSCHEMA_QUELLE, "g");
+const FIXED_LOCALE = () => new RegExp(FIXED_LOCALE_SOURCE, "g");
 
 const WEB = path.join(__dirname, "../../..");
 const SRC = path.join(WEB, "src");
 const MESSAGES = path.join(WEB, "messages");
 
-/** Die Oberflaechen, die Welle 6b umgestellt hat. */
+/** The surfaces that Wave 6b converted. */
 const CONVERTED = [
-  // 1. `ai-act` — groesster Einzelblock, regulatorisch exponiert.
+  // 1. `ai-act` — largest single block, regulatorily exposed.
   //
-  // Die ersten neun standen auf der Ratschenliste. Die sieben danach NICHT:
-  // sie banden `useTranslations("aiAct")` an `_t` und benutzten die Bindung
-  // nie — fuer den Zaehler galten sie als uebersetzt, auf dem Bildschirm
-  // stand fest verdrahtetes Deutsch. Die letzten vier benutzen `t`, trugen
-  // daneben aber englische Restbeschriftungen.
+  // The first nine were on the ratchet list. The seven after them were NOT:
+  // they bound `useTranslations("aiAct")` to `_t` and never used the
+  // binding — for the counter they counted as translated, on the screen
+  // there was hard-wired German. The last four use `t`, but also carried
+  // leftover English labels.
   "app/(dashboard)/ai-act/annual-report/[year]/page.tsx",
   "app/(dashboard)/ai-act/corrective-actions/[id]/page.tsx",
   "app/(dashboard)/ai-act/frias/[id]/page.tsx",
@@ -73,7 +72,7 @@ const CONVERTED = [
   "app/(dashboard)/ai-act/framework-mappings/page.tsx",
   "app/(dashboard)/ai-act/frias/page.tsx",
   "app/(dashboard)/ai-act/oversight-logs/page.tsx",
-  // 2. `settings` — war ueber `titleDe`/`titleEn` bereits zweisprachig
+  // 2. `settings` — was already bilingual via `titleDe`/`titleEn`
   "app/(dashboard)/settings/page.tsx",
   "app/(dashboard)/settings/modules/[moduleKey]/page.tsx",
   "app/(dashboard)/settings/ai-providers/page.tsx",
@@ -89,7 +88,7 @@ const CONVERTED = [
   "app/(dashboard)/admin/reminders/page.tsx",
   "app/(dashboard)/admin/review-cycles/page.tsx",
   "app/(dashboard)/admin/roles/page.tsx",
-  // 4. der letzte Fall mit festem Gebietsschema
+  // 4. the last case with a fixed locale
   "app/(dashboard)/admin/rls-audit/page.tsx",
 ];
 
@@ -98,38 +97,38 @@ const LINE_COMMENT = /(^|[^:])\/\/[^\n]*/g;
 
 function code(rel: string): string {
   const p = path.join(SRC, rel);
-  if (!existsSync(p)) throw new Error(`Datei fehlt: ${rel}`);
+  if (!existsSync(p)) throw new Error(`file missing: ${rel}`);
   return readFileSync(p, "utf8")
     .replace(BLOCK_COMMENT, "")
     .replace(LINE_COMMENT, "$1");
 }
 
 /**
- * Satzfoermiger Text — dieselbe Definition wie in Welle 5a: ein JSX-Textknoten
- * oder ein Literal mit mindestens zwei Woertern, das mit einem Grossbuchstaben
- * beginnt und keine Tailwind-Klassenkette ist. `CODEISH` haelt
- * TypeScript-Generika (`useState<Foo>(null)`) heraus; ohne diesen Filter
- * meldete der Test in jeder Datei mit generischem Zustand einen Fund.
+ * Sentence-shaped text — the same definition as in Wave 5a: a JSX text node
+ * or a literal with at least two words that starts with a capital letter and
+ * is not a Tailwind class chain. `CODEISH` keeps TypeScript generics
+ * (`useState<Foo>(null)`) out; without this filter the test reported a
+ * finding in every file with generic state.
  */
 const TAILWINDISH = /^[a-z0-9:/[\]\-.%()#&_,'"+*<>=@!~ ]+$/;
 const CODEISH = /[=;(){}[\]]|^[,).]|\.\w+\(|=>/;
 
 /**
- * Namentliche Ausnahmen, jede mit ihrem Grund — absichtlich HIER und nicht im
- * Quelltext: eine Ausnahme, die im Test steht, muss beim Lesen des Tests
- * begruendet werden.
+ * Named exemptions, each with its reason — deliberately HERE and not in the
+ * source: an exemption that lives in the test has to be justified when the
+ * test is read.
  */
 const ALLOWED: Record<string, string[]> = {
-  // KEIN Anzeigetext: `throw new Error("Failed to load")` markiert im
-  // `try` den Nicht-200-Fall; der `catch` daneben verwirft die Nachricht und
-  // setzt einen Katalogtext (`…loadError`) bzw. eine leere Liste. Uebersetzt
-  // gehoert, was der Nutzer sieht — und das ist der Katalogtext.
+  // NOT display text: `throw new Error("Failed to load")` marks the non-200
+  // case inside the `try`; the `catch` next to it discards the message and
+  // sets a catalogue text (`…loadError`) or an empty list respectively. What
+  // needs translating is what the user sees — and that is the catalogue text.
   //
-  // Die Gegenprobe: in den SECHS Dateien, deren `catch` `e.message` wirklich
-  // auf den Bildschirm bringt (`annual-report`, `frias`, `incidents/monitor`,
-  // `settings/modules`, `settings/ai-providers`, `admin/rls-audit`), steht
-  // diese Zeichenkette NICHT in dieser Liste — dort wurde sie auf
-  // `common.httpError` umgestellt.
+  // The cross-check: in the SIX files whose `catch` really puts `e.message`
+  // on the screen (`annual-report`, `frias`, `incidents/monitor`,
+  // `settings/modules`, `settings/ai-providers`, `admin/rls-audit`), this
+  // string is NOT in this list — there it was switched to
+  // `common.httpError`.
   "app/(dashboard)/admin/approvals/page.tsx": ["Failed to load"],
   "app/(dashboard)/admin/approvals/requests/page.tsx": ["Failed to load"],
   "app/(dashboard)/admin/messaging/page.tsx": ["Failed to load"],
@@ -138,10 +137,10 @@ const ALLOWED: Record<string, string[]> = {
   "app/(dashboard)/admin/content-requests/page.tsx": [
     "Failed to load requests",
   ],
-  // KEIN Anzeigetext: "Cloud Security" ist der Bezeichner, unter dem die
-  // Schnittstelle die Kategorie liefert (`ct.category`), und zugleich der
-  // Schluessel dreier Tabellen im Quelltext. Angezeigt wird er nicht mehr —
-  // `CATEGORY_SLUG` bildet ihn auf `connectors.category.cloud_security` ab.
+  // NOT display text: "Cloud Security" is the identifier under which the
+  // API delivers the category (`ct.category`), and at the same time the key
+  // of three tables in the source. It is no longer displayed —
+  // `CATEGORY_SLUG` maps it to `connectors.category.cloud_security`.
   "app/(dashboard)/admin/connectors/page.tsx": ["Cloud Security"],
 };
 
@@ -162,7 +161,7 @@ function literalText(rel: string, src: string): string[] {
   return found.filter((t) => !allowed.includes(t));
 }
 
-// ── Katalog ────────────────────────────────────────────────────────────────
+// ── Catalogue ──────────────────────────────────────────────────────────────
 
 function leaves(obj: unknown, prefix: string, out: Set<string>): void {
   if (!obj || typeof obj !== "object") return;
@@ -180,10 +179,10 @@ function readNs(locale: string, file: string): Record<string, unknown> {
 }
 
 /**
- * Der Nachrichtenbaum, wie ihn `src/i18n/request.ts` baut: `common.json`
- * einmal in die WURZEL gespreizt und einmal als `common` gefuehrt. Genau diese
- * Doppelung ist der Sachverhalt aus dem OP-073-Nachtrag; wer hier abkuerzt,
- * prueft einen Baum, den die Anwendung nie sieht.
+ * The message tree as `src/i18n/request.ts` builds it: `common.json` spread
+ * once into the ROOT and carried once as `common`. Exactly this duplication
+ * is the matter from the OP-073 addendum; whoever takes a shortcut here
+ * checks a tree the application never sees.
  */
 function catalogue(locale: string): Set<string> {
   const out = new Set<string>();
@@ -195,34 +194,34 @@ function catalogue(locale: string): Set<string> {
   return out;
 }
 
-/** Vollstaendiges Escaping fuer einen in ein RegExp interpolierten Bezeichner.
- *  Gleiche Form wie `escapeRegex` in
- *  `src/components/bpmn/arctos-grc-extractor.ts`. Vorher stand hier
- *  `name.replace(/\$/g, "\\$")` — nur `$`, und damit eine Zusicherung, die
- *  weniger haelt als sie sagt (OP-257, js/incomplete-sanitization). */
+/** Complete escaping for an identifier interpolated into a RegExp.
+ *  Same form as `escapeRegex` in
+ *  `src/components/bpmn/arctos-grc-extractor.ts`. Previously this read
+ *  `name.replace(/\$/g, "\\$")` — only `$`, and therefore an assertion that
+ *  holds less than it claims (OP-257, js/incomplete-sanitization). */
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
+describe("[OP-070] Wave 6b — ai-act, settings, admin, rls-audit", () => {
   // ── §1 ───────────────────────────────────────────────────────────────────
-  it.each(CONVERTED)("%s bindet next-intl", (rel) => {
+  it.each(CONVERTED)("%s wires up next-intl", (rel) => {
     expect(code(rel)).toMatch(/\b(useTranslations|getTranslations)\s*\(/);
   });
 
-  it.each(CONVERTED)("%s traegt keinen satzfoermigen Text mehr", (rel) => {
+  it.each(CONVERTED)("%s no longer carries sentence-like text", (rel) => {
     expect(literalText(rel, code(rel))).toEqual([]);
   });
 
   // ── §2 ───────────────────────────────────────────────────────────────────
   //
-  // Die zweite, unsichtbarere Haelfte von OP-070. Welle 5a hat sie von 70 auf
-  // 2 Fundstellen gebracht und musste die letzten beiden namentlich ausnehmen:
-  // `admin/rls-audit` waehlte in JEDEM Zweig seiner eigenen Zweisprachigkeit
-  // das passende Tag, und eine Teilaenderung haette die Datei inkonsistent
-  // gemacht. Diese Welle hat sie ganz umgestellt — die Ausnahme ist weg, und
-  // der Wachposten steht ohne sie.
-  it("KEIN Pfad unter app/(dashboard), app/(portal) und components formatiert mit festem Gebietsschema", () => {
+  // The second, less visible half of OP-070. Wave 5a brought it down from 70
+  // to 2 occurrences and had to exempt the last two by name:
+  // `admin/rls-audit` chose the matching tag in EVERY branch of its own
+  // bilingualism, and a partial change would have made the file
+  // inconsistent. This wave converted it completely — the exemption is gone,
+  // and the guard stands without it.
+  it("NO path under app/(dashboard), app/(portal) and components formats with a fixed locale", () => {
     const roots = [
       path.join(SRC, "app/(dashboard)"),
       path.join(SRC, "app/(portal)"),
@@ -237,7 +236,7 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
           const src = readFileSync(p, "utf8")
             .replace(BLOCK_COMMENT, "")
             .replace(LINE_COMMENT, "$1");
-          for (const m of src.matchAll(FESTES_GEBIETSSCHEMA())) {
+          for (const m of src.matchAll(FIXED_LOCALE())) {
             offenders.push(`${path.relative(SRC, p)}: ${m[0]}`);
           }
         }
@@ -249,10 +248,10 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
 
   // ── §3 ───────────────────────────────────────────────────────────────────
   //
-  // OP-072: ein Schluessel, der nur in einer Sprache existiert, rendert in der
-  // anderen seinen eigenen Pfad als sichtbaren Text. Geprueft gegen die
-  // Namensraum-DATEIEN, nicht gegen das gebaute Buendel — ein veraltetes
-  // Buendel darf diesen Test nicht gruen faerben.
+  // OP-072: a key that exists in only one language renders its own path as
+  // visible text in the other. Checked against the namespace FILES, not
+  // against the built bundle — a stale bundle must not turn this test
+  // green.
   const TOUCHED_NAMESPACES = [
     "admin",
     "aiAct",
@@ -261,7 +260,7 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
     "modules.detail",
   ];
 
-  it("jeder Schluessel der bespielten Namensraeume liegt in DE und EN", () => {
+  it("every key of the touched namespaces exists in DE and EN", () => {
     const de = catalogue("de");
     const en = catalogue("en");
     const inScope = (k: string) =>
@@ -273,24 +272,24 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
     expect({ onlyDe, onlyEn }).toEqual({ onlyDe: [], onlyEn: [] });
   });
 
-  it("der neue Namensraum `admin` ist in request.ts registriert und liegt in beiden Sprachen", () => {
+  it("the new namespace `admin` is registered in request.ts and exists in both languages", () => {
     const request = readFileSync(path.join(SRC, "i18n/request.ts"), "utf8");
     expect(request).toContain('["admin", "admin"]');
     for (const locale of ["de", "en"]) {
       const out = new Set<string>();
       leaves(readNs(locale, "admin"), "", out);
-      expect(out.size, `${locale}/admin.json ist leer`).toBeGreaterThan(100);
+      expect(out.size, `${locale}/admin.json is empty`).toBeGreaterThan(100);
     }
   });
 
-  it("die DE- und EN-Fassung der neuen Namensraeume sind nicht wortgleich", () => {
-    // Ein Katalog, in dem EN die deutsche Zeichenkette wiederholt, waere
-    // OP-070 mit zusaetzlichen Schritten. Geprueft an Saetzen (mindestens
-    // zwei Woerter) — Eigennamen und Abkuerzungen sind zu Recht gleich.
-    // Nur die Knoten, die DIESE Welle geschrieben hat. `aiAct.title` ist
-    // „EU AI Act Governance" — der Eigenname des Moduls, in beiden Sprachen
-    // gleich und aelter als diese Welle. Ihn hier mitzupruefen hiesse, einen
-    // Eigennamen zu uebersetzen, um einen Test gruen zu bekommen.
+  it("the DE and EN versions of the new namespaces are not identical", () => {
+    // A catalogue in which EN repeats the German string would be OP-070
+    // with extra steps. Checked on sentences (at least two words) — proper
+    // names and abbreviations are rightly identical.
+    // Only the nodes that THIS wave wrote.
+    // [OP-540] `aiAct.title` is no longer left out as a "proper name": the
+    // German page showed "EU AI Act Governance" and now reads
+    // "Governance nach KI-Verordnung".
     const WAVE_NODES: Record<string, string[]> = {
       admin: [""],
       "ai-act": [
@@ -332,20 +331,20 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
         sentences++;
         if (d === e) identical++;
       }
-      expect(sentences, `${ns}: keine Saetze gefunden`).toBeGreaterThan(20);
-      expect(identical, `${ns}: ${identical} Saetze wortgleich`).toBe(0);
+      expect(sentences, `${ns}: no sentences found`).toBeGreaterThan(20);
+      expect(identical, `${ns}: ${identical} sentences identical`).toBe(0);
     }
   });
 
   // ── §4 ───────────────────────────────────────────────────────────────────
   //
-  // Der Befund aus Welle 5a, hier zum zweiten Mal: die Uebersetzung war da.
-  // `admin/connectors` baute „vor 3 Std." und „vor 2 Tagen" von Hand nach —
-  // samt selbstgebauter Mehrzahl (`Tag${days > 1 ? "en" : ""}`) — obwohl
-  // `common.dashboard.timeAgo.*` seit jeher in BEIDEN Sprachen im Katalog
-  // steht, mit korrekten ICU-Mehrzahlformen. Auch „Nie" gab es schon als
-  // `common.users.never`.
-  it("admin/connectors benutzt die vorhandenen timeAgo-Nachrichten statt einer Zweitfassung", () => {
+  // The finding from Wave 5a, here for the second time: the translation was
+  // there. `admin/connectors` rebuilt "3 hrs ago" and "2 days ago" by hand —
+  // including a home-made plural (`Tag${days > 1 ? "en" : ""}`) — although
+  // `common.dashboard.timeAgo.*` has always been in the catalogue in BOTH
+  // languages, with correct ICU plural forms. "Never" also already existed
+  // as `common.users.never`.
+  it("admin/connectors uses the existing timeAgo messages instead of a second copy", () => {
     const src = code("app/(dashboard)/admin/connectors/page.tsx");
     for (const key of [
       "dashboard.timeAgo.justNow",
@@ -354,9 +353,9 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
       "dashboard.timeAgo.daysAgo",
       "users.never",
     ]) {
-      expect(src, `${key} wird nicht benutzt`).toContain(`"${key}"`);
+      expect(src, `${key} is not used`).toContain(`"${key}"`);
     }
-    // Und die deutsche Zweitfassung ist wirklich weg.
+    // And the German second version is really gone.
     expect(src).not.toMatch(/vor \$\{/);
     expect(src).not.toContain('"Nie"');
 
@@ -375,36 +374,36 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
 
   // ── §5 ───────────────────────────────────────────────────────────────────
   //
-  // Die Zweitmechanik. Diese Seiten WAREN zweisprachig — ueber
-  // `titleDe`/`titleEn`-Paare und eine seitenlokale Hilfsfunktion
-  // `const t = (de, en) => locale === "de" ? de : en`. Fuer den Nutzer wirkte
-  // das; fuer die Ratsche, jedes Werkzeug und jede Uebersetzungsschleife war
-  // es unsichtbar, und ein dritter Sprachwunsch haette jede Seite einzeln
-  // getroffen.
-  it("keine Seite der vier Bereiche fuehrt noch eine eigene Zweitmechanik", () => {
+  // The second mechanism. These pages WERE bilingual — via
+  // `titleDe`/`titleEn` pairs and a page-local helper
+  // `const t = (de, en) => locale === "de" ? de : en`. For the user that
+  // worked; for the ratchet, every tool and every translation loop it was
+  // invisible, and a request for a third language would have hit every page
+  // individually.
+  it("no page of the four areas still runs its own second mechanism", () => {
     const offenders: string[] = [];
     for (const rel of CONVERTED) {
       const src = code(rel);
-      // Absichtlich auf die EIGENSCHAFTSDEFINITION verengt (`titleDe:`), nicht
-      // auf jedes Vorkommen: `config.descriptionDe` in
-      // `settings/modules/[moduleKey]` ist ein Feld der DATENBANK
-      // (`module_config`), also mandantenspezifischer Inhalt und kein
-      // Katalogtext. Das ist kein Restbestand der Zweitmechanik.
+      // Deliberately narrowed to the PROPERTY DEFINITION (`titleDe:`), not
+      // to every occurrence: `config.descriptionDe` in
+      // `settings/modules/[moduleKey]` is a DATABASE field
+      // (`module_config`), i.e. tenant-specific content and not catalogue
+      // text. That is not a remnant of the second mechanism.
       if (
         /(?<![.\w])(titleDe|titleEn|labelDe|labelEn|descriptionDe|descriptionEn)\s*:/.test(
           src,
         )
       )
-        offenders.push(`${rel}: De/En-Paare`);
+        offenders.push(`${rel}: De/En pairs`);
       if (/const t = \(\s*de\s*:/.test(src))
         offenders.push(`${rel}: const t = (de, en) => …`);
     }
     expect(offenders).toEqual([]);
   });
 
-  it("settings/page.tsx traegt am Abzeichen einen Schluessel, keinen deutschen Text", () => {
-    // Vorher: `badge: "neu"` — der fertige TEXT stand in der Tabelle, und ein
-    // englischsprachiger Nutzer las auf der englischen Seite „NEU".
+  it("settings/page.tsx carries a key on the badge, not German text", () => {
+    // Before: `badge: "neu"` — the finished TEXT was in the table, and an
+    // English-speaking user read "NEU" ("NEW") on the English page.
     const src = code("app/(dashboard)/settings/page.tsx");
     expect(src).not.toMatch(/badge\??:\s*"neu"/);
     expect(src).toContain("settings.hub.badge.");
@@ -422,10 +421,10 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
 
   // ── §6 ───────────────────────────────────────────────────────────────────
   //
-  // Der Fallstrick aus Welle 5a, Schnitt 1: ICU schickt ein blosses `{year}`
-  // durch `Intl.NumberFormat`. Als Zahl uebergeben stuende im Jahresbericht
-  // „2.026" — im Titel des Dokuments, das die Organisation nach aussen gibt.
-  it("der Jahresbericht uebergibt das Jahr als Zeichenkette an ICU", () => {
+  // The pitfall from Wave 5a, cut 1: ICU sends a bare `{year}` through
+  // `Intl.NumberFormat`. Passed as a number, the annual report would show
+  // "2.026" — in the title of the document the organisation hands out.
+  it("the annual report passes the year to ICU as a string", () => {
     const src = code("app/(dashboard)/ai-act/annual-report/[year]/page.tsx");
     expect(src).toContain("year: String(year)");
     expect(src).not.toMatch(/annualReport\.title",\s*\{\s*year\s*\}/);
@@ -433,17 +432,17 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
 
   // ── §7 ───────────────────────────────────────────────────────────────────
   //
-  // Der schwerste Befund dieser Welle. Die i18n-Ratsche zaehlt Dateien, die
-  // `useTranslations` NICHT importieren. Sieben Seiten des ai-act-Moduls
-  // schrieben `const _t = useTranslations("aiAct");` und benutzten die
-  // Bindung nie — der Unterstrich sorgte zugleich dafuer, dass
-  // `no-unused-vars` schwieg. Fuer den Zaehler waren sie uebersetzt, auf dem
-  // Bildschirm stand fest verdrahtetes Deutsch.
+  // The most serious finding of this wave. The i18n ratchet counts files
+  // that do NOT import `useTranslations`. Seven pages of the ai-act module
+  // wrote `const _t = useTranslations("aiAct");` and never used the
+  // binding — the underscore at the same time made sure that
+  // `no-unused-vars` stayed silent. For the counter they were translated, on
+  // the screen there was hard-wired German.
   //
-  // Das ist genau die Fehlerform, vor der Welle 5a gewarnt hat („ein
-  // `useTranslations`, das niemand benutzt, senkt die Ratsche und aendert am
-  // Bildschirm nichts") — sie war da schon real, nur ungezaehlt.
-  it("keine der umgestellten Seiten bindet next-intl, ohne die Bindung zu benutzen", () => {
+  // That is exactly the failure mode Wave 5a warned about ("a
+  // `useTranslations` that nobody uses lowers the ratchet and changes
+  // nothing on the screen") — it was already real back then, just uncounted.
+  it("none of the converted pages binds next-intl without using the binding", () => {
     const offenders: string[] = [];
     for (const rel of CONVERTED) {
       const src = code(rel);
@@ -462,11 +461,11 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("das gesamte ai-act-Modul traegt keinen fest verdrahteten Text mehr", () => {
-    // Nicht nur die gelisteten Seiten: der ganze Ordner. `ai-act` ist der
-    // regulatorisch exponierteste Teil des Produkts, und die Ratsche hat dort
-    // sieben Seiten nicht gesehen (§7) und vier weitere mit englischen
-    // Restbeschriftungen durchgelassen.
+  it("the whole ai-act module no longer carries hard-wired text", () => {
+    // Not only the listed pages: the whole folder. `ai-act` is the most
+    // regulatorily exposed part of the product, and the ratchet missed seven
+    // pages there (§7) and let four more through with leftover English
+    // labels.
     const dir = path.join(SRC, "app/(dashboard)/ai-act");
     const offenders: string[] = [];
     const walk = (d: string) => {
@@ -486,24 +485,23 @@ describe("[OP-070] Welle 6b — ai-act, settings, admin, rls-audit", () => {
 
   // ── §8 ───────────────────────────────────────────────────────────────────
   //
-  // Hier stand die Liste der 18 Dateien, die Geld weiterhin mit
-  // `new Intl.NumberFormat("de-DE", { style: "currency" })` formatierten,
-  // geprueft auf GLEICHHEIT — „beziffert statt behauptet", und zugleich die
-  // Bremse gegen Zuwachs.
+  // Here stood the list of the 18 files that still formatted money with
+  // `new Intl.NumberFormat("de-DE", { style: "currency" })`, checked for
+  // EQUALITY — "quantified instead of claimed", and at the same time the
+  // brake against growth.
   //
-  // [Welle 8b · OP-203] Alle 18 sind umgestellt. Die Liste ist damit leer,
-  // und darum steht sie nicht mehr da: eine Ausnahmeliste, die niemand mehr
-  // braucht, ist eine Einladung, die naechste Ausnahme hineinzuschreiben —
-  // dieselbe Begruendung, mit der Welle 6b die Ausnahme aus
-  // `wave5a-surfaces.test.ts` gestrichen hat. Die Zusicherung selbst ist
-  // nicht weggefallen, sondern schaerfer geworden: sie steht in
-  // `wave8b-surfaces.test.ts` §2 und prueft den ganzen Bildschirmbereich
-  // OHNE Ausnahmeliste.
+  // [Wave 8b · OP-203] All 18 are converted. The list is therefore empty,
+  // and that is why it is no longer here: an exemption list that nobody
+  // needs any more is an invitation to write the next exemption into it —
+  // the same reasoning with which Wave 6b struck the exemption from
+  // `wave5a-surfaces.test.ts`. The assertion itself has not gone away but
+  // become sharper: it lives in `wave8b-surfaces.test.ts` §2 and checks the
+  // whole screen area WITHOUT an exemption list.
 
-  it("das Mittel gegen das feste Gebietsschema bei Geld existiert und wird benutzt", () => {
-    // Welle 5a hat zweimal denselben Befund gemacht: das Mittel war da und
-    // nicht angeschlossen. Ein Mittel, das NIRGENDS benutzt wird, ist die
-    // Vorstufe davon — deshalb prueft dieser Test beides.
+  it("the remedy for the fixed locale on money exists and is used", () => {
+    // Wave 5a made the same finding twice: the remedy was there and not
+    // wired up. A remedy that is used NOWHERE is the precursor of that —
+    // which is why this test checks both.
     const lib = readFileSync(path.join(SRC, "lib/format-date.ts"), "utf8");
     expect(lib).toMatch(/export function formatCurrency\(/);
     expect(lib).toMatch(/formatCurrency: \(/);

@@ -10,7 +10,7 @@ import { z } from "zod";
 // ─── Request: POST /api/v1/ai/draft-policy ─────────────────────
 
 export const aiDraftPolicySchema = z.object({
-  catalogEntryIds: z.array(z.string().uuid()).min(1).max(20),
+  catalogEntryIds: z.array(z.string().guid()).min(1).max(20),
   documentCategory: z.enum(["policy", "procedure", "guideline"]),
   language: z.enum(["de", "en"]),
   context: z.string().max(2000).optional(),
@@ -21,7 +21,7 @@ export type AiDraftPolicyRequest = z.infer<typeof aiDraftPolicySchema>;
 // ─── Request: POST /api/v1/ai/suggest-controls ─────────────────
 
 export const aiSuggestControlsSchema = z.object({
-  riskId: z.string().uuid(),
+  riskId: z.string().guid(),
 });
 
 export type AiSuggestControlsRequest = z.infer<typeof aiSuggestControlsSchema>;
@@ -30,8 +30,8 @@ export type AiSuggestControlsRequest = z.infer<typeof aiSuggestControlsSchema>;
 
 export const aiExplainGapSchema = z
   .object({
-    soaEntryId: z.string().uuid().optional(),
-    catalogEntryId: z.string().uuid().optional(),
+    soaEntryId: z.string().guid().optional(),
+    catalogEntryId: z.string().guid().optional(),
     language: z.enum(["de", "en"]).default("de"),
   })
   .refine((v) => Boolean(v.soaEntryId) !== Boolean(v.catalogEntryId), {
@@ -55,7 +55,7 @@ export type AiPolicyDraftResponse = z.infer<typeof aiPolicyDraftResponseSchema>;
 export const aiControlSuggestionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("link_existing"),
-    controlId: z.string().uuid(),
+    controlId: z.string().guid(),
     reason: z.string().min(1).max(2000),
   }),
   z.object({

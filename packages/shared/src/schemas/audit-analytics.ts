@@ -24,7 +24,7 @@ export const outlierMethodValues = ["zscore", "iqr"] as const;
 export const createAnalyticsImportSchema = z.object({
   name: z.string().min(1).max(500),
   fileName: z.string().min(1).max(500),
-  auditId: z.string().uuid().optional(),
+  auditId: z.string().guid().optional(),
   schemaJson: z.array(
     z.object({
       columnName: z.string().max(200),
@@ -33,7 +33,7 @@ export const createAnalyticsImportSchema = z.object({
     }),
   ),
   rowCount: z.number().int().min(1).max(50000),
-  dataJson: z.array(z.record(z.unknown())).max(50000),
+  dataJson: z.array(z.record(z.string(), z.unknown())).max(50000),
 });
 
 // ──────────────────────────────────────────────────────────────
@@ -62,6 +62,23 @@ export const runAnalysisSchema = z.object({
 export const createFindingFromAnalysisSchema = z.object({
   title: z.string().min(1).max(500).optional(),
   description: z.string().max(5000).optional(),
+  // [OP-365] Flagged items are leads for review, so an observation unless
+  // the auditor rates it differently.
+  severity: z
+    .enum([
+      "positive",
+      "conforming",
+      "opportunity_for_improvement",
+      "minor_nonconformity",
+      "major_nonconformity",
+      "observation",
+      "recommendation",
+      "improvement_requirement",
+      "insignificant_nonconformity",
+      "significant_nonconformity",
+    ])
+    .default("observation"),
+  ownerId: z.string().guid().optional(),
 });
 
 // ──────────────────────────────────────────────────────────────

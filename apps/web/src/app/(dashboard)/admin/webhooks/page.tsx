@@ -38,14 +38,11 @@ import {
 } from "@/components/ui/select";
 
 import type { WebhookRegistrationData, EventFilter } from "@grc/shared";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 // ── Types ─────────────────────────────────────────────────────
 
-const TEMPLATE_TYPES = [
-  { value: "generic", label: "Generic JSON" },
-  { value: "slack", label: "Slack" },
-  { value: "teams", label: "Microsoft Teams" },
-];
+const TEMPLATE_TYPES = ["generic", "slack", "teams"];
 
 const ENTITY_TYPES = [
   "risk",
@@ -72,6 +69,10 @@ const EVENT_TYPES = [
 
 export default function WebhooksAdminPage() {
   const t = useTranslations("platform");
+  const label = useEnumLabel();
+  // [OP-496] "entity.created" -> catalogue key "created".
+  const eventLabel = (eventType: string) =>
+    enumLabel(t, "events.types", eventType.replace(/^entity\./, ""));
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
   const [createdSecret, setCreatedSecret] = useState<string | null>(null);
@@ -79,7 +80,6 @@ export default function WebhooksAdminPage() {
   const [testResult, setTestResult] = useState<{
     success: boolean;
     statusCode?: number;
-    error?: string;
   } | null>(null);
 
   // Form state
@@ -90,10 +90,10 @@ export default function WebhooksAdminPage() {
   const [formEventTypes, setFormEventTypes] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: webhooks = [],
     isPending: loading,
@@ -283,8 +283,8 @@ export default function WebhooksAdminPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {TEMPLATE_TYPES.map((tt) => (
-                        <SelectItem key={tt.value} value={tt.value}>
-                          {tt.label}
+                        <SelectItem key={tt} value={tt}>
+                          {enumLabel(t, "webhooks.templateTypes", tt)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -304,7 +304,7 @@ export default function WebhooksAdminPage() {
                         className="cursor-pointer"
                         onClick={() => toggleEntityType(et)}
                       >
-                        {et}
+                        {label("entityType", et)}
                       </Badge>
                     ))}
                   </div>
@@ -323,7 +323,7 @@ export default function WebhooksAdminPage() {
                         className="cursor-pointer"
                         onClick={() => toggleEventType(et)}
                       >
-                        {et.replace("entity.", "")}
+                        {eventLabel(et)}
                       </Badge>
                     ))}
                   </div>
@@ -362,7 +362,8 @@ export default function WebhooksAdminPage() {
         >
           {testResult.success
             ? `${t("webhooks.testSuccess")} (HTTP ${testResult.statusCode})`
-            : `${t("webhooks.testFailed")}: ${testResult.error ?? `HTTP ${testResult.statusCode}`}`}
+            : // [OP-506] The runtime's exception text is not shown.
+              `${t("webhooks.testFailed")}${testResult.statusCode ? `: HTTP ${testResult.statusCode}` : ""}`}
           <Button
             variant="ghost"
             size="sm"
@@ -409,7 +410,13 @@ export default function WebhooksAdminPage() {
                           : t("webhooks.inactive")}
                       </Badge>
                       {wh.templateType && (
-                        <Badge variant="outline">{wh.templateType}</Badge>
+                        <Badge variant="outline">
+                          {enumLabel(
+                            t,
+                            "webhooks.templateTypes",
+                            wh.templateType,
+                          )}
+                        </Badge>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground truncate">
@@ -422,7 +429,7 @@ export default function WebhooksAdminPage() {
                           variant="outline"
                           className="text-[10px] px-1.5"
                         >
-                          {et}
+                          {label("entityType", et)}
                         </Badge>
                       ))}
                       {filter?.events?.map((ev) => (
@@ -431,7 +438,7 @@ export default function WebhooksAdminPage() {
                           variant="outline"
                           className="text-[10px] px-1.5 bg-blue-50"
                         >
-                          {ev.replace("entity.", "")}
+                          {eventLabel(ev)}
                         </Badge>
                       ))}
                     </div>

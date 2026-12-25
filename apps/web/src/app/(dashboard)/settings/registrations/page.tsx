@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface Row {
   id: string;
@@ -43,8 +45,9 @@ function statusLabel(
   }
 }
 
-export default function RegistrationsPage() {
+function RegistrationsPageContent() {
   const t = useTranslations("registration");
+  const { formatDate } = useDateFormat();
   const [rows, setRows] = useState<Row[] | null>(null);
 
   // Bumped after every decision. The effect below is the only place that
@@ -112,9 +115,7 @@ export default function RegistrationsPage() {
                 </td>
                 <td className="py-2">{row.company}</td>
                 <td className="py-2">{statusLabel(row.status, t)}</td>
-                <td className="py-2">
-                  {new Date(row.createdAt).toLocaleDateString()}
-                </td>
+                <td className="py-2">{formatDate(row.createdAt)}</td>
                 <td className="py-2 text-right">
                   {row.status === "verified" && (
                     <>
@@ -153,5 +154,14 @@ export default function RegistrationsPage() {
         </table>
       )}
     </div>
+  );
+}
+
+export default function RegistrationsPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <RegistrationsPageContent />
+    </>
   );
 }

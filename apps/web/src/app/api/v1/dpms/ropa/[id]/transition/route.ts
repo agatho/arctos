@@ -1,7 +1,7 @@
 // POST /api/v1/dpms/ropa/[id]/transition
 //
-// Sprint 3.1: RoPA-Status-Transitions mit Gate G1 (DPO-Review +
-// Pflichtfelder + DPIA-Linkage).
+// Sprint 3.1: RoPA status transitions with gate G1 (DPO review +
+// mandatory fields + DPIA linkage).
 
 import {
   db,
@@ -75,9 +75,9 @@ export const POST = withErrorHandler(async function POST(
     .from(ropaRecipient)
     .where(eq(ropaRecipient.ropaEntryId, id));
 
-  // TIA-Link-Check: transferSafeguard als Indiz (Schema hat keinen direkten
-  // ropa_entry_id-FK in tia-Tabelle; Erweiterung fuer spaeter).
-  // Vorlaeufiger Check: transferSafeguard ist gesetzt = SCC/BCR/etc. dokumentiert.
+  // TIA link check: transferSafeguard as an indicator (the schema has no direct
+  // ropa_entry_id FK in the tia table; extension for later).
+  // Provisional check: transferSafeguard is set = SCC/BCR/etc. documented.
   const hasTiaLinked =
     ropa.internationalTransfer === true &&
     ropa.transferSafeguard !== null &&
@@ -91,7 +91,7 @@ export const POST = withErrorHandler(async function POST(
     dataCategoryCount: catCount ?? 0,
     dataSubjectCount: subjCount ?? 0,
     recipientCount: recCount ?? 0,
-    hasDpiaRequired: false, // Aus DPIA-Flags ableiten (in Sprint 3.2)
+    hasDpiaRequired: false, // Derive from DPIA flags (in Sprint 3.2)
     dpiaId: null,
     hasCrossBorderTransfer: ropa.internationalTransfer ?? false,
     hasTiaLinked,

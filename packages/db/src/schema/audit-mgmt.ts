@@ -12,6 +12,7 @@ import {
   integer,
   pgEnum,
   index,
+  uniqueIndex,
   jsonb,
   inet,
 } from "drizzle-orm/pg-core";
@@ -21,6 +22,7 @@ import { workItem } from "./work-item";
 import { control } from "./control";
 import { evidence } from "./control";
 import { document } from "./document";
+import { catalog, catalogEntry } from "./catalog";
 
 // ──────────────────────────────────────────────────────────────
 // Enums
@@ -51,11 +53,11 @@ export const auditPlanStatusEnum = pgEnum("audit_plan_status", [
   "completed",
 ]);
 
-// ISO 19011 § 3.4 / ISO/IEC 17021-1 § 9.4.8 — Audit-Finding-Klassifikation.
-// Reihenfolge: von „Positiv" (best case) bis „Hauptabweichung" (worst case).
-// `nonconforming` ist als Legacy-Wert beibehalten, neue Auswertungen sollen
-// `minor_nonconformity` oder `major_nonconformity` nutzen (Migration 0290
-// mappt bestehende nonconforming auf minor_nonconformity).
+// ISO 19011 § 3.4 / ISO/IEC 17021-1 § 9.4.8 — audit finding classification.
+// Order: from "Positive" (best case) to "Major nonconformity" (worst case).
+// `nonconforming` is kept as a legacy value; new evaluations should use
+// `minor_nonconformity` or `major_nonconformity` (Migration 0290
+// maps existing nonconforming to minor_nonconformity).
 export const checklistResultEnum = pgEnum("checklist_result", [
   "positive",
   "conforming",
@@ -63,7 +65,7 @@ export const checklistResultEnum = pgEnum("checklist_result", [
   "observation",
   "minor_nonconformity",
   "major_nonconformity",
-  "nonconforming", // [DEPRECATED] Legacy — wird beim nächsten Eval überschrieben
+  "nonconforming", // [DEPRECATED] Legacy — overwritten at the next evaluation
   "not_applicable",
 ]);
 
@@ -319,6 +321,11 @@ export const auditChecklist = pgTable(
       .references(() => audit.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 500 }).notNull(),
     sourceType: checklistSourceTypeEnum("source_type"),
+    // [OP-498] The catalog a checklist was imported from; a re-import of the
+    // same catalog finds this checklist again (migration 0517).
+    sourceCatalogId: uuid("source_catalog_id").references(() => catalog.id, {
+      onDelete: "set null",
+    }),
     totalItems: integer("total_items").default(0),
     completedItems: integer("completed_items").default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -329,6 +336,10 @@ export const auditChecklist = pgTable(
   (table) => [
     index("acl_audit_idx").on(table.auditId),
     index("acl_org_idx").on(table.orgId),
+    index("acl_audit_source_catalog_idx").on(
+      table.auditId,
+      table.sourceCatalogId,
+    ),
   ],
 );
 
@@ -347,19 +358,24 @@ export const auditChecklistItem = pgTable(
       .notNull()
       .references(() => auditChecklist.id, { onDelete: "cascade" }),
     controlId: uuid("control_id").references(() => control.id),
+    // [OP-498] The catalog entry an imported item stands for. Unique per
+    // checklist (partial index, migration 0517), so a re-import skips it.
+    catalogEntryId: uuid("catalog_entry_id").references(() => catalogEntry.id, {
+      onDelete: "set null",
+    }),
     question: text("question").notNull(),
     expectedEvidence: text("expected_evidence"),
     result: checklistResultEnum("result"),
     notes: text("notes"),
     evidenceIds: uuid("evidence_ids").array(),
     // ISO 19011 § 6.4.5/6.4.7 + ISO/IEC 17021-1 § 9.4.7:
-    // prüfungssicheres Arbeitspapier = Kriterium + Methode + Evidenz +
-    // Bewertung + ggf. Korrekturmaßnahme. Bisher gab es nur `notes`, deshalb
-    // waren die Audits oberflächlich.
+    // audit-proof working paper = criterion + method + evidence +
+    // assessment + corrective action where applicable. So far there were only
+    // `notes`, which is why the audits were superficial.
     criterionReference: varchar("criterion_reference", { length: 200 }),
-    // ISO 19011 § 6.4.5/6.4.7: Array typisierter Method-Entries. Jeder
-    // Entry = { id, method, date?, notes?, …method-spezifische Felder }.
-    // Siehe Migration 0292 und Shared-Schema AuditMethodEntry.
+    // ISO 19011 § 6.4.5/6.4.7: array of typed method entries. Each
+    // entry = { id, method, date?, notes?, …method-specific fields }.
+    // See Migration 0292 and the shared schema AuditMethodEntry.
     methodEntries: jsonb("method_entries").notNull().default([]),
     riskRating: varchar("risk_rating", { length: 20 }),
     correctiveActionSuggestion: text("corrective_action_suggestion"),
@@ -375,6 +391,9 @@ export const auditChecklistItem = pgTable(
     index("aci_checklist_idx").on(table.checklistId),
     index("aci_org_idx").on(table.orgId),
     index("aci_control_idx").on(table.controlId),
+    uniqueIndex("aci_checklist_catalog_entry_uniq")
+      .on(table.checklistId, table.catalogEntryId)
+      .where(sql`catalog_entry_id IS NOT NULL`),
   ],
 );
 
@@ -431,12 +450,12 @@ export const auditSignOff = pgTable(
     signedAt: timestamp("signed_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // [ARCTOS-FULL-2026-08-31 · OP-137] `inet`, nicht `varchar(64)`. Die
-    // Datenbank prüft hier seit jeher eine echte IP-Adresse; die Deklaration
-    // versprach eine beliebige Zeichenkette bis 64 Zeichen. Die Richtung des
-    // Unterschieds ist die gefährliche: der Compiler lässt jeden String durch,
-    // und die Datenbank weist ihn zur Laufzeit mit 22P02 ab — in einer
-    // Signaturkette, deren Zweck es ist, den Vorgang nicht zu verlieren.
+    // [ARCTOS-FULL-2026-08-31 · OP-137] `inet`, not `varchar(64)`. The
+    // database has always checked for a real IP address here; the declaration
+    // promised an arbitrary string of up to 64 characters. The direction of
+    // the difference is the dangerous one: the compiler lets any string
+    // through, and the database rejects it at run time with 22P02 — in a
+    // signature chain whose purpose is not to lose the transaction.
     ipAddress: inet("ip_address"),
     userAgent: text("user_agent"),
   },

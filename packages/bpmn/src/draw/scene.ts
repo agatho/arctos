@@ -15,28 +15,28 @@ import type {
 } from "./types";
 
 /**
- * Übersetzt einen `bpmn-moddle`-Baum samt BPMN-DI in eine flache, gezeichnete
- * Szene.
+ * Translates a `bpmn-moddle` tree including its BPMN DI into a flat, drawn
+ * scene.
  *
- * Das ist die Aufgabe, die `bpmn-moddle` ausdrücklich *nicht* übernimmt
- * (Bestandsaufnahme 4.3, Punkt 1): DI-Formen und semantische Elemente werden
- * über `bpmnElement` verknüpft, Kanten bekommen Quelle und Ziel, externe
- * Beschriftungen werden zu eigenen `label`-Shapes.
+ * This is the job that `bpmn-moddle` explicitly does *not* take on
+ * (inventory 4.3, item 1): DI shapes and semantic elements are linked via
+ * `bpmnElement`, edges get a source and target, external labels become
+ * `label` shapes of their own.
  *
- * Bewusste Vereinfachungen für den Spike (im Messprotokoll vermerkt):
- * - nur die erste `BPMNDiagram`-Ebene wird gezeichnet (kein Drill-Down)
- * - Koordinaten werden als absolut behandelt, wie es BPMN-DI vorschreibt
+ * Deliberate simplifications for the spike (noted in the measurement log):
+ * - only the first `BPMNDiagram` plane is drawn (no drill-down)
+ * - coordinates are treated as absolute, as BPMN DI prescribes
  */
 
 export interface Scene {
-  /** Knoten in Zeichenreihenfolge (Rahmen zuerst, Vordergrund zuletzt). */
+  /** Nodes in paint order (frames first, foreground last). */
   readonly shapes: readonly BpmnShape[];
   readonly connections: readonly BpmnConnection[];
-  /** Externe Beschriftungen; werden zuletzt gezeichnet. */
+  /** External labels; drawn last. */
   readonly labels: readonly BpmnShape[];
   readonly bounds: Bounds;
   readonly warnings: readonly string[];
-  /** Das Wurzelelement der Ebene (`bpmn:Process` oder `bpmn:Collaboration`). */
+  /** The root element of the plane (`bpmn:Process` or `bpmn:Collaboration`). */
   readonly root: ModdleElement | undefined;
 }
 
@@ -99,16 +99,16 @@ function readWaypoints(value: unknown): Point[] {
   return points;
 }
 
-/** Welche Elementtypen tragen ihre Beschriftung außerhalb der Form? */
+/** Which element types carry their label outside the shape? */
 function hasExternalLabel(type: string): boolean {
   return isEvent(type) || isGateway(type) || isDataElement(type);
 }
 
 /**
- * Baut die Szene aus `definitions`.
+ * Builds the scene from `definitions`.
  *
- * @param definitions Wurzel aus `importXml(xml).definitions`.
- * @param diagramIndex Welche `BPMNDiagram`-Ebene gezeichnet werden soll.
+ * @param definitions Root from `importXml(xml).definitions`.
+ * @param diagramIndex Which `BPMNDiagram` plane to draw.
  */
 export function buildScene(
   definitions: ModdleElement,
@@ -132,7 +132,7 @@ export function buildScene(
   }
   if (diagrams.length > 1) {
     state.warnings.push(
-      `Definitionen enthalten ${String(diagrams.length)} Diagramme; gezeichnet wird Nr. ${String(
+      `Definitions contain ${String(diagrams.length)} diagrams; drawing no. ${String(
         diagramIndex + 1,
       )}.`,
     );
@@ -140,7 +140,7 @@ export function buildScene(
 
   const plane = asElement(diagram["plane"]);
   if (!plane) {
-    state.warnings.push("BPMNDiagram ohne BPMNPlane — nichts zu zeichnen.");
+    state.warnings.push("BPMNDiagram without BPMNPlane — nothing to draw.");
     return {
       ...state,
       bounds: { x: 0, y: 0, width: 0, height: 0 },
@@ -163,21 +163,21 @@ export function buildScene(
     if (di.$type === "bpmndi:BPMNShape") {
       const bo = asElement(di["bpmnElement"]);
       if (!bo) {
-        state.warnings.push("BPMNShape ohne bpmnElement — übersprungen.");
+        state.warnings.push("BPMNShape without bpmnElement — skipped.");
         continue;
       }
       const bounds = readBounds(di["bounds"]);
       if (!bounds) {
         state.warnings.push(
-          `BPMNShape für ${bo.id ?? "?"} ohne gültige Bounds — übersprungen.`,
+          `BPMNShape for ${bo.id ?? "?"} without valid bounds — skipped.`,
         );
         continue;
       }
       if (bounds.width <= 0 || bounds.height <= 0) {
         state.warnings.push(
-          `BPMNShape für ${bo.id ?? "?"} hat Nullfläche (${String(bounds.width)}×${String(
+          `BPMNShape for ${bo.id ?? "?"} has zero area (${String(bounds.width)}×${String(
             bounds.height,
-          )}) — übersprungen.`,
+          )}) — skipped.`,
         );
         continue;
       }
@@ -201,10 +201,10 @@ export function buildScene(
         typeof bo.name === "string" &&
         bo.name !== ""
       ) {
-        // Die DI-Beschriftungsbox ist optional; fehlt sie, wird eine
-        // Standardbox unter dem Element aufgespannt. Ohne diesen Fall bliebe die
-        // Hälfte des Bestandskorpus unbeschriftet — die Generatoren (Excel-Import,
-        // KI) schreiben `BPMNLabel` nicht.
+        // The DI label box is optional; if it is missing, a default box is
+        // spanned below the element. Without this case half of the existing
+        // corpus would stay unlabelled — the generators (Excel import, AI) do
+        // not write `BPMNLabel`.
         const labelBounds = readBounds(asElement(di["label"])?.["bounds"]) ?? {
           x: bounds.x + bounds.width / 2 - 45,
           y: bounds.y + bounds.height + 4,
@@ -219,13 +219,13 @@ export function buildScene(
     if (di.$type === "bpmndi:BPMNEdge") {
       const bo = asElement(di["bpmnElement"]);
       if (!bo) {
-        state.warnings.push("BPMNEdge ohne bpmnElement — übersprungen.");
+        state.warnings.push("BPMNEdge without bpmnElement — skipped.");
         continue;
       }
       const waypoints = readWaypoints(di["waypoint"]);
       if (waypoints.length < 2) {
         state.warnings.push(
-          `BPMNEdge für ${bo.id ?? "?"} hat < 2 Wegpunkte — übersprungen.`,
+          `BPMNEdge for ${bo.id ?? "?"} has < 2 waypoints — skipped.`,
         );
         continue;
       }
@@ -303,9 +303,9 @@ function refId(value: unknown): string | undefined {
 }
 
 /**
- * Zeichenreihenfolge: Pools und Lanes bilden den Hintergrund, danach Gruppen,
- * aufgeklappte Subprozesse, zuletzt die eigentlichen Knoten. Innerhalb einer
- * Stufe zuerst die größere Fläche, damit kleinere Elemente sichtbar bleiben.
+ * Paint order: pools and lanes form the background, then groups, expanded
+ * sub-processes, and finally the actual nodes. Within one level the larger
+ * area comes first so that smaller elements stay visible.
  */
 function compareShapes(a: BpmnShape, b: BpmnShape): number {
   const rankDiff = paintRank(a) - paintRank(b);

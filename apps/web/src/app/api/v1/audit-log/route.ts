@@ -1,5 +1,5 @@
 import { db, auditLog } from "@grc/db";
-import { eq, and, desc, sql, count, inArray, or } from "drizzle-orm";
+import { eq, and, desc, sql, count, inArray, or, isNotNull } from "drizzle-orm";
 import { withAuth, paginate } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
@@ -45,26 +45,26 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       );
     }
 
-    // [ARCTOS-FULL-2026-08-31 · OP-086] Hier stand eine rekursive CTE ueber
-    // `organization`. Sie kann seit Migration 0392/0397 nicht mehr
-    // funktionieren: `organization` traegt RLS mit FORCE und einer Policy, die
-    // bewusst nur die EIGENE Zeile zeigt. Der Rekursionsschritt
-    // `JOIN descendants d ON o.parent_org_id = d.id` findet unter `grc_app`
-    // deshalb nie eine Kindzeile — die CTE liefert exakt eine ID, und zwar die,
-    // die auch ohne `includeDescendants` benutzt wuerde. Der Parameter war
-    // damit wirkungslos: er nahm 403 vor (DPO/viewer), verlangte eine
-    // Rollenprüfung und aenderte danach nichts am Ergebnis. ADR-011 rev.2
-    // sagt etwas anderes zu, als der Code tat.
+    // [ARCTOS-FULL-2026-08-31 · OP-086] There used to be a recursive CTE over
+    // `organization` here. Since migration 0392/0397 it can no longer
+    // work: `organization` carries RLS with FORCE and a policy that
+    // deliberately shows only the org's OWN row. The recursion step
+    // `JOIN descendants d ON o.parent_org_id = d.id` therefore never finds a
+    // child row under `grc_app` — the CTE returns exactly one ID, namely the
+    // one that would be used without `includeDescendants` too. The parameter
+    // was thus ineffective: it issued 403s (DPO/viewer), required a role
+    // check and then changed nothing about the result. ADR-011 rev.2
+    // promises something different from what the code did.
     //
-    // `app_current_org_scope()` (Migration 0396) ist genau fuer diesen Fall
-    // gebaut: SECURITY DEFINER mit fixiertem search_path, laeuft an der
-    // `organization`-RLS vorbei, gibt aber ausschliesslich Orgs zurueck, die
-    // per `parent_org_id` UNTER der eigenen haengen (Tiefe <= 32). Fremde Orgs
-    // sind nicht unterschiebbar, weil `org_isolation_modify` das Setzen von
-    // `parent_org_id` an einer fremden Zeile verbietet. Dieselben Werte
-    // benutzen die SELECT-Policies von `audit_log`/`access_log` — die Route
-    // sieht damit genau die Menge, die ihr die Datenbank ohnehin freigibt,
-    // statt eine zweite, engere Wahrheit zu berechnen.
+    // `app_current_org_scope()` (migration 0396) is built for exactly this
+    // case: SECURITY DEFINER with a fixed search_path, it bypasses the
+    // `organization` RLS but returns exclusively orgs that hang BELOW the
+    // org's own via `parent_org_id` (depth <= 32). Foreign orgs cannot be
+    // slipped in, because `org_isolation_modify` forbids setting
+    // `parent_org_id` on a foreign row. The SELECT policies of
+    // `audit_log`/`access_log` use the same values — the route thus sees
+    // exactly the set the database releases to it anyway, instead of
+    // computing a second, narrower truth.
     const descendants = await db.execute<{ id: string }>(
       sql`SELECT id FROM public.app_current_org_scope() AS id`,
     );
@@ -110,6 +110,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       "module_definition",
       "user_session",
       "session",
+      // [OP-445] Mail delivery rows and the notifications behind them.
+      "email_delivery",
+      "notification",
     ];
     conditions.push(
       sql`${auditLog.entityType} NOT IN (${sql.join(
@@ -117,6 +120,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         sql`, `,
       )})`,
     );
+  }
+
+  // [OP-445] `actor=user`: only changes a person made. The dashboard's "recent
+  // changes" showed "System update email_delivery" and, after a seed, nothing
+  // but catalogue imports; jobs and seeds write without a user.
+  if (searchParams.get("actor") === "user") {
+    conditions.push(isNotNull(auditLog.userId));
   }
 
   const action = searchParams.get("action");

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {
@@ -133,7 +134,7 @@ export function ProcessComments({
       }
       void fetchComments();
     } catch {
-      toast.error("Failed to add comment");
+      toast.error(t("comments.addError"));
     } finally {
       setSubmitting(false);
     }
@@ -144,12 +145,13 @@ export function ProcessComments({
     try {
       const res = await fetch(
         `/api/v1/processes/${processId}/comments/${commentId}/resolve`,
-        { method: "PATCH" },
+        // [OP-469] The route exports PUT; PATCH answered 405.
+        { method: "PUT" },
       );
       if (!res.ok) throw new Error("Failed to resolve");
       void fetchComments();
     } catch {
-      toast.error("Failed to resolve comment");
+      toast.error(t("comments.resolveError"));
     }
   };
 
@@ -163,7 +165,7 @@ export function ProcessComments({
       if (!res.ok) throw new Error("Failed to delete");
       void fetchComments();
     } catch {
-      toast.error("Failed to delete comment");
+      toast.error(t("comments.deleteError"));
     }
   };
 
@@ -298,6 +300,7 @@ function CommentItem({
   onDelete: (id: string) => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const { formatDateTime } = useDateFormat();
   const isAuthor = userId === comment.createdBy;
   const canResolve = isAdmin || isProcessOwner;
   const canDelete = isAdmin || isAuthor;
@@ -323,9 +326,11 @@ function CommentItem({
             <User size={12} className="text-gray-500" />
           </div>
           <span className="font-medium text-gray-700">
-            {comment.authorName ?? comment.authorEmail ?? "User"}
+            {comment.authorName ??
+              comment.authorEmail ??
+              t("comments.unknownUser")}
           </span>
-          <span>{new Date(comment.createdAt).toLocaleString()}</span>
+          <span>{formatDateTime(comment.createdAt)}</span>
           {comment.isResolved && (
             <Badge
               variant="secondary"

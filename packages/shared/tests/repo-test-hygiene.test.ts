@@ -127,7 +127,7 @@ describe("repository test hygiene", () => {
     // comment, or when it is the ALLOW_SKIP_DB_TESTS / env-gated pattern whose
     // reason is printed at runtime by the package's require-db guard.
     const undocumented: Hit[] = [];
-    /** Ersetzt jedes Zeichenkettenliteral durch leere Anführungszeichen. */
+    /** Replaces every string literal with empty quotes. */
     const stripStringLiterals = (line: string): string =>
       line
         .replace(/`(?:\\.|[^`\\])*`/g, "``")
@@ -139,14 +139,15 @@ describe("repository test hygiene", () => {
     for (const file of testFiles) {
       const lines = readFileSync(file, "utf8").split("\n");
       lines.forEach((text, i) => {
-        // [ARCTOS-FULL-2026-08-31 · OP-141] Gesucht wird Code, nicht Prosa.
-        // Vier E2E-Dateien tragen in einer Zusicherungsmeldung den Satz
-        // "This used to be a silent `test.skip`." — die Erklärung dafür, dass
-        // dort **kein** Skip mehr steht. Der Wächter hat sie als Skip gezählt
-        // und dieselbe Datei angezeigt, deren Verbesserung sie belegen. Für
-        // die Erkennung werden Zeichenkettenliterale deshalb ausgeblendet;
-        // für die anschliessende Begründungsprüfung bleibt die Zeile im
-        // Original stehen, denn dort **ist** die Zeichenkette die Begründung.
+        // [ARCTOS-FULL-2026-08-31 · OP-141] What is searched for is code, not
+        // prose. Four E2E files carry the sentence
+        // "This used to be a silent `test.skip`." in an assertion message —
+        // the explanation of why there is **no** skip there any more. The
+        // guard counted it as a skip and flagged the very file whose
+        // improvement it documents. For detection, string literals are
+        // therefore blanked out; for the subsequent justification check the
+        // line stays as it was, because there the string **is** the
+        // justification.
         if (!skipPattern.test(stripStringLiterals(text))) return;
         const hasInlineComment = /\/\/|\/\*/.test(text);
         const prev = (lines[i - 1] ?? "").trim();
@@ -162,15 +163,14 @@ describe("repository test hygiene", () => {
         // the second argument — often wrapped onto one of the next lines by
         // prettier, so look at a small window rather than a single line.
         //
-        // [ARCTOS-FULL-2026-08-31 · OP-141] Das Muster hiess vorher
-        // `\.skip\s*\([^;]*["'`]…{8,}["'`]` und liess damit auch
-        // `it.skip("ein hinreichend langer Testname", fn)` durch — der
-        // **Titel** wurde als Begründung akzeptiert. Damit war jeder
-        // gewöhnliche Skip dokumentiert, sobald sein Name acht Zeichen hatte,
-        // und die Regel bestand nur noch auf dem Papier. Jetzt gilt die
-        // Ausnahme nur für die Playwright-Form: erstes Argument **kein**
-        // Zeichenkettenliteral (die Bedingung), danach ein Komma, danach die
-        // Begründung.
+        // [ARCTOS-FULL-2026-08-31 · OP-141] The pattern used to be
+        // `\.skip\s*\([^;]*["'`]…{8,}["'`]` and thereby also let
+        // `it.skip("a sufficiently long test name", fn)` through — the
+        // **title** was accepted as the justification. That made every
+        // ordinary skip documented as soon as its name had eight characters,
+        // and the rule existed only on paper. Now the exception applies only
+        // to the Playwright form: first argument **not** a string literal
+        // (the condition), then a comma, then the justification.
         const window = [text, lines[i + 1] ?? "", lines[i + 2] ?? ""].join(" ");
         const hasReasonArgument =
           /\.\s*(?:skip|fixme)\s*\(\s*[^"'`,;)][^;)]*,\s*["'`][^"'`]{8,}["'`]/.test(

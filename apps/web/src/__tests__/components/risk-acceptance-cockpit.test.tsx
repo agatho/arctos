@@ -59,8 +59,8 @@ vi.mock("@/hooks/use-module-config", () => ({
 import RiskAcceptancesPage from "@/app/(dashboard)/risk-acceptances/page";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-// [OP-245] Die Seite holt ihre Daten jetzt ueber `useQuery`; im Baum steht
-// der Anbieter im Wurzel-Layout, hier stellt ihn die Pruefung selbst bereit.
+// [OP-245] The page now fetches its data via `useQuery`; in the tree the
+// provider sits in the root layout, here the test supplies it itself.
 function withQuery(children: React.ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },

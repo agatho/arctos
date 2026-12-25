@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import {
@@ -19,6 +19,7 @@ import { DataTable, SortableHeader } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -40,6 +41,7 @@ interface ImportJobRow {
 // ---------------------------------------------------------------------------
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useTranslations("import");
   const variants: Record<string, string> = {
     completed: "bg-green-100 text-green-800",
     failed: "bg-red-100 text-red-800",
@@ -59,7 +61,7 @@ function StatusBadge({ status }: { status: string }) {
   return (
     <Badge className={variants[status] ?? "bg-gray-100 text-gray-800"}>
       {icons[status] ?? null}
-      {status}
+      {enumLabel(t, "status", status)}
     </Badge>
   );
 }
@@ -71,12 +73,14 @@ function StatusBadge({ status }: { status: string }) {
 export default function ImportHistoryPage() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("import");
+  // [OP-497] The error report is downloaded in the UI language.
+  const locale = useLocale();
   const router = useRouter();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Toast bei Fehler bleibt wie
-  // vorher, die Liste bleibt dann leer. Das nie gelesene `_total` entfiel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The toast on error stays as before, and
+  // the list then stays empty. The never-read `_total` was dropped.
   const { data: jobs = [], isPending: loading } = useQuery<ImportJobRow[]>({
     queryKey: ["import", "jobs", 50],
     queryFn: async () => {
@@ -86,7 +90,7 @@ export default function ImportHistoryPage() {
         const data = await res.json();
         return data.data as ImportJobRow[];
       } catch {
-        toast.error("Failed to load import history");
+        toast.error(t("toasts.historyLoadFailed"));
         return [];
       }
     },
@@ -156,7 +160,7 @@ export default function ImportHistoryPage() {
         <div className="flex gap-1">
           <Link href={`/import/${row.original.id}`}>
             <Button variant="ghost" size="sm">
-              Details
+              {t("history.details")}
             </Button>
           </Link>
           {(row.original.errorRows ?? 0) > 0 && (
@@ -165,7 +169,7 @@ export default function ImportHistoryPage() {
               size="sm"
               onClick={() =>
                 window.open(
-                  `/api/v1/import/${row.original.id}/log?format=csv`,
+                  `/api/v1/import/${row.original.id}/log?format=csv&lang=${encodeURIComponent(locale)}`,
                   "_blank",
                 )
               }
@@ -194,7 +198,7 @@ export default function ImportHistoryPage() {
       {loading ? (
         <div className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading...
+          {t("loading")}
         </div>
       ) : jobs.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">

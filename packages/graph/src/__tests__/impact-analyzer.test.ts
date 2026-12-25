@@ -80,10 +80,10 @@ describe("Impact scoring simulation", () => {
 // ─── What-If multipliers ───────────────────────────────────
 
 describe("What-If scenario multipliers", () => {
-  // [OP-065] `Record<string, number>` liefert unter
-  // `noUncheckedIndexedAccess` an jedem Zugriff `number | undefined`. Die
-  // Schlüssel sind hier bekannt und fest — `as const` sagt das, statt es an
-  // jeder Fundstelle mit `!` zu behaupten. Die Kopie spiegelt
+  // [OP-065] Under `noUncheckedIndexedAccess`, `Record<string, number>`
+  // yields `number | undefined` at every access. The keys are known and
+  // fixed here — `as const` says so, instead of asserting it with `!` at
+  // every use. The copy mirrors
   // `packages/graph/src/what-if.ts:18`.
   const SCENARIO_MULTIPLIERS = {
     control_disabled: 1.5,

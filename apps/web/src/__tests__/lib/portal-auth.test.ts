@@ -107,15 +107,15 @@ beforeEach(() => {
   updateSetMock.mockReset();
   updateWhereMock.mockReset();
   resolveDdSessionTokenHashMock.mockReset();
-  // [ARCTOS-FULL-2026-08-31 · Welle 8g] Der Wert hiess vorher
-  // "test-pseudonym-key-0123456789" und wurde von gitleaks als
-  // `generic-api-key` gemeldet (Entropie 4,32) — ein Falschpositiv, das
-  // den PR-Check rot machte. Statt eine Ausnahme in die Konfiguration des
-  // Scanners zu schreiben, ist der WERT geaendert: er ist beliebig, der
-  // Test rechnet nur einen HMAC damit. Eine Ausnahmeliste haette hier
-  // einen Scanner stumpfer gemacht, um ein Testdatum zu behalten, das
-  // ohnehin nichts bedeutet. Nachgemessen: gitleaks meldet die Zeile
-  // nicht mehr.
+  // [ARCTOS-FULL-2026-08-31 · Wave 8g] The value was previously
+  // "test-pseudonym-key-0123456789" and was reported by gitleaks as
+  // `generic-api-key` (entropy 4.32) — a false positive that
+  // turned the PR check red. Instead of writing an exception into the
+  // scanner's configuration, the VALUE was changed: it is arbitrary, the
+  // test only computes an HMAC with it. An exception list would have
+  // made a scanner blunter here in order to keep a test value that
+  // means nothing anyway. Re-measured: gitleaks no longer reports the
+  // line.
   process.env.IP_PSEUDONYM_KEY = "not-a-secret-test-key";
 });
 
@@ -339,5 +339,56 @@ describe("validateDdToken — IP pseudonymisation (S02-20)", () => {
       (args.ipAddressLog as { args: unknown[] }).args,
     );
     expect(serialised).toContain(pseudonymizeIp("unknown"));
+  });
+});
+
+// [OP-475] The completion summary and the supplier's PDF copy read a
+// SUBMITTED session; everything else must keep refusing it.
+describe("validateDdToken — allowSubmitted (OP-475)", () => {
+  it("returns a submitted session read-only, without touching it", async () => {
+    resolvesTo("s1");
+    queryFindFirstMock.mockResolvedValue({
+      id: "s1",
+      status: "submitted",
+      submittedAt: new Date(),
+      tokenExpiresAt: new Date(Date.now() - 86_400_000),
+    });
+    const res = await validateDdToken(VALID_TOKEN, req(), {
+      allowSubmitted: true,
+    });
+    expect(res).not.toBeInstanceOf(Response);
+    expect((res as { session: { status: string } }).session.status).toBe(
+      "submitted",
+    );
+    // No transition to 'expired' although the deadline has passed.
+    expect(updateSetMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 410 once the 30-day copy window and the deadline have passed", async () => {
+    resolvesTo("s1");
+    queryFindFirstMock.mockResolvedValue({
+      id: "s1",
+      status: "submitted",
+      submittedAt: new Date(Date.now() - 31 * 86_400_000),
+      tokenExpiresAt: new Date(Date.now() - 86_400_000),
+    });
+    const res = await validateDdToken(VALID_TOKEN, req(), {
+      allowSubmitted: true,
+    });
+    expect((res as Response).status).toBe(410);
+    expect(updateSetMock).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a revoked session", async () => {
+    resolvesTo("s1");
+    queryFindFirstMock.mockResolvedValue({
+      id: "s1",
+      status: "revoked",
+      tokenExpiresAt: new Date(Date.now() + 86_400_000),
+    });
+    const res = await validateDdToken(VALID_TOKEN, req(), {
+      allowSubmitted: true,
+    });
+    expect((res as Response).status).toBe(403);
   });
 });

@@ -1,17 +1,17 @@
-// GET /api/v1/ai/features — Selbsteinordnung der KI-Funktionen (EU AI Act)
+// GET /api/v1/ai/features — self-classification of the AI functions (EU AI Act)
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-12]
 //
-// Der Audit: „Eine Selbst-Einordnung der eigenen KI-Funktionen existiert
-// nicht … der Anwender müsste die KI-Funktionen des Produkts, das ihm bei
-// AI-Act-Compliance helfen soll, manuell inventarisieren." Diese Route
-// liefert das Inventar aus `ai_feature_registry` (Migration 0415) —
-// inklusive Risikoklasse, Begründung, Transparenzpflicht und der Angabe,
-// welche Funktion OHNE Menschen in der Schleife arbeitet.
+// The audit: "A self-classification of the product's own AI functions does
+// not exist … the user would have to inventory manually the AI functions
+// of the product that is supposed to help them with AI Act compliance."
+// This route delivers the inventory from `ai_feature_registry` (migration
+// 0415) — including risk class, rationale, transparency obligation and the
+// statement of which function works WITHOUT a human in the loop.
 //
-// Zusätzlich: die tatsächliche Nutzung je Funktion aus `ai_egress_log`,
-// damit ein Betreiber Art. 26 AI Act („Deployer-Pflichten") mit Zahlen
-// belegen kann statt mit einer Behauptung.
+// In addition: the actual usage per function from `ai_egress_log`, so
+// that an operator can back up Art. 26 AI Act ("deployer obligations")
+// with numbers instead of with an assertion.
 
 import { db } from "@grc/db";
 import { sql } from "drizzle-orm";
@@ -80,8 +80,8 @@ export const GET = withErrorHandler(async function GET() {
     data: {
       aiActRole: "deployer",
       egressMode: policy.egressMode,
-      // Keine der Funktionen fällt unter Anhang III; die Begründung
-      // steht je Zeile in `risk_class_rationale`.
+      // None of the functions falls under Annex III; the rationale is
+      // given per row in `risk_class_rationale`.
       highRiskFeatures: features.filter((f) => f.ai_act_risk_class === "high")
         .length,
       unattendedFeatures: features

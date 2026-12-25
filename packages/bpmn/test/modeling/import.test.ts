@@ -11,8 +11,8 @@ import { importXml } from "../../src/model/io";
 import { boOf } from "../../src/modeling/util";
 import type { BpmnShape } from "../../src/modeling/types";
 
-describe("Import in die Modellierungsschicht", () => {
-  it("baut aus einem Prozess einen Elementbaum mit allen drei Bäumen verbunden", async () => {
+describe("import into the modeling layer", () => {
+  it("builds an element tree from a process with all three trees connected", async () => {
     const session = await openSession(SIMPLE_PROCESS);
 
     expect(session.has("StartEvent_1")).toBe(true);
@@ -32,17 +32,17 @@ describe("Import in die Modellierungsschicht", () => {
     session.destroy();
   });
 
-  it("legt externe Beschriftungen als eigene Shapes an", async () => {
+  it("creates external labels as shapes of their own", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const start = session.shape("StartEvent_1");
     expect(start.labels).toHaveLength(1);
     expect(start.labels[0]?.labelTarget).toBe(start);
-    // Aufgaben beschriften innen — kein eigenes Shape.
+    // Tasks are labelled inside — no separate shape.
     expect(session.shape("Task_1").labels).toHaveLength(0);
     session.destroy();
   });
 
-  it("hängt Boundary Events an ihren Wirt", async () => {
+  it("attaches boundary events to their host", async () => {
     const session = await openSession(BOUNDARY_PROCESS);
     const boundary = session.shape("Boundary_1");
     const host = session.shape("Task_A");
@@ -52,28 +52,28 @@ describe("Import in die Modellierungsschicht", () => {
     session.destroy();
   });
 
-  it("schachtelt Pools, Lanes und Subprozesse richtig", async () => {
+  it("nests pools, lanes and sub-processes correctly", async () => {
     const session = await openSession(COLLABORATION);
 
     expect(session.root().id).toBe("Collaboration_1");
     expect(session.shape("Pool_A").parent?.id).toBe("Collaboration_1");
     expect(session.shape("Lane_A1").parent?.id).toBe("Pool_A");
-    // Knoten hängen am Pool, nicht an der Lane — Lane-Zugehörigkeit ist
-    // `flowNodeRef` plus Geometrie, kein Container.
+    // Nodes hang off the pool, not off the lane — lane membership is
+    // `flowNodeRef` plus geometry, not a container.
     expect(session.shape("Task_A1").parent?.id).toBe("Pool_A");
-    // Subprozesskinder dagegen hängen wirklich im Subprozess.
+    // Subprocess children, by contrast, really do sit inside the subprocess.
     expect(session.shape("Sub_Start").parent?.id).toBe("Sub_A");
     session.destroy();
   });
 
-  it("stellt Datenobjekte und Annotationen dar", async () => {
+  it("represents data objects and annotations", async () => {
     const session = await openSession(DATA_PROCESS);
     expect(session.has("Data_1")).toBe(true);
     expect(session.has("Note_1")).toBe(true);
     session.destroy();
   });
 
-  it("ergänzt fehlende DI und meldet das", async () => {
+  it("adds missing DI and reports it", async () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
       <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="x">
         <bpmn:process id="P" isExecutable="false">
@@ -89,10 +89,10 @@ describe("Import in die Modellierungsschicht", () => {
     session.destroy();
   });
 
-  it("meldet Kanten ohne auflösbare Endpunkte, statt sie zu verschlucken", async () => {
-    // `moddle` verwirft eine unauflösbare IDREF still (SPIKE-ENTSCHEIDUNG,
-    // Ursache 2). Der Import darf daraus kein grafisches Element machen —
-    // und den semantischen Rest nicht wegwerfen.
+  it("reports edges without resolvable endpoints instead of swallowing them", async () => {
+    // `moddle` silently drops an unresolvable IDREF (SPIKE-ENTSCHEIDUNG,
+    // cause 2). The import must not turn it into a graphical element —
+    // nor throw away the semantic remainder.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
       <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="x">
         <bpmn:process id="P" isExecutable="false">
@@ -107,20 +107,20 @@ describe("Import in die Modellierungsschicht", () => {
     session.destroy();
   });
 
-  it("prüft ein Korpusdiagramm ohne Grafik rein semantisch", async () => {
+  it("checks a corpus diagram without graphics purely semantically", async () => {
     const { definitions } = await importXml(SIMPLE_PROCESS);
-    // Ohne elementRegistry laufen nur die Prüfungen über Baum 1 und 2 — der
-    // Modus, in dem ein reiner Modell-Eigenschaftstest arbeitet.
+    // Without an elementRegistry only the checks over trees 1 and 2 run — the
+    // mode in which a pure model property test operates.
     expect(checkInvariants({ definitions })).toEqual([]);
   });
 
-  it("erkennt eine Ebene mit mehreren Diagrammen und wählt die erste", async () => {
+  it("detects a plane with several diagrams and picks the first", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(session.plane().id).toBe("Plane_1");
     session.destroy();
   });
 
-  it("übernimmt die Bounds der DI unverändert in die Grafik", async () => {
+  it("takes the DI bounds into the graphic unchanged", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const task: BpmnShape = session.shape("Task_1");
     expect({

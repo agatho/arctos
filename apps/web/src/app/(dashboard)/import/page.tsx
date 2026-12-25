@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
   Upload,
@@ -34,6 +34,14 @@ import {
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] Keyboard equivalent for the
 // click-only rows below — see lib/keyboard-activation.ts.
 import { activateOnKey } from "@/lib/keyboard-activation";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import type { ImportErrorCode, ImportErrorParams } from "@grc/shared";
+import {
+  importErrorDisplay,
+  importFieldLabelFrom,
+} from "@/lib/import-export/import-error-text";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,13 +57,21 @@ interface UploadResponse {
   unmappedRequired: string[];
   isValid: boolean;
   previewRows: Record<string, string>[];
+  /** [OP-497] Field name → label in the requested language. */
+  fieldLabels?: Record<string, string>;
 }
 
 interface ValidationResponse {
   totalRows: number;
   validRows: number;
   errorRows: number;
-  errors: Array<{ row: number; field?: string; error: string }>;
+  errors: Array<{
+    row: number;
+    field?: string;
+    error: string;
+    code?: ImportErrorCode;
+    params?: ImportErrorParams;
+  }>;
   previewRows?: Record<string, unknown>[];
   dryRun: boolean;
 }
@@ -69,6 +85,8 @@ interface ExecuteResponse {
     status: string;
     entityId?: string;
     error?: string;
+    code?: ImportErrorCode;
+    params?: ImportErrorParams;
   }>;
 }
 
@@ -87,10 +105,15 @@ const ENTITY_TYPES = [
 // Component
 // ---------------------------------------------------------------------------
 
-export default function ImportWizardPage() {
+function ImportWizardPageContent() {
   const t = useTranslations("import");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
 
+  // [OP-497] Every import request carries the UI language: field labels,
+  // the template header row and stored messages are written in it.
+  const locale = useLocale();
+  const lang = `lang=${encodeURIComponent(locale)}`;
   const [step, setStep] = useState(1);
   const [entityType, setEntityType] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
@@ -121,26 +144,29 @@ export default function ImportWizardPage() {
       const selected = e.target.files?.[0];
       if (selected) {
         if (selected.size > 10 * 1024 * 1024) {
-          toast.error("File too large. Maximum 10 MB.");
+          toast.error(t("toasts.fileTooLarge"));
           return;
         }
         setFile(selected);
       }
     },
-    [],
+    [t],
   );
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    const dropped = e.dataTransfer.files[0];
-    if (dropped) {
-      if (dropped.size > 10 * 1024 * 1024) {
-        toast.error("File too large. Maximum 10 MB.");
-        return;
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      const dropped = e.dataTransfer.files[0];
+      if (dropped) {
+        if (dropped.size > 10 * 1024 * 1024) {
+          toast.error(t("toasts.fileTooLarge"));
+          return;
+        }
+        setFile(dropped);
       }
-      setFile(dropped);
-    }
-  }, []);
+    },
+    [t],
+  );
 
   const handleUpload = useCallback(async () => {
     if (!file || !entityType) return;
@@ -151,14 +177,18 @@ export default function ImportWizardPage() {
       formData.append("file", file);
       formData.append("entityType", entityType);
 
-      const res = await fetch("/api/v1/import/upload", {
+      const res = await fetch(`/api/v1/import/upload?${lang}`, {
         method: "POST",
         body: formData,
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || "Upload failed");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("toasts.uploadFailed"),
+          ),
+        );
         return;
       }
 
@@ -167,14 +197,17 @@ export default function ImportWizardPage() {
       setMapping(data.autoMapping);
       setStep(2);
       toast.success(
-        `${data.totalRows} rows detected, ${Object.values(data.autoMapping).filter(Boolean).length} columns auto-mapped`,
+        t("toasts.uploadDetected", {
+          rows: data.totalRows,
+          mapped: Object.values(data.autoMapping).filter(Boolean).length,
+        }),
       );
     } catch (_err) {
-      toast.error("Upload failed");
+      toast.error(t("toasts.uploadFailed"));
     } finally {
       setUploading(false);
     }
-  }, [file, entityType]);
+  }, [file, entityType, lang, t, apiErrorMessage]);
 
   // ─── Step 2: Column Mapping ────────────────────────────────
 
@@ -186,52 +219,59 @@ export default function ImportWizardPage() {
   );
 
   // ─── Step 3: Validate ─────────────────────────────────────
-  // Steht der Reihenfolge nach vor Schritt 2, weil `handleConfirmMapping`
-  // diese Funktion aufruft — siehe die Anmerkung dort.
+  // Comes before step 2 in the order because `handleConfirmMapping`
+  // calls this function — see the note there.
 
   const handleValidate = useCallback(async () => {
     if (!uploadResult) return;
 
     setValidating(true);
     try {
-      const res = await fetch(`/api/v1/import/${uploadResult.jobId}/validate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mapping, dryRun: true }),
-      });
+      const res = await fetch(
+        `/api/v1/import/${uploadResult.jobId}/validate?${lang}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mapping, dryRun: true }),
+        },
+      );
 
       if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || "Validation failed");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("toasts.validationFailed"),
+          ),
+        );
         return;
       }
 
       const data: ValidationResponse = await res.json();
       setValidationResult(data);
     } catch (_err) {
-      toast.error("Validation failed");
+      toast.error(t("toasts.validationFailed"));
     } finally {
       setValidating(false);
     }
-  }, [uploadResult, mapping]);
+  }, [uploadResult, mapping, lang, t, apiErrorMessage]);
 
-  // ─── Step 2 (Fortsetzung): Zuordnung bestaetigen ───────────
+  // ─── Step 2 (continued): confirm mapping ───────────────────
   //
-  // [Welle 7a · OP-080] `handleValidate` stand bis Welle 7a UNTER
-  // `handleConfirmMapping`, das es aufruft, und fehlte dort in den
-  // Abhaengigkeiten. Der Aufruf griff damit auf eine Bindung zu, die zum
-  // Zeitpunkt der Erzeugung des Rueckrufs noch nicht belegt war, und die
-  // Abhaengigkeitsliste sagte nichts darueber. Dass daraus heute kein
-  // veralteter Aufruf folgt, ist ein Zufall der Listen — die von
-  // `handleConfirmMapping` ist eine Obermenge der von `handleValidate` —
-  // und keine Eigenschaft, auf die sich der naechste Bearbeiter verlassen
-  // koennte. Reihenfolge und Liste sagen jetzt dasselbe wie der Code.
+  // [Wave 7a · OP-080] Until Wave 7a, `handleValidate` stood BELOW
+  // `handleConfirmMapping`, which calls it, and was missing from the latter's
+  // dependencies. The call therefore accessed a binding that had not yet
+  // been initialised at the time the callback was created, and the
+  // dependency list said nothing about it. That no stale call results from
+  // this today is a coincidence of the lists — the one of
+  // `handleConfirmMapping` is a superset of the one of `handleValidate` —
+  // and not a property the next maintainer could rely on. Order and list
+  // now say the same as the code.
   const handleConfirmMapping = useCallback(async () => {
     if (!uploadResult) return;
 
     try {
       const res = await fetch(
-        `/api/v1/import/${uploadResult.jobId}/map-columns`,
+        `/api/v1/import/${uploadResult.jobId}/map-columns?${lang}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -243,17 +283,29 @@ export default function ImportWizardPage() {
       );
 
       if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || "Failed to confirm mapping");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("toasts.confirmMappingFailed"),
+          ),
+        );
         return;
       }
 
       setStep(3);
       handleValidate();
     } catch (_err) {
-      toast.error("Failed to confirm mapping");
+      toast.error(t("toasts.confirmMappingFailed"));
     }
-  }, [uploadResult, mapping, saveMappingName, handleValidate]);
+  }, [
+    uploadResult,
+    mapping,
+    saveMappingName,
+    handleValidate,
+    lang,
+    t,
+    apiErrorMessage,
+  ]);
 
   // ─── Step 4: Execute ──────────────────────────────────────
 
@@ -262,14 +314,21 @@ export default function ImportWizardPage() {
 
     setExecuting(true);
     try {
-      const res = await fetch(`/api/v1/import/${uploadResult.jobId}/execute`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
+      const res = await fetch(
+        `/api/v1/import/${uploadResult.jobId}/execute?${lang}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
 
       if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || "Import failed");
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("toasts.importFailed"),
+          ),
+        );
         return;
       }
 
@@ -279,34 +338,37 @@ export default function ImportWizardPage() {
 
       if (data.imported > 0) {
         toast.success(
-          `${data.imported} ${t(`entityTypes.${entityType}`)} imported`,
+          t("wizard.step4.success", {
+            count: data.imported,
+            entityType: t(`entityTypes.${entityType}`),
+          }),
         );
       } else {
-        toast.error("Import failed — transaction rolled back");
+        toast.error(t("toasts.importRolledBack"));
       }
     } catch (_err) {
-      toast.error("Import failed");
+      toast.error(t("toasts.importFailed"));
     } finally {
       setExecuting(false);
     }
-  }, [uploadResult, entityType, t]);
+  }, [uploadResult, entityType, lang, t, apiErrorMessage]);
 
   // ─── Download error CSV ───────────────────────────────────
 
   const handleDownloadErrors = useCallback(async () => {
     if (!uploadResult) return;
     window.open(
-      `/api/v1/import/${uploadResult.jobId}/log?format=csv`,
+      `/api/v1/import/${uploadResult.jobId}/log?format=csv&${lang}`,
       "_blank",
     );
-  }, [uploadResult]);
+  }, [uploadResult, lang]);
 
   // ─── Template download ───────────────────────────────────
 
   const handleDownloadTemplate = useCallback(() => {
     if (!entityType) return;
-    window.open(`/api/v1/import/templates/${entityType}`, "_blank");
-  }, [entityType]);
+    window.open(`/api/v1/import/templates/${entityType}?${lang}`, "_blank");
+  }, [entityType, lang]);
 
   // ─── Render ───────────────────────────────────────────────
 
@@ -438,8 +500,10 @@ export default function ImportWizardPage() {
           <CardHeader>
             <CardTitle>{t("wizard.step2.title")}</CardTitle>
             <CardDescription>
-              {uploadResult.headers.length} {t("wizard.step2.csvHeader")} |{" "}
-              {Object.values(mapping).filter(Boolean).length} mapped
+              {t("wizard.step2.mappedSummary", {
+                columns: uploadResult.headers.length,
+                mapped: Object.values(mapping).filter(Boolean).length,
+              })}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -467,15 +531,18 @@ export default function ImportWizardPage() {
                       <SelectItem value="_unmapped">
                         -- {t("wizard.step2.unmapped")} --
                       </SelectItem>
-                      {/* Available fields would come from API */}
-                      {Object.entries(uploadResult.autoMapping).map(
-                        ([, field]) =>
-                          field && (
-                            <SelectItem key={field} value={field}>
-                              {field}
-                            </SelectItem>
-                          ),
-                      )}
+                      {/* [OP-497] Every field of the entity, by label. */}
+                      {(uploadResult.fieldLabels
+                        ? Object.keys(uploadResult.fieldLabels)
+                        : Object.values(uploadResult.autoMapping).filter(
+                            (f): f is string => Boolean(f),
+                          )
+                      ).map((field) => (
+                        <SelectItem key={field} value={field}>
+                          {uploadResult.fieldLabels?.[field] ??
+                            importFieldLabelFrom(t, entityType, field)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   {mapping[header] ? (
@@ -562,23 +629,29 @@ export default function ImportWizardPage() {
             {validating ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Validating...</span>
+                <span>{t("wizard.step3.validating")}</span>
               </div>
             ) : validationResult ? (
               <>
                 {/* Summary */}
                 <div className="flex gap-4">
                   <Badge variant="secondary" className="text-sm">
-                    {validationResult.totalRows} total
+                    {t("wizard.step3.totalBadge", {
+                      count: validationResult.totalRows,
+                    })}
                   </Badge>
                   <Badge className="bg-green-100 text-green-800 text-sm">
                     <CheckCircle2 className="mr-1 h-3 w-3" />
-                    {validationResult.validRows} valid
+                    {t("wizard.step3.validBadge", {
+                      count: validationResult.validRows,
+                    })}
                   </Badge>
                   {validationResult.errorRows > 0 && (
                     <Badge variant="destructive" className="text-sm">
                       <XCircle className="mr-1 h-3 w-3" />
-                      {validationResult.errorRows} errors
+                      {t("wizard.step3.errorsBadge", {
+                        count: validationResult.errorRows,
+                      })}
                     </Badge>
                   )}
                 </div>
@@ -611,8 +684,18 @@ export default function ImportWizardPage() {
                               className="border-t bg-red-50 dark:bg-red-950"
                             >
                               <td className="p-2">{err.row}</td>
-                              <td className="p-2">{err.field ?? "-"}</td>
-                              <td className="p-2">{err.error}</td>
+                              <td className="p-2">
+                                {err.field
+                                  ? importFieldLabelFrom(
+                                      t,
+                                      entityType,
+                                      err.field,
+                                    )
+                                  : "-"}
+                              </td>
+                              <td className="p-2">
+                                {importErrorDisplay(t, entityType, err)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -658,7 +741,9 @@ export default function ImportWizardPage() {
                   )}
               </>
             ) : (
-              <p className="text-muted-foreground">Running validation...</p>
+              <p className="text-muted-foreground">
+                {t("wizard.step3.running")}
+              </p>
             )}
 
             <div className="flex justify-between">
@@ -699,8 +784,10 @@ export default function ImportWizardPage() {
                 <div className="flex items-center gap-2 text-green-700">
                   <CheckCircle2 className="h-5 w-5" />
                   <span className="font-medium">
-                    {executeResult.imported} {t(`entityTypes.${entityType}`)}{" "}
-                    successfully imported
+                    {t("wizard.step4.success", {
+                      count: executeResult.imported,
+                      entityType: t(`entityTypes.${entityType}`),
+                    })}
                   </span>
                 </div>
               )}
@@ -708,7 +795,9 @@ export default function ImportWizardPage() {
                 <div className="flex items-center gap-2 text-destructive">
                   <XCircle className="h-5 w-5" />
                   <span className="font-medium">
-                    {executeResult.failed} skipped (transaction rolled back)
+                    {t("wizard.step4.skippedRolledBack", {
+                      count: executeResult.failed,
+                    })}
                   </span>
                 </div>
               )}
@@ -753,7 +842,9 @@ export default function ImportWizardPage() {
                         <td className="p-2 font-mono text-xs">
                           {entry.entityId ? entry.entityId.slice(0, 8) : "-"}
                         </td>
-                        <td className="p-2">{entry.error ?? ""}</td>
+                        <td className="p-2">
+                          {importErrorDisplay(t, entityType, entry)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -792,7 +883,7 @@ export default function ImportWizardPage() {
                 size="sm"
                 onClick={() =>
                   router.push(
-                    `/${entityType === "ropa_entry" ? "data-privacy/ropa" : `${entityType}s`}`,
+                    `/${entityType === "ropa_entry" ? "dpms/ropa" : `${entityType}s`}`,
                   )
                 }
               >
@@ -805,5 +896,14 @@ export default function ImportWizardPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function ImportWizardPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <ImportWizardPageContent />
+    </>
   );
 }

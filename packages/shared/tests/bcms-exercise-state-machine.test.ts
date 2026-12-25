@@ -111,7 +111,7 @@ describe("validateExerciseGate8Close", () => {
 });
 
 describe("validateExerciseTransition", () => {
-  it("blocks planned -> executing (muss ueber preparation)", () => {
+  it("blocks planned -> executing (must go through preparation)", () => {
     const result = validateExerciseTransition({
       currentStatus: "planned",
       targetStatus: "executing",

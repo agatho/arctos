@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 83: External Stakeholder Portals — Zod schemas
 
@@ -75,7 +76,7 @@ export const updatePortalConfigSchema = createPortalConfigSchema
 
 export const listPortalConfigsQuerySchema = z.object({
   portalType: z.enum(portalTypeValues).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ──────────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ export const listPortalConfigsQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createPortalSessionSchema = z.object({
-  portalConfigId: z.string().uuid(),
+  portalConfigId: z.string().guid(),
   externalEmail: z.string().email().max(500),
   externalName: z.string().max(300).optional(),
   externalOrg: z.string().max(300).optional(),
@@ -94,7 +95,7 @@ export const createPortalSessionSchema = z.object({
 export const listPortalSessionsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  portalConfigId: z.string().uuid().optional(),
+  portalConfigId: z.string().guid().optional(),
   status: z.enum(portalSessionStatusValues).optional(),
   email: z.string().max(500).optional(),
 });
@@ -104,7 +105,7 @@ export const listPortalSessionsQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const submitQuestionnaireResponseSchema = z.object({
-  answersJson: z.record(z.unknown()),
+  answersJson: z.record(z.string(), z.unknown()),
   progressPct: z.number().int().min(0).max(100),
 });
 
@@ -118,14 +119,14 @@ export const reviewQuestionnaireSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const stakeholderPortalEvidenceUploadSchema = z.object({
-  sessionId: z.string().uuid(),
+  sessionId: z.string().guid(),
   fileName: z.string().min(1).max(500),
   fileSize: z.number().int().min(1).max(104857600),
   mimeType: z.string().max(200),
   storagePath: z.string().max(2000),
   checksumSha256: z.string().length(64).optional(),
   entityType: z.string().max(100).optional(),
-  entityId: z.string().uuid().optional(),
+  entityId: z.string().guid().optional(),
   description: z.string().max(2000).optional(),
 });
 
@@ -134,7 +135,7 @@ export const stakeholderPortalEvidenceUploadSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const upsertPortalBrandingSchema = z.object({
-  portalConfigId: z.string().uuid(),
+  portalConfigId: z.string().guid(),
   logoUrl: z.string().url().max(2000).optional(),
   faviconUrl: z.string().url().max(2000).optional(),
   primaryColor: z

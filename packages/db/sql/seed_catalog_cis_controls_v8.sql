@@ -4,22 +4,37 @@
 -- 18 Controls + Key Safeguards with Implementation Group (IG1/IG2/IG3) metadata.
 -- Used for cross-framework mapping to ISO 27002 and NIST CSF.
 --
--- Metadata-Konvention:
---   metadata.ig1 / ig2 / ig3 : boolean — in welcher IG ist dieses Safeguard
---     Pflicht? (IG2 umfasst IG1, IG3 umfasst IG1+IG2.)
+-- Metadata convention:
+--   metadata.ig1 / ig2 / ig3 : boolean — in which IG is this safeguard
+--     mandatory? (IG2 includes IG1, IG3 includes IG1+IG2.)
 --   metadata.ig_scope       : 'all' (Level-0 Control) | 'ig1' | 'ig2' | 'ig3'
 --   metadata.framework      : 'cis_controls_v8'
 --
--- Damit können Checklisten IG-spezifisch generiert und Kontrollen in der
--- Katalog-UI mit IG-Badges dargestellt werden. Siehe auch Migration
--- 0289_cis_ig_metadata.sql (backfill für alte Installationen).
+-- This allows checklists to be generated per IG and controls to be shown in the
+-- catalogue UI with IG badges. See also migration
+-- 0289_cis_ig_metadata.sql (backfill for old installations).
 -- ============================================================================
 
 INSERT INTO catalog (id, name, description, catalog_type, scope, source, version, is_active)
 VALUES ('c0000000-0000-0000-0000-c150c74201a8', 'CIS Critical Security Controls v8', 'CIS Controls v8 — 18 Controls with 153 Safeguards in 3 Implementation Groups (IG1/IG2/IG3)', 'control', 'platform', 'cis_controls_v8', '8.0', true)
 ON CONFLICT DO NOTHING;
 
--- ── Level-0-Controls (alle IGs relevant) ───────────────────────────────────
+-- >>> [OP-527] German name of catalog "cis_controls_v8" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('cis_controls_v8', 'CIS Critical Security Controls v8', 'CIS Controls v8 – 18 Controls mit 153 Safeguards in 3 Implementierungsgruppen (IG1/IG2/IG3)')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
+-- ── Level-0 controls (all IGs relevant) ────────────────────────────────────
 INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_order, status, metadata) VALUES
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-01', 'Inventory and Control of Enterprise Assets', 'Actively manage all enterprise assets connected to the infrastructure to accurately know the totality of assets that need to be monitored and protected.', 0, 1, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'all', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-02', 'Inventory and Control of Software Assets', 'Actively manage all software on the network so that only authorized software is installed and can execute.', 0, 2, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'all', 'framework', 'cis_controls_v8')),
@@ -47,8 +62,6 @@ ON CONFLICT (catalog_id, code) DO NOTHING;
 -- ── Level-1-Safeguards IG1 (Essential Cyber Hygiene) ───────────────────────
 INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_order, status, metadata) VALUES
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-01.1', 'Establish and Maintain Detailed Enterprise Asset Inventory', 'Maintain an accurate, detailed, and up-to-date inventory of all enterprise assets with the potential to store or process data. IG1.', 1, 101, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'ig1', 'framework', 'cis_controls_v8')),
-('c0000000-0000-0000-0000-c150c74201a8', 'CIS-03.11', 'Encrypt Sensitive Data at Rest', 'Encrypt sensitive data at rest on servers, applications, and databases. IG1.', 1, 311, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'ig1', 'framework', 'cis_controls_v8')),
-('c0000000-0000-0000-0000-c150c74201a8', 'CIS-03.12', 'Encrypt Sensitive Data in Transit', 'Encrypt sensitive data in transit. IG1.', 1, 312, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'ig1', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-04.1', 'Establish and Maintain a Secure Configuration Process', 'Establish and maintain a secure configuration process for enterprise assets and software. IG1.', 1, 401, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'ig1', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-05.3', 'Disable Dormant Accounts', 'Delete or disable any dormant accounts after a period of 45 days of inactivity. IG1.', 1, 503, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'ig1', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-06.3', 'Require MFA for Externally-Exposed Applications', 'Require all externally-exposed enterprise or third-party applications to enforce MFA. IG1.', 1, 603, 'active', jsonb_build_object('ig1', true, 'ig2', true, 'ig3', true, 'ig_scope', 'ig1', 'framework', 'cis_controls_v8')),
@@ -66,6 +79,8 @@ ON CONFLICT (catalog_id, code) DO NOTHING;
 
 -- ── Level-1-Safeguards IG2 (Risk-Based Approach) ───────────────────────────
 INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_order, status, metadata) VALUES
+('c0000000-0000-0000-0000-c150c74201a8', 'CIS-03.11', 'Encrypt Sensitive Data at Rest', 'Encrypt sensitive data at rest on servers, applications, and databases. IG2.', 1, 311, 'active', jsonb_build_object('ig1', false, 'ig2', true, 'ig3', true, 'ig_scope', 'ig2', 'framework', 'cis_controls_v8')),
+('c0000000-0000-0000-0000-c150c74201a8', 'CIS-03.12', 'Segment Data Processing and Storage Based on Sensitivity', 'Separate the processing and storage of data by sensitivity level, so that sensitive data is not handled on assets meant for less sensitive data. IG2.', 1, 312, 'active', jsonb_build_object('ig1', false, 'ig2', true, 'ig3', true, 'ig_scope', 'ig2', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-01.3', 'Utilize an Active Discovery Tool', 'Utilize an active discovery tool to identify assets connected to the enterprise''s network. IG2.', 1, 103, 'active', jsonb_build_object('ig1', false, 'ig2', true, 'ig3', true, 'ig_scope', 'ig2', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-02.3', 'Address Unauthorized Software', 'Ensure that unauthorized software is either removed or the inventory is updated. IG2.', 1, 203, 'active', jsonb_build_object('ig1', false, 'ig2', true, 'ig3', true, 'ig_scope', 'ig2', 'framework', 'cis_controls_v8')),
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-04.6', 'Securely Manage Enterprise Assets and Software', 'Securely manage enterprise assets and software using secure network protocols. IG2.', 1, 406, 'active', jsonb_build_object('ig1', false, 'ig2', true, 'ig3', true, 'ig_scope', 'ig2', 'framework', 'cis_controls_v8')),
@@ -91,9 +106,9 @@ INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_orde
 ('c0000000-0000-0000-0000-c150c74201a8', 'CIS-18.5', 'Perform Periodic Internal Penetration Tests', 'Perform periodic internal penetration tests based on program requirements, no less than annually. IG3.', 1, 1805, 'active', jsonb_build_object('ig1', false, 'ig2', false, 'ig3', true, 'ig_scope', 'ig3', 'framework', 'cis_controls_v8'))
 ON CONFLICT (catalog_id, code) DO NOTHING;
 
--- ── Vollständige CIS v8 Safeguard-Liste (alle 153 Safeguards) ──────────────
--- Konsolidiert aus Migration 0294. Idempotent via ON CONFLICT — bei bereits
--- existierenden Codes (z.B. nach Migration-Lauf) kein Doppelt-Insert.
+-- ── Complete CIS v8 safeguard list (all 153 safeguards) ────────────────────
+-- Consolidated from migration 0294. Idempotent via ON CONFLICT — for already
+-- existing codes (e.g. after a migration run) no double insert.
 
 
 INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_order, status, metadata) VALUES
@@ -278,7 +293,197 @@ WHERE ce.catalog_id = 'c0000000-0000-0000-0000-c150c74201a8'
   AND ce.code LIKE parent.code || '.%';
 
 -- Summary: 18 Controls + ~150 Safeguards (IG1 ≈ 50, IG2 ≈ 75, IG3 ≈ 25)
--- Konsolidiert aus Migration 0294 — fresh Tenants bekommen damit aus einem
--- einzigen Seed-Lauf den vollen CIS-v8-Umfang. Migration 0294 bleibt für
--- Bestandsorganisationen erhalten (idempotent, beide Wege ergeben dasselbe
--- Endergebnis dank ON CONFLICT (catalog_id, code) DO NOTHING).
+-- Consolidated from migration 0294 — fresh tenants thus get the full CIS v8
+-- scope from a single seed run. Migration 0294 is kept for
+-- existing organisations (idempotent, both paths yield the same
+-- end result thanks to ON CONFLICT (catalog_id, code) DO NOTHING).
+
+-- >>> [OP-492] translations for "cis_controls_v8" — generated from sql/catalog-i18n/cis_controls_v8.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('CIS-01', NULL, 'Inventarisierung und Steuerung der Unternehmenswerte', NULL, 'Regelt die aktive Verwaltung aller an die Infrastruktur angeschlossenen Unternehmenswerte, damit vollständig bekannt ist, was überwacht und geschützt werden muss.'),
+  ('CIS-02', NULL, 'Inventarisierung und Steuerung der Software', NULL, 'Regelt die aktive Verwaltung der Software im Netz, sodass nur zugelassene Software installiert ist und ausgeführt werden kann.'),
+  ('CIS-03', NULL, 'Datenschutz und Datensicherheit', NULL, 'Umfasst Prozesse und technische Maßnahmen, mit denen Daten erkannt, klassifiziert, sicher gehandhabt, aufbewahrt und entsorgt werden.'),
+  ('CIS-04', NULL, 'Sichere Konfiguration von Unternehmenswerten und Software', NULL, 'Stellt sicher, dass Unternehmenswerte und Software sicher konfiguriert werden und diese Konfiguration erhalten bleibt.'),
+  ('CIS-05', NULL, 'Kontenverwaltung', NULL, 'Regelt, wie Berechtigungen an Zugangsdaten von Benutzerkonten mit Prozessen und Werkzeugen vergeben und verwaltet werden.'),
+  ('CIS-06', NULL, 'Verwaltung der Zugriffssteuerung', NULL, 'Regelt das Anlegen, Zuweisen, Verwalten und Entziehen von Zugangsdaten und Berechtigungen mit Prozessen und Werkzeugen.'),
+  ('CIS-07', NULL, 'Kontinuierliches Schwachstellenmanagement', NULL, 'Die Organisation legt einen Plan fest, um Schwachstellen auf allen Unternehmenswerten laufend zu bewerten und nachzuverfolgen.'),
+  ('CIS-08', NULL, 'Verwaltung von Audit-Protokollen', NULL, 'Regelt Erfassung, Alarmierung, Auswertung und Aufbewahrung von Ereignisprotokollen, die helfen, Angriffe zu erkennen, nachzuvollziehen oder sich davon zu erholen.'),
+  ('CIS-09', NULL, 'Schutz von E-Mail und Webbrowser', NULL, 'Verbessert Schutz und Erkennung bei Bedrohungen, die über E-Mail und Web eintreffen.'),
+  ('CIS-10', NULL, 'Abwehr von Schadsoftware', NULL, 'Verhindert oder steuert Installation, Verbreitung und Ausführung schädlicher Anwendungen, Codes oder Skripte.'),
+  ('CIS-11', NULL, 'Datenwiederherstellung', NULL, 'Stellt Verfahren zur Datenwiederherstellung sicher, mit denen betroffene Unternehmenswerte in einen vertrauenswürdigen Zustand vor dem Vorfall zurückversetzt werden können.'),
+  ('CIS-12', NULL, 'Verwaltung der Netzinfrastruktur', NULL, 'Stellt die sichere Konfiguration und Verwaltung der Netzinfrastruktur dauerhaft sicher.'),
+  ('CIS-13', NULL, 'Netzüberwachung und -abwehr', NULL, 'Umfasst Prozesse und Werkzeuge für eine umfassende Überwachung und Verteidigung des Netzes.'),
+  ('CIS-14', NULL, 'Sicherheitsbewusstsein und Kompetenzschulung', NULL, 'Die Organisation betreibt ein Sensibilisierungsprogramm, das das Verhalten der Beschäftigten in Richtung Sicherheitsbewusstsein lenkt.'),
+  ('CIS-15', NULL, 'Steuerung von Dienstleistern', NULL, 'Legt einen Prozess fest, um Dienstleister zu bewerten, die sensible Daten halten oder für kritische IT-Plattformen verantwortlich sind.'),
+  ('CIS-16', NULL, 'Sicherheit von Anwendungssoftware', NULL, 'Regelt den Sicherheitslebenszyklus selbst entwickelter, gehosteter oder zugekaufter Software.'),
+  ('CIS-17', NULL, 'Management der Reaktion auf Sicherheitsvorfälle', NULL, 'Die Organisation richtet ein Programm ein, um eine Fähigkeit zur Reaktion auf Sicherheitsvorfälle aufzubauen und zu erhalten.'),
+  ('CIS-18', NULL, 'Penetrationstests', NULL, 'Prüft Wirksamkeit und Widerstandsfähigkeit der Unternehmenswerte, indem Schwächen in den Maßnahmen gesucht und ausgenutzt werden.'),
+  ('CIS-01.1', NULL, 'Detailliertes Inventar der Unternehmenswerte', NULL, 'Ein genaues, detailliertes und aktuelles Verzeichnis aller Unternehmenswerte führen, die Daten speichern oder verarbeiten können. IG1.'),
+  ('CIS-01.2', NULL, 'Umgang mit nicht autorisierten Werten', NULL, 'Ein Prozess sorgt dafür, dass nicht autorisierte Werte wöchentlich behandelt werden. IG1.'),
+  ('CIS-01.3', NULL, 'Einsatz eines aktiven Erkennungswerkzeugs', NULL, 'Mit einem aktiven Erkennungswerkzeug werden die mit dem Unternehmensnetz verbundenen Werte ermittelt. IG2.'),
+  ('CIS-01.4', NULL, 'DHCP-Protokollierung nutzen', NULL, 'Protokolle aller DHCP-Server bzw. IP-Adressverwaltungswerkzeuge dienen zur Aktualisierung des Inventars der Unternehmenswerte. IG2.'),
+  ('CIS-01.5', NULL, 'Einsatz eines passiven Erkennungswerkzeugs', NULL, 'Mit einem passiven Erkennungswerkzeug werden die mit dem Unternehmensnetz verbundenen Werte ermittelt. IG3.'),
+  ('CIS-02.1', NULL, 'Softwareinventar', NULL, 'Ein detailliertes Verzeichnis aller auf Unternehmenswerten installierten lizenzierten Software anlegen und pflegen. IG1.'),
+  ('CIS-02.2', NULL, 'Nur unterstützte Software zulassen', NULL, 'Im Softwareinventar wird nur Software als zugelassen geführt, für die aktuell noch Herstellerunterstützung besteht. IG1.'),
+  ('CIS-02.3', NULL, 'Umgang mit nicht autorisierter Software', NULL, 'Nicht autorisierte Software wird entfernt oder das Inventar entsprechend nachgeführt. IG2.'),
+  ('CIS-02.4', NULL, 'Automatisierte Softwareinventarisierung', NULL, 'Werkzeuge erkennen und dokumentieren installierte Software automatisiert. IG2.'),
+  ('CIS-02.5', NULL, 'Allowlisting zugelassener Software', NULL, 'Technische Maßnahmen wie Application Allowlisting stellen sicher, dass nur zugelassene Software ausgeführt wird. IG2.'),
+  ('CIS-02.6', NULL, 'Allowlisting zugelassener Bibliotheken', NULL, 'Technische Maßnahmen stellen sicher, dass nur zugelassene Softwarebibliotheken geladen werden. IG2.'),
+  ('CIS-02.7', NULL, 'Allowlisting zugelassener Skripte', NULL, 'Technische Maßnahmen wie digitale Signaturen und Versionsverwaltung stellen sicher, dass nur zugelassene Skripte laufen. IG3.'),
+  ('CIS-03.1', NULL, 'Datenmanagementprozess', NULL, 'Die Organisation legt einen dokumentierten Prozess für das Datenmanagement fest und hält ihn aktuell. IG1.'),
+  ('CIS-03.2', NULL, 'Dateninventar', NULL, 'Auf Grundlage des Datenmanagementprozesses wird ein Verzeichnis der Daten geführt. IG1.'),
+  ('CIS-03.3', NULL, 'Zugriffssteuerungslisten für Daten', NULL, 'Zugriffe auf Daten werden über Zugriffssteuerungslisten nach dem Need-to-know-Prinzip geregelt. IG1.'),
+  ('CIS-03.4', NULL, 'Durchsetzung der Datenaufbewahrung', NULL, 'Daten werden entsprechend den Vorgaben des Datenmanagementprozesses aufbewahrt. IG1.'),
+  ('CIS-03.5', NULL, 'Sichere Datenentsorgung', NULL, 'Daten werden gemäß Datenmanagementprozess sicher entsorgt. IG1.'),
+  ('CIS-03.6', NULL, 'Verschlüsselung auf Endgeräten', NULL, 'Sensible Daten auf Endgeräten der Benutzer werden verschlüsselt. IG1.'),
+  ('CIS-03.7', NULL, 'Schema zur Datenklassifizierung', NULL, 'Die Organisation legt ein unternehmensweites Klassifizierungsschema für Daten fest und hält es aktuell. IG2.'),
+  ('CIS-03.8', NULL, 'Dokumentation von Datenflüssen', NULL, 'Datenflüsse werden dokumentiert, einschließlich der Daten über Verbindungen zu Dritten. IG2.'),
+  ('CIS-03.9', NULL, 'Verschlüsselung auf Wechseldatenträgern', NULL, 'Daten auf Wechseldatenträgern werden verschlüsselt. IG2.'),
+  ('CIS-03.10', NULL, 'Verschlüsselung sensibler Daten bei der Übertragung', NULL, 'Sensible Daten werden bei der Übertragung verschlüsselt. IG2.'),
+  ('CIS-03.11', NULL, 'Verschlüsselung gespeicherter sensibler Daten', NULL, 'Sensible Daten werden auf Servern, in Anwendungen und Datenbanken im gespeicherten Zustand verschlüsselt. IG2.'),
+  ('CIS-03.12', NULL, 'Segmentierung der Datenverarbeitung und -speicherung nach Sensibilität', NULL, 'Daten werden nach ihrer Sensibilität getrennt verarbeitet und gespeichert, sodass sensible Daten nicht auf Systemen für weniger sensible Daten verarbeitet werden. IG2.'),
+  ('CIS-03.13', NULL, 'Einsatz einer DLP-Lösung', NULL, 'Auf Unternehmenswerten wird eine Lösung zur Verhinderung von Datenabfluss (DLP) eingesetzt. IG3.'),
+  ('CIS-03.14', NULL, 'Protokollierung von Zugriffen auf sensible Daten', NULL, 'Zugriffe auf sensible Daten werden protokolliert, einschließlich Änderung und Entsorgung. IG3.'),
+  ('CIS-04.1', NULL, 'Prozess für sichere Konfiguration', NULL, 'Die Organisation legt einen Prozess für die sichere Konfiguration von Unternehmenswerten und Software fest und hält ihn aktuell. IG1.'),
+  ('CIS-04.2', NULL, 'Prozess für sichere Konfiguration der Netzinfrastruktur', NULL, 'Für Netzwerkgeräte besteht ein gepflegter Prozess zur sicheren Konfiguration. IG1.'),
+  ('CIS-04.3', NULL, 'Automatische Sitzungssperre', NULL, 'Unternehmenswerte sperren Sitzungen nach einer festgelegten Inaktivitätsdauer automatisch. IG1.'),
+  ('CIS-04.4', NULL, 'Firewall auf Servern', NULL, 'Auf Servern wird, soweit unterstützt, eine Firewall eingesetzt und verwaltet. IG1.'),
+  ('CIS-04.5', NULL, 'Firewall auf Endgeräten', NULL, 'Auf Endgeräten wird eine hostbasierte Firewall oder ein Portfilter eingesetzt und verwaltet. IG1.'),
+  ('CIS-04.6', NULL, 'Sichere Verwaltung von Unternehmenswerten und Software', NULL, 'Unternehmenswerte und Software werden ausschließlich über sichere Netzwerkprotokolle verwaltet. IG2.'),
+  ('CIS-04.7', NULL, 'Verwaltung von Standardkonten', NULL, 'Standardkonten wie root, Administrator und andere vom Hersteller vorkonfigurierte Konten werden gezielt verwaltet. IG1.'),
+  ('CIS-04.8', NULL, 'Deinstallation oder Deaktivierung unnötiger Dienste', NULL, 'Nicht benötigte Dienste auf Unternehmenswerten und in Software werden entfernt oder abgeschaltet. IG2.'),
+  ('CIS-04.9', NULL, 'Vertrauenswürdige DNS-Server konfigurieren', NULL, 'Unternehmenswerte verwenden ausschließlich vertrauenswürdige DNS-Server. IG2.'),
+  ('CIS-04.10', NULL, 'Automatische Gerätesperre auf mobilen Endgeräten', NULL, 'Nach einer festgelegten Anzahl fehlgeschlagener Anmeldeversuche wird das Gerät automatisch gesperrt. IG2.'),
+  ('CIS-04.11', NULL, 'Fernlöschung auf mobilen Endgeräten', NULL, 'Unternehmensdaten auf unternehmenseigenen mobilen Endgeräten können bei Bedarf aus der Ferne gelöscht werden. IG2.'),
+  ('CIS-04.12', NULL, 'Getrennte Unternehmensbereiche auf Mobilgeräten', NULL, 'Auf mobilen Endgeräten wird ein separater Arbeitsbereich für Unternehmensdaten genutzt. IG3.'),
+  ('CIS-05.1', NULL, 'Kontenverzeichnis', NULL, 'Alle im Unternehmen verwalteten Konten werden in einem gepflegten Verzeichnis geführt. IG1.'),
+  ('CIS-05.2', NULL, 'Eindeutige Passwörter', NULL, 'Für jeden Unternehmenswert werden eigene, nicht wiederverwendete Passwörter genutzt. IG1.'),
+  ('CIS-05.3', NULL, 'Deaktivierung ruhender Konten', NULL, 'Konten, die 45 Tage lang nicht genutzt wurden, werden gelöscht oder deaktiviert. IG1.'),
+  ('CIS-05.4', NULL, 'Beschränkung von Administratorrechten', NULL, 'Administratorrechte werden nur über dedizierte Administratorkonten vergeben. IG2.'),
+  ('CIS-05.5', NULL, 'Verzeichnis der Dienstkonten', NULL, 'Dienstkonten werden in einem gepflegten Verzeichnis geführt. IG2.'),
+  ('CIS-05.6', NULL, 'Zentrale Kontenverwaltung', NULL, 'Konten werden zentral über einen Verzeichnis- oder Identitätsdienst verwaltet. IG2.'),
+  ('CIS-06.1', NULL, 'Prozess zur Vergabe von Zugriffen', NULL, 'Für die Vergabe von Zugriffen besteht ein festgelegter Prozess, der eingehalten wird. IG1.'),
+  ('CIS-06.2', NULL, 'Prozess zum Entzug von Zugriffen', NULL, 'Für den Entzug von Zugriffen besteht ein festgelegter Prozess, der eingehalten wird. IG1.'),
+  ('CIS-06.3', NULL, 'MFA für extern erreichbare Anwendungen', NULL, 'Alle von außen erreichbaren Anwendungen des Unternehmens oder von Drittanbietern verlangen MFA. IG1.'),
+  ('CIS-06.4', NULL, 'MFA für Netzwerk-Fernzugriff', NULL, 'Fernzugriffe auf das Netz erfordern MFA. IG1.'),
+  ('CIS-06.5', NULL, 'MFA für administrativen Zugriff', NULL, 'Alle Konten mit administrativem Zugriff erfordern MFA. IG1.'),
+  ('CIS-06.6', NULL, 'Verzeichnis der Authentisierungs- und Autorisierungssysteme', NULL, 'Die eingesetzten Authentisierungs- und Autorisierungssysteme werden in einem gepflegten Verzeichnis geführt. IG2.'),
+  ('CIS-06.7', NULL, 'Zentrale Zugriffssteuerung', NULL, 'Der Zugriff auf alle Unternehmenswerte wird zentral über einen Verzeichnisdienst oder SSO-Anbieter gesteuert. IG2.'),
+  ('CIS-06.8', NULL, 'Rollenbasierte Zugriffssteuerung', NULL, 'Zugriffsrechte werden über Rollen vergeben (RBAC); die Rollenzuordnung wird festgelegt und gepflegt. IG2.'),
+  ('CIS-07.1', NULL, 'Prozess für Schwachstellenmanagement', NULL, 'Für Unternehmenswerte besteht ein dokumentierter, gepflegter Prozess zum Umgang mit Schwachstellen. IG1.'),
+  ('CIS-07.2', NULL, 'Prozess zur Behebung', NULL, 'Eine risikobasierte Strategie zur Behebung von Schwachstellen ist in einem Prozess dokumentiert und wird gepflegt. IG1.'),
+  ('CIS-07.3', NULL, 'Automatisiertes Patch-Management für Betriebssysteme', NULL, 'Betriebssystem-Updates auf Unternehmenswerten werden über automatisiertes Patch-Management eingespielt. IG1.'),
+  ('CIS-07.4', NULL, 'Automatisiertes Patch-Management für Anwendungen', NULL, 'Anwendungsupdates auf Unternehmenswerten werden über automatisiertes Patch-Management eingespielt. IG1.'),
+  ('CIS-07.5', NULL, 'Automatisierte Schwachstellenscans interner Werte', NULL, 'Interne Unternehmenswerte werden mindestens vierteljährlich automatisiert auf Schwachstellen gescannt. IG2.'),
+  ('CIS-07.6', NULL, 'Automatisierte Schwachstellenscans extern erreichbarer Werte', NULL, 'Von außen erreichbare Unternehmenswerte werden automatisiert auf Schwachstellen gescannt. IG2.'),
+  ('CIS-07.7', NULL, 'Behebung erkannter Schwachstellen', NULL, 'Erkannte Schwachstellen in Software werden mit Prozessen und Werkzeugen behoben. IG2.'),
+  ('CIS-08.1', NULL, 'Prozess für die Verwaltung von Audit-Protokollen', NULL, 'Für den Umgang mit Audit-Protokollen besteht ein festgelegter, gepflegter Prozess. IG1.'),
+  ('CIS-08.2', NULL, 'Erfassung von Audit-Protokollen', NULL, 'Audit-Protokolle der Unternehmenswerte werden gesammelt. IG1.'),
+  ('CIS-08.3', NULL, 'Ausreichender Speicher für Audit-Protokolle', NULL, 'Es steht genügend Speicherkapazität bereit, damit keine Protokolldaten verloren gehen. IG1.'),
+  ('CIS-08.4', NULL, 'Einheitliche Zeitsynchronisation', NULL, 'Alle Unternehmenswerte synchronisieren ihre Uhrzeit nach einem einheitlichen Verfahren. IG2.'),
+  ('CIS-08.5', NULL, 'Detaillierte Audit-Protokolle', NULL, 'Für Unternehmenswerte mit sensiblen Daten wird eine detaillierte Protokollierung eingerichtet. IG2.'),
+  ('CIS-08.6', NULL, 'Protokollierung von DNS-Abfragen', NULL, 'DNS-Abfragen auf Unternehmenswerten werden protokolliert. IG2.'),
+  ('CIS-08.7', NULL, 'Protokollierung von URL-Aufrufen', NULL, 'URL-Aufrufe auf Unternehmenswerten werden protokolliert. IG2.'),
+  ('CIS-08.8', NULL, 'Protokollierung von Kommandozeilenbefehlen', NULL, 'Auf der Kommandozeile ausgeführte Befehle werden protokolliert. IG2.'),
+  ('CIS-08.9', NULL, 'Zentralisierung von Audit-Protokollen', NULL, 'Erfassung und Aufbewahrung von Audit-Protokollen erfolgen soweit möglich zentral. IG2.'),
+  ('CIS-08.10', NULL, 'Aufbewahrung von Audit-Protokollen', NULL, 'Audit-Protokolle aller Unternehmenswerte werden mindestens 90 Tage aufbewahrt. IG2.'),
+  ('CIS-08.11', NULL, 'Auswertung von Audit-Protokollen', NULL, 'Audit-Protokolle werden ausgewertet, um Anomalien und auffällige Ereignisse zu erkennen. IG2.'),
+  ('CIS-08.12', NULL, 'Erfassung von Dienstleister-Protokollen', NULL, 'Protokolle von Dienstleistern werden, soweit möglich, eingesammelt. IG3.'),
+  ('CIS-09.1', NULL, 'Nur unterstützte Browser und E-Mail-Clients', NULL, 'Ausführen dürfen nur Browser und E-Mail-Clients, die vollständig vom Hersteller unterstützt werden. IG1.'),
+  ('CIS-09.2', NULL, 'DNS-Filterdienste', NULL, 'Auf allen Unternehmenswerten werden DNS-Filterdienste genutzt. IG1.'),
+  ('CIS-09.3', NULL, 'Netzbasierte URL-Filter', NULL, 'URL-Filter auf Netzebene werden gepflegt und durchgesetzt. IG2.'),
+  ('CIS-09.4', NULL, 'Beschränkung von Browser- und E-Mail-Erweiterungen', NULL, 'Nicht autorisierte oder unnötige Erweiterungen für Browser und E-Mail-Clients werden unterbunden. IG2.'),
+  ('CIS-09.5', NULL, 'DMARC einführen', NULL, 'DMARC wird eingesetzt, um das Risiko gefälschter E-Mails zu senken. IG2.'),
+  ('CIS-09.6', NULL, 'Blockieren unnötiger Dateitypen', NULL, 'Nicht benötigte Dateitypen werden am E-Mail-Gateway des Unternehmens abgewiesen. IG2.'),
+  ('CIS-09.7', NULL, 'Malware-Schutz auf E-Mail-Servern', NULL, 'E-Mail-Server werden mit Malware-Schutz wie Anhangscans oder Sandboxing ausgestattet und dieser wird gepflegt. IG3.'),
+  ('CIS-10.1', NULL, 'Anti-Malware-Software', NULL, 'Auf allen Unternehmenswerten ist Anti-Malware-Software installiert und wird gepflegt. IG1.'),
+  ('CIS-10.2', NULL, 'Automatische Signaturaktualisierung', NULL, 'Signaturdateien der Anti-Malware-Software werden automatisch aktualisiert. IG1.'),
+  ('CIS-10.3', NULL, 'Autorun und Autoplay für Wechseldatenträger deaktivieren', NULL, 'Die automatische Ausführung von Inhalten auf Wechseldatenträgern wird abgeschaltet. IG1.'),
+  ('CIS-10.4', NULL, 'Automatischer Malware-Scan von Wechseldatenträgern', NULL, 'Wechseldatenträger werden automatisch auf Schadsoftware geprüft. IG2.'),
+  ('CIS-10.5', NULL, 'Exploit-Schutzfunktionen aktivieren', NULL, 'Funktionen zum Schutz gegen Exploits werden auf Unternehmenswerten und in Software eingeschaltet. IG2.'),
+  ('CIS-10.6', NULL, 'Zentrale Verwaltung der Anti-Malware-Software', NULL, 'Anti-Malware-Software wird zentral verwaltet. IG2.'),
+  ('CIS-10.7', NULL, 'Verhaltensbasierte Anti-Malware-Software', NULL, 'Es wird Anti-Malware-Software eingesetzt, die Schadsoftware anhand ihres Verhaltens erkennt. IG2.'),
+  ('CIS-11.1', NULL, 'Prozess zur Datenwiederherstellung', NULL, 'Für die Wiederherstellung von Daten besteht ein festgelegter, gepflegter Prozess. IG1.'),
+  ('CIS-11.2', NULL, 'Automatisierte Datensicherungen', NULL, 'Die betroffenen Unternehmenswerte werden automatisiert gesichert. IG1.'),
+  ('CIS-11.3', NULL, 'Schutz der Sicherungsdaten', NULL, 'Sicherungsdaten erhalten denselben Schutz wie die Originaldaten. IG2.'),
+  ('CIS-11.4', NULL, 'Isolierte Kopie der Sicherungsdaten', NULL, 'Eine isolierte Kopie der Sicherungsdaten wird vorgehalten, z. B. offline, lokal oder in einer abgeschotteten Cloud. IG2.'),
+  ('CIS-11.5', NULL, 'Test der Datenwiederherstellung', NULL, 'Die Wiederherstellung aus Sicherungen wird mindestens vierteljährlich getestet. IG2.'),
+  ('CIS-12.1', NULL, 'Aktuelle Netzinfrastruktur', NULL, 'Die Netzinfrastruktur wird mit Sicherheitspatches auf aktuellem Stand gehalten. IG1.'),
+  ('CIS-12.2', NULL, 'Sichere Netzarchitektur', NULL, 'Die Organisation legt eine sichere Netzarchitektur mit Segmentierung und Funktionstrennung fest und hält sie aktuell. IG2.'),
+  ('CIS-12.3', NULL, 'Sichere Verwaltung der Netzinfrastruktur', NULL, 'Die Netzinfrastruktur wird sicher verwaltet, mit versionierter Konfiguration und Zugriff nur über sichere Protokolle. IG2.'),
+  ('CIS-12.4', NULL, 'Architekturdiagramme', NULL, 'Diagramme der Netzarchitektur werden erstellt und aktuell gehalten. IG2.'),
+  ('CIS-12.5', NULL, 'Zentrale Netzwerk-Authentisierung, -Autorisierung und -Protokollierung (AAA)', NULL, 'AAA-Funktionen für das Netz werden zentral bereitgestellt. IG2.'),
+  ('CIS-12.6', NULL, 'Sichere Protokolle für Netzverwaltung und Kommunikation', NULL, 'Für Netzverwaltung und Kommunikation werden sichere Protokolle eingesetzt (z. B. 802.1X, WPA2-Enterprise). IG2.'),
+  ('CIS-12.7', NULL, 'VPN und AAA-Anbindung für entfernte Geräte', NULL, 'Entfernte Geräte leiten ihren Datenverkehr über die AAA-Infrastruktur des Unternehmens. IG2.'),
+  ('CIS-12.8', NULL, 'Dedizierte Rechner für administrative Tätigkeiten', NULL, 'Administratoren erledigen administrative Aufgaben auf eigens dafür vorgesehenen Arbeitsplätzen. IG3.'),
+  ('CIS-13.1', NULL, 'Zentrale Alarmierung bei Sicherheitsereignissen', NULL, 'Alarme zu Sicherheitsereignissen aller Unternehmenswerte laufen zentral zusammen. IG2.'),
+  ('CIS-13.2', NULL, 'Hostbasierte Angriffserkennung', NULL, 'Es wird ein hostbasiertes System zur Angriffserkennung (HIDS) eingesetzt. IG2.'),
+  ('CIS-13.3', NULL, 'Netzbasierte Angriffserkennung', NULL, 'Es wird ein netzbasiertes System zur Angriffserkennung (NIDS) eingesetzt. IG2.'),
+  ('CIS-13.4', NULL, 'Filterung zwischen Netzsegmenten', NULL, 'Der Datenverkehr zwischen Netzsegmenten wird, wo sinnvoll, gefiltert. IG2.'),
+  ('CIS-13.5', NULL, 'Zugriffssteuerung für entfernte Werte', NULL, 'Der Zugriff von Werten, die sich aus der Ferne mit Unternehmensressourcen verbinden, wird gesteuert. IG2.'),
+  ('CIS-13.6', NULL, 'Erfassung von Netzwerkfluss-Protokollen', NULL, 'Flussdaten bzw. Netzwerkverkehr von Netzwerkgeräten werden erfasst, ausgewertet und für Alarme genutzt. IG2.'),
+  ('CIS-13.7', NULL, 'Hostbasierte Angriffsverhinderung', NULL, 'Es wird ein hostbasiertes System zur Angriffsverhinderung (HIPS) eingesetzt. IG3.'),
+  ('CIS-13.8', NULL, 'Netzbasierte Angriffsverhinderung', NULL, 'Es wird ein netzbasiertes System zur Angriffsverhinderung (NIPS) eingesetzt. IG3.'),
+  ('CIS-13.9', NULL, 'Zugriffssteuerung auf Portebene', NULL, 'Der Netzzugang wird auf Portebene gesteuert, etwa mit 802.1X oder vergleichbaren Verfahren. IG3.'),
+  ('CIS-13.10', NULL, 'Filterung auf Anwendungsebene', NULL, 'Am vom Unternehmen festgelegten Perimeter wird Datenverkehr auf Anwendungsebene gefiltert. IG3.'),
+  ('CIS-13.11', NULL, 'Feinjustierung der Alarmschwellen', NULL, 'Die Schwellenwerte für Ereignisse im SIEM werden regelmäßig angepasst. IG3.'),
+  ('CIS-14.1', NULL, 'Programm zur Sicherheitssensibilisierung', NULL, 'Die Organisation betreibt ein gepflegtes Programm zur Sensibilisierung für Informationssicherheit. IG1.'),
+  ('CIS-14.2', NULL, 'Schulung zum Erkennen von Social Engineering', NULL, 'Beschäftigte lernen, Social-Engineering-Angriffe wie Phishing, Pretexting oder Tailgating zu erkennen. IG1.'),
+  ('CIS-14.3', NULL, 'Schulung zu bewährten Authentisierungspraktiken', NULL, 'Beschäftigte werden zu guter Authentisierungspraxis geschult, etwa MFA und starke Passwörter. IG1.'),
+  ('CIS-14.4', NULL, 'Schulung zum Umgang mit Daten', NULL, 'Beschäftigte lernen, sensible Daten zu erkennen und richtig zu speichern, zu übermitteln, zu archivieren und zu vernichten. IG2.'),
+  ('CIS-14.5', NULL, 'Schulung zu Ursachen unbeabsichtigter Datenpreisgabe', NULL, 'Beschäftigte werden darüber aufgeklärt, wodurch Daten unbeabsichtigt offengelegt werden können. IG1.'),
+  ('CIS-14.6', NULL, 'Schulung zum Erkennen und Melden von Sicherheitsvorfällen', NULL, 'Beschäftigte lernen, mögliche Sicherheitsvorfälle zu erkennen und zu melden. IG1.'),
+  ('CIS-14.7', NULL, 'Schulung zum Erkennen fehlender Sicherheitsupdates', NULL, 'Beschäftigte lernen zu erkennen und zu melden, wenn auf ihren Geräten Sicherheitsupdates fehlen. IG1.'),
+  ('CIS-14.8', NULL, 'Schulung zu Risiken unsicherer Netze', NULL, 'Beschäftigte werden über die Gefahren aufgeklärt, die mit der Nutzung unsicherer Netze wie öffentlichem WLAN verbunden sind. IG1.'),
+  ('CIS-14.9', NULL, 'Rollenspezifische Sensibilisierung und Kompetenzschulung', NULL, 'Für bestimmte Rollen (z. B. Entwickler, Administratoren, Führungskräfte) gibt es zugeschnittene Sicherheitsschulungen. IG2.'),
+  ('CIS-15.1', NULL, 'Verzeichnis der Dienstleister', NULL, 'Die eingesetzten Dienstleister werden in einem gepflegten Verzeichnis geführt. IG1.'),
+  ('CIS-15.2', NULL, 'Richtlinie zur Steuerung von Dienstleistern', NULL, 'Die Organisation legt eine Richtlinie für die Steuerung von Dienstleistern fest und hält sie aktuell. IG1.'),
+  ('CIS-15.3', NULL, 'Klassifizierung von Dienstleistern', NULL, 'Dienstleister werden nach Sensibilität und Umfang der Daten sowie nach Verfügbarkeitsanforderungen eingestuft. IG2.'),
+  ('CIS-15.4', NULL, 'Sicherheitsanforderungen in Dienstleisterverträgen', NULL, 'Verträge mit Dienstleistern enthalten Sicherheitsanforderungen. IG2.'),
+  ('CIS-15.5', NULL, 'Bewertung von Dienstleistern', NULL, 'Dienstleister werden in einem Rhythmus bewertet, der ihrer Einstufung entspricht. IG3.'),
+  ('CIS-15.6', NULL, 'Überwachung von Dienstleistern', NULL, 'Es wird überwacht, ob Dienstleister die Richtlinie zur Dienstleistersteuerung einhalten. IG3.'),
+  ('CIS-15.7', NULL, 'Sichere Beendigung von Dienstleisterbeziehungen', NULL, 'Bei Vertragsende werden Dienstleister geordnet und sicher abgelöst. IG3.'),
+  ('CIS-16.1', NULL, 'Prozess für sichere Anwendungsentwicklung', NULL, 'Für die Anwendungsentwicklung besteht ein festgelegter, gepflegter Prozess mit Sicherheitsvorgaben. IG2.'),
+  ('CIS-16.2', NULL, 'Prozess für die Annahme und Behandlung von Softwareschwachstellen', NULL, 'Ein gepflegter Prozess regelt, wie gemeldete Softwareschwachstellen entgegengenommen und behandelt werden. IG2.'),
+  ('CIS-16.3', NULL, 'Ursachenanalyse bei Sicherheitsschwachstellen', NULL, 'Für Sicherheitsschwachstellen wird eine Ursachenanalyse durchgeführt. IG2.'),
+  ('CIS-16.4', NULL, 'Inventar der Drittanbieter-Softwarekomponenten', NULL, 'Für selbst entwickelte Software wird eine Stückliste der Softwarekomponenten (SBOM) geführt. IG2.'),
+  ('CIS-16.5', NULL, 'Aktuelle und vertrauenswürdige Drittanbieter-Komponenten', NULL, 'Es werden nur aktuelle und vertrauenswürdige Softwarekomponenten von Drittanbietern verwendet. IG2.'),
+  ('CIS-16.6', NULL, 'Bewertungssystem für den Schweregrad von Anwendungsschwachstellen', NULL, 'Ein Bewertungssystem samt Prozess zur Einstufung des Schweregrads von Softwareschwachstellen wird gepflegt. IG2.'),
+  ('CIS-16.7', NULL, 'Standardvorlagen zur Härtung der Anwendungsinfrastruktur', NULL, 'Für die Anwendungsinfrastruktur werden standardisierte Härtungsvorlagen genutzt. IG2.'),
+  ('CIS-16.8', NULL, 'Trennung von Produktiv- und Nicht-Produktivsystemen', NULL, 'Produktivsysteme werden von Entwicklungs- und Testsystemen getrennt. IG2.'),
+  ('CIS-16.9', NULL, 'Schulung von Entwicklern in Anwendungssicherheit und sicherer Programmierung', NULL, 'Entwickler werden in sicherer Programmierung geschult. IG2.'),
+  ('CIS-16.10', NULL, 'Sichere Entwurfsprinzipien in Anwendungsarchitekturen', NULL, 'Beim Entwurf von Anwendungsarchitekturen werden Prinzipien der sicheren Gestaltung angewandt. IG2.'),
+  ('CIS-16.11', NULL, 'Geprüfte Module für Sicherheitskomponenten', NULL, 'Für Sicherheitsfunktionen wie Authentisierung, Verschlüsselung oder Protokollierung werden bewährte, geprüfte Module oder Dienste genutzt. IG2.'),
+  ('CIS-16.12', NULL, 'Sicherheitsprüfungen auf Code-Ebene', NULL, 'In der CI-Pipeline laufen Sicherheitsprüfungen des Codes, etwa SAST und SCA. IG3.'),
+  ('CIS-16.13', NULL, 'Penetrationstests von Anwendungen', NULL, 'Anwendungen werden Penetrationstests unterzogen. IG3.'),
+  ('CIS-16.14', NULL, 'Bedrohungsmodellierung', NULL, 'Für selbst entwickelte Anwendungen wird eine Bedrohungsmodellierung durchgeführt. IG3.'),
+  ('CIS-17.1', NULL, 'Benennung von Personal für die Vorfallbehandlung', NULL, 'Für die Behandlung von Sicherheitsvorfällen werden eine verantwortliche Person und mindestens eine Vertretung benannt. IG1.'),
+  ('CIS-17.2', NULL, 'Kontaktdaten für die Meldung von Sicherheitsvorfällen', NULL, 'Eine Kontaktliste interner und externer Stellen für die Meldung von Sicherheitsvorfällen wird gepflegt. IG1.'),
+  ('CIS-17.3', NULL, 'Unternehmensweiter Meldeprozess für Vorfälle', NULL, 'Ein gepflegter Ablauf regelt, wie Sicherheitsvorfälle gemeldet werden. IG1.'),
+  ('CIS-17.4', NULL, 'Prozess zur Reaktion auf Sicherheitsvorfälle', NULL, 'Ein gepflegter Prozess zur Vorfallreaktion regelt Rollen, Compliance-Anforderungen und Kommunikation. IG2.'),
+  ('CIS-17.5', NULL, 'Zuweisung zentraler Rollen und Verantwortlichkeiten', NULL, 'Rollen und Verantwortlichkeiten für die Vorfallreaktion (z. B. Einsatzleitung, Kommunikation) werden festgelegt. IG2.'),
+  ('CIS-17.6', NULL, 'Kommunikationswege während der Vorfallreaktion', NULL, 'Für die Vorfallreaktion werden vom regulären Netz unabhängige Kommunikationswege festgelegt. IG2.'),
+  ('CIS-17.7', NULL, 'Regelmäßige Übungen zur Vorfallreaktion', NULL, 'Die Vorfallreaktion wird regelmäßig geübt, etwa als Planspiel oder technische Übung. IG2.'),
+  ('CIS-17.8', NULL, 'Nachbetrachtung von Vorfällen', NULL, 'Nach Sicherheitsvorfällen werden Nachbetrachtungen durchgeführt und Erkenntnisse festgehalten (Lessons Learned). IG2.'),
+  ('CIS-17.9', NULL, 'Schwellenwerte für Sicherheitsvorfälle', NULL, 'Schwellenwerte, ab denen ein Ereignis als Sicherheitsvorfall gilt, werden festgelegt und gepflegt. IG3.'),
+  ('CIS-18.1', NULL, 'Programm für Penetrationstests', NULL, 'Die Organisation betreibt ein Penetrationstest-Programm, das zu ihrer Größe, Komplexität und Reife passt. IG2.'),
+  ('CIS-18.2', NULL, 'Regelmäßige externe Penetrationstests', NULL, 'Externe Penetrationstests werden in regelmäßigen Abständen durchgeführt. IG2.'),
+  ('CIS-18.3', NULL, 'Behebung von Feststellungen aus Penetrationstests', NULL, 'Feststellungen aus Penetrationstests werden nach Risiko und Priorität behoben. IG2.'),
+  ('CIS-18.4', NULL, 'Validierung der Sicherheitsmaßnahmen', NULL, 'Nach der Behebung von Pentest-Feststellungen wird die Wirksamkeit der Sicherheitsmaßnahmen überprüft. IG3.'),
+  ('CIS-18.5', NULL, 'Regelmäßige interne Penetrationstests', NULL, 'Interne Penetrationstests werden entsprechend den Programmvorgaben durchgeführt, mindestens jährlich. IG3.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'cis_controls_v8'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

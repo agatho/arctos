@@ -1,7 +1,7 @@
 // Cron Job: RCSA Overdue Check
 // DAILY at 09:00 — Mark overdue assignments and escalate to campaign creator
 
-import { db, rcsaCampaign, rcsaAssignment } from "@grc/db";
+import { pgArray, db, rcsaCampaign, rcsaAssignment } from "@grc/db";
 import { eq, and, sql, lt } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import { insertNotification } from "../lib/notify";
@@ -57,7 +57,9 @@ export const processRcsaOverdueCheck = withCronInstrumentation(
             status: "overdue",
             updatedAt: now,
           })
-          .where(sql`${rcsaAssignment.id} = ANY(${overdueIds}::uuid[])`);
+          .where(
+            sql`${rcsaAssignment.id} = ANY(${pgArray(overdueIds, "uuid[]")})`,
+          );
 
         markedOverdue += overdueAssignments.length;
 
@@ -80,6 +82,12 @@ export const processRcsaOverdueCheck = withCronInstrumentation(
                 channel: "both",
                 templateKey: "rcsa_escalation",
                 templateData: {
+                  bodyKey: "rcsa_overdue_escalation",
+                  bodyParams: {
+                    campaignName: campaign.name,
+                    count: overdueAssignments.length,
+                    participants: overdueUserIds.length,
+                  },
                   campaignName: campaign.name,
                   overdueCount: overdueAssignments.length,
                   overdueParticipants: overdueUserIds.length,

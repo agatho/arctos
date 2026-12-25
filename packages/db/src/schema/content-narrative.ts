@@ -1,11 +1,11 @@
 // Content-Mgmt + Narrative-Templates (ADR-014 Phase 3)
 //
-// - content_placeholder -- benannte Platzhalter (Tokens) die in Reports,
-//   Templates oder Narratives durch dynamische Werte ersetzt werden
-// - content_request -- Anforderung von Inhalten an einen User
-//   (ergaenzt task.ts um Content-spezifische Felder)
-// - narrative_template / narrative_instance -- Template-Engine fuer
-//   Narrative-Textbausteine in Reports (ESEF/CSRD/ICS), mit Versionierung
+// - content_placeholder -- named placeholders (tokens) that are replaced by
+//   dynamic values in reports, templates or narratives
+// - content_request -- request for content addressed to a user
+//   (extends task.ts with content-specific fields)
+// - narrative_template / narrative_instance -- template engine for
+//   narrative text blocks in reports (ESEF/CSRD/ICS), with versioning
 //
 // Migration: 0080_round3_features.sql, 0084_round7_financial_reporting.sql
 
@@ -64,7 +64,7 @@ export const contentRequest = pgTable("content_request", {
     .notNull()
     .references(() => user.id),
   dueDate: date("due_date"),
-  // low | medium | high | urgent
+  // low | medium | high | critical (OP-470: the API vocabulary)
   priority: varchar("priority", { length: 20 }).default("medium"),
   // pending | in_progress | completed | declined | cancelled
   status: varchar("status", { length: 20 }).default("pending").notNull(),
@@ -113,8 +113,8 @@ export const narrativeInstance = pgTable("narrative_instance", {
   entityId: uuid("entity_id"),
   reportId: uuid("report_id"),
   renderedContent: text("rendered_content"),
-  // Snapshot aller Placeholder-Werte zum Render-Zeitpunkt (fuer Audit-
-  // Trail: 'was stand in dem Report den wir damals gefiled haben?')
+  // Snapshot of all placeholder values at render time (for the audit
+  // trail: 'what was in the report we filed back then?')
   dataSnapshot: jsonb("data_snapshot").default({}),
   // draft | rendered | approved | published
   status: varchar("status", { length: 20 }).default("draft").notNull(),

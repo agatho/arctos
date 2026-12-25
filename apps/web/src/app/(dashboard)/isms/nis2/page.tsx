@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -30,7 +31,6 @@ interface NIS2Requirement {
   id: string;
   article: string;
   chapter: string;
-  nameDE: string;
   nameEN: string;
   status: "compliant" | "partially_compliant" | "non_compliant";
   avgCES: number;
@@ -61,9 +61,19 @@ export default function NIS2DashboardPage() {
 function NIS2DashboardInner() {
   const t = useTranslations("nis2");
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-546] The API sends English names and citations; the page shows the
+  // catalogue text of the requirement id ("21.2a" -> key "21_2a").
+  const requirementName = (req: NIS2Requirement) => {
+    const key = `requirementNames.${req.id.replace(".", "_")}`;
+    return t.has(key) ? t(key) : req.nameEN;
+  };
+  const requirementArticle = (req: NIS2Requirement) => {
+    const letter = /^21\.2([a-j])$/.exec(req.id)?.[1];
+    return letter ? t("requirementArticle", { letter }) : req.article;
+  };
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data = null,
     isPending: loading,
@@ -237,10 +247,10 @@ function NIS2DashboardInner() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-mono text-gray-400">
-                        {req.article}
+                        {requirementArticle(req)}
                       </span>
                       <span className="text-sm font-medium text-gray-900 truncate">
-                        {req.nameDE}
+                        {requirementName(req)}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 mt-1">
@@ -248,7 +258,7 @@ function NIS2DashboardInner() {
                         CES: {req.avgCES}%
                       </span>
                       <Badge variant="outline" className="text-[10px]">
-                        {req.controlCount} Controls
+                        {t("controlCount", { count: req.controlCount })}
                       </Badge>
                       {req.missingControls.length > 0 && (
                         <Badge
@@ -285,21 +295,21 @@ function NIS2DashboardInner() {
           <TimelineMilestone
             icon={<Shield className="h-5 w-5 text-blue-600" />}
             label={t("milestones.registration")}
-            date="17.10.2024"
+            date="2024-10-17"
             status="completed"
           />
           <div className="flex-1 h-px bg-gray-200 mx-3" />
           <TimelineMilestone
             icon={<Clock className="h-5 w-5 text-yellow-600" />}
             label={t("milestones.implementation")}
-            date="17.10.2025"
+            date="2025-10-17"
             status="in_progress"
           />
           <div className="flex-1 h-px bg-gray-200 mx-3" />
           <TimelineMilestone
             icon={<AlertTriangle className="h-5 w-5 text-red-600" />}
             label={t("milestones.firstNotification")}
-            date="17.04.2026"
+            date="2026-04-17"
             status="pending"
           />
         </div>
@@ -332,6 +342,7 @@ function TimelineMilestone({
   date: string;
   status: "completed" | "in_progress" | "pending";
 }) {
+  const { formatDay } = useDateFormat();
   return (
     <div className="flex flex-col items-center text-center">
       <div
@@ -346,7 +357,7 @@ function TimelineMilestone({
         {icon}
       </div>
       <span className="text-xs font-medium text-gray-700 mt-2">{label}</span>
-      <span className="text-[10px] text-gray-400">{date}</span>
+      <span className="text-[10px] text-gray-400">{formatDay(date)}</span>
     </div>
   );
 }

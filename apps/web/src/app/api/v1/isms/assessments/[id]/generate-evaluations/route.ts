@@ -1,14 +1,14 @@
 // POST /api/v1/isms/assessments/[id]/generate-evaluations
 //
-// Sprint 1.4: Bulk-Generation von assessment_control_eval aus SoA-
-// Eintraegen. Pro soa_entry mit applicability='applicable' wird ein
-// control_eval-Stub erzeugt (result='not_evaluated').
+// Sprint 1.4: bulk generation of assessment_control_eval from SoA
+// entries. For each soa_entry with applicability='applicable' a
+// control_eval stub is created (result='not_evaluated').
 //
-// Option: nur fuer bestimmte controlIds (partial run fuer Nach-
-// Erfassung).
+// Option: only for specific controlIds (partial run for late
+// capture).
 //
-// Dedup: pro (run, controlId, assetId) UNIQUE -- bestehende Evals
-// werden nicht ueberschrieben.
+// Dedup: UNIQUE per (run, controlId, assetId) -- existing evals
+// are not overwritten.
 
 import {
   db,
@@ -29,9 +29,9 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 type RouteParams = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({
-  /** Einschraenkung auf bestimmte controlIds */
-  controlIds: z.array(z.string().uuid()).optional(),
-  /** Nur Controls mit applicability='applicable' einbeziehen (default true) */
+  /** Restriction to specific controlIds */
+  controlIds: z.array(z.string().guid()).optional(),
+  /** Only include controls with applicability='applicable' (default true) */
   applicableOnly: z.boolean().default(true),
 });
 
@@ -67,7 +67,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  // Run validieren
+  // Validate the run
   const [run] = await db
     .select()
     .from(assessmentRun)
@@ -83,16 +83,17 @@ export const POST = withErrorHandler(async function POST(
   if (run.status !== "in_progress" && run.status !== "planning") {
     return Response.json(
       {
-        error: `Run status '${run.status}' -- Generate-Evaluations nur fuer planning/in_progress`,
+        error: `Run status '${run.status}' — generating evaluations is only possible for planning/in_progress`,
+        detailCode: "status_precondition",
       },
       { status: 422 },
     );
   }
 
-  // SoA-basierte Controls finden: jedes soa_entry, das einen controlId
-  // hat (applicability via soaEntry.applicability). Wenn kein controlId
-  // verknuepft, wird der Eintrag uebersprungen (noch nicht auf konkrete
-  // Org-Control gemappt).
+  // Find SoA-based controls: every soa_entry that has a controlId
+  // (applicability via soaEntry.applicability). If no controlId is
+  // linked, the entry is skipped (not yet mapped to a concrete
+  // org control).
 
   const soaConditions = [
     eq(soaEntry.orgId, ctx.orgId),
@@ -111,18 +112,18 @@ export const POST = withErrorHandler(async function POST(
     .map((s) => s.controlId)
     .filter((id): id is string => id !== null);
 
-  // Wenn User explicit controlIds waehlt, darueber filtern
+  // If the user explicitly selects controlIds, filter by them
   if (bodyData.controlIds && bodyData.controlIds.length > 0) {
     const set = new Set(bodyData.controlIds);
     controlIds = controlIds.filter((id) => set.has(id));
   }
 
-  // Deduplizieren
+  // Deduplicate
   controlIds = Array.from(new Set(controlIds));
 
   if (controlIds.length === 0) {
-    // Fallback: alle Controls der Org wenn SoA noch kein controlId
-    // gemappt hat
+    // Fallback: all controls of the org if the SoA has not mapped a
+    // controlId yet
     const orgControls = await db
       .select({ id: control.id })
       .from(control)
@@ -136,7 +137,8 @@ export const POST = withErrorHandler(async function POST(
       return Response.json(
         {
           error: "No controls available",
-          hint: "Lege zuerst Controls an und/oder mappe SoA-Entries auf Controls.",
+          detailCode: "no_controls_in_scope",
+          hint: "Create controls first and/or map SoA entries to controls.",
         },
         { status: 400 },
       );
@@ -147,13 +149,15 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: `Too many controls (${controlIds.length}). Max ${MAX_EVALS_PER_CALL}.`,
+        detailCode: "too_many_items",
+        detailParams: { count: controlIds.length, max: MAX_EVALS_PER_CALL },
         hint: "Engere Filter via controlIds.",
       },
       { status: 413 },
     );
   }
 
-  // Existierende control-Evals im Run laden
+  // Load existing control evals in the run
   const existing = await db
     .select({ controlId: assessmentControlEval.controlId })
     .from(assessmentControlEval)
@@ -187,7 +191,7 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // Run-Stats aktualisieren: totalEvaluations hochzaehlen
+  // Update run stats: increment totalEvaluations
   if (created > 0) {
     await withAuditContext(ctx, async (tx) => {
       await tx

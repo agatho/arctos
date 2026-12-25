@@ -22,5 +22,26 @@
   "benfordDistribution": "Benford Distribution (Observed vs. Expected)",
   "observed": "Observed",
   "expected": "Expected",
-  "analyzedAt": "Analyzed at"
+  "analyzedAt": "Analyzed at",
+  "analysisTypes": {
+    "benford": "Benford analysis",
+    "duplicate": "Duplicate detection",
+    "three_way_match": "Three-way match",
+    "outlier": "Outlier detection",
+    "sample": "Sampling (MUS)"
+  },
+  "importForm": {
+    "description": "Upload a CSV file with a header row. Columns and data types are derived from the file.",
+    "file": "CSV file",
+    "name": "Dataset name",
+    "summary": "{rows} rows, {columns} columns found",
+    "retention": "Imported datasets are deleted automatically after 90 days.",
+    "noRows": "The file has no header row or no data rows.",
+    "tooManyRows": "The file has more than {max} rows.",
+    "parseFailed": "The file could not be read.",
+    "cancel": "Cancel",
+    "submit": "Import",
+    "created": "The dataset was imported.",
+    "failed": "The dataset could not be imported."
+  }
 }

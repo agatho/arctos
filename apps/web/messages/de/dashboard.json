@@ -12,7 +12,8 @@
     "myTasks": "Meine Aufgaben",
     "upcomingAudits": "Anstehende Audits",
     "complianceScoreEmpty": "Noch keine Risiken erfasst",
-    "complianceScoreFormula": "Anteil der Risiken mit Status geschlossen oder akzeptiert an allen erfassten Risiken"
+    "complianceScoreFormula": "Anteil der Risiken mit Status geschlossen oder akzeptiert an allen erfassten Risiken",
+    "appetiteExceeded": "{count} über dem Appetit"
   },
   "risk": {
     "appetite": {
@@ -32,7 +33,7 @@
   "description": "Beschreibung",
   "descriptionPlaceholder": "Optionale Beschreibung des Dashboards",
   "visibility": "Sichtbarkeit",
-  "personal": "Persoenlich",
+  "personal": "Persönlich",
   "team": "Team",
   "organization": "Organisation",
   "orgDefaults": "Org-Standard",
@@ -78,8 +79,8 @@
   "createFirst": "Erstes Dashboard erstellen",
   "dashboardNotFound": "Dashboard nicht gefunden",
   "backToList": "Zurück zur Übersicht",
-  "noWidgets": "Noch keine Widgets hinzugefuegt",
-  "addWidgets": "Widgets hinzufuegen",
+  "noWidgets": "Noch keine Widgets hinzugefügt",
+  "addWidgets": "Widgets hinzufügen",
   "lastUpdated": "Zuletzt aktualisiert",
   "widgetCatalog": "Widget-Katalog",
   "searchWidgets": "Widgets suchen...",
@@ -128,5 +129,14 @@
     "yes": "Ja",
     "no": "Nein",
     "noUpcomingDeadlines": "Keine anstehenden Termine"
-  }
+  },
+  "copyName": "{name} (Kopie)",
+  "quickActions": {
+    "risk": "Risiko",
+    "control": "Kontrolle",
+    "audit": "Audit",
+    "report": "Bericht"
+  },
+  "heatmapCellTitle": "W{likelihood} × A{impact}: {count, plural, one {# Risiko} other {# Risiken}}",
+  "widgetLoadFailed": "Die Daten dieses Widgets konnten nicht geladen werden."
 }

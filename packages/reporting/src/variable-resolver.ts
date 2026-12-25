@@ -60,10 +60,10 @@ function getNestedValue(
     return undefined;
   }
 
-  // [OP-065] Der Kopfkommentar dieser Funktion sagt „Safely resolve nested
-  // property". Der Zugriff `(current as Record<string, unknown>)[part]` fragte
-  // aber nicht nach EIGENEN Eigenschaften, sondern lief in die
-  // Prototypenkette. Gemessen am 2026-09-03 gegen 01d0e4cc mit
+  // [OP-065] The header comment of this function says "Safely resolve nested
+  // property". The access `(current as Record<string, unknown>)[part]`,
+  // however, did not ask for OWN properties but ran into the prototype
+  // chain. Measured on 2026-09-03 against 01d0e4cc with
   // `{ org: { name: "ACME" } }`:
   //
   //   {{org.name}}         → "ACME"
@@ -71,19 +71,18 @@ function getNestedValue(
   //   {{org.constructor}}  → "function Object() { [native code] }"
   //   {{org.__proto__}}    → "[object Object]"
   //
-  // Der Text einer Berichtsvorlage ist damit ein Weg, Fremdes in einen
-  // erzeugten Bericht zu schreiben. `VARIABLE_PATTERN` lässt nur zwei
-  // Abschnitte zu, die Tiefe war also begrenzt — die Klasse ist es nicht.
-  // `Object.hasOwn` fragt genau das, was gemeint war.
+  // The text of a report template is thus a way to write foreign content
+  // into a generated report. `VARIABLE_PATTERN` only allows two segments, so
+  // the depth was limited — the class of defect is not. `Object.hasOwn` asks
+  // exactly what was meant.
   //
-  // Wichtig ist dabei der UNTERSCHIED der beiden Ausgänge, den diese Funktion
-  // seit jeher macht und der von `tests/variable-resolver.test.ts` festgehalten
-  // wird: `undefined` heisst „Pfad nicht auflösbar" und lässt `{{…}}` als
-  // Platzhalter stehen (Sichtbarkeit beim Entwerfen der Vorlage), während ein
-  // aufgelöster, aber leerer Wert "" ergibt. Eine fehlende EIGENE Eigenschaft
-  // gehört in den zweiten Topf — vorher tat sie das über `undefined`, jetzt
-  // über denselben Weg. Ein früher Ausstieg an dieser Stelle hätte den
-  // Vertrag geändert.
+  // What matters here is the DIFFERENCE between the two exits, which this
+  // function has always made and which `tests/variable-resolver.test.ts`
+  // pins down: `undefined` means "path not resolvable" and leaves `{{…}}` as
+  // a placeholder (visibility while drafting the template), whereas a
+  // resolved but empty value yields "". A missing OWN property belongs in the
+  // second bucket — before, it got there via `undefined`, now via the same
+  // route. An early exit at this point would have changed the contract.
   let current: unknown = obj;
   for (const part of parts) {
     if (current == null || typeof current !== "object") return undefined;
@@ -118,8 +117,8 @@ export function extractVariables(text: string): string[] {
   let match: RegExpExecArray | null;
   const pattern = new RegExp(VARIABLE_PATTERN);
   while ((match = pattern.exec(text)) !== null) {
-    // Die Fanggruppe des Musters ist bei einem Treffer vorhanden; `?? ""`
-    // schreibt das auf, statt es mit `!` zu behaupten.
+    // The pattern's capture group is present on a match; `?? ""` spells that
+    // out instead of asserting it with `!`.
     matches.push(match[1] ?? "");
   }
   return [...new Set(matches)];

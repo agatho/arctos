@@ -10,7 +10,7 @@
   "avgMockScore": "Durchschn. Mock-Bewertung",
   "nav": {
     "dashboard": "Dashboard",
-    "assessments": "Reifegadbewertungen",
+    "assessments": "Reifegradbewertungen",
     "evidencePackages": "Evidenzpakete",
     "mockAudits": "Mock-Audits"
   },
@@ -47,5 +47,21 @@
     "stage_2": "Stage 2 Audit",
     "surveillance": "Überwachungsaudit",
     "recertification": "Rezertifizierung"
+  },
+  "assessmentList": {
+    "noTargetDate": "Kein Zieldatum",
+    "newAssessment": "Neue Bewertung",
+    "notAvailable": "k. A.",
+    "empty": "Noch keine Reifegradbewertungen. Starten Sie Ihren Weg zur Zertifizierung."
+  },
+  "packageList": {
+    "newPackage": "Neues Paket",
+    "controlCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}}",
+    "empty": "Noch keine Evidenzpakete"
+  },
+  "mockAuditList": {
+    "newMockAudit": "Neues Mock-Audit",
+    "answered": "{answered}/{total} beantwortet",
+    "empty": "Noch keine Mock-Audits. Bereiten Sie sich auf Ihr Zertifizierungsaudit vor."
   }
 }

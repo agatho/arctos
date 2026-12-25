@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { BudgetVsActual, GrcArea } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 interface TrafficLightItem {
   grcArea: GrcArea;
@@ -49,20 +50,20 @@ interface DashboardData {
 }
 
 export default function BudgetDashboardPage() {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Diese Seite ist uebersetzt und
-  // formatierte trotzdem mit dem FESTEN Gebietsschema `de-DE`: der englische
-  // Leser sah „1.234,5". `useDateFormat` (FE-HIGH-2) gibt es seit dem
-  // Frontend-Audit genau dafuer — es war nur nie hier angeschlossen.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] This page is translated and
+  // nevertheless formatted with the FIXED locale `de-DE`: the English
+  // reader saw "1.234,5". `useDateFormat` (FE-HIGH-2) has existed since the
+  // frontend audit exactly for that — it was just never wired up here.
   const { locale: numberLocale } = useDateFormat();
   const t = useTranslations("budget");
   const params = useParams();
   const router = useRouter();
   const year = params.year as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); das Jahr steht im Schluessel.
-  // Eine nicht-ok-Antwort liefert wie vorher `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the year is part of the key.
+  // A non-ok response yields `null` as before.
   const {
     data = null,
     isPending: loading,
@@ -351,7 +352,7 @@ export default function BudgetDashboardPage() {
                           {v.entityTitle}
                         </span>
                         <Badge variant="outline" className="text-[10px]">
-                          {v.entityType}
+                          {enumLabel(t, "roi.entityTypes", v.entityType)}
                         </Badge>
                       </div>
                     </td>

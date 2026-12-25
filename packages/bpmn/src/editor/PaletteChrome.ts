@@ -1,54 +1,69 @@
 /// <reference lib="dom" />
 
 /**
- * Barrierefreiheit und Tastaturweg der Palette.
+ * Accessibility and keyboard path of the palette.
  *
- * Der Rahmen von `diagram-js` baut die Palette als verschachtelte `<div>`s ohne
- * Rolle. Was hier ergänzt wird, ist genau das, was Audit-Finding S14-10
- * vermisst hat: **Rolle, zugänglicher Name, Fokusreihenfolge, Tastaturweg** —
- * und eine Ansage bei jedem Fokuswechsel, damit ein Screenreader-Nutzer die
- * Palette durchhören kann, ohne etwas anzulegen.
+ * The `diagram-js` framework builds the palette as nested `<div>`s without a
+ * role. What is added here is exactly what audit finding S14-10 found
+ * missing: **role, accessible name, focus order, keyboard path** — and an
+ * announcement on every focus change, so that a screen reader user can listen
+ * through the palette without creating anything.
  *
- * Aufbau: `role="toolbar"` mit `aria-orientation="vertical"`, darin je Gruppe
- * ein `role="group"` mit Gruppennamen, darin die Knöpfe. Der Tabulator führt
- * **einmal** in die Palette (roving tabindex), die Pfeiltasten bewegen darin,
- * `Escape` führt zurück auf die Zeichenfläche.
+ * Structure: `role="toolbar"` with `aria-orientation="vertical"`, inside it
+ * one `role="group"` per group with the group name, inside that the buttons.
+ * Tab leads **once** into the palette (roving tabindex), the arrow keys move
+ * within it, `Escape` leads back to the canvas.
  */
 
-import { PALETTE_GROUPS } from "./catalog";
+import { textFrom, type BpmnText } from "../i18n/text";
+import { paletteGroups } from "./catalog";
 import { focusDiagram, RovingFocus } from "./dom";
 import type { EditorAnnouncer } from "./announce";
 import type { EditorConfiguration } from "./config";
 import type { CanvasLike, EventBusLike } from "./types";
 
-const GROUP_LABELS = new Map(
-  PALETTE_GROUPS.map((group) => [group.id, group.label]),
-);
+interface InjectorLike {
+  get<T>(name: string, strict?: boolean): T | null;
+}
 
 export class PaletteChrome {
-  static $inject = ["eventBus", "canvas", "editorConfig", "editorAnnouncer"];
+  static $inject = [
+    "eventBus",
+    "canvas",
+    "editorConfig",
+    "editorAnnouncer",
+    "injector",
+  ];
 
   private container: HTMLElement | null = null;
   private roving: RovingFocus | null = null;
+  private readonly text: BpmnText;
+  private readonly groupLabels: ReadonlyMap<string, string>;
 
   constructor(
     eventBus: EventBusLike,
     private readonly canvas: CanvasLike,
     private readonly config: EditorConfiguration,
     private readonly announcer: EditorAnnouncer,
+    injector?: InjectorLike | null,
   ) {
+    this.text = textFrom(injector);
+    this.groupLabels = new Map(
+      paletteGroups(this.text).map((group) => [group.id, group.label]),
+    );
     eventBus.on("palette.create", (event: { container?: HTMLElement }) => {
       if (event.container) this.attach(event.container);
     });
-    // `palette.changed` läuft am Ende jedes Neuaufbaus — die Gruppen und
-    // Einträge existieren erst dann.
+    // `palette.changed` runs at the end of every rebuild — the groups and
+    // entries only exist then.
     eventBus.on("palette.changed", () => {
       this.annotate();
     });
-    // [ARCTOS-FULL-2026-08-31 · OP-031] Der Werkzeugzustand als `aria-pressed`.
-    // Er wird gezielt am Knopf nachgezogen statt über einen Neuaufbau der
-    // Palette: ein Neuaufbau verwirft den Fokus, und wer das Werkzeug gerade
-    // mit der Tastatur eingeschaltet hat, stünde danach am Anfang der Liste.
+    // [ARCTOS-FULL-2026-08-31 · OP-031] The tool state as `aria-pressed`. It
+    // is updated directly on the button instead of via a rebuild of the
+    // palette: a rebuild discards the focus, and whoever has just switched
+    // the tool on with the keyboard would then stand at the start of the
+    // list.
     eventBus.on("editorTools.changed", (event: { tool?: string | null }) => {
       this.markTool(event.tool ?? null);
     });
@@ -57,13 +72,13 @@ export class PaletteChrome {
     });
   }
 
-  /** Fokus in die Palette holen (Regionswechsel mit F6). */
+  /** Move focus into the palette (region switch with F6). */
   focus(): boolean {
     const entry = this.roving?.focusFirst();
     return entry !== undefined;
   }
 
-  /** Das Wurzelelement der Palette — für Tests und für `axe`. */
+  /** The root element of the palette — for tests and for `axe`. */
   element(): HTMLElement | null {
     return this.container;
   }
@@ -75,14 +90,16 @@ export class PaletteChrome {
     container.setAttribute(
       "aria-label",
       this.config.editable
-        ? "Elementpalette. Pfeiltasten wählen, Eingabetaste legt an."
-        : `Elementpalette (nur Ansicht). ${this.config.disabledReason}`,
+        ? this.text.t("editor.palette.label")
+        : this.text.t("editor.palette.labelReadOnly", {
+            reason: this.config.disabledReason,
+          }),
     );
 
-    // Der Umschaltknopf des Rahmens ist ein `div` ohne Rolle. Er bekommt keine
-    // Rolle, sondern wird für die Hilfstechnik ausgeblendet: seine Funktion
-    // (ein-/zweispaltig) ist rein visuell und hat keine Entsprechung in der
-    // Tastaturbedienung.
+    // The framework's toggle button is a `div` without a role. It gets no
+    // role but is hidden from assistive technology: its function (one/two
+    // columns) is purely visual and has no counterpart in keyboard
+    // operation.
     const toggle = container.querySelector(".djs-palette-toggle");
     toggle?.setAttribute("aria-hidden", "true");
 
@@ -91,7 +108,7 @@ export class PaletteChrome {
       orientation: "both",
       onExit: () => {
         focusDiagram(this.canvas.getContainer());
-        this.announcer.announce("Palette verlassen.");
+        this.announcer.announce(this.text.t("editor.palette.left"));
       },
       onFocus: (element) => {
         const label = element.getAttribute("aria-label") ?? "";
@@ -101,7 +118,7 @@ export class PaletteChrome {
     this.annotate();
   }
 
-  /** `aria-pressed` je Werkzeugknopf auf den neuen Zustand setzen. */
+  /** Set `aria-pressed` on each tool button to the new state. */
   private markTool(active: string | null): void {
     const container = this.container;
     if (!container) return;
@@ -116,7 +133,7 @@ export class PaletteChrome {
     }
   }
 
-  /** Gruppen benennen und den Tabulator-Index neu setzen. */
+  /** Name the groups and reset the tab index. */
   private annotate(): void {
     const container = this.container;
     if (!container) return;
@@ -125,7 +142,7 @@ export class PaletteChrome {
     )) {
       const id = group.getAttribute("data-group") ?? "";
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", GROUP_LABELS.get(id) ?? id);
+      group.setAttribute("aria-label", this.groupLabels.get(id) ?? id);
     }
     this.roving?.refresh();
   }

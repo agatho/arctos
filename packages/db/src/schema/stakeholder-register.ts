@@ -1,11 +1,11 @@
 // Stakeholder Register Schema (REQ-ISMS-005)
 //
-// Bezug: ISO 27001:2022 §4.2 — Verstehen der Erfordernisse und Erwartungen
-// interessierter Parteien. ISO 22301:2019 §4.2 (analog).
+// Reference: ISO 27001:2022 §4.2 — understanding the needs and expectations
+// of interested parties. ISO 22301:2019 §4.2 (analogous).
 //
-// Pro Organisation ein Register interessierter Parteien (Stakeholder) mit
-// dokumentierten Erwartungen und Frist-getriebenen Reviews. Wird im
-// Management-Review (§9.3.2 c) als Pflicht-Input verwendet.
+// Per organisation, one register of interested parties (stakeholders) with
+// documented expectations and deadline-driven reviews. Used as a mandatory
+// input in the management review (§9.3.2 c).
 
 import {
   pgTable,
@@ -71,11 +71,11 @@ export const stakeholder = pgTable(
       .notNull()
       .default("medium"),
     interest: stakeholderInterestEnum("interest").notNull().default("medium"),
-    // Power/Interest-Matrix Quadrant — abgeleitet, kann auch manuell überschrieben werden
+    // Power/interest matrix quadrant — derived, can also be overridden manually
     engagementStrategy: stakeholderEngagementStrategyEnum(
       "engagement_strategy",
     ).default("keep_informed"),
-    // optionale Tags für Segmentierung (z.B. "gdpr","nis2","dora","esg")
+    // optional tags for segmentation (e.g. "gdpr","nis2","dora","esg")
     tags: jsonb("tags").default([]).notNull(),
     // Review-Lifecycle
     lastReviewedAt: date("last_reviewed_at"),
@@ -117,7 +117,7 @@ export const stakeholderExpectation = pgTable(
     priority: varchar("priority", { length: 20 }).notNull().default("medium"),
     sourceType: varchar("source_type", { length: 50 }),
     sourceReference: varchar("source_reference", { length: 200 }),
-    // optionale Verknüpfung in andere Module (Risk, NC, Audit-Finding, …)
+    // optional link into other modules (risk, NC, audit finding, …)
     linkedEntityType: varchar("linked_entity_type", { length: 50 }),
     linkedEntityId: uuid("linked_entity_id"),
     notes: text("notes"),
@@ -142,7 +142,7 @@ export type StakeholderExpectation = typeof stakeholderExpectation.$inferSelect;
 export type StakeholderExpectationInsert =
   typeof stakeholderExpectation.$inferInsert;
 
-// Power/Interest-Matrix-Helper — pure function, kann ohne DB importiert werden
+// Power/interest matrix helper — pure function, can be imported without a DB
 export function recommendEngagementStrategy(
   influence: "low" | "medium" | "high" | "critical",
   interest: "low" | "medium" | "high" | "critical",
@@ -175,5 +175,5 @@ export const STAKEHOLDER_EXPECTATION_TRANSITIONS: Record<
   unmet: ["in_progress", "obsolete"],
   obsolete: [],
 };
-// `sql` muss importiert sein, damit die Default-Werte auf SQL-Ebene auflösbar sind.
+// `sql` must be imported so that the default values can be resolved at SQL level.
 void sql;

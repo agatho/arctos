@@ -32,12 +32,9 @@ import type { SQL } from "drizzle-orm";
 
 // POST /api/v1/controls — Create control
 export const POST = withErrorHandler(async function POST(req: Request) {
-  const ctx = await withAuth(
-    "admin",
-    "risk_manager",
-    "control_owner",
-    "auditor",
-  );
+  // [OP-513] not the auditor: the third line reviews, it does not author
+  // the records it audits (role matrix: "read-only cross-module")
+  const ctx = await withAuth("admin", "risk_manager", "control_owner");
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("ics", ctx.orgId, req.method);
@@ -130,6 +127,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           controlId: row.id,
           controlTitle: body.data.title,
           assignedBy: ctx.userId,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "control_owner_assigned",
+          bodyParams: {
+            controlTitle: body.data.title,
+            description: body.data.description ?? "",
+          },
         },
         createdBy: ctx.userId,
       });
@@ -308,6 +311,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         department: control.department,
         objective: control.objective,
         reviewDate: control.reviewDate,
+        // [OP-510] The list has a "last tested" column and nothing filled
+        // it: the day of the latest completed test (a SQL date).
+        lastTestedAt: sql<string | null>`(
+          SELECT max(ct.test_date)::text FROM control_test ct
+           WHERE ct.control_id = ${control.id} AND ct.status = 'completed'
+             AND ct.deleted_at IS NULL)`,
         createdAt: control.createdAt,
         updatedAt: control.updatedAt,
       })

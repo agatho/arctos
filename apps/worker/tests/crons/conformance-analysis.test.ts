@@ -1,15 +1,15 @@
-// [ARCTOS-FULL-2026-08-31 · OP-014] Die Konformitätsauswertung.
+// [ARCTOS-FULL-2026-08-31 · OP-014] The conformance analysis.
 //
-// Der Kopfkommentar des Jobs behauptet eine Zahl: „Gemessen an der Prüffixtur
-// (3 Spuren: 1→3, 1→2→3, 1→X→3) fällt die Quote von 66,67 % auf 33,33 %."
-// Diese Datei IST diese Prüffixtur. Eine Zahl, die in einem Prüfbericht landet,
-// darf nicht nur im Kommentar stehen.
+// The job's header comment claims a figure: "Measured against the test
+// fixture (3 traces: 1→3, 1→2→3, 1→X→3), the rate drops from 66.67 % to
+// 33.33 %." This file IS that test fixture. A figure that ends up in an audit
+// report must not exist only in a comment.
 //
-// Warum das ein eigener Test und kein Datenbanktest ist: `analyseTraces` ist
-// reine Rechnung auf zwei Listen — modellierte Schritte und beobachtete
-// Spuren. Sie lag bis OP-014 als Schleife mitten im Datenbankdurchlauf, und
-// damit war die Aussage dieses Jobs nur gegen eine befüllte Datenbank prüfbar.
-// Herausgelöst ist sie in Millisekunden und vollständig prüfbar.
+// Why this is a separate test and not a database test: `analyseTraces` is
+// pure computation on two lists — modelled steps and observed traces. Until
+// OP-014 it sat as a loop in the middle of the database pass, so this job's
+// statement could only be checked against a populated database. Extracted,
+// it is fully checkable in milliseconds.
 
 import { describe, it, expect } from "vitest";
 import {
@@ -18,49 +18,51 @@ import {
   type ObservedTrace,
 } from "../../src/crons/process-mining-conformance";
 
-/** Drei modellierte Schritte in einer Kette: 1 → 2 → 3. */
-const KETTE: ModelledStep[] = [
+/** Three modelled steps in a chain: 1 → 2 → 3. */
+const CHAIN: ModelledStep[] = [
   { name: "Antrag erfassen", bpmnElementId: "Task_1", sequenceOrder: 1 },
   { name: "Antrag prüfen", bpmnElementId: "Task_2", sequenceOrder: 2 },
   { name: "Antrag bescheiden", bpmnElementId: "Task_3", sequenceOrder: 3 },
 ];
 
-const spur = (id: string, ...activities: string[]): ObservedTrace => ({
+const trace = (id: string, ...activities: string[]): ObservedTrace => ({
   case_id: id,
   activities,
 });
 
-describe("analyseTraces — die Prüffixtur aus dem Kopfkommentar", () => {
+describe("analyseTraces — the test fixture from the header comment", () => {
   const traces = [
-    // 1 → 3: überspringt den modellierten Schritt 2.
-    spur("c1", "Antrag erfassen", "Antrag bescheiden"),
-    // 1 → 2 → 3: folgt dem Modell.
-    spur("c2", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
-    // 1 → X → 3: X ist überhaupt nicht modelliert.
-    spur("c3", "Antrag erfassen", "Rückfrage stellen", "Antrag bescheiden"),
+    // 1 → 3: skips the modelled step 2.
+    trace("c1", "Antrag erfassen", "Antrag bescheiden"),
+    // 1 → 2 → 3: follows the model.
+    trace("c2", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
+    // 1 → X → 3: X is not modelled at all.
+    trace("c3", "Antrag erfassen", "Rückfrage stellen", "Antrag bescheiden"),
   ];
 
-  it("meldet 33,33 % — genau die Zahl, die der Kommentar nennt", () => {
-    const r = analyseTraces(KETTE, traces);
+  it("reports 33.33 % — exactly the figure the comment states", () => {
+    const r = analyseTraces(CHAIN, traces);
     expect(r.totalTraces).toBe(3);
     expect(r.conformantTraces).toBe(1);
     expect(r.score).toBe(33.33);
   });
 
-  it("hätte ohne die Reihenfolgeprüfung 66,67 % gemeldet", () => {
-    // Der ALTE Begriff, hier nachgebaut: konform = jede Aktivität trifft einen
-    // modellierten Schritt. Er ist der Grund, aus dem OP-014 den Begriff enger
-    // gefasst hat — eine Spur, die Schritt 2 überspringt, war „vollständig
-    // konform" und stand damit über einer Liste ihrer eigenen Abweichungen.
-    const namen = new Set(KETTE.map((s) => s.name!.toLowerCase()));
-    const altKonform = traces.filter((t) =>
-      t.activities.every((a) => namen.has(a.toLowerCase())),
+  it("would have reported 66.67 % without the order check", () => {
+    // The OLD notion, rebuilt here: conformant = every activity hits a
+    // modelled step. It is the reason OP-014 narrowed the notion — a trace
+    // that skips step 2 was "fully conformant" and thus sat above a list of
+    // its own deviations.
+    const names = new Set(CHAIN.map((s) => s.name!.toLowerCase()));
+    const oldConformant = traces.filter((t) =>
+      t.activities.every((a) => names.has(a.toLowerCase())),
     ).length;
-    expect(Math.round((altKonform / traces.length) * 10000) / 100).toBe(66.67);
+    expect(Math.round((oldConformant / traces.length) * 10000) / 100).toBe(
+      66.67,
+    );
   });
 
-  it("weist den Sprung 1 → 3 als Kantenpaar aus, nicht als Knoten", () => {
-    const r = analyseTraces(KETTE, traces);
+  it("reports the jump 1 → 3 as an edge pair, not as a node", () => {
+    const r = analyseTraces(CHAIN, traces);
     expect(r.deviationEdges).toEqual([
       {
         fromElementId: "Task_1",
@@ -71,53 +73,53 @@ describe("analyseTraces — die Prüffixtur aus dem Kopfkommentar", () => {
     ]);
   });
 
-  it("meldet die unmodellierte Aktivität als Fitness-Lücke, nicht als Kante", () => {
-    const r = analyseTraces(KETTE, traces);
+  it("reports the unmodelled activity as a fitness gap, not as an edge", () => {
+    const r = analyseTraces(CHAIN, traces);
     expect(r.fitnessGaps).toHaveLength(1);
     expect(r.fitnessGaps[0]).toMatchObject({
       activity: "Rückfrage stellen",
       type: "unexpected",
       frequency: 1,
     });
-    // Ist ein Ende gar nicht modelliert, gibt es kein zeichenbares Kantenpaar.
-    // Genau deshalb entsteht aus c3 KEINE zusätzliche Kante.
+    // If one end is not modelled at all, there is no drawable edge pair.
+    // That is exactly why c3 produces NO additional edge.
     expect(r.deviationEdges.some((e) => e.fromElementId === "Task_3")).toBe(
       false,
     );
   });
 });
 
-describe("analyseTraces — die Ränder", () => {
-  it("meldet 0 % statt NaN, wenn es keine Spur gibt", () => {
-    const r = analyseTraces(KETTE, []);
+describe("analyseTraces — the edge cases", () => {
+  it("reports 0 % instead of NaN when there is no trace", () => {
+    const r = analyseTraces(CHAIN, []);
     expect(r.score).toBe(0);
     expect(r.totalTraces).toBe(0);
     expect(r.fitnessGaps).toEqual([]);
     expect(r.deviationEdges).toEqual([]);
   });
 
-  it("meldet 100 %, wenn jede Spur dem Modell folgt", () => {
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
-      spur("c2", "Antrag erfassen", "Antrag prüfen"),
+  it("reports 100 % when every trace follows the model", () => {
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
+      trace("c2", "Antrag erfassen", "Antrag prüfen"),
     ]);
     expect(r.score).toBe(100);
     expect(r.deviationEdges).toEqual([]);
   });
 
-  it("vergleicht Aktivitätsnamen ohne Rücksicht auf Gross- und Kleinschreibung", () => {
-    // Der Ereignisimport bekommt seine Namen aus fremden Systemen; eine
-    // Abweichung in der Schreibung ist keine Prozessabweichung.
-    const r = analyseTraces(KETTE, [
-      spur("c1", "ANTRAG ERFASSEN", "antrag prüfen", "Antrag Bescheiden"),
+  it("compares activity names case-insensitively", () => {
+    // The event import gets its names from external systems; a difference
+    // in spelling is not a process deviation.
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "ANTRAG ERFASSEN", "antrag prüfen", "Antrag Bescheiden"),
     ]);
     expect(r.score).toBe(100);
     expect(r.fitnessGaps).toEqual([]);
   });
 
-  it("zählt eine Wiederholung als Schleife, ohne sie zur Kante zu machen", () => {
-    const r = analyseTraces(KETTE, [
-      spur(
+  it("counts a repetition as a loop without turning it into an edge", () => {
+    const r = analyseTraces(CHAIN, [
+      trace(
         "c1",
         "Antrag erfassen",
         "Antrag prüfen",
@@ -130,8 +132,8 @@ describe("analyseTraces — die Ränder", () => {
       { activity: "Antrag erfassen", repeatOccurrences: 1 },
       { activity: "Antrag prüfen", repeatOccurrences: 1 },
     ]);
-    // 2 → 1 ist ein Rücksprung: modelliert sind sie nicht benachbart in
-    // dieser Richtung, also IST das eine Abweichungskante.
+    // 2 → 1 is a jump back: in the model they are not adjacent in this
+    // direction, so this IS a deviation edge.
     expect(
       r.deviationEdges.some(
         (e) => e.fromElementId === "Task_2" && e.toElementId === "Task_1",
@@ -139,60 +141,60 @@ describe("analyseTraces — die Ränder", () => {
     ).toBe(true);
   });
 
-  it("wertet eine unmittelbare Wiederholung nicht als Übergang", () => {
-    // `vorher !== a` — zweimal derselbe Schritt hintereinander ist keine
-    // Kante zwischen zwei Elementen.
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag erfassen", "Antrag prüfen"),
+  it("does not count an immediate repetition as a transition", () => {
+    // `vorher !== a` — the same step twice in a row is not an edge between
+    // two elements.
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag erfassen", "Antrag prüfen"),
     ]);
     expect(r.deviationEdges).toEqual([]);
     expect(r.score).toBe(100);
   });
 
-  it("erzeugt keine Kante, wenn ein Schritt keine BPMN-Kennung trägt", () => {
-    // Ohne Kennung liesse sich die Kante im Diagramm nicht zeichnen. Eine
-    // Kante mit erfundenem Endpunkt wäre schlimmer als keine.
-    const ohneKennung: ModelledStep[] = [
+  it("creates no edge when a step has no BPMN identifier", () => {
+    // Without an identifier the edge could not be drawn in the diagram. An
+    // edge with an invented endpoint would be worse than none.
+    const withoutIdentifier: ModelledStep[] = [
       { name: "Antrag erfassen", bpmnElementId: null, sequenceOrder: 1 },
       { name: "Antrag prüfen", bpmnElementId: "Task_2", sequenceOrder: 2 },
       { name: "Antrag bescheiden", bpmnElementId: "Task_3", sequenceOrder: 3 },
     ];
-    const r = analyseTraces(ohneKennung, [
-      spur("c1", "Antrag erfassen", "Antrag bescheiden"),
+    const r = analyseTraces(withoutIdentifier, [
+      trace("c1", "Antrag erfassen", "Antrag bescheiden"),
     ]);
     expect(r.deviationEdges).toEqual([]);
-    // Und die Spur gilt dann auch als konform — die Abweichung ist nicht
-    // feststellbar, also wird sie nicht behauptet.
+    // And the trace then also counts as conformant — the deviation cannot
+    // be established, so it is not claimed.
     expect(r.score).toBe(100);
   });
 
-  it("verträgt einen Schritt ohne Namen, ohne ihn als leere Aktivität zu führen", () => {
-    const mitLuecke: ModelledStep[] = [
-      ...KETTE,
+  it("tolerates a step without a name without listing it as an empty activity", () => {
+    const withGap: ModelledStep[] = [
+      ...CHAIN,
       { name: null, bpmnElementId: "Task_4", sequenceOrder: 4 },
     ];
-    const r = analyseTraces(mitLuecke, [
-      spur("c1", "Antrag erfassen", "Antrag prüfen"),
+    const r = analyseTraces(withGap, [
+      trace("c1", "Antrag erfassen", "Antrag prüfen"),
     ]);
     expect(r.score).toBe(100);
     expect(r.fitnessGaps).toEqual([]);
   });
 
-  it("verteilt den Anteil über alle Abweichungskanten und summiert auf 1", () => {
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag bescheiden"),
-      spur("c2", "Antrag erfassen", "Antrag bescheiden"),
-      spur("c3", "Antrag bescheiden", "Antrag erfassen"),
+  it("distributes the share across all deviation edges and sums to 1", () => {
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag bescheiden"),
+      trace("c2", "Antrag erfassen", "Antrag bescheiden"),
+      trace("c3", "Antrag bescheiden", "Antrag erfassen"),
     ]);
-    const summe = r.deviationEdges.reduce((a, e) => a + e.share, 0);
-    expect(summe).toBeCloseTo(1, 4);
-    // Die häufigere Kante steht vorn.
+    const sum = r.deviationEdges.reduce((a, e) => a + e.share, 0);
+    expect(sum).toBeCloseTo(1, 4);
+    // The more frequent edge comes first.
     expect(r.deviationEdges[0]!.frequency).toBe(2);
   });
 
-  it("gibt den Anteil der Fitness-Lücken an den beobachteten Ereignissen an", () => {
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Fremdschritt", "Antrag prüfen"),
+  it("states the share of fitness gaps among the observed events", () => {
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Fremdschritt", "Antrag prüfen"),
     ]);
     expect(r.observedEvents).toBe(3);
     expect(r.fitnessGaps[0]!.percentage).toBe(33.33);
@@ -200,18 +202,18 @@ describe("analyseTraces — die Ränder", () => {
 });
 
 /* ------------------------------------------------------------------ *
- * [ARCTOS-FULL-2026-08-31 · OP-012] Kantenkennzahlen
+ * [ARCTOS-FULL-2026-08-31 · OP-012] Edge metrics
  * ------------------------------------------------------------------ */
 
-describe("analyseTraces — beobachtete Übergänge (OP-012)", () => {
-  it("zählt AUCH die modellkonformen Übergänge", () => {
-    // Der Abweichungszähler (OP-014) trägt nur, was das Modell nicht
-    // verbindet. Für eine Kantenhäufigkeit braucht es die anderen ebenso —
-    // sonst hätte jede eingehaltene Kante die Häufigkeit null, und die
-    // Strichstärke im Diagramm sagte das Gegenteil der Wirklichkeit.
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
-      spur("c2", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
+describe("analyseTraces — observed transitions (OP-012)", () => {
+  it("ALSO counts the transitions that conform to the model", () => {
+    // The deviation counter (OP-014) only carries what the model does not
+    // connect. An edge frequency needs the others as well — otherwise every
+    // edge that was followed would have frequency zero, and the stroke width
+    // in the diagram would say the opposite of reality.
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
+      trace("c2", "Antrag erfassen", "Antrag prüfen", "Antrag bescheiden"),
     ]);
     const t12 = r.transitions.find(
       (t) => t.fromElementId === "Task_1" && t.toElementId === "Task_2",
@@ -221,26 +223,26 @@ describe("analyseTraces — beobachtete Übergänge (OP-012)", () => {
     expect(r.deviationEdges).toHaveLength(0);
   });
 
-  it("rechnet die Verzweigungsquote über die Abgänge desselben Knotens", () => {
-    // Drei Fälle ab Task_1: zweimal zu Task_2, einmal zu Task_3.
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag prüfen"),
-      spur("c2", "Antrag erfassen", "Antrag prüfen"),
-      spur("c3", "Antrag erfassen", "Antrag bescheiden"),
+  it("computes the branching rate over the outgoing edges of the same node", () => {
+    // Three cases from Task_1: twice to Task_2, once to Task_3.
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag prüfen"),
+      trace("c2", "Antrag erfassen", "Antrag prüfen"),
+      trace("c3", "Antrag erfassen", "Antrag bescheiden"),
     ]);
-    const ab1 = r.transitions.filter((t) => t.fromElementId === "Task_1");
-    const summe = ab1.reduce((a, t) => a + t.probability, 0);
-    // Die Quoten ab einem Knoten summieren sich auf 1 — das ist die
-    // Zusicherung, an der man merkt, dass der Nenner stimmt.
-    expect(Math.round(summe * 100000) / 100000).toBe(1);
+    const fromTask1 = r.transitions.filter((t) => t.fromElementId === "Task_1");
+    const sum = fromTask1.reduce((a, t) => a + t.probability, 0);
+    // The rates from one node sum to 1 — that is the assertion by which
+    // you can tell that the denominator is right.
+    expect(Math.round(sum * 100000) / 100000).toBe(1);
     expect(
-      ab1.find((t) => t.toElementId === "Task_2")?.probability,
+      fromTask1.find((t) => t.toElementId === "Task_2")?.probability,
     ).toBeCloseTo(2 / 3, 5);
   });
 
-  it("führt einen abweichenden Übergang als beobachtet UND als Abweichung", () => {
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag bescheiden"),
+  it("lists a deviating transition as observed AND as a deviation", () => {
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag bescheiden"),
     ]);
     const t13 = r.transitions.find(
       (t) => t.fromElementId === "Task_1" && t.toElementId === "Task_3",
@@ -250,19 +252,19 @@ describe("analyseTraces — beobachtete Übergänge (OP-012)", () => {
     expect(r.deviationEdges).toHaveLength(1);
   });
 
-  it("erzeugt keinen Übergang, wenn ein Ende nicht modelliert ist", () => {
-    // Ein Übergang, dessen eines Ende im Diagramm gar nicht vorkommt, lässt
-    // sich nicht zeichnen. Er ist eine Fitness-Lücke, keine Kante.
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Rückfrage stellen"),
+  it("creates no transition when one end is not modelled", () => {
+    // A transition with one end that does not appear in the diagram at all
+    // cannot be drawn. It is a fitness gap, not an edge.
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Rückfrage stellen"),
     ]);
     expect(r.transitions).toHaveLength(0);
     expect(r.fitnessGaps.map((g) => g.activity)).toEqual(["Rückfrage stellen"]);
   });
 
-  it("zählt zweimal denselben Schritt hintereinander nicht als Übergang", () => {
-    const r = analyseTraces(KETTE, [
-      spur("c1", "Antrag erfassen", "Antrag erfassen", "Antrag prüfen"),
+  it("does not count the same step twice in a row as a transition", () => {
+    const r = analyseTraces(CHAIN, [
+      trace("c1", "Antrag erfassen", "Antrag erfassen", "Antrag prüfen"),
     ]);
     expect(
       r.transitions.filter((t) => t.fromElementId === t.toElementId),
@@ -272,19 +274,19 @@ describe("analyseTraces — beobachtete Übergänge (OP-012)", () => {
     ).toBe(1);
   });
 
-  it("ist reihenfolgestabil — gleiche Spuren, gleiche Liste", () => {
-    // Sonst hinge die Strichstärke im Diagramm an der Reihenfolge, in der die
-    // Datenbank die Fälle liefert.
+  it("is order-stable — same traces, same list", () => {
+    // Otherwise the stroke width in the diagram would depend on the order in
+    // which the database returns the cases.
     const traces = [
-      spur("c1", "Antrag erfassen", "Antrag prüfen"),
-      spur("c2", "Antrag erfassen", "Antrag bescheiden"),
+      trace("c1", "Antrag erfassen", "Antrag prüfen"),
+      trace("c2", "Antrag erfassen", "Antrag bescheiden"),
     ];
-    const a = analyseTraces(KETTE, traces);
-    const b = analyseTraces(KETTE, [...traces].reverse());
+    const a = analyseTraces(CHAIN, traces);
+    const b = analyseTraces(CHAIN, [...traces].reverse());
     expect(JSON.stringify(a.transitions)).toBe(JSON.stringify(b.transitions));
   });
 
-  it("liefert ohne Spuren eine leere Liste statt einer Null-Quote", () => {
-    expect(analyseTraces(KETTE, []).transitions).toEqual([]);
+  it("returns an empty list instead of a zero rate when there are no traces", () => {
+    expect(analyseTraces(CHAIN, []).transitions).toEqual([]);
   });
 });

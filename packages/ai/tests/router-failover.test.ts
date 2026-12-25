@@ -11,28 +11,27 @@
 //   4. All providers fail → AllProvidersFailedError with per-provider
 //      error details preserved (the audit-log path consumes these).
 //   5. Privacy override (containsPersonalData=true) chooses Ollama as
-//      the PRIMARY — und seit WP6/S05-15 werden Cloud-Fallbacks in
-//      diesem Fall NICHT mehr angehaengt.
+//      the PRIMARY — and since WP6/S05-15 cloud fallbacks are NO longer
+//      appended in this case.
 //   6. onAttempt hook fires for every attempt, success and failure.
 //
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-02, S05-15] Zwei Vertragsaenderungen,
-// die diese Datei nachzieht:
-//   * Ein Fallback muss KONFIGURIERT sein. Vorher wurde jeder genannte
-//     Provider versucht, auch wenn der Betreiber ihn nie freigeschaltet
-//     hatte (`claude_cli` war ohnehin immer "verfuegbar").
-//   * Ein Fallback muss die Richtlinie bestehen. Bei
-//     containsPersonalData werden Cloud-Fallbacks verworfen statt
-//     versucht.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-02, S05-15] Two contract changes
+// that this file follows:
+//   * A fallback must be CONFIGURED. Previously every named provider was
+//     tried, even if the operator had never enabled it (`claude_cli` was
+//     always "available" anyway).
+//   * A fallback must pass the policy. With containsPersonalData, cloud
+//     fallbacks are discarded instead of tried.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] Under `noUncheckedIndexedAccess`, `arr[i]` is `T | undefined`.
+// In a test a missing element is not an edge case to be pushed away with
+// `!`, but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -139,7 +138,7 @@ describe("aiCompleteWithFailover (Wave-19-N2)", () => {
   it("falls back when primary times out (timeoutMs option)", async () => {
     resetEnv();
     process.env.OPENAI_API_KEY = "sk-test";
-    // WP6: der Fallback muss vom Betreiber freigeschaltet sein.
+    // WP6: the fallback must be enabled by the operator.
     process.env.CLAUDE_CLI_ENABLED = "true";
     process.env.AI_DEFAULT_PROVIDER = "openai";
     // Primary never resolves within the timeout.
@@ -193,7 +192,7 @@ describe("aiCompleteWithFailover (Wave-19-N2)", () => {
     }
   });
 
-  it("privacy override: containsPersonalData routes to ollama, Cloud-Fallback wird verworfen", async () => {
+  it("privacy override: containsPersonalData routes to ollama, the cloud fallback is discarded", async () => {
     resetEnv();
     process.env.OLLAMA_ENABLED = "true";
     process.env.OPENAI_API_KEY = "sk-test";
@@ -215,12 +214,12 @@ describe("aiCompleteWithFailover (Wave-19-N2)", () => {
     expect(result.provider).toBe("ollama");
     expect(callOllamaMock).toHaveBeenCalledOnce();
     expect(callOpenAIMock).not.toHaveBeenCalled();
-    // [WP6 · S05-15] Der Cloud-Fallback wird gar nicht erst in die
-    // Versuchsliste aufgenommen.
+    // [WP6 · S05-15] The cloud fallback is not even added to the list of
+    // attempts.
     expect(rejected).toEqual(["openai"]);
   });
 
-  it("privacy: eine ausdrueckliche Cloud-Wahl wird abgelehnt statt ueberschrieben", async () => {
+  it("privacy: an explicit cloud choice is rejected instead of overridden", async () => {
     resetEnv();
     process.env.OLLAMA_ENABLED = "true";
     process.env.OPENAI_API_KEY = "sk-test";

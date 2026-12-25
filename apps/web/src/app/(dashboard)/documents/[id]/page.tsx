@@ -12,7 +12,6 @@ import {
   Calendar,
   Activity,
   GitBranch,
-  Link2,
   CheckCircle2,
   Send,
   RotateCcw,
@@ -35,6 +34,11 @@ import {
   DocumentSignaturesTab,
   type SignatureRequestEntry,
 } from "@/components/documents/document-signatures-tab";
+import { DocumentEntityLinksTab } from "@/components/documents/document-entity-links-tab";
+import {
+  DocumentApprovalSteps,
+  DocumentWorkflowActions,
+} from "@/components/documents/document-workflow";
 import { useDateFormat } from "@/lib/format-date";
 import type {
   Document,
@@ -44,6 +48,10 @@ import type {
   Acknowledgment,
   DocumentStatus,
 } from "@grc/shared";
+import { useAuditLabels } from "@/lib/audit-labels";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,6 +60,7 @@ import type {
 interface DocumentDetail extends Document {
   ownerName?: string;
   reviewerName?: string;
+  approverName?: string;
 }
 
 interface AckUser extends Acknowledgment {
@@ -100,6 +109,7 @@ function statusBadgeClass(status: DocumentStatus): string {
 export default function DocumentDetailPage() {
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <DocumentDetailInner />
     </ModuleGate>
   );
@@ -108,7 +118,9 @@ export default function DocumentDetailPage() {
 function DocumentDetailInner() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("documents");
+  const apiErrorMessage = useApiErrorMessage();
   const tSig = useTranslations("documentSignature");
+  const auditLabel = useAuditLabels();
   const params = useParams();
   const router = useRouter();
   const docId = params.id as string;
@@ -118,11 +130,11 @@ function DocumentDetailInner() {
   const [pitResult, setPitResult] = useState<DocumentVersion | null>(null);
   const [pitNotFound, setPitNotFound] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die sieben Anfragen wurden immer
-  // gemeinsam gestellt, daher eine Abfrage mit einem Objekt als Ergebnis.
-  // Nicht-ok-Antworten lassen wie vorher den jeweiligen Teil leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The seven requests were always made
+  // together, hence one query with an object as its result. Non-ok
+  // responses leave the respective part empty, as before.
   const {
     data,
     isPending: loading,
@@ -303,7 +315,7 @@ function DocumentDetailInner() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="ghost"
           size="sm"
@@ -311,7 +323,7 @@ function DocumentDetailInner() {
         >
           <ArrowLeft size={16} />
         </Button>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-gray-900">{doc.title}</h1>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant="outline" className={statusBadgeClass(doc.status)}>
@@ -339,6 +351,8 @@ function DocumentDetailInner() {
               ))}
           </div>
         </div>
+        {/* [OP-514] Edit and lifecycle actions, gated by the routes' roles. */}
+        <DocumentWorkflowActions doc={doc} onChanged={() => void fetchData()} />
       </div>
 
       {/* Tabs */}
@@ -469,8 +483,12 @@ function DocumentDetailInner() {
                             toast.success(t("uploadSuccess"));
                             fetchData();
                           } else {
-                            const err = await res.json().catch(() => ({}));
-                            toast.error(err.error ?? "Upload failed");
+                            toast.error(
+                              apiErrorMessage(
+                                await apiErrorFromResponse(res),
+                                t("uploadFailed"),
+                              ),
+                            );
                           }
                           e.target.value = "";
                         }}
@@ -480,43 +498,69 @@ function DocumentDetailInner() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">{t("metadata")}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <div className="flex items-center gap-2">
-                  <User size={14} className="text-gray-400" />
-                  <span className="text-gray-500">{t("form.owner")}:</span>
-                  <span className="font-medium">
-                    {doc.ownerName ?? "\u2014"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <User size={14} className="text-gray-400" />
-                  <span className="text-gray-500">{t("form.reviewer")}:</span>
-                  <span className="font-medium">
-                    {doc.reviewerName ?? "\u2014"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar size={14} className="text-gray-400" />
-                  <span className="text-gray-500">
-                    {t("form.publishedAt")}:
-                  </span>
-                  <span className="font-medium">
-                    {formatDate(doc.publishedAt)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar size={14} className="text-gray-400" />
-                  <span className="text-gray-500">{t("form.expiresAt")}:</span>
-                  <span className="font-medium">
-                    {formatDate(doc.expiresAt)}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm">{t("metadata")}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <div className="flex items-center gap-2">
+                    <User size={14} className="text-gray-400" />
+                    <span className="text-gray-500">{t("form.owner")}:</span>
+                    <span className="font-medium">
+                      {doc.ownerName ?? "\u2014"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <User size={14} className="text-gray-400" />
+                    <span className="text-gray-500">{t("form.reviewer")}:</span>
+                    <span className="font-medium">
+                      {doc.reviewerName ?? "\u2014"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <User size={14} className="text-gray-400" />
+                    <span className="text-gray-500">{t("form.approver")}:</span>
+                    <span className="font-medium">
+                      {doc.approverName ?? "\u2014"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar size={14} className="text-gray-400" />
+                    <span className="text-gray-500">
+                      {t("form.publishedAt")}:
+                    </span>
+                    <span className="font-medium">
+                      {formatDate(doc.publishedAt)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar size={14} className="text-gray-400" />
+                    <span className="text-gray-500">
+                      {t("form.expiresAt")}:
+                    </span>
+                    <span className="font-medium">
+                      {formatDate(doc.expiresAt)}
+                    </span>
+                  </div>
+                  {/* [OP-514] Review date, editable in the edit dialog. */}
+                  <div className="flex items-center gap-2">
+                    <Calendar size={14} className="text-gray-400" />
+                    <span className="text-gray-500">
+                      {t("form.reviewDate")}:
+                    </span>
+                    <span className="font-medium">
+                      {formatDate(doc.reviewDate)}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+              {/* [OP-514] Review/approval chain of the current version. */}
+              <DocumentApprovalSteps
+                doc={doc}
+                onChanged={() => void fetchData()}
+              />
+            </div>
           </div>
         </TabsContent>
 
@@ -640,38 +684,14 @@ function DocumentDetailInner() {
 
         {/* Entity Links */}
         <TabsContent value="entityLinks" className="mt-4">
-          {entityLinks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 py-12">
-              <Link2 size={28} className="text-gray-400 mb-3" />
-              <p className="text-sm text-gray-500">{t("entityLinks.empty")}</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {entityLinks.map((link) => (
-                <div
-                  key={link.id}
-                  className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Link2 size={14} className="text-gray-400" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">
-                        {link.entityType}
-                      </p>
-                      {link.linkDescription && (
-                        <p className="text-xs text-gray-500">
-                          {link.linkDescription}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <span className="text-xs text-gray-400 font-mono">
-                    {link.entityId.slice(0, 8)}...
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          {/* [OP-523] Linking and unlinking for the roles the route admits;
+              an auditor is offered audit records only. */}
+          <DocumentEntityLinksTab
+            docId={docId}
+            links={entityLinks}
+            emptyText={t("entityLinks.empty")}
+            onChanged={() => void fetchData()}
+          />
         </TabsContent>
 
         {/* Signatures (W21-DMS-MULTISIGN-01) */}
@@ -788,9 +808,11 @@ function DocumentDetailInner() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-gray-700">
                       <span className="font-medium">
-                        {entry.userName ?? "System"}
+                        {entry.userName ?? t("systemUser")}
                       </span>{" "}
-                      <span className="text-gray-500">{entry.action}</span>
+                      <span className="text-gray-500">
+                        {auditLabel.action(entry.action)}
+                      </span>
                     </p>
                     {entry.changes && (
                       <div className="mt-1 text-xs text-gray-500">

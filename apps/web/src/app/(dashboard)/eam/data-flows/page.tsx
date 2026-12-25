@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus, AlertTriangle, Globe } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -23,27 +24,27 @@ export default function DataFlowsPage() {
 
 function DataFlowsInner() {
   const t = useTranslations("eam");
+  const label = useEnumLabel();
   const [filter, setFilter] = useState<"all" | "personal" | "crossBorder">(
     "all",
   );
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); der Filter steht im Schluessel.
-  // Eine nicht-ok-Antwort liefert wie vorher eine leere Liste und wird wie
-  // vorher protokolliert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the filter is part of the key. A non-ok
+  // response yields an empty list, as before, and is logged, as before.
   const { data: flows = [], isPending: loading } = useQuery<DataFlow[]>({
     queryKey: ["eam", "data-flows", filter],
     queryFn: async () => {
-      // [ARCTOS-FULL-2026-08-31 · OP-050] wie eam/applications: die Route
-      // klemmt selbst auf 500 und kennt kein `page`, also kein 422 — aber
-      // auch kein Vertrag. Umstellung der Route: Strang 1a.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] like eam/applications: the route
+      // clamps to 500 by itself and knows no `page`, so no 422 — but no
+      // contract either. Switching the route over: track 1a.
       let url = "/api/v1/eam/data-flows?limit=200";
       if (filter === "personal") url += "&personalData=true";
       if (filter === "crossBorder") url += "&crossBorder=true";
       const res = await fetch(url);
       if (!res.ok) {
-        console.error("eam/data-flows: Datenflüsse nicht geladen", res.status);
+        console.error("eam/data-flows: data flows not loaded", res.status);
         return [];
       }
       const json = await res.json();
@@ -71,7 +72,9 @@ function DataFlowsInner() {
       <div className="grid grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Total</p>
+            <p className="text-sm text-muted-foreground">
+              {t("dataFlows.total")}
+            </p>
             <p className="text-2xl font-bold">{flows.length}</p>
           </CardContent>
         </Card>
@@ -93,7 +96,9 @@ function DataFlowsInner() {
         </Card>
         <Card className={missingSafeguard > 0 ? "border-red-200" : ""}>
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Missing Safeguards</p>
+            <p className="text-sm text-muted-foreground">
+              {t("dataFlows.missingSafeguards")}
+            </p>
             <p
               className={`text-2xl font-bold ${missingSafeguard > 0 ? "text-red-600" : ""}`}
             >
@@ -110,7 +115,7 @@ function DataFlowsInner() {
           size="sm"
           onClick={() => setFilter("all")}
         >
-          All
+          {t("dataFlows.filterAll")}
         </Button>
         <Button
           variant={filter === "personal" ? "default" : "outline"}
@@ -140,7 +145,12 @@ function DataFlowsInner() {
                 <div>
                   <p className="font-medium">{flow.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {flow.transferMechanism} | {flow.frequency} |{" "}
+                    {enumLabel(
+                      t,
+                      "values.transferMechanism",
+                      flow.transferMechanism,
+                    )}{" "}
+                    | {label("frequency", flow.frequency)} |{" "}
                     {flow.hostingSource ?? "?"} → {flow.hostingTarget ?? "?"}
                   </p>
                 </div>
@@ -163,10 +173,16 @@ function DataFlowsInner() {
                     flow.schremsIiSafeguard === "none" && (
                       <Badge variant="destructive">
                         <AlertTriangle className="h-3 w-3 mr-1" />
-                        No Safeguard
+                        {t("dataFlows.noSafeguard")}
                       </Badge>
                     )}
-                  <Badge variant="outline">{flow.encryptionInTransit}</Badge>
+                  <Badge variant="outline">
+                    {enumLabel(
+                      t,
+                      "values.encryption",
+                      flow.encryptionInTransit,
+                    )}
+                  </Badge>
                 </div>
               </CardContent>
             </Card>

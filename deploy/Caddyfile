@@ -1,9 +1,9 @@
 # ARCTOS GRC Platform — Caddy Reverse Proxy Template
-# Automatisches HTTPS via Let's Encrypt
+# Automatic HTTPS via Let's Encrypt
 #
-# VERWENDUNG:
-# Option A: DOMAIN Umgebungsvariable setzen → DOMAIN=arctos.firma.de caddy start
-# Option B: setup-hetzner.sh nutzt dieses Template und ersetzt __DOMAIN__
+# USAGE:
+# Option A: set the DOMAIN environment variable → DOMAIN=arctos.firma.de caddy start
+# Option B: setup-hetzner.sh uses this template and replaces __DOMAIN__
 
 {$DOMAIN:__DOMAIN__} {
   # Block TRACE/TRACK methods

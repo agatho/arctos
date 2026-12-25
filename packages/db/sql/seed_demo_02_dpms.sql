@@ -221,7 +221,8 @@ ON CONFLICT (id) DO NOTHING;
 -- 5. DPIAs (2 Data Protection Impact Assessments)
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- DPIA-001: Mitarbeiterüberwachung (completed)
+-- DPIA-001: Mitarbeiterüberwachung (pending_dpo_review; [OP-523] an assessment
+-- leaves in_progress only for the DPO review, `completed` is no longer used)
 INSERT INTO dpia (id, org_id, title, processing_description, legal_basis,
   necessity_assessment, dpo_consultation_required, status,
   residual_risk_sign_off_id, created_by)
@@ -233,7 +234,7 @@ VALUES (
   'legitimate_interest',
   'Die Verarbeitung ist notwendig zur Erfuellung arbeitsrechtlicher Pflichten (Arbeitszeitgesetz) und zur berechtigten Leistungsbewertung. Weniger eingriffsintensive Alternativen (manuelle Stechkarte) wurden geprüft und als nicht praktikabel verworfen.',
   true,
-  'completed',
+  'pending_dpo_review',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf',
   '8c148f0a-f558-4a9f-8886-a3d7096da6cf'
 ) ON CONFLICT (id) DO NOTHING;

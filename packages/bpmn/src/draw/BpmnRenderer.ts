@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import BaseRenderer from "diagram-js/lib/draw/BaseRenderer.js";
+import { textFrom, type BpmnText } from "../i18n/text";
 import type {
   ConnectionLike,
   ElementLike,
@@ -80,34 +81,41 @@ import type {
 } from "./types";
 
 /**
- * BPMN-Renderer auf `diagram-js`' `BaseRenderer`.
+ * BPMN renderer on top of `diagram-js`' `BaseRenderer`.
  *
- * Vollständig eigene Umsetzung nach BPMN 2.0 (OMG formal/2013-12-09, Kapitel 10).
- * Kein Quelltext aus `bpmn-js`; insbesondere werden alle Symbole als SVG-Pfade
- * gezeichnet statt über die Icon-Schrift `bpmn-font`.
+ * An entirely in-house implementation following BPMN 2.0 (OMG
+ * formal/2013-12-09, chapter 10). No source code from `bpmn-js`; in
+ * particular, all symbols are drawn as SVG paths rather than via the icon
+ * font `bpmn-font`.
  *
- * Zeichenkonventionen, die die Tests prüfen:
- * - jedes Visual trägt `data-bpmn-type`
- * - die tragende Kontur trägt `class="bpmn-outline"`
- * - Symbole tragen `data-symbol`, Aktivitätsmarker `data-marker`
- * - Strichstärken: 2 (dünn), 4 (dick), doppelter Rand bei Zwischenereignissen
+ * Drawing conventions the tests check:
+ * - every visual carries `data-bpmn-type`
+ * - the load-bearing outline carries `class="bpmn-outline"`
+ * - symbols carry `data-symbol`, activity markers `data-marker`
+ * - stroke widths: 2 (thin), 4 (thick), double border on intermediate events
  */
 export default class BpmnRenderer extends BaseRenderer {
-  static $inject = ["eventBus", "config.bpmnRenderer"];
+  static $inject = ["eventBus", "config.bpmnRenderer", "injector"];
 
   private readonly palette: Palette;
   private readonly fontFamily: string;
   private readonly fontSize: number;
+  private readonly text: BpmnText;
   private readonly registries = new WeakMap<SVGSVGElement, MarkerRegistry>();
 
-  constructor(eventBus: unknown, config?: BpmnRendererConfig) {
-    // `BaseRenderer` ist eine JS-Konstruktorfunktion; Priorität 1200 sorgt dafür,
-    // dass dieser Renderer vor `DefaultRenderer` (1000) zum Zuge kommt.
+  constructor(
+    eventBus: unknown,
+    config?: BpmnRendererConfig,
+    injector?: Parameters<typeof textFrom>[0],
+  ) {
+    // `BaseRenderer` is a JS constructor function; priority 1200 ensures that
+    // this renderer gets its turn before `DefaultRenderer` (1000).
     super(eventBus as never, 1200);
     this.palette =
       config?.contrast === "more" ? HIGH_CONTRAST_PALETTE : DEFAULT_PALETTE;
     this.fontFamily = config?.fontFamily ?? DEFAULT_FONT_FAMILY;
     this.fontSize = config?.fontSize ?? DEFAULT_FONT_SIZE;
+    this.text = textFrom(injector);
   }
 
   override canRender(element: ElementLike): boolean {
@@ -123,13 +131,12 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   override drawShape(visuals: SVGElement, element: ShapeLike): SVGElement {
-    // [ARCTOS-FULL-2026-08-31 · OP-046] Die DI-Farben werden **nach** dem
-    // Zeichnen aufgetragen, nicht in jede der vierzig Palettenstellen
-    // hineingereicht. Der Grund ist nicht Bequemlichkeit: die Palette ist die
-    // Aussage des Produkts (einschliesslich der Hochkontrastfassung), die
-    // DI-Farbe die des Dokuments. Eine Übersteuerung am Ende hält beide
-    // auseinander und lässt sich an einer Stelle abschalten, falls die
-    // GRC-Schicht einmal dieselbe Fläche einfärben will.
+    // [ARCTOS-FULL-2026-08-31 · OP-046] The DI colours are applied **after**
+    // drawing, not passed into each of the forty palette sites. The reason is
+    // not convenience: the palette is the product's statement (including the
+    // high-contrast variant), the DI colour is the document's. An override at
+    // the end keeps the two apart and can be switched off in one place should
+    // the GRC layer ever want to colour the same area.
     return this.applyDiColors(this.drawShapeBody(visuals, element), element);
   }
 
@@ -189,19 +196,19 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-046] DI-Farbattribute auftragen.
+   * [ARCTOS-FULL-2026-08-31 · OP-046] Apply DI colour attributes.
    *
-   * Zwei Schreibweisen sind im Umlauf und beide kommen im Bestand vor:
-   * `bioc:stroke`/`bioc:fill` (bpmn.io, seit 2018) und
-   * `color:border-color`/`color:background-color` (BPMN-DI-Farberweiterung,
-   * OMG). Beide werden gelesen; bpmn.io hat Vorrang, weil es die Fassung ist,
-   * die der Bestandseditor schreibt.
+   * Two notations are in circulation and both occur in the existing data:
+   * `bioc:stroke`/`bioc:fill` (bpmn.io, since 2018) and
+   * `color:border-color`/`color:background-color` (BPMN DI colour extension,
+   * OMG). Both are read; bpmn.io takes precedence because it is the variant
+   * the existing editor writes.
    *
-   * **Nur Hexfarben.** Der Wert landet in einem SVG-Attribut; eine
-   * ungeprüfte Zeichenkette aus einer hochgeladenen Datei hätte dort nichts zu
-   * suchen (`url(...)`, `expression(...)`). Was nicht wie `#rgb` oder
-   * `#rrggbb` aussieht, wird verworfen — schweigend, weil eine
-   * unbrauchbare Farbe kein Grund ist, ein Diagramm nicht zu zeichnen.
+   * **Hex colours only.** The value ends up in an SVG attribute; an unchecked
+   * string from an uploaded file has no business being there (`url(...)`,
+   * `expression(...)`). Anything that does not look like `#rgb` or `#rrggbb`
+   * is discarded — silently, because an unusable colour is no reason not to
+   * draw a diagram.
    */
   private applyDiColors(node: SVGElement, element: unknown): SVGElement {
     const di = (element as { di?: ModdleElement }).di;
@@ -223,7 +230,7 @@ export default class BpmnRenderer extends BaseRenderer {
         ],
     );
     if (stroke) svgAttr(node, { stroke, "data-di-stroke": stroke });
-    // Eine Kante hat keine Fläche; ein `fill` an ihr würde sie zulaufen lassen.
+    // An edge has no area; a `fill` on it would make it fill in.
     if (fill && node.getAttribute("fill") !== "none") {
       svgAttr(node, { fill, "data-di-fill": fill });
     }
@@ -237,13 +244,11 @@ export default class BpmnRenderer extends BaseRenderer {
     const connection = element as unknown as BpmnConnection;
     const waypoints = connection.waypoints;
     if (waypoints.length < 2) {
-      throw new Error(`Kante ${connection.id} hat weniger als zwei Wegpunkte`);
+      throw new Error(`Edge ${connection.id} has fewer than two waypoints`);
     }
     for (const point of waypoints) {
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-        throw new Error(
-          `Kante ${connection.id} hat einen nicht-endlichen Wegpunkt`,
-        );
+        throw new Error(`Edge ${connection.id} has a non-finite waypoint`);
       }
     }
 
@@ -305,20 +310,19 @@ export default class BpmnRenderer extends BaseRenderer {
 
     svgAppend(visuals, line);
 
-    // [ARCTOS-FULL-2026-08-31 · OP-046] Das Nachrichtensymbol in der Mitte
-    // eines Nachrichtenflusses. BPMN 2.0 §11.1 zeigt es dort, wenn eine
-    // Nachricht am Fluss hängt (`messageRef`), und unterscheidet **gefüllt**
-    // (gesendet, Initiator) von **ungefüllt** (empfangen). Ohne das Symbol
-    // sieht ein Diagramm mit fünf Nachrichtenflüssen aus wie eines mit fünf
-    // gestrichelten Linien: welche Nachricht wohin geht, stand nur in der
-    // Datei.
+    // [ARCTOS-FULL-2026-08-31 · OP-046] The message symbol in the middle of a
+    // message flow. BPMN 2.0 §11.1 shows it there when a message is attached
+    // to the flow (`messageRef`), and distinguishes **filled** (sent,
+    // initiator) from **unfilled** (received). Without the symbol, a diagram
+    // with five message flows looks like one with five dashed lines: which
+    // message goes where was only recorded in the file.
     if (connection.type === "bpmn:MessageFlow" && hasMessageRef(connection)) {
       this.drawMessageFlowSymbol(visuals, connection);
     }
     return line;
   }
 
-  /** Siehe {@link drawConnection}: das Symbol am Mittelpunkt der Kante. */
+  /** See {@link drawConnection}: the symbol at the midpoint of the edge. */
   private drawMessageFlowSymbol(
     visuals: SVGElement,
     connection: BpmnConnection,
@@ -331,7 +335,7 @@ export default class BpmnRenderer extends BaseRenderer {
       x: centre.x - size / 2,
       y: centre.y - size / 2,
       size,
-      // Gefüllt heisst „von hier gesendet"; ungefüllt „hier empfangen".
+      // Filled means "sent from here"; unfilled means "received here".
       body: initiating ? this.palette.stroke : this.palette.fill,
       line: this.palette.stroke,
       detail: initiating ? this.palette.fill : this.palette.stroke,
@@ -372,7 +376,7 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /* ---------------------------------------------------------------- *
-   * Ereignisse
+   * Events
    * ---------------------------------------------------------------- */
 
   private drawEvent(visuals: SVGElement, shape: BpmnShape): SVGElement {
@@ -417,8 +421,8 @@ export default class BpmnRenderer extends BaseRenderer {
     if (definition !== "none") {
       const throwing = isThrowing(shape.type);
       const size = radius * 1.15;
-      // BPMN 2.0, 10.4.3: gefangene Ereignisse zeigen das Symbol ungefüllt mit
-      // dunkler Kontur, geworfene dunkel gefüllt mit hellen Innenlinien.
+      // BPMN 2.0, 10.4.3: catching events show the symbol unfilled with a dark
+      // outline, throwing events filled dark with light inner lines.
       const group = drawSymbol(visuals, getEventSymbol(definition), {
         x: cx - size / 2,
         y: cy - size / 2,
@@ -439,7 +443,7 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /* ---------------------------------------------------------------- *
-   * Aktivitäten
+   * Activities
    * ---------------------------------------------------------------- */
 
   private drawActivity(visuals: SVGElement, shape: BpmnShape): SVGElement {
@@ -507,7 +511,7 @@ export default class BpmnRenderer extends BaseRenderer {
     const label = getLabelText(shape);
     if (label) {
       if (expanded) {
-        // Aufgeklappter Subprozess: Beschriftung oben, damit der Inhalt frei bleibt.
+        // Expanded sub-process: label at the top so that the content stays clear.
         renderText(visuals, label, {
           box: {
             x: shape.x + LABEL_PADDING,
@@ -620,13 +624,12 @@ export default class BpmnRenderer extends BaseRenderer {
     if (!symbol) {
       return outline;
     }
-    // [ARCTOS-FULL-2026-08-31 · OP-046] `isMarkerVisible="false"` am
-    // exklusiven Gateway. Die BPMN-DI erlaubt es ausdrücklich (BPMN 2.0
-    // §12.2.2), das X wegzulassen — die leere Raute ist dann die Aussage
-    // „exklusiv, unmarkiert". Bis hierher zeichnete der Renderer das X
-    // **immer**; ein so gespeichertes Diagramm sah nach dem Laden anders aus
-    // als vorher. Nur das exklusive Gateway kennt das Attribut; bei allen
-    // übrigen ist das Symbol Teil des Typs.
+    // [ARCTOS-FULL-2026-08-31 · OP-046] `isMarkerVisible="false"` on the
+    // exclusive gateway. BPMN DI explicitly allows omitting the X (BPMN 2.0
+    // §12.2.2) — the empty diamond then states "exclusive, unmarked". Until
+    // now the renderer **always** drew the X; a diagram saved that way looked
+    // different after loading than before. Only the exclusive gateway knows
+    // the attribute; for all others the symbol is part of the type.
     if (shape.type === "bpmn:ExclusiveGateway" && !isMarkerVisible(shape)) {
       svgAttr(outline, { "data-marker-visible": "false" });
       return outline;
@@ -647,7 +650,7 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /* ---------------------------------------------------------------- *
-   * Daten
+   * Data
    * ---------------------------------------------------------------- */
 
   private drawDataObject(visuals: SVGElement, shape: BpmnShape): SVGElement {
@@ -775,7 +778,7 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /* ---------------------------------------------------------------- *
-   * Pools, Lanes, Artefakte
+   * Pools, lanes, artefacts
    * ---------------------------------------------------------------- */
 
   private drawParticipant(visuals: SVGElement, shape: BpmnShape): SVGElement {
@@ -814,14 +817,14 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-046] Der Mehrfachbeteiligter-Marker.
+   * [ARCTOS-FULL-2026-08-31 · OP-046] The multiple-participant marker.
    *
-   * `bpmn:Participant.participantMultiplicity` mit `maximum > 1` bedeutet: der
-   * Pool steht für **mehrere** Beteiligte derselben Art (BPMN 2.0 §10.3.1).
-   * Dargestellt wird das wie eine parallele Mehrfachinstanz — drei senkrechte
-   * Striche unten mittig am Pool. Fehlte der Marker, war einem Diagramm nicht
-   * anzusehen, ob „Lieferant" einer oder viele sind; das ist bei einer
-   * SoD-Betrachtung kein kosmetischer Unterschied.
+   * `bpmn:Participant.participantMultiplicity` with `maximum > 1` means: the
+   * pool stands for **several** participants of the same kind (BPMN 2.0
+   * §10.3.1). It is shown like a parallel multi-instance — three vertical
+   * strokes at the bottom centre of the pool. Without the marker a diagram
+   * did not reveal whether "Supplier" is one or many; in an SoD review that
+   * is not a cosmetic difference.
    */
   private drawParticipantMultiplicity(
     visuals: SVGElement,
@@ -902,8 +905,8 @@ export default class BpmnRenderer extends BaseRenderer {
     }
     renderText(visuals, label, {
       box: header,
-      // Bei waagerechten Bahnen steht die Beschriftung gedreht in der Kopfleiste;
-      // die verfügbare Breite ist deshalb die Höhe der Bahn.
+      // For horizontal lanes the label sits rotated in the header bar; the
+      // available width is therefore the height of the lane.
       width: Math.max(
         1,
         (horizontal ? shape.height : shape.width) - 2 * LABEL_PADDING,
@@ -1001,22 +1004,22 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /* ---------------------------------------------------------------- *
-   * Beschriftungen
+   * Labels
    * ---------------------------------------------------------------- */
 
   /**
-   * Externe Beschriftung als eigenes `label`-Shape (Ereignisse, Gateways, Kanten).
+   * External label as a `label` shape of its own (events, gateways, edges).
    *
-   * Der Pseudotyp `label` stammt aus `diagram-js`' `label-support` und wird hier
-   * bewusst beibehalten — der ARCTOS-Anwendungscode filtert bereits darauf
-   * (Bestandsaufnahme 4.4, Punkt 4).
+   * The pseudo-type `label` comes from `diagram-js`' `label-support` and is
+   * deliberately kept here — the ARCTOS application code already filters on
+   * it (inventory 4.4, item 4).
    */
   private drawExternalLabel(visuals: SVGElement, shape: BpmnShape): SVGElement {
     const target = shape.labelTarget;
     const text = target ? getLabelText(target) : getLabelText(shape);
-    // Die DI-Beschriftungsbox ist eine Empfehlung, keine harte Grenze. Wäre sie
-    // bindend, bräche „Kundenstamm" mitten im Wort um, nur weil ein fremdes
-    // Werkzeug die Box zu schmal geschrieben hat.
+    // The DI label box is a recommendation, not a hard limit. If it were
+    // binding, "Customer master data" would wrap mid-word just because a
+    // third-party tool wrote the box too narrow.
     const node = renderText(visuals, text, {
       box: shape,
       width: Math.max(shape.width, 90),
@@ -1038,10 +1041,10 @@ export default class BpmnRenderer extends BaseRenderer {
   }
 
   /**
-   * Rückfall für erkannte, aber nicht eigens gezeichnete Typen: sichtbares
-   * Rechteck mit Typnamen statt stiller Leere. Ein unsichtbares Element wäre der
-   * gefährlichere Fehler — der Nutzer sähe ein unvollständiges Diagramm, ohne es
-   * zu merken.
+   * Fallback for recognised types that are not drawn specifically: a visible
+   * rectangle with the type name instead of silent emptiness. An invisible
+   * element would be the more dangerous error — the user would see an
+   * incomplete diagram without noticing.
    */
   private drawFallback(visuals: SVGElement, shape: BpmnShape): SVGElement {
     const outline = svgCreate("rect", {
@@ -1058,15 +1061,19 @@ export default class BpmnRenderer extends BaseRenderer {
       "data-unsupported": "true",
     });
     svgAppend(visuals, outline);
-    renderText(visuals, getLabelText(shape) || getTypeLabel(shape.type), {
-      box: shape,
-      width: Math.max(1, shape.width - 2 * LABEL_PADDING),
-      align: "center",
-      verticalAlign: "middle",
-      fontSize: this.fontSize,
-      fontFamily: this.fontFamily,
-      fill: this.palette.text,
-    });
+    renderText(
+      visuals,
+      getLabelText(shape) || getTypeLabel(shape.type, this.text),
+      {
+        box: shape,
+        width: Math.max(1, shape.width - 2 * LABEL_PADDING),
+        align: "center",
+        verticalAlign: "middle",
+        fontSize: this.fontSize,
+        fontFamily: this.fontFamily,
+        fill: this.palette.text,
+      },
+    );
     return outline;
   }
 
@@ -1108,12 +1115,11 @@ const GATEWAY_SYMBOL_BY_TYPE: Readonly<
 };
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-046] `isMarkerVisible` der `BPMNShape`.
+ * [ARCTOS-FULL-2026-08-31 · OP-046] `isMarkerVisible` of the `BPMNShape`.
  *
- * Fehlt das Attribut, gilt die Voreinstellung „sichtbar" — so wie jedes
- * Werkzeug es liest. Nur ein ausdrückliches `false` (auch als Zeichenkette,
- * denn `moddle` liefert unbekannte Attribute unkonvertiert) lässt das Symbol
- * weg.
+ * If the attribute is missing, the default "visible" applies — just as every
+ * tool reads it. Only an explicit `false` (also as a string, since `moddle`
+ * returns unknown attributes unconverted) omits the symbol.
  */
 function isMarkerVisible(shape: BpmnShape): boolean {
   const di = shape.di;
@@ -1126,11 +1132,11 @@ function isMarkerVisible(shape: BpmnShape): boolean {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-046] Steht dieser Pool für mehrere Beteiligte?
+ * [ARCTOS-FULL-2026-08-31 · OP-046] Does this pool stand for several participants?
  *
- * `participantMultiplicity` ohne `maximum` bedeutet laut Metamodell `maximum=1`
- * — ein Beteiligter, kein Marker. Der Marker hängt also am Wert, nicht am
- * blossen Vorhandensein des Elements.
+ * According to the metamodel, `participantMultiplicity` without `maximum`
+ * means `maximum=1` — one participant, no marker. The marker therefore depends
+ * on the value, not on the mere presence of the element.
  */
 function hasParticipantMultiplicity(shape: BpmnShape): boolean {
   const multiplicity = shape.businessObject["participantMultiplicity"];
@@ -1141,20 +1147,19 @@ function hasParticipantMultiplicity(shape: BpmnShape): boolean {
   return Number.isFinite(value) && value > 1;
 }
 
-/** Hängt an diesem Nachrichtenfluss eine Nachricht? */
+/** Is a message attached to this message flow? */
 function hasMessageRef(connection: BpmnConnection): boolean {
   const ref = connection.businessObject["messageRef"];
   return ref !== undefined && ref !== null;
 }
 
 /**
- * Wird die Nachricht hier **gesendet**?
+ * Is the message **sent** here?
  *
- * BPMN zeichnet das Symbol gefüllt, wenn der Fluss von seinem Initiator
- * ausgeht. Als Näherung gilt: geht die Kante von einem sendenden Element aus
- * (`bpmn:SendTask`, ein werfendes Ereignis), ist sie initiierend. Ohne
- * Quellinformation bleibt sie ungefüllt — das ist die zurückhaltendere der
- * beiden Aussagen.
+ * BPMN draws the symbol filled when the flow starts from its initiator. As an
+ * approximation: if the edge starts from a sending element (`bpmn:SendTask`,
+ * a throwing event), it is initiating. Without source information it stays
+ * unfilled — the more cautious of the two statements.
  */
 function isInitiatingMessage(connection: BpmnConnection): boolean {
   const sourceType = connection.source?.type;
@@ -1162,7 +1167,7 @@ function isInitiatingMessage(connection: BpmnConnection): boolean {
   return sourceType === "bpmn:SendTask" || isThrowing(sourceType);
 }
 
-/** Der Punkt auf halber Länge des Polygonzugs — nicht die Mitte der Bounding-Box. */
+/** The point at half the length of the polyline — not the centre of the bounding box. */
 export function midpointOf(waypoints: readonly Point[]): Point | undefined {
   if (waypoints.length < 2) return undefined;
   const lengths: number[] = [];
@@ -1190,10 +1195,10 @@ export function midpointOf(waypoints: readonly Point[]): Point | undefined {
 }
 
 /**
- * Eine Farbangabe, die in ein SVG-Attribut darf.
+ * A colour value that is allowed into an SVG attribute.
  *
- * Bewusst eng: `#rgb` und `#rrggbb`, sonst nichts. Siehe {@link
- * BpmnRenderer.applyDiColors} — der Wert stammt aus einer hochgeladenen Datei.
+ * Deliberately narrow: `#rgb` and `#rrggbb`, nothing else. See {@link
+ * BpmnRenderer.applyDiColors} — the value comes from an uploaded file.
  */
 export function hexColor(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -1233,7 +1238,7 @@ function diamondPath(
 
 function fmt(value: number): string {
   if (!Number.isFinite(value)) {
-    throw new Error(`nicht-endliche Koordinate: ${String(value)}`);
+    throw new Error(`non-finite coordinate: ${String(value)}`);
   }
   return String(Math.round(value * 1000) / 1000);
 }
@@ -1241,12 +1246,12 @@ function fmt(value: number): string {
 function assertFiniteBounds(shape: BpmnShape): void {
   for (const key of ["x", "y", "width", "height"] as const) {
     if (!Number.isFinite(shape[key])) {
-      throw new Error(`Element ${shape.id}: ${key} ist nicht endlich`);
+      throw new Error(`Element ${shape.id}: ${key} is not finite`);
     }
   }
   if (shape.width <= 0 || shape.height <= 0) {
     throw new Error(
-      `Element ${shape.id} hat eine Nullfläche (${shape.width}×${shape.height})`,
+      `Element ${shape.id} has zero area (${shape.width}×${shape.height})`,
     );
   }
 }

@@ -10,10 +10,10 @@
     "infraCostByProvider": "IT-Komponentenkosten nach Anbieter",
     "appCostTable": "Anwendungskosten-Details",
     "componentCostTable": "IT-Komponentenkosten-Details",
-    "treemapPlaceholder": "D3.js-Treemap-Visualisierung wird hier dargestellt",
-    "loadingData": "Daten werden geladen...",
     "costTrend": "Kostentrend",
-    "yearOverYear": "Jahresvergleich"
+    "yearOverYear": "Jahresvergleich",
+    "noCostData": "Keine jährlichen Kosten erfasst.",
+    "subtitle": "Jährliche Kosten der Anwendungen und IT-Komponenten."
   },
   "portfolio": {
     "title": "Portfolio-Optimierungs-Dashboard",
@@ -31,7 +31,56 @@
     "healthIndicators": "Portfolio-Gesundheitsindikatoren",
     "detailTable": "Portfolio-Detailtabelle",
     "bubbleChart": "TIME-Blasendiagramm",
-    "sixROverview": "6R-Strategieübersicht"
+    "sixROverview": "6R-Strategieübersicht",
+    "subtitle": "Wie sich das Anwendungsportfolio über seine Bewertungsdimensionen verteilt und wo es Handlungsbedarf gibt.",
+    "empty": "Noch keine Anwendung hat hier einen Wert.",
+    "values": {
+      "license_type": {
+        "saas": "SaaS-Dienst",
+        "on_premise": "Eigener Betrieb",
+        "hybrid": "Hybrider Betrieb",
+        "open_source": "Quelloffen"
+      },
+      "functional_fit": {
+        "perfect": "Vollständig",
+        "appropriate": "Angemessen",
+        "insufficient": "Unzureichend"
+      },
+      "technical_fit": {
+        "perfect": "Vollständig",
+        "appropriate": "Angemessen",
+        "insufficient": "Unzureichend"
+      },
+      "lifecycle_status": {
+        "planned": "Geplant",
+        "implementing": "In Einführung",
+        "phase_in": "Einführung",
+        "active": "Aktiv",
+        "phase_out": "Auslauf",
+        "end_of_life": "Lebensende",
+        "retired": "Abgelöst"
+      },
+      "business_criticality": {
+        "mission_critical": "Missionskritisch",
+        "business_critical": "Geschäftskritisch",
+        "business_operational": "Geschäftsbetrieb",
+        "administrative_service": "Verwaltungsdienst"
+      },
+      "time_classification": {
+        "tolerate": "Tolerieren",
+        "invest": "Investieren",
+        "migrate": "Migrieren",
+        "eliminate": "Eliminieren"
+      },
+      "six_r_strategy": {
+        "retain": "Beibehalten",
+        "replatform": "Plattform wechseln",
+        "refactor": "Überarbeiten",
+        "rearchitect": "Neu strukturieren",
+        "rebuild": "Neu bauen",
+        "replace": "Ersetzen"
+      }
+    }
   },
   "assessment": {
     "title": "Anwendungsbewertung",
@@ -68,7 +117,30 @@
     "appsWithRisks": "Anwendungen mit Risiken",
     "riskCategory": "Risikokategorie-Verteilung",
     "riskRating": "Risikobewertungsverteilung",
-    "risksPerApp": "Risiken pro Anwendung"
+    "risksPerApp": "Risiken pro Anwendung",
+    "subtitle": "Risiken, die mit einer Anwendung oder ihrem Asset verknüpft sind, nach inhärentem Score bewertet.",
+    "empty": "Keine Risiken mit einer Anwendung verknüpft.",
+    "category": "Kategorie",
+    "level": "Stufe",
+    "riskCount": "Risiken",
+    "maxScore": "Höchster inhärenter Score",
+    "levels": {
+      "critical": "Kritisch",
+      "high": "Hoch",
+      "medium": "Mittel",
+      "low": "Niedrig",
+      "unknown": "Nicht bewertet"
+    },
+    "categories": {
+      "strategic": "Strategisch",
+      "operational": "Operativ",
+      "financial": "Finanziell",
+      "compliance": "Compliance",
+      "cyber": "Cyber",
+      "reputational": "Reputation",
+      "esg": "ESG",
+      "unknown": "Ohne Kategorie"
+    }
   },
   "vulnerabilityMonitor": {
     "title": "Schwachstellen-Monitor",
@@ -76,17 +148,51 @@
     "criticalUnpatched": "Kritisch ungepatcht",
     "highUnpatched": "Hoch ungepatcht",
     "patchedPct": "Gepatcht",
-    "perApplication": "Schwachstellen pro Anwendung"
+    "perApplication": "Schwachstellen pro Anwendung",
+    "subtitle": "CVE-Treffer auf den Assets, auf denen die Anwendungen laufen. Offen heißt neu oder zur Kenntnis genommen.",
+    "empty": "Keine CVE-Treffer auf Anwendungs-Assets.",
+    "openCves": "Offene CVEs",
+    "critical": "Kritisch",
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig",
+    "mitigated": "Behoben"
   },
   "businessAlignment": {
     "title": "Geschäftsausrichtung",
     "coverageScore": "Abdeckungsgrad",
-    "heatmap": "Fähigkeitsabdeckung Heatmap"
+    "heatmap": "Fähigkeitsabdeckung Heatmap",
+    "subtitle": "Wie viele Anwendungen jede Geschäftsfähigkeit realisieren.",
+    "empty": "Noch keine Geschäftsfähigkeiten.",
+    "capability": "Fähigkeit",
+    "applications": "Anwendungen",
+    "statusLabel": "Abdeckung",
+    "status": {
+      "full": "Abgedeckt (2+)",
+      "partial": "Eine Anwendung",
+      "none": "Nicht abgedeckt"
+    }
   },
   "technicalAlignment": {
     "title": "Technische Ausrichtung",
     "standardPct": "Standardkonformität",
-    "nonStandard": "Nicht-Standard-Technologien"
+    "nonStandard": "Nicht-Standard-Technologien",
+    "subtitle": "Einsatz von Technologien in den Ringen Adopt und Trial gegenüber Hold und Assess.",
+    "empty": "Keine Anwendung nutzt eine Technologie in Hold oder Assess.",
+    "standardCount": "Standard-Einsätze",
+    "nonStandardCount": "Nicht-Standard-Einsätze",
+    "technology": "Technologie",
+    "ring": "Ring",
+    "applications": "Anwendungen",
+    "action": "Empfohlene Maßnahme",
+    "rings": {
+      "hold": "Hold",
+      "assess": "Assess"
+    },
+    "actions": {
+      "plan_migration": "Migration planen",
+      "evaluate_alternatives": "Alternativen prüfen"
+    }
   },
   "insightGrid": {
     "title": "Insight Grid",
@@ -99,14 +205,92 @@
     "filters": "Filter",
     "settings": "Einstellungen",
     "export": "Exportieren",
-    "showEmpty": "Leere Zellen anzeigen"
+    "showEmpty": "Leere Zellen anzeigen",
+    "subtitle": "Welche Anwendungen auf welcher IT-Komponente für welche Geschäftsfähigkeit laufen, zu einem gewählten Stichtag.",
+    "component": "IT-Komponente",
+    "unclassified": "Nicht eingestuft",
+    "loadFailed": "Das Raster konnte nicht geladen werden.",
+    "empty": "Zu diesem Stichtag realisiert keine Anwendung eine Fähigkeit der obersten Ebene auf einer IT-Komponente.",
+    "values": {
+      "lifecycle": {
+        "implementing": "In Einführung",
+        "phase_in": "Anlauf",
+        "active": "Aktiv",
+        "phase_out": "Auslauf"
+      },
+      "time": {
+        "tolerate": "Tolerieren",
+        "invest": "Investieren",
+        "migrate": "Migrieren",
+        "eliminate": "Eliminieren"
+      },
+      "sixR": {
+        "retain": "Beibehalten",
+        "replatform": "Replatform",
+        "refactor": "Refactor",
+        "rearchitect": "Neu strukturieren",
+        "rebuild": "Neu bauen",
+        "replace": "Ersetzen"
+      },
+      "criticality": {
+        "mission_critical": "Missionskritisch",
+        "business_critical": "Geschäftskritisch",
+        "business_operational": "Geschäftsbetrieb",
+        "administrative_service": "Verwaltungsdienst"
+      }
+    }
   },
   "roadmap": {
     "title": "Anwendungs-Roadmap",
     "groupBy": "Gruppieren nach",
     "timeRange": "Zeitraum",
     "exportPdf": "PDF exportieren",
-    "todayMarker": "Heute"
+    "todayMarker": "Heute",
+    "subtitle": "Planung, Betrieb und Ablösung jeder Anwendung mit Terminen im Portfolio-Eintrag.",
+    "unassigned": "Nicht zugeordnet",
+    "loadFailed": "Die Roadmap konnte nicht geladen werden.",
+    "empty": "Noch keine Anwendung hat einen Einführungs-, Go-live- oder Lebensende-Termin.",
+    "undated": "{count, plural, one {# Anwendung hat} other {# Anwendungen haben}} keine Termine und werden nicht gezeigt.",
+    "groupOptions": {
+      "lifecycleStatus": "Lebenszyklus-Status",
+      "timeClassification": "TIME-Einstufung",
+      "sixRStrategy": "6R-Strategie",
+      "businessCriticality": "Geschäftskritikalität"
+    },
+    "groupValues": {
+      "lifecycleStatus": {
+        "planned": "Geplant",
+        "active": "Aktiv",
+        "phase_out": "Auslauf",
+        "end_of_life": "Lebensende",
+        "retired": "Abgelöst"
+      },
+      "timeClassification": {
+        "tolerate": "Tolerieren",
+        "invest": "Investieren",
+        "migrate": "Migrieren",
+        "eliminate": "Eliminieren"
+      },
+      "sixRStrategy": {
+        "retain": "Beibehalten",
+        "replatform": "Replatform",
+        "refactor": "Refactor",
+        "rearchitect": "Neu strukturieren",
+        "rebuild": "Neu bauen",
+        "replace": "Ersetzen"
+      },
+      "businessCriticality": {
+        "mission_critical": "Missionskritisch",
+        "business_critical": "Geschäftskritisch",
+        "business_operational": "Geschäftsbetrieb",
+        "administrative_service": "Verwaltungsdienst"
+      }
+    },
+    "phases": {
+      "planning": "Planung",
+      "active": "Im Betrieb",
+      "retired": "Abgelöst"
+    }
   },
   "contextDiagram": {
     "title": "Kontextdiagramm",
@@ -118,5 +302,12 @@
     "technology": "Technologie",
     "risk": "Risiko",
     "provider": "Anbieter"
+  },
+  "common": {
+    "loadFailed": "Das Dashboard konnte nicht geladen werden.",
+    "notMeasured": "nicht gemessen",
+    "notMeasuredHint": "Für diese Kennzahl liegen noch keine Daten vor.",
+    "application": "Anwendung",
+    "count": "Anzahl"
   }
 }

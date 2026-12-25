@@ -5,8 +5,9 @@
 //   n-step Approval mit sequential/parallel/unanimous-Logik
 // - review_cycle / review_decision -- leichtere Review-Runden mit
 //   Eskalation nach X Tagen
-// - attestation_campaign / attestation_response -- Policy-Attestation-
-//   Kampagnen pro Rolle/User
+// - attestation_campaign / attestation_response -- attestation campaigns
+//   per role/user (training, rights recertification, access review; policies
+//   are acknowledged through policy_distribution, OP-487)
 //
 // Migration-Quellen: 0079_round2_features.sql, 0080_round3_features.sql
 
@@ -33,12 +34,13 @@ export const approvalWorkflow = pgTable("approval_workflow", {
     .references(() => organization.id),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
-  // sequential | parallel | unanimous | quorum
+  // sequential | parallel (OP-470: what the approval engine runs)
   workflowType: varchar("workflow_type", { length: 50 })
     .default("sequential")
     .notNull(),
   entityType: varchar("entity_type", { length: 50 }),
-  // Array<{ role: string; userId?: string; approvers?: string[] }>
+  // Array<{ name: string; role?: UserRole; approverIds: string[] }>
+  // (OP-470, approvalStepSchema in @grc/shared)
   steps: jsonb("steps").default([]).notNull(),
   isTemplate: boolean("is_template").default(false).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
@@ -105,7 +107,8 @@ export const reviewCycle = pgTable("review_cycle", {
   // Array<{ userId: string; order: number }>
   reviewers: jsonb("reviewers").default([]).notNull(),
   currentReviewerIndex: integer("current_reviewer_index").default(0),
-  // pending | in_progress | completed | escalated | cancelled
+  // pending | in_review | approved | rejected | escalated | cancelled
+  // (OP-470, REVIEW_CYCLE_TRANSITIONS in @grc/shared)
   status: varchar("status", { length: 20 }).default("pending").notNull(),
   escalationDays: integer("escalation_days").default(5),
   escalationTo: uuid("escalation_to").references(() => user.id),
@@ -128,7 +131,7 @@ export const reviewDecision = pgTable("review_decision", {
   reviewerId: uuid("reviewer_id")
     .notNull()
     .references(() => user.id),
-  // approved | rejected | abstained | request_changes
+  // approved | rejected
   decision: varchar("decision", { length: 20 }).notNull(),
   comment: text("comment"),
   decidedAt: timestamp("decided_at", { withTimezone: true })
@@ -145,9 +148,10 @@ export const attestationCampaign = pgTable("attestation_campaign", {
     .references(() => organization.id),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
-  // policy | training | rights_recertification | access_review
+  // training | rights_recertification | access_review. "policy" only on
+  // campaigns 0513 converted into policy distributions (OP-487).
   campaignType: varchar("campaign_type", { length: 30 })
-    .default("policy")
+    .default("access_review")
     .notNull(),
   targetRole: varchar("target_role", { length: 50 }),
   dueDate: date("due_date").notNull(),
@@ -164,6 +168,15 @@ export const attestationCampaign = pgTable("attestation_campaign", {
     .array()
     .default(sql`'{7,3,1}'::integer[]`),
   targetUsers: uuid("target_users").array(),
+  // [OP-487] The controls the attested statement concerns.
+  controlIds: uuid("control_ids")
+    .array()
+    .notNull()
+    .default(sql`'{}'::uuid[]`),
+  convertedToDistributionAt: timestamp("converted_to_distribution_at", {
+    withTimezone: true,
+  }),
+  overdueNotifiedAt: timestamp("overdue_notified_at", { withTimezone: true }),
 });
 
 export const attestationResponse = pgTable("attestation_response", {

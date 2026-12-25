@@ -6,7 +6,7 @@ import { db, riskAppetiteThreshold, organization } from "@grc/db";
 import { eq, and, isNull, isNotNull, sql } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import { reportJobError } from "../lib/job-runtime";
-import { insertNotification } from "../lib/notify";
+import { catalogueNotification, insertNotification } from "../lib/notify";
 
 interface FAIRAppetiteCheckResult {
   orgsProcessed: number;
@@ -98,6 +98,15 @@ export const processFairAppetiteCheck = withCronInstrumentation(
               // Create notification for risk owner or admin
               const recipientId = row.owner_id;
               if (recipientId) {
+                // [OP-497] Amounts and category are formatted in the reader's
+                // language (catalogue `fair_ale_breach`); the text was English
+                // with amounts in a fixed German format.
+                const text = catalogueNotification("fair_ale_breach", {
+                  riskTitle: row.risk_title,
+                  aleEur: aleP50,
+                  thresholdEur: maxAle,
+                  riskCategory: row.risk_category,
+                });
                 await insertNotification(
                   {
                     userId: recipientId,
@@ -105,11 +114,13 @@ export const processFairAppetiteCheck = withCronInstrumentation(
                     type: "escalation",
                     entityType: "risk",
                     entityId: row.risk_id,
-                    title: `FAIR ALE Breach: ${row.risk_title}`,
-                    message: `ALE P50 of ${formatEUR(aleP50)} exceeds threshold of ${formatEUR(maxAle)} for category ${row.risk_category}.`,
+                    title: text.title,
+                    message: text.message,
                     channel: "in_app",
                     templateData: {
                       link: `/erm/risks/${row.risk_id}/fair/results`,
+                      bodyKey: text.bodyKey,
+                      bodyParams: text.bodyParams,
                     },
                   },
                   { job: "fair-appetite-check" },
@@ -146,11 +157,3 @@ export const processFairAppetiteCheck = withCronInstrumentation(
     return { orgsProcessed, breachesDetected, notificationsCreated, errors };
   },
 );
-
-function formatEUR(value: number): string {
-  return new Intl.NumberFormat("de-DE", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(value);
-}

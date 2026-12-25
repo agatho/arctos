@@ -9,7 +9,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const token = url.searchParams.get("token");
 
   if (!token) {
-    return Response.json({ error: "Missing token" }, { status: 400 });
+    return Response.json(
+      { error: "Missing token", detailCode: "link_invalid" },
+      { status: 400 },
+    );
   }
 
   // Find DD record by access token
@@ -34,7 +37,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (dd.status === "expired") {
     return Response.json(
-      { error: "Questionnaire has expired" },
+      { error: "Questionnaire has expired", detailCode: "deadline_passed" },
       { status: 410 },
     );
   }

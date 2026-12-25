@@ -13,6 +13,11 @@
     "./lib/opentimestamps": "./src/lib/opentimestamps.ts",
     "./lib/opentimestamps-upgrade": "./src/lib/opentimestamps-upgrade.ts",
     "./lib/url-safety-server": "./src/lib/url-safety-server.ts",
+    "./lib/connector-reachability": "./src/lib/connector-reachability.ts",
+    "./lib/messaging-delivery": "./src/lib/messaging-delivery.ts",
+    "./lib/continuous-audit-api-check": "./src/lib/continuous-audit-api-check.ts",
+    "./lib/ccm-collect": "./src/lib/ccm-collect.ts",
+    "./lib/marketplace-package-scan": "./src/lib/marketplace-package-scan.ts",
     "./lib/file-storage": "./src/lib/file-storage.ts",
     "./lib/sigv4": "./src/lib/sigv4.ts",
     "./lib/clamav": "./src/lib/clamav.ts"
@@ -25,11 +30,11 @@
   "dependencies": {
     "@grc/bpmn": "^0.1.0",
     "fast-xml-parser": "^5.11.2",
-    "undici": "^7.30.0",
-    "zod": "^3.25.76"
+    "undici": "^7.30.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.7",
     "vitest": "^4.1.5"
   }

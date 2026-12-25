@@ -1,12 +1,15 @@
 // Unit tests for Sprint 10 ESG/CSRD Module Zod schemas
 // Tests materiality assessment, voting, measurement, target schemas
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   createMaterialityAssessmentSchema,
+  maxMaterialityReportingYear,
   submitVoteSchema,
   recordMeasurementSchema,
   createTargetSchema,
+  updateEmissionSourceSchema,
+  updateMaterialityThresholdsSchema,
 } from "../src/schemas";
 
 const UUID = "550e8400-e29b-41d4-a716-446655440000";
@@ -30,9 +33,10 @@ describe("createMaterialityAssessmentSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("accepts maximum year 2030", () => {
+  // [OP-536] The ceiling is current year + 5 at validation time, not 2030.
+  it("accepts the current year + 5", () => {
     const result = createMaterialityAssessmentSchema.safeParse({
-      reportingYear: 2030,
+      reportingYear: new Date().getFullYear() + 5,
     });
     expect(result.success).toBe(true);
   });
@@ -44,11 +48,32 @@ describe("createMaterialityAssessmentSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects year above 2030", () => {
+  it("rejects the current year + 6", () => {
     const result = createMaterialityAssessmentSchema.safeParse({
-      reportingYear: 2031,
+      reportingYear: new Date().getFullYear() + 6,
     });
     expect(result.success).toBe(false);
+  });
+
+  it("moves the ceiling with the calendar instead of expiring (OP-536)", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2040-06-15T12:00:00Z"));
+      expect(maxMaterialityReportingYear()).toBe(2045);
+      expect(
+        createMaterialityAssessmentSchema.safeParse({ reportingYear: 2045 })
+          .success,
+      ).toBe(true);
+      expect(
+        createMaterialityAssessmentSchema.safeParse({ reportingYear: 2046 })
+          .success,
+      ).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(maxMaterialityReportingYear(new Date("2026-01-01T00:00:00Z"))).toBe(
+      2031,
+    );
   });
 
   it("rejects missing reportingYear", () => {
@@ -421,5 +446,64 @@ describe("createTargetSchema", () => {
       targetValue: 500,
     });
     expect(result.success).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// [OP-356] updateEmissionSourceSchema, updateMaterialityThresholdsSchema
+// ---------------------------------------------------------------------------
+
+describe("updateEmissionSourceSchema", () => {
+  it("accepts a rename and clearing the facility", () => {
+    const result = updateEmissionSourceSchema.safeParse({
+      sourceName: "Boiler house",
+      facilityName: null,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts retiring a source", () => {
+    expect(
+      updateEmissionSourceSchema.safeParse({ isActive: false }).success,
+    ).toBe(true);
+  });
+
+  it("rejects an empty update, unknown fields and a blank name", () => {
+    expect(updateEmissionSourceSchema.safeParse({}).success).toBe(false);
+    expect(updateEmissionSourceSchema.safeParse({ orgId: UUID }).success).toBe(
+      false,
+    );
+    expect(
+      updateEmissionSourceSchema.safeParse({ sourceName: "  " }).success,
+    ).toBe(false);
+  });
+});
+
+describe("updateMaterialityThresholdsSchema", () => {
+  it("accepts both thresholds between 0 and 100", () => {
+    const result = updateMaterialityThresholdsSchema.safeParse({
+      financialThreshold: 70,
+      impactThreshold: 0,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects values out of range, fractions and a missing side", () => {
+    expect(
+      updateMaterialityThresholdsSchema.safeParse({
+        financialThreshold: 101,
+        impactThreshold: 50,
+      }).success,
+    ).toBe(false);
+    expect(
+      updateMaterialityThresholdsSchema.safeParse({
+        financialThreshold: 50.5,
+        impactThreshold: 50,
+      }).success,
+    ).toBe(false);
+    expect(
+      updateMaterialityThresholdsSchema.safeParse({ financialThreshold: 50 })
+        .success,
+    ).toBe(false);
   });
 });

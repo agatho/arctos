@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { useLayout } from "@/hooks/use-layout-preference";
 import { ModernDashboard } from "./modern-dashboard";
 import { useDateFormat } from "@/lib/format-date";
+import { useAuditLabels } from "@/lib/audit-labels";
+import { enumLabel } from "@/lib/enum-label";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -41,6 +43,7 @@ import { useModuleConfig } from "@/hooks/use-module-config";
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] Keyboard equivalent for the
 // click-only rows below — see lib/keyboard-activation.ts.
 import { activateOnKey } from "@/lib/keyboard-activation";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -184,6 +187,7 @@ function DashboardHeatMap({
   cells: { likelihood: number | null; impact: number | null; count: number }[];
 }) {
   const router = useRouter();
+  const t = useTranslations("dashboard");
   const cellSize = 40;
   const _gap = 3;
   const labelW = 16;
@@ -237,7 +241,11 @@ function DashboardHeatMap({
                 }
                 className={`rounded-sm flex items-center justify-center text-[9px] font-bold ${cellColor(l, i)} ${count > 0 ? "text-white cursor-pointer hover:ring-2 hover:ring-white/60 hover:scale-105 transition-transform" : "text-transparent"}`}
                 style={{ width: cellSize, height: cellSize }}
-                title={`L${l} × I${i}: ${count} risk(s)`}
+                title={t("heatmapCellTitle", {
+                  likelihood: l,
+                  impact: i,
+                  count,
+                })}
               >
                 {count > 0 ? count : ""}
               </div>
@@ -277,22 +285,28 @@ const DASHBOARD_AUDIT_KEY = ["audit-log", "dashboard"] as const;
 const DASHBOARD_NOTIFICATIONS_KEY = ["notifications", "dashboard"] as const;
 const DASHBOARD_TASKS_KEY = ["tasks", "dashboard", "my"] as const;
 
-export default function DashboardPage() {
+function DashboardPageContent() {
   const t = useTranslations("dashboard");
   const rt = useTranslations("risk.dashboard");
+  // [OP-496] Risk status and category were shown as stored.
+  const riskT = useTranslations("risk");
   // #FE-HIGH-2: locale-aware date formatter (AGENTS.md DE/EN convention)
   const { formatDate } = useDateFormat();
+  // [OP-459] Actions, entity types and task priorities were shown as stored.
+  const auditLabel = useAuditLabels();
+  const taskT = useTranslations("tasks");
+  const tCommon = useTranslations("common");
   const { data: session } = useSession();
   const { isEnabled: ermEnabled } = useModuleConfig("erm");
 
-  // [Welle 7b · OP-080, Gestalt A] Vier Fundstellen von
-  // `react-hooks/set-state-in-effect` standen hier — vier Abrufe beim
-  // Einhaengen, jeder mit drei gespiegelten Zustandsfeldern (Daten, Laden,
-  // Fehler) und einem eigenhaendigen `cancelled`-Wachtposten gegen das
-  // Schreiben nach dem Aushaengen. Genau diese Gestalt meint die alte
-  // Registerbegruendung, und fuer sie ist `@tanstack/react-query` die
-  // Aufloesung: Ladezustand, Fehlerzustand und Abbruch kommen aus der
-  // Bibliothek, die dieser Arbeitsbereich ohnehin schon fuehrt.
+  // [Wave 7b · OP-080, Shape A] Four occurrences of
+  // `react-hooks/set-state-in-effect` were here — four fetches on mount,
+  // each with three mirrored state fields (data, loading, error) and a
+  // hand-rolled `cancelled` sentinel against writing after unmount. This is
+  // exactly the shape the old register justification refers to, and for it
+  // `@tanstack/react-query` is the resolution: loading state, error state
+  // and cancellation come from the library, which this workspace already
+  // carries anyway.
   const queryClient = useQueryClient();
 
   const {
@@ -302,7 +316,7 @@ export default function DashboardPage() {
   } = useQuery<AuditLogEntry[]>({
     queryKey: DASHBOARD_AUDIT_KEY,
     queryFn: async () => {
-      const r = await fetch("/api/v1/audit-log?limit=10");
+      const r = await fetch("/api/v1/audit-log?limit=10&actor=user");
       if (!r.ok) throw new Error("Failed");
       return ((await r.json()) as PaginatedResponse<AuditLogEntry>).data;
     },
@@ -334,11 +348,11 @@ export default function DashboardPage() {
     },
   });
 
-  // Nur abfragen, wenn das ERM-Modul an ist. Vorher tat das ein `if
-  // (!ermEnabled) { setRiskSummaryLoading(false); return; }` im Effektrumpf —
-  // eine der vier Fundstellen. `enabled` sagt dasselbe, ohne einen Zustand zu
-  // setzen; `isPending` bleibt bei abgeschalteter Abfrage wahr, deshalb steht
-  // `ermEnabled` auch in der Ableitung des Ladezustands.
+  // Only query when the ERM module is on. Previously this was done by an `if
+  // (!ermEnabled) { setRiskSummaryLoading(false); return; }` in the effect
+  // body — one of the four occurrences. `enabled` says the same without
+  // setting state; `isPending` stays true while the query is disabled, which
+  // is why `ermEnabled` also appears in the derivation of the loading state.
   const { data: riskSummary = null, isPending: riskSummaryPending } =
     useQuery<RiskDashboardSummary | null>({
       queryKey: ["risks", "dashboard-summary"],
@@ -351,6 +365,31 @@ export default function DashboardPage() {
     });
   const riskSummaryLoading = ermEnabled && riskSummaryPending;
 
+  // [OP-451] "Active controls" and "open findings" were derived from risk
+  // statuses (treated + closed risks; risks over their appetite). They now
+  // come from the controls and findings they name. `null` when the module is
+  // off or the user may not read it (the card then shows "—").
+  const { data: activeControls = null } = useQuery<number | null>({
+    queryKey: ["dashboard", "active-controls"],
+    queryFn: async () => {
+      const r = await fetch(
+        "/api/v1/controls?status=implemented,effective&limit=1",
+      );
+      if (!r.ok) return null;
+      const json = (await r.json()) as { pagination?: { total?: number } };
+      return json.pagination?.total ?? null;
+    },
+  });
+  const { data: openFindings = null } = useQuery<number | null>({
+    queryKey: ["dashboard", "open-findings"],
+    queryFn: async () => {
+      const r = await fetch("/api/v1/dashboard/audit-quick-stats");
+      if (!r.ok) return null;
+      const json = (await r.json()) as { data?: { openFindings?: number } };
+      return json.data?.openFindings ?? null;
+    },
+  });
+
   // Mark notification as read
   const markAsRead = useCallback(
     async (id: string) => {
@@ -359,9 +398,9 @@ export default function DashboardPage() {
           method: "PUT",
         });
         if (res.ok) {
-          // Der Zwischenspeicher der Abfrage IST jetzt der Ort, an dem die
-          // Meldungen stehen; er wird direkt fortgeschrieben statt eines
-          // zweiten, gespiegelten Zustandsfelds.
+          // The query cache IS now the place where the notifications live;
+          // it is updated directly instead of a second, mirrored state
+          // field.
           queryClient.setQueryData<NotificationEntry[]>(
             DASHBOARD_NOTIFICATIONS_KEY,
             (prev) =>
@@ -403,6 +442,8 @@ export default function DashboardPage() {
         tasksError={tasksError}
         riskSummary={riskSummary}
         riskSummaryLoading={riskSummaryLoading}
+        activeControls={activeControls}
+        openFindings={openFindings}
         markAsRead={markAsRead}
         timeAgo={timeAgoFn}
       />
@@ -425,23 +466,25 @@ export default function DashboardPage() {
           // Show real data when ERM is enabled
           let displayValue: string | null = null;
           let subtitle: string | null = null;
+          // [OP-451] Controls and findings no longer depend on ERM.
+          if (key === "activeControls" && activeControls !== null) {
+            displayValue = String(activeControls);
+          } else if (key === "pendingFindings" && openFindings !== null) {
+            displayValue = String(openFindings);
+          }
           if (ermEnabled && riskSummary) {
             if (key === "openRisks") {
-              displayValue = String(riskSummary.totalRisks);
+              // Open = not closed and not accepted; totalRisks counts all.
+              displayValue = String(
+                riskSummary.totalRisks -
+                  (riskSummary.byStatus?.closed ?? 0) -
+                  (riskSummary.byStatus?.accepted ?? 0),
+              );
               subtitle =
                 riskSummary.appetiteExceededCount > 0
-                  ? `${riskSummary.appetiteExceededCount} ${t("risk.appetite.exceeded")}`
-                  : null;
-            } else if (key === "activeControls") {
-              // Controls count from treatment actions
-              const treatedCount = riskSummary.byStatus?.treated ?? 0;
-              const closedCount = riskSummary.byStatus?.closed ?? 0;
-              displayValue = String(treatedCount + closedCount);
-            } else if (key === "pendingFindings") {
-              displayValue = String(riskSummary.appetiteExceededCount);
-              subtitle =
-                riskSummary.appetiteExceededCount > 0
-                  ? t("risk.appetite.exceeded")
+                  ? t("widgets.appetiteExceeded", {
+                      count: riskSummary.appetiteExceededCount,
+                    })
                   : null;
             } else if (key === "complianceScore") {
               const total = riskSummary.totalRisks;
@@ -573,11 +616,15 @@ export default function DashboardPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-gray-700 leading-snug">
                           <span className="font-medium text-gray-900">
-                            {entry.userName ?? entry.userEmail ?? "System"}
+                            {entry.userName ??
+                              entry.userEmail ??
+                              tCommon("common.systemActor")}
                           </span>{" "}
-                          <span className="text-gray-500">{entry.action}</span>{" "}
+                          <span className="text-gray-500">
+                            {auditLabel.action(entry.action)}
+                          </span>{" "}
                           <span className="text-gray-600">
-                            {entry.entityType}
+                            {auditLabel.entity(entry.entityType)}
                           </span>
                           {entry.entityTitle && (
                             <>
@@ -772,7 +819,7 @@ export default function DashboardPage() {
                         <span
                           className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${priorityColor[task.priority] ?? ""}`}
                         >
-                          {task.priority}
+                          {taskT(`priorities.${task.priority}`)}
                         </span>
                       </Link>
                     </li>
@@ -935,7 +982,7 @@ export default function DashboardPage() {
                             <Pie
                               data={Object.entries(riskSummary.byStatus).map(
                                 ([name, value]) => ({
-                                  name,
+                                  name: enumLabel(riskT, "status", name),
                                   value,
                                 }),
                               )}
@@ -977,8 +1024,8 @@ export default function DashboardPage() {
                                       STATUS_COLORS[status] ?? "#d1d5db",
                                   }}
                                 />
-                                <span className="text-gray-600 capitalize">
-                                  {status.replace("_", " ")}
+                                <span className="text-gray-600">
+                                  {enumLabel(riskT, "status", status)}
                                 </span>
                                 <span className="font-semibold text-gray-900">
                                   {count}
@@ -1032,8 +1079,12 @@ export default function DashboardPage() {
                                   <p className="text-sm font-medium text-gray-900 truncate">
                                     {risk.title}
                                   </p>
-                                  <p className="text-xs text-gray-400 capitalize">
-                                    {risk.riskCategory}
+                                  <p className="text-xs text-gray-400">
+                                    {enumLabel(
+                                      riskT,
+                                      "category",
+                                      risk.riskCategory,
+                                    )}
                                   </p>
                                 </div>
                                 {risk.riskAppetiteExceeded && (
@@ -1056,5 +1107,14 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <DashboardPageContent />
+    </>
   );
 }

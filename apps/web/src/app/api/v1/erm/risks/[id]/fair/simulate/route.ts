@@ -56,6 +56,7 @@ export const POST = withErrorHandler(async function POST(
       {
         error:
           "FAIR parameters not configured for this risk. Set parameters first.",
+        detailCode: "fair_parameters_missing",
       },
       { status: 400 },
     );
@@ -133,11 +134,11 @@ export const POST = withErrorHandler(async function POST(
       })
       .where(eq(fairSimulationResult.id, simRecord.id));
 
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079] Hier stand
-    // `message: errorMessage`, also der Treibertext des `withAuditContext`-
-    // Blocks direkt darüber. Er bleibt in `fair_simulation_result.
-    // error_message` stehen — dort gehört er hin, dort liest ihn ein
-    // Betreiber mit Org-Kontext — und verlässt die Antwort nicht mehr.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079] This used to say
+    // `message: errorMessage`, i.e. the driver text of the `withAuditContext`
+    // block directly above. It stays in `fair_simulation_result.
+    // error_message` — that is where it belongs, where an operator with
+    // org context reads it — and no longer leaves in the response.
     log.error("[erm/fair/simulate] simulation failed", {
       simulationId: simRecord.id,
       riskId,

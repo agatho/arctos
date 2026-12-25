@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -25,6 +25,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useEnumLabel } from "@/lib/enum-label";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+
+// [OP-520] Mirrors withAuth("admin") on POST and DELETE /api/v1/api-keys.
+const ROLES = ["admin"] as const;
 
 interface ApiKeyRow {
   id: string;
@@ -47,13 +54,16 @@ interface UsageStats {
 
 export default function DeveloperPortalPage() {
   const t = useTranslations("developerPortal");
-  const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen liefen immer
-  // zusammen und werden zusammen gelesen, daher eine Abfrage mit einem
-  // Ergebnisobjekt. Eine nicht-ok-Antwort liefert wie vorher den
-  // Ausgangswert (leere Liste bzw. null).
+  const label = useEnumLabel();
+  const { formatDate, formatNumber } = useDateFormat();
+  const apiErrorMessage = useApiErrorMessage();
+  const canManage = useHasOrgRole(ROLES);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests always ran together and are
+  // read together, hence one query with one result object. A non-ok
+  // response yields the initial value as before (empty list or null).
   const {
     data: portal,
     isPending: loading,
@@ -85,8 +95,19 @@ export default function DeveloperPortalPage() {
     await refetch();
   }, [refetch]);
 
+  // [OP-520] The revoke result was ignored; a refusal now says so.
   const handleRevoke = async (id: string) => {
-    await fetch(`/api/v1/api-keys/${id}`, { method: "DELETE" });
+    setRevokeError(null);
+    const res = await fetch(`/api/v1/api-keys/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setRevokeError(
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("keys.revokeFailed"),
+        ),
+      );
+      return;
+    }
     fetchData();
   };
 
@@ -112,12 +133,16 @@ export default function DeveloperPortalPage() {
               {t("playground")}
             </Button>
           </Link>
-          <Link href="/developer-portal/api-keys/new">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              {t("createApiKey")}
-            </Button>
-          </Link>
+          {/* [OP-520] There is no /api-keys/new page; the list opens its
+              create dialog for ?new=1. */}
+          {canManage && (
+            <Link href="/developer-portal/api-keys?new=1">
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                {t("createApiKey")}
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -132,7 +157,7 @@ export default function DeveloperPortalPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats?.totalRequests?.toLocaleString() ?? "0"}
+              {formatNumber(stats?.totalRequests ?? 0)}
             </div>
           </CardContent>
         </Card>
@@ -216,6 +241,11 @@ export default function DeveloperPortalPage() {
           <CardTitle>{t("apiKeysTable.title")}</CardTitle>
         </CardHeader>
         <CardContent>
+          {revokeError && (
+            <p role="alert" className="mb-3 text-sm text-red-700">
+              {revokeError}
+            </p>
+          )}
           {apiKeys.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">
               {t("apiKeysTable.empty")}
@@ -258,7 +288,7 @@ export default function DeveloperPortalPage() {
                             key.status === "active" ? "default" : "destructive"
                           }
                         >
-                          {key.status}
+                          {label("status", key.status)}
                         </Badge>
                       </td>
                       <td className="py-2 px-3">
@@ -270,7 +300,7 @@ export default function DeveloperPortalPage() {
                         {key.rateLimitPerMinute}/min
                       </td>
                       <td className="py-2 px-3 text-right">
-                        {key.status === "active" && (
+                        {canManage && key.status === "active" && (
                           <Button
                             variant="ghost"
                             size="sm"

@@ -1,7 +1,7 @@
 import { db, processKpiDefinition } from "@grc/db";
 import { createKpiDefinitionSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -22,7 +22,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const url = new URL(req.url);
   const processId = url.searchParams.get("processId");
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
   const conditions = [eq(processKpiDefinition.orgId, ctx.orgId)];
   if (processId) conditions.push(eq(processKpiDefinition.processId, processId));
 
@@ -33,7 +33,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .orderBy(desc(processKpiDefinition.createdAt))
     .limit(limit)
     .offset(offset);
-  return paginatedResponse(rows, rows.length, limit, offset);
+  // [OP-369] The total was the length of this page.
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(processKpiDefinition)
+    .where(and(...conditions));
+  return paginatedResponse(rows, total, page, limit);
 });
 // POST /api/v1/bpm/kpis
 export const POST = withErrorHandler(async function POST(req: Request) {

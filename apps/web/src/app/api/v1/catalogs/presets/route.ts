@@ -103,6 +103,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     .select({
       source: catalog.source,
       name: catalog.name,
+      // [OP-527] German name for the German UI
+      nameDe: catalog.nameDe,
       version: catalog.version,
       id: catalog.id,
     })
@@ -127,6 +129,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
         seeded: !!cat,
         catalogId: cat?.id ?? null,
         catalogName: cat?.name ?? null,
+        catalogNameDe: cat?.nameDe ?? null,
+
         version: cat?.version ?? null,
         alreadyActive: cat ? activeIds.has(cat.id) : false,
       };

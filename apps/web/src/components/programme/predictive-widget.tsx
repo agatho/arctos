@@ -1,20 +1,24 @@
 "use client";
 
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `programme.predictiveWidget` now.
+
 import { useEffect, useState, useId } from "react";
+import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, TrendingUp, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 interface PredictiveData {
   velocity: {
-    /** Aktives Velocity-Fenster in Tagen — min(60, Projektalter) */
+    /** Active velocity window in days — min(60, project age) */
     windowDays?: number;
-    /** Projektalter in Tagen seit startedAt/createdAt */
+    /** Project age in days since startedAt/createdAt */
     ageDays?: number;
-    /** True wenn Projekt jünger als 14 Tage — Forecast unzuverlässig */
+    /** True if the project is younger than 14 days — forecast unreliable */
     isCalibrating?: boolean;
-    /** Items abgeschlossen im Velocity-Fenster (neuer Name) */
+    /** Items completed in the velocity window (new name) */
     completedItemsInWindow?: number;
-    /** Backwards-compat alias auf completedItemsInWindow */
+    /** Backwards-compat alias for completedItemsInWindow */
     completedItemsLast60d: number;
     itemsPerDay: number;
     health: "healthy" | "slow" | "very_slow" | "stalled";
@@ -45,14 +49,16 @@ const HEALTH_COLORS = {
   stalled: "text-red-700",
 };
 
-const HEALTH_LABELS = {
-  healthy: "Gesundes Tempo",
-  slow: "Langsam",
-  very_slow: "Sehr langsam",
-  stalled: "Stillstand",
-};
+const HEALTH_VALUES: readonly string[] = [
+  "healthy",
+  "slow",
+  "very_slow",
+  "stalled",
+];
 
 export function PredictiveWidget({ journeyId }: { journeyId: string }) {
+  const t = useTranslations("programme.predictiveWidget");
+  const { formatDay, formatNumber } = useDateFormat();
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control
   // even when this component is rendered more than once on a page.
@@ -87,7 +93,7 @@ export function PredictiveWidget({ journeyId }: { journeyId: string }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Predictive Completion</CardTitle>
+          <CardTitle>{t("title")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Loader2 className="size-4 animate-spin" />
@@ -110,17 +116,21 @@ export function PredictiveWidget({ journeyId }: { journeyId: string }) {
   const windowDays = data.velocity.windowDays ?? 60;
   const ageDays = data.velocity.ageDays;
   const isCalibrating = data.velocity.isCalibrating ?? false;
+  const health = data.velocity.health;
+  const healthLabel = HEALTH_VALUES.includes(health)
+    ? t(`health.${health}`)
+    : health;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <TrendingUp className="size-4" />
-          Predictive Completion
+          {t("title")}
           {isCalibrating && (
             <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
               <AlertTriangle className="size-3" />
-              Kalibrierung
+              {t("calibrating")}
             </span>
           )}
         </CardTitle>
@@ -128,42 +138,53 @@ export function PredictiveWidget({ journeyId }: { journeyId: string }) {
       <CardContent className="space-y-4 text-sm">
         {isCalibrating && (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            Projekt läuft erst {ageDays ?? "?"} Tag{ageDays === 1 ? "" : "e"} —
-            Velocity wird über dieses kurze Fenster hochgerechnet, der Forecast
-            ist statistisch noch unzuverlässig. Ab Tag 14 wird er belastbarer.
+            {ageDays == null
+              ? t("calibratingNoticeUnknownAge")
+              : t("calibratingNotice", { days: ageDays })}
           </div>
         )}
         <div className="grid grid-cols-3 gap-3">
           <div>
             <div className="text-xs text-slate-500">
-              Velocity ({windowDays} d)
+              {t("velocity", { days: windowDays })}
             </div>
             <div
               className={`text-lg font-semibold ${HEALTH_COLORS[data.velocity.health]}`}
             >
-              {data.velocity.itemsPerDay}/Tag
+              {/* [OP-511] "0.15/Tag" in the German interface */}
+              {t("itemsPerDay", {
+                count: formatNumber(data.velocity.itemsPerDay, {
+                  maximumFractionDigits: 2,
+                }),
+              })}
             </div>
-            <div className="text-xs text-slate-500">
-              {HEALTH_LABELS[data.velocity.health]}
-            </div>
+            <div className="text-xs text-slate-500">{healthLabel}</div>
           </div>
           <div>
-            <div className="text-xs text-slate-500">Restliches Backlog</div>
+            <div className="text-xs text-slate-500">
+              {t("remainingBacklog")}
+            </div>
             <div className="text-lg font-semibold">
               {data.backlog.totalRemaining}
             </div>
             <div className="text-xs text-slate-500">
-              {data.backlog.remainingSteps} Steps +{" "}
-              {data.backlog.remainingSubtasks} Tasks
+              {t("backlogBreakdown", {
+                steps: data.backlog.remainingSteps,
+                subtasks: data.backlog.remainingSubtasks,
+              })}
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-500">Voraussichtlich fertig</div>
+            <div className="text-xs text-slate-500">
+              {t("expectedCompletion")}
+            </div>
             <div className="text-lg font-semibold">
-              {data.prediction.predictedCompletionDate ?? "—"}
+              {formatDay(data.prediction.predictedCompletionDate)}
             </div>
             <div className="text-xs text-slate-500">
-              {data.prediction.predictedDaysRemaining ?? "—"} Tage
+              {t("daysRemaining", {
+                days: data.prediction.predictedDaysRemaining ?? "—",
+              })}
             </div>
           </div>
         </div>
@@ -173,11 +194,14 @@ export function PredictiveWidget({ journeyId }: { journeyId: string }) {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs text-slate-500">
-                  Wahrscheinlichkeit Ziel-Datum{" "}
-                  {data.journey.targetCompletionDate}
+                  {t("probability", {
+                    date: formatDay(data.journey.targetCompletionDate),
+                  })}
                 </div>
                 <div className={`text-2xl font-semibold ${probColor}`}>
-                  {prob ?? "—"}%
+                  {prob == null
+                    ? "—"
+                    : formatNumber(prob / 100, { style: "percent" })}
                 </div>
               </div>
               {prob != null &&
@@ -192,14 +216,14 @@ export function PredictiveWidget({ journeyId }: { journeyId: string }) {
 
         <div>
           <label
-            htmlFor={`${a11yId}-what-if-verzogerung-in-tagen`}
+            htmlFor={`${a11yId}-what-if-delay-days`}
             className="text-xs text-slate-500"
           >
-            What-if: Verzögerung in Tagen
+            {t("whatIfLabel")}
           </label>
           <div className="mt-1 flex items-center gap-3">
             <input
-              id={`${a11yId}-what-if-verzogerung-in-tagen`}
+              id={`${a11yId}-what-if-delay-days`}
               type="range"
               min="-30"
               max="90"
@@ -210,13 +234,15 @@ export function PredictiveWidget({ journeyId }: { journeyId: string }) {
             />
             <span className="font-mono text-sm">
               {shiftDays > 0 ? "+" : ""}
-              {shiftDays} d
+              {t("shiftDays", { days: shiftDays })}
             </span>
           </div>
           {shiftDays !== 0 && data.whatIf.shiftedCompletionDate && (
             <div className="mt-2 text-xs text-slate-600">
-              → Neues voraussichtliches Datum:{" "}
-              <strong>{data.whatIf.shiftedCompletionDate}</strong>
+              {t.rich("newDate", {
+                date: data.whatIf.shiftedCompletionDate,
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </div>
           )}
         </div>

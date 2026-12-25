@@ -15,7 +15,8 @@ import { computeBreachDelta } from "@grc/shared";
 import type { RiskCategory, UserRole } from "@grc/shared";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import { reportJobError } from "../lib/job-runtime";
-import { insertNotification } from "../lib/notify";
+import { resolveBody } from "@grc/email";
+import { catalogueNotification, insertNotification } from "../lib/notify";
 
 interface AppetiteCheckResult {
   orgsProcessed: number;
@@ -34,7 +35,10 @@ export const processRiskAppetiteCheck = withCronInstrumentation(
 
     // Fetch all active organizations
     const orgs = await db
-      .select({ id: organization.id })
+      .select({
+        id: organization.id,
+        defaultLanguage: organization.defaultLanguage,
+      })
       .from(organization)
       .where(isNull(organization.deletedAt));
 
@@ -97,10 +101,24 @@ export const processRiskAppetiteCheck = withCronInstrumentation(
             // Create escalation task if owner exists and not already flagged
             if (r.ownerId && !r.riskAppetiteExceeded) {
               try {
+                // [OP-546] A task is a record, not a notification: it has no
+                // catalogue key at read time, so its text is written in the
+                // organisation's default language from the mail catalogue.
+                const taskText = resolveBody(
+                  "risk_appetite_breach_task",
+                  {
+                    riskTitle: r.title,
+                    riskCategory: r.riskCategory,
+                    score: r.riskScoreResidual ?? 0,
+                    threshold: threshold.maxResidualScore,
+                    delta,
+                  },
+                  org.defaultLanguage,
+                );
                 await db.insert(task).values({
                   orgId: org.id,
-                  title: `Risikoappetit überschritten: ${r.title} (+${delta})`,
-                  description: `Risiko "${r.title}" (Kategorie: ${r.riskCategory}) hat den Schwellenwert überschritten. Residual Score: ${r.riskScoreResidual}, Appetit: ${threshold.maxResidualScore}, Delta: +${delta}`,
+                  title: taskText.title,
+                  description: taskText.message,
                   assigneeId: r.ownerId,
                   dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
                   sourceEntityType: "risk",
@@ -140,6 +158,12 @@ export const processRiskAppetiteCheck = withCronInstrumentation(
                   ),
                 );
 
+              // [OP-546] Catalogue key, resolved in each reader's language.
+              const text = catalogueNotification("risk_appetite_exceeded", {
+                riskTitle: r.title,
+                score: r.riskScoreResidual ?? 0,
+                threshold: threshold.maxResidualScore,
+              });
               for (const holder of roleHolders) {
                 try {
                   await insertNotification(
@@ -149,9 +173,14 @@ export const processRiskAppetiteCheck = withCronInstrumentation(
                       type: "escalation",
                       entityType: "risk",
                       entityId: r.id,
-                      title: `Risikoappetit überschritten: ${r.riskCategory}`,
-                      message: `"${r.title}" überschreitet den Schwellenwert um ${delta} Punkte.`,
+                      title: text.title,
+                      message: text.message,
                       channel: "in_app",
+                      templateData: {
+                        link: `/erm/risks/${r.id}`,
+                        bodyKey: text.bodyKey,
+                        bodyParams: text.bodyParams,
+                      },
                     },
                     { job: "risk-appetite-check" },
                   );

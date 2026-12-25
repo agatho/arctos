@@ -3,29 +3,29 @@
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-16 (Medium) ───────────────────
 //
-// Befund, drei zusammenhängende Defekte:
+// Finding, three related defects:
 //
-//  1. `SELECT id, title, description FROM risk WHERE org_id = …` ohne
-//     `deleted_at IS NULL`. Ein Risiko, das soft-gelöscht wurde, WEIL
-//     seine Beschreibung personenbezogene Angaben enthielt, die dort
-//     nicht hingehören, landete trotzdem im Index.
-//  2. `onConflictDoNothing()`: ein einmal indizierter Datensatz wurde nie
-//     aktualisiert. Eine Korrektur der Beschreibung erreichte den Index
-//     nie — Art. 5(1)(d), Richtigkeit.
-//  3. Es gab keinen Pfad, der `copilot_rag_source` je bereinigt hätte.
-//     Der Bestand wächst und niemand räumt ihn ab.
+//  1. `SELECT id, title, description FROM risk WHERE org_id = …` without
+//     `deleted_at IS NULL`. A risk that was soft-deleted BECAUSE its
+//     description contained personal data that did not belong there
+//     still ended up in the index.
+//  2. `onConflictDoNothing()`: a record, once indexed, was never
+//     updated. A correction of the description never reached the index
+//     — Art. 5(1)(d), accuracy.
+//  3. There was no path that would ever have cleaned up
+//     `copilot_rag_source`. The stock grows and nobody clears it.
 //
-// Zur Einordnung, weil es die Schwere bestimmt: `copilot_rag_source`
-// wird heute nur aggregiert gelesen (`count`, `max(lastIndexedAt)` je
-// `sourceType`), die Inhalte gehen noch an kein Modell, und
-// `packages/ai/src/embeddings.ts` hält fest, dass die `embedding`-Spalte
-// nie befüllt wurde. Der Datenbestand entsteht trotzdem — und der Tag,
-// an dem jemand die Retrieval-Seite fertigstellt, ist der Tag, an dem
-// gelöschte Inhalte an ein Modell gehen.
+// For context, because it determines the severity: `copilot_rag_source`
+// is today only read in aggregate (`count`, `max(lastIndexedAt)` per
+// `sourceType`), the contents do not yet go to any model, and
+// `packages/ai/src/embeddings.ts` records that the `embedding` column
+// was never populated. The data stock is created nonetheless — and the day
+// someone completes the retrieval side is the day deleted content goes to
+// a model.
 //
-// Gegenprobe aus dem Bericht: `control-embedding-sync.ts` filtert
-// `isNull(control.deletedAt)` korrekt. Der Defekt war spezifisch für
-// diesen Indexer, nicht systemweit.
+// Cross-check from the report: `control-embedding-sync.ts` filters
+// `isNull(control.deletedAt)` correctly. The defect was specific to
+// this indexer, not system-wide.
 
 import { db, copilotRagSource } from "@grc/db";
 import { sql } from "drizzle-orm";
@@ -62,8 +62,8 @@ export const processCopilotRagIndexer = withCronInstrumentation(
     for (const row of orgs) {
       const orgId = row.org_id;
       try {
-        // 1. Bereinigen, BEVOR neu indiziert wird — sonst steht eine
-        //    gerade gelöschte Zeile bis zum nächsten Lauf im Index.
+        // 1. Clean up BEFORE re-indexing — otherwise a row that was just
+        //    deleted stays in the index until the next run.
         const pruned = unwrap<{ n: number }>(
           await db.execute(
             sql`SELECT public.copilot_rag_prune(${orgId}::uuid) AS n`,
@@ -71,7 +71,7 @@ export const processCopilotRagIndexer = withCronInstrumentation(
         );
         sourcesPruned += Number(pruned[0]?.n ?? 0);
 
-        // 2. Indizieren — mit Soft-Delete-Filter.
+        // 2. Index — with the soft-delete filter.
         const risks = unwrap<{
           id: string;
           title: string | null;
@@ -87,8 +87,8 @@ export const processCopilotRagIndexer = withCronInstrumentation(
         );
 
         for (const r of risks) {
-          // `onConflictDoUpdate` statt `onConflictDoNothing`: eine
-          // Korrektur muss im Index ankommen.
+          // `onConflictDoUpdate` instead of `onConflictDoNothing`: a
+          // correction must reach the index.
           const res = await db
             .insert(copilotRagSource)
             .values({
@@ -117,9 +117,9 @@ export const processCopilotRagIndexer = withCronInstrumentation(
           else sourcesUpdated++;
         }
       } catch (err) {
-        // Vorher stand hier ein leerer `catch {}` (S10-11). Ein Org, für
-        // das die Bereinigung fehlschlägt, behält gelöschte Inhalte im
-        // Index — das darf nicht unbemerkt bleiben.
+        // Previously an empty `catch {}` stood here (S10-11). An org for
+        // which the clean-up fails keeps deleted content in the
+        // index — that must not go unnoticed.
         errors.push(
           `${orgId}: ${err instanceof Error ? err.message : String(err)}`,
         );

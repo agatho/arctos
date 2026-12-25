@@ -1,18 +1,18 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · Welle 8d]
+ * [ARCTOS-FULL-2026-08-31 · Wave 8d]
  *
- * `formatCompactEUR` lag als BYTEWEISE identische Kopie in vier FAIR-Seiten
- * und hatte zwei Fehler — nur einer davon war das Gebietsschema:
+ * `formatCompactEUR` existed as a BYTE-FOR-BYTE identical copy in four FAIR
+ * pages and had two defects — only one of them was the locale:
  *
- *   1. `(v / 1000).toFixed(0) + "k"` rundet auf ganze Tausender. 999.999
- *      wurde damit zu "1000k" — direkt unter einem Tick, der "1.0M" heisst.
- *      12.500 wurde zu "13k". Das ist in JEDER Sprache falsch.
- *   2. Der Dezimaltrenner war fest der englische Punkt, obwohl die
- *      Oberflaeche daneben deutsch formatierte.
+ *   1. `(v / 1000).toFixed(0) + "k"` rounds to whole thousands. 999,999
+ *      thus became "1000k" — directly below a tick labelled "1.0M".
+ *      12,500 became "13k". That is wrong in EVERY language.
+ *   2. The decimal separator was hard-wired to the English point, although
+ *      the surface next to it formatted in German.
  *
- * Dieser Test sichert beides ab und zaehlt zusaetzlich die Deklarationen —
- * die Kopie ist ja gerade dadurch entstanden, dass vier Seiten dieselbe
- * Funktion mitgebracht haben.
+ * This test guards both and additionally counts the declarations — the copy
+ * came about precisely because four pages each brought along the same
+ * function.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -23,11 +23,11 @@ import { formatCompactCurrency } from "@/lib/format-date";
 const SRC = path.join(__dirname, "../..");
 
 /**
- * Dieselbe Regel wie in `wave5a-surfaces.test.ts`: beide Aufrufformen, mit
- * denen sich ein Gebietsschema fest verdrahten laesst. `g` wird pro Aufruf neu
- * erzeugt, weil ein geteilter `RegExp` mit `g` seinen `lastIndex` behaelt.
+ * The same rule as in `wave5a-surfaces.test.ts`: both call forms with which a
+ * locale can be hard-wired. `g` is created afresh per call, because a shared
+ * `RegExp` with `g` keeps its `lastIndex`.
  */
-const FESTES_GEBIETSSCHEMA = () =>
+const FIXED_LOCALE = () =>
   new RegExp(
     "(?:toLocale[A-Za-z]*|Intl\\.(?:NumberFormat|DateTimeFormat|RelativeTimeFormat|ListFormat|PluralRules|Collator))\\(\\s*[\"'][a-z]{2}-[A-Z]{2}[\"']",
     "g",
@@ -36,7 +36,7 @@ const FESTES_GEBIETSSCHEMA = () =>
 const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
 const LINE_COMMENT = /(^|[^:])\/\/.*$/gm;
 
-/** Quelltext ohne Kommentare — sonst zaehlt die Begruendung als Fundstelle. */
+/** Source without comments — otherwise the justification counts as a hit. */
 function code(p: string): string {
   return readFileSync(p, "utf8")
     .replace(BLOCK_COMMENT, "")
@@ -53,130 +53,120 @@ function relPosix(from: string, to: string): string {
   return path.relative(from, to).split(path.sep).join("/");
 }
 
-function alleQuellen(dir: string, acc: string[] = []): string[] {
+function allSources(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
     const p = path.join(dir, e);
-    if (statSync(p).isDirectory()) alleQuellen(p, acc);
+    if (statSync(p).isDirectory()) allSources(p, acc);
     else if (/\.tsx?$/.test(p)) acc.push(p);
   }
   return acc;
 }
 
-describe("Welle 8d — kompakte Waehrungsangabe", () => {
-  it("kuerzt nicht mehr in ganzen Tausendern (der Fehler, der 999.999 zu „1000k“ machte)", () => {
-    // Die alte Fassung, woertlich, als Gegenprobe im Test selbst:
-    const alt = (v: number) =>
+describe("Wave 8d — compact currency display", () => {
+  it('no longer abbreviates in whole thousands (the defect that turned 999,999 into "1000k")', () => {
+    // The old version, verbatim, as a cross-check within the test itself:
+    const oldVersion = (v: number) =>
       v >= 1_000_000
         ? `${(v / 1_000_000).toFixed(1)}M`
         : v >= 1_000
           ? `${(v / 1_000).toFixed(0)}k`
           : v.toFixed(0);
-    expect(alt(999_999)).toBe("1000k");
-    expect(alt(12_500)).toBe("13k");
+    expect(oldVersion(999_999)).toBe("1000k");
+    expect(oldVersion(12_500)).toBe("13k");
 
-    // Und was jetzt herauskommt: kein Tausender-Tick oberhalb einer Million.
+    // And what comes out now: no thousands tick above one million.
     expect(formatCompactCurrency("en", 999_999, "EUR")).toBe("\u20AC1M");
     expect(formatCompactCurrency("en", 12_500, "EUR")).toBe("\u20AC12.5K");
   });
 
-  it("formatiert deutsch deutsch und englisch englisch", () => {
-    // NBSP (U+00A0), nicht Leerzeichen: `Intl` trennt Zahl, Kuerzel und
-    // Waehrungszeichen unumbrechbar. Ausgeschrieben, weil ein Test, der hier
-    // ein normales Leerzeichen erwartet, mit zwei scheinbar identischen
-    // Zeichenketten fehlschlaegt — genau das ist beim Schreiben passiert.
+  it("formats German as German and English as English", () => {
+    // NBSP (U+00A0), not a space: `Intl` joins number, abbreviation and
+    // currency symbol non-breakingly. Spelled out, because a test that expects
+    // an ordinary space here fails with two seemingly identical
+    // strings — exactly what happened while writing it.
     expect(formatCompactCurrency("de", 15_600_000, "EUR")).toBe(
       "15,6\u00A0Mio.\u00A0\u20AC",
     );
     expect(formatCompactCurrency("en", 15_600_000, "EUR")).toBe("\u20AC15.6M");
-    // Deutsch kuerzt unterhalb einer Million per CLDR gar nicht ab — das ist
-    // richtiges Deutsch, kein fehlendes Kuerzel.
+    // Below one million, German per CLDR does not abbreviate at all — that is
+    // correct German, not a missing abbreviation.
     expect(formatCompactCurrency("de", 12_500, "EUR")).toBe(
       "12.500\u00A0\u20AC",
     );
   });
 
-  it("zeigt auf der Nulllinie „0 €“, nicht „0,0 €“", () => {
+  it('shows "0 €" on the zero line, not "0,0 €"', () => {
     expect(formatCompactCurrency("de", 0, "EUR")).toBe("0\u00A0\u20AC");
     expect(formatCompactCurrency("en", 0, "EUR")).toBe("\u20AC0");
   });
 
-  it("gibt fuer fehlende Werte einen Gedankenstrich statt „NaN“", () => {
+  it('returns a dash for missing values instead of "NaN"', () => {
     expect(formatCompactCurrency("de", null, "EUR")).toBe("—");
     expect(formatCompactCurrency("de", undefined, "EUR")).toBe("—");
     expect(formatCompactCurrency("de", Number.NaN, "EUR")).toBe("—");
   });
 
-  it("wird genau einmal deklariert, und `formatCompactEUR` gar nicht mehr", () => {
-    const quellen = alleQuellen(SRC).filter((p) => !p.includes("__tests__"));
-    const deklarationen = quellen.filter((p) =>
+  it("is declared exactly once, and `formatCompactEUR` not at all any more", () => {
+    const sources = allSources(SRC).filter((p) => !p.includes("__tests__"));
+    const declarations = sources.filter((p) =>
       /^\s*export function formatCompactCurrency\b/m.test(code(p)),
     );
-    expect(deklarationen.map((p) => relPosix(SRC, p))).toEqual([
+    expect(declarations.map((p) => relPosix(SRC, p))).toEqual([
       "lib/format-date.ts",
     ]);
 
-    // Im Quelltext darf der alte Name nicht mehr vorkommen; im KOMMENTAR von
-    // `format-date.ts` steht er weiter, weil dort begruendet ist, was er
-    // falsch gemacht hat. Deshalb `code()` und nicht der Rohtext.
-    const alteKopien = quellen.filter((p) => /formatCompactEUR/.test(code(p)));
-    expect(alteKopien.map((p) => relPosix(SRC, p))).toEqual([]);
+    // The old name must no longer appear in the source; it remains in the
+    // COMMENT of `format-date.ts`, because that is where it is explained what
+    // it got wrong. Hence `code()` and not the raw text.
+    const oldCopies = sources.filter((p) => /formatCompactEUR/.test(code(p)));
+    expect(oldCopies.map((p) => relPosix(SRC, p))).toEqual([]);
   });
 });
 
 /**
- * §2 — Das feste Gebietsschema ausserhalb der Bildschirmpfade.
+ * §2 — The hard-wired locale outside the screen paths.
  *
- * Welle 5a und 6b haben die Regel „kein fest verdrahtetes Gebietsschema" fuer
- * `app/(dashboard)`, `app/(portal)` und `components` durchgesetzt. Was
- * uebrigbleibt, liegt in Exportpfaden — und dort ist die Umstellung KEINE
- * Formatierungsfrage: die Dokumente sind durchgehend deutsch geschrieben
- * („Erstellt am", „Organisation", „Stand"). Ein englisch formatiertes Datum in
- * einem deutschen Bericht macht ihn nicht richtiger, sondern uneinheitlich —
- * dasselbe Argument, mit dem Welle 5a ihre Teilaenderung an `admin/rls-audit`
- * zurueckgenommen hat: ganz oder gar nicht.
+ * Waves 5a and 6b enforced the rule "no hard-wired locale" for
+ * `app/(dashboard)`, `app/(portal)` and `components`. What remains lives in
+ * export paths — and there the switch is NOT a formatting question: the
+ * documents are written in German throughout ("Created on", "Organisation",
+ * "Status as of"). An English-formatted date in a German report does not make
+ * it more correct, only inconsistent — the same argument with which Wave 5a
+ * withdrew its partial change to `admin/rls-audit`: all or nothing.
  *
- * Dieser Test ist deshalb kein Verbot, sondern eine BEZIFFERUNG. Er haelt die
- * Liste fest, damit sie nicht waechst und damit die Ausnahme gezaehlt ist statt
- * behauptet. Wer eine Datei uebersetzt, streicht sie hier — wer eine neue
- * anlegt, faellt auf.
+ * This test is therefore not a ban but a QUANTIFICATION. It pins the list so
+ * that it does not grow and so that the exception is counted rather than
+ * asserted. Whoever translates a file removes it here — whoever adds a new
+ * one is caught.
  */
-describe("Welle 8d — festes Gebietsschema ausserhalb der Bildschirmpfade", () => {
-  const BEZIFFERT: Record<string, number> = {
-    "app/api/v1/ai-act/annual-report/[year]/pdf/route.ts": 1,
-    "app/api/v1/ai-act/incidents-monitor/pdf/route.ts": 3,
-    "app/api/v1/bcms/readiness-monitor/pdf/route.ts": 5,
-    "app/api/v1/dashboards/[id]/export-pdf/route.ts": 1,
-    "app/api/v1/dpms/annual-report/[year]/pdf/route.ts": 1,
-    "app/api/v1/dpms/deadline-monitor/pdf/route.ts": 3,
-    "app/api/v1/dpms/dpia/[id]/export-pdf/route.ts": 5,
-    "app/api/v1/isms/cap-monitor/pdf/route.ts": 1,
-    "app/api/v1/isms/reviews/[id]/export/pdf/route.ts": 1,
-    "app/api/v1/signature-requests/[requestId]/certificate/route.ts": 2,
-    "lib/pdf.ts": 1,
-    "lib/ropa-export.ts": 1,
-  };
+describe("Wave 8d — fixed locale outside the screen paths", () => {
+  // [OP-497] The export documents take the reader's language now (see
+  // lib/output-locale.ts); the PDF routes, lib/pdf.ts, the certificate and
+  // lib/ropa-export.ts left this list; it is empty now. `src/__tests__/i18n/server-output-locale.test.ts` keeps
+  // fixed locale tags out of server code altogether.
+  const QUANTIFIED: Record<string, number> = {};
 
-  it("die Liste der Exportpfade mit festem Gebietsschema ist unveraendert", () => {
-    const gemessen: Record<string, number> = {};
-    for (const p of alleQuellen(SRC)) {
+  it("the list of export paths with a fixed locale is unchanged", () => {
+    const measured: Record<string, number> = {};
+    for (const p of allSources(SRC)) {
       if (p.includes("__tests__")) continue;
       const rel = path.relative(SRC, p).split(path.sep).join("/");
-      // Bildschirmpfade sind bereits durch wave5a-surfaces.test.ts gedeckt.
+      // Screen paths are already covered by wave5a-surfaces.test.ts.
       if (
         rel.startsWith("app/(dashboard)") ||
         rel.startsWith("app/(portal)") ||
         rel.startsWith("components/")
       )
         continue;
-      const n = [...code(p).matchAll(FESTES_GEBIETSSCHEMA())].length;
-      if (n > 0) gemessen[rel] = n;
+      const n = [...code(p).matchAll(FIXED_LOCALE())].length;
+      if (n > 0) measured[rel] = n;
     }
-    expect(gemessen).toEqual(BEZIFFERT);
+    expect(measured).toEqual(QUANTIFIED);
   });
 
-  it("die Fristmitteilung nennt das Datum nicht mehr mehrdeutig", () => {
-    // Ein englischer Satz mit deutschem Datum: `acknowledge by 01.12.2026`
-    // liest sich fuer den englischen Empfaenger als 12. Januar. Jetzt ISO 8601.
+  it("the deadline notice no longer states the date ambiguously", () => {
+    // An English sentence with a German date: `acknowledge by 01.12.2026`
+    // reads to the English recipient as 12 January. Now ISO 8601.
     const src = code(
       path.join(
         SRC,

@@ -1,36 +1,35 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-011] Von Prüfbefund zu Diagrammmarker.
+ * [ARCTOS-FULL-2026-08-31 · OP-011] From check finding to diagram marker.
  *
- * Die Sicht „Modellierung" (`src/grc/views.ts`) hatte den Slot für den
- * Validierungsmarker seit `STUFE2-A2-GRC.md` §6 frei — mit der Begründung „die
- * Validierung gehört `src/verify/`". Genau hier steht sie jetzt: die
- * Übersetzung der beiden Prüfwerkzeuge auf die eine Form, die der Layer liest
+ * The "Modelling" view (`src/grc/views.ts`) had kept the slot for the
+ * validation marker free since `STUFE2-A2-GRC.md` §6 — with the rationale
+ * "validation belongs to `src/verify/`". This is exactly where it now lives:
+ * the translation of the two checking tools to the one form the layer reads
  * (`GrcValidationFinding`).
  *
- * **Warum die Übersetzung hier liegt und nicht in `src/grc/`.**
+ * **Why the translation lives here and not in `src/grc/`.**
  *
- * - Die Zeichenschicht darf nicht von einem Prüfwerkzeug abhängen. Sie
- *   deklariert eine Form und liest, was ihr beigelegt wird; welche Werkzeuge
- *   es gibt und wie deren Befunde heißen, ist ihr gleichgültig. Ein Import in
- *   die andere Richtung fixierte die Schicht auf das heutige Werkzeug.
- * - `src/verify/` wird von `src/index.ts` bewusst **nicht** re-exportiert (siehe
- *   dessen Kopf): die Prüffläche gehört in kein Anwendungsbündel. Ein Modul
- *   hier kostet also nichts, solange eine Anwendung es nicht importiert.
+ * - The drawing layer must not depend on a checking tool. It declares a form
+ *   and reads what is handed to it; which tools exist and what their findings
+ *   are called is of no concern to it. An import in the other direction would
+ *   tie the layer to today's tool.
+ * - `src/verify/` is deliberately **not** re-exported by `src/index.ts` (see
+ *   its header): the checking surface belongs in no application bundle. A
+ *   module here therefore costs nothing as long as no application imports it.
  *
- * **Wer ruft das im Betrieb?** Der Modellierer — die Fläche, die den
- * moddle-Baum ohnehin hält. Für Befunde aus `src/modeling/invariants.ts`
- * (dieses Modul IST gebündelt) gibt es {@link fromInvariantViolations}; sie
- * kommt ohne diese Datei aus, ist aber hier mitdokumentiert, damit beide Wege
- * an einer Stelle nachlesbar sind.
+ * **Who calls this in operation?** The modeller — the surface that holds the
+ * moddle tree anyway. For findings from `src/modeling/invariants.ts` (that
+ * module IS bundled) there is {@link fromInvariantViolations}; it does not
+ * need this file, but is documented here as well so that both routes can be
+ * looked up in one place.
  *
- * **Die eine fachliche Entscheidung: welcher Befund ist ein Fehler.** Sie steht
- * in {@link INVARIANT_SEVERITY} und folgt derselben Zweiteilung, die
- * `src/verify/invariants.ts` in seinem Kopf beschreibt: `error` heißt, das
- * Dokument ist kaputt und verliert beim nächsten Speichern still Angaben;
- * `warning` heißt, es ist legales BPMN mit einem starken Geruch. Die Liste ist
- * ausdrücklich vollständig aufgeführt statt über ein Muster geraten — ein
- * neuer Code muss eingeordnet werden, und der Wächtertest sagt es, wenn es
- * jemand vergisst.
+ * **The one domain decision: which finding is an error.** It lives in
+ * {@link INVARIANT_SEVERITY} and follows the same two-way split that
+ * `src/verify/invariants.ts` describes in its header: `error` means the
+ * document is broken and will silently lose information on the next save;
+ * `warning` means it is legal BPMN with a strong smell. The list is
+ * explicitly spelled out in full instead of guessed via a pattern — a new
+ * code has to be classified, and the guard test says so if someone forgets.
  */
 
 import type { InvariantCode } from "../modeling/invariants";
@@ -38,7 +37,7 @@ import type { GrcValidationFinding } from "../grc/contract";
 import type { InvariantViolation as VerifyViolation } from "./invariants";
 import type { SchemaFinding } from "./schema";
 
-/** Die Befundform der Modellierungsschicht — strukturell, nicht importiert. */
+/** The finding form of the modelling layer — structural, not imported. */
 export interface ModelingViolationLike {
   readonly code: string;
   readonly message: string;
@@ -46,26 +45,26 @@ export interface ModelingViolationLike {
 }
 
 /**
- * Einordnung jedes `InvariantCode` (src/modeling/invariants.ts).
+ * Classification of every `InvariantCode` (src/modeling/invariants.ts).
  *
- * `error` = Referenz zeigt ins Leere, ID doppelt, Grafik ohne Semantik. Was
- * `bpmn-moddle` beim nächsten Speichern nicht auflösen kann, fällt weg — das
- * ist stiller Datenverlust und keine Stilfrage.
+ * `error` = reference points into nothing, duplicate ID, graphics without
+ * semantics. What `bpmn-moddle` cannot resolve on the next save is dropped —
+ * that is silent data loss and not a question of style.
  *
- * `warning` = das Dokument bleibt lesbar, aber etwas stimmt nicht: fehlende
- * oder abweichende Geometrie, ein Element ohne DI in einem Diagramm, das sonst
- * DI hat. Fremde Werkzeuge legen es dann irgendwo hin, und der Modellierer
- * findet sein Diagramm nicht wieder.
+ * `warning` = the document stays readable, but something is wrong: missing
+ * or deviating geometry, an element without DI in a diagram that otherwise
+ * has DI. Foreign tools then put it somewhere, and the modeller cannot find
+ * their diagram again.
  */
 export const INVARIANT_SEVERITY: Readonly<
   Record<InvariantCode, GrcValidationFinding["severity"]>
 > = {
-  // Baum 1 ↔ Baum 3
+  // Tree 1 ↔ tree 3
   GRAPHIC_WITHOUT_SEMANTIC: "error",
   GRAPHIC_SEMANTIC_NOT_IN_DOCUMENT: "error",
   SEMANTIC_WITHOUT_GRAPHIC: "warning",
   GRAPHIC_ID_MISMATCH: "error",
-  // Baum 2 (DI)
+  // Tree 2 (DI)
   DI_WITHOUT_BPMN_ELEMENT: "error",
   DI_ORPHANED: "error",
   DI_DUPLICATE: "error",
@@ -75,7 +74,7 @@ export const INVARIANT_SEVERITY: Readonly<
   DI_BOUNDS_MISMATCH: "warning",
   DI_WAYPOINTS_MISMATCH: "warning",
   DI_NOT_IN_PLANE: "warning",
-  // Referenzen im semantischen Baum
+  // References in the semantic tree
   FLOW_WITHOUT_SOURCE: "error",
   FLOW_WITHOUT_TARGET: "error",
   FLOW_SOURCE_NOT_IN_DOCUMENT: "error",
@@ -109,12 +108,12 @@ export const INVARIANT_SEVERITY: Readonly<
 };
 
 /**
- * Befunde der Modellierungsschicht (`src/modeling/invariants.ts`).
+ * Findings of the modelling layer (`src/modeling/invariants.ts`).
  *
- * Ein unbekannter Code wird `error` und **nicht** `warning`: eine Regel, die
- * niemand eingeordnet hat, als harmlos anzuzeigen wäre genau die Entwarnung,
- * die dieser Layer nicht geben darf. Sie fällt dann im Diagramm auf, und das
- * ist die Absicht.
+ * An unknown code becomes `error` and **not** `warning`: displaying a rule
+ * nobody has classified as harmless would be exactly the all-clear this
+ * layer must not give. It then stands out in the diagram, and that is the
+ * intention.
  */
 export function fromInvariantViolations(
   violations: readonly ModelingViolationLike[],
@@ -140,12 +139,12 @@ export function fromInvariantViolations(
 }
 
 /**
- * Befunde des Dokumentenprüfers (`src/verify/invariants.ts`).
+ * Findings of the document checker (`src/verify/invariants.ts`).
  *
- * Der trägt seine Zweiteilung schon selbst (`severity: "error" | "warning"`);
- * hier wird nur umbenannt, nicht neu bewertet — zwei Einstufungen derselben
- * Regel an zwei Stellen wären genau die zweite Wahrheit, gegen die dieser
- * Audit an vielen Stellen argumentiert.
+ * That checker already carries its own two-way split (`severity: "error" |
+ * "warning"`); here things are only renamed, not reassessed — two
+ * classifications of the same rule in two places would be exactly the second
+ * truth this audit argues against in many places.
  */
 export function fromVerifyViolations(
   violations: readonly VerifyViolation[],
@@ -169,14 +168,13 @@ export function fromVerifyViolations(
 }
 
 /**
- * Befunde der lexikalischen Schemaprüfung (`src/verify/schema.ts`, OP-043).
+ * Findings of the lexical schema check (`src/verify/schema.ts`, OP-043).
  *
- * Alle vier Arten sind `warning`: das Dokument ist lesbar, die
- * Referenzintegrität ist unberührt, und ein unbekanntes Attribut aus einer
- * fremden Erweiterung ist kein Datenverlust. Ein Befund ohne `elementId`
- * (das Schema kennt nur die Zeile) bekommt **keine** erfundene Zuordnung —
- * er bleibt ohne Element und wird an keinem Shape gezeichnet; die Zeile steht
- * in der Meldung.
+ * All four kinds are `warning`: the document is readable, referential
+ * integrity is untouched, and an unknown attribute from a foreign extension
+ * is not data loss. A finding without an `elementId` (the schema only knows
+ * the line) gets **no** invented assignment — it stays without an element
+ * and is drawn on no shape; the line is in the message.
  */
 export function fromSchemaFindings(
   findings: readonly SchemaFinding[],
@@ -190,7 +188,7 @@ export function fromSchemaFindings(
     } = {
       rule: schemaFinding.kind,
       severity: "warning",
-      message: `${schemaFinding.detail} (Zeile ${String(schemaFinding.line)})`,
+      message: `${schemaFinding.detail} (line ${String(schemaFinding.line)})`,
     };
     if (schemaFinding.elementId !== undefined) {
       finding.elementId = schemaFinding.elementId;

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +12,8 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { ProgrammeStatusBadge } from "@/components/programme/programme-status-badge";
 import { ProgrammeProgressBar } from "@/components/programme/programme-progress-bar";
 import type { ProgrammeJourneyStatus } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface JourneyRow {
   id: string;
@@ -29,16 +32,17 @@ const JOURNEYS_KEY = ["programmes", "journeys"] as const;
 
 export default function ProgrammesListPage() {
   const t = useTranslations("programme");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
   const queryClient = useQueryClient();
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Daten- und Fehlerzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft wie
-  // vorher; der Fehlertext kommt aus dem Fehlerzustand der Abfrage. Der
-  // Loeschfehler bleibt lokaler Zustand und teilt sich wie vorher die
-  // Anzeige mit dem Ladefehler.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored data and error state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response throws as before; the
+  // error text comes from the query's error state. The delete error stays
+  // local state and shares the display with the load error, as before.
   const {
     data: journeys = null,
     error: queryError,
@@ -47,18 +51,14 @@ export default function ProgrammesListPage() {
     queryKey: JOURNEYS_KEY,
     queryFn: async () => {
       const r = await fetch("/api/v1/programmes/journeys");
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw await apiErrorFromResponse(r);
       const json = await r.json();
       return (json.data ?? []) as JourneyRow[];
     },
   });
   const error: string | null =
     deleteError ??
-    (queryError
-      ? queryError instanceof Error
-        ? queryError.message
-        : String(queryError)
-      : null);
+    (queryError ? apiErrorMessage(queryError, t("errors.loadFailed")) : null);
 
   async function handleDelete(j: JourneyRow) {
     const ok = window.confirm(t("list.confirmDelete", { name: j.name }));
@@ -68,19 +68,16 @@ export default function ProgrammesListPage() {
       const r = await fetch(`/api/v1/programmes/journeys/${j.id}`, {
         method: "DELETE",
       });
-      if (!r.ok) {
-        const json = await r.json().catch(() => ({}));
-        throw new Error(json.error ?? json.reason ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       // Optimistic UI: remove from the query cache immediately, then re-fetch.
-      // Der Zwischenspeicher der Abfrage IST jetzt der Ort, an dem die Liste
-      // steht; er wird direkt fortgeschrieben statt eines gespiegelten Felds.
+      // The query cache IS now the place where the list lives; it is
+      // updated directly instead of a mirrored field.
       queryClient.setQueryData<JourneyRow[] | null>(JOURNEYS_KEY, (prev) =>
         (prev ?? []).filter((x) => x.id !== j.id),
       );
       await refetch();
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : String(err));
+      setDeleteError(apiErrorMessage(err, t("errors.deleteFailed")));
     } finally {
       setDeletingId(null);
     }
@@ -178,12 +175,13 @@ export default function ProgrammesListPage() {
                     <div className="mt-2 flex justify-between text-xs text-slate-500">
                       {j.startedAt && (
                         <span>
-                          {t("list.startedAt")}: {j.startedAt}
+                          {t("list.startedAt")}: {formatDay(j.startedAt)}
                         </span>
                       )}
                       {j.targetCompletionDate && (
                         <span>
-                          {t("list.targetDate")}: {j.targetCompletionDate}
+                          {t("list.targetDate")}:{" "}
+                          {formatDay(j.targetCompletionDate)}
                         </span>
                       )}
                     </div>

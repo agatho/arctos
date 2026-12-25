@@ -1,5 +1,5 @@
 // GET /api/v1/programmes/journeys/[id]/blockers
-// Liefert alle Schritte mit blockierendem Status oder fälligen Pflicht-Bedingungen.
+// Returns all steps with a blocking status or due mandatory conditions.
 
 import { db, programmeJourney, programmeJourneyStep } from "@grc/db";
 import { requireModule } from "@grc/auth";

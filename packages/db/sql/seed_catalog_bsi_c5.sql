@@ -14,6 +14,21 @@ VALUES (
   'control', 'platform', 'bsi_c5_2020', '2020', 'de', true, '{isms,tprm}'
 ) ON CONFLICT (id) DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "bsi_c5_2020" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('bsi_c5_2020', 'BSI C5:2020 Kriterienkatalog Cloud Computing', 'Kriterienkatalog Cloud Computing C5:2020 des BSI. 124 Kriterien in 17 Bereichen zur Prüfung der Informationssicherheit von Cloud-Anbietern; Grundlage für Testate nach dem Vorbild von SOC 2 in Deutschland.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, description_de, level, sort_order, status) VALUES
 -- ── 17 Categories + selected key criteria ──────────────────────────────────
 ('c0000000-0000-0000-0000-b51c50000001', 'OIS', 'Organisation der Informationssicherheit', 'Organisation der Informationssicherheit', 'Organization of information security', 'Organisation der Informationssicherheit', 0, 100, 'active'),
@@ -104,3 +119,39 @@ INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, descrip
 ON CONFLICT (catalog_id, code) DO NOTHING;
 
 -- Done. 17 categories + ~50 selected criteria = ~67 BSI C5 entries
+
+-- >>> [OP-492] translations for "bsi_c5_2020" — generated from sql/catalog-i18n/bsi_c5_2020.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('OIS', 'Organisation of Information Security', 'Organisation der Informationssicherheit', NULL, NULL),
+  ('SP', 'Security Policies and Instructions', 'Sicherheitsrichtlinien und Arbeitsanweisungen', NULL, NULL),
+  ('HR', 'Personnel', 'Personal', NULL, NULL),
+  ('AM', 'Asset Management', 'Asset Management', NULL, NULL),
+  ('PS', 'Physical Security', 'Physische Sicherheit', NULL, NULL),
+  ('RB', 'Operations', 'Regelbetrieb', NULL, NULL),
+  ('IDM', 'Identity and Access Management', 'Identitäts- und Berechtigungsmanagement', NULL, NULL),
+  ('KRY', 'Cryptography and Key Management', 'Kryptografie und Schlüsselmanagement', NULL, NULL),
+  ('KOS', 'Communication Security', 'Kommunikationssicherheit', NULL, NULL),
+  ('PI', 'Portability and Interoperability', 'Portabilität und Interoperabilität', NULL, NULL),
+  ('BEI', 'Procurement, Development and Modification of Information Systems', 'Beschaffung, Entwicklung und Änderung von Informationssystemen', NULL, NULL),
+  ('DLL', 'Control and Monitoring of Service Providers and Suppliers', 'Steuerung und Überwachung von Dienstleistern und Lieferanten', NULL, NULL),
+  ('SIM', 'Security Incident Management', 'Sicherheitsvorfallmanagement', NULL, NULL),
+  ('BCM', 'Business Continuity Management', 'Notfallmanagement', NULL, NULL),
+  ('COM', 'Compliance', 'Compliance', 'Compliance with legal, regulatory and contractual requirements', 'Einhaltung gesetzlicher, regulatorischer und vertraglicher Anforderungen'),
+  ('INQ', 'Handling of Investigation Requests from Government Agencies', 'Umgang mit Ermittlungsanfragen staatlicher Stellen', NULL, NULL),
+  ('PSS', 'Product Safety and Security', 'Produktsicherheit', NULL, NULL)
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'bsi_c5_2020'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

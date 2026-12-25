@@ -36,7 +36,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (existing.status !== "processing") {
     return Response.json(
-      { error: "DSR must be in processing status to respond" },
+      {
+        error: "DSR must be in processing status to respond",
+        detailCode: "status_precondition",
+      },
       { status: 422 },
     );
   }

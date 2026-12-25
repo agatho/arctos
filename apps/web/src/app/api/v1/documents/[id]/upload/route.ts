@@ -132,6 +132,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: `Document is '${doc.status}' — a released document must not receive a new file in place. Move it back to 'draft' via PUT /api/v1/documents/${id}/status first; the approve/publish transitions then re-apply the four-eyes check.`,
+        detailCode: "document_released",
         code: "document_released",
         status: doc.status,
       },
@@ -144,6 +145,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: "Document is under legal hold — its files must not be replaced.",
+        detailCode: "legal_hold",
         code: "legal_hold",
       },
       { status: 409 },

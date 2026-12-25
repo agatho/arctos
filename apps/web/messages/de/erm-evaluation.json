@@ -78,7 +78,7 @@
   "riskEvaluationStatus": "Risikobewertungsstatus",
   "crossCuttingMeasures": "Querschnittsmaßnahmen",
   "linkTreatmentToRisk": "Maßnahme mit Risiko verknüpfen",
-  "unlinkTreatment": "Verknuepfung aufheben",
+  "unlinkTreatment": "Verknüpfung aufheben",
   "phaseTransitionBlocked": "Phasenübergang blockiert",
   "missingFields": "Fehlende Pflichtfelder",
   "evaluationLog": "Bewertungsprotokoll",

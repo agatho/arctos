@@ -1,4 +1,4 @@
-import { db, templatePack, templatePackItem, importJob } from "@grc/db";
+import { db, templatePack, importJob, templatePackEntries } from "@grc/db";
 import { applyTemplatePackSchema } from "@grc/shared";
 import { eq } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
@@ -32,10 +32,19 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Template pack not found" }, { status: 404 });
   }
 
-  const items = await db
-    .select()
-    .from(templatePackItem)
-    .where(eq(templatePackItem.packId, id));
+  // [OP-404] The content is the requirement level of the pack's catalog
+  // (template_pack_item was never filled). A pack without content is
+  // refused instead of queued for a job that can only fail.
+  const items = await templatePackEntries(db, pack.frameworkKey);
+  if (items.length === 0) {
+    return Response.json(
+      {
+        error:
+          "This template pack has no content in this installation (no framework catalog behind it)",
+      },
+      { status: 422 },
+    );
+  }
 
   // Create import job for async processing
   const [job] = await db

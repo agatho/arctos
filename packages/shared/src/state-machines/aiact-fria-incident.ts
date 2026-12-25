@@ -1,14 +1,14 @@
 // AI-Act FRIA (Art. 27) + Post-Market Incident Reporting (Art. 73)
 //
-// Referenz: docs/assessment-plans/04-aiact-assessment-plan.md §6.1-6.2.
+// Reference: docs/assessment-plans/04-aiact-assessment-plan.md §6.1-6.2.
 
 // ─── Art. 27 FRIA Determination ───────────────────────────────
 //
-// Fundamental-Rights-Impact-Assessment ist PFLICHT fuer:
-// - Public-Sector-Deployers von High-Risk-Systemen
-// - High-Risk-Systeme nach Annex III Punkte 5(b), 5(c): Credit, Lebens-/Krankenversicherung
-// - Annex III Punkte 8: Law-Enforcement
-// Fuer andere High-Risk: strongly recommended aber nicht Pflicht.
+// A fundamental rights impact assessment is MANDATORY for:
+// - public-sector deployers of high-risk systems
+// - high-risk systems under Annex III points 5(b), 5(c): credit, life/health insurance
+// - Annex III point 8: law enforcement
+// For other high-risk systems: strongly recommended but not mandatory.
 
 export type DeployerType = "public_sector" | "private_sector";
 
@@ -23,7 +23,14 @@ export interface FriaDetermination {
 
 export interface FriaRequirementResult {
   isFriaRequired: boolean;
+  /** English text of `reasonCode`. */
   reason: string;
+  reasonCode:
+    | "not_high_risk"
+    | "public_sector"
+    | "credit_insurance"
+    | "law_enforcement"
+    | "outside_mandatory_scope";
   recommendationLevel: "mandatory" | "recommended" | "not_required";
 }
 
@@ -33,7 +40,8 @@ export function determineFriaRequirement(
   if (ctx.riskClassification !== "high") {
     return {
       isFriaRequired: false,
-      reason: "FRIA nur fuer High-Risk-Systeme noetig.",
+      reasonCode: "not_high_risk",
+      reason: "A FRIA is only needed for high-risk systems.",
       recommendationLevel: "not_required",
     };
   }
@@ -41,8 +49,9 @@ export function determineFriaRequirement(
   if (ctx.deployerType === "public_sector") {
     return {
       isFriaRequired: true,
+      reasonCode: "public_sector",
       reason:
-        "Public-Sector-Deployer + High-Risk = FRIA Pflicht (Art. 27 (1) (a)).",
+        "Public-sector deployer + high risk = FRIA mandatory (Art. 27 (1) (a)).",
       recommendationLevel: "mandatory",
     };
   }
@@ -50,7 +59,8 @@ export function determineFriaRequirement(
   if (ctx.isCreditScoring || ctx.isLifeHealthInsurance) {
     return {
       isFriaRequired: true,
-      reason: "Annex III Punkt 5(b)/5(c) (Credit, Insurance) = FRIA Pflicht.",
+      reasonCode: "credit_insurance",
+      reason: "Annex III point 5(b)/5(c) (credit, insurance) = FRIA mandatory.",
       recommendationLevel: "mandatory",
     };
   }
@@ -58,15 +68,17 @@ export function determineFriaRequirement(
   if (ctx.isLawEnforcement) {
     return {
       isFriaRequired: true,
-      reason: "Annex III Punkt 8 Law-Enforcement = FRIA Pflicht.",
+      reasonCode: "law_enforcement",
+      reason: "Annex III point 8 law enforcement = FRIA mandatory.",
       recommendationLevel: "mandatory",
     };
   }
 
   return {
     isFriaRequired: false,
+    reasonCode: "outside_mandatory_scope",
     reason:
-      "High-Risk aber ausserhalb mandatory-Scope. FRIA empfohlen aber nicht Pflicht.",
+      "High risk, but outside the mandatory scope. A FRIA is recommended but not mandatory.",
     recommendationLevel: "recommended",
   };
 }
@@ -103,7 +115,7 @@ export interface FriaQualityInput {
 }
 
 export interface FriaQualityResult {
-  rightsCoverage: number; // % aus 10 core rights
+  rightsCoverage: number; // % of 10 core rights
   qualityChecksPercent: number;
   hasHighResidualRisk: boolean;
   highResidualRights: FundamentalRight[];
@@ -169,15 +181,15 @@ export function assessFriaQuality(input: FriaQualityInput): FriaQualityResult {
 // ─── Art. 73 Post-Market Incident Reporting ───────────────────
 //
 // Art. 73 deadlines:
-// - Serious incident: 15 days nach Bekanntwerden an Market-Surveillance-Authority
+// - Serious incident: 15 days after becoming aware, to the market surveillance authority
 // - Widespread infringement: 2 days
 // - Serious + widespread: 2 days
-// - Tod / schwere Gesundheitsschaeden: IMMEDIATELY but <=2 days
+// - Death / serious damage to health: IMMEDIATELY but <=2 days
 
 export interface IncidentClassification {
   resultedInDeath: boolean;
   resultedInSeriousHealthDamage: boolean;
-  isWidespreadInfringement: boolean; // betrifft mehrere Personen
+  isWidespreadInfringement: boolean; // affects several persons
   violatesUnionLaw: boolean;
   affectsCriticalInfrastructure: boolean;
   affectedPersonsCount: number;
@@ -187,8 +199,10 @@ export interface IncidentDeadlineResult {
   isSerious: boolean;
   notificationDeadlineDays: number;
   notificationDeadlineHours: number;
+  /** Also the code of `reasoning`. */
   deadlineCategory:
     "immediate_2d" | "widespread_2d" | "serious_15d" | "not_reportable";
+  /** English text of `deadlineCategory`. */
   reasoning: string;
 }
 
@@ -196,7 +210,7 @@ export function classifyIncidentDeadline(
   incident: IncidentClassification,
   detectedAt: Date,
 ): IncidentDeadlineResult & { deadlineAt: Date } {
-  // Immediate 2-day fuer Tod / schwere Schaeden
+  // Immediate 2-day for death / serious damage
   if (incident.resultedInDeath || incident.resultedInSeriousHealthDamage) {
     const deadline = new Date(detectedAt.getTime() + 2 * 24 * 60 * 60 * 1000);
     return {
@@ -205,7 +219,7 @@ export function classifyIncidentDeadline(
       notificationDeadlineHours: 48,
       deadlineCategory: "immediate_2d",
       reasoning:
-        "Tod oder schwere Gesundheitsschaeden -- IMMEDIATELY notification, Ziel <= 2 Tage.",
+        "Death or serious damage to health: notify immediately, target <= 2 days.",
       deadlineAt: deadline,
     };
   }
@@ -222,12 +236,12 @@ export function classifyIncidentDeadline(
       notificationDeadlineHours: 48,
       deadlineCategory: "widespread_2d",
       reasoning:
-        "Widespread infringement oder > 100 affected persons -- 2-Tage-Deadline.",
+        "Widespread infringement or > 100 affected persons: 2-day deadline.",
       deadlineAt: deadline,
     };
   }
 
-  // Serious aber nicht widespread: 15 days
+  // Serious but not widespread: 15 days
   const isSerious =
     incident.violatesUnionLaw ||
     incident.affectsCriticalInfrastructure ||
@@ -241,7 +255,7 @@ export function classifyIncidentDeadline(
       notificationDeadlineHours: 360,
       deadlineCategory: "serious_15d",
       reasoning:
-        "Serious incident -- 15-Tage-Deadline an Market-Surveillance-Authority.",
+        "Serious incident: 15-day deadline to the market surveillance authority.",
       deadlineAt: deadline,
     };
   }
@@ -252,7 +266,7 @@ export function classifyIncidentDeadline(
     notificationDeadlineHours: 0,
     deadlineCategory: "not_reportable",
     reasoning:
-      "Nicht als serious oder widespread klassifiziert -- keine Meldepflicht.",
+      "Not classified as serious or widespread: no reporting obligation.",
     deadlineAt: detectedAt,
   };
 }

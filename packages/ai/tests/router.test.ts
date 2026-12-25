@@ -26,18 +26,18 @@ afterEach(() => {
 });
 
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-02]
-// Der Vertrag hat sich umgedreht: kein Provider ist ohne ausdrueckliche
-// Freischaltung verfuegbar. Vorher galt `claude_cli` als verfuegbar,
-// solange `CLAUDE_CLI_ENABLED` nicht "false" war — eine Installation ohne
-// eine einzige AI-Variable schickte damit jeden Prompt an Anthropic.
+// The contract has been reversed: no provider is available without explicit
+// enablement. Previously `claude_cli` counted as available as long as
+// `CLAUDE_CLI_ENABLED` was not "false" — an installation without a single
+// AI variable therefore sent every prompt to Anthropic.
 describe("router availability", () => {
-  it("liefert OHNE AI-Variable eine leere Liste (frueher: claude_cli)", () => {
+  it("returns an empty list WITHOUT an AI variable (previously: claude_cli)", () => {
     resetEnv();
     const available = getAvailableProviders();
     expect(available).toEqual([]);
   });
 
-  it("aktiviert die CLI nur bei CLAUDE_CLI_ENABLED=true oder CLAUDE_CLI_PATH", () => {
+  it("enables the CLI only with CLAUDE_CLI_ENABLED=true or CLAUDE_CLI_PATH", () => {
     resetEnv();
     process.env.CLAUDE_CLI_ENABLED = "true";
     expect(getAvailableProviders()).toContain("claude_cli");
@@ -72,17 +72,17 @@ describe("router availability", () => {
   it("validates AI_DEFAULT_PROVIDER against the known list", () => {
     resetEnv();
     process.env.AI_DEFAULT_PROVIDER = "not_real" as AiProvider;
-    // Nichts konfiguriert -> null statt eines Cloud-Providers.
+    // Nothing configured -> null instead of a cloud provider.
     expect(getDefaultProvider()).toBeNull();
 
     process.env.OLLAMA_ENABLED = "true";
     expect(getDefaultProvider()).toBe("ollama");
   });
 
-  it("akzeptiert AI_DEFAULT_PROVIDER nur, wenn er auch konfiguriert ist", () => {
+  it("accepts AI_DEFAULT_PROVIDER only when it is also configured", () => {
     resetEnv();
-    // Frueher reichte die blosse Nennung: `PROVIDER_FNS[explicit]` war
-    // wahr, und der Router waehlte einen Provider ohne Zugangsdaten.
+    // Previously merely naming it was enough: `PROVIDER_FNS[explicit]` was
+    // truthy, and the router chose a provider without credentials.
     process.env.AI_DEFAULT_PROVIDER = "openai";
     expect(getDefaultProvider()).toBeNull();
     process.env.OPENAI_API_KEY = "sk-test";
@@ -96,7 +96,7 @@ describe("router availability", () => {
     expect(getDefaultProvider()).toBe("openai");
   });
 
-  it("placeholder ANTHROPIC_API_KEY counts as configured (Doku-Test)", () => {
+  it("placeholder ANTHROPIC_API_KEY counts as configured (documentation test)", () => {
     // The router trusts env presence, not value shape. Keeping this test
     // as documentation: if you want stricter validation add it at the
     // provider call site, not in availability. Placeholder keys will fail

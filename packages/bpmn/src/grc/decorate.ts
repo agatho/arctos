@@ -1,25 +1,26 @@
 /// <reference lib="dom" />
 
 /**
- * Zeichnen der GRC-Schicht ins SVG (Plan §3.3.1, §4.4, §4.5).
+ * Drawing the GRC layer into the SVG (Plan §3.3.1, §4.4, §4.5).
  *
- * **Warum ins SVG und nicht als HTML-Overlay:** Die heutigen HTML-Overlays sind
- * im Export nicht enthalten — `saveSVG()` liefert das Diagramm *ohne* die
- * GRC-Badges, ein exportiertes Auditdiagramm zeigt also die Auditinformation
- * nicht. Außerdem wandern feste Pixelwerte beim Zoomen. Beides ist hier
- * erledigt, weil die Dekoration im selben Koordinatensystem wie das Diagramm
- * gezeichnet wird und mitskaliert.
+ * **Why into the SVG and not as an HTML overlay:** today's HTML overlays are
+ * not contained in the export — `saveSVG()` delivers the diagram *without*
+ * the GRC badges, so an exported audit diagram does not show the audit
+ * information. In addition, fixed pixel values drift when zooming. Both are
+ * taken care of here, because the decoration is drawn in the same coordinate
+ * system as the diagram and scales with it.
  *
- * **Koordinatenvertrag:** Elementdekoration wird *in die Elementgruppe*
- * (`g.djs-element`) gezeichnet und benutzt dieselben absoluten BPMN-DI-Koordinaten
- * wie `BpmnRenderer`. Sie folgt der Form daher in jedem Einbettungsfall — im
- * statischen SVG ebenso wie auf der `diagram-js`-Fläche, deren Gruppen zusätzlich
- * eine Translation tragen. Diagrammweite Dekoration (Bögen, Kopfzeile, Legende)
- * liegt in einer eigenen Gruppe und rechnet die Translation der Endpunkte hinzu.
+ * **Coordinate contract:** element decoration is drawn *into the element
+ * group* (`g.djs-element`) and uses the same absolute BPMN DI coordinates as
+ * `BpmnRenderer`. It therefore follows the shape in every embedding case — in
+ * the static SVG as well as on the `diagram-js` canvas, whose groups
+ * additionally carry a translation. Diagram-wide decoration (arcs, header,
+ * legend) lies in a group of its own and adds the translation of the end
+ * points.
  *
- * **Barrierefreiheit:** Jede gezeichnete Dekoration ist `aria-hidden`. Ihr Inhalt
- * steht im zugänglichen Namen des Elements — genau einmal, an einer Stelle, aus
- * derselben Quelle wie Live-Region und Textalternative.
+ * **Accessibility:** every drawn decoration is `aria-hidden`. Its content is
+ * in the element's accessible name — exactly once, in one place, from the
+ * same source as the live region and the text alternative.
  */
 
 import { ACTIVITY_RADIUS, DEFAULT_FONT_FAMILY } from "../draw/theme";
@@ -53,6 +54,7 @@ import {
   type GrcTone,
   type HatchDensity,
 } from "./tokens";
+import { viewTitle } from "./views";
 
 const DEFS_ID = "arctos-grc-defs";
 const OVERLAY_CLASS = "arctos-grc-overlay";
@@ -61,23 +63,23 @@ const BASE_LABEL_ATTR = "data-grc-base-label";
 const BASE_FILL_ATTR = "data-grc-base-fill";
 
 export interface DecorateOptions {
-  /** SVG-Wurzel oder ein Container, der genau eine enthält. */
+  /** SVG root or a container that contains exactly one. */
   readonly root: Element;
   readonly model: GrcOverlayModel;
   readonly onInteract?: GrcInteractionHandler;
-  /** Legende unter das Diagramm zeichnen (Vorgabe: aus). */
+  /** Draw the legend below the diagram (default: off). */
   readonly legend?: boolean;
-  /** Kopfzeile über das Diagramm zeichnen (Vorgabe: an, wenn es eine gibt). */
+  /** Draw the header above the diagram (default: on, if there is one). */
   readonly banner?: boolean;
 }
 
 export interface GrcDecorationResult {
   readonly model: GrcOverlayModel;
-  /** Wie viele Elemente eine Dekoration bekommen haben. */
+  /** How many elements received a decoration. */
   readonly decoratedElements: number;
   readonly decoratedEdges: number;
   readonly arcs: number;
-  /** Entfernt alle Dekorationen und stellt die ursprünglichen Namen wieder her. */
+  /** Removes all decorations and restores the original names. */
   destroy(): void;
 }
 
@@ -85,7 +87,7 @@ interface InteractionTarget {
   readonly interaction: GrcInteraction;
 }
 
-/** Zeichnet das Überlagerungsmodell. */
+/** Draws the overlay model. */
 export function decorateGrc(options: DecorateOptions): GrcDecorationResult {
   const { model } = options;
   const svg = findSvg(options.root);
@@ -132,8 +134,8 @@ export function decorateGrc(options: DecorateOptions): GrcDecorationResult {
     decoratedEdges += 1;
   }
 
-  // Bögen und Geisterkanten liegen über allem, damit sie nicht in der
-  // Kantenführung untergehen (§3.11: „deutlich abgesetzt").
+  // Arcs and ghost edges lie above everything so that they do not get lost
+  // in the edge routing (§3.11: "clearly set apart").
   let arcs = 0;
   for (const arc of model.arcs) {
     const from = anchorPoint(options.root, model, arc.signal.fromId);
@@ -211,7 +213,7 @@ export function decorateGrc(options: DecorateOptions): GrcDecorationResult {
 }
 
 /* ------------------------------------------------------------------ *
- * Elementdekoration
+ * Element decoration
  * ------------------------------------------------------------------ */
 
 function decorateElement(
@@ -223,9 +225,9 @@ function decorateElement(
   const shape = decoration.shape;
   const resolution = decoration.resolution;
 
-  // 1. Formkodierung — *vor* das Visual, damit Kontur und Beschriftung oben
-  //    bleiben. Die BPMN-Formensprache darf eine Kodierung nie auflösen
-  //    (§4.4 Regel 4).
+  // 1. Shape coding — *in front of* the visual, so that outline and label
+  //    stay on top. The BPMN shape language must never dissolve a coding
+  //    (§4.4 rule 4).
   const shapeSignal = resolution.shape;
   if (shapeSignal) {
     const tone = shapeSignal.signal.tone;
@@ -237,11 +239,11 @@ function decorateElement(
     });
     svgAttr(fill, { [DECORATION_ATTR]: "shape" });
 
-    // Die tragende Kontur des Renderers ist weiß gefüllt und läge sonst *über*
-    // der Tönung — eine Formkodierung dahinter wäre unsichtbar. Deshalb wird
-    // die Füllung der Kontur selbst umgesetzt (und beim Aufräumen
-    // zurückgestellt); die Kontur, die Symbole und die Beschriftung bleiben
-    // unangetastet und liegen weiter oben (§4.4 Regel 4).
+    // The renderer's main outline is filled white and would otherwise lie
+    // *above* the tint — a shape coding behind it would be invisible. That is
+    // why the fill of the outline itself is changed (and reset on cleanup);
+    // the outline, the symbols and the label stay untouched and remain on
+    // top (§4.4 rule 4).
     const outline = group.querySelector(".bpmn-outline");
     if (outline) {
       outline.setAttribute(
@@ -275,7 +277,7 @@ function decorateElement(
     });
   }
 
-  // 2. LoD-Kante
+  // 2. LoD edge
   const stripe = resolution.stripe;
   if (stripe) {
     const node = svgCreate("rect", {
@@ -303,7 +305,7 @@ function decorateElement(
     });
   }
 
-  // 4. Sammel-Badge
+  // 4. Collector badge
   const overflow = resolution.overflow;
   if (overflow) {
     const node = drawBadge(group, shape, overflow.slot, {
@@ -324,10 +326,10 @@ function decorateElement(
     });
   }
 
-  // 5. Gutter — höchstens eine Zeile, höchstens drei Kennzahlen, und nur unter
-  //    Aktivitäten: Ereignisse und Gateways tragen ihre Beschriftung außerhalb
-  //    der Form, genau dort, wo der Gutter läge. Der erste gerasterte Beleg
-  //    zeigte beides übereinander.
+  // 5. Gutter — at most one line, at most three metrics, and only below
+  //    activities: events and gateways carry their label outside the shape,
+  //    exactly where the gutter would be. The first rasterised evidence
+  //    showed both on top of each other.
   const entries = hasGutter(shape)
     ? fitGutter(
         resolution.gutter
@@ -351,16 +353,16 @@ function decorateElement(
     svgAppend(group, text);
   }
 
-  // 5b. Lane-Fußzeile (OP-006)
+  // 5b. Lane footer (OP-006)
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-006] Der achte Slot. Er liegt am unteren
-  // Innenrand des Rahmens, aus demselben Grund, aus dem Lane-Badges am
-  // rechten INNENrand stehen (§7.2, Befund 4): außerhalb läge er auf der
-  // nächsten Lane oder halb außerhalb der Zeichenfläche.
+  // [ARCTOS-FULL-2026-08-31 · OP-006] The eighth slot. It sits at the bottom
+  // inner edge of the frame, for the same reason lane badges sit at the right
+  // INNER edge (§7.2, Finding 4): outside, it would lie on the next lane or
+  // half outside the canvas.
   //
-  // Der Balken trägt seinen Wert doppelt — als Länge UND als Text daneben.
-  // Eine Länge allein ist ein Vergleich ohne Bezugsgröße, und ein Leser mit
-  // Screenreader hätte gar nichts (§3.3.5 Regel 2).
+  // The bar carries its value twice — as a length AND as text next to it. A
+  // length alone is a comparison without a reference, and a screen-reader
+  // user would have nothing at all (§3.3.5 rule 2).
   const laneFooter = resolution.laneFooter;
   if (laneFooter) {
     const share = Math.min(1, Math.max(0, laneFooter.signal.share));
@@ -372,8 +374,8 @@ function decorateElement(
       "aria-hidden": "true",
     });
     svgAttr(footerGroup, { [DECORATION_ATTR]: "lane-footer" });
-    // Die Bezugsspur in Neutralton: ohne sie ist ein kurzer Balken nicht von
-    // einem abgeschnittenen zu unterscheiden.
+    // The reference track in neutral tone: without it a short bar cannot be
+    // told apart from a truncated one.
     svgAppend(
       footerGroup,
       svgCreate("rect", {
@@ -408,7 +410,7 @@ function decorateElement(
     svgAppend(group, footerGroup);
   }
 
-  // 6. Pin-Schiene links außen
+  // 6. Pin rail on the far left
   const pin = resolution.pin;
   if (pin) {
     const cx = shape.x - PIN.offsetX;
@@ -421,7 +423,7 @@ function decorateElement(
     svgAppend(
       pinGroup,
       svgCreate("path", {
-        // Sprechblase: Kreis mit kleiner Spitze nach unten rechts.
+        // Speech bubble: circle with a small tip pointing down to the right.
         d: `M ${String(cx)} ${String(cy - PIN.radius)} a ${String(PIN.radius)} ${String(
           PIN.radius,
         )} 0 1 1 -0.01 0 z M ${String(cx + 2)} ${String(cy + PIN.radius - 1)} l 3 5 l -6 -3 z`,
@@ -446,11 +448,11 @@ function decorateElement(
     });
   }
 
-  // 7. Abblenden statt Ausblenden (§3.3.5 Regel 1)
+  // 7. Dim instead of hide (§3.3.5 rule 1)
   if (resolution.dimmed) {
-    // Die Deckkraft liegt auf der *ganzen* Elementgruppe, nicht nur auf dem
-    // Visual: sonst leuchten die Badges eines abgeblendeten Elements weiter und
-    // der Filter sagt zwei Dinge gleichzeitig.
+    // The opacity sits on the *whole* element group, not only on the visual:
+    // otherwise the badges of a dimmed element keep glowing and the filter
+    // says two things at once.
     group.setAttribute("opacity", "0.25");
     group.setAttribute("data-grc-dimmed", "true");
   }
@@ -464,15 +466,15 @@ function drawBadge(
 ): SVGGElement {
   const glyph = signal.glyph ?? TONE_GLYPH[signal.tone];
   const full = glyph === "" ? signal.text : `${glyph} ${signal.text}`;
-  // Zwei Badges an derselben Kante dürfen sich nicht überlappen: mehr als die
-  // halbe Elementbreite (plus beide Überstände) bekommt keines. Der Text wird
-  // dafür gekürzt — die vollständige Angabe steht ohnehin im zugänglichen Namen
-  // und in der Textalternative. Ohne diese Grenze schiebt sich an einem
-  // 100 px breiten Task der Kategoriechip über die Ampel; genau das zeigte der
-  // erste gerasterte Beleg.
-  // Untergrenze 48 px: an einem 36 px breiten Ereignis wäre die halbe Breite so
-  // schmal, dass selbst „AV ja" zu „AV …" verkäme — ein Badge, das nichts mehr
-  // sagt, ist schlechter als eines, das etwas übersteht.
+  // Two badges on the same edge must not overlap: none gets more than half
+  // the element width (plus both overhangs). The text is shortened for this —
+  // the complete information is in the accessible name and in the text
+  // alternative anyway. Without this limit, on a 100 px wide task the
+  // category chip slides over the traffic light; that is exactly what the
+  // first rasterised evidence showed.
+  // Lower limit 48 px: on a 36 px wide event half the width would be so
+  // narrow that even "AV yes" would degrade to "AV …" — a badge that no
+  // longer says anything is worse than one that sticks out a little.
   const text = fitBadgeText(
     full,
     Math.max(shape.width / 2 + BADGE.overhang, 48),
@@ -496,8 +498,8 @@ function drawBadge(
       rx: BADGE.radius,
       ry: BADGE.radius,
       fill: tone.solid,
-      // Heller Rand: das Badge überlappt die Elementkante und braucht auch
-      // gegen dunkle Nachbarschaft eine Trennung (§4.4 Regel 2).
+      // Light border: the badge overlaps the element edge and needs a
+      // separation even against dark surroundings (§4.4 rule 2).
       stroke: "#ffffff",
       "stroke-width": 1,
     }),
@@ -516,7 +518,7 @@ function drawBadge(
   return badge;
 }
 
-/** Trägt die Form eine Gutter-Zeile? Nur Aktivitäten und Container. */
+/** Does the shape carry a gutter line? Only activities and containers. */
 function hasGutter(shape: BpmnShape): boolean {
   return !(
     shape.type.endsWith("Event") ||
@@ -525,7 +527,7 @@ function hasGutter(shape: BpmnShape): boolean {
   );
 }
 
-/** Lässt so viele Kennzahlen stehen, wie unter das Shape passen. */
+/** Keeps as many metrics as fit below the shape. */
 function fitGutter(
   entries: readonly string[],
   maxWidth: number,
@@ -544,7 +546,7 @@ function fitGutter(
   return out;
 }
 
-/** Kürzt einen Badge-Text auf die verfügbare Breite (mit Auslassungszeichen). */
+/** Shortens a badge text to the available width (with an ellipsis). */
 function fitBadgeText(text: string, maxWidth: number): string {
   if (badgeWidth(text) <= maxWidth) {
     return text;
@@ -561,12 +563,12 @@ function badgePosition(
   slot: GrcSlot,
   width: number,
 ): { x: number; y: number } {
-  // Lanes und Pools sind Rahmen: Ihre „Ecken" liegen am Rand des halben
-  // Diagramms. Ein Badge in der Ecke stünde halb außerhalb, eines am Lane-Kopf
-  // läge auf den ersten Aktivitäten. Ihre Badges stapeln sich deshalb am
-  // rechten Innenrand — dort ist in Prozessdiagrammen verlässlich Platz. Die
-  // Slotbezeichnung bleibt für die Konfliktlösung erhalten, bestimmt hier aber
-  // nur die Reihenfolge im Stapel.
+  // Lanes and pools are frames: their "corners" lie at the edge of half the
+  // diagram. A badge in the corner would sit half outside, one at the lane
+  // header would lie on the first activities. Their badges therefore stack at
+  // the right inner edge — in process diagrams there is reliably room there.
+  // The slot designation is kept for conflict resolution, but here it only
+  // determines the order in the stack.
   if (shape.isFrame === true) {
     const index = Math.max(0, SLOT_ORDER.indexOf(slot));
     return {
@@ -590,7 +592,7 @@ function badgePosition(
   }
 }
 
-/** Umriss für die Formkodierung — folgt der BPMN-Form, nie ein Kasten darüber. */
+/** Outline for the shape coding — follows the BPMN shape, never a box over it. */
 export function shapeCodingPath(shape: BpmnShape): string {
   const { x, y, width, height } = shape;
   if (shape.type.endsWith("Event")) {
@@ -616,7 +618,7 @@ export function shapeCodingPath(shape: BpmnShape): string {
 }
 
 /* ------------------------------------------------------------------ *
- * Kanten
+ * Edges
  * ------------------------------------------------------------------ */
 
 function decorateEdge(
@@ -641,8 +643,8 @@ function decorateEdge(
   svgAttr(decoration, { [DECORATION_ATTR]: "edge" });
 
   if (signal.style === "double") {
-    // Doppelkante: breiter Grundstrich, darüber ein schmaler heller — das ergibt
-    // zwei parallele Linien ohne eine zweite Geometrie berechnen zu müssen.
+    // Double edge: a wide base stroke, with a narrow light one on top — that
+    // gives two parallel lines without having to compute a second geometry.
     svgAppend(
       decoration,
       svgCreate("path", {
@@ -721,7 +723,7 @@ function decorateEdge(
 }
 
 /* ------------------------------------------------------------------ *
- * Diagrammweite Dekoration
+ * Diagram-wide decoration
  * ------------------------------------------------------------------ */
 
 function drawArc(
@@ -735,10 +737,10 @@ function drawArc(
   targets: WeakMap<Element, InteractionTarget>,
 ): void {
   const colors = GRC_PALETTE[tone];
-  // Der Bogen weicht *senkrecht* zur Verbindungslinie aus, nicht stur nach oben:
-  // sonst legt er sich bei senkrecht übereinanderliegenden Lanes quer über die
-  // Shapes, statt sich davon abzusetzen (§3.11: „außerhalb der normalen
-  // Kantenführung").
+  // The arc deviates *perpendicular* to the connecting line, not stubbornly
+  // upwards: otherwise, for lanes lying vertically on top of each other, it
+  // lies across the shapes instead of standing apart from them (§3.11:
+  // "outside the normal edge routing").
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy) || 1;
@@ -767,7 +769,7 @@ function drawArc(
     }),
   );
 
-  // Scheitel der quadratischen Bézierkurve bei t = 0,5.
+  // Apex of the quadratic Bézier curve at t = 0.5.
   const apex = {
     x: 0.25 * from.x + 0.5 * mid.x + 0.25 * to.x,
     y: 0.25 * from.y + 0.5 * mid.y + 0.25 * to.y,
@@ -805,7 +807,7 @@ function drawArc(
   register(group, targets, target.interaction);
 }
 
-/** Schlosssymbol in der Bogenmitte (§3.11). */
+/** Lock symbol in the middle of the arc (§3.11). */
 function padlock(at: Point, color: string): SVGGElement {
   const size = ARC.lockSize;
   const group = svgCreate("g", { class: "arctos-grc-lock" });
@@ -941,11 +943,11 @@ function drawBanners(
 }
 
 /**
- * Breite der Kopfzeile.
+ * Width of the header.
  *
- * Sie richtet sich nach ihrem Text, nicht nach dem Diagramm: ein abgeschnittener
- * Satz „7 von 18 Schritten betroffen, MTPD überschr…" ist schlimmer als eine
- * Kopfzeile, die über das Diagramm hinausragt.
+ * It is based on its text, not on the diagram: a truncated sentence "7 of 18
+ * steps affected, MTPD exceed…" is worse than a header that extends beyond
+ * the diagram.
  */
 export function bannerWidth(text: string, diagramWidth: number): number {
   const estimated = text.length * BANNER.fontSize * 0.56 + BANNER.paddingX * 3;
@@ -972,7 +974,10 @@ function drawLegend(
     "font-weight": "bold",
     fill: GRC_PALETTE.neutral.solid,
   });
-  title.textContent = `Sicht „${model.view.title}" — Stand ${model.computedAt}`;
+  title.textContent = model.context.text.t("grc.legend.title", {
+    view: viewTitle(model.view, model.context.text),
+    computedAt: model.computedAt,
+  });
   svgAppend(group, title);
   y += LEGEND.rowHeight;
 
@@ -1021,7 +1026,7 @@ function drawLegend(
 }
 
 /* ------------------------------------------------------------------ *
- * Infrastruktur
+ * Infrastructure
  * ------------------------------------------------------------------ */
 
 function register(
@@ -1035,12 +1040,12 @@ function register(
 }
 
 /**
- * Hängt die GRC-Sätze an den zugänglichen Namen.
+ * Appends the GRC sentences to the accessible name.
  *
- * Der ursprüngliche Name wird gesichert, damit ein Sichtwechsel ihn nicht
- * Schicht um Schicht verlängert. Dass der Name *eine* Zeichenkette ist und
- * nicht vier `aria-describedby`-Verweise, ist Absicht: Screenreader lesen den
- * Namen zuverlässig, Beschreibungen je nach Modus gar nicht.
+ * The original name is saved so that a view change does not lengthen it
+ * layer by layer. That the name is *one* string and not four
+ * `aria-describedby` references is intentional: screen readers read the name
+ * reliably, descriptions not at all depending on the mode.
  */
 function applyAccessibleName(group: Element, suffix: string): void {
   const base =
@@ -1088,17 +1093,17 @@ function findSvg(root: Element): SVGSVGElement {
   const svg = root.querySelector("svg");
   if (!svg) {
     throw new Error(
-      "Kein <svg> gefunden — die GRC-Schicht braucht die Zeichenfläche.",
+      "No <svg> found — the GRC layer needs the drawing surface.",
     );
   }
   return svg as SVGSVGElement;
 }
 
 /**
- * Wo die diagrammweite Dekoration hin soll.
+ * Where the diagram-wide decoration should go.
  *
- * Auf der `diagram-js`-Fläche ist das die `.viewport`-Gruppe (sie trägt Zoom und
- * Verschiebung), im statischen SVG die Zeichenebene.
+ * On the `diagram-js` canvas that is the `.viewport` group (it carries zoom
+ * and panning), in the static SVG the drawing layer.
  */
 function overlayParent(svg: SVGSVGElement): SVGElement {
   return (svg.querySelector(".viewport") ??
@@ -1115,11 +1120,11 @@ function cssEscape(value: string): string {
 }
 
 /**
- * Ankerpunkt eines Elements *im Koordinatensystem der Überlagerung*.
+ * Anchor point of an element *in the coordinate system of the overlay*.
  *
- * Elementgruppen können eine eigene Translation tragen (`diagram-js` setzt sie,
- * der statische Renderer nicht). Sie wird hier ausgelesen und aufaddiert, damit
- * Bögen in beiden Einbettungen an derselben Stelle ankommen.
+ * Element groups can carry a translation of their own (`diagram-js` sets it,
+ * the static renderer does not). It is read here and added up, so that arcs
+ * arrive at the same place in both embeddings.
  */
 function anchorPoint(
   root: Element,
@@ -1165,7 +1170,7 @@ function ensureDefs(svg: SVGSVGElement): SVGDefsElement {
   return defs;
 }
 
-/** Legt ein Schraffurmuster an (einmal je Ton und Dichte). */
+/** Creates a hatch pattern (once per tone and density). */
 function ensureHatch(
   defs: SVGDefsElement,
   tone: GrcTone,

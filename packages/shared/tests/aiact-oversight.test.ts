@@ -47,6 +47,12 @@ describe("assessLoggingCapability", () => {
     const r = assessLoggingCapability({ ...full, logRetentionDays: 90 });
     expect(r.meetsMinimumRequirement).toBe(false);
     expect(r.issues.some((i) => i.includes("90d"))).toBe(true);
+    expect(r.issueItems).toContainEqual(
+      expect.objectContaining({
+        code: "logging_retention_too_short",
+        params: { days: 90, minimum: 180 },
+      }),
+    );
   });
 
   it("flags missing categories", () => {
@@ -85,8 +91,11 @@ describe("assessHumanOversight", () => {
 
   it("flags single-person-oversight warning", () => {
     const r = assessHumanOversight({ ...full, assignedOversightPersonnel: 1 });
-    expect(r.warnings.some((w) => w.includes("Single-Person"))).toBe(true);
-    expect(r.isAdequate).toBe(true); // noch adequate aber mit warning
+    expect(r.warnings.some((w) => w.includes("Single-person"))).toBe(true);
+    expect(r.warningItems.map((w) => w.code)).toEqual([
+      "oversight_single_person",
+    ]);
+    expect(r.isAdequate).toBe(true); // still adequate but with a warning
   });
 
   it("zero personnel => not adequate", () => {
@@ -119,7 +128,10 @@ describe("assessOversightLogQuality", () => {
     };
     const r = assessOversightLogQuality(stats);
     expect(r.activityLevel).toBe("dormant");
-    expect(r.warnings.some((w) => w.includes("Nachweis fehlt"))).toBe(true);
+    expect(r.warnings.some((w) => w.includes("evidence is missing"))).toBe(
+      true,
+    );
+    expect(r.warningItems.map((w) => w.code)).toContain("oversight_logs_none");
   });
 
   it("high activity", () => {
@@ -146,7 +158,10 @@ describe("assessOversightLogQuality", () => {
       daysSinceLastLog: 5,
     });
     expect(r.overrideRate).toBe(0.6);
-    expect(r.warnings.some((w) => w.includes("Modell-Review"))).toBe(true);
+    expect(r.warnings.some((w) => w.includes("model review"))).toBe(true);
+    expect(r.warningItems.map((w) => w.code)).toContain(
+      "oversight_override_rate_high",
+    );
   });
 
   it("flags old activity", () => {
@@ -159,7 +174,8 @@ describe("assessOversightLogQuality", () => {
       daysSinceLastLog: 120,
     });
     expect(r.hasRecentActivity).toBe(false);
-    expect(r.warnings.some((w) => w.includes("90 Tage"))).toBe(true);
+    expect(r.warnings.some((w) => w.includes("90 days"))).toBe(true);
+    expect(r.warningItems.map((w) => w.code)).toContain("oversight_logs_stale");
   });
 });
 

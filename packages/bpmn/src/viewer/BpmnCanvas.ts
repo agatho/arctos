@@ -24,6 +24,12 @@ import type {
 import { editorModulesFor, type DiagramModule } from "../editor/modules";
 import type { EditorChrome, EditorConfig } from "../editor/types";
 import type { BpmnImporter } from "../modeling/importer";
+import {
+  BPMN_TEXT_SERVICE,
+  createBpmnText,
+  type BpmnText,
+  type BpmnTranslate,
+} from "../i18n/text";
 import { GraphA11y } from "./a11y";
 import { isEditable, type BpmnCanvasMode } from "./modules";
 import { buildGraphOrder, type GraphOrder } from "./order";
@@ -33,31 +39,32 @@ import {
 } from "./TextAlternative";
 
 /**
- * Ein Bauteil, drei Modi (Plan §2.4).
+ * One component, three modes (plan §2.4).
  *
- * `read` ist **keine** zweite Implementierung, sondern derselbe Aufbau ohne die
- * Bearbeitungsmodule — der Modus bestimmt allein die Modulliste beim
- * `didi`-Bootstrap. Damit sieht ein Diagramm im Mitarbeiterportal pixelgleich so
- * aus wie im Editor; es gibt keine zweite Formensprache mehr.
+ * `read` is **not** a second implementation but the same setup without the
+ * editing modules — the mode alone determines the module list at the
+ * `didi` bootstrap. That way a diagram in the employee portal looks
+ * pixel-identical to the one in the editor; there is no second shape language
+ * any more.
  *
- * **Der Modus entscheidet allein über die Modulliste.** `read` und `review`
- * registrieren die Bearbeitungsmodule schlicht nicht; `edit` bekommt über
- * {@link editorModulesFor} die Modellierungsschicht (`src/modeling`) und die
- * Bedienschicht (`src/editor`) dazu. Es gibt weiterhin **ein** Bauteil und
- * **eine** Wahrheit über den Modus — kein zweites Bauteil für den Editor.
+ * **The mode alone decides the module list.** `read` and `review` simply do
+ * not register the editing modules; `edit` additionally gets the modelling
+ * layer (`src/modeling`) and the interaction layer (`src/editor`) via
+ * {@link editorModulesFor}. There is still **one** component and **one**
+ * truth about the mode — no second component for the editor.
  *
- * Der Import unterscheidet sich mit dem Modus, und zwar aus einem inhaltlichen
- * Grund: Zum *Zeichnen* genügt die flache Szene aus `src/draw/scene.ts`; zum
- * *Bearbeiten* braucht es den geschachtelten Baum mit `parent`/`children`,
- * `host`/`attachers` und `labelTarget`, den `src/modeling/importer.ts` baut —
- * jede Operation fragt „in welchem Container liegt das?". Die Szene entsteht
- * im Editor-Modus zusätzlich, aber nur als **Projektion** für Textalternative,
- * Graphnavigation und SVG-Export; sie wird nach jeder Änderung neu gerechnet
- * statt fortgeschrieben, damit es keine zweite Wahrheit über den Modellstand
- * gibt.
+ * The import differs with the mode, and for a substantive reason: for
+ * *drawing* the flat scene from `src/draw/scene.ts` is enough; for *editing*
+ * the nested tree with `parent`/`children`, `host`/`attachers` and
+ * `labelTarget` that `src/modeling/importer.ts` builds is needed — every
+ * operation asks "which container is this in?". In editor mode the scene is
+ * created as well, but only as a **projection** for the text alternative,
+ * graph navigation and SVG export; it is recomputed after every change
+ * instead of being updated incrementally, so that there is no second truth
+ * about the state of the model.
  */
 
-/** Vertrag zur Modellschicht (`src/model/index.ts`, anderer Arbeitsstrang). */
+/** Contract with the model layer (`src/model/index.ts`, another work strand). */
 export interface ImportXmlResult {
   readonly definitions: ModdleElement;
   readonly warnings: readonly unknown[];
@@ -66,9 +73,9 @@ export interface ImportXmlResult {
 export type ImportXmlFn = (xml: string) => Promise<ImportXmlResult>;
 
 /**
- * Serialisierung. Fehlt sie, benutzt der Editor-Modus `exportXml` aus
- * `src/model/io.js` — symmetrisch zu {@link ImportXmlFn} übergebbar, damit
- * eine Anwendung mit **einer** moddle-Registry lesen und schreiben kann.
+ * Serialisation. If it is missing, editor mode uses `exportXml` from
+ * `src/model/io.js` — passable symmetrically to {@link ImportXmlFn}, so that
+ * an application can read and write with **one** moddle registry.
  */
 export type ExportXmlFn = (definitions: ModdleElement) => Promise<string>;
 
@@ -76,31 +83,36 @@ export interface BpmnCanvasOptions {
   readonly container: HTMLElement;
   readonly mode?: BpmnCanvasMode;
   /**
-   * Modellschicht. Fehlt sie, wird `../model/index.js` erst beim ersten Import
-   * nachgeladen — absichtlich indirekt, damit dieses Paket auch dann übersetzt
-   * und getestet werden kann, wenn die Modellschicht noch nicht steht.
+   * Model layer. If it is missing, `../model/index.js` is only loaded on the
+   * first import — deliberately indirect, so that this package can also be
+   * compiled and tested when the model layer is not in place yet.
    */
   readonly importXml?: ImportXmlFn;
-  /** Serialisierung; nur im Modus `edit` benutzt. */
+  /** Serialisation; only used in `edit` mode. */
   readonly exportXml?: ExportXmlFn;
   readonly renderer?: BpmnRendererConfig;
-  /** Barrierefreiheitsschicht aktivieren (Vorgabe: an). */
+  /** Enable the accessibility layer (default: on). */
   readonly a11y?: boolean;
   /**
-   * Zweite Achse aus Plan §2.4: zeigt die Fläche ihre Bedienelemente auch
-   * dann, wenn nicht bearbeitet werden darf? `full` zeigt die Palette
-   * deaktiviert samt Begründung (richtig, wo `read` aus einem fehlenden Recht
-   * folgt), `minimal` lässt sie weg. Vorgabe `minimal` — eine lesende Fläche
-   * bekommt ohne ausdrückliche Ansage keine graue Werkzeugleiste.
+   * Second axis from plan §2.4: does the surface show its controls even when
+   * editing is not allowed? `full` shows the palette disabled together with
+   * the reason (right where `read` follows from a missing permission),
+   * `minimal` leaves it out. Default `minimal` — a read-only surface gets no
+   * grey toolbar without an explicit request.
    */
   readonly chrome?: EditorChrome;
-  /** Konfiguration der Bedienschicht (`config.editor`). */
+  /** Configuration of the interaction layer (`config.editor`). */
   readonly editor?: EditorConfig;
+  /**
+   * [OP-546] Host translation of the engine text (`src/i18n/text.ts`).
+   * Without it, or where it returns `undefined`, the text is English.
+   */
+  readonly translate?: BpmnTranslate;
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-018] Die Ebenennavigation, wie die Bedienschicht
- * sie sieht. Registriert als `didi`-Dienst `planeNavigation`.
+ * [ARCTOS-FULL-2026-08-31 · OP-018] Level navigation as the interaction layer
+ * sees it. Registered as the `didi` service `planeNavigation`.
  */
 export interface PlaneNavigation {
   canDrillDown(elementId: string): boolean;
@@ -137,29 +149,31 @@ export class BpmnCanvas {
   private readonly importXmlFn: ImportXmlFn | undefined;
   private readonly exportXmlFn: ExportXmlFn | undefined;
   private readonly useA11y: boolean;
+  /** [OP-546] The same text service the `didi` modules receive. */
+  private readonly text: BpmnText;
 
   private scene: Scene | null = null;
   private order: GraphOrder | null = null;
   private a11y: GraphA11y | null = null;
   private destroyed = false;
 
-  /** Der moddle-Baum der geladenen Datei — nur im Modus `edit` geführt. */
+  /** The moddle tree of the loaded file — only kept in `edit` mode. */
   private definitions: ModdleElement | null = null;
-  /** Der Eingabetext, Grundlage von Zusicherung Z-D. */
+  /** The input text, basis of guarantee Z-D. */
   private sourceXml: string | null = null;
-  /** Ist seit dem Import ein Kommando gelaufen? Beendet Z-D. */
+  /** Has a command run since the import? Ends Z-D. */
   private modified = false;
-  /** Die Szene ist eine Projektion; nach jeder Änderung neu zu rechnen. */
+  /** The scene is a projection; to be recomputed after every change. */
   private sceneStale = false;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-018] Welche `BPMNPlane` gerade gezeigt wird.
+   * [ARCTOS-FULL-2026-08-31 · OP-018] Which `BPMNPlane` is currently shown.
    *
-   * Die Zahl war bis hierher nirgends geführt — `buildScene` bekam überall die
-   * implizite `0`, und deshalb war jede weitere Ebene eines Dokuments
-   * unerreichbar. Sie steht hier und nicht in der Bedienschicht, weil auch der
-   * Lesemodus drillt und weil `currentScene()` sie kennen muss: eine Szene, die
-   * nach einer Bearbeitung neu gerechnet wird, muss dieselbe Ebene rechnen wie
-   * die, die auf dem Bildschirm steht.
+   * Until now this number was kept nowhere — `buildScene` received the
+   * implicit `0` everywhere, and that is why every further level of a
+   * document was unreachable. It lives here and not in the interaction layer,
+   * because read mode drills down too and because `currentScene()` has to
+   * know it: a scene recomputed after an edit must compute the same level as
+   * the one on screen.
    */
   private planeIndex = 0;
 
@@ -169,6 +183,7 @@ export class BpmnCanvas {
     this.importXmlFn = options.importXml;
     this.exportXmlFn = options.exportXml;
     this.useA11y = options.a11y !== false;
+    this.text = createBpmnText(options.translate);
 
     const modules: DiagramModule[] = [
       ...editorModulesFor({
@@ -177,21 +192,21 @@ export class BpmnCanvas {
       }),
     ];
     if (options.editor) {
-      // Der Dienstname ist wörtlich `config.editor`: `didi` löst einen Namen
-      // mit Punkt nur dann über das Optionsobjekt auf, wenn es keinen Anbieter
-      // dieses Namens gibt.
+      // The service name is literally `config.editor`: `didi` only resolves a
+      // name with a dot via the options object if there is no provider of
+      // that name.
       modules.push({
         "config.editor": ["value", options.editor],
       } as unknown as DiagramModule);
     }
 
-    // [ARCTOS-FULL-2026-08-31 · OP-018] Die Ebenennavigation als Dienst.
+    // [ARCTOS-FULL-2026-08-31 · OP-018] Level navigation as a service.
     //
-    // Sie gehört dieser Klasse — hier steht `planeIndex`, hier liegt der
-    // moddle-Baum. Damit das Kontextmenü (`src/editor`) sie trotzdem anbieten
-    // kann, ohne `BpmnCanvas` zu kennen, wird sie als `didi`-Wert eingehängt.
-    // Der Umweg über einen eigenen Dienst mit eigenem Zustand hätte eine
-    // zweite Wahrheit über die aktuelle Ebene erzeugt.
+    // It belongs to this class — `planeIndex` lives here, the moddle tree is
+    // here. So that the context menu (`src/editor`) can still offer it
+    // without knowing `BpmnCanvas`, it is plugged in as a `didi` value. The
+    // detour via a separate service with its own state would have created a
+    // second truth about the current level.
     const navigation: PlaneNavigation = {
       canDrillDown: (id) => this.canDrillDown(id),
       canDrillUp: () => this.canDrillUp(),
@@ -202,6 +217,11 @@ export class BpmnCanvas {
     };
     modules.push({
       planeNavigation: ["value", navigation],
+    } as unknown as DiagramModule);
+    // [OP-546] Registered after the module list, so it replaces the English
+    // default every mode starts with.
+    modules.push({
+      [BPMN_TEXT_SERVICE]: ["value", this.text],
     } as unknown as DiagramModule);
 
     this.diagram = new Diagram({
@@ -214,28 +234,29 @@ export class BpmnCanvas {
     this.eventBus = this.diagram.get<EventBus>("eventBus");
 
     if (isEditable(this.mode)) {
-      // Ein einziger Zuhörer entscheidet über Z-D. Er hängt am Kommandostapel
-      // und nicht an einer Absichtserklärung des Aufrufers: „bearbeitet" heißt
-      // „ein Kommando ist gelaufen", sonst nichts.
+      // A single listener decides about Z-D. It hangs on the command stack
+      // and not on a declaration of intent by the caller: "edited" means "a
+      // command has run", nothing else.
       this.eventBus.on("commandStack.changed", () => {
         this.modified = true;
         this.sceneStale = true;
       });
     }
 
-    // [ARCTOS-FULL-2026-08-31 · OP-018] Der Mausweg zum Drill-Down, in **allen**
-    // Modi: Doppelklick auf einen Subprozess mit eigener Ebene öffnet sie. Er
-    // steht hier und nicht in `src/editor`, weil auch die lesende Fläche drillt
-    // und dort keine Bedienschicht registriert ist. `canDrillDown` filtert —
-    // ein Doppelklick auf irgendetwas anderes bleibt für die Anwendung übrig
-    // (`apps/web` benutzt ihn für den Sprung zum aufgerufenen Prozess).
+    // [ARCTOS-FULL-2026-08-31 · OP-018] The mouse route to drill-down, in
+    // **all** modes: a double click on a subprocess with its own level opens
+    // it. It lives here and not in `src/editor`, because the read-only
+    // surface drills down too and no interaction layer is registered there.
+    // `canDrillDown` filters — a double click on anything else remains
+    // available to the application (`apps/web` uses it to jump to the called
+    // process).
     this.eventBus.on("element.dblclick", (event: unknown) => {
       const id = (event as { element?: { id?: string } }).element?.id;
       if (id && this.canDrillDown(id)) this.drillDown(id);
     });
   }
 
-  /** Zugriff auf einen `diagram-js`-Dienst (dieselben fünf wie heute). */
+  /** Access to a `diagram-js` service (the same five as today). */
   get<T>(name: string): T {
     return this.diagram.get<T>(name);
   }
@@ -248,7 +269,7 @@ export class BpmnCanvas {
     this.eventBus.off(event, listener as never);
   }
 
-  /** Importiert BPMN-XML und zeichnet es. */
+  /** Imports BPMN XML and draws it. */
   async importXml(xml: string): Promise<ImportDiagramResult> {
     const importer = this.importXmlFn ?? (await loadModelLayer());
     const result = await importer(xml);
@@ -256,13 +277,13 @@ export class BpmnCanvas {
       result.definitions,
       result.warnings.map(String),
     );
-    // Der Eingabetext ist die Grundlage von Z-D. Er wird **nach** dem Import
-    // gemerkt, weil dieser die Fläche zuvor leert.
+    // The input text is the basis of Z-D. It is remembered **after** the
+    // import, because the import clears the surface first.
     this.sourceXml = xml;
     return imported;
   }
 
-  /** Zeichnet einen bereits geladenen moddle-Baum. */
+  /** Draws an already loaded moddle tree. */
   importDefinitions(
     definitions: ModdleElement,
     externalWarnings: readonly string[] = [],
@@ -289,8 +310,8 @@ export class BpmnCanvas {
     this.order = buildGraphOrder(scene);
     this.fitViewport();
     this.installA11y(scene);
-    // Der Import selbst ist kein Bedienschritt: er läuft an der Kommandokette
-    // vorbei, und Z-D muss danach noch gelten.
+    // The import itself is not a user step: it bypasses the command chain,
+    // and Z-D must still hold afterwards.
     this.modified = false;
     this.sceneStale = false;
     return {
@@ -365,21 +386,23 @@ export class BpmnCanvas {
               element: this.elementRegistry.get(id),
             });
           },
-          // [ARCTOS-FULL-2026-08-31 · OP-018] Drill-Down gehört in **beide**
-          // Bedienarten und in **alle** Modi. Die Bedienschicht (`src/editor`)
-          // gibt es im Lesemodus nicht; die a11y-Schicht schon — deshalb sitzt
-          // die Tastaturbelegung dort und nicht in `EditorKeyboard`.
+          // [ARCTOS-FULL-2026-08-31 · OP-018] Drill-down belongs in **both**
+          // interaction styles and in **all** modes. The interaction layer
+          // (`src/editor`) does not exist in read mode; the a11y layer does —
+          // that is why the key binding lives there and not in
+          // `EditorKeyboard`.
           drillDown: (id) => this.drillDown(id),
           drillUp: () => this.drillUp(),
           canDrillDown: (id) => this.canDrillDown(id),
           planeLabel: () => this.currentPlaneLabel(),
         },
         scene,
+        { text: this.text },
       );
     }
   }
 
-  /** Selektion setzen (Selektion ≠ Fokus). */
+  /** Set the selection (selection ≠ focus). */
   select(elementId: string | null): void {
     const selection = this.diagram.get<{
       select: (element: unknown) => void;
@@ -389,7 +412,7 @@ export class BpmnCanvas {
     );
   }
 
-  /** Fokussiert ein Element in der Tastaturordnung. */
+  /** Focuses an element in the keyboard order. */
   focusElement(elementId: string): void {
     this.a11y?.focusElement(elementId);
   }
@@ -399,12 +422,12 @@ export class BpmnCanvas {
   }
 
   /**
-   * Auf den Viewport einpassen.
+   * Fit to the viewport.
    *
-   * Mit Sicherung: liefert die Rechnung keine brauchbare Zoomstufe — etwa weil
-   * der Container (noch) keine Größe hat —, wird auf 1 zurückgefallen. Eine
-   * NaN-Zoomstufe würde die Fläche stumm leeren, und genau solche stummen
-   * Ausfälle sollen hier nicht möglich sein.
+   * With a safeguard: if the computation yields no usable zoom level — for
+   * example because the container has no size (yet) — it falls back to 1. A
+   * NaN zoom level would silently empty the surface, and exactly such silent
+   * failures should not be possible here.
    */
   fitViewport(): void {
     let scale = Number.NaN;
@@ -423,19 +446,19 @@ export class BpmnCanvas {
   }
 
   /**
-   * Die Szene, im Editor-Modus bei Bedarf neu gerechnet.
+   * The scene, recomputed on demand in editor mode.
    *
-   * Nach einer Bearbeitung ist die alte Projektion falsch. Sie hier
-   * nachzuziehen statt sie fortzuschreiben ist die billigere und die ehrlichere
-   * Lösung: die Wahrheit steht im moddle-Baum, und `buildScene` liest sie.
+   * After an edit the old projection is wrong. Refreshing it here instead of
+   * updating it incrementally is the cheaper and the more honest solution:
+   * the truth lives in the moddle tree, and `buildScene` reads it.
    */
   private currentScene(): Scene | null {
     if (this.sceneStale && this.definitions) {
-      // [ARCTOS-FULL-2026-08-31 · OP-018] `this.planeIndex` statt der
-      // impliziten 0: nach einer Bearbeitung auf Ebene 2 hätte die
-      // Neuberechnung sonst Ebene 1 geliefert — Textalternative und
-      // SVG-Export hätten ein anderes Bild beschrieben als das, das zu sehen
-      // ist.
+      // [ARCTOS-FULL-2026-08-31 · OP-018] `this.planeIndex` instead of the
+      // implicit 0: after an edit on level 2 the recomputation would
+      // otherwise have returned level 1 — the text alternative and the SVG
+      // export would have described a different picture from the one on
+      // screen.
       this.scene = buildScene(this.definitions, this.planeIndex);
       this.order = buildGraphOrder(this.scene);
       this.sceneStale = false;
@@ -443,70 +466,79 @@ export class BpmnCanvas {
     return this.scene;
   }
 
-  /** Textalternative zum Bild (Tabelle + Fließtext). */
+  /** Text alternative to the image (table + prose). */
   getTextAlternative(): TextAlternativeModel {
     const scene = this.currentScene();
     if (!scene) {
-      return { rows: [], prose: "Es ist kein Diagramm geladen.", warnings: [] };
+      return {
+        rows: [],
+        prose: this.text.t("viewer.canvas.noDiagram"),
+        warnings: [],
+      };
     }
-    return buildTextAlternative(scene, this.order ?? undefined);
+    return buildTextAlternative(scene, this.order ?? undefined, this.text);
   }
 
   /**
-   * SVG-Export.
+   * SVG export.
    *
-   * Bewusst über den statischen Renderer statt über eine Serialisierung des
-   * Canvas-DOM: so enthält die Datei die ARIA-Namen und keinen Canvas-Zustand
-   * (Zoom, Selektionsmarker, Outline-Reste).
+   * Deliberately via the static renderer instead of a serialisation of the
+   * canvas DOM: that way the file contains the ARIA names and no canvas state
+   * (zoom, selection markers, outline leftovers).
    */
   exportSvg(title?: string): string {
     const scene = this.currentScene();
     if (!scene) {
-      throw new Error("Es ist kein Diagramm geladen.");
+      throw new Error("No diagram is loaded.");
     }
-    const alternative = buildTextAlternative(scene, this.order ?? undefined);
+    const alternative = buildTextAlternative(
+      scene,
+      this.order ?? undefined,
+      this.text,
+    );
     return toSvgString(
       renderScene(scene, {
-        title: title ?? "BPMN-Diagramm",
+        title: title ?? this.text.t("draw.svg.title"),
         description: alternative.prose,
+        text: this.text,
       }),
     );
   }
 
   /**
-   * BPMN-XML-Export.
+   * BPMN XML export.
    *
-   * **Zusicherung Z-D bleibt in Kraft, solange nichts bearbeitet wurde:** Ist
-   * seit dem Import kein Kommando gelaufen, kommt der Eingabetext byteweise
-   * unverändert zurück. Das ist die stärkste Form von „bit-treu", die es gibt,
-   * und sie gilt für jede lesende Fläche ohne Zutun.
+   * **Guarantee Z-D remains in force as long as nothing has been edited:** if
+   * no command has run since the import, the input text comes back
+   * byte-for-byte unchanged. That is the strongest form of "bit-faithful"
+   * there is, and it holds for every read-only surface without any effort.
    *
-   * Sobald ein Kommando gelaufen ist, gilt sie nicht mehr — dann *muss* die
-   * Ausgabe aus dem Modell kommen, sonst ginge die Bearbeitung verloren. Die
-   * Umschaltung hängt am Kommandostapel, nicht an einer Vermutung.
+   * As soon as a command has run, it no longer holds — then the output *has*
+   * to come from the model, otherwise the edit would be lost. The switch
+   * hangs on the command stack, not on a guess.
    */
   async exportXml(): Promise<string> {
     if (!this.definitions) {
-      throw new Error("Es ist kein Diagramm geladen.");
+      throw new Error("No diagram is loaded.");
     }
     if (!this.modified && this.sourceXml !== null) return this.sourceXml;
     const exporter = this.exportXmlFn ?? (await loadModelExport());
     return exporter(this.definitions);
   }
 
-  /** Wurde seit dem Import ein Kommando ausgeführt? (Z-D gilt nicht mehr.) */
+  /** Has a command been executed since the import? (Z-D no longer holds.) */
   get dirty(): boolean {
     return this.modified;
   }
 
-  /** Der geladene moddle-Baum, oder `null`. */
+  /** The loaded moddle tree, or `null`. */
   getDefinitions(): ModdleElement | null {
     return this.definitions;
   }
 
   // -------------------------------------------------------------------------
-  // Kommandostapel — im Lesemodus gibt es ihn nicht, und dann sagen diese
-  // Methoden das, statt Handlungsfähigkeit vorzutäuschen.
+  // Command stack — in read mode there is none, and then these methods say
+  // so instead of pretending to be able to act.
   // -------------------------------------------------------------------------
 
   private commandStack(): CommandStackLike | null {
@@ -541,61 +573,61 @@ export class BpmnCanvas {
   }
 
   // -------------------------------------------------------------------------
-  // [ARCTOS-FULL-2026-08-31 · OP-018] Ebenen und Drill-Down
+  // [ARCTOS-FULL-2026-08-31 · OP-018] Levels and drill-down
   //
-  // Gemessen an `test/corpus/synth-nested-subprocesses.bpmn`: das Dokument hat
-  // zwei `BPMNPlane`s (3 Formen + 2 Kanten auf Ebene 1, 4 Formen + 3 Kanten auf
-  // Ebene 2). Vor dieser Arbeit war Ebene 2 mit keiner Bedienung erreichbar,
-  // obwohl `buildScene` sie seit jeher zeichnen kann — es fehlte allein die
-  // Navigation. `buildScene` warnte darüber sogar („Definitionen enthalten 2
-  // Diagramme; gezeichnet wird Nr. 1"), ohne dass jemand etwas tun konnte.
+  // Measured on `test/corpus/synth-nested-subprocesses.bpmn`: the document has
+  // two `BPMNPlane`s (3 shapes + 2 edges on level 1, 4 shapes + 3 edges on
+  // level 2). Before this work level 2 was reachable by no interaction, even
+  // though `buildScene` has always been able to draw it — only the
+  // navigation was missing. `buildScene` even warned about it ("Definitions
+  // contain 2 diagrams; drawing no. 1"), without anyone being able to do
+  // anything.
   // -------------------------------------------------------------------------
 
-  /** Alle Ebenen des geladenen Dokuments. Leer, solange nichts geladen ist. */
+  /** All levels of the loaded document. Empty as long as nothing is loaded. */
   getPlanes(): readonly PlaneInfo[] {
     return this.definitions ? planesOf(this.definitions) : [];
   }
 
-  /** Welche Ebene gerade gezeigt wird. */
+  /** Which level is currently shown. */
   getPlaneIndex(): number {
     return this.planeIndex;
   }
 
-  /** Der Weg von der obersten Ebene bis zur aktuellen — die Brotkrume. */
+  /** The path from the top level to the current one — the breadcrumb. */
   getPlanePath(): readonly PlaneInfo[] {
     return this.definitions ? planePath(this.definitions, this.planeIndex) : [];
   }
 
-  /** Verbirgt sich hinter diesem Element eine eigene Ebene? */
+  /** Is there a level of its own behind this element? */
   canDrillDown(elementId: string): boolean {
     if (!this.definitions) return false;
     const index = planeIndexFor(this.definitions, elementId);
     return index !== undefined && index !== this.planeIndex;
   }
 
-  /** Gibt es eine übergeordnete Ebene? */
+  /** Is there a parent level? */
   canDrillUp(): boolean {
     return this.getPlanePath().length > 1;
   }
 
   /**
-   * Zeigt eine andere Ebene desselben Dokuments.
+   * Shows another level of the same document.
    *
-   * **Was dabei erhalten bleibt und was nicht.** Der moddle-Baum ist die
-   * Wahrheit und wird nicht angefasst: jede Bearbeitung, die auf einer anderen
-   * Ebene gemacht wurde, steht weiterhin darin und geht in den Export ein.
-   * Erhalten bleibt auch Zusicherung Z-D — wurde nichts bearbeitet, liefert
-   * `exportXml()` weiterhin den Eingabetext byteweise.
+   * **What is preserved and what is not.** The moddle tree is the truth and
+   * is not touched: every edit made on another level remains in it and goes
+   * into the export. Guarantee Z-D is preserved as well — if nothing was
+   * edited, `exportXml()` still returns the input text byte-for-byte.
    *
-   * **Nicht** erhalten bleibt im Bearbeitungsmodus die Rückgängig-Kette: der
-   * Ebenenwechsel baut die Elementobjekte neu auf, und ein Kommandostapel, der
-   * auf die alten Objekte zeigt, würde beim nächsten Strg+Z auf Leichen
-   * arbeiten (dieselbe Überlegung wie in `UMSETZUNG-WELLE-1C.md` §6 zu
-   * eingeklappten Subprozessen). Die saubere Lösung wäre, alle Ebenen
-   * gleichzeitig als `root`-Elemente zu importieren; das liegt in
-   * `src/modeling/importer.ts` und damit in fremder Dateihoheit — siehe
-   * `docs/UMSETZUNG-WELLE-2B.md`, „Was an die folgenden Wellen weitergeht".
-   * Der Wechsel sagt das an, statt es geschehen zu lassen.
+   * What is **not** preserved in edit mode is the undo chain: the level
+   * switch rebuilds the element objects, and a command stack pointing at the
+   * old objects would work on corpses at the next Ctrl+Z (the same
+   * consideration as in `UMSETZUNG-WELLE-1C.md` §6 on collapsed subprocesses).
+   * The clean solution would be to import all levels at the same time as
+   * `root` elements; that lives in `src/modeling/importer.ts` and thus under
+   * someone else's file ownership — see `docs/UMSETZUNG-WELLE-2B.md`, "What
+   * is passed on to the following waves". The switch announces this instead
+   * of letting it happen.
    */
   showPlane(index: number): boolean {
     const definitions = this.definitions;
@@ -605,9 +637,9 @@ export class BpmnCanvas {
       return false;
     }
 
-    // `clear()` und `renderScene()` setzen beide `definitions`, `sourceXml` und
-    // `modified` zurück — sie sind für „ein anderes Dokument" gedacht, und das
-    // hier ist dasselbe Dokument aus einem anderen Blickwinkel.
+    // `clear()` and `renderScene()` both reset `definitions`, `sourceXml` and
+    // `modified` — they are meant for "a different document", and this here
+    // is the same document from a different angle.
     const keptXml = this.sourceXml;
     const keptModified = this.modified;
 
@@ -633,16 +665,18 @@ export class BpmnCanvas {
     this.sceneStale = false;
     this.planeIndex = index;
 
-    // Die Ansage steht hier und nicht in `GraphA11y`: der Ebenenwechsel setzt
-    // die a11y-Schicht neu auf, und die Live-Region der alten Instanz ist
-    // danach aus dem Dokument entfernt. Sie nennt Ziel **und** Umfang — nach
-    // einem Wechsel ist der ganze Bildschirm ein anderer, und wer ihn nicht
-    // sieht, braucht beides, um sich neu zu verorten.
+    // The announcement lives here and not in `GraphA11y`: the level switch
+    // sets the a11y layer up anew, and the live region of the old instance is
+    // removed from the document afterwards. It names target **and** size —
+    // after a switch the whole screen is a different one, and whoever cannot
+    // see it needs both to get their bearings again.
     const scene = this.scene;
     this.a11y?.announce(
-      `Ebene ${this.currentPlaneLabel()}. ${String(
+      this.text.count(
+        "viewer.canvas.planeChanged",
         (scene?.shapes.length ?? 0) + (scene?.connections.length ?? 0),
-      )} Elemente. Umschalt und O führt zurück.`,
+        { plane: this.currentPlaneLabel() },
+      ),
     );
 
     this.eventBus.fire("plane.changed", {
@@ -652,7 +686,7 @@ export class BpmnCanvas {
     return true;
   }
 
-  /** Öffnet die Ebene hinter `elementId`, falls es eine gibt. */
+  /** Opens the level behind `elementId`, if there is one. */
   drillDown(elementId: string): boolean {
     if (!this.definitions) return false;
     const index = planeIndexFor(this.definitions, elementId);
@@ -660,7 +694,7 @@ export class BpmnCanvas {
     return this.showPlane(index);
   }
 
-  /** Eine Ebene zurück. */
+  /** One level back. */
   drillUp(): boolean {
     const path = this.getPlanePath();
     const parent = path[path.length - 2];
@@ -668,11 +702,13 @@ export class BpmnCanvas {
     return this.showPlane(parent.index);
   }
 
-  /** Anzeigename der aktuellen Ebene — für Brotkrume und Ansage. */
+  /** Display name of the current level — for breadcrumb and announcement. */
   currentPlaneLabel(): string {
     const path = this.getPlanePath();
     const current = path[path.length - 1];
-    return current ? planeLabel(current) : "Ebene";
+    return current
+      ? planeLabel(current, this.text)
+      : this.text.t("draw.planes.fallback");
   }
 
   get editable(): boolean {
@@ -692,7 +728,7 @@ export class BpmnCanvas {
     this.planeIndex = 0;
   }
 
-  /** Räumt Diagramm, Ereignisse und die a11y-Schicht auf. */
+  /** Cleans up the diagram, events and the a11y layer. */
   destroy(): void {
     if (this.destroyed) {
       return;
@@ -714,30 +750,30 @@ export class BpmnCanvas {
 }
 
 /**
- * Lädt die Modellschicht erst beim ersten Gebrauch.
+ * Loads the model layer only on first use.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-167] Hier stand der Modulpfad in einer
- * **Variablen** (`const specifier = "../model/index.js"`) samt
- * `/* @vite-ignore *\/`, mit der Begründung: „so übersetzt dieses Paket auch
- * dann, wenn `src/model/index.ts` (anderer Arbeitsstrang) noch nicht
- * existiert." Der Strang ist gelandet, die Datei steht, und die Krücke hat
- * sich in einen Defekt verwandelt:
+ * [ARCTOS-FULL-2026-08-31 · OP-167] Here the module path was in a
+ * **variable** (`const specifier = "../model/index.js"`) together with
+ * `/* @vite-ignore *\/`, with the rationale: "this way the package compiles
+ * even if `src/model/index.ts` (another work strand) does not exist yet."
+ * The strand has landed, the file is in place, and the crutch has turned
+ * into a defect:
  *
- *   * Ein Bezeichner in einer Variablen ist für den Bündler nicht auflösbar.
- *     Der Produktionsbau meldete `Module not found: Can't resolve
- *     '../model/index.js'` — vier Warnungen, gemessen am Bau vom 2026-09-03.
- *   * Die Endung `.js` ist obendrein die Fehlerklasse, die in diesem Audit
- *     schon einmal 711 Importe in 139 Dateien betraf: der Baum liegt als
- *     TypeScript vor, `../model/index.js` gibt es nicht.
- *   * `try/catch` machte daraus keine klare Meldung, sondern verdeckte den
- *     Auflösefehler hinter „Die Modellschicht ist nicht verfügbar" — der
- *     Bündler hätte ihn beim Bauen gemeldet, der Code hat ihn zur Laufzeit
- *     eingefangen.
+ *   * A specifier in a variable cannot be resolved by the bundler. The
+ *     production build reported `Module not found: Can't resolve
+ *     '../model/index.js'` — four warnings, measured on the build of
+ *     2026-09-03.
+ *   * On top of that, the `.js` extension is the defect class that in this
+ *     audit already affected 711 imports in 139 files once: the tree is
+ *     TypeScript, `../model/index.js` does not exist.
+ *   * `try/catch` did not turn this into a clear message but hid the
+ *     resolution error behind "The model layer is not available" — the
+ *     bundler would have reported it at build time, the code caught it at
+ *     runtime.
  *
- * Jetzt ein gewöhnlicher dynamischer Import mit literalem Bezeichner: der
- * Bündler löst ihn auf und legt ein eigenes Stück an, die Trägheit bleibt
- * also erhalten — sie war der einzige Teil dieser Konstruktion, der einen
- * Zweck hatte.
+ * Now an ordinary dynamic import with a literal specifier: the bundler
+ * resolves it and creates a chunk of its own, so the laziness is preserved —
+ * it was the only part of this construction that had a purpose.
  */
 async function loadModelLayer(): Promise<ImportXmlFn> {
   const loaded = await import("../model/index");
@@ -745,12 +781,12 @@ async function loadModelLayer(): Promise<ImportXmlFn> {
     return loaded.importXml as ImportXmlFn;
   }
   throw new Error(
-    "Die Modellschicht (src/model) exportiert kein `importXml`. " +
-      "Übergib stattdessen importXml in den Optionen.",
+    "The model layer (src/model) does not export `importXml`. " +
+      "Pass importXml in the options instead.",
   );
 }
 
-/** Dieselbe Trägheit für den Rückweg — siehe {@link loadModelLayer}. */
+/** The same laziness for the way back — see {@link loadModelLayer}. */
 async function loadModelExport(): Promise<ExportXmlFn> {
   const loaded = await import("../model/index");
   if (typeof loaded.exportXml === "function") {
@@ -761,8 +797,8 @@ async function loadModelExport(): Promise<ExportXmlFn> {
     return (definitions) => serialise(definitions, { format: true });
   }
   throw new Error(
-    "Die Modellschicht (src/model) exportiert kein `exportXml`. " +
-      "Übergib stattdessen exportXml in den Optionen.",
+    "The model layer (src/model) does not export `exportXml`. " +
+      "Pass exportXml in the options instead.",
   );
 }
 

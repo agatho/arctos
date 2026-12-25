@@ -1,18 +1,17 @@
-// [ARCTOS-FULL-2026-08-31 · OP-083] Die Anmeldeabfrage auf `user`.
+// [ARCTOS-FULL-2026-08-31 · OP-083] The sign-in query on `user`.
 //
-// `lookupUserByEmail` ist die Kapsel, die Migration 0455/0456 möglich gemacht
-// hat: bis dahin las der Anmeldepfad `user` per E-Mail über den kontextlosen
-// Basis-Pool, und damit das unter `grc_app` überhaupt etwas zurückgab, trug die
-// `user`-Policy aus 0392 eine dritte Disjunktion — „oder die Verbindung trägt
-// gar keinen Kontext". Der Preis war das gesamte Nutzerverzeichnis ALLER
-// Mandanten auf jeder kontextlosen Verbindung.
+// `lookupUserByEmail` is the encapsulation that made migration 0455/0456
+// possible: until then the sign-in path read `user` by email via the
+// context-less base pool, and so that this returned anything at all under
+// `grc_app`, the `user` policy from 0392 carried a third disjunction — "or
+// the connection carries no context at all". The price was the entire user
+// directory of ALL tenants on every context-less connection.
 //
-// Die SQL-Funktion selbst prüfen die RLS-Suiten gegen eine echte Datenbank
-// (`packages/db/tests/rls/user-table-contextless.test.ts`). Hier steht die
-// Schicht darüber — und die ist sicherheitsrelevant, weil sie entscheidet, was
-// aus einer Zeile wird, die nicht so aussieht wie erwartet. Eine Abbildung, die
-// bei einer unerwarteten Zeile etwas Wahrheitsgemäßes liefert, ist an dieser
-// Stelle ein Anmeldeloch.
+// The RLS suites test the SQL function itself against a real database
+// (`packages/db/tests/rls/user-table-contextless.test.ts`). Here is the layer
+// above it — and it is security-relevant, because it decides what becomes of
+// a row that does not look as expected. A mapping that yields something
+// truthy for an unexpected row is a sign-in hole at this point.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -45,8 +44,8 @@ const ROW = {
 
 beforeEach(() => execute.mockReset());
 
-describe("lookupUserByEmail — beide Ergebnisformen des Treibers", () => {
-  it("liest ein nacktes Array", async () => {
+describe("lookupUserByEmail — both result shapes of the driver", () => {
+  it("reads a bare array", async () => {
     execute.mockResolvedValueOnce([ROW]);
     await expect(lookupUserByEmail("anna@example.com")).resolves.toMatchObject({
       id: "u-1",
@@ -54,28 +53,28 @@ describe("lookupUserByEmail — beide Ergebnisformen des Treibers", () => {
     });
   });
 
-  it("liest ein `{ rows: [...] }`", async () => {
+  it("reads a `{ rows: [...] }`", async () => {
     execute.mockResolvedValueOnce({ rows: [ROW] });
     await expect(lookupUserByEmail("anna@example.com")).resolves.toMatchObject({
       id: "u-1",
     });
   });
 
-  it("gibt `null` zurück, wenn die Funktion keine Zeile liefert", async () => {
+  it("returns `null` when the function yields no row", async () => {
     execute.mockResolvedValueOnce([]);
     await expect(
-      lookupUserByEmail("gibtsnicht@example.com"),
+      lookupUserByEmail("doesnotexist@example.com"),
     ).resolves.toBeNull();
   });
 
-  it("gibt `null` zurück, wenn das Ergebnis weder Array noch `rows` ist", async () => {
+  it("returns `null` when the result is neither an array nor `rows`", async () => {
     execute.mockResolvedValueOnce({});
     await expect(lookupUserByEmail("anna@example.com")).resolves.toBeNull();
   });
 });
 
-describe("lookupUserByEmail — die Abbildung, auf die sich der Anmeldepfad verlässt", () => {
-  it("reicht genau die Anmeldefelder durch", async () => {
+describe("lookupUserByEmail — the mapping the sign-in path relies on", () => {
+  it("passes exactly the sign-in fields through", async () => {
     execute.mockResolvedValueOnce([ROW]);
     await expect(lookupUserByEmail("anna@example.com")).resolves.toEqual({
       id: "u-1",
@@ -88,31 +87,31 @@ describe("lookupUserByEmail — die Abbildung, auf die sich der Anmeldepfad verl
     });
   });
 
-  it("meldet `isActive` nur bei echtem `true`", async () => {
-    // Der Treiber kann Booleans als Zeichenketten liefern; `"f"` ist in
-    // JavaScript truthy. Ein `!!row.is_active` hätte hier ein DEAKTIVIERTES
-    // Konto als aktiv gemeldet — und `credentialsProvider` lässt genau darauf
-    // die Anmeldung zu.
+  it("reports `isActive` only for a real `true`", async () => {
+    // The driver can return booleans as strings; `"f"` is truthy in
+    // JavaScript. A `!!row.is_active` would have reported a DEACTIVATED
+    // account as active here — and `credentialsProvider` admits the sign-in
+    // on exactly that.
     execute.mockResolvedValueOnce([{ ...ROW, is_active: "f" }]);
     await expect(lookupUserByEmail("anna@example.com")).resolves.toMatchObject({
       isActive: false,
     });
   });
 
-  it("meldet `mustChangePassword` nur bei echtem `true`", async () => {
-    // Andere Richtung, gleicher Grund: ein `"f"`, das als `true` durchginge,
-    // sperrte einen gültigen Anmelder in den Passwortwechsel.
+  it("reports `mustChangePassword` only for a real `true`", async () => {
+    // Other direction, same reason: an `"f"` that passed as `true` would
+    // lock a valid user into the password change.
     execute.mockResolvedValueOnce([{ ...ROW, must_change_password: "f" }]);
     await expect(lookupUserByEmail("anna@example.com")).resolves.toMatchObject({
       mustChangePassword: false,
     });
   });
 
-  it('macht aus einem fehlenden Passwort-Hash `null`, nicht `"undefined"`', async () => {
-    // `found?.passwordHash` ist im Anmeldepfad die Weiche zum Timing-Ausgleich.
-    // Ein Hash, der die Zeichenkette "undefined" wäre, ginge in `compare()` —
-    // ein Vergleich gegen einen ungültigen Hash statt eines bewussten
-    // Fehlschlags.
+  it('turns a missing password hash into `null`, not `"undefined"`', async () => {
+    // In the sign-in path, `found?.passwordHash` is the switch to the timing
+    // equalisation. A hash that was the string "undefined" would go into
+    // `compare()` — a comparison against an invalid hash instead of a
+    // deliberate failure.
     execute.mockResolvedValueOnce([{ ...ROW, password_hash: null }]);
     const row = await lookupUserByEmail("anna@example.com");
     expect(row?.passwordHash).toBeNull();
@@ -124,7 +123,7 @@ describe("lookupUserByEmail — die Abbildung, auf die sich der Anmeldepfad verl
     expect(sparse?.passwordHash).toBeNull();
   });
 
-  it('setzt Vorgaben für Name und Sprache, statt `"null"` anzuzeigen', async () => {
+  it('sets defaults for name and language instead of showing `"null"`', async () => {
     execute.mockResolvedValueOnce([{ ...ROW, name: null, language: null }]);
     await expect(lookupUserByEmail("anna@example.com")).resolves.toMatchObject({
       name: "",
@@ -132,9 +131,9 @@ describe("lookupUserByEmail — die Abbildung, auf die sich der Anmeldepfad verl
     });
   });
 
-  it("gibt genau eine Zeile zurück, auch wenn die Funktion mehrere lieferte", async () => {
-    // Die SQL-Funktion ist auf eine Zeile begrenzt. Sollte sie das je nicht
-    // mehr sein, darf die Anmeldung nicht die zweite Identität nehmen.
+  it("returns exactly one row, even when the function yielded several", async () => {
+    // The SQL function is limited to one row. Should that ever no longer be
+    // the case, the sign-in must not take the second identity.
     execute.mockResolvedValueOnce([ROW, { ...ROW, id: "u-999" }]);
     await expect(lookupUserByEmail("anna@example.com")).resolves.toMatchObject({
       id: "u-1",
@@ -142,28 +141,28 @@ describe("lookupUserByEmail — die Abbildung, auf die sich der Anmeldepfad verl
   });
 });
 
-describe("lookupUserByEmail — die Abfrage selbst", () => {
-  it("ruft die gekapselte Funktion und nicht die Tabelle", async () => {
+describe("lookupUserByEmail — the query itself", () => {
+  it("calls the encapsulated function, not the table", async () => {
     execute.mockResolvedValueOnce([ROW]);
     await lookupUserByEmail("anna@example.com");
     expect(execute).toHaveBeenCalledTimes(1);
-    // Der SQL-Wrapper von drizzle traegt die Fragmente in `queryChunks`;
-    // geprueft wird, dass der Funktionsname darin vorkommt und keine nackte
-    // `FROM "user"`-Abfrage.
+    // drizzle's SQL wrapper carries the fragments in `queryChunks`; the check
+    // is that the function name occurs in them and not a bare
+    // `FROM "user"` query.
     const text = JSON.stringify(execute.mock.calls[0]![0]);
     expect(text).toContain("auth_lookup_user_by_email");
   });
 
-  it("reicht die Adresse als Parameter, nicht als eingebauten Text", async () => {
+  it("passes the address as a parameter, not as embedded text", async () => {
     execute.mockResolvedValueOnce([]);
-    const boshaft = 'a\'; DROP TABLE "user"; --';
-    await lookupUserByEmail(boshaft);
+    const malicious = 'a\'; DROP TABLE "user"; --';
+    await lookupUserByEmail(malicious);
 
-    // drizzle setzt die Abfrage aus `queryChunks` zusammen: `StringChunk`s
-    // sind SQL-TEXT, alles andere sind eingesetzte Werte, die der Dialekt
-    // später bindet. Der Nachweis, auf den es ankommt, ist deshalb nicht
-    // „irgendwo steht der Wert", sondern: der SQL-Text ist unverändert und
-    // enthält von der Eingabe kein Zeichen.
+    // drizzle assembles the query from `queryChunks`: `StringChunk`s are SQL
+    // TEXT, everything else is substituted values that the dialect binds
+    // later. The proof that matters is therefore not "the value appears
+    // somewhere", but: the SQL text is unchanged and contains not one
+    // character of the input.
     const chunks = (execute.mock.calls[0]![0] as { queryChunks: unknown[] })
       .queryChunks;
     const sqlText = chunks
@@ -175,10 +174,10 @@ describe("lookupUserByEmail — die Abfrage selbst", () => {
       )
       .flatMap((c) => c.value)
       .join("");
-    const werte = chunks.filter((c) => typeof c === "string");
+    const values = chunks.filter((c) => typeof c === "string");
 
     expect(sqlText).toBe("SELECT * FROM public.auth_lookup_user_by_email()");
     expect(sqlText).not.toContain("DROP TABLE");
-    expect(werte).toEqual([boshaft]);
+    expect(values).toEqual([malicious]);
   });
 });

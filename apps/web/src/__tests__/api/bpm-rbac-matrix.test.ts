@@ -49,8 +49,34 @@ const MATRIX: RouteSpec[] = [
   },
   { path: "[id]/audit-trail/route.ts", method: "GET", expectedRoles: [] },
   { path: "[id]/health-score/route.ts", method: "GET", expectedRoles: [] },
-  { path: "[id]/sign-off/route.ts", method: "POST", expectedRoles: [] },
+  // [OP-513] the sign-off roles; the role signed in must also be held
+  {
+    path: "[id]/sign-off/route.ts",
+    method: "POST",
+    expectedRoles: [
+      "process_owner",
+      "quality_manager",
+      "compliance_officer",
+      "dpo",
+      "auditor",
+      "admin",
+      "ciso",
+      "risk_manager",
+    ],
+  },
   { path: "[id]/sign-off/route.ts", method: "GET", expectedRoles: [] },
+  // [OP-523] Approve, reject and send back belong to the second line; the
+  // auditor (third line) is no longer admitted to the status route.
+  {
+    path: "[id]/status/route.ts",
+    method: "PUT",
+    expectedRoles: [
+      "admin",
+      "process_owner",
+      "risk_manager",
+      "compliance_officer",
+    ],
+  },
   {
     path: "[id]/risks/bulk-link/route.ts",
     method: "POST",

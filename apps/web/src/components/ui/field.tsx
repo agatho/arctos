@@ -239,18 +239,17 @@ function hasAccessibleName(el: HTMLElement): boolean {
  * Returns the ref callback to attach to the control.
  */
 /**
- * Reicht einen Knoten an einen weitergegebenen Verweis durch — Rueckruf wie
- * Objektverweis.
+ * Passes a node through to a forwarded ref — callback ref and object ref
+ * alike.
  *
- * [Welle 7a · OP-080] Diese drei Zeilen standen bis Welle 7a im Rumpf von
- * `useAccessibleNameFallback`, und `react-hooks/immutability` meldete sie:
- * „Modifying component props or hook arguments is not allowed." Der Regel
- * fehlt die Unterscheidung, ob die Zuweisung beim Rendern oder — wie hier —
- * aus einem Verweis-Rueckruf zur Festschreibungszeit geschieht; sie sieht
- * eine Zuweisung an ein Hook-Argument im Rumpf eines Hooks. Nachgemessen:
- * dieselbe Zuweisung in einer Funktion auf Modulebene meldet sie nicht. Der
- * Weiterreichungsschritt ist damit einmal benannt statt an jeder Stelle
- * wiederholt.
+ * [Wave 7a · OP-080] Until Wave 7a these three lines stood in the body of
+ * `useAccessibleNameFallback`, and `react-hooks/immutability` reported them:
+ * "Modifying component props or hook arguments is not allowed." The rule
+ * lacks the distinction between an assignment during render and one — as
+ * here — from a ref callback at commit time; it sees an assignment to a
+ * hook argument in the body of a hook. Re-measured: it does not report the
+ * same assignment in a module-level function. The forwarding step is thus
+ * named once instead of being repeated at every site.
  */
 function assignForwardedRef<T>(
   ref: React.Ref<T> | undefined,
@@ -266,20 +265,19 @@ export function useAccessibleNameFallback<T extends HTMLElement>(
 ): React.RefCallback<T> {
   const elementRef = React.useRef<T | null>(null);
   const fallbackRef = React.useRef(fallback);
-  // [Welle 7a · OP-080] Im EFFEKT nachgezogen, nicht beim Rendern — dieselbe
-  // Klasse wie in `modal-shell.tsx` und `arctos-bpmn-canvas.tsx`. Sichtbar
-  // wurde die Stelle erst, nachdem die Zuweisung an `forwardedRef` unten
-  // ausgelagert war: davor brach der Compiler diese Funktion vorher ab und
-  // kam gar nicht bis hierher.
+  // [Wave 7a · OP-080] Synced in the EFFECT, not during render — the same
+  // class as in `modal-shell.tsx` and `arctos-bpmn-canvas.tsx`. The spot only
+  // became visible after the assignment to `forwardedRef` below had been
+  // extracted: before that, the compiler bailed out of this function earlier
+  // and never got this far.
   //
-  // Die Reihenfolge stimmt in beide Richtungen, nachgesehen: Dieser Effekt
-  // steht VOR `React.useEffect(apply)`, wird also in jeder Festschreibung
-  // vorher ausgefuehrt. Und der Verweis-Rueckruf unten, der `apply()` schon
-  // zur Festschreibungszeit — also vor allen Effekten — aufruft, liest beim
-  // ersten Einhaengen genau den Wert, mit dem `useRef(fallback)` belegt
-  // wurde; laeuft er spaeter erneut (weil `forwardedRef` die Identitaet
-  // wechselt), holen die beiden Effekte unmittelbar danach denselben
-  // Durchlauf nach.
+  // The ordering holds in both directions, checked: this effect stands
+  // BEFORE `React.useEffect(apply)`, so it runs first in every commit. And
+  // the ref callback below, which calls `apply()` already at commit time —
+  // i.e. before all effects — reads on first mount exactly the value
+  // `useRef(fallback)` was initialised with; if it runs again later
+  // (because `forwardedRef` changes identity), the two effects catch up on
+  // the same pass immediately afterwards.
   React.useEffect(() => {
     fallbackRef.current = fallback;
   });

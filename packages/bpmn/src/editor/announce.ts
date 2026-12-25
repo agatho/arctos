@@ -1,23 +1,23 @@
 /// <reference lib="dom" />
 
 /**
- * Ansage jeder Bedienhandlung an die Live-Region.
+ * Announces every user action to the live region.
  *
- * Der Auftrag ist hier eng: **jede Aktion meldet ihr Ergebnis an die
- * Live-Region des Viewers.** Genau deshalb legt dieser Dienst keine zweite
- * Region an, wenn es schon eine gibt: `GraphA11y` (`src/viewer/a11y.ts`)
- * erzeugt `.arctos-bpmn-live` am äußeren Container, und zwei konkurrierende
- * `aria-live`-Bereiche im selben Bauteil sind für einen Screenreader schlimmer
- * als einer — sie unterbrechen sich gegenseitig und die Reihenfolge der
- * Ansagen wird unvorhersagbar.
+ * The brief here is narrow: **every action reports its result to the
+ * viewer's live region.** That is exactly why this service does not create a
+ * second region if one already exists: `GraphA11y` (`src/viewer/a11y.ts`)
+ * creates `.arctos-bpmn-live` on the outer container, and two competing
+ * `aria-live` areas in the same component are worse for a screen reader than
+ * one — they interrupt each other and the order of announcements becomes
+ * unpredictable.
  *
- * Der Dienst sucht deshalb aufwärts nach einer vorhandenen Region und legt nur
- * dann eine eigene an, wenn der Editor ohne Betrachterschicht läuft (Tests,
- * serverseitige Nutzung).
+ * The service therefore searches upwards for an existing region and only
+ * creates its own when the editor runs without the viewer layer (tests,
+ * server-side use).
  *
- * `aria-live="polite"` und nicht `assertive`: eine Bedienhandlung, die der
- * Nutzer selbst ausgelöst hat, muss nichts unterbrechen. `assertive` bleibt
- * Fehlermeldungen vorbehalten — dafür gibt es {@link EditorAnnouncer.reject}.
+ * `aria-live="polite"` and not `assertive`: a user action the user triggered
+ * themselves need not interrupt anything. `assertive` is reserved for error
+ * messages — that is what {@link EditorAnnouncer.reject} is for.
  */
 
 const LIVE_CLASS = "arctos-bpmn-live";
@@ -40,11 +40,11 @@ export class EditorAnnouncer {
   }
 
   /**
-   * Ergebnis einer Bedienhandlung ansagen.
+   * Announce the result of a user action.
    *
-   * Wiederholt sich der Text, wird die Region kurz geleert — sonst meldet ein
-   * Screenreader die zweite gleiche Meldung nicht, und „nichts gehört" ist
-   * nicht von „nichts passiert" zu unterscheiden.
+   * If the text repeats, the region is briefly cleared — otherwise a screen
+   * reader does not announce the second identical message, and "heard
+   * nothing" cannot be told apart from "nothing happened".
    */
   announce(message: string): void {
     const region = this.region();
@@ -56,7 +56,7 @@ export class EditorAnnouncer {
     this.lastMessage = message;
   }
 
-  /** Eine Handlung, die die Regeln verweigert haben. */
+  /** An action the rules have refused. */
   reject(message: string): void {
     const region = this.alert();
     if (!region) return;
@@ -65,7 +65,7 @@ export class EditorAnnouncer {
     this.lastMessage = message;
   }
 
-  /** Nur für Tests und Fehlersuche. */
+  /** For tests and debugging only. */
   last(): string {
     return this.lastMessage;
   }
@@ -94,10 +94,10 @@ export class EditorAnnouncer {
 export default EditorAnnouncer;
 
 /**
- * Vom Canvas-Container aufwärts nach einer vorhandenen Region suchen.
+ * Search upwards from the canvas container for an existing region.
  *
- * Bewusst aufwärts und nicht global: in einer Anwendung mit zwei Diagrammen auf
- * einer Seite darf die Ansage des einen nicht in der Region des anderen landen.
+ * Deliberately upwards and not global: in an application with two diagrams on
+ * one page, the announcement of one must not land in the region of the other.
  */
 function findUpwards(
   start: HTMLElement,
@@ -122,7 +122,7 @@ function createRegion(
   region.setAttribute("role", role);
   region.setAttribute("aria-live", live);
   region.setAttribute("aria-atomic", "true");
-  // Für Screenreader vorhanden, visuell nicht — ohne auf ein Stylesheet zu bauen.
+  // Present for screen readers, not visually — without relying on a stylesheet.
   region.style.position = "absolute";
   region.style.width = "1px";
   region.style.height = "1px";

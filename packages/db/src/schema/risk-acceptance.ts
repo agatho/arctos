@@ -1,21 +1,21 @@
 // Risk Acceptance + ERM-Sync-Config (ADR-014 Phase 3)
 //
-// - risk_acceptance -- formelle Risk-Acceptance-Decisions mit Revoke-Flow
+// - risk_acceptance -- formal risk acceptance decisions with a revoke flow
 //   (ISO 27005 Clause 10)
-// - risk_acceptance_authority -- Authority-Matrix: wer darf welchen
-//   Risk-Score akzeptieren (z. B. bis 15 = risk_manager, bis 25 = admin)
-// - erm_sync_config -- Per-Modul-Config fuer automatische Risk-Erstellung
-//   aus Findings/Incidents/Vulnerabilities
+// - risk_acceptance_authority -- authority matrix: who may accept which
+//   risk score (e.g. up to 15 = risk_manager, up to 25 = admin)
+// - erm_sync_config -- per-module config for automatic risk creation
+//   from findings/incidents/vulnerabilities
 //
-// Migration: 0088_risk_acceptance.sql (Tabellen), 0345 (RLS FORCE),
-// 0360_risk_acceptance_repair.sql (Repair: 0088 rollte auf Dev-DBs wegen
-// Seed-FK-Violation zurueck — siehe MIGRATIONS_KNOWN_ISSUES.md Kategorie A).
+// Migration: 0088_risk_acceptance.sql (tables), 0345 (RLS FORCE),
+// 0360_risk_acceptance_repair.sql (repair: 0088 rolled back on dev DBs
+// because of a seed FK violation — see MIGRATIONS_KNOWN_ISSUES.md category A).
 //
-// 2026-07-10: Schema an die tatsaechliche Tabellendefinition aus 0088
-// angeglichen — accepted_by, acceptance_conditions, valid_until,
-// risk_score_at_acceptance, justification, status und tags fehlten hier
-// (Drift), wodurch die Acceptance-API NOT-NULL-Spalten nicht befuellen
-// konnte.
+// 2026-07-10: schema aligned with the actual table definition from 0088
+// — accepted_by, acceptance_conditions, valid_until,
+// risk_score_at_acceptance, justification, status and tags were missing here
+// (drift), which meant the acceptance API could not fill NOT NULL
+// columns.
 
 import {
   pgTable,
@@ -39,28 +39,28 @@ export const riskAcceptance = pgTable("risk_acceptance", {
   riskId: uuid("risk_id")
     .notNull()
     .references(() => risk.id, { onDelete: "cascade" }),
-  // Wer akzeptiert hat (ISO 27005: Akzeptanz ist eine personengebundene
-  // Management-Entscheidung)
+  // Who accepted (ISO 27005: acceptance is a management decision bound to
+  // a person)
   acceptedBy: uuid("accepted_by")
     .notNull()
     .references(() => user.id),
   acceptedAt: timestamp("accepted_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
-  // Auflagen/Bedingungen unter denen akzeptiert wurde
+  // Requirements/conditions under which the risk was accepted
   acceptanceConditions: text("acceptance_conditions"),
-  // Zeitlich befristete Akzeptanz — Cron `risk-acceptance-expiry`
-  // setzt status=expired nach Ablauf
+  // Time-limited acceptance — the cron `risk-acceptance-expiry`
+  // sets status=expired after expiry
   validUntil: date("valid_until"),
-  // Score-/Level-Snapshot zum Zeitpunkt der Akzeptanz (Audit-Trail)
+  // Score/level snapshot at the time of acceptance (audit trail)
   riskScoreAtAcceptance: integer("risk_score_at_acceptance").notNull(),
-  // low | medium | high | critical -- Snapshot zum Zeitpunkt der Akzeptanz
+  // low | medium | high | critical -- snapshot at the time of acceptance
   riskLevelAtAcceptance: varchar("risk_level_at_acceptance", {
     length: 20,
   }).notNull(),
-  // Begruendung (Pflicht nach ISO 27005)
+  // Justification (mandatory under ISO 27005)
   justification: text("justification").notNull(),
-  // active | expired | revoked — siehe @grc/shared state-machines/risk-acceptance
+  // active | expired | revoked — see @grc/shared state-machines/risk-acceptance
   status: varchar("status", { length: 20 }).default("active").notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   revokedBy: uuid("revoked_by").references(() => user.id),
@@ -82,13 +82,13 @@ export const riskAcceptanceAuthority = pgTable("risk_acceptance_authority", {
   orgId: uuid("org_id")
     .notNull()
     .references(() => organization.id),
-  // Band-Regel: min_score <= risk_score <= max_score -> required_role
+  // Band rule: min_score <= risk_score <= max_score -> required_role
   minScore: integer("min_score").default(0).notNull(),
-  // maxScore = hoechster Risk-Score den diese Rolle akzeptieren darf
+  // maxScore = highest risk score this role may accept
   maxScore: integer("max_score").default(25).notNull(),
   requiredRole: varchar("required_role", { length: 50 }).notNull(),
   requiredRoleLabel: varchar("required_role_label", { length: 200 }),
-  // Optional: Akzeptanz nur durch eine bestimmte Person
+  // Optional: acceptance only by a specific person
   requiredApproverId: uuid("required_approver_id").references(() => user.id),
   description: text("description"),
   isActive: boolean("is_active").default(true).notNull(),
@@ -107,7 +107,7 @@ export const ermSyncConfig = pgTable("erm_sync_config", {
     .references(() => organization.id),
   moduleKey: varchar("module_key", { length: 50 }).notNull(),
   syncEnabled: boolean("sync_enabled").default(true).notNull(),
-  // Score ab dem automatisch ein Risk angelegt wird
+  // Score from which a risk is created automatically
   scoreThreshold: integer("score_threshold").default(15).notNull(),
   autoCreateRisk: boolean("auto_create_risk").default(true).notNull(),
   // operational | strategic | compliance | financial | reputational

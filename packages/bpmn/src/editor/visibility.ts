@@ -1,81 +1,79 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-033] Was der Benutzer sehen kann — und was
- * deshalb bedienbar ist.
+ * [ARCTOS-FULL-2026-08-31 · OP-033] What the user can see — and what is
+ * therefore operable.
  *
- * ── Der Befund ────────────────────────────────────────────────────────
+ * ── The finding ───────────────────────────────────────────────────────
  *
- * `shape.toggleCollapse` klappt einen Subprozess zu. `diagram-js` entfernt
- * seine Kinder dabei **nicht** aus der `elementRegistry`, es setzt an ihnen
- * `hidden = true` (A1 §7.5, B1 §7.3). Gemessen an `COLLABORATION`: nach dem
- * Einklappen von `Sub_A` stehen `Sub_Start`, `Sub_End` und `Sub_Flow`
- * weiterhin in der Registry, `Strg+A` wählt sie mit aus, und die Ansage sagt
- * unverändert „15 Elemente ausgewählt" — dieselbe Zahl wie vor dem
- * Einklappen, obwohl drei davon nicht auf dem Bildschirm sind.
+ * `shape.toggleCollapse` collapses a sub-process. `diagram-js` does **not**
+ * remove its children from the `elementRegistry` in doing so; it sets
+ * `hidden = true` on them (A1 §7.5, B1 §7.3). Measured on `COLLABORATION`:
+ * after collapsing `Sub_A`, `Sub_Start`, `Sub_End` and `Sub_Flow` are still
+ * in the registry, `Ctrl+A` selects them too, and the announcement still
+ * says "15 elements selected" — the same number as before collapsing,
+ * although three of them are not on the screen.
  *
- * Für einen sehenden Benutzer ist das ein Ärgernis (Löschen trifft mehr, als
- * markiert aussieht). Für einen Screenreader-Benutzer ist es die
- * Orientierung selbst: die Ansage ist seine einzige Auskunft darüber, was
- * gerade ausgewählt ist.
+ * For a sighted user this is a nuisance (deleting hits more than looks
+ * selected). For a screen reader user it is orientation itself: the
+ * announcement is their only information about what is currently selected.
  *
- * ── Die Entscheidung, die A1 §7.5 offen gelassen hat ──────────────────
+ * ── The decision that A1 §7.5 left open ───────────────────────────────
  *
- * A1 §7.5 hielt fest: „Vor dem Bau der Selektion zu klären." Zwei Antworten
- * standen zur Wahl.
+ * A1 §7.5 recorded: "To be clarified before building the selection." Two
+ * answers were on the table.
  *
- * **(A) Die Kinder beim Einklappen aus der Registry entfernen** und beim
- * Aufklappen neu erzeugen. Das wäre die aufgeräumte Registry — und der
- * teuerste denkbare Weg. Die Kinder tragen Objektidentität: der
- * `CommandStack` hält sie in den Kontexten aller vorangegangenen Kommandos,
- * `attachers`, `labels`, `incoming`/`outgoing` und `labelTarget` sind
- * Verweise auf genau diese Objekte. Ein Aufklappen, das neue Objekte
- * erzeugt, macht jedes ältere Undo zu einer Operation auf Leichen. Der
- * Aufwand entstünde für ein Problem, das gar nicht im Modell liegt: die DI
- * bleibt beim Einklappen gültig (A1 §7.5 stellt das ausdrücklich fest), und
- * der Export ist unverändert korrekt.
+ * **(A) Remove the children from the registry on collapse** and recreate
+ * them on expand. That would be the tidy registry — and the most expensive
+ * path imaginable. The children carry object identity: the `CommandStack`
+ * holds them in the contexts of all previous commands, and `attachers`,
+ * `labels`, `incoming`/`outgoing` and `labelTarget` are references to
+ * exactly these objects. An expand that creates new objects turns every
+ * older undo into an operation on corpses. The effort would be spent on a
+ * problem that does not lie in the model at all: the DI stays valid on
+ * collapse (A1 §7.5 states this explicitly), and the export remains correct.
  *
- * **(B) `hidden` als Wahrheit nehmen und die BEDIENUNG daran binden.**
- * `hidden` ist die Darstellung, die `diagram-js` für „im Baum, aber nicht
- * gezeigt" selbst führt; `label-support`, `attach-support` und der Renderer
- * verlassen sich darauf. Der Defekt ist vollständig einer der Bedienung —
- * was ausgewählt, angesprungen, verbunden und gezählt werden darf.
+ * **(B) Take `hidden` as the truth and bind the INTERACTION to it.**
+ * `hidden` is the representation that `diagram-js` itself keeps for "in the
+ * tree, but not shown"; `label-support`, `attach-support` and the renderer
+ * rely on it. The defect is entirely one of interaction — what may be
+ * selected, jumped to, connected and counted.
  *
- * **Gewählt: (B).** Eine Regel, an einer Stelle: *ein unsichtbares Element
- * ist kein bedienbares Element.* Sie gilt damit für `Strg+A`, für die
- * Kandidatenlisten des Verbindungs- und des Container-Modus, für `Tab` im
- * Beschriftungsmodus, für die Suche und für die Frage, ob eine Stelle der
- * Zeichenfläche frei ist — statt siebenmal einzeln entschieden zu werden.
+ * **Chosen: (B).** One rule, in one place: *an invisible element is not an
+ * operable element.* It thereby applies to `Ctrl+A`, to the candidate lists
+ * of the connect and container modes, to `Tab` in label mode, to search and
+ * to the question of whether a spot on the canvas is free — instead of being
+ * decided seven times separately.
  *
- * ── Der Preis dieser Entscheidung, offen benannt ──────────────────────
+ * ── The price of this decision, named openly ──────────────────────────
  *
- * Die Suche (`Find.ts`) findet ein Element in einem eingeklappten Subprozess
- * jetzt **nicht** mehr. Das ist so lange richtig, wie es keinen Drill-down
- * gibt (OP-018): einen Treffer auszuwählen, den man anschliessend nicht
- * sieht, ist schlechter als kein Treffer. Sobald der Drill-down da ist, ist
- * die Suche der erste Ort, der ihn braucht — sie soll dann finden UND die
- * Ebene öffnen. Der Vermerk steht hier, weil hier die Entscheidung fällt.
+ * Search (`Find.ts`) now **no longer** finds an element in a collapsed
+ * sub-process. That is right as long as there is no drill-down (OP-018):
+ * selecting a match that one then cannot see is worse than no match. As soon
+ * as drill-down exists, search is the first place that needs it — it should
+ * then find AND open the level. The note is here because this is where the
+ * decision is made.
  */
 
 import type { BpmnElement, BpmnShape } from "../modeling/types";
 
 /**
- * Bewusst die schmalste Form, die diese Datei braucht, und nicht
- * `ElementRegistry` von `diagram-js`: die Bedienschicht arbeitet durchgehend
- * gegen `ElementRegistryLike` aus `./types` (dieselbe Signatur), und der
- * Prüfstand reicht die echte Registry herein. Eine Datei, die beide Welten
- * bedienen muss, verlangt sonst an jeder Aufrufstelle eine Umtypung.
+ * Deliberately the narrowest form this file needs, and not `ElementRegistry`
+ * from `diagram-js`: the interaction layer works throughout against
+ * `ElementRegistryLike` from `./types` (the same signature), and the test
+ * bench passes the real registry in. A file that has to serve both worlds
+ * would otherwise require a cast at every call site.
  */
 interface RegistryLike {
   getAll(): BpmnElement[];
 }
 
 /**
- * Ist dieses Element auf der Zeichenfläche unsichtbar?
+ * Is this element invisible on the canvas?
  *
- * Nicht nur `element.hidden`: bei geschachtelten Subprozessen setzt
- * `diagram-js` die Kennzeichnung an den Kindern der Ebene, die eingeklappt
- * wurde. Ein Enkel kann sichtbar markiert sein, während sein Vater verborgen
- * ist — die Kette muss also mitgeprüft werden. Beschriftungs-Shapes erben
- * die Sichtbarkeit ihres Ziels, auch wenn sie im Baum woanders hängen.
+ * Not just `element.hidden`: with nested sub-processes, `diagram-js` sets
+ * the flag on the children of the level that was collapsed. A grandchild can
+ * be marked visible while its parent is hidden — so the chain has to be
+ * checked as well. Label shapes inherit the visibility of their target, even
+ * if they hang elsewhere in the tree.
  */
 export function isHiddenInDiagram(element: BpmnElement | undefined): boolean {
   let current: BpmnElement | undefined = element;
@@ -90,20 +88,19 @@ export function isHiddenInDiagram(element: BpmnElement | undefined): boolean {
   return false;
 }
 
-/** Die Umkehrung — die Form, die in `filter(...)` lesbar ist. */
+/** The inverse — the form that reads well in `filter(...)`. */
 export function isVisibleInDiagram(element: BpmnElement | undefined): boolean {
   return element !== undefined && !isHiddenInDiagram(element);
 }
 
 /**
- * Alle Elemente, die der Benutzer sehen und deshalb bedienen kann.
+ * All elements the user can see and can therefore operate.
  *
- * **Diese Funktion ist der einzige zugelassene Weg, in `src/editor/` über
- * alle Elemente zu laufen.** `test/editor/visibility.test.ts` prüft das über
- * den Quelltext: ein neues `elementRegistry.getAll()` in dieser Schicht
- * macht den Test rot. Der Grund ist der Befund selbst — OP-033 war nicht ein
- * vergessener Filter, sondern sieben Aufzählungen, von denen jede für sich
- * plausibel aussah.
+ * **This function is the only permitted way to iterate over all elements in
+ * `src/editor/`.** `test/editor/visibility.test.ts` checks this via the
+ * source text: a new `elementRegistry.getAll()` in this layer turns the test
+ * red. The reason is the finding itself — OP-033 was not one forgotten
+ * filter, but seven enumerations, each of which looked plausible on its own.
  */
 export function visibleElements(registry: RegistryLike): BpmnElement[] {
   return registry.getAll().filter(isVisibleInDiagram);

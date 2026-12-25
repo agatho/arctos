@@ -9,8 +9,8 @@ import { auditorDashboardQuerySchema } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 /**
- * Tage je `timeRange`. Die Vorgabe `quarter` sind 90 Tage — genau die
- * Zahl, die in der Beleg-Kennzahl bisher fest verdrahtet war.
+ * Days per `timeRange`. The default `quarter` is 90 days, the figure the
+ * evidence metric used to hard-code.
  */
 const TIME_RANGE_DAYS: Record<"month" | "quarter" | "year", number> = {
   month: 30,
@@ -19,9 +19,9 @@ const TIME_RANGE_DAYS: Record<"month" | "quarter" | "year", number> = {
 };
 
 /**
- * „Offen" im Sinne der Auditsicht. Diese Liste ist nicht hier erfunden: sie
- * steht wortgleich in `audit-mgmt/audit-impact-kris`, `audit-mgmt/audits/
- * [id]/report`, `controls/[id]/audit-impact`, `risks/[id]/audit-impact` und
+ * "Open" in the auditor's sense. The list is not invented here: the same
+ * values are used by `audit-mgmt/audit-impact-kris`, `audit-mgmt/audits/
+ * [id]/report`, `controls/[id]/audit-impact`, `risks/[id]/audit-impact` and
  * `risks/audit-impact-summary`.
  */
 const OPEN_FINDING_STATUSES = ["identified", "in_remediation"];
@@ -32,27 +32,20 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (ctx instanceof Response) return ctx;
 
   const url = new URL(req.url);
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-176] Das Ergebnis der Pruefung
-  // wurde nicht gebunden. `timeRange` wirkt jetzt.
-  //
-  // `status` bleibt bewusst ohne Wirkung, und das ist KEIN Versehen: der
-  // Parameter fuehrt `open | in_progress | closed`, die Spalte ist der
-  // Aufzaehlungstyp `finding_status` mit
-  // `identified | in_remediation | remediated | verified | accepted |
-  // closed`. Nur `closed` kommt in beiden vor. Eine Zuordnung der uebrigen
-  // waere eine Erfindung, und das Repository traegt fuer den Endzustand
-  // bereits ZWEI unvereinbare Auffassungen nebeneinander
-  // (`not in ('closed','verified')` in `executive/dashboard` und
-  // `findings/analytics/aging` gegen `not in ('closed','verified',
-  // 'accepted')` in `controls/effectiveness` und `controls/
-  // findings-summary`). Der Punkt bleibt offen und ist in
-  // docs/UMSETZUNG-WELLE-4B-4.md §7 beschrieben.
-  const { timeRange } = auditorDashboardQuerySchema.parse(
+  // [OP-176] Both parameters take effect. `timeRange` bounds the findings
+  // raised in the window and the "recent evidence" figure. `status` takes
+  // `finding_status` values (comma-separated) and restricts the findings
+  // breakdown to them. The age staging below is by definition the open
+  // findings and keeps its own status set.
+  const { timeRange, status } = auditorDashboardQuerySchema.parse(
     Object.fromEntries(url.searchParams),
   );
   const windowDays = TIME_RANGE_DAYS[timeRange];
+  const statusFilter = status
+    ? sql`AND status = ANY(${pgArray(status, "finding_status[]")})`
+    : sql``;
 
-  // Findings overview — die im Zeitraum erhobenen Feststellungen.
+  // Findings overview: the findings raised in the window.
   const findingsOverview = await db.execute(sql`
     SELECT
       severity,
@@ -61,15 +54,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     FROM finding
     WHERE org_id = ${ctx.orgId}
       AND created_at > now() - make_interval(days => ${windowDays})
+      ${statusFilter}
     GROUP BY severity, status
     ORDER BY severity, status
   `);
 
-  // Evidence quality metrics. `recent_evidence` hing an einer fest
-  // verdrahteten 90-Tage-Spanne — das ist genau das Fenster, das
-  // `timeRange` benennt (Vorgabe `quarter` = 90 Tage, die Kennzahl bleibt
-  // fuer alle bisherigen Aufrufer also unveraendert). `total_evidence` und
-  // `with_attachment` sind Bestandszahlen und bleiben ungefenstert.
+  // Evidence quality metrics. `recent_evidence` is the window `timeRange`
+  // names; `total_evidence` and `with_attachment` are stock figures and stay
+  // unbounded.
   const [evidenceQuality] = await db.execute(sql`
     SELECT
       count(*)::int as total_evidence,
@@ -80,19 +72,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   // Open audit findings by age.
   //
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-182] Hier stand
-  // `AND status = 'open'`. `finding.status` ist der Aufzaehlungstyp
-  // `finding_status`, und „open" ist keiner seiner Werte:
-  //
-  //   grc_v4b=> SELECT count(*) FROM finding WHERE status = 'open';
-  //   ERROR:  invalid input value for enum finding_status: "open"
-  //
-  // Diese Abfrage ist also bei JEDEM Aufruf fehlgeschlagen und hat die
-  // ganze Route mit einem 500er beendet — die Auditorenseite lud damit
-  // ueberhaupt keine Daten (`json.data` blieb `undefined`, die Seite
-  // rendert dann `null`). Die Altersstaffel ist ein Bestandsbild der
-  // OFFENEN Feststellungen und bleibt deshalb ungefenstert; ihre Kuebel
-  // sind ihre eigene Zeitachse.
+  // [OP-182] This used to read `AND status = 'open'`, which is not a value of
+  // the enum `finding_status`; the query failed on every call and the route
+  // answered 500. The age staging is a stock picture of the OPEN findings and
+  // stays unbounded by `timeRange`; its buckets are its own time axis.
   const findingsByAge = await db.execute(sql`
     SELECT
       CASE
@@ -113,6 +96,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       evidenceQuality,
       findingsByAge,
       timeRange,
+      status: status ?? null,
       generatedAt: new Date().toISOString(),
     },
   });

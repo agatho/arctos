@@ -112,13 +112,13 @@ function ProcessMapContent() {
     return roles.some((r) => r.role === "admin" || r.role === "process_owner");
   }, [session]);
 
-  // [OP-245 · Gestalt A] Die Ebene der Landkarte kam aus `fetchLevel` im
-  // Effekt, das Lade-, Fehler- und Datenzustand synchron zurückschrieb.
-  // Jetzt eine Abfrage über `@tanstack/react-query` mit `parentId` im
-  // Schlüssel (Muster aus Welle 7b, `catalogs/objects/page.tsx`). Eine
-  // nicht-ok-Antwort ergibt wie vorher `loadError`, und im Fehlerfall sind
-  // Bänder und Elternknoten wie vorher leer. `fetchLevel` bleibt als dünne
-  // Hülle für das Neuladen nach dem Speichern der Reihenfolge.
+  // [OP-245 · Shape A] The level of the map came from `fetchLevel` in the
+  // effect, which wrote loading, error and data state back synchronously.
+  // Now a query via `@tanstack/react-query` with `parentId` in the key
+  // (pattern from Wave 7b, `catalogs/objects/page.tsx`). A non-ok response
+  // yields `loadError` as before, and in the error case the bands and the
+  // parent node are empty, as before. `fetchLevel` stays as a thin wrapper
+  // for reloading after the order has been saved.
   const {
     data: level,
     isPending: loading,
@@ -139,8 +139,8 @@ function ProcessMapContent() {
   });
   const groups = loadError ? EMPTY_GROUPS : (level?.groups ?? EMPTY_GROUPS);
   const parent = loadError ? null : (level?.parent ?? null);
-  // Der Speicherfehler der Sortierung überlagert wie vorher den Ladefehler;
-  // beide standen zuvor in demselben Feld.
+  // The save error of the sorting overrides the load error, as before;
+  // both used to live in the same field.
   const error =
     sortError ?? (loadError ? loadError.message || t("loadError") : null);
 
@@ -148,10 +148,10 @@ function ProcessMapContent() {
     await refetch();
   }, [refetch]);
 
-  // [OP-245 · Gestalt E] Das Verlassen der Drill-Ebene verwarf den
-  // Sortierentwurf in einem Effekt an `parentId`. Das geschieht jetzt in den
-  // beiden Ereignisbehandlern, die die Ebene wechseln (`handleTileClick`,
-  // `jumpTo`), statt einen Renderdurchlauf später.
+  // [OP-245 · Shape E] Leaving the drill-down level discarded the sort
+  // draft in an effect on `parentId`. This now happens in the two event
+  // handlers that change the level (`handleTileClick`, `jumpTo`), instead
+  // of one render pass later.
   const discardSortDraft = useCallback(() => {
     setSortMode(false);
     setDraft(null);
@@ -318,7 +318,10 @@ function ProcessMapContent() {
       )}
 
       {/* Breadcrumb (drill-in) */}
-      <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
+      <nav
+        className="flex items-center gap-1 text-sm"
+        aria-label={t("breadcrumbLabel")}
+      >
         <button
           type="button"
           onClick={() => jumpTo(-1)}

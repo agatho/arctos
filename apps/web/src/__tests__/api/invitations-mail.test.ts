@@ -85,4 +85,24 @@ describe("POST /api/v1/invitations", () => {
     const payload = (await res.json()) as { data?: Record<string, unknown> };
     expect(JSON.stringify(payload)).not.toMatch(/"token"/);
   });
+
+  // OP-439: the language the admin picked must reach the invitation row too,
+  // because the account created on acceptance takes its language from there.
+  it("stores the chosen language on the invitation and mails in it", async () => {
+    const { POST } = await import("../../app/api/v1/invitations/route");
+    const res = await POST(
+      new Request("http://localhost/api/v1/invitations", {
+        method: "POST",
+        body: JSON.stringify({
+          email: "guest3@example.com",
+          role: "viewer",
+          locale: "en",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(inserted[0]).toMatchObject({ language: "en" });
+    expect(sent[0]).toMatchObject({ locale: "en" });
+  });
 });

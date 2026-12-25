@@ -1,12 +1,12 @@
 /// <reference lib="dom" />
 
 /**
- * Palette (Auftrag Punkt 1).
+ * Palette (brief item 1).
  *
- * Geprüft wird dreierlei: **was** angeboten wird (der kuratierte Vorrat, nicht
- * die volle BPMN-Palette), **wie** es angeboten wird (Rolle, Name, Gruppen,
- * Tastaturweg) und **dass** ein Klick beziehungsweise die Eingabetaste ein
- * gültiges Modell erzeugt — samt Undo.
+ * Three things are checked: **what** is offered (the curated stock, not the
+ * full BPMN palette), **how** it is offered (role, name, groups, keyboard
+ * route) and **that** a click or the Enter key produces a valid model —
+ * including undo.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -28,10 +28,10 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-describe("Vorrat", () => {
-  it("bietet die acht real vorkommenden Typen an", () => {
+describe("stock", () => {
+  it("offers the eight types that actually occur", () => {
     const types = new Set(DEFAULT_PALETTE_ITEMS.map((item) => item.type));
-    // Bestandsaufnahme `inventar_bpmn_elementtypen.csv`, Spalte `vorkommen_real`.
+    // Inventory `inventar_bpmn_elementtypen.csv`, column `vorkommen_real`.
     for (const type of [
       "bpmn:Task",
       "bpmn:StartEvent",
@@ -42,29 +42,29 @@ describe("Vorrat", () => {
       "bpmn:CallActivity",
       "bpmn:SubProcess",
     ]) {
-      expect(types, `${type} fehlt im Vorrat`).toContain(type);
+      expect(types, `${type} is missing from the stock`).toContain(type);
     }
   });
 
-  it("bleibt deutlich unter der vollen BPMN-Palette", () => {
-    // Der Renderer zeichnet 35 Typen; angeboten wird die fachliche Auswahl.
+  it("stays well below the full BPMN palette", () => {
+    // The renderer draws 35 types; what is offered is the domain selection.
     expect(DEFAULT_PALETTE_ITEMS.length).toBeLessThan(20);
   });
 
-  it("bietet kein Randereignis an — das entsteht nur am Wirt", () => {
+  it("offers no boundary event — that only comes into being on the host", () => {
     expect(
       DEFAULT_PALETTE_ITEMS.some((item) => item.type === "bpmn:BoundaryEvent"),
     ).toBe(false);
   });
 
-  it("ist erweiterbar und ausdünnbar", () => {
+  it("can be extended and thinned out", () => {
     const extended = paletteCatalog({
       additions: [
         {
           id: "create.transaction",
           type: "bpmn:Transaction",
-          title: "Transaktion",
-          group: "struktur",
+          title: "Transaction",
+          group: "structure",
         },
       ],
       exclude: ["create.group"],
@@ -75,19 +75,19 @@ describe("Vorrat", () => {
     expect(extended.some((item) => item.id === "create.group")).toBe(false);
   });
 
-  it("sortiert nach Gruppen und behält innerhalb der Gruppe die Reihenfolge", () => {
+  it("sorts by group and keeps the order within the group", () => {
     const items = paletteCatalog();
     const groups = items.map((item) => item.group);
     const firstIndex = new Map<string, number>();
     groups.forEach((group, index) => {
       if (!firstIndex.has(group)) firstIndex.set(group, index);
     });
-    // Keine Gruppe kommt nach ihrem Ende noch einmal vor.
+    // No group appears again after it has ended.
     let lastGroup = "";
     const seen = new Set<string>();
     for (const group of groups) {
       if (group !== lastGroup) {
-        expect(seen.has(group), `Gruppe ${group} ist zerrissen`).toBe(false);
+        expect(seen.has(group), `group ${group} is split apart`).toBe(false);
         seen.add(group);
         lastGroup = group;
       }
@@ -96,14 +96,14 @@ describe("Vorrat", () => {
   });
 });
 
-describe("Palette im DOM", () => {
-  it("ist eine Werkzeugleiste mit benannten Gruppen und Knöpfen", async () => {
+describe("palette in the DOM", () => {
+  it("is a toolbar with named groups and buttons", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const chrome = harness.service<PaletteChrome>("paletteChrome");
     const node = chrome.element();
     expect(node).not.toBeNull();
     expect(node?.getAttribute("role")).toBe("toolbar");
-    expect(node?.getAttribute("aria-label")).toContain("Elementpalette");
+    expect(node?.getAttribute("aria-label")).toContain("Element palette");
 
     const groups = node?.querySelectorAll("[data-group]") ?? [];
     expect(groups.length).toBeGreaterThan(0);
@@ -113,7 +113,7 @@ describe("Palette im DOM", () => {
     }
 
     const buttons = node?.querySelectorAll("button.entry") ?? [];
-    // [ARCTOS-FULL-2026-08-31 · OP-031] Vorrat plus Werkzeuggruppe.
+    // [ARCTOS-FULL-2026-08-31 · OP-031] Stock plus tool group.
     expect(buttons.length).toBe(DEFAULT_PALETTE_ITEMS.length + TOOL_IDS.length);
     for (const button of Array.from(buttons)) {
       expect(button.getAttribute("aria-label")).toBeTruthy();
@@ -122,7 +122,7 @@ describe("Palette im DOM", () => {
     harness.destroy();
   });
 
-  it("hat genau einen Tabstopp und bewegt den Fokus mit Pfeiltasten", async () => {
+  it("has exactly one tab stop and moves the focus with arrow keys", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const node = harness
       .service<PaletteChrome>("paletteChrome")
@@ -143,13 +143,13 @@ describe("Palette im DOM", () => {
     expect(document.activeElement).toBe(buttons[buttons.length - 1]);
 
     harness.key({ key: "Escape" }, document.activeElement ?? undefined);
-    expect(harness.said()).toBe("Palette verlassen.");
+    expect(harness.said()).toBe("Left the palette.");
     harness.destroy();
   });
 });
 
-describe("Anlegen über die Palette", () => {
-  it("legt per Klick an und hängt an die Auswahl an", async () => {
+describe("creating via the palette", () => {
+  it("creates by click and appends to the selection", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider = harness.service<ArctosPaletteProvider>("paletteProvider");
     const item = DEFAULT_PALETTE_ITEMS.find(
@@ -157,9 +157,9 @@ describe("Anlegen über die Palette", () => {
     );
     expect(item).toBeDefined();
 
-    // Quelle bewusst der Task und nicht das Endereignis: aus einem
-    // `bpmn:EndEvent` darf kein Sequenzfluss herauslaufen, und die Palette
-    // fiele dann (richtigerweise) auf freies Platzieren zurück.
+    // The source is deliberately the task and not the end event: no sequence
+    // flow may leave a `bpmn:EndEvent`, and the palette would then
+    // (correctly) fall back to free placement.
     harness.session
       .get<{ select(element: unknown): void }>("selection")
       .select(harness.session.shape("Task_1"));
@@ -167,11 +167,11 @@ describe("Anlegen über die Palette", () => {
     const before = harness.session.elementRegistry.getAll().length;
     const result = act(
       harness,
-      "Palette: Benutzeraufgabe anhängen",
+      "palette: append user task",
       () => provider.createByClick(item!),
       {
         after: () => {
-          expect(harness.said()).toContain("angehängt");
+          expect(harness.said()).toContain("appended to");
         },
         afterUndo: () => {
           expect(harness.session.elementRegistry.getAll().length).toBe(before);
@@ -183,14 +183,14 @@ describe("Anlegen über die Palette", () => {
     harness.destroy();
   });
 
-  it("legt ohne Auswahl frei und ohne Überlappung an", async () => {
+  it("creates freely and without overlap when nothing is selected", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider = harness.service<ArctosPaletteProvider>("paletteProvider");
     const item = DEFAULT_PALETTE_ITEMS.find(
       (candidate) => candidate.id === "create.task",
     );
 
-    const created = act(harness, "Palette: Aufgabe frei anlegen", () =>
+    const created = act(harness, "palette: create task freely", () =>
       provider.createByClick(item!),
     ).value;
     expect(created).not.toBeNull();
@@ -219,7 +219,7 @@ describe("Anlegen über die Palette", () => {
     harness.destroy();
   });
 
-  it("gibt den Fokus nach dem Anlegen an die Zeichenfläche zurück", async () => {
+  it("returns the focus to the canvas after creating", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider = harness.service<ArctosPaletteProvider>("paletteProvider");
     const item = DEFAULT_PALETTE_ITEMS.find((c) => c.id === "create.task");
@@ -229,8 +229,8 @@ describe("Anlegen über die Palette", () => {
   });
 });
 
-describe("chrome=full im Lesemodus", () => {
-  it("zeigt die Palette deaktiviert samt Begründung", async () => {
+describe("chrome=full in read mode", () => {
+  it("shows the palette disabled together with the reason", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: { editable: false, chrome: "full" },
     });
@@ -243,9 +243,9 @@ describe("chrome=full im Lesemodus", () => {
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
       expect(button.getAttribute("aria-disabled")).toBe("true");
-      expect(button.getAttribute("aria-label")).toContain("Prozessmodellierer");
-      // Deaktiviert, aber erreichbar — sonst erführe ein Tastaturnutzer nie,
-      // dass es die Funktion gibt.
+      expect(button.getAttribute("aria-label")).toContain("process modeller");
+      // Disabled, but reachable — otherwise a keyboard user would never find
+      // out that the function exists.
       expect(button.hasAttribute("disabled")).toBe(false);
     }
     harness.destroy();

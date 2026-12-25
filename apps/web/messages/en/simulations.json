@@ -33,5 +33,17 @@
     "best_case": "Best Case",
     "worst_case": "Worst Case",
     "most_likely": "Most Likely"
+  },
+  "results": {
+    "failed": "Run failed",
+    "pending": "Waiting for the simulation runner.",
+    "startFailed": "The run could not be started.",
+    "valueAtRisk": "Value at risk ({level} %)",
+    "mean": "Expected annual loss",
+    "p5": "5 % quantile",
+    "median": "Median",
+    "p95": "95 % quantile",
+    "events": "Loss events per year",
+    "distribution": "Distribution of the annual loss"
   }
 }

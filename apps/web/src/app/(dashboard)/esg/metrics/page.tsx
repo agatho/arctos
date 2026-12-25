@@ -11,6 +11,7 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { EsrsMetric } from "@grc/shared";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface MetricRow extends EsrsMetric {
   datapointCode?: string;
@@ -30,13 +31,13 @@ export default function MetricsPage() {
 
 function MetricsInner() {
   const t = useTranslations("esg");
+  const label = useEnumLabel();
   const router = useRouter();
   const [search, setSearch] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Suchbegriff steht im
-  // Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The search term is part of the key.
   const {
     data: metrics = [],
     isPending: loading,
@@ -148,8 +149,8 @@ function MetricsInner() {
                         {m.datapointCode ?? m.datapointId.slice(0, 8)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-gray-600 capitalize">
-                      {m.frequency.replace("_", " ")}
+                    <td className="px-4 py-3 text-gray-600">
+                      {label("frequency", m.frequency)}
                     </td>
                     <td className="px-4 py-3 text-gray-600">
                       {m.responsibleName ?? "-"}

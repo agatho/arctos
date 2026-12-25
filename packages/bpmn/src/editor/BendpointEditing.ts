@@ -1,69 +1,74 @@
 /// <reference lib="dom" />
 
 /**
- * Stützpunkte einer Kante setzen, verschieben, entfernen.
+ * Add, move and remove the bendpoints of an edge.
  *
- * `diagram-js` liefert `features/bendpoints` — die Griffe, das Ziehen, das
- * Verschieben eines ganzen Segments und das Einrasten. Das wird benutzt, nicht
- * nachgebaut (Plan §2.2). Was hier entsteht, ist die **wertbasierte**
- * Entsprechung derselben Handlungen: dieselben Änderungen, ausgelöst ohne
- * Zeigegerät und ohne Ziehvorgang.
+ * `diagram-js` ships `features/bendpoints` — the handles, the dragging, moving
+ * a whole segment and the snapping. That is used, not rebuilt (Plan §2.2).
+ * What lives here is the **value-based** equivalent of the same actions: the
+ * same changes, triggered without a pointing device and without a drag.
  *
- * Begriffe, weil sie leicht durcheinandergehen: `waypoints` enthält **auch**
- * die beiden Andockpunkte an Quelle und Ziel. Ein *Stützpunkt* ist ein
- * Wegpunkt dazwischen. Alle Indizes dieser Klasse zählen Stützpunkte, nicht
- * Wegpunkte — sonst müsste jeder Aufrufer den Versatz um eins selbst
- * mitrechnen, und genau dort entstehen die Kanten, deren Andockpunkt
- * versehentlich mitten im Nichts landet.
+ * Terms, because they are easily confused: `waypoints` **also** contains the
+ * two docking points at source and target. A *bendpoint* is a waypoint in
+ * between. All indices in this class count bendpoints, not waypoints —
+ * otherwise every caller would have to account for the offset of one itself,
+ * and that is exactly where edges come from whose docking point accidentally
+ * lands in the middle of nowhere.
  *
- * Die Andockpunkte bleiben deshalb unantastbar: Sie werden vom Layouter und
- * vom `CroppingConnectionDocking` gesetzt und gehören der Modellierungsschicht.
+ * The docking points therefore remain untouchable: they are set by the layouter
+ * and by `CroppingConnectionDocking` and belong to the modelling layer.
  */
 
 import type { EditorAnnouncer } from "./announce";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText } from "../i18n/text";
 import type { BpmnConnection, ModelingLike, Point, RulesLike } from "./types";
 
 export class BendpointEditing {
-  static $inject = ["modeling", "rules", "editorAnnouncer"];
+  static $inject = ["modeling", "rules", "editorAnnouncer", "injector"];
+
+  private readonly text: BpmnText;
 
   constructor(
     private readonly modeling: ModelingLike,
     private readonly rules: RulesLike,
     private readonly announcer: EditorAnnouncer,
-  ) {}
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
+  ) {
+    this.text = textFrom(injector);
+  }
 
-  /** Anzahl der Stützpunkte (ohne die beiden Andockpunkte). */
+  /** Number of bendpoints (excluding the two docking points). */
   count(connection: BpmnConnection): number {
     return Math.max(0, connection.waypoints.length - 2);
   }
 
-  /** Die Stützpunkte als Kopie. */
+  /** The bendpoints as a copy. */
   bendpoints(connection: BpmnConnection): Point[] {
     return connection.waypoints.slice(1, -1).map((point) => ({ ...point }));
   }
 
   /**
-   * Setzt einen Stützpunkt in die Mitte eines Segments.
+   * Places a bendpoint in the middle of a segment.
    *
-   * `segment` zählt die Strecken zwischen den Wegpunkten (0 = die erste, vom
-   * Andockpunkt der Quelle aus). Ohne Angabe wird die **längste** Strecke
-   * geteilt — das ist die, bei der ein Stützpunkt am ehesten gemeint ist.
+   * `segment` counts the stretches between the waypoints (0 = the first, from
+   * the source's docking point). If omitted, the **longest** stretch is split
+   * — that is the one where a bendpoint is most likely meant.
    *
-   * Rückgabe ist der Index des neuen Stützpunkts, oder `-1`, wenn nichts ging.
+   * Returns the index of the new bendpoint, or `-1` if nothing worked.
    */
   add(connection: BpmnConnection, segment?: number): number {
     if (!this.allowed(connection)) return -1;
     const waypoints = connection.waypoints;
     if (waypoints.length < 2) {
-      this.announcer.reject("Diese Kante hat keine Geometrie.");
+      this.announcer.reject(this.text.t("editor.bendpoints.noGeometry"));
       return -1;
     }
     const index = segment ?? longestSegment(waypoints);
     const from = waypoints[index];
     const to = waypoints[index + 1];
     if (!from || !to) {
-      this.announcer.reject("Diese Strecke gibt es an der Kante nicht.");
+      this.announcer.reject(this.text.t("editor.bendpoints.noSegment"));
       return -1;
     }
     const next = waypoints.map((point) => ({ x: point.x, y: point.y }));
@@ -72,20 +77,24 @@ export class BendpointEditing {
       y: Math.round((from.y + to.y) / 2),
     });
     this.modeling.updateWaypoints(connection, next);
-    const bendpointIndex = index; // Wegpunkt index+1 ⇒ Stützpunkt index
+    const bendpointIndex = index; // waypoint index+1 ⇒ bendpoint index
     this.announcer.announce(
-      `Stützpunkt ${String(bendpointIndex + 1)} von ${String(this.count(connection))} an ${describe(connection)} gesetzt.`,
+      this.text.t("editor.bendpoints.added", {
+        index: bendpointIndex + 1,
+        total: this.count(connection),
+        connection: describe(connection, this.text),
+      }),
     );
     return bendpointIndex;
   }
 
-  /** Verschiebt den Stützpunkt `index` um `delta`. */
+  /** Moves bendpoint `index` by `delta`. */
   move(connection: BpmnConnection, index: number, delta: Point): boolean {
     if (!this.allowed(connection)) return false;
     const waypoints = connection.waypoints;
     const target = waypoints[index + 1];
     if (!target || index < 0 || index >= this.count(connection)) {
-      this.announcer.reject("Diesen Stützpunkt gibt es an der Kante nicht.");
+      this.announcer.reject(this.text.t("editor.bendpoints.noBendpoint"));
       return false;
     }
     const next = waypoints.map((point, position) =>
@@ -96,16 +105,20 @@ export class BendpointEditing {
     this.modeling.updateWaypoints(connection, next);
     const moved = next[index + 1];
     this.announcer.announce(
-      `Stützpunkt ${String(index + 1)} verschoben auf ${String(Math.round(moved?.x ?? 0))}, ${String(Math.round(moved?.y ?? 0))}.`,
+      this.text.t("editor.bendpoints.moved", {
+        index: index + 1,
+        x: Math.round(moved?.x ?? 0),
+        y: Math.round(moved?.y ?? 0),
+      }),
     );
     return true;
   }
 
-  /** Entfernt den Stützpunkt `index`. */
+  /** Removes bendpoint `index`. */
   remove(connection: BpmnConnection, index: number): boolean {
     if (!this.allowed(connection)) return false;
     if (index < 0 || index >= this.count(connection)) {
-      this.announcer.reject("Diesen Stützpunkt gibt es an der Kante nicht.");
+      this.announcer.reject(this.text.t("editor.bendpoints.noBendpoint"));
       return false;
     }
     const next = connection.waypoints
@@ -113,16 +126,19 @@ export class BendpointEditing {
       .filter((_, position) => position !== index + 1);
     this.modeling.updateWaypoints(connection, next);
     this.announcer.announce(
-      `Stützpunkt ${String(index + 1)} entfernt. ${remaining(this.count(connection))}.`,
+      this.text.t("editor.bendpoints.removed", {
+        index: index + 1,
+        remaining: remaining(this.count(connection), this.text),
+      }),
     );
     return true;
   }
 
   /**
-   * Fragt die Regeln. `connection.updateWaypoints` ist in `src/modeling`
-   * pauschal erlaubt — gefragt wird trotzdem, damit eine spätere Einschränkung
-   * (etwa: an einer erzeugten Kante nichts von Hand verschieben) hier
-   * automatisch greift.
+   * Asks the rules. `connection.updateWaypoints` is allowed across the board
+   * in `src/modeling` — the rules are asked anyway, so that a later
+   * restriction (say: nothing may be moved by hand on a generated edge) takes
+   * effect here automatically.
    */
   private allowed(connection: BpmnConnection): boolean {
     const result = this.rules.allowed("connection.updateWaypoints", {
@@ -130,7 +146,9 @@ export class BendpointEditing {
     });
     if (result === false || result === null || result === undefined) {
       this.announcer.reject(
-        `Die Geometrie von ${describe(connection)} lässt sich nicht ändern.`,
+        this.text.t("editor.bendpoints.notEditable", {
+          connection: describe(connection, this.text),
+        }),
       );
       return false;
     }
@@ -156,8 +174,7 @@ function longestSegment(waypoints: readonly Point[]): number {
   return best;
 }
 
-function remaining(count: number): string {
-  if (count === 0) return "Keine Stützpunkte mehr";
-  if (count === 1) return "Noch ein Stützpunkt";
-  return `Noch ${String(count)} Stützpunkte`;
+function remaining(count: number, text: BpmnText): string {
+  if (count === 0) return text.t("editor.bendpoints.noneRemaining");
+  return text.count("editor.bendpoints.remaining", count);
 }

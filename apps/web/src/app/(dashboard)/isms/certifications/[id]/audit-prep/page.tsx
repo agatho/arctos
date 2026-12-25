@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -18,10 +18,10 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { localizedText } from "@/lib/catalog-entry-text";
 
 interface ReadinessCheck {
   id: string;
-  labelDE: string;
   labelEN: string;
   category: string;
   passed: boolean;
@@ -58,11 +58,12 @@ function AuditPrepInner() {
   const frameworkId = params.id as string;
 
   const [exporting, setExporting] = useState(false);
+  const locale = useLocale();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both partial fetches were always loaded
+  // together, hence one query with one result object.
   const {
     data,
     isPending: loading,
@@ -91,21 +92,27 @@ function AuditPrepInner() {
     await refetch();
   }, [refetch]);
 
-  const handleExport = useCallback(async () => {
-    setExporting(true);
-    try {
-      // Trigger export job (would be a background worker in production)
-      await fetch("/api/v1/isms/certification/snapshots", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ framework: frameworkId }),
-      });
-      // In production, this would trigger a worker job and notify when ready
-      alert(t("exportStarted"));
-    } finally {
-      setExporting(false);
-    }
-  }, [frameworkId, t]);
+  // [OP-411] This stored a snapshot and announced a package "when ready";
+  // no package existed and no notification followed. The snapshot still
+  // records the state handed over; the package is the auditor report.
+  const handleExport = useCallback(
+    async (format: "pdf" | "xlsx") => {
+      setExporting(true);
+      try {
+        await fetch("/api/v1/isms/certification/snapshots", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ framework: frameworkId }),
+        });
+        const a = document.createElement("a");
+        a.href = `/api/v1/reports/certification-readiness?format=${format}&lang=${locale === "en" ? "en" : "de"}`;
+        a.click();
+      } finally {
+        setExporting(false);
+      }
+    },
+    [frameworkId, locale],
+  );
 
   if (loading && !readiness) {
     return (
@@ -194,11 +201,20 @@ function AuditPrepInner() {
           <Button
             variant="default"
             size="sm"
-            onClick={handleExport}
+            onClick={() => handleExport("pdf")}
             disabled={exporting}
           >
             <FileDown size={14} className="mr-1" />
             {exporting ? t("exporting") : t("exportPackage")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleExport("xlsx")}
+            disabled={exporting}
+          >
+            <FileDown size={14} className="mr-1" />
+            {t("exportPackageXlsx")}
           </Button>
           <Button
             variant="outline"
@@ -310,7 +326,11 @@ function AuditPrepInner() {
                     <span className="font-mono text-gray-400 mr-1">
                       {gap.catalogCode}
                     </span>
-                    {gap.catalogTitleDe || gap.catalogTitleEn}
+                    {localizedText(
+                      locale,
+                      gap.catalogTitleDe,
+                      gap.catalogTitleEn,
+                    )}
                   </span>
                 </div>
                 <Badge

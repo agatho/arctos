@@ -47,6 +47,10 @@ describe("DSR_ALLOWED_TRANSITIONS", () => {
   it("closed terminal", () => {
     expect(DSR_ALLOWED_TRANSITIONS.closed).toEqual([]);
   });
+  // [OP-523] A rejected request is reopened or closed.
+  it("rejected -> received (reopen) + closed", () => {
+    expect(DSR_ALLOWED_TRANSITIONS.rejected).toEqual(["received", "closed"]);
+  });
 });
 
 describe("validateDsrGate6Verify", () => {
@@ -158,7 +162,7 @@ describe("validateDsrGate8Close", () => {
 });
 
 describe("validateDsrTransition", () => {
-  it("blocks received -> processing (muss ueber verified)", () => {
+  it("blocks received -> processing (must go through verified)", () => {
     const result = validateDsrTransition({
       currentStatus: "received",
       targetStatus: "processing",

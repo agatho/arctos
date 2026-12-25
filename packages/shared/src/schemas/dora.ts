@@ -55,7 +55,7 @@ export const createDoraIctRiskSchema = z.object({
     )
     .max(50)
     .optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   reviewDate: z.string().optional(),
   status: z
     .enum(["identified", "assessed", "treated", "accepted", "closed"])
@@ -103,7 +103,7 @@ export const createDoraTlptPlanSchema = z.object({
     .max(50)
     .optional(),
   testProvider: z.string().max(200).optional(),
-  leaderId: z.string().uuid().optional(),
+  leaderId: z.string().guid().optional(),
   plannedStartDate: z.string().optional(),
   plannedEndDate: z.string().optional(),
 });
@@ -151,13 +151,16 @@ export const createDoraIctIncidentSchema = z.object({
     "operational_disruption",
   ]),
   classification: z.enum(["major", "significant", "minor"]),
-  affectedServices: z.array(z.record(z.unknown())).max(50).optional(),
+  affectedServices: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(50)
+    .optional(),
   affectedClients: z.number().int().min(0).optional(),
   financialImpact: z.number().min(0).optional(),
   geographicScope: z.array(z.string().max(100)).max(50).optional(),
   detectedAt: z.string().datetime(),
   reportingAuthority: z.string().max(200).optional(),
-  handlerId: z.string().uuid().optional(),
+  handlerId: z.string().guid().optional(),
 });
 
 export const updateDoraIctIncidentSchema = z.object({
@@ -214,7 +217,7 @@ export const createDoraIctProviderSchema = z.object({
   contractStartDate: z.string().optional(),
   contractEndDate: z.string().optional(),
   exitStrategy: z.string().max(5000).optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
 });
 
 export const updateDoraIctProviderSchema = createDoraIctProviderSchema
@@ -256,7 +259,7 @@ export const createDoraInfoSharingSchema = z.object({
     )
     .max(20)
     .optional(),
-  sourceIncidentId: z.string().uuid().optional(),
+  sourceIncidentId: z.string().guid().optional(),
   anonymized: z.boolean().default(true),
 });
 

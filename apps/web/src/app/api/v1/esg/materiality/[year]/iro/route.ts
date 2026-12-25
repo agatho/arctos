@@ -1,16 +1,25 @@
-import { db } from "@grc/db";
+import { db, materialityAssessment, materialityIro } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { sql } from "drizzle-orm";
-import { withAuth } from "@/lib/api";
+import { createIroSchema } from "@grc/shared";
+import { and, asc, eq } from "drizzle-orm";
+import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import {
+  IRO_WRITE_ROLES,
+  ensureIroContainer,
+  iroColumns,
+  loadMaterialityYear,
+  lockedResponse,
+  parseReportingYear,
+} from "@/lib/esg-materiality-iro";
 
 /**
  * GET /api/v1/esg/materiality/[year]/iro
- * Returns materiality_iro items for the given year's assessment.
- * Used by the materiality page to show ERM sync status on risk IROs.
+ * The IROs of the year (all containers of the organisation and year), with
+ * their ERM sync status.
  */
 export const GET = withErrorHandler(async function GET(
   req: Request,
@@ -22,25 +31,87 @@ export const GET = withErrorHandler(async function GET(
   const moduleCheck = await requireModule("esg", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
-  const { year } = await params;
-  const reportingYear = parseInt(year, 10);
-  if (isNaN(reportingYear)) {
+  const reportingYear = parseReportingYear((await params).year);
+  if (reportingYear === null) {
     return Response.json({ error: "Invalid year" }, { status: 400 });
   }
 
-  const result = await db.execute(
-    sql`SELECT mi.id, mi.esrs_topic AS "esrsTopic", mi.iro_type AS "iroType",
-               mi.title, mi.financial_materiality_score AS "financialMaterialityScore",
-               mi.impact_materiality_score AS "impactMaterialityScore",
-               mi.is_material AS "isMaterial",
-               mi.erm_risk_id AS "ermRiskId",
-               mi.erm_synced_at AS "ermSyncedAt"
-        FROM materiality_iro mi
-        JOIN materiality_assessment ma ON ma.id = mi.assessment_id
-        WHERE mi.org_id = ${ctx.orgId}
-          AND ma.reporting_year = ${reportingYear}
-        ORDER BY mi.esrs_topic, mi.iro_type`,
-  );
+  const rows = await db
+    .select(iroColumns)
+    .from(materialityIro)
+    .innerJoin(
+      materialityAssessment,
+      eq(materialityAssessment.id, materialityIro.assessmentId),
+    )
+    .where(
+      and(
+        eq(materialityIro.orgId, ctx.orgId),
+        eq(materialityAssessment.orgId, ctx.orgId),
+        eq(materialityAssessment.reportingPeriodYear, reportingYear),
+      ),
+    )
+    .orderBy(
+      asc(materialityIro.esrsTopic),
+      asc(materialityIro.iroType),
+      asc(materialityIro.createdAt),
+    );
 
-  return Response.json({ data: (result as unknown as unknown[]) ?? [] });
+  return Response.json({ data: rows });
+});
+
+/**
+ * POST /api/v1/esg/materiality/[year]/iro — [OP-536] record an IRO.
+ * The year's assessment must exist and not be completed; the IRO container
+ * (materiality_assessment) is created on demand. is_material is set by the
+ * compute_materiality_score() trigger from the container's thresholds.
+ */
+export const POST = withErrorHandler(async function POST(
+  req: Request,
+  { params }: { params: Promise<{ year: string }> },
+) {
+  const ctx = await withAuth(...IRO_WRITE_ROLES);
+  if (ctx instanceof Response) return ctx;
+
+  const moduleCheck = await requireModule("esg", ctx.orgId, req.method);
+  if (moduleCheck) return moduleCheck;
+
+  const reportingYear = parseReportingYear((await params).year);
+  if (reportingYear === null) {
+    return Response.json({ error: "Invalid year" }, { status: 400 });
+  }
+
+  const body = createIroSchema.safeParse(await req.json());
+  if (!body.success) {
+    return Response.json(
+      { error: "Validation failed", details: body.error.flatten() },
+      { status: 422 },
+    );
+  }
+
+  const year = await loadMaterialityYear(ctx.orgId, reportingYear);
+  if (!year) {
+    return Response.json({ error: "Assessment not found" }, { status: 404 });
+  }
+  if (year.status === "completed") return lockedResponse();
+
+  const created = await withAuditContext(ctx, async (tx) => {
+    const containerId = await ensureIroContainer(
+      tx,
+      ctx.orgId,
+      ctx.userId,
+      reportingYear,
+    );
+    const [row] = await tx
+      .insert(materialityIro)
+      .values({
+        ...body.data,
+        assessmentId: containerId,
+        orgId: ctx.orgId,
+        createdBy: ctx.userId,
+      })
+      .returning();
+    return row;
+  });
+
+  return Response.json({ data: created }, { status: 201 });
 });

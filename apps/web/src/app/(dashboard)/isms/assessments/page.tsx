@@ -12,6 +12,8 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { AssessmentRun, AssessmentStatus } from "@grc/shared";
+import { useDateFormat } from "@/lib/format-date";
+import { frameworkName } from "@/lib/framework-names";
 
 const STATUS_COLORS: Record<AssessmentStatus, string> = {
   planning: "bg-gray-100 text-gray-700 border-gray-300",
@@ -32,12 +34,13 @@ export default function AssessmentListPage() {
 
 function AssessmentListInner() {
   const t = useTranslations("ismsAssessment");
+  const { formatDate } = useDateFormat();
   const _router = useRouter();
   const [showCreate, setShowCreate] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data: assessments = [],
     isPending: loading,
@@ -136,10 +139,10 @@ function AssessmentListInner() {
                     </p>
                   )}
                   <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
-                    <span>{a.framework}</span>
+                    <span>{frameworkName(a.framework)}</span>
                     {a.periodStart && a.periodEnd && (
                       <span>
-                        {a.periodStart} - {a.periodEnd}
+                        {formatDate(a.periodStart)} – {formatDate(a.periodEnd)}
                       </span>
                     )}
                     <span>

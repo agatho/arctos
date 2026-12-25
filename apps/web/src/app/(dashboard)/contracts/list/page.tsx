@@ -96,11 +96,11 @@ function ContractListInner() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage (gleiche Darstellung).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state (same display).
   const {
     data: contracts = [],
     isPending: loading,
@@ -138,12 +138,12 @@ function ContractListInner() {
     return result;
   }, [contracts, debouncedSearch, typeFilter, statusFilter]);
 
-  // [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Vorher eine gewoehnliche
-  // Funktion im Rumpf: sie hing an nichts Reaktivem, und `exhaustive-deps`
-  // hat sie deshalb nicht als Abhaengigkeit der Spalten verlangt. Mit
-  // `money` aus `useDateFormat()` haengt sie am Gebietsschema — also
-  // `useCallback` und in die Abhaengigkeiten der Spalten, sonst behielten
-  // die Spalten nach einem Sprachwechsel den alten Formatierer.
+  // [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Previously an ordinary
+  // function in the body: it depended on nothing reactive, and `exhaustive-deps`
+  // therefore did not demand it as a dependency of the columns. With
+  // `money` from `useDateFormat()` it depends on the locale — hence
+  // `useCallback` and into the columns' dependencies, otherwise the
+  // columns would keep the old formatter after a language switch.
   const formatValue = useCallback(
     (val?: string, currency?: string) => {
       if (!val) return "\u2014";
@@ -345,12 +345,7 @@ function ContractListInner() {
           </p>
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          searchKey="title"
-          pageSize={20}
-        />
+        <DataTable columns={columns} data={filtered} pageSize={20} />
       )}
     </div>
   );

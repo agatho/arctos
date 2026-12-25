@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 82: Integration Marketplace — Zod schemas
 
@@ -67,8 +68,8 @@ export const updateMarketplacePublisherSchema =
 // ──────────────────────────────────────────────────────────────
 
 export const createMktplaceListingSchema = z.object({
-  publisherId: z.string().uuid(),
-  categoryId: z.string().uuid(),
+  publisherId: z.string().guid(),
+  categoryId: z.string().guid(),
   name: z.string().min(1).max(500),
   slug: z
     .string()
@@ -94,12 +95,12 @@ export const updateMktplaceListingSchema =
 export const listMarketplaceListingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.string().guid().optional(),
   categoryType: z.enum(marketplaceCategoryTypeValues).optional(),
   status: z.enum(marketplaceListingStatusValues).optional(),
   search: z.string().max(200).optional(),
-  isFeatured: z.coerce.boolean().optional(),
-  isVerified: z.coerce.boolean().optional(),
+  isFeatured: queryBoolean.optional(),
+  isVerified: queryBoolean.optional(),
   priceType: z.enum(["free", "paid", "freemium"]).optional(),
   sortBy: z
     .enum(["created_at", "install_count", "avg_rating", "name"])
@@ -117,13 +118,13 @@ export const changeListingStatusSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createMarketplaceVersionSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.string().guid(),
   version: z.string().min(1).max(50),
   releaseNotes: z.string().max(10000).optional(),
   packageUrl: z.string().url().max(2000).optional(),
   packageSize: z.number().int().min(0).optional(),
   checksumSha256: z.string().length(64).optional(),
-  compatibilityJson: z.record(z.unknown()).default({}),
+  compatibilityJson: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updateMarketplaceVersionSchema = createMarketplaceVersionSchema
@@ -135,7 +136,7 @@ export const updateMarketplaceVersionSchema = createMarketplaceVersionSchema
 // ──────────────────────────────────────────────────────────────
 
 export const createMarketplaceReviewSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: z.string().guid(),
   rating: z.number().int().min(1).max(5),
   title: z.string().max(300).optional(),
   body: z.string().max(5000).optional(),
@@ -156,15 +157,15 @@ export const respondToReviewSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const installListingSchema = z.object({
-  listingId: z.string().uuid(),
-  versionId: z.string().uuid(),
-  configJson: z.record(z.unknown()).default({}),
+  listingId: z.string().guid(),
+  versionId: z.string().guid(),
+  configJson: z.record(z.string(), z.unknown()).default({}),
   autoUpdate: z.boolean().default(true),
 });
 
 export const updateInstallationSchema = z.object({
-  versionId: z.string().uuid().optional(),
-  configJson: z.record(z.unknown()).optional(),
+  versionId: z.string().guid().optional(),
+  configJson: z.record(z.string(), z.unknown()).optional(),
   autoUpdate: z.boolean().optional(),
 });
 
@@ -181,14 +182,14 @@ export const createMarketplaceCategorySchema = z.object({
     .regex(/^[a-z0-9-]+$/),
   description: z.string().max(2000).optional(),
   categoryType: z.enum(marketplaceCategoryTypeValues),
-  parentId: z.string().uuid().optional(),
+  parentId: z.string().guid().optional(),
   iconName: z.string().max(100).optional(),
   sortOrder: z.number().int().min(0).default(0),
 });
 
 export const listMarketplaceCategoriesQuerySchema = z.object({
   categoryType: z.enum(marketplaceCategoryTypeValues).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ──────────────────────────────────────────────────────────────

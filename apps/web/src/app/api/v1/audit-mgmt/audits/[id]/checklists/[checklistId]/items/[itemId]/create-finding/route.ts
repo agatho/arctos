@@ -5,9 +5,10 @@ import {
   auditChecklistItem,
   auditChecklist,
   audit,
+  risk,
 } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { z } from "zod";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
@@ -37,13 +38,13 @@ const createFindingFromItemSchema = z.object({
     "insignificant_nonconformity",
     "significant_nonconformity",
   ]),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   remediationPlan: z.string().optional(),
   remediationDueDate: z.string().optional(),
   // Cross-module link to the ERM risk register. When set, downstream processes
   // (report, KRIs, risk reassessment prompt) pick this finding up as evidence
   // that the control mitigating that risk is not fully effective.
-  riskId: z.string().uuid().optional(),
+  riskId: z.string().guid().optional(),
 });
 
 // POST /api/v1/audit-mgmt/audits/[id]/checklists/[checklistId]/items/[itemId]/create-finding
@@ -93,6 +94,24 @@ export const POST = withErrorHandler(async function POST(
       { error: "Checklist item not found" },
       { status: 404 },
     );
+  }
+
+  // [OP-498] finding.risk_id is a foreign key, and a foreign key check does
+  // not see RLS: a risk id of another organisation was accepted and linked.
+  if (body.data.riskId) {
+    const [linked] = await db
+      .select({ id: risk.id })
+      .from(risk)
+      .where(
+        and(
+          eq(risk.id, body.data.riskId),
+          eq(risk.orgId, ctx.orgId),
+          isNull(risk.deletedAt),
+        ),
+      );
+    if (!linked) {
+      return Response.json({ error: "Risk not found" }, { status: 422 });
+    }
   }
 
   const created = await withAuditContext(ctx, async (tx) => {

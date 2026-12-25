@@ -178,13 +178,12 @@ export const simulationActivityParam = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // STUFE2-E (0445): `process_step.step_key` des Schritts. Die Vorlage
-    // (STUFE2-A2-GRC.md §5.2) schreibt "activity_id -> step_key"; woertlich
-    // waere das ein Typwechsel an der Spalte, die HEUTE der einzige
-    // funktionierende Traeger des operations-Layers ist. Deshalb steht
-    // `step_key` daneben: `activityId` bleibt die Anzeige- und
-    // Zuordnungsquelle, `step_key` ueberlebt einen Re-Export durch ein
-    // fremdes Werkzeug.
+    // STUFE2-E (0445): `process_step.step_key` of the step. The template
+    // (STUFE2-A2-GRC.md §5.2) says "activity_id -> step_key"; taken literally
+    // that would be a type change on the column that TODAY is the only
+    // working carrier of the operations layer. That is why `step_key` sits
+    // next to it: `activityId` remains the display and mapping source,
+    // `step_key` survives a re-export through a third-party tool.
     stepKey: uuid("step_key"),
   },
   (table) => ({
@@ -270,6 +269,9 @@ export const dmnDecision = pgTable(
     outputSchema: jsonb("output_schema").default("[]"),
     hitPolicy: varchar("hit_policy", { length: 20 }).default("UNIQUE"),
     createdBy: uuid("created_by").references(() => user.id),
+    // [OP-522] Soft delete (0528); every read excludes deleted decisions.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedBy: uuid("deleted_by").references(() => user.id),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

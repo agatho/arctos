@@ -48,7 +48,7 @@
   },
   "presets": {
     "title": "Compliance-Pakete",
-    "description": "Aktiviere mehrere Frameworks auf einmal — passend zu deinem Geschäftsmodell.",
+    "description": "Aktivieren Sie mehrere Frameworks auf einmal — passend zu Ihrem Geschäftsmodell.",
     "cloud_saas": {
       "title": "Cloud-SaaS-Anbieter",
       "description": "Vollständige Cloud-Compliance: ISO 27001 + 27002 + 27017 (Cloud) + 27018 (PII) + SOC 2 + CSA CCM"

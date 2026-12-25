@@ -4,7 +4,8 @@
     "bia": "BIA",
     "findings": "Findings",
     "compliance": "Compliance",
-    "signoff": "Sign-off"
+    "signoff": "Sign-off",
+    "auditTrail": "Audit trail"
   },
   "cockpit": {
     "title": "Process Cockpit",
@@ -12,7 +13,26 @@
     "inReview": "In Review",
     "pendingApproval": "Pending Approval",
     "overdueReview": "Overdue Reviews",
-    "criticalRisks": "Processes with Critical Risks"
+    "criticalRisks": "Processes with Critical Risks",
+    "selectAtLeastOne": "Select at least one process",
+    "bulkResult": "{successful}/{total} {status, select, published {published} other {approved}}{skipped, plural, =0 {} other { (# blocked)}}",
+    "bulkApproveFailed": "Bulk approval failed",
+    "stats": {
+      "total": "Total",
+      "draft": "Draft",
+      "approved": "Approved",
+      "published": "Published"
+    },
+    "ownerReviewer": "Owner: {owner} · Reviewer: {reviewer}",
+    "pendingApprovalQm": "Pending approval (Quality Manager)",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "selectedCount": "{count} selected",
+    "bulkPublish": "Bulk publish",
+    "nothingPending": "Nothing pending.",
+    "owner": "Owner: {owner}",
+    "ownerDue": "Owner: {owner} · Due: {due}",
+    "criticalCount": "{count} critical",
+    "nothingHere": "Nothing here."
   },
   "racm": {
     "title": "RACM — Risk and Control Matrix",

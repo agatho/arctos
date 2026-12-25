@@ -46,6 +46,8 @@ function ActionCard({
   onRemove: () => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  // [OP-502] Role labels come from the shared `roles` catalogue.
+  const tRoles = useTranslations("roles");
   const actionDef = ACTION_TYPES.find((a) => a.value === action.type);
   const Icon = actionDef?.icon ?? ListTodo;
 
@@ -93,12 +95,12 @@ function ActionCard({
               className="flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm bg-white"
             >
               <option value="">{t("actionConfig.selectRole")}</option>
-              <option value="admin">Admin</option>
-              <option value="risk_manager">Risk Manager</option>
-              <option value="control_owner">Control Owner</option>
-              <option value="auditor">Auditor</option>
-              <option value="dpo">DPO</option>
-              <option value="process_owner">Process Owner</option>
+              <option value="admin">{tRoles("admin")}</option>
+              <option value="risk_manager">{tRoles("risk_manager")}</option>
+              <option value="control_owner">{tRoles("control_owner")}</option>
+              <option value="auditor">{tRoles("auditor")}</option>
+              <option value="dpo">{tRoles("dpo")}</option>
+              <option value="process_owner">{tRoles("process_owner")}</option>
             </select>
             <input
               type="number"
@@ -123,11 +125,11 @@ function ActionCard({
             className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm bg-white"
           >
             <option value="">{t("actionConfig.selectRole")}</option>
-            <option value="admin">Admin</option>
-            <option value="risk_manager">Risk Manager</option>
-            <option value="control_owner">Control Owner</option>
-            <option value="auditor">Auditor</option>
-            <option value="dpo">DPO</option>
+            <option value="admin">{tRoles("admin")}</option>
+            <option value="risk_manager">{tRoles("risk_manager")}</option>
+            <option value="control_owner">{tRoles("control_owner")}</option>
+            <option value="auditor">{tRoles("auditor")}</option>
+            <option value="dpo">{tRoles("dpo")}</option>
           </select>
           <textarea
             value={String(action.config.message ?? "")}
@@ -154,11 +156,11 @@ function ActionCard({
             className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm bg-white"
           >
             <option value="">{t("actionConfig.selectRole")}</option>
-            <option value="admin">Admin</option>
-            <option value="risk_manager">Risk Manager</option>
-            <option value="control_owner">Control Owner</option>
-            <option value="auditor">Auditor</option>
-            <option value="dpo">DPO</option>
+            <option value="admin">{tRoles("admin")}</option>
+            <option value="risk_manager">{tRoles("risk_manager")}</option>
+            <option value="control_owner">{tRoles("control_owner")}</option>
+            <option value="auditor">{tRoles("auditor")}</option>
+            <option value="dpo">{tRoles("dpo")}</option>
           </select>
         </div>
       )}
@@ -181,10 +183,10 @@ function ActionCard({
             className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm bg-white"
           >
             <option value="">{t("actionConfig.selectRole")}</option>
-            <option value="admin">Admin</option>
-            <option value="risk_manager">Risk Manager</option>
-            <option value="auditor">Auditor</option>
-            <option value="dpo">DPO</option>
+            <option value="admin">{tRoles("admin")}</option>
+            <option value="risk_manager">{tRoles("risk_manager")}</option>
+            <option value="auditor">{tRoles("auditor")}</option>
+            <option value="dpo">{tRoles("dpo")}</option>
           </select>
           <textarea
             value={String(action.config.message ?? "")}

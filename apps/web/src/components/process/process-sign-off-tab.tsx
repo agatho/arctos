@@ -1,7 +1,11 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.processSignOffTab` now.
 
 import { useCallback, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useSession } from "next-auth/react";
+import { useDateFormat } from "@/lib/format-date";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck, ShieldX, FileSignature } from "lucide-react";
 
@@ -30,6 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface SignOff {
   id: string;
@@ -42,14 +48,63 @@ interface SignOff {
   previousChainHash: string | null;
 }
 
-export function ProcessSignOffTab({ processId }: { processId: string }) {
+const SIGNER_ROLES: readonly string[] = [
+  "process_owner",
+  "quality_manager",
+  "compliance_officer",
+  "risk_manager",
+  "ciso",
+  "dpo",
+  "auditor",
+  "admin",
+];
+
+const SIGNOFF_TYPES: readonly string[] = [
+  "review",
+  "approval",
+  "publish",
+  "retire",
+];
+
+export function ProcessSignOffTab({
+  processId,
+  processOwnerId,
+}: {
+  processId: string;
+  processOwnerId?: string | null;
+}) {
+  const t = useTranslations("bpmAdvanced.processSignOffTab");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDateTime } = useDateFormat();
+  const roleLabel = (v: string) =>
+    SIGNER_ROLES.includes(v) ? t(`roles.${v}`) : v;
+  const typeLabel = (v: string) =>
+    SIGNOFF_TYPES.includes(v) ? t(`types.${v}`) : v;
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control
   // even when this component is rendered more than once on a page.
   const a11yId = useId();
 
   const [open, setOpen] = useState(false);
-  const [signerRole, setSignerRole] = useState("process_owner");
+  // [OP-513] The sign-off is given in a role the user holds in the current
+  // organisation; the API refuses any other.
+  const { data: auth } = useSession();
+  const currentOrgId =
+    auth?.user?.currentOrgId ?? auth?.user?.roles?.[0]?.orgId;
+  // The owner of this process may sign as "process_owner" without holding
+  // the organisation-wide role (same rule as the API).
+  const isThisProcessOwner =
+    !!processOwnerId && processOwnerId === auth?.user?.id;
+  const heldRoles = SIGNER_ROLES.filter(
+    (r) =>
+      (r === "process_owner" && isThisProcessOwner) ||
+      auth?.user?.roles?.some((x) => x.orgId === currentOrgId && x.role === r),
+  );
+  const [chosenRole, setSignerRole] = useState<string | null>(null);
+  const signerRole =
+    chosenRole && heldRoles.includes(chosenRole)
+      ? chosenRole
+      : (heldRoles[0] ?? "");
   const [signoffType, setSignoffType] = useState("approval");
   const [comments, setComments] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -97,18 +152,27 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
         }),
       });
       if (resp.ok) {
-        toast.success("Sign-off recorded");
+        toast.success(t("recorded"));
         setOpen(false);
         setComments("");
         reload();
       } else {
-        const e = await resp.json().catch(() => ({}));
-        toast.error(e.error ?? "Sign-off failed");
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(resp), t("failed")),
+        );
       }
     } finally {
       setSubmitting(false);
     }
-  }, [processId, signerRole, signoffType, comments, reload]);
+  }, [
+    processId,
+    signerRole,
+    signoffType,
+    comments,
+    reload,
+    t,
+    apiErrorMessage,
+  ]);
 
   return (
     <Card>
@@ -116,31 +180,29 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
         <div>
           <CardTitle className="flex items-center gap-2">
             <FileSignature className="h-5 w-5" />
-            Sign-off Hash Chain
+            {t("title")}
           </CardTitle>
           <CardDescription className="flex items-center gap-2">
             {chainValid ? (
               <>
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                Chain intact · {rows.length} signature(s)
+                {t("chainIntact", { count: rows.length })}
               </>
             ) : (
               <>
                 <ShieldX className="h-4 w-4 text-red-600" />
-                <span className="text-red-600">
-                  Chain integrity check failed
-                </span>
+                <span className="text-red-600">{t("chainBroken")}</span>
               </>
             )}
           </CardDescription>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button size="sm">Sign-off</Button>
+            <Button size="sm">{t("signOff")}</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Record sign-off</DialogTitle>
+              <DialogTitle>{t("dialogTitle")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <div>
@@ -148,25 +210,18 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
                   htmlFor={`${a11yId}-as-role`}
                   className="text-sm font-medium"
                 >
-                  As role
+                  {t("asRole")}
                 </label>
                 <Select value={signerRole} onValueChange={setSignerRole}>
                   <SelectTrigger id={`${a11yId}-as-role`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="process_owner">Process Owner</SelectItem>
-                    <SelectItem value="quality_manager">
-                      Quality Manager
-                    </SelectItem>
-                    <SelectItem value="compliance_officer">
-                      Compliance Officer
-                    </SelectItem>
-                    <SelectItem value="risk_manager">Risk Manager</SelectItem>
-                    <SelectItem value="ciso">CISO</SelectItem>
-                    <SelectItem value="dpo">DPO</SelectItem>
-                    <SelectItem value="auditor">Auditor</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
+                    {heldRoles.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {roleLabel(r)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -175,17 +230,18 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
                   htmlFor={`${a11yId}-sign-off-type`}
                   className="text-sm font-medium"
                 >
-                  Sign-off type
+                  {t("signOffType")}
                 </label>
                 <Select value={signoffType} onValueChange={setSignoffType}>
                   <SelectTrigger id={`${a11yId}-sign-off-type`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="review">Review</SelectItem>
-                    <SelectItem value="approval">Approval</SelectItem>
-                    <SelectItem value="publish">Publish</SelectItem>
-                    <SelectItem value="retire">Retire</SelectItem>
+                    {SIGNOFF_TYPES.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {typeLabel(v)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -194,7 +250,7 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
                   htmlFor={`${a11yId}-comments`}
                   className="text-sm font-medium"
                 >
-                  Comments
+                  {t("comments")}
                 </label>
                 <Textarea
                   id={`${a11yId}-comments`}
@@ -204,11 +260,11 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={submit} disabled={submitting}>
+              <Button onClick={submit} disabled={submitting || !signerRole}>
                 {submitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Record
+                {t("record")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -219,7 +275,7 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
         ) : rows.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground">
-            No sign-offs yet.
+            {t("empty")}
           </p>
         ) : (
           <ul className="divide-y">
@@ -227,16 +283,18 @@ export function ProcessSignOffTab({ processId }: { processId: string }) {
               <li key={r.id} className="py-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Badge variant="outline">{r.signoffType}</Badge>{" "}
-                    <span className="font-medium">{r.signerRole}</span>
+                    <Badge variant="outline">{typeLabel(r.signoffType)}</Badge>{" "}
+                    <span className="font-medium">
+                      {roleLabel(r.signerRole)}
+                    </span>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {new Date(r.signedAt).toLocaleString()}
+                    {formatDateTime(r.signedAt)}
                   </div>
                 </div>
                 {r.comments && <div className="mt-1 text-sm">{r.comments}</div>}
                 <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
-                  chain: {r.chainHash.slice(0, 24)}…
+                  {t("chainHash", { hash: r.chainHash.slice(0, 24) })}
                 </div>
               </li>
             ))}

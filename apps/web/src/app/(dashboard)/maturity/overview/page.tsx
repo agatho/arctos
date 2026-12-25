@@ -9,6 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { ModuleGate } from "@/components/module/module-gate";
+import { ErrorRetry } from "@/components/ui/error-retry";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 interface MaturityModelRecord {
   id: string;
@@ -27,20 +33,40 @@ const levelColors: Record<string, string> = {
   optimizing: "default",
 };
 
+/** Roles of `POST /api/v1/maturity/assessments`. */
+const ASSESSMENT_CREATE_ROLES = ["admin", "risk_manager", "auditor"] as const;
+
 export default function MaturityOverviewPage() {
+  // [OP-520] `/maturity` routes are ISMS routes (module-guard.ts), like the
+  // scorecard and assessment pages.
+  return (
+    <ModuleGate moduleKey="isms">
+      <MaturityOverviewInner />
+    </ModuleGate>
+  );
+}
+
+function MaturityOverviewInner() {
   const { formatDate } = useDateFormat();
+  const apiErrorMessage = useApiErrorMessage();
+  const canCreate = useHasOrgRole(ASSESSMENT_CREATE_ROLES);
   const t = useTranslations("benchmarking");
+  const label = useEnumLabel();
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Wie vorher wird die Antwort ohne
-  // Blick auf `res.ok` gelesen.
-  const { data: models = [], isPending: loading } = useQuery<
-    MaturityModelRecord[]
-  >({
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
+  // [OP-520] A failed load is an error state, not an empty grid.
+  const {
+    data: models = [],
+    isPending: loading,
+    error,
+    refetch,
+  } = useQuery<MaturityModelRecord[]>({
     queryKey: ["maturity", "models"],
     queryFn: async () => {
       const res = await fetch("/api/v1/maturity/models?limit=50");
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       return (json.data ?? []) as MaturityModelRecord[];
     },
@@ -61,14 +87,24 @@ export default function MaturityOverviewPage() {
             <Target className="mr-2 h-4 w-4" />
             {t("viewScorecard")}
           </Button>
-          <Button onClick={() => router.push("/maturity/assessments")}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t("newAssessment")}
-          </Button>
+          {/* [OP-520] `?new=1` opens the create dialog on the list page. */}
+          {canCreate && (
+            <Button onClick={() => router.push("/maturity/assessments?new=1")}>
+              <Plus className="mr-2 h-4 w-4" />
+              {t("newAssessment")}
+            </Button>
+          )}
         </div>
       </div>
 
-      {loading ? (
+      {error ? (
+        <ErrorRetry
+          className=""
+          title={t("overview.loadFailed")}
+          message={apiErrorMessage(error, t("overview.loadFailed"))}
+          onRetry={() => void refetch()}
+        />
+      ) : loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -87,7 +123,7 @@ export default function MaturityOverviewPage() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">
-                    {model.moduleKey.toUpperCase()}
+                    {enumLabel(t, "moduleKeys", model.moduleKey)}
                   </CardTitle>
                   <Badge
                     variant={
@@ -95,7 +131,7 @@ export default function MaturityOverviewPage() {
                         "default" | "secondary" | "destructive" | "outline"
                     }
                   >
-                    {model.currentLevel.replace(/_/g, " ")}
+                    {label("maturity", model.currentLevel)}
                   </Badge>
                 </div>
               </CardHeader>
@@ -107,7 +143,7 @@ export default function MaturityOverviewPage() {
                       {t("target")}:
                     </span>
                     <Badge variant="outline">
-                      {model.targetLevel.replace(/_/g, " ")}
+                      {label("maturity", model.targetLevel)}
                     </Badge>
                   </div>
                 )}

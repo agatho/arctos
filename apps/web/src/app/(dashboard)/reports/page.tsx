@@ -23,6 +23,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { catalogName } from "@/lib/catalog-entry-text";
 import {
   Card,
   CardContent,
@@ -52,6 +53,7 @@ import type {
   ReportGenerationLog,
   ReportOutputFormat,
 } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface GenerationJob {
   logId: string;
@@ -62,6 +64,7 @@ interface GenerationJob {
 interface FrameworkOption {
   id: string;
   name: string;
+  nameDe?: string | null;
   version: string | null;
 }
 
@@ -128,7 +131,7 @@ function StandardReportsSection() {
       <SelectContent>
         {frameworks.map((fw) => (
           <SelectItem key={fw.id} value={fw.id}>
-            {fw.name}
+            {catalogName(locale, fw)}
             {fw.version ? ` (${fw.version})` : ""}
           </SelectItem>
         ))}
@@ -279,11 +282,11 @@ export default function ReportCenterPage() {
   const [generating, setGenerating] = useState(false);
   const [activeJob, setActiveJob] = useState<GenerationJob | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Vorlagen und Verlauf wurden bei
-  // jeder Filter-/Suchänderung zusammen neu geladen — daher eine Abfrage mit
-  // einem Objekt und beiden Eingaben im Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Templates and history were reloaded
+  // together on every filter/search change — hence one query with one
+  // object and both inputs in the key.
   const {
     data,
     isPending: loading,
@@ -426,6 +429,7 @@ export default function ReportCenterPage() {
 
   return (
     <ModuleGate moduleKey="reporting">
+      <ModuleTabNav />
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -492,7 +496,7 @@ export default function ReportCenterPage() {
               <SelectItem value="erm">ERM</SelectItem>
               <SelectItem value="ics">ICS</SelectItem>
               <SelectItem value="isms">ISMS</SelectItem>
-              <SelectItem value="audit">Audit</SelectItem>
+              <SelectItem value="audit">{t("moduleScopes.audit")}</SelectItem>
               <SelectItem value="dpms">DPMS</SelectItem>
               <SelectItem value="esg">ESG</SelectItem>
               <SelectItem value="bcms">BCMS</SelectItem>

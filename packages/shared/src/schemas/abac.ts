@@ -36,9 +36,9 @@ export const createAbacPolicySchema = z.object({
 export const updateAbacPolicySchema = createAbacPolicySchema.partial();
 
 export const abacTestSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.string().guid(),
   entityType: z.string().min(1).max(50),
-  entityId: z.string().uuid().optional(),
+  entityId: z.string().guid().optional(),
   accessLevel: z.enum(["read", "write"]),
 });
 
@@ -73,7 +73,9 @@ export const simulationActivityParamSchema = z
     durationMax: z.number().min(0),
     costPerExecution: z.number().min(0).default(0),
     resourceId: z.string().max(200).optional(),
-    gatewayProbabilities: z.record(z.number().min(0).max(1)).optional(),
+    gatewayProbabilities: z
+      .record(z.string(), z.number().min(0).max(1))
+      .optional(),
   })
   .refine(
     (d) =>
@@ -101,7 +103,7 @@ export const createDmnDecisionSchema = z.object({
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   dmnXml: z.string().min(1).max(500000),
-  linkedProcessStepId: z.string().uuid().optional(),
+  linkedProcessStepId: z.string().guid().optional(),
   status: z.enum(["draft", "active", "deprecated"]).default("draft"),
   inputSchema: z.array(dmnColumnSchema).max(50).default([]),
   outputSchema: z.array(dmnColumnSchema).max(50).default([]),
@@ -113,15 +115,15 @@ export const createDmnDecisionSchema = z.object({
 export const updateDmnDecisionSchema = createDmnDecisionSchema.partial();
 
 export const dmnEvaluateSchema = z.object({
-  inputs: z.record(z.unknown()),
+  inputs: z.record(z.string(), z.unknown()),
 });
 
 export const dmnBatchTestSchema = z.object({
   testCases: z
     .array(
       z.object({
-        inputs: z.record(z.unknown()),
-        expectedOutputs: z.record(z.unknown()).optional(),
+        inputs: z.record(z.string(), z.unknown()),
+        expectedOutputs: z.record(z.string(), z.unknown()).optional(),
       }),
     )
     .min(1)

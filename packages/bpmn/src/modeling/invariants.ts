@@ -1,29 +1,30 @@
 /**
- * Der Invariantenprüfer — **zuerst gebaut, bevor eine Zeile Funktionalität
- * entstand** (SPIKE-ENTSCHEIDUNG, „Prüfwerkzeuge zuerst").
+ * The invariant checker — **built first, before a single line of
+ * functionality was written** (SPIKE-ENTSCHEIDUNG, "checking tools first").
  *
- * Die Begründung ist die zentrale methodische Erkenntnis des Spikes: Die zwei
- * ernstesten Fehler des Renderer-Strangs fand nicht die Testsuite, sondern das
- * Auge. In der Modellierungsschicht gibt es dieses Auge nicht — ein falsch
- * umgehängter `flowNodeRef` sieht auf dem Bildschirm völlig richtig aus und
- * fällt erst auf, wenn ein Fremdwerkzeug die Datei Monate später nicht mehr
- * liest. Dieser Prüfer **ist** das Auge.
+ * The rationale is the central methodological insight of the spike: the two
+ * most serious defects of the renderer strand were found not by the test
+ * suite but by the eye. In the modelling layer there is no such eye — a
+ * wrongly re-hung `flowNodeRef` looks perfectly right on screen and only
+ * becomes apparent when a foreign tool can no longer read the file months
+ * later. This checker **is** the eye.
  *
- * Er ist bewusst
+ * It is deliberately
  *
- *   - **total**: er wirft nie, sondern liefert eine Liste von Befunden. Ein
- *     kaputter Baum muss prüfbar bleiben, sonst kann man nicht berichten,
- *     *warum* er kaputt ist;
- *   - **abhängigkeitsarm**: er braucht `bpmn-moddle`-Objekte und eine
- *     strukturell getippte `elementRegistry`, aber weder `diagram-js` noch
- *     diese Modellierungsschicht. Ein Eigenschaftstest-Agent kann ihn über
- *     beliebige Operationsfolgen jagen, ohne den Rest zu instanziieren;
- *   - **deterministisch sortiert**: Befunde kommen in stabiler Reihenfolge,
- *     damit Abweichungen in Testausgaben diffbar bleiben.
+ *   - **total**: it never throws but returns a list of findings. A broken
+ *     tree must remain checkable, otherwise one cannot report *why* it is
+ *     broken;
+ *   - **low on dependencies**: it needs `bpmn-moddle` objects and a
+ *     structurally typed `elementRegistry`, but neither `diagram-js` nor this
+ *     modelling layer. A property-test agent can run it over arbitrary
+ *     operation sequences without instantiating the rest;
+ *   - **deterministically sorted**: findings come in a stable order, so that
+ *     deviations in test output remain diffable.
  *
- * Aufrufkonvention: {@link checkInvariants} liefert Befunde,
- * {@link assertInvariants} wirft mit einer lesbaren Sammelmeldung. In den
- * Tests läuft `assertInvariants` nach **jeder** Operation und nach jedem Undo.
+ * Calling convention: {@link checkInvariants} returns findings,
+ * {@link assertInvariants} throws with a readable summary message. In the
+ * tests `assertInvariants` runs after **every** operation and after every
+ * undo.
  */
 
 import type { ElementRegistryLike, ModdleElement } from "./types";
@@ -33,12 +34,12 @@ import type { ElementRegistryLike, ModdleElement } from "./types";
 // ---------------------------------------------------------------------------
 
 export type InvariantCode =
-  // Baum 1 ↔ Baum 3 (semantisch ↔ grafisch)
+  // Tree 1 ↔ tree 3 (semantic ↔ graphical)
   | "GRAPHIC_WITHOUT_SEMANTIC"
   | "GRAPHIC_SEMANTIC_NOT_IN_DOCUMENT"
   | "SEMANTIC_WITHOUT_GRAPHIC"
   | "GRAPHIC_ID_MISMATCH"
-  // Baum 2 (DI)
+  // Tree 2 (DI)
   | "DI_WITHOUT_BPMN_ELEMENT"
   | "DI_ORPHANED"
   | "DI_DUPLICATE"
@@ -48,7 +49,7 @@ export type InvariantCode =
   | "DI_BOUNDS_MISMATCH"
   | "DI_WAYPOINTS_MISMATCH"
   | "DI_NOT_IN_PLANE"
-  // Referenzen im semantischen Baum
+  // References in the semantic tree
   | "FLOW_WITHOUT_SOURCE"
   | "FLOW_WITHOUT_TARGET"
   | "FLOW_SOURCE_NOT_IN_DOCUMENT"
@@ -83,24 +84,24 @@ export type InvariantCode =
 export interface InvariantViolation {
   readonly code: InvariantCode;
   readonly message: string;
-  /** BPMN-Id des betroffenen Elements, soweit ermittelbar. */
+  /** BPMN id of the affected element, as far as it can be determined. */
   readonly elementId?: string;
 }
 
 export interface InvariantContext {
-  /** Wurzel des moddle-Baums (`bpmn:Definitions`). */
+  /** Root of the moddle tree (`bpmn:Definitions`). */
   readonly definitions: ModdleElement;
   /**
-   * Grafisches Modell. Fehlt es, laufen nur die Prüfungen über Baum 1 und 2 —
-   * das ist der Modus, in dem ein reiner Modell-Eigenschaftstest arbeitet.
+   * Graphical model. If it is missing, only the checks over trees 1 and 2 run
+   * — that is the mode in which a pure model property test works.
    */
   readonly elementRegistry?: ElementRegistryLike | undefined;
   /**
-   * Prüfungen, die für diesen Aufruf nicht gelten sollen. Jede Ausnahme ist im
-   * Protokoll zu begründen; der Vorgabewert ist „keine".
+   * Checks that should not apply to this call. Every exception has to be
+   * justified in the protocol; the default is "none".
    */
   readonly ignore?: readonly InvariantCode[] | undefined;
-  /** Toleranz beim Vergleich von DI-Geometrie und Grafik (px). */
+  /** Tolerance when comparing DI geometry and graphics (px). */
   readonly geometryTolerance?: number | undefined;
 }
 
@@ -117,7 +118,7 @@ export function formatViolations(
 ): string {
   const head =
     (label ? `${label}: ` : "") +
-    `${String(violations.length)} Invariantenverletzung(en)`;
+    `${String(violations.length)} invariant violation(s)`;
   const body = violations
     .map(
       (v) =>
@@ -127,7 +128,7 @@ export function formatViolations(
   return `${head}\n${body}`;
 }
 
-/** Prüft und wirft. Der Aufruf, den die Tests nach jeder Operation machen. */
+/** Checks and throws. The call the tests make after every operation. */
 export function assertInvariants(
   context: InvariantContext,
   label?: string,
@@ -141,7 +142,7 @@ export function assertInvariants(
 }
 
 // ---------------------------------------------------------------------------
-// moddle-Hilfen
+// moddle helpers
 // ---------------------------------------------------------------------------
 
 export function isModdle(value: unknown): value is ModdleElement {
@@ -165,13 +166,13 @@ function asArray(value: unknown): ModdleElement[] {
 }
 
 /**
- * Eigenschaftsnamen, die **Verweise** tragen, keine Enthaltenheit.
+ * Property names that carry **references**, not containment.
  *
- * Der Baumlauf unten braucht diese Unterscheidung, weil `moddle` sie zur
- * Laufzeit nicht anbietet: `flow.sourceRef` und `process.flowElements[0]`
- * sehen als Objektwert identisch aus. Würde der Lauf Verweise mitnehmen, wäre
- * jedes Element mehrfach „enthalten" und die Prüfung
- * `NODE_IN_TWO_CONTAINERS` sinnlos.
+ * The tree walk below needs this distinction, because `moddle` does not offer
+ * it at runtime: `flow.sourceRef` and `process.flowElements[0]` look
+ * identical as object values. If the walk followed references, every element
+ * would be "contained" several times and the check `NODE_IN_TWO_CONTAINERS`
+ * would be meaningless.
  */
 const REFERENCE_PROPERTIES: ReadonlySet<string> = new Set([
   "$parent",
@@ -214,11 +215,11 @@ const REFERENCE_PROPERTIES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Jedes Element des Dokuments, in Dokumentreihenfolge, jeweils mit seinem
- * Container. Enthaltenheit wird über den Eigenschaftsnamen bestimmt (siehe
- * {@link REFERENCE_PROPERTIES}), *nicht* über `$parent` — sonst könnte ein
- * fehlerhaft gesetztes `$parent` die Prüfung `PARENT_LINK_BROKEN` selbst
- * unwirksam machen.
+ * Every element of the document, in document order, each with its
+ * container. Containment is determined via the property name (see
+ * {@link REFERENCE_PROPERTIES}), *not* via `$parent` — otherwise a wrongly
+ * set `$parent` could itself render the check `PARENT_LINK_BROKEN`
+ * ineffective.
  */
 export function walkDocument(
   definitions: ModdleElement,
@@ -236,9 +237,9 @@ export function walkDocument(
     property?: string,
   ): void => {
     if (seen.has(element)) {
-      // Ein zweiter Enthaltenheitspfad auf dasselbe Objekt ist genau der
-      // Fehler, den NODE_IN_TWO_CONTAINERS meldet; der Lauf selbst darf
-      // deswegen nicht in eine Schleife geraten.
+      // A second containment path to the same object is exactly the defect
+      // NODE_IN_TWO_CONTAINERS reports; the walk itself must therefore not
+      // end up in a loop because of it.
       out.push({
         element,
         ...(owner ? { owner } : {}),
@@ -271,7 +272,7 @@ export function walkDocument(
   return out;
 }
 
-/** Alle Elemente des Dokuments als Menge — die Grundlage jeder Referenzprüfung. */
+/** All elements of the document as a set — the basis of every reference check. */
 export function documentElements(
   definitions: ModdleElement,
 ): Set<ModdleElement> {
@@ -279,9 +280,9 @@ export function documentElements(
 }
 
 // ---------------------------------------------------------------------------
-// Zugriffe, die der Prüfer selbst braucht (bewusst dupliziert statt aus
-// src/model/access.ts importiert: der Prüfer soll auch dann noch etwas sagen
-// können, wenn dort etwas kaputt ist)
+// Accessors the checker needs itself (deliberately duplicated instead of
+// imported from src/model/access.ts: the checker should still be able to say
+// something when something is broken there)
 // ---------------------------------------------------------------------------
 
 function rootElements(definitions: ModdleElement): ModdleElement[] {
@@ -292,12 +293,12 @@ function flowElementsOf(container: ModdleElement): ModdleElement[] {
   return asArray(container["flowElements"]);
 }
 
-/** Der `bpmn:Process`/`bpmn:SubProcess`, in dessen Lane-Hierarchie `lane` steht. */
+/** The `bpmn:Process`/`bpmn:SubProcess` in whose lane hierarchy `lane` sits. */
 function processOfLane(
   ownerOf: ReadonlyMap<ModdleElement, ModdleElement | undefined>,
   lane: ModdleElement,
 ): ModdleElement | undefined {
-  // lane → laneSet → (childLaneSet-Kette) → Container
+  // lane → laneSet → (childLaneSet chain) → container
   let owner = ownerOf.get(lane);
   let guard = 0;
   while (owner && guard++ < 64) {
@@ -316,7 +317,7 @@ function isFlowElementContainer(element: ModdleElement): boolean {
   );
 }
 
-/** Container jedes Elements — einmal berechnet, überall benutzt. */
+/** Container of every element — computed once, used everywhere. */
 function buildOwnerMap(
   walked: ReturnType<typeof walkDocument>,
 ): Map<ModdleElement, ModdleElement | undefined> {
@@ -359,7 +360,7 @@ function shortId(element: ModdleElement): string {
 }
 
 // ---------------------------------------------------------------------------
-// Der Prüfer
+// The checker
 // ---------------------------------------------------------------------------
 
 interface GraphicLike {
@@ -436,7 +437,7 @@ function checkIds(walked: ReturnType<typeof walkDocument>, add: Add): void {
     const id = element["id"];
     if (typeof id !== "string" || id === "") {
       if (needsId(element)) {
-        add("MISSING_ID", `${element.$type} ohne id`);
+        add("MISSING_ID", `${element.$type} without an id`);
       }
       continue;
     }
@@ -454,7 +455,7 @@ function checkIds(walked: ReturnType<typeof walkDocument>, add: Add): void {
     if (elements.length > 1) {
       add(
         "DUPLICATE_ID",
-        `id ${id} wird von ${String(elements.length)} Elementen benutzt (${elements
+        `id ${id} is used by ${String(elements.length)} elements (${elements
           .map((e) => e.$type)
           .join(", ")})`,
         id,
@@ -464,19 +465,19 @@ function checkIds(walked: ReturnType<typeof walkDocument>, add: Add): void {
 }
 
 /**
- * Namensräume, in denen ein `id`-Attribut eine **Diagrammkennung** ist.
+ * Namespaces in which an `id` attribute is a **diagram identifier**.
  *
- * Alles andere ist eine Erweiterung, und dort ist `id` ein Feld des fremden
- * Schemas — bei ARCTOS ein **Fremdschlüssel**: `arctos:riskRef/@id` nennt die
- * Kennung eines Risikos in der Datenbank, nicht die eines Diagrammelements.
- * Zwei Aufgaben, die dasselbe Risiko tragen, sind der Normalfall (im Editor
- * beim Kopieren einer Aufgabe genauso wie in jeder von Hand gepflegten Datei)
- * und keine doppelte Kennung. Vor dieser Einschränkung schlug `DUPLICATE_ID`
- * genau darauf an — `STUFE2-B1-EDITOR.md` §6, Punkt 3.
+ * Everything else is an extension, and there `id` is a field of the foreign
+ * schema — in ARCTOS a **foreign key**: `arctos:riskRef/@id` names the
+ * identifier of a risk in the database, not that of a diagram element. Two
+ * tasks carrying the same risk are the normal case (in the editor when a
+ * task is copied, just as in every hand-maintained file) and not a duplicate
+ * identifier. Before this restriction `DUPLICATE_ID` fired on exactly that —
+ * `STUFE2-B1-EDITOR.md` §6, item 3.
  *
- * Die Eindeutigkeit, die BPMN fordert, gilt für `bpmn:`/`bpmndi:`/`dc:`/`di:`;
- * die Eindeutigkeit innerhalb einer fremden Erweiterung zu beurteilen steht
- * diesem Prüfer nicht zu — er kennt deren Schema nicht.
+ * The uniqueness BPMN demands applies to `bpmn:`/`bpmndi:`/`dc:`/`di:`;
+ * judging uniqueness within a foreign extension is not this checker's place
+ * — it does not know their schema.
  */
 const DIAGRAM_NAMESPACES: ReadonlySet<string> = new Set([
   "bpmn",
@@ -489,12 +490,12 @@ function isDiagramIdentifier(element: ModdleElement): boolean {
   const type = element.$type;
   if (typeof type !== "string") return false;
   const colon = type.indexOf(":");
-  // Ein Typ ohne Präfix kommt aus keiner Erweiterung.
+  // A type without a prefix comes from no extension.
   if (colon < 0) return true;
   return DIAGRAM_NAMESPACES.has(type.slice(0, colon));
 }
 
-/** Welche Typen brauchen zwingend eine id, damit die DI sie referenzieren kann? */
+/** Which types strictly need an id so that the DI can reference them? */
 function needsId(element: ModdleElement): boolean {
   return (
     isType(element, "bpmn:FlowElement") ||
@@ -536,16 +537,16 @@ function checkContainment(
       if (distinct.length > 1 || owners.length > distinct.length) {
         add(
           "NODE_IN_TWO_CONTAINERS",
-          `${element.$type} steht in ${String(owners.length)} Containern: ${owners
+          `${element.$type} is in ${String(owners.length)} containers: ${owners
             .map((o) => `${shortId(o.owner)}.${o.property}`)
             .join(", ")}`,
           shortId(element),
         );
       } else if (first) {
-        // gleiche Liste zweimal — ebenfalls ein Fehler
+        // same list twice — also a defect
         add(
           "NODE_IN_TWO_CONTAINERS",
-          `${element.$type} steht doppelt in ${shortId(first.owner)}.${first.property}`,
+          `${element.$type} is twice in ${shortId(first.owner)}.${first.property}`,
           shortId(element),
         );
       }
@@ -557,43 +558,42 @@ function checkContainment(
     if (parent === undefined) {
       add(
         "PARENT_LINK_BROKEN",
-        `${element.$type} hat kein $parent, gehört aber zu ${shortId(owner)}`,
+        `${element.$type} has no $parent but belongs to ${shortId(owner)}`,
         shortId(element),
       );
     } else if (parent !== owner) {
       add(
         "PARENT_LINK_BROKEN",
-        `${element.$type}.$parent zeigt auf ${isModdle(parent) ? shortId(parent) : String(parent)}, enthalten ist es aber in ${shortId(owner)}`,
+        `${element.$type}.$parent points to ${isModdle(parent) ? shortId(parent) : String(parent)}, but it is contained in ${shortId(owner)}`,
         shortId(element),
       );
     }
   }
 
   if (definitions["$parent"] !== undefined && definitions["$parent"] !== null) {
-    add("PARENT_LINK_BROKEN", "bpmn:Definitions hat ein $parent");
+    add("PARENT_LINK_BROKEN", "bpmn:Definitions has a $parent");
   }
 
   checkContainerKinds(walked, add);
 }
 
 /**
- * Für welche Elemente wird `$parent` verlangt?
+ * For which elements is `$parent` required?
  *
- * **Nicht für alle** — diese Invariante war zu streng, und der Beleg dafür ist
- * der stärkste, den es gibt: sie schlug beim Vergleichslauf auch auf `bpmn-js`
- * an (Verifikationsbericht §3.8). `moddle-xml` serialisiert Kinder über die
- * deklarierte Eigenschaft, nicht über `$parent`; ein `dc:Bounds` ohne
- * Elternverweis läuft korrekt durch den Round-Trip, und die
- * Referenzimplementierung setzt ihn seit einem Jahrzehnt nicht.
+ * **Not for all** — this invariant was too strict, and the evidence for that
+ * is the strongest there is: it also fired on `bpmn-js` in the comparison run
+ * (verification report §3.8). `moddle-xml` serialises children via the
+ * declared property, not via `$parent`; a `dc:Bounds` without a parent
+ * reference goes through the round trip correctly, and the reference
+ * implementation has not set it for a decade.
  *
- * Dass eine Invariante auf der Referenz anschlägt, ist der sauberste Beweis,
- * den es für „zu streng" gibt — und der Grund, warum der Vergleichslauf mehr
- * ist als ein Sicherheitsnetz.
+ * An invariant firing on the reference is the cleanest proof of "too strict"
+ * there is — and the reason the comparison run is more than a safety net.
  *
- * Verlangt wird `$parent` weiterhin dort, wo er etwas steuert: an Elementen
- * mit eigener Identität, auf die verwiesen wird und deren Umhängen zwischen
- * Containern diese Schicht selbst besorgt. Die reinen Geometrie-Wertobjekte
- * (`dc:Bounds`, `dc:Point`, `di:Waypoint`, `bpmndi:BPMNLabel`) sind ausgenommen.
+ * `$parent` is still required where it controls something: on elements with
+ * their own identity that are referred to and whose re-hanging between
+ * containers this layer handles itself. The pure geometry value objects
+ * (`dc:Bounds`, `dc:Point`, `di:Waypoint`, `bpmndi:BPMNLabel`) are exempt.
  */
 function needsParentLink(element: ModdleElement): boolean {
   const type = element.$type;
@@ -603,17 +603,17 @@ function needsParentLink(element: ModdleElement): boolean {
 }
 
 /**
- * Steht jedes Element in einem Container, den das BPMN-Schema für seinen Typ
- * überhaupt vorsieht?
+ * Does every element sit in a container that the BPMN schema provides for
+ * its type at all?
  *
- * Der Grund für diese Prüfung ist ein Fehler, den der Bau dieser Schicht
- * geliefert hat: Ein Knoten, den man auf der Wurzel eines
- * **Kollaborationsdiagramms** ablegt, landet in `collaboration.flowElements`.
- * Diese Eigenschaft gibt es im Schema nicht — `moddle` nimmt sie im Speicher
- * klaglos an und **schreibt sie beim Export einfach nicht**. Im Editor ist der
- * Knoten da, in der Datei fehlt er. Kein anderer Befund dieses Prüfers zeigt
- * das an: die DI stimmt, die Referenzen stimmen, die IDs stimmen. Es ist genau
- * die Fehlerart, die SPIKE-ENTSCHEIDUNG beschreibt.
+ * The reason for this check is a defect that building this layer turned up:
+ * a node dropped on the root of a **collaboration diagram** ends up in
+ * `collaboration.flowElements`. That property does not exist in the schema —
+ * `moddle` accepts it in memory without complaint and **simply does not write
+ * it on export**. In the editor the node is there, in the file it is missing.
+ * No other finding of this checker shows it: the DI is right, the references
+ * are right, the IDs are right. It is exactly the kind of defect
+ * SPIKE-ENTSCHEIDUNG describes.
  */
 function checkContainerKinds(
   walked: ReturnType<typeof walkDocument>,
@@ -626,14 +626,14 @@ function checkContainerKinds(
       if (owner.$type !== "bpmn:Collaboration") {
         add(
           "CONTAINER_MISMATCH",
-          `Participant steht in ${owner.$type}.${property} statt in einer Collaboration`,
+          `Participant is in ${owner.$type}.${property} instead of a Collaboration`,
           shortId(element),
         );
       }
       continue;
     }
 
-    if (element.$type === "bpmn:MessageFlow") continue; // eigene Prüfung
+    if (element.$type === "bpmn:MessageFlow") continue; // own check
 
     if (isType(element, "bpmn:Artifact")) {
       if (
@@ -642,7 +642,7 @@ function checkContainerKinds(
       ) {
         add(
           "CONTAINER_MISMATCH",
-          `${element.$type} steht in ${owner.$type}.${property}`,
+          `${element.$type} is in ${owner.$type}.${property}`,
           shortId(element),
         );
       }
@@ -653,7 +653,7 @@ function checkContainerKinds(
       if (!isFlowElementContainer(owner)) {
         add(
           "CONTAINER_MISMATCH",
-          `${element.$type} steht in ${owner.$type}.flowElements — diese Eigenschaft gibt es dort nicht, der Export verliert das Element stillschweigend`,
+          `${element.$type} is in ${owner.$type}.flowElements — that property does not exist there, so the export silently loses the element`,
           shortId(element),
         );
       }
@@ -661,7 +661,7 @@ function checkContainerKinds(
   }
 }
 
-// --- Flüsse ----------------------------------------------------------------
+// --- Flows -----------------------------------------------------------------
 
 function checkFlowReferences(
   walked: ReturnType<typeof walkDocument>,
@@ -685,42 +685,50 @@ function checkFlowReferences(
     const source = flow["sourceRef"];
     const target = flow["targetRef"];
 
-    // `incoming`/`outgoing` sind laut BPMN 2.0 als Verweise auf
-    // **SequenceFlow** definiert. Ein MessageFlow steht dort *nicht* drin —
-    // wer ihn dort einträgt, erzeugt eine Datei, die ein Fremdwerkzeug als
-    // schemawidrig zurückweist. Deshalb wird die beidseitige Konsistenz nur
-    // für Sequenzflüsse gefordert, für Nachrichtenflüsse nur die
-    // Auflösbarkeit der Endpunkte.
+    // According to BPMN 2.0, `incoming`/`outgoing` are defined as references
+    // to **SequenceFlow**. A MessageFlow does *not* belong there — whoever
+    // enters it there produces a file that a foreign tool rejects as
+    // violating the schema. That is why two-sided consistency is required
+    // only for sequence flows, and for message flows only that the end points
+    // resolve.
     const twoSided = flow.$type === "bpmn:SequenceFlow";
 
     if (!isModdle(source)) {
-      add("FLOW_WITHOUT_SOURCE", `${flow.$type} ohne sourceRef`, shortId(flow));
+      add(
+        "FLOW_WITHOUT_SOURCE",
+        `${flow.$type} without a sourceRef`,
+        shortId(flow),
+      );
     } else if (!inDocument.has(source)) {
       add(
         "FLOW_SOURCE_NOT_IN_DOCUMENT",
-        `sourceRef ${shortId(source)} steht nicht (mehr) im Dokument`,
+        `sourceRef ${shortId(source)} is not (or no longer) in the document`,
         shortId(flow),
       );
     } else if (twoSided && !asArray(source["outgoing"]).includes(flow)) {
       add(
         "OUTGOING_MISSING",
-        `${shortId(source)}.outgoing enthält ${shortId(flow)} nicht`,
+        `${shortId(source)}.outgoing does not contain ${shortId(flow)}`,
         shortId(flow),
       );
     }
 
     if (!isModdle(target)) {
-      add("FLOW_WITHOUT_TARGET", `${flow.$type} ohne targetRef`, shortId(flow));
+      add(
+        "FLOW_WITHOUT_TARGET",
+        `${flow.$type} without a targetRef`,
+        shortId(flow),
+      );
     } else if (!inDocument.has(target)) {
       add(
         "FLOW_TARGET_NOT_IN_DOCUMENT",
-        `targetRef ${shortId(target)} steht nicht (mehr) im Dokument`,
+        `targetRef ${shortId(target)} is not (or no longer) in the document`,
         shortId(flow),
       );
     } else if (twoSided && !asArray(target["incoming"]).includes(flow)) {
       add(
         "INCOMING_MISSING",
-        `${shortId(target)}.incoming enthält ${shortId(flow)} nicht`,
+        `${shortId(target)}.incoming does not contain ${shortId(flow)}`,
         shortId(flow),
       );
     }
@@ -731,13 +739,13 @@ function checkFlowReferences(
       if (!inDocument.has(flow)) {
         add(
           "OUTGOING_STALE",
-          `${shortId(node)}.outgoing verweist auf ${shortId(flow)}, das nicht mehr im Dokument steht`,
+          `${shortId(node)}.outgoing refers to ${shortId(flow)}, which is no longer in the document`,
           shortId(node),
         );
       } else if (flow["sourceRef"] !== node) {
         add(
           "OUTGOING_STALE",
-          `${shortId(node)}.outgoing enthält ${shortId(flow)}, dessen sourceRef woanders zeigt`,
+          `${shortId(node)}.outgoing contains ${shortId(flow)}, whose sourceRef points elsewhere`,
           shortId(node),
         );
       }
@@ -746,13 +754,13 @@ function checkFlowReferences(
       if (!inDocument.has(flow)) {
         add(
           "INCOMING_STALE",
-          `${shortId(node)}.incoming verweist auf ${shortId(flow)}, das nicht mehr im Dokument steht`,
+          `${shortId(node)}.incoming refers to ${shortId(flow)}, which is no longer in the document`,
           shortId(node),
         );
       } else if (flow["targetRef"] !== node) {
         add(
           "INCOMING_STALE",
-          `${shortId(node)}.incoming enthält ${shortId(flow)}, dessen targetRef woanders zeigt`,
+          `${shortId(node)}.incoming contains ${shortId(flow)}, whose targetRef points elsewhere`,
           shortId(node),
         );
       }
@@ -760,7 +768,7 @@ function checkFlowReferences(
   }
 }
 
-// --- default-Fluss und Datenassoziationen ----------------------------------
+// --- default flow and data associations ------------------------------------
 
 function checkDefaultsAndData(
   walked: ReturnType<typeof walkDocument>,
@@ -773,13 +781,13 @@ function checkDefaultsAndData(
       if (!isModdle(def) || !inDocument.has(def)) {
         add(
           "DEFAULT_FLOW_DANGLING",
-          `${shortId(element)}.default verweist auf einen nicht mehr vorhandenen Fluss`,
+          `${shortId(element)}.default refers to a flow that no longer exists`,
           shortId(element),
         );
       } else if (!asArray(element["outgoing"]).includes(def)) {
         add(
           "DEFAULT_FLOW_DANGLING",
-          `${shortId(element)}.default zeigt auf ${shortId(def)}, das kein ausgehender Fluss (mehr) ist`,
+          `${shortId(element)}.default points to ${shortId(def)}, which is not (or no longer) an outgoing flow`,
           shortId(element),
         );
       }
@@ -799,7 +807,7 @@ function checkDefaultsAndData(
           if (!inDocument.has(ref)) {
             add(
               "DATA_ASSOCIATION_DANGLING",
-              `${property} von ${shortId(element)} verweist auf ${shortId(ref)}, das nicht mehr im Dokument steht`,
+              `${property} of ${shortId(element)} refers to ${shortId(ref)}, which is no longer in the document`,
               shortId(element),
             );
           }
@@ -823,7 +831,7 @@ function checkBoundaryEvents(
     if (!isModdle(host)) {
       add(
         "BOUNDARY_WITHOUT_HOST",
-        "BoundaryEvent ohne attachedToRef",
+        "BoundaryEvent without an attachedToRef",
         shortId(element),
       );
       continue;
@@ -831,7 +839,7 @@ function checkBoundaryEvents(
     if (!inDocument.has(host)) {
       add(
         "BOUNDARY_WITHOUT_HOST",
-        `attachedToRef ${shortId(host)} steht nicht mehr im Dokument`,
+        `attachedToRef ${shortId(host)} is no longer in the document`,
         shortId(element),
       );
       continue;
@@ -839,7 +847,7 @@ function checkBoundaryEvents(
     if (!isType(host, "bpmn:Activity")) {
       add(
         "BOUNDARY_HOST_NOT_ACTIVITY",
-        `attachedToRef zeigt auf ${host.$type}, nicht auf eine Aktivität`,
+        `attachedToRef points to ${host.$type}, not to an activity`,
         shortId(element),
       );
     }
@@ -848,7 +856,7 @@ function checkBoundaryEvents(
     if (eventOwner && hostOwner && eventOwner !== hostOwner) {
       add(
         "BOUNDARY_HOST_FOREIGN_CONTAINER",
-        `BoundaryEvent liegt in ${shortId(eventOwner)}, sein Wirt aber in ${shortId(hostOwner)}`,
+        `BoundaryEvent lies in ${shortId(eventOwner)}, but its host lies in ${shortId(hostOwner)}`,
         shortId(element),
       );
     }
@@ -874,13 +882,13 @@ function checkLanes(
     }
   }
 
-  // Lanes, deren Prozess sich nicht ermitteln lässt, sind ebenfalls ein Befund.
+  // Lanes whose process cannot be determined are a finding as well.
   for (const entry of walked) {
     if (entry.element.$type !== "bpmn:Lane") continue;
     if (!processOfLane(ownerOf, entry.element)) {
       add(
         "LANE_REF_FOREIGN_PROCESS",
-        "Lane hängt an keinem Prozess",
+        "Lane belongs to no process",
         shortId(entry.element),
       );
     }
@@ -900,7 +908,7 @@ function checkLaneSet(
       if (!inDocument.has(node)) {
         add(
           "LANE_REF_NOT_IN_DOCUMENT",
-          `flowNodeRef verweist auf ${shortId(node)}, das nicht mehr im Dokument steht`,
+          `flowNodeRef refers to ${shortId(node)}, which is no longer in the document`,
           shortId(lane),
         );
         continue;
@@ -908,14 +916,14 @@ function checkLaneSet(
       if (!isType(node, "bpmn:FlowNode")) {
         add(
           "LANE_REF_NOT_A_FLOWNODE",
-          `flowNodeRef verweist auf ${node.$type}`,
+          `flowNodeRef refers to ${node.$type}`,
           shortId(lane),
         );
       }
       if (!ownFlowElements.has(node)) {
         add(
           "LANE_REF_FOREIGN_PROCESS",
-          `flowNodeRef ${shortId(node)} gehört nicht zu den flowElements von ${shortId(container)}`,
+          `flowNodeRef ${shortId(node)} is not one of the flowElements of ${shortId(container)}`,
           shortId(lane),
         );
       }
@@ -923,7 +931,7 @@ function checkLaneSet(
       if (previous && previous !== lane) {
         add(
           "LANE_REF_DUPLICATE",
-          `${shortId(node)} wird von ${shortId(previous)} und ${shortId(lane)} auf derselben Ebene beansprucht`,
+          `${shortId(node)} is claimed by both ${shortId(previous)} and ${shortId(lane)} on the same level`,
           shortId(node),
         );
       } else {
@@ -955,7 +963,7 @@ function checkCollaboration(
       if (!isModdle(processRef) || !inDocument.has(processRef)) {
         add(
           "PARTICIPANT_PROCESS_MISSING",
-          `processRef von ${shortId(participant)} verweist ins Leere`,
+          `processRef of ${shortId(participant)} points nowhere`,
           shortId(participant),
         );
       }
@@ -967,7 +975,7 @@ function checkCollaboration(
     if (!owner || owner.$type !== "bpmn:Collaboration") {
       add(
         "MESSAGE_FLOW_OUTSIDE_COLLABORATION",
-        `MessageFlow liegt in ${owner ? owner.$type : "keinem Container"} statt in einer Collaboration`,
+        `MessageFlow lies in ${owner ? owner.$type : "no container"} instead of a Collaboration`,
         shortId(element),
       );
     }
@@ -979,7 +987,7 @@ function checkCollaboration(
 interface DiIndex {
   byElement: Map<ModdleElement, ModdleElement>;
   planeOf: Map<ModdleElement, ModdleElement>;
-  /** Elemente, die auf einer Ebene tatsächlich gezeichnet werden. */
+  /** Elements that are actually drawn on a plane. */
   visible: Set<ModdleElement>;
 }
 
@@ -1000,7 +1008,7 @@ function checkDi(
       if (ref === undefined || ref === null) {
         add(
           "DI_WITHOUT_BPMN_ELEMENT",
-          `${di.$type} ohne bpmnElement`,
+          `${di.$type} without a bpmnElement`,
           shortId(di),
         );
         continue;
@@ -1008,7 +1016,7 @@ function checkDi(
       if (!isModdle(ref)) {
         add(
           "DI_ORPHANED",
-          `${di.$type}.bpmnElement ist ein unaufgelöster Verweis (${String(refId(ref))})`,
+          `${di.$type}.bpmnElement is an unresolved reference (${String(refId(ref))})`,
           shortId(di),
         );
         continue;
@@ -1016,7 +1024,7 @@ function checkDi(
       if (!inDocument.has(ref)) {
         add(
           "DI_ORPHANED",
-          `${di.$type} verweist auf ${shortId(ref)}, das nicht mehr im Dokument steht`,
+          `${di.$type} refers to ${shortId(ref)}, which is no longer in the document`,
           shortId(ref),
         );
         continue;
@@ -1025,7 +1033,7 @@ function checkDi(
       if (previous) {
         add(
           "DI_DUPLICATE",
-          `${shortId(ref)} hat zwei DI-Einträge in derselben Ebene`,
+          `${shortId(ref)} has two DI entries in the same plane`,
           shortId(ref),
         );
       } else {
@@ -1055,7 +1063,7 @@ function checkDi(
         ) {
           add(
             "DI_BOUNDS_INVALID",
-            `BPMNShape für ${shortId(ref)} hat keine brauchbaren Bounds`,
+            `BPMNShape for ${shortId(ref)} has no usable bounds`,
             shortId(ref),
           );
         }
@@ -1067,7 +1075,7 @@ function checkDi(
         if (waypoints.length < 2 || bad) {
           add(
             "DI_WAYPOINTS_INVALID",
-            `BPMNEdge für ${shortId(ref)} hat ${String(waypoints.length)} brauchbare Wegpunkte`,
+            `BPMNEdge for ${shortId(ref)} has ${String(waypoints.length)} usable waypoints`,
             shortId(ref),
           );
         }
@@ -1075,16 +1083,12 @@ function checkDi(
     }
   }
 
-  // Fehlende DI: jedes **sichtbare** semantische Element braucht einen Eintrag.
+  // Missing DI: every **visible** semantic element needs an entry.
   const visible = buildVisibleSet(definitions, byElement);
   for (const { element } of walked) {
     if (!isRenderableType(element) || !visible.has(element)) continue;
     if (!byElement.has(element)) {
-      add(
-        "DI_MISSING",
-        `${element.$type} hat keinen DI-Eintrag`,
-        shortId(element),
-      );
+      add("DI_MISSING", `${element.$type} has no DI entry`, shortId(element));
     }
   }
 
@@ -1092,11 +1096,11 @@ function checkDi(
 }
 
 /**
- * Welche semantischen Elemente sind **darstellbar**?
+ * Which semantic elements are **displayable**?
  *
- * Bewusst eng gefasst: Datenobjekte ohne Referenz, `bpmn:Message`,
- * Kategorien und Ereignisdefinitionen werden nicht gezeichnet und dürfen
- * deshalb ohne DI existieren.
+ * Deliberately narrow: data objects without a reference, `bpmn:Message`,
+ * categories and event definitions are not drawn and may therefore exist
+ * without DI.
  */
 function isRenderableType(element: ModdleElement): boolean {
   return (
@@ -1114,17 +1118,17 @@ function isRenderableType(element: ModdleElement): boolean {
 }
 
 /**
- * Die Elemente, die auf einer Ebene tatsächlich **sichtbar** sind — und nur
- * die brauchen eine DI.
+ * The elements that are actually **visible** on a plane — and only those
+ * need a DI.
  *
- * Der Unterschied ist kein Detail: Ein **eingeklappter** Subprozess
- * (`BPMNShape/@isExpanded="false"`, oder ganz ohne eigene DI) zeigt seinen
- * Inhalt nicht, und BPMN verlangt für diesen Inhalt folgerichtig keine
- * Diagramminformation. Der Bestandskorpus enthält solche Dateien
- * (`synth-boundary-events`, `synth-nested-subprocesses`). Eine Prüfung, die
- * pauschal für jeden Knoten eine DI fordert, meldete dort einen Fehler, den es
- * nicht gibt — und würde nach zwei Fehlalarmen abgeschaltet. Ein Prüfer, dem
- * man nicht glaubt, ist wertlos.
+ * The difference is not a detail: a **collapsed** subprocess
+ * (`BPMNShape/@isExpanded="false"`, or without any DI of its own) does not
+ * show its content, and BPMN consistently requires no diagram information
+ * for that content. The existing corpus contains such files
+ * (`synth-boundary-events`, `synth-nested-subprocesses`). A check that
+ * demands a DI for every node across the board would report a defect there
+ * that does not exist — and would be switched off after two false alarms. A
+ * checker nobody believes is worthless.
  */
 function buildVisibleSet(
   definitions: ModdleElement,
@@ -1154,7 +1158,7 @@ function buildVisibleSet(
       }
       if (!isFlowElementContainer(child)) continue;
       const di = diByElement.get(child);
-      // Ohne eigene DI oder eingeklappt: der Inhalt wird nicht gezeichnet.
+      // Without its own DI or collapsed: the content is not drawn.
       if (!di || di["isExpanded"] === false) continue;
       visitContainer(child);
     }
@@ -1179,7 +1183,7 @@ function buildVisibleSet(
   return visible;
 }
 
-// --- Grafik ----------------------------------------------------------------
+// --- Graphics --------------------------------------------------------------
 
 function checkGraphics(
   registry: ElementRegistryLike,
@@ -1200,7 +1204,7 @@ function checkGraphics(
     if (!isModdle(bo)) {
       add(
         "GRAPHIC_WITHOUT_SEMANTIC",
-        "grafisches Element ohne businessObject",
+        "graphical element without a businessObject",
         id,
       );
       continue;
@@ -1208,7 +1212,7 @@ function checkGraphics(
     if (!inDocument.has(bo)) {
       add(
         "GRAPHIC_SEMANTIC_NOT_IN_DOCUMENT",
-        `businessObject ${shortId(bo)} steht nicht (mehr) im moddle-Baum`,
+        `businessObject ${shortId(bo)} is not (or no longer) in the moddle tree`,
         id,
       );
       continue;
@@ -1228,22 +1232,22 @@ function checkGraphics(
       if (semanticSeen.has(bo)) {
         add(
           "GRAPHIC_ID_MISMATCH",
-          `${shortId(bo)} ist zweimal grafisch vertreten`,
+          `${shortId(bo)} is represented twice graphically`,
           id,
         );
       }
       semanticSeen.add(bo);
     }
 
-    // Grafik ↔ DI
+    // Graphics ↔ DI
     if (isLabel) continue;
     const diElement = di.byElement.get(bo);
-    if (!diElement) continue; // DI_MISSING hat das bereits gemeldet
+    if (!diElement) continue; // DI_MISSING has already reported this
 
     if (element.di !== undefined && element.di !== diElement) {
       add(
         "DI_NOT_IN_PLANE",
-        `element.di zeigt auf einen DI-Eintrag, der nicht (mehr) in einer Ebene des Dokuments steht`,
+        `element.di points to a DI entry that is not (or no longer) in a plane of the document`,
         id,
       );
     }
@@ -1273,7 +1277,7 @@ function checkGraphics(
       ) {
         add(
           "DI_WAYPOINTS_MISMATCH",
-          `Wegpunkte der Grafik (${String(graphic.length)}) weichen von der DI (${String(stored.length)}) ab`,
+          `waypoints of the graphic (${String(graphic.length)}) differ from the DI (${String(stored.length)})`,
           id,
         );
       }
@@ -1300,14 +1304,14 @@ function checkGraphics(
         ) {
           add(
             "DI_BOUNDS_MISMATCH",
-            `Bounds der Grafik (${String(element.x)},${String(element.y)},${String(element.width)},${String(element.height)}) weichen von der DI (${String(b.x)},${String(b.y)},${String(b.width)},${String(b.height)}) ab`,
+            `bounds of the graphic (${String(element.x)},${String(element.y)},${String(element.width)},${String(element.height)}) differ from the DI (${String(b.x)},${String(b.y)},${String(b.width)},${String(b.height)})`,
             id,
           );
         }
       }
     }
 
-    // Boundary: grafischer Wirt ↔ attachedToRef
+    // Boundary: graphical host ↔ attachedToRef
     if (bo.$type === "bpmn:BoundaryEvent") {
       const host = element.host as GraphicLike | undefined;
       const attachedTo = bo["attachedToRef"];
@@ -1322,8 +1326,8 @@ function checkGraphics(
     }
   }
 
-  // Semantisch vorhanden, grafisch nicht: nur für Elemente, deren DI in einer
-  // Ebene liegt, die gerade dargestellt wird.
+  // Semantically present, graphically not: only for elements whose DI lies
+  // in a plane that is currently displayed.
   const renderedPlanes = new Set<ModdleElement>();
   for (const element of all) {
     const bo = element.businessObject;
@@ -1339,7 +1343,7 @@ function checkGraphics(
       if (!semanticSeen.has(element)) {
         add(
           "SEMANTIC_WITHOUT_GRAPHIC",
-          `${element.$type} liegt in einer dargestellten Ebene, hat aber kein grafisches Element`,
+          `${element.$type} lies in a rendered plane but has no graphical element`,
           shortId(element),
         );
       }

@@ -1,5 +1,5 @@
 {
-  "title": "EU AI Act Governance",
+  "title": "Governance nach KI-Verordnung",
   "description": "KI-System-Inventar, Risikoklassifizierung, Konformitätsbewertungen & menschliche Aufsicht",
   "systems": "KI-Systeme",
   "oversight": "Aufsicht",
@@ -15,6 +15,21 @@
   "systemInventory": "KI-System-Inventar",
   "addSystem": "KI-System registrieren",
   "noSystems": "Noch keine KI-Systeme registriert",
+  "systemPicker": {
+    "label": "KI-System",
+    "labelOptional": "KI-System (optional)",
+    "placeholder": "Bitte wählen Sie ein KI-System",
+    "none": "Kein KI-System",
+    "loading": "KI-Systeme werden geladen …",
+    "loadFailed": "Die KI-Systeme konnten nicht geladen werden.",
+    "empty": "Es ist noch kein KI-System erfasst.",
+    "register": "KI-System im Inventar erfassen"
+  },
+  "systemCreate": {
+    "codePlaceholder": "z. B. KIS-001",
+    "created": "Das KI-System wurde erfasst.",
+    "failed": "Das KI-System konnte nicht erfasst werden."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "systems": "KI-Systeme",
@@ -49,7 +64,7 @@
       "under_review": "In Prüfung",
       "compliant": "Konform",
       "non_compliant": "Nicht konform",
-      "decommissioned": "Ausser Betrieb"
+      "decommissioned": "Außer Betrieb"
     },
     "riskSection": "Risikoklassifikation (Art. 6)",
     "riskClass": "Risikoklasse",
@@ -152,7 +167,7 @@
     "statusOption": {
       "detected": "Erkannt",
       "investigating": "Untersuchung",
-      "mitigating": "Eindämmung",
+      "mitigated": "Eingedämmt",
       "resolved": "Behoben",
       "closed": "Geschlossen"
     },
@@ -164,9 +179,9 @@
     "rootCauseCategory": "Ursachenkategorie",
     "harmDescription": "Schadensbeschreibung",
     "rootCause": "Ursachenanalyse",
-    "measuresSection": "Massnahmen",
-    "remediationActions": "Sofortmassnahmen",
-    "preventiveMeasures": "Präventivmassnahmen",
+    "measuresSection": "Maßnahmen",
+    "remediationActions": "Sofortmaßnahmen",
+    "preventiveMeasures": "Präventivmaßnahmen",
     "lessonsLearned": "Erkenntnisse (Lessons Learned)",
     "authoritySection": "Behördenbenachrichtigung",
     "authorityNotifiedAt": "Behörde benachrichtigt am",
@@ -174,19 +189,19 @@
     "resolvedAt": "Behoben am:"
   },
   "correctiveAction": {
-    "notFound": "Korrekturmassnahme nicht gefunden",
+    "notFound": "Korrekturmaßnahme nicht gefunden",
     "recall": "Rückruf",
     "withdrawal": "Rücknahme",
     "overdue": "Überfällig",
     "nonConformity": "Nichtkonformität",
-    "actionType": "Massnahmentyp",
+    "actionType": "Maßnahmentyp",
     "typeOption": {
       "corrective": "Korrektur",
       "preventive": "Prävention",
       "recall": "Rückruf",
       "withdrawal": "Rücknahme",
       "modification": "Änderung",
-      "decommission": "Ausserbetriebnahme"
+      "decommission": "Außerbetriebnahme"
     },
     "priority": "Priorität",
     "statusOption": {
@@ -224,7 +239,7 @@
     "overallImpact": "Gesamtauswirkung: {value}",
     "impactPill": "Auswirkung: {value}",
     "residualPill": "Restrisiko: {value}",
-    "mitigation": "Massnahme:",
+    "mitigation": "Maßnahme:",
     "impact": {
       "high": "hoch",
       "medium": "mittel",
@@ -258,9 +273,9 @@
       "consultation": "Konsultation der Betroffenen",
       "consultationHint": "Betroffene Personen oder deren Vertretung in den Prozess einbezogen.",
       "overallImpactStatement": "Gesamtbewertung",
-      "overallImpactStatementHint": "Abschliessende Bewertung liegt vor.",
-      "mitigationDocumented": "Massnahmen dokumentiert",
-      "mitigationDocumentedHint": "Konkrete Massnahmen für jedes erkannte Risiko."
+      "overallImpactStatementHint": "Abschließende Bewertung liegt vor.",
+      "mitigationDocumented": "Maßnahmen dokumentiert",
+      "mitigationDocumentedHint": "Konkrete Maßnahmen für jedes erkannte Risiko."
     },
     "resultTitle": "Ergebnis der Qualitätsprüfung",
     "approvable": "Genehmigungsfähig",
@@ -268,7 +283,7 @@
     "rightsCoverage": "Abdeckung der Grundrechte (10 Kernrechte)",
     "qualityChecks": "Qualitätsmerkmale (6)",
     "highResidualTitle": "Hohes Restrisiko bei folgenden Grundrechten:",
-    "highResidualHint": "Das blockiert die Genehmigung. Massnahmen verstärken oder das System nicht einsetzen.",
+    "highResidualHint": "Das blockiert die Genehmigung. Maßnahmen verstärken oder das System nicht einsetzen.",
     "missingChecks": "Fehlende Qualitätsmerkmale:",
     "approvalRequirements": "Für die Genehmigung nötig: mindestens 5 erfasste Grundrechte, alle 6 Qualitätsmerkmale erfüllt, kein hohes Restrisiko.",
     "nextReview": "Nächste Überprüfung",
@@ -282,7 +297,15 @@
       "general_purpose": "Allzweckmodell",
       "foundation": "Basismodell",
       "fine_tuned": "Feinabgestimmtes Modell",
-      "open_source": "Quelloffenes Modell"
+      "open_source": "Quelloffenes Modell",
+      "specialized": "Spezialisiertes Modell"
+    },
+    "statusOption": {
+      "draft": "Entwurf",
+      "registered": "Registriert",
+      "active": "Aktiv",
+      "deprecated": "Veraltet",
+      "withdrawn": "Zurückgezogen"
     },
     "version": "Version",
     "releaseDate": "Veröffentlichungsdatum",
@@ -295,7 +318,7 @@
     "capabilities": "Fähigkeiten",
     "limitations": "Einschränkungen",
     "intendedUse": "Vorgesehene Verwendung",
-    "cybersecurityMeasures": "Cybersicherheitsmassnahmen",
+    "cybersecurityMeasures": "Cybersicherheitsmaßnahmen",
     "euRepresentativeSection": "EU-Bevollmächtigter (Art. 54)",
     "euRepresentativeName": "Name des EU-Bevollmächtigten",
     "euRepresentativeContact": "Kontakt des EU-Bevollmächtigten",
@@ -307,9 +330,9 @@
       "transparency_obligations": "Transparenzpflichten nach Art. 53 eingehalten",
       "copyright_policy": "Urheberrechtsrichtlinie und Zusammenfassung der Trainingsdaten dokumentiert",
       "risk_identification": "Systemische Risiken erkannt und bewertet",
-      "risk_mitigation": "Massnahmen zur Risikominderung umgesetzt",
+      "risk_mitigation": "Maßnahmen zur Risikominderung umgesetzt",
       "incident_reporting": "Verfahren zur Meldung schwerwiegender Vorfälle eingerichtet",
-      "cybersecurity_measures": "Angemessene Cybersicherheitsmassnahmen umgesetzt",
+      "cybersecurity_measures": "Angemessene Cybersicherheitsmaßnahmen umgesetzt",
       "energy_reporting": "Energieverbrauch und Rechenressourcen dokumentiert"
     },
     "art56Progress": "{done} von {total} Anforderungen erfüllt",
@@ -341,18 +364,23 @@
       "advancedReasoning": "Fortgeschrittenes Schlussfolgern",
       "multimodal": "Multimodale Fähigkeiten",
       "systemicModel": "Systemisches Modell (aus der Klassifizierung übernommen)",
-      "nonEuProvider": "Anbieter ausserhalb der EU (benötigt EU-Bevollmächtigten)",
+      "nonEuProvider": "Anbieter außerhalb der EU (benötigt EU-Bevollmächtigten)",
       "copyright": "Urheberrechtsrichtlinie nach Art. 53 Abs. 1 Buchst. c eingehalten",
       "downstream": "Informationen für nachgelagerte Anbieter nach Art. 53 geteilt",
       "modelEvaluations": "Modellbewertungen nach Art. 55 Abs. 1 Buchst. a durchgeführt",
       "systemicRiskAssessment": "Bewertung des systemischen Risikos nach Art. 55 Abs. 1 Buchst. b"
     },
     "obligationsTitle": "Pflichtenprüfung nach Art. 53 und Art. 55",
-    "obligationsDescription": "Technische Dokumentation, Zusammenfassung der Trainingsdaten, Urheberrecht, Informationen für nachgelagerte Anbieter, EU-Bevollmächtigter (ausserhalb der EU) sowie Art. 55 bei systemischem Risiko.",
+    "obligationsDescription": "Technische Dokumentation, Zusammenfassung der Trainingsdaten, Urheberrecht, Informationen für nachgelagerte Anbieter, EU-Bevollmächtigter (außerhalb der EU) sowie Art. 55 bei systemischem Risiko.",
     "checkAction": "Prüfen",
     "standardProgress": "Art. 53 Standard ({met} erfüllt)",
     "systemicProgress": "Art. 55 systemisch ({met} erfüllt)",
-    "missingObligations": "Fehlende Pflichten:"
+    "missingObligations": "Fehlende Pflichten:",
+    "reasoningText": {
+      "systemic": "Systemisches Risiko durch: {triggers}. Art. 55 gilt.",
+      "high_capability": "Hohe Leistungsfähigkeit, aber kein Kriterium für ein systemisches Risiko erfüllt. Überwachung empfohlen.",
+      "standard": "Standard-GPAI ohne Anzeichen eines systemischen Risikos."
+    }
   },
   "systemWizard": {
     "backToSystem": "Zurück zum KI-System",
@@ -363,7 +391,7 @@
     "coverage": "Abdeckung",
     "missing": "Fehlend:",
     "networkError": "Netzwerkfehler",
-    "apiError": "Fehler der Schnittstelle {status}: {err}",
+    "apiError": "Die Prüfung ist fehlgeschlagen.",
     "status": {
       "pass": "Bestanden",
       "fail": "Nicht bestanden",
@@ -429,6 +457,28 @@
       "euDatabase": "In der EU-Datenbank registriert",
       "postMarketPlan": "Plan zur Beobachtung nach dem Inverkehrbringen vorhanden",
       "annexIvComplete": "Vollständige Abschnitte nach Anhang IV (0–9)"
+    },
+    "missingLabels": {
+      "training_data_description": "Beschreibung der Trainingsdaten",
+      "data_collection_process": "Erhebungsprozess der Daten",
+      "labeling_process": "Annotationsprozess",
+      "data_cleaning_steps": "Schritte der Datenbereinigung",
+      "dataset_size": "Umfang des Datenbestands",
+      "demographic_coverage": "Demografische Abdeckung",
+      "bias_testing": "Verzerrungstests",
+      "data_provenance": "Datenherkunft",
+      "legal_basis_training": "Rechtsgrundlage für das Training",
+      "input_data": "Eingabedaten",
+      "output_decision": "Ausgabeentscheidungen",
+      "user_interaction": "Nutzerinteraktionen",
+      "performance_metric": "Leistungskennzahlen",
+      "incident": "Vorfälle",
+      "model_version_change": "Wechsel der Modellversion",
+      "understandable_outputs": "Verständliche Ausgaben",
+      "override_capability": "Eingriffsmöglichkeit",
+      "stop_function": "Abschaltfunktion",
+      "automation_bias_training": "Schulung zur Automatisierungsverzerrung",
+      "defined_roles": "Definierte Rollen"
     }
   },
   "annualReport": {
@@ -496,7 +546,7 @@
       "notCeReady": "Nicht CE-bereit",
       "gpai": "GPAI",
       "systemic": "Systemisch",
-      "correctiveActions": "Korrekturmassnahmen"
+      "correctiveActions": "Korrekturmaßnahmen"
     }
   },
   "penalties": {
@@ -506,10 +556,13 @@
     "authority": "Behörde",
     "type": "Sanktionstyp",
     "typeOption": {
-      "fine": "Geldbusse",
+      "fine": "Geldbuße",
       "warning": "Verwarnung",
       "market_restriction": "Marktbeschränkung",
-      "withdrawal_order": "Rücknahmeanordnung"
+      "withdrawal_order": "Rücknahmeanordnung",
+      "ban": "Verbot",
+      "corrective_order": "Anordnung von Korrekturmaßnahmen",
+      "other": "Sonstiges"
     },
     "amount": "Betrag",
     "currency": "Währung",
@@ -526,7 +579,7 @@
         "max": "— bis zu 15 Mio. EUR oder 3 % des Umsatzes"
       },
       "para5": {
-        "label": "Art. 99 Abs. 5 — Sonstige Verstösse",
+        "label": "Art. 99 Abs. 5 — Sonstige Verstöße",
         "max": "— bis zu 7,5 Mio. EUR oder 1 % des Umsatzes"
       }
     },
@@ -554,11 +607,10 @@
     "description": "Art. 16–17 KI-Verordnung",
     "create": "QMS erfassen",
     "checklist": "QMS-Checkliste",
-    "systemId": "Kennung des KI-Systems",
     "maturityLabel": "Reifegrad (0–5)",
     "nextAudit": "Nächstes Audit",
     "nextAuditSuffix": " | Nächstes Audit: {value}",
-    "systemLine": "System: {id}",
+    "systemLine": "KI-System: {code} · {name}",
     "proceduresMet": "{done} von {total} Verfahren erfüllt",
     "maturity": "Reifegrad {level}",
     "empty": "Noch keine QMS-Bewertungen",
@@ -609,7 +661,6 @@
     "description": "Art. 62–63 KI-Verordnung",
     "report": "Vorfall melden",
     "dialogTitle": "KI-Vorfall melden",
-    "systemIdOptional": "Kennung des KI-Systems (optional)",
     "seriousLabel": "Schwerwiegend (Tod oder schwere Schäden)",
     "deadlineSerious": "Meldefrist: 2 Tage nach Erkennung",
     "deadlineStandard": "Meldefrist: 15 Tage nach Erkennung",
@@ -617,12 +668,12 @@
     "empty": "Keine KI-Vorfälle gemeldet"
   },
   "correctiveList": {
-    "title": "Korrekturmassnahmen",
+    "title": "Korrekturmaßnahmen",
     "description": "Art. 20–21 KI-Verordnung",
-    "create": "Massnahme anlegen",
-    "dialogTitle": "Korrekturmassnahme",
+    "create": "Maßnahme anlegen",
+    "dialogTitle": "Korrekturmaßnahme",
     "dueSuffix": " | Fällig: {value}",
-    "empty": "Keine Korrekturmassnahmen vorhanden"
+    "empty": "Keine Korrekturmaßnahmen vorhanden"
   },
   "friaList": {
     "create": "Neue FRIA",
@@ -641,6 +692,79 @@
   },
   "mappingList": {
     "create": "Zuordnung hinzufügen",
-    "empty": "Noch keine Framework-Zuordnungen. Ordnen Sie Kontrollen aus ISO 42001 oder dem NIST AI RMF zu."
+    "empty": "Noch keine Framework-Zuordnungen. Ordnen Sie Kontrollen aus ISO 42001 oder dem NIST AI RMF zu.",
+    "articleRef": "KI-Verordnung {article}"
+  },
+  "values": {
+    "assessmentType": {
+      "self_assessment": "Selbstbewertung",
+      "third_party": "Prüfung durch Dritte",
+      "notified_body": "Notifizierte Stelle"
+    },
+    "overallResult": {
+      "pass": "Bestanden",
+      "fail": "Nicht bestanden",
+      "conditional": "Unter Auflagen bestanden",
+      "pending": "Ausstehend"
+    },
+    "logType": {
+      "decision_override": "Übersteuerung einer Entscheidung",
+      "intervention": "Eingriff",
+      "monitoring_check": "Überwachungsprüfung",
+      "bias_review": "Prüfung auf Verzerrungen",
+      "performance_review": "Leistungsprüfung"
+    },
+    "penaltyStatus": {
+      "pending": "Ausstehend",
+      "imposed": "Verhängt",
+      "paid": "Bezahlt",
+      "appealed": "Angefochten",
+      "overturned": "Aufgehoben"
+    },
+    "appealStatus": {
+      "none": "Kein Einspruch",
+      "filed": "Eingelegt",
+      "pending": "Anhängig",
+      "decided": "Entschieden"
+    },
+    "sourceType": {
+      "non_conformity": "Nichtkonformität",
+      "incident": "Vorfall",
+      "audit": "Audit",
+      "post_market_monitoring": "Beobachtung nach dem Inverkehrbringen",
+      "authority_request": "Behördenanfrage",
+      "complaint": "Beschwerde",
+      "other": "Sonstiges"
+    },
+    "framework": {
+      "iso_42001": "ISO/IEC 42001",
+      "nist_ai_rmf": "NIST AI RMF",
+      "eu_ai_act": "KI-Verordnung (EU AI Act)"
+    }
+  },
+  "notices": {
+    "ce_conformity_failed": "Ergebnis der Konformitätsbewertung: nicht bestanden — CE-Kennzeichnung unzulässig.",
+    "ce_conformity_pending": "Konformitätsbewertung noch nicht abgeschlossen.",
+    "ce_conformity_conditional": "Konformitätsbewertung mit Auflagen — CE-Kennzeichnung nur mit abgeschlossenem Maßnahmenplan.",
+    "ce_declaration_unsigned": "Konformitätserklärung nicht unterzeichnet (Art. 47).",
+    "ce_annex_iv_incomplete": "Anhang IV: nur {completed}/9 Abschnitte vollständig (Art. 11).",
+    "ce_notified_body_certificate_missing": "Das Verfahren nach Anhang VII erfordert eine Bescheinigung der notifizierten Stelle.",
+    "ce_not_registered_eu_database": "System nicht in der EU-Datenbank registriert (Art. 49).",
+    "ce_post_market_plan_missing": "Plan zur Beobachtung nach dem Inverkehrbringen fehlt (Art. 72).",
+    "ce_certificate_expired": "Die Bescheinigung der notifizierten Stelle ist abgelaufen.",
+    "ce_certificate_expiring": "Die Bescheinigung der notifizierten Stelle läuft in {days} Tagen ab — Neubewertung einleiten.",
+    "pmm_review_frequency_too_low": "Überprüfungsintervall über 365 Tage: jährliche Überprüfungen sind das Minimum.",
+    "pmm_review_frequency_invalid": "Überprüfungsintervall ungültig (unter 1 Tag).",
+    "logging_automatic_disabled": "Automatische Protokollierung deaktiviert — Verstoß gegen Art. 12.",
+    "logging_retention_too_short": "Aufbewahrung {days} Tage, Minimum {minimum} Tage.",
+    "logging_not_tamper_evident": "Protokolle sind nicht manipulationssicher.",
+    "logging_not_exportable": "Protokolle sind nicht für Behörden ausleitbar.",
+    "logging_missing_categories": "Fehlende Protokollkategorien: {categories}.",
+    "oversight_no_personnel": "Mindestens 1 qualifizierte Aufsichtsperson erforderlich.",
+    "oversight_single_person": "Aufsicht durch eine einzige Person: bei Ausfall keine Abdeckung. Mindestens 2 empfohlen.",
+    "oversight_frequency_none": "Keine Aufsichtsfrequenz festgelegt — Verstoß gegen Art. 14 bei hohem Risiko.",
+    "oversight_logs_none": "Keine Aufsichtsprotokolle — der Nachweis nach Art. 14 fehlt.",
+    "oversight_override_rate_high": "Übersteuerungsquote über 50 %: Systemausgaben werden häufig korrigiert. Modellprüfung erforderlich.",
+    "oversight_logs_stale": "Letztes Aufsichtsprotokoll älter als 90 Tage — Überwachung inaktiv?"
   }
 }

@@ -111,5 +111,9 @@ export const GET = withErrorHandler(async function GET(
     )
     .orderBy(desc(vendorDueDiligence.createdAt));
 
-  return Response.json({ data: records });
+  // [OP-484] The access token is a credential for the supplier's side; it
+  // went to every member of the organisation with read access.
+  return Response.json({
+    data: records.map(({ accessToken: _token, ...record }) => record),
+  });
 });

@@ -1,0 +1,175 @@
+{
+  "source": "iia_standards_2024",
+  "entries": [
+    {
+      "code": "DOM-I",
+      "name_de": "Domäne I – Zweck der Internen Revision",
+      "description_de": "Die Interne Revision stärkt die Fähigkeit der Organisation, Werte zu schaffen, zu schützen und zu erhalten, indem sie Aufsichtsorgan und Geschäftsleitung unabhängige, risikoorientierte und objektive Prüfungs- und Beratungsleistungen sowie Erkenntnisse liefert."
+    },
+    {
+      "code": "1.1",
+      "name_de": "Mandat der Internen Revision",
+      "description_de": "Das Mandat der Internen Revision ist in einer Geschäftsordnung formal festgelegt, vom Aufsichtsorgan genehmigt und in der Organisation bekannt gemacht."
+    },
+    {
+      "code": "1.2",
+      "name_de": "Ethik und Berufsauffassung – Bezug zum Zweck",
+      "description_de": "Interne Revisoren handeln integer und professionell, soweit es den Zweck der Internen Revision betrifft."
+    },
+    {
+      "code": "1.3",
+      "name_de": "Befugnisse und Verantwortung der Internen Revision",
+      "description_de": "Die Interne Revision verfügt über ausreichende Befugnisse und Verantwortlichkeiten, um ihr in der Geschäftsordnung festgelegtes Mandat zu erfüllen."
+    },
+    {
+      "code": "DOM-II",
+      "name_de": "Domäne II – Ethik und Berufsauffassung",
+      "description_de": "Interne Revisoren verhalten sich ethisch und arbeiten mit berufsüblicher Sorgfalt, um Vertrauen und Glaubwürdigkeit zu sichern."
+    },
+    {
+      "code": "2.1",
+      "name_de": "Integrität",
+      "description_de": "Interne Revisoren arbeiten ehrlich, gewissenhaft und verantwortungsvoll, damit ihrem Urteil vertraut werden kann."
+    },
+    {
+      "code": "2.2",
+      "name_de": "Objektivität",
+      "description_de": "Interne Revisoren bewahren eine unvoreingenommene Grundhaltung und vermeiden Interessenkonflikte, die eine unparteiische Aufgabenerfüllung beeinträchtigen würden."
+    },
+    {
+      "code": "2.3",
+      "name_de": "Fachkompetenz",
+      "description_de": "Interne Revisoren verfügen über das Wissen, die Fähigkeiten und Fertigkeiten, die sie für ihre individuellen und gemeinsamen Aufgaben benötigen, und setzen sie ein."
+    },
+    {
+      "code": "2.4",
+      "name_de": "Berufsübliche Sorgfalt",
+      "description_de": "Interne Revisoren gehen mit der Sorgfalt und Sachkunde vor, die von einem umsichtigen und kompetenten Revisor bei vergleichbaren Aufträgen zu erwarten ist."
+    },
+    {
+      "code": "2.5",
+      "name_de": "Kontinuierliche berufliche Weiterbildung",
+      "description_de": "Interne Revisoren bauen ihr Wissen, ihre Fähigkeiten und weiteren Kompetenzen durch fortlaufende berufliche Weiterbildung aus."
+    },
+    {
+      "code": "DOM-III",
+      "name_de": "Domäne III – Leitung und Überwachung der Internen Revision",
+      "description_de": "Das Aufsichtsorgan begründet und schützt die Rolle der Internen Revision durch Überwachung, Sicherung der Unabhängigkeit und angemessene Ressourcen."
+    },
+    {
+      "code": "3.1",
+      "name_de": "Überwachung der Internen Revision durch das Aufsichtsorgan",
+      "description_de": "Das Aufsichtsorgan überwacht die Interne Revision, damit sie wirksam arbeitet und ihr Mandat erfüllt."
+    },
+    {
+      "code": "3.2",
+      "name_de": "Unabhängigkeit der Internen Revision",
+      "description_de": "Das Aufsichtsorgan sichert die Unabhängigkeit der Internen Revision und schützt sie vor Umständen, die eine unvoreingenommene Aufgabenerfüllung gefährden."
+    },
+    {
+      "code": "3.3",
+      "name_de": "Qualifizierte Leitung der Internen Revision",
+      "description_de": "Die Leitung der Internen Revision ist für ihre Rolle geeignet und verfügt über die nötigen Kompetenzen, Erfahrung und beruflichen Zertifizierungen."
+    },
+    {
+      "code": "3.4",
+      "name_de": "Ressourcen der Internen Revision",
+      "description_de": "Die Leitung der Internen Revision sorgt dafür, dass die Funktion über ausreichende und geeignete Ressourcen zur Erfüllung ihres Mandats verfügt."
+    },
+    {
+      "code": "DOM-IV",
+      "name_de": "Domäne IV – Management der Internen Revision",
+      "description_de": "Die Leitung der Internen Revision führt die Funktion wirksam, sodass sie einen Mehrwert für die Organisation schafft."
+    },
+    {
+      "code": "4.1",
+      "name_de": "Strategische Revisionsplanung",
+      "description_de": "Die Leitung der Internen Revision erstellt und pflegt einen strategischen Plan, der auf die Prioritäten und das Risikoprofil der Organisation abgestimmt ist."
+    },
+    {
+      "code": "4.2",
+      "name_de": "Risikoorientierter Prüfungsplan",
+      "description_de": "Die Leitung der Internen Revision erstellt einen risikoorientierten Prüfungsplan, der die Prioritäten der Revision bestimmt und mit den Zielen der Organisation übereinstimmt."
+    },
+    {
+      "code": "4.3",
+      "name_de": "Ressourcenmanagement",
+      "description_de": "Die Leitung der Internen Revision setzt die personellen, technischen und finanziellen Ressourcen der Funktion wirksam ein."
+    },
+    {
+      "code": "4.4",
+      "name_de": "Programm zur Qualitätssicherung und -verbesserung",
+      "description_de": "Die Leitung der Internen Revision richtet ein Programm zur Qualitätssicherung und -verbesserung ein, das alle Bereiche der Funktion abdeckt, und hält es aktuell."
+    },
+    {
+      "code": "4.5",
+      "name_de": "Kommunikation mit Aufsichtsorgan und Geschäftsleitung",
+      "description_de": "Die Leitung der Internen Revision informiert Aufsichtsorgan und Geschäftsleitung über Planungen, Ressourcenbedarf und Ergebnisse der Revision."
+    },
+    {
+      "code": "DOM-V",
+      "name_de": "Domäne V – Durchführung von Revisionsleistungen",
+      "description_de": "Interne Revisoren planen und führen Prüfungs- und Beratungsaufträge wirksam durch und kommunizieren deren Ergebnisse."
+    },
+    {
+      "code": "5.1",
+      "name_de": "Auftragsplanung",
+      "description_de": "Für jeden Auftrag wird ein dokumentierter Plan erstellt, damit die Auftragsziele erreicht werden."
+    },
+    {
+      "code": "5.2",
+      "name_de": "Durchführung der Auftragsarbeiten",
+      "description_de": "Interne Revisoren ermitteln, analysieren, bewerten und dokumentieren ausreichende Informationen, um die Auftragsziele zu erreichen."
+    },
+    {
+      "code": "5.3",
+      "name_de": "Kommunikation der Auftragsergebnisse",
+      "description_de": "Die Ergebnisse von Aufträgen werden zeitnah, zutreffend, objektiv, klar, prägnant und konstruktiv kommuniziert."
+    },
+    {
+      "code": "5.4",
+      "name_de": "Überwachung der Umsetzung von Auftragsergebnissen",
+      "description_de": "Die Leitung der Internen Revision richtet ein Follow-up-Verfahren ein, um nachzuverfolgen, wie mit den an Geschäftsleitung und Aufsichtsorgan berichteten Ergebnissen umgegangen wird."
+    },
+    {
+      "code": "5.5",
+      "name_de": "Kommunikation der Risikoakzeptanz",
+      "description_de": "Kommt die Leitung der Internen Revision zu dem Schluss, dass die Geschäftsleitung ein für die Organisation möglicherweise nicht tragbares Risiko akzeptiert hat, bespricht sie dies mit der Geschäftsleitung und bringt es gegebenenfalls vor das Aufsichtsorgan."
+    },
+    {
+      "code": "5.6",
+      "name_de": "Nutzung der Arbeit anderer Dienstleister",
+      "description_de": "Interne Revisoren können auf Arbeiten anderer interner und externer Prüfungs- und Beratungsdienstleister zurückgreifen; die Leitung der Internen Revision beurteilt dabei deren Kompetenz, Objektivität und Sorgfalt."
+    },
+    {
+      "code": "TR",
+      "name_de": "Themenspezifische Anforderungen",
+      "description_de": "Themenspezifische Anforderungen geben zusätzliche Hinweise zu bestimmten Prüfungsgebieten, mit denen Interne Revisoren bei ihren Aufträgen zu tun haben können."
+    },
+    {
+      "code": "11.1",
+      "name_de": "Informationssicherheit",
+      "description_de": "Anforderungen und Hinweise für Revisionsaufträge zu Governance, Risikomanagement und Kontrollen der Informationssicherheit."
+    },
+    {
+      "code": "11.2",
+      "name_de": "Informationstechnologie",
+      "description_de": "Anforderungen und Hinweise für Revisionsaufträge zu IT-Governance, generellen IT-Kontrollen, Anwendungskontrollen und neuen Technologien."
+    },
+    {
+      "code": "11.3",
+      "name_de": "Betriebliche Kontinuität (Business Continuity)",
+      "description_de": "Anforderungen und Hinweise für Revisionsaufträge zu Notfallplanung, Wiederherstellung nach Katastrophen (Disaster Recovery) und organisatorischer Resilienz."
+    },
+    {
+      "code": "11.4",
+      "name_de": "Datenschutz",
+      "description_de": "Anforderungen und Hinweise für Revisionsaufträge zum Datenschutz, zum Schutz personenbezogener Daten und zur Einhaltung regulatorischer Vorgaben."
+    },
+    {
+      "code": "11.5",
+      "name_de": "Betrug (Fraud)",
+      "description_de": "Anforderungen und Hinweise für Revisionsaufträge zur Beurteilung von Betrugsrisiken sowie zur Aufdeckung, Untersuchung und Verhinderung von Betrug."
+    }
+  ]
+}

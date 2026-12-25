@@ -8,8 +8,8 @@
   "runSimulation": "Simulation starten",
   "parameters": "Parameter",
   "noParameters": "Keine Parameter konfiguriert",
-  "runs": "Simulationslaeufe",
-  "noRuns": "Noch keine Laeufe ausgeführt",
+  "runs": "Simulationsläufe",
+  "noRuns": "Noch keine Läufe ausgeführt",
   "iterations": "Iterationen",
   "min": "Min",
   "max": "Max",
@@ -18,7 +18,7 @@
   "comparisonsDescription": "AS-IS vs TO-BE Szenarien nebeneinander vergleichen",
   "noComparisons": "Noch keine Vergleiche erstellt",
   "types": {
-    "what_if": "Was-waere-wenn-Analyse",
+    "what_if": "Was-wäre-wenn-Analyse",
     "bpm_cost_time": "BPM Kosten/Zeit",
     "business_impact": "Geschäftsauswirkung",
     "monte_carlo": "Monte Carlo",
@@ -33,5 +33,17 @@
     "best_case": "Bester Fall",
     "worst_case": "Schlimmster Fall",
     "most_likely": "Wahrscheinlichster Fall"
+  },
+  "results": {
+    "failed": "Lauf fehlgeschlagen",
+    "pending": "Wartet auf den Simulationslauf.",
+    "startFailed": "Der Lauf konnte nicht gestartet werden.",
+    "valueAtRisk": "Value at Risk ({level} %)",
+    "mean": "Erwarteter Jahresverlust",
+    "p5": "5-%-Quantil",
+    "median": "Median",
+    "p95": "95-%-Quantil",
+    "events": "Schadenereignisse pro Jahr",
+    "distribution": "Verteilung des Jahresverlusts"
   }
 }

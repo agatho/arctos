@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+// [OP-424] Texts were hard-coded (the default locale is English); they come from `admin.organizationNewPage` now.
+
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,39 +19,51 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { enumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const STEPS = [
-  { key: "basic", label: "Stammdaten", icon: Building2 },
-  { key: "address", label: "Adresse & Kontakt", icon: MapPin },
-  { key: "identifiers", label: "Identifikatoren", icon: Shield },
-  { key: "classification", label: "Klassifikation", icon: Briefcase },
-  { key: "compliance", label: "Compliance", icon: Shield },
-  { key: "contacts", label: "Ansprechpartner", icon: Users },
+  { key: "basic", icon: Building2 },
+  { key: "address", icon: MapPin },
+  { key: "identifiers", icon: Shield },
+  { key: "classification", icon: Briefcase },
+  { key: "compliance", icon: Shield },
+  { key: "contacts", icon: Users },
 ] as const;
 
 type StepKey = (typeof STEPS)[number]["key"];
 
-const COUNTRIES = [
-  { code: "DE", name: "Deutschland" },
-  { code: "AT", name: "Österreich" },
-  { code: "CH", name: "Schweiz" },
-  { code: "FR", name: "Frankreich" },
-  { code: "IT", name: "Italien" },
-  { code: "ES", name: "Spanien" },
-  { code: "NL", name: "Niederlande" },
-  { code: "BE", name: "Belgien" },
-  { code: "LU", name: "Luxemburg" },
-  { code: "PL", name: "Polen" },
-  { code: "CZ", name: "Tschechien" },
-  { code: "DK", name: "Dänemark" },
-  { code: "SE", name: "Schweden" },
-  { code: "NO", name: "Norwegen" },
-  { code: "FI", name: "Finnland" },
-  { code: "GB", name: "Vereinigtes Königreich" },
-  { code: "IE", name: "Irland" },
-  { code: "US", name: "USA" },
+// ISO 3166-1 alpha-2 codes; the visible names come from Intl.DisplayNames
+// in the current locale.
+const COUNTRY_CODES = [
+  "DE",
+  "AT",
+  "CH",
+  "FR",
+  "IT",
+  "ES",
+  "NL",
+  "BE",
+  "LU",
+  "PL",
+  "CZ",
+  "DK",
+  "SE",
+  "NO",
+  "FI",
+  "GB",
+  "IE",
+  "US",
 ];
 
+// Stored value for the catch-all "other" entry of the legal form, industry
+// and certification lists. It is what the API has always received, so it
+// stays as it is; only its label is translated.
+const OTHER_VALUE = "Andere";
+
+// Legal forms are proper names and stay untranslated, except the
+// catch-all entry.
 const LEGAL_FORMS = [
   "GmbH",
   "GmbH & Co. KG",
@@ -70,37 +85,49 @@ const LEGAL_FORMS = [
   "Andere",
 ];
 
+// `value` is what is stored (unchanged), `key` selects the translated label.
 const INDUSTRIES = [
-  "Automotive",
-  "Banking & Finance",
-  "Chemie",
-  "Energie & Versorgung",
-  "Gesundheitswesen",
-  "Handel & Konsumgüter",
-  "IT & Telekommunikation",
-  "Lebensmittel",
-  "Logistik & Transport",
-  "Maschinenbau",
-  "Medien & Verlage",
-  "Öffentlicher Sektor",
-  "Pharma",
-  "Professional Services",
-  "Versicherungen",
-  "Andere",
+  { value: "Automotive", key: "automotive" },
+  { value: "Banking & Finance", key: "bankingFinance" },
+  { value: "Chemie", key: "chemicals" },
+  { value: "Energie & Versorgung", key: "energyUtilities" },
+  { value: "Gesundheitswesen", key: "healthcare" },
+  { value: "Handel & Konsumgüter", key: "retailConsumer" },
+  { value: "IT & Telekommunikation", key: "itTelecom" },
+  { value: "Lebensmittel", key: "food" },
+  { value: "Logistik & Transport", key: "logistics" },
+  { value: "Maschinenbau", key: "mechanicalEngineering" },
+  { value: "Medien & Verlage", key: "mediaPublishing" },
+  { value: "Öffentlicher Sektor", key: "publicSector" },
+  { value: "Pharma", key: "pharma" },
+  { value: "Professional Services", key: "professionalServices" },
+  { value: "Versicherungen", key: "insurance" },
+  { value: OTHER_VALUE, key: "other" },
 ];
 
 const KRITIS_SECTORS = [
-  "Energie",
-  "Informationstechnik und Telekommunikation",
-  "Transport und Verkehr",
-  "Gesundheit",
-  "Wasser",
-  "Ernährung",
-  "Finanz- und Versicherungswesen",
-  "Staat und Verwaltung",
-  "Medien und Kultur",
-  "Entsorgung",
+  { value: "Energie", key: "energy" },
+  { value: "Informationstechnik und Telekommunikation", key: "itTelecom" },
+  { value: "Transport und Verkehr", key: "transport" },
+  { value: "Gesundheit", key: "health" },
+  { value: "Wasser", key: "water" },
+  { value: "Ernährung", key: "food" },
+  { value: "Finanz- und Versicherungswesen", key: "financeInsurance" },
+  { value: "Staat und Verwaltung", key: "government" },
+  { value: "Medien und Kultur", key: "mediaCulture" },
+  { value: "Entsorgung", key: "wasteDisposal" },
 ];
+
+const ORG_TYPES = [
+  "holding",
+  "subsidiary",
+  "branch",
+  "division",
+  "department",
+  "joint_venture",
+];
+
+const NIS2_CATEGORIES = ["essential", "important", "none"];
 
 const CERTIFICATIONS = [
   "ISO 27001",
@@ -120,21 +147,35 @@ const CERTIFICATIONS = [
 ];
 
 const CONTACT_ROLES = [
-  { value: "ceo", label: "Geschäftsführer / CEO" },
-  { value: "cfo", label: "Finanzchef / CFO" },
-  { value: "coo", label: "Operativer Leiter / COO" },
-  { value: "cto", label: "Technischer Leiter / CTO" },
-  { value: "dpo", label: "Datenschutzbeauftragter" },
-  { value: "ciso", label: "CISO / ISB" },
-  { value: "compliance_officer", label: "Compliance Officer" },
-  { value: "risk_manager", label: "Risikomanager" },
-  { value: "whistleblowing_officer", label: "Hinweisgeberbeauftragter" },
-  { value: "audit_coordinator", label: "Audit-Koordinator" },
-  { value: "legal_representative", label: "Rechtsvertreter" },
-  { value: "works_council", label: "Betriebsrat" },
-  { value: "external_auditor", label: "Externer Prüfer" },
-  { value: "other", label: "Andere" },
+  "ceo",
+  "cfo",
+  "coo",
+  "cto",
+  "dpo",
+  "ciso",
+  "compliance_officer",
+  "risk_manager",
+  "whistleblowing_officer",
+  "audit_coordinator",
+  "legal_representative",
+  "works_council",
+  "external_auditor",
+  "other",
 ];
+
+type Translator = ReturnType<typeof useTranslations>;
+
+// Translated label for a known value, the raw value otherwise.
+function labelFor(t: Translator, group: string, value: string): string {
+  const key = `${group}.${value}`;
+  return t.has(key) ? t(key) : value;
+}
+
+// Label for list entries whose values are proper names: only the catch-all
+// entry is translated.
+function nameLabel(t: Translator, value: string): string {
+  return value === OTHER_VALUE ? t("other") : value;
+}
 
 interface Contact {
   roleType: string;
@@ -198,6 +239,8 @@ interface OrgOption {
 }
 
 export default function NewOrganizationPage() {
+  const t = useTranslations("admin.organizationNewPage");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [step, setStep] = useState<StepKey>("basic");
   const [data, setData] = useState<OrgData>({
@@ -269,8 +312,12 @@ export default function NewOrganizationPage() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const json = await res.json();
-        setError(json.error ?? "Fehler beim Erstellen");
+        setError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("errors.createFailed"),
+          ),
+        );
         return;
       }
       const json = await res.json();
@@ -307,13 +354,14 @@ export default function NewOrganizationPage() {
           variant="ghost"
           size="sm"
           onClick={() => router.push("/organizations")}
+          aria-label={t("backToList")}
         >
           <ArrowLeft size={16} />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">Neue Organisation anlegen</h1>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-gray-500">
-            Schritt {stepIndex + 1} von {STEPS.length}
+            {t("stepOf", { current: stepIndex + 1, total: STEPS.length })}
           </p>
         </div>
       </div>
@@ -349,7 +397,7 @@ export default function NewOrganizationPage() {
                 {done ? <Check size={12} /> : i + 1}
               </span>
               <Icon size={14} />
-              {s.label}
+              {t(`steps.${s.key}`)}
             </button>
           );
         })}
@@ -389,7 +437,7 @@ export default function NewOrganizationPage() {
       {/* Navigation */}
       <div className="flex justify-between">
         <Button variant="outline" onClick={prev} disabled={isFirstStep}>
-          <ArrowLeft size={14} className="mr-1" /> Zurück
+          <ArrowLeft size={14} className="mr-1" /> {t("back")}
         </Button>
         {isLastStep ? (
           <Button onClick={handleSubmit} disabled={saving || !data.name.trim()}>
@@ -398,11 +446,11 @@ export default function NewOrganizationPage() {
             ) : (
               <Check size={14} className="mr-1" />
             )}
-            Organisation erstellen
+            {t("create")}
           </Button>
         ) : (
           <Button onClick={next} disabled={!canAdvance()}>
-            Weiter <ArrowRight size={14} className="ml-1" />
+            {t("next")} <ArrowRight size={14} className="ml-1" />
           </Button>
         )}
       </div>
@@ -516,6 +564,7 @@ function TagPicker({
   onChange: (v: string[]) => void;
   placeholder?: string;
 }) {
+  const t = useTranslations("admin.organizationNewPage");
   const [input, setInput] = useState("");
   return (
     <div>
@@ -525,10 +574,11 @@ function TagPicker({
             key={tag}
             className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-xs"
           >
-            {tag}
+            {nameLabel(t, tag)}
             <button
               type="button"
               onClick={() => onChange(selected.filter((s) => s !== tag))}
+              aria-label={t("tagPicker.removeTag", { tag: nameLabel(t, tag) })}
             >
               <X size={10} />
             </button>
@@ -544,12 +594,12 @@ function TagPicker({
           }}
           className="flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
         >
-          <option value="">{placeholder ?? "Auswählen..."}</option>
+          <option value="">{placeholder ?? t("select")}</option>
           {options
             .filter((o) => !selected.includes(o))
             .map((o) => (
               <option key={o} value={o}>
-                {o}
+                {nameLabel(t, o)}
               </option>
             ))}
         </select>
@@ -563,7 +613,7 @@ function TagPicker({
               setInput("");
             }
           }}
-          placeholder="Eigener Eintrag..."
+          placeholder={t("tagPicker.customEntry")}
           className="flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
         />
       </div>
@@ -582,44 +632,36 @@ function BasicStep({
   setData: (d: OrgData) => void;
   availableOrgs: OrgOption[];
 }) {
+  const t = useTranslations("admin.organizationNewPage");
   return (
     <div className="space-y-4">
-      <h2 className="font-semibold text-gray-900 mb-2">
-        Grundlegende Informationen
-      </h2>
+      <h2 className="font-semibold text-gray-900 mb-2">{t("basic.heading")}</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Name der Organisation" required>
+        <Field label={t("basic.name")} required>
           <Input
             value={data.name}
             onChange={(v) => setData({ ...data, name: v })}
-            placeholder="z.B. Meridian Holdings GmbH"
+            placeholder={t("basic.namePlaceholder")}
           />
         </Field>
-        <Field label="Kurzname">
+        <Field label={t("basic.shortName")}>
           <Input
             value={data.shortName}
             onChange={(v) => setData({ ...data, shortName: v })}
-            placeholder="z.B. Meridian"
+            placeholder={t("basic.shortNamePlaceholder")}
           />
         </Field>
-        <Field label="Organisationstyp" required>
+        <Field label={t("basic.type")} required>
           <Select
             value={data.type}
             onChange={(v) => setData({ ...data, type: v })}
-            options={[
-              { value: "holding", label: "Holding" },
-              { value: "subsidiary", label: "Tochtergesellschaft" },
-              { value: "branch", label: "Niederlassung" },
-              { value: "division", label: "Bereich" },
-              { value: "department", label: "Abteilung" },
-              { value: "joint_venture", label: "Joint Venture" },
-            ]}
+            options={ORG_TYPES.map((v) => ({
+              value: v,
+              label: labelFor(t, "orgTypes", v),
+            }))}
           />
         </Field>
-        <Field
-          label="Übergeordnete Organisation"
-          hint="Optional — stellt die Konzernhierarchie her und aktiviert Vererbung/Aggregation."
-        >
+        <Field label={t("basic.parent")} hint={t("basic.parentHint")}>
           <Select
             value={data.parentOrgId}
             onChange={(v) =>
@@ -627,24 +669,29 @@ function BasicStep({
             }
             options={availableOrgs.map((o) => ({
               value: o.id,
-              label: o.type ? `${o.name} (${o.type})` : o.name,
+              label: o.type
+                ? `${o.name} (${enumLabel(t, "orgTypes", o.type)})`
+                : o.name,
             }))}
             placeholder={
               availableOrgs.length === 0
-                ? "Keine weiteren Organisationen vorhanden"
-                : "— Keine (eigenständig) —"
+                ? t("basic.parentNone")
+                : t("basic.parentStandalone")
             }
           />
         </Field>
-        <Field label="Rechtsform">
+        <Field label={t("basic.legalForm")}>
           <Select
             value={data.legalForm}
             onChange={(v) => setData({ ...data, legalForm: v })}
-            options={LEGAL_FORMS.map((f) => ({ value: f, label: f }))}
-            placeholder="Auswählen..."
+            options={LEGAL_FORMS.map((f) => ({
+              value: f,
+              label: nameLabel(t, f),
+            }))}
+            placeholder={t("select")}
           />
         </Field>
-        <Field label="Gründungsdatum">
+        <Field label={t("basic.foundingDate")}>
           <Input
             type="date"
             value={data.foundingDate}
@@ -652,8 +699,8 @@ function BasicStep({
           />
         </Field>
         <Field
-          label="Geschäftsjahresende"
-          hint="Format: MM-TT (z.B. 12-31 für Kalenderjahr)"
+          label={t("basic.fiscalYearEnd")}
+          hint={t("basic.fiscalYearEndHint")}
         >
           <Input
             value={data.fiscalYearEnd}
@@ -673,68 +720,81 @@ function AddressStep({
   data: OrgData;
   setData: (d: OrgData) => void;
 }) {
+  const t = useTranslations("admin.organizationNewPage");
+  const locale = useLocale();
+  const countryOptions = useMemo(() => {
+    let names: Intl.DisplayNames | undefined;
+    try {
+      names = new Intl.DisplayNames([locale], { type: "region" });
+    } catch {
+      names = undefined;
+    }
+    return COUNTRY_CODES.map((code) => ({
+      value: code,
+      label: `${names?.of(code) ?? code} (${code})`,
+    }));
+  }, [locale]);
   return (
     <div className="space-y-4">
-      <h2 className="font-semibold text-gray-900 mb-2">Adresse & Kontakt</h2>
+      <h2 className="font-semibold text-gray-900 mb-2">
+        {t("address.heading")}
+      </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Straße & Hausnummer">
+        <Field label={t("address.street")}>
           <Input
             value={data.street}
             onChange={(v) => setData({ ...data, street: v })}
-            placeholder="Musterstraße 1"
+            placeholder={t("address.streetPlaceholder")}
           />
         </Field>
-        <Field label="Postleitzahl">
+        <Field label={t("address.zip")}>
           <Input
             value={data.zip}
             onChange={(v) => setData({ ...data, zip: v })}
             placeholder="10115"
           />
         </Field>
-        <Field label="Stadt">
+        <Field label={t("address.city")}>
           <Input
             value={data.city}
             onChange={(v) => setData({ ...data, city: v })}
-            placeholder="Berlin"
+            placeholder={t("address.cityPlaceholder")}
           />
         </Field>
-        <Field label="Bundesland / Region">
+        <Field label={t("address.state")}>
           <Input
             value={data.state}
             onChange={(v) => setData({ ...data, state: v })}
-            placeholder="Berlin"
+            placeholder={t("address.statePlaceholder")}
           />
         </Field>
-        <Field label="Land" required>
+        <Field label={t("address.country")} required>
           <Select
             value={data.countryCode}
             onChange={(v) => setData({ ...data, countryCode: v })}
-            options={COUNTRIES.map((c) => ({
-              value: c.code,
-              label: `${c.name} (${c.code})`,
-            }))}
+            options={countryOptions}
           />
         </Field>
-        <Field label="Telefon">
+        <Field label={t("address.phone")}>
           <Input
             value={data.phone}
             onChange={(v) => setData({ ...data, phone: v })}
-            placeholder="+49 30 12345678"
+            placeholder={t("address.phonePlaceholder")}
           />
         </Field>
-        <Field label="E-Mail (zentral)">
+        <Field label={t("address.email")}>
           <Input
             type="email"
             value={data.email}
             onChange={(v) => setData({ ...data, email: v })}
-            placeholder="info@firma.de"
+            placeholder={t("address.emailPlaceholder")}
           />
         </Field>
-        <Field label="Website">
+        <Field label={t("address.website")}>
           <Input
             value={data.website}
             onChange={(v) => setData({ ...data, website: v })}
-            placeholder="https://firma.de"
+            placeholder={t("address.websitePlaceholder")}
           />
         </Field>
       </div>
@@ -749,38 +809,39 @@ function IdentifiersStep({
   data: OrgData;
   setData: (d: OrgData) => void;
 }) {
+  const t = useTranslations("admin.organizationNewPage");
   return (
     <div className="space-y-4">
-      <h2 className="font-semibold text-gray-900 mb-2">Identifikatoren</h2>
-      <p className="text-sm text-gray-600">
-        Eindeutige Kennungen der Organisation für Behörden und Geschäftspartner.
-      </p>
+      <h2 className="font-semibold text-gray-900 mb-2">
+        {t("identifiers.heading")}
+      </h2>
+      <p className="text-sm text-gray-600">{t("identifiers.description")}</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="USt-IdNr / Steuer-ID" hint="z.B. DE123456789">
+        <Field label={t("identifiers.taxId")} hint={t("identifiers.taxIdHint")}>
           <Input
             value={data.taxId}
             onChange={(v) => setData({ ...data, taxId: v })}
             placeholder="DE123456789"
           />
         </Field>
-        <Field label="Handelsregisternummer" hint="z.B. HRB 12345">
+        <Field
+          label={t("identifiers.registrationNumber")}
+          hint={t("identifiers.registrationNumberHint")}
+        >
           <Input
             value={data.registrationNumber}
             onChange={(v) => setData({ ...data, registrationNumber: v })}
             placeholder="HRB 12345"
           />
         </Field>
-        <Field
-          label="LEI (Legal Entity Identifier)"
-          hint="20-stellig, für Finanzgeschäfte"
-        >
+        <Field label={t("identifiers.lei")} hint={t("identifiers.leiHint")}>
           <Input
             value={data.lei}
             onChange={(v) => setData({ ...data, lei: v })}
             placeholder="529900ODI3047E2LIV03"
           />
         </Field>
-        <Field label="D-U-N-S Nummer" hint="9-stellig, Dun & Bradstreet">
+        <Field label={t("identifiers.duns")} hint={t("identifiers.dunsHint")}>
           <Input
             value={data.duns}
             onChange={(v) => setData({ ...data, duns: v })}
@@ -799,26 +860,35 @@ function ClassificationStep({
   data: OrgData;
   setData: (d: OrgData) => void;
 }) {
+  const t = useTranslations("admin.organizationNewPage");
   return (
     <div className="space-y-4">
-      <h2 className="font-semibold text-gray-900 mb-2">Klassifikation</h2>
+      <h2 className="font-semibold text-gray-900 mb-2">
+        {t("classification.heading")}
+      </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Branche">
+        <Field label={t("classification.industry")}>
           <Select
             value={data.industry}
             onChange={(v) => setData({ ...data, industry: v })}
-            options={INDUSTRIES.map((i) => ({ value: i, label: i }))}
-            placeholder="Auswählen..."
+            options={INDUSTRIES.map((i) => ({
+              value: i.value,
+              label: labelFor(t, "industries", i.key),
+            }))}
+            placeholder={t("select")}
           />
         </Field>
-        <Field label="NACE-Code" hint="EU-Branchenklassifikation, z.B. 62.01">
+        <Field
+          label={t("classification.naceCode")}
+          hint={t("classification.naceCodeHint")}
+        >
           <Input
             value={data.naceCode}
             onChange={(v) => setData({ ...data, naceCode: v })}
             placeholder="62.01"
           />
         </Field>
-        <Field label="Mitarbeiteranzahl">
+        <Field label={t("classification.employeeCount")}>
           <Input
             type="number"
             value={data.employeeCount}
@@ -828,7 +898,7 @@ function ClassificationStep({
             placeholder="250"
           />
         </Field>
-        <Field label="Jahresumsatz (EUR)">
+        <Field label={t("classification.revenue")}>
           <Input
             type="number"
             value={data.revenueEur}
@@ -839,8 +909,8 @@ function ClassificationStep({
           />
         </Field>
         <Field
-          label="Bilanzsumme (EUR)"
-          hint="Relevant für CSRD-Schwellenwerte"
+          label={t("classification.totalAssets")}
+          hint={t("classification.totalAssetsHint")}
         >
           <Input
             type="number"
@@ -855,19 +925,19 @@ function ClassificationStep({
           <Checkbox
             checked={data.isListed ?? false}
             onChange={(v) => setData({ ...data, isListed: v })}
-            label="Börsennotiertes Unternehmen"
+            label={t("classification.isListed")}
           />
         </div>
         {data.isListed && (
           <>
-            <Field label="Börse">
+            <Field label={t("classification.stockExchange")}>
               <Input
                 value={data.stockExchange}
                 onChange={(v) => setData({ ...data, stockExchange: v })}
-                placeholder="Frankfurt (XETRA)"
+                placeholder={t("classification.stockExchangePlaceholder")}
               />
             </Field>
-            <Field label="Ticker-Symbol">
+            <Field label={t("classification.tickerSymbol")}>
               <Input
                 value={data.tickerSymbol}
                 onChange={(v) => setData({ ...data, tickerSymbol: v })}
@@ -888,49 +958,54 @@ function ComplianceStep({
   data: OrgData;
   setData: (d: OrgData) => void;
 }) {
+  const t = useTranslations("admin.organizationNewPage");
   return (
     <div className="space-y-4">
-      <h2 className="font-semibold text-gray-900 mb-2">Compliance-Status</h2>
+      <h2 className="font-semibold text-gray-900 mb-2">
+        {t("compliance.heading")}
+      </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2 border rounded-md p-4 space-y-3">
           <h3 className="text-sm font-semibold text-gray-700">
-            Kritische Infrastruktur
+            {t("compliance.criticalInfrastructure")}
           </h3>
           <Checkbox
             checked={data.isKritis ?? false}
             onChange={(v) => setData({ ...data, isKritis: v })}
-            label="Unternehmen fällt unter KRITIS-Verordnung"
+            label={t("compliance.isKritis")}
           />
           {data.isKritis && (
-            <Field label="KRITIS-Sektor">
+            <Field label={t("compliance.kritisSector")}>
               <Select
                 value={data.kritisSector}
                 onChange={(v) => setData({ ...data, kritisSector: v })}
-                options={KRITIS_SECTORS.map((s) => ({ value: s, label: s }))}
-                placeholder="Sektor wählen..."
+                options={KRITIS_SECTORS.map((s) => ({
+                  value: s.value,
+                  label: labelFor(t, "kritisSectors", s.key),
+                }))}
+                placeholder={t("compliance.kritisSectorPlaceholder")}
               />
             </Field>
           )}
         </div>
 
-        <Field label="NIS2-Kategorie">
+        <Field label={t("compliance.nis2Category")}>
           <Select
             value={data.nis2Category}
             onChange={(v) => setData({ ...data, nis2Category: v })}
-            options={[
-              { value: "essential", label: "Wesentlich (essential)" },
-              { value: "important", label: "Wichtig (important)" },
-              { value: "none", label: "Nicht betroffen" },
-            ]}
-            placeholder="Auswählen..."
+            options={NIS2_CATEGORIES.map((v) => ({
+              value: v,
+              label: labelFor(t, "nis2Categories", v),
+            }))}
+            placeholder={t("select")}
           />
         </Field>
 
-        <Field label="Aufsichtsbehörde">
+        <Field label={t("compliance.supervisoryAuthority")}>
           <Input
             value={data.supervisoryAuthority}
             onChange={(v) => setData({ ...data, supervisoryAuthority: v })}
-            placeholder="BaFin, BfDI, etc."
+            placeholder={t("compliance.supervisoryAuthorityPlaceholder")}
           />
         </Field>
 
@@ -938,27 +1013,27 @@ function ComplianceStep({
           <Checkbox
             checked={data.csrdReporting ?? false}
             onChange={(v) => setData({ ...data, csrdReporting: v })}
-            label="CSRD-berichtspflichtig"
+            label={t("compliance.csrdReporting")}
           />
           <Checkbox
             checked={data.lksgApplicable ?? false}
             onChange={(v) => setData({ ...data, lksgApplicable: v })}
-            label="LkSG-anwendbar"
+            label={t("compliance.lksgApplicable")}
           />
           <Checkbox
             checked={data.isDataController ?? false}
             onChange={(v) => setData({ ...data, isDataController: v })}
-            label="DSGVO-Verantwortlicher"
+            label={t("compliance.isDataController")}
           />
         </div>
 
         <div className="md:col-span-2">
-          <Field label="Zertifizierungen">
+          <Field label={t("compliance.certifications")}>
             <TagPicker
               options={CERTIFICATIONS}
               selected={data.certifications ?? []}
               onChange={(v) => setData({ ...data, certifications: v })}
-              placeholder="Zertifizierung hinzufügen..."
+              placeholder={t("compliance.certificationsPlaceholder")}
             />
           </Field>
         </div>
@@ -974,6 +1049,7 @@ function ContactsStep({
   contacts: Contact[];
   setContacts: (c: Contact[]) => void;
 }) {
+  const t = useTranslations("admin.organizationNewPage");
   const [showForm, setShowForm] = useState(false);
   const [newContact, setNewContact] = useState<Contact>({
     roleType: "ceo",
@@ -990,76 +1066,76 @@ function ContactsStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-gray-900">Ansprechpartner</h2>
+        <h2 className="font-semibold text-gray-900">{t("contacts.heading")}</h2>
         {!showForm && (
           <Button size="sm" variant="outline" onClick={() => setShowForm(true)}>
-            <Plus size={12} className="mr-1" /> Ansprechpartner hinzufügen
+            <Plus size={12} className="mr-1" /> {t("contacts.add")}
           </Button>
         )}
       </div>
-      <p className="text-sm text-gray-600">
-        Erfasse wichtige Ansprechpartner der Organisation (kann später ergänzt
-        werden).
-      </p>
+      <p className="text-sm text-gray-600">{t("contacts.description")}</p>
 
       {showForm && (
         <div className="rounded-lg border-2 border-blue-200 bg-blue-50/50 p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Field label="Rolle" required>
+            <Field label={t("contacts.role")} required>
               <Select
                 value={newContact.roleType}
                 onChange={(v) => setNewContact({ ...newContact, roleType: v })}
-                options={CONTACT_ROLES}
+                options={CONTACT_ROLES.map((v) => ({
+                  value: v,
+                  label: labelFor(t, "contactRoles", v),
+                }))}
               />
             </Field>
-            <Field label="Name" required>
+            <Field label={t("contacts.name")} required>
               <Input
                 value={newContact.name}
                 onChange={(v) => setNewContact({ ...newContact, name: v })}
-                placeholder="Max Mustermann"
+                placeholder={t("contacts.namePlaceholder")}
               />
             </Field>
-            <Field label="Titel">
+            <Field label={t("contacts.title")}>
               <Input
                 value={newContact.title}
                 onChange={(v) => setNewContact({ ...newContact, title: v })}
-                placeholder="Dr."
+                placeholder={t("contacts.titlePlaceholder")}
               />
             </Field>
-            <Field label="Position">
+            <Field label={t("contacts.position")}>
               <Input
                 value={newContact.position}
                 onChange={(v) => setNewContact({ ...newContact, position: v })}
-                placeholder="Head of Legal"
+                placeholder={t("contacts.positionPlaceholder")}
               />
             </Field>
-            <Field label="E-Mail">
+            <Field label={t("contacts.email")}>
               <Input
                 type="email"
                 value={newContact.email}
                 onChange={(v) => setNewContact({ ...newContact, email: v })}
-                placeholder="m.mustermann@firma.de"
+                placeholder={t("contacts.emailPlaceholder")}
               />
             </Field>
-            <Field label="Telefon">
+            <Field label={t("contacts.phone")}>
               <Input
                 value={newContact.phone}
                 onChange={(v) => setNewContact({ ...newContact, phone: v })}
-                placeholder="+49 30 12345678"
+                placeholder={t("contacts.phonePlaceholder")}
               />
             </Field>
             <div className="md:col-span-2 flex gap-4">
               <Checkbox
                 checked={newContact.isPrimary ?? false}
                 onChange={(v) => setNewContact({ ...newContact, isPrimary: v })}
-                label="Primärer Ansprechpartner"
+                label={t("contacts.isPrimary")}
               />
               <Checkbox
                 checked={newContact.isExternal ?? false}
                 onChange={(v) =>
                   setNewContact({ ...newContact, isExternal: v })
                 }
-                label="Extern (z.B. externer DSB)"
+                label={t("contacts.isExternal")}
               />
             </div>
           </div>
@@ -1069,14 +1145,14 @@ function ContactsStep({
               onClick={addContact}
               disabled={!newContact.name.trim()}
             >
-              <Plus size={12} className="mr-1" /> Hinzufügen
+              <Plus size={12} className="mr-1" /> {t("contacts.addButton")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setShowForm(false)}
             >
-              Abbrechen
+              {t("contacts.cancel")}
             </Button>
           </div>
         </div>
@@ -1084,12 +1160,11 @@ function ContactsStep({
 
       {contacts.length === 0 ? (
         <p className="text-sm text-gray-400 text-center py-8">
-          Noch keine Ansprechpartner erfasst
+          {t("contacts.empty")}
         </p>
       ) : (
         <div className="space-y-2">
           {contacts.map((c, i) => {
-            const role = CONTACT_ROLES.find((r) => r.value === c.roleType);
             return (
               <div
                 key={i}
@@ -1101,19 +1176,20 @@ function ContactsStep({
                     {c.name}
                   </p>
                   <p className="text-xs text-gray-600">
-                    {role?.label} {c.position && `— ${c.position}`}
+                    {labelFor(t, "contactRoles", c.roleType)}{" "}
+                    {c.position && `— ${c.position}`}
                   </p>
                   {c.email && (
                     <p className="text-xs text-gray-500">{c.email}</p>
                   )}
                   {c.isPrimary && (
                     <span className="inline-block mt-1 text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                      Primär
+                      {t("contacts.primaryBadge")}
                     </span>
                   )}
                   {c.isExternal && (
                     <span className="inline-block ml-1 mt-1 text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded">
-                      Extern
+                      {t("contacts.externalBadge")}
                     </span>
                   )}
                 </div>
@@ -1123,6 +1199,7 @@ function ContactsStep({
                   onClick={() =>
                     setContacts(contacts.filter((_, j) => j !== i))
                   }
+                  aria-label={t("contacts.remove", { name: c.name })}
                 >
                   <X size={12} />
                 </Button>

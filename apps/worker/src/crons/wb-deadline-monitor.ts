@@ -51,6 +51,11 @@ export const processWbDeadlineMonitor = withCronInstrumentation(
               channel: "both" as const,
               templateKey: "wb_acknowledge_reminder",
               templateData: {
+                bodyKey: "wb_acknowledge_deadline_approaching",
+                bodyParams: {
+                  caseNumber: String(row.case_number),
+                  deadline: new Date(row.acknowledge_deadline).toISOString(),
+                },
                 caseNumber: row.case_number,
                 deadline: row.acknowledge_deadline,
               },
@@ -95,6 +100,11 @@ export const processWbDeadlineMonitor = withCronInstrumentation(
               channel: "both" as const,
               templateKey: "wb_response_reminder",
               templateData: {
+                bodyKey: "wb_response_deadline_approaching",
+                bodyParams: {
+                  caseNumber: String(row.case_number),
+                  deadline: new Date(row.response_deadline).toISOString(),
+                },
                 caseNumber: row.case_number,
                 deadline: row.response_deadline,
               },
@@ -155,7 +165,11 @@ export const processWbDeadlineMonitor = withCronInstrumentation(
               message: `Case ${row.case_number} has exceeded the 7-day acknowledgment deadline required by HinSchG. Immediate action required.`,
               channel: "both" as const,
               templateKey: "wb_sla_breach_ack",
-              templateData: { caseNumber: row.case_number },
+              templateData: {
+                bodyKey: "wb_ack_deadline_breached",
+                bodyParams: { caseNumber: String(row.case_number) },
+                caseNumber: row.case_number,
+              },
               createdAt: now,
               updatedAt: now,
             },
@@ -212,7 +226,11 @@ export const processWbDeadlineMonitor = withCronInstrumentation(
               message: `Case ${row.case_number} has exceeded the 3-month response deadline required by HinSchG. Immediate escalation required.`,
               channel: "both" as const,
               templateKey: "wb_sla_breach_response",
-              templateData: { caseNumber: row.case_number },
+              templateData: {
+                bodyKey: "wb_response_deadline_breached",
+                bodyParams: { caseNumber: String(row.case_number) },
+                caseNumber: row.case_number,
+              },
               createdAt: now,
               updatedAt: now,
             },

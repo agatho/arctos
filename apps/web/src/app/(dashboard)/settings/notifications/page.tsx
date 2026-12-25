@@ -46,11 +46,11 @@ const DEFAULT_PREFS: NotificationPreferences = {
 // Component
 // ---------------------------------------------------------------------------
 
-// [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-// statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster aus
-// Welle 7b, `catalogs/objects/page.tsx`). Wie in `processes/[id]/ropa` ist
-// der Serverstand die SAAT des Formulars: das Formular wandert in ein eigenes
-// Bauteil, das mit den geladenen Einstellungen EINGEHÄNGT wird — ohne Effekt.
+// [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+// an effect plus mirrored loading, error and data state (pattern from Wave
+// 7b, `catalogs/objects/page.tsx`). As in `processes/[id]/ropa`, the server
+// state is the SEED of the form: the form moves into its own component that
+// is MOUNTED with the loaded settings — without an effect.
 export default function NotificationSettingsPage() {
   const t = useTranslations("settings.notifications");
 
@@ -75,8 +75,8 @@ export default function NotificationSettingsPage() {
     await refetch();
   }, [refetch]);
 
-  // Beim erneuten Versuch nach einem Fehler zeigte die Seite vorher den
-  // Ladekreis (Fehler wurde vor dem Abruf geleert); `isFetching` deckt das ab.
+  // On a retry after an error the page used to show the spinner (the error
+  // was cleared before the fetch); `isFetching` covers that.
   if (isPending || (isError && isFetching)) {
     return (
       <div className="flex items-center justify-center h-64">

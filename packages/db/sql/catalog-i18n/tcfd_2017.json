@@ -1,0 +1,81 @@
+{
+  "source": "tcfd_2017",
+  "entries": [
+    {
+      "code": "GOV",
+      "name_de": "Governance",
+      "same_as_en": true,
+      "description_de": "Aufsicht durch das Aufsichtsorgan und Rolle des Managements in Bezug auf klimabezogene Risiken und Chancen."
+    },
+    {
+      "code": "GOV-a",
+      "name_de": "Aufsicht durch das Aufsichtsorgan",
+      "description_de": "Aufsicht des Aufsichtsorgans über klimabezogene Risiken und Chancen."
+    },
+    {
+      "code": "GOV-b",
+      "name_de": "Rolle des Managements",
+      "description_de": "Rolle des Managements bei der Beurteilung und Steuerung klimabezogener Risiken und Chancen."
+    },
+    {
+      "code": "STR",
+      "name_de": "Strategie",
+      "description_de": "Tatsächliche und potenzielle Auswirkungen klimabezogener Risiken und Chancen."
+    },
+    {
+      "code": "STR-a",
+      "name_de": "Klimarisiken und -chancen",
+      "description_de": "Kurz-, mittel- und langfristig ermittelte klimabezogene Risiken und Chancen."
+    },
+    {
+      "code": "STR-b",
+      "name_de": "Auswirkungen auf Geschäft",
+      "description_de": "Auswirkungen auf Geschäftstätigkeit, Strategie und Finanzplanung."
+    },
+    {
+      "code": "STR-c",
+      "name_de": "Resilienz der Strategie",
+      "description_de": "Widerstandsfähigkeit der Strategie unter verschiedenen Klimaszenarien einschließlich eines Szenarios von 2 °C oder weniger."
+    },
+    {
+      "code": "RM",
+      "name_de": "Risikomanagement",
+      "description_de": "Prozesse zur Ermittlung, Beurteilung und Steuerung klimabezogener Risiken."
+    },
+    {
+      "code": "RM-a",
+      "name_de": "Risikoidentifikation und -bewertung",
+      "description_de": "Prozesse zur Ermittlung und Beurteilung klimabezogener Risiken."
+    },
+    {
+      "code": "RM-b",
+      "name_de": "Risikomanagementprozesse",
+      "description_de": "Prozesse zur Steuerung klimabezogener Risiken."
+    },
+    {
+      "code": "RM-c",
+      "name_de": "Integration in ERM",
+      "description_de": "Wie die Prozesse zur Ermittlung, Beurteilung und Steuerung klimabezogener Risiken in das übergreifende Risikomanagement integriert sind."
+    },
+    {
+      "code": "MT",
+      "name_de": "Metriken und Ziele",
+      "description_de": "Kennzahlen und Ziele zur Beurteilung und Steuerung relevanter klimabezogener Risiken und Chancen."
+    },
+    {
+      "code": "MT-a",
+      "name_de": "Klimametriken",
+      "description_de": "Kennzahlen zur Beurteilung klimabezogener Risiken und Chancen."
+    },
+    {
+      "code": "MT-b",
+      "name_de": "THG-Emissionen",
+      "description_de": "Treibhausgasemissionen nach Scope 1, Scope 2 und Scope 3."
+    },
+    {
+      "code": "MT-c",
+      "name_de": "Klimaziele",
+      "description_de": "Ziele zur Steuerung klimabezogener Risiken und Chancen sowie Leistung im Vergleich zu diesen Zielen."
+    }
+  ]
+}

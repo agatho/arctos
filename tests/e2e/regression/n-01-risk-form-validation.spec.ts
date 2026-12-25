@@ -86,12 +86,12 @@ test("W19-N1: Risk-Create UI form — required validation + happy path + persist
   }, title);
   expect(badEnum.status).toBe(422);
 
-  // ── Step 4b: eine Kontrolle an dieses Risiko haengen ────────────
+  // ── Step 4b: attach a control to this risk ─────────────────────
   //
-  // [Welle 8a] Vorbereitung fuer Schritt 6. Der Endpunkt ist
-  // `POST /api/v1/controls/:id/risk-links`; er schreibt die Zeile in
-  // `risk_control`, aus der die Detailseite ihre Karte
-  // „Verknuepfte Kontrollen" speist.
+  // [Wave 8a] Preparation for step 6. The endpoint is
+  // `POST /api/v1/controls/:id/risk-links`; it writes the row into
+  // `risk_control`, from which the detail page feeds its
+  // "Linked controls" card.
   const controlTitle = `${title}-KTRL`;
   const control = await page.evaluate(async (t) => {
     const r = await fetch("/api/v1/controls", {
@@ -117,27 +117,27 @@ test("W19-N1: Risk-Create UI form — required validation + happy path + persist
   );
   expect(
     linked.status,
-    `Kontrolle liess sich nicht an das Risiko haengen: ${linked.body}`,
+    `control could not be linked to the risk: ${linked.body}`,
   ).toBeLessThan(300);
 
   // ── Step 5: Persistence across reload ──────────────────────────
   //
-  // [Welle 8a] Hier stand
+  // [Wave 8a] This used to read
   //   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(…)
   //   const pageText = await page.locator("body").innerText();
   //   expect(pageText).toContain(title);
-  // `waitForLoadState("networkidle")` kehrt sofort zurueck, wenn im Moment des
-  // Aufrufs zufaellig kein Abruf laeuft — und genau das ist direkt nach
-  // `goto()` der Regelfall, weil React die Daten erst nach der Hydrierung
-  // holt. Danach liest `innerText()` **einmal** und `expect(zeichenkette)`
-  // wiederholt nichts. Gemessen: die Seite lieferte die Huelle im
-  // abgemeldeten Zustand („A / U / Organisation / U / © 2026 ARCTOS"), also
-  // den Stand vor dem ersten Abruf. Dieselbe Bauart wie der Testdefekt in
-  // `navigation.spec.ts` (Welle 6c §8.2). Die Erwartung ist unveraendert; nur
-  // das Lesen wiederholt jetzt.
+  // `waitForLoadState("networkidle")` returns immediately if by chance no
+  // request is running at the moment of the call — and that is exactly the
+  // normal case directly after `goto()`, because React only fetches the data
+  // after hydration. After that `innerText()` reads **once** and
+  // `expect(string)` retries nothing. Measured: the page delivered the shell
+  // in the logged-out state ("A / U / Organisation / U / © 2026 ARCTOS"),
+  // i.e. the state before the first fetch. The same kind of defect as the
+  // test defect in `navigation.spec.ts` (Wave 6c §8.2). The expectation is
+  // unchanged; only the reading now retries.
   //
-  // Die Sammlung der abgelehnten Schnittstellenaufrufe beginnt VOR dem
-  // `goto`, damit Schritt 6 sie auswerten kann.
+  // Collecting the rejected API calls starts BEFORE the `goto`, so that
+  // step 6 can evaluate them.
   const rejectedCalls: string[] = [];
   page.on("response", (res) => {
     if (res.url().includes("/api/v1/") && res.status() >= 400) {
@@ -155,15 +155,14 @@ test("W19-N1: Risk-Create UI form — required validation + happy path + persist
   // the layout can shift between waves.
   await expect(page.locator("body")).toContainText(title, { timeout: 60_000 });
 
-  // ── Step 6: die Karte „Verknuepfte Kontrollen" zeigt, was verknuepft ist ──
+  // ── Step 6: the "Linked controls" card shows what is linked ────
   //
-  // [Welle 8a] Das ist der Teil, den Schritt 5 nie geprueft hat. Die Seite
-  // holte ihre Kontrollen mit `GET /api/v1/controls?riskId=…`; dieser Endpunkt
-  // fuehrt seit #WAVE6-CROSS-01 eine strikte Erlaubnisliste und beantwortet
-  // `riskId` mit 422. Der Zweig, der die Liste setzt, war nie wahr, und die
-  // Karte meldete auch bei vorhandener `risk_control`-Zeile
-  // „Keine Kontrollen verknuepft". Gegen den Stand vor dieser Welle faellt
-  // genau diese Zusicherung.
+  // [Wave 8a] This is the part step 5 never checked. The page fetched its
+  // controls with `GET /api/v1/controls?riskId=…`; since #WAVE6-CROSS-01
+  // that endpoint keeps a strict allow-list and answers `riskId` with 422.
+  // The branch that sets the list was never true, and the card reported
+  // "No controls linked" even when a `risk_control` row existed. Against
+  // the state before this wave, exactly this assertion fails.
   await page.getByRole("tab", { name: "Verknüpfungen" }).click();
   await expect(page.getByText("Verknüpfte Kontrollen")).toBeVisible({
     timeout: 30_000,
@@ -173,10 +172,10 @@ test("W19-N1: Risk-Create UI form — required validation + happy path + persist
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Keine Kontrollen verknüpft")).toHaveCount(0);
 
-  // Und der Beleg, warum die Karte leer war: die Detailseite darf keinen
-  // Schnittstellenaufruf absetzen, den der Server ablehnt.
+  // And the proof of why the card was empty: the detail page must not
+  // issue any API call that the server rejects.
   expect(
     rejectedCalls,
-    "die Risiko-Detailseite hat abgelehnte Schnittstellenaufrufe abgesetzt",
+    "the risk detail page issued rejected API calls",
   ).toEqual([]);
 });

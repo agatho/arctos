@@ -1,40 +1,39 @@
 // @vitest-environment jsdom
 //
-// [ARCTOS-FULL-2026-08-31 · OP-157] Verschachtelte Bedienelemente.
+// [ARCTOS-FULL-2026-08-31 · OP-157] Nested interactive elements.
 //
-// Gemeldet war EINE Stelle: die Budget-Karte rendert die ganze Zeile als
-// `<button>` und darin drei weitere Schalter (`WP12.md` §3.20). Die Stelle
-// ist behoben. Diese Datei ist der Teil, der die KLASSE schliesst, und sie
-// besteht aus zwei Hälften, die zusammengehören:
+// ONE site was reported: the budget card renders the whole row as a
+// `<button>` and three further buttons inside it (`WP12.md` §3.20). That
+// site is fixed. This file is the part that closes the CLASS, and it
+// consists of two halves that belong together:
 //
-//   Teil A führt den Mechanismus vor, statt ihn zu behaupten. Wer die Regel
-//   nur als „ungültiges HTML" kennt, hält sie für Formalismus und baut das
-//   Muster beim nächsten Mal wieder ein.
+//   Part A demonstrates the mechanism instead of asserting it. Anyone who
+//   knows the rule only as "invalid HTML" takes it for formalism and builds
+//   the pattern in again next time.
 //
-//   Teil B trägt den Bestand: ein Scanner über JEDE `.tsx` unterhalb von
-//   `apps/web/src` und ein Sollstand je Datei. Neue Fundstellen werden rot,
-//   verschwundene verlangen, dass der Sollstand sinkt.
+//   Part B carries the existing stock: a scanner over EVERY `.tsx` below
+//   `apps/web/src` and a baseline per file. New occurrences turn red,
+//   vanished ones require the baseline to go down.
 //
-// ── Warum ein statischer Scanner und nicht nur ein axe-Lauf ───────────
+// ── Why a static scanner and not just an axe run ──────────────────────
 //
-// axe kennt die Regel (`nested-interactive`, Schweregrad `serious`) und
-// Teil A ruft sie ausdrücklich auf — aber axe braucht einen GERENDERTEN
-// Baum. Der Defekt sass in einer Komponente, die nicht exportiert ist und
-// deren Rendern `useRouter`, `next-intl` und zwei `fetch`-Antworten
-// braucht. Ihn über axe zu finden hätte geheissen, erst die Seite
-// montierbar zu machen — und das für rund 200 weitere Seiten zu
-// wiederholen, von denen die Audit-Erfahrung sagt, dass genau das nicht
-// passiert (S14-12: die vorhandene Smoke-Suite rendert nichts).
+// axe knows the rule (`nested-interactive`, severity `serious`) and Part A
+// calls it explicitly — but axe needs a RENDERED tree. The defect sat in a
+// component that is not exported and whose rendering needs `useRouter`,
+// `next-intl` and two `fetch` responses. Finding it via axe would have
+// meant first making the page mountable — and repeating that for around
+// 200 further pages, of which audit experience says that exactly this does
+// not happen (S14-12: the existing smoke suite renders nothing).
 //
-// `nested-interactive` ist dabei eine rein STRUKTURELLE Regel: sie fragt,
-// ob ein fokussierbares Element ein fokussierbares Element enthält. Diese
-// Frage beantwortet der Quelltext genauso vollständig wie das DOM, solange
-// man weiss, was die Komponenten rendern (`Button` → `<button>`, ausser bei
-// `asChild`; `Link` → `<a href>`). Deshalb ist der statische Weg hier nicht
-// die schwächere Näherung, sondern der einzige mit 100 % Abdeckung. Teil A
-// hält die beiden Wege gegeneinander: dieselbe Form, die der Scanner als
-// Verstoss zählt, muss axe als `nested-interactive` melden — sonst misst
-// der Scanner etwas anderes als die Regel, die er zu vertreten vorgibt.
+// `nested-interactive` is a purely STRUCTURAL rule: it asks whether a
+// focusable element contains a focusable element. The source text answers
+// this question just as completely as the DOM, as long as you know what the
+// components render (`Button` → `<button>`, except with `asChild`; `Link` →
+// `<a href>`). That is why the static route here is not the weaker
+// approximation but the only one with 100 % coverage. Part A holds the two
+// routes against each other: the same shape the scanner counts as a
+// violation must be reported by axe as `nested-interactive` — otherwise the
+// scanner measures something other than the rule it claims to represent.
 
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -42,8 +41,8 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import axe from "axe-core";
 
-// Unter der jsdom-Umgebung ist `import.meta.url` kein `file:`-URL, deshalb
-// über das Vitest-Wurzelverzeichnis (`apps/web`) statt über die Modul-URL.
+// Under the jsdom environment `import.meta.url` is not a `file:` URL, hence
+// via the Vitest root directory (`apps/web`) instead of the module URL.
 const WEB = process.cwd();
 const SRC = join(WEB, "src");
 const BASELINE = join(
@@ -54,51 +53,51 @@ const BASELINE = join(
 );
 
 // ────────────────────────────────────────────────────────────────────
-// Teil A — der Mechanismus
+// Part A — the mechanism
 // ────────────────────────────────────────────────────────────────────
 
-describe("OP-157 · warum die Regel keine Formalie ist", () => {
-  it("der HTML-Parser schachtelt <button> nicht — er schliesst das äussere", () => {
-    // Das ist der Kern des Befunds. Next.js rendert auch eine
-    // `"use client"`-Seite serverseitig vor; der Browser bekommt also
-    // HTML-TEXT und schickt ihn durch den Parser. Der kennt das
-    // Inhaltsmodell von <button> und beendet es beim nächsten <button>.
-    // Bewusst `DOMParser` und nicht `host.innerHTML = …`: die repoweite
-    // Invariante in `src/__tests__/security/frontend-invariants.test.ts`
-    // verbietet jede Zuweisung an `innerHTML` — auch in Tests, und zu
-    // Recht, denn ein Muster, das an einer Stelle erlaubt ist, wird an der
-    // nächsten kopiert. `parseFromString` leistet hier ohnehin mehr: es
-    // sagt ausdrücklich, was gezeigt werden soll — dass **der Parser**
-    // diesen Text so und nicht anders liest.
+describe("OP-157 · why the rule is not a formality", () => {
+  it("the HTML parser does not nest <button> — it closes the outer one", () => {
+    // This is the core of the finding. Next.js pre-renders even a
+    // `"use client"` page on the server; the browser therefore receives
+    // HTML TEXT and sends it through the parser. The parser knows the
+    // content model of <button> and ends it at the next <button>.
+    // Deliberately `DOMParser` and not `host.innerHTML = …`: the repo-wide
+    // invariant in `src/__tests__/security/frontend-invariants.test.ts`
+    // forbids any assignment to `innerHTML` — in tests too, and rightly so,
+    // because a pattern that is allowed in one place gets copied to the
+    // next. `parseFromString` does more here anyway: it says explicitly
+    // what is meant to be shown — that **the parser** reads this text this
+    // way and no other.
     const host = new DOMParser().parseFromString(
-      '<div id="wurzel"><button id="aussen" type="button">Budget 2026' +
-        '<button id="innen" type="button">Aufklappen</button>' +
+      '<div id="root"><button id="outer" type="button">Budget 2026' +
+        '<button id="inner" type="button">Aufklappen</button>' +
         "12.000,00 EUR</button></div>",
       "text/html",
     ).body.firstElementChild!;
 
-    const aussen = host.querySelector("#aussen")!;
-    const innen = host.querySelector("#innen")!;
+    const outerEl = host.querySelector("#outer")!;
+    const innerEl = host.querySelector("#inner")!;
 
-    // Nach dem Parsen sind es GESCHWISTER, nicht Eltern und Kind …
-    expect(aussen.contains(innen)).toBe(false);
-    expect(innen.parentElement).toBe(host);
-    // … und der Text hinter dem inneren Schalter steht überhaupt nicht
-    // mehr in der Kachel, sondern lose daneben.
-    expect(aussen.textContent).toBe("Budget 2026");
+    // After parsing they are SIBLINGS, not parent and child …
+    expect(outerEl.contains(innerEl)).toBe(false);
+    expect(innerEl.parentElement).toBe(host);
+    // … and the text after the inner button is no longer in the tile at
+    // all, but loose next to it.
+    expect(outerEl.textContent).toBe("Budget 2026");
     expect(host.lastChild!.textContent).toBe("12.000,00 EUR");
 
-    // React baut den Baum clientseitig über createElement/appendChild und
-    // umgeht den Parser — die Schachtelung entsteht dort also sehr wohl.
-    // Genau daraus folgt der Defekt: dieselbe Zeile hat vor und nach dem
-    // Hydrieren eine andere Struktur.
+    // React builds the tree on the client via createElement/appendChild and
+    // bypasses the parser — so there the nesting does come into being.
+    // That is exactly where the defect comes from: the same row has a
+    // different structure before and after hydration.
     const outer = document.createElement("button");
     const inner = document.createElement("button");
     outer.appendChild(inner);
     expect(outer.contains(inner)).toBe(true);
   });
 
-  it("axe meldet die Form, die der Scanner zählt, als `nested-interactive` (serious)", async () => {
+  it("axe reports the shape the scanner counts as `nested-interactive` (serious)", async () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const outer = document.createElement("button");
@@ -119,18 +118,18 @@ describe("OP-157 · warum die Regel keine Formalie ist", () => {
     });
     const nested = res.violations.find((v) => v.id === "nested-interactive");
     expect(nested).toBeDefined();
-    // `serious` ist die Schwelle, ab der `components-axe.test.tsx` bricht —
-    // die beiden Wächter messen also dieselbe Härte.
+    // `serious` is the threshold from which `components-axe.test.tsx`
+    // fails — so the two guards measure the same severity.
     expect(nested!.impact).toBe("serious");
 
     host.remove();
   });
 
-  it("dieselbe Kachel als Kachel mit benanntem Link ist sauber", async () => {
-    // Wie oben: kein `innerHTML`. `axe.run` braucht einen Knoten im
-    // Dokument, deshalb wird das geparste Fragment adoptiert.
+  it("the same tile as a tile with a named link is clean", async () => {
+    // As above: no `innerHTML`. `axe.run` needs a node in the document,
+    // which is why the parsed fragment is adopted.
     const parsed = new DOMParser().parseFromString(
-      '<div class="karte">' +
+      '<div class="card">' +
         '<button type="button" aria-label="Unterbudgets einblenden">▸</button>' +
         '<a href="/budget/2026">Budget 2026</a>' +
         '<a href="/budget/2026/dashboard">Budget vs. Ist</a>' +
@@ -151,17 +150,17 @@ describe("OP-157 · warum die Regel keine Formalie ist", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────
-// Teil B — der Bestand
+// Part B — the existing stock
 // ────────────────────────────────────────────────────────────────────
 
 /**
- * Was im DOM fokussierbar wird. Bewusst NICHT enthalten: `<label>`,
- * `<option>`, `<details>` und die Radix-Wurzeln (`<Select>`, `<Tooltip>`).
- * Sie sehen im Quelltext wie eine Schachtelung aus, sind aber keine —
- * `<label><input></label>` ist die empfohlene Form, `<option>` ist nicht
- * fokussierbar, und eine Radix-Wurzel rendert überhaupt kein Element.
- * Ein Wächter, der diese vier mitzählt, meldet 726 statt 120 Funde und
- * wird beim ersten Blick abgeschaltet.
+ * What becomes focusable in the DOM. Deliberately NOT included: `<label>`,
+ * `<option>`, `<details>` and the Radix roots (`<Select>`, `<Tooltip>`).
+ * In the source text they look like nesting but are not —
+ * `<label><input></label>` is the recommended form, `<option>` is not
+ * focusable, and a Radix root renders no element at all. A guard that
+ * counts these four as well reports 726 instead of 120 findings and gets
+ * switched off at first glance.
  */
 const FOCUSABLE_INTRINSIC = new Set([
   "button",
@@ -173,7 +172,7 @@ const FOCUSABLE_INTRINSIC = new Set([
   "summary",
 ]);
 
-/** Komponenten dieses Baums, die genau ein fokussierbares Element rendern. */
+/** Components of this tree that render exactly one focusable element. */
 const FOCUSABLE_COMPONENT = new Set([
   "Button",
   "Link",
@@ -221,7 +220,7 @@ function tsxFiles(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, e.name);
     if (e.isDirectory()) {
-      // Der eigene Prüfstand baut die verbotene Form absichtlich nach.
+      // The test bench itself deliberately reproduces the forbidden shape.
       if (e.name === "__tests__") continue;
       tsxFiles(full, acc);
     } else if (e.name.endsWith(".tsx")) {
@@ -251,9 +250,9 @@ function classify(
       );
     }
   }
-  // `asChild` reicht die Props an das Kind durch und rendert selbst nichts —
-  // `<Button asChild><Link/></Button>` ist EIN <a>, keine Schachtelung.
-  // Genau das ist die Auflösung des `<Link><Button>`-Musters.
+  // `asChild` passes the props through to the child and renders nothing
+  // itself — `<Button asChild><Link/></Button>` is ONE <a>, not nesting.
+  // That is exactly the resolution of the `<Link><Button>` pattern.
   if (attrs.has("asChild")) return null;
 
   const role = attrs.get("role");
@@ -306,63 +305,60 @@ function scan(): Finding[] {
   return findings;
 }
 
-describe("OP-157 · kein fokussierbares Element in einem fokussierbaren", () => {
+describe("OP-157 · no focusable element inside a focusable one", () => {
   const findings = scan();
   const counts: Record<string, number> = {};
   for (const f of findings) counts[f.file] = (counts[f.file] ?? 0) + 1;
 
   if (process.env.NESTED_INTERACTIVE_UPDATE === "1") {
-    // Absichtlich nur über eine ausdrückliche Umgebungsvariable, nie
-    // automatisch: ein Sollstand, der sich beim Fehlschlag selbst
-    // fortschreibt, ist kein Sollstand.
-    const sortiert: Record<string, number> = {};
-    for (const f of Object.keys(counts).sort()) sortiert[f] = counts[f]!;
-    writeFileSync(
-      BASELINE,
-      JSON.stringify({ files: sortiert }, null, 2) + "\n",
-    );
+    // Deliberately only via an explicit environment variable, never
+    // automatically: a baseline that updates itself on failure is not a
+    // baseline.
+    const sorted: Record<string, number> = {};
+    for (const f of Object.keys(counts).sort()) sorted[f] = counts[f]!;
+    writeFileSync(BASELINE, JSON.stringify({ files: sorted }, null, 2) + "\n");
   }
 
   const baseline: Record<string, number> = JSON.parse(
     readFileSync(BASELINE, "utf8"),
   ).files;
 
-  it("keine NEUE Datei mit verschachtelten Bedienelementen", () => {
-    const neu = Object.keys(counts)
+  it("no NEW file with nested interactive elements", () => {
+    const added = Object.keys(counts)
       .filter((f) => baseline[f] === undefined)
       .sort();
     expect(
-      neu,
-      `Neue Fundstellen:\n${findings
+      added,
+      `New occurrences:\n${findings
         .filter((f) => baseline[f.file] === undefined)
         .map((f) => `  ${f.file}:${f.line}  ${f.outer} > ${f.inner}`)
-        .join("\n")}\n\nAuflösung: das äussere Element ist kein Schalter, ` +
-        `sondern eine Kachel (<div>) mit einem BENANNTEN Link darin; ` +
-        `für <Link><Button> ist es <Button asChild><Link/></Button>.`,
+        .join("\n")}\n\nResolution: the outer element is not a button ` +
+        `but a tile (<div>) with a NAMED link inside it; ` +
+        `for <Link><Button> it is <Button asChild><Link/></Button>.`,
     ).toEqual([]);
   });
 
-  it("keine Datei mit MEHR Fundstellen als im Sollstand", () => {
-    const gestiegen = Object.entries(counts)
+  it("no file with MORE occurrences than in the baseline", () => {
+    const increased = Object.entries(counts)
       .filter(([f, n]) => baseline[f] !== undefined && n > baseline[f]!)
       .map(([f, n]) => `${f}: ${baseline[f]} → ${n}`);
-    expect(gestiegen).toEqual([]);
+    expect(increased).toEqual([]);
   });
 
-  it("der Sollstand nennt keine Datei, die sauber ist (sonst schrumpft er nicht)", () => {
-    const erledigt = Object.entries(baseline)
+  it("the baseline names no file that is clean (otherwise it never shrinks)", () => {
+    const resolved = Object.entries(baseline)
       .filter(([f, n]) => (counts[f] ?? 0) < n)
       .map(([f, n]) => `${f}: ${n} → ${counts[f] ?? 0}`);
     expect(
-      erledigt,
-      "Behoben — bitte nested-interactive.baseline.json nachziehen " +
+      resolved,
+      "Fixed — please update nested-interactive.baseline.json " +
         "(NESTED_INTERACTIVE_UPDATE=1 npx vitest run src/__tests__/a11y/nested-interactive.test.tsx).",
     ).toEqual([]);
   });
 
-  it("die Budget-Karte ist frei (OP-157, die gemeldete Stelle)", () => {
-    // Der Einzelfall, aus dem die Klasse entstand — ausdrücklich benannt,
-    // damit ein Rückfall genau hier und nicht nur in einer Summe auffällt.
+  it("the budget card is clean (OP-157, the reported location)", () => {
+    // The individual case the class arose from — named explicitly, so that
+    // a regression shows up exactly here and not only in a total.
     expect(counts["app/(dashboard)/budget/page.tsx"]).toBeUndefined();
   });
 });

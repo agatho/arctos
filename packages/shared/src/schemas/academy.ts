@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 84: GRC Academy und Awareness — Zod schemas
 
@@ -61,8 +62,8 @@ export const listAcademyCoursesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   courseType: z.enum(academyCourseTypeValues).optional(),
-  isMandatory: z.coerce.boolean().optional(),
-  isActive: z.coerce.boolean().optional(),
+  isMandatory: queryBoolean.optional(),
+  isActive: queryBoolean.optional(),
   search: z.string().max(200).optional(),
 });
 
@@ -71,10 +72,10 @@ export const listAcademyCoursesQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createAcademyLessonSchema = z.object({
-  courseId: z.string().uuid(),
+  courseId: z.string().guid(),
   title: z.string().min(1).max(500),
   lessonType: z.enum(academyLessonTypeValues),
-  contentJson: z.record(z.unknown()).default({}),
+  contentJson: z.record(z.string(), z.unknown()).default({}),
   durationMinutes: z.number().int().min(1).max(120).default(10),
   sortOrder: z.number().int().min(0).default(0),
   quizQuestionsJson: z
@@ -99,27 +100,27 @@ export const updateAcademyLessonSchema = createAcademyLessonSchema
 // ──────────────────────────────────────────────────────────────
 
 export const createAcademyEnrollmentSchema = z.object({
-  userId: z.string().uuid(),
-  courseId: z.string().uuid(),
+  userId: z.string().guid(),
+  courseId: z.string().guid(),
   dueDate: z.string().datetime().optional(),
 });
 
 export const bulkEnrollSchema = z.object({
-  courseId: z.string().uuid(),
-  userIds: z.array(z.string().uuid()).min(1).max(100),
+  courseId: z.string().guid(),
+  userIds: z.array(z.string().guid()).min(1).max(100),
   dueDate: z.string().datetime().optional(),
 });
 
 export const updateEnrollmentProgressSchema = z.object({
-  lessonId: z.string().uuid(),
+  lessonId: z.string().guid(),
   progressPct: z.number().int().min(0).max(100),
 });
 
 export const listEnrollmentsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  courseId: z.string().uuid().optional(),
-  userId: z.string().uuid().optional(),
+  courseId: z.string().guid().optional(),
+  userId: z.string().guid().optional(),
   status: z.enum(academyEnrollmentStatusValues).optional(),
 });
 
@@ -128,8 +129,8 @@ export const listEnrollmentsQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const submitQuizAttemptSchema = z.object({
-  enrollmentId: z.string().uuid(),
-  lessonId: z.string().uuid(),
+  enrollmentId: z.string().guid(),
+  lessonId: z.string().guid(),
   answersJson: z
     .array(
       z.object({

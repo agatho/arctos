@@ -28,10 +28,10 @@ export default function CapabilitiesPage() {
 
 function CapabilitiesInner() {
   const t = useTranslations("eam");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const { data: tree = [], isPending: loading } = useQuery<UnvalidatedJson[]>({
     queryKey: ["eam", "capabilities"],
     queryFn: async () => {
@@ -66,7 +66,7 @@ function CapabilitiesInner() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <p className="font-semibold">
-                  {cap.element?.name ?? "Capability"}
+                  {cap.element?.name ?? t("capabilities.unnamedCapability")}
                 </p>
                 {cap.strategicImportance && (
                   <Badge
@@ -98,7 +98,8 @@ function CapabilitiesInner() {
                       key={child.id}
                       className="bg-muted rounded px-2 py-1 text-sm"
                     >
-                      {child.element?.name ?? "Sub-capability"}
+                      {child.element?.name ??
+                        t("capabilities.unnamedSubCapability")}
                       {child.children?.length > 0 && (
                         <div className="ml-3 mt-1 space-y-1">
                           {child.children.map((gc: UnvalidatedJson) => (

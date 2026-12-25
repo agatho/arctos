@@ -1,6 +1,6 @@
 import { db, taxRisk, toNumericInput } from "@grc/db";
 import { createTaxRiskSchema, taxRiskQuerySchema } from "@grc/shared";
-import { eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
@@ -46,20 +46,29 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       { error: "Invalid query", details: query.error.flatten() },
       { status: 422 },
     );
-  const { page, limit } = query.data;
+  // [OP-176] The filters were validated and dropped; each matches its
+  // column.
+  const { page, limit, taxType, riskLevel, jurisdiction, status } = query.data;
   const offset = (page - 1) * limit;
+  const conditions = [eq(taxRisk.orgId, ctx.orgId)];
+  if (taxType !== undefined) conditions.push(eq(taxRisk.taxType, taxType));
+  if (riskLevel !== undefined)
+    conditions.push(eq(taxRisk.riskLevel, riskLevel));
+  if (jurisdiction !== undefined)
+    conditions.push(eq(taxRisk.jurisdiction, jurisdiction));
+  if (status !== undefined) conditions.push(eq(taxRisk.status, status));
   const [rows, countResult] = await Promise.all([
     db
       .select()
       .from(taxRisk)
-      .where(eq(taxRisk.orgId, ctx.orgId))
+      .where(and(...conditions))
       .orderBy(desc(taxRisk.createdAt))
       .limit(limit)
       .offset(offset),
     db
       .select({ count: sql<number>`count(*)` })
       .from(taxRisk)
-      .where(eq(taxRisk.orgId, ctx.orgId)),
+      .where(and(...conditions)),
   ]);
   return Response.json({
     data: rows,

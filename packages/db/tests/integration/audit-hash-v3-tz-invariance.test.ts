@@ -18,13 +18,13 @@ const DB_URL = process.env.INTEGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
 
 describe("audit-hash v3 TZ-invariance (Wave-23.2)", () => {
   if (!DB_URL) {
-    // [ARCTOS-FULL-2026-08-31 · OP-141] Grund: ohne INTEGRATION_DATABASE_URL /
-    // DATABASE_URL gibt es keine Datenbank, gegen die `compute_audit_hash_v3`
-    // zweimal in zwei Zeitzonen laufen könnte. In CI ist die URL gesetzt, dort
-    // läuft der Test. Der Grund steht hier und nicht im Testnamen: seit
-    // OP-141 akzeptiert `repo-test-hygiene` einen Titel nicht mehr als
-    // Begründung — sonst wäre jeder Skip dokumentiert, dessen Name acht
-    // Zeichen hat.
+    // [ARCTOS-FULL-2026-08-31 · OP-141] Reason: without INTEGRATION_DATABASE_URL /
+    // DATABASE_URL there is no database against which `compute_audit_hash_v3`
+    // could run twice in two time zones. In CI the URL is set, and the test
+    // runs there. The reason is stated here and not in the test name: since
+    // OP-141 `repo-test-hygiene` no longer accepts a title as a
+    // justification — otherwise every skip whose name has eight characters
+    // would count as documented.
     it.skip("no DATABASE_URL set, skipping", () => {});
     return;
   }

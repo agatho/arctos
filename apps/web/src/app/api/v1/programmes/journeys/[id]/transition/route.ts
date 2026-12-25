@@ -1,5 +1,5 @@
 // POST /api/v1/programmes/journeys/[id]/transition
-// Manueller Status-Übergang einer Journey (planned/active/archived/completed).
+// Manual status transition of a journey (planned/active/archived/completed).
 
 import { db, programmeJourney, programmeJourneyEvent } from "@grc/db";
 import { requireModule } from "@grc/auth";

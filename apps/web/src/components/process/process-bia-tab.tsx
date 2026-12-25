@@ -1,7 +1,10 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.processBiaTab` now.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { Loader2, Clock, Activity, AlertTriangle } from "lucide-react";
 
 import {
@@ -33,14 +36,18 @@ interface BiaImpact {
   assessedAt: string | null;
 }
 
-function fmtHours(h: number | null) {
+type Translate = ReturnType<typeof useTranslations>;
+
+function fmtHours(h: number | null, t: Translate) {
   if (h == null) return "—";
-  if (h >= 24) return `${(h / 24).toFixed(1)}d`;
-  return `${h}h`;
+  if (h >= 24) return t("days", { value: (h / 24).toFixed(1) });
+  return t("hours", { value: h });
 }
 
 export function ProcessBiaTab({ processId }: { processId: string }) {
-  const { formatDate } = useDateFormat();
+  const t = useTranslations("bpmAdvanced.processBiaTab");
+  const tBcms = useTranslations("bcms");
+  const { formatDate, formatCurrency } = useDateFormat();
   const [impacts, setImpacts] = useState<BiaImpact[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -70,13 +77,13 @@ export function ProcessBiaTab({ processId }: { processId: string }) {
     return (
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          This process is not yet scored in any BIA.
+          {t("empty")}
           <br />
           <Link
             href="/bcms/bia/new"
             className="mt-2 inline-block text-primary underline"
           >
-            Start a BIA →
+            {t("startBia")}
           </Link>
         </CardContent>
       </Card>
@@ -95,8 +102,9 @@ export function ProcessBiaTab({ processId }: { processId: string }) {
       {isCritical && (
         <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <AlertTriangle className="h-4 w-4" />
-          This process is flagged as <strong>critical</strong> in at least one
-          BIA. Ensure NIS2/DORA downstream dashboards are reviewed.
+          {t.rich("criticalBanner", {
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </div>
       )}
       {impacts.map((i) => (
@@ -109,11 +117,13 @@ export function ProcessBiaTab({ processId }: { processId: string }) {
               >
                 {i.biaName}
               </Link>
-              <Badge variant="outline">{i.biaStatus}</Badge>
+              <Badge variant="outline">
+                {enumLabel(tBcms, "bia.status", i.biaStatus)}
+              </Badge>
             </CardTitle>
             {i.assessedAt && (
               <CardDescription>
-                Assessed {formatDate(i.assessedAt)}
+                {t("assessed", { date: formatDate(i.assessedAt) })}
               </CardDescription>
             )}
           </CardHeader>
@@ -121,42 +131,53 @@ export function ProcessBiaTab({ processId }: { processId: string }) {
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
               <Metric
                 icon={<Clock className="h-4 w-4" />}
-                label="MTPD"
-                value={fmtHours(i.mtpdHours)}
+                label={t("mtpd")}
+                value={fmtHours(i.mtpdHours, t)}
               />
               <Metric
                 icon={<Activity className="h-4 w-4" />}
-                label="RTO"
-                value={fmtHours(i.rtoHours)}
+                label={t("rto")}
+                value={fmtHours(i.rtoHours, t)}
               />
               <Metric
                 icon={<Activity className="h-4 w-4" />}
-                label="RPO"
-                value={fmtHours(i.rpoHours)}
+                label={t("rpo")}
+                value={fmtHours(i.rpoHours, t)}
               />
               <Metric
                 icon={<AlertTriangle className="h-4 w-4" />}
-                label="Priority"
+                label={t("priority")}
                 value={i.priorityRanking?.toString() ?? "—"}
               />
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-              <ImpactScore label="Reputation" value={i.impactReputation} />
-              <ImpactScore label="Operational" value={i.impactOperational} />
-              <ImpactScore label="Financial" value={i.impactFinancial} />
-              <ImpactScore label="Safety" value={i.impactSafety} />
+              <ImpactScore label={t("reputation")} value={i.impactReputation} />
+              <ImpactScore
+                label={t("operational")}
+                value={i.impactOperational}
+              />
+              <ImpactScore label={t("financial")} value={i.impactFinancial} />
+              <ImpactScore label={t("safety")} value={i.impactSafety} />
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
               {i.impact24h && (
                 <div>
-                  <span className="text-muted-foreground">Impact @24h:</span>{" "}
-                  <strong>€{parseFloat(i.impact24h).toLocaleString()}</strong>
+                  <span className="text-muted-foreground">
+                    {t("impact24h")}
+                  </span>{" "}
+                  <strong>
+                    {formatCurrency(parseFloat(i.impact24h), "EUR")}
+                  </strong>
                 </div>
               )}
               {i.impact72h && (
                 <div>
-                  <span className="text-muted-foreground">Impact @72h:</span>{" "}
-                  <strong>€{parseFloat(i.impact72h).toLocaleString()}</strong>
+                  <span className="text-muted-foreground">
+                    {t("impact72h")}
+                  </span>{" "}
+                  <strong>
+                    {formatCurrency(parseFloat(i.impact72h), "EUR")}
+                  </strong>
                 </div>
               )}
             </div>
@@ -194,6 +215,7 @@ function ImpactScore({
   label: string;
   value: number | null;
 }) {
+  const t = useTranslations("bpmAdvanced.processBiaTab");
   const color =
     value == null
       ? "text-muted-foreground"
@@ -204,8 +226,12 @@ function ImpactScore({
           : "text-emerald-600";
   return (
     <div>
-      <span className="text-muted-foreground">{label}: </span>
-      <span className={`font-semibold ${color}`}>{value ?? "—"}/5</span>
+      <span className="text-muted-foreground">
+        {t("scoreLabel", { label })}{" "}
+      </span>
+      <span className={`font-semibold ${color}`}>
+        {t("score", { value: value ?? "—" })}
+      </span>
     </div>
   );
 }

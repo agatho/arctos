@@ -30,21 +30,21 @@ export interface AiCompletionRequest {
   maxTokens?: number;
   temperature?: number;
   /**
-   * Wunsch-Provider. Wird IMMER gegen die Richtlinie geprüft
-   * (`policy.ts` → `selectProvider`); ein Request-Feld allein entscheidet
-   * seit WP6/S05-22 nichts mehr.
+   * Requested provider. ALWAYS checked against the policy
+   * (`policy.ts` → `selectProvider`); since WP6/S05-22 a request field
+   * alone no longer decides anything.
    */
   provider?: AiProvider;
   /**
-   * Personenbezogene Daten im Prompt. Seit WP6/S05-01 eine BEDINGUNG,
-   * keine Präferenz: ohne konfiguriertes lokales Modell scheitert der
-   * Aufruf, statt in die Cloud auszuweichen.
+   * Personal data in the prompt. Since WP6/S05-01 a CONDITION, not a
+   * preference: without a configured local model the call fails instead
+   * of falling back to the cloud.
    */
   containsPersonalData?: boolean;
   /**
-   * Richtlinien-Schnappschuss der Organisation. Von
-   * `aiCompleteGoverned()` gesetzt; ohne ihn gilt nur die
-   * Betreiber-Ebene.
+   * The organisation's policy snapshot. Set by
+   * `aiCompleteGoverned()`; without it only the operator level
+   * applies.
    */
   policy?: OrgAiPolicySnapshot;
 }

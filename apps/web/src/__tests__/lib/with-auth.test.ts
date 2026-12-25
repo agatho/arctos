@@ -144,20 +144,20 @@ describe("withAuth()", () => {
     expect(requireRoleMock).toHaveBeenCalledWith("admin", "risk_manager");
   });
 
-  // #WP3-S02-02 / S12-14 (Critical) — der Custom-Role-Fallback.
+  // #WP3-S02-02 / S12-14 (Critical) — the custom-role fallback.
   //
-  // Hier stand: "succeeds via custom-role fallback when standard role denies
-  // but custom row exists" — der Test schrieb den Defekt als Sollverhalten
-  // fest. `checkCustomRoleAccess` prüfte nur, ob der Nutzer IRGENDEINE
-  // Custom-Rolle mit IRGENDEINER Berechtigung != 'none' in der Org besitzt,
-  // ohne Modul- und ohne Aktionsbezug. Damit bestand jeder Nutzer mit einer
-  // beliebigen Custom-Rolle JEDE Rollenprüfung der Plattform, inklusive
-  // `withAuth("admin")` auf `POST /users/:id/roles`.
+  // This used to read: "succeeds via custom-role fallback when standard role denies
+  // but custom row exists" — the test pinned the defect as intended
+  // behaviour. `checkCustomRoleAccess` only checked whether the user holds ANY
+  // custom role with ANY permission != 'none' in the org,
+  // without reference to module or action. Thus every user with any
+  // custom role passed EVERY role check of the platform, including
+  // `withAuth("admin")` on `POST /users/:id/roles`.
   //
-  // Neues Sollverhalten: der Fallback ist modul- und aktionsbewusst und greift
-  // ohne ermittelbaren Routenpfad gar nicht (fail closed). Der vollständige
-  // Eskalationspfad wird in
-  // `src/__tests__/api/s02-02-privilege-escalation.test.ts` gefahren.
+  // New intended behaviour: the fallback is module- and action-aware and does
+  // not apply at all without a determinable route path (fail closed). The full
+  // escalation path is exercised in
+  // `src/__tests__/api/s02-02-privilege-escalation.test.ts`.
   it("does NOT grant via the custom-role fallback when no route context exists", async () => {
     authMock.mockResolvedValue({ user: { id: "user-1" } });
     getCurrentOrgIdMock.mockResolvedValue("org-1");

@@ -88,9 +88,9 @@ describe("verifyTimestampResponse — forged and mismatched responses", () => {
 
   it("rejects a response whose signature was tampered with", () => {
     const forged = Buffer.from(response);
-    // [OP-065] `buf[i] ^= x` liest über den Index; `writeUInt8`/`readUInt8`
-    // prüfen den Bereich selbst und werfen bei einem Fehlgriff, statt still
-    // eine 0 zu verrechnen.
+    // [OP-065] `buf[i] ^= x` reads via the index; `writeUInt8`/`readUInt8`
+    // check the range themselves and throw on a wrong access, instead of
+    // silently computing with a 0.
     const pos = forged.length - 20;
     forged.writeUInt8(forged.readUInt8(pos) ^ 0xff, pos);
     expect(() =>

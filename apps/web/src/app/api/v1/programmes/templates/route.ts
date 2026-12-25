@@ -1,5 +1,5 @@
 // GET /api/v1/programmes/templates
-// Liste aller veröffentlichten Templates (filterbar nach msType).
+// List of all published templates (filterable by msType).
 
 import { db, programmeTemplate, seedProgrammeTemplates } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -48,7 +48,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       code: programmeTemplate.code,
       msType: programmeTemplate.msType,
       name: programmeTemplate.name,
+      // [OP-533] German texts; the client picks by locale
+      nameDe: programmeTemplate.nameDe,
       description: programmeTemplate.description,
+      descriptionDe: programmeTemplate.descriptionDe,
       version: programmeTemplate.version,
       frameworkCodes: programmeTemplate.frameworkCodes,
       estimatedDurationDays: programmeTemplate.estimatedDurationDays,

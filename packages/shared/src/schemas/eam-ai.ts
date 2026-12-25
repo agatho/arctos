@@ -37,7 +37,7 @@ export const generateSuggestionsSchema = z.object({
 });
 
 export const generateDescriptionSchema = z.object({
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   language: z.enum(["en", "de"]).default("en"),
   tone: z
     .enum(["professional", "technical", "executive"])
@@ -45,12 +45,12 @@ export const generateDescriptionSchema = z.object({
 });
 
 export const bulkDescriptionSchema = z.object({
-  entityIds: z.array(z.string().uuid()).min(1).max(50),
+  entityIds: z.array(z.string().guid()).min(1).max(50),
   language: z.enum(["en", "de"]).default("en"),
 });
 
 export const translateSchema = z.object({
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   entityType: z.string().max(30),
   fieldName: z.string().max(50),
   sourceText: z.string().min(1).max(10000),
@@ -59,7 +59,7 @@ export const translateSchema = z.object({
 
 export const chatSchema = z.object({
   question: z.string().min(1).max(2000),
-  sessionId: z.string().uuid().optional(),
+  sessionId: z.string().guid().optional(),
 });
 
 export const updatePromptSchema = z.object({

@@ -111,6 +111,8 @@ describe("validateCeMarkingGate", () => {
     const r = validateCeMarkingGate({ ...full, conformityResult: "fail" });
     expect(r.canAffixCeMarking).toBe(false);
     expect(r.blockers.some((b) => b.includes("fail"))).toBe(true);
+    expect(r.blockerItems.map((b) => b.code)).toContain("ce_conformity_failed");
+    expect(r.blockers).toEqual(r.blockerItems.map((b) => b.message));
   });
 
   it("pending conformity => cannot affix", () => {
@@ -139,6 +141,12 @@ describe("validateCeMarkingGate", () => {
     const r = validateCeMarkingGate({ ...full, annexIvSectionsCompleted: 7 });
     expect(r.canAffixCeMarking).toBe(false);
     expect(r.blockers.some((b) => b.includes("7/9"))).toBe(true);
+    expect(r.blockerItems).toContainEqual(
+      expect.objectContaining({
+        code: "ce_annex_iv_incomplete",
+        params: { completed: 7 },
+      }),
+    );
   });
 
   it("annex_vii without certificate blocks", () => {
@@ -172,7 +180,10 @@ describe("validateCeMarkingGate", () => {
       certificateValidUntil: past,
     });
     expect(r.canAffixCeMarking).toBe(false);
-    expect(r.blockers.some((b) => b.includes("abgelaufen"))).toBe(true);
+    expect(r.blockers.some((b) => b.includes("expired"))).toBe(true);
+    expect(r.blockerItems.map((b) => b.code)).toContain(
+      "ce_certificate_expired",
+    );
   });
 
   it("certificate expiring soon triggers warning", () => {
@@ -185,7 +196,10 @@ describe("validateCeMarkingGate", () => {
       certificateValidUntil: soon,
     });
     expect(r.canAffixCeMarking).toBe(true);
-    expect(r.warnings.some((w) => w.includes("laeuft in"))).toBe(true);
+    expect(r.warnings.some((w) => w.includes("expires in"))).toBe(true);
+    expect(r.warningItems.map((w) => w.code)).toContain(
+      "ce_certificate_expiring",
+    );
   });
 
   it("not registered in EU DB blocks", () => {
@@ -235,6 +249,9 @@ describe("assessPostMarketPlan", () => {
   it("invalid review frequency", () => {
     const r = assessPostMarketPlan({ ...full, reviewFrequencyDays: 0 });
     expect(r.isAdequate).toBe(false);
-    expect(r.warnings.some((w) => w.includes("ungueltig"))).toBe(true);
+    expect(r.warnings.some((w) => w.includes("invalid"))).toBe(true);
+    expect(r.warningItems.map((w) => w.code)).toContain(
+      "pmm_review_frequency_invalid",
+    );
   });
 });

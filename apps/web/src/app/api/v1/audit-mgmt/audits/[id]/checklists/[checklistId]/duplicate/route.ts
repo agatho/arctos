@@ -13,15 +13,15 @@ type RouteParams = {
 
 // POST /api/v1/audit-mgmt/audits/[id]/checklists/[checklistId]/duplicate
 //
-// Dupliziert eine Checkliste samt aller Items (Fragen, criterionReference,
-// expectedEvidence, sortOrder) — ABER ohne die Bewertungen (result, notes,
-// methodEntries, …). Nützlich wenn z. B. in einem Folge-Audit genau der
-// gleiche CIS-IG1-Scope gefahren wird. Alternativ: Checkliste aus einem
-// anderen Audit ins aktuelle Audit kopieren (targetAuditId im Body).
+// Duplicates a checklist including all items (questions, criterionReference,
+// expectedEvidence, sortOrder) — BUT without the assessments (result, notes,
+// methodEntries, …). Useful when, e.g., exactly the same CIS IG1 scope is
+// run in a follow-up audit. Alternatively: copy a checklist from another
+// audit into the current audit (targetAuditId in the body).
 //
 // Body (optional): { targetAuditId?: string; nameSuffix?: string }
-//   targetAuditId — Zieladudit; default: dasselbe Audit (in-place-Copy)
-//   nameSuffix    — z.B. "(Kopie)" oder "(Folge-Audit Q2/2026)"
+//   targetAuditId — target audit; default: the same audit (in-place copy)
+//   nameSuffix    — e.g. "(Copy)" or "(Follow-up audit Q2/2026)"
 export const POST = withErrorHandler(async function POST(
   req: Request,
   { params }: RouteParams,
@@ -63,7 +63,7 @@ export const POST = withErrorHandler(async function POST(
     );
   if (!source) {
     return Response.json(
-      { error: "Source-Checkliste nicht gefunden" },
+      { error: "Source checklist not found" },
       { status: 404 },
     );
   }
@@ -81,7 +81,7 @@ export const POST = withErrorHandler(async function POST(
     );
   if (!targetAudit) {
     return Response.json(
-      { error: "Ziel-Audit nicht gefunden oder gelöscht" },
+      { error: "Target audit not found or deleted" },
       { status: 404 },
     );
   }
@@ -97,7 +97,7 @@ export const POST = withErrorHandler(async function POST(
       ),
     );
 
-  // 4. Atomar: neue Checkliste + neue Items (OHNE Bewertungsergebnisse)
+  // 4. Atomically: new checklist + new items (WITHOUT assessment results)
   const created = await withAuditContext(ctx, async (tx) => {
     const [newCl] = await tx
       .insert(auditChecklist)
@@ -121,10 +121,10 @@ export const POST = withErrorHandler(async function POST(
         expectedEvidence: item.expectedEvidence,
         criterionReference: item.criterionReference,
         sortOrder: item.sortOrder,
-        // Absichtlich WEDER result NOCH notes, evidenceIds, methodEntries,
+        // Deliberately NEITHER result NOR notes, evidenceIds, methodEntries,
         // riskRating, correctiveActionSuggestion, remediationDeadline —
-        // die Bewertung ist audit-spezifisch und darf nicht mitkopiert
-        // werden (ISO 17021-1: Arbeitspapier ist audit-gebunden).
+        // the assessment is audit-specific and must not be copied along
+        // (ISO 17021-1: a working paper is bound to its audit).
       }));
       await tx.insert(auditChecklistItem).values(rows);
     }

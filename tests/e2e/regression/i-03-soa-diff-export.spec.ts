@@ -9,7 +9,7 @@ test("E2E-103: SoA diff endpoint returns structured changes", async ({
   await login(page);
 
   // [E2E-TRIAGE-2026-09-02] Was `?from=baseline&to=current` asserted as
-  // `expect([200, 404]).toContain(status)` "404 ok wenn keine Snapshots".
+  // `expect([200, 404]).toContain(status)` "404 ok if there are no snapshots".
   // Three things were wrong with that. The endpoint has no `from`/`to`
   // parameters — it is time-based (`?since=<ISO-8601>`) with an unimplemented
   // run-based mode behind `fromRunId`/`toRunId`
@@ -44,8 +44,9 @@ test("E2E-103: SoA diff endpoint returns structured changes", async ({
   expect(Array.isArray(data!.entries?.modified)).toBe(true);
   expect(data!.totalChanged).toBe(data!.created! + data!.modified!);
 
-  // The unimplemented run-based mode must say so explicitly rather than
-  // silently falling back to the time-based answer.
+  // [OP-396] The run-based mode compares two assessment runs of the
+  // organisation now (it answered 501). Runs that do not exist are a 404,
+  // not a silent fall-back to the time-based answer.
   const runMode = await page.evaluate(async () => {
     const r = await fetch(
       "/api/v1/isms/soa/diff?fromRunId=00000000-0000-4000-8000-000000000001" +
@@ -53,7 +54,7 @@ test("E2E-103: SoA diff endpoint returns structured changes", async ({
     );
     return r.status;
   });
-  expect(runMode).toBe(501);
+  expect(runMode).toBe(404);
 });
 
 test("E2E-103b: SoA export delivers a downloadable file", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTimeZone } from "../locales";
 
 // ── Supported languages ────────────────────────────────────────
 
@@ -46,6 +47,12 @@ export const updateOrgLanguagesSchema = z.object({
     .min(1, "At least one language must be active")
     .max(8)
     .optional(),
+  // [OP-506] IANA zone of timestamps in notifications, mails and PDFs.
+  timeZone: z
+    .string()
+    .max(64)
+    .refine(isValidTimeZone, "Unknown time zone")
+    .optional(),
 });
 
 export const updateUserContentLanguageSchema = z.object({
@@ -69,7 +76,7 @@ export const saveTranslationSchema = z.object({
 
 export const aiTranslateSchema = z.object({
   entityType: z.enum(translatableEntityTypes),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   fields: z.array(z.string().min(1).max(50)).optional(),
   targetLanguages: z.array(z.enum(supportedLanguages)).min(1).max(8),
   sourceLanguage: z.enum(supportedLanguages).optional(),
@@ -82,7 +89,7 @@ export const aiBatchTranslateSchema = z.object({
     .array(
       z.object({
         entityType: z.enum(translatableEntityTypes),
-        entityId: z.string().uuid(),
+        entityId: z.string().guid(),
       }),
     )
     .min(1)
@@ -95,7 +102,7 @@ export const aiBatchTranslateSchema = z.object({
 
 export const updateTranslationStatusSchema = z.object({
   entityType: z.enum(translatableEntityTypes),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   field: z.string().min(1).max(50),
   language: z.enum(supportedLanguages),
   status: z.enum(translationStatusValues),
@@ -148,7 +155,7 @@ export const translationExportQuerySchema = z.object({
 
 export const verifyTranslationSchema = z.object({
   entityType: z.enum(translatableEntityTypes),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   field: z.string().min(1).max(50),
   language: z.enum(supportedLanguages),
 });

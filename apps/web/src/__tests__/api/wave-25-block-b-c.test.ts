@@ -69,15 +69,15 @@ vi.mock("@/lib/api", () => ({
   PaginationError: class PaginationError extends Error {},
 }));
 
-// [ARCTOS-FULL-2026-08-31 · OP-110] Diese Factory ersetzte `@/lib/api-errors`
-// vollstaendig und exportierte `normaliseErrorResponse` **nicht**. Der Wrapper
-// faengt einen Fehlschlag der Normalisierung seit WP12 ab und gibt die
-// Originalantwort zurueck — der Test lief damit gruen, pruefte den
-// RFC-7807-Ausgang aber gar nicht. Ein Test, der wegen eines Rettungspfads
-// gruen ist, misst den Rettungspfad, nicht den Vertrag.
+// [ARCTOS-FULL-2026-08-31 · OP-110] This factory replaced `@/lib/api-errors`
+// entirely and did **not** export `normaliseErrorResponse`. Since WP12 the
+// wrapper catches a failure of the normalisation and returns the original
+// response — so the test ran green but did not check the RFC 7807 output at
+// all. A test that is green because of a rescue path measures the rescue
+// path, not the contract.
 //
-// `importOriginal` holt das echte Modul; ueberschrieben wird nur, was
-// deterministisch sein muss.
+// `importOriginal` fetches the real module; only what must be deterministic
+// is overridden.
 vi.mock("@/lib/api-errors", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-errors")>()),
   getRequestId: () => "test-req-id",

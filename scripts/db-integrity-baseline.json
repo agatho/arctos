@@ -1,17 +1,17 @@
 {
-  "_comment": "#S13-02 Untergrenzen der DB-Integritäts-Gates. Aus einem echten Migrationslauf von Null gemessen, nicht geschätzt. Neu setzen: DATABASE_URL=… node scripts/verify-db-integrity.mjs --update-baseline. Eine LOCKERUNG (Untergrenze sinkt, oder eine der beiden 'darf nicht wachsen'-Kennzahlen steigt) verlangt zusätzlich --reason und wird in _history festgehalten (OP-064-Muster).",
-  "_updatedAt": "2026-10-10",
+  "_comment": "#S13-02 Lower bounds of the DB integrity gates. Measured from a real migration run from zero, not estimated. Reset: DATABASE_URL=… node scripts/verify-db-integrity.mjs --update-baseline. A LOOSENING (a lower bound falls, or one of the two 'must not grow' key figures rises) additionally requires --reason and is recorded in _history (OP-064 pattern).",
+  "_updatedAt": "2026-11-03",
   "_tolerancePercent": 2,
   "counts": {
-    "tables": 609,
-    "rlsPolicies": 2642,
-    "rlsEnabledTables": 562,
-    "rlsForcedTables": 561,
+    "tables": 610,
+    "rlsPolicies": 2643,
+    "rlsEnabledTables": 563,
+    "rlsForcedTables": 562,
     "auditTriggers": 291,
     "appendOnlyRules": 9,
     "tombstoneGuards": 1,
     "tamperGuardsNotEnabledAlways": 0,
-    "securityDefinerFns": 67
+    "securityDefinerFns": 70
   },
   "_history": [
     {
@@ -52,6 +52,22 @@
         "tables: 594 → 606"
       ],
       "reason": "Welle 4b-5: securityDefinerFns 45 -> 54. Die neun neuen Funktionen sind einzeln geprueft und stammen aus vier Migrationen, die alle NACH der Baselinemessung (f11c5895, 2026-09-01) hinzukamen: 0440 auth_user_is_org_member (Policy-Helfer: muss user_organization_role quer zur aktiven Org lesen, sonst ist die Frage \"in welchen Orgs bin ich Mitglied\" nicht beantwortbar); 0455 auth_lookup_user_by_email, auth_sso_touch_login, auth_sso_provision_user (Anmeldepfad OHNE Request-Kontext; sie ERSETZEN die kontextlose Disjunktion der user-Policy, die vorher das gesamte Nutzerverzeichnis aller Mandanten auf jeder kontextlosen Verbindung sichtbar machte — netto eine Verschaerfung); 0457 auth_invalidate_user_sessions (muss die fremde user-Zeile noch nach dem Rollenentzug erreichen; prueft die gemeinsame Organisation selbst); 0477 arctos_rls_unprotected, arctos_rls_guard_settle, arctos_rls_guard_on_alter, arctos_rls_guard_on_drop_policy (RLS-Dauerschutz: Event- und Constraint-Trigger, die in eine deny-all-Tabelle schreiben). Alle neun sind nach dem Muster S01-13 gehaertet: fixierter search_path (pg_catalog, public), REVOKE ALL ... FROM PUBLIC, gezielter GRANT; die vier Waechter aus 0477 sind nicht einmal an grc_app erteilt. Nachgemessen gegen pg_proc.proconfig und proacl am 2026-09-03. Die uebrigen Kennzahlen steigen (Verschaerfung): tables 594->606, rlsPolicies 2624->2639, rlsEnabledTables 547->559, rlsForcedTables 547->558, auditTriggers 283->291."
+    },
+    {
+      "date": "2026-10-21",
+      "changed": [
+        "rlsEnabledTables: 562 → 563",
+        "rlsForcedTables: 561 → 562",
+        "rlsPolicies: 2642 → 2643",
+        "securityDefinerFns: 67 → 69  ← LOCKERUNG",
+        "tables: 609 → 610"
+      ],
+      "reason": "OP-355 system roles per organisation. The loosening is securityDefinerFns 67->69: migration 0498 adds install_system_roles(uuid) and its trigger function organization_install_system_roles(). Both must write custom_role and role_permission rows of an organisation that is being created while the session still acts in the parent context, which the forced insert policies refuse; both have a fixed search_path and no PUBLIC execute (tenant-isolation-systemtest S01-13 passes). The other deltas are not loosenings and not from this change: tables 609->610, rlsEnabledTables 562->563, rlsForcedTables 561->562 and rlsPolicies 2642->2643 come from 0493 registration_request (OP-318), merged after the last measurement on 2026-10-10."
+    },
+    {
+      "date": "2026-11-03",
+      "changed": ["securityDefinerFns: 69 → 70  ← LOCKERUNG"],
+      "reason": "OP-357 BI share links (migration 0544). The CI job \"DB Migration & Integrity\" on 02b6ac4b0, which migrates from zero, measured 70. The one new function is auth_resolve_bi_share_token(text): the public share view (GET/POST /api/v1/portal/bi-share/:token) runs under grc_app with no organisation, because the organisation follows from the token, and the FORCE-RLS policy of bi_shared_dashboard hides every row in that state. The function only resolves the token: LANGUAGE sql, STABLE, a single SELECT addressed by share_token alone, LIMIT 1, returning the row id, org_id, report_id, password hash, expiry and active flag. It writes nothing and takes no org_id, so a caller cannot choose a tenant; everything after it runs under RLS in the organisation it returns, the same pattern as the other anonymous tokens of 0412. Hardened to S01-13: SET search_path = pg_catalog, public, REVOKE ALL ... FROM PUBLIC, EXECUTE granted to grc_app only (0544, the CREATE FUNCTION and the two statements after it). No other count moves: 0544 adds no table, policy or trigger."
     }
   ]
 }

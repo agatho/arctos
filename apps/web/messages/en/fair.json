@@ -115,5 +115,12 @@
   "fairDesc": "All risks quantified in EUR using Monte Carlo simulation.",
   "hybridMethod": "Hybrid",
   "hybridDesc": "Qualitative by default, FAIR optional for high-scoring risks (score >= 15).",
-  "methodologySaved": "Risk methodology updated successfully"
+  "methodologySaved": "Risk methodology updated successfully",
+  "chartLabels": {
+    "p50Median": "P50 (median)",
+    "p95Var": "P95 (VaR)",
+    "aleP50Median": "ALE P50 (median)",
+    "aleP95Var": "ALE P95 (VaR)",
+    "var95": "VaR (95%)"
+  }
 }

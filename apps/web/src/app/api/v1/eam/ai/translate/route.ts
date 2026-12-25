@@ -1,11 +1,11 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-13.4, S05-06, S05-09, S05-10, S05-12]
 //
-// Die Route schrieb
+// The route wrote
 //     const translatedText = `[${targetLanguage.toUpperCase()}] ${sourceText}`;
-// mit `status: "ai_translated"` in die Datenbank — eine als KI-Übersetzung
-// ausgewiesene Zeile, die keine ist. Dasselbe Muster wie S14-02
-// (erfundene Nachweise), nur im Übersetzungsmodul. Jetzt echter,
-// richtliniengebundener Modellaufruf.
+// with `status: "ai_translated"` into the database — a row labelled as an
+// AI translation that is not one. The same pattern as S14-02
+// (fabricated evidence), only in the translation module. Now a real,
+// policy-bound model call.
 
 import { db, eamTranslation } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -83,7 +83,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       userId: ctx.userId,
       entityType: parsed.data.entityType,
       entityId: parsed.data.entityId,
-      // EAM-Feldtexte enthalten regelmässig Namen von Verantwortlichen.
+      // EAM field texts regularly contain names of responsible persons.
       containsPersonalData: true,
       requestedProvider: isAiProvider(config.provider) ? config.provider : null,
       messages: buildTranslatePrompt(
@@ -101,7 +101,11 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const translatedText = sanitizeTranslation(ai.text.trim());
   if (!translatedText) {
     return Response.json(
-      { error: "Das Modell hat keinen Übersetzungstext geliefert." },
+      {
+        error: "The model returned no translated text.",
+        // [OP-532] The page shows the catalogue sentence of this code.
+        detailCode: "ai_output_invalid",
+      },
       { status: 422 },
     );
   }

@@ -5,6 +5,10 @@ import type { ExcelImportResult } from "../schemas/bpm-derived";
 // #S04-04: decompression-bomb pre-flight, shared with the CSV/XLSX import
 // pipeline (apps/web/src/lib/import-export/file-parser.ts).
 import { assertZipWithinLimits } from "./zip-safety";
+import {
+  guardWorkbookReaderModel,
+  moveWorksheetsLast,
+} from "./excel-stream-reader";
 
 interface ExcelRow {
   stepNumber: number;
@@ -25,20 +29,19 @@ const REQUIRED_COLUMNS = [
   "Next Step",
 ];
 
-// [OP-114 · Welle 5c] Obergrenzen dieses Einlesepfads.
+// [OP-114 · Wave 5c] Upper limits of this import path.
 //
-// Der Import erzeugt aus jeder Zeile einen BPMN-Knoten. Ein Prozessmodell
-// mit 10.000 Aktivitäten ist keine Fachlichkeit mehr, sondern ein
-// Speicherangriff: die erzeugte XML-Zeichenkette allein läge bei rund
-// einer Million Zeichen, bevor sie als Prozessversion in die Datenbank
-// geht. Die Zellgrenze fängt den zweiten Weg ab — wenige Zeilen mit
-// zehntausenden Spalten.
+// The import creates a BPMN node from every row. A process model with 10,000
+// activities is no longer a business case but a memory attack: the
+// generated XML string alone would be around one million characters before
+// it goes into the database as a process version. The cell limit catches the
+// second route — a few rows with tens of thousands of columns.
 //
-// Bewusst als Konstanten und nicht als Umgebungsvariablen: eine neue
-// `process.env`-Lesung müsste in `.env.example` nachgezogen werden
-// (scripts/check-env-example.mjs), und ein Grenzwert, den der Betreiber
-// hochdrehen kann, ist bei einer Schutzschranke die falsche Voreinstellung.
-// Aufrufer, die eine andere Grenze brauchen, übergeben sie als Argument.
+// Deliberately constants and not environment variables: a new `process.env`
+// read would have to be added to `.env.example`
+// (scripts/check-env-example.mjs), and a limit the operator can turn up is
+// the wrong default for a protective barrier. Callers that need a different
+// limit pass it as an argument.
 const MAX_BPMN_IMPORT_ROWS = 10_000;
 const CELLS_PER_ROW_ALLOWANCE = 32;
 
@@ -49,8 +52,8 @@ const CELLS_PER_ROW_ALLOWANCE = 32;
  * Activity Type (task/decision/event), Decision Options (comma-separated),
  * Next Step (number or decision-dependent), Documents, Applications
  *
- * @param limits Obergrenzen für diesen Aufruf. Ohne Angabe gelten
- *   {@link MAX_BPMN_IMPORT_ROWS} Zeilen und das 32-fache davon an Zellen.
+ * @param limits Upper limits for this call. If not given,
+ *   {@link MAX_BPMN_IMPORT_ROWS} rows and 32 times that in cells apply.
  */
 export async function convertExcelToBPMN(
   buffer: ArrayBuffer,
@@ -59,48 +62,54 @@ export async function convertExcelToBPMN(
   const maxRows = limits.maxRows ?? MAX_BPMN_IMPORT_ROWS;
   const maxCells = limits.maxCells ?? maxRows * CELLS_PER_ROW_ALLOWANCE;
 
-  // #S04-04 (ARCTOS-FULL-2026-08-31) Schicht 1: das ZIP-Zentralverzeichnis
-  // nennt die entpackte Grösse jedes Eintrags. Ein Archiv, das die
-  // Tabellengrenzen sprengen würde, wird abgelehnt, bevor ein einziges Byte
-  // entpackt wird. Wirft ZipBombError, was die aufrufende Route als 4xx
-  // ausgibt.
+  // #S04-04 (ARCTOS-FULL-2026-08-31) Layer 1: the ZIP central directory
+  // states the uncompressed size of every entry. An archive that would blow
+  // the spreadsheet limits is rejected before a single byte is decompressed.
+  // Throws ZipBombError, which the calling route returns as 4xx.
   //
-  // [OP-114 · Welle 5c] Schicht 1 war hier bis zu dieser Welle die EINZIGE
-  // Schicht — anders als im CSV/XLSX-Importpfad
-  // (apps/web/src/lib/import-export/file-parser.ts), der drei hat. Und
-  // Schicht 1 allein genügt nicht: sie glaubt dem Zentralverzeichnis, und
-  // sie lässt jede Datei durch, die unter 100 MB entpackt. Eine Tabelle mit
-  // 300.000 Zeilen liegt weit darunter und hätte `wb.xlsx.load()` trotzdem
-  // den ganzen Objektgraphen bauen lassen. Deshalb stehen jetzt auch hier
-  // die beiden anderen Schichten.
+  // [OP-114 · Wave 5c] Until this wave, layer 1 was the ONLY layer here —
+  // unlike the CSV/XLSX import path
+  // (apps/web/src/lib/import-export/file-parser.ts), which has three. And
+  // layer 1 alone is not enough: it trusts the central directory, and it lets
+  // through every file that decompresses to under 100 MB. A spreadsheet with
+  // 300,000 rows is far below that and would still have let `wb.xlsx.load()`
+  // build the whole object graph. That is why the two other layers are now
+  // here as well.
   assertZipWithinLimits(new Uint8Array(buffer));
 
   // Dynamic import of exceljs to keep bundling optional
   const ExcelJS = await import("exceljs");
-  // `node:stream` ebenfalls dynamisch: dieses Modul wird über
-  // `packages/shared/src/index.ts` re-exportiert und ist damit aus
-  // Client-Komponenten erreichbar. Gemessen am 2026-09-05 baut Next 16.2.11
-  // (Turbopack) auch einen statischen `node:`-Import an dieser Stelle ohne
-  // Fehler — die Warnung in index.ts stammt aus der Webpack-Zeit. Der
-  // dynamische Aufruf hält den STATISCHEN Modulgraphen trotzdem frei von
-  // Node-Built-ins, kostet nichts (die Funktion ist ohnehin async und lädt
-  // exceljs schon so) und gilt damit auch, falls jemand wieder mit
-  // `--webpack` baut.
+  // `node:stream` is dynamic as well: this module is re-exported via
+  // `packages/shared/src/index.ts` and is therefore reachable from client
+  // components. Measured on 2026-09-05, Next 16.2.11 (Turbopack) also builds
+  // a static `node:` import at this point without error — the warning in
+  // index.ts dates from the webpack era. The dynamic call still keeps the
+  // STATIC module graph free of Node built-in modules, costs nothing (the function
+  // is async anyway and already loads exceljs this way) and thus also holds
+  // should anyone build with `--webpack` again.
   const { Readable } = await import("node:stream");
 
-  // #S04-04 Schicht 2: strömendes Lesen. `Workbook.xlsx.load(buffer)` baut
-  // das gesamte Blatt als Objektgraph auf, bevor die erste Zeile sichtbar
-  // ist; `WorkbookReader` liefert Zeile für Zeile, sodass die Grenzen
-  // unten mittendrin abbrechen können.
-  const reader = new ExcelJS.stream.xlsx.WorkbookReader(
-    Readable.from(Buffer.from(buffer)),
-    {
-      entries: "emit",
-      sharedStrings: "cache",
-      hyperlinks: "ignore",
-      styles: "ignore",
-      worksheets: "emit",
-    },
+  // #S04-04 Layer 2: streaming read. `Workbook.xlsx.load(buffer)` builds the
+  // whole sheet as an object graph before the first row is visible;
+  // `WorkbookReader` delivers row by row, so that the limits below can abort
+  // midway.
+  // [OP-352] Worksheets moved behind the other parts first: a worksheet
+  // stored before the shared strings made this reader lose the entries after
+  // it (see excel-stream-reader.ts).
+  const ordered = moveWorksheetsLast(new Uint8Array(buffer));
+  const reader = guardWorkbookReaderModel(
+    new ExcelJS.stream.xlsx.WorkbookReader(
+      Readable.from(
+        Buffer.from(ordered.buffer, ordered.byteOffset, ordered.byteLength),
+      ),
+      {
+        entries: "emit",
+        sharedStrings: "cache",
+        hyperlinks: "ignore",
+        styles: "ignore",
+        worksheets: "emit",
+      },
+    ),
   );
 
   const rawData: Record<string, string>[] = [];
@@ -119,9 +128,9 @@ export async function convertExcelToBPMN(
         continue;
       }
 
-      // #S04-04 Schicht 3: harte Obergrenzen, geprüft BEVOR die Zeile
-      // behalten wird. Auch eine Datei, die an Schicht 1 vorbeikommt, kann
-      // das Ergebnis damit nicht unbegrenzt wachsen lassen.
+      // #S04-04 Layer 3: hard upper limits, checked BEFORE the row is kept.
+      // Even a file that gets past layer 1 thus cannot make the result grow
+      // without bound.
       if (rawData.length >= maxRows) {
         limitExceeded = `Spreadsheet exceeds the import limit of ${maxRows} rows.`;
         break sheets;
@@ -146,10 +155,9 @@ export async function convertExcelToBPMN(
         rawData.push(record);
       }
     }
-    // Nur das erste Arbeitsblatt wird importiert — dasselbe Verhalten wie
-    // das frühere `wb.worksheets[0]`. Der Abbruch hier hält den Leser
-    // ausserdem davon ab, die übrigen Blätter einer mehrblättrigen Bombe
-    // überhaupt zu lesen.
+    // Only the first worksheet is imported — the same behaviour as the
+    // former `wb.worksheets[0]`. The break here also stops the reader from
+    // reading the remaining sheets of a multi-sheet bomb at all.
     break;
   }
 
@@ -187,8 +195,8 @@ export async function convertExcelToBPMN(
     };
   }
 
-  // [OP-065] `rawData.length === 0` ist direkt darüber abgefangen; `?? {}`
-  // schreibt das auf, ohne einen erreichbaren Zweig hinzuzufügen.
+  // [OP-065] `rawData.length === 0` is caught directly above; `?? {}` spells
+  // that out without adding a reachable branch.
   const columns = Object.keys(rawData[0] ?? {});
   for (const required of REQUIRED_COLUMNS) {
     if (!columns.includes(required)) {
@@ -202,10 +210,10 @@ export async function convertExcelToBPMN(
 
   // Parse rows
   const rows: ExcelRow[] = [];
-  // [OP-065] Über die Werte statt über den Index: `raw` war als
-  // `Record<string, unknown>` deklariert und konnte `undefined` sein, womit
-  // `raw["Step Number"]` geworfen hätte. `entries()` liefert Zeilennummer und
-  // Zeile gemeinsam und kennt kein `undefined`.
+  // [OP-065] Over the values instead of the index: `raw` was declared as
+  // `Record<string, unknown>` and could be `undefined`, in which case
+  // `raw["Step Number"]` would have thrown. `entries()` delivers row number
+  // and row together and knows no `undefined`.
   for (const [i, raw] of rawData.entries()) {
     const stepNumber = parseInt(String(raw["Step Number"] ?? ""), 10);
     if (isNaN(stepNumber)) {
@@ -335,12 +343,12 @@ function generateBPMNXml(rows: ExcelRow[], lanes: string[]): string {
   let flowIdx = 1;
 
   // Start event -> first step
-  // [OP-065] Vorher: `nodeIds.get(rows[0].stepNumber)!`. Zwei Annahmen in
-  // einer Zeile — dass es eine erste Zeile gibt und dass ihre Nummer in der
-  // Karte steht. Beide stimmen, aber `!` hätte im Fehlerfall das Wort
-  // „undefined" in das erzeugte BPMN-XML geschrieben statt den Fluss
-  // wegzulassen. Jetzt wird die erste Zeile entnommen und der Fluss nur
-  // erzeugt, wenn es ein Ziel dafür gibt.
+  // [OP-065] Before: `nodeIds.get(rows[0].stepNumber)!`. Two assumptions in
+  // one line — that there is a first row and that its number is in the map.
+  // Both hold, but in the failure case `!` would have written the word
+  // "undefined" into the generated BPMN XML instead of omitting the flow.
+  // Now the first row is taken out and the flow is only created if there is
+  // a target for it.
   const firstRow = rows[0];
   const firstNodeId =
     firstRow === undefined ? undefined : nodeIds.get(firstRow.stepNumber);

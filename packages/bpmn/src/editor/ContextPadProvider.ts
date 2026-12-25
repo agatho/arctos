@@ -1,18 +1,18 @@
 /// <reference lib="dom" />
 
 /**
- * Das Kontextmenü am Element (ContextPad).
+ * The context menu on the element (ContextPad).
  *
- * Angeboten wird, was **an dieser Stelle** naheliegt — und nur, was die Regeln
- * an dieser Stelle auch zulassen. Ein Menüeintrag, der beim Anklicken „geht
- * nicht" sagt, ist schlechter als ein fehlender Eintrag: er kostet einen
- * Bedienschritt und lehrt den Benutzer, dem Menü nicht zu trauen. Deshalb wird
- * `rules.allowed(…)` **beim Aufbau** gefragt, nicht erst beim Auslösen.
+ * What is offered is what is obvious **at this point** — and only what the
+ * rules also permit at this point. A menu entry that says "not possible" when
+ * clicked is worse than a missing entry: it costs an interaction step and
+ * teaches the user not to trust the menu. That is why `rules.allowed(…)` is
+ * asked **when building** the menu, not only when triggering.
  *
- * Die Einträge sind echte `<button>` mit `aria-label` — der Rahmen von
- * `diagram-js` erzeugt sonst `<div class="entry">` mit `title`, was mit der
- * Maus funktioniert und mit der Tastatur nicht. Der Rahmen sieht `entry.html`
- * genau dafür vor.
+ * The entries are real `<button>`s with `aria-label` — the `diagram-js`
+ * framework otherwise creates `<div class="entry">` with `title`, which works
+ * with the mouse and not with the keyboard. The framework provides
+ * `entry.html` precisely for this.
  */
 
 import type { EditorAnnouncer } from "./announce";
@@ -27,6 +27,7 @@ import type { LabelEditing } from "./LabelEditing";
 import type { ReplaceMenu } from "./ReplaceMenu";
 import { describe } from "./ElementCreation";
 import { escapeHtml } from "./dom";
+import { textFrom, type BpmnText } from "../i18n/text";
 import type { ProbeFactory } from "./probe";
 import { boOf, is, isAny } from "../modeling/util";
 import type {
@@ -49,9 +50,9 @@ interface InjectorLike {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-018] Der Ausschnitt der Ebenennavigation, den
- * das Kontextmenü braucht. Der Dienst wird von `BpmnCanvas` eingehängt; ein
- * fremder `diagram-js`-Aufbau ohne ihn verliert nur diesen einen Eintrag.
+ * [ARCTOS-FULL-2026-08-31 · OP-018] The slice of plane navigation that the
+ * context menu needs. The service is plugged in by `BpmnCanvas`; a third-party
+ * `diagram-js` setup without it loses only this one entry.
  */
 interface PlaneNavigationLike {
   canDrillDown(elementId: string): boolean;
@@ -72,25 +73,32 @@ interface ContextPadEntry {
   title?: string;
 }
 
-/** Zusätzliche Einträge, die es in der Palette nicht gibt. */
-const BOUNDARY_ITEM: PaletteItem = {
-  id: "append.boundary-event",
-  type: "bpmn:BoundaryEvent",
-  title: "Randereignis",
-  group: "ereignisse",
-  eventDefinitionType: "bpmn:TimerEventDefinition",
-  description: "Störung oder Frist am Rand der Aktivität",
-};
+/**
+ * Additional entries that do not exist in the palette. The `group` values
+ * are the palette's group identifiers (`catalog.ts`), not text.
+ */
+function boundaryItem(text: BpmnText): PaletteItem {
+  return {
+    id: "append.boundary-event",
+    type: "bpmn:BoundaryEvent",
+    title: text.t("editor.contextPad.boundaryItem.title"),
+    group: "events",
+    eventDefinitionType: "bpmn:TimerEventDefinition",
+    description: text.t("editor.contextPad.boundaryItem.description"),
+  };
+}
 
-const ANNOTATION_ITEM: PaletteItem = {
-  id: "append.text-annotation",
-  type: "bpmn:TextAnnotation",
-  title: "Anmerkung",
-  group: "artefakte",
-  description: "Hinweis, mit dem Element verbunden",
-};
+function annotationItem(text: BpmnText): PaletteItem {
+  return {
+    id: "append.text-annotation",
+    type: "bpmn:TextAnnotation",
+    title: text.t("editor.contextPad.annotationItem.title"),
+    group: "artifacts",
+    description: text.t("editor.contextPad.annotationItem.description"),
+  };
+}
 
-/** Die drei Anhänger, die im Ablauf am häufigsten folgen. */
+/** The three appendages that most often follow in the flow. */
 const APPEND_IDS = [
   "create.task",
   "create.exclusive-gateway",
@@ -109,6 +117,8 @@ export class ArctosContextPadProvider {
     "probeFactory",
   ];
 
+  private readonly text: BpmnText;
+
   constructor(
     private readonly contextPad: ContextPadLike,
     private readonly injector: InjectorLike,
@@ -119,6 +129,7 @@ export class ArctosContextPadProvider {
     private readonly announcer: EditorAnnouncer,
     private readonly probes: ProbeFactory,
   ) {
+    this.text = textFrom(injector);
     contextPad.registerProvider(this);
   }
 
@@ -132,12 +143,12 @@ export class ArctosContextPadProvider {
 
     const isConnection = Array.isArray((element as BpmnConnection).waypoints);
 
-    // -- beschriften ------------------------------------------------------
+    // -- label -------------------------------------------------------------
     const labelEditing = this.injector.get<LabelEditing>("labelEditing", false);
     if (labelEditing?.canEdit(element)) {
       entries["edit.label"] = this.entry(
-        "Beschriftung bearbeiten (F2)",
-        "bearbeiten",
+        this.text.t("editor.contextPad.editLabel"),
+        "edit",
         "bpmn-icon-screw-wrench",
         () => {
           this.contextPad.close();
@@ -147,12 +158,12 @@ export class ArctosContextPadProvider {
     }
 
     if (!isConnection) {
-      // -- verbinden ------------------------------------------------------
+      // -- connect --------------------------------------------------------
       const connectMode = this.injector.get<ConnectMode>("connectMode", false);
       if (connectMode) {
         entries["connect"] = this.entry(
-          "Verbinden (Taste C)",
-          "verbinden",
+          this.text.t("editor.contextPad.connect"),
+          "connect",
           "bpmn-icon-connection-multi",
           () => {
             this.contextPad.close();
@@ -161,7 +172,7 @@ export class ArctosContextPadProvider {
         );
       }
 
-      // -- anhängen -------------------------------------------------------
+      // -- append ---------------------------------------------------------
       const creation = this.injector.get<ElementCreation>(
         "elementCreation",
         false,
@@ -174,8 +185,8 @@ export class ArctosContextPadProvider {
           if (!item) continue;
           if (!this.canAppend(shape, item)) continue;
           entries[`append.${id}`] = this.entry(
-            `${item.title} anhängen`,
-            "anfuegen",
+            this.text.t("editor.contextPad.append", { title: item.title }),
+            "append",
             item.className ?? "",
             () => {
               this.contextPad.close();
@@ -183,22 +194,23 @@ export class ArctosContextPadProvider {
             },
           );
         }
-        if (this.canAppend(shape, ANNOTATION_ITEM)) {
+        const annotation = annotationItem(this.text);
+        if (this.canAppend(shape, annotation)) {
           entries["append.text-annotation"] = this.entry(
-            "Anmerkung anfügen",
-            "anfuegen",
+            this.text.t("editor.contextPad.appendAnnotation"),
+            "append",
             "bpmn-icon-text-annotation",
             () => {
               this.contextPad.close();
-              creation.append(shape, ANNOTATION_ITEM);
+              creation.append(shape, annotation);
             },
           );
         }
-        // [ARCTOS-FULL-2026-08-31 · OP-019] Der umgekehrte Weg: **dieses**
-        // Ereignis an eine Aktivität anheften. Er läuft über den
-        // Containerwechsel (`m`), weil dort schon die Frage „wohin gehört
-        // das?" gestellt wird; das Kontextmenü nennt ihn nur, damit er mit der
-        // Maus auffindbar ist.
+        // [ARCTOS-FULL-2026-08-31 · OP-019] The reverse route: attach **this**
+        // event to an activity. It runs via the container change (`m`),
+        // because that is where the question "where does this belong?" is
+        // already asked; the context menu only lists it so that it can be
+        // found with the mouse.
         const containerMode = this.injector.get<ContainerMode>(
           "containerMode",
           false,
@@ -212,8 +224,8 @@ export class ArctosContextPadProvider {
           ])
         ) {
           entries["attach.to-activity"] = this.entry(
-            "An eine Aktivität anheften (Taste M)",
-            "anfuegen",
+            this.text.t("editor.contextPad.attachToActivity"),
+            "append",
             "bpmn-icon-intermediate-event-catch-timer",
             () => {
               this.contextPad.close();
@@ -228,32 +240,32 @@ export class ArctosContextPadProvider {
           }) === "attach"
         ) {
           entries["attach.boundary"] = this.entry(
-            "Randereignis anheften",
-            "anfuegen",
+            this.text.t("editor.contextPad.attachBoundary"),
+            "append",
             "bpmn-icon-intermediate-event-catch-timer",
             () => {
               this.contextPad.close();
-              creation.attachBoundary(shape, BOUNDARY_ITEM);
+              creation.attachBoundary(shape, boundaryItem(this.text));
             },
           );
         }
       }
 
-      // -- Ebene öffnen ---------------------------------------------------
-      // [ARCTOS-FULL-2026-08-31 · OP-018] Der Mausweg zum Drill-Down neben dem
-      // Doppelklick. Der Eintrag erscheint nur, wenn hinter dem Element
-      // tatsächlich eine eigene `BPMNPlane` liegt — im Korpus trifft das auf
-      // einen von vier verschachtelten Subprozessen zu. Ein Eintrag, der bei
-      // den anderen dreien „geht nicht" sagt, wäre genau der Menüeintrag, den
-      // der Kopf dieser Datei ausschließt.
+      // -- open plane -----------------------------------------------------
+      // [ARCTOS-FULL-2026-08-31 · OP-018] The mouse route to drill-down
+      // alongside the double-click. The entry only appears when there really
+      // is a separate `BPMNPlane` behind the element — in the corpus that is
+      // true of one in four nested subprocesses. An entry that says "not
+      // possible" for the other three would be exactly the menu entry that
+      // the header of this file rules out.
       const planes = this.injector.get<PlaneNavigationLike>(
         "planeNavigation",
         false,
       );
       if (planes?.canDrillDown(shape.id) === true) {
         entries["plane.drill-down"] = this.entry(
-          "Ebene öffnen (Taste O)",
-          "navigieren",
+          this.text.t("editor.contextPad.drillDown"),
+          "navigate",
           "bpmn-icon-subprocess-expanded",
           () => {
             this.contextPad.close();
@@ -262,12 +274,12 @@ export class ArctosContextPadProvider {
         );
       }
 
-      // -- Typ wechseln ---------------------------------------------------
+      // -- change type ----------------------------------------------------
       const replaceMenu = this.injector.get<ReplaceMenu>("replaceMenu", false);
       if (replaceMenu && replaceMenu.optionsFor(shape).length > 0) {
         entries["replace"] = this.entry(
-          "Typ wechseln (Taste R)",
-          "bearbeiten",
+          this.text.t("editor.contextPad.replace"),
+          "edit",
           "bpmn-icon-screw-wrench",
           () => {
             this.contextPad.close();
@@ -279,32 +291,36 @@ export class ArctosContextPadProvider {
       // -- Lanes ----------------------------------------------------------
       if (isAny(boOf(shape), ["bpmn:Participant", "bpmn:Lane"])) {
         entries["lane.add.below"] = this.entry(
-          "Lane darunter einfügen",
-          "struktur",
+          this.text.t("editor.contextPad.addLaneBelow"),
+          "structure",
           "bpmn-icon-lane-insert-below",
           () => {
             this.contextPad.close();
             this.modeling.addLane(shape, "bottom");
             this.announcer.announce(
-              `Lane unterhalb von ${describe(shape)} eingefügt.`,
+              this.text.t("editor.contextPad.laneAddedBelow", {
+                element: describe(shape, this.text),
+              }),
             );
           },
         );
         if (is(boOf(shape), "bpmn:Lane")) {
           entries["lane.remove"] = this.entry(
-            "Lane entfernen",
-            "struktur",
+            this.text.t("editor.contextPad.removeLane"),
+            "structure",
             "bpmn-icon-lane-divide-two",
             () => {
               this.contextPad.close();
               this.modeling.removeLane(shape);
-              this.announcer.announce("Lane entfernt.");
+              this.announcer.announce(
+                this.text.t("editor.contextPad.laneRemoved"),
+              );
             },
           );
         }
       }
     } else {
-      // -- Kanten ---------------------------------------------------------
+      // -- edges ----------------------------------------------------------
       const bendpoints = this.injector.get<BendpointEditing>(
         "bendpointEditing",
         false,
@@ -312,8 +328,8 @@ export class ArctosContextPadProvider {
       const connection = element as BpmnConnection;
       if (bendpoints) {
         entries["bendpoint.add"] = this.entry(
-          "Stützpunkt setzen (Taste B)",
-          "bearbeiten",
+          this.text.t("editor.contextPad.addBendpoint"),
+          "edit",
           "bpmn-icon-connection",
           () => {
             this.contextPad.close();
@@ -324,8 +340,8 @@ export class ArctosContextPadProvider {
       const connectMode = this.injector.get<ConnectMode>("connectMode", false);
       if (connectMode) {
         entries["reconnect.start"] = this.entry(
-          "Anfang der Kante umhängen",
-          "verbinden",
+          this.text.t("editor.contextPad.reconnectStart"),
+          "connect",
           "bpmn-icon-connection-multi",
           () => {
             this.contextPad.close();
@@ -333,8 +349,8 @@ export class ArctosContextPadProvider {
           },
         );
         entries["reconnect.end"] = this.entry(
-          "Ende der Kante umhängen",
-          "verbinden",
+          this.text.t("editor.contextPad.reconnectEnd"),
+          "connect",
           "bpmn-icon-connection-multi",
           () => {
             this.contextPad.close();
@@ -344,11 +360,11 @@ export class ArctosContextPadProvider {
       }
     }
 
-    // -- löschen ----------------------------------------------------------
+    // -- delete -----------------------------------------------------------
     if (this.canDelete([element])) {
       entries["delete"] = this.entry(
-        "Löschen (Entf)",
-        "entfernen",
+        this.text.t("editor.contextPad.delete"),
+        "remove",
         "bpmn-icon-trash",
         () => {
           this.contextPad.close();
@@ -368,17 +384,17 @@ export class ArctosContextPadProvider {
     const align = this.injector.get<AlignDistribute>("alignDistribute", false);
     if (align) {
       const alignments: ReadonlyArray<[string, string]> = [
-        ["left", "Links ausrichten"],
-        ["center", "Waagerecht mittig ausrichten"],
-        ["right", "Rechts ausrichten"],
-        ["top", "Oben ausrichten"],
-        ["middle", "Senkrecht mittig ausrichten"],
-        ["bottom", "Unten ausrichten"],
+        ["left", this.text.t("editor.contextPad.alignLeft")],
+        ["center", this.text.t("editor.contextPad.alignCenter")],
+        ["right", this.text.t("editor.contextPad.alignRight")],
+        ["top", this.text.t("editor.contextPad.alignTop")],
+        ["middle", this.text.t("editor.contextPad.alignMiddle")],
+        ["bottom", this.text.t("editor.contextPad.alignBottom")],
       ];
       for (const [id, title] of alignments) {
         entries[`align.${id}`] = this.entry(
           title,
-          "ausrichten",
+          "align",
           `bpmn-icon-align-${id}`,
           () => {
             this.contextPad.close();
@@ -387,8 +403,8 @@ export class ArctosContextPadProvider {
         );
       }
       entries["distribute.horizontal"] = this.entry(
-        "Waagerecht gleichmäßig verteilen",
-        "ausrichten",
+        this.text.t("editor.contextPad.distributeHorizontal"),
+        "align",
         "bpmn-icon-distribute-horizontal",
         () => {
           this.contextPad.close();
@@ -396,8 +412,8 @@ export class ArctosContextPadProvider {
         },
       );
       entries["distribute.vertical"] = this.entry(
-        "Senkrecht gleichmäßig verteilen",
-        "ausrichten",
+        this.text.t("editor.contextPad.distributeVertical"),
+        "align",
         "bpmn-icon-distribute-vertical",
         () => {
           this.contextPad.close();
@@ -409,8 +425,8 @@ export class ArctosContextPadProvider {
     const copyPaste = this.injector.get<BpmnCopyPaste>("bpmnCopyPaste", false);
     if (copyPaste) {
       entries["copy"] = this.entry(
-        "Kopieren (Strg+C)",
-        "bearbeiten",
+        this.text.t("editor.contextPad.copy"),
+        "edit",
         "bpmn-icon-copy",
         () => {
           this.contextPad.close();
@@ -421,8 +437,8 @@ export class ArctosContextPadProvider {
 
     if (this.canDelete(elements)) {
       entries["delete"] = this.entry(
-        "Auswahl löschen (Entf)",
-        "entfernen",
+        this.text.t("editor.contextPad.deleteSelection"),
+        "remove",
         "bpmn-icon-trash",
         () => {
           this.contextPad.close();
@@ -435,17 +451,21 @@ export class ArctosContextPadProvider {
 
   // -------------------------------------------------------------------------
 
-  /** Löschen samt Ansage — der eine Weg, den auch die Tastatur benutzt. */
+  /** Delete with announcement — the one route the keyboard uses too. */
   remove(elements: readonly BpmnElement[]): void {
     const removable = this.removable(elements);
     if (removable.length === 0) {
-      this.announcer.reject("Es lässt sich nichts löschen.");
+      this.announcer.reject(this.text.t("editor.contextPad.nothingToDelete"));
       return;
     }
-    const names = removable.map(describe).join(", ");
+    const names = removable
+      .map((element) => describe(element, this.text))
+      .join(", ");
     this.modeling.removeElements([...removable]);
     this.selection.select(null);
-    this.announcer.announce(`${names} gelöscht. Rückgängig mit Strg und Z.`);
+    this.announcer.announce(
+      this.text.t("editor.contextPad.deleted", { names }),
+    );
   }
 
   canDelete(elements: readonly BpmnElement[]): boolean {

@@ -1,13 +1,13 @@
 /// <reference lib="dom" />
 
 /**
- * Stützpunkte und Kantenbearbeitung (Auftrag Punkt 4).
+ * Bendpoints and edge editing (brief item 4).
  *
- * Geprüft wird die wertbasierte Fläche — dieselben Änderungen, die das Ziehen
- * an den Griffen von `diagram-js` auslöst, nur ohne Zeigegerät. Nach jeder
- * Änderung laufen die Invarianten, danach das Undo, danach wieder die
- * Invarianten; die Wegpunkte in der DI müssen zur Kante im Grafikbaum passen
- * (`DI_WAYPOINTS_MISMATCH`), sonst schlägt genau das an.
+ * What is checked is the value-based surface — the same changes that
+ * dragging the handles of `diagram-js` triggers, just without a pointing
+ * device. After every change the invariants run, then the undo, then the
+ * invariants again; the waypoints in the DI must match the edge in the
+ * graphics tree (`DI_WAYPOINTS_MISMATCH`), otherwise exactly that fires.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -23,18 +23,18 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-describe("Stützpunkte", () => {
-  it("setzt einen Stützpunkt in die längste Strecke", async () => {
+describe("Bendpoints", () => {
+  it("adds a bendpoint to the longest segment", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const bendpoints = harness.service<BendpointEditing>("bendpointEditing");
     const flow = harness.session.connection("Flow_1");
     expect(bendpoints.count(flow)).toBe(0);
 
-    act(harness, "Stützpunkt setzen", () => bendpoints.add(flow), {
+    act(harness, "add bendpoint", () => bendpoints.add(flow), {
       undoSteps: 1,
       after: () => {
         expect(bendpoints.count(flow)).toBe(1);
-        expect(harness.said()).toContain("Stützpunkt");
+        expect(harness.said()).toContain("Bendpoint");
       },
       afterUndo: () => {
         expect(bendpoints.count(flow)).toBe(0);
@@ -43,7 +43,7 @@ describe("Stützpunkte", () => {
     harness.destroy();
   });
 
-  it("verschiebt einen Stützpunkt und lässt die Andockpunkte in Ruhe", async () => {
+  it("moves a bendpoint and leaves the docking points alone", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const bendpoints = harness.service<BendpointEditing>("bendpointEditing");
     const flow = harness.session.connection("Flow_1");
@@ -54,7 +54,7 @@ describe("Stützpunkte", () => {
 
     act(
       harness,
-      "Stützpunkt verschieben",
+      "move bendpoint",
       () => bendpoints.move(flow, 0, { x: 0, y: -40 }),
       {
         undoSteps: 1,
@@ -71,14 +71,14 @@ describe("Stützpunkte", () => {
     harness.destroy();
   });
 
-  it("entfernt einen Stützpunkt", async () => {
+  it("removes a bendpoint", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const bendpoints = harness.service<BendpointEditing>("bendpointEditing");
     const flow = harness.session.connection("Flow_2");
     bendpoints.add(flow);
     expect(bendpoints.count(flow)).toBe(1);
 
-    act(harness, "Stützpunkt entfernen", () => bendpoints.remove(flow, 0), {
+    act(harness, "remove bendpoint", () => bendpoints.remove(flow, 0), {
       undoSteps: 1,
       after: () => {
         expect(bendpoints.count(flow)).toBe(0);
@@ -90,19 +90,19 @@ describe("Stützpunkte", () => {
     harness.destroy();
   });
 
-  it("weist einen Stützpunkt zurück, den es nicht gibt", async () => {
+  it("rejects a bendpoint that does not exist", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const bendpoints = harness.service<BendpointEditing>("bendpointEditing");
     const flow = harness.session.connection("Flow_1");
     expect(bendpoints.remove(flow, 3)).toBe(false);
     expect(bendpoints.move(flow, 3, { x: 10, y: 0 })).toBe(false);
-    expect(harness.said()).toContain("gibt es an der Kante nicht");
+    expect(harness.said()).toContain("This edge has no such bendpoint");
     harness.destroy();
   });
 });
 
-describe("Kante umhängen", () => {
-  it("hängt das Ende auf ein anderes zulässiges Element", async () => {
+describe("Reconnecting an edge", () => {
+  it("reconnects the end to another permitted element", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const connect = harness.service<ConnectMode>("connectMode");
     const flow = harness.session.connection("Flow_1");
@@ -110,15 +110,15 @@ describe("Kante umhängen", () => {
 
     expect(connect.startReconnect(flow, "target")).toBe(true);
     expect(connect.candidates().length).toBeGreaterThan(0);
-    // Kein Kandidat ist das bisherige Ziel oder die Quelle selbst.
+    // No candidate is the previous target or the source itself.
     expect(connect.candidates()).not.toContain(oldTarget);
     expect(connect.candidates()).not.toContain(flow.source);
 
-    act(harness, "Kantenende umhängen", () => connect.confirm(), {
+    act(harness, "reconnect edge end", () => connect.confirm(), {
       undoSteps: 1,
       after: () => {
         expect(flow.target).not.toBe(oldTarget);
-        expect(harness.said()).toContain("umgehängt");
+        expect(harness.said()).toContain("reconnected to");
       },
       afterUndo: () => {
         expect(flow.target).toBe(oldTarget);
@@ -127,12 +127,12 @@ describe("Kante umhängen", () => {
     harness.destroy();
   });
 
-  it("hängt den Anfang um und bietet nur regelkonforme Quellen an", async () => {
+  it("reconnects the start and offers only rule-conforming sources", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const connect = harness.service<ConnectMode>("connectMode");
     const flow = harness.session.connection("Flow_3");
     expect(connect.startReconnect(flow, "source")).toBe(true);
-    // Ein Endereignis darf nie Quelle eines Sequenzflusses sein.
+    // An end event may never be the source of a sequence flow.
     expect(connect.candidates().map((element) => element.id)).not.toContain(
       "EndEvent_1",
     );
@@ -141,8 +141,8 @@ describe("Kante umhängen", () => {
   });
 });
 
-describe("Stützpunkte über die Tastatur", () => {
-  it("legt mit b an, wählt mit Pfeilen, verschiebt mit Umschalt und beendet mit Escape", async () => {
+describe("Bendpoints by keyboard", () => {
+  it("adds with b, chooses with arrows, moves with Shift and ends with Escape", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const bendpoints = harness.service<BendpointEditing>("bendpointEditing");
     const flow = harness.session.connection("Flow_1");
@@ -156,11 +156,11 @@ describe("Stützpunkte über die Tastatur", () => {
 
     harness.key({ key: "ArrowUp", shiftKey: true });
     expect(bendpoints.bendpoints(flow)[0]?.y).toBe(before.y - 20);
-    harness.session.assertInvariants("nach dem Verschieben per Tastatur");
+    harness.session.assertInvariants("after moving by keyboard");
 
     harness.key({ key: "Delete" });
     expect(bendpoints.count(flow)).toBe(0);
-    harness.session.assertInvariants("nach dem Entfernen per Tastatur");
+    harness.session.assertInvariants("after removing by keyboard");
 
     harness.key({ key: "Escape" });
     harness.destroy();

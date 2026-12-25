@@ -15,7 +15,7 @@ import {
 import { organization, user } from "./platform";
 
 // ──────────────────────────────────────────────────────────────
-// 28.1 AutomationRule — WENN/DANN rule definition
+// 28.1 AutomationRule — IF/THEN rule definition
 // Trigger + Conditions (AND/OR nested) + Actions
 // ──────────────────────────────────────────────────────────────
 

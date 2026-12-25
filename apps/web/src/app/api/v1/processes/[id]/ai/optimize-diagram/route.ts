@@ -1,11 +1,11 @@
 // BPM Overhaul Phase 7: diagram-optimization-hints endpoint.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-11, S05-12]
-// Der im Audit genannte Beispielfall: `severity: "kritisch!!!"` und eine
-// erfundene `bpmnElementId` wurden unverändert an die BPMN-Oberfläche
-// durchgereicht, die daraufhin ein nicht existierendes Element markierte.
-// `severity` ist jetzt ein Enum, und Hinweise mit einer Element-ID, die
-// im übermittelten XML nicht vorkommt, werden serverseitig verworfen.
+// The example case named in the audit: `severity: "kritisch!!!"` ("critical!!!")
+// and an invented `bpmnElementId` were passed unchanged to the BPMN
+// surface, which then highlighted a non-existent element. `severity` is
+// now an enum, and hints with an element ID that does not occur in the
+// submitted XML are discarded server-side.
 
 import { db, process, processVersion, processStep } from "@grc/db";
 import {
@@ -39,7 +39,7 @@ export const POST = withErrorHandler(async function POST(
   const m = await requireModule("bpm", ctx.orgId, req.method);
   if (m) return m;
 
-  // 6 KB BPMN-XML je Aufruf — eigener, engerer Eimer.
+  // 6 KB of BPMN XML per call — its own, narrower bucket.
   const limited = await aiRateLimit(ctx.userId, {
     bucket: "bpmn-optimize",
     capacity: 10,
@@ -106,8 +106,8 @@ export const POST = withErrorHandler(async function POST(
       outputSchema: diagramHintsSchema,
     });
 
-    // Element-IDs, die im übermittelten Ausschnitt nicht vorkommen, sind
-    // erfunden. Sie werden entfernt, der Hinweis selbst bleibt erhalten.
+    // Element IDs that do not occur in the submitted excerpt are invented.
+    // They are removed; the hint itself is kept.
     const hints = result.data.hints.map((h) =>
       h.bpmnElementId && !excerpt.includes(h.bpmnElementId)
         ? { ...h, bpmnElementId: null, elementIdDiscarded: true }

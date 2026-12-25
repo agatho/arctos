@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import {
   Loader2,
   TrendingUp,
@@ -38,6 +40,8 @@ export default function PredictionsPage() {
 
 function PredictionsInner() {
   const t = useTranslations("predictions");
+  const apiErrorMessage = useApiErrorMessage();
+  const retrainFailedText = t("retrainFailed");
   const [predictions, setPredictions] = useState<AuditRiskPrediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPrediction, setSelectedPrediction] =
@@ -46,6 +50,9 @@ function PredictionsInner() {
     null,
   );
   const [retraining, setRetraining] = useState(false);
+  // [OP-409] The answer of the train route (it refuses with 501 now; before,
+  // it stored invented metrics and the page never looked at the response).
+  const [retrainMessage, setRetrainMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -72,15 +79,22 @@ function PredictionsInner() {
   const retrain = useCallback(async () => {
     setRetraining(true);
     try {
-      await fetch("/api/v1/erm/predictions/train", {
+      const res = await fetch("/api/v1/erm/predictions/train", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ algorithm: "linear_regression" }),
+        body: JSON.stringify({}),
       });
+      setRetrainMessage(
+        res.ok
+          ? null
+          : apiErrorMessage(await apiErrorFromResponse(res), retrainFailedText),
+      );
+    } catch (err) {
+      setRetrainMessage(apiErrorMessage(err, retrainFailedText));
     } finally {
       setRetraining(false);
     }
-  }, []);
+  }, [apiErrorMessage, retrainFailedText]);
 
   const probabilityColor = (prob: number) => {
     if (prob >= 70) return "destructive";
@@ -122,6 +136,11 @@ function PredictionsInner() {
           {t("retrainModel")}
         </Button>
       </div>
+      {retrainMessage && (
+        <p role="status" className="text-sm text-amber-700">
+          {retrainMessage}
+        </p>
+      )}
 
       {/* Escalation Ranking */}
       <Card>
@@ -161,7 +180,16 @@ function PredictionsInner() {
                         onClick={() => setSelectedPrediction(pred)}
                       >
                         <td className="p-3 font-medium">
-                          {pred.riskId.slice(0, 8)}...
+                          {/* [OP-415] The weekly forecast stores the risk
+                              title with its features. */}
+                          <a
+                            className="hover:underline"
+                            href={`/risks/${pred.riskId}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {(pred.featuresJson as { riskTitle?: string })
+                              ?.riskTitle ?? `${pred.riskId.slice(0, 8)}...`}
+                          </a>
                         </td>
                         <td className="p-3 text-right">
                           <Badge variant={probabilityColor(prob)}>

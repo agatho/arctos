@@ -1,21 +1,21 @@
-// Plattformneutraler Einstiegspunkt für `next build`.
+// Platform-neutral entry point for `next build`.
 //
-// [ARCTOS-FULL-2026-08-31 · Nachtrag zu O-E]
-// Das Build-Skript lautete `NODE_OPTIONS='--max-old-space-size=4096' next build`.
-// Die vorangestellte Variablenzuweisung ist POSIX-Shell-Syntax; npm führt
-// Skripte unter Windows über `cmd.exe` aus, und dort ist sie kein gültiges
-// Kommando ("NODE_OPTIONS' ist entweder falsch geschrieben oder konnte nicht
-// gefunden werden"). Der Produktionsbuild war damit auf Windows unmöglich.
+// [ARCTOS-FULL-2026-08-31 · Addendum to O-E]
+// The build script was `NODE_OPTIONS='--max-old-space-size=4096' next build`.
+// The leading variable assignment is POSIX shell syntax; on Windows npm runs
+// scripts through `cmd.exe`, and there it is not a valid command
+// ("'NODE_OPTIONS' is not recognized as an internal or external command").
+// The production build was therefore impossible on Windows.
 //
-// Die Heap-Grenze muss beim Start des Node-Prozesses feststehen, lässt sich
-// also nicht nachträglich über process.env setzen. Deshalb startet dieses
-// Skript `next` als Kindprozess mit dem Flag. `require.resolve` findet das
-// Binary unabhängig davon, ob npm es nach `apps/web/node_modules` oder in den
-// gehobenen Wurzelbaum gelegt hat.
+// The heap limit has to be fixed when the Node process starts, so it cannot
+// be set afterwards via process.env. That is why this script starts `next`
+// as a child process with the flag. `require.resolve` finds the binary
+// regardless of whether npm put it in `apps/web/node_modules` or in the
+// hoisted root tree.
 //
-// Bewusst ohne `cross-env`: eine weitere Produktionsabhängigkeit für eine
-// Zuweisung, die zwölf Zeilen Standardbibliothek erledigen, wäre in einem
-// Projekt mit SBOM- und Lizenzpflicht der schlechtere Tausch.
+// Deliberately without `cross-env`: another production dependency for an
+// assignment that twelve lines of standard library take care of would be
+// the worse trade in a project with SBOM and licence obligations.
 
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -27,9 +27,9 @@ try {
   nextBin = require.resolve("next/dist/bin/next");
 } catch (error) {
   console.error(
-    "[build] `next` konnte nicht aufgelöst werden. Wurde `npm ci` ausgeführt?\n" +
-      "Hinweis: Steht NODE_ENV=production in der Umgebung, lässt npm die\n" +
-      "devDependencies aus und `next` fehlt. Dann `npm ci --include=dev`.",
+    "[build] `next` could not be resolved. Was `npm ci` run?\n" +
+      "Note: if NODE_ENV=production is set in the environment, npm omits the\n" +
+      "devDependencies and `next` is missing. Then run `npm ci --include=dev`.",
   );
   console.error(error);
   process.exit(1);
@@ -46,7 +46,7 @@ const args = [
 const result = spawnSync(process.execPath, args, { stdio: "inherit" });
 
 if (result.error) {
-  console.error("[build] next konnte nicht gestartet werden:", result.error);
+  console.error("[build] next could not be started:", result.error);
   process.exit(1);
 }
 

@@ -259,7 +259,9 @@ export const biSharedDashboard = pgTable(
       .references(() => biReport.id, { onDelete: "cascade" }),
     shareToken: varchar("share_token", { length: 128 }).notNull(),
     accessLevel: biShareAccessEnum("access_level").notNull().default("view"),
-    password: varchar("password", { length: 256 }),
+    // [OP-357] bcrypt hash (packages/auth/src/password.ts), never the
+    // password itself; the column keeps its historic name.
+    passwordHash: varchar("password", { length: 256 }),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     isActive: boolean("is_active").notNull().default(true),
     viewCount: integer("view_count").notNull().default(0),

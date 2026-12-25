@@ -36,6 +36,9 @@ export const GET = withErrorHandler(async function GET(
   }
 
   // Get all acknowledgments with user details
+  // [OP-462] "user" has no department column; the department is kept per
+  // organisation on user_organization_role (one row per role, so the first
+  // non-null value is taken).
   const acknowledgments = await db.execute(sql`
     SELECT
       pa.id,
@@ -51,7 +54,9 @@ export const GET = withErrorHandler(async function GET(
       pa.reminders_sent as "remindersSent",
       u.name as "userName",
       u.email as "userEmail",
-      u.department
+      (SELECT MIN(uor.department) FROM user_organization_role uor
+         WHERE uor.user_id = pa.user_id AND uor.org_id = pa.org_id
+           AND uor.deleted_at IS NULL) as department
     FROM policy_acknowledgment pa
     INNER JOIN "user" u ON u.id = pa.user_id
     WHERE pa.distribution_id = ${id}

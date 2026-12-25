@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 67: GRC Copilot Enterprise Chat Zod Schemas
 
@@ -9,7 +10,7 @@ export const createConversationSchema = z.object({
   language: z.enum(["de", "en", "fr", "es"]).default("de"),
   contextModule: z.string().max(50).optional(),
   contextEntityType: z.string().max(50).optional(),
-  contextEntityId: z.string().uuid().optional(),
+  contextEntityId: z.string().guid().optional(),
 });
 
 export const updateConversationSchema = z.object({
@@ -22,7 +23,7 @@ export const conversationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   contextModule: z.string().max(50).optional(),
-  isArchived: z.coerce.boolean().optional(),
+  isArchived: queryBoolean.optional(),
   search: z.string().max(200).optional(),
 });
 
@@ -32,10 +33,10 @@ export const sendMessageSchema = z.object({
   content: z.string().min(1).max(10000),
   language: z.enum(["de", "en", "fr", "es"]).optional(),
   templateKey: z.string().max(100).optional(),
-  templateVariables: z.record(z.string()).optional(),
+  templateVariables: z.record(z.string(), z.string()).optional(),
   contextModule: z.string().max(50).optional(),
   contextEntityType: z.string().max(50).optional(),
-  contextEntityId: z.string().uuid().optional(),
+  contextEntityId: z.string().guid().optional(),
 });
 
 export const messageQuerySchema = z.object({
@@ -81,7 +82,7 @@ export const updatePromptTemplateSchema = createPromptTemplateSchema
 export const promptTemplateQuerySchema = z.object({
   category: z.string().max(50).optional(),
   moduleKey: z.string().max(50).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ─── RAG Source ──────────────────────────────────────────────

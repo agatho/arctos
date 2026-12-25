@@ -1,36 +1,33 @@
-// POST /api/v1/dpms/dsr/:id/collect  — Art. 15 / Art. 20: Datenbestand
-//                                       zur antragstellenden Person
-//                                       zusammentragen
-// GET  /api/v1/dpms/dsr/:id/collect  — das Ergebnis als Auskunftsdatei
+// POST /api/v1/dpms/dsr/:id/collect  — Art. 15 / Art. 20: gather the data
+//                                       held on the requesting person
+// GET  /api/v1/dpms/dsr/:id/collect  — the result as a data access file
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-13 (Medium) ───────────────────
 //
-// Befund: Das DSR-Modul war reine Vorgangssteuerung. `dsr` speicherte
-// Antragsart, Status, Frist und Bearbeiter; die acht
-// Zustandsübergangs-Routen setzten den Status und schrieben eine
-// Aktivitätszeile ("Processing started — DPO collecting subject data").
-// Eine Funktion, die zu einer natürlichen Person über die 449 Tabellen
-// mit Personenbezug hinweg zusammenträgt, existierte nicht — `grep` auf
-// `subjectEmail` fand ausschliesslich CRUD, Zod-Schema und
-// State-Machine. Der DSB hätte 544 Personenreferenz- und 418
-// Freitextspalten von Hand durchsuchen müssen, mit einer Frist von einem
-// Monat nach Art. 12 Abs. 3. Die Compliance-Checkliste wies Art. 15 und
-// Art. 20 trotzdem als erfüllt aus, mit dem Beleg "+ Export-Format".
+// Finding: The DSR module was pure case handling. `dsr` stored request
+// type, status, deadline and handler; the eight state transition routes
+// set the status and wrote an activity line ("Processing started — DPO
+// collecting subject data"). A function that gathers data on a natural
+// person across the 449 tables with personal data did not exist — `grep`
+// for `subjectEmail` found only CRUD, Zod schema and state machine. The
+// DPO would have had to search 544 person-reference and 418 free-text
+// columns by hand, with a deadline of one month under Art. 12(3). The
+// compliance checklist nevertheless reported Art. 15 and Art. 20 as
+// fulfilled, with the evidence "+ Export-Format".
 //
-// Der Sammellauf selbst liegt in der Datenbank
-// (`dsr_collect_subject_data()`, Migration 0430), weil er über ein
-// Register von Fundstellen läuft, das aus dem Katalog erzeugt wird — eine
-// später hinzukommende Tabelle ist damit automatisch erfasst.
+// The collection run itself lives in the database
+// (`dsr_collect_subject_data()`, migration 0430), because it runs over a
+// register of locations generated from the catalogue — a table added
+// later is thereby covered automatically.
 //
-// Bewusste Ausnahme: die `wb_*`-Tabellen. Eine Auskunft nach Art. 15 darf
-// nicht das Werkzeug sein, mit dem eine beschuldigte Person die Identität
-// der hinweisgebenden Person erfährt (Art. 15 Abs. 4 DSGVO, HinSchG §8).
-// Die Antwort weist diese Einschränkung ausdrücklich aus, statt sie zu
-// verschweigen.
+// Deliberate exception: the `wb_*` tables. A data access request under
+// Art. 15 must not be the tool through which an accused person learns the
+// identity of the whistleblower (Art. 15(4) GDPR, HinSchG §8). The
+// response states this restriction explicitly instead of concealing it.
 //
-// Das Ergebnis wird NICHT im Volltext gespeichert — eine gespeicherte
-// Auskunft wäre eine zweite Kopie derselben personenbezogenen Daten.
-// `dsr.collection_summary` hält nur Tabellen, Zeilenzahlen und Zeitpunkt.
+// The result is NOT stored in full text — a stored data access response
+// would be a second copy of the same personal data.
+// `dsr.collection_summary` only holds tables, row counts and timestamp.
 
 import { db, dsr, dsrActivity } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -44,8 +41,8 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 const collectBodySchema = z.object({
   /**
-   * true → Teilmenge nach Art. 20 (von der Person bereitgestellte Daten,
-   * ohne Protokolle und abgeleitete Bewertungen).
+   * true → subset under Art. 20 (data provided by the person, without
+   * logs and derived assessments).
    */
   portability: z.boolean().optional().default(false),
   rowLimit: z.number().int().min(1).max(5000).optional().default(500),
@@ -74,10 +71,10 @@ async function loadDsr(orgId: string, id: string) {
 }
 
 /**
- * Findet die Benutzerzeile der antragstellenden Person, falls sie eine
- * hat. Ein Antrag kann auch von einer Person kommen, die kein Konto hat
- * (Stakeholder, Bewerber, externer Ansprechpartner) — dann bleibt
- * `userId` null und der Lauf arbeitet allein über Name und E-Mail.
+ * Finds the user row of the requesting person, if they have one. A
+ * request can also come from a person who has no account (stakeholder,
+ * applicant, external contact) — then `userId` stays null and the run
+ * works solely on name and e-mail.
  */
 async function resolveSubjectUser(
   orgId: string,
@@ -155,19 +152,21 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
       {
         error:
           "The request carries no identifier (subject email, name or user id). Verify the requester's identity first.",
+        detailCode: "identity_not_verified",
       },
       { status: 422 },
     );
   }
 
-  // Art. 12 Abs. 6 / Art. 15: ohne Identitätsprüfung keine Auskunft. Der
-  // Zustandsautomat kennt `verified`; ohne ihn wäre die Auskunft selbst
-  // ein Offenlegungsrisiko.
+  // Art. 12(6) / Art. 15: no data access without identity verification.
+  // The state machine knows `verified`; without it the data access itself
+  // would be a disclosure risk.
   if (!row.verifiedAt) {
     return Response.json(
       {
         error:
           "The requester's identity has not been verified yet (POST /verify). Art. 12(6) GDPR requires verification before data is disclosed.",
+        detailCode: "identity_not_verified",
       },
       { status: 409 },
     );
@@ -242,7 +241,10 @@ export const GET = withErrorHandler<RouteParams>(async function GET(
   if (!row) return Response.json({ error: "DSR not found" }, { status: 404 });
   if (!row.verifiedAt) {
     return Response.json(
-      { error: "Identity not verified (Art. 12(6) GDPR)." },
+      {
+        error: "Identity not verified (Art. 12(6) GDPR).",
+        detailCode: "identity_not_verified",
+      },
       { status: 409 },
     );
   }
@@ -269,7 +271,7 @@ export const GET = withErrorHandler<RouteParams>(async function GET(
 
   const fileName = `dsr-${id}-${portability ? "art20-portability" : "art15-access"}.json`;
 
-  // Eine Auskunft ist ein Datenabfluss und wird als solcher belegt.
+  // A data access response is a data outflow and is recorded as such.
   await logExportOrThrow({
     orgId: ctx.orgId,
     userId: ctx.userId,
@@ -282,9 +284,9 @@ export const GET = withErrorHandler<RouteParams>(async function GET(
     ipAddress: clientIpForAudit(req),
   });
 
-  // Art. 20 verlangt ein "strukturiertes, gängiges und maschinenlesbares
-  // Format" — JSON erfüllt das; die Datei ist zugleich die Anlage der
-  // Auskunft nach Art. 15.
+  // Art. 20 requires a "structured, commonly used and machine-readable
+  // format" — JSON satisfies that; the file is at the same time the
+  // annex of the data access response under Art. 15.
   return new Response(JSON.stringify(report, null, 2), {
     status: 200,
     headers: {

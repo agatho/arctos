@@ -17,29 +17,29 @@ export const processWbRetaliationCheck = withCronInstrumentation(
   async (): Promise<RetaliationCheckResult> => {
     let alerts = 0;
 
-    // ── [N-2 · Welle 6a] BEFUND: die Indikatorregeln wurden nie angewandt
+    // ── [N-2 · Wave 6a] FINDING: the indicator rules were never applied
     //
-    // Hier stand eine Liste `rules` mit fuenf Eintraegen — Ereignisart,
-    // Zeitfenster in Monaten und Schwere:
+    // Here stood a list `rules` with five entries — event type,
+    // time window in months and severity:
     //
-    //   performance_review / 6 Monate  / suspicious
-    //   termination        / 0 Monate  / critical
-    //   role_change        / 3 Monate  / suspicious
-    //   salary_change      / 6 Monate  / suspicious
-    //   assignment_change  / 3 Monate  / suspicious
+    //   performance_review / 6 months  / suspicious
+    //   termination        / 0 months  / critical
+    //   role_change        / 3 months  / suspicious
+    //   salary_change      / 6 months  / suspicious
+    //   assignment_change  / 3 months  / suspicious
     //
-    // Keine Zeile darunter hat sie gelesen. Der Job liest stattdessen
-    // Ereignisse, deren Spalte `flag` bereits auf `suspicious` oder
-    // `critical` steht, und leitet sie weiter. Er ERKENNT also keine
-    // Repressalie; er stellt zu, was jemand anders schon markiert hat.
-    // Das Zeitfenster gegenueber `protection_start_date` — der Kern des
-    // Indikators nach HinSchG § 36 — wird nirgends geprueft, obwohl die
-    // Abfrage die Spalte sogar mitliest.
+    // No line below read it. Instead, the job reads events whose column
+    // `flag` is already set to `suspicious` or `critical`, and forwards
+    // them. So it does not DETECT any retaliation; it delivers what someone
+    // else has already flagged. The time window relative to
+    // `protection_start_date` — the core of the indicator under HinSchG
+    // § 36 — is checked nowhere, although the query even reads the
+    // column.
     //
-    // Die tote Liste ist entfernt, damit sie nicht als Umsetzung gelesen
-    // wird. Sie durch eine echte Auswertung zu ersetzen ist ein Feature mit
-    // fachlicher Festlegung (welche Ereignisart in welchem Fenster welche
-    // Schwere ergibt) und steht als Befund in
+    // The dead list has been removed so that it is not read as an
+    // implementation. Replacing it with a real evaluation is a feature
+    // requiring a business decision (which event type in which window
+    // yields which severity) and is recorded as a finding in
     // `docs/UMSETZUNG-WELLE-6A.md` §5.
 
     // Find recent suspicious/critical events from the last week

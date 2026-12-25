@@ -13,6 +13,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (ctx instanceof Response) return ctx;
 
   const url = new URL(req.url);
+  // [OP-176] `timeRange` was removed from the schema (strict): every figure
+  // below is a stock figure, so a window would have nothing to bound.
   const query = cisoDashboardQuerySchema.parse(
     Object.fromEntries(url.searchParams),
   );
@@ -21,28 +23,39 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const [riskSummary] = await db.execute(sql`
     SELECT
       count(*)::int as total_risks,
-      count(*) FILTER (WHERE status = 'open')::int as open_risks,
-      count(*) FILTER (WHERE risk_level = 'critical')::int as critical_risks,
-      count(*) FILTER (WHERE risk_level = 'high')::int as high_risks
-    FROM risk WHERE org_id = ${ctx.orgId}
+      count(*) FILTER (WHERE status NOT IN ('closed','accepted'))::int as open_risks,
+      -- [OP-462] No risk_level column: critical = inherent score 20+, high =
+      -- 9-19 (the "high" and "veryHigh" bands of riskScoreLevel).
+      count(*) FILTER (WHERE risk_score_inherent >= 20)::int as critical_risks,
+      count(*) FILTER (WHERE risk_score_inherent BETWEEN 9 AND 19)::int as high_risks
+    FROM risk WHERE org_id = ${ctx.orgId} AND deleted_at IS NULL
   `);
 
+  // [OP-462] `risk` has no risk_level column; the level is derived from the
+  // inherent score with the bands of riskScoreLevel (@grc/shared).
   const topRisks = await db.execute(sql`
-    SELECT id, title, risk_level, status, inherent_likelihood, inherent_impact
-    FROM risk WHERE org_id = ${ctx.orgId}
-    ORDER BY
-      CASE risk_level
-        WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4
-      END
+    SELECT id, title, status, inherent_likelihood, inherent_impact,
+      CASE
+        WHEN risk_score_inherent IS NULL THEN NULL
+        WHEN risk_score_inherent <= 4 THEN 'low'
+        WHEN risk_score_inherent <= 8 THEN 'medium'
+        WHEN risk_score_inherent <= 14 THEN 'high'
+        WHEN risk_score_inherent <= 19 THEN 'veryHigh'
+        ELSE 'critical'
+      END AS risk_level
+    FROM risk WHERE org_id = ${ctx.orgId} AND deleted_at IS NULL
+    ORDER BY risk_score_inherent DESC NULLS LAST
     LIMIT ${query.topN}
   `);
 
   const [controlSummary] = await db.execute(sql`
     SELECT
       count(*)::int as total_controls,
-      count(*) FILTER (WHERE effectiveness = 'effective')::int as effective_controls,
-      count(*) FILTER (WHERE effectiveness = 'partially_effective')::int as partial_controls,
-      count(*) FILTER (WHERE effectiveness = 'ineffective')::int as ineffective_controls
+      -- [OP-462] Effectiveness is control.status (there is no effectiveness
+      -- column); the status enum has no "partially effective" value.
+      count(*) FILTER (WHERE status = 'effective')::int as effective_controls,
+      0::int as partial_controls,
+      count(*) FILTER (WHERE status = 'ineffective')::int as ineffective_controls
     FROM control WHERE org_id = ${ctx.orgId}
   `);
 

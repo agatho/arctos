@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedText } from "@/lib/catalog-entry-text";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -22,11 +23,13 @@ import { useDateFormat } from "@/lib/format-date";
 
 interface ReadinessCheck {
   id: string;
-  labelDE: string;
+  /** English label; the page shows `readinessChecks.<id>`. */
   labelEN: string;
   category: string;
   passed: boolean;
   details?: string;
+  detailKey?: string;
+  detailParams?: Record<string, string | number>;
 }
 
 interface ReadinessData {
@@ -47,9 +50,11 @@ interface PriorityItem {
   rank: number;
   catalogCode: string;
   catalogTitle: string;
+  catalogTitleDe?: string | null;
+  catalogTitleEn?: string | null;
   implementation: string;
   reason: string;
-  estimatedEffort: string;
+  estimatedEffort: "high" | "medium";
 }
 
 const CERTIFICATIONS = [
@@ -73,13 +78,23 @@ export default function CertificationsPage() {
 function CertificationsInner() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("certifications");
+  const locale = useLocale();
+  // [OP-456] The details arrived as English sentences. A known key is shown
+  // in the reader's language; anything else keeps the sentence.
+  const detailText = (check: ReadinessCheck): string => {
+    const key = `readinessDetails.${check.detailKey ?? ""}`;
+    if (!check.detailKey || !t.has(key)) return check.details ?? "";
+    const params = { ...(check.detailParams ?? {}) };
+    if (typeof params.date === "string") params.date = formatDate(params.date);
+    return t(key, params);
+  };
   const _router = useRouter();
   const [priorities, setPriorities] = useState<PriorityItem[]>([]);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both partial fetches were always loaded
+  // together, hence one query with one result object.
   const {
     data,
     isPending: loading,
@@ -251,11 +266,22 @@ function CertificationsInner() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">
-                      {p.catalogCode}: {p.catalogTitle}
+                      {p.catalogCode}:{" "}
+                      {localizedText(
+                        locale,
+                        p.catalogTitleDe,
+                        p.catalogTitleEn,
+                      ) ?? p.catalogTitle}
                     </p>
-                    <p className="text-xs text-gray-500 mt-0.5">{p.reason}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {/* [OP-506] Said by the page, from the status the
+                          route sends; the route's German sentence is not shown. */}
+                      {p.implementation === "not_implemented"
+                        ? t("priorityReason.notImplemented")
+                        : t("priorityReason.planned")}
+                    </p>
                     <Badge variant="outline" className="text-[10px] mt-1">
-                      {p.estimatedEffort}
+                      {t(`priorityEffort.${p.estimatedEffort}`)}
                     </Badge>
                   </div>
                 </div>
@@ -328,11 +354,14 @@ function CertificationsInner() {
                 )}
                 <div>
                   <p className="text-sm font-medium text-gray-900">
-                    {check.labelDE}
+                    {/* [OP-546] Catalogue label of the check id. */}
+                    {t.has(`readinessChecks.${check.id}`)
+                      ? t(`readinessChecks.${check.id}`)
+                      : check.labelEN}
                   </p>
                   {check.details && (
                     <p className="text-xs text-gray-500 mt-0.5">
-                      {check.details}
+                      {detailText(check)}
                     </p>
                   )}
                 </div>

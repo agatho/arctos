@@ -1,5 +1,5 @@
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — Entschlüsselung über den
-// gemeinsamen Helfer statt `Buffer.from(..., "base64")` in vier Dateien.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — decryption through the
+// shared helper instead of `Buffer.from(..., "base64")` in four files.
 
 import { requireModule } from "@grc/auth";
 import { withAuth } from "@/lib/api";
@@ -11,7 +11,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/eam/ai/config/status — Is AI configured and valid?
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);

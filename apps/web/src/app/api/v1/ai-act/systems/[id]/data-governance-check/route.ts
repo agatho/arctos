@@ -1,7 +1,7 @@
 // POST /api/v1/ai-act/systems/[id]/data-governance-check
 //
 // Sprint 5.3: Art. 10 Data-Governance-Assessment.
-// Pruefung Training-Data-Qualitaet, Bias-Testing, Provenance + Legal-Basis.
+// Checks training data quality, bias testing, provenance + legal basis.
 
 import { db, aiSystem } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -13,6 +13,8 @@ import { z } from "zod";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -81,9 +83,13 @@ export const POST = withErrorHandler(async function POST(
       missing: result.missing,
       hasCriticalGaps: result.hasCriticalGaps,
       readyForHighRisk: result.readyForHighRisk,
+      // [OP-532] Shown by the compliance wizard: in the caller's language.
       warnings: result.hasCriticalGaps
         ? [
-            "Kritische Luecken: ohne bias-testing / legal-basis / provenance kein AI-Act-konformes Training.",
+            outputTranslator(
+              await resolveOutputLocale(req, ctx),
+              "serverOutput.sentences.aiAct",
+            )("dataGovernanceCriticalGaps"),
           ]
         : [],
     },

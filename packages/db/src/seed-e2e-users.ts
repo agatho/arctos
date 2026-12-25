@@ -49,7 +49,9 @@
 //   owner     process_owner                  creates the process, the version
 //                                            and the approval chain
 //   reviewer  auditor + compliance_officer   decides the REVIEW gate as the
-//                                            assigned reviewer
+//                                            assigned reviewer (through
+//                                            compliance_officer; [OP-523] the
+//                                            auditor role approves nothing)
 //   approver  admin                          decides the APPROVAL gate as the
 //                                            holder of the assigned role, and
 //                                            is the org-admin (NOT platform
@@ -258,7 +260,7 @@ async function main(): Promise<void> {
               deleted_at           = NULL
         RETURNING id
       `;
-      const row = requireRow(rowResult, `E2E-Benutzer ${email} anlegen`);
+      const row = requireRow(rowResult, `Create E2E user ${email}`);
 
       // Exactly one organisation — see the header. Memberships anywhere else
       // are removed rather than left to decide `roles[0]` by accident.
@@ -320,10 +322,7 @@ async function main(): Promise<void> {
         FROM user_organization_role
         WHERE user_id = ${row.id}::uuid AND deleted_at IS NULL
       `;
-      const check = requireRow(
-        checkResult,
-        `Mitgliedschaften von ${email} pruefen`,
-      );
+      const check = requireRow(checkResult, `Check memberships of ${email}`);
       if (check.first_org !== orgId) {
         throw new Error(
           `${email} would resolve to organisation ${check.first_org}, not ` +

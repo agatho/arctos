@@ -1,7 +1,7 @@
-// AI-Act QMS-Maturity + ISO-42001-Gap-Analysis
+// AI Act QMS maturity + ISO 42001 gap analysis
 //
-// Referenz: docs/assessment-plans/04-aiact-assessment-plan.md §3.2 + §3.3
-// Art. 17 QMS mit 10 Procedures; ISO 42001 AIMS als Overlay.
+// Reference: docs/assessment-plans/04-aiact-assessment-plan.md §3.2 + §3.3
+// Art. 17 QMS with 10 procedures; ISO 42001 AIMS as an overlay.
 
 export interface QmsProcedureChecklist {
   riskManagementProcedure: boolean;
@@ -16,14 +16,14 @@ export interface QmsProcedureChecklist {
   thirdPartyManagementProcedure: boolean;
 }
 
-/** Zaehlt die erfuellten Procedures. Art. 17 fordert alle 10. */
+/** Counts the fulfilled procedures. Art. 17 requires all 10. */
 export function countCompletedProcedures(
   checklist: QmsProcedureChecklist,
 ): number {
   return Object.values(checklist).filter((v) => v === true).length;
 }
 
-/** Berechnet einen 0-100 Maturity-Score. Vollstaendigkeit = 100 %. */
+/** Computes a 0-100 maturity score. Completeness = 100 %. */
 export function computeQmsMaturity(checklist: QmsProcedureChecklist): number {
   return Math.round((countCompletedProcedures(checklist) / 10) * 100);
 }
@@ -33,12 +33,15 @@ export interface QmsReadinessResult {
   completed: number;
   missing: Array<keyof QmsProcedureChecklist>;
   readyForCe: boolean;
+  /** English text of `reasoningCode`. */
   reasoning: string;
+  reasoningCode: "ready" | "missing_critical_procedures" | "maturity_too_low";
+  reasoningParams: Record<string, string | number>;
 }
 
 /**
- * Fuer CE-Marking (Art. 43 Conformity-Assessment) muss QMS >= 80 %
- * Maturity erreichen und alle critical-Procedures erfuellt sein.
+ * For CE marking (Art. 43 conformity assessment) the QMS must reach >= 80 %
+ * maturity and all critical procedures must be fulfilled.
  */
 const CRITICAL_PROCEDURES: Array<keyof QmsProcedureChecklist> = [
   "riskManagementProcedure",
@@ -59,33 +62,47 @@ export function assessQmsReadinessForCe(
   const missingCritical = CRITICAL_PROCEDURES.filter((k) => !checklist[k]);
 
   let readyForCe = true;
+  let reasoningCode: QmsReadinessResult["reasoningCode"] = "ready";
+  let reasoningParams: Record<string, string | number> = {};
   let reasoning =
-    "Bereit fuer CE-Marking: alle 4 kritischen Procedures + >= 80 % Maturity.";
+    "Ready for CE marking: all 4 critical procedures + >= 80 % maturity.";
 
   if (missingCritical.length > 0) {
     readyForCe = false;
-    reasoning = `Kritische Procedures fehlen: ${missingCritical.join(", ")}.`;
+    reasoningCode = "missing_critical_procedures";
+    reasoningParams = { procedures: missingCritical.join(", ") };
+    reasoning = `Critical procedures missing: ${missingCritical.join(", ")}.`;
   } else if (maturityScore < 80) {
     readyForCe = false;
-    reasoning = `Maturity ${maturityScore} % < 80 % Anforderung fuer CE.`;
+    reasoningCode = "maturity_too_low";
+    reasoningParams = { maturity: maturityScore };
+    reasoning = `Maturity ${maturityScore} % < 80 % required for CE.`;
   }
 
-  return { maturityScore, completed, missing, readyForCe, reasoning };
+  return {
+    maturityScore,
+    completed,
+    missing,
+    readyForCe,
+    reasoning,
+    reasoningCode,
+    reasoningParams,
+  };
 }
 
-// ─── ISO-42001 Gap-Analysis (Subset) ──────────────────────────
+// ─── ISO 42001 gap analysis (subset) ──────────────────────────
 //
-// ISO 42001 umfasst ~30 Controls (inkl. AI-Management-Objective-
-// Setting, Policy, Roles, Risk-Management, Operations, Performance-
-// Evaluation, Continual-Improvement). Hier: Mapping zu AI-Act-QMS-
-// Procedures + zusaetzliche 42001-spezifische Punkte.
+// ISO 42001 comprises ~30 controls (incl. AI management objective setting,
+// policy, roles, risk management, operations, performance evaluation,
+// continual improvement). Here: mapping to AI Act QMS procedures +
+// additional 42001-specific points.
 
 export interface Iso42001Context {
   qms: QmsProcedureChecklist;
-  /** Zusaetzlich ISO-42001: */
+  /** Additionally for ISO 42001: */
   hasAiPolicy: boolean;
   hasManagementObjectives: boolean;
-  hasAiImpactAssessment: boolean; // analog DPIA aber fuer AI
+  hasAiImpactAssessment: boolean; // like a DPIA, but for AI
   hasResourceAllocation: boolean;
   hasCompetenceManagement: boolean; // Training
   hasInternalAudit: boolean;
@@ -97,7 +114,7 @@ export interface Iso42001GapResult {
   implementedControls: number;
   coveragePercent: number;
   gaps: string[];
-  strongOverlaps: string[]; // Controls die durch AI-Act-QMS bereits erfuellt sind
+  strongOverlaps: string[]; // controls already fulfilled by the AI Act QMS
 }
 
 export function assessIso42001Gap(ctx: Iso42001Context): Iso42001GapResult {

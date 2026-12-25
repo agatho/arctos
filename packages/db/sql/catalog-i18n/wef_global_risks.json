@@ -1,0 +1,145 @@
+{
+  "source": "wef_global_risks",
+  "entries": [
+    {
+      "code": "WEF-ENV",
+      "name_de": "Umwelt",
+      "description_de": "Klima- und ökologische Risiken."
+    },
+    {
+      "code": "WEF-ENV-01",
+      "name_de": "Extreme Wetterereignisse",
+      "description_de": "Zunehmende Häufigkeit und Schwere von Überschwemmungen, Stürmen, Hitzewellen und Waldbränden."
+    },
+    {
+      "code": "WEF-ENV-02",
+      "name_de": "Verlust der Biodiversität und Zusammenbruch von Ökosystemen",
+      "description_de": "Unumkehrbarer Verlust von Arten und Ökosystemleistungen."
+    },
+    {
+      "code": "WEF-ENV-03",
+      "name_de": "Kritische Veränderungen der Erdsysteme",
+      "description_de": "Kipppunkte bei Klima, Meeresströmungen und Eisschilden."
+    },
+    {
+      "code": "WEF-ENV-04",
+      "name_de": "Krisen bei natürlichen Ressourcen",
+      "description_de": "Wasserknappheit, Bodendegradation und Entwaldung."
+    },
+    {
+      "code": "WEF-ENV-05",
+      "name_de": "Umweltverschmutzung",
+      "description_de": "Verschmutzung von Luft, Wasser und Boden durch industrielle Tätigkeiten."
+    },
+    {
+      "code": "WEF-GEO",
+      "name_de": "Geopolitik",
+      "description_de": "Zwischenstaatliche Risiken und Risiken staatlicher Steuerung."
+    },
+    {
+      "code": "WEF-GEO-01",
+      "name_de": "Bewaffneter zwischenstaatlicher Konflikt",
+      "description_de": "Militärische Konfrontation zwischen Nationalstaaten."
+    },
+    {
+      "code": "WEF-GEO-02",
+      "name_de": "Geoökonomische Konfrontation",
+      "description_de": "Handelskriege, Sanktionen und wirtschaftliche Entkopplung."
+    },
+    {
+      "code": "WEF-GEO-03",
+      "name_de": "Staatszerfall oder Instabilität",
+      "description_de": "Gescheiterte Staaten und Zusammenbruch staatlicher Ordnung."
+    },
+    {
+      "code": "WEF-GEO-04",
+      "name_de": "Massenvernichtungswaffen",
+      "description_de": "Verbreitung nuklearer, biologischer und chemischer Waffen."
+    },
+    {
+      "code": "WEF-SOC",
+      "name_de": "Gesellschaft",
+      "description_de": "Risiken für den gesellschaftlichen Zusammenhalt und die öffentliche Gesundheit."
+    },
+    {
+      "code": "WEF-SOC-01",
+      "name_de": "Fehl- und Desinformation",
+      "description_de": "Gezielte Verbreitung falscher Informationen, die das Vertrauen untergräbt."
+    },
+    {
+      "code": "WEF-SOC-02",
+      "name_de": "Unfreiwillige Migration",
+      "description_de": "Großflächige Zwangsvertreibung infolge von Konflikten oder Klimaveränderungen."
+    },
+    {
+      "code": "WEF-SOC-03",
+      "name_de": "Erosion des gesellschaftlichen Zusammenhalts",
+      "description_de": "Polarisierung, Ungleichheit und Vertrauensverlust in Institutionen."
+    },
+    {
+      "code": "WEF-SOC-04",
+      "name_de": "Infektionskrankheiten",
+      "description_de": "Pandemierisiko, antimikrobielle Resistenz und Übertragung von Tieren auf Menschen (Zoonosen)."
+    },
+    {
+      "code": "WEF-SOC-05",
+      "name_de": "Krise der Lebenshaltungskosten",
+      "description_de": "Anhaltender Anstieg der Lebenshaltungskosten mit Auswirkungen auf Belegschaft und Nachfrage."
+    },
+    {
+      "code": "WEF-TEC",
+      "name_de": "Technologie",
+      "description_de": "Technologiebezogene Risiken."
+    },
+    {
+      "code": "WEF-TEC-01",
+      "name_de": "Nachteilige Folgen von KI-Technologien",
+      "description_de": "Unkontrollierte KI, die wirtschaftliche Umbrüche, Verzerrungen (Bias) oder Sicherheitsrisiken verursacht."
+    },
+    {
+      "code": "WEF-TEC-02",
+      "name_de": "Cyberunsicherheit",
+      "description_de": "Zunehmende Raffinesse und Größenordnung von Cyberbedrohungen."
+    },
+    {
+      "code": "WEF-TEC-03",
+      "name_de": "Konzentration technologischer Macht",
+      "description_de": "Monopolartige Kontrolle über digitale Infrastruktur und Daten."
+    },
+    {
+      "code": "WEF-TEC-04",
+      "name_de": "Digitale Ungleichheit",
+      "description_de": "Ungleicher Zugang zu digitaler Infrastruktur und digitalen Kompetenzen."
+    },
+    {
+      "code": "WEF-ECO",
+      "name_de": "Wirtschaft",
+      "description_de": "Finanzielle und wirtschaftliche Risiken."
+    },
+    {
+      "code": "WEF-ECO-01",
+      "name_de": "Schuldenkrisen",
+      "description_de": "Zweifel an der Tragfähigkeit staatlicher und privatwirtschaftlicher Verschuldung."
+    },
+    {
+      "code": "WEF-ECO-02",
+      "name_de": "Konjunkturabschwung / Rezession",
+      "description_de": "Anhaltende wirtschaftliche Schrumpfung mit Auswirkungen auf den Welthandel."
+    },
+    {
+      "code": "WEF-ECO-03",
+      "name_de": "Platzen einer Vermögenspreisblase",
+      "description_de": "Zusammenbruch überbewerteter Vermögensmärkte (Immobilien, Aktien)."
+    },
+    {
+      "code": "WEF-ECO-04",
+      "name_de": "Störung der Lieferketten",
+      "description_de": "Anhaltende Störungen globaler Lieferketten."
+    },
+    {
+      "code": "WEF-ECO-05",
+      "name_de": "Energieversorgungskrise",
+      "description_de": "Schwere Knappheit oder sprunghafter Preisanstieg auf den Energiemärkten."
+    }
+  ]
+}

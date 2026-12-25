@@ -1,0 +1,16 @@
+{
+  "en": {
+    "titlePrefix": "Implementation",
+    "fallbackControl": "Annex A control",
+    "implementation": "Implementation",
+    "notes": "Notes",
+    "notApplicable": "SoA: not applicable (no justification recorded)"
+  },
+  "de": {
+    "titlePrefix": "Umsetzung",
+    "fallbackControl": "Anhang-A-Maßnahme",
+    "implementation": "Umsetzung",
+    "notes": "Notizen",
+    "notApplicable": "SoA: nicht anwendbar (keine Begründung erfasst)"
+  }
+}

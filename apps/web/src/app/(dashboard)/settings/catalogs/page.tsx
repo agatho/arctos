@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { catalogName } from "@/lib/catalog-entry-text";
 import { useSession } from "next-auth/react";
 import {
   Loader2,
@@ -17,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
 import { useModalDialog } from "@/components/ui/modal-shell";
-import { fetchAllPages } from "@/lib/api-client";
+import { fetchAllPages, apiErrorFromResponse } from "@/lib/api-client";
+import { enumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 interface ActiveCatalog {
   id: string;
@@ -28,12 +31,14 @@ interface ActiveCatalog {
   isMandatoryFromParent: boolean;
   activatedAt: string;
   catalogName: string;
+  catalogNameDe?: string | null;
   targetModules: string[];
 }
 
 interface AvailableCatalog {
   id: string;
   name: string;
+  nameDe?: string | null;
   source: string;
   version: string | null;
   catalogType: string;
@@ -60,22 +65,26 @@ const moduleColors: Record<string, string> = {
   esg: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
-const MODULE_OPTIONS = [
-  { value: "erm", label: "ERM" },
-  { value: "isms", label: "ISMS" },
-  { value: "ics", label: "ICS" },
-  { value: "bcms", label: "BCMS" },
-  { value: "dpms", label: "DPMS" },
-  { value: "audit", label: "Audit" },
-  { value: "bpm", label: "BPM" },
-  { value: "dms", label: "DMS" },
-  { value: "tprm", label: "TPRM" },
-  { value: "contract", label: "Contract" },
-  { value: "esg", label: "ESG" },
-];
-
 export default function CatalogActivationPage() {
   const t = useTranslations("catalogs");
+  const locale = useLocale();
+
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-502] Built inside the component so the two translatable labels
+  // can use `t`; the module codes stay as they are.
+  const moduleOptions = [
+    { value: "erm", label: "ERM" },
+    { value: "isms", label: "ISMS" },
+    { value: "ics", label: "ICS" },
+    { value: "bcms", label: "BCMS" },
+    { value: "dpms", label: "DPMS" },
+    { value: "audit", label: t("moduleOptions.audit") },
+    { value: "bpm", label: "BPM" },
+    { value: "dms", label: "DMS" },
+    { value: "tprm", label: "TPRM" },
+    { value: "contract", label: t("moduleOptions.contract") },
+    { value: "esg", label: "ESG" },
+  ];
   const { data: session } = useSession();
   const { formatDate } = useDateFormat();
   const orgId = (session?.user?.currentOrgId ??
@@ -100,9 +109,9 @@ export default function CatalogActivationPage() {
   useEffect(() => {
     if (!orgId) return;
     // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422 ⇒ `allCatalogs`
-    // blieb leer, und die Seite bot „keine Kataloge zur Aktivierung" an,
-    // obwohl 29 Rahmenwerke geseedet sind. Ohne `catch` blieb ausserdem
-    // `loading` für immer true, sobald die erste Antwort kein JSON war.
+    // stayed empty, and the page offered "no catalogues to activate",
+    // although 29 frameworks are seeded. Without a `catch`, `loading` also
+    // stayed true forever as soon as the first response was not JSON.
     Promise.all([
       fetch(`/api/v1/organizations/${orgId}/active-catalogs`).then((r) =>
         r.json(),
@@ -114,7 +123,7 @@ export default function CatalogActivationPage() {
         setAllCatalogs(catalogs);
       })
       .catch((err) => {
-        console.error("settings/catalogs: Kataloge nicht geladen", err);
+        console.error("settings/catalogs: catalogues not loaded", err);
       })
       .finally(() => setLoading(false));
   }, [orgId]);
@@ -137,6 +146,7 @@ export default function CatalogActivationPage() {
       result = result.filter(
         (c) =>
           c.name.toLowerCase().includes(lower) ||
+          (c.nameDe ?? "").toLowerCase().includes(lower) ||
           c.source.toLowerCase().includes(lower),
       );
     }
@@ -174,8 +184,12 @@ export default function CatalogActivationPage() {
       setSearchFilter("");
       toast.success(t("enforcement.activated"));
     } else {
-      const err = await res.json();
-      toast.error(err.error ?? "Error");
+      toast.error(
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("enforcement.activateFailed"),
+        ),
+      );
     }
   };
 
@@ -239,16 +253,19 @@ export default function CatalogActivationPage() {
                 )}
                 <div>
                   <p className="text-sm font-medium text-gray-900">
-                    {ac.catalogName}
+                    {catalogName(locale, {
+                      name: ac.catalogName,
+                      nameDe: ac.catalogNameDe,
+                    })}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <Badge variant="outline" className="text-xs capitalize">
-                      {ac.catalogType}
+                    <Badge variant="outline" className="text-xs">
+                      {enumLabel(t, "catalogTypes", ac.catalogType)}
                     </Badge>
                     <Badge
                       className={`text-xs ${enforcementColors[ac.enforcementLevel] ?? ""}`}
                     >
-                      {t(`enforcement.${ac.enforcementLevel}`)}
+                      {enumLabel(t, "enforcement", ac.enforcementLevel)}
                     </Badge>
                     {ac.isMandatoryFromParent && (
                       <Badge variant="secondary" className="text-xs">
@@ -338,7 +355,7 @@ export default function CatalogActivationPage() {
                   className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                 >
                   <option value="">{t("enforcement.allModules")}</option>
-                  {MODULE_OPTIONS.map((m) => (
+                  {moduleOptions.map((m) => (
                     <option key={m.value} value={m.value}>
                       {m.label}
                     </option>
@@ -381,7 +398,7 @@ export default function CatalogActivationPage() {
                   </option>
                   {filteredCatalogs.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.source})
+                      {catalogName(locale, c)} ({c.source})
                       {c.targetModules && c.targetModules.length > 0
                         ? ` [${c.targetModules.map((m) => m.toUpperCase()).join(", ")}]`
                         : ""}
@@ -439,7 +456,9 @@ export default function CatalogActivationPage() {
                   <option value="recommended">
                     {t("enforcement.recommended")}
                   </option>
-                  <option value="mandatory">{t("enforcement.required")}</option>
+                  <option value="mandatory">
+                    {t("enforcement.mandatory")}
+                  </option>
                 </select>
               </div>
             </div>

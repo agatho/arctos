@@ -131,6 +131,7 @@ export const PUT = withErrorHandler(async function PUT(
         {
           error:
             "Cannot transition to 'assessed': inherentLikelihood and inherentImpact must be set. Use the assessment endpoint first.",
+          detailCode: "risk_not_scored",
         },
         { status: 422 },
       );
@@ -157,6 +158,7 @@ export const PUT = withErrorHandler(async function PUT(
         {
           error:
             "Cannot transition to 'treated': at least 1 active treatment (planned or in_progress) is required.",
+          detailCode: "treatment_required",
         },
         { status: 422 },
       );
@@ -300,6 +302,13 @@ export const PUT = withErrorHandler(async function PUT(
             riskTitle: existing.title,
             fromStatus: currentStatus,
             toStatus: targetStatus,
+            // [OP-448] Resolved in the reader's language (app and mail).
+            bodyKey: "risk_status_changed",
+            bodyParams: {
+              riskTitle: existing.title,
+              fromStatus: currentStatus,
+              toStatus: targetStatus,
+            },
           },
           createdBy: ctx.userId,
         });

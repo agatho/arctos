@@ -13,6 +13,21 @@ VALUES (
   'reference', 'platform', 'gdpr_data_categories', '2018', true, '{dpms}'
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "gdpr_data_categories" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('gdpr_data_categories', 'DSGVO-Datenkategorien', 'Einteilung der Kategorien personenbezogener Daten nach der Datenschutz-Grundverordnung, einschließlich allgemeiner personenbezogener Daten (Art. 4), besonderer Kategorien (Art. 9) und Daten über strafrechtliche Verurteilungen (Art. 10).')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- ============================================================================
 -- DC-PID: Personal Identification Data
 -- ============================================================================
@@ -127,3 +142,71 @@ INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_orde
 ('c0000000-0000-0000-0000-da7a00000000', 'DC-COM.02', 'Call records', 'Phone call metadata, call duration, caller/callee information', 1, 1502, 'active'),
 ('c0000000-0000-0000-0000-da7a00000000', 'DC-COM.03', 'Chat and messaging logs', 'Instant messaging content, chat history, messaging metadata', 1, 1503, 'active')
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "gdpr_data_categories" — generated from sql/catalog-i18n/gdpr_data_categories.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('DC-PID', NULL, 'Identifikationsdaten', NULL, 'Daten, die eine natürliche Person unmittelbar identifizieren'),
+  ('DC-PID.01', NULL, 'Vollständiger Name', NULL, 'Vorname, Nachname, Geburtsname, Aliasnamen'),
+  ('DC-PID.02', NULL, 'Wohnanschrift', NULL, 'Straße und Hausnummer, Ort, Postleitzahl, Wohnsitzland'),
+  ('DC-PID.03', NULL, 'Geburtsdatum', NULL, 'Geburtsdatum und Geburtsort'),
+  ('DC-PID.04', NULL, 'Nationale Kennnummern', NULL, 'Behördlich vergebene Identifikationsnummern (z. B. Personalausweisnummer, Reisepassnummer, Sozialversicherungsnummer)'),
+  ('DC-PID.05', NULL, 'Fotos und Bildaufnahmen', NULL, 'Fotos, Videoaufnahmen und sonstige bildliche Darstellungen einer Person'),
+  ('DC-CON', NULL, 'Kontaktdaten', NULL, 'Daten, die zur Kontaktaufnahme oder Kommunikation mit einer natürlichen Person verwendet werden'),
+  ('DC-CON.01', NULL, 'E-Mail-Adresse', NULL, 'Private und berufliche E-Mail-Adressen'),
+  ('DC-CON.02', NULL, 'Telefonnummer', NULL, 'Mobil-, Festnetz- und Faxnummern'),
+  ('DC-CON.03', NULL, 'Postanschrift', NULL, 'Anschrift für den Schriftverkehr'),
+  ('DC-EMP', NULL, 'Beschäftigtendaten', NULL, 'Daten zum Beschäftigungsverhältnis und zur beruflichen Tätigkeit einer Person'),
+  ('DC-EMP.01', NULL, 'Stellenbezeichnung und Funktion', NULL, 'Aktuelle und frühere Stellenbezeichnungen, Abteilung, Funktion in der Organisation'),
+  ('DC-EMP.02', NULL, 'Angaben zum Arbeitgeber', NULL, 'Name und Anschrift aktueller und früherer Arbeitgeber'),
+  ('DC-EMP.03', NULL, 'Gehalt und Vergütung', NULL, 'Gehalt, Boni, Zusatzleistungen, Beiträge zur Altersversorgung'),
+  ('DC-EMP.04', NULL, 'Beruflicher Werdegang', NULL, 'Beschäftigungshistorie, Leistungsbeurteilungen, Unterlagen zu Disziplinarmaßnahmen'),
+  ('DC-EMP.05', NULL, 'Arbeitsverträge', NULL, 'Beschäftigungsbedingungen, vertragliche Pflichten, Unterlagen zur Beendigung des Arbeitsverhältnisses'),
+  ('DC-FIN', NULL, 'Finanzdaten', NULL, 'Daten zur finanziellen Situation und zu Transaktionen einer Person'),
+  ('DC-FIN.01', NULL, 'Bankverbindung', NULL, 'Name der Bank, IBAN, BIC, Kontonummern'),
+  ('DC-FIN.02', NULL, 'Bonitätsdaten', NULL, 'Bonitäts-Scores, Kredithistorie, Bewertungen der Kreditwürdigkeit'),
+  ('DC-FIN.03', NULL, 'Zahlungsdaten', NULL, 'Kreditkartennummern, Aufzeichnungen über Zahlungsvorgänge, Rechnungsinformationen'),
+  ('DC-FIN.04', NULL, 'Steuerliche Identifikation', NULL, 'Steuer-Identifikationsnummern, Steuererklärungen, steuerbezogener Schriftverkehr'),
+  ('DC-HEA', NULL, 'Gesundheitsdaten (Art. 9)', NULL, 'Besondere Kategorie: Daten, die sich auf die körperliche oder geistige Gesundheit einer natürlichen Person beziehen, einschließlich der Erbringung von Gesundheitsdienstleistungen'),
+  ('DC-HEA.01', NULL, 'Medizinische Unterlagen', NULL, 'Diagnosen, Behandlungsunterlagen, Krankengeschichte, Verordnungen'),
+  ('DC-HEA.02', NULL, 'Angaben zu Behinderungen', NULL, 'Status einer körperlichen oder geistigen Behinderung, Grad der Behinderung, Bedarf an Anpassungen'),
+  ('DC-HEA.03', NULL, 'Krankenversicherungsdaten', NULL, 'Krankenversicherer, Versicherungsnummern, Leistungshistorie'),
+  ('DC-HEA.04', NULL, 'Genetische Daten', NULL, 'Daten zu den ererbten oder erworbenen genetischen Eigenschaften einer natürlichen Person (Art. 4 Nr. 13 DSGVO)'),
+  ('DC-BIO', NULL, 'Biometrische Daten (Art. 9)', NULL, 'Besondere Kategorie: biometrische Daten, die zur eindeutigen Identifizierung einer natürlichen Person verarbeitet werden (Art. 4 Nr. 14 DSGVO)'),
+  ('DC-BIO.01', NULL, 'Fingerabdrücke', NULL, 'Fingerabdruck-Scans und -Templates zur Identifizierung'),
+  ('DC-BIO.02', NULL, 'Gesichtserkennungsdaten', NULL, 'Daten zur Gesichtsgeometrie, Templates für die Gesichtserkennung'),
+  ('DC-BIO.03', NULL, 'Iris-Scans', NULL, 'Irismusterdaten zur biometrischen Identifizierung'),
+  ('DC-RAC', NULL, 'Rassische oder ethnische Herkunft (Art. 9)', NULL, 'Besondere Kategorie: Daten, aus denen die rassische oder ethnische Herkunft hervorgeht'),
+  ('DC-POL', NULL, 'Politische Meinungen (Art. 9)', NULL, 'Besondere Kategorie: Daten, aus denen politische Meinungen oder die Mitgliedschaft in einer politischen Partei hervorgehen'),
+  ('DC-REL', NULL, 'Religiöse oder weltanschauliche Überzeugungen (Art. 9)', NULL, 'Besondere Kategorie: Daten, aus denen religiöse oder weltanschauliche Überzeugungen hervorgehen'),
+  ('DC-TRU', NULL, 'Gewerkschaftszugehörigkeit (Art. 9)', NULL, 'Besondere Kategorie: Daten, aus denen die Gewerkschaftszugehörigkeit hervorgeht'),
+  ('DC-SEX', NULL, 'Sexuelle Orientierung (Art. 9)', NULL, 'Besondere Kategorie: Daten zum Sexualleben oder zur sexuellen Orientierung einer natürlichen Person'),
+  ('DC-CRM', NULL, 'Strafrechtliche Daten (Art. 10)', NULL, 'Daten über strafrechtliche Verurteilungen und Straftaten; ihre Verarbeitung ist nur unter behördlicher Aufsicht oder auf Grundlage des Unionsrechts oder des Rechts eines Mitgliedstaats zulässig (Art. 10 DSGVO)'),
+  ('DC-OID', NULL, 'Online-Kennungen', NULL, 'Daten zur Online-Präsenz und digitalen Identität einer Person (Erwägungsgrund 30 DSGVO)'),
+  ('DC-OID.01', NULL, 'IP-Adressen', NULL, 'IPv4- und IPv6-Adressen, die Endgeräten von Nutzern zugewiesen sind'),
+  ('DC-OID.02', NULL, 'Cookies und Tracking-Kennungen', NULL, 'Cookie-IDs, Werbe-IDs, Browser-Fingerprints'),
+  ('DC-OID.03', NULL, 'Gerätekennungen', NULL, 'IMEI, MAC-Adressen, Geräteseriennummern, Hardware-IDs'),
+  ('DC-OID.04', NULL, 'Standortdaten', NULL, 'GPS-Koordinaten, Funkzellendaten, WLAN-basierte Ortung, Standortverlauf'),
+  ('DC-BEH', NULL, 'Verhaltensdaten', NULL, 'Daten zum Verhalten, zu Vorlieben und Gewohnheiten einer Person'),
+  ('DC-BEH.01', NULL, 'Browserverlauf', NULL, 'Besuchte Websites, Suchanfragen, Seitenaufrufe, Klickmuster'),
+  ('DC-BEH.02', NULL, 'Kaufhistorie', NULL, 'Gekaufte Produkte und Dienstleistungen, Transaktionsbeträge, Kaufdaten'),
+  ('DC-BEH.03', NULL, 'Präferenzen und Interessen', NULL, 'Nutzerpräferenzen, angegebene Interessen, Profileinstellungen, Marketingsegmente'),
+  ('DC-COM', NULL, 'Kommunikationsdaten', NULL, 'Daten zur Kommunikation einer Person'),
+  ('DC-COM.01', NULL, 'E-Mail-Inhalte', NULL, 'Inhalte gesendeter und empfangener E-Mails, Anhänge'),
+  ('DC-COM.02', NULL, 'Verbindungsdaten von Anrufen', NULL, 'Metadaten von Telefonanrufen, Gesprächsdauer, Angaben zu Anrufer und Angerufenem'),
+  ('DC-COM.03', NULL, 'Chat- und Messaging-Verläufe', NULL, 'Inhalte von Instant Messaging, Chatverläufe, Metadaten von Nachrichten')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'gdpr_data_categories'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

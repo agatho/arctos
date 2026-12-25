@@ -1,26 +1,26 @@
 /**
- * Grafische Elementfabrik — die Brücke von `diagram-js` zu `bpmn-moddle`.
+ * Graphical element factory — the bridge from `diagram-js` to `bpmn-moddle`.
  *
- * `diagram-js` erzeugt Shapes und Connections mit `object-refs`-gebundenen
- * Beziehungen (`parent`/`children`, `host`/`attachers`, `source`/`outgoing`,
- * `target`/`incoming`, `labelTarget`/`labels`). Diese Bindungen sind
- * beidseitig und werden von `diagram-js` gepflegt — Baum 3 hält sich also
- * selbst zusammen. Was hier dazukommt, ist der Anschluss an Baum 1: jedes
- * grafische Element bekommt sein `businessObject`, und zwar **vor** dem ersten
- * Kommando, damit `BpmnUpdater` nie ein Element ohne semantisches Gegenstück
- * sieht.
+ * `diagram-js` creates shapes and connections with relationships bound via
+ * `object-refs` (`parent`/`children`, `host`/`attachers`, `source`/`outgoing`,
+ * `target`/`incoming`, `labelTarget`/`labels`). These bindings are
+ * bidirectional and are maintained by `diagram-js` — so tree 3 holds itself
+ * together. What is added here is the connection to tree 1: every graphical
+ * element gets its `businessObject`, and it gets it **before** the first
+ * command, so that `BpmnUpdater` never sees an element without a semantic
+ * counterpart.
  *
- * Die DI (Baum 2) entsteht bewusst **nicht** hier, sondern im `BpmnUpdater`:
- * Bounds und Wegpunkte stehen erst fest, wenn das Kommando ausgeführt ist, und
- * eine DI, die zwischenzeitlich falsche Koordinaten trägt, wäre bei einem
- * abgebrochenen Kommando ein verwaister Eintrag.
+ * The DI (tree 2) is deliberately **not** created here but in the
+ * `BpmnUpdater`: bounds and waypoints are only fixed once the command has
+ * been executed, and a DI that carries wrong coordinates in the meantime
+ * would be an orphaned entry if the command were aborted.
  *
- * Umgesetzt als **Komposition statt Vererbung**: `diagram-js` liefert die
- * Elementfabrik als Prototyp-Funktion, deren Signaturen sich unter
- * `strict`+`noUncheckedIndexedAccess` nicht sauber überschreiben lassen. Die
- * Fabrik hier benutzt darum direkt `model/create` — dieselbe Funktion, die die
- * Basisfabrik auch benutzt — und erfüllt die Schnittstelle, die `Modeling`
- * erwartet (`createShape`, `createConnection`, `createLabel`, `createRoot`).
+ * Implemented as **composition instead of inheritance**: `diagram-js` provides
+ * the element factory as a prototype function whose signatures cannot be
+ * cleanly overridden under `strict`+`noUncheckedIndexedAccess`. The factory
+ * here therefore uses `model/create` directly — the same function the base
+ * factory uses — and fulfils the interface that `Modeling` expects
+ * (`createShape`, `createConnection`, `createLabel`, `createRoot`).
  */
 
 import { create as createDiagramElement } from "diagram-js/lib/model/index.js";
@@ -38,7 +38,7 @@ export type ElementKind = "root" | "shape" | "connection" | "label";
 
 export interface BpmnElementAttrs {
   id?: string | undefined;
-  /** BPMN-Typ, falls kein `businessObject` mitgegeben wird. */
+  /** BPMN type, in case no `businessObject` is passed. */
   type?: string | undefined;
   businessObject?: ModdleElement | undefined;
   di?: ModdleElement | undefined;
@@ -51,9 +51,9 @@ export interface BpmnElementAttrs {
   labelTarget?: BpmnElement | undefined;
   host?: BpmnShape | undefined;
   waypoints?: Array<{ x: number; y: number }> | undefined;
-  /** `bpmn:TimerEventDefinition`, … — wird beim Erzeugen mit angelegt. */
+  /** `bpmn:TimerEventDefinition`, … — created along with the element. */
   eventDefinitionType?: string | undefined;
-  /** Attribute der Ereignisdefinition, falls sie welche braucht. */
+  /** Attributes of the event definition, if it needs any. */
   eventDefinitionAttrs?: Record<string, unknown> | undefined;
   [key: string]: unknown;
 }
@@ -82,12 +82,11 @@ export class BpmnElementFactory {
   }
 
   /**
-   * Erzeugt ein grafisches Element und, falls nötig, sein semantisches
-   * Gegenstück.
+   * Creates a graphical element and, if necessary, its semantic counterpart.
    *
-   * `attrs.type` trägt den BPMN-Typ (`bpmn:UserTask`), `attrs.businessObject`
-   * ein bereits vorhandenes semantisches Objekt — beim Import ist immer das
-   * Zweite der Fall, beim Erzeugen über die Palette das Erste.
+   * `attrs.type` carries the BPMN type (`bpmn:UserTask`), `attrs.businessObject`
+   * an already existing semantic object — on import it is always the latter,
+   * when creating from the palette the former.
    */
   create(kind: ElementKind, attrs: BpmnElementAttrs = {}): BpmnElement {
     const next: BpmnElementAttrs = { ...attrs };
@@ -112,7 +111,7 @@ export class BpmnElementFactory {
     if (!isModdleElement(bo)) {
       if (type === undefined || type === "") {
         throw new Error(
-          "Zum Erzeugen eines Elements braucht die Fabrik entweder ein businessObject oder einen BPMN-Typ.",
+          "To create an element the factory needs either a businessObject or a BPMN type.",
         );
       }
       bo = this.bpmnFactory.create(
@@ -143,19 +142,19 @@ export class BpmnElementFactory {
       }
     }
 
-    // **Kein** Vorgabewert für `waypoints`: `CreateConnectionHandler` von
-    // `diagram-js` ruft den Layouter nur, wenn `connection.waypoints` falsy
-    // ist. Ein leeres Array ist truthy — die Kante bliebe ohne Wegpunkte und
-    // damit ohne zeichenbare Geometrie.
+    // **No** default value for `waypoints`: `diagram-js`'s
+    // `CreateConnectionHandler` only calls the layouter if
+    // `connection.waypoints` is falsy. An empty array is truthy — the edge
+    // would remain without waypoints and thus without drawable geometry.
 
     return this.instantiate(kind, next);
   }
 
   /**
-   * Attribute, die aus den Grafik-Attributen ins semantische Objekt gehören.
-   * Alles Geometrische bleibt draußen — Koordinaten stehen in der DI, nicht im
-   * semantischen Modell. Genau diese Trennung ist der Grund, warum es zwei
-   * Bäume gibt.
+   * Attributes that belong in the semantic object out of the graphics
+   * attributes. Everything geometric stays out — coordinates live in the DI,
+   * not in the semantic model. Exactly this separation is the reason there are
+   * two trees.
    */
   private semanticAttrsFrom(attrs: BpmnElementAttrs): Record<string, unknown> {
     const out: Record<string, unknown> = {};
@@ -164,18 +163,18 @@ export class BpmnElementFactory {
   }
 
   /**
-   * Ereignisdefinition beim Erzeugen mitgeben — `bpmn:TimerEventDefinition`,
+   * Pass the event definition at creation time — `bpmn:TimerEventDefinition`,
    * `bpmn:ErrorEventDefinition`, …
    *
-   * Warum das in die Fabrik gehört und nicht in ein nachgelagertes
-   * `updateProperties`: Ein Ereignis **ist** durch seine Definition definiert.
-   * Wer es zweistufig baut, erzeugt zwei Einträge auf dem Kommandostapel — und
-   * dann stellt ein Undo pro Bedienschritt das Dokument nicht mehr her, weil
-   * ein Bedienschritt zwei Undos braucht. Der Verifikationsstrang hat genau
-   * das gemessen (Bericht §3.5 und §3.6): nicht die Umkehrfunktion war falsch,
-   * sondern die Zahl der Kommandos. `bpmn-js` erzeugt Ereignis und Definition
-   * in einem Schritt; für die Vergleichbarkeit und für ein vorhersagbares
-   * Ctrl-Z muss diese Schicht das auch tun.
+   * Why this belongs in the factory and not in a subsequent
+   * `updateProperties`: an event **is** defined by its definition. Building
+   * it in two steps produces two entries on the command stack — and then one
+   * undo per user step no longer restores the document, because one user step
+   * needs two undos. The verification strand measured exactly that (report
+   * §3.5 and §3.6): it was not the inverse function that was wrong but the
+   * number of commands. `bpmn-js` creates event and definition in one step;
+   * for comparability and for a predictable Ctrl-Z this layer has to do the
+   * same.
    */
   private applyEventDefinition(
     bo: ModdleElement,
@@ -221,7 +220,7 @@ export class BpmnElementFactory {
     return this.createRoot({ ...attrs, businessObject: bo });
   }
 
-  /** `bpmn:SequenceFlow` & Co. werden als Verbindung, alles andere als Form erzeugt. */
+  /** `bpmn:SequenceFlow` & co. are created as a connection, everything else as a shape. */
   createFor(bo: ModdleElement, attrs: BpmnElementAttrs = {}): BpmnElement {
     return isConnectionType(bo.$type)
       ? this.createConnectionFor(bo, attrs)

@@ -1,0 +1,105 @@
+{
+  "source": "issb_ifrs_s1_s2",
+  "entries": [
+    {
+      "code": "S1.1",
+      "name_de": "Zielsetzung",
+      "description_de": "Angabe nachhaltigkeitsbezogener Finanzinformationen, die für die Adressaten von Mehrzweck-Finanzberichten nützlich sind."
+    },
+    {
+      "code": "S1.2",
+      "name_de": "Anwendungsbereich",
+      "description_de": "Nachhaltigkeitsbezogene Risiken und Chancen, von denen vernünftigerweise erwartet werden kann, dass sie sich auf Zahlungsströme, Finanzierungszugang oder Kapitalkosten auswirken."
+    },
+    {
+      "code": "S1.3",
+      "name_de": "Kerninhalt — Governance",
+      "description_de": "Governance-Prozesse, Kontrollen und Verfahren zur Überwachung und Steuerung nachhaltigkeitsbezogener Risiken und Chancen."
+    },
+    {
+      "code": "S1.4",
+      "name_de": "Kerninhalt — Strategie",
+      "description_de": "Strategie für den Umgang mit nachhaltigkeitsbezogenen Risiken und Chancen."
+    },
+    {
+      "code": "S1.5",
+      "name_de": "Kerninhalt — Risikomanagement",
+      "description_de": "Prozesse zur Ermittlung, Beurteilung, Priorisierung und Überwachung nachhaltigkeitsbezogener Risiken und Chancen."
+    },
+    {
+      "code": "S1.6",
+      "name_de": "Kerninhalt — Metriken und Ziele",
+      "description_de": "Leistungskennzahlen und Ziele für nachhaltigkeitsbezogene Risiken und Chancen."
+    },
+    {
+      "code": "S1.7",
+      "name_de": "Verbundene Informationen",
+      "description_de": "Zusammenhänge zwischen nachhaltigkeitsbezogenen Finanzangaben und dem Abschluss."
+    },
+    {
+      "code": "S1.8",
+      "name_de": "Wesentlichkeit",
+      "description_de": "Wesentliche nachhaltigkeitsbezogene Finanzinformationen für die primären Adressaten."
+    },
+    {
+      "code": "S1.9",
+      "name_de": "Vergleichsinformationen",
+      "description_de": "Vergleichsdaten aus früheren Berichtsperioden."
+    },
+    {
+      "code": "S1.10",
+      "name_de": "Quellen der Schätzungsunsicherheit",
+      "description_de": "Wesentliche Schätzungsunsicherheiten in den Nachhaltigkeitsangaben."
+    },
+    {
+      "code": "S2.1",
+      "name_de": "Klima-Governance",
+      "description_de": "Governance-Prozesse für klimabezogene Risiken und Chancen."
+    },
+    {
+      "code": "S2.2",
+      "name_de": "Klimastrategie",
+      "description_de": "Klimabezogener Übergangsplan, Beurteilung der Resilienz und Szenarioanalyse."
+    },
+    {
+      "code": "S2.3",
+      "name_de": "Klima-Risikomanagement",
+      "description_de": "Prozesse zur Ermittlung, Beurteilung und Priorisierung klimabezogener Risiken."
+    },
+    {
+      "code": "S2.4",
+      "name_de": "THG-Emissionen — Scope 1",
+      "description_de": "Absolute THG-Bruttoemissionen: Scope 1."
+    },
+    {
+      "code": "S2.5",
+      "name_de": "THG-Emissionen — Scope 2",
+      "description_de": "Absolute THG-Bruttoemissionen: Scope 2."
+    },
+    {
+      "code": "S2.6",
+      "name_de": "THG-Emissionen — Scope 3",
+      "description_de": "Absolute THG-Bruttoemissionen: Scope 3."
+    },
+    {
+      "code": "S2.7",
+      "name_de": "Klimaziele",
+      "description_de": "Klimabezogene Ziele einschließlich Zielen zur Verringerung der THG-Emissionen."
+    },
+    {
+      "code": "S2.8",
+      "name_de": "Transformationsplan",
+      "description_de": "Derzeitige und erwartete Auswirkungen klimabezogener Risiken auf Geschäftsmodell und Strategie."
+    },
+    {
+      "code": "S2.9",
+      "name_de": "Klimaresilienz",
+      "description_de": "Beurteilung der Klimaresilienz unter verschiedenen Szenarien."
+    },
+    {
+      "code": "S2.10",
+      "name_de": "CO2-Bepreisung",
+      "description_de": "Interne CO2-Preise und ihre Verwendung bei Entscheidungen."
+    }
+  ]
+}

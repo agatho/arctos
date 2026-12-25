@@ -2,15 +2,14 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-01, S05-06, S05-09, S05-10, S05-12]
 //
-// Das ist einer der beiden Pfade aus S05-01: `containsPersonalData: true`
-// war als Schutz kommentiert, fiel aber ohne konfiguriertes lokales
-// Modell still auf den Cloud-Default zurück — der Art.-30-Text ging an
-// api.anthropic.com, ohne Hinweis an Nutzer oder Betreiber.
+// This is one of the two paths from S05-01: `containsPersonalData: true`
+// was commented as a safeguard, but without a configured local model it
+// silently fell back to the cloud default — the Art. 30 text went to
+// api.anthropic.com, without any notice to user or operator.
 //
-// Seit WP6 ist das Flag eine Bedingung: ohne Ollama/LM Studio scheitert
-// der Aufruf mit 403 und dem Text „…es wurde kein Cloud-Provider
-// kontaktiert". Der Fehlschlag wird in `ai_egress_log` mit
-// `outcome='blocked'` festgehalten.
+// Since WP6 the flag is a condition: without Ollama/LM Studio the call
+// fails with 403 and the text "…no cloud provider was contacted". The
+// failure is recorded in `ai_egress_log` with `outcome='blocked'`.
 
 import { db, ropaEntry } from "@grc/db";
 import {
@@ -74,7 +73,7 @@ export const POST = withErrorHandler(async function POST(
       userId: ctx.userId,
       entityType: "ropa_entry",
       entityId: r.id,
-      // Art.-30-Inhalte: darf die Installation nicht verlassen.
+      // Art. 30 content: must not leave the installation.
       containsPersonalData: true,
       messages: buildRopaFieldDraftPrompt({
         ropaTitle: r.title,

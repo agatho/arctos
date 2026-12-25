@@ -1,30 +1,30 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-038] Zwei ambiente `declare module "bpmn-moddle"`.
+ * [ARCTOS-FULL-2026-08-31 · OP-038] Two ambient `declare module "bpmn-moddle"`.
  *
- * **Was das Register behauptet** (`OFFENE-PUNKTE-REGISTER.md`, OP-038, aus
- * `STUFE2-B2-EINBINDUNG.md` §5.1 Punkt 2): „die schmalere App-Fassung kennt
- * weder `ModdleWarning` noch die zweiargumentige `toXML`-Signatur".
+ * **What the register claims** (`OFFENE-PUNKTE-REGISTER.md`, OP-038, from
+ * `STUFE2-B2-EINBINDUNG.md` §5.1 item 2): "the narrower app version knows
+ * neither `ModdleWarning` nor the two-argument `toXML` signature".
  *
- * **Gegen den Code geprüft stimmt das nicht mehr.** Gemessen am 2026-09-02
- * führen beide Dateien `ModdleWarning`, `FromXmlResult`, `ToXmlOptions` und
- * `toXML(element, options)`; `apps/web/src/types/bpmn-moddle.d.ts` sagt in
- * seinem eigenen Kopf: „The declarations are now identical in substance; when
- * one changes, change both." Der gemeldete Typfehler beim Import von
- * `@grc/bpmn` aus `apps/web` tritt nicht mehr auf — `npx tsc --noEmit -p
- * apps/web/tsconfig.json` läuft mit den `@grc/bpmn/grc`- und
- * `@grc/bpmn/draw`-Importen der Diagrammfläche fehlerfrei durch.
+ * **Checked against the code, that is no longer true.** Measured on
+ * 2026-09-02, both files carry `ModdleWarning`, `FromXmlResult`,
+ * `ToXmlOptions` and `toXML(element, options)`;
+ * `apps/web/src/types/bpmn-moddle.d.ts` says in its own header: "The
+ * declarations are now identical in substance; when one changes, change
+ * both." The reported type error when importing `@grc/bpmn` from `apps/web`
+ * no longer occurs — `npx tsc --noEmit -p apps/web/tsconfig.json` runs
+ * through without errors with the `@grc/bpmn/grc` and `@grc/bpmn/draw`
+ * imports of the diagram surface.
  *
- * **Was bleibt**, ist der Befund dahinter: zwei ambiente Deklarationen
- * desselben Moduls in zwei TypeScript-Programmen sind ein stiller Fehlerherd,
- * und der Satz „change both" ist ein Kommentar, kein Wächter. Genau dieser
- * fehlende Wächter ist die Ursache, aus der die Drift überhaupt entstehen
- * konnte.
+ * **What remains** is the finding behind it: two ambient declarations of the
+ * same module in two TypeScript programs are a silent source of errors, and
+ * the sentence "change both" is a comment, not a guard. Exactly this missing
+ * guard is the cause that allowed the drift to arise in the first place.
  *
- * **Warum hier ein Wächter und nicht die Zusammenführung.** Die
- * Zusammenführung berührt `packages/bpmn/src/model/bpmn-moddle.d.ts`
- * (Dateihoheit eines anderen Strangs) und `apps/web/src/types/`. Dieser Test
- * hält die beiden Fassungen so lange in Deckung, bis der zuständige Strang sie
- * vereinigt; er ist die billigere Hälfte und die, die sofort beisst.
+ * **Why a guard here and not the merge.** The merge touches
+ * `packages/bpmn/src/model/bpmn-moddle.d.ts` (file ownership of another
+ * strand) and `apps/web/src/types/`. This test keeps the two versions in
+ * line until the responsible strand unifies them; it is the cheaper half and
+ * the one that bites immediately.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -44,11 +44,11 @@ const PKG_DECL = join(
 );
 
 /**
- * Der Deklarationsblock ohne Kommentare und Leerraum.
+ * The declaration block without comments and whitespace.
  *
- * Verglichen wird die **Substanz**, nicht der Text: die beiden Dateien
- * begründen sich unterschiedlich, und das sollen sie auch. Was übereinstimmen
- * muss, ist die Typfläche.
+ * What is compared is the **substance**, not the text: the two files justify
+ * themselves differently, and they are meant to. What must match is the type
+ * surface.
  */
 function surface(path: string): string {
   return readFileSync(path, "utf8")
@@ -59,39 +59,38 @@ function surface(path: string): string {
     .trim();
 }
 
-describe("OP-038 — die beiden bpmn-moddle-Deklarationen", () => {
-  it("beschreiben dieselbe Typfläche", () => {
-    // Reisst dieser Vergleich, ist genau der Fehlerherd zurück, den das
-    // Register beschreibt: ein Programm kennt eine Signatur, das andere nicht,
-    // und derselbe Quelltext übersetzt an einer Stelle und an der anderen
-    // nicht.
+describe("OP-038 — the two bpmn-moddle declarations", () => {
+  it("describe the same type surface", () => {
+    // If this comparison breaks, exactly the source of errors the register
+    // describes is back: one program knows a signature, the other does not,
+    // and the same source text compiles in one place and not in the other.
     expect(surface(APP_DECL)).toBe(surface(PKG_DECL));
   });
 
-  it("führen beide die Teile, deren Fehlen das Register meldet", () => {
-    // Der Nachweis zur Korrektur am Register: die konkret genannten Lücken
-    // („kennt weder ModdleWarning noch die zweiargumentige toXML-Signatur")
-    // sind in **beiden** Fassungen geschlossen.
+  it("both carry the parts whose absence the register reports", () => {
+    // The evidence for the correction to the register: the specifically
+    // named gaps ("knows neither ModdleWarning nor the two-argument toXML
+    // signature") are closed in **both** versions.
     for (const path of [APP_DECL, PKG_DECL]) {
       const text = readFileSync(path, "utf8");
-      expect(text, `${path}: ModdleWarning fehlt`).toContain(
+      expect(text, `${path}: ModdleWarning missing`).toContain(
         "interface ModdleWarning",
       );
-      expect(text, `${path}: ToXmlOptions fehlt`).toContain(
+      expect(text, `${path}: ToXmlOptions missing`).toContain(
         "interface ToXmlOptions",
       );
       expect(
         /toXML\(\s*element:\s*ModdleElement,\s*options\?:\s*ToXmlOptions,?\s*\)/.test(
           text,
         ),
-        `${path}: zweiargumentige toXML-Signatur fehlt`,
+        `${path}: two-argument toXML signature missing`,
       ).toBe(true);
     }
   });
 
-  it("es gibt genau diese zwei und keine dritte", () => {
-    // Eine dritte Fassung wäre die nächste Stufe desselben Fehlers. Der Test
-    // zählt sie, statt darauf zu vertrauen, dass niemand eine anlegt.
+  it("there are exactly these two and no third", () => {
+    // A third version would be the next stage of the same error. The test
+    // counts them instead of trusting that nobody creates one.
     const found = declarationsUnder(join(ROOT, "apps"))
       .concat(declarationsUnder(join(ROOT, "packages")))
       .sort();
@@ -99,35 +98,35 @@ describe("OP-038 — die beiden bpmn-moddle-Deklarationen", () => {
   });
 });
 
-/** Alle `.d.ts` unter `dir`, die `declare module "bpmn-moddle"` enthalten. */
+/** All `.d.ts` under `dir` that contain `declare module "bpmn-moddle"`. */
 function declarationsUnder(dir: string): string[] {
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-5 · OP-173] Hier stand bis zur
-  // Aufnahme von `apps/web` in die Lint-Ratsche
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-5 · OP-173] Until `apps/web` was added
+  // to the lint ratchet, this read
   //
   //     const { readdirSync, statSync } = require("node:fs") as typeof import("node:fs");
   //
-  // — ein `require()` in einer Datei, die drei Zeilen weiter oben dasselbe
-  // Modul bereits statisch importiert und mit `import.meta.dirname` arbeitet,
-  // also unzweifelhaft ein ES-Modul ist. Gemessen:
+  // — a `require()` in a file that, three lines further up, already imports
+  // the same module statically and works with `import.meta.dirname`, and is
+  // therefore unquestionably an ES module. Measured:
   // `node --input-type=module -e 'require("node:fs")'` -> `ReferenceError:
-  // require is not defined in ES module scope`. Getragen hat es
-  // ausschliesslich der CJS-Interop des Vitest-Laeufers; unter jedem nativen
-  // ESM-Lader waere die Funktion beim ersten Aufruf gestorben. Dazu war
-  // `as typeof import("node:fs")` eine Zusicherung ueber einen Wert, den
-  // TypeScript hier gar nicht kennt — sie haette jeden Tippfehler im
-  // Modulnamen gedeckt. Beides faellt mit dem statischen Import weg.
+  // require is not defined in ES module scope`. It was carried solely by the
+  // CJS interop of the Vitest runner; under any native ESM loader the
+  // function would have died on its first call. On top of that,
+  // `as typeof import("node:fs")` was an assertion about a value that
+  // TypeScript does not know here at all — it would have covered any typo in
+  // the module name. Both go away with the static import.
   const out: string[] = [];
   const walk = (current: string): void => {
-    // [OP-257 · js/file-system-race] Vorher: `readdirSync(current)`, dann
-    // `statSync(full)`, dann `readFileSync(full)` — zwischen Pruefung und
-    // Benutzung liegt ein Fenster, in dem sich der Eintrag aendern kann. Die
-    // Art des Eintrags kommt jetzt aus DEMSELBEN `readdir`-Aufruf; damit gibt
-    // es kein Fenster mehr und einen Systemaufruf je Eintrag weniger.
+    // [OP-257 · js/file-system-race] Previously: `readdirSync(current)`, then
+    // `statSync(full)`, then `readFileSync(full)` — between check and use
+    // there is a window in which the entry can change. The kind of entry now
+    // comes from the SAME `readdir` call; so there is no window any more and
+    // one system call fewer per entry.
     //
-    // Unterschied, der benannt gehoert: `statSync` folgt einem Symlink,
-    // `dirent.isDirectory()` nicht. Fuer diesen Baum ist das folgenlos —
-    // `node_modules` ist ausgeschlossen, und dort sitzen die einzigen
-    // verlinkten Verzeichnisse (npm-Workspaces).
+    // A difference that deserves naming: `statSync` follows a symlink,
+    // `dirent.isDirectory()` does not. For this tree that is without
+    // consequence — `node_modules` is excluded, and that is where the only
+    // linked directories sit (npm workspaces).
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       if (
         entry.name === "node_modules" ||

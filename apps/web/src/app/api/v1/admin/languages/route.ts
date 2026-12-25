@@ -1,6 +1,8 @@
 // Sprint 21: Organization Language Configuration API
 // GET /api/v1/admin/languages — get org language config
 // PUT /api/v1/admin/languages — update org language config
+// [OP-506] Both also carry the organisation's time zone (`timeZone`), in
+// which server output shows timestamps.
 
 import { db } from "@grc/db";
 import {
@@ -9,6 +11,7 @@ import {
   LANGUAGE_LABELS,
 } from "@grc/shared";
 import { sql } from "drizzle-orm";
+import { resolveTimeZone } from "@grc/shared/locales";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -23,7 +26,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
   const result = await db.execute(sql`
     SELECT
       default_language,
-      active_languages
+      active_languages,
+      time_zone
     FROM organization
     WHERE id = ${ctx.orgId}
   `);
@@ -31,6 +35,7 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
   const rows = result as unknown as Array<{
     default_language: string;
     active_languages: string[] | string;
+    time_zone: string | null;
   }>;
 
   if (!rows || rows.length === 0) {
@@ -64,6 +69,7 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
       activeLanguages,
       languages,
       supportedLanguages: SUPPORTED_LANGUAGES,
+      timeZone: resolveTimeZone(orgRow.time_zone),
     },
   });
 });
@@ -86,7 +92,10 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
       !body.data.activeLanguages.includes(body.data.defaultLanguage)
     ) {
       return Response.json(
-        { error: "Default language must be in active languages list" },
+        {
+          error: "Default language must be in active languages list",
+          detailCode: "default_language_inactive",
+        },
         { status: 422 },
       );
     }
@@ -97,6 +106,16 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
       await tx.execute(sql`
         UPDATE organization
         SET default_language = ${body.data.defaultLanguage},
+            updated_at = now(),
+            updated_by = ${ctx.userId}
+        WHERE id = ${ctx.orgId}
+      `);
+    }
+
+    if (body.data.timeZone) {
+      await tx.execute(sql`
+        UPDATE organization
+        SET time_zone = ${body.data.timeZone},
             updated_at = now(),
             updated_by = ${ctx.userId}
         WHERE id = ${ctx.orgId}
@@ -119,6 +138,7 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
     data: {
       defaultLanguage: body.data.defaultLanguage,
       activeLanguages: body.data.activeLanguages,
+      timeZone: body.data.timeZone,
     },
   });
 });

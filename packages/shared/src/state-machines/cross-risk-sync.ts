@@ -1,7 +1,7 @@
 // Cross-Module Risk-Sync (Epic 6.2)
 //
-// Mappt DPIA-Risks (dpia_risk) und AI-Risks (aiFria.rightsAssessed + aiIncident)
-// in das Enterprise Risk Register (risk).
+// Maps DPIA risks (dpia_risk) and AI risks (aiFria.rightsAssessed + aiIncident)
+// into the enterprise risk register (risk).
 
 export type DpiaSeverity = "high" | "medium" | "low";
 export type DpiaLikelihood = "high" | "medium" | "low";
@@ -33,7 +33,7 @@ export interface SyncedRiskDraft {
   inherentLikelihood: number; // 1-5
   inherentImpact: number; // 1-5
   riskScoreInherent: number;
-  /** Persistiert als catalogSource + catalogEntryId fuer Idempotenz */
+  /** Persisted as catalogSource + catalogEntryId for idempotency */
   catalogSource: string;
   catalogEntryId: string;
 }
@@ -93,7 +93,7 @@ export function mapFriaRightToErm(src: FriaRightSource): SyncedRiskDraft {
     low: 2,
     negligible: 1,
   };
-  const lh = impactScale[src.residualRisk]; // residual-risk als likelihood-proxy
+  const lh = impactScale[src.residualRisk]; // residual risk as likelihood proxy
   const im = impactScale[src.impact];
 
   return {
@@ -151,9 +151,9 @@ export function mapAiIncidentToErm(src: AiIncidentSource): SyncedRiskDraft {
 
 // ─── Sync Decision Logic ──────────────────────────────────────
 //
-// Fuer Idempotenz: wenn Risk mit gleichem (catalogSource, catalogEntryId)
-// existiert => update, sonst insert. Threshold-Check: nur syncen wenn Score
-// >= 6 (medium x medium = 9, low x medium = 3 -> filtere low-priority).
+// For idempotency: if a risk with the same (catalogSource, catalogEntryId)
+// exists => update, otherwise insert. Threshold check: only sync if score
+// >= 6 (medium x medium = 9, low x medium = 3 -> filter out low priority).
 
 export interface SyncDecision {
   shouldSync: boolean;
@@ -168,13 +168,13 @@ export function decideRiskSync(
   if (draft.riskScoreInherent < minScore) {
     return {
       shouldSync: false,
-      reason: `Score ${draft.riskScoreInherent} < threshold ${minScore}. Nicht ERM-worthy.`,
+      reason: `Score ${draft.riskScoreInherent} < threshold ${minScore}. Not ERM-worthy.`,
       score: draft.riskScoreInherent,
     };
   }
   return {
     shouldSync: true,
-    reason: `Score ${draft.riskScoreInherent} >= threshold ${minScore}. Sync in ERM.`,
+    reason: `Score ${draft.riskScoreInherent} >= threshold ${minScore}. Sync to ERM.`,
     score: draft.riskScoreInherent,
   };
 }
@@ -193,13 +193,18 @@ export interface SyncBatchResult {
   eligibleForSync: number;
   filteredByThreshold: number;
   drafts: SyncedRiskDraft[];
-  skipped: Array<{ catalogEntryId: string; reason: string }>;
+  /** [OP-506] `score` lets a page say why in the reader's language. */
+  skipped: Array<{ catalogEntryId: string; reason: string; score: number }>;
 }
 
 export function buildSyncBatch(input: SyncBatchInput): SyncBatchResult {
   const minScore = input.minScore ?? 6;
   const drafts: SyncedRiskDraft[] = [];
-  const skipped: Array<{ catalogEntryId: string; reason: string }> = [];
+  const skipped: Array<{
+    catalogEntryId: string;
+    reason: string;
+    score: number;
+  }> = [];
 
   const processCandidate = (draft: SyncedRiskDraft) => {
     const decision = decideRiskSync(draft, minScore);
@@ -209,6 +214,7 @@ export function buildSyncBatch(input: SyncBatchInput): SyncBatchResult {
       skipped.push({
         catalogEntryId: draft.catalogEntryId,
         reason: decision.reason,
+        score: decision.score,
       });
     }
   };

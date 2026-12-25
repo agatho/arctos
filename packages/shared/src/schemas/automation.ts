@@ -121,7 +121,7 @@ export const escalateActionConfigSchema = z.object({
 });
 
 export const triggerWebhookActionConfigSchema = z.object({
-  webhookId: z.string().uuid(),
+  webhookId: z.string().guid(),
 });
 
 export const automationActionSchema = z.object({
@@ -167,13 +167,14 @@ export const activateRuleSchema = z.object({
 // ─── Execution Query Schema ─────────────────────────────────
 
 export const automationExecutionQuerySchema = z.object({
-  ruleId: z.string().uuid().optional(),
+  ruleId: z.string().guid().optional(),
   status: z.enum(automationExecutionStatusValues).optional(),
   entityType: z.string().max(50).optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  // [OP-176] No `page`/`limit` here: the route paginates with `paginate()`
+  // (lib/api.ts), which reads and validates both itself. Keys in this
+  // schema were validated a second time, with other defaults, and dropped.
 });
 
 // ─── Rule List Query Schema ─────────────────────────────────
@@ -185,23 +186,25 @@ export const automationRuleQuerySchema = z.object({
     .optional(),
   triggerType: z.enum(automationTriggerTypeValues).optional(),
   search: z.string().max(200).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  // [OP-176] No `page`/`limit` here: the route paginates with `paginate()`
+  // (lib/api.ts), which reads and validates both itself. Keys in this
+  // schema were validated a second time, with other defaults, and dropped.
 });
 
 // ─── Template Query Schema ──────────────────────────────────
 
 export const automationTemplateQuerySchema = z.object({
   category: z.enum(automationTemplateCategoryValues).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  // [OP-176] No `page`/`limit` here: the route paginates with `paginate()`
+  // (lib/api.ts), which reads and validates both itself. Keys in this
+  // schema were validated a second time, with other defaults, and dropped.
 });
 
 // ─── Dry-Run Test Schema ────────────────────────────────────
 
 export const automationDryRunSchema = z.object({
   entityType: z.string().min(1).max(50).optional(),
-  entityId: z.string().uuid().optional(),
+  entityId: z.string().guid().optional(),
 });
 
 // Re-export enum arrays

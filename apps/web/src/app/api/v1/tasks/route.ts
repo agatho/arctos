@@ -109,6 +109,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           taskId: row.id,
           taskTitle: body.data.title,
           assignedBy: ctx.userId,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "task_assigned",
+          bodyParams: {
+            taskTitle: body.data.title,
+            description: body.data.description ?? "",
+          },
         },
         createdBy: ctx.userId,
       });
@@ -182,8 +188,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   }
 
   // Due date range filters
-  // [Welle 4b-7 · OP-116] `new Date("garbage")` wirft nicht — der Treiber
-  // wirft, mit `RangeError` statt SQLSTATE, und der Wickel macht daraus 500.
+  // [Wave 4b-7 · OP-116] `new Date("garbage")` does not throw — the driver
+  // throws, with `RangeError` instead of SQLSTATE, and the wrapper turns it into a 500.
   const dueBefore = searchParams.get("due_before");
   if (dueBefore) {
     const d = toDateParam(dueBefore);

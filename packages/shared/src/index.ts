@@ -4,12 +4,25 @@ export * from "./modules";
 export * from "./process-status";
 // B2 Release-Cycle: multi-stage approval chain logic (process_approval_step)
 export * from "./process-approval";
+export * from "./document-link-rules";
 // DMS document control: major/minor versioning, effective dating,
 // four-eyes check, review-reminder staging, retention-purge rules.
 export * from "./document-control";
+export * from "./calendar-template";
+export * from "./calendar-recurrence";
 // Control embeddings: canonical text + SHA-256 content hash for the
 // pgvector sync cron (control_embedding, migration 0377).
 export * from "./control-embedding";
+// [OP-388] Event log parsing and basic process mining.
+export * from "./process-mining";
+export * from "./archimate-exchange";
+export * from "./continuous-audit-builtins";
+export * from "./monte-carlo";
+export * from "./icfr";
+export * from "./attack-paths";
+export * from "./kri-trend";
+export * from "./portfolio-csv";
+export * from "./evidence-review-rules";
 export {
   getRequiredHexKey,
   aesGcmEncrypt,
@@ -175,6 +188,15 @@ export {
   type ResolvedAcceptanceAuthority,
 } from "./state-machines/risk-acceptance";
 export {
+  ESG_REPORT_STATUSES,
+  ESG_REPORT_ACTIONS,
+  ESG_REPORT_ACTION_RULES,
+  isEsgReportAction,
+  validateEsgReportAction,
+  type EsgReportAction,
+} from "./state-machines/esg-annual-report";
+export { riskScoreLevel, type RiskScoreLevel } from "./risk-score-level";
+export {
   PROGRAMME_JOURNEY_STATUSES,
   PROGRAMME_JOURNEY_TRANSITIONS,
   isProgrammeJourneyStatus,
@@ -290,6 +312,9 @@ export {
   canTransitionToProduction,
   classifyAiSystem,
   validateHighRiskProductionGate,
+  aiActNotice,
+  aiActNoticeMessages,
+  type AiActNotice,
   type AiRiskCategory,
   type AiDevelopmentStage,
   type ProhibitedPracticesFlags,
@@ -384,6 +409,7 @@ export {
   type GpaiObligationResult,
   type AnnualReportInput,
   type AnnualReportResult,
+  type AnnualReportItem,
 } from "./state-machines/aiact-gpai-report";
 export {
   aggregateCrossFindings,
@@ -448,6 +474,7 @@ export * from "./lib/damage-index";
 export * from "./lib/bpmn-raci-engine";
 export * from "./lib/bpmn-walkthrough-engine";
 export * from "./lib/excel-to-bpmn";
+export * from "./lib/excel-stream-reader";
 export * from "./lib/framework-test-plans";
 // ADR-011 rev.3 — external audit-chain anchors.
 // These modules import node: built-ins (crypto, fs, tls via the OTS lib)
@@ -476,3 +503,9 @@ export {
 // [OP-286] Password rules, shared with the operator path in
 // packages/db/src/create-admin.ts.
 export * from "./password-policy";
+// [OP-472] Attribute sampling (sample size, evaluation, seeded selection)
+// and the CCM dashboard aggregation.
+export * from "./lib/attribute-sampling";
+export * from "./lib/ccm-dashboard";
+// [OP-521] VaR and sensitivity engine of the risk quantification module.
+export * from "./lib/risk-quant-engine";

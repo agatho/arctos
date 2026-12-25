@@ -18,6 +18,7 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface MarketplaceListing {
   id: string;
@@ -42,9 +43,31 @@ interface MarketplaceCategory {
   categoryType: string;
 }
 
+/**
+ * [OP-537] The categories installed by migration 0539 carry the category
+ * type as slug; their names come from the message catalogue. A category an
+ * administrator created keeps the name it was given.
+ */
+const BUILT_IN_CATEGORY_SLUGS = [
+  "connector",
+  "framework",
+  "template",
+  "dashboard",
+  "ai_prompt",
+  "industry_pack",
+  "workflow",
+  "report",
+] as const;
+type BuiltInCategorySlug = (typeof BUILT_IN_CATEGORY_SLUGS)[number];
+
+function isBuiltInCategory(slug: string): slug is BuiltInCategorySlug {
+  return (BUILT_IN_CATEGORY_SLUGS as readonly string[]).includes(slug);
+}
+
 export default function MarketplacePage() {
   return (
     <ModuleGate moduleKey="marketplace">
+      <ModuleTabNav />
       <MarketplaceBrowse />
     </ModuleGate>
   );
@@ -158,7 +181,9 @@ function MarketplaceBrowse() {
           <option value="">{t("allCategories")}</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.id}>
-              {cat.name}
+              {isBuiltInCategory(cat.slug)
+                ? t(`categories.${cat.slug}`)
+                : cat.name}
             </option>
           ))}
         </select>

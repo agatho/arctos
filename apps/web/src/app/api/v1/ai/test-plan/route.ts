@@ -1,9 +1,9 @@
 // POST /api/v1/ai/test-plan — AI-generated test plan for a control
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06, S05-09, S05-10, S05-11, S05-12]
-// Vorher: Inline-Prompt mit Kontroll-, Test- und Feststellungstexten im
-// Fliesstext, kein Rate-Limit, `testPlan = { error: "Failed to parse AI
-// response" }` als Ergebnisobjekt im Erfolgspfad.
+// Before: an inline prompt with control, test and finding texts in the
+// running text, no rate limit, `testPlan = { error: "Failed to parse AI
+// response" }` as the result object on the success path.
 
 import { db, control, finding, controlTest } from "@grc/db";
 import { eq, and, isNull, desc } from "drizzle-orm";

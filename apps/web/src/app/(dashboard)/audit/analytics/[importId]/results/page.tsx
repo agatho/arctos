@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter, useParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -111,7 +112,9 @@ function ResultsInner() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2">
-                      <Badge variant="outline">{result.analysisType}</Badge>
+                      <Badge variant="outline">
+                        {enumLabel(t, "analysisTypes", result.analysisType)}
+                      </Badge>
                       {summary.significance ? (
                         <Badge variant="destructive">
                           <AlertTriangle className="mr-1 h-3 w-3" />

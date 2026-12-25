@@ -42,10 +42,10 @@ export default function RcsaCampaignsListPage() {
   const { formatDate } = useDateFormat();
   const [statusFilter, setStatusFilter] = useState<string>("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Statusfilter ist Teil des
-  // Schlüssels. Eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The status filter is part of the key. A
+  // non-ok response yields an empty list, as before.
   const {
     data: campaigns = [],
     isPending: loading,
@@ -72,22 +72,17 @@ export default function RcsaCampaignsListPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">
-              {t("campaigns") || "RCSA-Kampagnen"}
-            </h1>
-            <p className="text-muted-foreground">
-              {t("campaignsSubtitle") ||
-                "Risk & Control Self-Assessments verwalten"}
-            </p>
+            <h1 className="text-2xl font-bold">{t("campaigns")}</h1>
+            <p className="text-muted-foreground">{t("campaignsSubtitle")}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={fetchCampaigns}>
               <RefreshCcw className="mr-2 h-4 w-4" />
-              Aktualisieren
+              {t("common.refresh")}
             </Button>
             <Button onClick={() => router.push("/rcsa/campaigns/new")}>
               <Plus className="mr-2 h-4 w-4" />
-              Neue Kampagne
+              {t("campaign.create")}
             </Button>
           </div>
         </div>
@@ -102,12 +97,12 @@ export default function RcsaCampaignsListPage() {
               onClick={() => setStatusFilter(s)}
             >
               {s === ""
-                ? "Alle"
+                ? t("campaign.statusAll")
                 : s === "draft"
-                  ? "Entwurf"
+                  ? t("campaign.status.draft")
                   : s === "active"
-                    ? "Aktiv"
-                    : "Abgeschlossen"}
+                    ? t("campaign.status.active")
+                    : t("campaign.status.completed")}
             </Button>
           ))}
         </div>
@@ -119,16 +114,16 @@ export default function RcsaCampaignsListPage() {
         ) : campaigns.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <ClipboardCheck className="h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium">Keine Kampagnen vorhanden</h3>
+            <h3 className="text-lg font-medium">{t("campaign.emptyTitle")}</h3>
             <p className="text-muted-foreground mt-1">
-              Erstellen Sie Ihre erste RCSA-Kampagne
+              {t("campaign.emptyHint")}
             </p>
             <Button
               className="mt-4"
               onClick={() => router.push("/rcsa/campaigns/new")}
             >
               <Plus className="mr-2 h-4 w-4" />
-              Kampagne erstellen
+              {t("campaign.createAction")}
             </Button>
           </div>
         ) : (
@@ -147,13 +142,19 @@ export default function RcsaCampaignsListPage() {
                       <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                         <Users className="h-3.5 w-3.5" />
                         <span>
-                          {campaign.completedAssessments}/
-                          {campaign.totalAssessments} abgeschlossen
+                          {t("campaign.progress", {
+                            completed: campaign.completedAssessments,
+                            total: campaign.totalAssessments,
+                          })}
                         </span>
                         {campaign.dueDate && (
                           <>
                             <Clock className="h-3.5 w-3.5 ml-2" />
-                            <span>Fällig: {formatDate(campaign.dueDate)}</span>
+                            <span>
+                              {t("campaign.dueOn", {
+                                date: formatDate(campaign.dueDate),
+                              })}
+                            </span>
                           </>
                         )}
                       </div>
@@ -166,11 +167,11 @@ export default function RcsaCampaignsListPage() {
                     }
                   >
                     {campaign.status === "draft"
-                      ? "Entwurf"
+                      ? t("campaign.status.draft")
                       : campaign.status === "active"
-                        ? "Aktiv"
+                        ? t("campaign.status.active")
                         : campaign.status === "completed"
-                          ? "Abgeschlossen"
+                          ? t("campaign.status.completed")
                           : campaign.status}
                   </Badge>
                 </div>

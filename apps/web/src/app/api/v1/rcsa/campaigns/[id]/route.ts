@@ -92,7 +92,10 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (existing.status !== "draft") {
     return Response.json(
-      { error: "Only draft campaigns can be updated" },
+      {
+        error: "Only draft campaigns can be updated",
+        detailCode: "only_draft_editable",
+      },
       { status: 409 },
     );
   }
@@ -145,7 +148,10 @@ export const DELETE = withErrorHandler(async function DELETE(
 
   if (existing.status !== "draft") {
     return Response.json(
-      { error: "Only draft campaigns can be deleted" },
+      {
+        error: "Only draft campaigns can be deleted",
+        detailCode: "only_draft_editable",
+      },
       { status: 409 },
     );
   }

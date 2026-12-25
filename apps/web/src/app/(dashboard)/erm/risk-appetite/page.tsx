@@ -9,6 +9,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { enumLabel } from "@/lib/enum-label";
 
 interface DashboardItem {
   category: string;
@@ -46,11 +47,12 @@ export default function RiskAppetitePage() {
 
 function RiskAppetiteInner() {
   const t = useTranslations("boardKpi");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die beiden Abrufe liefen immer
-  // gemeinsam und werden gemeinsam gelesen — deshalb eine Abfrage. Nicht-ok-
-  // Antworten ergeben wie vorher eine leere Liste bzw. `null`.
+  const riskT = useTranslations("risk");
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The two fetches always ran together and
+  // are read together — hence one query. Non-ok responses yield an empty
+  // list or `null` respectively, as before.
   const {
     data: bundle,
     isPending: loading,
@@ -234,8 +236,8 @@ function RiskAppetiteInner() {
                     <td className="py-2 px-3 font-medium text-gray-900 max-w-[200px] truncate">
                       {b.riskTitle}
                     </td>
-                    <td className="py-2 px-3 text-gray-600 capitalize">
-                      {b.riskCategory}
+                    <td className="py-2 px-3 text-gray-600">
+                      {enumLabel(riskT, "category", b.riskCategory)}
                     </td>
                     <td className="py-2 px-3 text-right font-mono text-red-600">
                       {b.residualScore}

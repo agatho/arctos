@@ -1,22 +1,23 @@
 "use client";
 
-// [ARCTOS-FULL-2026-08-31 · OP-001] Pflegemaske 1 von 4 — `process_lane`.
+// [ARCTOS-FULL-2026-08-31 · OP-001] Maintenance form 1 of 4 — `process_lane`.
 //
-// Gepflegt wird ausschliesslich der TRÄGER einer Lane: Rolle,
-// Organisationseinheit, Dienstleister, „extern", Drittland. Name, Art und
-// Reihenfolge stehen im BPMN-Modell und werden vom Import gehalten (OP-002) —
-// sie sind hier bewusst nur lesbar, weil das nächste Speichern einer Version
-// sie ohnehin überschriebe.
+// Only the OWNER of a lane is maintained: role, organisational unit,
+// service provider, "external", third country. Name, type and order live in
+// the BPMN model and are kept by the import (OP-002) — they are
+// deliberately read-only here, because the next save of a version would
+// overwrite them anyway.
 //
-// Der Ladepfad geht über `fetchJson`, nicht über nacktes `fetch`: ein Fehler
-// muss als Fehler erscheinen. Der Leerzustand dieser Seite bedeutet „dieser
-// Prozess hat keine Lanes", und das ist eine Aussage über den Datenbestand —
-// eine kaputte Anfrage darf sie nicht treffen (OP-050).
+// The load path goes through `fetchJson`, not bare `fetch`: an error must
+// appear as an error. The empty state of this page means "this process has
+// no lanes", and that is a statement about the data — a broken request
+// must not make it (OP-050).
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { ArrowLeft, Loader2, AlertTriangle, Trash2 } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -33,7 +34,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { fetchJson, ApiRequestError } from "@/lib/api-client";
+import { fetchJson } from "@/lib/api-client";
 
 interface LaneRow {
   id: string;
@@ -74,7 +75,7 @@ interface LanesResponse {
   };
 }
 
-/** Der bearbeitbare Teil einer Zeile — genau die Felder, die nicht im XML stehen. */
+/** The editable part of a row — exactly the fields that are not in the XML. */
 interface Draft {
   customRoleId: string;
   orgUnitId: string;
@@ -97,6 +98,9 @@ export default function ProcessLanesPage() {
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
   const t = useTranslations("processGrc");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-506] A string, so the loader can depend on it without re-running.
+  const loadFailedText = t("common.loadFailed");
 
   const [resp, setResp] = useState<LanesResponse | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -122,18 +126,14 @@ export default function ProcessLanesPage() {
         for (const row of json.data) next[row.id] = draftOf(row);
         setDrafts(next);
       } catch (e) {
-        // Kein `setResp([])`: der Fehler wird gezeigt, nicht in einen
-        // Leerzustand übersetzt.
-        setError(
-          e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
-        );
+        // No `setResp([])`: the error is shown, not translated into an
+        // empty state.
+        setError(apiErrorMessage(e, loadFailedText));
       } finally {
         setLoading(false);
       }
     },
-    [processId],
+    [processId, apiErrorMessage, loadFailedText],
   );
 
   useEffect(() => {
@@ -163,10 +163,7 @@ export default function ProcessLanesPage() {
     } catch (e) {
       setRowError((prev) => ({
         ...prev,
-        [row.id]:
-          e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
+        [row.id]: apiErrorMessage(e, t("common.saveFailed")),
       }));
     } finally {
       setSavingId(null);
@@ -183,10 +180,7 @@ export default function ProcessLanesPage() {
     } catch (e) {
       setRowError((prev) => ({
         ...prev,
-        [row.id]:
-          e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
+        [row.id]: apiErrorMessage(e, t("common.actionFailed")),
       }));
     } finally {
       setSavingId(null);
@@ -357,9 +351,9 @@ export default function ProcessLanesPage() {
                               }
                             >
                               <option value="">{t("common.none")}</option>
-                              {/* Der aktuell hinterlegte Dienstleister bleibt
-                                  wählbar, auch wenn die Suche ihn gerade nicht
-                                  liefert — sonst löschte ein Speichern ihn. */}
+                              {/* The currently stored service provider stays
+                                  selectable even if the search does not
+                                  return it right now — otherwise a save would delete it. */}
                               {row.vendorId &&
                                 !resp.options.vendors.some(
                                   (v) => v.id === row.vendorId,

@@ -1,7 +1,7 @@
-// Cron Job: Programme Cockpit — Wöchentlicher Progress-Snapshot
+// Cron Job: Programme Cockpit — weekly progress snapshot
 //
-// Schreibt einen Snapshot des aktuellen progress_percent in den Event-Log,
-// damit Trend-Analysen über die Zeit möglich sind. Frequenz: wöchentlich Mo 07:00.
+// Writes a snapshot of the current progress_percent into the event log,
+// so that trend analyses over time are possible. Frequency: weekly, Mon 07:00.
 
 import {
   db,

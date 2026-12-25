@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Legacy-Pfad: der bisherige Viewer auf `bpmn-js` (`NavigatedViewer`).
+ * Legacy path: the previous viewer on `bpmn-js` (`NavigatedViewer`).
  *
- * Unverändert bis auf Typherkunft und Exportnamen — siehe den Kopf von
- * `bpmn-editor-legacy.tsx`.
+ * Unchanged except for the origin of its types and its export names — see
+ * the header of `bpmn-editor-legacy.tsx`.
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -60,6 +60,10 @@ export function BpmnViewerLegacy({
   // view — the WCAG 1.1.1 equivalent for a diagram.
   const [modelElements, setModelElements] = useState<BpmnA11yElement[]>([]);
   const t = useTranslations("bpmn");
+  // [OP-502] The fallback load error is read inside the mount effect, whose
+  // dependency list must not grow (a re-init would reset the viewport).
+  // A ref seeded once with the translated text keeps it out of that list.
+  const loadFailedTextRef = useRef(t("load.viewerFailed"));
   const describedById = useId();
 
   // Store latest callback in ref to avoid re-init.
@@ -149,7 +153,7 @@ export function BpmnViewerLegacy({
       } catch (err) {
         if (!destroyed) {
           setError(
-            err instanceof Error ? err.message : "Failed to load BPMN viewer",
+            err instanceof Error ? err.message : loadFailedTextRef.current,
           );
           setLoading(false);
         }
@@ -170,12 +174,12 @@ export function BpmnViewerLegacy({
   }, [xml]);
 
   // Apply risk overlays.
-  // [Welle 7a · OP-080] `t` gehoert in die Abhaengigkeiten beider
-  // Einblendungs-Effekte: sie setzen zugaengliche Namen aus uebersetztem Text
-  // (`makeInteractiveOverlay({ label: t(...) })`). Ohne `t` blieben diese
-  // Namen nach einem Sprachwechsel in der alten Sprache — der Sprachwaehler
-  // haengt Clientkomponenten nicht neu ein. Beide Effekte raeumen ihre eigenen
-  // Einblendungen vorher ab und sind damit wiederholbar.
+  // [Wave 7a · OP-080] `t` belongs in the dependencies of both overlay
+  // effects: they set accessible names from translated text
+  // (`makeInteractiveOverlay({ label: t(...) })`). Without `t` these names
+  // would stay in the old language after a language switch — the language
+  // switcher does not remount client components. Both effects clear their
+  // own overlays first and are therefore repeatable.
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || loading || !riskOverlayData?.length) return;
@@ -297,7 +301,7 @@ export function BpmnViewerLegacy({
         className={`flex items-center justify-center rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 ${className ?? ""}`}
         style={{ minHeight }}
       >
-        <p className="text-sm text-gray-400">No BPMN diagram available</p>
+        <p className="text-sm text-gray-400">{t("load.noDiagram")}</p>
       </div>
     );
   }

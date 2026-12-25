@@ -1,36 +1,35 @@
 /**
- * Die Brücke zwischen den heutigen API-Routen und dem Vertrag der
- * GRC-Diagrammschicht (`packages/bpmn/src/grc/contract.ts`, beschrieben in
+ * The bridge between today's API routes and the contract of the GRC diagram
+ * layer (`packages/bpmn/src/grc/contract.ts`, described in
  * `/work/bpmn-plan/STUFE2-A2-GRC.md` §4.1).
  *
- * **Warum diese Datei überhaupt existiert.** Die GRC-Schicht hat bewusst
- * keinen Datenbankzugriff und kennt weder Drizzle noch `fetch`; sie erwartet
- * einen fertig berechneten Datensatz `GrcOverlayData` — die Nutzlast des im
- * Plan (§3.3.6) vorgesehenen Endpunkts
- * `GET /api/v1/processes/:id/diagram-overlay`. **Diesen Endpunkt gibt es
- * heute nicht**, und ihn anzulegen hieße, eine API-Route zu ändern — das ist
- * hier ausdrücklich verboten. Also baut diese Datei denselben Datensatz aus
- * dem zusammen, was die vorhandenen Routen heute schon liefern:
+ * **Why this file exists at all.** The GRC layer deliberately has no database
+ * access and knows neither Drizzle nor `fetch`; it expects a fully computed
+ * data set `GrcOverlayData` — the payload of the endpoint planned in the plan
+ * (§3.3.6), `GET /api/v1/processes/:id/diagram-overlay`. **This endpoint does
+ * not exist today**, and creating it would mean changing an API route — which
+ * is explicitly forbidden here. So this file assembles the same data set from
+ * what the existing routes already deliver today:
  *
- * | Feld im Vertrag | heutige Quelle | Zustand |
+ * | Field in the contract | today's source | State |
  * |---|---|---|
- * | `elements[].risks` | `GET /processes/:id/risks` (über `useProcessStepRisks`) | vollständig, außer `controlIds` |
- * | `elements[].controls` | `GET /processes/:id/control-coverage` | **nur Zählwerte** — siehe unten |
- * | `elements[].findings` | `GET /processes/:id/findings` | Schwere und Status ja, `dueAt` nein |
- * | `elements[].lineOfDefense` | `process.steps[].lineOfDefense` | vollständig |
- * | `elements[].calledProcess` | `GET /processes/:id/call-links` | ohne `rollup` |
- * | alle übrigen Felder | — | leer, mit Bedarfsvermerk in `BRIDGE_LIMITS` |
+ * | `elements[].risks` | `GET /processes/:id/risks` (via `useProcessStepRisks`) | complete, except `controlIds` |
+ * | `elements[].controls` | `GET /processes/:id/control-coverage` | **counts only** — see below |
+ * | `elements[].findings` | `GET /processes/:id/findings` | severity and status yes, `dueAt` no |
+ * | `elements[].lineOfDefense` | `process.steps[].lineOfDefense` | complete |
+ * | `elements[].calledProcess` | `GET /processes/:id/call-links` | without `rollup` |
+ * | all other fields | — | empty, with a note of the need in `BRIDGE_LIMITS` |
  *
- * **Die eine ehrliche Einschränkung, die man nicht übersehen darf.**
- * `control-coverage` liefert je Aktivität nur `controlCount` und
- * `effectiveCount`, nicht die Kontrollen selbst. `GrcControl` verlangt aber
- * `id`, `title` und `effectiveness` je Kontrolle. Diese Brücke **erfindet
- * keine Titel**: sie erzeugt Platzhalter-Kontrollen mit stabiler, als solche
- * erkennbarer ID (`coverage:<elementId>:<n>`), leerem Titel und der
- * Wirksamkeit, die sich aus den beiden Zählwerten ableiten lässt. Damit
- * rechnet die Abdeckungsampel (F1) richtig, und ein Panel, das die Kontrollen
- * auflisten will, sieht sofort, dass es sie nachladen muss. Die saubere
- * Lösung ist der Endpunkt aus §3.3.6 — hier notiert, nicht gebaut.
+ * **The one honest limitation that must not be overlooked.**
+ * `control-coverage` returns per activity only `controlCount` and
+ * `effectiveCount`, not the controls themselves. `GrcControl`, however,
+ * requires `id`, `title` and `effectiveness` per control. This bridge **does
+ * not invent titles**: it creates placeholder controls with a stable ID that
+ * is recognisable as such (`coverage:<elementId>:<n>`), an empty title and the
+ * effectiveness that can be derived from the two counts. That way the coverage
+ * traffic light (F1) computes correctly, and a panel that wants to list the
+ * controls sees immediately that it has to load them separately. The clean
+ * solution is the endpoint from §3.3.6 — noted here, not built.
  */
 
 import type {
@@ -43,18 +42,18 @@ import type {
   GrcLineOfDefense,
   GrcOverlayData,
   GrcRisk,
-  // Unterpfad-Import über den Exports-Eintrag `"./grc"`. Er fehlte
-  // (STUFE2-A2-GRC.md §4.3, STUFE2-B2-EINBINDUNG.md §5.1) und zwang diese
-  // Datei auf einen relativen Pfad; beides ist erledigt.
+  // Subpath import via the exports entry `"./grc"`. It was missing
+  // (STUFE2-A2-GRC.md §4.3, STUFE2-B2-EINBINDUNG.md §5.1) and forced this
+  // file onto a relative path; both are done.
 } from "@grc/bpmn/grc";
 
 export type { GrcElementData, GrcOverlayData } from "@grc/bpmn/grc";
 
 /* ------------------------------------------------------------------ *
- * Eingangsformen — genau das, was die heutigen Routen liefern
+ * Input shapes — exactly what today's routes deliver
  * ------------------------------------------------------------------ */
 
-/** Ein Eintrag aus `useProcessStepRisks().stepRisks`. */
+/** An entry from `useProcessStepRisks().stepRisks`. */
 export interface StepRiskInput {
   readonly bpmnElementId?: string | null;
   readonly risks?: readonly {
@@ -65,14 +64,14 @@ export interface StepRiskInput {
   }[];
 }
 
-/** Ein Eintrag aus `GET /processes/:id/control-coverage` → `data.activities`. */
+/** An entry from `GET /processes/:id/control-coverage` → `data.activities`. */
 export interface ControlCoverageInput {
   readonly bpmnElementId?: string | null;
   readonly controlCount?: number | null;
   readonly effectiveCount?: number | null;
 }
 
-/** Eine Feststellung aus `GET /processes/:id/findings`, plus Schrittbezug. */
+/** A finding from `GET /processes/:id/findings`, plus its step reference. */
 export interface FindingInput {
   readonly id?: string | null;
   readonly title?: string | null;
@@ -82,14 +81,14 @@ export interface FindingInput {
   readonly processStepId?: string | null;
 }
 
-/** Ein Schritt aus `process.steps` — die Brücke von `process_step_id` zur BPMN-ID. */
+/** A step from `process.steps` — the bridge from `process_step_id` to the BPMN ID. */
 export interface ProcessStepInput {
   readonly id?: string | null;
   readonly bpmnElementId?: string | null;
   readonly lineOfDefense?: string | null;
 }
 
-/** Ein Eintrag aus `GET /processes/:id/call-links`. */
+/** An entry from `GET /processes/:id/call-links`. */
 export interface CallLinkInput {
   readonly bpmnElementId?: string | null;
   readonly calledProcessId?: string | null;
@@ -103,58 +102,58 @@ export interface BuildOverlayDataInput {
   readonly steps?: readonly ProcessStepInput[];
   readonly callLinks?: readonly CallLinkInput[];
   /**
-   * Bezugszeitpunkt. Pflichtfeld im Vertrag: eine Anzeige aus
-   * zwischengespeicherten Daten muss ihren Stand nennen können. Als Argument,
-   * damit kein Test an `Date.now()` hängt.
+   * Reference time. Mandatory field in the contract: a display from cached
+   * data must be able to state its as-of time. Passed as an argument, so
+   * that no test depends on `Date.now()`.
    */
   readonly computedAt: string;
 }
 
 /* ------------------------------------------------------------------ *
- * Was DIESER Weg nicht kann — und was nur er nicht kann
+ * What THIS route cannot do — and what only it cannot do
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-160] **Hier stand eine zweite, veraltete Liste.**
+ * [ARCTOS-FULL-2026-08-31 · OP-160] **A second, outdated list stood here.**
  *
- * Bis zu dieser Welle führte diese Datei ein eigenes `MISSING_TODAY` mit zehn
- * Einträgen. Acht davon waren gegen den Code nachweislich falsch — sie
- * behaupteten fehlende Tabellen und Spalten, die es seit den Migrationen
- * `0444`–`0454` gibt:
+ * Up to this wave this file kept its own `MISSING_TODAY` with ten entries.
+ * Eight of them were demonstrably wrong against the code — they claimed
+ * missing tables and columns that have existed since migrations
+ * `0444`–`0454`:
  *
- * | Behauptung der alten Liste | Wirklichkeit |
+ * | Claim of the old list | Reality |
  * |---|---|
- * | „Es gibt keine Lane-Tabelle (`process_lane`) und keine SoD-Regelmenge (`sod_rule`)" | `0444_process_lane.sql`, `0446_sod_rule.sql` |
- * | „`process_step_raci` fehlt" | `0447_process_step_raci.sql` |
- * | „`process_step.step_key` existiert nicht" | `0445_process_step_identity.sql`; `grc-overlay.ts` liefert `stepKey` |
- * | „`finding.due_at` existiert im Schema nicht" | `grc-overlay.ts:856` liefert `dueAt` |
- * | „`process_step_ropa`, `_bia`, `_document` fehlen" | `0448`, `0449`, `0450` |
- * | „ohne `process_event_activity_map` keine Zuordnungsquote" | `0451_process_event_activity_map.sql` |
- * | „Vorfälle und Maßnahmen haben keinen Elementbezug" | `0454_element_level_links.sql` |
- * | „`/call-links` liefert nur Name und ID" (kein Roll-up) | `grc-overlay.ts:988` rechnet das Roll-up |
+ * | "There is no lane table (`process_lane`) and no SoD rule set (`sod_rule`)" | `0444_process_lane.sql`, `0446_sod_rule.sql` |
+ * | "`process_step_raci` is missing" | `0447_process_step_raci.sql` |
+ * | "`process_step.step_key` does not exist" | `0445_process_step_identity.sql`; `grc-overlay.ts` returns `stepKey` |
+ * | "`finding.due_at` does not exist in the schema" | `grc-overlay.ts:856` returns `dueAt` |
+ * | "`process_step_ropa`, `_bia`, `_document` are missing" | `0448`, `0449`, `0450` |
+ * | "without `process_event_activity_map` no mapping rate" | `0451_process_event_activity_map.sql` |
+ * | "Incidents and measures have no element reference" | `0454_element_level_links.sql` |
+ * | "`/call-links` returns only name and ID" (no roll-up) | `grc-overlay.ts:988` computes the roll-up |
  *
- * Die Liste war der Stand vor Stufe E, und sie hatte **keinen Wächter** — der
- * vorhandene Test prüfte nur die Liste in `lib/grc-overlay.ts`. Zwei Listen,
- * von denen eine ungeprüft altert, sind schlimmer als eine unvollständige:
- * wer die falsche liest, hält Funktionen für unmöglich, die es gibt.
+ * The list was the state before stage E, and it had **no guard** — the
+ * existing test only checked the list in `lib/grc-overlay.ts`. Two lists, one
+ * of which ages unchecked, are worse than one incomplete list: whoever reads
+ * the wrong one considers functions impossible that exist.
  *
- * **Maßgeblich ist `lib/grc-overlay.ts`.** Sie beschreibt, was der Endpunkt
- * `GET /api/v1/processes/:id/diagram-overlay` nicht liefert — die Aussage über
- * das Produkt. Sie wird hier durchgereicht statt nachgebaut.
+ * **`lib/grc-overlay.ts` is authoritative.** It describes what the endpoint
+ * `GET /api/v1/processes/:id/diagram-overlay` does not deliver — the statement
+ * about the product. It is passed through here rather than rebuilt.
  */
 export { MISSING_TODAY } from "@/lib/grc-overlay";
 
 /**
- * Was **dieser Weg** nicht kann — und zwar nur er.
+ * What **this route** cannot do — and only this one.
  *
- * Der Unterschied zu {@link MISSING_TODAY} ist der Grund der Einschränkung:
- * dort steht, was das *Produkt* nicht erhebt; hier steht, was die vier alten
- * Routen nicht ausliefern. Jede Zeile hier verschwindet, sobald eine
- * Aufrufstelle auf den Endpunkt umgestellt ist — keine nennt eine fehlende
- * Tabelle, denn die gibt es alle.
+ * The difference from {@link MISSING_TODAY} is the reason for the limitation:
+ * there it says what the *product* does not collect; here it says what the
+ * four old routes do not deliver. Every row here disappears as soon as a call
+ * site has been switched to the endpoint — none names a missing table,
+ * because they all exist.
  *
- * Bewusst als auswertbares Datum: `bpmn-engine-switch.test.ts` prüft, dass
- * keine Zeile hier eine Schemalücke behauptet.
+ * Deliberately as evaluable data: `bpmn-engine-switch.test.ts` checks that no
+ * row here claims a schema gap.
  */
 export const BRIDGE_LIMITS: ReadonlyArray<{
   readonly field: string;
@@ -163,33 +162,33 @@ export const BRIDGE_LIMITS: ReadonlyArray<{
   {
     field: "elements[].controls[].title",
     reason:
-      "GET /control-coverage liefert je Aktivität nur controlCount und effectiveCount, keine Kontrolltitel. Der Endpunkt diagram-overlay liefert sie.",
+      "GET /control-coverage returns only controlCount and effectiveCount per activity, no control titles. The diagram-overlay endpoint returns them.",
   },
   {
     field: "elements[].risks[].controlIds",
     reason:
-      "Keine der vier alten Routen gibt die Verknüpfung Risiko↔Kontrolle je Schritt aus. Der Endpunkt diagram-overlay rechnet sie (grc-overlay.ts:836).",
+      "None of the four legacy routes returns the risk↔control link per step. The diagram-overlay endpoint computes it (grc-overlay.ts:836).",
   },
   {
     field: "elements[].findings[].dueAt",
     reason:
-      "GET /findings liefert Schwere und Status, kein Fälligkeitsdatum. Der Endpunkt diagram-overlay liefert es (grc-overlay.ts:856).",
+      "GET /findings returns severity and status, no due date. The diagram-overlay endpoint returns it (grc-overlay.ts:856).",
   },
   {
     field: "elements[].calledProcess.rollup",
     reason:
-      "GET /call-links liefert Name und ID; das Aggregat des Zielprozesses wird serverseitig gerechnet und steht nur im Endpunkt diagram-overlay (grc-overlay.ts:988).",
+      "GET /call-links returns name and ID; the rollup of the called process is computed on the server and is only available from the diagram-overlay endpoint (grc-overlay.ts:988).",
   },
   {
     field:
       "lanes, edges, diagram.*, elements[].{raci,ropa,bia,documents,frameworks,conformance,stepKey,incidents,workItems}",
     reason:
-      "Für all das gibt es keine der vier alten Routen — die Daten existieren (Migrationen 0444–0454) und werden vom Endpunkt diagram-overlay ausgeliefert. Diese Brücke liefert die Felder deshalb gar nicht, statt sie leer zu behaupten.",
+      "None of the four legacy routes covers any of this — the data exists (migrations 0444–0454) and is returned by the diagram-overlay endpoint. This bridge therefore does not return these fields at all instead of claiming them empty.",
   },
 ];
 
 /* ------------------------------------------------------------------ *
- * Die Abbildung
+ * The mapping
  * ------------------------------------------------------------------ */
 
 const OPEN_FINDING_STATUS = new Set(["open", "in_progress"]);
@@ -208,12 +207,12 @@ const SEVERITIES = new Set<GrcFindingSeverity>([
 ]);
 
 /**
- * Baut `GrcOverlayData` aus den heutigen Antwortformen.
+ * Builds `GrcOverlayData` from today's response shapes.
  *
- * Rein: keine Netzaufrufe, kein `Date.now()`, keine Sortierung nach Zufall.
- * Damit ist die Abbildung testbar, und wenn der Endpunkt aus §3.3.6 einmal
- * existiert, wird diese Funktion zu seiner serverseitigen Implementierung —
- * sie ist bewusst nicht an React gebunden.
+ * Pure: no network calls, no `Date.now()`, no random ordering. That makes the
+ * mapping testable, and once the endpoint from §3.3.6 exists, this function
+ * becomes its server-side implementation — it is deliberately not tied to
+ * React.
  */
 export function buildGrcOverlayData(
   input: BuildOverlayDataInput,
@@ -228,7 +227,7 @@ export function buildGrcOverlayData(
     return entry;
   };
 
-  // --- Risiken ------------------------------------------------------------
+  // --- Risks --------------------------------------------------------------
   for (const step of input.stepRisks ?? []) {
     const id = nonEmpty(step.bpmnElementId);
     if (!id) continue;
@@ -239,15 +238,15 @@ export function buildGrcOverlayData(
       risks.push({
         id: riskId,
         title: nonEmpty(risk.riskTitle) ?? riskId,
-        // `riskScore` der Route ist der Nettoscore; der Bruttoscore wird nicht
-        // ausgeliefert und bleibt deshalb weg statt gleichgesetzt zu werden.
+        // The route's `riskScore` is the net score; the gross score is not
+        // delivered and is therefore left out rather than equated with it.
         residualScore: numberOr(risk.riskScore, 0),
       });
     }
     if (risks.length > 0) at(id).risks = risks;
   }
 
-  // --- Kontrollabdeckung --------------------------------------------------
+  // --- Control coverage ---------------------------------------------------
   for (const coverage of input.controlCoverage ?? []) {
     const id = nonEmpty(coverage.bpmnElementId);
     if (!id) continue;
@@ -257,7 +256,7 @@ export function buildGrcOverlayData(
     at(id).controls = placeholderControls(id, total, effective);
   }
 
-  // --- Feststellungen -----------------------------------------------------
+  // --- Findings -----------------------------------------------------------
   const stepToElement = new Map<string, string>();
   for (const step of input.steps ?? []) {
     const stepId = nonEmpty(step.id);
@@ -315,13 +314,13 @@ export function buildGrcOverlayData(
 }
 
 /**
- * Platzhalter-Kontrollen aus reinen Zählwerten.
+ * Placeholder controls from bare counts.
  *
- * `effectiveness` ist die einzige Angabe, die aus `controlCount`/
- * `effectiveCount` wirklich folgt. Der Titel bleibt leer — ein erfundener
- * Titel („Kontrolle 1") wäre in einem Prüfungswerkzeug schlimmer als eine
- * sichtbare Lücke. Die ID trägt das Präfix `coverage:`, damit jede Stelle,
- * die sie weiterreicht, an ihr erkennt, dass sie kein `control.id` ist.
+ * `effectiveness` is the only attribute that really follows from
+ * `controlCount`/`effectiveCount`. The title stays empty — an invented title
+ * ("Control 1") would be worse in an audit tool than a visible gap. The ID
+ * carries the prefix `coverage:`, so that every place that passes it on can
+ * tell from it that it is not a `control.id`.
  */
 function placeholderControls(
   elementId: string,
@@ -342,7 +341,7 @@ function placeholderControls(
 }
 
 /* ------------------------------------------------------------------ *
- * Kleinteile
+ * Small helpers
  * ------------------------------------------------------------------ */
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -369,10 +368,10 @@ function toSeverity(value: string | null | undefined): GrcFindingSeverity {
 }
 
 /**
- * Der Vertrag kennt drei Zustände, die Route mehr (`verified`, `remediated`).
- * Alles, was die Seite heute als „nicht offen" zählt, wird `closed`; alles
- * Unbekannte bleibt `open`, weil eine übersehene Feststellung teurer ist als
- * eine zu viel angezeigte.
+ * The contract knows three states, the route more (`verified`, `remediated`).
+ * Everything the page today counts as "not open" becomes `closed`; anything
+ * unknown stays `open`, because an overlooked finding is costlier than one
+ * shown too many.
  */
 function toFindingStatus(
   value: string | null | undefined,

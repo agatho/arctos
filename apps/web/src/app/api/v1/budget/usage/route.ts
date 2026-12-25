@@ -7,9 +7,9 @@ import { sql } from "drizzle-orm";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/budget/usage — Query v_budget_usage view
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform aus der
-// SELECT-Liste benannt statt `any`. `v_budget_usage` ist eine Sicht;
-// die Betragsspalten kommen als `numeric` und damit als Zeichenkette.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape named from the
+// SELECT list instead of `any`. `v_budget_usage` is a view;
+// the amount columns come as `numeric` and therefore as strings.
 type BudgetUsageRow = {
   budget_id: string;
   org_id: string;

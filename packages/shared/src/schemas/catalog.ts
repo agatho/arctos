@@ -34,8 +34,8 @@ export const createGeneralCatalogEntrySchema = z.object({
   status: z.string().max(50).default("active"),
   lifecycleStart: z.string().optional(),
   lifecycleEnd: z.string().optional(),
-  ownerId: z.string().uuid().optional(),
-  metadataJson: z.record(z.unknown()).optional(),
+  ownerId: z.string().guid().optional(),
+  metadataJson: z.record(z.string(), z.unknown()).optional(),
   tags: z.array(z.string()).default([]),
 });
 
@@ -45,8 +45,8 @@ export const updateGeneralCatalogEntrySchema = z.object({
   status: z.string().max(50).optional(),
   lifecycleStart: z.string().nullable().optional(),
   lifecycleEnd: z.string().nullable().optional(),
-  ownerId: z.string().uuid().nullable().optional(),
-  metadataJson: z.record(z.unknown()).optional(),
+  ownerId: z.string().guid().nullable().optional(),
+  metadataJson: z.record(z.string(), z.unknown()).optional(),
   tags: z.array(z.string()).optional(),
 });
 
@@ -58,14 +58,14 @@ export const setMethodologySchema = z.object({
   fairCurrency: z.string().max(10).default("EUR"),
   fairSimulationRuns: z.number().int().min(100).max(1000000).default(10000),
   riskAppetiteThreshold: z.number().int().min(1).max(100).optional(),
-  customLabelsJson: z.record(z.unknown()).optional(),
+  customLabelsJson: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ─── Activate Catalog ─────────────────────────────────────────
 
 export const activateCatalogSchema = z.object({
   catalogType: z.enum(["risk", "control"]),
-  catalogId: z.string().uuid(),
+  catalogId: z.string().guid(),
   enforcementLevel: z.enum(enforcementLevelValues).default("optional"),
   isMandatoryFromParent: z.boolean().default(false),
 });
@@ -74,7 +74,7 @@ export const activateCatalogSchema = z.object({
 
 export const createLifecyclePhaseSchema = z.object({
   entityType: z.string().min(1).max(100),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   phaseName: z.string().min(1).max(100),
   startDate: z.string().min(1),
   endDate: z.string().optional(),
@@ -84,8 +84,8 @@ export const createLifecyclePhaseSchema = z.object({
 // ─── Custom Catalog Entry (risk/control) ──────────────────────
 
 export const createCustomCatalogEntrySchema = z.object({
-  catalogId: z.string().uuid(),
-  parentEntryId: z.string().uuid().optional(),
+  catalogId: z.string().guid(),
+  parentEntryId: z.string().guid().optional(),
   code: z.string().min(1).max(50),
   titleDe: z.string().min(1).max(500),
   titleEn: z.string().max(500).optional(),
@@ -93,25 +93,29 @@ export const createCustomCatalogEntrySchema = z.object({
   descriptionEn: z.string().optional(),
   level: z.number().int().min(1).max(4),
   sortOrder: z.number().int().default(0),
-  metadataJson: z.record(z.unknown()).optional(),
+  metadataJson: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ─── Catalog Browser Query ────────────────────────────────────
 
 export const catalogBrowserQuerySchema = z.object({
   catalogType: z.enum(["risk", "control"]).optional(),
-  catalogId: z.string().uuid().optional(),
+  catalogId: z.string().guid().optional(),
   level: z
     .string()
     .transform(Number)
     .pipe(z.number().int().min(1).max(4))
     .optional(),
-  parentEntryId: z.string().uuid().optional(),
+  parentEntryId: z.string().guid().optional(),
   search: z.string().max(200).optional(),
-  page: z.string().transform(Number).pipe(z.number().int().min(1)).default("1"),
+  page: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().min(1))
+    .prefault("1"),
   limit: z
     .string()
     .transform(Number)
     .pipe(z.number().int().min(1).max(200))
-    .default("50"),
+    .prefault("50"),
 });

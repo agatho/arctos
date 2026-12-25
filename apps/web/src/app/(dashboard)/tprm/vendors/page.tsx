@@ -97,11 +97,11 @@ function VendorsPageInner() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage (gleiche Darstellung).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state (same rendering).
   const {
     data: vendors = [],
     isPending: loading,
@@ -342,12 +342,7 @@ function VendorsPageInner() {
           </p>
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          searchKey="name"
-          pageSize={20}
-        />
+        <DataTable columns={columns} data={filtered} pageSize={20} />
       )}
     </div>
   );

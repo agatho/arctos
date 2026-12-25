@@ -20,5 +20,37 @@
   "afterScore": "After Score",
   "gapCount": "Gap Count",
   "compare": "Compare",
-  "noSimulations": "No simulations yet"
+  "noSimulations": "No simulations yet",
+  "framework": "Framework",
+  "chooseFramework": "Choose a framework",
+  "runFailed": "The simulation could not be run. Check the inputs.",
+  "scenario": {
+    "add_requirement": "New requirement added",
+    "tighten": "Existing requirements tightened",
+    "shorten_deadline": "Deadline shortened",
+    "add_reporting": "New reporting obligation"
+  },
+  "scenarioHelp": {
+    "add_requirement": "The requirements you enter are added to the framework; no control covers them yet.",
+    "tighten": "Only controls rated effective count; requirements covered by designed, implemented or ineffective controls become gaps.",
+    "shorten_deadline": "Coverage stays the same; the open requirements must be closed within the months you enter.",
+    "add_reporting": "The reporting duties you enter are added to the framework; no control covers them yet."
+  },
+  "newRequirements": "New requirements (one per line, at most 50)",
+  "deadlineMonths": "New deadline (months)",
+  "dayRate": "Day rate",
+  "effortPerGap": "Effort per gap",
+  "effort": {
+    "S": "S (2 days)",
+    "M": "M (5 days)",
+    "L": "L (15 days)",
+    "XL": "XL (30 days)"
+  },
+  "scoreExplanation": "Share of the framework's requirements with at least one of your controls mapped to them.",
+  "estimatedCost": "Estimated cost: {cost} at the entered day rate",
+  "gapsTruncated": "The first {shown} of {total} gaps are listed.",
+  "missing": {
+    "no_control": "No control mapped",
+    "not_effective": "Mapped control not rated effective"
+  }
 }

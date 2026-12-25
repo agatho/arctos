@@ -2,7 +2,10 @@
 
 import { useState, useRef, useCallback } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import type { BpmnEditorRef } from "@/components/bpmn/bpmn-editor";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -100,6 +103,8 @@ export function useBpmnEditor({
   processId,
   onSaved,
 }: UseBpmnEditorOptions): UseBpmnEditorReturn {
+  const t = useTranslations("process");
+  const apiErrorMessage = useApiErrorMessage();
   const editorRef = useRef<BpmnEditorRef | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -115,7 +120,10 @@ export function useBpmnEditor({
       setSaving(true);
       try {
         const xml = await editorRef.current.saveXml();
-        if (!xml) throw new Error("Could not export BPMN XML");
+        if (!xml) {
+          toast.error(t("editor.exportXmlError"));
+          return;
+        }
 
         const res = await fetch(`/api/v1/processes/${processId}/versions`, {
           method: "POST",
@@ -126,25 +134,18 @@ export function useBpmnEditor({
           }),
         });
 
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(
-            (err as Record<string, string>).error ?? "Save failed",
-          );
-        }
+        if (!res.ok) throw await apiErrorFromResponse(res);
 
         setHasChanges(false);
-        toast.success("Version saved");
+        toast.success(t("editor.versionSaved"));
         onSaved?.();
       } catch (err) {
-        toast.error(
-          err instanceof Error ? err.message : "Failed to save version",
-        );
+        toast.error(apiErrorMessage(err, t("editor.saveVersionError")));
       } finally {
         setSaving(false);
       }
     },
-    [processId, onSaved],
+    [processId, onSaved, t, apiErrorMessage],
   );
 
   const exportXml = useCallback(async () => {
@@ -153,9 +154,9 @@ export function useBpmnEditor({
       const xml = await editorRef.current.saveXml();
       downloadFile(xml, `process-${processId}.bpmn`, "application/xml");
     } catch {
-      toast.error("Failed to export XML");
+      toast.error(t("editor.exportXmlError"));
     }
-  }, [processId]);
+  }, [processId, t]);
 
   const exportSvg = useCallback(async () => {
     if (!editorRef.current) return;
@@ -163,9 +164,9 @@ export function useBpmnEditor({
       const svg = await editorRef.current.saveSvg();
       downloadFile(svg, `process-${processId}.svg`, "image/svg+xml");
     } catch {
-      toast.error("Failed to export SVG");
+      toast.error(t("editor.exportSvgError"));
     }
-  }, [processId]);
+  }, [processId, t]);
 
   const exportPng = useCallback(async () => {
     if (!editorRef.current) return;
@@ -181,9 +182,9 @@ export function useBpmnEditor({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch {
-      toast.error("Failed to export PNG");
+      toast.error(t("editor.exportPngError"));
     }
-  }, [processId]);
+  }, [processId, t]);
 
   const undo = useCallback(() => {
     editorRef.current?.undo();

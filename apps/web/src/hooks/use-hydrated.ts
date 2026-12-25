@@ -3,29 +3,30 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 7b · OP-080]
+ * [ARCTOS-FULL-2026-08-31 / Wave 7b · OP-080]
  *
- * „Laeuft dieses Bauteil schon im Browser?" — ohne Zustand und ohne Effekt.
+ * "Is this component already running in the browser?" — without state and
+ * without an effect.
  *
- * Bis Welle 7b stand dafuer an mehreren Stellen dasselbe Muster:
+ * Until Wave 7b the same pattern stood for this in several places:
  *
  *   const [mounted, setMounted] = useState(false);
  *   useEffect(() => setMounted(true), []);
  *   if (!mounted) return null;
  *
- * Das ist `react-hooks/set-state-in-effect` in Reinform: ein Zustand, der beim
- * Einhaengen synchron gesetzt wird und dabei zwangslaeufig einen zweiten
- * Renderdurchlauf ausloest. Gebraucht wird er, weil der Server einen anderen
- * Wert kennt als der Browser (Thema, Gebietsschema, Browserspeicher) und React
- * beim Anhydrieren sonst eine Abweichung meldet.
+ * That is `react-hooks/set-state-in-effect` in its purest form: state that
+ * is set synchronously on mount and thereby inevitably triggers a second
+ * render pass. It is needed because the server knows a different value
+ * than the browser (theme, locale, browser storage) and React would
+ * otherwise report a mismatch during hydration.
  *
- * Genau dafuer gibt es `useSyncExternalStore` mit einer eigenen
- * Server-Momentaufnahme: React nimmt beim Anhydrieren `getServerSnapshot()`
- * (hier `false`) und wechselt unmittelbar danach auf `getSnapshot()` (hier
- * `true`). Das Ergebnis ist dasselbe wie beim `mounted`-Wachtposten, aber ohne
- * Zustandsfeld, ohne Effekt und ohne dass ein Abonnement jemals feuern muss —
- * der Wert kann sich nach dem Anhydrieren nicht mehr aendern, deshalb ist
- * `subscribe` ein Abonnement, das nie benachrichtigt.
+ * That is exactly what `useSyncExternalStore` with its own server snapshot
+ * is for: during hydration React takes `getServerSnapshot()` (here `false`)
+ * and switches to `getSnapshot()` (here `true`) immediately afterwards. The
+ * result is the same as with the `mounted` guard, but without a state field,
+ * without an effect and without a subscription ever having to fire — the
+ * value cannot change after hydration, which is why `subscribe` is a
+ * subscription that never notifies.
  */
 const subscribeNever = () => () => {};
 const clientSnapshot = () => true;

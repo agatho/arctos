@@ -47,12 +47,12 @@ describe("RLS Catalog, Budget & Cost Entry Isolation", () => {
       END $$;
       GRANT USAGE ON SCHEMA public TO grc_app;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO grc_app;
-      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] Der pauschale GRANT
-      -- oben erfasst auch die Auth.js-Token-Tabellen (deny-all seit Migration
-      -- 0392) und die Materialized Views (kein security_invoker moeglich,
-      -- Migration 0393). Ohne diesen REVOKE hebt er genau die Kontrollen
-      -- wieder auf, die tenant-isolation-systemtest.test.ts prueft — ein
-      -- spaeter laufender Test faende sie dann geoeffnet vor.
+      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] The blanket GRANT
+      -- above also covers the Auth.js token tables (deny-all since migration
+      -- 0392) and the materialized views (no security_invoker possible,
+      -- migration 0393). Without this REVOKE it lifts exactly the controls
+      -- that tenant-isolation-systemtest.test.ts checks — a test running
+      -- later would then find them open.
       REVOKE ALL ON public.session, public.account, public.verification_token
         FROM grc_app;
       DO $revoke_mv$ DECLARE r record; BEGIN
@@ -239,19 +239,19 @@ describe("RLS Catalog, Budget & Cost Entry Isolation", () => {
       await clearRlsContext(appDb.client);
     });
 
-    // [ARCTOS-FULL-2026-08-31 / WP2 · S01-18] Diese Erwartung hat sich
-    // geaendert. Sie lautete: "RLS policies cast app.current_org_id to UUID;
+    // [ARCTOS-FULL-2026-08-31 / WP2 · S01-18] This expectation has
+    // changed. It read: "RLS policies cast app.current_org_id to UUID;
     // an empty/unset value causes a cast error, which effectively denies
-    // access — correct behavior." Eine Exception ist aber KEINE
-    // Zugriffskontrolle, sondern ein Verfuegbarkeitsdefekt: 445 Tabellen
-    // trugen mindestens eine Policy, die den GUC ohne NULLIF-Guard nach
-    // ::uuid castet, und weil alle Policies PERMISSIVE sind und per OR
-    // ausgewertet werden, genuegte eine davon, um die ganze Abfrage mit
-    // HTTP 500 scheitern zu lassen. Die gesamte Zwei-Pool-Konstruktion in
-    // packages/db existierte nur, um das zu umschiffen.
-    // Migration 0397 bringt jede Policy auf die NULLIF-Form: der Ausdruck
-    // ist bei jedem GUC-Zustand definiert, ein fehlender Kontext liefert
-    // NULL und damit ZERO ROWS. Fail-closed bleibt es — jetzt ohne Fehler.
+    // access — correct behavior." An exception, however, is NOT access
+    // control but an availability defect: 445 tables carried at least one
+    // policy that casts the GUC to ::uuid without a NULLIF guard, and
+    // because all policies are PERMISSIVE and evaluated with OR, one of
+    // them was enough to make the whole query fail with HTTP 500. The
+    // entire two-pool construction in packages/db existed only to work
+    // around that.
+    // Migration 0397 brings every policy to the NULLIF form: the expression
+    // is defined for every GUC state, a missing context yields NULL and
+    // therefore ZERO ROWS. It stays fail-closed — now without an error.
     it("without RLS context, non-superuser sees zero active catalogs (no error)", async () => {
       await clearRlsContext(appDb.client);
       const result =
@@ -293,7 +293,7 @@ describe("RLS Catalog, Budget & Cost Entry Isolation", () => {
       await clearRlsContext(appDb.client);
     });
 
-    // [WP2 · S01-18] siehe die Begruendung bei den Katalogen oben.
+    // [WP2 · S01-18] see the reasoning for the catalogues above.
     it("without RLS context, non-superuser sees zero budgets (no error)", async () => {
       await clearRlsContext(appDb.client);
       const result =
@@ -336,7 +336,7 @@ describe("RLS Catalog, Budget & Cost Entry Isolation", () => {
       await clearRlsContext(appDb.client);
     });
 
-    // [WP2 · S01-18] siehe die Begruendung bei den Katalogen oben.
+    // [WP2 · S01-18] see the reasoning for the catalogues above.
     it("without RLS context, non-superuser sees zero cost entries (no error)", async () => {
       await clearRlsContext(appDb.client);
       const result =

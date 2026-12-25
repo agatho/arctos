@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 80: Multi-Region Deployment und Data Sovereignty — Zod schemas
 
@@ -66,7 +67,7 @@ export const createDataRegionSchema = z.object({
   location: z.string().min(1).max(200),
   provider: z.string().min(1).max(100),
   endpointUrl: z.string().url().max(500).optional(),
-  infraConfig: z.record(z.unknown()).default({}),
+  infraConfig: z.record(z.string(), z.unknown()).default({}),
   complianceTags: z.array(z.enum(complianceFrameworkTagValues)).default([]),
   maxTenants: z.number().int().min(1).optional(),
   isDefault: z.boolean().default(false),
@@ -87,13 +88,13 @@ export const listDataRegionsQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const upsertRegionTenantConfigSchema = z.object({
-  primaryRegionId: z.string().uuid(),
-  backupRegionId: z.string().uuid().optional().nullable(),
+  primaryRegionId: z.string().guid(),
+  backupRegionId: z.string().guid().optional().nullable(),
   isRegionLocked: z.boolean().default(true),
   lockReason: z.string().max(500).optional(),
   dataClassification: z.string().max(100).default("confidential"),
-  retentionPolicy: z.record(z.unknown()).default({}),
-  encryptionConfig: z.record(z.unknown()).default({}),
+  retentionPolicy: z.record(z.string(), z.unknown()).default({}),
+  encryptionConfig: z.record(z.string(), z.unknown()).default({}),
 });
 
 // ──────────────────────────────────────────────────────────────
@@ -109,7 +110,7 @@ export const createDataResidencyRuleSchema = z.object({
   complianceFramework: z.enum(complianceFrameworkTagValues).optional(),
   isEnforced: z.boolean().default(true),
   violationAction: z.enum(["block", "warn", "log"]).default("block"),
-  conditionsJson: z.record(z.unknown()).default({}),
+  conditionsJson: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updateDataResidencyRuleSchema =
@@ -127,19 +128,19 @@ export const listDataResidencyRulesQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createCrossRegionReplicationSchema = z.object({
-  sourceRegionId: z.string().uuid(),
-  targetRegionId: z.string().uuid(),
+  sourceRegionId: z.string().guid(),
+  targetRegionId: z.string().guid(),
   replicationType: z.enum(["sync", "async"]).default("async"),
   tablesIncluded: z.array(z.string().max(200)).max(100).default([]),
   tablesExcluded: z.array(z.string().max(200)).max(100).default([]),
-  gdprSafeguards: z.record(z.unknown()).default({}),
+  gdprSafeguards: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updateCrossRegionReplicationSchema = z.object({
   status: z.enum(replicationStatusValues).optional(),
   tablesIncluded: z.array(z.string().max(200)).max(100).optional(),
   tablesExcluded: z.array(z.string().max(200)).max(100).optional(),
-  gdprSafeguards: z.record(z.unknown()).optional(),
+  gdprSafeguards: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const listCrossRegionReplicationsQuerySchema = z.object({
@@ -156,7 +157,7 @@ export const listSovereigntyAuditLogQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   eventType: z.enum(sovereigntyEventTypeValues).optional(),
-  isViolation: z.coerce.boolean().optional(),
+  isViolation: queryBoolean.optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
 });

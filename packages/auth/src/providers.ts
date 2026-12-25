@@ -1,25 +1,25 @@
 // ════════════════════════════════════════════════════════════════════
-// #OP-081 — Server-Guard: dieses Modul gehoert nicht in ein Client-Bundle
+// #OP-081 — Server guard: this module does not belong in a client bundle
 // ════════════════════════════════════════════════════════════════════
 //
-// Befund. Diese Datei traegt den Anmeldepfad: Passwortvergleich (bcrypt),
-// den Konto-Lockout ueber SECURITY-DEFINER-Funktionen, die Rollenaufloesung
-// und die Entra-ID-Zugangsdaten aus `AUTH_MICROSOFT_ENTRA_ID_*`. Der
-// Kopfkommentar sagte bisher nur "Node.js only" — als Satz, nicht als
-// Zusicherung. Ein Import aus einer `"use client"`-Datei war ein stiller
-// Shim, kein Fehler.
+// Finding. This file carries the sign-in path: password comparison (bcrypt),
+// the account lockout via SECURITY DEFINER functions, role resolution and
+// the Entra ID credentials from `AUTH_MICROSOFT_ENTRA_ID_*`. The header
+// comment so far only said "Node.js only" — as a sentence, not as a
+// guarantee. An import from a `"use client"` file was a silent shim, not an
+// error.
 //
-// Mittel und Bauart siehe packages/db/src/index.ts (derselbe Guard, dort
-// mit der vollstaendigen Messung). Kurz: `import()` statt `import`, weil
-// das npm-Paket `server-only` seinen Wurf ueber die `default`-Condition
-// ausliefert und Node — anders als Next.js — die Condition `react-server`
-// nicht setzt. Ein statisches `import "server-only"` machte am 2026-09-03
-// vier Suiten in packages/auth rot (u. a. providers.test.ts,
-// login-lockout.test.ts, scim.test.ts) und haette zusaetzlich
-// packages/db/tests/rls/auth-session-refresh-rls.test.ts getroffen, das
-// `loadRoles` aus diesem Modul zieht.
+// For the means and construction see packages/db/src/index.ts (the same
+// guard, with the full measurement there). In short: `import()` instead of
+// `import`, because the npm package `server-only` delivers its throw via the
+// `default` condition and Node — unlike Next.js — does not set the
+// `react-server` condition. A static `import "server-only"` turned four
+// suites in packages/auth red on 2026-09-03 (among them providers.test.ts,
+// login-lockout.test.ts, scim.test.ts) and would additionally have hit
+// packages/db/tests/rls/auth-session-refresh-rls.test.ts, which pulls
+// `loadRoles` from this module.
 void import("server-only").catch(() => {
-  // Erwartet unter Node; die Wirkung dieses Guards liegt im Bundler.
+  // Expected under Node; this guard takes effect in the bundler.
 });
 
 // Auth providers — Node.js only (requires DB access)
@@ -43,35 +43,35 @@ export function pickAttributableOrgId(
   orgIds: readonly (string | null | undefined)[],
 ): string | null {
   const distinct = [...new Set(orgIds.filter((o): o is string => !!o))];
-  // [OP-065] Bei `length === 1` gibt es das Element; `?? null` ist derselbe
-  // Rückgabewert wie der andere Zweig.
+  // [OP-065] With `length === 1` the element exists; `?? null` is the same
+  // return value as the other branch.
   return distinct.length === 1 ? (distinct[0] ?? null) : null;
 }
 
 // ════════════════════════════════════════════════════════════════════
-// #WP3-S02-09 (Medium) — Login-Lockout und Timing-Angleichung
+// #WP3-S02-09 (Medium) — Login lockout and timing equalisation
 // ════════════════════════════════════════════════════════════════════
 //
-// Befund: der reguläre Login über `/api/auth/callback/credentials` enthielt
-// KEINERLEI Drosselung — kein Zähler, keine Sperre, keine Verzögerung
-// (`grep -rn "lockout|failed_attempts|locked_until"` über packages/auth und
-// packages/db/src/schema → keine Treffer). Die Rate-Limit-Bibliothek war in 5
-// von 1.357 Routendateien verwendet, und ihre einzige auth-bezogene Nutzung
-// (`admin-login`) war wegen S02-04 gar nicht erreichbar. Zielkennung und
-// Passwort waren aus dem öffentlichen Repository bekannt (S02-01).
+// Finding: the regular login via `/api/auth/callback/credentials` had NO
+// throttling whatsoever — no counter, no lock, no delay
+// (`grep -rn "lockout|failed_attempts|locked_until"` over packages/auth and
+// packages/db/src/schema → no hits). The rate-limit library was used in 5
+// of 1,357 route files, and its only auth-related use (`admin-login`) was
+// not even reachable because of S02-04. The target identifier and password
+// were known from the public repository (S02-01).
 //
-// Umsetzung hier: ein Konto-basierter Lockout — Zähler und Sperre in der
-// `user`-Tabelle (Migration 0411), gepflegt über SECURITY-DEFINER-Funktionen
-// (Migration 0412), weil der Login ohne Org-Kontext läuft und `user` FORCE-RLS
-// hat. Konto-basiert statt IP-basiert, weil die IP aus `X-Forwarded-For`
-// stammt und vom Client frei wählbar ist — genau die Umgehung, die der Befund
-// beschreibt.
+// Implementation here: an account-based lockout — counter and lock in the
+// `user` table (migration 0411), maintained via SECURITY DEFINER functions
+// (migration 0412), because the login runs without an org context and `user`
+// has FORCE RLS. Account-based rather than IP-based, because the IP comes
+// from `X-Forwarded-For` and can be chosen freely by the client — exactly
+// the bypass the finding describes.
 //
-// ABGRENZUNG: `apps/web/src/lib/rate-limit.ts` gehört WP9. Der dortige
-// `getClientIp()` nimmt weiterhin ungeprüft den ERSTEN X-Forwarded-For-Wert
-// und der Limiter ist fail-open und prozesslokal. Der Bedarf ist in
-// /work/audit/remediation/WP3.md an WP9 übergeben; dieser Fix ist bewusst
-// unabhängig davon wirksam.
+// SCOPE BOUNDARY: `apps/web/src/lib/rate-limit.ts` belongs to WP9. Its
+// `getClientIp()` still takes the FIRST X-Forwarded-For value unchecked, and
+// the limiter is fail-open and process-local. The need has been handed over
+// to WP9 in /work/audit/remediation/WP3.md; this fix deliberately takes
+// effect independently of it.
 
 export const LOGIN_MAX_FAILED_ATTEMPTS = 10;
 export const LOGIN_LOCKOUT_MINUTES = 15;
@@ -166,26 +166,26 @@ export async function equaliseTiming(password: string): Promise<void> {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-083] Anmeldeabfrage auf `user` per E-Mail.
+ * [ARCTOS-FULL-2026-08-31 · OP-083] Sign-in lookup on `user` by email.
  *
- * Diese Abfrage lief als `db.select().from(user)` ueber den Basis-Pool, also
- * OHNE Request-Kontext — sie muss das, weil die Identitaet erst aus ihr folgt.
- * Damit sie unter `grc_app` ueberhaupt etwas zurueckgab, trug die `user`-Policy
- * aus 0392 eine dritte Disjunktion: "oder die Verbindung traegt gar keinen
- * Kontext". Der Preis war das gesamte Nutzerverzeichnis ALLER Mandanten auf
- * jeder kontextlosen Verbindung — gemessen 36 Zeilen mit Passwort-Hashes
- * gegenueber 1 Zeile mit gesetztem Org-Kontext.
+ * This query ran as `db.select().from(user)` over the base pool, that is
+ * WITHOUT a request context — it has to, because the identity only follows
+ * from it. For it to return anything at all under `grc_app`, the `user`
+ * policy from 0392 carried a third disjunct: "or the connection carries no
+ * context at all". The price was the entire user directory of ALL tenants on
+ * every context-less connection — measured at 36 rows with password hashes
+ * versus 1 row with an org context set.
  *
- * Jetzt ueber `auth_lookup_user_by_email` (Migration 0455, SECURITY DEFINER,
- * fixierter search_path, EXECUTE nur fuer grc_app): eine Adresse rein,
- * hoechstens eine Zeile raus, nur die Anmeldefelder. Migration 0456 entfernt
- * danach die Disjunktion — dieselbe Bauform, die WP2 mit
- * `app_current_org_scope()` und WP3 mit den Token-Aufloesern schon benutzt.
+ * Now via `auth_lookup_user_by_email` (migration 0455, SECURITY DEFINER,
+ * fixed search_path, EXECUTE only for grc_app): one address in, at most one
+ * row out, only the sign-in fields. Migration 0456 then removes the
+ * disjunct — the same construction that WP2 already uses with
+ * `app_current_org_scope()` and WP3 with the token resolvers.
  *
- * Bewusst dieselbe Filterung wie die abgeloeste Abfrage: `deleted_at IS NULL`
- * steht in der Funktion, `is_active` wertet der Aufrufer aus, damit ein
- * deaktiviertes Konto weiterhin wie ein unbekanntes aussieht (S02-17,
- * Enumerationsschutz).
+ * Deliberately the same filtering as the replaced query: `deleted_at IS NULL`
+ * is in the function, `is_active` is evaluated by the caller, so that a
+ * deactivated account still looks like an unknown one (S02-17, enumeration
+ * protection).
  */
 export interface LoginUserRow {
   id: string;
@@ -627,10 +627,10 @@ export async function jitProvisionSsoUser(profile: {
 }> {
   const email = normaliseEmail(profile.email);
 
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Dieser Pfad laeuft aus dem
-  // Auth.js-`signIn`-Callback, also ebenfalls ohne Request-Kontext. Lesen,
-  // Buchen und Anlegen gehen jetzt ueber die drei Kapseln aus Migration 0455
-  // statt ueber die kontextlose Disjunktion der `user`-Policy.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] This path runs from the Auth.js
+  // `signIn` callback, so likewise without a request context. Reading,
+  // recording and creating now go through the three capsules from migration
+  // 0455 instead of through the context-less disjunct of the `user` policy.
   const existing = await lookupUserByEmail(email);
 
   if (existing) {
@@ -659,11 +659,11 @@ export async function jitProvisionSsoUser(profile: {
   }
 
   // JIT: Create new user record for first-time SSO login.
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Der INSERT selbst duerfte auch nach 0456
-  // durchgehen (die INSERT-Policy bleibt permissiv), sein `RETURNING` aber
-  // nicht: es wird gegen die SELECT-Policy ausgewertet, und die trifft ohne
-  // Kontext nicht mehr. Deshalb die Kapsel — sie legt genau eine Zeile OHNE
-  // Rollen an; die Mitgliedschaft vergibt weiterhin ein Administrator.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] The INSERT itself would still go through
+  // after 0456 (the INSERT policy stays permissive), but its `RETURNING`
+  // would not: it is evaluated against the SELECT policy, which no longer
+  // matches without a context. Hence the capsule — it creates exactly one row
+  // WITHOUT roles; membership is still granted by an administrator.
   const createdRows = (await db.execute(
     sql`SELECT * FROM public.auth_sso_provision_user(
           ${email}, ${profile.name || email},

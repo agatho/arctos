@@ -10,9 +10,9 @@ import { withAuth, withReadContext } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Die drei Aggregate liefern
-// Bezeichner als Text und alle Zaehler als `::int`; die Risikobewertungen
-// kommen aus `risk` und koennen `null` sein.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] The three aggregates return
+// identifiers as text and all counters as `::int`; the risk ratings
+// come from `risk` and can be `null`.
 type AggregateRow = Record<string, string | number | null>;
 
 export const GET = withErrorHandler(async function GET(
@@ -44,10 +44,10 @@ export const GET = withErrorHandler(async function GET(
         p.name AS process_name,
         p.department,
         COUNT(f.id) FILTER (WHERE f.deleted_at IS NULL)::int AS finding_count,
-        COUNT(f.id) FILTER (WHERE f.severity = 'critical' AND f.deleted_at IS NULL)::int AS critical_count,
+        COUNT(f.id) FILTER (WHERE f.severity IN ('major_nonconformity','significant_nonconformity') AND f.deleted_at IS NULL)::int AS critical_count,
         COUNT(f.id) FILTER (
           WHERE f.deleted_at IS NULL
-            AND f.status NOT IN ('verified','closed','cancelled','remediated')
+            AND f.status IN ('identified','in_remediation')
         )::int AS open_count
       FROM process p
       JOIN finding f ON f.org_id = ${ctx.orgId} AND f.audit_id = ${id}
@@ -63,7 +63,7 @@ export const GET = withErrorHandler(async function GET(
         c.title AS control_title,
         c.status AS control_status,
         COUNT(f.id)::int AS finding_count,
-        COUNT(f.id) FILTER (WHERE f.severity = 'critical')::int AS critical_count
+        COUNT(f.id) FILTER (WHERE f.severity IN ('major_nonconformity','significant_nonconformity'))::int AS critical_count
       FROM control c
       JOIN finding f ON f.org_id = ${ctx.orgId} AND f.audit_id = ${id}
         AND f.control_id = c.id AND f.deleted_at IS NULL

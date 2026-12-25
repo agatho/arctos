@@ -20,10 +20,10 @@ interface UserInvitedProps {
   acceptUrl: string;
 }
 
-// [OP-065] Der äussere Record war auf `string` typisiert, obwohl es genau
-// zwei Sprachen gibt — jeder Zugriff darauf war deshalb
-// `Record<string,string> | undefined`. Die Schlüssel des Props sagen es
-// genauer, und damit entfällt die Prüfung, statt sie hinzuzufügen.
+// [OP-065] The outer record was typed as `string`, although there are
+// exactly two languages — every access to it was therefore
+// `Record<string,string> | undefined`. The keys of the prop say it more
+// precisely, and so the check falls away instead of being added.
 const roleLabels: Record<UserInvitedProps["lang"], Record<string, string>> = {
   de: {
     admin: "Administrator",
@@ -97,13 +97,13 @@ export const UserInvited: React.FC<UserInvitedProps> = ({
   acceptUrl,
 }) => {
   const t = translations[lang];
-  // [OP-065] `roleLabels[lang][roleName]` griff mit einer Zeichenkette aus
-  // dem Aufrufer auf ein `Record<string, …>` zu. Für `roleName =
-  // "constructor"` kam der Object-Konstruktor zurück; `|| roleName` greift
-  // bei einer Funktion nicht (sie ist wahr), und React lehnt eine Funktion
-  // als Kind ab. Aus einer unbekannten Rolle wäre also kein Rohwert geworden,
-  // sondern eine kaputte E-Mail. `Object.hasOwn` fragt nach eigenen
-  // Schlüsseln; fehlt die Rolle, steht wie bisher der Rohwert da.
+  // [OP-065] `roleLabels[lang][roleName]` accessed a `Record<string, …>` with
+  // a string from the caller. For `roleName = "constructor"` the Object
+  // constructor came back; `|| roleName` does not kick in for a function (it
+  // is truthy), and React rejects a function as a child. An unknown role
+  // would thus not have become the raw value, but a broken email.
+  // `Object.hasOwn` asks for own keys; if the role is missing, the raw value
+  // is shown as before.
   const labelsForLang = roleLabels[lang];
   const roleLabel = Object.hasOwn(labelsForLang, roleName)
     ? (labelsForLang[roleName] ?? roleName)

@@ -1,41 +1,42 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-037] Die eine Stelle, an der `packages/shared`
- * BPMN liest.
+ * [ARCTOS-FULL-2026-08-31 · OP-037] The one place where `packages/shared`
+ * reads BPMN.
  *
- * **Der Befund.** Zwei Dateien in `src/lib/` zogen BPMN mit regulären
- * Ausdrücken aus dem rohen XML — `bpmn-raci-engine.ts` (Lanes, Aufgaben,
- * Nachrichtenflüsse) und `bpmn-walkthrough-engine.ts` (Knoten, Kanten,
- * Lane-Zuordnung). Der Ausdruck sah so aus:
+ * **The finding.** Two files in `src/lib/` pulled BPMN out of the raw XML
+ * with regular expressions — `bpmn-raci-engine.ts` (lanes, tasks, message
+ * flows) and `bpmn-walkthrough-engine.ts` (nodes, edges, lane assignment).
+ * The expression looked like this:
  *
  * ```
  * /<bpmn:lane\s+id="([^"]+)"(?:\s+name="([^"]*)")?[^>]*>([\s\S]*?)<\/bpmn:lane>/g
  * ```
  *
- * Was daran im Bestand bricht, gemessen an gültigen BPMN-Dokumenten:
+ * What breaks with it on existing data, measured against valid BPMN
+ * documents:
  *
- * | Eingabe | regulärer Ausdruck | Wirklichkeit |
+ * | Input | regular expression | reality |
  * |---|---|---|
- * | `<ns0:lane …>` (JAXB), `<semantic:lane …>` (Signavio) | kein Treffer | gültiges BPMN |
- * | `<bpmn:lane name="A" id="L1">` (Attribute umgekehrt) | kein Treffer | die Reihenfolge ist in XML bedeutungslos |
- * | `<bpmn:lane id="L1"/>` (leer, selbstschliessend) | kein Treffer | gültige leere Lane |
- * | `<!-- <bpmn:task id="X"/> -->` (auskommentiert) | Treffer | ein Kommentar ist kein Element |
- * | `<bpmn:task id="T" name="a &gt; b"/>` | Name „a &gt; b" | Name „a > b" |
- * | `<x:task id="Fremd"/>` (fremder Namensraum) | Treffer, wenn `x` = `bpmn` | fremdes Element |
+ * | `<ns0:lane …>` (JAXB), `<semantic:lane …>` (Signavio) | no match | valid BPMN |
+ * | `<bpmn:lane name="A" id="L1">` (attributes reversed) | no match | order is meaningless in XML |
+ * | `<bpmn:lane id="L1"/>` (empty, self-closing) | no match | valid empty lane |
+ * | `<!-- <bpmn:task id="X"/> -->` (commented out) | match | a comment is not an element |
+ * | `<bpmn:task id="T" name="a &gt; b"/>` | name "a &gt; b" | name "a > b" |
+ * | `<x:task id="Fremd"/>` (foreign namespace) | match if `x` = `bpmn` | foreign element |
  *
- * Die Zeilen liefen an keiner Stelle durch einen Test — `grep -rl
- * "raci-engine\|walkthrough-engine" packages/shared/tests apps/web/src` ergab
- * am 2026-09-02 **null** Treffer. Sie sind damit die riskanteste der sechs
- * Dateien: falsch **und** unbeobachtet.
+ * These lines did not run through a test anywhere — `grep -rl
+ * "raci-engine\|walkthrough-engine" packages/shared/tests apps/web/src`
+ * returned **zero** hits on 2026-09-02. That makes them the riskiest of the
+ * six files: wrong **and** unobserved.
  *
- * **Gelesen wird jetzt mit `parseXml` aus `@grc/bpmn/util`** — derselbe Leser,
- * den die Engine für ihren Kanonisierer benutzt: synchron, ohne Abhängigkeit,
- * namensraumbewusst, mit dekodierten Entitäten. Das ist der Kern von OP-037:
- * **eine** Interpretation des Formats.
+ * **Reading is now done with `parseXml` from `@grc/bpmn/util`** — the same
+ * reader the engine uses for its canonicaliser: synchronous, without
+ * dependencies, namespace-aware, with decoded entities. That is the core of
+ * OP-037: **one** interpretation of the format.
  */
 
 import { parseXml, type XmlElement } from "@grc/bpmn/util";
 
-/** Der Namensraum des BPMN-Metamodells (OMG formal/2011-01-03). */
+/** The namespace of the BPMN metamodel (OMG formal/2011-01-03). */
 export const BPMN_MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
 
 export interface ExtractedLane {
@@ -47,7 +48,7 @@ export interface ExtractedLane {
 export interface ExtractedNode {
   readonly id: string;
   readonly name: string;
-  /** Lokaler BPMN-Name, z. B. `userTask`, `exclusiveGateway`, `startEvent`. */
+  /** Local BPMN name, e.g. `userTask`, `exclusiveGateway`, `startEvent`. */
   readonly localName: string;
 }
 
@@ -63,7 +64,7 @@ export interface ExtractedMessageFlow {
   readonly targetRef: string;
 }
 
-/** Was ein Aufruf aus einem Dokument herausholt. */
+/** What one call extracts from a document. */
 export interface ExtractedBpmn {
   readonly lanes: readonly ExtractedLane[];
   readonly nodes: readonly ExtractedNode[];
@@ -98,11 +99,11 @@ function extendScope(element: XmlElement, parent: NsScope): NsScope {
 }
 
 /**
- * Gehört dieses Element zum BPMN-Metamodell?
+ * Does this element belong to the BPMN metamodel?
  *
- * Ohne jede Namensraumdeklaration im Dokument wird der lokale Name genommen —
- * solche Dateien erzeugt der Excel-Import, und sie abzulehnen wäre eine
- * Verschlechterung. Es ist der einzige Fall, in dem geraten wird.
+ * Without any namespace declaration in the document the local name is taken
+ * — the Excel import produces such files, and rejecting them would be a
+ * regression. It is the only case in which guessing happens.
  */
 function isBpmn(element: XmlElement, scope: NsScope): boolean {
   const uri = scope.get(element.prefix);
@@ -119,7 +120,7 @@ function attribute(element: XmlElement, name: string): string | undefined {
   return undefined;
 }
 
-/** Der reine Textinhalt eines Elements, Entitäten bereits dekodiert. */
+/** The plain text content of an element, entities already decoded. */
 function textOf(element: XmlElement): string {
   let out = "";
   for (const child of element.children) {
@@ -154,16 +155,16 @@ const NODE_LOCAL_NAMES = new Set([
 ]);
 
 /**
- * Alles auf einmal, in **einem** Durchlauf.
+ * Everything at once, in **one** pass.
  *
- * Bewusst eine Funktion und nicht sechs: die beiden Aufrufer brauchten je drei
- * bis vier Auszüge und liefen dafür drei- bis viermal über dasselbe Dokument.
- * Ein Baum, ein Durchlauf.
+ * Deliberately one function and not six: the two callers each needed three
+ * to four extracts and ran over the same document three to four times to get
+ * them. One tree, one pass.
  *
- * Ein unlesbares Dokument liefert einen leeren Auszug statt zu werfen. Die
- * aufrufenden Motoren (RACI, Walkthrough) sind Auswertungen, keine Prüfer —
- * sie sollen bei kaputter Eingabe nichts finden, nicht die Seite mitreissen.
- * Wer eine Fehlermeldung will, nimmt `validateBpmnXml`.
+ * An unreadable document yields an empty extract instead of throwing. The
+ * calling engines (RACI, walkthrough) are evaluations, not validators — on
+ * broken input they should find nothing, not take the page down with them.
+ * Whoever wants an error message uses `validateBpmnXml`.
  */
 export function extractBpmn(xml: string): ExtractedBpmn {
   let root: XmlElement;
@@ -235,10 +236,11 @@ export function extractBpmn(xml: string): ExtractedBpmn {
     }
 
     if (element.local === "dataInputAssociation") {
-      // Die Zuordnung steht in zwei Kindelementen, nicht in Attributen —
-      // `<sourceRef>` nennt das Datenobjekt, `<targetRef>` das Ziel. Der
-      // Wirt ist das Elternelement; den kennt dieser Durchlauf nicht, also
-      // wird über den Elternknoten zugeordnet, sobald `visit` ihn liefert.
+      // The association is held in two child elements, not in attributes —
+      // `<sourceRef>` names the data object, `<targetRef>` the target. The
+      // host is the parent element; this pass does not know it, so the
+      // assignment is made via the parent node as soon as `visit` delivers
+      // it.
       let source: string | undefined;
       let target: string | undefined;
       for (const child of element.children) {
@@ -261,7 +263,7 @@ export function extractBpmn(xml: string): ExtractedBpmn {
   return { lanes, nodes, flows, messageFlows, dataInputsByNode };
 }
 
-/** Nur die Knoten, deren lokaler Name in `localNames` steht. */
+/** Only the nodes whose local name is in `localNames`. */
 export function nodesOfType(
   extracted: ExtractedBpmn,
   localNames: ReadonlySet<string>,

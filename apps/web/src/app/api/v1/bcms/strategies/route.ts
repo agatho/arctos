@@ -66,8 +66,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const conditions: SQL[] = [eq(continuityStrategy.orgId, ctx.orgId)];
 
-  // [Welle 4b-7 · OP-116] UUID-Form vor der Abfrage pruefen — sonst
-  // entscheidet Postgres (22P02) und die Antwort nennt den Parameter nicht.
+  // [Wave 4b-7 · OP-116] Check the UUID form before the query — otherwise
+  // Postgres decides (22P02) and the response does not name the parameter.
   const processId = searchParams.get("processId");
   if (processId) {
     if (!isUuidParam(processId)) return invalidUuidParam(req, "processId");

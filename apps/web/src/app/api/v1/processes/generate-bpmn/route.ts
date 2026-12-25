@@ -2,24 +2,24 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-22, S05-06, S05-09, S05-10, S05-12]
 //
-// Das war die Route, mit der die Fokusfrage des Prüfplans („Kann ein
-// Nutzer den Provider wechseln und damit Daten in eine andere
-// Jurisdiktion schicken?") mit JA zu beantworten war: `provider` war ein
-// freies Request-Feld, der GET verriet jedem authentifizierten Nutzer,
-// welche Provider scharf sind, und nichts prüfte den Wunsch gegen eine
-// Betreiber- oder Org-Richtlinie.
+// This was the route through which the focus question of the audit plan
+// ("Can a user switch the provider and thereby send data into another
+// jurisdiction?") had to be answered with YES: `provider` was a free
+// request field, the GET told every authenticated user which providers
+// are live, and nothing checked the request against an operator or org
+// policy.
 //
-// Jetzt:
-//   * `provider` wird als WUNSCH an `aiCompleteGoverned` gereicht. Ohne
-//     `ai_org_policy.allow_user_provider_choice = true` scheitert der
-//     Request mit 403, egal welcher Provider gewünscht ist. Mit dem
-//     Schalter sind nur die Provider wählbar, die die Richtlinie erlaubt.
-//   * Der GET zeigt nur noch die für DIESE Organisation zulässigen
-//     Provider und sagt ausdrücklich, ob eine Wahl überhaupt möglich ist.
-//   * Der eigene In-Memory-`Map`-Rate-Limiter ist durch die gemeinsame
-//     Schicht ersetzt.
-//   * Der Prompt läuft über den gehärteten Builder, die Ausgabe wird
-//     validiert.
+// Now:
+//   * `provider` is passed to `aiCompleteGoverned` as a PREFERENCE.
+//     Without `ai_org_policy.allow_user_provider_choice = true` the request
+//     fails with 403, no matter which provider is requested. With the
+//     switch, only the providers the policy allows can be chosen.
+//   * The GET only shows the providers permitted for THIS organisation
+//     and states explicitly whether a choice is possible at all.
+//   * The own in-memory `Map` rate limiter is replaced by the shared
+//     layer.
+//   * The prompt goes through the hardened builder, the output is
+//     validated.
 
 import { validateBpmnXml } from "@grc/shared";
 import { requireModule } from "@grc/auth";
@@ -68,7 +68,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const moduleCheck = await requireModule("bpm", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
-  // Eigener, engerer Eimer: 8 KB Prompt und maxTokens 8192 je Aufruf.
+  // Own, narrower bucket: 8 KB prompt and maxTokens 8192 per call.
   const limited = await aiRateLimit(ctx.userId, {
     bucket: "bpmn-generate",
     capacity: 10,
@@ -130,7 +130,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return aiErrorResponse(e, { roles: ctx.roles });
   }
 });
-// GET /api/v1/processes/generate-bpmn — Provider, die DIESE Organisation wählen darf
+// GET /api/v1/processes/generate-bpmn — providers THIS organisation may choose
 export const GET = withErrorHandler(async function GET() {
   const ctx = await withAuth("admin", "process_owner");
   if (ctx instanceof Response) return ctx;
@@ -138,9 +138,9 @@ export const GET = withErrorHandler(async function GET() {
   const policy = await loadOrgAiPolicy(ctx.orgId);
   const configured = getAvailableProviders();
 
-  // Zulässig ist genau, was `selectProvider` mit diesem Wunsch akzeptiert.
-  // Die Liste hier und die Durchsetzung im POST stammen damit aus
-  // derselben Funktion — sie können nicht auseinanderlaufen.
+  // Permitted is exactly what `selectProvider` accepts with this
+  // preference. The list here and the enforcement in the POST thus come
+  // from the same function — they cannot drift apart.
   const permitted = configured.filter((p) => {
     try {
       selectProvider({
@@ -163,15 +163,15 @@ export const GET = withErrorHandler(async function GET() {
 
   return Response.json({
     data: {
-      // Nur die zulässigen — nicht mehr die vollständige Betreiberliste.
+      // Only the permitted ones — no longer the complete operator list.
       availableProviders: policy.allowUserProviderChoice ? permitted : [],
       defaultProvider: effectiveDefault,
       providerChoiceAllowed: policy.allowUserProviderChoice,
       egressMode: policy.egressMode,
       policySource: policy.modeSource,
       hint: policy.allowUserProviderChoice
-        ? "Die Providerwahl ist für diese Organisation freigegeben und auf die aufgeführten Provider begrenzt."
-        : "Die Providerwahl je Anfrage ist für diese Organisation nicht freigegeben; der Provider folgt der Richtlinie.",
+        ? "Provider choice is enabled for this organisation and limited to the listed providers."
+        : "Per-request provider choice is not enabled for this organisation; the provider follows the policy.",
     },
   });
 });

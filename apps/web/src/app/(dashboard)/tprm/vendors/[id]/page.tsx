@@ -11,17 +11,18 @@ import {
   ClipboardCheck,
   Shield,
   FileText,
-  Send,
   RefreshCcw,
 } from "lucide-react";
 import Link from "next/link";
-import { toast } from "sonner";
 
 import { ModuleGate } from "@/components/module/module-gate";
+import { DdSessionsPanel } from "@/components/tprm/dd-sessions-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { useModuleConfig } from "@/hooks/use-module-config";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const TIER_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-800 border-red-200",
@@ -46,11 +47,13 @@ interface VendorDetailBundle {
   assessments: Array<Record<string, unknown>>;
   lksgRecords: Array<Record<string, unknown>>;
   contracts: Array<Record<string, unknown>>;
+  contractsFailed: boolean;
 }
 
 export default function VendorDetailPage() {
   return (
     <ModuleGate moduleKey="tprm">
+      <ModuleTabNav />
       <VendorDetailInner />
     </ModuleGate>
   );
@@ -58,18 +61,29 @@ export default function VendorDetailPage() {
 
 function VendorDetailInner() {
   const t = useTranslations("tprm");
+  const label = useEnumLabel();
+  const tContracts = useTranslations("contracts");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { formatDate } = useDateFormat();
 
   const [tab, setTab] = useState("overview");
+  // [OP-519] Contracts live in their own module. With it switched off the
+  // list route answers 404, and the tab said "no linked contracts" -- the
+  // tab is now left out, and any other failed load says so.
+  const {
+    loading: contractModuleLoading,
+    error: contractModuleUnknown,
+    isAccessible: contractModuleOn,
+  } = useModuleConfig("contract");
+  const showContracts =
+    contractModuleLoading || !!contractModuleUnknown || contractModuleOn;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die sechs Abrufe liefen immer
-  // zusammen — daher eine Abfrage mit einem Objekt. Ein Netzfehler wird nicht
-  // mehr verschluckt, sondern landet im Fehlerzustand der Abfrage; die Seite
-  // zeigt dann wie vorher „nicht gefunden".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The six fetches always ran together —
+  // hence one query with one object. A network error is no longer swallowed
+  // but ends up in the query's error state; the page then shows "not
+  // found", as before.
   const {
     data: bundle,
     isPending: loading,
@@ -93,6 +107,7 @@ function VendorDetailInner() {
         assessments: [],
         lksgRecords: [],
         contracts: [],
+        contractsFailed: false,
       };
 
       if (vendorRes.ok) {
@@ -114,6 +129,7 @@ function VendorDetailInner() {
         result.assessments = (await assessRes.json()).data ?? [];
       if (contractRes.ok)
         result.contracts = (await contractRes.json()).data ?? [];
+      else result.contractsFailed = true;
       return result;
     },
   });
@@ -123,28 +139,11 @@ function VendorDetailInner() {
   const assessments = bundle?.assessments ?? [];
   const lksgRecords = bundle?.lksgRecords ?? [];
   const contracts = bundle?.contracts ?? [];
+  const contractsFailed = bundle?.contractsFailed ?? false;
 
   const fetchAll = useCallback(async () => {
     await refetch();
   }, [refetch]);
-
-  const handleSendDD = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/v1/vendors/${id}/due-diligence`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      if (res.ok) {
-        toast.success(t("dd.sent"));
-        void fetchAll();
-      } else {
-        toast.error(t("dd.sendError"));
-      }
-    } catch {
-      toast.error(t("dd.sendError"));
-    }
-  }, [id, t, fetchAll]);
 
   if (loading && !vendor) {
     return (
@@ -207,12 +206,15 @@ function VendorDetailInner() {
           <TabsTrigger value="risk" className="gap-1.5">
             <Shield size={14} /> {t("tab.riskAssessment")}
           </TabsTrigger>
-          <TabsTrigger value="contracts" className="gap-1.5">
-            <FileText size={14} /> {t("tab.contracts")} ({contracts.length})
-          </TabsTrigger>
+          {showContracts && (
+            <TabsTrigger value="contracts" className="gap-1.5">
+              <FileText size={14} /> {t("tab.contracts")}
+              {!contractsFailed && ` (${contracts.length})`}
+            </TabsTrigger>
+          )}
           {v.isLksgRelevant && (
             <TabsTrigger value="lksg" className="gap-1.5">
-              <Shield size={14} /> LkSG
+              <Shield size={14} /> {t("tab.lksg")}
             </TabsTrigger>
           )}
         </TabsList>
@@ -308,7 +310,7 @@ function VendorDetailInner() {
                       {Boolean(c.email) && <span>{String(c.email)}</span>}
                       {Boolean(c.isPrimary) && (
                         <Badge variant="outline" className="text-xs">
-                          Primary
+                          {t("contactPrimary")}
                         </Badge>
                       )}
                     </div>
@@ -321,51 +323,11 @@ function VendorDetailInner() {
 
         {/* Due Diligence */}
         <TabsContent value="dd" className="mt-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-gray-900">
-              {t("dd.history")}
-            </h3>
-            <Button size="sm" onClick={handleSendDD}>
-              <Send size={14} /> {t("dd.send")}
-            </Button>
-          </div>
-          {ddRecords.length === 0 ? (
-            <p className="text-sm text-gray-400">{t("dd.noRecords")}</p>
-          ) : (
-            <div className="space-y-2">
-              {ddRecords.map((dd: Record<string, unknown>) => (
-                <div
-                  key={String(dd.id)}
-                  className="rounded border border-gray-200 bg-white px-4 py-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-900">
-                      {t("dd.questionnaire")}{" "}
-                      {String(dd.questionnaireVersion ?? "v1")}
-                    </span>
-                    <Badge variant="outline">{String(dd.status)}</Badge>
-                  </div>
-                  <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
-                    <span>
-                      {t("dd.sentAt")}:{" "}
-                      {dd.sentAt ? formatDate(String(dd.sentAt)) : "\u2014"}
-                    </span>
-                    {Boolean(dd.completedAt) && (
-                      <span>
-                        {t("dd.completedAt")}:{" "}
-                        {formatDate(String(dd.completedAt))}
-                      </span>
-                    )}
-                    {dd.riskScore != null && dd.riskScore !== undefined && (
-                      <span>
-                        {t("dd.riskScore")}: {String(dd.riskScore)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <DdSessionsPanel
+            vendorId={id}
+            contacts={contacts}
+            legacyRecords={ddRecords}
+          />
         </TabsContent>
 
         {/* Risk Assessment */}
@@ -395,7 +357,7 @@ function VendorDetailInner() {
                       </span>
                       {Boolean(a.riskTrend) && (
                         <Badge variant="outline" className="text-xs">
-                          {String(a.riskTrend)}
+                          {label("trend", a.riskTrend as string)}
                         </Badge>
                       )}
                     </div>
@@ -416,7 +378,11 @@ function VendorDetailInner() {
           <h3 className="text-sm font-semibold text-gray-900">
             {t("tab.contracts")}
           </h3>
-          {contracts.length === 0 ? (
+          {contractsFailed ? (
+            <p role="alert" className="text-sm text-red-600">
+              {t("vendor.contractsLoadFailed")}
+            </p>
+          ) : contracts.length === 0 ? (
             <p className="text-sm text-gray-400">{t("vendor.noContracts")}</p>
           ) : (
             <div className="space-y-2">
@@ -431,10 +397,18 @@ function VendorDetailInner() {
                   </span>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-xs">
-                      {String(c.contractType)}
+                      {enumLabel(
+                        tContracts,
+                        "type",
+                        c.contractType as string | null,
+                      )}
                     </Badge>
                     <Badge variant="outline" className="text-xs">
-                      {String(c.status)}
+                      {enumLabel(
+                        tContracts,
+                        "status",
+                        c.status as string | null,
+                      )}
                     </Badge>
                   </div>
                 </Link>
@@ -464,14 +438,26 @@ function VendorDetailInner() {
                       </span>
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="text-xs">
-                          {String(a.lksgTier)}
+                          {enumLabel(
+                            t,
+                            "lksg.tierValue",
+                            a.lksgTier as string | null,
+                          )}
                         </Badge>
                         <Badge variant="outline" className="text-xs">
-                          {String(a.status)}
+                          {enumLabel(
+                            t,
+                            "lksg.assessmentStatus",
+                            a.status as string | null,
+                          )}
                         </Badge>
                         {Boolean(a.overallRiskLevel) && (
                           <Badge variant="outline" className="text-xs">
-                            {String(a.overallRiskLevel)}
+                            {enumLabel(
+                              t,
+                              "lksg.risk",
+                              a.overallRiskLevel as string | null,
+                            )}
                           </Badge>
                         )}
                       </div>

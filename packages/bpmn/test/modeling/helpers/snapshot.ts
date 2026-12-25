@@ -1,17 +1,17 @@
 /**
- * Semantischer Abzug eines Diagramms — die Vergleichsgrundlage des
- * Round-Trip-Tests.
+ * Semantic snapshot of a diagram — the basis of comparison for the
+ * round-trip test.
  *
- * Verglichen wird **nicht** der XML-Text: dessen Normalisierung durch
- * `moddle-xml` ist Gegenstand der Zusicherungen Z-A und Z-B und wird vom
- * Round-Trip-Prüfstand des Modellstrangs (`test/model/`) gemessen. Hier geht es
- * um die Frage danach: *Steht im geschriebenen XML dasselbe Modell, das der
- * Editor im Speicher hatte?*
+ * What is compared is **not** the XML text: its normalisation by
+ * `moddle-xml` is the subject of assurances Z-A and Z-B and is measured by the
+ * round-trip test bench of the model strand (`test/model/`). Here the question
+ * is the one that comes after: *Does the written XML contain the same model the
+ * editor had in memory?*
  *
- * Der Abzug enthält deshalb genau das, was eine Operation kaputt machen kann
- * und was ein Fremdwerkzeug später liest — Typ, Name, Container, Endpunkte,
- * Lane-Zugehörigkeit, Anheftung, DI-Geometrie —, in stabiler Sortierung, damit
- * ein Unterschied im Diff sichtbar wird statt in einer Reihenfolge unterzugehen.
+ * The snapshot therefore contains exactly what an operation can break and what
+ * a third-party tool later reads — type, name, container, endpoints, lane
+ * membership, attachment, DI geometry — in a stable sort order, so that a
+ * difference shows up in the diff instead of getting lost in an ordering.
  */
 
 import { boundsOf, buildDiIndex, waypointsOf } from "../../../src/modeling/di";

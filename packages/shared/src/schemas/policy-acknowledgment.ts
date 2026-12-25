@@ -7,7 +7,7 @@ import { z } from "zod";
 export const targetScopeSchema = z.object({
   departments: z.array(z.string()).optional(),
   roles: z.array(z.string()).optional(),
-  userIds: z.array(z.string().uuid()).optional(),
+  userIds: z.array(z.string().guid()).optional(),
   allUsers: z.boolean().default(false),
 });
 
@@ -18,7 +18,7 @@ export const quizQuestionSchema = z.object({
 });
 
 export const createDistributionSchema = z.object({
-  documentId: z.string().uuid(),
+  documentId: z.string().guid(),
   title: z.string().min(1).max(500),
   targetScope: targetScopeSchema,
   deadline: z.string().datetime(),

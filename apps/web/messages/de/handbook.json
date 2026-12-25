@@ -1,0 +1,152 @@
+{
+  "sectionHeadings": {
+    "purpose": "Zweck",
+    "coreArtefacts": "Kernartefakte",
+    "typicalWorkflow": "Typischer Ablauf",
+    "keySettings": "Wichtige Einstellungen"
+  },
+  "lineOfDefense": {
+    "first": "1. Verteidigungslinie",
+    "second": "2. Verteidigungslinie",
+    "third": "3. Verteidigungslinie"
+  },
+  "frameworks": {
+    "doraChapter3": "DORA Kap. III",
+    "doraChapter5": "DORA Kap. V",
+    "lksg": "LkSG (Lieferkettensorgfaltspflichtengesetz)",
+    "doraIctContracts": "DORA (IKT-Verträge)",
+    "gdprArt28": "DSGVO Art. 28 (AVV)",
+    "euTaxonomy": "EU-Taxonomie",
+    "euWhistleblowingDirective": "EU-Hinweisgeberrichtlinie (2019/1937)",
+    "xbrl": "XBRL (für regulatorische Berichte)"
+  },
+  "modules": {
+    "erm": {
+      "title": "Enterprise Risk Management (ERM)",
+      "tagline": "Unternehmensweite Erfassung, Bewertung und Steuerung von Risiken.",
+      "sections": {
+        "purpose": "ERM zentralisiert alle Risiken — strategisch, operationell, finanziell, Informationssicherheits-, ESG-Risiken — in einem Register mit einheitlicher Bewertungsmethodik. Jedes Risiko ist mit Assets, Kontrollen, Maßnahmen und Budgets verknüpft. KRIs messen die Wirksamkeit, FAIR quantifiziert monetär, RCSA sichert die Selbstbewertung der 1. Linie.",
+        "coreArtefacts": "Risikoregister, KRI-Zeitreihen, Risk Appetite Statements, Risikomatrix, FAIR-Szenarien, RCSA-Kampagnen, Risiko-Asset-Kopplungen, Risikobehandlungspläne mit Kosten-/Aufwandsfeldern.",
+        "typicalWorkflow": "1. Risiko erfassen (Identifikation) · 2. Inhärente Bewertung (Methodik aus den Einstellungen) · 3. Bestehende Kontrollen zuordnen · 4. Residualbewertung · 5. Behandlung wählen (akzeptieren/mitigieren/übertragen/vermeiden) · 6. Maßnahmen mit Budget + Owner · 7. KRI/FAIR-Monitoring · 8. periodischer Review.",
+        "lineOfDefense": "Risk Manager als 2. Linie koordiniert Methodik, Register und Aggregation. Process/Control Owner bewerten operativ.",
+        "keySettings": "Einstellungen → Risiko-Methodik (Skalen, Matrix, FAIR-Parameter), Risk Appetite, Review-Zyklen."
+      }
+    },
+    "isms": {
+      "title": "Information Security Management System (ISMS)",
+      "tagline": "ISO-27001-konformes ISMS mit Schutzbedarf, Bedrohungen, SoA und Reifegrad-Monitoring.",
+      "sections": {
+        "purpose": "Ein zertifizierbares Informationssicherheits-Managementsystem. Assets → Schutzbedarf → Bedrohungen × Schwachstellen → Risiken → Annex-A-Kontrollen (SoA) → Nachweise → Audit. Inklusive NIS2-Meldeketten, DORA-Resilienztests und EU-AI-Act-Full-Compliance (13 DB-Tabellen, 14 Seiten).",
+        "coreArtefacts": "Asset-Inventar, Schutzbedarfsanalyse, Bedrohungs- und Schwachstellenkatalog (ISO 27005 + BSI), IS-Risiken, SoA mit 93 Annex-A-Kontrollen, Reifegradmessung (5 Stufen), Management-Reviews, Incident-Playbooks, CAPs, ISO-27001-Zertifikatsmappe.",
+        "typicalWorkflow": "1. Scope definieren · 2. Assets inventarisieren + Schutzbedarf · 3. Bedrohungen × Schwachstellen → IS-Risiken · 4. Bewertung in ERM-Synchronisation · 5. Kontrollen auswählen (SoA) · 6. Nachweise sammeln · 7. Internes Audit (Modul Audit) · 8. Management-Review · 9. CAPs verfolgen.",
+        "lineOfDefense": "CISO / Security Officer als 2. Linie. Asset Owner und System Owner in der 1. Linie. Externe Auditoren nutzen das Modul lesend für den Zertifizierungsaudit.",
+        "keySettings": "SoA-Aktivierung/Ausschluss, Management-Review-Zyklus, Reifegradmodell, Incident-Klassifizierungsmatrix (DORA/NIS2)."
+      }
+    },
+    "ics": {
+      "title": "Internes Kontrollsystem (IKS)",
+      "tagline": "Kontrollbibliothek, Testkampagnen, Mängelmanagement und Evidence-Sammlung.",
+      "sections": {
+        "purpose": "Zentrales Repository aller internen Kontrollen mit periodischen Tests, Evidence-Anhängen und Mängelnachverfolgung. Risiken werden über die Risk-Control-Matrix (RCM) auf Kontrollen abgebildet. Design- und Wirksamkeitsprüfungen folgen ISA 315 / IDW PS 981.",
+        "coreArtefacts": "Kontroll-Objekt (Typ, Frequenz, Owner, automatisiert/manuell), Test-Kampagnen, Kontrolltests mit Stichproben, Findings (gemeinsam mit Audit), Evidence (Dokumente, Screenshots, exportierte Berichte), RCM.",
+        "typicalWorkflow": "1. Kontrollen aus Framework/Katalog oder eigene erfassen · 2. Owner + Frequenz + Evidence-Art festlegen · 3. Test-Kampagne starten · 4. Tests durchführen (bestanden/nicht bestanden/teilweise) · 5. Mängel dokumentieren · 6. Remediation verfolgen · 7. Rezertifizierung.",
+        "lineOfDefense": "Control Owner ist 1. Linie, operativ verantwortlich. Risk Manager / Compliance Officer in der 2. Linie. Interne Revision prüft unabhängig (3. Linie)."
+      }
+    },
+    "dpms": {
+      "title": "Datenschutz-Managementsystem (DPMS)",
+      "tagline": "DSGVO-konformes Datenschutzmanagement: RoPA, DPIA, Betroffenenrechte, Meldungen.",
+      "sections": {
+        "purpose": "Komplettes Datenschutz-Managementsystem: Verarbeitungsverzeichnis (Art. 30), DPIAs, Betroffenenrechte-Tickets (DSR), Datenpannen mit 72-h-Uhr, Drittland-Transfers (TIA / SCC), Einwilligungen und Aufbewahrung.",
+        "coreArtefacts": "RoPA-Einträge, DPIA mit Risikomatrix + Maßnahmen, DSR-Lebenszyklus (Eingang → Validierung → Bearbeitung → Antwort), Data-Breach mit DORA/NIS2/DSGVO-Fristtimer, TIA, Consent-Records, Retention-Rules, Auftragsverarbeitungsverträge (Art. 28).",
+        "typicalWorkflow": "1. RoPA-Eintrag pro Verarbeitungstätigkeit · 2. Bei hohem Risiko: DPIA · 3. TIA bei Drittlandtransfer · 4. Auftragsverarbeiter-Verträge · 5. Laufender Betrieb: DSR-Tickets, ggf. Data-Breach · 6. Aufbewahrungsplan überwachen.",
+        "lineOfDefense": "DPO (Datenschutzbeauftragter) als 2. Linie mit Vetorecht. Prozess-Owner erfassen in der 1. Linie. Audit / externe Aufsicht in der 3. Linie.",
+        "keySettings": "Aufbewahrungsfristen (Art. 5 Speicherbegrenzung), TIA-Schwellenwerte, Standard-TOMs, Einwilligungs-Rückruf-Workflow, DSR-Fristen."
+      }
+    },
+    "bcms": {
+      "title": "Business Continuity Management System (BCMS)",
+      "tagline": "ISO-22301-konformes BCMS mit BIA, Plänen, Übungen und Krisen-Lifecycle.",
+      "sections": {
+        "purpose": "Business-Continuity: Prozesse werden kritikalitätsbasiert bewertet (BIA → RTO/RPO/MTPD/MBCO), Notfallpläne (BCP) pro Prozess, Krisenszenarien mit DORA 4-h-/72-h-/1-m-Timer, jährliche Übungen nach ISO 22301 Kap. 8.5.",
+        "coreArtefacts": "BIA-Assessment (je Prozess), BCP (Runbook, Rollen, Eskalationsbaum), Krisen-Szenarien, BC-Strategien (Ausweich, Redundanz, Wiederherstellung), Übungsprotokolle, Readiness-Monitor.",
+        "typicalWorkflow": "1. BIA pro Prozess → Ableitung RTO/RPO · 2. BCP je kritischem Prozess · 3. Strategien zuordnen · 4. Übung jährlich, Test alle 6 Monate · 5. Bei echtem Vorfall: Krise aktivieren → DORA-Timer läuft · 6. Nachbereitung als Finding."
+      }
+    },
+    "audit": {
+      "title": "Auditmanagement",
+      "tagline": "Interne Revision: Universe → Plan → Durchführung → QA-Review nach IIA Standards.",
+      "sections": {
+        "purpose": "Dritte Verteidigungslinie. Audit Universe listet alle prüfbaren Einheiten mit Risiko-Score; der risikoorientierte Jahresplan wird vom CAE freigegeben; Durchführung mit Checklisten, Stichproben, Evidence, Findings; QA-Review schließt den Zyklus.",
+        "coreArtefacts": "Audit-Universe-Eintrag, Audit-Plan (Jahresplan), Audit (Einzelauftrag), Checkliste, Audit-Evidence, Findings, QA-Review.",
+        "lineOfDefense": "Interne Revision (Auditor) und Chief Audit Executive (CAE). Lesezugriff auf alle anderen Module ist gesetzlich verankert."
+      }
+    },
+    "tprm": {
+      "title": "Third-Party Risk Management (TPRM)",
+      "tagline": "Vendor-Onboarding, Due Diligence, LkSG, Konzentrationsrisiko, Exit-Pläne.",
+      "sections": {
+        "purpose": "Ein Register aller Dienstleister mit Kritikalitäts-Einstufung, Due-Diligence-Sitzungen, Vertrags- und SLA-Tracking, Scorecards, Konzentrationsrisiko-Analyse, Sub-Processor-Kette und Exit-Plänen nach DORA Art. 28.",
+        "coreArtefacts": "Vendor-Stammdaten, Due-Diligence-Sitzung (TPRM-DD-Kampagne), LkSG-Assessment, Scorecard, Konzentrationsanalyse, Sub-Processor-Register, Exit-Plan."
+      }
+    },
+    "contract": {
+      "title": "Vertragsmanagement",
+      "tagline": "Vertrags-Lifecycle, SLA-Monitoring und Pflichtenverfolgung.",
+      "sections": {
+        "purpose": "Zentrale Ablage aller Verträge mit Laufzeit-Alerts, SLA-Klauseln, Vertragspflichten und Genehmigungs-Workflows.",
+        "coreArtefacts": "Vertragskopf, Klausel-Bibliothek, SLA-Kennzahlen, Pflichten-Kalender, Vertragsänderungen."
+      }
+    },
+    "bpm": {
+      "title": "Business Process Management (BPM)",
+      "tagline": "BPMN-2.0-Modellierung, Process Mining, KPIs und Governance.",
+      "sections": {
+        "purpose": "Formale Modellierung von Geschäftsprozessen (BPMN 2.0) mit Versionierung, Ownership, Review-Zyklen und Kontroll-Verknüpfung. Process Mining liest Event-Logs aus Quellsystemen; KPIs messen die Wirksamkeit.",
+        "coreArtefacts": "Prozess-Header (Level 1-4), BPMN-Versionen, Prozessschritte, Prozess-Kontrollen (RCM), KPIs, Reifegradmodell."
+      }
+    },
+    "dms": {
+      "title": "Document Management System (DMS)",
+      "tagline": "Versionierte Dokumente mit Genehmigungen, Verteilerlisten und Compliance-Flag.",
+      "sections": {
+        "purpose": "Richtlinien, Verfahrensanweisungen, Formulare und Nachweisdokumente zentral ablegen. Alle Versionen werden als append-only Historie aufbewahrt. Lese-Quittung für verpflichtende Policies."
+      }
+    },
+    "eam": {
+      "title": "Enterprise Architecture Management (EAM)",
+      "tagline": "Capability-, App-, Daten- und Tech-Landschaft mit Governance.",
+      "sections": {
+        "purpose": "Konsolidierte Sicht auf die IT- und Fachlandschaft: Capabilities, Applikationen, Datenflüsse, Tech-Radar. Dient als Grundlage für Modernisierungs- und Risikoentscheidungen."
+      }
+    },
+    "esg": {
+      "title": "ESG & Nachhaltigkeit",
+      "tagline": "CSRD/ESRS-konforme Nachhaltigkeits-Berichterstattung inkl. Doppelter Wesentlichkeit.",
+      "sections": {
+        "purpose": "Vollständige ESG-Prozesskette: Doppelte Wesentlichkeit → Datenpunkte (E1-E5, S1-S4, G1) → Metriken → Emissionsbilanz → Ziele → Bericht. Integriert Tax-CMS und EU-Taxonomie."
+      }
+    },
+    "whistleblowing": {
+      "title": "Hinweisgebersystem",
+      "tagline": "HinSchG-konformes Hinweisgebersystem — isoliert, rollengebunden, anonymisierbar.",
+      "sections": {
+        "purpose": "Rechtlich isoliertes Modul — nur Meldestellenbeauftragte und die Ombudsperson haben Zugriff. Andere Admins sehen das Modul nicht. Eingänge sind anonymisierbar. Statistik-Reports ohne personenbezogene Daten."
+      }
+    },
+    "reporting": {
+      "title": "Berichtswesen & Export",
+      "tagline": "Berichtsvorlagen, PDF/Excel/CSV-Export, geplante Auslieferung.",
+      "sections": {
+        "purpose": "Zentrale Render-Engine für alle Reports. Templates können pro Organisation angepasst werden. Geplante Exports laufen im Worker und landen per E-Mail oder S3 beim Empfänger."
+      }
+    },
+    "academy": {
+      "title": "GRC Academy",
+      "tagline": "Schulungen, Onboarding und rollenspezifische Zertifikate.",
+      "sections": {
+        "purpose": "Integriertes LMS: verpflichtende Schulungen je Rolle (z. B. Informationssicherheit für alle Mitarbeitenden), Abschluss-Zertifikate mit Audit-Trail, Awareness-Quizzes."
+      }
+    }
+  }
+}

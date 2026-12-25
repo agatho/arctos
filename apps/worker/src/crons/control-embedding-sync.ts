@@ -6,40 +6,38 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-08, S05-07, S05-11]
 //
-// ── S05-08: der Job war dauerhaft funktionslos und meldete das als Erfolg
+// ── S05-08: the job was permanently non-functional and reported that as success
 //
-// Er lief über den Base-Pool OHNE Org-Kontext. Die Policy aus 0377 nutzte
-// `current_setting('app.current_org_id')` ohne `missing_ok`, sodass die
-// Kandidatenabfrage als `grc_app` mit
+// It ran over the base pool WITHOUT org context. The policy from 0377 used
+// `current_setting('app.current_org_id')` without `missing_ok`, so that the
+// candidate query as `grc_app` aborted with
 //     ERROR: unrecognized configuration parameter "app.current_org_id"
-// abbrach. Der `catch` fing das ab, protokollierte als Ursache „pgvector
-// not installed" (obwohl pgvector installiert und die Tabelle vorhanden
-// war) und gab `{ skipped: true }` zurück — was
-// `withCronInstrumentation` als ERFOLGREICHEN Lauf verbucht.
-// `control_embedding` blieb für immer leer; `suggest-controls` fiel still
-// auf die Token-Overlap-Heuristik zurück.
+// The `catch` caught that, logged "pgvector not installed" as the cause
+// (although pgvector was installed and the table existed) and returned
+// `{ skipped: true }` — which `withCronInstrumentation` books as a
+// SUCCESSFUL run. `control_embedding` stayed empty for ever;
+// `suggest-controls` silently reverted to the token-overlap heuristic.
 //
-// Neubewertung nach WP2: 0397 hat alle Policies auf
-// `NULLIF(current_setting('app.current_org_id', true), '')::uuid`
-// normalisiert. Die Abfrage wirft jetzt nicht mehr — sie liefert
-// stattdessen ohne Kontext NULL Zeilen, und der INSERT scheitert an der
-// WITH-CHECK-Policy. Aus einem lauten Fehler ist also eine stille Null
-// geworden: derselbe Defekt, schlechter sichtbar.
+// Reassessment after WP2: 0397 normalised all policies to
+// `NULLIF(current_setting('app.current_org_id', true), '')::uuid`.
+// The query no longer throws — instead it returns ZERO rows without
+// context, and the INSERT fails on the WITH CHECK policy. A loud error has
+// thus become a silent zero: the same defect, less visible.
 //
-// Deshalb hier: der Job iteriert über die Organisationen und arbeitet
-// jede in `withOrgReadContext()` ab. Und — das ist der zweite Teil des
-// Befunds — ein Fehlschlag wird nicht mehr als „skip" ausgegeben. Ein
-// Lauf, der 0 von N Organisationen verarbeiten konnte, meldet
-// `degraded: true` mit der echten Fehlermeldung.
+// Hence here: the job iterates over the organisations and processes each
+// in `withOrgReadContext()`. And — this is the second part of the
+// finding — a failure is no longer reported as a "skip". A run that could
+// process 0 of N organisations reports `degraded: true` with the real
+// error message.
 //
-// ── S05-07: der Embedding-Pfad kannte kein Privacy-Routing
+// ── S05-07: the embedding path knew no privacy routing
 //
-// `getEmbeddingProvider()` bevorzugte OpenAI vor Ollama. Ein Betreiber
-// mit Ollama UND einem OPENAI_API_KEY schickte damit Titel und
-// Beschreibung JEDER Kontrolle JEDES Mandanten an OpenAI. Der Job prüft
-// die Org-Richtlinie jetzt vor dem ersten Aufruf: verlangt sie lokale
-// Verarbeitung (`local_only`/`eu_only`), wird eine Organisation
-// übersprungen, solange der Embedding-Provider ein Drittlandanbieter ist.
+// `getEmbeddingProvider()` preferred OpenAI over Ollama. An operator with
+// Ollama AND an OPENAI_API_KEY thereby sent the title and description of
+// EVERY control of EVERY tenant to OpenAI. The job now checks the org
+// policy before the first call: if it requires local processing
+// (`local_only`/`eu_only`), an organisation is skipped as long as the
+// embedding provider is a third-country provider.
 
 import {
   db,
@@ -65,11 +63,11 @@ const BATCH_LIMIT = 50;
 
 interface ControlEmbeddingSyncResult {
   skipped: boolean;
-  /** Mindestens eine Organisation konnte nicht verarbeitet werden. */
+  /** At least one organisation could not be processed. */
   degraded: boolean;
   orgsTotal: number;
   orgsProcessed: number;
-  /** Übersprungen, weil die Richtlinie Drittland-Embeddings verbietet. */
+  /** Skipped because the policy forbids third-country embeddings. */
   orgsPolicyBlocked: number;
   candidates: number;
   processed: number;
@@ -83,8 +81,8 @@ export const processControlEmbeddingSync = withCronInstrumentation(
   async (): Promise<ControlEmbeddingSyncResult> => {
     const provider = getEmbeddingProvider();
     if (!provider) {
-      // Das ist der EINZIGE legitime Skip: der Betreiber hat keinen
-      // Embedding-Provider freigeschaltet. Kein Fehler, keine Degradierung.
+      // This is the ONLY legitimate skip: the operator has not enabled an
+      // embedding provider. No error, no degradation.
       log.info(
         "[control-embedding-sync] no embedding provider configured (OPENAI_API_KEY or OLLAMA_BASE_URL) — skipping run",
       );
@@ -101,8 +99,8 @@ export const processControlEmbeddingSync = withCronInstrumentation(
       };
     }
 
-    // Der Embedding-Provider ist entweder `openai` (Drittland) oder
-    // `ollama` (lokal) — dieselbe Jurisdiktionstabelle wie im Router.
+    // The embedding provider is either `openai` (third country) or
+    // `ollama` (local) — the same jurisdiction table as in the router.
     const placements = providerPlacements(localModelRegion());
     const embeddingPlacement = placements[provider.provider as AiProvider];
     const isThirdCountry = embeddingPlacement?.kind === "third_country";
@@ -133,10 +131,10 @@ export const processControlEmbeddingSync = withCronInstrumentation(
           continue;
         }
         if (isThirdCountry && policy.egressMode !== "any_configured") {
-          // S05-07: Kontrolltexte enthalten in der Praxis Namen von
-          // Verantwortlichen und Organisationseinheiten. Wenn die
-          // Richtlinie lokale Verarbeitung verlangt, wird für diese
-          // Organisation NICHT eingebettet — statt es trotzdem zu tun.
+          // S05-07: in practice, control texts contain names of
+          // responsible persons and organisational units. If the
+          // policy requires local processing, NOTHING is embedded for
+          // this organisation — instead of doing it anyway.
           orgsPolicyBlocked++;
           log.warn(
             "[control-embedding-sync] embedding provider processes outside the policy — skipping org. " +
@@ -241,9 +239,9 @@ export const processControlEmbeddingSync = withCronInstrumentation(
       }
     }
 
-    // Ein Lauf, in dem KEINE Organisation verarbeitet werden konnte,
-    // obwohl es welche gibt und keine Richtlinie es verbot, ist kein
-    // Erfolg. Genau diese Unterscheidung fehlte im Auditstand.
+    // A run in which NO organisation could be processed, although
+    // there are some and no policy forbade it, is not a success.
+    // Exactly this distinction was missing at the time of the audit.
     const degraded =
       orgs.length > 0 && orgsProcessed === 0 && orgsPolicyBlocked < orgs.length;
 

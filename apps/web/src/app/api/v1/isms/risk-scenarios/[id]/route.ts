@@ -26,12 +26,13 @@ export const GET = withErrorHandler(async function GET(
   // `asset` is `asset_tier`; `tier` has never existed. Postgres rejects the
   // statement at parse time, so this endpoint answered 500 for EVERY IS risk
   // scenario, and the detail page (isms/risks/[id]/page.tsx:157) rendered its
-  // "Risikoszenario nicht gefunden." state over a scenario that exists.
+  // "Risk scenario not found." state over a scenario that exists.
   // Measured on the running instance:
   //   GET /api/v1/isms/risk-scenarios/d0000000-…-0431 → 500,
   //   "column a.tier does not exist"
-  // `isms-workflow` S2.5 only ever looked for the words "Bedrohung" and
-  // "Behandlung", which also stand on the LIST — so a click that had not yet
+  // `isms-workflow` S2.5 only ever looked for the words "Bedrohung" ("threat")
+  // and "Behandlung" ("treatment"), which also stand on the LIST — so a click
+  // that had not yet
   // navigated could satisfy it, and the defect stayed invisible.
   const result = await db.execute(sql`
     SELECT

@@ -1,5 +1,5 @@
 import { db, riskTreatment } from "@grc/db";
-import { requireModule } from "@grc/auth";
+import { requireModule, getRolesInOrg } from "@grc/auth";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 import type { TodoItem } from "@grc/shared";
@@ -49,8 +49,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   }
 
   // 2. Risks awaiting my approval (I am risk_manager, phase is approval)
-  const userRole = ctx.session.user.roles?.[0]?.role;
-  if (userRole === "risk_manager" || userRole === "admin") {
+  // [OP-513] any role in this organisation, not the first role overall
+  const userRoles = getRolesInOrg(ctx.session, ctx.orgId);
+  if (userRoles.includes("risk_manager") || userRoles.includes("admin")) {
     const awaitingApproval = await db.execute(
       sql`SELECT id, title
           FROM risk

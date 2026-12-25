@@ -1,10 +1,22 @@
 // Sprint 79: VaR Calculation Runner
-// Processes queued VaR calculations using Monte Carlo simulation
+// Processes queued VaR calculations.
+//
+// [OP-521] The runner used to simulate every FAIR risk of the organisation
+// with Monte Carlo, whatever the calculation asked for: its methodology and
+// its risk selection changed nothing. It now computes over the stored
+// selection (`risk_ids`; NULL means every FAIR risk) by the stored method
+// (`monte_carlo` or the analytical `fair`), through the engine in
+// @grc/shared (lib/risk-quant-engine.ts, which documents both algorithms),
+// seeded with the calculation id so a result can be reproduced. It also
+// fills the histogram, the loss exceedance curve and the per-risk
+// contributions, which the table carried and nothing wrote.
 
 import { db, riskVarCalculation } from "@grc/db";
-import { eq, sql } from "drizzle-orm";
+import { computeVar } from "@grc/shared";
+import { eq } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import { claimRow } from "../lib/job-runtime";
+import { loadFairRisks } from "../lib/risk-quant-inputs";
 
 interface VarCalculationRunnerResult {
   queued: number;
@@ -31,81 +43,45 @@ export const processVarCalculationRunner = withCronInstrumentation(
     result.queued = pending.length;
 
     for (const calc of pending) {
+      // [WP9 · S10-09] Guarded claim: the unconditional `SET
+      // status='running'` let two workers compute — and later persist —
+      // the same VaR calculation twice.
+      const claimed = await claimRow({
+        table: "risk_var_calculation",
+        id: calc.id,
+        expectedStatus: "pending",
+        nextStatus: "running",
+        touchColumns: [],
+      });
+      if (!claimed) continue;
+
       try {
-        // [WP9 · S10-09] Guarded claim: the unconditional `SET
-        // status='running'` let two workers compute — and later persist —
-        // the same VaR calculation twice.
-        const claimed = await claimRow({
-          table: "risk_var_calculation",
-          id: calc.id,
-          expectedStatus: "pending",
-          nextStatus: "running",
-          touchColumns: [],
+        const risks = await loadFairRisks(calc.orgId, calc.riskIds ?? null);
+        if (typeof risks === "string") throw new Error(risks);
+
+        const r = computeVar(risks, {
+          methodology: calc.methodology,
+          iterations: calc.iterations,
+          seed: calc.id,
         });
-        if (!claimed) continue;
-
-        // Get risk data for this org
-        const risks = await db.execute(sql`
-        SELECT r.id, fp.lef_min, fp.lef_most_likely, fp.lef_max,
-               fp.lm_min, fp.lm_most_likely, fp.lm_max
-        FROM risk r
-        JOIN fair_parameters fp ON fp.risk_id = r.id
-        WHERE r.org_id = ${calc.orgId}
-      `);
-
-        const riskArray = risks as Array<Record<string, unknown>>;
-        const iterations = calc.iterations ?? 10000;
-
-        if (riskArray.length === 0) {
-          await db
-            .update(riskVarCalculation)
-            .set({ status: "completed", riskCount: 0, computedAt: new Date() })
-            .where(eq(riskVarCalculation.id, calc.id));
-          result.completed++;
-          continue;
-        }
-
-        // Simple Monte Carlo simulation
-        const losses: number[] = [];
-        for (let i = 0; i < iterations; i++) {
-          let totalLoss = 0;
-          for (const risk of riskArray) {
-            const lef = randomPert(
-              Number(risk.lef_min),
-              Number(risk.lef_most_likely),
-              Number(risk.lef_max),
-            );
-            const lm = randomPert(
-              Number(risk.lm_min),
-              Number(risk.lm_most_likely),
-              Number(risk.lm_max),
-            );
-            totalLoss += lef * lm;
-          }
-          losses.push(totalLoss);
-        }
-
-        losses.sort((a, b) => a - b);
-        const percentile = (p: number) =>
-          losses[Math.floor(losses.length * p)] ?? 0;
-        const mean = losses.reduce((a, b) => a + b, 0) / losses.length;
-        const stdDev = Math.sqrt(
-          losses.reduce((a, b) => a + (b - mean) ** 2, 0) / losses.length,
-        );
 
         await db
           .update(riskVarCalculation)
           .set({
             status: "completed",
-            riskCount: riskArray.length,
-            varP50: String(percentile(0.5).toFixed(2)),
-            varP75: String(percentile(0.75).toFixed(2)),
-            varP90: String(percentile(0.9).toFixed(2)),
-            varP95: String(percentile(0.95).toFixed(2)),
-            varP99: String(percentile(0.99).toFixed(2)),
-            expectedLoss: String(mean.toFixed(2)),
-            standardDeviation: String(stdDev.toFixed(2)),
+            riskCount: r.riskCount,
+            varP50: r.varP50.toFixed(2),
+            varP75: r.varP75.toFixed(2),
+            varP90: r.varP90.toFixed(2),
+            varP95: r.varP95.toFixed(2),
+            varP99: r.varP99.toFixed(2),
+            expectedLoss: r.expectedLoss.toFixed(2),
+            standardDeviation: r.standardDeviation.toFixed(2),
+            histogram: r.histogram,
+            lossExceedance: r.lossExceedance,
+            riskContributions: r.riskContributions,
             computedAt: new Date(),
+            error: null,
           })
           .where(eq(riskVarCalculation.id, calc.id));
 
@@ -123,44 +99,3 @@ export const processVarCalculationRunner = withCronInstrumentation(
     return result;
   },
 );
-
-function randomPert(min: number, mode: number, max: number): number {
-  if (min >= max) return mode;
-  const lambda = 4;
-  const alpha = 1 + (lambda * (mode - min)) / (max - min);
-  const beta = 1 + (lambda * (max - mode)) / (max - min);
-  const u = betaRandom(alpha, beta);
-  return min + u * (max - min);
-}
-
-function betaRandom(alpha: number, beta: number): number {
-  const gammaA = gammaRandom(alpha);
-  const gammaB = gammaRandom(beta);
-  return gammaA / (gammaA + gammaB);
-}
-
-function gammaRandom(shape: number): number {
-  if (shape < 1) {
-    return gammaRandom(1 + shape) * Math.pow(Math.random(), 1 / shape);
-  }
-  const d = shape - 1 / 3;
-  const c = 1 / Math.sqrt(9 * d);
-  let x: number, v: number, u: number;
-  do {
-    do {
-      x = normalRandom();
-      v = (1 + c * x) ** 3;
-    } while (v <= 0);
-    u = Math.random();
-  } while (
-    u >= 1 - 0.0331 * x ** 4 &&
-    Math.log(u) >= 0.5 * x ** 2 + d * (1 - v + Math.log(v))
-  );
-  return d * v;
-}
-
-function normalRandom(): number {
-  const u1 = Math.random();
-  const u2 = Math.random();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}

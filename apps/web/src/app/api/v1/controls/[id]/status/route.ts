@@ -6,6 +6,7 @@ import {
 import { eq, and, isNull } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
+import { requireOwnershipForFirstLine } from "@/lib/first-line";
 import { emitEntityStatusChanged } from "@/lib/entity-events";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -48,6 +49,10 @@ export const PUT = withErrorHandler(async function PUT(
   if (!existing) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
+
+  // [OP-513] a control owner changes the status of their own controls
+  const notOwner = requireOwnershipForFirstLine(ctx, [existing.ownerId]);
+  if (notOwner) return notOwner;
 
   const body = controlStatusTransitionSchema.safeParse(await req.json());
   if (!body.success) {
@@ -123,6 +128,13 @@ export const PUT = withErrorHandler(async function PUT(
           controlTitle: existing.title,
           fromStatus: currentStatus,
           toStatus: targetStatus,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "control_status_changed",
+          bodyParams: {
+            controlTitle: existing.title,
+            fromStatus: currentStatus,
+            toStatus: targetStatus,
+          },
         },
         createdBy: ctx.userId,
       });

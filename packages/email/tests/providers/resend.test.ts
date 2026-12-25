@@ -106,6 +106,29 @@ describe("ResendProvider", () => {
       });
     });
 
+    // [OP-357] Attachments go through as Resend expects them; a message
+    // without any carries no `attachments` key at all.
+    it("passes attachments through, and omits the key when there are none", async () => {
+      sendMock.mockResolvedValue({ data: { id: "msg-att" }, error: null });
+      const provider = new ResendProvider("re_test");
+
+      await provider.send(msg);
+      expect(sendMock.mock.calls[0]![0]).not.toHaveProperty("attachments");
+
+      const content = Buffer.from("%PDF-1.4");
+      await provider.send({
+        ...msg,
+        attachments: [
+          { filename: "report.pdf", content, contentType: "application/pdf" },
+          { filename: "plain.csv", content },
+        ],
+      });
+      expect(sendMock.mock.calls[1]![0].attachments).toEqual([
+        { filename: "report.pdf", content, contentType: "application/pdf" },
+        { filename: "plain.csv", content },
+      ]);
+    });
+
     it("constructs the SDK once and reuses the client", async () => {
       sendMock.mockResolvedValue({ data: { id: "msg-5" }, error: null });
       const provider = new ResendProvider("re_test");

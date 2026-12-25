@@ -1,13 +1,19 @@
 // POST /api/v1/programmes/reverse-from-finding
 //
-// Reverse-Programme: nimmt eine bestehende Audit-Finding (oder NC) und erzeugt
-// daraus eine Mini-Programme-Journey zur strukturierten Behebung.
+// Reverse programme: takes an existing audit finding (or nonconformity) and
+// creates a mini programme journey for its structured remediation.
 //
-// Use-Case: Stage-2-Audit liefert "Major NC #4: Awareness-Training nicht alle
-// Mitarbeiter erfasst" → System generiert sofort 3-Step-Programm:
-//   1. Root-Cause-Analyse (5-Why)
-//   2. Korrekturmaßnahme implementieren + Effectiveness-Test
-//   3. Wirksamkeit verifizieren + NC schließen lassen
+// Use case: a stage 2 audit reports "Major NC #4: awareness training did not
+// reach all employees" → the system creates a three-step programme at once:
+//   1. Root cause analysis (5 whys)
+//   2. Implement the corrective action + effectiveness test
+//   3. Verify effectiveness + have the nonconformity closed
+//
+// [OP-533] The texts come from the message catalogue
+// (serverOutput.records.programmeRemediation): phases, steps and subtasks in
+// English and German like a template's; the programme's own name and
+// description, and the link note, in the organisation's language (they have
+// no second column).
 //
 // Body: { findingId, findingTitle, severity, dueInDays?, ownerId? }
 
@@ -31,13 +37,17 @@ import { z } from "zod";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { outputTranslator } from "@/lib/output-i18n";
+import { organisationLocale } from "@/lib/output-locale";
+
+const TEXTS = "serverOutput.records.programmeRemediation";
 
 const reverseSchema = z.object({
-  findingId: z.string().uuid().optional(),
+  findingId: z.string().guid().optional(),
   findingTitle: z.string().min(2).max(300),
   severity: z.enum(["major", "minor", "observation"]).default("minor"),
   dueInDays: z.number().int().min(1).max(365).optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   description: z.string().max(5000).optional(),
 });
 
@@ -92,7 +102,14 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  const journeyName = `Behebung: ${parsed.data.findingTitle}`.slice(0, 200);
+  // [OP-533] Phase, step and subtask texts in both languages; the
+  // programme's own name and description in the organisation's.
+  const tEn = outputTranslator("en", TEXTS);
+  const tDe = outputTranslator("de", TEXTS);
+  const tOrg = outputTranslator(await organisationLocale(ctx.orgId), TEXTS);
+  const journeyName = tOrg("journeyName", {
+    title: parsed.data.findingTitle,
+  }).slice(0, 200);
 
   // FK sentinels — phase + step both need NOT NULL FK to template tables.
   // Reverse-Journeys have no real template context, so we reuse any existing
@@ -126,7 +143,14 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         name: journeyName,
         description:
           parsed.data.description ??
-          `Auto-generiert aus Finding "${parsed.data.findingTitle}" (Severity: ${parsed.data.severity}). 3-Schritt-Plan: Root-Cause → Korrektur → Verifikation.`,
+          tOrg("journeyDescription", {
+            title: parsed.data.findingTitle,
+            severity: {
+              major: tOrg("severity.major"),
+              minor: tOrg("severity.minor"),
+              observation: tOrg("severity.observation"),
+            }[parsed.data.severity],
+          }),
         status: "active",
         progressPercent: "0",
         ownerId: parsed.data.ownerId ?? ctx.userId,
@@ -143,7 +167,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       })
       .returning();
 
-    // Create one phase: "Behebung"
+    // Create one phase: "Remediation"
     const [phase] = await db
       .insert(programmeJourneyPhase)
       .values({
@@ -152,7 +176,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         templatePhaseId: sentinelTplPhaseId,
         code: "remediation",
         sequence: 0,
-        name: "Behebung",
+        name: tEn("phase"),
+        nameDe: tDe("phase"),
         pdcaPhase: "act",
         status: "in_progress",
         progressPercent: "0",
@@ -165,8 +190,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     const stepInsert = async (
       sequence: number,
       code: string,
-      name: string,
-      description: string,
+      texts: {
+        name: string;
+        nameDe: string;
+        description: string;
+        descriptionDe: string;
+      },
       durationDays: number,
       sentinelTemplateStepId: string,
     ) => {
@@ -181,8 +210,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
           templateStepId: sentinelTemplateStepId,
           code,
           sequence,
-          name,
-          description,
+          ...texts,
           status: "pending",
           ownerId: parsed.data.ownerId ?? ctx.userId,
           dueDate: due.toISOString().slice(0, 10),
@@ -216,8 +244,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     const step1 = await stepInsert(
       0,
       "RC-1",
-      "Root-Cause-Analyse (5-Why)",
-      "Strukturierte Ursachen-Analyse: nicht nur Symptom adressieren, sondern echte Ursache finden. Methoden: 5-Why, Ishikawa, Fault-Tree.",
+      {
+        name: tEn("rootCause.name"),
+        nameDe: tDe("rootCause.name"),
+        description: tEn("rootCause.description"),
+        descriptionDe: tDe("rootCause.description"),
+      },
       Math.max(7, Math.floor(dueInDays / 4)),
       sentinelTplStepId,
     );
@@ -226,18 +258,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         journeyStepId: step1.id,
         sequence: 1,
-        title: "5-Why-Analyse durchführen",
-        description:
-          "Mit Owner und betroffenen Stakeholdern: 5x 'Warum?' fragen bis zur Root Cause.",
+        title: tEn("fiveWhy.title"),
+        titleDe: tDe("fiveWhy.title"),
+        description: tEn("fiveWhy.description"),
+        descriptionDe: tDe("fiveWhy.description"),
         status: "pending",
       },
       {
         orgId: ctx.orgId,
         journeyStepId: step1.id,
         sequence: 2,
-        title: "Root-Cause dokumentieren",
-        description:
-          "Schriftliches Dokument im Documents-Modul. Wird Beleg für Auditor.",
+        title: tEn("documentRootCause.title"),
+        titleDe: tDe("documentRootCause.title"),
+        description: tEn("documentRootCause.description"),
+        descriptionDe: tDe("documentRootCause.description"),
         status: "pending",
         deliverableType: "evidence",
       },
@@ -246,8 +280,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     const step2 = await stepInsert(
       1,
       "RC-2",
-      "Korrekturmaßnahme implementieren + testen",
-      "Konkrete Maßnahme zur Beseitigung der Root-Cause. Implementierung + erster Wirksamkeits-Test.",
+      {
+        name: tEn("correction.name"),
+        nameDe: tDe("correction.name"),
+        description: tEn("correction.description"),
+        descriptionDe: tDe("correction.description"),
+      },
       Math.max(14, Math.floor(dueInDays / 2)),
       sentinelTplStepId,
     );
@@ -256,18 +294,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         journeyStepId: step2.id,
         sequence: 1,
-        title: "Maßnahme designen",
-        description:
-          "Welche konkrete Änderung an Prozess/Tool/Schulung adressiert die Root-Cause?",
+        title: tEn("designMeasure.title"),
+        titleDe: tDe("designMeasure.title"),
+        description: tEn("designMeasure.description"),
+        descriptionDe: tDe("designMeasure.description"),
         status: "pending",
       },
       {
         orgId: ctx.orgId,
         journeyStepId: step2.id,
         sequence: 2,
-        title: "Maßnahme implementieren",
-        description:
-          "Umsetzung. Mit Owner-Pflicht. Monitoring der Implementation.",
+        title: tEn("implementMeasure.title"),
+        titleDe: tDe("implementMeasure.title"),
+        description: tEn("implementMeasure.description"),
+        descriptionDe: tDe("implementMeasure.description"),
         status: "pending",
         deliverableType: "control",
       },
@@ -275,9 +315,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         journeyStepId: step2.id,
         sequence: 3,
-        title: "Erster Wirksamkeits-Test",
-        description:
-          "Sicherstellen, dass die Maßnahme das adressierte Problem tatsächlich verhindert.",
+        title: tEn("firstTest.title"),
+        titleDe: tDe("firstTest.title"),
+        description: tEn("firstTest.description"),
+        descriptionDe: tDe("firstTest.description"),
         status: "pending",
         deliverableType: "evidence",
       },
@@ -286,8 +327,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     const step3 = await stepInsert(
       2,
       "RC-3",
-      "Wirksamkeit verifizieren + NC schließen",
-      "Verifikation durch unabhängige Funktion (3rd Line oder Auditor) dass die Maßnahme wirkt und kein Re-Auftreten zu beobachten ist. Bei Erfolg: NC formal geschlossen.",
+      {
+        name: tEn("verification.name"),
+        nameDe: tDe("verification.name"),
+        description: tEn("verification.description"),
+        descriptionDe: tDe("verification.description"),
+      },
       dueInDays,
       sentinelTplStepId,
     );
@@ -296,9 +341,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         journeyStepId: step3.id,
         sequence: 1,
-        title: "Verifikations-Audit (3rd Line)",
-        description:
-          "Unabhängige Prüfung: ist Root-Cause adressiert? Ist Maßnahme wirksam? Beleg-Sample.",
+        title: tEn("verificationAudit.title"),
+        titleDe: tDe("verificationAudit.title"),
+        description: tEn("verificationAudit.description"),
+        descriptionDe: tDe("verificationAudit.description"),
         status: "pending",
         deliverableType: "evidence",
       },
@@ -306,9 +352,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         orgId: ctx.orgId,
         journeyStepId: step3.id,
         sequence: 2,
-        title: "NC im Audit-Modul formell schließen",
-        description:
-          "Wenn Verifikation positiv: NC-Status auf 'closed', mit Cross-Link zu dieser Journey.",
+        title: tEn("closeNc.title"),
+        titleDe: tDe("closeNc.title"),
+        description: tEn("closeNc.description"),
+        descriptionDe: tDe("closeNc.description"),
         status: "pending",
       },
     ]);
@@ -322,7 +369,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         targetId: parsed.data.findingId,
         targetLabel: parsed.data.findingTitle,
         linkType: "deliverable",
-        notes: "Original-Finding aus dem das Mini-Programm entstand",
+        notes: tOrg("linkNote"),
         createdBy: ctx.userId,
       });
     }
@@ -342,9 +389,9 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return { journey, stepIds: [step1.id, step2.id, step3.id] };
   });
 
-  // Auto-update Finding-Status to "in_remediation" if currently "identified".
-  // Damit ist die Verbindung zwischen Audit-Modul und Cockpit auch im Audit-
-  // Workflow sichtbar (Finding wird automatisch als "in Behebung" markiert).
+  // Auto-update the finding status to "in_remediation" if currently
+  // "identified", so the link between the audit module and the cockpit is
+  // visible in the audit workflow too.
   let findingUpdated = false;
   if (parsed.data.findingId) {
     try {

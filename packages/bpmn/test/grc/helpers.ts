@@ -19,13 +19,13 @@ export function corpusXml(name: string): string {
   return readFileSync(join(CORPUS_DIR, `${name}.bpmn`), "utf8");
 }
 
-/** Lädt ein Korpusdiagramm als Szene. */
+/** Loads a corpus diagram as a scene. */
 export async function corpusScene(name: string): Promise<Scene> {
   const result = await importXml(corpusXml(name));
   return buildScene(result.definitions);
 }
 
-/** Szene + Layer-Kontext, für die Prüfung der Rechenkerne. */
+/** Scene + layer context, for checking the computation cores. */
 export async function corpusContext(
   name: string,
   data: GrcOverlayData,
@@ -34,7 +34,7 @@ export async function corpusContext(
   return { scene, context: buildLayerContext(scene, data) };
 }
 
-/** Szene + fertiges Überlagerungsmodell in einer Sicht. */
+/** Scene + finished overlay model in one view. */
 export async function corpusModel(
   name: string,
   data: GrcOverlayData,

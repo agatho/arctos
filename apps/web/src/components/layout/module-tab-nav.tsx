@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  activeTabHref,
   findTabGroupForPath,
-  isTabActive,
   MODULE_TAB_GROUPS,
 } from "./module-tab-config";
 import type { ModuleTabGroup } from "./module-tab-config";
@@ -29,7 +29,8 @@ interface ModuleTabNavProps {
  * Override with `<ModuleTabNav groupKey="erm-risks" />` if auto-detection fails.
  */
 export function ModuleTabNav({ groupKey, className }: ModuleTabNavProps) {
-  const pathname = usePathname();
+  // null outside the app router (isolated page renders in tests)
+  const pathname = usePathname() ?? "";
   const t = useTranslations();
 
   // Find the tab group either by explicit key or auto-detect from URL
@@ -39,11 +40,13 @@ export function ModuleTabNav({ groupKey, className }: ModuleTabNavProps) {
 
   if (!group || group.tabs.length <= 1) return null;
 
+  const activeHref = activeTabHref(group, pathname);
+
   return (
-    <nav className={`mb-4 ${className ?? ""}`} aria-label="Modul-Navigation">
+    <nav className={`mb-4 ${className ?? ""}`} aria-label={t("nav.tabsLabel")}>
       <div className="flex items-center gap-1 rounded-xl bg-gray-100/80 p-1 overflow-x-auto scrollbar-none">
         {group.tabs.map((tab) => {
-          const active = isTabActive(tab, pathname);
+          const active = tab.href === activeHref;
           let label: string;
           try {
             label = t(tab.labelKey);
@@ -56,6 +59,7 @@ export function ModuleTabNav({ groupKey, className }: ModuleTabNavProps) {
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={active ? "page" : undefined}
               className={`inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
                 active
                   ? "bg-white text-slate-900 shadow-sm"

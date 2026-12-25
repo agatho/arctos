@@ -49,10 +49,36 @@ export interface ImportJob {
   completedAt: string | null;
 }
 
+/**
+ * [OP-497] Stable codes of import validation and execution errors. A page
+ * renders the message from `code` + `params` (import.json `errors.*`);
+ * `error` stays as the message in the language of the request that
+ * produced it, for API compatibility and stored logs.
+ */
+export type ImportErrorCode =
+  | "required"
+  | "invalidEnum"
+  | "invalidInteger"
+  | "belowMin"
+  | "aboveMax"
+  | "invalidNumber"
+  | "invalidBoolean"
+  | "invalidDate"
+  | "fkNoMatch"
+  | "fkAmbiguous"
+  | "fkError"
+  | "duplicateInFile"
+  | "duplicateInDb"
+  | "rowFailed";
+
+export type ImportErrorParams = Record<string, string | number>;
+
 export interface ValidationError {
   row: number;
   field?: string;
   error: string;
+  code?: ImportErrorCode;
+  params?: ImportErrorParams;
 }
 
 export interface ImportLogEntry {
@@ -60,6 +86,8 @@ export interface ImportLogEntry {
   status: "success" | "error";
   entityId?: string;
   error?: string;
+  code?: ImportErrorCode;
+  params?: ImportErrorParams;
 }
 
 export interface ColumnMappingTemplate {
@@ -111,10 +139,22 @@ export interface EntityDefinition {
   requiredFields: FieldDef[];
   optionalFields: FieldDef[];
   fkResolutionRules: FKRule[];
-  templateHeaders: string[];
-  templateExampleRows: (string | number | boolean)[][];
+  /** [OP-497] Field names of the template columns, in order. */
+  templateFields: string[];
+  /**
+   * [OP-506] Example rows of the template, aligned with `templateFields`.
+   * Codes, numbers, e-mail addresses and ISO dates are written as they are;
+   * a text cell is a `TemplateExampleText` worded in the downloader's
+   * language from `import.templateExamples.<entity key>.<example>`.
+   */
+  templateExampleRows: (string | number | boolean | TemplateExampleText)[][];
   uniqueKey: string[];
   exportColumns: { key: string; header: string }[];
+}
+
+/** [OP-506] A template cell worded per language (see `templateExampleRows`). */
+export interface TemplateExampleText {
+  example: string;
 }
 
 export interface ValidationResult {

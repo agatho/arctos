@@ -1,17 +1,20 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { DoraInformationSharing } from "@grc/shared";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function DoraInformationSharingPage() {
+function DoraInformationSharingPageContent() {
   const t = useTranslations("dora");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: rows = [], isPending: loading } = useQuery<
     DoraInformationSharing[]
   >({
@@ -36,7 +39,7 @@ export default function DoraInformationSharingPage() {
         <h1 className="text-2xl font-bold">{t("nav.informationSharing")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          New Sharing
+          {t("addSharing")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -46,10 +49,11 @@ export default function DoraInformationSharingPage() {
               <div>
                 <p className="font-medium">{item.title}</p>
                 <p className="text-sm text-muted-foreground">
-                  {item.sharingType} | {item.classification}
+                  {enumLabel(t, "values.sharingType", item.sharingType)} |{" "}
+                  {enumLabel(t, "values.tlp", item.classification)}
                 </p>
               </div>
-              <Badge variant="outline">{item.status}</Badge>
+              <Badge variant="outline">{label("status", item.status)}</Badge>
             </CardContent>
           </Card>
         ))}
@@ -60,5 +64,14 @@ export default function DoraInformationSharingPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function DoraInformationSharingPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <DoraInformationSharingPageContent />
+    </ModuleGate>
   );
 }

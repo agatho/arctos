@@ -18,15 +18,15 @@ const auditStatusValues = [
   "completed",
   "cancelled",
 ] as const;
-// ISO 19011 § 3.4 / ISO/IEC 17021-1 § 9.4.8 — DAkkS-/TÜV-Praxisstandard.
-// positive                    — Positive Feststellung / Commendation
-// conforming                  — Konform (erfüllt Kriterium)
-// opportunity_for_improvement — Hinweis / OFI (nicht bindend)
-// observation                 — Feststellung / Beobachtung
-// minor_nonconformity         — Nebenabweichung (isolierter Einzelfall)
-// major_nonconformity         — Hauptabweichung (systemisches Versagen)
-// nonconforming               — [DEPRECATED] Legacy, wird auf Minor NC gemappt
-// not_applicable              — N/A (Kriterium nicht anwendbar)
+// ISO 19011 § 3.4 / ISO/IEC 17021-1 § 9.4.8 — DAkkS/TÜV practice standard.
+// positive                    — positive finding / commendation
+// conforming                  — conforming (criterion met)
+// opportunity_for_improvement — note / OFI (not binding)
+// observation                 — finding / observation
+// minor_nonconformity         — minor nonconformity (isolated single case)
+// major_nonconformity         — major nonconformity (systemic failure)
+// nonconforming               — [DEPRECATED] legacy, mapped to minor NC
+// not_applicable              — N/A (criterion not applicable)
 export const checklistResultValues = [
   "positive",
   "conforming",
@@ -97,7 +97,7 @@ export function isValidAuditTransition(from: string, to: string): boolean {
 export const createAuditUniverseEntrySchema = z.object({
   name: z.string().min(1).max(500),
   entityType: z.enum(universeEntityTypeValues),
-  entityId: z.string().uuid().optional(),
+  entityId: z.string().guid().optional(),
   riskScore: z.number().int().min(0).max(100).optional(),
   lastAuditDate: z.string().optional(),
   auditCycleMonths: z.number().int().min(1).max(120).default(12),
@@ -123,20 +123,20 @@ export const updateAuditPlanSchema = createAuditPlanSchema.partial();
 // ─── Audit Plan Item ─────────────────────────────────────────
 
 export const createAuditPlanItemSchema = z.object({
-  auditPlanId: z.string().uuid(),
-  universeEntryId: z.string().uuid().optional(),
+  auditPlanId: z.string().guid(),
+  universeEntryId: z.string().guid().optional(),
   title: z.string().min(1).max(500),
   scopeDescription: z.string().optional(),
   plannedStart: z.string().optional(),
   plannedEnd: z.string().optional(),
   estimatedDays: z.number().int().positive().optional(),
-  leadAuditorId: z.string().uuid().optional(),
+  leadAuditorId: z.string().guid().optional(),
 });
 
 // ─── Audit ───────────────────────────────────────────────────
 
 export const createAuditSchema = z.object({
-  auditPlanItemId: z.string().uuid().optional(),
+  auditPlanItemId: z.string().guid().optional(),
   title: z.string().min(1).max(500),
   description: z.string().optional(),
   auditType: z.enum(auditTypeValues).default("internal"),
@@ -144,9 +144,9 @@ export const createAuditSchema = z.object({
   scopeProcesses: z.array(z.string()).optional(),
   scopeDepartments: z.array(z.string()).optional(),
   scopeFrameworks: z.array(z.string()).optional(),
-  leadAuditorId: z.string().uuid().optional(),
-  auditorIds: z.array(z.string().uuid()).optional(),
-  auditeeId: z.string().uuid().optional(),
+  leadAuditorId: z.string().guid().optional(),
+  auditorIds: z.array(z.string().guid()).optional(),
+  auditeeId: z.string().guid().optional(),
   plannedStart: z.string().optional(),
   plannedEnd: z.string().optional(),
 });
@@ -161,28 +161,94 @@ export const auditStatusTransitionSchema = z.object({
 // ─── Audit Checklist ─────────────────────────────────────────
 
 export const createAuditChecklistSchema = z.object({
-  auditId: z.string().uuid(),
+  auditId: z.string().guid(),
   name: z.string().min(1).max(500),
   sourceType: z.enum(checklistSourceTypeValues).optional(),
 });
 
-// ─── Checklist Item Evaluation ───────────────────────────────
-// ISO 19011 § 6.4.5/6.4.7 + ISO/IEC 17021-1 § 9.4.7: prüfungssicheres
-// Audit-Arbeitspapier. Notes allein ist kein Arbeitspapier — daher pflegen
-// wir Kriterium, Methode, Interviewpartner, Stichprobe, Risiko-Rating,
-// Korrekturmaßnahmen-Vorschlag und Frist separat.
+// ─── Checklist import from a framework (OP-498) ──────────────
+// POST /api/v1/audit-mgmt/audits/[id]/checklists/import
+//
+// Exactly one way of choosing the entries:
+//   * none of `sectionIds`, `entryIds`, `implementationGroup`: every
+//     requirement (leaf entry) of the catalog;
+//   * `sectionIds`: every requirement below the chosen sections;
+//   * `entryIds`: the chosen requirements;
+//   * `implementationGroup`: CIS Controls only — the safeguards flagged for
+//     that implementation group.
+// `language` decides which language the item texts are written in (the UI
+// sends the user's interface language unless the user picks another one).
+// `checklistId` adds to an existing checklist of the audit; without it the
+// checklist previously imported from the same catalog is reused, or a new
+// one is created. Entries the target checklist already holds are skipped.
+/** Platform catalogs of audit methodology that every org may import from
+ *  without activating them (also served by GET /audit-mgmt/templates). */
+export const AUDIT_TEMPLATE_CATALOG_SOURCES = [
+  "iia_standards_2024",
+  "isae3402_soc2",
+  "cobit_2019",
+] as const;
 
-// ── Method-Entries (ISO 19011 § 6.4.5/6.4.7) ────────────────
-// Jeder Entry = ein Nachweis. Entries werden als Array gespeichert, weil
-// dieselbe Bewertung oft mehrere Nachweise mit je eigenen Details verlangt
-// (Interview MIT Person A + Dokumentenprüfung VON Policy X + Stichprobe
-// AUS Ticket-System). Ein flaches Methoden-Array (0291) wurde vom User als
-// oberflächlich abgelehnt — ISO-konforme Arbeitspapiere brauchen die
-// methoden-spezifischen Detailfelder direkt am Nachweis.
+export const CHECKLIST_IMPORT_LANGUAGES = ["de", "en"] as const;
+export type ChecklistImportLanguage =
+  (typeof CHECKLIST_IMPORT_LANGUAGES)[number];
+
+export const importChecklistFromCatalogSchema = z
+  .object({
+    catalogId: z.string().guid(),
+    language: z.enum(CHECKLIST_IMPORT_LANGUAGES),
+    sectionIds: z.array(z.string().guid()).min(1).max(100).optional(),
+    entryIds: z.array(z.string().guid()).min(1).max(100).optional(),
+    implementationGroup: z.enum(["ig1", "ig2", "ig3"]).optional(),
+    checklistId: z.string().guid().optional(),
+    checklistName: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict()
+  .refine(
+    (v) =>
+      [v.sectionIds, v.entryIds, v.implementationGroup].filter(
+        (x) => x !== undefined,
+      ).length <= 1,
+    {
+      message:
+        "Choose the entries in one way only: sectionIds, entryIds or implementationGroup",
+      path: ["entryIds"],
+    },
+  );
+export type ImportChecklistFromCatalogInput = z.infer<
+  typeof importChecklistFromCatalogSchema
+>;
+
+// ─── Checklist item created by hand (OP-498) ─────────────────
+// POST /api/v1/audit-mgmt/audits/[id]/checklists/[checklistId]/items
+export const createChecklistItemSchema = z
+  .object({
+    question: z.string().trim().min(1).max(4000),
+    expectedEvidence: z.string().trim().max(4000).optional(),
+    criterionReference: z.string().trim().max(200).optional(),
+  })
+  .strict();
+export type CreateChecklistItemInput = z.infer<
+  typeof createChecklistItemSchema
+>;
+
+// ─── Checklist Item Evaluation ───────────────────────────────
+// ISO 19011 § 6.4.5/6.4.7 + ISO/IEC 17021-1 § 9.4.7: audit-proof audit
+// working paper. Notes alone are not a working paper — hence we maintain
+// criterion, method, interviewee, sample, risk rating, corrective action
+// suggestion and deadline separately.
+
+// ── Method entries (ISO 19011 § 6.4.5/6.4.7) ────────────────
+// Each entry = one piece of evidence. Entries are stored as an array because
+// the same evaluation often requires several pieces of evidence, each with
+// its own details (interview WITH person A + document review OF policy X +
+// sample FROM the ticket system). A flat method array (0291) was rejected by
+// the user as superficial — ISO-compliant working papers need the
+// method-specific detail fields directly on the evidence.
 
 const baseMethodFields = {
-  id: z.string().min(1), // Client-side UUID, damit React-Keys stabil bleiben
-  // YYYY-MM-DD, optional — nicht jeder Nachweis hat ein Datum
+  id: z.string().min(1), // client-side UUID, so that React keys stay stable
+  // YYYY-MM-DD, optional — not every piece of evidence has a date
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -259,22 +325,22 @@ export const methodEntrySchema = z.discriminatedUnion("method", [
   methodEntrySamplingSchema,
   methodEntryReperformanceSchema,
 ]);
-// `MethodEntry`-Typ lebt in `types/audit.ts` (Interface-Union) —
-// hier nicht re-exportieren um Barrel-Kollision zu vermeiden.
+// The `MethodEntry` type lives in `types/audit.ts` (interface union) — do
+// not re-export it here, to avoid a barrel collision.
 export type MethodEntryFromSchema = z.infer<typeof methodEntrySchema>;
 
-// ── Checklist-Item-Bewertung ─────────────────────────────────
+// ── Checklist item evaluation ────────────────────────────────
 export const evaluateChecklistItemSchema = z.object({
   result: z.enum(checklistResultValues),
   notes: z.string().optional(),
-  evidenceIds: z.array(z.string().uuid()).optional(),
+  evidenceIds: z.array(z.string().guid()).optional(),
 
   criterionReference: z.string().max(200).optional(),
   methodEntries: z.array(methodEntrySchema).max(20).optional(),
 
   riskRating: z.enum(auditRiskRatingValues).optional(),
   correctiveActionSuggestion: z.string().max(4000).optional(),
-  // YYYY-MM-DD — DB-Spalte ist date, nicht timestamptz.
+  // YYYY-MM-DD — the DB column is date, not timestamptz.
   remediationDeadline: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

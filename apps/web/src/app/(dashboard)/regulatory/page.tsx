@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import Link from "next/link";
 import { Calendar } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RegulatoryChangeDashboard } from "@grc/shared";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 const CLASSIFICATION_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-900",
@@ -19,10 +21,12 @@ const CLASSIFICATION_COLORS: Record<string, string> = {
 
 export default function RegulatoryDashboardPage() {
   const t = useTranslations("regulatory");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null`.
+  const { formatDay } = useDateFormat();
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null`, as
+  // before.
   const { data = null, isPending: loading } =
     useQuery<RegulatoryChangeDashboard | null>({
       queryKey: ["regulatory", "dashboard"],
@@ -130,11 +134,12 @@ export default function RegulatoryDashboardPage() {
                           CLASSIFICATION_COLORS[change.classification] ?? ""
                         }
                       >
-                        {change.classification}
+                        {label("severity", change.classification)}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {change.jurisdiction} - {change.changeType}
+                      {change.jurisdiction} -{" "}
+                      {enumLabel(t, "changeTypes", change.changeType)}
                     </p>
                   </div>
                 </Link>
@@ -159,7 +164,7 @@ export default function RegulatoryDashboardPage() {
                     <div>
                       <p className="font-medium text-sm">{event.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {event.eventDate}
+                        {formatDay(event.eventDate)}
                       </p>
                     </div>
                   </div>
@@ -168,7 +173,7 @@ export default function RegulatoryDashboardPage() {
                       event.priority === "critical" ? "destructive" : "outline"
                     }
                   >
-                    {event.priority}
+                    {label("priority", event.priority)}
                   </Badge>
                 </div>
               ))}

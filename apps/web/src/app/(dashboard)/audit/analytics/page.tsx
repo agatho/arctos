@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import {
   Loader2,
-  Upload,
   FileSpreadsheet,
   BarChart3,
   Search,
@@ -17,6 +17,7 @@ import {
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { NewAnalyticsImportButton } from "@/components/audit/analytics-import-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,27 +30,22 @@ import { activateOnKey } from "@/lib/keyboard-activation";
 
 const ANALYSIS_TYPES: {
   value: AnalysisType;
-  label: string;
   icon: React.ReactNode;
 }[] = [
   {
     value: "benford",
-    label: "Benford Analysis",
     icon: <BarChart3 className="h-4 w-4" />,
   },
   {
     value: "duplicate",
-    label: "Duplicate Detection",
     icon: <Copy className="h-4 w-4" />,
   },
   {
     value: "outlier",
-    label: "Outlier Detection",
     icon: <TrendingUp className="h-4 w-4" />,
   },
   {
     value: "sample",
-    label: "Sampling (MUS)",
     icon: <Dice3 className="h-4 w-4" />,
   },
 ];
@@ -74,22 +70,22 @@ function AnalyticsInner() {
   const [field, setField] = useState("amount");
   const [analyzing, setAnalyzing] = useState(false);
 
-  useEffect(() => {
-    const fetchImports = async () => {
-      try {
-        const res = await fetch(
-          "/api/v1/audit-mgmt/analytics/imports?limit=100",
-        );
-        if (res.ok) {
-          const json = await res.json();
-          setImports(json.data ?? []);
-        }
-      } finally {
-        setLoading(false);
+  // [OP-517] A named loader, so a new import appears in the list.
+  const fetchImports = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/audit-mgmt/analytics/imports?limit=100");
+      if (res.ok) {
+        const json = await res.json();
+        setImports(json.data ?? []);
       }
-    };
-    void fetchImports();
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchImports();
+  }, [fetchImports]);
 
   const runAnalysis = useCallback(async () => {
     if (!selectedImport) return;
@@ -136,10 +132,7 @@ function AnalyticsInner() {
       <div className="w-80 border-r p-4 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">{t("datasets")}</h2>
-          <Button size="sm" variant="outline">
-            <Upload className="mr-1 h-3 w-3" />
-            {t("newImport")}
-          </Button>
+          <NewAnalyticsImportButton onCreated={() => void fetchImports()} />
         </div>
 
         {loading ? (
@@ -213,7 +206,9 @@ function AnalyticsInner() {
                     >
                       <div className="flex items-center gap-2">
                         {at.icon}
-                        <span className="font-medium">{at.label}</span>
+                        <span className="font-medium">
+                          {enumLabel(t, "analysisTypes", at.value)}
+                        </span>
                       </div>
                     </button>
                   ))}

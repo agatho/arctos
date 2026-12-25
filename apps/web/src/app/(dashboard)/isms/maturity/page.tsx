@@ -30,10 +30,10 @@ function MaturityInner() {
   const t = useTranslations("ismsAssessment");
   const [activeTab, setActiveTab] = useState<"gap" | "radar">("gap");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Lückenanalyse und Radar wurden
-  // immer gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Gap analysis and radar were always loaded
+  // together, hence one query with one result object.
   const { data, isPending: loading } = useQuery<{
     gaps: MaturityGapRow[];
     stats: GapStats | null;
@@ -165,7 +165,11 @@ function MaturityInner() {
                     colSpan={6}
                     className="px-4 py-8 text-center text-gray-400"
                   >
-                    {t("maturity.noGaps")}
+                    {/* [OP-456] With nothing assessed, "no gaps — all
+                        controls reach their target" claimed a success. */}
+                    {stats && stats.totalControls > 0
+                      ? t("maturity.noGaps")
+                      : t("maturity.noData")}
                   </td>
                 </tr>
               ) : (
@@ -233,7 +237,12 @@ function MaturityInner() {
                 {radarData.map((point) => (
                   <div key={point.axis} className="space-y-1">
                     <div className="flex justify-between text-xs text-gray-600">
-                      <span className="font-medium">{point.axis}</span>
+                      <span className="font-medium">
+                        {/* [OP-496] The radar route names controls without a department "Uncategorized". */}
+                        {point.axis === "Uncategorized"
+                          ? t("maturity.uncategorized")
+                          : point.axis}
+                      </span>
                       <span>
                         {point.current} / {point.target}
                       </span>

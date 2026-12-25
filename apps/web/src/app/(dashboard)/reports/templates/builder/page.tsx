@@ -40,18 +40,19 @@ import type {
   ReportSectionType,
   ReportModuleScope,
 } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
+// [OP-496] Labels come from `reporting.sectionTypes`.
 const SECTION_TYPES: Array<{
   type: ReportSectionType;
   icon: typeof Type;
-  label: string;
 }> = [
-  { type: "title", icon: Type, label: "Title" },
-  { type: "text", icon: AlignLeft, label: "Text" },
-  { type: "table", icon: Table, label: "Table" },
-  { type: "chart", icon: BarChart3, label: "Chart" },
-  { type: "kpi", icon: Activity, label: "KPI Card" },
-  { type: "page_break", icon: Minus, label: "Page Break" },
+  { type: "title", icon: Type },
+  { type: "text", icon: AlignLeft },
+  { type: "table", icon: Table },
+  { type: "chart", icon: BarChart3 },
+  { type: "kpi", icon: Activity },
+  { type: "page_break", icon: Minus },
 ];
 
 interface DataSources {
@@ -75,6 +76,8 @@ export default function TemplateBuilderPage() {
   });
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#1e3a5f");
   const [footerText, setFooterText] = useState("");
   const [confidentiality, setConfidentiality] = useState("");
@@ -125,27 +128,43 @@ export default function TemplateBuilderPage() {
     });
   };
 
+  // Creates the template on the first call and updates it afterwards, so a
+  // preview followed by a save does not leave two templates behind.
+  const persistTemplate = async (): Promise<string | null> => {
+    const payload = JSON.stringify({
+      name,
+      description,
+      moduleScope,
+      sectionsJson: sections,
+      parametersJson: [],
+      brandingJson: {
+        primaryColor,
+        footerText: footerText || undefined,
+        confidentiality: confidentiality || undefined,
+      },
+    });
+    const res = await fetch(
+      savedId
+        ? `/api/v1/reports/templates/${savedId}`
+        : "/api/v1/reports/templates",
+      {
+        method: savedId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      },
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: { id?: string } };
+    const id = json.data?.id ?? savedId;
+    if (id) setSavedId(id);
+    return id ?? null;
+  };
+
   const handleSave = async () => {
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/reports/templates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          description,
-          moduleScope,
-          sectionsJson: sections,
-          parametersJson: [],
-          brandingJson: {
-            primaryColor,
-            footerText: footerText || undefined,
-            confidentiality: confidentiality || undefined,
-          },
-        }),
-      });
-      if (res.ok) {
+      if (await persistTemplate()) {
         router.push("/reports");
       }
     } finally {
@@ -153,11 +172,43 @@ export default function TemplateBuilderPage() {
     }
   };
 
+  // [OP-367] The button did nothing ("For now, just indicate preview would
+  // work"). The preview needs a stored template, so it saves the template
+  // first and then renders it through POST /api/v1/reports/preview, which
+  // fills the sections with the organisation's data.
   const handlePreview = async () => {
+    if (!name.trim()) {
+      setPreviewError(t("previewNeedsName"));
+      return;
+    }
     setPreviewing(true);
-    // Save first, then preview would need a template ID
-    // For now, just indicate preview would work
-    setPreviewing(false);
+    setPreviewError(null);
+    try {
+      const templateId = await persistTemplate();
+      if (!templateId) {
+        setPreviewError(t("previewFailed"));
+        return;
+      }
+      const res = await fetch("/api/v1/reports/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ templateId, parameters: {} }),
+      });
+      if (!res.ok) {
+        setPreviewError(t("previewFailed"));
+        return;
+      }
+      const html = await res.text();
+      const url = URL.createObjectURL(
+        new Blob([html], { type: "text/html;charset=utf-8" }),
+      );
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setPreviewError(t("previewFailed"));
+    } finally {
+      setPreviewing(false);
+    }
   };
 
   const getDataSourceOptions = (type: ReportSectionType) => {
@@ -189,6 +240,11 @@ export default function TemplateBuilderPage() {
                 {t("builderTitle")}
               </h1>
               <p className="text-muted-foreground">{t("builderSubtitle")}</p>
+              {previewError && (
+                <p role="alert" className="mt-1 text-sm text-red-600">
+                  {previewError}
+                </p>
+              )}
             </div>
           </div>
           <div className="flex gap-2">
@@ -219,7 +275,7 @@ export default function TemplateBuilderPage() {
                 <CardTitle className="text-sm">{t("sectionPalette")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {SECTION_TYPES.map(({ type, icon: Icon, label }) => (
+                {SECTION_TYPES.map(({ type, icon: Icon }) => (
                   <Button
                     key={type}
                     variant="outline"
@@ -228,7 +284,7 @@ export default function TemplateBuilderPage() {
                     onClick={() => addSection(type)}
                   >
                     <Icon className="mr-2 h-4 w-4" />
-                    {label}
+                    {enumLabel(t, "sectionTypes", type)}
                   </Button>
                 ))}
               </CardContent>
@@ -285,9 +341,15 @@ export default function TemplateBuilderPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">{t("none")}</SelectItem>
-                      <SelectItem value="CONFIDENTIAL">CONFIDENTIAL</SelectItem>
-                      <SelectItem value="INTERNAL">INTERNAL</SelectItem>
-                      <SelectItem value="PUBLIC">PUBLIC</SelectItem>
+                      <SelectItem value="CONFIDENTIAL">
+                        {t("confidentialityLevels.confidential")}
+                      </SelectItem>
+                      <SelectItem value="INTERNAL">
+                        {t("confidentialityLevels.internal")}
+                      </SelectItem>
+                      <SelectItem value="PUBLIC">
+                        {t("confidentialityLevels.public")}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -341,7 +403,9 @@ export default function TemplateBuilderPage() {
                       <SelectItem value="erm">ERM</SelectItem>
                       <SelectItem value="ics">ICS</SelectItem>
                       <SelectItem value="isms">ISMS</SelectItem>
-                      <SelectItem value="audit">Audit</SelectItem>
+                      <SelectItem value="audit">
+                        {t("moduleScopes.audit")}
+                      </SelectItem>
                       <SelectItem value="dpms">DPMS</SelectItem>
                       <SelectItem value="esg">ESG</SelectItem>
                       <SelectItem value="bcms">BCMS</SelectItem>
@@ -379,7 +443,7 @@ export default function TemplateBuilderPage() {
                       <div className="flex-1 space-y-2">
                         <div className="flex items-center justify-between">
                           <Badge variant="outline" className="text-xs">
-                            {section.type}
+                            {enumLabel(t, "sectionTypes", section.type)}
                           </Badge>
                           <Button
                             variant="ghost"
@@ -471,9 +535,15 @@ export default function TemplateBuilderPage() {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="bar">Bar</SelectItem>
-                                    <SelectItem value="line">Line</SelectItem>
-                                    <SelectItem value="donut">Donut</SelectItem>
+                                    <SelectItem value="bar">
+                                      {t("chartTypes.bar")}
+                                    </SelectItem>
+                                    <SelectItem value="line">
+                                      {t("chartTypes.line")}
+                                    </SelectItem>
+                                    <SelectItem value="donut">
+                                      {t("chartTypes.donut")}
+                                    </SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>

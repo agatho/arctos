@@ -2,10 +2,13 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { programmeName } from "@/lib/programme/programme-text";
 import { ModuleGate } from "@/components/module/module-gate";
 import { ProgrammeGantt } from "@/components/programme/programme-gantt";
 import { Loader2, ArrowLeft } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface JourneyData {
   journey: {
@@ -18,6 +21,8 @@ interface JourneyData {
     id: string;
     code: string;
     name: string;
+    /** [OP-533] German template text; shown to German readers. */
+    nameDe?: string | null;
     pdcaPhase: string;
     status: string;
     plannedStartDate: string | null;
@@ -30,6 +35,7 @@ interface StepData {
   phaseId: string;
   code: string;
   name: string;
+  nameDe?: string | null;
   status: string;
   dueDate: string | null;
   isMilestone: boolean;
@@ -43,6 +49,10 @@ export default function ProgrammeGanttPage({
 }) {
   const { id } = use(params);
   const t = useTranslations("programme");
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-506] A string, so the effect can depend on it without re-running.
+  const loadFailedText = t("errors.loadFailed");
   const [data, setData] = useState<JourneyData | null>(null);
   const [steps, setSteps] = useState<StepData[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -54,8 +64,8 @@ export default function ProgrammeGanttPage({
           fetch(`/api/v1/programmes/journeys/${id}/dashboard`),
           fetch(`/api/v1/programmes/journeys/${id}/steps`),
         ]);
-        if (!dashRes.ok) throw new Error(`HTTP ${dashRes.status}`);
-        if (!stepsRes.ok) throw new Error(`HTTP ${stepsRes.status}`);
+        if (!dashRes.ok) throw await apiErrorFromResponse(dashRes);
+        if (!stepsRes.ok) throw await apiErrorFromResponse(stepsRes);
         const dashJson = await dashRes.json();
         const stepsJson = await stepsRes.json();
         // Map phase data shape
@@ -64,6 +74,7 @@ export default function ProgrammeGanttPage({
             id: string;
             code: string;
             name: string;
+            nameDe?: string | null;
             pdcaPhase: string;
             status: string;
             plannedStartDate: string | null;
@@ -72,6 +83,7 @@ export default function ProgrammeGanttPage({
             id: p.id,
             code: p.code,
             name: p.name,
+            nameDe: p.nameDe ?? null,
             pdcaPhase: p.pdcaPhase,
             status: p.status,
             plannedStartDate: p.plannedStartDate,
@@ -93,6 +105,7 @@ export default function ProgrammeGanttPage({
             phaseId: s.phaseId,
             code: s.code,
             name: s.name,
+            nameDe: s.nameDe ?? null,
             status: s.status,
             dueDate: s.dueDate,
             isMilestone: s.isMilestone,
@@ -100,10 +113,10 @@ export default function ProgrammeGanttPage({
           })),
         );
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(apiErrorMessage(err, loadFailedText));
       }
     })();
-  }, [id]);
+  }, [id, apiErrorMessage, loadFailedText]);
 
   if (error)
     return (
@@ -142,8 +155,11 @@ export default function ProgrammeGanttPage({
 
         <ProgrammeGantt
           journeyId={id}
-          phases={data.phases}
-          steps={steps}
+          phases={data.phases.map((p) => ({
+            ...p,
+            name: programmeName(locale, p),
+          }))}
+          steps={steps.map((s) => ({ ...s, name: programmeName(locale, s) }))}
           startDate={data.journey.startedAt}
           endDate={data.journey.targetCompletionDate}
         />

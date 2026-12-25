@@ -1,17 +1,17 @@
-// GET /api/v1/admin/branding — Status-Code-Contract.
+// GET /api/v1/admin/branding — status-code contract.
 //
-// #WAVE23-A2: Wave 22 Cowork-QA reproduzierte 4 Wellen lang ein
-// `GET /admin/branding → 500` mit RequestID `24a45b827c4f2e4d`. Wave 19
-// hatte den Read in `withReadContext` gewrappt + 42P01-Fallback auf
-// Defaults. Trotzdem: Production weiterhin rot.
+// #WAVE23-A2: Wave 22 Cowork QA reproduced, for 4 waves, a
+// `GET /admin/branding → 500` with RequestID `24a45b827c4f2e4d`. Wave 19
+// had wrapped the read in `withReadContext` + a 42P01 fallback to
+// defaults. Even so: production still red.
 //
-// Dieser Test pinnt die Acceptance-Kontrakt:
-//   1. GET MUSS 200 (mit Defaults oder stored Row) ODER 501 liefern.
-//   2. Niemals 500.
-//   3. Wenn die Tabelle fehlt (PG 42P01), trotzdem 200 mit defaults.
-//   4. Wenn die Auth-Layer rot ist, 401 (NICHT 500).
+// This test pins the acceptance contract:
+//   1. GET MUST return 200 (with defaults or the stored row) OR 501.
+//   2. Never 500.
+//   3. If the table is missing (PG 42P01), still 200 with defaults.
+//   4. If the auth layer is red, 401 (NOT 500).
 //
-// Wenn dieser Test rot wird, ist der A2-Failure-Mode regrediert.
+// If this test goes red, the A2 failure mode has regressed.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 

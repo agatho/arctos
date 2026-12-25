@@ -48,11 +48,11 @@ export function ModuleTeaser({ moduleKey }: ModuleTeaserProps) {
           body: JSON.stringify({ uiStatus: "enabled" }),
         },
       );
-      // [ARCTOS-FULL-2026-08-31 · OP-219, Welle 8b] Hier stand `if (res.ok)`
-      // ohne `else`, und der `catch` verwarf den Fehler ausdruecklich
-      // („handled silently"). Dieselbe Signatur wie OP-216/OP-217: ein
-      // Administrator drueckte „Modul aktivieren", die Antwort war 403 oder
-      // 409, und die Seite blieb unveraendert stehen — ohne jeden Hinweis.
+      // [ARCTOS-FULL-2026-08-31 · OP-219, Wave 8b] This said `if (res.ok)`
+      // without an `else`, and the `catch` discarded the error explicitly
+      // ("handled silently"). The same signature as OP-216/OP-217: an
+      // administrator pressed "Activate module", the response was 403 or
+      // 409, and the page stayed unchanged — without any notice.
       if (res.ok) {
         refetch();
         return;
@@ -67,11 +67,11 @@ export function ModuleTeaser({ moduleKey }: ModuleTeaserProps) {
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div // [ARCTOS-FULL-2026-08-31 · OP-049] 4,46:1 — knapp unter 4,5.
+      <div // [ARCTOS-FULL-2026-08-31 · OP-049] 4.46:1 — just below 4.5.
         className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 text-gray-500"
       >
-        {/* [OP-245] `<ModuleIcon>` statt eines Nachschlags im Rumpf — dieselbe
-            Aufloesung wie Welle 7a (`module-icon.tsx`) fuer
+        {/* [OP-245] `<ModuleIcon>` instead of a lookup in the body — the same
+            resolution as Wave 7a (`module-icon.tsx`) for
             `react-hooks/static-components`. */}
         <ModuleIcon name={definition?.icon} size={32} />
       </div>

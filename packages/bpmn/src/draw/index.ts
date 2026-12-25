@@ -6,56 +6,55 @@ import BpmnRenderer from "./BpmnRenderer";
 import { svgAttr } from "./svg";
 
 /**
- * [WELLE-6C · 2026-09-08] `CanvasBpmnRenderer` — dieselbe Zeichnung, einmal
- * zurückgeschoben.
+ * [WAVE-6C · 2026-09-08] `CanvasBpmnRenderer` — the same drawing, shifted
+ * back once.
  *
- * **Der Befund.** In der eigenen Engine (`?engine=arctos`) lag jede Form um
- * genau ihre eigenen Modellkoordinaten neben ihrer Klickfläche. Gemessen am
- * leeren Prozess (`EMPTY_BPMN_XML`, `StartEvent_1` bei x=179, y=159), im
- * Browser über `getBoundingClientRect`:
+ * **The finding.** In our own engine (`?engine=arctos`) every shape sat next
+ * to its click area, offset by exactly its own model coordinates. Measured on
+ * the empty process (`EMPTY_BPMN_XML`, `StartEvent_1` at x=179, y=159), in
+ * the browser via `getBoundingClientRect`:
  *
  * ```
- * g.djs-visual            439,761  36x36     ← das GEZEICHNETE Startereignis
- * rect.djs-hit djs-hit-all 260,602  36x36    ← die KLICKBARE Fläche
+ * g.djs-visual            439,761  36x36     ← the DRAWN start event
+ * rect.djs-hit djs-hit-all 260,602  36x36    ← the CLICKABLE area
  * ```
  *
- * Differenz: 179 / 159 — die Koordinaten des Elements selbst.
+ * Difference: 179 / 159 — the coordinates of the element itself.
  *
- * **Die Ursache.** `BpmnRenderer` zeichnet in ABSOLUTEN Modellkoordinaten
- * (`drawEvent`: `cx = shape.x + shape.width / 2`). Das ist für den statischen
- * Weg richtig: `StaticRenderer` setzt eine `viewBox` über die Szenengrenzen und
- * verschiebt nichts. `diagram-js` dagegen verschiebt die Elementgruppe selbst
- * (`GraphicsFactory.updateShape` → `translate(gfx, element.x, element.y)`) und
- * erwartet vom Renderer eine Zeichnung RELATIV zu (0,0) — so macht es auch
- * `bpmn-js`. Beides zusammen ergibt die doppelte Verschiebung.
+ * **The cause.** `BpmnRenderer` draws in ABSOLUTE model coordinates
+ * (`drawEvent`: `cx = shape.x + shape.width / 2`). That is correct for the
+ * static path: `StaticRenderer` sets a `viewBox` over the scene bounds and
+ * shifts nothing. `diagram-js`, by contrast, shifts the element group itself
+ * (`GraphicsFactory.updateShape` → `translate(gfx, element.x, element.y)`) and
+ * expects the renderer to draw RELATIVE to (0,0) — which is also what
+ * `bpmn-js` does. Together the two produce the double shift.
  *
- * **Die Folge war nicht kosmetisch.** Die Klickfläche liegt dort, wo
- * `diagram-js` sie erwartet, das Bild woanders: ein Klick auf das sichtbare
- * Element traf leere Fläche, `elementFromPoint` lieferte das Wurzel-`<svg>`,
- * es gab keine Auswahl, kein Kontextmenü und damit **keinen Weg, auf dieser
- * Fläche zu modellieren**. Gemessen am Stand `f512c704`: nach drei gezielten
- * Klicks auf das Startereignis war `.djs-element.selected` leer und
- * `.djs-context-pad` nicht im Baum.
+ * **The consequence was not cosmetic.** The click area is where `diagram-js`
+ * expects it, the image somewhere else: a click on the visible element hit
+ * empty space, `elementFromPoint` returned the root `<svg>`, there was no
+ * selection, no context menu and therefore **no way to model on this
+ * canvas**. Measured at `f512c704`: after three targeted clicks on the start
+ * event, `.djs-element.selected` was empty and `.djs-context-pad` was not in
+ * the tree.
  *
- * **Warum es keiner der 40 Zeichentests fand.** `test/draw/helpers/render.ts`
- * legt jede Form mit `x: 0, y: 0` an. Bei (0,0) ist die doppelte Verschiebung
- * die Identität. Das gesamte Formtestwerk konnte diesen Fehler nicht sehen —
- * dieselbe Klasse von blindem Tor, die dieses Audit schon mehrfach gefunden
- * hat.
+ * **Why none of the 40 drawing tests found it.** `test/draw/helpers/render.ts`
+ * creates every shape with `x: 0, y: 0`. At (0,0) the double shift is the
+ * identity. The entire shape test suite could not see this defect — the same
+ * class of blind gate that this audit has already found several times.
  *
- * **Die Behebung, so klein wie möglich.** Der Renderer bleibt absolut — der
- * statische Weg, die Prüfbilder und die vierzig Formtests hängen daran. Nur
- * für den `diagram-js`-Weg wird die Gruppe `djs-visual` um `(-x, -y)`
- * zurückgeschoben; die äussere Verschiebung von `diagram-js` hebt das genau
- * auf. Kanten brauchen nichts: `updateConnection` verschiebt nicht, und
- * `drawConnection` zeichnet ohnehin absolute Stützpunkte.
+ * **The fix, as small as possible.** The renderer stays absolute — the static
+ * path, the reference images and the forty shape tests depend on it. Only for
+ * the `diagram-js` path is the `djs-visual` group shifted back by `(-x, -y)`;
+ * the outer shift applied by `diagram-js` cancels this out exactly. Edges
+ * need nothing: `updateConnection` does not shift, and `drawConnection` draws
+ * absolute waypoints anyway.
  */
 class CanvasBpmnRenderer extends BpmnRenderer {
   override drawShape(visuals: SVGElement, element: ShapeLike): SVGElement {
     const result = super.drawShape(visuals, element);
     const { x, y } = element as unknown as { x?: number; y?: number };
-    // `updateShape` zeichnet bei jeder Bewegung neu, deshalb wird das Attribut
-    // jedes Mal gesetzt (und bei (0,0) auf die Identität) statt nur ergänzt.
+    // `updateShape` redraws on every move, so the attribute is set every time
+    // (and at (0,0) to the identity) rather than only added.
     const dx = Number.isFinite(x) ? -(x as number) : 0;
     const dy = Number.isFinite(y) ? -(y as number) : 0;
     svgAttr(visuals, { transform: `translate(${String(dx)} ${String(dy)})` });
@@ -64,11 +63,11 @@ class CanvasBpmnRenderer extends BpmnRenderer {
 }
 
 /**
- * `diagram-js`-Modul der Zeichenschicht.
+ * `diagram-js` module of the drawing layer.
  *
- * Registrierung wie in `diagram-js` üblich (`__init__` + benannte Fabrik), damit
- * der Renderer auch einzeln in eine fremde `Diagram`-Instanz eingehängt werden
- * kann.
+ * Registered the usual `diagram-js` way (`__init__` + named factory) so that
+ * the renderer can also be plugged on its own into a third-party `Diagram`
+ * instance.
  */
 const drawModule = {
   __init__: ["bpmnRenderer"],
@@ -79,7 +78,7 @@ export default drawModule;
 
 export { default as BpmnRenderer } from "./BpmnRenderer";
 export { buildScene, type Scene } from "./scene";
-// [ARCTOS-FULL-2026-08-31 · OP-018] Ebenenbaum des Dokuments; siehe planes.ts.
+// [ARCTOS-FULL-2026-08-31 · OP-018] Plane tree of the document; see planes.ts.
 export {
   planeIndexFor,
   planeLabel,

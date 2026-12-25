@@ -102,12 +102,12 @@ describe("POST /api/v1/controls", () => {
       undefined,
     );
     expect(res.status).toBe(401);
-    // Allowed roles for control creation
+    // Allowed roles for control creation; [OP-513] not the auditor, who
+    // reviews controls and does not author them
     expect(withAuthMock).toHaveBeenCalledWith(
       "admin",
       "risk_manager",
       "control_owner",
-      "auditor",
     );
   });
 

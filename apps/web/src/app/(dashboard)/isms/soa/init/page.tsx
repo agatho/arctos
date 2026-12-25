@@ -1,8 +1,16 @@
 "use client";
 
-// ISMS SoA-Initialization + Gate-G2-Check
-// Sprint 1.2 aus docs/assessment-plans/06-implementation-roadmap.md
+// [OP-421] Texts were a German/English mix (the default locale is English);
+// they come from `isms.soaInitPage` now.
 
+// ISMS SoA initialisation + gate G2 check
+// Sprint 1.2 of docs/assessment-plans/06-implementation-roadmap.md
+//
+// [OP-546] The gate blockers are shown translated by their `code`; the
+// English `message` of the API is only the fallback for an unknown code.
+
+import { useLocale, useTranslations } from "next-intl";
+import { catalogName } from "@/lib/catalog-entry-text";
 import { useCallback, useState, Suspense } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -20,6 +28,8 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse, apiErrorFromBody } from "@/lib/api-client";
 
 interface AssessmentRun {
   id: string;
@@ -40,6 +50,7 @@ interface GateCheckResponse {
     blockers: Array<{
       code: string;
       message: string;
+      params?: Record<string, string | number>;
       gate: string;
       severity: "error" | "warning";
     }>;
@@ -55,6 +66,7 @@ interface InitResponse {
     catalogs: Array<{
       id: string;
       name: string;
+      nameDe?: string | null;
       source: string | null;
       version: string | null;
     }>;
@@ -85,6 +97,9 @@ function PageLoader() {
 }
 
 function SoaInitInner() {
+  const t = useTranslations("isms.soaInitPage");
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const assessmentIdParam = searchParams.get("assessmentId");
@@ -97,15 +112,15 @@ function SoaInitInner() {
   const [initResult, setInitResult] = useState<InitResponse["data"] | null>(
     null,
   );
-  // Fehler aus den Aktionen (Init, Transition). Die Fehler der beiden
-  // Abfragen kommen aus der Abfrage selbst, siehe `error` weiter unten.
+  // Errors from the actions (init, transition). The errors of the two
+  // queries come from the query itself, see `error` further below.
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Beide Abrufe über `@tanstack/react-query` statt
-  // Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster aus
-  // Welle 7b, `dashboard/page.tsx`). Der Gate-Check hängt am gewählten Run:
-  // er steht im Schlüssel, und ohne Auswahl fragt die Abfrage nichts ab —
-  // das ersetzt den früheren `else setGateResult(null)`-Zweig.
+  // [OP-245 · Shape A] Both fetches via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `dashboard/page.tsx`). The gate check depends on the selected
+  // run: it is part of the key, and without a selection the query fetches
+  // nothing — this replaces the former `else setGateResult(null)` branch.
   const {
     data: runs = [],
     isPending: loadingRuns,
@@ -131,16 +146,13 @@ function SoaInitInner() {
       const res = await fetch(
         `/api/v1/isms/assessments/${selectedRunId}/soa-gate-check`,
       );
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const body: GateCheckResponse = await res.json();
       return body.data;
     },
   });
 
-  // Wie vorher: ohne Run kein Ergebnis, und nach einem Fehler auch nicht.
+  // As before: no run, no result — and none after an error either.
   const gateResult =
     selectedRunId !== null && !gateError ? (gateData ?? null) : null;
 
@@ -149,9 +161,9 @@ function SoaInitInner() {
     (gateError instanceof Error ? gateError.message : null) ??
     (runsError instanceof Error ? runsError.message : null);
 
-  // Invalidiert genau den Run, der übergeben wird — so bleiben die beiden
-  // Aufrufstellen (nach Init, Reload-Knopf) unverändert. Löscht wie die
-  // alte Ladefunktion den Aktionsfehler.
+  // Invalidates exactly the run that is passed in — so the two call sites
+  // (after init, reload button) stay unchanged. Like the old loading
+  // function, it clears the action error.
   const loadGateStatus = useCallback(
     async (runId: string) => {
       setActionError(null);
@@ -176,16 +188,13 @@ function SoaInitInner() {
           body: JSON.stringify({}),
         },
       );
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const body: InitResponse = await res.json();
       setInitResult(body.data);
-      // Nach Init Gate neu laden
+      // Reload the gate after the init
       await loadGateStatus(selectedRunId);
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Init fehlgeschlagen");
+      setActionError(apiErrorMessage(e, t("initFailed")));
     } finally {
       setInitLoading(false);
     }
@@ -202,22 +211,23 @@ function SoaInitInner() {
           body: JSON.stringify({ targetStatus: "in_progress" }),
         },
       );
-      const body = await res.json();
+      const body = await res.json().catch(() => null);
       if (!res.ok) {
+        // [OP-506] The blockers are listed by the gate check above; the
+        // server's sentences are not repeated here.
         setActionError(
-          `Transition blockiert: ${
-            (body.blockers ?? [])
-              .map((b: { message: string }) => b.message)
-              .join(" | ") || body.error
-          }`,
+          Array.isArray(body?.blockers) && body.blockers.length > 0
+            ? t("transitionBlocked")
+            : apiErrorMessage(
+                apiErrorFromBody(res.status, body),
+                t("transitionFailed"),
+              ),
         );
         return;
       }
       router.push(`/isms/assessments/${selectedRunId}`);
     } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : "Transition fehlgeschlagen",
-      );
+      setActionError(apiErrorMessage(e, t("transitionFailed")));
     }
   }
 
@@ -231,19 +241,16 @@ function SoaInitInner() {
           href="/isms/assessments"
           className="text-sm text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
         >
-          <ArrowLeft className="h-4 w-4" /> Zurueck zur Assessment-Uebersicht
+          <ArrowLeft className="h-4 w-4" /> {t("back")}
         </Link>
       </div>
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Shield className="h-6 w-6 text-blue-600" />
-          Statement of Applicability -- Initialization
+          {t("title")}
         </h1>
-        <p className="text-sm text-gray-600 mt-1">
-          Sprint 1.2: SoA-Bulk-Init aus aktivierten Katalogen + Gate-G2-Check
-          vor Run-Start.
-        </p>
+        <p className="text-sm text-gray-600 mt-1">{t("subtitle")}</p>
       </div>
 
       {error && (
@@ -255,19 +262,19 @@ function SoaInitInner() {
 
       {/* Step 1: Run-Auswahl */}
       <div className="bg-white border border-gray-200 rounded-lg p-5 mb-4">
-        <h2 className="font-semibold mb-3">1. Assessment-Run waehlen</h2>
+        <h2 className="font-semibold mb-3">{t("step1")}</h2>
         {loadingRuns ? (
           <div className="flex items-center gap-2 text-gray-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> Laedt...
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
           </div>
         ) : runs.length === 0 ? (
           <div className="text-sm text-gray-500">
-            Keine Assessment-Runs vorhanden.{" "}
+            {t("noRuns")}{" "}
             <Link
               href="/isms/assessments/new"
               className="text-blue-600 underline"
             >
-              Ersten Run anlegen
+              {t("createFirstRun")}
             </Link>
           </div>
         ) : (
@@ -276,10 +283,14 @@ function SoaInitInner() {
             onChange={(e) => setSelectedRunId(e.target.value || null)}
             className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
           >
-            <option value="">-- Bitte Run waehlen --</option>
+            <option value="">{t("chooseRun")}</option>
             {runs.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name} · status={r.status} · framework={r.framework ?? "–"}
+                {t("runOption", {
+                  name: r.name,
+                  status: r.status,
+                  framework: r.framework ?? "–",
+                })}
               </option>
             ))}
           </select>
@@ -290,7 +301,7 @@ function SoaInitInner() {
       {selectedRunId && (
         <div className="bg-white border border-gray-200 rounded-lg p-5 mb-4">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">2. Gate G2 -- Aktueller Status</h2>
+            <h2 className="font-semibold">{t("step2")}</h2>
             <Button
               variant="outline"
               size="sm"
@@ -302,29 +313,29 @@ function SoaInitInner() {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              Reload
+              {t("reload")}
             </Button>
           </div>
 
           {gateLoading ? (
             <div className="flex items-center gap-2 text-gray-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Laedt Gate-Check...
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("loadingGate")}
             </div>
           ) : gateResult ? (
             <div className="space-y-3">
               <div className="grid grid-cols-3 gap-3">
                 <StatCard
-                  label="Coverage"
+                  label={t("coverage")}
                   value={`${gateResult.coverage}%`}
                   variant={gateResult.coverage >= 80 ? "good" : "warning"}
                 />
                 <StatCard
-                  label="Katalog-Eintraege"
+                  label={t("catalogEntries")}
                   value={`${gateResult.stats.entriesWithSoa} / ${gateResult.stats.totalCatalogEntries}`}
                   variant="neutral"
                 />
                 <StatCard
-                  label="N/A ohne Justification"
+                  label={t("naWithoutJustification")}
                   value={gateResult.stats.notApplicableWithoutJustification.toString()}
                   variant={
                     gateResult.stats.notApplicableWithoutJustification === 0
@@ -344,15 +355,13 @@ function SoaInitInner() {
                 {gateResult.passed ? (
                   <div className="flex items-center gap-2 text-green-800">
                     <CheckCircle className="h-5 w-5" />
-                    <span className="font-medium">
-                      Gate G2 bestanden -- Transition zu in_progress moeglich.
-                    </span>
+                    <span className="font-medium">{t("gatePassed")}</span>
                   </div>
                 ) : (
                   <div>
                     <div className="flex items-center gap-2 text-yellow-900 font-medium mb-2">
                       <AlertCircle className="h-5 w-5" />
-                      Gate G2 offen:
+                      {t("gateOpen")}
                     </div>
                     <ul className="text-sm text-yellow-900 list-disc list-inside space-y-1">
                       {gateResult.blockers
@@ -362,7 +371,9 @@ function SoaInitInner() {
                             <Badge variant="outline" className="mr-1">
                               {b.code}
                             </Badge>
-                            {b.message}
+                            {t.has(`blockers.${b.code}`)
+                              ? t(`blockers.${b.code}`, b.params ?? {})
+                              : b.message}
                           </li>
                         ))}
                     </ul>
@@ -377,23 +388,17 @@ function SoaInitInner() {
       {/* Step 3: Init-Button */}
       {selectedRunId && (
         <div className="bg-white border border-gray-200 rounded-lg p-5 mb-4">
-          <h2 className="font-semibold mb-3">3. SoA initialisieren</h2>
-          <p className="text-sm text-gray-600 mb-3">
-            Legt fuer jeden catalog_entry der aktiven Kataloge (control +
-            reference) einen soa_entry an, wenn noch keiner existiert.
-            Default-Applicability:{" "}
-            <code className="text-xs bg-gray-100 px-1 rounded">applicable</code>
-            .
-          </p>
+          <h2 className="font-semibold mb-3">{t("step3")}</h2>
+          <p className="text-sm text-gray-600 mb-3">{t("step3Hint")}</p>
           <Button onClick={runInit} disabled={!canInit || initLoading}>
             {initLoading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />{" "}
-                Initialisiere...
+                {t("initialising")}
               </>
             ) : (
               <>
-                <Rocket className="h-4 w-4 mr-2" /> SoA jetzt befuellen
+                <Rocket className="h-4 w-4 mr-2" /> {t("fill")}
               </>
             )}
           </Button>
@@ -401,15 +406,21 @@ function SoaInitInner() {
           {initResult && (
             <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
               <p className="text-sm font-medium text-blue-900">
-                Init abgeschlossen: {initResult.created} neu,{" "}
-                {initResult.skipped} bereits vorhanden (Total:{" "}
-                {initResult.totalEntries})
+                {t("initDone", {
+                  created: initResult.created,
+                  skipped: initResult.skipped,
+                  total: initResult.totalEntries,
+                })}
               </p>
               <div className="mt-2 text-xs text-blue-900">
-                Kataloge: {initResult.catalogs.map((c) => c.name).join(", ")}
+                {t("catalogs", {
+                  names: initResult.catalogs
+                    .map((c) => catalogName(locale, c))
+                    .join(", "),
+                })}
               </div>
               <div className="mt-2 text-xs text-blue-900">
-                <strong>Framework-Coverage:</strong>
+                <strong>{t("frameworkCoverage")}</strong>
                 <ul className="list-disc list-inside mt-1">
                   {Object.entries(initResult.frameworkCoverage).map(
                     ([fw, stats]) => (
@@ -428,19 +439,13 @@ function SoaInitInner() {
       {/* Step 4: Transition */}
       {selectedRunId && canTransition && (
         <div className="bg-green-50 border border-green-300 rounded-lg p-5">
-          <h2 className="font-semibold mb-2 text-green-900">
-            4. Bereit fuer Start
-          </h2>
-          <p className="text-sm text-green-900 mb-3">
-            Gate G2 bestanden. Du kannst jetzt den Run auf{" "}
-            <code>in_progress</code> setzen und mit der Risiko-Bewertung
-            beginnen.
-          </p>
+          <h2 className="font-semibold mb-2 text-green-900">{t("step4")}</h2>
+          <p className="text-sm text-green-900 mb-3">{t("step4Hint")}</p>
           <Button
             onClick={triggerTransition}
             className="bg-green-600 hover:bg-green-700"
           >
-            Run zu in_progress bewegen
+            {t("start")}
           </Button>
         </div>
       )}

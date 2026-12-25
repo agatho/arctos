@@ -106,7 +106,7 @@ export function parseCron(expression: string): ParsedSchedule {
   return { fields, source: expression };
 }
 
-/** True when `date` (UTC) falls in the minute the expression selects. */
+/** True when `date` (UTC) lies in the minute the expression selects. */
 export function cronMatches(parsed: ParsedSchedule, date: Date): boolean {
   const [min, hour, dom, month, dow] = parsed.fields;
   if (!min.has(date.getUTCMinutes())) return false;
@@ -153,18 +153,18 @@ export function nextRunAfter(parsed: ParsedSchedule, from: Date): Date | null {
 /**
  * Last minute at or before `from` at which the expression matched.
  *
- * [OP-100 · Welle 5c] Das Gegenstück zu {@link nextRunAfter} und die
- * Grundlage des Nachholabgleichs: „wann hätte dieser Job zuletzt laufen
- * sollen?" ist die Frage, gegen die `job_run` verglichen wird.
+ * [OP-100 · Wave 5c] The counterpart to {@link nextRunAfter} and the
+ * basis of the catch-up reconciliation: "when should this job last have
+ * run?" is the question against which `job_run` is compared.
  *
- * „At or before", nicht „strictly before": fällt `from` selbst auf eine
- * Trefferminute, ist das der letzte Solltermin. Sonst würde ein Neustart
- * exakt in der Minute eines Jobs dessen eigenen Termin überspringen und
- * den davor melden.
+ * "At or before", not "strictly before": if `from` itself lands on a
+ * matching minute, that is the last scheduled time. Otherwise a restart
+ * exactly in a job's minute would skip that job's own slot and report
+ * the one before it.
  *
- * Suchhorizont: 366 Tage. `null` heisst, dass der Ausdruck im letzten Jahr
- * nie zutraf — für einen Nachholabgleich bedeutet das „nichts versäumt",
- * nicht „sofort laufen".
+ * Search horizon: 366 days. `null` means that the expression never
+ * matched in the last year — for a catch-up reconciliation that means
+ * "nothing missed", not "run immediately".
  */
 export function previousRunAtOrBefore(
   parsed: ParsedSchedule,

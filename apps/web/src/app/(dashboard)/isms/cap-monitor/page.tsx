@@ -1,5 +1,10 @@
 "use client";
 
+// [OP-421] Texts were a German/English mix (the default locale is English);
+// they come from `isms.capMonitorPage` now, statuses and severities from
+// `isms.capPage`.
+
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -26,6 +31,10 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ErrorRetry } from "@/components/ui/error-retry";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 type EscalationLevel = "none" | "approaching" | "overdue" | "critical_overdue";
 
@@ -96,22 +105,22 @@ const ESCALATION_META: Record<
   { label: string; className: string; icon: typeof Clock }
 > = {
   critical_overdue: {
-    label: "CRITICAL OVERDUE",
+    label: "critical_overdue",
     className: "bg-red-200 text-red-900 border-red-500",
     icon: Siren,
   },
   overdue: {
-    label: "OVERDUE",
+    label: "overdue",
     className: "bg-red-100 text-red-800 border-red-300",
     icon: AlertTriangle,
   },
   approaching: {
-    label: "APPROACHING",
+    label: "approaching",
     className: "bg-amber-100 text-amber-800 border-amber-300",
     icon: Clock,
   },
   none: {
-    label: "OK",
+    label: "none",
     className: "bg-emerald-100 text-emerald-800 border-emerald-300",
     icon: CheckCircle2,
   },
@@ -122,7 +131,7 @@ function formatDays(d: number | null): string {
   return `${d}d`;
 }
 
-function severityPill(sev: string) {
+function severityPill(sev: string, label: string) {
   const className =
     sev === "major"
       ? "bg-red-100 text-red-800 border-red-300"
@@ -131,16 +140,42 @@ function severityPill(sev: string) {
         : "bg-slate-100 text-slate-700 border-slate-300";
   return (
     <Badge variant="outline" className={`text-xs ${className}`}>
-      {sev}
+      {label}
     </Badge>
   );
 }
 
-export default function IsmsCapMonitorPage() {
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft wie
-  // vorher `API <status>` und landet im Fehlerzustand der Abfrage.
+const NC_STATUSES = [
+  "open",
+  "analysis",
+  "action_planned",
+  "in_progress",
+  "verification",
+  "closed",
+  "reopened",
+];
+const SEVERITIES = ["major", "minor", "observation"];
+const ACTION_TYPES = ["corrective", "preventive", "containment"];
+const ACTION_STATUSES = [
+  "planned",
+  "in_progress",
+  "completed",
+  "verified",
+  "ineffective",
+];
+
+function IsmsCapMonitorPageContent() {
+  const t = useTranslations("isms.capMonitorPage");
+  const apiErrorMessage = useApiErrorMessage();
+  const tc = useTranslations("isms.capPage");
+  const locale = useLocale();
+  const label = (group: string, key: string, known: string[]) =>
+    known.includes(key) ? tc(`${group}.${key}`) : key;
+  const days = (d: number | null) => formatDays(d);
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws
+  // `API <status>` as before and ends up in the query's error state.
   const {
     data,
     isPending: loading,
@@ -150,16 +185,12 @@ export default function IsmsCapMonitorPage() {
     queryKey: ["isms", "cap-monitor"],
     queryFn: async () => {
       const res = await fetch("/api/v1/isms/cap-monitor");
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = (await res.json()) as { data: MonitorResponse };
       return json.data;
     },
   });
-  const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : "Fehler"
-    : null;
+  const error = queryError ? apiErrorMessage(queryError, t("error")) : null;
 
   const fetchData = useCallback(async () => {
     await refetch();
@@ -175,11 +206,7 @@ export default function IsmsCapMonitorPage() {
 
   if (error) {
     return (
-      <ErrorRetry
-        title="Monitor konnte nicht geladen werden"
-        message={error}
-        onRetry={fetchData}
-      />
+      <ErrorRetry title={t("loadFailed")} message={error} onRetry={fetchData} />
     );
   }
 
@@ -230,16 +257,19 @@ export default function IsmsCapMonitorPage() {
                   <p className="font-medium truncate">{n.title}</p>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
-                  {severityPill(n.severity)}
+                  {severityPill(
+                    n.severity,
+                    label("severities", n.severity, SEVERITIES),
+                  )}
                   <Badge variant="outline" className="text-xs py-0">
-                    {n.status}
+                    {label("statuses", n.status, NC_STATUSES)}
                   </Badge>
                   {n.isoClause && (
                     <Badge variant="outline" className="text-xs py-0">
                       ISO {n.isoClause}
                     </Badge>
                   )}
-                  {n.dueDate && <span>Faellig: {n.dueDate}</span>}
+                  {n.dueDate && <span>{t("due", { date: n.dueDate })}</span>}
                   {n.frameworks?.map((fw) => (
                     <Badge
                       key={fw}
@@ -252,23 +282,25 @@ export default function IsmsCapMonitorPage() {
                 </div>
               </div>
               <Badge variant="outline" className={meta.className}>
-                {meta.label}
+                {t(`escalation.${meta.label}`)}
               </Badge>
             </div>
             <div className="mt-2 text-xs text-muted-foreground">
               {n.escalationLevel === "overdue" ||
               n.escalationLevel === "critical_overdue" ? (
                 <span className="text-red-700 font-medium">
-                  {formatDays(n.daysOverdue)} ueberfaellig
+                  {t("overdueBy", { days: days(n.daysOverdue) })}
                 </span>
               ) : n.escalationLevel === "approaching" ? (
                 <span className="text-amber-700">
-                  {formatDays(n.daysUntilDeadline)} bis zur Frist
+                  {t("untilDeadline", { days: days(n.daysUntilDeadline) })}
                 </span>
               ) : n.dueDate ? (
-                <span>{formatDays(n.daysUntilDeadline)} bis zur Frist</span>
+                <span>
+                  {t("untilDeadline", { days: days(n.daysUntilDeadline) })}
+                </span>
               ) : (
-                <span>Keine Frist gesetzt</span>
+                <span>{t("noDeadline")}</span>
               )}
             </div>
           </div>
@@ -302,32 +334,34 @@ export default function IsmsCapMonitorPage() {
                 <p className="font-medium truncate">{c.title}</p>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
                   <Badge variant="outline" className="text-xs py-0">
-                    {c.actionType}
+                    {label("actionTypes", c.actionType, ACTION_TYPES)}
                   </Badge>
                   <Badge variant="outline" className="text-xs py-0">
-                    {c.status}
+                    {label("actionStatuses", c.status, ACTION_STATUSES)}
                   </Badge>
-                  {c.dueDate && <span>Faellig: {c.dueDate}</span>}
+                  {c.dueDate && <span>{t("due", { date: c.dueDate })}</span>}
                 </div>
               </div>
               <Badge variant="outline" className={meta.className}>
-                {meta.label}
+                {t(`escalation.${meta.label}`)}
               </Badge>
             </div>
             <div className="mt-2 text-xs text-muted-foreground">
               {c.escalationLevel === "overdue" ||
               c.escalationLevel === "critical_overdue" ? (
                 <span className="text-red-700 font-medium">
-                  {formatDays(c.daysOverdue)} ueberfaellig
+                  {t("overdueBy", { days: days(c.daysOverdue) })}
                 </span>
               ) : c.escalationLevel === "approaching" ? (
                 <span className="text-amber-700">
-                  {formatDays(c.daysUntilDeadline)} bis zur Frist
+                  {t("untilDeadline", { days: days(c.daysUntilDeadline) })}
                 </span>
               ) : c.dueDate ? (
-                <span>{formatDays(c.daysUntilDeadline)} bis zur Frist</span>
+                <span>
+                  {t("untilDeadline", { days: days(c.daysUntilDeadline) })}
+                </span>
               ) : (
-                <span>Keine Frist gesetzt</span>
+                <span>{t("noDeadline")}</span>
               )}
             </div>
           </div>
@@ -345,25 +379,23 @@ export default function IsmsCapMonitorPage() {
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary mb-2"
           >
             <ArrowLeft className="h-3 w-3" />
-            Zurueck zu ISMS
+            {t("back")}
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight">
-            ISMS CAP Monitor
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            ISO 27001 Kap. 10 Corrective-Action-Program. Nonconformities,
-            Corrective-Actions und Effectiveness-Reviews mit Fristen.
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={fetchData} variant="outline" size="sm">
             <RefreshCcw className="h-4 w-4 mr-2" />
-            Aktualisieren
+            {t("refresh")}
           </Button>
           <Button
             size="sm"
             onClick={() =>
-              window.open("/api/v1/isms/cap-monitor/pdf", "_blank")
+              window.open(
+                `/api/v1/isms/cap-monitor/pdf?lang=${locale}`,
+                "_blank",
+              )
             }
           >
             PDF
@@ -383,14 +415,16 @@ export default function IsmsCapMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <FileWarning className="h-3.5 w-3.5" />
-              Offene Nonconformities
+              {t("openNc")}
             </p>
             <p className="text-3xl font-bold">{s.ncTotal}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {s.ncOverdue > 0 ? (
-                <span className="text-red-700">{s.ncOverdue} ueberfaellig</span>
+                <span className="text-red-700">
+                  {t("overdueCount", { count: s.ncOverdue })}
+                </span>
               ) : (
-                "alle innerhalb Frist"
+                t("allWithinDeadline")
               )}
             </p>
           </CardContent>
@@ -405,14 +439,16 @@ export default function IsmsCapMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Wrench className="h-3.5 w-3.5" />
-              Offene Corrective-Actions
+              {t("openCa")}
             </p>
             <p className="text-3xl font-bold">{s.caTotal}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {s.caOverdue > 0 ? (
-                <span className="text-red-700">{s.caOverdue} ueberfaellig</span>
+                <span className="text-red-700">
+                  {t("overdueCount", { count: s.caOverdue })}
+                </span>
               ) : (
-                "alle innerhalb Frist"
+                t("allWithinDeadline")
               )}
             </p>
           </CardContent>
@@ -423,16 +459,16 @@ export default function IsmsCapMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Gauge className="h-3.5 w-3.5" />
-              Effectiveness-Reviews
+              {t("effectivenessReviews")}
             </p>
             <p className="text-3xl font-bold">{s.effectivenessReviewsDue}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {s.effectivenessReviewsOverdue > 0 ? (
                 <span className="text-red-700">
-                  {s.effectivenessReviewsOverdue} ueberfaellig
+                  {t("overdueCount", { count: s.effectivenessReviewsOverdue })}
                 </span>
               ) : (
-                "alle aktuell"
+                t("allCurrent")
               )}
             </p>
           </CardContent>
@@ -441,13 +477,13 @@ export default function IsmsCapMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Siren className="h-3.5 w-3.5" />
-              Critical Overdue gesamt
+              {t("criticalOverdueTotal")}
             </p>
             <p className="text-3xl font-bold text-red-700">
               {s.ncCriticalOverdue + s.caCriticalOverdue}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              &gt; 30d ueberfaellig
+              {t("criticalHint")}
             </p>
           </CardContent>
         </Card>
@@ -458,17 +494,14 @@ export default function IsmsCapMonitorPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <FileWarning className="h-5 w-5 text-primary" />
-            Nonconformities ({data.nonconformities.length})
+            {t("ncTitle", { count: data.nonconformities.length })}
           </CardTitle>
-          <CardDescription>
-            Offene Nichtkonformitaeten aus Audits, Management-Reviews, Incidents
-            oder externen Pruefungen.
-          </CardDescription>
+          <CardDescription>{t("ncDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {data.nonconformities.length === 0 ? (
             <div className="text-sm text-muted-foreground text-center py-6">
-              Keine offenen Nonconformities.
+              {t("ncEmpty")}
             </div>
           ) : (
             data.nonconformities.map(renderNcRow)
@@ -481,17 +514,14 @@ export default function IsmsCapMonitorPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Wrench className="h-5 w-5 text-primary" />
-            Corrective Actions ({data.correctiveActions.length})
+            {t("caTitle", { count: data.correctiveActions.length })}
           </CardTitle>
-          <CardDescription>
-            Offene CAPAs aus Nonconformities. Status &ne; closed und
-            completed_at = null.
-          </CardDescription>
+          <CardDescription>{t("caDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {data.correctiveActions.length === 0 ? (
             <div className="text-sm text-muted-foreground text-center py-6">
-              Keine offenen Corrective-Actions.
+              {t("caEmpty")}
             </div>
           ) : (
             data.correctiveActions.map(renderCaRow)
@@ -505,12 +535,9 @@ export default function IsmsCapMonitorPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Gauge className="h-5 w-5 text-primary" />
-              Effectiveness Reviews ({data.effectivenessReviews.length})
+              {t("erTitle", { count: data.effectivenessReviews.length })}
             </CardTitle>
-            <CardDescription>
-              CAPAs die abgeschlossen sind aber noch keine
-              Effectiveness-Bewertung haben.
-            </CardDescription>
+            <CardDescription>{t("erDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.effectivenessReviews.map((e) => {
@@ -526,12 +553,12 @@ export default function IsmsCapMonitorPage() {
                       <p className="font-medium truncate">{e.title}</p>
                       {e.reviewDueDate && (
                         <p className="text-xs text-muted-foreground mt-1">
-                          Review-Frist: {e.reviewDueDate}
+                          {t("reviewDue", { date: e.reviewDueDate })}
                         </p>
                       )}
                     </div>
                     <Badge variant="outline" className={meta.className}>
-                      {meta.label}
+                      {t(`escalation.${meta.label}`)}
                     </Badge>
                   </div>
                 </Link>
@@ -541,5 +568,14 @@ export default function IsmsCapMonitorPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function IsmsCapMonitorPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <IsmsCapMonitorPageContent />
+    </ModuleGate>
   );
 }

@@ -85,7 +85,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       .select({ value: count() })
       .from(auditUniverseEntry)
       .where(and(universeBase, lte(auditUniverseEntry.nextAuditDue, today))),
-    // Findings by severity (for audits)
+    // [OP-446] Open findings by severity, from every source. This counted
+    // only `source = 'audit'` findings of any status, while the KPI bar above
+    // it and the audit-impact KRIs count open findings of every source: the
+    // page said "3 open findings" next to a severity tile of zeros.
     db
       .select({
         severity: finding.severity,
@@ -95,8 +98,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       .where(
         and(
           eq(finding.orgId, ctx.orgId),
-          eq(finding.source, "audit"),
           isNull(finding.deletedAt),
+          inArray(finding.status, ["identified", "in_remediation"]),
         ),
       )
       .groupBy(finding.severity),

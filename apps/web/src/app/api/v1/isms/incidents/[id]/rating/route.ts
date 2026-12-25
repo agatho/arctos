@@ -43,7 +43,10 @@ export const PATCH = withErrorHandler(async function PATCH(
   const allowedStatuses = ["recovered", "lessons_learned", "closed"];
   if (!allowedStatuses.includes(String(incident.status))) {
     return Response.json(
-      { error: "Incident must be in resolved or closed state for rating" },
+      {
+        error: "Incident must be in resolved or closed state for rating",
+        detailCode: "status_precondition",
+      },
       { status: 422 },
     );
   }

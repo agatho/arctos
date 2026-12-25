@@ -1,12 +1,12 @@
 // POST /api/v1/isms/assessments/[id]/finalize
 //
-// Sprint 1.5: Finalize-Endpoint. Orchestriert den Abschluss eines
-// Assessment-Runs:
-//   1. Gate-Checks (G4 hart, G3 hart)
-//   2. Auto-Generation von findings aus ineffective + partially_effective Evals
-//   3. Snapshot-Erzeugung im Run (completionPercentage=100, completedAt)
-//   4. Transition auf status='review' (nicht 'completed' -- das triggert
-//      erst nach Management-Review)
+// Sprint 1.5: Finalize endpoint. Orchestrates the completion of an
+// assessment run:
+//   1. Gate checks (G4 hard, G3 hard)
+//   2. Auto-generation of findings from ineffective + partially_effective evals
+//   3. Snapshot creation in the run (completionPercentage=100, completedAt)
+//   4. Transition to status='review' (not 'completed' -- that is only
+//      triggered after the management review)
 //
 // Returns: { runId, status, findingsCreated, blockers[], summary }
 
@@ -26,6 +26,8 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -40,7 +42,14 @@ export const POST = withErrorHandler(async function POST(
   const moduleCheck = await requireModule("isms", ctx.orgId, "POST");
   if (moduleCheck) return moduleCheck;
 
-  // Run laden
+  // [OP-532] Generated findings are records every member reads: the
+  // organisation's default language (`serverOutput.records.ismsAssessment`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.ismsAssessment",
+  );
+
+  // Load run
   const [run] = await db
     .select()
     .from(assessmentRun)
@@ -56,13 +65,14 @@ export const POST = withErrorHandler(async function POST(
   if (run.status !== "in_progress") {
     return Response.json(
       {
-        error: `Run status must be 'in_progress' to finalize (ist: '${run.status}')`,
+        error: `Run status must be 'in_progress' to finalize (is: '${run.status}')`,
+        detailCode: "status_precondition",
       },
       { status: 422 },
     );
   }
 
-  // Gate G4 hart
+  // Gate G4 hard
   const snapshot: AssessmentSnapshot = {
     status: run.status,
     completionPercentage: run.completionPercentage,
@@ -90,7 +100,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Ineffective + partially_effective Evals sammeln
+  // Collect ineffective + partially_effective evals
   const badEvals = await db
     .select({
       id: assessmentControlEval.id,
@@ -112,7 +122,7 @@ export const POST = withErrorHandler(async function POST(
       ),
     );
 
-  // Bestehende Findings auf diese Control-IDs (in Run-Period) dedupen
+  // Dedup existing findings on these control IDs (in the run period)
   const controlIds = badEvals.map((e) => e.controlId);
   let existingFindings: Array<{ controlId: string | null }> = [];
   if (controlIds.length > 0) {
@@ -126,7 +136,7 @@ export const POST = withErrorHandler(async function POST(
           eq(finding.source, "self_assessment"),
           sql`${finding.deletedAt} IS NULL`,
           sql`${finding.createdAt} >= ${run.periodStart}`,
-          // Findings dieser Run-Period
+          // Findings of this run period
         ),
       );
   }
@@ -138,7 +148,7 @@ export const POST = withErrorHandler(async function POST(
 
   const newFindings = badEvals.filter((e) => !existingSet.has(e.controlId));
 
-  // Control-Namen fuer Finding-Titles laden
+  // Load control names for finding titles
   const controlRows =
     newFindings.length > 0
       ? await db
@@ -176,9 +186,7 @@ export const POST = withErrorHandler(async function POST(
               orgId: ctx.orgId,
               controlId: e.controlId,
               title: `[ISMS-Assessment] ${controlTitle}: ${e.result === "ineffective" ? "Ineffective" : "Partially Effective"}`,
-              description:
-                e.notes ??
-                "Finding automatisch aus ISMS-Assessment-Eval generiert.",
+              description: e.notes ?? recordText("findingDescription"),
               severity,
               status: "identified" as const,
               source: "self_assessment" as const,
@@ -191,7 +199,7 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // Transition auf status='review' + Snapshot-Markers
+  // Transition to status='review' + snapshot markers
   const [updated] = await withAuditContext(ctx, async (tx) => {
     return tx
       .update(assessmentRun)
@@ -205,7 +213,7 @@ export const POST = withErrorHandler(async function POST(
       .returning();
   });
 
-  // Summary-Aggregate
+  // Summary aggregates
   const resultCounts: Record<string, number> = {};
   const allEvals = await db
     .select({ result: assessmentControlEval.result })
@@ -220,7 +228,7 @@ export const POST = withErrorHandler(async function POST(
     resultCounts[e.result] = (resultCounts[e.result] ?? 0) + 1;
   }
 
-  // Framework-Coverage (pro Framework: % effective)
+  // Framework coverage (per framework: % effective)
   const frameworkCoverage: Record<
     string,
     { total: number; effective: number; percentage: number }
@@ -271,12 +279,12 @@ export const POST = withErrorHandler(async function POST(
       nextSteps: [
         {
           step: "management_review",
-          label: "Management-Review abhalten (ISO 27001 Clause 9.3)",
+          label: "Hold the management review (ISO 27001 clause 9.3)",
           endpoint: `/api/v1/isms/reviews`,
         },
         {
           step: "transition_completed",
-          label: "Nach Review-Abschluss: Transition auf 'completed'",
+          label: "After the review: transition to 'completed'",
           endpoint: `/api/v1/isms/assessments/${runId}/transition`,
         },
       ],

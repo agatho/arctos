@@ -18,6 +18,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatCompactCurrency, formatCurrency } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 interface TopRisk {
   riskId: string;
@@ -64,14 +65,15 @@ export default function FAIRPortfolioPage() {
 
 function FAIRPortfolioInner() {
   const t = useTranslations("fair");
+  const riskT = useTranslations("risk");
   const locale = useLocale();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die beiden Abrufe liefen immer
-  // gemeinsam und werden gemeinsam gelesen — deshalb eine Abfrage. Nicht-ok-
-  // Antworten ergeben wie vorher eine leere Liste bzw. `null`; ein Netzfehler
-  // landet im Fehlerzustand der Abfrage (Anzeige bleibt: leere Seite).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The two fetches always ran together and
+  // are read together — hence one query. Non-ok responses yield an empty
+  // list or `null` respectively, as before; a network error ends up in the
+  // query's error state (display stays: empty page).
   const { data: bundle, isPending: loading } = useQuery<{
     topRisks: TopRisk[];
     aggregate: AggregateData | null;
@@ -207,7 +209,8 @@ function FAIRPortfolioInner() {
                       <div className="bg-white border rounded-lg p-3 shadow-lg text-sm">
                         <p className="font-semibold">{d.name}</p>
                         <p>
-                          {t("category")}: {d.category}
+                          {t("category")}:{" "}
+                          {enumLabel(riskT, "category", d.category)}
                         </p>
                         <p>ALE P50: {formatEUR(locale, d.z)}</p>
                         <p>
@@ -264,7 +267,9 @@ function FAIRPortfolioInner() {
                               CATEGORY_COLORS[cat.category] ?? "#6b7280",
                           }}
                         />
-                        <Badge variant="outline">{cat.category}</Badge>
+                        <Badge variant="outline">
+                          {enumLabel(riskT, "category", cat.category)}
+                        </Badge>
                       </div>
                     </td>
                     <td className="p-2 text-right">{cat.count}</td>
@@ -308,7 +313,9 @@ function FAIRPortfolioInner() {
                   <td className="p-2 font-medium">{idx + 1}</td>
                   <td className="p-2 font-medium">{r.riskTitle}</td>
                   <td className="p-2">
-                    <Badge variant="outline">{r.riskCategory}</Badge>
+                    <Badge variant="outline">
+                      {enumLabel(riskT, "category", r.riskCategory)}
+                    </Badge>
                   </td>
                   <td className="p-2 text-right font-mono">
                     {formatEUR(locale, r.aleP50)}
@@ -330,10 +337,10 @@ function FAIRPortfolioInner() {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Steht ausserhalb der Komponente
- * und kann keinen Hook lesen — das Gebietsschema kommt deshalb als Parameter.
- * Vorher: `new Intl.NumberFormat("de-DE", { style: "currency" })`, also
- * deutsche Geldbetraege auf einer englisch gelesenen Seite.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Lives outside the component
+ * and cannot read a hook — so the locale comes in as a parameter.
+ * Before: `new Intl.NumberFormat("de-DE", { style: "currency" })`, i.e.
+ * German currency amounts on a page read in English.
  */
 function formatEUR(locale: string, value: number): string {
   return formatCurrency(locale, value, "EUR", { maximumFractionDigits: 0 });

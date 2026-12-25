@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus, RefreshCcw, Search } from "lucide-react";
@@ -22,6 +23,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { Audit } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface AuditWithLead extends Audit {
   leadAuditorName?: string | null;
@@ -55,14 +58,16 @@ function ExecutionsInner() {
   const a11yId = useId();
 
   const t = useTranslations("auditMgmt");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
   const _router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [auditors, setAuditors] = useState<AuditorOption[]>([]);
 
-  // Org-Auditor:innen laden — wird im Create-Form für Lead-Auditor-Dropdown
-  // + Auditor-Team-Multi-Select genutzt.
+  // Load the org's auditors — used in the create form for the lead auditor dropdown
+  // + auditor team multi-select.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -81,10 +86,10 @@ function ExecutionsInner() {
     };
   }, []);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Suche und Statusfilter stehen im
-  // Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Search and status filter are part of the
+  // key.
   const {
     data: audits = [],
     isPending: loading,
@@ -119,7 +124,7 @@ function ExecutionsInner() {
       return arr.length > 0 ? arr : undefined;
     };
 
-    // Multi-Select Auditor-Team: checkboxes → array aus FormData.getAll
+    // Multi-select auditor team: checkboxes → array from FormData.getAll
     const auditorIdsRaw = formData.getAll("auditorIds") as string[];
 
     const body: Record<string, unknown> = {
@@ -150,9 +155,11 @@ function ExecutionsInner() {
       setDialogOpen(false);
       void fetchAudits();
     } else {
-      const j = await res.json().catch(() => ({}));
       alert(
-        `Anlegen fehlgeschlagen: ${j.error ?? res.statusText} (HTTP ${res.status})`,
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("createDialog.createFailed"),
+        ),
       );
     }
   };
@@ -259,7 +266,7 @@ function ExecutionsInner() {
                     name="description"
                     rows={2}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="Audit-Zweck, Anlass, Auftraggeber, Berichtsempfänger …"
+                    placeholder={t("createDialog.descriptionPlaceholder")}
                   />
                 </div>
                 <div>
@@ -303,14 +310,14 @@ function ExecutionsInner() {
                 {/* Auditor-Zuweisung — Lead + Team (ISO 19011 § 5.4) */}
                 <fieldset className="border border-gray-200 rounded-md p-3 space-y-3">
                   <legend className="text-xs font-semibold text-gray-600 px-1">
-                    Auditor-Team (ISO 19011 § 5.4.4)
+                    {t("createDialog.auditorTeamLegend")}
                   </legend>
                   <div>
                     <label
                       htmlFor={`${a11yId}-lead-auditor`}
                       className="text-sm font-medium"
                     >
-                      Lead-Auditor
+                      {t("createDialog.leadAuditor")}
                     </label>
                     <select
                       id={`${a11yId}-lead-auditor`}
@@ -318,18 +325,19 @@ function ExecutionsInner() {
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       defaultValue=""
                     >
-                      <option value="">— niemand zugewiesen —</option>
+                      <option value="">{t("createDialog.noneAssigned")}</option>
                       {auditors.map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.name ?? u.email}
-                          {u.role === "admin" ? " (admin)" : ""}
+                          {u.role === "admin"
+                            ? ` ${t("createDialog.adminSuffix")}`
+                            : ""}
                         </option>
                       ))}
                     </select>
                     {auditors.length === 0 && (
                       <p className="text-[11px] text-gray-400 mt-1">
-                        Keine Nutzer mit Rolle „auditor&quot; oder „admin&quot;
-                        in dieser Org — zuerst unter /settings/users zuweisen.
+                        {t("createDialog.noAuditors")}
                       </p>
                     )}
                   </div>
@@ -340,7 +348,7 @@ function ExecutionsInner() {
                         id={`${a11yId}-audit-team`}
                         className="text-sm font-medium"
                       >
-                        Audit-Team (Mitglieder)
+                        {t("createDialog.auditTeamMembers")}
                       </span>
                       <div
                         role="group"
@@ -361,7 +369,7 @@ function ExecutionsInner() {
                             <span>{u.name ?? u.email}</span>
                             {u.role === "admin" && (
                               <span className="text-[10px] text-gray-400">
-                                · admin
+                                · {t("createDialog.adminBadge")}
                               </span>
                             )}
                           </label>
@@ -373,58 +381,66 @@ function ExecutionsInner() {
 
                 <fieldset className="border border-gray-200 rounded-md p-3 space-y-3">
                   <legend className="text-xs font-semibold text-gray-600 px-1">
-                    Audit-Umfang (ISO 19011 § 5.4)
+                    {t("createDialog.scopeLegend")}
                   </legend>
                   <div>
                     <label
                       htmlFor={`${a11yId}-field`}
                       className="text-sm font-medium"
                     >
-                      Scope-Beschreibung
+                      {t("createDialog.scopeDescription")}
                     </label>
                     <textarea
                       id={`${a11yId}-field`}
                       name="scopeDescription"
                       rows={2}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                      placeholder="Welche Organisationsteile, Standorte, Systeme, Zeitraum werden geprüft?"
+                      placeholder={t(
+                        "createDialog.scopeDescriptionPlaceholder",
+                      )}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-3">
                     <div>
                       <label className="text-sm font-medium">
-                        Prozesse{" "}
+                        {t("createDialog.scopeProcesses")}{" "}
                         <span className="text-xs font-normal text-gray-400">
-                          (kommagetrennt)
+                          {t("createDialog.commaSeparated")}
                         </span>
                       </label>
                       <Input
                         name="scopeProcesses"
-                        placeholder="z. B. Identitätsverwaltung, Patch-Management, Backup"
+                        placeholder={t(
+                          "createDialog.scopeProcessesPlaceholder",
+                        )}
                       />
                     </div>
                     <div>
                       <label className="text-sm font-medium">
-                        Abteilungen / Standorte{" "}
+                        {t("createDialog.scopeDepartments")}{" "}
                         <span className="text-xs font-normal text-gray-400">
-                          (kommagetrennt)
+                          {t("createDialog.commaSeparated")}
                         </span>
                       </label>
                       <Input
                         name="scopeDepartments"
-                        placeholder="z. B. IT, HR, Standort Berlin, Standort Wien"
+                        placeholder={t(
+                          "createDialog.scopeDepartmentsPlaceholder",
+                        )}
                       />
                     </div>
                     <div>
                       <label className="text-sm font-medium">
-                        Geprüfte Frameworks{" "}
+                        {t("createDialog.scopeFrameworks")}{" "}
                         <span className="text-xs font-normal text-gray-400">
-                          (kommagetrennt)
+                          {t("createDialog.commaSeparated")}
                         </span>
                       </label>
                       <Input
                         name="scopeFrameworks"
-                        placeholder="z. B. ISO 27001, CIS Controls v8 IG2, NIS2"
+                        placeholder={t(
+                          "createDialog.scopeFrameworksPlaceholder",
+                        )}
                       />
                     </div>
                   </div>
@@ -436,7 +452,7 @@ function ExecutionsInner() {
                     variant="outline"
                     onClick={() => setDialogOpen(false)}
                   >
-                    Abbrechen
+                    {t("execution.common.cancel")}
                   </Button>
                   <Button type="submit">{t("save")}</Button>
                 </div>
@@ -497,8 +513,8 @@ function ExecutionsInner() {
                     {a.leadAuditorName
                       ? `${t("lead")}: ${a.leadAuditorName}`
                       : ""}{" "}
-                    {a.plannedStart ? `| ${a.plannedStart}` : ""}{" "}
-                    {a.plannedEnd ? `- ${a.plannedEnd}` : ""}
+                    {a.plannedStart ? `| ${formatDay(a.plannedStart)}` : ""}{" "}
+                    {a.plannedEnd ? `- ${formatDay(a.plannedEnd)}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

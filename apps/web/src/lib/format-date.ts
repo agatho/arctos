@@ -85,6 +85,23 @@ export function formatDate(
 }
 
 /**
+ * [OP-477] Format a calendar day — a SQL `date` delivered as `YYYY-MM-DD` —
+ * in the locale (27.10.2026 / 10/27/2026). Read and shown in UTC, so the day
+ * never moves to the previous one in a time zone west of UTC.
+ */
+function formatDay(
+  locale: SupportedLocale | string,
+  day: string | null | undefined,
+): string {
+  return formatDate(locale, day, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/**
  * Format a Date / ISO-string / timestamp number as date + time.
  * Default: short numeric date + 24h time without seconds.
  */
@@ -122,17 +139,17 @@ export function formatNumber(
 /**
  * Format a monetary amount with the active locale.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-070/OP-190, Welle 6b] `formatNumber` gab es
- * seit FE-HIGH-2; fuer GELD gab es nichts, und genau deshalb steht in 19
- * Bildschirmdateien `new Intl.NumberFormat("de-DE", { style: "currency" })`.
- * Diese Form sieht weder der Detektor in `scripts/audit-i18n-usage.mjs` noch
- * der Wachposten aus Welle 5a: beide kennen nur `toLocale*("xx-XX")`. Die
- * Fundstellen sind in `docs/UMSETZUNG-WELLE-6B.md` beziffert; das Mittel
- * steht ab hier bereit, damit die Umstellung eine Zeile und keine
- * Entscheidung ist.
+ * [ARCTOS-FULL-2026-08-31 · OP-070/OP-190, Wave 6b] `formatNumber` has
+ * existed since FE-HIGH-2; for MONEY there was nothing, and that is exactly
+ * why 19 screen files contain
+ * `new Intl.NumberFormat("de-DE", { style: "currency" })`. Neither the
+ * detector in `scripts/audit-i18n-usage.mjs` nor the guard from Wave 5a sees
+ * this form: both only know `toLocale*("xx-XX")`. The occurrences are
+ * counted in `docs/UMSETZUNG-WELLE-6B.md`; the remedy is available from here
+ * on, so that the switch is one line and not a decision.
  *
- * Der Waehrungscode ist bewusst ein Pflichtargument: „EUR" ist eine
- * Eigenschaft des Betrags, nicht des Gebietsschemas.
+ * The currency code is deliberately a required argument: "EUR" is a
+ * property of the amount, not of the locale.
  */
 export function formatCurrency(
   locale: SupportedLocale | string,
@@ -149,26 +166,25 @@ export function formatCurrency(
 }
 
 /**
- * Kompakte Waehrungsangabe fuer Achsenbeschriftungen ("1,3 Mio. €" / "€1.3M").
+ * Compact currency figure for axis labels ("1,3 Mio. €" / "€1.3M").
  *
- * [ARCTOS-FULL-2026-08-31 · Welle 8d] Ersetzt vier byteweise identische
- * Kopien von `formatCompactEUR`, je eine in den vier FAIR-Seiten. Die
- * ersetzte Fassung hatte zwei Fehler, und nur einer davon war das
- * Gebietsschema:
+ * [ARCTOS-FULL-2026-08-31 · Wave 8d] Replaces four byte-for-byte identical
+ * copies of `formatCompactEUR`, one in each of the four FAIR pages. The
+ * replaced version had two defects, and only one of them was the locale:
  *
- *   1. Sie schrieb `(v/1000).toFixed(0) + "k"`. Fuer 999.999 ergibt das
- *      **"1000k"** — direkt unter einem Tick, der "1.0M" heisst. Und 12.500
- *      wurde zu "13k". Das ist in JEDER Sprache falsch.
- *   2. Der Dezimaltrenner war fest der englische Punkt ("1.3M"), obwohl die
- *      Oberflaeche daneben deutsch formatiert war.
+ *   1. It wrote `(v/1000).toFixed(0) + "k"`. For 999,999 that gives
+ *      **"1000k"** — right below a tick labelled "1.0M". And 12,500
+ *      became "13k". That is wrong in EVERY language.
+ *   2. The decimal separator was hard-wired to the English point ("1.3M"),
+ *      although the UI next to it was formatted in German.
  *
- * `notation: "compact"` loest beides ueber CLDR: Deutsch kuerzt unterhalb
- * einer Million gar nicht ab (12.500 € bleibt 12.500 €) und schreibt darueber
- * "Mio."; Englisch kuerzt ab Tausend mit "K". `trailingZeroDisplay` haelt
- * "0 €" statt "0,0 €" auf der Nulllinie.
+ * `notation: "compact"` solves both via CLDR: German does not abbreviate
+ * below one million at all (12.500 € stays 12.500 €) and writes "Mio." above
+ * it; English abbreviates from a thousand with "K". `trailingZeroDisplay`
+ * keeps "0 €" instead of "0,0 €" on the zero line.
  *
- * Der Waehrungscode ist Pflichtargument — aus demselben Grund wie bei
- * `formatCurrency`: "EUR" gehoert zum Betrag, nicht zum Gebietsschema.
+ * The currency code is a required argument — for the same reason as with
+ * `formatCurrency`: "EUR" belongs to the amount, not to the locale.
  */
 export function formatCompactCurrency(
   locale: SupportedLocale | string,
@@ -208,6 +224,7 @@ export function useDateFormat() {
         d: Date | string | number | null | undefined,
         opts?: Intl.DateTimeFormatOptions,
       ) => formatDate(locale, d, opts),
+      formatDay: (d: string | null | undefined) => formatDay(locale, d),
       formatDateTime: (
         d: Date | string | number | null | undefined,
         opts?: Intl.DateTimeFormatOptions,

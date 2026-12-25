@@ -14,7 +14,7 @@ import type { ProcessMapCategory } from "@grc/shared";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const mapQuerySchema = z.object({
-  parentId: z.string().uuid().optional(),
+  parentId: z.string().guid().optional(),
 });
 
 interface AncestorRow {

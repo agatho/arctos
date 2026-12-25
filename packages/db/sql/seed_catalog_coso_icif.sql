@@ -15,6 +15,21 @@ VALUES (
   ARRAY['ics', 'audit']
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "coso_icif_2013" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('coso_icif_2013', 'COSO ICIF 2013 – Rahmenwerk für interne Kontrollen', 'Committee of Sponsoring Organizations: Internal Control – Integrated Framework (2013). 5 Komponenten mit 17 Grundsätzen für wirksame interne Kontrollsysteme.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (id, catalog_id, code, name, name_de, description, level, sort_order, status)
 SELECT gen_random_uuid(), c.id, e.code, e.name, e.name_de, e.description, e.level, e.sort_order, 'active'
 FROM catalog c
@@ -49,3 +64,44 @@ CROSS JOIN (VALUES
 ) AS e(code, name, name_de, description, level, sort_order)
 WHERE c.source = 'coso_icif_2013'
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "coso_icif_2013" — generated from sql/catalog-i18n/coso_icif_2013.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('CE', NULL, 'Kontrollumfeld', NULL, 'Gesamtheit der Standards, Prozesse und Strukturen, auf denen die Durchführung der internen Kontrolle beruht.'),
+  ('CE-1', NULL, 'Prinzip 1: Integrität und Ethik', NULL, 'Die Organisation bekennt sich erkennbar zu Integrität und ethischen Werten.'),
+  ('CE-2', NULL, 'Prinzip 2: Unabhängigkeit des Aufsichtsorgans', NULL, 'Das Aufsichtsorgan ist vom Management unabhängig und nimmt seine Überwachungsfunktion wahr.'),
+  ('CE-3', NULL, 'Prinzip 3: Organisationsstruktur', NULL, 'Das Management legt Strukturen, Berichtslinien, Befugnisse und Verantwortlichkeiten fest.'),
+  ('CE-4', NULL, 'Prinzip 4: Kompetenz', NULL, 'Die Organisation setzt sich dafür ein, kompetente Mitarbeitende zu gewinnen, zu entwickeln und zu halten.'),
+  ('CE-5', NULL, 'Prinzip 5: Verantwortlichkeit', NULL, 'Die Organisation zieht Personen für ihre Aufgaben im Rahmen der internen Kontrolle zur Rechenschaft.'),
+  ('RA', NULL, 'Risikobewertung', NULL, 'Dynamischer und iterativer Prozess zur Ermittlung und Beurteilung von Risiken für die Zielerreichung.'),
+  ('RA-6', NULL, 'Prinzip 6: Klare Ziele', NULL, 'Die Organisation formuliert ihre Ziele so klar, dass sich die zugehörigen Risiken ermitteln lassen.'),
+  ('RA-7', NULL, 'Prinzip 7: Risikoidentifikation', NULL, 'Die Organisation ermittelt und analysiert Risiken für die Erreichung ihrer Ziele.'),
+  ('RA-8', NULL, 'Prinzip 8: Betrugsrisiko', NULL, 'Die Organisation berücksichtigt bei der Risikobeurteilung die Möglichkeit von Betrug (Fraud).'),
+  ('RA-9', NULL, 'Prinzip 9: Änderungsmanagement', NULL, 'Die Organisation ermittelt und beurteilt Veränderungen, die das interne Kontrollsystem wesentlich beeinflussen können.'),
+  ('CA', NULL, 'Kontrollaktivitäten', NULL, 'In Richtlinien und Verfahren festgelegte Maßnahmen, die sicherstellen sollen, dass Vorgaben des Managements umgesetzt werden.'),
+  ('CA-10', NULL, 'Prinzip 10: Kontrollauswahl', NULL, 'Die Organisation wählt Kontrollaktivitäten aus und entwickelt sie, um Risiken zu mindern.'),
+  ('CA-11', NULL, 'Prinzip 11: Technologiekontrollen', NULL, 'Die Organisation wählt allgemeine Kontrollaktivitäten über die eingesetzte Technologie aus und entwickelt sie.'),
+  ('CA-12', NULL, 'Prinzip 12: Richtlinien und Verfahren', NULL, 'Die Organisation setzt Kontrollaktivitäten über Richtlinien und Verfahren um.'),
+  ('IC', NULL, 'Information und Kommunikation', NULL, 'Informationen, die die Organisation benötigt, um ihre Aufgaben im Rahmen der internen Kontrolle wahrzunehmen.'),
+  ('IC-13', NULL, 'Prinzip 13: Qualitätsinformationen', NULL, 'Die Organisation beschafft oder erzeugt relevante, qualitativ hochwertige Informationen und nutzt sie.'),
+  ('IC-14', NULL, 'Prinzip 14: Interne Kommunikation', NULL, 'Die Organisation kommuniziert intern die Informationen, die für das Funktionieren der internen Kontrolle erforderlich sind.'),
+  ('IC-15', NULL, 'Prinzip 15: Externe Kommunikation', NULL, 'Die Organisation kommuniziert mit Externen über Sachverhalte, die die interne Kontrolle betreffen.'),
+  ('MA', NULL, 'Überwachungsaktivitäten', NULL, 'Laufende Beurteilungen, gesonderte Beurteilungen oder eine Kombination davon, um festzustellen, ob die Komponenten vorhanden sind und funktionieren.'),
+  ('MA-16', NULL, 'Prinzip 16: Laufende/separate Bewertungen', NULL, 'Die Organisation wählt laufende und/oder gesonderte Beurteilungen aus, entwickelt sie und führt sie durch.'),
+  ('MA-17', NULL, 'Prinzip 17: Mängelmeldung', NULL, 'Die Organisation beurteilt Mängel der internen Kontrolle und kommuniziert sie zeitnah.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'coso_icif_2013'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

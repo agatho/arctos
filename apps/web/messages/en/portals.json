@@ -37,5 +37,73 @@
     "inProgress": "In Progress",
     "accepted": "Accepted",
     "rejected": "Rejected"
+  },
+  "supplierDdPage": {
+    "errors": {
+      "loadFailed": "Failed to load questionnaire",
+      "unableToLoad": "Unable to load questionnaire",
+      "submitFailed": "The questionnaire could not be submitted. Your answers are saved; please try again."
+    },
+    "landing": {
+      "title": "Questionnaire for {vendorName}",
+      "deadline": "Deadline",
+      "daysRemaining": "({count, plural, one {# day remaining} other {# days remaining}})",
+      "estimatedTime": "Estimated time",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "sections": "Sections",
+      "organization": "Organization",
+      "confidentiality": "Your responses will be treated confidentially and used solely for the vendor assessment process.",
+      "start": "Start Questionnaire",
+      "resume": "Continue questionnaire",
+      "progress": "Completed so far: {percent}%"
+    },
+    "review": {
+      "title": "Review & Submit",
+      "backToSection": "Back to section {number}",
+      "confirm": "I confirm that all information provided is correct and complete.",
+      "requiredMissing": "Please answer all required questions and upload the requested evidence before submitting.",
+      "submit": "Submit Questionnaire",
+      "answerMissing": "answer missing",
+      "evidenceMissing": "evidence missing"
+    },
+    "nav": {
+      "back": "Back",
+      "next": "Next",
+      "review": "Review"
+    },
+    "progress": {
+      "label": "Progress: {percent}%",
+      "saving": "Saving...",
+      "saved": "Saved"
+    },
+    "question": {
+      "placeholder": "Your answer...",
+      "uploadEvidence": "Upload evidence",
+      "yesNo": {
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "upload": {
+      "dropHint": "Drag and drop or click to browse",
+      "maxSize": "Max 25 MB per file",
+      "fileSize": "({size} KB)",
+      "remove": "Remove {fileName}",
+      "errors": {
+        "tooLarge": "The file is larger than 25 MB.",
+        "sessionLimit": "At most 100 MB of evidence can be uploaded in total.",
+        "wrongType": "This file type is not accepted, or its content does not match its extension.",
+        "rejected": "The file was rejected.",
+        "scanUnavailable": "The malware scan is unavailable right now. Please try again later.",
+        "failed": "The file could not be uploaded. Please try again."
+      }
+    },
+    "clarification": {
+      "title": "Clarification requested on your questionnaire",
+      "intro": "{orgName} has reopened your submitted questionnaire with a request for clarification. Your previous answers are kept. Please complete your answers and submit the questionnaire again.",
+      "requestedAt": "Request of {date}",
+      "questions": "Questions concerned",
+      "flagged": "Clarification requested"
+    }
   }
 }

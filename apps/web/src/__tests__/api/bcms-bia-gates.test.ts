@@ -303,7 +303,9 @@ describe("BIA gate blocker contract (Wave-19-W6)", () => {
 
     expect(res.status).toBe(422);
     const body = await res.json();
-    expect(body.fieldErrors?.status?.[0]).toMatch(/finalize nur von/);
+    expect(body.fieldErrors?.status?.[0]).toMatch(
+      /finalize is only possible from/,
+    );
   });
 
   it("/start rejects when BIA does not exist (404)", async () => {

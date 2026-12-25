@@ -1,0 +1,200 @@
+{
+  "source": "swift_cscf_v2024",
+  "entries": [
+    {
+      "code": "O1",
+      "name_de": "Internetzugang einschränken und kritische Systeme von der allgemeinen IT-Umgebung abschotten",
+      "description_de": "Verkleinert die Angriffsfläche, indem der Internetzugang beschränkt und die SWIFT-Infrastruktur von der übrigen IT getrennt wird."
+    },
+    {
+      "code": "1.1",
+      "name_de": "Schutz der SWIFT-Umgebung [verpflichtend]",
+      "description_de": "Behandelt die Abschirmung der SWIFT-Infrastruktur des Anwenders gegen Kompromittierungen aus der allgemeinen IT-Umgebung und von außen."
+    },
+    {
+      "code": "1.2",
+      "name_de": "Kontrolle privilegierter Betriebssystemkonten [verpflichtend]",
+      "description_de": "Regelt die beschränkte und kontrollierte Vergabe und Nutzung von Administratorkonten auf Betriebssystemebene."
+    },
+    {
+      "code": "1.3",
+      "name_de": "Schutz der Virtualisierungs- oder Cloud-Plattform [verpflichtend]",
+      "description_de": "Behandelt die Absicherung der eingesetzten Virtualisierungs- oder Cloud-Infrastruktur."
+    },
+    {
+      "code": "1.4",
+      "name_de": "Einschränkung des Internetzugangs [verpflichtend]",
+      "description_de": "Regelt Kontrolle und Schutz des Internetzugangs von Bediener-PCs und Systemen innerhalb der sicheren Zone."
+    },
+    {
+      "code": "1.5",
+      "name_de": "Schutz der Kundenumgebung [empfohlen]",
+      "description_de": "Behandelt die Abschirmung der Anbindungsinfrastruktur des Kunden gegen Bedrohungen von außen."
+    },
+    {
+      "code": "O2",
+      "name_de": "Angriffsfläche und Schwachstellen reduzieren",
+      "description_de": "Verringert die Angriffsfläche SWIFT-bezogener Komponenten durch grundlegende Sicherheitshygiene."
+    },
+    {
+      "code": "2.1",
+      "name_de": "Sicherheit interner Datenflüsse [verpflichtend]",
+      "description_de": "Stellt Vertraulichkeit, Integrität und Authentizität der Datenflüsse zwischen lokalen SWIFT-bezogenen Anwendungen sicher."
+    },
+    {
+      "code": "2.2",
+      "name_de": "Sicherheitsupdates [verpflichtend]",
+      "description_de": "Begrenzt bekannte technische Schwachstellen, indem auf Herstellerunterstützung geachtet und Pflichtupdates eingespielt werden."
+    },
+    {
+      "code": "2.3",
+      "name_de": "Systemhärtung [verpflichtend]",
+      "description_de": "Verringert die Angriffsfläche SWIFT-bezogener Komponenten durch Härtung der Systeme."
+    },
+    {
+      "code": "2.4A",
+      "name_de": "Sicherheit der Datenflüsse zum Backoffice [empfohlen]",
+      "description_de": "Behandelt Vertraulichkeit, Integrität und gegenseitige Authentizität der Datenflüsse zwischen Backoffice-Anwendungen."
+    },
+    {
+      "code": "2.5A",
+      "name_de": "Schutz extern übertragener Daten [empfohlen]",
+      "description_de": "Schützt die Vertraulichkeit SWIFT-bezogener Daten bei der Übertragung über externe Netze."
+    },
+    {
+      "code": "2.6",
+      "name_de": "Vertraulichkeit und Integrität von Bedienersitzungen [verpflichtend]",
+      "description_de": "Behandelt den Schutz interaktiver Bedienersitzungen vor Ausspähung und Manipulation."
+    },
+    {
+      "code": "2.7",
+      "name_de": "Schwachstellenscans [verpflichtend]",
+      "description_de": "Macht bekannte Schwachstellen durch einen regelmäßigen Prozess für Schwachstellenscans sichtbar."
+    },
+    {
+      "code": "2.8A",
+      "name_de": "Schutz ausgelagerter kritischer Tätigkeiten [empfohlen]",
+      "description_de": "Behandelt den Schutz vor Kompromittierungen über ausgelagerte kritische Tätigkeiten."
+    },
+    {
+      "code": "2.9",
+      "name_de": "Geschäftliche Transaktionskontrollen [verpflichtend]",
+      "description_de": "Beschränkt Transaktionen auf geprüfte und genehmigte Geschäftspartner sowie auf den erwarteten geschäftlichen Rahmen."
+    },
+    {
+      "code": "2.10",
+      "name_de": "Anwendungshärtung [verpflichtend]",
+      "description_de": "Verringert die Angriffsfläche der SWIFT-Anwendungen."
+    },
+    {
+      "code": "2.11A",
+      "name_de": "RMA-Geschäftskontrollen [empfohlen]",
+      "description_de": "Beschränkt Transaktionen mithilfe von RMA auf geprüfte und genehmigte Geschäftspartner."
+    },
+    {
+      "code": "O3",
+      "name_de": "Physische Sicherheit der Umgebung",
+      "description_de": "Verhindert unbefugten physischen Zugang zu sensibler Ausstattung, Hosting-Standorten und Speichermedien."
+    },
+    {
+      "code": "3.1",
+      "name_de": "Physische Sicherheit [verpflichtend]",
+      "description_de": "Behandelt den Schutz sensibler Geräte, Arbeitsplätze, Hosting-Standorte und Speichermedien vor unbefugtem physischem Zugang."
+    },
+    {
+      "code": "O4",
+      "name_de": "Kompromittierung von Zugangsdaten verhindern",
+      "description_de": "Stellt die angemessene Identifizierung, Authentisierung und Autorisierung von Nutzern sicher."
+    },
+    {
+      "code": "4.1",
+      "name_de": "Passwortrichtlinie [verpflichtend]",
+      "description_de": "Sorgt dafür, dass Passwörter gängigen Angriffen auf Passwörter ausreichend standhalten."
+    },
+    {
+      "code": "4.2",
+      "name_de": "Multi-Faktor-Authentisierung [verpflichtend]",
+      "description_de": "Verhindert durch MFA, dass bereits die Kompromittierung eines einzelnen Faktors Zugang zu SWIFT-bezogenen Systemen eröffnet."
+    },
+    {
+      "code": "O5",
+      "name_de": "Identitäten verwalten und Berechtigungen trennen",
+      "description_de": "Setzt für Bedienerkonten die Grundsätze Kenntnis nur bei Bedarf (Need-to-know), minimale Rechte und Funktionstrennung durch."
+    },
+    {
+      "code": "5.1",
+      "name_de": "Logische Zugriffssteuerung [verpflichtend]",
+      "description_de": "Setzt die Sicherheitsgrundsätze Need-to-know, minimale Rechte und Funktionstrennung bei der Zugriffsvergabe durch."
+    },
+    {
+      "code": "5.2",
+      "name_de": "Token-Verwaltung [verpflichtend]",
+      "description_de": "Regelt Verwaltung, Nachverfolgung und Nutzung verbundener und nicht verbundener Hardware-Authentisierungstoken."
+    },
+    {
+      "code": "5.3A",
+      "name_de": "Personalüberprüfung [empfohlen]",
+      "description_de": "Behandelt die Vertrauenswürdigkeit des Personals, das die lokale SWIFT-Umgebung betreibt, durch Hintergrundüberprüfungen."
+    },
+    {
+      "code": "5.4",
+      "name_de": "Physische und logische Passwortaufbewahrung [verpflichtend]",
+      "description_de": "Schützt physisch oder elektronisch hinterlegte Passwörter."
+    },
+    {
+      "code": "O6",
+      "name_de": "Auffällige Aktivitäten an Systemen oder Transaktionsdatensätzen erkennen",
+      "description_de": "Stellt sicher, dass ungewöhnliche Aktivitäten erkannt werden."
+    },
+    {
+      "code": "6.1",
+      "name_de": "Schutz vor Schadsoftware [verpflichtend]",
+      "description_de": "Behandelt den Schutz der lokalen SWIFT-Infrastruktur vor Schadsoftware und den Umgang mit den Erkennungsergebnissen."
+    },
+    {
+      "code": "6.2",
+      "name_de": "Softwareintegrität [verpflichtend]",
+      "description_de": "Stellt die Integrität der Software SWIFT-bezogener Anwendungen sicher."
+    },
+    {
+      "code": "6.3",
+      "name_de": "Datenbankintegrität [verpflichtend]",
+      "description_de": "Stellt die Integrität der Datenbankeinträge der SWIFT-Messaging-Schnittstelle sicher."
+    },
+    {
+      "code": "6.4",
+      "name_de": "Protokollierung und Überwachung [verpflichtend]",
+      "description_de": "Behandelt die Aufzeichnung von Sicherheitsereignissen sowie die Erkennung ungewöhnlicher Aktionen und die Reaktion darauf."
+    },
+    {
+      "code": "6.5A",
+      "name_de": "Angriffserkennung [empfohlen]",
+      "description_de": "Erkennt und unterbindet ungewöhnliche Netzwerkaktivitäten in die und innerhalb der lokalen oder entfernten SWIFT-Umgebung."
+    },
+    {
+      "code": "O7",
+      "name_de": "Reaktion auf Sicherheitsvorfälle planen und Informationen austauschen",
+      "description_de": "Sorgt für ein einheitliches und wirksames Vorgehen bei der Bewältigung von Cybervorfällen."
+    },
+    {
+      "code": "7.1",
+      "name_de": "Planung der Reaktion auf Cybervorfälle [verpflichtend]",
+      "description_de": "Legt ein einheitliches und wirksames Vorgehen für die Bewältigung von Cybervorfällen fest."
+    },
+    {
+      "code": "7.2",
+      "name_de": "Sicherheitsschulung und Sensibilisierung [verpflichtend]",
+      "description_de": "Stellt sicher, dass alle Beschäftigten ihre Sicherheitsverantwortung kennen und wahrnehmen."
+    },
+    {
+      "code": "7.3A",
+      "name_de": "Penetrationstests [empfohlen]",
+      "description_de": "Überprüft die Sicherheitskonfiguration im Betrieb und deckt Sicherheitslücken durch Penetrationstests auf."
+    },
+    {
+      "code": "7.4A",
+      "name_de": "Szenariobasierte Risikobeurteilung [empfohlen]",
+      "description_de": "Bewertet Risiko und Vorbereitungsgrad der Organisation anhand plausibler Cyberangriffsszenarien."
+    }
+  ]
+}

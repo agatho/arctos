@@ -1,6 +1,6 @@
 // GET /api/v1/ai-act/incidents/[id]/overdue-check
 //
-// Sprint 5.6: Art. 73 Incident-Overdue-Status fuer existierendes aiIncident.
+// Sprint 5.6: Art. 73 incident overdue status for an existing aiIncident.
 
 import { db, aiIncident } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -38,7 +38,7 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Incident not found" }, { status: 404 });
   }
 
-  // Deadline: entweder explicit in authorityDeadline, sonst neu berechnen
+  // Deadline: either explicit in authorityDeadline, otherwise recalculate
   let deadlineAt: Date;
   if (incident.authorityDeadline) {
     deadlineAt = new Date(incident.authorityDeadline);

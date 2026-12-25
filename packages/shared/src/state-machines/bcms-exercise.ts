@@ -1,9 +1,9 @@
-// BCMS Exercise State-Machine
+// BCMS exercise state machine
 //
-// Referenz: docs/assessment-plans/02-bcms-assessment-plan.md §3.6 + §8
-// Gates B7 (Plan -> Execute) + B8 (Close).
+// Reference: docs/assessment-plans/02-bcms-assessment-plan.md §3.6 + §8
+// Gates B7 (plan -> execute) + B8 (close).
 //
-// DB-Enum `exercise_status`:
+// DB enum `exercise_status`:
 //   planned | preparation | executing | evaluation | completed | cancelled
 
 import type { ExerciseStatus } from "../types/bcms";
@@ -23,7 +23,10 @@ export const EXERCISE_ALLOWED_TRANSITIONS: Record<
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
@@ -43,7 +46,7 @@ export interface ExerciseSnapshot {
   lessonsLearnedCount: number;
 }
 
-/** B7: Plan -> Execute -- Team + Scenario + Objectives definiert */
+/** B7: Plan -> Execute -- team + scenario + objectives defined */
 export function validateExerciseGate7Execute(
   snapshot: ExerciseSnapshot,
 ): Blocker[] {
@@ -52,7 +55,7 @@ export function validateExerciseGate7Execute(
   if (!snapshot.title || snapshot.title.trim().length === 0) {
     blockers.push({
       code: "missing_title",
-      message: "Exercise braucht einen Titel.",
+      message: "The exercise needs a title.",
       gate: "B7",
       severity: "error",
     });
@@ -61,7 +64,7 @@ export function validateExerciseGate7Execute(
   if (!snapshot.exerciseLeadId) {
     blockers.push({
       code: "missing_lead",
-      message: "Exercise-Lead muss zugewiesen sein.",
+      message: "An exercise lead must be assigned.",
       gate: "B7",
       severity: "error",
     });
@@ -70,7 +73,7 @@ export function validateExerciseGate7Execute(
   if (!snapshot.participantIds || snapshot.participantIds.length < 2) {
     blockers.push({
       code: "too_few_participants",
-      message: "Mindestens 2 Teilnehmer erforderlich (Lead + 1 weiterer).",
+      message: "At least 2 participants are required (lead + 1 more).",
       gate: "B7",
       severity: "error",
     });
@@ -79,8 +82,7 @@ export function validateExerciseGate7Execute(
   if (!snapshot.bcpId && !snapshot.crisisScenarioId) {
     blockers.push({
       code: "no_context",
-      message:
-        "Exercise muss auf einen BCP oder ein Crisis-Scenario referenzieren.",
+      message: "The exercise must reference a BCP or a crisis scenario.",
       gate: "B7",
       severity: "error",
     });
@@ -92,7 +94,7 @@ export function validateExerciseGate7Execute(
   ) {
     blockers.push({
       code: "missing_objectives",
-      message: "Mindestens 1 Objective muss definiert sein.",
+      message: "At least 1 objective must be defined.",
       gate: "B7",
       severity: "error",
     });
@@ -101,7 +103,7 @@ export function validateExerciseGate7Execute(
   if (!snapshot.plannedDate) {
     blockers.push({
       code: "missing_planned_date",
-      message: "plannedDate muss gesetzt sein.",
+      message: "plannedDate must be set.",
       gate: "B7",
       severity: "error",
     });
@@ -110,7 +112,7 @@ export function validateExerciseGate7Execute(
   return blockers;
 }
 
-/** B8: Evaluation -> Completed -- overallResult + Lessons-Learned */
+/** B8: Evaluation -> Completed -- overallResult + lessons learned */
 export function validateExerciseGate8Close(
   snapshot: ExerciseSnapshot,
 ): Blocker[] {
@@ -120,7 +122,7 @@ export function validateExerciseGate8Close(
     blockers.push({
       code: "missing_overall_result",
       message:
-        "overallResult muss gesetzt sein (successful | partially_successful | failed).",
+        "overallResult must be set (successful | partially_successful | failed).",
       gate: "B8",
       severity: "error",
     });
@@ -130,7 +132,7 @@ export function validateExerciseGate8Close(
     blockers.push({
       code: "no_lessons_learned",
       message:
-        "Mindestens 1 Lesson-Learned muss erfasst sein (Continual-Improvement ISO 22301 10.2).",
+        "At least 1 lesson learned must be recorded (continual improvement, ISO 22301 10.2).",
       gate: "B8",
       severity: "error",
     });
@@ -140,7 +142,7 @@ export function validateExerciseGate8Close(
     blockers.push({
       code: "no_findings",
       message:
-        "Keine Findings erfasst. Wenn Exercise wirklich ohne Beobachtungen lief, bestaetige mit Force-Flag im API.",
+        "No findings recorded. If the exercise really ran without observations, confirm with the force flag in the API.",
       gate: "B8",
       severity: "warning",
     });
@@ -175,7 +177,8 @@ export function validateExerciseTransition(
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition ${currentStatus} → ${targetStatus} nicht erlaubt.`,
+          message: `Transition ${currentStatus} → ${targetStatus} not allowed.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -191,7 +194,7 @@ export function validateExerciseTransition(
 
   if (currentStatus === "evaluation" && targetStatus === "completed") {
     gateBlockers = validateExerciseGate8Close(snapshot);
-    // Warnings zu Errors upgraden wenn NICHT force
+    // Upgrade warnings to errors if NOT force
     if (!forceCloseWithoutFindings) {
       // only `no_findings` is warning -- keep as warning
     }

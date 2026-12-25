@@ -1,11 +1,11 @@
 /**
- * Semantische Hilfsfunktionen der Modellierungsschicht.
+ * Semantic helper functions of the modelling layer.
  *
- * Bewusst getrennt von `src/model/access.ts`: dort sind es *lesende* Zugriffe
- * auf einen fertigen Baum, hier sind es die Fragen, die eine Operation stellen
- * muss, bevor sie schreibt („in welchen Container gehört dieser Knoten?",
- * „welche Liste trägt diese Kante?"). `access.ts` gehört einem anderen
- * Arbeitsstrang und wird von hier aus nicht verändert.
+ * Deliberately separate from `src/model/access.ts`: there it is *read* access
+ * to a finished tree, here it is the questions an operation has to ask
+ * before it writes ("which container does this node belong in?", "which list
+ * carries this edge?"). `access.ts` belongs to another work strand and is not
+ * changed from here.
  */
 
 import type {
@@ -27,7 +27,7 @@ export function isModdleElement(value: unknown): value is ModdleElement {
   );
 }
 
-/** `$instanceOf` mit Rückfall auf exakten `$type`-Vergleich. */
+/** `$instanceOf` with a fallback to an exact `$type` comparison. */
 export function is(element: ModdleElement | undefined, type: string): boolean {
   if (!element) return false;
   const fn = (element as { $instanceOf?: unknown }).$instanceOf;
@@ -44,7 +44,7 @@ export function isAny(
   return types.some((type) => is(element, type));
 }
 
-/** Der businessObject eines grafischen Elements, oder `undefined`. */
+/** The businessObject of a graphical element, or `undefined`. */
 export function boOf(
   element: BpmnElement | undefined,
 ): ModdleElement | undefined {
@@ -52,12 +52,12 @@ export function boOf(
   return isModdleElement(bo) ? bo : undefined;
 }
 
-/** Wie {@link boOf}, wirft aber — für Stellen, an denen ein fehlendes bo ein Fehler ist. */
+/** Like {@link boOf}, but throws — for places where a missing bo is an error. */
 export function requireBo(element: BpmnElement): ModdleElement {
   const bo = boOf(element);
   if (!bo) {
     throw new Error(
-      `Grafisches Element ${element.id} hat kein businessObject — die Modellierungsschicht kann damit nicht arbeiten.`,
+      `Graphical element ${element.id} has no businessObject — the modeling layer cannot work with it.`,
     );
   }
   return bo;
@@ -70,16 +70,16 @@ export function elementType(element: BpmnElement | undefined): string {
 }
 
 /**
- * Ist dieses grafische Element eine Beschriftung?
+ * Is this graphical element a label?
  *
- * Die Prüfung auf `type === "label"` ist **nicht** redundant: `label-support`
- * aus `diagram-js` setzt `labelTarget` bereits im `execute` von `shape.delete`
- * auf `null`. Ein Updater, der erst im `executed` nachsieht, hielte die
- * Beschriftung dann für einen gewöhnlichen Knoten und entfernte deren
- * `businessObject` — also das des *beschrifteten* Elements — aus
- * `flowElements`. Genau diesen Fehler hat der Invariantenprüfer beim Bau
- * gefunden (`GRAPHIC_SEMANTIC_NOT_IN_DOCUMENT`), und er wäre am Bild nicht zu
- * sehen gewesen.
+ * The check for `type === "label"` is **not** redundant: `label-support`
+ * from `diagram-js` already sets `labelTarget` to `null` in the `execute` of
+ * `shape.delete`. An updater that only looks in `executed` would then take
+ * the label for an ordinary node and remove its `businessObject` — that is,
+ * the one of the *labelled* element — from `flowElements`. The invariant
+ * checker found exactly this defect during construction
+ * (`GRAPHIC_SEMANTIC_NOT_IN_DOCUMENT`), and it would not have been visible in
+ * the picture.
  */
 export function isLabel(element: BpmnElement | undefined): boolean {
   if (element === undefined) return false;
@@ -146,8 +146,9 @@ export function isDataBo(bo: ModdleElement | undefined): boolean {
 }
 
 /**
- * Ereignis-Subprozess: `bpmn:SubProcess` mit `triggeredByEvent`.
- * Er darf laut Spezifikation weder ein- noch ausgehende Sequenzflüsse haben.
+ * Event subprocess: `bpmn:SubProcess` with `triggeredByEvent`.
+ * According to the specification it may have neither incoming nor outgoing
+ * sequence flows.
  */
 export function isEventSubProcess(bo: ModdleElement | undefined): boolean {
   return is(bo, "bpmn:SubProcess") && bo?.["triggeredByEvent"] === true;
@@ -159,7 +160,7 @@ export function isExpandedSubProcess(element: BpmnShape): boolean {
   return element.collapsed !== true;
 }
 
-/** Container, die `flowElements` tragen. */
+/** Containers that carry `flowElements`. */
 export function isFlowElementContainerBo(
   bo: ModdleElement | undefined,
 ): boolean {
@@ -172,21 +173,20 @@ export function isFlowElementContainerBo(
 }
 
 // ---------------------------------------------------------------------------
-// Container-Auflösung — der Kern von §2.3.1
+// Container resolution — the core of §2.3.1
 // ---------------------------------------------------------------------------
 
 /**
- * Der semantische Container, dessen `flowElements` einen Knoten unter `parent`
- * aufnehmen.
+ * The semantic container whose `flowElements` take in a node under `parent`.
  *
- * Das ist die Funktion, an der die Unterscheidung aus Plan §2.3.1 hängt:
+ * This is the function the distinction from plan §2.3.1 hinges on:
  *
- *   - Ziel ist eine **Lane** → der Container ist der Prozess *hinter* der Lane;
- *     `flowElements` ändert sich nicht, nur `flowNodeRef`.
- *   - Ziel ist ein **Participant** → der Container ist dessen `processRef`.
- *   - Ziel ist ein **SubProcess** → der Container ist der SubProcess selbst;
- *     `flowElements` wechselt tatsächlich.
- *   - Ziel ist die **Wurzel** → Prozess oder Collaboration.
+ *   - target is a **lane** → the container is the process *behind* the lane;
+ *     `flowElements` does not change, only `flowNodeRef`.
+ *   - target is a **participant** → the container is its `processRef`.
+ *   - target is a **SubProcess** → the container is the SubProcess itself;
+ *     `flowElements` actually changes.
+ *   - target is the **root** → process or collaboration.
  */
 export function semanticContainerOf(
   parent: BpmnParent | undefined,
@@ -207,7 +207,7 @@ export function semanticContainerOf(
   return undefined;
 }
 
-/** Der `bpmn:Participant`, in dem ein grafisches Element liegt, falls es einen gibt. */
+/** The `bpmn:Participant` a graphical element lies in, if there is one. */
 export function participantOf(
   element: BpmnElement | undefined,
 ): BpmnShape | undefined {
@@ -219,7 +219,7 @@ export function participantOf(
   return undefined;
 }
 
-/** Die umgebende `bpmn:Collaboration`, falls das Diagramm eine hat. */
+/** The enclosing `bpmn:Collaboration`, if the diagram has one. */
 export function collaborationOf(
   definitions: ModdleElement,
 ): ModdleElement | undefined {
@@ -229,10 +229,10 @@ export function collaborationOf(
 }
 
 /**
- * In welche Liste des Containers gehört ein Element?
+ * Which list of the container does an element belong in?
  *
- * `flowElements` für Knoten und Sequenzflüsse, `artifacts` für Annotationen
- * und Gruppen, `messageFlows`/`participants` für die Collaboration.
+ * `flowElements` for nodes and sequence flows, `artifacts` for annotations
+ * and groups, `messageFlows`/`participants` for the collaboration.
  */
 export function containmentProperty(bo: ModdleElement): string {
   if (is(bo, "bpmn:MessageFlow")) return "messageFlows";
@@ -243,9 +243,9 @@ export function containmentProperty(bo: ModdleElement): string {
 }
 
 /**
- * Fügt `child` in die passende Liste von `container` ein und setzt `$parent`.
- * Gibt eine Funktion zurück, die genau das rückgängig macht — die Grundlage
- * der Undo-Korrektheit dieser Schicht (siehe `BpmnUpdater`).
+ * Inserts `child` into the matching list of `container` and sets `$parent`.
+ * Returns a function that undoes exactly that — the basis of this layer's
+ * undo correctness (see `BpmnUpdater`).
  */
 export function addToContainer(
   container: ModdleElement,
@@ -258,7 +258,7 @@ export function addToContainer(
   if (!Array.isArray(existing)) container[property] = list;
 
   if (list.includes(child)) {
-    // Schon drin — nichts zu tun, aber der Rückweg muss trotzdem stimmen.
+    // Already in — nothing to do, but the way back must still be right.
     const previousParent = child["$parent"];
     child["$parent"] = container;
     return () => {
@@ -281,7 +281,7 @@ export function addToContainer(
   };
 }
 
-/** Entfernt `child` aus der Liste; die Rückgabe stellt Position und `$parent` wieder her. */
+/** Removes `child` from the list; the return value restores position and `$parent`. */
 export function removeFromContainer(
   container: ModdleElement,
   child: ModdleElement,
@@ -300,7 +300,7 @@ export function removeFromContainer(
   };
 }
 
-/** Fügt in eine Referenzliste ein (`incoming`, `outgoing`, `flowNodeRef`). */
+/** Inserts into a reference list (`incoming`, `outgoing`, `flowNodeRef`). */
 export function addRef(
   owner: ModdleElement,
   property: string,
@@ -332,7 +332,7 @@ export function removeRef(
   };
 }
 
-/** Setzt eine Eigenschaft und liefert den Rückweg. */
+/** Sets a property and returns the way back. */
 export function setProperty(
   owner: ModdleElement,
   property: string,
@@ -351,14 +351,14 @@ export function setProperty(
 }
 
 // ---------------------------------------------------------------------------
-// Grafik
+// Graphics
 // ---------------------------------------------------------------------------
 
 export function connectionsOf(element: BpmnElement): BpmnConnection[] {
   return [...element.incoming, ...element.outgoing];
 }
 
-/** Alle Nachfahren eines grafischen Elements, Blätter zuerst. */
+/** All descendants of a graphical element, leaves first. */
 export function descendants(element: BpmnElement): BpmnElement[] {
   const out: BpmnElement[] = [];
   const visit = (node: BpmnElement): void => {

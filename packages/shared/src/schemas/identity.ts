@@ -91,7 +91,7 @@ export const createScimTokenSchema = z.object({
   // #WP3-S02-15: rotation support. Naming the token this one replaces lets an
   // operator roll a SCIM credential without a provisioning outage; previously
   // there was no second active hash per org, so rotation meant downtime.
-  rotatesTokenId: z.string().uuid().optional(),
+  rotatesTokenId: z.string().guid().optional(),
 });
 
 // ─── SCIM Sync Log Filter ───────────────────────────────────
@@ -176,18 +176,8 @@ export const scimReplaceUserSchema = z.object({
   active: z.boolean().optional().default(true),
 });
 
-export const scimCreateGroupSchema = z.object({
-  schemas: z.array(z.string()).min(1),
-  displayName: z.string().max(255),
-  members: z
-    .array(
-      z.object({
-        value: z.string().uuid(),
-        display: z.string().optional(),
-      }),
-    )
-    .optional(),
-});
+// [OP-462] The SCIM group create schema went with the group handlers, which
+// answer 501: there is no group storage to validate input for.
 
 // ─── SSO Enforcement Toggle ─────────────────────────────────
 

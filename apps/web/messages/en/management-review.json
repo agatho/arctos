@@ -72,6 +72,60 @@
         "yellow": "Yellow",
         "redLabel": "Red"
       }
+    },
+    "values": {
+      "riskStatus": {
+        "identified": "Identified",
+        "assessed": "Assessed",
+        "treated": "Treated",
+        "accepted": "Accepted",
+        "closed": "Closed",
+        "reopened": "Reopened"
+      },
+      "incidentSeverity": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "incidentStatus": {
+        "detected": "Detected",
+        "triaged": "Triaged",
+        "contained": "Contained",
+        "eradicated": "Eradicated",
+        "recovered": "Recovered",
+        "lessons_learned": "Lessons learned",
+        "closed": "Closed"
+      },
+      "auditConclusion": {
+        "conforming": "Conforming",
+        "minor_nonconformity": "Minor nonconformity",
+        "major_nonconformity": "Major nonconformity",
+        "not_applicable": "Not applicable"
+      },
+      "actionStatus": {
+        "draft": "Draft",
+        "in_evaluation": "In evaluation",
+        "in_review": "In review",
+        "in_approval": "In approval",
+        "management_approved": "Approved by management",
+        "active": "Active",
+        "in_treatment": "In treatment",
+        "completed": "Completed",
+        "obsolete": "Obsolete",
+        "cancelled": "Cancelled"
+      },
+      "toeResult": {
+        "effective": "Effective",
+        "ineffective": "Ineffective",
+        "partially_effective": "Partially effective",
+        "not_tested": "Not tested"
+      },
+      "kriAlert": {
+        "green": "Green",
+        "yellow": "Amber",
+        "red": "Red"
+      }
     }
   },
   "protocol": {

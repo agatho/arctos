@@ -19,13 +19,13 @@ import {
   SPREADSHEET_ZIP_LIMITS,
 } from "../src/lib/zip-safety";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] Under `noUncheckedIndexedAccess`, `arr[i]` is `T | undefined`.
+// In a test a missing element is not an edge case to be pushed away with
+// `!`, but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -204,27 +204,28 @@ describe("#S04-04 — ZIP/XLSX decompression-bomb pre-flight", () => {
     expect(info.totalUncompressed).toBe(11 + 12);
   });
   // ────────────────────────────────────────────────────────────────────
-  // [Welle 4b, Strang 6 · OP-065] Der Lesevorgang, der über das Dateiende
-  // hinauslief.
+  // [Wave 4b, strand 6 · OP-065] The read that ran past the end of the
+  // file.
   //
-  // `readUInt32LE`/`readUInt16LE` lasen `buf[off]` ohne Bereichsprüfung.
-  // Ausserhalb des Puffers ist das `undefined`, und JavaScript macht daraus
-  // im Bit-Ausdruck eine 0 — nicht NaN, nicht eine Ausnahme. Ein
-  // ZIP64-Zusatzfeld, das laut `extraLen` zwölf Bytes lang ist, von denen
-  // nur vier im Puffer liegen, lieferte deshalb `uncompressedSize = 0` für
-  // einen Eintrag, der sich über `0xffffffff` ausdrücklich als ≥ 4 GiB
-  // deklariert hatte. Der Wächter meldete „entpackt sich zu nichts".
+  // `readUInt32LE`/`readUInt16LE` read `buf[off]` without a bounds check.
+  // Outside the buffer that is `undefined`, and in a bit expression
+  // JavaScript turns it into a 0 — not NaN, not an exception. A ZIP64
+  // extra field that is twelve bytes long according to `extraLen`, of
+  // which only four are in the buffer, therefore returned
+  // `uncompressedSize = 0` for an entry that had explicitly declared
+  // itself as ≥ 4 GiB via `0xffffffff`. The guard reported "expands to
+  // nothing".
   //
-  // Gemessen am 2026-09-03 gegen 01d0e4cc:
+  // Measured on 2026-09-03 against 01d0e4cc:
   //   entries=1  uncompressedSize=0  totalUncompressed=0  ratio=0
   // ────────────────────────────────────────────────────────────────────
-  it("liest ein ZIP64-Zusatzfeld nicht über das Dateiende hinaus", () => {
-    // Aufbau (L = 300 Bytes):
+  it("does not read a ZIP64 extra field past the end of the file", () => {
+    // Layout (L = 300 bytes):
     //   0..21    EOCD, entryCount = 1, cdOffset = 100
-    //   100..145 Zentralverzeichnis-Kopf, uncompressedSize = 0xffffffff
-    //   146..295 Dateiname (150 Bytes)
-    //   296..299 Zusatzfeld-Kopf (headerId 0x0001, dataSize 8)
-    //   deklariertes extraLen = 12 → exEnd = 308, der Puffer endet bei 300
+    //   100..145 central directory header, uncompressedSize = 0xffffffff
+    //   146..295 file name (150 bytes)
+    //   296..299 extra field header (headerId 0x0001, dataSize 8)
+    //   declared extraLen = 12 → exEnd = 308, the buffer ends at 300
     const L = 300;
     const buf = Buffer.alloc(L);
     buf.writeUInt32LE(0x06054b50, 0); // EOCD
@@ -234,27 +235,27 @@ describe("#S04-04 — ZIP/XLSX decompression-bomb pre-flight", () => {
     buf.writeUInt32LE(100, 16); // cdOffset
     buf.writeUInt16LE(0, 20);
 
-    buf.writeUInt32LE(0x02014b50, 100); // Zentralverzeichnis-Kopf
+    buf.writeUInt32LE(0x02014b50, 100); // central directory header
     buf.writeUInt32LE(4096, 100 + 20); // compressedSize
     buf.writeUInt32LE(0xffffffff, 100 + 24); // uncompressedSize → ZIP64
     buf.writeUInt16LE(150, 100 + 28); // nameLen
-    buf.writeUInt16LE(12, 100 + 30); // extraLen — reicht über das Ende
+    buf.writeUInt16LE(12, 100 + 30); // extraLen — reaches past the end
     buf.writeUInt16LE(0, 100 + 32); // commentLen
-    buf.fill(0x41, 146, 296); // Name
+    buf.fill(0x41, 146, 296); // name
 
-    buf.writeUInt16LE(0x0001, 296); // ZIP64-Zusatzfeld-Kopf
+    buf.writeUInt16LE(0x0001, 296); // ZIP64 extra field header
     buf.writeUInt16LE(8, 298);
 
-    // Die Behebung refüsiert, statt eine erfundene Null zu melden.
+    // The fix refuses instead of reporting an invented zero.
     expect(() => inspectZipArchive(buf)).toThrow(ZipBombError);
     expect(() => inspectZipArchive(buf)).toThrow(/past the end of the file/i);
     expect(() => assertZipWithinLimits(buf)).toThrow(ZipBombError);
   });
 
-  it("meldet für ein abgeschnittenes Archiv keine Grösse von 0", () => {
-    // Die eigentliche Aussage des Befunds, unabhängig von der Fehlermeldung:
-    // ein Archiv, das sich nicht vollständig vermessen lässt, darf NIEMALS
-    // mit `totalUncompressed === 0` durchgereicht werden.
+  it("does not report a size of 0 for a truncated archive", () => {
+    // The actual statement of the finding, independent of the error
+    // message: an archive that cannot be measured completely must NEVER be
+    // passed through with `totalUncompressed === 0`.
     const L = 300;
     const buf = Buffer.alloc(L);
     buf.writeUInt32LE(0x06054b50, 0);
@@ -271,12 +272,12 @@ describe("#S04-04 — ZIP/XLSX decompression-bomb pre-flight", () => {
     buf.writeUInt16LE(0x0001, 296);
     buf.writeUInt16LE(8, 298);
 
-    let gemessen: number | null = null;
+    let measured: number | null = null;
     try {
-      gemessen = inspectZipArchive(buf).totalUncompressed;
+      measured = inspectZipArchive(buf).totalUncompressed;
     } catch {
-      gemessen = null; // abgelehnt — das ist die richtige Antwort
+      measured = null; // refused — that is the right answer
     }
-    expect(gemessen).not.toBe(0);
+    expect(measured).not.toBe(0);
   });
 });

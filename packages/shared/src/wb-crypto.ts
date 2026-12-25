@@ -3,46 +3,47 @@
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-02 (High), S07-19 (Low) ────────
 //
-// S07-02: `hashIp()` war ein UNGESALZENER SHA-256 über die IP-Adresse. Der
-// Auditor hat den Wert aus einem /24-Netz mit 256 Hash-Operationen
-// zurückgerechnet; der gesamte IPv4-Raum ist auf handelsüblicher Hardware
-// in Minuten durchgerechnet. Der Wert steht in `wb_report.ip_hash`, dessen
-// Schema-Kommentar "NOT plaintext" behauptet. Faktisch war die IP-Adresse
-// der hinweisgebenden Person im Klartext gespeichert — über DHCP-, VPN-
-// und Proxy-Protokolle einer konkreten Person zuzuordnen (HinSchG §8).
+// S07-02: `hashIp()` was an UNSALTED SHA-256 over the IP address. The
+// auditor reversed the value from a /24 network with 256 hash operations;
+// the whole IPv4 space can be computed on commodity hardware in minutes. The
+// value is stored in `wb_report.ip_hash`, whose schema comment claims "NOT
+// plaintext". In fact the whistleblower's IP address was stored in plain
+// text — attributable to a specific person via DHCP, VPN and proxy logs
+// (HinSchG §8).
 //
-// S07-19, fünf Einzelbefunde zum Schlüsselmanagement:
-//   1. ein Schlüssel für alle Mandanten und Fälle
-//   2. kein Rotationspfad (anders als bei SECRET_ENCRYPTION_KEY, wo es
-//      SECRET_ENCRYPTION_KEY_PREVIOUS + Re-Seal-Skript gibt)
-//   3. GCM ohne AAD — ein Chiffrat ist nicht an seine Zeile gebunden; wer
-//      UPDATE-Rechte hat, kann es von Meldung A nach Meldung B kopieren
-//      und die Entschlüsselung gelingt unbemerkt
-//   4. Doku-Drift: "Ende-zu-Ende-Verschluesselung der Case-Attachments" —
-//      weder Ende-zu-Ende (der Server hält den Schlüssel und entschlüsselt
-//      selbst) noch Anhänge (die wurden gar nicht gespeichert, S07-20)
-//   5. kein Startzeit-Check: eine Installation ohne Schlüssel startet, das
-//      Meldeportal nimmt Meldungen an und quittiert sie mit 500 — der nach
-//      HinSchG §12 vorgeschriebene Meldekanal ist unbemerkt tot
+// S07-19, five individual findings on key management:
+//   1. one key for all tenants and cases
+//   2. no rotation path (unlike SECRET_ENCRYPTION_KEY, where there is
+//      SECRET_ENCRYPTION_KEY_PREVIOUS + a re-seal script)
+//   3. GCM without AAD — a ciphertext is not bound to its row; anyone with
+//      UPDATE rights can copy it from report A to report B and the
+//      decryption succeeds unnoticed
+//   4. documentation drift: "end-to-end encryption of the case attachments"
+//      — neither end-to-end (the server holds the key and decrypts itself)
+//      nor attachments (they were not stored at all, S07-20)
+//   5. no start-up check: an installation without a key starts, the
+//      reporting portal accepts reports and acknowledges them with 500 — the
+//      reporting channel mandated by HinSchG §12 is dead without anyone
+//      noticing
 //
-// Was diese Datei jetzt leistet:
-//   * `hashIp()` ist ein HMAC unter WB_PSEUDONYM_KEY (ersatzweise aus
-//     WB_ENCRYPTION_KEY abgeleitet, damit eine Bestandsinstallation nicht
-//     ohne Pseudonymisierung dasteht) mit Mandanten-Diskriminator. Die
-//     Rückrechnung ist damit nicht mehr ein Wörterbuch über 2^32 Adressen,
-//     sondern das Raten eines 256-Bit-Schlüssels.
-//   * `encrypt()/decrypt()` binden das Chiffrat per AAD an seine Zeile und
-//     tragen eine Schlüsselkennung; `WB_ENCRYPTION_KEY_PREVIOUS` erlaubt
-//     Rotation ohne Datenverlust.
-//   * `assertWbCryptoConfigured()` ist der Startzeit-Check.
+// What this file now provides:
+//   * `hashIp()` is an HMAC under WB_PSEUDONYM_KEY (alternatively derived
+//     from WB_ENCRYPTION_KEY, so that an existing installation is not left
+//     without pseudonymisation) with a tenant discriminator. Reversal is
+//     therefore no longer a dictionary over 2^32 addresses but guessing a
+//     256-bit key.
+//   * `encrypt()/decrypt()` bind the ciphertext to its row via AAD and carry
+//     a key identifier; `WB_ENCRYPTION_KEY_PREVIOUS` allows rotation without
+//     data loss.
+//   * `assertWbCryptoConfigured()` is the start-up check.
 //
-// Kompatibilität: Chiffrate im alten Format (`base64(iv:tag:ct)`) werden
-// weiterhin entschlüsselt. Neue Chiffrate tragen das Präfix `v2:`.
+// Compatibility: ciphertexts in the old format (`base64(iv:tag:ct)`) are
+// still decrypted. New ciphertexts carry the prefix `v2:`.
 //
-// Was hier NICHT gelöst ist und in "Bedarf an andere Pakete" steht:
-// ein Schlüssel PRO MANDANT (S07-19.1). Das ist eine Betriebs- und
-// KMS-Entscheidung, keine Codeänderung — die Schlüsselkennung im Chiffrat
-// ist die Vorarbeit dafür.
+// What is NOT solved here and is listed under "Needs from other packages":
+// one key PER TENANT (S07-19.1). That is an operations and KMS decision, not
+// a code change — the key identifier in the ciphertext is the groundwork for
+// it.
 
 import {
   createCipheriv,
@@ -85,12 +86,12 @@ function getPreviousKey(): Buffer | null {
 }
 
 /**
- * Schlüssel für die Pseudonymisierung (IP-Adressen, Duplikaterkennung).
+ * Key for pseudonymisation (IP addresses, duplicate detection).
  *
- * Bevorzugt `WB_PSEUDONYM_KEY`. Fehlt er, wird er aus `WB_ENCRYPTION_KEY`
- * abgeleitet — mit eigener Domäne, damit er nicht derselbe Schlüssel ist.
- * Es gibt bewusst KEINEN stillen Rückfall auf einen ungesalzenen Hash:
- * ohne jeden Schlüssel wirft die Funktion.
+ * Prefers `WB_PSEUDONYM_KEY`. If it is missing, it is derived from
+ * `WB_ENCRYPTION_KEY` — with its own domain, so that it is not the same key.
+ * There is deliberately NO silent fallback to an unsalted hash: without any
+ * key the function throws.
  */
 function getPseudonymKey(): Buffer {
   const explicit = parseKey(process.env.WB_PSEUDONYM_KEY, "WB_PSEUDONYM_KEY");
@@ -103,17 +104,17 @@ export function wbKeyId(): string {
 }
 
 /**
- * Startzeit-Prüfung (S07-19.5). Aufrufen, bevor das Meldeportal Anfragen
- * annimmt. Wirft mit einer Meldung, die sagt, was fehlt — statt jede
- * einzelne Meldung mit einem 500 zu quittieren.
+ * Start-up check (S07-19.5). Call it before the reporting portal accepts
+ * requests. Throws with a message that says what is missing — instead of
+ * acknowledging every single report with a 500.
  */
 export function assertWbCryptoConfigured(): void {
   getKey();
   getPseudonymKey();
-  getPreviousKey(); // validiert nur das Format, wenn gesetzt
+  getPreviousKey(); // only validates the format, if set
 }
 
-/** True, wenn das Meldemodul kryptografisch betriebsbereit ist. */
+/** True if the reporting module is cryptographically ready for operation. */
 export function isWbCryptoConfigured(): boolean {
   try {
     assertWbCryptoConfigured();
@@ -126,10 +127,10 @@ export function isWbCryptoConfigured(): boolean {
 /**
  * Encrypt plaintext using AES-256-GCM.
  *
- * @param aad Additional Authenticated Data — die Identität des Datensatzes,
- *   zu dem das Chiffrat gehört (z. B. `wb_case_message:<uuid>`). Ohne sie
- *   ist ein Chiffrat beliebig zwischen Zeilen verschiebbar (S07-19.3).
- *   Optional, damit Bestandsaufrufer weiterlaufen; neue Aufrufer setzen sie.
+ * @param aad Additional Authenticated Data — the identity of the record the
+ *   ciphertext belongs to (e.g. `wb_case_message:<uuid>`). Without it a
+ *   ciphertext can be moved freely between rows (S07-19.3). Optional so that
+ *   existing callers keep working; new callers set it.
  * @returns `v2:<keyId>:<aadBase64Url>:<base64(iv:tag:ciphertext)>`
  */
 export function encrypt(text: string, aad?: string): string {
@@ -163,10 +164,10 @@ function decryptWith(
 /**
  * Decrypt a string produced by encrypt().
  *
- * Versteht beide Formate und probiert den vorherigen Schlüssel, wenn der
- * aktuelle nicht passt — das ist der Rotationspfad aus S07-19.2.
- * Ist das Chiffrat an eine andere Zeile gebunden als die, für die es
- * angefordert wird, wirft die Funktion statt still zu entschlüsseln.
+ * Understands both formats and tries the previous key if the current one
+ * does not fit — that is the rotation path from S07-19.2.
+ * If the ciphertext is bound to a different row than the one it is requested
+ * for, the function throws instead of silently decrypting.
  */
 export function decrypt(encrypted: string, aad?: string): string {
   let payload = encrypted;
@@ -190,8 +191,8 @@ export function decrypt(encrypted: string, aad?: string): string {
       boundAad = undefined;
     }
   } else {
-    // Altformat: es gibt keine AAD im Chiffrat, also darf auch keine
-    // verlangt werden — sonst wird jede Bestandsmeldung unlesbar.
+    // Old format: there is no AAD in the ciphertext, so none may be
+    // demanded either — otherwise every existing report becomes unreadable.
     boundAad = undefined;
   }
 
@@ -213,14 +214,14 @@ export function decrypt(encrypted: string, aad?: string): string {
 /**
  * Pseudonymise an IP address for duplicate detection.
  *
- * S07-02: vorher `sha256(ip)` — ungesalzen und damit über den gesamten
- * IPv4-Raum rückrechenbar. Jetzt HMAC-SHA256 unter einem Schlüssel, der
- * nicht in der Datenbank liegt, mit Mandanten-Diskriminator: derselbe
- * Absender bleibt innerhalb einer Organisation als Wiederholung erkennbar
- * (der fachliche Zweck), ist aber nicht über Mandanten hinweg verknüpfbar
- * und nicht auf die Adresse zurückzuführen.
+ * S07-02: previously `sha256(ip)` — unsalted and therefore reversible over
+ * the whole IPv4 space. Now HMAC-SHA256 under a key that is not in the
+ * database, with a tenant discriminator: the same sender remains
+ * recognisable as a repeat within one organisation (the business purpose),
+ * but cannot be linked across tenants and cannot be traced back to the
+ * address.
  *
- * Rückgabe: 64 Hex-Zeichen — passt unverändert in `wb_report.ip_hash`.
+ * Returns: 64 hex characters — fits unchanged into `wb_report.ip_hash`.
  */
 export function hashIp(ip: string, orgId?: string): string {
   return createHmac("sha256", getPseudonymKey())
@@ -229,9 +230,9 @@ export function hashIp(ip: string, orgId?: string): string {
 }
 
 /**
- * Prüft, ob eine IP-Adresse zu einem gespeicherten Pseudonym gehört — der
- * einzige legitime Weg, ein solches Pseudonym aufzulösen, und nur mit dem
- * Schlüssel möglich.
+ * Checks whether an IP address belongs to a stored pseudonym — the only
+ * legitimate way to resolve such a pseudonym, and only possible with the
+ * key.
  */
 export function ipMatchesHash(
   ip: string,
@@ -251,8 +252,8 @@ export function ipMatchesHash(
 /**
  * Generate a 128-character alphanumeric mailbox token.
  *
- * Werte ≥ 248 werden verworfen, damit die Modulo-Reduktion auf 62 Zeichen
- * nicht verzerrt ist.
+ * Values ≥ 248 are discarded so that the modulo reduction to 62 characters
+ * is not biased.
  */
 export function generateMailboxToken(): string {
   const chars =

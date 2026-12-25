@@ -83,5 +83,5 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       ),
     );
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  return paginatedResponse(rows, Number(count), page, limit);
 });

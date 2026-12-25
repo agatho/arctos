@@ -157,6 +157,18 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
             title: `Asset-classification override pending approval`,
             message: `Asset ${id}: ${body.data.fieldName} override → ${body.data.overrideValue}. Reason: ${body.data.reason.slice(0, 120)}${body.data.reason.length > 120 ? "…" : ""}`,
             channel: "in_app" as const,
+            // [OP-450] Resolved in the reader's language (app list).
+            templateData: {
+              bodyKey: "asset_classification_override_pending",
+              bodyParams: {
+                assetId: id,
+                fieldName: body.data.fieldName,
+                overrideValue: String(body.data.overrideValue),
+                reason:
+                  body.data.reason.slice(0, 120) +
+                  (body.data.reason.length > 120 ? "…" : ""),
+              },
+            },
             createdBy: ctx.userId,
           })),
         );
@@ -175,7 +187,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
               {
                 step: "approve",
                 label:
-                  "Approver muss das Override freigeben — bis dahin bleibt der BIA-Wert wirksam.",
+                  "The approver must approve the override — until then the BIA value stays in effect.",
                 endpoint: `/api/v1/asset-classification-overrides/${created.id}/approve`,
               },
             ]
@@ -183,7 +195,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
               {
                 step: "active",
                 label:
-                  "Override ist sofort wirksam. /effective-classification liefert den neuen Wert.",
+                  "The override takes effect immediately. /effective-classification returns the new value.",
                 endpoint: `/api/v1/assets/${id}/effective-classification`,
               },
             ],

@@ -15,20 +15,20 @@ async function seed() {
 
   // [ARCTOS-FULL-2026-08-31 / WP2 · S01-02, S01-23]
   //
-  // Hier stand `SET app.bypass_rls = 'true'` — sitzungsweit (ohne LOCAL,
-  // anders als seed-risk.ts, das `set_config(..., true)` verwendet und damit
-  // transaktionslokal bleibt). Beides ist jetzt gegenstandslos: Migration
-  // 0390 hat den GUC aus allen 55 Policies entfernt, weil er von JEDER
-  // Datenbankrolle setzbar war — auch von der absichtlich unprivilegierten
-  // Runtime-Rolle `grc_app` — und damit ein globaler RLS-Escape-Hatch auf 33
-  // Kerntabellen war.
+  // This used to say `SET app.bypass_rls = 'true'` — session-wide (without
+  // LOCAL, unlike seed-risk.ts, which uses `set_config(..., true)` and thus
+  // stays transaction-local). Both are now moot: Migration
+  // 0390 removed the GUC from all 55 policies, because it could be set by
+  // EVERY database role — including the deliberately unprivileged
+  // runtime role `grc_app` — and was thereby a global RLS escape hatch on 33
+  // core tables.
   //
-  // Das Seed braucht ihn nicht: es öffnet oben einen EIGENEN Client auf
-  // DATABASE_URL, also die Superuser-Rolle `grc`. Superuser umgehen RLS
-  // ohnehin, unabhängig von FORCE. Läuft dieses Seed je gegen eine
-  // unprivilegierte Verbindung, ist der richtige Weg
-  // `set_config('app.current_org_id', <org>, true)` je Org — nicht ein
-  // globaler Schalter.
+  // The seed does not need it: it opens its OWN client on DATABASE_URL
+  // above, i.e. the superuser role `grc`. Superusers bypass RLS
+  // anyway, regardless of FORCE. If this seed ever runs against an
+  // unprivileged connection, the right way is
+  // `set_config('app.current_org_id', <org>, true)` per org — not a
+  // global switch.
 
   // Get first org for seeding
   const orgs = await db.execute(
@@ -38,7 +38,7 @@ async function seed() {
     console.log("No organizations found. Run db:seed first.");
     process.exit(1);
   }
-  const orgId = requireRow(orgs, "Organisation suchen").id;
+  const orgId = requireRow(orgs, "Find organisation").id;
 
   // Get admin user
   const users = await db.execute(
@@ -48,13 +48,13 @@ async function seed() {
     console.log("No users found. Run db:seed first.");
     process.exit(1);
   }
-  const userId = requireRow(users, "Benutzer suchen").id;
+  const userId = requireRow(users, "Find user").id;
 
   // ─── Check idempotency ─────────────────────────────────────
   const existingControls = await db.execute(
     sql`SELECT COUNT(*) as cnt FROM control WHERE org_id = ${orgId}`,
   );
-  if (Number(requireRow(existingControls, "Kontrollen zaehlen").cnt) > 0) {
+  if (Number(requireRow(existingControls, "Count controls").cnt) > 0) {
     console.log("Control data already exists, skipping seed.");
     await client.end();
     return;

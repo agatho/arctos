@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import Link from "next/link";
+import { findingRoute } from "@/lib/calendar-entity-route";
 import {
   ArrowRight,
   Loader2,
@@ -29,6 +31,8 @@ import {
 import { Button } from "@/components/ui/button";
 
 import type { EntityReference } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ── Props ─────────────────────────────────────────────────────
 
@@ -42,74 +46,64 @@ interface WhereUsedTabProps {
 const ENTITY_TYPE_META: Record<
   string,
   {
-    label: string;
     icon: typeof ShieldAlert;
     color: string;
     href: (id: string) => string;
   }
 > = {
   risk: {
-    label: "Risks",
     icon: AlertTriangle,
     color: "text-red-600",
     href: (id) => `/risks/${id}`,
   },
   control: {
-    label: "Controls",
     icon: ShieldAlert,
     color: "text-blue-600",
     href: (id) => `/controls/${id}`,
   },
   process: {
-    label: "Processes",
     icon: Settings2,
     color: "text-green-600",
     href: (id) => `/processes/${id}`,
   },
   process_step: {
-    label: "Process Steps",
     icon: Layers,
     color: "text-green-500",
     href: (id) => `/processes?step=${id}`,
   },
   asset: {
-    label: "Assets",
     icon: Building2,
     color: "text-purple-600",
     href: (id) => `/assets/${id}`,
   },
   document: {
-    label: "Documents",
     icon: FileText,
     color: "text-amber-600",
     href: (id) => `/documents/${id}`,
   },
   finding: {
-    label: "Findings",
     icon: Search,
     color: "text-orange-600",
-    href: (id) => `/findings/${id}`,
+    // [OP-515] `/findings/:id` and `/audit/:id` have no page
+    href: (id) => findingRoute(id),
   },
   incident: {
-    label: "Incidents",
     icon: AlertTriangle,
     color: "text-red-500",
     href: (id) => `/isms/incidents/${id}`,
   },
   vendor: {
-    label: "Vendors",
     icon: Building2,
     color: "text-indigo-600",
-    href: (id) => `/vendors/${id}`,
+    // [OP-515] vendor pages live under /tprm
+    href: (id) => `/tprm/vendors/${id}`,
   },
   audit: {
-    label: "Audits",
     icon: Search,
     color: "text-teal-600",
-    href: (id) => `/audit/${id}`,
+    href: (id) => `/audit/executions/${id}`,
   },
   kri: {
-    label: "KRIs",
     icon: Network,
     color: "text-yellow-600",
     href: (id) => `/risks?kri=${id}`,
@@ -119,7 +113,6 @@ const ENTITY_TYPE_META: Record<
 function getEntityMeta(type: string) {
   return (
     ENTITY_TYPE_META[type] ?? {
-      label: type.replace(/_/g, " "),
       icon: Layers,
       color: "text-gray-600",
       href: () => "#",
@@ -132,13 +125,13 @@ function getEntityMeta(type: string) {
 const RELATIONSHIP_COLORS: Record<string, string> = {
   mitigates: "bg-blue-100 text-blue-700",
   affects: "bg-red-100 text-red-700",
-  // [ARCTOS-FULL-2026-08-31 · OP-049] 4,497:1 — die einzige Lücke der
-  // -100/-700-Familie.
+  // [ARCTOS-FULL-2026-08-31 · OP-049] 4.497:1 — the only gap in the
+  // -100/-700 family.
   implemented_in: "bg-green-100 text-green-800",
   documented_in: "bg-amber-100 text-amber-700",
   found_in: "bg-orange-100 text-orange-700",
-  // [ARCTOS-FULL-2026-08-31 · OP-049] 3,90:1; die Schwester `affects`
-  // zwei Zeilen höher stand schon richtig auf red-700.
+  // [ARCTOS-FULL-2026-08-31 · OP-049] 3.90:1; the sibling `affects`
+  // two lines up was already correctly on red-700.
   affected: "bg-red-100 text-red-700",
   tested_by: "bg-teal-100 text-teal-700",
   linked_to: "bg-gray-100 text-gray-700",
@@ -157,11 +150,18 @@ const DEPTH_COLORS: Record<number, string> = {
 
 export function WhereUsedTab({ entityType, entityId }: WhereUsedTabProps) {
   const t = useTranslations("platform");
-  // [OP-245 · Gestalt A] Abruf beim Einhaengen ueber `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wird
-  // wie vorher zum Fehler `HTTP <status>`; der Fehlertext kommt aus dem
-  // Fehlerzustand der Abfrage.
+  const apiErrorMessage = useApiErrorMessage();
+  const label = useEnumLabel();
+  // [OP-496] Group headings were hard-coded English plurals.
+  const groupLabel = (type: string) =>
+    t.has(`whereUsed.groups.${type}`)
+      ? t(`whereUsed.groups.${type}`)
+      : label("entityType", type);
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response becomes the
+  // error `HTTP <status>` as before; the error text comes from the query's
+  // error state.
   const {
     data: references = [],
     isPending: loading,
@@ -170,15 +170,13 @@ export function WhereUsedTab({ entityType, entityId }: WhereUsedTabProps) {
     queryKey: ["references", entityType, entityId],
     queryFn: async () => {
       const res = await fetch(`/api/v1/references/${entityType}/${entityId}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       return (json.data ?? []) as EntityReference[];
     },
   });
   const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : "Failed to load references"
+    ? apiErrorMessage(queryError, t("whereUsed.loadFailed"))
     : null;
 
   if (loading) {
@@ -233,7 +231,7 @@ export function WhereUsedTab({ entityType, entityId }: WhereUsedTabProps) {
                 <CardHeader className="py-3 px-4">
                   <CardTitle className="flex items-center gap-2 text-sm font-medium">
                     <Icon className={`h-4 w-4 ${meta.color}`} />
-                    {meta.label} ({refs.length})
+                    {groupLabel(type)} ({refs.length})
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-4 pb-3 pt-0">
@@ -260,7 +258,11 @@ export function WhereUsedTab({ entityType, entityId }: WhereUsedTabProps) {
                                 "bg-gray-100 text-gray-600"
                               }
                             >
-                              {ref.relationship.replace(/_/g, " ")}
+                              {enumLabel(
+                                t,
+                                "whereUsed.relationships",
+                                ref.relationship,
+                              )}
                             </Badge>
                           </div>
                           <Link
@@ -305,11 +307,12 @@ function ImpactAnalysisDialog({
   entityId: string;
 }) {
   const t = useTranslations("platform");
+  const label = useEnumLabel();
   const [open, setOpen] = useState(false);
-  // [OP-245 · Gestalt A] Bedingter Abruf (`if (open) fetchImpact()`) als
-  // Abfrage mit `enabled: open`. `isFetching` ersetzt das Lade-Flag, das
-  // vorher bei jedem Oeffnen von `false` auf `true` ging; ein Fehler ergibt
-  // wie vorher `impact === null` und damit die „kein Impact"-Anzeige.
+  // [OP-245 · Shape A] Conditional fetch (`if (open) fetchImpact()`) as a
+  // query with `enabled: open`. `isFetching` replaces the loading flag that
+  // previously went from `false` to `true` on every open; an error yields
+  // `impact === null` as before and thus the "no impact" display.
   const {
     data,
     isFetching: loading,
@@ -321,7 +324,7 @@ function ImpactAnalysisDialog({
       const res = await fetch(
         `/api/v1/references/${entityType}/${entityId}/impact?maxDepth=3`,
       );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = await res.json();
       return (json.data ?? null) as ImpactData | null;
     },
@@ -379,9 +382,7 @@ function ImpactAnalysisDialog({
                           className="flex items-center gap-2 text-sm"
                         >
                           <Icon className={`h-3.5 w-3.5 ${meta.color}`} />
-                          <span className="capitalize">
-                            {item.entityType.replace(/_/g, " ")}
-                          </span>
+                          <span>{label("entityType", item.entityType)}</span>
                           <span className="font-mono text-xs text-muted-foreground">
                             {item.entityId.slice(0, 8)}...
                           </span>
@@ -392,7 +393,11 @@ function ImpactAnalysisDialog({
                               "bg-gray-100 text-gray-600"
                             }
                           >
-                            {item.relationship.replace(/_/g, " ")}
+                            {enumLabel(
+                              t,
+                              "whereUsed.relationships",
+                              item.relationship,
+                            )}
                           </Badge>
                           <Link
                             href={meta.href(item.entityId)}

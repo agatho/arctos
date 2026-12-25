@@ -10,6 +10,10 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import {
+  agentTypeIsObservable,
+  runAgentObservation,
+} from "@/lib/agent-observations";
 
 // POST /api/v1/agents/:id/run — Force run agent now
 export const POST = withErrorHandler(async function POST(
@@ -39,6 +43,18 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
+  // [OP-398] Every agent type used to "observe" nothing and log a complete
+  // run with risk "low". A type without a data source is refused now,
+  // instead of reporting a check that did not happen.
+  if (!agentTypeIsObservable(agent.agentType)) {
+    return Response.json(
+      {
+        error: `Agent type '${agent.agentType}' has no data source to observe yet`,
+      },
+      { status: 501 },
+    );
+  }
+
   const startTime = Date.now();
 
   // Set agent to running
@@ -49,9 +65,8 @@ export const POST = withErrorHandler(async function POST(
 
   try {
     // Execute agent lifecycle: observe -> evaluate -> recommend
-    const observation = await observePhase(agent);
-    const evaluation = await evaluatePhase(agent, observation);
-    const recommendations = await recommendPhase(agent, evaluation);
+    const { observation, evaluation, recommendations } =
+      await runAgentObservation(ctx.orgId, agent);
 
     const durationMs = Date.now() - startTime;
 
@@ -121,61 +136,3 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Agent execution failed" }, { status: 500 });
   }
 });
-// Agent phase implementations (simplified — real agents use AI)
-async function observePhase(agent: typeof agentRegistration.$inferSelect) {
-  const agentType = agent.agentType;
-  switch (agentType) {
-    case "evidence_review":
-      return {
-        phase: "observe",
-        itemCount: 0,
-        staleEvidence: [],
-        recentUploads: [],
-      };
-    case "compliance_monitor":
-      return {
-        phase: "observe",
-        itemCount: 0,
-        regulatoryChanges: [],
-        driftIndicators: [],
-      };
-    case "vendor_signal":
-      return {
-        phase: "observe",
-        itemCount: 0,
-        newsSignals: [],
-        cveMatches: [],
-      };
-    case "sla_monitor":
-      return {
-        phase: "observe",
-        itemCount: 0,
-        upcomingDeadlines: [],
-        overdueItems: [],
-      };
-    default:
-      return { phase: "observe", itemCount: 0 };
-  }
-}
-
-async function evaluatePhase(
-  _agent: typeof agentRegistration.$inferSelect,
-  _observation: Record<string, unknown>,
-) {
-  return { phase: "evaluate", significantFindings: 0, riskLevel: "low" };
-}
-
-async function recommendPhase(
-  _agent: typeof agentRegistration.$inferSelect,
-  _evaluation: Record<string, unknown>,
-) {
-  // Returns empty recommendations by default; real implementation uses AI
-  return [] as {
-    severity: string;
-    title: string;
-    reasoning: string;
-    suggestedAction?: string;
-    entityType?: string;
-    entityId?: string;
-  }[];
-}

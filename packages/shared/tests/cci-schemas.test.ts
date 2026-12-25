@@ -149,31 +149,31 @@ describe("cacheInvalidateSchema", () => {
   });
 });
 
-// ── [N-2 · Welle 6a] Zwei Schemata standen in der Importliste dieser Suite
-// und wurden von keiner einzigen Zusicherung angefasst. Ein Import ist keine
-// Abdeckung; die Suite behauptete sie trotzdem. Statt die Importe zu
-// entfernen, stehen die Pruefungen jetzt hier — und `cciSnapshotSchema` hat
-// dabei gleich seinen eigentlichen Befund offengelegt (siehe unten).
+// ── [N-2 · Wave 6a] Two schemas were in the import list of this suite and
+// were touched by not a single assertion. An import is not coverage; the
+// suite claimed it anyway. Instead of removing the imports, the checks are
+// now here — and `cciSnapshotSchema` revealed its actual finding in the
+// process (see below).
 describe("cciDepartmentsQuerySchema", () => {
-  it("nimmt eine gueltige Periode an", () => {
+  it("accepts a valid period", () => {
     const r = cciDepartmentsQuerySchema.safeParse({ period: "2026-01" });
     expect(r.success).toBe(true);
   });
 
-  it("weist eine Periode ab, die dem Format nicht entspricht", () => {
+  it("rejects a period that does not match the format", () => {
     const r = cciDepartmentsQuerySchema.safeParse({ period: "2026-Q1" });
     expect(r.success).toBe(false);
   });
 });
 
 describe("cciSnapshotSchema", () => {
-  // Der Kommentar am Schema sagt „for API response validation". Gemessen am
-  // 2026-09-07 hat es ausserhalb dieser Suite KEINEN Aufrufer:
+  // The comment on the schema says "for API response validation". Measured
+  // on 2026-09-07, it has NO caller outside this suite:
   //   grep -rn cciSnapshotSchema --include=*.ts apps packages
-  //   -> schemas/compliance-culture.ts:75 (Deklaration), diese Datei
-  // Es validiert also keine Antwort. Bis das jemand verdrahtet, haelt
-  // wenigstens diese Suite fest, WAS es zusichern wuerde.
-  const gueltig = {
+  //   -> schemas/compliance-culture.ts:75 (declaration), this file
+  // So it validates no response. Until someone wires it up, this suite at
+  // least pins down WHAT it would assert.
+  const validInput = {
     id: "11111111-1111-1111-1111-111111111111",
     orgId: "22222222-2222-2222-2222-222222222222",
     period: "2026-01",
@@ -185,20 +185,20 @@ describe("cciSnapshotSchema", () => {
     createdAt: "2026-09-07T00:00:00.000Z",
   };
 
-  it("nimmt eine vollstaendige Momentaufnahme an", () => {
-    expect(cciSnapshotSchema.safeParse(gueltig).success).toBe(true);
+  it("accepts a complete snapshot", () => {
+    expect(cciSnapshotSchema.safeParse(validInput).success).toBe(true);
   });
 
-  it("weist einen Gesamtwert ausserhalb von 0..100 ab", () => {
+  it("rejects an overall score outside 0..100", () => {
     expect(
-      cciSnapshotSchema.safeParse({ ...gueltig, overallScore: 101 }).success,
+      cciSnapshotSchema.safeParse({ ...validInput, overallScore: 101 }).success,
     ).toBe(false);
   });
 
-  it("weist ein Gewicht ausserhalb von 0..1 ab", () => {
+  it("rejects a weight outside 0..1", () => {
     expect(
       cciSnapshotSchema.safeParse({
-        ...gueltig,
+        ...validInput,
         factorWeights: { task_compliance: 1.5 },
       }).success,
     ).toBe(false);

@@ -14,15 +14,14 @@
 # patch releases (security fixes) but won't silently jump majors.
 
 # Common Node base — single source of truth for all three stages.
-# [ARCTOS-FULL-2026-08-31 / WP10 · S08-21] Digest-Pinning.
-# Der Tag `node:22.20-alpine` ist innerhalb der Patch-Linie beweglich: zwei
-# Builds desselben Commits ergaben unterschiedliche Images. Fuer ein Produkt
-# mit Auditierbarkeitsanspruch heisst das, dass sich von einem laufenden
-# Container nicht auf einen reproduzierbaren Bauzustand zurueckschliessen
-# laesst. Der Digest unten ist bit-identisch-oder-Fehlschlag; der Tag bleibt
-# als Kommentar stehen, damit ein Bump lesbar ist. Dependabot bumpt
-# `docker`-Ecosystem-Digests automatisch (.github/dependabot.yml).
-# Ermittelt am 2026-09-01 mit:
+# [ARCTOS-FULL-2026-08-31 / WP10 · S08-21] Digest pinning.
+# The tag `node:22.20-alpine` moves within the patch line: two builds of the
+# same commit produced different images. For a product that claims
+# auditability, that means a running container cannot be traced back to a
+# reproducible build state. The digest below is bit-identical-or-failure;
+# the tag stays as a comment so that a bump is readable. Dependabot bumps
+# `docker` ecosystem digests automatically (.github/dependabot.yml).
+# Determined on 2026-09-01 with:
 #   docker buildx imagetools inspect node:22.20-alpine --format '{{.Manifest.Digest}}'
 ARG NODE_IMAGE=node:22.20-alpine@sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af
 
@@ -45,19 +44,19 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
 
 # [ARCTOS-FULL-2026-08-31 / WP10 · S08-19]
-# Vorher: `npm ci` — der Web-Build fuehrte damit Lifecycle-Skripte JEDES
-# installierten Pakets aus (inkl. devDependencies), waehrend
-# Dockerfile.worker `--ignore-scripts` bereits korrekt setzte. Ein
-# kompromittiertes Paket haette im `postinstall` beliebigen Code in der
-# Builder-Stage ausgefuehrt — mit Zugriff auf den gesamten Quellbaum und
-# die Build-Argumente; das manipulierte `.next/standalone` waere danach im
-# Runtime-Image gelandet. Die Inkonsistenz zwischen beiden Images hatte
-# keine Begruendung.
+# Previously: `npm ci` — the web build thereby ran the lifecycle scripts of
+# EVERY installed package (incl. devDependencies), while
+# Dockerfile.worker already set `--ignore-scripts` correctly. A
+# compromised package could have run arbitrary code in `postinstall` in the
+# builder stage — with access to the whole source tree and the build
+# arguments; the tampered `.next/standalone` would then have landed in the
+# runtime image. The inconsistency between the two images had
+# no justification.
 #
-# Die zwei Pakete des Produktionsbaums, die tatsaechlich Code ausfuehren
-# (@parcel/watcher: `install`, @swc/core: `postinstall`), werden danach
-# gezielt nachgezogen — `npm rebuild` fuehrt nur deren eigene Skripte aus,
-# nicht die des gesamten Baums.
+# The two packages of the production tree that actually execute code
+# (@parcel/watcher: `install`, @swc/core: `postinstall`) are then pulled
+# in specifically — `npm rebuild` runs only their own scripts, not those
+# of the whole tree.
 RUN npm ci --ignore-scripts \
  && npm rebuild @parcel/watcher @swc/core --foreground-scripts 2>/dev/null || true
 
@@ -106,11 +105,11 @@ ENV NEXT_PUBLIC_GIT_SHA=$GIT_SHA
 ENV NEXT_PUBLIC_GIT_BRANCH=$GIT_BRANCH
 ENV NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME
 
-# Der Build laeuft in apps/web, nicht im Workspace-Root: next.config.ts
-# importiert ./src/lib/build-env-guard relativ, und Next loest das gegen
-# das Arbeitsverzeichnis auf - aus dem Root heraus scheitert das Laden der
-# Config (OP-...: 'Cannot find module ./src/lib/build-env-guard').
-# Hoisted node_modules werden trotzdem gefunden, Node sucht aufwaerts.
+# The build runs in apps/web, not in the workspace root: next.config.ts
+# imports ./src/lib/build-env-guard relatively, and Next resolves that
+# against the working directory - from the root, loading the config fails
+# (OP-...: 'Cannot find module ./src/lib/build-env-guard').
+# Hoisted node_modules are still found, Node searches upwards.
 # Next 16: the build uses Turbopack (the v16 default). The legacy
 # `--webpack` pipeline was evaluated during the 16.2.11 migration and
 # rejected: it OOMs below a ~7-8GB heap on this app (Next-16 webpack
@@ -134,7 +133,14 @@ WORKDIR /app
 # CI Build when HIGH+CRITICAL show up. `apk upgrade --no-cache` is
 # the standard fix — keeps the base pin for reproducibility while
 # patching userland on every build.
-RUN apk upgrade --no-cache
+#
+# "On every build" only holds if this layer is actually rebuilt. On the
+# self-hosted runner the BuildKit cache persists, so the layer was reused
+# for weeks and the Trivy gate failed on 15 HIGH findings that Alpine had
+# long fixed (2026-12-23). CI passes the UTC date as APK_UPGRADE_DAY; a new
+# value invalidates this layer, so the upgrade runs at least once a day.
+ARG APK_UPGRADE_DAY=unset
+RUN echo "apk upgrade for ${APK_UPGRADE_DAY}" && apk upgrade --no-cache
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -174,20 +180,20 @@ COPY --from=builder /app/apps/web/messages/en apps/web/messages/en
 COPY --from=builder /app/packages/db/drizzle packages/db/drizzle
 COPY --from=builder /app/packages/db/sql packages/db/sql
 
-# [WP10 · S08-16] Namensnennungspflicht bei Weitergabe. MIT, Apache-2.0,
-# ISC, BSD-2/3-Clause verlangen saemtlich die Beibehaltung des
-# Copyright-Vermerks; ARCTOS wird als Image ueber ghcr.io und per deploy/
-# On-Prem verteilt — das ist Weitergabe im Lizenzsinn. Bis 2026-08-31 lag
-# dem Image nichts davon bei.
+# [WP10 · S08-16] Attribution duty on redistribution. MIT, Apache-2.0,
+# ISC, BSD-2/3-Clause all require the copyright notice to be retained;
+# ARCTOS is distributed as an image via ghcr.io and on-prem via deploy/ —
+# that is redistribution in the licence sense. Until 2026-08-31 the image
+# contained none of it.
 COPY LICENSE LICENSING.md NOTICE THIRD-PARTY-LICENSES.md /app/
 
-# [WP10 · S08-12] Stueckliste im Image. Erscheint morgen ein Advisory zu
-# einem tief transitiven Paket, war vorher nicht feststellbar, welches
-# bereits ausgelieferte Image betroffen ist — `npm audit` beschreibt immer
-# nur den heutigen Baum.
+# [WP10 · S08-12] Bill of materials in the image. If an advisory about a
+# deeply transitive package appears tomorrow, it used to be impossible to
+# tell which already shipped image is affected — `npm audit` only ever
+# describes today's tree.
 COPY SBOM/arctos-sbom-prod.cdx.json /app/SBOM/arctos-sbom-prod.cdx.json
 
-# Copy entrypoint + Pre-Start-Gate (#S13-10)
+# Copy entrypoint + pre-start gate (#S13-10)
 COPY scripts/docker-entrypoint.sh /app/docker-entrypoint.sh
 COPY scripts/prestart.sh /app/prestart.sh
 COPY scripts/assert-runtime-config.mjs /app/scripts/assert-runtime-config.mjs
@@ -204,27 +210,36 @@ RUN apk add --no-cache \
     postgresql-client \
     ca-certificates
 
+# [OP-489] Mount points of the file volumes (local storage, reports,
+# branding), owned by the runtime user. Without them Docker created the
+# mount points as root when the volume was first attached, and every write
+# of the non-root process failed with EACCES: on the tenant instances no
+# file upload worked at all. A new named volume takes over the ownership of
+# the image directory; deploy/update-all.sh repairs existing volumes.
+RUN mkdir -p /app/uploads/documents /app/reports /app/apps/web/public/uploads && \
+    chown -R arctos /app/uploads /app/reports /app/apps/web/public/uploads
+
 USER arctos
 
 EXPOSE 3000
 ENV HOSTNAME="0.0.0.0"
 ENV PORT=3000
 
-# [WP10 · S13-13] Container-Healthcheck. `restart: unless-stopped` reagiert
-# nur auf einen BEENDETEN Prozess; ein haengender Node-Prozess (Event-Loop
-# blockiert, Pool erschoepft) wurde nie neu gestartet — waehrend
-# runbook.md:118 "Docker-Restart-Policy greift automatisch" zusagte. Der
-# Worker hatte seit WP9 einen Healthcheck, `web` nicht (Uebergabe aus
-# S10-21). `start-period` deckt den Migrationslauf des Entrypoints ab.
+# [WP10 · S13-13] Container healthcheck. `restart: unless-stopped` only
+# reacts to a TERMINATED process; a hanging Node process (event loop
+# blocked, pool exhausted) was never restarted — while runbook.md:118
+# promised "the Docker restart policy kicks in automatically". The
+# worker had a healthcheck since WP9, `web` did not (handover from
+# S10-21). `start-period` covers the entrypoint's migration run.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/v1/health')\
     .then(r=>r.json().then(j=>process.exit(r.ok&&j.status!=='unhealthy'?0:1)))\
     .catch(()=>process.exit(1))"
 
-# [WP10 · S13-10] prestart.sh prueft die Pflicht-Betriebsvariablen und
-# uebergibt danach an den Migrations-Entrypoint. Ohne APP_DATABASE_URL,
-# AUDIT_SEAL_KEY, PII_PSEUDONYM_KEY o. ae. startet der Container in
-# NODE_ENV=production nicht mehr — vorher lief er klaglos als Superuser
-# mit wirkungsloser RLS und meldete /api/v1/health mit 200.
+# [WP10 · S13-10] prestart.sh checks the mandatory operational variables
+# and then hands over to the migration entrypoint. Without APP_DATABASE_URL,
+# AUDIT_SEAL_KEY, PII_PSEUDONYM_KEY or similar the container no longer
+# starts under NODE_ENV=production — previously it ran without complaint as
+# superuser with ineffective RLS and reported /api/v1/health with 200.
 ENTRYPOINT ["/app/prestart.sh", "web"]
 CMD ["node", "apps/web/server.js"]

@@ -17,6 +17,7 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchAllPages } from "@/lib/api-client";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface SlaWithMeasurement {
   slaId: string;
@@ -42,12 +43,13 @@ export default function SlaMonitoringPage() {
 
 function SlaMonitoringInner() {
   const t = useTranslations("contracts");
+  const label = useEnumLabel();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Ein Fehler der äusseren
-  // Vertragsliste wird nicht mehr verschluckt, sondern landet im
-  // Fehlerzustand der Abfrage (gleiche Darstellung: leere Liste).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). An error of the outer
+  // contract list is no longer swallowed but ends up in the
+  // query's error state (same display: empty list).
   const {
     data: slaData = [],
     isPending: loading,
@@ -224,7 +226,7 @@ function SlaMonitoringInner() {
                   </Badge>
                 )}
                 <Badge variant="outline" className="text-xs">
-                  {s.measurementFrequency}
+                  {label("frequency", s.measurementFrequency)}
                 </Badge>
               </div>
             </Link>

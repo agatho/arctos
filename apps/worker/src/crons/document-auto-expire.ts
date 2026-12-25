@@ -80,6 +80,8 @@ export const processDocumentAutoExpire = withCronInstrumentation(
                 documentId: doc.id,
                 documentTitle: doc.title,
                 expiresAt: expiresStr,
+                bodyKey: "document_expiry_expired",
+                bodyParams: { documentTitle: doc.title, expiresAt: expiresStr },
               },
               createdAt: now,
               updatedAt: now,

@@ -38,7 +38,14 @@ const DEFAULT_WIDGETS = [
 
 // GET /api/v1/eam/homepage — Current user's homepage layout
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -63,8 +70,17 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   return Response.json({ data: { widgetConfig: DEFAULT_WIDGETS } });
 });
 // PUT /api/v1/eam/homepage — Save homepage layout
+// [OP-537] The layout is the caller's own record, so every role that reads
+// EAM may save it.
 export const PUT = withErrorHandler(async function PUT(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);

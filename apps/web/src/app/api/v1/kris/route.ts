@@ -35,7 +35,11 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (kriCount >= 200) {
     return Response.json(
-      { error: "KRI limit reached (max 200 per organization)" },
+      {
+        error: "KRI limit reached (max 200 per organization)",
+        detailCode: "kri_limit_reached",
+        detailParams: { max: 200 },
+      },
       { status: 429 },
     );
   }

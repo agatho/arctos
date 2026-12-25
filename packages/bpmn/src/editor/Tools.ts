@@ -1,39 +1,44 @@
 /// <reference lib="dom" />
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-031] Hand-, Lasso- und Platz-Werkzeug.
+ * [ARCTOS-FULL-2026-08-31 · OP-031] Hand, lasso and space tool.
  *
- * **Der Befund, nachgemessen.** `STUFE2-B1-EDITOR.md` §7.7 sagt „Die Module
- * gibt es; sie brauchen Palette-Einträge und ein Werkzeug-Zustandsmodell."
- * Gemessen am Code stimmte nur die erste Hälfte: `diagram-js` liefert
- * `hand-tool`, `lasso-tool`, `space-tool` und `tool-manager` in
- * `node_modules`, aber `grep -r "lasso\|space-tool\|hand-tool" src/` fand vor
- * dieser Arbeit **keinen einzigen** Treffer — die Module waren nicht nur ohne
- * Palette, sie waren gar nicht registriert. Es fehlte also mehr als der
- * Register-Eintrag behauptet.
+ * **The finding, re-measured.** `STUFE2-B1-EDITOR.md` §7.7 says "The modules
+ * exist; they need palette entries and a tool state model." Measured against
+ * the code, only the first half was true: `diagram-js` ships `hand-tool`,
+ * `lasso-tool`, `space-tool` and `tool-manager` in `node_modules`, but
+ * `grep -r "lasso\|space-tool\|hand-tool" src/` found **not a single** match
+ * before this work — the modules were not merely without a palette, they
+ * were not registered at all. So more was missing than the register entry
+ * claimed.
  *
- * **Was ein Werkzeug hier ist.** Ein Zustand, nicht ein Knopf: es ist genau
- * eines aktiv, `Escape` beendet es, und die Palette zeigt mit
- * `aria-pressed`, welches. `diagram-js`' `toolManager` führt denselben
- * Zustand für die Maus; dieser Dienst ist die **eine** Stelle, die ihn ansagt
- * und für die Tastatur öffnet, damit nicht zwei Wahrheiten über „welches
- * Werkzeug ist an" entstehen.
+ * **What a tool is here.** A state, not a button: exactly one is active,
+ * `Escape` ends it, and the palette shows which one with `aria-pressed`.
+ * `diagram-js`' `toolManager` keeps the same state for the mouse; this
+ * service is the **one** place that announces it and opens it to the
+ * keyboard, so that two truths about "which tool is on" do not arise.
  *
- * **Jedes Werkzeug hat einen Tastatur-Zwilling** — die Regel aus Plan §4.2,
- * dass Maus und Tastatur dieselbe Handlung erreichen:
+ * **Every tool has a keyboard twin** — the rule from plan §4.2 that mouse and
+ * keyboard reach the same action:
  *
- * | Werkzeug | Maus | Tastatur |
+ * | Tool | Mouse | Keyboard |
  * |---|---|---|
- * | Hand (`h`) | Fläche ziehen | `Strg`+Pfeil verschiebt die Ansicht (Betrachter, seit A1) |
- * | Lasso (`l`) | Rahmen aufziehen | `Strg+Umschalt+A` wählt alles im Container (→ OP-032) |
- * | Platz (`s`) | Trennlinie ziehen | Pfeiltasten schieben ab dem fokussierten Element Platz ein |
+ * | Hand (`h`) | drag the canvas | `Ctrl`+arrow pans the view (viewer, since A1) |
+ * | Lasso (`l`) | draw a frame | `Ctrl+Shift+A` selects everything in the container (→ OP-032) |
+ * | Space (`s`) | drag a dividing line | arrow keys insert space from the focused element |
  *
- * Der Platz-Zwilling ist der einzige, der wirklich neu ist; die anderen zwei
- * gab es und waren nur nirgends als Entsprechung benannt.
+ * The space twin is the only one that is really new; the other two existed
+ * and were just never named as counterparts anywhere.
  */
 
 import type { EditorAnnouncer } from "./announce";
 import type { EditorConfiguration } from "./config";
+import {
+  DEFAULT_BPMN_TEXT,
+  textFrom,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
 import { describe } from "./ElementCreation";
 import type {
   BpmnElement,
@@ -49,35 +54,53 @@ export type ToolId = "hand" | "lasso" | "space";
 
 export const TOOL_IDS: readonly ToolId[] = ["hand", "lasso", "space"];
 
-/** Anzeigename und Taste je Werkzeug — eine Quelle für Palette und Ansage. */
-export const TOOL_LABELS: Readonly<
-  Record<ToolId, { title: string; key: string; description: string }>
+export interface ToolLabel {
+  readonly title: string;
+  readonly key: string;
+  readonly description: string;
+}
+
+/** Catalogue keys and key letter per tool. */
+const TOOL_TEXT: Readonly<
+  Record<ToolId, { title: BpmnTextKey; key: string; description: BpmnTextKey }>
 > = {
   hand: {
-    title: "Hand-Werkzeug",
+    title: "editor.tools.hand.title",
     key: "H",
-    description:
-      "Ansicht verschieben, ohne etwas auszuwählen. Mit der Tastatur: Strg und Pfeiltaste.",
+    description: "editor.tools.hand.description",
   },
   lasso: {
-    title: "Lasso-Werkzeug",
+    title: "editor.tools.lasso.title",
     key: "L",
-    description:
-      "Mehrere Elemente mit einem Rahmen auswählen. Mit der Tastatur: Strg, Umschalt und A wählt alles im Container.",
+    description: "editor.tools.lasso.description",
   },
   space: {
-    title: "Platz schaffen",
+    title: "editor.tools.space.title",
     key: "S",
-    description:
-      "Platz einfügen oder entfernen. Mit der Tastatur: Pfeiltasten ab dem fokussierten Element.",
+    description: "editor.tools.space.description",
   },
 };
+
+/** Display name and key per tool — one source for palette and announcement. */
+export function toolLabels(
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): Readonly<Record<ToolId, ToolLabel>> {
+  const label = (tool: ToolId): ToolLabel => ({
+    title: text.t(TOOL_TEXT[tool].title),
+    key: TOOL_TEXT[tool].key,
+    description: text.t(TOOL_TEXT[tool].description),
+  });
+  return { hand: label("hand"), lasso: label("lasso"), space: label("space") };
+}
+
+/** The labels in English, for code without a host. */
+export const TOOL_LABELS: Readonly<Record<ToolId, ToolLabel>> = toolLabels();
 
 interface InjectorLike {
   get<T>(name: string, strict?: boolean): T | null;
 }
 
-/** Der Ausschnitt eines `diagram-js`-Werkzeugs, den dieser Dienst benutzt. */
+/** The slice of a `diagram-js` tool that this service uses. */
 interface DiagramToolLike {
   toggle(): void;
   isActive(): boolean;
@@ -107,7 +130,7 @@ interface SpaceModelingLike extends ModelingLike {
   ): void;
 }
 
-/** Der `didi`-Dienstname des jeweiligen `diagram-js`-Werkzeugs. */
+/** The `didi` service name of the respective `diagram-js` tool. */
 const SERVICE_OF: Readonly<Record<ToolId, string>> = {
   hand: "handTool",
   lasso: "lassoTool",
@@ -126,14 +149,17 @@ export class EditorTools {
   ];
 
   /**
-   * Der Zustand. Bewusst hier und nicht aus `toolManager` abgeleitet: der
-   * `toolManager` kennt nur Werkzeuge, die über einen Zeigervorgang aktiv
-   * wurden (`dragging.context()`), und wäre bei reiner Tastaturbedienung
-   * dauerhaft leer. Die Palette bekäme dann nie ein `aria-pressed`.
+   * The state. Deliberately kept here and not derived from `toolManager`:
+   * the `toolManager` only knows tools that became active via a pointer
+   * operation (`dragging.context()`), and would be permanently empty with
+   * keyboard-only operation. The palette would then never get an
+   * `aria-pressed`.
    */
   private current: ToolId | null = null;
 
   private readonly eventBus: EventBusLike;
+  private readonly labels: Readonly<Record<ToolId, ToolLabel>>;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -145,6 +171,8 @@ export class EditorTools {
     private readonly announcer: EditorAnnouncer,
   ) {
     this.eventBus = eventBus;
+    this.text = textFrom(injector);
+    this.labels = toolLabels(this.text);
     eventBus.on(["diagram.clear", "diagram.destroy"], () => {
       this.current = null;
       this.publish();
@@ -152,12 +180,12 @@ export class EditorTools {
   }
 
   /**
-   * Den Zustand bekanntgeben.
+   * Publish the state.
    *
-   * Ein eigenes Ereignis und nicht `tool-manager.update`: das gehört
-   * `diagram-js` und beschreibt nur, was über einen Zeigervorgang aktiv wurde.
-   * Wer `aria-pressed` daran hinge, bekäme bei reiner Tastaturbedienung nie
-   * eine Aktualisierung.
+   * An event of its own and not `tool-manager.update`: that belongs to
+   * `diagram-js` and only describes what became active via a pointer
+   * operation. Whoever hung `aria-pressed` on it would never get an update
+   * with keyboard-only operation.
    */
   private publish(): void {
     this.eventBus.fire("editorTools.changed", {
@@ -165,7 +193,7 @@ export class EditorTools {
     } as never);
   }
 
-  /** Welches Werkzeug ist an? `null` heißt: das Standardwerkzeug (Auswahl). */
+  /** Which tool is on? `null` means: the default tool (selection). */
   active(): ToolId | null {
     return this.current;
   }
@@ -175,12 +203,12 @@ export class EditorTools {
   }
 
   /**
-   * Werkzeug ein- oder ausschalten.
+   * Switch a tool on or off.
    *
-   * `true` heißt „ist jetzt an". Ein zweiter Aufruf desselben Werkzeugs
-   * schaltet es aus — das ist die Erwartung an eine Werkzeugtaste und
-   * verhindert die Sackgasse, in der ein Tastaturnutzer nicht mehr zur
-   * Auswahl zurückfindet.
+   * `true` means "is now on". A second call for the same tool switches it
+   * off — that is what one expects of a tool key, and it prevents the dead
+   * end in which a keyboard user can no longer find the way back to
+   * selection.
    */
   toggle(tool: ToolId): boolean {
     if (!this.config.editable) {
@@ -191,46 +219,52 @@ export class EditorTools {
       this.cancel();
       return false;
     }
-    // Erst das alte abräumen: `toolManager` erlaubt genau ein aktives
-    // Werkzeug, und ein liegengebliebener `dragging`-Kontext fängt die
-    // nächsten Zeigerereignisse ab.
+    // Clear away the old one first: `toolManager` allows exactly one active
+    // tool, and a leftover `dragging` context intercepts the next pointer
+    // events.
     this.deactivateDiagramTool();
     this.current = tool;
     this.activateDiagramTool(tool);
-    const label = TOOL_LABELS[tool];
+    const label = this.labels[tool];
     this.publish();
     this.announcer.announce(
-      `${label.title} eingeschaltet. ${label.description} Escape schaltet es aus.`,
+      this.text.t("editor.tools.switchedOn", {
+        title: label.title,
+        description: label.description,
+      }),
     );
     return true;
   }
 
-  /** Werkzeug aus, zurück zur Auswahl. `true`, wenn eines an war. */
+  /** Tool off, back to selection. `true` if one was on. */
   cancel(): boolean {
     if (this.current === null) return false;
-    const label = TOOL_LABELS[this.current];
+    const label = this.labels[this.current];
     this.deactivateDiagramTool();
     this.current = null;
     this.publish();
-    this.announcer.announce(`${label.title} ausgeschaltet.`);
+    this.announcer.announce(
+      this.text.t("editor.tools.switchedOff", { title: label.title }),
+    );
     return true;
   }
 
   // -------------------------------------------------------------------------
-  // Der Tastatur-Zwilling des Platz-Werkzeugs
+  // The keyboard twin of the space tool
   // -------------------------------------------------------------------------
 
   /**
-   * Schiebt ab `origin` Platz ein (oder heraus, bei negativem Schritt).
+   * Inserts space from `origin` on (or removes it, for a negative step).
    *
-   * Was sich bewegt und was mitwächst, rechnet `spaceTool.calculateAdjustments`
-   * — dieselbe Rechnung, die auch der Mausvorgang benutzt. Sie hier
-   * nachzubauen hieße, zwei Antworten auf „wächst der Pool mit?" zu haben, und
-   * genau das ist die Fehlerklasse, die dieses Paket vermeiden soll.
+   * What moves and what grows along is computed by
+   * `spaceTool.calculateAdjustments` — the same calculation the mouse
+   * operation uses. Rebuilding it here would mean having two answers to
+   * "does the pool grow along?", and that is exactly the class of error
+   * this package is meant to avoid.
    *
-   * Der Schnitt liegt an der **hinteren** Kante von `origin`: alles rechts
-   * davon (bzw. darunter) rückt, `origin` selbst bleibt stehen. Das ist die
-   * Bedeutung von „hinter diesem Schritt ist jetzt Platz".
+   * The cut lies at the **rear** edge of `origin`: everything to the right
+   * of it (or below it) moves, `origin` itself stays put. That is the meaning
+   * of "behind this step there is now space".
    */
   makeSpace(origin: BpmnShape, delta: { x: number; y: number }): boolean {
     if (!this.config.editable) {
@@ -240,7 +274,7 @@ export class EditorTools {
     const spaceTool = this.injector.get<SpaceToolLike>("spaceTool", false);
     const modeling = this.modeling as SpaceModelingLike;
     if (!spaceTool || typeof modeling.createSpace !== "function") {
-      this.announcer.reject("Platz schaffen ist hier nicht verfügbar.");
+      this.announcer.reject(this.text.t("editor.tools.spaceUnavailable"));
       return false;
     }
 
@@ -264,7 +298,9 @@ export class EditorTools {
       adjustments.resizingShapes.length === 0
     ) {
       this.announcer.reject(
-        `Hinter ${describe(origin)} steht nichts, was Platz brauchte.`,
+        this.text.t("editor.tools.nothingBehind", {
+          element: describe(origin, this.text),
+        }),
       );
       return false;
     }
@@ -279,12 +315,17 @@ export class EditorTools {
     );
     this.announcer.announce(
       amount > 0
-        ? `${String(Math.abs(amount))} Pixel Platz hinter ${describe(origin)} eingefügt. ${String(
-            adjustments.movingShapes.length,
-          )} Elemente gerückt, ${String(adjustments.resizingShapes.length)} vergrößert.`
-        : `${String(Math.abs(amount))} Pixel Platz hinter ${describe(origin)} entfernt. ${String(
-            adjustments.movingShapes.length,
-          )} Elemente gerückt.`,
+        ? this.text.t("editor.tools.spaceInserted", {
+            amount: Math.abs(amount),
+            element: describe(origin, this.text),
+            moved: adjustments.movingShapes.length,
+            resized: adjustments.resizingShapes.length,
+          })
+        : this.text.t("editor.tools.spaceRemoved", {
+            amount: Math.abs(amount),
+            element: describe(origin, this.text),
+            moved: adjustments.movingShapes.length,
+          }),
     );
     return true;
   }
@@ -296,14 +337,14 @@ export class EditorTools {
   }
 
   /**
-   * Das `diagram-js`-Werkzeug mitschalten, wenn es da ist.
+   * Switch the `diagram-js` tool along, if it is there.
    *
-   * In `try` gefasst, und zwar mit Grund: `toggle()` fragt den zuletzt
-   * gesehenen Mauszeiger (`mouse.getLastMoveEvent()`). In einer Sitzung, in der
-   * noch keine Maus bewegt wurde — jeder Tastaturlauf und jeder Test —, gibt es
-   * den nicht. Der Zustand dieses Dienstes darf davon nicht abhängen: die
-   * Tastaturbedienung funktioniert auch ohne den Mausteil, und eine Ausnahme
-   * aus dem Mausteil dürfte sie nicht mitreißen.
+   * Wrapped in `try`, and for a reason: `toggle()` asks for the last seen
+   * mouse pointer (`mouse.getLastMoveEvent()`). In a session in which no
+   * mouse has moved yet — every keyboard run and every test — there is none.
+   * The state of this service must not depend on that: keyboard operation
+   * works without the mouse part too, and an exception from the mouse part
+   * must not drag it down.
    */
   private activateDiagramTool(tool: ToolId): void {
     const service = this.diagramTool(tool);
@@ -311,7 +352,7 @@ export class EditorTools {
     try {
       if (!service.isActive()) service.toggle();
     } catch {
-      /* siehe Kommentar oben */
+      /* see comment above */
     }
   }
 
@@ -322,17 +363,17 @@ export class EditorTools {
       try {
         if (service.isActive()) service.toggle();
       } catch {
-        /* siehe Kommentar oben */
+        /* see comment above */
       }
     }
-    // Ein Werkzeugwechsel darf keine Markierung auf der Fläche zurücklassen.
+    // A tool change must not leave a marker on the canvas behind.
     this.canvas.getContainer().classList.remove("djs-lasso-tool-active");
   }
 }
 
 export default EditorTools;
 
-/** Achse und Vorzeichen → Himmelsrichtung, wie `diagram-js` sie erwartet. */
+/** Axis and sign → compass direction, as `diagram-js` expects it. */
 export function directionOf(
   axis: "x" | "y",
   amount: number,

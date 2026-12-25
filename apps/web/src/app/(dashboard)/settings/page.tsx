@@ -26,28 +26,29 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Diese Seite war bereits
- * zweisprachig — ueber `titleDe`/`titleEn`-Paare und `locale === "de" ? …`,
- * also an der i18n-Infrastruktur vorbei. Fuer den Nutzer wirkte der
- * Sprachwaehler; die Arbeit hier ist Vereinheitlichung, nicht Reparatur.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page was already
+ * bilingual — via `titleDe`/`titleEn` pairs and `locale === "de" ? …`,
+ * i.e. bypassing the i18n infrastructure. For the user the language
+ * selector worked; the work here is unification, not repair.
  *
- * EINE Sache war dabei doch kaputt: das Abzeichen `badge` trug den fertigen
- * TEXT ("neu"), nicht seinen Schluessel — ein englischsprachiger Nutzer las
- * auf der englischen Seite „NEU". Es fuehrt jetzt den Schluessel und wird
- * ueber `settings.hub.badge.*` aufgeloest.
+ * ONE thing was broken after all: the `badge` carried the finished TEXT
+ * ("new"), not its key — an English-speaking user read "NEU" on the
+ * English page. It now carries the key and is resolved via
+ * `settings.hub.badge.*`.
  */
 interface SettingsCard {
   href: string;
   icon: LucideIcon;
-  /** Schluessel unter `settings.hub.card.*` in beiden Katalogen. */
+  /** Key under `settings.hub.card.*` in both catalogues. */
   key: string;
   badge?: "new" | "admin";
 }
 
 interface SettingsSection {
-  /** Schluessel unter `settings.hub.section.*` in beiden Katalogen. */
+  /** Key under `settings.hub.section.*` in both catalogues. */
   key: string;
   cards: SettingsCard[];
 }
@@ -258,7 +259,7 @@ function Card({ card }: { card: SettingsCard }) {
   );
 }
 
-export default function SettingsPage() {
+function SettingsPageContent() {
   const t = useTranslations("common");
 
   return (
@@ -297,5 +298,14 @@ export default function SettingsPage() {
         {t("settings.hub.footer")}
       </div>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <SettingsPageContent />
+    </>
   );
 }

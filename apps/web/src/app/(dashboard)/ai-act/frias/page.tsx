@@ -1,12 +1,15 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AiFria } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const IMPACT_COLORS: Record<string, string> = {
   high: "bg-red-100 text-red-900",
@@ -15,13 +18,14 @@ const IMPACT_COLORS: Record<string, string> = {
   negligible: "bg-green-100 text-green-900",
 };
 
-export default function AiFriasPage() {
+function AiFriasPageContent() {
   const t = useTranslations("aiAct");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const { data: rows = [], isPending: loading } = useQuery<AiFria[]>({
     queryKey: ["ai-act", "frias"],
     queryFn: async () => {
@@ -64,7 +68,7 @@ export default function AiFriasPage() {
                 <Badge className={IMPACT_COLORS[fria.overallImpact] ?? ""}>
                   {t(`fria.impact.${fria.overallImpact}`)}
                 </Badge>
-                <Badge variant="outline">{fria.status}</Badge>
+                <Badge variant="outline">{label("status", fria.status)}</Badge>
               </div>
             </CardContent>
           </Card>
@@ -76,5 +80,14 @@ export default function AiFriasPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AiFriasPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
+      <AiFriasPageContent />
+    </ModuleGate>
   );
 }

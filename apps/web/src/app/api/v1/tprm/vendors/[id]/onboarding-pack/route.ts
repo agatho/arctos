@@ -23,10 +23,10 @@ function csv(s: unknown): string {
   return cell.includes(";") ? `"${cell.replace(/"/g, '""')}"` : cell;
 }
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Sechs rohe Abfragen, bis
-// Welle 4b sechsmal `as any[]`. Zeilenformen aus der SELECT-Liste benannt;
-// Spalten, die der Treiber je nach Konfiguration als `Date` oder `string`
-// liefert, sind als Vereinigung genannt statt erfunden.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Six raw queries, until
+// Wave 4b six times `as any[]`. Row shapes named from the SELECT list;
+// columns that the driver returns as `Date` or `string` depending on
+// configuration are named as a union instead of invented.
 
 type DueDiligenceRow = {
   id: string;
@@ -50,7 +50,7 @@ type ContractRow = {
 
 type ScorecardRow = {
   id: string;
-  scoring_period: string | null;
+  scoring_period: Date | string | null;
   overall_score: number | string | null;
   quality_score: number | string | null;
   sla_score: number | string | null;
@@ -103,36 +103,62 @@ export const POST = withErrorHandler(async function POST(
     );
   if (!v) return Response.json({ error: "Vendor not found" }, { status: 404 });
 
+  // [OP-462] Five of these six queries named columns their tables do not
+  // have, so every pack request failed. Each query now reads the real
+  // columns under the names the CSV writers below expect:
+  //   vendor_due_diligence  sent_at/completed_at/risk_score as start_date/
+  //                         completed_date/overall_score; it has no title, so
+  //                         title is NULL.
+  //   contract              effective_date/expiration_date/total_value/
+  //                         currency as start_date/end_date/value_amount/
+  //                         value_currency.
+  //   vendor_scorecard      computed_at as scoring_period; the dimension
+  //                         scores live in dimension_scores (sla_compliance,
+  //                         security_posture, financial_stability). There is
+  //                         no quality dimension, so quality_score is NULL.
+  //   vendor_sub_processor  name/hosting_country/service_description/
+  //                         approval_status.
+  //   lksg_assessment       risk_areas (JSON) as risk_categories text.
   const data = await withReadContext(ctx, async (tx) => {
     const dd = (await tx.execute(sql`
-      SELECT dd.id, dd.title, dd.status, dd.start_date, dd.completed_date, dd.overall_score
+      SELECT dd.id, NULL::text AS title, dd.status,
+             dd.sent_at AS start_date, dd.completed_at AS completed_date,
+             dd.risk_score AS overall_score
       FROM vendor_due_diligence dd
       WHERE dd.vendor_id = ${id}
-      ORDER BY dd.start_date DESC NULLS LAST
+      ORDER BY dd.sent_at DESC NULLS LAST
     `)) as unknown as DueDiligenceRow[];
 
     const contracts = (await tx.execute(sql`
-      SELECT id, title, contract_type, status, start_date, end_date, value_amount, value_currency
+      SELECT id, title, contract_type, status,
+             effective_date AS start_date, expiration_date AS end_date,
+             total_value AS value_amount, currency AS value_currency
       FROM contract
       WHERE vendor_id = ${id} AND deleted_at IS NULL
     `)) as unknown as ContractRow[];
 
     const scorecards = (await tx.execute(sql`
-      SELECT id, scoring_period, overall_score, quality_score, sla_score, security_score, financial_score
+      SELECT id, computed_at AS scoring_period, overall_score,
+             NULL::numeric AS quality_score,
+             (dimension_scores->>'sla_compliance')::numeric AS sla_score,
+             (dimension_scores->>'security_posture')::numeric AS security_score,
+             (dimension_scores->>'financial_stability')::numeric AS financial_score
       FROM vendor_scorecard
       WHERE vendor_id = ${id}
-      ORDER BY scoring_period DESC
+      ORDER BY computed_at DESC
       LIMIT 12
     `)) as unknown as ScorecardRow[];
 
     const subProcessors = (await tx.execute(sql`
-      SELECT id, sub_processor_name, country, services_provided, status
+      SELECT id, name AS sub_processor_name, hosting_country AS country,
+             service_description AS services_provided,
+             approval_status AS status
       FROM vendor_sub_processor
       WHERE vendor_id = ${id}
     `)) as unknown as SubProcessorRow[];
 
     const lksg = (await tx.execute(sql`
-      SELECT id, assessment_date, status, risk_categories
+      SELECT id, assessment_date, status, risk_areas::text AS risk_categories
       FROM lksg_assessment
       WHERE vendor_id = ${id}
     `)) as unknown as LksgRow[];

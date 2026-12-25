@@ -75,7 +75,9 @@ export const processNis2DeadlineMonitor = withCronInstrumentation(
               and(
                 eq(nis2IncidentReport.orgId, org.id),
                 eq(nis2IncidentReport.status, "draft"),
-                sql`${nis2IncidentReport.deadlineAt} > ${now} AND ${nis2IncidentReport.deadlineAt} <= ${fourHoursFromNow}`,
+                // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+                // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+                sql`${nis2IncidentReport.deadlineAt} > ${now.toISOString()}::timestamptz AND ${nis2IncidentReport.deadlineAt} <= ${fourHoursFromNow.toISOString()}::timestamptz`,
               ),
             );
 

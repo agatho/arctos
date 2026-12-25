@@ -16,6 +16,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { enumLabel } from "@/lib/enum-label";
 
 interface VendorRiskRow {
   id: string;
@@ -61,11 +62,11 @@ export default function TprmRiskDashboardPage() {
 function TprmRiskDashboardInner() {
   const t = useTranslations("tprm");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort lässt
-  // `data` wie vorher leer; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage (gleiche Darstellung).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response leaves `data` empty, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state (same rendering).
   const {
     data = null,
     isPending: loading,
@@ -225,7 +226,7 @@ function TprmRiskDashboardInner() {
                           variant="outline"
                           className={`text-xs ${TIER_COLORS[v.tier] ?? ""}`}
                         >
-                          {v.tier?.replace(/_/g, " ") ?? "-"}
+                          {enumLabel(t, "tier", v.tier, "-")}
                         </Badge>
                       </td>
                       <td
@@ -240,7 +241,7 @@ function TprmRiskDashboardInner() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <Badge variant="outline" className="text-xs">
-                          {v.status?.replace(/_/g, " ") ?? "-"}
+                          {enumLabel(t, "status", v.status, "-")}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-center">

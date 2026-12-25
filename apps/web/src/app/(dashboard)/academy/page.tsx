@@ -17,6 +17,7 @@ import {
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface DashboardData {
   totalCourses: number;
@@ -34,6 +35,7 @@ interface DashboardData {
 export default function AcademyPage() {
   return (
     <ModuleGate moduleKey="academy">
+      <ModuleTabNav />
       <AcademyDashboard />
     </ModuleGate>
   );
@@ -42,10 +44,10 @@ export default function AcademyPage() {
 function AcademyDashboard() {
   const t = useTranslations("academy");
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher keine Daten (`null`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields no data
+  // (`null`) as before.
   const {
     data = null,
     isPending: loading,

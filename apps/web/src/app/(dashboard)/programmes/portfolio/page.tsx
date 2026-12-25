@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {} from "@/components/ui/badge";
 import { Loader2, ArrowLeft, AlertTriangle, Star, Layers } from "lucide-react";
 import { ProgrammeStatusBadge } from "@/components/programme/programme-status-badge";
 import { ProgrammeProgressBar } from "@/components/programme/programme-progress-bar";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface PortfolioItem {
   id: string;
@@ -46,6 +49,10 @@ interface PortfolioData {
 
 export default function PortfolioPage() {
   const t = useTranslations("programme");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-506] A string, so the effect can depend on it without re-running.
+  const loadFailedText = t("errors.loadFailed");
+  const { formatDay } = useDateFormat();
   const [data, setData] = useState<PortfolioData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msTypeFilter, setMsTypeFilter] = useState<string>("");
@@ -54,14 +61,14 @@ export default function PortfolioPage() {
     (async () => {
       try {
         const r = await fetch("/api/v1/programmes/portfolio");
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        if (!r.ok) throw await apiErrorFromResponse(r);
         const j = await r.json();
         setData(j.data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(apiErrorMessage(err, loadFailedText));
       }
     })();
-  }, []);
+  }, [apiErrorMessage, loadFailedText]);
 
   if (error)
     return (
@@ -259,7 +266,8 @@ export default function PortfolioPage() {
                 </div>
                 {j.targetCompletionDate && (
                   <div className="mt-3 text-xs text-slate-500">
-                    {t("portfolio.targetDate")}: {j.targetCompletionDate}
+                    {t("portfolio.targetDate")}:{" "}
+                    {formatDay(j.targetCompletionDate)}
                   </div>
                 )}
               </CardContent>

@@ -1,5 +1,7 @@
 "use client";
 
+import { isModuleShown, useHiddenNavModules } from "./nav-module-filter";
+
 import { useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,6 +22,7 @@ import {
   NAV_GROUPS_CONDENSED,
   getAllFlatNavItems,
 } from "./nav-config";
+import { MODULE_TAB_GROUPS, findTabGroupForPath } from "./module-tab-config";
 import { useNavPreferences } from "@/hooks/use-nav-preferences";
 import type { UserRole } from "@grc/shared";
 
@@ -71,6 +74,7 @@ function SidebarSearchBox({
   onClear: () => void;
   placeholder: string;
 }) {
+  const t = useTranslations();
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -91,7 +95,7 @@ function SidebarSearchBox({
         <button
           onClick={onClear}
           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-          aria-label="Clear search"
+          aria-label={t("nav.clearSearch")}
         >
           <X size={12} />
         </button>
@@ -119,6 +123,7 @@ function NavItemLink({
   onTogglePin?: () => void;
   showPin: boolean;
 }) {
+  const t = useTranslations();
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -152,7 +157,7 @@ function NavItemLink({
               ? "text-amber-500 hover:text-amber-600"
               : "text-gray-500 hover:text-gray-500"
           }`}
-          aria-label={pinned ? "Unpin from favorites" : "Pin to favorites"}
+          aria-label={pinned ? t("nav.unpinFavorite") : t("nav.pinFavorite")}
         >
           <Star size={12} className={pinned ? "fill-current" : ""} />
         </button>
@@ -217,6 +222,8 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
   const pathname = usePathname();
   const t = useTranslations();
   const roles = useUserRoles(currentOrgId);
+  // [OP-518] entries of switched-off modules stay out of the sidebar
+  const hiddenModules = useHiddenNavModules(roles);
   const {
     isPinned,
     togglePin,
@@ -282,8 +289,13 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
 
   // Filter items by role
   const visibleItems = useMemo(
-    () => allItems.filter((item) => isItemVisible(roles, item.roles)),
-    [allItems, roles],
+    () =>
+      allItems.filter(
+        (item) =>
+          isItemVisible(roles, item.roles) &&
+          isModuleShown(hiddenModules, item.moduleKey),
+      ),
+    [allItems, roles, hiddenModules],
   );
 
   // Pinned items
@@ -303,9 +315,27 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
     });
   }, [searchQuery, visibleItems, t]);
 
+  // A condensed entry stands for its whole tab group, so it stays
+  // highlighted on every tab of that group, not only on its own page, and
+  // on the pages of a group that one of its tabs leads into.
+  const activeTabHrefs = useMemo(() => {
+    const group =
+      sidebarMode === "condensed" ? findTabGroupForPath(pathname) : null;
+    if (!group) return new Set<string>();
+    const parents = MODULE_TAB_GROUPS.filter((g) =>
+      g.tabs.some((tab) => tab.opensGroup === group.key),
+    );
+    return new Set(
+      [group, ...parents].flatMap((g) => g.tabs.map((tab) => tab.href)),
+    );
+  }, [pathname, sidebarMode]);
+
   const isActive = useCallback(
-    (href: string) => pathname === href || pathname.startsWith(href + "/"),
-    [pathname],
+    (href: string) =>
+      pathname === href ||
+      pathname.startsWith(href + "/") ||
+      activeTabHrefs.has(href),
+    [pathname, activeTabHrefs],
   );
 
   // Grouped items by group key, filtered by role
@@ -315,13 +345,15 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
       sidebarMode === "condensed" ? NAV_GROUPS_CONDENSED : NAV_GROUPS;
     return source
       .map((group) => {
-        const items = group.items.filter((item) =>
-          isItemVisible(roles, item.roles),
+        const items = group.items.filter(
+          (item) =>
+            isItemVisible(roles, item.roles) &&
+            isModuleShown(hiddenModules, item.moduleKey),
         );
         return { ...group, items };
       })
       .filter((group) => group.items.length > 0);
-  }, [roles, sidebarMode]);
+  }, [roles, sidebarMode, hiddenModules]);
 
   return (
     <aside
@@ -339,7 +371,9 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
         <button
           onClick={onToggle}
           className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={
+            collapsed ? t("nav.expandSidebar") : t("nav.collapseSidebar")
+          }
         >
           {collapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
         </button>
@@ -495,8 +529,8 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
             className="flex items-center gap-2 w-full px-4 py-1.5 text-[11px] text-gray-400 hover:text-gray-600 transition-colors"
             title={
               sidebarMode === "condensed"
-                ? "Alle Menüpunkte anzeigen"
-                : "Kompakte Ansicht"
+                ? t("nav.sidebarMode.showAllHint")
+                : t("nav.sidebarMode.compactHint")
             }
           >
             <ChevronRight
@@ -504,8 +538,8 @@ export function Sidebar({ collapsed, onToggle, currentOrgId }: SidebarProps) {
               className={sidebarMode === "condensed" ? "" : "rotate-90"}
             />
             {sidebarMode === "condensed"
-              ? "Vollständiges Menü"
-              : "Kompaktes Menü"}
+              ? t("nav.sidebarMode.showAll")
+              : t("nav.sidebarMode.compact")}
           </button>
         )}
         {collapsed && (

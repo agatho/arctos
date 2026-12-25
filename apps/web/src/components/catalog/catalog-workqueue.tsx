@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  catalogEntryDescription,
+  catalogEntryTitle,
+  catalogName,
+} from "@/lib/catalog-entry-text";
 import Link from "next/link";
 import {
   BookOpen,
@@ -28,6 +33,7 @@ interface CatalogEntry {
 interface CatalogInfo {
   id: string;
   name: string;
+  nameDe?: string | null;
   source: string;
   catalogType: string;
 }
@@ -47,14 +53,15 @@ export function CatalogWorkqueue({
   createParam = "catalogEntryId",
 }: Props) {
   const t = useTranslations("catalogs");
+  const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [selectedCatalog, setSelectedCatalog] = useState<string>("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Katalogtyp und Filter stehen im
-  // Schlüssel; eine nicht-ok-Antwort liefert wie vorher leere Werte. Das nie
-  // gelesene `_totalEntries` entfiel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Catalogue type and filter are part of the
+  // key; a non-ok response yields empty values as before. The never-read
+  // `_totalEntries` was dropped.
   const { data: bundle, isPending: loading } = useQuery<{
     entries: CatalogEntry[];
     catalogs: CatalogInfo[];
@@ -90,9 +97,9 @@ export function CatalogWorkqueue({
       <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 flex items-center gap-3">
         <CheckCircle2 size={18} className="text-green-600 shrink-0" />
         <p className="text-sm text-green-800">
-          {catalogs.length}{" "}
-          {catalogType === "risk" ? "Risikokataloge" : "Kontrollkataloge"} aktiv
-          — alle Einträge bearbeitet
+          {catalogType === "risk"
+            ? t("workqueue.allDoneRisk", { count: catalogs.length })
+            : t("workqueue.allDoneControl", { count: catalogs.length })}
         </p>
       </div>
     );
@@ -154,7 +161,7 @@ export function CatalogWorkqueue({
                 <option value="">{t("workqueue.allCatalogs")}</option>
                 {catalogs.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {catalogName(locale, c)}
                   </option>
                 ))}
               </select>
@@ -183,17 +190,17 @@ export function CatalogWorkqueue({
                         {entry.code}
                       </span>
                       <span className="text-sm font-medium text-gray-900 truncate">
-                        {entry.nameDe ?? entry.name}
+                        {catalogEntryTitle(locale, entry)}
                       </span>
                     </div>
-                    {(entry.descriptionDe ?? entry.description) && (
+                    {catalogEntryDescription(locale, entry) && (
                       <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">
-                        {entry.descriptionDe ?? entry.description}
+                        {catalogEntryDescription(locale, entry)}
                       </p>
                     )}
                   </div>
                   <Link
-                    href={`${createRoute}?${createParam}=${entry.id}&catalogName=${encodeURIComponent(entry.nameDe ?? entry.name)}&catalogCode=${encodeURIComponent(entry.code)}`}
+                    href={`${createRoute}?${createParam}=${entry.id}&catalogName=${encodeURIComponent(catalogEntryTitle(locale, entry))}&catalogCode=${encodeURIComponent(entry.code)}`}
                   >
                     <Button
                       size="sm"

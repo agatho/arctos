@@ -17,10 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { BiaAssessment, BiaProcessImpact } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 export default function BiaWizardPage() {
   return (
     <ModuleGate moduleKey="bcms">
+      <ModuleTabNav />
       <BiaWizardInner />
     </ModuleGate>
   );
@@ -97,12 +99,12 @@ function impactToForm(imp: BiaProcessImpact): ImpactForm {
   };
 }
 
-// [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-// statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-// Welle 7b, `catalogs/objects/page.tsx`). Wie in `processes/[id]/ropa`
-// ist der Serverstand die SAAT des Formulars: der Assistent wandert in ein
-// eigenes Bauteil, das mit dem geladenen Stand EINGEHÄNGT wird und sein
-// Formular beim Einhängen aus dem ersten Impact befüllt — ohne Effekt.
+// [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+// an effect plus mirrored loading and data state (pattern from Wave 7b,
+// `catalogs/objects/page.tsx`). As in `processes/[id]/ropa`,
+// the server state is the SEED of the form: the wizard moves into a
+// component of its own that is MOUNTED with the loaded state and fills its
+// form from the first impact on mount — without an effect.
 function BiaWizardInner() {
   const t = useTranslations("bcms");
   const params = useParams();
@@ -224,7 +226,7 @@ function BiaWizardForm({
           variant="outline"
           className={`${form.isEssential ? "bg-red-100 text-red-900" : "bg-gray-100 text-gray-600"}`}
         >
-          {form.isEssential ? "Essential" : "Standard"}
+          {form.isEssential ? t("bia.essentialBadge") : t("bia.standardBadge")}
         </Badge>
       </div>
 
@@ -299,7 +301,10 @@ function BiaWizardForm({
           form.mtpdHours != null &&
           form.rtoHours > form.mtpdHours && (
             <p className="text-xs text-red-600 mt-2">
-              RTO ({form.rtoHours}h) must be &le; MTPD ({form.mtpdHours}h)
+              {t("bia.rtoExceedsMtpd", {
+                rto: form.rtoHours,
+                mtpd: form.mtpdHours,
+              })}
             </p>
           )}
       </div>

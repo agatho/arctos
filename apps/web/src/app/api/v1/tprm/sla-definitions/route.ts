@@ -1,7 +1,7 @@
-import { db, vendorSlaDefinition } from "@grc/db";
+import { db, vendor, vendorSlaDefinition } from "@grc/db";
 import { createSlaDefinitionSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -12,10 +12,23 @@ import {
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import {
+  TPRM_WRITE_ROLES,
+  contractOfVendor,
+  vendorInOrg,
+  vendorNotFound,
+} from "@/lib/tprm-vendor";
 
 // GET /api/v1/tprm/sla-definitions?vendorId=...
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "process_owner");
+  // [OP-377] vendor_manager owns TPRM (role matrix) and was refused.
+  const ctx = await withAuth(
+    ...TPRM_WRITE_ROLES,
+    "process_owner",
+    "contract_manager",
+    "ciso",
+    "auditor",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("tprm", ctx.orgId, req.method);
@@ -23,24 +36,35 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const url = new URL(req.url);
   const vendorId = url.searchParams.get("vendorId");
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
 
   const conditions = [eq(vendorSlaDefinition.orgId, ctx.orgId)];
   if (vendorId) conditions.push(eq(vendorSlaDefinition.vendorId, vendorId));
 
-  const rows = await db
-    .select()
-    .from(vendorSlaDefinition)
-    .where(and(...conditions))
-    .orderBy(desc(vendorSlaDefinition.createdAt))
-    .limit(limit)
-    .offset(offset);
+  // [OP-377] With the vendor's name, so an overview across vendors can be
+  // shown; the total was the page length.
+  const where = and(...conditions);
+  const [found, [{ total }]] = await Promise.all([
+    db
+      .select({ definition: vendorSlaDefinition, vendorName: vendor.name })
+      .from(vendorSlaDefinition)
+      .innerJoin(vendor, eq(vendor.id, vendorSlaDefinition.vendorId))
+      .where(where)
+      .orderBy(desc(vendorSlaDefinition.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(vendorSlaDefinition).where(where),
+  ]);
+  const rows = found.map((r) => ({
+    ...r.definition,
+    vendorName: r.vendorName,
+  }));
 
-  return paginatedResponse(rows, rows.length, limit, offset);
+  return paginatedResponse(rows, total, page, limit);
 });
 // POST /api/v1/tprm/sla-definitions
 export const POST = withErrorHandler(async function POST(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager");
+  const ctx = await withAuth(...TPRM_WRITE_ROLES);
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("tprm", ctx.orgId, req.method);
@@ -50,6 +74,23 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   if (!body.success) {
     return Response.json(
       { error: "Validation failed", details: body.error.flatten() },
+      { status: 422 },
+    );
+  }
+
+  if (!(await vendorInOrg(ctx.orgId, body.data.vendorId))) {
+    return vendorNotFound();
+  }
+  if (
+    body.data.contractId &&
+    !(await contractOfVendor(
+      ctx.orgId,
+      body.data.vendorId,
+      body.data.contractId,
+    ))
+  ) {
+    return Response.json(
+      { error: "Contract not found for this vendor" },
       { status: 422 },
     );
   }

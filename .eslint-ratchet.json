@@ -1,6 +1,6 @@
 {
-  "_comment": "#S13-17 ESLint-Ratsche über alle zwölf Workspaces, getrennt nach Bereich (je Bereich eine eigene Flat Config, siehe _scopes). Zahlen dürfen nur SINKEN, und sie werden NICHT über Bereiche hinweg aufgerechnet. Neu setzen: node scripts/lint-ratchet.mjs --update. Eine Anhebung — oder das Entfernen eines Bereichs — verlangt zusätzlich --reason und wird in _history festgehalten.",
-  "_updatedAt": "2026-09-09",
+  "_comment": "#S13-17 ESLint ratchet over all twelve workspaces, separated by scope (one flat config per scope, see _scopes). Counts may only FALL, and they are NOT offset against each other across scopes. Reset: node scripts/lint-ratchet.mjs --update. A raise — or the removal of a scope — additionally requires --reason and is recorded in _history.",
+  "_updatedAt": "2026-10-22",
   "_scopes": {
     "root": {
       "cwd": ".",
@@ -23,7 +23,7 @@
     "root": {
       "@typescript-eslint/no-explicit-any": 26,
       "@typescript-eslint/no-require-imports": 1,
-      "@typescript-eslint/no-unused-vars": 12,
+      "@typescript-eslint/no-unused-vars": 11,
       "no-control-regex": 3,
       "no-empty": 2
     },
@@ -82,6 +82,13 @@
       "total": 44,
       "changed": [
         "root · no-useless-escape: 1 → 0"
+      ]
+    },
+    {
+      "date": "2026-10-22",
+      "total": 43,
+      "changed": [
+        "root · @typescript-eslint/no-unused-vars: 12 → 11"
       ]
     }
   ]

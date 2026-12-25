@@ -1,7 +1,10 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `esgAdvanced.scope3Page` now.
+
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Truck,
   ShoppingBag,
@@ -19,131 +22,103 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const SCOPE3_CATEGORIES = [
   {
     num: 1,
     key: "purchased_goods",
     icon: ShoppingBag,
-    label: "Eingekaufte Güter und Dienstleistungen",
-    labelEn: "Purchased Goods & Services",
     upstream: true,
   },
   {
     num: 2,
     key: "capital_goods",
     icon: Building2,
-    label: "Kapitalgüter",
-    labelEn: "Capital Goods",
     upstream: true,
   },
   {
     num: 3,
     key: "fuel_energy",
     icon: Fuel,
-    label: "Brennstoff- und energiebezogene Emissionen",
-    labelEn: "Fuel & Energy Activities",
     upstream: true,
   },
   {
     num: 4,
     key: "upstream_transport",
     icon: Truck,
-    label: "Vorgelagerter Transport und Distribution",
-    labelEn: "Upstream Transport & Distribution",
     upstream: true,
   },
   {
     num: 5,
     key: "waste",
     icon: Recycle,
-    label: "Abfallentsorgung im Betrieb",
-    labelEn: "Waste Generated in Operations",
     upstream: true,
   },
   {
     num: 6,
     key: "business_travel",
     icon: Plane,
-    label: "Geschäftsreisen",
-    labelEn: "Business Travel",
     upstream: true,
   },
   {
     num: 7,
     key: "commuting",
     icon: Users,
-    label: "Pendlerverkehr der Mitarbeiter",
-    labelEn: "Employee Commuting",
     upstream: true,
   },
   {
     num: 8,
     key: "upstream_leased",
     icon: Building2,
-    label: "Vorgelagerte geleaste Vermögenswerte",
-    labelEn: "Upstream Leased Assets",
     upstream: true,
   },
   {
     num: 9,
     key: "downstream_transport",
     icon: Truck,
-    label: "Nachgelagerter Transport und Distribution",
-    labelEn: "Downstream Transport & Distribution",
     upstream: false,
   },
   {
     num: 10,
     key: "processing",
     icon: Factory,
-    label: "Verarbeitung verkaufter Produkte",
-    labelEn: "Processing of Sold Products",
     upstream: false,
   },
   {
     num: 11,
     key: "use_of_products",
     icon: Zap,
-    label: "Nutzung verkaufter Produkte",
-    labelEn: "Use of Sold Products",
     upstream: false,
   },
   {
     num: 12,
     key: "end_of_life",
     icon: Recycle,
-    label: "End-of-Life-Behandlung verkaufter Produkte",
-    labelEn: "End-of-Life Treatment",
     upstream: false,
   },
   {
     num: 13,
     key: "downstream_leased",
     icon: Building2,
-    label: "Nachgelagerte geleaste Vermögenswerte",
-    labelEn: "Downstream Leased Assets",
     upstream: false,
   },
   {
     num: 14,
     key: "franchises",
     icon: Globe,
-    label: "Franchises",
-    labelEn: "Franchises",
     upstream: false,
   },
   {
     num: 15,
     key: "investments",
     icon: DollarSign,
-    label: "Investitionen",
-    labelEn: "Investments",
     upstream: false,
   },
 ];
 
-export default function Scope3CategoriesPage() {
+function Scope3CategoriesPageContent() {
+  const t = useTranslations("esgAdvanced.scope3Page");
   const [filter, setFilter] = useState<"all" | "upstream" | "downstream">(
     "all",
   );
@@ -159,28 +134,31 @@ export default function Scope3CategoriesPage() {
     <div className="space-y-6">
       <ModuleTabNav />
       <div className="flex items-center gap-4">
-        <Link href="/esg/emissions">
+        <Link href="/esg/emissions" aria-label={t("back")}>
           <ArrowLeft size={18} className="text-gray-500 hover:text-gray-700" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            Scope 3 — Alle 15 Kategorien
+            {t("title", { count: SCOPE3_CATEGORIES.length })}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            GHG Protocol Scope 3: Vorgelagerte und nachgelagerte
-            Wertschöpfungskette
-          </p>
+          <p className="text-sm text-gray-500 mt-1">{t("subtitle")}</p>
         </div>
       </div>
 
       {/* Filter */}
       <div className="flex items-center gap-2">
         {[
-          { key: "all" as const, label: `Alle (${SCOPE3_CATEGORIES.length})` },
-          { key: "upstream" as const, label: `Vorgelagert (${upstreamCount})` },
+          {
+            key: "all" as const,
+            label: t("filter.all", { count: SCOPE3_CATEGORIES.length }),
+          },
+          {
+            key: "upstream" as const,
+            label: t("filter.upstream", { count: upstreamCount }),
+          },
           {
             key: "downstream" as const,
-            label: `Nachgelagert (${downstreamCount})`,
+            label: t("filter.downstream", { count: downstreamCount }),
           },
         ].map((f) => (
           <button
@@ -223,7 +201,7 @@ export default function Scope3CategoriesPage() {
                         variant="outline"
                         className="text-[10px] font-mono"
                       >
-                        Kat. {cat.num}
+                        {t("categoryNumber", { num: cat.num })}
                       </Badge>
                       <Badge
                         variant="outline"
@@ -233,14 +211,20 @@ export default function Scope3CategoriesPage() {
                             : "bg-orange-50 text-orange-900 border-orange-200"
                         }`}
                       >
-                        {cat.upstream ? "Vorgelagert" : "Nachgelagert"}
+                        {cat.upstream
+                          ? t("direction.upstream")
+                          : t("direction.downstream")}
                       </Badge>
                     </div>
                     <p className="text-sm font-medium text-gray-900 mt-1">
-                      {cat.label}
+                      {t.has(`categories.${cat.key}.name`)
+                        ? t(`categories.${cat.key}.name`)
+                        : cat.key}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">
-                      {cat.labelEn}
+                      {t.has(`categories.${cat.key}.ghgName`)
+                        ? t(`categories.${cat.key}.ghgName`)
+                        : cat.key}
                     </p>
                   </div>
                 </div>
@@ -250,5 +234,14 @@ export default function Scope3CategoriesPage() {
         })}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function Scope3CategoriesPage() {
+  return (
+    <ModuleGate moduleKey="esg">
+      <Scope3CategoriesPageContent />
+    </ModuleGate>
   );
 }

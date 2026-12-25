@@ -30,8 +30,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   if (entityType) conditions.push(eq(abacAccessLog.entityType, entityType));
   if (decision) conditions.push(eq(abacAccessLog.decision, decision));
-  // [Welle 4b-7 · OP-116] `new Date("garbage")` wirft nicht — der Treiber
-  // wirft, mit `RangeError` statt SQLSTATE, und der Wickel macht daraus 500.
+  // [Wave 4b-7 · OP-116] `new Date("garbage")` does not throw — the driver
+  // throws, with `RangeError` instead of SQLSTATE, and the wrapper turns that into a 500.
   if (userId && !isUuidParam(userId)) return invalidUuidParam(req, "userId");
   if (userId) conditions.push(eq(abacAccessLog.userId, userId));
   if (from) {

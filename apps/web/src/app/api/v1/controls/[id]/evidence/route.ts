@@ -24,7 +24,12 @@ export const GET = withErrorHandler<IdCtx>(async function GET(req, { params }) {
     .select({
       id: evidence.id,
       category: evidence.category,
+      // [OP-495] file (downloadable via /api/v1/evidence/:id/download) or
+      // reference (filePath names where the evidence is kept)
+      kind: evidence.kind,
       fileName: evidence.fileName,
+      filePath: evidence.filePath,
+      sha256: evidence.sha256,
       fileSize: evidence.fileSize,
       mimeType: evidence.mimeType,
       description: evidence.description,

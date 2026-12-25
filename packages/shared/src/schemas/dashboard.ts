@@ -43,14 +43,16 @@ export const widgetConfigSchema = z.object({
       message:
         "Data source must reference an internal API endpoint (/api/v1/*)",
     }),
-  filters: z.record(z.union([z.string(), z.number(), z.boolean()])).default({}),
+  filters: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .default({}),
   displayOptions: widgetDisplayOptionsSchema.default({}),
 });
 
 // ──────────── Layout Item ────────────
 
 export const layoutItemSchema = z.object({
-  i: z.string().uuid(),
+  i: z.string().guid(),
   x: z.number().int().min(0).max(12),
   y: z.number().int().min(0),
   w: z.number().int().min(1).max(12),
@@ -87,7 +89,7 @@ export const duplicateDashboardSchema = z.object({
 // ──────────── Widget CRUD ────────────
 
 export const addWidgetSchema = z.object({
-  widgetDefinitionId: z.string().uuid(),
+  widgetDefinitionId: z.string().guid(),
   positionJson: dashboardWidgetPositionSchema,
   configJson: widgetConfigSchema.optional(),
   sortOrder: z.number().int().min(0).default(0),

@@ -8,6 +8,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -26,12 +27,13 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-// [ARCTOS-FULL-2026-08-31 · OP-026] Statt `BpmnViewer`: dieselbe Fläche mit
-// GRC-Sichtwahl. Die Wahl steht auf „aus"; erst wenn jemand eine Sicht
-// einschaltet, wird der Overlay-Endpunkt befragt.
+// [ARCTOS-FULL-2026-08-31 · OP-026] Instead of `BpmnViewer`: the same canvas
+// with a GRC view selector. The selector is set to "off"; only once someone
+// switches a view on is the overlay endpoint queried.
 import { BpmnGrcViewer } from "@/components/bpmn/bpmn-viewer";
 import { useDateFormat } from "@/lib/format-date";
 import type { MyProcessRole } from "@/lib/process-portal-roles";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface MyProcessStep {
   id: string;
@@ -83,11 +85,11 @@ export default function MyProcessDetailPage() {
 
   const [acknowledging, setAcknowledging] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // `null`; das ist dieselbe „nicht gefunden"-Ansicht, die vorher ueber ein
-  // eigenes `notFound`-Flag erreicht wurde (beide Zweige rendern gleich).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null`; this is
+  // the same "not found" view that was previously reached via a separate
+  // `notFound` flag (both branches render the same).
   const {
     data: detail = null,
     isPending: loading,
@@ -133,6 +135,7 @@ export default function MyProcessDetailPage() {
   if (!detail) {
     return (
       <ModuleGate moduleKey="bpm">
+        <ModuleTabNav />
         <div className="text-center py-12 space-y-4">
           <p className="text-muted-foreground">{t("notFound")}</p>
           <Button
@@ -157,6 +160,7 @@ export default function MyProcessDetailPage() {
 
   return (
     <ModuleGate moduleKey="bpm">
+      <ModuleTabNav />
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">
@@ -376,7 +380,9 @@ export default function MyProcessDetailPage() {
                       <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                       <span className="font-medium">{doc.title}</span>
                       {doc.documentType && (
-                        <Badge variant="outline">{doc.documentType}</Badge>
+                        <Badge variant="outline">
+                          {enumLabel(t, "documentType", doc.documentType)}
+                        </Badge>
                       )}
                     </Link>
                   </li>

@@ -9,6 +9,7 @@
     "cancel": "Abbrechen",
     "create": "Erstellen",
     "createFailed": "Die Analyse konnte nicht angelegt werden.",
+    "yearExists": "Für das Berichtsjahr {year} besteht bereits eine Analyse.",
     "kpiTotal": "Analysen gesamt",
     "kpiCompleted": "Abgeschlossen",
     "kpiInProgress": "In Bearbeitung",
@@ -49,7 +50,131 @@
     "finalize": "Bewertung abschließen",
     "finalizeWarning": "Nach Abschluss kann die Bewertung nicht mehr bearbeitet werden",
     "isMaterial": "Wesentlich",
-    "activatedDisclosures": "Aktivierte ESRS-Angabepflichten"
+    "activatedDisclosures": "Aktivierte ESRS-Angabepflichten",
+    "iroPanel": {
+      "title": "Auswirkungen, Risiken und Chancen (IRO)",
+      "add": "IRO hinzufügen",
+      "formTitle": "IRO erfassen",
+      "esrsTopic": "ESRS-Thema",
+      "iroType": "Art",
+      "titleField": "Bezeichnung",
+      "description": "Beschreibung",
+      "financialScore": "Finanzielle Wesentlichkeit (0–100)",
+      "impactScore": "Auswirkungswesentlichkeit (0–100)",
+      "positiveImpact": "Positive Auswirkung",
+      "notSet": "Nicht angegeben",
+      "save": "IRO speichern",
+      "empty": "Für dieses Berichtsjahr sind noch keine IROs erfasst.",
+      "locked": "Die Bewertung ist abgeschlossen; IROs und Stakeholder-Einbindungen können nicht mehr geändert werden.",
+      "saveFailed": "Das IRO konnte nicht gespeichert werden.",
+      "deleteFailed": "Das IRO konnte nicht gelöscht werden.",
+      "deleteConfirm": "IRO „{title}“ löschen?",
+      "edit": "IRO „{title}“ bearbeiten",
+      "delete": "IRO „{title}“ löschen",
+      "actions": "Aktionen",
+      "ermStatus": "ERM-Status",
+      "inErm": "Im ERM",
+      "notInErm": "Noch nicht im ERM",
+      "syncErm": "Wesentliche Risiken ins ERM übernehmen",
+      "synced": "{count} Risiken ins ERM übernommen.",
+      "syncFailed": "Die Übernahme ins ERM ist fehlgeschlagen.",
+      "yes": "Ja",
+      "no": "Nein",
+      "fields": {
+        "valueChainStage": "Stufe der Wertschöpfungskette",
+        "timeHorizon": "Zeithorizont",
+        "financialMagnitude": "Finanzielles Ausmaß",
+        "financialLikelihood": "Eintrittswahrscheinlichkeit",
+        "impactScale": "Schwere der Auswirkung",
+        "impactScope": "Umfang der Auswirkung",
+        "impactIrremediable": "Behebbarkeit"
+      },
+      "values": {
+        "valueChainStage": {
+          "own_operations": "Eigener Geschäftsbetrieb",
+          "upstream": "Vorgelagert",
+          "downstream": "Nachgelagert"
+        },
+        "timeHorizon": {
+          "short_term": "Kurzfristig",
+          "medium_term": "Mittelfristig",
+          "long_term": "Langfristig"
+        },
+        "financialMagnitude": {
+          "low": "Gering",
+          "medium": "Mittel",
+          "high": "Hoch",
+          "very_high": "Sehr hoch"
+        },
+        "financialLikelihood": {
+          "remote": "Unwahrscheinlich",
+          "possible": "Möglich",
+          "likely": "Wahrscheinlich",
+          "very_likely": "Sehr wahrscheinlich"
+        },
+        "impactScale": {
+          "limited": "Begrenzt",
+          "moderate": "Mäßig",
+          "significant": "Erheblich",
+          "widespread": "Weitreichend"
+        },
+        "impactScope": {
+          "limited": "Eng begrenzt",
+          "moderate": "Mittel",
+          "deep": "Tiefgreifend",
+          "fundamental": "Grundlegend"
+        },
+        "impactIrremediable": {
+          "reversible": "Umkehrbar",
+          "partially_reversible": "Teilweise umkehrbar",
+          "irremediable": "Nicht behebbar"
+        }
+      }
+    },
+    "engagementPanel": {
+      "add": "Einbindung hinzufügen",
+      "formTitle": "Stakeholder-Einbindung erfassen",
+      "group": "Stakeholder-Gruppe",
+      "method": "Methode",
+      "date": "Datum",
+      "participants": "Teilnehmende",
+      "concerns": "Zentrale Anliegen",
+      "linkedIros": "Verknüpfte IROs",
+      "save": "Einbindung speichern",
+      "empty": "Für dieses Berichtsjahr sind noch keine Stakeholder-Einbindungen erfasst.",
+      "saveFailed": "Die Einbindung konnte nicht gespeichert werden.",
+      "deleteFailed": "Die Einbindung konnte nicht gelöscht werden.",
+      "deleteConfirm": "Diese Stakeholder-Einbindung löschen?",
+      "edit": "Einbindung „{group}“ bearbeiten",
+      "delete": "Einbindung „{group}“ löschen",
+      "groups": {
+        "employees": "Beschäftigte",
+        "customers": "Kundschaft",
+        "suppliers": "Lieferanten",
+        "communities": "Gemeinschaften",
+        "investors": "Investoren",
+        "regulators": "Aufsichtsbehörden",
+        "ngos": "Nichtregierungsorganisationen"
+      },
+      "methods": {
+        "survey": "Umfrage",
+        "interview": "Einzelgespräch",
+        "workshop": "Arbeitstreffen",
+        "panel": "Gremium",
+        "written_consultation": "Schriftliche Konsultation"
+      }
+    },
+    "thresholdPanel": {
+      "title": "Wesentlichkeitsschwellen",
+      "hint": "Ein IRO ist wesentlich, wenn sein Wert für finanzielle Wesentlichkeit oder für Auswirkungswesentlichkeit die Schwelle erreicht (0–100). Eine Änderung bewertet alle IROs dieses Jahres neu.",
+      "change": "Schwellen ändern",
+      "financial": "Schwelle finanzielle Wesentlichkeit",
+      "impact": "Schwelle Auswirkungswesentlichkeit",
+      "save": "Schwellen speichern",
+      "cancel": "Abbrechen",
+      "saved": "Schwellen gespeichert: {material} von {total} IROs sind wesentlich.",
+      "saveFailed": "Die Schwellen konnten nicht gespeichert werden."
+    }
   },
   "carbon": {
     "title": "CO2-Fussabdruck-Rechner",
@@ -94,7 +219,39 @@
       "error": "Fehler (blockiert Einreichung)",
       "warning": "Warnung (Prüfung empfohlen)"
     },
-    "myAssignments": "Meine Zuweisungen"
+    "myAssignments": "Meine Zuweisungen",
+    "subtitle": "Erhebung von ESG-Kennzahlen für einen Berichtszeitraum. Jede Kennzahl wird einer Person zugewiesen; eine andere Person prüft den Wert und gibt ihn frei oder zurück, ein freigegebener Wert wird zur Messung der Kennzahl.",
+    "loadFailed": "Die Datenerhebung konnte nicht geladen werden.",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "nothingToSubmit": "Nichts einzureichen.",
+    "dueOn": "fällig am {date}",
+    "status": {
+      "pending": "Offen",
+      "submitted": "Eingereicht",
+      "approved": "Freigegeben",
+      "rejected": "Zurückgegeben"
+    },
+    "value": "Wert ({unit})",
+    "evidence": "Quelle oder Nachweis",
+    "reviewQueue": "Wartet auf Ihre Prüfung",
+    "approve": "Freigeben",
+    "reject": "Zurückgeben",
+    "rejectReason": "Grund der Rückgabe",
+    "noCampaigns": "Noch keine Erhebungen.",
+    "period": "Berichtszeitraum",
+    "deadline": "Frist",
+    "progressLabel": "Fortschritt",
+    "approvedOf": "{approved} von {total} freigegeben",
+    "toReview": "{count} zu prüfen",
+    "newCampaign": "Erhebung starten",
+    "campaignTitle": "Titel",
+    "periodStart": "Zeitraum von",
+    "periodEnd": "Zeitraum bis",
+    "metrics": "Kennzahlen",
+    "assignee": "Zugewiesen an",
+    "reviewer": "Prüfung durch",
+    "choosePerson": "Person auswählen",
+    "start": "Erhebung starten"
   },
   "supplyChain": {
     "title": "Lieferketten-ESG",
@@ -109,7 +266,42 @@
     "correctiveAction": "Korrekturmaßnahme",
     "lksg": "LkSG-Sorgfaltspflichten",
     "dashboard": "Lieferketten-ESG-Dashboard",
-    "riskMap": "Geographische Risikokarte"
+    "riskMap": "Geographische Risikokarte",
+    "back": "Zurück zu den Emissionen",
+    "hotspotsTitle": "Lieferketten-Hotspots",
+    "hotspotsDescription": "Scope-3-Emissionen nach Kategorie des GHG Protocol und ESG-Risiko der Lieferanten nach Land",
+    "year": "Jahr",
+    "loadFailed": "Die Lieferketten-Auswertung konnte nicht geladen werden.",
+    "totalScope3": "Scope 3 gesamt",
+    "assessedSuppliers": "Bewertete Lieferanten",
+    "highRiskSuppliers": "Lieferanten mit hohem oder kritischem Risiko",
+    "byCategory": "Scope-3-Emissionen nach Kategorie",
+    "noEmissions": "Für {year} sind keine Scope-3-Aktivitätsdaten erfasst.",
+    "uncategorised": "Ohne Kategorie",
+    "byCountry": "ESG-Risiko der Lieferanten nach Land",
+    "noAssessments": "Es liegen noch keine ESG-Bewertungen von Lieferanten vor.",
+    "country": "Land",
+    "suppliers": "Lieferanten",
+    "avgScore": "Mittlerer ESG-Wert",
+    "highRisk": "Hohes oder kritisches Risiko",
+    "unknownCountry": "Land nicht angegeben",
+    "scope3Category": {
+      "c1": "1 Eingekaufte Waren und Dienstleistungen",
+      "c2": "2 Kapitalgüter",
+      "c3": "3 Brennstoff- und energiebezogene Aktivitäten",
+      "c4": "4 Vorgelagerter Transport und Verteilung",
+      "c5": "5 Abfall aus dem Betrieb",
+      "c6": "6 Geschäftsreisen",
+      "c7": "7 Pendelverkehr der Beschäftigten",
+      "c8": "8 Vorgelagerte gemietete Sachanlagen",
+      "c9": "9 Nachgelagerter Transport und Verteilung",
+      "c10": "10 Verarbeitung verkaufter Produkte",
+      "c11": "11 Nutzung verkaufter Produkte",
+      "c12": "12 Umgang mit verkauften Produkten am Lebensende",
+      "c13": "13 Nachgelagerte vermietete Sachanlagen",
+      "c14": "14 Franchises",
+      "c15": "15 Investitionen"
+    }
   },
   "climateScenarios": {
     "title": "TCFD-Klimaszenarien",
@@ -143,6 +335,108 @@
       "assessed": "Bewertet",
       "mitigated": "Gemindert",
       "closed": "Abgeschlossen"
+    },
+    "riskCategories": {
+      "acute": "Akut",
+      "chronic": "Chronisch",
+      "policy": "Politik und Recht",
+      "legal": "Recht",
+      "technology": "Technologie",
+      "market": "Markt",
+      "reputation": "Reputation"
+    }
+  },
+  "scope3Page": {
+    "title": "Scope 3 — Alle {count} Kategorien",
+    "subtitle": "GHG Protocol Scope 3: Vorgelagerte und nachgelagerte Wertschöpfungskette",
+    "back": "Zurück zu den Emissionen",
+    "filter": {
+      "all": "Alle ({count})",
+      "upstream": "Vorgelagert ({count})",
+      "downstream": "Nachgelagert ({count})"
+    },
+    "categoryNumber": "Kat. {num}",
+    "direction": {
+      "upstream": "Vorgelagert",
+      "downstream": "Nachgelagert"
+    },
+    "categories": {
+      "purchased_goods": {
+        "name": "Eingekaufte Güter und Dienstleistungen",
+        "ghgName": "Purchased Goods & Services"
+      },
+      "capital_goods": {
+        "name": "Kapitalgüter",
+        "ghgName": "Capital Goods"
+      },
+      "fuel_energy": {
+        "name": "Brennstoff- und energiebezogene Emissionen",
+        "ghgName": "Fuel & Energy Activities"
+      },
+      "upstream_transport": {
+        "name": "Vorgelagerter Transport und Distribution",
+        "ghgName": "Upstream Transport & Distribution"
+      },
+      "waste": {
+        "name": "Abfallentsorgung im Betrieb",
+        "ghgName": "Waste Generated in Operations"
+      },
+      "business_travel": {
+        "name": "Geschäftsreisen",
+        "ghgName": "Business Travel"
+      },
+      "commuting": {
+        "name": "Pendlerverkehr der Mitarbeiter",
+        "ghgName": "Employee Commuting"
+      },
+      "upstream_leased": {
+        "name": "Vorgelagerte geleaste Vermögenswerte",
+        "ghgName": "Upstream Leased Assets"
+      },
+      "downstream_transport": {
+        "name": "Nachgelagerter Transport und Distribution",
+        "ghgName": "Downstream Transport & Distribution"
+      },
+      "processing": {
+        "name": "Verarbeitung verkaufter Produkte",
+        "ghgName": "Processing of Sold Products"
+      },
+      "use_of_products": {
+        "name": "Nutzung verkaufter Produkte",
+        "ghgName": "Use of Sold Products"
+      },
+      "end_of_life": {
+        "name": "End-of-Life-Behandlung verkaufter Produkte",
+        "ghgName": "End-of-Life Treatment"
+      },
+      "downstream_leased": {
+        "name": "Nachgelagerte geleaste Vermögenswerte",
+        "ghgName": "Downstream Leased Assets"
+      },
+      "franchises": {
+        "name": "Franchises",
+        "ghgName": "Franchises"
+      },
+      "investments": {
+        "name": "Investitionen",
+        "ghgName": "Investments"
+      }
+    }
+  },
+  "yoyPage": {
+    "title": "Jahresvergleich ESG-Kennzahlen",
+    "subtitle": "Veränderungen von ESG-Metriken gegenüber dem Vorjahr",
+    "filterLabel": "Nach ESRS-Standard filtern",
+    "filterAll": "Alle ESRS-Standards",
+    "cardTitle": "ESG-Kennzahlenübersicht",
+    "empty": "Keine ESG-Messwerte mit Vorjahresdaten verfügbar.",
+    "columns": {
+      "metric": "Metrik",
+      "esrs": "ESRS",
+      "currentValue": "Aktueller Wert",
+      "previousValue": "Vorjahreswert",
+      "change": "Veränderung (%)",
+      "explanation": "Erklärung"
     }
   }
 }

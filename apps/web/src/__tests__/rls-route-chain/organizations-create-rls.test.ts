@@ -37,6 +37,7 @@ import {
 } from "vitest";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { DEFAULT_REPORT_TEMPLATES } from "@grc/reporting";
 
 import {
   db,
@@ -88,11 +89,11 @@ vi.mock("next/server", async (orig) => {
   };
 });
 
-const SU_URL = process.env.DATABASE_URL!; // [OP-170] kein Rueckfallwert: setup-require-roles.ts erzwingt ihn
+const SU_URL = process.env.DATABASE_URL!; // [OP-170] no fallback value: setup-require-roles.ts enforces it
 const suClient = postgres(SU_URL, { max: 1 });
 const adminDb = drizzle(suClient, { schema });
 
-const APP_URL = process.env.APP_DATABASE_URL!; // [OP-170] kein Rueckfallwert: setup-require-roles.ts erzwingt ihn
+const APP_URL = process.env.APP_DATABASE_URL!; // [OP-170] no fallback value: setup-require-roles.ts enforces it
 
 const suffix = Date.now();
 let parentOrgId = "";
@@ -225,6 +226,18 @@ describe("O-2 POST /api/v1/organizations under grc_app", () => {
         `DELETE FROM module_config WHERE org_id IN (${ids})`,
       );
       await suClient.unsafe(
+        `DELETE FROM report_template WHERE org_id IN (${ids})`,
+      );
+      // [OP-355] System roles installed by the organization trigger.
+      await suClient.unsafe(
+        `DELETE FROM role_permission WHERE role_id IN
+           (SELECT id FROM custom_role WHERE org_id IN (${ids}))`,
+      );
+      await suClient.unsafe(`DELETE FROM custom_role WHERE org_id IN (${ids})`);
+      await suClient.unsafe(
+        `DELETE FROM threat_feed_source WHERE org_id IN (${ids})`,
+      );
+      await suClient.unsafe(
         `DELETE FROM user_organization_role WHERE org_id IN (${ids})`,
       );
     }
@@ -295,6 +308,37 @@ describe("O-2 POST /api/v1/organizations under grc_app", () => {
       `SELECT count(*)::text AS cnt FROM module_config WHERE org_id = '${data.id}'`,
     );
     expect(Number(modules[0].cnt)).toBeGreaterThan(0);
+
+    // [OP-349] …and the default report templates, a third write into the NEW
+    // org: report_template's insert policy accepts only rows of the current
+    // org, so this is refused unless it runs after the context switch.
+    const templates = await suClient.unsafe<{ name: string }[]>(
+      `SELECT name FROM report_template
+        WHERE org_id = '${data.id}' AND is_default ORDER BY name`,
+    );
+    expect(templates.map((t) => t.name)).toEqual(
+      DEFAULT_REPORT_TEMPLATES.map((t) => t.name).sort(),
+    );
+
+    // …and the three default threat feeds, under the same policy shape.
+    const feeds = await suClient.unsafe<{ cnt: string }[]>(
+      `SELECT count(*)::text AS cnt FROM threat_feed_source
+        WHERE org_id = '${data.id}' AND is_active`,
+    );
+    expect(Number(feeds[0].cnt)).toBe(3);
+
+    // [OP-355] …and the 19 system roles with their permission matrix,
+    // installed by the organization trigger of migration 0498. Before it, a
+    // new organisation had none.
+    const roles = await suClient.unsafe<{ cnt: string; perms: string }[]>(
+      `SELECT count(DISTINCT cr.id)::text AS cnt, count(rp.*)::text AS perms
+         FROM custom_role cr
+         LEFT JOIN role_permission rp ON rp.role_id = cr.id
+        WHERE cr.org_id = '${data.id}' AND cr.is_system`,
+    );
+    expect(Number(roles[0].cnt)).toBe(19);
+    // [OP-512] +2: ciso dms:write and programme:write (migration 0526)
+    expect(Number(roles[0].perms)).toBe(124);
   });
 
   it("unentitled — the same org admin creates a ROOT tenant: 403, and nothing is written", async () => {

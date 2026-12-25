@@ -181,10 +181,10 @@ export function buildHistogram(
 ): HistogramBucket[] {
   if (sortedValues.length === 0) return [];
 
-  // [OP-065] Die Leerprüfung steht direkt darüber; `?? 0` bzw. `?? minVal`
-  // schreiben das auf. `counts` war unbestimmt typisiert (`any[]` aus
-  // `new Array(n).fill(0)`) und hat die Indexzugriffe darauf ganz an der
-  // Prüfung vorbeigeführt — auch das ist jetzt `number[]`.
+  // [OP-065] The emptiness check is directly above; `?? 0` and `?? minVal`
+  // spell that out. `counts` was loosely typed (`any[]` from
+  // `new Array(n).fill(0)`) and led the index accesses on it entirely past
+  // the check — that too is now `number[]`.
   const minVal = sortedValues[0] ?? 0;
   const maxVal = sortedValues[sortedValues.length - 1] ?? minVal;
   const range = maxVal - minVal;
@@ -238,10 +238,10 @@ export function buildExceedanceCurve(
     let hi = sortedValues.length;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
-      // [OP-065] `lo < hi` sichert `mid ∈ [lo, hi-1] ⊂ [0, len-1]`. `?? +∞`
-      // hält die Schranke im unmöglichen Fall auf der sicheren Seite: ein
-      // nicht lesbarer Wert zählt als „über der Schwelle", die Suche
-      // verkleinert das Fenster und terminiert.
+      // [OP-065] `lo < hi` secures `mid ∈ [lo, hi-1] ⊂ [0, len-1]`. `?? +∞`
+      // keeps the bound on the safe side in the impossible case: an
+      // unreadable value counts as "above the threshold", the search narrows
+      // the window and terminates.
       if ((sortedValues[mid] ?? Number.POSITIVE_INFINITY) <= threshold) {
         lo = mid + 1;
       } else {
@@ -272,14 +272,13 @@ function computeSensitivity(
 ): SensitivityEntry[] {
   const subIterations = Math.min(iterations, 2000); // Reduced for speed
 
-  // [N-2 · Welle 6a] Hier stand `const baselineAle = lefMostLikely *
-  // lmMostLikely` — berechnet und nie gelesen. Der Rest der Funktion misst
-  // die Empfindlichkeit ueber die STREUUNG je Parameter (`stdDev`) und
-  // normiert auf deren Summe; ein Bezugswert kommt darin nicht vor. Die
-  // Zeile ist ein Ueberbleibsel der klassischen Tornado-Form
-  // (Abweichung relativ zum Basisfall) und wurde entfernt, statt sie
-  // stehen zu lassen und den Eindruck zu erwecken, sie ginge in die
-  // Rechnung ein. Das Ergebnis aendert sich dadurch nicht.
+  // [N-2 · Wave 6a] This used to be `const baselineAle = lefMostLikely *
+  // lmMostLikely` — computed and never read. The rest of the function
+  // measures sensitivity via the SPREAD per parameter (`stdDev`) and
+  // normalises to their sum; a reference value does not appear in it. The
+  // line was a leftover of the classic tornado form (deviation relative to
+  // the base case) and was removed rather than left standing to give the
+  // impression that it enters the calculation. The result does not change.
 
   // Vary LEF with LM fixed at mode
   const lefAleValues: number[] = [];

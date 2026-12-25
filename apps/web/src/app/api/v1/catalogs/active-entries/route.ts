@@ -56,6 +56,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .select({
       id: catalog.id,
       name: catalog.name,
+      // [OP-527] German name for the German UI
+      nameDe: catalog.nameDe,
       source: catalog.source,
       catalogType: catalog.catalogType,
     })
@@ -106,18 +108,18 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   // 3. Filter out already-assigned entries if requested
   let unassignedCount = 0;
   if (unassignedOnly) {
-    // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-077 → OP-178]
-    // Hier stand eine zweite Abfrage auf `catalog_entry_reference`, deren
-    // Ergebnis nie gelesen wurde. Sie konnte auch gar nichts liefern: der
-    // Text enthielt den Platzhalter `$1::uuid[]`, aber es wurden keine
-    // Parameter uebergeben — der Aufruf warf bei JEDEM Durchlauf, und der
-    // leere `catch` verschluckte den Fehler. Uebrig blieb ein Rundlauf zur
-    // Datenbank pro Anfrage. Entfernt.
-    // Was NICHT hier behoben wird: die verbliebene Abfrage baut ihren
-    // SQL-Text mit `'${ctx.orgId}'` und `"${entityTable}"` zusammen statt
-    // ueber gebundene Parameter. Beide Werte stammen heute aus der Sitzung
-    // bzw. aus einem Ternaer, sind also nicht vom Aufrufer steuerbar; die
-    // Form ist trotzdem die falsche und steht als OP-178 im Register.
+    // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-077 → OP-178]
+    // There used to be a second query on `catalog_entry_reference` here,
+    // whose result was never read. It could not have returned anything
+    // anyway: the text contained the placeholder `$1::uuid[]`, but no
+    // parameters were passed — the call threw on EVERY run, and the empty
+    // `catch` swallowed the error. What remained was one round trip to the
+    // database per request. Removed.
+    // What is NOT fixed here: the remaining query assembles its SQL text
+    // with `'${ctx.orgId}'` and `"${entityTable}"` instead of via bound
+    // parameters. Both values currently come from the session or from a
+    // ternary, so they cannot be controlled by the caller; the form is
+    // still the wrong one and is recorded as OP-178 in the register.
     // Simpler approach: check if a risk/control exists with this catalogEntryId
     try {
       const entityTable = catalogType === "risk" ? "risk" : "control";

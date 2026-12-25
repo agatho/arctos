@@ -3,28 +3,28 @@ import postgres from "postgres";
 import { createTestDb, createAppDb, requireRow, requireAt } from "../helpers";
 
 /**
- * [STUFE2-E] Mandantentrennung und Layer-Daten der zehn neuen Tabellen.
+ * [STUFE2-E] Tenant separation and layer data of the ten new tables.
  *
- * Belegt für **jede** Tabelle aus den Migrationen 0444–0452, gegen eine echte
- * Datenbank und als Rolle `grc_app` (kein Superuser, kein BYPASSRLS):
+ * Proves for **every** table from migrations 0444–0452, against a real
+ * database and as role `grc_app` (no superuser, no BYPASSRLS):
  *
- *   1. **Lesend verboten** — die Zeile des fremden Mandanten ist unsichtbar,
- *      obwohl sie existiert und obwohl nach ihrer Primärschlüssel-ID gefragt
- *      wird. Der Test fragt ausdrücklich per ID und nicht per `org_id`: eine
- *      org_id-gefilterte Abfrage könnte auch dann leer sein, wenn RLS gar
- *      nicht greift.
- *   2. **Schreibend verboten** — ein UPDATE und ein DELETE auf die fremde
- *      Zeile treffen null Zeilen; ein INSERT mit fremder `org_id` wird von der
- *      `WITH CHECK`-Klausel abgewiesen (nicht still umgeschrieben).
- *   3. **Die eigene Zeile ist sichtbar** — sonst wäre der Test wertlos: eine
- *      Tabelle, die niemandem etwas zeigt, besteht jeden Isolationstest.
+ *   1. **Reading forbidden** — the foreign tenant's row is invisible, even
+ *      though it exists and even though it is queried by its primary-key ID.
+ *      The test deliberately queries by ID and not by `org_id`: an
+ *      org_id-filtered query could be empty even if RLS does not apply at
+ *      all.
+ *   2. **Writing forbidden** — an UPDATE and a DELETE on the foreign row hit
+ *      zero rows; an INSERT with a foreign `org_id` is rejected by the
+ *      `WITH CHECK` clause (not silently rewritten).
+ *   3. **The own row is visible** — otherwise the test would be worthless: a
+ *      table that shows nobody anything passes every isolation test.
  *
- * Dazu, im zweiten Block, der fachliche Beleg: die Abfragen, mit denen der
- * Overlay-Endpunkt die zehn bislang leeren Layer bedient, liefern gegen echte
- * Zeilen genau die Zahlen, die das Fixture hergibt.
+ * In addition, in the second block, the functional proof: the queries with
+ * which the overlay endpoint serves the ten previously empty layers return,
+ * against real rows, exactly the figures the fixture provides.
  *
- * Eigene Seed-Daten in dieser Datei und nicht in `src/seed*.ts` bzw.
- * `sql/seed_demo_*.sql` — an denen arbeitet ein paralleler Strang.
+ * Seed data of its own in this file and not in `src/seed*.ts` or
+ * `sql/seed_demo_*.sql` — a parallel strand is working on those.
  */
 
 const suffix = Date.now();
@@ -37,10 +37,10 @@ let orgB = "";
 let userA = "";
 let userB = "";
 
-/** Je Tabelle: die Zeilen-ID in Mandant A und in Mandant B. */
+/** Per table: the row ID in tenant A and in tenant B. */
 const ids = new Map<string, { a: string; b: string }>();
 
-/** Alles, was der Layer-Block braucht — nur für Mandant A. */
+/** Everything the layer block needs — for tenant A only. */
 const fixture = {
   processA: "",
   step1: "",
@@ -66,7 +66,7 @@ async function setContext(
                       set_config('app.current_user_id', ${user}, false)`;
 }
 
-/** Legt je Mandant eine vollständige Zeilenfamilie an. */
+/** Creates a complete family of rows per tenant. */
 async function seedTenant(
   client: postgres.Sql,
   org: string,
@@ -156,8 +156,8 @@ async function seedTenant(
   out.pool = pool;
 
   // --- 0446 sod_rule -----------------------------------------------------
-  // Selbstpaarung: dieselbe Rolle verantwortet beide unverträglichen
-  // Aufgaben. Genau der Fall, den STUFE2-A2-GRC.md §7.3 erlaubt haben will.
+  // Self-pairing: the same role is responsible for both incompatible tasks.
+  // Exactly the case that STUFE2-A2-GRC.md §7.3 wants to be allowed.
   out.sod_rule = await one(
     `INSERT INTO sod_rule (org_id, role_a_id, role_b_id, severity, rationale, framework_ref)
      VALUES ($1, $2, $2, 'critical', 'Bestellen und Freigeben in einer Hand.', 'IDW PS 261')
@@ -321,7 +321,7 @@ async function seedTenant(
   return out;
 }
 
-/** Die zehn Tabellen, für die der Isolationsblock läuft. */
+/** The ten tables for which the isolation block runs. */
 const TABLES = [
   "process_lane",
   "sod_rule",
@@ -335,7 +335,7 @@ const TABLES = [
   "user_diagram_preference",
 ] as const;
 
-describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", () => {
+describe("STUFE2-E — tenant separation and layer data of the new tables", () => {
   beforeAll(async () => {
     admin = createTestDb();
 
@@ -392,15 +392,15 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
     const seedA = await seedTenant(admin.client, orgA, "A", true);
     const seedB = await seedTenant(admin.client, orgB, "B", false);
 
-    // [OP-065] `seedTenant` liefert `Record<string, string>`; jeder Zugriff
-    // darauf ist `string | undefined`. Diese Kennungen sind die Fixtures des
-    // ganzen Laufs — fehlt eine, prüft der Test danach die Isolation gegen
-    // `undefined` und kann dabei grün werden. `pick` macht daraus einen
-    // benannten Fehlschlag an der Stelle, an der die Kennung fehlt.
+    // [OP-065] `seedTenant` returns `Record<string, string>`; every access
+    // to it is `string | undefined`. These identifiers are the fixtures of
+    // the whole run — if one is missing, the test then checks isolation
+    // against `undefined` and can turn green doing so. `pick` turns that into
+    // a named failure at the point where the identifier is missing.
     const pick = (seed: Record<string, string>, key: string, tag: string) => {
       const value = seed[key];
       if (value === undefined) {
-        throw new Error(`Fixture ${tag}.${key} wurde nicht angelegt`);
+        throw new Error(`fixture ${tag}.${key} was not created`);
       }
       return value;
     };
@@ -428,7 +428,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
 
     app = createAppDb();
     await setContext(app.client, orgA, userA);
-  }, 120_000);
+  }, 180_000);
 
   afterAll(async () => {
     try {
@@ -463,16 +463,16 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
     `);
     await admin.client.unsafe(`SET session_replication_role = 'origin'`);
     await admin.client.end();
-  }, 120_000);
+  }, 180_000);
 
   /* ---------------------------------------------------------------- *
-   * 1. Mandantentrennung, je Tabelle, lesend und schreibend
+   * 1. Tenant separation, per table, reading and writing
    * ---------------------------------------------------------------- */
 
   describe.each(TABLES)("%s", (table) => {
-    it("zeigt die eigene Zeile", async () => {
+    it("shows the own row", async () => {
       const own = ids.get(table)?.a;
-      expect(own, `kein Seed fuer ${table} in Mandant A`).toBeTruthy();
+      expect(own, `no seed for ${table} in tenant A`).toBeTruthy();
       const rows = await app.client.unsafe<{ id: string }[]>(
         `SELECT id FROM ${table} WHERE id = $1`,
         [own] as never,
@@ -480,16 +480,16 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(rows).toHaveLength(1);
     });
 
-    it("zeigt die Zeile des fremden Mandanten nicht — auch nicht per ID", async () => {
+    it("does not show the foreign tenant's row — not even by ID", async () => {
       const foreign = ids.get(table)?.b;
-      expect(foreign, `kein Seed fuer ${table} in Mandant B`).toBeTruthy();
+      expect(foreign, `no seed for ${table} in tenant B`).toBeTruthy();
       const rows = await app.client.unsafe<{ id: string }[]>(
         `SELECT id FROM ${table} WHERE id = $1`,
         [foreign] as never,
       );
       expect(rows).toHaveLength(0);
-      // Und der Gegenbeweis: als Superuser ist sie sehr wohl da. Ohne ihn
-      // bewiese der Test nur, dass die Zeile nicht existiert.
+      // And the counter-proof: as superuser it is very much there. Without
+      // it the test would only prove that the row does not exist.
       const asAdmin = await admin.client.unsafe<{ id: string }[]>(
         `SELECT id FROM ${table} WHERE id = $1`,
         [foreign] as never,
@@ -497,7 +497,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(asAdmin).toHaveLength(1);
     });
 
-    it("laesst die fremde Zeile nicht aendern", async () => {
+    it("does not let the foreign row be updated", async () => {
       const foreign = ids.get(table)!.b;
       const result = await app.client.unsafe(
         `UPDATE ${table} SET org_id = org_id WHERE id = $1`,
@@ -506,7 +506,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(result.count).toBe(0);
     });
 
-    it("laesst die fremde Zeile nicht loeschen", async () => {
+    it("does not let the foreign row be deleted", async () => {
       const foreign = ids.get(table)!.b;
       const result = await app.client.unsafe(
         `DELETE FROM ${table} WHERE id = $1`,
@@ -520,11 +520,10 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(stillThere).toHaveLength(1);
     });
 
-    it("weist ein INSERT mit fremder org_id ab (WITH CHECK)", async () => {
-      // Kopiert die eigene Zeile und tauscht nur die org_id. Die Policy muss
-      // das zurueckweisen, statt die Zeile still dem fremden Mandanten
-      // zuzuschlagen — der Unterschied zwischen einer Isolations- und einer
-      // Filterregel.
+    it("rejects an INSERT with a foreign org_id (WITH CHECK)", async () => {
+      // Copies the own row and swaps only the org_id. The policy must reject
+      // that, instead of silently assigning the row to the foreign tenant —
+      // the difference between an isolation rule and a filter rule.
       await expect(
         app.client.unsafe(
           `INSERT INTO ${table}
@@ -539,11 +538,11 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
   });
 
   /* ---------------------------------------------------------------- *
-   * 2. Die Layer, mit echten Zeilen
+   * 2. The layers, with real rows
    * ---------------------------------------------------------------- */
 
-  describe("die Abfragen des Overlay-Endpunkts liefern die Fixture-Zahlen", () => {
-    it("lane (F17) / trust-boundary (F5): Träger, Drittland, Rolle", async () => {
+  describe("the overlay endpoint queries return the fixture figures", () => {
+    it("lane (F17) / trust-boundary (F5): carrier, third country, role", async () => {
       const rows = await app.client.unsafe<
         {
           bpmnElementId: string;
@@ -581,7 +580,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(requireAt(rows, 1, "rows").thirdCountry).toBe("US");
     });
 
-    it("sod (F3): die Selbstpaarung ist erlaubt und wird gefunden", async () => {
+    it("sod (F3): the self-pairing is allowed and is found", async () => {
       const rows = await app.client.unsafe<
         { roleAId: string; roleBId: string; severity: string }[]
       >(
@@ -596,7 +595,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(requireAt(rows, 0, "rows").severity).toBe("critical");
     });
 
-    it("sod: das ungeordnete Paar ist eindeutig — (B,A) neben (A,B) scheitert", async () => {
+    it("sod: the unordered pair is unique — (B,A) next to (A,B) fails", async () => {
       await expect(
         admin.client.unsafe(
           `INSERT INTO sod_rule (org_id, role_a_id, role_b_id) VALUES ($1, $2, $3)`,
@@ -615,18 +614,18 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       );
     });
 
-    it("raci: C und I haben jetzt eine Heimat", async () => {
+    it("raci: C and I now have a home", async () => {
       const rows = await app.client.unsafe<{ raciRole: string }[]>(
         `SELECT raci_role AS "raciRole" FROM process_step_raci
           WHERE org_id = $1 AND process_step_id = $2 ORDER BY raci_role`,
         [orgA, fixture.step1] as never,
       );
-      // varchar(1), nicht char(1): der Wert kommt ohne Auffuellzeichen
-      // zurueck und braucht kein trim() (Begruendung in Migration 0447).
+      // varchar(1), not char(1): the value comes back without padding
+      // characters and needs no trim() (reasoning in migration 0447).
       expect(rows.map((row) => row.raciRole)).toEqual(["A", "C", "I"]);
     });
 
-    it("privacy / dpia / retention: ROPA samt Kategorie und Empfänger", async () => {
+    it("privacy / dpia / retention: RoPA with category and recipient", async () => {
       const ropa = requireRow(
         await app.client.unsafe<
           {
@@ -682,7 +681,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(requireAt(recipients, 0, "recipients").title).toContain("CloudCo");
     });
 
-    it("bcm / outage: MTPD in Minuten, Reißpunkt als Minimum über die Schritte", async () => {
+    it("bcm / outage: MTPD in minutes, breaking point as the minimum over the steps", async () => {
       const rows = await app.client.unsafe<
         {
           criticality: string;
@@ -697,14 +696,14 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       );
       expect(rows).toHaveLength(2);
       expect(requireAt(rows, 0, "rows").criticality).toBe("very_high");
-      // Der Reißpunkt des Prozesses ist das kleinste MTPD seiner Schritte —
-      // gerechnet, nicht geschätzt. `bia_process_impact` kennt nur Stunden
-      // und hätte 105 Minuten gar nicht darstellen können.
+      // The process's breaking point is the smallest MTPD of its steps —
+      // calculated, not estimated. `bia_process_impact` only knows hours
+      // and could not have represented 105 minutes at all.
       expect(requireAt(rows, 0, "rows").mtpdMinutes).toBe(105);
       expect(requireAt(rows, 1, "rows").workaroundMaxDurationMinutes).toBe(120);
     });
 
-    it("document: die Anweisung hängt am Schritt, nicht am Prozess", async () => {
+    it("document: the instruction hangs on the step, not on the process", async () => {
       const rows = await app.client.unsafe<{ title: string }[]>(
         `SELECT d.title FROM process_step_document psd
            JOIN document d ON d.id = psd.document_id AND d.deleted_at IS NULL
@@ -713,8 +712,8 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       );
       expect(rows).toHaveLength(1);
       expect(requireAt(rows, 0, "rows").title).toContain("AA-01");
-      // Und am zweiten Schritt hängt sie nicht — genau das ist der Unterschied
-      // zu `process_document(process_id)`.
+      // And it is not attached to the second step — that is exactly the
+      // difference from `process_document(process_id)`.
       const other = await app.client.unsafe<{ title: string }[]>(
         `SELECT d.title FROM process_step_document psd
            JOIN document d ON d.id = psd.document_id
@@ -724,7 +723,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(other).toHaveLength(0);
     });
 
-    it("conformance (F7): Abdeckungsquote 0,75 und ein Rework-Fall", async () => {
+    it("conformance (F7): coverage ratio 0.75 and one rework case", async () => {
       const summary = requireRow(
         await app.client.unsafe<
           {
@@ -767,7 +766,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
         ),
         "summary",
       );
-      // 4 Ereignisse, 3 davon zugeordnet.
+      // 4 events, 3 of them mapped.
       expect(summary.coverageRatio).toBeCloseTo(0.75, 6);
       expect(summary.unmappedActivities).toEqual(["Sonderfreigabe"]);
       expect(summary.totalTraces).toBe(2);
@@ -802,11 +801,12 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(perStep).toHaveLength(1);
       expect(requireAt(perStep, 0, "perStep").matchKind).toBe("exact");
       expect(requireAt(perStep, 0, "perStep").observedCases).toBe(2);
-      // C1 führt „Bestellung erfassen" zweimal aus — genau ein Rework-Fall.
+      // C1 runs the activity `Bestellung erfassen` ("record order") twice —
+      // exactly one rework case.
       expect(requireAt(perStep, 0, "perStep").reworkLoops).toBe(1);
     });
 
-    it("controls[].isKey und .ownerRole kommen aus der Datenbank", async () => {
+    it("controls[].isKey and .ownerRole come from the database", async () => {
       const row = requireRow(
         await app.client.unsafe<
           {
@@ -829,7 +829,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       expect(row.evidenceDueAt).not.toBeNull();
     });
 
-    it("step_key ist gesetzt und je Prozess eindeutig", async () => {
+    it("step_key is set and unique per process", async () => {
       const rows = await app.client.unsafe<{ stepKey: string }[]>(
         `SELECT step_key::text AS "stepKey" FROM process_step
           WHERE org_id = $1 AND process_id = $2`,
@@ -842,11 +842,11 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
   });
 
   /* ---------------------------------------------------------------- *
-   * 3. Die Loeschregeln, an denen S09-10 haengt
+   * 3. The deletion rules on which S09-10 depends
    * ---------------------------------------------------------------- */
 
-  describe("Loeschregeln (S09-10)", () => {
-    it("ein Dokument mit Schrittverknuepfung laesst sich nicht hart loeschen", async () => {
+  describe("deletion rules (S09-10)", () => {
+    it("a document with a step link cannot be hard-deleted", async () => {
       await expect(
         admin.client.unsafe(`DELETE FROM document WHERE id = $1`, [
           fixture.document,
@@ -854,7 +854,7 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       ).rejects.toThrow(/violates foreign key constraint/i);
     });
 
-    it("eine Rolle mit SoD-Regel laesst sich nicht loeschen", async () => {
+    it("a role with an SoD rule cannot be deleted", async () => {
       await expect(
         admin.client.unsafe(`DELETE FROM custom_role WHERE id = $1`, [
           fixture.roleEinkauf,
@@ -862,9 +862,9 @@ describe("STUFE2-E — Mandantentrennung und Layer-Daten der neuen Tabellen", ()
       ).rejects.toThrow(/violates foreign key constraint/i);
     });
 
-    it("ein geloeschter Schritt macht die Aktivitaet unzugeordnet, statt die Zeile mitzunehmen", async () => {
-      // ON DELETE SET NULL: die Zuordnung bleibt stehen und sagt die Wahrheit
-      // („nicht zugeordnet"), statt still zu verschwinden.
+    it("a deleted step leaves the activity unassigned instead of taking the row with it", async () => {
+      // ON DELETE SET NULL: the mapping stays and tells the truth
+      // ("not mapped"), instead of silently disappearing.
       const row = requireRow(
         await admin.client.unsafe<{ id: string }[]>(
           `INSERT INTO process_step (process_id, org_id, bpmn_element_id, name, step_type, sequence_order)

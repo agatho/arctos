@@ -20,34 +20,36 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     Math.max(1, parseInt(url.searchParams.get("horizonDays") ?? "90", 10)),
   );
 
+  // [OP-462] contract has no end_date; its end is expiration_date. The rows
+  // keep the end_date field name the response has always used.
   const data = await withReadContext(ctx, async (tx) => {
     const overdue = await tx.execute(sql`
-      SELECT c.id, c.title, c.contract_type, c.status, c.end_date,
+      SELECT c.id, c.title, c.contract_type, c.status, c.expiration_date AS end_date,
              v.id AS vendor_id, v.name AS vendor_name, v.dora_critical_ict, v.lksg_tier_1,
-             EXTRACT(DAY FROM (now() - c.end_date))::int AS days_overdue
+             EXTRACT(DAY FROM (now() - c.expiration_date))::int AS days_overdue
       FROM contract c
       JOIN vendor v ON v.id = c.vendor_id
       WHERE c.org_id = ${ctx.orgId}
         AND c.deleted_at IS NULL
-        AND c.end_date IS NOT NULL
-        AND c.end_date < now()
+        AND c.expiration_date IS NOT NULL
+        AND c.expiration_date < now()
         AND c.status IN ('active', 'renewal', 'pending_approval')
-      ORDER BY c.end_date ASC
+      ORDER BY c.expiration_date ASC
       LIMIT 100
     `);
 
     const upcoming = await tx.execute(sql`
-      SELECT c.id, c.title, c.contract_type, c.status, c.end_date,
+      SELECT c.id, c.title, c.contract_type, c.status, c.expiration_date AS end_date,
              v.id AS vendor_id, v.name AS vendor_name, v.dora_critical_ict, v.lksg_tier_1,
-             EXTRACT(DAY FROM (c.end_date - now()))::int AS days_remaining
+             EXTRACT(DAY FROM (c.expiration_date - now()))::int AS days_remaining
       FROM contract c
       JOIN vendor v ON v.id = c.vendor_id
       WHERE c.org_id = ${ctx.orgId}
         AND c.deleted_at IS NULL
-        AND c.end_date IS NOT NULL
-        AND c.end_date BETWEEN now() AND now() + (${horizonDays}::int * interval '1 day')
+        AND c.expiration_date IS NOT NULL
+        AND c.expiration_date BETWEEN now() AND now() + (${horizonDays}::int * interval '1 day')
         AND c.status IN ('active', 'renewal')
-      ORDER BY c.end_date ASC
+      ORDER BY c.expiration_date ASC
       LIMIT 200
     `);
 

@@ -24,14 +24,14 @@ import type { SQL } from "drizzle-orm";
 
 // POST /api/v1/contracts — Create contract
 //
-// #WAVE23-C3: gewrappt in withErrorHandler. Wave 22 berichtete
-// "POST /contracts {name:'…'} → 500 empty body" statt erwartetem 422
-// oder 201. Der Wave-22-Hotfix mappte `name → title` im Schema
-// (packages/shared/src/schemas/tprm.ts:526), aber die POST-Route war
-// nicht in withErrorHandler — uncaught Drizzle-Exceptions wurden zu
-// Next.js' empty-500-Default. Jetzt: jeder Drizzle-/PG-Crash landet
-// als RFC-7807 problem+json mit RequestID, jeder Schema-Reject als
-// 422 mit Field-Errors. Empty 500 ist damit unmöglich.
+// #WAVE23-C3: wrapped in withErrorHandler. Wave 22 reported
+// "POST /contracts {name:'…'} → 500 empty body" instead of the expected 422
+// or 201. The Wave 22 hotfix mapped `name → title` in the schema
+// (packages/shared/src/schemas/tprm.ts:526), but the POST route was
+// not in withErrorHandler — uncaught Drizzle exceptions became
+// Next.js' empty-500 default. Now: every Drizzle/PG crash ends up
+// as RFC 7807 problem+json with a RequestID, every schema reject as
+// 422 with field errors. An empty 500 is thus impossible.
 export const POST = withErrorHandler(async function POST(req: Request) {
   // #WAVE19-MAR-P0-02: contract_manager + vendor_manager are the
   // operator roles that own contract lifecycles in TPRM.

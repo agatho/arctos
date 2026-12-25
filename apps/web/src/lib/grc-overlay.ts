@@ -1,27 +1,27 @@
 /**
- * Der Rechenkern des Overlay-Endpunkts aus Plan §3.3.6.
+ * The computational core of the overlay endpoint from plan §3.3.6.
  *
- * `GET /api/v1/processes/:id/diagram-overlay` liefert genau die Nutzlast, die
- * die GRC-Diagrammschicht erwartet (`packages/bpmn/src/grc/contract.ts`,
- * beschrieben in `docs/bpmn-engine/STUFE2-A2-GRC.md` §4.1). Diese Datei enthält
- * die **reine** Abbildung von Datenbankzeilen auf `GrcOverlayData` — kein
- * `fetch`, kein Drizzle, kein `Date.now()`. Die Route daneben tut nichts
- * anderes, als die Zeilen zu holen und sie hier hineinzureichen; damit ist der
- * fachlich interessante Teil ohne Datenbank testbar.
+ * `GET /api/v1/processes/:id/diagram-overlay` returns exactly the payload the
+ * GRC diagram layer expects (`packages/bpmn/src/grc/contract.ts`, described
+ * in `docs/bpmn-engine/STUFE2-A2-GRC.md` §4.1). This file contains the
+ * **pure** mapping from database rows to `GrcOverlayData` — no `fetch`, no
+ * Drizzle, no `Date.now()`. The route next to it does nothing but fetch the
+ * rows and hand them in here; that makes the part that matters to the domain
+ * testable without a database.
  *
- * **Die Regel, die über allem steht: nichts erfinden.** Wo das heutige Schema
- * ein Vertragsfeld nicht trägt, bleibt das Feld weg. Es bekommt keinen
- * Ersatzwert, keine Schätzung und keinen Platzhaltertitel. Ein Prüfungswerkzeug,
- * das eine Lücke als Aussage darstellt, ist schlimmer als eines, das die Lücke
- * zeigt. `MISSING_TODAY` unten führt jedes weggelassene Feld mit Grund; ein Test
- * prüft, dass die dort genannten Felder im Ergebnis tatsächlich fehlen.
+ * **The rule above everything: invent nothing.** Where today's schema does
+ * not carry a contract field, the field is omitted. It gets no substitute
+ * value, no estimate and no placeholder title. An audit tool that presents a
+ * gap as a statement is worse than one that shows the gap. `MISSING_TODAY`
+ * below lists every omitted field with its reason; a test checks that the
+ * fields named there are actually absent from the result.
  *
- * Der Unterschied zu `components/bpmn/bpmn-grc-bridge.ts` (die Vorstufe, die
- * aus den heutigen Client-Routen baute): dort gab es nur Zählwerte, also
- * Platzhalter-Kontrollen ohne Titel. Hier kommen die Kontrollen selbst aus der
- * Datenbank, samt Wirksamkeit, letztem Test und letztem Nachweis — und der
- * Join `process_step_risk ⋈ risk_control ⋈ process_step_control`, den der Plan
- * in §3.3.6 ausdrücklich in den Endpunkt und nicht in den Client legt.
+ * The difference to `components/bpmn/bpmn-grc-bridge.ts` (the precursor that
+ * built from today's client routes): there were only counts there, i.e.
+ * placeholder controls without a title. Here the controls themselves come
+ * from the database, with effectiveness, last test and last evidence — and
+ * the join `process_step_risk ⋈ risk_control ⋈ process_step_control`, which
+ * the plan in §3.3.6 explicitly puts into the endpoint and not the client.
  */
 
 import type {
@@ -59,7 +59,7 @@ import type {
 } from "@grc/bpmn/grc";
 
 /* ------------------------------------------------------------------ *
- * Eingangsformen — je eine Zeile, so wie die Abfrage sie liefert
+ * Input shapes — one row each, as the query returns them
  * ------------------------------------------------------------------ */
 
 export interface StepRow {
@@ -69,7 +69,7 @@ export interface StepRow {
   readonly calledProcessId: string | null;
   readonly raciResponsibleRoleId: string | null;
   readonly raciAccountableRoleId: string | null;
-  /** `process_step.step_key` seit Migration 0445. */
+  /** `process_step.step_key` since migration 0445. */
   readonly stepKey?: string | null;
 }
 
@@ -91,15 +91,15 @@ export interface ControlRow {
   readonly lastTestedAt: string | null;
   readonly lastTestResult: string | null;
   readonly lastEvidenceAt: string | null;
-  /** `control.is_key` seit Migration 0453. */
+  /** `control.is_key` since migration 0453. */
   readonly isKey?: boolean | null;
-  /** `control.owner_role_id` seit Migration 0453 — die Rolle, nicht der Nutzer. */
+  /** `control.owner_role_id` since migration 0453 — the role, not the user. */
   readonly ownerRoleId?: string | null;
-  /** `control.evidence_due_at` seit Migration 0453. */
+  /** `control.evidence_due_at` since migration 0453. */
   readonly evidenceDueAt?: string | null;
 }
 
-/** `risk_control` — die Verknüpfung, die F1 überhaupt erst rechenbar macht. */
+/** `risk_control` — the link that makes F1 computable in the first place. */
 export interface RiskControlRow {
   readonly riskId: string;
   readonly controlId: string;
@@ -111,7 +111,7 @@ export interface FindingRow {
   readonly title: string | null;
   readonly severity: string | null;
   readonly status: string | null;
-  /** `finding.remediation_due_date` — die Fälligkeit der Maßnahme (§3.4/A3). */
+  /** `finding.remediation_due_date` — the due date of the action (§3.4/A3). */
   readonly dueAt: string | null;
 }
 
@@ -139,7 +139,7 @@ export interface CommentRow {
   readonly lastAuthor: string | null;
 }
 
-/** `simulation_activity_param` — `activity_id` ist die BPMN-Element-ID. */
+/** `simulation_activity_param` — `activity_id` is the BPMN element ID. */
 export interface SimulationRow {
   readonly activityId: string;
   readonly durationMostLikely: number | null;
@@ -148,11 +148,11 @@ export interface SimulationRow {
 }
 
 /**
- * `process_framework_mapping` mit dem Schrittbezug aus Migration 0443.
+ * `process_framework_mapping` with the step reference from migration 0443.
  *
- * Vor 0443 trug die Tabelle die Zuordnung nur am Prozess; F8 war damit
- * strukturell datenlos. Die Spalte ist nullable — Zeilen ohne Schritt sind
- * weiterhin Prozessaussagen und werden hier nicht abgefragt.
+ * Before 0443 the table carried the mapping only on the process; F8 was
+ * therefore structurally without data. The column is nullable — rows without
+ * a step are still process-level statements and are not queried here.
  */
 export interface FrameworkRow {
   readonly processStepId: string;
@@ -162,16 +162,17 @@ export interface FrameworkRow {
   readonly entryTitle: string | null;
   readonly mappingStrength: string | null;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-015] Anzeigename aus `catalog.name` über
+   * [ARCTOS-FULL-2026-08-31 · OP-015] Display name from `catalog.name` via
    * `process_framework_mapping.catalog_id`.
    *
-   * Der Vertrag verlangt `frameworkName` als Pflichtfeld, und geliefert wurde
-   * bis Welle 3b der **Code** unter diesem Namen — im Chip stand `iso-27001`
-   * statt „ISO/IEC 27001:2022 Annex A". Der Anzeigename war die ganze Zeit da:
-   * `catalog.name` (nachgesehen im gemigrierten Schema, 20 Kataloge mit
-   * ausgeschriebenen Namen), erreichbar über die bereits vorhandene, nullable
-   * Spalte `catalog_id`. Fehlt die Verknüpfung, bleibt der Code stehen — eine
-   * Abkürzung ist wahr, ein aus dem Code zurückgerechneter Name wäre geraten.
+   * The contract requires `frameworkName` as a mandatory field, and until
+   * Wave 3b the **code** was delivered under that name — the chip showed
+   * `iso-27001` instead of "ISO/IEC 27001:2022 Annex A". The display name was
+   * there all along: `catalog.name` (checked in the migrated schema, 20
+   * catalogues with full names), reachable via the already existing, nullable
+   * column `catalog_id`. If the link is missing, the code stays — an
+   * abbreviation is true, a name reverse-engineered from the code would be a
+   * guess.
    */
   readonly frameworkName?: string | null;
 }
@@ -184,10 +185,10 @@ export interface DmnRow {
 
 /**
  * [ARCTOS-FULL-2026-08-31 · OP-012] `process_event_transition_map` (0476) —
- * beobachtete Übergänge als Knotenpaar.
+ * observed transitions as a node pair.
  *
- * Kantenkennungen stehen in keiner Tabelle dieses Schemas; die Auflösung auf
- * die Verbindungen macht die Diagrammschicht (`resolveTransitions`).
+ * Edge identifiers are stored in no table of this schema; resolving them to
+ * the connections is done by the diagram layer (`resolveTransitions`).
  */
 export interface TransitionRow {
   readonly fromElementId: string;
@@ -199,17 +200,17 @@ export interface TransitionRow {
 
 /**
  * [ARCTOS-FULL-2026-08-31 · OP-008] `kri` über `risk_id` ⋈ `process_step_risk`
- * — die Quelle von F15.
+ * — the source of F15.
  *
- * **Warum die Werte aus `kri` kommen und nicht aus `kri_measurement`.** Der
- * Ampelstand, der Trend und der letzte Messzeitpunkt werden bei jeder Messung
- * aus der Richtung gerechnet und an die Zeile zurückgeschrieben
- * (`POST /api/v1/kris/:id/measurements`). Sie hier aus der Zeitreihe neu zu
- * rechnen ergäbe eine zweite Wahrheit über dieselbe Frage — und die beiden
- * liefen beim ersten Unterschied in den Schwellen auseinander.
+ * **Why the values come from `kri` and not from `kri_measurement`.** The
+ * traffic-light state, the trend and the last measurement time are computed
+ * from the direction on every measurement and written back to the row
+ * (`POST /api/v1/kris/:id/measurements`). Recomputing them here from the
+ * time series would produce a second truth about the same question — and the
+ * two would diverge at the first difference in the thresholds.
  *
- * `hasThresholds` wird in der Abfrage gebildet und nicht hier abgeleitet: die
- * drei Schwellenspalten würden sonst nur dafür durch die Antwort wandern.
+ * `hasThresholds` is formed in the query and not derived here: otherwise the
+ * three threshold columns would travel through the response just for this.
  */
 export interface KriRow {
   readonly processStepId: string;
@@ -228,12 +229,11 @@ export interface KriRow {
 
 /**
  * [ARCTOS-FULL-2026-08-31 · OP-004] `security_incident` mit `process_step_id`
- * (Migration 0454) — die Quelle von F14.
+ * (migration 0454) — the source of F14.
  *
- * `isOpen` kommt **berechnet** aus der Abfrage und nicht als Statuszeichenkette
- * hier an: welche der sieben Lebenszyklusstufen als abgeschlossen gilt, ist
- * eine fachliche Festlegung und gehört an eine Stelle, nicht in jede Schicht,
- * die den Wert liest.
+ * `isOpen` arrives here **computed** by the query and not as a status string:
+ * which of the seven lifecycle stages counts as closed is a domain decision
+ * and belongs in one place, not in every layer that reads the value.
  */
 export interface IncidentRow {
   readonly processStepId: string;
@@ -248,12 +248,12 @@ export interface IncidentRow {
 
 /**
  * [ARCTOS-FULL-2026-08-31 · OP-005] `work_item` mit `process_step_id`
- * (Migration 0454) — die Quelle von F16.
+ * (migration 0454) — the source of F16.
  *
- * Geliefert werden **nur offene** Maßnahmen; abgeschlossene, veraltete und
- * abgebrochene filtert die Abfrage weg. Anders als bei Vorfällen (F14) ist das
- * hier richtig: eine erledigte Maßnahme ist kein Ereignis, das am Schritt
- * stattgefunden hat, sondern eine Aufgabe, die vom Tisch ist.
+ * **Only open** actions are returned; the query filters out completed,
+ * obsolete and cancelled ones. Unlike incidents (F14) this is right here: a
+ * completed action is not an event that happened at the step, but a task
+ * that is off the table.
  */
 export interface WorkItemRow {
   readonly processStepId: string;
@@ -266,9 +266,9 @@ export interface WorkItemRow {
 }
 
 /**
- * Aggregat eines aufgerufenen Prozesses (§3.4/A5, Roll-up).
+ * Aggregate of a called process (§3.4/A5, roll-up).
  *
- * Serverseitig gerechnet, weil der Client das fremde Diagramm nicht kennt.
+ * Computed on the server, because the client does not know the other diagram.
  */
 export interface CalledProcessRow {
   readonly processId: string;
@@ -281,15 +281,15 @@ export interface CalledProcessRow {
 }
 
 /* ------------------------------------------------------------------ *
- * STUFE2-E — die Zeilen der zehn neuen Tabellen (Migrationen 0444–0452)
+ * STUFE2-E — the rows of the ten new tables (migrations 0444–0452)
  * ------------------------------------------------------------------ */
 
 /**
- * `process_lane` (0444) samt aufgelöstem Träger.
+ * `process_lane` (0444) including the resolved owner.
  *
- * Schlüssel ist die **BPMN-Element-ID**, nicht die Zeilen-ID: der Vertrag
- * führt `lanes` als Record über Diagrammelemente, und die Diagrammschicht
- * schlägt dort mit der Shape-ID nach.
+ * The key is the **BPMN element ID**, not the row ID: the contract keeps
+ * `lanes` as a record over diagram elements, and the diagram layer looks
+ * them up there by shape ID.
  */
 export interface LaneRow {
   readonly bpmnElementId: string;
@@ -306,13 +306,13 @@ export interface LaneRow {
 }
 
 /**
- * Quoten je Lane-Rolle, getrennt beschafft.
+ * Ratios per lane role, fetched separately.
  *
- * Sie hängen nicht an der Lane, sondern an ihrer Rolle — und sie sind eine
- * Aggregation über Mitgliedschaften, Schulungen und Kenntnisnahmen. Ohne
- * Pflichtschulung bzw. Pflichtverteilung im Mandanten gibt es **keine** Quote:
- * „0 %" hieße „niemand ist geschult", und das wäre eine Aussage, die die Daten
- * nicht tragen.
+ * They do not belong to the lane but to its role — and they are an
+ * aggregation over memberships, trainings and acknowledgements. Without a
+ * mandatory training or mandatory distribution in the tenant there is **no**
+ * ratio: "0 %" would mean "nobody is trained", and that would be a statement
+ * the data does not support.
  */
 export interface LaneRatioRow {
   readonly roleId: string;
@@ -324,28 +324,29 @@ export interface LaneRatioRow {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-010] Welche Rollen an einer Lane arbeiten.
+ * [ARCTOS-FULL-2026-08-31 · OP-010] Which roles work in a lane.
  *
- * Die Lane trägt genau **eine** Rolle (`process_lane.custom_role_id`) — die
- * tragende. Gearbeitet wird in ihr von mehr: den RACI-Rollen der Schritte, die
- * ihr zugeordnet sind. Diese Zuordnung ist seit Migration 0445 eine Spalte
- * (`process_step.lane_step_id`) und kein geometrisches Raten mehr; genau
- * deshalb ist die Aufschlüsselung jetzt belegbar und war es vorher nicht.
+ * The lane carries exactly **one** role (`process_lane.custom_role_id`) — the
+ * owning one. More roles work in it: the RACI roles of the steps assigned to
+ * it. Since migration 0445 that assignment is a column
+ * (`process_step.lane_step_id`) and no longer geometric guesswork; precisely
+ * for that reason the breakdown can now be substantiated and could not be
+ * before.
  */
 export interface LaneRoleRow {
-  /** BPMN-Element-ID der Lane. */
+  /** BPMN element ID of the lane. */
   readonly bpmnElementId: string;
   readonly roleId: string;
 }
 
-/** `process_step_raci` (0447) — die Heimat von C und I. */
+/** `process_step_raci` (0447) — the home of C and I. */
 export interface RaciRow {
   readonly processStepId: string;
   readonly roleId: string;
   readonly raciRole: string;
 }
 
-/** `sod_rule` (0446) — die Regelmenge von F3. */
+/** `sod_rule` (0446) — the rule set of F3. */
 export interface SodRuleRow {
   readonly id: string;
   readonly roleAId: string;
@@ -355,7 +356,7 @@ export interface SodRuleRow {
   readonly frameworkRef: string | null;
 }
 
-/** `process_step_ropa` (0448) mit dem Status der verknüpften DPIA. */
+/** `process_step_ropa` (0448) with the status of the linked DPIA. */
 export interface RopaRow {
   readonly processStepId: string;
   readonly isProcessingActivity: boolean;
@@ -379,14 +380,14 @@ export interface DataCategoryRow {
   readonly isSpecialCategory: boolean;
 }
 
-/** `process_step_recipient` (0448), Name über `vendor` bzw. `eam_org_unit`. */
+/** `process_step_recipient` (0448), name via `vendor` or `eam_org_unit`. */
 export interface RecipientRow {
   readonly processStepId: string;
   readonly id: string;
   readonly title: string | null;
 }
 
-/** `process_step_bia` (0449) — in Minuten, nicht in Stunden. */
+/** `process_step_bia` (0449) — in minutes, not in hours. */
 export interface BiaRow {
   readonly processStepId: string;
   readonly criticality: string | null;
@@ -404,7 +405,7 @@ export interface DocumentRow {
   readonly title: string | null;
 }
 
-/** Je Schritt aus `process_event_activity_map` ⋈ `process_event` (0451). */
+/** Per step from `process_event_activity_map` ⋈ `process_event` (0451). */
 export interface ConformanceElementRow {
   readonly processStepId: string;
   readonly matchKind: string | null;
@@ -412,7 +413,7 @@ export interface ConformanceElementRow {
   readonly reworkLoops: number | null;
 }
 
-/** Diagrammweite Conformance-Kennzahlen — der Torwächter von F7. */
+/** Diagram-wide conformance metrics — the gatekeeper of F7. */
 export interface ConformanceSummaryRow {
   readonly coverageRatio: number | null;
   readonly unmappedActivities: readonly string[] | null;
@@ -421,12 +422,12 @@ export interface ConformanceSummaryRow {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-014] Eine Zeile aus
- * `process_conformance_result.deviation_edges` (Migration 0465).
+ * [ARCTOS-FULL-2026-08-31 · OP-014] One row from
+ * `process_conformance_result.deviation_edges` (migration 0465).
  *
- * Optional in `OverlayQueryResult`, damit die Route sie nachreichen kann, ohne
- * dass diese Abbildung sich ändert: fehlt die Abfrage, fehlt das Feld — und
- * `deviations` bleibt weg, statt leer dazustehen.
+ * Optional in `OverlayQueryResult` so that the route can supply it later
+ * without this mapping changing: if the query is missing, the field is
+ * missing — and `deviations` is omitted instead of standing there empty.
  */
 export interface ConformanceDeviationRow {
   readonly fromElementId: string | null;
@@ -448,19 +449,19 @@ export interface OverlayQueryResult {
   readonly simulation: readonly SimulationRow[];
   readonly dmn: readonly DmnRow[];
   readonly calledProcesses: readonly CalledProcessRow[];
-  /** [OP-008] Risikoindikatoren am Schritt (F15). */
+  /** [OP-008] Risk indicators at the step (F15). */
   readonly kris?: readonly KriRow[];
-  /** [OP-012] Beobachtete Übergänge des jüngsten Analyselaufs. */
+  /** [OP-012] Observed transitions of the most recent analysis run. */
   readonly transitions?: readonly TransitionRow[];
-  /** [OP-004] Vorfälle am Schritt (F14); optional, weil `?layers=` sie abwählt. */
+  /** [OP-004] Incidents at the step (F14); optional, because `?layers=` deselects them. */
   readonly incidents?: readonly IncidentRow[];
-  /** [OP-005] Offene Maßnahmen am Schritt (F16); optional, wie oben. */
+  /** [OP-005] Open actions at the step (F16); optional, as above. */
   readonly workItems?: readonly WorkItemRow[];
-  // --- STUFE2-E; alle optional, damit Bestandstests und Teilabfragen
-  //     (`?layers=`) unverändert bauen.
+  // --- STUFE2-E; all optional, so that existing tests and partial queries
+  //     (`?layers=`) build unchanged.
   readonly lanes?: readonly LaneRow[];
   readonly laneRatios?: readonly LaneRatioRow[];
-  /** [OP-010] Rollen je Lane — Grundlage der Aufschlüsselung von F17. */
+  /** [OP-010] Roles per lane — basis of the breakdown of F17. */
   readonly laneRoles?: readonly LaneRoleRow[];
   readonly raci?: readonly RaciRow[];
   readonly sodRules?: readonly SodRuleRow[];
@@ -472,128 +473,130 @@ export interface OverlayQueryResult {
   readonly conformanceElements?: readonly ConformanceElementRow[];
   readonly conformanceSummary?: ConformanceSummaryRow | undefined;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-014] Abweichende Übergänge des jüngsten
-   * Analyselaufs. Optional — siehe `ConformanceDeviationRow`.
+   * [ARCTOS-FULL-2026-08-31 · OP-014] Deviating transitions of the most
+   * recent analysis run. Optional — see `ConformanceDeviationRow`.
    */
   readonly conformanceDeviations?: readonly ConformanceDeviationRow[];
 }
 
 export interface BuildOverlayOptions {
-  /** Pflichtfeld des Vertrags — als Argument, damit kein Test an der Uhr hängt. */
+  /** Mandatory field of the contract — an argument, so no test depends on the clock. */
   readonly computedAt: string;
   readonly processId: string;
   readonly processName?: string | undefined;
   readonly versionId?: string | undefined;
   readonly ttlSeconds?: number | undefined;
   /**
-   * Auswahl der Ausfallsimulation (F6).
+   * Selection for the outage simulation (F6).
    *
-   * Kommt aus den Abfrageparametern und **nicht** aus der Datenbank: welches
-   * Asset ausfällt, ist eine Frage des Betrachters, keine hinterlegte
-   * Tatsache. Ohne Auswahl liefert der Endpunkt kein `diagram.outage`, und
-   * `simulateOutage` gibt `undefined` zurück — der Layer schweigt.
+   * Comes from the query parameters and **not** from the database: which
+   * asset fails is a question of the viewer, not a stored fact. Without a
+   * selection the endpoint returns no `diagram.outage`, and `simulateOutage`
+   * returns `undefined` — the layer stays silent.
    */
   readonly outage?: GrcOutageScenario | undefined;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-016] Rahmenwerkauswahl der Sicht F8.
+   * [ARCTOS-FULL-2026-08-31 · OP-016] Framework selection of view F8.
    *
-   * Ebenfalls eine Auswahl und keine hinterlegte Tatsache — mit dem
-   * Unterschied, dass sie eine dauerhafte Arbeitseinstellung ist und deshalb
-   * je Nutzer gespeichert wird (`user_diagram_preference.framework_code`,
-   * Migration 0475). Die Route löst „Parameter vor Voreinstellung" auf; hier
-   * kommt nur noch das Ergebnis an. Ohne Auswahl kein `diagram.framework`, und
-   * `summarizeFramework` gibt `undefined` zurück statt einer Abdeckungsquote
-   * über alle Rahmenwerke zusammen.
+   * Likewise a selection and not a stored fact — with the difference that it
+   * is a lasting working preference and is therefore stored per user
+   * (`user_diagram_preference.framework_code`, migration 0475). The route
+   * resolves "parameter before preference"; only the result arrives here.
+   * Without a selection there is no `diagram.framework`, and
+   * `summarizeFramework` returns `undefined` instead of a coverage ratio
+   * across all frameworks together.
    */
   readonly framework?: GrcFrameworkSelection | undefined;
 }
 
 /* ------------------------------------------------------------------ *
- * Was heute leer bleibt — als auswertbares Datum, nicht als Fließtext
+ * What stays empty today — as evaluable data, not as prose
  * ------------------------------------------------------------------ */
 
 /**
- * Vertragsfelder, die dieser Endpunkt **nicht** befüllt, mit dem Grund.
+ * Contract fields this endpoint does **not** fill, with the reason.
  *
- * Jede Zeile nennt den Schemabedarf aus `STUFE2-A2-GRC.md` §5. Solange die dort
- * genannte Tabelle bzw. Spalte fehlt, liefert der Endpunkt das Feld gar nicht —
- * und der zugehörige Layer meldet kein Signal, statt eines zu erfinden.
+ * Each row names the schema requirement from `STUFE2-A2-GRC.md` §5. As long
+ * as the table or column named there is missing, the endpoint does not
+ * return the field at all — and the corresponding layer reports no signal
+ * instead of inventing one.
  */
 export const MISSING_TODAY: ReadonlyArray<{
   readonly field: string;
   readonly reason: string;
 }> = [
   // [ARCTOS-FULL-2026-08-31 · OP-015] `elements[].frameworks[].frameworkName`
-  // ist hier gestrichen — aus zwei Gründen, und der zweite ist der wichtigere.
+  // has been removed here — for two reasons, and the second is the more
+  // important one.
   //
-  // 1. Der Anzeigename wird jetzt geliefert: die Abfrage verbindet
-  //    `process_framework_mapping.catalog_id` mit `catalog.name`. Wo die
-  //    Zuordnung einen Katalog nennt, steht „ISO/IEC 27001:2022 Annex A" im
-  //    Chip statt `iso-27001`.
-  // 2. Das Feld hat aber **nie** gefehlt. Der Vertrag führt `frameworkName`
-  //    als Pflichtfeld, und die Abbildung hat es immer gesetzt — bis hierher
-  //    mit dem Code als Wert. Ein Feld, das immer da ist, gehört nicht in eine
-  //    Liste fehlender Felder; der Eintrag beschrieb einen INHALT, keine
-  //    Lücke. Das ist derselbe Befund wie bei OP-017, nur andersherum, und die
-  //    Sonden im Wächtertest sind die Antwort auf beide: sie lesen nach,
-  //    statt eine Behauptung zu glauben.
+  // 1. The display name is now delivered: the query joins
+  //    `process_framework_mapping.catalog_id` with `catalog.name`. Where the
+  //    mapping names a catalogue, the chip shows "ISO/IEC 27001:2022 Annex A"
+  //    instead of `iso-27001`.
+  // 2. But the field was **never** missing. The contract lists
+  //    `frameworkName` as a mandatory field, and the mapping always set it —
+  //    until now with the code as its value. A field that is always present
+  //    does not belong in a list of missing fields; the entry described a
+  //    CONTENT, not a gap. That is the same finding as OP-017, only the other
+  //    way round, and the probes in the guard test are the answer to both:
+  //    they check instead of believing a claim.
   {
     field: "elements[].conformance.meanDurationMinutes, .isBottleneck",
     reason:
-      '[ARCTOS-FULL-2026-08-31 · OP-013] process_event trägt genau einen Zeitstempel je Ereignis und kein Lebenszyklus-Merkmal (start/complete). Ohne Anfang UND Ende gibt es keine Dauer, und ohne Dauer keinen Engpass; die Differenz zum nächsten Ereignis desselben Falls wäre die Wartezeit davor, nicht die Bearbeitungszeit. NACHGEMESSEN in Welle 3b, und der Befund geht tiefer als die Spalte: der XES-Importer (event-logs/upload/route.ts, parseXes) liest ausschließlich concept:name, time:timestamp und org:resource und schreibt additionalData fest auf {} — die Zeichenkette "lifecycle" kommt im ganzen Repository nicht ein einziges Mal vor, obwohl lifecycle:transition zum XES-Standard gehört und in jedem echten Protokoll steht. Eine Lebenszyklus-Spalte an process_event wäre deshalb heute eine Spalte, die niemand befüllt — dieselbe zweite Wahrheit, aus der Migration 0453 control.last_test_result nicht angelegt hat. Erst Parser, dann Spalte, dann Kennzahl. Übergabe an den Mining-Strang.',
+      '[ARCTOS-FULL-2026-08-31 · OP-013] process_event carries exactly one timestamp per event and no lifecycle attribute (start/complete). Without a start AND an end there is no duration, and without a duration no bottleneck; the difference to the next event of the same case would be the waiting time before it, not the processing time. RE-MEASURED in wave 3b, and the finding goes deeper than the column: the XES importer (event-logs/upload/route.ts, parseXes) reads only concept:name, time:timestamp and org:resource and hard-codes additionalData to {} — the string "lifecycle" does not occur once in the whole repository, although lifecycle:transition is part of the XES standard and present in every real log. A lifecycle column on process_event would therefore today be a column nobody fills — the same second truth for which migration 0453 did not create control.last_test_result. Parser first, then column, then metric. Handed over to the mining track.',
   },
   {
     field: "diagram.conformance.deviations",
     reason:
-      "[ARCTOS-FULL-2026-08-31 · OP-014] Die Größe existiert seit Migration 0465 (process_conformance_result.deviation_edges) und wird vom Cron process-mining-conformance erhoben; buildDiagramOverlay gibt sie aus, sobald rows.conformanceDeviations gefüllt ist. Bis die Abfrage in der Route steht (Übergabe an Strang 1a, siehe docs/UMSETZUNG-WELLE-1B.md), bleibt das Feld weg — weg heißt hier: nicht erhoben, nicht leer behauptet. Der frühere Grund — fitness_gaps führt Knoten, der Vertrag verlangt ein Kantenpaar — ist damit erledigt.",
+      "[ARCTOS-FULL-2026-08-31 · OP-014] The measure exists since migration 0465 (process_conformance_result.deviation_edges) and is collected by the process-mining-conformance cron; buildDiagramOverlay returns it as soon as rows.conformanceDeviations is filled. Until the route runs the query (handed over to track 1a, see docs/UMSETZUNG-WELLE-1B.md) the field is omitted — omitted meaning: not collected, not claimed empty. The earlier reason — fitness_gaps lists nodes, the contract requires an edge pair — is thereby resolved.",
   },
-  // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] `elements[].incidents` und
-  // `.workItems` sind gestrichen. Der Grund, aus dem sie hier standen, war
-  // richtig — „ein Feld zu liefern, das keine Schicht liest, ist Ballast" —
-  // und er gilt nicht mehr: die Layer F14 (`incident`) und F16 (`work-item`)
-  // sind gebaut, in drei Sichten aktiv, und der Endpunkt fragt beide Spalten
-  // ab. Die Reihenfolge war damit die richtige: erst der Leser, dann das Feld.
+  // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] `elements[].incidents` and
+  // `.workItems` have been removed. The reason they were listed here was
+  // right — "delivering a field that no layer reads is ballast" — and it no
+  // longer applies: layers F14 (`incident`) and F16 (`work-item`) are built,
+  // active in three views, and the endpoint queries both columns. The order
+  // was therefore the right one: first the reader, then the field.
   // [ARCTOS-FULL-2026-08-31 · OP-017] `elements[].controls[].lastTestResult`
-  // und `.lastEvidenceAt` standen bis Welle 3b hier — zu Unrecht, und der
-  // Eintrag ist gestrichen. Diese Liste führt Felder, die der Endpunkt NICHT
-  // liefert. Beide werden aber geliefert; nachgemessen an derselben Eingabe,
-  // mit der der Wächter unten arbeitet, kommt
-  // `{lastTestedAt:"2026-01-01", lastTestResult:"passed", lastEvidenceAt:…}`
-  // heraus. Der Grund, aus dem sie hier standen, war die HERKUNFT — abgeleitet
-  // (jüngster `control_test` bzw. `evidence(entity_type='control')`) statt aus
-  // einer Spalte gelesen —, und eine Herkunft ist kein Fehlen. Migration 0453
-  // hat die beiden Spalten mit Absicht nicht angelegt: eine gespeicherte
-  // Kopie, die nichts fortschreibt, zeigte nach dem nächsten Kontrolltest
-  // „zuletzt geprüft: bestanden" für eine Kontrolle, die gestern durchgefallen
-  // ist (STUFE2-E-SCHEMA.md §2.1). Die Ableitung IST die Lösung.
+  // and `.lastEvidenceAt` were listed here until Wave 3b — wrongly, and the
+  // entry has been removed. This list holds fields the endpoint does NOT
+  // deliver. Both are delivered, however; measured against the same input
+  // the guard below works with, the result is
+  // `{lastTestedAt:"2026-01-01", lastTestResult:"passed", lastEvidenceAt:…}`.
+  // The reason they were listed here was their ORIGIN — derived (most recent
+  // `control_test` or `evidence(entity_type='control')`) rather than read
+  // from a column — and an origin is not an absence. Migration 0453
+  // deliberately did not create the two columns: a stored copy that nothing
+  // updates would, after the next control test, show "last tested: passed"
+  // for a control that failed yesterday (STUFE2-E-SCHEMA.md §2.1). The
+  // derivation IS the solution.
   //
-  // Ein Eintrag, der ein geliefertes Feld als fehlend führt, ist genau die
-  // Gefahr, gegen die der Gegenwächter geschrieben wurde: er lädt die nächste
-  // Lesung dazu ein, eine Spalte anzulegen, die das Produkt schlechter macht.
-  // `führt kein Feld mehr, das der Endpunkt inzwischen liefert` nennt beide
-  // Felder jetzt namentlich und hält den Eintrag draußen.
+  // An entry that lists a delivered field as missing is exactly the danger
+  // the counter-guard was written against: it invites the next reading to
+  // create a column that makes the product worse. The guard test in
+  // `grc-overlay.test.ts` that asserts no field is listed which the endpoint
+  // now delivers names both fields explicitly and keeps the entry out.
   {
     field: "edges",
     reason:
-      "[ARCTOS-FULL-2026-08-31 · OP-012] Die ZAHLEN gibt es seit Migration 0476 (process_event_transition_map): Häufigkeit und beobachtete Verzweigungsquote je Übergang, erhoben vom Cron process-mining-conformance. Was es weiterhin nicht gibt, ist der SCHLÜSSEL dieses Records — die BPMN-Kennung eines SequenceFlow steht in keiner Tabelle des Schemas (process_step führt Knoten, Kanten führt niemand), und dieser Endpunkt parst kein BPMN. Er könnte eine Kanten-ID also nur erfinden. Geliefert wird deshalb diagram.transitions als Knotenpaar; die Diagrammschicht löst es über die Szene auf (resolveTransitions), genau wie bei conformance.deviations seit 0465. carriesPersonalData ist unabhängig davon nicht mehr nötig: computeTrustBoundaries leitet den Personenbezug aus dem ROPA-Datensatz der Kantenenden ab.",
+      "[ARCTOS-FULL-2026-08-31 · OP-012] The NUMBERS exist since migration 0476 (process_event_transition_map): frequency and observed branching ratio per transition, collected by the process-mining-conformance cron. What still does not exist is the KEY of this record — the BPMN id of a SequenceFlow is stored in no table of the schema (process_step holds nodes, nothing holds edges), and this endpoint does not parse BPMN. It could therefore only invent an edge id. diagram.transitions is returned as a node pair instead; the diagram layer resolves it through the scene (resolveTransitions), just as conformance.deviations since 0465. carriesPersonalData is no longer needed regardless: computeTrustBoundaries derives the personal-data flag from the ROPA record of the edge ends.",
   },
-  // [ARCTOS-FULL-2026-08-31 · OP-016] `diagram.framework` ist gestrichen. Der
-  // Grund, aus dem es hier stand, war richtig und die Folge falsch:
-  // „Auswahlparameter der Sicht F8, keine hinterlegte Tatsache — er gehört an
-  // die Sichtwahl der Oberfläche". Genau dort gab es ihn aber nicht, und ein
-  // Auswahlparameter ohne Bedienelement ist keine Auswahl, sondern eine
-  // Festverdrahtung auf „gar keins": die Sicht „Compliance & Nachweis" zeigte
-  // nie einen Abdeckungsgrad, obwohl die Zuordnungen vorhanden sind.
+  // [ARCTOS-FULL-2026-08-31 · OP-016] `diagram.framework` has been removed.
+  // The reason it was listed here was right and the consequence wrong:
+  // "selection parameter of view F8, not a stored fact — it belongs to the
+  // view selection of the UI". But that is exactly where it did not exist,
+  // and a selection parameter without a control is not a selection but a
+  // hard-wiring to "none at all": the "Compliance & evidence" view never
+  // showed a coverage level, although the mappings exist.
   //
-  // Seit Welle 3b hat er beides — ein Bedienelement (`GrcViewSelect`, zweites
-  // Auswahlfeld) und ein Gedächtnis (`user_diagram_preference.framework_code`,
-  // Migration 0475) —, und der Endpunkt gibt das Feld aus, sobald eine Wahl
-  // vorliegt. Ohne Wahl bleibt es weg: das ist kein Fehlen, sondern die
-  // Abwesenheit einer Frage.
+  // Since Wave 3b it has both — a control (`GrcViewSelect`, second select
+  // field) and a memory (`user_diagram_preference.framework_code`,
+  // migration 0475) — and the endpoint outputs the field as soon as a choice
+  // has been made. Without a choice it stays omitted: that is not an
+  // absence, but the absence of a question.
 ];
 
 /* ------------------------------------------------------------------ *
- * Die Abbildung
+ * The mapping
  * ------------------------------------------------------------------ */
 
 const LOD_VALUES = new Set<GrcLineOfDefense>([
@@ -610,17 +613,17 @@ const SEVERITIES = new Set<GrcFindingSeverity>([
 ]);
 
 /**
- * `finding_severity` (ISO 19011, Migration 0293) → die vier Stufen des Vertrags.
+ * `finding_severity` (ISO 19011, migration 0293) → the four levels of the
+ * contract.
  *
- * **Diese Tabelle ist der Grund, warum die Abbildung nicht raten darf.** Das
- * Schema führt zehn Werte, keiner davon heißt `low`/`medium`/`high`/`critical`
- * — eine naive Übernahme des Strings hätte *jede* Feststellung auf `medium`
- * fallen lassen und damit eine schwere Nichtkonformität wie eine Anmerkung
- * aussehen lassen. Die Zuordnung folgt der Farbordnung, die die Anwendung
- * selbst schon benutzt (`components/control/finding-severity-badge.tsx`), und
- * für die oberste Stufe ausdrücklich derselben Menge, mit der
- * `controls/findings-summary` seinen `criticalCount` bildet
- * (`major_nonconformity`, `significant_nonconformity`).
+ * **This table is the reason the mapping must not guess.** The schema has
+ * ten values, none of them called `low`/`medium`/`high`/`critical` — a naive
+ * copy of the string would have dropped *every* finding to `medium` and
+ * thereby made a major nonconformity look like a remark. The mapping follows
+ * the colour order the application itself already uses
+ * (`components/control/finding-severity-badge.tsx`), and for the top level
+ * explicitly the same set with which `controls/findings-summary` forms its
+ * `criticalCount` (`major_nonconformity`, `significant_nonconformity`).
  */
 const SEVERITY_MAP: Readonly<Record<string, GrcFindingSeverity>> = {
   major_nonconformity: "critical",
@@ -649,13 +652,13 @@ const IN_PROGRESS_FINDING_STATUS = new Set([
 /**
  * `control.status` → `GrcControlEffectiveness`.
  *
- * Die Zuordnung ist absichtlich eng: **nur** `effective` gilt als wirksam,
- * genau wie in `GET /control-coverage`, das denselben Zählwert bildet. Ein
- * `designed` oder `implemented` bedeutet „entworfen bzw. umgesetzt", nicht
- * „geprüft und wirksam" — es als `partial` auszugeben, hieße einen
- * Prüfungsstand zu behaupten, den niemand festgestellt hat. `partial` entsteht
- * deshalb nur dort, wo ein Kontrolltest tatsächlich `partially_effective`
- * ergeben hat (siehe {@link effectivenessFor}).
+ * The mapping is deliberately narrow: **only** `effective` counts as
+ * effective, exactly as in `GET /control-coverage`, which forms the same
+ * count. A `designed` or `implemented` means "designed or implemented", not
+ * "tested and effective" — outputting it as `partial` would claim a testing
+ * status nobody has established. `partial` therefore only arises where a
+ * control test actually yielded `partially_effective` (see
+ * {@link effectivenessFor}).
  */
 function statusEffectiveness(status: string | null): GrcControlEffectiveness {
   switch (status) {
@@ -669,13 +672,13 @@ function statusEffectiveness(status: string | null): GrcControlEffectiveness {
 }
 
 /**
- * Wirksamkeit einer Kontrolle aus Status **und** letztem Test.
+ * Effectiveness of a control from its status **and** its last test.
  *
- * Ein Test, der `partially_effective` ergeben hat, ist die einzige Quelle im
- * heutigen Schema für die Stufe `partial`; er wird nur dann herangezogen, wenn
- * der Status selbst nichts Genaueres sagt (`designed`/`implemented`/`retired`).
- * Ein ausdrücklich gesetzter Status `effective`/`ineffective` gewinnt, weil er
- * die Bewertung ist, mit der der Rest der Anwendung rechnet.
+ * A test that yielded `partially_effective` is the only source for the
+ * `partial` level in today's schema; it is only used when the status itself
+ * says nothing more precise (`designed`/`implemented`/`retired`). An
+ * explicitly set status `effective`/`ineffective` wins, because it is the
+ * assessment the rest of the application works with.
  */
 function effectivenessFor(row: ControlRow): GrcControlEffectiveness {
   const fromStatus = statusEffectiveness(row.status);
@@ -684,7 +687,7 @@ function effectivenessFor(row: ControlRow): GrcControlEffectiveness {
   return fromStatus;
 }
 
-/** `control_test.toe_result` → das dreiwertige Feld des Vertrags. */
+/** `control_test.toe_result` → the three-valued field of the contract. */
 function testResultFor(value: string | null): GrcControl["lastTestResult"] {
   switch (value) {
     case "effective":
@@ -701,10 +704,11 @@ function testResultFor(value: string | null): GrcControl["lastTestResult"] {
 /**
  * `asset.protection_goal_class` (1–4) → `GrcCriticality`.
  *
- * Die Spalte ist per Trigger `GREATEST(C, I, A)` und damit genau die
- * vierstufige Schutzbedarfsklasse, die der Vertrag als Kritikalität führt.
- * Ohne Wert bleibt das Asset weg — ein Asset ohne Schutzbedarf als „low"
- * auszugeben, wäre eine Entwarnung, die niemand erteilt hat.
+ * By trigger the column is `GREATEST(C, I, A)` and thus exactly the
+ * four-level protection requirement (Schutzbedarf) class the contract keeps
+ * as criticality. Without a value the asset is omitted — outputting an asset
+ * without a protection requirement as "low" would be an all-clear nobody
+ * has given.
  */
 function criticalityFor(value: number | null): GrcCriticality | undefined {
   switch (value) {
@@ -740,12 +744,12 @@ function ciaFor(row: AssetRow): string | undefined {
 export /**
  * `process_framework_mapping.mapping_strength` → `GrcFrameworkMapping.coverage`.
  *
- * Die Spalte kennt drei Werte (Migration 0334): `covers`, `partial`,
- * `references`. Die ersten beiden übersetzen sich unmittelbar. `references`
- * heißt „erwähnt, aber deckt nicht ab" — im Vertrag ist das eine **Lücke**,
- * nicht eine Teilabdeckung: eine Anforderung, auf die nur verwiesen wird, ist
- * nicht erfüllt, und sie in der Heatmap als halb erfüllt zu zeigen wäre die
- * Sorte Beschönigung, wegen der man dem Diagramm nicht mehr glaubt.
+ * The column has three values (migration 0334): `covers`, `partial`,
+ * `references`. The first two translate directly. `references` means
+ * "mentioned, but does not cover" — in the contract that is a **gap**, not
+ * partial coverage: a requirement that is only referred to is not met, and
+ * showing it as half met in the heatmap would be the kind of sugar-coating
+ * that makes people stop believing the diagram.
  */
 function toCoverage(value: string | null): GrcFrameworkMapping["coverage"] {
   switch (value) {
@@ -763,20 +767,20 @@ export function toSeverity(value: string | null): GrcFindingSeverity {
   if (!normalized) return "medium";
   const mapped = SEVERITY_MAP[normalized];
   if (mapped) return mapped;
-  // Ein Wert, der schon die Vertragsform hat, wird übernommen (Fixtures,
-  // Fremdquellen). Alles Unbekannte bleibt `medium` — nicht `low`: eine
-  // unbekannte Einstufung darf nicht als Entwarnung erscheinen.
+  // A value that already has the contract form is taken over (fixtures,
+  // external sources). Everything unknown stays `medium` — not `low`: an
+  // unknown rating must not appear as an all-clear.
   return SEVERITIES.has(normalized as GrcFindingSeverity)
     ? (normalized as GrcFindingSeverity)
     : "medium";
 }
 
 /**
- * Der Vertrag kennt drei Zustände, `finding_status` mehr.
+ * The contract knows three states, `finding_status` more.
  *
- * Alles, was die Anwendung als erledigt führt, wird `closed`; alles Unbekannte
- * bleibt `open`, weil eine übersehene Feststellung teurer ist als eine zu viel
- * angezeigte.
+ * Everything the application treats as done becomes `closed`; everything
+ * unknown stays `open`, because an overlooked finding is more expensive than
+ * one shown too many.
  */
 function toFindingStatus(value: string | null): GrcFinding["status"] {
   const normalized = nonEmpty(value)?.toLowerCase();
@@ -786,7 +790,7 @@ function toFindingStatus(value: string | null): GrcFinding["status"] {
   return "open";
 }
 
-/** Zwei- bis dreistelliges Kürzel für die Anzeige am Element. */
+/** Two- to three-letter abbreviation for display on the element. */
 function shortFor(name: string): string | undefined {
   const words = name.split(/[\s/_-]+/u).filter((word) => word.length > 0);
   if (words.length === 0) return undefined;
@@ -801,7 +805,7 @@ function shortFor(name: string): string | undefined {
 }
 
 /* ------------------------------------------------------------------ *
- * STUFE2-E — Abbildungen der neuen Tabellen
+ * STUFE2-E — mappings of the new tables
  * ------------------------------------------------------------------ */
 
 const CRITICALITIES = new Set<GrcCriticality>([
@@ -822,13 +826,13 @@ const MATCH_KINDS = new Set<GrcActivityMatchKind>([
 /**
  * `sod_rule.severity` → `GrcFindingSeverity`.
  *
- * Migration 0446 führt die Spalte ausdrücklich in der **Vertragsform** und
- * nicht als `finding_severity` (der ISO-19011-Enum mit zehn Werten), damit
- * genau hier keine zweite verlustbehaftete Übersetzung entsteht. Die
- * CHECK-Bedingung der Tabelle lässt nur die vier Werte zu; der Rückfall auf
- * `high` ist der Vorgabewert derselben Spalte und praktisch unerreichbar — er
- * steht hier, damit ein von außen eingespieltes Datum die Regel nicht still
- * auf die harmloseste Stufe fallen lässt.
+ * Migration 0446 deliberately keeps the column in the **contract form** and
+ * not as `finding_severity` (the ISO 19011 enum with ten values), so that no
+ * second lossy translation arises precisely here. The table's CHECK
+ * constraint only allows the four values; the fallback to `high` is the
+ * default of the same column and practically unreachable — it is here so
+ * that a value imported from outside does not silently drop the rule to the
+ * most harmless level.
  */
 function sodSeverity(value: string | null): GrcFindingSeverity {
   const normalized = nonEmpty(value);
@@ -838,12 +842,12 @@ function sodSeverity(value: string | null): GrcFindingSeverity {
 }
 
 /**
- * `dpia_status` (Migration 0060ff.) → die vier Stufen von `GrcRopa.dpiaStatus`.
+ * `dpia_status` (migration 0060ff.) → the four levels of `GrcRopa.dpiaStatus`.
  *
- * Die Zuordnung ist bewusst grob und in eine Richtung vorsichtig: `rejected`
- * wird **nicht** `done`. Eine abgelehnte Folgenabschätzung heißt, dass die
- * Verarbeitung so nicht laufen darf — sie als „abgeschlossen" anzuzeigen wäre
- * die Umkehrung der Aussage. `pending_dpo_review` ist laufend, nicht fertig.
+ * The mapping is deliberately coarse and cautious in one direction:
+ * `rejected` does **not** become `done`. A rejected impact assessment means
+ * the processing must not run that way — showing it as "completed" would
+ * invert the statement. `pending_dpo_review` is ongoing, not finished.
  */
 function dpiaStatusFor(value: string | null): GrcRopa["dpiaStatus"] {
   switch (nonEmpty(value)) {
@@ -862,12 +866,12 @@ function dpiaStatusFor(value: string | null): GrcRopa["dpiaStatus"] {
 }
 
 /**
- * Eine Quote nur, wenn sie eine Aussage ist.
+ * A ratio only if it is a statement.
  *
- * `0/0` ist keine Null-Prozent-Quote, sondern keine Quote. Und ohne eine
- * einzige Pflichtschulung im Mandanten wäre „0 % geschult" die Aussage
- * „niemand ist geschult", obwohl in Wahrheit niemand etwas zu absolvieren
- * hat — genau die Sorte Befund, die ein Prüfungswerkzeug nicht erfinden darf.
+ * `0/0` is not a zero-percent ratio but no ratio. And without a single
+ * mandatory training in the tenant, "0 % trained" would be the statement
+ * "nobody is trained", although in truth nobody has anything to complete —
+ * exactly the kind of finding an audit tool must not invent.
  */
 function ratio(
   count: number,
@@ -881,13 +885,12 @@ function ratio(
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /**
- * Baut die Nutzlast des Overlay-Endpunkts aus den Abfrageergebnissen.
+ * Builds the payload of the overlay endpoint from the query results.
  *
- * Rein und deterministisch: gleiche Zeilen → gleiche Antwort, gleiche
- * Reihenfolge. Das ist keine Kosmetik — die GRC-Schicht löst Slotkonflikte
- * unter anderem über die Reihenfolge gleichrangiger Signale auf, und ein
- * Endpunkt, der zweimal dasselbe anders sortiert, würde ein flackerndes Bild
- * erzeugen.
+ * Pure and deterministic: same rows → same response, same order. That is not
+ * cosmetic — the GRC layer resolves slot conflicts, among other things, via
+ * the order of equally ranked signals, and an endpoint that sorts the same
+ * thing differently twice would produce a flickering picture.
  */
 export function buildDiagramOverlay(
   rows: OverlayQueryResult,
@@ -913,7 +916,7 @@ export function buildDiagramOverlay(
     return entry;
   };
 
-  // --- Risiko ↔ Kontrolle: die Verknüpfung zuerst, sie wird unten gebraucht --
+  // --- Risk ↔ control: the link first, it is needed below ------------------
   const controlsOfRisk = new Map<string, Set<string>>();
   for (const link of rows.riskControls) {
     let set = controlsOfRisk.get(link.riskId);
@@ -924,7 +927,7 @@ export function buildDiagramOverlay(
     set.add(link.controlId);
   }
 
-  /** Welche Kontrollen an welchem Schritt hängen — für den Schnitt mit oben. */
+  /** Which controls are attached to which step — for the intersection with the above. */
   const controlsOfStep = new Map<string, Set<string>>();
   for (const control of rows.controls) {
     let set = controlsOfStep.get(control.processStepId);
@@ -935,7 +938,7 @@ export function buildDiagramOverlay(
     set.add(control.controlId);
   }
 
-  // --- Rollen (zuerst: Kontrollen und RACI schlagen darin nach) ------------
+  // --- Roles (first: controls and RACI look them up) ---------------------
   const roleById = new Map<string, GrcRoleRef>();
   for (const row of rows.roles) {
     const name = nonEmpty(row.name);
@@ -946,7 +949,7 @@ export function buildDiagramOverlay(
     roleById.set(row.id, ref);
   }
 
-  // --- Kontrollen ---------------------------------------------------------
+  // --- Controls -----------------------------------------------------------
   const controlsByStep = new Map<string, GrcControl[]>();
   for (const row of rows.controls) {
     const list = controlsByStep.get(row.processStepId) ?? [];
@@ -961,9 +964,9 @@ export function buildDiagramOverlay(
     if (lastTestResult) control.lastTestResult = lastTestResult;
     const evidenceAt = nonEmpty(row.lastEvidenceAt);
     if (evidenceAt) control.lastEvidenceAt = evidenceAt;
-    // STUFE2-E (0453). `isKey` wird nur gesetzt, wenn die Spalte tatsächlich
-    // einen Wahrheitswert liefert — `undefined` heißt „nicht abgefragt", und
-    // daraus `false` zu machen wäre die Aussage „keine Schlüsselkontrolle".
+    // STUFE2-E (0453). `isKey` is only set when the column actually delivers
+    // a boolean — `undefined` means "not queried", and turning it into
+    // `false` would be the statement "not a key control".
     if (typeof row.isKey === "boolean") control.isKey = row.isKey;
     const ownerRoleId = nonEmpty(row.ownerRoleId);
     if (ownerRoleId) {
@@ -980,7 +983,7 @@ export function buildDiagramOverlay(
     if (entry) entry.controls = list;
   }
 
-  // --- Risiken ------------------------------------------------------------
+  // --- Risks --------------------------------------------------------------
   const risksByStep = new Map<string, GrcRisk[]>();
   for (const row of rows.risks) {
     const list = risksByStep.get(row.processStepId) ?? [];
@@ -997,9 +1000,9 @@ export function buildDiagramOverlay(
     const treatment = nonEmpty(row.treatmentStrategy);
     if (treatment) risk.treatment = treatment;
 
-    // Der Join aus Plan §3.3.6: nur die Kontrollen, die das Risiko behandeln
-    // **und** an diesem Schritt hängen. Eine Kontrolle, die das Risiko
-    // anderswo behandelt, deckt diesen Schritt nicht ab.
+    // The join from plan §3.3.6: only the controls that treat the risk
+    // **and** are attached to this step. A control that treats the risk
+    // elsewhere does not cover this step.
     const atStep = controlsOfStep.get(row.processStepId);
     const ofRisk = controlsOfRisk.get(row.riskId);
     if (atStep && ofRisk) {
@@ -1014,7 +1017,7 @@ export function buildDiagramOverlay(
     if (entry) entry.risks = list;
   }
 
-  // --- Feststellungen -----------------------------------------------------
+  // --- Findings -----------------------------------------------------------
   const findingsByStep = new Map<string, GrcFinding[]>();
   for (const row of rows.findings) {
     const list = findingsByStep.get(row.processStepId) ?? [];
@@ -1057,12 +1060,12 @@ export function buildDiagramOverlay(
     if (entry) entry.assets = list;
   }
 
-  // --- RACI aus `process_step_raci` (0447) ---------------------------------
+  // --- RACI from `process_step_raci` (0447) -------------------------------
   //
-  // Vorrangregel, einmal festgelegt und getestet: eine Zeile dieser Tabelle
-  // gewinnt gegen die denormalisierte Spalte an `process_step`. Sie ist die
-  // spezifischere und die pflegbare Angabe; die Spalten bleiben der
-  // Bestandsweg für R und A. C und I gibt es ausschließlich hier.
+  // Precedence rule, fixed once and tested: a row of this table wins over the
+  // denormalised column on `process_step`. It is the more specific and the
+  // maintainable value; the columns remain the legacy path for R and A. C and
+  // I exist exclusively here.
   const raciRowsByStep = new Map<
     string,
     { R?: GrcRoleRef; A?: GrcRoleRef; C: GrcRoleRef[]; I: GrcRoleRef[] }
@@ -1089,13 +1092,13 @@ export function buildDiagramOverlay(
         slot.I.push(role);
         break;
       default:
-        // Die CHECK-Bedingung der Tabelle lässt nur RACI zu; alles andere
-        // wird verworfen statt in einen der vier Töpfe geraten.
+        // The table's CHECK constraint only allows RACI; everything else is
+        // discarded instead of being guessed into one of the four buckets.
         break;
     }
   }
-  // Stabile Reihenfolge — die Diagrammschicht löst Slotkonflikte auch über
-  // die Reihenfolge gleichrangiger Signale auf.
+  // Stable order — the diagram layer also resolves slot conflicts via the
+  // order of equally ranked signals.
   const byName = (a: GrcRoleRef, b: GrcRoleRef): number =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1;
 
@@ -1163,8 +1166,8 @@ export function buildDiagramOverlay(
           maxResidualScore: row.maxResidualScore,
           residualScoreSum: row.residualScoreSum,
         };
-        // Eine Quote nur, wenn es überhaupt bewertetes Restrisiko gibt —
-        // 0/0 ist keine vollständige Abdeckung, sondern keine Aussage.
+        // A ratio only if there is any assessed residual risk at all —
+        // 0/0 is not full coverage but no statement.
         if (row.residualScoreSum > 0) {
           rollup.coverageRatio = row.coveredScoreSum / row.residualScoreSum;
         }
@@ -1176,26 +1179,26 @@ export function buildDiagramOverlay(
     }
   }
 
-  // --- Framework-Zuordnungen (F8) ------------------------------------------
+  // --- Framework mappings (F8) ---------------------------------------------
   const frameworksByStep = new Map<string, GrcFrameworkMapping[]>();
   for (const row of rows.frameworks) {
     const requirementRef = nonEmpty(row.entryCode);
     const frameworkId = nonEmpty(row.frameworkCode);
-    // Ohne Rahmenwerk und Anforderungskennung gibt es nichts zu zeigen: der
-    // Chip trägt genau diese beiden Angaben.
+    // Without a framework and a requirement identifier there is nothing to
+    // show: the chip carries exactly these two values.
     if (!requirementRef || !frameworkId) continue;
     const list = frameworksByStep.get(row.processStepId) ?? [];
     const mapping: Mutable<GrcFrameworkMapping> = {
       id: row.id,
       frameworkId,
-      // [ARCTOS-FULL-2026-08-31 · OP-015] Der Anzeigename aus `catalog.name`,
-      // sobald `process_framework_mapping.catalog_id` gesetzt ist; sonst
-      // weiterhin der Code. Der Code IST eine wahre Angabe — deshalb steht er
-      // als Rückfall und nicht `undefined`: `frameworkName` ist Pflichtfeld
-      // des Vertrags, und ein leerer Chip wäre schlechter als eine Abkürzung.
-      // Aus dem Code einen Namen zurückzurechnen (`iso-27001` → „ISO 27001")
-      // wäre dagegen geraten und bleibt unterlassen: die Zeichenkette ist ein
-      // freies Feld, kein Schlüssel in einen Namensraum.
+      // [ARCTOS-FULL-2026-08-31 · OP-015] The display name from
+      // `catalog.name` as soon as `process_framework_mapping.catalog_id` is
+      // set; otherwise still the code. The code IS a true value — that is why
+      // it is the fallback and not `undefined`: `frameworkName` is a
+      // mandatory field of the contract, and an empty chip would be worse
+      // than an abbreviation. Reverse-engineering a name from the code
+      // (`iso-27001` → "ISO 27001") would, on the other hand, be a guess and
+      // is not done: the string is a free field, not a key into a namespace.
       frameworkName: nonEmpty(row.frameworkName ?? null) ?? frameworkId,
       requirementRef,
       coverage: toCoverage(row.mappingStrength),
@@ -1210,21 +1213,21 @@ export function buildDiagramOverlay(
     if (entry) entry.frameworks = list;
   }
 
-  // --- Risikoindikatoren am Schritt (F15) ----------------------------------
+  // --- Risk indicators at the step (F15) -----------------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-008] Die zwei Stellen, an denen diese
-  // Abbildung sich von der Datenbank unterscheidet — und beide sind der Grund,
-  // aus dem der Layer überhaupt etwas taugt:
+  // [ARCTOS-FULL-2026-08-31 · OP-008] The two places where this mapping
+  // differs from the database — and both are the reason the layer is of any
+  // use at all:
   //
-  // 1. **`alert` nur bei vollständigen Schwellen.** `current_alert_status`
-  //    trägt `green` als Vorgabewert und bleibt grün, sobald eine der drei
-  //    Schwellen fehlt (`computeAlertStatus` in der Messroute). Grün heißt in
-  //    der Spalte also auch „nichts hinterlegt". Im Diagramm wäre das eine
-  //    Entwarnung aus fehlenden Daten.
-  // 2. **`direction` ist Pflicht.** Ohne Richtung ist der Wert eine Zahl ohne
-  //    Bedeutung („18 % — gut oder schlecht?"). Die Spalte ist NOT NULL; kommt
-  //    trotzdem etwas Unbekanntes an, fällt der Indikator weg statt eine
-  //    Richtung zu unterstellen.
+  // 1. **`alert` only with complete thresholds.** `current_alert_status`
+  //    has `green` as its default and stays green as soon as one of the three
+  //    thresholds is missing (`computeAlertStatus` in the measurement route).
+  //    So in the column, green also means "nothing configured". In the
+  //    diagram that would be an all-clear derived from missing data.
+  // 2. **`direction` is mandatory.** Without a direction the value is a
+  //    number without meaning ("18 % — good or bad?"). The column is NOT
+  //    NULL; if something unknown arrives anyway, the indicator is dropped
+  //    instead of assuming a direction.
   const krisByStep = new Map<string, GrcKri[]>();
   for (const row of rows.kris ?? []) {
     const title = nonEmpty(row.name);
@@ -1268,13 +1271,14 @@ export function buildDiagramOverlay(
     if (entry) entry.kris = list;
   }
 
-  // --- Vorfälle am Schritt (F14, 0454) -------------------------------------
+  // --- Incidents at the step (F14, 0454) -----------------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-004] Ein Vorfall ohne Titel fällt weg — eine
-  // nackte UUID im Badge ist kein Vorfall, dieselbe Regel wie bei Dokumenten
-  // (§3.6). Die Schwere folgt der Aufzählung `incident_severity`, die anders
-  // als `finding_severity` (zehn Werte, siehe SEVERITY_MAP) genau die vier
-  // Stufen des Vertrags führt — deshalb hier eine Prüfung und keine Zuordnung.
+  // [ARCTOS-FULL-2026-08-31 · OP-004] An incident without a title is dropped
+  // — a bare UUID in the badge is not an incident, the same rule as for
+  // documents (§3.6). The severity follows the enum `incident_severity`,
+  // which, unlike `finding_severity` (ten values, see SEVERITY_MAP), has
+  // exactly the four levels of the contract — hence a check here and not a
+  // mapping.
   const incidentsByStep = new Map<string, GrcIncident[]>();
   for (const row of rows.incidents ?? []) {
     const title = nonEmpty(row.title);
@@ -1283,10 +1287,11 @@ export function buildDiagramOverlay(
     const incident: Mutable<GrcIncident> = {
       id: row.id,
       title,
-      // Ein unbekannter Schweregrad wird NICHT zu `low`. Er wird zu `medium`
-      // — der Stufe, die keine Entwarnung ist und keine Panik. Eine fehlende
-      // Angabe als „gering" auszugeben wäre eine Aussage, die die Daten nicht
-      // tragen, und sie fiele in der Ampel nach unten durch.
+      // An unknown severity does NOT become `low`. It becomes `medium` —
+      // the level that is neither an all-clear nor a panic. Outputting a
+      // missing value as "low" would be a statement the data does not
+      // support, and it would drop through to the bottom of the traffic
+      // light.
       severity:
         severity === "low" ||
         severity === "medium" ||
@@ -1300,8 +1305,8 @@ export function buildDiagramOverlay(
     if (status) incident.status = status;
     const detectedAt = nonEmpty(row.detectedAt);
     if (detectedAt) incident.detectedAt = detectedAt;
-    // `false` ist hier eine Aussage („geprüft, kein Datenschutzvorfall") und
-    // wird deshalb ausgegeben; `null` heißt „nicht abgefragt" und bleibt weg.
+    // `false` is a statement here ("checked, not a data breach") and is
+    // therefore output; `null` means "not queried" and is omitted.
     if (typeof row.isDataBreach === "boolean") {
       incident.isDataBreach = row.isDataBreach;
     }
@@ -1314,11 +1319,11 @@ export function buildDiagramOverlay(
     if (entry) entry.incidents = list;
   }
 
-  // --- Offene Maßnahmen am Schritt (F16, 0454) -----------------------------
+  // --- Open actions at the step (F16, 0454) --------------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-005] Wie oben: ohne Namen keine Maßnahme.
-  // `dueAt` bleibt weg, wenn keine Frist gesetzt ist — `computeWorkItems`
-  // zählt diesen Fall ausdrücklich als „ohne Frist" und verschweigt ihn nicht.
+  // [ARCTOS-FULL-2026-08-31 · OP-005] As above: no name, no action. `dueAt`
+  // is omitted when no deadline is set — `computeWorkItems` explicitly counts
+  // this case as "without deadline" and does not hide it.
   const workItemsByStep = new Map<string, GrcWorkItem[]>();
   for (const row of rows.workItems ?? []) {
     const title = nonEmpty(row.name);
@@ -1341,7 +1346,7 @@ export function buildDiagramOverlay(
     if (entry) entry.workItems = list;
   }
 
-  // --- Kommentare ---------------------------------------------------------
+  // --- Comments -----------------------------------------------------------
   for (const row of rows.comments) {
     if (row.totalThreads <= 0) continue;
     const comments: Mutable<GrcComments> = {
@@ -1366,9 +1371,9 @@ export function buildDiagramOverlay(
     if (entry) entry.dmnDecision = ref;
   }
 
-  // --- Simulationsparameter ------------------------------------------------
-  // `activity_id` ist die BPMN-Element-ID, nicht die `process_step.id` — die
-  // einzige Quelle im Datensatz, die direkt am Element hängt.
+  // --- Simulation parameters ----------------------------------------------
+  // `activity_id` is the BPMN element ID, not the `process_step.id` — the
+  // only source in the data set that is attached directly to the element.
   for (const row of rows.simulation) {
     const elementId = nonEmpty(row.activityId);
     if (!elementId) continue;
@@ -1391,14 +1396,14 @@ export function buildDiagramOverlay(
     entry.simulation = simulation;
   }
 
-  // --- Datenschutz: ROPA, Kategorien, Empfänger (0448) ---------------------
+  // --- Data protection: ROPA, categories, recipients (0448) ----------------
   //
-  // Reihenfolge zählt: Kategorien und Empfänger werden zuerst nach Schritt
-  // gebündelt, damit `GrcRopa` in einem Stück entsteht. Ein Schritt **ohne**
-  // ROPA-Zeile bekommt kein `ropa` — auch dann nicht, wenn er Kategorien
-  // trägt. `personalDataStage` liest `isProcessingActivity`, und eine
-  // Kategorie ohne die ausdrückliche Feststellung „hier wird verarbeitet"
-  // wäre genau die Schlussfolgerung, die ein Mensch treffen muss.
+  // Order matters: categories and recipients are bundled by step first, so
+  // that `GrcRopa` is built in one piece. A step **without** a ROPA row gets
+  // no `ropa` — not even if it carries categories. `personalDataStage` reads
+  // `isProcessingActivity`, and a category without the explicit statement
+  // "processing happens here" would be exactly the conclusion a human has to
+  // draw.
   const categoriesByStep = new Map<string, GrcDataCategory[]>();
   for (const row of rows.dataCategories ?? []) {
     const title = nonEmpty(row.title);
@@ -1436,9 +1441,9 @@ export function buildDiagramOverlay(
     const dpiaId = nonEmpty(row.dpiaId);
     if (dpiaId) {
       ropa.dpiaId = dpiaId;
-      // Nur aus der verknüpften Akte. Ohne Verknüpfung bleibt der Status weg
-      // — der Layer sagt dann „erforderlich, aber nicht verknüpft", und das
-      // ist der Befund, nicht ein erratener Zustand.
+      // Only from the linked record. Without a link the status is omitted —
+      // the layer then says "required, but not linked", and that is the
+      // finding, not a guessed state.
       const status = dpiaStatusFor(row.dpiaStatus);
       if (status) ropa.dpiaStatus = status;
     }
@@ -1457,11 +1462,12 @@ export function buildDiagramOverlay(
     if (entry) entry.ropa = ropa;
   }
 
-  // --- Kontinuität (0449) --------------------------------------------------
+  // --- Continuity (0449) ---------------------------------------------------
   //
-  // `criticality` ist Pflichtfeld des Vertrags. Eine Zeile mit einem Wert
-  // außerhalb der vier Stufen wird verworfen statt auf „low" normalisiert:
-  // eine unlesbare Einstufung als niedrigste auszugeben wäre eine Entwarnung.
+  // `criticality` is a mandatory field of the contract. A row with a value
+  // outside the four levels is discarded instead of being normalised to
+  // "low": outputting an unreadable rating as the lowest would be an
+  // all-clear.
   for (const row of rows.bia ?? []) {
     const criticality = nonEmpty(row.criticality);
     if (!criticality || !CRITICALITIES.has(criticality as GrcCriticality)) {
@@ -1475,8 +1481,8 @@ export function buildDiagramOverlay(
     if (typeof row.rpoMinutes === "number") bia.rpoMinutes = row.rpoMinutes;
     const workaround = nonEmpty(row.workaround);
     if (workaround) bia.workaround = workaround;
-    // Die 0 wird ausdrücklich übernommen — sie heißt „trägt nicht" und ist
-    // eine Aussage, kein fehlender Wert (STUFE2-A2-GRC.md §7.4).
+    // The 0 is explicitly taken over — it means "does not hold" and is a
+    // statement, not a missing value (STUFE2-A2-GRC.md §7.4).
     if (typeof row.workaroundMaxDurationMinutes === "number") {
       bia.workaroundMaxDurationMinutes = row.workaroundMaxDurationMinutes;
     }
@@ -1484,7 +1490,7 @@ export function buildDiagramOverlay(
     if (entry) entry.bia = bia;
   }
 
-  // --- Dokumente (0450) ----------------------------------------------------
+  // --- Documents (0450) ----------------------------------------------------
   const documentsByStep = new Map<string, GrcObjectRef[]>();
   for (const row of rows.documents ?? []) {
     const title = nonEmpty(row.title);
@@ -1498,7 +1504,7 @@ export function buildDiagramOverlay(
     if (entry) entry.documents = list;
   }
 
-  // --- Conformance je Element (0451) ---------------------------------------
+  // --- Conformance per element (0451) --------------------------------------
   for (const row of rows.conformanceElements ?? []) {
     const matchKind = nonEmpty(row.matchKind);
     if (!matchKind || !MATCH_KINDS.has(matchKind as GrcActivityMatchKind)) {
@@ -1513,21 +1519,21 @@ export function buildDiagramOverlay(
     if (typeof row.reworkLoops === "number") {
       conformance.reworkLoops = row.reworkLoops;
     }
-    // `meanDurationMinutes` und `isBottleneck` bleiben weg — siehe
-    // MISSING_TODAY: `process_event` trägt keinen Lebenszyklus.
+    // `meanDurationMinutes` and `isBottleneck` stay omitted — see
+    // MISSING_TODAY: `process_event` carries no lifecycle.
     const entry = at(row.processStepId);
     if (entry) entry.conformance = conformance;
   }
 
   // --- Lanes (0444) --------------------------------------------------------
   //
-  // Schlüssel ist die BPMN-Element-ID der Lane bzw. des Pools; die
-  // Diagrammschicht schlägt mit der Shape-ID nach.
+  // The key is the BPMN element ID of the lane or pool; the diagram layer
+  // looks it up by shape ID.
   const ratioByRole = new Map<string, LaneRatioRow>();
   for (const row of rows.laneRatios ?? []) {
     ratioByRole.set(row.roleId, row);
   }
-  // [OP-010] Rollen je Lane, aus `process_step.lane_step_id` ⋈ RACI.
+  // [OP-010] Roles per lane, from `process_step.lane_step_id` ⋈ RACI.
   const rolesByLane = new Map<string, string[]>();
   for (const row of rows.laneRoles ?? []) {
     const list = rolesByLane.get(row.bpmnElementId) ?? [];
@@ -1582,13 +1588,12 @@ export function buildDiagramOverlay(
       if (ack !== undefined) lane.acknowledgmentRatio = ack;
     }
 
-    // [ARCTOS-FULL-2026-08-31 · OP-010] Die Aufschlüsselung je Rolle.
+    // [ARCTOS-FULL-2026-08-31 · OP-010] The breakdown per role.
     //
-    // Die Trägerrolle der Lane steht zuerst, dann die Rollen, die in ihr
-    // arbeiten (RACI an den zugeordneten Schritten) — nach Namen sortiert,
-    // damit dieselben Zeilen denselben Satz ergeben. Eine Rolle, die der
-    // Datensatz nicht kennt, wird verworfen statt mit ihrer UUID benannt;
-    // dieselbe Regel wie bei RACI und SoD.
+    // The lane's owning role comes first, then the roles working in it (RACI
+    // on the assigned steps) — sorted by name, so that the same rows yield
+    // the same set. A role the data set does not know is discarded instead of
+    // being named by its UUID; the same rule as for RACI and SoD.
     const laneRoleIds = new Set<string>();
     if (roleId) laneRoleIds.add(roleId);
     for (const entry of rolesByLane.get(elementId) ?? []) {
@@ -1598,17 +1603,17 @@ export function buildDiagramOverlay(
     for (const id of laneRoleIds) {
       const role = roleById.get(id);
       const counts = ratioByRole.get(id);
-      // Ohne Mitgliederzahl gibt es nichts aufzuschlüsseln: `0 von 0` ist
-      // keine Lücke, sondern keine Rolle mit Mitgliedern.
+      // Without a member count there is nothing to break down: `0 of 0` is
+      // not a gap, but no role with members.
       if (!role || !counts || counts.memberCount <= 0) continue;
       const entry: Mutable<GrcLaneQualification> = {
         role,
         memberCount: counts.memberCount,
         isLaneRole: id === roleId,
       };
-      // Die beiden Zählwerte bleiben weg, wenn es die Pflicht gar nicht gibt.
-      // Sonst läse sich „0 von 12 geschult" als Befund, wo in Wahrheit keine
-      // Pflichtschulung existiert (STUFE2-E-SCHEMA.md §3.1).
+      // The two counts stay omitted when the obligation does not exist at
+      // all. Otherwise "0 of 12 trained" would read as a finding where in
+      // truth no mandatory training exists (STUFE2-E-SCHEMA.md §3.1).
       if (counts.hasMandatoryTraining) entry.trainedCount = counts.trainedCount;
       if (counts.hasMandatoryPolicy) {
         entry.acknowledgedCount = counts.acknowledgedCount;
@@ -1636,11 +1641,11 @@ export function buildDiagramOverlay(
     diagram.processName = options.processName;
   if (options.versionId !== undefined) diagram.versionId = options.versionId;
 
-  // --- SoD-Regeln (0446) ---------------------------------------------------
+  // --- SoD rules (0446) ----------------------------------------------------
   //
-  // Eine Regel, deren beide Rollen der Datensatz nicht kennt, wird
-  // weggelassen: `computeSod` fände damit ohnehin nichts, und eine Regel ohne
-  // benennbare Rollen in der Kopfzeile mitzuzählen wäre eine Zahl ohne Inhalt.
+  // A rule whose two roles the data set does not know is omitted:
+  // `computeSod` would find nothing with it anyway, and counting a rule
+  // without nameable roles in the header would be a number without content.
   const sodRules: GrcSodRule[] = [];
   for (const row of rows.sodRules ?? []) {
     if (!roleById.has(row.roleAId) || !roleById.has(row.roleBId)) continue;
@@ -1658,11 +1663,11 @@ export function buildDiagramOverlay(
   }
   if (sodRules.length > 0) diagram.sodRules = sodRules;
 
-  // --- Ausfallszenario (F6) ------------------------------------------------
+  // --- Outage scenario (F6) ------------------------------------------------
   //
-  // Kommt aus den Abfrageparametern, nicht aus der Datenbank. Der Name des
-  // Assets wird aus den bereits geladenen Zeilen aufgelöst, statt ihn erneut
-  // abzufragen oder die ID als Namen auszugeben.
+  // Comes from the query parameters, not from the database. The asset's name
+  // is resolved from the rows already loaded, instead of querying it again
+  // or outputting the ID as the name.
   if (options.outage) {
     const scenario: Mutable<GrcOutageScenario> = {
       assetId: options.outage.assetId,
@@ -1679,18 +1684,18 @@ export function buildDiagramOverlay(
     diagram.outage = scenario;
   }
 
-  // --- Rahmenwerkauswahl (F8) ----------------------------------------------
+  // --- Framework selection (F8) --------------------------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-016] Wie das Ausfallszenario eine Auswahl,
-  // nicht eine hinterlegte Tatsache — und wie dort gilt: **keine** Auswahl
-  // heißt kein Feld. Eine Vorgabe „das erste Rahmenwerk, das der Prozess
-  // führt" wäre bequem und falsch; sie machte aus dem Zufall der
-  // Sortierreihenfolge eine Prüfaussage.
+  // [ARCTOS-FULL-2026-08-31 · OP-016] Like the outage scenario, a selection,
+  // not a stored fact — and as there: **no** selection means no field. A
+  // default of "the first framework the process lists" would be convenient
+  // and wrong; it would turn the accident of the sort order into an audit
+  // statement.
   //
-  // Ein Code ohne Anzeigenamen bekommt hier keinen Ersatznamen:
-  // `summarizeFramework` fällt selbst auf den Code zurück
-  // (`frameworkName ?? frameworkId`), und ein hier erfundener Name wäre
-  // dieselbe Sorte Behauptung, die OP-015 an anderer Stelle beseitigt hat.
+  // A code without a display name gets no substitute name here:
+  // `summarizeFramework` itself falls back to the code
+  // (`frameworkName ?? frameworkId`), and a name invented here would be the
+  // same kind of claim that OP-015 removed elsewhere.
   if (options.framework) {
     const selection: Mutable<GrcFrameworkSelection> = {
       frameworkId: options.framework.frameworkId,
@@ -1702,13 +1707,13 @@ export function buildDiagramOverlay(
     diagram.framework = selection;
   }
 
-  // --- Beobachtete Übergänge (F7/B4, OP-012) -------------------------------
+  // --- Observed transitions (F7/B4, OP-012) --------------------------------
   //
-  // Knotenpaare, keine Kantenkennungen — der Endpunkt parst kein BPMN und
-  // wüsste die Kanten-ID nicht (Begründung an `GrcObservedTransition`). Eine
-  // Wahrscheinlichkeit ohne Wert bleibt weg statt auf 0 zu fallen: „0 %" hieße
-  // „dieser Weg wird nie genommen", und das ist etwas anderes als „nicht
-  // gerechnet".
+  // Node pairs, not edge identifiers — the endpoint does not parse BPMN and
+  // would not know the edge ID (reasoning at `GrcObservedTransition`). A
+  // probability without a value is omitted instead of falling to 0: "0 %"
+  // would mean "this path is never taken", and that is something other than
+  // "not computed".
   const transitions: GrcObservedTransition[] = [];
   for (const row of rows.transitions ?? []) {
     const transition: Mutable<GrcObservedTransition> = {
@@ -1727,13 +1732,13 @@ export function buildDiagramOverlay(
   }
   if (transitions.length > 0) diagram.transitions = transitions;
 
-  // --- Conformance-Zusammenfassung (der Torwächter von F7) -----------------
+  // --- Conformance summary (the gatekeeper of F7) --------------------------
   const summaryRow = rows.conformanceSummary;
   if (summaryRow) {
     const summary: Mutable<GrcConformanceSummary> = {};
-    // `coverageRatio` ist die einzige Angabe, ohne die `conformanceGate` die
-    // Heatmap verweigert — sie wird deshalb nur gesetzt, wenn tatsächlich
-    // Ereignisse gezählt wurden.
+    // `coverageRatio` is the only value without which `conformanceGate`
+    // refuses the heatmap — it is therefore only set when events were
+    // actually counted.
     if (typeof summaryRow.coverageRatio === "number") {
       summary.coverageRatio = summaryRow.coverageRatio;
     }
@@ -1747,10 +1752,10 @@ export function buildDiagramOverlay(
     if (typeof summaryRow.conformantTraces === "number") {
       summary.conformantTraces = summaryRow.conformantTraces;
     }
-    // [ARCTOS-FULL-2026-08-31 · OP-014] Die Abweichungen, die der Vertrag als
-    // Kantenpaar verlangt. Nur Zeilen mit BEIDEN Elementkennungen kommen
-    // durch: eine Kante mit einem unbekannten Ende liesse sich nicht
-    // zeichnen, und ein halber Pfeil wäre schlimmer als keiner.
+    // [ARCTOS-FULL-2026-08-31 · OP-014] The deviations the contract requires
+    // as an edge pair. Only rows with BOTH element identifiers get through:
+    // an edge with an unknown end could not be drawn, and half an arrow
+    // would be worse than none.
     const deviations = (rows.conformanceDeviations ?? [])
       .map((row) => {
         const from = nonEmpty(row.fromElementId);
@@ -1767,8 +1772,8 @@ export function buildDiagramOverlay(
         return edge;
       })
       .filter((e): e is NonNullable<typeof e> => e !== undefined)
-      // Deterministische Reihenfolge — siehe der Kopfkommentar von
-      // buildDiagramOverlay: gleiche Zeilen, gleiche Antwort.
+      // Deterministic order — see the header comment of
+      // buildDiagramOverlay: same rows, same response.
       .sort(
         (a, b) =>
           b.frequency - a.frequency ||
@@ -1795,7 +1800,7 @@ export function buildDiagramOverlay(
 }
 
 /* ------------------------------------------------------------------ *
- * Kleinteile
+ * Small helpers
  * ------------------------------------------------------------------ */
 
 function nonEmpty(value: string | null | undefined): string | undefined {

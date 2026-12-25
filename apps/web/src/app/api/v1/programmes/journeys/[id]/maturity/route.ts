@@ -50,6 +50,9 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     cfgRows.find((r) => r.moduleKey === key)?.isDataActive ?? false;
 
   const cutoffDate = new Date(Date.now() - TWELVE_MONTHS_MS);
+  // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+  // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+  const cutoffIso = cutoffDate.toISOString();
 
   const [controlStats] = await db
     .select({
@@ -89,7 +92,7 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     .where(
       and(
         eq(securityIncident.orgId, orgId),
-        sql`${securityIncident.detectedAt} >= ${cutoffDate}`,
+        sql`${securityIncident.detectedAt} >= ${cutoffIso}::timestamptz`,
       ),
     );
   const securityIncidentsScore =
@@ -112,7 +115,7 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
       and(
         eq(finding.orgId, orgId),
         isNull(finding.deletedAt),
-        sql`${finding.createdAt} >= ${cutoffDate}`,
+        sql`${finding.createdAt} >= ${cutoffIso}::timestamptz`,
       ),
     );
   const auditsScore =
@@ -138,7 +141,7 @@ async function loadMaturityInputs(orgId: string): Promise<SourceInput[]> {
     .where(
       and(
         eq(esgMeasurement.orgId, orgId),
-        sql`${esgMeasurement.recordedAt} >= ${cutoffDate}`,
+        sql`${esgMeasurement.recordedAt} >= ${cutoffIso}::timestamptz`,
       ),
     );
   const esgScore =

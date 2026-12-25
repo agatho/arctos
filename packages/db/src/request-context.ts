@@ -49,6 +49,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { requestClient, baseClient, schema } from "./index";
+import {
+  answerWithin,
+  isDeadConnectionError,
+  releaseIfAlive,
+  retryOnDeadConnection,
+} from "./connection-retry";
+
+// [OP-458] How long a request waits for the context setup or the release
+// scrub on a reserved connection; see `answerWithin` and `releaseIfAlive`.
+const RELEASE_PROBE_TIMEOUT_MS = 5_000;
 
 export interface RequestContextInput {
   orgId: string;
@@ -171,13 +181,20 @@ async function reserveAndConfigure(
 ): Promise<RequestDbStore> {
   const reserved = await requestClient.reserve();
   try {
-    await reserved`SELECT
+    // [OP-458] On a connection whose socket closed unnoticed this query never
+    // answers; `answerWithin` turns that into a retryable error, and releases
+    // the connection after all should the answer come late.
+    await answerWithin(
+      reserved`SELECT
       set_config('app.current_org_id',     ${ctx.orgId},            false),
       set_config('app.current_user_id',    ${ctx.userId},           false),
       set_config('app.current_user_email', ${ctx.userEmail ?? ""},  false),
       set_config('app.current_user_name',  ${ctx.userName ?? ""},   false),
       set_config('app.audit_action_detail','',                      false),
-      set_config('app.audit_reason',       '',                      false)`;
+      set_config('app.audit_reason',       '',                      false)`,
+      RELEASE_PROBE_TIMEOUT_MS,
+      () => reserved.release(),
+    );
 
     // postgres.js reserved connections don't carry an `.options` property, but
     // drizzle's postgres-js driver reads `client.options.parsers/serializers`
@@ -202,7 +219,9 @@ async function reserveAndConfigure(
   } catch (err) {
     // Any failure after reserve() (GUC set OR drizzle construction) must
     // release the connection — otherwise the request pool leaks a slot.
-    reserved.release();
+    // [OP-458] Except a dead one: released, it went straight back into the
+    // idle queue and the retry reserved it again.
+    if (!isDeadConnectionError(err)) reserved.release();
     throw err;
   }
 }
@@ -216,11 +235,36 @@ export async function reserveRequestContext(ctx: RequestContextInput): Promise<{
   store: RequestDbStore;
   release: () => Promise<void>;
 }> {
-  const store = await reserveAndConfigure(ctx);
+  // [OP-453] A connection the pool hands out already closed fails the first
+  // query with CONNECTION_DESTROYED; another reserve draws a live one.
+  const store = await retryOnDeadConnection(
+    () => reserveAndConfigure(ctx),
+    (err) =>
+      console.warn(
+        "[rls-context] reserved connection was closed, retrying:",
+        (err as { code?: string }).code,
+      ),
+  );
   return { store, release: () => releaseRequestContext(store) };
 }
 
-/** Scrub the GUCs and return the connection to the pool. Idempotent. */
+// [OP-476] Reserved connections already given back, keyed by the handle that
+// `reserve()` returned. `store.released` alone does not make the release
+// idempotent: withErrorHandler's run()-bound store and the store returned by
+// `reserveRequestContext` are two objects holding the SAME handle, and both
+// were released — once when the response body ended, once from `after()`.
+// By the second release the connection was often already reserved by the
+// next request, so the second scrub set ITS `app.current_org_id` to '' and
+// postgres.js put the connection back into the idle queue while that request
+// was still using it. The idle timer then closed it under the request, whose
+// pending query never answered (CONNECTION_DESTROYED, a page load hanging
+// forever). One release per handle, whichever store asks first.
+const releasedConnections = new WeakSet<object>();
+
+/**
+ * Scrub the GUCs and return the connection to the pool. Idempotent per store
+ * and per reserved connection, so stores sharing a handle release it once.
+ */
 export async function releaseRequestContext(
   store: RequestDbStore,
 ): Promise<void> {
@@ -231,20 +275,31 @@ export async function releaseRequestContext(
   // a future caller can't NPE on `store.reserved`.
   if (!store.reserved) return;
   const reserved = store.reserved;
-  try {
-    // Best-effort scrub (PII + org id). Not strictly required — the request
-    // pool is never used context-less and every reserve re-sets all GUCs — but
-    // it keeps idle pooled connections free of user identity.
-    await reserved`SELECT
+  if (releasedConnections.has(reserved)) return;
+  releasedConnections.add(reserved);
+  // Best-effort scrub (PII + org id). Not strictly required — the request
+  // pool is never used context-less and every reserve re-sets all GUCs — but
+  // it keeps idle pooled connections free of user identity.
+  // [OP-458] It doubles as the liveness check: a connection is released only
+  // after the scrub succeeded, so a dead one never returns to the pool.
+  await releaseIfAlive({
+    probe: () => reserved`SELECT
       set_config('app.current_org_id',     '', false),
       set_config('app.current_user_id',    '', false),
       set_config('app.current_user_email', '', false),
-      set_config('app.current_user_name',  '', false)`;
-  } catch {
-    // Ignore — releasing the connection is what actually matters.
-  } finally {
-    reserved.release();
-  }
+      set_config('app.current_user_name',  '', false)`,
+    release: () => reserved.release(),
+    timeoutMs: RELEASE_PROBE_TIMEOUT_MS,
+    onDropped: (err) =>
+      console.warn(
+        "[rls-context] request connection closed during the request, not returned to the pool:",
+        (err as { code?: string }).code,
+      ),
+    onTimeout: () =>
+      console.warn(
+        `[rls-context] release scrub did not answer within ${RELEASE_PROBE_TIMEOUT_MS} ms; the connection is returned only if it does`,
+      ),
+  });
 }
 
 /**

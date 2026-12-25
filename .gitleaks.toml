@@ -1,39 +1,39 @@
-# gitleaks-Konfiguration für ARCTOS
+# gitleaks configuration for ARCTOS
 #
-# [ARCTOS-FULL-2026-08-31 · Welle 8g]
+# [ARCTOS-FULL-2026-08-31 · Wave 8g]
 #
-# Bis hierher lief gitleaks ohne Konfiguration ("zero config", so steht es im
-# Kopf von .github/workflows/secret-scanning.yml). Das ging gut, bis der
-# PR-Lauf zwei Funde meldete und den Check rot machte — beide Testfixtures:
+# Until now gitleaks ran without configuration ("zero config", as it says in
+# the header of .github/workflows/secret-scanning.yml). That went well until
+# the PR run reported two findings and turned the check red — both test fixtures:
 #
 #   1. apps/web/src/__tests__/lib/portal-auth.test.ts:110
-#      Ein Testwert mit hoher Entropie. NICHT hier ausgenommen, sondern
-#      GEÄNDERT: der Wert ist beliebig, der Test rechnet nur einen HMAC
-#      damit. Nachgemessen — gitleaks meldet die Zeile nicht mehr.
+#      A test value with high entropy. NOT excepted here, but
+#      CHANGED: the value is arbitrary, the test only computes an HMAC
+#      with it. Re-measured — gitleaks no longer reports the line.
 #
 #   2. packages/auth/tests/fixtures/idp-test-key.pem
-#      Ein echter RSA-Schlüssel. Der lässt sich nicht "entschärfen": gitleaks
-#      hat recht, es IST ein privater Schlüssel. Er gehört zu einem
-#      langlebigen Testzertifikat für die SAML-Signaturprüfung, und die
-#      Begründung dafür steht ausführlich in
-#      packages/auth/tests/saml-certificate-validity.test.ts: ein Fixture mit
-#      fester Gültigkeit altert und macht den Test irgendwann aus dem
-#      falschen Grund rot; deshalb wird stattdessen die Uhr injiziert.
+#      A real RSA key. It cannot be "defused": gitleaks
+#      is right, it IS a private key. It belongs to a
+#      long-lived test certificate for the SAML signature check, and the
+#      justification for that is given at length in
+#      packages/auth/tests/saml-certificate-validity.test.ts: a fixture with
+#      a fixed validity ages and at some point turns the test red for the
+#      wrong reason; that is why the clock is injected instead.
 #
-# Warum eine Ausnahme nach PFAD und nicht nach Fingerabdruck: ein
-# gitleaks-Fingerabdruck lautet <commit>:<datei>:<regel>:<zeile> und gilt
-# genau für einen Commit. Nach einem Rebase zeigt er ins Leere, und dann ist
-# die Ausnahme still weg — oder, schlimmer, sie deckt beim nächsten Mal etwas
-# anderes. Ein Pfad ist nachlesbar und altert nicht.
+# Why an exception by PATH and not by fingerprint: a
+# gitleaks fingerprint reads <commit>:<file>:<rule>:<line> and applies to
+# exactly one commit. After a rebase it points into nothing, and then the
+# exception is silently gone — or, worse, next time it covers something
+# else. A path can be read and does not age.
 #
-# Diese Datei ist bewusst KEINE Regel-Ausnahme. `private-key` bleibt für das
-# ganze Repository scharf; ausgenommen ist eine einzige, benannte Datei —
-# dieselbe, die scripts/audit-secrets.mjs in KNOWN_TEST_FIXTURES mit derselben
-# Begründung führt. Zwei Scanner, eine Bewertung.
+# This file is deliberately NOT a rule exception. `private-key` stays armed
+# for the whole repository; excepted is one single, named file —
+# the same one that scripts/audit-secrets.mjs keeps in KNOWN_TEST_FIXTURES
+# with the same justification. Two scanners, one assessment.
 #
-# Gegengeprüft am 2026-09-09: mit dieser Datei meldet
-# `gitleaks detect --source .` den Schlüssel nicht mehr; nimmt man den
-# Pfad heraus, meldet er ihn sofort wieder.
+# Cross-checked on 2026-09-09: with this file
+# `gitleaks detect --source .` no longer reports the key; take the
+# path out, and it reports it again immediately.
 
 title = "ARCTOS"
 

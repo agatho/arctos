@@ -9,6 +9,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 interface Contribution {
   id: string;
@@ -32,11 +33,11 @@ export default function ContributionsPage() {
 function ContributionsList() {
   const t = useTranslations("community");
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; der Aktualisieren-Knopf ist ein erneuter Abruf,
-  // deshalb `isFetching`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before; the refresh button is a refetch, hence
+  // `isFetching`.
   const {
     data: items = [],
     isPending: loading,
@@ -110,10 +111,10 @@ function ContributionsList() {
                   variant="outline"
                   className={statusColors[c.status] ?? ""}
                 >
-                  {c.status.replace(/_/g, " ")}
+                  {enumLabel(t, "contributionStatus", c.status)}
                 </Badge>
                 <Badge variant="outline" className="text-[10px]">
-                  {c.contributionType.replace(/_/g, " ")}
+                  {enumLabel(t, "types", c.contributionType)}
                 </Badge>
                 <span className="text-xs text-gray-400">
                   {formatDate(c.createdAt)}

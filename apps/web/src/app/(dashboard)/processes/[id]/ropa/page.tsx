@@ -1,6 +1,9 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `processGrc.ropaPage` now.
+
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -27,6 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface RopaProfile {
   isProcessingActivity: boolean;
@@ -64,6 +69,15 @@ const empty: RopaProfile = {
   dpiaTriggerReason: "",
 };
 
+const LEGAL_BASES = [
+  "consent",
+  "contract",
+  "legal_obligation",
+  "vital_interest",
+  "public_interest",
+  "legitimate_interest",
+] as const;
+
 function csvField(v: string[] | null | undefined): string {
   return (v ?? []).join(", ");
 }
@@ -75,17 +89,17 @@ function parseCsv(s: string): string[] {
     .filter(Boolean);
 }
 
-// [Welle 7b · OP-080, Gestalt A] Die Seite rief ihren Abruf in einem Effekt
-// und schrieb Ergebnis und Ladezustand mit `setProfile`/`setLoading` synchron
-// zurueck (`react-hooks/set-state-in-effect`). Der Abruf liegt jetzt in
-// `@tanstack/react-query` — die Aufloesung, die fuer genau diese Gestalt
-// vorgesehen ist.
+// [Wave 7b · OP-080, Shape A] The page made its fetch in an effect and
+// wrote the result and loading state back synchronously with
+// `setProfile`/`setLoading` (`react-hooks/set-state-in-effect`). The fetch
+// now lives in `@tanstack/react-query` — the resolution intended for
+// exactly this shape.
 //
-// Das Formular ist dabei in eine eigene Komponente gewandert. Das ist kein
-// Beiwerk: der Serverstand ist die SAAT des Formulars, nicht sein Inhalt (die
-// Route setzt `requiresDpia` selbst, siehe die Beschreibung der Karte). Ein
-// eigenes Bauteil, das mit dem geladenen Stand EINGEHAENGT wird, braucht dafuer
-// keinen spiegelnden Effekt — React setzt den Anfangswert beim Einhaengen.
+// In the process the form has moved into its own component. This is not
+// incidental: the server state is the SEED of the form, not its content (the
+// route sets `requiresDpia` itself, see the card's description). A separate
+// component that is MOUNTED with the loaded state needs no mirroring
+// effect for this — React sets the initial value on mount.
 export default function RopaProfilePage() {
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
@@ -101,13 +115,13 @@ export default function RopaProfilePage() {
     },
   });
 
-  // Der Schluessel wird NUR nach einem erfolgreichen Speichern erhoeht, nicht
-  // bei jedem Abruf. Sonst risse ein Hintergrundabruf dem Nutzer das Formular
-  // unter den Haenden weg.
+  // The key is incremented ONLY after a successful save, not on every
+  // fetch. Otherwise a background fetch would pull the form out from under
+  // the user.
   const [seedVersion, setSeedVersion] = useState(0);
 
-  // Ohne `id` in der URL fragt die Abfrage nichts ab; `isPending` bliebe dann
-  // dauerhaft wahr und die Seite zeigte fuer immer den Ladekreis.
+  // Without an `id` in the URL the query fetches nothing; `isPending` would
+  // then stay true permanently and the page would show the spinner forever.
   if (processId !== "" && isPending) {
     return (
       <Loader2 className="mx-auto mt-12 h-6 w-6 animate-spin text-muted-foreground" />
@@ -136,6 +150,8 @@ function RopaProfileForm({
   initial: RopaProfile;
   onSaved: () => Promise<void>;
 }) {
+  const t = useTranslations("processGrc.ropaPage");
+  const apiErrorMessage = useApiErrorMessage();
   const [profile, setProfile] = useState<RopaProfile>(initial);
   const [saving, setSaving] = useState(false);
 
@@ -147,14 +163,15 @@ function RopaProfileForm({
       body: JSON.stringify(profile),
     });
     if (resp.ok) {
-      toast.success("ROPA profile saved");
+      toast.success(t("saved"));
       await onSaved();
     } else {
-      const e = await resp.json().catch(() => ({}));
-      toast.error(e.error ?? "Save failed");
+      toast.error(
+        apiErrorMessage(await apiErrorFromResponse(resp), t("saveFailed")),
+      );
     }
     setSaving(false);
-  }, [processId, profile, onSaved]);
+  }, [processId, profile, onSaved, t, apiErrorMessage]);
 
   return (
     <ModuleGate moduleKey="bpm">
@@ -163,16 +180,13 @@ function RopaProfileForm({
           href={`/processes/${processId}`}
           className="inline-flex items-center text-sm text-muted-foreground hover:underline"
         >
-          <ArrowLeft className="mr-1 h-4 w-4" /> Back to process
+          <ArrowLeft className="mr-1 h-4 w-4" /> {t("back")}
         </Link>
 
         <Card>
           <CardHeader>
-            <CardTitle>GDPR Art. 30 — ROPA Profile</CardTitle>
-            <CardDescription>
-              Record of processing activity for this process. Auto-flags DPIA
-              when high-risk indicators are present.
-            </CardDescription>
+            <CardTitle>{t("title")}</CardTitle>
+            <CardDescription>{t("description")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-2">
@@ -182,12 +196,12 @@ function RopaProfileForm({
                   setProfile({ ...profile, isProcessingActivity: v })
                 }
               />
-              <Label>This process is a personal-data processing activity</Label>
+              <Label>{t("isProcessingActivity")}</Label>
             </div>
 
             {profile.isProcessingActivity && (
               <>
-                <Field label="Processing purpose">
+                <Field label={t("fields.processingPurpose")}>
                   <Textarea
                     value={profile.processingPurpose ?? ""}
                     onChange={(e) =>
@@ -199,7 +213,7 @@ function RopaProfileForm({
                   />
                 </Field>
 
-                <Field label="Legal basis (Art. 6)">
+                <Field label={t("fields.legalBasis")}>
                   <Select
                     value={profile.legalBasis ?? ""}
                     onValueChange={(v) =>
@@ -207,28 +221,19 @@ function RopaProfileForm({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Choose legal basis" />
+                      <SelectValue placeholder={t("legalBasisPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="consent">Consent</SelectItem>
-                      <SelectItem value="contract">Contract</SelectItem>
-                      <SelectItem value="legal_obligation">
-                        Legal obligation
-                      </SelectItem>
-                      <SelectItem value="vital_interest">
-                        Vital interest
-                      </SelectItem>
-                      <SelectItem value="public_interest">
-                        Public interest
-                      </SelectItem>
-                      <SelectItem value="legitimate_interest">
-                        Legitimate interest
-                      </SelectItem>
+                      {LEGAL_BASES.map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {t(`legalBasis.${v}`)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </Field>
 
-                <Field label="Legal basis detail">
+                <Field label={t("fields.legalBasisDetail")}>
                   <Textarea
                     value={profile.legalBasisDetail ?? ""}
                     onChange={(e) =>
@@ -240,7 +245,7 @@ function RopaProfileForm({
                   />
                 </Field>
 
-                <Field label="Data subject categories (comma-separated)">
+                <Field label={t("fields.dataSubjectCategories")}>
                   <Input
                     value={csvField(profile.dataSubjectCategories)}
                     onChange={(e) =>
@@ -252,7 +257,7 @@ function RopaProfileForm({
                   />
                 </Field>
 
-                <Field label="Personal data categories (comma-separated)">
+                <Field label={t("fields.personalDataCategories")}>
                   <Input
                     value={csvField(profile.personalDataCategories)}
                     onChange={(e) =>
@@ -264,7 +269,7 @@ function RopaProfileForm({
                   />
                 </Field>
 
-                <Field label="Special categories — Art. 9 (comma-separated)">
+                <Field label={t("fields.specialCategories")}>
                   <Input
                     value={csvField(profile.specialCategories)}
                     onChange={(e) =>
@@ -276,7 +281,7 @@ function RopaProfileForm({
                   />
                 </Field>
 
-                <Field label="Recipients (comma-separated)">
+                <Field label={t("fields.recipients")}>
                   <Input
                     value={csvField(profile.recipients)}
                     onChange={(e) =>
@@ -295,13 +300,11 @@ function RopaProfileForm({
                       setProfile({ ...profile, thirdCountryTransfers: v })
                     }
                   />
-                  <Label>
-                    Transfers to third countries / international organisations
-                  </Label>
+                  <Label>{t("thirdCountryTransfers")}</Label>
                 </div>
 
                 {profile.thirdCountryTransfers && (
-                  <Field label="Safeguards (SCC, BCR, Adequacy Decision)">
+                  <Field label={t("fields.thirdCountrySafeguards")}>
                     <Textarea
                       value={profile.thirdCountrySafeguards ?? ""}
                       onChange={(e) =>
@@ -315,7 +318,7 @@ function RopaProfileForm({
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Retention period (description)">
+                  <Field label={t("fields.retentionPeriodDescription")}>
                     <Input
                       value={profile.retentionPeriodDescription ?? ""}
                       onChange={(e) =>
@@ -326,7 +329,7 @@ function RopaProfileForm({
                       }
                     />
                   </Field>
-                  <Field label="Retention period (months)">
+                  <Field label={t("fields.retentionPeriodMonths")}>
                     <Input
                       type="number"
                       value={profile.retentionPeriodMonths ?? ""}
@@ -342,7 +345,7 @@ function RopaProfileForm({
                   </Field>
                 </div>
 
-                <Field label="Technical & organisational measures (TOMs)">
+                <Field label={t("fields.tomDescription")}>
                   <Textarea
                     value={profile.tomDescription ?? ""}
                     onChange={(e) =>
@@ -356,8 +359,8 @@ function RopaProfileForm({
                   <div className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
                     <AlertTriangle className="h-4 w-4 text-amber-600" />
                     <div>
-                      <strong>DPIA likely required</strong> based on special
-                      data categories or third-country transfers (Art. 35 GDPR).
+                      <strong>{t("dpiaHint.title")}</strong>{" "}
+                      {t("dpiaHint.body")}
                     </div>
                   </div>
                 ) : null}
@@ -373,7 +376,7 @@ function RopaProfileForm({
             ) : (
               <Save className="mr-2 h-4 w-4" />
             )}
-            Save profile
+            {t("saveProfile")}
           </Button>
         </div>
       </div>

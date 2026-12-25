@@ -1,17 +1,16 @@
 /// <reference lib="dom" />
 
 /**
- * Kleine DOM-Helfer der Editor-Schicht.
+ * Small DOM helpers of the editor layer.
  *
- * Zwei Dinge stehen hier, weil sie sonst an sechs Stellen leicht verschieden
- * geraten würden: das **Escapen** von Text, der in ein Attribut wandert, und
- * das **Wandern des Fokus** in einer Werkzeugleiste (roving tabindex).
+ * Two things live here because they would otherwise turn out slightly
+ * different in six places: **escaping** text that goes into an attribute, and
+ * **moving focus** within a toolbar (roving tabindex).
  *
- * Zum roving tabindex: In einer Werkzeugleiste ist genau *ein* Knopf im
- * Tabulator-Fluss; die Pfeiltasten bewegen den Fokus innerhalb. Das ist die
- * ARIA-Autorenpraxis für `role="toolbar"` und `role="menu"` und der Grund,
- * warum eine Palette mit 17 Einträgen den Tabulator-Fluss der Seite nicht um 17
- * Stationen verlängert.
+ * On roving tabindex: in a toolbar exactly *one* button is in the tab
+ * sequence; the arrow keys move focus within it. That is the ARIA authoring
+ * practice for `role="toolbar"` and `role="menu"` and the reason why a palette
+ * with 17 entries does not lengthen the page's tab sequence by 17 stops.
  */
 
 const ENTITIES: Readonly<Record<string, string>> = {
@@ -22,38 +21,39 @@ const ENTITIES: Readonly<Record<string, string>> = {
   "'": "&#39;",
 };
 
-/** Text, der in ein HTML-Attribut oder in Textinhalt geschrieben wird. */
+/** Text that is written into an HTML attribute or into text content. */
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ENTITIES[char] ?? char);
 }
 
 export interface RovingFocusOptions {
-  /** Auswahl der Bedienelemente innerhalb des Containers. */
+  /** Selector for the controls within the container. */
   readonly selector: string;
-  /** `vertical` bewegt mit ↑/↓, `horizontal` mit ←/→, `both` mit allen vieren. */
+  /** `vertical` moves with ↑/↓, `horizontal` with ←/→, `both` with all four. */
   readonly orientation?: "vertical" | "horizontal" | "both";
-  /** Wird gerufen, wenn `Escape` den Bereich verlässt. */
+  /** Called when `Escape` leaves the area. */
   readonly onExit?: () => void;
-  /** Wird bei jedem Fokuswechsel gerufen — für die Ansage. */
+  /** Called on every focus change — for the announcement. */
   readonly onFocus?: (element: HTMLElement, index: number) => void;
   /**
-   * Auslösen mit `Enter`/`Leertaste`.
+   * Activation with `Enter`/`Space`.
    *
-   * Ein Browser tut das bei einem `<button>` von selbst. Es wird trotzdem
-   * **hier** getan — mit `preventDefault`, damit es nicht zweimal geschieht —,
-   * weil die Tastaturbedienung sonst nur in einer Umgebung geprüft werden
-   * könnte, die diese Synthese mitbringt. jsdom tut es nicht, und eine
-   * Zusicherung „ohne Maus baubar", die im Test an der Maus hängt, ist keine.
+   * A browser does this by itself for a `<button>`. It is nevertheless done
+   * **here** — with `preventDefault`, so that it does not happen twice —
+   * because otherwise keyboard operation could only be tested in an
+   * environment that provides this synthesis. jsdom does not, and an
+   * assurance "buildable without a mouse" that depends on the mouse in the
+   * test is no assurance.
    */
   readonly activate?: (element: HTMLElement) => void;
 }
 
 /**
- * Verwaltet den wandernden Tabulator-Index in einem Container.
+ * Manages the roving tab index in a container.
  *
- * Absichtlich ohne Zustand außerhalb des DOM: die Einträge werden bei jedem
- * Tastendruck frisch gelesen, weil Palette und Kontextmenü ihren Inhalt
- * jederzeit neu aufbauen können.
+ * Deliberately without state outside the DOM: the entries are read afresh on
+ * every key press, because the palette and context menu can rebuild their
+ * content at any time.
  */
 export class RovingFocus {
   private readonly onKeyDown: (event: KeyboardEvent) => void;
@@ -70,7 +70,7 @@ export class RovingFocus {
     this.refresh();
   }
 
-  /** Nach einem Neuaufbau des Inhalts: Tabulator-Indizes wieder setzen. */
+  /** After the content is rebuilt: set the tab indices again. */
   refresh(): void {
     const entries = this.entries();
     entries.forEach((entry, index) => {
@@ -84,7 +84,7 @@ export class RovingFocus {
     );
   }
 
-  /** Fokussiert den Eintrag an Position `index` (0-basiert, geklammert). */
+  /** Focuses the entry at position `index` (0-based, wrapped). */
   focusIndex(index: number): HTMLElement | undefined {
     const entries = this.entries();
     if (entries.length === 0) return undefined;
@@ -185,17 +185,17 @@ export class RovingFocus {
 }
 
 /**
- * Fokus zurück auf die Zeichenfläche.
+ * Focus back onto the canvas.
  *
- * Der Container, den `canvas.getContainer()` liefert, ist ein `<div>` ohne
- * `tabindex` — `focus()` darauf tut **nichts**, weder im Browser noch in
- * jsdom. Den Tabstopp trägt der äußere Container (`GraphA11y` setzt ihn,
- * `src/viewer/a11y.ts`), und der ist ein Vorfahr. Deshalb wird aufwärts nach
- * dem fokussierbaren Element gesucht.
+ * The container that `canvas.getContainer()` returns is a `<div>` without
+ * `tabindex` — `focus()` on it does **nothing**, neither in the browser nor in
+ * jsdom. The tab stop is carried by the outer container (`GraphA11y` sets it,
+ * `src/viewer/a11y.ts`), and that is an ancestor. Hence the upward search for
+ * the focusable element.
  *
- * Findet sich keines — der Editor läuft ohne Betrachterschicht —, bekommt der
- * Canvas-Container `tabindex="-1"`. Das macht ihn programmatisch fokussierbar,
- * **ohne** einen zweiten Tabstopp in die Seite zu setzen.
+ * If none is found — the editor runs without the viewer layer — the canvas
+ * container gets `tabindex="-1"`. That makes it programmatically focusable
+ * **without** putting a second tab stop into the page.
  */
 export function focusDiagram(container: HTMLElement): HTMLElement {
   const host = keyboardHost(container);
@@ -207,25 +207,24 @@ export function focusDiagram(container: HTMLElement): HTMLElement {
 }
 
 /**
- * [WELLE-6C · 2026-09-08] Der Knoten, der die Tasten der Fläche bekommt.
+ * [WAVE-6C · 2026-09-08] The node that receives the canvas's keys.
  *
- * Genau der Knoten, den {@link focusDiagram} fokussiert — und das ist der
- * Punkt: ein `keydown` steigt **auf**, nicht ab. Solange der Tabstopp auf einem
- * VORFAHREN des Canvas-Containers sitzt (im Produkt tut er das: `GraphA11y`
- * setzt ihn auf den äusseren `<div>`, `src/viewer/a11y.ts`), erreicht ein
- * Tastendruck einen Zuhörer am Container nie.
+ * Exactly the node that {@link focusDiagram} focuses — and that is the point:
+ * a `keydown` bubbles **up**, not down. As long as the tab stop sits on an
+ * ANCESTOR of the canvas container (in the product it does: `GraphA11y` sets
+ * it on the outer `<div>`, `src/viewer/a11y.ts`), a key press never reaches a
+ * listener on the container.
  *
- * Gemessen am Stand `f512c704` im Browser: Nach „Verbinden" im Kontextmenü war
- * `document.activeElement` der äussere `<div class="h-full w-full …">`, die
- * Betriebsart lief ausweislich der Statusansage („Ziel 1 von 1: Aufgabe
- * Task_1"), und `Enter` erzeugte keine Kante — der Zuhörer sass auf
- * `.djs-container`, einem KIND dieses `<div>`. Die Tastaturbedienung der
- * eigenen Engine war im Browser wirkungslos.
+ * Measured at `f512c704` in the browser: after "Connect" in the context menu,
+ * `document.activeElement` was the outer `<div class="h-full w-full …">`, the
+ * mode was running according to the status announcement ("Target 1 of 1:
+ * Task Task_1"), and `Enter` created no edge — the listener sat on
+ * `.djs-container`, a CHILD of that `<div>`. Keyboard operation of our own
+ * engine had no effect in the browser.
  *
- * Warum die Einheitstests das nicht zeigten: sie schicken ihre Ereignisse
- * direkt an `canvas.getContainer()`. Dort greift der Zuhörer, weil das Ziel
- * der Zuhörerknoten selbst ist — ein Tor, das nur unter seiner eigenen
- * Annahme auslöst.
+ * Why the unit tests did not show this: they send their events directly to
+ * `canvas.getContainer()`. The listener fires there because the target is the
+ * listener node itself — a gate that only triggers under its own assumption.
  */
 export function keyboardHost(container: HTMLElement): HTMLElement {
   let node: HTMLElement | null = container;
@@ -238,7 +237,7 @@ export function keyboardHost(container: HTMLElement): HTMLElement {
   return container;
 }
 
-/** Ist `node` innerhalb eines Text-Eingabefelds? */
+/** Is `node` inside a text input field? */
 export function isTextInput(node: EventTarget | null): boolean {
   if (!(node instanceof Element)) return false;
   const name = node.tagName.toLowerCase();

@@ -40,5 +40,7 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  // [OP-520] paginatedResponse() already is a Response; wrapping it in
+  // Response.json() serialised it to "{}" and every list came back empty.
+  return paginatedResponse(rows, Number(count), page, limit);
 });

@@ -10,11 +10,11 @@ import type { ModelingSession } from "../../src/modeling/session";
 import type { BpmnElement } from "../../src/modeling/types";
 
 /**
- * Die Regeln sind die einzige Stelle der Schicht, deren Fehler der Benutzer
- * sofort sieht. Sie werden hier über den `rules`-Dienst von `diagram-js`
- * abgefragt — also genau so, wie Palette, ContextPad und Ziehen es später tun,
- * und nicht über die exportierten Prädikate. Ein Test gegen die Prädikate
- * bewiese nur, dass die Prädikate sich selbst treu sind.
+ * The rules are the only place in this layer whose defects the user sees
+ * immediately. They are queried here through the `rules` service of
+ * `diagram-js` — that is, exactly the way the palette, ContextPad and dragging
+ * do it later, and not through the exported predicates. A test against the
+ * predicates would only prove that the predicates are true to themselves.
  */
 
 interface RulesLike {
@@ -40,8 +40,8 @@ function connectionType(
   return false;
 }
 
-describe("Sequenzflüsse", () => {
-  it("erlaubt den gewöhnlichen Fall innerhalb eines Prozesses", async () => {
+describe("sequence flows", () => {
+  it("allows the ordinary case inside a process", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(
       connectionType(
@@ -53,7 +53,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet einen eingehenden Fluss am Start-Ereignis", async () => {
+  it("forbids an incoming flow on a start event", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(
       connectionType(
@@ -65,7 +65,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet einen ausgehenden Fluss am End-Ereignis", async () => {
+  it("forbids an outgoing flow on an end event", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(
       connectionType(
@@ -77,9 +77,9 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet einen Sequenzfluss über die Poolgrenze", async () => {
+  it("forbids a sequence flow across the pool boundary", async () => {
     const session = await openSession(COLLABORATION);
-    // Zwischen den Pools ist nur ein Nachrichtenfluss zulässig.
+    // Between the pools only a message flow is permitted.
     expect(
       connectionType(
         session,
@@ -90,7 +90,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet einen Sequenzfluss über die Subprozessgrenze", async () => {
+  it("forbids a sequence flow across the sub-process boundary", async () => {
     const session = await openSession(COLLABORATION);
     expect(
       connectionType(
@@ -102,7 +102,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("erlaubt einen Sequenzfluss innerhalb desselben Subprozesses", async () => {
+  it("allows a sequence flow inside the same sub-process", async () => {
     const session = await openSession(COLLABORATION);
     expect(
       connectionType(
@@ -114,7 +114,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("erlaubt einen Fluss aus einem Boundary Event heraus, aber keinen hinein", async () => {
+  it("allows a flow out of a boundary event but none into it", async () => {
     const session = await openSession(BOUNDARY_PROCESS);
     expect(
       connectionType(
@@ -133,7 +133,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet Sequenzflüsse an einem Ereignis-Subprozess", async () => {
+  it("forbids sequence flows on an event sub-process", async () => {
     const session = await openSession(COLLABORATION);
     session.modeling.updateProperties(session.shape("Sub_A"), {
       triggeredByEvent: true,
@@ -147,7 +147,7 @@ describe("Sequenzflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet die Verbindung eines Elements mit sich selbst", async () => {
+  it("forbids connecting an element to itself", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(
       connectionType(session, session.shape("Task_1"), session.shape("Task_1")),
@@ -156,13 +156,13 @@ describe("Sequenzflüsse", () => {
   });
 });
 
-describe("Nachrichtenflüsse", () => {
-  it("erlaubt sie nur zwischen verschiedenen Pools", async () => {
+describe("message flows", () => {
+  it("allows them only between different pools", async () => {
     const session = await openSession(COLLABORATION);
     expect(
       connectionType(session, session.shape("Pool_A"), session.shape("Pool_B")),
     ).toBe("bpmn:MessageFlow");
-    // Innerhalb eines Pools entsteht ein Sequenzfluss, kein Nachrichtenfluss.
+    // Within a pool a sequence flow results, not a message flow.
     expect(
       connectionType(
         session,
@@ -173,7 +173,7 @@ describe("Nachrichtenflüsse", () => {
     session.destroy();
   });
 
-  it("verbietet sie ohne Pool", async () => {
+  it("forbids them without a pool", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(
       connectionType(
@@ -186,8 +186,8 @@ describe("Nachrichtenflüsse", () => {
   });
 });
 
-describe("Datenassoziationen und Assoziationen", () => {
-  it("verbindet Aktivität und Datenobjekt in beide Richtungen typrichtig", async () => {
+describe("data associations and associations", () => {
+  it("connects activity and data object in both directions with the right type", async () => {
     const session = await openSession(DATA_PROCESS);
     expect(
       connectionType(session, session.shape("Task_D"), session.shape("Data_1")),
@@ -198,7 +198,7 @@ describe("Datenassoziationen und Assoziationen", () => {
     session.destroy();
   });
 
-  it("verbindet Textannotationen über eine Assoziation", async () => {
+  it("connects text annotations via an association", async () => {
     const session = await openSession(DATA_PROCESS);
     expect(
       connectionType(session, session.shape("Note_1"), session.shape("Task_D")),
@@ -207,8 +207,8 @@ describe("Datenassoziationen und Assoziationen", () => {
   });
 });
 
-describe("Anheften und Ablegen", () => {
-  it("heftet Boundary Events nur an Aktivitäten", async () => {
+describe("attaching and dropping", () => {
+  it("attaches boundary events only to activities", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const boundary = session
       .get<{
@@ -231,7 +231,7 @@ describe("Anheften und Ablegen", () => {
     session.destroy();
   });
 
-  it("legt Pools nur auf der Wurzel ab", async () => {
+  it("drops pools only onto the root", async () => {
     const session = await openSession(COLLABORATION);
     const pool = session
       .get<{
@@ -254,7 +254,7 @@ describe("Anheften und Ablegen", () => {
     session.destroy();
   });
 
-  it("lässt Lanes ihren Pool nicht verlassen", async () => {
+  it("does not let lanes leave their pool", async () => {
     const session = await openSession(COLLABORATION);
     expect(
       rules(session).allowed("elements.move", {
@@ -271,11 +271,11 @@ describe("Anheften und Ablegen", () => {
     session.destroy();
   });
 
-  it("erlaubt die Größenänderung nur bei Containern, nicht bei Ereignissen", async () => {
+  it("allows resizing only for containers, not for events", async () => {
     const session = await openSession(COLLABORATION);
-    // Die Antwort ist wahrheitswertig **und** sie nennt die Untergrenze:
-    // `diagram-js` liest sie aus `context.minDimensions`, und ohne Angabe wäre
-    // es 10 × 10 — ein Pool, der weder Namen noch Lanes zeigt.
+    // The answer is truthy **and** it names the lower bound: `diagram-js`
+    // reads it from `context.minDimensions`, and without it the bound would
+    // be 10 × 10 — a pool that shows neither name nor lanes.
     expect(
       rules(session).allowed("shape.resize", { shape: session.shape("Sub_A") }),
     ).toEqual({ minDimensions: { width: 140, height: 120 } });
@@ -292,11 +292,11 @@ describe("Anheften und Ablegen", () => {
     session.destroy();
   });
 
-  it("formuliert Ausrichten, Verteilen und Kopieren — sonst sperren sie", async () => {
-    // `CommandStack.canExecute` liefert für ein Kommando ohne Handler `false`:
-    // eine nicht formulierte Regel **verbietet** die Funktion. Diese drei
-    // fehlten (`STUFE2-B1-EDITOR.md` §6, Punkt 1) und machten Ausrichten,
-    // Verteilen und die gesamte Zwischenablage stumm wirkungslos.
+  it("formulates align, distribute and copy — otherwise they lock", async () => {
+    // `CommandStack.canExecute` returns `false` for a command without a
+    // handler: an unformulated rule **forbids** the function. These three
+    // were missing (`STUFE2-B1-EDITOR.md` §6, item 1) and silently made
+    // aligning, distributing and the entire clipboard ineffective.
     const session = await openSession(COLLABORATION);
     const task = session.shape("Task_A1");
     const pool = session.shape("Pool_A");
@@ -321,11 +321,11 @@ describe("Anheften und Ablegen", () => {
   });
 });
 
-describe("Umhängen", () => {
-  it("erlaubt es nur, wenn dabei derselbe Kantentyp herauskäme", async () => {
+describe("reconnecting", () => {
+  it("allows it only if the same edge type would result", async () => {
     const session = await openSession(COLLABORATION);
     const flow = session.connection("Flow_A1");
-    // Sequenzfluss auf ein Element im anderen Pool umhängen: verboten.
+    // Reconnecting a sequence flow to an element in the other pool: forbidden.
     expect(
       rules(session).allowed("connection.reconnect", {
         connection: flow,
@@ -333,7 +333,7 @@ describe("Umhängen", () => {
         target: session.shape("Task_B1"),
       }),
     ).toBe(false);
-    // Innerhalb des Pools: erlaubt.
+    // Within the pool: allowed.
     expect(
       rules(session).allowed("connection.reconnect", {
         connection: flow,
@@ -346,15 +346,15 @@ describe("Umhängen", () => {
 });
 
 describe("Modeling.connect", () => {
-  it("verweigert eine regelwidrige Verbindung, statt still einen Sequenzfluss anzulegen", async () => {
+  it("refuses a connection that breaks the rules instead of silently creating a sequence flow", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     expect(() =>
       session.modeling.connect(
         session.shape("EndEvent_1"),
         session.shape("StartEvent_1"),
       ),
-    ).toThrow(/keine Verbindung zulässig/);
-    session.assertInvariants("nach dem verweigerten Verbinden");
+    ).toThrow(/allow no connection/);
+    session.assertInvariants("after the refused connect");
     session.destroy();
   });
 });

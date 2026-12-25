@@ -44,7 +44,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (dist.status !== "draft") {
     return Response.json(
-      { error: "Only draft distributions can be activated" },
+      {
+        error: "Only draft distributions can be activated",
+        detailCode: "only_draft_editable",
+      },
       { status: 409 },
     );
   }
@@ -55,7 +58,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (targetUserIds.length === 0) {
     return Response.json(
-      { error: "No target users found for the specified scope" },
+      {
+        error: "No target users found for the specified scope",
+        detailCode: "no_target_users",
+      },
       { status: 422 },
     );
   }
@@ -95,19 +101,18 @@ export const POST = withErrorHandler(async function POST(
       entityType: "policy_distribution",
       entityId: id,
       title: `New policy requires your acknowledgment: ${dist.title}`,
-      // [ARCTOS-FULL-2026-08-31 · Welle 8d] Hier stand ein ENGLISCHER Satz mit
-      // einem DEUTSCH formatierten Datum: `…acknowledge by 01.12.2026.` Fuer
-      // den englischen Leser ist die gepunktete Form nicht nur fremd, sie ist
-      // mehrdeutig — 01.12. liest sich als 12. Januar. Der Empfaenger einer
-      // Fristmitteilung darf sich in der Frist nicht irren koennen.
+      // [ARCTOS-FULL-2026-08-31 · Wave 8d] This used to be an ENGLISH sentence
+      // with a GERMAN-formatted date: `…acknowledge by 01.12.2026.` For the
+      // English reader the dotted form is not just unfamiliar, it is
+      // ambiguous — 01.12. reads as 12 January. The recipient of a deadline
+      // notice must not be able to be mistaken about the deadline.
       //
-      // Die Meldung wird beim Schreiben festgelegt, der Empfaenger steht erst
-      // beim Lesen fest, und jeder Empfaenger kann eine andere Sprache haben —
-      // ein Gebietsschema gibt es an dieser Stelle also nicht. Deshalb
-      // ISO 8601: in beiden Sprachen eindeutig, in keiner falsch. Die
-      // sprachrichtige Fassung braucht die Meldung aus `templateData` je
-      // Empfaenger gerendert; das ist als OP-224 aufgenommen und keine
-      // Aenderung an dieser Zeile.
+      // The message is fixed when it is written, the recipient is only known
+      // when it is read, and each recipient may have a different language —
+      // so there is no locale at this point. Hence ISO 8601: unambiguous in
+      // both languages, wrong in neither. The language-correct version needs
+      // the message rendered from `templateData` per recipient; that is
+      // recorded as OP-224 and is not a change to this line.
       message: `Please read and acknowledge by ${new Date(dist.deadline).toISOString().slice(0, 10)}.`,
       channel: "both" as const,
       templateKey: "policy_distribution",
@@ -115,6 +120,12 @@ export const POST = withErrorHandler(async function POST(
         policyTitle: dist.title,
         deadline: dist.deadline,
         distributionId: id,
+        // [OP-448] Resolved in the reader's language (app and mail).
+        bodyKey: "policy_distribution_acknowledgement_required",
+        bodyParams: {
+          policyTitle: dist.title,
+          deadline: new Date(dist.deadline).toISOString().slice(0, 10),
+        },
       },
       createdAt: now,
       updatedAt: now,

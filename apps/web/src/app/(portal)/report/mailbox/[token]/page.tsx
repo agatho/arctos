@@ -44,10 +44,10 @@ interface MailboxData {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Nur noch die Abfolge der Schritte; die
- * Beschriftungen stehen unter `wbPortal.statusSteps.<key>` in beiden
- * Katalogen. Die frueheren deutschen Fassungen schrieben „Bestaetigt" und
- * „Geloest" — der Katalog schreibt „Bestätigt" und „Gelöst".
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Only the sequence of the steps any more;
+ * the labels live under `wbPortal.statusSteps.<key>` in both catalogues.
+ * The earlier German versions wrote "Bestaetigt" and "Geloest" — the
+ * catalogue writes "Bestätigt" and "Gelöst" (German for "Confirmed" and "Resolved").
  */
 const STATUS_STEPS = [
   "received",
@@ -61,20 +61,20 @@ export default function MailboxPage() {
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
 
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Wie im Meldeformular: eigener
-  // Sprachzustand, eigener Umschalter, beide Textfassungen im Quelltext —
-  // waehrend `wbPortal.*` seit jeher in beiden Katalogen liegt und von keiner
-  // Aufrufstelle erreicht wurde. Der Umschalter sitzt jetzt im Portalrahmen.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] As in the reporting form: its own
+  // language state, its own toggle, both text versions in the source code —
+  // while `wbPortal.*` has always lived in both catalogues and was reached
+  // by no call site. The toggle now sits in the portal frame.
   const t = useTranslations("wbPortal");
   const now = useNow();
   const locale = useLocale();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhaengen ueber `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Die Abfrage wirft einen
-  // Schluessel statt eines Textes: eine nicht-ok-Antwort heisst wie vorher
-  // „ungueltig oder abgelaufen", jeder andere Fehlschlag „Verbindungsfehler";
-  // uebersetzt wird beim Rendern, damit ein Sprachwechsel den Text mitnimmt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The query throws a key instead of
+  // a text: a non-ok response means "invalid or expired", as before, and
+  // every other failure "connection error"; translation happens at render
+  // time, so that a language switch takes the text along.
   const {
     data = null,
     isPending: loading,
@@ -159,13 +159,13 @@ export default function MailboxPage() {
     );
   }
 
-  // `STATUS_STEPS` ist seit der Umstellung `as const` — das ist gewollt (es
-  // macht `t(`statusSteps.${step}`)` typsicher), verengt aber auch den
-  // Parametertyp von `indexOf`. `data.status` kommt aus der Route und ist
-  // `string`: der Vergleich muss ihn erst als einen der vier Schritte
-  // erkennen. `indexOf` auf der breiten Sicht liefert dieselbe Zahl und
-  // meldet -1 fuer jeden unbekannten Status — das ist genau das Verhalten,
-  // auf das die Anzeige unten baut.
+  // `STATUS_STEPS` has been `as const` since the switch-over — that is
+  // intended (it makes `t(`statusSteps.${step}`)` type-safe), but it also
+  // narrows the parameter type of `indexOf`. `data.status` comes from the
+  // route and is `string`: the comparison first has to recognise it as one
+  // of the four steps. `indexOf` on the wide view yields the same number
+  // and reports -1 for every unknown status — exactly the behaviour the
+  // display below relies on.
   const currentStepIdx = (STATUS_STEPS as readonly string[]).indexOf(
     data.status,
   );
@@ -328,11 +328,11 @@ export default function MailboxPage() {
               <button
                 type="submit"
                 disabled={sending || !reply.trim()}
-                // [OP-070] Nebenbefund: beide Bedienelemente tragen nur ein
-                // Symbol und hatten keinen zugaenglichen Namen — dieselbe
-                // Fehlerklasse wie C-13. In einem Meldekanal, den auch
-                // Menschen mit Screenreader nutzen muessen, ist das der
-                // Unterschied zwischen bedienbar und nicht bedienbar.
+                // [OP-070] Side finding: both controls carry only an icon
+                // and had no accessible name — the same defect class as
+                // C-13. In a reporting channel that people using a screen
+                // reader must also be able to use, that is the difference
+                // between usable and unusable.
                 aria-label={t("sendReply")}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
               >

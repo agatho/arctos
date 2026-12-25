@@ -19,5 +19,125 @@
   "featured": {
     "title": "Empfohlene Erweiterungen",
     "unknown": "Unbekannter Autor"
+  },
+  "category": {
+    "general": "Allgemein",
+    "compliance": "Compliance-Management",
+    "risk": "Risiko",
+    "reporting": "Berichtswesen",
+    "integration": "Integration",
+    "automation": "Automatisierung",
+    "security": "Sicherheit",
+    "analytics": "Analysen"
+  },
+  "executionMode": {
+    "wasm": "WebAssembly-Sandbox",
+    "isolated": "Isolierte Laufzeit",
+    "native": "Nativ (ohne Sandbox)"
+  },
+  "detail": {
+    "back": "Zurück zu den Erweiterungen",
+    "loadFailed": "Die Erweiterung konnte nicht geladen werden.",
+    "verified": "Verifiziert",
+    "versionBy": "Version {version} von {author}",
+    "uninstall": "Deinstallieren",
+    "uninstallFailed": "Die Erweiterung konnte nicht deinstalliert werden.",
+    "confirmTitle": "Erweiterung deinstallieren?",
+    "confirmText": "„{name}“ wird mitsamt ihren Einstellungen aus dieser Organisation entfernt. Dies kann nicht rückgängig gemacht werden. Ihr Ausführungsprotokoll bleibt für die Aufbewahrungsfrist der Organisation erhalten.",
+    "confirmUninstall": "Deinstallieren",
+    "cancel": "Abbrechen",
+    "about": {
+      "title": "Über diese Erweiterung",
+      "category": "Kategorie",
+      "executionMode": "Ausführungsmodus",
+      "installedAt": "Installiert am",
+      "key": "Plugin-Schlüssel",
+      "permissions": "Angeforderte Berechtigungen",
+      "noPermissions": "Keine Berechtigungen angefordert",
+      "disabledAt": "Deaktiviert am"
+    },
+    "hooks": {
+      "title": "Hook-Bindungen",
+      "description": "Schalten Sie die Plattform-Hooks, an die diese Erweiterung gebunden ist, ein oder aus.",
+      "empty": "Diese Installation ist an keinen Hook gebunden.",
+      "priority": "Priorität {priority}",
+      "enabled": "Aktiviert",
+      "toggleFailed": "Die Hook-Bindung konnte nicht geändert werden.",
+      "suspended": "Diese Installation ist nicht aktiv. Ihre Hooks werden erst wieder ausgeführt, wenn Sie sie aktivieren."
+    },
+    "config": {
+      "title": "Konfiguration",
+      "description": "Konfiguration dieser Installation, wie von der Erweiterung festgelegt.",
+      "empty": "Noch keine Konfigurationswerte.",
+      "key": "Schlüssel",
+      "kind": "Typ",
+      "value": "Wert",
+      "choose": "Bitte wählen",
+      "addRow": "Wert hinzufügen",
+      "removeRow": "Wert entfernen",
+      "save": "Konfiguration speichern",
+      "saved": "Konfiguration gespeichert.",
+      "saveFailed": "Die Konfiguration konnte nicht gespeichert werden.",
+      "emptyKey": "Jeder Wert benötigt einen Schlüssel.",
+      "duplicateKey": "Der Schlüssel „{key}“ wird mehrfach verwendet.",
+      "invalidValue": "Der Wert von „{key}“ passt nicht zu seinem Typ.",
+      "required": "„{key}“ ist ein Pflichtfeld."
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "description": "Einzelne Einstellungen dieser Installation. Geheime Werte werden maskiert gespeichert und nur ersetzt, wenn Sie einen neuen Wert eingeben.",
+      "empty": "Noch keine Einstellungen.",
+      "key": "Einstellungsschlüssel",
+      "kind": "Typ",
+      "valueOf": "Wert von {key}",
+      "secret": "Geheim",
+      "secretUnchanged": "Unverändert",
+      "addRow": "Einstellung hinzufügen",
+      "save": "Einstellungen speichern",
+      "saved": "Einstellungen gespeichert.",
+      "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
+      "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
+      "emptyKey": "Jede Einstellung benötigt einen Schlüssel.",
+      "duplicateKey": "Die Einstellung „{key}“ existiert bereits.",
+      "invalidValue": "Der Wert von „{key}“ passt nicht zu seinem Typ."
+    },
+    "valueKind": {
+      "string": "Text (Zeichenkette)",
+      "number": "Zahl",
+      "boolean": "Ja/Nein",
+      "json": "JSON-Wert"
+    },
+    "boolean": {
+      "true": "Ja",
+      "false": "Nein"
+    },
+    "logs": {
+      "title": "Ausführungsprotokoll",
+      "empty": "Noch keine Ausführungen protokolliert.",
+      "loadFailed": "Das Ausführungsprotokoll konnte nicht geladen werden.",
+      "time": "Zeitpunkt",
+      "hook": "Hook-Punkt",
+      "status": "Status",
+      "duration": "Dauer",
+      "error": "Fehler",
+      "ms": "{value} ms",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page} von {total}"
+    },
+    "activate": "Aktivieren",
+    "deactivate": "Deaktivieren",
+    "statusChangeFailed": "Der Status der Erweiterung konnte nicht geändert werden."
+  },
+  "logRetention": {
+    "title": "Aufbewahrung des Ausführungsprotokolls",
+    "description": "Wie lange das Ausführungsprotokoll der Erweiterungen aufbewahrt wird, auch das deinstallierter Erweiterungen. Ältere Einträge werden jede Nacht gelöscht.",
+    "days": "Aufbewahrungsfrist (Tage)",
+    "save": "Aufbewahrungsfrist speichern",
+    "saved": "Aufbewahrungsfrist gespeichert.",
+    "saveFailed": "Die Aufbewahrungsfrist konnte nicht gespeichert werden.",
+    "loadFailed": "Die Aufbewahrungsfrist konnte nicht geladen werden.",
+    "usingDefault": "Keine Frist festgelegt; es gilt die Vorgabe von {days} Tagen.",
+    "range": "Zulässig: {min} bis {max} Tage."
   }
 }

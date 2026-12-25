@@ -80,5 +80,12 @@
     "assuranceWeightsDesc": "Gewichtung der fünf Assurance-Faktoren (Summe muss 100% ergeben)",
     "postureWeights": "Posture-Gewichtung",
     "postureWeightsDesc": "Gewichtung der sieben Security-Posture-Faktoren (Summe muss 100% ergeben)"
+  },
+  "assuranceRecommendations": {
+    "refresh_evidence": "Evidenz aktualisieren",
+    "run_open_control_tests": "Offene Control-Tests durchführen",
+    "replace_estimates": "Schätzwerte durch Messungen ersetzen",
+    "independent_assessments": "Bewertungen durch 2nd/3rd Line durchführen",
+    "automate_evidence": "Automatisierte Evidenzerhebung einrichten"
   }
 }

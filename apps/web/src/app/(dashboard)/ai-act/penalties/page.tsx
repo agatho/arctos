@@ -2,6 +2,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { Plus, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,22 +24,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { AI_PENALTY_TYPES } from "@grc/shared";
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Diese Seite galt der
- * i18n-Ratsche als UEBERSETZT: sie band `useTranslations("aiAct")` — an
- * `_t`, und benutzte die Bindung nie. Der Unterstrich sorgte zugleich dafuer,
- * dass `no-unused-vars` schwieg. Auf dem Bildschirm stand durchgehend fest
- * verdrahtetes Deutsch, mit abgeschnittenen Umlauten („Behorde", „Geldbusse",
- * „Marktbeschrankung", „Verstose", „Bussgeldrahmen").
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page counted as
+ * TRANSLATED for the i18n ratchet: it bound `useTranslations("aiAct")` — to
+ * `_t`, and never used the binding. The underscore at the same time ensured
+ * that `no-unused-vars` stayed silent. The screen showed hard-wired
+ * German throughout, with truncated umlauts ("Behorde", "Geldbusse",
+ * "Marktbeschrankung", "Verstose", "Bussgeldrahmen").
  *
- * Dazu ein zweiter Befund derselben Klasse wie OP-190, den der Wachposten aus
- * Welle 5a NICHT sehen konnte: `new Intl.NumberFormat("de-DE", { style:
- * "currency" })`. Die Pruefung dort kennt nur `toLocale*("xx-XX")`. Ein
- * englischsprachiger Nutzer sah auf dieser Seite deutsche Geldbetraege.
+ * In addition, a second finding of the same class as OP-190, which the guard from
+ * Wave 5a could NOT see: `new Intl.NumberFormat("de-DE", { style:
+ * "currency" })`. The check there only knows `toLocale*("xx-XX")`. An
+ * English-speaking user saw German money amounts on this page.
  */
 interface AiPenalty {
   id: string;
@@ -81,10 +84,10 @@ function PenaltiesPageInner() {
     description: "",
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -102,12 +105,10 @@ function PenaltiesPageInner() {
   }, [refetch]);
 
   const handleSubmit = async () => {
-    const payload = {
+    const payload = withoutEmptyValues({
       ...form,
       fine_amount: form.fine_amount ? Number(form.fine_amount) : 0,
-      article_reference: form.article_reference || null,
-      description: form.description || null,
-    };
+    });
     const res = await fetch("/api/v1/ai-act/penalties", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -173,18 +174,11 @@ function PenaltiesPageInner() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="fine">
-                      {t("penalties.typeOption.fine")}
-                    </SelectItem>
-                    <SelectItem value="warning">
-                      {t("penalties.typeOption.warning")}
-                    </SelectItem>
-                    <SelectItem value="market_restriction">
-                      {t("penalties.typeOption.market_restriction")}
-                    </SelectItem>
-                    <SelectItem value="withdrawal_order">
-                      {t("penalties.typeOption.withdrawal_order")}
-                    </SelectItem>
+                    {AI_PENALTY_TYPES.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {t(`penalties.typeOption.${v}`)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -274,7 +268,8 @@ function PenaltiesPageInner() {
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <p className="font-medium">
-                  {p.authority} — {p.penalty_type}
+                  {p.authority} —{" "}
+                  {enumLabel(t, "penalties.typeOption", p.penalty_type)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {p.fine_amount > 0 &&
@@ -284,11 +279,17 @@ function PenaltiesPageInner() {
               </div>
               <div className="flex gap-2">
                 <Badge className={STATUS_COLORS[p.status] ?? ""}>
-                  {p.status}
+                  {enumLabel(t, "values.penaltyStatus", p.status)}
                 </Badge>
                 {p.appeal_status !== "none" && (
                   <Badge variant="outline">
-                    {t("penalties.appeal", { status: p.appeal_status })}
+                    {t("penalties.appeal", {
+                      status: enumLabel(
+                        t,
+                        "values.appealStatus",
+                        p.appeal_status,
+                      ),
+                    })}
                   </Badge>
                 )}
               </div>

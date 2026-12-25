@@ -55,7 +55,7 @@ interface FindingRow {
 // Constants
 // ---------------------------------------------------------------------------
 
-// ISO 19011 § 3.4 — neue Werte vorne, Legacy-Synonyme danach (Migration 0293).
+// ISO 19011 § 3.4 — new values first, legacy synonyms after them (migration 0293).
 const SEVERITIES: FindingSeverity[] = [
   "major_nonconformity",
   "minor_nonconformity",
@@ -64,7 +64,7 @@ const SEVERITIES: FindingSeverity[] = [
   "recommendation",
   "positive",
   "conforming",
-  // Legacy (bleiben im Filter wählbar, kommen aber bei neuen Inserts nicht mehr vor):
+  // Legacy (remain selectable in the filter, but no longer occur in new inserts):
   "significant_nonconformity",
   "insignificant_nonconformity",
   "improvement_requirement",
@@ -113,10 +113,10 @@ function FindingsPageInner() {
   const { formatDate } = useDateFormat();
   const [statusFilter, setStatusFilter] = useState<string>("__all__");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: findings = [],
     isPending: loading,

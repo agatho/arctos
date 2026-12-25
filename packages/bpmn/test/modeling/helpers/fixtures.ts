@@ -1,12 +1,12 @@
 /**
- * Prüfdiagramme für die Modellierungsschicht.
+ * Test diagrams for the modelling layer.
  *
- * Bewusst klein und handgeschrieben: die Korpusdateien in `test/corpus` decken
- * das *Lesen* ab (52 Dateien, siehe ROUNDTRIP-REPORT). Zum Prüfen von
- * Operationen braucht es dagegen Diagramme, deren Struktur man im Test benennen
- * kann — „die Aufgabe in Lane 2 des unteren Pools" muss ein Bezeichner sein,
- * kein Suchvorgang. Der Korpuslauf am Ende der Testdatei benutzt trotzdem echte
- * Dateien.
+ * Deliberately small and hand-written: the corpus files in `test/corpus`
+ * cover *reading* (52 files, see ROUNDTRIP-REPORT). For checking operations,
+ * on the other hand, diagrams are needed whose structure can be named in the
+ * test — "the task in lane 2 of the lower pool" has to be an identifier, not
+ * a search. The corpus run at the end of the test file nevertheless uses
+ * real files.
  */
 
 export const SIMPLE_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -65,7 +65,7 @@ export const SIMPLE_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-/** Aufgabe mit angeheftetem Boundary Event und ausgehendem Fehlerpfad. */
+/** Task with an attached boundary event and an outgoing error path. */
 export const BOUNDARY_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -109,7 +109,7 @@ export const BOUNDARY_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-/** Zwei Pools, drei Lanes, ein Nachrichtenfluss, ein aufgeklappter Subprozess. */
+/** Two pools, three lanes, one message flow, one expanded subprocess. */
 export const COLLABORATION = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -204,7 +204,7 @@ export const COLLABORATION = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-/** Prozess mit Datenobjekt und Textannotation. */
+/** Process with a data object and a text annotation. */
 export const DATA_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -233,13 +233,12 @@ export const DATA_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn:definitions>`;
 
 /**
- * Pool mit **geschachtelten** Lanes (`childLaneSet`).
+ * Pool with **nested** lanes (`childLaneSet`).
  *
- * Der Bestandskorpus enthält keinen solchen Fall — er ist der Grund, warum die
- * Geometrie geschachtelter Lanes im ersten Durchgang offen blieb. Zwei Ebenen
- * genügen, um die Fragen zu stellen, auf die es ankommt: Auf welcher Ebene
- * hängt `flowNodeRef`, und welcher Container ändert seine Größe, wenn eine
- * innere Lane verschwindet?
+ * The existing corpus contains no such case — it is the reason the geometry
+ * of nested lanes remained open in the first pass. Two levels are enough to
+ * ask the questions that matter: on which level does `flowNodeRef` hang, and
+ * which container changes its size when an inner lane disappears?
  */
 export const NESTED_LANES = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"

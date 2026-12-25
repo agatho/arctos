@@ -1,6 +1,6 @@
 import { db, riskEvaluationLog } from "@grc/db";
 import { phaseTransitionSchema, validatePhaseTransition } from "@grc/shared";
-import { requireModule } from "@grc/auth";
+import { requireModule, getRolesInOrg } from "@grc/auth";
 import { sql } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
@@ -49,7 +49,10 @@ export const PATCH = withErrorHandler(async function PATCH(
   }
 
   const currentPhase = String(currentRisk.evaluation_phase ?? "assignment");
-  const userRole = ctx.session.user.roles?.[0]?.role ?? "viewer";
+  // [OP-513] All roles in THIS organisation. roles[0] was the first role
+  // across every organisation: a risk_manager elsewhere could approve here,
+  // a risk_manager here whose first row was another role could not.
+  const userRoles = getRolesInOrg(ctx.session, ctx.orgId);
 
   // Validate transition
   const riskData: Record<string, unknown> = {
@@ -65,13 +68,14 @@ export const PATCH = withErrorHandler(async function PATCH(
     currentPhase,
     body.data.newPhase,
     riskData,
-    userRole,
+    userRoles,
   );
 
   if (!validation.valid) {
     return Response.json(
       {
         error: "Phase transition not allowed",
+        detailCode: "invalid_transition",
         missingFields: validation.missingFields,
       },
       { status: 422 },

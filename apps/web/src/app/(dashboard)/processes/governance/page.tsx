@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel, enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import {
   Loader2,
@@ -141,11 +142,11 @@ function GovernanceCockpit() {
 
   const [activeTab, setActiveTab] = useState("dashboard");
 
-  // [OP-245 · Gestalt A] Kennzahlen des Cockpits — vorher `fetchGovernance`
-  // im Effekt beim Einhängen, mit gespiegeltem Lade- und Datenzustand. Jetzt
-  // eine Abfrage über `@tanstack/react-query` (Muster aus Welle 7b,
-  // `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort ergibt wie vorher
-  // `null`.
+  // [OP-245 · Shape A] Cockpit metrics — previously `fetchGovernance` in the
+  // effect on mount, with mirrored loading and data state. Now a query via
+  // `@tanstack/react-query` (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null`, as
+  // before.
   const { data = null, isPending: loading } = useQuery<GovernanceData | null>({
     queryKey: ["processes", "governance"],
     queryFn: async () => {
@@ -156,11 +157,11 @@ function GovernanceCockpit() {
     },
   });
 
-  // [OP-245 · Gestalt A] Die Roadmap wurde erst beim Öffnen ihres Reiters
-  // abgerufen (`if (activeTab === "roadmap" && roadmap.length === 0)`), mit
-  // `setRoadmapLoading(true)` synchron im Effekt. `enabled` sagt dasselbe;
-  // der Zwischenspeicher der Abfrage ersetzt das `length === 0`-Merkmal.
-  // Eine nicht-ok-Antwort ergibt wie vorher eine leere Liste.
+  // [OP-245 · Shape A] The roadmap was only fetched when its tab was opened
+  // (`if (activeTab === "roadmap" && roadmap.length === 0)`), with
+  // `setRoadmapLoading(true)` synchronously in the effect. `enabled` says
+  // the same; the query cache replaces the `length === 0` marker. A non-ok
+  // response yields an empty list, as before.
   const roadmapEnabled = activeTab === "roadmap";
   const { data: roadmap = [], isPending: roadmapPending } = useQuery<
     RoadmapItem[]
@@ -174,8 +175,8 @@ function GovernanceCockpit() {
       return (json.data ?? []) as RoadmapItem[];
     },
   });
-  // `isPending` bleibt bei abgeschalteter Abfrage wahr, deshalb steht der
-  // Reiter auch in der Ableitung des Ladezustands.
+  // `isPending` stays true while the query is disabled, which is why the
+  // tab also appears in the derivation of the loading state.
   const roadmapLoading = roadmapEnabled && roadmapPending;
 
   if (loading) {
@@ -244,7 +245,9 @@ function GovernanceCockpit() {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+          <TabsTrigger value="dashboard">
+            {t("governance.dashboardTab")}
+          </TabsTrigger>
           <TabsTrigger value="roadmap">{t("governance.roadmap")}</TabsTrigger>
           <TabsTrigger value="quality">{t("governance.quality")}</TabsTrigger>
         </TabsList>
@@ -261,7 +264,7 @@ function GovernanceCockpit() {
 
         {/* Quality Tab */}
         <TabsContent value="quality">
-          <QualityTab t={t} />
+          <QualityTab t={t} tProcess={tProcess} />
         </TabsContent>
       </Tabs>
     </div>
@@ -319,6 +322,7 @@ function DashboardTab({
   t: ReturnType<typeof useTranslations>;
   tProcess: ReturnType<typeof useTranslations>;
 }) {
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
   const statusDist = data?.statusDistribution ?? [];
   const monthlyAct = data?.monthlyActivity ?? [];
@@ -386,7 +390,9 @@ function DashboardTab({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-400 py-8 text-center">No data</p>
+            <p className="text-sm text-gray-400 py-8 text-center">
+              {t("governance.noData")}
+            </p>
           )}
         </CardContent>
       </Card>
@@ -410,7 +416,9 @@ function DashboardTab({
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="text-sm text-gray-400 py-8 text-center">No data</p>
+            <p className="text-sm text-gray-400 py-8 text-center">
+              {t("governance.noData")}
+            </p>
           )}
         </CardContent>
       </Card>
@@ -432,7 +440,7 @@ function DashboardTab({
                   <div key={dept.department} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-700">
-                        {dept.department || "N/A"}
+                        {dept.department || t("governance.notAvailable")}
                       </span>
                       <span className="font-medium text-gray-900">
                         {dept.count}
@@ -449,7 +457,9 @@ function DashboardTab({
               })}
             </div>
           ) : (
-            <p className="text-sm text-gray-400 py-8 text-center">No data</p>
+            <p className="text-sm text-gray-400 py-8 text-center">
+              {t("governance.noData")}
+            </p>
           )}
         </CardContent>
       </Card>
@@ -468,16 +478,16 @@ function DashboardTab({
                 <thead>
                   <tr className="border-b border-gray-100">
                     <th className="pb-2 text-left font-medium text-gray-500">
-                      Process
+                      {t("governance.columns.processName")}
                     </th>
                     <th className="pb-2 text-left font-medium text-gray-500">
-                      Type
+                      {t("governance.columns.type")}
                     </th>
                     <th className="pb-2 text-left font-medium text-gray-500">
-                      Due
+                      {t("governance.columns.due")}
                     </th>
                     <th className="pb-2 text-left font-medium text-gray-500">
-                      Assignee
+                      {t("governance.columns.assignee")}
                     </th>
                   </tr>
                 </thead>
@@ -492,7 +502,9 @@ function DashboardTab({
                           {task.processName}
                         </Link>
                       </td>
-                      <td className="py-2 text-gray-600">{task.type}</td>
+                      <td className="py-2 text-gray-600">
+                        {label("status", task.type)}
+                      </td>
                       <td className="py-2 text-gray-600">
                         {task.dueDate ? formatDate(task.dueDate) : "-"}
                       </td>
@@ -506,7 +518,7 @@ function DashboardTab({
             </div>
           ) : (
             <p className="text-sm text-gray-400 py-8 text-center">
-              No open tasks
+              {t("governance.noOpenTasks")}
             </p>
           )}
         </CardContent>
@@ -522,7 +534,7 @@ function DashboardTab({
 function RoadmapTab({
   items,
   loading,
-  t: _t,
+  t,
 }: {
   items: RoadmapItem[];
   loading: boolean;
@@ -541,9 +553,7 @@ function RoadmapTab({
     return (
       <div className="text-center py-12">
         <Calendar className="mx-auto h-8 w-8 text-gray-400" />
-        <p className="mt-2 text-sm text-gray-500">
-          No upcoming reviews scheduled
-        </p>
+        <p className="mt-2 text-sm text-gray-500">{t("roadmapTab.empty")}</p>
       </div>
     );
   }
@@ -572,15 +582,18 @@ function RoadmapTab({
                 {item.processName}
               </Link>
               <p className="text-xs text-gray-500 mt-0.5">
-                {item.reviewerName && `Reviewer: ${item.reviewerName} · `}
-                Review: {formatDate(item.nextReviewDate)}
+                {item.reviewerName &&
+                  `${t("roadmapTab.reviewer", { name: item.reviewerName })} · `}
+                {t("roadmapTab.review", {
+                  date: formatDate(item.nextReviewDate),
+                })}
               </p>
             </div>
             <Badge
               variant="outline"
-              className={cn("text-xs capitalize", style.text, style.border)}
+              className={cn("text-xs", style.text, style.border)}
             >
-              {item.urgency}
+              {enumLabel(t, "roadmapTab.urgency", item.urgency)}
             </Badge>
           </div>
         );
@@ -590,21 +603,172 @@ function RoadmapTab({
 }
 
 // ---------------------------------------------------------------------------
-// Quality Tab (Placeholder)
+// Quality Tab
 // ---------------------------------------------------------------------------
 
-function QualityTab({ t }: { t: ReturnType<typeof useTranslations> }) {
+// [OP-367] Was a "coming soon" card. The checks are measured by
+// GET /api/v1/processes/governance/quality against the process data.
+interface QualityData {
+  totalProcesses: number;
+  completeProcesses: number;
+  completeness: number | null;
+  checks: Array<{ key: string; passed: number; total: number }>;
+  processes: Array<{
+    id: string;
+    name: string;
+    status: string;
+    completeness: number;
+    missing: string[];
+  }>;
+}
+
+function QualityTab({
+  t,
+  tProcess,
+}: {
+  t: ReturnType<typeof useTranslations>;
+  tProcess: ReturnType<typeof useTranslations>;
+}) {
+  const { data, isPending, isError } = useQuery<QualityData>({
+    queryKey: ["processes", "governance", "quality"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/processes/governance/quality");
+      if (!res.ok) throw new Error(String(res.status));
+      return ((await res.json()) as { data: QualityData }).data;
+    },
+  });
+
+  if (isPending) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+      </div>
+    );
+  }
+  if (isError || !data) {
+    return (
+      <p role="alert" className="mt-4 text-sm text-red-600">
+        {t("qualityTab.loadError")}
+      </p>
+    );
+  }
+  if (data.totalProcesses === 0) {
+    return (
+      <Card className="mt-4">
+        <CardContent className="py-12 text-center text-sm text-gray-500">
+          <BarChart3 className="mx-auto mb-3 h-10 w-10 text-gray-400" />
+          {t("qualityTab.empty")}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const incomplete = data.processes.filter((p) => p.missing.length > 0);
+
   return (
-    <div className="mt-4">
+    <div className="mt-4 space-y-6">
+      <p className="text-sm text-gray-500">{t("qualityTab.description")}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <KpiCard
+          title={t("qualityTab.completeness")}
+          value={data.completeness ?? 0}
+          icon={<BarChart3 size={20} className="text-indigo-500" />}
+        />
+        <KpiCard
+          title={t("qualityTab.completeProcesses")}
+          value={data.completeProcesses}
+          icon={<CheckCircle2 size={20} className="text-green-500" />}
+        />
+      </div>
+
       <Card>
-        <CardContent className="py-12 text-center">
-          <BarChart3 className="mx-auto h-10 w-10 text-gray-400" />
-          <p className="mt-3 text-sm text-gray-500">
-            {t("governance.quality")} &mdash; Coming soon
-          </p>
-          <p className="text-xs text-gray-400 mt-1">
-            Process quality metrics, naming conventions, and completeness checks
-          </p>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">
+            {t("qualityTab.checksTitle")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {data.checks.map((c) => {
+            const pct =
+              c.total > 0 ? Math.round((c.passed / c.total) * 100) : 0;
+            return (
+              <div key={c.key}>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-700">
+                    {enumLabel(t, "qualityTab.checks", c.key)}
+                  </span>
+                  <span className="font-medium text-gray-900">
+                    {t("qualityTab.passedOf", {
+                      passed: c.passed,
+                      total: c.total,
+                    })}
+                  </span>
+                </div>
+                <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                  <div
+                    className={cn(
+                      "h-full",
+                      pct >= 80
+                        ? "bg-green-500"
+                        : pct >= 50
+                          ? "bg-yellow-500"
+                          : "bg-red-500",
+                    )}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">
+            {t("qualityTab.worklistTitle")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {incomplete.length === 0 ? (
+            <p className="text-sm text-gray-500">
+              {t("qualityTab.allComplete")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {incomplete.map((p) => (
+                <li key={p.id} className="py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <Link
+                      href={`/processes/${p.id}`}
+                      className="text-sm font-medium text-gray-900 hover:underline"
+                    >
+                      {p.name}
+                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">
+                        {enumLabel(tProcess, "status", p.status)}
+                      </Badge>
+                      <span className="text-sm font-medium text-gray-700">
+                        {p.completeness} %
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {p.missing.map((m) => (
+                      <Badge
+                        key={m}
+                        variant="outline"
+                        className="border-red-200 text-xs text-red-700"
+                      >
+                        {enumLabel(t, "qualityTab.missing", m)}
+                      </Badge>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
     </div>

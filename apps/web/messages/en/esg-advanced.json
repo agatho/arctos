@@ -9,6 +9,7 @@
     "cancel": "Cancel",
     "create": "Create",
     "createFailed": "The assessment could not be created.",
+    "yearExists": "An assessment for reporting year {year} already exists.",
     "kpiTotal": "Assessments total",
     "kpiCompleted": "Completed",
     "kpiInProgress": "In progress",
@@ -49,7 +50,131 @@
     "finalize": "Finalize Assessment",
     "finalizeWarning": "Once finalized, the assessment cannot be edited",
     "isMaterial": "Material",
-    "activatedDisclosures": "Activated ESRS Disclosures"
+    "activatedDisclosures": "Activated ESRS Disclosures",
+    "iroPanel": {
+      "title": "Impacts, risks and opportunities (IRO)",
+      "add": "Add IRO",
+      "formTitle": "Record IRO",
+      "esrsTopic": "ESRS topic",
+      "iroType": "Type",
+      "titleField": "Title",
+      "description": "Description",
+      "financialScore": "Financial materiality (0–100)",
+      "impactScore": "Impact materiality (0–100)",
+      "positiveImpact": "Positive impact",
+      "notSet": "Not specified",
+      "save": "Save IRO",
+      "empty": "No IROs recorded for this reporting year yet.",
+      "locked": "The assessment is completed; IROs and stakeholder engagements can no longer be changed.",
+      "saveFailed": "The IRO could not be saved.",
+      "deleteFailed": "The IRO could not be deleted.",
+      "deleteConfirm": "Delete IRO “{title}”?",
+      "edit": "Edit IRO “{title}”",
+      "delete": "Delete IRO “{title}”",
+      "actions": "Actions",
+      "ermStatus": "ERM status",
+      "inErm": "In ERM",
+      "notInErm": "Not yet in ERM",
+      "syncErm": "Transfer material risks to ERM",
+      "synced": "{count} risks transferred to ERM.",
+      "syncFailed": "The transfer to ERM failed.",
+      "yes": "Yes",
+      "no": "No",
+      "fields": {
+        "valueChainStage": "Value chain stage",
+        "timeHorizon": "Time horizon",
+        "financialMagnitude": "Financial magnitude",
+        "financialLikelihood": "Likelihood",
+        "impactScale": "Severity of impact",
+        "impactScope": "Scope of impact",
+        "impactIrremediable": "Remediability"
+      },
+      "values": {
+        "valueChainStage": {
+          "own_operations": "Own operations",
+          "upstream": "Upstream",
+          "downstream": "Downstream"
+        },
+        "timeHorizon": {
+          "short_term": "Short term",
+          "medium_term": "Medium term",
+          "long_term": "Long term"
+        },
+        "financialMagnitude": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "very_high": "Very high"
+        },
+        "financialLikelihood": {
+          "remote": "Remote",
+          "possible": "Possible",
+          "likely": "Likely",
+          "very_likely": "Very likely"
+        },
+        "impactScale": {
+          "limited": "Limited",
+          "moderate": "Moderate",
+          "significant": "Significant",
+          "widespread": "Widespread"
+        },
+        "impactScope": {
+          "limited": "Narrow",
+          "moderate": "Medium",
+          "deep": "Deep",
+          "fundamental": "Fundamental"
+        },
+        "impactIrremediable": {
+          "reversible": "Reversible",
+          "partially_reversible": "Partially reversible",
+          "irremediable": "Irremediable"
+        }
+      }
+    },
+    "engagementPanel": {
+      "add": "Add engagement",
+      "formTitle": "Record stakeholder engagement",
+      "group": "Stakeholder group",
+      "method": "Method",
+      "date": "Date",
+      "participants": "Participants",
+      "concerns": "Key concerns",
+      "linkedIros": "Linked IROs",
+      "save": "Save engagement",
+      "empty": "No stakeholder engagements recorded for this reporting year yet.",
+      "saveFailed": "The engagement could not be saved.",
+      "deleteFailed": "The engagement could not be deleted.",
+      "deleteConfirm": "Delete this stakeholder engagement?",
+      "edit": "Edit engagement “{group}”",
+      "delete": "Delete engagement “{group}”",
+      "groups": {
+        "employees": "Employees",
+        "customers": "Customers",
+        "suppliers": "Suppliers",
+        "communities": "Communities",
+        "investors": "Investors",
+        "regulators": "Regulators",
+        "ngos": "Non-governmental organisations"
+      },
+      "methods": {
+        "survey": "Survey",
+        "interview": "Interview",
+        "workshop": "Workshop",
+        "panel": "Panel",
+        "written_consultation": "Written consultation"
+      }
+    },
+    "thresholdPanel": {
+      "title": "Materiality thresholds",
+      "hint": "An IRO is material when its financial or its impact materiality score reaches the threshold (0–100). A change re-evaluates all IROs of this year.",
+      "change": "Change thresholds",
+      "financial": "Financial materiality threshold",
+      "impact": "Impact materiality threshold",
+      "save": "Save thresholds",
+      "cancel": "Cancel",
+      "saved": "Thresholds saved: {material} of {total} IROs are material.",
+      "saveFailed": "The thresholds could not be saved."
+    }
   },
   "carbon": {
     "title": "Carbon Footprint Calculator",
@@ -94,7 +219,39 @@
       "error": "Error (blocks submission)",
       "warning": "Warning (review recommended)"
     },
-    "myAssignments": "My Assignments"
+    "myAssignments": "My Assignments",
+    "subtitle": "Collecting ESG metric values for a reporting period. Each metric is assigned to one person; a reviewer other than that person approves or rejects the value, and an approved value becomes the metric's measurement.",
+    "loadFailed": "Data collection could not be loaded.",
+    "actionFailed": "The change could not be saved.",
+    "nothingToSubmit": "Nothing to submit.",
+    "dueOn": "due {date}",
+    "status": {
+      "pending": "Open",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Returned"
+    },
+    "value": "Value ({unit})",
+    "evidence": "Source or evidence",
+    "reviewQueue": "Waiting for your review",
+    "approve": "Approve",
+    "reject": "Return",
+    "rejectReason": "Reason for returning",
+    "noCampaigns": "No campaigns yet.",
+    "period": "Reporting period",
+    "deadline": "Deadline",
+    "progressLabel": "Progress",
+    "approvedOf": "{approved} of {total} approved",
+    "toReview": "{count} to review",
+    "newCampaign": "Start a campaign",
+    "campaignTitle": "Title",
+    "periodStart": "Period from",
+    "periodEnd": "Period to",
+    "metrics": "Metrics",
+    "assignee": "Assigned to",
+    "reviewer": "Reviewer",
+    "choosePerson": "Choose a person",
+    "start": "Start campaign"
   },
   "supplyChain": {
     "title": "Supply Chain ESG",
@@ -109,7 +266,42 @@
     "correctiveAction": "Corrective Action",
     "lksg": "LkSG Due Diligence",
     "dashboard": "Supply Chain ESG Dashboard",
-    "riskMap": "Geographic Risk Map"
+    "riskMap": "Geographic Risk Map",
+    "back": "Back to emissions",
+    "hotspotsTitle": "Supply chain hotspots",
+    "hotspotsDescription": "Scope 3 emissions by GHG Protocol category and supplier ESG risk by country",
+    "year": "Year",
+    "loadFailed": "The supply chain analysis could not be loaded.",
+    "totalScope3": "Total Scope 3",
+    "assessedSuppliers": "Assessed suppliers",
+    "highRiskSuppliers": "Suppliers with high or critical risk",
+    "byCategory": "Scope 3 emissions by category",
+    "noEmissions": "No Scope 3 activity data recorded for {year}.",
+    "uncategorised": "No category",
+    "byCountry": "Supplier ESG risk by country",
+    "noAssessments": "No supplier ESG assessments yet.",
+    "country": "Country",
+    "suppliers": "Suppliers",
+    "avgScore": "Average ESG score",
+    "highRisk": "High or critical risk",
+    "unknownCountry": "Country not given",
+    "scope3Category": {
+      "c1": "1 Purchased goods and services",
+      "c2": "2 Capital goods",
+      "c3": "3 Fuel- and energy-related activities",
+      "c4": "4 Upstream transportation and distribution",
+      "c5": "5 Waste generated in operations",
+      "c6": "6 Business travel",
+      "c7": "7 Employee commuting",
+      "c8": "8 Upstream leased assets",
+      "c9": "9 Downstream transportation and distribution",
+      "c10": "10 Processing of sold products",
+      "c11": "11 Use of sold products",
+      "c12": "12 End-of-life treatment of sold products",
+      "c13": "13 Downstream leased assets",
+      "c14": "14 Franchises",
+      "c15": "15 Investments"
+    }
   },
   "climateScenarios": {
     "title": "TCFD climate scenarios",
@@ -143,6 +335,108 @@
       "assessed": "Assessed",
       "mitigated": "Mitigated",
       "closed": "Closed"
+    },
+    "riskCategories": {
+      "acute": "Acute",
+      "chronic": "Chronic",
+      "policy": "Policy and legal",
+      "legal": "Legal",
+      "technology": "Technology",
+      "market": "Market",
+      "reputation": "Reputation"
+    }
+  },
+  "scope3Page": {
+    "title": "Scope 3 — All {count} categories",
+    "subtitle": "GHG Protocol Scope 3: upstream and downstream value chain",
+    "back": "Back to emissions",
+    "filter": {
+      "all": "All ({count})",
+      "upstream": "Upstream ({count})",
+      "downstream": "Downstream ({count})"
+    },
+    "categoryNumber": "Cat. {num}",
+    "direction": {
+      "upstream": "Upstream",
+      "downstream": "Downstream"
+    },
+    "categories": {
+      "purchased_goods": {
+        "name": "Purchased goods and services",
+        "ghgName": "Purchased Goods & Services"
+      },
+      "capital_goods": {
+        "name": "Capital goods",
+        "ghgName": "Capital Goods"
+      },
+      "fuel_energy": {
+        "name": "Fuel- and energy-related activities",
+        "ghgName": "Fuel & Energy Activities"
+      },
+      "upstream_transport": {
+        "name": "Upstream transportation and distribution",
+        "ghgName": "Upstream Transport & Distribution"
+      },
+      "waste": {
+        "name": "Waste generated in operations",
+        "ghgName": "Waste Generated in Operations"
+      },
+      "business_travel": {
+        "name": "Business travel",
+        "ghgName": "Business Travel"
+      },
+      "commuting": {
+        "name": "Employee commuting",
+        "ghgName": "Employee Commuting"
+      },
+      "upstream_leased": {
+        "name": "Upstream leased assets",
+        "ghgName": "Upstream Leased Assets"
+      },
+      "downstream_transport": {
+        "name": "Downstream transportation and distribution",
+        "ghgName": "Downstream Transport & Distribution"
+      },
+      "processing": {
+        "name": "Processing of sold products",
+        "ghgName": "Processing of Sold Products"
+      },
+      "use_of_products": {
+        "name": "Use of sold products",
+        "ghgName": "Use of Sold Products"
+      },
+      "end_of_life": {
+        "name": "End-of-life treatment of sold products",
+        "ghgName": "End-of-Life Treatment"
+      },
+      "downstream_leased": {
+        "name": "Downstream leased assets",
+        "ghgName": "Downstream Leased Assets"
+      },
+      "franchises": {
+        "name": "Franchises",
+        "ghgName": "Franchises"
+      },
+      "investments": {
+        "name": "Investments",
+        "ghgName": "Investments"
+      }
+    }
+  },
+  "yoyPage": {
+    "title": "Year-over-year ESG metrics",
+    "subtitle": "Changes in ESG metrics compared with the previous year",
+    "filterLabel": "Filter by ESRS standard",
+    "filterAll": "All ESRS standards",
+    "cardTitle": "ESG metrics overview",
+    "empty": "No ESG measurements with previous-year data available.",
+    "columns": {
+      "metric": "Metric",
+      "esrs": "ESRS",
+      "currentValue": "Current value",
+      "previousValue": "Previous-year value",
+      "change": "Change (%)",
+      "explanation": "Explanation"
     }
   }
 }

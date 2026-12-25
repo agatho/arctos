@@ -1,6 +1,6 @@
 import { db, incidentCorrelation } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import { withAuth, paginate, paginatedResponse } from "@/lib/api";
 import { z } from "zod";
 import { parseQueryParams } from "@/lib/query-schema";
@@ -48,10 +48,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .limit(limit)
     .offset(offset);
 
-  const allRows = await db
-    .select({ id: incidentCorrelation.id })
+  // [OP-369] Counted in SQL instead of loading every id of the tenant.
+  const [{ total }] = await db
+    .select({ total: count() })
     .from(incidentCorrelation)
     .where(and(...conditions));
 
-  return paginatedResponse(rows, allRows.length, page, limit);
+  return paginatedResponse(rows, total, page, limit);
 });

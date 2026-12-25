@@ -14,7 +14,7 @@
   "simulationError": "Simulation fehlgeschlagen",
   "lefTitle": "Schadenshäufigkeit (LEF)",
   "lefDesc": "Wie oft tritt dieses Schadensereignis pro Jahr ein? Verwenden Sie die PERT-Verteilung: Minimum, wahrscheinlichster Wert und Maximum.",
-  "lmTitle": "Schadenshoehe (LM)",
+  "lmTitle": "Schadenshöhe (LM)",
   "lmDesc": "Wie viel kostet ein einzelnes Schadensereignis in EUR? Geben Sie Minimum, wahrscheinlichsten Wert und Maximum an.",
   "minimum": "Minimum",
   "mostLikely": "Wahrscheinlichster Wert",
@@ -25,7 +25,7 @@
   "lossComponents": "Verlustkomponenten",
   "lossComponentsDesc": "Verteilung des Gesamtverlusts auf FAIR-Taxonomie-Kategorien. Muss 100% ergeben.",
   "component": {
-    "productivity": "Produktivitaet",
+    "productivity": "Produktivität",
     "response": "Reaktion",
     "replacement": "Ersatz",
     "fines": "Bussgelder & Strafen",
@@ -114,6 +114,13 @@
   "fair": "FAIR (Quantitativ)",
   "fairDesc": "Alle Risiken in EUR quantifiziert mittels Monte-Carlo-Simulation.",
   "hybridMethod": "Hybrid",
-  "hybridDesc": "Standardmaessig qualitativ, FAIR optional für hoch bewertete Risiken (Score >= 15).",
-  "methodologySaved": "Risiko-Methodik erfolgreich aktualisiert"
+  "hybridDesc": "Standardmäßig qualitativ, FAIR optional für hoch bewertete Risiken (Score >= 15).",
+  "methodologySaved": "Risiko-Methodik erfolgreich aktualisiert",
+  "chartLabels": {
+    "p50Median": "P50 (Median)",
+    "p95Var": "P95 (VaR)",
+    "aleP50Median": "ALE-P50 (Median)",
+    "aleP95Var": "ALE-P95 (VaR)",
+    "var95": "VaR (95 %)"
+  }
 }

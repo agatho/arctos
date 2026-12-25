@@ -220,6 +220,17 @@ export const GENERIC_TEMPLATES = {
     severity: "action",
     subject: { de: "Richtlinie zur Kenntnisnahme", en: "Policy distributed" },
   },
+  // [OP-491] Sent to the supplier contact when a reviewer sends a submitted
+  // questionnaire back with questions. The body (bodyKey
+  // dd_clarification_requested) carries the reviewer's message and the new
+  // portal link; 'action', because the supplier has to answer.
+  vendor_dd_clarification: {
+    severity: "action",
+    subject: {
+      de: "Rückfrage zu Ihrem Due-Diligence-Fragebogen",
+      en: "Clarification requested on your due diligence questionnaire",
+    },
+  },
   treatment_overdue_reminder: {
     severity: "warning",
     subject: { de: "Risikomaßnahme überfällig", en: "Risk treatment overdue" },
@@ -389,6 +400,14 @@ export const GENERIC_TEMPLATES = {
       en: "Document owner assigned",
     },
   },
+  // [OP-471] A user shares the executive budget report of a year.
+  budget_report_shared: {
+    severity: "info",
+    subject: {
+      de: "GRC-Budgetbericht",
+      en: "GRC budget report",
+    },
+  },
   control_owner_assigned: {
     severity: "action",
     subject: {
@@ -442,6 +461,54 @@ export const GENERIC_TEMPLATES = {
   control_status_changed: {
     severity: "info",
     subject: { de: "Kontrollstatus geändert", en: "Control status changed" },
+  },
+  // [OP-472] Evidence requests and control monitoring.
+  evidence_request_assigned: {
+    severity: "action",
+    subject: { de: "Nachweis angefordert", en: "Evidence requested" },
+  },
+  evidence_request_submitted: {
+    severity: "action",
+    subject: { de: "Nachweis eingereicht", en: "Evidence submitted" },
+  },
+  evidence_request_accepted: {
+    severity: "info",
+    subject: { de: "Nachweis angenommen", en: "Evidence accepted" },
+  },
+  evidence_request_rejected: {
+    severity: "action",
+    subject: { de: "Nachweis abgelehnt", en: "Evidence rejected" },
+  },
+  evidence_request_cancelled: {
+    severity: "info",
+    subject: {
+      de: "Nachweisanforderung zurückgezogen",
+      en: "Evidence request withdrawn",
+    },
+  },
+  evidence_request_reminder: {
+    severity: "action",
+    subject: {
+      de: "Erinnerung: Nachweis angefordert",
+      en: "Reminder: evidence requested",
+    },
+  },
+  control_monitoring_alert: {
+    severity: "warning",
+    subject: { de: "Kontrollüberwachung", en: "Control monitoring" },
+  },
+  // [OP-357] bi-report-executor: a scheduled BI report was generated and
+  // goes to the schedule's recipients; or a run failed and its owner is told.
+  bi_report_delivered: {
+    severity: "info",
+    subject: { de: "BI-Bericht", en: "BI report" },
+  },
+  bi_report_failed: {
+    severity: "warning",
+    subject: {
+      de: "BI-Bericht fehlgeschlagen",
+      en: "BI report failed",
+    },
   },
   finding_status_changed: {
     severity: "info",
@@ -507,6 +574,79 @@ export const GENERIC_TEMPLATES = {
   esg_target_status_change: {
     severity: "info",
     subject: { de: "ESG-Zielstatus geändert", en: "ESG target status changed" },
+  },
+  // [OP-368] Module background processes (crons/module-background-processes.ts).
+  kri_threshold_breach: {
+    severity: "warning",
+    subject: { de: "KRI im roten Bereich", en: "KRI in the red zone" },
+  },
+  control_test_due: {
+    severity: "action",
+    subject: { de: "Kontrolltest fällig", en: "Control test due" },
+  },
+  isms_management_review_due: {
+    severity: "action",
+    subject: {
+      de: "ISMS-Managementbewertung fällig",
+      en: "ISMS management review due",
+    },
+  },
+  dpia_review_due: {
+    severity: "action",
+    subject: { de: "DSFA-Überprüfung fällig", en: "DPIA review due" },
+  },
+  consent_validity_review_due: {
+    severity: "action",
+    subject: {
+      de: "Prüfung der Einwilligungswirksamkeit fällig",
+      en: "Consent validity review due",
+    },
+  },
+  // ── [OP-470] Platform administration workflows ──────────────────────
+  approval_request_assigned: {
+    severity: "action",
+    subject: { de: "Freigabe erbeten", en: "Approval requested" },
+  },
+  approval_request_decided: {
+    severity: "info",
+    subject: {
+      de: "Freigabeanfrage entschieden",
+      en: "Approval request decided",
+    },
+  },
+  review_cycle_assigned: {
+    severity: "action",
+    subject: { de: "Review erbeten", en: "Review requested" },
+  },
+  review_cycle_escalated: {
+    severity: "warning",
+    subject: { de: "Review eskaliert", en: "Review escalated" },
+  },
+  review_cycle_completed: {
+    severity: "info",
+    subject: { de: "Review abgeschlossen", en: "Review completed" },
+  },
+  content_request_assigned: {
+    severity: "action",
+    subject: { de: "Inhaltsanfrage", en: "Content request" },
+  },
+  content_request_reminder: {
+    severity: "action",
+    subject: {
+      de: "Erinnerung an Inhaltsanfrage",
+      en: "Content request reminder",
+    },
+  },
+  content_request_responded: {
+    severity: "info",
+    subject: {
+      de: "Inhaltsanfrage beantwortet",
+      en: "Content request answered",
+    },
+  },
+  reminder_rule_triggered: {
+    severity: "action",
+    subject: { de: "Erinnerung", en: "Reminder" },
   },
 } as const satisfies Record<string, GenericTemplateSpec>;
 

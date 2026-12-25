@@ -26,10 +26,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const result = await withAuditContext(ctx, async (tx) => {
     const [created] = await tx
       .insert(aiFrameworkMapping)
-      // [ARCTOS-FULL-2026-08-31 / Restarbeiten] Der Spread schrieb `controlRef`
-      // und `evidence` — beide Spalten heissen anders (`control_reference`,
-      // `evidence_ids`). `control_reference` ist NOT NULL, der POST lief also
-      // in eine Constraint-Verletzung. Jetzt explizit gemappt.
+      // [ARCTOS-FULL-2026-08-31 / remaining work] The spread wrote `controlRef`
+      // and `evidence` — both columns are named differently (`control_reference`,
+      // `evidence_ids`). `control_reference` is NOT NULL, so the POST ran
+      // into a constraint violation. Now mapped explicitly.
       .values({
         orgId: ctx.orgId,
         framework: body.data.framework,

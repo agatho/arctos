@@ -1,27 +1,27 @@
 "use client";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-245] `useNow` — die Uhrzeit als externer
- * Speicher statt als `Date.now()` im Rendern.
+ * [ARCTOS-FULL-2026-08-31 · OP-245] `useNow` — the time of day as an
+ * external store instead of as `Date.now()` during render.
  *
- * `react-hooks/purity` (eslint-plugin-react-hooks 7.1.1) meldet neun Stellen,
- * an denen `Date.now()` waehrend des Renderns aufgerufen wurde — jeweils in
- * einem "vor x Minuten"-Helfer. Der Compiler hat recht: der Wert aendert sich
- * bei jedem Aufruf, ohne dass React davon weiss, also kann er weder memoisiert
- * noch verlaesslich erneuert werden. Bis 7.0.1 hat die Regel das nicht gesehen;
- * der Code stand so seit Welle 7b.
+ * `react-hooks/purity` (eslint-plugin-react-hooks 7.1.1) reports nine places
+ * where `Date.now()` was called during render — each in an "x minutes ago"
+ * helper. The compiler is right: the value changes on every call without
+ * React knowing about it, so it can neither be memoised nor reliably
+ * refreshed. Up to 7.0.1 the rule did not see this; the code had been like
+ * that since Wave 7b.
  *
- * Die Aufloesung folgt Welle 7b, Gestalt C/D: eine Uhr ist ein externer
- * Speicher, und dafuer gibt es `useSyncExternalStore`. Der Hook liefert einen
- * Zeitstempel, der sich im gewaehlten Takt (Vorgabe: einmal je Minute)
- * erneuert — was die "vor x Minuten"-Anzeigen nebenbei zum ersten Mal wirklich
- * mitlaufen laesst; vorher standen sie bis zum naechsten Rendern still.
+ * The resolution follows Wave 7b, Shape C/D: a clock is an external store,
+ * and that is what `useSyncExternalStore` is for. The hook returns a
+ * timestamp that refreshes at the chosen rate (default: once per minute) —
+ * which, as a side effect, makes the "x minutes ago" displays actually keep
+ * up for the first time; before, they stood still until the next render.
  *
- * Server-Momentaufnahme: der Zeitpunkt, zu dem dieses Modul geladen wurde.
- * `useSyncExternalStore` benutzt sie auf dem Server UND im hydrierenden
- * ersten Client-Rendern, sodass beide Seiten denselben Wert sehen; danach
- * gilt die Client-Uhr. Fuer Anzeigen in Tagen oder Minuten ist der Abstand
- * zwischen Modulstart und erstem Rendern ohne Belang.
+ * Server snapshot: the moment this module was loaded.
+ * `useSyncExternalStore` uses it on the server AND in the hydrating first
+ * client render, so both sides see the same value; after that the client
+ * clock applies. For displays in days or minutes, the gap between module
+ * start and first render is irrelevant.
  */
 import { useSyncExternalStore } from "react";
 
@@ -82,8 +82,8 @@ const subscribers = new Map<number, ReturnType<typeof subscribeFor>>();
 const getters = new Map<number, ReturnType<typeof getSnapshotFor>>();
 
 /**
- * Aktueller Zeitstempel (ms seit Epoche), erneuert alle `intervalMs`
- * Millisekunden. Ersatz fuer `Date.now()` im Rendern.
+ * Current timestamp (ms since epoch), refreshed every `intervalMs`
+ * milliseconds. Replacement for `Date.now()` during render.
  */
 export function useNow(intervalMs = 60_000): number {
   let subscribe = subscribers.get(intervalMs);

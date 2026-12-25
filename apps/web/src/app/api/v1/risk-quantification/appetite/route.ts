@@ -23,9 +23,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     Object.fromEntries(url.searchParams),
   );
   const conditions = [eq(riskAppetiteThreshold.orgId, ctx.orgId)];
-  // query.status is an appetite *evaluation* (within_appetite/exceeds_…) — not
-  // a stored column — so it cannot be filtered in SQL here. It's applied as a
-  // post-filter by callers that need it.
+  // [OP-176] The schema no longer offers `status`: an appetite evaluation is
+  // not a stored column and nothing computes it per threshold row.
   if (query.category)
     conditions.push(eq(riskAppetiteThreshold.riskCategory, query.category));
 

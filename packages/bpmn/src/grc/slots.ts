@@ -1,53 +1,54 @@
 /**
- * Slot- und Budgetsystem (Plan §3.3.1 und §3.3.2).
+ * Slot and budget system (Plan §3.3.1 and §3.3.2).
  *
- * Die eigentliche Gestaltungsentscheidung des Abschnitts: Ein Diagramm mit 40
- * Aktivitäten und acht Objektarten darf nicht zur Tapete werden. Deshalb gibt es
- * **feste Andockstellen** statt freier Overlays, ein **Budget** und eine
- * **deterministische Konfliktlösung**.
+ * The actual design decision of the section: a diagram with 40 activities and
+ * eight object types must not turn into wallpaper. That is why there are
+ * **fixed docking points** instead of free overlays, a **budget** and a
+ * **deterministic conflict resolution**.
  *
  * ```
  *        ┌──────────────────────────────┐
- *    [TL]│                              │[TR]     TL,TR,BL,BR : Badge-Slots
- *    ▌   │      Rechnung prüfen         │         ▌           : LoD-Kante
- *    ▌   │                              │         Fläche      : Formkodierung
+ *    [TL]│                              │[TR]     TL,TR,BL,BR : badge slots
+ *    ▌   │      Check invoice           │         ▌           : LoD edge
+ *    ▌   │                              │         area        : shape coding
  *    [BL]│                              │[BR]
  *        └──────────────────────────────┘
- *   ◉     ▬▬▬ 4,2 min · 18 € · 1.240×                ◉ : Pin-Schiene
+ *   ◉     ▬▬▬ 4,2 min · 18 € · 1.240×                ◉ : pin rail
  * ```
  *
- * Determinismus ist hier kein Selbstzweck: dieselben Daten müssen im Browser,
- * im serverseitigen PDF-Export und im Test dasselbe Bild ergeben, sonst ist ein
- * exportiertes Auditdiagramm kein Beleg.
+ * Determinism is not an end in itself here: the same data must produce the
+ * same picture in the browser, in the server-side PDF export and in the test,
+ * otherwise an exported audit diagram is no evidence.
  */
 
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import type { GrcObjectRef } from "./contract";
 import type { GrcTone, HatchDensity } from "./tokens";
 
-/** Die vier Badge-Slots. */
+/** The four badge slots. */
 export type GrcSlot = "TL" | "TR" | "BL" | "BR";
 
 export const SLOT_ORDER: readonly GrcSlot[] = ["TL", "TR", "BL", "BR"];
 
 /**
- * Höchstens drei Badge-Slots gleichzeitig belegt (§3.3.2). Der vierte bleibt
- * für den Sammel-Badge frei — auch dann, wenn er gar nicht gebraucht wird.
+ * At most three badge slots occupied at the same time (§3.3.2). The fourth
+ * stays free for the collector badge — even when it is not needed at all.
  */
 export const MAX_BADGES = 3;
 
-/** Reihenfolge, in der ein freier Slot für den Sammel-Badge gesucht wird. */
+/** Order in which a free slot is searched for the collector badge. */
 const OVERFLOW_PREFERENCE: readonly GrcSlot[] = ["BR", "TR", "BL", "TL"];
 
 /* ------------------------------------------------------------------ *
- * Signale
+ * Signals
  * ------------------------------------------------------------------ */
 
 interface SignalBase {
   /**
-   * Textliche Entsprechung — **Pflicht**.
+   * Textual equivalent — **mandatory**.
    *
-   * Ohne sie gibt es kein Signal: der zugängliche Name, die Live-Region und die
-   * Textalternative werden aus genau diesem Feld gebildet (§3.3.5 Regel 3).
+   * Without it there is no signal: the accessible name, the live region and
+   * the text alternative are built from exactly this field (§3.3.5 rule 3).
    */
   readonly describe: string;
 }
@@ -55,12 +56,12 @@ interface SignalBase {
 export interface GrcBadgeSignal extends SignalBase {
   readonly kind: "badge";
   readonly slot: GrcSlot;
-  /** Kurztext im Badge, z. B. `2·16` oder `1/3`. */
+  /** Short text in the badge, e.g. `2·16` or `1/3`. */
   readonly text: string;
   readonly tone: GrcTone;
-  /** Abweichendes Formzeichen; Vorgabe ist das des Tons. */
+  /** Deviating shape glyph; the default is that of the tone. */
   readonly glyph?: string;
-  /** Objekte hinter dem Badge — Nutzlast des Klickereignisses. */
+  /** Objects behind the badge — payload of the click event. */
   readonly refs?: readonly GrcObjectRef[];
 }
 
@@ -68,7 +69,7 @@ export interface GrcShapeSignal extends SignalBase {
   readonly kind: "shape";
   readonly tone: GrcTone;
   readonly hatch: HatchDensity;
-  /** Zahlenwert, der die Stufe zusätzlich trägt (§4.4 Regel 3). */
+  /** Numeric value that additionally carries the level (§4.4 rule 3). */
   readonly value?: string;
 }
 
@@ -91,36 +92,37 @@ export interface GrcStripeSignal extends SignalBase {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-006] Die Lane-Fußzeile — der achte Slot.
+ * [ARCTOS-FULL-2026-08-31 · OP-006] The lane footer — the eighth slot.
  *
- * `STUFE2-A2-GRC.md` §6 hat F11 (Kostenverteilung) zurückgestellt, weil der
- * Anteilsbalken unter der Lane „ein eigener Slot ist, den §3.3.1 nicht
- * vorsieht — ihn zu erfinden hätte das Slotsystem aufgeweicht, bevor es sich
- * bewährt hat". Es hat sich bewährt: 23 Layer, neun Sichten, ein Budget, das
- * über acht sichtbare Belege hält. Der Slot kommt jetzt, und zwar mit
- * denselben Zusicherungen wie die sieben anderen:
+ * `STUFE2-A2-GRC.md` §6 deferred F11 (cost distribution) because the share
+ * bar below the lane "is a slot of its own that §3.3.1 does not provide
+ * for — inventing it would have softened the slot system before it had proven
+ * itself". It has proven itself: 23 layers, nine views, a budget that holds
+ * across eight pieces of visible evidence. The slot is coming now, and with
+ * the same guarantees as the seven others:
  *
- * - **Nur an Rahmen.** Lane und Pool haben eine Unterkante, an der nichts
- *   anderes steht; an einer Aktivität läge er auf dem Gutter.
- * - **Höchstens einer.** Wie die Formkodierung: zwei Anteilsbalken
- *   übereinander wären zwei Aussagen über dieselbe Fläche.
- * - **Farbe ist nie der einzige Träger.** Der Balken trägt seinen Anteil als
- *   Zahl und seine Bezugsgröße im Text (`label`), nicht nur als Länge.
+ * - **Only on frames.** Lane and pool have a bottom edge where nothing else
+ *   sits; on an activity it would lie on the gutter.
+ * - **At most one.** Like the shape coding: two share bars on top of each
+ *   other would be two statements about the same area.
+ * - **Colour is never the only carrier.** The bar carries its share as a
+ *   number and its reference quantity in the text (`label`), not only as a
+ *   length.
  *
- * Warum kein Gutter: der Gutter ist eine Textzeile mit höchstens drei
- * Kennzahlen. Ein Anteil ist ein Vergleich zwischen Rahmen — er braucht eine
- * Länge, sonst muss der Leser Prozentzahlen im Kopf sortieren.
+ * Why not the gutter: the gutter is a text line with at most three metrics. A
+ * share is a comparison between frames — it needs a length, otherwise the
+ * reader has to sort percentages in their head.
  */
 export interface GrcLaneFooterSignal extends SignalBase {
   readonly kind: "lane-footer";
-  /** Anteil, 0…1 — die Länge des Balkens. */
+  /** Share, 0…1 — the length of the bar. */
   readonly share: number;
   readonly tone: GrcTone;
-  /** Der Zahlenwert in Worten, z. B. `18.400 € · 34 %`. */
+  /** The numeric value in words, e.g. `18.400 € · 34 %`. */
   readonly label: string;
 }
 
-/** Dimmen statt Ausblenden (§3.3.5 Regel 1). */
+/** Dim instead of hide (§3.3.5 rule 1). */
 export interface GrcDimSignal extends SignalBase {
   readonly kind: "dim";
 }
@@ -130,7 +132,7 @@ export interface GrcEdgeSignal extends SignalBase {
   readonly tone: GrcTone;
   readonly style: "solid" | "dashed" | "double";
   readonly width?: number;
-  /** Kleiner Chip in der Kantenmitte, z. B. Länderkürzel `US`. */
+  /** Small chip in the middle of the edge, e.g. country code `US`. */
   readonly chip?: string;
   readonly glyph?: string;
 }
@@ -142,11 +144,11 @@ export interface GrcArcSignal extends SignalBase {
   readonly toId: string;
   readonly tone: GrcTone;
   readonly label: string;
-  /** Zeichnet ein Schlosssymbol in der Bogenmitte (SoD). */
+  /** Draws a lock symbol in the middle of the arc (SoD). */
   readonly lock?: boolean;
 }
 
-/** Zusätzlich eingezeichneter, im Modell nicht vorhandener Pfad (§3.8). */
+/** Additionally drawn path that does not exist in the model (§3.8). */
 export interface GrcGhostEdgeSignal extends SignalBase {
   readonly kind: "ghost-edge";
   readonly id: string;
@@ -176,7 +178,7 @@ export type GrcDiagramSignal =
 
 export type GrcSignal = GrcElementSignal | GrcDiagramSignal | GrcEdgeSignal;
 
-/** Ein Signal mit seiner Herkunft. Die Engine hängt Layer-ID und Rang an. */
+/** A signal with its origin. The engine appends layer ID and rank. */
 export interface OwnedSignal<T extends GrcSignal = GrcSignal> {
   readonly layerId: string;
   readonly layerTitle: string;
@@ -185,7 +187,7 @@ export interface OwnedSignal<T extends GrcSignal = GrcSignal> {
 }
 
 /* ------------------------------------------------------------------ *
- * Auflösung
+ * Resolution
  * ------------------------------------------------------------------ */
 
 export interface SuppressedSignal {
@@ -194,9 +196,9 @@ export interface SuppressedSignal {
 }
 
 export interface SlotResolution {
-  /** Belegte Badge-Slots nach der Budgetprüfung. */
+  /** Occupied badge slots after the budget check. */
   readonly badges: ReadonlyMap<GrcSlot, OwnedSignal<GrcBadgeSignal>>;
-  /** Der Sammel-Badge, falls etwas verdrängt wurde. */
+  /** The collector badge, if something was displaced. */
   readonly overflow:
     | {
         readonly slot: GrcSlot;
@@ -208,34 +210,37 @@ export interface SlotResolution {
   readonly gutter: readonly OwnedSignal<GrcGutterSignal>[];
   readonly pin: OwnedSignal<GrcPinSignal> | undefined;
   readonly stripe: OwnedSignal<GrcStripeSignal> | undefined;
-  /** [OP-006] Höchstens einer, wie die Formkodierung. */
+  /** [OP-006] At most one, like the shape coding. */
   readonly laneFooter: OwnedSignal<GrcLaneFooterSignal> | undefined;
   readonly dimmed: boolean;
-  /** Alle Beschreibungen in Anzeigereihenfolge — Grundlage der ARIA-Texte. */
+  /** All descriptions in display order — the basis of the ARIA texts. */
   readonly descriptions: readonly string[];
 }
 
 /**
- * Vergleich für die Konfliktlösung: höhere Priorität gewinnt; bei Gleichstand
- * entscheidet die Layer-ID alphabetisch. Kein Zufall, keine Einfügereihenfolge —
- * sonst hinge das Bild an der Reihenfolge der Registrierung.
+ * Comparison for conflict resolution: higher priority wins; on a tie the
+ * layer ID decides alphabetically. No randomness, no insertion order —
+ * otherwise the picture would depend on the order of registration.
  */
 function byPriority(a: OwnedSignal, b: OwnedSignal): number {
   return b.priority - a.priority || a.layerId.localeCompare(b.layerId);
 }
 
 /**
- * Löst die Slotbelegung eines Elements auf.
+ * Resolves the slot occupancy of an element.
  *
- * Ablauf:
- * 1. leere Layer belegen nichts (sie liefern gar kein Signal),
- * 2. je Slot gewinnt die höhere Priorität,
- * 3. mehr als drei belegte Slots → die schwächsten wandern in den Sammel-Badge,
- * 4. höchstens eine Formkodierung; verdrängte Formkodierungen wandern ebenfalls
- *    in die Liste der unterdrückten Signale — sie sind sonst spurlos weg.
+ * Procedure:
+ * 1. empty layers occupy nothing (they deliver no signal at all),
+ * 2. per slot the higher priority wins,
+ * 3. more than three occupied slots → the weakest move into the collector
+ *    badge,
+ * 4. at most one shape coding; displaced shape codings likewise move into the
+ *    list of suppressed signals — otherwise they would be gone without a
+ *    trace.
  */
 export function resolveSlots(
   signals: readonly OwnedSignal<GrcElementSignal>[],
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): SlotResolution {
   const perSlot = new Map<GrcSlot, OwnedSignal<GrcBadgeSignal>[]>();
   const shapes: OwnedSignal<GrcShapeSignal>[] = [];
@@ -277,7 +282,7 @@ export function resolveSlots(
 
   const suppressed: SuppressedSignal[] = [];
 
-  // 2. Konflikt je Slot
+  // 2. Conflict per slot
   const winners: OwnedSignal<GrcBadgeSignal>[] = [];
   for (const slot of SLOT_ORDER) {
     const list = (perSlot.get(slot) ?? []).slice().sort(byPriority);
@@ -308,18 +313,19 @@ export function resolveSlots(
     badges.set(owned.signal.slot, owned);
   }
 
-  // 4. genau eine Formkodierung
+  // 4. exactly one shape coding
   shapes.sort(byPriority);
   const [shape, ...shadowed] = shapes;
   for (const owned of shadowed) {
     suppressed.push({ layerId: owned.layerId, text: owned.signal.describe });
   }
 
-  // 5. genau eine Lane-Fußzeile (OP-006)
+  // 5. exactly one lane footer (OP-006)
   //
-  // Vor der Sammel-Badge-Rechnung, nicht danach: ein verdrängtes Signal, das
-  // erst nach dem Zählen entsteht, wäre spurlos weg — und der Sammel-Badge
-  // ist die einzige Zusage, dass nichts stumm verschwindet (§3.3.2).
+  // Before the collector-badge calculation, not after: a displaced signal
+  // that only arises after counting would be gone without a trace — and the
+  // collector badge is the only promise that nothing disappears silently
+  // (§3.3.2).
   laneFooters.sort(byPriority);
   const [laneFooter, ...shadowedFooters] = laneFooters;
   for (const owned of shadowedFooters) {
@@ -365,15 +371,15 @@ export function resolveSlots(
     descriptions.push(pin.signal.describe);
   }
   if (overflow) {
-    // Der Sammel-Badge ist nie stumm: er nennt, was er verdeckt.
+    // The collector badge is never silent: it names what it covers.
     descriptions.push(
-      `${String(overflow.count)} weitere Hinweise: ${overflow.suppressed
-        .map((entry) => entry.text)
-        .join("; ")}`,
+      text.count("grc.overflow.describe", overflow.count, {
+        list: overflow.suppressed.map((entry) => entry.text).join("; "),
+      }),
     );
   }
   if (dimmed) {
-    descriptions.push("Vom aktiven Filter nicht erfasst (abgeblendet).");
+    descriptions.push(text.t("grc.slots.dimmed"));
   }
 
   return {

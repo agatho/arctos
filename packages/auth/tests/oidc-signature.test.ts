@@ -93,10 +93,10 @@ describe("S02-24 — OIDC ID token signature verification", () => {
       aud: AUD,
     });
     const [h, p, s] = token.split(".");
-    // [OP-065] Ein JWT hat drei Abschnitte. Fehlt einer, ist der Test kaputt
-    // und soll das sagen — nicht mit `!` behaupten, alles sei in Ordnung.
+    // [OP-065] A JWT has three sections. If one is missing, the test is
+    // broken and should say so — not assert with `!` that all is well.
     if (h === undefined || p === undefined || s === undefined) {
-      throw new Error("erzeugtes Token hat nicht drei Abschnitte");
+      throw new Error("generated token does not have three sections");
     }
     const payload = JSON.parse(Buffer.from(p, "base64url").toString("utf8"));
     payload.email = "admin@victim-org.test";

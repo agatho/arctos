@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -79,6 +80,7 @@ const STATUS_CONFIG: Record<
 
 export default function ExecutionLogPage() {
   const t = useTranslations("automation");
+  const label = useEnumLabel();
   const { formatDateTime } = useDateFormat();
   const searchParams = useSearchParams();
 
@@ -91,12 +93,12 @@ export default function ExecutionLogPage() {
   );
   const [ruleIdFilter] = useState(searchParams.get("ruleId") ?? "");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); Seite und Filter stehen im
-  // Schlüssel. `keepPreviousData` hält beim Blättern die bisherige Liste
-  // stehen, wie es der alte Zustand tat (er wurde erst nach der Antwort
-  // ersetzt).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); page and filter are part of the
+  // key. `keepPreviousData` keeps the previous list in place while paging,
+  // as the old state did (it was only replaced after the
+  // response).
   const {
     data,
     isPending: loading,
@@ -219,7 +221,9 @@ export default function ExecutionLogPage() {
                       </p>
                       <p className="text-xs text-gray-500">
                         {exec.entityType && (
-                          <span className="mr-2">{exec.entityType}</span>
+                          <span className="mr-2">
+                            {label("entityType", exec.entityType)}
+                          </span>
                         )}
                         {exec.durationMs != null && (
                           <span>{exec.durationMs}ms</span>
@@ -252,7 +256,9 @@ export default function ExecutionLogPage() {
                         <span className="font-medium text-gray-600">
                           {t("executionLog.conditionsMatched")}:
                         </span>{" "}
-                        {exec.conditionsMatched ? "Yes" : "No"}
+                        {exec.conditionsMatched
+                          ? t("executionLog.yes")
+                          : t("executionLog.no")}
                       </div>
                       <div>
                         <span className="font-medium text-gray-600">

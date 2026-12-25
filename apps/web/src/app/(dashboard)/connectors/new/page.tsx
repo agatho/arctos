@@ -5,78 +5,69 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Plug, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { enumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const CONNECTOR_TYPES = [
   {
     key: "aws",
-    label: "AWS",
     category: "cloud",
     authMethods: ["service_account", "api_key"],
   },
   {
     key: "azure",
-    label: "Azure",
     category: "cloud",
     authMethods: ["oauth2", "service_account"],
   },
   {
     key: "gcp",
-    label: "GCP",
     category: "cloud",
     authMethods: ["service_account"],
   },
   {
     key: "entra_id",
-    label: "Entra ID",
     category: "identity",
     authMethods: ["oauth2"],
   },
   {
     key: "google_workspace",
-    label: "Google Workspace",
     category: "identity",
     authMethods: ["oauth2", "service_account"],
   },
-  { key: "m365", label: "M365", category: "identity", authMethods: ["oauth2"] },
+  { key: "m365", category: "identity", authMethods: ["oauth2"] },
   {
     key: "git_platform",
-    label: "Git Platform",
     category: "devops",
     authMethods: ["api_key", "oauth2"],
   },
   {
     key: "issue_tracker",
-    label: "Issue Tracker",
     category: "devops",
     authMethods: ["api_key", "oauth2"],
   },
   {
     key: "wiki",
-    label: "Wiki",
     category: "devops",
     authMethods: ["api_key", "oauth2"],
   },
   {
     key: "endpoint_mgmt",
-    label: "Endpoint Mgmt",
     category: "it",
     authMethods: ["api_key"],
   },
   {
     key: "network_firewall",
-    label: "Network Firewall",
     category: "it",
     authMethods: ["api_key"],
   },
   {
     key: "hr_system",
-    label: "HR System",
     category: "identity",
     authMethods: ["api_key", "oauth2"],
   },
   {
     key: "custom_api",
-    label: "Custom API",
     category: "other",
     authMethods: ["api_key", "basic_auth", "oauth2"],
   },
@@ -89,6 +80,7 @@ export default function NewConnectorPage() {
   const a11yId = useId();
 
   const t = useTranslations("connectors");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -125,8 +117,12 @@ export default function NewConnectorPage() {
         const json = await res.json();
         router.push(`/connectors/${json.data.id}`);
       } else {
-        const json = await res.json();
-        setError(json.error ?? "Failed to create connector");
+        setError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("newPage.createFailed"),
+          ),
+        );
       }
     } finally {
       setSaving(false);
@@ -148,7 +144,7 @@ export default function NewConnectorPage() {
               htmlFor={`${a11yId}-name`}
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Name
+              {t("newPage.name")}
             </label>
             <input
               id={`${a11yId}-name`}
@@ -165,7 +161,7 @@ export default function NewConnectorPage() {
               htmlFor={`${a11yId}-description`}
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Description
+              {t("newPage.description")}
             </label>
             <textarea
               id={`${a11yId}-description`}
@@ -185,7 +181,7 @@ export default function NewConnectorPage() {
               id={`${a11yId}-connector-type`}
               className="block text-sm font-medium text-gray-700 mb-2"
             >
-              Connector Type
+              {t("newPage.connectorType")}
             </span>
             <div
               role="radiogroup"
@@ -202,7 +198,7 @@ export default function NewConnectorPage() {
                   }}
                   className={`rounded-md border px-3 py-2 text-sm text-left transition-colors ${selectedType === ct.key ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 hover:bg-gray-50"}`}
                 >
-                  {ct.label}
+                  {enumLabel(t, "connectorTypes", ct.key)}
                 </button>
               ))}
             </div>
@@ -214,7 +210,7 @@ export default function NewConnectorPage() {
                 htmlFor={`${a11yId}-auth-method`}
                 className="block text-sm font-medium text-gray-700 mb-1"
               >
-                Auth Method
+                {t("newPage.authMethod")}
               </label>
               <select
                 id={`${a11yId}-auth-method`}
@@ -224,7 +220,7 @@ export default function NewConnectorPage() {
               >
                 {selectedConnector.authMethods.map((m) => (
                   <option key={m} value={m}>
-                    {m.replace(/_/g, " ")}
+                    {enumLabel(t, "authMethods", m)}
                   </option>
                 ))}
               </select>
@@ -236,7 +232,7 @@ export default function NewConnectorPage() {
               htmlFor={`${a11yId}-base-url-optional`}
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Base URL (optional)
+              {t("newPage.baseUrl")}
             </label>
             <input
               id={`${a11yId}-base-url-optional`}
@@ -253,7 +249,7 @@ export default function NewConnectorPage() {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
+            {t("newPage.cancel")}
           </Button>
           <Button
             type="submit"

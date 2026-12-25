@@ -27,6 +27,7 @@ import { useDateFormat } from "@/lib/format-date";
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] Keyboard equivalent for the
 // click-only rows below — see lib/keyboard-activation.ts.
 import { activateOnKey } from "@/lib/keyboard-activation";
+import { enumLabel } from "@/lib/enum-label";
 
 interface DashboardStats {
   totalConnectors: number;
@@ -55,12 +56,12 @@ export default function ConnectorDashboardPage() {
   const t = useTranslations("connectors");
   const router = useRouter();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen liefen immer
-  // zusammen und werden zusammen gelesen, daher eine Abfrage mit einem
-  // Ergebnisobjekt. Eine nicht-ok-Antwort liefert wie vorher den
-  // Ausgangswert (null bzw. leere Liste).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests always ran
+  // together and are read together, hence one query with one
+  // result object. A non-ok response yields the
+  // initial value as before (null or empty list).
   const {
     data,
     isPending: loading,
@@ -254,7 +255,8 @@ export default function ConnectorDashboardPage() {
                       {connector.name}
                     </p>
                     <p className="text-xs text-gray-500">
-                      {connector.connectorType} / {connector.providerKey}
+                      {enumLabel(t, "connectorTypes", connector.connectorType)}{" "}
+                      / {connector.providerKey}
                     </p>
                   </div>
                 </div>

@@ -213,17 +213,17 @@ async function main() {
   ];
   const body = [];
   const mdLines = [
-    `# ADR-014 Phase 3 — Schema-Stubs fuer bisher nicht exportierte Tabellen`,
+    `# ADR-014 Phase 3 — Schema stubs for tables not exported so far`,
     ``,
     `_Generated: ${new Date().toISOString()}_`,
     ``,
-    `${missing.length} Tabellen existieren in \`packages/db/drizzle/*.sql\`, haben aber keinen \`pgTable()\`-Export in \`packages/db/src/schema/\`. Folge: Code kann sie nicht type-safe ansprechen (nur via \`db.execute(sql\`…\`)\`), und der Drift-Check (F-18) listet sie als \`extraInDb\`.`,
+    `${missing.length} tables exist in \`packages/db/drizzle/*.sql\` but have no \`pgTable()\` export in \`packages/db/src/schema/\`. Consequence: code cannot address them type-safely (only via \`db.execute(sql\`…\`)\`), and the drift check (F-18) lists them as \`extraInDb\`.`,
     ``,
-    `Der auto-generierte Draft liegt in \`packages/db/src/schema/_generated_stubs.ts\`. Jeden Eintrag reviewen, in die passende Domain-Datei umziehen, FK-References verdrahten, dann aus _generated_stubs.ts loeschen.`,
+    `The auto-generated draft is in \`packages/db/src/schema/_generated_stubs.ts\`. Review every entry, move it into the matching domain file, wire up the FK references, then delete it from _generated_stubs.ts.`,
     ``,
-    `## Tabellen`,
+    `## Tables`,
     ``,
-    `| Tabelle | Source-Migration |`,
+    `| Table | Source migration |`,
     `|---|---|`,
   ];
 

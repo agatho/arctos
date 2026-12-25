@@ -10,13 +10,13 @@ interface DamageIndexBadgeProps {
 }
 
 function getColor(value: number): string {
-  // [ARCTOS-FULL-2026-08-31 · OP-049] Die Leiter trug Weiss auf rot-500
-  // (3,82:1), orange-400 (2,38:1) und grün-500 (2,22:1) — und auf den
-  // beiden mittleren Stufen bereits `gray-900`. Die Füllfarben sind hier
-  // die AUSSAGE (Schadensindex als Ampel); sie zu verschieben hiesse, die
-  // Skala zu ändern. Also bleiben alle fünf Füllungen unverändert und die
-  // Schrift wird einheitlich dunkel — was die Leiter zugleich stimmiger
-  // macht als vorher: 4,69 / 7,53 / 11,43 / 11,67 / 8,06:1.
+  // [ARCTOS-FULL-2026-08-31 · OP-049] The ladder carried white on red-500
+  // (3.82:1), orange-400 (2.38:1) and green-500 (2.22:1) — and already
+  // `gray-900` on the two middle steps. The fill colours here are the
+  // MESSAGE (damage index as a traffic light); shifting them would mean
+  // changing the scale. So all five fills stay unchanged and the text
+  // becomes uniformly dark — which at the same time makes the ladder more
+  // consistent than before: 4.69 / 7.53 / 11.43 / 11.67 / 8.06:1.
   if (value >= 81) return "bg-red-500 text-gray-900";
   if (value >= 61) return "bg-orange-400 text-gray-900";
   if (value >= 41) return "bg-yellow-400 text-gray-900";

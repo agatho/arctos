@@ -87,8 +87,8 @@ export function resolveVersionAt<T extends EffectiveDatedVersion>(
         (v.validUntil == null || ts < toTime(v.validUntil)),
     )
     .sort((a, b) => toTime(a.validFrom!) - toTime(b.validFrom!));
-  // [OP-065] `hits.length > 0` sichert den Zugriff; `?? null` ist derselbe
-  // Rückgabewert, den die Funktion für „nichts gefunden" ohnehin liefert.
+  // [OP-065] `hits.length > 0` secures the access; `?? null` is the same
+  // return value that the function returns for "nothing found" anyway.
   if (hits.length > 0) return hits[hits.length - 1] ?? null;
 
   // Fallback: createdAt window

@@ -62,39 +62,39 @@ export async function clearRlsContext(client: postgres.Sql) {
 export { schema };
 
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 4b, Strang 6 · OP-065]
- * Genau eine Zeile aus einem Abfrageergebnis entnehmen.
+ * [ARCTOS-FULL-2026-08-31 / Wave 4b, Strand 6 · OP-065]
+ * Take exactly one row from a query result.
  *
- * Warum es diesen Helfer gibt: `noUncheckedIndexedAccess` macht aus
- * `const [org] = await sql\`… RETURNING id\`` ein `org: Row | undefined`, und
- * das ist in diesen Suiten kein Formalismus. Die Fixtures dieser Tests legen
- * Organisationen, Benutzer und Datensätze an und tragen deren Kennungen durch
- * den ganzen Lauf. Bleibt eine Zeile aus — weil eine Migration fehlt, eine
- * Bedingung nicht greift oder eine RLS-Policy den INSERT still verwirft —,
- * dann läuft der Test bisher WEITER und scheitert irgendwo später an einem
- * `Cannot read properties of undefined`, oder, schlimmer, er stellt eine
- * Behauptung über `undefined` auf und ist grün.
+ * Why this helper exists: `noUncheckedIndexedAccess` turns
+ * `const [org] = await sql\`… RETURNING id\`` into `org: Row | undefined`, and
+ * in these suites that is no formality. The fixtures of these tests create
+ * organisations, users and records and carry their identifiers through the
+ * whole run. If a row fails to appear — because a migration is missing, a
+ * condition does not apply or an RLS policy silently discards the INSERT —
+ * the test has so far carried ON and failed somewhere later with a
+ * `Cannot read properties of undefined`, or, worse, it makes an assertion
+ * about `undefined` and is green.
  *
- * `requireRow` macht daraus einen Fehlschlag mit Namen, an der Stelle, an der
- * er entsteht. Ein `!` hätte genau das Gegenteil bewirkt.
+ * `requireRow` turns that into a named failure, at the point where it
+ * arises. A `!` would have achieved exactly the opposite.
  */
 export function requireRow<T>(rows: readonly T[], what: string): T {
   const row = rows[0];
   if (row === undefined) {
-    throw new Error(`${what}: Abfrage lieferte keine Zeile`);
+    throw new Error(`${what}: query returned no row`);
   }
   return row;
 }
 
 /**
- * [OP-065] Wie {@link requireRow}, aber für einen beliebigen Index — für
- * Zusicherungen der Form `rows[2].status`.
+ * [OP-065] Like {@link requireRow}, but for an arbitrary index — for
+ * assertions of the form `rows[2].status`.
  */
 export function requireAt<T>(rows: readonly T[], i: number, what: string): T {
   const row = rows[i];
   if (row === undefined) {
     throw new Error(
-      `${what}: Element ${i} fehlt (nur ${rows.length} Zeilen vorhanden)`,
+      `${what}: element ${i} missing (only ${rows.length} rows present)`,
     );
   }
   return row;

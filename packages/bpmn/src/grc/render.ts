@@ -1,13 +1,13 @@
 /// <reference lib="dom" />
 
 /**
- * Ein Aufruf, ein Bild: Szene + GRC-Daten + Sicht → fertiges SVG.
+ * One call, one picture: scene + GRC data + view → finished SVG.
  *
- * Das ist der Weg für den serverseitigen Export (PDF, PNG, Auditanhang) und für
- * die sichtbaren Belege in `test/grc/rendered/`. Er benutzt denselben
- * `StaticRenderer` wie die Zeichenschicht und dieselbe Dekoration wie der
- * Canvas — ein exportiertes Diagramm kann deshalb nicht anders aussehen als das
- * auf dem Bildschirm, und es enthält die GRC-Information *im SVG* (§4.5).
+ * This is the path for the server-side export (PDF, PNG, audit attachment)
+ * and for the visible evidence in `test/grc/rendered/`. It uses the same
+ * `StaticRenderer` as the drawing layer and the same decoration as the
+ * canvas — an exported diagram therefore cannot look different from the one
+ * on screen, and it contains the GRC information *in the SVG* (§4.5).
  */
 
 import { buildScene, type Scene } from "../draw/scene";
@@ -17,6 +17,7 @@ import {
   type StaticRenderOptions,
 } from "../draw/StaticRenderer";
 import type { ModdleElement } from "../draw/types";
+import type { BpmnText } from "../i18n/text";
 import type { GrcOverlayData } from "./contract";
 import { decorateGrc, type GrcDecorationResult } from "./decorate";
 import { buildOverlayModel, type GrcOverlayModel } from "./engine";
@@ -31,8 +32,10 @@ export interface GrcRenderOptions extends StaticRenderOptions {
   readonly extraLayers?: readonly string[];
   readonly filter?: GrcFilter;
   readonly selectedConflictId?: string;
-  /** Legende unter das Bild zeichnen (Vorgabe: an — für Exportbilder sinnvoll). */
+  /** Draw the legend below the picture (default: on — sensible for export images). */
   readonly legend?: boolean;
+  /** [OP-546] Host text for every sentence of the overlay; English without one. */
+  readonly text?: BpmnText;
 }
 
 export interface GrcRenderResult {
@@ -42,7 +45,7 @@ export interface GrcRenderResult {
   readonly decoration: GrcDecorationResult;
 }
 
-/** Zeichnet eine bereits gebaute Szene mit GRC-Überlagerung. */
+/** Draws an already built scene with GRC overlay. */
 export function renderGrcScene(
   scene: Scene,
   data: GrcOverlayData,
@@ -55,6 +58,7 @@ export function renderGrcScene(
     ...(options.selectedConflictId
       ? { selectedConflictId: options.selectedConflictId }
       : {}),
+    ...(options.text ? { text: options.text } : {}),
   });
 
   const legend = options.legend !== false;
@@ -63,9 +67,9 @@ export function renderGrcScene(
     ? model.legend.reduce((sum, group) => sum + group.entries.length + 1, 1)
     : 0;
 
-  // Rand so aufziehen, dass Kopfzeile, Legende, Pin-Schiene und die
-  // überstehenden Badges vollständig im Bild liegen — ein abgeschnittener
-  // Befund wäre schlimmer als keiner.
+  // Widen the margin so that header, legend, pin rail and the protruding
+  // badges lie completely inside the picture — a cut-off finding would be
+  // worse than none.
   const basePadding = options.padding ?? 28;
   const rendered = renderScene(scene, {
     ...options,
@@ -99,7 +103,7 @@ export function renderGrcScene(
   return { svg: rendered.svg, scene, model, decoration };
 }
 
-/** Baut die Szene aus `definitions` und zeichnet sie mit GRC-Überlagerung. */
+/** Builds the scene from `definitions` and draws it with GRC overlay. */
 export function renderGrcDefinitions(
   definitions: ModdleElement,
   data: GrcOverlayData,
@@ -108,7 +112,7 @@ export function renderGrcDefinitions(
   return renderGrcScene(buildScene(definitions), data, options);
 }
 
-/** Serialisiert das Ergebnis als eigenständige SVG-Datei. */
+/** Serialises the result as a standalone SVG file. */
 export function toGrcSvgString(result: GrcRenderResult): string {
   return toSvgString({
     svg: result.svg,
@@ -117,7 +121,7 @@ export function toGrcSvgString(result: GrcRenderResult): string {
   });
 }
 
-/** Vergrößert `viewBox`, `width` und `height` um die Dekorationsränder. */
+/** Enlarges `viewBox`, `width` and `height` by the decoration margins. */
 function expandViewBox(
   svg: SVGSVGElement,
   margin: { top: number; bottom: number; left: number; right: number },
@@ -145,8 +149,8 @@ function expandViewBox(
   svg.setAttribute("width", String(nextWidth));
   svg.setAttribute("height", String(nextHeight));
 
-  // Der Hintergrund ist das erste `rect` nach `title`/`desc`; er muss mitwachsen,
-  // sonst steht die Legende auf durchsichtigem Grund.
+  // The background is the first `rect` after `title`/`desc`; it has to grow
+  // with it, otherwise the legend sits on a transparent background.
   const background = svg.querySelector("rect");
   if (background && background.getAttribute("aria-hidden") === "true") {
     background.setAttribute("x", String(x - margin.left));

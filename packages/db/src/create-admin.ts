@@ -39,13 +39,13 @@ async function main() {
     );
     process.exit(1);
   }
-  // [OP-065] `email.split("@")[0]` war `string | undefined`, und damit war
-  // `name` es auch. Weiter unten geht `name` als Parameter in ein
-  // `sql`-Template; `undefined` ist dort kein gültiger Parameter, weshalb der
-  // ganze Aufruf für den Compiler zu einem Fehlertyp wurde (TS1320 am
-  // `await`). Die E-Mail ist oben auf ein nichtleeres, `@`-haltiges Muster
-  // geprüft — `?? email` ist der Rückfall, der nie greift und trotzdem einen
-  // brauchbaren Anzeigenamen liefert.
+  // [OP-065] `email.split("@")[0]` was `string | undefined`, and so `name`
+  // was too. Further down `name` goes as a parameter into an
+  // `sql` template; `undefined` is not a valid parameter there, which is why
+  // the whole call became an error type for the compiler (TS1320 at the
+  // `await`). The e-mail is checked above against a non-empty pattern
+  // containing `@` — `?? email` is the fallback that never applies and still
+  // yields a usable display name.
   const name = arg("name") ?? email.split("@")[0] ?? email;
   const orgArg = arg("org");
 
@@ -88,7 +88,7 @@ async function main() {
         );
         process.exit(1);
       }
-      const org = requireRow(orgs, "Organisation suchen");
+      const org = requireRow(orgs, "Find organisation");
       orgId = org.id;
       console.log(`Organization: ${org.name} (${orgId})`);
     }
@@ -105,12 +105,12 @@ async function main() {
             locked_until = NULL
       RETURNING id
     `;
-    // [OP-065] Ein `RETURNING id` nach `INSERT … ON CONFLICT DO UPDATE`
-    // liefert immer eine Zeile. Geprüft wird sie trotzdem: ohne Zeile gibt es
-    // keine Benutzerkennung, und die folgenden Anweisungen würden mit
-    // `undefined` als UUID gegen die Datenbank laufen.
+    // [OP-065] A `RETURNING id` after `INSERT … ON CONFLICT DO UPDATE`
+    // always returns a row. It is checked nevertheless: without a row there
+    // is no user identifier, and the following statements would run against
+    // the database with `undefined` as the UUID.
     if (row === undefined) {
-      throw new Error(`Administrator ${email} anlegen: keine Zeile zurück`);
+      throw new Error(`Create administrator ${email}: no row returned`);
     }
 
     await sql`

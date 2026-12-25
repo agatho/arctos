@@ -19,7 +19,7 @@ export const createSubscriptionPlanSchema = z.object({
   maxOrganizations: z.number().int().min(-1).optional(),
   maxStorageGb: z.number().int().min(-1).optional(),
   maxApiCallsPerMonth: z.number().int().min(-1).optional(),
-  features: z.record(z.unknown()).default({}),
+  features: z.record(z.string(), z.unknown()).default({}),
   isPublic: z.boolean().default(true),
   trialDays: z.number().int().min(0).max(365).default(0),
   sortOrder: z.number().int().min(0).default(0),
@@ -31,14 +31,14 @@ export const updateSubscriptionPlanSchema = createSubscriptionPlanSchema
 
 // Org Subscription
 export const createOrgSubscriptionSchema = z.object({
-  planId: z.string().uuid(),
+  planId: z.string().guid(),
   billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
   paymentMethod: z.enum(["invoice", "credit_card", "sepa"]).optional(),
   externalCustomerId: z.string().max(255).optional(),
 });
 
 export const updateOrgSubscriptionSchema = z.object({
-  planId: z.string().uuid().optional(),
+  planId: z.string().guid().optional(),
   billingCycle: z.enum(["monthly", "yearly"]).optional(),
   paymentMethod: z.enum(["invoice", "credit_card", "sepa"]).optional(),
   cancelReason: z.string().max(2000).optional(),
@@ -53,7 +53,7 @@ export const cancelSubscriptionSchema = z.object({
 export const recordUsageSchema = z.object({
   meterKey: z.string().min(1).max(100),
   quantity: z.number().min(0),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   // F#7 (alpha 2026-05-18): optional caller-supplied idempotency key.
   // Header `Idempotency-Key` takes precedence over this body field if both
   // are present. Same key under same org collapses to one row.
@@ -66,7 +66,7 @@ export const bulkRecordUsageSchema = z.object({
       z.object({
         meterKey: z.string().min(1).max(100),
         quantity: z.number().min(0),
-        metadata: z.record(z.unknown()).default({}),
+        metadata: z.record(z.string(), z.unknown()).default({}),
         idempotencyKey: z.string().min(1).max(128).optional(),
       }),
     )
@@ -86,7 +86,7 @@ export const createFeatureGateSchema = z.object({
   module: z.string().max(50).optional(),
   gateType: z.enum(["boolean", "numeric", "string"]).default("boolean"),
   defaultValue: z.unknown().default(false),
-  planOverrides: z.record(z.unknown()).default({}),
+  planOverrides: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updateFeatureGateSchema = createFeatureGateSchema
@@ -98,11 +98,14 @@ export const usageQuerySchema = z.object({
   meterKey: z.string().max(100).optional(),
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional(),
+  // [OP-176] Bucket size of the `series` the route returns next to the
+  // records: the summed quantity per meter and bucket of `period_start`.
   granularity: z
     .enum(["hourly", "daily", "weekly", "monthly"])
     .default("daily"),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  // [OP-176] No `page`/`limit` here: the route paginates with `paginate()`
+  // (lib/api.ts), which reads and validates both itself. Keys in this
+  // schema were validated a second time, with other defaults, and dropped.
 });
 
 // Billing Query
@@ -112,8 +115,9 @@ export const billingQuerySchema = z.object({
     .optional(),
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  // [OP-176] No `page`/`limit` here: the route paginates with `paginate()`
+  // (lib/api.ts), which reads and validates both itself. Keys in this
+  // schema were validated a second time, with other defaults, and dropped.
 });
 
 export type CreateSubscriptionPlanInput = z.infer<

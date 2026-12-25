@@ -1,15 +1,15 @@
 /**
- * `ModelingSession` — ein bearbeitbares Diagramm in einem Aufruf.
+ * `ModelingSession` — an editable diagram in one call.
  *
- * Sie ist bewusst **Produktivcode und nicht Testinfrastruktur**: dieselbe
- * Klasse trägt später die React-Fassade (`<BpmnCanvas mode="edit">`, Plan
- * §2.4), den Shadow-Compare-Lauf aus §5.4 und die eigenschaftsbasierten Tests
- * eines anderen Arbeitsstrangs. Sie ist der einzige Ort, an dem die
- * Modulliste, der Import und der Zugriff auf die drei Bäume zusammenkommen —
- * damit niemand eine vierte Variante davon schreibt.
+ * It is deliberately **production code and not test infrastructure**: the
+ * same class will later carry the React facade (`<BpmnCanvas mode="edit">`,
+ * plan §2.4), the shadow-compare run from §5.4 and the property-based tests
+ * of another work strand. It is the only place where the module list, the
+ * import and the access to the three trees come together — so that nobody
+ * writes a fourth variant of it.
  *
- * `assertInvariants()` gehört zur Sitzung, nicht zu den Tests: der Prüfer
- * braucht alle drei Bäume, und nur hier liegen sie zusammen.
+ * `assertInvariants()` belongs to the session, not to the tests: the checker
+ * needs all three trees, and only here are they together.
  */
 
 /// <reference lib="dom" />
@@ -41,13 +41,13 @@ import type {
 } from "./types";
 
 export interface ModelingSessionOptions {
-  /** Container für das SVG. Ohne DOM (reine Modelltests) genügt ein Stub. */
+  /** Container for the SVG. Without a DOM (pure model tests) a stub suffices. */
   readonly container?: HTMLElement;
-  /** Zusätzliche `diagram-js`-Module (Move, Resize, Bendpoints, …). */
+  /** Additional `diagram-js` modules (Move, Resize, Bendpoints, …). */
   readonly additionalModules?: readonly unknown[];
-  /** Fehlende DI beim Import ergänzen. Vorgabe `true`. */
+  /** Fill in missing DI on import. Default `true`. */
   readonly repairMissingDi?: boolean;
-  /** Invariantenprüfungen, die für diese Sitzung nicht gelten. */
+  /** Invariant checks that do not apply to this session. */
   readonly ignoreInvariants?: readonly InvariantCode[];
 }
 
@@ -84,7 +84,7 @@ export class ModelingSession {
     this.modeling = this.diagram.get<BpmnModeling>("modeling");
   }
 
-  /** Lädt BPMN-XML in die Sitzung. */
+  /** Loads BPMN XML into the session. */
   async importXml(xml: string): Promise<ImportDefinitionsResult> {
     const { definitions } = await importXml(xml);
     return this.importDefinitions(definitions);
@@ -99,7 +99,7 @@ export class ModelingSession {
     return result;
   }
 
-  /** Schreibt den aktuellen Modellstand als BPMN-XML. */
+  /** Writes the current model state as BPMN XML. */
   async exportXml(): Promise<string> {
     return exportXml(this.definitions(), { preferPreservedSource: false });
   }
@@ -107,7 +107,7 @@ export class ModelingSession {
   definitions(): ModdleElement {
     const definitions = this.importResult?.definitions;
     if (!definitions) {
-      throw new Error("In dieser Sitzung ist kein Diagramm geladen.");
+      throw new Error("No diagram is loaded in this session.");
     }
     return definitions;
   }
@@ -115,7 +115,7 @@ export class ModelingSession {
   root(): BpmnRoot {
     const root = this.importResult?.root;
     if (!root) {
-      throw new Error("In dieser Sitzung ist kein Diagramm geladen.");
+      throw new Error("No diagram is loaded in this session.");
     }
     return root;
   }
@@ -123,7 +123,7 @@ export class ModelingSession {
   plane(): ModdleElement {
     const plane = this.importResult?.plane;
     if (!plane) {
-      throw new Error("In dieser Sitzung ist kein Diagramm geladen.");
+      throw new Error("No diagram is loaded in this session.");
     }
     return plane;
   }
@@ -135,7 +135,7 @@ export class ModelingSession {
   element(id: string): BpmnElement {
     const element = this.elementRegistry.get(id) as BpmnElement | undefined;
     if (!element) {
-      throw new Error(`Es gibt kein Element mit der id ${id}.`);
+      throw new Error(`There is no element with the id ${id}.`);
     }
     return element;
   }
@@ -161,14 +161,13 @@ export class ModelingSession {
   }
 
   /**
-   * Befunde des Invariantenprüfers über alle drei Bäume — **ohne** die, die
-   * die Eingabedatei schon mitbrachte.
+   * Findings of the invariant checker across all three trees — **without**
+   * those the input file already brought with it.
    *
-   * Der Abzug geschieht befundgenau (Code **und** Element), nicht
-   * prüfungsweise: ein zweiter Fehler derselben Art an einem anderen Element
-   * wird gemeldet. Nur so bleibt die Aussage „diese Operation hat nichts
-   * kaputt gemacht" belastbar, auch über einer Datei, die bereits einen Defekt
-   * mitbringt.
+   * The subtraction is done per finding (code **and** element), not per
+   * check: a second defect of the same kind on a different element is
+   * reported. Only that way does the statement "this operation broke nothing"
+   * remain reliable, even on a file that already brings a defect with it.
    */
   checkInvariants(): InvariantViolation[] {
     const violations = checkInvariants({
@@ -181,12 +180,12 @@ export class ModelingSession {
     return violations.filter((v) => !baseline.has(keyOfViolation(v)));
   }
 
-  /** Was die Eingabedatei an Fehlern schon mitbrachte. */
+  /** Defects the input file already brought with it. */
   preexistingViolations(): readonly InvariantViolation[] {
     return this.importResult?.preexistingViolations ?? [];
   }
 
-  /** Wie {@link checkInvariants}, wirft aber — der Aufruf nach jeder Operation. */
+  /** Like {@link checkInvariants}, but throws — the call after every operation. */
   assertInvariants(label?: string): void {
     const violations = this.checkInvariants();
     if (violations.length === 0) return;
@@ -200,12 +199,12 @@ export class ModelingSession {
   }
 }
 
-/** Befund-Identität für den Abzug der Grundlinie: Prüfung **und** Element. */
+/** Finding identity for subtracting the baseline: check **and** element. */
 function keyOfViolation(violation: InvariantViolation): string {
   return `${violation.code}\u0000${violation.elementId ?? ""}`;
 }
 
-/** Bequemer Einstieg: Sitzung anlegen und XML laden. */
+/** Convenient entry point: create a session and load XML. */
 export async function createModelingSession(
   xml: string,
   options: ModelingSessionOptions = {},

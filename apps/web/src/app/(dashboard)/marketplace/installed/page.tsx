@@ -9,6 +9,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface Installation {
   id: string;
@@ -29,6 +30,7 @@ export default function InstalledPage() {
 
 function InstalledList() {
   const t = useTranslations("marketplace");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
   // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
@@ -102,7 +104,7 @@ function InstalledList() {
                 </span>
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="outline" className="text-[10px]">
-                    {item.status}
+                    {label("status", item.status)}
                   </Badge>
                   {item.autoUpdate && (
                     <Badge

@@ -23,6 +23,7 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { DpmsDashboard, DataBreach, Dsr } from "@grc/shared";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 export default function DpmsPage() {
   return (
@@ -51,14 +52,14 @@ interface DpmsDashboardBundle {
 
 function DpmsDashboardInner() {
   const t = useTranslations("dpms");
+  const label = useEnumLabel();
   const router = useRouter();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Abrufe liefen immer
-  // gemeinsam und werden gemeinsam gelesen — deshalb eine Abfrage, die ein
-  // Bündel liefert. Nicht-ok-Antworten ergeben wie vorher `null` bzw. eine
-  // leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four fetches always ran together and
+  // are read together — hence one query that returns a bundle. Non-ok
+  // responses yield `null` or an empty list respectively, as before.
   const {
     data: bundle,
     isPending: loading,
@@ -177,7 +178,7 @@ function DpmsDashboardInner() {
                 <p className="text-xs text-red-700 mt-1">
                   {t("breaches.countdown")}: {hoursRemaining}h{" "}
                   {minutesRemaining}m | {t("breaches.severity")}:{" "}
-                  {breach.severity}
+                  {label("severity", breach.severity)}
                 </p>
               </Link>
             );
@@ -195,7 +196,7 @@ function DpmsDashboardInner() {
         />
         <KpiCard
           icon={<UserCheck className="h-5 w-5 text-green-600" />}
-          label={t("dsr.title")}
+          label={t("openCounts.dsr")}
           value={String(d?.openDsrCount ?? 0)}
           subtitle={
             d?.dsrOverdueCount
@@ -207,7 +208,7 @@ function DpmsDashboardInner() {
         />
         <KpiCard
           icon={<AlertTriangle className="h-5 w-5 text-red-600" />}
-          label={t("breaches.title")}
+          label={t("openCounts.breaches")}
           value={String(d?.activeBreachCount ?? 0)}
           subtitle={
             d?.breachesRequiringNotification
@@ -219,7 +220,7 @@ function DpmsDashboardInner() {
         />
         <KpiCard
           icon={<Shield className="h-5 w-5 text-purple-600" />}
-          label={t("dpia.title")}
+          label={t("openCounts.dpia")}
           value={String(d?.activeDpiaCount ?? 0)}
           onClick={() => router.push("/dpms/dpia")}
         />
@@ -272,7 +273,7 @@ function DpmsDashboardInner() {
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-5 w-5 text-purple-600" />
               <h2 className="text-base font-semibold text-gray-900">
-                Datenschutz-Risiken
+                {t("riskBridge.title")}
               </h2>
             </div>
             <div className="flex items-center gap-2">
@@ -281,7 +282,9 @@ function DpmsDashboardInner() {
                 className="text-xs bg-green-50 text-green-700 border-green-200"
               >
                 <Link2 size={10} className="mr-1" />
-                {privacyRisks.syncedToErm} im ERM
+                {t("riskBridge.syncedToErm", {
+                  count: privacyRisks.syncedToErm,
+                })}
               </Badge>
             </div>
           </div>
@@ -290,31 +293,33 @@ function DpmsDashboardInner() {
               <p className="text-lg font-bold text-gray-900">
                 {privacyRisks.total}
               </p>
-              <p className="text-xs text-gray-500">Gesamt</p>
+              <p className="text-xs text-gray-500">{t("riskBridge.total")}</p>
             </div>
             <div className="rounded-lg bg-red-50 border border-red-100 p-3 text-center">
               <p className="text-lg font-bold text-red-700">
                 {privacyRisks.critical}
               </p>
-              <p className="text-xs text-red-600">Kritisch (20-25)</p>
+              <p className="text-xs text-red-600">{t("riskBridge.critical")}</p>
             </div>
             <div className="rounded-lg bg-orange-50 border border-orange-100 p-3 text-center">
               <p className="text-lg font-bold text-orange-700">
                 {privacyRisks.high}
               </p>
-              <p className="text-xs text-orange-600">Hoch (12-19)</p>
+              <p className="text-xs text-orange-600">{t("riskBridge.high")}</p>
             </div>
             <div className="rounded-lg bg-yellow-50 border border-yellow-100 p-3 text-center">
               <p className="text-lg font-bold text-yellow-700">
                 {privacyRisks.medium}
               </p>
-              <p className="text-xs text-yellow-600">Mittel (6-11)</p>
+              <p className="text-xs text-yellow-600">
+                {t("riskBridge.medium")}
+              </p>
             </div>
             <div className="rounded-lg bg-green-50 border border-green-100 p-3 text-center">
               <p className="text-lg font-bold text-green-700">
                 {privacyRisks.low}
               </p>
-              <p className="text-xs text-green-600">Gering (1-5)</p>
+              <p className="text-xs text-green-600">{t("riskBridge.low")}</p>
             </div>
           </div>
         </div>
@@ -365,7 +370,7 @@ function DpmsDashboardInner() {
                           {dsrItem.subjectName}
                         </span>
                         <span className="text-xs text-gray-500">
-                          {dsrItem.requestType}
+                          {enumLabel(t, "dsr.requestType", dsrItem.requestType)}
                         </span>
                       </div>
                     </div>
@@ -392,17 +397,17 @@ function DpmsDashboardInner() {
             />
             <NavCard
               href="/dpms/dpia"
-              label={t("dpia.title")}
+              label={t("openCounts.dpia")}
               count={d?.activeDpiaCount ?? 0}
             />
             <NavCard
               href="/dpms/dsr"
-              label={t("dsr.title")}
+              label={t("openCounts.dsr")}
               count={d?.openDsrCount ?? 0}
             />
             <NavCard
               href="/dpms/breaches"
-              label={t("breaches.title")}
+              label={t("openCounts.breaches")}
               count={d?.activeBreachCount ?? 0}
             />
             <NavCard

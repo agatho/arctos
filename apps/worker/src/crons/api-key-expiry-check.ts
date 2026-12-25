@@ -29,7 +29,9 @@ export const checkApiKeyExpiry = withCronInstrumentation(
         and(
           eq(apiKey.status, "active"),
           lte(apiKey.expiresAt, warningDate),
-          sql`${apiKey.expiresAt} > ${now}`,
+          // [OP-380] A Date in a raw sql`` template makes the postgres driver throw
+          // (ERR_INVALID_ARG_TYPE); the value goes in as an ISO string with a cast.
+          sql`${apiKey.expiresAt} > ${now.toISOString()}::timestamptz`,
         ),
       );
 

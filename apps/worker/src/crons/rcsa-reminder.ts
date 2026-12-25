@@ -90,6 +90,12 @@ export const processRcsaReminder = withCronInstrumentation(
                 channel: "both",
                 templateKey: "rcsa_reminder",
                 templateData: {
+                  bodyKey: "rcsa_reminder_pending",
+                  bodyParams: {
+                    campaignName: campaign.name,
+                    count: userAssignments.length,
+                    days: daysRemaining,
+                  },
                   campaignName: campaign.name,
                   pendingCount: userAssignments.length,
                   deadline: campaign.periodEnd,

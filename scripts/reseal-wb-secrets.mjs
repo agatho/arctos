@@ -1,71 +1,69 @@
 #!/usr/bin/env node
 // ============================================================================
-// Re-Seal der Hinweisgeber-Chiffrate nach einem Wechsel von
+// Re-seal of the whistleblower ciphertexts after a change of
 // `WB_ENCRYPTION_KEY` (OP-128).
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 5c]
+// [ARCTOS-FULL-2026-08-31 · Wave 5c]
 //
-// Ausgangslage: `packages/shared/src/wb-crypto.ts` kann seit WP8 (S07-19.2)
-// mit `WB_ENCRYPTION_KEY_PREVIOUS` auch Bestandschiffrate lesen — aber
-// nichts hat sie je auf den neuen Schlüssel umgeschrieben. Rotation hiess
-// deshalb bisher: den ALTEN Schlüssel dauerhaft in der Umgebung stehen
-// lassen. Ein zweiter gültiger Schlüssel, der nie abläuft, ist keine
-// Rotation, sondern eine Verdopplung der Angriffsfläche.
-// `docs/env-vars-reference.md` führt `WB_ENCRYPTION_KEY` genau so:
-// „Bestandschiffrate nur über `WB_ENCRYPTION_KEY_PREVIOUS` lesbar;
-// Re-Seal nötig." Das ist dieses Skript.
+// Starting point: since WP8 (S07-19.2) `packages/shared/src/wb-crypto.ts` can
+// also read existing ciphertexts with `WB_ENCRYPTION_KEY_PREVIOUS` — but
+// nothing ever rewrote them under the new key. Rotation therefore meant until
+// now: leaving the OLD key in the environment permanently. A second valid key
+// that never expires is not rotation, but a doubling of the attack surface.
+// `docs/env-vars-reference.md` lists `WB_ENCRYPTION_KEY` exactly like that:
+// "existing ciphertexts only readable via `WB_ENCRYPTION_KEY_PREVIOUS`;
+// re-seal required." This is that script.
 //
-// NICHT zu verwechseln mit den beiden anderen Schlüsseln der Installation:
-//   * `AUDIT_SEAL_KEY` ist ausdrücklich NICHT rotierbar und darf niemals
-//     vernichtet werden (docs/env-vars-reference.md, ADR-011 rev.3 §322) —
-//     ein Wechsel macht bestehende Ankersiegel unverifizierbar. Für ihn
-//     gibt es kein Re-Seal und darf es keins geben.
-//   * Die VERNICHTUNG von `PII_PSEUDONYM_KEY` ist der DSGVO-Löschpfad mit
-//     eigenem Verfahren (docs/runbook.md §7, Vier-Augen-Prinzip). Auch dort
-//     wird nichts umgeschlüsselt — die Unlesbarkeit IST das Ziel.
-// Dieses Skript fasst beide nicht an und liest sie nicht.
+// NOT to be confused with the two other keys of the installation:
+//   * `AUDIT_SEAL_KEY` is explicitly NOT rotatable and must never be
+//     destroyed (docs/env-vars-reference.md, ADR-011 rev.3 §322) — a change
+//     makes existing anchor seals unverifiable. There is no re-seal for it
+//     and there must not be one.
+//   * DESTROYING `PII_PSEUDONYM_KEY` is the GDPR erasure path with its own
+//     procedure (docs/runbook.md §7, four-eyes principle). There, too,
+//     nothing is re-encrypted — the unreadability IS the goal.
+// This script touches neither and does not read them.
 //
-// ── Die Falle, die vor der Rotation steht ───────────────────────────────
+// ── The trap in front of the rotation ──────────────────────────────────
 //
-// `wb-crypto.ts:getPseudonymKey()` leitet den Pseudonymisierungsschlüssel
-// aus `WB_ENCRYPTION_KEY` ab, WENN `WB_PSEUDONYM_KEY` nicht gesetzt ist.
-// Damit hängt an `WB_ENCRYPTION_KEY` ein zweiter Schlüssel, den dieses
-// Skript NICHT reparieren kann: `wb_report.ip_hash` ist ein HMAC über eine
-// IP-Adresse, die nirgends gespeichert ist. Wird der Schlüssel gewechselt,
-// ohne `WB_PSEUDONYM_KEY` vorher auf den ABGELEITETEN Wert des alten
-// Schlüssels festzunageln, sind alle bestehenden `ip_hash`-Werte dauerhaft
-// unvergleichbar — die Duplikaterkennung und `ipMatchesHash()` scheitern
-// still, ohne Fehlermeldung.
+// `wb-crypto.ts:getPseudonymKey()` derives the pseudonymisation key from
+// `WB_ENCRYPTION_KEY` IF `WB_PSEUDONYM_KEY` is not set. So a second key hangs
+// on `WB_ENCRYPTION_KEY` that this script CANNOT repair:
+// `wb_report.ip_hash` is an HMAC over an IP address that is not stored
+// anywhere. If the key is changed without first pinning `WB_PSEUDONYM_KEY` to
+// the DERIVED value of the old key, all existing `ip_hash` values become
+// permanently incomparable — duplicate detection and `ipMatchesHash()` fail
+// silently, without an error message.
 //
-// Das Skript verweigert deshalb den Dienst, solange `WB_PSEUDONYM_KEY`
-// nicht explizit gesetzt ist, und nennt den Befehl, der den abzuleitenden
-// Wert erzeugt. `--allow-derived-pseudonym-key` übergeht das bewusst (etwa
-// bei einer Installation ohne einen einzigen `ip_hash`).
+// The script therefore refuses to run as long as `WB_PSEUDONYM_KEY` is not
+// set explicitly, and names the command that produces the value to derive.
+// `--allow-derived-pseudonym-key` deliberately overrides that (for instance
+// for an installation without a single `ip_hash`).
 //
-// ── Aufruf ──────────────────────────────────────────────────────────────
+// ── Usage ───────────────────────────────────────────────────────────────
 //
 //   DATABASE_URL=postgresql://... \
-//   WB_ENCRYPTION_KEY=<neu> WB_ENCRYPTION_KEY_PREVIOUS=<alt> \
-//   WB_PSEUDONYM_KEY=<abgeleitet aus dem alten Schluessel> \
+//   WB_ENCRYPTION_KEY=<new> WB_ENCRYPTION_KEY_PREVIOUS=<old> \
+//   WB_PSEUDONYM_KEY=<derived from the old key> \
 //     node scripts/reseal-wb-secrets.mjs [--dry-run]
 //
-//   --dry-run                       nur zählen, keine Schreibvorgänge.
-//   --allow-derived-pseudonym-key   Pseudonym-Sperre übergehen.
+//   --dry-run                       only count, no writes.
+//   --allow-derived-pseudonym-key   override the pseudonym lock.
 //
-// Beide Schlüssel werden auch im Probelauf gebraucht: ob eine Zeile noch
-// unter dem alten Schlüssel liegt, lässt sich nur durch Entschlüsseln
-// feststellen. Die Schlüsselkennung im Umschlag (`v2:<id>:…`) genügt
-// nicht — sie ist im Auslieferungszustand für beide Schlüssel `default`.
+// Both keys are needed in the dry run as well: whether a row is still under
+// the old key can only be determined by decrypting. The key id in the
+// envelope (`v2:<id>:…`) is not enough — as shipped, it is `default` for
+// both keys.
 //
-// Idempotent: eine Zeile, die der NEUE Schlüssel öffnet, wird übersprungen.
-// Ein zweiter Lauf schreibt nichts mehr.
+// Idempotent: a row that the NEW key opens is skipped. A second run writes
+// nothing more.
 //
-// Das Kryptoformat MUSS mit `packages/shared/src/wb-crypto.ts`
-// deckungsgleich bleiben (diese .mjs kann die TS-Quelle nicht importieren).
-// `packages/shared/tests/wb-crypto-reseal-format.test.ts` hält beide Seiten
-// aneinander fest.
+// The crypto format MUST stay congruent with `packages/shared/src/wb-crypto.ts`
+// (this .mjs cannot import the TS source).
+// `packages/shared/tests/wb-crypto-reseal-format.test.ts` holds both sides
+// together.
 //
-// Gibt niemals Klartext oder Schlüsselmaterial aus.
+// Never outputs plaintext or key material.
 // ============================================================================
 
 import postgres from "postgres";
@@ -105,14 +103,14 @@ function loadKey(varName) {
   return Buffer.from(hex, "hex");
 }
 
-// ── Was umzuschlüsseln ist ────────────────────────────────────────────────
+// ── What has to be re-encrypted ───────────────────────────────────────────
 //
-// Alle vier Spalten werden über `encrypt()` aus @grc/shared geschrieben.
-// `wb_case_message.content` trägt je nach Schreibpfad eine AAD-Bindung
-// (`wb_case_message:<caseId>` aus dem Portal) oder keine (die Wege über die
-// Sachbearbeitung). Die Bindung steht im Umschlag und wird unverändert
-// übernommen — sonst würde das Re-Seal die Zeilenbindung aus S07-19.3
-// aufheben.
+// All four columns are written via `encrypt()` from @grc/shared.
+// Depending on the write path, `wb_case_message.content` carries an AAD
+// binding (`wb_case_message:<caseId>` from the portal) or none (the paths via
+// case handling). The binding is in the envelope and is carried over
+// unchanged — otherwise the re-seal would undo the row binding from
+// S07-19.3.
 const TARGETS = [
   { table: "wb_report", column: "description" },
   { table: "wb_report", column: "contact_email" },
@@ -150,11 +148,11 @@ if (!process.env.WB_PSEUDONYM_KEY?.trim() && !allowDerivedPseudonymKey) {
       "  WB_ENCRYPTION_KEY_PREVIOUS, and put the output into your .env as\n" +
       "  WB_PSEUDONYM_KEY):\n" +
       "\n" +
-      // Bewusst EINE Zeile mit EINEM -e. node wertet bei mehreren `-e`
-      // nur das letzte aus, und ueber Zeilenfortsetzungen verteilte
-      // Zeichenketten werden zu getrennten Argumenten — beide Formen
-      // enden in "Expression expected". Diese Zeile ist woertlich
-      // ausgefuehrt und geprueft.
+      // Deliberately ONE line with ONE -e. With several `-e`, node only
+      // evaluates the last one, and strings spread over line
+      // continuations become separate arguments — both forms end in
+      // "Expression expected". This line has been run verbatim and
+      // checked.
       "    WB_ENCRYPTION_KEY_PREVIOUS=<alter Schluessel> node -e \"console.log(require('node:crypto').createHmac('sha256',Buffer.from(process.env.WB_ENCRYPTION_KEY_PREVIOUS,'hex')).update('wb-pseudonym-v1').digest('hex'))\"\n" +
       "\n" +
       "  Pass --allow-derived-pseudonym-key to proceed anyway (only when\n" +
@@ -194,8 +192,8 @@ try {
         continue;
       }
 
-      // Der neue Schlüssel zuerst: eine bereits umgeschlüsselte Zeile wird
-      // nicht angefasst. Das macht den Lauf wiederholbar.
+      // The new key first: a row that has already been re-encrypted is not
+      // touched. That makes the run repeatable.
       if (tryDecryptWbEnvelope(newKey, env) !== null) {
         alreadyCurrent++;
         continue;
@@ -203,9 +201,9 @@ try {
 
       const plaintext = tryDecryptWbEnvelope(previousKey, env);
       if (plaintext === null) {
-        // Weder alter noch neuer Schlüssel öffnet die Zeile. Das ist kein
-        // Fall für einen stillen Übersprung: entweder ist der falsche
-        // PREVIOUS-Schlüssel gesetzt oder die Zeile ist beschädigt.
+        // Neither the old nor the new key opens the row. That is not a case
+        // for a silent skip: either the wrong PREVIOUS key is set or the
+        // row is damaged.
         broken++;
         continue;
       }

@@ -1,31 +1,29 @@
-// sync-process-lanes.ts — schreibt die aus dem BPMN-XML gelesenen Lanes und
-// Pools nach `process_lane` und setzt `process_step.lane_step_id`.
+// sync-process-lanes.ts — writes the lanes and pools read from the BPMN XML
+// to `process_lane` and sets `process_step.lane_step_id`.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-002] Der Schreibpfad, den es bisher nicht gab.
-// Die Begruendung, warum die Zuordnung aus dem Modell und nicht aus der
-// Geometrie kommt, steht in `bpmn-lanes.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-002] The write path that did not exist before.
+// The reasoning for why the assignment comes from the model and not from the
+// geometry is in `bpmn-lanes.ts`.
 //
-// ── Die eine nicht offensichtliche Entscheidung ────────────────────────────
+// ── The one non-obvious decision ───────────────────────────────────────────
 //
-// **Der Import ueberschreibt den Traeger einer Lane nicht.** Rolle,
-// Organisationseinheit, Dienstleister, `is_external` und `third_country` sind
-// genau die Angaben, die im XML **nicht** stehen — sie werden in der
-// Pflegemaske (OP-001) gesetzt und sind der Grund, aus dem F5 ueberhaupt eine
-// Vertrauensgrenze zeichnen kann. Ein `INSERT … ON CONFLICT DO UPDATE`, das
-// sie mitschreibt, loeschte bei jedem Speichern einer Version die Aussage
-// „diese Lane wird von Dienstleister X in einem Drittland betrieben" — ein
-// Compliance-Befund, den niemand aufgehoben hat. Aktualisiert werden deshalb
-// nur `name`, `kind` und `sequence_order`: die drei Angaben, die tatsaechlich
-// aus dem XML stammen.
+// **The import does not overwrite a lane's carrier.** Role, organisational
+// unit, service provider, `is_external` and `third_country` are exactly the
+// details that are **not** in the XML — they are set in the maintenance form
+// (OP-001) and are the reason F5 can draw a trust boundary at all. An
+// `INSERT … ON CONFLICT DO UPDATE` that also wrote them would, on every save
+// of a version, delete the statement "this lane is operated by service
+// provider X in a third country" — a compliance finding that nobody has
+// revoked. Only `name`, `kind` and `sequence_order` are therefore updated:
+// the three details that actually come from the XML.
 //
-// **Aus demselben Grund wird eine verschwundene Lane nur dann geloescht, wenn
-// sie keinen Traeger traegt.** `process_lane` kennt kein `deleted_at` (0444),
-// und ein hartes DELETE auf einer Zeile mit Dienstleister waere derselbe
-// stille Verlust. Zeilen mit Traeger bleiben stehen und werden als
-// `orphaned` zurueckgemeldet; die Pflegemaske zeigt sie als „nicht mehr im
-// Diagramm" an, damit jemand entscheiden kann. Kommt die Lane unter derselben
-// BPMN-ID zurueck — der Normalfall nach einem Round-Trip durch ein fremdes
-// Werkzeug —, ist ihr Traeger noch da.
+// **For the same reason, a lane that has disappeared is only deleted if it
+// carries no carrier.** `process_lane` has no `deleted_at` (0444), and a hard
+// DELETE on a row with a service provider would be the same silent loss. Rows
+// with a carrier stay and are reported back as `orphaned`; the maintenance
+// form shows them as "no longer in the diagram" so that someone can decide.
+// If the lane comes back under the same BPMN ID — the normal case after a
+// round trip through a third-party tool — its carrier is still there.
 
 import { sql, type SQL } from "drizzle-orm";
 import { assignLaneMembership, parseBpmnLanes } from "./bpmn-lanes";
@@ -35,21 +33,21 @@ interface SqlExecutor {
 }
 
 export interface LaneSyncStats {
-  /** Neu angelegte `process_lane`-Zeilen. */
+  /** Newly created `process_lane` rows. */
   lanesInserted: number;
-  /** Vorhandene Zeilen, deren Name/Art/Reihenfolge nachgezogen wurde. */
+  /** Existing rows whose name/kind/order was brought up to date. */
   lanesUpdated: number;
-  /** Geloeschte Zeilen (nur traegerlose). */
+  /** Deleted rows (carrier-less only). */
   lanesDeleted: number;
-  /** Zeilen, die nicht mehr im XML stehen, aber einen Traeger fuehren. */
+  /** Rows no longer in the XML but which carry a carrier. */
   orphaned: number;
-  /** Schritte, deren `lane_step_id` gesetzt oder geaendert wurde. */
+  /** Steps whose `lane_step_id` was set or changed. */
   stepsAssigned: number;
-  /** Schritte, deren `lane_step_id` auf NULL zurueckfiel. */
+  /** Steps whose `lane_step_id` fell back to NULL. */
   stepsCleared: number;
   /**
-   * BPMN-IDs, die von mehreren Lanes derselben Tiefe beansprucht werden.
-   * Im Modell ein Widerspruch; gemeldet statt verschluckt.
+   * BPMN IDs claimed by several lanes of the same depth.
+   * A contradiction in the model; reported rather than swallowed.
    */
   ambiguous: string[];
 }
@@ -60,12 +58,12 @@ function rowsOf<T>(result: unknown): T[] {
 }
 
 /**
- * Bringt `process_lane` und `process_step.lane_step_id` mit dem BPMN-XML in
- * Deckung.
+ * Brings `process_lane` and `process_step.lane_step_id` into line with the
+ * BPMN XML.
  *
- * Wirft nicht bei einem Diagramm ohne Lanes — das ist der Normalfall eines
- * einfachen Prozesses. Wirft bei unlesbarem XML; die Aufrufer behandeln das
- * als nicht blockierend (der Versionsstand ist bereits gespeichert).
+ * Does not throw for a diagram without lanes — that is the normal case for a
+ * simple process. Throws on unreadable XML; the callers treat that as
+ * non-blocking (the version state has already been saved).
  */
 export async function syncProcessLanes(args: {
   tx: SqlExecutor;
@@ -73,7 +71,7 @@ export async function syncProcessLanes(args: {
   orgId: string;
   userId: string;
   bpmnXml: string;
-  /** BPMN-Element-ID → `process_step.id`, bereits nachgeladen. */
+  /** BPMN element ID → `process_step.id`, already loaded. */
   stepIdByBpmnElement: Map<string, string>;
 }): Promise<LaneSyncStats> {
   const stats: LaneSyncStats = {
@@ -90,7 +88,7 @@ export async function syncProcessLanes(args: {
   const { laneByFlowNode, ambiguous } = assignLaneMembership(parsed);
   stats.ambiguous = ambiguous;
 
-  // ── 1. Bestand lesen ────────────────────────────────────────────────────
+  // ── 1. Read existing rows ───────────────────────────────────────────────
   const existing = rowsOf<{
     id: string;
     bpmnElementId: string;
@@ -109,7 +107,7 @@ export async function syncProcessLanes(args: {
   );
   const idByElement = new Map(existing.map((r) => [r.bpmnElementId, r.id]));
 
-  // ── 2. Einfuegen bzw. Name/Art/Reihenfolge nachziehen ───────────────────
+  // ── 2. Insert, or bring name/kind/order up to date ──────────────────────
   for (const lane of parsed.lanes) {
     if (idByElement.has(lane.bpmnElementId)) {
       await args.tx.execute(sql`
@@ -139,10 +137,10 @@ export async function syncProcessLanes(args: {
     }
   }
 
-  // ── 3. Verschachtelung (parent_lane_id) in einem zweiten Durchgang ──────
+  // ── 3. Nesting (parent_lane_id) in a second pass ────────────────────────
   //
-  // Zwei Durchgaenge, weil eine Unterlane vor ihrer Oberlane im Dokument
-  // stehen darf und der Fremdschluessel sonst ins Leere zeigte.
+  // Two passes, because a child lane may appear before its parent lane in the
+  // document and the foreign key would otherwise point nowhere.
   for (const lane of parsed.lanes) {
     const selfId = idByElement.get(lane.bpmnElementId);
     if (!selfId) continue;
@@ -156,7 +154,7 @@ export async function syncProcessLanes(args: {
          AND parent_lane_id IS DISTINCT FROM ${parentId}::uuid`);
   }
 
-  // ── 4. Verschwundene Lanes ──────────────────────────────────────────────
+  // ── 4. Lanes that have disappeared ──────────────────────────────────────
   const stillPresent = new Set(parsed.lanes.map((l) => l.bpmnElementId));
   for (const row of existing) {
     if (stillPresent.has(row.bpmnElementId)) continue;
@@ -170,11 +168,11 @@ export async function syncProcessLanes(args: {
     stats.lanesDeleted++;
   }
 
-  // ── 5. Zuordnung der Schritte ───────────────────────────────────────────
+  // ── 5. Assignment of the steps ──────────────────────────────────────────
   //
-  // Ein Schritt ohne Lane bekommt ausdruecklich NULL zurueck. Die alte
-  // Zuordnung stehenzulassen waere schlimmer als keine: sie sieht wie eine
-  // Aussage aus, obwohl das Modell sie nicht mehr traegt.
+  // A step without a lane explicitly gets NULL back. Leaving the old
+  // assignment in place would be worse than none: it looks like a statement
+  // even though the model no longer supports it.
   for (const [elementId, stepId] of args.stepIdByBpmnElement) {
     const laneElement = laneByFlowNode.get(elementId);
     const laneId = laneElement ? (idByElement.get(laneElement) ?? null) : null;
@@ -195,19 +193,19 @@ export async function syncProcessLanes(args: {
 }
 
 /**
- * Dieselbe Synchronisation, aber ausgehend vom **aktuell gültigen**
- * Versionsstand des Prozesses.
+ * The same synchronisation, but starting from the process's **currently
+ * valid** version state.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-002] Gebraucht für den dritten Schreibpfad:
- * `promoteWorkingVersion()` (`@/lib/process-working-version`) zieht beim
- * Freigeben bzw. Veröffentlichen die Arbeitskopie zur freigegebenen Version
- * hoch und synchronisiert dabei `process_step` — die Lanes aber nicht, und die
- * Datei liegt in fremder Dateihoheit. Statt sie anzufassen, rufen die beiden
- * aufrufenden Routen (`status`, `approval-steps/[stepId]/decide`) diese
- * Funktion unmittelbar nach der Beförderung auf. Ohne sie zeigte die
- * Lane-Tabelle nach jeder Freigabe den Stand *vor* der Arbeitskopie.
+ * [ARCTOS-FULL-2026-08-31 · OP-002] Needed for the third write path:
+ * `promoteWorkingVersion()` (`@/lib/process-working-version`) promotes the
+ * working copy to the approved version on approval or publication and
+ * synchronises `process_step` in the process — but not the lanes, and that
+ * file is owned by someone else. Instead of touching it, the two calling
+ * routes (`status`, `approval-steps/[stepId]/decide`) call this function
+ * immediately after the promotion. Without it, the lane table would show the
+ * state *before* the working copy after every approval.
  *
- * Liefert `null`, wenn der Prozess keinen Versionsstand mit XML hat.
+ * Returns `null` if the process has no version state with XML.
  */
 export async function syncLanesFromCurrentVersion(args: {
   tx: SqlExecutor;

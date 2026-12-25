@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ── Types ────────────────────────────────────────────────────────
 interface AssetDetail {
@@ -86,6 +87,7 @@ interface AuditEntry {
 export default function IsmsAssetDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <AssetDetailInner />
     </ModuleGate>
   );
@@ -103,11 +105,11 @@ function AssetDetailInner() {
   const [activeTab, setActiveTab] = useState("overview");
 
   // ── Data Fetching ────────────────────────────────────────────
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Teilabrufe wurden immer
-  // gemeinsam geladen, daher eine Abfrage mit einem Ergebnisobjekt; die
-  // Ausweich- und Fehlerpfade der Einzelabrufe sind unverändert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four partial fetches were always
+  // loaded together, hence one query with one result object; the fallback
+  // and error paths of the individual fetches are unchanged.
   const { data, isPending: loading } = useQuery<{
     asset: AssetDetail | null;
     classification: Classification | null;
@@ -195,9 +197,9 @@ function AssetDetailInner() {
     );
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-202, Welle 8b] Der Katalog fuehrt
-  // `assets.tiers.*` seit jeher in BEIDEN Sprachen; daneben stand hier eine
-  // deutsche Zweitfassung. Derselbe Befund wie in Welle 5a.
+  // [ARCTOS-FULL-2026-08-31 · OP-202, Wave 8b] The catalogue has always
+  // carried `assets.tiers.*` in BOTH languages; next to it there was a
+  // second German version here. The same finding as in Wave 5a.
   const tierLabel = (tier: string) =>
     TIER_KEYS.includes(tier) ? t(`tiers.${tier}`) : tier;
 

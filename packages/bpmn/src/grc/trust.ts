@@ -1,17 +1,18 @@
 /**
- * F5 — Datenfluss über Vertrauensgrenzen (Plan §3.9).
+ * F5 — Data flow across trust boundaries (Plan §3.9).
  *
- * Die Frage, für die es heute in ARCTOS keine Antwort auf einer Fläche gibt:
- * *Wo verlassen personenbezogene Daten unseren Verantwortungsbereich?*
+ * The question for which there is no answer on a canvas in ARCTOS today:
+ * *Where does personal data leave our area of responsibility?*
  *
- * Eine Vertrauensgrenze liegt zwischen zwei Elementen, wenn sich der Träger
- * ihrer Lane bzw. ihres Pools ändert und der Zielträger extern ist — ein
- * Dienstleister (`process_lane.vendor_id`) oder eine Stelle im Drittland
- * (`third_country`). Ohne `process_lane` (§3.11) ist der Fall nicht entscheidbar;
- * fehlen die Lane-Daten, meldet die Funktion nichts statt zu raten.
+ * A trust boundary lies between two elements when the owner of their lane or
+ * pool changes and the target owner is external — a service provider
+ * (`process_lane.vendor_id`) or a body in a third country (`third_country`).
+ * Without `process_lane` (§3.11) the case cannot be decided; if the lane data
+ * is missing, the function reports nothing instead of guessing.
  */
 
 import type { BpmnConnection, BpmnShape } from "../draw/types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import type { GrcLaneData, GrcOverlayData } from "./contract";
 import { laneOf, type GrcGraph } from "./graph";
 import { personalDataStage } from "./analysis";
@@ -20,14 +21,14 @@ export interface TrustCrossing {
   readonly edgeId: string;
   readonly fromElementId: string | undefined;
   readonly toElementId: string | undefined;
-  /** Warum die Grenze gilt. */
+  /** Why the boundary applies. */
   readonly reason: "vendor" | "third-country" | "external";
   readonly fromParty: string;
   readonly toParty: string;
-  /** ISO-3166-1 alpha-2 der Zielseite, falls bekannt — Inhalt des Chips. */
+  /** ISO-3166-1 alpha-2 of the target side, if known — content of the chip. */
   readonly country: string | undefined;
   readonly safeguard: string | undefined;
-  /** Führt die Kante personenbezogene Daten? */
+  /** Does the edge carry personal data? */
   readonly personalData: boolean;
   readonly specialCategory: boolean;
   readonly describe: string;
@@ -38,7 +39,7 @@ export interface TrustResult {
   readonly byEdgeId: ReadonlyMap<string, TrustCrossing>;
 }
 
-/** Externer Träger — Dienstleister, Drittland oder ausdrücklich als extern markiert. */
+/** External owner — service provider, third country or explicitly marked as external. */
 function externality(lane: GrcLaneData | undefined): {
   external: boolean;
   reason: TrustCrossing["reason"] | undefined;
@@ -61,6 +62,7 @@ function externality(lane: GrcLaneData | undefined): {
 function partyName(
   lane: GrcLaneData | undefined,
   shape: BpmnShape | undefined,
+  text: BpmnText,
 ): string {
   if (lane?.vendor?.name) {
     return lane.vendor.name;
@@ -72,12 +74,15 @@ function partyName(
     return lane.orgUnit.title;
   }
   const name = shape?.businessObject.name;
-  return typeof name === "string" && name !== "" ? name : "eigener Bereich";
+  return typeof name === "string" && name !== ""
+    ? name
+    : text.t("grc.trust.ownArea");
 }
 
 export function computeTrustBoundaries(
   graph: GrcGraph,
   data: GrcOverlayData,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): TrustResult {
   const crossings: TrustCrossing[] = [];
 
@@ -107,8 +112,8 @@ export function computeTrustBoundaries(
 
     const to = externality(targetLane);
     const from = externality(sourceLane);
-    // Grenze in beide Richtungen: Daten, die von einem Dienstleister
-    // zurückkommen, überschreiten sie ebenso.
+    // Boundary in both directions: data that comes back from a service
+    // provider crosses it just the same.
     const reason = to.external
       ? to.reason
       : from.external
@@ -128,8 +133,8 @@ export function computeTrustBoundaries(
       data.elements[source.id]?.ropa?.transferCountry;
     const safeguard = data.elements[source.id]?.ropa?.transferSafeguard;
 
-    const fromParty = partyName(sourceLane, sourceLaneShape);
-    const toParty = partyName(targetLane, targetLaneShape);
+    const fromParty = partyName(sourceLane, sourceLaneShape, text);
+    const toParty = partyName(targetLane, targetLaneShape, text);
 
     crossings.push({
       edgeId: connection.id,
@@ -142,7 +147,7 @@ export function computeTrustBoundaries(
       safeguard,
       personalData: personal,
       specialCategory: special,
-      describe: describeCrossing({
+      describe: describeCrossing(text, {
         fromParty,
         toParty,
         reason,
@@ -178,40 +183,43 @@ function carriesPersonalData(
   );
 }
 
-function describeCrossing(input: {
-  fromParty: string;
-  toParty: string;
-  reason: TrustCrossing["reason"];
-  country: string | undefined;
-  safeguard: string | undefined;
-  personal: boolean;
-  special: boolean;
-}): string {
+function describeCrossing(
+  text: BpmnText,
+  input: {
+    fromParty: string;
+    toParty: string;
+    reason: TrustCrossing["reason"];
+    country: string | undefined;
+    safeguard: string | undefined;
+    personal: boolean;
+    special: boolean;
+  },
+): string {
   const reasonWord =
     input.reason === "vendor"
-      ? "Dienstleister"
+      ? text.t("grc.trust.reason.vendor")
       : input.reason === "third-country"
-        ? "Drittland"
-        : "externe Stelle";
+        ? text.t("grc.trust.reason.thirdCountry")
+        : text.t("grc.trust.reason.external");
   const parts = [
-    `Vertrauensgrenze: Übergang von ${input.fromParty} nach ${input.toParty} (${reasonWord}${
-      input.country ? `, ${input.country}` : ""
-    }).`,
+    text.t("grc.trust.crossing", {
+      from: input.fromParty,
+      to: input.toParty,
+      reason: `${reasonWord}${input.country ? `, ${input.country}` : ""}`,
+    }),
   ];
   if (input.special) {
-    parts.push(
-      "Es werden besondere Kategorien personenbezogener Daten übertragen.",
-    );
+    parts.push(text.t("grc.trust.special"));
   } else if (input.personal) {
-    parts.push("Es werden personenbezogene Daten übertragen.");
+    parts.push(text.t("grc.trust.personal"));
   } else {
-    parts.push("Kein Personenbezug hinterlegt.");
+    parts.push(text.t("grc.trust.noPersonal"));
   }
   parts.push(
     input.safeguard
-      ? `Garantie: ${input.safeguard}.`
+      ? text.t("grc.trust.safeguard", { safeguard: input.safeguard })
       : input.country
-        ? "Keine Übermittlungsgarantie hinterlegt."
+        ? text.t("grc.trust.noSafeguard")
         : "",
   );
   return parts.filter((part) => part !== "").join(" ");

@@ -148,6 +148,31 @@ describe("validateBreachTransition", () => {
     });
     expect(result.allowed).toBe(true);
   });
+  // [OP-523] Art. 33(5) GDPR: closing from the assessment is documented.
+  it("refuses assessing -> closed without a written reason", () => {
+    for (const closureReason of [undefined, null, "", "   "]) {
+      const result = validateBreachTransition({
+        currentStatus: "assessing",
+        targetStatus: "closed",
+        snapshot: { ...dpaSnapshot, closureReason },
+      });
+      expect(result.allowed).toBe(false);
+      expect(result.blockers.map((b) => b.code)).toEqual([
+        "missing_closure_reason",
+      ]);
+    }
+  });
+  it("allows assessing -> closed with a written reason", () => {
+    const result = validateBreachTransition({
+      currentStatus: "assessing",
+      targetStatus: "closed",
+      snapshot: {
+        ...dpaSnapshot,
+        closureReason: "Encrypted laptop, key not compromised.",
+      },
+    });
+    expect(result.allowed).toBe(true);
+  });
 });
 
 describe("computeBreachDeadline", () => {

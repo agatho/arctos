@@ -74,6 +74,8 @@ import {
   truncateText,
 } from "@/lib/risk-acceptance-ui";
 import { RISK_ACCEPTANCE_STATUSES } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types (see GET /api/v1/risk-acceptances + /[id])
@@ -142,6 +144,7 @@ export default function RiskAcceptancesPage() {
 
 function RiskAcceptancesInner() {
   const t = useTranslations("risk.acceptance");
+  const apiErrorMessage = useApiErrorMessage();
   const { formatDate, formatDateTime } = useDateFormat();
 
   // Filters
@@ -285,12 +288,9 @@ function RiskAcceptancesInner() {
         await Promise.all([fetchDetail(detail.id), fetchList()]);
         return;
       }
-      const body: unknown = await res.json().catch(() => ({}));
-      const message =
-        typeof (body as Record<string, unknown>).error === "string"
-          ? String((body as Record<string, unknown>).error)
-          : t("edit.error");
-      setEditError(message);
+      setEditError(
+        apiErrorMessage(await apiErrorFromResponse(res), t("edit.error")),
+      );
     } catch {
       setEditError(t("edit.error"));
     } finally {
@@ -322,12 +322,9 @@ function RiskAcceptancesInner() {
         await Promise.all([fetchDetail(detail.id), fetchList()]);
         return;
       }
-      const body: unknown = await res.json().catch(() => ({}));
-      const message =
-        typeof (body as Record<string, unknown>).error === "string"
-          ? String((body as Record<string, unknown>).error)
-          : t("revoke.error");
-      setRevokeError(message);
+      setRevokeError(
+        apiErrorMessage(await apiErrorFromResponse(res), t("revoke.error")),
+      );
     } catch {
       setRevokeError(t("revoke.error"));
     } finally {

@@ -3,6 +3,10 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AI_CORRECTIVE_ACTION_TYPES,
+  AI_CORRECTIVE_EFFECTIVENESS_RATINGS,
+} from "@grc/shared";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,15 +31,18 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch mit
- * transliterierten Umlauten ("Rueckruf", "Nichtkonformitaet", "Prioritaet",
- * "Faelligkeitsdatum", "Ausserbetriebnahme"); der Katalog schreibt sie
- * richtig. Die gemeinsamen Beschriftungen (Titel, Beschreibung, Status,
- * Metadaten) kommen aus `aiAct.shared`, damit nicht drei Detailseiten drei
- * Schluessel fuer dasselbe Wort fuehren.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German with
+ * transliterated umlauts ("Rueckruf", "Nichtkonformitaet", "Prioritaet",
+ * "Faelligkeitsdatum", "Ausserbetriebnahme"); the catalogue spells them
+ * correctly. The shared labels (title, description, status,
+ * metadata) come from `aiAct.shared`, so that three detail pages do not keep
+ * three keys for the same word.
  */
 interface CorrectiveAction {
   id: string;
@@ -89,12 +96,12 @@ function CorrectiveActionDetailInner() {
   const t = useTranslations("aiAct");
   const { id } = useParams<{ id: string }>();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`): das Formular wird aus dem
-  // Serverstand gesät, deshalb lebt es in einer eigenen Komponente, die erst
-  // eingehängt wird, wenn die Daten da sind. Eine nicht-ok-Antwort liefert
-  // wie vorher „nicht gefunden".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`): the form is seeded from the server
+  // state, which is why it lives in a component of its own that is only
+  // mounted once the data is there. A non-ok response yields
+  // "not found" as before.
   const { data = null, isPending: loading } = useQuery<CorrectiveAction | null>(
     {
       queryKey: correctiveActionKey(id),
@@ -146,14 +153,18 @@ function CorrectiveActionForm({
       const res = await fetch(`/api/v1/ai-act/corrective-actions/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        // [OP-540] Without the null fields of the stored row, which the
+        // update schema rejects (it accepts an absent field, not null).
+        body: JSON.stringify(
+          withoutEmptyValues(form, { keepEmptyStrings: true }),
+        ),
       });
       if (res.ok) {
         const updated = (await res.json()).data as CorrectiveAction;
         setData(updated);
         setForm(updated);
-        // Den Abfrage-Cache mitziehen, damit ein erneutes Einhängen nicht den
-        // alten Stand als Saat nimmt.
+        // Update the query cache as well, so that a remount does not take the
+        // old state as its seed.
         queryClient.setQueryData(correctiveActionKey(id), updated);
       }
     } finally {
@@ -190,10 +201,10 @@ function CorrectiveActionForm({
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="text-2xl font-bold">{data.title}</h1>
         <Badge className={PRIORITY_COLORS[data.priority] ?? ""}>
-          {data.priority}
+          {enumLabel(t, "incidentDetail.severityOption", data.priority)}
         </Badge>
         <Badge className={STATUS_COLORS[data.status] ?? ""}>
-          {data.status}
+          {enumLabel(t, "correctiveAction.statusOption", data.status)}
         </Badge>
         {data.is_recall && (
           <Badge className="bg-red-600 text-white">
@@ -255,24 +266,11 @@ function CorrectiveActionForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="corrective">
-                  {t("correctiveAction.typeOption.corrective")}
-                </SelectItem>
-                <SelectItem value="preventive">
-                  {t("correctiveAction.typeOption.preventive")}
-                </SelectItem>
-                <SelectItem value="recall">
-                  {t("correctiveAction.typeOption.recall")}
-                </SelectItem>
-                <SelectItem value="withdrawal">
-                  {t("correctiveAction.typeOption.withdrawal")}
-                </SelectItem>
-                <SelectItem value="modification">
-                  {t("correctiveAction.typeOption.modification")}
-                </SelectItem>
-                <SelectItem value="decommission">
-                  {t("correctiveAction.typeOption.decommission")}
-                </SelectItem>
+                {AI_CORRECTIVE_ACTION_TYPES.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {t(`correctiveAction.typeOption.${v}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -447,17 +445,11 @@ function CorrectiveActionForm({
                 <SelectValue placeholder={t("correctiveAction.notRatedYet")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="effective">
-                  {t("correctiveAction.effectivenessOption.effective")}
-                </SelectItem>
-                <SelectItem value="partially_effective">
-                  {t(
-                    "correctiveAction.effectivenessOption.partially_effective",
-                  )}
-                </SelectItem>
-                <SelectItem value="ineffective">
-                  {t("correctiveAction.effectivenessOption.ineffective")}
-                </SelectItem>
+                {AI_CORRECTIVE_EFFECTIVENESS_RATINGS.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {t(`correctiveAction.effectivenessOption.${v}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -501,7 +493,7 @@ function CorrectiveActionForm({
             <span className="font-medium text-foreground">
               {t("correctiveAction.sourceType")}
             </span>{" "}
-            {data.source_type}
+            {enumLabel(t, "values.sourceType", data.source_type)}
           </div>
           <div>
             <span className="font-medium text-foreground">
@@ -518,6 +510,7 @@ function CorrectiveActionForm({
 export default function CorrectiveActionDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <CorrectiveActionDetailInner />
     </ModuleGate>
   );

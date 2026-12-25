@@ -55,10 +55,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // [WP6 · S05-02] Frueh scheitern, bevor die Route DB-Arbeit leistet:
-  // hat der Betreiber ueberhaupt keinen Provider freigeschaltet, ist der
-  // Aufruf aussichtslos. Die eigentliche Richtlinienpruefung (Org-Ebene,
-  // Jurisdiktion, Nutzerwunsch) macht `aiCompleteGoverned`.
+  // [WP6 · S05-02] Fail early, before the route does any DB work: if the
+  // operator has not enabled any provider at all, the call is hopeless.
+  // The actual policy check (org level, jurisdiction, user preference) is
+  // done by `aiCompleteGoverned`.
   if (getAvailableProviders().length === 0) {
     return aiErrorResponse(noProviderConfiguredError({ orgId: ctx.orgId }), {
       roles: ctx.roles,
@@ -76,6 +76,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       description: catalogEntry.description,
       descriptionDe: catalogEntry.descriptionDe,
       frameworkName: catalog.name,
+      frameworkNameDe: catalog.nameDe,
     })
     .from(catalogEntry)
     .innerJoin(catalog, eq(catalogEntry.catalogId, catalog.id))
@@ -99,7 +100,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       description: preferDe
         ? (e.descriptionDe ?? e.description)
         : (e.description ?? e.descriptionDe),
-      framework: e.frameworkName,
+      // [OP-527] the framework name in the draft's language
+      framework: preferDe
+        ? (e.frameworkNameDe ?? e.frameworkName)
+        : e.frameworkName,
     })),
   });
 

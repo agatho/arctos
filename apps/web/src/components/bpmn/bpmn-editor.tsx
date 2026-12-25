@@ -1,29 +1,29 @@
 "use client";
 
 /**
- * Die Weiche für die bearbeitbare Diagrammfläche.
+ * The switch for the editable diagram canvas.
  *
- * Modulpfad, Exportname und Prop-Oberfläche sind unverändert — genau das ist
- * der Zweck: `processes/[id]/page.tsx` lädt weiterhin
- * `import("@/components/bpmn/bpmn-editor").then((m) => m.BpmnEditor)` und weiß
- * nicht, welche Engine darunter läuft. Umgeschaltet wird zur Laufzeit
- * (`ARCTOS_BPMN_ENGINE`, siehe `@/lib/feature-flags`), nicht beim Übersetzen.
+ * Module path, export name and prop surface are unchanged — that is exactly
+ * the point: `processes/[id]/page.tsx` still loads
+ * `import("@/components/bpmn/bpmn-editor").then((m) => m.BpmnEditor)` and does
+ * not know which engine runs underneath. The switch happens at runtime
+ * (`ARCTOS_BPMN_ENGINE`, see `@/lib/feature-flags`), not at compile time.
  *
- * **Zwei Engines, eine Zuständigkeit je Schalterstellung:**
+ * **Two engines, one responsibility per switch position:**
  *
- * | Stellung | `readOnly` | läuft auf | Modus |
+ * | Position | `readOnly` | runs on | Mode |
  * |---|---|---|---|
- * | `legacy` (Vorgabe) | egal | `bpmn-js` | — |
+ * | `legacy` (default) | either | `bpmn-js` | — |
  * | `arctos` | `true` | `@grc/bpmn` | `read` |
  * | `arctos` | `false` | `@grc/bpmn` | `edit` |
  *
- * Der frühere Rückfall bei `readOnly=false` ist **entfallen**. Er stand hier,
- * solange `BpmnCanvas` den Modus `edit` verweigerte, weil `paletteProvider`,
- * `contextPadProvider` und `labelEditingProvider` fehlten. Sie stehen
- * (`packages/bpmn/src/editor/`), der Modus registriert sie, und damit ist die
- * Bedingung nicht mehr wahr — die Weiche fragt jetzt allein den Schalter und
- * `supportsMode`. Auf `processes/[id]` gilt `readOnly = !canEdit`; beide
- * Sichten laufen damit auf der eigenen Engine.
+ * The former fallback for `readOnly=false` has been **removed**. It stood here
+ * as long as `BpmnCanvas` refused the `edit` mode because `paletteProvider`,
+ * `contextPadProvider` and `labelEditingProvider` were missing. They now exist
+ * (`packages/bpmn/src/editor/`), the mode registers them, and so the
+ * condition no longer holds — the switch now asks only the flag and
+ * `supportsMode`. On `processes/[id]`, `readOnly = !canEdit` applies; both
+ * views therefore run on our own engine.
  */
 
 import { forwardRef, useImperativeHandle, useRef, type Ref } from "react";
@@ -44,8 +44,8 @@ export type {
 } from "./bpmn-canvas-types";
 
 /**
- * Entscheidet, ob eine Einbindung auf der eigenen Engine laufen kann.
- * Als benannte Funktion, damit der Test sie direkt prüfen kann, ohne zu rendern.
+ * Decides whether an embedding can run on our own engine.
+ * A named function, so that the test can check it directly without rendering.
  */
 export function editorEngineFor(props: {
   engine?: string | undefined;
@@ -58,7 +58,7 @@ export function editorEngineFor(props: {
   return supportsMode(modeFor(props.readOnly ?? false)) ? "arctos" : "legacy";
 }
 
-/** `readOnly` ist eine Rechtefrage; der Modus ist ihre Übersetzung. */
+/** `readOnly` is a question of permissions; the mode is its translation. */
 export function modeFor(readOnly: boolean): "read" | "edit" {
   return readOnly ? "read" : "edit";
 }
@@ -73,9 +73,9 @@ export const BpmnEditor = forwardRef<BpmnEditorRef, BpmnEditorProps>(
 );
 
 /**
- * Bindeglied zwischen der imperativen Fläche der Aufrufer (`BpmnEditorRef`) und
- * dem Adapter. Eigene Komponente, weil `useImperativeHandle` sonst auch im
- * Legacy-Zweig liefe und dann zwei Schreiber auf derselben Ref säßen.
+ * Link between the callers' imperative surface (`BpmnEditorRef`) and the
+ * adapter. A separate component, because `useImperativeHandle` would otherwise
+ * also run in the legacy branch and there would be two writers on the same ref.
  */
 function ArctosBpmnEditorBridge({
   forwardedRef,
@@ -98,16 +98,16 @@ function ArctosBpmnEditorBridge({
       xml={props.initialXml}
       mode={modeFor(props.readOnly ?? false)}
       /*
-       * [ARCTOS-FULL-2026-08-31 · OP-028] `full`, auch im Lesemodus.
+       * [ARCTOS-FULL-2026-08-31 · OP-028] `full`, even in read mode.
        *
-       * Auf `processes/[id]` gilt `readOnly = !canEdit` — das `read` folgt hier
-       * aus einem **fehlenden Recht**. Die Palette wird deshalb gezeigt und ist
-       * deaktiviert, mit Begründung an jedem Knopf (`aria-disabled`, nicht
-       * `disabled`: ein `disabled`-Knopf fällt aus Fokus und Ansage, und dann
-       * erfährt ein Tastaturnutzer nie, dass es die Funktion gibt).
+       * On `processes/[id]`, `readOnly = !canEdit` applies — the `read` here
+       * follows from a **missing permission**. The palette is therefore shown
+       * and disabled, with a reason on every button (`aria-disabled`, not
+       * `disabled`: a `disabled` button drops out of focus and announcement,
+       * and then a keyboard user never learns that the function exists).
        *
-       * `packages/bpmn` hatte das seit Stufe B1 gebaut (`editorChromeModule`);
-       * es war nur von keiner Einbindung aus erreichbar.
+       * `packages/bpmn` had built this since stage B1 (`editorChromeModule`);
+       * it was just not reachable from any embedding.
        */
       chrome="full"
       minHeight={500}

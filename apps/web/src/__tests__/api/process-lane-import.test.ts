@@ -1,24 +1,24 @@
-// process-lane-import.test.ts — der Wächter zu OP-002.
+// process-lane-import.test.ts — the guard for OP-002.
 //
 // [ARCTOS-FULL-2026-08-31 · OP-002]
 //
-// Drei Teile, und der erste ist der wichtigste:
+// Three parts, and the first is the most important:
 //
-//   A  **Der Defekt, gemessen.** Die geometrische Lane-Bestimmung
-//      (`laneOf` aus `packages/bpmn/src/grc/graph.ts`) ordnet einen Schritt
-//      bei überlappenden Rahmen der falschen Lane zu. Der Test baut genau
-//      diese Geometrie und misst das Ergebnis, statt es zu behaupten.
-//   B  **Die Reparatur, isoliert.** `parseBpmnLanes` +
-//      `assignLaneMembership` lesen dieselbe Zuordnung aus dem Modell
-//      (`bpmn:flowNodeRef`) — und liefern die richtige Lane.
-//   C  **Der Schreibpfad.** `syncProcessLanes` legt Zeilen an, zieht Namen
-//      nach, überschreibt den Träger NICHT und setzt `lane_step_id`.
+//   A  **The defect, measured.** The geometric lane determination
+//      (`laneOf` from `packages/bpmn/src/grc/graph.ts`) assigns a step to
+//      the wrong lane when frames overlap. The test builds exactly this
+//      geometry and measures the result instead of asserting it.
+//   B  **The fix, isolated.** `parseBpmnLanes` +
+//      `assignLaneMembership` read the same assignment from the model
+//      (`bpmn:flowNodeRef`) — and return the correct lane.
+//   C  **The write path.** `syncProcessLanes` creates rows, updates names,
+//      does NOT overwrite the carrier and sets `lane_step_id`.
 //
-// Teil C fährt gegen einen kleinen SQL-Doppelgänger statt gegen eine echte
-// Datenbank: die Unit-Suite von `apps/web` läuft ohne DB (vitest.config.ts
-// schliesst `rls-route-chain` genau deshalb aus). Was geprüft wird, ist die
-// Abfolge der Anweisungen und ihre Wirkung auf einen Bestand — und das ist
-// die Stelle, an der der Defekt sass.
+// Part C runs against a small SQL test double instead of a real database:
+// the unit suite of `apps/web` runs without a DB (vitest.config.ts excludes
+// `rls-route-chain` for exactly that reason). What is checked is the
+// sequence of statements and their effect on an existing data set — and
+// that is where the defect was.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
@@ -33,19 +33,19 @@ import {
 import { syncProcessLanes } from "@/app/api/v1/processes/_lib/sync-process-lanes";
 
 // ───────────────────────────────────────────────────────────────────────────
-// Das Diagramm, an dem gemessen wird
+// The diagram used for the measurement
 //
-// Zwei Lanes eines Pools, deren Rahmen sich überlappen — die Form, die jeder
-// Editor erzeugt, der Lanes frei verschieben lässt (und die jedes
-// Werkzeug erzeugt, das beim Re-Import die Rahmenhöhe neu berechnet).
+// Two lanes of one pool whose frames overlap — the shape produced by every
+// editor that lets lanes be moved freely (and by every tool that
+// recalculates the frame height on re-import).
 //
-//   Lane_Fach   x 160…760, y   80…280   (Fläche 600 × 200 = 120.000)
-//   Lane_IT     x 160…660, y  180…380   (Fläche 500 × 200 = 100.000)
+//   Lane_Fach   x 160…760, y   80…280   (area 600 × 200 = 120,000)
+//   Lane_IT     x 160…660, y  180…380   (area 500 × 200 = 100,000)
 //
-// `Task_Pruefung` sitzt bei x 300…400, y 200…280 — Mittelpunkt (350, 240).
-// Der liegt in BEIDEN Rahmen. Die geometrische Regel nimmt den
-// flächenkleinsten, also `Lane_IT`. Das Modell sagt etwas anderes:
-// `Lane_Fach` führt `Task_Pruefung` als `flowNodeRef`.
+// `Task_Pruefung` sits at x 300…400, y 200…280 — centre (350, 240).
+// That lies in BOTH frames. The geometric rule takes the one with the
+// smallest area, i.e. `Lane_IT`. The model says otherwise:
+// `Lane_Fach` lists `Task_Pruefung` as a `flowNodeRef`.
 // ───────────────────────────────────────────────────────────────────────────
 
 const XML_OVERLAPPING_LANES = `<?xml version="1.0" encoding="UTF-8"?>
@@ -72,7 +72,7 @@ const XML_OVERLAPPING_LANES = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 
-/** Verschachtelte Lanes plus ein zweiter, leerer Pool (black box). */
+/** Nested lanes plus a second, empty pool (black box). */
 const XML_NESTED = `<?xml version="1.0" encoding="UTF-8"?>
 <ns0:definitions xmlns:ns0="http://www.omg.org/spec/BPMN/20100524/MODEL"
                  id="Defs_2" targetNamespace="http://arctos.test">
@@ -98,7 +98,7 @@ const XML_NESTED = `<?xml version="1.0" encoding="UTF-8"?>
   </ns0:process>
 </ns0:definitions>`;
 
-// ── Teil A · der Defekt ────────────────────────────────────────────────────
+// ── Part A · the defect ────────────────────────────────────────────────────
 
 function frame(
   id: string,
@@ -108,8 +108,8 @@ function frame(
   width: number,
   height: number,
 ) {
-  // `businessObject` wird von `buildGrcGraph`/`laneOf` nicht gelesen — die
-  // Regel ist rein geometrisch. Genau das ist der Befund.
+  // `businessObject` is not read by `buildGrcGraph`/`laneOf` — the rule is
+  // purely geometric. That is exactly the finding.
   return {
     id,
     type,
@@ -121,7 +121,7 @@ function frame(
   } as unknown as Scene["shapes"][number];
 }
 
-describe("OP-002 · Teil A — die geometrische Lane-Bestimmung rät", () => {
+describe("OP-002 · part A — the geometric lane detection guesses", () => {
   const scene = {
     shapes: [
       frame("Pool_Haus", "bpmn:Participant", 150, 60, 640, 340),
@@ -136,24 +136,24 @@ describe("OP-002 · Teil A — die geometrische Lane-Bestimmung rät", () => {
     root: undefined,
   } as unknown as Scene;
 
-  it("wählt bei überlappenden Rahmen den flächenkleineren — nicht den, den das Modell nennt", () => {
+  it("picks the smaller frame when frames overlap — not the one the model names", () => {
     const graph = buildGrcGraph(scene);
     const geometric = laneOf(graph, "Task_Pruefung");
 
-    // Der Mittelpunkt (350, 240) liegt in beiden Rahmen …
+    // The centre (350, 240) lies in both frames …
     expect(350).toBeGreaterThan(160);
     expect(240).toBeGreaterThan(80);
     expect(240).toBeLessThan(280); // in Lane_Fach
     expect(240).toBeGreaterThan(180);
     expect(240).toBeLessThan(380); // in Lane_IT
 
-    // … und die Fläche entscheidet.
+    // … and the area decides.
     expect(600 * 200).toBeGreaterThan(500 * 200);
     expect(geometric?.id).toBe("Lane_IT");
 
-    // Das Modell sagt „Fachbereich". Die Geometrie sagt „IT-Betrieb".
-    // In einem GRC-Produkt heisst das: die Verantwortlichkeit für den
-    // Prüfschritt wird der falschen Einheit zugerechnet.
+    // The model says "Fachbereich" (business department). The geometry says
+    // "IT-Betrieb" (IT operations). In a GRC product that means: the
+    // responsibility for the review step is attributed to the wrong unit.
     const { laneByFlowNode } = assignLaneMembership(
       parseBpmnLanes(XML_OVERLAPPING_LANES),
     );
@@ -162,10 +162,10 @@ describe("OP-002 · Teil A — die geometrische Lane-Bestimmung rät", () => {
   });
 });
 
-// ── Teil B · der Leser ─────────────────────────────────────────────────────
+// ── Part B · the reader ────────────────────────────────────────────────────
 
-describe("OP-002 · Teil B — parseBpmnLanes liest das Modell", () => {
-  it("findet Pool und Lanes mit ihren Mitgliedern", () => {
+describe("OP-002 · part B — parseBpmnLanes reads the model", () => {
+  it("finds pool and lanes with their members", () => {
     const parsed = parseBpmnLanes(XML_OVERLAPPING_LANES);
     expect(parsed.lanes.map((l) => l.bpmnElementId)).toEqual([
       "Pool_Haus",
@@ -185,7 +185,7 @@ describe("OP-002 · Teil B — parseBpmnLanes liest das Modell", () => {
     ]);
   });
 
-  it("ordnet jeden Schritt genau einer Lane zu", () => {
+  it("assigns every step to exactly one lane", () => {
     const { laneByFlowNode, ambiguous } = assignLaneMembership(
       parseBpmnLanes(XML_OVERLAPPING_LANES),
     );
@@ -198,30 +198,30 @@ describe("OP-002 · Teil B — parseBpmnLanes liest das Modell", () => {
     expect(ambiguous).toEqual([]);
   });
 
-  it("die tiefere Unterlane gewinnt gegen die Oberlane", () => {
+  it("the deeper child lane wins over the parent lane", () => {
     const parsed = parseBpmnLanes(XML_NESTED);
-    const nord = parsed.lanes.find((l) => l.bpmnElementId === "Lane_Nord");
-    expect(nord?.parentBpmnElementId).toBe("Lane_Sach");
+    const northLane = parsed.lanes.find((l) => l.bpmnElementId === "Lane_Nord");
+    expect(northLane?.parentBpmnElementId).toBe("Lane_Sach");
 
     const { laneByFlowNode } = assignLaneMembership(parsed);
     expect(laneByFlowNode.get("Task_A")).toBe("Lane_Sach");
-    // Task_B steht in beiden — die genauere Aussage gewinnt.
+    // Task_B is in both — the more specific statement wins.
     expect(laneByFlowNode.get("Task_B")).toBe("Lane_Nord");
   });
 
-  it("fällt für lane-lose Schritte auf den Pool zurück, nicht auf nichts", () => {
+  it("falls back to the pool for lane-less steps, not to nothing", () => {
     const { laneByFlowNode } = assignLaneMembership(parseBpmnLanes(XML_NESTED));
-    // Task_C wird von keiner Lane genannt, steht aber in Proc_2, auf den
-    // Pool_Haus zeigt.
+    // Task_C is named by no lane, but it is in Proc_2, which Pool_Haus
+    // points to.
     expect(laneByFlowNode.get("Task_C")).toBe("Pool_Haus");
   });
 
-  it("liest ns0:-Präfixe (JAXB) so gut wie bpmn: — der Namensraum entscheidet", () => {
-    // Der Fixpunkt zu OP-037: ein Präfixvergleich hätte XML_NESTED abgelehnt.
+  it("reads ns0: prefixes (JAXB) as well as bpmn: — the namespace decides", () => {
+    // The fixed point for OP-037: a prefix comparison would have rejected XML_NESTED.
     expect(parseBpmnLanes(XML_NESTED).lanes.length).toBe(4);
   });
 
-  it("ein Diagramm ohne Lanes ist kein Fehler", () => {
+  it("a diagram without lanes is not an error", () => {
     const plain = `<?xml version="1.0"?><bpmn:definitions
       xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d">
       <bpmn:process id="p"><bpmn:startEvent id="s"/></bpmn:process>
@@ -232,12 +232,12 @@ describe("OP-002 · Teil B — parseBpmnLanes liest das Modell", () => {
   });
 });
 
-// ── Teil C · der Schreibpfad ───────────────────────────────────────────────
+// ── Part C · the write path ────────────────────────────────────────────────
 
 /**
- * Ein SQL-Doppelgänger, der genau so viel versteht, wie `syncProcessLanes`
- * benutzt: SELECT auf `process_lane`, INSERT … RETURNING, UPDATE, DELETE und
- * das UPDATE auf `process_step`.
+ * An SQL test double that understands exactly as much as `syncProcessLanes`
+ * uses: SELECT on `process_lane`, INSERT … RETURNING, UPDATE, DELETE and
+ * the UPDATE on `process_step`.
  */
 interface LaneRow {
   id: string;
@@ -257,9 +257,9 @@ function makeExecutor(seed: LaneRow[] = []) {
 
   const executor = {
     async execute(query: SQL): Promise<unknown> {
-      // `sql` aus drizzle legt die Textstücke als `StringChunk` ab (deren
-      // `value` ein Array ist) und die gebundenen Werte als rohe Primitive
-      // dazwischen — gemessen an `sql\`… ${"x"} … ${null} …\``.
+      // `sql` from drizzle stores the text pieces as `StringChunk` (whose
+      // `value` is an array) and the bound values as raw primitives in
+      // between — measured on `sql\`… ${"x"} … ${null} …\``.
       const chunks = (query as unknown as { queryChunks: unknown[] })
         .queryChunks;
       const isText = (c: unknown): c is { value: string[] } =>
@@ -347,8 +347,8 @@ const STEP_IDS = new Map<string, string>([
   ["End_1", "step-end"],
 ]);
 
-describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
-  it("legt Pool und Lanes an und ordnet jeden Schritt seiner Lane zu", async () => {
+describe("OP-002 · part C — syncProcessLanes writes", () => {
+  it("creates pool and lanes and assigns every step to its lane", async () => {
     const { executor, lanes, stepLane } = makeExecutor();
     const stats = await syncProcessLanes({
       tx: executor,
@@ -370,7 +370,7 @@ describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
     expect(byElement.get("Pool_Haus")?.kind).toBe("pool");
     expect(byElement.get("Lane_Fach")?.name).toBe("Fachbereich");
 
-    // Und die Zuordnung folgt dem Modell, nicht der Geometrie.
+    // And the assignment follows the model, not the geometry.
     expect(stepLane.get("step-pruefung")).toBe(
       byElement.get("Lane_Fach")?.id ?? null,
     );
@@ -379,7 +379,7 @@ describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
     );
   });
 
-  it("verkettet Unterlanen über parent_lane_id", async () => {
+  it("chains child lanes via parent_lane_id", async () => {
     const { executor, lanes } = makeExecutor();
     await syncProcessLanes({
       tx: executor,
@@ -398,9 +398,9 @@ describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
     expect(byElement.get("Lane_Sach")?.parentLaneId).toBeNull();
   });
 
-  it("überschreibt den Träger einer vorhandenen Lane NICHT", async () => {
-    // Die Aussage „diese Lane wird von Dienstleister X betrieben" steht nicht
-    // im XML. Ein Speichern der Version darf sie nicht löschen.
+  it("does NOT overwrite the holder of an existing lane", async () => {
+    // The statement "this lane is operated by service provider X" is not in
+    // the XML. Saving the version must not delete it.
     const { executor, lanes } = makeExecutor([
       {
         id: "lane-existing",
@@ -423,11 +423,11 @@ describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
     expect(stats.lanesUpdated).toBe(1);
     expect(stats.lanesInserted).toBe(2);
     const row = lanes.get("lane-existing");
-    expect(row?.name).toBe("IT-Betrieb"); // Name kommt aus dem XML …
-    expect(row?.vendorId).toBe("vendor-42"); // … der Träger bleibt.
+    expect(row?.name).toBe("IT-Betrieb"); // the name comes from the XML …
+    expect(row?.vendorId).toBe("vendor-42"); // … the carrier stays.
   });
 
-  it("löscht eine verschwundene trägerlose Lane, behält die mit Träger", async () => {
+  it("deletes a vanished lane without a holder, keeps the one with a holder", async () => {
     const { executor, lanes } = makeExecutor([
       {
         id: "lane-gone-plain",
@@ -462,7 +462,7 @@ describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
     expect(lanes.get("lane-gone-carrier")?.vendorId).toBe("vendor-7");
   });
 
-  it("setzt lane_step_id auf NULL zurück, wenn das Modell die Lane verliert", async () => {
+  it("resets lane_step_id to NULL when the model loses the lane", async () => {
     const { executor, stepLane } = makeExecutor();
     await syncProcessLanes({
       tx: executor,
@@ -491,15 +491,15 @@ describe("OP-002 · Teil C — syncProcessLanes schreibt", () => {
   });
 });
 
-// ── Teil D · kein vierter Schreibpfad ohne Lane-Synchronisation ────────────
+// ── Part D · no fourth write path without lane synchronisation ─────────────
 //
-// Der Befund von OP-002 war nicht „eine Funktion fehlt", sondern „drei
-// Schreibpfade schreiben `process_step` und keiner davon `process_lane`".
-// Ein Wächter über die Einzelstelle hätte den vierten Pfad nicht gesehen.
-// Dieser hier prüft die Regel: **wer Schritte aus BPMN-XML schreibt, schreibt
-// auch Lanes.**
+// The finding of OP-002 was not "a function is missing" but "three write
+// paths write `process_step` and none of them writes `process_lane`".
+// A guard over the single location would not have seen the fourth path.
+// This one checks the rule: **whoever writes steps from BPMN XML also
+// writes lanes.**
 
-describe("OP-002 · Teil D — jeder Schreibpfad synchronisiert Lanes", () => {
+describe("OP-002 · part D — every write path synchronises lanes", () => {
   const API_ROOT = join(__dirname, "../../app/api/v1/processes");
 
   function routeFiles(dir: string, out: string[] = []): string[] {
@@ -511,7 +511,7 @@ describe("OP-002 · Teil D — jeder Schreibpfad synchronisiert Lanes", () => {
     return out;
   }
 
-  it("jede Route unter /processes, die process_step aus BPMN-XML schreibt, ruft die Synchronisation", () => {
+  it("every route under /processes that writes process_step from BPMN XML calls the synchronisation", () => {
     const offenders: string[] = [];
     for (const file of routeFiles(API_ROOT)) {
       const src = readFileSync(file, "utf8");
@@ -525,15 +525,15 @@ describe("OP-002 · Teil D — jeder Schreibpfad synchronisiert Lanes", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("die Synchronisation läuft innerhalb der Audit-Transaktion, nicht daneben", () => {
-    // `withAuditContext` öffnet die Transaktion, an der der Audit-Trigger
-    // seinen Akteur findet. Ein Aufruf ausserhalb schriebe Lanes ohne
-    // Urheber in eine auditierte Tabelle.
+  it("the synchronisation runs inside the audit transaction, not next to it", () => {
+    // `withAuditContext` opens the transaction in which the audit trigger
+    // finds its actor. A call outside it would write lanes without an
+    // originator into an audited table.
     for (const file of routeFiles(API_ROOT)) {
       const src = readFileSync(file, "utf8");
-      // Auf den AUFRUF prüfen, nicht auf das Wort: die Leseroute
-      // `lanes/route.ts` erwähnt `syncProcessLanes` in einem Kommentar und
-      // braucht keinen Audit-Rahmen, weil sie nichts schreibt.
+      // Check for the CALL, not for the word: the read route
+      // `lanes/route.ts` mentions `syncProcessLanes` in a comment and
+      // needs no audit frame because it writes nothing.
       if (!/\b(syncProcessLanes|syncLanesFromCurrentVersion)\(\{/.test(src))
         continue;
       expect(src, relative(API_ROOT, file)).toMatch(/withAuditContext/);
@@ -541,15 +541,15 @@ describe("OP-002 · Teil D — jeder Schreibpfad synchronisiert Lanes", () => {
   });
 
   /**
-   * Übergabeliste. `promoteWorkingVersion()` in
-   * `apps/web/src/lib/process-working-version.ts` synchronisiert `process_step`
-   * selbst, `process_lane` aber nicht — die Datei liegt ausserhalb der
-   * Dateihoheit dieser Welle. Beide aufrufenden Routen holen das unmittelbar
-   * danach nach (siehe oben). Wird die Synchronisation eines Tages in die
-   * Bibliotheksfunktion gezogen, MUSS dieser Eintrag verschwinden — eine
-   * Ausnahmeliste, die nicht schrumpfen kann, ist keine.
+   * Handover list. `promoteWorkingVersion()` in
+   * `apps/web/src/lib/process-working-version.ts` synchronises `process_step`
+   * itself, but not `process_lane` — the file lies outside the file
+   * ownership of this wave. Both calling routes catch up on that immediately
+   * afterwards (see above). If the synchronisation is one day moved into the
+   * library function, this entry MUST disappear — an exception list that
+   * cannot shrink is not one.
    */
-  it("die bekannte Lücke in lib/process-working-version.ts besteht noch — und nur sie", () => {
+  it("the known gap in lib/process-working-version.ts still exists — and only it", () => {
     const lib = readFileSync(
       join(__dirname, "../../lib/process-working-version.ts"),
       "utf8",

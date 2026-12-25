@@ -33,6 +33,7 @@ import { useDateFormat } from "@/lib/format-date";
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] Keyboard equivalent for the
 // click-only rows below — see lib/keyboard-activation.ts.
 import { activateOnKey } from "@/lib/keyboard-activation";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 // ── Event type styling ────────────────────────────────────────
 
@@ -68,6 +69,10 @@ const EVENT_TYPES = [
 
 export default function EventLogPage() {
   const t = useTranslations("platform");
+  const label = useEnumLabel();
+  // [OP-496] "entity.created" -> catalogue key "created".
+  const eventLabel = (eventType: string) =>
+    enumLabel(t, "events.types", eventType.replace(/^entity\./, ""));
   const { formatDateTime } = useDateFormat();
   const [page, setPage] = useState(1);
   const [selectedEvent, setSelectedEvent] = useState<EventLogEntry | null>(
@@ -79,11 +84,11 @@ export default function EventLogPage() {
   const [filterEventType, setFilterEventType] = useState("");
   const [filterEntityId, setFilterEntityId] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Seite und alle drei Filter gehen
-  // in die Anfrage und stehen deshalb im Schluessel. Eine nicht-ok-Antwort
-  // liefert eine leere Seite mit Gesamtzahl 0.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Page and all three filters go into the
+  // request and are therefore part of the key. A non-ok response
+  // yields an empty page with a total of 0.
   const {
     data,
     isPending: loading,
@@ -152,7 +157,7 @@ export default function EventLogPage() {
             <SelectContent>
               {ENTITY_TYPES.map((et) => (
                 <SelectItem key={et || "all"} value={et || "all"}>
-                  {et || t("events.allEntityTypes")}
+                  {et ? label("entityType", et) : t("events.allEntityTypes")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -164,7 +169,7 @@ export default function EventLogPage() {
             <SelectContent>
               {EVENT_TYPES.map((et) => (
                 <SelectItem key={et || "all"} value={et || "all"}>
-                  {et ? et.replace("entity.", "") : t("events.allEventTypes")}
+                  {et ? eventLabel(et) : t("events.allEventTypes")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -212,9 +217,11 @@ export default function EventLogPage() {
                   "bg-gray-100 text-gray-600"
                 }
               >
-                {evt.eventType.replace("entity.", "")}
+                {eventLabel(evt.eventType)}
               </Badge>
-              <Badge variant="outline">{evt.entityType}</Badge>
+              <Badge variant="outline">
+                {label("entityType", evt.entityType)}
+              </Badge>
               <span className="font-mono text-xs text-muted-foreground">
                 {evt.entityId.slice(0, 8)}...
               </span>
@@ -281,14 +288,16 @@ export default function EventLogPage() {
                       "bg-gray-100 text-gray-600"
                     }
                   >
-                    {selectedEvent.eventType}
+                    {eventLabel(selectedEvent.eventType)}
                   </Badge>
                 </div>
                 <div>
                   <span className="text-muted-foreground">
                     {t("events.entityType")}:
                   </span>{" "}
-                  <strong>{selectedEvent.entityType}</strong>
+                  <strong>
+                    {label("entityType", selectedEvent.entityType)}
+                  </strong>
                 </div>
                 <div>
                   <span className="text-muted-foreground">

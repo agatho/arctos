@@ -11,7 +11,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const bulkSchema = z.object({
-  documentIds: z.array(z.string().uuid()).min(1).max(100),
+  documentIds: z.array(z.string().guid()).min(1).max(100),
   documentType: z
     .enum(["policy", "procedure", "guideline", "sop", "form", "other"])
     .optional(),

@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useDateFormat } from "@/lib/format-date";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface PlanInfo {
   subscription: {
@@ -67,8 +68,9 @@ interface InvoiceRow {
 
 export default function BillingPage() {
   const t = useTranslations("billing");
-  const { formatDate, formatCurrency: money } = useDateFormat();
-  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  const label = useEnumLabel();
+  const { formatDate, formatNumber, formatCurrency: money } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). The three requests were always issued and
   // consumed together, so one `queryFn` returns them as one object; each
@@ -162,7 +164,7 @@ export default function BillingPage() {
                       : "secondary"
                   }
                 >
-                  {planInfo.subscription.status}
+                  {label("status", planInfo.subscription.status)}
                 </Badge>
                 <p className="text-sm text-muted-foreground mt-1">
                   {t("periodEnds")}:{" "}
@@ -202,7 +204,7 @@ export default function BillingPage() {
                     {meter.meterName}
                   </p>
                   <p className="text-xl font-bold">
-                    {Number(meter.totalQuantity).toLocaleString()} {meter.unit}
+                    {formatNumber(Number(meter.totalQuantity))} {meter.unit}
                   </p>
                 </div>
               ))}
@@ -259,7 +261,7 @@ export default function BillingPage() {
                                 : "secondary"
                           }
                         >
-                          {inv.status}
+                          {label("status", inv.status)}
                         </Badge>
                       </td>
                       <td className="py-2 px-3 text-xs">

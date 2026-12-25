@@ -120,37 +120,37 @@ async function main() {
   md.push(`_Generated: ${new Date().toISOString()}_`);
   md.push(``);
   md.push(
-    `Static-Analyse findet Stellen, an denen ein Loop ueber ein Array iteriert und im Body einen DB-Call ausfuehrt. Das ist ein klassisches N+1-Muster.`,
+    `Static analysis finds places where a loop iterates over an array and makes a DB call in its body. That is a classic N+1 pattern.`,
   );
   md.push(``);
   md.push(
-    `**${allFindings.length} Kandidaten** in ${new Set(allFindings.map((h) => h.file)).size} Dateien.`,
+    `**${allFindings.length} candidates** in ${new Set(allFindings.map((h) => h.file)).size} files.`,
   );
   md.push(``);
   md.push(
-    `Nicht jeder Treffer ist ein echter Bug: es gibt legitime Faelle wie Transaktions-Loops mit 1-5 Items oder Seed-Scripts. Jeden Hit einzeln reviewen.`,
+    `Not every hit is a real bug: there are legitimate cases such as transaction loops with 1-5 items or seed scripts. Review each hit individually.`,
   );
   md.push(``);
-  md.push(`## Empfohlene Fixes (Pattern)`);
+  md.push(`## Recommended fixes (pattern)`);
   md.push(``);
-  md.push(`| Muster | Fix |`);
+  md.push(`| Pattern | Fix |`);
   md.push(`|---|---|`);
   md.push(
-    `| Loop + einzelne SELECTs per ID | \`inArray(table.id, ids)\` + Map<id, row> |`,
+    `| Loop + single SELECTs by ID | \`inArray(table.id, ids)\` + Map<id, row> |`,
   );
   md.push(
-    `| Loop + einzelne INSERTs | \`db.insert(table).values([...])\` (bulk) |`,
+    `| Loop + single INSERTs | \`db.insert(table).values([...])\` (bulk) |`,
   );
   md.push(
-    `| Loop mit await im Body | \`Promise.all(items.map(async ...))\` nur wenn DB-Pool >= N |`,
+    `| Loop with await in the body | \`Promise.all(items.map(async ...))\` only if DB pool >= N |`,
   );
   md.push(
-    `| Rekursive Baum-Abfrage | Rekursive CTE (\`WITH RECURSIVE\`) statt JS-Loop |`,
+    `| Recursive tree query | Recursive CTE (\`WITH RECURSIVE\`) instead of a JS loop |`,
   );
   md.push(``);
-  md.push(`## Treffer`);
+  md.push(`## Hits`);
   md.push(``);
-  md.push(`| Datei | Loop-Zeile | Call-Zeile | Snippet |`);
+  md.push(`| File | Loop line | Call line | Snippet |`);
   md.push(`|---|---|---|---|`);
 
   for (const h of allFindings) {

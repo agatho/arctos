@@ -2,6 +2,7 @@ import { db, document, documentFile, documentVersion } from "@grc/db";
 import { requireModule, requireRole } from "@grc/auth";
 import { eq, and, isNull } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
+import { resolveOutputLocale } from "@/lib/output-locale";
 import {
   getFileStorage,
   orgScopedStorage,
@@ -121,6 +122,7 @@ export const GET = withErrorHandler(async function GET(
       {
         error:
           "Stored file does not match the recorded SHA-256 — the object was modified outside the application. Download refused.",
+        detailCode: "storage_integrity_mismatch",
         code: "storage_integrity_mismatch",
         expectedSha256: integrity.expected,
         actualSha256: integrity.actual,
@@ -172,6 +174,8 @@ export const GET = withErrorHandler(async function GET(
           ctx.session.user.name ?? ctx.session.user.email ?? "unknown",
         retrievedAt: new Date(),
         documentStatus: doc.status,
+        // [OP-532] Footer in the downloading user's output language.
+        locale: await resolveOutputLocale(req, ctx),
       });
       controlledCopy = "watermarked";
     } catch (err) {
@@ -193,6 +197,7 @@ export const GET = withErrorHandler(async function GET(
         {
           error:
             "This document is released and may only be handed out as a marked controlled copy, but the required watermark could not be applied to this PDF. Re-upload the file without password/permission protection, or request the original via ?raw=1 (document-control roles only — that access is logged).",
+          detailCode: "watermark_required",
           code: "watermark_required",
           reason,
         },

@@ -1,16 +1,22 @@
 // Programme Cockpit Schema (Sprint Y1-Cross-Cutting)
 //
-// Norm-übergreifender geführter Einführungsprozess für Managementsysteme.
+// Cross-standard guided introduction process for management systems.
 // Bezug: docs/isms-bcms/10-programme-cockpit-implementation-plan.md
 //
-// 7 Tabellen:
-//   programme_template          (norm-templates, global lesbar)
-//   programme_template_phase    (phasen pro template)
-//   programme_template_step     (schritte pro template + phase)
-//   programme_journey           (instanz pro org)
-//   programme_journey_phase     (phase-status pro journey)
-//   programme_journey_step      (schritt-status pro journey)
-//   programme_journey_event     (append-only event-log)
+// 7 tables:
+//   programme_template          (standard templates, readable globally)
+//   programme_template_phase    (phases per template)
+//   programme_template_step     (steps per template + phase)
+//   programme_journey           (instance per org)
+//   programme_journey_phase     (phase status per journey)
+//   programme_journey_step      (step status per journey)
+//   programme_journey_event     (append-only event log)
+//
+// [OP-533] Template texts are bilingual like catalog entries: English in
+// `name` / `title` / `description`, German in `name_de` / `title_de` /
+// `description_de`. Instantiation copies both into the journey rows; a
+// journey text a user edits is written to the English column and its German
+// column cleared, so the edit shows in every language.
 
 import {
   pgTable,
@@ -81,7 +87,7 @@ export const programmeApprovalStatusEnum = pgEnum("programme_approval_status", [
 ]);
 
 // ──────────────────────────────────────────────────────────────
-// programme_template — global, immutable nach publication
+// programme_template — global, immutable after publication
 // ──────────────────────────────────────────────────────────────
 
 export const programmeTemplate = pgTable(
@@ -91,7 +97,9 @@ export const programmeTemplate = pgTable(
     code: varchar("code", { length: 50 }).notNull(),
     msType: msTypeEnum("ms_type").notNull(),
     name: varchar("name", { length: 200 }).notNull(),
+    nameDe: varchar("name_de", { length: 200 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     version: varchar("version", { length: 20 }).notNull().default("1.0"),
     frameworkCodes: jsonb("framework_codes").default([]).notNull(),
     locale: varchar("locale", { length: 10 }).notNull().default("de"),
@@ -130,7 +138,9 @@ export const programmeTemplatePhase = pgTable(
     code: varchar("code", { length: 50 }).notNull(),
     sequence: integer("sequence").notNull(),
     name: varchar("name", { length: 200 }).notNull(),
+    nameDe: varchar("name_de", { length: 200 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     pdcaPhase: pdcaPhaseEnum("pdca_phase").notNull(),
     defaultDurationDays: integer("default_duration_days").notNull().default(30),
     isGate: boolean("is_gate").notNull().default(false),
@@ -166,7 +176,9 @@ export const programmeTemplateStep = pgTable(
     code: varchar("code", { length: 80 }).notNull(),
     sequence: integer("sequence").notNull(),
     name: varchar("name", { length: 300 }).notNull(),
+    nameDe: varchar("name_de", { length: 300 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     isoClause: varchar("iso_clause", { length: 50 }),
     defaultOwnerRole: varchar("default_owner_role", { length: 50 }),
     defaultDurationDays: integer("default_duration_days").notNull().default(7),
@@ -195,7 +207,7 @@ export const programmeTemplateStep = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// programme_journey — instanz pro organisation
+// programme_journey — instance per organisation
 // ──────────────────────────────────────────────────────────────
 
 export const programmeJourney = pgTable(
@@ -225,7 +237,7 @@ export const programmeJourney = pgTable(
     actualCompletionDate: date("actual_completion_date"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     lastHealthEvalAt: timestamp("last_health_eval_at", { withTimezone: true }),
-    // Approval workflow für Journey-Level (z. B. Stage-2-Anmeldung, Cert-Decision)
+    // Approval workflow at journey level (e.g. stage 2 registration, certification decision)
     approvalStatus: programmeApprovalStatusEnum("approval_status")
       .notNull()
       .default("not_required"),
@@ -244,7 +256,11 @@ export const programmeJourney = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("programme_journey_org_name_idx").on(t.orgId, t.name),
+    // [OP-511] only among programmes not deleted; a deleted programme kept
+    // its name forever (migration 0524)
+    uniqueIndex("programme_journey_org_name_idx")
+      .on(t.orgId, t.name)
+      .where(sql`${t.deletedAt} IS NULL`),
     index("programme_journey_org_status_idx").on(t.orgId, t.status),
     index("programme_journey_org_ms_idx").on(t.orgId, t.msType),
     index("programme_journey_target_date_idx").on(
@@ -274,6 +290,7 @@ export const programmeJourneyPhase = pgTable(
     code: varchar("code", { length: 50 }).notNull(),
     sequence: integer("sequence").notNull(),
     name: varchar("name", { length: 200 }).notNull(),
+    nameDe: varchar("name_de", { length: 200 }),
     pdcaPhase: pdcaPhaseEnum("pdca_phase").notNull(),
     status: varchar("status", { length: 30 }).notNull().default("pending"),
     progressPercent: numeric("progress_percent", { precision: 5, scale: 2 })
@@ -324,7 +341,9 @@ export const programmeJourneyStep = pgTable(
     code: varchar("code", { length: 80 }).notNull(),
     sequence: integer("sequence").notNull(),
     name: varchar("name", { length: 300 }).notNull(),
+    nameDe: varchar("name_de", { length: 300 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     isoClause: varchar("iso_clause", { length: 50 }),
     status: programmeStepStatusEnum("status").notNull().default("pending"),
     ownerId: uuid("owner_id").references(() => user.id),
@@ -488,7 +507,9 @@ export const programmeTemplateSubtask = pgTable(
       .references(() => programmeTemplateStep.id, { onDelete: "cascade" }),
     sequence: integer("sequence").notNull(),
     title: varchar("title", { length: 300 }).notNull(),
+    titleDe: varchar("title_de", { length: 300 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     defaultOwnerRole: varchar("default_owner_role", { length: 50 }),
     defaultDurationDays: integer("default_duration_days").notNull().default(1),
     deliverableType: varchar("deliverable_type", { length: 80 }),
@@ -525,7 +546,9 @@ export const programmeJourneySubtask = pgTable(
     ),
     sequence: integer("sequence").notNull(),
     title: varchar("title", { length: 300 }).notNull(),
+    titleDe: varchar("title_de", { length: 300 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     status: programmeSubtaskStatusEnum("status").notNull().default("pending"),
     ownerId: uuid("owner_id").references(() => user.id),
     dueDate: date("due_date"),
@@ -669,7 +692,7 @@ export const PROGRAMME_LINK_TYPE_VALUES = [
 export type ProgrammeLinkType = (typeof PROGRAMME_LINK_TYPE_VALUES)[number];
 
 // ──────────────────────────────────────────────────────────────
-// Hilfs-Tupel — als readonly Konstanten exportiert für Zod/UI
+// Helper tuples — exported as readonly constants for Zod/UI
 // ──────────────────────────────────────────────────────────────
 
 export const MS_TYPE_VALUES = [

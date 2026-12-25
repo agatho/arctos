@@ -15,7 +15,14 @@ import { isUuidParam, invalidUuidParam } from "@/lib/query-schema";
 
 // GET /api/v1/eam/data-objects/:id/lineage — Data lineage graph
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -25,8 +32,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const dataObjectId = url.searchParams.get("dataObjectId");
   if (!dataObjectId)
     return Response.json({ error: "dataObjectId required" }, { status: 400 });
-  // [Welle 4b-7 · OP-116] UUID-Form vor der Abfrage pruefen — sonst
-  // entscheidet Postgres (22P02) und die Antwort nennt den Parameter nicht.
+  // [Wave 4b-7 · OP-116] Check the UUID form before the query — otherwise
+  // Postgres decides (22P02) and the response does not name the parameter.
   if (!isUuidParam(dataObjectId)) return invalidUuidParam(req, "dataObjectId");
 
   const dataObject = await db

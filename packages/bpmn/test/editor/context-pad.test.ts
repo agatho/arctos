@@ -1,13 +1,12 @@
 /// <reference lib="dom" />
 
 /**
- * Kontextmenü am Element (Auftrag Punkt 2).
+ * Context menu on the element (brief item 2).
  *
- * Der Anspruch dieser Datei: **kein angebotener Eintrag darf scheitern.** Jeder
- * Eintrag, der im Menü steht, wird ausgelöst; danach laufen die Invarianten,
- * dann das Undo, dann wieder die Invarianten. Ein Menü, das Handlungen
- * anbietet, die die Regeln anschließend ablehnen, wäre schlimmer als ein
- * kürzeres Menü.
+ * The standard of this file: **no offered entry may fail.** Every entry that
+ * is in the menu is triggered; afterwards the invariants run, then the undo,
+ * then the invariants again. A menu that offers actions which the rules then
+ * reject would be worse than a shorter menu.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -40,8 +39,8 @@ function entryIds(
   return Object.keys(provider.getContextPadEntries(element as never)).sort();
 }
 
-describe("Angebotene Einträge", () => {
-  it("bietet an einer Aufgabe die naheliegenden Folgeaktionen", async () => {
+describe("Offered entries", () => {
+  it("offers the obvious follow-up actions on a task", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider =
       harness.service<ArctosContextPadProvider>("contextPadProvider");
@@ -56,19 +55,19 @@ describe("Angebotene Einträge", () => {
     harness.destroy();
   });
 
-  it("bietet am Endereignis kein Anhängen an — die Regel verbietet den Ausgang", async () => {
+  it("offers no append on an end event: the rule forbids the outgoing flow", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider =
       harness.service<ArctosContextPadProvider>("contextPadProvider");
     const ids = entryIds(provider, harness.session.shape("EndEvent_1"));
     expect(ids).not.toContain("append.create.task");
     expect(ids).not.toContain("attach.boundary");
-    // Verbinden bleibt: eine Assoziation zu einer Anmerkung ist zulässig.
+    // Connect stays: an association to an annotation is permissible.
     expect(ids).toContain("delete");
     harness.destroy();
   });
 
-  it("bietet an einer Kante Stützpunkt und Umhängen, aber kein Anhängen", async () => {
+  it("offers bendpoint and reconnect on an edge, but no append", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider =
       harness.service<ArctosContextPadProvider>("contextPadProvider");
@@ -81,7 +80,7 @@ describe("Angebotene Einträge", () => {
     harness.destroy();
   });
 
-  it("bietet an Pool und Lane die Lane-Handlungen", async () => {
+  it("offers the lane actions on pool and lane", async () => {
     harness = await openEditor(COLLABORATION);
     const provider =
       harness.service<ArctosContextPadProvider>("contextPadProvider");
@@ -98,7 +97,7 @@ describe("Angebotene Einträge", () => {
     harness.destroy();
   });
 
-  it("bietet im Lesemodus nichts an", async () => {
+  it("offers nothing in read-only mode", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: { editable: false },
     });
@@ -109,7 +108,7 @@ describe("Angebotene Einträge", () => {
   });
 });
 
-describe("Ausgelöste Einträge halten die Invarianten", () => {
+describe("Triggered entries keep the invariants", () => {
   const CASES: ReadonlyArray<{ element: string; entry: string }> = [
     { element: "Task_1", entry: "append.create.task" },
     { element: "Task_1", entry: "append.create.exclusive-gateway" },
@@ -122,19 +121,19 @@ describe("Ausgelöste Einträge halten die Invarianten", () => {
   ];
 
   for (const testCase of CASES) {
-    it(`${testCase.entry} an ${testCase.element}`, async () => {
+    it(`${testCase.entry} on ${testCase.element}`, async () => {
       harness = await openEditor(SIMPLE_PROCESS);
       const provider =
         harness.service<ArctosContextPadProvider>("contextPadProvider");
       const element = harness.session.element(testCase.element);
       const entries = provider.getContextPadEntries(element as never);
       const entry = entries[testCase.entry];
-      expect(entry, `${testCase.entry} wird nicht angeboten`).toBeDefined();
+      expect(entry, `${testCase.entry} is not offered`).toBeDefined();
 
       const before = harness.session.elementRegistry.getAll().length;
       act(
         harness,
-        `Kontextmenü: ${testCase.entry}`,
+        `context menu: ${testCase.entry}`,
         () => {
           entry?.action["click"]?.(
             new MouseEvent("click"),
@@ -155,7 +154,7 @@ describe("Ausgelöste Einträge halten die Invarianten", () => {
     });
   }
 
-  it("löst den Typwechsel aus und behält die Kennung", async () => {
+  it("triggers the type change and keeps the identifier", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider =
       harness.service<ArctosContextPadProvider>("contextPadProvider");
@@ -172,16 +171,15 @@ describe("Ausgelöste Einträge halten die Invarianten", () => {
     harness.destroy();
   });
 
-  it("heftet ein Zwischenereignis an und macht ein Randereignis daraus", async () => {
-    // [ARCTOS-FULL-2026-08-31 · OP-019] Diese Zusicherung stand hier
-    // umgekehrt: `attachBoundary` mit einem `bpmn:IntermediateCatchEvent`
-    // musste `null` liefern und „Nur ein Randereignis lässt sich an eine
-    // Aktivität anheften" sagen. Das war die Bedienlücke selbst, nicht ihr
-    // Wächter — `BpmnRules.canAttach` liess den Typ die ganze Zeit zu. Der
-    // Test hält jetzt fest, was OP-019 verlangt; die Ablehnung ist auf das
-    // verschoben, was am Rand tatsächlich nichts zu suchen hat, und wird eine
-    // Zusicherung weiter unten geprüft. Vollständig in
-    // `test/editor/attach-boundary.test.ts`.
+  it("attaches an intermediate event and turns it into a boundary event", async () => {
+    // [ARCTOS-FULL-2026-08-31 · OP-019] This assertion used to be the other
+    // way round: `attachBoundary` with a `bpmn:IntermediateCatchEvent` had to
+    // return `null` and say "Only a boundary event can be attached to an
+    // activity". That was the interaction gap itself, not its guard —
+    // `BpmnRules.canAttach` allowed the type all along. The test now records
+    // what OP-019 demands; the rejection has been moved to what really has no
+    // business on the boundary, and is checked one assertion further down. In
+    // full in `test/editor/attach-boundary.test.ts`.
     harness = await openEditor(BOUNDARY_PROCESS);
     const creation = harness.service<{
       attachBoundary(
@@ -194,12 +192,12 @@ describe("Ausgelöste Einträge halten die Invarianten", () => {
       id: "x",
       type: "bpmn:IntermediateCatchEvent",
       title: "Zwischenereignis",
-      group: "ereignisse",
+      group: "events",
     });
     expect(converted.rejected).toBeUndefined();
     expect(converted.shape?.type).toBe("bpmn:BoundaryEvent");
 
-    // Was kein Ereignis ist, wird weiterhin abgelehnt.
+    // Whatever is not an event is still rejected.
     const wrong = creation.attachBoundary(host, {
       id: "y",
       type: "bpmn:ExclusiveGateway",
@@ -207,13 +205,13 @@ describe("Ausgelöste Einträge halten die Invarianten", () => {
       group: "gateways",
     });
     expect(wrong.shape).toBeNull();
-    expect(wrong.rejected).toContain("nicht anheften");
+    expect(wrong.rejected).toContain("cannot be attached");
     harness.destroy();
   });
 });
 
-describe("Barrierefreiheit des Kontextmenüs", () => {
-  it("ist eine benannte Werkzeugleiste mit Knöpfen und Tastaturweg", async () => {
+describe("Accessibility of the context menu", () => {
+  it("is a named toolbar with buttons and a keyboard route", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const pad = harness.service<PadLike>("contextPad");
     pad.open(harness.session.shape("Task_1"), true);
@@ -239,7 +237,7 @@ describe("Barrierefreiheit des Kontextmenüs", () => {
     expect(document.activeElement).toBe(buttons[1]);
 
     harness.key({ key: "Escape" }, document.activeElement ?? undefined);
-    expect(harness.said()).toBe("Kontextmenü geschlossen.");
+    expect(harness.said()).toBe("Context menu closed.");
     harness.destroy();
   });
 });

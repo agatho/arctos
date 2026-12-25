@@ -20,7 +20,7 @@ export const createCustomFieldSchema = z.object({
     .max(100)
     .regex(/^[a-z][a-z0-9_]*$/),
   label: z
-    .record(z.string())
+    .record(z.string(), z.string())
     .refine((v) => v.de || v.en, { message: "At least de or en required" }),
   fieldType: z.enum([
     "text",
@@ -35,7 +35,9 @@ export const createCustomFieldSchema = z.object({
     "currency",
   ]),
   options: z
-    .array(z.object({ value: z.string(), label: z.record(z.string()) }))
+    .array(
+      z.object({ value: z.string(), label: z.record(z.string(), z.string()) }),
+    )
     .optional(),
   validation: z
     .object({
@@ -46,8 +48,8 @@ export const createCustomFieldSchema = z.object({
     })
     .optional(),
   defaultValue: z.unknown().optional(),
-  placeholder: z.record(z.string()).optional(),
-  helpText: z.record(z.string()).optional(),
+  placeholder: z.record(z.string(), z.string()).optional(),
+  helpText: z.record(z.string(), z.string()).optional(),
   sortOrder: z.number().int().min(0).optional(),
   showInList: z.boolean().optional(),
   showInExport: z.boolean().optional(),
@@ -58,7 +60,7 @@ export const updateCustomFieldSchema = createCustomFieldSchema
   .omit({ entityType: true, fieldKey: true });
 
 export const reorderCustomFieldsSchema = z.object({
-  fieldIds: z.array(z.string().uuid()).min(1).max(100),
+  fieldIds: z.array(z.string().guid()).min(1).max(100),
 });
 
 // ─── Notification Preferences ───────────────────────────────
@@ -98,7 +100,7 @@ export const updateBrandingExtendedSchema = z.object({
   emailSenderName: z.string().max(200).optional(),
   emailReplyTo: z.string().email().optional(),
   emailFooterText: z.string().max(2000).optional(),
-  loginWelcomeText: z.record(z.string()).optional(),
+  loginWelcomeText: z.record(z.string(), z.string()).optional(),
   pdfWatermark: z.string().max(200).optional(),
   pdfConfidentiality: z.string().max(500).optional(),
   customDomain: z.string().max(255).optional(),
@@ -106,5 +108,5 @@ export const updateBrandingExtendedSchema = z.object({
 
 // ─── Multi-Org Hierarchy ────────────────────────────────────
 export const setParentOrgSchema = z.object({
-  parentOrgId: z.string().uuid().nullable(),
+  parentOrgId: z.string().guid().nullable(),
 });

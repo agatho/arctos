@@ -63,7 +63,25 @@
   },
   "executions": {
     "title": "Report History",
-    "description": "View generated report execution history"
+    "description": "View generated report execution history",
+    "empty": "No runs yet.",
+    "report": "Report",
+    "formatColumn": "Format",
+    "statusColumn": "Status",
+    "created": "Requested",
+    "download": "Download",
+    "format": {
+      "pdf": "PDF",
+      "xlsx": "Excel (XLSX)",
+      "csv": "CSV",
+      "pptx": "PowerPoint (PPTX)"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed"
+    }
   },
   "brandConfig": {
     "title": "Brand Configuration",
@@ -73,5 +91,51 @@
     "draft": "Draft",
     "published": "Published",
     "archived": "Archived"
+  },
+  "sharePortal": {
+    "passwordTitle": "Protected report",
+    "passwordDescription": "This share link is protected by a password. Please enter the password you received with the link.",
+    "passwordLabel": "Password",
+    "passwordInvalid": "The password is not correct.",
+    "open": "Open report",
+    "notFoundTitle": "Invalid link",
+    "notFoundDescription": "This share link does not exist or has been deactivated.",
+    "expiredTitle": "Link expired",
+    "expiredDescription": "This share link has expired. Ask the person who shared it for a new link.",
+    "unavailableTitle": "Report unavailable",
+    "unavailableDescription": "The report cannot be shown at the moment. Please contact the person who shared it.",
+    "failedTitle": "The report could not be loaded",
+    "failedDescription": "Please try again later.",
+    "generatedAt": "As of {date}",
+    "downloadPdf": "Download as PDF",
+    "downloadFailed": "The PDF file could not be created.",
+    "noRows": "No data."
+  },
+  "shareLinks": {
+    "title": "Share links",
+    "description": "People without an account open the report through a link – optionally time-limited and password-protected.",
+    "expiresAt": "Valid until",
+    "expiresHint": "Leave empty for a link without expiry.",
+    "password": "Password (optional)",
+    "passwordHint": "At least 6 characters. Share the password separately from the link.",
+    "create": "Create share link",
+    "failed": "The action failed. Please try again.",
+    "empty": "There are no share links for this report yet.",
+    "url": "Share link address",
+    "copy": "Copy link",
+    "active": "Active",
+    "inactive": "Deactivated",
+    "expired": "Expired",
+    "protected": "Password-protected",
+    "unprotected": "No password",
+    "expiresOn": "Valid until {date}",
+    "noExpiry": "No expiry",
+    "views": "{count, plural, one {# view} other {# views}}",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "setPassword": "Set password",
+    "clearPassword": "Remove password",
+    "newPassword": "New password",
+    "savePassword": "Save password"
   }
 }

@@ -62,7 +62,7 @@ const TOMBSTONE_REASONS = [
 ] as const;
 
 const tombstoneSchema = z.object({
-  auditLogId: z.string().uuid(),
+  auditLogId: z.string().guid(),
   reason: z.enum(TOMBSTONE_REASONS),
 });
 

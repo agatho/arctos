@@ -66,7 +66,7 @@ export const POST = withErrorHandler(async function POST(
   const design: HumanOversightDesign = parsed.data;
   const designResult = assessHumanOversight(design);
 
-  // Aktuelle Log-Stats ermitteln
+  // Current log statistics
   const [counts] = await db
     .select({
       totalLogs: sql<number>`count(*)::int`,
@@ -122,6 +122,8 @@ export const POST = withErrorHandler(async function POST(
         isAdequate: designResult.isAdequate,
         gaps: designResult.gaps,
         warnings: designResult.warnings,
+        // [OP-546] The same findings as codes (`aiAct.notices.<code>`).
+        warningItems: designResult.warningItems,
       },
       logs: {
         stats,
@@ -129,6 +131,7 @@ export const POST = withErrorHandler(async function POST(
         overrideRate: logQuality.overrideRate,
         hasRecentActivity: logQuality.hasRecentActivity,
         warnings: logQuality.warnings,
+        warningItems: logQuality.warningItems,
       },
     },
   });

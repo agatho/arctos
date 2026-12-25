@@ -86,6 +86,8 @@
   "builderTitle": "Template Builder",
   "builderSubtitle": "Create a custom report template",
   "preview": "Preview",
+  "previewNeedsName": "Enter a name before opening the preview; the preview saves the template.",
+  "previewFailed": "The preview could not be generated.",
   "saveTemplate": "Save Template",
   "sectionPalette": "Sections",
   "branding": "Branding",
@@ -144,5 +146,457 @@
   "timeline": "Timeline",
   "threatCreated": "Threat created",
   "planMeasure": "Plan Measure",
-  "copyVariable": "Copy variable {variable}"
+  "copyVariable": "Copy variable {variable}",
+  "xbrlPage": {
+    "title": "XBRL/iXBRL tagging",
+    "subtitle": "Inline XBRL tagging for regulatory filings (ESEF, CSRD, SEC)",
+    "assignTag": "Assign tag",
+    "kpi": {
+      "taxonomiesLoaded": "Taxonomies loaded",
+      "tagsAssigned": "Tags assigned",
+      "openTags": "Open tags",
+      "validationStatus": "Validation status"
+    },
+    "taxonomyLabel": "Taxonomy:",
+    "allTaxonomies": "All taxonomies",
+    "empty": {
+      "title": "No XBRL tags yet",
+      "hint": "Assign tags to start with iXBRL tagging."
+    },
+    "columns": {
+      "elementName": "Element name",
+      "labelDe": "Label (DE)",
+      "dataType": "Data type",
+      "periodType": "Period type",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "tagStatus": {
+      "validated": "Validated",
+      "assigned": "Assigned",
+      "open": "Open",
+      "faulty": "Faulty"
+    },
+    "validation": {
+      "passed": "Passed",
+      "failed": "Failed",
+      "pending": "Pending"
+    },
+    "form": {
+      "element": "Taxonomy element",
+      "value": "Value",
+      "contextPeriod": "Context period",
+      "contextPeriodHint": "Instant elements: YYYY-MM-DD; duration elements: YYYY-MM-DD/YYYY-MM-DD",
+      "unit": "Unit",
+      "unitHint": "ISO 4217 currency for monetary elements, e.g. EUR",
+      "decimals": "Decimals",
+      "contextEntity": "Context entity (LEI)"
+    },
+    "actions": {
+      "tag": "Tag value",
+      "facts": "{count, plural, one {# fact} other {# facts}}"
+    },
+    "factStatus": {
+      "draft": "Draft",
+      "validated": "Validated",
+      "final": "Final",
+      "rejected": "Rejected"
+    },
+    "factAction": {
+      "validated": "Validate",
+      "final": "Finalise",
+      "draft": "Back to draft",
+      "rejected": "Reject"
+    },
+    "errors": {
+      "generic": "The XBRL fact could not be saved."
+    },
+    "periodTypes": {
+      "instant": "Instant",
+      "duration": "Duration"
+    }
+  },
+  "esefPage": {
+    "title": "ESEF filing",
+    "subtitle": "European Single Electronic Format — annual financial reports in iXBRL format",
+    "newFiling": "New filing",
+    "empty": {
+      "title": "No ESEF filings yet",
+      "hint": "Create a new filing in the European Single Electronic Format."
+    },
+    "columns": {
+      "fiscalYear": "Fiscal year",
+      "lei": "LEI",
+      "taxonomy": "Taxonomy",
+      "validationStatus": "Validation status",
+      "submittedAt": "Submitted on",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "validation": {
+      "passed": "Passed",
+      "failed": "Failed ({count, plural, one {# error} other {# errors}})",
+      "pending": "Pending",
+      "warnings": "Passed with {count, plural, one {# warning} other {# warnings}}"
+    },
+    "status": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "rejected": "Rejected",
+      "inReview": "In review"
+    },
+    "filingType": {
+      "annual": "Annual report",
+      "interim": "Interim report",
+      "ad_hoc": "Ad hoc"
+    },
+    "form": {
+      "filingType": "Filing type",
+      "leiHint": "20-character ISO 17442 Legal Entity Identifier",
+      "xhtml": "Report document (XHTML with inline XBRL)",
+      "xhtmlHint": "Paste the XHTML source of the report package's main document.",
+      "filedTo": "Officially appointed mechanism",
+      "filedToHint": "Where the report was filed, e.g. the national company register."
+    },
+    "actions": {
+      "validate": "Validate",
+      "submitForReview": "Submit for review",
+      "file": "Record filing",
+      "reject": "Reject",
+      "backToDraft": "Back to draft"
+    },
+    "dialogs": {
+      "editTitle": "Edit ESEF filing",
+      "fileTitle": "Record the filing",
+      "issuesTitle": "Validation result"
+    },
+    "issues": {
+      "ESEF_LEI_MISSING": "The issuer LEI is missing.",
+      "ESEF_LEI_INVALID": "The issuer LEI fails the ISO 17442 check digit test.",
+      "ESEF_TAXONOMY_MISSING": "No ESEF taxonomy version is set.",
+      "ESEF_DOCUMENT_MISSING": "The XHTML report document is missing.",
+      "ESEF_DOCUMENT_NOT_XHTML": "The document has no html root element.",
+      "ESEF_IXBRL_NAMESPACE": "The inline XBRL namespace is not declared.",
+      "ESEF_IXBRL_HEADER": "The document has no ix:header element.",
+      "ESEF_IXBRL_NO_FACTS": "The document contains no tagged facts.",
+      "ESEF_DOCUMENT_EXECUTABLE": "The document contains executable code, which ESEF forbids.",
+      "ESEF_DOCUMENT_EXTERNAL_RESOURCE": "The document references external resources.",
+      "ESEF_TAGGING_NONE_VALIDATED": "No validated XBRL facts exist for this filing yet."
+    },
+    "confirmDelete": "Delete this ESEF filing?",
+    "errors": {
+      "generic": "The ESEF filing could not be saved."
+    }
+  },
+  "consolidationPage": {
+    "title": "Group consolidation",
+    "subtitle": "Multi-level consolidation for group reporting",
+    "createGroup": "Create consolidation group",
+    "empty": {
+      "title": "No consolidation groups yet",
+      "hint": "Create a consolidation group to start with group reporting."
+    },
+    "fields": {
+      "method": "Method:",
+      "ownership": "Ownership share:",
+      "currency": "Currency:",
+      "entities": "Entities:"
+    },
+    "method": {
+      "full": "Full consolidation",
+      "equity": "Equity method",
+      "proportional": "Proportional consolidation",
+      "cost": "Cost method"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Description",
+      "method": "Consolidation method",
+      "ownership": "Ownership share (%)",
+      "currency": "Group currency (ISO 4217)",
+      "fiscalYearEnd": "Fiscal year end",
+      "fiscalYearEndHint": "MM-DD, e.g. 12-31",
+      "scopeHint": "The group consists of the active organization and every subsidiary below it in the corporate hierarchy."
+    },
+    "actions": {
+      "open": "Entries and totals",
+      "archive": "Archive",
+      "reactivate": "Reactivate",
+      "addEntry": "Add entry",
+      "post": "Post"
+    },
+    "detail": {
+      "entities": "Entities",
+      "entryCount": "{count, plural, one {# entry} other {# entries}}",
+      "totals": "Consolidated totals (posted entries, EUR)",
+      "noTotals": "No posted entries yet.",
+      "reported": "Reported",
+      "adjustments": "Adjustments",
+      "eliminations": "Eliminations",
+      "consolidated": "Consolidated",
+      "entries": "Entries",
+      "noEntries": "No entries yet."
+    },
+    "entry": {
+      "entity": "Entity",
+      "period": "Reporting period",
+      "periodHint": "YYYY, YYYY-Qn, YYYY-Hn or YYYY-MM",
+      "type": "Entry type",
+      "eliminationType": "Elimination type",
+      "accountCode": "Account code",
+      "accountName": "Account name",
+      "amount": "Amount",
+      "currency": "Currency",
+      "fxRate": "Exchange rate to EUR",
+      "fxRateHint": "Required for an amount not in EUR.",
+      "notes": "Notes",
+      "status": "Status"
+    },
+    "entryType": {
+      "reported": "Reported",
+      "adjusted": "Adjustment",
+      "eliminated": "Elimination",
+      "reclassified": "Reclassification"
+    },
+    "eliminationType": {
+      "intercompany": "Intercompany",
+      "minority": "Minority interests",
+      "goodwill": "Goodwill",
+      "investment": "Investment"
+    },
+    "entryStatus": {
+      "draft": "Draft",
+      "posted": "Posted"
+    },
+    "confirmDelete": "Delete this consolidation group?",
+    "errors": {
+      "generic": "The change could not be saved."
+    }
+  },
+  "boardReportsPage": {
+    "title": "Board reports",
+    "subtitle": "Reports for the management board and supervisory board with live data links",
+    "createReport": "Create report",
+    "empty": {
+      "title": "No board reports yet",
+      "hint": "Create a report for the management board or supervisory board."
+    },
+    "columns": {
+      "title": "Title",
+      "type": "Type",
+      "reportingPeriod": "Reporting period",
+      "sections": "Sections",
+      "status": "Status",
+      "presentedAt": "Presented on",
+      "actions": "Actions"
+    },
+    "type": {
+      "quarterly": "Quarterly report",
+      "annual": "Annual report",
+      "ad_hoc": "Ad hoc",
+      "event_driven": "Event-driven"
+    },
+    "status": {
+      "draft": "Draft",
+      "inReview": "In review",
+      "approved": "Approved",
+      "presented": "Presented"
+    },
+    "form": {
+      "title": "Title",
+      "reportType": "Report type",
+      "reportingPeriod": "Reporting period",
+      "reportingPeriodHint": "YYYY, YYYY-Qn, YYYY-Hn or YYYY-MM, e.g. 2026-Q3",
+      "sections": "Sections",
+      "sectionsHint": "Start each section with a line \"# Heading\"; the lines below it are its text.",
+      "presentedTo": "Presented to (body)",
+      "presentedAt": "Presented on"
+    },
+    "actions": {
+      "submit": "Submit for review",
+      "backToDraft": "Back to draft",
+      "approve": "Approve",
+      "present": "Mark as presented"
+    },
+    "dialogs": {
+      "editTitle": "Edit board report",
+      "presentTitle": "Record the presentation"
+    },
+    "confirmDelete": "Delete this board report?",
+    "errors": {
+      "generic": "The board report could not be saved."
+    }
+  },
+  "placeholdersPage": {
+    "title": "Data placeholders",
+    "subtitle": "Reusable data points for automated report content",
+    "refresh": "Refresh",
+    "createPlaceholder": "Create placeholder",
+    "allCategories": "All categories",
+    "count": "{count, plural, one {# placeholder} other {# placeholders}}",
+    "empty": {
+      "title": "No placeholders yet",
+      "hint": "Create reusable data points for your reports."
+    },
+    "columns": {
+      "token": "Token",
+      "label": "Label",
+      "category": "Category",
+      "source": "Source",
+      "value": "Value",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "error": "Error"
+    },
+    "category": {
+      "organization": "Organisation",
+      "risk": "Risk",
+      "control": "Controls",
+      "compliance": "Compliance",
+      "audit": "Audit",
+      "kpi": "KPI",
+      "date": "Date",
+      "general": "General"
+    },
+    "form": {
+      "token": "Token",
+      "tokenHint": "Upper case letters, digits and underscores, e.g. RISKS_OPEN",
+      "label": "Label",
+      "description": "Description",
+      "category": "Category",
+      "sourceType": "Source",
+      "staticValue": "Fixed text",
+      "orgField": "Organization field",
+      "countField": "Count",
+      "formatPattern": "Date format",
+      "quarterFormat": "Quarter (Q3 2026)"
+    },
+    "sourceType": {
+      "static": "Fixed text",
+      "organization_field": "Organization master data",
+      "entity_count": "Live count",
+      "current_date": "Current date"
+    },
+    "sourceField": {
+      "name": "Name",
+      "short_name": "Short name",
+      "legal_form": "Legal form",
+      "lei": "LEI",
+      "city": "City",
+      "country_code": "Country code",
+      "org_code": "Organization code",
+      "risks_total": "Risks (all)",
+      "risks_open": "Risks (open)",
+      "controls_total": "Controls (all)",
+      "controls_effective": "Controls (effective)",
+      "findings_open": "Findings (open)",
+      "incidents_open": "Security incidents (open)"
+    },
+    "actions": {
+      "activate": "Activate",
+      "deactivate": "Deactivate"
+    },
+    "dialogs": {
+      "editTitle": "Edit placeholder"
+    },
+    "confirmDelete": "Delete this placeholder?",
+    "errors": {
+      "generic": "The placeholder could not be saved."
+    }
+  },
+  "narrativeBuilderPage": {
+    "title": "Narrative builder",
+    "subtitle": "Text blocks with automatic data links for reports",
+    "refresh": "Refresh",
+    "createTemplate": "Create template",
+    "empty": {
+      "title": "No templates yet",
+      "hint": "Create your first narrative template for automated reports."
+    },
+    "language": {
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "version": "v{version}",
+    "moreTokens": "+{count} more",
+    "placeholderCount": "{count, plural, one {# placeholder} other {# placeholders}}",
+    "status": {
+      "draft": "Draft",
+      "archived": "Archived",
+      "published": "Published"
+    },
+    "category": {
+      "executive_summary": "Executive summary",
+      "risk_section": "Risk",
+      "control_section": "Controls",
+      "compliance_section": "Compliance",
+      "audit_section": "Audit",
+      "general": "General"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Description",
+      "category": "Category",
+      "language": "Language",
+      "content": "Text",
+      "contentHint": "Embed data placeholders as '{{'TOKEN'}}', e.g. '{{'RISKS_OPEN'}}'. Every token needs an active placeholder before the template can be published."
+    },
+    "transition": {
+      "draft_published": "Publish",
+      "published_draft": "Revise (new version)",
+      "published_archived": "Archive",
+      "archived_draft": "Reopen"
+    },
+    "actions": {
+      "renderings": "Renderings",
+      "render": "Render with current values",
+      "approve": "Approve text",
+      "publishText": "Publish text"
+    },
+    "dialogs": {
+      "editTitle": "Edit template"
+    },
+    "confirmDelete": "Delete this template?",
+    "noRenderings": "Nothing has been rendered from this template yet.",
+    "instanceStatus": {
+      "draft": "Draft",
+      "rendered": "Rendered",
+      "approved": "Approved",
+      "published": "Published"
+    },
+    "errors": {
+      "generic": "The template could not be saved."
+    }
+  },
+  "trendNewCount": "{count} new",
+  "trendMitigatedCount": "{count} mitigated",
+  "sectionTypes": {
+    "title": "Title",
+    "text": "Text",
+    "table": "Table",
+    "chart": "Chart",
+    "kpi": "KPI card",
+    "page_break": "Page break"
+  },
+  "confidentialityLevels": {
+    "confidential": "Confidential",
+    "internal": "Internal",
+    "public": "Public"
+  },
+  "moduleScopes": {
+    "audit": "Audit"
+  },
+  "chartTypes": {
+    "bar": "Bar",
+    "line": "Line",
+    "donut": "Donut"
+  }
 }

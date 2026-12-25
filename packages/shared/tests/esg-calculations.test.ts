@@ -1,5 +1,5 @@
-// Tests für ESG/CSRD Calculation Helpers
-// Bezug: packages/shared/src/esg-calculations.ts
+// Tests for ESG/CSRD calculation helpers
+// Reference: packages/shared/src/esg-calculations.ts
 
 import { describe, it, expect } from "vitest";
 import {
@@ -9,11 +9,11 @@ import {
   type MaterialityTopicInput,
 } from "../src/esg-calculations";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
+// [OP-065] `arr[i]` is `T | undefined` under `noUncheckedIndexedAccess`.
+// In a test a missing element is not an edge case to be pushed away with `!`
 
-// [OP-065] Pflichteintrag aus einer Map holen; fehlt er, ist der Test falsch
-// aufgesetzt und sagt das mit Namen statt mit einem `undefined`-Zugriff.
+// [OP-065] Fetch a mandatory entry from a map; if it is missing, the test is
+// set up wrongly and says so by name instead of with an `undefined` access.
 function req<K, V>(m: ReadonlyMap<K, V>, key: K): V {
   const v = m.get(key);
   if (v === undefined)
@@ -21,11 +21,11 @@ function req<K, V>(m: ReadonlyMap<K, V>, key: K): V {
   return v;
 }
 
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }

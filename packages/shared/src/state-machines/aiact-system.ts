@@ -1,8 +1,8 @@
 // AI-Act System Lifecycle + Classification Helpers (EU AI Act 2024/1689)
 //
-// Referenz: docs/assessment-plans/04-aiact-assessment-plan.md §3.1
-// AI-System hat development_stage (research/prototype/production/retired)
-// als Workflow-Signal.
+// Reference: docs/assessment-plans/04-aiact-assessment-plan.md §3.1
+// An AI system has development_stage (research/prototype/production/retired)
+// as its workflow signal.
 
 export type AiRiskCategory =
   | "prohibited"
@@ -30,6 +30,32 @@ export interface Blocker {
   message: string;
   gate: string;
   severity: "error" | "warning";
+}
+
+/**
+ * [OP-546] A finding of an AI Act check as a stable code with its
+ * parameters. `message` is the English text an API client reads; a page
+ * renders the code in its reader's language (`aiAct.notices.<code>`) and
+ * falls back to `message` when the catalogue does not know the code.
+ */
+export interface AiActNotice {
+  code: string;
+  params: Record<string, string | number>;
+  message: string;
+}
+
+/** Builds an {@link AiActNotice}. */
+export function aiActNotice(
+  code: string,
+  message: string,
+  params: Record<string, string | number> = {},
+): AiActNotice {
+  return { code, params, message };
+}
+
+/** The English messages of a notice list, for the plain string fields. */
+export function aiActNoticeMessages(notices: AiActNotice[]): string[] {
+  return notices.map((n) => n.message);
 }
 
 // ─── Prohibited-Practices-Screening (Art. 5) ───────────────────
@@ -66,19 +92,22 @@ export function countProhibitedPractices(
 }
 
 /**
- * HARD-STOP: AI-System mit prohibited practice darf NICHT in Production
- * gehen, ausser Exception-Applied (Art. 5(2), z. B. Law-Enforcement).
+ * HARD STOP: an AI system with a prohibited practice must NOT go into
+ * production, unless an exception is applied (Art. 5(2), e.g. law
+ * enforcement).
  */
 export function canTransitionToProduction(
   stage: AiDevelopmentStage,
   flags: ProhibitedPracticesFlags,
   exceptionApplied: boolean,
   exceptionJustification: string | null,
-): { allowed: boolean; reason: string } {
+): { allowed: boolean; reason: string; reasonCode: string } {
   if (stage !== "prototype") {
     return {
       allowed: false,
-      reason: "Transition zu production nur von prototype-Stage aus erlaubt.",
+      reasonCode: "production_only_from_prototype",
+      reason:
+        "A transition to production is only allowed from the prototype stage.",
     };
   }
 
@@ -87,8 +116,9 @@ export function canTransitionToProduction(
   if (hasProhibited && !exceptionApplied) {
     return {
       allowed: false,
+      reasonCode: "prohibited_practice_hard_stop",
       reason:
-        "HARD-STOP: Mindestens 1 prohibited practice (Art. 5) erkannt. Ohne exceptionApplied kann das System nicht in Produktion gehen.",
+        "HARD STOP: at least one prohibited practice (Art. 5) was detected. Without an applied exception the system cannot go into production.",
     };
   }
 
@@ -99,18 +129,19 @@ export function canTransitionToProduction(
   ) {
     return {
       allowed: false,
+      reasonCode: "exception_justification_too_short",
       reason:
-        "Exception-Justification muss mindestens 100 Zeichen umfassen (Law-Enforcement-Exception Art. 5(2) erfordert Nachweis).",
+        "The exception justification must be at least 100 characters long (the law enforcement exception of Art. 5(2) requires evidence).",
     };
   }
 
-  return { allowed: true, reason: "OK" };
+  return { allowed: true, reasonCode: "ok", reason: "OK" };
 }
 
 // ─── Risk-Classification (Annex III + GPAI-Rules) ─────────────
 
 export interface ClassificationContext {
-  /** Annex III Use-Cases (8 Kategorien) */
+  /** Annex III use cases (8 categories) */
   annexIIIBiometric: boolean;
   annexIIICriticalInfra: boolean;
   annexIIIEducation: boolean;
@@ -119,41 +150,52 @@ export interface ClassificationContext {
   annexIIILawEnforcement: boolean;
   annexIIIMigrationBorder: boolean;
   annexIIIJustice: boolean;
-  /** Art. 6(3): Exception -- reine Hilfs-Aufgabe, nicht ergebnisbeeinflussend */
+  /** Art. 6(3): exception -- purely ancillary task, not influencing the outcome */
   art6ExceptionApplies: boolean;
-  /** GPAI: Foundation-Model */
+  /** GPAI: foundation model */
   isGpaiFoundation: boolean;
   /** GPAI-SR: > 10^25 FLOPs (systemic risk) */
   isGpaiSystemicRisk: boolean;
-  /** Art. 50: Limited-Risk Transparenzpflicht (Chatbot, Emotion-Rec, Deepfake) */
+  /** Art. 50: limited-risk transparency obligation (chatbot, emotion recognition, deepfake) */
   hasArt50TransparencyObligation: boolean;
-  /** Prohibited-Practices (Art. 5) */
+  /** Prohibited practices (Art. 5) */
   prohibitedFlags: ProhibitedPracticesFlags;
 }
 
 export function classifyAiSystem(ctx: ClassificationContext): {
   category: AiRiskCategory;
   reasoning: string[];
+  reasoningCodes: string[];
 } {
   const reasoning: string[] = [];
+  const reasoningCodes: string[] = [];
+  const note = (code: string, message: string) => {
+    reasoningCodes.push(code);
+    reasoning.push(message);
+  };
 
   if (hasProhibitedPractice(ctx.prohibitedFlags)) {
-    reasoning.push(
-      "Prohibited-Practice (Art. 5) erkannt -- Kategorie 'prohibited'.",
+    note(
+      "prohibited_practice",
+      "Prohibited practice (Art. 5) detected: category 'prohibited'.",
     );
-    return { category: "prohibited", reasoning };
+    return { category: "prohibited", reasoning, reasoningCodes };
   }
 
   if (ctx.isGpaiSystemicRisk) {
-    reasoning.push(
-      "GPAI mit systemic risk (>10^25 FLOPs, Art. 51) -- Kategorie 'gpai_sr'.",
+    note(
+      "gpai_systemic_risk",
+      "GPAI with systemic risk (>10^25 FLOPs, Art. 51): category 'gpai_sr'.",
     );
-    return { category: "gpai_sr", reasoning };
+    return { category: "gpai_sr", reasoning, reasoningCodes };
   }
 
   if (ctx.isGpaiFoundation) {
-    reasoning.push("GPAI-Foundation-Model (Art. 51) -- Kategorie 'gpai'.");
-    return { category: "gpai", reasoning };
+    note(
+      "gpai_foundation",
+      "GPAI foundation model (Art. 51): category 'gpai'.",
+    );
+    return { category: "gpai", reasoning, reasoningCodes };
   }
 
   const anyAnnexIII =
@@ -168,29 +210,32 @@ export function classifyAiSystem(ctx: ClassificationContext): {
 
   if (anyAnnexIII) {
     if (ctx.art6ExceptionApplies) {
-      reasoning.push(
-        "Annex-III-Use-Case erkannt ABER Art. 6(3)-Ausnahme greift (nur Hilfs-Aufgabe) -- Kategorie 'limited_risk' oder 'minimal_risk'.",
+      note(
+        "annex_iii_art6_exception",
+        "Annex III use case detected, but the Art. 6(3) exception applies (ancillary task only): category 'limited_risk' or 'minimal_risk'.",
       );
       if (ctx.hasArt50TransparencyObligation) {
-        return { category: "limited_risk", reasoning };
+        return { category: "limited_risk", reasoning, reasoningCodes };
       }
-      return { category: "minimal_risk", reasoning };
+      return { category: "minimal_risk", reasoning, reasoningCodes };
     }
-    reasoning.push(
-      "Annex-III-Use-Case ohne Art. 6(3)-Ausnahme -- Kategorie 'high_risk'.",
+    note(
+      "annex_iii_high_risk",
+      "Annex III use case without the Art. 6(3) exception: category 'high_risk'.",
     );
-    return { category: "high_risk", reasoning };
+    return { category: "high_risk", reasoning, reasoningCodes };
   }
 
   if (ctx.hasArt50TransparencyObligation) {
-    reasoning.push(
-      "Art. 50 Transparenz-Pflicht (Chatbot/Deepfake/Emotion) -- Kategorie 'limited_risk'.",
+    note(
+      "art50_transparency",
+      "Art. 50 transparency obligation (chatbot, deepfake, emotion recognition): category 'limited_risk'.",
     );
-    return { category: "limited_risk", reasoning };
+    return { category: "limited_risk", reasoning, reasoningCodes };
   }
 
-  reasoning.push("Keine relevanten Flags -- Kategorie 'minimal_risk'.");
-  return { category: "minimal_risk", reasoning };
+  note("no_relevant_flags", "No relevant flags: category 'minimal_risk'.");
+  return { category: "minimal_risk", reasoning, reasoningCodes };
 }
 
 // ─── High-Risk-System Pre-Production-Gate ──────────────────────
@@ -212,41 +257,45 @@ export function validateHighRiskProductionGate(
   const blockers: Blocker[] = [];
 
   const checks: Array<[keyof HighRiskProductionReadiness, string, string]> = [
-    ["hasQms", "missing_qms", "QMS (Art. 17) erforderlich fuer High-Risk."],
+    [
+      "hasQms",
+      "missing_qms",
+      "A QMS (Art. 17) is required for high-risk systems.",
+    ],
     [
       "hasRiskManagement",
       "missing_risk_mgmt",
-      "Risk-Management (Art. 9) erforderlich.",
+      "Risk management (Art. 9) is required.",
     ],
     [
       "hasDataGovernance",
       "missing_data_gov",
-      "Data-Governance (Art. 10) erforderlich.",
+      "Data governance (Art. 10) is required.",
     ],
     [
       "hasTechnicalDocumentation",
       "missing_tech_doc",
-      "Technical-Documentation (Art. 11 + Annex IV) erforderlich.",
+      "Technical documentation (Art. 11 and Annex IV) is required.",
     ],
     [
       "hasOperationalLogging",
       "missing_op_logging",
-      "Operational-Logging (Art. 12) erforderlich.",
+      "Operational logging (Art. 12) is required.",
     ],
     [
       "hasHumanOversight",
       "missing_oversight",
-      "Human-Oversight (Art. 14) erforderlich.",
+      "Human oversight (Art. 14) is required.",
     ],
     [
       "hasConformityAssessment",
       "missing_conformity",
-      "Conformity-Assessment (Art. 43) erforderlich.",
+      "A conformity assessment (Art. 43) is required.",
     ],
     [
       "ceMarkingAffixed",
       "missing_ce_marking",
-      "CE-Marking muss affixed sein vor Markteinfuehrung.",
+      "The CE marking must be affixed before the system is placed on the market.",
     ],
   ];
 

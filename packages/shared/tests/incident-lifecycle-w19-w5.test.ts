@@ -26,13 +26,13 @@ import {
   type BreachSnapshot,
 } from "../src/state-machines/dpms-breach";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] `arr[i]` is `T | undefined` under `noUncheckedIndexedAccess`.
+// In a test a missing element is not an edge case to be pushed away with `!`,
+// but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -168,7 +168,7 @@ describe("Breach Gate-10 — 72h-deadline-exceeded warning (Wave-19-W5)", () => 
     const overdue = blockers.find((b) => b.code === "72h_deadline_exceeded");
     expect(overdue).toBeDefined();
     expect(overdue?.severity).toBe("warning");
-    expect(overdue?.message).toMatch(/72h-Frist ueberschritten/);
+    expect(overdue?.message).toMatch(/72h deadline is exceeded/);
   });
 
   it("does NOT issue 72h_deadline_exceeded when detected within 72h", () => {

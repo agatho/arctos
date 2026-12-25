@@ -19,15 +19,15 @@ import { importXml } from "../../src/model/index";
 import { buildTextAlternative } from "../../src/viewer/TextAlternative";
 
 /**
- * Rendering-Durchlauf über den gesamten Testkorpus.
+ * Rendering pass over the entire test corpus.
  *
- * Zugesichert wird (Aufgabe 4):
- * - kein Fehler beim Zeichnen
- * - jedes Element der Szene hat eine SVG-Entsprechung
- * - keine Nullflächen
- * - keine NaN-Koordinaten im erzeugten SVG
+ * Guaranteed (task 4):
+ * - no error while drawing
+ * - every element of the scene has an SVG counterpart
+ * - no zero areas
+ * - no NaN coordinates in the generated SVG
  *
- * Nebenbei entstehen die sichtbaren Belege in `test/draw/rendered/`.
+ * As a side effect the visible evidence is produced in `test/draw/rendered/`.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -67,9 +67,9 @@ beforeAll(async () => {
       const result = await importXml(entry.xml);
       definitions = result.definitions;
     } catch {
-      // Nicht einlesbare Dateien sind Sache der Modellschicht, nicht des
-      // Renderers — hier bewusst übersprungen statt fälschlich als
-      // Renderfehler gezählt.
+      // Unreadable files are the model layer's business, not the renderer's
+      // — deliberately skipped here instead of wrongly being counted as
+      // render errors.
       continue;
     }
 
@@ -90,29 +90,29 @@ beforeAll(async () => {
   }
 
   writeFileSync(join(OUT_DIR, "_index.html"), contactSheet(rendered), "utf8");
-}, 60_000);
+}, 180_000);
 
-describe("Korpus-Rendering", () => {
-  it("der Korpus ist nicht leer", () => {
+describe("corpus rendering", () => {
+  it("the corpus is not empty", () => {
     expect(entries.length).toBeGreaterThan(10);
   });
 
-  it("mindestens fünf Diagramme wurden als eigenständige SVG-Dateien abgelegt", () => {
+  it("at least five diagrams were stored as standalone SVG files", () => {
     const files = readdirSync(OUT_DIR).filter((file) => file.endsWith(".svg"));
     expect(files.length).toBeGreaterThanOrEqual(5);
   });
 
-  it("Dateien ohne DI erzeugen eine leere Szene statt eines Fehlers", () => {
-    // Der Korpus enthält absichtlich Diagramme ohne DI-Abschnitt.
+  it("files without DI produce an empty scene instead of an error", () => {
+    // The corpus deliberately contains diagrams without a DI section.
     expect(empty.length).toBeGreaterThan(0);
     for (const name of empty) {
       const source = entries.find((entry) => entry.name === name)?.xml ?? "";
-      // Leer ist nur richtig, wenn die Datei tatsächlich keine zeichenbare DI hat.
+      // Empty is only right if the file really has no drawable DI.
       expect(source, name).not.toMatch(/BPMNShape/);
     }
   });
 
-  it("jedes Element der Szene hat genau eine SVG-Entsprechung", () => {
+  it("every element of the scene has exactly one SVG counterpart", () => {
     for (const item of rendered) {
       const ids = new Set<string>();
       for (const node of Array.from(
@@ -126,19 +126,19 @@ describe("Korpus-Rendering", () => {
       for (const shape of item.scene.shapes) {
         expect(
           ids.has(shape.id),
-          `${item.name}: Knoten ${shape.id} fehlt im SVG`,
+          `${item.name}: node ${shape.id} is missing in the SVG`,
         ).toBe(true);
       }
       for (const connection of item.scene.connections) {
         expect(
           ids.has(connection.id),
-          `${item.name}: Kante ${connection.id} fehlt im SVG`,
+          `${item.name}: edge ${connection.id} is missing in the SVG`,
         ).toBe(true);
       }
     }
   });
 
-  it("jede Elementgruppe trägt eine Rolle und einen zugänglichen Namen", () => {
+  it("every element group carries a role and an accessible name", () => {
     for (const item of rendered) {
       for (const node of Array.from(
         item.svgRoot.querySelectorAll("g.djs-element"),
@@ -154,7 +154,7 @@ describe("Korpus-Rendering", () => {
     }
   });
 
-  it("keine Nullflächen", () => {
+  it("no zero areas", () => {
     for (const item of rendered) {
       for (const shape of item.scene.shapes) {
         expect(shape.width, `${item.name}/${shape.id}`).toBeGreaterThan(0);
@@ -163,7 +163,7 @@ describe("Korpus-Rendering", () => {
     }
   });
 
-  it("keine NaN- oder Infinity-Koordinaten im erzeugten SVG", () => {
+  it("no NaN or Infinity coordinates in the produced SVG", () => {
     for (const item of rendered) {
       expect(item.svg, item.name).not.toMatch(/NaN/);
       expect(item.svg, item.name).not.toMatch(/Infinity/);
@@ -171,7 +171,7 @@ describe("Korpus-Rendering", () => {
     }
   });
 
-  it("jedes gezeichnete Element trägt seinen BPMN-Typ", () => {
+  it("every drawn element carries its BPMN type", () => {
     for (const item of rendered) {
       for (const visual of Array.from(
         item.svgRoot.querySelectorAll("g.djs-visual"),
@@ -181,7 +181,7 @@ describe("Korpus-Rendering", () => {
     }
   });
 
-  it("der Viewport umschließt alle Elemente", () => {
+  it("the viewport encloses all elements", () => {
     for (const item of rendered) {
       const viewBox = (item.svgRoot.getAttribute("viewBox") ?? "")
         .split(" ")
@@ -194,7 +194,7 @@ describe("Korpus-Rendering", () => {
         vw === undefined ||
         vh === undefined
       ) {
-        throw new Error(`${item.name}: unvollständige viewBox`);
+        throw new Error(`${item.name}: incomplete viewBox`);
       }
       for (const shape of item.scene.shapes) {
         expect(shape.x, `${item.name}/${shape.id}`).toBeGreaterThanOrEqual(vx);
@@ -211,7 +211,7 @@ describe("Korpus-Rendering", () => {
     }
   });
 
-  it("nicht unterstützte Typen sind ausgewiesen, nicht unsichtbar", () => {
+  it("unsupported types are marked, not invisible", () => {
     const unsupported = new Set<string>();
     for (const item of rendered) {
       for (const node of Array.from(
@@ -224,11 +224,11 @@ describe("Korpus-Rendering", () => {
         }
       }
     }
-    // Dokumentiert den Ist-Stand: was hier auftaucht, fehlt im Renderer.
+    // Documents the current state: whatever shows up here is missing in the renderer.
     expect([...unsupported].sort()).toEqual([]);
   });
 
-  it("die Textalternative zählt so viele Schritte wie die Szene Knoten hat", () => {
+  it("the text alternative counts as many steps as the scene has nodes", () => {
     for (const item of rendered) {
       const alternative = buildTextAlternative(item.scene);
       const navigable = item.scene.shapes.filter(
@@ -247,20 +247,20 @@ function contactSheet(items: readonly Rendered[]): string {
       (item) =>
         `<figure><figcaption>${escapeHtml(item.name)} — ${String(
           item.scene.shapes.length,
-        )} Knoten, ${String(item.scene.connections.length)} Kanten</figcaption>` +
+        )} nodes, ${String(item.scene.connections.length)} edges</figcaption>` +
         `<img src="${encodeURIComponent(item.name)}.svg" alt="${escapeHtml(item.name)}"></figure>`,
     )
     .join("\n");
 
   return `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><title>ARCTOS BPMN-Renderer — Korpus</title>
+<html lang="en"><head><meta charset="utf-8"><title>ARCTOS BPMN renderer — corpus</title>
 <style>
  body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; background: #f6f7f9; color: #12181f; }
  figure { background: #fff; border: 1px solid #d5d9de; border-radius: 6px; margin: 0 0 1.5rem; padding: 1rem; }
  figcaption { font-weight: 600; margin-bottom: .75rem; }
  img { max-width: 100%; height: auto; }
 </style></head>
-<body><h1>Gerenderter Testkorpus (${String(items.length)} Diagramme)</h1>
+<body><h1>Rendered test corpus (${String(items.length)} diagrams)</h1>
 ${cards}
 </body></html>
 `;

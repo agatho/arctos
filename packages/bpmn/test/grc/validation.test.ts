@@ -1,13 +1,13 @@
 /// <reference lib="dom" />
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-011] Der Validierungsmarker der Sicht
- * „Modellierung".
+ * [ARCTOS-FULL-2026-08-31 · OP-011] The validation marker of the "Modelling"
+ * view.
  *
- * Die Sicht war seit `STUFE2-A2-GRC.md` §6 angelegt und ließ den Slot frei.
- * Geprüft wird hier vor allem die eine Eigenschaft, wegen der dieser Layer
- * überhaupt gebaut ist: **er gibt keine Entwarnung.** Ohne beigelegte
- * Befundliste sagt er nichts — nicht „in Ordnung".
+ * The view had been set up since `STUFE2-A2-GRC.md` §6 and left the slot
+ * free. What is checked here above all is the one property this layer was
+ * built for in the first place: **it gives no all-clear.** Without an
+ * attached findings list it says nothing — not "all right".
  */
 
 import { describe, expect, it } from "vitest";
@@ -24,7 +24,7 @@ import {
 } from "../../src/verify/markers";
 import { corpusScene } from "./helpers";
 
-async function modell(validation?: readonly GrcValidationFinding[]) {
+async function buildModel(validation?: readonly GrcValidationFinding[]) {
   const scene = await corpusScene("repo-prd-sales-with-gateway");
   return buildOverlayModel(scene, EMPTY_OVERLAY_DATA, {
     view: viewById("modeling"),
@@ -32,24 +32,24 @@ async function modell(validation?: readonly GrcValidationFinding[]) {
   });
 }
 
-describe("Sicht Modellierung — Validierungsmarker", () => {
-  it("ist registriert und in der Sicht aktiv", () => {
+describe("Modelling view — validation markers", () => {
+  it("is registered and active in the view", () => {
     expect(defaultRegistry().get("validation")).toBeDefined();
     expect(GRC_VIEWS.modeling.layers).toContain("validation");
   });
 
-  it("schweigt ohne Befundliste und behauptet NICHT Fehlerfreiheit", async () => {
-    // Der Kern des Layers. Ein grünes Häkchen ohne gelaufene Prüfung wäre
-    // eine Entwarnung, die kein Werkzeug gedeckt hat.
-    const model = await modell();
+  it("stays silent without a findings list and does NOT claim freedom from errors", async () => {
+    // The core of the layer. A green tick without a check having run would be
+    // an all-clear that no tool backed up.
+    const model = await buildModel();
     expect(model.elements.size).toBe(0);
     expect(model.legend.some((group) => group.layerId === "validation")).toBe(
       false,
     );
   });
 
-  it("setzt einen kritischen Marker an das betroffene Element", async () => {
-    const model = await modell([
+  it("places a critical marker on the affected element", async () => {
+    const model = await buildModel([
       {
         rule: "FLOW_WITHOUT_TARGET",
         severity: "error",
@@ -64,8 +64,8 @@ describe("Sicht Modellierung — Validierungsmarker", () => {
     expect(badge?.signal.describe).toContain("SequenceFlow ohne targetRef");
   });
 
-  it("unterscheidet Fehler und Warnung in Ton und Text", async () => {
-    const model = await modell([
+  it("distinguishes error and warning in tone and text", async () => {
+    const model = await buildModel([
       {
         rule: "DI_MISSING",
         severity: "warning",
@@ -76,11 +76,11 @@ describe("Sicht Modellierung — Validierungsmarker", () => {
     const badge = model.elements.get("Task_offer")?.resolution.badges.get("BR");
     expect(badge?.signal.tone).toBe("warn");
     expect(badge?.signal.text).toBe("?1");
-    expect(badge?.signal.describe).toContain("1 Warnung");
+    expect(badge?.signal.describe).toContain("1 warning");
   });
 
-  it("zeichnet nichts an einem Element ohne Befund", async () => {
-    const model = await modell([
+  it("draws nothing on an element without a finding", async () => {
+    const model = await buildModel([
       {
         rule: "DUPLICATE_ID",
         severity: "error",
@@ -91,10 +91,10 @@ describe("Sicht Modellierung — Validierungsmarker", () => {
     expect(model.elements.get("Task_qualify")).toBeUndefined();
   });
 
-  it("lässt einen Befund ohne Element an keinem Shape auftauchen", async () => {
-    // Ihn irgendwo hinzuhängen wäre eine erfundene Zuordnung; er gehört in
-    // eine Liste, nicht an eine Form.
-    const model = await modell([
+  it("makes a finding without an element appear on no shape", async () => {
+    // Hanging it somewhere would be an invented assignment; it belongs in a
+    // list, not on a shape.
+    const model = await buildModel([
       {
         rule: "unknown-element",
         severity: "warning",
@@ -104,7 +104,7 @@ describe("Sicht Modellierung — Validierungsmarker", () => {
     expect(model.elements.size).toBe(0);
   });
 
-  it("ordnet Fehler vor Warnungen und ist reihenfolgestabil", async () => {
+  it("orders errors before warnings and is order-stable", async () => {
     const findings: GrcValidationFinding[] = [
       {
         rule: "DI_MISSING",
@@ -119,21 +119,21 @@ describe("Sicht Modellierung — Validierungsmarker", () => {
         message: "A",
       },
     ];
-    const a = await modell(findings);
-    const b = await modell([...findings].reverse());
-    const textOf = (model: Awaited<ReturnType<typeof modell>>) =>
+    const a = await buildModel(findings);
+    const b = await buildModel([...findings].reverse());
+    const textOf = (model: Awaited<ReturnType<typeof buildModel>>) =>
       model.elements.get("Task_offer")?.resolution.badges.get("BR")?.signal
         .describe;
     expect(textOf(a)).toBe(textOf(b));
-    // Fehler zuerst, Warnung danach — nicht in der Reihenfolge, in der ein
-    // Prüfwerkzeug den Baum durchläuft.
+    // Errors first, warnings after — not in the order in which a checking
+    // tool walks the tree.
     const text = textOf(a) ?? "";
-    expect(text.indexOf("Modellfehler")).toBeLessThan(text.indexOf("Warnung"));
-    expect(text.startsWith("1 Modellfehler")).toBe(true);
+    expect(text.indexOf("model error")).toBeLessThan(text.indexOf("warning"));
+    expect(text.startsWith("1 model error")).toBe(true);
   });
 
-  it("zeigt die Legende erst, wenn es Befunde gibt", async () => {
-    const model = await modell([
+  it("shows the legend only when there are findings", async () => {
+    const model = await buildModel([
       {
         rule: "DUPLICATE_ID",
         severity: "error",
@@ -147,28 +147,28 @@ describe("Sicht Modellierung — Validierungsmarker", () => {
   });
 });
 
-describe("verify/markers — die Übersetzung", () => {
-  it("ordnet jede Invariante ausdrücklich ein", () => {
-    // Der Wächter gegen die stille Lücke: ein neuer InvariantCode ohne
-    // Einstufung fällt hier auf und nicht erst im Diagramm.
+describe("verify/markers — the translation", () => {
+  it("classifies every invariant explicitly", () => {
+    // The guard against the silent gap: a new InvariantCode without a
+    // classification stands out here and not only in the diagram.
     for (const [code, severity] of Object.entries(INVARIANT_SEVERITY)) {
       expect(["error", "warning"], code).toContain(severity);
     }
     expect(Object.keys(INVARIANT_SEVERITY).length).toBeGreaterThanOrEqual(35);
   });
 
-  it("macht aus einem unbekannten Code einen Fehler, keine Warnung", () => {
-    // Eine Regel, die niemand eingeordnet hat, als harmlos anzuzeigen wäre
-    // genau die Entwarnung, die dieser Layer nicht geben darf.
+  it("turns an unknown code into an error, not a warning", () => {
+    // Displaying a rule nobody has classified as harmless would be exactly
+    // the all-clear this layer must not give.
     const [finding] = fromInvariantViolations([
       { code: "GANZ_NEU", message: "?", elementId: "Task_1" },
     ]);
     expect(finding?.severity).toBe("error");
   });
 
-  it("übernimmt die Einstufung des Dokumentenprüfers unverändert", () => {
-    // Zwei Einstufungen derselben Regel an zwei Stellen wären eine zweite
-    // Wahrheit.
+  it("adopts the document checker's classification unchanged", () => {
+    // Two classifications of the same rule in two places would be a second
+    // truth.
     const out = fromVerifyViolations([
       { id: "ref/flow-source", severity: "error", message: "x" },
       { id: "di/missing", severity: "warning", message: "y" },
@@ -179,7 +179,7 @@ describe("verify/markers — die Übersetzung", () => {
     ]);
   });
 
-  it("nennt bei einem Schemabefund die Zeile und erfindet kein Element", () => {
+  it("names the line for a schema finding and invents no element", () => {
     const [finding] = fromSchemaFindings([
       {
         kind: "unknown-attribute",
@@ -189,7 +189,7 @@ describe("verify/markers — die Übersetzung", () => {
       },
     ]);
     expect(finding?.severity).toBe("warning");
-    expect(finding?.message).toContain("Zeile 12");
+    expect(finding?.message).toContain("line 12");
     expect(finding).not.toHaveProperty("elementId");
   });
 });

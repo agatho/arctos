@@ -1,6 +1,6 @@
-import { db, vendor, vendorDueDiligence } from "@grc/db";
+import { db, ddSession, vendor, vendorDueDiligence } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and, isNull, count, sql } from "drizzle-orm";
+import { eq, and, isNull, count, sql, inArray, desc } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -73,18 +73,59 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       .select({
         id: vendorDueDiligence.id,
         vendorId: vendorDueDiligence.vendorId,
+        vendorName: vendor.name,
         status: vendorDueDiligence.status,
         sentAt: vendorDueDiligence.sentAt,
       })
       .from(vendorDueDiligence)
+      .innerJoin(vendor, eq(vendor.id, vendorDueDiligence.vendorId))
       .where(
         and(
           eq(vendorDueDiligence.orgId, ctx.orgId),
           sql`${vendorDueDiligence.status} IN ('pending', 'in_progress')`,
         ),
       )
+      .orderBy(desc(vendorDueDiligence.sentAt))
       .limit(20),
   ]);
+
+  // [OP-493] The due-diligence record stays 'pending' until the reviewer
+  // accepts the submission, so its status alone says nothing about where the
+  // questionnaire is. The latest portal session of each record does.
+  const ddIds = pendingDD.map((d) => d.id);
+  const sessions =
+    ddIds.length > 0
+      ? await db
+          .select({
+            id: ddSession.id,
+            dueDiligenceId: ddSession.dueDiligenceId,
+            status: ddSession.status,
+            submittedAt: ddSession.submittedAt,
+          })
+          .from(ddSession)
+          .where(
+            and(
+              eq(ddSession.orgId, ctx.orgId),
+              inArray(ddSession.dueDiligenceId, ddIds),
+            ),
+          )
+          .orderBy(desc(ddSession.createdAt))
+      : [];
+  const latestSession = new Map<string, (typeof sessions)[number]>();
+  for (const s of sessions) {
+    if (s.dueDiligenceId && !latestSession.has(s.dueDiligenceId)) {
+      latestSession.set(s.dueDiligenceId, s);
+    }
+  }
+  const pendingDueDiligence = pendingDD.map((d) => {
+    const s = latestSession.get(d.id);
+    return {
+      ...d,
+      sessionId: s?.id ?? null,
+      sessionStatus: s?.status ?? null,
+      submittedAt: s?.submittedAt ?? null,
+    };
+  });
 
   const byTier: Record<string, number> = {};
   for (const row of tierDistribution) {
@@ -103,7 +144,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       byStatus,
       lksgRelevantCount,
       overdueAssessments,
-      pendingDueDiligence: pendingDD,
+      pendingDueDiligence,
     },
   });
 });

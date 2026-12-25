@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { BookOpen, HelpCircle, X as XIcon } from "lucide-react";
 import {
   resolveHandbookForPath,
@@ -20,7 +20,7 @@ import { ModalBackdrop, useModalDialog } from "@/components/ui/modal-shell";
  */
 export function ModuleHelpButton() {
   const pathname = usePathname();
-  const locale = useLocale();
+  const t = useTranslations("moduleHelp");
   const [open, setOpen] = useState(false);
 
   const handbook = useMemo(() => resolveHandbookForPath(pathname), [pathname]);
@@ -33,20 +33,14 @@ export function ModuleHelpButton() {
         type="button"
         onClick={() => setOpen(true)}
         className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 hover:text-blue-700"
-        title={locale === "de" ? "Modul-Handbuch" : "Module handbook"}
-        aria-label={
-          locale === "de" ? "Modul-Handbuch öffnen" : "Open module handbook"
-        }
+        title={t("buttonTitle")}
+        aria-label={t("openLabel")}
       >
         <HelpCircle size={18} />
       </button>
 
       {open && (
-        <HandbookSheet
-          handbook={handbook}
-          locale={locale}
-          onClose={() => setOpen(false)}
-        />
+        <HandbookSheet handbook={handbook} onClose={() => setOpen(false)} />
       )}
     </>
   );
@@ -54,16 +48,19 @@ export function ModuleHelpButton() {
 
 function HandbookSheet({
   handbook,
-  locale,
   onClose,
 }: {
   handbook: ModuleHandbook;
-  locale: string;
   onClose: () => void;
 }) {
   const tCommon = useTranslations("common");
-  const title = locale === "de" ? handbook.titleDe : handbook.titleEn;
-  const tagline = locale === "de" ? handbook.taglineDe : handbook.taglineEn;
+  const tHelp = useTranslations("moduleHelp");
+  // [OP-532] Every handbook text comes from the `handbook` namespace; the
+  // TypeScript module only carries the structure.
+  const tBook = useTranslations("handbook");
+  const moduleKey = handbook.key;
+  const title = tBook(`modules.${moduleKey}.title`);
+  const tagline = tBook(`modules.${moduleKey}.tagline`);
   const { dialogProps, titleId } = useModalDialog(true, onClose);
 
   return (
@@ -111,61 +108,44 @@ function HandbookSheet({
         {/* Frameworks badge strip */}
         {handbook.frameworks.length > 0 && (
           <div className="flex flex-wrap gap-1.5 border-b border-gray-100 bg-gray-50 px-6 py-3">
-            {handbook.frameworks.map((f) => (
-              <span
-                key={f}
-                className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2 py-0.5 text-[10px] font-medium text-blue-700"
-              >
-                {f}
-              </span>
-            ))}
+            {handbook.frameworks.map((f) => {
+              const label =
+                typeof f === "string" ? f : tBook(`frameworks.${f.key}`);
+              return (
+                <span
+                  key={label}
+                  className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2 py-0.5 text-[10px] font-medium text-blue-700"
+                >
+                  {label}
+                </span>
+              );
+            })}
           </div>
         )}
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5">
           <div className="space-y-5">
-            {handbook.sections.map((section, idx) => (
-              <section key={idx}>
+            {handbook.sections.map((section) => (
+              <section key={section}>
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">
-                  {locale === "de" ? section.headingDe : section.headingEn}
+                  {section === "lineOfDefense"
+                    ? tBook(
+                        `lineOfDefense.${handbook.lineOfDefense ?? "first"}`,
+                      )
+                    : tBook(`sectionHeadings.${section}`)}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                  {locale === "de" ? section.bodyDe : section.bodyEn}
+                  {tBook(`modules.${moduleKey}.sections.${section}`)}
                 </p>
               </section>
             ))}
           </div>
-
-          {/* External links */}
-          {handbook.externalLinks && handbook.externalLinks.length > 0 && (
-            <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                {locale === "de" ? "Weiterführend" : "Further reading"}
-              </h3>
-              <ul className="mt-2 space-y-1.5 text-sm">
-                {handbook.externalLinks.map((l) => (
-                  <li key={l.href}>
-                    <a
-                      href={l.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-700 hover:underline"
-                    >
-                      {locale === "de" ? l.labelDe : l.labelEn}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
 
         {/* Footer */}
         <div className="border-t border-gray-200 px-6 py-3 text-[11px] text-gray-500">
-          {locale === "de"
-            ? "Tipp: Drücken Sie die Esc-Taste, um das Handbuch zu schließen."
-            : "Tip: press Esc to close the handbook."}
+          {tHelp("escHint")}
         </div>
       </div>
     </div>

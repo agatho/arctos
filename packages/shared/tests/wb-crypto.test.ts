@@ -1,9 +1,9 @@
-// Tests für Whistleblowing-Crypto-Helpers (sicherheitskritisch)
-// Bezug: packages/shared/src/wb-crypto.ts — AES-256-GCM für anonyme Whistleblower-Mailboxen
+// Tests for the whistleblowing crypto helpers (security-critical)
+// Reference: packages/shared/src/wb-crypto.ts — AES-256-GCM for anonymous whistleblower mailboxes
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
-// Test-Key (32 Bytes hex = 64 chars). Nur für Tests verwendet.
+// Test key (32 bytes hex = 64 chars). Used for tests only.
 const TEST_KEY =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
@@ -15,7 +15,7 @@ afterAll(() => {
   delete process.env.WB_ENCRYPTION_KEY;
 });
 
-// Lazy import: nach env-setup
+// Lazy import: after env setup
 async function load() {
   return await import("../src/wb-crypto");
 }
@@ -50,15 +50,14 @@ describe("encrypt / decrypt", () => {
     const { encrypt } = await load();
     const a = encrypt("identisch");
     const b = encrypt("identisch");
-    expect(a).not.toBe(b); // unterschiedliche IVs garantieren das
+    expect(a).not.toBe(b); // different IVs guarantee this
   });
 
   it("ciphertext carries the v2 envelope (key id + AAD binding)", async () => {
     const { encrypt } = await load();
-    // #WP8-S07-19: Chiffrate tragen jetzt `v2:<keyId>:<aad>:<base64>`.
-    // Die Schluesselkennung ist die Voraussetzung fuer Rotation, die
-    // AAD-Bindung verhindert, dass ein Chiffrat zwischen Zeilen
-    // verschoben werden kann.
+    // #WP8-S07-19: ciphertexts now carry `v2:<keyId>:<aad>:<base64>`.
+    // The key id is the prerequisite for rotation; the AAD binding
+    // prevents a ciphertext from being moved between rows.
     expect(encrypt("test")).toMatch(/^v2:default::[A-Za-z0-9+/]+=*$/);
     expect(encrypt("test", "wb_case_message:abc")).toMatch(
       /^v2:default:[A-Za-z0-9_-]+:[A-Za-z0-9+/]+=*$/,
@@ -80,8 +79,8 @@ describe("encrypt / decrypt", () => {
 
   it("refuses a ciphertext that belongs to a different record (AAD)", async () => {
     const { encrypt, decrypt } = await load();
-    // S07-19.3: ohne AAD-Bindung konnte das Chiffrat von Meldung A nach
-    // Meldung B kopiert werden und die Entschluesselung gelang unbemerkt.
+    // S07-19.3: without AAD binding the ciphertext could be copied from
+    // report A to report B and decryption succeeded unnoticed.
     const ct = encrypt("Hinweis A", "wb_case_message:aaaa");
     expect(decrypt(ct, "wb_case_message:aaaa")).toBe("Hinweis A");
     expect(() => decrypt(ct, "wb_case_message:bbbb")).toThrow(/AAD mismatch/);
@@ -95,8 +94,8 @@ describe("encrypt / decrypt", () => {
     process.env.WB_ENCRYPTION_KEY = NEW;
     process.env.WB_ENCRYPTION_KEY_PREVIOUS = OLD;
     try {
-      // S07-19.2: vorher gab es keinen Rotationspfad — ein
-      // Schluesselwechsel machte alle Bestandsmeldungen unlesbar.
+      // S07-19.2: before, there was no rotation path — a key change
+      // made all existing reports unreadable.
       expect(decrypt(ct)).toBe("vor der Rotation");
     } finally {
       process.env.WB_ENCRYPTION_KEY = OLD;
@@ -118,10 +117,10 @@ describe("encrypt / decrypt", () => {
       : ct;
     const decoded = Buffer.from(payload, "base64").toString("utf8");
     const [iv, tag, ciphertext] = decoded.split(":");
-    // [OP-065] Das Format ist `iv:tag:ciphertext`. Fehlt ein Teil, prüft der
-    // Test etwas anderes als er behauptet — und soll das sagen.
+    // [OP-065] The format is `iv:tag:ciphertext`. If a part is missing, the
+    // test checks something other than it claims — and should say so.
     if (iv === undefined || tag === undefined || ciphertext === undefined) {
-      throw new Error(`unerwartetes Chiffratformat: ${decoded.slice(0, 40)}`);
+      throw new Error(`unexpected ciphertext format: ${decoded.slice(0, 40)}`);
     }
     const tamperedHex =
       ciphertext.slice(0, -1) + (ciphertext.slice(-1) === "0" ? "1" : "0");
@@ -189,14 +188,14 @@ describe("hashIp", () => {
     expect(h).toHaveLength(64);
   });
 
-  // #WP8-S07-02 — dieser Test stand vorher hier:
+  // #WP8-S07-02 — this test used to be here:
   //
   //   it("matches SHA-256 reference for a known input", ...)
   //     expect(hashIp("127.0.0.1")).toBe("12ca17b4…")   // sha256("127.0.0.1")
   //
-  // Er hat den Defekt nicht gefunden, sondern festgeschrieben: die
-  // Uebereinstimmung mit dem ungesalzenen SHA-256 einer bekannten Eingabe
-  // IST die Rueckrechenbarkeit. Er ist durch die drei folgenden ersetzt.
+  // It did not find the defect, it cemented it: matching the unsalted
+  // SHA-256 of a known input IS the reversibility. It has been replaced by
+  // the three below.
   it("is not the unsalted SHA-256 of the address (dictionary attack)", async () => {
     const { hashIp } = await load();
     const { createHash } = await import("crypto");
@@ -210,8 +209,8 @@ describe("hashIp", () => {
   it("resists a dictionary attack over a whole /24 network", async () => {
     const { hashIp } = await load();
     const { createHash } = await import("crypto");
-    // Genau der Angriff aus dem Auditbericht: 256 Hashes reichten, um die
-    // Adresse der hinweisgebenden Person zu benennen.
+    // Exactly the attack from the audit report: 256 hashes were enough to
+    // name the address of the whistleblower.
     const target = hashIp("10.20.30.44");
     const guesses = new Set<string>();
     for (let i = 0; i < 256; i++) {
@@ -225,7 +224,7 @@ describe("hashIp", () => {
     const a = hashIp("203.0.113.42", "11111111-1111-1111-1111-111111111111");
     const b = hashIp("203.0.113.42", "22222222-2222-2222-2222-222222222222");
     expect(a).not.toBe(b);
-    // innerhalb eines Mandanten bleibt die Duplikaterkennung erhalten
+    // within one tenant, duplicate detection is preserved
     expect(a).toBe(
       hashIp("203.0.113.42", "11111111-1111-1111-1111-111111111111"),
     );

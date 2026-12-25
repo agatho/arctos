@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Languages } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,6 +29,7 @@ export function LanguageIndicator({
   value,
   activeLanguageCount,
 }: LanguageIndicatorProps) {
+  const t = useTranslations("translations");
   if (!value || typeof value !== "object" || activeLanguageCount <= 1) {
     return null;
   }
@@ -74,7 +76,7 @@ export function LanguageIndicator({
         <TooltipContent>
           {filledLanguages.map((l) => l.toUpperCase()).join(", ")}
           {" — "}
-          {activeLanguageCount - count} missing
+          {t("indicator.missing", { count: activeLanguageCount - count })}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

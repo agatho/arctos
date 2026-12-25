@@ -15,19 +15,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTranslations } from "next-intl";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch
- * ("Vertraege", "loeschen" mit transliterierten Umlauten).
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German
+ * ("Vertraege", "loeschen" with transliterated umlauts).
  *
- * ZWEI BARRIEREFREIHEITSMAENGEL, die beim Umstellen sichtbar wurden — dieselbe
- * Klasse wie C-13 aus Welle 5a:
- *   • Die 60 Auswahlknoepfe der Berechtigungsmatrix trugen KEINEN
- *     zugaenglichen Namen. Ein Screenreader las „Optionsfeld" — sechzig Mal,
- *     ohne zu sagen, welches Modul und welche Stufe gemeint ist.
- *   • Die Modulspalte war ein `<td>`, kein `<th scope="row">`; damit fehlte
- *     auch die Zeilenzuordnung, die eine Tabelle ueberhaupt lesbar macht.
- * Beides ist behoben; die Beschriftung kommt aus dem Katalog.
+ * TWO ACCESSIBILITY DEFECTS that became visible during the switch — the same
+ * class as C-13 from Wave 5a:
+ *   • The 60 radio buttons of the permission matrix carried NO
+ *     accessible name. A screen reader read "radio button" — sixty times,
+ *     without saying which module and which level is meant.
+ *   • The module column was a `<td>`, not a `<th scope="row">`; with that the
+ *     row association was missing too, which is what makes a table readable at all.
+ * Both are fixed; the labelling comes from the catalogue.
  */
 
 const MODULE_KEYS = [
@@ -72,15 +73,15 @@ interface Role {
   permissions: Permission[];
 }
 
-export default function RolesAdminPage() {
+function RolesAdminPageContent() {
   const t = useTranslations("admin");
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: roles = [],
     isPending: loading,
@@ -374,13 +375,13 @@ function RoleForm({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
           <label
-            htmlFor={`${a11yId}-rollenname`}
+            htmlFor={`${a11yId}-role-name`}
             className="block text-xs font-medium text-gray-600 mb-1"
           >
             {t("roles.form.name")}
           </label>
           <input
-            id={`${a11yId}-rollenname`}
+            id={`${a11yId}-role-name`}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("roles.form.namePlaceholder")}
@@ -389,13 +390,13 @@ function RoleForm({
         </div>
         <div>
           <label
-            htmlFor={`${a11yId}-beschreibung`}
+            htmlFor={`${a11yId}-description`}
             className="block text-xs font-medium text-gray-600 mb-1"
           >
             {t("roles.form.description")}
           </label>
           <input
-            id={`${a11yId}-beschreibung`}
+            id={`${a11yId}-description`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t("roles.form.descriptionPlaceholder")}
@@ -404,13 +405,13 @@ function RoleForm({
         </div>
         <div>
           <label
-            htmlFor={`${a11yId}-farbe`}
+            htmlFor={`${a11yId}-color`}
             className="block text-xs font-medium text-gray-600 mb-1"
           >
             {t("roles.form.color")}
           </label>
           <input
-            id={`${a11yId}-farbe`}
+            id={`${a11yId}-color`}
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
@@ -487,10 +488,10 @@ function RoleForm({
           ) : (
             <Save size={12} className="mr-1" />
           )}
-          {/* NICHT `common.actions.refresh`: dort steht zwar dasselbe deutsche
-              Wort „Aktualisieren", englisch aber „Refresh" — und dieser Knopf
-              speichert, er laedt nicht neu. Gleicher Text ist noch kein
-              gleicher Schluessel. */}
+          {/* NOT `common.actions.refresh`: it does hold the same German
+              word ("Aktualisieren"), but in English "Refresh" — and this button
+              saves, it does not reload. The same text is not yet the
+              same key. */}
           {initial ? t("roles.form.update") : t("roles.form.create")}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
@@ -498,5 +499,14 @@ function RoleForm({
         </Button>
       </div>
     </div>
+  );
+}
+
+export default function RolesAdminPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <RolesAdminPageContent />
+    </>
   );
 }

@@ -1,9 +1,9 @@
 import { db, regulatoryCalendarEvent } from "@grc/db";
-// [ARCTOS-FULL-2026-08-31 / Restarbeiten] Die Route validierte gegen das
-// GENERISCHE Kalender-Schema (startAt/endAt/isAllDay/recurrence). Die Tabelle
-// `regulatory_calendar_event` verlangt `event_date` NOT NULL und kennt keines
-// dieser Felder — jeder POST lief in eine Constraint-Verletzung. Das passende
-// Schema liegt seit jeher daneben in schemas/regulatory-change.ts.
+// [ARCTOS-FULL-2026-08-31 / Remaining work] The route validated against the
+// GENERIC calendar schema (startAt/endAt/isAllDay/recurrence). The table
+// `regulatory_calendar_event` requires `event_date` NOT NULL and knows none
+// of these fields — every POST ran into a constraint violation. The matching
+// schema has always been right next to it in schemas/regulatory-change.ts.
 import {
   createRegulatoryCalendarEventSchema,
   calendarEventQuerySchema,

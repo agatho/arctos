@@ -1,15 +1,15 @@
 /**
- * Typen der Editor-Schicht.
+ * Types of the editor layer.
  *
- * Die Schicht liegt zwischen Nutzerhand und Modellierungsschicht. Sie hält
- * **keinen** eigenen Modellzustand und kennt **keine** eigenen BPMN-Regeln: was
- * erlaubt ist, beantwortet `rules` (aus `src/modeling/BpmnRules.ts`), was
- * geschieht, führt `modeling` aus. Alles hier ist Bedienung.
+ * The layer sits between the user's hand and the modelling layer. It holds
+ * **no** model state of its own and knows **no** BPMN rules of its own: what
+ * is allowed is answered by `rules` (from `src/modeling/BpmnRules.ts`), what
+ * happens is carried out by `modeling`. Everything here is interaction.
  *
- * Die Dienste sind bewusst über **strukturelle** Schnittstellen typisiert und
- * nicht über die Klassen aus `diagram-js`: die Laufzeitobjekte kommen von dort,
- * aber jeder Dienst dieser Schicht soll auch über einem Stub prüfbar sein —
- * dieselbe Entscheidung, die `src/modeling/types.ts` begründet.
+ * The services are deliberately typed via **structural** interfaces and not
+ * via the classes from `diagram-js`: the runtime objects come from there, but
+ * every service of this layer should also be testable over a stub — the same
+ * decision that `src/modeling/types.ts` justifies.
  */
 
 /// <reference lib="dom" />
@@ -33,18 +33,18 @@ export type {
 };
 
 /**
- * Zweite Achse aus Plan §2.4: zeigt die Oberfläche ihre Bedienelemente auch
- * dann, wenn nicht bearbeitet werden darf?
+ * Second axis from plan §2.4: does the interface show its controls even when
+ * editing is not permitted?
  *
- * `full` zeigt sie **deaktiviert samt Begründung** — richtig dort, wo `read`
- * aus einem fehlenden Recht folgt (`processes/[id]`, `readOnly = !canEdit`).
- * `minimal` lässt sie weg — richtig dort, wo `read` aus dem Kontext folgt
- * (Mitarbeiterportal, Versionsdialog); dort will niemand eine dauerhaft graue
- * Werkzeugleiste sehen.
+ * `full` shows them **disabled, with the reason** — right where `read`
+ * follows from a missing permission (`processes/[id]`,
+ * `readOnly = !canEdit`). `minimal` leaves them out — right where `read`
+ * follows from the context (employee portal, version dialog); nobody wants
+ * to see a permanently grey toolbar there.
  */
 export type EditorChrome = "full" | "minimal";
 
-/** Ergebnis einer Regelabfrage von `diagram-js`. */
+/** Result of a rule query from `diagram-js`. */
 export type RuleResult = boolean | string | null | undefined | object;
 
 export interface RulesLike {
@@ -102,7 +102,7 @@ export interface CommandStackLike {
   canRedo(): boolean;
 }
 
-/** Was die Editor-Schicht von der Modellierungsschicht braucht — nicht mehr. */
+/** What the editor layer needs from the modelling layer — no more. */
 export interface ModelingLike {
   createShape(
     shape: Record<string, unknown> | BpmnShape,
@@ -243,41 +243,41 @@ export interface GridSnappingLike {
   setActive(active: boolean): void;
 }
 
-/** Konfiguration der Editor-Schicht (`config.editor` im `didi`-Bootstrap). */
+/** Configuration of the editor layer (`config.editor` in the `didi` bootstrap). */
 export interface EditorConfig {
-  /** Zeigt der Aufbau seine Bedienelemente, wenn nicht bearbeitet wird? */
+  /** Does the set-up show its controls when not editing? */
   readonly chrome?: EditorChrome;
-  /** Wird gerade bearbeitet? Ergibt sich sonst aus der Modulliste. */
+  /** Is editing in progress? Otherwise derived from the module list. */
   readonly editable?: boolean;
-  /** Begründung, die eine deaktivierte Palette nennt. */
+  /** Reason that a disabled palette states. */
   readonly disabledReason?: string;
-  /** Rasterweite für das Verschieben per Tastatur. */
+  /** Grid step for moving by keyboard. */
   readonly gridStep?: number;
-  /** Feine Schrittweite (Alt gedrückt). */
+  /** Fine step size (Alt pressed). */
   readonly fineStep?: number;
-  /** Palette-Einträge ergänzen oder ersetzen. */
+  /** Add to or replace palette entries. */
   readonly paletteItems?: readonly PaletteItem[];
-  /** Einzelne Einträge ausblenden (IDs aus dem Katalog). */
+  /** Hide individual entries (IDs from the catalogue). */
   readonly hidePaletteItems?: readonly string[];
 }
 
-/** Ein Eintrag der kuratierten Palette. */
+/** An entry of the curated palette. */
 export interface PaletteItem {
-  /** Stabile Kennung, zugleich `data-action` im DOM. */
+  /** Stable identifier, also `data-action` in the DOM. */
   readonly id: string;
-  /** BPMN-Typ, der entsteht. */
+  /** BPMN type that is created. */
   readonly type: string;
-  /** Menschenlesbarer Name (deutsch) — zugleich zugänglicher Name. */
+  /** Human-readable name (German) — also the accessible name. */
   readonly title: string;
-  /** Gruppe der Palette. */
+  /** Group of the palette. */
   readonly group: string;
-  /** Ereignisdefinition, falls der Typ eine braucht. */
+  /** Event definition, if the type needs one. */
   readonly eventDefinitionType?: string | undefined;
-  /** Weitere Attribute des grafischen Elements (`isExpanded`, …). */
+  /** Further attributes of the graphical element (`isExpanded`, …). */
   readonly attrs?: Readonly<Record<string, unknown>> | undefined;
-  /** CSS-Klasse für das Symbol. */
+  /** CSS class for the icon. */
   readonly className?: string | undefined;
-  /** Kurzbeschreibung für die Statusansage. */
+  /** Short description for the status announcement. */
   readonly description?: string | undefined;
 }
 
@@ -286,7 +286,7 @@ export interface PaletteGroup {
   readonly label: string;
 }
 
-/** Ein Ziel des Typwechsels. */
+/** A target of the type change. */
 export interface ReplaceOption {
   readonly id: string;
   readonly type: string;

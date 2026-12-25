@@ -1,5 +1,5 @@
 // B2.1 Release-Cycle: definable multi-stage approval chain per process
-// version (Marktführer-Muster: 1 Prüfer → 1 Freigeber → Kenntnisnahme).
+// version (market-leader pattern: 1 reviewer → 1 approver → acknowledgement).
 //
 // GET  /api/v1/processes/:id/approval-steps            — list chain
 // POST /api/v1/processes/:id/approval-steps            — (re)define chain
@@ -211,7 +211,9 @@ export const POST = withErrorHandler(async function POST(
           : {
               stepType: "review" as const,
               assigneeUserId: null,
-              assigneeRole: "auditor",
+              // [OP-523] Review is a second-line task; the auditor (third
+              // line) approves nothing.
+              assigneeRole: "risk_manager",
               dueDate: null,
             },
         {
@@ -228,13 +230,13 @@ export const POST = withErrorHandler(async function POST(
         })),
       ];
 
-  // #WP3-S02-12 — Funktionstrennung bereits bei der Kettendefinition.
-  // Der Befund: `process_owner` darf die Prüfer- und Freigeberzuordnung SEINES
-  // EIGENEN Prozesses festlegen; eine Prüfung, dass er sich nicht selbst
-  // einträgt, existierte nicht. Die Entscheidungsroute lehnt Selbstfreigaben
-  // jetzt ab (siehe `canDecideApprovalStep`), aber eine Kette, die von
-  // vornherein nicht entscheidbar ist, ist eine Falle statt einer Kontrolle —
-  // deshalb wird sie hier abgelehnt, mit einer Begründung, die sagt warum.
+  // #WP3-S02-12 — segregation of duties already at chain definition.
+  // The finding: `process_owner` may set the reviewer and approver assignment
+  // of THEIR OWN process; a check that they do not enter themselves did not
+  // exist. The decision route now rejects self-approvals (see
+  // `canDecideApprovalStep`), but a chain that cannot be decided from the
+  // outset is a trap rather than a control — so it is rejected here, with a
+  // rationale that says why.
   const selfAssignedGate = stepsInput.find(
     (st) =>
       st.stepType !== "acknowledgment" && st.assigneeUserId === ctx.userId,
@@ -303,6 +305,9 @@ export const POST = withErrorHandler(async function POST(
               processName: existing.name,
               stepType: s.stepType,
               requestedBy: ctx.userId,
+              // [OP-448] Resolved in the reader's language (app and mail).
+              bodyKey: "process_approval_step_assigned",
+              bodyParams: { processName: existing.name },
             },
             createdBy: ctx.userId,
           });

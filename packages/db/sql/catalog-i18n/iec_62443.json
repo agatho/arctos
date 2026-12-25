@@ -1,0 +1,215 @@
+{
+  "source": "iec_62443",
+  "entries": [
+    {
+      "code": "FR1",
+      "name_de": "Identifizierung und Authentisierung (IAC)",
+      "description_de": "Behandelt die eindeutige Identifizierung und Authentisierung aller Nutzer – Personen, Softwareprozesse und Geräte –, bevor ihnen Zugang gewährt wird."
+    },
+    {
+      "code": "SR 1.1",
+      "name_de": "Identifizierung und Authentisierung menschlicher Nutzer",
+      "description_de": "Stellt sicher, dass das Automatisierungssystem (IACS) alle menschlichen Nutzer an sämtlichen Schnittstellen identifiziert und authentisiert."
+    },
+    {
+      "code": "SR 1.2",
+      "name_de": "Identifizierung und Authentisierung von Softwareprozessen und Geräten",
+      "description_de": "Stellt sicher, dass das IACS auch Softwareprozesse und Geräte identifiziert und authentisiert."
+    },
+    {
+      "code": "SR 1.4",
+      "name_de": "Verwaltung von Kennungen",
+      "description_de": "Regelt den Lebenszyklus von Benutzerkennungen im IACS, vom Anlegen über Änderungen und Sperren bis zum Entfernen."
+    },
+    {
+      "code": "SR 1.5",
+      "name_de": "Verwaltung von Authentisierungsmerkmalen",
+      "description_de": "Regelt Erstausgabe, Wechsel und Widerruf von Authentisierungsmerkmalen im IACS."
+    },
+    {
+      "code": "SR 1.7",
+      "name_de": "Stärke der passwortbasierten Authentisierung",
+      "description_de": "Sorgt dafür, dass das IACS Mindestanforderungen an die Passwortstärke technisch durchsetzt."
+    },
+    {
+      "code": "SR 1.13",
+      "name_de": "Zugriff über nicht vertrauenswürdige Netze",
+      "description_de": "Behandelt die Kontrolle aller Zugangswege über nicht vertrauenswürdige Netze, etwa durch MFA oder VPN."
+    },
+    {
+      "code": "FR2",
+      "name_de": "Nutzungskontrolle (UC)",
+      "description_de": "Stellt sicher, dass authentisierte Nutzer nur die ihnen zugewiesenen Berechtigungen für Aktionen am System ausüben können."
+    },
+    {
+      "code": "SR 2.1",
+      "name_de": "Durchsetzung der Autorisierung",
+      "description_de": "Fordert einen Mechanismus im IACS, der die Berechtigungen aller identifizierten Nutzer durchsetzt."
+    },
+    {
+      "code": "SR 2.2",
+      "name_de": "Kontrolle der drahtlosen Nutzung",
+      "description_de": "Behandelt Freigabe, Überwachung und Beschränkung drahtloser Verbindungen zum IACS."
+    },
+    {
+      "code": "SR 2.4",
+      "name_de": "Mobiler Code",
+      "description_de": "Regelt Einschränkungen für den Einsatz von mobilem Code im IACS."
+    },
+    {
+      "code": "SR 2.5",
+      "name_de": "Sitzungssperre",
+      "description_de": "Sieht vor, dass sich Sitzungen sperren lassen, um weiteren Zugriff zu unterbinden."
+    },
+    {
+      "code": "SR 2.8",
+      "name_de": "Protokollierbare Ereignisse",
+      "description_de": "Stellt sicher, dass alle Komponenten sicherheitsrelevante Protokolleinträge erzeugen."
+    },
+    {
+      "code": "SR 2.10",
+      "name_de": "Reaktion auf Fehler bei der Protokollverarbeitung",
+      "description_de": "Legt fest, wie das IACS auf Fehler bei der Protokollverarbeitung reagiert, z. B. durch Alarmierung, Überschreiben der ältesten Einträge oder Anhalten."
+    },
+    {
+      "code": "SR 2.11",
+      "name_de": "Zeitstempel",
+      "description_de": "Sorgt für synchronisierte und genaue Zeitstempel in Protokolleinträgen."
+    },
+    {
+      "code": "FR3",
+      "name_de": "Systemintegrität (SI)",
+      "description_de": "Schützt die Integrität des IACS vor unbefugter Manipulation."
+    },
+    {
+      "code": "SR 3.1",
+      "name_de": "Integrität der Kommunikation",
+      "description_de": "Behandelt den Schutz übertragener Informationen vor unbemerkter Veränderung."
+    },
+    {
+      "code": "SR 3.2",
+      "name_de": "Schutz vor Schadsoftware",
+      "description_de": "Fordert Funktionen zur Erkennung von und zum Schutz vor Schadsoftware."
+    },
+    {
+      "code": "SR 3.3",
+      "name_de": "Überprüfung der Sicherheitsfunktionen",
+      "description_de": "Stellt sicher, dass die bestimmungsgemäße Funktion der Sicherheitsmechanismen überprüft wird."
+    },
+    {
+      "code": "SR 3.4",
+      "name_de": "Integrität von Software und Informationen",
+      "description_de": "Behandelt die Erkennung von Integritätsverletzungen an Software und Informationen und die Reaktion darauf."
+    },
+    {
+      "code": "SR 3.8",
+      "name_de": "Sitzungsintegrität",
+      "description_de": "Schützt Kommunikationssitzungen vor Manipulation und Übernahme."
+    },
+    {
+      "code": "FR4",
+      "name_de": "Vertraulichkeit der Daten (DC)",
+      "description_de": "Stellt die Vertraulichkeit von Informationen auf Kommunikationskanälen und in Datenspeichern sicher."
+    },
+    {
+      "code": "SR 4.1",
+      "name_de": "Vertraulichkeit von Informationen",
+      "description_de": "Behandelt den Schutz der Vertraulichkeit gespeicherter und übertragener Informationen."
+    },
+    {
+      "code": "SR 4.2",
+      "name_de": "Restinformationen",
+      "description_de": "Stellt sicher, dass Informationen vor Wiederverwendung oder Entsorgung von Datenträgern gelöscht werden können."
+    },
+    {
+      "code": "SR 4.3",
+      "name_de": "Einsatz von Kryptografie",
+      "description_de": "Fordert den Einsatz kryptografischer Verfahren, die anerkannten Standards entsprechen."
+    },
+    {
+      "code": "FR5",
+      "name_de": "Eingeschränkter Datenfluss (RDF)",
+      "description_de": "Gliedert das IACS in Zonen und Conduits, um unnötige Datenflüsse zu begrenzen."
+    },
+    {
+      "code": "SR 5.1",
+      "name_de": "Netzsegmentierung",
+      "description_de": "Behandelt die Aufteilung des Netzes in Zonen und Conduits auf Basis der Ergebnisse der Risikobeurteilung."
+    },
+    {
+      "code": "SR 5.2",
+      "name_de": "Schutz der Zonengrenzen",
+      "description_de": "Sichert die Übergänge zwischen Zonen durch Mechanismen, die Regeln technisch durchsetzen."
+    },
+    {
+      "code": "SR 5.3",
+      "name_de": "Beschränkung allgemeiner Kommunikation zwischen Personen",
+      "description_de": "Regelt die Kontrolle allgemeiner Kommunikationsdienste zwischen Personen, etwa E-Mail oder Messaging, innerhalb des IACS."
+    },
+    {
+      "code": "FR6",
+      "name_de": "Zeitnahe Reaktion auf Ereignisse (TRE)",
+      "description_de": "Behandelt die Reaktion auf Sicherheitsverletzungen durch Benachrichtigung der zuständigen Stellen, Bereitstellung von Nachweisen und Korrekturmaßnahmen."
+    },
+    {
+      "code": "SR 6.1",
+      "name_de": "Zugänglichkeit der Protokolle",
+      "description_de": "Sieht vor, dass berechtigte Nutzer lesend auf Protokolle zugreifen können."
+    },
+    {
+      "code": "SR 6.2",
+      "name_de": "Kontinuierliche Überwachung",
+      "description_de": "Fordert Funktionen zur fortlaufenden Sicherheitsüberwachung des IACS."
+    },
+    {
+      "code": "FR7",
+      "name_de": "Verfügbarkeit von Ressourcen (RA)",
+      "description_de": "Sichert die Verfügbarkeit des IACS gegen Beeinträchtigung oder Ausfall wesentlicher Dienste."
+    },
+    {
+      "code": "SR 7.1",
+      "name_de": "Schutz vor Denial-of-Service",
+      "description_de": "Behandelt den Schutz des IACS vor Denial-of-Service-Situationen."
+    },
+    {
+      "code": "SR 7.2",
+      "name_de": "Ressourcenverwaltung",
+      "description_de": "Begrenzt durch Verwaltung der Systemressourcen die Folgen unbefugter Ressourcennutzung."
+    },
+    {
+      "code": "SR 7.3",
+      "name_de": "Datensicherung des Steuerungssystems",
+      "description_de": "Sieht Datensicherungen für benutzer- und systembezogene Informationen vor."
+    },
+    {
+      "code": "SR 7.4",
+      "name_de": "Wiederherstellung und Wiederaufbau des Steuerungssystems",
+      "description_de": "Stellt sicher, dass das System nach einem Ausfall wiederhergestellt und in einen sicheren Zustand zurückversetzt werden kann."
+    },
+    {
+      "code": "SR 7.6",
+      "name_de": "Netzwerk- und Sicherheitskonfiguration",
+      "description_de": "Behandelt die Erfassung und Dokumentation der Netzwerk- und Sicherheitskonfiguration des IACS."
+    },
+    {
+      "code": "CR 1.1",
+      "name_de": "Identifizierung und Authentisierung menschlicher Nutzer auf Komponentenebene",
+      "description_de": "Fordert, dass Komponenten die eindeutige Identifizierung und Authentisierung menschlicher Nutzer unterstützen."
+    },
+    {
+      "code": "CR 3.4",
+      "name_de": "Integrität von Software und Informationen (Komponente)",
+      "description_de": "Sieht vor, dass Komponenten die Integrität ihrer Firmware bzw. Software überprüfen können."
+    },
+    {
+      "code": "CR 7.1",
+      "name_de": "DoS-Schutz auf Komponentenebene",
+      "description_de": "Stellt sicher, dass Komponenten ihre wesentlichen Funktionen auch unter Denial-of-Service-Bedingungen aufrechterhalten."
+    },
+    {
+      "code": "CR 7.6",
+      "name_de": "Netzwerk- und Sicherheitskonfiguration der Komponente",
+      "description_de": "Behandelt die Erfassung und Dokumentation der Netzwerk- und Sicherheitskonfiguration einzelner Komponenten."
+    }
+  ]
+}

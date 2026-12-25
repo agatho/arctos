@@ -31,6 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useDateFormat } from "@/lib/format-date";
 import type { MyProcessRole } from "@/lib/process-portal-roles";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 interface MyProcessItem {
   id: string;
@@ -59,11 +60,11 @@ export default function MyProcessesPage() {
   const t = useTranslations("processPortal");
   const [search, setSearch] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Suche filtert wie vorher
-  // clientseitig und gehoert daher nicht in den Schluessel. Eine nicht-ok-
-  // Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The search filters client-side, as before,
+  // and therefore does not belong in the key. A non-ok response yields an
+  // empty list, as before.
   const {
     data: items = [],
     isPending: loading,
@@ -110,6 +111,7 @@ export default function MyProcessesPage() {
 
   return (
     <ModuleGate moduleKey="bpm">
+      <ModuleTabNav />
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -193,12 +195,12 @@ function ProcessCard({
   item: MyProcessItem;
   t: ReturnType<typeof useTranslations>;
 }) {
-  // [Welle 7a · OP-080] `Date.now()` im Renderpfad ist unrein: derselbe
-  // Rendervorgang kann bei zwei Aufrufen zwei Werte sehen, und Server- und
-  // Browserdurchlauf sehen ohnehin verschiedene — das ist die Klasse, aus der
-  // Abweichungen beim Anhydrieren entstehen. `useNow()` aus next-intl liefert
-  // EINEN Zeitpunkt je Einhaengung, aus demselben Anbieter, den die Seite
-  // fuer Sprache und Zeitzone ohnehin schon benutzt.
+  // [Wave 7a · OP-080] `Date.now()` in the render path is impure: the same
+  // render can see two values across two calls, and the server and browser
+  // passes see different ones anyway — that is the class from which
+  // hydration mismatches arise. `useNow()` from next-intl yields ONE point in
+  // time per mount, from the same provider the page already uses for
+  // language and time zone anyway.
   const nowMs = useNow().getTime();
   const { formatDate } = useDateFormat();
   const pending = hasPendingAcknowledgment(item);

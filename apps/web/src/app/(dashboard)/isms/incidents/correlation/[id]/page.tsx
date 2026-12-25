@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Loader2, Link2 } from "lucide-react";
 
@@ -80,7 +81,9 @@ function DetailInner() {
         <h1 className="text-2xl font-bold">
           {correlation.campaignName ?? t("correlationDetail")}
         </h1>
-        <Badge variant="outline">{correlation.correlationType}</Badge>
+        <Badge variant="outline">
+          {enumLabel(t, "types", correlation.correlationType)}
+        </Badge>
         <Badge>{correlation.confidence}%</Badge>
       </div>
 

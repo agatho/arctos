@@ -14,8 +14,8 @@ interface ReviewResult {
 export const processEmergingRiskReviews = withCronInstrumentation(
   "emerging-risk-review",
   async (): Promise<ReviewResult> => {
-    // [N-2 · Welle 6a] `const now = new Date()` war tot — der Vergleich
-    // laeuft in SQL gegen `CURRENT_DATE`. Entfernt.
+    // [N-2 · Wave 6a] `const now = new Date()` was dead — the comparison
+    // runs in SQL against `CURRENT_DATE`. Removed.
     let notified = 0;
 
     const upcomingReviews = await db

@@ -84,8 +84,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
   const ncEnriched = ncRows.map((r) => {
     const due = r.dueDate ? new Date(r.dueDate) : null;
     const c = classifyByDueDate(due, now);
-    // ISO 27001 Kap. 10 ist der primaere Referenzrahmen. ISO-Clause-basiertes
-    // Mapping auf NIS2 / DORA / GDPR, wenn ein bekannter Bereich getroffen ist.
+    // ISO 27001 clause 10 is the primary reference framework. ISO-clause-based
+    // mapping to NIS2 / DORA / GDPR when a known area is hit.
     const frameworks: string[] = ["ISO 27001 Kap. 10"];
     const clause = r.isoClause?.toLowerCase() ?? "";
     if (clause.startsWith("a.5") || clause.startsWith("a.6")) {

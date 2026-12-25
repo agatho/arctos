@@ -33,7 +33,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (existing.status !== "pending_dpo_review") {
     return Response.json(
-      { error: "DPIA must be in pending_dpo_review status for sign-off" },
+      {
+        error: "DPIA must be in pending_dpo_review status for sign-off",
+        detailCode: "status_precondition",
+      },
       { status: 422 },
     );
   }

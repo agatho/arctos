@@ -24,7 +24,9 @@
       "internal": "Intern",
       "confidential": "Vertraulich",
       "restricted": "Eingeschränkt"
-    }
+    },
+    "subtitle": "Fachliche Datenobjekte mit Kategorie, Schutzklasse und Datenqualität.",
+    "empty": "Noch keine Datenobjekte."
   },
   "contexts": {
     "title": "Architektur-Kontexte",
@@ -41,7 +43,20 @@
     "useGlobal": "Globalen Wert verwenden",
     "draft": "Entwurf",
     "active": "Aktiv",
-    "archived": "Archiviert"
+    "archived": "Archiviert",
+    "subtitle": "Architekturkontexte: Ist-Zustand, Zielzustände und Szenarien, in denen die Landschaft beschrieben wird.",
+    "empty": "Noch keine Kontexte.",
+    "type": "Art",
+    "statusLabel": "Status",
+    "validFrom": "Gültig ab",
+    "validTo": "Gültig bis",
+    "description": "Beschreibung",
+    "types": {
+      "as_is": "IST",
+      "to_be": "SOLL",
+      "scenario": "Szenario",
+      "historical": "Historisch"
+    }
   },
   "orgUnits": {
     "title": "Organisationseinheiten",
@@ -50,7 +65,9 @@
     "location": "Standort",
     "head": "Leitung",
     "headCount": "Mitarbeiterzahl",
-    "applicationMatrix": "Anwendungsnutzungsmatrix"
+    "applicationMatrix": "Anwendungsnutzungsmatrix",
+    "subtitle": "Organisationseinheiten, die Anwendungen nutzen und verantworten.",
+    "empty": "Noch keine Organisationseinheiten."
   },
   "businessContexts": {
     "title": "Geschäftskontexte",
@@ -63,6 +80,32 @@
   "diagrams": {
     "itComponents": "IT-Komponentendiagramm",
     "dataObjects": "Datenobjektdiagramm",
-    "fourLayer": "4-Schichten-Architekturübersicht"
+    "fourLayer": "4-Schichten-Architekturübersicht",
+    "dataObjectsSubtitle": "Datenobjekte nach ihrer Hierarchie, mit den Anwendungen, die sie anlegen, lesen, ändern oder löschen.",
+    "crudHint": "C anlegen, R lesen, U ändern, D löschen",
+    "itComponentsSubtitle": "IT-Komponenten der Technologieschicht, verschachtelt nach ihren Bestandteil-Beziehungen.",
+    "itComponentsEmpty": "Noch keine IT-Komponenten.",
+    "cycle": "Zyklus: bereits weiter oben gezeigt",
+    "componentTypes": {
+      "business_capability": "Geschäftsfähigkeit",
+      "business_service": "Geschäftsdienst",
+      "business_function": "Geschäftsfunktion",
+      "application": "Anwendung",
+      "app_service": "Anwendungsdienst",
+      "app_interface": "Schnittstelle",
+      "app_component": "Anwendungskomponente",
+      "data_object": "Datenobjekt",
+      "server": "Server",
+      "network": "Netzwerk",
+      "cloud_service": "Cloud-Dienst",
+      "database": "Datenbank",
+      "infrastructure_service": "Infrastrukturdienst",
+      "provider": "Anbieter"
+    }
+  },
+  "list": {
+    "loadFailed": "Die Einträge konnten nicht geladen werden.",
+    "createFailed": "Konnte nicht gespeichert werden.",
+    "none": "—"
   }
 }

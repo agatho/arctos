@@ -52,15 +52,19 @@ const THREATS_QUERY_KEY = ["isms", "threats"] as const;
 
 function ThreatsInner() {
   const t = useTranslations("isms");
+  // [OP-452] The category is free text by convention in snake_case; known
+  // values are translated, anything else is shown as stored.
+  const categoryLabel = (c: string) =>
+    t.has(`threatCategories.${c}`) ? t(`threatCategories.${c}`) : c;
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("__all__");
   const [showCreate, setShowCreate] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Das lokale Entfernen nach dem
-  // Löschen läuft unten über `setQueryData` unter demselben Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The local removal after deletion runs
+  // below via `setQueryData` under the same key.
   const {
     data: threats = [],
     isPending: loading,
@@ -193,7 +197,7 @@ function ThreatsInner() {
             <SelectItem value="__all__">{t("allCategories")}</SelectItem>
             {categories.map((c) => (
               <SelectItem key={c} value={c}>
-                {c}
+                {categoryLabel(c)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -223,7 +227,7 @@ function ThreatsInner() {
                   </span>
                   {th.threatCategory && (
                     <Badge variant="outline" className="text-[10px] shrink-0">
-                      {th.threatCategory}
+                      {categoryLabel(th.threatCategory)}
                     </Badge>
                   )}
                   {th.isSystem && (
@@ -231,7 +235,7 @@ function ThreatsInner() {
                       variant="outline"
                       className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] shrink-0"
                     >
-                      System
+                      {t("threatDetail.system")}
                     </Badge>
                   )}
                 </div>
@@ -326,7 +330,7 @@ function CreateThreatForm({
           type="text"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder="e.g. malware, social_engineering"
+          placeholder={t("threatCategoryPlaceholder")}
           className="h-9 w-full rounded-md border border-gray-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
       </div>

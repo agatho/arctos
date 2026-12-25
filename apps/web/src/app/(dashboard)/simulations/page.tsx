@@ -19,6 +19,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 interface Scenario {
   id: string;
@@ -40,12 +41,13 @@ export default function SimulationsPage() {
 
 function SimulationsDashboard() {
   const t = useTranslations("simulations");
+  const label = useEnumLabel();
   const _router = useRouter();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const {
     data: scenarios = [],
     isPending: loading,
@@ -138,13 +140,13 @@ function SimulationsDashboard() {
                       variant="outline"
                       className={statusColors[s.status] ?? ""}
                     >
-                      {s.status}
+                      {label("status", s.status)}
                     </Badge>
                     <Badge variant="outline" className="text-[10px]">
-                      {s.tag.replace(/_/g, " ")}
+                      {enumLabel(t, "tags", s.tag)}
                     </Badge>
                     <Badge variant="outline" className="text-[10px]">
-                      {s.simulationType.replace(/_/g, " ")}
+                      {enumLabel(t, "types", s.simulationType)}
                     </Badge>
                   </div>
                 </div>

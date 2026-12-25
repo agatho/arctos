@@ -1,34 +1,32 @@
 /**
- * `GET|PUT /api/v1/processes/:id/diagram-overlay/preference` — das Gedächtnis
- * der Sichtwahl.
+ * `GET|PUT /api/v1/processes/:id/diagram-overlay/preference` — the memory of
+ * the view selection.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-003] `user_diagram_preference` steht seit
- * Migration 0452 und wurde von **niemandem** geschrieben; `GrcViewSelect` hielt
- * seine Wahl in einem React-`useState`. Nachgemessen: außerhalb der
- * Schemadatei gab es im ganzen Repository keine einzige Referenz auf die
- * Tabelle. Bei neun Sichten und zwölf Rollenvoreinstellungen ist das der
- * Unterschied zwischen einem Werkzeug und einer Vorführung — wer eine Sicht
- * einstellt, einen Prozess wechselt und zurückkommt, fängt wieder bei „aus" an.
+ * [ARCTOS-FULL-2026-08-31 · OP-003] `user_diagram_preference` has existed since
+ * migration 0452 and was written by **nobody**; `GrcViewSelect` kept its
+ * choice in a React `useState`. Re-measured: outside the schema file there was
+ * not a single reference to the table anywhere in the repository. With nine
+ * views and twelve role presets, that is the difference between a tool and a
+ * demonstration — anyone who sets a view, switches to another process and
+ * comes back starts again at "off".
  *
- * [ARCTOS-FULL-2026-08-31 · OP-016] Dieselbe Zeile trägt seit Migration 0475
- * das gewählte **Rahmenwerk** der Sicht F8. Der Overlay-Endpunkt liest es und
- * gibt `diagram.framework` aus; damit hat der Auswahlparameter, den
- * `MISSING_TODAY` als „gehört an die Sichtwahl der Oberfläche" führte, dort
- * seine Heimat.
+ * [ARCTOS-FULL-2026-08-31 · OP-016] Since migration 0475 the same row also
+ * carries the selected **framework** of view F8. The overlay endpoint reads it
+ * and emits `diagram.framework`; the selection parameter that `MISSING_TODAY`
+ * listed as "belongs to the UI's view selection" thereby has its home there.
  *
- * **Warum der Bezugsraum `default` ist und nicht die Prozess-ID.** Der Kopf von
- * 0452 legt das ausdrücklich fest: `scope` ist bewusst ein freies Kürzel und
- * kein Fremdschlüssel auf einen einzelnen Prozess — „eine Voreinstellung, die
- * nur für genau ein Diagramm gilt, hilft niemandem, und ein Prozess, den jemand
- * löscht, dürfte keine Voreinstellung mitnehmen". Die Prozesskennung im Pfad
- * bestimmt deshalb **nur**, gegen welches Objekt die Berechtigung geprüft wird;
- * gespeichert wird je Nutzer und Mandant.
+ * **Why the scope is `default` and not the process ID.** The header of 0452
+ * states this explicitly: `scope` is deliberately a free-form key and not a
+ * foreign key to a single process — "a preset that applies to exactly one
+ * diagram helps nobody, and a process that someone deletes must not take a
+ * preset with it". The process ID in the path therefore determines **only**
+ * which object the permission is checked against; storage is per user and
+ * tenant.
  *
- * **Warum ein Fehlschlag hier folgenlos bleiben muss.** Eine Anzeige-
- * voreinstellung ist kein Nachweis (0452, „Audit-Trigger: NEIN"). Wenn das
- * Speichern scheitert, darf die Diagrammfläche nicht stehenbleiben — der
- * Aufrufer in `grc-view-select.tsx` verschluckt Fehler deshalb bewusst und
- * arbeitet mit der Wahl im Zustand weiter.
+ * **Why a failure here must remain without consequence.** A display preset is
+ * not evidence (0452, "Audit trigger: NO"). If saving fails, the diagram
+ * canvas must not stall — the caller in `grc-view-select.tsx` therefore
+ * deliberately swallows errors and carries on with the choice held in state.
  */
 
 import { db } from "@grc/db";
@@ -42,16 +40,16 @@ import { withAuth } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-/** Der Bezugsraum dieser Voreinstellung (0452 §3). */
+/** The scope of this preset (0452 §3). */
 const SCOPE = "default";
 
 /**
- * Die neun Sichten, als Wertemenge.
+ * The nine views, as a value set.
  *
- * Bewusst hier wiederholt und nicht aus `@grc/bpmn/grc` importiert: ein
- * Wertimport zöge die gesamte GRC-Schicht in diese Route. Ein Test hält die
- * Liste gegen `GRC_VIEWS`, damit die Wiederholung nicht auseinanderläuft —
- * dieselbe Lösung wie in `components/bpmn/grc-view-select.tsx`.
+ * Deliberately repeated here rather than imported from `@grc/bpmn/grc`: a
+ * value import would pull the entire GRC layer into this route. A test holds
+ * the list against `GRC_VIEWS` so that the repetition does not drift apart —
+ * the same solution as in `components/bpmn/grc-view-select.tsx`.
  */
 const VIEW_IDS = [
   "modeling",
@@ -67,12 +65,12 @@ const VIEW_IDS = [
 
 const bodySchema = z.object({
   /**
-   * `null` heißt ausdrücklich **aus** — und wird auch so gespeichert. Ein
-   * Ausschalten, das nicht gespeichert wird, wäre die unangenehmere Hälfte des
-   * Befunds: die Sicht käme bei jedem Seitenaufruf ungefragt zurück.
+   * `null` explicitly means **off** — and is stored as such. Switching off
+   * without storing it would be the more unpleasant half of the finding: the
+   * view would come back unasked on every page load.
    */
   activeView: z.enum(VIEW_IDS).nullable(),
-  /** Rahmenwerkcode der Sicht F8; `null` = keine Auswahl. */
+  /** Framework code of view F8; `null` = no selection. */
   frameworkCode: z.string().max(40).nullable().optional(),
 });
 
@@ -81,7 +79,7 @@ interface PreferenceRow {
   readonly frameworkCode: string | null;
 }
 
-/** Prüft Modul und Prozessbezug; liefert eine Antwort, wenn etwas fehlt. */
+/** Checks module and process reference; returns a response if something is missing. */
 async function guard(
   req: Request,
   processId: string,
@@ -137,15 +135,15 @@ export const GET = withErrorHandler(async function GET(
   return Response.json(
     {
       data: {
-        // Keine gespeicherte Zeile heißt „noch nie etwas gewählt", nicht
-        // „ausgeschaltet". Beides ist hier dasselbe sichtbare Ergebnis (`null`),
-        // aber der Unterschied steht im Kommentar, damit niemand später aus dem
-        // `null` eine Voreinstellung ableitet.
+        // No stored row means "never chose anything", not "switched off".
+        // Both are the same visible result here (`null`), but the difference
+        // is stated in this comment so that nobody later derives a preset
+        // from the `null`.
         activeView: row?.activeView ?? null,
         frameworkCode: row?.frameworkCode ?? null,
       },
     },
-    // Nutzerabhängig und RLS-gefiltert: nie in einen geteilten Zwischenspeicher.
+    // User-specific and RLS-filtered: never into a shared cache.
     { headers: { "Cache-Control": "private, no-store" } },
   );
 });
@@ -167,15 +165,15 @@ export const PUT = withErrorHandler(async function PUT(
   }
 
   const activeView = parsed.data.activeView;
-  // `undefined` (Feld nicht gesendet) und `null` (ausdrücklich abgewählt) sind
-  // hier dasselbe: die Zeile trägt genau eine Rahmenwerkauswahl, und wer sie
-  // nicht mitschickt, hat keine. Ein Zusammenführen mit dem Bestand wäre die
-  // Sorte stiller Zustand, die man später nicht mehr erklären kann.
+  // `undefined` (field not sent) and `null` (explicitly deselected) are the
+  // same here: the row carries exactly one framework selection, and whoever
+  // does not send it has none. Merging with the existing value would be the
+  // kind of silent state that can no longer be explained later.
   const frameworkCode = parsed.data.frameworkCode ?? null;
 
-  // Ein Upsert auf den vorhandenen eindeutigen Index (0452:
-  // `udp_user_scope_uniq` über org_id, user_id, scope). Kein SELECT davor:
-  // zwei Sichtwechsel kurz hintereinander würden sich sonst überholen.
+  // An upsert on the existing unique index (0452: `udp_user_scope_uniq` over
+  // org_id, user_id, scope). No SELECT beforehand: two view switches in quick
+  // succession would otherwise overtake each other.
   await db.execute(
     sql`INSERT INTO user_diagram_preference
           (org_id, user_id, scope, active_view, framework_code)

@@ -2,8 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { toast } from "sonner";
+import {
+  catalogEntryDescription,
+  catalogEntryTitle,
+  catalogName,
+} from "@/lib/catalog-entry-text";
 import {
   Search,
   ChevronRight,
@@ -28,7 +34,9 @@ import { fetchAllPages } from "@/lib/api-client";
 interface RiskCatalog {
   id: string;
   name: string;
+  nameDe?: string | null;
   description: string | null;
+  descriptionDe?: string | null;
   catalogType: string;
   version: string | null;
   source: string;
@@ -41,7 +49,9 @@ interface RiskCatalogEntry {
   parentEntryId: string | null;
   code: string;
   name: string;
+  nameDe: string | null;
   description: string | null;
+  descriptionDe: string | null;
   level: number;
   sortOrder: number;
   status: string;
@@ -70,6 +80,9 @@ const ENTITY_ENDPOINTS: Record<string, string> = {
 
 export default function RiskCatalogBrowserPage() {
   const t = useTranslations("catalogs");
+  const locale = useLocale();
+  const label = useEnumLabel();
+  const tRisk = useTranslations("risk");
 
   const [catalogs, setCatalogs] = useState<RiskCatalog[]>([]);
   const [selectedCatalog, setSelectedCatalog] = useState<RiskCatalog | null>(
@@ -98,21 +111,21 @@ export default function RiskCatalogBrowserPage() {
   const [assigning, setAssigning] = useState(false);
 
   const ENTITY_TYPES = [
-    { value: "risk", label: "Risk" },
-    { value: "control", label: "Control" },
-    { value: "asset", label: "Asset" },
-    { value: "process", label: "Process" },
-    { value: "vendor", label: "Vendor" },
-    { value: "finding", label: "Finding" },
+    { value: "risk" },
+    { value: "control" },
+    { value: "asset" },
+    { value: "process" },
+    { value: "vendor" },
+    { value: "finding" },
   ];
 
-  // [OP-245 · Gestalt A] Die Kandidatenliste des Zuweisungsdialogs kam aus
-  // einem Effekt, der bei offenem Dialog `loadEntities` rief und Ergebnis
-  // samt Ladezustand synchron zurückschrieb. Jetzt eine Abfrage über
-  // `@tanstack/react-query` (Muster aus Welle 7b, `catalogs/objects/page.tsx`,
-  // gleiche Gestalt wie `catalogs/controls`): `enabled` ersetzt das
-  // `if (assignDialogOpen)`, Typ und Suchbegriff stehen im Schlüssel. Eine
-  // nicht-ok-Antwort liefert wie vorher keine Einträge.
+  // [OP-245 · Shape A] The candidate list of the assignment dialog came from
+  // an effect that called `loadEntities` while the dialog was open and wrote
+  // the result together with the loading state back synchronously. Now a query via
+  // `@tanstack/react-query` (pattern from Wave 7b, `catalogs/objects/page.tsx`,
+  // same shape as `catalogs/controls`): `enabled` replaces the
+  // `if (assignDialogOpen)`, type and search term are part of the key. A
+  // non-ok response yields no entries, as before.
   const { data: entityOptions = [], isPending: entitiesPending } = useQuery<
     EntityOption[]
   >({
@@ -137,15 +150,15 @@ export default function RiskCatalogBrowserPage() {
       })) as EntityOption[];
     },
   });
-  // `isPending` bleibt bei abgeschalteter Abfrage wahr, deshalb steht der
-  // Dialogzustand auch in der Ableitung des Ladezustands.
+  // `isPending` stays true while the query is disabled, which is why the
+  // dialog state is also part of the derivation of the loading state.
   const loadingEntities = assignDialogOpen && entitiesPending;
 
-  // [OP-245 · Gestalt A] Bestehende Zuweisungen des gewählten Eintrags —
-  // vorher `if (selectedEntry) loadAssignments(id) else setAssignments([])`
-  // im Effekt. Ohne gewählten Eintrag ist die Abfrage abgeschaltet und die
-  // Liste leer; `loadAssignments` bleibt als dünne Hülle für die Aufrufer
-  // nach Zuweisen und Entfernen.
+  // [OP-245 · Shape A] Existing assignments of the selected entry —
+  // previously `if (selectedEntry) loadAssignments(id) else setAssignments([])`
+  // in the effect. Without a selected entry the query is disabled and the
+  // list is empty; `loadAssignments` remains as a thin wrapper for the callers
+  // after assigning and removing.
   const selectedEntryId = selectedEntry?.id ?? null;
   const { data: assignments = [], refetch: refetchAssignments } = useQuery<
     CatalogAssignment[]
@@ -156,8 +169,8 @@ export default function RiskCatalogBrowserPage() {
       const res = await fetch(
         `/api/v1/catalog-references?catalogEntryId=${selectedEntryId}`,
       );
-      // [ARCTOS-FULL-2026-08-31 · OP-249] siehe catalogs/controls — die leere
-      // Liste bleibt der richtige Ausgang, das Schweigen war der Fehler.
+      // [ARCTOS-FULL-2026-08-31 · OP-249] see catalogs/controls — the empty
+      // list stays the right outcome, the silence was the defect.
       if (!res.ok) {
         toast.error(t("assign.loadError"));
         return [];
@@ -274,13 +287,13 @@ export default function RiskCatalogBrowserPage() {
     })();
   }, []);
 
-  // [OP-245 · Gestalt A] Wurzeleinträge des gewählten Katalogs (mit
-  // Suchbegriff) — vorher ein Effekt, der `loadingEntries` synchron setzte und
-  // dann abrief. Katalog-Id und Suchbegriff stehen im Schlüssel; die
-  // OP-050-Fehlerbehandlung (Konsole + leere Liste) bleibt unverändert. Das
-  // Zurücksetzen von Aufklapp-, Kinder- und Auswahlzustand, das derselbe
-  // Effekt bei Katalog- oder Suchwechsel erledigte, geschieht jetzt in den
-  // Ereignisbehandlern, die den Wechsel auslösen (`resetBrowserState`).
+  // [OP-245 · Shape A] Root entries of the selected catalogue (with
+  // search term) — previously an effect that set `loadingEntries` synchronously and
+  // then fetched. Catalogue id and search term are part of the key; the
+  // OP-050 error handling (console + empty list) stays unchanged. Resetting
+  // the expanded, children and selection state, which the same
+  // effect took care of on a catalogue or search change, now happens in the
+  // event handlers that trigger the change (`resetBrowserState`).
   const selectedCatalogId = selectedCatalog?.id ?? null;
   const { data: entries = [], isPending: entriesPending } = useQuery<
     RiskCatalogEntry[]
@@ -298,7 +311,7 @@ export default function RiskCatalogBrowserPage() {
           { params },
         );
       } catch (err) {
-        console.error("catalogs/risks: Einträge nicht geladen", err);
+        console.error("catalogs/risks: entries not loaded", err);
         return [];
       }
     },
@@ -315,7 +328,7 @@ export default function RiskCatalogBrowserPage() {
   const loadChildren = useCallback(
     async (entryId: string) => {
       if (!selectedCatalog || childrenMap[entryId]) return;
-      // [ARCTOS-FULL-2026-08-31 · OP-050] dito für die Unterebene.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] ditto for the sub-level.
       try {
         const children = await fetchAllPages<RiskCatalogEntry>(
           `/api/v1/catalogs/risks/${selectedCatalog.id}/entries`,
@@ -323,7 +336,7 @@ export default function RiskCatalogBrowserPage() {
         );
         setChildrenMap((prev) => ({ ...prev, [entryId]: children }));
       } catch (err) {
-        console.error("catalogs/risks: Unterebene nicht geladen", err);
+        console.error("catalogs/risks: child level not loaded", err);
       }
     },
     [selectedCatalog, childrenMap],
@@ -381,11 +394,15 @@ export default function RiskCatalogBrowserPage() {
               {entry.code}
             </span>
             <span className="text-sm font-medium text-gray-900">
-              {entry.name}
+              {catalogEntryTitle(locale, entry)}
             </span>
             {(entry as UnvalidatedJson).riskCategory && (
               <Badge variant="outline" className="text-xs">
-                {(entry as UnvalidatedJson).riskCategory}
+                {enumLabel(
+                  tRisk,
+                  "category",
+                  (entry as UnvalidatedJson).riskCategory,
+                )}
               </Badge>
             )}
           </button>
@@ -429,7 +446,7 @@ export default function RiskCatalogBrowserPage() {
         >
           {catalogs.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} ({c.source} v{c.version})
+              {catalogName(locale, c)} ({c.source} v{c.version})
             </option>
           ))}
         </select>
@@ -441,7 +458,7 @@ export default function RiskCatalogBrowserPage() {
               variant="outline"
               className="bg-green-100 text-green-900 border-green-300 text-xs whitespace-nowrap"
             >
-              ✓ Aktiviert
+              ✓ {t("activation.activated")}
             </Badge>
           ) : (
             <Button
@@ -458,7 +475,7 @@ export default function RiskCatalogBrowserPage() {
               ) : (
                 <Link2 className="h-4 w-4 mr-1" />
               )}
-              Katalog aktivieren
+              {t("activation.activate")}
             </Button>
           ))}
 
@@ -496,7 +513,10 @@ export default function RiskCatalogBrowserPage() {
           <div className="border-b border-gray-200 px-4 py-3">
             <h3 className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <BookOpen className="h-4 w-4" />
-              {selectedCatalog?.name ?? t("riskCatalogs")}
+              {selectedCatalog
+                ? catalogName(locale, selectedCatalog)
+                : t("riskCatalogs")}
+
               {selectedCatalog && (
                 <Badge variant="secondary" className="text-xs">
                   {entries.length} {t("entry.entries")}
@@ -546,15 +566,17 @@ export default function RiskCatalogBrowserPage() {
                 <label className="text-xs font-medium text-gray-500">
                   {t("entry.title")}
                 </label>
-                <p className="text-sm font-medium">{selectedEntry.name}</p>
+                <p className="text-sm font-medium">
+                  {catalogEntryTitle(locale, selectedEntry)}
+                </p>
               </div>
-              {selectedEntry.description && (
+              {catalogEntryDescription(locale, selectedEntry) && (
                 <div>
                   <label className="text-xs font-medium text-gray-500">
                     {t("entry.description")}
                   </label>
                   <p className="text-sm text-gray-600">
-                    {selectedEntry.description}
+                    {catalogEntryDescription(locale, selectedEntry)}
                   </p>
                 </div>
               )}
@@ -571,7 +593,11 @@ export default function RiskCatalogBrowserPage() {
                       {t("entry.category")}
                     </label>
                     <p className="text-sm">
-                      {(selectedEntry as UnvalidatedJson).riskCategory}
+                      {enumLabel(
+                        tRisk,
+                        "category",
+                        (selectedEntry as UnvalidatedJson).riskCategory,
+                      )}
                     </p>
                   </div>
                 )}
@@ -628,7 +654,7 @@ export default function RiskCatalogBrowserPage() {
                       >
                         <div>
                           <Badge variant="outline" className="text-[10px] mr-1">
-                            {a.entityType}
+                            {label("entityType", a.entityType)}
                           </Badge>
                           <span className="text-gray-600">
                             {a.entityId.substring(0, 8)}...
@@ -665,7 +691,9 @@ export default function RiskCatalogBrowserPage() {
               <span className="font-mono text-xs text-gray-500">
                 {selectedEntry.code}
               </span>{" "}
-              <span className="font-medium">{selectedEntry.name}</span>
+              <span className="font-medium">
+                {catalogEntryTitle(locale, selectedEntry)}
+              </span>
             </div>
           )}
 
@@ -684,7 +712,7 @@ export default function RiskCatalogBrowserPage() {
               >
                 {ENTITY_TYPES.map((et) => (
                   <option key={et.value} value={et.value}>
-                    {et.label}
+                    {label("entityType", et.value)}
                   </option>
                 ))}
               </select>

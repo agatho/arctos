@@ -7,6 +7,7 @@ import { Loader2, ArrowLeft, BookOpen, Clock, CheckCircle } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
 import { Badge } from "@/components/ui/badge";
+import { enumLabel } from "@/lib/enum-label";
 
 interface CourseDetail {
   id: string;
@@ -41,11 +42,11 @@ function CourseDetail() {
   const t = useTranslations("academy");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Kurs und Lektionen wurden immer
-  // zusammen geholt — daher EINE Abfrage mit `id` im Schluessel. Eine
-  // nicht-ok-Antwort laesst den jeweiligen Teil wie vorher leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Course and lessons were always fetched
+  // together — hence ONE query with `id` in the key. A non-ok response
+  // leaves the respective part empty as before.
   const { data, isPending: loading } = useQuery<{
     course: CourseDetail | null;
     lessons: Lesson[];
@@ -94,7 +95,7 @@ function CourseDetail() {
             <Badge className="bg-red-100 text-red-800">{t("mandatory")}</Badge>
           )}
           <Badge variant="outline">
-            {course.courseType.replace(/_/g, " ")}
+            {enumLabel(t, "courseTypes", course.courseType)}
           </Badge>
         </div>
         {course.description && (
@@ -132,7 +133,7 @@ function CourseDetail() {
                   <BookOpen size={14} className="text-gray-400" />
                   <span className="text-sm font-medium">{lesson.title}</span>
                   <Badge variant="outline" className="text-[10px]">
-                    {lesson.lessonType}
+                    {enumLabel(t, "lessonTypes", lesson.lessonType)}
                   </Badge>
                 </div>
                 <span className="text-xs text-gray-400">

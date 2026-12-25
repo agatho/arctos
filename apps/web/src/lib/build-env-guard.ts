@@ -27,11 +27,10 @@
  * unit test can exercise it without a build.
  */
 
-// [Welle 8g] Nicht exportiert: die Dead-Exports-Ratsche hat den Export als
-// tot gemeldet, und die Regel dieses Repositories lautet "Entfernen, nicht
-// in die Ratsche aufnehmen". Der Typ wird nur eine Zeile weiter unten als
-// Parameterform gebraucht; ausserhalb dieser Datei hat ihn nie jemand
-// importiert.
+// [Wave 8g] Not exported: the dead-exports ratchet reported the export as
+// dead, and this repository's rule is "remove it, do not add it to the
+// ratchet". The type is only needed one line further down as the parameter
+// shape; nobody outside this file has ever imported it.
 interface BuildEnvGuardInput {
   /** `process.env.NODE_ENV` as seen by the config loader. */
   nodeEnv: string | undefined;

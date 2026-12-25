@@ -1,18 +1,18 @@
-// PUT /api/v1/processes/:id/step-raci/:stepId — die RACI-Zuordnungen EINES
-// Schritts vollständig ersetzen.
+// PUT /api/v1/processes/:id/step-raci/:stepId — replace the RACI assignments
+// of ONE step completely.
 //
 // [ARCTOS-FULL-2026-08-31 · OP-001]
 //
-// Ersetzend statt additiv, und das ist die eigentliche Entscheidung dieser
-// Route: „Rolle X ist hier **nicht mehr** zu konsultieren" ist eine Aussage,
-// die eine Pflegemaske treffen können muss. Eine rein additive Schnittstelle
-// (wie `rehydrateFromBpmnXml`, das ausdrücklich nie löscht) hätte für das
-// Entfernen keine Operation — der Benutzer könnte eine falsche Zuordnung
-// eintragen und nie wieder loswerden.
+// Replacing rather than additive, and that is the actual decision of this
+// route: "role X is **no longer** to be consulted here" is a statement that
+// an editing form must be able to make. A purely additive interface (like
+// `rehydrateFromBpmnXml`, which explicitly never deletes) would have no
+// operation for removal — the user could enter a wrong assignment and never
+// get rid of it again.
 //
-// Alles in EINER Transaktion mit Audit-Rahmen: `process_step_raci` hängt am
-// `audit_trigger` (0447). Löschen und Neuanlegen ausserhalb einer Transaktion
-// hinterliesse zwischendurch einen Zustand ohne Verantwortlichen.
+// Everything in ONE transaction with an audit frame: `process_step_raci` is
+// attached to `audit_trigger` (0447). Deleting and re-creating outside a
+// transaction would leave a state without an accountable party in between.
 
 import { db, process, processStep, processStepRaci, customRole } from "@grc/db";
 import { putStepRaciSchema } from "@grc/shared";
@@ -86,9 +86,9 @@ export const PUT = withErrorHandler(async function PUT(
     }
   }
 
-  // Doppelte (Rolle, Buchstabe) fangen wir hier ab statt am Unique-Index:
-  // die Datenbank antwortete sonst mit 500, und der Benutzer hätte nicht
-  // erfahren, welche Zeile doppelt war.
+  // We catch duplicate (role, letter) pairs here rather than at the unique
+  // index: the database would otherwise answer with 500, and the user would
+  // not have learned which row was duplicated.
   const seen = new Set<string>();
   for (const entry of parsed.data.entries) {
     const key = `${entry.roleId}:${entry.raciRole}`;

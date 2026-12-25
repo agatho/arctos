@@ -1,43 +1,42 @@
 #!/usr/bin/env node
 // op-index.mjs
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 8h]
+// [ARCTOS-FULL-2026-08-31 · Wave 8h]
 //
-// DER BEFUND, DER DIESES SKRIPT AUSGELOEST HAT
+// THE FINDING THAT TRIGGERED THIS SCRIPT
 //
-// Zweimal an einem Tag habe ich aus `docs/OFFENE-PUNKTE-REGISTER.md` die
-// falsche Antwort auf die einfachste Frage gezogen, die es an ein Register
-// gibt: WELCHE PUNKTE SIND OFFEN?
+// Twice in one day I drew the wrong answer from
+// `docs/OFFENE-PUNKTE-REGISTER.md` to the simplest question one can ask of a
+// register: WHICH ITEMS ARE OPEN?
 //
-//   * Einmal, weil ich die letzte Fundstelle einer Nummer fuer die neueste
-//     hielt (die Nachtraege werden oben eingefuegt, also ist es die erste).
-//   * Und einmal, weil auch das nicht stimmt: der Nachtrag an Zeile 566 ist
-//     auf 2026-09-03 datiert und steht ueber Nachtraegen vom 2026-09-09.
-//     Die Datei ist NICHT durchgehend neueste-zuerst sortiert.
+//   * Once, because I took the last occurrence of a number for the newest
+//     (the addenda are inserted at the top, so it is the first).
+//   * And once, because that is not true either: the addendum at line 566
+//     is dated 2026-09-03 and sits above addenda from 2026-09-09. The file
+//     is NOT consistently sorted newest-first.
 //
-// Ergebnis: ich habe dem Eigentuemer fuenf Punkte als offen gemeldet
-// (OP-175, 176, 177, 179, 180), von denen vier laengst behoben waren, und
-// einen (OP-173) als offen gefuehrt, den die Lint-Ratsche seit Welle 4b-5
-// nachweislich abdeckt.
+// Result: I reported five items to the owner as open (OP-175, 176, 177,
+// 179, 180), four of which had long been fixed, and listed one (OP-173) as
+// open that the lint ratchet has demonstrably covered since Wave 4b-5.
 //
-// Die Ursache ist nicht Unaufmerksamkeit, sondern dass die Antwort aus einer
-// SORTIERREGEL erschlossen werden musste, statt irgendwo zu stehen.
+// The cause is not inattention, but that the answer had to be inferred from
+// a SORTING RULE instead of being written down somewhere.
 //
-// WAS DIESES SKRIPT TUT
+// WHAT THIS SCRIPT DOES
 //
-// Es leitet je Nummer den JUENGSTEN Eintrag ab — nach dem DATUM des
-// Nachtrags, bei Gleichstand nach der Position (weiter oben = juenger) — und
-// schreibt daraus `docs/OFFENE-PUNKTE-INDEX.md`: eine Tabelle, eine Zeile je
-// Nummer, mit Stand und Fundstelle. Danach ist die Frage nachschlagbar statt
-// erschliessbar.
+// For each number it derives the NEWEST entry — by the DATE of the addendum,
+// on a tie by position (further up = newer) — and from that writes
+// `docs/OFFENE-PUNKTE-INDEX.md`: one table, one row per number, with status
+// and location. After that the question can be looked up instead of
+// inferred.
 //
-// Ohne Argument prueft es, dass der eingecheckte Index dem Register
-// entspricht — dieselbe Mechanik wie bei der generierten API-Doku. Ein Index,
-// den niemand nachzieht, ist schlimmer als keiner.
+// Without an argument it checks that the checked-in index matches the
+// register — the same mechanism as for the generated API docs. An index that
+// nobody keeps up to date is worse than none.
 //
-// Aufruf:
-//   node scripts/op-index.mjs            Pruefung (Exit 1 bei Abweichung)
-//   node scripts/op-index.mjs --write    Index neu schreiben
+// Usage:
+//   node scripts/op-index.mjs            check (exit 1 on deviation)
+//   node scripts/op-index.mjs --write    rewrite the index
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { format as prettierFormat, resolveConfig } from "prettier";
@@ -48,58 +47,58 @@ const REGISTER = "docs/OFFENE-PUNKTE-REGISTER.md";
 const INDEX = "docs/OFFENE-PUNKTE-INDEX.md";
 const WRITE = process.argv.includes("--write");
 
-const zeilen = readFileSync(resolve(ROOT, REGISTER), "utf8").split("\n");
+const lines = readFileSync(resolve(ROOT, REGISTER), "utf8").split("\n");
 
-/** Datum des Abschnitts, in dem eine Zeile steht. "" fuer die Haupttabelle. */
-const abschnitt = [];
-let datum = "";
-let titel = "";
-for (const z of zeilen) {
+/** Date of the section a line is in. "" for the main table. */
+const section = [];
+let date = "";
+let title = "";
+for (const z of lines) {
   const m = /^###\s+Nachtrag\s+(\d{4}-\d{2}-\d{2})\s*—?\s*(.*)$/.exec(z);
   if (m) {
-    datum = m[1];
-    titel = m[2].trim();
+    date = m[1];
+    title = m[2].trim();
   }
-  abschnitt.push({ datum, titel });
+  section.push({ date, title });
 }
 
-/** Alle Tabellenzeilen mit OP-Nummer. */
-const eintraege = new Map(); // Nummer -> beste Zeile
-for (let i = 0; i < zeilen.length; i++) {
-  const m = /^\|\s*(OP-\d{3})\s*\|(.*)$/.exec(zeilen[i]);
+/** All table rows with an OP number. */
+const entries = new Map(); // number -> best row
+for (let i = 0; i < lines.length; i++) {
+  const m = /^\|\s*(OP-\d{3})\s*\|(.*)$/.exec(lines[i]);
   if (!m) continue;
-  const felder = m[2].split("|").map((x) => x.trim());
-  while (felder.length && felder[felder.length - 1] === "") felder.pop();
-  const kandidat = {
+  const fields = m[2].split("|").map((x) => x.trim());
+  while (fields.length && fields[fields.length - 1] === "") fields.pop();
+  const candidate = {
     nr: m[1],
-    zeile: i + 1,
-    datum: abschnitt[i].datum,
-    abschnitt: abschnitt[i].titel,
-    titel: (felder[0] ?? "").replace(/\*\*/g, ""),
-    stand: (felder[felder.length - 1] ?? "").replace(/\*\*/g, ""),
+    line: i + 1,
+    date: section[i].date,
+    section: section[i].title,
+    title: (fields[0] ?? "").replace(/\*\*/g, ""),
+    status: (fields[fields.length - 1] ?? "").replace(/\*\*/g, ""),
   };
-  const bisher = eintraege.get(m[1]);
-  // Juenger = spaeteres Datum; bei Gleichstand die weiter OBEN stehende Zeile
-  // (Nachtraege werden oben eingefuegt). Die Haupttabelle (Datum "") verliert
-  // gegen jeden Nachtrag.
-  const besser =
-    !bisher ||
-    kandidat.datum > bisher.datum ||
-    (kandidat.datum === bisher.datum && kandidat.zeile < bisher.zeile);
-  if (besser) eintraege.set(m[1], kandidat);
+  const current = entries.get(m[1]);
+  // Newer = later date; on a tie the row further UP (addenda are inserted at
+  // the top). The main table (date "") loses against every addendum.
+  const isNewer =
+    !current ||
+    candidate.date > current.date ||
+    (candidate.date === current.date && candidate.line < current.line);
+  if (isNewer) entries.set(m[1], candidate);
 }
 
 /**
- * Grobe Einordnung des Standes. Der Rohtext bleibt daneben stehen.
+ * Rough classification of the status. The raw text stays next to it.
  *
- * Nur der ANFANG der Zelle wird gelesen (120 Zeichen). Die Konvention des
- * Registers setzt das Urteil nach vorn und die Begruendung dahinter — und in
- * der Begruendung steht "offen" auch mal in einem anderen Sinn. Gemessen an
- * OP-175: „**behoben** — … das Pack steht aber vier Rollen offen." Ueber die
- * ganze Zelle gelesen wurde daraus faelschlich „teilweise".
+ * Only the START of the cell is read (120 characters). The register's
+ * convention puts the verdict first and the reasoning after it — and in the
+ * reasoning "offen" (open) sometimes appears in a different sense. Measured
+ * on OP-175: "**behoben** (fixed) — … but the pack leaves four roles 'offen'
+ * (open)." Read over the whole cell, that wrongly became "teilweise"
+ * (partially).
  */
-function einordnen(stand) {
-  const s = stand.toLowerCase().slice(0, 120);
+function classify(status) {
+  const s = status.toLowerCase().slice(0, 120);
   if (!s) return "ohne Stand";
   if (/\boffen\b/.test(s) && /behoben|erledigt/.test(s)) return "teilweise";
   if (/\boffen\b/.test(s)) return "offen";
@@ -110,19 +109,19 @@ function einordnen(stand) {
   return "ohne Stand";
 }
 
-const alle = [...eintraege.values()].sort((a, b) => a.nr.localeCompare(b.nr));
-const gruppen = {
+const all = [...entries.values()].sort((a, b) => a.nr.localeCompare(b.nr));
+const groups = {
   offen: [],
   teilweise: [],
   Entscheidung: [],
   behoben: [],
   "ohne Stand": [],
 };
-for (const e of alle) gruppen[einordnen(e.stand)].push(e);
+for (const e of all) groups[classify(e.status)].push(e);
 
-function kürzen(t, n) {
-  const eine = t.replace(/\s+/g, " ").trim();
-  return eine.length > n ? eine.slice(0, n - 1) + "…" : eine;
+function shorten(t, n) {
+  const oneLine = t.replace(/\s+/g, " ").trim();
+  return oneLine.length > n ? oneLine.slice(0, n - 1) + "…" : oneLine;
 }
 
 const md = [];
@@ -150,17 +149,11 @@ md.push(
 );
 md.push("2026-09-09. Zweimal an einem Tag kam so eine falsche Liste heraus.");
 md.push("");
-md.push(`Nummern: **${alle.length}**`);
+md.push(`Nummern: **${all.length}**`);
 md.push("");
-const reihenfolge = [
-  "offen",
-  "teilweise",
-  "Entscheidung",
-  "ohne Stand",
-  "behoben",
-];
-for (const g of reihenfolge) {
-  const rows = gruppen[g];
+const order = ["offen", "teilweise", "Entscheidung", "ohne Stand", "behoben"];
+for (const g of order) {
+  const rows = groups[g];
   md.push(`## ${g} (${rows.length})`);
   md.push("");
   if (rows.length === 0) {
@@ -172,52 +165,49 @@ for (const g of reihenfolge) {
   md.push("| --- | --- | --- | --- |");
   for (const e of rows) {
     md.push(
-      `| ${e.nr} | ${kürzen(e.titel, 110)} | ${kürzen(e.stand, 90) || "—"} | ${e.datum || "Haupttabelle"} |`,
+      `| ${e.nr} | ${shorten(e.title, 110)} | ${shorten(e.status, 90) || "—"} | ${e.date || "Haupttabelle"} |`,
     );
   }
   md.push("");
 }
 
-// [Welle 8h] Der Index ist eingecheckt und faellt damit unter den
-// Format-Schritt aus ci.yml. Derselbe Befund wie OP-220 und OP-232: ein
-// Generator, der rohes Markdown schreibt, macht das Format-Tor rot, ohne dass
-// irgendetwas darauf hinweist. Er formatiert deshalb selbst — und weil der
-// Vergleich unten gegen denselben formatierten Text laeuft, koennen Datei und
-// Pruefung nicht auseinanderlaufen.
+// [Wave 8h] The index is checked in and therefore falls under the format
+// step from ci.yml. The same finding as OP-220 and OP-232: a generator that
+// writes raw Markdown turns the format gate red without anything pointing to
+// it. It therefore formats itself — and because the comparison below runs
+// against the same formatted text, file and check cannot drift apart.
 const cfg = (await resolveConfig(resolve(ROOT, INDEX))) ?? {};
 const text = await prettierFormat(md.join("\n") + "\n", {
   ...cfg,
   filepath: INDEX,
   parser: "markdown",
 });
-const pfad = resolve(ROOT, INDEX);
+const indexPath = resolve(ROOT, INDEX);
 
 if (WRITE) {
-  writeFileSync(pfad, text);
-  console.log(`Index geschrieben: ${INDEX}`);
-  for (const g of reihenfolge) console.log(`  ${g}: ${gruppen[g].length}`);
+  writeFileSync(indexPath, text);
+  console.log(`Index written: ${INDEX}`);
+  for (const g of order) console.log(`  ${g}: ${groups[g].length}`);
   process.exit(0);
 }
 
-if (!existsSync(pfad)) {
+if (!existsSync(indexPath)) {
   console.error(
-    `✗ ${INDEX} fehlt.\n  Erzeugen mit: node scripts/op-index.mjs --write`,
+    `✗ ${INDEX} is missing.\n  Create it with: node scripts/op-index.mjs --write`,
   );
   process.exit(1);
 }
 
-if (readFileSync(pfad, "utf8") !== text) {
+if (readFileSync(indexPath, "utf8") !== text) {
   console.error(
-    `✗ ${INDEX} weicht vom Register ab.\n` +
-      "  Neu erzeugen und mitcommitten:\n" +
+    `✗ ${INDEX} deviates from the register.\n` +
+      "  Regenerate it and commit it along:\n" +
       "    node scripts/op-index.mjs --write\n" +
-      "  Ein Index, den niemand nachzieht, ist schlimmer als keiner — er\n" +
-      "  beantwortet die Frage falsch statt gar nicht.",
+      "  An index that nobody keeps up to date is worse than none — it\n" +
+      "  answers the question wrongly instead of not at all.",
   );
   process.exit(1);
 }
 
-console.log(
-  `✓ ${INDEX} stimmt mit dem Register überein (${alle.length} Nummern).`,
-);
-for (const g of reihenfolge) console.log(`  ${g}: ${gruppen[g].length}`);
+console.log(`✓ ${INDEX} matches the register (${all.length} numbers).`);
+for (const g of order) console.log(`  ${g}: ${groups[g].length}`);

@@ -1,36 +1,36 @@
-// Retention: Hinweisgeber-Dokumentation (HinSchG § 11 Abs. 5)
+// Retention: whistleblower documentation (HinSchG § 11(5))
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-12 (Medium) ───────────────────
 //
-// Befund: § 11 Abs. 5 HinSchG verlangt die Löschung der Dokumentation
-// drei Jahre nach Abschluss des Verfahrens. Die Plattform bot dafür
-// weder eine Funktion noch einen Job noch ein Fristfeld. Kein
-// Worker-Job berührte Whistleblowing-Daten löschend
-// (`wb-deadline-monitor` benachrichtigt nur über Fristen).
-// `wb_report.token_expires_at` liess allein den ZUGANGSTOKEN verfallen;
-// die Zeile mit `description`, `contact_email`, `ip_hash` und `category`
-// blieb unbefristet bestehen, ebenso `wb_case`, `wb_case_message`,
-// `wb_case_evidence`, `wb_investigation*`, `wb_interview` und
+// Finding: § 11(5) HinSchG requires the documentation to be deleted
+// three years after the procedure is concluded. The platform offered
+// neither a function nor a job nor a period field for it. No
+// worker job touched whistleblowing data to delete it
+// (`wb-deadline-monitor` only notifies about deadlines).
+// `wb_report.token_expires_at` only let the ACCESS TOKEN expire;
+// the row with `description`, `contact_email`, `ip_hash` and `category`
+// remained indefinitely, as did `wb_case`, `wb_case_message`,
+// `wb_case_evidence`, `wb_investigation*`, `wb_interview` and
 // `wb_protection_*`.
 //
-// Dieser Job führt beide Löschpfade aus Migration 0429/0433 aus:
-//   * `whistleblowing_retention_purge()`      — abgeschlossene Fälle
-//   * `whistleblowing_orphan_report_purge()`  — Meldungen ohne Fall
+// This job runs both deletion paths from migration 0429/0433:
+//   * `whistleblowing_retention_purge()`      — concluded cases
+//   * `whistleblowing_orphan_report_purge()`  — reports without a case
 //
-// Mit gelöscht wird die Fallhistorie im vertraulichen
-// `whistleblowing_audit_log`. Das ist die bewusste Entscheidung, der
-// gesetzlichen Löschpflicht Vorrang vor der Append-only-Eigenschaft des
-// Fachlogs zu geben: die Kette wird je `case_id` geführt, die übrigen
-// Fälle bleiben also unberührt und verifizierbar. Die Begründung steht
-// in docs/compliance/gdpr-erasure-vs-immutability.md.
+// The case history in the confidential `whistleblowing_audit_log` is
+// deleted along with them. That is the deliberate decision to give the
+// statutory deletion obligation precedence over the append-only property
+// of the domain log: the chain is kept per `case_id`, so the other
+// cases remain untouched and verifiable. The justification is in
+// docs/compliance/gdpr-erasure-vs-immutability.md.
 //
-// Die Beweismittel-Dateien im Objektspeicher gehen mit — sonst bliebe
-// nach der Löschung des Datenbankeintrags eine Datei zurück, die danach
-// weder auffindbar noch löschbar ist (derselbe Defekt, den S07-15 für
-// den Dokument-Purge beschreibt).
+// The evidence files in object storage go too — otherwise, after the
+// database entry was deleted, a file would be left behind that could then
+// neither be found nor deleted (the same defect S07-15 describes for
+// the document purge).
 //
-// SCHEDULER: Registrierung in `apps/worker/src/index.ts` (WP9) nötig.
-// Empfehlung: täglich 04:00 UTC.
+// SCHEDULER: registration in `apps/worker/src/index.ts` (WP9) required.
+// Recommendation: daily 04:00 UTC.
 
 import { db } from "@grc/db";
 import { sql } from "drizzle-orm";
@@ -38,7 +38,7 @@ import { getFileStorage } from "@grc/shared/lib/file-storage";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 
 import { log } from "../lib/logger";
-/** HinSchG § 11 Abs. 5: drei Jahre nach Abschluss des Verfahrens. */
+/** HinSchG § 11(5): three years after the procedure is concluded. */
 const HINSCHG_RETENTION_DAYS = 1095;
 
 interface WbRetentionResult {
@@ -68,8 +68,8 @@ export const processRetentionWhistleblowing = withCronInstrumentation(
     const retentionDays = opts?.retentionDays ?? HINSCHG_RETENTION_DAYS;
     const orgId = opts?.orgId ?? null;
 
-    // 1. Dateipfade der betroffenen Beweismittel SAMMELN, bevor die
-    //    Zeilen verschwinden.
+    // 1. COLLECT the file paths of the affected evidence before the
+    //    rows disappear.
     const cutoffFiles = unwrap<{ storage_path: string }>(
       await db.execute(sql`
         SELECT e.storage_path
@@ -82,7 +82,7 @@ export const processRetentionWhistleblowing = withCronInstrumentation(
       `),
     );
 
-    // 2. Abgeschlossene Fälle
+    // 2. Concluded cases
     const caseResult = unwrap<{ cases_purged: number; rows_purged: number }>(
       await db.execute(sql`
         SELECT * FROM public.whistleblowing_retention_purge(
@@ -91,7 +91,7 @@ export const processRetentionWhistleblowing = withCronInstrumentation(
       `),
     );
 
-    // 3. Meldungen ohne Fall
+    // 3. Reports without a case
     const orphanResult = unwrap<{ whistleblowing_orphan_report_purge: number }>(
       await db.execute(sql`
         SELECT public.whistleblowing_orphan_report_purge(
@@ -100,8 +100,8 @@ export const processRetentionWhistleblowing = withCronInstrumentation(
       `),
     );
 
-    // 4. Dateien — nach dem Commit, best effort, aber gezählt statt
-    //    verschluckt.
+    // 4. Files — after the commit, best effort, but counted instead of
+    //    swallowed.
     let filesDeleted = 0;
     let filesFailed = 0;
     if (!dryRun && cutoffFiles.length > 0) {
@@ -123,8 +123,8 @@ export const processRetentionWhistleblowing = withCronInstrumentation(
     }
 
     if (filesFailed > 0) {
-      // Eine nicht gelöschte Datei ist eine nicht erfüllte Löschpflicht.
-      // Der Lauf meldet das als Fehler, damit es auffällt.
+      // A file not deleted is a deletion obligation not fulfilled.
+      // The run reports this as an error so that it gets noticed.
       throw new Error(
         `retention-whistleblowing: ${filesFailed} evidence file(s) could not be deleted from object storage`,
       );

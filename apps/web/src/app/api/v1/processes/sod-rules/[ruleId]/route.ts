@@ -1,12 +1,12 @@
 // PATCH / DELETE /api/v1/processes/sod-rules/:ruleId
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] Siehe `../route.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-001] See `../route.ts`.
 //
-// Die Rollenpaarung selbst ist **nicht** änderbar: eine Regel, die von
-// (A,B) auf (C,D) umgeschrieben wird, ist eine andere Regel, und ihre
-// Prüfungsspur gehörte dann zur falschen. Ändern lassen sich Einstufung,
-// Begründung, Rahmenwerksbezug und der Aktivzustand; wer die Paarung ändern
-// will, löscht und legt neu an.
+// The role pairing itself is **not** changeable: a rule rewritten from
+// (A,B) to (C,D) is a different rule, and its audit trail would then
+// belong to the wrong one. What can be changed is the rating, the
+// rationale, the framework reference and the active state; whoever wants
+// to change the pairing deletes and creates anew.
 
 import { db, sodRule } from "@grc/db";
 import { updateSodRuleSchema } from "@grc/shared";
@@ -65,8 +65,8 @@ export const PATCH = withErrorHandler(async function PATCH(
         .returning();
       return row;
     },
-    // Die Deaktivierung ist die folgenreichste Änderung an dieser Tabelle:
-    // sie lässt einen Konflikt aus dem Diagramm verschwinden (STUFE2-E §1.2).
+    // Deactivation is the most consequential change to this table: it
+    // makes a conflict disappear from the diagram (STUFE2-E §1.2).
     {
       actionDetail:
         v.isActive === false

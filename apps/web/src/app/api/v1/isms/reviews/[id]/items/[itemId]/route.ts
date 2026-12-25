@@ -1,7 +1,7 @@
 // PUT/DELETE /api/v1/isms/reviews/[id]/items/[itemId]
 //
-// Mutationen einzelner Review-Punkte. Abgeschlossene (completed) und
-// abgebrochene (cancelled) Reviews sind read-only — 422.
+// Mutations of individual review items. Completed and
+// cancelled reviews are read-only — 422.
 
 import { db, managementReview, managementReviewItem, workItem } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -86,7 +86,7 @@ export const PUT = withErrorHandler(async function PUT(
     let actionWorkItemId = item.actionWorkItemId;
     let actionElementId: string | null = null;
 
-    // Nachträglich eine Maßnahme anlegen (nur wenn noch keine verlinkt ist)
+    // Create an action retrospectively (only if none is linked yet)
     if (data.action && !actionWorkItemId) {
       const [wi] = await tx
         .insert(workItem)

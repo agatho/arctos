@@ -1,19 +1,19 @@
-// GET /api/v1/programmes/journeys/[id]/synthetic-audit
+// GET /api/v1/programmes/journeys/[id]/synthetic-audit?lang=de|en
 //
-// Synthetic-Auditor: simuliert einen Stage-1-Audit-Pass durch die Journey
-// und generiert eine Liste wahrscheinlicher Findings + Pre-Audit-
-// Vorbereitungs-Items. Output: Severity-categorisierte Liste mit Begründung.
+// Synthetic auditor: simulates a stage-1 audit pass through the journey
+// and generates a list of likely findings + pre-audit preparation
+// items. Output: severity-categorised list with rationale.
 //
-// Aktuell rule-based (deterministisch) — basiert auf Audit-Heuristik:
-// - Schritte ohne Owner = Minor NC
-// - Schritte ohne Beleg trotz requiredEvidenceCount > 0 = Major NC
-// - Milestones in Vergangenheit ohne completed = Major NC
-// - Schritte mit blockReason = Major NC
-// - Subtasks nicht abgehakt bei completed-Step = Observation
-// - Phasen ohne completed-Steps = Observation
+// Currently rule-based (deterministic) — based on audit heuristics:
+// - Steps without an owner = Minor NC
+// - Steps without evidence despite requiredEvidenceCount > 0 = Major NC
+// - Milestones in the past without completed = Major NC
+// - Steps with blockReason = Major NC
+// - Subtasks not ticked on a completed step = Observation
+// - Phases without completed steps = Observation
 //
-// AI-Vertiefung kommt im späteren Sprint (LLM kann zusätzliche
-// kontextuelle Findings finden, z.B. "Dokumentation widerspricht sich").
+// AI deepening comes in a later sprint (an LLM can find additional
+// contextual findings, e.g. "documentation contradicts itself").
 
 import {
   db,
@@ -29,10 +29,25 @@ import { eq, and, isNull, asc, inArray } from "drizzle-orm";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { outputFormatter, outputTranslator } from "@/lib/output-i18n";
+import { programmeLabel } from "@/lib/programme/output-labels";
+
+/** [OP-497] The rule behind a finding; its texts live under this key. */
+type SyntheticAuditRule =
+  | "evidenceMissing"
+  | "milestoneOverdue"
+  | "blocked"
+  | "noOwner"
+  | "openSubtasks"
+  | "stagnation"
+  | "pacing";
 
 interface Finding {
   severity: "major" | "minor" | "observation" | "ofi";
   category: string;
+  rule: SyntheticAuditRule;
+  params: Record<string, string | number>;
   title: string;
   description: string;
   stepCode?: string;
@@ -103,12 +118,40 @@ export const GET = withErrorHandler(async function GET(
   today.setUTCHours(0, 0, 0, 0);
   const todayStr = today.toISOString().slice(0, 10);
 
+  // [OP-497] Titles, descriptions and recommendations were German
+  // sentences built here, shown as they were in the English interface too.
+  // They come from `serverOutput.sentences.syntheticAudit.<rule>` now, in
+  // the requesting user's language (`lang` from the page); each finding also
+  // carries its rule key and parameters.
+  const locale = await resolveOutputLocale(req, ctx);
+  const t = outputTranslator(locale, "serverOutput.sentences.syntheticAudit");
+  const f = outputFormatter(locale);
+  const stepStatus = (v: string) => programmeLabel(locale, "status.step", v);
   const findings: Finding[] = [];
+  const add = (
+    severity: Finding["severity"],
+    category: string,
+    rule: SyntheticAuditRule,
+    params: Record<string, string | number>,
+    step?: { code: string; id: string },
+  ) => {
+    findings.push({
+      severity,
+      category,
+      rule,
+      params,
+      title: t(`${rule}.title`, params),
+      description: t(`${rule}.description`, params),
+      recommendation: t(`${rule}.recommendation`, params),
+      ...(step ? { stepCode: step.code, stepId: step.id } : {}),
+    });
+  };
 
   for (const s of steps) {
     const stepLinks = linksByStep.get(s.id) ?? [];
     const evidenceLinks = stepLinks.filter((l) => l.linkType === "evidences");
     const stepSubs = subsByStep.get(s.id) ?? [];
+    const step = { code: s.code, id: s.id };
 
     // Major: completed step without required evidence
     if (
@@ -116,16 +159,17 @@ export const GET = withErrorHandler(async function GET(
       s.requiredEvidenceCount > 0 &&
       evidenceLinks.length < s.requiredEvidenceCount
     ) {
-      findings.push({
-        severity: "major",
-        category: "Evidence",
-        title: `${s.code}: Belege fehlen trotz "completed"-Status`,
-        description: `Schritt ist als abgeschlossen markiert, hat aber nur ${evidenceLinks.length} von ${s.requiredEvidenceCount} geforderten Belegen.`,
-        stepCode: s.code,
-        stepId: s.id,
-        recommendation:
-          "Belege im Documents-Modul nachreichen und am Schritt verlinken (Verknüpfungen-Card → Drag-and-Drop), oder Status zurücksetzen.",
-      });
+      add(
+        "major",
+        "Evidence",
+        "evidenceMissing",
+        {
+          code: s.code,
+          have: evidenceLinks.length,
+          required: s.requiredEvidenceCount,
+        },
+        step,
+      );
     }
 
     // Major: milestone overdue without completed
@@ -136,30 +180,28 @@ export const GET = withErrorHandler(async function GET(
       s.status !== "completed" &&
       s.status !== "cancelled"
     ) {
-      findings.push({
-        severity: "major",
-        category: "Schedule",
-        title: `${s.code}: Meilenstein überfällig`,
-        description: `Meilenstein war fällig am ${s.dueDate}, ist aber im Status ${s.status}.`,
-        stepCode: s.code,
-        stepId: s.id,
-        recommendation:
-          "Meilenstein abschließen oder mit Begründung das Zieldatum verschieben (Steering-Information notwendig).",
-      });
+      add(
+        "major",
+        "Schedule",
+        "milestoneOverdue",
+        {
+          code: s.code,
+          dueDate: f.day(s.dueDate),
+          status: stepStatus(s.status),
+        },
+        step,
+      );
     }
 
     // Major: blocked step
     if (s.status === "blocked" && s.blockReason) {
-      findings.push({
-        severity: "major",
-        category: "Blocker",
-        title: `${s.code}: aktiver Blocker`,
-        description: `Schritt blockiert: ${s.blockReason}`,
-        stepCode: s.code,
-        stepId: s.id,
-        recommendation:
-          "Blocker auflösen oder eskalieren. Lange laufende Blocker werden bei Stage-1-Audit hinterfragt.",
-      });
+      add(
+        "major",
+        "Blocker",
+        "blocked",
+        { code: s.code, reason: s.blockReason },
+        step,
+      );
     }
 
     // Minor: step without owner
@@ -169,16 +211,13 @@ export const GET = withErrorHandler(async function GET(
       s.status !== "cancelled" &&
       !s.ownerId
     ) {
-      findings.push({
-        severity: "minor",
-        category: "Ownership",
-        title: `${s.code}: kein Owner zugewiesen`,
-        description: `Schritt im Status ${s.status} ohne Owner — Verantwortlichkeit unklar.`,
-        stepCode: s.code,
-        stepId: s.id,
-        recommendation:
-          "Owner via Step-Detail-Editor zuweisen. Three-Lines-of-Defense-Modell beachten.",
-      });
+      add(
+        "minor",
+        "Ownership",
+        "noOwner",
+        { code: s.code, status: stepStatus(s.status) },
+        step,
+      );
     }
 
     // Observation: completed step with open subtasks
@@ -187,16 +226,13 @@ export const GET = withErrorHandler(async function GET(
         (sub) => sub.status !== "completed" && sub.status !== "skipped",
       );
       if (openSubs.length > 0) {
-        findings.push({
-          severity: "observation",
-          category: "Subtasks",
-          title: `${s.code}: ${openSubs.length} offene Aufgaben trotz "completed"`,
-          description: `Step ist abgeschlossen, aber ${openSubs.length} Sub-Aufgaben sind weder erledigt noch übersprungen.`,
-          stepCode: s.code,
-          stepId: s.id,
-          recommendation:
-            "Sub-Aufgaben abschließen oder als 'übersprungen' markieren (mit Begründung). Auditor wird Konsistenz prüfen.",
-        });
+        add(
+          "observation",
+          "Subtasks",
+          "openSubtasks",
+          { code: s.code, open: openSubs.length },
+          step,
+        );
       }
     }
 
@@ -206,16 +242,13 @@ export const GET = withErrorHandler(async function GET(
         (today.getTime() - new Date(s.startedAt).getTime()) / 86_400_000,
       );
       if (daysSinceStart > 90) {
-        findings.push({
-          severity: "minor",
-          category: "Stagnation",
-          title: `${s.code}: ${daysSinceStart} Tage in 'in_progress'`,
-          description: `Schritt läuft seit ${daysSinceStart} Tagen ohne Abschluss. Stagnation-Risiko.`,
-          stepCode: s.code,
-          stepId: s.id,
-          recommendation:
-            "Status-Review mit Owner: in Bearbeitung oder de-facto blockiert? Ggf. Zwischenziel splitten.",
-        });
+        add(
+          "minor",
+          "Stagnation",
+          "stagnation",
+          { code: s.code, days: daysSinceStart },
+          step,
+        );
       }
     }
   }
@@ -225,13 +258,8 @@ export const GET = withErrorHandler(async function GET(
     const completedRatio =
       steps.filter((s) => s.status === "completed").length / steps.length;
     if (completedRatio < 0.5 && journey.status === "active") {
-      findings.push({
-        severity: "ofi",
-        category: "Pacing",
-        title: "Journey-Tempo deutlich hinter Plan",
-        description: `Nur ${Math.round(completedRatio * 100)}% der Schritte abgeschlossen. Bei aktivem Status erwartet ein Auditor klares Tempo.`,
-        recommendation:
-          "Tempo-Review im Steering: Ressourcen aufstocken, Scope reduzieren oder Zieldatum verschieben.",
+      add("ofi", "Pacing", "pacing", {
+        pct: f.number(Math.round(completedRatio * 100)),
       });
     }
   }

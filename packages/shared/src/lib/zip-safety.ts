@@ -74,26 +74,25 @@ export class ZipBombError extends Error {
   }
 }
 
-// [OP-065] Diese beiden Leser waren die Stelle, an der der Wächter zu wenig
-// gesehen hat. `buf[off]` ist ausserhalb des Puffers `undefined`, und
-// JavaScript macht daraus im Bit-Ausdruck stillschweigend eine 0
-// (`ToInt32(undefined) === 0`). Ein Lesen über das Dateiende hinaus ergab
-// also weder eine Ausnahme noch NaN, sondern die Zahl **null** — und null ist
-// bei einem Dekompressionswächter die gefährlichste aller Antworten: „diese
-// Datei entpackt sich zu nichts."
+// [OP-065] These two readers were the place where the guard saw too little.
+// `buf[off]` is `undefined` outside the buffer, and JavaScript silently turns
+// that into a 0 in a bitwise expression (`ToInt32(undefined) === 0`). A read
+// past the end of the file therefore yielded neither an exception nor NaN,
+// but the number **zero** — and for a decompression guard zero is the most
+// dangerous of all answers: "this file decompresses to nothing."
 //
-// Gemessen am 2026-09-03 gegen 01d0e4cc (Regressionstest „liest ein
-// ZIP64-Zusatzfeld nicht über das Dateiende hinaus" in
-// tests/zip-safety-s04-04.test.ts): ein Archiv, dessen Zusatzfeld laut
-// `extraLen` zwölf Bytes lang ist, von denen nur vier im Puffer liegen, wurde
-// mit `uncompressedSize = 0` gemeldet — obwohl der Eintrag sich über
-// `0xffffffff` ausdrücklich als ZIP64-gross (≥ 4 GiB) deklariert hatte. Die
-// Schranke `field + 8 <= exEnd` prüft gegen die DEKLARIERTE Feldlänge, nicht
-// gegen die vorhandene Datei; das Loch dazwischen war genau acht Bytes breit.
+// Measured on 2026-09-03 against 01d0e4cc (the regression test at
+// tests/zip-safety-s04-04.test.ts:222, "does not read a ZIP64 extra field
+// past the end of the file"): an archive whose extra field is twelve bytes
+// long according to `extraLen`, of which only four are in the buffer, was
+// reported with `uncompressedSize = 0` — although the entry had explicitly
+// declared itself ZIP64-sized (≥ 4 GiB) via `0xffffffff`. The bound
+// `field + 8 <= exEnd` checks against the DECLARED field length, not against
+// the actual file; the hole in between was exactly eight bytes wide.
 //
-// `readByte` macht aus dem Grenzfall das, was der Modulkopf für ihn ohnehin
-// vorsieht: „cannot inspect ⇒ do not inflate". Ein Vorgabewert (`?? 0`) wäre
-// derselbe Defekt mit einer Zeile mehr gewesen.
+// `readByte` turns the edge case into what the module header provides for it
+// anyway: "cannot inspect ⇒ do not inflate". A default value (`?? 0`) would
+// have been the same defect with one more line.
 function readByte(buf: Uint8Array, off: number): number {
   const b = buf[off];
   if (b === undefined) {
@@ -272,14 +271,14 @@ export function assertZipWithinLimits(
     );
   }
 
-  // [OP-065] Der Startwert `info.entries[0]` war `ZipEntryInfo | undefined`,
-  // und `biggest.uncompressedSize` hätte bei einem leeren Archiv geworfen.
-  // Erreichbar ist das nicht — `inspectZipArchive` lehnt eine leere
-  // Zentralverzeichnisliste oben ausdrücklich ab —, und genau diese
-  // Invariante steht jetzt im Code statt im Kommentar: `reduce` OHNE
-  // Startwert hat den Rückgabetyp `ZipEntryInfo` und wirft von sich aus bei
-  // einer leeren Liste. Ein `!` hätte dieselbe Annahme behauptet, ohne sie
-  // durchzusetzen.
+  // [OP-065] The initial value `info.entries[0]` was
+  // `ZipEntryInfo | undefined`, and `biggest.uncompressedSize` would have
+  // thrown for an empty archive. That is not reachable — `inspectZipArchive`
+  // explicitly rejects an empty central directory list above — and exactly
+  // this invariant is now in the code instead of in the comment: `reduce`
+  // WITHOUT an initial value has the return type `ZipEntryInfo` and throws by
+  // itself on an empty list. A `!` would have asserted the same assumption
+  // without enforcing it.
   const biggest = info.entries.reduce((a, b) =>
     b.uncompressedSize > a.uncompressedSize ? b : a,
   );

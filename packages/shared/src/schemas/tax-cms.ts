@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 74: Tax CMS und Financial Compliance Zod Schemas
 
@@ -31,7 +32,7 @@ export const createTaxCmsElementSchema = z.object({
     .optional(),
   maturityLevel: z.number().int().min(0).max(5).default(0),
   maturityJustification: z.string().max(5000).optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   nextAssessmentDate: z.string().optional(),
 });
 
@@ -123,7 +124,7 @@ export const createTaxRiskSchema = z.object({
     .optional(),
   legalBasis: z.string().max(1000).optional(),
   hgb91Reference: z.boolean().default(false),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   reviewDate: z.string().optional(),
 });
 
@@ -178,7 +179,7 @@ export const createTaxGobdArchiveSchema = z.object({
 
 export const updateTaxGobdArchiveSchema = z.object({
   gobdCompliant: z.boolean().optional(),
-  complianceChecks: z.record(z.unknown()).optional(),
+  complianceChecks: z.record(z.string(), z.unknown()).optional(),
   status: z.enum(["active", "under_review", "expired", "destroyed"]).optional(),
 });
 
@@ -197,7 +198,7 @@ export const taxGobdQuerySchema = z.object({
     ])
     .optional(),
   taxYear: z.coerce.number().int().optional(),
-  gobdCompliant: z.coerce.boolean().optional(),
+  gobdCompliant: queryBoolean.optional(),
   status: z.enum(["active", "under_review", "expired", "destroyed"]).optional(),
 });
 
@@ -224,7 +225,7 @@ export const createTaxIcfrControlSchema = z.object({
   keyControl: z.boolean().default(false),
   idwPs340Ref: z.string().max(100).optional(),
   testProcedure: z.string().max(5000).optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
 });
 
 export const updateTaxIcfrControlSchema = createTaxIcfrControlSchema
@@ -251,7 +252,7 @@ export const taxIcfrQuerySchema = z.object({
       "treasury",
     ])
     .optional(),
-  keyControl: z.coerce.boolean().optional(),
+  keyControl: queryBoolean.optional(),
   controlType: z.enum(["preventive", "detective", "corrective"]).optional(),
   status: z
     .enum(["active", "inactive", "under_review", "remediation"])
@@ -275,7 +276,7 @@ export const createTaxAuditPrepSchema = z.object({
   auditAuthority: z.string().max(200).optional(),
   auditorName: z.string().max(200).optional(),
   expectedStartDate: z.string().optional(),
-  coordinatorId: z.string().uuid().optional(),
+  coordinatorId: z.string().guid().optional(),
 });
 
 export const updateTaxAuditPrepSchema = createTaxAuditPrepSchema

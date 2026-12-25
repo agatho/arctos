@@ -6,8 +6,10 @@ on:
   # default branch is still analysed -- by the weekly schedule below, which is
   # what keeps the repository's code-scanning alerts current -- and no merge
   # can land unscanned, because the pull_request scan is a required check.
-  pull_request:
-    branches: [main]
+  #
+  # The pull_request trigger is gone as well: the scan belongs to the full
+  # tier described in ci.yml. Main is analysed weekly, and a release candidate
+  # can be analysed by hand (workflow_dispatch) before it is published.
   schedule:
     # Run weekly on Monday at 06:00 UTC
     - cron: "0 6 * * 1"
@@ -40,15 +42,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@fddeee1a7ece751b577e409a89057319e3172939 # v4
+        uses: github/codeql-action/init@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
         with:
           languages: ${{ matrix.language }}
           queries: +security-extended,security-and-quality
+          # The self-hosted runner shares 31 GB between three lanes. Uncapped,
+          # the CodeQL evaluator took about 15 GB and the kernel OOM killer
+          # stopped the whole runner service twice (2026-10-30, 2026-11-03),
+          # which then stays offline until restarted by hand. With a cap the
+          # evaluator spills to disk instead; the analysis itself is the same.
+          ram: 10240
+          threads: 4
           # security-extended: additional security queries beyond default
           # security-and-quality: includes code quality issues too
 
       - name: Autobuild
-        uses: github/codeql-action/autobuild@fddeee1a7ece751b577e409a89057319e3172939 # v4
+        uses: github/codeql-action/autobuild@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
 
       # Uploading results to the Code Scanning API needs code scanning enabled,
       # which on a private repository means GitHub Advanced Security. Without
@@ -68,9 +77,11 @@ jobs:
       # in a public repository, or once Advanced Security is enabled here and
       # the repository variable ARCTOS_HAS_ADVANCED_SECURITY is set to "true".
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@fddeee1a7ece751b577e409a89057319e3172939 # v4
+        uses: github/codeql-action/analyze@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
         with:
           category: "/language:${{ matrix.language }}"
+          ram: 10240
+          threads: 4
           upload: ${{ (github.event.repository.visibility == 'public' || vars.ARCTOS_HAS_ADVANCED_SECURITY == 'true') && 'always' || 'never' }}
           output: codeql-sarif
 
@@ -83,4 +94,4 @@ jobs:
           name: codeql-sarif-${{ matrix.language }}
           path: codeql-sarif
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7

@@ -92,6 +92,20 @@ export const POST = withErrorHandler(async function POST(
 
   const templateKey = TEMPLATE_KEY_MAP[body.data.template];
   const notificationType = NOTIFICATION_TYPE_MAP[body.data.template];
+  // [OP-448] Resolved in the reader's language (app and mail).
+  // The stored title says "Escalation" only for the escalation template and
+  // "Reminder" otherwise; a custom message replaces the default sentence.
+  const isEscalation = body.data.template === "escalation";
+  const bodyKey =
+    body.data.message !== undefined
+      ? isEscalation
+        ? "task_manual_escalation_message"
+        : "task_manual_reminder_message"
+      : isEscalation
+        ? "task_manual_escalation"
+        : body.data.template === "custom"
+          ? "task_manual_custom"
+          : "task_manual_reminder";
 
   const created = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
@@ -114,6 +128,11 @@ export const POST = withErrorHandler(async function POST(
           template: body.data.template,
           customMessage: body.data.message,
           triggeredBy: ctx.userId,
+          bodyKey,
+          bodyParams: {
+            taskTitle: existing.title,
+            customMessage: body.data.message ?? "",
+          },
         },
         createdBy: ctx.userId,
       })

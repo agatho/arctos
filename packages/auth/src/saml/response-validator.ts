@@ -81,33 +81,32 @@ export function rejectXXE(xml: string): void {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// [ARCTOS-FULL-2026-08-31 · OP-096] Gueltigkeit des IdP-Zertifikats
+// [ARCTOS-FULL-2026-08-31 · OP-096] Validity of the IdP certificate
 // ════════════════════════════════════════════════════════════════════
 //
-// `verifySamlResponse` hat das konfigurierte Zertifikat bisher nur GEPARST
-// (`new X509Certificate(pem)` und den Fehler abgefangen). Ein Zertifikat, das
-// vor drei Jahren abgelaufen ist, parst einwandfrei — die Anmeldung lief also
-// unbegrenzt weiter, obwohl der Betreiber das Gegenteil annehmen durfte.
-// Das ist in einem GRC-Produkt der teure Fall: die Rotationsfrist steht in
-// jeder Kundenrichtlinie, und niemand haette bemerkt, dass sie folgenlos ist.
+// `verifySamlResponse` used to only PARSE the configured certificate
+// (`new X509Certificate(pem)` and catching the error). A certificate that
+// expired three years ago parses perfectly — so sign-in carried on
+// indefinitely, even though the operator was entitled to assume the opposite.
+// In a GRC product that is the expensive case: the rotation period is in
+// every customer policy, and nobody would have noticed that it had no effect.
 //
-// ZUR KETTE — bewusst NICHT geprueft, und das ist keine Restluecke:
-// `sso_config.saml_certificate` ist ein GEPINNTER Vertrauensanker, kein Blatt
-// einer Kette. Der Betreiber traegt genau das eine Zertifikat ein, mit dem
-// dieser IdP signieren darf; deshalb ignoriert der Verifizierer auch das in
-// `<KeyInfo>` mitgelieferte (S02-23). Eine Kettenpruefung braucht einen
-// Wurzelspeicher, und mit ihm wuerde JEDES von einer oeffentlichen CA
-// signierte Zertifikat akzeptabel — das waere schwaecher als das Pinning,
-// nicht staerker. IdP-Zertifikate sind ueberdies in der Praxis selbstsigniert
-// (Entra ID, Okta, Keycloak liefern alle selbstsignierte Signierzertifikate
-// aus), eine Kette existiert dort gar nicht. Geprueft wird stattdessen das,
-// was beim Pinning tatsaechlich schiefgehen kann: Ablauf, Vorlauf und eine zu
-// schwache Schluessellaenge.
+// ON THE CHAIN — deliberately NOT checked, and this is not a remaining gap:
+// `sso_config.saml_certificate` is a PINNED trust anchor, not a leaf of a
+// chain. The operator enters exactly the one certificate this IdP may sign
+// with; that is also why the verifier ignores the one supplied in
+// `<KeyInfo>` (S02-23). A chain check needs a root store, and with it EVERY
+// certificate signed by a public CA would become acceptable — that would be
+// weaker than pinning, not stronger. Moreover, IdP certificates are
+// self-signed in practice (Entra ID, Okta, Keycloak all ship self-signed
+// signing certificates), so no chain exists there at all. What is checked
+// instead is what can actually go wrong with pinning: expiry, not-yet-valid
+// and a key length that is too weak.
 
-/** Vorwarnfenster: ab hier meldet die Pruefung `expiresSoon`. */
+/** Early-warning window: from here on the check reports `expiresSoon`. */
 export const IDP_CERT_EXPIRY_WARNING_DAYS = 30;
 
-/** Kleinste akzeptierte RSA-Schluessellaenge. */
+/** Smallest accepted RSA key length. */
 const MIN_RSA_MODULUS_BITS = 2048;
 
 export interface IdpCertificateInfo {
@@ -115,21 +114,21 @@ export interface IdpCertificateInfo {
   issuer: string;
   validFrom: Date;
   validTo: Date;
-  /** Ganze Tage bis `validTo`; negativ, wenn bereits abgelaufen. */
+  /** Whole days until `validTo`; negative if already expired. */
   daysUntilExpiry: number;
   expired: boolean;
   notYetValid: boolean;
   expiresSoon: boolean;
   selfSigned: boolean;
-  /** Wieviele Zertifikate im konfigurierten Feld stehen. Genutzt wird das erste. */
+  /** How many certificates the configured field contains. The first is used. */
   certificateCount: number;
 }
 
 /**
- * Liest das konfigurierte IdP-Zertifikat aus und bewertet seine Gueltigkeit.
- * Wirft nur, wenn das Feld gar kein X.509-Zertifikat enthaelt — Ablauf und
- * Vorlauf stehen im Ergebnis, damit die Betriebsansicht sie ANZEIGEN kann,
- * ohne sich an einer Ausnahme entlangzuhangeln.
+ * Reads the configured IdP certificate and assesses its validity.
+ * Throws only if the field contains no X.509 certificate at all — expiry and
+ * not-yet-valid are part of the result, so that the operations view can
+ * DISPLAY them without having to work its way along an exception.
  */
 export function inspectIdpCertificate(
   certPem: string,
@@ -173,10 +172,10 @@ export function inspectIdpCertificate(
 }
 
 /**
- * Fail-closed-Variante fuer den Anmeldepfad: wirft, sobald das Zertifikat
- * nicht (mehr) benutzbar ist. Die Meldung nennt das Datum, damit der Betreiber
- * im Log sieht, was zu tun ist — eine Anmeldung, die ohne Grund scheitert, ist
- * in einem Ticketverlauf teurer als der Ausfall selbst.
+ * Fail-closed variant for the sign-in path: throws as soon as the certificate
+ * is not (or no longer) usable. The message names the date, so that the
+ * operator sees in the log what to do — a sign-in that fails for no stated
+ * reason costs more in a ticket history than the outage itself.
  */
 export function assertIdpCertificateUsable(
   certPem: string,
@@ -194,9 +193,9 @@ export function assertIdpCertificateUsable(
       `Configured IdP certificate is not valid before ${info.validFrom.toISOString()}.`,
     );
   }
-  // Schluessellaenge: `X509Certificate.publicKey.asymmetricKeyDetails` liefert
-  // fuer RSA die Modulusgroesse. Ein 1024-Bit-RSA-Signierzertifikat ist heute
-  // kein Vertrauensanker mehr, wuerde aber sonst klaglos verifizieren.
+  // Key length: `X509Certificate.publicKey.asymmetricKeyDetails` returns the
+  // modulus size for RSA. A 1024-bit RSA signing certificate is no longer a
+  // trust anchor today, but would otherwise verify without complaint.
   try {
     const details = new X509Certificate(toPem(certPem)).publicKey
       .asymmetricKeyDetails;
@@ -208,8 +207,8 @@ export function assertIdpCertificateUsable(
       );
     }
   } catch (err) {
-    // Nur die eigene Ablehnung weiterreichen; ein Kurventyp ohne
-    // `modulusLength` (ECDSA) ist kein Fehler.
+    // Pass on only our own rejection; a curve type without
+    // `modulusLength` (ECDSA) is not an error.
     if (err instanceof Error && err.message.includes("-bit RSA key")) throw err;
   }
   return info;
@@ -324,11 +323,11 @@ export interface VerifiedSamlResponse {
 export function verifySamlResponse(
   responseXml: string,
   idpCertPem: string,
-  // [ARCTOS-FULL-2026-08-31 · OP-096] `now` ist injizierbar, damit die
-  // Gueltigkeitspruefung des Zertifikats pruefbar ist, ohne die Systemuhr zu
-  // stellen oder ein abgelaufenes Fixture einzuchecken (das seinerseits
-  // altert und den Test irgendwann aus dem falschen Grund kippen laesst).
-  // Produktionsaufrufer lassen den Wert weg.
+  // [ARCTOS-FULL-2026-08-31 · OP-096] `now` is injectable so that the
+  // certificate validity check can be tested without setting the system
+  // clock or checking in an expired fixture (which itself ages and would at
+  // some point flip the test for the wrong reason).
+  // Production callers omit the value.
   opts?: { requireStatusSuccess?: boolean; now?: Date },
 ): VerifiedSamlResponse {
   rejectXXE(responseXml);
@@ -337,11 +336,11 @@ export function verifySamlResponse(
     throw new Error("No IdP certificate configured for this organization");
   }
   const pem = toPem(idpCertPem);
-  // [ARCTOS-FULL-2026-08-31 · OP-096] Hier stand nur ein `new X509Certificate(pem)`
-  // in einem try/catch — eine reine STRUKTURpruefung. Ein abgelaufenes
-  // Zertifikat parst und verifizierte damit weiter. `assertIdpCertificateUsable`
-  // prueft zusaetzlich Ablauf, Vorlauf und Schluessellaenge und wirft mit einer
-  // Meldung, die das Datum nennt.
+  // [ARCTOS-FULL-2026-08-31 · OP-096] All that stood here was a
+  // `new X509Certificate(pem)` in a try/catch — a pure STRUCTURE check. An
+  // expired certificate parses and therefore kept verifying.
+  // `assertIdpCertificateUsable` additionally checks expiry, not-yet-valid and
+  // key length, and throws with a message that names the date.
   assertIdpCertificateUsable(pem, opts?.now);
 
   const doc = parseXmlStrict(responseXml);
@@ -470,9 +469,9 @@ export function verifySamlResponse(
           `signature must cover exactly one reference, found ${refs.length}`,
         );
       }
-      // [OP-065] `refs.length !== 1` ist direkt darüber ausgeschlossen. Die
-      // Referenz wird einmal entnommen statt zweimal indiziert; damit steht
-      // die Invariante im Code und nicht nur zwei Zeilen darüber.
+      // [OP-065] `refs.length !== 1` is ruled out directly above. The
+      // reference is taken out once instead of being indexed twice; that way
+      // the invariant is in the code and not just two lines above.
       const ref = refs[0];
       if (ref === undefined) {
         throw new Error("signature reference could not be read");
@@ -742,7 +741,7 @@ export function extractSAMLAttributes(
   )) {
     const match = attrSegment.match(attributeOpen);
     if (!match) continue;
-    // [OP-065] Fanggruppen eines geglückten Treffers; `?? ""` statt `!`.
+    // [OP-065] Capture groups of a successful match; `?? ""` instead of `!`.
     const name = match[1] ?? "";
     const valueBlock = match[2] ?? "";
     const values: string[] = [];

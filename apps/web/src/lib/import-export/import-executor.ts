@@ -11,7 +11,13 @@ const ALLOWED_TABLES = new Set(
 );
 import { applyMapping } from "./column-mapper";
 import { sanitizeRowValues } from "./csv-sanitizer";
-import { resolveFKsForRow, parseBooleanValue } from "./validation-engine";
+import {
+  ImportRowError,
+  resolveFKsForRow,
+  parseBooleanValue,
+} from "./validation-engine";
+import { importErrorText } from "./import-labels";
+import type { OutputLocale } from "@/lib/output-locale";
 
 /**
  * Execute an import in a single database transaction.
@@ -24,6 +30,7 @@ export async function executeImport(
   entityType: string,
   orgId: string,
   userId: string,
+  locale: OutputLocale = "de",
 ): Promise<ImportResult> {
   const def = getEntityDefinition(entityType);
   if (!def) {
@@ -88,12 +95,19 @@ export async function executeImport(
     // Transaction was rolled back — find which row caused the error
     const errorMessage = err instanceof Error ? err.message : String(err);
 
-    // Add error entry for the failing row
+    // Add error entry for the failing row. [OP-497] With a stable code +
+    // params the page renders in its language; `error` is the same message
+    // in the language of the request.
     const failedRowIndex = log.length;
+    const code = err instanceof ImportRowError ? err.code : "rowFailed";
+    const params =
+      err instanceof ImportRowError ? err.params : { detail: errorMessage };
     log.push({
       rowNumber: failedRowIndex + 1,
       status: "error",
-      error: errorMessage,
+      code,
+      params,
+      error: importErrorText(locale, def.key, code, params),
     });
 
     return {

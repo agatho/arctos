@@ -2,7 +2,7 @@
 // Parses BPMN XML and extracts RACI matrix from lanes, tasks, and message flows
 
 import type { RACIEntry, RACIMatrix } from "../schemas/bpm-derived";
-// [ARCTOS-FULL-2026-08-31 · OP-037] Eine Interpretation des Formats.
+// [ARCTOS-FULL-2026-08-31 · OP-037] One interpretation of the format.
 import { extractBpmn, nodesOfType } from "./bpmn-extract";
 
 interface BpmnElement {
@@ -128,10 +128,11 @@ export function applyRACIOverrides(
         e.activityId === override.activityBpmnId &&
         e.participantId === override.participantBpmnId,
     );
-    // [OP-065] Dreimal stand `updatedEntries[existingIdx]` hinter derselben
-    // Bedingung `existingIdx >= 0`. Einmal entnehmen statt dreimal indizieren
-    // macht aus Bedingung und Zugriff eine Aussage; `?.`/`?? []` liefern
-    // denselben Ersatzwert wie die bisherigen `: []`-Zweige.
+    // [OP-065] `updatedEntries[existingIdx]` appeared three times behind the
+    // same condition `existingIdx >= 0`. Taking it out once instead of
+    // indexing three times turns condition and access into one statement;
+    // `?.`/`?? []` yield the same fallback value as the former `: []`
+    // branches.
     const existing = existingIdx >= 0 ? updatedEntries[existingIdx] : undefined;
 
     const entry: RACIEntry = {
@@ -162,13 +163,13 @@ export function applyRACIOverrides(
 
 // ─── XML parsing helpers ──────────────────────────────────────
 //
-// [ARCTOS-FULL-2026-08-31 · OP-037] Hier standen fünf reguläre Ausdrücke über
-// dem rohen XML. Sie sind durch `extractBpmn` ersetzt — dieselbe
-// Interpretation des Formats, die `@grc/bpmn` benutzt. Was die Ausdrücke
-// falsch machten (Präfixe, Attributreihenfolge, leere Lanes, Kommentare,
-// Entitäten, fremde Namensräume), steht im Kopf von `bpmn-extract.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-037] This used to be five regular expressions
+// over the raw XML. They have been replaced by `extractBpmn` — the same
+// interpretation of the format that `@grc/bpmn` uses. What the expressions
+// got wrong (prefixes, attribute order, empty lanes, comments, entities,
+// foreign namespaces) is set out in the header of `bpmn-extract.ts`.
 
-/** Die Aufgabentypen, die diese Auswertung als „Aufgabe" zählt. */
+/** The task types that this evaluation counts as a "task". */
 const RACI_TASK_LOCAL_NAMES: ReadonlySet<string> = new Set([
   "task",
   "userTask",
@@ -189,8 +190,8 @@ function extractLanes(xml: string): BpmnLane[] {
 function extractTasks(xml: string): BpmnElement[] {
   return nodesOfType(extractBpmn(xml), RACI_TASK_LOCAL_NAMES).map((node) => ({
     id: node.id,
-    // Wie bisher: ohne Namen steht die Kennung. Sie ist in der Matrix die
-    // einzige Möglichkeit, die Zeile wiederzuerkennen.
+    // As before: without a name the identifier is shown. In the matrix it is
+    // the only way to recognise the row.
     name: node.name || node.id,
     type: node.localName,
   }));
@@ -208,13 +209,13 @@ function extractDocumentRefs(xml: string, taskId: string): string[] {
 }
 
 function extractApplicationRefs(_xml: string, _taskId: string): string[] {
-  // Anwendungsformen wären eine eigene Namensraumerweiterung; es gibt sie
-  // heute nicht (unverändert gegenüber der Regex-Fassung).
+  // Application references would be a namespace extension of their own;
+  // they do not exist today (unchanged from the regex version).
   return [];
 }
 
 function extractRiskRefs(_xml: string, _taskId: string): string[] {
-  // Risiko-Overlays hängen an der Datenbank, nicht am BPMN (unverändert).
+  // Risk overlays hang off the database, not the BPMN (unchanged).
   return [];
 }
 

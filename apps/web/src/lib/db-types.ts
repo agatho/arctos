@@ -16,15 +16,15 @@ import { db } from "@grc/db";
 export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
- * [ARCTOS-FULL-2026-08-31 / Restarbeiten]
+ * [ARCTOS-FULL-2026-08-31 / Remaining work]
  *
- * Lesender Ausführungskontext. `DbTransaction` ist der richtige Typ für alles,
- * was innerhalb von `withAuditContext` / `withReadContext` schreibt. Reine
- * Lesehelfer werden aber an beiden Stellen aufgerufen — mal mit dem
- * Transaktionsobjekt, mal mit dem request-skopierten `db`-Proxy (der seinerseits
- * bereits die RLS-gebundene Verbindung liefert). Für sie ist die Menge der
- * benötigten Methoden der ehrlichere Vertrag als "genau eine der beiden
- * Klassen"; ohne ihn erzwang der Typ entweder ein `as unknown as`-Cast an jeder
- * Aufrufstelle oder ein `any` in der Signatur.
+ * Read-only execution context. `DbTransaction` is the right type for anything
+ * that writes inside `withAuditContext` / `withReadContext`. Pure read helpers,
+ * however, are called from both places — sometimes with the transaction
+ * object, sometimes with the request-scoped `db` proxy (which itself already
+ * supplies the RLS-bound connection). For them, the set of methods they need
+ * is the more honest contract than "exactly one of the two classes"; without
+ * it the type forced either an `as unknown as` cast at every call site or an
+ * `any` in the signature.
  */
 export type DbReader = Pick<DbTransaction, "select" | "execute">;

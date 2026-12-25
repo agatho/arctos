@@ -94,7 +94,7 @@ export const updateFrameworkMappingSchema = z.object({
 // ─── Mapping Rule CRUD ──────────────────────────────────────
 
 export const createMappingRuleSchema = z.object({
-  mappingId: z.string().uuid().optional(),
+  mappingId: z.string().guid().optional(),
   sourceFramework: z.string().min(1).max(50),
   sourceControlId: z.string().min(1).max(100),
   targetFramework: z.string().min(1).max(50),
@@ -107,7 +107,7 @@ export const createMappingRuleSchema = z.object({
 // ─── Coverage CRUD ──────────────────────────────────────────
 
 export const upsertCoverageSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   framework: z.string().min(1).max(50),
   frameworkControlId: z.string().min(1).max(100),
   coverageStatus: z.enum(coverageStatusValues),
@@ -143,7 +143,7 @@ export const frameworkMappingQuerySchema = z.object({
 });
 
 export const coverageQuerySchema = z.object({
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   framework: z.string().max(50).optional(),
   coverageStatus: z.enum(coverageStatusValues).optional(),
   evidenceStatus: z.enum(evidenceStatusValues).optional(),

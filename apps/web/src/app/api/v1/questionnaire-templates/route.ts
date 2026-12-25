@@ -1,4 +1,9 @@
-import { db, questionnaireTemplate } from "@grc/db";
+import {
+  db,
+  questionnaireQuestion,
+  questionnaireSection,
+  questionnaireTemplate,
+} from "@grc/db";
 import { createTemplateSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
 import {
@@ -122,5 +127,33 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     db.select({ value: count() }).from(questionnaireTemplate).where(where),
   ]);
 
-  return paginatedResponse(items, total, page, limit);
+  // [OP-480] The list shows the number of questions; it was never sent, so
+  // the column stayed empty for every template. [OP-481] Counted in a query
+  // of its own: as a correlated subquery in the select list it referenced
+  // the outer "id" unqualified (Drizzle does not qualify the columns of a
+  // single-table select), which Postgres rejects as ambiguous -- every list
+  // request failed with 500.
+  const ids = items.map((t) => t.id);
+  const counts = ids.length
+    ? await db
+        .select({
+          templateId: questionnaireSection.templateId,
+          value: count(questionnaireQuestion.id),
+        })
+        .from(questionnaireQuestion)
+        .innerJoin(
+          questionnaireSection,
+          eq(questionnaireSection.id, questionnaireQuestion.sectionId),
+        )
+        .where(inArray(questionnaireSection.templateId, ids))
+        .groupBy(questionnaireSection.templateId)
+    : [];
+  const questionsOf = new Map(counts.map((c) => [c.templateId, c.value]));
+
+  return paginatedResponse(
+    items.map((t) => ({ ...t, questionCount: questionsOf.get(t.id) ?? 0 })),
+    total,
+    page,
+    limit,
+  );
 });

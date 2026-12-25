@@ -6,28 +6,28 @@ import { checkSchema } from "../../src/verify/schema";
 import type { ModdleElement } from "../../src/modeling/types";
 
 /**
- * Wächter der Datenassoziationen — Welle 2a, OP-044.
+ * Guard for data associations — Wave 2a, OP-044.
  *
- * `bpmn:DataAssociation` typisiert `sourceRef` und `targetRef` als
- * `bpmn:ItemAwareElement`. Eine `bpmn:Task` ist keines. ARCTOS hat beide
- * Richtungen auf die Aktivität zeigen lassen; das ist wohlgeformtes XML und
- * ungültiges BPMN — genau die Sorte Fehler, die erst beim Austausch auffällt,
- * also beim schlechtesten denkbaren Zeitpunkt.
+ * `bpmn:DataAssociation` types `sourceRef` and `targetRef` as
+ * `bpmn:ItemAwareElement`. A `bpmn:Task` is not one. ARCTOS let both
+ * directions point at the activity; that is well-formed XML and invalid BPMN
+ * — exactly the kind of defect that only shows up on exchange, i.e. at the
+ * worst possible moment.
  *
- * Geprüft wird deshalb nicht nur die Struktur, sondern der **Export**: das
- * Dokument, das ein fremdes Werkzeug zu sehen bekommt.
+ * That is why not only the structure is checked but the **export**: the
+ * document a foreign tool gets to see.
  */
 
 function properties(bo: ModdleElement | undefined): ModdleElement[] {
   return asArray(bo?.["properties"]);
 }
 
-describe("OP-044 — Datenassoziationen zeigen auf ItemAwareElements", () => {
-  it("legt für eine eingehende Assoziation den `__targetRef_placeholder` an", async () => {
-    // Gegenprobe: in `BpmnUpdater.wireEndpoints` den Zweig
-    // `bpmn:DataInputAssociation` wieder auf `targetRef: targetBo` setzen —
-    // dann zeigt `targetRef` auf `Task_D`, und der Export trägt
-    // `targetRef="Task_D"`, was das Schema nicht zulässt.
+describe("OP-044 — data associations point to ItemAwareElements", () => {
+  it("creates the `__targetRef_placeholder` for an incoming association", async () => {
+    // Cross-check: in `BpmnUpdater.wireEndpoints`, set the
+    // `bpmn:DataInputAssociation` branch back to `targetRef: targetBo` —
+    // then `targetRef` points at `Task_D`, and the export carries
+    // `targetRef="Task_D"`, which the schema does not allow.
     const session = await openSession(DATA_PROCESS);
     const connection = operate(
       session,
@@ -47,19 +47,19 @@ describe("OP-044 — Datenassoziationen zeigen auf ItemAwareElements", () => {
     );
     expect(
       placeholder,
-      "die Aktivität braucht die Platzhalter-Property als zulässiges Ziel",
+      "the activity needs the placeholder property as a valid target",
     ).toBeDefined();
     expect(bo?.["targetRef"]).toBe(placeholder);
-    // Die Quelle bleibt das Datenobjekt — sie *ist* ein ItemAwareElement.
+    // The source stays the data object — it *is* an ItemAwareElement.
     expect(asArray(bo?.["sourceRef"])[0]).toBe(boOf(session.shape("Data_1")));
     session.destroy();
   });
 
-  it("legt für mehrere eingehende Assoziationen **eine** Property an", async () => {
+  it("creates **one** property for several incoming associations", async () => {
     const session = await openSession(DATA_PROCESS);
     session.modeling.connect(session.shape("Data_1"), session.shape("Task_D"));
-    // Zweites Datenobjekt daneben, damit wirklich zwei Assoziationen entstehen
-    // und nicht dieselbe zweimal.
+    // A second data object next to it, so that really two associations are
+    // created and not the same one twice.
     const second = session.modeling.createShape(
       session
         .get<{ createShape(attrs: unknown): unknown }>("elementFactory")
@@ -74,14 +74,14 @@ describe("OP-044 — Datenassoziationen zeigen auf ItemAwareElements", () => {
         (property) => property["name"] === "__targetRef_placeholder",
       ),
     ).toHaveLength(1);
-    session.assertInvariants("nach zwei eingehenden Datenassoziationen");
+    session.assertInvariants("after two incoming data associations");
     session.destroy();
   });
 
-  it("lässt `sourceRef` einer ausgehenden Assoziation leer statt die Aktivität einzutragen", async () => {
-    // `sourceRef` ist 0..*, und die Aktivität steht ohnehin schon als
-    // `$parent` da. Sie zusätzlich in `sourceRef` zu schreiben war der zweite
-    // Teil desselben Typfehlers.
+  it("leaves `sourceRef` of an outgoing association empty instead of entering the activity", async () => {
+    // `sourceRef` is 0..*, and the activity is already there as `$parent`
+    // anyway. Writing it into `sourceRef` as well was the second part of the
+    // same type error.
     const session = await openSession(DATA_PROCESS);
     const connection = session.modeling.connect(
       session.shape("Task_D"),
@@ -94,9 +94,9 @@ describe("OP-044 — Datenassoziationen zeigen auf ItemAwareElements", () => {
     session.destroy();
   });
 
-  it("schreibt ein Dokument, das die Schemaprüfung besteht", async () => {
-    // Der eigentliche Beleg: nicht die Struktur im Speicher, sondern die
-    // Datei. Vor der Reparatur stand hier `targetRef="Task_D"`.
+  it("writes a document that passes the schema check", async () => {
+    // The actual evidence: not the structure in memory but the file. Before
+    // the repair this said `targetRef="Task_D"`.
     const session = await openSession(DATA_PROCESS);
     session.modeling.connect(session.shape("Data_1"), session.shape("Task_D"));
     session.modeling.connect(session.shape("Task_D"), session.shape("Data_1"));
@@ -108,7 +108,7 @@ describe("OP-044 — Datenassoziationen zeigen auf ItemAwareElements", () => {
     session.destroy();
   });
 
-  it("nimmt die Platzhalter-Property beim Undo wieder zurück", async () => {
+  it("takes the placeholder property back on undo", async () => {
     const session = await openSession(DATA_PROCESS);
     const task = boOf(session.shape("Task_D"));
     const before = properties(task).length;
@@ -116,7 +116,7 @@ describe("OP-044 — Datenassoziationen zeigen auf ItemAwareElements", () => {
     expect(properties(task).length).toBe(before + 1);
     session.commandStack.undo();
     expect(properties(task).length).toBe(before);
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.destroy();
   });
 });

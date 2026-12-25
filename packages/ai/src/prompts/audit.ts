@@ -1,10 +1,10 @@
 // Audit Overhaul Phase 3: AI prompt builders for the audit module.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06]
-// Alle drei Builder legten die Nutzdaten per `JSON.stringify(args)` roh
-// in den User-Turn — inklusive der Prüfernotizen zu nichtkonformen
-// Punkten, also genau des Freitexts, den ein Angreifer im Produkt
-// schreiben kann. Jetzt nonce-begrenzter Datenumschlag.
+// All three builders put the payload raw into the user turn via
+// `JSON.stringify(args)` — including the auditor's notes on
+// non-conforming items, i.e. exactly the free text an attacker can
+// write in the product. Now a nonce-delimited data envelope.
 
 import { buildDataPrompt, safeText, safeTextList } from "../prompt-safety";
 

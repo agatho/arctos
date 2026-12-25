@@ -85,5 +85,31 @@
     "title": "My pending signatures",
     "empty": "No pending signatures",
     "waitingForTurn": "Waiting for earlier signers"
+  },
+  "entityLinks": {
+    "add": "Link record",
+    "dialogTitle": "Link this document to a record",
+    "auditorHint": "As an auditor you can link documents only to audit records.",
+    "entityType": "Record type",
+    "search": "Search records",
+    "searchPlaceholder": "Title or record ID",
+    "record": "Records found",
+    "searching": "Searching…",
+    "noResults": "No matching records.",
+    "targetsFailed": "The records could not be loaded.",
+    "inAudit": "In audit: {title}",
+    "recordUnavailable": "Record not available",
+    "description": "Description (optional)",
+    "save": "Link",
+    "cancel": "Cancel",
+    "remove": "Remove link",
+    "failed": "The link could not be saved.",
+    "removeFailed": "The link could not be removed.",
+    "types": {
+      "audit_checklist": "Audit checklist",
+      "audit_evidence": "Audit evidence",
+      "bia_assessment": "Business impact analysis",
+      "bcp": "Business continuity plan"
+    }
   }
 }

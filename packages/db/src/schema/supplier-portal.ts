@@ -1,6 +1,6 @@
 // Sprint 9b: Supplier Portal & Questionnaire Designer Schema (Drizzle ORM)
-// 6 entities: questionnaireTemplate, questionnaireSection, questionnaireQuestion,
-// ddSession, ddResponse, ddEvidence
+// 7 entities: questionnaireTemplate, questionnaireSection, questionnaireQuestion,
+// ddSession, ddResponse, ddEvidence, ddClarificationRequest (OP-491)
 
 import {
   pgTable,
@@ -179,6 +179,11 @@ export const ddSession = pgTable(
     totalScore: integer("total_score"),
     maxPossibleScore: integer("max_possible_score"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    // [OP-475] Migration 0511: the reviewer's acceptance of a submitted
+    // questionnaire. The status stays 'submitted' — see the migration header.
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    acceptedBy: uuid("accepted_by").references(() => user.id),
+    acceptanceComment: text("acceptance_comment"),
     invitedAt: timestamp("invited_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -252,6 +257,9 @@ export const ddEvidence = pgTable(
     fileSize: integer("file_size").notNull(),
     fileType: varchar("file_type", { length: 100 }).notNull(),
     storagePath: varchar("storage_path", { length: 1000 }).notNull(),
+    // [OP-475] Migration 0511: hash of the stored bytes (NULL on legacy
+    // metadata-only rows, which have no stored object).
+    sha256: varchar("sha256", { length: 64 }),
     virusScanStatus: varchar("virus_scan_status", { length: 20 }).default(
       "pending",
     ),
@@ -260,4 +268,44 @@ export const ddEvidence = pgTable(
       .defaultNow(),
   },
   (table) => [index("dde_session_idx").on(table.sessionId)],
+);
+
+// ──────────────────────────────────────────────────────────────
+// 9b.7 DdClarificationRequest — Reviewer asks the supplier to clarify
+// ──────────────────────────────────────────────────────────────
+
+// [OP-491] Migration 0515. Written by POST /dd-sessions/:id/request-
+// clarification, which reopens the submitted session for the supplier;
+// resolvedAt is set when the supplier submits again.
+export const ddClarificationRequest = pgTable(
+  "dd_clarification_request",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => ddSession.id, { onDelete: "cascade" }),
+    message: text("message").notNull(),
+    questionIds: uuid("question_ids").array().notNull().default([]),
+    requestedBy: uuid("requested_by").references(() => user.id),
+    requestedAt: timestamp("requested_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("dd_clarification_request_session_idx").on(
+      table.sessionId,
+      table.requestedAt,
+    ),
+    index("dd_clarification_request_org_idx").on(table.orgId),
+  ],
 );

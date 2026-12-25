@@ -18,7 +18,7 @@ interface ModuleGateProps {
  * - **enabled**  — renders children as-is
  * - **preview**  — renders a yellow banner + children (read-only context)
  * - **disabled** / **maintenance** — renders the teaser page
- * - **konnte nicht geladen werden** — renders a retryable error (see below)
+ * - **could not be loaded** — renders a retryable error (see below)
  */
 export function ModuleGate({ moduleKey, children }: ModuleGateProps) {
   const t = useTranslations();
@@ -32,28 +32,28 @@ export function ModuleGate({ moduleKey, children }: ModuleGateProps) {
     );
   }
 
-  // [ARCTOS-FULL-2026-08-31 · OP-256] Ein FEHLGESCHLAGENER Abruf ist kein
-  // abgeschaltetes Modul.
+  // [ARCTOS-FULL-2026-08-31 · OP-256] A FAILED fetch is not a disabled
+  // module.
   //
-  // `ModuleConfigProvider` liefert bei einem Fehler eine LEERE Liste plus
-  // `error`. Bis hierher wurde nur die Liste gelesen: kein Eintrag zu diesem
-  // Schluessel → `status: "disabled"` → Teaser. Damit sagte die Anwendung
-  // „dieses Modul ist fuer Ihre Organisation nicht freigeschaltet" — eine
-  // Aussage ueber den Vertrag — obwohl in Wahrheit EINE Anfrage
-  // fehlgeschlagen war, und zwar eine, die sich wiederholen laesst.
+  // On an error `ModuleConfigProvider` returns an EMPTY list plus `error`.
+  // Until now only the list was read: no entry for this key →
+  // `status: "disabled"` → teaser. The application thus said "this module
+  // is not enabled for your organisation" — a statement about the
+  // contract — when in truth ONE request had failed, and one that can be
+  // retried at that.
   //
-  // Gemessen im E2E-Lauf 34398654753 (W22-C1-03, Finding-Formular): der
-  // Abruf von `/api/v1/organizations/<id>/modules` bekam 429, und die
-  // Detailseite zeigte 60 Sekunden lang den Teaser mit dem ROHEN
-  // Modulschluessel („ics") statt des angelegten Findings. Das ist dieselbe
-  // Anzeige, die OP-218 fuer die noch ladende Sitzung abgestellt hat — hier
-  // aus der zweiten Quelle, dem Fehler. In Betrieb trifft es jede
-  // gate-geschuetzte Seite gleichzeitig, sobald diese eine Anfrage einmal
-  // scheitert: die Anwendung sieht dann komplett abbestellt aus.
+  // Measured in E2E run 34398654753 (W22-C1-03, finding form): the fetch of
+  // `/api/v1/organizations/<id>/modules` got a 429, and the detail page
+  // showed the teaser with the RAW module key ("ics") for 60 seconds
+  // instead of the created finding. That is the same display that OP-218
+  // switched off for the still-loading session — here from the second
+  // source, the error. In production it hits every gate-protected page at
+  // once as soon as this one request fails once: the application then looks
+  // completely unsubscribed.
   //
-  // Der Fehler ist ein eigener Zustand: benannt, mit Wiederholung, und ohne
-  // Aussage ueber die Freischaltung. `refetch` ist der bereits vorhandene
-  // Weg des Anbieters (er prueft `orgId` selbst).
+  // The error is a state of its own: named, with retry, and without any
+  // statement about enablement. `refetch` is the provider's existing path
+  // (it checks `orgId` itself).
   if (error) {
     return (
       <div

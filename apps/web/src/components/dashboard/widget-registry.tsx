@@ -68,27 +68,27 @@ const TYPE_FALLBACK_RENDERERS: Record<
 };
 
 /**
- * Die Kachel selbst — als Komponente auf Modulebene, nicht als Nachschlag an
- * der Aufrufstelle.
+ * The tile itself — as a module-level component, not as a lookup at the
+ * call site.
  *
- * [Welle 7a · OP-080] `dashboard-widget-frame.tsx` schrieb
- * `const WidgetRenderer = getWidgetRenderer(...)` in seinen Rumpf und setzte
- * das Ergebnis als JSX-Typ ein. `react-hooks/static-components` sieht dabei
- * nur, dass der Typ des Elements aus einem AUFRUF stammt: über die
- * Funktionsgrenze kann die Regel nicht nachsehen, ob dabei immer dieselbe
- * Komponente herauskommt. Ein Typ, der sich an derselben Stelle ändert, hängt
- * den Teilbaum aus und wieder ein — der Zustand der Kachel wäre weg.
+ * [Wave 7a · OP-080] `dashboard-widget-frame.tsx` wrote
+ * `const WidgetRenderer = getWidgetRenderer(...)` into its body and used
+ * the result as a JSX type. `react-hooks/static-components` only sees that
+ * the element's type comes from a CALL: the rule cannot look across the
+ * function boundary to check whether the same component always comes out.
+ * A type that changes at the same position unmounts and remounts the
+ * subtree — the tile's state would be gone.
  *
- * Nachgemessen: über den Nachschlag IM Rumpf einer Modulkomponente kann die
- * Regel sehen (`M1[k] ?? … ?? A` meldet nichts, `f(k)` meldet). Hier steht
- * derselbe Ausdruck, den vorher `getWidgetRenderer` gekapselt hat, nur an
- * der Stelle, an der er nachprüfbar ist.
+ * Re-measured: the rule can see through a lookup INSIDE the body of a
+ * module-level component (`M1[k] ?? … ?? A` reports nothing, `f(k)`
+ * reports). Here stands the same expression that `getWidgetRenderer`
+ * previously encapsulated, just at the place where it can be checked.
  *
- * `getWidgetRenderer` ist damit ERSATZLOS entfallen: Nach der Umstellung
- * hatte es keinen Aufrufer mehr ausser einem Sammelexport, den niemand
- * importiert — das Dead-Exports-Tor hat genau das gemeldet. Es fordert
- * wörtlich ‚Entfernen, nicht in die Ratsche aufnehmen‘; die Ratsche
- * steht deshalb unverändert.
+ * `getWidgetRenderer` has therefore been removed WITHOUT REPLACEMENT: after
+ * the switch it had no caller left except a barrel export that nobody
+ * imports — the dead-exports gate reported exactly that. It literally
+ * demands "Remove, do not add to the ratchet"; the ratchet is therefore
+ * unchanged.
  */
 export function WidgetRenderer({
   definitionKey,

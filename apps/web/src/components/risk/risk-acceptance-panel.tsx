@@ -50,6 +50,8 @@ import {
   daysUntil,
   mapAcceptanceApiError,
 } from "@/lib/risk-acceptance-ui";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse, apiErrorFromBody } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types (shape of GET /api/v1/risks/:id/acceptance rows, enriched with
@@ -97,6 +99,7 @@ export function RiskAcceptancePanel({
   onChanged,
 }: RiskAcceptancePanelProps) {
   const t = useTranslations("risk.acceptance");
+  const apiErrorMessage = useApiErrorMessage();
   const { formatDate, formatDateTime } = useDateFormat();
 
   // Accept dialog
@@ -216,8 +219,12 @@ export function RiskAcceptancePanel({
       const body: unknown = await res.json().catch(() => ({}));
       const mapped = mapAcceptanceApiError(res.status, body);
       setAcceptError(
-        mapped.key === "generic" && mapped.serverMessage
-          ? mapped.serverMessage
+        // [OP-506] Never `mapped.serverMessage`: the route's text.
+        mapped.key === "generic"
+          ? apiErrorMessage(
+              apiErrorFromBody(res.status, body),
+              t("errors.generic"),
+            )
           : t(`errors.${mapped.key}`, mapped.params),
       );
     } catch {
@@ -252,12 +259,9 @@ export function RiskAcceptancePanel({
         onChanged?.();
         return;
       }
-      const body: unknown = await res.json().catch(() => ({}));
-      const message =
-        typeof (body as Record<string, unknown>).error === "string"
-          ? String((body as Record<string, unknown>).error)
-          : t("revoke.error");
-      setRevokeError(message);
+      setRevokeError(
+        apiErrorMessage(await apiErrorFromResponse(res), t("revoke.error")),
+      );
     } catch {
       setRevokeError(t("revoke.error"));
     } finally {

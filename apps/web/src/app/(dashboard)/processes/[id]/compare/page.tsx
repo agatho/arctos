@@ -4,6 +4,7 @@ import { useMemo, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { toast } from "sonner";
 import Link from "next/link";
 import {
@@ -70,10 +71,10 @@ function CompareContent() {
   const [versionFromChoice, setVersionFrom] = useState(initialFrom ?? "");
   const [versionToChoice, setVersionTo] = useState(initialTo ?? "");
 
-  // [OP-245 · Gestalt A] Verfügbare Versionen — vorher ein Effekt mit
-  // `setVersionsLoading(true)` synchron im Rumpf. Jetzt eine Abfrage über
-  // `@tanstack/react-query` (Muster aus Welle 7b, `catalogs/objects/page.tsx`).
-  // Eine nicht-ok-Antwort ergibt wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Available versions — previously an effect with
+  // `setVersionsLoading(true)` synchronously in its body. Now a query via
+  // `@tanstack/react-query` (pattern from Wave 7b, `catalogs/objects/page.tsx`).
+  // A non-ok response yields an empty list, as before.
   const { data: versions = [], isPending: versionsLoading } = useQuery<
     ProcessVersion[]
   >({
@@ -87,15 +88,15 @@ function CompareContent() {
     },
   });
 
-  // [Welle 7a · OP-080] Die Vorbelegung der beiden Versionsfelder war bis
-  // Welle 7a Teil des Ladeeffekts und danach ein eigener Effekt an den
-  // geladenen Versionen und `versionFrom`.
-  // [OP-245 · Gestalt E] Sie ist jetzt eine Ableitung beim Rendern: die Wahl
-  // des Nutzers (oder der URL) bleibt im Zustand; solange ein Feld leer ist,
-  // gilt der Standard „vorletzte gegen letzte Version". Anders als vorher
-  // fällt jedes Feld für sich zurück, nicht paarweise — eine URL mit nur
-  // `?from=` oder nur `?to=` bekommt das fehlende Feld vorbelegt, statt dass
-  // beide überschrieben werden bzw. keines.
+  // [Wave 7a · OP-080] Until Wave 7a the pre-filling of the two version
+  // fields was part of the loading effect, and afterwards a separate effect
+  // on the loaded versions and `versionFrom`.
+  // [OP-245 · Shape E] It is now derived during render: the user's choice
+  // (or the URL's) stays in state; as long as a field is empty, the default
+  // "second-to-last against last version" applies. Unlike before, each
+  // field falls back on its own, not in pairs — a URL with only `?from=` or
+  // only `?to=` gets the missing field pre-filled, instead of both being
+  // overwritten or neither.
   const defaultPair = useMemo(() => {
     if (versions.length < 2) return null;
     const sorted = [...versions].sort(
@@ -109,11 +110,11 @@ function CompareContent() {
   const versionFrom = versionFromChoice || defaultPair?.from || "";
   const versionTo = versionToChoice || defaultPair?.to || "";
 
-  // [OP-245 · Gestalt A] Der Vergleich — vorher `fetchComparison` im Effekt.
-  // `enabled` trägt die alte Vorbedingung (beide Felder gesetzt und
-  // verschieden); eine nicht-ok-Antwort ergibt wie vorher `null`. Bei zwei
-  // gleichen Versionen bleibt nicht mehr der vorige Vergleich stehen, sondern
-  // es gibt keinen.
+  // [OP-245 · Shape A] The comparison — previously `fetchComparison` in the
+  // effect. `enabled` carries the old precondition (both fields set and
+  // different); a non-ok response yields `null`, as before. With two
+  // identical versions the previous comparison no longer stays on screen;
+  // instead there is none.
   const compareEnabled = Boolean(
     versionFrom && versionTo && versionFrom !== versionTo,
   );
@@ -123,12 +124,11 @@ function CompareContent() {
       enabled: compareEnabled,
       queryFn: async () => {
         const res = await fetch(
-          `/api/v1/processes/${processId}/compare?from=${versionFrom}&to=${versionTo}`,
+          `/api/v1/processes/${processId}/versions/compare?from=${versionFrom}&to=${versionTo}`,
         );
-        // [ARCTOS-FULL-2026-08-31 · OP-249] Eine abgelehnte Anfrage ergab
-        // `null` und damit denselben leeren Bereich wie „noch nichts
-        // ausgewählt". Der Vergleich bleibt leer, der Fehlschlag wird
-        // gemeldet.
+        // [ARCTOS-FULL-2026-08-31 · OP-249] A rejected request yielded
+        // `null` and thus the same empty area as "nothing selected yet".
+        // The comparison stays empty, and the failure is reported.
         if (!res.ok) {
           toast.error(t("compare.loadError"));
           return null;
@@ -137,13 +137,13 @@ function CompareContent() {
         return (json.data ?? null) as VersionComparison | null;
       },
     });
-  // `isPending` bleibt bei abgeschalteter Abfrage wahr, deshalb steht die
-  // Vorbedingung auch in der Ableitung des Ladezustands.
+  // `isPending` stays true while the query is disabled, which is why the
+  // precondition also appears in the derivation of the loading state.
   const loading = compareEnabled && comparisonPending;
 
-  // [ARCTOS-FULL-2026-08-31 · OP-249] Zwei gleiche Versionen schalten die
-  // Abfrage ab; der leere Bereich sagte dazu nichts. Jetzt steht dort, warum
-  // es nichts zu sehen gibt.
+  // [ARCTOS-FULL-2026-08-31 · OP-249] Two identical versions switch the
+  // query off; the empty area said nothing about it. Now it says why there
+  // is nothing to see.
   const sameVersionSelected = Boolean(
     versionFrom && versionTo && versionFrom === versionTo,
   );
@@ -186,7 +186,7 @@ function CompareContent() {
             htmlFor={`${a11yId}-from`}
             className="text-xs font-medium text-gray-500 uppercase"
           >
-            From
+            {t("compare.from")}
           </label>
           <Select value={versionFrom} onValueChange={setVersionFrom}>
             <SelectTrigger id={`${a11yId}-from`} className="w-[180px]">
@@ -205,14 +205,14 @@ function CompareContent() {
           </Select>
         </div>
 
-        <span className="text-gray-400 mt-5">vs</span>
+        <span className="text-gray-400 mt-5">{t("compare.versus")}</span>
 
         <div className="space-y-1">
           <label
             htmlFor={`${a11yId}-to`}
             className="text-xs font-medium text-gray-500 uppercase"
           >
-            To
+            {t("compare.to")}
           </label>
           <Select value={versionTo} onValueChange={setVersionTo}>
             <SelectTrigger id={`${a11yId}-to`} className="w-[180px]">
@@ -273,8 +273,12 @@ function CompareContent() {
 
           {/* Version detail panels */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <VersionPanel label="From" version={fromVersion} t={t} />
-            <VersionPanel label="To" version={toVersion} t={t} />
+            <VersionPanel
+              label={t("compare.from")}
+              version={fromVersion}
+              t={t}
+            />
+            <VersionPanel label={t("compare.to")} version={toVersion} t={t} />
           </div>
 
           {/* Element details table */}
@@ -291,16 +295,16 @@ function CompareContent() {
                     <thead>
                       <tr className="border-b border-gray-200">
                         <th className="pb-2 text-left font-medium text-gray-500">
-                          Element
+                          {t("compare.columns.element")}
                         </th>
                         <th className="pb-2 text-left font-medium text-gray-500">
-                          Attribute
+                          {t("compare.columns.attribute")}
                         </th>
                         <th className="pb-2 text-left font-medium text-gray-500">
-                          Old
+                          {t("compare.columns.old")}
                         </th>
                         <th className="pb-2 text-left font-medium text-gray-500">
-                          New
+                          {t("compare.columns.new")}
                         </th>
                       </tr>
                     </thead>
@@ -319,7 +323,11 @@ function CompareContent() {
                                 <div>
                                   {detail.elementName ?? detail.elementId}
                                   <span className="block text-[10px] text-gray-400">
-                                    {detail.elementType}
+                                    {enumLabel(
+                                      tProcess,
+                                      "stepTypes",
+                                      detail.elementType,
+                                    )}
                                   </span>
                                 </div>
                               </td>
@@ -389,14 +397,14 @@ function VersionPanel({
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         <div className="flex justify-between text-gray-600">
-          <span>Date</span>
+          <span>{t("compare.date")}</span>
           <span className="font-medium text-gray-900">
             {formatDate(version.createdAt)}
           </span>
         </div>
         {version.createdByName && (
           <div className="flex justify-between text-gray-600">
-            <span>Creator</span>
+            <span>{t("compare.creator")}</span>
             <span className="font-medium text-gray-900">
               {version.createdByName}
             </span>
@@ -404,7 +412,9 @@ function VersionPanel({
         )}
         {version.changeSummary && (
           <div className="pt-2 border-t border-gray-100">
-            <p className="text-xs text-gray-500">Change Summary</p>
+            <p className="text-xs text-gray-500">
+              {t("compare.changeSummary")}
+            </p>
             <p className="text-sm text-gray-700 mt-1">
               {version.changeSummary}
             </p>

@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { programmeName } from "@/lib/programme/programme-text";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { NextActionItem } from "@grc/shared";
 import { Loader2 } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+
+/** [OP-533] The route adds the German template text to each action. */
+type NextActionRow = NextActionItem & { nameDe?: string | null };
 
 interface Props {
   journeyId: string;
@@ -15,7 +21,11 @@ interface Props {
 
 export function NextActionsWidget({ journeyId, limit = 5 }: Props) {
   const t = useTranslations("programme");
-  const [actions, setActions] = useState<NextActionItem[] | null>(null);
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-506] A string, so the effect can depend on it without re-running.
+  const loadFailedText = t("errors.loadFailed");
+  const [actions, setActions] = useState<NextActionRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,18 +35,17 @@ export function NextActionsWidget({ journeyId, limit = 5 }: Props) {
         const r = await fetch(
           `/api/v1/programmes/journeys/${journeyId}/next-actions?limit=${limit}`,
         );
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        if (!r.ok) throw await apiErrorFromResponse(r);
         const json = await r.json();
         if (!cancelled) setActions(json.data ?? []);
       } catch (err) {
-        if (!cancelled)
-          setError(err instanceof Error ? err.message : String(err));
+        if (!cancelled) setError(apiErrorMessage(err, loadFailedText));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [journeyId, limit]);
+  }, [journeyId, limit, apiErrorMessage, loadFailedText]);
 
   return (
     <Card>
@@ -73,7 +82,7 @@ export function NextActionsWidget({ journeyId, limit = 5 }: Props) {
                       href={`/programmes/${journeyId}/steps/${a.stepId}`}
                       className="font-medium hover:underline"
                     >
-                      {a.name}
+                      {programmeName(locale, a)}
                     </Link>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">

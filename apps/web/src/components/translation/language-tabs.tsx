@@ -59,7 +59,7 @@ function getStatusBadge(status?: string): React.ReactNode {
   switch (status) {
     case "verified":
       return (
-        <Badge // [ARCTOS-FULL-2026-08-31 · OP-049] 4,497:1 bei 10 px.
+        <Badge // [ARCTOS-FULL-2026-08-31 · OP-049] 4.497:1 at 10 px.
           className="bg-green-100 text-green-800 border-green-200 ml-1 text-[10px] px-1 py-0"
         >
           <Check className="h-2.5 w-2.5" />
@@ -100,13 +100,12 @@ export function LanguageTabs({
   const t = useTranslations("translations");
 
   // Normalize value to object.
-  // [Welle 7a · OP-080] Dieser Wert wurde bei JEDEM Rendern neu gebaut — ein
-  // neues Objekt, also eine neue Identitaet — und steht in den
-  // Abhaengigkeiten von drei `useCallback`. Damit war die Merkung dieser drei
-  // Rueckrufe wirkungslos: sie entstanden ohnehin bei jedem Rendern neu, und
-  // jede Kindkomponente, die einen davon als Eigenschaft bekommt, rendert
-  // mit. `useMemo` an der Quelle stellt die Merkung her, statt sie zu
-  // behaupten.
+  // [Wave 7a · OP-080] This value was rebuilt on EVERY render — a new
+  // object, hence a new identity — and is in the dependencies of three
+  // `useCallback`s. That made the memoisation of those three callbacks
+  // ineffective: they were recreated on every render anyway, and every child
+  // component that receives one of them as a prop re-renders too. `useMemo`
+  // at the source establishes the memoisation instead of claiming it.
   const normalizedValue: Record<string, string> = useMemo(
     () =>
       typeof value === "string"

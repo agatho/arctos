@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Plus, Loader2 } from "lucide-react";
@@ -15,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import type { CatalogObjectType } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
 import { useModalDialog } from "@/components/ui/modal-shell";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface ObjectRow {
   id: string;
@@ -44,6 +47,8 @@ const objectTypeColors: Record<string, string> = {
 
 export default function ObjectCatalogPage() {
   const t = useTranslations("catalogs");
+  const apiErrorMessage = useApiErrorMessage();
+  const tEnums = useTranslations("enums");
   const { formatDate } = useDateFormat();
   const _router = useRouter();
   const [typeFilter, setTypeFilter] = useState<string>("");
@@ -60,18 +65,18 @@ export default function ObjectCatalogPage() {
     description: "",
   });
 
-  // [Welle 7a · OP-080] Zwei Befunde standen an dieser Stelle: der Effekt lag
-  // VOR der Erklaerung von `fetchObjects` und rief eine Bindung auf, die zum
-  // Zeitpunkt des Renderns noch in der zeitlichen Totzone lag
-  // (`react-hooks/immutability`), und `fetchObjects` fehlte in seinen
-  // Abhaengigkeiten (`react-hooks/exhaustive-deps`).
+  // [Wave 7a · OP-080] Two findings were located here: the effect came
+  // BEFORE the declaration of `fetchObjects` and called a binding that, at
+  // render time, was still in the temporal dead zone
+  // (`react-hooks/immutability`), and `fetchObjects` was missing from its
+  // dependencies (`react-hooks/exhaustive-deps`).
   //
-  // [Welle 7b · OP-080, Gestalt A] Der dritte Befund an derselben Stelle wurde
-  // erst sichtbar, NACHDEM der `immutability`-Befund behoben war — vorher brach
-  // der Compiler an ihm ab (siehe UMSETZUNG-WELLE-7A.md §5.1). Es war
-  // `set-state-in-effect`: ein Abruf beim Einhaengen, der Ergebnis und
-  // Ladezustand synchron im Effekt zurueckschrieb. Beides kommt jetzt aus
-  // `@tanstack/react-query`; Effekt und gespiegelter Zustand entfallen.
+  // [Wave 7b · OP-080, Shape A] The third finding at the same spot only
+  // became visible AFTER the `immutability` finding was fixed — before that
+  // the compiler bailed out on it (see UMSETZUNG-WELLE-7A.md §5.1). It was
+  // `set-state-in-effect`: a fetch on mount that wrote result and
+  // loading state back synchronously in the effect. Both now come from
+  // `@tanstack/react-query`; the effect and the mirrored state are gone.
   const {
     data: objects = [],
     isPending: loading,
@@ -105,8 +110,9 @@ export default function ObjectCatalogPage() {
       setNewObject({ name: "", objectType: "it_system", description: "" });
       await fetchObjects();
     } else {
-      const err = await res.json();
-      toast.error(err.error ?? "Error");
+      toast.error(
+        apiErrorMessage(await apiErrorFromResponse(res), t("createFailed")),
+      );
     }
     setCreating(false);
   };
@@ -155,7 +161,7 @@ export default function ObjectCatalogPage() {
         header: t("status"),
         cell: ({ row }) => (
           <Badge variant="outline" className="text-xs capitalize">
-            {row.original.status}
+            {enumLabel(tEnums, "status", row.original.status)}
           </Badge>
         ),
       },
@@ -180,13 +186,13 @@ export default function ObjectCatalogPage() {
         cell: ({ row }) => formatDate(row.original.updatedAt),
       },
     ],
-    // [Welle 7a · OP-080] `formatDate` gehoert in die Abhaengigkeiten. Die
-    // Spaltendefinitionen formatieren damit Datum bzw. Zahl; ohne den Eintrag
-    // blieb die Tabelle nach einem Sprachwechsel in der alten Schreibweise
-    // stehen (deutsch „23.05.2026" auf der englischen Oberflaeche), denn der
-    // Sprachwaehler haengt Clientkomponenten nicht neu ein — er setzt nur einen
-    // Keks und ruft `router.refresh()`.
-    [t, formatDate],
+    // [Wave 7a · OP-080] `formatDate` belongs in the dependencies. The
+    // column definitions use it to format date and number; without the entry
+    // the table stayed in the old notation after a language switch
+    // (German "23.05.2026" on the English surface), because the
+    // language picker does not remount client components — it only sets a
+    // cookie and calls `router.refresh()`.
+    [t, tEnums, formatDate],
   );
 
   if (loading && objects.length === 0) {

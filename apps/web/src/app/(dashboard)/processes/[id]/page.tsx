@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -51,13 +52,9 @@ import type {
   ProcessStatus,
   StepType,
 } from "@grc/shared";
-import {
-  PROCESS_STATUS_TRANSITIONS,
-  PROCESS_TRANSITION_ROLES,
-  TRANSITIONS_REQUIRING_COMMENT,
-  EMPTY_BPMN_XML,
-} from "@grc/shared";
+import { TRANSITIONS_REQUIRING_COMMENT, EMPTY_BPMN_XML } from "@grc/shared";
 
+import { offeredProcessTransitions } from "@/lib/process-transitions";
 import type { CallActivityOverlayData } from "@/components/bpmn/bpmn-editor";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
 import { BpmnToolbar } from "@/components/bpmn/bpmn-toolbar";
@@ -80,6 +77,9 @@ import { ArctosPropertiesPanel } from "@/components/bpmn/arctos-properties-panel
 import { ProcessDocumentDropzone } from "@/components/process/process-document-dropzone";
 import { ProcessMapCategorySelect } from "@/components/process/process-map-category-select";
 import { ProcessApprovalTab } from "@/components/process/process-approval-tab";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // Dynamic imports — bpmn-js does NOT work with SSR
 const BpmnEditorDynamic = dynamic(
@@ -96,10 +96,10 @@ const BpmnEditorDynamic = dynamic(
     ),
   },
 );
-// [ARCTOS-FULL-2026-08-31 · OP-026] Der Versionsdialog bekommt die Sichtwahl.
-// Eigene dynamische Einbindung, damit die vier Sichten und der Overlay-Haken
-// nicht in das Bündel jeder Prozessseite geraten, sondern erst beim Öffnen des
-// Dialogs geladen werden.
+// [ARCTOS-FULL-2026-08-31 · OP-026] The version dialog gets the view selector.
+// A separate dynamic import, so that the four views and the overlay hook do
+// not end up in the bundle of every process page, but are only loaded when
+// the dialog is opened.
 const BpmnGrcViewerDynamic = dynamic(
   () =>
     import("@/components/bpmn/bpmn-viewer").then((m) => ({
@@ -178,6 +178,18 @@ interface CallLinkCaller {
   processStatus: ProcessStatus;
 }
 
+// Row shape of GET /api/v1/processes/:id/audit-trail.
+interface AuditTrailRow {
+  id: string;
+  entity_type: string;
+  action: string;
+  action_detail: string | null;
+  user_email: string | null;
+  user_name: string | null;
+  created_at: string;
+  changes: Record<string, { old: unknown; new: unknown }> | null;
+}
+
 interface AuditLogEntry {
   id: string;
   userName: string | null;
@@ -189,8 +201,8 @@ interface AuditLogEntry {
   createdAt: string;
 }
 
-// [OP-245] Stabile Leerwerte für `data`-Vorgaben der Abfragen, damit ein
-// `useMemo` über ihnen nicht bei jedem Rendern ein neues `[]` sieht.
+// [OP-245] Stable empty values for the queries' `data` defaults, so that a
+// `useMemo` over them does not see a new `[]` on every render.
 const NO_RISKS: ProcessRisk[] = [];
 const NO_HISTORY: AuditLogEntry[] = [];
 const NO_STEPS: ProcessStep[] = [];
@@ -223,6 +235,7 @@ function StepIcon({ type, size = 14 }: { type: StepType; size?: number }) {
 export default function ProcessDetailPage() {
   return (
     <ModuleGate moduleKey="bpm">
+      <ModuleTabNav />
       <ProcessDetailContent />
     </ModuleGate>
   );
@@ -230,7 +243,9 @@ export default function ProcessDetailPage() {
 
 function ProcessDetailContent() {
   const t = useTranslations("process");
+  const apiErrorMessage = useApiErrorMessage();
   const tDrill = useTranslations("bpmOverhaul");
+  const tActions = useTranslations("actions");
   // [ARCTOS-FULL-2026-08-31 · OP-001] Namensraum der GRC-Pflegemasken.
   const tGrc = useTranslations("processGrc");
   const params = useParams();
@@ -246,10 +261,10 @@ function ProcessDetailContent() {
   // Call-Activity Drill-Down: ?from=<parentProcessId> → back bar
   const fromParam = searchParams.get("from");
 
-  // [OP-245 · Gestalt A] Der Name des aufrufenden Prozesses wird nur abgefragt,
-  // wenn `?from=` gesetzt ist und nicht auf diese Seite selbst zeigt — vorher
-  // ein Effekt, der im Sonstfall `setFromProcessName(null)` schrieb. Ohne
-  // Abfrage ist `data` undefined, also der Name `null`, wie zuvor.
+  // [OP-245 · Shape A] The name of the calling process is only queried when
+  // `?from=` is set and does not point to this very page — previously an
+  // effect that wrote `setFromProcessName(null)` otherwise. Without a
+  // query `data` is undefined, so the name is `null`, as before.
   const drilldownEnabled = Boolean(fromParam) && fromParam !== processId;
   const { data: fromProcessName = null } = useQuery<string | null>({
     queryKey: ["processes", fromParam, "drilldown-name"],
@@ -276,11 +291,11 @@ function ProcessDetailContent() {
   const [transitionComment, setTransitionComment] = useState("");
   const [transitioning, setTransitioning] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Ein 404 liefert `null` (vorher
-  // `error = "not_found"`); jeder andere Fehlschlag wirft, und die Seite zeigt
-  // wie zuvor den Nicht-gefunden-Zustand (`isError`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A 404 yields `null` (previously
+  // `error = "not_found"`); every other failure throws, and the page shows
+  // the not-found state as before (`isError`).
   const {
     data: process = null,
     isPending: loading,
@@ -298,20 +313,20 @@ function ProcessDetailContent() {
     },
   });
 
-  // Jeder Aufrufer (Statuswechsel, Speichern, Wiederherstellen, Freigabe,
-  // Dokument angehängt) verlangt den frischen Prozess. Die Ungültigerklärung
-  // über den Präfix nimmt die Reiterdaten (Risiken, Verlauf, Schritte) mit —
-  // deren Effekte hingen vorher an `process` und liefen nach jedem Abruf
-  // erneut; Abfragen ohne Beobachter werden beim nächsten Einschalten geholt.
+  // Every caller (status change, save, restore, approval, document
+  // attached) needs the fresh process. Invalidation via the prefix takes the
+  // tab data (risks, history, steps) along with it — their effects used to
+  // depend on `process` and re-ran after every fetch; queries without
+  // observers are fetched the next time they are enabled.
   const fetchProcess = useCallback(async () => {
     await queryClient.invalidateQueries({
       queryKey: ["processes", processId],
     });
   }, [queryClient, processId]);
 
-  // Risiken und Verlauf werden nur für den aktiven Reiter abgefragt; der
-  // Reiterinhalt ist erst eingehängt, wenn `process` geladen ist. `staleTime: 0`
-  // hält das alte Verhalten: jeder Reiterwechsel hierher holt neu.
+  // Risks and history are only queried for the active tab; the tab content
+  // is only mounted once `process` has loaded. `staleTime: 0` keeps the old
+  // behaviour: every switch to this tab refetches.
   const {
     data: risks = NO_RISKS,
     isFetching: risksLoading,
@@ -335,10 +350,21 @@ function ProcessDetailContent() {
     enabled: activeTab === "history" && process !== null,
     staleTime: 0,
     queryFn: async () => {
-      const res = await fetch(`/api/v1/processes/${processId}/history`);
+      // [OP-466] The process history is served by `audit-trail`, which
+      // returns raw audit_log rows in snake_case.
+      const res = await fetch(`/api/v1/processes/${processId}/audit-trail`);
       if (!res.ok) return [];
-      const json = await res.json();
-      return (json.data ?? []) as AuditLogEntry[];
+      const json = (await res.json()) as { data?: AuditTrailRow[] };
+      return (json.data ?? []).map((r): AuditLogEntry => ({
+        id: r.id,
+        userName: r.user_name,
+        userEmail: r.user_email,
+        action: r.action,
+        entityType: r.entity_type,
+        entityTitle: r.action_detail,
+        changes: r.changes,
+        createdAt: r.created_at,
+      }));
     },
   });
 
@@ -355,22 +381,22 @@ function ProcessDetailContent() {
 
   const isReviewer = process?.reviewerId === session?.user?.id;
 
+  // [OP-523] The roles held in this organisation; a transition is offered
+  // exactly when PUT /processes/:id/status would accept it.
+  const orgRoles = useMemo(() => {
+    const all = session?.user?.roles ?? [];
+    const currentOrgId = session?.user?.currentOrgId ?? all[0]?.orgId;
+    return all.filter((r) => r.orgId === currentOrgId).map((r) => r.role);
+  }, [session]);
+
   // Allowed transitions
-  const allowedTransitions = useMemo(() => {
-    if (!process) return [];
-    const targets = PROCESS_STATUS_TRANSITIONS[process.status] ?? [];
-    return targets.filter((target) => {
-      const key = `${process.status}->${target}`;
-      const roles = PROCESS_TRANSITION_ROLES[key] ?? [];
-      if (
-        isReviewer &&
-        (key === "in_review->approved" || key === "in_review->draft")
-      ) {
-        return true;
-      }
-      return roles.includes(userRole);
-    });
-  }, [process, userRole, isReviewer]);
+  const allowedTransitions = useMemo(
+    () =>
+      process
+        ? offeredProcessTransitions(process.status, orgRoles, isReviewer)
+        : [],
+    [process, orgRoles, isReviewer],
+  );
 
   // Transition labels
   const getTransitionLabel = (target: ProcessStatus): string => {
@@ -412,18 +438,13 @@ function ProcessDetailContent() {
           comment: transitionComment.trim() || undefined,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(
-          (err as Record<string, string>).error ?? "Transition failed",
-        );
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       toast.success(t(`status.${target}`));
       setTransitionTarget(null);
       setTransitionComment("");
       void fetchProcess();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
+      toast.error(apiErrorMessage(err, t("detail.transitionFailed")));
     } finally {
       setTransitioning(false);
     }
@@ -606,7 +627,7 @@ function ProcessDetailContent() {
                 setTransitionComment("");
               }}
             >
-              Cancel
+              {tActions("cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -615,17 +636,17 @@ function ProcessDetailContent() {
               disabled={transitioning || !transitionComment.trim()}
             >
               {transitioning && <Loader2 size={14} className="animate-spin" />}
-              Confirm
+              {tActions("confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* [ARCTOS-FULL-2026-08-31 · OP-001] Einstieg in die Pflegemasken der
-          GRC-Diagrammdaten. Ohne diese Zeile waeren die vier Seiten nur ueber
-          eine von Hand eingetippte URL erreichbar — dieselbe Lage, in der
-          `processes/[id]/racm` seit ihrem Bau steht (kein Verweis im ganzen
-          Baum). Eine Pflegeoberflaeche, die niemand findet, pflegt nichts. */}
+      {/* [ARCTOS-FULL-2026-08-31 · OP-001] Entry point into the maintenance forms of the
+          GRC diagram data. Without this line the four pages would only be
+          reachable via a hand-typed URL — the same situation in which
+          `processes/[id]/racm` has been since it was built (no link in the
+          whole tree). A maintenance UI that nobody finds maintains nothing. */}
       <nav
         aria-label={tGrc("nav.maintenance")}
         className="flex flex-wrap items-center gap-3 text-sm"
@@ -665,13 +686,17 @@ function ProcessDetailContent() {
           <TabsTrigger value="risks">{t("tabs.risks")}</TabsTrigger>
           <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
           <TabsTrigger value="comments">{t("tabs.comments")}</TabsTrigger>
-          <TabsTrigger value="controls">Controls</TabsTrigger>
-          <TabsTrigger value="bia">BIA</TabsTrigger>
-          <TabsTrigger value="findings">Findings</TabsTrigger>
-          <TabsTrigger value="compliance">Compliance</TabsTrigger>
+          <TabsTrigger value="controls">{tDrill("tabs.controls")}</TabsTrigger>
+          <TabsTrigger value="bia">{tDrill("tabs.bia")}</TabsTrigger>
+          <TabsTrigger value="findings">{tDrill("tabs.findings")}</TabsTrigger>
+          <TabsTrigger value="compliance">
+            {tDrill("tabs.compliance")}
+          </TabsTrigger>
           <TabsTrigger value="approval">{t("tabs.approval")}</TabsTrigger>
-          <TabsTrigger value="signoff">Sign-off</TabsTrigger>
-          <TabsTrigger value="audit-trail">Audit Trail</TabsTrigger>
+          <TabsTrigger value="signoff">{tDrill("tabs.signoff")}</TabsTrigger>
+          <TabsTrigger value="audit-trail">
+            {tDrill("tabs.auditTrail")}
+          </TabsTrigger>
           <TabsTrigger value="documents">
             <FileText size={14} className="mr-1.5" />
             {t("tabs.documents")}
@@ -775,7 +800,10 @@ function ProcessDetailContent() {
 
         <TabsContent value="signoff">
           <div className="mt-4">
-            <ProcessSignOffTab processId={processId} />
+            <ProcessSignOffTab
+              processId={processId}
+              processOwnerId={process.processOwnerId}
+            />
           </div>
         </TabsContent>
 
@@ -828,10 +856,10 @@ function OverviewTab({
     calledBy: CallLinkCaller[];
   } | null>(null);
 
-  // GRC-Sicht der Vorschau. Eigener Zustand statt eines geteilten mit dem
-  // Editor-Reiter: die beiden Reiter werden nie gleichzeitig gerendert, ein
-  // gemeinsamer Zustand hätte also nur die Elternkomponente vergrößert.
-  // `null` = aus; dann läuft der Overlay-Endpunkt gar nicht erst an.
+  // GRC view of the preview. A separate state instead of one shared with the
+  // editor tab: the two tabs are never rendered at the same time, so a
+  // shared state would only have enlarged the parent component.
+  // `null` = off; then the overlay endpoint is not even started.
   const [grcView, setGrcView] = useState<GrcViewId | null>(null);
   const {
     data: grcOverlayData,
@@ -999,10 +1027,10 @@ function OverviewTab({
           Boolean(process.currentVersionData?.bpmnXml) ? (
             <div className="rounded-lg border border-gray-200 bg-white min-h-[400px] overflow-hidden">
               {/*
-                Dieselbe Sichtwahl wie über der Bearbeitungsfläche — sie teilt
-                sich den Zustand mit ihr, weil beide dasselbe Diagramm zeigen
-                und ein Leser, der die Sicht einmal gewählt hat, sie nicht in
-                jedem Reiter erneut wählen will.
+                The same view selector as above the editing canvas — it shares
+                its state with it, because both show the same diagram and a
+                reader who has chosen the view once does not want to choose it
+                again in every tab.
               */}
               <div className="flex justify-end border-b border-gray-100 px-2 py-1">
                 <GrcViewSelect
@@ -1151,18 +1179,20 @@ function OverviewTab({
             <CardTitle className="text-base flex items-center gap-2">
               {validation.isValid ? (
                 <Badge className="bg-green-100 text-green-900 border-green-200">
-                  Valid
+                  {t("detail.validation.valid")}
                 </Badge>
               ) : (
                 <Badge variant="destructive">
-                  {validation.errorCount} Error
-                  {validation.errorCount !== 1 ? "s" : ""}
+                  {t("detail.validation.errors", {
+                    count: validation.errorCount,
+                  })}
                 </Badge>
               )}
               {validation.warningCount > 0 && (
                 <Badge className="bg-yellow-100 text-yellow-900 border-yellow-200">
-                  {validation.warningCount} Warning
-                  {validation.warningCount !== 1 ? "s" : ""}
+                  {t("detail.validation.warnings", {
+                    count: validation.warningCount,
+                  })}
                 </Badge>
               )}
             </CardTitle>
@@ -1172,7 +1202,7 @@ function OverviewTab({
               href={`/processes/${process.id}#editor`}
               className="text-sm text-indigo-600 hover:underline"
             >
-              View full validation details
+              {t("detail.validation.viewDetails")}
             </Link>
           </CardContent>
         </Card>
@@ -1218,12 +1248,12 @@ function EditorTab({
 
   // Call-Activity Drill-Down: synced steps carry calledProcessId — used
   // for the drill-down badges (the detail payload doesn't include steps).
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Zustand. Die Versionsnummer steht im
-  // Schlüssel, weil die synchronisierten Schritte aus der Version entstehen —
-  // der Effekt lief vorher bei jedem Versionswechsel erneut. Ein Fehlschlag
-  // wirft, damit der letzte gute Stand stehen bleibt (vorher: `if (res.ok)`,
-  // sonst nichts) — die Abzeichen sind ohnehin nur nach bestem Bemühen.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored state. The version number is part of the key,
+  // because the synced steps are derived from the version — the effect used
+  // to re-run on every version change. A failure throws so that the last
+  // good state stays in place (previously: `if (res.ok)`, otherwise
+  // nothing) — the badges are best-effort anyway.
   const { data: syncedSteps = NO_STEPS, refetch: refetchSyncedSteps } =
     useQuery<ProcessStep[]>({
       queryKey: ["processes", processId, "steps", process.currentVersion],
@@ -1304,10 +1334,10 @@ function EditorTab({
   const [showFindingsOverlay, setShowFindingsOverlay] = useState(false);
 
   const [coverageOverlay, setCoverageOverlay] = useState<UnvalidatedJson[]>([]);
-  // [OP-245 · Gestalt E] Abgeleiteter Zustand: `process.steps` trägt die
-  // Verteidigungslinie je Schritt bereits; die Schicht wird beim Rendern
-  // abgeleitet statt in einem Effekt gesetzt. Ob sie gezeigt wird, entscheidet
-  // weiterhin `showLodOverlay` an der Einbindung.
+  // [OP-245 · Shape E] Derived state: `process.steps` already carries the
+  // line of defence per step; the layer is derived during render instead of
+  // being set in an effect. Whether it is shown is still decided by
+  // `showLodOverlay` at the point of use.
   const lodOverlay = useMemo<UnvalidatedJson[]>(
     () =>
       (process.steps ?? []).map((s: UnvalidatedJson) => ({
@@ -1318,11 +1348,11 @@ function EditorTab({
   );
   const [findingsOverlay, setFindingsOverlay] = useState<UnvalidatedJson[]>([]);
 
-  // Die GRC-Diagrammschicht (23 Layer, 9 Sichten aus Plan §3.3.3). `null` =
-  // aus; dann wird der Overlay-Endpunkt gar nicht erst befragt und die vier
-  // Badge-Kanäle darüber arbeiten wie bisher. Ist eine Sicht gewählt, lassen
-  // die Kanäle die Fläche in Ruhe — dieselbe Aussage zweimal am selben Element
-  // wäre kein Mehrwert, sondern ein Widerspruch in spe
+  // The GRC diagram layer (23 layers, 9 views from plan §3.3.3). `null` =
+  // off; then the overlay endpoint is not even queried and the four badge
+  // channels above it work as before. If a view is selected, the channels
+  // leave the canvas alone — the same statement twice on the same element
+  // would be no added value but a contradiction in the making
   // (STUFE2-C-ABSCHLUSS.md §1.3).
   const [grcView, setGrcView] = useState<GrcViewId | null>(null);
   const {
@@ -1421,11 +1451,11 @@ function EditorTab({
     [],
   );
 
-  // [OP-245 · refs] Ob Rückgängig/Wiederholen möglich ist, wurde beim Rendern
-  // aus `editorRef.current` gelesen — ein Verweis ist kein Rendereingang. Der
-  // Wert ist Zustand und wird dort geschrieben, wo er sich ändert: beide
-  // Engines melden `onChanged` bei jedem `commandStack.changed`, also nach
-  // jedem Kommando, jedem Rückgängig und jedem Wiederholen.
+  // [OP-245 · refs] Whether undo/redo is possible used to be read during
+  // render from `editorRef.current` — a ref is not a render input. The value
+  // is state and is written where it changes: both engines report
+  // `onChanged` on every `commandStack.changed`, i.e. after every command,
+  // every undo and every redo.
   const [undoState, setUndoState] = useState({
     canUndo: false,
     canRedo: false,
@@ -1461,13 +1491,13 @@ function EditorTab({
           },
         );
         if (!res.ok) throw new Error("Unlink failed");
-        toast.success("Risk unlinked");
+        toast.success(t("risks.unlinked"));
         refetchRisks();
       } catch {
-        toast.error("Failed to unlink risk");
+        toast.error(t("risks.unlinkError"));
       }
     },
-    [processId, refetchRisks],
+    [processId, refetchRisks, t],
   );
 
   // Handle responsible role change
@@ -1540,35 +1570,35 @@ function EditorTab({
           <div className="absolute top-2 right-2 z-10 flex gap-1 rounded-md border bg-white/95 p-1 shadow-sm">
             <button
               type="button"
-              title="Risk heatmap"
+              title={t("editor.overlays.riskTitle")}
               onClick={() => setShowRiskOverlay((v) => !v)}
               className={`rounded px-2 py-0.5 text-xs ${showRiskOverlay ? "bg-red-100 text-red-800" : "text-muted-foreground"}`}
             >
-              Risks
+              {t("editor.overlays.risks")}
             </button>
             <button
               type="button"
-              title="Control coverage"
+              title={t("editor.overlays.coverageTitle")}
               onClick={() => setShowCoverageOverlay((v) => !v)}
               className={`rounded px-2 py-0.5 text-xs ${showCoverageOverlay ? "bg-emerald-100 text-emerald-800" : "text-muted-foreground"}`}
             >
-              Ctrls
+              {t("editor.overlays.coverage")}
             </button>
             <button
               type="button"
-              title="Line of Defense"
+              title={t("editor.overlays.lodTitle")}
               onClick={() => setShowLodOverlay((v) => !v)}
               className={`rounded px-2 py-0.5 text-xs ${showLodOverlay ? "bg-blue-100 text-blue-800" : "text-muted-foreground"}`}
             >
-              LoD
+              {t("editor.overlays.lod")}
             </button>
             <button
               type="button"
-              title="Open findings"
+              title={t("editor.overlays.findingsTitle")}
               onClick={() => setShowFindingsOverlay((v) => !v)}
               className={`rounded px-2 py-0.5 text-xs ${showFindingsOverlay ? "bg-amber-100 text-amber-800" : "text-muted-foreground"}`}
             >
-              Findings
+              {t("editor.overlays.findings")}
             </button>
             <GrcViewSelect
               value={grcView}
@@ -1697,15 +1727,20 @@ function VersionsTab({
     }
     setRestoring(true);
     try {
+      // [OP-466] The restore route takes the version id in the body.
       const res = await fetch(
-        `/api/v1/processes/${process.id}/versions/${version.id}/restore`,
-        { method: "POST" },
+        `/api/v1/processes/${process.id}/versions/restore`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ versionId: version.id }),
+        },
       );
       if (!res.ok) throw new Error("Restore failed");
-      toast.success("Version restored");
+      toast.success(t("versions.restored"));
       onRestore();
     } catch {
-      toast.error("Failed to restore version");
+      toast.error(t("versions.restoreError"));
     } finally {
       setRestoring(false);
     }
@@ -1821,11 +1856,11 @@ function VersionsTab({
           >
             {viewingVersion?.bpmnXml ? (
               /*
-               * [ARCTOS-FULL-2026-08-31 · OP-026] Dieselbe Fläche, jetzt mit
-               * GRC-Sichtwahl. `versionId` gehört dazu: der Dialog zeigt eine
-               * bestimmte Fassung, und der Overlay-Endpunkt kennt den
-               * Parameter (`useGrcOverlay`, `?version=`). Ohne ihn läge über
-               * einer alten Fassung der Stand von heute.
+               * [ARCTOS-FULL-2026-08-31 · OP-026] The same canvas, now with a
+               * GRC view selector. `versionId` belongs to it: the dialog shows
+               * a specific version, and the overlay endpoint knows the
+               * parameter (`useGrcOverlay`, `?version=`). Without it, today's
+               * state would lie on top of an old version.
                */
               <BpmnGrcViewerDynamic
                 xml={viewingVersion.bpmnXml}
@@ -1836,7 +1871,7 @@ function VersionsTab({
               />
             ) : (
               <div className="flex items-center justify-center h-full text-sm text-gray-400">
-                No BPMN diagram available
+                {t("detail.noPreview")}
               </div>
             )}
           </div>
@@ -1897,10 +1932,10 @@ function RisksTab({
     return groups;
   }, [stepRisks]);
 
-  // Search risks. [OP-245 · Gestalt E] Das Leeren der Treffer unter zwei
-  // Zeichen geschieht in den beiden Handlern, die den Suchtext setzen
-  // (Eingabe, Verknüpfen) — nicht mehr im Effekt, der nur noch entprellt
-  // abruft.
+  // Search risks. [OP-245 · Shape E] Clearing the hits below two
+  // characters happens in the two handlers that set the search text
+  // (input, link) — no longer in the effect, which now only fetches
+  // debounced.
   useEffect(() => {
     if (searchQuery.length < 2) return;
     const timer = setTimeout(async () => {
@@ -2142,7 +2177,7 @@ function RisksTab({
                     </div>
                     {result.riskScore && (
                       <span className="text-xs text-gray-500">
-                        Score: {result.riskScore}
+                        {t("risks.score", { score: result.riskScore })}
                       </span>
                     )}
                   </button>
@@ -2153,7 +2188,7 @@ function RisksTab({
               !searching &&
               searchResults.length === 0 && (
                 <p className="text-sm text-gray-400 text-center py-4">
-                  No risks found
+                  {t("risks.noResults")}
                 </p>
               )}
           </div>
@@ -2174,6 +2209,8 @@ function RiskCard({
   onUnlink: () => void;
   getScoreColor: (score?: number) => string;
 }) {
+  const tRisk = useTranslations("risk");
+  const t = useTranslations("process");
   return (
     <div className="group flex items-center justify-between rounded-md border border-gray-200 bg-white px-4 py-3 hover:border-gray-300 transition-colors">
       <div className="flex items-center gap-3">
@@ -2208,14 +2245,15 @@ function RiskCard({
         )}
         {risk.riskStatus && (
           <Badge variant="secondary" className="text-xs">
-            {risk.riskStatus}
+            {enumLabel(tRisk, "status", risk.riskStatus)}
           </Badge>
         )}
         {canEdit && (
           <button
             className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-red-500"
             onClick={onUnlink}
-            title="Unlink"
+            title={t("risks.unlinkRisk")}
+            aria-label={t("risks.unlinkRisk")}
           >
             <Trash2 size={14} />
           </button>

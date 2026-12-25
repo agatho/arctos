@@ -1,29 +1,28 @@
-// [N-2 · Welle 6a] Diese Datei ERSETZT einen Rauchtest, der den Defekt
-// festgeschrieben hat. Er lautete in seiner ganzen Substanz:
+// [N-2 · Wave 6a] This file REPLACES a smoke test that cemented the defect.
+// In its entire substance it read:
 //
 //     it("smoke: import and run without throwing", …)
 //       let threw = false; try { await fn(); } catch { threw = true; }
 //       expect(threw).toBe(false);
 //
-// Also: „der Job wirft nicht" — fuer einen Job, dessen Rumpf `return
-// {processed:0,alerts:0,skipped:0}` war. Die Zusicherung konnte den Stub
-// von einer arbeitenden Umsetzung nicht unterscheiden, und sie haette dem
-// Stub jede Verweigerung verboten. Gemessen: mit dem alten Datenbank-
-// Doppel (`select` liefert `[]`) laeuft der neue Code ebenfalls ohne Wurf
-// durch — der alte Test war gegen beide Staende gruen und hat nie etwas
-// geprueft. Sein Anliegen („der Job laeuft durch, wenn es nichts zu tun
-// gibt") steht als erste Zusicherung unten, jetzt mit einer Aussage.
+// So: "the job does not throw" — for a job whose body was `return
+// {processed:0,alerts:0,skipped:0}`. The assertion could not tell the stub
+// from a working implementation, and it would have forbidden the stub any
+// refusal. Measured: with the old database double (`select` returns `[]`)
+// the new code also runs through without throwing — the old test was green
+// against both states and never checked anything. Its concern ("the job
+// runs through when there is nothing to do") is the first assertion below,
+// now with a statement.
 //
-// Zwei Dinge werden hier festgehalten:
+// Two things are pinned down here:
 //
-//   1. `processRiskPredictionWeekly` meldet keinen Erfolg mehr, ohne etwas
-//      getan zu haben. Vorher war der Rumpf `const processed = 0; …; return`
-//      mit dem Kommentar „simplified stub for now" — und
-//      `withCronInstrumentation` schrieb dafuer jeden Montag eine
-//      `job_run`-Zeile mit `status: "success"`.
-//   2. `predictEscalation` rechnet, was es zu rechnen behauptet. Die
-//      Funktion war vollstaendig, hatte aber keinen Aufrufer und keine
-//      Pruefung.
+//   1. `processRiskPredictionWeekly` no longer reports success without
+//      having done anything. Before, the body was `const processed = 0; …;
+//      return` with the comment "simplified stub for now" — and
+//      `withCronInstrumentation` wrote a `job_run` row with
+//      `status: "success"` for it every Monday.
+//   2. `predictEscalation` computes what it claims to compute. The
+//      function was complete but had no caller and no test.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -40,29 +39,33 @@ vi.mock("@grc/db", () => ({
     }),
   },
   riskPredictionModel: { id: "id", status: "status" },
+  // [OP-415] The job applies only the KRI trend model.
+  isKriTrendModel: (m: { algorithm: string; targetMetric: string }) =>
+    m.algorithm === "linear_trend" && m.targetMetric === "kri_value",
+  predictKriTrend: vi.fn(),
+  auditRiskPrediction: {},
+  riskPredictionAlert: {},
 }));
 
 vi.mock("../../src/lib/cron-instrument", () => ({
   withCronInstrumentation: (_name: string, fn: unknown) => fn,
 }));
 
-// Statischer Import, nicht `await import(...)`: `vi.mock` wird von vitest
-// ohnehin ueber die Importe gehoben, und `scripts/audit-dead-exports.mjs`
-// baut seinen Importindex ausschliesslich aus statischen
-// `import {…} from`-Formen (Zeile 196 dort) — ein dynamisch importiertes
-// Symbol gilt ihm als tot.
+// Static import, not `await import(...)`: vitest hoists `vi.mock` above the
+// imports anyway, and `scripts/audit-dead-exports.mjs` builds its import
+// index exclusively from static `import {…} from` forms (line 196 there) —
+// to it, a dynamically imported symbol counts as dead.
 import {
   processRiskPredictionWeekly,
   predictEscalation,
 } from "../../src/crons/risk-prediction-weekly";
-import { NotImplementedEvidenceError } from "../../src/lib/job-runtime";
 
-describe("risk-prediction-weekly — kein Erfolg ohne Messung", () => {
+describe("risk-prediction-weekly — no success without a measurement", () => {
   beforeEach(() => {
     modelRows.current = [];
   });
 
-  it("meldet eine ehrliche Null, wenn es kein aktives Modell gibt", async () => {
+  it("reports an honest zero when there is no active model", async () => {
     await expect(processRiskPredictionWeekly()).resolves.toEqual({
       processed: 0,
       alerts: 0,
@@ -70,19 +73,29 @@ describe("risk-prediction-weekly — kein Erfolg ohne Messung", () => {
     });
   });
 
-  it("verweigert, statt Erfolg zu melden, wenn Modelle da sind", async () => {
-    modelRows.current = [{ id: "m1" }, { id: "m2" }];
-    await expect(processRiskPredictionWeekly()).rejects.toBeInstanceOf(
-      NotImplementedEvidenceError,
-    );
-    await expect(processRiskPredictionWeekly()).rejects.toThrow(
-      /2 active model\(s\) would have been applied/,
-    );
+  // [OP-415] Models of an algorithm this build cannot apply are counted as
+  // skipped, not processed; the KRI trend path runs against PostgreSQL in
+  // risk-prediction-weekly.db.test.ts.
+  it("counts models of other algorithms as skipped, not as processed", async () => {
+    modelRows.current = [
+      { id: "m1", orgId: "o1", algorithm: "arima", targetMetric: "kri_value" },
+      {
+        id: "m2",
+        orgId: "o2",
+        algorithm: "prophet",
+        targetMetric: "risk_score",
+      },
+    ];
+    await expect(processRiskPredictionWeekly()).resolves.toEqual({
+      processed: 0,
+      alerts: 0,
+      skipped: 2,
+    });
   });
 });
 
-describe("predictEscalation — die Rechnung, die nie gerufen wurde", () => {
-  const nullMerkmale = {
+describe("predictEscalation — the computation that was never called", () => {
+  const zeroFeatures = {
     scoreTrend: 0,
     kriMomentum: 0,
     incidentFrequency: 0,
@@ -91,22 +104,22 @@ describe("predictEscalation — die Rechnung, die nie gerufen wurde", () => {
     daysSinceReview: 0,
   };
 
-  it("gibt bei Bias 0 und Nullmerkmalen genau 50 % zurueck", () => {
-    const r = predictEscalation(nullMerkmale, {}, 0);
+  it("returns exactly 50 % for bias 0 and zero features", () => {
+    const r = predictEscalation(zeroFeatures, {}, 0);
     expect(r.probability).toBeCloseTo(50, 10);
   });
 
-  it("bleibt fuer jede Eingabe im Bereich 0..100", () => {
+  it("stays within 0..100 for every input", () => {
     for (const bias of [-1e6, -10, 0, 10, 1e6]) {
-      const r = predictEscalation(nullMerkmale, { scoreTrend: 3 }, bias);
+      const r = predictEscalation(zeroFeatures, { scoreTrend: 3 }, bias);
       expect(r.probability).toBeGreaterThanOrEqual(0);
       expect(r.probability).toBeLessThanOrEqual(100);
     }
   });
 
-  it("nennt die drei staerksten Faktoren, nach Beitrag sortiert", () => {
+  it("names the three strongest factors, sorted by contribution", () => {
     const r = predictEscalation(
-      { ...nullMerkmale, scoreTrend: 1, kriMomentum: 2, findingBacklog: 5 },
+      { ...zeroFeatures, scoreTrend: 1, kriMomentum: 2, findingBacklog: 5 },
       { scoreTrend: 1, kriMomentum: 1, findingBacklog: 1 },
       0,
     );
@@ -118,9 +131,9 @@ describe("predictEscalation — die Rechnung, die nie gerufen wurde", () => {
     expect(r.topFactors).toHaveLength(3);
   });
 
-  it("wertet ein negatives Gewicht als Beitrag, nicht als Abzug in der Reihenfolge", () => {
+  it("ranks a negative weight by its contribution, not as a deduction", () => {
     const r = predictEscalation(
-      { ...nullMerkmale, scoreTrend: 1, kriMomentum: 10 },
+      { ...zeroFeatures, scoreTrend: 1, kriMomentum: 10 },
       { scoreTrend: 1, kriMomentum: -1 },
       0,
     );

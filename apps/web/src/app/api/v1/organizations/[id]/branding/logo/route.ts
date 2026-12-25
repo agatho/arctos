@@ -72,6 +72,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: "SVG upload is not allowed for branding assets",
+        detailCode: "file_type_not_allowed",
         detail:
           "Use PNG, JPG, or WebP. SVG can carry stored XSS when served inline.",
       },

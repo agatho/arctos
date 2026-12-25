@@ -23,6 +23,8 @@ import { z } from "zod";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 const instantiateSchema = z.object({
   framework: z.enum(CERT_FRAMEWORK_VALUES),
@@ -30,7 +32,7 @@ const instantiateSchema = z.object({
   title: z.string().min(1).max(500),
   scope: z.string().max(5000).optional(),
   targetCertDate: z.string().optional(),
-  leadAssessorId: z.string().uuid().optional(),
+  leadAssessorId: z.string().guid().optional(),
 });
 
 // Map cert-framework enum → catalog.source so we can resolve which catalog backs
@@ -73,6 +75,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     .select({
       id: catalog.id,
       name: catalog.name,
+      // [OP-527] German name for the German UI
+      nameDe: catalog.nameDe,
       source: catalog.source,
       version: catalog.version,
       targetModules: catalog.targetModules,
@@ -117,6 +121,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
         catalogSource: source,
         available: !!cat,
         catalogName: cat?.name ?? null,
+        catalogNameDe: cat?.nameDe ?? null,
+
         catalogVersion: cat?.version ?? null,
         controlCount: cat?.entryCount ?? 0,
         targetModules: cat?.targetModules ?? [],
@@ -130,6 +136,13 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin", "risk_manager", "auditor");
   if (ctx instanceof Response) return ctx;
+
+  // [OP-532] The gap analysis is a record every member reads: the
+  // organisation's default language (`serverOutput.records.certWizard`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.certWizard",
+  );
 
   const body = instantiateSchema.safeParse(await req.json());
   if (!body.success) {
@@ -244,8 +257,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         controlRef: e.code,
         title: e.nameDe ?? e.name,
         status,
-        gaps: status === "not_assessed" ? "Bisher nicht bewertet" : "",
-        evidence: s?.controlId ? "Verlinkt mit aktivem Control" : "",
+        gaps: status === "not_assessed" ? recordText("notAssessedYet") : "",
+        evidence: s?.controlId ? recordText("linkedToActiveControl") : "",
         priority:
           status === "implemented" || status === "not_applicable"
             ? "low"
@@ -299,13 +312,13 @@ export const POST = withErrorHandler(async function POST(req: Request) {
             area: c.controlRef,
             gap:
               c.status === "not_assessed"
-                ? "Control noch nicht bewertet"
-                : "Teilweise umgesetzt",
+                ? recordText("controlNotAssessed")
+                : recordText("partiallyImplemented"),
             severity: c.priority,
             recommendation:
               c.status === "not_assessed"
-                ? "Implementierung planen und SoA-Eintrag anlegen"
-                : "Implementierung vervollständigen",
+                ? recordText("planImplementation")
+                : recordText("completeImplementation"),
             effort: "medium",
           })),
         status: "draft",

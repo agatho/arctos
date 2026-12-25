@@ -81,7 +81,7 @@ describe("computeAssuranceScore", () => {
       avgEvidenceAgeDays: 200, // -> evidenceAge = 100 - 200/3.65 ≈ 45 < 60
     });
     expect(
-      r.recommendations.some((rec) => rec.action.includes("Evidenz")),
+      r.recommendations.some((rec) => rec.code === "refresh_evidence"),
     ).toBe(true);
   });
 
@@ -91,7 +91,7 @@ describe("computeAssuranceScore", () => {
       testedControls: 50, // 50% < 80%
     });
     expect(
-      r.recommendations.some((rec) => rec.action.includes("Control-Tests")),
+      r.recommendations.some((rec) => rec.code === "run_open_control_tests"),
     ).toBe(true);
   });
 
@@ -102,7 +102,7 @@ describe("computeAssuranceScore", () => {
       estimatedCount: 70, // 30% measured < 70%
     });
     expect(
-      r.recommendations.some((rec) => rec.action.includes("Schätzwerte")),
+      r.recommendations.some((rec) => rec.code === "replace_estimates"),
     ).toBe(true);
   });
 
@@ -114,7 +114,7 @@ describe("computeAssuranceScore", () => {
       firstLinePercent: 100, // = 40 weighted < 50
     });
     expect(
-      r.recommendations.some((rec) => rec.action.includes("2nd/3rd Line")),
+      r.recommendations.some((rec) => rec.code === "independent_assessments"),
     ).toBe(true);
   });
 
@@ -124,9 +124,7 @@ describe("computeAssuranceScore", () => {
       autoCollectedEvidence: 30, // 30% < 60%
     });
     expect(
-      r.recommendations.some((rec) =>
-        rec.action.includes("Automatisierte Evidenz"),
-      ),
+      r.recommendations.some((rec) => rec.code === "automate_evidence"),
     ).toBe(true);
   });
 

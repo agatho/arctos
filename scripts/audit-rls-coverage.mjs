@@ -2,40 +2,40 @@
 // audit-rls-coverage.mjs
 //
 // ===========================================================================
-// [ARCTOS-FULL-2026-08-31 / WP2 · S01-14, S01-15, S01-24] Neufassung
+// [ARCTOS-FULL-2026-08-31 / WP2 · S01-14, S01-15, S01-24] Rewrite
 // ===========================================================================
 //
-// Dieses Skript erzeugte `docs/security/rls-coverage-report.md` — das
-// Artefakt, mit dem Kunden, Auditoren und dem eigenen Betriebsteam die
-// Mandantentrennung zugesichert wird. Es hatte drei Defekte, die zusammen
-// dazu führten, dass der Report messbar von der Datenbank abwich:
+// This script generated `docs/security/rls-coverage-report.md` — the
+// artefact with which tenant separation is assured to customers, auditors
+// and our own operations team. It had three defects that together caused
+// the report to deviate measurably from the database:
 //
-//  * S01-14: Es las MIGRATIONSTEXTE per Regex, nicht die Datenbank. Migration
-//    `0379`, die RLS auf fünf Tabellen wieder ABSCHALTET, kam darin nicht vor
-//    — der Report wies `session`, `account`, `verification_token` und
-//    `audit_log` als "RLS ✅ Policy ✅" aus, während `pg_class` für alle vier
-//    `relrowsecurity = false` und null Policies meldete. Wer dem Report
-//    folgte, hielt die Session- und OAuth-Token-Tabellen für geschützt.
-//    Zusätzlich zählte er 574 Tabellen, real existierten 527.
+//  * S01-14: It read MIGRATION TEXTS via regex, not the database. Migration
+//    `0379`, which switches RLS OFF again on five tables, did not appear in
+//    it — the report showed `session`, `account`, `verification_token` and
+//    `audit_log` as "RLS ✅ Policy ✅", while `pg_class` reported
+//    `relrowsecurity = false` and zero policies for all four. Anyone
+//    following the report considered the session and OAuth token tables
+//    protected. In addition it counted 574 tables; 527 actually existed.
 //
-//  * S01-15: Tabellen ohne `org_id` galten pauschal als `PLATFORM_EXEMPT` —
-//    inklusive `user` (Passwort-Hashes!) und der 18 Kindtabellen, in denen
-//    der Audit Cross-Tenant-Zugriff praktisch nachgewiesen hat.
+//  * S01-15: Tables without `org_id` were treated wholesale as
+//    `PLATFORM_EXEMPT` — including `user` (password hashes!) and the 18 child
+//    tables in which the audit demonstrated cross-tenant access in practice.
 //
-//  * S01-24: Es gab keinen `--check`-Modus. Jeder Lauf überschrieb den Report
-//    mit dem gerade gemessenen Stand; eine Regression erzeugte keinen Fehler,
-//    sondern nur eine Dateiänderung. Drift fiel damit nie auf.
+//  * S01-24: There was no `--check` mode. Every run overwrote the report with
+//    the state just measured; a regression produced no error, only a file
+//    change. Drift was therefore never noticed.
 //
-// Diese Fassung misst gegen die LAUFENDE Datenbank (`DATABASE_URL`), nutzt
-// dieselbe Klassifikation wie `packages/db/src/rls-audit.ts` (eine Quelle der
-// Wahrheit für Admin-UI, Systemtest und Report) und kennt zwei Modi:
+// This version measures against the RUNNING database (`DATABASE_URL`), uses
+// the same classification as `packages/db/src/rls-audit.ts` (one source of
+// truth for admin UI, system test and report) and has two modes:
 //
-//     node scripts/audit-rls-coverage.mjs            # Report schreiben
-//     node scripts/audit-rls-coverage.mjs --check    # Gate: Exit 1 bei Lücke
-//                                                    # ODER bei Drift zum
-//                                                    # eingecheckten Report
+//     node scripts/audit-rls-coverage.mjs            # write the report
+//     node scripts/audit-rls-coverage.mjs --check    # gate: exit 1 on a gap
+//                                                    # OR on drift from the
+//                                                    # checked-in report
 //
-// `--check` ist der Modus für CI. Er schreibt nichts.
+// `--check` is the mode for CI. It writes nothing.
 // ===========================================================================
 
 import { readFile, mkdir, writeFile } from "node:fs/promises";
@@ -60,9 +60,9 @@ const DENY_ALL = new Set(["account_token"]);
 const INFRA = new Set(["_arctos_migrations"]);
 
 /**
- * Klassifiziert jedes Objekt in `public` gegen den Katalog. Bewusst dieselbe
- * Logik wie `runRlsAudit()` in packages/db/src/rls-audit.ts — dieses Skript
- * ist die CLI-/CI-Variante davon, ohne Drizzle-Abhängigkeit.
+ * Classifies every object in `public` against the catalogue. Deliberately the
+ * same logic as `runRlsAudit()` in packages/db/src/rls-audit.ts — this script
+ * is its CLI/CI variant, without a Drizzle dependency.
  */
 async function measure(sql) {
   const relations = await sql`
@@ -238,55 +238,55 @@ function render(rows, dbName) {
   const md = [
     `# RLS Coverage Report`,
     ``,
-    `**Quelle: die laufende Datenbank** (\`pg_class\`, \`pg_policies\`,`,
-    `\`pg_trigger\`, \`information_schema\`) — nicht die Migrationstexte.`,
+    `**Source: the running database** (\`pg_class\`, \`pg_policies\`,`,
+    `\`pg_trigger\`, \`information_schema\`) — not the migration texts.`,
     ``,
-    `Erzeugt mit \`node scripts/audit-rls-coverage.mjs\` gegen \`${dbName}\`.`,
-    `Die Gegenprüfung \`node scripts/audit-rls-coverage.mjs --check\` schlägt`,
-    `fehl, wenn eine Lücke besteht **oder** dieser Report vom gemessenen Ist`,
-    `abweicht.`,
+    `Generated with \`node scripts/audit-rls-coverage.mjs\` against \`${dbName}\`.`,
+    `The cross-check \`node scripts/audit-rls-coverage.mjs --check\` fails`,
+    `if there is a gap **or** this report deviates from the measured`,
+    `state.`,
     ``,
-    `> Diese Datei wurde im Rahmen der Remediation (WP2, Findings S01-14,`,
-    `> S01-15, S01-24) auf eine Messung umgestellt. Die Vorgängerfassung las`,
-    `> Migrationstexte per Regex und wies deshalb \`session\`, \`account\`,`,
-    `> \`verification_token\` und \`audit_log\` als RLS-geschützt aus, obwohl`,
-    `> Migration \`0379\` RLS auf ihnen abgeschaltet hatte.`,
+    `> This file was switched to a measurement as part of the remediation`,
+    `> (WP2, findings S01-14, S01-15, S01-24). The previous version read the`,
+    `> migration texts with a regex and therefore reported \`session\`,`,
+    `> \`account\`, \`verification_token\` and \`audit_log\` as RLS-protected,`,
+    `> although migration \`0379\` had switched RLS off on them.`,
     ``,
-    `## Zusammenfassung`,
+    `## Summary`,
     ``,
-    `| Status | Anzahl |`,
+    `| Status | Count |`,
     `|---|---|`,
     ...Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `| ${k} | ${v} |`),
-    `| **Objekte gesamt** | **${rows.length}** |`,
-    `| **Lücken** | **${gaps.length}** |`,
+    `| **Objects total** | **${rows.length}** |`,
+    `| **Gaps** | **${gaps.length}** |`,
     ``,
-    `## Geltungsbereiche`,
+    `## Scopes`,
     ``,
-    `| Scope | Bedeutung |`,
+    `| Scope | Meaning |`,
     `|---|---|`,
-    `| \`TENANT\` | Tabelle mit \`org_id\`/\`organization_id\` |`,
-    `| \`TENANT_CHILD\` | keine eigene \`org_id\`, aber Fremdschlüsselpfad auf eine org-skalierte Tabelle — braucht eine Policy über den Elternbezug (S01-03) |`,
-    `| \`AUTH\` | \`user\`/\`session\`/\`account\`/\`verification_token\` — mandantenrelevant über die Mitgliedschaft, nicht über \`org_id\` (S01-04) |`,
-    `| \`VIEW\` | muss \`security_invoker = true\` tragen, sonst wird sie mit den Rechten des Eigentümers ausgewertet (S01-08) |`,
-    `| \`MATVIEW\` | kann keine RLS tragen — Leserecht muss der Runtime-Rolle entzogen sein (S01-08) |`,
-    `| \`PLATFORM\` | weder \`org_id\` noch FK-Pfad dorthin — echt global |`,
+    `| \`TENANT\` | Table with \`org_id\`/\`organization_id\` |`,
+    `| \`TENANT_CHILD\` | no \`org_id\` of its own, but a foreign-key path to an org-scoped table — needs a policy via the parent relation (S01-03) |`,
+    `| \`AUTH\` | \`user\`/\`session\`/\`account\`/\`verification_token\` — tenant-relevant via the membership, not via \`org_id\` (S01-04) |`,
+    `| \`VIEW\` | must carry \`security_invoker = true\`, otherwise it is evaluated with the owner's privileges (S01-08) |`,
+    `| \`MATVIEW\` | cannot carry RLS — read access must be revoked from the runtime role (S01-08) |`,
+    `| \`PLATFORM\` | neither \`org_id\` nor an FK path to it — truly global |`,
     ``,
-    `## Statuswerte`,
+    `## Status values`,
     ``,
-    `- \`RLS_MISSING\` — mandantenbezogen, aber \`relrowsecurity = false\``,
-    `- \`POLICY_MISSING\` — RLS aktiv, aber kein Policy-Satz für alle vier Kommandos`,
-    `- \`FORCE_MISSING\` — RLS aktiv, aber kein \`FORCE\`: der Eigentümer umgeht seine eigenen Policies (S01-20)`,
-    `- \`WEAK_POLICY\` — Policy vorhanden, Ausdruck fehlerhaft (\`app.bypass_rls\`, \`USING (true)\`, schreibbares \`org_id IS NULL\`, \`::uuid\`-Cast ohne \`NULLIF\`, Textvergleich)`,
-    `- \`VIEW_NOT_INVOKER\` / \`MATVIEW_READABLE\` — siehe oben`,
+    `- \`RLS_MISSING\` — tenant-scoped, but \`relrowsecurity = false\``,
+    `- \`POLICY_MISSING\` — RLS active, but no policy set for all four commands`,
+    `- \`FORCE_MISSING\` — RLS active, but no \`FORCE\`: the owner bypasses its own policies (S01-20)`,
+    `- \`WEAK_POLICY\` — policy present, expression defective (\`app.bypass_rls\`, \`USING (true)\`, writable \`org_id IS NULL\`, \`::uuid\` cast without \`NULLIF\`, text comparison)`,
+    `- \`VIEW_NOT_INVOKER\` / \`MATVIEW_READABLE\` — see above`,
     `- \`OK\` / \`PLATFORM_EXEMPT\``,
     ``,
   ];
 
   if (gaps.length > 0) {
-    md.push(`## Offene Lücken (${gaps.length})`, ``);
-    md.push(`| Objekt | Scope | Status | RLS | FORCE | Policies | Befund |`);
+    md.push(`## Open gaps (${gaps.length})`, ``);
+    md.push(`| Object | Scope | Status | RLS | FORCE | Policies | Finding |`);
     md.push(`|---|---|---|---|---|---|---|`);
     for (const g of gaps) {
       md.push(
@@ -296,24 +296,24 @@ function render(rows, dbName) {
     md.push(``);
   } else {
     md.push(
-      `## Offene Lücken`,
+      `## Open gaps`,
       ``,
-      `Keine. Jedes Objekt mit Mandantenbezug trägt RLS, FORCE und einen`,
-      `vollständigen, fehlerfreien Policy-Satz; jede View läuft mit`,
-      `\`security_invoker\`; keine Materialized View ist für \`grc_app\` lesbar.`,
+      `None. Every object with a tenant relation carries RLS, FORCE and a`,
+      `complete, defect-free policy set; every view runs with`,
+      `\`security_invoker\`; no materialized view is readable for \`grc_app\`.`,
       ``,
-      `Der Nachweis, dass diese Konfiguration auch WIRKT — Cross-Tenant-Lesen`,
-      `und -Schreiben mit Daten in zwei echten Orgs als Rolle \`grc_app\` —`,
-      `steht in \`packages/db/tests/rls/tenant-isolation-systemtest.test.ts\`.`,
-      `Ein grüner Report ohne diesen Test wäre genau die Behauptung, die`,
-      `Finding S01-14 beanstandet hat.`,
+      `The proof that this configuration also WORKS — cross-tenant reads`,
+      `and writes with data in two real orgs as role \`grc_app\` —`,
+      `is in \`packages/db/tests/rls/tenant-isolation-systemtest.test.ts\`.`,
+      `A green report without this test would be exactly the claim that`,
+      `finding S01-14 objected to.`,
       ``,
     );
   }
 
-  md.push(`## Vollständige Objektliste`, ``);
+  md.push(`## Complete object list`, ``);
   md.push(
-    `| Objekt | Scope | RLS | FORCE | Policies | audit_trigger | Status |`,
+    `| Object | Scope | RLS | FORCE | Policies | audit_trigger | Status |`,
   );
   md.push(`|---|---|---|---|---|---|---|`);
   for (const r of rows) {
@@ -356,7 +356,7 @@ async function main() {
   if (CHECK) {
     let failed = false;
     if (gaps.length > 0) {
-      console.error(`✗ ${gaps.length} RLS-Lücke(n) in der Datenbank:`);
+      console.error(`✗ ${gaps.length} RLS gap(s) in the database:`);
       for (const g of gaps) {
         console.error(
           `    ${g.status.padEnd(18)} ${g.scope.padEnd(13)} ${g.table}` +
@@ -365,10 +365,10 @@ async function main() {
       }
       failed = true;
     }
-    // Drift zwischen Report und Ist — der eigentliche S01-14/-24-Fix.
+    // Drift between report and actual state — the actual S01-14/-24 fix.
     const stripGenerated = (s) =>
       s
-        .replace(/^Erzeugt mit .*$/gm, "")
+        .replace(/^Generated with .*$/gm, "")
         .replace(/\s+/g, " ")
         .trim();
     let committed = null;
@@ -378,19 +378,19 @@ async function main() {
         "utf8",
       );
     } catch {
-      console.error("✗ docs/security/rls-coverage-report.md fehlt.");
+      console.error("✗ docs/security/rls-coverage-report.md is missing.");
       failed = true;
     }
     if (committed && stripGenerated(committed) !== stripGenerated(md)) {
       console.error(
-        "✗ docs/security/rls-coverage-report.md weicht vom gemessenen Ist ab.\n" +
-          "  Neu erzeugen: node scripts/audit-rls-coverage.mjs",
+        "✗ docs/security/rls-coverage-report.md deviates from the measured state.\n" +
+          "  Regenerate: node scripts/audit-rls-coverage.mjs",
       );
       failed = true;
     }
     if (failed) process.exit(1);
     console.log(
-      `✓ RLS-Abdeckung vollständig (${rows.length} Objekte, 0 Lücken) und Report aktuell.`,
+      `✓ RLS coverage complete (${rows.length} objects, 0 gaps) and report up to date.`,
     );
     return;
   }
@@ -399,7 +399,7 @@ async function main() {
   await writeFile(join(OUT_DIR, "rls-coverage-report.md"), md);
   await writeFile(join(OUT_DIR, "rls-coverage-report.csv"), csv);
   console.log(
-    `→ docs/security/rls-coverage-report.{md,csv} geschrieben — ${rows.length} Objekte, ${gaps.length} Lücke(n).`,
+    `→ docs/security/rls-coverage-report.{md,csv} written — ${rows.length} objects, ${gaps.length} gap(s).`,
   );
   if (gaps.length > 0) {
     for (const g of gaps) console.log(`    ${g.status} ${g.table}`);

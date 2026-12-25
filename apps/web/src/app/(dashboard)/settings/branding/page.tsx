@@ -657,7 +657,7 @@ export default function BrandingSettingsPage() {
                           ),
                         }}
                       >
-                        Button
+                        {t("previewSample.button")}
                       </div>
                     </div>
 
@@ -672,8 +672,12 @@ export default function BrandingSettingsPage() {
                           ),
                         }}
                       >
-                        <span className="flex-1">Column A</span>
-                        <span className="flex-1">Column B</span>
+                        <span className="flex-1">
+                          {t("previewSample.columnA")}
+                        </span>
+                        <span className="flex-1">
+                          {t("previewSample.columnB")}
+                        </span>
                       </div>
                       {[0, 1].map((i) => (
                         <div
@@ -689,8 +693,12 @@ export default function BrandingSettingsPage() {
                               : formValues.textColor,
                           }}
                         >
-                          <span className="flex-1">Data {i + 1}</span>
-                          <span className="flex-1">Value {i + 1}</span>
+                          <span className="flex-1">
+                            {t("previewSample.data", { n: i + 1 })}
+                          </span>
+                          <span className="flex-1">
+                            {t("previewSample.value", { n: i + 1 })}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -710,7 +718,7 @@ export default function BrandingSettingsPage() {
                             color: computeContrastForeground(color),
                           }}
                         >
-                          Badge {i + 1}
+                          {t("previewSample.badge", { n: i + 1 })}
                         </span>
                       ))}
                     </div>
@@ -838,7 +846,7 @@ export default function BrandingSettingsPage() {
                 {branding?.logoUrl ? (
                   <img
                     src={branding.logoUrl}
-                    alt="Logo"
+                    alt={t("logoAlt")}
                     className="h-8 object-contain"
                     style={{
                       filter: "brightness(0) invert(1)",
@@ -873,7 +881,9 @@ export default function BrandingSettingsPage() {
               </div>
               {/* Email footer */}
               <div className="border-t px-6 py-3 text-center text-xs text-gray-400">
-                {branding?.orgName ?? "ARCTOS"} &middot; Powered by ARCTOS
+                {t("emailPreviewFooter", {
+                  orgName: branding?.orgName ?? "ARCTOS",
+                })}
               </div>
             </div>
           </div>

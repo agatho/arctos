@@ -1,17 +1,16 @@
 /// <reference lib="dom" />
 
 /**
- * Tastaturbedienung (Auftrag Punkt 7).
+ * Keyboard operation (brief item 7).
  *
- * Der Anspruch, an dem sich die Arbeit misst: **ohne Maus muss ein
- * vollständiges Diagramm baubar sein.** Der letzte Test dieser Datei baut eines
- * — sechs Elemente, fünf Kanten, beschriftet —, ausschließlich über
- * `KeyboardEvent`s, exportiert es und prüft die Invarianten über dem
- * *reimportierten* Ergebnis. Nicht über dem Editor-Zustand: Was zählt, ist die
- * Datei.
+ * The standard the work is measured against: **without a mouse it must be
+ * possible to build a complete diagram.** The last test of this file builds
+ * one — six elements, five edges, labelled — exclusively via
+ * `KeyboardEvent`s, exports it and checks the invariants over the
+ * *re-imported* result. Not over the editor state: what counts is the file.
  *
- * Audit-Finding S14-10 (kein einziger Tastatur-Handler im Bestandsmodul) ist
- * der Maßstab, gegen den hier geprüft wird.
+ * Audit finding S14-10 (not a single keyboard handler in the existing
+ * module) is the yardstick checked against here.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -33,7 +32,7 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-/** Ein leeres Diagramm — Ausgangspunkt des Aufbaus ohne Maus. */
+/** An empty diagram — the starting point of building without a mouse. */
 const EMPTY_PROCESS = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -55,7 +54,7 @@ function selection(harness: EditorHarness): SelectionLike {
   return harness.service<SelectionLike>("selection");
 }
 
-/** Das gerade fokussierte Element im DOM. */
+/** The currently focused element in the DOM. */
 function active(): HTMLElement | null {
   return document.activeElement instanceof HTMLElement
     ? document.activeElement
@@ -63,19 +62,16 @@ function active(): HTMLElement | null {
 }
 
 /**
- * Legt ein Element **ausschließlich über die Tastatur** an.
+ * Creates an element **exclusively via the keyboard**.
  *
- * `F6` in die Palette, mit `↓` bis zum gewünschten Eintrag, `Eingabe`. Genau
- * die Folge, die ein Nutzer ohne Zeigegerät ausführt — kein Aufruf einer
- * Editor-Methode, keine Maus.
+ * `F6` into the palette, `↓` down to the desired entry, `Enter`. Exactly the
+ * sequence a user without a pointing device performs — no call to an editor
+ * method, no mouse.
  */
 function createViaKeyboard(harness: EditorHarness, action: string): void {
   harness.key({ key: "F6" });
   const focused = active();
-  expect(
-    focused,
-    "F6 hat den Fokus nicht in die Palette geführt",
-  ).not.toBeNull();
+  expect(focused, "F6 did not move the focus into the palette").not.toBeNull();
 
   const buttons = Array.from(
     (
@@ -85,7 +81,9 @@ function createViaKeyboard(harness: EditorHarness, action: string): void {
   const target = buttons.findIndex(
     (button) => button.getAttribute("data-action") === action,
   );
-  expect(target, `Paletteneintrag ${action} fehlt`).toBeGreaterThanOrEqual(0);
+  expect(target, `palette entry ${action} is missing`).toBeGreaterThanOrEqual(
+    0,
+  );
 
   for (let step = 0; step < target; step += 1) {
     harness.key({ key: "ArrowDown" }, active() ?? undefined);
@@ -94,29 +92,29 @@ function createViaKeyboard(harness: EditorHarness, action: string): void {
   harness.key({ key: "Enter" }, active() ?? undefined);
 }
 
-/** Beschriftet das ausgewählte Element über `F2`. */
+/** Labels the selected element via `F2`. */
 function labelViaKeyboard(harness: EditorHarness, text: string): void {
   harness.key({ key: "F2" });
   const editing = harness.service<LabelEditing>("labelEditing");
   const input = editing.input();
-  expect(input, "F2 hat kein Eingabefeld geöffnet").not.toBeNull();
-  // Der Tastenanschlag selbst ist in jsdom nicht nachbildbar (es gibt keine
-  // Texteingabe-Engine); alles Weitere — Übernahme, Fokusrückgabe, Ansage —
-  // läuft wieder über echte Ereignisse.
+  expect(input, "F2 opened no input field").not.toBeNull();
+  // The keystroke itself cannot be reproduced in jsdom (there is no text
+  // input engine); everything else — commit, returning focus, announcement —
+  // again runs via real events.
   if (input) input.value = text;
   input?.dispatchEvent(
     new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
   );
 }
 
-describe("Belegung", () => {
-  it("rechnet Pfeiltasten in Rasterschritte um", () => {
+describe("key bindings", () => {
+  it("converts arrow keys into grid steps", () => {
     expect(arrowDelta("ArrowRight", 20)).toEqual({ x: 20, y: 0 });
     expect(arrowDelta("ArrowUp", 20)).toEqual({ x: 0, y: -20 });
     expect(arrowDelta("Enter", 20)).toBeNull();
   });
 
-  it("verschiebt die Auswahl mit Umschalt und Pfeil im Raster", async () => {
+  it("moves the selection on the grid with Shift and arrow", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const task = harness.session.shape("Task_1");
     selection(harness).select(task);
@@ -124,21 +122,21 @@ describe("Belegung", () => {
 
     harness.key({ key: "ArrowRight", shiftKey: true });
     expect(task.x).toBe(before.x + 20);
-    harness.session.assertInvariants("nach dem Verschieben");
-    expect(harness.said()).toContain("verschoben");
+    harness.session.assertInvariants("after moving");
+    expect(harness.said()).toContain("moved");
 
     harness.key({ key: "ArrowLeft", shiftKey: true, altKey: true });
     expect(task.x).toBe(before.x + 19);
-    harness.session.assertInvariants("nach dem feinen Verschieben");
+    harness.session.assertInvariants("after fine moving");
 
     harness.key({ key: "z", ctrlKey: true });
     harness.key({ key: "z", ctrlKey: true });
     expect(task.x).toBe(before.x);
-    harness.session.assertInvariants("nach zweimal Rückgängig");
+    harness.session.assertInvariants("after undoing twice");
     harness.destroy();
   });
 
-  it("lässt blanke Pfeiltasten dem Betrachter", async () => {
+  it("leaves bare arrow keys to the viewer", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const task = harness.session.shape("Task_1");
     selection(harness).select(task);
@@ -148,63 +146,63 @@ describe("Belegung", () => {
     harness.destroy();
   });
 
-  it("löscht die Auswahl und stellt sie mit Strg+Z wieder her", async () => {
+  it("deletes the selection and restores it with Ctrl+Z", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     selection(harness).select(harness.session.shape("Task_1"));
 
     harness.key({ key: "Delete" });
     expect(harness.session.has("Task_1")).toBe(false);
-    harness.session.assertInvariants("nach dem Löschen");
-    expect(harness.said()).toContain("gelöscht");
+    harness.session.assertInvariants("after deleting");
+    expect(harness.said()).toContain("deleted");
 
     harness.key({ key: "z", ctrlKey: true });
     expect(harness.session.has("Task_1")).toBe(true);
-    harness.session.assertInvariants("nach dem Rückgängigmachen");
+    harness.session.assertInvariants("after undo");
 
     harness.key({ key: "y", ctrlKey: true });
     expect(harness.session.has("Task_1")).toBe(false);
-    harness.session.assertInvariants("nach dem Wiederholen");
+    harness.session.assertInvariants("after redo");
     harness.destroy();
   });
 
-  it("kopiert und fügt mit Strg+C und Strg+V ein", async () => {
+  it("copies and pastes with Ctrl+C and Ctrl+V", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     selection(harness).select(harness.session.shape("Task_1"));
     const before = harness.session.elementRegistry.getAll().length;
 
     harness.key({ key: "c", ctrlKey: true });
-    expect(harness.said()).toContain("kopiert");
+    expect(harness.said()).toContain("copied");
     harness.key({ key: "v", ctrlKey: true });
     expect(harness.session.elementRegistry.getAll().length).toBeGreaterThan(
       before,
     );
-    harness.session.assertInvariants("nach dem Einfügen");
+    harness.session.assertInvariants("after pasting");
 
     harness.key({ key: "z", ctrlKey: true });
     expect(harness.session.elementRegistry.getAll().length).toBe(before);
-    harness.session.assertInvariants("nach dem Rückgängigmachen");
+    harness.session.assertInvariants("after undo");
     harness.destroy();
   });
 
-  it("wählt mit Strg+A alles aus", async () => {
+  it("selects everything with Ctrl+A", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness.key({ key: "a", ctrlKey: true });
     expect(selection(harness).get().length).toBeGreaterThan(5);
-    expect(harness.said()).toContain("ausgewählt");
+    expect(harness.said()).toContain("selected");
     harness.destroy();
   });
 
-  it("schaltet das Raster mit g um", async () => {
+  it("toggles the grid with g", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const align = harness.service<AlignDistribute>("alignDistribute");
     const before = align.gridActive();
     harness.key({ key: "g" });
     expect(align.gridActive()).toBe(!before);
-    expect(harness.said()).toContain("Raster");
+    expect(harness.said()).toContain("grid");
     harness.destroy();
   });
 
-  it("öffnet mit Umschalt+F10 das Kontextmenü und fokussiert den ersten Eintrag", async () => {
+  it("opens the context menu with Shift+F10 and focuses the first entry", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     selection(harness).select(harness.session.shape("Task_1"));
     harness.key({ key: "F10", shiftKey: true });
@@ -215,8 +213,8 @@ describe("Belegung", () => {
   });
 });
 
-describe("Verbinden ohne Maus", () => {
-  it("blättert durch die zulässigen Ziele und verbindet mit Eingabe", async () => {
+describe("connecting without a mouse", () => {
+  it("cycles through the permitted targets and connects with Enter", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const connect = harness.service<ConnectMode>("connectMode");
     selection(harness).select(harness.session.shape("Task_1"));
@@ -226,21 +224,21 @@ describe("Verbinden ohne Maus", () => {
     const first = connect.current();
     harness.key({ key: "ArrowRight" });
     expect(connect.current()).not.toBe(first);
-    expect(harness.said()).toContain("Ziel");
+    expect(harness.said()).toContain("Target");
 
     const before = harness.session.elementRegistry.getAll().length;
     harness.key({ key: "Enter" });
     expect(connect.isActive()).toBe(false);
     expect(harness.session.elementRegistry.getAll().length).toBe(before + 1);
-    harness.session.assertInvariants("nach dem Verbinden");
+    harness.session.assertInvariants("after connecting");
 
     harness.key({ key: "z", ctrlKey: true });
     expect(harness.session.elementRegistry.getAll().length).toBe(before);
-    harness.session.assertInvariants("nach dem Rückgängigmachen");
+    harness.session.assertInvariants("after undo");
     harness.destroy();
   });
 
-  it("bricht mit Escape ohne Änderung ab", async () => {
+  it("cancels with Escape without a change", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const connect = harness.service<ConnectMode>("connectMode");
     selection(harness).select(harness.session.shape("Task_1"));
@@ -250,37 +248,37 @@ describe("Verbinden ohne Maus", () => {
     harness.key({ key: "Escape" });
     expect(connect.isActive()).toBe(false);
     expect(harness.session.elementRegistry.getAll().length).toBe(before);
-    expect(harness.said()).toBe("Abgebrochen.");
+    expect(harness.said()).toBe("Cancelled.");
     harness.destroy();
   });
 
-  it("sagt an, wenn es kein zulässiges Ziel gibt", async () => {
+  it("announces when there is no permitted target", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const connect = harness.service<ConnectMode>("connectMode");
-    // Aus einem Endereignis führt kein Sequenzfluss heraus; eine Assoziation
-    // ginge nur zu einer Textanmerkung, und die gibt es hier nicht.
+    // No sequence flow leads out of an end event; an association would only
+    // go to a text annotation, and there is none here.
     selection(harness).select(harness.session.shape("EndEvent_1"));
     harness.key({ key: "c" });
     expect(connect.isActive()).toBe(false);
-    expect(harness.said()).toContain("nichts verbinden");
+    expect(harness.said()).toContain("nothing can be connected");
     harness.destroy();
   });
 });
 
-describe("Bereichswechsel", () => {
-  it("führt mit F6 in die Palette und zurück", async () => {
+describe("region switching", () => {
+  it("moves into the palette and back with F6", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness.key({ key: "F6" });
     expect(active()?.closest(".djs-palette")).not.toBeNull();
 
     harness.key({ key: "F6" }, active() ?? undefined);
-    expect(harness.said()).toBe("Zeichenfläche.");
+    expect(harness.said()).toBe("Canvas.");
     harness.destroy();
   });
 });
 
-describe("Ein Diagramm ohne Maus", () => {
-  it("baut sechs Elemente und fünf Kanten, exportiert und hält die Invarianten", async () => {
+describe("a diagram without a mouse", () => {
+  it("builds six elements and five edges, exports and keeps the invariants", async () => {
     harness = await openEditor(EMPTY_PROCESS);
 
     const plan: ReadonlyArray<[string, string]> = [
@@ -295,7 +293,7 @@ describe("Ein Diagramm ohne Maus", () => {
     for (const [action, label] of plan) {
       createViaKeyboard(harness, action);
       labelViaKeyboard(harness, label);
-      harness.session.assertInvariants(`nach ${action}`);
+      harness.session.assertInvariants(`after ${action}`);
     }
 
     const shapes = harness.session.elementRegistry
@@ -315,7 +313,7 @@ describe("Ein Diagramm ohne Maus", () => {
     expect(shapes.length).toBe(6);
     expect(connections.length).toBe(5);
 
-    // Alles trägt seinen Namen — die Beschriftung lief über dasselbe Feld.
+    // Everything carries its name — the labelling went through the same field.
     const names = shapes
       .map((element) => (element.businessObject as { name?: unknown }).name)
       .filter((name): name is string => typeof name === "string");
@@ -323,7 +321,7 @@ describe("Ein Diagramm ohne Maus", () => {
     expect(names).toContain("Antrag geht ein");
     expect(names).toContain("Antrag entschieden");
 
-    // Der eigentliche Nachweis: die **Datei**.
+    // The actual proof: the **file**.
     const xml = await harness.session.exportXml();
     const { definitions } = await importXml(xml);
     const violations = checkInvariants({ definitions });
@@ -332,7 +330,7 @@ describe("Ein Diagramm ohne Maus", () => {
       violations.map((violation) => violation.message).join("\n"),
     ).toHaveLength(0);
 
-    // Und sie enthält den Ablauf, nicht nur sechs lose Kästen.
+    // And it contains the flow, not just six loose boxes.
     expect(xml).toContain("bpmn:sequenceFlow");
     expect(xml.match(/<bpmn:sequenceFlow/g)).toHaveLength(5);
     expect(xml).toContain("Antrag prüfen");
@@ -340,7 +338,7 @@ describe("Ein Diagramm ohne Maus", () => {
     harness.destroy();
   });
 
-  it("nimmt den ganzen Aufbau Schritt für Schritt zurück", async () => {
+  it("undoes the whole construction step by step", async () => {
     harness = await openEditor(EMPTY_PROCESS);
     for (const action of [
       "create.start-event",
@@ -355,10 +353,12 @@ describe("Ein Diagramm ohne Maus", () => {
     let steps = 0;
     while (harness.session.commandStack.canUndo()) {
       harness.key({ key: "z", ctrlKey: true });
-      harness.session.assertInvariants(`nach Strg-Z Nummer ${String(++steps)}`);
+      harness.session.assertInvariants(
+        `after Ctrl+Z number ${String(++steps)}`,
+      );
       expect(steps).toBeLessThan(20);
     }
-    // Drei Bedienschritte, drei Strg-Z.
+    // Three user steps, three Ctrl-Z.
     expect(steps).toBe(3);
     expect(
       harness.session.elementRegistry
@@ -369,8 +369,8 @@ describe("Ein Diagramm ohne Maus", () => {
   });
 });
 
-describe("Keine Bearbeitung im Lesemodus", () => {
-  it("ignoriert Bearbeitungstasten", async () => {
+describe("no editing in read mode", () => {
+  it("ignores editing keys", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: { editable: false },
     });

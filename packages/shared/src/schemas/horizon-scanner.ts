@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 75: Regulatory Horizon Scanner Zod Schemas
 
@@ -25,7 +26,7 @@ export const createHorizonSourceSchema = z.object({
   parserType: z
     .enum(["rss", "html_scraper", "api", "email", "manual"])
     .default("rss"),
-  parserConfig: z.record(z.unknown()).optional(),
+  parserConfig: z.record(z.string(), z.unknown()).optional(),
   nlpModel: z.string().max(100).optional(),
   isActive: z.boolean().default(true),
 });
@@ -37,7 +38,7 @@ export const horizonSourceQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   sourceType: z.string().max(50).optional(),
   jurisdiction: z.string().max(100).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ─── Horizon Scan Item ──────────────────────────────────────
@@ -88,7 +89,7 @@ export const updateHorizonItemSchema = z.object({
 // ─── Horizon Impact Assessment ──────────────────────────────
 
 export const createHorizonImpactSchema = z.object({
-  scanItemId: z.string().uuid(),
+  scanItemId: z.string().guid(),
   impactLevel: z.enum(["critical", "high", "medium", "low", "none"]),
   impactAreas: z
     .array(
@@ -130,7 +131,7 @@ export const horizonImpactQuerySchema = z.object({
 // ─── Horizon Calendar Event ─────────────────────────────────
 
 export const createHorizonCalendarEventSchema = z.object({
-  scanItemId: z.string().uuid().optional(),
+  scanItemId: z.string().guid().optional(),
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   eventType: z.enum([
@@ -145,7 +146,7 @@ export const createHorizonCalendarEventSchema = z.object({
   framework: z.string().max(100).optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).default("medium"),
   reminderDays: z.number().int().min(0).max(365).default(30),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 export const updateHorizonCalendarEventSchema = z.object({
@@ -154,7 +155,7 @@ export const updateHorizonCalendarEventSchema = z.object({
   eventDate: z.string().optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).optional(),
   isCompleted: z.boolean().optional(),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 export const horizonCalendarQuerySchema = z.object({
@@ -164,5 +165,6 @@ export const horizonCalendarQuerySchema = z.object({
   to: z.string().optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).optional(),
   eventType: z.string().max(50).optional(),
-  isCompleted: z.coerce.boolean().optional(),
+  // The calendar page sends `isCompleted=false`; coerced, that was `true`.
+  isCompleted: queryBoolean.optional(),
 });

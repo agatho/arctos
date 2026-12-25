@@ -8,17 +8,18 @@ import {
 } from "./theme";
 
 /**
- * Textlayout ohne DOM-Messung.
+ * Text layout without DOM measurement.
  *
- * Begründung: der Renderer muss auch dort umbrechen, wo nicht gemessen werden
- * kann — in jsdom (Tests), im Worker (serverseitiges PDF/PNG) und beim
- * SVG-Export. `getComputedTextLength()` existiert in jsdom nicht und ist im
- * Browser zudem teuer (Reflow je Aufruf). Deshalb eine deterministische
- * Breitenschätzung über eine Tabelle relativer Vorschubbreiten einer
- * Grotesk-Schrift (Arial/Helvetica/Liberation Sans, Werte in em).
+ * Rationale: the renderer must also wrap where nothing can be measured — in
+ * jsdom (tests), in the worker (server-side PDF/PNG) and during SVG export.
+ * `getComputedTextLength()` does not exist in jsdom and is also expensive in
+ * the browser (a reflow per call). Hence a deterministic width estimate from
+ * a table of relative advance widths of a sans-serif typeface
+ * (Arial/Helvetica/Liberation Sans, values in em).
  *
- * Die Schätzung ist bewusst leicht großzügig: zu breit geschätzt bricht früher
- * um (Text bleibt im Element), zu schmal geschätzt lässt Text überstehen.
+ * The estimate is deliberately slightly generous: estimating too wide wraps
+ * earlier (text stays inside the element), estimating too narrow lets text
+ * overflow.
  */
 
 const DEFAULT_ADVANCE = 0.55;
@@ -134,7 +135,7 @@ const ADVANCE: Readonly<Record<string, number>> = {
   "…": 1,
 };
 
-/** Geschätzte Breite eines Textes in px. */
+/** Estimated width of a text in px. */
 export function measureText(text: string, fontSize: number): number {
   let em = 0;
   for (const char of text) {
@@ -144,11 +145,11 @@ export function measureText(text: string, fontSize: number): number {
 }
 
 export interface TextLayoutOptions {
-  /** Verfügbare Breite in px. */
+  /** Available width in px. */
   readonly width: number;
   readonly fontSize?: number;
   readonly lineHeightFactor?: number;
-  /** Höhenbegrenzung; überzählige Zeilen werden mit „…" gekürzt. */
+  /** Height limit; surplus lines are truncated with "…". */
   readonly maxHeight?: number;
 }
 
@@ -156,28 +157,28 @@ export interface TextLayout {
   readonly lines: readonly string[];
   readonly lineHeight: number;
   readonly fontSize: number;
-  /** Breite der breitesten Zeile. */
+  /** Width of the widest line. */
   readonly width: number;
   readonly height: number;
 }
 
 /**
- * Bricht `text` auf `width` um.
+ * Wraps `text` to `width`.
  *
- * Reihenfolge der Umbruchstellen — strikt, nicht „bevorzugt":
+ * Order of break points — strict, not "preferred":
  *
- * 1. **Wortgrenzen.** Solange ein Wort als Ganzes in eine Zeile passt, wird es
- *    nie zerteilt. Das ist der Normalfall.
- * 2. **Trennstellen im Wort** (`-`, `/`, `_`, `.`, `,`, `:`, `;` und der
- *    Übergang Kleinbuchstabe→Großbuchstabe) — nur für Wörter, die allein
- *    breiter als die Zeile sind. So brechen `Antrags-Prüfung`, Dateipfade und
- *    `camelCaseBezeichner` an lesbaren Stellen.
- * 3. **Harter Bruch im Wort.** Erst wenn auch ein einzelnes Wortstück ohne
- *    Trennstelle breiter als die Zeile ist. Das Stück bekommt dann einen
- *    Trennstrich angehängt, damit die Fortsetzung in der nächsten Zeile als
- *    Fortsetzung erkennbar bleibt und nicht als eigenes Wort gelesen wird.
+ * 1. **Word boundaries.** As long as a word fits into a line as a whole, it is
+ *    never split. This is the normal case.
+ * 2. **Break opportunities within the word** (`-`, `/`, `_`, `.`, `,`, `:`,
+ *    `;` and the lower-case→upper-case transition) — only for words that are
+ *    wider than the line on their own. This way `Request-Review`, file paths
+ *    and `camelCaseIdentifier` break at readable points.
+ * 3. **Hard break within the word.** Only when even a single word piece
+ *    without a break opportunity is wider than the line. The piece then gets
+ *    a hyphen appended so that the continuation on the next line remains
+ *    recognisable as a continuation and is not read as a word of its own.
  *
- * Vorhandene Zeilenumbrüche bleiben erhalten.
+ * Existing line breaks are preserved.
  */
 export function layoutText(
   text: string,
@@ -223,7 +224,7 @@ export function layoutText(
   };
 }
 
-/** Trennstrich, der bei einem harten Bruch im Wort angehängt wird. */
+/** Hyphen appended on a hard break within a word. */
 const SOFT_HYPHEN_MARK = "-";
 
 function wrapParagraph(
@@ -249,19 +250,19 @@ function wrapParagraph(
       continue;
     }
 
-    // Das Wort passt nicht mehr in die laufende Zeile. Es wird **nicht**
-    // zerteilt, solange es allein in eine Zeile passt — das ist die
-    // Wortgrenzen-Regel.
+    // The word no longer fits into the current line. It is **not** split as
+    // long as it fits into a line on its own — that is the word-boundary
+    // rule.
     flush();
     if (measureText(word, fontSize) <= available) {
       current = word;
       continue;
     }
 
-    // Nur jetzt — ein einzelnes Wort ist breiter als die Zeile — wird im Wort
-    // getrennt. Die letzte Teilzeile bleibt offen, damit ihr die folgenden
-    // Wörter noch zulaufen können; sie ist durch den Trennstrich der
-    // Vorgängerzeile eindeutig als Fortsetzung markiert.
+    // Only now — a single word is wider than the line — is the word split.
+    // The last partial line stays open so that the following words can still
+    // join it; the hyphen on the preceding line marks it unambiguously as a
+    // continuation.
     const pieces = breakLongWord(word, available, fontSize);
     const last = pieces.pop();
     lines.push(...pieces);
@@ -273,10 +274,10 @@ function wrapParagraph(
 }
 
 /**
- * Zerlegt genau ein Wort, das allein breiter als `available` ist.
+ * Splits exactly one word that on its own is wider than `available`.
  *
- * Zuerst an den Trennstellen im Wort, dann — und nur wenn ein so entstandenes
- * Stück immer noch zu breit ist — hart, mit angehängtem Trennstrich.
+ * First at the break opportunities within the word, then — and only if a
+ * piece produced that way is still too wide — hard, with a hyphen appended.
  */
 function breakLongWord(
   word: string,
@@ -300,7 +301,7 @@ function breakLongWord(
       current = segment;
       continue;
     }
-    // Auch das einzelne Stück ist zu breit: harter Bruch mit Trennstrich.
+    // Even the single piece is too wide: hard break with a hyphen.
     const pieces = hardBreak(segment, available, fontSize);
     const last = pieces.pop();
     lines.push(...pieces);
@@ -314,11 +315,12 @@ function breakLongWord(
 }
 
 /**
- * Zerlegt ein Wort an seinen inneren Trennstellen, ohne Zeichen zu verlieren.
+ * Splits a word at its inner break opportunities without losing characters.
  *
- * Ein Trennzeichen bleibt am Ende des Stücks, das es abschließt
- * (`Antrags-Prüfung` → `Antrags-`, `Prüfung`); vor einem Großbuchstaben nach
- * einem Kleinbuchstaben wird davor getrennt (`camelCase` → `camel`, `Case`).
+ * A separator stays at the end of the piece it closes
+ * (`Request-Review` → `Request-`, `Review`); before an upper-case letter that
+ * follows a lower-case letter the split happens before it (`camelCase` →
+ * `camel`, `Case`).
  */
 function splitAtBreakOpportunities(word: string): string[] {
   const separators = new Set(["-", "/", "_", ".", ",", ":", ";", "\\"]);
@@ -352,9 +354,9 @@ function splitAtBreakOpportunities(word: string): string[] {
 }
 
 /**
- * Letzte Instanz: ein Stück ohne jede Trennstelle, das breiter als die Zeile
- * ist (lange IDs, Prüfsummen, URLs ohne Trenner). Jedes Stück außer dem
- * letzten bekommt einen Trennstrich, der in die Breite mit eingerechnet wird.
+ * Last resort: a piece without any break opportunity that is wider than the
+ * line (long IDs, checksums, URLs without separators). Every piece except the
+ * last gets a hyphen, which is included in the width calculation.
  */
 function hardBreak(
   segment: string,
@@ -401,15 +403,15 @@ export interface RenderTextOptions extends TextLayoutOptions {
   readonly fill?: string;
   readonly fontFamily?: string;
   readonly className?: string;
-  /** Dreht den Text um den Mittelpunkt der Box (Pool-/Lane-Beschriftung). */
+  /** Rotates the text around the centre of the box (pool/lane label). */
   readonly rotate?: number;
 }
 
 /**
- * Zeichnet umgebrochenen Text als `<text>` mit einem `<tspan>` je Zeile.
+ * Draws wrapped text as `<text>` with one `<tspan>` per line.
  *
- * Gibt `null` zurück, wenn nichts zu zeichnen ist — Aufrufer müssen keine
- * Leerbeschriftungen abfangen.
+ * Returns `null` when there is nothing to draw — callers do not have to catch
+ * empty labels.
  */
 export function renderText(
   parent: SVGElement,
@@ -462,7 +464,7 @@ export function renderText(
   layout.lines.forEach((line, index) => {
     const tspan = svgCreate("tspan", {
       x: anchorX,
-      // Grundlinie: Zeilenoberkante + Zeilenhöhe abzüglich Unterlänge.
+      // Baseline: top of the line + line height minus the descender.
       y: top + index * layout.lineHeight + layout.fontSize * 0.85,
     });
     tspan.textContent = line;

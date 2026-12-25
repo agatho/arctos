@@ -1,7 +1,7 @@
 // GET /api/v1/bcms/bia/[id]/gate-check
 //
-// Sprint 2.1 Gate-B1+B2-Check.
-// Liefert aktuelle Snapshot-Werte + Coverage-Stats + Blocker.
+// Sprint 2.1 gate B1+B2 check.
+// Returns the current snapshot values + coverage stats + blockers.
 
 import { db, biaAssessment, biaProcessImpact } from "@grc/db";
 import { requireModule } from "@grc/auth";

@@ -40,5 +40,6 @@
     "none": "— unassigned",
     "saved": "Map category saved",
     "saveError": "Saving failed"
-  }
+  },
+  "breadcrumbLabel": "Breadcrumb"
 }

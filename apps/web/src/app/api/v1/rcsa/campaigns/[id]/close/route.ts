@@ -1,4 +1,5 @@
 import {
+  pgArray,
   db,
   rcsaCampaign,
   rcsaAssignment,
@@ -73,7 +74,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (campaign.status !== "active") {
     return Response.json(
-      { error: "Only active campaigns can be closed" },
+      {
+        error: "Only active campaigns can be closed",
+        detailCode: "campaign_not_active",
+      },
       { status: 409 },
     );
   }
@@ -104,7 +108,7 @@ export const POST = withErrorHandler(async function POST(
         .select()
         .from(rcsaResponse)
         .where(
-          sql`${rcsaResponse.assignmentId} = ANY(${submittedIds}::uuid[])`,
+          sql`${rcsaResponse.assignmentId} = ANY(${pgArray(submittedIds, "uuid[]")})`,
         );
     }
 

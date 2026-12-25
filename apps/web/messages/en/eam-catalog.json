@@ -27,7 +27,12 @@
     "it_component": "IT Component",
     "data_object": "Data Object",
     "provider": "Provider",
-    "interface": "Interface"
+    "interface": "Interface",
+    "business_service": "Business service",
+    "business_function": "Business function",
+    "app_service": "Application service",
+    "app_interface": "Application interface",
+    "app_component": "Application component"
   },
   "options": {
     "title": "Options",
@@ -53,7 +58,10 @@
     "create": "Create Keyword",
     "merge": "Merge Keywords",
     "usageCount": "Usage Count",
-    "hierarchy": "Keyword Hierarchy"
+    "hierarchy": "Keyword Hierarchy",
+    "subtitle": "Keywords for tagging architecture objects.",
+    "empty": "No keywords yet.",
+    "name": "Keyword"
   },
   "widgets": {
     "donutCategory": "Application Categories",
@@ -65,5 +73,18 @@
     "riskCount": "Risk Count",
     "cveCount": "CVE Alerts",
     "keywordCloud": "Keyword Cloud"
+  },
+  "list": {
+    "loadFailed": "The keywords could not be loaded.",
+    "createFailed": "Could not be saved.",
+    "none": "—",
+    "subtitle": "Every architecture object of the organisation: applications, IT components, capabilities and data objects.",
+    "allTypes": "All object types",
+    "searchAction": "Search",
+    "empty": "No objects match.",
+    "name": "Name",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages} ({total} objects)"
   }
 }

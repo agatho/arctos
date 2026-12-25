@@ -5,13 +5,13 @@
 // routing logic for personal data — the GDPR-critical branch (ADR-008).
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-01, S05-02, S05-22]
-// Der Vertrag hat sich an drei Stellen geaendert; diese Datei zieht nach:
-//   - containsPersonalData=true → ollama → lmstudio → SONST FEHLER.
-//     Vorher fiel der Router still auf den Cloud-Default zurueck; genau
-//     das war S05-01 (High).
-//   - containsPersonalData=false → Wunschprovider NUR, wenn die
-//     Richtlinie die Wahl freigibt (S05-22).
-//   - kein konfigurierter Provider → Fehler statt claude_cli (S05-02).
+// The contract has changed in three places; this file follows suit:
+//   - containsPersonalData=true → ollama → lmstudio → OTHERWISE ERROR.
+//     Previously the router silently fell back to the cloud default;
+//     that was exactly S05-01 (High).
+//   - containsPersonalData=false → requested provider ONLY if the
+//     policy permits the choice (S05-22).
+//   - no configured provider → error instead of claude_cli (S05-02).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -89,7 +89,7 @@ describe("aiComplete privacy routing", () => {
     resetEnv();
     process.env.OLLAMA_ENABLED = "true";
     process.env.CLAUDE_CLI_ENABLED = "true";
-    // CLI ist freigeschaltet — ollama muss fuer personenbezogene Daten gewinnen
+    // CLI is enabled — ollama must win for personal data
     const { aiComplete } = await import("../src/router");
     await aiComplete({
       messages: [{ role: "user", content: "patient John Doe" }],
@@ -113,11 +113,11 @@ describe("aiComplete privacy routing", () => {
     expect(callOllamaMock).not.toHaveBeenCalled();
   });
 
-  it("BLOCKIERT statt auf einen ausdruecklich gewuenschten Cloud-Provider auszuweichen", async () => {
+  it("BLOCKS instead of falling back to an explicitly requested cloud provider", async () => {
     resetEnv();
     process.env.OPENAI_API_KEY = "sk-test";
-    // Auditstand: der Router blockierte NICHT, er bevorzugte nur lokal.
-    // Genau daran ist S05-01 haengen geblieben.
+    // Audit state: the router did NOT block, it merely preferred local.
+    // That is exactly what S05-01 got stuck on.
     const { aiComplete } = await import("../src/router");
     await expect(
       aiComplete({
@@ -130,7 +130,7 @@ describe("aiComplete privacy routing", () => {
     expect(callOllamaMock).not.toHaveBeenCalled();
   });
 
-  it("BLOCKIERT bei personenbezogenen Daten ohne lokales Modell", async () => {
+  it("BLOCKS personal data without a local model", async () => {
     resetEnv();
     process.env.CLAUDE_CLI_ENABLED = "true";
     const { aiComplete } = await import("../src/router");
@@ -143,7 +143,7 @@ describe("aiComplete privacy routing", () => {
     expect(callClaudeCliMock).not.toHaveBeenCalled();
   });
 
-  it("uses explicit provider when containsPersonalData is false AND die Richtlinie es erlaubt", async () => {
+  it("uses explicit provider when containsPersonalData is false AND the policy allows it", async () => {
     resetEnv();
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.OLLAMA_ENABLED = "true";
@@ -181,8 +181,8 @@ describe("aiComplete privacy routing", () => {
       containsPersonalData: true,
     };
     await aiComplete(req);
-    // Der gewaehlte Provider wird jetzt explizit mitgegeben, damit
-    // Provider-Implementierung und Protokollierung dasselbe sehen.
+    // The chosen provider is now passed explicitly, so that the provider
+    // implementation and the logging see the same thing.
     expect(callOllamaMock).toHaveBeenCalledWith({
       ...req,
       provider: "ollama",

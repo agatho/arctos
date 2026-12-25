@@ -1,7 +1,7 @@
 // GET  /api/v1/programmes/journeys/[id]/steps/[stepId]/links
 // POST /api/v1/programmes/journeys/[id]/steps/[stepId]/links
 //
-// Verknüpfungen vom Schritt zu Risiken / Kontrollen / Dokumenten / Assets etc.
+// Links from the step to risks / controls / documents / assets etc.
 
 import {
   db,
@@ -24,7 +24,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 const createLinkSchema = z
   .object({
     targetKind: z.enum(PROGRAMME_LINK_KIND_VALUES),
-    targetId: z.string().uuid().optional(),
+    targetId: z.string().guid().optional(),
     targetLabel: z.string().min(1).max(300),
     // [ARCTOS-FULL-2026-08-31 / WP12 · S12-06] Stored XSS. This was
     // `z.string().max(1000)` — no scheme check — and the value is rendered

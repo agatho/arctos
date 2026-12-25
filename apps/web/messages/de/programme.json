@@ -2,7 +2,7 @@
   "loading": "Lade …",
   "portfolio": {
     "title": "Programm-Portfolio",
-    "description": "Übergreifender Überblick über alle aktiven Programme deiner Organisation. Aggregierte KPIs, kommende Meilensteine, Blocker auf einen Blick — die Steering-Sicht.",
+    "description": "Übergreifender Überblick über alle aktiven Programme Ihrer Organisation. Aggregierte KPIs, kommende Meilensteine, Blocker auf einen Blick — die Steering-Sicht.",
     "backToList": "Zurück zur Programm-Liste",
     "kpiJourneys": "Aktive Programme",
     "kpiSteps": "Schritte (erledigt/total)",
@@ -26,7 +26,7 @@
   },
   "myWork": {
     "title": "Meine Programm-Aufgaben",
-    "description": "Alle Schritte und Sub-Aufgaben aus dem Programm-Cockpit, bei denen du als Verantwortlicher eingetragen bist. Sortiert nach Fälligkeit, gruppiert nach Programm.",
+    "description": "Alle Schritte und Sub-Aufgaben aus dem Programm-Cockpit, bei denen Sie als verantwortliche Person eingetragen sind. Sortiert nach Fälligkeit, gruppiert nach Programm.",
     "backToList": "Zurück zur Programm-Liste",
     "kpiTotal": "Offene Aufgaben",
     "kpiOverdue": "Überfällig",
@@ -38,12 +38,12 @@
     "partOf": "Teil von",
     "openStep": "Öffnen",
     "overdueDays": "{days, plural, one {1 Tag} other {# Tage}} überfällig",
-    "emptyOpen": "Keine offenen Aufgaben für dich. Aktiviere oben „Auch abgeschlossene anzeigen\" um die Historie zu sehen.",
-    "emptyAll": "Du bist aktuell für keine Programm-Aufgaben verantwortlich."
+    "emptyOpen": "Keine offenen Aufgaben für Sie. Aktivieren Sie oben „Auch abgeschlossene anzeigen“, um die bisherigen Aufgaben zu sehen.",
+    "emptyAll": "Sie sind derzeit für keine Programmaufgaben verantwortlich."
   },
   "list": {
     "title": "Programm-Cockpit",
-    "description": "Geführte Einführungsprozesse für Managementsysteme — wähle ein Programm oder erstelle ein neues aus einer Norm-Vorlage.",
+    "description": "Geführte Einführungsprozesse für Managementsysteme — wählen Sie ein Programm oder legen Sie ein neues aus einer Normvorlage an.",
     "createButton": "Neues Programm",
     "empty": "Noch kein Programm gestartet.",
     "startedAt": "Gestartet",
@@ -65,15 +65,24 @@
   },
   "dashboard": {
     "health": "Status-Begründung",
-    "openTimeline": "Timeline öffnen",
+    "healthReason": {
+      "completed": "Alle Schritte sind abgeschlossen.",
+      "noSteps": "Das Programm hat noch keine Schritte.",
+      "onTrack": "Das Programm liegt im Plan.",
+      "overdueShare": "{count} von {total} Schritten sind überfällig (mindestens 20 %).",
+      "blocked_steps": "{count, plural, one {# Schritt ist} other {# Schritte sind}} blockiert.",
+      "overdue_steps": "{count, plural, one {# Schritt ist} other {# Schritte sind}} überfällig.",
+      "unassigned_steps": "{count, plural, one {# Pflichtschritt hat} other {# Pflichtschritte haben}} keine verantwortliche Person."
+    },
+    "openTimeline": "Zeitleiste öffnen",
     "openGantt": "Gantt-Diagramm",
     "openEvents": "Aktivitäts-Log",
     "auditPack": "Audit-Pack (PDF)",
     "deleteJourney": "Programm löschen",
     "deleteDialogTitle": "Programm löschen",
-    "deleteDialogBody": "Du löschst das Programm „{name}\". Es wird nicht aus dem Cockpit angezeigt, bleibt aber im Audit-Log und in der Datenbank erhalten (Soft-Delete). Wiederherstellung nur per SQL.",
-    "deleteDialogSoftHint": "Tipp: Wenn du es endgültig entfernen willst, kontaktiere den DBA — wir lassen Soft-Deletes bewusst stehen, damit Audit-Anforderungen nach ISO 27001 §10 weiter erfüllt sind.",
-    "deleteConfirmLabel": "Tippe „{name}\" zur Bestätigung:",
+    "deleteDialogBody": "Sie löschen das Programm „{name}“. Es wird nicht mehr im Cockpit angezeigt, bleibt aber im Audit-Log und in der Datenbank erhalten (Soft-Delete). Wiederherstellung nur per SQL.",
+    "deleteDialogSoftHint": "Hinweis: Gelöschte Programme bleiben gekennzeichnet in der Datenbank erhalten, damit die Nachweispflichten nach ISO 27001 Kapitel 10 erfüllt bleiben. Für ein endgültiges Entfernen wenden Sie sich an die Datenbankadministration.",
+    "deleteConfirmLabel": "Geben Sie zur Bestätigung „{name}“ ein:",
     "deleteCancel": "Abbrechen",
     "deleteConfirmButton": "Endgültig löschen",
     "progressTitle": "Fortschritt",
@@ -83,15 +92,16 @@
       "inProgress": "in Arbeit",
       "blocked": "blockiert",
       "overdue": "überfällig",
-      "healthScore": "Health-Score"
-    }
+      "healthScore": "Statuswert"
+    },
+    "auditSimulation": "Synthetischer Auditor"
   },
   "kanban": {
     "emptyPhase": "Keine Schritte in dieser Phase."
   },
   "blockers": {
     "title": "Blocker",
-    "summary": "{blocked} Schritte blockiert, {overdue} Schritte überfällig.",
+    "summary": "{blocked, plural, one {# Schritt} other {# Schritte}} blockiert, {overdue, plural, one {# Schritt} other {# Schritte}} überfällig.",
     "blockedHeading": "Blockiert",
     "overdueHeading": "Überfällig"
   },
@@ -131,7 +141,9 @@
     "milestone": "Meilenstein",
     "edit": "Bearbeiten",
     "save": "Speichern",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "costEstimate": "Kostenschätzung (EUR)",
+    "effortHours": "Aufwand (Stunden)"
   },
   "subtask": {
     "title": "Aufgaben",
@@ -139,7 +151,7 @@
     "create": "Aufgabe anlegen",
     "delete": "Aufgabe löschen",
     "confirmDelete": "Aufgabe wirklich löschen?",
-    "empty": "Keine Aufgaben definiert. Lege Sub-Tasks an, um den Schritt zu strukturieren.",
+    "empty": "Keine Aufgaben definiert. Legen Sie Teilaufgaben an, um den Schritt zu gliedern.",
     "newTitlePlaceholder": "Was ist zu tun? (z. B. Workshop vorbereiten)",
     "newDescriptionPlaceholder": "Wie wird die Aufgabe konkret durchgeführt?",
     "unassigned": "— Verantwortlicher —",
@@ -181,7 +193,7 @@
     "dropZoneTitle": "Beleg hier ablegen",
     "dropZoneHint": "PDF, Office, Bilder bis 50 MB. Wird automatisch im Documents-Modul angelegt + verknüpft + SHA-256 hash für Audit-Trail.",
     "uploadButton": "Datei wählen",
-    "uploading": "Lade hoch: {name} …",
+    "uploading": "Wird hochgeladen: {name} …",
     "kindLabel": "Art",
     "typeLabel": "Beziehung",
     "labelLabel": "Bezeichnung",
@@ -189,6 +201,12 @@
     "urlLabel": "URL",
     "notesLabel": "Notiz",
     "suggestionsError": "Vorschläge konnten nicht geladen werden",
+    "suggestionReason": {
+      "tag": "Schlagwort enthält den Schrittcode {code}",
+      "title": "Treffer im Titel ({count, plural, one {# Stichwort} other {# Stichwörter}})",
+      "control": "Kontrollname passt zum Schrittkontext",
+      "risk": "Risikoname passt zum Schrittkontext"
+    },
     "kind": {
       "risk": "Risiko",
       "control": "Kontrolle",
@@ -208,19 +226,31 @@
       "evidences": "belegt",
       "deliverable": "Deliverable",
       "reference": "Referenz"
-    }
+    },
+    "suggestions": "Vorschläge",
+    "suggestionsHeading": "{count, plural, one {# Vorschlag} other {# Vorschläge}} auf Basis des Schrittkontexts",
+    "acceptSuggestion": "+ verlinken"
   },
   "approval": {
     "requestError": "Approval konnte nicht angefragt werden",
     "approveError": "Approval konnte nicht erteilt werden",
-    "rejectError": "Approval konnte nicht abgelehnt werden"
+    "rejectError": "Approval konnte nicht abgelehnt werden",
+    "title": "Genehmigungs-Workflow",
+    "description": "Genehmigungspflicht für einen Statusübergang aktivieren oder als Prüfer zustimmen bzw. ablehnen.",
+    "targetPrompt": "Für welchen Zielstatus soll die Genehmigung eingeholt werden? (z. B. completed)",
+    "notesPrompt": "Optionale Notiz für den Prüfer:",
+    "request": "Genehmigung anfragen",
+    "reviewerNotesPrompt": "Genehmigungsnotiz (Prüfer):",
+    "approveAdmin": "Genehmigen (Admin)",
+    "rejectPrompt": "Begründung für die Ablehnung:",
+    "rejectAdmin": "Ablehnen (Admin)"
   },
   "gantt": {
     "title": "Gantt-Diagramm",
     "description": "Phasen + Schritte über die Zeit. Klick auf einen Balken öffnet den Schritt. Heute-Linie rot, Meilensteine mit ★ markiert."
   },
   "timeline": {
-    "title": "Timeline & Meilensteine",
+    "title": "Zeitleiste & Meilensteine",
     "phasesHeading": "Phasen-Plan",
     "milestonesHeading": "Meilensteine",
     "noMilestones": "Keine Meilensteine in diesem Programm.",
@@ -228,7 +258,29 @@
   },
   "events": {
     "title": "Aktivitäts-Log",
-    "empty": "Noch keine Ereignisse erfasst."
+    "empty": "Noch keine Ereignisse erfasst.",
+    "type": {
+      "evidence_uploaded": "Nachweis hochgeladen",
+      "journey_created": "Programm angelegt",
+      "journey_deleted": "Programm gelöscht",
+      "journey_health_status_changed": "Gesundheitsstatus geändert",
+      "journey_progress_snapshot": "Fortschritt festgehalten",
+      "journey_reverse_created": "Programm aus Bestand abgeleitet",
+      "journey_transition": "Programmstatus geändert",
+      "journey_updated": "Programm geändert",
+      "link_created": "Verknüpfung angelegt",
+      "link_deleted": "Verknüpfung entfernt",
+      "step_custom_added": "Eigener Schritt hinzugefügt",
+      "step_evidence_added": "Nachweis zum Schritt hinzugefügt",
+      "step_evidence_removed": "Nachweis vom Schritt entfernt",
+      "step_overdue_detected": "Schritt überfällig",
+      "step_transition": "Schrittstatus geändert",
+      "step_updated": "Schritt geändert",
+      "subtask_bulk_updated": "Unteraufgaben gesammelt geändert",
+      "subtask_created": "Unteraufgabe angelegt",
+      "subtask_deleted": "Unteraufgabe gelöscht",
+      "subtask_updated": "Unteraufgabe geändert"
+    }
   },
   "msType": {
     "isms": "ISMS",
@@ -271,5 +323,107 @@
     "label": "Fortschritt",
     "percent": "{percent} Prozent abgeschlossen",
     "unknown": "Fortschritt unbekannt"
+  },
+  "customStepDialog": {
+    "buttonLabel": "Eigenen Schritt hinzufügen",
+    "title": "Eigenen Schritt zum Programm hinzufügen",
+    "description": "Ein Schritt, den die Normvorlage nicht enthält — z. B. ein eigener Genehmigungsprozess. Er gilt nur für dieses Programm und wird zusammen mit den übrigen Schritten abgearbeitet.",
+    "phaseLabel": "Phase *",
+    "selectPlaceholder": "— bitte wählen —",
+    "nameLabel": "Name *",
+    "namePlaceholder": "z. B. Internes GL-Approval vor Stage-1",
+    "descriptionLabel": "Beschreibung",
+    "descriptionPlaceholder": "Was ist zu tun? Welcher Output? Wer ist beteiligt?",
+    "isoClauseLabel": "ISO-Klausel (optional)",
+    "isoClausePlaceholder": "z. B. 5.1, A.5.9",
+    "ownerRoleLabel": "Default-Owner-Rolle",
+    "noRole": "— keine —",
+    "ownerLabel": "Verantwortlicher",
+    "unassigned": "— nicht zugewiesen —",
+    "dueDateLabel": "Fälligkeit",
+    "evidenceCountLabel": "Pflicht-Belege (Anzahl)",
+    "milestone": "Meilenstein",
+    "mandatory": "Pflicht-Schritt (kann nicht übersprungen werden)",
+    "cancel": "Abbrechen",
+    "submit": "Schritt anlegen",
+    "roles": {
+      "admin": "Administrator",
+      "risk_manager": "Risikomanager",
+      "control_owner": "Kontrollverantwortlicher",
+      "process_owner": "Prozessverantwortlicher",
+      "auditor": "Auditor",
+      "dpo": "Datenschutzbeauftragter",
+      "viewer": "Betrachter"
+    },
+    "errors": {
+      "phaseRequired": "Bitte Phase auswählen.",
+      "nameTooShort": "Name muss mindestens 2 Zeichen lang sein.",
+      "failed": "Der Schritt konnte nicht angelegt werden."
+    }
+  },
+  "createRemediationButton": {
+    "trigger": "Behebungsprogramm",
+    "title": "Behebungsprogramm aus Finding erstellen",
+    "description": "Generiert eine Mini-Journey im Programme-Cockpit mit 3 Schritten: <strong>Root-Cause-Analyse</strong>, <strong>Korrekturmaßnahme</strong>, <strong>Wirksamkeits-Verifikation</strong>. Pro Schritt 2-3 vorgenerierte Subtasks. Cross-Link zum Original-Finding wird automatisch gesetzt.",
+    "source": "Quelle: <em>{title}</em>",
+    "severityLabel": "Severity (bestimmt Default-Frist)",
+    "severityOptions": {
+      "major": "Major (Default {days} Tage Frist)",
+      "minor": "Minor (Default {days} Tage Frist)",
+      "observation": "Observation (Default {days} Tage Frist)"
+    },
+    "autoMapped": "Auto-gemappt von Finding-Severity „{severity}“. Anpassbar.",
+    "dueLabel": "Frist (Tage)",
+    "descriptionLabel": "Zusatz-Beschreibung (optional)",
+    "descriptionPlaceholder": "Kontext, Aufseherbescheid, Bezug zu Audit-Stage etc.",
+    "cancel": "Abbrechen",
+    "submit": "Programm erstellen + öffnen",
+    "errors": {
+      "noJourneyId": "Kein Journey-ID in der Antwort",
+      "failed": "Das Maßnahmen-Programm konnte nicht angelegt werden."
+    }
+  },
+  "programmeGantt": {
+    "dueTitle": "{code} fällig: {date}",
+    "legendStatus": "Status:",
+    "milestone": "Meilenstein",
+    "today": "Heute",
+    "status": {
+      "pending": "Ausstehend",
+      "in_progress": "In Bearbeitung",
+      "blocked": "Blockiert",
+      "review": "In Prüfung",
+      "completed": "Abgeschlossen",
+      "skipped": "Übersprungen",
+      "cancelled": "Abgebrochen"
+    }
+  },
+  "predictiveWidget": {
+    "title": "Prognose der Fertigstellung",
+    "calibrating": "Kalibrierung",
+    "calibratingNotice": "Projekt läuft erst {days, plural, one {# Tag} other {# Tage}} — das Tempo wird über diesen kurzen Zeitraum hochgerechnet, die Prognose ist statistisch noch unzuverlässig. Ab Tag 14 wird er belastbarer.",
+    "calibratingNoticeUnknownAge": "Projekt läuft erst ? Tage — das Tempo wird über diesen kurzen Zeitraum hochgerechnet, die Prognose ist statistisch noch unzuverlässig. Ab Tag 14 wird er belastbarer.",
+    "velocity": "Tempo ({days} Tage)",
+    "itemsPerDay": "{count}/Tag",
+    "health": {
+      "healthy": "Gesundes Tempo",
+      "slow": "Langsam",
+      "very_slow": "Sehr langsam",
+      "stalled": "Stillstand"
+    },
+    "remainingBacklog": "Offene Arbeit",
+    "backlogBreakdown": "{steps} Schritte + {subtasks} Teilaufgaben",
+    "expectedCompletion": "Voraussichtlich fertig",
+    "daysRemaining": "{days} Tage",
+    "probability": "Wahrscheinlichkeit, das Zieldatum {date} zu halten",
+    "whatIfLabel": "Was wäre, wenn: Verzögerung in Tagen",
+    "shiftDays": "{days} d",
+    "newDate": "→ Neues voraussichtliches Datum: <strong>{date}</strong>"
+  },
+  "errors": {
+    "loadFailed": "Die Daten konnten nicht geladen werden.",
+    "deleteFailed": "Löschen fehlgeschlagen.",
+    "createFailed": "Das Programm konnte nicht angelegt werden.",
+    "actionFailed": "Die Aktion ist fehlgeschlagen."
   }
 }

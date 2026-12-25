@@ -12,11 +12,11 @@ import { modulesFor } from "../../src/viewer/modules";
 import { installSvgPolyfills } from "./helpers/jsdom-svg";
 
 /**
- * Der Viewer im Ganzen: Bootstrap, Import, Canvas, Selektion, Overlays,
- * Aufräumen. Läuft in jsdom mit den SVG-Polyfills aus `helpers/jsdom-svg.ts`.
+ * The viewer as a whole: bootstrap, import, canvas, selection, overlays,
+ * cleanup. Runs in jsdom with the SVG polyfills from `helpers/jsdom-svg.ts`.
  *
- * Die Tests liegen unter `test/draw/`, weil dieser Arbeitsstrang nur dort
- * Dateihoheit hat; inhaltlich gehören sie zu `src/viewer`.
+ * The tests live under `test/draw/`, because this work strand only has file
+ * ownership there; in substance they belong to `src/viewer`.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,18 +40,18 @@ beforeEach(() => {
   document.body.appendChild(container);
 });
 
-describe("Modus statt zweiter Implementierung", () => {
-  it("read und review laden dieselbe Modulliste", () => {
+describe("mode instead of a second implementation", () => {
+  it("read and review load the same module list", () => {
     expect(modulesFor("read")).toEqual(modulesFor("review"));
   });
 
-  it("edit lädt zusätzliche Module", () => {
+  it("edit loads additional modules", () => {
     expect(modulesFor("edit").length).toBeGreaterThan(
       modulesFor("read").length,
     );
   });
 
-  it("der Editor-Modus bringt die BPMN-Dienste mit, der Lesemodus nicht", () => {
+  it("edit mode brings the BPMN services, read mode does not", () => {
     const editor = new BpmnCanvas({ container, mode: "edit" });
     for (const service of [
       "bpmnRules",
@@ -71,8 +71,8 @@ describe("Modus statt zweiter Implementierung", () => {
 
     const reader = new BpmnCanvas({ container, mode: "read" });
     expect(reader.editable).toBe(false);
-    // Nicht „verboten", sondern **nicht registriert** — das ist der ganze
-    // Unterschied zwischen den Modi.
+    // Not "forbidden" but **not registered** — that is the whole difference
+    // between the modes.
     expect(() => reader.get("modeling")).toThrow();
     expect(() => reader.get("paletteProvider")).toThrow();
     expect(reader.canUndo()).toBe(false);
@@ -80,8 +80,8 @@ describe("Modus statt zweiter Implementierung", () => {
   });
 });
 
-describe("BpmnCanvas (Lesepfad)", () => {
-  it("importiert XML und legt für jedes Element eine Grafik an", async () => {
+describe("BpmnCanvas (read path)", () => {
+  it("imports XML and creates a graphic for every element", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     const result = await canvas.importXml(corpus("repo-seed-risk-management"));
 
@@ -93,7 +93,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("stellt die fünf heute benutzten diagram-js-Dienste bereit", async () => {
+  it("provides the five diagram-js services used today", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     await canvas.importXml(corpus("repo-prd-sales-with-gateway"));
 
@@ -109,7 +109,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("Overlays lassen sich wie heute anhängen und wieder entfernen", async () => {
+  it("overlays can be attached and removed as today", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     const result = await canvas.importXml(
       corpus("repo-prd-sales-with-gateway"),
@@ -138,7 +138,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("Selektion setzt den diagram-js-Marker", async () => {
+  it("selection sets the diagram-js marker", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     const result = await canvas.importXml(
       corpus("repo-prd-sales-with-gateway"),
@@ -154,7 +154,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("Zoom und Pan sind bedienbar", async () => {
+  it("zoom and pan are operable", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     await canvas.importXml(corpus("repo-prd-sales-with-gateway"));
 
@@ -166,7 +166,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("Auto-Fit rechnet eine Zoomstufe aus, ohne zu scheitern", async () => {
+  it("auto-fit computes a zoom level without failing", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     await canvas.importXml(corpus("synth-large-flat-process"));
 
@@ -176,7 +176,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("ein zweiter Import ersetzt den Inhalt, statt ihn zu ergänzen", async () => {
+  it("a second import replaces the content instead of adding to it", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     const first = await canvas.importXml(corpus("repo-prd-sales-with-gateway"));
     const second = await canvas.importXml(corpus("repo-seed-customer-service"));
@@ -191,7 +191,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     canvas.destroy();
   });
 
-  it("destroy räumt DOM, ARIA-Attribute und Live-Region auf", async () => {
+  it("destroy cleans up DOM, ARIA attributes and live region", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     await canvas.importXml(corpus("repo-prd-sales-with-gateway"));
     expect(container.querySelector(".arctos-bpmn-live")).not.toBeNull();
@@ -205,7 +205,7 @@ describe("BpmnCanvas (Lesepfad)", () => {
     }).not.toThrow();
   });
 
-  it("exportiert ein eigenständiges SVG mit Titel und Beschreibung", async () => {
+  it("exports a standalone SVG with title and description", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     await canvas.importXml(corpus("repo-prd-sales-with-gateway"));
 
@@ -214,32 +214,32 @@ describe("BpmnCanvas (Lesepfad)", () => {
     expect(svg).toContain("Vertriebsprozess");
     expect(svg).toMatch(/<desc/);
     expect(svg).not.toMatch(/NaN/);
-    // Der Export enthält genau eine xmlns-Deklaration — sonst lehnen strenge
-    // Parser (librsvg, Batik) die Datei ab.
+    // The export contains exactly one xmlns declaration — otherwise strict
+    // parsers (librsvg, Batik) reject the file.
     expect(svg.match(/xmlns="/g) ?? []).toHaveLength(1);
     canvas.destroy();
   });
 
-  it("meldet eine fehlende Modellschicht verständlich", async () => {
+  it("reports a missing model layer clearly", async () => {
     const canvas = new BpmnCanvas({
       container,
       importXml: () => {
-        throw new Error("kaputt");
+        throw new Error("broken");
       },
     });
-    await expect(canvas.importXml("<xml/>")).rejects.toThrow(/kaputt/);
+    await expect(canvas.importXml("<xml/>")).rejects.toThrow(/broken/);
     canvas.destroy();
   });
 });
 
 /**
- * Der Bearbeitungspfad — die Lücke, die `STUFE2-B2-EINBINDUNG.md` §3.4 als
- * „drei von vier Einbindungen" beschrieb. Geprüft wird nicht die Maus (das
- * geht in jsdom nicht, B1 §7.1), sondern dass dieselbe Komponente im Modus
- * `edit` die Modellierungsschicht bedient und **schreiben** kann.
+ * The editing path — the gap that `STUFE2-B2-EINBINDUNG.md` §3.4 described
+ * as "three of four integrations". What is checked is not the mouse (that
+ * does not work in jsdom, B1 §7.1) but that the same component in `edit`
+ * mode operates the modelling layer and can **write**.
  */
-describe("BpmnCanvas (Bearbeitungspfad)", () => {
-  it("importiert über die Modellierungsschicht: geschachtelt statt flach", async () => {
+describe("BpmnCanvas (edit path)", () => {
+  it("imports through the modelling layer: nested instead of flat", async () => {
     const canvas = new BpmnCanvas({
       container,
       mode: "edit",
@@ -250,13 +250,13 @@ describe("BpmnCanvas (Bearbeitungspfad)", () => {
     const registry = canvas.get<{
       get: (id: string) => { parent?: { id?: string }; host?: { id?: string } };
     }>("elementRegistry");
-    // Der flache Szenenaufbau des Lesepfads kennt weder `parent` noch `host`.
+    // The flat scene construction of the read path knows neither `parent` nor `host`.
     expect(registry.get("Boundary_Timer").host?.id).toBe("Task_Freigabe");
     expect(registry.get("Task_Freigabe").parent?.id).toBe("Process_Boundary");
     canvas.destroy();
   });
 
-  it("gibt unbearbeitetes XML byteweise unverändert zurück (Z-D)", async () => {
+  it("returns unedited XML byte for byte unchanged (Z-D)", async () => {
     const source = corpus("repo-prd-sales-with-gateway");
     const canvas = new BpmnCanvas({ container, mode: "edit", importXml });
     await canvas.importXml(source);
@@ -266,7 +266,7 @@ describe("BpmnCanvas (Bearbeitungspfad)", () => {
     canvas.destroy();
   });
 
-  it("exportiert nach einer Bearbeitung aus dem Modell — und nimmt sie mit", async () => {
+  it("exports from the model after an edit — and includes it", async () => {
     const source = corpus("repo-prd-sales-with-gateway");
     const canvas = new BpmnCanvas({ container, mode: "edit", importXml });
     await canvas.importXml(source);
@@ -290,14 +290,14 @@ describe("BpmnCanvas (Bearbeitungspfad)", () => {
     expect(written).not.toBe(source);
     expect(written).toContain("Nachtraeglich ergaenzt");
     expect(written).toContain(created.id);
-    // Und die Textalternative zeigt den neuen Stand, nicht den alten.
+    // And the text alternative shows the new state, not the old one.
     expect(canvas.getTextAlternative().prose).toContain(
       "Nachtraeglich ergaenzt",
     );
     canvas.destroy();
   });
 
-  it("bedient Undo und Redo, der Lesemodus nicht", async () => {
+  it("operates undo and redo, read mode does not", async () => {
     const canvas = new BpmnCanvas({ container, mode: "edit", importXml });
     await canvas.importXml(corpus("repo-prd-sales-with-gateway"));
     expect(canvas.canUndo()).toBe(false);

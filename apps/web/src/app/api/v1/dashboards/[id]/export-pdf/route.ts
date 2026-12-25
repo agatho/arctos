@@ -7,6 +7,9 @@ import {
 import { exportPdfSchema } from "@grc/shared";
 import { eq, and, isNull } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import { outputFormatter } from "@/lib/output-i18n";
+import { documentText } from "@/lib/reports/document-i18n";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -70,22 +73,31 @@ export const POST = withErrorHandler(async function POST(
     .where(eq(customDashboardWidget.dashboardId, id))
     .orderBy(customDashboardWidget.sortOrder);
 
-  // Generate a simple HTML-based PDF report
-  // In production, this would use Puppeteer for server-side rendering
+  // [OP-412] An HTML overview of the dashboard's widgets (names, types, data
+  // sources), not a PDF and without widget data; the dashboard page prints
+  // itself to PDF instead. Every interpolated value is escaped: dashboard
+  // and widget names are user input and went into the HTML as given.
+  const esc = (v: unknown) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   const isLandscape = format === "a4_landscape";
-  const now = new Date().toLocaleDateString("de-DE", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  // [OP-497] In the requester's language (lang query param, then their
+  // stored language, then the org default).
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const t = documentText(locale, "dashboardExport");
+  const now = outputFormatter(locale, timeZone).dateTime(new Date());
 
   const htmlContent = `<!DOCTYPE html>
-<html lang="de">
+<html lang="${locale}">
 <head>
   <meta charset="UTF-8">
-  <title>${dashboard.name}</title>
+  <title>${esc(dashboard.name)}</title>
   <style>
     @page { size: A4 ${isLandscape ? "landscape" : "portrait"}; margin: 20mm; }
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #1a1a1a; }
@@ -103,12 +115,12 @@ export const POST = withErrorHandler(async function POST(
 <body>
   <div class="header">
     <div>
-      <h1>${dashboard.name}</h1>
-      ${dashboard.description ? `<p style="margin:4px 0 0;color:#666;font-size:13px;">${dashboard.description}</p>` : ""}
+      <h1>${esc(dashboard.name)}</h1>
+      ${dashboard.description ? `<p style="margin:4px 0 0;color:#666;font-size:13px;">${esc(dashboard.description)}</p>` : ""}
     </div>
     <div class="meta">
-      <div>Erstellt: ${now}</div>
-      <div>Dashboard-Export</div>
+      <div>${esc(t("created", { date: now }))}</div>
+      <div>${esc(t("title"))}</div>
     </div>
   </div>
   <div class="widget-grid">
@@ -116,21 +128,19 @@ export const POST = withErrorHandler(async function POST(
       .map(
         (w) => `
     <div class="widget-card">
-      <span class="type-badge">${w.definitionType.toUpperCase()}</span>
-      <h3>${w.definitionNameDe}</h3>
-      <div class="data-source">${(w.configJson as Record<string, unknown>)?.dataSource ?? "-"}</div>
+      <span class="type-badge">${esc(w.definitionType.toUpperCase())}</span>
+      <h3>${esc(locale === "en" ? w.definitionNameEn || w.definitionNameDe : w.definitionNameDe)}</h3>
+      <div class="data-source">${esc((w.configJson as Record<string, unknown>)?.dataSource ?? "-")}</div>
     </div>`,
       )
       .join("")}
   </div>
   <div class="footer">
-    ARCTOS GRC Platform &mdash; Dashboard-Export &mdash; ${now}
+    ARCTOS GRC Platform &mdash; ${esc(t("title"))} &mdash; ${esc(now)}
   </div>
 </body>
 </html>`;
 
-  // Return HTML that can be printed to PDF client-side
-  // In production with Puppeteer: convert to actual PDF buffer
   return new Response(htmlContent, {
     status: 200,
     headers: {

@@ -10,7 +10,7 @@
 //    runs start), transactional atomicity, and notification dedup — and is
 //    written as `const suite = URL ? describe : describe.skip`. Without a
 //    database URL those six tests vanish and the summary still says "passed".
-//    WP9 flagged that in its handover ("ein stiller Skip ist S11-02").
+//    WP9 flagged that in its handover ("a silent skip is S11-02").
 //
 //      * DATABASE_URL / WORKER_DATABASE_URL set → the suite runs.
 //      * neither set, ALLOW_SKIP_DB_TESTS=1     → it skips and this runner

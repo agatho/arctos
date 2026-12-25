@@ -3,8 +3,8 @@
   "subtitle": "Daten aus CSV- oder Excel-Dateien importieren",
   "history": {
     "title": "Import-Verlauf",
-    "subtitle": "Übersicht aller bisherigen Importvorgaenge",
-    "noJobs": "Noch keine Importvorgaenge vorhanden",
+    "subtitle": "Übersicht aller bisherigen Importvorgänge",
+    "noJobs": "Noch keine Importvorgänge vorhanden",
     "columns": {
       "date": "Datum",
       "entityType": "Entitätstyp",
@@ -14,14 +14,16 @@
       "errorRows": "Fehler",
       "status": "Status",
       "creator": "Ersteller"
-    }
+    },
+    "details": "Details"
   },
   "templates": {
     "title": "Import-Vorlagen",
-    "subtitle": "CSV-Vorlagen mit korrekten Spaltenkoepfen und 3 Beispieldatensaetzen herunterladen",
+    "subtitle": "CSV-Vorlagen mit korrekten Spaltenköpfen und 3 Beispieldatensätzen herunterladen",
     "download": "Vorlage herunterladen",
-    "info": "Enthaelt 3 Beispielzeilen",
-    "requiredFields": "Pflichtfelder"
+    "info": "Enthält 3 Beispielzeilen",
+    "requiredFields": "Pflichtfelder",
+    "requiredFieldsHint": "Diese Felder müssen in Ihrer CSV-Datei vorhanden sein"
   },
   "mappings": {
     "title": "Gespeicherte Zuordnungen",
@@ -30,7 +32,9 @@
     "load": "Laden",
     "delete": "Löschen",
     "save": "Zuordnung speichern",
-    "saveName": "Name der Zuordnung"
+    "saveName": "Name der Zuordnung",
+    "mappingColumn": "Zuordnung",
+    "columnCount": "{count, plural, one {# Spalte} other {# Spalten}}"
   },
   "wizard": {
     "step1": {
@@ -53,7 +57,8 @@
       "saveMapping": "Zuordnung speichern",
       "mappingName": "Name der Zuordnung",
       "next": "Weiter",
-      "back": "Zurück"
+      "back": "Zurück",
+      "mappedSummary": "{columns, plural, one {# CSV-Spalte} other {# CSV-Spalten}} | {mapped} zugeordnet"
     },
     "step3": {
       "title": "Validierung & Vorschau",
@@ -67,7 +72,12 @@
       "fkResolution": "Referenzauflösung",
       "dryRun": "Simulation (kein Import)",
       "import": "Importieren",
-      "back": "Zurück"
+      "back": "Zurück",
+      "validating": "Wird validiert …",
+      "running": "Validierung läuft …",
+      "totalBadge": "{count} gesamt",
+      "validBadge": "{count} gültig",
+      "errorsBadge": "{count} Fehler"
     },
     "step4": {
       "title": "Ergebnis",
@@ -80,7 +90,8 @@
       "error": "Fehler",
       "downloadErrors": "Fehler-CSV herunterladen",
       "importAnother": "Weitere Datei importieren",
-      "goToEntity": "Zum {entityType}"
+      "goToEntity": "Zum {entityType}",
+      "skippedRolledBack": "{count} übersprungen (Transaktion zurückgesetzt)"
     }
   },
   "entityTypes": {
@@ -108,7 +119,7 @@
     "xlsx": "Excel (.xlsx)",
     "pdf": "PDF",
     "downloading": "Export wird erstellt...",
-    "success": "Export erfolgreich ({count} Datensaetze)",
+    "success": "Export erfolgreich ({count} Datensätze)",
     "schedules": {
       "title": "Geplante Exporte",
       "subtitle": "Automatische Exporte konfigurieren",
@@ -122,7 +133,295 @@
       "active": "Aktiv",
       "inactive": "Inaktiv",
       "delete": "Löschen",
-      "weekly": "Wöchentlich (Montag 06:00)"
+      "weekly": "Wöchentlich (Montag 06:00)",
+      "status": "Status",
+      "loading": "Wird geladen …",
+      "namePlaceholder": "z. B. Wöchentlicher Risikoexport",
+      "toasts": {
+        "loadFailed": "Die geplanten Exporte konnten nicht geladen werden",
+        "requiredFields": "Bitte füllen Sie alle Pflichtfelder aus",
+        "createFailed": "Der geplante Export konnte nicht angelegt werden",
+        "created": "Geplanter Export angelegt",
+        "deleted": "Geplanter Export gelöscht",
+        "deleteFailed": "Der geplante Export konnte nicht gelöscht werden"
+      }
+    },
+    "failed": "Export fehlgeschlagen",
+    "downloaded": "Export heruntergeladen"
+  },
+  "loading": "Wird geladen …",
+  "toasts": {
+    "fileTooLarge": "Die Datei ist zu groß. Maximal 10 MB.",
+    "uploadFailed": "Hochladen fehlgeschlagen",
+    "uploadDetected": "{rows, plural, one {# Zeile} other {# Zeilen}} erkannt, {mapped, plural, one {# Spalte} other {# Spalten}} automatisch zugeordnet",
+    "validationFailed": "Validierung fehlgeschlagen",
+    "confirmMappingFailed": "Die Zuordnung konnte nicht bestätigt werden",
+    "importFailed": "Import fehlgeschlagen",
+    "importRolledBack": "Import fehlgeschlagen – die Transaktion wurde zurückgesetzt",
+    "historyLoadFailed": "Der Import-Verlauf konnte nicht geladen werden",
+    "mappingsLoadFailed": "Die Zuordnungen konnten nicht geladen werden",
+    "mappingDeleted": "Zuordnung gelöscht",
+    "mappingDeleteFailed": "Die Zuordnung konnte nicht gelöscht werden",
+    "detailLoadFailed": "Die Importdetails konnten nicht geladen werden"
+  },
+  "detail": {
+    "title": "Import: {fileName}",
+    "notFound": "Importvorgang nicht gefunden",
+    "totalRows": "Zeilen gesamt",
+    "log": "Importprotokoll"
+  },
+  "fields": {
+    "risk": {
+      "title": "Titel",
+      "risk_category": "Kategorie",
+      "risk_source": "Quelle",
+      "description": "Beschreibung",
+      "department": "Abteilung",
+      "inherent_likelihood": "Eintrittswahrscheinlichkeit",
+      "inherent_impact": "Auswirkung",
+      "owner_email": "Verantwortlicher (E-Mail)",
+      "review_date": "Prüfdatum"
+    },
+    "control": {
+      "title": "Titel",
+      "control_type": "Kontrolltyp",
+      "description": "Beschreibung",
+      "frequency": "Häufigkeit",
+      "automation_level": "Automatisierungsgrad",
+      "department": "Abteilung",
+      "owner_email": "Verantwortlicher (E-Mail)"
+    },
+    "asset": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "asset_tier": "Ebene",
+      "code_group": "Codegruppe",
+      "contact_person": "Ansprechpartner"
+    },
+    "vendor": {
+      "name": "Name",
+      "legal_name": "Firmenname",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "tier": "Stufe",
+      "country": "Land",
+      "website": "Website",
+      "tax_id": "Steuernummer"
+    },
+    "contract": {
+      "title": "Titel",
+      "contract_type": "Vertragstyp",
+      "description": "Beschreibung",
+      "vendor_name": "Lieferant",
+      "start_date": "Startdatum",
+      "end_date": "Enddatum",
+      "value": "Vertragswert"
+    },
+    "incident": {
+      "title": "Titel",
+      "severity": "Schweregrad",
+      "description": "Beschreibung",
+      "detected_at": "Erkannt am",
+      "reporter_email": "Melder (E-Mail)"
+    },
+    "process": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "department": "Abteilung",
+      "level": "Ebene",
+      "owner_email": "Prozessverantwortlicher (E-Mail)",
+      "is_essential": "Wesentlich"
+    },
+    "ropa_entry": {
+      "title": "Titel",
+      "purpose": "Zweck",
+      "legal_basis": "Rechtsgrundlage",
+      "processing_description": "Verarbeitungsbeschreibung",
+      "retention_period": "Aufbewahrungsfrist",
+      "international_transfer": "Drittlandübermittlung",
+      "transfer_country": "Drittland",
+      "responsible_email": "Verantwortlicher (E-Mail)"
+    },
+    "bia": {
+      "name": "Name",
+      "description": "Beschreibung"
+    },
+    "finding": {
+      "title": "Titel",
+      "description": "Beschreibung",
+      "severity": "Schweregrad"
+    }
+  },
+  "lookupTables": {
+    "user": "Benutzer",
+    "vendor": "Lieferanten"
+  },
+  "errors": {
+    "required": "{field} ist ein Pflichtfeld.",
+    "invalidEnum": "Ungültiger Wert „{value}“ für {field}. Erlaubt: {allowed}",
+    "invalidInteger": "„{value}“ ist keine ganze Zahl ({field}).",
+    "belowMin": "{field}: {value} liegt unter dem Minimum {min}.",
+    "aboveMax": "{field}: {value} liegt über dem Maximum {max}.",
+    "invalidNumber": "„{value}“ ist keine Zahl ({field}).",
+    "invalidBoolean": "„{value}“ ist kein Ja/Nein-Wert ({field}; erlaubt: ja/nein, true/false).",
+    "invalidDate": "„{value}“ ist kein gültiges Datum ({field}; erwartet JJJJ-MM-TT).",
+    "fkNoMatch": "Kein Eintrag „{value}“ in {table} gefunden ({field}).",
+    "fkAmbiguous": "„{value}“ ist mehrdeutig: {count} Treffer in {table} ({field}).",
+    "fkError": "{field} konnte nicht zugeordnet werden.",
+    "duplicateInFile": "Doppelt in der Datei: gleicher Schlüssel wie Zeile {otherRow}.",
+    "duplicateInDb": "„{value}“ ist bereits vorhanden.",
+    "rowFailed": "Die Zeile konnte nicht importiert werden ({detail}); der Import wurde vollständig zurückgerollt."
+  },
+  "errorReport": {
+    "row": "Zeile",
+    "status": "Status",
+    "entityId": "Objekt-ID",
+    "field": "Feld",
+    "error": "Fehler",
+    "statuses": {
+      "error": "Fehler",
+      "success": "Importiert"
+    }
+  },
+  "templateExamples": {
+    "finding": {
+      "row1": {
+        "title": "Fehlender Patch auf prod-db-1",
+        "description": "Im ISMS-Audit Q1 festgestellt"
+      }
+    },
+    "bia": {
+      "row1": {
+        "name": "Produktionsstandort DE",
+        "description": "Produktionslinien A und B"
+      }
+    },
+    "ropa_entry": {
+      "row1": {
+        "title": "Lohnabrechnung",
+        "purpose": "Berechnung und Auszahlung der Gehälter",
+        "processing_description": "Verarbeitung personenbezogener Daten für die Gehaltsabrechnung",
+        "retention_period": "10 Jahre"
+      },
+      "row2": {
+        "title": "Newsletter-Versand",
+        "purpose": "Versand von Marketing-Newslettern an Abonnenten",
+        "processing_description": "E-Mail-Marketing an Empfänger mit Einwilligung",
+        "retention_period": "Bis zum Widerruf"
+      },
+      "row3": {
+        "title": "Videoüberwachung Eingangsbereich",
+        "purpose": "Sicherheit und Zutrittskontrolle",
+        "processing_description": "Kameraüberwachung der Eingangsbereiche",
+        "retention_period": "72 Stunden"
+      }
+    },
+    "process": {
+      "row1": {
+        "name": "Auftragsabwicklung",
+        "description": "Durchgängiger Prozess der Auftragsabwicklung",
+        "department": "Vertrieb"
+      },
+      "row2": {
+        "name": "Rechnungsprüfung",
+        "description": "Prüfung und Freigabe eingehender Rechnungen",
+        "department": "Finanzen"
+      },
+      "row3": {
+        "name": "Einarbeitung neuer Mitarbeitender",
+        "description": "Standardisierter Einstellungsprozess",
+        "department": "Personal"
+      }
+    },
+    "incident": {
+      "row1": {
+        "title": "Phishing-Angriff auf die Finanzabteilung",
+        "description": "Gezielte Phishing-Kampagne gegen Mitarbeitende der Finanzabteilung"
+      },
+      "row2": {
+        "title": "Serverausfall Webportal",
+        "description": "Ungeplanter Ausfall des Kundenportals durch einen Hardware-Defekt"
+      },
+      "row3": {
+        "title": "Unbefugter Zugriff auf die Dateiablage",
+        "description": "Unbekannter Zugriff auf vertrauliche Projektunterlagen"
+      }
+    },
+    "contract": {
+      "row1": {
+        "title": "Rahmenvertrag Cloud-Hosting",
+        "description": "Rahmenvertrag für Cloud-Infrastrukturdienste"
+      },
+      "row2": {
+        "title": "Auftragsverarbeitungsvertrag Beratung",
+        "description": "AVV für Beratungsleistungen mit Personenbezug"
+      },
+      "row3": {
+        "title": "Wartungsvertrag ERP",
+        "description": "Jährlicher Wartungsvertrag für das ERP-System"
+      }
+    },
+    "vendor": {
+      "row1": {
+        "description": "Anbieter von Managed IT Services",
+        "country": "Deutschland"
+      },
+      "row2": {
+        "description": "Strategieberatung und Transformation",
+        "country": "Schweiz"
+      },
+      "row3": {
+        "description": "Lagerhaltung und Transportlogistik",
+        "country": "Deutschland"
+      }
+    },
+    "asset": {
+      "row1": {
+        "name": "ERP-System",
+        "description": "Zentrales System für die Unternehmensplanung"
+      },
+      "row2": {
+        "name": "Datenbankserver DB-01",
+        "description": "Primärer Datenbankserver im Rechenzentrum Nord"
+      },
+      "row3": {
+        "name": "Kundenportal",
+        "description": "Webbasiertes Self-Service-Portal für Kunden"
+      }
+    },
+    "control": {
+      "row1": {
+        "title": "Zutrittskontrolle Serverraum",
+        "description": "Physische Zutrittskontrolle zum Rechenzentrum",
+        "department": "IT-Sicherheit"
+      },
+      "row2": {
+        "title": "Monatliche Kontenabstimmung",
+        "description": "Abstimmung aller Bankkonten mit der Buchhaltung",
+        "department": "Finanzen"
+      },
+      "row3": {
+        "title": "Test der Backup-Wiederherstellung",
+        "description": "Quartalsweiser Test der Wiederherstellung aus dem Backup",
+        "department": "IT-Betrieb"
+      }
+    },
+    "risk": {
+      "row1": {
+        "title": "Ransomware-Angriff auf Kernsysteme",
+        "description": "Verschlüsselung kritischer Systeme durch Schadsoftware",
+        "department": "IT-Sicherheit"
+      },
+      "row2": {
+        "title": "Datenverlust im Cloud-Speicher",
+        "description": "Unbeabsichtigter Verlust von Daten im Cloud-Speicher",
+        "department": "IT-Betrieb"
+      },
+      "row3": {
+        "title": "Ausfall eines kritischen Lieferanten",
+        "description": "Ein kritischer Lieferant kann nicht mehr liefern",
+        "department": "Einkauf"
+      }
     }
   }
 }

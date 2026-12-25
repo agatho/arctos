@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { AbacEmptyState } from "./components/empty-state";
 import type { AbacPolicy } from "@grc/shared";
+import { useEnumLabel } from "@/lib/enum-label";
 
 const ACCESS_COLORS: Record<string, string> = {
   read: "bg-blue-100 text-blue-900",
@@ -18,10 +19,11 @@ const ACCESS_COLORS: Record<string, string> = {
 
 export default function AbacPoliciesPage() {
   const t = useTranslations("abac");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const { data: policies = [], isPending: loading } = useQuery<AbacPolicy[]>({
     queryKey: ["admin", "abac", "policies"],
     queryFn: async () => {
@@ -62,7 +64,8 @@ export default function AbacPoliciesPage() {
                 <div>
                   <p className="font-medium">{policy.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {policy.entityType} | {t("priority")}: {policy.priority}
+                    {label("entityType", policy.entityType)} | {t("priority")}:{" "}
+                    {policy.priority}
                   </p>
                 </div>
               </div>

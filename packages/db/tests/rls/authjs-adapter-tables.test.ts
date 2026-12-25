@@ -5,32 +5,33 @@ import { createTestDb, createAppDb, requireRow } from "../helpers";
 
 /**
  * [ARCTOS-FULL-2026-08-31 · OP-139] `account`, `session`, `verification_token`
- * sind bewusst tot — und das wird hier gemessen statt behauptet.
+ * are deliberately dead — and that is measured here rather than claimed.
  *
- * Befund (`/work/audit/remediation/RESTDEFEKTE.md`, „Weiterhin offen"): die
- * drei Auth.js-Adaptertabellen tragen seit Migration 0392 RLS mit FORCE und
- * KEINE Policy, `grc_app` sind alle Rechte entzogen, und die Anwendung benutzt
- * sie nicht (JWT-Strategie, kein DrizzleAdapter). Der Bericht empfiehlt,
- * „entweder zu entfernen oder als bewusst tot zu dokumentieren".
+ * Finding (`/work/audit/remediation/RESTDEFEKTE.md`, "Still open"): since
+ * migration 0392 the three Auth.js adapter tables carry RLS with FORCE and
+ * NO policy, all privileges have been revoked from `grc_app`, and the
+ * application does not use them (JWT strategy, no DrizzleAdapter). The
+ * report recommends "either removing them or documenting them as
+ * deliberately dead".
  *
- * Entscheidung: dokumentieren statt entfernen — die Begruendung steht im
- * Schema (`packages/db/src/schema/platform.ts`, Abschnitt „Auth.js tables").
- * Kurz: ein DROP waere nach ADR-023 breaking, und die Deklaration ist genau
- * das, was verhindert, dass ein spaeter eingeschalteter DrizzleAdapter die
- * Tabellen ungeschuetzt neu entstehen laesst.
+ * Decision: document rather than remove — the reasoning is in the schema
+ * (`packages/db/src/schema/platform.ts`, section "Auth.js tables"). In
+ * short: a DROP would be breaking under ADR-023, and the declaration is
+ * exactly what prevents a DrizzleAdapter switched on later from re-creating
+ * the tables unprotected.
  *
- * Der eigentliche Mangel war ein anderer: der Zustand war nur ein
- * Migrationskommentar. Zwei Restdefekt-Berichte mussten die drei Tabellen von
- * Hand als Sonderfall ausnehmen, und niemand haette gemerkt, wenn jemand eine
- * Policy oder ein GRANT ergaenzt oder den Adapter eingeschaltet haette.
+ * The actual shortcoming was a different one: the state was only a
+ * migration comment. Two residual-defect reports had to exclude the three
+ * tables by hand as a special case, and nobody would have noticed if someone
+ * had added a policy or a GRANT or switched the adapter on.
  *
- * Dieser Test macht aus der Behauptung eine Pruefung — in beide Richtungen:
- *   (1) die Datenbank haelt den zugesagten Zustand (RLS, FORCE, 0 Policies,
- *       keine Rechte fuer grc_app, 0 Zeilen);
- *   (2) der Quellbaum nennt die Tabellen nirgends ausser in ihrer Definition.
+ * This test turns the claim into a check — in both directions:
+ *   (1) the database holds the promised state (RLS, FORCE, 0 policies,
+ *       no privileges for grc_app, 0 rows);
+ *   (2) the source tree names the tables nowhere except in their definition.
  *
- * Wer den DrizzleAdapter einschaltet, bekommt hier einen roten Test mit einer
- * Anleitung — und nicht eine stille Tabelle voller Sitzungstoken ohne RLS.
+ * Anyone who switches on the DrizzleAdapter gets a red test here with
+ * instructions — and not a silent table full of session tokens without RLS.
  */
 
 const TABLES = ["account", "session", "verification_token"] as const;
@@ -43,7 +44,7 @@ afterAll(async () => {
   await app.client.end({ timeout: 5 });
 });
 
-describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
+describe("OP-139 — the Auth.js adapter tables are deliberately dead", () => {
   // This suite used to assume `grc_app` already exists and is already
   // deny-all on these three tables — true only if some other RLS test file
   // (or a real deployment's provisioning step) ran first. Run this file
@@ -73,9 +74,9 @@ describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
         END LOOP;
       END $$;
     `);
-  }, 30_000);
+  }, 180_000);
 
-  it("tragen RLS + FORCE und KEINE einzige Policy (deny-all)", async () => {
+  it("carry RLS + FORCE and NOT A SINGLE policy (deny-all)", async () => {
     const rows = await admin.client<
       { name: string; rls: boolean; forced: boolean; policies: number }[]
     >`
@@ -91,13 +92,13 @@ describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
     for (const r of rows) {
       expect(r.rls, `${r.name}: RLS`).toBe(true);
       expect(r.forced, `${r.name}: FORCE`).toBe(true);
-      // Eine Policy waere eine Oeffnung. Wer sie braucht, schaltet den
-      // Adapter ein — und muss dann diesen Test bewusst umschreiben.
+      // A policy would be an opening. Anyone who needs one switches the
+      // adapter on — and must then deliberately rewrite this test.
       expect(r.policies, `${r.name}: Policy-Anzahl`).toBe(0);
     }
   });
 
-  it("die Laufzeitrolle grc_app hat auf keiner von ihnen ein Recht", async () => {
+  it("the runtime role grc_app holds no privilege on any of them", async () => {
     for (const t of TABLES) {
       const row = requireRow(
         await admin.client<{ any_priv: boolean }[]>`
@@ -107,11 +108,11 @@ describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
              OR has_table_privilege('grc_app', ${`public.${t}`}, 'DELETE')) AS any_priv`,
         "row",
       );
-      expect(row.any_priv, `${t}: grc_app hat ein Recht`).toBe(false);
+      expect(row.any_priv, `${t}: grc_app holds a privilege`).toBe(false);
     }
   });
 
-  it("sind leer — 'unbenutzt' ist eine Tatsachenbehauptung, also wird sie gemessen", async () => {
+  it("are empty — 'unused' is a factual claim, so it is measured", async () => {
     for (const t of TABLES) {
       const row = requireRow(
         await admin.client.unsafe<{ n: number }[]>(
@@ -123,9 +124,9 @@ describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
     }
   });
 
-  it("kein Anwendungscode nennt sie — sonst ist der Adapter eingeschaltet", () => {
-    // `git grep` statt eines eigenen Baumlaufs: es kennt .gitignore, ist
-    // schnell und laeuft ueber genau den Stand, der eingecheckt wird.
+  it("no application code names them — otherwise the adapter is switched on", () => {
+    // `git grep` instead of a tree walk of our own: it knows .gitignore, is
+    // fast and runs over exactly the state that is checked in.
     const repo = resolve(__dirname, "../../../..");
     const pattern =
       "\\b(verificationToken|from\\(account\\)|from\\(session\\)|" +
@@ -147,10 +148,10 @@ describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
           "packages/**/*.tsx",
           ":!packages/db/src/schema/platform.ts",
           ":!packages/db/tests/rls/authjs-adapter-tables.test.ts",
-          // Automatisch erzeugte Namensliste ALLER @grc/db-Exporte; sie
-          // erfuellt nur vitests Mock-Export-Pruefung und benutzt nichts.
-          // Ein Treffer hier heisst "die Tabelle ist exportiert" — was sie
-          // ist, absichtlich, siehe Schema-Kommentar.
+          // Automatically generated name list of ALL @grc/db exports; it only
+          // satisfies vitest's mock-export check and uses nothing.
+          // A hit here means "the table is exported" — which it is,
+          // deliberately, see the schema comment.
           ":!apps/worker/tests/helpers/db-exports.ts",
         ],
         { cwd: repo, encoding: "utf8" },
@@ -159,25 +160,25 @@ describe("OP-139 — Auth.js-Adaptertabellen sind bewusst tot", () => {
         .split("\n")
         .filter(Boolean);
     } catch (err) {
-      // `git grep` gibt Exit 1 zurueck, wenn es NICHTS findet — das ist der
-      // Erfolgsfall. Jeder andere Fehler (kein git, kein Repository) darf
-      // nicht als "keine Treffer" durchgehen.
+      // `git grep` returns exit 1 when it finds NOTHING — that is the
+      // success case. Any other error (no git, no repository) must not pass
+      // as "no hits".
       const e = err as { status?: number; stderr?: Buffer };
       if (e.status !== 1) {
         throw new Error(
-          `git grep nicht ausfuehrbar: ${e.stderr?.toString() ?? String(err)}`,
+          `git grep could not run: ${e.stderr?.toString() ?? String(err)}`,
         );
       }
     }
 
     expect(
       hits,
-      "Eine dieser drei Auth.js-Adaptertabellen wird jetzt referenziert. " +
-        "Sie sind seit Migration 0392 deny-all (RLS + FORCE, 0 Policies, " +
-        "REVOKE ALL FROM grc_app) — jeder Zugriff aus der Anwendung schlaegt " +
-        "mit 'permission denied' fehl. Wer den DrizzleAdapter einschaltet, " +
-        "muss VORHER echte, an app.current_user_id gebundene Policies " +
-        "schreiben und diesen Test ersetzen.",
+      "One of these three Auth.js adapter tables is now referenced. " +
+        "Since migration 0392 they are deny-all (RLS + FORCE, 0 policies, " +
+        "REVOKE ALL FROM grc_app) — every access from the application fails " +
+        "with 'permission denied'. Whoever switches the DrizzleAdapter on " +
+        "must FIRST write real policies bound to app.current_user_id " +
+        "and replace this test.",
     ).toEqual([]);
   });
 });

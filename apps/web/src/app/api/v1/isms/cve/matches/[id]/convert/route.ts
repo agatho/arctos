@@ -42,7 +42,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (match.linkedVulnerabilityId) {
     return Response.json(
-      { error: "Already converted to vulnerability" },
+      {
+        error: "Already converted to vulnerability",
+        detailCode: "already_processed",
+      },
       { status: 409 },
     );
   }

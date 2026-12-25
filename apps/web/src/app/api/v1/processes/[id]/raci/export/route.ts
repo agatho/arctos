@@ -8,8 +8,12 @@ import { toCsvRow } from "@/lib/import-export/csv-sanitizer";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
-// GET /api/v1/processes/:id/raci/export — RACI as Excel/CSV download
+// GET /api/v1/processes/:id/raci/export?lang=de|en — RACI as CSV download
+// [OP-497] The header in the requesting user's language; the R/A/C/I
+// letters are the same in both.
 export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -81,8 +85,10 @@ export const GET = withErrorHandler(async function GET(
   // file and a leading `=`/`+`/`-`/`@` produced a live formula. `toCsvRow`
   // neutralizes and quotes every cell, including the header (participant
   // names are user-supplied and appear there).
+  const locale = await resolveOutputLocale(req, ctx);
+  const t = outputTranslator(locale, "serverOutput.exports.raci");
   const header = toCsvRow([
-    "Activity",
+    t("activity"),
     ...matrix.participants.map((p) => p.name),
   ]);
   const rows = matrix.activities.map((activity) => {

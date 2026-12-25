@@ -1,6 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +11,8 @@ import type { CertReadinessAssessment } from "@grc/shared";
 
 export default function CertAssessmentsPage() {
   const t = useTranslations("certWizard");
+  const { formatDay } = useDateFormat();
+  const label = useEnumLabel();
   // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
@@ -36,7 +40,7 @@ export default function CertAssessmentsPage() {
         <h1 className="text-2xl font-bold">{t("nav.assessments")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          New Assessment
+          {t("assessmentList.newAssessment")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -48,8 +52,11 @@ export default function CertAssessmentsPage() {
                   {a.assessmentCode} - {a.title}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {a.framework} {a.frameworkVersion ?? ""} |{" "}
-                  {a.targetCertDate ?? "No target date"}
+                  {enumLabel(t, "frameworks", a.framework)}{" "}
+                  {a.frameworkVersion ?? ""} |{" "}
+                  {a.targetCertDate
+                    ? formatDay(a.targetCertDate)
+                    : t("assessmentList.noTargetDate")}
                 </p>
               </div>
               <div className="flex gap-2 items-center">
@@ -57,20 +64,20 @@ export default function CertAssessmentsPage() {
                   <p className="text-lg font-bold">
                     {a.readinessScore
                       ? `${Number(a.readinessScore).toFixed(0)}%`
-                      : "N/A"}
+                      : t("assessmentList.notAvailable")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {a.implementedControls}/{a.totalControls}
                   </p>
                 </div>
-                <Badge variant="outline">{a.status}</Badge>
+                <Badge variant="outline">{label("status", a.status)}</Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No readiness assessments yet. Start your certification journey.
+            {t("assessmentList.empty")}
           </p>
         )}
       </div>

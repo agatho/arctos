@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { Bell } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] Keyboard equivalent for the
@@ -30,6 +31,7 @@ const NOTIFICATIONS_QUERY_KEY = ["notifications", "unread"] as const;
 
 export function NotificationBell() {
   const t = useTranslations("notifications");
+  const { formatDateTime } = useDateFormat();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
@@ -79,7 +81,13 @@ export function NotificationBell() {
       <button
         onClick={() => setOpen(!open)}
         className="relative p-2 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
-        aria-label={t("title")}
+        // [OP-534] WCAG 2.5.3: the visible count is part of the name.
+        aria-label={
+          unreadCount > 0
+            ? `${t("title")} (${unreadCount > 99 ? "99+" : unreadCount})`
+            : t("title")
+        }
+        aria-expanded={open}
       >
         <Bell size={18} />
         {unreadCount > 0 && (
@@ -137,7 +145,7 @@ export function NotificationBell() {
                     </p>
                   )}
                   <p className="text-[10px] text-gray-400 mt-1">
-                    {new Date(n.createdAt).toLocaleString()}
+                    {formatDateTime(n.createdAt)}
                   </p>
                 </div>
               ))

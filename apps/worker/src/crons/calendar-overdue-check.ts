@@ -37,6 +37,8 @@ interface OverdueRow {
   id: string;
   assignee: string | null;
   title: string;
+  /** [OP-508] data subject requests only */
+  request_type?: string | null;
 }
 
 interface CalendarOverdueResult {
@@ -75,40 +77,47 @@ export const processCalendarOverdueCheck = withCronInstrumentation(
       try {
         await withOrgContext(orgId, async (tx) => {
           const overdueDsrs = (await tx.execute(sql`
-            SELECT d.id, d.handler_id AS assignee, 'DSR: ' || d.request_type AS title
+            SELECT d.id, d.handler_id AS assignee, d.request_type::text AS title,
+                   d.request_type::text AS request_type
               FROM dsr d
              WHERE d.org_id = ${orgId}::uuid
                AND d.deadline < ${nowIso}::timestamptz
                AND d.status IN ('received', 'verified', 'processing')`)) as unknown as OverdueRow[];
 
           const overdueBreaches = (await tx.execute(sql`
-            SELECT b.id, b.assignee_id AS assignee, 'Breach 72h: ' || b.title AS title
+            SELECT b.id, b.assignee_id AS assignee, b.title
               FROM data_breach b
              WHERE b.org_id = ${orgId}::uuid
                AND (b.detected_at + interval '72 hours') < ${nowIso}::timestamptz
-               AND b.status IN ('detected', 'investigating')
+               AND b.status IN ('detected', 'assessing')
                AND b.dpa_notified_at IS NULL
                AND b.deleted_at IS NULL`)) as unknown as OverdueRow[];
 
+          // [OP-462] finding has no assignee_id; the responsible person is
+          // owner_id.
           const overdueFindings = (await tx.execute(sql`
-            SELECT f.id, f.assignee_id AS assignee, 'Finding: ' || f.title AS title
+            SELECT f.id, f.owner_id AS assignee, f.title
               FROM finding f
              WHERE f.org_id = ${orgId}::uuid
                AND f.remediation_due_date IS NOT NULL
                AND f.remediation_due_date::timestamptz < ${nowIso}::timestamptz
-               AND f.status IN ('open', 'in_progress')
+               AND f.status IN ('identified', 'in_remediation')
                AND f.deleted_at IS NULL`)) as unknown as OverdueRow[];
 
           const groups = [
             {
               entityType: "dsr",
+              // [OP-508] the request type as a labelled code; the old key
+              // received "DSR: access" as its title
+              bodyKey: "calendar_overdue_dsr_request",
               rows: overdueDsrs,
-              titlePrefix: "Overdue",
+              titlePrefix: "Overdue data subject request",
               message:
                 "This DSR has passed its deadline and is still open. Immediate action is required.",
             },
             {
               entityType: "data_breach",
+              bodyKey: "calendar_overdue_breach",
               rows: overdueBreaches,
               titlePrefix: "URGENT Overdue",
               message:
@@ -116,6 +125,7 @@ export const processCalendarOverdueCheck = withCronInstrumentation(
             },
             {
               entityType: "finding",
+              bodyKey: "calendar_overdue_finding",
               rows: overdueFindings,
               titlePrefix: "Overdue",
               message:
@@ -144,6 +154,15 @@ export const processCalendarOverdueCheck = withCronInstrumentation(
                     message: group.message,
                     entityType: group.entityType,
                     entityId: String(row.id),
+                    // [OP-508] a request type is a code the reader's
+                    // catalogue labels
+                    bodyKey: group.bodyKey,
+                    bodyParams: {
+                      title: String(row.title),
+                      ...(row.request_type
+                        ? { requestType: String(row.request_type) }
+                        : {}),
+                    },
                   },
                   scheduledFor: now,
                   createdAt: now,

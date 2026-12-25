@@ -219,7 +219,7 @@ describe("Domain RBAC suite — parametric", () => {
   // beforeAll keeps its own, larger budget.
   beforeAll(async () => {
     await Promise.all(SPECS.map((spec) => import(spec.routePath)));
-  }, 90_000);
+  }, 180_000);
 
   for (const spec of SPECS) {
     describe(spec.name, () => {

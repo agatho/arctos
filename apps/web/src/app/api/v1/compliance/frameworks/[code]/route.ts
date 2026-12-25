@@ -60,7 +60,11 @@ export const GET = withErrorHandler<IdCtx>(async function GET(req, { params }) {
         id: cat.id,
         code: cat.source,
         name: cat.name,
+        // [OP-527] German name and description for the German UI
+        nameDe: cat.nameDe,
         description: cat.description,
+        descriptionDe: cat.descriptionDe,
+
         type: cat.catalogType,
         version: cat.version,
         language: cat.language,

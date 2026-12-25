@@ -1,23 +1,21 @@
-// [ARCTOS-FULL-2026-08-31 · Welle 5c · OP-114] Der ungeschützteste
-// Einlesepfad des Produkts.
+// [ARCTOS-FULL-2026-08-31 · Wave 5c · OP-114] The least protected import
+// path of the product.
 //
-// `#S04-04` hat gemessen, dass eine gültige .xlsx mit 1,85 Mio.
-// Einzelzell-Zeilen auf 9,3 MB komprimiert — unter der 10-MB-Grenze der
-// Upload-Route — und dass `ExcelJS.Workbook.xlsx.load()` daraus 2,26 GB RSS
-// in 17,5 s machte. Der CSV/XLSX-Importpfad
-// (`apps/web/src/lib/import-export/file-parser.ts`) hat daraufhin DREI
-// Schichten bekommen: ZIP-Vorprüfung, strömendes Lesen, harte Obergrenzen.
+// `#S04-04` measured that a valid .xlsx with 1.85 million single-cell rows
+// compresses to 9.3 MB — below the 10 MB limit of the upload route — and
+// that `ExcelJS.Workbook.xlsx.load()` turned it into 2.26 GB RSS in 17.5 s.
+// The CSV/XLSX import path (`apps/web/src/lib/import-export/file-parser.ts`)
+// then got THREE layers: ZIP pre-check, streaming read, hard upper limits.
 //
-// `packages/shared/src/lib/excel-to-bpmn.ts` hatte nur die erste. Welle 5b
-// hat das nachgemessen und festgehalten, dass der Registertext OP-114
-// („Zweite und dritte Schicht fangen es ab") für diesen Aufrufer nicht galt.
-// Und Schicht 1 allein genügt nicht: sie lässt jedes Archiv durch, das unter
-// 100 MB entpackt — eine Tabelle mit 300.000 Zeilen liegt weit darunter.
+// `packages/shared/src/lib/excel-to-bpmn.ts` had only the first. Wave 5b
+// re-measured that and recorded that the register text of OP-114 ("second
+// and third layer catch it") did not hold for this caller. And layer 1 alone
+// is not enough: it lets through every archive that decompresses to under
+// 100 MB — a spreadsheet with 300,000 rows is far below that.
 //
-// Diese Suite hält die zwei fehlenden Schichten fest. Gegen den Stand vor
-// dieser Welle fällt sie: die Zeilen- und Zellgrenzen gab es nicht (die
-// Konvertierung lief durch und lieferte ein Ergebnis), und `xlsx.load()`
-// stand noch in der Quelle.
+// This suite pins down the two missing layers. Against the state before this
+// wave it fails: the row and cell limits did not exist (the conversion ran
+// through and produced a result), and `xlsx.load()` was still in the source.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -41,7 +39,7 @@ const COLUMNS = [
   "Applications",
 ];
 
-/** Baut eine echte .xlsx mit `rowCount` Datenzeilen. */
+/** Builds a real .xlsx with `rowCount` data rows. */
 async function buildWorkbook(
   rowCount: number,
   extraColumns = 0,
@@ -69,99 +67,113 @@ async function buildWorkbook(
   }
 
   const buffer = await wb.xlsx.writeBuffer();
-  // `writeBuffer()` liefert je nach exceljs-Fassung Buffer oder ArrayBuffer.
+  // `writeBuffer()` returns Buffer or ArrayBuffer depending on the exceljs version.
   return buffer instanceof ArrayBuffer
     ? buffer
     : new Uint8Array(buffer as unknown as Uint8Array).slice().buffer;
 }
 
-describe("excel-to-bpmn: Schicht 2 — strömendes Lesen (OP-114)", () => {
-  it("liest die Arbeitsmappe nicht mehr mit xlsx.load() ein", () => {
-    const src = readFileSync(SOURCE, "utf8");
-    // Ohne die Kommentare: die Datei ERKLÄRT `wb.xlsx.load()` im Kopf, und
-    // ein Test, der die eigene Begründung für einen Rückfall hält, ist
-    // wertlos. Geprüft wird der Code.
-    const code = src
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .split("\n")
-      .filter((line) => !/^\s*(\/\/|\*)/.test(line))
-      .join("\n");
-    // Der Aufruf, den #S04-04 mit 2,26 GB RSS gemessen hat. Er darf in
-    // dieser Datei nicht mehr vorkommen — auch nicht als Rückfallpfad.
-    expect(
-      /\.xlsx\.load\s*\(/.test(code),
-      "excel-to-bpmn.ts ruft wieder Workbook.xlsx.load() — der nicht " +
-        "strömende Weg, der das ganze Blatt materialisiert",
-    ).toBe(false);
-    expect(
-      code.includes("stream.xlsx.WorkbookReader"),
-      "excel-to-bpmn.ts liest nicht mehr über den strömenden WorkbookReader",
-    ).toBe(true);
-  });
+// A budget, not a performance assertion: the first test in a file loads
+// exceljs and jszip cold. On a loaded CI runner, with coverage
+// instrumentation, that alone has exceeded vitest's 5 s default
+// (2026-10-21, two files at once). A fast run never waits for it.
+const EXCEL_TEST_BUDGET_MS = 30_000;
 
-  it("wandelt eine gewöhnliche Tabelle unverändert um", async () => {
-    const result = await convertExcelToBPMN(await buildWorkbook(4));
-
-    expect(result.errors).toEqual([]);
-    expect(result.activityCount).toBe(4);
-    expect(result.laneCount).toBe(2);
-    expect(result.bpmnXml).toContain('<bpmn:task id="Activity_1"');
-    expect(result.bpmnXml).toContain('<bpmn:task id="Activity_4"');
-    expect(result.bpmnXml).toContain("Fachbereich");
-    expect(result.bpmnXml).toContain("Revision");
-    // Start -> 1, 1->2, 2->3, 3->4, 4->Ende
-    expect(result.bpmnXml.match(/<bpmn:sequenceFlow /g)?.length).toBe(5);
-  });
-
-  it("meldet eine leere Tabelle weiterhin als solche", async () => {
-    const result = await convertExcelToBPMN(await buildWorkbook(0));
-    expect(result.errors).toEqual(["Empty spreadsheet"]);
-  });
-});
-
-describe("excel-to-bpmn: Schicht 3 — harte Obergrenzen (OP-114)", () => {
-  it("bricht ab, sobald mehr Zeilen kommen als erlaubt", async () => {
-    const buffer = await buildWorkbook(12);
-
-    // Unter der Grenze: unverändertes Verhalten.
-    const ok = await convertExcelToBPMN(buffer, { maxRows: 12 });
-    expect(ok.errors).toEqual([]);
-    expect(ok.activityCount).toBe(12);
-
-    // Darüber: Abbruch mit einer Fehlermeldung statt einer Umwandlung.
-    // Gegen den alten Stand liefert derselbe Aufruf ein fertiges BPMN —
-    // das zweite Argument gab es nicht, und eine Zeilengrenze auch nicht.
-    const tooMany = await convertExcelToBPMN(buffer, { maxRows: 5 });
-    expect(tooMany.bpmnXml).toBe("");
-    expect(tooMany.errors).toEqual([
-      "Spreadsheet exceeds the import limit of 5 rows.",
-    ]);
-  });
-
-  it("bricht ab, sobald mehr Zellen kommen als erlaubt", async () => {
-    // Wenige Zeilen, viele Spalten — der zweite Weg, an einer reinen
-    // Zeilengrenze vorbei viel Speicher zu belegen.
-    const buffer = await buildWorkbook(6, 40);
-
-    const tooWide = await convertExcelToBPMN(buffer, {
-      maxRows: 1000,
-      maxCells: 60,
+describe(
+  "excel-to-bpmn: layer 2 — streaming read (OP-114)",
+  { timeout: EXCEL_TEST_BUDGET_MS },
+  () => {
+    it("no longer reads the workbook with xlsx.load()", () => {
+      const src = readFileSync(SOURCE, "utf8");
+      // Without the comments: the file EXPLAINS `wb.xlsx.load()` in its
+      // header, and a test that mistakes the file's own rationale for a
+      // regression is worthless. What is checked is the code.
+      const code = src
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .split("\n")
+        .filter((line) => !/^\s*(\/\/|\*)/.test(line))
+        .join("\n");
+      // The call that #S04-04 measured at 2.26 GB RSS. It must no longer
+      // appear in this file — not even as a fallback path.
+      expect(
+        /\.xlsx\.load\s*\(/.test(code),
+        "excel-to-bpmn.ts calls Workbook.xlsx.load() again — the non-" +
+          "streaming path that materialises the whole sheet",
+      ).toBe(false);
+      expect(
+        code.includes("stream.xlsx.WorkbookReader"),
+        "excel-to-bpmn.ts no longer reads via the streaming WorkbookReader",
+      ).toBe(true);
     });
-    expect(tooWide.bpmnXml).toBe("");
-    expect(tooWide.errors).toEqual([
-      "Spreadsheet exceeds the import limit of 60 cells.",
-    ]);
-  });
 
-  it("hält eine Vorgabegrenze, die kleiner ist als die ZIP-Vorprüfung", async () => {
-    // Die Vorgabe ist bewusst um Grössenordnungen strenger als Schicht 1:
-    // 100 MB entpackt (SPREADSHEET_ZIP_LIMITS) sind rund 1,4 Mio. Zeilen
-    // dieser Form, und die kämen alle durch Schicht 1.
-    const src = readFileSync(SOURCE, "utf8");
-    const match = /const MAX_BPMN_IMPORT_ROWS = ([0-9_]+);/.exec(src);
-    expect(match, "MAX_BPMN_IMPORT_ROWS fehlt").not.toBeNull();
-    const value = Number((match?.[1] ?? "").replace(/_/g, ""));
-    expect(value).toBeGreaterThan(0);
-    expect(value).toBeLessThanOrEqual(100_000);
-  });
-});
+    it("converts an ordinary spreadsheet unchanged", async () => {
+      const result = await convertExcelToBPMN(await buildWorkbook(4));
+
+      expect(result.errors).toEqual([]);
+      expect(result.activityCount).toBe(4);
+      expect(result.laneCount).toBe(2);
+      expect(result.bpmnXml).toContain('<bpmn:task id="Activity_1"');
+      expect(result.bpmnXml).toContain('<bpmn:task id="Activity_4"');
+      expect(result.bpmnXml).toContain("Fachbereich");
+      expect(result.bpmnXml).toContain("Revision");
+      // Start -> 1, 1->2, 2->3, 3->4, 4->End
+      expect(result.bpmnXml.match(/<bpmn:sequenceFlow /g)?.length).toBe(5);
+    });
+
+    it("still reports an empty spreadsheet as such", async () => {
+      const result = await convertExcelToBPMN(await buildWorkbook(0));
+      expect(result.errors).toEqual(["Empty spreadsheet"]);
+    });
+  },
+);
+
+describe(
+  "excel-to-bpmn: layer 3 — hard caps (OP-114)",
+  { timeout: EXCEL_TEST_BUDGET_MS },
+  () => {
+    it("aborts as soon as more rows arrive than allowed", async () => {
+      const buffer = await buildWorkbook(12);
+
+      // Below the limit: unchanged behaviour.
+      const ok = await convertExcelToBPMN(buffer, { maxRows: 12 });
+      expect(ok.errors).toEqual([]);
+      expect(ok.activityCount).toBe(12);
+
+      // Above it: abort with an error message instead of a conversion.
+      // Against the old state the same call returns a finished BPMN — the
+      // second argument did not exist, and neither did a row limit.
+      const tooMany = await convertExcelToBPMN(buffer, { maxRows: 5 });
+      expect(tooMany.bpmnXml).toBe("");
+      expect(tooMany.errors).toEqual([
+        "Spreadsheet exceeds the import limit of 5 rows.",
+      ]);
+    });
+
+    it("aborts as soon as more cells arrive than allowed", async () => {
+      // Few rows, many columns — the second way of occupying a lot of memory
+      // past a pure row limit.
+      const buffer = await buildWorkbook(6, 40);
+
+      const tooWide = await convertExcelToBPMN(buffer, {
+        maxRows: 1000,
+        maxCells: 60,
+      });
+      expect(tooWide.bpmnXml).toBe("");
+      expect(tooWide.errors).toEqual([
+        "Spreadsheet exceeds the import limit of 60 cells.",
+      ]);
+    });
+
+    it("keeps a default limit smaller than the ZIP pre-check", async () => {
+      // The default is deliberately orders of magnitude stricter than layer
+      // 1: 100 MB decompressed (SPREADSHEET_ZIP_LIMITS) is around 1.4 million
+      // rows of this shape, and they would all get through layer 1.
+      const src = readFileSync(SOURCE, "utf8");
+      const match = /const MAX_BPMN_IMPORT_ROWS = ([0-9_]+);/.exec(src);
+      expect(match, "MAX_BPMN_IMPORT_ROWS is missing").not.toBeNull();
+      const value = Number((match?.[1] ?? "").replace(/_/g, ""));
+      expect(value).toBeGreaterThan(0);
+      expect(value).toBeLessThanOrEqual(100_000);
+    });
+  },
+);

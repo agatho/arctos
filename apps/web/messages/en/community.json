@@ -37,5 +37,21 @@
     "bug_fix": "Bug Fix",
     "feature": "Feature",
     "rfc": "RFC"
+  },
+  "contributionStatus": {
+    "submitted": "Submitted",
+    "under_review": "Under review",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "merged": "Merged"
+  },
+  "editionTypes": {
+    "community": "Community edition",
+    "enterprise": "Enterprise edition"
+  },
+  "deploymentTypes": {
+    "docker_compose": "Docker Compose",
+    "kubernetes": "Kubernetes",
+    "native": "Native installation"
   }
 }

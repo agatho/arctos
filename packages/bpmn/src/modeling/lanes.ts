@@ -1,19 +1,19 @@
 /**
- * Lane-Behandlung (Punkt 4 des Auftrags).
+ * Lane handling (item 4 of the brief).
  *
- * Warum das ein eigener Baustein ist und nicht eine Zeile im Updater:
- * Lane-Zugehörigkeit steht in BPMN **nicht am Knoten**, sondern als
- * `bpmn:Lane/flowNodeRef` an der Lane — und `flowElements` bleibt dabei
- * unverändert am Prozess. Das ist der Fall, den Plan §2.3.1 und beide
- * Messprotokolle als Musterbeispiel für „zwei Regeln, die sich äußerlich
- * gleich anfühlen und intern gegenläufig sind" nennen:
+ * Why this is a building block of its own and not a line in the updater:
+ * in BPMN, lane membership is **not on the node** but on the lane as
+ * `bpmn:Lane/flowNodeRef` — and `flowElements` stays unchanged on the
+ * process. This is the case that plan §2.3.1 and both measurement protocols
+ * name as the textbook example of "two rules that feel the same from the
+ * outside and run in opposite directions internally":
  *
- *   - Knoten in eine **Lane** ziehen → nur `flowNodeRef` wandert.
- *   - Knoten in einen **SubProcess** ziehen → `flowElements` wandert.
+ *   - drag a node into a **lane** → only `flowNodeRef` moves.
+ *   - drag a node into a **SubProcess** → `flowElements` moves.
  *
- * Dazu kommt die Schachtelung: bei `childLaneSet` muss der Knoten an der
- * **innersten** Lane hängen, die ihn geometrisch enthält, und an keiner
- * anderen. Der Invariantenprüfer erzwingt beides (`LANE_REF_DUPLICATE`,
+ * On top of that comes nesting: with `childLaneSet` the node must hang on the
+ * **innermost** lane that contains it geometrically, and on no other. The
+ * invariant checker enforces both (`LANE_REF_DUPLICATE`,
  * `LANE_REF_FOREIGN_PROCESS`).
  */
 
@@ -37,13 +37,13 @@ import {
   semanticContainerOf,
 } from "./util";
 
-/** Mindesthöhe einer Lane; darunter ist sie nicht mehr beschriftbar. */
+/** Minimum height of a lane; below this it can no longer carry a label. */
 export const MIN_LANE_SIZE = 60;
-/** Breite der Kopfleiste von Pool und Lane. */
+/** Width of the header bar of pool and lane. */
 export const LANE_HEADER = 30;
 
 // ---------------------------------------------------------------------------
-// Grafische Lane-Struktur
+// Graphical lane structure
 // ---------------------------------------------------------------------------
 
 export function isLaneShape(element: BpmnElement | undefined): boolean {
@@ -54,7 +54,7 @@ export function isParticipantShape(element: BpmnElement | undefined): boolean {
   return is(boOf(element), "bpmn:Participant");
 }
 
-/** Direkte Lane-Kinder eines Elements. */
+/** Direct lane children of an element. */
 export function childLanes(parent: BpmnParent | undefined): BpmnShape[] {
   const children = (parent as BpmnShape | undefined)?.children ?? [];
   return children.filter(
@@ -62,7 +62,7 @@ export function childLanes(parent: BpmnParent | undefined): BpmnShape[] {
   );
 }
 
-/** Alle Lanes unterhalb eines Elements, äußere zuerst. */
+/** All lanes below an element, outer ones first. */
 export function allLanes(parent: BpmnParent | undefined): BpmnShape[] {
   const out: BpmnShape[] = [];
   const visit = (node: BpmnParent | undefined): void => {
@@ -76,8 +76,7 @@ export function allLanes(parent: BpmnParent | undefined): BpmnShape[] {
 }
 
 /**
- * Der `bpmn:Participant`- oder Wurzel-Shape, unter dem die Lanes eines
- * Elements hängen.
+ * The `bpmn:Participant` or root shape below which an element's lanes hang.
  */
 export function lanesRootOf(
   element: BpmnElement | undefined,
@@ -112,13 +111,13 @@ function containsPoint(
 }
 
 /**
- * Die **innerste** Lane, die `shape` geometrisch enthält — oder `undefined`,
- * wenn der Knoten in keiner Lane liegt.
+ * The **innermost** lane that geometrically contains `shape` — or
+ * `undefined` if the node lies in no lane.
  *
- * Geometrisch, nicht über `parent`: `diagram-js` hängt Knoten an den
- * Participant, nicht an die Lane (Lanes sind Geschwister der Knoten, keine
- * Container). Genau deshalb muss die Zugehörigkeit gerechnet werden — der
- * Befund, den `access.ts:getLaneOf` beim Lesen schon erzwungen hat.
+ * Geometrically, not via `parent`: `diagram-js` hangs nodes on the
+ * participant, not on the lane (lanes are siblings of the nodes, not
+ * containers). That is exactly why membership has to be computed — the
+ * finding that `access.ts:getLaneOf` already forced when reading.
  */
 export function laneFor(
   shape: BpmnShape,
@@ -140,10 +139,10 @@ export function laneFor(
 }
 
 // ---------------------------------------------------------------------------
-// Semantische Lane-Pflege
+// Semantic lane maintenance
 // ---------------------------------------------------------------------------
 
-/** Alle `bpmn:Lane` eines Prozesses, geschachtelte eingeschlossen. */
+/** All `bpmn:Lane`s of a process, nested ones included. */
 export function semanticLanesOf(container: ModdleElement): ModdleElement[] {
   const out: ModdleElement[] = [];
   const visitSet = (laneSet: ModdleElement): void => {
@@ -158,13 +157,12 @@ export function semanticLanesOf(container: ModdleElement): ModdleElement[] {
 }
 
 /**
- * Hängt einen Knoten auf `flowNodeRef` um: erst aus **jeder** Lane des
- * Prozesses entfernen, dann in die Ziel-Lane eintragen.
+ * Re-hangs a node on `flowNodeRef`: first remove it from **every** lane of
+ * the process, then add it to the target lane.
  *
- * Das „erst überall entfernen" ist nicht Bequemlichkeit, sondern die
- * Invariante `LANE_REF_DUPLICATE`: ein Knoten, der beim Verschieben in der
- * alten Lane stehen bleibt, ist in zwei Lanes — und das ist genau der Fehler,
- * den man am Bild nicht sieht.
+ * The "remove everywhere first" is not convenience but the invariant
+ * `LANE_REF_DUPLICATE`: a node that stays in the old lane when moved is in
+ * two lanes — and that is exactly the defect you cannot see in the picture.
  */
 export function reassignLaneRefs(
   container: ModdleElement | undefined,
@@ -185,7 +183,7 @@ export function reassignLaneRefs(
   return reverts;
 }
 
-/** Entfernt einen Knoten aus allen Lanes — beim Löschen des Knotens. */
+/** Removes a node from all lanes — when the node is deleted. */
 export function dropLaneRefs(
   container: ModdleElement | undefined,
   nodeBo: ModdleElement,
@@ -194,8 +192,8 @@ export function dropLaneRefs(
 }
 
 /**
- * Der `bpmn:LaneSet`, in dem eine neue Lane unterhalb von `parent` landet.
- * Legt ihn an, falls er fehlt (Prozesse ohne Lanes haben keinen).
+ * The `bpmn:LaneSet` in which a new lane below `parent` ends up.
+ * Creates it if it is missing (processes without lanes have none).
  */
 export function ensureLaneSet(
   factory: BpmnFactory,
@@ -227,8 +225,8 @@ export function ensureLaneSet(
 }
 
 /**
- * Alle Knoten des Prozesses, die geometrisch in `laneShape` liegen — die
- * Menge, die nach einem Lane-Umbau neu zugeordnet werden muss.
+ * All nodes of the process that lie geometrically in `laneShape` — the set
+ * that has to be reassigned after a lane restructuring.
  */
 export function nodesInLane(
   laneShape: BpmnShape,
@@ -245,8 +243,7 @@ export function nodesInLane(
 }
 
 /**
- * Der semantische Container (Prozess) hinter einer Lane oder einem
- * Lane-tragenden Element.
+ * The semantic container (process) behind a lane or a lane-carrying element.
  */
 export function processOfLaneShape(
   laneShape: BpmnShape,
@@ -255,12 +252,12 @@ export function processOfLaneShape(
 }
 
 // ---------------------------------------------------------------------------
-// Geometrie für Hinzufügen / Teilen / Entfernen
+// Geometry for add / split / remove
 // ---------------------------------------------------------------------------
 
 export type LaneLocation = "top" | "bottom" | "left" | "right";
 
-/** Bounds einer neuen Lane relativ zu einer vorhandenen. */
+/** Bounds of a new lane relative to an existing one. */
 export function newLaneBounds(
   reference: BpmnShape,
   location: LaneLocation,
@@ -299,9 +296,10 @@ export function newLaneBounds(
 }
 
 /**
- * Teilt eine Lane in `count` gleich große Kind-Lanes. Liefert die Bounds; die
- * Umsetzung als Kommandofolge macht der `SplitLaneHandler`, damit Undo über
- * den `commandStack` läuft und nicht eigens gebaut werden muss.
+ * Splits a lane into `count` equally sized child lanes. Returns the bounds;
+ * the implementation as a command sequence is done by `SplitLaneHandler`, so
+ * that undo runs via the `commandStack` and does not have to be built
+ * separately.
  */
 export function splitBounds(
   lane: BpmnShape,

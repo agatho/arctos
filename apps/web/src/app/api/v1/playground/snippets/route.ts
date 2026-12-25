@@ -59,5 +59,5 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(apiPlaygroundSnippet)
     .where(eq(apiPlaygroundSnippet.orgId, ctx.orgId));
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  return paginatedResponse(rows, Number(count), page, limit);
 });

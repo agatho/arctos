@@ -43,6 +43,19 @@ export const emailDelivery = pgTable(
     replyTo: text("reply_to"),
     templateKey: text("template_key").notNull(),
     templateData: jsonb("template_data").notNull().default({}),
+    // [OP-357] Migration 0545; CHECK: always a JSON array. Storage keys
+    // only, never bytes; the shape is EmailAttachmentRef in @grc/mail.
+    attachments: jsonb("attachments")
+      .$type<
+        Array<{
+          storageKey: string;
+          filename: string;
+          contentType: string;
+          size: number;
+        }>
+      >()
+      .notNull()
+      .default([]),
     // 'de' | 'en' — CHECK constraint in migration (email_delivery_locale_ck)
     locale: text("locale").notNull().default("de"),
     // 1-100 scale — CHECK constraint in migration (email_delivery_priority_ck)

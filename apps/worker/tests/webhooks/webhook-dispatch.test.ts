@@ -12,11 +12,11 @@ vi.mock("@grc/db", async () => {
 
 // Layer-2 DNS check mocked for determinism (no real DNS).
 const { dnsCheckMock } = vi.hoisted(() => ({ dnsCheckMock: vi.fn() }));
-// [OP-112] Die Attrappe bildet den ECHTEN Vertrag nach: die Pruefung gibt
-// die geprueften Adressen heraus, und die Zustellung geht ueber
-// `fetchResolvedHost`, das darauf festnagelt. `pinnedAddresses` haelt fest,
-// worauf tatsaechlich gepinnt wurde — waere die Zustellung wieder ein
-// blankes `fetch`, bliebe die Liste leer und die Zusicherung faellt.
+// [OP-112] The mock reproduces the REAL contract: the check hands out the
+// addresses it checked, and delivery goes through `fetchResolvedHost`, which
+// pins to them. `pinnedAddresses` records what was actually pinned — if
+// delivery were a bare `fetch` again, the list would stay empty and the
+// assertion fails.
 const { pinnedAddresses } = vi.hoisted(() => ({
   pinnedAddresses: [] as unknown[],
 }));
@@ -130,7 +130,7 @@ describe("processWebhookDispatch", () => {
 
     expect(result.dispatched).toBe(1);
     // Delivered through the hardened path with signature headers.
-    // [OP-112] …und auf die geprueften Adressen festgenagelt.
+    // [OP-112] …and pinned to the checked addresses.
     expect(pinnedAddresses).toEqual([
       [{ address: "93.184.216.34", family: 4 }],
     ]);

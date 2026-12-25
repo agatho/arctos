@@ -47,6 +47,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 function deadlineBadge(
+  overdueLabel: string,
   deadline: string,
   completedAt?: string | null,
 ): React.ReactNode {
@@ -57,7 +58,9 @@ function deadlineBadge(
     (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
   );
   if (days < 0) {
-    return <Badge className="bg-red-100 text-red-900 text-xs">Overdue</Badge>;
+    return (
+      <Badge className="bg-red-100 text-red-900 text-xs">{overdueLabel}</Badge>
+    );
   }
   if (days <= 3) {
     return (
@@ -75,10 +78,10 @@ function CaseListInner() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [priorityFilter, setPriorityFilter] = useState<string>("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Seite und Filter stehen im
-  // Schlüssel; eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Page and filters are part of the key; a
+  // non-ok response yields an empty list, as before.
   const {
     data: bundle,
     isPending: loading,
@@ -235,10 +238,14 @@ function CaseListInner() {
                     {formatDate(c.submittedAt)}
                   </td>
                   <td className="px-4 py-3">
-                    {deadlineBadge(c.acknowledgeDeadline, c.acknowledgedAt)}
+                    {deadlineBadge(
+                      t("overdue"),
+                      c.acknowledgeDeadline,
+                      c.acknowledgedAt,
+                    )}
                   </td>
                   <td className="px-4 py-3">
-                    {deadlineBadge(c.responseDeadline)}
+                    {deadlineBadge(t("overdue"), c.responseDeadline)}
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-600">
                     {c.assignedToName ?? "-"}

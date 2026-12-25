@@ -1,7 +1,7 @@
 // GRC Executive Dashboard Composite (Epic 6.3)
 //
-// Aggregiert Health-Scores aus allen 4 Modulen (ISMS, BCMS, DPMS, AI-Act) in einen
-// Single-Pane-Report fuer das Executive-Dashboard + Board-Briefing.
+// Aggregates health scores from all 4 modules (ISMS, BCMS, DPMS, AI Act) into a
+// single-pane report for the executive dashboard + board briefing.
 
 export interface IsmsDashboardInput {
   assessmentsTotal: number;
@@ -21,7 +21,7 @@ export interface BcmsDashboardInput {
   bcpTotalCount: number;
   exercisesCompletedYtd: number;
   activeCrisisCount: number;
-  rtoCoveragePercent: number; // % processes mit definiertem RTO
+  rtoCoveragePercent: number; // % processes with a defined RTO
 }
 
 export interface DpmsDashboardInput {
@@ -59,12 +59,29 @@ export interface ExecutiveDashboardInput {
 
 export type HealthStatus = "green" | "amber" | "red";
 
+/**
+ * A dashboard sentence as a stable code plus the values it interpolates.
+ * Pages translate it by `code`; `text` is the English rendering (the API
+ * language) for every other consumer.
+ */
+interface DashboardMessage {
+  code: string;
+  params: Record<string, string | number>;
+  text: string;
+}
+
 export interface ModuleHealth {
   module: "isms" | "bcms" | "dpms" | "ai_act";
   score: number; // 0-100
   status: HealthStatus;
   driverMetrics: Record<string, number>;
+  /** English texts of `topConcernItems`. */
   topConcerns: string[];
+  topConcernItems: DashboardMessage[];
+}
+
+interface ExecutiveAction extends DashboardMessage {
+  module: ModuleHealth["module"];
 }
 
 export interface ExecutiveDashboardResult {
@@ -75,9 +92,12 @@ export interface ExecutiveDashboardResult {
   modules: ModuleHealth[];
   criticalCount: number; // across all modules
   amberCount: number;
+  /** English texts of `boardBriefingTalkingPointItems`. */
   boardBriefingTalkingPoints: string[];
-  /** TOP-3 Risks across modules fuer sofortige Aufmerksamkeit */
+  boardBriefingTalkingPointItems: DashboardMessage[];
+  /** TOP-3 risks across modules for immediate attention (English texts) */
   topExecutiveActions: string[];
+  topExecutiveActionItems: ExecutiveAction[];
 }
 
 // ─── Module Health Computations ──────────────────────────────
@@ -86,6 +106,22 @@ function classifyStatus(score: number): HealthStatus {
   if (score >= 80) return "green";
   if (score >= 60) return "amber";
   return "red";
+}
+
+function message(
+  code: string,
+  params: Record<string, string | number>,
+  text: string,
+): DashboardMessage {
+  return { code, params, text };
+}
+
+/** The first three concerns, as items and as English texts. */
+function concernFields(
+  concerns: DashboardMessage[],
+): Pick<ModuleHealth, "topConcerns" | "topConcernItems"> {
+  const top = concerns.slice(0, 3);
+  return { topConcerns: top.map((c) => c.text), topConcernItems: top };
 }
 
 export function computeIsmsHealth(input: IsmsDashboardInput): ModuleHealth {
@@ -118,19 +154,41 @@ export function computeIsmsHealth(input: IsmsDashboardInput): ModuleHealth {
       capHealth * 0.1,
   );
 
-  const concerns: string[] = [];
+  const concerns: DashboardMessage[] = [];
   if (input.criticalFindingsCount > 0) {
-    concerns.push(`${input.criticalFindingsCount} critical finding(s) offen.`);
+    concerns.push(
+      message(
+        "critical_findings_open",
+        { count: input.criticalFindingsCount },
+        `${input.criticalFindingsCount} critical finding(s) open.`,
+      ),
+    );
   }
   if (input.capOverdueCount > 0) {
-    concerns.push(`${input.capOverdueCount} Corrective-Actions ueberfaellig.`);
+    concerns.push(
+      message(
+        "corrective_actions_overdue",
+        { count: input.capOverdueCount },
+        `${input.capOverdueCount} corrective action(s) overdue.`,
+      ),
+    );
   }
   if (input.soaCoveragePercent < 80) {
-    concerns.push(`SoA-Coverage ${input.soaCoveragePercent}% unter Ziel 80%.`);
+    concerns.push(
+      message(
+        "soa_coverage_below_target",
+        { percent: input.soaCoveragePercent },
+        `SoA coverage ${input.soaCoveragePercent}% below the 80% target.`,
+      ),
+    );
   }
   if (input.maturityAverage < 60) {
     concerns.push(
-      `Durchschnittliche Maturity ${input.maturityAverage}% unter ERM-Minimum.`,
+      message(
+        "maturity_below_minimum",
+        { percent: input.maturityAverage },
+        `Average maturity ${input.maturityAverage}% below the ERM minimum.`,
+      ),
     );
   }
 
@@ -145,7 +203,7 @@ export function computeIsmsHealth(input: IsmsDashboardInput): ModuleHealth {
       findingsHealth: Math.round(findingsHealth),
       capHealth: Math.round(capHealth),
     },
-    topConcerns: concerns.slice(0, 3),
+    ...concernFields(concerns),
   };
 }
 
@@ -169,20 +227,42 @@ export function computeBcmsHealth(input: BcmsDashboardInput): ModuleHealth {
       crisisPenalty * 0.1,
   );
 
-  const concerns: string[] = [];
+  const concerns: DashboardMessage[] = [];
   if (input.activeCrisisCount > 0) {
     concerns.push(
-      `${input.activeCrisisCount} aktive(r) Krisenfall/Krise -- volle Aufmerksamkeit.`,
+      message(
+        "active_crises",
+        { count: input.activeCrisisCount },
+        `${input.activeCrisisCount} active crisis/crises -- full attention.`,
+      ),
     );
   }
   if (bcpCoverage < 80) {
-    concerns.push(`Nur ${Math.round(bcpCoverage)}% BCPs published.`);
+    concerns.push(
+      message(
+        "bcp_published_low",
+        { percent: Math.round(bcpCoverage) },
+        `Only ${Math.round(bcpCoverage)}% of BCPs published.`,
+      ),
+    );
   }
   if (input.exercisesCompletedYtd === 0) {
-    concerns.push("Keine Uebungen YTD -- ISO 22301 Kap. 8.5 Verstoss.");
+    concerns.push(
+      message(
+        "no_exercises_ytd",
+        {},
+        "No exercises YTD -- violates ISO 22301 clause 8.5.",
+      ),
+    );
   }
   if (input.rtoCoveragePercent < 70) {
-    concerns.push(`RTO-Coverage ${input.rtoCoveragePercent}% unzureichend.`);
+    concerns.push(
+      message(
+        "rto_coverage_low",
+        { percent: input.rtoCoveragePercent },
+        `RTO coverage ${input.rtoCoveragePercent}% insufficient.`,
+      ),
+    );
   }
 
   return {
@@ -196,7 +276,7 @@ export function computeBcmsHealth(input: BcmsDashboardInput): ModuleHealth {
       exerciseHealth,
       activeCrises: input.activeCrisisCount,
     },
-    topConcerns: concerns.slice(0, 3),
+    ...concernFields(concerns),
   };
 }
 
@@ -226,22 +306,42 @@ export function computeDpmsHealth(input: DpmsDashboardInput): ModuleHealth {
       consentHealth * 0.2,
   );
 
-  const concerns: string[] = [];
+  const concerns: DashboardMessage[] = [];
   if (input.breachesOverdueNotifications > 0) {
     concerns.push(
-      `${input.breachesOverdueNotifications} Breach-Notifications ueber 72h Frist (Art. 33 GDPR).`,
+      message(
+        "breach_notifications_overdue",
+        { count: input.breachesOverdueNotifications },
+        `${input.breachesOverdueNotifications} breach notification(s) past the 72h deadline (Art. 33 GDPR).`,
+      ),
     );
   }
   if (input.dsrOverdueCount > 0) {
     concerns.push(
-      `${input.dsrOverdueCount} DSR ueberfaellig (Art. 12 (3) 1-Monat-Frist).`,
+      message(
+        "dsr_overdue",
+        { count: input.dsrOverdueCount },
+        `${input.dsrOverdueCount} DSR(s) overdue (Art. 12(3) one-month deadline).`,
+      ),
     );
   }
   if (input.dpiaPendingCount > 5) {
-    concerns.push(`${input.dpiaPendingCount} DPIAs noch nicht approved.`);
+    concerns.push(
+      message(
+        "dpia_pending",
+        { count: input.dpiaPendingCount },
+        `${input.dpiaPendingCount} DPIAs not yet approved.`,
+      ),
+    );
   }
   if (input.consentValidPercent < 90) {
-    concerns.push(`Consent-Validity ${input.consentValidPercent}% unter 90%.`);
+    concerns.push(
+      message(
+        "consent_validity_low",
+        { percent: input.consentValidPercent },
+        `Consent validity ${input.consentValidPercent}% below 90%.`,
+      ),
+    );
   }
 
   return {
@@ -256,7 +356,7 @@ export function computeDpmsHealth(input: DpmsDashboardInput): ModuleHealth {
       tiaHealth,
       consentHealth: Math.round(consentHealth),
     },
-    topConcerns: concerns.slice(0, 3),
+    ...concernFields(concerns),
   };
 }
 
@@ -275,9 +375,13 @@ export function computeAiActHealth(input: AiActDashboardInput): ModuleHealth {
             ? Math.round((input.friaCompleted / input.friaRequired) * 100)
             : 100,
       },
-      topConcerns: [
-        `HARD-STOP: ${input.systemsUnacceptable} AI-System(e) mit unacceptable-risk.`,
-      ],
+      ...concernFields([
+        message(
+          "unacceptable_ai_systems",
+          { count: input.systemsUnacceptable },
+          `HARD STOP: ${input.systemsUnacceptable} AI system(s) with unacceptable risk.`,
+        ),
+      ]),
     };
   }
 
@@ -300,21 +404,44 @@ export function computeAiActHealth(input: AiActDashboardInput): ModuleHealth {
       gpaiPenalty * 0.15,
   );
 
-  const concerns: string[] = [];
+  const concerns: DashboardMessage[] = [];
   if (input.incidentsOverdueCount > 0) {
     concerns.push(
-      `${input.incidentsOverdueCount} AI-Incident-Notifications ueberfaellig (Art. 73).`,
+      message(
+        "ai_incident_notifications_overdue",
+        { count: input.incidentsOverdueCount },
+        `${input.incidentsOverdueCount} AI incident notification(s) overdue (Art. 73).`,
+      ),
     );
   }
   if (friaCoverage < 100 && input.friaRequired > 0) {
-    concerns.push(`FRIA-Coverage ${Math.round(friaCoverage)}% unter 100%.`);
+    concerns.push(
+      message(
+        "fria_coverage_low",
+        { percent: Math.round(friaCoverage) },
+        `FRIA coverage ${Math.round(friaCoverage)}% below 100%.`,
+      ),
+    );
   }
   if (input.qmsAverageMaturity < 70) {
-    concerns.push(`QMS-Maturity ${input.qmsAverageMaturity}% unter CE-Reife.`);
+    concerns.push(
+      message(
+        "qms_maturity_low",
+        { percent: input.qmsAverageMaturity },
+        `QMS maturity ${input.qmsAverageMaturity}% below CE readiness.`,
+      ),
+    );
   }
   if (input.systemsHighRisk > 0 && complianceRate < 80) {
     concerns.push(
-      `${input.systemsHighRisk} high-risk-Systeme, nur ${Math.round(complianceRate)}% compliant.`,
+      message(
+        "high_risk_compliance_low",
+        {
+          count: input.systemsHighRisk,
+          percent: Math.round(complianceRate),
+        },
+        `${input.systemsHighRisk} high-risk system(s), only ${Math.round(complianceRate)}% compliant.`,
+      ),
     );
   }
 
@@ -329,7 +456,7 @@ export function computeAiActHealth(input: AiActDashboardInput): ModuleHealth {
       incidentHealth,
       gpaiSystemicCount: input.gpaiSystemicCount,
     },
-    topConcerns: concerns.slice(0, 3),
+    ...concernFields(concerns),
   };
 }
 
@@ -354,38 +481,63 @@ export function computeExecutiveDashboard(
   const criticalCount = modules.filter((m) => m.status === "red").length;
   const amberCount = modules.filter((m) => m.status === "amber").length;
 
-  // Top-3 Executive-Actions: priorisiere red modules, dann amber
-  const actions: string[] = [];
+  // Top-3 executive actions: prioritise red modules, then amber
+  const actions: ExecutiveAction[] = [];
+  const action = (m: ModuleHealth, c: DashboardMessage): ExecutiveAction => ({
+    ...c,
+    module: m.module,
+    text: `[${m.module.toUpperCase()}] ${c.text}`,
+  });
   for (const m of modules.filter((x) => x.status === "red")) {
-    for (const c of m.topConcerns) {
-      actions.push(`[${m.module.toUpperCase()}] ${c}`);
+    for (const c of m.topConcernItems) {
+      actions.push(action(m, c));
       if (actions.length >= 3) break;
     }
     if (actions.length >= 3) break;
   }
   if (actions.length < 3) {
     for (const m of modules.filter((x) => x.status === "amber")) {
-      for (const c of m.topConcerns) {
-        if (actions.length < 3)
-          actions.push(`[${m.module.toUpperCase()}] ${c}`);
+      for (const c of m.topConcernItems) {
+        if (actions.length < 3) actions.push(action(m, c));
       }
       if (actions.length >= 3) break;
     }
   }
 
-  const talkingPoints: string[] = [
-    `Organization: ${input.organizationName}. As-of ${input.asOfDate}.`,
-    `Overall GRC-Health: ${overallScore}/100 (${overallStatus.toUpperCase()}).`,
-    `Module-Status: ${modules.map((m) => `${m.module}=${m.status}`).join(", ")}.`,
+  const moduleStatus = modules.map((m) => `${m.module}=${m.status}`).join(", ");
+  const talkingPoints: DashboardMessage[] = [
+    message(
+      "organization",
+      { organization: input.organizationName, date: input.asOfDate },
+      `Organization: ${input.organizationName}. As-of ${input.asOfDate}.`,
+    ),
+    message(
+      "overall_health",
+      { score: overallScore, status: overallStatus },
+      `Overall GRC-Health: ${overallScore}/100 (${overallStatus.toUpperCase()}).`,
+    ),
+    message(
+      "module_status",
+      { modules: moduleStatus },
+      `Module-Status: ${moduleStatus}.`,
+    ),
   ];
   if (criticalCount > 0) {
     talkingPoints.push(
-      `${criticalCount} Modul(e) im RED -- unmittelbare Aufmerksamkeit.`,
+      message(
+        "modules_red",
+        { count: criticalCount },
+        `${criticalCount} module(s) RED -- immediate attention.`,
+      ),
     );
   }
   if (amberCount > 0 && criticalCount === 0) {
     talkingPoints.push(
-      `${amberCount} Modul(e) im AMBER -- Monitoring intensivieren.`,
+      message(
+        "modules_amber",
+        { count: amberCount },
+        `${amberCount} module(s) AMBER -- intensify monitoring.`,
+      ),
     );
   }
 
@@ -397,7 +549,9 @@ export function computeExecutiveDashboard(
     modules,
     criticalCount,
     amberCount,
-    boardBriefingTalkingPoints: talkingPoints,
-    topExecutiveActions: actions,
+    boardBriefingTalkingPoints: talkingPoints.map((p) => p.text),
+    boardBriefingTalkingPointItems: talkingPoints,
+    topExecutiveActions: actions.map((a) => a.text),
+    topExecutiveActionItems: actions,
   };
 }

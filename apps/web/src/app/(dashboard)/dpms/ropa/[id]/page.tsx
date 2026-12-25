@@ -16,6 +16,8 @@ import type {
   RopaRecipient,
 } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -27,6 +29,7 @@ const STATUS_COLORS: Record<string, string> = {
 export default function RopaDetailPage() {
   return (
     <ModuleGate moduleKey="dpms">
+      <ModuleTabNav />
       <RopaDetailInner />
     </ModuleGate>
   );
@@ -40,7 +43,7 @@ interface RopaDetailData extends RopaEntry {
 }
 
 function RopaDetailInner() {
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDay } = useDateFormat();
   const t = useTranslations("dpms");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -49,10 +52,10 @@ function RopaDetailInner() {
   >("overview");
   const [reviewing, setReviewing] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null` (die Seite zeigt dann „nicht gefunden").
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before
+  // (the page then shows "not found").
   const {
     data = null,
     isPending: loading,
@@ -120,11 +123,11 @@ function RopaDetailInner() {
                 variant="outline"
                 className={STATUS_COLORS[data.status] ?? ""}
               >
-                {data.status.replace(/_/g, " ")}
+                {enumLabel(t, "ropa.status", data.status)}
               </Badge>
               <span className="text-sm text-gray-500">
                 {t("ropa.legalBasisLabel")}:{" "}
-                {data.legalBasis.replace(/_/g, " ")}
+                {enumLabel(t, "ropa.legalBasis", data.legalBasis)}
               </span>
             </div>
           </div>
@@ -163,7 +166,7 @@ function RopaDetailInner() {
             <FieldRow label={t("ropa.purpose")} value={data.purpose} />
             <FieldRow
               label={t("ropa.legalBasisLabel")}
-              value={data.legalBasis.replace(/_/g, " ")}
+              value={enumLabel(t, "ropa.legalBasis", data.legalBasis)}
             />
             {data.legalBasisDetail && (
               <FieldRow
@@ -218,7 +221,7 @@ function RopaDetailInner() {
             )}
             <FieldRow
               label={t("ropa.nextReview")}
-              value={data.nextReviewDate ?? "-"}
+              value={formatDay(data.nextReviewDate)}
             />
             <FieldRow
               label={t("ropa.lastReviewed")}
@@ -285,7 +288,7 @@ function RopaDetailInner() {
                   </span>
                   {rec.recipientType && (
                     <Badge variant="outline" className="text-xs">
-                      {rec.recipientType}
+                      {enumLabel(t, "ropa.recipientTypes", rec.recipientType)}
                     </Badge>
                   )}
                 </div>

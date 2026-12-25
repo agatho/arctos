@@ -8,14 +8,14 @@ import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/processes/:id/simulation/compare?scenarioA=...&scenarioB=...
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-180] Das Pfadsegment `:id` (der
-// Prozess) wurde nicht ausgewertet: verglichen wurden zwei Szenarien allein
-// nach `?scenarioA/B=` und `org_id`. Damit liessen sich Szenarien
-// VERSCHIEDENER Prozesse derselben Organisation gegeneinanderstellen — die
-// Antwort trug den Prozess im Pfad und meinte ihn nicht. Beide Ergebnisse
-// werden jetzt ueber `simulation_scenario` an den Prozess gebunden
-// (`simulation_scenario.process_id`, der einzige Weg vom Ergebnis zum
-// Prozess: `process_simulation_result.scenario_id` → `simulation_scenario`).
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-180] The path segment `:id` (the
+// process) was not evaluated: two scenarios were compared solely by
+// `?scenarioA/B=` and `org_id`. This allowed scenarios of DIFFERENT
+// processes of the same organisation to be set against each other — the
+// response carried the process in the path and did not mean it. Both
+// results are now bound to the process via `simulation_scenario`
+// (`simulation_scenario.process_id`, the only route from result to
+// process: `process_simulation_result.scenario_id` → `simulation_scenario`).
 export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -41,11 +41,11 @@ export const GET = withErrorHandler(async function GET(
   }
 
   /**
-   * Ein Simulationsergebnis DIESES Prozesses. Der Prozessbezug haengt am
-   * Szenario, nicht am Ergebnis — deshalb der Verbund. Die Sortierung
-   * (`executedAt` aufsteigend, also der AELTESTE Lauf) ist unveraendert
-   * uebernommen; ob ein Vergleich den ersten oder den letzten Lauf meint,
-   * ist eine Produktfrage und nicht Gegenstand von OP-180.
+   * A simulation result of THIS process. The process link hangs on the
+   * scenario, not on the result — hence the join. The ordering
+   * (`executedAt` ascending, i.e. the OLDEST run) is carried over
+   * unchanged; whether a comparison means the first or the last run is a
+   * product question and not the subject of OP-180.
    */
   async function resultOfProcess(scenarioId: string) {
     const [row] = await db

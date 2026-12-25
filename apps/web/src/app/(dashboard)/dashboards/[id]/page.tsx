@@ -56,16 +56,16 @@ type WidgetDataMap = Record<
   { status: string; data?: unknown; error?: string }
 >;
 
-// [OP-245 · Gestalt A] Zwei Befunde: der Abruf des Dashboards schrieb neben
-// Ergebnis und Ladezustand auch den BEARBEITUNGSZUSTAND (`editWidgets`,
-// `editLayout`) synchron im Effekt zurueck, und ein zweiter Effekt holte die
-// Widget-Daten, sobald das Dashboard da und der Bearbeitungsmodus aus war.
-// Beide Abrufe liegen jetzt in `@tanstack/react-query` (Muster aus Welle 7b,
-// `processes/[id]/ropa/page.tsx`): der Serverstand ist die SAAT des Editors,
-// nicht sein Inhalt. Der Editor ist deshalb in ein eigenes Bauteil gewandert,
-// das mit dem geladenen Stand EINGEHAENGT wird — React setzt den Anfangswert
-// beim Einhaengen, ein spiegelnder Effekt entfaellt. Der zweite Abruf haengt
-// ueber `enabled` an derselben Bedingung wie vorher.
+// [OP-245 · Shape A] Two findings: the dashboard fetch wrote back, besides
+// the result and the loading state, also the EDITING STATE (`editWidgets`,
+// `editLayout`) synchronously in the effect, and a second effect fetched the
+// widget data as soon as the dashboard was there and editing mode was off.
+// Both fetches now live in `@tanstack/react-query` (pattern from Wave 7b,
+// `processes/[id]/ropa/page.tsx`): the server state is the SEED of the
+// editor, not its content. The editor has therefore moved into its own
+// component that is MOUNTED with the loaded state — React sets the initial
+// value on mount, and a mirroring effect is no longer needed. The second
+// fetch depends via `enabled` on the same condition as before.
 export default function DashboardViewPage() {
   const t = useTranslations("dashboard");
   const router = useRouter();
@@ -110,9 +110,9 @@ export default function DashboardViewPage() {
   const dashboard = pageData?.dashboard ?? null;
   const widgetDefinitions = pageData?.widgetDefinitions ?? [];
 
-  // Widget-Daten: wie vorher nur, wenn das Dashboard da und der
-  // Bearbeitungsmodus aus ist. `isDataLoading` ist `isFetching`, weil der
-  // alte Wert bei JEDEM Abruf wahr wurde (auch beim erneuten Versuch).
+  // Widget data: as before, only when the dashboard is there and editing
+  // mode is off. `isDataLoading` is `isFetching`, because the old value
+  // became true on EVERY fetch (including a retry).
   const {
     data: widgetData = {},
     isFetching: isDataLoading,
@@ -132,9 +132,9 @@ export default function DashboardViewPage() {
     await refetchWidgetData();
   }, [refetchWidgetData]);
 
-  // Der Schluessel wird nach Speichern/Verwerfen erhoeht, damit der Editor
-  // mit dem frischen Serverstand neu eingehaengt wird — nicht bei jedem
-  // Hintergrundabruf.
+  // The key is incremented after save/discard so that the editor is
+  // remounted with the fresh server state — not on every background
+  // fetch.
   const [seedVersion, setSeedVersion] = useState(0);
 
   if (isLoading) {
@@ -313,22 +313,12 @@ function DashboardView({
     void onRefetchDashboard();
   }
 
-  async function handleExportPdf() {
-    const res = await fetch(`/api/v1/dashboards/${dashboardId}/export-pdf`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ format: "a4_landscape" }),
-    });
-
-    if (res.ok) {
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `dashboard-${dashboardId}.html`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+  // [OP-412] This downloaded an HTML file from /export-pdf that listed the
+  // widget names and types without any of their data. The PDF is now the
+  // dashboard as shown, through the browser's print dialog (A4 landscape,
+  // navigation and buttons hidden).
+  function handleExportPdf() {
+    window.print();
   }
 
   async function handleDuplicate() {
@@ -336,7 +326,9 @@ function DashboardView({
     const res = await fetch(`/api/v1/dashboards/${dashboardId}/duplicate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: `${dashboard.name} (Kopie)` }),
+      body: JSON.stringify({
+        name: t("copyName", { name: dashboard.name }),
+      }),
     });
     if (res.ok) {
       const json = await res.json();
@@ -435,7 +427,16 @@ function DashboardView({
       });
 
   return (
-    <div className="flex h-full">
+    <div className="dashboard-print flex h-full">
+      <style>{`
+        @media print {
+          @page { size: A4 landscape; margin: 10mm; }
+          body * { visibility: hidden; }
+          .dashboard-print, .dashboard-print * { visibility: visible; }
+          .dashboard-print { position: absolute; left: 0; top: 0; width: 100%; }
+          .dashboard-no-print { display: none !important; }
+        }
+      `}</style>
       <div className="flex-1 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -443,6 +444,7 @@ function DashboardView({
             <Button
               variant="ghost"
               size="icon"
+              className="dashboard-no-print"
               onClick={() => router.push("/dashboards")}
             >
               <ArrowLeft className="h-4 w-4" />
@@ -456,7 +458,7 @@ function DashboardView({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="dashboard-no-print flex items-center gap-2">
             {isEditMode ? (
               <>
                 <Button variant="outline" size="sm" onClick={handleDiscard}>
@@ -561,7 +563,7 @@ function DashboardView({
                         isLoading={isDataLoading && !wd}
                         error={
                           wd?.status === "rejected"
-                            ? (wd.error ?? "Fehler")
+                            ? t("widgetLoadFailed")
                             : undefined
                         }
                         isEditMode={isEditMode}

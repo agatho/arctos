@@ -1,9 +1,9 @@
 // GET /api/v1/programmes/users
 //
-// Liefert eine schmale Liste der Mitglieder der aktuellen Org (id, name,
-// email) — wird vom Programme-Cockpit für Owner- und Subtask-Zuweisungen
-// genutzt. Bewusst ohne admin-Pflicht, da jede Rolle Aufgaben zuweisen
-// können muss; sensitive Felder werden nicht zurückgegeben.
+// Returns a slim list of the members of the current org (id, name,
+// email) — used by the Programme Cockpit for owner and subtask assignments.
+// Deliberately without an admin requirement, since every role must be able
+// to assign tasks; sensitive fields are not returned.
 
 import { db, user, userOrganizationRole } from "@grc/db";
 import { requireModule } from "@grc/auth";

@@ -136,7 +136,7 @@ function TreeNode({
           <button
             onClick={() => onToggle(node.id)}
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-gray-200 transition-colors"
-            aria-label={isExpanded ? "Collapse" : "Expand"}
+            aria-label={isExpanded ? t("collapseNode") : t("expandNode")}
           >
             {isExpanded ? (
               <ChevronDown size={14} className="text-gray-500" />
@@ -207,11 +207,11 @@ export default function OrganizationTreePage() {
   const t = useTranslations("organizations");
   const tCommon = useTranslations("common");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher einen leeren Baum; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty tree, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state.
   const { data: tree = [], isPending: loading } = useQuery<OrgNode[]>({
     queryKey: ["organizations", "tree"],
     queryFn: async () => {
@@ -222,10 +222,10 @@ export default function OrganizationTreePage() {
     },
   });
 
-  // Auto-expand the first level. Vorher setzte der Abruf `expanded` nach dem
-  // Laden einmal auf die erste Ebene; jetzt ist die erste Ebene der
-  // ABGELEITETE Vorgabewert, solange der Nutzer noch nichts auf- oder
-  // zugeklappt hat (`null`). Ab dem ersten Klick gilt sein Zustand.
+  // Auto-expand the first level. Previously the fetch set `expanded` to the
+  // first level once after loading; now the first level is the DERIVED
+  // default as long as the user has not yet expanded or collapsed anything
+  // (`null`). From the first click on, the user's state applies.
   const [expandedOverride, setExpandedOverride] = useState<Set<string> | null>(
     null,
   );

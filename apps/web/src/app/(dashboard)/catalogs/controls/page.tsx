@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { toast } from "sonner";
+import {
+  catalogEntryDescription,
+  catalogEntryTitle,
+  catalogName,
+  localizedText,
+} from "@/lib/catalog-entry-text";
 import {
   Search,
   ChevronRight,
@@ -28,29 +35,38 @@ import { fetchAllPages } from "@/lib/api-client";
 interface ControlCatalog {
   id: string;
   name: string;
+  nameDe?: string | null;
   description: string | null;
+  descriptionDe?: string | null;
   version: string | null;
   source: string;
   language: string;
   entryCount: number;
 }
 
+// [OP-492] The entries route returns generic `catalog_entry` rows (English in
+// `name`/`description`, German in `nameDe`/`descriptionDe`; control type,
+// frequency and implementation guidance in `metadata`). This page used to
+// read the typed-table fields `titleDe`/`descriptionDe`, which the route
+// never sends, and rendered every entry without a title.
 interface ControlCatalogEntry {
   id: string;
   catalogId: string;
   parentEntryId: string | null;
   code: string;
-  titleDe: string;
-  titleEn: string | null;
+  name: string;
+  nameDe: string | null;
+  description: string | null;
   descriptionDe: string | null;
-  descriptionEn: string | null;
-  implementationDe: string | null;
-  implementationEn: string | null;
   level: number;
-  controlType: string | null;
-  defaultFrequency: string | null;
   sortOrder: number;
-  isActive: boolean;
+  status: string;
+  metadata: {
+    control_type?: string | null;
+    default_frequency?: string | null;
+    implementation_de?: string | null;
+    implementation_en?: string | null;
+  } | null;
 }
 
 interface EntityOption {
@@ -74,6 +90,9 @@ const ENTITY_ENDPOINTS: Record<string, string> = {
 
 export default function ControlCatalogBrowserPage() {
   const t = useTranslations("catalogs");
+  const locale = useLocale();
+  const tControls = useTranslations("controls");
+  const label = useEnumLabel();
 
   const [catalogs, setCatalogs] = useState<ControlCatalog[]>([]);
   const [selectedCatalog, setSelectedCatalog] = useState<ControlCatalog | null>(
@@ -101,19 +120,19 @@ export default function ControlCatalogBrowserPage() {
   const [assigning, setAssigning] = useState(false);
 
   const ENTITY_TYPES = [
-    { value: "control", label: "Control" },
-    { value: "risk", label: "Risk" },
-    { value: "asset", label: "Asset" },
-    { value: "process", label: "Process" },
-    { value: "finding", label: "Finding" },
+    { value: "control" },
+    { value: "risk" },
+    { value: "asset" },
+    { value: "process" },
+    { value: "finding" },
   ];
 
-  // [OP-245 · Gestalt A] Die Kandidatenliste des Zuweisungsdialogs kam aus
-  // einem Effekt, der bei offenem Dialog `loadEntities` rief und Ergebnis
-  // samt Ladezustand synchron zurückschrieb. Jetzt eine Abfrage über
-  // `@tanstack/react-query` (Muster aus Welle 7b, `catalogs/objects/page.tsx`):
-  // `enabled` ersetzt das `if (assignDialogOpen)`, Typ und Suchbegriff stehen
-  // im Schlüssel. Eine nicht-ok-Antwort liefert wie vorher keine Einträge.
+  // [OP-245 · Shape A] The candidate list of the assignment dialog came from
+  // an effect that called `loadEntities` while the dialog was open and wrote
+  // the result together with the loading state back synchronously. Now a query via
+  // `@tanstack/react-query` (pattern from Wave 7b, `catalogs/objects/page.tsx`):
+  // `enabled` replaces the `if (assignDialogOpen)`, type and search term are
+  // part of the key. A non-ok response yields no entries, as before.
   const { data: entityOptions = [], isPending: entitiesPending } = useQuery<
     EntityOption[]
   >({
@@ -138,15 +157,15 @@ export default function ControlCatalogBrowserPage() {
       })) as EntityOption[];
     },
   });
-  // `isPending` bleibt bei abgeschalteter Abfrage wahr, deshalb steht der
-  // Dialogzustand auch in der Ableitung des Ladezustands.
+  // `isPending` stays true while the query is disabled, which is why the
+  // dialog state is also part of the derivation of the loading state.
   const loadingEntities = assignDialogOpen && entitiesPending;
 
-  // [OP-245 · Gestalt A] Bestehende Zuweisungen des gewählten Eintrags —
-  // vorher `if (selectedEntry) loadAssignments(id) else setAssignments([])`
-  // im Effekt. Ohne gewählten Eintrag ist die Abfrage abgeschaltet und die
-  // Liste leer; `loadAssignments` bleibt als dünne Hülle für die Aufrufer
-  // nach Zuweisen und Entfernen.
+  // [OP-245 · Shape A] Existing assignments of the selected entry —
+  // previously `if (selectedEntry) loadAssignments(id) else setAssignments([])`
+  // in the effect. Without a selected entry the query is disabled and the
+  // list is empty; `loadAssignments` remains as a thin wrapper for the callers
+  // after assigning and removing.
   const selectedEntryId = selectedEntry?.id ?? null;
   const { data: assignments = [], refetch: refetchAssignments } = useQuery<
     CatalogAssignment[]
@@ -157,11 +176,11 @@ export default function ControlCatalogBrowserPage() {
       const res = await fetch(
         `/api/v1/catalog-references?catalogEntryId=${selectedEntryId}`,
       );
-      // [ARCTOS-FULL-2026-08-31 · OP-249] Eine abgelehnte Anfrage ergab eine
-      // leere Liste ohne jeden Hinweis — „die Abfrage ist gescheitert" sah aus
-      // wie „dieser Eintrag hat keine Zuweisungen". Die Liste bleibt leer (die
-      // Zuweisungen des vorigen Eintrags dürfen nicht stehenbleiben), der
-      // Fehlschlag wird zusätzlich gemeldet.
+      // [ARCTOS-FULL-2026-08-31 · OP-249] A rejected request yielded an
+      // empty list without any notice — "the query failed" looked
+      // like "this entry has no assignments". The list stays empty (the
+      // previous entry's assignments must not remain in place), and the
+      // failure is reported in addition.
       if (!res.ok) {
         toast.error(t("assign.loadError"));
         return [];
@@ -238,13 +257,13 @@ export default function ControlCatalogBrowserPage() {
     })();
   }, []);
 
-  // [OP-245 · Gestalt A] Wurzeleinträge des gewählten Katalogs (mit
-  // Suchbegriff) — vorher ein Effekt, der `loadingEntries` synchron setzte und
-  // dann abrief. Katalog-Id und Suchbegriff stehen im Schlüssel; die
-  // OP-050-Fehlerbehandlung (Konsole + leere Liste) bleibt unverändert. Das
-  // Zurücksetzen von Aufklapp-, Kinder- und Auswahlzustand, das derselbe
-  // Effekt bei Katalog- oder Suchwechsel erledigte, geschieht jetzt in den
-  // Ereignisbehandlern, die den Wechsel auslösen (`resetBrowserState`).
+  // [OP-245 · Shape A] Root entries of the selected catalogue (with
+  // search term) — previously an effect that set `loadingEntries` synchronously and
+  // then fetched. Catalogue id and search term are part of the key; the
+  // OP-050 error handling (console + empty list) stays unchanged. Resetting
+  // the expanded, children and selection state, which the same
+  // effect took care of on a catalogue or search change, now happens in the
+  // event handlers that trigger the change (`resetBrowserState`).
   const selectedCatalogId = selectedCatalog?.id ?? null;
   const { data: entries = [], isPending: entriesPending } = useQuery<
     ControlCatalogEntry[]
@@ -252,12 +271,12 @@ export default function ControlCatalogBrowserPage() {
     queryKey: ["catalogs", "controls", selectedCatalogId, "entries", search],
     enabled: selectedCatalogId !== null,
     queryFn: async () => {
-      // [ARCTOS-FULL-2026-08-31 · OP-050] Hier fehlte jede Statusprüfung:
-      // `json.data ?? []` macht aus dem 422-problem+json (das kein `data` hat)
-      // eine leere Liste. Ein Kontrollkatalog ohne Einträge sieht aus wie ein
-      // leerer Katalog, nicht wie eine abgelehnte Anfrage — und die
-      // Wurzelebene eines ISO-27002-Katalogs hat mehr als 100 Einträge, also
-      // wird geblättert statt gekappt.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] Any status check was missing here:
+      // `json.data ?? []` turns the 422 problem+json (which has no `data`)
+      // into an empty list. A control catalogue without entries looks like an
+      // empty catalogue, not like a rejected request — and the
+      // root level of an ISO 27002 catalogue has more than 100 entries, so
+      // it is paginated instead of capped.
       const params: Record<string, string> = { parentEntryId: "root" };
       if (search) params.search = search;
       try {
@@ -266,7 +285,7 @@ export default function ControlCatalogBrowserPage() {
           { params },
         );
       } catch (err) {
-        console.error("catalogs/controls: Einträge nicht geladen", err);
+        console.error("catalogs/controls: entries not loaded", err);
         return [];
       }
     },
@@ -282,8 +301,8 @@ export default function ControlCatalogBrowserPage() {
   const loadChildren = useCallback(
     async (entryId: string) => {
       if (!selectedCatalog || childrenMap[entryId]) return;
-      // [ARCTOS-FULL-2026-08-31 · OP-050] dito für die Unterebene: ein
-      // aufgeklappter Knoten ohne Kinder ist eine Aussage über den Katalog.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] ditto for the sub-level: an
+      // expanded node without children is a statement about the catalogue.
       try {
         const children = await fetchAllPages<ControlCatalogEntry>(
           `/api/v1/catalogs/controls/${selectedCatalog.id}/entries`,
@@ -291,7 +310,7 @@ export default function ControlCatalogBrowserPage() {
         );
         setChildrenMap((prev) => ({ ...prev, [entryId]: children }));
       } catch (err) {
-        console.error("catalogs/controls: Unterebene nicht geladen", err);
+        console.error("catalogs/controls: child level not loaded", err);
       }
     },
     [selectedCatalog, childrenMap],
@@ -349,11 +368,11 @@ export default function ControlCatalogBrowserPage() {
               {entry.code}
             </span>
             <span className="text-sm font-medium text-gray-900">
-              {entry.titleDe}
+              {catalogEntryTitle(locale, entry)}
             </span>
-            {entry.controlType && (
+            {entry.metadata?.control_type && (
               <Badge variant="outline" className="text-xs">
-                {entry.controlType}
+                {enumLabel(tControls, "type", entry.metadata.control_type)}
               </Badge>
             )}
           </button>
@@ -423,7 +442,7 @@ export default function ControlCatalogBrowserPage() {
         >
           {catalogs.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} ({c.source} v{c.version})
+              {catalogName(locale, c)} ({c.source} v{c.version})
             </option>
           ))}
         </select>
@@ -435,7 +454,7 @@ export default function ControlCatalogBrowserPage() {
               variant="outline"
               className="bg-green-100 text-green-900 border-green-300 text-xs whitespace-nowrap"
             >
-              ✓ Aktiviert
+              ✓ {t("activation.activated")}
             </Badge>
           ) : (
             <Button
@@ -450,7 +469,7 @@ export default function ControlCatalogBrowserPage() {
               ) : (
                 <Link2 className="h-4 w-4 mr-1" />
               )}
-              Katalog aktivieren
+              {t("activation.activate")}
             </Button>
           ))}
 
@@ -485,7 +504,10 @@ export default function ControlCatalogBrowserPage() {
           <div className="border-b border-gray-200 px-4 py-3">
             <h3 className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <Shield className="h-4 w-4" />
-              {selectedCatalog?.name ?? t("controlCatalogs")}
+              {selectedCatalog
+                ? catalogName(locale, selectedCatalog)
+                : t("controlCatalogs")}
+
               {selectedCatalog && (
                 <Badge variant="secondary" className="text-xs">
                   {selectedCatalog.entryCount} {t("entry.entries")}
@@ -534,30 +556,35 @@ export default function ControlCatalogBrowserPage() {
                 <label className="text-xs font-medium text-gray-500">
                   {t("entry.title")}
                 </label>
-                <p className="text-sm font-medium">{selectedEntry.titleDe}</p>
-                {selectedEntry.titleEn && (
-                  <p className="text-sm text-gray-500">
-                    {selectedEntry.titleEn}
-                  </p>
-                )}
+                <p className="text-sm font-medium">
+                  {catalogEntryTitle(locale, selectedEntry)}
+                </p>
               </div>
-              {selectedEntry.descriptionDe && (
+              {catalogEntryDescription(locale, selectedEntry) && (
                 <div>
                   <label className="text-xs font-medium text-gray-500">
                     {t("entry.description")}
                   </label>
                   <p className="text-sm text-gray-600">
-                    {selectedEntry.descriptionDe}
+                    {catalogEntryDescription(locale, selectedEntry)}
                   </p>
                 </div>
               )}
-              {selectedEntry.implementationDe && (
+              {localizedText(
+                locale,
+                selectedEntry.metadata?.implementation_de,
+                selectedEntry.metadata?.implementation_en,
+              ) && (
                 <div>
                   <label className="text-xs font-medium text-gray-500">
                     {t("entry.implementation")}
                   </label>
                   <p className="text-sm text-gray-600">
-                    {selectedEntry.implementationDe}
+                    {localizedText(
+                      locale,
+                      selectedEntry.metadata?.implementation_de,
+                      selectedEntry.metadata?.implementation_en,
+                    )}
                   </p>
                 </div>
               )}
@@ -568,20 +595,31 @@ export default function ControlCatalogBrowserPage() {
                   </label>
                   <p className="text-sm">{selectedEntry.level}</p>
                 </div>
-                {selectedEntry.controlType && (
+                {selectedEntry.metadata?.control_type && (
                   <div>
                     <label className="text-xs font-medium text-gray-500">
                       {t("entry.controlType")}
                     </label>
-                    <p className="text-sm">{selectedEntry.controlType}</p>
+                    <p className="text-sm">
+                      {enumLabel(
+                        tControls,
+                        "type",
+                        selectedEntry.metadata.control_type,
+                      )}
+                    </p>
                   </div>
                 )}
-                {selectedEntry.defaultFrequency && (
+                {selectedEntry.metadata?.default_frequency && (
                   <div>
                     <label className="text-xs font-medium text-gray-500">
                       {t("entry.frequency")}
                     </label>
-                    <p className="text-sm">{selectedEntry.defaultFrequency}</p>
+                    <p className="text-sm">
+                      {label(
+                        "frequency",
+                        selectedEntry.metadata.default_frequency,
+                      )}
+                    </p>
                   </div>
                 )}
               </div>
@@ -616,7 +654,7 @@ export default function ControlCatalogBrowserPage() {
                       >
                         <div>
                           <Badge variant="outline" className="text-[10px] mr-1">
-                            {a.entityType}
+                            {label("entityType", a.entityType)}
                           </Badge>
                           <span className="text-gray-600">
                             {a.entityId.substring(0, 8)}...
@@ -652,7 +690,9 @@ export default function ControlCatalogBrowserPage() {
               <span className="font-mono text-xs text-gray-500">
                 {selectedEntry.code}
               </span>{" "}
-              <span className="font-medium">{selectedEntry.titleDe}</span>
+              <span className="font-medium">
+                {catalogEntryTitle(locale, selectedEntry)}
+              </span>
             </div>
           )}
           <div className="space-y-3">
@@ -670,7 +710,7 @@ export default function ControlCatalogBrowserPage() {
               >
                 {ENTITY_TYPES.map((et) => (
                   <option key={et.value} value={et.value}>
-                    {et.label}
+                    {label("entityType", et.value)}
                   </option>
                 ))}
               </select>

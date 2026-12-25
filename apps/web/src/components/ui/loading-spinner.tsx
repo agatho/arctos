@@ -17,12 +17,15 @@ import { cn } from "@grc/ui";
  * no `NextIntlClientProvider` above them, and next-intl throws without one —
  * an untranslated spinner is a defect, a spinner that crashes the error page
  * is a worse one. Pass `t("loading")` from the call site; `common.loading`
- * exists in both catalogues. The fallback is German because `de` is the
- * default locale (`src/i18n/request.ts`).
+ * exists in both catalogues.
+ *
+ * [OP-532] The fallback only has to exist without a provider; it does not
+ * have to be German. Code holds no German text, so the fallback is English.
+ * Every call site should pass `t("loading")`.
  */
 export function LoadingSpinner({
   className,
-  label = "Wird geladen …",
+  label = "Loading …",
 }: {
   className?: string;
   label?: string;

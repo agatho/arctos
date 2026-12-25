@@ -26,6 +26,9 @@ export const pluginHealthCheck = withCronInstrumentation(
       );
 
     for (const failing of failingInstallations) {
+      // [OP-522] Log rows of an uninstalled installation keep no
+      // installation_id (ON DELETE SET NULL); there is nothing to disable.
+      if (!failing.installationId) continue;
       await db
         .update(pluginInstallation)
         .set({

@@ -68,7 +68,7 @@ describe("assessDataGovernance", () => {
   it("dataset size null counts as missing but not critical", () => {
     const r = assessDataGovernance({ ...full, datasetSize: null });
     expect(r.missing).toContain("dataset_size");
-    // dataset_size ist kein critical-flag; readyForHighRisk bleibt true da 89% >= 80%.
+    // dataset_size is not a critical flag; readyForHighRisk stays true as 89% >= 80%.
     expect(r.hasCriticalGaps).toBe(false);
   });
 
@@ -189,7 +189,7 @@ describe("validateDeclarationOfConformity", () => {
       notifiedBodyId: null,
     });
     expect(r.valid).toBe(false);
-    expect(r.missing.some((m) => m.startsWith("notifiedBodyId"))).toBe(true);
+    expect(r.missing).toContain("notifiedBodyId");
   });
 
   it("annex_vii WITH notified body passes", () => {
@@ -225,6 +225,7 @@ describe("assessSubstantialChange", () => {
     expect(r.isSubstantial).toBe(true);
     expect(r.requiresReassessment).toBe(true);
     expect(r.reason).toContain("purposeChange");
+    expect(r.reasonCode).toBe("purpose_change");
   });
 
   it("only architectureChange => substantial", () => {
@@ -249,7 +250,8 @@ describe("assessSubstantialChange", () => {
     const r = assessSubstantialChange({ ...noChange, performanceDrift: true });
     expect(r.isSubstantial).toBe(false);
     expect(r.requiresReassessment).toBe(false);
-    expect(r.reason).toContain("Monitoring");
+    expect(r.reason).toContain("monitoring");
+    expect(r.reasonCode).toBe("single_minor_change");
   });
 
   it("all signals triggered includes all signals in list", () => {

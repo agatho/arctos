@@ -132,10 +132,16 @@ export async function findOrphans(orgId: string): Promise<{
   assetsWithoutProtection: OrphanEntity[];
   processesWithoutControls: OrphanEntity[];
 }> {
+  // [OP-462] No entity table has an element_id column: the element id
+  // (RSK00000001, CTL00000001, …) lives on work_item.element_id. Risks and
+  // controls reach it through their work_item_id; asset and process have no
+  // work item, so their element_id is NULL.
+
   // Risks that have no 'mitigates' edge pointing to them
   const risksWithoutControls = await execSql(sql`
-    SELECT r.id::text as entity_id, 'risk' as entity_type, r.title as entity_name, r.element_id
+    SELECT r.id::text as entity_id, 'risk' as entity_type, r.title as entity_name, wi.element_id
     FROM risk r
+    LEFT JOIN work_item wi ON wi.id = r.work_item_id
     WHERE r.org_id = ${orgId}::uuid
       AND NOT EXISTS (
         SELECT 1 FROM entity_reference er
@@ -150,8 +156,9 @@ export async function findOrphans(orgId: string): Promise<{
 
   // Controls that have no 'tested_by' edge
   const controlsWithoutTests = await execSql(sql`
-    SELECT c.id::text as entity_id, 'control' as entity_type, c.title as entity_name, c.element_id
+    SELECT c.id::text as entity_id, 'control' as entity_type, c.title as entity_name, wi.element_id
     FROM control c
+    LEFT JOIN work_item wi ON wi.id = c.work_item_id
     WHERE c.org_id = ${orgId}::uuid
       AND NOT EXISTS (
         SELECT 1 FROM entity_reference er
@@ -166,7 +173,7 @@ export async function findOrphans(orgId: string): Promise<{
 
   // Assets without protection requirements (no incoming edges at all)
   const assetsWithoutProtection = await execSql(sql`
-    SELECT a.id::text as entity_id, 'asset' as entity_type, a.name as entity_name, a.element_id
+    SELECT a.id::text as entity_id, 'asset' as entity_type, a.name as entity_name, NULL::text as element_id
     FROM asset a
     WHERE a.org_id = ${orgId}::uuid
       AND NOT EXISTS (
@@ -183,7 +190,7 @@ export async function findOrphans(orgId: string): Promise<{
 
   // Processes without controls
   const processesWithoutControls = await execSql(sql`
-    SELECT p.id::text as entity_id, 'process' as entity_type, p.name as entity_name, p.element_id
+    SELECT p.id::text as entity_id, 'process' as entity_type, p.name as entity_name, NULL::text as element_id
     FROM process p
     WHERE p.org_id = ${orgId}::uuid
       AND NOT EXISTS (
@@ -372,24 +379,35 @@ export async function searchEntities(
 > {
   const searchTerm = `%${query}%`;
 
+  // [OP-465] None of these tables has an element_id column; the readable id
+  // (RSK00000001, …) lives on the linked work_item. Asset and process have no
+  // work item, so they are found by name only. Deleted rows are left out.
   const rows = await execSql(sql`
-    SELECT id::text as entity_id, 'risk' as entity_type, title as name, element_id
-    FROM risk WHERE org_id = ${orgId}::uuid AND (title ILIKE ${searchTerm} OR element_id ILIKE ${searchTerm})
+    SELECT r.id::text AS entity_id, 'risk' AS entity_type, r.title AS name, wi.element_id
+    FROM risk r LEFT JOIN work_item wi ON wi.id = r.work_item_id
+    WHERE r.org_id = ${orgId}::uuid AND r.deleted_at IS NULL
+      AND (r.title ILIKE ${searchTerm} OR wi.element_id ILIKE ${searchTerm})
     UNION ALL
-    SELECT id::text, 'control', title, element_id
-    FROM control WHERE org_id = ${orgId}::uuid AND (title ILIKE ${searchTerm} OR element_id ILIKE ${searchTerm})
+    SELECT c.id::text, 'control', c.title, wi.element_id
+    FROM control c LEFT JOIN work_item wi ON wi.id = c.work_item_id
+    WHERE c.org_id = ${orgId}::uuid AND c.deleted_at IS NULL
+      AND (c.title ILIKE ${searchTerm} OR wi.element_id ILIKE ${searchTerm})
     UNION ALL
-    SELECT id::text, 'asset', name, element_id
-    FROM asset WHERE org_id = ${orgId}::uuid AND (name ILIKE ${searchTerm} OR element_id ILIKE ${searchTerm})
+    SELECT id::text, 'asset', name, NULL::text
+    FROM asset WHERE org_id = ${orgId}::uuid AND deleted_at IS NULL AND name ILIKE ${searchTerm}
     UNION ALL
-    SELECT id::text, 'process', name, element_id
-    FROM process WHERE org_id = ${orgId}::uuid AND (name ILIKE ${searchTerm} OR element_id ILIKE ${searchTerm})
+    SELECT id::text, 'process', name, NULL::text
+    FROM process WHERE org_id = ${orgId}::uuid AND deleted_at IS NULL AND name ILIKE ${searchTerm}
     UNION ALL
-    SELECT id::text, 'vendor', name, element_id
-    FROM vendor WHERE org_id = ${orgId}::uuid AND (name ILIKE ${searchTerm} OR element_id ILIKE ${searchTerm})
+    SELECT v.id::text, 'vendor', v.name, wi.element_id
+    FROM vendor v LEFT JOIN work_item wi ON wi.id = v.work_item_id
+    WHERE v.org_id = ${orgId}::uuid AND v.deleted_at IS NULL
+      AND (v.name ILIKE ${searchTerm} OR wi.element_id ILIKE ${searchTerm})
     UNION ALL
-    SELECT id::text, 'document', title, element_id
-    FROM document WHERE org_id = ${orgId}::uuid AND (title ILIKE ${searchTerm} OR element_id ILIKE ${searchTerm})
+    SELECT d.id::text, 'document', d.title, wi.element_id
+    FROM document d LEFT JOIN work_item wi ON wi.id = d.work_item_id
+    WHERE d.org_id = ${orgId}::uuid AND d.deleted_at IS NULL
+      AND (d.title ILIKE ${searchTerm} OR wi.element_id ILIKE ${searchTerm})
     ORDER BY name
     LIMIT ${limit}
   `);

@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-P02: Vollständiger Setup-Flow — Template wählen, Journey instanziieren,
-// Phasen + Schritte werden in einer Transaktion erzeugt.
+// E2E-P02: Complete setup flow — choose a template, instantiate a journey;
+// phases + steps are created in one transaction.
 
 test("E2E-P02: create journey from ISO 27001 template instantiates phases and steps", async ({
   page,
@@ -31,7 +31,7 @@ test("E2E-P02: create journey from ISO 27001 template instantiates phases and st
 
   const journeyId = create.body.data.journey.id as string;
 
-  // Detail liefert Phasen + Steps
+  // Detail returns phases + steps
   const detail = await page.evaluate(async (id) => {
     const res = await fetch(`/api/v1/programmes/journeys/${id}`);
     return await res.json();

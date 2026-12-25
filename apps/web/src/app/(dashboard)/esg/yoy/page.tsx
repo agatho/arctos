@@ -1,7 +1,10 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `esgAdvanced.yoyPage` now.
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { Loader2, TrendingUp, TrendingDown, Minus, Filter } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -46,24 +49,25 @@ export default function EsgYoyPage() {
 }
 
 function EsgYoyInner() {
+  const t = useTranslations("esgAdvanced.yoyPage");
   const [filter, setFilter] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Filter steht im Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filter is part of the key.
   const { data: metrics = [], isPending: loading } = useQuery<YoyMetric[]>({
     queryKey: ["esg", "yoy", filter],
     queryFn: () => fetchYoyMetrics(filter),
   });
 
-  // Auswahlliste der ESRS-Standards.
-  // [Welle 7a · OP-080] Absicht: die Liste wird aus dem UNGEFILTERTEN
-  // Ergebnis gefuellt und schrumpft nicht auf den gerade gewaehlten Standard
-  // zusammen — sonst kaeme der Nutzer nicht mehr zurueck. Vorher hielt ein
-  // eigener Zustand den ersten Bestand fest; jetzt haengt eine zweite
-  // Abfrage am Schluessel ohne Filter: bei leerem Filter ist es dieselbe
-  // Abfrage (dedupliziert, kein zweiter Request), bei gesetztem Filter bleibt
-  // der ungefilterte Bestand im Cache und die Liste steht weiter vollstaendig.
+  // Selection list of the ESRS standards.
+  // [Wave 7a · OP-080] Intent: the list is filled from the UNFILTERED
+  // result and does not shrink down to the currently selected standard —
+  // otherwise the user could not get back. Previously a separate state held
+  // on to the first set; now a second query hangs off the key without a
+  // filter: with an empty filter it is the same query (deduplicated, no
+  // second request), with a filter set the unfiltered set stays in the cache
+  // and the list remains complete.
   const { data: allMetrics = [] } = useQuery<YoyMetric[]>({
     queryKey: ["esg", "yoy", ""],
     queryFn: () => fetchYoyMetrics(""),
@@ -83,10 +87,8 @@ function EsgYoyInner() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Jahresvergleich ESG-Kennzahlen</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Ver\u00e4nderungen von ESG-Metriken gegen\u00fcber dem Vorjahr
-          </p>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
       </div>
 
@@ -95,11 +97,12 @@ function EsgYoyInner() {
         <div className="flex items-center gap-3">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <select
+            aria-label={t("filterLabel")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm bg-white"
           >
-            <option value="">Alle ESRS-Standards</option>
+            <option value="">{t("filterAll")}</option>
             {standards.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -112,12 +115,12 @@ function EsgYoyInner() {
       {/* Table */}
       <Card>
         <CardHeader>
-          <CardTitle>ESG-Kennzahlen\u00fcbersicht</CardTitle>
+          <CardTitle>{t("cardTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {metrics.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">
-              Keine ESG-Messwerte mit Vorjahresdaten verf\u00fcgbar.
+              {t("empty")}
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -125,22 +128,22 @@ function EsgYoyInner() {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
-                      Metrik
+                      {t("columns.metric")}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
-                      ESRS
+                      {t("columns.esrs")}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
-                      Aktueller Wert
+                      {t("columns.currentValue")}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
-                      Vorjahreswert
+                      {t("columns.previousValue")}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
-                      Ver\u00e4nderung (%)
+                      {t("columns.change")}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
-                      Erkl\u00e4rung
+                      {t("columns.explanation")}
                     </th>
                   </tr>
                 </thead>

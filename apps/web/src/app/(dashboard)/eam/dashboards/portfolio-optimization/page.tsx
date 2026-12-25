@@ -1,25 +1,38 @@
 "use client";
 
+// [OP-529] Fetched outside the module gate and stored `r.data` without
+// checking the response, so a switched-off module (404) crashed the page into
+// the error boundary. The queries now run inside the gate and a failed load
+// shows the error state.
+
 import { useTranslations } from "next-intl";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useEffect, useState } from "react";
+import { enumLabel } from "@/lib/enum-label";
+import {
+  DashboardFrame,
+  useEamDashboard,
+} from "@/components/eam/dashboard-parts";
 
-export default function PortfolioOptimizationPage() {
+type Distributions = Record<string, Array<{ value: string; count: number }>>;
+
+interface PortfolioHealth {
+  insufficientFunctionalFitPct: number | null;
+  approachingEolPct: number | null;
+  unassessedPct: number | null;
+  noSixRDecisionPct: number | null;
+}
+
+function PortfolioOptimizationContent() {
   const t = useTranslations("eamDashboards");
-  const [distributions, setDistributions] = useState<
-    Record<string, Array<{ value: string; count: number }>>
-  >({});
-  const [health, setHealth] = useState<Record<string, number> | null>(null);
-
-  useEffect(() => {
-    fetch("/api/v1/eam/dashboards/portfolio-optimization")
-      .then((r) => r.json())
-      .then((r) => setDistributions(r.data));
-    fetch("/api/v1/eam/dashboards/portfolio-optimization/health")
-      .then((r) => r.json())
-      .then((r) => setHealth(r.data));
-  }, []);
+  const distributionsQuery = useEamDashboard<Distributions>(
+    "portfolio-optimization",
+  );
+  const healthQuery = useEamDashboard<PortfolioHealth>(
+    "portfolio-optimization/health",
+  );
+  const distributions = distributionsQuery.data ?? {};
+  const health = healthQuery.data;
 
   const donutLabels: Record<string, string> = {
     license_type: t("portfolio.category"),
@@ -31,89 +44,118 @@ export default function PortfolioOptimizationPage() {
     six_r_strategy: t("portfolio.sixR"),
   };
 
-  return (
-    <ModuleGate moduleKey="eam">
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold">{t("portfolio.title")}</h1>
+  // The route divides by the number of applications; with none it yields
+  // null, which is "not measured", never "NaN %" or "null %".
+  const pct = (value: number | null | undefined) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? `${value}%`
+      : t("common.notMeasured");
+  const over = (value: number | null | undefined, limit: number) =>
+    typeof value === "number" && value > limit;
 
-        {/* 6 Donut Grid (3x2) */}
-        <div className="grid grid-cols-3 gap-4">
-          {Object.entries(donutLabels)
-            .slice(0, 6)
-            .map(([key, label]) => (
-              <Card key={key}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">{label}</CardTitle>
-                </CardHeader>
-                <CardContent className="h-48">
+  return (
+    <DashboardFrame
+      title={t("portfolio.title")}
+      subtitle={t("portfolio.subtitle")}
+      isPending={distributionsQuery.isPending || healthQuery.isPending}
+      isError={distributionsQuery.isError || healthQuery.isError}
+    >
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {Object.entries(donutLabels).map(([key, label]) => {
+          const entries = distributions[key] ?? [];
+          return (
+            <Card key={key}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">{label}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {entries.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("portfolio.empty")}
+                  </p>
+                ) : (
                   <div className="space-y-1">
-                    {(distributions[key] ?? []).map((entry) => (
+                    {entries.map((entry) => (
                       <div
                         key={entry.value}
                         className="flex justify-between text-sm"
                       >
-                        <span>{entry.value}</span>
+                        <span>
+                          {enumLabel(t, `portfolio.values.${key}`, entry.value)}
+                        </span>
                         <span className="font-medium">{entry.count}</span>
                       </div>
                     ))}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-        </div>
-
-        {/* Portfolio Health Indicators */}
-        {health && (
-          <div className="grid grid-cols-4 gap-4">
-            <Card
-              className={
-                health.insufficientFunctionalFitPct > 20 ? "border-red-500" : ""
-              }
-            >
-              <CardContent className="pt-4 text-center">
-                <p className="text-2xl font-bold">
-                  {health.insufficientFunctionalFitPct}%
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t("portfolio.insufficientFit")}
-                </p>
+                )}
               </CardContent>
             </Card>
-            <Card
-              className={
-                health.approachingEolPct > 15 ? "border-yellow-500" : ""
-              }
-            >
-              <CardContent className="pt-4 text-center">
-                <p className="text-2xl font-bold">
-                  {health.approachingEolPct}%
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t("portfolio.approachingEol")}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className={health.unassessedPct > 30 ? "border-red-500" : ""}>
-              <CardContent className="pt-4 text-center">
-                <p className="text-2xl font-bold">{health.unassessedPct}%</p>
-                <p className="text-xs text-muted-foreground">
-                  {t("portfolio.unassessed")}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4 text-center">
-                <p className="text-2xl font-bold">
-                  {health.noSixRDecisionPct}%
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t("portfolio.noSixR")}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+          );
+        })}
       </div>
+
+      {health && (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <Card
+            className={
+              over(health.insufficientFunctionalFitPct, 20)
+                ? "border-red-500"
+                : ""
+            }
+          >
+            <CardContent className="pt-4 text-center">
+              <p className="text-2xl font-bold">
+                {pct(health.insufficientFunctionalFitPct)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("portfolio.insufficientFit")}
+              </p>
+            </CardContent>
+          </Card>
+          <Card
+            className={
+              over(health.approachingEolPct, 15) ? "border-yellow-500" : ""
+            }
+          >
+            <CardContent className="pt-4 text-center">
+              <p className="text-2xl font-bold">
+                {pct(health.approachingEolPct)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("portfolio.approachingEol")}
+              </p>
+            </CardContent>
+          </Card>
+          <Card
+            className={over(health.unassessedPct, 30) ? "border-red-500" : ""}
+          >
+            <CardContent className="pt-4 text-center">
+              <p className="text-2xl font-bold">{pct(health.unassessedPct)}</p>
+              <p className="text-xs text-muted-foreground">
+                {t("portfolio.unassessed")}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4 text-center">
+              <p className="text-2xl font-bold">
+                {pct(health.noSixRDecisionPct)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("portfolio.noSixR")}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </DashboardFrame>
+  );
+}
+
+export default function PortfolioOptimizationPage() {
+  return (
+    <ModuleGate moduleKey="eam">
+      <PortfolioOptimizationContent />
     </ModuleGate>
   );
 }

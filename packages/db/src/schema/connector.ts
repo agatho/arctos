@@ -1,9 +1,9 @@
 // Connector Framework (ADR-014 Phase 3)
 //
-// Plugin-basiertes Import/Export-Framework fuer externe Systeme (Jira,
-// ServiceNow, Azure, Okta, Splunk, ...). Ergaenzt die bereits vorhandenen
+// Plugin-based import/export framework for external systems (Jira,
+// ServiceNow, Azure, Okta, Splunk, ...). Extends the existing
 // evidence-connector.ts / cloud-connector.ts / identity-saas-connector.ts
-// um die generische Connector-Registry + Sync-Logging.
+// with the generic connector registry + sync logging.
 //
 // Migration: 0083_round6_connectors.sql
 
@@ -28,7 +28,7 @@ export const connectorTypeDefinition = pgTable("connector_type_definition", {
   description: text("description"),
   descriptionDe: text("description_de"),
   icon: varchar("icon", { length: 50 }),
-  // JSON-Schema fuer Config-Fields des Connectors
+  // JSON schema for the connector's config fields
   configSchema: jsonb("config_schema").default({}),
   isAvailable: boolean("is_available").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -47,8 +47,8 @@ export const connectorInstance = pgTable("connector_instance", {
   orgId: uuid("org_id")
     .notNull()
     .references(() => organization.id),
-  // FK auf connectorTypeDefinition.connectorType -- Drizzle unterstuetzt
-  // referenzierte Non-UUID-Keys, hier via Text-Match
+  // FK to connectorTypeDefinition.connectorType -- Drizzle supports
+  // referenced non-UUID keys, here via text match
   connectorType: varchar("connector_type", { length: 50 })
     .notNull()
     .references(() => connectorTypeDefinition.connectorType),
@@ -59,11 +59,11 @@ export const connectorInstance = pgTable("connector_instance", {
     .default("oauth2")
     .notNull(),
   config: jsonb("config").default({}).notNull(),
-  // Dormant (kein Reader/Writer, Stand 2026-07-10). Wenn dieses Feld
-  // aktiviert wird: mit sealSecret()/openSecret() aus @grc/shared
-  // fuellen (SECRET_ENCRYPTION_KEY, v1-Envelope) — NICHT plaintext
-  // schreiben. Historischer Plan war CONNECTOR_ENCRYPTION_KEY
-  // (ADR-018), es existiert aber keine Pipeline dafuer.
+  // Dormant (no reader/writer, as of 2026-07-10). When this field is
+  // activated: fill it with sealSecret()/openSecret() from @grc/shared
+  // (SECRET_ENCRYPTION_KEY, v1 envelope) — do NOT write
+  // plaintext. The historical plan was CONNECTOR_ENCRYPTION_KEY
+  // (ADR-018), but no pipeline exists for it.
   credentialsEncrypted: text("credentials_encrypted"),
   // pull | push | bidirectional
   syncDirection: varchar("sync_direction", { length: 20 })

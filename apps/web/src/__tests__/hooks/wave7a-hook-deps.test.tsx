@@ -1,41 +1,40 @@
 // @vitest-environment jsdom
 /**
- * [ARCTOS-FULL-2026-08-31 / Welle 7a · OP-080]
+ * [ARCTOS-FULL-2026-08-31 / Wave 7a · OP-080]
  *
- * Drei Produktdefekte, die `react-hooks/exhaustive-deps` freigelegt hat,
- * nachdem die Regel eingeschaltet war. Jeder wird hier an dem gemessen, was
- * der Nutzer sieht — nicht an der Abhängigkeitsliste.
+ * Three product defects that `react-hooks/exhaustive-deps` exposed once the
+ * rule was switched on. Each is measured here against what the user sees —
+ * not against the dependency list.
  *
- * 1. `openTab` gab für einen bereits offenen Reiter `prev` unverändert
- *    zurück. Beschriftung, Ziel und Sinnbild blieben also für immer die aus
- *    dem Augenblick der Anlage.
- * 2. Die Reiterbeschriftung von `/work-items` folgte deshalb keinem
- *    Sprachwechsel — und der Effekt, der sie anmeldet, hätte ihn ohnehin
- *    nicht bemerkt, weil `t` nicht in seiner Abhängigkeitsliste stand.
- * 3. Auf `/search` erreichte der Schlagwortfilter die Anfrage nicht:
- *    `handleSearch` war mit `[query, scope]` gemerkt und las `tagFilter` aus
- *    dem Abschluss des letzten Tastendrucks.
- * 4. Und der Befund, der beim SCHREIBEN von Prüfung 2 auffiel, weil sie
- *    zunächst nicht fallen konnte: **die Reiterleiste zeigte nie die Seite,
- *    mit der sie geöffnet wurde.** Der Anbieter setzte beim Aufbau
- *    `setTabs(hydrated)` mit einem festen Wert, und weil Kindeffekte vor
- *    denen des Elternteils laufen, warf er die soeben angemeldete Anmeldung
- *    der Seite wieder weg.
+ * 1. `openTab` returned `prev` unchanged for a tab that was already open.
+ *    Label, target and icon therefore stayed forever the ones from the
+ *    moment of creation.
+ * 2. The tab label of `/work-items` therefore did not follow a language
+ *    switch — and the effect that registers it would not have noticed one
+ *    anyway, because `t` was not in its dependency list.
+ * 3. On `/search` the tag filter did not reach the request: `handleSearch`
+ *    was memoised with `[query, scope]` and read `tagFilter` from the
+ *    closure of the last keystroke.
+ * 4. And the finding that surfaced while WRITING test 2, because at first it
+ *    could not fail: **the tab bar never showed the page it was opened
+ *    with.** On setup the provider called `setTabs(hydrated)` with a fixed
+ *    value, and because child effects run before those of the parent, it
+ *    threw away the page's registration that had only just been made.
  *
- * NACHWEIS, DASS DIESE PRÜFUNGEN GEGEN DEN ALTEN STAND FALLEN — gemessen,
- * nicht behauptet; die Zahlen stehen in `docs/UMSETZUNG-WELLE-7A.md` §5:
+ * PROOF THAT THESE TESTS FAIL AGAINST THE OLD STATE — measured, not claimed;
+ * the numbers are in `docs/UMSETZUNG-WELLE-7A.md` §5:
  *
- *   Prüfung 1 gegen altes `use-tab-navigation.tsx`  → rot (Beschriftung bleibt)
- *   Prüfung 2 gegen alte `work-items/page.tsx`      → rot (Reiter bleibt deutsch)
- *   Prüfung 3 gegen alte `search/page.tsx`          → rot (kein `tags=` in der URL)
- *   Prüfung 4 gegen altes `use-tab-navigation.tsx`  → rot (0 statt 1 Reiter)
+ *   Test 1 against old `use-tab-navigation.tsx`  → red (label stays)
+ *   Test 2 against old `work-items/page.tsx`     → red (tab stays German)
+ *   Test 3 against old `search/page.tsx`         → red (no `tags=` in the URL)
+ *   Test 4 against old `use-tab-navigation.tsx`  → red (0 instead of 1 tab)
  *
- * Zu Punkt 2 gehört eine Warnung in eigener Sache, im Sinne von OP-205: Eine
- * Prüfung, die nur „die Seitenüberschrift wechselt die Sprache" behauptete,
- * wäre WERTLOS — das tat sie vorher auch. Der Unterschied liegt allein in der
- * REITERLEISTE, und genau dort wird hier gelesen. Die Überschrift wird
- * zusätzlich geprüft, damit ein Fehlschlag unterscheidbar bleibt: wechselt
- * auch sie nicht, ist der Aufbau der Prüfung kaputt und nicht das Produkt.
+ * Point 2 comes with a warning about our own work, in the sense of OP-205: a
+ * test that only asserted "the page heading switches language" would be
+ * WORTHLESS — it did that before as well. The difference lies solely in the
+ * TAB BAR, and that is exactly where this test reads. The heading is checked
+ * additionally so that a failure stays distinguishable: if it does not
+ * switch either, the test's setup is broken, not the product.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import {
@@ -60,31 +59,34 @@ import SearchPage from "@/app/(dashboard)/search/page";
 const MESSAGES = path.join(__dirname, "../../../messages");
 
 /**
- * Der vollstaendige, GEBAUTE Nachrichtenbaum — derselbe, den die App laedt.
+ * The complete, BUILT message tree — the same one the app loads.
  *
- * [ARCTOS-FULL-2026-08-31 · Welle 8g] `messages/<locale>.json` ist
- * Bauausgabe von `scripts/build-messages.ts` und steht in `.gitignore`
- * (Zeile 42/43). Lokal war sie immer da, in CI nie: die Test-Jobs bauen sie
- * nicht, und der rohe `ENOENT` sagte niemandem, warum. Dieselbe Klasse wie
- * C-15 und OP-066 — eine Eingabe, die im Repository nicht existiert.
+ * [ARCTOS-FULL-2026-08-31 · Wave 8g] `messages/<locale>.json` is build
+ * output of `scripts/build-messages.ts` and is listed in `.gitignore`
+ * (line 42/43). Locally it was always there, in CI never: the test jobs do
+ * not build it, and the raw `ENOENT` told nobody why. The same class as
+ * C-15 and OP-066 — an input that does not exist in the repository.
  *
- * Behoben wird das am Manifest (`pretest` / `pretest:coverage` bauen das
- * Buendel, wie `prebuild` es fuer den Bau tut). Diese Meldung bleibt trotzdem
- * stehen: wer die Suite an den npm-Skripten vorbei startet, soll lesen
- * koennen, was fehlt, statt einen Dateipfad zu sehen.
+ * The fix is in the manifest (`pretest` / `pretest:coverage` build the
+ * bundle, as `prebuild` does for the build). This message stays anyway:
+ * whoever starts the suite bypassing the npm scripts should be able to read
+ * what is missing instead of seeing a file path.
  */
 function messagesFor(locale: string): Record<string, unknown> {
-  const datei = path.join(MESSAGES, `${locale}.json`);
-  if (!existsSync(datei)) {
+  const bundlePath = path.join(MESSAGES, `${locale}.json`);
+  if (!existsSync(bundlePath)) {
     throw new Error(
-      `Das gebaute Nachrichtenbuendel ${locale}.json fehlt.\n` +
-        `  Erwartet: ${datei}\n` +
-        "  Es ist Bauausgabe und steht in .gitignore. Erzeugen mit:\n" +
+      `The built message bundle ${locale}.json is missing.\n` +
+        `  Expected: ${bundlePath}\n` +
+        "  It is build output and listed in .gitignore. Generate it with:\n" +
         "    npx tsx apps/web/scripts/build-messages.ts\n" +
-        "  Ueber `npm test` geschieht das automatisch (pretest).",
+        "  `npm test` does this automatically (pretest).",
     );
   }
-  return JSON.parse(readFileSync(datei, "utf8")) as Record<string, unknown>;
+  return JSON.parse(readFileSync(bundlePath, "utf8")) as Record<
+    string,
+    unknown
+  >;
 }
 
 const push = vi.fn();
@@ -95,8 +97,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-// `/search` liegt hinter `ModuleGate`. Das Modul-Tor ist nicht Gegenstand
-// dieser Welle; ohne diese Attrappe zeigt die Seite nur den Ladekreis.
+// `/search` sits behind `ModuleGate`. The module gate is not the subject of
+// this wave; without this stub the page shows only the loading spinner.
 vi.mock("@/hooks/use-module-config", () => ({
   useModuleConfig: () => ({ status: "enabled", loading: false }),
 }));
@@ -108,8 +110,8 @@ function Wrap({
   locale: string;
   children: React.ReactNode;
 }) {
-  // [OP-245] Die Seiten holen ihre Daten jetzt ueber `useQuery`; die
-  // Pruefung stellt den Anbieter bereit, wie es das Wurzel-Layout tut.
+  // [OP-245] The pages now fetch their data via `useQuery`; the test
+  // supplies the provider, as the root layout does.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -138,10 +140,10 @@ afterEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// 1 — Der Mechanismus: `openTab` aktualisiert einen offenen Reiter
+// 1 — The mechanism: `openTab` updates an open tab
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] openTab aktualisiert einen bereits offenen Reiter", () => {
+describe("[OP-080] openTab updates a tab that is already open", () => {
   function Registrar({ label }: { label: string }) {
     const { openTab } = useTabNavigation();
     useEffect(() => {
@@ -150,7 +152,7 @@ describe("[OP-080] openTab aktualisiert einen bereits offenen Reiter", () => {
     return null;
   }
 
-  it("übernimmt eine geänderte Beschriftung, statt `prev` zurückzugeben", async () => {
+  it("takes over a changed label instead of returning `prev`", async () => {
     const { rerender } = render(
       <Wrap locale="de">
         <Registrar label="Alter Name" />
@@ -164,17 +166,17 @@ describe("[OP-080] openTab aktualisiert einen bereits offenen Reiter", () => {
       </Wrap>,
     );
 
-    // Vor Welle 7a: `openTab` fand den Reiter und gab `prev` zurück — hier
-    // stand weiterhin „Alter Name".
+    // Before Wave 7a: `openTab` found the tab and returned `prev` — this
+    // still read "Alter Name" (old name).
     await waitFor(() => expect(screen.getByText("Neuer Name")).toBeTruthy());
     expect(screen.queryByText("Alter Name")).toBeNull();
   });
 
-  it("erzeugt bei unverändertem Reiter KEINEN neuen Zustand (keine Schleife)", async () => {
-    // Die Behebung darf nicht in die andere Falle laufen: `setTabs` mit einem
-    // jedes Mal neuen Feld würde den Persistenz-Effekt (`[tabs, initialized]`)
-    // endlos wecken. Gemessen wird das an der Zahl der Schreibvorgänge in den
-    // Sitzungsspeicher: sie muss sich beruhigen.
+  it("creates NO new state for an unchanged tab (no loop)", async () => {
+    // The fix must not run into the opposite trap: `setTabs` with a new
+    // array every time would wake the persistence effect (`[tabs,
+    // initialized]`) endlessly. This is measured by the number of writes to
+    // session storage: it must settle.
     const spy = vi.spyOn(Storage.prototype, "setItem");
     render(
       <Wrap locale="de">
@@ -192,10 +194,10 @@ describe("[OP-080] openTab aktualisiert einen bereits offenen Reiter", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2 — Die Wirkung: die Reiterleiste folgt der Sprache
+// 2 — The effect: the tab bar follows the language
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] /work-items: die Reiterbeschriftung folgt der Sprache", () => {
+describe("[OP-080] /work-items: the tab label follows the language", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
@@ -207,20 +209,19 @@ describe("[OP-080] /work-items: die Reiterbeschriftung folgt der Sprache", () =>
     );
   });
 
-  it("wechselt von Arbeitsobjekte nach Work Items", async () => {
+  it("switches from Arbeitsobjekte to Work Items", async () => {
     const { rerender } = render(
       <Wrap locale="de">
         <WorkItemsPage />
       </Wrap>,
     );
 
-    // GELESEN WIRD DIE REITERLEISTE, nicht die Seitenüberschrift. Der
-    // Beschriftungsknopf eines Reiters trägt `title={tab.label}` und ist das
-    // einzige Element mit diesem Merkmal — `getByTitle` kann deshalb nicht
-    // versehentlich die Überschrift der Seite treffen. Eine erste Fassung
-    // dieser Prüfung las `getAllByText(...)` und war damit GRÜN, obwohl der
-    // Reiter noch gar nicht existierte: sie hatte die Überschrift gefunden.
-    // Das ist die Bauart aus OP-205, hier an der eigenen Prüfung.
+    // WHAT IS READ IS THE TAB BAR, not the page heading. A tab's label
+    // button carries `title={tab.label}` and is the only element with that
+    // attribute — so `getByTitle` cannot accidentally hit the page heading.
+    // A first version of this test read `getAllByText(...)` and was GREEN as
+    // a result, although the tab did not exist yet at all: it had found the
+    // heading. That is the pattern from OP-205, here in our own test.
     await waitFor(() =>
       expect(screen.getByTitle("Arbeitsobjekte")).toBeTruthy(),
     );
@@ -231,29 +232,41 @@ describe("[OP-080] /work-items: die Reiterbeschriftung folgt der Sprache", () =>
       </Wrap>,
     );
 
-    // Kontrolle des Aufbaus: die Seite selbst wechselte auch vorher schon.
-    // Fällt DIESE Zusicherung, ist die Prüfung kaputt, nicht das Produkt.
+    // Check of the setup: the page itself already switched before as well.
+    // If THIS assertion fails, the test is broken, not the product.
     await waitFor(() =>
       expect(screen.getAllByText("Work Items").length).toBeGreaterThan(0),
     );
-    // Die eigentliche Aussage.
+    // The actual assertion.
     await waitFor(() => expect(screen.getByTitle("Work Items")).toBeTruthy());
     expect(screen.queryByTitle("Arbeitsobjekte")).toBeNull();
   });
 });
 
 // ---------------------------------------------------------------------------
-// 3 — Der Schlagwortfilter auf /search erreicht die Anfrage
+// 3 — The tag filter on /search reaches the request
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] /search: der Schlagwortfilter erreicht die Anfrage", () => {
-  it("schickt `tags=` mit, wenn das Schlagwort NACH dem Suchbegriff gesetzt wird", async () => {
+describe("[OP-080] /search: the tag filter reaches the request", () => {
+  // [OP-504] This test used to be flaky under full-suite load. It only waited
+  // until the tag list had been REQUESTED, then relied on findByText's
+  // 1000 ms window for the response to land in state — an update React
+  // applies outside act() through its scheduler, which a starved worker can
+  // delay past the window. Now the test owns the response: the tag list is
+  // held back until the test releases it inside act(), and every later step
+  // is synchronous. No step waits on the clock.
+  it("sends `tags=` when the tag is chosen AFTER the search term", async () => {
     const calls: string[] = [];
+    let releaseTags!: () => void;
+    const tagsReleased = new Promise<void>((resolve) => {
+      releaseTags = resolve;
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
         calls.push(String(url));
         if (String(url).startsWith("/api/v1/tags")) {
+          await tagsReleased;
           return {
             ok: true,
             json: async () => ({
@@ -271,39 +284,50 @@ describe("[OP-080] /search: der Schlagwortfilter erreicht die Anfrage", () => {
       </NextIntlClientProvider>,
     );
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.startsWith("/api/v1/tags"))).toBe(true),
-    );
+    // The mount effect ran inside render()'s act(): the tag list is requested.
+    expect(calls.filter((c) => c.startsWith("/api/v1/tags"))).toHaveLength(1);
 
-    // 1. Suchbegriff tippen. DANACH wird `handleSearch` mit dem damaligen —
-    //    noch leeren — `tagFilter` gemerkt.
+    // Deliver the tag list. The fetch → json() → setState chain is a series
+    // of microtasks; a zero-delay macrotask inside act() runs after all of
+    // them, and act() then applies the state update before it returns.
+    await act(async () => {
+      releaseTags();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // 1. Type the search term. Before wave 7a, `handleSearch` was memoised
+    //    here with the then — still empty — `tagFilter`.
     const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "vertrag" } });
 
-    // 2. Schlagwort setzen. `query` und `scope` ändern sich dabei NICHT,
-    //    also gab `useCallback` vor Welle 7a die alte Funktion zurück.
+    // 2. Choose the tag. `query` and `scope` do NOT change, so before wave 7a
+    //    `useCallback` returned the old function.
     fireEvent.click(screen.getByText("+ Tag hinzufügen"));
-    fireEvent.click(await screen.findByText("Kritisch"));
+    fireEvent.click(screen.getByText("Kritisch"));
 
-    // 3. Suchen.
+    // 3. Search. `handleSearch` calls fetch before its first await.
     fireEvent.keyDown(input, { key: "Enter" });
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.startsWith("/api/v1/search"))).toBe(true),
-    );
-    const searchCall = calls.find((c) => c.startsWith("/api/v1/search"))!;
-    expect(searchCall).toContain("q=vertrag");
-    // Vor Welle 7a fehlte genau dieser Teil: die Anfrage ging ohne den
-    // Filter hinaus, den der Nutzer auf dem Bildschirm gesetzt sah.
-    expect(searchCall).toContain("tags=Kritisch");
+    const searchCalls = calls.filter((c) => c.startsWith("/api/v1/search"));
+    expect(searchCalls).toHaveLength(1);
+    expect(searchCalls[0]).toContain("q=vertrag");
+    // Before wave 7a exactly this part was missing: the request went out
+    // without the filter the user saw set on the screen.
+    expect(searchCalls[0]).toContain("tags=Kritisch");
+
+    // Let the search response settle inside act(), so no state update
+    // outlives the test.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 });
 
 // ---------------------------------------------------------------------------
-// 4 — Die Reiterleiste zeigt die Seite, mit der sie geöffnet wurde
+// 4 — The tab bar shows the page it was opened with
 // ---------------------------------------------------------------------------
 
-describe("[OP-080] TabProvider verwirft die Anmeldung der Seite nicht mehr", () => {
+describe("[OP-080] TabProvider no longer discards the page's registration", () => {
   function Registrar() {
     const { openTab } = useTabNavigation();
     useEffect(() => {
@@ -312,19 +336,19 @@ describe("[OP-080] TabProvider verwirft die Anmeldung der Seite nicht mehr", () 
     return null;
   }
 
-  it("bei leerem Sitzungsspeicher bleibt der eigene Reiter stehen", async () => {
+  it("with empty session storage the page's own tab stays", async () => {
     sessionStorage.clear();
     render(
       <Wrap locale="de">
         <Registrar />
       </Wrap>,
     );
-    // Vor Welle 7a: `setTabs(hydrated)` mit festem Wert lief NACH dem
-    // Kindeffekt und ersetzte ihn durch die leere Liste — gemessen 0 Reiter.
+    // Before Wave 7a: `setTabs(hydrated)` with a fixed value ran AFTER the
+    // child effect and replaced it with the empty list — measured 0 tabs.
     await waitFor(() => expect(screen.getByTitle("Reiter X")).toBeTruthy());
   });
 
-  it("ein gespeicherter Reiter überlebt daneben", async () => {
+  it("a stored tab survives next to it", async () => {
     sessionStorage.setItem(
       "arctos_tabs",
       JSON.stringify([
@@ -336,7 +360,7 @@ describe("[OP-080] TabProvider verwirft die Anmeldung der Seite nicht mehr", () 
         <Registrar />
       </Wrap>,
     );
-    // Vor Welle 7a stand hier NUR „Alt"; die Anmeldung der Seite war weg.
+    // Before Wave 7a ONLY "Alt" stood here; the page's registration was gone.
     await waitFor(() => expect(screen.getByTitle("Reiter X")).toBeTruthy());
     expect(screen.getByTitle("Alt")).toBeTruthy();
   });

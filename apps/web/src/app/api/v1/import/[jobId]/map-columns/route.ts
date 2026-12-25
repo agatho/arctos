@@ -3,6 +3,8 @@ import { eq, and } from "drizzle-orm";
 import { confirmColumnMappingSchema } from "@grc/shared";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { getEntityDefinition } from "@/lib/import-export/entity-registry";
+import { importFieldLabel } from "@/lib/import-export/import-labels";
+import { resolveOutputLocale } from "@/lib/output-locale";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -29,6 +31,8 @@ export const GET = withErrorHandler(async function GET(
 
   const def = getEntityDefinition(job.entityType);
   const allFields = def ? [...def.requiredFields, ...def.optionalFields] : [];
+  // [OP-497] Each field carries its label in the requester's language.
+  const locale = await resolveOutputLocale(req, ctx);
 
   return Response.json({
     mapping: job.columnMapping,
@@ -36,6 +40,7 @@ export const GET = withErrorHandler(async function GET(
     previewRows: job.rawPreviewRows,
     availableFields: allFields.map((f) => ({
       name: f.name,
+      label: importFieldLabel(locale, job.entityType, f.name),
       type: f.type,
       required: def?.requiredFields.some((r) => r.name === f.name) ?? false,
       aliases: f.aliases,

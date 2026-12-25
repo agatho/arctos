@@ -13,8 +13,8 @@ import { withAuth, withReadContext } from "@/lib/api";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Zeilenform aus der
-// SELECT-Liste benannt statt `any`.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] Row shape named from the
+// SELECT list instead of `any`.
 type RacmChecklistRow = {
   control_id: string | null;
   item_result: string | null;
@@ -47,11 +47,13 @@ export const GET = withErrorHandler(async function GET(
   if (!existing)
     return Response.json({ error: "Audit not found" }, { status: 404 });
 
+  // [OP-462] audit_checklist_item links via checklist_id and carries its text
+  // in question; item_title keeps the response field name.
   const rows = await withReadContext(ctx, async (tx) => {
     return tx.execute(sql`
       SELECT
         ci.id AS item_id,
-        ci.title AS item_title,
+        ci.question AS item_title,
         ci.result AS item_result,
         ci.method_entries AS method_entries,
         c.id AS control_id,
@@ -66,10 +68,10 @@ export const GET = withErrorHandler(async function GET(
         (SELECT COUNT(*) FROM finding f
            WHERE f.org_id = ${ctx.orgId} AND f.audit_id = ${id}
              AND f.control_id = c.id
-             AND f.severity = 'critical'
+             AND f.severity IN ('major_nonconformity','significant_nonconformity')
              AND f.deleted_at IS NULL)::int AS critical_finding_count
       FROM audit_checklist ck
-      JOIN audit_checklist_item ci ON ci.audit_checklist_id = ck.id
+      JOIN audit_checklist_item ci ON ci.checklist_id = ck.id
       LEFT JOIN control c ON c.id = ci.control_id
       WHERE ck.audit_id = ${id}
       ORDER BY ck.created_at, ci.created_at

@@ -19,10 +19,10 @@ export {
   extractSAMLAttributes,
   cleanupAssertionCache,
   rejectXXE,
-  // [ARCTOS-FULL-2026-08-31 · OP-096] Die Betriebsansicht (GET
-  // /api/v1/auth/sso/config) zeigt den Zertifikatsstatus an, damit die
-  // Rotation ein geplanter Vorgang ist und nicht der Tag, an dem sich
-  // niemand mehr anmelden kann.
+  // [ARCTOS-FULL-2026-08-31 · OP-096] The operations view (GET
+  // /api/v1/auth/sso/config) shows the certificate status, so that rotation
+  // is a planned procedure and not the day on which nobody can sign in any
+  // more.
   inspectIdpCertificate,
   assertIdpCertificateUsable,
   IDP_CERT_EXPIRY_WARNING_DAYS,

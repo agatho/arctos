@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { HorizonScanItem } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 const CLASS_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-900",
@@ -16,11 +17,12 @@ const CLASS_COLORS: Record<string, string> = {
 
 export default function HorizonScanItemsPage() {
   const t = useTranslations("horizonScanner");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const { data: rows = [], isPending: loading } = useQuery<HorizonScanItem[]>({
     queryKey: ["horizon-scanner", "items"],
     queryFn: async () => {
@@ -47,10 +49,14 @@ export default function HorizonScanItemsPage() {
                 <p className="font-medium truncate flex-1">{item.title}</p>
                 <div className="flex gap-2 ml-4">
                   <Badge className={CLASS_COLORS[item.classification] ?? ""}>
-                    {item.classification}
+                    {label("severity", item.classification)}
                   </Badge>
-                  <Badge variant="outline">{item.itemType}</Badge>
-                  <Badge variant="outline">{item.status}</Badge>
+                  <Badge variant="outline">
+                    {enumLabel(t, "itemTypes", item.itemType)}
+                  </Badge>
+                  <Badge variant="outline">
+                    {label("status", item.status)}
+                  </Badge>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground mt-1">
@@ -67,7 +73,7 @@ export default function HorizonScanItemsPage() {
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No regulatory items found
+            {t("noItems")}
           </p>
         )}
       </div>

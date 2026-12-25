@@ -30,16 +30,23 @@ export const GET = withErrorHandler(async function GET(
   const enriched = await Promise.all(
     activeCatalogs.map(async (ac) => {
       let catalogName = "Unknown";
+      // [OP-527] German name for the German UI (null: no translation)
+      let catalogNameDe: string | null = null;
       let targetModules: string[] = [];
       const [cat] = await db
-        .select({ name: catalog.name, targetModules: catalog.targetModules })
+        .select({
+          name: catalog.name,
+          nameDe: catalog.nameDe,
+          targetModules: catalog.targetModules,
+        })
         .from(catalog)
         .where(eq(catalog.id, ac.catalogId));
       if (cat) {
         catalogName = cat.name;
+        catalogNameDe = cat.nameDe;
         targetModules = cat.targetModules ?? [];
       }
-      return { ...ac, catalogName, targetModules };
+      return { ...ac, catalogName, catalogNameDe, targetModules };
     }),
   );
 

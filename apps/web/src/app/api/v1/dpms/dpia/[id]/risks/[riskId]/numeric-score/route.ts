@@ -33,7 +33,7 @@ export const PATCH = withErrorHandler(async function PATCH(
   const body = numericScoreSchema.safeParse(await req.json());
   if (!body.success) {
     return Response.json(
-      { error: "Validierung fehlgeschlagen", details: body.error.flatten() },
+      { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
   }
@@ -52,10 +52,7 @@ export const PATCH = withErrorHandler(async function PATCH(
   `);
 
   if (!(existing as unknown as unknown[])?.length) {
-    return Response.json(
-      { error: "DSFA-Risiko nicht gefunden" },
-      { status: 404 },
-    );
+    return Response.json({ error: "DPIA risk not found" }, { status: 404 });
   }
 
   // Update numeric scores (risk_score is GENERATED ALWAYS, auto-updates)

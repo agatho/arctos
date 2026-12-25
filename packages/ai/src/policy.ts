@@ -1,61 +1,61 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-01, S05-02, S05-03, S05-22]
 //
-// Provider-Richtlinie des AI-Layers — die Stelle, an der die
-// Produktzusage „alles self-hosted, keine US-Cloud-Abhängigkeit"
-// technisch entschieden wird.
+// Provider policy of the AI layer — the place where the product promise
+// "everything self-hosted, no US cloud dependency" is decided
+// technically.
 //
-// Ausgangslage laut Audit:
-//  * S05-01 Das Privacy-Routing bevorzugte lokale Modelle nur und fiel
-//    ohne Warnung auf den Cloud-Default zurück, wenn keines konfiguriert
-//    war — genau auf den beiden Routen (ROPA, DSFA), die das Flag setzen.
-//  * S05-02 `claude_cli` galt als verfügbar, sobald `CLAUDE_CLI_ENABLED`
-//    nicht ausdrücklich `false` war. Eine Installation ohne eine einzige
-//    AI-Variable schickte damit GRC-Inhalte an Anthropic.
-//  * S05-03 Provider und Jurisdiktion kamen ausschließlich aus
-//    `process.env`. `organization.data_residency` und
-//    `data_residency_rule` (Regeltyp `processing`) wurden nie gelesen.
-//  * S05-22 Der Provider war ein frei wählbares Request-Feld.
+// Starting point according to the audit:
+//  * S05-01 Privacy routing merely preferred local models and fell back
+//    to the cloud default without a warning when none was configured —
+//    precisely on the two routes (ROPA, DPIA) that set the flag.
+//  * S05-02 `claude_cli` counted as available as long as
+//    `CLAUDE_CLI_ENABLED` was not explicitly `false`. An installation
+//    without a single AI variable thus sent GRC content to Anthropic.
+//  * S05-03 Provider and jurisdiction came exclusively from
+//    `process.env`. `organization.data_residency` and
+//    `data_residency_rule` (rule type `processing`) were never read.
+//  * S05-22 The provider was a freely selectable request field.
 //
-// Dieses Modul ist bewusst REIN: keine Datenbank, kein `process.env`,
-// keine Netzwerkaufrufe. Es bekommt einen Schnappschuss der Richtlinie
-// (`OrgAiPolicySnapshot`, geladen von `org-policy.ts`) sowie die Liste
-// der tatsächlich konfigurierten Provider und entscheidet daraus
-// deterministisch. Damit ist die Entscheidung unit-testbar, ohne einen
-// einzigen Provider zu kontaktieren.
+// This module is deliberately PURE: no database, no `process.env`, no
+// network calls. It receives a snapshot of the policy
+// (`OrgAiPolicySnapshot`, loaded by `org-policy.ts`) together with the
+// list of providers actually configured, and decides deterministically
+// from them. That makes the decision unit-testable without contacting a
+// single provider.
 //
-// Grundhaltung: **fail closed**. Findet sich kein zulässiger Provider,
-// wird ein `AiPolicyViolationError` geworfen — nie ein Ersatzprovider
-// gewählt, nie stillschweigend in die Cloud ausgewichen.
+// Basic stance: **fail closed**. If no permitted provider is found, an
+// `AiPolicyViolationError` is thrown — never is a substitute provider
+// chosen, never is there a silent fallback to the cloud.
 
 import type { AiProvider } from "./types";
 
 // ──────────────────────────────────────────────────────────────
-// Jurisdiktion der Provider
+// Provider jurisdiction
 // ──────────────────────────────────────────────────────────────
 
 /**
- * Wo ein Provider die übermittelten Inhalte verarbeitet. `regions` nutzt
- * die Codes des vorhandenen `data_region_code`-Enums
- * (`packages/db/src/schema/data-sovereignty.ts`), damit die
- * `data_residency_rule`-Regeln eines Mandanten ohne Übersetzungsschicht
- * gegen den AI-Egress ausgewertet werden können.
+ * Where a provider processes the transmitted content. `regions` uses the
+ * codes of the existing `data_region_code` enum
+ * (`packages/db/src/schema/data-sovereignty.ts`), so that a tenant's
+ * `data_residency_rule` rules can be evaluated against AI egress without
+ * a translation layer.
  */
 export interface ProviderPlacement {
-  /** `local` = im Betreibernetz, kein Egress. */
+  /** `local` = in the operator's network, no egress. */
   kind: "local" | "third_country";
-  /** Verarbeitungsregionen im `data_region_code`-Vokabular. */
+  /** Processing regions in the `data_region_code` vocabulary. */
   regions: string[];
-  /** Verantwortlicher Anbieter — erscheint im Transparenzhinweis. */
+  /** Responsible vendor — appears in the transparency notice. */
   controller: string;
-  /** ISO-Ländercode der Verarbeitung. */
+  /** ISO country code of the processing. */
   country: string;
 }
 
 /**
- * Region, in der der Betreiber seine lokalen Modelle betreibt. Ohne
- * Angabe nehmen wir `eu_central` an — das ist die Aussage, mit der das
- * Produkt wirbt, und sie ist über `AI_LOCAL_REGION` korrigierbar, falls
- * eine Installation woanders steht.
+ * Region in which the operator runs its local models. Without a value we
+ * assume `eu_central` — that is the claim the product advertises, and it
+ * can be corrected via `AI_LOCAL_REGION` if an installation is located
+ * elsewhere.
  */
 export const DEFAULT_LOCAL_REGION = "eu_central";
 
@@ -65,7 +65,7 @@ export function providerPlacements(
   const local: ProviderPlacement = {
     kind: "local",
     regions: [localRegion],
-    controller: "self-hosted (Betreiber)",
+    controller: "self-hosted (operator)",
     country: regionCountry(localRegion),
   };
   return {
@@ -94,7 +94,7 @@ export function providerPlacements(
       country: "US",
     },
     ollama: local,
-    lmstudio: { ...local, controller: "self-hosted (Betreiber, LM Studio)" },
+    lmstudio: { ...local, controller: "self-hosted (operator, LM Studio)" },
   };
 }
 
@@ -114,19 +114,19 @@ function regionCountry(region: string): string {
   }
 }
 
-/** Regionen, die als EU/EWR bzw. mit Angemessenheitsbeschluss gelten. */
+/** Regions that count as EU/EEA or as covered by an adequacy decision. */
 export const EU_ADEQUATE_REGIONS = new Set([
   "eu_central",
   "eu_west",
   "eu_north",
-  "ch", // Angemessenheitsbeschluss
-  "uk", // Angemessenheitsbeschluss
+  "ch", // adequacy decision
+  "uk", // adequacy decision
 ]);
 
 /**
- * Ländercodes, deren Nennung in `organization.data_residency` bedeutet:
- * die Verarbeitung soll den EU/EWR-Raum nicht verlassen. EU-27 + EWR +
- * die beiden Angemessenheitsländer.
+ * Country codes whose presence in `organization.data_residency` means:
+ * processing must not leave the EU/EEA area. EU-27 + EEA + the two
+ * adequacy countries.
  */
 export const EU_BOUND_COUNTRIES = new Set([
   "AT",
@@ -165,7 +165,7 @@ export const EU_BOUND_COUNTRIES = new Set([
 ]);
 
 // ──────────────────────────────────────────────────────────────
-// Richtlinien-Schnappschuss
+// Policy snapshot
 // ──────────────────────────────────────────────────────────────
 
 export type AiEgressMode =
@@ -187,29 +187,29 @@ export interface ResidencyRuleSnapshot {
   allowedRegions: string[];
   deniedRegions: string[];
   isEnforced: boolean;
-  /** `block` = harte Ablehnung; alles andere wird protokolliert. */
+  /** `block` = hard rejection; everything else is logged. */
   violationAction: string;
 }
 
 export interface OrgAiPolicySnapshot {
   orgId: string;
   egressMode: AiEgressMode;
-  /** Leeres Array = keine zusätzliche Einschränkung über den Modus hinaus. */
+  /** Empty array = no additional restriction beyond the mode. */
   allowedProviders: AiProvider[];
-  /** Darf ein Endnutzer den Provider pro Request wählen? (S05-22) */
+  /** May an end user choose the provider per request? (S05-22) */
   allowUserProviderChoice: boolean;
   defaultProvider: AiProvider | null;
-  /** `organization.data_residency`, falls gesetzt. */
+  /** `organization.data_residency`, if set. */
   dataResidency: string | null;
-  /** `data_residency_rule` mit `rule_type = 'processing'`. */
+  /** `data_residency_rule` with `rule_type = 'processing'`. */
   residencyRules: ResidencyRuleSnapshot[];
-  /** Region der lokalen Modelle (AI_LOCAL_REGION). */
+  /** Region of the local models (AI_LOCAL_REGION). */
   localRegion: string;
-  /** Woraus der Modus stammt — für Transparenz und Fehlermeldungen. */
+  /** Where the mode comes from — for transparency and error messages. */
   modeSource: "org_policy" | "data_residency" | "operator_default";
 }
 
-/** Schnappschuss ohne jede Org-Konfiguration (Testhilfe / Fallback). */
+/** Snapshot without any org configuration (test helper / fallback). */
 export function defaultPolicySnapshot(
   orgId: string,
   localRegion: string = DEFAULT_LOCAL_REGION,
@@ -228,7 +228,7 @@ export function defaultPolicySnapshot(
 }
 
 // ──────────────────────────────────────────────────────────────
-// Fehlerklasse
+// Error class
 // ──────────────────────────────────────────────────────────────
 
 export type AiPolicyViolationCode =
@@ -240,9 +240,9 @@ export type AiPolicyViolationCode =
   | "user_choice_forbidden";
 
 /**
- * Wird geworfen, statt auf einen nicht zugelassenen Provider auszuweichen.
- * Die Routen bilden das auf 403 (Richtlinie) bzw. 503 (nichts
- * konfiguriert) ab — sichtbares Scheitern statt stillem Drittlandtransfer.
+ * Thrown instead of falling back to a non-permitted provider. The routes
+ * map this to 403 (policy) or 503 (nothing configured) — visible failure
+ * instead of a silent third-country transfer.
  */
 export class AiPolicyViolationError extends Error {
   readonly code: AiPolicyViolationCode;
@@ -252,18 +252,17 @@ export class AiPolicyViolationError extends Error {
   readonly egressMode: AiEgressMode;
 
   /**
-   * [OP-261] Der Teil der Erklärung, der den BETREIBER angeht — Namen von
-   * Umgebungsvariablen, Schalter, Konfigurationswege.
+   * [OP-261] The part of the explanation that concerns the OPERATOR —
+   * names of environment variables, switches, configuration paths.
    *
-   * Warum getrennt von `message`: die beiden Sätze haben verschiedene
-   * Empfänger. `message` beantwortet „warum geht das gerade nicht?" und
-   * gehört jedem angemeldeten Konto; dieser Teil beantwortet „was muss ich
-   * einschalten?" und gehört der Administration. Solange beides in EINER
-   * Zeichenkette stand, konnte die Antwortschicht sie nicht trennen — sie
-   * bekommt einen Fehler, keine Rolle, und hat die ganze Kette
-   * durchgereicht.
+   * Why separate from `message`: the two sentences have different
+   * recipients. `message` answers "why does this not work right now?" and
+   * belongs to every signed-in account; this part answers "what do I have
+   * to switch on?" and belongs to the administration. As long as both
+   * were in ONE string, the response layer could not separate them — it
+   * receives an error, not a role, and passed the whole string through.
    *
-   * `null` heisst: es gibt nichts, was nur den Betreiber angeht.
+   * `null` means: there is nothing that concerns only the operator.
    */
   readonly operatorHint: string | null;
 
@@ -288,30 +287,28 @@ export class AiPolicyViolationError extends Error {
 }
 
 /**
- * [OP-261] Der Satz, den JEDES angemeldete Konto sehen darf: der Zustand,
- * und wohin man sich wendet.
+ * [OP-261] The sentence EVERY signed-in account may see: the state, and
+ * whom to contact.
  */
 export const NO_PROVIDER_MESSAGE =
-  "Es ist kein KI-Provider freigeschaltet. Bitte wenden Sie sich an Ihre " +
-  "Administration.";
+  "No AI provider is enabled. Please contact your administration.";
 
 /**
- * [OP-261] Der Satz, der nur die Administration angeht: WELCHE Schalter der
- * Betreiber setzen muss. Vorher stand er in `message` und ging damit an jedes
- * angemeldete Konto in jeder AI-Route.
+ * [OP-261] The sentence that concerns only the administration: WHICH
+ * switches the operator has to set. Previously it was in `message` and thus
+ * went to every signed-in account in every AI route.
  */
 export const NO_PROVIDER_OPERATOR_HINT =
-  "Der Betreiber muss einen Provider ausdrücklich freischalten " +
+  "The operator has to enable a provider explicitly " +
   "(lokal: OLLAMA_BASE_URL / LMSTUDIO_BASE_URL; Cloud: ANTHROPIC_API_KEY / " +
   "OPENAI_API_KEY / GOOGLE_AI_API_KEY / CLAUDE_CLI_ENABLED=true).";
 
 /**
- * [OP-261] Eine Quelle für „kein Provider freigeschaltet".
+ * [OP-261] One source for "no provider enabled".
  *
- * Vorher gab es vier: diese Datei und drei Routen, die den Fehler von Hand
- * bauten und dabei denselben Text noch einmal abschrieben. Vier Kopien
- * heissen vier Stellen, an denen die Trennung der Empfänger wieder verloren
- * gehen kann.
+ * Previously there were four: this file and three routes that built the
+ * error by hand and copied the same text once more. Four copies mean four
+ * places where the separation of recipients can be lost again.
  */
 export function noProviderConfiguredError(args?: {
   orgId?: string | null;
@@ -327,23 +324,23 @@ export function noProviderConfiguredError(args?: {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Auswertung
+// Evaluation
 // ──────────────────────────────────────────────────────────────
 
 export interface ProviderVerdict {
   allowed: boolean;
-  /** Verstöße, die zur Ablehnung führten. */
+  /** Violations that led to the rejection. */
   reasons: string[];
-  /** Regelverletzungen mit `violation_action <> 'block'`. */
+  /** Rule violations with `violation_action <> 'block'`. */
   warnings: string[];
 }
 
 /**
- * Prüft einen einzelnen Provider gegen den Richtlinien-Schnappschuss.
- * Wertet in dieser Reihenfolge aus:
- *   1. Egress-Modus (`disabled` / `local_only` / `eu_only`)
- *   2. explizite Provider-Allowlist der Organisation
- *   3. `data_residency_rule`-Regeln vom Typ `processing`
+ * Checks a single provider against the policy snapshot.
+ * Evaluates in this order:
+ *   1. Egress mode (`disabled` / `local_only` / `eu_only`)
+ *   2. the organisation's explicit provider allowlist
+ *   3. `data_residency_rule` rules of type `processing`
  */
 export function evaluateProvider(
   provider: AiProvider,
@@ -357,29 +354,29 @@ export function evaluateProvider(
     return { allowed: false, reasons: ["unknown_provider"], warnings };
   }
 
-  // 1 — Egress-Modus
+  // 1 — Egress mode
   if (policy.egressMode === "disabled") {
-    reasons.push("KI-Funktionen sind für diese Organisation abgeschaltet.");
+    reasons.push("AI features are disabled for this organisation.");
   } else if (policy.egressMode === "local_only" && placement.kind !== "local") {
     reasons.push(
-      `Richtlinie "local_only": ${provider} verarbeitet bei ${placement.controller} (${placement.country}).`,
+      `Policy "local_only": ${provider} processes at ${placement.controller} (${placement.country}).`,
     );
   } else if (
     policy.egressMode === "eu_only" &&
     !placement.regions.every((r) => EU_ADEQUATE_REGIONS.has(r))
   ) {
     reasons.push(
-      `Richtlinie "eu_only": ${provider} verarbeitet in ${placement.regions.join(", ")} (${placement.country}).`,
+      `Policy "eu_only": ${provider} processes in ${placement.regions.join(", ")} (${placement.country}).`,
     );
   }
 
-  // 2 — explizite Allowlist
+  // 2 — explicit allowlist
   if (
     policy.allowedProviders.length > 0 &&
     !policy.allowedProviders.includes(provider)
   ) {
     reasons.push(
-      `Provider-Allowlist der Organisation erlaubt nur: ${policy.allowedProviders.join(", ")}.`,
+      `The organisation's provider allowlist permits only: ${policy.allowedProviders.join(", ")}.`,
     );
   }
 
@@ -395,8 +392,8 @@ export function evaluateProvider(
     if (!denied && !outsideAllowed) continue;
 
     const text =
-      `Data-Residency-Regel "${rule.name}" (processing) schließt ` +
-      `${placement.regions.join(", ")} aus.`;
+      `Data residency rule "${rule.name}" (processing) excludes ` +
+      `${placement.regions.join(", ")}.`;
     if (rule.violationAction === "block") {
       reasons.push(text);
     } else {
@@ -410,10 +407,10 @@ export function evaluateProvider(
 export interface ProviderSelection {
   provider: AiProvider;
   placement: ProviderPlacement;
-  /** Alle Provider, die die Richtlinie zulässt (nach Konfiguration gefiltert). */
+  /** All providers the policy permits (filtered by configuration). */
   permitted: AiProvider[];
   warnings: string[];
-  /** Weshalb genau dieser Provider gewählt wurde. */
+  /** Why exactly this provider was chosen. */
   reason:
     | "policy_default"
     | "operator_default"
@@ -424,19 +421,19 @@ export interface ProviderSelection {
 
 export interface SelectProviderArgs {
   policy: OrgAiPolicySnapshot;
-  /** Tatsächlich konfigurierte Provider (aus `getAvailableProviders()`). */
+  /** Providers actually configured (from `getAvailableProviders()`). */
   configured: AiProvider[];
-  /** Wunsch des Betreibers aus `AI_DEFAULT_PROVIDER`, falls gültig. */
+  /** The operator's preference from `AI_DEFAULT_PROVIDER`, if valid. */
   operatorDefault?: AiProvider | null;
-  /** Wunsch aus dem Request (S05-22) — nur wirksam, wenn erlaubt. */
+  /** Preference from the request (S05-22) — only effective if allowed. */
   requested?: AiProvider | null;
-  /** Personenbezogene Daten im Prompt → ausschließlich lokale Modelle. */
+  /** Personal data in the prompt → local models only. */
   containsPersonalData?: boolean;
 }
 
 /**
- * Wählt den Provider — oder wirft. Es gibt bewusst keinen Rückgabewert
- * „kein Provider, mach halt Cloud".
+ * Chooses the provider — or throws. There is deliberately no return value
+ * "no provider, just use the cloud".
  */
 export function selectProvider(args: SelectProviderArgs): ProviderSelection {
   const { policy, configured } = args;
@@ -448,7 +445,7 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
       orgId: policy.orgId,
       egressMode: policy.egressMode,
       message:
-        "KI-Funktionen sind für diese Organisation abgeschaltet (ai_org_policy.egress_mode = 'disabled').",
+        "AI features are disabled for this organisation (ai_org_policy.egress_mode = 'disabled').",
     });
   }
 
@@ -470,9 +467,8 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
     else rejections.set(p, verdict.reasons);
   }
 
-  // Personenbezogene Daten: harte Verengung auf lokale Modelle. Das ist
-  // der Kern von S05-01 — vorher war es eine Präferenz, jetzt ist es eine
-  // Bedingung.
+  // Personal data: hard narrowing to local models. That is the core of
+  // S05-01 — previously it was a preference, now it is a condition.
   let pool = permitted;
   if (args.containsPersonalData) {
     pool = permitted.filter((p) => placements[p].kind === "local");
@@ -483,9 +479,9 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
         egressMode: policy.egressMode,
         permittedProviders: permitted,
         message:
-          "Diese Anfrage enthält personenbezogene Daten und darf die Installation nicht verlassen, " +
-          "es ist aber kein lokales Modell konfiguriert (Ollama oder LM Studio). " +
-          "Die Anfrage wurde abgebrochen, es wurde kein Cloud-Provider kontaktiert.",
+          "This request contains personal data and must not leave the installation, " +
+          "but no local model is configured (Ollama or LM Studio). " +
+          "The request was aborted; no cloud provider was contacted.",
       });
     }
   }
@@ -499,12 +495,12 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
       orgId: policy.orgId,
       egressMode: policy.egressMode,
       message:
-        `Kein konfigurierter KI-Provider ist nach der Richtlinie dieser Organisation zulässig ` +
+        `No configured AI provider is permitted by this organisation's policy ` +
         `(egress_mode=${policy.egressMode}). ${detail}`,
     });
   }
 
-  // Nutzerwunsch (S05-22)
+  // User preference (S05-22)
   if (args.requested) {
     if (!policy.allowUserProviderChoice) {
       throw new AiPolicyViolationError({
@@ -514,8 +510,8 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
         requestedProvider: args.requested,
         permittedProviders: pool,
         message:
-          "Die Wahl des KI-Providers je Anfrage ist für diese Organisation nicht freigegeben " +
-          "(ai_org_policy.allow_user_provider_choice = false). Der Provider wird von der Richtlinie bestimmt.",
+          "Choosing the AI provider per request is not enabled for this organisation " +
+          "(ai_org_policy.allow_user_provider_choice = false). The policy determines the provider.",
       });
     }
     if (!pool.includes(args.requested)) {
@@ -526,8 +522,8 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
         requestedProvider: args.requested,
         permittedProviders: pool,
         message:
-          `Der angeforderte Provider "${args.requested}" ist nach der Richtlinie dieser Organisation nicht zulässig. ` +
-          `Zulässig: ${pool.join(", ") || "(keiner)"}.`,
+          `The requested provider "${args.requested}" is not permitted by this organisation's policy. ` +
+          `Permitted: ${pool.join(", ") || "(none)"}.`,
       });
     }
     return {
@@ -579,12 +575,12 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
     };
   }
 
-  // Kein Default gesetzt: lokale Modelle gehen vor — die Reihenfolge ist
-  // die Produktzusage, nicht der Zufall der Env-Reihenfolge.
-  // [OP-065] `pool[0]` war `AiProvider | undefined` und wurde sowohl als
-  // `provider` zurückgegeben als auch als Schlüssel in `placements` benutzt.
-  // Ein leerer Pool ist an dieser Stelle ausgeschlossen — die Zweige darüber
-  // behandeln ihn —, aber ausgesprochen war das nirgends.
+  // No default set: local models take precedence — the order is the
+  // product promise, not the accident of the env order.
+  // [OP-065] `pool[0]` was `AiProvider | undefined` and was both returned
+  // as `provider` and used as a key into `placements`. An empty pool is
+  // ruled out at this point — the branches above handle it — but that was
+  // stated nowhere.
   const chosen = pool.find((p) => placements[p]?.kind === "local") ?? pool[0];
   const chosenPlacement = chosen === undefined ? undefined : placements[chosen];
   if (chosen === undefined || chosenPlacement === undefined) {
@@ -602,10 +598,10 @@ export function selectProvider(args: SelectProviderArgs): ProviderSelection {
 }
 
 /**
- * Leitet den Egress-Modus aus `organization.data_residency` ab, wenn die
- * Organisation keine ausdrückliche `ai_org_policy`-Zeile hat. Das ist der
- * Punkt, an dem das vorhandene Data-Residency-Modell vom AI-Layer
- * tatsächlich gelesen wird (S05-03).
+ * Derives the egress mode from `organization.data_residency` when the
+ * organisation has no explicit `ai_org_policy` row. This is the point at
+ * which the existing data residency model is actually read by the AI
+ * layer (S05-03).
  */
 export function modeFromDataResidency(
   dataResidency: string | null | undefined,

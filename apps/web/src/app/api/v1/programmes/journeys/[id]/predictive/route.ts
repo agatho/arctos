@@ -2,14 +2,14 @@
 //
 // Predictive Completion Date + What-if-Simulator.
 //
-// Aktuell statistisch (kein ML): berechnet Velocity über das Velocity-Fenster
-// (= min(60d, Projektalter)) als completed-Items / Tag und extrapoliert auf
-// das restliche Backlog. Bei Projekten <14d wird zusätzlich ein
-// Kalibrierungs-Hinweis (`isCalibrating`) gesetzt — der Forecast existiert
-// dann zwar, ist aber statistisch noch unzuverlässig (1 Datenpunkt × 60 ≠ Trend).
+// Currently statistical (no ML): computes velocity over the velocity window
+// (= min(60d, project age)) as completed items / day and extrapolates to
+// the remaining backlog. For projects <14d a calibration hint
+// (`isCalibrating`) is additionally set — the forecast then exists, but is
+// still statistically unreliable (1 data point × 60 ≠ trend).
 //
-// Liefert auch What-if-Variante: "wenn die kritische Phase X um N Tage
-// verschoben wird, wann ist Cert?".
+// Also returns a what-if variant: "if the critical phase X is shifted by
+// N days, when is certification?".
 
 import {
   db,
@@ -59,9 +59,9 @@ export const GET = withErrorHandler<IdCtx>(async function GET(req, { params }) {
   const shiftDays = shiftDaysParam ? parseInt(shiftDaysParam, 10) : 0;
 
   // Determine velocity window: min(60d, project age in days).
-  // Projektalter zählt ab startedAt (falls gesetzt), sonst createdAt — Plan-
-  // Status hat oft kein startedAt, in dem Fall ist createdAt die natürliche
-  // Untergrenze. Mindestens 1 Tag, sonst Division-by-Zero.
+  // Project age counts from startedAt (if set), otherwise createdAt — plan
+  // status often has no startedAt, in which case createdAt is the natural
+  // lower bound. At least 1 day, otherwise division by zero.
   const startSourceStr = journey.startedAt ?? journey.createdAt ?? null;
   const startMs =
     startSourceStr instanceof Date
@@ -165,8 +165,8 @@ export const GET = withErrorHandler<IdCtx>(async function GET(req, { params }) {
         ageDays,
         isCalibrating,
         completedItemsInWindow: totalCompletedRecently,
-        // Backwards-compat alias — frontends die noch completedItemsLast60d
-        // lesen, kriegen den gleichen Wert. Neue Code-Pfade nutzen
+        // Backwards-compat alias — frontends that still read
+        // completedItemsLast60d get the same value. New code paths use
         // completedItemsInWindow.
         completedItemsLast60d: totalCompletedRecently,
         itemsPerDay: Math.round(velocityPerDay * 100) / 100,

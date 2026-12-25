@@ -1,23 +1,29 @@
-// DPMS DPIA State-Machine (GDPR Art. 35)
+// DPMS DPIA state machine (GDPR Art. 35)
 //
-// Referenz: docs/assessment-plans/03-dpms-assessment-plan.md §3.3
-// DB-Enum `dpia_status`: draft | in_progress | completed | pending_dpo_review | approved | rejected
+// Reference: docs/assessment-plans/03-dpms-assessment-plan.md §3.3
+// DB enum `dpia_status`: draft | in_progress | completed | pending_dpo_review | approved | rejected
 
 import type { DpiaStatus } from "../types/dpms";
 export type { DpiaStatus };
 
 export const DPIA_ALLOWED_TRANSITIONS: Record<DpiaStatus, DpiaStatus[]> = {
   draft: ["in_progress"],
-  in_progress: ["completed", "draft"],
-  completed: ["pending_dpo_review", "in_progress"],
+  // [OP-523] The only way out of an assessment in progress is the DPO's
+  // review; `completed` is a legacy status nothing reaches any more
+  // (migration 0530 moved its rows to pending_dpo_review).
+  in_progress: ["pending_dpo_review"],
+  completed: [],
   pending_dpo_review: ["approved", "rejected", "in_progress"],
-  approved: ["in_progress"], // Re-Assessment bei Process-Change
+  approved: ["in_progress"], // re-assessment after a process change
   rejected: ["in_progress"],
 };
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
@@ -39,13 +45,13 @@ export interface DpiaSnapshot {
   priorConsultationRequired: boolean;
 }
 
-/** G3a: Draft -> In-Progress -- Basics gesetzt */
+/** G3a: Draft -> In-Progress -- basics set */
 export function validateDpiaGate3Start(snapshot: DpiaSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
   if (!snapshot.title || snapshot.title.trim().length === 0) {
     blockers.push({
       code: "missing_title",
-      message: "DPIA braucht Titel.",
+      message: "The DPIA needs a title.",
       gate: "G3a",
       severity: "error",
     });
@@ -56,7 +62,8 @@ export function validateDpiaGate3Start(snapshot: DpiaSnapshot): Blocker[] {
   ) {
     blockers.push({
       code: "processing_description_too_short",
-      message: "Processing-Description muss mindestens 50 Zeichen umfassen.",
+      message:
+        "The processing description must be at least 50 characters long.",
       gate: "G3a",
       severity: "error",
     });
@@ -64,7 +71,7 @@ export function validateDpiaGate3Start(snapshot: DpiaSnapshot): Blocker[] {
   return blockers;
 }
 
-/** G3b: In-Progress -> Completed -- Art. 35(7)(a-d) Inhalte + Risks + Measures */
+/** G3b: In-Progress -> Completed -- Art. 35(7)(a-d) contents + risks + measures */
 export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
 
@@ -75,7 +82,7 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
     blockers.push({
       code: "missing_systematic_description",
       message:
-        "Art. 35(7)(a): Systematic-Description muss mind. 100 Zeichen umfassen.",
+        "Art. 35(7)(a): the systematic description must be at least 100 characters long.",
       gate: "G3b",
       severity: "error",
     });
@@ -87,7 +94,7 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
     blockers.push({
       code: "missing_necessity_assessment",
       message:
-        "Art. 35(7)(b): Necessity+Proportionality-Assessment erforderlich.",
+        "Art. 35(7)(b): a necessity and proportionality assessment is required.",
       gate: "G3b",
       severity: "error",
     });
@@ -95,7 +102,7 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   if (!snapshot.dataCategories || snapshot.dataCategories.length === 0) {
     blockers.push({
       code: "missing_data_categories",
-      message: "Mindestens 1 dataCategory muss dokumentiert sein.",
+      message: "At least 1 dataCategory must be documented.",
       gate: "G3b",
       severity: "error",
     });
@@ -106,7 +113,7 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   ) {
     blockers.push({
       code: "missing_subject_categories",
-      message: "Mindestens 1 dataSubjectCategory muss dokumentiert sein.",
+      message: "At least 1 dataSubjectCategory must be documented.",
       gate: "G3b",
       severity: "error",
     });
@@ -114,7 +121,7 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   if (snapshot.riskCount === 0) {
     blockers.push({
       code: "no_risks",
-      message: "Art. 35(7)(c): Mindestens 1 dpia_risk muss identifiziert sein.",
+      message: "Art. 35(7)(c): at least 1 dpia_risk must be identified.",
       gate: "G3b",
       severity: "error",
     });
@@ -122,7 +129,7 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   if (snapshot.measureCount === 0) {
     blockers.push({
       code: "no_measures",
-      message: "Art. 35(7)(d): Mindestens 1 dpia_measure muss entworfen sein.",
+      message: "Art. 35(7)(d): at least 1 dpia_measure must be designed.",
       gate: "G3b",
       severity: "error",
     });
@@ -133,7 +140,11 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   ) {
     blockers.push({
       code: "insufficient_mitigation",
-      message: `Nur ${snapshot.mitigatedRiskCount}/${snapshot.riskCount} Risks haben Measures. Mindestens 80% Abdeckung vor Completion.`,
+      message: `Only ${snapshot.mitigatedRiskCount}/${snapshot.riskCount} risks have measures. At least 80% coverage is required before completion.`,
+      params: {
+        mitigated: snapshot.mitigatedRiskCount,
+        total: snapshot.riskCount,
+      },
       gate: "G3b",
       severity: "warning",
     });
@@ -141,14 +152,14 @@ export function validateDpiaGate3Complete(snapshot: DpiaSnapshot): Blocker[] {
   return blockers;
 }
 
-/** G3c: Pending_Dpo_Review -> Approved -- DPO-Opinion + Sign-Off */
+/** G3c: Pending_Dpo_Review -> Approved -- DPO opinion + sign-off */
 export function validateDpiaGate3Approve(snapshot: DpiaSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
 
   if (!snapshot.dpoOpinion || snapshot.dpoOpinion.trim().length < 50) {
     blockers.push({
       code: "missing_dpo_opinion",
-      message: "DPO-Opinion muss dokumentiert sein (Art. 35(2)).",
+      message: "The DPO opinion must be documented (Art. 35(2)).",
       gate: "G3c",
       severity: "error",
     });
@@ -157,7 +168,7 @@ export function validateDpiaGate3Approve(snapshot: DpiaSnapshot): Blocker[] {
   if (!snapshot.residualRiskSignOffId) {
     blockers.push({
       code: "missing_sign_off",
-      message: "Residual-Risk-Sign-Off (Approver) erforderlich.",
+      message: "A residual-risk sign-off (approver) is required.",
       gate: "G3c",
       severity: "error",
     });
@@ -166,8 +177,7 @@ export function validateDpiaGate3Approve(snapshot: DpiaSnapshot): Blocker[] {
   if (snapshot.priorConsultationRequired && !snapshot.consultationDate) {
     blockers.push({
       code: "prior_consultation_overdue",
-      message:
-        "Prior-Consultation (Art. 36) erforderlich aber noch nicht erfolgt.",
+      message: "Prior consultation (Art. 36) required but not yet made.",
       gate: "G3c",
       severity: "error",
     });
@@ -200,7 +210,8 @@ export function validateDpiaTransition(
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition ${currentStatus} → ${targetStatus} nicht erlaubt.`,
+          message: `Transition ${currentStatus} → ${targetStatus} not allowed.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -212,7 +223,10 @@ export function validateDpiaTransition(
   if (currentStatus === "draft" && targetStatus === "in_progress") {
     gateBlockers = validateDpiaGate3Start(snapshot);
   }
-  if (currentStatus === "in_progress" && targetStatus === "completed") {
+  if (
+    currentStatus === "in_progress" &&
+    targetStatus === "pending_dpo_review"
+  ) {
     gateBlockers = validateDpiaGate3Complete(snapshot);
   }
   if (currentStatus === "pending_dpo_review" && targetStatus === "approved") {

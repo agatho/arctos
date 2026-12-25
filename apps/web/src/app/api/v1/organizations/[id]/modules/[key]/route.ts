@@ -101,6 +101,7 @@ export const PUT = withErrorHandler(async function PUT(
           return Response.json(
             {
               error: `Dependency not met: module '${reqKey}' must be enabled first`,
+              detailCode: "module_dependency_missing",
             },
             { status: 400 },
           );
@@ -145,6 +146,7 @@ export const PUT = withErrorHandler(async function PUT(
         return Response.json(
           {
             error: `Cannot disable '${moduleKey}' — the following modules depend on it: ${activeDeps.join(", ")}`,
+            detailCode: "module_has_dependents",
           },
           { status: 400 },
         );
@@ -236,6 +238,16 @@ export const PUT = withErrorHandler(async function PUT(
         entityType: "module_config",
         title: `${displayName} was ${action} by ${userName}`,
         message: `Module '${displayName}' status changed to '${body.uiStatus}'.`,
+        // [OP-450] Resolved in the reader's language (app list).
+        templateData: {
+          bodyKey:
+            action === "enabled"
+              ? "module_enabled"
+              : action === "disabled"
+                ? "module_disabled"
+                : "module_maintenance",
+          bodyParams: { moduleName: displayName, userName },
+        },
         createdBy: ctx.userId,
       }));
 

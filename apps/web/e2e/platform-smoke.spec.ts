@@ -110,10 +110,12 @@ test.describe("Platform Smoke Tests", () => {
       /risiko|risk|erstellen|create|neues|new|titel|title|beschreibung|description/i,
     );
 
-    // Should have input fields
-    const inputs = page.locator("input, textarea, select");
-    const inputCount = await inputs.count();
-    expect(inputCount).toBeGreaterThan(0);
+    // Should have input fields. `count()` does not wait, and the form renders
+    // after the page shell: wait for the first field instead (OP-503 — the
+    // count raced the render and failed both attempts on one CI run).
+    await expect(
+      page.locator("input:visible, textarea:visible, select:visible").first(),
+    ).toBeVisible();
   });
 
   // ── 4. Control Register ───────────────────────────────────
@@ -192,7 +194,7 @@ test.describe("Platform Smoke Tests", () => {
     await awaitAppReady(page);
 
     // Open user menu by clicking the avatar button
-    const userMenuBtn = page.locator('button[aria-label="User menu"]');
+    const userMenuBtn = page.locator('button[aria-label*="Benutzermenü"]');
     await userMenuBtn.click();
     await awaitAppReady(page);
 
@@ -217,7 +219,7 @@ test.describe("Platform Smoke Tests", () => {
     await awaitAppReady(page);
 
     // Open user menu and switch to English
-    await page.locator('button[aria-label="User menu"]').click();
+    await page.locator('button[aria-label*="Benutzermenü"]').click();
     await awaitAppReady(page);
 
     // Click EN button (it's a small button inside the language switcher)

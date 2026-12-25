@@ -1,73 +1,92 @@
 /**
- * Darstellungstoken der GRC-Schicht (Plan §3.3.1, §4.4).
+ * Presentation tokens of the GRC layer (Plan §3.3.1, §4.4).
  *
- * Zwei Dinge werden hier festgelegt und nirgends sonst:
+ * Two things are fixed here and nowhere else:
  *
- * 1. **Die Farb- und Formzeichen-Paare.** Jeder Ton hat eine Fläche *und* ein
- *    Formzeichen; Farbe ist nie der einzige Träger (§3.3.5 Regel 2). Die Werte
- *    sind gegen die Regeln aus §4.4 gerechnet — `test/grc/contrast.test.ts`
- *    rechnet sie bei jedem Lauf nach, damit ein „nur mal eben heller" auffliegt.
- * 2. **Die Geometrie der Slots.** Badges, Gutter, Pin-Schiene und LoD-Kante
- *    haben feste Maße; kein Layer darf eigene erfinden.
+ * 1. **The colour and shape-glyph pairs.** Every tone has a fill *and* a
+ *    shape glyph; colour is never the only carrier (§3.3.5 rule 2). The
+ *    values are computed against the rules from §4.4 —
+ *    `test/grc/contrast.test.ts` recomputes them on every run, so that a
+ *    "just make it a bit lighter" gets caught.
+ * 2. **The geometry of the slots.** Badges, gutter, pin rail and LoD edge
+ *    have fixed dimensions; no layer may invent its own.
  */
 
-/** Die sechs Signaltöne. Mehr gibt es nicht — Layer wählen aus dieser Liste. */
+import {
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
+
+/** The six signal tones. There are no more — layers choose from this list. */
 export type GrcTone =
   "neutral" | "ok" | "info" | "warn" | "critical" | "accent";
 
 /**
- * Formzeichen je Ton (§3.3.5 Regel 2, §4.4 Regel 5).
+ * Shape glyph per tone (§3.3.5 rule 2, §4.4 rule 5).
  *
- * Ausgewählt aus dem geometrischen Block von Unicode und dem Latin-1-Vorrat,
- * weil diese Zeichen in jeder verbreiteten Schrift vorhanden sind und beim
- * Rastern nicht zu Kästchen werden. Das ist keine Vorsicht auf Verdacht: die
- * erste Fassung benutzte ◆, ↗, ⚑ und 📄 — im gerasterten Beleg standen dort
- * leere Rechtecke. Emoji und Pfeilsymbole sind hier ein Fehler.
+ * Chosen from the geometric block of Unicode and the Latin-1 repertoire,
+ * because these characters exist in every common font and do not turn into
+ * boxes when rasterised. That is not caution on suspicion: the first version
+ * used ◆, ↗, ⚑ and 📄 — in the rasterised evidence there were empty
+ * rectangles in their place. Emoji and arrow symbols are a mistake here.
  */
 export const TONE_GLYPH: Readonly<Record<GrcTone, string>> = {
-  critical: "▲", // ▲ hoch
-  warn: "■", // ■ mittel
-  ok: "●", // ● niedrig
-  info: "▪", // ▪ Hinweis
-  neutral: "○", // ○ ohne Befund
-  accent: "§", // § Sonderkanal (Datenschutz, Rechtsbezug)
+  critical: "▲", // ▲ high
+  warn: "■", // ■ medium
+  ok: "●", // ● low
+  info: "▪", // ▪ note
+  neutral: "○", // ○ without a finding
+  accent: "§", // § special channel (data protection, legal reference)
 };
 
-/** Wortmarke je Ton — für Textalternative und Live-Region. */
-export const TONE_WORD: Readonly<Record<GrcTone, string>> = {
-  critical: "kritisch",
-  warn: "auffällig",
-  ok: "unauffällig",
-  info: "Hinweis",
-  neutral: "ohne Befund",
-  accent: "besonders",
+/**
+ * Word mark per tone — for text alternative and live region.
+ *
+ * [OP-546] A table of catalogue keys; {@link toneWord} turns one into text.
+ */
+export const TONE_WORD: Readonly<Record<GrcTone, BpmnTextKey>> = {
+  critical: "grc.tone.critical",
+  warn: "grc.tone.warn",
+  ok: "grc.tone.ok",
+  info: "grc.tone.info",
+  neutral: "grc.tone.neutral",
+  accent: "grc.tone.accent",
 };
+
+/** The word mark of a tone in the language of `text`. */
+export function toneWord(
+  tone: GrcTone,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return text.t(TONE_WORD[tone]);
+}
 
 export interface ToneColors {
-  /** Badge-Fläche: dunkel, weißer Text (≥ 4,5:1), ≥ 3:1 gegen Weiß. */
+  /** Badge fill: dark, white text (≥ 4.5:1), ≥ 3:1 against white. */
   readonly solid: string;
-  /** Heatmap-Tönung: L* ≥ 80, Beschriftung hält 4,5:1. */
+  /** Heatmap tint: L* ≥ 80, label keeps 4.5:1. */
   readonly tint: string;
-  /** Schraffurstrich auf der Tönung. */
+  /** Hatch stroke on the tint. */
   readonly hatch: string;
 }
 
 /**
- * Die Palette.
+ * The palette.
  *
- * Gerechnete Kennwerte (WCAG 2.2, siehe `contrast.ts`):
+ * Computed values (WCAG 2.2, see `contrast.ts`):
  *
- * | Ton      | solid   | Weißtext | vs. Weiß | tint    | L\*  | Text 4,5:1 |
+ * | Tone     | solid   | white tx | vs white | tint    | L\*  | text 4.5:1 |
  * |----------|---------|---------:|---------:|---------|-----:|-----------:|
- * | critical | #A4262C |     7,26 |     7,26 | #F5C2BC | 82,7 |      11,33 |
- * | warn     | #8A5A00 |     5,93 |     5,93 | #FBE3A2 | 90,8 |      14,12 |
- * | ok       | #1F6B3A |     6,52 |     6,52 | #C9E7D2 | 89,0 |      13,47 |
- * | info     | #1C4E80 |     8,57 |     8,57 | #D6E4F7 | 90,1 |      13,86 |
- * | neutral  | #444D56 |     8,60 |     8,60 | #EEF1F4 | 95,0 |      15,75 |
- * | accent   | #5B3E9B |     8,05 |     8,05 | #E4D8F5 | 88,1 |      13,13 |
+ * | critical | #A4262C |     7.26 |     7.26 | #F5C2BC | 82.7 |      11.33 |
+ * | warn     | #8A5A00 |     5.93 |     5.93 | #FBE3A2 | 90.8 |      14.12 |
+ * | ok       | #1F6B3A |     6.52 |     6.52 | #C9E7D2 | 89.0 |      13.47 |
+ * | info     | #1C4E80 |     8.57 |     8.57 | #D6E4F7 | 90.1 |      13.86 |
+ * | neutral  | #444D56 |     8.60 |     8.60 | #EEF1F4 | 95.0 |      15.75 |
+ * | accent   | #5B3E9B |     8.05 |     8.05 | #E4D8F5 | 88.1 |      13.13 |
  *
- * Schlechtestes Badge-gegen-Tönung-Paar: `warn` auf `critical`-Tönung mit
- * 3,76:1 — über der Schwelle 3:1 aus §4.4 Regel 2.
+ * Worst badge-against-tint pair: `warn` on the `critical` tint at 3.76:1 —
+ * above the 3:1 threshold from §4.4 rule 2.
  */
 export const GRC_PALETTE: Readonly<Record<GrcTone, ToneColors>> = {
   critical: { solid: "#A4262C", tint: "#F5C2BC", hatch: "#7A2B27" },
@@ -78,16 +97,16 @@ export const GRC_PALETTE: Readonly<Record<GrcTone, ToneColors>> = {
   accent: { solid: "#5B3E9B", tint: "#E4D8F5", hatch: "#452E77" },
 };
 
-/** Text auf einer Badge-Fläche. */
+/** Text on a badge fill. */
 export const BADGE_TEXT = "#FFFFFF";
-/** Elementbeschriftung — dieselbe Farbe wie in `draw/theme.ts`. */
+/** Element label — the same colour as in `draw/theme.ts`. */
 export const ELEMENT_TEXT = "#12181f";
-/** Canvas-Hintergrund — Bezugsfläche für Regel 2 aus §4.4. */
+/** Canvas background — the reference surface for rule 2 from §4.4. */
 export const CANVAS_BACKGROUND = "#ffffff";
 
 /**
- * Schraffurdichte. Die Stufe trägt die Intensität *zusätzlich* zur Farbe
- * (§4.4 Regel 3): abgestuft über Linienabstand, nicht über Farbsättigung.
+ * Hatch density. The level carries the intensity *in addition* to the colour
+ * (§4.4 rule 3): graded by line spacing, not by colour saturation.
  */
 export type HatchDensity = "none" | "light" | "medium" | "heavy";
 
@@ -99,7 +118,7 @@ export const HATCH_SPACING: Readonly<Record<HatchDensity, number>> = {
 };
 
 /* ------------------------------------------------------------------ *
- * Geometrie
+ * Geometry
  * ------------------------------------------------------------------ */
 
 export const BADGE = {
@@ -108,9 +127,9 @@ export const BADGE = {
   paddingX: 5,
   radius: 4,
   fontSize: 11,
-  /** Wie weit das Badge über die Elementkante ragt. */
+  /** How far the badge protrudes beyond the element edge. */
   overhang: 7,
-  /** Zeichenbreite bei `fontSize` — Schätzung, wie in `draw/text.ts`. */
+  /** Character width at `fontSize` — an estimate, as in `draw/text.ts`. */
   charWidth: 6.2,
 } as const;
 
@@ -118,63 +137,64 @@ export const GUTTER = {
   offsetY: 6,
   height: 15,
   fontSize: 10.5,
-  /** Höchstens drei Kennzahlen in einer Zeile (§3.3.1). */
+  /** At most three metrics in one line (§3.3.1). */
   maxEntries: 3,
 } as const;
 
 export const PIN = {
-  /** Abstand der Pin-Schiene links außerhalb des Shapes. */
+  /** Distance of the pin rail to the left outside the shape. */
   offsetX: 15,
   radius: 8,
   fontSize: 10,
 } as const;
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-006] Die Lane-Fußzeile — Maße des achten Slots.
+ * [ARCTOS-FULL-2026-08-31 · OP-006] The lane footer — dimensions of the
+ * eighth slot.
  *
- * Der Balken liegt **innerhalb** der Lane am unteren Rand, nicht darunter:
- * unterhalb einer Lane beginnt in einem Pool sofort die nächste, und ein
- * Balken zwischen zwei Rahmen gehörte sichtbar zu keinem von beiden. Die Höhe
- * ist bewusst kleiner als eine Gutterzeile — er ist ein Vergleich, keine
- * Kennzahlenzeile, und darf die Aktivitäten in der Lane nicht bedrängen.
+ * The bar lies **inside** the lane at the bottom edge, not below it: below a
+ * lane in a pool the next one begins immediately, and a bar between two
+ * frames would visibly belong to neither of them. The height is deliberately
+ * smaller than a gutter line — it is a comparison, not a metrics line, and
+ * must not crowd the activities in the lane.
  */
 export const LANE_FOOTER = {
-  /** Höhe des Balkens. */
+  /** Height of the bar. */
   height: 6,
-  /** Abstand zur Unterkante der Lane. */
+  /** Distance to the bottom edge of the lane. */
   offsetY: 4,
-  /** Höchstbreite als Anteil der Lane-Breite — nie über die Kante hinaus. */
+  /** Maximum width as a share of the lane width — never beyond the edge. */
   maxWidthRatio: 0.6,
-  /** Mindestbreite, damit auch ein Anteil von 1 % sichtbar bleibt. */
+  /** Minimum width, so that even a share of 1 % stays visible. */
   minWidth: 3,
   fontSize: 10,
-  /** Abstand zwischen Balken und Beschriftung. */
+  /** Gap between bar and label. */
   labelGap: 6,
 } as const;
 
 export const LOD_STRIPE = {
   width: 4,
-  /** Abstand nach links, damit die Kante die Kontur nicht überdeckt. */
+  /** Offset to the left, so that the edge does not cover the outline. */
   offsetX: 3,
 } as const;
 
 export const ARC = {
   strokeWidth: 2,
   dash: "7,4",
-  /** Wie weit der Bogen aus der direkten Verbindung ausschert. */
+  /** How far the arc veers out of the direct connection. */
   bulge: 55,
   lockSize: 11,
-  /** Der Bogen beschriftet sich kurz — sonst legt sich der Text über das Bild. */
+  /** The arc labels itself briefly — otherwise the text lies across the picture. */
   maxLabelWidth: 150,
 } as const;
 
 export const EDGE_DECORATION = {
-  /** Breite der äußeren Linie der Doppelkante (Vertrauensgrenze). */
+  /** Width of the outer line of the double edge (trust boundary). */
   outerWidth: 7,
   innerWidth: 3,
   chipHeight: 16,
   chipFontSize: 10,
-  /** Strichstärkenbereich für die Häufigkeitskodierung. */
+  /** Stroke-width range for the frequency coding. */
   minFlowWidth: 1.5,
   maxFlowWidth: 6,
 } as const;
@@ -194,7 +214,7 @@ export const LEGEND = {
   paddingX: 8,
 } as const;
 
-/** Geschätzte Breite eines Badges für `text`. */
+/** Estimated width of a badge for `text`. */
 export function badgeWidth(text: string): number {
   return Math.max(
     BADGE.minWidth,

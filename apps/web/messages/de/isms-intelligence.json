@@ -10,7 +10,7 @@
     "table": {
       "controlRef": "Kontrollreferenz",
       "controlTitle": "Kontrolle",
-      "gapType": "Lueckentyp",
+      "gapType": "Lückentyp",
       "confidence": "Konfidenz",
       "reasoning": "KI-Begründung",
       "priority": "Priorität",
@@ -39,16 +39,20 @@
     },
     "filters": {
       "all": "Alle",
-      "gapsOnly": "Nur Luecken",
+      "gaps": "Nur Lücken",
       "highConfidence": "Hohe Konfidenz (>80%)",
       "pending": "Ausstehend"
     },
     "summary": {
-      "totalGaps": "Gesamt-Luecken",
+      "totalGaps": "Gesamt-Lücken",
       "notCovered": "Nicht abgedeckt",
       "partial": "Teilweise",
       "full": "Vollständig"
-    }
+    },
+    "suggestionAccepted": "Vorschlag angenommen",
+    "suggestionRejected": "Vorschlag abgelehnt",
+    "gapsIdentified": "{count, plural, one {# Lücke identifiziert} other {# Lücken identifiziert}}",
+    "analysisFailed": "Analyse fehlgeschlagen"
   },
   "roadmap": {
     "title": "KI Reifegradentwicklung",
@@ -68,16 +72,18 @@
       "currentLevel": "Aktuell",
       "targetLevel": "Ziel",
       "effort": "Aufwand",
-      "effortFte": "VZAe-Monate",
+      "effortFte": "VZÄ-Monate",
       "priority": "Priorität",
       "quarter": "Quartal",
       "quickWin": "Quick Win",
-      "dependencies": "Abhängigkeiten"
+      "dependencies": "Abhängigkeiten",
+      "title": "Titel",
+      "status": "Status"
     },
     "effort": {
-      "S": "Klein (<1 VZAe-Monat)",
-      "M": "Mittel (1-3 VZAe-Monate)",
-      "L": "Gross (>3 VZAe-Monate)"
+      "S": "Klein (<1 VZÄ-Monat)",
+      "M": "Mittel (1–3 VZÄ-Monate)",
+      "L": "Groß (>3 VZÄ-Monate)"
     },
     "status": {
       "proposed": "Vorgeschlagen",
@@ -92,6 +98,10 @@
       "Q3": "Q3",
       "Q4": "Q4",
       "Unassigned": "Nicht zugeordnet"
-    }
+    },
+    "levelOption": "Stufe {level}",
+    "statusUpdated": "Status aktualisiert",
+    "actionsGenerated": "{count, plural, one {# Verbesserungsmaßnahme erstellt} other {# Verbesserungsmaßnahmen erstellt}}",
+    "generationFailed": "Erstellung fehlgeschlagen"
   }
 }

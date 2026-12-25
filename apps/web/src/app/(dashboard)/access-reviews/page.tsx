@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { useSession } from "next-auth/react";
 import {
   Users,
@@ -33,22 +34,24 @@ interface UserRole {
 
 export default function AccessReviewsPage() {
   const t = useTranslations("accessReview");
+  const tLod = useTranslations("lod");
+  const label = useEnumLabel();
   const { data: _session } = useSession();
   const { formatDate } = useDateFormat();
   const [_reviewing, _setReviewing] = useState<Set<string>>(new Set());
   const [approved, setApproved] = useState<Set<string>>(new Set());
   const [revoked, setRevoked] = useState<Set<string>>(new Set());
 
-  // [ARCTOS-FULL-2026-08-31 · OP-050] Vorher `limit=200` + `if (res.ok)` ohne
-  // else. Der Server lehnt `limit > 100` mit 422 ab (#NIGHT-059), also stand
-  // hier für jeden Mandanten eine leere Zugriffsüberprüfung — und eine leere
-  // Zugriffsüberprüfung liest sich wie das Ergebnis „keine Berechtigungen zu
-  // prüfen", nicht wie ein Fehler. Jetzt geblättert und der Fehler benannt.
+  // [ARCTOS-FULL-2026-08-31 · OP-050] Previously `limit=200` + `if (res.ok)`
+  // without else. The server rejects `limit > 100` with 422 (#NIGHT-059), so
+  // every tenant saw an empty access review here — and an empty
+  // access review reads like the result "no permissions to
+  // review", not like an error. Now paginated and the error named.
   //
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Ein Fehler wird wie vorher
-  // protokolliert und landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). An error is logged as before
+  // and ends up in the query's error state.
   const {
     data: users = [],
     isPending: loading,
@@ -84,7 +87,7 @@ export default function AccessReviewsPage() {
           isActive: u.isActive ?? true,
         }));
       } catch (err) {
-        console.error("access-reviews: Nutzerliste nicht geladen", err);
+        console.error("access-reviews: user list not loaded", err);
         throw err;
       }
     },
@@ -137,8 +140,8 @@ export default function AccessReviewsPage() {
 
   return (
     <div className="space-y-6">
-      {/* [ARCTOS-FULL-2026-08-31 · OP-050] Ein Ladefehler darf hier nicht als
-          „keine Berechtigungen zu prüfen" durchgehen. */}
+      {/* [ARCTOS-FULL-2026-08-31 · OP-050] A load error must not pass here as
+          "no permissions to review". */}
       {loadError && (
         <div
           role="alert"
@@ -253,11 +256,11 @@ export default function AccessReviewsPage() {
                         variant="outline"
                         className={`text-[10px] ${roleColors[user.role] ?? ""}`}
                       >
-                        {user.role}
+                        {label("role", user.role)}
                       </Badge>
                       {user.lineOfDefense !== "-" && (
                         <Badge variant="outline" className="text-[10px]">
-                          {user.lineOfDefense}. Linie
+                          {enumLabel(tLod, "", user.lineOfDefense)}
                         </Badge>
                       )}
                     </div>

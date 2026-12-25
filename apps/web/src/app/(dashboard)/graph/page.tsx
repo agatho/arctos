@@ -19,15 +19,15 @@ import { Card } from "@/components/ui/card";
 
 import type { GraphStatsResponse } from "@grc/shared";
 import { GRAPH_ENTITY_COLORS } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
-export default function GraphOverviewPage() {
+function GraphOverviewPageContent() {
   const t = useTranslations("graph");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort und ein
-  // Netzfehler liefern wie vorher `null`; der Netzfehler wird wie vorher
-  // protokolliert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response and a network error
+  // yield `null`, as before; the network error is logged, as before.
   const {
     data: stats = null,
     isPending: loading,
@@ -232,5 +232,14 @@ export default function GraphOverviewPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function GraphOverviewPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <GraphOverviewPageContent />
+    </>
   );
 }

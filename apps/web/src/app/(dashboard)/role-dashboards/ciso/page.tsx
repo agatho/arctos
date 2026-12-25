@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useEnumLabel } from "@/lib/enum-label";
 
 interface CisoDashboardData {
   riskPosture: Record<string, number>;
@@ -21,6 +22,7 @@ interface CisoDashboardData {
 
 export default function CisoDashboardPage() {
   const t = useTranslations("roleDashboards");
+  const label = useEnumLabel();
   const [data, setData] = useState<CisoDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -102,7 +104,7 @@ export default function CisoDashboardPage() {
                     <div>
                       <p className="font-medium">{risk.title}</p>
                       <p className="text-sm text-muted-foreground">
-                        {risk.status}
+                        {label("status", risk.status)}
                       </p>
                     </div>
                   </div>
@@ -113,7 +115,7 @@ export default function CisoDashboardPage() {
                         : "secondary"
                     }
                   >
-                    {risk.risk_level}
+                    {label("riskLevel", risk.risk_level)}
                   </Badge>
                 </div>
               ),

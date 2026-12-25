@@ -1,18 +1,18 @@
 // Cron Job: Audit-Remediation-Deadline-Monitor
 // Overnight-Session Task 10.
 //
-// Zwei Quellen:
-//   1. audit_checklist_item.remediation_deadline — Auditor hat beim
-//      Erfassen eine Frist gesetzt (Migration 0290).
-//   2. finding.remediation_due_date — explizit angelegtes Finding.
+// Two sources:
+//   1. audit_checklist_item.remediation_deadline — the auditor set a
+//      deadline when recording the item (migration 0290).
+//   2. finding.remediation_due_date — an explicitly created finding.
 //
-// Für jede überfällige oder in ≤7 Tagen fällige Position wird eine
-// Notification vom Typ `deadline_approaching` erzeugt. Empfänger ist der
-// Lead-Auditor des Audits (bei checklist_item) oder finding.owner_id.
+// For every item that is overdue or due within ≤7 days, a notification
+// of type `deadline_approaching` is created. The recipient is the
+// lead auditor of the audit (for checklist_item) or finding.owner_id.
 //
-// Läuft einmal pro Tag (Default 07:00 UTC, konfigurierbar via Cron).
-// ISO 27001 § 10.1 / ISO 9001 § 10.2: Nichtkonformitäten sind zu behandeln
-// und der Fortschritt zu überwachen.
+// Runs once per day (default 07:00 UTC, configurable via cron).
+// ISO 27001 § 10.1 / ISO 9001 § 10.2: nonconformities must be addressed
+// and their progress monitored.
 
 import {
   db,
@@ -23,7 +23,7 @@ import {
 } from "@grc/db";
 import { and, isNull, isNotNull, lt, eq, inArray, sql } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
-import { insertNotification } from "../lib/notify";
+import { catalogueNotification, insertNotification } from "../lib/notify";
 
 import { log } from "../lib/logger";
 interface AuditRemediationResult {
@@ -46,7 +46,7 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
     let notifiedChecklistItems = 0;
     let notifiedFindings = 0;
 
-    // ── 1. Checklist-Items mit überfälliger oder baldiger Frist ──
+    // ── 1. Checklist items with an overdue or imminent deadline ──
     const overdueItems = await db
       .select({
         id: auditChecklistItem.id,
@@ -56,7 +56,7 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
         result: auditChecklistItem.result,
         remediationDeadline: auditChecklistItem.remediationDeadline,
         riskRating: auditChecklistItem.riskRating,
-        // Per Checkliste → Audit → Lead-Auditor
+        // Per checklist → audit → lead auditor
         auditId: audit.id,
         auditTitle: audit.title,
         leadAuditorId: audit.leadAuditorId,
@@ -97,6 +97,18 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
             ? item.question.slice(0, 97) + "..."
             : item.question;
 
+        // [OP-546] Stored title and message come from the same catalogue
+        // entry as `bodyKey` (see catalogueNotification).
+        const text = catalogueNotification(
+          overdue
+            ? "audit_remediation_item_overdue"
+            : "audit_remediation_item_due_soon",
+          {
+            days: absDays,
+            auditTitle: item.auditTitle ?? "?",
+            question: questionSnippet,
+          },
+        );
         await insertNotification(
           {
             userId: item.leadAuditorId,
@@ -104,10 +116,8 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
             type: "deadline_approaching" as const,
             entityType: "audit_checklist_item",
             entityId: item.id,
-            title: overdue
-              ? `Korrektur überfällig: ${absDays} Tag(e)`
-              : `Korrektur fällig in ${absDays} Tag(en)`,
-            message: `NC-Bewertung in Audit "${item.auditTitle ?? "?"}": ${questionSnippet}`,
+            title: text.title,
+            message: text.message,
             channel: "both" as const,
             templateKey: "audit_remediation_deadline",
             templateData: {
@@ -120,6 +130,8 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
               remediationDeadline: item.remediationDeadline,
               daysDiff,
               overdue,
+              bodyKey: text.bodyKey,
+              bodyParams: text.bodyParams,
             },
             createdAt: now,
             updatedAt: now,
@@ -135,7 +147,7 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
       }
     }
 
-    // ── 2. Findings mit überfälliger oder baldiger Frist ──
+    // ── 2. Findings with an overdue or imminent deadline ──
     const overdueFindings = await db
       .select({
         id: finding.id,
@@ -171,6 +183,17 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
         const overdue = daysDiff < 0;
         const absDays = Math.abs(daysDiff);
 
+        const text = catalogueNotification(
+          overdue
+            ? "audit_remediation_finding_overdue"
+            : "audit_remediation_finding_due_soon",
+          {
+            days: absDays,
+            title: f.title,
+            severity: f.severity,
+            dueDate: f.remediationDueDate ?? "",
+          },
+        );
         await insertNotification(
           {
             userId: f.ownerId,
@@ -178,10 +201,8 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
             type: "deadline_approaching" as const,
             entityType: "finding",
             entityId: f.id,
-            title: overdue
-              ? `Finding überfällig: ${absDays} Tag(e)`
-              : `Finding-Korrektur fällig in ${absDays} Tag(en)`,
-            message: `Finding "${f.title}" (Severity: ${f.severity}) — Frist: ${f.remediationDueDate}`,
+            title: text.title,
+            message: text.message,
             channel: "both" as const,
             templateKey: "audit_finding_deadline",
             templateData: {
@@ -193,6 +214,8 @@ export const processAuditRemediationDeadlines = withCronInstrumentation(
               daysDiff,
               overdue,
               auditId: f.auditId,
+              bodyKey: text.bodyKey,
+              bodyParams: text.bodyParams,
             },
             createdAt: now,
             updatedAt: now,

@@ -1,63 +1,61 @@
 /**
- * OP-027 — Die BPMN-Fläche, mit der Maus bedient.
+ * OP-027 — The BPMN canvas, operated with the mouse.
  *
- * [WELLE-6C · 2026-09-07]
+ * [WAVE-6C · 2026-09-07]
  *
- * Bis hierher gab es im ganzen Baum keinen einzigen E2E-Test, der die
- * Zeichenfläche des Prozesseditors ANFASST. `process-map`, `process-portal`
- * und `bpm-approval-pipeline` sprechen ausschliesslich die API an oder prüfen,
- * dass eine Seite lädt; `apps/web/e2e/**` und `tests/e2e/**` enthalten keine
- * einzige Interaktion mit `.djs-*`. Damit war die zentrale Behauptung des
- * Produkts — „ein Mensch kann hier ein Diagramm zeichnen" — unbelegt.
+ * Until now there was not a single E2E test anywhere in the tree that
+ * actually TOUCHES the process editor's drawing canvas. `process-map`,
+ * `process-portal` and `bpm-approval-pipeline` talk exclusively to the API or
+ * check that a page loads; `apps/web/e2e/**` and `tests/e2e/**` contain not a
+ * single interaction with `.djs-*`. That left the product's central claim —
+ * "a human can draw a diagram here" — unproven.
  *
- * Dieser Test belegt sie, und zwar auf dem Weg, den ein Mensch nimmt:
+ * This test proves it, and does so along the path a human takes:
  *
- *   1. Vorrat (Palette) anklicken, Fläche anklicken → ein Element ENTSTEHT
- *   2. Startereignis anklicken → Kontextmenü → „verbinden" → Ziel anklicken
- *      → eine Kante ENTSTEHT
- *   3. „Save" anklicken → eine neue Version wird gespeichert
- *   4. Die gespeicherte Version wird über die API ZURÜCKGELESEN und muss die
- *      Aufgabe und den Sequenzfluss enthalten — mit genau den Bezeichnern,
- *      die die Fläche vergeben hat
+ *   1. Click the palette, click the canvas → an element COMES INTO BEING
+ *   2. Click the start event → context pad → "connect" → click the target
+ *      → an edge COMES INTO BEING
+ *   3. Click "Save" → a new version is saved
+ *   4. The saved version is READ BACK through the API and must contain the
+ *      task and the sequence flow — with exactly the identifiers the canvas
+ *      assigned
  *
- * **Warum Schritt 4 der eigentliche Punkt ist.** Ein Test, der nur prüft, dass
- * nach dem Klick ein zusätzliches `<g class="djs-shape">` im DOM steht, prüft
- * diagram-js, nicht ARCTOS. Erst der Rückweg über
- * `GET /api/v1/processes/:id/versions` zeigt, dass die Geste durch
- * `saveXml() → POST /versions → parseBpmnXml → process_step` gelaufen ist —
- * also durch den Teil, der uns gehört. Die Zusicherungen sind entsprechend
- * gesetzt: die Bezeichner werden aus dem DOM GELESEN und im gespeicherten XML
- * WIEDERGEFUNDEN, nicht bloss auf Vorhandensein irgendeiner Aufgabe geprüft.
+ * **Why step 4 is the real point.** A test that only checks that an extra
+ * `<g class="djs-shape">` is in the DOM after the click is testing
+ * diagram-js, not ARCTOS. Only the return path via
+ * `GET /api/v1/processes/:id/versions` shows that the gesture went through
+ * `saveXml() → POST /versions → parseBpmnXml → process_step` — that is,
+ * through the part that is ours. The assertions are set accordingly: the
+ * identifiers are READ from the DOM and FOUND AGAIN in the saved XML, not
+ * merely checked for the presence of some task.
  *
- * **Warum als `process_owner`.** `processes/[id]/page.tsx:416` setzt
- * `canEdit = admin || process_owner`, und `readOnly = !canEdit` entscheidet in
- * `bpmn-editor.tsx`, ob überhaupt ein Modeler statt eines Viewers geladen
- * wird. Mit dem Konto aus `db:seed:e2e-users` ist das die produktive Rolle,
- * nicht ein Administrator, dem ohnehin alles offensteht.
+ * **Why as `process_owner`.** `processes/[id]/page.tsx:416` sets
+ * `canEdit = admin || process_owner`, and `readOnly = !canEdit` decides in
+ * `bpmn-editor.tsx` whether a modeler is loaded at all instead of a viewer.
+ * With the account from `db:seed:e2e-users` that is the productive role, not
+ * an administrator to whom everything is open anyway.
  *
- * **Engine.** Vorgabe ist `legacy` (bpmn-js) — `feature-flags.ts` sagt es
- * ausdrücklich, und das ist, was ein Benutzer heute bekommt. Der zweite Test
- * fährt dieselbe Geste über `?engine=arctos` gegen die Eigenimplementierung,
- * damit der Umstieg (Plan §5.4) nicht ungeprüft bleibt. Beide Engines rendern
- * auf diagram-js, also gilt derselbe DOM-Vertrag: `.djs-palette`
+ * **Engine.** The default is `legacy` (bpmn-js) — `feature-flags.ts` says so
+ * explicitly, and that is what a user gets today. The second test runs the
+ * same gesture via `?engine=arctos` against the in-house implementation, so
+ * that the switch-over (plan §5.4) does not go untested. Both engines render
+ * on diagram-js, so the same DOM contract applies: `.djs-palette`
  * `[data-action=…]`, `.djs-element[data-element-id=…]`, `.djs-context-pad`.
  */
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { STORAGE_STATE_OWNER } from "./fixtures/storage";
 
-/** Mitte eines SVG-Knotens in Seitenkoordinaten. */
+/** Centre of an SVG node in page coordinates. */
 async function centerOf(locator: Locator): Promise<{ x: number; y: number }> {
   const box = await locator.boundingBox();
-  expect(
-    box,
-    "das Element hat keine Ausdehnung auf dem Bildschirm",
-  ).not.toBeNull();
+  expect(box, "the element has no extent on screen").not.toBeNull();
   return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
 }
 
 /**
- * Die Bezeichner aller Formen auf der Fläche, ohne die Kanten.
- * `data-element-id` vergibt diagram-js (`ElementRegistry`), beide Engines.
+ * The identifiers of all shapes on the canvas, excluding the edges.
+ * `data-element-id` is assigned by diagram-js (`ElementRegistry`), both
+ * engines.
  */
 async function shapeIds(page: Page): Promise<string[]> {
   return page.$$eval(".djs-element.djs-shape[data-element-id]", (nodes) =>
@@ -71,7 +69,7 @@ async function connectionIds(page: Page): Promise<string[]> {
   );
 }
 
-/** Die aktuell ausgewählten Elemente — diagram-js setzt `.selected`. */
+/** The currently selected elements — diagram-js sets `.selected`. */
 async function selectedIds(page: Page): Promise<string[]> {
   return page.$$eval(".djs-element.selected[data-element-id]", (nodes) =>
     nodes.map((n) => n.getAttribute("data-element-id") ?? ""),
@@ -79,20 +77,20 @@ async function selectedIds(page: Page): Promise<string[]> {
 }
 
 /**
- * Wählt eine Form durch einen Mausklick auf ihre Mitte aus.
+ * Selects a shape with a mouse click on its centre.
  *
- * Warum nicht `locator.click()`: Playwrights Klickbarkeitsprüfung fragt
- * `elementFromPoint` und bekommt bei der arctos-Engine das Wurzel-
- * `<svg data-element-id="Process_1">` zurück; sie hält den Klick dann für
- * abgefangen und wartet bis zum Zeitlimit. Ein Mensch klickt trotzdem, und
- * genau das tut `page.mouse.click`.
+ * Why not `locator.click()`: Playwright's clickability check queries
+ * `elementFromPoint` and, with the arctos engine, gets the root
+ * `<svg data-element-id="Process_1">` back; it then considers the click
+ * intercepted and waits until the timeout. A human clicks anyway, and that is
+ * exactly what `page.mouse.click` does.
  *
- * Warum eine Schleife: das Absetzen eines Elements verschiebt den Ausschnitt —
- * gemessen wanderte `StartEvent_1` dabei von y=602 auf y=309 —, und die
- * Verschiebung läuft nicht in demselben Bildschirmaufbau ab wie das Absetzen.
- * Deshalb wird die Koordinate VOR JEDEM Klick neu bestimmt. Drei Versuche,
- * nicht beliebig viele: eine Fläche, die nach drei gezielten Klicks nicht
- * auswählt, ist kaputt und soll das melden.
+ * Why a loop: dropping an element shifts the viewport — measured,
+ * `StartEvent_1` moved from y=602 to y=309 in the process — and the shift does
+ * not happen in the same render frame as the drop. That is why the coordinate
+ * is re-determined BEFORE EVERY click. Three attempts, not arbitrarily many: a
+ * canvas that does not select after three targeted clicks is broken and
+ * should report that.
  */
 async function clickShape(page: Page, elementId: string): Promise<void> {
   const shape = page.locator(`.djs-element[data-element-id="${elementId}"]`);
@@ -111,16 +109,16 @@ async function clickShape(page: Page, elementId: string): Promise<void> {
   }
   expect(
     await selectedIds(page),
-    `drei Klicks auf ${elementId} haben es nicht ausgewählt — die Fläche ` +
-      "nimmt keine Auswahl an",
+    `three clicks on ${elementId} did not select it — the canvas ` +
+      "accepts no selection",
   ).toEqual([elementId]);
 }
 
 /**
- * Legt einen leeren Prozess an und liefert seine Id. Der Prozess bekommt
- * serverseitig `EMPTY_BPMN_XML` (packages/shared/src/bpmn-parser.ts:290) —
- * ein einzelnes `StartEvent_1`. Genau das ist die Ausgangslage eines Menschen,
- * der einen neuen Prozess modellieren will.
+ * Creates an empty process and returns its id. On the server side the
+ * process gets `EMPTY_BPMN_XML` (packages/shared/src/bpmn-parser.ts:290) — a
+ * single `StartEvent_1`. That is exactly the starting point of a human who
+ * wants to model a new process.
  */
 async function createProcess(
   request: { post: (u: string, o: object) => Promise<any> },
@@ -129,31 +127,31 @@ async function createProcess(
   const res = await request.post("/api/v1/processes", {
     data: {
       name: `e2e-canvas-${label}-${Date.now()}`,
-      description: "OP-027: Nachweis, dass die Zeichenfläche bedienbar ist.",
+      description: "OP-027: proof that the canvas can be operated.",
       level: 2,
     },
   });
   expect(res.ok(), await res.text()).toBeTruthy();
   const id: string = (await res.json()).data.id;
-  expect(id, "POST /api/v1/processes lieferte keine Id").toBeTruthy();
+  expect(id, "POST /api/v1/processes returned no id").toBeTruthy();
   return id;
 }
 
 /**
- * Die Geste — bis auf einen Schritt für beide Engines dieselbe.
+ * The gesture — the same for both engines except for one step.
  *
- * Der eine Unterschied ist keine Schwäche, sondern eine Entscheidung der
- * eigenen Engine: `connect` im Kontextmenü startet dort **keinen Ziehvorgang**,
- * sondern eine Betriebsart, die mit `←`/`→` durch die nach den Regeln
- * ZULÄSSIGEN Ziele blättert und mit `Enter` verbindet
- * (`packages/bpmn/src/editor/ConnectMode.ts`, Kopfkommentar: „Ein Ziehvorgang
- * lässt sich ohne Zeigegerät nicht nachbilden, und ein Editor, in dem man
- * Elemente anlegen, aber nicht verbinden kann, ist kein Editor"). Der Test
- * bedient deshalb je Engine die Geste, die die Engine anbietet — und prüft bei
- * `arctos` zusätzlich, dass ein Ziel überhaupt als zulässig markiert wird.
+ * The one difference is not a weakness but a decision of the in-house
+ * engine: `connect` in the context pad there starts **no drag operation**,
+ * but a mode that cycles with `←`/`→` through the targets PERMITTED by the
+ * rules and connects with `Enter` (`packages/bpmn/src/editor/ConnectMode.ts`,
+ * header comment: "A drag operation cannot be reproduced without a pointing
+ * device, and an editor in which you can create elements but not connect
+ * them is not an editor"). The test therefore operates, per engine, the
+ * gesture the engine offers — and for `arctos` additionally checks that a
+ * target is marked as permitted at all.
  *
- * Liefert die Bezeichner, die die Fläche vergeben hat, damit der Aufrufer sie
- * im gespeicherten XML wiederfinden kann.
+ * Returns the identifiers the canvas assigned, so that the caller can find
+ * them again in the saved XML.
  */
 async function drawTaskAndConnect(
   page: Page,
@@ -162,7 +160,7 @@ async function drawTaskAndConnect(
   const palette = page.locator(".djs-palette");
   await expect(
     palette,
-    "kein Vorrat (Palette) — der Editor ist nicht im Bearbeitungsmodus geladen",
+    "no palette — the editor is not loaded in edit mode",
   ).toBeVisible({ timeout: 60000 });
 
   const startEvent = page.locator(
@@ -170,22 +168,22 @@ async function drawTaskAndConnect(
   );
   await expect(
     startEvent,
-    "das Startereignis des leeren Prozesses ist nicht auf der Fläche",
+    "the start event of the empty process is not on the canvas",
   ).toBeVisible();
 
   const shapesBefore = await shapeIds(page);
   expect(
     shapesBefore,
-    "der leere Prozess sollte mit genau einer Form beginnen",
+    "the empty process should start with exactly one shape",
   ).toContain("StartEvent_1");
 
-  // ── 1. Aufgabe aus dem Vorrat setzen ────────────────────────────────────
-  // diagram-js: ein Klick auf den Eintrag startet `create` mit
-  // `autoActivate`, der nächste Klick auf der Fläche setzt das Element ab.
+  // ── 1. Place a task from the palette ────────────────────────────────────
+  // diagram-js: a click on the entry starts `create` with `autoActivate`,
+  // the next click on the canvas drops the element.
   const taskEntry = palette.locator('[data-action="create.task"]');
   await expect(
     taskEntry,
-    "der Vorrat hat keinen Eintrag 'create.task'",
+    "the palette has no entry 'create.task'",
   ).toBeVisible();
   await taskEntry.click();
 
@@ -198,8 +196,8 @@ async function drawTaskAndConnect(
   await expect
     .poll(async () => (await shapeIds(page)).length, {
       message:
-        "nach Klick auf 'Aufgabe' und Klick auf die Fläche ist keine " +
-        "zusätzliche Form entstanden — die Fläche nimmt keine Eingabe an",
+        "after a click on 'Task' and a click on the canvas no " +
+        "additional shape appeared — the canvas accepts no input",
     })
     .toBeGreaterThan(shapesBefore.length);
 
@@ -207,32 +205,32 @@ async function drawTaskAndConnect(
   const newShapes = shapesAfter.filter((id) => !shapesBefore.includes(id));
   expect(
     newShapes,
-    `erwartet genau eine neue Form, bekommen: ${JSON.stringify(newShapes)}`,
+    `expected exactly one new shape, got: ${JSON.stringify(newShapes)}`,
   ).toHaveLength(1);
   const taskId = newShapes[0]!;
 
-  // ── 2. Verbinden über das Kontextmenü des Startereignisses ──────────────
+  // ── 2. Connect via the start event's context pad ────────────────────────
   //
-  // Drei Feinheiten, alle gemessen und nicht geraten:
+  // Three subtleties, all measured rather than guessed:
   //
-  //  * Geklickt wird über die MAUSKOORDINATE, nicht über `locator.click()`.
-  //    Playwrights Klickbarkeitsprüfung fragt `elementFromPoint` und bekommt
-  //    bei der arctos-Engine das Wurzel-`<svg data-element-id="Process_1">`
-  //    zurück; sie hält den Klick dann für abgefangen und wartet bis zum
-  //    Zeitlimit. Ein Mensch klickt trotzdem auf das Startereignis, und genau
-  //    das tut `page.mouse.click`.
+  //  * The click goes via the MOUSE COORDINATE, not via `locator.click()`.
+  //    Playwright's clickability check queries `elementFromPoint` and, with
+  //    the arctos engine, gets the root `<svg data-element-id="Process_1">`
+  //    back; it then considers the click intercepted and waits until the
+  //    timeout. A human clicks on the start event anyway, and that is exactly
+  //    what `page.mouse.click` does.
   //
-  //  * Die Koordinate wird NEU BESTIMMT. Das Absetzen der Aufgabe verschiebt
-  //    den Ausschnitt: gemessen wanderte `StartEvent_1` dabei von y=602 auf
-  //    y=309. Eine vor dem Absetzen gemerkte Koordinate zeigt danach auf leere
-  //    Fläche — der Klick hebt dann die Auswahl auf, statt sie zu setzen.
+  //  * The coordinate is RE-DETERMINED. Dropping the task shifts the
+  //    viewport: measured, `StartEvent_1` moved from y=602 to y=309 in the
+  //    process. A coordinate remembered before the drop then points at empty
+  //    canvas — the click then clears the selection instead of setting it.
   //
-  //  * Das Kontextmenü ist EIN wiederverwendeter DOM-Knoten. Direkt nach dem
-  //    Absetzen der Aufgabe steht es noch an DEREN Seite; wer sofort auf
-  //    `connect` klickt, verbindet die Aufgabe mit sich selbst — gemessen im
-  //    ersten Lauf dieses Tests: `sourceRef="Activity_…" targetRef="Activity_…"`.
-  //    Gewartet wird deshalb auf die AUSWAHL (`.djs-element.selected`), nicht
-  //    auf das blosse Vorhandensein eines Menüs.
+  //  * The context pad is ONE reused DOM node. Directly after the task is
+  //    dropped it is still next to THAT task; whoever clicks `connect` at
+  //    once connects the task to itself — measured in the first run of this
+  //    test: `sourceRef="Activity_…" targetRef="Activity_…"`. That is why the
+  //    wait is for the SELECTION (`.djs-element.selected`), not for the mere
+  //    presence of a pad.
   const taskShape = page.locator(`.djs-element[data-element-id="${taskId}"]`);
   const connectionsBefore = await connectionIds(page);
 
@@ -241,34 +239,34 @@ async function drawTaskAndConnect(
   const contextPad = page.locator(".djs-context-pad");
   await expect(
     contextPad,
-    "das Kontextmenü erscheint nicht, wenn ein Element ausgewählt wird",
+    "the context pad does not appear when an element is selected",
   ).toBeVisible();
 
   const connectEntry = contextPad.locator('[data-action="connect"]');
   await expect(
     connectEntry,
-    "das Kontextmenü kennt keine Aktion 'connect'",
+    "the context pad has no action 'connect'",
   ).toBeVisible();
   await connectEntry.click();
 
   if (engine === "legacy") {
-    // bpmn-js: Ziehvorgang, den ein Klick auf das Ziel beendet.
+    // bpmn-js: a drag operation that a click on the target ends.
     const taskCenter = await centerOf(taskShape);
     await page.mouse.move(taskCenter.x, taskCenter.y);
     await page.mouse.click(taskCenter.x, taskCenter.y);
   } else {
-    // arctos: Zielauswahl über die Tastatur. Erst muss die Aufgabe überhaupt
-    // als zulässiges Ziel angeboten werden — `ConnectMode` fragt dafür
-    // `rules.allowed("connection.create", …)` je Ziel einzeln. Wird sie nicht
-    // angeboten, ist das kein Bedienfehler des Tests, sondern eine Regel, die
-    // eine gültige BPMN-Kante verbietet.
+    // arctos: target selection via the keyboard. First the task must be
+    // offered as a permitted target at all — `ConnectMode` asks
+    // `rules.allowed("connection.create", …)` for each target individually.
+    // If it is not offered, that is not an operating error of the test but a
+    // rule that forbids a valid BPMN edge.
     const candidate = page.locator(
       `.djs-element[data-element-id="${taskId}"].arctos-connect-candidate`,
     );
     await expect(
       candidate,
-      "die soeben gesetzte Aufgabe wird nicht als zulässiges Verbindungsziel " +
-        "angeboten — `connection.create` lehnt Startereignis → Aufgabe ab",
+      "the task just placed is not offered as a permitted connection target " +
+        "— `connection.create` rejects start event → task",
     ).toHaveCount(1, { timeout: 10000 });
     await page.keyboard.press("Enter");
   }
@@ -276,42 +274,47 @@ async function drawTaskAndConnect(
   await expect
     .poll(async () => (await connectionIds(page)).length, {
       message:
-        "nach 'verbinden' und Klick auf die Aufgabe ist keine Kante " +
-        "entstanden — die Fläche verbindet nicht",
+        "after 'connect' and a click on the task no edge " +
+        "appeared — the canvas does not connect",
     })
     .toBeGreaterThan(connectionsBefore.length);
 
   const newFlows = (await connectionIds(page)).filter(
     (id) => !connectionsBefore.includes(id),
   );
-  expect(newFlows, "erwartet genau eine neue Kante").toHaveLength(1);
+  expect(newFlows, "expected exactly one new edge").toHaveLength(1);
   const flowId = newFlows[0]!;
 
   return { taskId, flowId };
 }
 
-/** Klickt „Save" und wartet, bis der Editor die Änderung als gesichert meldet. */
+/** Clicks "Save" and waits until the editor reports the change as saved. */
 async function saveDiagram(page: Page): Promise<void> {
-  const saveButton = page.getByRole("button", { name: /^(Save|Saving)/ });
+  // [OP-423] The toolbar label comes from bpmn.toolbar now; the suite runs
+  // with locale de-DE.
+  const saveButton = page.getByRole("button", {
+    name: /^(Save|Saving|Speichern)/,
+  });
   await expect(
     saveButton,
-    "der Speichern-Knopf ist nicht bedienbar — `hasChanges` wurde von der " +
-      "Zeichengeste nicht gesetzt (commandStack.changed → onChanged)",
+    "the save button is not enabled — `hasChanges` was not set by the " +
+      "drawing gesture (commandStack.changed → onChanged)",
   ).toBeEnabled({ timeout: 20000 });
   await saveButton.click();
 
-  // Der Erfolgsfall ist eine Meldung; der Fehlerfall ist ebenfalls eine —
-  // deshalb wird auf den Text gewartet, nicht bloss auf „irgendeine" Meldung.
+  // The success case is a message; the failure case is one as well —
+  // that is why the wait is for the text, not merely for "some" message.
   await expect(
-    page.getByText("Version saved", { exact: false }),
-    "keine Meldung 'Version saved' nach dem Klick auf Speichern",
+    // [OP-502] The toast comes from process.editor.versionSaved (de-DE).
+    page.getByText("Version gespeichert", { exact: false }),
+    "no 'Version gespeichert' message after the click on save",
   ).toBeVisible({ timeout: 30000 });
 }
 
-test.describe("OP-027 — BPMN-Zeichenfläche: setzen, verbinden, speichern", () => {
+test.describe("OP-027 — BPMN canvas: place, connect, save", () => {
   test.use({ storageState: STORAGE_STATE_OWNER });
 
-  test("legacy-Engine: Aufgabe setzen, mit dem Start verbinden, speichern — und im gespeicherten XML wiederfinden", async ({
+  test("legacy engine: place a task, connect it to the start, save — and find it again in the saved XML", async ({
     page,
     request,
   }) => {
@@ -322,7 +325,7 @@ test.describe("OP-027 — BPMN-Zeichenfläche: setzen, verbinden, speichern", ()
     const { taskId, flowId } = await drawTaskAndConnect(page, "legacy");
     await saveDiagram(page);
 
-    // ── 3. Der Rückweg: was ist tatsächlich gespeichert worden? ────────────
+    // ── 3. The return path: what was actually saved? ───────────────────────
     const versionsRes = await request.get(
       `/api/v1/processes/${processId}/versions`,
     );
@@ -333,7 +336,7 @@ test.describe("OP-027 — BPMN-Zeichenfläche: setzen, verbinden, speichern", ()
     }>;
     expect(
       versions.length,
-      "der Klick auf Speichern hat keine Version angelegt",
+      "the click on save created no version",
     ).toBeGreaterThan(0);
 
     const latest = versions[0]!;
@@ -343,38 +346,36 @@ test.describe("OP-027 — BPMN-Zeichenfläche: setzen, verbinden, speichern", ()
     expect(versionRes.ok(), await versionRes.text()).toBeTruthy();
     const xml: string = (await versionRes.json()).data.bpmnXml;
 
-    expect(xml, "die gespeicherte Version enthält kein BPMN-XML").toBeTruthy();
+    expect(xml, "the saved version contains no BPMN XML").toBeTruthy();
     expect(
       xml,
-      `die auf der Fläche erzeugte Aufgabe ${taskId} steht nicht im ` +
-        "gespeicherten XML — die Geste ist nicht bis in die Datenbank gelangt",
+      `the task ${taskId} created on the canvas is not in the ` +
+        "saved XML — the gesture did not reach the database",
     ).toContain(taskId);
     expect(
       xml,
-      `die auf der Fläche gezogene Kante ${flowId} steht nicht im ` +
-        "gespeicherten XML",
+      `the edge ${flowId} drawn on the canvas is not in the ` + "saved XML",
     ).toContain(flowId);
-    expect(
-      xml,
-      "das gespeicherte XML enthält keine Aufgabe (<bpmn:task …>)",
-    ).toMatch(/<bpmn:task\b/);
-    // Die Kante muss VOM Startereignis ZUR neuen Aufgabe zeigen. Ein
-    // Sequenzfluss mit vertauschten Enden wäre auf dem Bildschirm sichtbar
-    // und im Modell falsch.
+    expect(xml, "the saved XML contains no task (<bpmn:task …>)").toMatch(
+      /<bpmn:task\b/,
+    );
+    // The edge must point FROM the start event TO the new task. A sequence
+    // flow with swapped ends would be visible on screen and wrong in the
+    // model.
     const flowMatch = xml.match(
       new RegExp(`<bpmn:sequenceFlow[^>]*id="${flowId}"[^>]*>`),
     );
     expect(
       flowMatch,
-      `kein <bpmn:sequenceFlow id="${flowId}"> im gespeicherten XML`,
+      `no <bpmn:sequenceFlow id="${flowId}"> in the saved XML`,
     ).not.toBeNull();
     expect(flowMatch![0]).toContain('sourceRef="StartEvent_1"');
     expect(flowMatch![0]).toContain(`targetRef="${taskId}"`);
 
-    // ── 4. Und der Teil, der aus dem XML fachliche Daten macht ─────────────
-    // `POST /versions` fährt `parseBpmnXml` und legt `process_step`-Zeilen an.
-    // Ohne diesen Schritt wäre das Diagramm ein Bild ohne Anschluss an RACM,
-    // Kontrollen und Risiken.
+    // ── 4. And the part that turns the XML into domain data ────────────────
+    // `POST /versions` runs `parseBpmnXml` and creates `process_step` rows.
+    // Without this step the diagram would be a picture with no connection to
+    // the RACM, controls and risks.
     const stepsRes = await request.get(`/api/v1/processes/${processId}/steps`);
     expect(stepsRes.ok(), await stepsRes.text()).toBeTruthy();
     const steps = (await stepsRes.json()).data as Array<{
@@ -382,19 +383,20 @@ test.describe("OP-027 — BPMN-Zeichenfläche: setzen, verbinden, speichern", ()
     }>;
     expect(
       steps.map((s) => s.bpmnElementId),
-      `die gezeichnete Aufgabe ${taskId} ist nicht als Prozessschritt ` +
-        "abgeleitet worden — das Diagramm hängt fachlich in der Luft",
+      `the drawn task ${taskId} was not derived as a process step ` +
+        "— the diagram has no connection to the domain data",
     ).toContain(taskId);
   });
 
-  test("arctos-Engine: dieselbe Geste auf der Eigenimplementierung", async ({
+  test("arctos engine: the same gesture on the in-house implementation", async ({
     page,
     request,
   }) => {
     const processId = await createProcess(request, "arctos");
 
-    // `?engine=arctos` ist der in `feature-flags.ts` vorgesehene Weg, die
-    // Eigenimplementierung ohne Deploy einzuschalten (Auswertungsrang 2).
+    // `?engine=arctos` is the route provided in `feature-flags.ts` for
+    // switching on the in-house implementation without a deploy (evaluation
+    // rank 2).
     await page.goto(`/processes/${processId}?tab=editor&engine=arctos`);
 
     const { taskId, flowId } = await drawTaskAndConnect(page, "arctos");
@@ -407,7 +409,7 @@ test.describe("OP-027 — BPMN-Zeichenfläche: setzen, verbinden, speichern", ()
     const versions = (await versionsRes.json()).data as Array<{ id: string }>;
     expect(
       versions.length,
-      "der Klick auf Speichern hat keine Version angelegt",
+      "the click on save created no version",
     ).toBeGreaterThan(0);
 
     const versionRes = await request.get(

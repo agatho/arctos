@@ -1,8 +1,8 @@
 // GET /api/v1/dpms/annual-report/[year]
 //
-// Sprint 3.6: Annual-DPMS-Report. Aggregiert alle 9 parallelen Workflows
-// (RoPA, DPIA, DSR, Breach, TIA, Consent, Retention, AVV, PbD) in einen
-// Jahres-Snapshot fuer DPO-Briefing + Management-Review.
+// Sprint 3.6: annual DPMS report. Aggregates all 9 parallel workflows
+// (RoPA, DPIA, DSR, Breach, TIA, Consent, Retention, AVV, PbD) into an
+// annual snapshot for the DPO briefing + management review.
 
 import {
   db,
@@ -54,11 +54,11 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Organization not found" }, { status: 404 });
   }
 
-  // #WP8-S07-17 — Der Jahresbericht ist der Rechenschaftsnachweis nach
-  // Art. 5(2)/Art. 30 gegenüber der Aufsichtsbehörde. Er zählte
-  // soft-gelöschte Verarbeitungstätigkeiten, DSFAs und TIAs mit: eine
-  // Organisation, die zwölf veraltete Verarbeitungen gelöscht hat, wies
-  // sie im Nachweis weiterhin aus. Alle Zählpfade filtern jetzt
+  // #WP8-S07-17 — The annual report is the accountability evidence under
+  // Art. 5(2)/Art. 30 towards the supervisory authority. It also counted
+  // soft-deleted processing activities, DPIAs and TIAs: an organisation
+  // that had deleted twelve outdated processing activities still listed
+  // them in the evidence. All counting paths now filter
   // `deleted_at IS NULL`.
   // RoPA-Coverage
   const [{ ropaTotal }] = await db
@@ -94,7 +94,7 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  // DSR-Stats im Jahr
+  // DSR stats for the year
   const dsrRows = await db
     .select({
       id: dsr.id,
@@ -128,7 +128,7 @@ export const GET = withErrorHandler(async function GET(
     }
   }
 
-  // Breach-Stats im Jahr
+  // Breach stats for the year
   const breachRows = await db
     .select({
       id: dataBreach.id,
@@ -165,7 +165,7 @@ export const GET = withErrorHandler(async function GET(
     .from(tia)
     .where(and(eq(tia.orgId, ctx.orgId), isNull(tia.deletedAt)));
 
-  // Consent-Stats im Jahr
+  // Consent stats for the year
   const consentRows = await db
     .select({
       grantedAt: consentRecord.consentGivenAt,
@@ -197,15 +197,15 @@ export const GET = withErrorHandler(async function GET(
     );
 
   // AVV-Stats
-  const [{ avvActive }] = await db
-    .select({ avvActive: sql<number>`count(*)::int` })
+  // [OP-367] Also counts the agreements still in force or in preparation
+  // (everything except terminated), the base of the AVV score below.
+  const [{ avvActive, avvRelevant }] = await db
+    .select({
+      avvActive: sql<number>`count(*) filter (where ${processorAgreement.agreementStatus} = 'active')::int`,
+      avvRelevant: sql<number>`count(*) filter (where ${processorAgreement.agreementStatus} <> 'terminated')::int`,
+    })
     .from(processorAgreement)
-    .where(
-      and(
-        eq(processorAgreement.orgId, ctx.orgId),
-        eq(processorAgreement.agreementStatus, "active"),
-      ),
-    );
+    .where(eq(processorAgreement.orgId, ctx.orgId));
 
   // PbD-Assessments
   const [{ pbdTotal }] = await db
@@ -214,7 +214,7 @@ export const GET = withErrorHandler(async function GET(
     .where(eq(pbdAssessment.orgId, ctx.orgId));
 
   // GDPR-Compliance-Score (Composite)
-  // Gewichtung:
+  // Weighting:
   // - DSR-Timeliness 25 %
   // - Breach-72h-Compliance 25 %
   // - RoPA-Coverage 20 %
@@ -230,7 +230,10 @@ export const GET = withErrorHandler(async function GET(
       : 100;
   const ropaScore = ropaTotal > 0 ? (ropaActive / ropaTotal) * 100 : 100;
   const dpiaScore = dpiaTotal > 0 ? (dpiaApproved / dpiaTotal) * 100 : 100;
-  const avvScore = 100; // Platzhalter -- bei detaillierteren Zahlen berechnen
+  // [OP-367] Was a constant 100 ("placeholder"). Share of the processor
+  // agreements that are active, among all that are not terminated; like the
+  // other components, 100 when there is nothing to measure.
+  const avvScore = avvRelevant > 0 ? (avvActive / avvRelevant) * 100 : 100;
 
   const complianceScore = Math.round(
     dsrScore * 0.25 +
@@ -289,7 +292,7 @@ export const GET = withErrorHandler(async function GET(
             : 0,
       },
       retention: { executionsInYear: retentionExecuted },
-      avv: { active: avvActive },
+      avv: { active: avvActive, relevant: avvRelevant },
       pbd: { total: pbdTotal },
     },
   });

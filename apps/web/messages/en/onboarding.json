@@ -23,6 +23,17 @@
     "subtitle": "Pre-built compliance template packs for quick setup",
     "items": "items",
     "recommended": "Recommended",
-    "apply": "Apply"
+    "apply": "Apply",
+    "queued": "Queued: {count} controls will be created by the next import run.",
+    "applyFailed": "The pack could not be applied.",
+    "noContent": "This pack has no content in this installation.",
+    "imports": "Template imports",
+    "created": "{count} controls created",
+    "jobStatus": {
+      "pending": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed"
+    }
   }
 }

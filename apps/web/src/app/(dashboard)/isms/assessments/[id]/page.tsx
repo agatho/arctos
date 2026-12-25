@@ -17,6 +17,8 @@ import type {
   EvalResult,
 } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { frameworkName } from "@/lib/framework-names";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const RESULT_COLORS: Record<EvalResult, string> = {
   effective: "bg-green-100 text-green-900",
@@ -29,13 +31,14 @@ const RESULT_COLORS: Record<EvalResult, string> = {
 export default function AssessmentDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <AssessmentDetailInner />
     </ModuleGate>
   );
 }
 
 function AssessmentDetailInner() {
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDay } = useDateFormat();
   const t = useTranslations("ismsAssessment");
   const params = useParams();
   const router = useRouter();
@@ -45,11 +48,11 @@ function AssessmentDetailInner() {
     "overview" | "evaluations" | "risks"
   >("overview");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die vier Teilabrufe wurden immer
-  // gemeinsam geladen und gemeinsam verwendet, daher eine Abfrage mit einem
-  // Ergebnisobjekt; jede nicht-ok-Antwort liefert wie vorher ihren Leerwert.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The four partial fetches were always
+  // loaded together and used together, hence one query with one result
+  // object; each non-ok response yields its empty value, as before.
   const { data, isPending: loading } = useQuery<{
     assessment: AssessmentRun | null;
     evaluations: AssessmentControlEval[];
@@ -131,8 +134,9 @@ function AssessmentDetailInner() {
               {assessment.name}
             </h1>
             <p className="text-sm text-gray-500">
-              {assessment.framework} | {assessment.periodStart} -{" "}
-              {assessment.periodEnd}
+              {frameworkName(assessment.framework)} |{" "}
+              {formatDay(assessment.periodStart)} -{" "}
+              {formatDay(assessment.periodEnd)}
             </p>
           </div>
         </div>

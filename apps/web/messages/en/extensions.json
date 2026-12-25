@@ -19,5 +19,125 @@
   "featured": {
     "title": "Featured Extensions",
     "unknown": "Unknown Author"
+  },
+  "category": {
+    "general": "General",
+    "compliance": "Compliance",
+    "risk": "Risk",
+    "reporting": "Reporting",
+    "integration": "Integration",
+    "automation": "Automation",
+    "security": "Security",
+    "analytics": "Analytics"
+  },
+  "executionMode": {
+    "wasm": "WebAssembly sandbox",
+    "isolated": "Isolated runtime",
+    "native": "Native (not sandboxed)"
+  },
+  "detail": {
+    "back": "Back to extensions",
+    "loadFailed": "The extension could not be loaded.",
+    "verified": "Verified",
+    "versionBy": "Version {version} by {author}",
+    "uninstall": "Uninstall",
+    "uninstallFailed": "The extension could not be uninstalled.",
+    "confirmTitle": "Uninstall extension?",
+    "confirmText": "\"{name}\" will be removed from this organisation together with its settings. This cannot be undone. Its execution log is kept for the organisation's retention period.",
+    "confirmUninstall": "Uninstall",
+    "cancel": "Cancel",
+    "about": {
+      "title": "About this extension",
+      "category": "Category",
+      "executionMode": "Execution mode",
+      "installedAt": "Installed on",
+      "key": "Plugin key",
+      "permissions": "Requested permissions",
+      "noPermissions": "No permissions requested",
+      "disabledAt": "Deactivated on"
+    },
+    "hooks": {
+      "title": "Hook bindings",
+      "description": "Switch the platform hooks this extension is bound to on or off.",
+      "empty": "This installation is not bound to any hook.",
+      "priority": "Priority {priority}",
+      "enabled": "Enabled",
+      "toggleFailed": "The hook binding could not be changed.",
+      "suspended": "This installation is not active. Its hooks are not executed until it is activated again."
+    },
+    "config": {
+      "title": "Configuration",
+      "description": "Configuration of this installation as declared by the extension.",
+      "empty": "No configuration values yet.",
+      "key": "Key",
+      "kind": "Type",
+      "value": "Value",
+      "choose": "Please choose",
+      "addRow": "Add value",
+      "removeRow": "Remove value",
+      "save": "Save configuration",
+      "saved": "Configuration saved.",
+      "saveFailed": "The configuration could not be saved.",
+      "emptyKey": "Every value needs a key.",
+      "duplicateKey": "The key \"{key}\" is used more than once.",
+      "invalidValue": "The value of \"{key}\" does not match its type.",
+      "required": "\"{key}\" is required."
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Individual settings of this installation. Secret values are stored masked and are only replaced when you enter a new value.",
+      "empty": "No settings yet.",
+      "key": "Setting key",
+      "kind": "Type",
+      "valueOf": "Value of {key}",
+      "secret": "Secret",
+      "secretUnchanged": "Unchanged",
+      "addRow": "Add setting",
+      "save": "Save settings",
+      "saved": "Settings saved.",
+      "saveFailed": "The settings could not be saved.",
+      "loadFailed": "The settings could not be loaded.",
+      "emptyKey": "Every setting needs a key.",
+      "duplicateKey": "The setting \"{key}\" already exists.",
+      "invalidValue": "The value of \"{key}\" does not match its type."
+    },
+    "valueKind": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "json": "JSON"
+    },
+    "boolean": {
+      "true": "Yes",
+      "false": "No"
+    },
+    "logs": {
+      "title": "Execution log",
+      "empty": "No executions recorded yet.",
+      "loadFailed": "The execution log could not be loaded.",
+      "time": "Time",
+      "hook": "Hook",
+      "status": "Status",
+      "duration": "Duration",
+      "error": "Error",
+      "ms": "{value} ms",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {total}"
+    },
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "statusChangeFailed": "The status of the extension could not be changed."
+  },
+  "logRetention": {
+    "title": "Execution log retention",
+    "description": "How long the execution log of extensions is kept, including the log of uninstalled extensions. Older entries are deleted every night.",
+    "days": "Retention period (days)",
+    "save": "Save retention period",
+    "saved": "Retention period saved.",
+    "saveFailed": "The retention period could not be saved.",
+    "loadFailed": "The retention period could not be loaded.",
+    "usingDefault": "No period set; the default of {days} days applies.",
+    "range": "Allowed: {min} to {max} days."
   }
 }

@@ -4,7 +4,7 @@
 // 1. Active crises with DORA 4h/72h/1m timer state (computeDoraDeadlines)
 // 2. BCP review freshness (next_review_date overdue)
 // 3. BCP test freshness (last_tested_date > 1 year old)
-// 4. Exercise coverage YTD (ISO 22301 Kap. 8.5 requires at least annual)
+// 4. Exercise coverage YTD (ISO 22301 clause 8.5 requires at least annual)
 
 import { db, crisisScenario, bcp, bcExercise } from "@grc/db";
 import { requireModule } from "@grc/auth";

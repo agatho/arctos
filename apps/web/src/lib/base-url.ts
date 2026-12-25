@@ -12,25 +12,35 @@
 // or any route that calls this) rather than during a customer's
 // SSO attempt.
 
+//
+// [OP-484] The helper read NEXTAUTH_URL only. The deployment sets AUTH_URL
+// (the Auth.js v5 name, deploy/create-tenant.sh) and NEXT_PUBLIC_APP_URL,
+// never NEXTAUTH_URL, so on every tenant this threw and the SSO and SCIM
+// routes answered 500. The three names are read in that order.
+
 const DEV_FALLBACK = "https://localhost:3000";
 
 /**
- * Resolve the public base URL of this deployment. Throws in
- * production if NEXTAUTH_URL is unset; returns "https://localhost:3000"
- * in dev/test for ergonomics.
+ * Resolve the public base URL of this deployment, without a trailing
+ * slash. Throws in production if none of AUTH_URL, NEXTAUTH_URL and
+ * NEXT_PUBLIC_APP_URL is set; returns "https://localhost:3000" in
+ * dev/test for ergonomics.
  *
  * Call this once per route handler; do not cache the result across
  * requests (env vars are stable, but the throw-on-missing is the
  * useful side effect).
  */
 export function getBaseUrl(): string {
-  const url = process.env.NEXTAUTH_URL;
-  if (url) return url;
+  const url =
+    process.env.AUTH_URL ||
+    process.env.NEXTAUTH_URL ||
+    process.env.NEXT_PUBLIC_APP_URL;
+  if (url) return url.replace(/\/+$/, "");
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "NEXTAUTH_URL is required in production — SSO callbacks, SAML " +
-        "responses, and SCIM endpoints all need a stable public origin. " +
-        "Set it in docker-compose.production.yml or the env file.",
+      "AUTH_URL is required in production — SSO callbacks, SAML " +
+        "responses, SCIM endpoints and links in mails all need a stable " +
+        "public origin. Set it in the env file.",
     );
   }
   return DEV_FALLBACK;

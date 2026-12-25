@@ -1,5 +1,5 @@
-// Tests für Programme Step State Machine + Pre-Conditions + Next-Best-Actions
-// Bezug: docs/isms-bcms/10-programme-cockpit-implementation-plan.md §3.2
+// Tests for the programme step state machine + preconditions + next best actions
+// Reference: docs/isms-bcms/10-programme-cockpit-implementation-plan.md §3.2
 
 import { describe, it, expect } from "vitest";
 import {
@@ -13,13 +13,13 @@ import {
   type StepCandidate,
 } from "../src/state-machines/programme-step";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] `arr[i]` is `T | undefined` under `noUncheckedIndexedAccess`.
+// In a test a missing element is not an edge case to be pushed away with `!`,
+// but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }

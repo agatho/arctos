@@ -60,12 +60,11 @@ export default function DashboardListPage() {
   >("personal");
   const [isCreating, setIsCreating] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der aktive Reiter steht im
-  // Schlüssel. Eine nicht-ok-Antwort liefert wie vorher eine leere Liste; ein
-  // Netzfehler wird nicht mehr verschluckt, sondern landet im Fehlerzustand
-  // der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The active tab is part of the key. A non-ok
+  // response yields an empty list as before; a network error is no longer
+  // swallowed but ends up in the query's error state.
   const {
     data: dashboards = [],
     isPending: isLoading,

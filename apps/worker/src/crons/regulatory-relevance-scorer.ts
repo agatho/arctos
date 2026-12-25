@@ -3,33 +3,33 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-09, S05-06, S05-11, S05-12, S05-01]
 //
-// Das war der schwerste Einzelfall von S05-09 und der einzige
-// unbeaufsichtigte KI-Pfad des Produkts. Vier Defekte, alle behoben:
+// This was the most serious single case of S05-09 and the product's only
+// unsupervised AI path. Four defects, all fixed:
 //
-//  1. **Ersatzbewertung 50.** Bei unparsebarer Modellantwort schrieb der
-//     Job
+//  1. **Substitute score 50.** On an unparseable model response the job
+//     wrote
 //         result = { relevanceScore: 50, reasoning: "Unable to parse AI
 //                    response", affectedModules: [] };
-//     und persistierte das als reguläre Bewertung — nicht von einer
-//     echten unterscheidbar. Jetzt wird die Ausgabe gegen
-//     `regulatoryRelevanceSchema` validiert und bei Fehlschlag **nichts**
-//     geschrieben; der Fehlschlag erscheint als `invalid_output` in
-//     `ai_egress_log` und im Rückgabewert des Jobs (`invalidOutput`).
-//     Dasselbe Muster wie S14-02 (erfundene Nachweise) — ein
-//     Platzhalter, der wie ein Ergebnis aussieht, ist schlimmer als eine
-//     Lücke.
-//  2. **NaN durch die Kappung.** `Math.max(0, Math.min(100, NaN))` ist
-//     `NaN`; der Wert lief in die Spalte. `z.number().int()` schliesst
-//     das aus.
-//  3. **Kein Org-Kontext.** Der Job nutzte den Base-Pool ohne
-//     `app.current_org_id`. `regulatory_relevance_score` trägt
-//     RLS + FORCE; in einem `grc_app`-Deployment schlug jeder INSERT an
-//     der WITH-CHECK-Policy fehl (dieselbe stille Funktionslosigkeit wie
-//     S05-08). Jede Organisation wird jetzt in `withOrgContext` bearbeitet.
-//  4. **Ungehärteter Prompt.** Titel und Zusammenfassung der Meldung
-//     kamen aus einem externen Feed und standen roh im Fliesstext —
-//     Fremdinhalt mit direkter Wirkung auf eine persistierte Bewertung.
-//     Jetzt über `buildRegulatoryRelevancePrompt` im Datenumschlag.
+//     and persisted that as a regular score — indistinguishable from a
+//     real one. Now the output is validated against
+//     `regulatoryRelevanceSchema` and on failure **nothing** is
+//     written; the failure appears as `invalid_output` in
+//     `ai_egress_log` and in the job's return value (`invalidOutput`).
+//     The same pattern as S14-02 (fabricated evidence) — a
+//     placeholder that looks like a result is worse than a
+//     gap.
+//  2. **NaN through the clamp.** `Math.max(0, Math.min(100, NaN))` is
+//     `NaN`; the value went into the column. `z.number().int()` rules
+//     that out.
+//  3. **No org context.** The job used the base pool without
+//     `app.current_org_id`. `regulatory_relevance_score` carries
+//     RLS + FORCE; in a `grc_app` deployment every INSERT failed on
+//     the WITH CHECK policy (the same silent non-function as
+//     S05-08). Every organisation is now processed in `withOrgContext`.
+//  4. **Unhardened prompt.** The title and summary of the item
+//     came from an external feed and stood raw in the running text —
+//     third-party content with a direct effect on a persisted score.
+//     Now via `buildRegulatoryRelevancePrompt` in the data envelope.
 
 import {
   db,
@@ -54,14 +54,14 @@ interface RelevanceScorerResult {
   processed: number;
   scored: number;
   notified: number;
-  /** Modell lieferte keine schemakonforme Bewertung — nichts gespeichert. */
+  /** The model returned no schema-conformant score — nothing stored. */
   invalidOutput: number;
-  /** Richtlinie der Organisation verbietet den Aufruf — nichts gespeichert. */
+  /** The organisation's policy forbids the call — nothing stored. */
   policyBlocked: number;
   errors: number;
 }
 
-/** Providerantworten sind JSON-Objekte, keine Arrays — eigener Parser. */
+/** Provider responses are JSON objects, not arrays — dedicated parser. */
 function parseJsonObject(text: string): unknown {
   const stripped = text
     .replace(/^```(?:json)?\s*/i, "")
@@ -104,11 +104,11 @@ export const processRegulatoryRelevanceScorer = withCronInstrumentation(
       .limit(50);
 
     for (const org of orgs) {
-      // Richtlinie einmal je Organisation laden, nicht je Meldung.
+      // Load the policy once per organisation, not once per item.
       let policy;
       try {
-        // Org-Kontext gesetzt: `ai_org_policy` trägt RLS + FORCE, und der
-        // Worker läuft je nach Deployment als `grc_app`.
+        // Org context set: `ai_org_policy` carries RLS + FORCE, and the
+        // worker runs as `grc_app` depending on the deployment.
         policy = await withOrgReadContext(org.id, (tx) =>
           loadOrgAiPolicy(org.id, { db: tx as never }),
         );
@@ -121,11 +121,10 @@ export const processRegulatoryRelevanceScorer = withCronInstrumentation(
         continue;
       }
 
-      // Adapter für die Protokolltabellen: `ai_egress_log` und
-      // `ai_prompt_log` tragen RLS + FORCE. Jeder `execute` läuft in einer
-      // eigenen Verbindung mit gesetztem `app.current_org_id`, statt eine
-      // reservierte Verbindung über den (bis zu zweiminütigen) Providercall
-      // hinweg zu halten.
+      // Adapter for the log tables: `ai_egress_log` and
+      // `ai_prompt_log` carry RLS + FORCE. Every `execute` runs in its own
+      // connection with `app.current_org_id` set, instead of holding a
+      // reserved connection across the (up to two-minute) provider call.
       const orgLogDb = {
         execute: (query: never) =>
           withOrgReadContext(org.id, (tx) =>
@@ -135,7 +134,7 @@ export const processRegulatoryRelevanceScorer = withCronInstrumentation(
           ),
       };
 
-      // `disabled` → gar nicht erst je Meldung anlaufen.
+      // `disabled` → do not even start per item.
       if (policy.egressMode === "disabled") {
         policyBlocked += recentItems.length;
         continue;
@@ -171,9 +170,9 @@ export const processRegulatoryRelevanceScorer = withCronInstrumentation(
               logDb: orgLogDb,
               entityType: "regulatory_feed_item",
               entityId: item.id,
-              // Kein Mensch in der Schleife: der Job ist in
-              // `ai_feature_registry` ausdrücklich als
-              // `human_in_the_loop = false` geführt.
+              // No human in the loop: the job is explicitly listed in
+              // `ai_feature_registry` as
+              // `human_in_the_loop = false`.
               humanReviewRequired: false,
               messages: buildRegulatoryRelevancePrompt({
                 orgName: org.name,
@@ -192,16 +191,16 @@ export const processRegulatoryRelevanceScorer = withCronInstrumentation(
               outputSchema: regulatoryRelevanceSchema,
             });
           } catch (err) {
-            // Name-basiert zusaetzlich zu instanceof: bei getrennten
-            // Modulinstanzen (Bundling, Testmocks) ist die
-            // Klassenidentitaet nicht garantiert, der Name schon.
+            // Name-based in addition to instanceof: with separate
+            // module instances (bundling, test mocks) the class identity
+            // is not guaranteed, the name is.
             const errName = (err as { name?: string })?.name;
             if (
               err instanceof AiOutputInvalidError ||
               errName === "AiOutputInvalidError"
             ) {
-              // KEINE Ersatzbewertung. Die Meldung bleibt unbewertet und
-              // wird im nächsten Lauf erneut versucht.
+              // NO substitute score. The item stays unscored and is
+              // retried in the next run.
               invalidOutput++;
               log.warn(
                 "[regulatory-relevance-scorer] unusable model output — nothing persisted",
@@ -223,7 +222,7 @@ export const processRegulatoryRelevanceScorer = withCronInstrumentation(
                   code,
                 },
               );
-              // Die Richtlinie gilt für alle Meldungen dieser Org.
+              // The policy applies to all items of this org.
               break;
             }
             throw err;

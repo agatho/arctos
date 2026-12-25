@@ -28,7 +28,7 @@ import { requireModule } from "@grc/auth";
 import { eq, and, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext, withReadContext } from "@/lib/api";
 import { promoteWorkingVersion } from "@/lib/process-working-version";
-// [ARCTOS-FULL-2026-08-31 · OP-002] siehe `../../../../_lib/bpmn-lanes.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-002] see `../../../../_lib/bpmn-lanes.ts`.
 import { syncLanesFromCurrentVersion } from "../../../../_lib/sync-process-lanes";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -118,13 +118,13 @@ export const POST = withErrorHandler(async function POST(
     );
   const roles = roleRows.map((r) => String(r.role));
 
-  // #WP3-S02-12 — Vier-Augen-Prinzip im BPMN-Freigabezyklus.
-  // Vorher prüfte `canDecideApprovalStep` ausschließlich Zuständigkeit: ein
-  // `process_owner` konnte über POST /approval-steps eine Kette mit sich selbst
-  // als Prüfer UND Freigeber definieren und beide Schritte entscheiden — der
-  // Prozess wurde "approved" und die Arbeitsversion befördert, ohne dass ein
-  // zweiter Mensch beteiligt war. Wir laden jetzt die Herkunftsfelder und
-  // übergeben sie an die Prüfung; sie schlägt auch für `admin` fehl.
+  // #WP3-S02-12 — four-eyes principle in the BPMN approval cycle.
+  // Previously `canDecideApprovalStep` checked responsibility only: a
+  // `process_owner` could, via POST /approval-steps, define a chain with
+  // themselves as reviewer AND approver and decide both steps — the
+  // process became "approved" and the working version was promoted without
+  // a second person being involved. We now load the provenance fields and
+  // pass them to the check; it also fails for `admin`.
   const versionRows: Array<{ createdBy: string | null }> =
     await withReadContext(ctx, (tx) =>
       tx
@@ -241,6 +241,12 @@ export const POST = withErrorHandler(async function POST(
               processName: proc.name,
               reviewedBy: ctx.userId,
               comment: body.data.comment,
+              // [OP-448] Resolved in the reader's language (app and mail).
+              bodyKey: "process_approval_rejected",
+              bodyParams: {
+                processName: proc.name,
+                comment: body.data.comment ?? "",
+              },
             },
             createdBy: ctx.userId,
           });
@@ -258,10 +264,10 @@ export const POST = withErrorHandler(async function POST(
           userId: ctx.userId,
         });
 
-        // [ARCTOS-FULL-2026-08-31 · OP-002] Die Beförderung synchronisiert
-        // `process_step`, aber nicht `process_lane` — der dritte Schreibpfad
-        // neben Import und Versionsspeicherung. Ohne diesen Aufruf zeigte die
-        // Lane-Tabelle nach einer Freigabe den Stand vor der Arbeitskopie.
+        // [ARCTOS-FULL-2026-08-31 · OP-002] The promotion synchronises
+        // `process_step`, but not `process_lane` — the third write path
+        // alongside import and version saving. Without this call the lane
+        // table showed the state before the working copy after an approval.
         try {
           await syncLanesFromCurrentVersion({
             tx,
@@ -305,6 +311,11 @@ export const POST = withErrorHandler(async function POST(
               processName: proc.name,
               reviewedBy: ctx.userId,
               comment: body.data.comment,
+              bodyKey: "process_approved",
+              bodyParams: {
+                processName: proc.name,
+                comment: body.data.comment ?? "",
+              },
             },
             createdBy: ctx.userId,
           });
@@ -330,6 +341,8 @@ export const POST = withErrorHandler(async function POST(
               processName: proc.name,
               stepType: next.stepType,
               requestedBy: ctx.userId,
+              bodyKey: "process_approval_step_assigned",
+              bodyParams: { processName: proc.name },
             },
             createdBy: ctx.userId,
           });

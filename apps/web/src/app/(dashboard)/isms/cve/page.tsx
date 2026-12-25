@@ -68,9 +68,9 @@ interface CveMatch {
   assetName?: string;
 }
 
-// [OP-245] Stabile leere Liste: `data?.matches ?? []` liefert bei jedem
-// Rendern ein neues Array und liesse die Memos darunter jedes Mal neu
-// rechnen (react-hooks/exhaustive-deps).
+// [OP-245] Stable empty list: `data?.matches ?? []` yields a new array on
+// every render and would make the memos below recompute every time
+// (react-hooks/exhaustive-deps).
 const EMPTY_MATCHES: CveMatch[] = [];
 
 export default function CveDashboardPage() {
@@ -91,13 +91,13 @@ function CveDashboardInner() {
   const [severityFilter, setSeverityFilter] = useState("__all__");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); beide Filter stehen im Schlüssel.
-  // KPIs und Treffer wurden immer gemeinsam geladen, daher eine Abfrage mit
-  // einem Ergebnisobjekt; der Fehlerpfad (Protokoll + leere Liste) bleibt.
-  // `keepPreviousData` hält beim Filterwechsel die bisherige Liste stehen,
-  // wie es der alte Zustand tat (er wurde erst nach der Antwort ersetzt).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); both filters are part of the key. KPIs
+  // and matches were always loaded together, hence one query with one
+  // result object; the error path (log + empty list) stays.
+  // `keepPreviousData` keeps the previous list on screen when the filter
+  // changes, as the old state did (it was only replaced after the response).
   const {
     data,
     isPending: loading,
@@ -107,10 +107,10 @@ function CveDashboardInner() {
     placeholderData: keepPreviousData,
     queryFn: async () => {
       try {
-        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit: "200"` ⇒ 422 ⇒ die
-        // CVE-Trefferliste war leer, während die KPI-Kacheln darüber Zahlen
-        // zeigten. Eine leere Schwachstellenliste neben „14 offene CVEs" ist
-        // ein Widerspruch, den niemand als Ladefehler liest.
+        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit: "200"` ⇒ 422 ⇒ the
+        // CVE match list was empty while the KPI tiles above it showed
+        // numbers. An empty vulnerability list next to "14 open CVEs" is a
+        // contradiction nobody reads as a loading error.
         const params: Record<string, string> = {};
         if (statusFilter !== "__all__") params.status = statusFilter;
         if (severityFilter !== "__all__") params.severity = severityFilter;
@@ -125,7 +125,7 @@ function CveDashboardInner() {
           : null;
         return { kpis, matches: matchRows };
       } catch (err) {
-        console.error("isms/cve: Treffer nicht geladen", err);
+        console.error("isms/cve: matches not loaded", err);
         return { kpis: null, matches: [] };
       }
     },
@@ -152,7 +152,7 @@ function CveDashboardInner() {
     setSyncing(true);
     try {
       const res = await fetch("/api/v1/isms/cve/dashboard");
-      if (res.ok) toast.success("Sync triggered");
+      if (res.ok) toast.success(t("syncTriggered"));
       void fetchData();
     } finally {
       setSyncing(false);

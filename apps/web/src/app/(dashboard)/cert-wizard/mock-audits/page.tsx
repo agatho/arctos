@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import type { CertMockAudit } from "@grc/shared";
 
 export default function CertMockAuditsPage() {
   const t = useTranslations("certWizard");
+  const label = useEnumLabel();
   // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
   // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
@@ -34,7 +36,7 @@ export default function CertMockAuditsPage() {
         <h1 className="text-2xl font-bold">{t("nav.mockAudits")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          New Mock Audit
+          {t("mockAuditList.newMockAudit")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -46,8 +48,12 @@ export default function CertMockAuditsPage() {
                   {audit.auditCode} - {audit.title}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {audit.framework} | {audit.auditType} |{" "}
-                  {audit.answeredQuestions}/{audit.totalQuestions} answered
+                  {enumLabel(t, "frameworks", audit.framework)} |{" "}
+                  {enumLabel(t, "auditTypes", audit.auditType)} |{" "}
+                  {t("mockAuditList.answered", {
+                    answered: audit.answeredQuestions,
+                    total: audit.totalQuestions,
+                  })}
                 </p>
               </div>
               <div className="flex gap-2 items-center">
@@ -56,14 +62,14 @@ export default function CertMockAuditsPage() {
                     {Number(audit.overallScore).toFixed(0)}%
                   </p>
                 )}
-                <Badge variant="outline">{audit.status}</Badge>
+                <Badge variant="outline">{label("status", audit.status)}</Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No mock audits yet. Start preparing for your certification audit.
+            {t("mockAuditList.empty")}
           </p>
         )}
       </div>

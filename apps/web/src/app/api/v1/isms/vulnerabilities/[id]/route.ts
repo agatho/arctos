@@ -12,10 +12,10 @@ const updateVulnerabilitySchema = z.object({
   title: z.string().min(1).max(500).optional(),
   description: z.string().max(5000).optional(),
   cveReference: z.string().max(50).optional(),
-  affectedAssetId: z.string().uuid().optional(),
+  affectedAssetId: z.string().guid().optional(),
   severity: z.string().max(20).optional(),
   status: z.string().max(20).optional(),
-  mitigationControlId: z.string().uuid().optional(),
+  mitigationControlId: z.string().guid().optional(),
 });
 
 // GET /api/v1/isms/vulnerabilities/[id]

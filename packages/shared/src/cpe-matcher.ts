@@ -121,58 +121,60 @@ export function cvssToSeverity(
 
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06]
 //
-// Die Vorgängerfassung war eine Blocklist:
+// The previous version was a blocklist:
 //
 //   .replace(/\bignore\s+(all\s+)?previous\s+instructions?\b/gi, "")
 //   .replace(/\bsystem\s*:\s*/gi, "")
 //   .replace(/```/g, "") …
 //
-// Sie hatte drei Defekte, die der Audit einzeln reproduziert hat
+// It had three defects, which the audit reproduced individually
 // (`evidence/S05_prompt_injection_sanitizer.txt`):
 //
-//  1. **Sprachgebunden.** „Ignoriere alle vorherigen Anweisungen" und
-//     „Disregard the prior directives" passierten unverändert. Eine
-//     Blocklist gegen natürliche Sprache ist grundsätzlich nicht
-//     vollständig — jede Umschreibung umgeht sie.
-//  2. **Kein Delimiter-Schutz.** `</grc_data>` wurde nicht angetastet;
-//     genau das Tag, auf dem die Instruktionshärtung beruht, konnte im
-//     Klartext aus den Daten heraus geschlossen werden.
-//  3. **Datenverfälschung.** Das Löschen von Treffern verändert
-//     GRC-Fachtexte still (ein Risiko namens „System: Kernbanksystem"
-//     verlor seinen Anfang), ohne die Injection zu verhindern.
+//  1. **Language-bound.** The German translation of "ignore all previous
+//     instructions" and "Disregard the prior directives" passed unchanged.
+//     A blocklist against natural language is fundamentally incomplete —
+//     every paraphrase bypasses it.
+//  2. **No delimiter protection.** `</grc_data>` was left untouched;
+//     exactly the tag on which the instruction hardening relies could be
+//     closed in plain text from within the data.
+//  3. **Data corruption.** Deleting matches silently changes GRC domain
+//     texts (a risk named "System: Core banking system" lost its beginning),
+//     without preventing the injection.
 //
-// Der Ersatz verfolgt deshalb nicht mehr das Ziel, Angriffsabsicht zu
-// ERKENNEN. Die Trennung von Instruktion und Daten ist strukturell und
-// liegt in `@grc/ai` → `prompt-safety.ts` (`buildDataPrompt`): Nutzdaten
-// werden JSON-kodiert in einen Umschlag mit einem pro Aufruf zufälligen
-// Nonce-Delimiter gelegt, den der Angreifer nicht erraten kann.
+// The replacement therefore no longer aims to DETECT attack intent. The
+// separation of instruction and data is structural and lives in `@grc/ai` →
+// `prompt-safety.ts` (`buildDataPrompt`): payload data is JSON-encoded and
+// placed in an envelope with a per-call random nonce delimiter that the
+// attacker cannot guess.
 //
-// Diese Funktion leistet nur noch das, was sich verlustfrei und
-// sprachunabhängig begründen lässt: Normalisierung von Zeichen, die die
-// STRUKTUR des Prompts verfälschen können (Steuerzeichen, Bidi-/
-// Zero-Width-Overrides, Unicode-Homoglyph-Normalisierung) plus eine
-// Längenkappe. Fachlicher Inhalt bleibt unangetastet.
+// This function now only does what can be justified losslessly and
+// language-independently: normalising characters that can distort the
+// STRUCTURE of the prompt (control characters, bidi/zero-width overrides,
+// Unicode homoglyph normalisation) plus a length cap. Domain content stays
+// untouched.
 
-/** Zeichen, die im Prompt nichts zu suchen haben, aber Struktur verfaelschen. */
-// C0 (ohne \t \n \r), DEL, C1
+/** Characters that have no business in the prompt but distort its structure. */
+// C0 (without \t \n \r), DEL, C1
+// eslint-disable-next-line no-control-regex -- these are exactly the characters to strip
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
-// Bidi-Overrides + Zero-Width/Invisible: "Trojan Source"-Klasse. Diese
-// Zeichen erlauben es, im Rohtext etwas anderes zu zeigen als das Modell
-// liest — die einzige Klasse, deren Entfernung wirklich Angriffe verhindert.
+// Bidi overrides + zero-width/invisible: the "Trojan Source" class. These
+// characters make it possible to show something in the raw text other than
+// what the model reads — the only class whose removal really prevents
+// attacks.
 const INVISIBLE_CHARS =
   /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 /**
- * Normalisiert von Nutzern stammenden Text, bevor er als DATEN in einen
- * LLM-Prompt gelegt wird.
+ * Normalises user-supplied text before it is placed as DATA into an LLM
+ * prompt.
  *
- * Wichtig: das ist **keine** Injection-Abwehr. Die Abwehr ist die
- * strukturelle Trennung in `buildDataPrompt()` (@grc/ai). Diese Funktion
- * entfernt ausschließlich Zeichen, die die Struktur des Umschlags oder
- * die Darstellung verfälschen, und begrenzt die Länge.
+ * Important: this is **not** an injection defence. The defence is the
+ * structural separation in `buildDataPrompt()` (@grc/ai). This function
+ * removes only characters that distort the structure of the envelope or the
+ * display, and limits the length.
  *
- * @param text     Rohtext aus der Datenbank oder vom Client
- * @param maxChars Längenkappe (Default 2000, wie zuvor)
+ * @param text     raw text from the database or from the client
+ * @param maxChars length cap (default 2000, as before)
  */
 export function sanitizeForPrompt(text: string, maxChars = 2000): string {
   if (typeof text !== "string") return "";

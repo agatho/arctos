@@ -191,14 +191,17 @@ export interface CrossBorderResult {
   hasAdequacy: boolean;
 }
 
+// [OP-385] null = not measured. overall covers the measured factors only;
+// measuredWeight is their share of the model in percent.
 export interface ArchHealthScore {
-  overall: number;
-  portfolioAge: number;
-  techCurrency: number;
-  integrationComplexity: number;
-  spofScore: number;
-  ruleCompliance: number;
-  dataFlowCompliance: number;
+  overall: number | null;
+  portfolioAge: number | null;
+  techCurrency: number | null;
+  integrationComplexity: number | null;
+  spofScore: number | null;
+  ruleCompliance: number | null;
+  dataFlowCompliance: number | null;
+  measuredWeight: number;
 }
 
 export interface TechnicalDebt {
@@ -215,60 +218,57 @@ export interface RedundancyCluster {
   estimatedSavings: number;
 }
 
-// [ARCTOS-FULL-2026-08-31 · Welle 8c] Hier stand `EU_EEA_COUNTRIES` — 30
-// Codes (EU-27 + IS/LI/NO), seit e40ab5a5 (Sprints 34-37), ohne einen
-// einzigen Verwender im Repository.
+// [ARCTOS-FULL-2026-08-31 · Wave 8c] This is where `EU_EEA_COUNTRIES` used
+// to be — 30 codes (EU-27 + IS/LI/NO), since e40ab5a5 (Sprints 34-37),
+// without a single user in the repository.
 //
-// Welle 6a hat direkt darunter die zweite `ADEQUACY_COUNTRIES` entfernt und
-// diese Liste stehen lassen. Die Zusicherung, die daraus entstand, zaehlt
-// die Deklarationen — aber nur fuer EINEN Namen. Genau durch diese Luecke
-// ist in dieser Welle beim Beheben von OP-201 eine zweite
-// `EU_EEA_COUNTRIES` in `state-machines/dpms-tia.ts` entstanden: die
-// EU/EWR-Liste der TPRM-Route wurde ins Paket gezogen, ohne zu pruefen, ob
-// es den Namen dort schon gibt.
+// Wave 6a removed the second `ADEQUACY_COUNTRIES` directly below and left
+// this list standing. The assertion that resulted from that counts the
+// declarations — but only for ONE name. Exactly through this gap, a second
+// `EU_EEA_COUNTRIES` came into being in `state-machines/dpms-tia.ts` in this
+// wave while fixing OP-201: the EU/EEA list of the TPRM route was pulled into
+// the package without checking whether the name already existed there.
 //
-// Damit war fuer die Dauer dieser Welle derselbe Zustand hergestellt, den
-// Welle 6a beseitigt hatte: der namentliche Export in `index.ts` verdeckt
-// den gleichnamigen Stern-Export aus `types.ts:39`, und was aus
-// `@grc/shared` herauskommt, ist nicht die Liste, die man hier liest.
-// Inhaltlich waren beide deckungsgleich — der Schaden war die Verdeckung,
-// nicht der Inhalt.
+// For the duration of this wave that recreated the same state that Wave 6a
+// had eliminated: the named export in `index.ts` shadows the star export of
+// the same name from `types.ts:39`, and what comes out of `@grc/shared` is
+// not the list you read here. In content both were identical — the damage
+// was the shadowing, not the content.
 //
-// Aufgefallen ist es nicht an einer Zusicherung, sondern an der
-// Dead-Exports-Ratsche, und dort als angebliche VERBESSERUNG:
-// `eam-advanced.ts: 28 < Baseline 29`. Der tote Export war nicht
-// verschwunden, er war durch den Import in der TPRM-Route nur namentlich
-// erreichbar geworden — der Detektor loest ueber den Namen auf und traf die
-// falsche Datei. Ein Tor, das gruen meldet, was ein Defekt ist.
+// It was noticed not by an assertion but by the dead-exports ratchet, and
+// there as a supposed IMPROVEMENT: `eam-advanced.ts: 28 < Baseline 29`. The
+// dead export had not disappeared; it had merely become reachable by name
+// through the import in the TPRM route — the detector resolves by name and
+// hit the wrong file. A gate that reports green for what is a defect.
 //
-// Die eine gueltige Liste steht in `state-machines/dpms-tia.ts`, neben der
-// Angemessenheitsliste: beide beantworten dieselbe Frage und muessen
-// zusammen gepflegt werden. Die Zusicherung zaehlt jetzt beide Namen; siehe
+// The one valid list is in `state-machines/dpms-tia.ts`, next to the
+// adequacy list: both answer the same question and must be maintained
+// together. The assertion now counts both names; see
 // `packages/shared/tests/dpms-tia-retention.test.ts`.
 
-// [N-2 · Welle 6a] Hier stand eine ZWEITE Liste der Angemessenheitsbeschluesse
-// (`ADEQUACY_COUNTRIES`), und sie war falsch.
+// [N-2 · Wave 6a] This is where a SECOND list of adequacy decisions
+// (`ADEQUACY_COUNTRIES`) used to be, and it was wrong.
 //
-// Gemessen am 2026-09-07: derselbe Name wird von
-// `src/state-machines/dpms-tia.ts:114` als `Set` exportiert und in
-// `src/index.ts:259` NAMENTLICH aus dem Barrel gereicht. Ein namentlicher
-// Export verdeckt den gleichnamigen Stern-Export aus `types.ts:39` — was aus
-// `@grc/shared` herauskam, war also immer die andere Liste:
+// Measured on 2026-09-07: the same name is exported as a `Set` by
+// `src/state-machines/dpms-tia.ts:114` and passed out of the barrel BY NAME
+// in `src/index.ts:259`. A named export shadows the star export of the same
+// name from `types.ts:39` — so what came out of `@grc/shared` was always the
+// other list:
 //
 //   import { ADEQUACY_COUNTRIES } from "@grc/shared"
-//   -> [object Set], enthaelt GB: true | enthaelt UK: false, Anzahl: 15
+//   -> [object Set], contains GB: true | contains UK: false, count: 15
 //
-// Die Liste hier hatte keinen einzigen Verwender und trug fuer das
-// Vereinigte Koenigreich den Code `"UK"`. Das ist kein ISO-3166-1-alpha-2-
-// Code (das ist `GB`); ein Laendercode aus der Datenbank haette sie nie
-// getroffen. Eine verdeckte, nie erreichte und zusaetzlich falsche Kopie
-// einer rechtlich relevanten Liste ist schlimmer als keine — sie ist
-// entfernt. Die eine gueltige Liste steht in `state-machines/dpms-tia.ts`.
+// The list here had not a single user and carried the code `"UK"` for the
+// United Kingdom. That is not an ISO 3166-1 alpha-2 code (that is `GB`); a
+// country code from the database would never have matched it. A shadowed,
+// never-reached and additionally wrong copy of a legally relevant list is
+// worse than none — it has been removed. The one valid list is in
+// `state-machines/dpms-tia.ts`.
 //
-// Was dabei offen bleibt und NICHT hier zu beheben ist: eine DRITTE Kopie
-// liegt inline in `apps/web/src/app/api/v1/tprm/sub-processors/route.ts:90`
-// und weicht ihrerseits ab — ihr fehlen die USA. Derselbe Sachverhalt
-// bekommt dort also eine andere Antwort als aus `assessTransferRisk`.
+// What remains open and is NOT to be fixed here: a THIRD copy sits inline in
+// `apps/web/src/app/api/v1/tprm/sub-processors/route.ts:90` and in turn
+// differs — it lacks the USA. The same facts therefore get a different
+// answer there than from `assessTransferRisk`.
 
 export const ACR_STATUS_TRANSITIONS: Record<string, string[]> = {
   draft: ["submitted"],

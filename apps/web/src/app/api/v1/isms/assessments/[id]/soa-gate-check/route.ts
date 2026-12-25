@@ -1,10 +1,10 @@
 // GET /api/v1/isms/assessments/[id]/soa-gate-check
 //
-// Sprint 1.2 Gate-Check-Endpoint. Laedt die aktuellen SoA-Stats fuer
-// die Org des Assessments und liefert Gate-G2-Blocker + Progress.
+// Sprint 1.2 gate check endpoint. Loads the current SoA stats for
+// the assessment's org and returns gate G2 blockers + progress.
 //
-// Verwendung: UI zeigt dem User VOR Transition 'planning -> in_progress'
-// an, was noch fehlt. Kein State-Change.
+// Usage: the UI shows the user, BEFORE the transition 'planning -> in_progress',
+// what is still missing. No state change.
 
 import {
   db,
@@ -36,7 +36,7 @@ export const GET = withErrorHandler(async function GET(
   const moduleCheck = await requireModule("isms", ctx.orgId, "GET");
   if (moduleCheck) return moduleCheck;
 
-  // Assessment-Run existiert + gehoert zur Org
+  // Assessment run exists + belongs to the org
   const [run] = await db
     .select()
     .from(assessmentRun)
@@ -48,8 +48,8 @@ export const GET = withErrorHandler(async function GET(
     );
   }
 
-  // SoA-Stats berechnen: Anzahl catalog_entries in aktiven Katalogen
-  // + Anzahl mit soa_entry + Anzahl not_applicable ohne Justification
+  // Compute SoA stats: number of catalog_entries in active catalogues
+  // + number with soa_entry + number of not_applicable without justification
   const activeCatalogs = await db
     .select({ catalogId: orgActiveCatalog.catalogId })
     .from(orgActiveCatalog)
@@ -76,12 +76,12 @@ export const GET = withErrorHandler(async function GET(
         assessmentRunId: run.id,
         stats,
         blockers: validateGate2SoaCoverage(stats),
-        hint: "Aktiviere zuerst mindestens ein Framework unter /catalogs.",
+        hint: "Activate at least one framework under /catalogs first.",
       },
     });
   }
 
-  // Gesamt-Entries
+  // Total entries
   const [{ count: totalCount }] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(catalogEntry)
@@ -92,7 +92,7 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  // Entries mit SoA
+  // Entries with SoA
   const [{ count: soaCount }] = await db
     .select({
       count: sql<number>`count(DISTINCT ${soaEntry.catalogEntryId})::int`,
@@ -107,7 +107,7 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  // not_applicable ohne Justification
+  // not_applicable without justification
   const [{ count: notApplicableBadCount }] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(soaEntry)

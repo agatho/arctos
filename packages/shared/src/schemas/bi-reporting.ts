@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
-// Sprint 77: Embedded BI und Report Builder — Zod schemas
+// Sprint 77: Embedded BI and Report Builder — Zod schemas
 
 // ──────────────────────────────────────────────────────────────
 // Enums
@@ -66,9 +67,12 @@ export const createBiReportSchema = z.object({
   name: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   moduleScope: z.string().max(50).default("all"),
-  layoutJson: z.array(z.record(z.unknown())).max(100).default([]),
-  filtersJson: z.record(z.unknown()).default({}),
-  parametersJson: z.array(z.record(z.unknown())).max(50).default([]),
+  layoutJson: z.array(z.record(z.string(), z.unknown())).max(100).default([]),
+  filtersJson: z.record(z.string(), z.unknown()).default({}),
+  parametersJson: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(50)
+    .default([]),
   isTemplate: z.boolean().default(false),
   templateCategory: z.string().max(100).optional(),
 });
@@ -82,7 +86,7 @@ export const listBiReportsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   status: z.enum(biReportStatusValues).optional(),
   moduleScope: z.string().max(50).optional(),
-  isTemplate: z.coerce.boolean().optional(),
+  isTemplate: queryBoolean.optional(),
   search: z.string().max(200).optional(),
 });
 
@@ -91,12 +95,12 @@ export const listBiReportsQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createBiReportWidgetSchema = z.object({
-  reportId: z.string().uuid(),
+  reportId: z.string().guid(),
   widgetType: z.enum(biWidgetTypeValues),
   title: z.string().max(300).optional(),
   dataSourceType: z.enum(biDataSourceTypeValues),
-  queryId: z.string().uuid().optional(),
-  configJson: z.record(z.unknown()).default({}),
+  queryId: z.string().guid().optional(),
+  configJson: z.record(z.string(), z.unknown()).default({}),
   positionJson: biWidgetPositionSchema.optional(),
   sortOrder: z.number().int().min(0).default(0),
 });
@@ -113,9 +117,12 @@ export const createBiDataSourceSchema = z.object({
   name: z.string().min(1).max(300),
   sourceType: z.enum(biDataSourceTypeValues),
   description: z.string().max(5000).optional(),
-  schemaDefinition: z.record(z.unknown()).default({}),
-  availableColumns: z.array(z.record(z.unknown())).max(500).default([]),
-  defaultFilters: z.record(z.unknown()).default({}),
+  schemaDefinition: z.record(z.string(), z.unknown()).default({}),
+  availableColumns: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(500)
+    .default([]),
+  defaultFilters: z.record(z.string(), z.unknown()).default({}),
   refreshIntervalMinutes: z.number().int().min(1).max(1440).default(60),
 });
 
@@ -135,15 +142,15 @@ export const listBiDataSourcesQuerySchema = z.object({
 export const createBiQuerySchema = z.object({
   name: z.string().min(1).max(300),
   description: z.string().max(5000).optional(),
-  dataSourceId: z.string().uuid().optional(),
+  dataSourceId: z.string().guid().optional(),
   sqlText: z.string().min(1).max(50000),
 });
 
 export const updateBiQuerySchema = createBiQuerySchema.partial();
 
 export const executeBiQuerySchema = z.object({
-  queryId: z.string().uuid(),
-  parameters: z.record(z.unknown()).default({}),
+  queryId: z.string().guid(),
+  parameters: z.record(z.string(), z.unknown()).default({}),
   limit: z.number().int().min(1).max(10000).default(1000),
 });
 
@@ -158,17 +165,36 @@ export const listBiQueriesQuerySchema = z.object({
 // BI Shared Dashboard
 // ──────────────────────────────────────────────────────────────
 
+// [OP-357] The password is stored as a bcrypt hash, and bcrypt reads only
+// the first 72 BYTES: a longer password would silently match every password
+// with the same first 72 bytes. Refused instead, as validatePassword does
+// for account passwords.
+const biSharePasswordSchema = z
+  .string()
+  .min(6)
+  .max(72)
+  .refine((v) => new TextEncoder().encode(v).length <= 72, {
+    message: "Password must not exceed 72 bytes",
+  });
+
 export const createBiShareSchema = z.object({
-  reportId: z.string().uuid(),
+  reportId: z.string().guid(),
   accessLevel: z.enum(biShareAccessValues).default("view"),
-  password: z.string().min(6).max(100).optional(),
+  password: biSharePasswordSchema.optional(),
   expiresAt: z.string().datetime().optional(),
 });
 
 export const updateBiShareSchema = z.object({
   isActive: z.boolean().optional(),
-  password: z.string().min(6).max(100).optional().nullable(),
+  password: biSharePasswordSchema.optional().nullable(),
   expiresAt: z.string().datetime().optional().nullable(),
+});
+
+/** [OP-357] Body of the public share view; the password travels in the body,
+ * never in the URL. */
+export const openBiShareSchema = z.object({
+  password: z.string().max(72).optional(),
+  format: z.enum(["json", "pdf"]).default("json"),
 });
 
 // ──────────────────────────────────────────────────────────────
@@ -214,13 +240,13 @@ export const upsertBiBrandConfigSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createBiScheduledReportSchema = z.object({
-  reportId: z.string().uuid(),
+  reportId: z.string().guid(),
   name: z.string().min(1).max(500),
   frequency: z.enum(biScheduleFrequencyValues),
   cronExpression: z.string().max(100).optional(),
   outputFormat: z.enum(biOutputFormatValues).default("pdf"),
   recipientEmails: z.array(z.string().email().max(254)).min(1).max(50),
-  parametersJson: z.record(z.unknown()).default({}),
+  parametersJson: z.record(z.string(), z.unknown()).default({}),
   isActive: z.boolean().default(true),
 });
 
@@ -233,15 +259,15 @@ export const updateBiScheduledReportSchema = createBiScheduledReportSchema
 // ──────────────────────────────────────────────────────────────
 
 export const triggerBiReportExecutionSchema = z.object({
-  reportId: z.string().uuid(),
+  reportId: z.string().guid(),
   outputFormat: z.enum(biOutputFormatValues).default("pdf"),
-  parametersJson: z.record(z.unknown()).default({}),
+  parametersJson: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const listBiExecutionsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  reportId: z.string().uuid().optional(),
+  reportId: z.string().guid().optional(),
   status: z.enum(biExecutionStatusValues).optional(),
 });
 
@@ -266,3 +292,31 @@ export type CreateBiScheduledReportInput = z.infer<
 export type TriggerBiReportExecutionInput = z.infer<
   typeof triggerBiReportExecutionSchema
 >;
+
+/**
+ * [OP-357] When a schedule of the given frequency next falls due, counted
+ * from `from`. The worker's bi-report-scheduler selects schedules with
+ * `next_run_at <= now`, so every writer of bi_scheduled_report must set this
+ * column: a schedule with no next run is never picked up.
+ */
+export function nextBiScheduleRun(
+  frequency: (typeof biScheduleFrequencyValues)[number],
+  from: Date,
+): Date {
+  const next = new Date(from);
+  switch (frequency) {
+    case "daily":
+      next.setDate(next.getDate() + 1);
+      break;
+    case "weekly":
+      next.setDate(next.getDate() + 7);
+      break;
+    case "monthly":
+      next.setMonth(next.getMonth() + 1);
+      break;
+    case "quarterly":
+      next.setMonth(next.getMonth() + 3);
+      break;
+  }
+  return next;
+}

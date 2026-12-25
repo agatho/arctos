@@ -1,7 +1,7 @@
 // GET /api/v1/bcms/exercises/[id]/report
 //
-// Sprint 2.3: Post-Exercise-Report-Generator.
-// Aggregiert Exercise-Meta + Findings + Lessons + Objective-Results.
+// Sprint 2.3: Post-exercise report generator.
+// Aggregates exercise meta + findings + lessons + objective results.
 
 import {
   db,
@@ -58,7 +58,7 @@ export const GET = withErrorHandler(async function GET(
     .from(bcExerciseFinding)
     .where(eq(bcExerciseFinding.exerciseId, id));
 
-  // Lead-User-Info laden (falls assigned)
+  // Load lead user info (if assigned)
   let leadUser: { id: string; name: string | null; email: string } | null =
     null;
   if (row.exercise.exerciseLeadId) {
@@ -69,7 +69,7 @@ export const GET = withErrorHandler(async function GET(
     leadUser = u ?? null;
   }
 
-  // Objective-Aggregat
+  // Objective aggregate
   const objectives = Array.isArray(row.exercise.objectives)
     ? row.exercise.objectives
     : [];
@@ -84,15 +84,15 @@ export const GET = withErrorHandler(async function GET(
     (o) => o.achieved === "not_achieved",
   ).length;
 
-  // Severity-Distribution
+  // Severity distribution
   const severityDistribution: Record<string, number> = {};
   for (const f of findings) {
     severityDistribution[f.severity] =
       (severityDistribution[f.severity] ?? 0) + 1;
   }
 
-  // RTO-Adherence (wenn rtoTargetHours + rtoActualHours in objectives / metadata)
-  // Nicht Schema-mandatiert; als Platzhalter
+  // RTO adherence (if rtoTargetHours + rtoActualHours are in objectives / metadata)
+  // Not mandated by the schema; as a placeholder
   const rtoAdherence: {
     target: number | null;
     actual: number | null;

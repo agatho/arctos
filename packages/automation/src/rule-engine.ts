@@ -72,15 +72,14 @@ export class AutomationEngine {
     if (!this.matchesTrigger(rule, event)) return;
 
     // 2. Check cooldown
-    // [N-2 · Welle 6a] `rule.cooldownMinutes` wird jetzt tatsaechlich
-    // gelesen. Bis hierher rief diese Stelle die Zwei-Argument-Form, die
-    // eine Stunde fest verdrahtet hatte — `automation_rule.cooldown_minutes`
-    // war damit eine Einstellung ohne Wirkung. Der Fallback 60 ist der
-    // DEFAULT der Spalte (`packages/db/src/schema/automation.ts:36`), die
-    // NULL zulaesst; die Zeile aendert also fuer eine Regel ohne gesetzten
-    // Wert nichts. Die Ratenschranke eine Zeile tiefer hat ihren
-    // Konfigurationswert immer schon durchgereicht — genau daran war der
-    // Unterschied zu sehen.
+    // [N-2 · Wave 6a] `rule.cooldownMinutes` is now actually read. Until
+    // now this spot called the two-argument form, which had one hour
+    // hard-wired — `automation_rule.cooldown_minutes` was therefore a
+    // setting without effect. The fallback 60 is the DEFAULT of the column
+    // (`packages/db/src/schema/automation.ts:36`), which allows NULL; so
+    // the line changes nothing for a rule without a value set. The rate
+    // limit one line further down always passed its configuration value
+    // through — that is exactly where the difference was visible.
     if (
       this.isInCooldown(rule.id, event.entityId, rule.cooldownMinutes ?? 60)
     ) {
@@ -258,20 +257,19 @@ export class AutomationEngine {
   /**
    * Check if a rule is in cooldown for a given entity.
    *
-   * [N-2 · Welle 6a] Vorher standen hier ZWEI Methoden: `isInCooldown`
-   * (eine Stunde fest verdrahtet, mit dem Kommentar „Default cooldown:
-   * check against rule (retrieved from DB inline) / For now use the cache
-   * timestamp approach") und `isInCooldownWithMinutes`, die den
-   * konfigurierten Wert nahm. Der Produktionspfad rief die erste, und die
-   * zweite hatte ausserhalb der Tests keinen Aufrufer —
-   * `automation_rule.cooldown_minutes` war eine Einstellung ohne Wirkung.
-   * Zwei Methoden fuer dieselbe Frage sind die Ursache; deshalb steht hier
-   * nur noch eine.
+   * [N-2 · Wave 6a] Previously there were TWO methods here: `isInCooldown`
+   * (one hour hard-wired, with the comment "Default cooldown: check against
+   * rule (retrieved from DB inline) / For now use the cache timestamp
+   * approach") and `isInCooldownWithMinutes`, which took the configured
+   * value. The production path called the first, and the second had no
+   * caller outside the tests — `automation_rule.cooldown_minutes` was a
+   * setting without effect. Two methods for the same question are the
+   * cause; that is why only one remains here.
    *
-   * Bewusst NICHT geaendert: der Zwischenspeicher ist prozesslokal. Bei
-   * mehreren Worker-Containern gilt die Sperre je Prozess, nicht je Regel.
-   * Eine belastbare Sperre laege in `automation_rule_execution`
-   * (`gte(executedAt, jetzt - cooldown)`) und ist ein eigener Umbau.
+   * Deliberately NOT changed: the cache is process-local. With several
+   * worker containers the lock applies per process, not per rule. A
+   * reliable lock would live in `automation_rule_execution`
+   * (`gte(executedAt, now - cooldown)`) and is a separate rework.
    */
   isInCooldown(
     ruleId: string,

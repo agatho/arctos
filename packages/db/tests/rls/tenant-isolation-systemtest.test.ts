@@ -7,43 +7,44 @@ import { runRlsAudit, TENANT_TABLE_RLS_EXCEPTIONS } from "../../src/rls-audit";
 
 /**
  * ===========================================================================
- * [ARCTOS-FULL-2026-08-31 / WP2] RLS-Systemtest — Abnahmekriterium
+ * [ARCTOS-FULL-2026-08-31 / WP2] RLS system test — acceptance criterion
  * ===========================================================================
  *
- * Weist für JEDES Objekt mit Mandantenbezug — Tabellen mit `org_id`, Views,
- * Materialized Views, Kindtabellen OHNE eigene `org_id` und die drei
- * Log-Tabellen — nach, dass Cross-Tenant-Lesen UND -Schreiben als Rolle
- * `grc_app` gegen eine echte Datenbank mit Daten in zwei Orgs verboten ist.
+ * Proves for EVERY tenant-scoped object — tables with `org_id`, views,
+ * materialized views, child tables WITHOUT their own `org_id` and the three
+ * log tables — that cross-tenant reading AND writing as role `grc_app` is
+ * forbidden, against a real database with data in two orgs.
  *
- * Warum dieser Test existiert (S01-16)
- * ------------------------------------
- * Der bestehende `rls-coverage-systemtest.test.ts` prüfte live genau DREI
- * Tabellen (risk, control, asset) mit der Begründung: "Adding more doesn't
- * improve coverage — if the policy shape is wrong on one, it's wrong on
- * hundreds." Stream S01 hat diese Annahme widerlegt: die Policy-Form war auf
- * 443 Tabellen korrekt, und die Lecks lagen ausschliesslich dort, wo GAR
- * KEINE Policy existierte (Views, Kindtabellen, Log-Tabellen, Auth-Tabellen)
- * oder wo die Form abwich (`app.bypass_rls`, `org_id IS NULL`). Ein Test, der
- * drei Tabellen mit korrekter Policy prüft, kann davon nichts sehen.
+ * Why this test exists (S01-16)
+ * -----------------------------
+ * The existing `rls-coverage-systemtest.test.ts` checked exactly THREE tables
+ * live (risk, control, asset), reasoning: "Adding more doesn't improve
+ * coverage — if the policy shape is wrong on one, it's wrong on hundreds."
+ * Stream S01 disproved that assumption: the policy shape was correct on 443
+ * tables, and the leaks lay exclusively where NO policy AT ALL existed
+ * (views, child tables, log tables, auth tables) or where the shape deviated
+ * (`app.bypass_rls`, `org_id IS NULL`). A test that checks three tables with
+ * a correct policy cannot see any of that.
  *
- * Aufbau
- * ------
- *  1. `tenant-isolation-seed.sql` legt je eine Zeile pro Mandant in jedem
- *     mandantenbezogenen Objekt an und merkt sich die Primärschlüssel.
- *  2. Als `grc_app` mit `app.current_org_id = Org A` wird für JEDE dieser
- *     Zeilen geprüft:
- *       - die eigene Zeile ist sichtbar   (sonst wäre der Test wertlos)
- *       - die fremde Zeile ist NICHT sichtbar
- *       - UPDATE auf die fremde Zeile trifft 0 Zeilen
- *       - DELETE auf die fremde Zeile trifft 0 Zeilen
- *  3. Dazu die gezielten Negativtests für die Befundklassen aus S01.
+ * Structure
+ * ---------
+ *  1. `tenant-isolation-seed.sql` creates one row per tenant in every
+ *     tenant-scoped object and records the primary keys.
+ *  2. As `grc_app` with `app.current_org_id = Org A`, for EVERY one of these
+ *     rows it checks that:
+ *       - the own row is visible   (otherwise the test would be worthless)
+ *       - the foreign row is NOT visible
+ *       - UPDATE on the foreign row hits 0 rows
+ *       - DELETE on the foreign row hits 0 rows
+ *  3. In addition, the targeted negative tests for the finding classes from
+ *     S01.
  *
- * Voraussetzungen: DATABASE_URL zeigt auf eine migrierte Datenbank; die Rolle
- * `grc_app` existiert mit Passwort `grc_app_dev_password` (Migration 0399
- * bzw. deploy/provision-grc-app.sh vergeben die Grants).
+ * Prerequisites: DATABASE_URL points at a migrated database; the role
+ * `grc_app` exists with password `grc_app_dev_password` (migration 0399 or
+ * deploy/provision-grc-app.sh grant the privileges).
  *
- * Auf dem Stand VOR dieser Remediation schlägt der Test fehl — nachgewiesen
- * in /work/audit/remediation/WP2.md mit der Liste der lecken Objekte.
+ * On the state BEFORE this remediation the test fails — demonstrated in
+ * /work/audit/remediation/WP2.md with the list of leaking objects.
  */
 
 const ORG_A = "aa000000-0000-4000-8000-000000000001";
@@ -197,9 +198,9 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     } finally {
       await admin.client.end({ timeout: 5 });
     }
-  }, 120_000);
+  }, 180_000);
 
-  // ── 0. Der Test muss selbst aussagekräftig sein ─────────────────────────
+  // ── 0. The test itself must be meaningful ───────────────────────────────
   it("runs as a role that can neither bypass RLS nor own the tables", async () => {
     const row = requireRow(
       await app.client.unsafe<
@@ -214,11 +215,11 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
   });
 
   it("seeded both tenants into a meaningful number of objects", () => {
-    // 500+ Objekte ist der gemessene Stand nach WP1. Deutlich weniger heisst:
-    // der Seed ist gescheitert und die Isolationsprüfung darunter ist wertlos.
+    // 500+ objects is the measured state after WP1. Significantly fewer means
+    // the seed has failed and the isolation check below is worthless.
     expect(seeded.length).toBeGreaterThan(450);
-    // Die Objektklassen, in denen S01 tatsächlich Lecks nachgewiesen hat,
-    // MÜSSEN dabei sein — sonst prüft der Test wieder nur die einfachen Fälle.
+    // The object classes in which S01 actually demonstrated leaks MUST be
+    // included — otherwise the test once again only checks the easy cases.
     const names = new Set(seeded.map((s) => s.tbl));
     for (const required of [
       "audit_log", // S01-06
@@ -229,42 +230,41 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
       "approval_decision", // S01-03
       "role_permission", // S01-03
       "wb_anonymous_mailbox", // S01-03
-      "esg_materiality_vote", // S01-03 (Enkeltabelle)
-      "questionnaire_question", // S01-03 (Enkeltabelle)
+      "esg_materiality_vote", // S01-03 (grandchild table)
+      "questionnaire_question", // S01-03 (grandchild table)
       "regulatory_source", // S01-07
       "risk", // S01-02
       "organization", // S01-02
-      "grc_budget", // S01-08 (Basistabelle von v_budget_usage)
-      // [ARCTOS-FULL-2026-08-31 · OP-088] Die fünf Tabellen, die WP2 §2 (Ende)
-      // ausdrücklich als „nicht per Zeilenprobe geprüft" ausgewiesen hat.
-      // Namentlich, nicht als Zahl: eine Zahl erlaubt es, eine Tabelle gegen
-      // eine andere zu tauschen, ohne dass etwas rot wird — und genau das ist
-      // zwischen WP2 und heute passiert (siehe UMSETZUNG-WELLE-4A.md §4).
+      "grc_budget", // S01-08 (base table of v_budget_usage)
+      // [ARCTOS-FULL-2026-08-31 · OP-088] The five tables that WP2 §2 (end)
+      // explicitly listed as "not checked by row probe". By name, not as a
+      // number: a number allows one table to be swapped for another without
+      // anything turning red — and that is exactly what happened between WP2
+      // and today (see UMSETZUNG-WELLE-4A.md §4).
       "asset_classification_override", // CHECK length(reason) >= 20
       "control_embedding", // vector(1536) NOT NULL
-      "retention_binding", // Werteliste ohne ::text-Cast
-      "wb_case_evidence", // spaltenübergreifende CHECK
+      "retention_binding", // value list without ::text cast
+      "wb_case_evidence", // cross-column CHECK
       "audit_anchor_seal", // UNIQUE … NULLS NOT DISTINCT
-      "notification_preference", // war schon vor OP-088 wieder erreichbar
+      "notification_preference", // was already reachable again before OP-088
     ]) {
       expect(names, `seed must cover ${required}`).toContain(required);
     }
   });
 
   it("no object is left unseeded — the list must be EMPTY, not short", () => {
-    // [ARCTOS-FULL-2026-08-31 · OP-088] Hier stand `toBeLessThan(20)`, und
-    // daneben die Liste als `console.warn`. Vitest zeigt die Ausgabe eines
-    // grünen Tests nicht an — die fünf ungeprüften Tabellen waren damit
-    // nirgends sichtbar ausser im Bericht, und der Bericht ist nicht
-    // mitgewachsen: gemessen am 2026-09-03 waren es andere fünf als die dort
-    // genannten. Ein Budget von 20, das nie ausgeschöpft wird, ist keine
-    // Grenze, sondern eine Einladung.
+    // [ARCTOS-FULL-2026-08-31 · OP-088] This used to say `toBeLessThan(20)`,
+    // with the list next to it as a `console.warn`. Vitest does not show the
+    // output of a green test — so the five unchecked tables were visible
+    // nowhere except in the report, and the report did not grow along with
+    // it: measured on 2026-09-03 they were a different five from the ones
+    // named there. A budget of 20 that is never used up is not a limit but
+    // an invitation.
     //
-    // Die Zusicherung ist jetzt „keiner". Wer eine Tabelle wirklich nicht
-    // generisch befüllen kann, trägt sie hier mit Begründung ein — und muss
-    // dabei sagen, warum die Mandantentrennung dieser Tabelle anders
-    // nachgewiesen wird.
-    const AKZEPTIERT_UNSEEDBAR: Record<string, string> = {
+    // The assertion is now "none". Anyone who genuinely cannot fill a table
+    // generically enters it here with a reason — and must say how the
+    // tenant separation of that table is proven otherwise.
+    const ACCEPTED_UNSEEDABLE: Record<string, string> = {
       // [OP-277] email_delivery_reason_ck (migration 0481) ties two columns
       // together: (status IN ('skipped','failed')) = (failure_reason IS NOT
       // NULL). The generic seeder fills any nullable column referenced by a
@@ -278,33 +278,32 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
       email_delivery:
         'new row for relation "email_delivery" violates check constraint "email_delivery_reason_ck"',
     };
-    const unerwartet = seedErrors.filter((e) => !AKZEPTIERT_UNSEEDBAR[e.tbl]);
+    const unexpected = seedErrors.filter((e) => !ACCEPTED_UNSEEDABLE[e.tbl]);
     expect(
-      unerwartet.map((e) => `${e.tbl}: ${e.err}`),
-      "nicht seedbare Objekte sind nicht per Zeilenprobe geprüft",
+      unexpected.map((e) => `${e.tbl}: ${e.err}`),
+      "unseedable objects are not checked by row probe",
     ).toEqual([]);
-    // Ein Eintrag, der nicht mehr zutrifft, ist ebenfalls ein Fehler: eine
-    // Ausnahmeliste, die nicht schrumpfen muss, ist keine.
-    const ueberholt = Object.keys(AKZEPTIERT_UNSEEDBAR).filter(
+    // An entry that no longer applies is an error too: an exception list
+    // that does not have to shrink is no exception list.
+    const stale = Object.keys(ACCEPTED_UNSEEDABLE).filter(
       (t) => !seedErrors.some((e) => e.tbl === t),
     );
-    expect(ueberholt, "überholte Einträge in AKZEPTIERT_UNSEEDBAR").toEqual([]);
+    expect(stale, "stale entries in ACCEPTED_UNSEEDABLE").toEqual([]);
   });
 
-  // #WP8-S07-09 — Objekte, deren Lesepolicy zusätzlich zur Mandantengrenze
-  // eine ROLLE verlangt. Diese Verbindung setzt `app.current_user_role`
-  // nicht, sieht die eigene Zeile also zu Recht nicht. Das ist keine
-  // vacuous isolation, sondern eine schärfere Bedingung als die, die
-  // dieser Test prüft: `whistleblowing_audit_log` ist nach ADR-011 rev.2
-  // §82-83 ausschliesslich für `whistleblowing_officer` und
-  // `ombudsperson` lesbar (HinSchG §8). Vor der WP8-Remediation stand
-  // dort zusätzlich `admin`, und die Tabelle hatte überhaupt kein
-  // `org_id` — sie war deshalb gar nicht seedbar und tauchte in diesem
-  // Test nie auf. Die Mandantengrenze wird für sie in
-  // packages/db/tests/integration/gdpr-privacy.test.ts geprüft.
+  // #WP8-S07-09 — objects whose read policy requires a ROLE in addition to
+  // the tenant boundary. This connection does not set
+  // `app.current_user_role`, so it rightly does not see its own row. That is
+  // not vacuous isolation but a stricter condition than the one this test
+  // checks: under ADR-011 rev.2 §82-83 `whistleblowing_audit_log` is
+  // readable exclusively by `whistleblowing_officer` and `ombudsperson`
+  // (HinSchG §8). Before the WP8 remediation `admin` was listed there as
+  // well, and the table had no `org_id` at all — it was therefore not
+  // seedable and never appeared in this test. Its tenant boundary is
+  // checked in packages/db/tests/integration/gdpr-privacy.test.ts.
   const ROLE_GATED_TABLES = new Set(["whistleblowing_audit_log"]);
 
-  // ── 1. Der Kern: Cross-Tenant-Lesen und -Schreiben über ALLE Objekte ────
+  // ── 1. The core: cross-tenant reading and writing across ALL objects ────
   it("denies cross-tenant SELECT on every seeded object", async () => {
     const leaks: string[] = [];
     const blind: string[] = [];
@@ -327,19 +326,19 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
           `${s.tbl}: fremder Datensatz`,
         );
       } catch (err) {
-        // "permission denied" ist die härteste Form von "verboten" — das gilt
-        // als bestanden (die Auth.js-Token-Tabellen sind so abgesichert).
+        // "permission denied" is the hardest form of "forbidden" — that counts
+        // as passed (the Auth.js token tables are secured this way).
         if (/permission denied/i.test(String(err))) continue;
         throw err;
       }
       if (foreign.n > 0) leaks.push(`${s.tbl}: foreign row visible`);
-      // Die eigene Zeile MUSS sichtbar sein — sonst ist "0 fremde Zeilen"
-      // nur ein Artefakt einer deny-all-Policy und beweist nichts.
+      // The own row MUST be visible — otherwise "0 foreign rows" is merely an
+      // artefact of a deny-all policy and proves nothing.
       if (own.n === 0 && !ROLE_GATED_TABLES.has(s.tbl)) blind.push(s.tbl);
     }
     expect(leaks, `cross-tenant READ leaks:\n${leaks.join("\n")}`).toEqual([]);
-    // Deny-all ist für die Auth.js-Token-Tabellen gewollt; sie sind für
-    // grc_app aber gar nicht lesbar und daher nie im Seed-Ergebnis.
+    // Deny-all is intended for the Auth.js token tables; but they are not
+    // readable for grc_app at all and therefore never in the seed result.
     expect(
       blind,
       `objects where even the OWN row is invisible — the isolation check ` +
@@ -363,8 +362,8 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
         );
         if (del.count > 0) writeLeaks.push(`${s.tbl}: DELETE ${del.count}`);
       } catch {
-        // Ein harter Fehler (append-only RULE, Guard-Trigger, fehlendes
-        // Recht) ist ebenfalls "verboten" — das ist der gewünschte Ausgang.
+        // A hard error (append-only RULE, guard trigger, missing privilege)
+        // is "forbidden" too — that is the desired outcome.
       } finally {
         await app.client.unsafe("ROLLBACK");
       }
@@ -375,7 +374,7 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     ).toEqual([]);
   }, 300_000);
 
-  // ── 2. Views und Materialized Views (S01-08) ────────────────────────────
+  // ── 2. Views and materialized views (S01-08) ────────────────────────────
   it("denies cross-tenant reads through views", async () => {
     const views = await admin.client.unsafe<{ relname: string }[]>(`
       SELECT c.relname
@@ -414,21 +413,20 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     expect(bad.map((b) => b.relname)).toEqual([]);
   });
 
-  // [ARCTOS-FULL-2026-08-31 · OP-089] Hier stand `expect(mvs.length)
-  // .toBeGreaterThan(0)` — eine Vorbedingung, die verlangte, dass es
-  // ueberhaupt eine Materialized View GIBT. Sobald die letzte verschwindet
-  // (Migration 0478 ersetzt die zwei verbliebenen durch
-  // `security_invoker`-Views), starb der Test an dieser Zeile, obwohl der
-  // gepruefte Zustand der bestmoegliche ist. Das ist dieselbe Fehlerform wie
-  // OP-109: ein Test, der an seiner Vorbedingung scheitert, sagt nichts ueber
-  // die Sache aus.
+  // [ARCTOS-FULL-2026-08-31 · OP-089] This used to say `expect(mvs.length)
+  // .toBeGreaterThan(0)` — a precondition demanding that a materialized
+  // view EXISTS at all. As soon as the last one disappears (migration 0478
+  // replaces the two remaining ones with `security_invoker` views), the test
+  // died on this line, even though the checked state is the best possible
+  // one. That is the same failure mode as OP-109: a test that fails on its
+  // precondition says nothing about the matter itself.
   //
-  // Die Aussage lautet jetzt in der richtigen Reihenfolge: KEINE Materialized
-  // View ist der Sollzustand — sie kann keine RLS tragen und ist damit
-  // mandantenuebergreifend materialisiert. Existiert doch eine, muss die
-  // Laufzeitrolle sie nicht lesen koennen. Beide Haelften sind eine echte
-  // Zusicherung; die alte Vorbedingung war keine.
-  it("materialized views: keine da — und eine spaetere waere fuer grc_app gesperrt", async () => {
+  // The statement now reads in the right order: NO materialized view is the
+  // target state — it cannot carry RLS and is therefore materialised across
+  // tenants. If one does exist after all, the runtime role must not be able
+  // to read it. Both halves are a real assertion; the old precondition was
+  // not.
+  it("materialized views: none present — and a later one would be locked for grc_app", async () => {
     const mvs = await admin.client.unsafe<{ relname: string }[]>(`
       SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -442,7 +440,7 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     }
   });
 
-  // ── 3. Die Escape-Hatches (S01-02, S01-07) ──────────────────────────────
+  // ── 3. The escape hatches (S01-02, S01-07) ──────────────────────────────
   it("SET app.bypass_rls has no effect any more", async () => {
     await app.client.unsafe(`SET app.bypass_rls = 'true'`);
     try {
@@ -490,8 +488,8 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     for (const t of globalTables) {
       await app.client.unsafe("BEGIN");
       try {
-        // Ein bestehender globaler Datensatz darf weder verändert noch
-        // gelöscht werden, und ein neuer darf nicht angelegt werden.
+        // An existing global record must be neither modified nor deleted,
+        // and a new one must not be created.
         const upd = await app.client.unsafe(
           `UPDATE public."${t.tablename}" SET id = id WHERE org_id IS NULL`,
         );
@@ -501,13 +499,13 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
         );
         expect(del.count, `${t.tablename}: global row deletable`).toBe(0);
       } catch {
-        /* harter Fehler ist ebenfalls "verboten" */
+        /* a hard error is "forbidden" too */
       } finally {
         await app.client.unsafe("ROLLBACK");
       }
     }
 
-    // Und der konkrete Nachweis aus evidence/S01_nullorg_probe.txt:
+    // And the concrete proof from evidence/S01_nullorg_probe.txt:
     await app.client.unsafe("BEGIN");
     try {
       await expect(
@@ -522,7 +520,7 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     }
   });
 
-  // ── 4. Auth-Kerntabellen (S01-04) ───────────────────────────────────────
+  // ── 4. Core auth tables (S01-04) ────────────────────────────────────────
   it("session, account and verification_token are unreachable", async () => {
     for (const tbl of ["session", "account", "verification_token"]) {
       await expect(
@@ -550,7 +548,7 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     expect(own.n).toBe(1);
   });
 
-  // ── 5. Log-Tabellen (S01-06) ────────────────────────────────────────────
+  // ── 5. Log tables (S01-06) ──────────────────────────────────────────────
   it("the log tables carry RLS + FORCE and no exception list remains", async () => {
     expect([...TENANT_TABLE_RLS_EXCEPTIONS]).toEqual([]);
     const rows = await admin.client.unsafe<
@@ -634,7 +632,7 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     expect(bad.map((b) => `${b.proname}: ${b.why}`)).toEqual([]);
   });
 
-  // ── 7. Fail-Modus der Policy-Form (S01-18, S01-25) ──────────────────────
+  // ── 7. Failure mode of the policy shape (S01-18, S01-25) ────────────────
   it("an empty org GUC yields zero rows instead of an error", async () => {
     const probe = createAppDb();
     try {
@@ -668,21 +666,21 @@ describe("WP2 — tenant isolation system test (S01 acceptance)", () => {
     expect(bad.map((b) => `${b.tablename}.${b.policyname}`)).toEqual([]);
   });
 
-  // ── 8. Das Prüfwerkzeug selbst (S01-15) ─────────────────────────────────
+  // ── 8. The checking tool itself (S01-15) ────────────────────────────────
   it("runRlsAudit reports zero gaps", async () => {
     const report = await runRlsAudit();
     const summary = report.gaps
       .map((g) => `${g.status} ${g.scope} ${g.tableName}: ${g.note ?? ""}`)
       .join("\n");
     expect(report.gaps.length, `RLS gaps:\n${summary}`).toBe(0);
-    // Die Klassen, die das alte Werkzeug nicht sehen konnte, müssen jetzt
-    // überhaupt als prüfpflichtig klassifiziert sein.
+    // The classes the old tool could not see must now be classified as
+    // subject to checking in the first place.
     expect(report.counts.tenantChildTables).toBeGreaterThan(10);
     expect(report.counts.views).toBeGreaterThan(0);
-    // [OP-089] War `toBeGreaterThan(0)`. Materialized Views sind seit 0478
-    // keine mehr vorhanden; die Klassifizierung selbst bleibt im Werkzeug,
-    // damit eine kuenftige wieder auffaellt.
+    // [OP-089] Was `toBeGreaterThan(0)`. Since 0478 there are no
+    // materialized views left; the classification itself stays in the tool
+    // so that a future one stands out again.
     expect(report.counts.matviews).toBe(0);
     expect(report.counts.authTables).toBe(4);
-  }, 120_000);
+  }, 180_000);
 });

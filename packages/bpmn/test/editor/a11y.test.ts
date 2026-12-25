@@ -1,23 +1,24 @@
 /// <reference lib="dom" />
 
 /**
- * Barrierefreiheit der Bedienschicht — mit `axe-core` gemessen.
+ * Accessibility of the interaction layer — measured with `axe-core`.
  *
- * Der Auftrag ist eindeutig: **null Verstöße über dem Editor mit sichtbarer
- * Palette und offenem Kontextmenü.** Diese Datei misst genau das, und dazu die
- * Zustände, die sonst gern durchrutschen: das offene Typwechsel-Menü, das
- * laufende Beschriftungsfeld, und die deaktivierte Palette im Lesemodus mit
- * `chrome="full"` — ausgerechnet der Zustand, den es vorher gar nicht gab.
+ * The brief is unambiguous: **zero violations over the editor with a visible
+ * palette and an open context menu.** This file measures exactly that, plus
+ * the states that otherwise tend to slip through: the open type-change menu,
+ * the running label field, and the disabled palette in read mode with
+ * `chrome="full"` — of all things the state that did not exist at all
+ * before.
  *
- * `axe` allein genügt nicht, deshalb prüft die Datei zusätzlich, was ein
- * Regelwerk nicht sehen kann: dass **jedes** Bedienelement einen zugänglichen
- * Namen, eine Rolle und einen Tastaturweg hat, und dass jede Handlung etwas
- * ansagt. Ein Knopf ohne Verstoß, den niemand erreicht, ist kein Erfolg.
+ * `axe` alone is not enough, which is why the file additionally checks what
+ * a rule set cannot see: that **every** control has an accessible name, a
+ * role and a keyboard route, and that every action announces something. A
+ * button without a violation that nobody can reach is not a success.
  *
- * Was jsdom hier **nicht** prüfen kann, steht in `JSDOM_LIMITATIONS`
- * (`test/draw/helpers/jsdom-svg.ts`): Farbkontrast, Fokus-Sichtbarkeit und die
- * tatsächliche Screenreader-Ausgabe. Der Kontrast der Bedienelemente bleibt
- * damit ungeprüft — Stufe 6 des Plans.
+ * What jsdom **cannot** check here is in `JSDOM_LIMITATIONS`
+ * (`test/draw/helpers/jsdom-svg.ts`): colour contrast, focus visibility and
+ * the actual screen reader output. The contrast of the controls thus remains
+ * unchecked — stage 6 of the plan.
  */
 
 import axe from "axe-core";
@@ -53,14 +54,14 @@ async function violationsOf(node: HTMLElement): Promise<string[]> {
   );
 }
 
-describe("axe-core über der Bedienschicht", () => {
-  it("Editor mit sichtbarer Palette: null Verstöße", async () => {
+describe("axe-core over the interaction layer", () => {
+  it("editor with a visible palette: zero violations", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     expect(await violationsOf(harness.container)).toEqual([]);
     harness.destroy();
-  }, 30_000);
+  }, 180_000);
 
-  it("Editor mit offenem Kontextmenü: null Verstöße", async () => {
+  it("editor with an open context menu: zero violations", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness
       .service<PadLike>("contextPad")
@@ -70,35 +71,35 @@ describe("axe-core über der Bedienschicht", () => {
     ).not.toBeNull();
     expect(await violationsOf(harness.container)).toEqual([]);
     harness.destroy();
-  }, 30_000);
+  }, 180_000);
 
-  it("Editor mit offenem Typwechsel-Menü: null Verstöße", async () => {
+  it("editor with an open type-change menu: zero violations", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness
       .service<ReplaceMenu>("replaceMenu")
       .openFor(harness.session.shape("Task_1"));
     expect(await violationsOf(harness.container)).toEqual([]);
     harness.destroy();
-  }, 30_000);
+  }, 180_000);
 
-  it("Editor mit laufender Beschriftung: null Verstöße", async () => {
+  it("editor with label editing in progress: zero violations", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness
       .service<LabelEditing>("labelEditing")
       .activate(harness.session.shape("Task_1"));
     expect(await violationsOf(harness.container)).toEqual([]);
     harness.destroy();
-  }, 30_000);
+  }, 180_000);
 
-  it("Lesemodus mit chrome=full: null Verstöße trotz deaktivierter Palette", async () => {
+  it("read mode with chrome=full: zero violations despite the disabled palette", async () => {
     harness = await openEditor(SIMPLE_PROCESS, {
       editor: { editable: false, chrome: "full" },
     });
     expect(await violationsOf(harness.container)).toEqual([]);
     harness.destroy();
-  }, 30_000);
+  }, 180_000);
 
-  it("Kontextmenü über mehreren Elementen: null Verstöße", async () => {
+  it("context menu over several elements: zero violations", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     harness
       .service<PadLike>("contextPad")
@@ -108,11 +109,11 @@ describe("axe-core über der Bedienschicht", () => {
       );
     expect(await violationsOf(harness.container)).toEqual([]);
     harness.destroy();
-  }, 30_000);
+  }, 180_000);
 });
 
-describe("Was axe nicht sieht", () => {
-  it("gibt jedem Paletteneintrag Rolle, Namen und Tastaturweg", async () => {
+describe("what axe does not see", () => {
+  it("gives every palette entry a role, a name and a keyboard route", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const node = harness
       .service<PaletteChrome>("paletteChrome")
@@ -120,9 +121,9 @@ describe("Was axe nicht sieht", () => {
     const buttons = Array.from(
       node.querySelectorAll<HTMLElement>("button.entry"),
     );
-    // [ARCTOS-FULL-2026-08-31 · OP-031] Der Vorrat **plus** die drei
-    // Werkzeuge. Die Zahl bleibt exakt — ein Eintrag zu viel oder zu wenig
-    // macht den Test weiterhin rot; sie hat nur seit dieser Welle zwei Quellen.
+    // [ARCTOS-FULL-2026-08-31 · OP-031] The stock **plus** the three tools.
+    // The number stays exact — one entry too many or too few still turns the
+    // test red; it just has two sources since this wave.
     expect(buttons).toHaveLength(
       DEFAULT_PALETTE_ITEMS.length + TOOL_IDS.length,
     );
@@ -131,13 +132,13 @@ describe("Was axe nicht sieht", () => {
       expect(button.getAttribute("aria-label")?.length ?? 0).toBeGreaterThan(3);
       expect([0, -1]).toContain(button.tabIndex);
     }
-    // Genau ein Tabstopp — die Palette verlängert den Tabulator-Fluss der Seite
-    // nicht um 17 Stationen.
+    // Exactly one tab stop — the palette does not lengthen the page's tab
+    // flow by 17 stops.
     expect(buttons.filter((button) => button.tabIndex === 0)).toHaveLength(1);
     harness.destroy();
   });
 
-  it("gibt jedem Kontextmenü-Eintrag Rolle, Namen und Tastaturweg", async () => {
+  it("gives every context menu entry a role, a name and a keyboard route", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const provider =
       harness.service<ArctosContextPadProvider>("contextPadProvider");
@@ -159,40 +160,40 @@ describe("Was axe nicht sieht", () => {
     harness.destroy();
   });
 
-  it("meldet jede Handlung an die Live-Region des Betrachters", async () => {
+  it("reports every action to the viewer's live region", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
-    // Der Betrachter legt `.arctos-bpmn-live` an; dieser Test bildet ihn nach,
-    // weil die Sitzung hier ohne Betrachterschicht läuft.
+    // The viewer creates `.arctos-bpmn-live`; this test recreates it, because
+    // the session here runs without the viewer layer.
     const live = document.createElement("div");
     live.className = "arctos-bpmn-live";
     live.setAttribute("role", "status");
     live.setAttribute("aria-live", "polite");
     harness.container.appendChild(live);
 
-    harness.announcer().announce("Aufgabe angelegt.");
-    expect(live.textContent).toBe("Aufgabe angelegt.");
+    harness.announcer().announce("Task created.");
+    expect(live.textContent).toBe("Task created.");
 
-    // Zwei gleiche Meldungen bleiben unterscheidbar: die Region wird geleert.
-    harness.announcer().announce("Aufgabe angelegt.");
-    expect(live.textContent).toBe("Aufgabe angelegt.");
+    // Two identical messages stay distinguishable: the region is cleared.
+    harness.announcer().announce("Task created.");
+    expect(live.textContent).toBe("Task created.");
     harness.destroy();
   });
 
-  it("legt keine zweite Live-Region an, wenn der Betrachter eine hat", async () => {
+  it("creates no second live region when the viewer has one", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const live = document.createElement("div");
     live.className = "arctos-bpmn-live";
     live.setAttribute("role", "status");
     harness.container.appendChild(live);
-    harness.announcer().announce("Erste Meldung.");
+    harness.announcer().announce("First message.");
     expect(
       harness.container.querySelectorAll(".arctos-bpmn-live"),
     ).toHaveLength(1);
     harness.destroy();
   });
 
-  it("hält fest, was jsdom nicht prüfen kann", () => {
-    expect(JSDOM_LIMITATIONS.join(" ")).toMatch(/Farbkontrast/);
-    expect(JSDOM_LIMITATIONS.join(" ")).toMatch(/Fokus-Sichtbarkeit/);
+  it("records what jsdom cannot check", () => {
+    expect(JSDOM_LIMITATIONS.join(" ")).toMatch(/colour contrast/);
+    expect(JSDOM_LIMITATIONS.join(" ")).toMatch(/focus visibility/);
   });
 });

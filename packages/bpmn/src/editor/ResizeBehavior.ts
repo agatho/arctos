@@ -1,22 +1,23 @@
 /// <reference lib="dom" />
 
 /**
- * Größe ändern — Anfasser, Mindestmaße, Tastaturweg.
+ * Resizing — handles, minimum dimensions, keyboard path.
  *
- * `diagram-js` liefert `features/resize` mit Anfassern, Vorschau und
- * Einrasten; die Erlaubnis („was ist überhaupt in seiner Größe veränderbar")
- * **und die Untergrenze** beantwortet `BpmnRules.canResize` in `src/modeling`.
- * Beides wird benutzt, nichts davon wird hier zum zweiten Mal entschieden.
+ * `diagram-js` supplies `features/resize` with handles, preview and
+ * snapping; the permission ("what can be resized at all") **and the lower
+ * bound** are answered by `BpmnRules.canResize` in `src/modeling`. Both are
+ * used; neither is decided a second time here.
  *
- * `Resize` liest die Untergrenze aus `context.minDimensions`, das ein Zuhörer
- * auf `resize.start` setzen darf. Dieser Dienst holt sie von der Regel und
- * trägt sie dort ein — die Verdrahtung zwischen einer Antwort der
- * Modellierungsschicht und einer Konvention von `diagram-js`, mehr nicht.
+ * `Resize` reads the lower bound from `context.minDimensions`, which a
+ * listener on `resize.start` may set. This service fetches it from the rule
+ * and enters it there — the wiring between an answer from the modelling
+ * layer and a `diagram-js` convention, nothing more.
  */
 
 import { minDimensionsFor, type Dimensions } from "../modeling/BpmnRules";
 import type { EditorAnnouncer } from "./announce";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText } from "../i18n/text";
 import type {
   Bounds,
   BpmnShape,
@@ -27,26 +28,36 @@ import type {
 
 const HIGH_PRIORITY = 1500;
 
-/** Richtungen, wie `diagram-js` sie schreibt. */
+/** Directions, as `diagram-js` writes them. */
 export type ResizeDirection = "nw" | "ne" | "sw" | "se" | "n" | "e" | "s" | "w";
 
 /**
- * Weitergereicht, nicht neu formuliert: die Untergrenze ist eine Regel und
- * steht in `src/modeling/BpmnRules.ts`. Der Name bleibt hier, weil die
- * Bedienschicht ihn kennt.
+ * Passed through, not reformulated: the lower bound is a rule and lives in
+ * `src/modeling/BpmnRules.ts`. The name stays here because the interaction
+ * layer knows it.
  */
 export { minDimensionsFor };
 export type { Dimensions };
 
 export class ResizeBehavior {
-  static $inject = ["eventBus", "modeling", "rules", "editorAnnouncer"];
+  static $inject = [
+    "eventBus",
+    "modeling",
+    "rules",
+    "editorAnnouncer",
+    "injector",
+  ];
+
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
     private readonly modeling: ModelingLike,
     private readonly rules: RulesLike,
     private readonly announcer: EditorAnnouncer,
+    injector?: { get<T>(name: string, strict?: boolean): T | null },
   ) {
+    this.text = textFrom(injector);
     eventBus.on(
       "resize.start",
       HIGH_PRIORITY,
@@ -61,14 +72,14 @@ export class ResizeBehavior {
     );
   }
 
-  /** Darf dieses Element in der Größe geändert werden? */
+  /** May this element be resized? */
   canResize(shape: BpmnShape, newBounds?: Bounds): boolean {
     return this.minDimensions(shape, newBounds) !== undefined;
   }
 
   /**
-   * Die Untergrenze, die die Regel für diese Form nennt — `undefined`, wenn
-   * sie die Größenänderung überhaupt verbietet.
+   * The lower bound the rule names for this shape — `undefined` if it
+   * forbids resizing altogether.
    */
   minDimensions(shape: BpmnShape, newBounds?: Bounds): Dimensions | undefined {
     const verdict = this.rules.allowed("shape.resize", { shape, newBounds });
@@ -76,16 +87,16 @@ export class ResizeBehavior {
       return undefined;
     }
     const named = (verdict as { minDimensions?: Dimensions }).minDimensions;
-    // `true` bleibt zulässig — eine fremde Regel darf weiterhin nur „ja" sagen.
+    // `true` stays permitted — a foreign rule may still just say "yes".
     return named ?? minDimensionsFor(shape);
   }
 
   /**
-   * Größe per Wert ändern — der Tastaturweg zu den Anfassern.
+   * Resize by value — the keyboard path to the handles.
    *
-   * `direction` sagt, welche Kante bewegt wird; `delta` um wie viel. Die
-   * Mindestmaße werden **hier** durchgesetzt und nicht dem Aufrufer überlassen,
-   * damit Maus- und Tastaturweg dieselbe Untergrenze haben.
+   * `direction` says which edge is moved; `delta` by how much. The minimum
+   * dimensions are enforced **here** and not left to the caller, so that the
+   * mouse and keyboard paths have the same lower bound.
    */
   resizeBy(
     shape: BpmnShape,
@@ -95,7 +106,9 @@ export class ResizeBehavior {
     const min = this.minDimensions(shape);
     if (!min) {
       this.announcer.reject(
-        `${describe(shape)} lässt sich in der Größe nicht ändern.`,
+        this.text.t("editor.resize.notResizable", {
+          element: describe(shape, this.text),
+        }),
       );
       return false;
     }
@@ -107,17 +120,24 @@ export class ResizeBehavior {
       bounds.y === shape.y
     ) {
       this.announcer.reject(
-        `Mindestmaß erreicht: ${String(min.width)} mal ${String(min.height)}.`,
+        this.text.t("editor.resize.minimumReached", {
+          width: min.width,
+          height: min.height,
+        }),
       );
       return false;
     }
     if (!this.canResize(shape, bounds)) {
-      this.announcer.reject("Diese Größe ist nach den Regeln nicht zulässig.");
+      this.announcer.reject(this.text.t("editor.resize.notAllowed"));
       return false;
     }
     this.modeling.resizeShape(shape, bounds);
     this.announcer.announce(
-      `${describe(shape)} ist jetzt ${String(Math.round(bounds.width))} mal ${String(Math.round(bounds.height))} groß.`,
+      this.text.t("editor.resize.resized", {
+        element: describe(shape, this.text),
+        width: Math.round(bounds.width),
+        height: Math.round(bounds.height),
+      }),
     );
     return true;
   }
@@ -126,10 +146,11 @@ export class ResizeBehavior {
 export default ResizeBehavior;
 
 /**
- * Neue Maße aus Richtung und Delta, begrenzt durch die Mindestmaße.
+ * New dimensions from direction and delta, bounded by the minimum
+ * dimensions.
  *
- * Ausgelagert und exportiert, weil es die einzige Rechnung hier ist, die man
- * ohne DOM prüfen können muss.
+ * Extracted and exported because it is the only calculation here that must
+ * be testable without a DOM.
  */
 export function resizeBounds(
   shape: Bounds,

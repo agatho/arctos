@@ -1,8 +1,11 @@
 "use client";
 
+// [OP-421] Texts were hard-coded German (the default locale is English); they come from `dpmsAdvanced.deadlineMonitorPage` now.
+
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Loader2,
   AlertTriangle,
@@ -26,6 +29,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ErrorRetry } from "@/components/ui/error-retry";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useEnumLabel, enumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 type EscalationLevel = "none" | "approaching" | "overdue" | "critical_overdue";
 
@@ -63,33 +71,36 @@ interface MonitorResponse {
 
 const ESCALATION_META: Record<
   EscalationLevel,
-  { label: string; className: string; order: number; icon: typeof Clock }
+  { className: string; order: number; icon: typeof Clock }
 > = {
   critical_overdue: {
-    label: "CRITICAL OVERDUE",
     className: "bg-red-200 text-red-900 border-red-500",
     order: 0,
     icon: Siren,
   },
   overdue: {
-    label: "OVERDUE",
     className: "bg-red-100 text-red-800 border-red-300",
     order: 1,
     icon: AlertTriangle,
   },
   approaching: {
-    label: "APPROACHING",
     className: "bg-amber-100 text-amber-800 border-amber-300",
     order: 2,
     icon: Clock,
   },
   none: {
-    label: "OK",
     className: "bg-emerald-100 text-emerald-800 border-emerald-300",
     order: 3,
     icon: CheckCircle2,
   },
 };
+
+const ESCALATION_LEVELS = [
+  "critical_overdue",
+  "overdue",
+  "approaching",
+  "none",
+] as const;
 
 function formatHours(h: number | null): string {
   if (h === null) return "—";
@@ -99,14 +110,18 @@ function formatHours(h: number | null): string {
   return rem === 0 ? `${days}d` : `${days}d ${rem}h`;
 }
 
-export default function DpmsDeadlineMonitorPage() {
-  const { formatDateTime } = useDateFormat();
+function DpmsDeadlineMonitorPageContent() {
+  const t = useTranslations("dpmsAdvanced.deadlineMonitorPage");
+  const apiErrorMessage = useApiErrorMessage();
+  const tDpms = useTranslations("dpms");
+  const label = useEnumLabel();
+  const { formatDateTime, locale } = useDateFormat();
   const [kindFilter, setKindFilter] = useState<"all" | "dsr" | "breach">("all");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft wie
-  // vorher; der Fehlertext kommt aus dem Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws as
+  // before; the error text comes from the query's error state.
   const {
     data = null,
     isPending: loading,
@@ -116,15 +131,13 @@ export default function DpmsDeadlineMonitorPage() {
     queryKey: ["dpms", "deadline-monitor"],
     queryFn: async () => {
       const res = await fetch("/api/v1/dpms/deadline-monitor");
-      if (!res.ok) throw new Error(`API ${res.status}`);
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const json = (await res.json()) as { data: MonitorResponse };
       return json.data;
     },
   });
   const error: string | null = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : "Fehler"
+    ? apiErrorMessage(queryError, t("errorFallback"))
     : null;
 
   const fetchData = useCallback(async () => {
@@ -141,11 +154,7 @@ export default function DpmsDeadlineMonitorPage() {
 
   if (error) {
     return (
-      <ErrorRetry
-        title="Monitor konnte nicht geladen werden"
-        message={error}
-        onRetry={fetchData}
-      />
+      <ErrorRetry title={t("loadError")} message={error} onRetry={fetchData} />
     );
   }
 
@@ -177,8 +186,12 @@ export default function DpmsDeadlineMonitorPage() {
     const meta = ESCALATION_META[i.escalationLevel];
     const Icon = meta.icon;
     const KindIcon = i.kind === "dsr" ? FileText : ShieldAlert;
-    const deadlineLabel =
-      i.kind === "dsr" ? "Response-Deadline" : "Art. 33 72h Frist";
+    const deadlineLabel = t(`deadlineLabel.${i.kind}`);
+    const escalationLabel = (ESCALATION_LEVELS as readonly string[]).includes(
+      i.escalationLevel,
+    )
+      ? t(`escalation.${i.escalationLevel}`)
+      : i.escalationLevel;
     return (
       <Link
         key={`${i.kind}-${i.id}`}
@@ -215,18 +228,27 @@ export default function DpmsDeadlineMonitorPage() {
                   <p className="font-medium truncate">{i.title}</p>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 flex-wrap">
-                  <span>Erfasst: {formatDateTime(i.createdAtIso)}</span>
+                  <span>
+                    {t("recordedAt", { date: formatDateTime(i.createdAtIso) })}
+                  </span>
                   {i.deadlineIso && (
                     <span>
-                      {deadlineLabel}: {formatDateTime(i.deadlineIso)}
+                      {t("deadlineAt", {
+                        label: deadlineLabel,
+                        date: formatDateTime(i.deadlineIso),
+                      })}
                     </span>
                   )}
                   <Badge variant="outline" className="text-xs py-0">
-                    {i.status}
+                    {enumLabel(
+                      tDpms,
+                      i.kind === "dsr" ? "dsr.status" : "breaches.status",
+                      i.status,
+                    )}
                   </Badge>
                   {i.severity && (
                     <Badge variant="outline" className="text-xs py-0">
-                      {i.severity}
+                      {label("severity", i.severity)}
                     </Badge>
                   )}
                   {i.frameworks?.map((fw) => (
@@ -242,30 +264,35 @@ export default function DpmsDeadlineMonitorPage() {
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Badge variant="outline" className={meta.className}>
-                  {meta.label}
+                  {escalationLabel}
                 </Badge>
               </div>
             </div>
             <div className="mt-2 text-xs text-muted-foreground">
               {i.isClosed ? (
                 <span className="text-emerald-700">
-                  ✓ Geschlossen{" "}
-                  {i.closedAtIso ? `am ${formatDateTime(i.closedAtIso)}` : ""}
+                  {i.closedAtIso
+                    ? t("closedAt", { date: formatDateTime(i.closedAtIso) })
+                    : t("closed")}
                 </span>
               ) : i.escalationLevel === "overdue" ||
                 i.escalationLevel === "critical_overdue" ? (
                 <span className="text-red-700 font-medium">
-                  {formatHours(i.hoursOverdue)} ueberfaellig
+                  {t("overdueBy", { duration: formatHours(i.hoursOverdue) })}
                 </span>
               ) : i.escalationLevel === "approaching" ? (
                 <span className="text-amber-700">
-                  {formatHours(i.hoursUntilDeadline)} bis zur Frist
+                  {t("untilDeadline", {
+                    duration: formatHours(i.hoursUntilDeadline),
+                  })}
                 </span>
               ) : (
                 <span>
                   {i.deadlineIso
-                    ? `${formatHours(i.hoursUntilDeadline)} bis zur Frist`
-                    : "Keine Frist aktiv"}
+                    ? t("untilDeadline", {
+                        duration: formatHours(i.hoursUntilDeadline),
+                      })
+                    : t("noDeadline")}
                 </span>
               )}
             </div>
@@ -284,29 +311,26 @@ export default function DpmsDeadlineMonitorPage() {
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary mb-2"
           >
             <ArrowLeft className="h-3 w-3" />
-            Zurueck zu DPMS
+            {t("back")}
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight">
-            DPMS Deadline Monitor
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Vereinheitlichte Art. 12(3) DSR-Response-Fristen und Art. 33
-            Breach-Notification (72h). Escalation kritisch wenn &gt; 48h
-            ueberfaellig.
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("description")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={fetchData} variant="outline" size="sm">
             <RefreshCcw className="h-4 w-4 mr-2" />
-            Aktualisieren
+            {t("refresh")}
           </Button>
           <Button
             size="sm"
             onClick={() =>
-              window.open("/api/v1/dpms/deadline-monitor/pdf", "_blank")
+              window.open(
+                `/api/v1/dpms/deadline-monitor/pdf?lang=${locale}`,
+                "_blank",
+              )
             }
           >
-            PDF
+            {t("pdf")}
           </Button>
         </div>
       </div>
@@ -323,13 +347,13 @@ export default function DpmsDeadlineMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Siren className="h-3.5 w-3.5" />
-              Critical Overdue
+              {t("kpi.criticalOverdue.label")}
             </p>
             <p className="text-3xl font-bold text-red-700">
               {data.summary.criticalOverdue}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              &gt; 48h ueberfaellig
+              {t("kpi.criticalOverdue.hint")}
             </p>
           </CardContent>
         </Card>
@@ -337,13 +361,13 @@ export default function DpmsDeadlineMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <AlertTriangle className="h-3.5 w-3.5" />
-              Overdue
+              {t("kpi.overdue.label")}
             </p>
             <p className="text-3xl font-bold text-red-600">
               {data.summary.overdue}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              0-48h ueberfaellig
+              {t("kpi.overdue.hint")}
             </p>
           </CardContent>
         </Card>
@@ -353,13 +377,13 @@ export default function DpmsDeadlineMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
-              Approaching
+              {t("kpi.approaching.label")}
             </p>
             <p className="text-3xl font-bold text-amber-600">
               {data.summary.approaching}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              &lt; 24h bis Frist
+              {t("kpi.approaching.hint")}
             </p>
           </CardContent>
         </Card>
@@ -367,13 +391,13 @@ export default function DpmsDeadlineMonitorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              OK
+              {t("kpi.ok.label")}
             </p>
             <p className="text-3xl font-bold text-emerald-600">
               {data.summary.ok}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              geschlossen oder &gt; 24h verbleibend
+              {t("kpi.ok.hint")}
             </p>
           </CardContent>
         </Card>
@@ -383,7 +407,7 @@ export default function DpmsDeadlineMonitorPage() {
       <Card>
         <CardContent className="p-3 flex items-center gap-3 flex-wrap">
           <span className="text-xs text-muted-foreground font-medium">
-            Filter:
+            {t("filterLabel")}
           </span>
           <div className="flex gap-1">
             <Button
@@ -391,7 +415,7 @@ export default function DpmsDeadlineMonitorPage() {
               variant={kindFilter === "all" ? "default" : "outline"}
               onClick={() => setKindFilter("all")}
             >
-              Alle ({data.items.length})
+              {t("filter.all", { count: data.items.length })}
             </Button>
             <Button
               size="sm"
@@ -399,7 +423,7 @@ export default function DpmsDeadlineMonitorPage() {
               onClick={() => setKindFilter("dsr")}
             >
               <FileText className="h-3.5 w-3.5 mr-1" />
-              DSRs ({data.summary.byKind.dsr.total})
+              {t("filter.dsr", { count: data.summary.byKind.dsr.total })}
               {data.summary.byKind.dsr.overdue > 0 && (
                 <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-red-200 text-red-900">
                   {data.summary.byKind.dsr.overdue}
@@ -412,7 +436,9 @@ export default function DpmsDeadlineMonitorPage() {
               onClick={() => setKindFilter("breach")}
             >
               <ShieldAlert className="h-3.5 w-3.5 mr-1" />
-              Breaches ({data.summary.byKind.breach.total})
+              {t("filter.breach", {
+                count: data.summary.byKind.breach.total,
+              })}
               {data.summary.byKind.breach.overdue > 0 && (
                 <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-red-200 text-red-900">
                   {data.summary.byKind.breach.overdue}
@@ -430,12 +456,11 @@ export default function DpmsDeadlineMonitorPage() {
             <div className="flex items-center gap-2">
               <Siren className="h-5 w-5 text-red-700" />
               <CardTitle className="text-red-800">
-                Critical Overdue -- Sofortmeldung!
+                {t("sections.critical.title")}
               </CardTitle>
             </div>
             <CardDescription>
-              GDPR-Frist um mehr als 48h ueberschritten. DPO +
-              Geschaeftsfuehrung unverzueglich einbinden.
+              {t("sections.critical.description")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -449,7 +474,7 @@ export default function DpmsDeadlineMonitorPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-red-600" />
-              Overdue (&lt; 48h)
+              {t("sections.overdue")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -463,7 +488,7 @@ export default function DpmsDeadlineMonitorPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Clock className="h-4 w-4 text-amber-600" />
-              Approaching (&lt; 24h)
+              {t("sections.approaching")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -477,7 +502,7 @@ export default function DpmsDeadlineMonitorPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2 text-muted-foreground">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              OK ({bucket.ok.length})
+              {t("sections.ok", { count: bucket.ok.length })}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -490,10 +515,19 @@ export default function DpmsDeadlineMonitorPage() {
         <Card>
           <CardContent className="p-12 text-center text-muted-foreground">
             <CheckCircle2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            Keine offenen DSRs oder Breaches im gewaehlten Filter.
+            {t("empty")}
           </CardContent>
         </Card>
       )}
     </div>
+  );
+}
+
+export default function DpmsDeadlineMonitorPage() {
+  return (
+    <ModuleGate moduleKey="dpms">
+      <ModuleTabNav />
+      <DpmsDeadlineMonitorPageContent />
+    </ModuleGate>
   );
 }

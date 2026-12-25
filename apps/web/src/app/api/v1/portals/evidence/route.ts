@@ -1,11 +1,11 @@
 import { db, portalEvidenceUpload } from "@grc/db";
 import { eq, and, desc } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
-// [ARCTOS-FULL-2026-08-31 / Restarbeiten] Die Route schrieb in
-// `portal_evidence_upload` (Stakeholder-Portal), validierte aber gegen das
-// TPRM-Lieferantenportal-Schema. Dessen Felder (`fileType`, `questionId`)
-// existieren dort nicht, und `session_id`/`mime_type`/`storage_path` — alle
-// NOT NULL — kamen nie an. Der POST konnte nie erfolgreich sein.
+// [ARCTOS-FULL-2026-08-31 / Remaining work] The route wrote into
+// `portal_evidence_upload` (stakeholder portal), but validated against the
+// TPRM supplier portal schema. Its fields (`fileType`, `questionId`)
+// do not exist there, and `session_id`/`mime_type`/`storage_path` — all
+// NOT NULL — never arrived. The POST could never succeed.
 import { stakeholderPortalEvidenceUploadSchema } from "@grc/shared";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the

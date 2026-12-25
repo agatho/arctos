@@ -2,7 +2,7 @@
 // Parses BPMN XML and derives sequential step-by-step flow
 
 import type { WalkthroughStep, DecisionOption } from "../schemas/bpm-derived";
-// [ARCTOS-FULL-2026-08-31 · OP-037] Eine Interpretation des Formats.
+// [ARCTOS-FULL-2026-08-31 · OP-037] One interpretation of the format.
 import { extractBpmn, laneNameByNode } from "./bpmn-extract";
 
 interface SequenceFlow {
@@ -145,12 +145,11 @@ function resolveDecisionTargets(
     if (step.type === "decision" && step.decisionOptions) {
       const outFlows = flows.filter((f) => f.sourceRef === step.bpmnId);
 
-      // [OP-065] Zwei Felder wurden über denselben Index gelesen und
-      // beschrieben; die Schranke `i < …length && i < …length` sicherte
-      // beides, war für den Compiler aber nicht mit den Zugriffen verbunden.
-      // `entries()` über die kürzere der beiden Listen reicht Wert UND Index
-      // heraus, und der zweite Zugriff wird ausdrücklich geprüft, statt
-      // behauptet zu werden.
+      // [OP-065] Two arrays were read and written via the same index; the
+      // bound `i < …length && i < …length` secured both, but for the compiler
+      // it was not connected to the accesses. `entries()` over the shorter of
+      // the two lists hands out value AND index, and the second access is
+      // explicitly checked instead of asserted.
       for (const [i, option] of step.decisionOptions.entries()) {
         const flow = outFlows[i];
         if (flow === undefined) break;
@@ -165,16 +164,16 @@ function resolveDecisionTargets(
 
 // ─── XML Parsing Helpers ──────────────────────────────────────
 //
-// [ARCTOS-FULL-2026-08-31 · OP-037] Hier standen vier reguläre Ausdrücke über
-// dem rohen XML — einer je Elementfamilie, jeder mit `<bpmn:` fest verdrahtet.
-// Ersetzt durch `extractBpmn`; die Fehlerliste der alten Fassung steht im Kopf
-// von `bpmn-extract.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-037] This used to be four regular expressions
+// over the raw XML — one per element family, each with `<bpmn:` hard-wired.
+// Replaced by `extractBpmn`; the list of defects of the old version is in the
+// header of `bpmn-extract.ts`.
 //
-// Ein Verhaltensunterschied, beabsichtigt: die Knoten kommen jetzt in
-// **Dokumentreihenfolge**, nicht mehr in drei Blöcken (erst alle Aufgaben,
-// dann alle Gateways, dann alle Ereignisse). Für die Durchsprache ist das die
-// richtige Reihenfolge — sie folgt dem Diagramm statt der Reihenfolge, in der
-// jemand die regulären Ausdrücke hingeschrieben hat.
+// One difference in behaviour, intended: the nodes now come in **document
+// order**, no longer in three blocks (first all tasks, then all gateways,
+// then all events). For the walkthrough that is the right order — it follows
+// the diagram instead of the order in which someone wrote down the regular
+// expressions.
 
 const WALKTHROUGH_TASK_LOCAL_NAMES: ReadonlySet<string> = new Set([
   "task",
@@ -203,8 +202,8 @@ function extractFlowNodes(xml: string): FlowNode[] {
   const nodes: FlowNode[] = [];
   for (const node of extractBpmn(xml).nodes) {
     if (WALKTHROUGH_TASK_LOCAL_NAMES.has(node.localName)) {
-      // Wie bisher: eine Aufgabe ohne Namen wird über ihre Kennung benannt,
-      // ein Gateway oder Ereignis ohne Namen bleibt namenlos.
+      // As before: a task without a name is named by its identifier, a
+      // gateway or event without a name stays nameless.
       nodes.push({
         id: node.id,
         name: node.name || node.id,

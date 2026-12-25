@@ -1,7 +1,10 @@
 "use client";
 
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `auditAdvanced.auditQuickStatsBar` now.
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -12,10 +15,10 @@ import {
 
 // ─────────────────────────────────────────────────────────────
 // AuditQuickStatsBar
-// Zeigt die wichtigsten Audit-KPIs, die das 3rd-Line-Team täglich braucht.
-// Quelle: /api/v1/dashboard/audit-quick-stats (Task 9 der Overnight-Session).
+// Shows the key audit metrics the third-line team needs every day.
+// Source: /api/v1/dashboard/audit-quick-stats.
 //
-// Placement: oben auf /audit/executions (und ggf. Dashboard-Widget).
+// Placement: top of /audit/executions (and optionally a dashboard widget).
 // ─────────────────────────────────────────────────────────────
 
 interface QuickStats {
@@ -34,6 +37,7 @@ export function AuditQuickStatsBar({
   className?: string;
   compact?: boolean;
 }) {
+  const t = useTranslations("auditAdvanced.auditQuickStatsBar");
   const [stats, setStats] = useState<QuickStats | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -60,7 +64,7 @@ export function AuditQuickStatsBar({
       <div
         className={`rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-400 ${className}`}
       >
-        Lade Audit-Kennzahlen…
+        {t("loading")}
       </div>
     );
   }
@@ -77,7 +81,7 @@ export function AuditQuickStatsBar({
       <div
         className={`rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 ${className}`}
       >
-        ✓ Keine offenen Audits oder überfälligen Korrekturen.
+        {t("allClear")}
       </div>
     );
   }
@@ -106,11 +110,11 @@ export function AuditQuickStatsBar({
     <div
       className={`flex flex-wrap items-center gap-2 ${className}`}
       role="region"
-      aria-label="Audit-Schnellkennzahlen"
+      aria-label={t("regionLabel")}
     >
       {!compact && (
         <span className="text-[11px] font-semibold text-gray-500 mr-1">
-          AUDIT-KPI:
+          {t("heading")}
         </span>
       )}
       {stats.openAudits > 0 &&
@@ -118,7 +122,7 @@ export function AuditQuickStatsBar({
           "/audit/executions",
           <ClipboardCheck size={14} />,
           stats.openAudits,
-          "offene Audits",
+          t("openAudits"),
           "bg-blue-50 text-blue-900 border-blue-200",
         )}
       {stats.openNonconformities > 0 &&
@@ -126,7 +130,7 @@ export function AuditQuickStatsBar({
           "/audit/executions",
           <FileWarning size={14} />,
           stats.openNonconformities,
-          "Abweichungen",
+          t("nonconformities"),
           "bg-orange-50 text-orange-900 border-orange-200",
         )}
       {stats.openFindings > 0 &&
@@ -134,7 +138,7 @@ export function AuditQuickStatsBar({
           "/audit/findings",
           <ListChecks size={14} />,
           stats.openFindings,
-          "Findings offen",
+          t("openFindings"),
           "bg-amber-50 text-amber-900 border-amber-200",
         )}
       {stats.overdueRemediations > 0 &&
@@ -142,7 +146,7 @@ export function AuditQuickStatsBar({
           "/audit/executions",
           <AlertTriangle size={14} />,
           stats.overdueRemediations,
-          "Korrekturen überfällig",
+          t("overdueRemediations"),
           "bg-red-50 text-red-900 border-red-300",
           true,
         )}
@@ -151,7 +155,7 @@ export function AuditQuickStatsBar({
           "/audit/findings",
           <Clock size={14} />,
           stats.dueSoonFindings,
-          "≤30 Tage fällig",
+          t("dueSoon"),
           "bg-yellow-50 text-yellow-900 border-yellow-200",
         )}
     </div>

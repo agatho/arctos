@@ -2,13 +2,13 @@
 // Required so § 5 DDG and Art. 13 DSGVO links are reachable from
 // anywhere without a login. Kept minimal to not interfere with app UX.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-070] Diese Fusszeile steht in `app/layout.tsx`
-// und wird damit unter JEDER Seite des Produkts gerendert — Dashboard,
-// Anmeldung, Portale, Rechtsseiten. Ihre drei Beschriftungen waren fest auf
-// Deutsch verdrahtet, also sah auch ein Nutzer mit `NEXT_LOCALE=en` unter
-// jeder englischen Seite „Impressum" und „Datenschutz". Von allen Dateien
-// dieses Punktes hat diese die groesste Reichweite bei der kleinsten
-// Aenderung, deshalb steht sie am Anfang.
+// [ARCTOS-FULL-2026-08-31 · OP-070] This footer sits in `app/layout.tsx`
+// and is therefore rendered under EVERY page of the product — dashboard,
+// sign-in, portals, legal pages. Its three labels were hard-wired in
+// German, so even a user with `NEXT_LOCALE=en` saw "Imprint" and "Privacy"
+// in German under every English page. Of all files in this item, this one
+// has the widest reach for the smallest change, which is why it comes
+// first.
 
 "use client";
 
@@ -17,8 +17,8 @@ import { useTranslations } from "next-intl";
 
 export function LegalFooter() {
   const t = useTranslations();
-  // Als Zeichenkette, NICHT als Zahl: ICU formatiert ein blosses `{year}` mit
-  // `Intl.NumberFormat`, und das ergaebe im deutschen Gebietsschema „2.026".
+  // As a string, NOT as a number: ICU formats a bare `{year}` with
+  // `Intl.NumberFormat`, and in the German locale that would give "2.026".
   const year = String(new Date().getFullYear());
   return (
     <footer className="border-t border-slate-200 bg-slate-50/50 py-3 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">

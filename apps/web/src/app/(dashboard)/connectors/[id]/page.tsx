@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 interface Connector {
   id: string;
@@ -48,6 +49,7 @@ interface TestResult {
 
 export default function ConnectorDetailPage() {
   const t = useTranslations("connectors");
+  const label = useEnumLabel();
   const { formatDateTime } = useDateFormat();
   const params = useParams();
   const router = useRouter();
@@ -57,12 +59,12 @@ export default function ConnectorDetailPage() {
 
   const id = params.id as string;
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Beide Anfragen liefen immer
-  // zusammen und werden zusammen gelesen, daher eine Abfrage mit einem
-  // Ergebnisobjekt. Eine nicht-ok-Antwort liefert wie vorher den
-  // Ausgangswert (null bzw. leere Liste).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Both requests always ran
+  // together and are read together, hence one query with one
+  // result object. A non-ok response yields the
+  // initial value as before (null or empty list).
   const {
     data,
     isPending: loading,
@@ -122,10 +124,10 @@ export default function ConnectorDetailPage() {
     if (!confirm(t("detail.confirmDelete"))) return;
     setDeleteError(null);
     const res = await fetch(`/api/v1/connectors/${id}`, { method: "DELETE" });
-    // [ARCTOS-FULL-2026-08-31 · Welle 8b] Hier stand `if (res.ok)` ohne
-    // `else` — dieselbe Signatur wie OP-216/OP-217. Eine abgelehnte Antwort
-    // (403, 409, 500) wertete niemand aus: der Nutzer drueckte „Loeschen",
-    // nichts geschah, und nichts sagte ihm warum.
+    // [ARCTOS-FULL-2026-08-31 · Wave 8b] This read `if (res.ok)` without
+    // `else` — the same signature as OP-216/OP-217. Nobody evaluated a rejected
+    // response (403, 409, 500): the user pressed "Delete",
+    // nothing happened, and nothing told them why.
     if (res.ok) {
       router.push("/connectors");
       return;
@@ -172,8 +174,8 @@ export default function ConnectorDetailPage() {
               {connector.name}
             </h1>
             <p className="text-sm text-gray-500">
-              {connector.connectorType} / {connector.providerKey} v
-              {connector.version}
+              {enumLabel(t, "connectorTypes", connector.connectorType)} /{" "}
+              {connector.providerKey} v{connector.version}
             </p>
           </div>
         </div>
@@ -220,10 +222,10 @@ export default function ConnectorDetailPage() {
         <p className="text-sm text-gray-600">{connector.description}</p>
       )}
       {deleteError && (
-        // `text-red-600` auf `bg-red-50` unterschreitet 4,5:1 — die Zeile
-        // darunter (`connector.errorMessage`) steht deshalb im Sollstand von
-        // `contrast-pairs.test.ts`. Eine zweite Fundstelle derselben
-        // Kombination waere ein Rueckschritt gewesen; `red-800` haelt.
+        // `text-red-600` on `bg-red-50` falls below 4.5:1 — the line
+        // below (`connector.errorMessage`) is therefore in the target state of
+        // `contrast-pairs.test.ts`. A second hit of the same
+        // combination would have been a step backwards; `red-800` holds.
         <p className="text-sm text-red-800 bg-red-50 p-3 rounded" role="alert">
           {deleteError}
         </p>
@@ -268,7 +270,7 @@ export default function ConnectorDetailPage() {
                     variant="outline"
                     className={`text-[10px] ${statusColor[r.status] ?? ""}`}
                   >
-                    {r.status}
+                    {label("status", r.status)}
                   </Badge>
                   <span className="text-xs text-gray-400">
                     {t("detail.durationMs", { ms: r.durationMs })}

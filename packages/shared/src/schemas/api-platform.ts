@@ -10,7 +10,7 @@ export const createApiKeySchema = z.object({
   rateLimitPerMinute: z.number().int().min(1).max(10000).default(60),
   rateLimitPerDay: z.number().int().min(1).max(1000000).default(10000),
   allowedIps: z.array(z.string().max(45)).max(50).default([]),
-  scopeIds: z.array(z.string().uuid()).min(1).max(100),
+  scopeIds: z.array(z.string().guid()).min(1).max(100),
 });
 
 export const updateApiKeySchema = z.object({
@@ -19,7 +19,7 @@ export const updateApiKeySchema = z.object({
   rateLimitPerMinute: z.number().int().min(1).max(10000).optional(),
   rateLimitPerDay: z.number().int().min(1).max(1000000).optional(),
   allowedIps: z.array(z.string().max(45)).max(50).optional(),
-  scopeIds: z.array(z.string().uuid()).min(1).max(100).optional(),
+  scopeIds: z.array(z.string().guid()).min(1).max(100).optional(),
 });
 
 export const revokeApiKeySchema = z.object({
@@ -51,8 +51,8 @@ export const createPlaygroundSnippetSchema = z.object({
   description: z.string().max(2000).optional(),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   path: z.string().min(1).max(500),
-  headers: z.record(z.string()).default({}),
-  queryParams: z.record(z.string()).default({}),
+  headers: z.record(z.string(), z.string()).default({}),
+  queryParams: z.record(z.string(), z.string()).default({}),
   body: z.string().max(50000).optional(),
   isPublic: z.boolean().default(false),
 });
@@ -62,13 +62,14 @@ export const updatePlaygroundSnippetSchema =
 
 // API Usage query
 export const apiUsageQuerySchema = z.object({
-  apiKeyId: z.string().uuid().optional(),
+  apiKeyId: z.string().guid().optional(),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).optional(),
   path: z.string().max(500).optional(),
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  // [OP-176] No `page`/`limit` here: the route paginates with `paginate()`
+  // (lib/api.ts), which reads and validates both itself. Keys in this
+  // schema were validated a second time, with other defaults, and dropped.
 });
 
 export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;

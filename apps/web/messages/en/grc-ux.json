@@ -71,5 +71,208 @@
   "bcmStrategy": "Overview Continuity Strategy",
   "bcmEmergency": "Overview Emergency Plan",
   "bcmDrill": "Emergency Drill Plan",
-  "bcmFinding": "Overview Finding BCM"
+  "bcmFinding": "Overview Finding BCM",
+  "findingsPage": {
+    "loadError": "Failed to load",
+    "loadFailedTitle": "Findings could not be loaded",
+    "title": "Cross-Module Findings",
+    "subtitle": "Unified view across ICS, Audit, ISMS CAP, AI Act, DPMS and BCMS.",
+    "refresh": "Refresh",
+    "kpi": {
+      "total": "Total",
+      "open": "Open",
+      "overdue": "Overdue",
+      "criticalOpen": "Critical open"
+    },
+    "breakdown": {
+      "byModule": "By module",
+      "bySeverity": "By severity",
+      "byStatus": "By status"
+    },
+    "filters": {
+      "title": "Filter",
+      "module": "Module:",
+      "severity": "Severity:",
+      "all": "All",
+      "onlyOverdue": "Overdue only",
+      "showing": "Showing {shown} of {total}"
+    },
+    "table": {
+      "title": "Prioritised findings",
+      "description": "Sorted by score: severity × age × overdueness. Max 300.",
+      "empty": "No findings for the current filters.",
+      "columns": {
+        "score": "Score",
+        "severity": "Severity",
+        "module": "Module",
+        "title": "Title",
+        "status": "Status",
+        "daysOpen": "Days open",
+        "due": "Due"
+      },
+      "days": "{count}d",
+      "overdue": "overdue"
+    },
+    "modules": {
+      "ics": "ICS Control",
+      "audit": "Audit",
+      "isms_cap": "ISMS CAP",
+      "ai_act_incident": "AI Incident",
+      "ai_act_corrective": "AI CAPA",
+      "dpms_breach": "Data Breach",
+      "bcms_exercise": "BC Exercise"
+    },
+    "severity": {
+      "critical": "CRITICAL",
+      "high": "HIGH",
+      "medium": "MEDIUM",
+      "low": "LOW",
+      "observation": "OBS"
+    },
+    "statuses": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "verified": "Verified",
+      "closed": "Closed",
+      "accepted": "Accepted"
+    }
+  },
+  "riskSyncPage": {
+    "syncError": "Sync failed",
+    "title": "Cross-Module Risk Sync",
+    "subtitle": "Synchronises DPIA risks, AI Act FRIA rights and AI incidents into the enterprise risk register. Idempotent via (catalogSource, catalogEntryId).",
+    "config": {
+      "title": "Configuration",
+      "description": "The minimum score filters out irrelevant risks. Recommendation: 6 (medium × medium – high impacts further down have a score ≥ 9).",
+      "minScoreLabel": "Minimum score (1–25)",
+      "preview": "Preview (dry run)",
+      "run": "Run sync"
+    },
+    "errorTitle": "Sync failed",
+    "confirm": {
+      "title": "Confirm sync",
+      "description": "This creates or updates <strong>{count}</strong> {count, plural, one {entry} other {entries}} in the ERM risk register.",
+      "yes": "Yes, run it",
+      "cancel": "Cancel"
+    },
+    "result": {
+      "title": "Sync complete",
+      "description": "{created, plural, one {# new risk} other {# new risks}} created, {updated, plural, one {# existing one} other {# existing ones}} updated."
+    },
+    "stats": {
+      "totalCandidates": "Total candidates",
+      "created": "Created",
+      "updated": "Updated",
+      "filtered": "Filtered",
+      "eligible": "Ready to sync",
+      "minScore": "Min. score"
+    },
+    "drafts": {
+      "title": "Ready to sync ({count})",
+      "description": "These risks will be created or updated in the ERM register (idempotent via catalogSource + catalogEntryId).",
+      "columns": {
+        "score": "Score",
+        "source": "Source",
+        "title": "Title",
+        "category": "Category",
+        "likelihoodImpact": "Likelihood × Impact"
+      }
+    },
+    "skipped": {
+      "title": "Filtered ({count})",
+      "description": "These candidates were not included (score below threshold).",
+      "reason": "Score {score} is below the threshold of {minScore}."
+    },
+    "noneEligible": "No risks reach the minimum score of {minScore}. Lower the threshold or record new DPIAs, FRIAs or incidents.",
+    "emptyHint": "Click <strong>Preview</strong> to see which DPIA risks, FRIA rights and AI incidents would be synchronised into the ERM register.",
+    "backToComposite": "Back to the GRC composite dashboard",
+    "sources": {
+      "dpms_dpia_risk": "DPIA risk",
+      "ai_act_fria_right": "AI Act FRIA right",
+      "ai_act_incident": "AI Act incident"
+    }
+  },
+  "compositePage": {
+    "loadError": "Failed to load",
+    "loadFailedTitle": "Dashboard could not be loaded",
+    "title": "GRC Executive Dashboard",
+    "asOf": "{organization} — as of {date}",
+    "refresh": "Refresh",
+    "overall": {
+      "title": "Overall GRC health",
+      "description": "Average across ISMS, BCMS, DPMS and AI Act (equally weighted).",
+      "modulesRed": "{count, plural, one {module} other {modules}} RED",
+      "modulesAmber": "{count, plural, one {module} other {modules}} AMBER"
+    },
+    "viewDetails": "View details",
+    "actions": {
+      "title": "Top 3 executive actions",
+      "description": "Prioritised actions from critical modules."
+    },
+    "briefing": {
+      "title": "Board briefing talking points",
+      "description": "Copyable points for the board meeting."
+    },
+    "modules": {
+      "isms": "Information Security",
+      "bcms": "Business Continuity",
+      "dpms": "Data Protection",
+      "ai_act": "EU AI Act"
+    },
+    "statuses": {
+      "green": "GREEN",
+      "amber": "AMBER",
+      "red": "RED"
+    },
+    "drivers": {
+      "activeCrises": "Active crises",
+      "assessmentCoverage": "Assessment coverage",
+      "bcpCoverage": "BCP coverage",
+      "biaCoverage": "BIA coverage",
+      "breachHealth": "Data breaches",
+      "capHealth": "Corrective actions",
+      "complianceRate": "Compliance rate",
+      "consentHealth": "Consents",
+      "dpiaHealth": "DPIA",
+      "dsrHealth": "Data subject requests",
+      "exerciseHealth": "Exercises",
+      "findingsHealth": "Findings",
+      "friaCoverage": "FRIA coverage",
+      "gpaiSystemicCount": "GPAI with systemic risk",
+      "incidentHealth": "Incidents",
+      "maturity": "Maturity",
+      "qmsMaturity": "QMS maturity",
+      "ropaCoverage": "RoPA coverage",
+      "rtoCoverage": "RTO coverage",
+      "soaCoverage": "SoA coverage",
+      "tiaHealth": "Transfer impact assessments"
+    },
+    "concerns": {
+      "critical_findings_open": "{count, plural, one {# critical finding} other {# critical findings}} open.",
+      "corrective_actions_overdue": "{count, plural, one {# corrective action} other {# corrective actions}} overdue.",
+      "soa_coverage_below_target": "SoA coverage {percent}% below the 80% target.",
+      "maturity_below_minimum": "Average maturity {percent}% below the ERM minimum.",
+      "active_crises": "{count, plural, one {# active crisis} other {# active crises}} – full attention.",
+      "bcp_published_low": "Only {percent}% of BCPs published.",
+      "no_exercises_ytd": "No exercises this year – violates ISO 22301 clause 8.5.",
+      "rto_coverage_low": "RTO coverage {percent}% insufficient.",
+      "breach_notifications_overdue": "{count, plural, one {# breach notification} other {# breach notifications}} past the 72-hour deadline (GDPR Art. 33).",
+      "dsr_overdue": "{count, plural, one {# data subject request} other {# data subject requests}} overdue (GDPR Art. 12(3), one-month deadline).",
+      "dpia_pending": "{count} DPIAs not yet approved.",
+      "consent_validity_low": "Consent validity {percent}% below 90%.",
+      "unacceptable_ai_systems": "HARD STOP: {count, plural, one {# AI system} other {# AI systems}} with unacceptable risk.",
+      "ai_incident_notifications_overdue": "{count, plural, one {# AI incident notification} other {# AI incident notifications}} overdue (Art. 73).",
+      "fria_coverage_low": "FRIA coverage {percent}% below 100%.",
+      "qms_maturity_low": "QMS maturity {percent}% below CE readiness.",
+      "high_risk_compliance_low": "{count, plural, one {# high-risk system} other {# high-risk systems}}, only {percent}% compliant."
+    },
+    "talkingPoints": {
+      "organization": "Organization: {organization}. As of {date}.",
+      "overall_health": "Overall GRC health: {score}/100 ({status}).",
+      "module_status": "Module status: {modules}.",
+      "modules_red": "{count, plural, one {# module} other {# modules}} RED – immediate attention.",
+      "modules_amber": "{count, plural, one {# module} other {# modules}} AMBER – intensify monitoring."
+    }
+  }
 }

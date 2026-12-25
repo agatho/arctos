@@ -1,7 +1,7 @@
 // POST /api/v1/ai-act/systems/[id]/annex-iv-check
 //
-// Sprint 5.3: Art. 11 + Annex IV Technical-Documentation-Completeness-Check.
-// Prueft alle 9 Annex-IV-Sections auf Vollstaendigkeit (>= 200 chars).
+// Sprint 5.3: Art. 11 + Annex IV technical documentation completeness check.
+// Checks all 9 Annex IV sections for completeness (>= 200 chars).
 
 import { db, aiSystem } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -13,6 +13,8 @@ import { z } from "zod";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { resolveOutputLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -76,10 +78,14 @@ export const POST = withErrorHandler(async function POST(
       coveragePercent: result.coveragePercent,
       averageSectionLengthChars: result.averageSectionLengthChars,
       readyForSubmission: result.readyForSubmission,
+      // [OP-532] Shown by the compliance wizard: in the caller's language.
       warnings: result.readyForSubmission
         ? []
         : [
-            `Noch ${result.missingSections.length} Section(s) unter 200 chars -- nicht einreichbar.`,
+            outputTranslator(
+              await resolveOutputLocale(req, ctx),
+              "serverOutput.sentences.aiAct",
+            )("annexIvIncomplete", { count: result.missingSections.length }),
           ],
     },
   });

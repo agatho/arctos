@@ -1,39 +1,38 @@
 #!/usr/bin/env node
 // i18n-key-inventory.mjs
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 8c]
+// [ARCTOS-FULL-2026-08-31 · Wave 8c]
 //
-// DER BEFUND, DER DIESES SKRIPT AUSGELOEST HAT
+// THE FINDING THAT TRIGGERED THIS SCRIPT
 //
-// Beim Einpflegen neuer Uebersetzungen wurden in Welle 8b 24 vorhandene
-// `esgAdvanced.materiality.*`-Schluessel in BEIDEN Sprachen ueberschrieben.
-// Kein Check hat das gesehen, und das ist kein Zufall:
+// While adding new translations in Wave 8b, 24 existing
+// `esgAdvanced.materiality.*` keys were overwritten in BOTH languages. No
+// check saw it, and that is no coincidence:
 //
-//   * `audit-i18n-coverage.mjs` vergleicht DE gegen EN. Eine SYMMETRISCHE
-//     Loeschung ist dort per Konstruktion unsichtbar — beide Seiten bleiben
-//     deckungsgleich.
-//   * `audit-i18n-usage.mjs --max-unused` zaehlt Schluessel OHNE statische
-//     Aufrufstelle. Verschwindet ein unbenutzter Schluessel, SINKT diese
-//     Zahl. Der Check wird dadurch gruener, nicht roter.
+//   * `audit-i18n-coverage.mjs` compares DE against EN. A SYMMETRIC deletion
+//     is invisible there by construction — both sides stay congruent.
+//   * `audit-i18n-usage.mjs --max-unused` counts keys WITHOUT a static call
+//     site. If an unused key disappears, that number FALLS. The check
+//     becomes greener as a result, not redder.
 //
-// Ein verschwundener Schluessel ist damit die einzige Aenderung am Katalog,
-// die kein bestehender Check melden kann — und zugleich die einzige, die
-// unmittelbar sichtbar wird: der Nutzer sieht den rohen Schluessel.
+// A vanished key is therefore the only change to the catalogue that no
+// existing check can report — and at the same time the only one that is
+// immediately visible: the user sees the raw key.
 //
-// WAS DIESES SKRIPT PRUEFT
+// WHAT THIS SCRIPT CHECKS
 //
-// Es fuehrt eine eingecheckte Bestandsliste (`.i18n-keys-ratchet.json`) mit
-// der Zahl der Schluessel je Namespace und Sprache. `--check` meldet jeden
-// Namespace, dessen Zahl GESUNKEN ist. Wachsen darf sie frei — neue
-// Uebersetzungen sind das Ziel, nicht das Problem.
+// It keeps a checked-in inventory (`.i18n-keys-ratchet.json`) with the
+// number of keys per namespace and language. `--check` reports every
+// namespace whose number has FALLEN. It may grow freely — new translations
+// are the goal, not the problem.
 //
-// Eine Absenkung ist nicht verboten, sie ist begruendungspflichtig:
-//   node scripts/i18n-key-inventory.mjs --update --reason "warum das jetzt so ist"
-// Der Grund landet in `_history` und bleibt dort stehen.
+// A reduction is not forbidden, but it has to be justified:
+//   node scripts/i18n-key-inventory.mjs --update --reason "why this is the case now"
+// The reason lands in `_history` and stays there.
 //
 // Usage:
-//   node scripts/i18n-key-inventory.mjs            Bestand anzeigen
-//   node scripts/i18n-key-inventory.mjs --check    Check (Exit 1 bei Verlust)
+//   node scripts/i18n-key-inventory.mjs            show inventory
+//   node scripts/i18n-key-inventory.mjs --check    check (exit 1 on loss)
 //   node scripts/i18n-key-inventory.mjs --update --reason "…"
 
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -62,7 +61,7 @@ const UPDATE = argv.includes("--update");
 const reasonIdx = argv.indexOf("--reason");
 const REASON = reasonIdx !== -1 ? (argv[reasonIdx + 1] ?? "").trim() : "";
 
-/** Blattschluessel eines Nachrichtenbaums, in Punktschreibweise. */
+/** Leaf keys of a message tree, in dot notation. */
 function leaves(obj, prefix = "", acc = []) {
   for (const [k, v] of Object.entries(obj ?? {})) {
     const full = prefix ? `${prefix}.${k}` : k;
@@ -72,72 +71,68 @@ function leaves(obj, prefix = "", acc = []) {
   return acc;
 }
 
-function messen() {
+function measure() {
   /** @type {Record<string, Record<string, number>>} */
-  const bestand = {};
+  const inventory = {};
   for (const lang of LANGS) {
     const dir = join(MSG_DIR, lang);
     if (!existsSync(dir)) continue;
-    for (const datei of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-      const ns = datei.replace(/\.json$/, "");
-      let baum;
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const ns = file.replace(/\.json$/, "");
+      let tree;
       try {
-        baum = JSON.parse(readFileSync(join(dir, datei), "utf8"));
+        tree = JSON.parse(readFileSync(join(dir, file), "utf8"));
       } catch (e) {
-        console.error(
-          `✗ ${lang}/${datei} ist kein gueltiges JSON: ${e.message}`,
-        );
+        console.error(`✗ ${lang}/${file} is not valid JSON: ${e.message}`);
         process.exit(1);
       }
-      (bestand[ns] ??= {})[lang] = leaves(baum).length;
+      (inventory[ns] ??= {})[lang] = leaves(tree).length;
     }
   }
-  return bestand;
+  return inventory;
 }
 
-function ladeBaseline() {
+function loadBaseline() {
   if (!existsSync(BASELINE)) return null;
   return JSON.parse(readFileSync(BASELINE, "utf8"));
 }
 
-const bestand = messen();
-const gesamt = Object.values(bestand).reduce(
-  (s, je) => s + (je.de ?? 0) + (je.en ?? 0),
+const inventory = measure();
+const total = Object.values(inventory).reduce(
+  (s, perLang) => s + (perLang.de ?? 0) + (perLang.en ?? 0),
   0,
 );
-const nsZahl = Object.keys(bestand).length;
+const nsCount = Object.keys(inventory).length;
 
 if (UPDATE) {
-  const alt = ladeBaseline();
-  const verluste = [];
-  if (alt) {
-    for (const [ns, je] of Object.entries(alt.namespaces ?? {})) {
+  const previous = loadBaseline();
+  const losses = [];
+  if (previous) {
+    for (const [ns, perLang] of Object.entries(previous.namespaces ?? {})) {
       for (const lang of LANGS) {
-        const vorher = je[lang] ?? 0;
-        const jetzt = bestand[ns]?.[lang] ?? 0;
-        if (jetzt < vorher)
-          verluste.push(`${ns}/${lang}: ${vorher} → ${jetzt}`);
+        const before = perLang[lang] ?? 0;
+        const now = inventory[ns]?.[lang] ?? 0;
+        if (now < before) losses.push(`${ns}/${lang}: ${before} → ${now}`);
       }
     }
   }
-  if (verluste.length > 0 && !REASON) {
+  if (losses.length > 0 && !REASON) {
     console.error(
-      `✗ ${verluste.length} Namespace(s) verlieren Schluessel:\n` +
-        verluste.map((v) => `    ${v}`).join("\n") +
-        "\n\n  Eine Absenkung braucht eine Begruendung in der Datei:\n" +
-        '    node scripts/i18n-key-inventory.mjs --update --reason "warum"\n' +
-        "  Der uebliche Weg ist nicht die Absenkung, sondern der Befund:\n" +
-        "  ein verschwundener Schluessel wird dem Nutzer als roher Schluessel\n" +
-        "  angezeigt.",
+      `✗ ${losses.length} namespace(s) lose keys:\n` +
+        losses.map((v) => `    ${v}`).join("\n") +
+        "\n\n  A lowering needs a justification in the file:\n" +
+        '    node scripts/i18n-key-inventory.mjs --update --reason "why"\n' +
+        "  The usual way is not the lowering but the finding:\n" +
+        "  a vanished key is shown to the user as a raw key.",
     );
     process.exit(1);
   }
-  const history = alt?._history ?? [];
-  if (verluste.length > 0) {
+  const history = previous?._history ?? [];
+  if (losses.length > 0) {
     history.push({
       date: new Date().toISOString().slice(0, 10),
       reason: REASON,
-      losses: verluste,
+      losses,
     });
   }
   writeFileSync(
@@ -145,76 +140,76 @@ if (UPDATE) {
     JSON.stringify(
       {
         _comment:
-          "Bestandsliste der i18n-Schluessel je Namespace und Sprache. Von " +
-          "scripts/i18n-key-inventory.mjs geprueft. Wachsen darf frei; jede " +
-          "Absenkung verlangt --reason und wird in _history festgehalten. " +
-          "Grund: eine symmetrische Loeschung in DE UND EN ist fuer " +
-          "audit-i18n-coverage.mjs unsichtbar und senkt --max-unused sogar.",
+          "Inventory of the i18n keys per namespace and language. Checked by " +
+          "scripts/i18n-key-inventory.mjs. Growth is free; every lowering " +
+          "requires --reason and is recorded in _history. Reason: a " +
+          "symmetric deletion in DE AND EN is invisible to " +
+          "audit-i18n-coverage.mjs and even lowers --max-unused.",
         _updatedAt: new Date().toISOString().slice(0, 10),
         _history: history,
-        namespaces: bestand,
+        namespaces: inventory,
       },
       null,
       2,
     ) + "\n",
   );
   console.log(
-    `Bestandsliste geschrieben: ${BASELINE}\n` +
-      `  ${nsZahl} Namespaces, ${gesamt} Schluessel (${LANGS.join(" + ")}).`,
+    `Inventory written: ${BASELINE}\n` +
+      `  ${nsCount} namespaces, ${total} keys (${LANGS.join(" + ")}).`,
   );
   process.exit(0);
 }
 
-const alt = ladeBaseline();
+const previous = loadBaseline();
 
-if (!alt) {
+if (!previous) {
   console.error(
-    `✗ Keine Bestandsliste unter ${BASELINE}.\n` +
-      "  Anlegen mit: node scripts/i18n-key-inventory.mjs --update\n" +
-      "  Ein Check ohne Eingabe ist entweder dauerhaft rot oder dauerhaft\n" +
-      "  gruen. Beides ist schlimmer als kein Check.",
+    `✗ No inventory at ${BASELINE}.\n` +
+      "  Create it with: node scripts/i18n-key-inventory.mjs --update\n" +
+      "  A check without input is either permanently red or permanently\n" +
+      "  green. Both are worse than no check.",
   );
   process.exit(1);
 }
 
-const verluste = [];
-const verschwunden = [];
-for (const [ns, je] of Object.entries(alt.namespaces ?? {})) {
-  if (!bestand[ns]) {
-    verschwunden.push(ns);
+const losses = [];
+const vanished = [];
+for (const [ns, perLang] of Object.entries(previous.namespaces ?? {})) {
+  if (!inventory[ns]) {
+    vanished.push(ns);
     continue;
   }
   for (const lang of LANGS) {
-    const vorher = je[lang] ?? 0;
-    const jetzt = bestand[ns][lang] ?? 0;
-    if (jetzt < vorher)
-      verluste.push(
-        `${ns}/${lang}: ${jetzt} < Bestand ${vorher} (−${vorher - jetzt})`,
+    const before = perLang[lang] ?? 0;
+    const now = inventory[ns][lang] ?? 0;
+    if (now < before)
+      losses.push(
+        `${ns}/${lang}: ${now} < inventory ${before} (−${before - now})`,
       );
   }
 }
 
 console.log(
-  `i18n-Bestand: ${nsZahl} Namespaces, ${gesamt} Schluessel (${LANGS.join(" + ")}).`,
+  `i18n inventory: ${nsCount} namespaces, ${total} keys (${LANGS.join(" + ")}).`,
 );
 
-if (verschwunden.length > 0 || verluste.length > 0) {
+if (vanished.length > 0 || losses.length > 0) {
   console.error(
-    `\n✗ Schluesselverlust im Katalog (${verschwunden.length + verluste.length}):`,
+    `\n✗ Key loss in the catalogue (${vanished.length + losses.length}):`,
   );
-  for (const ns of verschwunden)
-    console.error(`  ✗ Namespace ${ns} existiert nicht mehr.`);
-  for (const v of verluste) console.error(`  ✗ ${v}`);
+  for (const ns of vanished)
+    console.error(`  ✗ Namespace ${ns} no longer exists.`);
+  for (const v of losses) console.error(`  ✗ ${v}`);
   console.error(
-    "\n  Ein verschwundener Schluessel wird dem Nutzer als ROHER SCHLUESSEL\n" +
-      "  angezeigt. Der DE/EN-Vergleich ist bei symmetrischer Loeschung blind\n" +
-      "  (nachgemessen: Exit 0), und --max-unused faellt nur zufaellig an —\n" +
-      "  war der Schluessel unbenutzt, SINKT die Zahl und der Check wird\n" +
-      "  gruener. Genau so ist der Verlust in Welle 8b unbemerkt geblieben.\n" +
-      "  Wiederherstellen — oder, wenn die Loeschung gewollt ist:\n" +
-      '    node scripts/i18n-key-inventory.mjs --update --reason "warum"',
+    "\n  A vanished key is shown to the user as a RAW KEY. The DE/EN\n" +
+      "  comparison is blind to a symmetric deletion (measured: exit 0), and\n" +
+      "  --max-unused only fires by chance — if the key was unused, the\n" +
+      "  number FALLS and the check gets greener. That is exactly how the\n" +
+      "  loss in Wave 8b went unnoticed.\n" +
+      "  Restore it — or, if the deletion is intended:\n" +
+      '    node scripts/i18n-key-inventory.mjs --update --reason "why"',
   );
   if (CHECK) process.exit(1);
 } else {
-  console.log("\n✓ Kein Schluesselverlust gegenueber der Bestandsliste.");
+  console.log("\n✓ No key loss against the inventory.");
 }

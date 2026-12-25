@@ -7,6 +7,7 @@ import { Bot, Send, ThumbsUp, ThumbsDown, Pin, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { CopilotConversation, CopilotMessage } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // Stable empty defaults, so the scroll effect below (keyed on `messages`)
 // does not re-run on every render while no conversation is selected.
@@ -17,7 +18,7 @@ function messagesQueryKey(convId: string | null) {
   return ["copilot", "conversations", convId, "messages"] as const;
 }
 
-export default function CopilotChatPage() {
+function CopilotChatPageContent() {
   const t = useTranslations("copilot");
   const queryClient = useQueryClient();
   const [activeConv, setActiveConv] = useState<string | null>(null);
@@ -25,11 +26,11 @@ export default function CopilotChatPage() {
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Datenzustand (Muster aus Welle 7b,
-  // `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie vorher
-  // eine leere Liste. Der frühere `_loading`-Zustand wurde nirgends gelesen
-  // und entfällt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before. The former `_loading` state was never read anywhere
+  // and is dropped.
   const {
     data: conversations = NO_CONVERSATIONS,
     refetch: refetchConversations,
@@ -43,8 +44,8 @@ export default function CopilotChatPage() {
     },
   });
 
-  // Die Nachrichten hängen an der gewählten Konversation: sie steht im
-  // Schlüssel, und ohne Auswahl fragt die Abfrage nichts ab.
+  // The messages hang off the selected conversation: it is part of the
+  // key, and without a selection the query fetches nothing.
   const { data: messages = NO_MESSAGES } = useQuery<CopilotMessage[]>({
     queryKey: messagesQueryKey(activeConv),
     enabled: activeConv !== null,
@@ -62,8 +63,8 @@ export default function CopilotChatPage() {
     await refetchConversations();
   }, [refetchConversations]);
 
-  // Invalidiert genau die Konversation, die übergeben wird — so bleibt die
-  // Signatur der Aufrufstellen erhalten.
+  // Invalidates exactly the conversation that is passed — so the
+  // signature of the call sites is preserved.
   const fetchMessages = useCallback(
     async (convId: string) => {
       await queryClient.invalidateQueries({
@@ -241,5 +242,14 @@ export default function CopilotChatPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function CopilotChatPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <CopilotChatPageContent />
+    </>
   );
 }

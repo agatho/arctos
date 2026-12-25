@@ -1,8 +1,8 @@
 // Cross-Module Finding Unification (Epic 6.1)
 //
-// Aggregiert Findings aus allen Modulen (ICS, ISMS-CAP, AI-Act, DPMS-Breach,
-// BCMS-Exercise) in eine normalisierte Form fuer das Executive-Dashboard,
-// Cross-Finding-Report und Priorisierung.
+// Aggregates findings from all modules (ICS, ISMS CAP, AI Act, DPMS breach,
+// BCMS exercise) into a normalised form for the executive dashboard, the
+// cross-finding report and prioritisation.
 
 export type FindingModule =
   | "ics"
@@ -21,7 +21,7 @@ export type NormalizedStatus =
 
 export interface CrossModuleFinding {
   id: string;
-  sourceId: string; // Original-ID im Modul
+  sourceId: string; // original ID in the module
   module: FindingModule;
   title: string;
   severity: NormalizedSeverity;
@@ -29,13 +29,13 @@ export interface CrossModuleFinding {
   identifiedAt: Date;
   dueDate: Date | null;
   ownerId: string | null;
-  /** ID zum Link ins Modul-UI */
+  /** ID for the link into the module UI */
   linkPath: string;
 }
 
 // ─── Severity + Status Normalizers ────────────────────────────
 
-// ISO-19011-konforme Werte + Legacy-Synonyme (pre-0293).
+// ISO 19011-compliant values + legacy synonyms (pre-0293).
 export function normalizeIcsFindingSeverity(
   sev:
     | "positive"
@@ -65,8 +65,8 @@ export function normalizeIcsFindingSeverity(
       return "observation";
     case "positive":
     case "conforming":
-      // Best-Case Findings: in der Normalized-Darstellung als observation
-      // (niedrigste nicht-problematische Stufe); CES-Score bleibt unberührt.
+      // Best-case findings: shown as observation in the normalised view
+      // (lowest non-problematic level); the CES score stays untouched.
       return "observation";
   }
 }
@@ -210,8 +210,8 @@ export function aggregateCrossFindings(
       f.status === "verified" ||
       f.status === "closed"
     ) {
-      // Resolution-Duration approx by dueDate - identifiedAt (Proxy; echte
-      // remediatedAt wird via DB-Query im Route aggregiert)
+      // Resolution duration approx. by dueDate - identifiedAt (proxy; the
+      // real remediatedAt is aggregated via DB query in the route)
     }
   }
 

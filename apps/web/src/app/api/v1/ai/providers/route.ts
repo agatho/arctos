@@ -1,8 +1,8 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-02, S05-03]
-// Der Katalog nennt jetzt für jeden Provider die Verarbeitungs-
-// jurisdiktion und ob die Richtlinie DIESER Organisation ihn zulässt.
-// Der `CLAUDE_CLI_ENABLED`-Hinweis ist umgedreht: der CLI-Provider ist
-// nicht mehr voreingestellt aktiv, er muss eingeschaltet werden.
+// The catalogue now names, for every provider, the processing jurisdiction
+// and whether THIS organisation's policy permits it. The
+// `CLAUDE_CLI_ENABLED` hint is reversed: the CLI provider is no longer
+// active by default, it has to be switched on.
 
 import { withAuth } from "@/lib/api";
 import {
@@ -28,9 +28,9 @@ interface ProviderInfo {
   type: ProviderType;
   defaultModel: string;
   configured: boolean;
-  /** Nach der Richtlinie dieser Organisation zulässig? */
+  /** Permitted under this organisation's policy? */
   permitted: boolean;
-  /** Weshalb nicht — leer, wenn zulässig. */
+  /** Why not — empty when permitted. */
   blockedReason?: string;
   processing: "local" | "third_country";
   processingCountry: string;
@@ -48,11 +48,11 @@ type ProviderCatalogEntry = Pick<
 const CATALOG: ProviderCatalogEntry[] = [
   {
     key: "claude_cli",
-    name: "Anthropic Claude (Abo via CLI)",
+    name: "Anthropic Claude (subscription via CLI)",
     type: "subscription",
     defaultModel: DEFAULT_MODELS.claude_cli,
     notes:
-      "Nutzt ein bereits eingerichtetes Claude-Abo via lokaler Claude-CLI. Kein API-Key notwendig. ACHTUNG: die Verarbeitung findet bei Anthropic (US) statt — der Prompt verlässt die Installation. Muss über CLAUDE_CLI_ENABLED=true oder CLAUDE_CLI_PATH ausdrücklich aktiviert werden.",
+      "Uses an existing Claude subscription through the local Claude CLI. No API key required. NOTE: processing takes place at Anthropic (US) — the prompt leaves the installation. Must be enabled explicitly with CLAUDE_CLI_ENABLED=true or CLAUDE_CLI_PATH.",
     homepage: "https://claude.com/claude-code",
   },
   {
@@ -61,7 +61,7 @@ const CATALOG: ProviderCatalogEntry[] = [
     type: "cloud",
     defaultModel: DEFAULT_MODELS.claude_api,
     notes:
-      "Pro-API-Schlüssel-Abrechnung über die Anthropic-API. Empfohlen für Produktion mit hohen Anforderungen an Reasoning-Qualität.",
+      "Per-API-key billing through the Anthropic API. Recommended for production with high demands on reasoning quality.",
     homepage: "https://console.anthropic.com",
   },
   {
@@ -70,7 +70,7 @@ const CATALOG: ProviderCatalogEntry[] = [
     type: "cloud",
     defaultModel: DEFAULT_MODELS.openai,
     notes:
-      "OpenAI API (GPT-4o, GPT-4-turbo). Wird aktiv wenn OPENAI_API_KEY gesetzt ist.",
+      "OpenAI API (GPT-4o, GPT-4-turbo). Active when OPENAI_API_KEY is set.",
     homepage: "https://platform.openai.com",
   },
   {
@@ -79,25 +79,25 @@ const CATALOG: ProviderCatalogEntry[] = [
     type: "cloud",
     defaultModel: DEFAULT_MODELS.gemini,
     notes:
-      "Google Generative AI API (Gemini 2.0 Flash, Pro). Kostenloser Tier verfügbar.",
+      "Google Generative AI API (Gemini 2.0 Flash, Pro). Free tier available.",
     homepage: "https://ai.google.dev",
   },
   {
     key: "ollama",
-    name: "Ollama (lokal)",
+    name: "Ollama (local)",
     type: "local",
     defaultModel: DEFAULT_MODELS.ollama,
     notes:
-      "Lokale Inference-Engine. Ideal für personenbezogene Daten (GDPR): der Privacy-Router bevorzugt Ollama, sobald containsPersonalData=true. Keine Daten verlassen das Netzwerk.",
+      "Local inference engine. Ideal for personal data (GDPR): the privacy router prefers Ollama as soon as containsPersonalData=true. No data leaves the network.",
     homepage: "https://ollama.com",
   },
   {
     key: "lmstudio",
-    name: "LM Studio (lokal, GUI)",
+    name: "LM Studio (local, GUI)",
     type: "local",
     defaultModel: DEFAULT_MODELS.lmstudio,
     notes:
-      "Lokale Inference mit grafischer Oberfläche und OpenAI-kompatibler API. Fallback für Privacy-Routing, wenn Ollama nicht verfügbar ist.",
+      "Local inference with a graphical interface and an OpenAI-compatible API. Fallback for privacy routing when Ollama is not available.",
     homepage: "https://lmstudio.ai",
   },
 ];
@@ -113,20 +113,22 @@ function envState(keys: string[]): ProviderInfo["envVars"] {
   });
 }
 
+// [OP-532] Protocol text in English; the settings page shows the
+// catalogue text (`settings.aiProviders.envHints.<NAME>`) when there is one.
 const HINT: Record<string, string> = {
   CLAUDE_CLI_ENABLED:
-    "Auf 'true' setzen, um den CLI-Provider zu AKTIVIEREN. Ohne diese Variable (oder CLAUDE_CLI_PATH) ist er aus — eine Installation ohne AI-Konfiguration ruft keinen Provider auf.",
-  ANTHROPIC_API_KEY: "Anthropic API-Schlüssel (beginnt mit sk-ant-).",
-  OPENAI_API_KEY: "OpenAI API-Schlüssel (beginnt mit sk-).",
-  GOOGLE_AI_API_KEY: "Google Generative AI API-Schlüssel.",
-  OLLAMA_BASE_URL: "Typisch http://localhost:11434",
+    "Set to 'true' to ENABLE the CLI provider. Without this variable (or CLAUDE_CLI_PATH) it is off — an installation without AI configuration calls no provider.",
+  ANTHROPIC_API_KEY: "Anthropic API key (starts with sk-ant-).",
+  OPENAI_API_KEY: "OpenAI API key (starts with sk-).",
+  GOOGLE_AI_API_KEY: "Google Generative AI API key.",
+  OLLAMA_BASE_URL: "Typically http://localhost:11434",
   OLLAMA_ENABLED:
-    "Alternativ zu OLLAMA_BASE_URL — 'true' genügt für localhost.",
-  LMSTUDIO_BASE_URL: "Typisch http://localhost:1234",
-  LMSTUDIO_ENABLED: "'true' genügt, wenn localhost:1234 genutzt wird.",
-  LMSTUDIO_DEFAULT_MODEL: "Default-Modellname, den LM Studio ausliefert.",
+    "Alternative to OLLAMA_BASE_URL — 'true' suffices for localhost.",
+  LMSTUDIO_BASE_URL: "Typically http://localhost:1234",
+  LMSTUDIO_ENABLED: "'true' suffices when localhost:1234 is used.",
+  LMSTUDIO_DEFAULT_MODEL: "Default model name served by LM Studio.",
   AI_DEFAULT_PROVIDER:
-    "Welcher Provider standardmäßig angesprochen wird, wenn keiner explizit gewählt ist.",
+    "Which provider is used by default when none is chosen explicitly.",
 };
 
 const PROVIDER_ENV: Record<AiProvider, string[]> = {
@@ -188,8 +190,8 @@ export const GET = withErrorHandler(async function GET() {
   }
 
   return Response.json({
-    // Der Betreiber-Default ist nur noch informativ; entscheidend ist der
-    // effektive Provider nach der Richtlinie der Organisation.
+    // The operator default is only informative now; what matters is the
+    // effective provider according to the organisation's policy.
     operatorDefaultProvider: getDefaultProvider(),
     effectiveProvider,
     effectiveProviderBlockedReason: effectiveReason,

@@ -26,18 +26,22 @@ import { Switch } from "@/components/ui/switch";
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
+import { AiSystemPicker } from "@/components/ai-act/ai-system-picker";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Auch hier galt die Datei der
- * Ratsche als uebersetzt — `const _t = useTranslations("aiAct")`, nie
- * benutzt — und stand auf fest verdrahtetem Deutsch mit abgeschnittenen
- * Umlauten („Qualitatsmanagementsystem", „Konformitatsbewertung",
- * „Nachstes Audit", „erfullt").
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Here, too, the file counted as
+ * translated for the ratchet — `const _t = useTranslations("aiAct")`, never
+ * used — and was in hard-wired German with truncated
+ * umlauts ("Qualitatsmanagementsystem", "Konformitatsbewertung",
+ * "Nachstes Audit", "erfullt").
  */
 
 interface ProviderQms {
   id: string;
   ai_system_id: string;
+  ai_system_code: string | null;
+  ai_system_name: string | null;
   risk_management_procedure: boolean;
   data_governance_procedure: boolean;
   technical_documentation_procedure: boolean;
@@ -96,10 +100,10 @@ function QmsPageInner() {
     next_audit_date: "",
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -117,7 +121,7 @@ function QmsPageInner() {
   }, [refetch]);
 
   const handleSubmit = async () => {
-    const payload = { ...form, next_audit_date: form.next_audit_date || null };
+    const payload = withoutEmptyValues(form);
     const res = await fetch("/api/v1/ai-act/qms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -161,15 +165,10 @@ function QmsPageInner() {
               <DialogTitle>{t("qms.checklist")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <div>
-                <Label>{t("qms.systemId")}</Label>
-                <Input
-                  value={form.ai_system_id as string}
-                  onChange={(e) =>
-                    setForm({ ...form, ai_system_id: e.target.value })
-                  }
-                />
-              </div>
+              <AiSystemPicker
+                value={form.ai_system_id as string}
+                onChange={(id) => setForm({ ...form, ai_system_id: id })}
+              />
               {QMS_PROCEDURES.map((p) => (
                 <div key={p.key} className="flex items-center gap-2">
                   <Switch
@@ -228,7 +227,10 @@ function QmsPageInner() {
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <p className="font-medium">
-                  {t("qms.systemLine", { id: qms.ai_system_id })}
+                  {t("qms.systemLine", {
+                    code: qms.ai_system_code ?? "—",
+                    name: qms.ai_system_name ?? qms.ai_system_id,
+                  })}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {t("qms.proceduresMet", {

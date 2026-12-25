@@ -42,10 +42,10 @@ interface DataTableProps<TData extends RowData> {
    * [E2E-TRIAGE-2026-09-02 · C-13] Accessible names for the icon-only
    * pagination buttons.
    *
-   * [ARCTOS-FULL-2026-08-31 · OP-070] Sie sind jetzt optional im Wortsinn:
-   * fehlt der Wert, kommt er aus dem Katalog (`table.previousPage` /
-   * `table.nextPage`) statt aus einer englischen Vorgabe im Code. Dasselbe
-   * gilt fuer `searchPlaceholder`.
+   * [ARCTOS-FULL-2026-08-31 · OP-070] They are now optional in the literal
+   * sense: if the value is missing, it comes from the catalogue
+   * (`table.previousPage` / `table.nextPage`) instead of from an English
+   * default in the code. The same applies to `searchPlaceholder`.
    */
   previousPageLabel?: string;
   nextPageLabel?: string;
@@ -61,12 +61,12 @@ export function DataTable<TData extends RowData>({
   previousPageLabel,
   nextPageLabel,
 }: DataTableProps<TData>) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Der Rahmen dieser Tabelle war fest auf
-  // ENGLISCH verdrahtet — „No results.", „row(s)", „Page x of y",
-  // „Filter..." — in einem Produkt, dessen Vorgabesprache Deutsch ist. Der
-  // Fehler lief also in beide Richtungen: der englische Nutzer sah Deutsch,
-  // der deutsche sah hier Englisch. 27 Dateien binden diese Komponente ein,
-  // die Korrektur steht deshalb einmal hier statt 27-mal an den Aufrufstellen.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The frame of this table was hard-wired
+  // in ENGLISH — "No results.", "row(s)", "Page x of y", "Filter..." — in a
+  // product whose default language is German. So the defect ran in both
+  // directions: the English user saw German, the German user saw English
+  // here. 27 files include this component, so the fix lives once here
+  // instead of 27 times at the call sites.
   const t = useTranslations("table");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -212,7 +212,9 @@ export function SortableHeader({
 }) {
   return (
     <button
-      className="flex items-center gap-1 hover:text-gray-900"
+      // [OP-509] A button resets text-transform; without inheriting it the
+      // sortable headers stood in mixed case next to the upper-case ones.
+      className="flex items-center gap-1 uppercase tracking-wider hover:text-gray-900"
       onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
     >
       {children}

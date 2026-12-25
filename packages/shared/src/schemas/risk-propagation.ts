@@ -26,8 +26,11 @@ export const correlationTypeValues = [
 // ──────────────────────────────────────────────────────────────
 
 export const createOrgRelationshipSchema = z.object({
-  sourceOrgId: z.string().uuid(),
-  targetOrgId: z.string().uuid(),
+  // Optional: a relationship always starts at the caller's organisation, and
+  // the route takes it from the session. A client that still sends it must
+  // send that organisation.
+  sourceOrgId: z.string().guid().optional(),
+  targetOrgId: z.string().guid(),
   relationshipType: z.enum(orgRelationshipTypeValues),
   strength: z.number().int().min(0).max(100),
   description: z.string().max(2000).optional(),
@@ -43,7 +46,7 @@ export const updateOrgRelationshipSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const propagationSimulateSchema = z.object({
-  riskId: z.string().uuid(),
+  riskId: z.string().guid(),
   simulatedLikelihood: z.number().min(1).max(5).optional().default(5),
 });
 

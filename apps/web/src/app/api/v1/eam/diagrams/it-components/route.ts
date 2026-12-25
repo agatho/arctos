@@ -1,6 +1,6 @@
 import { db, architectureElement, architectureRelationship } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -9,7 +9,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/eam/diagrams/it-components — IT component hierarchy data
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -23,7 +30,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         eq(architectureElement.orgId, ctx.orgId),
         eq(architectureElement.layer, "technology"),
       ),
-    );
+    )
+    .orderBy(asc(architectureElement.name));
 
   const relationships = await db
     .select()
@@ -35,28 +43,53 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       ),
     );
 
-  // Build hierarchy
+  // [OP-392] "composes" relationships are created freely through the
+  // relationships API. A cycle (A composes B composes A) recursed until the
+  // stack overflowed (500), and its members were nobody's root, so they
+  // vanished from the diagram. A relationship to an element outside the
+  // technology layer showed up as a child named "Unknown". Only technology
+  // elements are nodes now; a node already on the current path is shown once
+  // more, marked as a cycle, without children; whatever is left unvisited
+  // after the roots (members of a cycle) becomes a root of its own.
+  const byId = new Map(components.map((c) => [c.id, c]));
   const childMap = new Map<string, string[]>();
+  const childIds = new Set<string>();
   for (const rel of relationships) {
+    if (!byId.has(rel.sourceId) || !byId.has(rel.targetId)) continue;
     const children = childMap.get(rel.targetId) ?? [];
     children.push(rel.sourceId);
     childMap.set(rel.targetId, children);
+    childIds.add(rel.sourceId);
   }
 
-  function buildTree(id: string): Record<string, unknown> {
-    const node = components.find((c) => c.id === id);
-    const childIds = childMap.get(id) ?? [];
+  const visited = new Set<string>();
+  function buildTree(id: string, path: Set<string>): Record<string, unknown> {
+    const node = byId.get(id)!;
+    if (path.has(id)) {
+      return {
+        id,
+        name: node.name,
+        type: node.type,
+        cycle: true,
+        children: [],
+      };
+    }
+    visited.add(id);
+    const next = new Set(path).add(id);
     return {
       id,
-      name: node?.name ?? "Unknown",
-      type: node?.type ?? "unknown",
-      children: childIds.map((cid) => buildTree(cid)),
+      name: node.name,
+      type: node.type,
+      children: (childMap.get(id) ?? []).map((cid) => buildTree(cid, next)),
     };
   }
 
-  // Root nodes = nodes that are not children of anything
-  const allChildIds = new Set(relationships.map((r) => r.sourceId));
-  const roots = components.filter((c) => !allChildIds.has(c.id));
+  const trees = components
+    .filter((c) => !childIds.has(c.id))
+    .map((c) => buildTree(c.id, new Set()));
+  for (const c of components) {
+    if (!visited.has(c.id)) trees.push(buildTree(c.id, new Set()));
+  }
 
-  return Response.json({ data: roots.map((r) => buildTree(r.id)) });
+  return Response.json({ data: trees });
 });

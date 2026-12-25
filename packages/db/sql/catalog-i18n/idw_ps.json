@@ -1,0 +1,160 @@
+{
+  "source": "idw_ps",
+  "entries": [
+    {
+      "code": "PS980",
+      "name_de": "IDW PS 980 – Ordnungsmäßige Prüfung von Compliance-Management-Systemen",
+      "description_de": "Grundsätze für die ordnungsmäßige Prüfung von Compliance-Management-Systemen (CMS); beschreibt sieben Grundelemente eines wirksamen CMS."
+    },
+    {
+      "code": "PS980-01",
+      "name_de": "Compliance-Kultur",
+      "description_de": "Die Haltung der Unternehmensleitung („Tone at the Top“) und ihr Bekenntnis, mit denen Erwartungen an regelkonformes Verhalten in der gesamten Organisation gesetzt werden."
+    },
+    {
+      "code": "PS980-02",
+      "name_de": "Compliance-Ziele",
+      "description_de": "Festlegung und Dokumentation konkreter Compliance-Ziele, die aus dem regulatorischen und geschäftlichen Umfeld abgeleitet werden."
+    },
+    {
+      "code": "PS980-03",
+      "name_de": "Compliance-Risiken",
+      "description_de": "Systematische Identifikation, Beurteilung und Priorisierung der für die Organisation relevanten Compliance-Risiken."
+    },
+    {
+      "code": "PS980-04",
+      "name_de": "Compliance-Programm",
+      "description_de": "Maßnahmen und Kontrollen zur Begrenzung der erkannten Compliance-Risiken, etwa Richtlinien, Verfahren und Schulungen."
+    },
+    {
+      "code": "PS980-05",
+      "name_de": "Compliance-Organisation",
+      "description_de": "Aufbauorganisation, Rollen, Verantwortlichkeiten und Ressourcen, die der Compliance-Funktion zugeordnet sind."
+    },
+    {
+      "code": "PS980-06",
+      "name_de": "Compliance-Kommunikation",
+      "description_de": "Kommunikationsprozesse, über die Compliance-Anforderungen, Erwartungen und Feststellungen an die relevanten Beteiligten weitergegeben werden."
+    },
+    {
+      "code": "PS980-07",
+      "name_de": "Compliance-Überwachung und Verbesserung",
+      "description_de": "Laufende Überwachung, Überprüfung und kontinuierliche Verbesserung des Compliance-Management-Systems einschließlich des Umgangs mit Compliance-Verstößen."
+    },
+    {
+      "code": "PS981",
+      "name_de": "IDW PS 981 – Ordnungsmäßige Prüfung von Risikomanagementsystemen",
+      "description_de": "Grundsätze für die ordnungsmäßige Prüfung von Risikomanagementsystemen (RMS); beschreibt die Kernelemente eines wirksamen RMS."
+    },
+    {
+      "code": "PS981-01",
+      "name_de": "Risikokultur",
+      "description_de": "Einstellungen, Werte und Verhaltensweisen, die prägen, wie die Organisation Risiken im Tagesgeschäft und bei Entscheidungen berücksichtigt."
+    },
+    {
+      "code": "PS981-02",
+      "name_de": "Risikostrategie",
+      "description_de": "Strategischer Rahmen, der Risikobereitschaft, Risikotoleranz und das grundsätzliche Vorgehen beim Umgang mit Risiken in der gesamten Organisation festlegt."
+    },
+    {
+      "code": "PS981-03",
+      "name_de": "Risikoidentifikation",
+      "description_de": "Systematische Prozesse, mit denen bestehende und neu entstehende Risiken erkannt werden, die die Erreichung der Unternehmensziele gefährden können."
+    },
+    {
+      "code": "PS981-04",
+      "name_de": "Risikobewertung",
+      "description_de": "Analyse und Bewertung der erkannten Risiken nach Eintrittswahrscheinlichkeit und Auswirkung mit qualitativen und quantitativen Methoden."
+    },
+    {
+      "code": "PS981-05",
+      "name_de": "Risikosteuerung und -kontrolle",
+      "description_de": "Festlegung und Umsetzung von Maßnahmen zur Risikobewältigung – Vermeidung, Minderung, Überwälzung und Akzeptanz – samt zugehöriger Kontrollen."
+    },
+    {
+      "code": "PS981-06",
+      "name_de": "Risikoüberwachung",
+      "description_de": "Fortlaufende Überwachung der Risikopositionen, der Wirksamkeit von Kontrollen und der Veränderungen im Risikoprofil, einschließlich Risikofrühwarnindikatoren."
+    },
+    {
+      "code": "PS981-07",
+      "name_de": "Risikoberichterstattung",
+      "description_de": "Regelmäßige und anlassbezogene Risikoberichte an Geschäftsleitung und Aufsichtsgremien, die Transparenz und fundierte Entscheidungen ermöglichen."
+    },
+    {
+      "code": "PS982",
+      "name_de": "IDW PS 982 – Ordnungsmäßige Prüfung des internen Kontrollsystems des internen und externen Berichtswesens",
+      "description_de": "Grundsätze für die ordnungsmäßige Prüfung interner Kontrollsysteme (IKS); orientiert sich an den Komponenten des COSO-Rahmenwerks für interne Kontrolle."
+    },
+    {
+      "code": "PS982-01",
+      "name_de": "Kontrollumfeld",
+      "description_de": "Organisationsstrukturen, Richtlinien, Standards und Prozesse, die die Grundlage für interne Kontrollen in der gesamten Einheit bilden."
+    },
+    {
+      "code": "PS982-02",
+      "name_de": "Risikobeurteilung",
+      "description_de": "Verfahren der Einheit, Risiken für die Zielerreichung zu erkennen und zu analysieren, als Grundlage dafür, wie diese Risiken gesteuert werden sollen."
+    },
+    {
+      "code": "PS982-03",
+      "name_de": "Kontrollaktivitäten",
+      "description_de": "Richtlinien und Verfahren, die die Umsetzung von Vorgaben der Geschäftsleitung absichern, etwa Genehmigungen, Berechtigungen, Prüfungen, Abstimmungen und Funktionstrennung."
+    },
+    {
+      "code": "PS982-04",
+      "name_de": "Information und Kommunikation",
+      "description_de": "Systeme und Prozesse, mit denen Informationen so erkannt, erfasst und ausgetauscht werden, dass Mitarbeitende ihre Aufgaben rechtzeitig und angemessen wahrnehmen können."
+    },
+    {
+      "code": "PS982-05",
+      "name_de": "Überwachungsaktivitäten",
+      "description_de": "Laufende und gesonderte Beurteilungen oder eine Kombination aus beidem, mit denen festgestellt wird, ob alle fünf Komponenten der internen Kontrolle vorhanden sind und funktionieren."
+    },
+    {
+      "code": "PS983",
+      "name_de": "IDW PS 983 – Ordnungsmäßige Prüfung von Internen Revisionssystemen",
+      "description_de": "Grundsätze für die ordnungsmäßige Prüfung von Internen Revisionssystemen (Interne Revision und ihre Prozesse)."
+    },
+    {
+      "code": "PH1-2016",
+      "name_de": "IDW PH 1/2016 – Tax Compliance Management Systeme",
+      "description_de": "IDW-Praxishinweis zur Ausgestaltung und Prüfung eines Tax Compliance Management Systems nach IDW PS 980; überträgt die sieben Grundelemente eines CMS auf Steuern."
+    },
+    {
+      "code": "PH1-2016-01",
+      "name_de": "Steuerliche Compliance-Kultur",
+      "description_de": "Grundhaltung und Bekenntnis von Geschäftsleitung und Mitarbeitenden zur Einhaltung steuerlicher Pflichten, einschließlich des „Tone at the Top“."
+    },
+    {
+      "code": "PH1-2016-02",
+      "name_de": "Steuerliche Compliance-Ziele",
+      "description_de": "Klare Festlegung der Ziele für die steuerliche Compliance, etwa die fristgerechte und richtige Abgabe von Steuererklärungen und Zahlung von Steuerschulden."
+    },
+    {
+      "code": "PH1-2016-03",
+      "name_de": "Steuerliche Compliance-Risiken",
+      "description_de": "Systematische Identifikation, Beurteilung und Priorisierung steuerlicher Risiken über alle relevanten Steuerarten und Steuerhoheitsgebiete."
+    },
+    {
+      "code": "PH1-2016-04",
+      "name_de": "Steuerliches Compliance-Programm",
+      "description_de": "Maßnahmen und Verfahren zur Begrenzung erkannter steuerlicher Risiken, etwa Prozessbeschreibungen, Checklisten und interne Arbeitsanweisungen."
+    },
+    {
+      "code": "PH1-2016-05",
+      "name_de": "Steuerliche Compliance-Organisation",
+      "description_de": "Aufbauorganisation, eindeutige Zuordnung von Rollen und Verantwortlichkeiten sowie angemessene Ressourcen für die steuerliche Compliance-Funktion."
+    },
+    {
+      "code": "PH1-2016-06",
+      "name_de": "Steuerliche Compliance-Kommunikation",
+      "description_de": "Kommunikationsprozesse für steuerlich relevante Informationen, Änderungen der Steuergesetzgebung und die Verbreitung steuerlicher Compliance-Vorgaben."
+    },
+    {
+      "code": "PH1-2016-07",
+      "name_de": "Steuerliche Compliance-Überwachung und Verbesserung",
+      "description_de": "Laufende Überwachung der Tax-Compliance-Prozesse, Beurteilung der Wirksamkeit des Tax CMS und Maßnahmen zur kontinuierlichen Verbesserung."
+    }
+  ]
+}

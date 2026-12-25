@@ -45,7 +45,7 @@ export const updateRetentionScheduleSchema =
 
 // ─── Retention Exceptions ───────────────────────────────────
 export const createRetentionExceptionSchema = z.object({
-  scheduleId: z.string().uuid(),
+  scheduleId: z.string().guid(),
   reason: z.enum([
     "litigation_hold",
     "regulatory_investigation",
@@ -56,12 +56,12 @@ export const createRetentionExceptionSchema = z.object({
   legalBasis: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
   expiresAt: z.string().date(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
 });
 
 // ─── Deletion Requests ──────────────────────────────────────
 export const createDeletionRequestSchema = z.object({
-  scheduleId: z.string().uuid(),
+  scheduleId: z.string().guid(),
   title: z.string().min(1).max(500),
   dataCategory: z.string().max(50),
   recordCountEstimate: z.number().int().min(0).optional(),
@@ -79,7 +79,7 @@ export const verifyDeletionSchema = z.object({
     "automated_verification",
   ]),
   evidenceDescription: z.string().min(1).max(5000),
-  evidenceDocumentId: z.string().uuid().optional(),
+  evidenceDocumentId: z.string().guid().optional(),
 });
 
 // ─── Deletion State Machine ─────────────────────────────────
@@ -102,7 +102,7 @@ export function isValidDeletionTransition(
 
 // ─── Transfer Impact Assessment ─────────────────────────────
 export const createTiaAdvancedSchema = z.object({
-  dataFlowId: z.string().uuid().optional(),
+  dataFlowId: z.string().guid().optional(),
   title: z.string().min(1).max(500),
   transferDescription: z.string().max(5000).optional(),
   dataCategories: z.array(z.string().max(100)).min(1),
@@ -163,20 +163,20 @@ export const updateTiaAdvancedSchema = createTiaAdvancedSchema
 
 // ─── Processor Agreements ───────────────────────────────────
 export const createProcessorAgreementSchema = z.object({
-  vendorId: z.string().uuid().optional(),
+  vendorId: z.string().guid().optional(),
   processorName: z.string().min(1).max(500),
   processorDpoContact: z.string().max(500).optional(),
   processingActivities: z
     .array(
       z.object({
-        ropaEntryId: z.string().uuid().optional(),
+        ropaEntryId: z.string().guid().optional(),
         description: z.string().max(2000),
       }),
     )
     .optional(),
   effectiveDate: z.string().date().optional(),
   expiryDate: z.string().date().optional(),
-  agreementDocumentId: z.string().uuid().optional(),
+  agreementDocumentId: z.string().guid().optional(),
 });
 
 export const updateDpmsChecklistSchema = z.object({
@@ -186,7 +186,7 @@ export const updateDpmsChecklistSchema = z.object({
         requirement: z.string(),
         status: z.enum(["compliant", "partial", "missing"]),
         notes: z.string().max(2000).optional(),
-        evidenceId: z.string().uuid().optional(),
+        evidenceId: z.string().guid().optional(),
       }),
     )
     .length(16),
@@ -279,11 +279,11 @@ export const createConsentTypeSchema = z.object({
       doubleOptIn: z.boolean().default(false),
     })
     .optional(),
-  linkedRopaEntryIds: z.array(z.string().uuid()).optional(),
+  linkedRopaEntryIds: z.array(z.string().guid()).optional(),
 });
 
 export const recordConsentSchema = z.object({
-  consentTypeId: z.string().uuid(),
+  consentTypeId: z.string().guid(),
   dataSubjectIdentifier: z.string().min(1).max(256),
   consentMechanism: z.enum([
     "checkbox",
@@ -293,7 +293,7 @@ export const recordConsentSchema = z.object({
   ]),
   consentTextVersion: z.string().max(50).optional(),
   sourceSystem: z.string().max(200).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const assessValiditySchema = z.object({

@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { enumLabel } from "@/lib/enum-label";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,14 +47,6 @@ function formatCost(n: number): string {
   return `$${n.toFixed(4)}`;
 }
 
-const TEMPLATE_LABELS: Record<string, string> = {
-  "control-suggestions": "Control Suggestions",
-  "rcm-gap-analysis": "RCM Gap Analysis",
-  "root-cause-patterns": "Root Cause Patterns",
-  "test-plan": "Test Plan Generator",
-  "regulatory-relevance": "Regulatory Relevance",
-};
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -61,11 +54,11 @@ const TEMPLATE_LABELS: Record<string, string> = {
 export default function AiUsagePage() {
   const t = useTranslations("intelligence");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher `null`; ein Netzfehler landet im Fehlerzustand der Abfrage und
-  // zeigt ueber den `null`-Vorgabewert dieselbe Leeransicht.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null` as before;
+  // a network error ends up in the query's error state and, via the `null`
+  // default, shows the same empty view.
   const {
     data = null,
     isPending: loading,
@@ -142,8 +135,10 @@ export default function AiUsagePage() {
                   {formatTokens(data.totalInputTokens + data.totalOutputTokens)}
                 </span>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {formatTokens(data.totalInputTokens)} in /{" "}
-                  {formatTokens(data.totalOutputTokens)} out
+                  {t("aiUsage.inOut", {
+                    input: formatTokens(data.totalInputTokens),
+                    output: formatTokens(data.totalOutputTokens),
+                  })}
                 </p>
               </CardContent>
             </Card>
@@ -208,7 +203,7 @@ export default function AiUsagePage() {
                         <tr key={template} className="border-b">
                           <td className="py-2 px-3">
                             <Badge variant="secondary">
-                              {TEMPLATE_LABELS[template] ?? template}
+                              {enumLabel(t, "aiUsage.templates", template)}
                             </Badge>
                           </td>
                           <td className="py-2 px-3 text-right text-sm">

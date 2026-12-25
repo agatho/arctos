@@ -64,6 +64,12 @@ export const processRiskReviewReminders = withCronInstrumentation(
             channel: "both" as const,
             templateKey: "risk_review_reminder",
             templateData: {
+              bodyKey: "risk_review_upcoming",
+              bodyParams: {
+                riskTitle: riskRow.title,
+                days: daysUntilReview,
+                reviewDate: reviewDate ?? "",
+              },
               riskTitle: riskRow.title,
               reviewDate,
               daysUntilReview,

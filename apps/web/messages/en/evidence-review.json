@@ -38,5 +38,6 @@
     "acknowledged": "Acknowledged",
     "remediated": "Remediated",
     "false_positive": "False Positive"
-  }
+  },
+  "openEvidence": "Open evidence"
 }

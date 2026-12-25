@@ -1,5 +1,5 @@
-// Unit-Tests für die Zeitraum-Logik des Management-Review-Cockpits
-// (seit letztem completed Review bzw. konfigurierbares von/bis).
+// Unit tests for the period logic of the management review cockpit
+// (since the last completed review, or a configurable from/to).
 
 import { describe, it, expect } from "vitest";
 import {

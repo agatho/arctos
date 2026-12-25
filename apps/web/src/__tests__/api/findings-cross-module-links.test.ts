@@ -278,11 +278,11 @@ describe("POST /api/v1/findings — cross-module-link persistence", () => {
     );
   });
 
-  // #WAVE23-A1: Post-Insert-FK-Verification. Wenn die Drizzle-Insert-
-  // Returning-Row einen FK auf null setzt, den der Caller mit non-null
-  // gesendet hat, MUSS die Route 500 mit `mismatches` im Body liefern,
-  // **niemals stille 201**. Das ist die Failure-Klasse, die Wave 22
-  // 4× hintereinander gegen Production beobachtet hat.
+  // #WAVE23-A1: post-insert FK verification. If the Drizzle insert
+  // returning row sets an FK to null that the caller sent as non-null,
+  // the route MUST answer 500 with `mismatches` in the body,
+  // **never a silent 201**. That is the failure class Wave 22 observed
+  // 4× in a row against production.
   it("returns 500 + mismatches body when insert returning drops controlId", async () => {
     withAuthMock.mockResolvedValue(authedCtx());
     requireModuleMock.mockResolvedValue(undefined);

@@ -6,17 +6,17 @@ import { problem, getRequestId } from "@/lib/api-errors";
 // GET /api/v1/auth/sso/config?orgId=... — Public endpoint to check SSO availability
 // Used by the login page to determine whether to show SSO button
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-116] `orgId` kam ungeprueft aus
-// der Abfragezeichenfolge und ging als Vergleichswert an eine `uuid`-Spalte.
-// Gemessen am 2026-09-04 gegen `grc_v4c`:
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-116] `orgId` came unchecked from
+// the query string and was passed as a comparison value to a `uuid` column.
+// Measured on 2026-09-04 against `grc_v4c`:
 //
-//     select 1 from sso_config where org_id = 'nicht-uuid';
-//     ERROR:  invalid input syntax for type uuid: "nicht-uuid"
+//     select 1 from sso_config where org_id = 'not-a-uuid';
+//     ERROR:  invalid input syntax for type uuid: "not-a-uuid"
 //
-// Die Route hatte keinen Fehlerpfad — ein 500er mit LEEREM Rumpf, auf einem
-// unauthentifizierten Endpunkt, den die Anmeldeseite bei JEDEM Aufruf
-// abfragt. Jetzt eine Aussage ueber die Eingabe (422) statt eines Absturzes,
-// und der Wickel darum, damit auch der Datenbankausfall eine Form hat.
+// The route had no error path — a 500 with an EMPTY body, on an
+// unauthenticated endpoint that the login page queries on EVERY call.
+// Now a statement about the input (422) instead of a crash, and the
+// wrapper around it, so that a database outage also has a shape.
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

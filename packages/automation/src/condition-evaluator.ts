@@ -20,9 +20,26 @@ export function getNestedValue(
   for (const part of parts) {
     if (current === null || current === undefined) return undefined;
     if (typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[part];
+    current = readField(current as Record<string, unknown>, part);
   }
   return current;
+}
+
+/**
+ * [OP-538] One field of an entity payload. Rule fields are column names
+ * (`risk_score_residual`, see entity-fields.ts), while most event payloads
+ * are Drizzle rows with camelCase keys (`riskScoreResidual`); raw-SQL rows
+ * keep the column name. The exact key wins, then its camelCase form.
+ */
+export function readField(obj: Record<string, unknown>, key: string): unknown {
+  if (Object.prototype.hasOwnProperty.call(obj, key)) return obj[key];
+  if (key.includes("_")) {
+    const camel = key.replace(/_([a-z0-9])/g, (_m, c: string) =>
+      c.toUpperCase(),
+    );
+    if (Object.prototype.hasOwnProperty.call(obj, camel)) return obj[camel];
+  }
+  return undefined;
 }
 
 /**

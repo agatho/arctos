@@ -281,12 +281,12 @@ describe("translatableFieldSchema", () => {
   });
 });
 
-// ── [N-2 · Welle 6a] Drei Schemata standen in der Importliste dieser Suite
-// und wurden von keiner Zusicherung angefasst — ein Import ist keine
-// Abdeckung. Statt sie aus der Liste zu streichen, stehen die fehlenden
-// Pruefungen jetzt hier.
+// ── [N-2 · Wave 6a] Three schemas were in this suite's import list and
+// were not touched by a single assertion — an import is not coverage.
+// Instead of removing them from the list, the missing checks are now
+// here.
 describe("updateTranslationStatusSchema", () => {
-  const gueltig = {
+  const validInput = {
     entityType: "risk",
     entityId: "11111111-1111-1111-1111-111111111111",
     field: "title",
@@ -294,45 +294,47 @@ describe("updateTranslationStatusSchema", () => {
     status: "verified",
   };
 
-  it("nimmt einen vollstaendigen Statuswechsel an", () => {
-    expect(updateTranslationStatusSchema.safeParse(gueltig).success).toBe(true);
+  it("accepts a complete status change", () => {
+    expect(updateTranslationStatusSchema.safeParse(validInput).success).toBe(
+      true,
+    );
   });
 
-  it("weist einen unbekannten Status ab", () => {
+  it("rejects an unknown status", () => {
     expect(
       updateTranslationStatusSchema.safeParse({
-        ...gueltig,
+        ...validInput,
         status: "irgendwas",
       }).success,
     ).toBe(false);
   });
 
-  it("weist eine entityId ab, die keine UUID ist", () => {
+  it("rejects an entityId that is not a UUID", () => {
     expect(
-      updateTranslationStatusSchema.safeParse({ ...gueltig, entityId: "1" })
+      updateTranslationStatusSchema.safeParse({ ...validInput, entityId: "1" })
         .success,
     ).toBe(false);
   });
 });
 
-describe("xliffImportSchema / csvImportSchema — die 50-MB-Schranke", () => {
+describe("xliffImportSchema / csvImportSchema — the 50 MB limit", () => {
   for (const [name, schema] of [
     ["xliff", xliffImportSchema],
     ["csv", csvImportSchema],
   ] as const) {
-    it(`${name}: nimmt Inhalt an und setzt dryRun auf false`, () => {
+    it(`${name}: accepts content and sets dryRun to false`, () => {
       const r = schema.safeParse({ content: "<xliff/>" });
       expect(r.success).toBe(true);
       if (r.success) expect(r.data.dryRun).toBe(false);
     });
 
-    it(`${name}: weist leeren Inhalt ab`, () => {
+    it(`${name}: rejects empty content`, () => {
       expect(schema.safeParse({ content: "" }).success).toBe(false);
     });
 
-    it(`${name}: weist Inhalt oberhalb von 50 MB ab`, () => {
-      // Die Schranke ist die einzige Schutzschicht dieses Schemas; ohne sie
-      // haenge an einer Importroute ein unbegrenzter String.
+    it(`${name}: rejects content above 50 MB`, () => {
+      // The limit is this schema's only protective layer; without it an
+      // import route would hang on an unbounded string.
       expect(
         schema.safeParse({ content: "x".repeat(52_428_801) }).success,
       ).toBe(false);

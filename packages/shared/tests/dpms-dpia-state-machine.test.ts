@@ -169,13 +169,38 @@ describe("validateDpiaTransition", () => {
     });
     expect(result.allowed).toBe(true);
   });
-  it("allows in_progress -> completed with full snapshot", () => {
+  // [OP-523] The only way out of in_progress is the DPO's review.
+  it("allows in_progress -> pending_dpo_review with full snapshot", () => {
     const result = validateDpiaTransition({
       currentStatus: "in_progress",
-      targetStatus: "completed",
+      targetStatus: "pending_dpo_review",
       snapshot: completeSnapshot,
     });
     expect(result.allowed).toBe(true);
+  });
+  it("runs the completion gate on in_progress -> pending_dpo_review", () => {
+    const result = validateDpiaTransition({
+      currentStatus: "in_progress",
+      targetStatus: "pending_dpo_review",
+      snapshot: startSnapshot,
+    });
+    expect(result.allowed).toBe(false);
+  });
+  it("refuses in_progress -> completed and completed -> pending_dpo_review", () => {
+    expect(
+      validateDpiaTransition({
+        currentStatus: "in_progress",
+        targetStatus: "completed",
+        snapshot: completeSnapshot,
+      }).allowed,
+    ).toBe(false);
+    expect(
+      validateDpiaTransition({
+        currentStatus: "completed",
+        targetStatus: "pending_dpo_review",
+        snapshot: completeSnapshot,
+      }).allowed,
+    ).toBe(false);
   });
   it("allows pending_dpo_review -> approved", () => {
     const result = validateDpiaTransition({

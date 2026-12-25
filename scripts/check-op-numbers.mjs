@@ -1,35 +1,35 @@
 #!/usr/bin/env node
 // check-op-numbers.mjs
 //
-// [ARCTOS-FULL-2026-08-31 · Welle 8f]
+// [ARCTOS-FULL-2026-08-31 · Wave 8f]
 //
-// DER BEFUND, DER DIESES SKRIPT AUSGELOEST HAT
+// THE FINDING THAT TRIGGERED THIS SCRIPT
 //
-// Welle 8b hat im Protokoll und im Quelltext OP-218 und OP-219 vergeben, sie
-// aber nicht ins Register eingetragen. Beim Schreiben des naechsten Nachtrags
-// habe ich dieselben zwei Nummern an zwei ANDERE Punkte vergeben. Danach sagte
-// der Kommentar in `hooks/use-module-config.tsx` etwas anderes ueber OP-218 als
-// das Register — und beides klang richtig.
+// Wave 8b assigned OP-218 and OP-219 in the log and in the source code, but
+// did not enter them in the register. While writing the next addendum I
+// assigned the same two numbers to two OTHER items. After that the comment in
+// `hooks/use-module-config.tsx` said something different about OP-218 than
+// the register — and both sounded right.
 //
-// Das Register ist die maßgebliche Liste. Eine Nummer, die nur im Protokoll und
-// im Code steht, ist fuer den naechsten Schreiber unsichtbar; genau daraus ist
-// die Kollision entstanden.
+// The register is the authoritative list. A number that only appears in the
+// log and in the code is invisible to the next writer; that is exactly how
+// the collision came about.
 //
-// WAS DIESES SKRIPT PRUEFT
+// WHAT THIS SCRIPT CHECKS
 //
-//   1. Innerhalb EINER Tabelle kommt jede OP-Nummer hoechstens einmal vor.
-//      Ueber Tabellen hinweg ist eine Wiederholung erlaubt und gewollt: die
-//      Nachtraege schreiben den Stand eines Punktes fort ("behoben"), und
-//      genau dafuer nennen sie ihn erneut. Zwei Zeilen in DERSELBEN Tabelle
-//      sind dagegen immer zwei Punkte mit einem Namen.
-//   2. Jede OP-Nummer, auf die irgendwo im Repository VERWIESEN wird (Code,
-//      Protokolle, Skripte, CI), existiert im Register. Ein Verweis auf eine
-//      Nummer, die es nicht gibt, ist entweder ein Tippfehler oder — wie hier —
-//      ein Punkt, den nur der Verweis kennt.
+//   1. Within ONE table, every OP number occurs at most once. Across tables a
+//      repetition is allowed and intended: the addenda carry an item's status
+//      forward ("fixed"), and that is exactly why they name it again. Two
+//      rows in the SAME table, on the other hand, are always two items with
+//      one name.
+//   2. Every OP number that is REFERENCED anywhere in the repository (code,
+//      logs, scripts, CI) exists in the register. A reference to a number
+//      that does not exist is either a typo or — as here — an item only the
+//      reference knows about.
 //
-// Beides ist billig zu pruefen und faengt die Klasse.
+// Both are cheap to check and catch the class.
 //
-// Aufruf:
+// Usage:
 //   node scripts/check-op-numbers.mjs
 
 import { execFileSync } from "node:child_process";
@@ -41,32 +41,32 @@ const REGISTER = "docs/OFFENE-PUNKTE-REGISTER.md";
 
 const register = readFileSync(resolve(ROOT, REGISTER), "utf8");
 
-// ── 1. Die vergebenen Nummern, tabellenweise ──────────────────────────────
+// ── 1. The assigned numbers, table by table ───────────────────────────────
 //
-// Eine Tabelle ist ein zusammenhaengender Block von Zeilen, die mit `|`
-// beginnen. Eine Leerzeile oder eine Ueberschrift dazwischen beendet sie.
-const vergeben = new Set(); // alle je vergebenen Nummern
-const doppelt = []; // [Nummer, Zeilennummer der Wiederholung]
+// A table is a contiguous block of lines starting with `|`. A blank line or
+// a heading in between ends it.
+const assigned = new Set(); // all numbers ever assigned
+const duplicates = []; // [number, line number of the repetition]
 
-let inTabelle = new Map(); // Nummer → erste Zeilennummer in dieser Tabelle
-const zeilen = register.split("\n");
-for (let i = 0; i < zeilen.length; i++) {
-  const z = zeilen[i];
+let inTable = new Map(); // number → first line number in this table
+const lines = register.split("\n");
+for (let i = 0; i < lines.length; i++) {
+  const z = lines[i];
   if (!z.startsWith("|")) {
-    inTabelle = new Map();
+    inTable = new Map();
     continue;
   }
   const m = /^\|\s*(OP-\d{3})\s*\|/.exec(z);
   if (!m) continue;
-  vergeben.add(m[1]);
-  if (inTabelle.has(m[1])) {
-    doppelt.push([m[1], `Zeile ${i + 1}, zuvor ${inTabelle.get(m[1])}`]);
+  assigned.add(m[1]);
+  if (inTable.has(m[1])) {
+    duplicates.push([m[1], `line ${i + 1}, previously ${inTable.get(m[1])}`]);
   } else {
-    inTabelle.set(m[1], i + 1);
+    inTable.set(m[1], i + 1);
   }
 }
 
-// ── 2. Alle Verweise im Repository ────────────────────────────────────────
+// ── 2. All references in the repository ───────────────────────────────────
 function git(args) {
   return execFileSync("git", args, {
     cwd: ROOT,
@@ -75,14 +75,14 @@ function git(args) {
   });
 }
 
-const dateien = git(["ls-files"])
+const files = git(["ls-files"])
   .split("\n")
   .filter(Boolean)
   .filter((f) => /\.(ts|tsx|mjs|js|md|yml|yaml|sql|sh)$/.test(f))
   .filter((f) => f !== REGISTER);
 
-const verweise = new Map(); // Nummer → Set(Datei)
-for (const f of dateien) {
+const references = new Map(); // number → Set(file)
+for (const f of files) {
   let text;
   try {
     text = readFileSync(resolve(ROOT, f), "utf8");
@@ -91,54 +91,54 @@ for (const f of dateien) {
   }
   for (const m of text.matchAll(/\bOP-(\d{3})\b/g)) {
     const nr = `OP-${m[1]}`;
-    if (!verweise.has(nr)) verweise.set(nr, new Set());
-    verweise.get(nr).add(f);
+    if (!references.has(nr)) references.set(nr, new Set());
+    references.get(nr).add(f);
   }
 }
 
-const unbekannt = [...verweise.entries()]
-  .filter(([nr]) => !vergeben.has(nr))
+const unknown = [...references.entries()]
+  .filter(([nr]) => !assigned.has(nr))
   .sort();
 
-// ── Ausgabe ───────────────────────────────────────────────────────────────
+// ── Output ────────────────────────────────────────────────────────────────
 console.log(
-  `OP-Nummern: ${vergeben.size} im Register, ${verweise.size} im ` +
-    `Repository verwiesen (${dateien.length} Dateien gelesen).`,
+  `OP numbers: ${assigned.size} in the register, ${references.size} referenced in the ` +
+    `repository (${files.length} files read).`,
 );
 
-let fehler = 0;
+let errors = 0;
 
-if (doppelt.length > 0) {
-  fehler += doppelt.length;
+if (duplicates.length > 0) {
+  errors += duplicates.length;
   console.error(
-    `\n✗ ${doppelt.length} Nummer(n) doppelt in DERSELBEN Tabelle:`,
+    `\n✗ ${duplicates.length} number(s) duplicated in the SAME table:`,
   );
-  for (const [nr, wo] of doppelt) console.error(`  ✗ ${nr} — ${wo}`);
+  for (const [nr, where] of duplicates) console.error(`  ✗ ${nr} — ${where}`);
   console.error(
-    "\n  Zwei Zeilen mit derselben Nummer sind zwei Punkte mit einem Namen.\n" +
-      "  Der aeltere Eintrag behaelt die Nummer; der juengere bekommt die\n" +
-      "  naechste freie.",
+    "\n  Two rows with the same number are two items with one name.\n" +
+      "  The older entry keeps the number; the newer one gets the\n" +
+      "  next free one.",
   );
 }
 
-if (unbekannt.length > 0) {
-  fehler += unbekannt.length;
+if (unknown.length > 0) {
+  errors += unknown.length;
   console.error(
-    `\n✗ ${unbekannt.length} Nummer(n) werden verwiesen, stehen aber nicht im Register:`,
+    `\n✗ ${unknown.length} number(s) are referenced but are not in the register:`,
   );
-  for (const [nr, files] of unbekannt) {
-    const liste = [...files].sort().slice(0, 4);
+  for (const [nr, refFiles] of unknown) {
+    const list = [...refFiles].sort().slice(0, 4);
     console.error(
-      `  ✗ ${nr} — ${liste.join(", ")}${files.size > 4 ? ` (+${files.size - 4})` : ""}`,
+      `  ✗ ${nr} — ${list.join(", ")}${refFiles.size > 4 ? ` (+${refFiles.size - 4})` : ""}`,
     );
   }
   console.error(
-    "\n  Eine Nummer, die nur im Protokoll und im Code steht, ist fuer den\n" +
-      "  naechsten Schreiber unsichtbar — genau daraus ist die Kollision\n" +
-      `  OP-218/OP-219 entstanden. Eintragen in ${REGISTER}.`,
+    "\n  A number that only appears in the log and in the code is invisible\n" +
+      "  to the next writer — that is exactly how the collision\n" +
+      `  OP-218/OP-219 came about. Enter it in ${REGISTER}.`,
   );
 }
 
-if (fehler > 0) process.exit(1);
+if (errors > 0) process.exit(1);
 
-console.log("\n✓ Keine doppelte und keine unbekannte OP-Nummer.");
+console.log("\n✓ No duplicate and no unknown OP number.");

@@ -1,49 +1,49 @@
 #!/usr/bin/env bash
 # pilot-readiness-gate.sh
 #
-# #WAVE23: CI-Pre-Merge-Smoke-Test gegen Staging. Verifiziert die 3
-# Wave-23-Acceptance-Items + Hash-Chain-Integrität, exit 0 bei grün,
-# exit 1 mit Detail bei rot. Wave-23-Prompt-Definition:
+# #WAVE23: CI pre-merge smoke test against staging. Verifies the 3
+# Wave 23 acceptance items + hash chain integrity, exit 0 when green,
+# exit 1 with detail when red. Wave 23 prompt definition:
 #
 #   - A1: POST /findings persists controlId from body
-#   - A2: GET /admin/branding returns 200 oder 501, niemals 500
-#   - C3: POST /contracts {name:'X'} returns 422 oder 201, niemals 500
+#   - A2: GET /admin/branding returns 200 or 501, never 500
+#   - C3: POST /contracts {name:'X'} returns 422 or 201, never 500
 #   - Hash-Chain: GET /audit-log/integrity → healthy=true
 #
-# Erwartete Env-Vars:
-#   STAGING_URL              (z. B. https://staging.arctos.charliehund.de)
-#   STAGING_ADMIN_EMAIL      (z. B. admin@arctos.dev)
-#   STAGING_ADMIN_PASSWORD   (Repo-Secret)
+# Expected env vars:
+#   STAGING_URL              (e.g. https://staging.arctos.charliehund.de)
+#   STAGING_ADMIN_EMAIL      (e.g. admin@arctos.dev)
+#   STAGING_ADMIN_PASSWORD   (repo secret)
 #
 # ────────────────────────────────────────────────────────────────────────────
 # [ARCTOS-FULL-2026-08-31 / WP10 · S13-30]
 #
-# Bis zu diesem Audit beendete sich dieses Skript ohne STAGING_URL mit
-# `exit 0` und der Meldung "SKIPPED". Der Job war im Workflow-Kommentar als
-# "Required for merge to main" beschrieben — ein gruener Check war damit
-# nicht von einem uebersprungenen zu unterscheiden. Ein versehentlich
-# geloeschtes oder rotiertes Repo-Secret haette das Gate dauerhaft und
-# unbemerkt abgeschaltet.
+# Until this audit this script, without STAGING_URL, ended with
+# `exit 0` and the message "SKIPPED". The job was described in the workflow
+# comment as "Required for merge to main" — a green check could thus not
+# be told apart from a skipped one. An accidentally deleted or rotated
+# repo secret would have switched the gate off permanently and
+# unnoticed.
 #
-# Neues Verhalten:
-#   * Fehlt STAGING_URL, ist das ein FEHLER (Exit 1) — es sei denn, der
-#     Lauf stammt aus einem FORK-PR, wo GitHub Secrets bauartbedingt nicht
-#     bereitstellt. Diesen Fall erkennt das Skript selbst an
-#     GITHUB_EVENT_NAME/GITHUB_REPOSITORY vs. dem Head-Repository und
-#     meldet ihn ausdruecklich als "nicht anwendbar", nicht als "bestanden".
-#   * Der Build-SHA-Abgleich (D1) ist nicht mehr rein informativ: laeuft auf
-#     Staging ein ANDERER Commit als der gepruefte, ist die Aussage des
-#     Gates wertlos und der Lauf failt. Genau das war der zweite Teil von
-#     S13-30 — der Job prueft sonst ein fremdes Artefakt.
-#     Not-Aus fuer den Uebergang: ALLOW_STAGING_SHA_MISMATCH=true.
+# New behaviour:
+#   * If STAGING_URL is missing, that is an ERROR (exit 1) — unless the
+#     run comes from a FORK PR, where GitHub does not provide secrets by
+#     design. The script detects this case itself from
+#     GITHUB_EVENT_NAME/GITHUB_REPOSITORY vs. the head repository and
+#     reports it explicitly as "not applicable", not as "passed".
+#   * The build SHA comparison (D1) is no longer purely informational: if
+#     staging runs a DIFFERENT commit than the one under test, the gate's
+#     statement is worthless and the run fails. That was exactly the second
+#     part of S13-30 — otherwise the job checks a foreign artefact.
+#     Emergency switch for the transition: ALLOW_STAGING_SHA_MISMATCH=true.
 # ────────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail
 
 if [[ -z "${STAGING_URL:-}" ]]; then
-  # Fork-PR: GitHub stellt Secrets bauartbedingt nicht bereit. Das ist der
-  # EINZIGE zulaessige Grund, hier ohne Pruefung durchzukommen — und er wird
-  # als "nicht anwendbar" ausgewiesen, nicht als bestanden.
+  # Fork PR: GitHub does not provide secrets by design. That is the
+  # ONLY permitted reason to get through here without a check — and it is
+  # reported as "not applicable", not as passed.
   IS_FORK_PR="false"
   if [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" && -n "${GITHUB_HEAD_REPOSITORY:-}" \
         && "${GITHUB_HEAD_REPOSITORY}" != "${GITHUB_REPOSITORY:-}" ]]; then
@@ -51,26 +51,26 @@ if [[ -z "${STAGING_URL:-}" ]]; then
   fi
   if [[ "$IS_FORK_PR" == "true" ]]; then
     echo "::warning::Fork-PR (${GITHUB_HEAD_REPOSITORY} != ${GITHUB_REPOSITORY}) —" \
-         "GitHub stellt STAGING_URL hier nicht bereit. Gate NICHT ANWENDBAR."
+         "GitHub does not provide STAGING_URL here. Gate NOT APPLICABLE."
     echo "NOT_APPLICABLE (fork PR)"
     exit 0
   fi
-  echo "::error::STAGING_URL ist nicht gesetzt. Dieses Gate ist als Required Check"
-  echo "::error::gefuehrt; ein stiller Skip macht einen gruenen Check von einem"
-  echo "::error::uebersprungenen ununterscheidbar (#S13-30). Secret setzen oder den"
-  echo "::error::Job aus der Required-Liste entfernen — beides bewusst, nicht beilaeufig."
+  echo "::error::STAGING_URL is not set. This gate is listed as a required check;"
+  echo "::error::a silent skip makes a green check indistinguishable from a"
+  echo "::error::skipped one (#S13-30). Set the secret or remove the job from the"
+  echo "::error::required list — either one deliberately, not in passing."
   exit 1
 fi
 
 STAGING_URL="${STAGING_URL%/}"  # strip trailing slash
-# #S13-27: kein Demo-Default mehr. `admin@arctos.dev` war zugleich der in
-# deploy/README.md dokumentierte Produktions-Login und das k6-CI-Konto —
-# ein Passwort, das an drei Stellen normalisiert war.
+# #S13-27: no demo default any more. `admin@arctos.dev` was at the same time
+# the production login documented in deploy/README.md and the k6 CI account —
+# a password that had been normalised in three places.
 STAGING_ADMIN_EMAIL="${STAGING_ADMIN_EMAIL:-}"
 STAGING_ADMIN_PASSWORD="${STAGING_ADMIN_PASSWORD:-}"
 
 if [[ -z "$STAGING_ADMIN_EMAIL" ]]; then
-  echo "::error::STAGING_ADMIN_EMAIL not set — kein Default mehr (#S13-27)"
+  echo "::error::STAGING_ADMIN_EMAIL not set — there is no default any more (#S13-27)"
   exit 1
 fi
 if [[ -z "$STAGING_ADMIN_PASSWORD" ]]; then
@@ -81,13 +81,13 @@ fi
 echo "▶ Pilot-Readiness-Gate against ${STAGING_URL}"
 
 # ────────────────────────────────────────────────────────────
-# D1 — Build-SHA-Abgleich. #S13-30: NICHT mehr rein informativ.
+# D1 — build SHA comparison. #S13-30: NO longer purely informational.
 #
-# Der Job laeuft gegen die Staging-Instanz, deren Commit mit dem geprueften
-# PR nichts zu tun haben muss. Solange der Abgleich unverbindlich war,
-# konnte ein PR das Gate gruen passieren, weil auf Staging ein anderer,
-# funktionierender Stand deployt war. Ein Gate, das ein fremdes Artefakt
-# prueft, ist kein Gate.
+# The job runs against the staging instance, whose commit need have nothing
+# to do with the PR under test. As long as the comparison was non-binding,
+# a PR could pass the gate green because a different, working state was
+# deployed on staging. A gate that checks a foreign artefact is no
+# gate.
 # ────────────────────────────────────────────────────────────
 BUILD_INFO=$(curl -fsS -m 10 "${STAGING_URL}/api/v1/meta/build" 2>/dev/null || echo '{}')
 PROD_SHA=$(echo "$BUILD_INFO" | jq -r '.data.commitSha // "unknown"')
@@ -98,18 +98,18 @@ echo "ℹ Staging build: sha=${PROD_SHA:0:8} branch=${PROD_BRANCH} built=${PROD_
 EXPECTED_SHA="${EXPECTED_STAGING_SHA:-${GITHUB_SHA:-}}"
 if [[ -n "$EXPECTED_SHA" && "${ALLOW_STAGING_SHA_MISMATCH:-false}" != "true" ]]; then
   if [[ "$PROD_SHA" == "unknown" ]]; then
-    echo "::error::Staging liefert keinen Build-SHA (/api/v1/meta/build). Ohne ihn"
-    echo "::error::ist nicht feststellbar, WELCHEN Stand dieses Gate geprueft hat."
+    echo "::error::Staging returns no build SHA (/api/v1/meta/build). Without it"
+    echo "::error::there is no telling WHICH state this gate checked."
     exit 1
   fi
   if [[ "${PROD_SHA}" != "${EXPECTED_SHA}" ]]; then
-    echo "::error::Staging laeuft auf ${PROD_SHA:0:8}, geprueft werden soll aber"
-    echo "::error::${EXPECTED_SHA:0:8}. Das Gate wuerde ein fremdes Artefakt"
-    echo "::error::bewerten (#S13-30). Erst deployen, dann pruefen — oder"
-    echo "::error::ALLOW_STAGING_SHA_MISMATCH=true bewusst setzen."
+    echo "::error::Staging runs ${PROD_SHA:0:8}, but ${EXPECTED_SHA:0:8} is the"
+    echo "::error::commit to check. The gate would assess a foreign artefact"
+    echo "::error::(#S13-30). Deploy first, then check — or set"
+    echo "::error::ALLOW_STAGING_SHA_MISMATCH=true deliberately."
     exit 1
   fi
-  echo "✓ Staging laeuft auf dem geprueften Commit ${PROD_SHA:0:8}"
+  echo "✓ Staging runs the checked commit ${PROD_SHA:0:8}"
 fi
 
 # ────────────────────────────────────────────────────────────

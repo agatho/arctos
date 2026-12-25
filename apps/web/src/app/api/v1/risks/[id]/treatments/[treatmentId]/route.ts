@@ -9,6 +9,7 @@ import { updateRiskTreatmentSchema } from "@grc/shared";
 import { eq, and, isNull } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
+import { requireOwnershipForFirstLine } from "@/lib/first-line";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -40,7 +41,7 @@ export const PUT = withErrorHandler(async function PUT(
 
   // Verify risk exists in org
   const [existingRisk] = await db
-    .select({ id: risk.id })
+    .select({ id: risk.id, ownerId: risk.ownerId })
     .from(risk)
     .where(
       and(eq(risk.id, id), eq(risk.orgId, ctx.orgId), isNull(risk.deletedAt)),
@@ -67,11 +68,14 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json({ error: "Treatment not found" }, { status: 404 });
   }
 
-  // Allow responsible user to update as well
-  const isResponsible = existing.responsibleId === ctx.userId;
-  if (!isResponsible) {
-    // Already checked admin/risk_manager via withAuth above
-  }
+  // [OP-513] The first line updates treatments it is responsible for or of
+  // risks it owns. `isResponsible` was computed here and never used, so
+  // any control or process owner could edit any treatment.
+  const notOwner = requireOwnershipForFirstLine(ctx, [
+    existing.responsibleId,
+    existingRisk.ownerId,
+  ]);
+  if (notOwner) return notOwner;
 
   const body = updateRiskTreatmentSchema.safeParse(await req.json());
   if (!body.success) {
@@ -187,6 +191,30 @@ export const DELETE = withErrorHandler(async function DELETE(
   if (moduleCheck) return moduleCheck;
 
   const { id, treatmentId } = await params;
+
+  // [OP-513] same ownership as PUT
+  const [target] = await db
+    .select({
+      responsibleId: riskTreatment.responsibleId,
+      riskOwnerId: risk.ownerId,
+    })
+    .from(riskTreatment)
+    .innerJoin(risk, eq(risk.id, riskTreatment.riskId))
+    .where(
+      and(
+        eq(riskTreatment.id, treatmentId),
+        eq(riskTreatment.riskId, id),
+        eq(riskTreatment.orgId, ctx.orgId),
+        isNull(riskTreatment.deletedAt),
+      ),
+    );
+  if (target) {
+    const notOwner = requireOwnershipForFirstLine(ctx, [
+      target.responsibleId,
+      target.riskOwnerId,
+    ]);
+    if (notOwner) return notOwner;
+  }
 
   const deleted = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx

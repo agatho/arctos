@@ -18,6 +18,8 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { SoaAiSuggestion } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const gapTypeStyles: Record<string, string> = {
   not_covered: "bg-red-100 text-red-900",
@@ -57,16 +59,17 @@ const GAP_ANALYSIS_QUERY_KEY = ["isms", "soa", "ai-gap-analysis"] as const;
 
 function AiGapAnalysisInner() {
   const t = useTranslations("ismsIntelligence.soaGap");
+  const apiErrorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [analyzing, setAnalyzing] = useState(false);
   const [filter, setFilter] = useState<string>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Das Ergebnis der Analyse (POST)
-  // wird unten über `setQueryData` unter demselben Schlüssel abgelegt, damit
-  // es wie vorher sofort erscheint.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The result of the analysis (POST) is
+  // stored below via `setQueryData` under the same key, so that it appears
+  // immediately, as before.
   const {
     data = null,
     isPending: loading,
@@ -99,12 +102,15 @@ function AiGapAnalysisInner() {
           GAP_ANALYSIS_QUERY_KEY,
           json.data,
         );
-        toast.success(`${json.data.totalSuggestions} gaps identified`);
+        toast.success(
+          t("gapsIdentified", { count: json.data.totalSuggestions }),
+        );
       } else if (res.status === 429) {
         toast.error(t("rateLimited"));
       } else {
-        const err = await res.json();
-        toast.error(err.error ?? "Analysis failed");
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(res), t("analysisFailed")),
+        );
       }
     } finally {
       setAnalyzing(false);
@@ -119,7 +125,9 @@ function AiGapAnalysisInner() {
     });
     if (res.ok) {
       toast.success(
-        status === "accepted" ? "Suggestion accepted" : "Suggestion rejected",
+        status === "accepted"
+          ? t("suggestionAccepted")
+          : t("suggestionRejected"),
       );
       void fetchResults();
     }

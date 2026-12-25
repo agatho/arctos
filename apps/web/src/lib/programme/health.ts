@@ -1,5 +1,5 @@
-// Programme Cockpit — Helpers für Health-Recompute, Progress-Recompute und
-// Aggregations-Berechnungen.
+// Programme Cockpit — helpers for health recompute, progress recompute and
+// aggregation calculations.
 
 import {
   db,
@@ -129,11 +129,11 @@ export interface HealthRecomputeOutput {
 }
 
 /**
- * Berechnet derived status (on_track | at_risk | blocked | completed) und
- * progress_percent neu. Persistiert das Ergebnis (atomar) und liefert die
- * neuen Werte zurück.
+ * Recalculates the derived status (on_track | at_risk | blocked | completed)
+ * and progress_percent. Persists the result (atomically) and returns the
+ * new values.
  *
- * Rein lesende Berechnung möglich via `persist=false`.
+ * A purely read-only calculation is possible via `persist=false`.
  */
 export async function recomputeJourneyHealth(input: {
   orgId: string;
@@ -175,11 +175,24 @@ export async function recomputeJourneyHealth(input: {
     reviewSteps: aggregates.reviewSteps,
   });
 
-  // Mappe derivedStatus zurück auf programmeJourneyStatus.
-  // - Wenn Status `planned` oder `archived` ist: nicht überschreiben.
-  // - Sonst: `on_track | at_risk | blocked | completed` setzen.
+  // Map derivedStatus back to programmeJourneyStatus.
+  // - `archived` stays.
+  // - [OP-511] `planned` stays only while no step has been worked on.
+  //   Nothing else ever left `planned` (there is no route for that
+  //   transition): the demo programme showed "planned" with nine steps
+  //   done and never its health.
+  // - Otherwise: set `on_track | at_risk | blocked | completed`.
+  const workStarted =
+    aggregates.completedSteps +
+      aggregates.inProgressSteps +
+      aggregates.reviewSteps +
+      aggregates.blockedSteps >
+    0;
   let nextStatus: ProgrammeJourneyStatus = journey.status;
-  if (journey.status !== "planned" && journey.status !== "archived") {
+  if (
+    journey.status !== "archived" &&
+    (journey.status !== "planned" || workStarted)
+  ) {
     nextStatus = health.derivedStatus;
   }
 
@@ -199,7 +212,7 @@ export async function recomputeJourneyHealth(input: {
       })
       .where(eq(programmeJourney.id, journeyId));
 
-    // Phasen-Progress synchronisieren
+    // Synchronise phase progress
     await recomputePhaseProgress(journeyId, orgId);
   }
 

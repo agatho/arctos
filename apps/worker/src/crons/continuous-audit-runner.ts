@@ -7,10 +7,14 @@ import {
   continuousAuditResult,
   continuousAuditException,
 } from "@grc/db";
-import { and, eq, sql } from "drizzle-orm";
-import { validateCustomAuditSql } from "@grc/shared";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import {
+  conflictingRolePairs,
+  validateBuiltinAuditRule,
+  validateCustomAuditSql,
+} from "@grc/shared";
+import { runApiCheck } from "@grc/shared/lib/continuous-audit-api-check";
 import { withCronInstrumentation } from "../lib/cron-instrument";
-import { NotImplementedEvidenceError } from "../lib/job-runtime";
 
 interface ContinuousAuditRunnerResult {
   processed: number;
@@ -35,11 +39,16 @@ export const processContinuousAuditRunner = withCronInstrumentation(
       .where(
         and(
           eq(continuousAuditRule.isActive, true),
+          // [OP-360] lastExecutedAt is written after the rule ran, so on the
+          // next daily tick fewer than 24 hours have passed. A strict
+          // "older than 1 day" skipped every other run: daily rules ran every
+          // two days, weekly ones every eight. One hour of slack absorbs the
+          // execution time and the scheduler's start jitter.
           sql`(
           ${continuousAuditRule.lastExecutedAt} IS NULL
-          OR (${continuousAuditRule.schedule} = 'daily' AND ${continuousAuditRule.lastExecutedAt} < NOW() - INTERVAL '1 day')
-          OR (${continuousAuditRule.schedule} = 'weekly' AND ${continuousAuditRule.lastExecutedAt} < NOW() - INTERVAL '7 days')
-          OR (${continuousAuditRule.schedule} = 'monthly' AND ${continuousAuditRule.lastExecutedAt} < NOW() - INTERVAL '30 days')
+          OR (${continuousAuditRule.schedule} = 'daily' AND ${continuousAuditRule.lastExecutedAt} < NOW() - INTERVAL '1 day' + INTERVAL '1 hour')
+          OR (${continuousAuditRule.schedule} = 'weekly' AND ${continuousAuditRule.lastExecutedAt} < NOW() - INTERVAL '7 days' + INTERVAL '1 hour')
+          OR (${continuousAuditRule.schedule} = 'monthly' AND ${continuousAuditRule.lastExecutedAt} < NOW() - INTERVAL '30 days' + INTERVAL '1 hour')
         )`,
         ),
       );
@@ -59,6 +68,16 @@ export const processContinuousAuditRunner = withCronInstrumentation(
           ruleExceptions = await executeBuiltinRule(rule);
         } else if (rule.ruleType === "custom_sql") {
           ruleExceptions = await executeCustomSqlRule(rule);
+        } else if (rule.ruleType === "api_check") {
+          ruleExceptions = await executeApiCheckRule(rule);
+        } else {
+          // [OP-361] An unknown type fell through with an empty list and was
+          // stored as "pass" without anything having been checked. The
+          // schema admits only the three types above; a row with another
+          // one is an error result.
+          throw new Error(
+            `Rule "${rule.name}" has unknown type "${rule.ruleType}"`,
+          );
         }
 
         const executionTimeMs = Date.now() - startTime;
@@ -77,10 +96,40 @@ export const processContinuousAuditRunner = withCronInstrumentation(
           })
           .returning();
 
+        // [OP-362] A record that stays non-compliant used to get a new
+        // exception on every run, so a daily rule piled up one per day for
+        // the same finding or contract, and a false positive came back the
+        // next morning. A record that already has an exception for this
+        // rule, in any status, is not flagged again: open ones are still
+        // being handled, escalated ones live on as their finding, and false
+        // positives were decided. The result still counts every row the run
+        // returned. Rows without an id cannot be matched and are always new.
+        const flaggedIds = ruleExceptions
+          .map((e) => e.entityId)
+          .filter((v): v is string => typeof v === "string");
+        const known = new Set(
+          flaggedIds.length === 0
+            ? []
+            : (
+                await db
+                  .select({ entityId: continuousAuditException.entityId })
+                  .from(continuousAuditException)
+                  .where(
+                    and(
+                      eq(continuousAuditException.ruleId, rule.id),
+                      inArray(continuousAuditException.entityId, flaggedIds),
+                    ),
+                  )
+              ).map((r) => r.entityId),
+        );
+        const newExceptions = ruleExceptions.filter(
+          (e) => !e.entityId || !known.has(e.entityId),
+        );
+
         // Store exceptions
-        if (ruleExceptions.length > 0) {
+        if (newExceptions.length > 0) {
           await db.insert(continuousAuditException).values(
-            ruleExceptions.map((e) => ({
+            newExceptions.map((e) => ({
               resultId: result.id,
               ruleId: rule.id,
               orgId: rule.orgId,
@@ -90,6 +139,8 @@ export const processContinuousAuditRunner = withCronInstrumentation(
               detail: e.detail ?? {},
             })),
           );
+        }
+        if (ruleExceptions.length > 0) {
           exceptionsFound++;
         } else {
           passed++;
@@ -118,29 +169,159 @@ export const processContinuousAuditRunner = withCronInstrumentation(
   },
 );
 
-// ── [N-2 · Welle 6a] Eine eingebaute Regel bestand immer, ohne Pruefung ──
+// ── [N-2 · Wave 6a] A built-in rule always passed, without any check ──
 //
-// Aufgefallen ueber `noUnusedLocals`: `checkType` wurde aus
-// `rule.dataSource.check_type` gelesen und nie verwendet. Darunter stand
-// „Built-in rule implementations would go here / For now, return empty
-// (pass)" — die Funktion gab `[]` zurueck, und ein leeres Ergebnis heisst
-// in diesem Laeufer „keine Ausnahmen", also BESTANDEN.
+// Noticed via `noUnusedLocals`: `checkType` was read from
+// `rule.dataSource.check_type` and never used; the function returned
+// `[]`, and an empty result means "no exceptions" in this runner, i.e.
+// PASSED. Since Wave 6a it therefore refused.
 //
-// Eine kontinuierliche Pruefung vom Typ `builtin` hat damit bei jedem Lauf
-// ein sauberes Ergebnis geschrieben, ohne irgendetwas geprueft zu haben.
-// Genau die Fehlerklasse aus `tests/no-fabricated-evidence.test.ts`.
-// Sie verweigert jetzt, statt zu bestehen.
+// [OP-403] The built-in checks now run (list and validation in
+// @grc/shared/continuous-audit-builtins). Each query names the rule's
+// organisation explicitly: the worker connection is not bound to one. A
+// check type or condition the runner does not know is an error result, never
+// a pass.
+type RuleException = {
+  description: string;
+  entityType?: string;
+  entityId?: string;
+  detail?: Record<string, unknown>;
+};
+
+const FIRST_LINE_ROLES = ["process_owner", "control_owner"];
+
 async function executeBuiltinRule(
   rule: typeof continuousAuditRule.$inferSelect,
-): Promise<never> {
-  const dataSource = rule.dataSource as Record<string, unknown>;
-  const checkType = (dataSource?.check_type as string | undefined) ?? "unknown";
-  throw new NotImplementedEvidenceError(
-    "continuous audit built-in rule",
-    `Rule "${rule.name}" requests built-in check "${checkType}". ` +
-      `No built-in check is implemented, so no result is persisted — ` +
-      `an empty exception list would have been recorded as "passed".`,
-  );
+): Promise<RuleException[]> {
+  const dataSource = (rule.dataSource ?? {}) as Record<string, unknown>;
+  const condition = (rule.condition ?? {}) as Record<string, unknown>;
+  const invalid = validateBuiltinAuditRule(dataSource, condition);
+  if (invalid) throw new Error(`Rule "${rule.name}": ${invalid}`);
+
+  switch (dataSource.check_type) {
+    case "segregation_of_duties": {
+      const pairs = conflictingRolePairs(condition.conflicting_roles)!;
+      const out: RuleException[] = [];
+      for (const [a, b] of pairs) {
+        const rows = (await db.execute(sql`
+          SELECT u.id, u.name
+            FROM "user" u
+           WHERE EXISTS (SELECT 1 FROM user_organization_role r
+                          WHERE r.user_id = u.id AND r.org_id = ${rule.orgId}
+                            AND r.role = ${a} AND r.deleted_at IS NULL)
+             AND EXISTS (SELECT 1 FROM user_organization_role r
+                          WHERE r.user_id = u.id AND r.org_id = ${rule.orgId}
+                            AND r.role = ${b} AND r.deleted_at IS NULL)
+           ORDER BY u.name
+        `)) as unknown as Array<{ id: string; name: string | null }>;
+        for (const r of rows) {
+          out.push({
+            description: `${r.name ?? r.id} holds both ${a} and ${b}`,
+            entityType: "user",
+            entityId: r.id,
+            detail: { roles: [a, b] },
+          });
+        }
+      }
+      return out;
+    }
+    case "lines_of_defense_independence": {
+      const rows = (await db.execute(sql`
+        SELECT u.id, u.name,
+               array_agg(DISTINCT r1.role::text ORDER BY r1.role::text) AS first_line
+          FROM "user" u
+          JOIN user_organization_role r3
+            ON r3.user_id = u.id AND r3.org_id = ${rule.orgId}
+           AND r3.role = 'auditor' AND r3.deleted_at IS NULL
+          JOIN user_organization_role r1
+            ON r1.user_id = u.id AND r1.org_id = ${rule.orgId}
+           AND r1.role::text = ANY(ARRAY[${sql.join(
+             FIRST_LINE_ROLES.map((r) => sql`${r}`),
+             sql`, `,
+           )}]::text[])
+           AND r1.deleted_at IS NULL
+         GROUP BY u.id, u.name
+         ORDER BY u.name
+      `)) as unknown as Array<{
+        id: string;
+        name: string | null;
+        first_line: string[];
+      }>;
+      return rows.map((r) => ({
+        description:
+          `${r.name ?? r.id} is auditor (third line) and ` +
+          `${r.first_line.join(", ")} (first line)`,
+        entityType: "user",
+        entityId: r.id,
+        detail: { firstLineRoles: r.first_line },
+      }));
+    }
+    case "stale_control_tests": {
+      const maxAgeDays = Number(condition.max_age_days ?? 365);
+      const rows = (await db.execute(sql`
+        SELECT c.id, c.title,
+               (SELECT max(t.test_date)::text FROM control_test t
+                 WHERE t.control_id = c.id AND t.status = 'completed'
+                   AND t.deleted_at IS NULL) AS last_test
+          FROM control c
+         WHERE c.org_id = ${rule.orgId} AND c.deleted_at IS NULL
+           AND c.status <> 'retired'
+           AND NOT EXISTS (
+             SELECT 1 FROM control_test t
+              WHERE t.control_id = c.id AND t.status = 'completed'
+                AND t.deleted_at IS NULL
+                AND t.test_date >= current_date - ${maxAgeDays}::int
+           )
+         ORDER BY c.title
+      `)) as unknown as Array<{
+        id: string;
+        title: string;
+        last_test: string | null;
+      }>;
+      return rows.map((r) => ({
+        description: r.last_test
+          ? `${r.title}: last completed test ${r.last_test}, more than ${maxAgeDays} days ago`
+          : `${r.title}: never tested`,
+        entityType: "control",
+        entityId: r.id,
+        detail: { lastTest: r.last_test, maxAgeDays },
+      }));
+    }
+    default:
+      // validateBuiltinAuditRule admits only the cases above.
+      throw new Error(`Rule "${rule.name}": unknown built-in check`);
+  }
+}
+
+// [OP-426] An API check records at most one exception per run: one line per
+// deviation from the rule's condition. It has no record id, so every failing
+// run is a new exception: each is a separate observation of the endpoint.
+async function executeApiCheckRule(
+  rule: typeof continuousAuditRule.$inferSelect,
+): Promise<RuleException[]> {
+  const dataSource = (rule.dataSource ?? {}) as Record<string, unknown>;
+  const condition = (rule.condition ?? {}) as Record<string, unknown>;
+  let outcome;
+  try {
+    outcome = await runApiCheck(dataSource, condition);
+  } catch (err) {
+    throw new Error(
+      `Rule "${rule.name}": ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (outcome.violations.length === 0) return [];
+  return [
+    {
+      description: `${String(dataSource.url)}: ${outcome.violations.join("; ")}`,
+      entityType: "api_endpoint",
+      detail: {
+        url: dataSource.url,
+        httpStatus: outcome.httpStatus,
+        responseTimeMs: outcome.responseTimeMs,
+        violations: outcome.violations,
+      },
+    },
+  ];
 }
 
 // #S04-01 (ARCTOS-FULL-2026-08-31, Critical) — arbitrary SQL execution as
@@ -194,6 +375,9 @@ const CUSTOM_SQL_EXEC_ROLE = "grc_app";
 const CUSTOM_SQL_STATEMENT_TIMEOUT = "30s";
 const CUSTOM_SQL_MAX_ROWS = 1000;
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function executeCustomSqlRule(
   rule: typeof continuousAuditRule.$inferSelect,
 ) {
@@ -237,8 +421,17 @@ async function executeCustomSqlRule(
     );
   });
 
+  // [OP-362] A returned `id` that is a uuid identifies the flagged record,
+  // so a later run can tell it was already reported. `entityType` in the
+  // rule's data source names the table for the exception list.
+  const entityType =
+    typeof dataSource.entityType === "string"
+      ? dataSource.entityType.slice(0, 50)
+      : undefined;
   return (rows as unknown as Record<string, unknown>[]).map((r) => ({
     description: JSON.stringify(r),
+    entityType,
+    entityId: typeof r.id === "string" && UUID_RE.test(r.id) ? r.id : undefined,
     detail: r,
   }));
 }

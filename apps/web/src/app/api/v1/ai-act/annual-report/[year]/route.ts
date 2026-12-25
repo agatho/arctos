@@ -1,8 +1,8 @@
 // GET /api/v1/ai-act/annual-report/[year]
 //
-// Sprint 5.7: Annual AI-Act-Compliance-Report. Aggregiert Systems + Conformity +
-// Incidents + FRIAs + QMS + GPAI + Corrective-Actions + Overdue-Notifications
-// in einen Jahres-Snapshot.
+// Sprint 5.7: Annual AI Act compliance report. Aggregates systems + conformity +
+// incidents + FRIAs + QMS + GPAI + corrective actions + overdue notifications
+// into an annual snapshot.
 
 import {
   db,

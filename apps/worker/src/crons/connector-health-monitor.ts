@@ -19,19 +19,34 @@
 // as failed (`job_run.status = 'failed'`, HTTP 500 on the endpoint), and
 // `healthStatus` keeps whatever was last genuinely known. An absent health
 // check is a visible gap; a fabricated one is not.
+//
+// [OP-417] What the job measures now is reachability: one request per
+// active connector to its base URL through safeFetch (private targets
+// refused), recorded with status code and response time as checkType
+// "reachability". Credentials are not tested. Connectors without a base URL
+// are skipped and keep their health status.
 
-import { db, evidenceConnector } from "@grc/db";
+import { connectorHealthCheck, db, evidenceConnector } from "@grc/db";
+import { checkConnectorReachability } from "@grc/shared/lib/connector-reachability";
 import { eq, and, isNull } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
-import { NotImplementedEvidenceError } from "../lib/job-runtime";
 
 export const connectorHealthMonitorCron = "0 */4 * * *"; // Every 4 hours
 
 export const connectorHealthMonitor = withCronInstrumentation(
   "connector-health-monitor",
-  async (): Promise<{ activeConnectors: number }> => {
+  async (): Promise<{
+    activeConnectors: number;
+    checked: number;
+    unhealthy: number;
+    skipped: number;
+  }> => {
     const activeConnectors = await db
-      .select({ id: evidenceConnector.id })
+      .select({
+        id: evidenceConnector.id,
+        orgId: evidenceConnector.orgId,
+        baseUrl: evidenceConnector.baseUrl,
+      })
       .from(evidenceConnector)
       .where(
         and(
@@ -40,12 +55,49 @@ export const connectorHealthMonitor = withCronInstrumentation(
         ),
       );
 
-    if (activeConnectors.length === 0) return { activeConnectors: 0 };
+    let checked = 0;
+    let unhealthy = 0;
+    let skipped = 0;
+    for (const c of activeConnectors) {
+      if (!c.baseUrl) {
+        skipped++;
+        continue;
+      }
+      const result = await checkConnectorReachability(c.baseUrl);
+      const now = new Date();
+      await db.transaction(async (tx) => {
+        await tx.insert(connectorHealthCheck).values({
+          orgId: c.orgId,
+          connectorId: c.id,
+          status: result.status,
+          responseTimeMs: result.responseTimeMs,
+          checkType: "reachability",
+          errorMessage: result.error,
+          details: {
+            baseUrl: c.baseUrl,
+            httpStatus: result.httpStatus,
+            credentialsTested: false,
+          },
+        });
+        await tx
+          .update(evidenceConnector)
+          .set({
+            healthStatus: result.status,
+            lastHealthCheck: now,
+            errorMessage: result.error,
+            updatedAt: now,
+          })
+          .where(eq(evidenceConnector.id, c.id));
+      });
+      checked++;
+      if (result.status === "unhealthy") unhealthy++;
+    }
 
-    throw new NotImplementedEvidenceError(
-      "evidence connector health check",
-      `${activeConnectors.length} active connector(s) would have been probed. ` +
-        `No provider client is wired up, so no health check is recorded.`,
-    );
+    return {
+      activeConnectors: activeConnectors.length,
+      checked,
+      unhealthy,
+      skipped,
+    };
   },
 );

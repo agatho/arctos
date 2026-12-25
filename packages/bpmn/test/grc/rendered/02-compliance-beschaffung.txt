@@ -1,29 +1,29 @@
-Beschaffung — Compliance & Nachweis
+Procurement — compliance & evidence
 
-Sicht: Compliance & Nachweis — Welche Schritte haben keinen frischen Nachweis — die Vorbereitungsfrage jedes Audits.
-Stand der GRC-Daten: 2026-03-01T09:00:00.000Z
-ISO/IEC 27001:2022: 1 von 3 Anforderungen abgedeckt (33 %), 1 Lücke: A.5.21.
+View: Compliance & evidence — Which steps have no fresh evidence — the preparation question of every audit.
+GRC data as of: 2026-03-01T09:00:00.000Z
+ISO/IEC 27001:2022: 1 of 3 requirements covered (33%), 1 gap: A.5.21.
 
-Der Prozess beginnt mit „Bedarf erkannt“. Schritt 1: „Bedarf erkannt“ führt zu „Purchase Request erstellen“. Schritt 2: „Purchase Request erstellen“ führt zu „PR genehmigen“. Schritt 3: „PR genehmigen“ führt zu „Angebot einholen“. Schritt 4: „Angebot einholen“ führt zu „Bestellung aufgeben“. Schritt 5: „Bestellung aufgeben“ führt zu „Bestellung abgeschlossen“. Schritt 6: „Bestellung abgeschlossen“ endet hier. ISO/IEC 27001:2022: 1 von 3 Anforderungen abgedeckt (33 %), 1 Lücke: A.5.21. 4 Elemente tragen GRC-Hinweise in der Sicht „Compliance & Nachweis".
+The process starts with "Bedarf erkannt". Step 1: "Bedarf erkannt" leads to "Purchase Request erstellen". Step 2: "Purchase Request erstellen" leads to "PR genehmigen". Step 3: "PR genehmigen" leads to "Angebot einholen". Step 4: "Angebot einholen" leads to "Bestellung aufgeben". Step 5: "Bestellung aufgeben" leads to "Bestellung abgeschlossen". Step 6: "Bestellung abgeschlossen" ends here. ISO/IEC 27001:2022: 1 of 3 requirements covered (33%), 1 gap: A.5.21. 4 elements carry GRC notes in the view “Compliance & evidence”.
 
-1. Bedarf erkannt (Startereignis)
-2. Purchase Request erstellen (Benutzeraufgabe)
-    Nachweisfälligkeit: Nachweis aktuell, fällig in 345 Tagen, jüngster Nachweis 20 Tage alt.
-    Rahmenwerk: Anforderungen: A.5.19 (Informationssicherheit in Lieferantenbeziehungen) — abgedeckt.
-    Kontrolltests: Kontrolltests: 1 geprüft, 1 bestanden.
-3. PR genehmigen (Benutzeraufgabe)
-    Nachweisfälligkeit: Nachweis fällig, fällig in 21 Tagen, jüngster Nachweis 330 Tage alt.
-    Feststellungen: 1 offene Feststellung.
-    Rahmenwerk: Anforderungen: A.5.20 (Sicherheitsanforderungen in Lieferantenverträgen) — teilweise.
-    Kontrolltests: Kontrolltests: 1 geprüft, 0 bestanden.
-    Weitere Hinweise: Kontrolltests: 1 geprüft, 0 bestanden.
-4. Angebot einholen (Benutzeraufgabe)
-    Nachweisfälligkeit: Nachweis überfällig, überfällig seit 135 Tagen, jüngster Nachweis 500 Tage alt.
-    Rahmenwerk: Anforderungen: A.5.21 (Sicherheit in der IKT-Lieferkette) — Lücke.
-    Kontrolltests: Kontrolltests: 1 geprüft, 0 bestanden, nicht bestanden: „Drei-Angebote-Regel".
-    Kommentare: Kommentare: 3 offen von 4.
-5. Bestellung aufgeben (Benutzeraufgabe)
-    Nachweisfälligkeit: Nachweis: 1 Kontrolle ohne jeden Nachweis („Bestellfreigabe im ERP").
-    Feststellungen: 1 offene Feststellung, 1 überfällig.
-    Rahmenwerk: Anforderungen: A.5.20 (Sicherheitsanforderungen in Lieferantenverträgen) — abgedeckt.
-6. Bestellung abgeschlossen (Endereignis)
+1. Bedarf erkannt (start event)
+2. Purchase Request erstellen (user task)
+    Evidence due dates: Evidence current, due in 345 days, latest evidence 20 days old.
+    Framework: Requirements: A.5.19 (Informationssicherheit in Lieferantenbeziehungen) — covered.
+    Control tests: Control tests: 1 tested, 1 passed.
+3. PR genehmigen (user task)
+    Evidence due dates: Evidence due, due in 21 days, latest evidence 330 days old.
+    Findings: 1 open finding.
+    Framework: Requirements: A.5.20 (Sicherheitsanforderungen in Lieferantenverträgen) — partial.
+    Control tests: Control tests: 1 tested, 0 passed.
+    More notes: Control tests: 1 tested, 0 passed.
+4. Angebot einholen (user task)
+    Evidence due dates: Evidence overdue, overdue for 135 days, latest evidence 500 days old.
+    Framework: Requirements: A.5.21 (Sicherheit in der IKT-Lieferkette) — gap.
+    Control tests: Control tests: 1 tested, 0 passed, failed: “Drei-Angebote-Regel”.
+    Comments: Comments: 3 open of 4.
+5. Bestellung aufgeben (user task)
+    Evidence due dates: Evidence: 1 control without any evidence (“Bestellfreigabe im ERP”).
+    Findings: 1 open finding, 1 overdue.
+    Framework: Requirements: A.5.20 (Sicherheitsanforderungen in Lieferantenverträgen) — covered.
+6. Bestellung abgeschlossen (end event)

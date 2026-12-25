@@ -107,9 +107,9 @@ export const workItem = pgTable(
     deletedBy: uuid("deleted_by"),
     emergencyPlanId: uuid("emergency_plan_id"),
     resourceClassification: varchar("resource_classification", { length: 20 }),
-    // STUFE2-E (0454): betroffener Prozessschritt (F16,
-    // GrcElementData.workItems). ON DELETE SET NULL — eine offene Massnahme
-    // bleibt offen, auch wenn das Diagramm umgebaut wird.
+    // STUFE2-E (0454): affected process step (F16,
+    // GrcElementData.workItems). ON DELETE SET NULL — an open measure
+    // stays open even if the diagram is rebuilt.
     processStepId: uuid("process_step_id"),
   },
   (table) => [

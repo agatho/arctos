@@ -3,11 +3,11 @@
 // Bundles README.txt, scope.txt, checklist.csv, findings.csv, evidence.csv,
 // working-papers.csv and sign-off-chain.txt.
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-175] Hier stand „plus the report
-// document if attached", und die README kuendigte `- report.pdf` an. Ein
-// `zip.file("report.pdf", …)` gibt es in dieser Datei nicht und hat es nie
-// gegeben. Aufgeloest wurde das gegen die Ankuendigung, nicht gegen das
-// Paket — die Begruendung steht bei der README-Zeile weiter unten.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-175] This said "plus the report
+// document if attached", and the README announced `- report.pdf`. A
+// `zip.file("report.pdf", …)` does not exist in this file and never has.
+// This was resolved against the announcement, not against the package —
+// the reasoning is next to the README line further below.
 
 import JSZip from "jszip";
 import { db, audit } from "@grc/db";
@@ -32,18 +32,18 @@ function csv(s: unknown): string {
   return cell.includes(";") ? `"${cell.replace(/"/g, '""')}"` : cell;
 }
 
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
 //
-// Sechs rohe Abfragen, bis Welle 4b sechsmal `as any[]`. Die Zeilenformen
-// sind hier aus der SELECT-Liste benannt; sie bleiben eine Zusicherung, aber
-// eine nachlesbare. `csv()` nimmt ohnehin `unknown`, es ging also nie um
-// Bequemlichkeit beim Schreiben, sondern nur darum, dass der Feldname nicht
-// geprueft wurde.
+// Six raw queries, up to Wave 4b six times `as any[]`. The row shapes are
+// named here from the SELECT list; they remain an assertion, but a
+// verifiable one. `csv()` takes `unknown` anyway, so it was never about
+// convenience when writing, only about the field name not being
+// checked.
 
 /**
- * `SELECT a.*` plus vier berechnete Spalten. Benannt sind NUR die Spalten,
- * die diese Route liest — eine erfundene Vollabbildung der Tabelle `audit`
- * waere breiter als das, was hier tatsaechlich bekannt ist.
+ * `SELECT a.*` plus four computed columns. ONLY the columns this route
+ * reads are named — an invented full mapping of the `audit` table would be
+ * broader than what is actually known here.
  */
 type AuditDetailRow = {
   title: string | null;
@@ -60,12 +60,12 @@ type AuditDetailRow = {
   scope_frameworks: string[] | null;
   lead_auditor_name: string | null;
   auditee_name: string | null;
-  /** `report_document_id` stammt aus `a.*`; `report_title` aus der Unterabfrage. */
+  /** `report_document_id` comes from `a.*`; `report_title` from the subquery. */
   report_document_id: string | null;
   report_title: string | null;
 };
 
-/** `method_entries` ist eine JSONB-Spalte; die Route liest daraus `method`. */
+/** `method_entries` is a JSONB column; the route reads `method` from it. */
 type ChecklistItemRow = {
   id: string;
   title: string | null;
@@ -101,7 +101,7 @@ type WorkingPaperRow = {
   id: string;
   title: string | null;
   status: string | null;
-  content_summary: string | null;
+  conclusion: string | null;
   created_at: Date | string | null;
 };
 
@@ -151,13 +151,17 @@ export const POST = withErrorHandler(async function POST(
     `)) as unknown as AuditDetailRow[];
 
     const checklist = (await tx.execute(sql`
-      SELECT ci.id, ci.title, ci.description, ci.result, ci.method_entries, ci.risk_rating,
+      -- [OP-354] The item has question and expected_evidence and points
+      -- at its checklist via checklist_id; this query named columns that
+      -- do not exist, so every audit pack failed before it was built.
+      SELECT ci.id, ci.question AS title, ci.expected_evidence AS description,
+             ci.result, ci.method_entries, ci.risk_rating,
              ci.notes, c.title AS control_title
       FROM audit_checklist ck
-      JOIN audit_checklist_item ci ON ci.audit_checklist_id = ck.id
+      JOIN audit_checklist_item ci ON ci.checklist_id = ck.id
       LEFT JOIN control c ON c.id = ci.control_id
       WHERE ck.audit_id = ${id}
-      ORDER BY ck.created_at, ci.created_at
+      ORDER BY ck.created_at, ci.sort_order, ci.created_at
     `)) as unknown as ChecklistItemRow[];
 
     const findings = (await tx.execute(sql`
@@ -167,7 +171,17 @@ export const POST = withErrorHandler(async function POST(
       LEFT JOIN control c ON c.id = f.control_id
       WHERE f.org_id = ${ctx.orgId} AND f.audit_id = ${id} AND f.deleted_at IS NULL
       ORDER BY
-        CASE f.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END
+        -- [OP-354] finding_severity has no critical/high/medium; comparing
+        -- the enum with those literals failed the cast and the whole pack.
+        CASE f.severity::text
+          WHEN 'major_nonconformity' THEN 0
+          WHEN 'significant_nonconformity' THEN 0
+          WHEN 'minor_nonconformity' THEN 1
+          WHEN 'insignificant_nonconformity' THEN 1
+          WHEN 'improvement_requirement' THEN 2
+          WHEN 'observation' THEN 2
+          ELSE 3
+        END
     `)) as unknown as FindingRow[];
 
     const evidence = (await tx.execute(sql`
@@ -179,7 +193,9 @@ export const POST = withErrorHandler(async function POST(
     `)) as unknown as EvidenceRow[];
 
     const workingPapers = (await tx.execute(sql`
-      SELECT id, title, status, content_summary, created_at
+      -- [OP-354] There is no content_summary; the conclusion is the
+      -- working paper's summary.
+      SELECT id, title, status, conclusion, created_at
       FROM audit_working_paper
       WHERE audit_id = ${id}
     `)) as unknown as WorkingPaperRow[];
@@ -225,26 +241,26 @@ export const POST = withErrorHandler(async function POST(
       `- evidence.csv (${data.evidence.length})`,
       `- working-papers.csv (${data.workingPapers.length})`,
       `- sign-off-chain.txt (${data.signOffs.length} signatures)`,
-      // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-175]
+      // [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-175]
       //
-      // Hier stand `- report.pdf`, und die Datei lag nie bei. Entschieden
-      // wurde GEGEN das Beilegen und FUER eine ehrliche Ankuendigung:
+      // This said `- report.pdf`, and the file was never included. The
+      // decision was AGAINST including it and FOR an honest announcement:
       //
-      // Der Berichtsbeleg ist ein Dokument des DMS, und `documents/[id]/
-      // download` setzt an ihm vier Kontrollen durch, die ein ZIP nicht
-      // mitbringt: die Wasserzeichenpflicht fuer freigegebene PDF
-      // (#S06-07), die SHA-256-Pruefung der gespeicherten Bytes gegen
-      // `document.file_sha256` (#S06-09), einen Protokolleintrag JE
-      // Download (#S06-08) und die Beschraenkung der unmarkierten
-      // Rohfassung auf admin/quality_manager. Dieses Paket steht auch
-      // `auditor` und `compliance_officer` offen. Die Bytes hier
-      // hineinzukopieren waere also nicht „eine Datei mehr", sondern ein
-      // Weg an vier absichtlich gesetzten Kontrollen vorbei — im selben
-      // Aufwasch, in dem dieser Strang Kontrollen wiederherstellt.
+      // The report evidence is a DMS document, and `documents/[id]/
+      // download` enforces four controls on it that a ZIP does not carry:
+      // the watermark requirement for released PDFs
+      // (#S06-07), the SHA-256 check of the stored bytes against
+      // `document.file_sha256` (#S06-09), a log entry PER
+      // download (#S06-08) and the restriction of the unmarked
+      // raw version to admin/quality_manager. This package is also open to
+      // `auditor` and `compliance_officer`. Copying the bytes in here
+      // would therefore not be "one more file" but a way around four
+      // deliberately set controls — in the same sweep in which this track
+      // restores controls.
       //
-      // Die README benennt den Bericht deshalb mit Titel und Kennung und
-      // sagt, wo er kontrolliert zu bekommen ist. `report_title` wird
-      // damit erstmals gelesen; ohne die Zeile waere es eine tote Spalte.
+      // The README therefore names the report by title and identifier and
+      // says where to obtain it under control. `report_title` is thus read
+      // for the first time; without the line it would be a dead column.
       det?.report_document_id
         ? `- (report not included) "${det.report_title ?? "report"}" — controlled document ${det.report_document_id}, download via /api/v1/documents/${det.report_document_id}/download`
         : `- (no report document attached to this audit)`,
@@ -325,13 +341,13 @@ export const POST = withErrorHandler(async function POST(
   zip.file(
     "working-papers.csv",
     [
-      "ID,Title,Status,Summary,Created",
+      "ID,Title,Status,Conclusion,Created",
       ...data.workingPapers.map((w) =>
         [
           csv(w.id),
           csv(w.title),
           csv(w.status),
-          csv(w.content_summary),
+          csv(w.conclusion),
           csv(w.created_at),
         ].join(","),
       ),

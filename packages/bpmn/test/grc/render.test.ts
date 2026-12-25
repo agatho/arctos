@@ -25,16 +25,16 @@ import {
 import { corpusScene, RENDERED_DIR } from "./helpers";
 
 /**
- * Sichtbare Belege.
+ * Visible evidence.
  *
- * Jede Sicht wird mit echten Korpusdiagrammen und den Fixture-Daten in eine
- * eigenständige SVG-Datei gezeichnet (`test/grc/rendered/`). Diese Dateien sind
- * zum Ansehen gedacht — sie sind der Nachweis, dass die Schicht nicht nur
- * Attribute setzt, sondern ein Bild ergibt, das man einem Prüfer vorlegen kann.
+ * Every view is drawn with real corpus diagrams and the fixture data into a
+ * stand-alone SVG file (`test/grc/rendered/`). These files are meant to be
+ * looked at — they are the proof that the layer does not merely set
+ * attributes but produces a picture one can present to an auditor.
  *
- * Zugleich prüft dieser Lauf die Zusicherungen, die im Bild nicht sichtbar sind:
- * keine NaN-Koordinate, keine Dekoration außerhalb der Zeichenfläche, jede
- * gezeichnete Angabe auch als Text.
+ * At the same time this run checks the guarantees that are not visible in
+ * the picture: no NaN coordinate, no decoration outside the drawing area,
+ * every drawn piece of information also as text.
  */
 
 interface Case {
@@ -53,72 +53,72 @@ const CASES: readonly Case[] = [
     corpus: "repo-prd-sales-with-gateway",
     view: "risk-control",
     data: salesRiskControlData,
-    title: "Vertrieb — Risiko & Kontrolle",
+    title: "Sales — risk & control",
     shows:
-      "F1 Kontrollabdeckungs-Heatmap (rot, grobe Schraffur an „Angebot erstellen“), F2 Risiko-Ampel, A3 Feststellungsampel, A4 LoD-Kante, F9 Kommentar-Pins",
+      "F1 control coverage heatmap (red, coarse hatch on “Angebot erstellen”), F2 risk traffic light, A3 findings traffic light, A4 LoD stripe, F9 comment pins",
   },
   {
     file: "02-compliance-beschaffung",
     corpus: "repo-prd-procurement",
     view: "compliance",
     data: procurementComplianceData,
-    title: "Beschaffung — Compliance & Nachweis",
+    title: "Procurement — compliance & evidence",
     shows:
-      "F4 Nachweisfälligkeits-Ampel als Formkodierung, F8 Framework-Chips und Abdeckungsgrad in der Kopfzeile, F13 Kontrolltest-Badge",
+      "F4 evidence due-date traffic light as shape encoding, F8 framework chips and coverage level in the banner, F13 control test badge",
   },
   {
     file: "03-datenschutz-kreditantrag",
     corpus: "synth-collaboration-pools-lanes",
     view: "privacy",
     data: bankPrivacyData,
-    title: "Kreditantrag — Datenschutz",
+    title: "Loan application — data protection",
     shows:
-      "F5 Doppelkante mit Länderchip US über die Vertrauensgrenze, Personenbezug als Formkodierung, DPIA-Befund, F10 Aufbewahrungsfrist im Gutter",
+      "F5 double edge with country chip US across the trust boundary, personal data as shape encoding, DPIA finding, F10 retention period in the gutter",
   },
   {
     file: "04-sod-kreditantrag",
     corpus: "synth-collaboration-pools-lanes",
     view: "organization",
     data: bankSodData,
-    title: "Kreditantrag — Organisation & SoD",
+    title: "Loan application — organisation & SoD",
     shows:
-      "F3 SoD-Konfliktbogen mit Schloss zwischen den Lanes, Selbstkontroll-Warnung, R/A-Kürzel",
+      "F3 SoD conflict arc with lock between the lanes, self-control warning, R/A abbreviations",
   },
   {
     file: "05-ausfallsimulation-tourenplanung",
     corpus: "repo-seed-tour-planning",
     view: "continuity",
     data: tourOutageData,
-    title: "Tourenplanung — Ausfall von DispoSuite",
+    title: "Tour planning — outage of DispoSuite",
     shows:
-      "F6 Ausfallsimulation: betroffener Schritt schraffiert, Ausweichverfahren markiert, MTPD-Reißpunkt in der Kopfzeile, RTO/RPO im Gutter",
+      "F6 outage simulation: affected step hatched, fallback procedure marked, MTPD breaking point in the banner, RTO/RPO in the gutter",
   },
   {
     file: "06-rollup-callactivity",
     corpus: "repo-seed-order-callactivity",
     view: "risk-control",
     data: orderRollupData,
-    title: "Auftragsabwicklung — Roll-up über die Call Activity",
+    title: "Order processing — roll-up via the call activity",
     shows:
-      "F2 Risiko-Roll-up: die Call Activity erbt Risiko und Abdeckung des Zielprozesses (Pfeil ↗ am Badge)",
+      "F2 risk roll-up: the call activity inherits risk and coverage of the target process (arrow ↗ on the badge)",
   },
   {
     file: "07-conformance-grossprozess",
     corpus: "synth-large-flat-process",
     view: "operations",
     data: largeProcessData,
-    title: "Großer Prozess — Betrieb & Effizienz",
+    title: "Large process — operations & efficiency",
     shows:
-      "F7 Conformance-Heatmap mit ausgewiesener Abdeckungsquote, Kantenstärke nach Häufigkeit, roter Ist-Pfad, Slot-Budget mit Sammel-Badges",
+      "F7 conformance heatmap with stated coverage ratio, edge width by frequency, red actual path, slot budget with overflow badges",
   },
   {
     file: "08-loeschsicht-wareneingang",
     corpus: "repo-seed-goods-receipt",
     view: "privacy",
     data: goodsReceiptRetentionData,
-    title: "Wareneingang — Aufbewahrung und Löschung",
+    title: "Goods receipt — retention and deletion",
     shows:
-      "F10 Löschsicht mit Filter „Löschfrist < 12 Monate“: nicht passende Schritte werden abgeblendet, nie ausgeblendet",
+      "F10 deletion view with the filter “deletion period under 12 months”: non-matching steps are dimmed, never hidden",
     filter: shortRetentionFilter,
   },
 ];
@@ -136,14 +136,15 @@ const index: Array<{
   notes: string;
 }> = [];
 
-// [OP-246, Zeitlimit unter Last] Dieselbe Klasse und derselbe Korpus wie die
-// drei Tests in `decorate.test.ts`: `07-conformance-grossprozess` brauchte im
-// CI-Unit-Job 7 993 ms gegen vitests 5-s-Vorgabe (Lauf 34395761770), auf dieser
-// Maschine unter voller Last 1 524 ms. Nicht der Code ist langsamer geworden,
-// der Laeufer ist es. Ausdrueckliches Budget wie dort, Erwartungen unveraendert.
+// [OP-246, timeout under load] The same class and the same corpus as the
+// three tests in `decorate.test.ts`: `07-conformance-grossprozess` took
+// 7 993 ms in the CI unit job against vitest's 5 s default (run 34395761770),
+// 1 524 ms on this machine under full load. It is not the code that has
+// become slower, it is the runner. An explicit budget as there, expectations
+// unchanged.
 const CORPUS_TIMEOUT = 30_000;
 
-describe("Sichtbare Belege", () => {
+describe("Visible evidence", () => {
   for (const entry of CASES) {
     it(
       `${entry.file}: ${entry.title}`,
@@ -192,13 +193,13 @@ describe("Sichtbare Belege", () => {
           notes: alternative.notes.join(" "),
         });
 
-        // Zusicherungen, die man dem Bild nicht ansieht:
+        // Guarantees that cannot be seen in the picture:
         expect(svg).not.toContain("NaN");
         expect(svg).not.toContain("undefined");
         expect(result.decoration.decoratedElements).toBeGreaterThan(0);
         expect(svg.length).toBeGreaterThan(2000);
 
-        // Die Dekoration liegt vollständig im sichtbaren Bereich.
+        // The decoration lies entirely within the visible area.
         const viewBox =
           result.svg.getAttribute("viewBox")?.split(/\s+/).map(Number) ?? [];
         const [vx, vy, vw, vh] = viewBox;
@@ -225,24 +226,24 @@ describe("Sichtbare Belege", () => {
     );
   }
 
-  it("schreibt eine Übersichtsseite", () => {
+  it("writes an overview page", () => {
     expect(index.length).toBe(CASES.length);
     const html = [
       "<!doctype html>",
-      '<html lang="de"><head><meta charset="utf-8">',
-      "<title>GRC-Diagrammschicht — sichtbare Belege</title>",
+      '<html lang="en"><head><meta charset="utf-8">',
+      "<title>GRC diagram layer — visible evidence</title>",
       "<style>body{font:14px/1.5 system-ui,sans-serif;margin:2rem;max-width:70rem}" +
         "figure{margin:0 0 3rem}img{max-width:100%;border:1px solid #ccd}" +
         "figcaption{margin-top:.5rem}code{background:#f2f4f7;padding:.1em .3em}</style>",
       "</head><body>",
-      "<h1>GRC-Diagrammschicht — sichtbare Belege</h1>",
-      "<p>Echte Korpusdiagramme aus <code>test/corpus/</code>, erfundene, aber plausible GRC-Daten aus <code>test/grc/fixtures.ts</code>. Erzeugt von <code>test/grc/render.test.ts</code>.</p>",
+      "<h1>GRC diagram layer — visible evidence</h1>",
+      "<p>Real corpus diagrams from <code>test/corpus/</code>, invented but plausible GRC data from <code>test/grc/fixtures.ts</code>. Generated by <code>test/grc/render.test.ts</code>.</p>",
       ...index.map(
         (entry) =>
           `<figure><img src="${entry.file}.svg" alt="${entry.title}">` +
           `<figcaption><strong>${entry.title}</strong><br>${entry.shows}<br>` +
           `<small>${entry.notes}</small><br>` +
-          `<a href="${entry.file}.txt">Textalternative</a></figcaption></figure>`,
+          `<a href="${entry.file}.txt">Text alternative</a></figcaption></figure>`,
       ),
       "</body></html>",
     ].join("\n");

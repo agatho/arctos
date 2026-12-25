@@ -1,7 +1,7 @@
 // DPMS TIA Helpers (GDPR Art. 44-49, Schrems II)
 //
-// TIA hat keine eigene status-Enum im Schema -- wir nutzen risk_rating
-// als Workflow-Signal. Trotzdem zentrale Validation + Schrems-II-Logik.
+// TIA has no status enum of its own in the schema -- we use risk_rating as
+// the workflow signal. Still central validation + Schrems II logic.
 
 import type { TiaRiskRating, TiaLegalBasis } from "../types/dpms";
 export type { TiaRiskRating, TiaLegalBasis };
@@ -26,8 +26,8 @@ export interface TiaSnapshot {
 }
 
 /**
- * TIA-Gate: Validation beim Approve-Schritt (z. B. beim RoPA-Activate
- * wird TIA-Quality geprueft).
+ * TIA gate: validation at the approve step (e.g. TIA quality is checked on
+ * RoPA activate).
  */
 export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
@@ -35,7 +35,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   if (!snapshot.title || snapshot.title.trim().length === 0) {
     blockers.push({
       code: "missing_title",
-      message: "TIA braucht einen Titel.",
+      message: "The TIA needs a title.",
       gate: "TIA-1",
       severity: "error",
     });
@@ -47,7 +47,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   ) {
     blockers.push({
       code: "missing_transfer_country",
-      message: "Empfaenger-Land muss gesetzt sein.",
+      message: "The recipient country must be set.",
       gate: "TIA-1",
       severity: "error",
     });
@@ -57,7 +57,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
     blockers.push({
       code: "missing_legal_basis",
       message:
-        "Rechtsgrundlage muss benannt sein (adequacy | sccs | bcrs | ...).",
+        "The legal mechanism must be named (adequacy | sccs | bcrs | ...).",
       gate: "TIA-1",
       severity: "error",
     });
@@ -70,7 +70,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
     blockers.push({
       code: "schrems_ii_assessment_too_short",
       message:
-        "Schrems-II-Assessment muss mindestens 200 Zeichen umfassen (Rechts- + Praxis-Analyse).",
+        "The Schrems II assessment must be at least 200 characters long (legal + practical analysis).",
       gate: "TIA-1",
       severity: "error",
     });
@@ -79,7 +79,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   if (!snapshot.assessmentDate) {
     blockers.push({
       code: "missing_assessment_date",
-      message: "assessmentDate erforderlich.",
+      message: "assessmentDate is required.",
       gate: "TIA-1",
       severity: "error",
     });
@@ -88,7 +88,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   if (!snapshot.nextReviewDate) {
     blockers.push({
       code: "missing_next_review",
-      message: "nextReviewDate empfohlen (typ. 12 Monate).",
+      message: "nextReviewDate recommended (typically 12 months).",
       gate: "TIA-1",
       severity: "warning",
     });
@@ -97,7 +97,7 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   if (!snapshot.responsibleId) {
     blockers.push({
       code: "missing_responsible",
-      message: "Responsible (DPO/Legal) muss zugewiesen sein.",
+      message: "A responsible person (DPO/legal) must be assigned.",
       gate: "TIA-1",
       severity: "warning",
     });
@@ -106,23 +106,24 @@ export function validateTiaQuality(snapshot: TiaSnapshot): Blocker[] {
   return blockers;
 }
 
-// ─── Schrems-II-Risk-Logic ────────────────────────────────────
+// ─── Schrems II risk logic ────────────────────────────────────
 //
-// EU-Adequacy-Decisions (Stand 2026-04): Liste ist in Realitaet dynamisch
-// (abrufbar via Commission-Feed), hier statisch fuer offline-safe Check.
+// EU adequacy decisions (as of 2026-04): in reality the list is dynamic
+// (retrievable via the Commission feed), here static for an offline-safe
+// check.
 
-// EU- und EWR-Staaten (EU-27 + IS/LI/NO). Die eine gueltige Deklaration.
+// EU and EEA states (EU-27 + IS/LI/NO). The one valid declaration.
 //
-// [Welle 8c] Sie lag vorher an ZWEI Stellen: als lokale Kopie in
-// `apps/web/src/app/api/v1/tprm/sub-processors/route.ts` (OP-201) und als
-// Array in `types/eam-advanced.ts` — letzteres seit e40ab5a5 und ohne einen
-// Verwender. Beim Zusammenfuehren ist hier zunaechst eine DRITTE entstanden,
-// weil nur die Kopie in der Route gesucht wurde; das ist in derselben Welle
-// korrigiert und in `types/eam-advanced.ts` ausfuehrlich protokolliert.
+// [Wave 8c] It previously lived in TWO places: as a local copy in
+// `apps/web/src/app/api/v1/tprm/sub-processors/route.ts` (OP-201) and as an
+// array in `types/eam-advanced.ts` — the latter since e40ab5a5 and without a
+// single user. While merging, a THIRD one initially came into being here,
+// because only the copy in the route was searched for; that was corrected in
+// the same wave and recorded in detail in `types/eam-advanced.ts`.
 //
-// Sie gehoert hierher, neben die Angemessenheitsliste: beide beantworten
-// dieselbe Frage und muessen zusammen gepflegt werden. Dass es genau eine
-// Deklaration je Name bleibt, prueft
+// It belongs here, next to the adequacy list: both answer the same question
+// and must be maintained together. That there remains exactly one
+// declaration per name is checked by
 // `packages/shared/tests/dpms-tia-retention.test.ts`.
 export const EU_EEA_COUNTRIES = new Set([
   // EU-27
@@ -153,7 +154,7 @@ export const EU_EEA_COUNTRIES = new Set([
   "SE",
   "SI",
   "SK",
-  // EWR ohne EU
+  // EEA without EU
   "IS",
   "LI",
   "NO",
@@ -199,7 +200,7 @@ export function assessTransferRisk(
       requiresFallback: false,
       recommendedMechanism: "adequacy",
       reason:
-        "EU-Adequacy-Decision existiert -- kein Fallback noetig (Stand 2026, dynamisch verifizieren).",
+        "An EU adequacy decision exists -- no fallback needed (as of 2026, verify against the current list).",
     };
   }
   return {
@@ -208,6 +209,6 @@ export function assessTransferRisk(
     requiresFallback: true,
     recommendedMechanism: "sccs",
     reason:
-      "Keine Adequacy-Decision. Standard-Mechanismus sind SCCs (EU-Vertrag-Klauseln 2021/914) + TIA mit Schrems-II-Analyse.",
+      "No adequacy decision. The standard mechanism is SCCs (EU standard contractual clauses 2021/914) + a TIA with a Schrems II analysis.",
   };
 }

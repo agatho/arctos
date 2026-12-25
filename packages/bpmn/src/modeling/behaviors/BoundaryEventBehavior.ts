@@ -1,26 +1,24 @@
 /**
- * Boundary-Attachment (Auftrag Punkt 5).
+ * Boundary attachment (brief, item 5).
  *
- * Was `diagram-js` mitbringt (`features/attach-support`):
- *  - Anhefter werden mit dem Wirt verschoben,
- *  - Anhefter werden beim Löschen des Wirts mitgelöscht,
- *  - beim Verkleinern des Wirts werden sie mitverschoben.
+ * What `diagram-js` ships (`features/attach-support`):
+ *  - attachers are moved with the host,
+ *  - attachers are deleted along with the host,
+ *  - when the host is shrunk, they are moved along.
  *
- * Was fehlt und hier entsteht:
- *  1. **Auf dem Rand bleiben.** `attach-support` verschiebt Anhefter um dasselbe
- *     Delta wie den Wirt. Wird der Wirt *verkleinert*, sitzt das Ereignis
- *     danach im Inneren oder außerhalb. Ein Boundary Event, das nicht auf der
- *     Kante sitzt, ist notationsfalsch — und, anders als die meisten Fehler
- *     dieser Schicht, sichtbar.
- *  2. **Typwechsel beim Anheften.** Ein Zwischen-Ereignis, das an eine
- *     Aktivität gezogen wird, wird semantisch zu einem `bpmn:BoundaryEvent`.
- *     Umgekehrt hat ein abgelöstes Boundary Event keinen gültigen Zustand —
- *     deshalb verbieten die Regeln das Ablösen, statt ein ungültiges Modell zu
- *     erzeugen.
+ * What is missing and is created here:
+ *  1. **Staying on the edge.** `attach-support` moves attachers by the same
+ *     delta as the host. If the host is *shrunk*, the event afterwards sits
+ *     inside or outside. A boundary event that does not sit on the edge is
+ *     wrong notation — and, unlike most errors of this layer, visible.
+ *  2. **Type change on attaching.** An intermediate event that is dragged
+ *     onto an activity becomes, semantically, a `bpmn:BoundaryEvent`.
+ *     Conversely, a detached boundary event has no valid state — which is
+ *     why the rules forbid detaching instead of producing an invalid model.
  *
- * Zu (2): Der Typwechsel selbst (`shape.replace`) ist im Auftrag nicht
- * enthalten und bleibt offen; hier wird nur der Fall behandelt, dass bereits
- * ein `bpmn:BoundaryEvent` vorliegt.
+ * Regarding (2): the type change itself (`shape.replace`) is not part of the
+ * brief and remains open; only the case where a `bpmn:BoundaryEvent` already
+ * exists is handled here.
  */
 
 import CommandInterceptor from "diagram-js/lib/command/CommandInterceptor.js";
@@ -37,8 +35,8 @@ interface ModelingLike {
 }
 
 /**
- * Die Position, die ein Anhefter auf dem Rand seines Wirts einnehmen soll —
- * die Projektion seines Mittelpunkts auf die nächstgelegene Kante.
+ * The position an attacher should take on the edge of its host — the
+ * projection of its centre onto the nearest edge.
  */
 export function snapToHostBorder(
   attacher: { x: number; y: number; width: number; height: number },
@@ -52,7 +50,7 @@ export function snapToHostBorder(
   const top = host.y;
   const bottom = host.y + host.height;
 
-  // Auf die Wirtsfläche klemmen, dann auf die nächste Kante ziehen.
+  // Clamp to the host area, then pull onto the nearest edge.
   const clampedX = Math.min(Math.max(cx, left), right);
   const clampedY = Math.min(Math.max(cy, top), bottom);
 
@@ -81,32 +79,31 @@ export function snapToHostBorder(
 }
 
 /**
- * Verhindert, dass ein Verschieben die Anheftung stillschweigend löst.
+ * Prevents a move from silently releasing the attachment.
  *
- * `features/attach-support` von `diagram-js` liest nach jedem `elements.move`
- * das Feld `context.newHost`. Ist es leer, hält es jeden mitbewegten Anhefter,
- * dessen Wirt **nicht** mitbewegt wurde, für abgelöst und ruft
- * `modeling.updateAttachment(attacher, undefined)` auf. Genau das trifft den
- * häufigsten Fall überhaupt: `moveElements([boundaryEvent], delta)` — ein
- * Randereignis auf seinem Wirt verschieben. Nach einem Zug um **null Pixel**
- * steht das Ereignis ohne `attachedToRef` da; `moddle` verwirft das Attribut
- * beim nächsten Speichern still, und das Ereignis ist in jedem Werkzeug
- * unplatzierbar.
+ * `features/attach-support` of `diagram-js` reads the field `context.newHost`
+ * after every `elements.move`. If it is empty, it considers every attacher
+ * moved along whose host was **not** moved along to be detached, and calls
+ * `modeling.updateAttachment(attacher, undefined)`. That hits exactly the most
+ * common case of all: `moveElements([boundaryEvent], delta)` — moving a
+ * boundary event on its host. After a drag of **zero pixels** the event is
+ * left without `attachedToRef`; `moddle` silently discards the attribute on
+ * the next save, and the event cannot be placed in any tool.
  *
- * `bpmn-js` löst denselben Konflikt anders: sein `DetachEventBehavior` ersetzt
- * das Randereignis beim Ablösen durch ein Zwischen-Ereignis. Diese Schicht
- * kennt das Ablösen gar nicht — `canMove` erlaubt einem Randereignis nur die
- * Bewegung **innerhalb seines Containers** (`BpmnRules.canMove`), ein
- * Containerwechsel ist verboten. Damit gibt es hier keinen zulässigen
- * Ablösefall, den man interpretieren müsste: die Anheftung bleibt.
+ * `bpmn-js` resolves the same conflict differently: its `DetachEventBehavior`
+ * replaces the boundary event with an intermediate event on detaching. This
+ * layer does not know detaching at all — `canMove` allows a boundary event
+ * only movement **within its container** (`BpmnRules.canMove`), a change of
+ * container is forbidden. So there is no permissible detach case here that
+ * would have to be interpreted: the attachment stays.
  *
- * Umgesetzt wird das, indem `context.newHost` auf den **bisherigen** Wirt
- * gesetzt wird, statt an `attach-support` vorbeizuarbeiten. Für eine einzelne
- * Form heißt das „an denselben Wirt anheften" (wirkungslos, aber ausgesprochen);
- * bei mehreren Formen lässt `attach-support` die Anheftungen von sich aus
- * unangetastet. Ein ausdrückliches `newHost` (auch `null` aus
- * `hints.attach === false`) wird nicht überschrieben — wer ablösen will, sagt
- * es, und dann meldet die Invariante den Zustand, statt ihn zu verstecken.
+ * This is implemented by setting `context.newHost` to the **previous** host,
+ * instead of working around `attach-support`. For a single shape that means
+ * "attach to the same host" (without effect, but stated explicitly); with
+ * several shapes `attach-support` leaves the attachments untouched of its own
+ * accord. An explicit `newHost` (including `null` from
+ * `hints.attach === false`) is not overwritten — whoever wants to detach says
+ * so, and then the invariant reports the state instead of hiding it.
  */
 export function keepAttachment(context: Record<string, unknown>): void {
   if (context["newHost"] !== undefined) return;
@@ -132,8 +129,8 @@ export class BoundaryEventBehavior extends CommandInterceptor {
   ) {
     super(eventBus);
 
-    // Ein Verschieben ohne ausdrückliche Absicht darf die Anheftung nicht
-    // lösen — siehe {@link keepAttachment}.
+    // A move without explicit intent must not release the attachment — see
+    // {@link keepAttachment}.
     this.preExecute(
       "elements.move",
       (event: { context?: Record<string, unknown> }) => {
@@ -141,7 +138,7 @@ export class BoundaryEventBehavior extends CommandInterceptor {
       },
     );
 
-    // Nach dem Verkleinern/Vergrößern des Wirts: Anhefter zurück auf den Rand.
+    // After shrinking/enlarging the host: attachers back onto the edge.
     this.postExecuted(
       "shape.resize",
       (event: { context?: Record<string, unknown> }) => {

@@ -12,22 +12,22 @@ import { asArray, boOf, isModdleElement } from "../../src/modeling/util";
 import type { BpmnShape, ModdleElement } from "../../src/modeling/types";
 
 /**
- * `shape.replace` — Typwechsel (Auftrag: „blockiert das ContextPad").
+ * `shape.replace` — type change (assignment: "blocks the ContextPad").
  *
- * Die Tests prüfen nicht, dass der Typ sich ändert — das wäre die leichte
- * Hälfte. Sie prüfen, was beim Typwechsel **erhalten bleiben muss**:
- * Eigenschaften, `extensionElements` (dort hängt `arctos:grcMetadata`), die
- * ID, die Kanten, die Anhefter und die Lane-Zugehörigkeit. Jeder dieser Posten
- * ist eine Stelle, an der die drei Bäume auseinanderlaufen können, ohne dass
- * es am Bild zu sehen wäre.
+ * The tests do not check that the type changes — that would be the easy
+ * half. They check what **has to be preserved** across a type change:
+ * properties, `extensionElements` (where `arctos:grcMetadata` lives), the ID,
+ * the edges, the attachers and the lane membership. Each of these items is a
+ * place where the three trees can drift apart without it being visible in the
+ * picture.
  */
 
 const CORPUS = join(import.meta.dirname, "..", "corpus");
 const corpus = (name: string): string =>
   readFileSync(join(CORPUS, `${name}.bpmn`), "utf8");
 
-describe("Typwechsel", () => {
-  it("tauscht den Typ und behält Name, ID und Geometrie", async () => {
+describe("type change", () => {
+  it("swaps the type and keeps name, ID and geometry", async () => {
     const session = await openSession(SIMPLE_PROCESS);
     const before = { ...boundsOf(session.shape("Task_1").di!)! };
 
@@ -44,12 +44,12 @@ describe("Typwechsel", () => {
     session.destroy();
   });
 
-  it("nimmt die Kanten mit", async () => {
+  it("takes the edges along", async () => {
     const session = await openSession(SIMPLE_PROCESS);
 
     operate(
       session,
-      "shape.replace mit Kanten",
+      "shape.replace with edges",
       () => {
         session.modeling.replaceShape(session.shape("Task_1"), {
           type: "bpmn:UserTask",
@@ -74,12 +74,12 @@ describe("Typwechsel", () => {
     session.destroy();
   });
 
-  it("hängt Boundary Events auf den neuen Wirt um", async () => {
+  it("moves boundary events to the new host", async () => {
     const session = await openSession(BOUNDARY_PROCESS);
 
     operate(
       session,
-      "shape.replace mit Anhefter",
+      "shape.replace with attacher",
       () => {
         session.modeling.replaceShape(session.shape("Task_A"), {
           type: "bpmn:UserTask",
@@ -92,7 +92,7 @@ describe("Typwechsel", () => {
           expect(boOf(host)?.$type).toBe("bpmn:UserTask");
           expect(boundary.host).toBe(host);
           expect(boOf(boundary)?.["attachedToRef"]).toBe(boOf(host));
-          // Der Fehlerpfad des Anhefters lebt weiter.
+          // The attacher's error path lives on.
           expect(session.has("Flow_B")).toBe(true);
         },
         afterUndo: () => {
@@ -104,12 +104,12 @@ describe("Typwechsel", () => {
     session.destroy();
   });
 
-  it("setzt eine Ereignisdefinition in einem Kommando", async () => {
+  it("sets an event definition in one command", async () => {
     const session = await openSession(SIMPLE_PROCESS);
 
     operate(
       session,
-      "shape.replace mit Ereignisdefinition",
+      "shape.replace with event definition",
       () => {
         session.modeling.replaceShape(session.shape("EndEvent_1"), {
           type: "bpmn:EndEvent",
@@ -134,10 +134,10 @@ describe("Typwechsel", () => {
     session.destroy();
   });
 
-  it("behält die Lane-Zugehörigkeit", async () => {
+  it("keeps the lane membership", async () => {
     const session = await openSession(COLLABORATION);
 
-    operate(session, "shape.replace in einer Lane", () => {
+    operate(session, "shape.replace in a lane", () => {
       session.modeling.replaceShape(session.shape("Task_A1"), {
         type: "bpmn:ManualTask",
       });
@@ -150,7 +150,7 @@ describe("Typwechsel", () => {
     session.destroy();
   });
 
-  it("nimmt die Kinder eines Subprozesses mit, wenn das Ziel welche trägt", async () => {
+  it("takes a sub-process's children along when the target can hold them", async () => {
     const session = await openSession(COLLABORATION);
 
     operate(session, "SubProcess → Transaction", () => {
@@ -169,8 +169,8 @@ describe("Typwechsel", () => {
   });
 });
 
-describe("Typwechsel erhält, was ARCTOS braucht", () => {
-  it("nimmt extensionElements samt arctos:grcMetadata mit", async () => {
+describe("a type change keeps what ARCTOS needs", () => {
+  it("carries extensionElements including arctos:grcMetadata along", async () => {
     const session = await openSession(corpus("repo-arctos-full-grcmetadata"));
     const task = session.elementRegistry.getAll().find((element) => {
       const bo = boOf(element as never);
@@ -181,24 +181,27 @@ describe("Typwechsel erhält, was ARCTOS braucht", () => {
         bo.$type.endsWith("Task")
       );
     }) as BpmnShape | undefined;
-    expect(task, "Korpusdatei ohne Task mit extensionElements").toBeDefined();
+    expect(
+      task,
+      "corpus file without a task with extensionElements",
+    ).toBeDefined();
 
     const extensionBefore = boOf(task!)!["extensionElements"];
     const id = task!.id;
 
-    operate(session, "shape.replace mit GRC-Metadaten", () => {
+    operate(session, "shape.replace with GRC metadata", () => {
       session.modeling.replaceShape(task!, { type: "bpmn:ServiceTask" });
     });
 
     const now = boOf(session.shape(id))!;
     expect(now.$type).toBe("bpmn:ServiceTask");
-    // **Gleichwertig, nicht identisch.** Der Teilbaum wird kopiert, nicht
-    // geteilt — sonst zeigte sein `$parent` nach einem Undo auf ein Objekt,
-    // das nicht mehr im Baum steht (der eigene Prüfer hat das gemeldet).
+    // **Equivalent, not identical.** The subtree is copied, not shared —
+    // otherwise after an undo its `$parent` would point to an object that is
+    // no longer in the tree (our own checker reported that).
     const extensionAfter = now["extensionElements"] as ModdleElement;
     expect(extensionAfter).not.toBe(extensionBefore);
     expect(extensionAfter.$type).toBe((extensionBefore as ModdleElement).$type);
-    // Der Elternverweis zeigt auf das neue Objekt.
+    // The parent reference points to the new object.
     expect((extensionAfter as { $parent?: unknown }).$parent).toBe(now);
 
     const xml = await session.exportXml();
@@ -206,9 +209,9 @@ describe("Typwechsel erhält, was ARCTOS braucht", () => {
     session.destroy();
   });
 
-  it("überträgt keine Eigenschaft, die der neue Typ nicht kennt", async () => {
+  it("carries over no property the new type does not know", async () => {
     const session = await openSession(SIMPLE_PROCESS);
-    // `bpmn:ExclusiveGateway` hat `gatewayDirection`, ein `bpmn:Task` nicht.
+    // `bpmn:ExclusiveGateway` has `gatewayDirection`, a `bpmn:Task` does not.
     session.modeling.updateProperties(session.shape("Gateway_1"), {
       gatewayDirection: "Diverging",
     });
@@ -222,14 +225,14 @@ describe("Typwechsel erhält, was ARCTOS braucht", () => {
     const bo = boOf(session.shape("Gateway_1"))!;
     expect(bo.$type).toBe("bpmn:Task");
     expect(Object.hasOwn(bo, "gatewayDirection")).toBe(false);
-    // Und was der neue Typ kennt, ist da.
+    // And what the new type knows is there.
     expect(bo["name"]).toBe("Vollstaendig?");
     session.destroy();
   });
 
-  it("vergibt auf Wunsch eine neue ID", async () => {
+  it("assigns a new ID on request", async () => {
     const session = await openSession(SIMPLE_PROCESS);
-    const replaced = operate(session, "shape.replace mit neuer ID", () =>
+    const replaced = operate(session, "shape.replace with new ID", () =>
       session.modeling.replaceShape(
         session.shape("Task_1"),
         { type: "bpmn:UserTask" },
@@ -241,7 +244,7 @@ describe("Typwechsel erhält, was ARCTOS braucht", () => {
     session.destroy();
   });
 
-  it("lässt Pools und Lanes nicht ersetzen", async () => {
+  it("does not let pools and lanes be replaced", async () => {
     const session = await openSession(COLLABORATION);
     const rules = session.get<{ allowed(a: string, c?: unknown): unknown }>(
       "rules",
@@ -267,11 +270,11 @@ describe("Typwechsel erhält, was ARCTOS braucht", () => {
     session.destroy();
   });
 
-  it("verwirft eine Kante, die nach dem Wechsel regelwidrig wäre", async () => {
+  it("discards an edge that would break the rules after the change", async () => {
     const session = await openSession(SIMPLE_PROCESS);
 
-    // Task_1 hat einen eingehenden Fluss. Als Start-Ereignis darf es keinen
-    // mehr haben — die Kante muss verschwinden, nicht ungültig weiterleben.
+    // Task_1 has an incoming flow. As a start event it may no longer have one
+    // — the edge must disappear, not live on as invalid.
     operate(
       session,
       "Task → StartEvent",

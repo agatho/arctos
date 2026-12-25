@@ -1,13 +1,13 @@
 // POST /api/v1/isms/assessments/{id}/transition
 //
-// Sprint 1.1 State-Transition-Endpoint mit Gate-Validierung.
+// Sprint 1.1 state transition endpoint with gate validation.
 //
 // Body: { targetStatus: "in_progress" | "review" | "completed" | "cancelled" }
 //
-// Rueckgabe bei Erfolg: { data: updatedRun, blockers: warnings[] }
-// Rueckgabe bei Block:  { blocked: true, blockers: errors[] }
+// Response on success: { data: updatedRun, blockers: warnings[] }
+// Response on block:   { blocked: true, blockers: errors[] }
 //
-// Gate-Logik in packages/shared/src/state-machines/isms-assessment.ts.
+// Gate logic in packages/shared/src/state-machines/isms-assessment.ts.
 
 import { db, assessmentRun } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -61,7 +61,7 @@ export const POST = withErrorHandler(async function POST(
   }
   const { targetStatus, reason } = parsed.data;
 
-  // Aktuellen Run laden (mit Tenant-Filter -- RLS backup)
+  // Load the current run (with tenant filter -- RLS backup)
   const [existing] = await db
     .select()
     .from(assessmentRun)
@@ -138,7 +138,7 @@ export const POST = withErrorHandler(async function POST(
     validation.blockers = [...validation.blockers, ...extraBlockers];
   }
 
-  // Transition erlaubt -- durchfuehren
+  // Transition allowed -- perform it
   const result = await withAuditContext(ctx, async (tx) => {
     const updates: Record<string, unknown> = {
       status: targetStatus,
@@ -157,9 +157,9 @@ export const POST = withErrorHandler(async function POST(
     return updated;
   });
 
-  // Reason falls vorhanden -- wird in audit_log ueber audit_trigger bereits erfasst,
-  // weil die changes-Spalte den Field-Delta enthaelt. reason koennen wir als
-  // Metadata ergaenzen, wenn die audit-Funktion das unterstuetzt (optional).
+  // Reason if present -- already captured in audit_log via audit_trigger,
+  // because the changes column contains the field delta. We can add reason as
+  // metadata if the audit function supports it (optional).
   return Response.json({
     data: result,
     previousStatus: existing.status,

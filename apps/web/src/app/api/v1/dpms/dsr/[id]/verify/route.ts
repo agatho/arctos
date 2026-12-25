@@ -31,7 +31,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (existing.status !== "received") {
     return Response.json(
-      { error: "DSR must be in received status to verify" },
+      {
+        error: "DSR must be in received status to verify",
+        detailCode: "status_precondition",
+      },
       { status: 422 },
     );
   }

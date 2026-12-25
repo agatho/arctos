@@ -1,25 +1,25 @@
 #!/usr/bin/env node
 // ============================================================================
-// #S13-10 (WP10) — Startup-Validierung der Pflicht-Konfiguration.
+// #S13-10 (WP10) — start-up validation of the mandatory configuration.
 //
-// Ausgangslage laut Audit: es gab KEINE. Ein Operator, der über
-// `deploy/docker-compose.yml`, ein eigenes k8s-Manifest oder `docker run` nur
-// `DATABASE_URL` setzte, bekam eine Installation, die normal startete,
-// `/api/v1/health` mit 200 beantwortete und jede Anfrage als Superuser `grc`
-// (BYPASSRLS) ausführte — jeder Mandant sah die Daten jedes anderen, ohne
-// irgendein Signal.
+// Starting point according to the audit: there was NONE. An operator who set
+// only `DATABASE_URL` via `deploy/docker-compose.yml`, their own k8s manifest
+// or `docker run` got an installation that started normally, answered
+// `/api/v1/health` with 200 and executed every request as superuser `grc`
+// (BYPASSRLS) — every tenant saw every other tenant's data, without any
+// signal.
 //
-// WP2 hat die Hälfte davon geschlossen: `assertRuntimeRoleIsolation()` in
-// `packages/db/src/index.ts` beendet den Prozess, wenn der Laufzeit-Pool
-// privilegiert verbindet. Das greift aber erst NACH dem ersten
-// Verbindungsaufbau und deckt nur die Datenbankrolle ab. Dieses Skript ist
-// die vorgelagerte Hälfte: es läuft VOR dem Anwendungsstart im Entrypoint,
-// braucht keine Datenbank und prüft die übrigen Pflichtvariablen.
+// WP2 closed half of this: `assertRuntimeRoleIsolation()` in
+// `packages/db/src/index.ts` terminates the process if the runtime pool
+// connects with privileges. But that only takes effect AFTER the first
+// connection and only covers the database role. This script is the upstream
+// half: it runs BEFORE the application starts, in the entrypoint, needs no
+// database and checks the remaining mandatory variables.
 //
-// Aufruf (Entrypoint, siehe scripts/prestart.sh):
+// Usage (entrypoint, see scripts/prestart.sh):
 //   node scripts/assert-runtime-config.mjs --role web|worker
 //
-// Ausserhalb von NODE_ENV=production wird gewarnt statt beendet.
+// Outside NODE_ENV=production it warns instead of exiting.
 // ============================================================================
 
 const roleArg = process.argv.indexOf("--role");
@@ -28,7 +28,7 @@ const ROLE =
 const PROD = process.env.NODE_ENV === "production";
 
 const HEX = (n) => new RegExp(`^[0-9a-fA-F]{${n * 2}}$`);
-// Nur auf Geheimniswerte anwenden — eine URL darf "example" enthalten.
+// Apply only to secret values — a URL may contain "example".
 const isPlaceholder = (v) =>
   /generate-|generate a |change[-_ ]?me|placeholder|do-not-use|^<.*>$|^\s*$/i.test(
     v ?? "",
@@ -47,111 +47,111 @@ const RULES = [
   {
     name: "DATABASE_URL",
     roles: ["web", "worker"],
-    why: "Migrations-/Provisionierungsverbindung (Superuser grc).",
+    why: "Migration/provisioning connection (superuser grc).",
     validate: (v) =>
-      /^postgres(ql)?:\/\//.test(v) ? null : "keine postgres://-URL",
+      /^postgres(ql)?:\/\//.test(v) ? null : "not a postgres:// URL",
   },
   {
     name: "APP_DATABASE_URL",
     roles: ["web"],
     why:
-      "Laufzeit-Pool der Web-App. Fehlt sie, fällt der Code auf DATABASE_URL " +
-      "(Superuser, BYPASSRLS) zurück und RLS ist wirkungslos (#S13-09/#S13-10).",
+      "Runtime pool of the web app. If it is missing, the code falls back to " +
+      "DATABASE_URL (superuser, BYPASSRLS) and RLS has no effect (#S13-09/#S13-10).",
     validate: (v) => {
-      if (!/^postgres(ql)?:\/\//.test(v)) return "keine postgres://-URL";
+      if (!/^postgres(ql)?:\/\//.test(v)) return "not a postgres:// URL";
       if (/^postgres(ql)?:\/\/grc:/.test(v))
-        return "zeigt auf den Superuser grc — RLS wäre umgangen";
+        return "points at the superuser grc — RLS would be bypassed";
       const m = /^postgres(ql)?:\/\/[^:/@]+:([^@]*)@/.exec(v);
       if (m && m[2] === "")
-        return "leeres Passwort (GRC_APP_PASSWORD nicht gesetzt) — die Verbindung schlägt fehl";
+        return "empty password (GRC_APP_PASSWORD not set) — the connection will fail";
       return null;
     },
   },
   {
     name: "AUTH_SECRET",
     roles: ["web"],
-    why: "Signaturschlüssel der Sitzungen (Auth.js).",
-    validate: (v) => (v.length >= 32 ? null : "kürzer als 32 Zeichen"),
+    why: "Signing key of the sessions (Auth.js).",
+    validate: (v) => (v.length >= 32 ? null : "shorter than 32 characters"),
   },
   {
     name: "CRON_SECRET",
     roles: ["web", "worker"],
-    why: "Shared Secret der /crons/*-Endpunkte am Worker.",
-    validate: (v) => (v.length >= 16 ? null : "kürzer als 16 Zeichen"),
+    why: "Shared secret of the worker's /crons/* endpoints.",
+    validate: (v) => (v.length >= 16 ? null : "shorter than 16 characters"),
   },
   {
     name: "AUDIT_SEAL_KEY",
     roles: ["web", "worker"],
     why:
-      "HMAC-Siegel der Audit-Anker (WP4/S03-01). Ohne ihn sind die Anker " +
-      "verkettet, aber nicht signiert — die Kette leistet dann " +
-      "Integritätsprüfung, keine Tamper-Evidence gegen einen Datenbank-Superuser.",
+      "HMAC seal of the audit anchors (WP4/S03-01). Without it the anchors " +
+      "are chained but not signed — the chain then provides an integrity " +
+      "check, not tamper evidence against a database superuser.",
     validate: (v) =>
       HEX(32).test(v)
         ? null
-        : "kein 64-stelliger Hex-Wert (openssl rand -hex 32)",
+        : "not a 64-digit hex value (openssl rand -hex 32)",
   },
   {
     name: "PII_PSEUDONYM_KEY",
     roles: ["web", "worker"],
     why:
-      "HMAC-Schlüssel der Pseudonymisierung im Audit-Trail (WP8/S07-03). Ohne " +
-      "ihn greift ein Installationsschlüssel IN der Datenbank — das " +
-      "'zusätzliche Wissen' nach Art. 4 Nr. 5 DSGVO läge dann im selben Dump " +
-      "wie die pseudonymisierten Daten.",
+      "HMAC key of the pseudonymisation in the audit trail (WP8/S07-03). " +
+      "Without it an installation key IN the database is used — the " +
+      "'additional information' under Art. 4(5) GDPR would then sit in the " +
+      "same dump as the pseudonymised data.",
     validate: (v) =>
       HEX(32).test(v)
         ? null
-        : "kein 64-stelliger Hex-Wert (openssl rand -hex 32)",
+        : "not a 64-digit hex value (openssl rand -hex 32)",
   },
   {
     name: "WB_ENCRYPTION_KEY",
     roles: ["web", "worker"],
-    why: "AES-256-GCM der Hinweisgebermeldungen (HinSchG).",
-    validate: (v) => (HEX(32).test(v) ? null : "kein 64-stelliger Hex-Wert"),
+    why: "AES-256-GCM of the whistleblower reports (HinSchG).",
+    validate: (v) => (HEX(32).test(v) ? null : "not a 64-digit hex value"),
   },
   {
     name: "CONNECTOR_ENCRYPTION_KEY",
     roles: ["web", "worker"],
-    why: "Verschlüsselung gespeicherter Connector-Zugangsdaten.",
-    validate: (v) => (HEX(32).test(v) ? null : "kein 64-stelliger Hex-Wert"),
+    why: "Encryption of stored connector credentials.",
+    validate: (v) => (HEX(32).test(v) ? null : "not a 64-digit hex value"),
   },
   {
     name: "SECRET_ENCRYPTION_KEY",
     roles: ["web", "worker"],
-    why: "Verschlüsselung einzelner Secret-Spalten (SSO/OIDC, OAuth-Refresh).",
+    why: "Encryption of individual secret columns (SSO/OIDC, OAuth refresh).",
     validate: (v) =>
-      v.length >= 32 ? null : "zu kurz (32 Byte als Hex oder Base64 erwartet)",
+      v.length >= 32 ? null : "too short (32 bytes as hex or base64 expected)",
   },
   {
     name: "REDIS_URL",
     roles: ["web"],
     why:
-      "Gemeinsames Backend des Rate Limitings (WP9/S10-05). Ohne Redis ist der " +
-      "Limiter prozesslokal: bei N Web-Containern ist das effektive Limit " +
-      "N × capacity und jeder Neustart hebt einen Login-Lockout auf.",
-    validate: (v) => (/^rediss?:\/\//.test(v) ? null : "keine redis://-URL"),
+      "Shared rate-limiting backend (WP9/S10-05). Without Redis the limiter " +
+      "is process-local: with N web containers the effective limit is " +
+      "N × capacity and every restart lifts a login lockout.",
+    validate: (v) => (/^rediss?:\/\//.test(v) ? null : "not a redis:// URL"),
   },
   {
     name: "GRC_WORKER_PASSWORD",
     roles: ["worker"],
     why:
-      "Passwort der Worker-Rolle grc_worker (WP2/S01-09, BYPASSRLS ohne " +
-      "SUPERUSER). deploy/provision-grc-app.sh muss damit gelaufen sein.",
+      "Password of the worker role grc_worker (WP2/S01-09, BYPASSRLS without " +
+      "SUPERUSER). deploy/provision-grc-app.sh must have run with it.",
   },
   {
     name: "AUTH_URL",
     roles: ["web"],
-    why: "Öffentliche Basis-URL für SSO-/SCIM-/SAML-Callbacks.",
+    why: "Public base URL for SSO/SCIM/SAML callbacks.",
     validate: (v) =>
       PROD && !/^https:\/\//.test(v)
-        ? "in Produktion muss die Basis-URL https sein"
+        ? "in production the base URL must be https"
         : null,
     requiredIf: () => !process.env.NEXTAUTH_URL,
   },
 ];
 
-// Zusatzregeln, die keine einzelne Variable prüfen, sondern eine Kombination.
+// Additional rules that check not a single variable but a combination.
 const CROSS_RULES = [
   {
     check: () =>
@@ -162,8 +162,8 @@ const CROSS_RULES = [
         process.env.S3_SECRET_ACCESS_KEY
       ),
     message:
-      "STORAGE_BACKEND=s3, aber S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY " +
-      "sind unvollständig — jeder DMS-Upload würde fehlschlagen.",
+      "STORAGE_BACKEND=s3, but S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY " +
+      "are incomplete — every DMS upload would fail.",
     roles: ["web", "worker"],
   },
   {
@@ -171,9 +171,9 @@ const CROSS_RULES = [
       (process.env.STORAGE_BACKEND ?? "local") === "local" &&
       !process.env.UPLOAD_DIR,
     message:
-      "STORAGE_BACKEND=local ohne UPLOAD_DIR: die DMS-Dateien landen im " +
-      "Container-Dateisystem und sind beim nächsten `docker compose up -d` weg " +
-      "(#S13-09b). UPLOAD_DIR setzen und als Volume mounten.",
+      "STORAGE_BACKEND=local without UPLOAD_DIR: the DMS files end up in the " +
+      "container file system and are gone after the next `docker compose up -d` " +
+      "(#S13-09b). Set UPLOAD_DIR and mount it as a volume.",
     roles: ["web"],
     warnOnly: true,
   },
@@ -181,9 +181,9 @@ const CROSS_RULES = [
     check: () =>
       ROLE === "web" && process.env.ARCTOS_ALLOW_PRIVILEGED_DB === "true",
     message:
-      "ARCTOS_ALLOW_PRIVILEGED_DB=true ist für die WEB-App gesetzt. Diese " +
-      "Ausnahme ist ausschliesslich für den Worker gedacht; für die Web-App " +
-      "hebt sie die Mandantentrennung auf (#S01-10).",
+      "ARCTOS_ALLOW_PRIVILEGED_DB=true is set for the WEB app. This " +
+      "exception is meant for the worker only; for the web app it removes " +
+      "tenant isolation (#S01-10).",
     roles: ["web"],
   },
   {
@@ -191,9 +191,9 @@ const CROSS_RULES = [
       process.env.ALLOW_DEMO_SEED_IN_PROD === "true" ||
       process.env.SEED_DEMO_DATA === "true",
     message:
-      "Demo-Seed in Produktion aktiviert (ALLOW_DEMO_SEED_IN_PROD / " +
-      "SEED_DEMO_DATA). Der Seed legt Konten mit öffentlich bekannten " +
-      "Passwörtern an (#SEC-F04, #S13-09e).",
+      "Demo seed enabled in production (ALLOW_DEMO_SEED_IN_PROD / " +
+      "SEED_DEMO_DATA). The seed creates accounts with publicly known " +
+      "passwords (#SEC-F04, #S13-09e).",
     roles: ["web", "worker"],
   },
 ];
@@ -206,12 +206,12 @@ for (const rule of RULES) {
   if (rule.requiredIf && !rule.requiredIf()) continue;
   const value = process.env[rule.name];
   if (value === undefined || value === "") {
-    errors.push(`${rule.name} ist nicht gesetzt. ${rule.why}`);
+    errors.push(`${rule.name} is not set. ${rule.why}`);
     continue;
   }
   if (isSecretName(rule.name) && isPlaceholder(value)) {
     errors.push(
-      `${rule.name} trägt noch den Platzhalterwert aus .env.example ("${value.slice(0, 24)}…"). ` +
+      `${rule.name} still holds the placeholder value from .env.example ("${value.slice(0, 24)}…"). ` +
         rule.why,
     );
     continue;
@@ -233,22 +233,22 @@ for (const rule of CROSS_RULES) {
 }
 
 const label = `[config:${ROLE}]`;
-for (const w of warnings) console.warn(`${label} WARNUNG: ${w}`);
+for (const w of warnings) console.warn(`${label} WARNING: ${w}`);
 
 if (!errors.length) {
   console.log(
-    `${label} Pflichtkonfiguration vollständig (${RULES.filter((r) => r.roles.includes(ROLE)).length} Variablen geprüft).`,
+    `${label} Mandatory configuration complete (${RULES.filter((r) => r.roles.includes(ROLE)).length} variables checked).`,
   );
   process.exit(0);
 }
 
 const header = PROD
-  ? `${label} FATAL: die Pflichtkonfiguration ist unvollständig — der Start wird abgebrochen.`
-  : `${label} WARNUNG: die Pflichtkonfiguration ist unvollständig (ausserhalb NODE_ENV=production nicht fatal).`;
+  ? `${label} FATAL: the mandatory configuration is incomplete — start-up is aborted.`
+  : `${label} WARNING: the mandatory configuration is incomplete (not fatal outside NODE_ENV=production).`;
 console.error(header);
 for (const e of errors) console.error(`  ✗ ${e}`);
 console.error(
-  `${label} Referenz: .env.example, docs/env-vars-reference.md und ` +
-    `docs/runbook.md §1 "Pflicht-Betriebsvariablen".`,
+  `${label} Reference: .env.example, docs/env-vars-reference.md and ` +
+    `docs/runbook.md §1 (mandatory operating variables).`,
 );
 process.exit(PROD ? 78 : 0); // 78 = EX_CONFIG (sysexits.h)

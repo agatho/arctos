@@ -1,21 +1,20 @@
-// [ARCTOS-FULL-2026-08-31 · OP-066] Die generische Vorlage, geprüft.
+// [ARCTOS-FULL-2026-08-31 · OP-066] The generic template, tested.
 //
-// `GenericNotification.tsx` ist die Schicht hinter **65** der 92
-// Vorlagenschlüssel (S10-03): jede Frist-, Eskalations- und Erinnerungsmail,
-// die keine eigene React-Vorlage hat, wird von dieser einen Datei gerendert.
-// Sie kam mit WP9 hinzu, und die Funktions-Coverage von `packages/email` fiel
-// dabei von 97,46 % auf 95,50 % — vier von fünf Funktionen dieser Datei waren
-// ungeprüft. Im Aggregat ging das unter; die relative Ratsche hat es gefangen.
+// `GenericNotification.tsx` is the layer behind **65** of the 92 template
+// keys (S10-03): every deadline, escalation and reminder mail that has no
+// React template of its own is rendered by this one file. It arrived with
+// WP9, and the function coverage of `packages/email` dropped from 97.46 % to
+// 95.50 % — four of five functions of this file were untested. In the
+// aggregate that went unnoticed; the relative ratchet caught it.
 //
-// Was hier geprüft wird, ist nicht „rendert ohne zu werfen" (das tut der
-// Smoke-Test), sondern die drei Zusagen aus dem Dateikopf:
+// What is tested here is not "renders without throwing" (the smoke test does
+// that), but the three promises from the file header:
 //
-//   1. Sie erfindet nichts. Ein Feld, das die Benachrichtigung nicht hat,
-//      erscheint nicht — kein "undefined", kein leeres Kästchen, kein Knopf
-//      ohne Ziel.
-//   2. Der Betreff folgt der Regel „Rubrik: Titel" und fällt in beiden
-//      Sprachen auf etwas Lesbares zurück, wenn eines von beidem fehlt.
-//   3. Der Schweregrad ist in der Ausgabe sichtbar und sprachabhängig.
+//   1. It invents nothing. A field the notification does not have does not
+//      appear — no "undefined", no empty box, no button without a target.
+//   2. The subject follows the rule "heading: title" and falls back to
+//      something readable in both languages if one of the two is missing.
+//   3. The severity is visible in the output and language-dependent.
 
 import { describe, it, expect } from "vitest";
 import { render } from "@react-email/render";
@@ -35,13 +34,13 @@ const BASE: GenericNotificationProps = {
   title: "Informationssicherheitsrichtlinie",
 };
 
-// `React.createElement` statt JSX: die Suite dieses Pakets läuft ohne
-// React-Plugin (`include: tests/**/*.test.ts`), wie die übrigen Tests hier.
+// `React.createElement` instead of JSX: this package's suite runs without
+// the React plugin (`include: tests/**/*.test.ts`), like the other tests here.
 const html = (props: Partial<GenericNotificationProps>) =>
   render(React.createElement(GenericNotification, { ...BASE, ...props }));
 
 describe("getSubject", () => {
-  it("setzt Rubrik und Titel zusammen", () => {
+  it("joins heading and title", () => {
     expect(
       getSubject(
         {
@@ -53,52 +52,52 @@ describe("getSubject", () => {
     ).toBe("Frist überschritten: DSGVO Art. 33");
   });
 
-  it("nimmt `title`, wenn `notificationTitle` fehlt", () => {
+  it("takes `title` when `notificationTitle` is missing", () => {
     expect(getSubject({ __headline: "A", title: "B" }, "de")).toBe("A: B");
   });
 
-  it("nimmt, was da ist, wenn nur eines von beidem da ist", () => {
+  it("takes what is there when only one of the two is present", () => {
     expect(getSubject({ __headline: "Nur Rubrik" }, "de")).toBe("Nur Rubrik");
     expect(getSubject({ notificationTitle: "Nur Titel" }, "en")).toBe(
       "Nur Titel",
     );
   });
 
-  it("fällt sprachabhängig zurück statt auf einen leeren Betreff", () => {
+  it("falls back per language instead of to an empty subject", () => {
     expect(getSubject({}, "de")).toBe("ARCTOS-Benachrichtigung");
     expect(getSubject({}, "en")).toBe("ARCTOS notification");
   });
 
-  it("verschluckt sich nicht an Feldern, die keine Zeichenketten sind", () => {
-    // `template_data` ist eine JSONB-Spalte: dort kann alles stehen.
+  it("does not choke on fields that are not strings", () => {
+    // `template_data` is a JSONB column: anything can be in there.
     expect(getSubject({ __headline: 42, notificationTitle: null }, "de")).toBe(
       "ARCTOS-Benachrichtigung",
     );
   });
 });
 
-describe("GenericNotification — erfindet nichts", () => {
-  it("zeigt Rubrik und Titel", async () => {
+describe("GenericNotification — invents nothing", () => {
+  it("shows heading and title", async () => {
     const out = await html({});
     expect(out).toContain("Richtlinie überfällig");
     expect(out).toContain("Informationssicherheitsrichtlinie");
   });
 
-  it("lässt Nachricht, Fakten und Knopf weg, wenn sie fehlen", async () => {
+  it("leaves out message, facts and button when they are missing", async () => {
     const out = await html({});
     expect(out).not.toContain("undefined");
     expect(out).not.toContain("In ARCTOS öffnen");
     expect(out).not.toContain("[object Object]");
   });
 
-  it("zeigt den Knopf nur mit Ziel — und dann mit genau diesem Ziel", async () => {
+  it("shows the button only with a target — and then with exactly that target", async () => {
     const url = "https://arctos.example.com/policies/abc-123";
     const out = await html({ actionUrl: url });
     expect(out).toContain("In ARCTOS öffnen");
     expect(out).toContain(url);
   });
 
-  it("rendert jede Tatsache als Paar aus Bezeichnung und Wert", async () => {
+  it("renders each fact as a pair of label and value", async () => {
     const out = await html({
       facts: [
         { label: "Fällig am", value: "2026-09-30" },
@@ -111,7 +110,7 @@ describe("GenericNotification — erfindet nichts", () => {
     expect(out).toContain("Lisa Schneider");
   });
 
-  it("grüßt mit Namen, wenn einer da ist, und sonst ohne", async () => {
+  it("greets by name when there is one, and without otherwise", async () => {
     expect(await html({ recipientName: "Lisa Schneider" })).toContain(
       "Hallo Lisa Schneider,",
     );
@@ -120,15 +119,15 @@ describe("GenericNotification — erfindet nichts", () => {
     expect(anonymous).not.toContain("Hallo undefined");
   });
 
-  it("nennt die Organisation nur, wenn sie bekannt ist", async () => {
+  it("names the organisation only when it is known", async () => {
     expect(await html({ orgName: "Meridian Holdings" })).toContain(
       "Meridian Holdings",
     );
   });
 });
 
-describe("GenericNotification — Sprache und Schweregrad", () => {
-  it("beschriftet jeden Schweregrad in beiden Sprachen verschieden", async () => {
+describe("GenericNotification — language and severity", () => {
+  it("labels each severity differently in the two languages", async () => {
     const severities: EmailSeverity[] = [
       "info",
       "action",
@@ -138,14 +137,14 @@ describe("GenericNotification — Sprache und Schweregrad", () => {
     for (const severity of severities) {
       const de = await html({ severity, lang: "de" });
       const en = await html({ severity, lang: "en" });
-      expect(de, `Schweregrad ${severity} rendert nichts`).not.toBe("");
-      // Die Sprachfassungen müssen sich unterscheiden — sonst ist eine der
-      // beiden ein Kopierfehler.
-      expect(de, `de und en sind identisch bei ${severity}`).not.toBe(en);
+      expect(de, `severity ${severity} renders nothing`).not.toBe("");
+      // The language versions must differ — otherwise one of the two is a
+      // copy-paste error.
+      expect(de, `de and en are identical for ${severity}`).not.toBe(en);
     }
   });
 
-  it("nennt den Schweregrad im Klartext, nicht als Kennung", async () => {
+  it("names the severity in plain words, not as a code", async () => {
     expect(await html({ severity: "critical", lang: "de" })).toContain(
       "Gesetzliche Frist",
     );
@@ -154,27 +153,27 @@ describe("GenericNotification — Sprache und Schweregrad", () => {
     );
   });
 
-  it("setzt `lang` am `html`-Element — Screenreader und Spamfilter lesen es", async () => {
+  it("sets `lang` on the `html` element — screen readers and spam filters read it", async () => {
     expect(await html({ lang: "en" })).toContain('lang="en"');
     expect(await html({ lang: "de" })).toContain('lang="de"');
   });
 });
 
-describe("sanitiseSubject — die Grenze für alle 26 Vorlagen", () => {
-  it("macht aus einem Zeilenumbruch ein Leerzeichen statt einer zweiten Kopfzeile", () => {
-    expect(sanitiseSubject("Frist\r\nBcc: angreifer@example.com\r\nX: y")).toBe(
-      "Frist Bcc: angreifer@example.com X: y",
+describe("sanitiseSubject — the boundary for all 26 templates", () => {
+  it("turns a line break into a space instead of a second header line", () => {
+    expect(sanitiseSubject("Frist\r\nBcc: attacker@example.com\r\nX: y")).toBe(
+      "Frist Bcc: attacker@example.com X: y",
     );
   });
 
-  it("gibt einen leeren Betreff zurück statt »[object Object]«", () => {
+  it('returns an empty subject instead of "[object Object]"', () => {
     expect(sanitiseSubject({ a: 1 })).toBe("");
     expect(sanitiseSubject(42)).toBe("");
     expect(sanitiseSubject(undefined)).toBe("");
     expect(sanitiseSubject(null)).toBe("");
   });
 
-  it("lässt einen gewöhnlichen Betreff unverändert", () => {
+  it("leaves an ordinary subject unchanged", () => {
     expect(sanitiseSubject("Richtlinie überfällig: ISMS-Leitlinie")).toBe(
       "Richtlinie überfällig: ISMS-Leitlinie",
     );

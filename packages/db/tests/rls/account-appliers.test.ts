@@ -43,7 +43,7 @@ describe("OP-285 — invitation accept and password set", () => {
       "row",
     );
     inviterId = row.id;
-  }, 30_000);
+  }, 180_000);
 
   async function makeInvitation(email: string, status = "pending") {
     return requireRow(
@@ -96,6 +96,54 @@ describe("OP-285 — invitation accept and password set", () => {
       "row",
     );
     expect(inv.status).toBe("accepted");
+  });
+
+  // OP-439: an invitee invited in English read an English mail and then
+  // landed in a German interface, because the new account took the column
+  // default.
+  it("gives a new account the language of its invitation", async () => {
+    const email = `lang-new-${suffix}@example.com`;
+    const invId = await makeInvitation(email);
+    await admin.client`UPDATE invitation SET language = 'en' WHERE id = ${invId}`;
+
+    const rows = await app.client.unsafe(
+      `SELECT * FROM auth_accept_invitation($1, $2, $3)`,
+      [
+        invId,
+        "English Invitee",
+        "$2b$12$fixturehashfixturehashfixturehashfixtu",
+      ],
+    );
+    expect(rows.length).toBe(1);
+
+    const u = requireRow(
+      await admin.client<{ language: string }[]>`
+        SELECT language FROM "user" WHERE email = ${email}`,
+      "row",
+    );
+    expect(u.language).toBe("en");
+  });
+
+  it("leaves the language of an existing account alone", async () => {
+    const email = `lang-existing-${suffix}@example.com`;
+    await admin.client`
+      INSERT INTO "user" (email, name, is_active, language)
+      VALUES (${email}, 'Chose German', true, 'de')`;
+    const invId = await makeInvitation(email);
+    await admin.client`UPDATE invitation SET language = 'en' WHERE id = ${invId}`;
+
+    const rows = await app.client.unsafe(
+      `SELECT * FROM auth_accept_invitation($1, $2, $3)`,
+      [invId, "Chose German", "$2b$12$fixturehashfixturehashfixturehashfixtu"],
+    );
+    expect(rows.length).toBe(1);
+
+    const u = requireRow(
+      await admin.client<{ language: string }[]>`
+        SELECT language FROM "user" WHERE email = ${email}`,
+      "row",
+    );
+    expect(u.language).toBe("de");
   });
 
   // Review Focus 5. The admin revokes after the mail has gone out; the

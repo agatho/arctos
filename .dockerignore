@@ -1,21 +1,21 @@
 # ============================================================================
-# Build-Kontext beider Produktionsimages.
+# Build context of both production images.
 #
 # [ARCTOS-FULL-2026-08-31 / WP10 · S08-11]
-# Das Worker-Image enthielt den kompletten Quellbaum: 412 getrackte
-# Testdateien, `deploy/` mit setup-hetzner.sh, harden-server.sh,
-# create-tenant.sh, db-backup.sh, offsite-sync.sh, Caddyfile und
-# provision-grc-app.sh, beide Compose-Dateien und 81 SQL-Dateien. Wer über
-# eine beliebige andere Schwachstelle Dateizugriff im Container erlangte, las
-# dort die vollständige Betriebsdokumentation der Zielumgebung — die
-# Landkarte für die laterale Bewegung lag im Image.
+# The worker image contained the complete source tree: 412 tracked
+# test files, `deploy/` with setup-hetzner.sh, harden-server.sh,
+# create-tenant.sh, db-backup.sh, offsite-sync.sh, Caddyfile and
+# provision-grc-app.sh, both compose files and 81 SQL files. Anyone who
+# gained file access in the container through any other vulnerability read
+# the complete operations documentation of the target environment there —
+# the map for lateral movement was in the image.
 #
-# Ausgeschlossen wird ab hier alles, was zur Laufzeit nachweislich nicht
-# gebraucht wird. Zusätzlich kopiert Dockerfile.worker den Quellbaum jetzt
-# gezielt statt per `COPY . .`.
+# From here on everything that is demonstrably not needed at runtime is
+# excluded. In addition, Dockerfile.worker now copies the source tree
+# selectively instead of via `COPY . .`.
 # ============================================================================
 
-# ── Build-Artefakte und VCS ────────────────────────────────────────────────
+# ── Build artefacts and VCS ────────────────────────────────────────────────
 node_modules
 .next
 dist
@@ -31,7 +31,7 @@ packages/*/dist
 packages/*/coverage
 *.tsbuildinfo
 
-# ── Secrets und Umgebungsdateien ───────────────────────────────────────────
+# ── Secrets and environment files ──────────────────────────────────────────
 *.env
 *.env.local
 *.env.production
@@ -39,26 +39,26 @@ packages/*/coverage
 deploy/.env.sample
 deploy/.env.production.example
 
-# [OP-315] Auf dem Zielhost IST der Build-Kontext /opt/arctos -- dasselbe
-# Verzeichnis, in dem `.backup.key` liegt. `Dockerfile:69` ist `COPY . .`, und
-# diese Liste kannte die Datei nicht, also landete der Backup-Schluessel in der
-# builder-Schicht. Nachgewiesen am 2026-10-09 ueber die containerd-Snapshots:
+# [OP-315] On the target host the build context IS /opt/arctos -- the same
+# directory in which `.backup.key` lives. `Dockerfile:69` is `COPY . .`, and
+# this list did not know the file, so the backup key ended up in the
+# builder layer. Proven on 2026-10-09 via the containerd snapshots:
 #
 #   /var/lib/containerd/.../snapshots/12058/fs/app/.backup.key
 #   /var/lib/containerd/.../snapshots/11987/fs/app/.backup.key
 #   /var/lib/containerd/.../snapshots/12246/fs/app/.backup.key
 #   /var/lib/containerd/.../snapshots/30/fs/.backup.key
 #
-# In den fertigen Abbildern steht er nicht: die Laufzeitstufen kopieren
-# einzelne Pfade aus dem builder, nicht den Baum, und nach GHCR geht nur die
-# Laufzeitstufe. Der Fund bleibt also auf dem Host. Trotzdem falsch -- ein
-# Schluessel, der jedes Backup oeffnet, hat in einer Bauschicht nichts zu
-# suchen. `*.key`/`*.pem` decken die naechste Datei dieser Art gleich mit ab.
+# It is not in the finished images: the runtime stages copy individual
+# paths from the builder, not the tree, and only the runtime stage goes to
+# GHCR. The finding therefore stays on the host. Still wrong -- a
+# key that opens every backup has no business being in a build layer.
+# `*.key`/`*.pem` cover the next file of this kind as well.
 .backup.key
 *.key
 *.pem
 
-# ── Dokumentation ──────────────────────────────────────────────────────────
+# ── Documentation ──────────────────────────────────────────────────────────
 docs
 docs-private
 CHANGELOG.md
@@ -68,15 +68,21 @@ SETUP.md
 README.md
 AGENTS.md
 CODEOWNERS
-# NOTICE und THIRD-PARTY-LICENSES.md werden von beiden Dockerfiles GEZIELT
-# hineinkopiert (#S08-16, Namensnennungspflicht von 441 Paketen bei
-# Weitergabe als Image); SBOM/ ebenso (#S08-12). Deshalb hier bewusst NICHT
-# ausgeschlossen.
+# NOTICE and THIRD-PARTY-LICENSES.md are copied in SELECTIVELY by both
+# Dockerfiles (#S08-16, attribution obligation of 441 packages when
+# distributed as an image); SBOM/ likewise (#S08-12). Therefore deliberately
+# NOT excluded here.
 
 # ── Tests (#S08-11) ────────────────────────────────────────────────────────
 tests
 apps/web/e2e
 **/tests/
+# [OP-465] Folders under apps/web/src/app are URL segments, not test suites:
+# `**/tests/` dropped `api/v1/controls/[id]/tests` from every image, and the
+# control detail page got a 404 for its test list. Re-included here; a test
+# (apps/web/src/__tests__/lib/dockerignore-app-routes.test.ts) keeps any new
+# such folder from disappearing silently.
+!apps/web/src/app/**/tests/
 **/__tests__/
 **/*.test.ts
 **/*.test.tsx
@@ -89,26 +95,26 @@ test-results
 vitest.coverage.shared.ts
 **/vitest.config.ts
 
-# ── Betriebstopologie (#S08-11) ────────────────────────────────────────────
-# Diese Dateien beschreiben Hoster, Reverse-Proxy, Backup-Ziel,
-# Mandanten-Namensschema und Provisionierungsablauf. Sie laufen auf dem
-# HOST, nie im Container.
+# ── Operations topology (#S08-11) ──────────────────────────────────────────
+# These files describe the hosting provider, reverse proxy, backup target,
+# tenant naming scheme and provisioning procedure. They run on the
+# HOST, never in the container.
 deploy/
 docker-compose.yml
 docker-compose.production.yml
 docker/
 
-# ── Betriebsartefakte im Deploy-Baum (#S13-19) ─────────────────────────────
-# Der Build-Kontext ist /opt/arctos — also GENAU das Verzeichnis, in das
-# update-all.sh waehrend des Deploys schreibt. `COPY . .` (Dockerfile:69)
-# nimmt alles mit, was hier nicht steht. `*.env` deckt `.env` ab, nicht
-# aber `.env.bak.<epoch>`, wie es der Env-Migrationsschritt erzeugt.
+# ── Operations artefacts in the deploy tree (#S13-19) ──────────────────────
+# The build context is /opt/arctos — i.e. EXACTLY the directory that
+# update-all.sh writes to during the deploy. `COPY . .` (Dockerfile:69)
+# takes everything that is not listed here. `*.env` covers `.env`, but
+# not `.env.bak.<epoch>`, as produced by the env migration step.
 *.bak
 *.bak.*
 tenants/
 deploy-history.jsonl
 trace.out
-# ── Sonstiges ──────────────────────────────────────────────────────────────
+# ── Miscellaneous ──────────────────────────────────────────────────────────
 .DS_Store
 *.log
 *.tmp.*

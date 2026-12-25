@@ -4,7 +4,7 @@ import { z } from "zod";
 
 // ─── Event Log Import ───────────────────────────────────────
 export const createEventLogImportSchema = z.object({
-  processId: z.string().uuid().optional(),
+  processId: z.string().guid().optional(),
   importName: z.string().min(1).max(500),
   formatSource: z.enum(["csv", "xes"]),
   columnMapping: z
@@ -14,6 +14,20 @@ export const createEventLogImportSchema = z.object({
       timestamp: z.string().min(1),
       resource: z.string().optional(),
     })
+    .optional(),
+  // [OP-388] The log itself. Without it the import had nothing to import.
+  // Either CSV text with a header row, mapped by columnMapping, or rows.
+  csv: z.string().max(5_000_000).optional(),
+  events: z
+    .array(
+      z.object({
+        caseId: z.string().min(1).max(200),
+        activity: z.string().min(1).max(500),
+        timestamp: z.string().datetime({ offset: true }),
+        resource: z.string().max(200).optional(),
+      }),
+    )
+    .max(50_000)
     .optional(),
 });
 
@@ -29,7 +43,7 @@ export const HIGHER_IS_BETTER_METRICS = [
 ] as const;
 
 export const createKpiDefinitionSchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   name: z.string().min(1).max(500),
   metricType: z.enum([
     "cycle_time",
@@ -58,14 +72,14 @@ export const createKpiDefinitionSchema = z.object({
         .optional(),
     })
     .optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
 });
 
 export const updateKpiDefinitionSchema = createKpiDefinitionSchema.partial();
 
 // ─── KPI Measurement ────────────────────────────────────────
 export const createKpiMeasurementSchema = z.object({
-  kpiDefinitionId: z.string().uuid(),
+  kpiDefinitionId: z.string().guid(),
   periodStart: z.string().date(),
   periodEnd: z.string().date(),
   actualValue: z.number(),
@@ -93,7 +107,7 @@ export function computeKpiStatus(
 
 // ─── Maturity Assessment ────────────────────────────────────
 export const submitMaturityAssessmentSchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   assessmentDate: z.string().date(),
   dimensionScores: z.object({
     documentation: z.number().min(1).max(5),
@@ -194,7 +208,7 @@ export const LEAN_8_WASTES = [
 ] as const;
 
 export const createVsmSchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   mapType: z.enum(["current_state", "future_state"]),
   title: z.string().min(1).max(500),
   diagramData: z.object({

@@ -3,6 +3,7 @@ import { updateControlSchema } from "@grc/shared";
 import { eq, and, isNull } from "drizzle-orm";
 import { requireModule } from "@grc/auth";
 import { withAuth, withAuditContext } from "@/lib/api";
+import { requireOwnershipForFirstLine } from "@/lib/first-line";
 import { emitEntityDeleted, emitEntityUpdated } from "@/lib/entity-events";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -107,12 +108,25 @@ export const PUT = withErrorHandler(async function PUT(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
+  // [OP-513] a control owner changes their own controls
+  const notOwner = requireOwnershipForFirstLine(ctx, [existing.ownerId]);
+  if (notOwner) return notOwner;
+
   const body = updateControlSchema.safeParse(await req.json());
   if (!body.success) {
     return Response.json(
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
+  }
+
+  // [OP-513] ... and cannot hand them to someone else or take one over
+  if (
+    body.data.ownerId !== undefined &&
+    body.data.ownerId !== existing.ownerId
+  ) {
+    const handover = requireOwnershipForFirstLine(ctx, []);
+    if (handover) return handover;
   }
 
   const updated = await withAuditContext(ctx, async (tx) => {

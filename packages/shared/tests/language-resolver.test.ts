@@ -15,13 +15,13 @@ import {
   SUPPORTED_LANGUAGES,
 } from "../src/utils/language-resolver";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] `arr[i]` is `T | undefined` under `noUncheckedIndexedAccess`.
+// In a test a missing element is not an edge case to be pushed away with `!`,
+// but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -258,13 +258,13 @@ describe("computeSourceHash", () => {
 
 describe("sanitizeTranslation", () => {
   // [ARCTOS-FULL-2026-08-31 / WP6 · S05-18]
-  // `sanitizeTranslation` escaped HTML-Entities IN DEN BESTAND. Eine
-  // Kontrolle "Vier-Augen-Prinzip bei Betraegen > 10.000 EUR" wurde als
-  // "... &gt; 10.000 EUR" gespeichert und erschien so in CSV-, XLSX- und
-  // PDF-Exporten sowie in nachgelagerten Prompts. Escaping gehoert an
-  // die Ausgabe (React tut es von selbst), nicht in die Datenbank —
-  // zumal an dieser Stelle gar kein XSS-Pfad besteht (S05-21).
-  it("escaped NICHT mehr — der Bestand bleibt roher Text", () => {
+  // `sanitizeTranslation` escaped HTML entities INTO THE STORED DATA. A
+  // control "four-eyes principle for amounts > 10.000 EUR" was stored as
+  // "... &gt; 10.000 EUR" and appeared that way in CSV, XLSX and PDF
+  // exports as well as in downstream prompts. Escaping belongs at the
+  // output (React does it by itself), not in the database — all the more
+  // so as there is no XSS path at this point at all (S05-21).
+  it("no longer escapes — stored data stays raw text", () => {
     expect(sanitizeTranslation('<script>alert("xss")</script>')).toBe(
       '<script>alert("xss")</script>',
     );
@@ -273,11 +273,11 @@ describe("sanitizeTranslation", () => {
     );
   });
 
-  it("laesst kaufmaennisches Und unveraendert", () => {
+  it("leaves the ampersand unchanged", () => {
     expect(sanitizeTranslation("A & B")).toBe("A & B");
   });
 
-  it("entfernt Steuerzeichen und unsichtbare Zeichen", () => {
+  it("removes control characters and invisible characters", () => {
     const rlo = String.fromCharCode(0x202e);
     const bell = String.fromCharCode(0x07);
     expect(sanitizeTranslation("a" + rlo + "b")).toBe("ab");
@@ -335,14 +335,14 @@ describe("SUPPORTED_LANGUAGES", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// [Welle 4b, Strang 6 · OP-065] `resolveField` und die Prototypenkette.
+// [Wave 4b, Strand 6 · OP-065] `resolveField` and the prototype chain.
 //
-// `noUncheckedIndexedAccess` hat an `field[Object.keys(field)[0]]` einen
-// Typfehler gemeldet; dahinter lag dieselbe Fehlerklasse wie in F-4
-// (`isValidWpTransition`). `field[userLang]` griff auf ein aus JSONB
-// gelesenes Objekt zu, ohne nach eigenen Schlüsseln zu fragen.
+// `noUncheckedIndexedAccess` reported a type error at
+// `field[Object.keys(field)[0]]`; behind it lay the same class of defect as
+// in F-4 (`isValidWpTransition`). `field[userLang]` accessed an object read
+// from JSONB without asking for own keys.
 //
-// Gemessen am 2026-09-03 gegen 01d0e4cc mit `field = { de: "Titel",
+// Measured on 2026-09-03 against 01d0e4cc with `field = { de: "Titel",
 // en: "Title" }`:
 //
 //   userLang="constructor" → typeof "function"  (function Object() …)
@@ -350,13 +350,12 @@ describe("SUPPORTED_LANGUAGES", () => {
 //   userLang="valueOf"     → typeof "function"
 //   userLang="__proto__"   → typeof "object"
 //
-// Die Signatur sagt `string`. Über die heutigen Routen ist das nicht
-// erreichbar (`translationExportQuerySchema` engt die Sprachkennung auf ein
-// `z.enum` ein) — aber die Zusicherung lag damit beim Aufrufer, nicht bei
-// dieser Funktion.
+// The signature says `string`. Via today's routes this is not reachable
+// (`translationExportQuerySchema` narrows the language code to a `z.enum`)
+// — but that left the guarantee with the caller, not with this function.
 // ─────────────────────────────────────────────────────────────────────────
-describe("resolveField — Schlüssel aus der Prototypenkette", () => {
-  const feld = { de: "Titel", en: "Title" };
+describe("resolveField — keys from the prototype chain", () => {
+  const field = { de: "Titel", en: "Title" };
 
   it.each([
     "constructor",
@@ -365,45 +364,46 @@ describe("resolveField — Schlüssel aus der Prototypenkette", () => {
     "hasOwnProperty",
     "__proto__",
     "isPrototypeOf",
-  ])("gibt für userLang=%s keine geerbte Eigenschaft zurück", (lang) => {
-    const r = resolveField(feld, lang, "de");
+  ])("returns no inherited property for userLang=%s", (lang) => {
+    const r = resolveField(field, lang, "de");
     expect(typeof r).toBe("string");
-    // Fällt auf die Organisationssprache zurück, wie für jede unbekannte
-    // Sprachkennung auch.
+    // Falls back to the organisation language, as for any unknown language
+    // code.
     expect(r).toBe("Titel");
   });
 
-  it("gibt auch als Organisationssprache keine geerbte Eigenschaft zurück", () => {
-    const r = resolveField(feld, "fr", "constructor");
+  it("returns no inherited property as the organisation language either", () => {
+    const r = resolveField(field, "fr", "constructor");
     expect(typeof r).toBe("string");
-    // Rückfall auf den ersten vorhandenen Schlüssel.
+    // Fallback to the first existing key.
     expect(r).toBe("Titel");
   });
 
-  it("liefert keinen Nicht-String, wenn im JSONB kein String steht", () => {
-    // Ein JSONB-Feld kann alles tragen. Bis hierher lief eine Zahl ungeprüft
-    // durch `??` und wurde als `string` zurückgegeben — gemessen gegen
-    // 01d0e4cc: `resolveField({de: 42, …}, "de", "en")` gab die ZAHL 42.
+  it("returns no non-string when the JSONB holds no string", () => {
+    // A JSONB field can carry anything. Until now a number ran unchecked
+    // through `??` and was returned as `string` — measured against
+    // 01d0e4cc: `resolveField({de: 42, …}, "de", "en")` returned the NUMBER
+    // 42.
     //
-    // Die Rückfallkette selbst bleibt unverändert (Nutzersprache →
-    // Organisationssprache → ERSTER Schlüssel, nicht: erster brauchbarer);
-    // neu ist allein, dass ein Nicht-String als „nicht vorhanden" gilt und
-    // damit "" herauskommt statt eines falsch typisierten Werts.
-    const gemischt = { de: 42, en: { a: 1 }, fr: "Titre" } as unknown as Record<
+    // The fallback chain itself stays unchanged (user language →
+    // organisation language → FIRST key, not: first usable one); the only
+    // new thing is that a non-string counts as "not present" and thus ""
+    // comes out instead of a wrongly typed value.
+    const mixed = { de: 42, en: { a: 1 }, fr: "Titre" } as unknown as Record<
       string,
       string
     >;
-    expect(typeof resolveField(gemischt, "de", "en")).toBe("string");
-    expect(resolveField(gemischt, "de", "en")).toBe("");
-    // Steht an der Nutzersprache ein String, greift er wie bisher.
-    expect(resolveField(gemischt, "fr", "en")).toBe("Titre");
+    expect(typeof resolveField(mixed, "de", "en")).toBe("string");
+    expect(resolveField(mixed, "de", "en")).toBe("");
+    // If there is a string at the user language, it applies as before.
+    expect(resolveField(mixed, "fr", "en")).toBe("Titre");
   });
 
-  it("verhält sich für gewöhnliche Sprachkennungen unverändert", () => {
-    expect(resolveField(feld, "de", "en")).toBe("Titel");
-    expect(resolveField(feld, "en", "de")).toBe("Title");
-    expect(resolveField(feld, "fr", "en")).toBe("Title");
-    expect(resolveField(feld, "fr", "es")).toBe("Titel");
+  it("behaves unchanged for ordinary language codes", () => {
+    expect(resolveField(field, "de", "en")).toBe("Titel");
+    expect(resolveField(field, "en", "de")).toBe("Title");
+    expect(resolveField(field, "fr", "en")).toBe("Title");
+    expect(resolveField(field, "fr", "es")).toBe("Titel");
     expect(resolveField({}, "de", "en")).toBe("");
   });
 });

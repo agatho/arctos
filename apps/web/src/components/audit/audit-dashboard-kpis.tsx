@@ -1,6 +1,9 @@
 "use client";
 
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `auditAdvanced.auditDashboardKpis` now.
+
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ClipboardCheck,
   Activity,
@@ -30,6 +33,7 @@ interface Kpis {
 }
 
 export function AuditDashboardKpis() {
+  const t = useTranslations("auditAdvanced.auditDashboardKpis");
   const [kpis, setKpis] = useState<Kpis | null>(null);
 
   useEffect(() => {
@@ -49,70 +53,70 @@ export function AuditDashboardKpis() {
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
       <Tile
         icon={<Database className="h-4 w-4" />}
-        label="Audits total"
+        label={t("totalAudits")}
         value={kpis.total_audits}
       />
       <Tile
         icon={<ClipboardCheck className="h-4 w-4" />}
-        label="Planned"
+        label={t("planned")}
         value={kpis.planned}
       />
       <Tile
         icon={<Activity className="h-4 w-4" />}
-        label="In progress"
+        label={t("inProgress")}
         value={kpis.in_progress}
         tone="info"
       />
       <Tile
         icon={<Clock className="h-4 w-4" />}
-        label="Pending close"
+        label={t("pendingClose")}
         value={kpis.pending_close}
         tone="warn"
       />
       <Tile
         icon={<CheckCircle2 className="h-4 w-4" />}
-        label="Completed"
+        label={t("completed")}
         value={kpis.completed}
         tone="ok"
       />
       <Tile
         icon={<AlertTriangle className="h-4 w-4" />}
-        label="Overdue"
+        label={t("overdue")}
         value={kpis.overdue}
         tone="bad"
       />
       <Tile
         icon={<AlertOctagon className="h-4 w-4" />}
-        label="Open findings"
+        label={t("openFindings")}
         value={kpis.open}
         tone="warn"
       />
       <Tile
         icon={<ShieldAlert className="h-4 w-4" />}
-        label="Open critical"
+        label={t("openCritical")}
         value={kpis.open_critical}
         tone="bad"
       />
       <Tile
         icon={<AlertTriangle className="h-4 w-4" />}
-        label="Open high"
+        label={t("openHigh")}
         value={kpis.open_high}
         tone="warn"
       />
       <Tile
         icon={<Clock className="h-4 w-4" />}
-        label="Remediation overdue"
+        label={t("overdueRemediation")}
         value={kpis.overdue_remediation}
         tone="bad"
       />
       <Tile
         icon={<Database className="h-4 w-4" />}
-        label="Universe entries"
+        label={t("totalUniverse")}
         value={kpis.total_universe}
       />
       <Tile
         icon={<Clock className="h-4 w-4" />}
-        label="Audit-cycle overdue"
+        label={t("overdueAuditCycle")}
         value={kpis.overdue_audit_cycle}
         tone="bad"
       />

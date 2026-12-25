@@ -4,7 +4,7 @@ export { BACKOFF_STEPS_MS, MAX_RETRIES, nextAttemptDelayMs } from "./backoff";
 export { TokenBucket } from "./throttle";
 export { deriveIdempotencyKey } from "./idempotency";
 export type { IdempotencyInput } from "./idempotency";
-export { enqueueEmail } from "./enqueue";
+export { enqueueEmail, MAIL_ATTACHMENT_MAX_BYTES } from "./enqueue";
 export type { EnqueueEmailParams, EnqueueResult } from "./enqueue";
 export { claimBatch, reclaimExpiredLeases } from "./claim";
 export type { ClaimedRow } from "./claim";

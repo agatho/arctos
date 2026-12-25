@@ -65,12 +65,6 @@ const SOURCE_STYLES: Record<ProtectionSource, string> = {
   inherited: "bg-gray-100 text-gray-500 border-gray-200",
 };
 
-const SOURCE_LABELS: Record<ProtectionSource, { en: string; de: string }> = {
-  bia: { en: "BIA Result", de: "BIA-Ergebnis" },
-  manual: { en: "Manual", de: "Manuell" },
-  inherited: { en: "Inherited", de: "Vererbt" },
-};
-
 // ──────────────────────────────────────────────────────────────
 // Page
 // ──────────────────────────────────────────────────────────────
@@ -86,14 +80,15 @@ export default function IsmsProtectionNeedsPage() {
 
 function ProtectionNeedsInner() {
   const t = useTranslations("isms");
+  const tAssets = useTranslations("assets");
   const [search, setSearch] = useState("");
   const [protectionFilter, setProtectionFilter] = useState("__all__");
   const [sourceFilter, setSourceFilter] = useState("__all__");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Derselbe Endpunkt wie
-  // `isms/assets`, darum derselbe Schlüssel — beide Seiten teilen den Cache.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The same endpoint as `isms/assets`, hence
+  // the same key — both pages share the cache.
   const {
     data: assets = [],
     isPending: loading,
@@ -229,9 +224,13 @@ function ProtectionNeedsInner() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="__all__">{t("allLevels")}</SelectItem>
-            <SelectItem value="normal">Normal</SelectItem>
-            <SelectItem value="high">High / Hoch</SelectItem>
-            <SelectItem value="very_high">Very High / Sehr Hoch</SelectItem>
+            <SelectItem value="normal">
+              {t("protectionLevels.normal")}
+            </SelectItem>
+            <SelectItem value="high">{t("protectionLevels.high")}</SelectItem>
+            <SelectItem value="very_high">
+              {t("protectionLevels.very_high")}
+            </SelectItem>
             <SelectItem value="unclassified">{t("unclassified")}</SelectItem>
           </SelectContent>
         </Select>
@@ -242,8 +241,12 @@ function ProtectionNeedsInner() {
           <SelectContent>
             <SelectItem value="__all__">{t("allSources")}</SelectItem>
             <SelectItem value="bia">BIA</SelectItem>
-            <SelectItem value="manual">Manual</SelectItem>
-            <SelectItem value="inherited">Inherited</SelectItem>
+            <SelectItem value="manual">
+              {t("protectionSources.manual")}
+            </SelectItem>
+            <SelectItem value="inherited">
+              {t("protectionSources.inherited")}
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -295,7 +298,8 @@ function ProtectionNeedsInner() {
                       </span>
                       {a.assetTier && (
                         <Badge variant="outline" className="ml-2 text-[10px]">
-                          {a.assetTier}
+                          {/* [OP-443] Was the raw enum value, glued to the name. */}
+                          {tAssets(`tiers.${a.assetTier}`)}
                         </Badge>
                       )}
                     </td>
@@ -316,7 +320,7 @@ function ProtectionNeedsInner() {
                         variant="outline"
                         className={SOURCE_STYLES[source]}
                       >
-                        {SOURCE_LABELS[source].en}
+                        {t(`protectionSources.${source}`)}
                       </Badge>
                     </td>
                   </tr>

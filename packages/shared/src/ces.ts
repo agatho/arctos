@@ -43,9 +43,9 @@ export function computeCES(params: {
     overduePenalty = 50;
   }
 
-  // findingPenalty nach ISO 19011 § 3.4 — major=-30, minor=-15, OFI=-5.
-  // Legacy-Werte (significant_/insignificant_nonconformity, improvement_requirement)
-  // werden als Synonym behandelt damit Bestandsdaten den gleichen Score liefern.
+  // findingPenalty per ISO 19011 § 3.4 — major=-30, minor=-15, OFI=-5.
+  // Legacy values (significant_/insignificant_nonconformity, improvement_requirement)
+  // are treated as synonyms so that existing data yields the same score.
   const findingPenalty = params.openFindings.reduce((sum, f) => {
     if (
       f.severity === "major_nonconformity" ||
@@ -65,7 +65,7 @@ export function computeCES(params: {
     ) {
       return sum + 5;
     }
-    // observation / recommendation / positive / conforming: kein Penalty
+    // observation / recommendation / positive / conforming: no penalty
     return sum;
   }, 0);
 

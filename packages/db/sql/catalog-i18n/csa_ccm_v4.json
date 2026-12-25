@@ -1,0 +1,561 @@
+{
+  "source": "csa_ccm_v4",
+  "entries": [
+    {
+      "code": "A&A",
+      "name_de": "Audit und Assurance",
+      "description_de": "Domäne für Audit, Prüfung und Compliance."
+    },
+    {
+      "code": "A&A-01",
+      "name_de": "Richtlinien und Verfahren für Audit und Assurance",
+      "description_de": "Die Organisation legt Richtlinien und Verfahren für Audit und Assurance fest, genehmigt und kommuniziert sie, wendet sie an und hält sie aktuell."
+    },
+    {
+      "code": "A&A-02",
+      "name_de": "Unabhängige Prüfungen",
+      "description_de": "Regelt, dass unabhängige Audit- und Assurance-Prüfungen in geplanten Abständen nach anerkannten Standards stattfinden."
+    },
+    {
+      "code": "A&A-03",
+      "name_de": "Risikobasierte Prüfungsplanung",
+      "description_de": "Audits und Assurance-Prüfungen werden unabhängig und risikoorientiert geplant."
+    },
+    {
+      "code": "A&A-04",
+      "name_de": "Einhaltung von Anforderungen",
+      "description_de": "Stellt sicher, dass die Einhaltung relevanter Standards sowie gesetzlicher, regulatorischer und vertraglicher Anforderungen überprüft wird."
+    },
+    {
+      "code": "A&A-05",
+      "name_de": "Auditmanagementprozess",
+      "description_de": "Die Organisation definiert einen Auditmanagementprozess, der Planung, Risikoanalyse, Bewertung von Sicherheitskontrollen und Berichterstattung abdeckt, und setzt ihn um."
+    },
+    {
+      "code": "A&A-06",
+      "name_de": "Behebung von Feststellungen",
+      "description_de": "Ein risikobasierter Plan für Korrekturmaßnahmen zur Behebung von Prüfungsfeststellungen wird eingerichtet, umgesetzt und gepflegt."
+    },
+    {
+      "code": "AIS",
+      "name_de": "Anwendungs- und Schnittstellensicherheit",
+      "description_de": "Domäne für die Sicherheit von Anwendungen und APIs."
+    },
+    {
+      "code": "AIS-01",
+      "name_de": "Richtlinien und Verfahren zur Anwendungs- und Schnittstellensicherheit",
+      "description_de": "Die Organisation legt Richtlinien und Verfahren zur Sicherheit von Anwendungen und Schnittstellen fest."
+    },
+    {
+      "code": "AIS-02",
+      "name_de": "Sicherheitsanforderungen für Anwendungen (Baseline)",
+      "description_de": "Grundlegende Sicherheitsanforderungen für die verschiedenen Anwendungen werden festgelegt, dokumentiert und aktuell gehalten."
+    },
+    {
+      "code": "AIS-03",
+      "name_de": "Kennzahlen zur Anwendungssicherheit",
+      "description_de": "Regelt die Festlegung und Nutzung technischer und betrieblicher Kennzahlen zur Anwendungssicherheit."
+    },
+    {
+      "code": "AIS-04",
+      "name_de": "Sichere Anwendungsentwicklung",
+      "description_de": "Prozesse für Entwurf, Entwicklung, Bereitstellung und Betrieb sicherer Anwendungen werden definiert, umgesetzt und regelmäßig bewertet."
+    },
+    {
+      "code": "AIS-05",
+      "name_de": "Automatisierte Sicherheitstests für Anwendungen",
+      "description_de": "Stellt sicher, dass Prozesse für automatisierte Sicherheitstests eingeführt und bewertet werden."
+    },
+    {
+      "code": "AIS-06",
+      "name_de": "Automatisierte sichere Anwendungsbereitstellung",
+      "description_de": "Die Organisation schafft Strategien und Fähigkeiten, um Anwendungen sicher, standardisiert und regelkonform bereitzustellen."
+    },
+    {
+      "code": "AIS-07",
+      "name_de": "Behebung von Anwendungsschwachstellen",
+      "description_de": "Ein Prozess zur Behebung von Schwachstellen in Anwendungen wird definiert und umgesetzt."
+    },
+    {
+      "code": "BCR",
+      "name_de": "Business Continuity Management",
+      "description_de": "Domäne für Business Continuity Management und operative Resilienz.",
+      "same_as_en": true
+    },
+    {
+      "code": "BCR-01",
+      "name_de": "Richtlinien und Verfahren für das Business Continuity Management",
+      "description_de": "Die Organisation legt Richtlinien und Verfahren für das Business Continuity Management fest."
+    },
+    {
+      "code": "BCR-02",
+      "name_de": "Risikobeurteilung und Business-Impact-Analyse",
+      "description_de": "Die Auswirkungen von Geschäftsunterbrechungen werden mittels Analyse ermittelt."
+    },
+    {
+      "code": "BCR-03",
+      "name_de": "Business-Continuity-Strategie",
+      "description_de": "Regelt Strategien, mit denen die Auswirkungen von Geschäftsunterbrechungen verringert, ausgehalten und überwunden werden."
+    },
+    {
+      "code": "BCR-04",
+      "name_de": "Business-Continuity-Planung",
+      "description_de": "Business-Continuity-Pläne werden erstellt, dokumentiert, genehmigt, kommuniziert, angewendet, bewertet und gepflegt."
+    },
+    {
+      "code": "BCR-05",
+      "name_de": "Dokumentation",
+      "description_de": "Stellt sicher, dass die zur Unterstützung des BCM-Programms relevante Dokumentation erstellt, ermittelt und beschafft wird."
+    },
+    {
+      "code": "BCR-06",
+      "name_de": "Business-Continuity-Übungen",
+      "description_de": "Business-Continuity-Pläne werden in geplanten Abständen geübt und getestet."
+    },
+    {
+      "code": "BCR-07",
+      "name_de": "Kommunikation",
+      "description_de": "Regelt die Kommunikation mit Stakeholdern und Beteiligten während Business-Continuity- und Resilienzverfahren."
+    },
+    {
+      "code": "BCR-08",
+      "name_de": "Datensicherung",
+      "description_de": "In der Cloud gespeicherte Daten werden regelmäßig gesichert."
+    },
+    {
+      "code": "BCR-09",
+      "name_de": "Notfallplan für Katastrophenfälle",
+      "description_de": "Ein Plan zur Reaktion auf Katastrophenfälle wird erstellt, dokumentiert, genehmigt, kommuniziert und gepflegt."
+    },
+    {
+      "code": "BCR-10",
+      "name_de": "Übung des Notfallplans",
+      "description_de": "Der Plan zur Reaktion auf Katastrophenfälle wird in geplanten Abständen geübt."
+    },
+    {
+      "code": "BCR-11",
+      "name_de": "Redundanz von Betriebsmitteln",
+      "description_de": "Stellt die Verfügbarkeit sicher, indem Betriebsmittel redundant ausgelegt werden."
+    },
+    {
+      "code": "CCC",
+      "name_de": "Änderungssteuerung und Konfigurationsmanagement",
+      "description_de": "Domäne für Änderungssteuerung und Konfigurationsmanagement."
+    },
+    {
+      "code": "CCC-01",
+      "name_de": "Richtlinien und Verfahren für das Änderungsmanagement",
+      "description_de": "Die Organisation legt Richtlinien und Verfahren für das Änderungsmanagement fest, dokumentiert sie und hält sie aktuell."
+    },
+    {
+      "code": "CCC-02",
+      "name_de": "Qualitätsprüfung",
+      "description_de": "Änderungen durchlaufen einen festgelegten Prozess für Qualitätssicherung, Genehmigung und Test."
+    },
+    {
+      "code": "CCC-03",
+      "name_de": "Technologie für das Änderungsmanagement",
+      "description_de": "Regelt den Umgang mit Risiken, die bei Änderungen an Assets der Organisation entstehen."
+    },
+    {
+      "code": "CCC-04",
+      "name_de": "Schutz vor unautorisierten Änderungen",
+      "description_de": "Stellt sicher, dass Assets der Organisation nicht unautorisiert hinzugefügt, entfernt, aktualisiert oder verwaltet werden können."
+    },
+    {
+      "code": "CCC-05",
+      "name_de": "Änderungsvereinbarungen",
+      "description_de": "Vereinbarungen über Änderungen durch den Dienstleister werden in die Kundenverträge aufgenommen."
+    },
+    {
+      "code": "CCC-06",
+      "name_de": "Baseline für das Änderungsmanagement",
+      "description_de": "Für alle relevanten genehmigten Änderungen werden Baselines im Änderungsmanagement festgelegt."
+    },
+    {
+      "code": "CCC-07",
+      "name_de": "Erkennung von Baseline-Abweichungen",
+      "description_de": "Abweichungen von Baselines werden durch Erkennungsmaßnahmen mit proaktiver Benachrichtigung festgestellt."
+    },
+    {
+      "code": "CCC-08",
+      "name_de": "Ausnahmemanagement",
+      "description_de": "Regelt ein Verfahren für den Umgang mit Ausnahmen einschließlich Notfalländerungen."
+    },
+    {
+      "code": "CCC-09",
+      "name_de": "Rücknahme von Änderungen",
+      "description_de": "Ein Prozess, um Änderungen mit negativen Auswirkungen proaktiv zurückzunehmen, wird definiert und umgesetzt."
+    },
+    {
+      "code": "CEK",
+      "name_de": "Kryptografie, Verschlüsselung und Schlüsselmanagement",
+      "description_de": "Domäne für Kryptografie und Schlüsselmanagement."
+    },
+    {
+      "code": "CEK-01",
+      "name_de": "Richtlinien und Verfahren für Verschlüsselung und Schlüsselmanagement",
+      "description_de": "Die Organisation legt Richtlinien für Verschlüsselung und Schlüsselmanagement fest."
+    },
+    {
+      "code": "CEK-03",
+      "name_de": "Datenverschlüsselung",
+      "description_de": "Regelt technische, betriebliche und organisatorische Anforderungen an den kryptografischen Schutz von Daten."
+    },
+    {
+      "code": "CEK-07",
+      "name_de": "Verschlüsselungsalgorithmen",
+      "description_de": "Stellt sicher, dass ausschließlich zugelassene Verschlüsselungsalgorithmen mit ausreichender Schlüssellänge verwendet werden."
+    },
+    {
+      "code": "CEK-09",
+      "name_de": "Schlüsselerzeugung",
+      "description_de": "Schlüssel werden mit zugelassenen Verfahren sicher erzeugt."
+    },
+    {
+      "code": "CEK-13",
+      "name_de": "Schlüsselspeicherung",
+      "description_de": "Schlüssel werden in dedizierten Schlüsseltresoren bzw. HSMs mit strengen Zugriffskontrollen sicher aufbewahrt."
+    },
+    {
+      "code": "CEK-19",
+      "name_de": "Schlüsselrotation",
+      "description_de": "Prozesse, Verfahren und technische Maßnahmen zum Wechsel kryptografischer Schlüssel werden definiert, umgesetzt und bewertet."
+    },
+    {
+      "code": "DCS",
+      "name_de": "Rechenzentrumssicherheit",
+      "description_de": "Domäne für die Sicherheit von Rechenzentren."
+    },
+    {
+      "code": "DCS-01",
+      "name_de": "Richtlinie zur Entsorgung externer Betriebsmittel",
+      "description_de": "Die Organisation legt Richtlinien für die Entsorgung von Betriebsmitteln außerhalb ihrer Standorte fest."
+    },
+    {
+      "code": "DCS-04",
+      "name_de": "Sichere Entsorgung",
+      "description_de": "Betriebsmittel, die Daten enthalten, werden mit branchenüblichen Verfahren sicher entsorgt."
+    },
+    {
+      "code": "DCS-08",
+      "name_de": "Identifizierung von Betriebsmitteln",
+      "description_de": "Betriebsmittel werden über Seriennummern der Hersteller und Inventare eindeutig identifiziert."
+    },
+    {
+      "code": "DCS-09",
+      "name_de": "Zutrittsberechtigung für Sicherheitsbereiche",
+      "description_de": "Stellt sicher, dass nur autorisiertes Personal Zutritt zu Sicherheitsbereichen erhält."
+    },
+    {
+      "code": "DSP",
+      "name_de": "Datensicherheit und Datenschutz",
+      "description_de": "Domäne für Datensicherheit und Datenschutz über den Lebenszyklus der Daten."
+    },
+    {
+      "code": "DSP-01",
+      "name_de": "Richtlinien und Verfahren zu Sicherheit und Datenschutz",
+      "description_de": "Die Organisation legt Richtlinien und Verfahren zu Sicherheit und Datenschutz für personenbezogene und sensible Daten fest und hält sie aktuell."
+    },
+    {
+      "code": "DSP-04",
+      "name_de": "Datenklassifizierung",
+      "description_de": "Daten und datenhaltende Objekte werden nach Datentyp, Wert, Sensibilität und Kritikalität klassifiziert."
+    },
+    {
+      "code": "DSP-05",
+      "name_de": "Dokumentation der Datenflüsse",
+      "description_de": "Datenflüsse werden dokumentiert, damit erkennbar ist, welche Daten wo verarbeitet, gespeichert oder übertragen werden."
+    },
+    {
+      "code": "DSP-06",
+      "name_de": "Dateneigentümerschaft und Datenverantwortung",
+      "description_de": "Eigentümerschaft und Verantwortung für alle relevanten personenbezogenen und sensiblen Daten werden dokumentiert."
+    },
+    {
+      "code": "DSP-10",
+      "name_de": "Übermittlung sensibler Daten",
+      "description_de": "Regelt Prozesse für die Übermittlung sensibler Daten und deren regelmäßige Bewertung."
+    },
+    {
+      "code": "DSP-17",
+      "name_de": "Schutz sensibler Daten",
+      "description_de": "Stellt sicher, dass schutzbedürftige Daten vor unbefugtem Zugriff geschützt sind."
+    },
+    {
+      "code": "GRC",
+      "name_de": "Governance, Risiko und Compliance",
+      "description_de": "Domäne für Governance, Risikomanagement und Compliance."
+    },
+    {
+      "code": "GRC-01",
+      "name_de": "Richtlinien und Verfahren für das Governance-Programm",
+      "description_de": "Die Organisation richtet ein Programm für Informationssicherheit und Governance ein und hält es aktuell."
+    },
+    {
+      "code": "GRC-04",
+      "name_de": "Ausnahmeprozess für Richtlinien",
+      "description_de": "Regelt einen genehmigten Prozess für Ausnahmen von Informationssicherheitsrichtlinien, der eingehalten wird."
+    },
+    {
+      "code": "GRC-05",
+      "name_de": "Informationssicherheitsprogramm",
+      "description_de": "Ein Informationssicherheitsprogramm wird entwickelt und umgesetzt."
+    },
+    {
+      "code": "GRC-06",
+      "name_de": "Verantwortlichkeitsmodell für Governance",
+      "description_de": "Verantwortlichkeiten für Governance, Risikomanagement und Compliance werden festgelegt und dokumentiert."
+    },
+    {
+      "code": "HRS",
+      "name_de": "Personalwesen",
+      "description_de": "Domäne für Sicherheit im Personalbereich."
+    },
+    {
+      "code": "HRS-01",
+      "name_de": "Richtlinien und Verfahren zur Hintergrundüberprüfung",
+      "description_de": "Die Organisation legt Richtlinien für Hintergrundüberprüfungen von Personal fest."
+    },
+    {
+      "code": "HRS-04",
+      "name_de": "Beendigung des Beschäftigungsverhältnisses",
+      "description_de": "Regelt den Umgang mit Informationszugängen und Assets bei Beendigung eines Beschäftigungsverhältnisses."
+    },
+    {
+      "code": "HRS-09",
+      "name_de": "Schulung zur Sicherheitssensibilisierung",
+      "description_de": "Die Beschäftigten erhalten Sensibilisierungsschulungen zu Informationssicherheit und Datenschutz."
+    },
+    {
+      "code": "HRS-11",
+      "name_de": "Sensibilisierung und Schulung zu personenbezogenen und sensiblen Daten",
+      "description_de": "Stellt sicher, dass die Beschäftigten die für ihre Rolle geltenden gesetzlichen, regulatorischen und vertraglichen Anforderungen kennen."
+    },
+    {
+      "code": "IAM",
+      "name_de": "Identitäts- und Zugriffsmanagement",
+      "description_de": "Domäne für Identitäts- und Zugriffsmanagement (IAM)."
+    },
+    {
+      "code": "IAM-01",
+      "name_de": "Richtlinien und Verfahren für das Identitäts- und Zugriffsmanagement",
+      "description_de": "Die Organisation legt Richtlinien für das Identitäts- und Zugriffsmanagement fest."
+    },
+    {
+      "code": "IAM-02",
+      "name_de": "Richtlinie für starke Passwörter",
+      "description_de": "Regelt Vorgaben für starke Passwörter in einer eigenen Richtlinie."
+    },
+    {
+      "code": "IAM-04",
+      "name_de": "Identitätsinventar",
+      "description_de": "Ein Inventar der Identitäten, die auf Assets der Organisation zugreifen, wird gepflegt."
+    },
+    {
+      "code": "IAM-08",
+      "name_de": "Überprüfung von Benutzerzugriffen",
+      "description_de": "Zugriffsrechte auf Systeme und Daten werden regelmäßig überprüft und angepasst."
+    },
+    {
+      "code": "IAM-09",
+      "name_de": "Funktionstrennung",
+      "description_de": "Durch Funktionstrennung werden Interessenkonflikte verringert."
+    },
+    {
+      "code": "IAM-14",
+      "name_de": "Starke Authentisierung",
+      "description_de": "Stellt sicher, dass alle Konten mit Zugriff auf Systeme im Geltungsbereich durch Multi-Faktor-Authentisierung (MFA) geschützt sind."
+    },
+    {
+      "code": "IPY",
+      "name_de": "Interoperabilität und Portabilität",
+      "description_de": "Domäne für Interoperabilität und Portabilität."
+    },
+    {
+      "code": "IPY-01",
+      "name_de": "Richtlinien und Verfahren zu Interoperabilität und Portabilität",
+      "description_de": "Die Organisation legt Richtlinien zu Interoperabilität und Portabilität fest."
+    },
+    {
+      "code": "IPY-02",
+      "name_de": "Verfügbarkeit von Anwendungsschnittstellen",
+      "description_de": "Cloud-Kunden werden Programmierschnittstellen (APIs) zur Nutzung bereitgestellt."
+    },
+    {
+      "code": "IPY-03",
+      "name_de": "Sicheres Management von Interoperabilität und Portabilität",
+      "description_de": "Regelt den Einsatz sicherer Zugriffsmethoden zwischen Anbietern und zwischen Kunden."
+    },
+    {
+      "code": "IPY-04",
+      "name_de": "Vertragliche Pflichten zur Datenportabilität",
+      "description_de": "Stellt sicher, dass Daten von Cloud-Kunden in branchenüblichen Formaten exportiert werden können."
+    },
+    {
+      "code": "IVS",
+      "name_de": "Infrastruktur- und Virtualisierungssicherheit",
+      "description_de": "Domäne für die Sicherheit von Infrastruktur und Virtualisierung."
+    },
+    {
+      "code": "IVS-01",
+      "name_de": "Richtlinien und Verfahren zur Infrastruktur- und Virtualisierungssicherheit",
+      "description_de": "Die Organisation legt Richtlinien zur Sicherheit von Infrastruktur und Virtualisierung fest."
+    },
+    {
+      "code": "IVS-03",
+      "name_de": "Netzwerksicherheit",
+      "description_de": "Eingehender, ausgehender und interner (Ost-West-)Netzwerkverkehr wird durch Netzwerksicherheitsmaßnahmen kontrolliert."
+    },
+    {
+      "code": "IVS-04",
+      "name_de": "Härtung von Betriebssystemen und Basiskontrollen",
+      "description_de": "Host- und Gast-Betriebssysteme, Hypervisoren und die Steuerungsebene der Infrastruktur werden gehärtet."
+    },
+    {
+      "code": "IVS-06",
+      "name_de": "Segmentierung und Trennung",
+      "description_de": "Umgebungen innerhalb und außerhalb des Geltungsbereichs werden durch Mikrosegmentierung voneinander getrennt."
+    },
+    {
+      "code": "IVS-07",
+      "name_de": "Migration in Cloud-Umgebungen",
+      "description_de": "Regelt festgelegte Kriterien für die Migration von Workloads in Cloud-Umgebungen."
+    },
+    {
+      "code": "IVS-08",
+      "name_de": "Dokumentation der Netzwerkarchitektur",
+      "description_de": "Netzwerkarchitekturen werden ermittelt und dokumentiert."
+    },
+    {
+      "code": "LOG",
+      "name_de": "Protokollierung und Überwachung",
+      "description_de": "Domäne für Protokollierung und Überwachung."
+    },
+    {
+      "code": "LOG-01",
+      "name_de": "Richtlinien und Verfahren zu Protokollierung und Überwachung",
+      "description_de": "Die Organisation legt Richtlinien für die Protokollierung fest."
+    },
+    {
+      "code": "LOG-02",
+      "name_de": "Schutz von Audit-Protokollen",
+      "description_de": "Stellt sicher, dass Audit-Protokolle vor unbefugtem Zugriff geschützt sind."
+    },
+    {
+      "code": "LOG-03",
+      "name_de": "Sicherheitsüberwachung und Alarmierung",
+      "description_de": "Sicherheitsrelevante Ereignisse werden identifiziert und überwacht."
+    },
+    {
+      "code": "LOG-05",
+      "name_de": "Aufbewahrung und Auswertung von Audit-Protokollen",
+      "description_de": "Für Audit-Protokolle wird eine Aufbewahrungsfrist festgelegt, und die Protokolle werden regelmäßig ausgewertet."
+    },
+    {
+      "code": "LOG-08",
+      "name_de": "Protokolldatensätze",
+      "description_de": "Regelt, welche Protokolldatensätze für Audit- und Compliance-Zwecke erforderlich sind."
+    },
+    {
+      "code": "SEF",
+      "name_de": "Management von Sicherheitsvorfällen",
+      "description_de": "Domäne für das Management von Sicherheitsvorfällen."
+    },
+    {
+      "code": "SEF-01",
+      "name_de": "Richtlinien und Verfahren für das Management von Sicherheitsvorfällen",
+      "description_de": "Die Organisation legt Richtlinien für das Management von Sicherheitsvorfällen fest."
+    },
+    {
+      "code": "SEF-03",
+      "name_de": "Pläne zur Reaktion auf Sicherheitsvorfälle",
+      "description_de": "Pläne zur Reaktion auf Sicherheitsvorfälle werden erstellt, dokumentiert, genehmigt und kommuniziert."
+    },
+    {
+      "code": "SEF-05",
+      "name_de": "Test der Vorfallsreaktion",
+      "description_de": "Plan und Verfahren zur Reaktion auf Sicherheitsvorfälle werden in geplanten Abständen getestet."
+    },
+    {
+      "code": "SEF-08",
+      "name_de": "Kommunikation bei Sicherheitsvorfällen",
+      "description_de": "Regelt Vorgaben für die Kommunikation zwischen den Beteiligten bei Sicherheitsvorfällen."
+    },
+    {
+      "code": "STA",
+      "name_de": "Lieferkettenmanagement und Transparenz",
+      "description_de": "Domäne für Lieferkettenmanagement, Transparenz und Verantwortlichkeit."
+    },
+    {
+      "code": "STA-01",
+      "name_de": "Richtlinien und Verfahren zum Modell der geteilten Verantwortung (SSRM)",
+      "description_de": "Die Organisation legt Richtlinien zum Modell der geteilten Sicherheitsverantwortung in der Lieferkette fest."
+    },
+    {
+      "code": "STA-04",
+      "name_de": "Dokumentation der geteilten Verantwortung",
+      "description_de": "Das Modell der geteilten Verantwortung wird in den Unterlagen für Kunden dokumentiert."
+    },
+    {
+      "code": "STA-05",
+      "name_de": "Risikobeurteilung der Lieferkette",
+      "description_de": "Für Partner in der Lieferkette werden Risikobeurteilungen durchgeführt."
+    },
+    {
+      "code": "STA-09",
+      "name_de": "Haupt- und Vertragsvereinbarungen zu Dienstleistungen",
+      "description_de": "Stellt sicher, dass mit Partnern in der Lieferkette vertragliche Vereinbarungen bestehen und angewendet werden."
+    },
+    {
+      "code": "TVM",
+      "name_de": "Bedrohungs- und Schwachstellenmanagement",
+      "description_de": "Domäne für das Management von Bedrohungen und Schwachstellen."
+    },
+    {
+      "code": "TVM-01",
+      "name_de": "Richtlinien und Verfahren für das Bedrohungs- und Schwachstellenmanagement",
+      "description_de": "Die Organisation legt Richtlinien für das Bedrohungs- und Schwachstellenmanagement fest."
+    },
+    {
+      "code": "TVM-03",
+      "name_de": "Zeitplan für die Schwachstellenbehebung",
+      "description_de": "Regelt einen Zeitplan, innerhalb dessen Sicherheitspatches eingespielt werden."
+    },
+    {
+      "code": "TVM-07",
+      "name_de": "Berichterstattung zum Schwachstellenmanagement",
+      "description_de": "Kennzahlen zum Schwachstellenmanagement werden festgelegt, überwacht und berichtet."
+    },
+    {
+      "code": "TVM-08",
+      "name_de": "Identifizierung von Schwachstellen",
+      "description_de": "Zur Identifizierung von Schwachstellen werden automatisierte Werkzeuge eingesetzt."
+    },
+    {
+      "code": "UEM",
+      "name_de": "Universelles Endgerätemanagement",
+      "description_de": "Domäne für das übergreifende Management von Endgeräten."
+    },
+    {
+      "code": "UEM-01",
+      "name_de": "Richtlinien und Verfahren für das universelle Endgerätemanagement",
+      "description_de": "Die Organisation legt Richtlinien für das Management von Endgeräten fest."
+    },
+    {
+      "code": "UEM-03",
+      "name_de": "Kompatibilität",
+      "description_de": "Stellt sicher, dass Endgeräte mit der Infrastruktur kompatibel bleiben."
+    },
+    {
+      "code": "UEM-08",
+      "name_de": "Sicherheitskonfiguration von Endgeräten",
+      "description_de": "Endgeräte werden mit verbindlich vorgegebenen Sicherheitskonfigurationen eingerichtet."
+    },
+    {
+      "code": "UEM-12",
+      "name_de": "Erkennung und Abwehr von Schadsoftware",
+      "description_de": "Auf Endgeräten wird Anti-Malware-Software eingerichtet und konfiguriert."
+    }
+  ]
+}

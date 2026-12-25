@@ -2,6 +2,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { Plus, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -25,13 +26,15 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { AI_GPAI_MODEL_TYPES } from "@grc/shared";
 import { ModuleGate } from "@/components/module/module-gate";
+import { withoutEmptyValues } from "@/lib/json-payload";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. `const _t = useTranslations(…)`
- * ohne eine einzige Benutzung — fuer die Ratsche uebersetzt, auf dem
- * Bildschirm durchgehend fest verdrahtetes Deutsch.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. `const _t = useTranslations(…)`
+ * without a single use — translated as far as the ratchet was concerned, on
+ * screen hard-wired German throughout.
  */
 interface GpaiModel {
   id: string;
@@ -49,6 +52,7 @@ interface GpaiModel {
 function GpaiPageInner() {
   const t = useTranslations("aiAct");
   const tCommon = useTranslations("common");
+  const label = useEnumLabel();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -60,10 +64,10 @@ function GpaiPageInner() {
     version: "1.0",
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -81,13 +85,12 @@ function GpaiPageInner() {
   }, [refetch]);
 
   const handleSubmit = async () => {
-    const payload = {
+    const payload = withoutEmptyValues({
       ...form,
       energy_consumption_kwh: form.energy_consumption_kwh
         ? Number(form.energy_consumption_kwh)
         : null,
-      training_data_summary: form.training_data_summary || null,
-    };
+    });
     const res = await fetch("/api/v1/ai-act/gpai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -161,15 +164,11 @@ function GpaiPageInner() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="foundation">
-                      {t("gpai.modelTypeOption.foundation")}
-                    </SelectItem>
-                    <SelectItem value="fine_tuned">
-                      {t("gpai.modelTypeOption.fine_tuned")}
-                    </SelectItem>
-                    <SelectItem value="open_source">
-                      {t("gpai.modelTypeOption.open_source")}
-                    </SelectItem>
+                    {AI_GPAI_MODEL_TYPES.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {t(`gpai.modelTypeOption.${v}`)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -239,7 +238,7 @@ function GpaiPageInner() {
                       {t("gpaiList.systemic")}
                     </Badge>
                   )}
-                  <Badge variant="outline">{m.status}</Badge>
+                  <Badge variant="outline">{label("status", m.status)}</Badge>
                 </div>
               </CardContent>
             </Card>

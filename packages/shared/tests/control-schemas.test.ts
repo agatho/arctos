@@ -10,6 +10,9 @@ import {
   createFindingSchema,
   findingStatusTransitionSchema,
   createEvidenceSchema,
+  evidenceUploadSchema,
+  evidenceMimeFor,
+  EVIDENCE_MAX_FILE_SIZE,
   VALID_CONTROL_TRANSITIONS,
   VALID_FINDING_TRANSITIONS,
 } from "../src/schemas";
@@ -630,5 +633,84 @@ describe("createEvidenceSchema", () => {
       filePath: "/path/file.pdf",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// [OP-495] evidence uploads
+// ---------------------------------------------------------------------------
+
+describe("createEvidenceSchema (references)", () => {
+  it("rejects an object type evidence cannot be attached to", () => {
+    const result = createEvidenceSchema.safeParse({
+      entityType: "vendor",
+      entityId: UUID,
+      fileName: "file.pdf",
+      filePath: "/path/file.pdf",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a reference that is only whitespace", () => {
+    const result = createEvidenceSchema.safeParse({
+      entityType: "control",
+      entityId: UUID,
+      fileName: "Ticket",
+      filePath: "   ",
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("evidenceUploadSchema", () => {
+  const base = {
+    entityType: "control_test",
+    entityId: UUID,
+    fileName: "export.csv",
+    fileType: "text/csv",
+    fileSize: 120,
+  };
+
+  it("accepts an allow-listed file and defaults the category", () => {
+    const result = evidenceUploadSchema.safeParse(base);
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.category).toBe("other");
+  });
+
+  it("rejects a type outside the allow-list", () => {
+    expect(
+      evidenceUploadSchema.safeParse({ ...base, fileType: "text/html" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("rejects an empty file and one above 50 MB", () => {
+    expect(
+      evidenceUploadSchema.safeParse({ ...base, fileSize: 0 }).success,
+    ).toBe(false);
+    expect(
+      evidenceUploadSchema.safeParse({
+        ...base,
+        fileSize: EVIDENCE_MAX_FILE_SIZE + 1,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("evidenceMimeFor", () => {
+  it("keeps a specific declared type", () => {
+    expect(evidenceMimeFor("x.pdf", "application/pdf")).toBe("application/pdf");
+    expect(evidenceMimeFor("x.log", "text/html")).toBe("text/html");
+  });
+
+  it("derives the type of a generic upload from an allow-listed extension", () => {
+    expect(evidenceMimeFor("auth.LOG", "")).toBe("text/plain");
+    expect(evidenceMimeFor("mail.eml", "application/octet-stream")).toBe(
+      "message/rfc822",
+    );
+    expect(evidenceMimeFor("tool.exe", "")).toBe("");
+    expect(evidenceMimeFor("noextension", "application/octet-stream")).toBe(
+      "application/octet-stream",
+    );
   });
 });

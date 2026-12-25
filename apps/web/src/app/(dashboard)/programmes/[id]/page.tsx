@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ModuleGate } from "@/components/module/module-gate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import { ProgrammeStatusBadge } from "@/components/programme/programme-status-ba
 import { ProgrammeProgressBar } from "@/components/programme/programme-progress-bar";
 import { NextActionsWidget } from "@/components/programme/next-actions-widget";
 import { BlockersAlert } from "@/components/programme/blockers-alert";
+import { programmeName } from "@/lib/programme/programme-text";
 import { PredictiveWidget } from "@/components/programme/predictive-widget";
 import {
   PhaseKanban,
@@ -34,6 +35,9 @@ import {
 import { CustomStepDialog } from "@/components/programme/custom-step-dialog";
 import type { ProgrammeJourneyStatus } from "@grc/shared";
 import { use } from "react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { healthReasonText } from "@/lib/programme/health-reason";
 
 interface DashboardData {
   journey: {
@@ -53,6 +57,7 @@ interface DashboardData {
     derivedStatus: string;
     reason: string;
     healthScore: number;
+    signals: Array<{ code: string; severity: string; count: number }>;
     aggregates: {
       totalSteps: number;
       completedSteps: number;
@@ -79,6 +84,9 @@ export default function ProgrammeCockpitPage({
 }) {
   const { id } = use(params);
   const t = useTranslations("programme");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-497] The audit pack is rendered on the server in this language.
+  const locale = useLocale();
   const router = useRouter();
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -92,24 +100,21 @@ export default function ProgrammeCockpitPage({
       const r = await fetch(`/api/v1/programmes/journeys/${id}`, {
         method: "DELETE",
       });
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw new Error(j.error ?? j.reason ?? `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw await apiErrorFromResponse(r);
       router.push("/programmes");
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : String(err));
+      setDeleteError(apiErrorMessage(err, t("errors.deleteFailed")));
       setDeleting(false);
     }
   }
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Daten- und Fehlerzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die beiden Abrufe liefen immer
-  // gemeinsam und werden gemeinsam gelesen — deshalb eine Abfrage. Eine
-  // nicht-ok-Antwort wirft wie vorher; der Fehlertext kommt aus dem
-  // Fehlerzustand der Abfrage. Der Loeschfehler bleibt lokaler Zustand und
-  // teilt sich wie vorher die Anzeige mit dem Ladefehler.
+  // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
+  // of an effect plus mirrored data and error state (pattern from wave 7b,
+  // `catalogs/objects/page.tsx`). The two fetches always ran together and
+  // are read together — hence one query. A non-OK answer throws as before;
+  // the error text comes from the query's error state. The delete error
+  // stays local state and, as before, shares the display with the load
+  // error.
   const {
     data: bundle,
     error: queryError,
@@ -121,8 +126,8 @@ export default function ProgrammeCockpitPage({
         fetch(`/api/v1/programmes/journeys/${id}/dashboard`),
         fetch(`/api/v1/programmes/journeys/${id}/steps`),
       ]);
-      if (!dashRes.ok) throw new Error(`Dashboard HTTP ${dashRes.status}`);
-      if (!stepsRes.ok) throw new Error(`Steps HTTP ${stepsRes.status}`);
+      if (!dashRes.ok) throw await apiErrorFromResponse(dashRes);
+      if (!stepsRes.ok) throw await apiErrorFromResponse(stepsRes);
       const dashJson = await dashRes.json();
       const stepsJson = await stepsRes.json();
       return {
@@ -135,11 +140,7 @@ export default function ProgrammeCockpitPage({
   const steps = bundle?.steps ?? [];
   const error: string | null =
     deleteError ??
-    (queryError
-      ? queryError instanceof Error
-        ? queryError.message
-        : String(queryError)
-      : null);
+    (queryError ? apiErrorMessage(queryError, t("errors.loadFailed")) : null);
 
   const loadData = useCallback(async () => {
     await refetch();
@@ -186,10 +187,12 @@ export default function ProgrammeCockpitPage({
                 {j.description}
               </p>
             )}
-            {j.healthReason && (
+            {/* [OP-509] worded from the health signals; the stored
+                `healthReason` is an English sentence of the server */}
+            {data.health && (
               <p className="mt-2 text-sm text-slate-500">
                 <span className="font-semibold">{t("dashboard.health")}:</span>{" "}
-                {j.healthReason}
+                {healthReasonText(data.health, t)}
               </p>
             )}
           </div>
@@ -198,7 +201,7 @@ export default function ProgrammeCockpitPage({
               journeyId={id}
               phases={data.phases.map((p) => ({
                 id: p.id,
-                name: p.name,
+                name: programmeName(locale, p),
                 pdcaPhase: p.pdcaPhase ?? undefined,
               }))}
               onCreated={() => void loadData()}
@@ -220,7 +223,7 @@ export default function ProgrammeCockpitPage({
             </Button>
             <Button asChild variant="outline">
               <a
-                href={`/api/v1/programmes/journeys/${id}/audit-pack`}
+                href={`/api/v1/programmes/journeys/${id}/audit-pack?lang=${encodeURIComponent(locale)}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -229,7 +232,7 @@ export default function ProgrammeCockpitPage({
             </Button>
             <Button asChild variant="outline">
               <Link href={`/programmes/${id}/audit-simulation`}>
-                Synthetic-Auditor
+                {t("dashboard.auditSimulation")}
               </Link>
             </Button>
             <Button

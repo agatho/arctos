@@ -43,7 +43,9 @@
     "strategicImportance": "Strategic Importance",
     "core": "Core",
     "supporting": "Supporting",
-    "commodity": "Commodity"
+    "commodity": "Commodity",
+    "unnamedCapability": "Capability",
+    "unnamedSubCapability": "Sub-capability"
   },
   "portfolio": {
     "title": "Application Portfolio",
@@ -61,7 +63,34 @@
     "annualCost": "Annual Cost",
     "userCount": "User Count",
     "plannedEol": "Planned EOL",
-    "approachingEol": "Approaching EOL"
+    "approachingEol": "Approaching EOL",
+    "loadFailed": "The applications could not be loaded.",
+    "quadrant": {
+      "loadFailed": "The quadrant data could not be loaded.",
+      "empty": "No application has both a business value and a technical condition score yet. Record them on the application's detail page.",
+      "hint": "Rows: business value, columns: technical condition (1 low to 5 high). A score of 3 or more counts as high.",
+      "caption": "Applications by business value and technical condition",
+      "conditionScore": "Condition {score}",
+      "valueScore": "Value {score}",
+      "legend": "TIME quadrants",
+      "meaning": {
+        "invest": "high value, good condition",
+        "migrate": "high value, poor condition",
+        "tolerate": "low value, good condition",
+        "eliminate": "low value, poor condition"
+      },
+      "unscored": "{count, plural, one {# application is} other {# applications are}} not shown because a score is missing.",
+      "corner": "Business value ↓ / technical condition →"
+    },
+    "timeline": {
+      "loadFailed": "The lifecycle data could not be loaded.",
+      "empty": "No application has portfolio data yet.",
+      "range": "Time axis from {from} to {to}",
+      "introduction": "Introduction (planned introduction to go-live)",
+      "operation": "Operation (go-live to planned end of life)",
+      "application": "Application",
+      "bars": "Timeline"
+    }
   },
   "diagram": {
     "title": "Architecture Diagram",
@@ -69,7 +98,9 @@
     "exportSvg": "Export as SVG",
     "exportPng": "Export as PNG",
     "autoLayout": "Auto Layout",
-    "resetZoom": "Reset Zoom"
+    "resetZoom": "Reset Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
   },
   "spof": {
     "title": "Single Points of Failure",
@@ -92,7 +123,43 @@
     "archimateImport": "ArchiMate Import",
     "archimateExport": "ArchiMate Export",
     "csvImport": "CSV Import",
-    "preview": "Preview"
+    "preview": "Preview",
+    "archimateHint": "An ArchiMate Open Exchange file (for example exported from Archi). Elements already brought in by an earlier import or export are reused, existing relationships are not duplicated.",
+    "run": "Import",
+    "failed": "The file could not be imported.",
+    "previewOf": "Preview of {file}",
+    "doneOf": "Imported {file}",
+    "elements": "Elements: {created} new, {reused} already present",
+    "relationshipsRead": "Relationships read: {count}",
+    "relationships": "Relationships: {created} new, {existing} already present",
+    "skipped": "Not imported: element types without counterpart {types}; {relationships} relationships",
+    "exportHint": "All elements and relationships of the organisation as an ArchiMate Open Exchange file.",
+    "download": "Download",
+    "csv": {
+      "title": "CSV import: application portfolio",
+      "hint": "One row per application. Existing applications (same name) are updated, new ones created. Columns in English or German; values as key or label; separator comma or semicolon.",
+      "choose": "Choose CSV file…",
+      "check": "Check",
+      "import": "Import",
+      "template": "Download template",
+      "preview": "{create} to create, {update} to update.",
+      "imported": "Imported: {create} created, {update} updated.",
+      "ignored": "Ignored columns: {columns}",
+      "rowError": "Row {row}: {message}",
+      "moreErrors": "… and {count} more",
+      "failed": "The import failed.",
+      "rowProblems": {
+        "no_name_column": "The file has no “Name” column.",
+        "unknown_value": "{column}: unknown value “{value}”",
+        "not_an_amount": "{column}: “{value}” is not an amount",
+        "integer_range": "{column}: expected a whole number from {min} to {max}, not “{value}”",
+        "not_a_date": "{column}: “{value}” is not a date (YYYY-MM-DD or DD.MM.YYYY)",
+        "too_long": "{column}: longer than {max} characters",
+        "name_empty": "The name is empty.",
+        "duplicate_name": "“{name}” already appears in row {firstRow}.",
+        "other": "The row is invalid."
+      }
+    }
   },
   "dataFlows": {
     "title": "Data Flows",
@@ -102,7 +169,11 @@
     "gdprReport": "GDPR Report",
     "legalBasis": "Legal Basis",
     "safeguard": "Safeguard",
-    "encryption": "Encryption"
+    "encryption": "Encryption",
+    "noSafeguard": "No safeguard",
+    "total": "Total",
+    "missingSafeguards": "Missing safeguards",
+    "filterAll": "All"
   },
   "techRadar": {
     "title": "Technology Radar",
@@ -111,7 +182,9 @@
     "trial": "Trial",
     "assess": "Assess",
     "hold": "Hold",
-    "holdWarning": "Technologies in HOLD ring with active applications"
+    "holdWarning": "Technologies in HOLD ring with active applications",
+    "technologyCount": "{count, plural, one {# technology} other {# technologies}}",
+    "appCount": "{count, plural, one {# app} other {# apps}}"
   },
   "changeRequests": {
     "title": "Change Requests",
@@ -121,7 +194,64 @@
     "approve": "Approve",
     "reject": "Reject",
     "defer": "Defer",
-    "impact": "Impact Analysis"
+    "impact": "Impact Analysis",
+    "affectedElements": "{count, plural, one {# affected element} other {# affected elements}}",
+    "detail": {
+      "back": "Back to change requests",
+      "loadFailed": "The change request could not be loaded.",
+      "notFound": "This change request does not exist or is not visible to you.",
+      "changeType": "Change type",
+      "affectedElements": "Affected elements",
+      "costEstimate": "Cost estimate",
+      "deadline": "Implementation deadline",
+      "submittedAt": "Submitted on",
+      "reviewedAt": "Decided on",
+      "description": "Description",
+      "justification": "Justification",
+      "decisionRationale": "Decision rationale",
+      "conditions": "Conditions",
+      "submitHint": "Submitting hands the request to the architecture board for review and voting.",
+      "submitFailed": "The change request could not be submitted.",
+      "choose": "Please choose",
+      "voteLabel": "Your vote",
+      "voteComment": "Comment (optional)",
+      "castVote": "Cast vote",
+      "voteRecorded": "Your vote has been recorded.",
+      "voteFailed": "The vote could not be recorded.",
+      "voteValues": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "defer": "Defer",
+        "abstain": "Abstain"
+      },
+      "decisionTitle": "Decision",
+      "decisionLabel": "Outcome",
+      "rationale": "Rationale",
+      "conditionsInput": "Conditions (optional)",
+      "recordDecision": "Record decision",
+      "decideFailed": "The decision could not be recorded.",
+      "decisionValues": {
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "deferred": "Deferred"
+      },
+      "votesTitle": "Votes",
+      "noVotes": "No votes have been cast yet.",
+      "unknownVoter": "Unknown user"
+    },
+    "loadFailed": "The change requests could not be loaded.",
+    "empty": "No change requests yet.",
+    "createForm": {
+      "title": "New change request",
+      "titleField": "Title",
+      "risk": "Risk assessment",
+      "elementsLoading": "Loading architecture elements…",
+      "elementsLoadFailed": "The architecture elements could not be loaded.",
+      "noElements": "No architecture elements recorded yet.",
+      "cancel": "Cancel",
+      "submit": "Create request",
+      "createFailed": "The change request could not be created."
+    }
   },
   "health": {
     "title": "Architecture Health",
@@ -131,6 +261,92 @@
     "integrationComplexity": "Integration Complexity",
     "ruleCompliance": "Rule Compliance",
     "dataFlowCompliance": "Data Flow Compliance",
-    "technicalDebt": "Technical Debt"
+    "technicalDebt": "Technical Debt",
+    "spofScore": "Single points of failure",
+    "loadFailed": "The architecture health score could not be loaded.",
+    "noData": "Nothing measured yet: record applications, technologies or data flows first.",
+    "coverage": "Covers {weight} % of the model; factors without data are left out.",
+    "notMeasured": "Not measured",
+    "trend": "12-month trend"
+  },
+  "values": {
+    "licenseType": {
+      "saas": "SaaS",
+      "on_premise": "On-premises",
+      "hybrid": "Hybrid",
+      "open_source": "Open source"
+    },
+    "lifecycleStatus": {
+      "planned": "Planned",
+      "active": "Active",
+      "phase_in": "Phase-in",
+      "phase_out": "Phase-out",
+      "end_of_life": "End of life",
+      "retired": "Retired"
+    },
+    "changeType": {
+      "add_element": "Add element",
+      "remove_element": "Remove element",
+      "modify_element": "Modify element",
+      "add_relationship": "Add relationship",
+      "migration": "Migration"
+    },
+    "transferMechanism": {
+      "api": "API",
+      "file_transfer": "File transfer",
+      "message_queue": "Message queue",
+      "database_replication": "Database replication",
+      "manual": "Manual"
+    },
+    "encryption": {
+      "tls": "TLS",
+      "vpn": "VPN",
+      "aes256": "AES-256",
+      "none": "Unencrypted"
+    }
+  },
+  "applicationDetail": {
+    "back": "Back to the application portfolio",
+    "loadFailed": "The application could not be loaded.",
+    "notFound": "This application does not exist or is not visible to you.",
+    "general": "General",
+    "name": "Name",
+    "description": "Description",
+    "department": "Department",
+    "criticality": "Criticality",
+    "criticalityValues": {
+      "critical": "Critical",
+      "important": "Important",
+      "normal": "Normal",
+      "low": "Low"
+    },
+    "portfolio": "Portfolio",
+    "portfolioLoadFailed": "The portfolio data could not be loaded.",
+    "noPortfolio": "No portfolio data recorded yet.",
+    "vendorName": "Vendor",
+    "version": "Version",
+    "licenseType": "Licence type",
+    "lifecycleStatus": "Lifecycle status",
+    "dataClassification": "Data classification",
+    "classificationValues": {
+      "public": "Public",
+      "internal": "Internal",
+      "confidential": "Confidential",
+      "restricted": "Restricted"
+    },
+    "plannedIntroduction": "Planned introduction",
+    "goLiveDate": "Go-live",
+    "costCenter": "Cost centre",
+    "relationships": "Relationships",
+    "noRelationships": "No relationships recorded.",
+    "namesLoadFailed": "The names of the related elements could not be loaded.",
+    "unknownElement": "Unknown element",
+    "outgoing": "Outgoing",
+    "incoming": "Incoming",
+    "none": "Not specified",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveFailed": "The changes could not be saved."
   }
 }

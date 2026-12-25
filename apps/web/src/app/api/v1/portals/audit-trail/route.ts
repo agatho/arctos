@@ -10,7 +10,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
-  sessionId: z.string().uuid().optional(),
+  sessionId: z.string().guid().optional(),
   portalType: z
     .enum(["vendor", "auditor", "board_member", "whistleblower", "custom"])
     .optional(),

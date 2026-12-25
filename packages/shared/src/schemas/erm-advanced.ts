@@ -4,10 +4,14 @@ import { z } from "zod";
 
 // ─── Bow-Tie ────────────────────────────────────────────────
 export const bowtieElementSchema = z.object({
+  // [OP-363] Reference id chosen by the client so that paths in the same
+  // request can name this element. The server stores the element under a
+  // new id and rewrites the path references.
+  id: z.string().guid().optional(),
   type: z.enum(["cause", "consequence", "barrier"]),
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   effectiveness: z.enum(["effective", "degraded", "failed"]).optional(),
   likelihood: z.number().int().min(1).max(5).optional(),
   impact: z.number().int().min(1).max(5).optional(),
@@ -15,9 +19,9 @@ export const bowtieElementSchema = z.object({
 });
 
 export const bowtiePathSchema = z.object({
-  sourceElementId: z.string().uuid(),
-  targetElementId: z.string().uuid(),
-  barrierIds: z.array(z.string().uuid()).optional(),
+  sourceElementId: z.string().guid(),
+  targetElementId: z.string().guid(),
+  barrierIds: z.array(z.string().guid()).optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
 
@@ -31,16 +35,16 @@ export const createMilestoneSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   deadline: z.string().date(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   plannedEffortHours: z.number().min(0).optional(),
-  dependsOnMilestoneId: z.string().uuid().optional(),
+  dependsOnMilestoneId: z.string().guid().optional(),
 });
 
 export const updateMilestoneSchema = z.object({
   title: z.string().min(1).max(500).optional(),
   description: z.string().max(5000).optional(),
   deadline: z.string().date().optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   status: z
     .enum(["planned", "in_progress", "completed", "overdue", "cancelled"])
     .optional(),
@@ -50,8 +54,8 @@ export const updateMilestoneSchema = z.object({
 
 // ─── Risk Interconnections ──────────────────────────────────
 export const createInterconnectionSchema = z.object({
-  sourceRiskId: z.string().uuid(),
-  targetRiskId: z.string().uuid(),
+  sourceRiskId: z.string().guid(),
+  targetRiskId: z.string().guid(),
   correlationType: z.enum([
     "amplifies",
     "triggers",
@@ -66,7 +70,7 @@ export const createInterconnectionSchema = z.object({
 });
 
 export const cascadeSimulationSchema = z.object({
-  riskId: z.string().uuid(),
+  riskId: z.string().guid(),
   depth: z.number().int().min(1).max(5).default(3),
 });
 
@@ -85,7 +89,7 @@ export const createEmergingRiskSchema = z.object({
   ]),
   probabilityTrend: z.enum(["increasing", "stable", "decreasing"]),
   monitoringTriggers: z.string().max(5000).optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   nextReviewDate: z.string().date().optional(),
 });
 
@@ -105,7 +109,7 @@ export const updateEmergingRiskSchema = createEmergingRiskSchema
 
 // ─── Risk Events ────────────────────────────────────────────
 export const createRiskEventSchema = z.object({
-  riskId: z.string().uuid().optional(),
+  riskId: z.string().guid().optional(),
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   eventDate: z.string().date(),
@@ -118,7 +122,7 @@ export const createRiskEventSchema = z.object({
     .array(
       z.object({
         type: z.string(),
-        id: z.string().uuid(),
+        id: z.string().guid(),
         name: z.string(),
       }),
     )
@@ -132,6 +136,6 @@ export const createRiskEventSchema = z.object({
 export const createRiskEventLessonSchema = z.object({
   lesson: z.string().min(1).max(5000),
   category: z.string().max(50).optional(),
-  linkedRiskIds: z.array(z.string().uuid()).optional(),
-  linkedControlIds: z.array(z.string().uuid()).optional(),
+  linkedRiskIds: z.array(z.string().guid()).optional(),
+  linkedControlIds: z.array(z.string().guid()).optional(),
 });

@@ -1,6 +1,6 @@
 // GET /api/v1/isms/assessments/[id]/eval-gate-check
 //
-// Sprint 1.4 Gate-G4-Check. Live-Stats aus assessment_control_eval-Zahlen.
+// Sprint 1.4 gate G4 check. Live stats from the assessment_control_eval counts.
 
 import { db, assessmentRun } from "@grc/db";
 import { requireModule } from "@grc/auth";

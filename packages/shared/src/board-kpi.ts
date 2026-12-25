@@ -92,25 +92,29 @@ export function computeAssuranceScore(
   const recommendations: AssuranceRecommendation[] = [];
   if (evidenceAge < 60) {
     recommendations.push({
-      action: "Evidenz aktualisieren",
+      code: "refresh_evidence",
+      action: "Refresh evidence",
       impactPercent: Math.round((60 - evidenceAge) * weights.evidenceAge),
     });
   }
   if (testCoverage < 80) {
     recommendations.push({
-      action: "Offene Control-Tests durchführen",
+      code: "run_open_control_tests",
+      action: "Run open control tests",
       impactPercent: Math.round((80 - testCoverage) * weights.testCoverage),
     });
   }
   if (dataQuality < 70) {
     recommendations.push({
-      action: "Schätzwerte durch Messungen ersetzen",
+      code: "replace_estimates",
+      action: "Replace estimates with measurements",
       impactPercent: Math.round((70 - dataQuality) * weights.dataQuality),
     });
   }
   if (assessmentSource < 50) {
     recommendations.push({
-      action: "Bewertungen durch 2nd/3rd Line durchführen",
+      code: "independent_assessments",
+      action: "Have assessments performed by the 2nd/3rd line",
       impactPercent: Math.round(
         (50 - assessmentSource) * weights.assessmentSource,
       ),
@@ -118,7 +122,8 @@ export function computeAssuranceScore(
   }
   if (automationLevel < 60) {
     recommendations.push({
-      action: "Automatisierte Evidenzerhebung einrichten",
+      code: "automate_evidence",
+      action: "Set up automated evidence collection",
       impactPercent: Math.round(
         (60 - automationLevel) * weights.automationLevel,
       ),

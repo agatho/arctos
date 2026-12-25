@@ -1,0 +1,135 @@
+{
+  "source": "gdpr_legal_bases",
+  "entries": [
+    {
+      "code": "Art.6",
+      "name_de": "Art. 6 Abs. 1 – Rechtmäßigkeit der Verarbeitung",
+      "description_de": "Die Verarbeitung ist nur rechtmäßig, wenn und soweit mindestens eine der folgenden Rechtsgrundlagen vorliegt"
+    },
+    {
+      "code": "Art.6.1a",
+      "name_de": "Einwilligung",
+      "description_de": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben (Art. 6 Abs. 1 lit. a)"
+    },
+    {
+      "code": "Art.6.1b",
+      "name_de": "Vertragserfüllung",
+      "description_de": "Die Verarbeitung ist für die Erfüllung eines Vertrags, dessen Vertragspartei die betroffene Person ist, oder zur Durchführung vorvertraglicher Maßnahmen auf Anfrage der betroffenen Person erforderlich (Art. 6 Abs. 1 lit. b)"
+    },
+    {
+      "code": "Art.6.1c",
+      "name_de": "Rechtliche Verpflichtung",
+      "description_de": "Die Verarbeitung ist zur Erfüllung einer rechtlichen Verpflichtung erforderlich, der der Verantwortliche unterliegt (Art. 6 Abs. 1 lit. c)"
+    },
+    {
+      "code": "Art.6.1d",
+      "name_de": "Lebenswichtige Interessen",
+      "description_de": "Die Verarbeitung ist erforderlich, um lebenswichtige Interessen der betroffenen Person oder einer anderen natürlichen Person zu schützen (Art. 6 Abs. 1 lit. d)"
+    },
+    {
+      "code": "Art.6.1e",
+      "name_de": "Öffentliches Interesse",
+      "description_de": "Die Verarbeitung ist für die Wahrnehmung einer Aufgabe erforderlich, die im öffentlichen Interesse liegt oder in Ausübung öffentlicher Gewalt erfolgt, die dem Verantwortlichen übertragen wurde (Art. 6 Abs. 1 lit. e)"
+    },
+    {
+      "code": "Art.6.1f",
+      "name_de": "Berechtigte Interessen",
+      "description_de": "Die Verarbeitung ist zur Wahrung der berechtigten Interessen des Verantwortlichen oder eines Dritten erforderlich, sofern nicht die Interessen oder Grundrechte der betroffenen Person überwiegen (Art. 6 Abs. 1 lit. f)"
+    },
+    {
+      "code": "Art.9",
+      "name_de": "Art. 9 Abs. 2 – Verarbeitung besonderer Kategorien",
+      "description_de": "Ausnahmen vom Verbot der Verarbeitung besonderer Kategorien personenbezogener Daten (Art. 9 Abs. 1)"
+    },
+    {
+      "code": "Art.9.2a",
+      "name_de": "Ausdrückliche Einwilligung",
+      "description_de": "Die betroffene Person hat in die Verarbeitung für einen oder mehrere festgelegte Zwecke ausdrücklich eingewilligt (Art. 9 Abs. 2 lit. a)"
+    },
+    {
+      "code": "Art.9.2b",
+      "name_de": "Arbeitsrecht und Recht der sozialen Sicherheit",
+      "description_de": "Die Verarbeitung ist erforderlich, um Pflichten aus dem Arbeitsrecht und dem Recht der sozialen Sicherheit und des Sozialschutzes nachzukommen (Art. 9 Abs. 2 lit. b)"
+    },
+    {
+      "code": "Art.9.2c",
+      "name_de": "Lebenswichtige Interessen (Einwilligungsunfähigkeit)",
+      "description_de": "Die Verarbeitung ist zum Schutz lebenswichtiger Interessen der betroffenen Person oder einer anderen Person erforderlich, wenn die betroffene Person aus körperlichen oder rechtlichen Gründen außerstande ist, ihre Einwilligung zu geben (Art. 9 Abs. 2 lit. c)"
+    },
+    {
+      "code": "Art.9.2d",
+      "name_de": "Organisationen ohne Gewinnerzielungsabsicht",
+      "description_de": "Die Verarbeitung erfolgt durch eine Stiftung, Vereinigung oder sonstige Organisation ohne Gewinnerzielungsabsicht mit politischer, weltanschaulicher, religiöser oder gewerkschaftlicher Ausrichtung und bezieht sich ausschließlich auf Mitglieder oder ehemalige Mitglieder (Art. 9 Abs. 2 lit. d)"
+    },
+    {
+      "code": "Art.9.2e",
+      "name_de": "Offensichtlich öffentlich gemachte Daten",
+      "description_de": "Die Verarbeitung bezieht sich auf personenbezogene Daten, die die betroffene Person offensichtlich öffentlich gemacht hat (Art. 9 Abs. 2 lit. e)"
+    },
+    {
+      "code": "Art.9.2f",
+      "name_de": "Rechtsansprüche",
+      "description_de": "Die Verarbeitung ist zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen oder bei Handlungen der Gerichte im Rahmen ihrer justiziellen Tätigkeit erforderlich (Art. 9 Abs. 2 lit. f)"
+    },
+    {
+      "code": "Art.9.2g",
+      "name_de": "Erhebliches öffentliches Interesse",
+      "description_de": "Die Verarbeitung ist auf Grundlage des Unionsrechts oder des Rechts eines Mitgliedstaats aus Gründen eines erheblichen öffentlichen Interesses erforderlich (Art. 9 Abs. 2 lit. g)"
+    },
+    {
+      "code": "Art.9.2h",
+      "name_de": "Gesundheits- und Sozialbereich",
+      "description_de": "Die Verarbeitung ist für Zwecke der Gesundheitsvorsorge oder der Arbeitsmedizin, für die medizinische Diagnostik, die Versorgung oder Behandlung im Gesundheits- oder Sozialbereich oder für die Verwaltung von Systemen und Diensten im Gesundheits- oder Sozialbereich erforderlich (Art. 9 Abs. 2 lit. h)"
+    },
+    {
+      "code": "Art.9.2i",
+      "name_de": "Öffentliche Gesundheit",
+      "description_de": "Die Verarbeitung ist aus Gründen des öffentlichen Interesses im Bereich der öffentlichen Gesundheit erforderlich, etwa zum Schutz vor schwerwiegenden grenzüberschreitenden Gesundheitsgefahren oder zur Gewährleistung hoher Qualitäts- und Sicherheitsstandards bei der Gesundheitsversorgung und bei Arzneimitteln (Art. 9 Abs. 2 lit. i)"
+    },
+    {
+      "code": "Art.9.2j",
+      "name_de": "Archivzwecke und Forschung",
+      "description_de": "Die Verarbeitung ist für im öffentlichen Interesse liegende Archivzwecke, für wissenschaftliche oder historische Forschungszwecke oder für statistische Zwecke erforderlich (Art. 9 Abs. 2 lit. j)"
+    },
+    {
+      "code": "Art.49",
+      "name_de": "Art. 49 – Ausnahmen für bestimmte Fälle",
+      "description_de": "Ausnahmen für die Übermittlung personenbezogener Daten an Drittländer oder internationale Organisationen, wenn weder ein Angemessenheitsbeschluss noch geeignete Garantien vorliegen"
+    },
+    {
+      "code": "Art.49.1a",
+      "name_de": "Ausdrückliche Einwilligung in die Übermittlung",
+      "description_de": "Die betroffene Person hat in die vorgeschlagene Übermittlung ausdrücklich eingewilligt, nachdem sie über die möglichen Risiken unterrichtet wurde (Art. 49 Abs. 1 lit. a)"
+    },
+    {
+      "code": "Art.49.1b",
+      "name_de": "Vertragserfüllung als Grundlage der Übermittlung",
+      "description_de": "Die Übermittlung ist für die Erfüllung eines Vertrags zwischen der betroffenen Person und dem Verantwortlichen oder zur Durchführung vorvertraglicher Maßnahmen auf Antrag der betroffenen Person erforderlich (Art. 49 Abs. 1 lit. b)"
+    },
+    {
+      "code": "Art.49.1c",
+      "name_de": "Vertrag im Interesse der betroffenen Person",
+      "description_de": "Die Übermittlung ist zum Abschluss oder zur Erfüllung eines im Interesse der betroffenen Person zwischen dem Verantwortlichen und einer anderen Person geschlossenen Vertrags erforderlich (Art. 49 Abs. 1 lit. c)"
+    },
+    {
+      "code": "Art.49.1d",
+      "name_de": "Öffentliches Interesse als Grundlage der Übermittlung",
+      "description_de": "Die Übermittlung ist aus wichtigen Gründen des öffentlichen Interesses notwendig (Art. 49 Abs. 1 lit. d)"
+    },
+    {
+      "code": "Art.49.1e",
+      "name_de": "Rechtsansprüche als Grundlage der Übermittlung",
+      "description_de": "Die Übermittlung ist zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen erforderlich (Art. 49 Abs. 1 lit. e)"
+    },
+    {
+      "code": "Art.49.1f",
+      "name_de": "Lebenswichtige Interessen als Grundlage der Übermittlung",
+      "description_de": "Die Übermittlung ist zum Schutz lebenswichtiger Interessen der betroffenen Person oder anderer Personen erforderlich, wenn die betroffene Person außerstande ist, ihre Einwilligung zu geben (Art. 49 Abs. 1 lit. f)"
+    },
+    {
+      "code": "Art.49.1g",
+      "name_de": "Öffentliches Register",
+      "description_de": "Die Übermittlung erfolgt aus einem Register, das zur Information der Öffentlichkeit bestimmt ist und zur Einsichtnahme offensteht (Art. 49 Abs. 1 lit. g)"
+    }
+  ]
+}

@@ -6,55 +6,55 @@
  * per object, whether that is actually the case.
  *
  * ---------------------------------------------------------------------------
- * [ARCTOS-FULL-2026-08-31 / WP2 · S01-15] Warum diese Datei neu geschrieben
- * wurde
+ * [ARCTOS-FULL-2026-08-31 / WP2 · S01-15] Why this file was rewritten
  * ---------------------------------------------------------------------------
- * Die vorherige Fassung hatte drei blinde Flecken — und zwar genau in den drei
- * Objektklassen, in denen Stream S01 Cross-Tenant-Zugriff praktisch
- * nachgewiesen hat:
+ * The previous version had three blind spots — and precisely in the three
+ * object classes in which stream S01 demonstrated cross-tenant access in
+ * practice:
  *
- *   1. Jede Tabelle OHNE `org_id` galt pauschal als `platform_ignored`
- *      ("Platform-wide table, RLS not required"). Damit waren die 18
- *      Kindtabellen aus S01-03 (approval_decision, bowtie_path,
- *      wb_anonymous_mailbox, role_permission, …) und die Auth-Kerntabellen
- *      aus S01-04 (user, session, account, verification_token) per Definition
- *      "ok" — obwohl sie mandantenbezogene Daten halten und keinerlei RLS
- *      trugen.
- *   2. Views und Materialized Views wurden nie betrachtet (`pg_tables`
- *      liefert nur `relkind='r'`), also blieb S01-08 unsichtbar.
- *   3. Policy-AUSDRÜCKE wurden nie gelesen, nur `pg_policies.cmd`. Eine
- *      Policy `USING (true)`, `USING (org_id IS NULL OR …)` oder mit
- *      `app.bypass_rls` zählte als vollwertige Abdeckung — S01-02 und S01-07
- *      blieben unsichtbar.
+ *   1. Every table WITHOUT `org_id` counted wholesale as `platform_ignored`
+ *      ("Platform-wide table, RLS not required"). That made the 18
+ *      child tables from S01-03 (approval_decision, bowtie_path,
+ *      wb_anonymous_mailbox, role_permission, …) and the auth core tables
+ *      from S01-04 (user, session, account, verification_token) "ok" by
+ *      definition — although they hold tenant-related data and carried no
+ *      RLS whatsoever.
+ *   2. Views and materialized views were never considered (`pg_tables`
+ *      only returns `relkind='r'`), so S01-08 stayed invisible.
+ *   3. Policy EXPRESSIONS were never read, only `pg_policies.cmd`. A
+ *      policy `USING (true)`, `USING (org_id IS NULL OR …)` or one with
+ *      `app.bypass_rls` counted as full coverage — S01-02 and S01-07
+ *      stayed invisible.
  *
- * Das Werkzeug, das die Admin-UI und der Systemtest als Nachweis der
- * Mandantentrennung verwenden, meldete also "ok" für genau die Objekte, an
- * denen die Trennung nachweislich nicht hielt. Diese Fassung schliesst alle
- * drei Lücken:
+ * The tool that the admin UI and the system test use as proof of tenant
+ * separation therefore reported "ok" for exactly the objects on which the
+ * separation demonstrably did not hold. This version closes all three
+ * gaps:
  *
- *   * Tabellen ohne `org_id` werden gegen ihre Fremdschlüssel geprüft. Zeigt
- *     ein FK (direkt oder über eine Zwischentabelle) auf eine org-skalierte
- *     Tabelle, ist die Tabelle `tenant_child` und braucht RLS — mit einer
- *     Policy, die den Elternbezug herstellt.
- *   * Views bekommen `security_invoker`, Materialized Views ihr Leserecht
- *     geprüft.
- *   * Policy-Ausdrücke werden auf verbotene Muster geprüft: `app.bypass_rls`,
- *     `USING (true)`, `org_id IS NULL` in einem schreibenden Kommando, und
- *     `current_setting('app.current_org_id')` ohne NULLIF-Guard.
+ *   * Tables without `org_id` are checked against their foreign keys. If
+ *     an FK points (directly or via an intermediate table) to an org-scoped
+ *     table, the table is `tenant_child` and needs RLS — with a policy that
+ *     establishes the parent relationship.
+ *   * Views get their `security_invoker` checked, materialized views their
+ *     read privilege.
+ *   * Policy expressions are checked for forbidden patterns: `app.bypass_rls`,
+ *     `USING (true)`, `org_id IS NULL` in a writing command, and
+ *     `current_setting('app.current_org_id')` without a NULLIF guard.
  *
- * Die Rückgabe ist bewusst maschinenlesbar: `scripts/audit-rls-coverage.mjs
- * --check` und `packages/db/tests/rls/tenant-isolation-systemtest.test.ts`
- * verwenden dieselbe Quelle.
+ * The return value is deliberately machine-readable:
+ * `scripts/audit-rls-coverage.mjs --check` and
+ * `packages/db/tests/rls/tenant-isolation-systemtest.test.ts` use the same
+ * source.
  */
 
 import { sql } from "drizzle-orm";
 import { db } from "./index";
 
 export type RlsScope =
-  | "tenant" // hat org_id
-  | "tenant_child" // keine org_id, aber FK auf eine org-skalierte Tabelle
-  | "auth" // Auth-Kerntabellen (user/session/account/verification_token)
-  | "platform" // wirklich global
+  | "tenant" // has org_id
+  | "tenant_child" // no org_id, but an FK to an org-scoped table
+  | "auth" // auth core tables (user/session/account/verification_token)
+  | "platform" // truly global
   | "view"
   | "matview";
 
@@ -118,22 +118,22 @@ export interface RlsAuditReport {
 /**
  * Tenant-scoped tables that are allowed to carry no RLS.
  *
- * [WP2 · S01-06] Diese Menge ist LEER und soll es bleiben.
+ * [WP2 · S01-06] This set is EMPTY and is meant to stay that way.
  *
- * Sie enthielt `access_log`, `audit_log` und `audit_anchor` — die drei
- * Tabellen, auf denen `0379_logtables_rls_exception.sql` RLS abgeschaltet und
- * alle Policies gelöscht hatte. Migration `0396_rls_log_tables.sql` hebt diese
- * Ausnahme auf: die Tabellen tragen jetzt RLS+FORCE mit getrennten Policies
- * (permissives INSERT für die org-losen Login-/Trigger-Schreibvorgänge,
- * org-skaliertes SELECT/UPDATE/DELETE). Die Begründung der Ausnahme — Lesen
- * über die Org-Hierarchie — ist durch `app_current_org_scope()` sauber gelöst
- * statt durch das Abschalten der Isolation (S01-26).
+ * It contained `access_log`, `audit_log` and `audit_anchor` — the three
+ * tables on which `0379_logtables_rls_exception.sql` had switched off RLS and
+ * dropped all policies. Migration `0396_rls_log_tables.sql` lifts this
+ * exception: the tables now carry RLS+FORCE with separate policies
+ * (permissive INSERT for the org-less login/trigger writes,
+ * org-scoped SELECT/UPDATE/DELETE). The rationale for the exception — reading
+ * across the org hierarchy — is solved cleanly by `app_current_org_scope()`
+ * instead of by switching off isolation (S01-26).
  *
- * Wer hier je wieder einen Eintrag hinzufügt, hebt die Mandantentrennung für
- * die genannte Tabelle auf. Das ist eine Entscheidung mit Begründungspflicht,
- * kein Konfigurationsdetail —
- * `tests/rls/tenant-isolation-systemtest.test.ts` schlägt fehl, solange die
- * Menge nicht leer ist.
+ * Whoever ever adds an entry here again lifts tenant separation for the
+ * named table. That is a decision that requires a justification, not a
+ * configuration detail —
+ * `tests/rls/tenant-isolation-systemtest.test.ts` fails as long as the
+ * set is not empty.
  */
 export const TENANT_TABLE_RLS_EXCEPTIONS = new Set<string>([]);
 

@@ -24,8 +24,8 @@ export function ReaderModeToggle({
         className={cn(
           "px-3 py-1.5 text-xs font-medium transition-colors",
           !isReaderMode
-            ? // [ARCTOS-FULL-2026-08-31 · OP-049] Weiss auf teal-600 = 3,66:1
-              // bei 12 px; teal-700 sind 5,39:1.
+            ? // [ARCTOS-FULL-2026-08-31 · OP-049] White on teal-600 = 3.66:1
+              // at 12 px; teal-700 is 5.39:1.
               "bg-teal-700 text-white"
             : "bg-white text-gray-600 hover:bg-gray-50",
         )}
@@ -38,7 +38,7 @@ export function ReaderModeToggle({
         className={cn(
           "px-3 py-1.5 text-xs font-medium transition-colors border-l",
           isReaderMode
-            ? // [ARCTOS-FULL-2026-08-31 · OP-049] wie oben.
+            ? // [ARCTOS-FULL-2026-08-31 · OP-049] as above.
               "bg-teal-700 text-white"
             : "bg-white text-gray-600 hover:bg-gray-50",
         )}

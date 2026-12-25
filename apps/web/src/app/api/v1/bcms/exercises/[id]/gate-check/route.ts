@@ -1,6 +1,6 @@
 // GET /api/v1/bcms/exercises/[id]/gate-check
 //
-// Sprint 2.3: Live-Status fuer Exercise-Gates B7 + B8.
+// Sprint 2.3: live status of the exercise gates B7 + B8.
 
 import { db, bcExercise, bcExerciseFinding } from "@grc/db";
 import { requireModule } from "@grc/auth";

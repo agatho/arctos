@@ -1,33 +1,33 @@
 /**
- * `root.rebind` — das Wurzelelement der Ebene semantisch austauschen.
+ * `root.rebind` — semantically swap the root element of the plane.
  *
- * Plan §2.3.1 nennt den Fall: „Ein Pool wird gelöscht: die gesamte
- * `bpmn:Collaboration` kann kollabieren, das Wurzelelement wechselt von
- * `Collaboration` zurück zu `Process`." Der Hinweg ist derselbe Vorgang
- * rückwärts — sobald der **erste** Pool entsteht, ist das Diagramm keine
- * Prozess- mehr, sondern eine Kollaborationsdarstellung.
+ * Plan §2.3.1 names the case: "A pool is deleted: the entire
+ * `bpmn:Collaboration` can collapse, the root element changes from
+ * `Collaboration` back to `Process`." The way there is the same process in
+ * reverse — as soon as the **first** pool is created, the diagram is no
+ * longer a process representation but a collaboration representation.
  *
- * ## Warum das ohne Wechsel des grafischen Wurzelelements geht
+ * ## Why this works without changing the graphical root element
  *
- * Der naheliegende Weg wäre, ein neues `diagram-js`-Wurzelelement anzulegen
- * und alle Kinder hinüberzuziehen. Das ist der teure Weg: `Canvas` führt je
- * Wurzel eine eigene SVG-Ebene, die Grafiken müssten neu eingehängt werden,
- * und die Umkehrfunktion müsste dasselbe rückwärts tun.
+ * The obvious route would be to create a new `diagram-js` root element and
+ * pull all children over. That is the expensive route: `Canvas` keeps a
+ * separate SVG layer per root, the graphics would have to be re-hung, and
+ * the inverse function would have to do the same in reverse.
  *
- * Nötig ist es nicht. Das grafische Wurzelelement ist ein **Behälter ohne
- * eigene Aussage**; welchen semantischen Sinn es hat, sagt allein sein
- * `businessObject`. Dieses Kommando tauscht deshalb nur drei Verweise:
+ * It is not necessary. The graphical root element is a **container without
+ * a statement of its own**; what semantic meaning it has is stated solely by
+ * its `businessObject`. This command therefore swaps only three references:
  *
- *   1. `root.businessObject` — womit `semanticContainerOf` ab sofort die
- *      Collaboration (bzw. wieder den Prozess) findet;
- *   2. `plane.bpmnElement` — womit die DI beim Export auf die neue Wurzel
- *      zeigt;
- *   3. `definitions.rootElements` — die Collaboration kommt hinzu bzw. geht.
+ *   1. `root.businessObject` — with which `semanticContainerOf` from now on
+ *      finds the collaboration (or the process again);
+ *   2. `plane.bpmnElement` — with which the DI points to the new root on
+ *      export;
+ *   3. `definitions.rootElements` — the collaboration is added or removed.
  *
- * Alles Übrige — die Knoten in den Pool ziehen, die Lanes, die Kanten — sind
- * gewöhnliche Modellierungskommandos und werden von `CreateParticipantBehavior`
- * ausgelöst. Dieses Kommando hat als einziges einen handgeschriebenen Rückweg,
- * und der ist so klein, dass man ihn ansehen kann.
+ * Everything else — pulling the nodes into the pool, the lanes, the
+ * edges — are ordinary modelling commands and are triggered by
+ * `CreateParticipantBehavior`. This command is the only one with a
+ * hand-written way back, and it is so small that one can look at it.
  */
 
 import type { BpmnElement, BpmnRoot, ModdleElement } from "../types";
@@ -37,11 +37,12 @@ export interface RootRebindContext {
   root: BpmnRoot;
   plane: ModdleElement;
   definitions: ModdleElement;
-  /** Das neue Wurzel-Businessobjekt (`bpmn:Collaboration` oder `bpmn:Process`). */
+  /** The new root business object (`bpmn:Collaboration` or `bpmn:Process`). */
   newBo: ModdleElement;
   /**
-   * Wurzelelemente, die mit dem Wechsel in `definitions.rootElements` kommen
-   * oder gehen. Beim Hinweg die neue Collaboration, beim Rückweg dieselbe.
+   * Root elements that come into or leave `definitions.rootElements` with
+   * the change. On the way there the new collaboration, on the way back the
+   * same one.
    */
   addToRootElements?: ModdleElement | undefined;
   removeFromRootElements?: ModdleElement | undefined;
@@ -52,7 +53,7 @@ export interface RootRebindContext {
   oldId?: string;
 }
 
-/** Was dieses Kommando von `elementRegistry` braucht. */
+/** What this command needs from `elementRegistry`. */
 interface ElementRegistryLike {
   updateId(element: unknown, newId: string): void;
 }
@@ -71,11 +72,11 @@ export class RootRebindHandler {
 
     root.businessObject = newBo;
     plane["bpmnElement"] = newBo;
-    // Die **grafische** ID muss der semantischen folgen: `elementRegistry` ist
-    // über sie indiziert, und der Invariantenprüfer vergleicht beide
-    // (`GRAPHIC_ID_MISMATCH`). Ohne diesen Schritt hieße die Wurzel weiter
-    // `Process_1`, während sie eine Collaboration ist — ein Zustand, in dem
-    // `elementRegistry.get(bo.id)` ins Leere greift.
+    // The **graphical** ID must follow the semantic one: `elementRegistry` is
+    // indexed by it, and the invariant checker compares both
+    // (`GRAPHIC_ID_MISMATCH`). Without this step the root would still be
+    // called `Process_1` while being a collaboration — a state in which
+    // `elementRegistry.get(bo.id)` reaches into nothing.
     this.rename(root, newBo);
 
     if (context.addToRootElements) {
@@ -143,7 +144,7 @@ function list(definitions: ModdleElement): ModdleElement[] {
 
 export default RootRebindHandler;
 
-/** Der `bpmn:Process` hinter einem Participant, falls aufgelöst. */
+/** The `bpmn:Process` behind a participant, if resolved. */
 export function processOfParticipant(
   participant: ModdleElement,
 ): ModdleElement | undefined {

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { TaxIcfrControl } from "@grc/shared";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const RESULT_COLORS: Record<string, string> = {
   effective: "bg-green-100 text-green-900",
@@ -14,11 +16,12 @@ const RESULT_COLORS: Record<string, string> = {
   not_tested: "bg-gray-100 text-gray-700",
 };
 
-export default function TaxIcfrControlsPage() {
+function TaxIcfrControlsPageContent() {
   const t = useTranslations("taxCms");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: rows = [], isPending: loading } = useQuery<TaxIcfrControl[]>({
     queryKey: ["tax-cms", "icfr-controls"],
     queryFn: async () => {
@@ -40,7 +43,7 @@ export default function TaxIcfrControlsPage() {
         <h1 className="text-2xl font-bold">{t("nav.icfrControls")}</h1>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          Add Control
+          {t("page.addControl")}
         </Button>
       </div>
       <div className="space-y-2">
@@ -52,27 +55,40 @@ export default function TaxIcfrControlsPage() {
                   {ctrl.controlCode} - {ctrl.title}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {ctrl.processArea} | {ctrl.controlType} | {ctrl.frequency}{" "}
-                  {ctrl.keyControl ? "| KEY" : ""}
+                  {ctrl.processArea} |{" "}
+                  {enumLabel(t, "controlTypes", ctrl.controlType)} |{" "}
+                  {label("frequency", ctrl.frequency)}{" "}
+                  {ctrl.keyControl ? `| ${t("page.keyControl")}` : ""}
                 </p>
               </div>
               <div className="flex gap-2">
                 {ctrl.lastTestResult && (
                   <Badge className={RESULT_COLORS[ctrl.lastTestResult] ?? ""}>
-                    {ctrl.lastTestResult}
+                    {label("result", ctrl.lastTestResult)}
                   </Badge>
                 )}
-                <Badge variant="outline">{ctrl.automationLevel}</Badge>
+                <Badge variant="outline">
+                  {enumLabel(t, "automationLevels", ctrl.automationLevel)}
+                </Badge>
               </div>
             </CardContent>
           </Card>
         ))}
         {rows.length === 0 && (
           <p className="text-muted-foreground text-center py-8">
-            No ICFR controls defined yet
+            {t("page.emptyIcfr")}
           </p>
         )}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function TaxIcfrControlsPage() {
+  return (
+    <ModuleGate moduleKey="ics">
+      <TaxIcfrControlsPageContent />
+    </ModuleGate>
   );
 }

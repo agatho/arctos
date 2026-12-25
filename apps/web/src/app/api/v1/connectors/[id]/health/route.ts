@@ -1,7 +1,8 @@
 import { db, connectorHealthCheck, evidenceConnector } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and, desc, isNull } from "drizzle-orm";
-import { withAuth } from "@/lib/api";
+import { withAuth, withAuditContext } from "@/lib/api";
+import { checkConnectorReachability } from "@grc/shared/lib/connector-reachability";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -62,28 +63,53 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Connector not found" }, { status: 404 });
   }
 
-  // ── [ARCTOS-FULL-2026-08-31 / WP9 · S14-02] ──────────────────────────
+  // [ARCTOS-FULL-2026-08-31 / WP9 · S14-02] Health used to be derived
+  // from our own status column (an "active" connector with expired
+  // credentials was "healthy", with a response time of 0); WP9 replaced it
+  // with a 501.
   //
-  // `const healthStatus = connector.status === "active" ? "healthy" :
-  // "unhealthy"` derived connectivity from a row in our own database — a
-  // connector whose credentials expired last month is "active", therefore
-  // "healthy", with a `responseTimeMs` measured across two adjacent
-  // `Date.now()` calls (always 0). The row landed in
-  // `connector_health_check`, which is what the connector dashboard and any
-  // evidence-freshness argument rely on.
-  //
-  // Nothing is written until something is actually measured.
-  return Response.json(
-    {
-      error: "Not implemented",
-      detail:
-        "Connector health cannot be measured in this build: no provider " +
-        "client is wired up, and the configured status in our own database " +
-        "is not evidence of connectivity. Refusing to record an unmeasured " +
-        "health check.",
-      connectorId: id,
-      configuredStatus: connector.status,
-    },
-    { status: 501 },
-  );
+  // [OP-417] What is measured now is reachability: one request to the
+  // configured base URL through safeFetch (private targets refused), with
+  // status code and response time. Credentials are not tested; the
+  // recorded check says so (checkType "reachability").
+  if (!connector.baseUrl) {
+    return Response.json(
+      {
+        error:
+          "The connector has no base URL, so its reachability cannot be checked",
+      },
+      { status: 422 },
+    );
+  }
+  const result = await checkConnectorReachability(connector.baseUrl);
+  const now = new Date();
+  const check = await withAuditContext(ctx, async (tx) => {
+    const [row] = await tx
+      .insert(connectorHealthCheck)
+      .values({
+        orgId: ctx.orgId,
+        connectorId: id,
+        status: result.status,
+        responseTimeMs: result.responseTimeMs,
+        checkType: "reachability",
+        errorMessage: result.error,
+        details: {
+          baseUrl: connector.baseUrl,
+          httpStatus: result.httpStatus,
+          credentialsTested: false,
+        },
+      })
+      .returning();
+    await tx
+      .update(evidenceConnector)
+      .set({
+        healthStatus: result.status,
+        lastHealthCheck: now,
+        errorMessage: result.error,
+        updatedAt: now,
+      })
+      .where(eq(evidenceConnector.id, id));
+    return row;
+  });
+  return Response.json({ data: check }, { status: 201 });
 });

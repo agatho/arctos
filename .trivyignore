@@ -1,0 +1,11 @@
+# Trivy ignore list for the image scans in .github/workflows/ci.yml.
+#
+# Every entry needs an expiry (`exp:YYYY-MM-DD`); after that date Trivy
+# reports the finding again. Keep this in step with the ALLOWLIST in
+# scripts/audit-gate.mjs, which holds the justification.
+#
+# domutils 3.2.2 via @react-email/render -> html-to-text -> htmlparser2@8.
+# Fixed only in domutils 4.1.x (ESM-only), which that chain cannot use.
+# Same findings as GHSA-67qx-9g9r-35qr and GHSA-42h4-gpjh-8xhf.
+CVE-2026-145164 exp:2027-03-31
+CVE-2026-145165 exp:2027-03-31

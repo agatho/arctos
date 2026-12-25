@@ -3,6 +3,7 @@
 
 import { db, biScheduledReport, biReportExecution } from "@grc/db";
 import { eq, and, lte } from "drizzle-orm";
+import { nextBiScheduleRun } from "@grc/shared";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 
 import { log } from "../lib/logger";
@@ -10,27 +11,6 @@ interface BiReportSchedulerResult {
   checked: number;
   triggered: number;
   errors: number;
-}
-
-function computeNextRun(frequency: string, fromDate: Date): Date {
-  const next = new Date(fromDate);
-  switch (frequency) {
-    case "daily":
-      next.setDate(next.getDate() + 1);
-      break;
-    case "weekly":
-      next.setDate(next.getDate() + 7);
-      break;
-    case "monthly":
-      next.setMonth(next.getMonth() + 1);
-      break;
-    case "quarterly":
-      next.setMonth(next.getMonth() + 3);
-      break;
-    default:
-      next.setDate(next.getDate() + 1);
-  }
-  return next;
 }
 
 export const processBiReportScheduler = withCronInstrumentation(
@@ -68,7 +48,7 @@ export const processBiReportScheduler = withCronInstrumentation(
         });
 
         // Update schedule
-        const nextRun = computeNextRun(schedule.frequency, now);
+        const nextRun = nextBiScheduleRun(schedule.frequency, now);
         await db
           .update(biScheduledReport)
           .set({ lastRunAt: now, nextRunAt: nextRun })

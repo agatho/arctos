@@ -3,11 +3,13 @@ import { eq, and } from "drizzle-orm";
 import { importValidateSchema } from "@grc/shared";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { validateRows } from "@/lib/import-export/validation-engine";
+import { importJobRows, REUPLOAD_REQUIRED } from "@/lib/import-export/job-rows";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { resolveOutputLocale } from "@/lib/output-locale";
 
 // POST /api/v1/import/:jobId/validate — Validate all rows with mapping
 export const POST = withErrorHandler(async function POST(
@@ -56,6 +58,10 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
+  if (importJobRows(job) === null) {
+    return Response.json({ error: REUPLOAD_REQUIRED }, { status: 409 });
+  }
+
   try {
     // Update status to validating
     await withAuditContext(ctx, async (tx) => {
@@ -65,19 +71,16 @@ export const POST = withErrorHandler(async function POST(
         .where(eq(importJob.id, jobId));
     });
 
-    // Get the raw preview rows stored during upload as the data source
-    // In production, you'd re-parse the file. For now, use stored preview
-    // or re-parse from stored data.
-    const rawRows = (job.rawPreviewRows as Record<string, string>[]) ?? [];
-
-    // If we have totalRows but limited preview, we need the full dataset
-    // For the validation, we use whatever rows we have stored
-    // In a real system, the file would be stored in object storage
+    // [OP-367] Every row of the upload, not the five-row preview.
+    const rawRows = importJobRows(job) ?? [];
     const result = await validateRows(
       rawRows,
       mapping as Record<string, string | null>,
       job.entityType,
       ctx.orgId,
+      // [OP-497] Messages in the requester's language; each error also
+      // carries a code + params the page renders.
+      await resolveOutputLocale(req, ctx),
     );
 
     // Update job with validation results

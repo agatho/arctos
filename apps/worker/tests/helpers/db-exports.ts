@@ -212,6 +212,7 @@ export const DB_SCHEMA_EXPORTS = [
   "cloudTestSuite",
   "communityContribution",
   "communityEditionConfig",
+  "complianceCalendarCompletion",
   "complianceCalendarEvent",
   "complianceCultureSnapshot",
   "complianceFrameworkTagEnum",

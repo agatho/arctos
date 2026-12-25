@@ -12,6 +12,21 @@ VALUES (
   'control', 'platform', 'nist_csf_2', '2.0', true
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "nist_csf_2" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('nist_csf_2', 'NIST Cybersecurity Framework 2.0', 'NIST CSF 2.0 – 6 Funktionen, 22 Kategorien und 106 Unterkategorien für das Management von Cybersicherheitsrisiken.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- ============================================================================
 -- Level 0: Functions
 -- ============================================================================
@@ -249,3 +264,153 @@ WHERE ce.catalog_id = 'c0000000-0000-0000-0000-415cf5f20000'
 -- RESPOND: MA, AN, CO, MI (4 categories, ~11 subcategories)
 -- RECOVER: RP, CO (2 categories, ~8 subcategories)
 -- ============================================================================
+
+-- >>> [OP-492] translations for "nist_csf_2" — generated from sql/catalog-i18n/nist_csf_2.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('GV', NULL, 'Steuern (Govern)', NULL, 'Strategie, Erwartungen und Richtlinie der Organisation für das Management von Cybersicherheitsrisiken festlegen und überwachen.'),
+  ('GV.OC', NULL, 'Organisatorischer Kontext', NULL, 'Die Rahmenbedingungen, unter denen die Organisation Entscheidungen zum Management von Cybersicherheitsrisiken trifft, sind bekannt.'),
+  ('GV.OC-01', NULL, 'Der Auftrag der Organisation ist bekannt und fließt in das Management von Cybersicherheitsrisiken ein', NULL, NULL),
+  ('GV.OC-02', NULL, 'Interne und externe Stakeholder sind bekannt, und ihre Bedürfnisse und Erwartungen an das Management von Cybersicherheitsrisiken sind verstanden und berücksichtigt', NULL, NULL),
+  ('GV.OC-03', NULL, 'Gesetzliche, regulatorische und vertragliche Anforderungen an die Cybersicherheit sind bekannt und werden gesteuert', NULL, NULL),
+  ('GV.OC-04', NULL, 'Kritische Ziele, Fähigkeiten und Dienste, auf die Stakeholder angewiesen sind, sind bekannt und kommuniziert', NULL, NULL),
+  ('GV.OC-05', NULL, 'Ergebnisse, Fähigkeiten und Dienste, auf die die Organisation angewiesen ist, sind bekannt und kommuniziert', NULL, NULL),
+  ('GV.RM', NULL, 'Risikomanagementstrategie', NULL, 'Prioritäten, Rahmenbedingungen, Risikotoleranz und Risikobereitschaft der Organisation sind festgelegt und kommuniziert.'),
+  ('GV.RM-01', NULL, 'Ziele des Risikomanagements sind festgelegt und mit den Stakeholdern der Organisation abgestimmt', NULL, NULL),
+  ('GV.RM-02', NULL, 'Aussagen zu Risikobereitschaft und Risikotoleranz sind festgelegt, kommuniziert und werden gepflegt', NULL, NULL),
+  ('GV.RM-03', NULL, 'Aktivitäten und Ergebnisse des Managements von Cybersicherheitsrisiken sind in die Prozesse des unternehmensweiten Risikomanagements eingebunden', NULL, NULL),
+  ('GV.RM-04', NULL, 'Eine strategische Ausrichtung, die geeignete Optionen zur Risikobehandlung beschreibt, ist festgelegt und kommuniziert', NULL, NULL),
+  ('GV.RR', NULL, 'Rollen, Verantwortlichkeiten und Befugnisse', NULL, 'Rollen, Verantwortlichkeiten und Befugnisse für die Cybersicherheit sind festgelegt und kommuniziert.'),
+  ('GV.RR-01', NULL, 'Die Leitung der Organisation ist für Cybersicherheitsrisiken verantwortlich und rechenschaftspflichtig', NULL, NULL),
+  ('GV.RR-02', NULL, 'Rollen, Verantwortlichkeiten und Befugnisse im Management von Cybersicherheitsrisiken sind festgelegt und kommuniziert', NULL, NULL),
+  ('GV.RR-03', NULL, 'Angemessene Ressourcen sind entsprechend der Cybersicherheits-Risikostrategie, den Rollen und Verantwortlichkeiten sowie den Richtlinien zugewiesen', NULL, NULL),
+  ('GV.RR-04', NULL, 'Cybersicherheit ist in die Personalprozesse eingebunden', NULL, NULL),
+  ('GV.PO', NULL, 'Richtlinie', NULL, 'Die Cybersicherheitsrichtlinie der Organisation ist festgelegt, kommuniziert und wird durchgesetzt.'),
+  ('GV.PO-01', NULL, 'Eine Richtlinie für das Management von Cybersicherheitsrisiken ist auf Grundlage des organisatorischen Kontexts, der Cybersicherheitsstrategie und der Prioritäten festgelegt', NULL, NULL),
+  ('GV.PO-02', NULL, 'Die Richtlinie für das Management von Cybersicherheitsrisiken wird überprüft, aktualisiert, kommuniziert und durchgesetzt', NULL, NULL),
+  ('GV.OV', NULL, 'Aufsicht', NULL, 'Die Ergebnisse und die Leistung des organisationsweiten Managements von Cybersicherheitsrisiken werden genutzt, um die Strategie zu informieren und anzupassen.'),
+  ('GV.OV-01', NULL, 'Die Ergebnisse der Strategie für das Management von Cybersicherheitsrisiken werden überprüft, um Strategie und Ausrichtung zu informieren und anzupassen', NULL, NULL),
+  ('GV.OV-02', NULL, 'Die Strategie für das Management von Cybersicherheitsrisiken wird überprüft und angepasst, damit sie die Anforderungen und Risiken der Organisation abdeckt', NULL, NULL),
+  ('GV.OV-03', NULL, 'Die Leistung des Managements von Cybersicherheitsrisiken der Organisation wird bewertet und auf notwendige Anpassungen überprüft', NULL, NULL),
+  ('GV.SC', NULL, 'Management von Cybersicherheitsrisiken in der Lieferkette', NULL, 'Prozesse für das Management von Cyberrisiken in der Lieferkette sind identifiziert, eingerichtet, gesteuert, überwacht und werden verbessert.'),
+  ('GV.SC-01', NULL, 'Ein Programm für das Management von Cybersicherheitsrisiken in der Lieferkette ist eingerichtet', NULL, NULL),
+  ('GV.SC-02', NULL, 'Rollen und Verantwortlichkeiten für Cybersicherheit sind für Lieferanten, Kunden und Partner festgelegt', NULL, NULL),
+  ('GV.SC-03', NULL, 'Das Management von Cybersicherheitsrisiken in der Lieferkette ist in das Cybersicherheits- und das unternehmensweite Risikomanagement integriert', NULL, NULL),
+  ('GV.SC-04', NULL, 'Lieferanten sind bekannt und nach Kritikalität priorisiert', NULL, NULL),
+  ('GV.SC-05', NULL, 'Anforderungen zum Umgang mit Cybersicherheitsrisiken in Lieferketten sind festgelegt und an die Lieferanten kommuniziert', NULL, NULL),
+  ('GV.SC-06', NULL, 'Vor dem Eingehen von Lieferantenbeziehungen werden Planung und Due-Diligence-Prüfungen durchgeführt, um Risiken zu verringern', NULL, NULL),
+  ('GV.SC-07', NULL, 'Die von einem Lieferanten, seinen Produkten und Dienstleistungen sowie von sonstigen Dritten ausgehenden Risiken sind bekannt, erfasst, priorisiert, beurteilt, behandelt und überwacht', NULL, NULL),
+  ('GV.SC-08', NULL, 'Relevante Lieferanten und sonstige Dritte sind in die Planung, Bewältigung und Wiederherstellung bei Sicherheitsvorfällen eingebunden', NULL, NULL),
+  ('GV.SC-09', NULL, 'Sicherheitspraktiken für die Lieferkette sind in die Programme für Cybersicherheit und unternehmensweites Risikomanagement integriert', NULL, NULL),
+  ('GV.SC-10', NULL, 'Pläne für das Management von Cybersicherheitsrisiken in der Lieferkette enthalten Regelungen für Aktivitäten nach Beendigung einer Partnerschaft oder Dienstleistungsvereinbarung', NULL, NULL),
+  ('ID', NULL, 'Identifizieren', NULL, 'Die aktuelle Cybersicherheits-Risikolage der Organisation verstehen, um Maßnahmen zu priorisieren.'),
+  ('ID.AM', NULL, 'Asset-Management', NULL, 'Assets, mit denen die Organisation ihre Geschäftszwecke erreicht, sind identifiziert und werden verwaltet.'),
+  ('ID.AM-01', NULL, 'Inventare der von der Organisation verwalteten Hardware werden gepflegt', NULL, NULL),
+  ('ID.AM-02', NULL, 'Inventare der von der Organisation verwalteten Software, Dienste und Systeme werden gepflegt', NULL, NULL),
+  ('ID.AM-03', NULL, 'Darstellungen der autorisierten Netzwerkkommunikation sowie der internen und externen Netzwerkdatenflüsse der Organisation werden gepflegt', NULL, NULL),
+  ('ID.AM-04', NULL, 'Inventare der von Lieferanten erbrachten Dienste werden gepflegt', NULL, NULL),
+  ('ID.AM-05', NULL, 'Assets werden auf Grundlage von Klassifizierung, Kritikalität, Ressourcen und Auswirkung auf den Auftrag priorisiert', NULL, NULL),
+  ('ID.AM-07', NULL, 'Inventare der Daten und zugehörigen Metadaten für festgelegte Datentypen werden gepflegt', NULL, NULL),
+  ('ID.AM-08', NULL, 'Systeme, Hardware, Software, Dienste und Daten werden über ihren gesamten Lebenszyklus verwaltet', NULL, NULL),
+  ('ID.RA', NULL, 'Risikobeurteilung', NULL, 'Das Cybersicherheitsrisiko für die Organisation, ihre Assets und Einzelpersonen ist bekannt.'),
+  ('ID.RA-01', NULL, 'Schwachstellen in Assets werden identifiziert, validiert und erfasst', NULL, NULL),
+  ('ID.RA-02', NULL, 'Cyber Threat Intelligence wird aus Foren und Quellen für den Informationsaustausch bezogen', NULL, NULL),
+  ('ID.RA-03', NULL, 'Interne und externe Bedrohungen für die Organisation werden identifiziert und erfasst', NULL, NULL),
+  ('ID.RA-04', NULL, 'Mögliche Auswirkungen und Eintrittswahrscheinlichkeiten der Ausnutzung von Schwachstellen durch Bedrohungen werden identifiziert und erfasst', NULL, NULL),
+  ('ID.RA-05', NULL, 'Bedrohungen, Schwachstellen, Eintrittswahrscheinlichkeiten und Auswirkungen werden genutzt, um das inhärente Risiko zu verstehen und die Priorisierung der Risikobehandlung zu unterstützen', NULL, NULL),
+  ('ID.RA-06', NULL, 'Maßnahmen zur Risikobehandlung werden ausgewählt, priorisiert, geplant, nachverfolgt und kommuniziert', NULL, NULL),
+  ('ID.RA-07', NULL, 'Änderungen und Ausnahmen werden gesteuert, auf ihre Risikoauswirkung beurteilt, erfasst und nachverfolgt', NULL, NULL),
+  ('ID.RA-08', NULL, 'Prozesse für die Entgegennahme, Analyse und Bearbeitung von Schwachstellenmeldungen sind eingerichtet', NULL, NULL),
+  ('ID.RA-09', NULL, 'Authentizität und Integrität von Hardware und Software werden vor Beschaffung und Nutzung beurteilt', NULL, NULL),
+  ('ID.IM', NULL, 'Verbesserung', NULL, 'Verbesserungen an Prozessen, Verfahren und Aktivitäten des Managements von Cybersicherheitsrisiken der Organisation werden identifiziert.'),
+  ('ID.RA-10', NULL, 'Kritische Lieferanten werden vor der Beschaffung beurteilt', NULL, NULL),
+  ('ID.IM-01', NULL, 'Verbesserungen werden aus Bewertungen abgeleitet', NULL, NULL),
+  ('ID.IM-02', NULL, 'Verbesserungen werden aus Sicherheitstests und Übungen abgeleitet, auch aus solchen, die gemeinsam mit Lieferanten und relevanten Dritten durchgeführt werden', NULL, NULL),
+  ('ID.IM-03', NULL, 'Verbesserungen werden aus der Durchführung betrieblicher Prozesse, Verfahren und Aktivitäten abgeleitet', NULL, NULL),
+  ('ID.IM-04', NULL, 'Pläne zur Reaktion auf Sicherheitsvorfälle und andere betriebsrelevante Cybersicherheitspläne sind festgelegt, kommuniziert, werden gepflegt und verbessert', NULL, NULL),
+  ('PR', NULL, 'Schützen', NULL, 'Schutzmaßnahmen einsetzen, um die Cybersicherheitsrisiken der Organisation zu steuern.'),
+  ('PR.AA', NULL, 'Identitätsmanagement, Authentisierung und Zugriffssteuerung', NULL, 'Der Zugang zu physischen und logischen Assets ist auf autorisierte Benutzer, Dienste und Hardware beschränkt.'),
+  ('PR.AA-01', NULL, 'Identitäten und Anmeldedaten autorisierter Benutzer, Dienste und Hardware werden von der Organisation verwaltet', NULL, NULL),
+  ('PR.AA-02', NULL, 'Identitäten werden geprüft und abhängig vom Kontext der Interaktion an Anmeldedaten gebunden', NULL, NULL),
+  ('PR.AA-03', NULL, 'Benutzer, Dienste und Hardware werden authentisiert', NULL, NULL),
+  ('PR.AA-04', NULL, 'Identitätszusicherungen werden geschützt, übermittelt und verifiziert', NULL, NULL),
+  ('PR.AA-05', NULL, 'Zugriffsrechte, Berechtigungen und Autorisierungen sind in einer Richtlinie festgelegt und werden verwaltet, durchgesetzt und überprüft', NULL, NULL),
+  ('PR.AA-06', NULL, 'Der physische Zugang zu Assets wird risikoangemessen gesteuert, überwacht und durchgesetzt', NULL, NULL),
+  ('PR.AT', NULL, 'Sensibilisierung und Schulung', NULL, 'Die Beschäftigten der Organisation erhalten Sensibilisierung und Schulung zur Cybersicherheit.'),
+  ('PR.AT-01', NULL, 'Beschäftigte werden sensibilisiert und geschult, sodass sie über das Wissen und die Fähigkeiten verfügen, allgemeine Aufgaben unter Berücksichtigung von Cybersicherheitsrisiken auszuführen', NULL, NULL),
+  ('PR.AT-02', NULL, 'Personen in spezialisierten Rollen werden sensibilisiert und geschult, sodass sie über das Wissen und die Fähigkeiten verfügen, ihre Aufgaben unter Berücksichtigung von Cybersicherheitsrisiken auszuführen', NULL, NULL),
+  ('PR.DS', NULL, 'Datensicherheit', NULL, 'Daten werden im Einklang mit der Risikostrategie der Organisation verwaltet, um Vertraulichkeit, Integrität und Verfügbarkeit zu schützen.'),
+  ('PR.DS-01', NULL, 'Vertraulichkeit, Integrität und Verfügbarkeit gespeicherter Daten (Data at Rest) sind geschützt', NULL, NULL),
+  ('PR.DS-02', NULL, 'Vertraulichkeit, Integrität und Verfügbarkeit übertragener Daten (Data in Transit) sind geschützt', NULL, NULL),
+  ('PR.DS-10', NULL, 'Vertraulichkeit, Integrität und Verfügbarkeit von Daten in Verarbeitung (Data in Use) sind geschützt', NULL, NULL),
+  ('PR.DS-11', NULL, 'Datensicherungen werden erstellt, geschützt, gepflegt und getestet', NULL, NULL),
+  ('PR.PS', NULL, 'Plattformsicherheit', NULL, 'Hardware, Software und Dienste physischer und virtueller Plattformen werden im Einklang mit der Risikostrategie der Organisation verwaltet.'),
+  ('PR.PS-01', NULL, 'Verfahren des Konfigurationsmanagements sind festgelegt und werden angewendet', NULL, NULL),
+  ('PR.PS-02', NULL, 'Software wird risikoangemessen gewartet, ersetzt und entfernt', NULL, NULL),
+  ('PR.PS-03', NULL, 'Hardware wird risikoangemessen gewartet, ersetzt und entfernt', NULL, NULL),
+  ('PR.PS-04', NULL, 'Protokolldaten werden erzeugt und für die kontinuierliche Überwachung bereitgestellt', NULL, NULL),
+  ('PR.PS-05', NULL, 'Installation und Ausführung nicht autorisierter Software werden verhindert', NULL, NULL),
+  ('PR.PS-06', NULL, 'Verfahren der sicheren Softwareentwicklung sind integriert, und ihre Wirksamkeit wird über den gesamten Softwareentwicklungslebenszyklus überwacht', NULL, NULL),
+  ('PR.IR', NULL, 'Resilienz der technischen Infrastruktur', NULL, 'Sicherheitsarchitekturen werden im Einklang mit der Risikostrategie der Organisation verwaltet, um Vertraulichkeit, Integrität und Verfügbarkeit zu schützen.'),
+  ('PR.IR-01', NULL, 'Netzwerke und Umgebungen sind vor unbefugtem logischem Zugriff und unbefugter Nutzung geschützt', NULL, NULL),
+  ('PR.IR-02', NULL, 'Die technischen Assets der Organisation sind vor umweltbedingten Bedrohungen geschützt', NULL, NULL),
+  ('PR.IR-03', NULL, 'Mechanismen zur Erfüllung der Resilienzanforderungen im Normalbetrieb und unter widrigen Bedingungen sind umgesetzt', NULL, NULL),
+  ('PR.IR-04', NULL, 'Ausreichende Ressourcenkapazität zur Sicherstellung der Verfügbarkeit wird aufrechterhalten', NULL, NULL),
+  ('DE', NULL, 'Erkennen', NULL, 'Mögliche Cybersicherheitsangriffe und Kompromittierungen aufspüren und analysieren.'),
+  ('DE.CM', NULL, 'Kontinuierliche Überwachung', NULL, 'Assets werden überwacht, um Anomalien, Kompromittierungsindikatoren und andere potenziell schädliche Ereignisse aufzuspüren.'),
+  ('DE.CM-01', NULL, 'Netzwerke und Netzwerkdienste werden überwacht, um potenziell schädliche Ereignisse aufzuspüren', NULL, NULL),
+  ('DE.CM-02', NULL, 'Die physische Umgebung wird überwacht, um potenziell schädliche Ereignisse aufzuspüren', NULL, NULL),
+  ('DE.CM-03', NULL, 'Aktivitäten der Beschäftigten und die Nutzung von Technologie werden überwacht, um potenziell schädliche Ereignisse aufzuspüren', NULL, NULL),
+  ('DE.CM-06', NULL, 'Aktivitäten und Dienste externer Dienstleister werden überwacht, um potenziell schädliche Ereignisse aufzuspüren', NULL, NULL),
+  ('DE.CM-09', NULL, 'Rechnerhardware und Software, Laufzeitumgebungen und deren Daten werden überwacht, um potenziell schädliche Ereignisse aufzuspüren', NULL, NULL),
+  ('DE.AE', NULL, 'Analyse schädlicher Ereignisse', NULL, 'Anomalien, Kompromittierungsindikatoren und andere potenziell schädliche Ereignisse werden analysiert, um die Ereignisse einzuordnen und Cybersicherheitsvorfälle zu erkennen.'),
+  ('DE.AE-02', NULL, 'Potenziell schädliche Ereignisse werden analysiert, um die zugehörigen Aktivitäten besser zu verstehen', NULL, NULL),
+  ('DE.AE-03', NULL, 'Informationen aus mehreren Quellen werden korreliert', NULL, NULL),
+  ('DE.AE-04', NULL, 'Die geschätzte Auswirkung und der Umfang schädlicher Ereignisse sind bekannt', NULL, NULL),
+  ('DE.AE-06', NULL, 'Informationen über schädliche Ereignisse werden autorisiertem Personal und Werkzeugen bereitgestellt', NULL, NULL),
+  ('DE.AE-07', NULL, 'Cyber Threat Intelligence und weitere Kontextinformationen werden in die Analyse einbezogen', NULL, NULL),
+  ('DE.AE-08', NULL, 'Sicherheitsvorfälle werden ausgerufen, wenn schädliche Ereignisse die festgelegten Vorfallskriterien erfüllen', NULL, NULL),
+  ('RS', NULL, 'Reagieren', NULL, 'Maßnahmen in Bezug auf einen erkannten Cybersicherheitsvorfall ergreifen.'),
+  ('RS.MA', NULL, 'Vorfallmanagement', NULL, 'Die Reaktion auf erkannte Cybersicherheitsvorfälle wird gesteuert.'),
+  ('RS.MA-01', NULL, 'Der Plan zur Reaktion auf Sicherheitsvorfälle wird nach Ausrufen eines Vorfalls in Abstimmung mit relevanten Dritten umgesetzt', NULL, NULL),
+  ('RS.MA-02', NULL, 'Vorfallsmeldungen werden gesichtet (Triage) und validiert', NULL, NULL),
+  ('RS.MA-03', NULL, 'Sicherheitsvorfälle werden kategorisiert und priorisiert', NULL, NULL),
+  ('RS.MA-04', NULL, 'Sicherheitsvorfälle werden bei Bedarf eskaliert', NULL, NULL),
+  ('RS.MA-05', NULL, 'Die Kriterien für die Einleitung der Wiederherstellung nach einem Vorfall werden angewendet', NULL, NULL),
+  ('RS.AN', NULL, 'Vorfallsanalyse', NULL, 'Untersuchungen werden durchgeführt, um eine wirksame Reaktion sicherzustellen und forensische Analysen sowie die Wiederherstellung zu unterstützen.'),
+  ('RS.AN-03', NULL, 'Es wird analysiert, was während eines Vorfalls geschehen ist und was seine Grundursache ist', NULL, NULL),
+  ('RS.AN-06', NULL, 'Die während einer Untersuchung durchgeführten Handlungen werden aufgezeichnet, und Integrität und Herkunft der Aufzeichnungen werden gewahrt', NULL, NULL),
+  ('RS.AN-07', NULL, 'Vorfallsdaten und Metadaten werden erhoben, und ihre Integrität und Herkunft werden gewahrt', NULL, NULL),
+  ('RS.AN-08', NULL, 'Das Ausmaß eines Vorfalls wird abgeschätzt und validiert', NULL, NULL),
+  ('RS.CO', NULL, 'Berichterstattung und Kommunikation bei der Vorfallsreaktion', NULL, 'Die Reaktionsmaßnahmen werden mit internen und externen Stakeholdern abgestimmt.'),
+  ('RS.CO-02', NULL, 'Interne und externe Stakeholder werden über Sicherheitsvorfälle benachrichtigt', NULL, NULL),
+  ('RS.CO-03', NULL, 'Informationen werden mit festgelegten internen und externen Stakeholdern geteilt', NULL, NULL),
+  ('RS.MI', NULL, 'Eindämmung von Vorfällen', NULL, 'Es werden Maßnahmen ergriffen, um die Ausweitung eines Ereignisses zu verhindern und seine Auswirkungen zu begrenzen.'),
+  ('RS.MI-01', NULL, 'Sicherheitsvorfälle werden eingedämmt', NULL, NULL),
+  ('RS.MI-02', NULL, 'Sicherheitsvorfälle werden beseitigt', NULL, NULL),
+  ('RC', NULL, 'Wiederherstellen', NULL, 'Von einem Cybersicherheitsvorfall betroffene Assets und Betriebsabläufe wiederherstellen.'),
+  ('RC.RP', NULL, 'Umsetzung des Wiederherstellungsplans', NULL, 'Wiederherstellungsmaßnahmen werden durchgeführt, um die betriebliche Verfügbarkeit der von Cybersicherheitsvorfällen betroffenen Systeme und Dienste sicherzustellen.'),
+  ('RC.RP-01', NULL, 'Der Wiederherstellungsteil des Plans zur Reaktion auf Sicherheitsvorfälle wird umgesetzt, sobald er aus dem Vorfallsreaktionsprozess heraus angestoßen wird', NULL, NULL),
+  ('RC.RP-02', NULL, 'Wiederherstellungsmaßnahmen werden ausgewählt, abgegrenzt, priorisiert und durchgeführt', NULL, NULL),
+  ('RC.RP-03', NULL, 'Die Integrität von Datensicherungen und anderen Wiederherstellungsressourcen wird vor ihrer Verwendung für die Wiederherstellung überprüft', NULL, NULL),
+  ('RC.RP-04', NULL, 'Kritische Auftragsfunktionen und das Management von Cybersicherheitsrisiken werden berücksichtigt, um den Normalbetrieb nach dem Vorfall festzulegen', NULL, NULL),
+  ('RC.RP-05', NULL, 'Die Integrität wiederhergestellter Assets wird überprüft, Systeme und Dienste werden wiederhergestellt und der normale Betriebszustand wird bestätigt', NULL, NULL),
+  ('RC.RP-06', NULL, 'Das Ende der Wiederherstellung wird anhand von Kriterien erklärt, und die vorfallsbezogene Dokumentation wird abgeschlossen', NULL, NULL),
+  ('RC.CO', NULL, 'Kommunikation bei der Wiederherstellung', NULL, 'Wiederherstellungsmaßnahmen werden mit internen und externen Parteien abgestimmt.'),
+  ('RC.CO-03', NULL, 'Wiederherstellungsmaßnahmen und Fortschritte bei der Wiederherstellung der Betriebsfähigkeit werden an festgelegte interne und externe Stakeholder kommuniziert', NULL, NULL),
+  ('RC.CO-04', NULL, 'Öffentliche Mitteilungen zur Wiederherstellung nach einem Vorfall werden über freigegebene Kanäle und mit abgestimmten Botschaften veröffentlicht', NULL, NULL)
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'nist_csf_2'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

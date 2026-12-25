@@ -1,6 +1,10 @@
 import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
-import { exportEntities } from "@/lib/import-export/export-engine";
+import {
+  exportEntities,
+  EXPORT_CONTROL_PARAMS,
+} from "@/lib/import-export/export-engine";
+import { resolveOutputLocale } from "@/lib/output-locale";
 import { getSupportedEntityTypes } from "@/lib/import-export/entity-registry";
 import {
   exportContainsPersonalData,
@@ -35,12 +39,12 @@ export const GET = withErrorHandler<{
     );
   }
 
-  // #WP8-S07-14 — vorher stand hier `withAuth()` ohne Rollenliste: jede
-  // authentifizierte Rolle, auch `viewer`, konnte den vollständigen
-  // Bestand einer Entität samt Eigentümer-E-Mail-Adressen abziehen, und
-  // das Protokoll wies den Vorgang als `contains_personal_data = false`
-  // aus. Exporte OHNE Personenbezug bleiben für jede angemeldete Rolle
-  // offen; sobald Personenbezug im Spiel ist, entscheidet die Rolle.
+  // #WP8-S07-14 — this used to be `withAuth()` without a role list: every
+  // authenticated role, including `viewer`, could pull the complete
+  // inventory of an entity including owner email addresses, and the log
+  // recorded the operation as `contains_personal_data = false`. Exports
+  // WITHOUT personal data remain open to every signed-in role; as soon as
+  // personal data is involved, the role decides.
   if (
     exportContainsPersonalData(entityType) &&
     !mayExportPersonalData(ctx.roles)
@@ -71,19 +75,27 @@ export const GET = withErrorHandler<{
   // Collect filter params (excluding format, page, limit)
   const filters: Record<string, string> = {};
   url.searchParams.forEach((value, key) => {
-    if (!["format", "page", "limit"].includes(key)) {
+    if (!EXPORT_CONTROL_PARAMS.includes(key)) {
       filters[key] = value;
     }
   });
 
-  const result = await exportEntities(entityType, format, filters, ctx.orgId);
+  // [OP-497] Headers, values and dates in the requesting user's language.
+  const locale = await resolveOutputLocale(url, ctx);
+  const result = await exportEntities(
+    entityType,
+    format,
+    filters,
+    ctx.orgId,
+    locale,
+  );
 
-  // #WP8-S07-14 — der Nachweis steht VOR der Auslieferung und ist nicht
-  // optional. Vorher steckte er in einem `catch`, das den Fehler nur auf
-  // die Konsole schrieb: der Export gelang auch ohne Protokoll, was der
-  // klassische Insider-Exfiltrationspfad ist. `contains_personal_data`
-  // wird jetzt aus den tatsächlich exportierten Spalten abgeleitet statt
-  // aus einer zweielementigen Literalliste.
+  // #WP8-S07-14 — the record comes BEFORE delivery and is not optional.
+  // Previously it sat in a `catch` that only wrote the error to the
+  // console: the export succeeded even without a log entry, which is the
+  // classic insider exfiltration path. `contains_personal_data` is now
+  // derived from the columns actually exported instead of from a
+  // two-element literal list.
   try {
     await logExportOrThrow({
       orgId: ctx.orgId,

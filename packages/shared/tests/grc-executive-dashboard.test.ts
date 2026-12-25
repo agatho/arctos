@@ -71,6 +71,13 @@ describe("computeIsmsHealth", () => {
       openFindingsCount: 10,
     });
     expect(r.topConcerns.some((c) => c.includes("critical"))).toBe(true);
+    expect(r.topConcernItems).toContainEqual(
+      expect.objectContaining({
+        code: "critical_findings_open",
+        params: { count: 3 },
+      }),
+    );
+    expect(r.topConcernItems.map((c) => c.text)).toEqual(r.topConcerns);
     expect(r.score).toBeLessThan(healthyIsms.maturityAverage);
   });
 
@@ -80,7 +87,7 @@ describe("computeIsmsHealth", () => {
       capOpenCount: 5,
       capOverdueCount: 3,
     });
-    expect(r.topConcerns.some((c) => c.includes("ueberfaellig"))).toBe(true);
+    expect(r.topConcerns.some((c) => c.includes("overdue"))).toBe(true);
   });
 });
 
@@ -92,14 +99,14 @@ describe("computeBcmsHealth", () => {
 
   it("active crisis = concern", () => {
     const r = computeBcmsHealth({ ...healthyBcms, activeCrisisCount: 1 });
-    expect(r.topConcerns.some((c) => c.includes("Krise"))).toBe(true);
+    expect(r.topConcerns.some((c) => c.includes("crisis"))).toBe(true);
     // Crisis penalty weighted 10%, druecken den Score um ~5 Punkte
     expect(r.score).toBeLessThan(computeBcmsHealth(healthyBcms).score);
   });
 
   it("no exercises flagged", () => {
     const r = computeBcmsHealth({ ...healthyBcms, exercisesCompletedYtd: 0 });
-    expect(r.topConcerns.some((c) => c.includes("Uebungen"))).toBe(true);
+    expect(r.topConcerns.some((c) => c.includes("No exercises"))).toBe(true);
   });
 });
 
@@ -133,7 +140,7 @@ describe("computeAiActHealth", () => {
     const r = computeAiActHealth({ ...healthyAi, systemsUnacceptable: 1 });
     expect(r.status).toBe("red");
     expect(r.score).toBe(0);
-    expect(r.topConcerns[0]).toContain("HARD-STOP");
+    expect(r.topConcerns[0]).toContain("HARD STOP");
   });
 
   it("overdue incidents trigger concern", () => {
@@ -177,7 +184,12 @@ describe("computeExecutiveDashboard", () => {
     // overall score = (85 + 85 + 85 + 0) / 4 = ~64 => amber
     expect(r.overallStatus).toBe("amber");
     expect(r.topExecutiveActions[0]).toContain("AI_ACT");
-    expect(r.topExecutiveActions[0]).toContain("HARD-STOP");
+    expect(r.topExecutiveActions[0]).toContain("HARD STOP");
+    expect(r.topExecutiveActionItems[0]).toMatchObject({
+      module: "ai_act",
+      code: "unacceptable_ai_systems",
+      params: { count: 1 },
+    });
   });
 
   it("two red modules => red overall", () => {
@@ -199,6 +211,15 @@ describe("computeExecutiveDashboard", () => {
     expect(r.boardBriefingTalkingPoints[0]).toContain("2026-04-19");
     expect(r.boardBriefingTalkingPoints[1]).toContain("GRC-Health");
     expect(r.boardBriefingTalkingPoints[2]).toContain("Module-Status");
+    expect(r.boardBriefingTalkingPointItems.map((p) => p.code)).toEqual([
+      "organization",
+      "overall_health",
+      "module_status",
+    ]);
+    expect(r.boardBriefingTalkingPointItems[1]?.params).toEqual({
+      score: r.overallScore,
+      status: r.overallStatus,
+    });
   });
 
   it("top-3 actions drawn from red modules first", () => {

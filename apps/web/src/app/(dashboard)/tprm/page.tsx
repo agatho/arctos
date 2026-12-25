@@ -20,6 +20,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useDateFormat } from "@/lib/format-date";
 
 interface VendorDashboard {
   totalVendors: number;
@@ -35,10 +36,44 @@ interface VendorDashboard {
   pendingDueDiligence: Array<{
     id: string;
     vendorId: string;
+    vendorName: string;
     status: string;
-    sentAt: string;
+    sentAt: string | null;
+    sessionId: string | null;
+    sessionStatus: string | null;
+    submittedAt: string | null;
   }>;
 }
+
+// [OP-493] Where a questionnaire stands: the portal session when there is
+// one, otherwise the due-diligence record itself.
+const DD_QUEUE_STATES = [
+  "invited",
+  "in_progress",
+  "submitted",
+  "expired",
+  "revoked",
+  "pending",
+] as const;
+type DdQueueState = (typeof DD_QUEUE_STATES)[number];
+
+function ddQueueState(
+  dd: VendorDashboard["pendingDueDiligence"][number],
+): DdQueueState {
+  const state = dd.sessionStatus ?? dd.status;
+  return (DD_QUEUE_STATES as readonly string[]).includes(state)
+    ? (state as DdQueueState)
+    : "pending";
+}
+
+const DD_QUEUE_COLORS: Record<DdQueueState, string> = {
+  invited: "bg-gray-100 text-gray-700 border-gray-200",
+  in_progress: "bg-blue-50 text-blue-800 border-blue-200",
+  submitted: "bg-amber-50 text-amber-900 border-amber-200",
+  expired: "bg-red-50 text-red-800 border-red-200",
+  revoked: "bg-gray-100 text-gray-500 border-gray-200",
+  pending: "bg-gray-100 text-gray-700 border-gray-200",
+};
 
 const TIER_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-800 border-red-200",
@@ -58,6 +93,7 @@ export default function TprmDashboardPage() {
 
 function TprmDashboardInner() {
   const t = useTranslations("tprm");
+  const { formatDay } = useDateFormat();
   const router = useRouter();
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);
@@ -72,25 +108,24 @@ function TprmDashboardInner() {
         const count = json.data?.syncedCount ?? 0;
         setSyncResult(
           count > 0
-            ? `${count} Risiken ins ERM synchronisiert`
-            : "Keine neuen Risiken zu synchronisieren",
+            ? t("ermSync.synced", { count })
+            : t("ermSync.nothingToSync"),
         );
       } else {
-        const err = await res.json().catch(() => null);
-        setSyncResult(err?.error ?? "Synchronisation fehlgeschlagen");
+        setSyncResult(t("ermSync.failed"));
       }
     } catch {
-      setSyncResult("Synchronisation fehlgeschlagen");
+      setSyncResult(t("ermSync.failed"));
     } finally {
       setSyncing(false);
     }
-  }, []);
+  }, [t]);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort lässt
-  // `data` wie vorher leer; ein Netzfehler wird nicht mehr verschluckt,
-  // sondern landet im Fehlerzustand der Abfrage (gleiche Darstellung).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response leaves `data` empty, as
+  // before; a network error is no longer swallowed but ends up in the
+  // query's error state (same rendering).
   const {
     data = null,
     isPending: loading,
@@ -134,7 +169,7 @@ function TprmDashboardInner() {
             disabled={syncing}
           >
             <Link2 size={14} className={syncing ? "animate-spin" : ""} />
-            Ins ERM synchronisieren
+            {t("ermSync.button")}
           </Button>
           <Button
             variant="outline"
@@ -246,19 +281,32 @@ function TprmDashboardInner() {
             <p className="text-sm text-gray-400">{t("noPendingDD")}</p>
           ) : (
             <div className="space-y-2">
-              {data.pendingDueDiligence.slice(0, 5).map((dd) => (
-                <div
-                  key={dd.id}
-                  className="flex items-center justify-between rounded border border-gray-100 bg-gray-50 px-3 py-2 text-sm"
-                >
-                  <span className="text-gray-700">
-                    {dd.vendorId.slice(0, 8)}...
-                  </span>
-                  <Badge variant="outline" className="text-xs">
-                    {dd.status}
-                  </Badge>
-                </div>
-              ))}
+              {data.pendingDueDiligence.slice(0, 5).map((dd) => {
+                const state = ddQueueState(dd);
+                // A submitted questionnaire waits for review: go straight to
+                // the results; otherwise to the vendor's due-diligence history.
+                const href =
+                  state === "submitted" && dd.sessionId
+                    ? `/tprm/vendors/${dd.vendorId}/dd/${dd.sessionId}/results`
+                    : `/tprm/vendors/${dd.vendorId}`;
+                return (
+                  <Link
+                    key={dd.id}
+                    href={href}
+                    className="flex items-center justify-between rounded border border-gray-100 bg-gray-50 px-3 py-2 text-sm hover:bg-gray-100"
+                  >
+                    <span className="font-medium text-gray-700">
+                      {dd.vendorName}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={`text-xs ${DD_QUEUE_COLORS[state]}`}
+                    >
+                      {t(`ddQueueState.${state}`)}
+                    </Badge>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>
@@ -290,7 +338,7 @@ function TprmDashboardInner() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-red-600">
-                    {v.nextAssessmentDate}
+                    {formatDay(v.nextAssessmentDate)}
                   </span>
                   <ArrowRight size={14} className="text-gray-400" />
                 </div>

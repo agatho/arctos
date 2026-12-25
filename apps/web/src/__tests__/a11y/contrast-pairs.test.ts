@@ -1,50 +1,51 @@
-// [ARCTOS-FULL-2026-08-31 · OP-049] Kontrast von Vordergrund UND Hintergrund,
-// wenn beide in derselben Klassenzeichenkette stehen.
+// [ARCTOS-FULL-2026-08-31 · OP-049] Contrast of foreground AND background
+// when both are in the same class string.
 //
-// ── Was OP-049 wirklich ist ──────────────────────────────────────────
+// ── What OP-049 really is ────────────────────────────────────────────
 //
-// Gemeldet als „`bg-red-500` + kleiner weisser Text wurde nie systematisch
-// gesucht; behoben ist nur `notification-bell.tsx`" (`E2E-TRIAGE-4.md` §9).
-// Der Punkt steht im Register als TESTLÜCKE, und das ist genau richtig: der
-// Einzelfall war behoben, die Frage war nie gestellt.
+// Reported as "`bg-red-500` + small white text was never searched for
+// systematically; only `notification-bell.tsx` is fixed" (`E2E-TRIAGE-4.md`
+// §9). The item is in the register as a TEST GAP, and that is exactly right:
+// the individual case was fixed, the question was never asked.
 //
-// Sie war auch nicht zu stellen. Der vorhandene Kontrast-Wächter
-// (`theme-contrast.test.ts`, S14-11) misst Textfarben gegen die
-// SEITENFLÄCHE und überspringt jede Klassenzeichenkette, die ihren eigenen
-// `bg-*` mitbringt — mit ausdrücklicher und richtiger Begründung: gegen Weiss
-// gemessen wäre `text-blue-100` ein Fehlalarm, obwohl es nur neben
-// `bg-blue-600` vorkommt. Der übersprungene Eimer ist aber genau der, in dem
-// `bg-red-500 text-white` liegt. Diese Datei leert ihn: sie nimmt die Paare,
-// die der andere Wächter absichtlich stehen lässt, und misst sie gegeneinander
-// statt gegen die Fläche.
+// Nor could it be asked. The existing contrast guard
+// (`theme-contrast.test.ts`, S14-11) measures text colours against the PAGE
+// SURFACE and skips every class string that brings its own `bg-*` — with an
+// explicit and correct justification: measured against white,
+// `text-blue-100` would be a false alarm, even though it only ever appears
+// next to `bg-blue-600`. But the skipped bucket is exactly the one that
+// holds `bg-red-500 text-white`. This file empties it: it takes the pairs
+// the other guard deliberately leaves alone and measures them against each
+// other instead of against the surface.
 //
-// ── Woher die Farbwerte kommen ───────────────────────────────────────
+// ── Where the colour values come from ────────────────────────────────
 //
-// Aus derselben Quelle, aus der der Browser sie nimmt, und in derselben
-// Rangfolge: zuerst `@theme` aus `styles/globals.css` (die Übersteuerungen des
-// Designsystems für gray/slate/blue), dann `@theme default` aus
-// `node_modules/tailwindcss/theme.css` für alles Übrige (rot, grün, gelb,
-// orange …). Keine abgeschriebene Farbtabelle — eine abgeschriebene Tabelle
-// misst ab dem nächsten `npm update` etwas anderes als das Produkt zeigt.
+// From the same source the browser takes them from, and in the same order of
+// precedence: first `@theme` from `styles/globals.css` (the design system's
+// overrides for gray/slate/blue), then `@theme default` from
+// `node_modules/tailwindcss/theme.css` for everything else (red, green,
+// yellow, orange …). No copied colour table — a copied table measures
+// something other than what the product shows from the next `npm update`
+// onwards.
 //
-// ── Warum nur das helle Standardthema ────────────────────────────────
+// ── Why only the light default theme ─────────────────────────────────
 //
-// Weil EN 301 549 die AUSGELIEFERTE Voreinstellung bewertet; so begründet es
-// `theme-contrast.test.ts` für die `.high-contrast`-Fassung, und dieselbe
-// Begründung gilt hier. Der Lauf über `.dark` ist gemacht und liefert 189
-// weitere Paare — aber fast alle aus EINER Ursache: die Seiten schreiben
-// `bg-white` als Literal statt `bg-surface`, und `white` kippt beim
-// Themenwechsel nicht mit, während `--color-gray-*` sich umdreht. Das ist ein
-// eigener, grösserer Befund über das Obsidian-Thema und keine Sammlung von
-// 189 Einzelfehlern; er ist im Protokoll zu Welle 1c festgehalten und
-// weitergereicht, statt hier in einen Sollstand geschrieben zu werden, den
-// niemand abarbeiten kann.
+// Because EN 301 549 assesses the SHIPPED default setting; that is how
+// `theme-contrast.test.ts` justifies it for the `.high-contrast` variant, and
+// the same justification applies here. The run over `.dark` has been done
+// and yields 189 further pairs — but almost all from ONE cause: the pages
+// write `bg-white` as a literal instead of `bg-surface`, and `white` does not
+// flip on a theme change, while `--color-gray-*` inverts. That is a separate,
+// larger finding about the Obsidian theme and not a collection of 189
+// individual defects; it is recorded in the Wave 1c log and passed on,
+// instead of being written here into a baseline that nobody can work
+// through.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const WEB = process.cwd(); // vitest-Wurzel = apps/web
+const WEB = process.cwd(); // vitest root = apps/web
 const SRC = path.join(WEB, "src");
 const UI = path.join(WEB, "..", "..", "packages", "ui", "src");
 const BASELINE = path.join(
@@ -60,7 +61,7 @@ const TAILWIND = readFileSync(
   "utf8",
 );
 
-// ── Farbrechnung (identisch zu theme-contrast.test.ts) ──────────────────────
+// ── Colour arithmetic (identical to theme-contrast.test.ts) ─────────────────
 
 type Rgb = [number, number, number];
 
@@ -102,14 +103,13 @@ function contrast(fg: Rgb, bg: Rgb): number {
 }
 
 /**
- * Liest `--color-<name>: oklch(…)` aus einem Block. Tailwind schreibt die
- * Helligkeit in Prozent (`oklch(63.7% …)`), `globals.css` als Anteil
- * (`oklch(0.548 …)`) — beide Schreibweisen sind gültiges CSS und beide kommen
- * hier vor.
+ * Reads `--color-<name>: oklch(…)` from a block. Tailwind writes the
+ * lightness as a percentage (`oklch(63.7% …)`), `globals.css` as a fraction
+ * (`oklch(0.548 …)`) — both notations are valid CSS and both occur here.
  */
 function tokensIn(css: string, blockStart: string): Map<string, Rgb> {
   const start = css.indexOf(blockStart);
-  if (start < 0) throw new Error(`Block nicht gefunden: ${blockStart}`);
+  if (start < 0) throw new Error(`Block not found: ${blockStart}`);
   const open = css.indexOf("{", start);
   let depth = 0;
   let end = open;
@@ -138,16 +138,16 @@ function tokensIn(css: string, blockStart: string): Map<string, Rgb> {
 const TAILWIND_PALETTE = tokensIn(TAILWIND, "@theme default");
 const DESIGN_SYSTEM = tokensIn(GLOBALS, "@theme");
 
-/** Auflösung in der Rangfolge des Browsers: Designsystem schlägt Tailwind. */
+/** Resolution in the browser's order of precedence: design system beats Tailwind. */
 function resolve(name: string): Rgb | null {
   if (name === "white") return [1, 1, 1];
   if (name === "black") return [0, 0, 0];
-  // `--color-slate-*: var(--color-gray-*)` im @theme-Block.
+  // `--color-slate-*: var(--color-gray-*)` in the @theme block.
   const key = name.replace(/^slate-/, "gray-");
   return DESIGN_SYSTEM.get(key) ?? TAILWIND_PALETTE.get(key) ?? null;
 }
 
-// ── Schwellenwert je Fundstelle ────────────────────────────────────────────
+// ── Threshold per occurrence ───────────────────────────────────────────────
 
 const SIZE_PX: Record<string, number> = {
   "text-xs": 12,
@@ -166,13 +166,13 @@ const SIZE_PX: Record<string, number> = {
 };
 
 /**
- * WCAG 1.4.3: 4,5:1, ausser bei „grossem Text" — ab 18 pt (24 px) normal oder
- * 14 pt (18,66 px) fett; dann genügen 3:1. Ohne Grössenklasse gilt die
- * Grundschrift, 16 px.
+ * WCAG 1.4.3: 4,5:1, except for "large text" — from 18 pt (24 px) regular or
+ * 14 pt (18,66 px) bold; then 3:1 is enough. Without a size class the base
+ * font applies, 16 px.
  *
- * Die Ausnahme wird hier bewusst eng gefasst: `text-lg` sind 18 px, und 18 px
- * fett sind 13,5 pt — knapp UNTER der Grenze. Ein Wächter, der grosszügig
- * rundet, spricht Fundstellen frei, die axe im Browser meldet.
+ * The exception is deliberately drawn narrowly here: `text-lg` is 18 px, and
+ * 18 px bold is 13,5 pt — just BELOW the limit. A guard that rounds
+ * generously acquits occurrences that axe reports in the browser.
  */
 function threshold(classes: string): {
   px: number;
@@ -200,7 +200,7 @@ function threshold(classes: string): {
   return { px, bold, min: large ? 3.0 : 4.5 };
 }
 
-// ── Fundstellensuche ───────────────────────────────────────────────────────
+// ── Occurrence search ──────────────────────────────────────────────────────
 
 const PALETTES =
   "gray|slate|blue|red|green|yellow|amber|orange|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose|lime|stone|neutral|zinc";
@@ -228,12 +228,12 @@ function sources(dir: string, out: string[] = []): string[] {
 }
 
 /**
- * Letzte Nennung gewinnt — so verhält sich auch CSS bei gleicher Spezifität,
- * und so schreiben die Dateien es: `cn("bg-gray-100", aktiv && "bg-blue-600")`.
- * Ausdrücklich NICHT berücksichtigt sind Varianten mit Präfix (`hover:`,
- * `dark:`, `group-hover:`): sie beschreiben einen anderen Zustand oder ein
- * anderes Thema und lassen sich nicht mit dem Grundzustand mischen, ohne
- * Paare zu erfinden, die es nie gleichzeitig gibt.
+ * The last mention wins — that is also how CSS behaves at equal
+ * specificity, and that is how the files write it:
+ * `cn("bg-gray-100", aktiv && "bg-blue-600")`. Explicitly NOT considered are
+ * variants with a prefix (`hover:`, `dark:`, `group-hover:`): they describe a
+ * different state or a different theme and cannot be mixed with the base
+ * state without inventing pairs that never exist at the same time.
  */
 function lastUnprefixed(classes: string, util: string): string | null {
   const rx = new RegExp(
@@ -278,8 +278,8 @@ function scan(): Pair[] {
         const classes = cm[1]!;
         const fgName = lastUnprefixed(classes, "text");
         if (!fgName) continue;
-        // Ein Verlauf hat keinen einen Hintergrund — beide Enden zählen,
-        // denn der Text steht über beiden (`from-red-500 to-red-600`).
+        // A gradient has no single background — both ends count, because
+        // the text sits over both (`from-red-500 to-red-600`).
         const bgNames = ["bg", "from", "to"]
           .map((u) => lastUnprefixed(classes, u))
           .filter((n): n is string => n !== null);
@@ -311,93 +311,89 @@ function scan(): Pair[] {
   return found;
 }
 
-// ── Der Wächter ────────────────────────────────────────────────────────────
+// ── The guard ──────────────────────────────────────────────────────────────
 
-describe("OP-049 · Vordergrund/Hintergrund-Paare im hellen Standardthema", () => {
+describe("OP-049 · foreground/background pairs in the light default theme", () => {
   const pairs = scan();
   const counts: Record<string, number> = {};
   for (const p of pairs) counts[p.file] = (counts[p.file] ?? 0) + 1;
 
   if (process.env.CONTRAST_PAIRS_UPDATE === "1") {
-    const sortiert: Record<string, number> = {};
-    for (const f of Object.keys(counts).sort()) sortiert[f] = counts[f]!;
-    writeFileSync(
-      BASELINE,
-      JSON.stringify({ files: sortiert }, null, 2) + "\n",
-    );
+    const sorted: Record<string, number> = {};
+    for (const f of Object.keys(counts).sort()) sorted[f] = counts[f]!;
+    writeFileSync(BASELINE, JSON.stringify({ files: sorted }, null, 2) + "\n");
   }
   const baseline: Record<string, number> = JSON.parse(
     readFileSync(BASELINE, "utf8"),
   ).files;
 
-  it("die Farbtabellen sind da (sonst prüft alles Weitere leer)", () => {
-    // Ohne diese Zusicherung wäre ein leerer `@theme default`-Block ein
-    // grüner Lauf statt eines Fehlers — genau die Falle, in die Welle 0 bei
-    // zwei anderen Toren gelaufen ist.
+  it("the colour tables are present (otherwise everything else checks nothing)", () => {
+    // Without this assertion an empty `@theme default` block would be a
+    // green run instead of a failure — exactly the trap Wave 0 fell into
+    // with two other gates.
     expect(TAILWIND_PALETTE.size).toBeGreaterThan(200);
     expect(DESIGN_SYSTEM.get("gray-400")).toBeDefined();
-    // Die Messung selbst, gegen den Wert, den axe auf der laufenden Instanz
-    // gemeldet hat: weiss auf `bg-red-500` (#fb2c36) = 3,8:1
+    // The measurement itself, against the value axe reported on the running
+    // instance: white on `bg-red-500` (#fb2c36) = 3,8:1
     // (E2E-TRIAGE-4 §6.2.2).
-    const weissAufRot500 = contrast([1, 1, 1], resolve("red-500")!);
-    expect(weissAufRot500).toBeGreaterThan(3.75);
-    expect(weissAufRot500).toBeLessThan(3.9);
-    // und die dort gewählte Abhilfe, ebenfalls nachgerechnet: 6,5:1.
+    const whiteOnRed500 = contrast([1, 1, 1], resolve("red-500")!);
+    expect(whiteOnRed500).toBeGreaterThan(3.75);
+    expect(whiteOnRed500).toBeLessThan(3.9);
+    // and the remedy chosen there, likewise recalculated: 6,5:1.
     expect(contrast([1, 1, 1], resolve("red-700")!)).toBeGreaterThan(6.3);
   });
 
-  it("die Suche findet überhaupt Paare (Wächter über den Wächter)", () => {
-    // `scan()` liefert nur VERSTÖSSE. Bleibt der Bestand irgendwann bei
-    // null, muss diese Zusicherung durch eine über die Zahl der GEPRÜFTEN
-    // Paare ersetzt werden — bis dahin ist ein leeres Ergebnis ein Zeichen
-    // dafür, dass die Klassensuche nicht mehr greift, nicht dafür, dass
-    // alles behoben ist.
+  it("the search finds any pairs at all (a guard over the guard)", () => {
+    // `scan()` returns only VIOLATIONS. If the stock ever stays at zero,
+    // this assertion must be replaced by one about the number of CHECKED
+    // pairs — until then an empty result is a sign that the class search no
+    // longer works, not that everything has been fixed.
     expect(Object.keys(baseline).length).toBeGreaterThan(0);
   });
 
-  it("die Designsystem-Bausteine sind frei — dort gilt keine Duldung", () => {
-    // `components/**` und `packages/ui/**` sind die Stellen, an denen ein
-    // einziges Klassenpaar in Hunderte Seiten eingeht. Der destruktive
-    // Knopf und der destruktive Badge standen beide auf `red-500`; das war
-    // dieselbe Kombination wie am Benachrichtigungszähler, nur mit sehr
-    // viel grösserer Reichweite.
+  it("the design-system building blocks are clean — no tolerance there", () => {
+    // `components/**` and `packages/ui/**` are the places where a single
+    // class pair ends up in hundreds of pages. The destructive button and
+    // the destructive badge were both on `red-500`; that was the same
+    // combination as on the notification counter, only with a far greater
+    // reach.
     const rest = Object.keys(counts).filter(
       (f) => f.startsWith("components/") || f.startsWith("packages/ui/"),
     );
     expect(rest).toEqual([]);
   });
 
-  it("keine NEUE Datei mit unterschrittenen Paaren", () => {
-    const neu = Object.keys(counts)
+  it("no NEW file with pairs below the threshold", () => {
+    const added = Object.keys(counts)
       .filter((f) => baseline[f] === undefined)
       .sort();
     expect(
-      neu,
-      `Neue Fundstellen:\n${pairs
+      added,
+      `New occurrences:\n${pairs
         .filter((p) => baseline[p.file] === undefined)
         .map(
           (p) =>
-            `  ${p.file}:${p.line}  text-${p.fg} auf bg-${p.bg} = ${p.ratio}:1 ` +
-            `(gefordert ${p.min}:1 bei ${p.px}px${p.bold ? " fett" : ""})`,
+            `  ${p.file}:${p.line}  text-${p.fg} on bg-${p.bg} = ${p.ratio}:1 ` +
+            `(required ${p.min}:1 at ${p.px}px${p.bold ? " bold" : ""})`,
         )
         .join("\n")}`,
     ).toEqual([]);
   });
 
-  it("keine Datei mit MEHR unterschrittenen Paaren als im Sollstand", () => {
-    const gestiegen = Object.entries(counts)
+  it("no file with MORE pairs below the threshold than in the baseline", () => {
+    const increased = Object.entries(counts)
       .filter(([f, n]) => baseline[f] !== undefined && n > baseline[f]!)
       .map(([f, n]) => `${f}: ${baseline[f]} → ${n}`);
-    expect(gestiegen).toEqual([]);
+    expect(increased).toEqual([]);
   });
 
-  it("der Sollstand nennt keine Datei, die sauber ist", () => {
-    const erledigt = Object.entries(baseline)
+  it("the baseline names no file that is clean", () => {
+    const resolved = Object.entries(baseline)
       .filter(([f, n]) => (counts[f] ?? 0) < n)
       .map(([f, n]) => `${f}: ${n} → ${counts[f] ?? 0}`);
     expect(
-      erledigt,
-      "Behoben — bitte contrast-pairs.baseline.json nachziehen " +
+      resolved,
+      "Fixed — please update contrast-pairs.baseline.json " +
         "(CONTRAST_PAIRS_UPDATE=1 npx vitest run src/__tests__/a11y/contrast-pairs.test.ts).",
     ).toEqual([]);
   });

@@ -1,6 +1,6 @@
 import { db, biReportExecution, biReport } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, sql, desc, getTableColumns } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import {
   triggerBiReportExecutionSchema,
@@ -29,9 +29,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const offset = (query.page - 1) * query.limit;
   const [rows, [{ total }]] = await Promise.all([
+    // [OP-357] With the report's name, for the run list on /bi-reports.
     db
-      .select()
+      .select({
+        ...getTableColumns(biReportExecution),
+        reportName: biReport.name,
+      })
       .from(biReportExecution)
+      .leftJoin(biReport, eq(biReport.id, biReportExecution.reportId))
       .where(and(...conditions))
       .orderBy(desc(biReportExecution.createdAt))
       .limit(query.limit)

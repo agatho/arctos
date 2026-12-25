@@ -1,6 +1,6 @@
 import { db, copilotConversation, copilotFeedback } from "@grc/db";
 import { copilotUsageQuerySchema } from "@grc/shared";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, gte, lte } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -23,7 +23,18 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     );
   }
 
+  // [OP-176] `from` and `to` were validated and dropped. They bound the
+  // conversations by when they were started and the feedback by when it was
+  // given.
+  const { from, to } = query.data;
   const convConditions = [eq(copilotConversation.orgId, ctx.orgId)];
+  if (from)
+    convConditions.push(gte(copilotConversation.createdAt, new Date(from)));
+  if (to) convConditions.push(lte(copilotConversation.createdAt, new Date(to)));
+  const feedbackConditions = [eq(copilotFeedback.orgId, ctx.orgId)];
+  if (from)
+    feedbackConditions.push(gte(copilotFeedback.createdAt, new Date(from)));
+  if (to) feedbackConditions.push(lte(copilotFeedback.createdAt, new Date(to)));
 
   const [convStats] = await db
     .select({
@@ -43,7 +54,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       total: sql<number>`count(*)`,
     })
     .from(copilotFeedback)
-    .where(eq(copilotFeedback.orgId, ctx.orgId));
+    .where(and(...feedbackConditions));
 
   return Response.json({
     data: {

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { RISK_ACCEPTANCE_STATUSES } from "../state-machines/risk-acceptance";
 
-// Risk Acceptance (ISO 27005 Clause 10) — API-Validierung.
-// Tabellen: risk_acceptance + risk_acceptance_authority
-// (Migration 0088 / Repair 0360).
+// Risk acceptance (ISO 27005 clause 10) — API validation.
+// Tables: risk_acceptance + risk_acceptance_authority
+// (migration 0088 / repair 0360).
 
 export const riskAcceptanceStatusSchema = z.enum(RISK_ACCEPTANCE_STATUSES);
 export type RiskAcceptanceStatusValue = z.infer<
@@ -13,11 +13,11 @@ export type RiskAcceptanceStatusValue = z.infer<
 // ─── Create (POST /api/v1/risks/:id/acceptance) ───────────────────────
 
 export const createRiskAcceptanceSchema = z.object({
-  // Pflicht nach ISO 27005 — landet in risk_acceptance.justification
+  // Mandatory under ISO 27005 — ends up in risk_acceptance.justification
   justification: z.string().min(10).max(5000),
-  // Auflagen unter denen akzeptiert wird (optional)
+  // Conditions under which the risk is accepted (optional)
   acceptanceConditions: z.string().max(5000).optional(),
-  // Zeitlich befristete Akzeptanz (ISO-Date, YYYY-MM-DD)
+  // Time-limited acceptance (ISO date, YYYY-MM-DD)
   validUntil: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected ISO date (YYYY-MM-DD)")
@@ -38,9 +38,9 @@ export type RevokeRiskAcceptanceInput = z.infer<
 >;
 
 // ─── Update (PATCH /api/v1/risk-acceptances/:id) ──────────────────────
-// Nur Auflagen/Befristung sind nachtraeglich aenderbar — Score-Snapshot,
-// Begruendung und Status sind Audit-Artefakte (Status nur via Revoke-Route
-// bzw. Expiry-Cron).
+// Only conditions/time limit can be changed afterwards — score snapshot,
+// justification and status are audit artefacts (status only via the revoke
+// route or the expiry cron).
 
 export const updateRiskAcceptanceSchema = z
   .object({
@@ -63,9 +63,9 @@ export type UpdateRiskAcceptanceInput = z.infer<
 
 export const riskAcceptanceListQuerySchema = z.object({
   status: riskAcceptanceStatusSchema.optional(),
-  riskId: z.string().uuid().optional(),
-  // Nur Akzeptanzen, deren Befristung vor diesem Datum ablaeuft
-  // (Review-Cockpit: "was laeuft in den naechsten 30 Tagen ab?")
+  riskId: z.string().guid().optional(),
+  // Only acceptances whose time limit expires before this date
+  // (review cockpit: "what expires in the next 30 days?")
   expiringBefore: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected ISO date (YYYY-MM-DD)")

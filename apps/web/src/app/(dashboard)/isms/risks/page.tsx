@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback } from "react";
+// [OP-418] All texts were hard-coded German (the default locale is English),
+// and "Create scenario" had no handler. Texts come from `isms.riskScenarioPage`
+// now, and the button opens a form for threat, vulnerability and asset.
+
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Loader2,
   RefreshCcw,
@@ -17,6 +22,16 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { riskScoreLevel, type RiskScoreLevel } from "@grc/shared";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 interface RiskScenario {
   id: string;
@@ -37,12 +52,8 @@ interface RiskScenario {
   synced_to_erm: boolean;
 }
 
-const TREATMENT_LABELS: Record<string, string> = {
-  mitigate: "Mindern",
-  accept: "Akzeptieren",
-  transfer: "Transferieren",
-  avoid: "Vermeiden",
-};
+const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
+const STATUSES = ["identified", "analyzed", "treated", "accepted", "closed"];
 
 const STATUS_COLORS: Record<string, string> = {
   identified: "bg-yellow-100 text-yellow-900",
@@ -52,27 +63,176 @@ const STATUS_COLORS: Record<string, string> = {
   closed: "bg-gray-100 text-gray-600",
 };
 
+// [OP-447] Same bands as the risk register (@grc/shared). These pages had
+// their own and rated score 4 "medium" where the register says "low".
+const LEVEL_COLORS: Record<RiskScoreLevel, string> = {
+  critical: "bg-red-600 text-white",
+  veryHigh: "bg-red-500 text-white",
+  high: "bg-orange-500 text-white",
+  medium: "bg-yellow-400 text-yellow-900",
+  low: "bg-green-400 text-green-900",
+};
+
 function riskColor(score: number): string {
-  if (score >= 20) return "bg-red-600 text-white";
-  if (score >= 15) return "bg-red-500 text-white";
-  if (score >= 9) return "bg-orange-500 text-white";
-  if (score >= 4) return "bg-yellow-400 text-yellow-900";
-  return "bg-green-400 text-green-900";
+  return LEVEL_COLORS[riskScoreLevel(score)];
 }
 
-function riskLabel(score: number): string {
-  if (score >= 20) return "Kritisch";
-  if (score >= 15) return "Sehr Hoch";
-  if (score >= 9) return "Hoch";
-  if (score >= 4) return "Mittel";
-  return "Niedrig";
+const riskLevel = riskScoreLevel;
+
+async function list(url: string): Promise<Array<Record<string, unknown>>> {
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  return ((await res.json()).data ?? []) as Array<Record<string, unknown>>;
+}
+
+function CreateScenarioDialog({
+  open,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const t = useTranslations("isms.riskScenarioPage");
+  const apiErrorMessage = useApiErrorMessage();
+  const [threatId, setThreatId] = useState("");
+  const [vulnerabilityId, setVulnerabilityId] = useState("");
+  const [assetId, setAssetId] = useState("");
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const options = useQuery({
+    queryKey: ["isms", "risk-scenario-options"],
+    enabled: open,
+    queryFn: async () => {
+      const [threats, vulnerabilities, assets] = await Promise.all([
+        list("/api/v1/isms/threats?limit=100"),
+        list("/api/v1/isms/vulnerabilities?limit=100"),
+        list("/api/v1/assets?limit=100"),
+      ]);
+      return { threats, vulnerabilities, assets };
+    },
+  });
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/isms/risk-scenarios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          threatId,
+          assetId,
+          vulnerabilityId: vulnerabilityId || undefined,
+          description: description || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setError(
+          apiErrorMessage(apiErrorFromBody(res.status, json), t("failed")),
+        );
+        return;
+      }
+      setThreatId("");
+      setVulnerabilityId("");
+      setAssetId("");
+      setDescription("");
+      onCreated();
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const select = (
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    items: Array<Record<string, unknown>>,
+    optional = false,
+  ) => (
+    <label className="flex flex-col gap-1 text-sm">
+      {label}
+      <select
+        className="rounded border px-2 py-1.5"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{optional ? t("none") : t("choose")}</option>
+        {items.map((i) => (
+          <option key={String(i.id)} value={String(i.id)}>
+            {String(i.title ?? i.name ?? i.id)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("dialogTitle")}</DialogTitle>
+        </DialogHeader>
+        {options.isPending ? (
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        ) : (
+          <div className="space-y-3">
+            {select(
+              t("threat"),
+              threatId,
+              setThreatId,
+              options.data?.threats ?? [],
+            )}
+            {select(
+              t("vulnerability"),
+              vulnerabilityId,
+              setVulnerabilityId,
+              options.data?.vulnerabilities ?? [],
+              true,
+            )}
+            {select(
+              t("asset"),
+              assetId,
+              setAssetId,
+              options.data?.assets ?? [],
+            )}
+            <label className="flex flex-col gap-1 text-sm">
+              {t("description")}
+              <textarea
+                rows={3}
+                className="rounded border px-2 py-1.5"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            {error && <p className="text-sm text-red-700">{error}</p>}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button disabled={!threatId || !assetId || saving} onClick={save}>
+            {t("save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function IsmsRisksInner() {
+  const t = useTranslations("isms.riskScenarioPage");
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const [creating, setCreating] = useState(false);
+  // [OP-245 · Gestalt A] Fetch on mount through `@tanstack/react-query`
+  // instead of an effect with mirrored loading and data state (pattern of
+  // wave 7b, `catalogs/objects/page.tsx`).
   const {
     data: scenarios = [],
     isPending: loading,
@@ -88,7 +248,7 @@ function IsmsRisksInner() {
       const items = (json.data ?? []).map((r: Record<string, unknown>) => ({
         id: r.id,
         scenario_code: r.scenarioCode || r.scenario_code || "",
-        title: r.title || r.description?.toString().slice(0, 60) || "Unbenannt",
+        title: r.title || r.description?.toString().slice(0, 60) || "",
         description: r.description || "",
         threat_title: r.threatTitle || r.threat_title || null,
         vulnerability_title:
@@ -124,40 +284,48 @@ function IsmsRisksInner() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">IS-Risikoszenarien</h1>
-          <p className="text-muted-foreground">
-            ISO 27005 — Bedrohung × Schwachstelle × Asset =
-            Informationssicherheitsrisiko
-          </p>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={fetchData}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchData}
+            aria-label={t("refresh")}
+          >
             <RefreshCcw
               size={14}
               className={isFetching ? "animate-spin" : ""}
             />
           </Button>
-          <Button size="sm">
-            <Plus size={14} className="mr-1" /> Szenario erstellen
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus size={14} className="mr-1" /> {t("create")}
           </Button>
         </div>
       </div>
 
+      <CreateScenarioDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={() => void refetch()}
+      />
+
       {/* KPI Cards */}
       <div className="grid grid-cols-4 gap-4">
         <div className="rounded-lg border p-4">
-          <div className="text-sm text-muted-foreground">Szenarien gesamt</div>
+          <div className="text-sm text-muted-foreground">{t("total")}</div>
           <div className="text-2xl font-bold">{scenarios.length}</div>
         </div>
         <div className="rounded-lg border p-4 border-red-200 bg-red-50/50">
           <div className="text-sm text-red-600 flex items-center gap-1">
-            <AlertTriangle size={12} /> Kritisch/Sehr Hoch
+            <AlertTriangle size={12} /> {t("criticalHigh")}
           </div>
           <div className="text-2xl font-bold text-red-600">{criticalCount}</div>
         </div>
         <div className="rounded-lg border p-4 border-green-200 bg-green-50/50">
           <div className="text-sm text-green-600 flex items-center gap-1">
-            <Shield size={12} /> Behandelt
+            <Shield size={12} /> {t("treatedCount")}
           </div>
           <div className="text-2xl font-bold text-green-600">
             {treatedCount}
@@ -165,7 +333,7 @@ function IsmsRisksInner() {
         </div>
         <div className="rounded-lg border p-4">
           <div className="text-sm text-muted-foreground flex items-center gap-1">
-            <ArrowRight size={12} /> Im ERM-Register
+            <ArrowRight size={12} /> {t("inErm")}
           </div>
           <div className="text-2xl font-bold">{syncedCount}</div>
         </div>
@@ -179,10 +347,8 @@ function IsmsRisksInner() {
       ) : scenarios.length === 0 ? (
         <div className="text-center py-12">
           <Shield className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-          <h3 className="text-lg font-medium">Keine Risikoszenarien</h3>
-          <p className="text-muted-foreground mt-1">
-            Erstellen Sie Szenarien aus Bedrohungen, Schwachstellen und Assets
-          </p>
+          <h3 className="text-lg font-medium">{t("emptyTitle")}</h3>
+          <p className="text-muted-foreground mt-1">{t("emptyHint")}</p>
         </div>
       ) : (
         <div className="rounded-lg border overflow-hidden">
@@ -190,29 +356,29 @@ function IsmsRisksInner() {
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-gray-600 w-20">
-                  Code
+                  {t("col.code")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
-                  Szenario
+                  {t("col.scenario")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
-                  Bedrohung
+                  {t("col.threat")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
-                  Asset
+                  {t("col.asset")}
                 </th>
                 <th className="text-center px-4 py-3 font-medium text-gray-600 w-24">
-                  Inhärent
+                  {t("col.inherent")}
                 </th>
                 <th className="text-center px-2 py-3 w-8"></th>
                 <th className="text-center px-4 py-3 font-medium text-gray-600 w-24">
-                  Residual
+                  {t("col.residual")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600 w-28">
-                  Behandlung
+                  {t("col.treatment")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600 w-28">
-                  Status
+                  {t("col.status")}
                 </th>
               </tr>
             </thead>
@@ -228,11 +394,13 @@ function IsmsRisksInner() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-blue-700 hover:text-blue-900">
-                      {s.title}
+                      {s.title || t("untitled")}
                     </div>
                     {s.vulnerability_title && (
                       <div className="text-xs text-muted-foreground mt-0.5">
-                        Schwachstelle: {s.vulnerability_title}
+                        {t("vulnerabilityLine", {
+                          title: s.vulnerability_title,
+                        })}
                       </div>
                     )}
                   </td>
@@ -246,7 +414,7 @@ function IsmsRisksInner() {
                     <Badge
                       className={`${riskColor(s.risk_score)} text-xs font-bold`}
                     >
-                      {s.risk_score} {riskLabel(s.risk_score)}
+                      {s.risk_score} {t(`level.${riskLevel(s.risk_score)}`)}
                     </Badge>
                   </td>
                   <td className="px-2 py-3 text-center">
@@ -256,24 +424,22 @@ function IsmsRisksInner() {
                     <Badge
                       className={`${riskColor(s.residual_score)} text-xs font-bold`}
                     >
-                      {s.residual_score} {riskLabel(s.residual_score)}
+                      {s.residual_score}{" "}
+                      {t(`level.${riskLevel(s.residual_score)}`)}
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="text-xs">
-                      {TREATMENT_LABELS[s.treatment_strategy] ||
-                        s.treatment_strategy}
+                      {TREATMENTS.includes(s.treatment_strategy)
+                        ? t(`treatment.${s.treatment_strategy}`)
+                        : s.treatment_strategy}
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
                     <Badge className={STATUS_COLORS[s.status] || "bg-gray-100"}>
-                      {s.status === "identified"
-                        ? "Identifiziert"
-                        : s.status === "treated"
-                          ? "Behandelt"
-                          : s.status === "accepted"
-                            ? "Akzeptiert"
-                            : s.status}
+                      {STATUSES.includes(s.status)
+                        ? t(`status.${s.status}`)
+                        : s.status}
                     </Badge>
                     {s.synced_to_erm && (
                       <Badge
@@ -295,13 +461,9 @@ function IsmsRisksInner() {
       <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
         <div className="flex items-center gap-2 text-sm font-medium text-blue-700">
           <ArrowRight size={14} />
-          ERM-Integration
+          {t("ermTitle")}
         </div>
-        <p className="text-sm text-blue-600 mt-1">
-          Wesentliche IS-Risikoszenarien (Score ≥ 15) werden automatisch ins
-          ERM-Risikoregister synchronisiert. Dort erfolgt die unternehmensweite
-          Priorisierung und Budgetallokation.
-        </p>
+        <p className="text-sm text-blue-600 mt-1">{t("ermText")}</p>
       </div>
     </div>
   );

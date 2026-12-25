@@ -12,11 +12,17 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["src/__tests__/rls-route-chain/**/*.test.ts"],
-    // [OP-170] Bricht ab, wenn DATABASE_URL/APP_DATABASE_URL fehlen oder
-    // auf verschiedene Datenbanken zeigen — siehe die Datei selbst.
+    // [OP-170] Aborts when DATABASE_URL/APP_DATABASE_URL are missing or
+    // point to different databases — see the file itself.
     setupFiles: ["src/__tests__/rls-route-chain/setup-require-roles.ts"],
-    testTimeout: 30_000,
-    hookTimeout: 30_000,
+    // A hang detector, not a performance budget: 180 s since 2026-12-24.
+    // The runners share one workstation with the developer's own work, and
+    // under that load cold imports and container round trips have outlasted
+    // every tighter value in turn (OP-307, OP-328, and the runs of
+    // 2026-12-23/24 that failed on 30 s, 60 s and 120 s limits in code the
+    // change under test did not touch). A test that hangs still fails.
+    testTimeout: 180_000,
+    hookTimeout: 180_000,
     pool: "forks",
     fileParallelism: false,
   },

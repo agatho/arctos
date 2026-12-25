@@ -30,9 +30,9 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
-// [ARCTOS-FULL-2026-08-31 · OP-070] Der Schliessen-Knopf traegt nur ein Kreuz;
-// sein zugaenglicher Name stand fest auf „Close". Fuer einen Nutzer mit
-// Screenreader ist das die einzige Beschriftung, die er hier ueberhaupt hoert.
+// [ARCTOS-FULL-2026-08-31 · OP-070] The close button carries only a cross;
+// its accessible name was hard-coded to "Close". For a screen-reader user
+// that is the only label they hear here at all.
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>

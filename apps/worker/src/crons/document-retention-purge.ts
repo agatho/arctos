@@ -103,24 +103,23 @@ export const processDocumentRetentionPurge = withCronInstrumentation(
           // the content commitment and entry_hash for every insert,
           // whatever wrote it.
           //
-          // [WP8 · S07-15] Zwei Änderungen an genau dieser Anweisung:
+          // [WP8 · S07-15] Two changes to exactly this statement:
           //
-          //  (a) `purgedFiles` — die Dateipfade, die den ursprünglichen
-          //      DATEINAMEN enthalten — standen in `metadata`. `metadata`
-          //      ist unter v4 eine direkte Eingabe von
-          //      `compute_audit_hash_v4()` und damit die einzige
-          //      PII-tragende Spalte, die eine spätere Art.-17-Redaktion
-          //      NICHT anfassen kann, ohne die Kette zu brechen. Sie
-          //      wandern nach `changes`, das über das Content-Commitment
-          //      geht und redigierbar ist. In `metadata` bleiben nur
-          //      Zählwerte.
+          //  (a) `purgedFiles` — the file paths, which contain the original
+          //      FILE NAME — stood in `metadata`. Under v4, `metadata`
+          //      is a direct input of `compute_audit_hash_v4()` and thus
+          //      the only PII-bearing column that a later Art. 17
+          //      redaction can NOT touch without breaking the chain. They
+          //      move to `changes`, which goes through the content
+          //      commitment and is redactable. Only counts remain in
+          //      `metadata`.
           //
-          //  (b) `entity_title` trug den Dokumenttitel (bei einem
-          //      Personaldokument regelmäßig ein Klarname). Die Spalte ist
-          //      seit Migration 0428 redigierbar; der Titel bleibt hier
-          //      stehen, weil die Löschung ohne ihn nicht nachvollziehbar
-          //      wäre, und wird unten zusammen mit dem Rest tombstoniert,
-          //      sobald die Aufbewahrung des NACHWEISES abgelaufen ist.
+          //  (b) `entity_title` carried the document title (for an HR
+          //      document regularly a real name). The column has been
+          //      redactable since migration 0428; the title stays here
+          //      because the deletion would not be traceable without it,
+          //      and is tombstoned below together with the rest as soon
+          //      as the retention of the EVIDENCE has expired.
           await tx.execute(sql`
             INSERT INTO audit_log
               (org_id, user_id, user_email, user_name,
@@ -163,19 +162,19 @@ export const processDocumentRetentionPurge = withCronInstrumentation(
 
         purged++;
 
-        // 3. [WP8 · S07-15] Der Zielkonflikt in seiner allgemeinen Form:
-        //    das DELETE auf `document` erzeugt über den generischen
-        //    `audit_trigger` eine VOLLSTÄNDIGE Kopie der gelöschten Zeile
-        //    in `audit_log.changes` — und dort ist sie append-only. Die
-        //    Aufbewahrungsfrist hob sich damit selbst auf: gelöscht war
-        //    nur die Originalzeile, der Inhalt blieb.
+        // 3. [WP8 · S07-15] The trade-off in its general form:
+        //    the DELETE on `document` creates, via the generic
+        //    `audit_trigger`, a COMPLETE copy of the deleted row in
+        //    `audit_log.changes` — and there it is append-only. The
+        //    retention period thereby cancelled itself out: only the
+        //    original row was deleted, the content remained.
         //
-        //    Auflösung: der Audit-Trail behält, DASS und WANN gelöscht
-        //    wurde (Zeile, Zeitpunkt, Aktion, Kettenposition bleiben
-        //    unverändert), der INHALT wird redigiert. Das Content-
-        //    Commitment aus WP4 bleibt erhalten, die Kette verifiziert
-        //    danach weiter. `tombstone_audit_entries_for_entity` ist der
-        //    Mengen-Einstiegspunkt aus Migration 0428.
+        //    Resolution: the audit trail keeps THAT and WHEN something was
+        //    deleted (row, timestamp, action and chain position stay
+        //    unchanged); the CONTENT is redacted. The content
+        //    commitment from WP4 is preserved, and the chain still
+        //    verifies afterwards. `tombstone_audit_entries_for_entity` is
+        //    the bulk entry point from migration 0428.
         try {
           const redacted = await db.execute(sql`
             SELECT public.tombstone_audit_entries_for_entity(
@@ -204,10 +203,10 @@ export const processDocumentRetentionPurge = withCronInstrumentation(
               filesDeleted++;
             }
           } catch (err) {
-            // #WP8-S07-15 (Nebenbefund): der leere `catch` liess eine
-            // Datei zurück, die nach dem Verschwinden der DB-Zeile weder
-            // auffindbar noch löschbar ist — eine Datei ohne Eigentümer
-            // und ohne Löschpfad. Sie wird jetzt gezählt und gemeldet.
+            // #WP8-S07-15 (secondary finding): the empty `catch` left
+            // behind a file that, once the DB row was gone, could neither
+            // be found nor deleted — a file without an owner and without a
+            // deletion path. It is now counted and reported.
             filesFailed++;
             log.error("[document-retention-purge] file could not be deleted", {
               relPath,
@@ -216,9 +215,9 @@ export const processDocumentRetentionPurge = withCronInstrumentation(
           }
         }
       } catch (err) {
-        // #WP8 (S10-11-Klasse): der leere `catch` liess einen
-        // fehlgeschlagenen Purge als Erfolg durchgehen. Der Lauf zählt
-        // ihn jetzt und meldet ihn am Ende.
+        // #WP8 (S10-11 class): the empty `catch` let a failed purge
+        // pass as a success. The run now counts it and reports it at
+        // the end.
         purgeFailures++;
         log.error("[document-retention-purge] purge failed", {
           documentId: doc.id,
@@ -235,7 +234,7 @@ export const processDocumentRetentionPurge = withCronInstrumentation(
     }
 
     if (redactionFailures > 0) {
-      // Eine nicht redigierte Kopie ist eine nicht vollzogene Löschung.
+      // A copy that has not been redacted is a deletion not carried out.
       throw new Error(
         `document-retention-purge: ${redactionFailures} document(s) purged but their audit copies could not be redacted`,
       );

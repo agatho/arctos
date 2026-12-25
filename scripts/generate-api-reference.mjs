@@ -246,7 +246,7 @@ for (const key of [...groups.keys()].sort()) {
   const rows = groups.get(key).sort((a, b) => a.path.localeCompare(b.path));
   md += `\n## ${titleCase(key)}\n\n`;
   if (key === "_outside-v1") {
-    md += `> ADR-020 states "Alle REST-Endpoints liegen unter \`/api/v1/**\`".\n> These ${rows.length} do not, and the ADR names no exception (S14-17 / D10).\n\n`;
+    md += `> ADR-020 states "All REST endpoints live under \`/api/v1/**\`".\n> These ${rows.length} do not, and the ADR names no exception (S14-17 / D10).\n\n`;
   }
   md += `| Method | Path | Auth | Module | Pagination | Errors | Notes |\n`;
   md += `|---|---|---|---|---|---|---|\n`;

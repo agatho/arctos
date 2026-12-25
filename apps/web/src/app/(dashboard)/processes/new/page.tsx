@@ -28,7 +28,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { cn } from "@grc/ui";
-import { fetchAllPages } from "@/lib/api-client";
+import { fetchAllPages, apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -92,6 +93,7 @@ export default function NewProcessPage() {
 
 function NewProcessForm() {
   const t = useTranslations("process");
+  const apiErrorMessage = useApiErrorMessage();
   const tActions = useTranslations("actions");
   const router = useRouter();
 
@@ -110,10 +112,11 @@ function NewProcessForm() {
 
   // Fetch users
   useEffect(() => {
-    // [ARCTOS-FULL-2026-08-31 · OP-050] `(r.ok ? r.json() : { data: [] })` ist
-    // die Fehlerbehandlung, die den Befund erst gefährlich macht: sie
-    // übersetzt jeden Statuscode in „es gibt nichts". Mit `limit=200` war der
-    // Statuscode immer 422, also war die Eigentümer-Auswahl immer leer.
+    // [ARCTOS-FULL-2026-08-31 · OP-050] `(r.ok ? r.json() : { data: [] })` is
+    // the error handling that makes the finding dangerous in the first place:
+    // it translates every status code into "there is nothing". With
+    // `limit=200` the status code was always 422, which left the owner
+    // selection permanently empty.
     fetchAllPages<Record<string, unknown>>("/api/v1/users")
       .then((rows) => {
         setOrgUsers(
@@ -125,14 +128,14 @@ function NewProcessForm() {
         );
       })
       .catch((err) => {
-        console.error("processes/new: Nutzerliste nicht geladen", err);
+        console.error("processes/new: user list not loaded", err);
       });
   }, []);
 
   // Fetch parent process options
   useEffect(() => {
-    // [ARCTOS-FULL-2026-08-31 · OP-050] dito — ohne Elternprozess-Auswahl
-    // entsteht jeder neue Prozess auf der obersten Ebene.
+    // [ARCTOS-FULL-2026-08-31 · OP-050] ditto — without the parent process
+    // selection every new process is created at the top level.
     fetchAllPages<Record<string, unknown>>("/api/v1/processes")
       .then((rows) => {
         setParentOptions(
@@ -144,7 +147,7 @@ function NewProcessForm() {
         );
       })
       .catch((err) => {
-        console.error("processes/new: Elternprozesse nicht geladen", err);
+        console.error("processes/new: parent processes not loaded", err);
       });
   }, []);
 
@@ -198,12 +201,7 @@ function NewProcessForm() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(
-          (errJson as Record<string, string>).error ?? "Create failed",
-        );
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
 
       const json = await res.json();
       const processId = json.data?.id;
@@ -211,7 +209,7 @@ function NewProcessForm() {
       toast.success(t("form.created"));
       router.push(processId ? `/processes/${processId}` : "/processes");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("form.createError"));
+      toast.error(apiErrorMessage(err, t("form.createError")));
     } finally {
       setSaving(false);
     }
@@ -429,7 +427,7 @@ function NewProcessForm() {
             <div className="w-full border-t border-gray-200" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-gray-400">or</span>
+            <span className="bg-white px-2 text-gray-400">{t("form.or")}</span>
           </div>
         </div>
 
@@ -486,7 +484,7 @@ function NewProcessForm() {
               <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 max-h-[400px] overflow-auto">
                 <pre className="text-xs font-mono text-gray-600 whitespace-pre-wrap">
                   {aiResult.slice(0, 3000)}
-                  {aiResult.length > 3000 && "\n... (truncated)"}
+                  {aiResult.length > 3000 && `\n${t("ai.truncated")}`}
                 </pre>
               </div>
               <DialogFooter>

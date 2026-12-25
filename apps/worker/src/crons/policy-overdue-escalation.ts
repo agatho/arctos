@@ -4,7 +4,7 @@
 import { db, policyDistribution, policyAcknowledgment } from "@grc/db";
 import { eq, and, sql, lt } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
-import { insertNotification } from "../lib/notify";
+import { catalogueNotification, insertNotification } from "../lib/notify";
 
 interface PolicyOverdueResult {
   processed: number;
@@ -72,6 +72,16 @@ export const processPolicyOverdueEscalation = withCronInstrumentation(
           .overdue_names;
 
         if (overdueCount > 0 && dist.distributedBy) {
+          // [OP-497] Stored title and message from the catalogue entry the
+          // reader sees (they were fixed English text).
+          const escalation = catalogueNotification(
+            "policy_overdue_escalation",
+            {
+              policyTitle: dist.title,
+              count: overdueCount,
+              names: (overdueNames ?? []).slice(0, 10).join(", "),
+            },
+          );
           // Send escalation to distribution creator
           await insertNotification(
             {
@@ -80,11 +90,13 @@ export const processPolicyOverdueEscalation = withCronInstrumentation(
               type: "deadline_approaching",
               entityType: "policy_distribution",
               entityId: dist.id,
-              title: `Escalation: ${overdueCount} overdue acknowledgment(s) for "${dist.title}"`,
-              message: `The following employees have not acknowledged the policy: ${(overdueNames ?? []).slice(0, 10).join(", ")}${overdueCount > 10 ? ` and ${overdueCount - 10} more` : ""}.`,
+              title: escalation.title,
+              message: escalation.message,
               channel: "both",
               templateKey: "policy_escalation",
               templateData: {
+                bodyKey: escalation.bodyKey,
+                bodyParams: escalation.bodyParams,
                 policyTitle: dist.title,
                 overdueCount,
                 overdueUsers: (overdueNames ?? []).slice(0, 20).join(", "),
@@ -96,6 +108,15 @@ export const processPolicyOverdueEscalation = withCronInstrumentation(
             { job: "policy-overdue-escalation" },
           );
 
+          // [OP-497] One text for every overdue user: the catalogue entry,
+          // with the deadline as a calendar date the reader's format shows.
+          const overdue = catalogueNotification(
+            "policy_overdue_acknowledgement",
+            {
+              policyTitle: dist.title,
+              deadline: new Date(dist.deadline).toISOString().slice(0, 10),
+            },
+          );
           // Send overdue notification to each overdue user
           for (const ackRecord of result) {
             try {
@@ -106,11 +127,13 @@ export const processPolicyOverdueEscalation = withCronInstrumentation(
                   type: "deadline_approaching",
                   entityType: "policy_distribution",
                   entityId: dist.id,
-                  title: `OVERDUE: Policy acknowledgment past deadline — ${dist.title}`,
-                  message: `Your policy acknowledgment is overdue. The deadline was ${new Date(dist.deadline).toLocaleDateString("de-DE")}. Please acknowledge immediately.`,
+                  title: overdue.title,
+                  message: overdue.message,
                   channel: "both",
                   templateKey: "policy_overdue",
                   templateData: {
+                    bodyKey: overdue.bodyKey,
+                    bodyParams: overdue.bodyParams,
                     policyTitle: dist.title,
                     deadline: dist.deadline,
                     distributionId: dist.id,

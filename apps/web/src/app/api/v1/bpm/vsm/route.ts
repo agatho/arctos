@@ -1,11 +1,11 @@
-import { db, valueStreamMap } from "@grc/db";
+import { db, process, valueStreamMap } from "@grc/db";
 import {
   createVsmSchema,
   computeVsmMetrics,
   computeWasteAnalysis,
 } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count, isNull } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -26,18 +26,26 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const url = new URL(req.url);
   const processId = url.searchParams.get("processId");
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
   const conditions = [eq(valueStreamMap.orgId, ctx.orgId)];
   if (processId) conditions.push(eq(valueStreamMap.processId, processId));
 
-  const rows = await db
-    .select()
+  // [OP-386] With the process name, for the overview page.
+  const found = await db
+    .select({ map: valueStreamMap, processName: process.name })
     .from(valueStreamMap)
+    .innerJoin(process, eq(process.id, valueStreamMap.processId))
     .where(and(...conditions))
     .orderBy(desc(valueStreamMap.createdAt))
     .limit(limit)
     .offset(offset);
-  return paginatedResponse(rows, rows.length, limit, offset);
+  const rows = found.map((r) => ({ ...r.map, processName: r.processName }));
+  // [OP-369] The total was the length of this page.
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(valueStreamMap)
+    .where(and(...conditions));
+  return paginatedResponse(rows, total, page, limit);
 });
 // POST /api/v1/bpm/vsm
 export const POST = withErrorHandler(async function POST(req: Request) {
@@ -52,6 +60,28 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
+
+  // [OP-386] The process id was inserted as given; a foreign-key check does
+  // not go through RLS, so another organisation's process was accepted.
+  const [owner] = await db
+    .select({ id: process.id })
+    .from(process)
+    .where(
+      and(
+        eq(process.id, body.data.processId),
+        eq(process.orgId, ctx.orgId),
+        isNull(process.deletedAt),
+      ),
+    );
+  if (!owner) {
+    return Response.json({ error: "Process not found" }, { status: 404 });
+  }
+  if (body.data.diagramData.steps.length === 0) {
+    return Response.json(
+      { error: "A value stream map needs at least one step" },
+      { status: 422 },
+    );
+  }
 
   const metrics = computeVsmMetrics(body.data.diagramData.steps);
   const wasteAnalysis = computeWasteAnalysis(body.data.diagramData.steps);

@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 interface FAIRParams {
   lefMin: number;
@@ -114,16 +116,16 @@ const EMPTY_SEED: FairPageSeed = {
   latestResult: null,
 };
 
-// [OP-245 · Gestalt A] Die Seite rief ihre drei Abrufe in einem Effekt und
-// schrieb Ergebnis und Ladezustand synchron zurueck
-// (`react-hooks/set-state-in-effect`). Der Abruf liegt jetzt in
-// `@tanstack/react-query` (Muster aus Welle 7b, `processes/[id]/ropa/page.tsx`).
+// [OP-245 · Shape A] The page made its three fetches in an effect and wrote
+// the result and loading state back synchronously
+// (`react-hooks/set-state-in-effect`). The fetch now lives in
+// `@tanstack/react-query` (pattern from Wave 7b, `processes/[id]/ropa/page.tsx`).
 //
-// Das Formular ist dabei in eine eigene Komponente gewandert: der Serverstand
-// ist die SAAT des Formulars, nicht sein Inhalt — der Nutzer editiert die
-// FAIR-Parameter lokal und speichert sie selbst. Ein eigenes Bauteil, das mit
-// dem geladenen Stand EINGEHAENGT wird, braucht dafuer keinen spiegelnden
-// Effekt; ein Hintergrundabruf reisst dem Nutzer das Formular nicht weg.
+// In the process the form has moved into its own component: the server
+// state is the SEED of the form, not its content — the user edits the FAIR
+// parameters locally and saves them themselves. A separate component that
+// is MOUNTED with the loaded state needs no mirroring effect for this; a
+// background fetch does not pull the form out from under the user.
 function FAIRParametersInner() {
   const t = useTranslations("fair");
   const params = useParams();
@@ -199,6 +201,7 @@ function FAIRParametersForm({
   initialError: string | null;
 }) {
   const t = useTranslations("fair");
+  const apiErrorMessage = useApiErrorMessage();
   const locale = useLocale();
   const router = useRouter();
 
@@ -222,8 +225,9 @@ function FAIRParametersForm({
         body: JSON.stringify(fairParams),
       });
       if (!res.ok) {
-        const data = await res.json();
-        setError(data.error ?? t("saveError"));
+        setError(
+          apiErrorMessage(await apiErrorFromResponse(res), t("saveError")),
+        );
       }
     } catch {
       setError(t("saveError"));
@@ -255,8 +259,12 @@ function FAIRParametersForm({
         setLatestResult(data.data);
         router.push(`/erm/risks/${riskId}/fair/results`);
       } else {
-        const data = await res.json();
-        setError(data.error ?? t("simulationError"));
+        setError(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("simulationError"),
+          ),
+        );
       }
     } catch {
       setError(t("simulationError"));
@@ -508,7 +516,9 @@ function FAIRParametersForm({
               <p className="text-2xl font-bold text-red-700">
                 {formatEUR(locale, Number(latestResult.aleP95))}
               </p>
-              <p className="text-xs text-muted-foreground">VaR (95%)</p>
+              <p className="text-xs text-muted-foreground">
+                {t("chartLabels.var95")}
+              </p>
             </div>
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">{t("aleMean")}</p>
@@ -538,10 +548,10 @@ function FAIRParametersForm({
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Steht ausserhalb der Komponente
- * und kann keinen Hook lesen — das Gebietsschema kommt deshalb als Parameter.
- * Vorher: `new Intl.NumberFormat("de-DE", { style: "currency" })`, also
- * deutsche Geldbetraege auf einer englisch gelesenen Seite.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Lives outside the component
+ * and cannot read a hook — so the locale comes in as a parameter.
+ * Before: `new Intl.NumberFormat("de-DE", { style: "currency" })`, i.e.
+ * German currency amounts on a page read in English.
  */
 function formatEUR(locale: string, value: number): string {
   return formatCurrency(locale, value, "EUR", { maximumFractionDigits: 0 });

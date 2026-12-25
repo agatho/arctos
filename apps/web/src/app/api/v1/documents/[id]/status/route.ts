@@ -193,6 +193,13 @@ export const PUT = withErrorHandler(async function PUT(
           documentTitle: existing.title,
           fromStatus: currentStatus,
           toStatus: targetStatus,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: "document_status_changed",
+          bodyParams: {
+            documentTitle: existing.title,
+            fromStatus: currentStatus,
+            toStatus: targetStatus,
+          },
         },
         createdBy: ctx.userId,
       });
@@ -218,6 +225,8 @@ export const PUT = withErrorHandler(async function PUT(
           documentId: id,
           documentTitle: existing.title,
           submittedBy: ctx.userId,
+          bodyKey: "document_review_requested",
+          bodyParams: { documentTitle: existing.title },
         },
         createdBy: ctx.userId,
       });
@@ -243,6 +252,8 @@ export const PUT = withErrorHandler(async function PUT(
           documentId: id,
           documentTitle: existing.title,
           approvedBy: ctx.userId,
+          bodyKey: "document_approved",
+          bodyParams: { documentTitle: existing.title },
         },
         createdBy: ctx.userId,
       });

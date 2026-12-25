@@ -346,12 +346,12 @@ describe("GET /api/v1/risk-acceptances", () => {
     expect(body.data[0].id).toBe("acc-1");
   });
 
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079] Der Handler nimmt jetzt
-  // den `req` entgegen (Next.js uebergibt ihn ohnehin) und antwortet in
-  // RFC-7807-Form. Vorher stand hier `Response.json({ error, detail },
-  // { status: 405 })` in `application/json` — nachgemessen am 2026-09-04 die
-  // EINZIGE Fehlerantwort ausserhalb der beiden Health-Sonden, die den
-  // Aufrufer noch nicht als problem+json erreichte.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079] The handler now takes the
+  // `req` (Next.js passes it anyway) and answers in RFC 7807 form.
+  // Previously this was `Response.json({ error, detail },
+  // { status: 405 })` in `application/json` — re-measured on 2026-09-04 as
+  // the ONLY error response outside the two health probes that did not yet
+  // reach the caller as problem+json.
   it("answers POST with 405 as problem+json, with the Allow header", async () => {
     const { POST } = await import("../../app/api/v1/risk-acceptances/route");
     const res = await POST(

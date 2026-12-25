@@ -1,9 +1,11 @@
 "use client";
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `bpmAdvanced.processComplianceProfileSwitcher` now.
 
 // BPM Overhaul Phase 4 C2: Compliance Profile dropdown.
 // Toggles which set of fields the process detail page foregrounds.
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Layers } from "lucide-react";
 
@@ -15,13 +17,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const PROFILES = [
-  { value: "standard", label: "Standard" },
-  { value: "gdpr_ropa", label: "GDPR ROPA" },
-  { value: "iso_22301_bia", label: "ISO 22301 BIA" },
-  { value: "nis2_critical", label: "NIS2 Critical" },
-  { value: "iso_9001_quality", label: "ISO 9001 Quality" },
-  { value: "dora_critical_ict", label: "DORA Critical ICT" },
+const PROFILES: readonly string[] = [
+  "standard",
+  "gdpr_ropa",
+  "iso_22301_bia",
+  "nis2_critical",
+  "iso_9001_quality",
+  "dora_critical_ict",
 ];
 
 export function ProcessComplianceProfileSwitcher({
@@ -33,15 +35,20 @@ export function ProcessComplianceProfileSwitcher({
   initialProfile?: string | null;
   onChange?: (newProfile: string) => void;
 }) {
-  // [Welle 7a · OP-080] `profile` wurde hier gelesen, stand aber nicht in der
-  // Abhaengigkeitsliste; der Kommentar „Only react to initialProfile changes"
-  // beschrieb die Absicht und nicht den Code.
+  const t = useTranslations("bpmAdvanced.processComplianceProfileSwitcher");
+  const profileLabel = useCallback(
+    (v: string) => (PROFILES.includes(v) ? t(`profiles.${v}`) : v),
+    [t],
+  );
+  // [Wave 7a · OP-080] `profile` was read here but was not in the
+  // dependency list; the comment "Only react to initialProfile changes"
+  // described the intent and not the code.
   //
-  // [OP-245 · Gestalt E] Der Effekt, der `initialProfile` in den Zustand
-  // spiegelte, entfaellt: das Prop gilt, solange keine eigene Wahl vorliegt.
-  // Die eigene Wahl merkt sich den Prop-Stand, unter dem sie getroffen wurde,
-  // und verfaellt, sobald der Aufrufer ein neues `initialProfile` liefert —
-  // „only react to initialProfile changes", jetzt ohne Effekt.
+  // [OP-245 · Shape E] The effect that mirrored `initialProfile` into state
+  // is gone: the prop applies as long as there is no choice of its own. The
+  // own choice remembers the prop value under which it was made, and lapses
+  // as soon as the caller supplies a new `initialProfile` — "only react to
+  // initialProfile changes", now without an effect.
   const [override, setOverride] = useState<{
     base: string | null | undefined;
     value: string;
@@ -58,8 +65,9 @@ export function ProcessComplianceProfileSwitcher({
       setOverride({ base: initialProfile, value: v });
       setPending(true);
       try {
+        // [OP-469] The route exports PUT (all fields optional); PATCH answered 405.
         const resp = await fetch(`/api/v1/processes/${processId}`, {
-          method: "PATCH",
+          method: "PUT",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ complianceProfile: v }),
         });
@@ -71,10 +79,10 @@ export function ProcessComplianceProfileSwitcher({
             body: JSON.stringify({ complianceProfile: v }),
           });
           if (!put.ok) {
-            throw new Error("Update failed");
+            throw new Error(t("updateFailed"));
           }
         }
-        toast.success(`Profil: ${PROFILES.find((p) => p.value === v)?.label}`);
+        toast.success(t("profileChanged", { profile: profileLabel(v) }));
         onChange?.(v);
       } catch (e) {
         toast.error((e as Error).message);
@@ -83,7 +91,7 @@ export function ProcessComplianceProfileSwitcher({
         setPending(false);
       }
     },
-    [processId, initialProfile, override, onChange],
+    [processId, initialProfile, override, onChange, t, profileLabel],
   );
 
   return (
@@ -95,8 +103,8 @@ export function ProcessComplianceProfileSwitcher({
         </SelectTrigger>
         <SelectContent>
           {PROFILES.map((p) => (
-            <SelectItem key={p.value} value={p.value}>
-              {p.label}
+            <SelectItem key={p} value={p}>
+              {profileLabel(p)}
             </SelectItem>
           ))}
         </SelectContent>

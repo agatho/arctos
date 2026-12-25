@@ -1,9 +1,9 @@
 // AI-Assist: DMS prompt builders — policy drafting from framework requirements.
 //
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Nonce-begrenzter Datenumschlag
-// statt festem `<grc_data>`-Tag; siehe prompts/erm.ts. Der `orgContext`
-// kommt hier direkt aus dem Request-Body — der Pfad, auf dem ein
-// Angreifer den Text am freiesten bestimmt.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-06] Nonce-delimited data envelope
+// instead of a fixed `<grc_data>` tag; see prompts/erm.ts. The `orgContext`
+// comes straight from the request body here — the path on which an
+// attacker controls the text most freely.
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 

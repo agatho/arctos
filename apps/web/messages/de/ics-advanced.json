@@ -1,13 +1,13 @@
 {
-  "ccmDashboard": "Kontinuierliches Kontrollüberwachung",
+  "ccmDashboard": "Kontinuierliche Kontrollüberwachung",
   "totalMonitored": "Gesamt überwacht",
   "passing": "Bestanden",
-  "degraded": "Eingeschraenkt",
+  "degraded": "Eingeschränkt",
   "failing": "Fehlgeschlagen",
   "controlStatus": "Kontrollstatus",
   "noMonitoredControls": "Derzeit werden keine Kontrollen überwacht",
   "connectors": "Konnektoren",
-  "addConnector": "Konnektor hinzufuegen",
+  "addConnector": "Konnektor hinzufügen",
   "testConnection": "Verbindung testen",
   "manualRun": "Jetzt ausführen",
   "sox": "SOX-Compliance",
@@ -17,7 +17,7 @@
   "testingPlan": "Prüfungsplan",
   "managementAssertion": "Management-Bestätigung",
   "deficiencyManagement": "Mängelverwaltung",
-  "addDeficiency": "Mangel hinzufuegen",
+  "addDeficiency": "Mangel hinzufügen",
   "status": {
     "open": "Offen",
     "in_progress": "In Bearbeitung",
@@ -30,11 +30,376 @@
   "controlLibrary": "Kontrollbibliothek",
   "browse": "Durchsuchen",
   "adopt": "Ausgewählte übernehmen",
-  "gapAnalysis": "Lueckenanalyse",
+  "gapAnalysis": "Lückenanalyse",
   "threeLines": "Drei Verteidigungslinien",
   "firstLine": "1. Linie",
   "secondLine": "2. Linie",
   "thirdLine": "3. Linie",
-  "coverageGaps": "Abdeckungsluecken",
-  "costEffectiveness": "Kosten-Wirksamkeit"
+  "coverageGaps": "Abdeckungslücken",
+  "costEffectiveness": "Kosten-Wirksamkeit",
+  "soxIcfr": {
+    "title": "SOX / IKS-Finanzberichterstattung",
+    "subtitle": "Internes Kontrollsystem über die Finanzberichterstattung je Geschäftsjahr: Umfang, Design- und Wirksamkeitsprüfung, Mängel",
+    "fiscalYear": "Geschäftsjahr",
+    "calendarYear": "Geschäftsjahr = Kalenderjahr",
+    "conclusion": {
+      "effective": "IKS wirksam",
+      "not_effective": "IKS nicht wirksam: wesentliche Schwäche offen",
+      "incomplete": "Noch keine Aussage möglich",
+      "no_scope": "Keine relevanten Kontrollen"
+    },
+    "conclusionHint": {
+      "effective": "Jede relevante Kontrolle ist im Design und in der Durchführung wirksam, oder offen sind nur Mängel unterhalb einer wesentlichen Schwäche.",
+      "not_effective": "Zum Jahresende ist mindestens eine wesentliche Schwäche offen.",
+      "incomplete": "{notTested} Kontrolle(n) noch nicht geprüft, {unclassified} fehlgeschlagene Prüfung(en) ohne eingestuften Mangel.",
+      "no_scope": "Relevant ist eine Kontrolle mit mindestens einer Abschlussaussage. Die Aussagen werden an der Kontrolle gepflegt."
+    },
+    "derivedNote": "Abgeleitet aus den erfassten Prüfungen und Mängeln; stützt die Beurteilung der Geschäftsleitung, ersetzt sie nicht.",
+    "kpi": {
+      "controls": "Relevante Kontrollen",
+      "designEvaluated": "Design beurteilt",
+      "operatingTested": "Wirksamkeit geprüft",
+      "effective": "Wirksam",
+      "materialWeaknesses": "Wesentliche Schwächen",
+      "significantDeficiencies": "Bedeutende Mängel",
+      "deficiencies": "Mängel"
+    },
+    "assertionCoverage": "Abdeckung der Abschlussaussagen",
+    "assertionGap": "keine Kontrolle",
+    "assertionCount": "{effective} von {controls} wirksam",
+    "controls": "Relevante Kontrollen",
+    "col": {
+      "control": "Kontrolle",
+      "assertions": "Aussagen",
+      "design": "Design",
+      "operating": "Durchführung",
+      "deficiencies": "Offene Mängel",
+      "conclusion": "Ergebnis"
+    },
+    "outcome": {
+      "effective": "wirksam",
+      "partially_effective": "teilweise wirksam",
+      "ineffective": "unwirksam",
+      "none": "nicht beurteilt"
+    },
+    "source": {
+      "walkthrough": "Walkthrough",
+      "test": "Designprüfung"
+    },
+    "controlConclusion": {
+      "effective": "wirksam",
+      "deficient": "mangelhaft",
+      "not_tested": "nicht geprüft"
+    },
+    "class": {
+      "deficiency": "Mangel",
+      "significant_deficiency": "Bedeutender Mangel",
+      "material_weakness": "Wesentliche Schwäche"
+    },
+    "scope": {
+      "title": "Umfang",
+      "status": {
+        "none": "nicht festgelegt",
+        "draft": "Entwurf",
+        "in_progress": "in Arbeit",
+        "approved": "freigegeben",
+        "archived": "archiviert"
+      },
+      "approvedOn": "Freigegeben am {date}",
+      "materiality": "Wesentlichkeitsgrenze",
+      "currency": "Währung",
+      "accounts": "Wesentliche Konten (eines je Zeile)",
+      "locations": "Standorte (einer je Zeile)",
+      "assertions": "Aussagen im Umfang (keine = alle)",
+      "save": "Umfang speichern",
+      "approve": "Umfang freigeben",
+      "reopen": "Umfang wieder öffnen",
+      "saved": "Umfang gespeichert.",
+      "approved": "Umfang freigegeben.",
+      "reopened": "Umfang wieder geöffnet.",
+      "frozen": "Der freigegebene Umfang ist nicht änderbar; zuerst wieder öffnen."
+    },
+    "walkthrough": {
+      "title": "Walkthrough erfassen",
+      "control": "Kontrolle",
+      "choose": "Auswählen…",
+      "narrative": "Beschreibung des Walkthroughs",
+      "procedures": "Durchgeführte Schritte",
+      "evidence": "Nachweise",
+      "designEffective": "Design wirksam",
+      "designIneffective": "Design nicht wirksam",
+      "save": "Walkthrough speichern",
+      "saved": "Walkthrough gespeichert."
+    },
+    "deficiency": {
+      "title": "Mangel erfassen",
+      "control": "Kontrolle",
+      "summary": "Titel",
+      "classification": "Einstufung",
+      "save": "Mangel speichern",
+      "saved": "Mangel gespeichert."
+    },
+    "failed": "Die Anfrage ist fehlgeschlagen.",
+    "walkthroughList": {
+      "title": "Walkthroughs im Jahr {year}",
+      "loadFailed": "Die Walkthroughs konnten nicht geladen werden.",
+      "empty": "Für dieses Jahr sind keine Walkthroughs erfasst.",
+      "performed": "Durchgeführt",
+      "review": "Durchsicht",
+      "byOn": "{name}, {date}",
+      "reviewedByOn": "Durchgesehen von {name} am {date}",
+      "notReviewed": "Noch nicht durchgesehen",
+      "ownWalkthrough": "Sie haben diesen Walkthrough durchgeführt; die Durchsicht muss eine andere Person vornehmen.",
+      "markReviewed": "Als durchgesehen bestätigen",
+      "reviewed": "Der Walkthrough ist als durchgesehen bestätigt.",
+      "unknown": "unbekannt"
+    }
+  },
+  "evidenceRequestsPage": {
+    "title": "Nachweisanforderungen",
+    "subtitle": "Evidenz-Anfragen für Kontrollnachweise verwalten",
+    "requestEvidence": "Nachweis anfordern",
+    "kpi": {
+      "open": "Offen",
+      "overdue": "Überfällig",
+      "answered": "Beantwortet",
+      "avgResponseTime": "Durchschnittl. Antwortzeit",
+      "days": "{count, plural, one {# Tag} other {# Tage}}"
+    },
+    "listTitle": "Anforderungen",
+    "empty": "Keine Nachweisanforderungen vorhanden.",
+    "columns": {
+      "title": "Titel",
+      "control": "Kontrolle",
+      "requestedBy": "Angefordert von",
+      "deadline": "Frist",
+      "priority": "Priorität",
+      "status": "Status"
+    },
+    "priority": {
+      "critical": "Kritisch",
+      "high": "Hoch",
+      "medium": "Mittel",
+      "low": "Niedrig"
+    },
+    "status": {
+      "open": "Offen",
+      "overdue": "Überfällig",
+      "submitted": "Eingereicht",
+      "accepted": "Akzeptiert",
+      "rejected": "Abgelehnt",
+      "cancelled": "Zurückgezogen"
+    },
+    "form": {
+      "title": "Titel",
+      "description": "Was wird benötigt",
+      "requestedFrom": "Angefordert bei",
+      "control": "Kontrolle",
+      "none": "Keine",
+      "choose": "Bitte auswählen",
+      "dueDate": "Frist",
+      "save": "Anforderung senden",
+      "error": "Die Anforderung konnte nicht gespeichert werden.",
+      "optionsError": "Die Auswahllisten konnten nicht geladen werden."
+    },
+    "detail": {
+      "noDescription": "Keine Beschreibung angegeben.",
+      "assignee": "Zuständig",
+      "responseNote": "Antwort",
+      "note": "Anmerkung",
+      "notePlaceholder": "Bei einer Einreichung optional, bei einer Ablehnung erforderlich",
+      "actions": {
+        "submitted": "Nachweis einreichen",
+        "accepted": "Annehmen",
+        "rejected": "Ablehnen",
+        "cancelled": "Anforderung zurückziehen",
+        "remind": "Erinnerung senden"
+      },
+      "evidence": "Verknüpfter Nachweis",
+      "attach": "Datei als Nachweis anhängen (optional)",
+      "attachHint": "Die Datei wird der Kontrolle dieser Anforderung zugeordnet und beim Einreichen verknüpft.",
+      "uploadError": "Die Datei konnte nicht hochgeladen werden."
+    }
+  },
+  "controlMonitoringPage": {
+    "title": "Kontinuierliche Kontrollüberwachung",
+    "subtitle": "Automatisierte Prüfregeln für Kontrollwirksamkeit",
+    "createRule": "Regel erstellen",
+    "kpi": {
+      "activeRules": "Aktive Regeln",
+      "lastCheck": "Letzte Prüfung",
+      "errorRate": "Fehlerquote",
+      "consecutiveFailures": "Konsekutive Fehler"
+    },
+    "listTitle": "Überwachungsregeln",
+    "empty": "Keine Überwachungsregeln vorhanden. Erstellen Sie Ihre erste Regel.",
+    "columns": {
+      "name": "Name",
+      "controlRef": "Kontroll-Referenz",
+      "frequency": "Frequenz",
+      "lastResult": "Letztes Ergebnis",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "result": {
+      "pass": "Bestanden",
+      "fail": "Fehlgeschlagen",
+      "error": "Fehler",
+      "pending": "Ausstehend"
+    },
+    "status": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "disabled": "Deaktiviert"
+    },
+    "actions": {
+      "pause": "Regel pausieren",
+      "activate": "Regel aktivieren",
+      "delete": "Regel löschen",
+      "confirmDelete": "Diese Regel und ihren Prüfverlauf löschen?"
+    },
+    "form": {
+      "control": "Überwachte Kontrolle",
+      "choose": "Bitte auswählen",
+      "optionsError": "Die Kontrollen konnten nicht geladen werden.",
+      "ruleType": "Regeltyp",
+      "save": "Regel anlegen",
+      "error": "Die Regel konnte nicht gespeichert werden.",
+      "fields": {
+        "alertThreshold": "Alarm nach Fehlschlägen",
+        "metric": "Kennzahl",
+        "operator": "Bedingung",
+        "value": "Grenzwert",
+        "warningValue": "Warngrenze",
+        "windowDays": "Zeitfenster (Tage)",
+        "event": "Ereignis",
+        "maxDays": "Höchstalter (Tage)",
+        "warningDays": "Warnung nach (Tagen)",
+        "maxDecline": "Größter Rückgang (Punkte)",
+        "warningDecline": "Warnung ab Rückgang (Punkte)",
+        "zScore": "Standardabweichungen",
+        "minRatio": "Mindestquote bestanden (%)",
+        "warningRatio": "Warnquote bestanden (%)"
+      }
+    },
+    "ruleTypes": {
+      "threshold": "Schwellenwert",
+      "time_since": "Zeit seit",
+      "trend": "Trend",
+      "anomaly": "Anomalie",
+      "ratio": "Bestehensquote"
+    },
+    "ruleTypeHints": {
+      "threshold": "Vergleicht einen gemessenen Wert der Kontrolle mit einem Grenzwert.",
+      "time_since": "Schlägt fehl, wenn der letzte Test, Nachweis oder CCM-Check zu alt ist.",
+      "trend": "Schlägt fehl, wenn der mittlere CCM-Score im Zeitfenster zu stark sinkt.",
+      "anomaly": "Schlägt fehl, wenn der letzte CCM-Score stark vom Zeitfenster abweicht.",
+      "ratio": "Schlägt fehl, wenn zu wenige CCM-Checks im Zeitfenster bestehen."
+    },
+    "frequencies": {
+      "hourly": "Stündlich",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "monthly": "Monatlich"
+    },
+    "metrics": {
+      "ccm_score_latest": "Letzter CCM-Score",
+      "test_effectiveness_rate": "Anteil wirksamer Tests (%)",
+      "open_findings": "Offene Feststellungen"
+    },
+    "operators": {
+      "gte": "mindestens",
+      "gt": "mehr als",
+      "lte": "höchstens",
+      "lt": "weniger als"
+    },
+    "events": {
+      "control_test": "Abgeschlossener Kontrolltest",
+      "evidence": "Hochgeladener Nachweis",
+      "ccm_evidence": "CCM-Check"
+    }
+  },
+  "ccmConnectorsActive": "Aktive Konnektoren",
+  "ccmConnectorsFailing": "Konnektoren mit Fehlern oder überfälligen Läufen",
+  "ccmStaleEvidence": "Kontrollen mit veralteten Nachweisen",
+  "ccmStale": "veraltet",
+  "ccmResult": {
+    "pass": "Bestanden",
+    "fail": "Nicht bestanden",
+    "degraded": "Eingeschränkt",
+    "error": "Fehler",
+    "pending": "Noch kein Nachweis"
+  },
+  "ccmConnector": {
+    "intro": "Ein Konnektor fragt in seinem Takt eine HTTPS-Schnittstelle ab, die JSON liefert, prüft die Antwort gegen Regeln und legt für jede abgedeckte Kontrolle einen unveränderlichen Nachweis an.",
+    "none": "Noch kein Konnektor angelegt.",
+    "formIntro": "Die Schnittstelle muss öffentlich über HTTPS erreichbar sein und JSON liefern. Interne Adressen werden abgelehnt.",
+    "name": "Name",
+    "url": "Adresse der Schnittstelle (HTTPS)",
+    "authHeaderName": "Kopfzeile für die Anmeldung",
+    "credential": "Zugangsdaten (z. B. Bearer-Token)",
+    "credentialHint": "Die Zugangsdaten werden verschlüsselt gespeichert und nie wieder angezeigt. Ohne Zugangsdaten wird die Schnittstelle ohne Anmeldung abgefragt.",
+    "credentialIn": "Zugangsdaten in {header}",
+    "schedule": "Takt",
+    "schedules": {
+      "hourly": "Stündlich",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich"
+    },
+    "covers": "Abgedeckte Kontrollen",
+    "rulesLabel": "Regeln",
+    "rulesHint": "Feld als Pfad in der Antwort, z. B. data.offeneBefunde oder items.length für die Anzahl der Einträge. Alle Regeln erfüllt: bestanden; keine: nicht bestanden; einige: eingeschränkt.",
+    "field": "Feld",
+    "fieldPlaceholder": "z. B. summary.critical",
+    "operator": "Vergleich",
+    "expectedValue": "Erwarteter Wert",
+    "operators": {
+      "gte": "mindestens",
+      "lte": "höchstens",
+      "eq": "gleich",
+      "ne": "ungleich",
+      "contains": "enthält",
+      "not_contains": "enthält nicht"
+    },
+    "addRule": "Regel hinzufügen",
+    "removeRule": "Regel entfernen",
+    "create": "Konnektor anlegen",
+    "created": "Konnektor angelegt",
+    "createFailed": "Konnektor konnte nicht angelegt werden",
+    "cancel": "Abbrechen",
+    "runFailed": "Abfrage konnte nicht ausgeführt werden",
+    "saveFailed": "Änderung konnte nicht gespeichert werden",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "paused": "Pausiert",
+    "lastRun": "Letzte Abfrage",
+    "lastRunOk": "Letzte Abfrage beantwortet",
+    "lastRunError": "Letzte Abfrage fehlgeschlagen",
+    "neverRun": "Noch nicht abgefragt",
+    "rulesPassed": "{passed} von {total} Regeln erfüllt",
+    "runErrors": {
+      "blocked": "Die Adresse wurde abgelehnt (interne oder nicht erlaubte Adresse).",
+      "no_answer": "Die Schnittstelle hat nicht geantwortet.",
+      "http_status": "Die Schnittstelle antwortete mit Status {status}.",
+      "too_large": "Die Antwort ist größer als 2 MB.",
+      "not_json": "Die Antwort ist kein JSON.",
+      "misconfigured": "Für den Konnektor ist keine Adresse hinterlegt."
+    }
+  },
+  "deficiencyForm": {
+    "description": "Erfassen Sie einen Kontrollmangel. Er beginnt im Status „Offen“.",
+    "control": "Kontrolle",
+    "selectControl": "Kontrolle auswählen",
+    "title": "Titel",
+    "classification": "Einstufung",
+    "descriptionLabel": "Beschreibung",
+    "remediationPlan": "Behebungsplan",
+    "responsible": "Verantwortlich für die Behebung",
+    "none": "Keine Person zugeordnet",
+    "deadline": "Behebungsfrist",
+    "cancel": "Abbrechen",
+    "submit": "Mangel anlegen",
+    "created": "Der Mangel wurde angelegt.",
+    "failed": "Der Mangel konnte nicht angelegt werden."
+  }
 }

@@ -23,20 +23,20 @@ import {
 } from "./fixtures";
 import { corpusScene, corpusXml } from "./helpers";
 
-// [OP-246, Zeitlimit unter Last] Drei Tests unten dekorieren
-// `synth-large-flat-process` (52 Aufgaben, 30 kB BPMN) im vollen statischen
-// Renderer. Lokal 0,5–0,9 s; auf dem CI-Runner unter der Parallelität des
-// Unit-Jobs 2,8 / 3,7 / 5,6 s (Lauf 34380036750) — der letzte über vitests
-// 5-s-Vorgabe, ohne dass sich am Code etwas geändert hatte. Dasselbe Limit
-// wie die Korpus-Tests unter test/draw; die Erwartungen bleiben unverändert.
+// [OP-246, timeout under load] Three tests below decorate
+// `synth-large-flat-process` (52 tasks, 30 kB BPMN) in the full static
+// renderer. Locally 0.5–0.9 s; on the CI runner under the parallelism of the
+// unit job 2.8 / 3.7 / 5.6 s (run 34380036750) — the last one over vitest's
+// 5 s default, without anything having changed in the code. The same limit
+// as the corpus tests under test/draw; the expectations remain unchanged.
 const LARGE_CORPUS_TIMEOUT = 30_000;
 
 /**
- * Die Zeichenschicht der GRC-Überlagerung.
+ * The drawing layer of the GRC overlay.
  *
- * Geprüft wird beides: das statische SVG (Export, Beleg, serverseitiges Rendern)
- * und die `diagram-js`-Fläche — die Dekoration muss in beiden Einbettungen an
- * der Form kleben.
+ * Both are checked: the static SVG (export, evidence, server-side rendering)
+ * and the `diagram-js` surface — the decoration has to stick to the shape in
+ * both embeddings.
  */
 
 beforeAll(() => {
@@ -64,8 +64,8 @@ async function staticDecoration(
   return { scene, model, svg: rendered.svg, result };
 }
 
-describe("Elementdekoration im statischen SVG", () => {
-  it("zeichnet Badges in die Elementgruppe, nicht daneben", async () => {
+describe("Element decoration in the static SVG", () => {
+  it("draws badges into the element group, not next to it", async () => {
     const { svg } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -78,7 +78,7 @@ describe("Elementdekoration im statischen SVG", () => {
     expect(badges.length).toBeLessThanOrEqual(4);
   });
 
-  it("färbt die tragende Kontur ein, statt eine Fläche darüber zu legen", async () => {
+  it("tints the carrying outline instead of laying a fill over it", async () => {
     const { svg } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -87,18 +87,17 @@ describe("Elementdekoration im statischen SVG", () => {
     const outline = svg.querySelector(
       '[data-element-id="Task_offer"] .bpmn-outline',
     );
-    // „Angebot erstellen" trägt ein unkontrolliertes Risiko → rote Tönung.
+    // "Create quote" carries an uncontrolled risk → red tint.
     expect(outline?.getAttribute("fill")).toBe(GRC_PALETTE.critical.tint);
-    // Die ursprüngliche Füllung ist gesichert und wird beim Aufräumen
-    // zurückgestellt.
+    // The original fill is saved and restored on cleanup.
     expect(outline?.getAttribute("data-grc-base-fill")).toBe("#ffffff");
-    // Kontur und Beschriftung bleiben unangetastet und liegen darüber.
+    // Outline and label stay untouched and lie on top.
     expect(outline?.getAttribute("stroke")).toBe("#12181f");
     const texts = svg.querySelectorAll('[data-element-id="Task_offer"] tspan');
     expect(texts.length).toBeGreaterThan(0);
   });
 
-  it("stellt die Füllung beim Aufräumen wieder her", async () => {
+  it("restores the fill on cleanup", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -113,7 +112,7 @@ describe("Elementdekoration im statischen SVG", () => {
     ).toBe("#ffffff");
   });
 
-  it("kodiert die Stufe zusätzlich über eine Schraffur", async () => {
+  it("additionally encodes the stage via a hatch", async () => {
     const { svg } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -128,7 +127,7 @@ describe("Elementdekoration im statischen SVG", () => {
     expect(pattern?.getAttribute("patternUnits")).toBe("userSpaceOnUse");
   });
 
-  it("folgt der BPMN-Form: Kreis am Ereignis, Raute am Gateway", async () => {
+  it("follows the BPMN shape: circle at the event, diamond at the gateway", async () => {
     const { svg } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -138,12 +137,12 @@ describe("Elementdekoration im statischen SVG", () => {
       .querySelector('[data-element-id="Gateway_1"] [data-grc="hatch"]')
       ?.getAttribute("d");
     expect(gateway).toBeTruthy();
-    // Raute: vier Ecken, kein Bogen.
+    // Diamond: four corners, no arc.
     expect(gateway).not.toContain("A ");
     expect((gateway ?? "").split("L").length).toBe(4);
   });
 
-  it("zeichnet die LoD-Kante an die linke Elementkante", async () => {
+  it("draws the LoD stripe at the left element edge", async () => {
     const { svg, scene } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -158,7 +157,7 @@ describe("Elementdekoration im statischen SVG", () => {
     expect(Number(stripe?.getAttribute("height"))).toBe(shape!.height);
   });
 
-  it("setzt die Pin-Schiene links außerhalb — sie konkurriert mit keinem Befund", async () => {
+  it("places the pin rail outside on the left — it competes with no finding", async () => {
     const { svg, scene } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -177,7 +176,7 @@ describe("Elementdekoration im statischen SVG", () => {
     expect(cx).toBeLessThan(shape!.x);
   });
 
-  it("schreibt die Gutter-Zeile unter das Shape, höchstens drei Kennzahlen", async () => {
+  it("writes the gutter line below the shape, at most three figures", async () => {
     const { svg } = await staticDecoration(
       "repo-seed-tour-planning",
       tourOutageData(),
@@ -193,7 +192,7 @@ describe("Elementdekoration im statischen SVG", () => {
   });
 
   it(
-    "zeichnet den Sammel-Badge, wenn mehr Signale anliegen als Slots da sind",
+    "draws the overflow badge when there are more signals than slots",
     async () => {
       const { svg, model } = await staticDecoration(
         "synth-large-flat-process",
@@ -216,8 +215,8 @@ describe("Elementdekoration im statischen SVG", () => {
   );
 });
 
-describe("Kanten und diagrammweite Dekoration", () => {
-  it("zeichnet die Vertrauensgrenze als Doppelkante mit Länderchip", async () => {
+describe("Edges and diagram-wide decoration", () => {
+  it("draws the trust boundary as a double edge with a country chip", async () => {
     const { svg } = await staticDecoration(
       "synth-collaboration-pools-lanes",
       bankPrivacyData(),
@@ -231,7 +230,7 @@ describe("Kanten und diagrammweite Dekoration", () => {
     expect(edge?.querySelector("text")?.textContent).toBe("US");
   });
 
-  it("zeichnet den SoD-Bogen mit Schloss und beschriftet ihn", async () => {
+  it("draws the SoD arc with a lock and labels it", async () => {
     const { svg, result } = await staticDecoration(
       "synth-collaboration-pools-lanes",
       bankSodData(),
@@ -241,27 +240,27 @@ describe("Kanten und diagrammweite Dekoration", () => {
     const arc = svg.querySelector('[data-grc="arc"]');
     expect(arc).not.toBeNull();
     expect(arc?.querySelector(".arctos-grc-lock")).not.toBeNull();
-    // Kurze Beschriftung am Bogen (die vollen Rollennamen stehen im Namen und
-    // in der Liste — ein breiter Text würde sich über das Diagramm legen).
+    // Short label on the arc (the full role names are in the name and in the
+    // list — a wide text would spread across the diagram).
     expect(arc?.querySelector("text")?.textContent).toMatch(/^SoD: SB \/ SB$/);
     expect(
       svg.querySelector('[data-grc="arc"]')?.getAttribute("aria-hidden"),
     ).toBe("true");
   });
 
-  it("zeichnet die Kopfzeile der Ausfallsimulation", async () => {
+  it("draws the banner of the outage simulation", async () => {
     const { svg } = await staticDecoration(
       "repo-seed-tour-planning",
       tourOutageData(),
       "continuity",
     );
     const banner = svg.querySelector('[data-grc="banner"] text');
-    expect(banner?.textContent).toMatch(/Ausfall „DispoSuite"/);
-    expect(banner?.textContent).toMatch(/Reißpunkt/);
+    expect(banner?.textContent).toMatch(/Outage “DispoSuite”/);
+    expect(banner?.textContent).toMatch(/breaking point/);
   });
 
   it(
-    "zeichnet beobachtete, nicht modellierte Pfade als Geisterkante",
+    "draws observed, unmodelled paths as a ghost edge",
     async () => {
       const { svg } = await staticDecoration(
         "synth-large-flat-process",
@@ -270,12 +269,12 @@ describe("Kanten und diagrammweite Dekoration", () => {
       );
       const ghost = svg.querySelector('[data-grc="ghost-edge"]');
       expect(ghost).not.toBeNull();
-      expect(ghost?.querySelector("text")?.textContent).toBe("12 %");
+      expect(ghost?.querySelector("text")?.textContent).toBe("12%");
     },
     LARGE_CORPUS_TIMEOUT,
   );
 
-  it("zeichnet die Legende nur auf Wunsch und nennt darin die Abdeckungsquote", async () => {
+  it("draws the legend only on request and names the coverage ratio in it", async () => {
     const without = await staticDecoration(
       "repo-prd-procurement",
       procurementComplianceData(),
@@ -294,13 +293,13 @@ describe("Kanten und diagrammweite Dekoration", () => {
     )
       .map((node) => node.textContent ?? "")
       .join(" ");
-    expect(legendText).toMatch(/Abdeckungsgrad/);
-    expect(legendText).toMatch(/Stand/);
+    expect(legendText).toMatch(/Coverage/);
+    expect(legendText).toMatch(/as of/);
   });
 });
 
-describe("Barrierefreiheit der Dekoration", () => {
-  it("hängt jede sichtbare Angabe an den zugänglichen Namen", async () => {
+describe("Accessibility of the decoration", () => {
+  it("appends every visible note to the accessible name", async () => {
     const { svg, model } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -317,7 +316,7 @@ describe("Barrierefreiheit der Dekoration", () => {
     }
   });
 
-  it("macht jede Dekoration für Screenreader unsichtbar — der Name trägt sie", async () => {
+  it("hides every decoration from screen readers — the name carries it", async () => {
     const { svg } = await staticDecoration(
       "repo-prd-sales-with-gateway",
       salesRiskControlData(),
@@ -334,7 +333,7 @@ describe("Barrierefreiheit der Dekoration", () => {
     }
   });
 
-  it("verlängert den Namen bei wiederholtem Zeichnen nicht", async () => {
+  it("does not lengthen the name on repeated drawing", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -353,7 +352,7 @@ describe("Barrierefreiheit der Dekoration", () => {
     expect(second).toBe(first);
   });
 
-  it("stellt beim Aufräumen den ursprünglichen Namen wieder her", async () => {
+  it("restores the original name on cleanup", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -374,7 +373,7 @@ describe("Barrierefreiheit der Dekoration", () => {
     expect(rendered.svg.querySelectorAll("[data-grc]")).toHaveLength(0);
   });
 
-  it("blendet gefilterte Elemente ab, entfernt sie aber nicht", async () => {
+  it("dims filtered elements but does not remove them", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -388,7 +387,7 @@ describe("Barrierefreiheit der Dekoration", () => {
     );
     expect(dimmed?.getAttribute("data-grc-dimmed")).toBe("true");
     expect(dimmed?.getAttribute("opacity")).toBe("0.25");
-    // Nichts verschwindet: das Element ist weiterhin da und benannt.
+    // Nothing disappears: the element is still there and named.
     expect(dimmed?.getAttribute("aria-label")).toBeTruthy();
     expect(
       rendered.svg.querySelectorAll('[style*="display: none"]'),
@@ -396,8 +395,8 @@ describe("Barrierefreiheit der Dekoration", () => {
   });
 });
 
-describe("Interaktion nach oben", () => {
-  it("meldet einen Badge-Klick mit Layer, Slot und den Objekten dahinter", async () => {
+describe("Interaction upwards", () => {
+  it("reports a badge click with layer, slot and the objects behind it", async () => {
     const events: GrcInteraction[] = [];
     const { svg } = await staticDecoration(
       "repo-prd-sales-with-gateway",
@@ -420,7 +419,7 @@ describe("Interaktion nach oben", () => {
   });
 
   it(
-    "meldet den Sammel-Badge mit der Liste der verdrängten Signale",
+    "reports the overflow badge with the list of displaced signals",
     async () => {
       const events: GrcInteraction[] = [];
       const { svg, model } = await staticDecoration(
@@ -449,7 +448,7 @@ describe("Interaktion nach oben", () => {
     LARGE_CORPUS_TIMEOUT,
   );
 
-  it("meldet Pin, Kante und Bogen mit eigenen Ereignistypen", async () => {
+  it("reports pin, edge and arc with their own event types", async () => {
     const events: GrcInteraction[] = [];
     const { svg } = await staticDecoration(
       "synth-collaboration-pools-lanes",
@@ -468,7 +467,7 @@ describe("Interaktion nach oben", () => {
     expect(events.map((event) => event.type)).toContain("pin.open");
   });
 
-  it("hört nach destroy() nicht mehr zu", async () => {
+  it("stops listening after destroy()", async () => {
     const events: GrcInteraction[] = [];
     const { svg, result } = await staticDecoration(
       "repo-prd-sales-with-gateway",
@@ -482,8 +481,8 @@ describe("Interaktion nach oben", () => {
   });
 });
 
-describe("Tastaturbedienung der Badges (. und ,)", () => {
-  it("durchläuft die Badges des fokussierten Elements und sagt sie an", async () => {
+describe("Keyboard operation of the badges (. and ,)", () => {
+  it("cycles through the badges of the focused element and announces them", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -501,12 +500,12 @@ describe("Tastaturbedienung der Badges (. und ,)", () => {
       true,
     );
     expect(announced).toHaveLength(2);
-    expect(announced[0]).toMatch(/Hinweis 1 von/);
-    expect(announced[1]).toMatch(/Hinweis 2 von/);
-    expect(announced.join(" ")).toMatch(/Risik|Kontroll|Feststellung/);
+    expect(announced[0]).toMatch(/note 1 of/);
+    expect(announced[1]).toMatch(/note 2 of/);
+    expect(announced.join(" ")).toMatch(/Risk|Control|Finding/);
   });
 
-  it("löst auf einem durchlaufenen Badge dasselbe Ereignis aus wie ein Klick", async () => {
+  it("fires the same event on a cycled badge as a click", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -522,7 +521,7 @@ describe("Tastaturbedienung der Badges (. und ,)", () => {
     expect(events[0]?.type).toMatch(/badge.activate|overflow.open|pin.open/);
   });
 
-  it("meldet ehrlich, wenn ein Element keine Hinweise trägt", async () => {
+  it("reports honestly when an element carries no notes", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -533,10 +532,10 @@ describe("Tastaturbedienung der Badges (. und ,)", () => {
       focusedElementId: () => "Start_1",
     });
     cursor.handleKey(new KeyboardEvent("keydown", { key: "." }));
-    expect(announced[0]).toMatch(/keine GRC-Hinweise/);
+    expect(announced[0]).toMatch(/no GRC notes/);
   });
 
-  it("badgesOf nennt Badges, Sammel-Badge und Pin in fester Reihenfolge", async () => {
+  it("badgesOf names badges, overflow badge and pin in a fixed order", async () => {
     const scene = await corpusScene("repo-prd-sales-with-gateway");
     const model = buildOverlayModel(scene, salesRiskControlData(), {
       view: viewById("risk-control"),
@@ -547,7 +546,7 @@ describe("Tastaturbedienung der Badges (. und ,)", () => {
   });
 });
 
-describe("Einbettung in die diagram-js-Fläche", () => {
+describe("Embedding in the diagram-js surface", () => {
   let container: HTMLElement;
 
   beforeEach(() => {
@@ -558,7 +557,7 @@ describe("Einbettung in die diagram-js-Fläche", () => {
     document.body.appendChild(container);
   });
 
-  it("dekoriert die Canvas-Elementgruppen und folgt ihrer Verschiebung", async () => {
+  it("decorates the canvas element groups and follows their movement", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     const imported = await canvas.importXml(
       corpusXml("repo-prd-sales-with-gateway"),
@@ -573,8 +572,8 @@ describe("Einbettung in die diagram-js-Fläche", () => {
     const badge = group?.querySelector('[data-grc="badge"] rect');
     const outline = group?.querySelector(".bpmn-outline");
     expect(badge).not.toBeNull();
-    // Dekoration und Visual liegen in derselben Gruppe und damit unter
-    // derselben Transformation — die Badge-Position folgt dem Shape.
+    // Decoration and visual are in the same group and thus under the same
+    // transformation — the badge position follows the shape.
     expect(Number(badge?.getAttribute("x"))).toBeGreaterThan(
       Number(outline?.getAttribute("x")) - 40,
     );
@@ -582,7 +581,7 @@ describe("Einbettung in die diagram-js-Fläche", () => {
     canvas.destroy();
   });
 
-  it("hängt die diagrammweite Dekoration in den Viewport", async () => {
+  it("attaches the diagram-wide decoration to the viewport", async () => {
     const canvas = new BpmnCanvas({ container, importXml });
     const imported = await canvas.importXml(
       corpusXml("synth-collaboration-pools-lanes"),

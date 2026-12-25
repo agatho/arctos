@@ -64,5 +64,42 @@
   "contentLanguage": "Content Language",
   "contentLanguageDesc": "Choose your preferred language for content (independent of UI language).",
   "useOrgDefault": "Use organization default",
-  "languagePreference": "Language Preference"
+  "languagePreference": "Language Preference",
+  "entityTypes": {
+    "risk": "Risk",
+    "control": "Control",
+    "process": "Process",
+    "document": "Document",
+    "finding": "Finding",
+    "incident": "Incident"
+  },
+  "entityTypesPlural": {
+    "risk": "Risks",
+    "control": "Controls",
+    "process": "Processes",
+    "document": "Documents",
+    "finding": "Findings",
+    "incident": "Incidents"
+  },
+  "queueStatus": {
+    "missing": "Missing translations",
+    "draft": "Draft (needs review)",
+    "outdated": "Outdated",
+    "verified": "Verified"
+  },
+  "indicator": {
+    "missing": "{count} missing"
+  },
+  "timeZone": {
+    "title": "Time zone",
+    "description": "Points in time in notifications, emails and PDFs (for example the 72-hour deadline of a data breach) are shown in this time zone.",
+    "label": "Organisation time zone",
+    "saved": "Time zone saved.",
+    "saveFailed": "The time zone could not be saved."
+  },
+  "importErrors": {
+    "invalid_target": "Unknown object type or field.",
+    "entity_not_found": "The object was not found.",
+    "write_failed": "The translation could not be saved."
+  }
 }

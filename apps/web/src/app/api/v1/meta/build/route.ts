@@ -1,6 +1,6 @@
 // GET /api/v1/meta/build
 //
-// #WAVE23-D1: Self-service Production-Commit-SHA-Diagnose.
+// #WAVE23-D1: self-service production commit SHA diagnosis.
 //
 // #WAVE23.3: Path was `/api/v1/_meta/build` originally — Next.js App
 // Router treats folders prefixed with `_` as PRIVATE folders and
@@ -8,13 +8,13 @@
 // the image but Next.js never registered the path, so every request
 // 404'd to the catch-all HTML page. Renamed `_meta` → `meta`.
 //
-// Public discovery on purpose: der commit-SHA, branch und build-time sind
-// in jedem GitHub-Push-Event sichtbar; sie enthüllen keine Geheimnisse.
-// Aber: KEIN withAuth-Wrap → der Health-Probe + die D1-Diagnose
-// funktionieren auch wenn die Auth-Layer rot ist (z. B. wenn die
-// User-Tabelle migrations-drift hat). Anders als `/api/v1/health` der
-// die Auth-DB pingt, hat dieser Endpoint NULL DB-Touches — er kann nicht
-// 500-en wegen DB-Issues, was D1 verlässlich macht.
+// Public discovery on purpose: the commit SHA, branch and build time are
+// visible in every GitHub push event; they reveal no secrets.
+// But: NO withAuth wrap → the health probe + the D1 diagnosis
+// work even when the auth layer is red (e.g. when the
+// user table has migration drift). Unlike `/api/v1/health`, which
+// pings the auth DB, this endpoint has ZERO DB touches — it cannot
+// 500 because of DB issues, which makes D1 reliable.
 
 import { getRequestId } from "@/lib/api-errors";
 // #WAVE23-D1: deliberately NOT wrapped in withErrorHandler. The
@@ -25,10 +25,10 @@ import { getRequestId } from "@/lib/api-errors";
 // that without the full Next.js runtime, breaking the meta-build
 // unit test. The route is pure and can't throw.
 
-// Build-time substitutionen via Next.js env-vars. Im Dockerfile gesetzt
-// via `ARG GIT_SHA` + `ENV NEXT_PUBLIC_GIT_SHA=$GIT_SHA`. Wenn sie zur
-// Laufzeit fehlen (z. B. dev), fallen sie auf "unknown" zurück, damit
-// der Endpoint trotzdem 200 liefert statt zu crashen.
+// Build-time substitutions via Next.js env vars. Set in the Dockerfile
+// via `ARG GIT_SHA` + `ENV NEXT_PUBLIC_GIT_SHA=$GIT_SHA`. If they are
+// missing at runtime (e.g. dev), they fall back to "unknown" so that
+// the endpoint still returns 200 instead of crashing.
 const COMMIT_SHA =
   process.env.NEXT_PUBLIC_GIT_SHA ?? process.env.GIT_SHA ?? "unknown";
 const GIT_BRANCH =
@@ -36,9 +36,9 @@ const GIT_BRANCH =
 const BUILT_AT =
   process.env.NEXT_PUBLIC_BUILD_TIME ??
   process.env.BUILD_TIME ??
-  // Wenn keine Build-Time injected wurde, nehmen wir den Boot-Time des
-  // Node-Prozesses als pessimistische obere Schranke ("spätestens hier
-  // hat der Build stattgefunden"). Reicht für Drift-Diagnose aus.
+  // If no build time was injected, we take the boot time of the
+  // Node process as a pessimistic upper bound ("the build happened
+  // no later than this"). Good enough for drift diagnosis.
   new Date().toISOString();
 
 export function GET(req: Request) {

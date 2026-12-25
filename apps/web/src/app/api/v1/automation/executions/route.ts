@@ -14,14 +14,15 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const { page, limit, offset, searchParams } = paginate(req);
 
-  const query = automationExecutionQuerySchema.safeParse({
+  // [OP-176] An invalid filter is a 422 (problem+json from withErrorHandler),
+  // not a silently unfiltered list: `.parse` instead of an unchecked
+  // `safeParse`.
+  const query = automationExecutionQuerySchema.parse({
     ruleId: searchParams.get("ruleId") ?? undefined,
     status: searchParams.get("status") ?? undefined,
     entityType: searchParams.get("entityType") ?? undefined,
     from: searchParams.get("from") ?? undefined,
     to: searchParams.get("to") ?? undefined,
-    page,
-    limit,
   });
 
   // Build where conditions
@@ -29,28 +30,24 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     eq(automationRuleExecution.orgId, ctx.orgId),
   ];
 
-  if (query.success) {
-    if (query.data.ruleId) {
-      conditions.push(eq(automationRuleExecution.ruleId, query.data.ruleId));
-    }
-    if (query.data.status) {
-      conditions.push(eq(automationRuleExecution.status, query.data.status));
-    }
-    if (query.data.entityType) {
-      conditions.push(
-        eq(automationRuleExecution.entityType, query.data.entityType),
-      );
-    }
-    if (query.data.from) {
-      conditions.push(
-        gte(automationRuleExecution.executedAt, new Date(query.data.from)),
-      );
-    }
-    if (query.data.to) {
-      conditions.push(
-        lte(automationRuleExecution.executedAt, new Date(query.data.to)),
-      );
-    }
+  if (query.ruleId) {
+    conditions.push(eq(automationRuleExecution.ruleId, query.ruleId));
+  }
+  if (query.status) {
+    conditions.push(eq(automationRuleExecution.status, query.status));
+  }
+  if (query.entityType) {
+    conditions.push(eq(automationRuleExecution.entityType, query.entityType));
+  }
+  if (query.from) {
+    conditions.push(
+      gte(automationRuleExecution.executedAt, new Date(query.from)),
+    );
+  }
+  if (query.to) {
+    conditions.push(
+      lte(automationRuleExecution.executedAt, new Date(query.to)),
+    );
   }
 
   const rows = await db

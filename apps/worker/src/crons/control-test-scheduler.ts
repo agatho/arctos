@@ -25,15 +25,28 @@ export const processControlTestScheduler = withCronInstrumentation(
 
     for (const script of dueScripts) {
       try {
+        // "on_demand" means a person starts the run. It used to fall through
+        // to the weekly default, as did every value the table below does not
+        // know.
+        const frequencyMs = scheduleIntervalMs(script.frequency);
+        if (frequencyMs === null) continue;
+
         // Check last execution time
         const [lastExec] = await db
-          .select({ createdAt: controlTestExecution.createdAt })
+          .select({
+            createdAt: controlTestExecution.createdAt,
+            status: controlTestExecution.status,
+          })
           .from(controlTestExecution)
           .where(eq(controlTestExecution.scriptId, script.id))
           .orderBy(sql`${controlTestExecution.createdAt} DESC`)
           .limit(1);
 
-        const frequencyMs = getFrequencyMs(script.frequency ?? "weekly");
+        // A run that has not finished is not followed by another one. Without
+        // this a script whose runs nobody completes collects one more open
+        // run every interval.
+        if (lastExec && isOpenExecution(lastExec.status)) continue;
+
         const lastRunAt = lastExec?.createdAt?.getTime() ?? 0;
 
         if (Date.now() - lastRunAt >= frequencyMs) {
@@ -60,12 +73,27 @@ export const processControlTestScheduler = withCronInstrumentation(
   },
 );
 
-function getFrequencyMs(frequency: string): number {
-  const map: Record<string, number> = {
-    daily: 24 * 60 * 60 * 1000,
-    weekly: 7 * 24 * 60 * 60 * 1000,
-    monthly: 30 * 24 * 60 * 60 * 1000,
-    quarterly: 90 * 24 * 60 * 60 * 1000,
-  };
-  return map[frequency] ?? map.weekly;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const INTERVAL_MS: Record<string, number> = {
+  daily: DAY_MS,
+  weekly: 7 * DAY_MS,
+  monthly: 30 * DAY_MS,
+  quarterly: 90 * DAY_MS,
+};
+
+/**
+ * Interval of a scheduled frequency, or null when the script is not to be
+ * scheduled: "on_demand", no frequency, or a value this job does not know.
+ */
+function scheduleIntervalMs(
+  frequency: string | null | undefined,
+): number | null {
+  if (!frequency) return null;
+  return INTERVAL_MS[frequency] ?? null;
+}
+
+/** True while a run is waiting for or in its execution. */
+function isOpenExecution(status: string | null | undefined): boolean {
+  return status === "pending" || status === "running";
 }

@@ -38,14 +38,20 @@ export const POST = withErrorHandler(async function POST(
 
   if (!doc.requiresAcknowledgment) {
     return Response.json(
-      { error: "This document does not require acknowledgment" },
+      {
+        error: "This document does not require acknowledgment",
+        detailCode: "acknowledgement_not_required",
+      },
       { status: 422 },
     );
   }
 
   if (doc.status !== "published") {
     return Response.json(
-      { error: "Only published documents can be acknowledged" },
+      {
+        error: "Only published documents can be acknowledged",
+        detailCode: "document_not_published",
+      },
       { status: 422 },
     );
   }

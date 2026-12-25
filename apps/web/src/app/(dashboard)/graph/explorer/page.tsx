@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -338,7 +339,7 @@ function GraphCanvas({
                     fill="#64748b"
                     opacity={opacity}
                   >
-                    {edge.relationship}
+                    {enumLabel(t, "relationships", edge.relationship)}
                   </text>
                 )}
               </g>
@@ -423,7 +424,7 @@ function GraphCanvas({
                     fontSize={8}
                     fill="#64748b"
                   >
-                    {node.type}
+                    {enumLabel(t, "entityTypes", node.type)}
                   </text>
                 )}
               </g>
@@ -557,7 +558,7 @@ function ImpactPanel({
                         {entity.entityName}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {entity.entityType}
+                        {enumLabel(t, "entityTypes", entity.entityType)}
                       </div>
                     </div>
                   </div>
@@ -619,10 +620,10 @@ function ImpactPanel({
 const DEFAULT_DEPTH = 3;
 
 /**
- * [OP-245 · Gestalt A] Ein Teilgraph-Abruf samt der Filter, mit denen er
- * angefordert wurde. Die Filter in der Seitenleiste wirken erst auf Knopfdruck
- * („Filter anwenden") oder beim nächsten Sprung zu einem Knoten — deshalb
- * stehen hier die *angewandten* Werte, nicht der Entwurf aus der Seitenleiste.
+ * [OP-245 · Shape A] A subgraph fetch together with the filters it was
+ * requested with. The filters in the sidebar only take effect on a button
+ * press ("Apply filters") or on the next jump to a node — which is why the
+ * *applied* values are held here, not the draft from the sidebar.
  */
 interface GraphRequest {
   entityId: string;
@@ -644,6 +645,7 @@ function sameGraphRequest(a: GraphRequest, b: GraphRequest): boolean {
 
 export default function GraphExplorerPage() {
   const t = useTranslations("graph");
+  const label = useEnumLabel();
   const router = useRouter();
   const searchParams = useSearchParams();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -678,14 +680,14 @@ export default function GraphExplorerPage() {
   const startEntityId = searchParams.get("entityId");
   const startEntityType = searchParams.get("entityType");
 
-  // [OP-245 · Gestalt A] Der Teilgraph kam aus `fetchGraph`, das beim
-  // Einhängen im Effekt (für die Entität aus der URL) und aus Doppelklick,
-  // Suche, Kontextmenü und „Filter anwenden" gerufen wurde und Lade- wie
-  // Datenzustand synchron zurückschrieb. Jetzt ist der *angeforderte*
-  // Teilgraph (Entität plus angewandte Filter) der Zustand, und eine Abfrage
-  // über `@tanstack/react-query` hängt daran; die Entität aus der URL ist nur
-  // der Rückfall, solange nichts ausdrücklich angefordert wurde. Die Filter
-  // der Seitenleiste wirken dadurch wie vorher erst auf Knopfdruck.
+  // [OP-245 · Shape A] The subgraph came from `fetchGraph`, which was called
+  // on mount in the effect (for the entity from the URL) and from double
+  // click, search, context menu and "Apply filters", and wrote loading and
+  // data state back synchronously. Now the *requested* subgraph (entity plus
+  // applied filters) is the state, and a query via `@tanstack/react-query`
+  // hangs off it; the entity from the URL is only the fallback as long as
+  // nothing has been explicitly requested. As a result the sidebar filters
+  // still only take effect on a button press, as before.
   const [explicitRequest, setExplicitRequest] = useState<GraphRequest | null>(
     null,
   );
@@ -704,9 +706,9 @@ export default function GraphExplorerPage() {
   );
   const request = explicitRequest ?? urlRequest;
 
-  // Ein Fehler wird wie vorher auf der Konsole vermerkt; anders als vorher
-  // bleibt danach nicht der vorige Graph stehen, sondern die Abfrage ist im
-  // Fehlerzustand und die Fläche zeigt den Leerzustand.
+  // An error is noted on the console, as before; unlike before, the previous
+  // graph does not stay on screen afterwards — instead the query is in its
+  // error state and the canvas shows the empty state.
   const {
     data: graphData = null,
     isPending: graphPending,
@@ -738,15 +740,15 @@ export default function GraphExplorerPage() {
       }
     },
   });
-  // `isPending` bleibt bei abgeschalteter Abfrage wahr, deshalb steht die
-  // Anforderung auch in der Ableitung des Ladezustands.
+  // `isPending` stays true while the query is disabled, which is why the
+  // request also appears in the derivation of the loading state.
   const loading = request !== null && graphPending;
 
-  // [OP-249] Der Fehler stand bisher nur auf der Konsole: die Fläche zeigte
-  // den Leerzustand („keine Entitäten gefunden"), also genau das Bild eines
-  // leeren Graphen — der Abruf war aber fehlgeschlagen. Jetzt sagt es eine
-  // Meldung, und der Leerzustand unten nennt den Grund. Der Merker sorgt
-  // dafür, dass je Fehlschlag genau einmal gemeldet wird.
+  // [OP-249] The error used to be on the console only: the canvas showed the
+  // empty state ("no entities found"), i.e. exactly the picture of an empty
+  // graph — but the fetch had failed. Now a notification says so, and the
+  // empty state below names the reason. The flag ensures that each failure
+  // is reported exactly once.
   const reportedGraphError = useRef<unknown>(null);
   useEffect(() => {
     if (graphError && reportedGraphError.current !== graphError) {
@@ -767,20 +769,20 @@ export default function GraphExplorerPage() {
         relationshipTypes: Array.from(selectedRelationships).sort(),
       };
       setExplicitRequest(next);
-      // Dieselbe Anforderung wie bisher (z. B. „Aktualisieren"): der Schlüssel
-      // ändert sich nicht, also ausdrücklich neu abrufen.
+      // The same request as before (e.g. "Refresh"): the key does not
+      // change, so refetch explicitly.
       if (request && sameGraphRequest(request, next)) void refetchGraph();
     },
     [depth, selectedEntityTypes, selectedRelationships, request, refetchGraph],
   );
 
-  // [OP-245 · Gestalt A/E] Die Entitätssuche leerte ihre Treffer synchron im
-  // Effekt (`setSearchResults([])` unter zwei Zeichen) und rief sonst nach
-  // 300 ms ab. Der Effekt entprellt jetzt nur noch den Suchtext; der Abruf
-  // ist eine Abfrage mit dem entprellten Text im Schlüssel, und die Sichtbarkeit
-  // der Treffer folgt dem *aktuellen* Text, damit unter zwei Zeichen sofort
-  // nichts mehr angezeigt wird. `keepPreviousData` lässt wie vorher die alten
-  // Treffer stehen, bis die neuen da sind.
+  // [OP-245 · Shape A/E] The entity search cleared its hits synchronously in
+  // the effect (`setSearchResults([])` below two characters) and otherwise
+  // fetched after 300 ms. The effect now only debounces the search text; the
+  // fetch is a query with the debounced text in the key, and the visibility
+  // of the hits follows the *current* text, so that below two characters
+  // nothing is shown any more straight away. `keepPreviousData` keeps the
+  // old hits on screen until the new ones arrive, as before.
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 300);
@@ -934,7 +936,7 @@ export default function GraphExplorerPage() {
                           {result.name}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {result.entityType}
+                          {enumLabel(t, "entityTypes", result.entityType)}
                         </div>
                       </div>
                     </button>
@@ -1207,7 +1209,9 @@ export default function GraphExplorerPage() {
                 </span>
               </div>
               {selectedNode.status && (
-                <Badge variant="outline">{selectedNode.status}</Badge>
+                <Badge variant="outline">
+                  {label("status", selectedNode.status)}
+                </Badge>
               )}
               <div className="text-xs text-muted-foreground">
                 {t("dependencies.connections", {

@@ -2,6 +2,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { Plus, Clock, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ import { Switch } from "@/components/ui/switch";
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
+import { AiSystemPicker } from "@/components/ai-act/ai-system-picker";
 
 interface AiIncident {
   id: string;
@@ -49,13 +52,13 @@ const SEVERITY_COLORS: Record<string, string> = {
 };
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. `const _t = useTranslations(…)`,
- * nie benutzt — die Seite galt der Ratsche als uebersetzt und stand auf fest
- * verdrahtetem Deutsch („KI-Vorfalle", „Schaden" ohne Umlaut). Diese Seite
- * ist der Einstieg in die Meldung nach Art. 62/63.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. `const _t = useTranslations(…)`,
+ * never used — the page counted as translated for the ratchet and was in
+ * hard-wired German ("KI-Vorfalle", "Schaden" without umlaut). This page
+ * is the entry point to reporting under Art. 62/63.
  */
 
-/** Die Uebersetzungsfunktion, wie sie `getDeadlineBadge` braucht. */
+/** The translation function as `getDeadlineBadge` needs it. */
 type Translate = (
   key: string,
   values?: Record<string, string | number>,
@@ -102,10 +105,10 @@ function IncidentsPageInner() {
     is_serious: false,
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -123,7 +126,7 @@ function IncidentsPageInner() {
   }, [refetch]);
 
   const handleSubmit = async () => {
-    const payload = { ...form, ai_system_id: form.ai_system_id || null };
+    const payload = withoutEmptyValues(form);
     const res = await fetch("/api/v1/ai-act/incidents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -187,15 +190,11 @@ function IncidentsPageInner() {
                   }
                 />
               </div>
-              <div>
-                <Label>{t("incidentList.systemIdOptional")}</Label>
-                <Input
-                  value={form.ai_system_id}
-                  onChange={(e) =>
-                    setForm({ ...form, ai_system_id: e.target.value })
-                  }
-                />
-              </div>
+              <AiSystemPicker
+                optional
+                value={form.ai_system_id}
+                onChange={(id) => setForm({ ...form, ai_system_id: id })}
+              />
               <div>
                 <Label>{t("incidentDetail.severity")}</Label>
                 <Select
@@ -271,7 +270,9 @@ function IncidentsPageInner() {
                   </Badge>
                   {inc.authority_deadline &&
                     getDeadlineBadge(inc.authority_deadline, t)}
-                  <Badge variant="outline">{inc.status}</Badge>
+                  <Badge variant="outline">
+                    {enumLabel(t, "incidentDetail.statusOption", inc.status)}
+                  </Badge>
                 </div>
               </CardContent>
             </Card>

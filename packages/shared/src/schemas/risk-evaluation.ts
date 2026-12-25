@@ -61,7 +61,7 @@ export const riskCreateExtendedSchema = z.object({
   evaluation_type: evaluationTypeSchema.default("qualitative"),
   evaluation_cycle: evaluationCycleSchema.default("quarterly"),
   is_esg_relevant: z.boolean().default(false),
-  module_relevance: moduleRelevanceSchema.default({}),
+  module_relevance: moduleRelevanceSchema.prefault({}),
 });
 export type RiskCreateExtended = z.infer<typeof riskCreateExtendedSchema>;
 
@@ -93,8 +93,8 @@ export type ManagementSummaryRequest = z.infer<
 // ─── Risk Treatment Link ──────────────────────────────────────
 
 export const createRiskTreatmentLinkSchema = z.object({
-  riskId: z.string().uuid(),
-  treatmentId: z.string().uuid(),
+  riskId: z.string().guid(),
+  treatmentId: z.string().guid(),
 });
 export type CreateRiskTreatmentLink = z.infer<
   typeof createRiskTreatmentLinkSchema

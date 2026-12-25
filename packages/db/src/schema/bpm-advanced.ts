@@ -95,11 +95,12 @@ export const processConformanceResult = pgTable(
     totalTraces: integer("total_traces"),
     conformantTraces: integer("conformant_traces"),
     fitnessGaps: jsonb("fitness_gaps").default("[]"),
-    // [ARCTOS-FULL-2026-08-31 · OP-014] Beobachtete Übergänge zwischen zwei
-    // modellierten Schritten, die das Modell nicht direkt verbindet — als
-    // KANTENPAAR (`fromElementId`/`toElementId`, BPMN-Kennungen). `fitness_gaps`
-    // führt Knoten und kann `GrcConformanceSummary.deviations` deshalb nicht
-    // füllen; Migration 0465 legt die Spalte an, die es kann.
+    // [ARCTOS-FULL-2026-08-31 · OP-014] Observed transitions between two
+    // modelled steps that the model does not connect directly — as an
+    // EDGE PAIR (`fromElementId`/`toElementId`, BPMN identifiers).
+    // `fitness_gaps` holds nodes and therefore cannot fill
+    // `GrcConformanceSummary.deviations`; Migration 0465 creates the column
+    // that can.
     deviationEdges: jsonb("deviation_edges").default("[]"),
     precisionIssues: jsonb("precision_issues").default("[]"),
     reworkLoops: jsonb("rework_loops").default("[]"),
@@ -177,10 +178,10 @@ export const processKpiDefinition = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // STUFE2-E (0454): Bezugsschritt der Kennzahl (Gutter am Element).
+    // STUFE2-E (0454): reference step of the metric (gutter at the element).
     processStepId: uuid("process_step_id"),
-    // BPMN-ID der Kante, wenn die Kennzahl eine Durchlaufzeit ZWISCHEN zwei
-    // Schritten misst. Kein Fremdschluessel — Kanten haben keine Zeile.
+    // BPMN ID of the edge, if the metric measures a cycle time BETWEEN two
+    // steps. No foreign key — edges have no row.
     sequenceFlowId: varchar("sequence_flow_id", { length: 100 }),
   },
   (table) => [

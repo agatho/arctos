@@ -62,6 +62,12 @@ export const processSlaMeasurementReminder = withCronInstrumentation(
             channel: "both" as const,
             templateKey: "sla_measurement_due",
             templateData: {
+              bodyKey: "sla_measurement_due",
+              bodyParams: {
+                metricName: sla.metricName,
+                contractTitle: sla.contractTitle,
+                frequency: sla.measurementFrequency,
+              },
               slaId: sla.slaId,
               contractId: sla.contractId,
               metricName: sla.metricName,

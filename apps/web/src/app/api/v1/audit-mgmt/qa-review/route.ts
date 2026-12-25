@@ -6,10 +6,11 @@ import {
   auditResourceAllocation,
   auditorProfile,
   userOrganizationRole,
+  user,
 } from "@grc/db";
 import { createQaReviewSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, isNull, desc, sql } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -215,41 +216,41 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b-4 · OP-177]
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b-4 · OP-177]
   //
-  // Unabhaengigkeit des QA-Reviewers (IIA 1130 / 2340): wer die Pruefung
-  // durchgefuehrt hat, darf ihre Qualitaet nicht selbst beurteilen. Bis
-  // hierher stand unter genau dieser Ueberschrift eine Abfrage, deren
-  // Ergebnis niemand gelesen hat; die Pruefung fand nicht statt.
+  // Independence of the QA reviewer (IIA 1130 / 2340): whoever performed
+  // the audit must not assess its quality themselves. Until now, under
+  // exactly this heading there was a query whose result nobody read; the
+  // check did not take place.
   //
-  // Der urspruengliche Autor hat die Aufloesung `auditor_profile` → `user`
-  // offengelassen („need to resolve auditor profiles"). Sie ist im Schema
-  // eindeutig und nachgeschlagen, nicht erfunden:
+  // The original author left the resolution `auditor_profile` → `user`
+  // open ("need to resolve auditor profiles"). It is unambiguous in the
+  // schema and was looked up, not invented:
   //   audit_qa_review.reviewer_id        → "user"(id)
   //   audit_resource_allocation.auditor_id → auditor_profile(id)
   //   auditor_profile.user_id            → "user"(id), UNIQUE (ap_user_idx)
-  // Der eindeutige Index macht die Zuordnung Profil↔Benutzer 1:1; ein
-  // Benutzer kann also nicht ueber zwei Profile am selben Auftrag haengen.
+  // The unique index makes the profile↔user mapping 1:1; so a user cannot
+  // be attached to the same engagement via two profiles.
   //
-  // Geprueft werden die drei Wege, auf denen ein Benutzer nachweislich zum
-  // Pruefteam DIESES Auftrags gehoert:
-  //   (a) `audit.lead_auditor_id` — die Auftragsleitung zeigt direkt auf
-  //       `"user"(id)`, ohne Umweg vergleichbar;
-  //   (b) `audit.auditor_ids` (uuid[]) — die Teamliste, die die Oberflaeche
-  //       unter „Auditoren" aus den Benutzern der Organisation setzt
-  //       (`audit/executions/[id]`); ebenfalls Benutzerkennungen;
-  //   (c) eine Ressourcenzuteilung `audit_resource_allocation` — der Weg,
-  //       den die urspruengliche Ueberschrift nennt, ueber `auditor_profile`.
-  // (a) und (b) sind noetig, weil ein Auftrag ohne Ressourcenplanung
-  // auskommt: (c) allein liesse die haeufigste Besetzung ungeprueft.
-  // NICHT geprueft wird `audit.auditee_id`: die gepruefte Stelle ist eine
-  // andere Konfliktart als die Teamzugehoerigkeit, und welche Rolle sie in
-  // der QA spielen soll, sagt weder Schema noch Code. Das bleibt offen.
+  // The check covers the three ways in which a user demonstrably belongs to
+  // the audit team of THIS engagement:
+  //   (a) `audit.lead_auditor_id` — the engagement lead points directly to
+  //       `"user"(id)`, comparable without a detour;
+  //   (b) `audit.auditor_ids` (uuid[]) — the team list that the UI sets
+  //       under "Auditors" from the users of the organisation
+  //       (`audit/executions/[id]`); also user identifiers;
+  //   (c) a resource allocation `audit_resource_allocation` — the path the
+  //       original heading names, via `auditor_profile`.
+  // (a) and (b) are needed because an engagement can do without resource
+  // planning: (c) alone would leave the most frequent staffing unchecked.
+  // `audit.auditee_id` is NOT checked: the audited unit is a different kind
+  // of conflict than team membership, and what role it should play in QA
+  // is stated by neither schema nor code. That remains open.
 
-  // Die Unabhaengigkeitspruefung kann nur etwas aussagen, wenn Auftrag und
-  // Reviewer ueberhaupt zu DIESER Organisation gehoeren: ein Auftrag einer
-  // fremden Organisation haette keine Zuteilungszeilen unter `ctx.orgId`,
-  // die Pruefung ginge leer durch.
+  // The independence check can only say something if engagement and
+  // reviewer belong to THIS organisation at all: an engagement of another
+  // organisation would have no allocation rows under `ctx.orgId`, and the
+  // check would pass vacuously.
   const [auditRow] = await db
     .select({
       id: audit.id,
@@ -284,6 +285,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       {
         error:
           "QA reviewer must be independent of the engagement team (IIA 1130): the reviewer leads this audit.",
+        detailCode: "qa_reviewer_not_independent",
         code: "qa_reviewer_not_independent",
         conflict: "lead_auditor",
       },
@@ -296,6 +298,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       {
         error:
           "QA reviewer must be independent of the engagement team (IIA 1130): the reviewer is on the audit team.",
+        detailCode: "qa_reviewer_not_independent",
         code: "qa_reviewer_not_independent",
         conflict: "audit_team",
       },
@@ -324,6 +327,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       {
         error:
           "QA reviewer must be independent of the engagement team (IIA 1130): the reviewer is allocated to this audit.",
+        detailCode: "qa_reviewer_not_independent",
         code: "qa_reviewer_not_independent",
         conflict: "resource_allocation",
         allocatedRole: allocation.role,
@@ -360,6 +364,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   return Response.json({ data: created }, { status: 201 });
 });
 // GET /api/v1/audit-mgmt/qa-review?auditId=...
+//
+// [OP-374] Without auditId: every QA review of the organisation with its
+// audit, reviewer and how many checklist items are assessed, for the QA
+// review page. With auditId: the review of that audit with its checklist.
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth("admin", "auditor", "risk_manager");
   if (ctx instanceof Response) return ctx;
@@ -369,8 +377,39 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const url = new URL(req.url);
   const auditId = url.searchParams.get("auditId");
-  if (!auditId)
-    return Response.json({ error: "auditId required" }, { status: 400 });
+  if (!auditId) {
+    const rows = await db
+      .select({
+        id: auditQaReview.id,
+        auditId: auditQaReview.auditId,
+        auditTitle: audit.title,
+        reviewerId: auditQaReview.reviewerId,
+        reviewerName: user.name,
+        status: auditQaReview.status,
+        overallScore: auditQaReview.overallScore,
+        rating: auditQaReview.rating,
+        assignedAt: auditQaReview.assignedAt,
+        completedAt: auditQaReview.completedAt,
+        assessed: sql<number>`(
+          SELECT count(*)::int FROM audit_qa_checklist_item i
+           WHERE i.qa_review_id = ${auditQaReview.id} AND i.compliance IS NOT NULL)`,
+        total: sql<number>`(
+          SELECT count(*)::int FROM audit_qa_checklist_item i
+           WHERE i.qa_review_id = ${auditQaReview.id})`,
+      })
+      .from(auditQaReview)
+      .innerJoin(audit, eq(audit.id, auditQaReview.auditId))
+      .innerJoin(user, eq(user.id, auditQaReview.reviewerId))
+      .where(eq(auditQaReview.orgId, ctx.orgId))
+      .orderBy(desc(auditQaReview.assignedAt));
+    return Response.json({
+      data: rows.map((r) => ({
+        ...r,
+        assessed: Number(r.assessed),
+        total: Number(r.total),
+      })),
+    });
+  }
 
   const [review] = await db
     .select()

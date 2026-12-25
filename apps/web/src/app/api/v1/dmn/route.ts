@@ -1,7 +1,7 @@
 import { db, dmnDecision } from "@grc/db";
 import { createDmnDecisionSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -47,7 +47,11 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "50"), 100);
   const offset = parseInt(url.searchParams.get("offset") ?? "0");
 
-  const conditions = [eq(dmnDecision.orgId, ctx.orgId)];
+  // [OP-522] Deleted decisions are not listed.
+  const conditions = [
+    eq(dmnDecision.orgId, ctx.orgId),
+    isNull(dmnDecision.deletedAt),
+  ];
   if (status) conditions.push(eq(dmnDecision.status, status));
 
   const decisions = await db

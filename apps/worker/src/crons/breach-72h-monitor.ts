@@ -105,6 +105,11 @@ export const processBreach72hMonitor = withCronInstrumentation(
               hoursRemaining: Math.max(0, hoursRemaining),
               deadline: deadline72h.toISOString(),
               urgencyLevel,
+              bodyKey:
+                hoursRemaining <= 0
+                  ? "breach_72h_deadline_overdue"
+                  : "breach_72h_deadline_approaching",
+              bodyParams: { title: breach.title, hours: hoursRemaining },
             },
             createdAt: now,
             updatedAt: now,

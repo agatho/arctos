@@ -67,6 +67,8 @@ export const POST = withErrorHandler(async function POST(
       isAdequate: result.isAdequate,
       missing: result.missing,
       warnings: result.warnings,
+      // [OP-546] The same findings as codes (`aiAct.notices.<code>`).
+      warningItems: result.warningItems,
     },
   });
 });

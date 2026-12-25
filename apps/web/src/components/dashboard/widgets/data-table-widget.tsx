@@ -3,6 +3,8 @@
 import React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { WidgetProps } from "../widget-registry";
+import { useEnumLabel } from "@/lib/enum-label";
+import { widgetColumnGroup } from "./widget-enum-label";
 
 interface TableRow {
   [key: string]: unknown;
@@ -47,16 +49,15 @@ function parseTableData(data: unknown): {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Zwei getrennte Maengel in dieser einen
- * Funktion:
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Two separate defects in this one
+ * function:
  *
- *  - „Ja"/„Nein" standen fest im Quelltext.
- *  - Zahlen und Datumsangaben wurden mit dem FESTEN Gebietsschema `de-DE`
- *    formatiert. Das ist die zweite, unsichtbarere Haelfte von OP-070: eine
- *    Seite kann vollstaendig uebersetzt sein und dem englischen Leser
- *    trotzdem „1.234,5" und „31.12.2026" zeigen. Die i18n-Ratsche sieht das
- *    nicht — sie prueft, ob eine Datei `useTranslations` importiert, nicht,
- *    mit welchem Gebietsschema sie formatiert.
+ *  - "Yes"/"No" were hard-coded in the source.
+ *  - Numbers and dates were formatted with the FIXED locale `de-DE`. That
+ *    is the second, less visible half of OP-070: a page can be fully
+ *    translated and still show the English reader "1.234,5" and
+ *    "31.12.2026". The i18n ratchet does not see this — it checks whether a
+ *    file imports `useTranslations`, not which locale it formats with.
  */
 function formatCellValue(
   value: unknown,
@@ -96,6 +97,13 @@ export function DataTableWidget({
 }: WidgetProps) {
   const t = useTranslations("dashboard.widget");
   const locale = useLocale();
+  const label = useEnumLabel();
+  const cellText = (column: string, value: unknown) => {
+    const group = widgetColumnGroup(column);
+    return group && typeof value === "string" && value !== ""
+      ? label(group, value)
+      : formatCellValue(value, locale, t("yes"), t("no"));
+  };
 
   if (isLoading) {
     return (
@@ -148,7 +156,7 @@ export function DataTableWidget({
             <tr key={idx} className="border-b last:border-0 hover:bg-muted/50">
               {columns.map((col) => (
                 <td key={col} className="px-2 py-1.5">
-                  {formatCellValue(row[col], locale, t("yes"), t("no"))}
+                  {cellText(col, row[col])}
                 </td>
               ))}
             </tr>

@@ -1,0 +1,146 @@
+{
+  "source": "cmmc_v2",
+  "entries": [
+    {
+      "code": "L1",
+      "name_de": "Level 1 – Grundlegend (17 Praktiken, FAR 52.204-21)",
+      "description_de": "Grundlegender Schutz von Bundesvertragsinformationen (Federal Contract Information, FCI). Jährliche Selbstbewertung."
+    },
+    {
+      "code": "AC.L1-3.1.1",
+      "name_de": "Steuerung autorisierter Zugriffe",
+      "description_de": "Den Zugriff auf Informationssysteme auf autorisierte Benutzer, im Auftrag von Benutzern handelnde Prozesse oder Geräte beschränken."
+    },
+    {
+      "code": "AC.L1-3.1.2",
+      "name_de": "Steuerung von Transaktionen und Funktionen",
+      "description_de": "Den Zugriff auf Informationssysteme auf die Arten von Transaktionen und Funktionen beschränken, die autorisierte Benutzer ausführen dürfen."
+    },
+    {
+      "code": "AC.L1-3.1.20",
+      "name_de": "Externe Verbindungen",
+      "description_de": "Verbindungen zu externen Informationssystemen und deren Nutzung überprüfen und steuern bzw. begrenzen."
+    },
+    {
+      "code": "AC.L1-3.1.22",
+      "name_de": "Steuerung öffentlich zugänglicher Informationen",
+      "description_de": "Informationen steuern, die auf öffentlich zugänglichen Informationssystemen veröffentlicht oder verarbeitet werden."
+    },
+    {
+      "code": "IA.L1-3.5.1",
+      "name_de": "Identifizierung",
+      "description_de": "Benutzer von Informationssystemen, im Auftrag von Benutzern handelnde Prozesse oder Geräte identifizieren."
+    },
+    {
+      "code": "IA.L1-3.5.2",
+      "name_de": "Authentisierung",
+      "description_de": "Die Identitäten von Benutzern, Prozessen oder Geräten als Voraussetzung für die Gewährung des Zugriffs authentisieren bzw. überprüfen."
+    },
+    {
+      "code": "MP.L1-3.8.3",
+      "name_de": "Entsorgung von Datenträgern",
+      "description_de": "Datenträger von Informationssystemen, die FCI enthalten, vor der Entsorgung oder Freigabe zur Wiederverwendung bereinigen oder vernichten."
+    },
+    {
+      "code": "PE.L1-3.10.1",
+      "name_de": "Begrenzung des physischen Zugangs",
+      "description_de": "Den physischen Zugang zu den Informationssystemen und Geräten der Organisation sowie zu den jeweiligen Betriebsumgebungen auf autorisierte Personen beschränken."
+    },
+    {
+      "code": "PE.L1-3.10.3",
+      "name_de": "Begleitung von Besuchern",
+      "description_de": "Besucher begleiten und ihre Aktivitäten überwachen."
+    },
+    {
+      "code": "PE.L1-3.10.4",
+      "name_de": "Protokolle über physischen Zugang",
+      "description_de": "Protokolle über den physischen Zugang führen."
+    },
+    {
+      "code": "PE.L1-3.10.5",
+      "name_de": "Verwaltung physischer Zugangsmittel",
+      "description_de": "Physische Zugangsmittel (z. B. Schlüssel, Karten) kontrollieren und verwalten."
+    },
+    {
+      "code": "SC.L1-3.13.1",
+      "name_de": "Schutz der Netzgrenzen",
+      "description_de": "Die Kommunikation der Organisation an den externen Grenzen und an wichtigen internen Grenzen überwachen, steuern und schützen."
+    },
+    {
+      "code": "SC.L1-3.13.5",
+      "name_de": "Trennung öffentlich zugänglicher Systeme",
+      "description_de": "Für öffentlich zugängliche Systemkomponenten Teilnetze einrichten, die physisch oder logisch von internen Netzen getrennt sind."
+    },
+    {
+      "code": "SI.L1-3.14.1",
+      "name_de": "Behebung von Fehlern",
+      "description_de": "Fehler in Informationen und Informationssystemen zeitnah identifizieren, melden und beheben."
+    },
+    {
+      "code": "SI.L1-3.14.2",
+      "name_de": "Schutz vor Schadcode",
+      "description_de": "An geeigneten Stellen innerhalb der Informationssysteme der Organisation Schutz vor Schadcode bereitstellen."
+    },
+    {
+      "code": "SI.L1-3.14.4",
+      "name_de": "Aktualisierung des Schadcode-Schutzes",
+      "description_de": "Mechanismen zum Schutz vor Schadcode aktualisieren, sobald neue Versionen verfügbar sind."
+    },
+    {
+      "code": "SI.L1-3.14.5",
+      "name_de": "System- und Dateiscans",
+      "description_de": "Regelmäßige Scans des Informationssystems sowie Echtzeit-Scans von Dateien aus externen Quellen beim Herunterladen, Öffnen oder Ausführen durchführen."
+    },
+    {
+      "code": "L2",
+      "name_de": "Level 2 – Fortgeschritten (110 Praktiken = NIST 800-171)",
+      "description_de": "Schutz kontrollierter nicht klassifizierter Informationen (CUI). Selbstbewertung für nicht priorisierte CUI; Bewertung durch eine externe C3PAO für priorisierte CUI. Alle drei Jahre."
+    },
+    {
+      "code": "L2-NOTE",
+      "name_de": "Praktiken des Levels 2",
+      "description_de": "Es gelten alle 110 Anforderungen aus NIST 800-171 Rev. 3. Den vollständigen Satz enthält der Katalog \"nist_800_171_r3\"; dieses Level übernimmt ihn 1:1."
+    },
+    {
+      "code": "L3",
+      "name_de": "Level 3 – Experte (110 + erweiterte Anforderungen aus NIST 800-172)",
+      "description_de": "Schutz kontrollierter nicht klassifizierter Informationen (CUI) vor APTs. Behördlich geführte Bewertung durch DIBCAC. Erforderlich für Verteidigungsprogramme höchster Priorität."
+    },
+    {
+      "code": "L3-AC.L3-3.1.2e",
+      "name_de": "Beschränkung nicht organisationseigener Ressourcen",
+      "description_de": "Den Zugriff auf Systeme und Systemkomponenten auf Informationsressourcen beschränken, die der Organisation gehören oder von ihr bereitgestellt bzw. ausgegeben werden."
+    },
+    {
+      "code": "L3-AT.L3-3.2.1e",
+      "name_de": "Sensibilisierung für fortgeschrittene Bedrohungen",
+      "description_de": "Vertiefte Schulungen und Sensibilisierung zu aktuellen Cybersicherheitsbedrohungen und APT-Taktiken anbieten."
+    },
+    {
+      "code": "L3-IR.L3-3.6.1e",
+      "name_de": "Security Operations Center",
+      "description_de": "Eine rund um die Uhr (24/7) arbeitende Fähigkeit eines Security Operations Centers (SOC) aufbauen und aufrechterhalten.",
+      "same_as_en": true
+    },
+    {
+      "code": "L3-IR.L3-3.6.2e",
+      "name_de": "Team zur Reaktion auf Cybervorfälle",
+      "description_de": "Ein Team zur Reaktion auf Cybervorfälle aufbauen und aufrechterhalten, das von der Organisation innerhalb von 24 Stunden eingesetzt werden kann."
+    },
+    {
+      "code": "L3-RA.L3-3.11.1e",
+      "name_de": "Bedrohungsorientierte Risikobeurteilung",
+      "description_de": "Threat Intelligence nutzen, um die Entwicklung der System- und Sicherheitsarchitekturen, die Auswahl von Sicherheitslösungen, die Überwachung, die Bedrohungssuche (Threat Hunting) sowie Reaktions- und Wiederherstellungsaktivitäten zu unterstützen."
+    },
+    {
+      "code": "L3-RA.L3-3.11.6e",
+      "name_de": "Reaktion auf Lieferkettenrisiken",
+      "description_de": "Lieferkettenrisiken im Zusammenhang mit Systemen und Systemkomponenten der Organisation beurteilen, behandeln und überwachen."
+    },
+    {
+      "code": "L3-SI.L3-3.14.6e",
+      "name_de": "Threat-Hunting-Aktivitäten",
+      "description_de": "Aktivitäten zur Bedrohungssuche (Threat Hunting) fortlaufend oder bei entsprechenden Hinweisen durchführen."
+    }
+  ]
+}

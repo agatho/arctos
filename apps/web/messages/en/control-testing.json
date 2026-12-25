@@ -1,15 +1,6 @@
 {
   "title": "AI Control Testing",
   "description": "Automated control testing with AI-generated scripts and checklists",
-  "scripts": "Test Scripts",
-  "checklists": "Checklists",
-  "activeScripts": "Active Scripts",
-  "passRate": "Pass Rate",
-  "failRate": "Fail Rate",
-  "learningPatterns": "Learning Patterns",
-  "recentExecutions": "Recent Executions",
-  "execution": "Execution",
-  "inProgress": "In Progress",
   "scripts": {
     "title": "Test Scripts",
     "create": "Create Script",
@@ -17,18 +8,72 @@
     "active": "Active",
     "inactive": "Inactive",
     "run": "Run",
-    "aiGenerated": "AI Generated"
+    "aiGenerated": "AI Generated",
+    "form": {
+      "description": "Create a test script for a control.",
+      "control": "Control",
+      "selectControl": "Select a control",
+      "testType": "Test type",
+      "name": "Name",
+      "descriptionLabel": "Description",
+      "scriptContent": "Script content",
+      "frequency": "Frequency",
+      "noFrequency": "No fixed frequency",
+      "cancel": "Cancel",
+      "submit": "Create script",
+      "created": "The test script was created.",
+      "failed": "The test script could not be created."
+    },
+    "generateForm": {
+      "description": "A draft script is generated from the title, description and type of the control. Review it before use.",
+      "context": "Additional context (optional)",
+      "submit": "Generate script",
+      "created": "The test script was generated.",
+      "failed": "The test script could not be generated."
+    }
   },
   "checklists": {
     "title": "Test Checklists",
     "create": "Create Checklist",
     "aiGenerate": "AI Generate",
     "items": "items",
-    "due": "Due"
+    "due": "Due",
+    "form": {
+      "description": "Create a test checklist for a control.",
+      "control": "Control",
+      "selectControl": "Select a control",
+      "name": "Name",
+      "descriptionLabel": "Description",
+      "questions": "Test questions (one per line)",
+      "questionsHint": "{count} of at most {max} questions",
+      "dueDate": "Due on",
+      "cancel": "Cancel",
+      "submit": "Create checklist",
+      "created": "The checklist was created.",
+      "failed": "The checklist could not be created."
+    },
+    "generateForm": {
+      "description": "A draft checklist is generated from the title, description and type of the control. Review it before use.",
+      "context": "Additional context (optional)",
+      "submit": "Generate checklist",
+      "created": "The checklist was generated.",
+      "failed": "The checklist could not be generated."
+    }
   },
+  "activeScripts": "Active Scripts",
+  "passRate": "Pass Rate",
+  "failRate": "Fail Rate",
+  "learningPatterns": "Learning Patterns",
+  "recentExecutions": "Recent Executions",
+  "execution": "Execution",
+  "inProgress": "In Progress",
   "executions": {
     "title": "Test Executions",
-    "findings": "findings"
+    "findings": "findings",
+    "loadFailed": "The test executions could not be loaded.",
+    "emptyTitle": "No test executions yet",
+    "emptyDescription": "Every run of a test script is recorded here with its result and findings. Run a test script to start.",
+    "toScripts": "Go to test scripts"
   },
   "learning": {
     "title": "Learning Patterns",
@@ -38,5 +83,15 @@
       "false_positive": "False Positive",
       "improvement": "Improvement"
     }
+  },
+  "testTypes": {
+    "automated": "Automated",
+    "manual": "Manual",
+    "hybrid": "Hybrid"
+  },
+  "triggeredBy": {
+    "manual": "Manual",
+    "scheduled": "Scheduled",
+    "agent": "Agent"
   }
 }

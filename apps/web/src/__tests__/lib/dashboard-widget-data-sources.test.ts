@@ -22,10 +22,38 @@ const SQL_DIRS = [
   join(REPO, "packages", "db", "sql"),
 ];
 
+// SQL files whose "dataSource" is not a widget's. Each needs a reason.
+const NOT_WIDGETS = new Map([
+  [
+    // [OP-349] Report templates, generated from DEFAULT_REPORT_TEMPLATES. Their
+    // dataSource is a key of the reporting package's registry
+    // ("erm.risk_count"), not a URL; packages/reporting/tests/
+    // default-templates-demo-seed.test.ts and packages/db/tests/integration/
+    // report-data-sources.test.ts check them.
+    "seed_demo_29_report_templates.sql",
+    "report templates, not widgets",
+  ],
+  [
+    // [OP-349] The backfill of the same templates for existing organizations,
+    // a 2026-10-20 snapshot of DEFAULT_REPORT_TEMPLATES.
+    "0496_op349_default_templates_and_feeds_backfill.sql",
+    "report templates, not widgets",
+  ],
+  [
+    // [OP-537] install_default_report_templates(): the same templates for
+    // organizations created with SQL; packages/reporting/tests/
+    // default-templates-sql-function.test.ts compares them with the constant.
+    "0538_op537_default_report_templates_function.sql",
+    "report templates, not widgets",
+  ],
+]);
+
 function catalogueDataSources(): Map<string, string> {
   const found = new Map<string, string>(); // path -> first file naming it
   for (const dir of SQL_DIRS) {
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql"))) {
+    for (const f of readdirSync(dir).filter(
+      (n) => n.endsWith(".sql") && !NOT_WIDGETS.has(n),
+    )) {
       const text = readFileSync(join(dir, f), "utf8");
       for (const m of text.matchAll(/"dataSource"\s*:\s*"([^"?]+)/g)) {
         const path = m[1]!;

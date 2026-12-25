@@ -543,12 +543,12 @@ export const vendorSignOff = pgTable(
     signedAt: timestamp("signed_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // [ARCTOS-FULL-2026-08-31 · OP-137] `inet`, nicht `varchar(64)`. Die
-    // Datenbank prüft hier seit jeher eine echte IP-Adresse; die Deklaration
-    // versprach eine beliebige Zeichenkette bis 64 Zeichen. Die Richtung des
-    // Unterschieds ist die gefährliche: der Compiler lässt jeden String durch,
-    // und die Datenbank weist ihn zur Laufzeit mit 22P02 ab — in einer
-    // Signaturkette, deren Zweck es ist, den Vorgang nicht zu verlieren.
+    // [ARCTOS-FULL-2026-08-31 · OP-137] `inet`, not `varchar(64)`. The
+    // database has always checked for a real IP address here; the declaration
+    // promised an arbitrary string of up to 64 characters. The direction of
+    // the difference is the dangerous one: the compiler lets any string
+    // through, and the database rejects it at run time with 22P02 — in a
+    // signature chain whose purpose is not to lose the transaction.
     ipAddress: inet("ip_address"),
     userAgent: text("user_agent"),
   },

@@ -1,4 +1,4 @@
-import { db, workItem, workItemType } from "@grc/db";
+import { db, workItem, workItemType, user } from "@grc/db";
 import { createWorkItemSchema } from "@grc/shared";
 import {
   eq,
@@ -36,9 +36,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
-  // `paginate` liefert auch `limit`/`offset`; beide werden hier durch die
-  // eigene Vorgabe (25 statt der Standardgroesse) ersetzt und deshalb gar
-  // nicht erst entnommen.
+  // `paginate` also returns `limit`/`offset`; both are replaced here by
+  // this route's own default (25 instead of the standard size) and are
+  // therefore not even taken out.
   const { page, searchParams } = paginate(req);
 
   // Override default page size to 25
@@ -87,8 +87,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   }
 
   // Created date range filters
-  // [Welle 4b-7 · OP-116] `new Date("garbage")` wirft nicht — der Treiber
-  // wirft, mit `RangeError` statt SQLSTATE, und der Wickel macht daraus 500.
+  // [Wave 4b-7 · OP-116] `new Date("garbage")` does not throw — the driver
+  // throws, with `RangeError` instead of SQLSTATE, and the wrapper turns it
+  // into a 500.
   const createdFrom = searchParams.get("created_from");
   if (createdFrom) {
     const d = toDateParam(createdFrom);
@@ -115,6 +116,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         name: workItem.name,
         status: workItem.status,
         responsibleId: workItem.responsibleId,
+        // [OP-510] the list's "responsible" column read this and got nothing
+        responsibleName: user.name,
         reviewerId: workItem.reviewerId,
         dueDate: workItem.dueDate,
         completedAt: workItem.completedAt,
@@ -133,6 +136,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       })
       .from(workItem)
       .leftJoin(workItemType, eq(workItem.typeKey, workItemType.typeKey))
+      .leftJoin(user, eq(workItem.responsibleId, user.id))
       .where(where)
       .orderBy(desc(workItem.updatedAt))
       .limit(limit)

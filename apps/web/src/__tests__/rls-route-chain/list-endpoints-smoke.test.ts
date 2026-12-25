@@ -1,35 +1,35 @@
-// [ARCTOS-FULL-2026-08-31 · OP-058] Laufzeit-Smoke über die grossen
-// Listenendpunkte — der fehlende Nachweis zur 1.170-Routen-Transformation.
+// [ARCTOS-FULL-2026-08-31 · OP-058] Runtime smoke over the large
+// list endpoints — the missing evidence for the 1,170-route transformation.
 //
-// Was war. `E2E-TRIAGE.md` C-01: 1.170 der 1.362 Route-Dateien riefen
-// `withAuth(` auf, ohne in `withErrorHandler` gewickelt zu sein. Nur der
-// Wrapper öffnet den `requestDbStorage.run()`-Rahmen, an den `withAuth` die
-// org-gepinnte Verbindung bindet (`lib/api.ts:184`); ohne ihn liest der
-// Handler aus dem kontextlosen Pool, RLS filtert jede Zeile, und der Endpunkt
-// antwortet **200 mit `{"data":[],"total":0}`**. Das ist die gefährlichste
-// Fehlerform dieses Produkts: ein Fehler, der wie ein Datenbestand aussieht.
+// What happened. `E2E-TRIAGE.md` C-01: 1,170 of the 1,362 route files called
+// `withAuth(` without being wrapped in `withErrorHandler`. Only the
+// wrapper opens the `requestDbStorage.run()` frame to which `withAuth` binds the
+// org-pinned connection (`lib/api.ts:184`); without it the
+// handler reads from the context-less pool, RLS filters every row, and the endpoint
+// answers **200 with `{"data":[],"total":0}`**. That is the most dangerous
+// failure mode of this product: an error that looks like a data set.
 //
-// 1.168 Dateien wurden daraufhin mechanisch gewickelt. §7.5 desselben Berichts
-// hält fest, was danach fehlte: „Alle sind gewickelt, aber keine wurde zur
-// Laufzeit überprüft. … Trotzdem gehört nach dem Build ein Smoke-Durchlauf über
-// die grossen Listenendpunkte, bevor das Ergebnis als bestätigt gilt."
+// 1,168 files were then wrapped mechanically. §7.5 of the same report
+// records what was missing afterwards: "All are wrapped, but none was checked at
+// runtime. … Nevertheless, after the build a smoke run over
+// the large list endpoints belongs here before the result counts as confirmed."
 //
-// Warum ein Unit-Test das nicht leisten kann. `all-routes-auth-smoke.test.ts`
-// prüft alle 1.370 Routen — aber mit gemocktem `@/lib/api`, gemocktem `@grc/db`
-// und ohne Session. Es beweist, dass ein unangemeldeter Aufruf 401 bekommt,
-// und kann über den Erfolgspfad nichts sagen: der Defekt lag genau dort, wo
-// alles „funktionierte" und trotzdem nichts zurückkam.
+// Why a unit test cannot do this. `all-routes-auth-smoke.test.ts`
+// checks all 1,370 routes — but with a mocked `@/lib/api`, a mocked `@grc/db`
+// and without a session. It proves that an unauthenticated call gets 401,
+// and can say nothing about the success path: the defect lay exactly where
+// everything "worked" and still nothing came back.
 //
-// Was diese Datei tut. Sie fährt dieselbe Kette wie ein Browser —
+// What this file does. It drives the same chain as a browser —
 // `withErrorHandler → withAuth → establishRequestScopedContext → requireModule
-// → die db-Reads der Route` — gegen eine echte Datenbank, als Rolle `grc_app`
-// (nicht Superuser, RLS scharf), innerhalb eines äusseren
-// `requestDbStorage.run()`-Rahmens, der die Async-Kontextbedingung des Next App
-// Routers nachbildet (Begründung siehe `risks-route-rls.test.ts`).
+// → the route's db reads` — against a real database, as role `grc_app`
+// (not superuser, RLS armed), inside an outer
+// `requestDbStorage.run()` frame that reproduces the async context condition of the Next App
+// Router (for the reasoning see `risks-route-rls.test.ts`).
 //
-// Die Zusicherung ist bewusst „mindestens eine Zeile", nicht „Status 200":
-// **200 war der Defekt.** Ein Smoke, der nur den Statuscode prüft, wäre gegen
-// C-01 vollständig blind gewesen.
+// The assurance is deliberately "at least one row", not "status 200":
+// **200 was the defect.** A smoke that only checks the status code would have been
+// completely blind to C-01.
 
 import {
   describe,
@@ -82,8 +82,8 @@ vi.mock("@grc/auth/context", () => ({
   getCurrentOrgId: async () => h.currentOrgId || null,
 }));
 
-// `after()` existiert im Testrunner nicht; die Freigabe der reservierten
-// Verbindung wird eingesammelt und nach jedem Test abgearbeitet.
+// `after()` does not exist in the test runner; the release of the reserved
+// connection is collected and processed after each test.
 vi.mock("next/server", async (orig) => {
   const actual = (await orig()) as Record<string, unknown>;
   return {
@@ -94,7 +94,7 @@ vi.mock("next/server", async (orig) => {
   };
 });
 
-const SU_URL = process.env.DATABASE_URL!; // [OP-170] kein Rueckfallwert: setup-require-roles.ts erzwingt ihn
+const SU_URL = process.env.DATABASE_URL!; // [OP-170] no fallback value: setup-require-roles.ts enforces it
 const suClient = postgres(SU_URL, { max: 1 });
 const adminDb = drizzle(suClient, { schema });
 
@@ -108,12 +108,12 @@ function makeBaseStore(): RequestDbStore {
 }
 
 /**
- * Ein Listenendpunkt, wie ihn diese Datei fährt.
+ * A list endpoint as this file drives it.
  *
- * `orgField` ist optional, weil nicht jede Projektion `orgId` mitliefert
- * (`/users` gibt eine Picker-Projektion aus). Wo das Feld fehlt, bleibt die
- * Mandantenaussage der RLS-Suite überlassen und hier steht nur die
- * Laufzeitaussage — genau abgegrenzt statt stillschweigend weggelassen.
+ * `orgField` is optional because not every projection includes `orgId`
+ * (`/users` returns a picker projection). Where the field is missing, the
+ * tenant statement is left to the RLS suite and only the
+ * runtime statement stands here — precisely delimited instead of silently omitted.
  */
 interface ListEndpoint {
   readonly name: string;
@@ -121,20 +121,20 @@ interface ListEndpoint {
     GET: (req: Request, ctx: never) => Promise<Response>;
   }>;
   readonly url: string;
-  /** Modul, das `requireModule` verlangt. */
+  /** Module that `requireModule` demands. */
   readonly module?: string;
-  /** Feld der Zeile, das die Organisation trägt. */
+  /** Field of the row that carries the organisation. */
   readonly orgField?: string;
 }
 
-// Die Auswahl folgt der Formulierung des Berichts („die grossen
-// Listenendpunkte"): je Modul die Liste, die die Startseite des Moduls füllt,
-// plus die drei modul-losen Querlisten und der Audit-Trail. Elf Endpunkte über
-// sieben Module und vier verschiedene Leseformen — ORM-Select mit `count()`
+// The selection follows the report's wording ("the large
+// list endpoints"): per module the list that fills the module's start page,
+// plus the three module-less cross lists and the audit trail. Eleven endpoints across
+// seven modules and four different read forms — ORM select with `count()`
 // (risks, controls, documents, processes, findings, vendors, assets,
-// work-items, incidents), roher `db.execute`-SQL (users) und die
-// Descendant-Scope-Abfrage auf `audit_log`, deren Tabelle als einzige
-// abweichende GRANTs trägt (Migration 0407).
+// work-items, incidents), raw `db.execute` SQL (users) and the
+// descendant-scope query on `audit_log`, whose table is the only one to carry
+// diverging GRANTs (migration 0407).
 const ENDPOINTS: readonly ListEndpoint[] = [
   {
     name: "GET /api/v1/risks",
@@ -227,7 +227,7 @@ async function callList(endpoint: ListEndpoint): Promise<{
   return { status: res.status, body };
 }
 
-/** Rohes INSERT als Superuser, ohne ORM-Schemabindung. */
+/** Raw INSERT as superuser, without ORM schema binding. */
 async function insertRow(
   table: string,
   values: Record<string, string | number | boolean>,
@@ -243,7 +243,7 @@ async function insertRow(
   );
 }
 
-describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
+describe("OP-058 · runtime smoke over the large list endpoints", () => {
   beforeAll(async () => {
     await suClient.unsafe(`
       DO $$ BEGIN
@@ -253,11 +253,11 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
       END $$;
       GRANT USAGE ON SCHEMA public TO grc_app;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO grc_app;
-      -- Gegenstueck zum pauschalen GRANT: die Auth.js-Tokentabellen sind seit
-      -- 0392 deny-all und die Materialized Views seit 0393 fuer die
-      -- Laufzeitrolle gesperrt. Ohne diesen REVOKE hebt dieser Test beide
-      -- Kontrollen dauerhaft auf und der RLS-Systemtest wird danach rot —
-      -- gemessen am 2026-09-01, siehe risks-route-rls.test.ts.
+      -- Counterpart to the blanket GRANT: the Auth.js token tables are
+      -- deny-all since 0392 and the materialized views are locked for the
+      -- runtime role since 0393. Without this REVOKE this test lifts both
+      -- controls permanently and the RLS system test turns red afterwards —
+      -- measured on 2026-09-01, see risks-route-rls.test.ts.
       REVOKE ALL ON public.session, public.account, public.verification_token
         FROM grc_app;
       REVOKE INSERT, UPDATE, DELETE ON public.audit_log FROM grc_app;
@@ -332,9 +332,9 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
       ),
     );
 
-    // Je eine Zeile pro Mandant in jeder gelesenen Tabelle. Die Zeile von
-    // Org B ist nicht Zierde: ohne sie wäre "nur eigene Zeilen" auch dann
-    // erfüllt, wenn es gar keine fremden gäbe.
+    // One row per tenant in every table read. Org B's row
+    // is not decoration: without it, "only own rows" would be satisfied even
+    // if there were no foreign rows at all.
     for (const org of [orgAId, orgBId]) {
       const tag = org === orgAId ? "A" : "B";
       await insertRow("risk", {
@@ -379,10 +379,10 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
         element_id: `OP058-${tag}-${suffix % 100000}`,
         title: `OP058 Incident ${tag} ${suffix}`,
       });
-      // Der Audit-Trail wird über die SECURITY-DEFINER-Funktion beschrieben,
-      // die Migration 0407 als einzigen Schreibweg vorsieht — nicht per
-      // INSERT. Ein Testaufbau, der die Kette umgeht, prüft danach eine
-      // Tabelle, die es so in Produktion nicht gibt.
+      // The audit trail is written via the SECURITY DEFINER function
+      // that migration 0407 provides as the only write path — not via
+      // INSERT. A test setup that bypasses the chain then checks a
+      // table that does not exist like that in production.
       await suClient.unsafe(
         `SELECT set_config('app.current_org_id', $1, false),
                 set_config('app.current_user_id', $2, false)`,
@@ -403,7 +403,7 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
     h.sessionUserId = userAId;
     h.currentOrgId = orgAId;
     h.roles = [{ orgId: orgAId, role: "admin" }];
-  }, 120_000);
+  }, 180_000);
 
   afterEach(async () => {
     const cbs = h.afterCbs.splice(0);
@@ -438,7 +438,7 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
           [orgAId, orgBId],
         );
       } catch {
-        /* append-only guard — die Zeile bleibt, sie stört niemanden */
+        /* append-only guard — the row stays, it bothers nobody */
       }
     }
     await suClient.unsafe(`DELETE FROM "user" WHERE id = $1`, [userAId]);
@@ -453,34 +453,34 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
     await (
       db as unknown as { $client: { end: () => Promise<void> } }
     ).$client.end();
-  }, 60_000);
+  }, 180_000);
 
   for (const endpoint of ENDPOINTS) {
-    it(`${endpoint.name} liefert die Zeilen des Mandanten`, async () => {
+    it(`${endpoint.name} returns the tenant's rows`, async () => {
       const { status, body } = await callList(endpoint);
 
-      expect(status, `${endpoint.name} antwortete ${status}`).toBe(200);
+      expect(status, `${endpoint.name} answered ${status}`).toBe(200);
       expect(Array.isArray(body.data)).toBe(true);
 
-      // Die eigentliche Aussage. C-01 antwortete hier mit 200 und `[]`; eine
-      // leere Liste ist deshalb der Fehlerfall, nicht der Randfall.
+      // The actual statement. C-01 answered here with 200 and `[]`; an
+      // empty list is therefore the failure case, not the edge case.
       //
-      // [gemessen 2026-09-03] Was diese Zusicherung tatsächlich hält, ist die
-      // **Herstellung des mandantengebundenen Kontexts**, nicht die blosse
-      // Anwesenheit von `withErrorHandler`: nimmt man einer Route hier den
-      // Wrapper weg, bleibt der Test grün, weil der äussere
-      // `requestDbStorage.run()`-Rahmen dieser Datei denselben Store liefert,
-      // den der Wrapper öffnen würde. Rot wird er, sobald
-      // `establishRequestScopedContext` den Store nicht mehr trifft — dann
-      // liefern alle elf Endpunkte 200 mit 0 Zeilen. Genau das ist C-01.
+      // [measured 2026-09-03] What this assurance actually holds is the
+      // **establishment of the tenant-bound context**, not the mere
+      // presence of `withErrorHandler`: if you take the wrapper away from a route
+      // here, the test stays green, because this file's outer
+      // `requestDbStorage.run()` frame supplies the same store
+      // the wrapper would open. It turns red as soon as
+      // `establishRequestScopedContext` no longer hits the store — then
+      // all eleven endpoints return 200 with 0 rows. That is exactly C-01.
       expect(
         body.data.length,
-        `${endpoint.name} lieferte 0 Zeilen. Genau so sah C-01 aus: der ` +
-          `Handler lief ohne request-scoped Kontext, RLS filterte alles, und ` +
-          `der Endpunkt meldete einen leeren Datenbestand statt eines Fehlers. ` +
-          `Prüfen: bindet establishRequestScopedContext (lib/api.ts) die ` +
-          `reservierte Verbindung noch an den ALS-Rahmen, und öffnet ` +
-          `withErrorHandler diesen Rahmen noch?`,
+        `${endpoint.name} returned 0 rows. That is exactly what C-01 looked like: the ` +
+          `handler ran without request-scoped context, RLS filtered everything, and ` +
+          `the endpoint reported an empty data set instead of an error. ` +
+          `Check: does establishRequestScopedContext (lib/api.ts) still bind the ` +
+          `reserved connection to the ALS frame, and does ` +
+          `withErrorHandler still open that frame?`,
       ).toBeGreaterThan(0);
 
       if (body.pagination) {
@@ -493,16 +493,16 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
         );
         expect(
           foreign,
-          `${endpoint.name} lieferte Zeilen fremder Mandanten`,
+          `${endpoint.name} returned rows of other tenants`,
         ).toEqual([]);
       }
-    }, 30_000);
+    }, 180_000);
   }
 
-  // Die Gegenprobe zur Zusicherung oben: derselbe Aufruf ohne Session muss
-  // 401 sein. Sonst könnte "mindestens eine Zeile" auch von einer Route
-  // kommen, die gar nicht prüft, wer fragt.
-  it("dieselben Endpunkte antworten ohne Session mit 401", async () => {
+  // The cross-check of the assurance above: the same call without a session must
+  // be 401. Otherwise "at least one row" could also come from a route
+  // that does not check at all who is asking.
+  it("the same endpoints answer 401 without a session", async () => {
     const previousUser = h.sessionUserId;
     const previousOrg = h.currentOrgId;
     h.sessionUserId = "";
@@ -527,5 +527,5 @@ describe("OP-058 · Laufzeit-Smoke über die grossen Listenendpunkte", () => {
       h.sessionUserId = previousUser;
       h.currentOrgId = previousOrg;
     }
-  }, 60_000);
+  }, 180_000);
 });

@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -69,11 +70,12 @@ export default function EsgPage() {
 
 function EsgDashboardInner() {
   const t = useTranslations("esg");
+  const { formatNumber } = useDateFormat();
   const router = useRouter();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Dashboard und ERM-Statistik
-  // wurden immer zusammen geladen und verwendet — eine Abfrage, ein Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The dashboard and the ERM statistics were
+  // always loaded and used together — one query, one object.
   const {
     data: pageData,
     isPending: loading,
@@ -242,7 +244,7 @@ function EsgDashboardInner() {
           </div>
           <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
             <span className="text-sm font-medium text-gray-700">
-              {t("total")}: {totalEmissions.toLocaleString()} {t("co2e")}
+              {t("total")}: {formatNumber(totalEmissions)} {t("co2e")}
             </span>
             {emissionDelta !== 0 && (
               <span
@@ -252,7 +254,7 @@ function EsgDashboardInner() {
                   size={12}
                   className={emissionDelta > 0 ? "rotate-180" : ""}
                 />
-                {Math.abs(emissionDelta).toLocaleString()} {t("vsLastYear")}
+                {formatNumber(Math.abs(emissionDelta))} {t("vsLastYear")}
               </span>
             )}
           </div>
@@ -369,13 +371,13 @@ function EsgDashboardInner() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
               <Shield className="h-4 w-4 text-blue-600" />
-              ESG-Risiken im ERM
+              {t("riskBridge.title")}
             </h2>
             <Link
               href="/esg/materiality"
               className="text-sm text-blue-600 hover:text-blue-800"
             >
-              Wesentlichkeitsanalyse
+              {t("materiality.title")}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -384,7 +386,7 @@ function EsgDashboardInner() {
                 {esgErmStats.totalMaterialRisks}
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                Wesentliche ESG-Risiken (IRO)
+                {t("riskBridge.materialRisks")}
               </p>
             </div>
             <div className="rounded-lg bg-blue-50 border border-blue-200 p-4 text-center">
@@ -392,14 +394,15 @@ function EsgDashboardInner() {
                 {esgErmStats.syncedToErm}
               </p>
               <p className="text-xs text-blue-600 mt-1 flex items-center justify-center gap-1">
-                <ArrowRight size={10} /> Im ERM-Register synchronisiert
+                <ArrowRight size={10} /> {t("riskBridge.synced")}
               </p>
             </div>
           </div>
           {esgErmStats.syncedToErm < esgErmStats.totalMaterialRisks && (
             <p className="text-xs text-amber-600 mt-3">
-              {esgErmStats.totalMaterialRisks - esgErmStats.syncedToErm} Risiken
-              noch nicht synchronisiert.
+              {t("riskBridge.notSynced", {
+                count: esgErmStats.totalMaterialRisks - esgErmStats.syncedToErm,
+              })}
             </p>
           )}
         </div>
@@ -482,6 +485,7 @@ function ScopeBar({
   total: number;
   color: string;
 }) {
+  const { formatNumber } = useDateFormat();
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
     <div className="flex items-center gap-3">
@@ -493,7 +497,7 @@ function ScopeBar({
         />
       </div>
       <span className="text-sm font-medium text-gray-700 w-24 text-right">
-        {value.toLocaleString()} t
+        {formatNumber(value)} t
       </span>
     </div>
   );

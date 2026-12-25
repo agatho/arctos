@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { Loader2, Plus, RefreshCcw, AlertTriangle, Search } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -32,16 +33,17 @@ export default function UniversePage() {
 
 function UniverseInner() {
   const t = useTranslations("auditMgmt");
+  const { formatDay } = useDateFormat();
   const [search, setSearch] = useState("");
   const [entityTypeFilter, setEntityTypeFilter] = useState("");
   const [gapFilter, setGapFilter] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Einträge und Lückenzähler kommen
-  // aus derselben Antwort — eine Abfrage, ein Objekt; alle drei Filter
-  // stehen im Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Entries and gap counter come
+  // from the same response — one query, one object; all three filters
+  // are part of the key.
   const {
     data: pageData,
     isPending: loading,
@@ -332,7 +334,7 @@ function UniverseInner() {
                   </td>
                   <td className="px-4 py-3">{riskBadge(entry.riskScore)}</td>
                   <td className="px-4 py-3 text-gray-600">
-                    {entry.lastAuditDate ?? "-"}
+                    {formatDay(entry.lastAuditDate)}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {entry.nextAuditDue ?? "-"}

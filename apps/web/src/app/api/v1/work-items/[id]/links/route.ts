@@ -8,7 +8,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const createLinkSchema = z.object({
-  targetId: z.string().uuid(),
+  targetId: z.string().guid(),
   linkType: z.string().max(50).default("related"),
 });
 

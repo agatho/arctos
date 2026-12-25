@@ -29,7 +29,10 @@ export const catalog = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: varchar("name", { length: 500 }).notNull(),
+    // [OP-527] German name/description; `name`/`description` hold English.
+    nameDe: varchar("name_de", { length: 500 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     catalogType: varchar("catalog_type", { length: 20 }).notNull(),
     scope: varchar("scope", { length: 20 }).notNull().default("platform"),
     source: varchar("source", { length: 100 }).notNull(),
@@ -103,7 +106,10 @@ export const riskCatalog = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: varchar("name", { length: 500 }).notNull(),
+    // [OP-527] German name/description; `name`/`description` hold English.
+    nameDe: varchar("name_de", { length: 500 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     version: varchar("version", { length: 50 }),
     source: varchar("source", { length: 100 }).notNull(),
     language: varchar("language", { length: 10 }).notNull().default("de"),
@@ -175,7 +181,10 @@ export const controlCatalog = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: varchar("name", { length: 500 }).notNull(),
+    // [OP-527] German name/description; `name`/`description` hold English.
+    nameDe: varchar("name_de", { length: 500 }),
     description: text("description"),
+    descriptionDe: text("description_de"),
     version: varchar("version", { length: 50 }),
     source: varchar("source", { length: 100 }).notNull(),
     language: varchar("language", { length: 10 }).notNull().default("de"),

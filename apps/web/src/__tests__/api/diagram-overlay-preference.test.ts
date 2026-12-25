@@ -1,15 +1,15 @@
 /**
  * `GET|PUT /api/v1/processes/:id/diagram-overlay/preference`
  *
- * [ARCTOS-FULL-2026-08-31 · OP-003] Der Endpunkt, der `user_diagram_preference`
- * (Migration 0452) endlich beschreibt. Geprüft wird die Route, nicht die
- * Speicherung: dass sie hinter `withAuth` und dem Modulguard liegt, dass sie
- * einen fremden Prozess nicht bedient, dass sie `null` als gültige Wahl
- * annimmt (das Ausschalten IST eine Wahl) und dass sie eine unbekannte Sicht
- * zurückweist statt sie in die Spalte zu schreiben.
+ * [ARCTOS-FULL-2026-08-31 · OP-003] The endpoint that finally writes
+ * `user_diagram_preference` (migration 0452). What is checked is the route,
+ * not the storage: that it sits behind `withAuth` and the module guard, that
+ * it does not serve a foreign process, that it accepts `null` as a valid
+ * choice (switching off IS a choice) and that it rejects an unknown view
+ * instead of writing it into the column.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-016] Dazu das Rahmenwerk der Sicht F8
- * (Migration 0475).
+ * [ARCTOS-FULL-2026-08-31 · OP-016] Plus the framework of view F8
+ * (migration 0475).
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -84,7 +84,7 @@ async function put(body: unknown) {
   })) as Response;
 }
 
-/** Die SQL-Werte des n-ten `db.execute`-Aufrufs. */
+/** The SQL values of the n-th `db.execute` call. */
 function valuesOf(call: number): unknown[] {
   const arg = executeMock.mock.calls[call]?.[0] as
     { values?: unknown[] } | undefined;
@@ -99,27 +99,27 @@ describe("diagram-overlay/preference", () => {
     executeMock.mockResolvedValue([]);
   });
 
-  it("reicht die Antwort von withAuth unverändert durch", async () => {
+  it("passes the withAuth response through unchanged", async () => {
     withAuthMock.mockResolvedValue(new Response(null, { status: 401 }));
     expect((await get()).status).toBe(401);
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it("hält den Modulguard vor jede Abfrage", async () => {
+  it("puts the module guard before every query", async () => {
     requireModuleMock.mockResolvedValue(new Response(null, { status: 404 }));
     expect((await get()).status).toBe(404);
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it("antwortet 404, wenn der Prozess nicht zur Organisation gehört", async () => {
+  it("answers 404 when the process does not belong to the organisation", async () => {
     queue([[]]);
     const res = await get();
     expect(res.status).toBe(404);
-    // Genau die Existenzprüfung — keine Voreinstellung eines fremden Mandanten.
+    // Exactly the existence check — no preference of a foreign tenant.
     expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
-  it("liefert `null`, wenn noch nie etwas gewählt wurde", async () => {
+  it("returns `null` when nothing has ever been chosen", async () => {
     queue([[{ id: PROCESS_ID }], []]);
     const res = await get();
     expect(res.status).toBe(200);
@@ -127,11 +127,11 @@ describe("diagram-overlay/preference", () => {
       data: { activeView: string | null; frameworkCode: string | null };
     };
     expect(body.data).toEqual({ activeView: null, frameworkCode: null });
-    // Nutzerabhängig: nie in einen geteilten Zwischenspeicher.
+    // User-dependent: never into a shared cache.
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("liefert die gespeicherte Wahl", async () => {
+  it("returns the saved choice", async () => {
     queue([
       [{ id: PROCESS_ID }],
       [{ activeView: "privacy", frameworkCode: "iso-27001" }],
@@ -145,31 +145,31 @@ describe("diagram-overlay/preference", () => {
     });
   });
 
-  it("liest ausschließlich die Zeile des aufrufenden Nutzers", async () => {
-    // Die Policy `user_diagram_preference_org_read` erlaubt org-weites Lesen;
-    // eine Abfrage ohne `user_id` bekäme deshalb irgendeine fremde Zeile
-    // ausgeliefert, und der Nutzer sähe die Sichtwahl eines Kollegen.
+  it("reads only the row of the calling user", async () => {
+    // The policy `user_diagram_preference_org_read` allows org-wide reads;
+    // a query without `user_id` would therefore be handed some foreign row,
+    // and the user would see a colleague's view choice.
     queue([[{ id: PROCESS_ID }], []]);
     await get();
     expect(valuesOf(1)).toEqual(["org-1", "user-1", "default"]);
   });
 
-  it("weist eine unbekannte Sicht mit 422 zurück", async () => {
+  it("rejects an unknown view with 422", async () => {
     queue([[{ id: PROCESS_ID }]]);
     const res = await put({ activeView: "hellsehen" });
     expect(res.status).toBe(422);
-    // Nichts geschrieben: nur die Existenzprüfung ist gelaufen.
+    // Nothing written: only the existence check ran.
     expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
-  it("speichert das Ausschalten — es ist eine Wahl", async () => {
+  it("saves switching off — it is a choice", async () => {
     queue([[{ id: PROCESS_ID }], []]);
     const res = await put({ activeView: null });
     expect(res.status).toBe(200);
     expect(valuesOf(1)).toEqual(["org-1", "user-1", "default", null, null]);
   });
 
-  it("speichert Sicht und Rahmenwerk zusammen", async () => {
+  it("saves view and framework together", async () => {
     queue([[{ id: PROCESS_ID }], []]);
     const res = await put({
       activeView: "compliance",
@@ -185,11 +185,11 @@ describe("diagram-overlay/preference", () => {
     ]);
   });
 
-  it("schreibt auf die eigene Zeile, nicht auf eine fremde", async () => {
+  it("writes to its own row, not to someone else's", async () => {
     queue([[{ id: PROCESS_ID }], []]);
     await put({ activeView: "compliance" });
-    // `user_id` steht in den Werten des Upserts; ohne ihn schriebe die Route
-    // gegen den eindeutigen Index (org, user, scope) irgendeine Zeile.
+    // `user_id` is among the values of the upsert; without it the route
+    // would write some arbitrary row against the unique index (org, user, scope).
     expect(valuesOf(1)[1]).toBe("user-1");
   });
 });

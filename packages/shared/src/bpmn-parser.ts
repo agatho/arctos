@@ -1,38 +1,38 @@
 // Sprint 3: BPMN XML Parser
 // Extracts ProcessStep records from BPMN 2.0 XML for syncing to process_step table
 //
-// [ARCTOS-FULL-2026-08-31 · OP-037] **Diese Datei parste BPMN selbst.**
+// [ARCTOS-FULL-2026-08-31 · OP-037] **This file used to parse BPMN itself.**
 //
-// Sie war eine von sechs in `packages/shared` (zusammen 1.529 Zeilen), die
-// `fast-xml-parser` und Zeichenkettenvergleiche benutzten, während
-// `packages/bpmn` dasselbe Format ein zweites Mal liest. Zwei Antworten auf
-// dieselbe Frage — und die zweite war messbar falsch:
+// It was one of six in `packages/shared` (1,529 lines together) that used
+// `fast-xml-parser` and string comparisons, while `packages/bpmn` reads the
+// same format a second time. Two answers to the same question — and the
+// second was measurably wrong:
 //
-//   parseBpmnXml(<bpmn:definitions …>)     → 3 Schritte
-//   parseBpmnXml(<definitions …>)          → 3 Schritte
-//   parseBpmnXml(<ns0:definitions …>)      → Fehler „missing <bpmn:definitions>"
-//   parseBpmnXml(<semantic:definitions …>) → Fehler „missing <bpmn:definitions>"
+//   parseBpmnXml(<bpmn:definitions …>)     → 3 steps
+//   parseBpmnXml(<definitions …>)          → 3 steps
+//   parseBpmnXml(<ns0:definitions …>)      → error "missing <bpmn:definitions>"
+//   parseBpmnXml(<semantic:definitions …>) → error "missing <bpmn:definitions>"
 //
-// Die alte Fassung verglich **Präfixe** (`parsed["bpmn:definitions"] ||
-// parsed["definitions"]`) statt Namensräume. `ns0:` schreiben Werkzeuge auf
-// JAXB-Basis, `semantic:` schreibt Signavio — beide Dateien sind gültiges
-// BPMN 2.0. Im Betrieb hiess das: `POST /api/v1/processes/import-bpmn-xml`
-// lehnte sie mit „Invalid BPMN XML" ab, und beim Speichern einer Version
-// (`versions/route.ts`) entstand **keine einzige** `process_step`-Zeile — ohne
-// Fehlermeldung, weil der Aufrufer den Wurf abfängt.
+// The old version compared **prefixes** (`parsed["bpmn:definitions"] ||
+// parsed["definitions"]`) instead of namespaces. Tools based on JAXB write
+// `ns0:`, Signavio writes `semantic:` — both files are valid BPMN 2.0. In
+// operation that meant: `POST /api/v1/processes/import-bpmn-xml` rejected
+// them with "Invalid BPMN XML", and saving a version (`versions/route.ts`)
+// produced **not a single** `process_step` row — without an error message,
+// because the caller catches the throw.
 //
-// Gelesen wird jetzt mit `parseXml` aus `@grc/bpmn/util`: derselbe Leser, den
-// die Engine für ihren Kanonisierer benutzt, synchron, ohne Abhängigkeit und
-// **präfixunabhängig** — entschieden wird über den Namensraum-URI.
+// Reading is now done with `parseXml` from `@grc/bpmn/util`: the same reader
+// the engine uses for its canonicaliser, synchronous, without dependencies
+// and **prefix-independent** — the decision is made via the namespace URI.
 //
-// Zwei Verhaltensunterschiede, beide beabsichtigt und beide im Protokoll
-// (`docs/UMSETZUNG-WELLE-2B.md`) begründet:
+// Two differences in behaviour, both intended and both justified in the log
+// (`docs/UMSETZUNG-WELLE-2B.md`):
 //
-//  1. **Dokumentreihenfolge statt Gruppierung nach Typ.** `fast-xml-parser`
-//     bündelt gleiche Tags; `sequenceOrder` folgte damit der Reihenfolge der
-//     Tag-*Namen*, nicht der der Elemente. Ein Diagramm Start → Aufgabe →
-//     Ende → Aufgabe bekam die Reihenfolge Start, Aufgabe, Aufgabe, Ende.
-//  2. **Präfixe spielen keine Rolle mehr.** Siehe oben.
+//  1. **Document order instead of grouping by type.** `fast-xml-parser`
+//     bundles identical tags; `sequenceOrder` therefore followed the order of
+//     the tag *names*, not that of the elements. A diagram start → task →
+//     end → task got the order start, task, task, end.
+//  2. **Prefixes no longer play a role.** See above.
 
 import { parseXml, XmlParseError, type XmlElement } from "@grc/bpmn/util";
 import type { StepType } from "./types";
@@ -51,10 +51,10 @@ export interface ParsedProcessStep {
 // ──────────────────────────────────────────────────────────────
 // BPMN element type to step_type mapping
 //
-// Lokale Namen, nicht Präfixe: der Namensraum wird getrennt geprüft.
+// Local names, not prefixes: the namespace is checked separately.
 // ──────────────────────────────────────────────────────────────
 
-/** Der Namensraum des BPMN-Metamodells (OMG formal/2011-01-03). */
+/** The namespace of the BPMN metamodel (OMG formal/2011-01-03). */
 const BPMN_MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
 
 const BPMN_TASK_TYPES = new Set([
@@ -106,11 +106,11 @@ function getStepType(localName: string): StepType | null {
 // ──────────────────────────────────────────────────────────────
 
 /**
- * Auflösung Präfix → Namensraum-URI, eine Ebene tiefer fortgeschrieben.
+ * Resolution prefix → namespace URI, carried forward one level deeper.
  *
- * Genau das ist der Teil, den die alte Fassung nicht hatte. `xmlns:x="…"`
- * bindet `x`, `xmlns="…"` bindet den leeren Präfix, und beide gelten für den
- * Teilbaum darunter.
+ * That is exactly the part the old version did not have. `xmlns:x="…"` binds
+ * `x`, `xmlns="…"` binds the empty prefix, and both apply to the subtree
+ * below.
  */
 type NsScope = ReadonlyMap<string, string>;
 
@@ -129,12 +129,12 @@ function extendScope(element: XmlElement, parent: NsScope): NsScope {
 }
 
 /**
- * Gehört dieses Element zum BPMN-Metamodell?
+ * Does this element belong to the BPMN metamodel?
  *
- * Deklariert das Dokument **gar keinen** Namensraum, wird der lokale Name
- * genommen. Solche Dateien kommen im Bestand vor (der Excel-Import erzeugt
- * sie) und sind kein Grund, sie abzulehnen — aber sie sind auch der einzige
- * Fall, in dem geraten wird.
+ * If the document declares **no** namespace at all, the local name is taken.
+ * Such files occur in existing data (the Excel import produces them) and are
+ * no reason to reject them — but they are also the only case in which
+ * guessing happens.
  */
 function isBpmn(element: XmlElement, scope: NsScope): boolean {
   const uri = scope.get(element.prefix);
@@ -144,8 +144,8 @@ function isBpmn(element: XmlElement, scope: NsScope): boolean {
 
 function attribute(element: XmlElement, name: string): string | undefined {
   for (const candidate of element.attributes) {
-    // Unpräfigierte Attribute; `bpmn:id` gibt es nicht, und ein präfigiertes
-    // `id` wäre ein Fremdattribut.
+    // Unprefixed attributes; there is no `bpmn:id`, and a prefixed `id`
+    // would be a foreign attribute.
     if (candidate.prefix === "" && candidate.local === name) {
       return candidate.value;
     }
@@ -158,8 +158,8 @@ export function parseBpmnXml(xml: string): ParsedProcessStep[] {
   try {
     root = parseXml(xml).root;
   } catch (error) {
-    // Die Meldung des Lesers ist genauer als „invalid XML" — sie nennt den
-    // Versatz. Der Aufrufer (`validateBpmnXml`) reicht sie weiter.
+    // The reader's message is more precise than "invalid XML" — it names the
+    // offset. The caller (`validateBpmnXml`) passes it on.
     throw error instanceof XmlParseError
       ? new Error(`Invalid BPMN XML: ${error.message}`)
       : error;
@@ -189,7 +189,7 @@ export function parseBpmnXml(xml: string): ParsedProcessStep[] {
     collectSteps(process, extendScope(process, rootScope), steps);
   }
 
-  // Nummerierung erst am Ende — über alle Pools hinweg fortlaufend, wie bisher.
+  // Numbering only at the end — continuous across all pools, as before.
   steps.forEach((step, index) => {
     step.sequenceOrder = index + 1;
   });
@@ -197,10 +197,10 @@ export function parseBpmnXml(xml: string): ParsedProcessStep[] {
 }
 
 /**
- * Die Schritte eines Containers, in **Dokumentreihenfolge**.
+ * The steps of a container, in **document order**.
  *
- * Ein Subprozess zählt selbst als Schritt und wird danach betreten — dieselbe
- * Ordnung wie bisher, nur ohne die Gruppierung nach Tag-Namen.
+ * A subprocess counts as a step itself and is entered afterwards — the same
+ * order as before, only without the grouping by tag name.
  */
 function collectSteps(
   container: XmlElement,
@@ -222,7 +222,7 @@ function collectSteps(
       bpmnElementId: id,
       name: attribute(child, "name") ?? null,
       stepType,
-      // Wird am Ende von `parseBpmnXml` neu vergeben.
+      // Reassigned at the end of `parseBpmnXml`.
       sequenceOrder: steps.length + 1,
     });
 

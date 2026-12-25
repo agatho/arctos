@@ -1,65 +1,64 @@
 // ════════════════════════════════════════════════════════════════════
-// #OP-081 — Server-Guard: dieses Modul gehoert nicht in ein Client-Bundle
+// #OP-081 — Server guard: this module does not belong in a client bundle
 // ════════════════════════════════════════════════════════════════════
 //
-// Befund. Dieser Barrel exportiert `db` — den postgres-js-Pool samt
-// Verbindungszeichenfolge aus `DATABASE_URL` — und den kompletten
-// Drizzle-Schemabaum. Importierte eine Datei mit `"use client"` ihn
-// (direkt oder ueber eine Kette), erzeugte der Bundler bisher ein
-// Browser-Bundle daraus: `postgres` wird auf einen Shim gelegt, und
-// alles, was der Bundler als Konstante ansieht, landet im ausgelieferten
-// JavaScript. Es gab keinen Fehler, nur ein groesseres Bundle.
+// Finding. This barrel exports `db` — the postgres-js pool together with
+// the connection string from `DATABASE_URL` — and the complete
+// Drizzle schema tree. If a file with `"use client"` imported it
+// (directly or through a chain), the bundler so far produced a
+// browser bundle from it: `postgres` is mapped onto a shim, and
+// everything the bundler regards as a constant ends up in the shipped
+// JavaScript. There was no error, only a larger bundle.
 //
-// Mittel. Der Marker `server-only` (React/Next). Next.js bildet den
-// Spezifikator je Bundle-Schicht ab
+// Means. The `server-only` marker (React/Next). Next.js maps the
+// specifier per bundle layer
 // (node_modules/next/dist/build/create-compiler-aliases.js:185-197):
 //
-//   Server-Schichten : "server-only$" -> next/dist/compiled/server-only/empty
-//   alle uebrigen    : "server-only$" -> next/dist/compiled/server-only/index
+//   server layers    : "server-only$" -> next/dist/compiled/server-only/empty
+//   all others       : "server-only$" -> next/dist/compiled/server-only/index
 //
-// und laesst auf die zweite Aufloesung den `next-invalid-import-error-loader`
-// los (webpack-config.js:1143-1158), der den Build mit
+// and runs the `next-invalid-import-error-loader` on the second resolution
+// (webpack-config.js:1143-1158), which aborts the build with
 // "'server-only' cannot be imported from a Client Component module"
-// abbricht (Fehlercode E394). Ein Import aus einer Client-Datei ist damit
-// ein BUILDFEHLER statt eines stillen Shims.
+// (error code E394). An import from a client file is thus a BUILD ERROR
+// instead of a silent shim.
 //
-// Warum hier KEIN `import "server-only";` steht — gemessen, nicht vermutet.
-// Das npm-Paket `server-only` liefert seinen Wurf ueber die
-// `default`-Condition aus (`exports: { ".": { "react-server": "./empty.js",
-// "default": "./index.js" } }`, index.js ist ein blosses `throw`). Nur
-// Next.js setzt die Condition `react-server`; Node setzt sie nicht. Dieser
-// Barrel hat aber ausserhalb von Next drei weitere Konsumenten:
-// apps/worker (137 Dateien), die tsx-Skripte in packages/db (migrate-all,
-// seed) und saemtliche vitest-Suiten. Ein statisches `import "server-only"`
-// wurde am 2026-09-03 ausprobiert und ergab:
+// Why there is NO `import "server-only";` here — measured, not assumed.
+// The npm package `server-only` delivers its throw through the
+// `default` condition (`exports: { ".": { "react-server": "./empty.js",
+// "default": "./index.js" } }`, index.js is a bare `throw`). Only
+// Next.js sets the `react-server` condition; Node does not. This
+// barrel, however, has three further consumers outside Next:
+// apps/worker (137 files), the tsx scripts in packages/db (migrate-all,
+// seed) and all vitest suites. A static `import "server-only"`
+// was tried on 2026-09-03 and resulted in:
 //
-//   packages/db  vitest run   1 Suite rot  (schema-drift.test.ts)
-//   packages/auth vitest run  4 Suiten rot
-//   apps/worker  vitest run   4 Suiten + 2 Tests rot
-//   `import("@grc/db")` unter tsx   -> Error: This module cannot be
+//   packages/db  vitest run   1 suite red  (schema-drift.test.ts)
+//   packages/auth vitest run  4 suites red
+//   apps/worker  vitest run   4 suites + 2 tests red
+//   `import("@grc/db")` under tsx   -> Error: This module cannot be
 //                                      imported from a Client Component
 //
-// Deshalb der dynamische Import: der Bundler nimmt die Abhaengigkeit
-// unbedingt in den Modulgraphen auf (ein `import()` laesst sich nicht
-// wegoptimieren), also greifen Alias und Loader unveraendert. Unter Node
-// wird derselbe Wurf zu einer abgelehnten Zusage und hier abgefangen — ein
-// Compilerfehler laesst sich durch ein `catch` NICHT unterdruecken, denn er
-// entsteht beim Uebersetzen, nicht beim Ausfuehren.
-// Die Typen: `server-only` liefert keine mit (index.js ist ein blosses
-// `throw`). apps/web typprueft mit `allowJs`, packages/db und packages/auth
-// mit `module: "preserve"` — dort faellt das nicht auf; apps/worker hat
-// beides nicht und meldete TS7016 an genau dieser Zeile. Die
-// Umgebungsdeklaration steht in server-only.d.ts; sie muss ueber eine
-// Dreifach-Schraegstrich-Referenz kommen, weil apps/worker nur sein eigenes
-// `src/**` einliest und eine freistehende .d.ts eines fremden Pakets sonst
-// nicht in sein Programm gelangt.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- siehe oben
+// Hence the dynamic import: the bundler unconditionally adds the dependency
+// to the module graph (an `import()` cannot be optimised away), so alias
+// and loader apply unchanged. Under Node the same throw becomes a rejected
+// promise and is caught here — a compiler error can NOT be suppressed by a
+// `catch`, because it arises at compile time, not at run time.
+// The types: `server-only` ships none (index.js is a bare
+// `throw`). apps/web type-checks with `allowJs`, packages/db and
+// packages/auth with `module: "preserve"` — there this goes unnoticed;
+// apps/worker has neither and reported TS7016 on exactly this line. The
+// ambient declaration lives in server-only.d.ts; it has to come through a
+// triple-slash reference, because apps/worker only reads its own
+// `src/**`, and a free-standing .d.ts of another package would otherwise
+// not get into its program.
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- see above
 /// <reference path="./server-only.d.ts" />
 void import("server-only").catch(() => {
-  // Erwartet unter Node (Worker, tsx, vitest): das Paket wirft ueber seine
-  // `default`-Condition. Ebenso erwartet, wenn das Paket im Produktionsbaum
-  // fehlt. Beides ist hier folgenlos; die Wirkung dieses Guards liegt
-  // ausschliesslich im Bundler.
+  // Expected under Node (worker, tsx, vitest): the package throws through its
+  // `default` condition. Equally expected when the package is missing from
+  // the production tree. Both are without consequence here; the effect of
+  // this guard lies solely in the bundler.
 });
 
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -70,6 +69,7 @@ import postgres from "postgres";
 // touch the other's bindings inside function bodies (runtime), never at
 // module-eval time.
 import { requestDbStorage } from "./request-context";
+import { poolSize } from "./pool-size";
 import * as platform from "./schema/platform";
 import * as auditChain from "./schema/audit-chain";
 import * as risk from "./schema/risk";
@@ -158,13 +158,13 @@ import * as aiActSchema from "./schema/ai-act";
 import * as taxCmsSchema from "./schema/tax-cms";
 import * as horizonScannerSchema from "./schema/horizon-scanner";
 import * as certWizardSchema from "./schema/cert-wizard";
-// Sprint 77: Embedded BI und Report Builder
+// Sprint 77: Embedded BI and Report Builder
 import * as biReportingSchema from "./schema/bi-reporting";
-// Sprint 78: GRC Benchmarking und Maturity Model
+// Sprint 78: GRC Benchmarking and Maturity Model
 import * as benchmarkingSchema from "./schema/benchmarking";
 // Sprint 79: Unified Risk Quantification Dashboard
 import * as riskQuantificationSchema from "./schema/risk-quantification";
-// Sprint 80: Multi-Region Deployment und Data Sovereignty
+// Sprint 80: Multi-Region Deployment and Data Sovereignty
 import * as dataSovereigntySchema from "./schema/data-sovereignty";
 // Sprint 81: Role-Based Experience Redesign
 import * as roleDashboardsSchema from "./schema/role-dashboards";
@@ -172,11 +172,11 @@ import * as roleDashboardsSchema from "./schema/role-dashboards";
 import * as marketplaceSchema from "./schema/marketplace";
 // Sprint 83: External Stakeholder Portals
 import * as stakeholderPortalSchema from "./schema/stakeholder-portal";
-// Sprint 84: GRC Academy und Awareness
+// Sprint 84: GRC Academy and Awareness
 import * as academySchema from "./schema/academy";
-// Sprint 85: Simulation und Scenario Engine
+// Sprint 85: Simulation and Scenario Engine
 import * as simulationSchema from "./schema/simulation";
-// Sprint 86: Community Edition und Open-Source Packaging
+// Sprint 86: Community Edition and Open-Source Packaging
 import * as communitySchema from "./schema/community";
 // ADR-014 Phase 3: 55 Tabellen in 11 Domain-Files integriert
 import * as aiActExtendedSchema from "./schema/ai-act-extended";
@@ -230,31 +230,31 @@ import * as registrationRequestSchema from "./schema/registration-request";
 const RUNTIME_DATABASE_URL =
   process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL!;
 
-// [ARCTOS-FULL-2026-08-31 / WP2 · S01-10, abgestimmt mit WP10 · S13-10]
+// [ARCTOS-FULL-2026-08-31 / WP2 · S01-10, coordinated with WP10 · S13-10]
 //
-// Der `??`-Fallback oben ist bequem und lautlos: fehlt APP_DATABASE_URL in
-// einer Umgebung (neuer Deploy-Pfad, Kubernetes-Manifest statt Compose,
-// lokales `.env` — im Repo ist die Zeile in `.env:19` auskommentiert),
-// verbindet die gesamte Web-App als SUPERUSER `grc`. Superuser umgehen RLS
-// UNABHÄNGIG von FORCE — sämtliche Policies dieses Schemas sind dann
-// wirkungslos, und jede Route, die sich auf RLS statt auf ein explizites
-// `WHERE org_id` verlässt, wird zum Cross-Tenant-IDOR. Nichts im Code prüfte
-// das bisher; die App startete ohne eine einzige Meldung.
+// The `??` fallback above is convenient and silent: if APP_DATABASE_URL is
+// missing in an environment (new deploy path, Kubernetes manifest instead of
+// Compose, local `.env` — in the repo the line in `.env:19` is commented
+// out), the entire web app connects as SUPERUSER `grc`. Superusers bypass RLS
+// REGARDLESS of FORCE — all policies of this schema are then ineffective,
+// and every route that relies on RLS instead of an explicit
+// `WHERE org_id` becomes a cross-tenant IDOR. Nothing in the code checked
+// this so far; the app started without a single message.
 //
-// Zwei Dinge sind hier zu trennen:
-//  * Die WEB-APP darf in Produktion NIEMALS privilegiert verbinden. Für sie
-//    ist ein Superuser-/BYPASSRLS-Pool ein Sicherheitsdefekt, kein
-//    Betriebsdetail — sie startet dann nicht.
-//  * Der WORKER verbindet bewusst privilegiert (S01-09: org-übergreifende
-//    Systemjobs; docker-compose.production.yml setzt APP_DATABASE_URL dort
-//    absichtlich nicht). Diese Entscheidung bleibt zulässig, muss aber
-//    EXPLIZIT erklärt werden — `ARCTOS_ALLOW_PRIVILEGED_DB=true`. Damit ist
-//    sie im Deployment sichtbar, greppbar und einzeln widerrufbar, statt
-//    still aus einer fehlenden Variablen zu folgen.
+// Two things must be kept apart here:
+//  * The WEB APP must NEVER connect privileged in production. For it a
+//    superuser/BYPASSRLS pool is a security defect, not an operational
+//    detail — it then does not start.
+//  * The WORKER connects privileged on purpose (S01-09: cross-org
+//    system jobs; docker-compose.production.yml deliberately does not set
+//    APP_DATABASE_URL there). This decision remains permissible, but must be
+//    declared EXPLICITLY — `ARCTOS_ALLOW_PRIVILEGED_DB=true`. That makes it
+//    visible in the deployment, greppable and individually revocable, instead
+//    of following silently from a missing variable.
 //
-// Die Prüfung läuft asynchron beim Modul-Load (der Pool ist zu diesem
-// Zeitpunkt gerade erst gebaut) und ist exportiert, damit Tests und ein
-// Health-Endpunkt sie direkt aufrufen können.
+// The check runs asynchronously at module load (the pool has only just been
+// built at that point) and is exported so that tests and a health endpoint
+// can call it directly.
 export interface RuntimeRoleCheck {
   role: string;
   isSuperuser: boolean;
@@ -328,8 +328,10 @@ export async function assertRuntimeRoleIsolation(): Promise<RuntimeRoleCheck> {
 // still use SET LOCAL inside a transaction, which self-reverts), so the base
 // pool always stays "clean" (app.current_org_id unset → RLS returns 0 rows,
 // never throws).
+// [OP-440] DB_POOL_MAX, DB_LOCK_POOL_MAX and DB_REQUEST_POOL_MAX override the
+// three sizes below; see pool-size.ts.
 const client = postgres(RUNTIME_DATABASE_URL, {
-  max: 10,
+  max: poolSize(process.env, "DB_POOL_MAX", 10),
   idle_timeout: 20,
   max_lifetime: 60 * 30,
   connect_timeout: 10,
@@ -368,7 +370,7 @@ export { client as baseClient };
 // statements. This pool is sized for the widest concurrent burst plus
 // headroom, not for throughput, and it is lazy -- it opens only what is used.
 const lockClient = postgres(RUNTIME_DATABASE_URL, {
-  max: 24,
+  max: poolSize(process.env, "DB_LOCK_POOL_MAX", 24),
   idle_timeout: 20,
   max_lifetime: 60 * 30,
   connect_timeout: 10,
@@ -393,7 +395,7 @@ export { lockClient };
 // request 25 = 35 per web pod). Raise together with Postgres if a pod needs
 // more concurrency.
 export const requestClient = postgres(RUNTIME_DATABASE_URL, {
-  max: 25,
+  max: poolSize(process.env, "DB_REQUEST_POOL_MAX", 25),
   idle_timeout: 20,
   max_lifetime: 60 * 30,
   connect_timeout: 10,
@@ -567,11 +569,23 @@ export const db = new Proxy(baseDb, {
 }) as typeof baseDb;
 
 export type Database = typeof baseDb;
-// [ARCTOS-FULL-2026-08-31 / Restarbeiten] treiberunabhängige Normalisierung
-// von `execute()`-Ergebnissen — siehe ./sql-result.ts
+// [ARCTOS-FULL-2026-08-31 / Remaining work] driver-independent normalisation
+// of `execute()` results — see ./sql-result.ts
 export * from "./sql-result";
+export * from "./pg-array";
 export * from "./current-control-maturity";
-// [ARCTOS-FULL-2026-08-31 / Restarbeiten] Grenzwandler numeric/timestamp
+export * from "./cert-readiness";
+// [OP-470] Record access for the platform administration workflows
+export * from "./workflow-entities";
+// [OP-479] ROI/RONI calculation shared by the cron and the recompute route
+export * from "./roi-calculation";
+export * from "./ccm-run";
+export * from "./architecture-health";
+export * from "./template-pack-content";
+export * from "./kri-forecast";
+// [OP-367] Measured inputs of the assurance confidence score
+export * from "./assurance-data";
+// [ARCTOS-FULL-2026-08-31 / Remaining work] boundary converters numeric/timestamp
 export * from "./column-input";
 export * from "./schema/platform";
 // ADR-011 rev.4 audit-chain integrity tables (WP4 / S03-01, -12, -14, -16)
@@ -662,13 +676,13 @@ export * from "./schema/ai-act";
 export * from "./schema/tax-cms";
 export * from "./schema/horizon-scanner";
 export * from "./schema/cert-wizard";
-// Sprint 77: Embedded BI und Report Builder
+// Sprint 77: Embedded BI and Report Builder
 export * from "./schema/bi-reporting";
-// Sprint 78: GRC Benchmarking und Maturity Model
+// Sprint 78: GRC Benchmarking and Maturity Model
 export * from "./schema/benchmarking";
 // Sprint 79: Unified Risk Quantification Dashboard
 export * from "./schema/risk-quantification";
-// Sprint 80: Multi-Region Deployment und Data Sovereignty
+// Sprint 80: Multi-Region Deployment and Data Sovereignty
 export * from "./schema/data-sovereignty";
 // Sprint 81: Role-Based Experience Redesign
 export * from "./schema/role-dashboards";
@@ -676,15 +690,15 @@ export * from "./schema/role-dashboards";
 export * from "./schema/marketplace";
 // Sprint 83: External Stakeholder Portals
 export * from "./schema/stakeholder-portal";
-// Sprint 84: GRC Academy und Awareness
+// Sprint 84: GRC Academy and Awareness
 export * from "./schema/academy";
-// Sprint 85: Simulation und Scenario Engine
+// Sprint 85: Simulation and Scenario Engine
 export * from "./schema/simulation";
-// Sprint 86: Community Edition und Open-Source Packaging
+// Sprint 86: Community Edition and Open-Source Packaging
 export * from "./schema/community";
 // Navigation preferences (sidebar favorites + collapsed groups)
 export * from "./schema/nav-preference";
-// ADR-014 Phase 3: Schema-Integrations (55 neue Tabellen)
+// ADR-014 Phase 3: schema integrations (55 new tables)
 export * from "./schema/ai-act-extended";
 export * from "./schema/approval-workflow";
 export * from "./schema/audit-extras";

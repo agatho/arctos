@@ -1,15 +1,15 @@
 #!/bin/bash
 # ============================================================================
-# ARCTOS — Mandant (Tenant) loeschen
-# Entfernt Container, Datenbank und Caddy-Config
+# ARCTOS — delete a tenant
+# Removes containers, database and Caddy config
 #
-# Verwendung: sudo bash deploy/delete-tenant.sh <tenant-name>
+# Usage: sudo bash deploy/delete-tenant.sh <tenant-name>
 # ============================================================================
 
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "Verwendung: sudo bash deploy/delete-tenant.sh <tenant-name>"
+  echo "Usage: sudo bash deploy/delete-tenant.sh <tenant-name>"
   exit 1
 fi
 
@@ -19,38 +19,42 @@ DB_NAME="grc_${TENANT}"
 COMPOSE_FILE="/opt/arctos/docker-compose.production.yml"
 
 if [ ! -d "$TENANT_DIR" ]; then
-  echo "FEHLER: Tenant '$TENANT' nicht gefunden in $TENANT_DIR"
+  echo "ERROR: tenant '$TENANT' not found in $TENANT_DIR"
   exit 1
 fi
 
-read -rp "Mandant '$TENANT' wirklich loeschen? DB + Container + Config werden entfernt. (ja/nein): " CONFIRM
-if [ "$CONFIRM" != "ja" ]; then
-  echo "Abgebrochen."
+read -rp "Really delete tenant '$TENANT'? DB + containers + config will be removed. (yes/no): " CONFIRM
+if [ "$CONFIRM" != "yes" ]; then
+  echo "Aborted."
   exit 0
 fi
 
-echo "Loesche Mandant: $TENANT"
+echo "Deleting tenant: $TENANT"
 
-# 1. Container stoppen
-echo "[1/4] Container stoppen..."
+# 1. Stop the containers
+echo "[1/4] Stopping containers..."
 cd "$TENANT_DIR" && docker compose down 2>/dev/null || true
 
-# 2. Datenbank loeschen
-echo "[2/4] Datenbank $DB_NAME loeschen..."
+# 2. Drop the database
+echo "[2/4] Dropping database $DB_NAME..."
 docker compose -f "$COMPOSE_FILE" exec -T postgres psql -U grc -d postgres -c "DROP DATABASE IF EXISTS $DB_NAME;" 2>/dev/null || true
 
-# 3. Caddy-Config entfernen
-echo "[3/4] Caddy-Config bereinigen..."
-SUBDOMAIN=$(grep "^DOMAIN=" "$TENANT_DIR/env" 2>/dev/null | cut -d= -f2)
-if [ -n "$SUBDOMAIN" ]; then
-  # Entferne den Tenant-Block aus Caddyfile
+# 3. Remove the Caddy config
+echo "[3/4] Cleaning up the Caddy config..."
+# [OP-432] `grep` finds nothing when the env file has no DOMAIN= line (older
+# tenants) or is missing; under `set -euo pipefail` that aborted the script
+# here, leaving the directory and the Caddy block behind. The Caddy block is
+# keyed by the tenant name, so it is removed either way.
+SUBDOMAIN=$(grep "^DOMAIN=" "$TENANT_DIR/env" 2>/dev/null | cut -d= -f2 || true)
+if [ -n "$SUBDOMAIN" ] || grep -q "# Tenant: $TENANT$" /etc/caddy/Caddyfile 2>/dev/null; then
+  # Remove the tenant block from the Caddyfile
   sed -i "/# Tenant: $TENANT/,/^}/d" /etc/caddy/Caddyfile
   systemctl reload caddy 2>/dev/null || true
 fi
 
-# 4. Verzeichnis loeschen
-echo "[4/4] Tenant-Verzeichnis loeschen..."
+# 4. Delete the directory
+echo "[4/4] Deleting the tenant directory..."
 rm -rf "$TENANT_DIR"
 
 echo ""
-echo "Mandant '$TENANT' vollstaendig geloescht."
+echo "Tenant '$TENANT' completely deleted."

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus } from "lucide-react";
@@ -12,6 +13,7 @@ import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Dsr } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 const STATUS_COLORS: Record<string, string> = {
   received: "bg-blue-100 text-blue-900",
@@ -40,15 +42,16 @@ export default function DsrListPage() {
 
 function DsrListInner() {
   const t = useTranslations("dpms");
+  const { formatDate } = useDateFormat();
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Filter stehen im Schlüssel;
-  // eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filters are part of the key; a non-ok
+  // response yields an empty list, as before.
   const { data: items = [], isPending: loading } = useQuery<Dsr[]>({
     queryKey: ["dpms", "dsr", statusFilter, typeFilter, search],
     queryFn: async () => {
@@ -172,7 +175,7 @@ function DsrListInner() {
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant="outline" className="text-xs">
-                        {item.requestType}
+                        {enumLabel(t, "dsr.requestType", item.requestType)}
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
@@ -180,7 +183,7 @@ function DsrListInner() {
                         variant="outline"
                         className={`text-xs ${STATUS_COLORS[item.status] ?? ""}`}
                       >
-                        {item.status.replace(/_/g, " ")}
+                        {enumLabel(t, "dsr.status", item.status)}
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
@@ -195,7 +198,7 @@ function DsrListInner() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">
-                      {deadline.toLocaleDateString()}
+                      {formatDate(deadline)}
                     </td>
                   </tr>
                 );

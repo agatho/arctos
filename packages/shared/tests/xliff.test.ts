@@ -9,13 +9,13 @@ import {
   type CsvRow,
 } from "../src/utils/xliff";
 
-// [OP-065] `arr[i]` ist unter `noUncheckedIndexedAccess` `T | undefined`.
-// In einem Test ist ein fehlendes Element kein Randfall, den man mit `!`
-// wegdrückt, sondern ein Fehlschlag mit Namen — `at` macht ihn dazu.
+// [OP-065] Under `noUncheckedIndexedAccess`, `arr[i]` is `T | undefined`.
+// In a test a missing element is not an edge case to be pushed away with
+// `!`, but a failure with a name — `at` makes it one.
 function at<T>(arr: readonly T[], i: number): T {
   const value = arr[i];
   if (value === undefined) {
-    throw new Error(`erwartetes Element ${i} fehlt (Länge ${arr.length})`);
+    throw new Error(`expected element ${i} is missing (length ${arr.length})`);
   }
   return value;
 }
@@ -152,13 +152,12 @@ describe("parseXliff", () => {
     expect(at(doc.units, 0).target).not.toContain("<script>");
   });
 
-  // [ARCTOS-FULL-2026-08-31 · CodeQL js/double-escaping] Gegenprobe zu
-  // `unescapeXml`: die alte Fassung entschlüsselte `&amp;` ZUERST und war
-  // damit nicht die Umkehrung von `escapeXml` (das `&` korrekt zuerst
-  // verschlüsselt). Ein gespeichertes, wörtliches `&lt;` steht in der Datei
-  // als `&amp;lt;` und wurde zweimal entschlüsselt — der Import machte daraus
-  // ein `<`. Der Text änderte sich also beim Import.
-  it("entschlüsselt &amp;lt; genau einmal, nicht zweimal", () => {
+  // [ARCTOS-FULL-2026-08-31 · CodeQL js/double-escaping] Cross-check for
+  // `unescapeXml`: the old version decoded `&amp;` FIRST and was therefore
+  // not the inverse of `escapeXml` (which correctly encodes `&` first). A
+  // stored, literal `&lt;` appears in the file as `&amp;lt;` and was decoded
+  // twice — the import turned it into a `<`. So the text changed on import.
+  it("decodes &amp;lt; exactly once, not twice", () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0"
   srcLang="de" trgLang="en">
@@ -178,16 +177,16 @@ describe("parseXliff", () => {
 </xliff>`;
 
     const doc = parseXliff(xml);
-    // `source` geht ohne Sanitisierung durch: eine Runde Entschlüsselung,
-    // also das wörtliche `&lt;` — kein `<`.
+    // `source` passes through without sanitisation: one round of decoding,
+    // so the literal `&lt;` — not a `<`.
     expect(at(doc.units, 0).source).toBe("&lt;");
-    // `target` läuft danach noch durch `escapeHtmlEntities()`; aus dem
-    // wörtlichen `&lt;` wird dort `&amp;lt;`. Unter der alten Fassung stand
-    // hier `&lt;`, weil aus dem Text bereits ein `<` geworden war.
+    // `target` then also runs through `escapeHtmlEntities()`; there the
+    // literal `&lt;` becomes `&amp;lt;`. Under the old version this was
+    // `&lt;`, because the text had already turned into a `<`.
     expect(at(doc.units, 0).target).toBe("&amp;lt;");
   });
 
-  it("bewahrt ein wörtliches &lt; über generate → parse", () => {
+  it("preserves a literal &lt; across generate → parse", () => {
     const original: XliffDocument = {
       sourceLanguage: "de",
       targetLanguage: "en",
@@ -207,20 +206,20 @@ describe("parseXliff", () => {
     expect(at(parsed.units, 0).source).toBe("&lt; und &amp; im Fachtext");
   });
 
-  // [ARCTOS-FULL-2026-08-31 · CodeQL js/polynomial-redos] Wächter für die
-  // beiden quadratischen Muster. `parseXliff()` läuft auf dem Rumpf einer
-  // hochgeladenen Übersetzungsdatei (POST /api/v1/translations/import, bis
-  // 50 MB); quadratische Laufzeit dort blockiert die Node-Event-Loop des
-  // ganzen Prozesses. Das Zeitbudget ist grosszügig gewählt — die reparierte
-  // Fassung braucht Millisekunden, die alte Sekunden.
-  describe("fehlerhafte Eingaben laufen nicht quadratisch", () => {
+  // [ARCTOS-FULL-2026-08-31 · CodeQL js/polynomial-redos] Guard for the
+  // two quadratic patterns. `parseXliff()` runs on the body of an uploaded
+  // translation file (POST /api/v1/translations/import, up to 50 MB);
+  // quadratic run time there blocks the Node event loop of the whole
+  // process. The time budget is generous — the repaired version needs
+  // milliseconds, the old one seconds.
+  describe("malformed input does not run in quadratic time", () => {
     const BUDGET_MS = 2000;
 
-    // 60 000 statt 20 000 Öffner: die Kosten des alten Musters wachsen mit
-    // der ANZAHL der Öffner im Quadrat, nicht mit der Eingabelänge. Bei
-    // 20 000 blieb die alte Fassung mit ~0,7 s noch unter dem Budget und der
-    // Test hätte nichts bewiesen; bei 60 000 braucht sie ~6 s.
-    it("verwirft 60 000 <unit>-Öffner ohne </unit> in linearer Zeit", () => {
+    // 60,000 instead of 20,000 openers: the cost of the old pattern grows
+    // with the square of the NUMBER of openers, not with the input length.
+    // At 20,000 the old version stayed under the budget at ~0.7 s and the
+    // test would have proved nothing; at 60,000 it needs ~6 s.
+    it("discards 60 000 <unit> openers without </unit> in linear time", () => {
       const opener = '<unit id="a">Fuelltext';
       const xml = `<xliff srcLang="de" trgLang="en">${opener.repeat(60_000)}</xliff>`;
 
@@ -232,7 +231,7 @@ describe("parseXliff", () => {
       expect(elapsedMs).toBeLessThan(BUDGET_MS);
     });
 
-    it("verwirft 20 000 <source-/<target-Fragmente ohne > in linearer Zeit", () => {
+    it("discards 20 000 <source/<target fragments without > in linear time", () => {
       const body = "<source".repeat(20_000) + "<target".repeat(20_000);
       const xml = `<xliff srcLang="de" trgLang="en"><unit id="a">${body}</unit></xliff>`;
 

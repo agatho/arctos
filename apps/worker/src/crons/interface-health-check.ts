@@ -33,9 +33,9 @@ export const processInterfaceHealthCheck = withCronInstrumentation(
         const url = iface.healthCheckUrl!;
 
         // Validate URL (reject private IPs)
-        // [OP-112] Das Ergebnis der Pruefung wird gebraucht, nicht nur
-        // ihr Ja/Nein: die geprueften Adressen gehen als Pin in den
-        // `fetch`. Deshalb steht es ausserhalb des try-Blocks.
+        // [OP-112] The result of the check is needed, not just its
+        // yes/no: the checked addresses go into the `fetch` as a pin.
+        // That is why it stands outside the try block.
         let checked: readonly ResolvedAddress[];
         try {
           const parsed = new URL(url);
@@ -74,9 +74,9 @@ export const processInterfaceHealthCheck = withCronInstrumentation(
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 5000);
 
-          // [OP-112] Auf die geprueften Adressen festgenagelt. Ohne Pin
-          // loest `fetch` erneut auf; ein Resolver, der danach umschwenkt,
-          // haette die Pruefung darueber vollstaendig umgangen.
+          // [OP-112] Pinned to the checked addresses. Without the pin
+          // `fetch` resolves again; a resolver that switches afterwards
+          // would have bypassed the check above completely.
           const response = await fetchResolvedHost(
             url,
             { addresses: checked },
@@ -126,26 +126,26 @@ export const processInterfaceHealthCheck = withCronInstrumentation(
         else if (status === "degraded") degraded++;
         else down++;
 
-        // ── [N-2 · Welle 6a] Der Satz, der hier stand, war falsch ──────
+        // ── [N-2 · Wave 6a] The sentence that stood here was wrong ──────
         //
-        // „real notification dispatch happens in the interface-notification
-        // cron downstream". Gemessen am 2026-09-07:
+        // "real notification dispatch happens in the interface-notification
+        // cron downstream". Measured on 2026-09-07:
         //
         //   $ grep -rn "interface-notification" --include=*.ts apps packages
-        //   apps/worker/src/crons/interface-health-check.ts:129  (dieser Satz)
+        //   apps/worker/src/crons/interface-health-check.ts:129  (this sentence)
         //   $ ls apps/worker/src/crons/ | grep -i interface
         //   interface-health-check.ts
         //
-        // Es gibt keinen solchen Cron und keinen Eintrag dafuer in
-        // `JOB_REGISTRY`. `previousStatus` wurde von den drei Rueckgabewegen
-        // oben mitgefuehrt, hier entnommen — und fallen gelassen. Faellt eine
-        // Anwendungsschnittstelle aus, erfaehrt es niemand; die Zahl steht nur
-        // im Sammelergebnis des Laufs.
+        // There is no such cron and no entry for it in `JOB_REGISTRY`.
+        // `previousStatus` was carried along by the three return paths
+        // above, extracted here — and dropped. If an application interface
+        // goes down, nobody finds out; the number only appears in the
+        // run's aggregate result.
         //
-        // Die Entnahme ist entfernt (sie tat nichts). Die Felder auf dem
-        // Rueckgabewert bleiben — sie sind genau das, was ein Versand
-        // braeuchte. Der Befund steht in `docs/UMSETZUNG-WELLE-6A.md` §5:
-        // wer benachrichtigt werden soll, ist eine fachliche Festlegung.
+        // The extraction has been removed (it did nothing). The fields on
+        // the return value stay — they are exactly what a dispatch would
+        // need. The finding is recorded in `docs/UMSETZUNG-WELLE-6A.md` §5:
+        // who is to be notified is a business decision.
       }
     }
 

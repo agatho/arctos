@@ -1,14 +1,31 @@
-// Impressum nach § 5 DDG (vormals TMG) — public, no auth required.
+// Imprint (Impressum) under § 5 DDG (formerly TMG) — public, no auth required.
 //
-// Daten kommen aus Server-side env-vars via lib/legal.ts. Bei nicht-
-// konfiguriertem Setup wird ein „[bitte konfigurieren]"-Placeholder
-// gerendert mit deutlichem Hinweisbanner für den Operator.
+// Data comes from server-side env vars via lib/legal.ts. If the setup is
+// not configured, a "[please configure]" placeholder is rendered with a
+// clear notice banner for the operator.
 
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { getImprintData, isImprintConfigured } from "@/lib/legal";
+import { getLocale, getTranslations } from "next-intl/server";
+import {
+  getImprintData,
+  isImprintConfigured,
+  withPlaceholderText,
+} from "@/lib/legal";
+import { formatDate } from "@/lib/format";
 
-export const metadata = {
-  title: "Impressum — ARCTOS",
+// [OP-502] The page text lives in the catalogue (`legalPages.imprint`); the
+// date follows the request locale instead of a fixed "de".
+export async function generateMetadata() {
+  const t = await getTranslations("legalPages");
+  return { title: t("imprint.metaTitle") };
+}
+
+const ODR_URL = "https://ec.europa.eu/consumers/odr/";
+
+const richTags = {
+  strong: (chunks: ReactNode) => <strong>{chunks}</strong>,
+  code: (chunks: ReactNode) => <code>{chunks}</code>,
 };
 
 export const dynamic = "force-dynamic";
@@ -23,91 +40,98 @@ function Row({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
-export default function ImprintPage() {
-  const i = getImprintData();
+export default async function ImprintPage() {
+  const t = await getTranslations("legalPages");
+  const locale = await getLocale();
+  const i = withPlaceholderText(getImprintData(), t("imprint.notConfigured"));
   const configured = isImprintConfigured();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <Link href="/" className="text-sm text-slate-500 hover:underline">
-        ← Startseite
+        ← {t("backHome")}
       </Link>
 
       <header>
-        <h1 className="text-3xl font-semibold">Impressum</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Angaben gemäß § 5 DDG (vormals TMG)
-        </p>
+        <h1 className="text-3xl font-semibold">{t("imprint.title")}</h1>
+        <p className="mt-1 text-sm text-slate-500">{t("imprint.subtitle")}</p>
       </header>
 
       {!configured && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          <strong>Konfigurations-Hinweis:</strong> Auf diesem Server sind die
-          Impressums-Felder nicht konfiguriert. Setze in der Server-{" "}
-          <code>.env</code> die Variablen mit Präfix <code>IMPRINT_*</code>{" "}
-          (siehe <code>.env.example</code>).
+          {t.rich("imprint.configNotice", richTags)}
           <br />
-          <em>Diese Hinweis-Box erscheint nur solange Pflichtfelder fehlen.</em>
+          <em>{t("imprint.configNoticeHint")}</em>
         </div>
       )}
 
       <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-        <h2 className="text-lg font-semibold">Diensteanbieter</h2>
+        <h2 className="text-lg font-semibold">{t("imprint.provider")}</h2>
         <dl className="space-y-2">
           <Row
-            label="Firma"
+            label={t("imprint.company")}
             value={
               i.legalForm ? `${i.companyName} ${i.legalForm}` : i.companyName
             }
           />
-          <Row label="Anschrift" value={i.street} />
-          <Row label="Ort" value={`${i.city}, ${i.country}`} />
+          <Row label={t("imprint.address")} value={i.street} />
+          <Row label={t("imprint.city")} value={`${i.city}, ${i.country}`} />
           {i.managingDirectors && (
-            <Row label="Vertretungsberechtigt" value={i.managingDirectors} />
+            <Row
+              label={t("imprint.representatives")}
+              value={i.managingDirectors}
+            />
           )}
         </dl>
       </section>
 
       <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-        <h2 className="text-lg font-semibold">Kontakt</h2>
+        <h2 className="text-lg font-semibold">{t("imprint.contact")}</h2>
         <dl className="space-y-2">
-          <Row
-            label="E-Mail"
-            value={
-              i.email && i.email !== "[bitte konfigurieren]" ? i.email : i.email
-            }
-          />
-          {i.phone && <Row label="Telefon" value={i.phone} />}
+          <Row label={t("imprint.email")} value={i.email} />
+          {i.phone && <Row label={t("imprint.phone")} value={i.phone} />}
         </dl>
       </section>
 
       {(i.registerCourt || i.registerNumber || i.vatId || i.businessId) && (
         <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-          <h2 className="text-lg font-semibold">Registereintrag & Steuern</h2>
+          <h2 className="text-lg font-semibold">
+            {t("imprint.registerAndTax")}
+          </h2>
           <dl className="space-y-2">
-            <Row label="Handelsregister" value={i.registerCourt} />
-            <Row label="HRB-Nummer" value={i.registerNumber} />
-            <Row label="USt-IdNr. (§ 27a UStG)" value={i.vatId} />
-            <Row label="Wirtschafts-IdNr. (§ 139c AO)" value={i.businessId} />
+            <Row label={t("imprint.registerCourt")} value={i.registerCourt} />
+            <Row label={t("imprint.registerNumber")} value={i.registerNumber} />
+            <Row label={t("imprint.vatId")} value={i.vatId} />
+            <Row label={t("imprint.businessId")} value={i.businessId} />
           </dl>
         </section>
       )}
 
       {(i.supervisoryAuthority || i.professionalTitle) && (
         <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-          <h2 className="text-lg font-semibold">Reglementierter Beruf</h2>
+          <h2 className="text-lg font-semibold">
+            {t("imprint.regulatedProfession")}
+          </h2>
           <dl className="space-y-2">
-            <Row label="Aufsichtsbehörde" value={i.supervisoryAuthority} />
-            <Row label="Berufsbezeichnung" value={i.professionalTitle} />
+            <Row
+              label={t("imprint.supervisoryAuthority")}
+              value={i.supervisoryAuthority}
+            />
+            <Row
+              label={t("imprint.professionalTitle")}
+              value={i.professionalTitle}
+            />
           </dl>
         </section>
       )}
 
       {i.responsibleForContent && (
         <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-          <h2 className="text-lg font-semibold">Inhaltlich Verantwortlich</h2>
+          <h2 className="text-lg font-semibold">
+            {t("imprint.responsibleForContent")}
+          </h2>
           <p className="text-sm text-slate-500">
-            Verantwortlich i.S.v. § 18 Abs. 2 MStV
+            {t("imprint.responsibleForContentBasis")}
           </p>
           <p>{i.responsibleForContent}</p>
         </section>
@@ -115,71 +139,65 @@ export default function ImprintPage() {
 
       {i.showEuDisputeResolutionNotice && (
         <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-          <h2 className="text-lg font-semibold">EU-Streitschlichtung</h2>
+          <h2 className="text-lg font-semibold">
+            {t("imprint.disputeResolution")}
+          </h2>
           <p className="text-sm">
-            Die Europäische Kommission stellt eine Plattform zur
-            Online-Streitbeilegung (OS) bereit:{" "}
-            <a
-              href="https://ec.europa.eu/consumers/odr/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
-            >
-              https://ec.europa.eu/consumers/odr/
-            </a>
-            . Unsere E-Mail-Adresse findest du oben in diesem Impressum.
+            {t.rich("imprint.disputeResolutionPlatform", {
+              url: ODR_URL,
+              link: (chunks) => (
+                <a
+                  href={ODR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
           </p>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Wir sind nicht bereit oder verpflichtet, an Streitbeilegungs-
-            verfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+            {t("imprint.disputeResolutionDeclined")}
           </p>
         </section>
       )}
 
       {i.additionalText && (
         <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-          <h2 className="text-lg font-semibold">Weitere Hinweise</h2>
+          <h2 className="text-lg font-semibold">
+            {t("imprint.additionalNotes")}
+          </h2>
           <p className="whitespace-pre-wrap">{i.additionalText}</p>
         </section>
       )}
 
       <section className="space-y-4 rounded-md border border-slate-200 p-6 dark:border-slate-800">
-        <h2 className="text-lg font-semibold">Haftungsausschluss</h2>
-        <h3 className="text-sm font-semibold">Inhalt des Onlineangebots</h3>
+        <h2 className="text-lg font-semibold">{t("imprint.disclaimer")}</h2>
+        <h3 className="text-sm font-semibold">
+          {t("imprint.disclaimerContentTitle")}
+        </h3>
         <p className="text-sm text-slate-700 dark:text-slate-500">
-          Die Inhalte unseres Online-Dienstes wurden mit größtmöglicher Sorgfalt
-          erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität
-          übernehmen wir jedoch keine Gewähr. Als Diensteanbieter sind wir gemäß
-          § 7 Abs. 1 DDG für eigene Inhalte verantwortlich. Nach §§ 8-10 DDG
-          sind wir jedoch nicht verpflichtet, übermittelte oder gespeicherte
-          fremde Informationen zu überwachen oder nach Umständen zu forschen,
-          die auf eine rechtswidrige Tätigkeit hinweisen.
+          {t("imprint.disclaimerContent")}
         </p>
 
-        <h3 className="text-sm font-semibold">Verweise und Links</h3>
+        <h3 className="text-sm font-semibold">
+          {t("imprint.disclaimerLinksTitle")}
+        </h3>
         <p className="text-sm text-slate-700 dark:text-slate-500">
-          Bei direkten oder indirekten Verweisen auf fremde Webseiten
-          („Hyperlinks&quot;), die außerhalb unseres Verantwortungsbereiches
-          liegen, würde eine Haftungsverpflichtung ausschließlich in dem Fall in
-          Kraft treten, in dem wir von den Inhalten Kenntnis haben und es uns
-          technisch möglich und zumutbar wäre, die Nutzung im Falle
-          rechtswidriger Inhalte zu verhindern.
+          {t("imprint.disclaimerLinks")}
         </p>
 
-        <h3 className="text-sm font-semibold">Urheberrecht</h3>
+        <h3 className="text-sm font-semibold">{t("imprint.copyrightTitle")}</h3>
         <p className="text-sm text-slate-700 dark:text-slate-500">
-          Die durch die Seitenbetreiber erstellten Inhalte und Werke unterliegen
-          dem deutschen Urheberrecht. Die Vervielfältigung, Bearbeitung,
-          Verbreitung und jede Art der Verwertung außerhalb der Grenzen des
-          Urheberrechtes bedürfen der schriftlichen Zustimmung des jeweiligen
-          Autors bzw. Erstellers.
+          {t("imprint.copyright")}
         </p>
       </section>
 
       <p className="pt-4 text-xs text-slate-500">
-        Stand: {new Date().toISOString().slice(0, 10)} ·{" "}
+        {t("asOf", { date: formatDate(new Date(), locale) })} ·{" "}
         <Link href="/legal/privacy" className="hover:underline">
-          Datenschutzerklärung
+          {t("imprint.privacyLink")}
         </Link>
       </p>
     </div>

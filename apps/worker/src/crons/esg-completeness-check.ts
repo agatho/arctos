@@ -123,6 +123,8 @@ export const processEsgCompletenessCheck = withCronInstrumentation(
                     reportId: report.id,
                     year: currentYear,
                     completeness: pct,
+                    bodyKey: "esg_completeness_low",
+                    bodyParams: { year: currentYear, completeness: pct },
                   },
                   createdAt: now,
                   updatedAt: now,

@@ -11,14 +11,14 @@ import { boOf } from "../../src/modeling/util";
 import type { BpmnShape } from "../../src/modeling/types";
 
 /**
- * Lane-Behandlung (Auftrag Punkt 4).
+ * Lane handling (assignment item 4).
  *
- * Die interessanten Zusicherungen sind nicht die Geometrie, sondern die
- * **Zugehörigkeit**: dass `flowNodeRef` nach jedem Umbau genau einen Eintrag
- * je Knoten hat, auf der richtigen Ebene, im richtigen Prozess. Die
- * Invarianten `LANE_REF_DUPLICATE` und `LANE_REF_FOREIGN_PROCESS` prüfen das
- * nach jeder Operation; die `expect` hier prüfen, dass die Zuordnung auch
- * *inhaltlich* stimmt.
+ * The interesting assurances are not the geometry but the **membership**:
+ * that after every restructuring `flowNodeRef` has exactly one entry per
+ * node, on the right level, in the right process. The invariants
+ * `LANE_REF_DUPLICATE` and `LANE_REF_FOREIGN_PROCESS` check that after every
+ * operation; the `expect` calls here check that the assignment is also
+ * correct *in substance*.
  */
 
 function poolHeight(session: Awaited<ReturnType<typeof openSession>>): number {
@@ -26,14 +26,14 @@ function poolHeight(session: Awaited<ReturnType<typeof openSession>>): number {
 }
 
 describe("lane.add", () => {
-  it("fügt eine Lane ein, vergrößert den Pool und schiebt die Geschwister", async () => {
+  it("inserts a lane, enlarges the pool and pushes the siblings", async () => {
     const session = await openSession(COLLABORATION);
     const before = poolHeight(session);
     const laneCountBefore = childLanes(session.shape("Pool_A")).length;
 
     operate(
       session,
-      "lane.add (unten)",
+      "lane.add (bottom)",
       () => {
         session.modeling.addLane(session.shape("Lane_A2"), "bottom");
       },
@@ -55,7 +55,7 @@ describe("lane.add", () => {
     session.destroy();
   });
 
-  it("legt die neue Lane semantisch in den LaneSet des Prozesses", async () => {
+  it("puts the new lane semantically into the process's LaneSet", async () => {
     const session = await openSession(COLLABORATION);
     const process = boOf(session.shape("Pool_A"))!["processRef"] as never;
     const before = semanticLanesOf(process).length;
@@ -68,20 +68,20 @@ describe("lane.add", () => {
     session.destroy();
   });
 
-  it("schiebt die Knoten unterhalb der Einfügestelle mit", async () => {
+  it("pushes the nodes below the insertion point along", async () => {
     const session = await openSession(COLLABORATION);
     const subBefore = session.shape("Sub_A").y;
 
     operate(
       session,
-      "lane.add (Knoten mitschieben)",
+      "lane.add (push nodes along)",
       () => {
         session.modeling.addLane(session.shape("Lane_A1"), "top");
       },
       {
         after: () => {
           expect(session.shape("Sub_A").y).toBeGreaterThan(subBefore);
-          // Der Subprozess bleibt in seiner Lane.
+          // The subprocess stays in its lane.
           expect(laneRefs(session, "Lane_A2")).toContain("Sub_A");
         },
       },
@@ -91,7 +91,7 @@ describe("lane.add", () => {
 });
 
 describe("lane.split", () => {
-  it("teilt eine Lane in gleich große Streifen und behält die ursprüngliche id", async () => {
+  it("splits a lane into equal strips and keeps the original id", async () => {
     const session = await openSession(COLLABORATION);
     const lane = session.shape("Lane_A2");
     const height = lane.height;
@@ -118,18 +118,18 @@ describe("lane.split", () => {
     session.destroy();
   });
 
-  it("legt in einem Pool ohne Lanes die ersten Lanes an", async () => {
+  it("creates the first lanes in a pool without lanes", async () => {
     const session = await openSession(COLLABORATION);
     const pool = session.modeling.createShape(
       { type: "bpmn:Participant" },
       { x: 120, y: 700, width: 600, height: 250 } as Bounds as never,
       session.root() as never,
     ) as unknown as BpmnShape;
-    session.assertInvariants("Pool angelegt");
+    session.assertInvariants("pool created");
 
     operate(
       session,
-      "lane.split (erster Umbau)",
+      "lane.split (first rebuild)",
       () => {
         session.modeling.splitLane(pool, 2);
       },
@@ -143,13 +143,13 @@ describe("lane.split", () => {
   });
 });
 
-describe("Pool in einem Prozessdiagramm", () => {
-  it("ist erlaubt — der Wurzelwechsel geschieht dabei", async () => {
-    // Früher war das hier eine Verbotsregel: Der Übergang Process →
-    // Collaboration war nicht gebaut, und ein Pool, der im Editor erscheint
-    // und in der Datei fehlt, wäre schlimmer als ein „geht nicht". Der
-    // Übergang ist inzwischen gebaut (`behaviors/ParticipantBehavior.ts`,
-    // `test/modeling/participant.test.ts`), also fällt das Verbot.
+describe("pool in a process diagram", () => {
+  it("is allowed — the root change happens along the way", async () => {
+    // This used to be a prohibition rule: the transition Process →
+    // Collaboration had not been built, and a pool that appears in the editor
+    // and is missing from the file would be worse than a "not possible". The
+    // transition has since been built (`behaviors/ParticipantBehavior.ts`,
+    // `test/modeling/participant.test.ts`), so the prohibition goes.
     const session = await openSession(SIMPLE_PROCESS);
     const rules = session.get<{ allowed(a: string, c?: unknown): unknown }>(
       "rules",
@@ -163,7 +163,7 @@ describe("Pool in einem Prozessdiagramm", () => {
     session.destroy();
   });
 
-  it("bleibt in einem Container verboten", async () => {
+  it("stays forbidden in a container", async () => {
     const session = await openSession(COLLABORATION);
     const rules = session.get<{ allowed(a: string, c?: unknown): unknown }>(
       "rules",
@@ -182,7 +182,7 @@ describe("Pool in einem Prozessdiagramm", () => {
 });
 
 describe("lane.remove", () => {
-  it("entfernt die Lane und lässt die Nachbarlane in die Lücke wachsen", async () => {
+  it("removes the lane and lets the neighbouring lane grow into the gap", async () => {
     const session = await openSession(COLLABORATION);
     const lane1Height = session.shape("Lane_A1").height;
 
@@ -196,7 +196,7 @@ describe("lane.remove", () => {
         after: () => {
           expect(session.has("Lane_A2")).toBe(false);
           expect(session.shape("Lane_A1").height).toBeGreaterThan(lane1Height);
-          // Der Subprozess lag in Lane_A2 und gehört nun zu Lane_A1.
+          // The subprocess was in Lane_A2 and now belongs to Lane_A1.
           expect(laneRefs(session, "Lane_A1")).toContain("Sub_A");
         },
         afterUndo: () => {
@@ -209,12 +209,12 @@ describe("lane.remove", () => {
     session.destroy();
   });
 
-  it("lässt die Knoten stehen — sie gehören dem Prozess, nicht der Lane", async () => {
+  it("leaves the nodes in place — they belong to the process, not to the lane", async () => {
     const session = await openSession(COLLABORATION);
 
     operate(
       session,
-      "lane.remove (Knoten bleiben)",
+      "lane.remove (nodes stay)",
       () => {
         session.modeling.removeLane(session.shape("Lane_A1"));
       },
@@ -229,15 +229,15 @@ describe("lane.remove", () => {
   });
 });
 
-describe("Lane-Zugehörigkeit", () => {
-  it("findet die innerste Lane, die einen Knoten enthält", async () => {
+describe("lane membership", () => {
+  it("finds the innermost lane that contains a node", async () => {
     const session = await openSession(COLLABORATION);
     const lane = laneFor(session.shape("Task_A1"));
     expect(lane?.id).toBe("Lane_A1");
     session.destroy();
   });
 
-  it("trägt einen neu erzeugten Knoten sofort in die Lane ein, in der er landet", async () => {
+  it("enters a newly created node at once into the lane it lands in", async () => {
     const session = await openSession(COLLABORATION);
 
     const created = operate(session, "shape.create in Lane", () =>
@@ -253,19 +253,19 @@ describe("Lane-Zugehörigkeit", () => {
     session.destroy();
   });
 
-  it("hält einen Knoten in genau einer Lane, auch nach mehrfachem Hin und Her", async () => {
+  it("keeps a node in exactly one lane, even after moving back and forth several times", async () => {
     const session = await openSession(COLLABORATION);
     const task = session.shape("Task_A1");
 
     for (let round = 0; round < 3; round += 1) {
-      operate(session, `Lane-Pendeln ${String(round)} hinunter`, () => {
+      operate(session, `lane shuttle ${String(round)} down`, () => {
         session.modeling.moveShape(
           task as never,
           { x: 0, y: 160 },
           task.parent as never,
         );
       });
-      operate(session, `Lane-Pendeln ${String(round)} hinauf`, () => {
+      operate(session, `lane shuttle ${String(round)} up`, () => {
         session.modeling.moveShape(
           task as never,
           { x: 0, y: -160 },
@@ -279,13 +279,13 @@ describe("Lane-Zugehörigkeit", () => {
     session.destroy();
   });
 
-  it("nimmt einen Knoten aus allen Lanes, wenn er den Pool verlässt", async () => {
+  it("takes a node out of all lanes when it leaves the pool", async () => {
     const session = await openSession(COLLABORATION);
     const start = session.shape("Start_A");
 
     operate(
       session,
-      "shape.move (Pool verlassen)",
+      "shape.move (leave pool)",
       () => {
         session.modeling.moveShape(
           start as never,
@@ -306,37 +306,37 @@ describe("Lane-Zugehörigkeit", () => {
   });
 });
 
-describe("Geschachtelte Lanes", () => {
-  it("hängt flowNodeRef an die innerste Lane", async () => {
+describe("nested lanes", () => {
+  it("attaches flowNodeRef to the innermost lane", async () => {
     const session = await openSession(NESTED_LANES);
     expect(laneRefs(session, "Lane_Innen1")).toEqual(["Task_N1"]);
     expect(laneRefs(session, "Lane_Innen2")).toEqual(["Task_N2"]);
-    // Die äußere Lane beansprucht die Knoten ihrer Kinder **nicht**.
+    // The outer lane does **not** claim the nodes of its children.
     expect(laneRefs(session, "Lane_Aussen")).toEqual([]);
     expect(laneFor(session.shape("Task_N1"))?.id).toBe("Lane_Innen1");
     session.destroy();
   });
 
-  it("lässt beim Entfernen einer inneren Lane die Geschwisterlane wachsen — nicht den Pool", async () => {
+  it("lets the sibling lane grow when an inner lane is removed — not the pool", async () => {
     const session = await openSession(NESTED_LANES);
     const poolHeightBefore = session.shape("Pool_N").height;
     const outerHeightBefore = session.shape("Lane_Aussen").height;
 
     operate(
       session,
-      "innere Lane entfernen",
+      "remove inner lane",
       () => {
         session.modeling.removeLane(session.shape("Lane_Innen1"));
       },
       {
         after: () => {
           expect(session.has("Lane_Innen1")).toBe(false);
-          // Die Geschwisterlane füllt die Lücke.
+          // The sibling lane fills the gap.
           expect(session.shape("Lane_Innen2").height).toBe(200);
-          // Weder der Pool noch die äußere Lane ändern ihre Größe.
+          // Neither the pool nor the outer lane changes its size.
           expect(session.shape("Pool_N").height).toBe(poolHeightBefore);
           expect(session.shape("Lane_Aussen").height).toBe(outerHeightBefore);
-          // Der Knoten der entfernten Lane gehört jetzt zur Geschwisterlane.
+          // The node of the removed lane now belongs to the sibling lane.
           expect(laneRefs(session, "Lane_Innen2").sort()).toEqual([
             "Task_N1",
             "Task_N2",
@@ -352,26 +352,26 @@ describe("Geschachtelte Lanes", () => {
     session.destroy();
   });
 
-  it("verkleinert beim Entfernen der letzten Lane einer Ebene nichts", async () => {
+  it("shrinks nothing when the last lane of a level is removed", async () => {
     const session = await openSession(NESTED_LANES);
     session.modeling.removeLane(session.shape("Lane_Innen1"));
-    session.assertInvariants("erste innere Lane weg");
+    session.assertInvariants("first inner lane gone");
     const outerBefore = session.shape("Lane_Aussen").height;
     const poolBefore = session.shape("Pool_N").height;
 
     operate(
       session,
-      "letzte innere Lane entfernen",
+      "remove last inner lane",
       () => {
         session.modeling.removeLane(session.shape("Lane_Innen2"));
       },
       {
         after: () => {
-          // Die äußere Lane verliert ihre Unterteilung, nicht ihre Größe.
+          // The outer lane loses its subdivision, not its size.
           expect(session.shape("Lane_Aussen").height).toBe(outerBefore);
           expect(session.shape("Pool_N").height).toBe(poolBefore);
           expect(childLanes(session.shape("Lane_Aussen"))).toHaveLength(0);
-          // Die Knoten hängen nun an der äußeren Lane.
+          // The nodes now hang off the outer lane.
           expect(laneRefs(session, "Lane_Aussen").sort()).toEqual([
             "Task_N1",
             "Task_N2",
@@ -382,28 +382,28 @@ describe("Geschachtelte Lanes", () => {
     session.destroy();
   });
 
-  it("lässt den Pool beim Entfernen seiner letzten Lane unverändert groß", async () => {
+  it("keeps the pool size unchanged when its last lane is removed", async () => {
     const session = await openSession(NESTED_LANES);
     const poolBefore = { ...boundsOfShape(session.shape("Pool_N")) };
 
     session.modeling.removeLane(session.shape("Lane_Aussen"));
-    session.assertInvariants("äußere Lane weg");
+    session.assertInvariants("outer lane gone");
     session.modeling.removeLane(session.shape("Lane_Unten"));
-    session.assertInvariants("letzte Lane weg");
+    session.assertInvariants("last lane gone");
 
     expect(boundsOfShape(session.shape("Pool_N"))).toEqual(poolBefore);
     expect(childLanes(session.shape("Pool_N"))).toHaveLength(0);
-    // Der Knoten, der in der letzten Lane lag, ist noch da.
+    // The node that lay in the last lane is still there.
     expect(session.has("Task_N3")).toBe(true);
     session.destroy();
   });
 
-  it("nimmt beim Entfernen einer äußeren Lane ihre Kind-Lanes mit", async () => {
+  it("takes the child lanes along when an outer lane is removed", async () => {
     const session = await openSession(NESTED_LANES);
 
     operate(
       session,
-      "äußere Lane mit Kindern entfernen",
+      "remove outer lane with children",
       () => {
         session.modeling.removeLane(session.shape("Lane_Aussen"));
       },
@@ -411,7 +411,7 @@ describe("Geschachtelte Lanes", () => {
         after: () => {
           expect(session.has("Lane_Innen1")).toBe(false);
           expect(session.has("Lane_Innen2")).toBe(false);
-          // Die Knoten bleiben — sie gehören dem Prozess.
+          // The nodes stay — they belong to the process.
           expect(session.has("Task_N1")).toBe(true);
           expect(session.has("Task_N2")).toBe(true);
         },

@@ -1,5 +1,5 @@
 {
-  "_comment": "#S13-25 Coverage-Ratsche. Von scripts/coverage-gate.mjs geprüft. Werte dürfen nur STEIGEN. Neu setzen über `node scripts/coverage-gate.mjs --update-baseline` in einem eigenen, begründeten Commit; eine Absenkung verlangt zusätzlich --reason und wird in _history festgehalten.",
+  "_comment": "#S13-25 Coverage ratchet. Checked by scripts/coverage-gate.mjs. Values may only RISE. Reset via `node scripts/coverage-gate.mjs --update-baseline` in a separate, justified commit; a lowering additionally requires --reason and is recorded in _history.",
   "_updatedAt": "2026-09-09",
   "totals": {
     "lines": 34.32,

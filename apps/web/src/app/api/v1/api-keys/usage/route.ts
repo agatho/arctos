@@ -26,6 +26,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const conditions = [eq(apiUsageLog.orgId, ctx.orgId)];
   if (query.data.apiKeyId)
     conditions.push(eq(apiUsageLog.apiKeyId, query.data.apiKeyId));
+  // [OP-176] `method` and `path` were validated and dropped.
+  if (query.data.method)
+    conditions.push(eq(apiUsageLog.method, query.data.method));
+  if (query.data.path) conditions.push(eq(apiUsageLog.path, query.data.path));
   if (query.data.startDate)
     conditions.push(gte(apiUsageLog.createdAt, new Date(query.data.startDate)));
   if (query.data.endDate)
@@ -46,5 +50,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(apiUsageLog)
     .where(and(...conditions));
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  // [OP-520] paginatedResponse already builds the Response; wrapping it in
+  // Response.json serialised the Response object itself, so the body was {}.
+  return paginatedResponse(rows, Number(count), page, limit);
 });

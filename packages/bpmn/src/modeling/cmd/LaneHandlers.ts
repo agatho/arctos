@@ -1,20 +1,20 @@
 /**
- * Lane hinzufügen, teilen, entfernen — mit Größenanpassung der Geschwister
- * und des Pools (Auftrag Punkt 4).
+ * Add, split, remove a lane — with resizing of the siblings and of the pool
+ * (brief, item 4).
  *
- * **Entwurfsentscheidung: zusammengesetzte Kommandos statt eigener Inverser.**
- * Jeder dieser Handler tut seine gesamte Arbeit in `preExecute` und ruft dabei
- * nur vorhandene Modellierungsoperationen auf (`createShape`, `resizeShape`,
- * `moveShape`, `removeShape`). Der `commandStack` von `diagram-js` fasst alles,
- * was während eines Kommandos ausgelöst wird, zu **einem** Undo-Schritt
- * zusammen. Damit ist das Inverse eines Lane-Umbaus die Summe der Inversen
- * seiner Teile — und die sind bereits geprüft.
+ * **Design decision: composite commands instead of inverses of our own.**
+ * Each of these handlers does all its work in `preExecute` and only calls
+ * existing modelling operations in doing so (`createShape`, `resizeShape`,
+ * `moveShape`, `removeShape`). The `commandStack` of `diagram-js` combines
+ * everything triggered during a command into **one** undo step. The inverse
+ * of a lane restructuring is thus the sum of the inverses of its parts — and
+ * those are already tested.
  *
- * Der Preis dafür sind Zwischenzustände, in denen die Geometrie kurz
- * inkonsistent ist (der Pool ist schon größer, die Lanes noch nicht
- * verschoben). Das ist vertretbar, weil kein Zwischenzustand nach außen
- * sichtbar wird: Der Invariantenprüfer läuft nach dem Kommando, und die
- * Invarianten dieser Schicht sind Referenz-, keine Geometrieinvarianten.
+ * The price for this is intermediate states in which the geometry is briefly
+ * inconsistent (the pool is already larger, the lanes not yet moved). That
+ * is acceptable because no intermediate state becomes visible to the
+ * outside: the invariant checker runs after the command, and the invariants
+ * of this layer are reference invariants, not geometry invariants.
  */
 
 import { isHorizontalDi } from "../di";
@@ -60,13 +60,13 @@ function sortByAxis(lanes: BpmnShape[], horizontal: boolean): BpmnShape[] {
   return [...lanes].sort((a, b) => (horizontal ? a.y - b.y : a.x - b.x));
 }
 
-/** Pool, unter dem die Lanes eines Elements hängen. */
+/** Pool under which the lanes of an element hang. */
 function poolOf(element: BpmnShape): BpmnShape | undefined {
   if (isParticipantShape(element)) return element;
   return participantOf(element);
 }
 
-/** Bewegliche Geschwister: Lanes und Knoten des Pools. */
+/** Movable siblings: lanes and nodes of the pool. */
 function movableChildren(pool: BpmnParent): BpmnShape[] {
   const children = (pool as BpmnShape).children ?? [];
   return children.filter((child): child is BpmnShape => isShapeElement(child));
@@ -95,8 +95,8 @@ export class AddLaneHandler {
     const lanes = sortByAxis(childLanes(pool), horizontal);
 
     if (lanes.length === 0) {
-      // Ein Pool ohne Lanes bekommt zwei auf einmal: eine einzelne Lane, die
-      // den ganzen Pool füllt, wäre reines Rauschen im XML.
+      // A pool without lanes gets two at once: a single lane filling the whole
+      // pool would be pure noise in the XML.
       addFirstLanes(this.modeling, pool, horizontal, 2);
       return;
     }
@@ -121,7 +121,7 @@ export class AddLaneHandler {
             ? reference.x
             : reference.x + reference.width;
 
-    // 1. Pool vergrößern
+    // 1. Enlarge the pool
     this.modeling.resizeShape(pool, {
       x: pool.x,
       y: pool.y,
@@ -129,13 +129,13 @@ export class AddLaneHandler {
       height: horizontal ? pool.height + size : pool.height,
     });
 
-    // 2. alles hinter der Einfügestelle verschieben
+    // 2. Move everything behind the insertion point
     //
-    // `moveElements`, nicht `moveShape`: nur das zusammengesetzte Kommando
-    // löst `label-support` und `attach-support` aus, die Beschriftungen und
-    // Boundary Events mitziehen. Mit `moveShape` bliebe die Beschriftung eines
-    // Ereignisses an der alten Stelle stehen — sichtbar, aber leicht zu
-    // übersehen, und in der DI dauerhaft falsch.
+    // `moveElements`, not `moveShape`: only the composite command triggers
+    // `label-support` and `attach-support`, which pull labels and boundary
+    // events along. With `moveShape` the label of an event would stay at the
+    // old place — visible, but easy to overlook, and permanently wrong in the
+    // DI.
     const delta = horizontal ? { x: 0, y: size } : { x: size, y: 0 };
     const moving = movableChildren(pool).filter(
       (child) => (horizontal ? child.y : child.x) >= insertAt,
@@ -144,7 +144,7 @@ export class AddLaneHandler {
       this.modeling.moveElements(moving, delta, pool);
     }
 
-    // 3. neue Lane einsetzen
+    // 3. Insert the new lane
     const bounds: Bounds = horizontal
       ? { x: reference.x, y: insertAt, width: reference.width, height: size }
       : { x: insertAt, y: reference.y, width: size, height: reference.height };
@@ -164,7 +164,7 @@ export class AddLaneHandler {
   }
 }
 
-/** Legt die ersten `count` Lanes in einen bislang lane-losen Pool. */
+/** Places the first `count` lanes into a pool that has had no lanes so far. */
 function addFirstLanes(
   modeling: ModelingLike,
   pool: BpmnShape,
@@ -189,7 +189,7 @@ function addFirstLanes(
   }
 }
 
-/** `count` gleich große Streifen über `bounds`, Rundungsrest in den letzten. */
+/** `count` equally sized strips over `bounds`, rounding remainder in the last. */
 export function sliceBounds(
   bounds: Bounds,
   count: number,
@@ -236,12 +236,12 @@ export class SplitLaneHandler {
   constructor(private readonly modeling: ModelingLike) {}
 
   /**
-   * Teilt eine Lane (oder einen Pool ohne Lanes) in `count` Streifen.
+   * Splits a lane (or a pool without lanes) into `count` strips.
    *
-   * Bei einer Lane bleibt die Lane selbst als **erster** Streifen bestehen und
-   * wird verkleinert; die übrigen entstehen neu. Das erhält die ID der
-   * bestehenden Lane und damit jeden Verweis darauf — ein Lane-Umbau darf
-   * keine Fremdreferenz brechen.
+   * For a lane, the lane itself remains as the **first** strip and is
+   * shrunk; the others are created new. That preserves the ID of the
+   * existing lane and thus every reference to it — a lane restructuring must
+   * not break any external reference.
    */
   preExecute(context: SplitLaneContext): void {
     const { shape } = context;
@@ -294,13 +294,13 @@ export class RemoveLaneHandler {
   constructor(private readonly modeling: ModelingLike) {}
 
   /**
-   * Entfernt eine Lane und schließt die Lücke.
+   * Removes a lane and closes the gap.
    *
-   * Die Knoten, die darin lagen, bleiben — sie gehören dem Prozess, nicht der
-   * Lane. Ihr `flowNodeRef` wandert automatisch zur vergrößerten
-   * Nachbar-Lane, weil der Updater die Zugehörigkeit nach jeder Größenänderung
-   * neu rechnet. Genau dafür ist `syncLaneMembership` auch an `shape.resize`
-   * gehängt.
+   * The nodes that lay in it remain — they belong to the process, not to the
+   * lane. Their `flowNodeRef` moves automatically to the enlarged
+   * neighbouring lane, because the updater recomputes membership after every
+   * size change. That is exactly why `syncLaneMembership` is also hooked onto
+   * `shape.resize`.
    */
   preExecute(context: RemoveLaneContext): void {
     const lane = context.shape;
@@ -316,22 +316,22 @@ export class RemoveLaneHandler {
     this.modeling.removeShape(lane);
 
     if (siblings.length === 0) {
-      // **Letzte Lane auf ihrer Ebene: nichts wird verkleinert.**
+      // **Last lane on its level: nothing is shrunk.**
       //
-      // Bis hierher schrumpfte der Pool um die Höhe der Lane. Das war falsch,
-      // und zwar deutlich: Eine einzelne Lane füllt ihren Container fast
-      // vollständig aus — der Pool wäre auf die Mindesthöhe zusammengefallen
-      // und hätte seinen eigenen Inhalt aus der Fläche geschoben. Bei einer
-      // geschachtelten Lane traf es zudem den falschen Container: geschrumpft
-      // wurde der Pool, obwohl die Lane in einer Eltern-Lane lag.
+      // Until now the pool shrank by the height of the lane. That was wrong,
+      // and clearly so: a single lane fills its container almost
+      // completely — the pool would have collapsed to its minimum height and
+      // pushed its own content off the canvas. For a nested lane it also hit
+      // the wrong container: the pool was shrunk although the lane lay in a
+      // parent lane.
       //
-      // Richtig ist die einfachere Aussage: Der Container verliert seine
-      // Unterteilung, nicht seine Größe. Der Inhalt bleibt, wo er ist, und die
-      // Zugehörigkeit rechnet der Updater neu.
+      // The right statement is the simpler one: the container loses its
+      // subdivision, not its size. The content stays where it is, and the
+      // updater recomputes membership.
       return;
     }
 
-    // Der Nachbar davor wächst in die Lücke; gibt es keinen, der dahinter.
+    // The neighbour before grows into the gap; if there is none, the one after.
     const before = siblings
       .filter((candidate) =>
         horizontal ? candidate.y < lane.y : candidate.x < lane.x,
@@ -366,7 +366,7 @@ export class RemoveLaneHandler {
   }
 }
 
-/** Ist dieses Element eine Lane oder ein Pool, auf dem Lane-Kommandos laufen? */
+/** Is this element a lane or a pool on which lane commands run? */
 export function isLaneTarget(element: BpmnElement | undefined): boolean {
   return (
     is(boOf(element), "bpmn:Lane") || is(boOf(element), "bpmn:Participant")

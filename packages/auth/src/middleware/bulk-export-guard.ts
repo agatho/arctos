@@ -1,20 +1,21 @@
-// #WP3-S02-07 (High) — Massenexport: Rolle, Mengenbegrenzung, Vier-Augen,
-// belastbare Protokollierung.
+// #WP3-S02-07 (High) — Bulk export: role, volume limit, four-eyes approval,
+// reliable logging.
 //
-// Befund (`apps/web/src/app/api/v1/export/bulk/route.ts:7-31`):
-//   * `withAuth()` ohne Rollen und ohne `requireModule` — jede Rolle,
-//     einschliesslich `viewer`, durfte exportieren;
-//   * der Filter ist fest `{}`, es wird also jeweils der VOLLSTAENDIGE
-//     Datenbestand der Org exportiert;
-//   * keine Obergrenze fuer `entityTypes`, kein Rate-Limit
-//     (`rateLimit` steht in 5 von 1.357 Routendateien, diese gehoert nicht dazu);
-//   * die Protokollierung ist best-effort und verschluckt Fehler, der Export
-//     gelingt also auch dann, wenn `data_export_log` nicht geschrieben werden
-//     kann — der klassische Insider-Exfiltrationspfad ohne Nachweis.
+// Finding (`apps/web/src/app/api/v1/export/bulk/route.ts:7-31`):
+//   * `withAuth()` without roles and without `requireModule` — every role,
+//     including `viewer`, was allowed to export;
+//   * the filter is fixed at `{}`, so each export covers the org's COMPLETE
+//     data set;
+//   * no upper bound on `entityTypes`, no rate limit
+//     (`rateLimit` appears in 5 of 1,357 route files, this is not one of them);
+//   * logging is best-effort and swallows errors, so the export succeeds
+//     even when `data_export_log` cannot be written — the classic insider
+//     exfiltration path without a trace.
 //
-// DATEIHOHEIT: `apps/web/src/app/api/v1/export/**` gehoert WP8. Dieses Paket
-// stellt deshalb den Mechanismus bereit und uebergibt den Einbau als Notiz —
-// siehe /work/audit/remediation/WP3.md, Abschnitt "Bedarf an andere Pakete".
+// FILE OWNERSHIP: `apps/web/src/app/api/v1/export/**` belongs to WP8. This
+// package therefore provides the mechanism and hands over the integration as
+// a note — see /work/audit/remediation/WP3.md, section "Needs from other
+// packages".
 
 import type { UserRole } from "@grc/shared";
 

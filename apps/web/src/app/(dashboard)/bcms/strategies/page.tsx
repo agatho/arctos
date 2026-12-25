@@ -42,9 +42,9 @@ function StrategyListInner() {
   const [newProcessId, setNewProcessId] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data: items = [],
     isPending: loading,
@@ -137,7 +137,7 @@ function StrategyListInner() {
               type="text"
               value={newProcessId}
               onChange={(e) => setNewProcessId(e.target.value)}
-              placeholder="Process ID (UUID)"
+              placeholder={t("strategy.processIdPlaceholder")}
               className="rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
             <select
@@ -192,7 +192,7 @@ function StrategyListInner() {
                   {t("common.name")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
-                  Type
+                  {t("strategy.typeLabel")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
                   {t("strategy.rtoTarget")}
@@ -207,7 +207,7 @@ function StrategyListInner() {
                   {t("strategy.requiredStaff")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
-                  Active
+                  {t("strategy.activeColumn")}
                 </th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">
                   {t("common.actions")}

@@ -1,14 +1,14 @@
 /// <reference lib="dom" />
 
 /**
- * Die Editor-Schicht: alles, was zwischen Nutzerhand und Modellierungsschicht
- * liegt.
+ * The editor layer: everything that lies between the user's hand and the
+ * modelling layer.
  *
- * Sie hält keinen Modellzustand und erfindet keine BPMN-Regeln. Was erlaubt
- * ist, beantwortet `rules` aus `src/modeling`; was geschieht, führt `modeling`
- * aus; was gezeichnet wird, entscheidet `src/draw`. Diese Schicht entscheidet
- * nur, **wie man es sagt** — mit Maus und mit Tastatur, und beides über
- * denselben Weg, damit sich die zwei Bedienarten nicht auseinanderentwickeln.
+ * It holds no model state and invents no BPMN rules. What is allowed is
+ * answered by `rules` from `src/modeling`; what happens is carried out by
+ * `modeling`; what gets drawn is decided by `src/draw`. This layer decides
+ * only **how you say it** — with mouse and with keyboard, and both through
+ * the same path, so that the two modes of operation do not drift apart.
  */
 
 import MoveModule from "diagram-js/lib/features/move/index.js";
@@ -25,9 +25,11 @@ import type { EditorConfig } from "./types";
 export {
   DEFAULT_PALETTE_ITEMS,
   PALETTE_GROUPS,
+  defaultPaletteItems,
   eventDefinitionTypeOf,
   groupsOf,
   paletteCatalog,
+  paletteGroups,
   replaceFamilyOf,
   replaceOptionsFor,
   type PaletteCatalogOptions,
@@ -66,6 +68,7 @@ export {
   HELP_CLASS,
   KEY_BINDINGS,
   buildHelp,
+  keyBindings,
   type KeyBinding,
 } from "./KeyboardHelp";
 export { BendpointEditing } from "./BendpointEditing";
@@ -95,7 +98,9 @@ export {
   TOOL_IDS,
   TOOL_LABELS,
   directionOf,
+  toolLabels,
   type ToolId,
+  type ToolLabel,
 } from "./Tools";
 export {
   RangeSelection,
@@ -126,14 +131,13 @@ export interface EditorSessionOptions extends ModelingSessionOptions {
 }
 
 /**
- * Eine bearbeitbare Sitzung mit vollständiger Bedienschicht.
+ * An editable session with the complete interaction layer.
  *
- * Bewusst **keine zweite Komponente**: `ModelingSession` ist der vorhandene
- * Einstieg der Modellierungsschicht (und laut ihrer eigenen Beschreibung der
- * Ort, an dem später die React-Fassade aufsetzt). Hier kommt nur die
- * Modulliste dazu. Wer den Editor in einen fremden `diagram-js`-Aufbau hängen
- * will, nimmt stattdessen {@link editorModule} beziehungsweise
- * {@link editorModulesFor}.
+ * Deliberately **not a second component**: `ModelingSession` is the existing
+ * entry point of the modelling layer (and, by its own description, the place
+ * where the React facade will later sit on top). Only the module list is
+ * added here. Anyone who wants to hang the editor into a foreign `diagram-js`
+ * setup uses {@link editorModule} or {@link editorModulesFor} instead.
  */
 export async function createEditorSession(
   xml: string,
@@ -148,10 +152,10 @@ export async function createEditorSession(
       SnappingModule,
       editorModule,
       ...(additionalModules ?? []),
-      // Der Dienstname ist wörtlich `config.editor`: `didi` löst einen Namen
-      // mit Punkt nur dann über das Optionsobjekt auf, wenn es keinen Anbieter
-      // dieses Namens gibt. So lässt sich die Konfiguration als Modul
-      // nachreichen, ohne die Optionen von `ModelingSession` aufzubohren.
+      // The service name is literally `config.editor`: `didi` resolves a name
+      // containing a dot via the options object only if there is no provider
+      // of that name. This way the configuration can be supplied later as a
+      // module without widening the options of `ModelingSession`.
       ...(editor ? [{ "config.editor": ["value", editor] }] : []),
     ],
   });

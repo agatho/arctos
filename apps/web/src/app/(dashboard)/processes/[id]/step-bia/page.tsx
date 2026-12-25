@@ -1,21 +1,23 @@
 "use client";
 
-// [ARCTOS-FULL-2026-08-31 · OP-001] Pflegemaske 4 von 4 — `process_step_bia`.
+// [ARCTOS-FULL-2026-08-31 · OP-001] Maintenance form 4 of 4 — `process_step_bia`.
 //
-// MTPD, RTO und RPO in MINUTEN und je Schritt. `bia_process_impact` führt
-// `mtpd_hours` je Prozess; §3.10 rechnet den Reisspunkt aber als Minimum über
-// die Schritte — ohne Elementebene gäbe es nichts zu minimieren, und die Zahl
-// in der Kopfzeile wäre geschätzt statt gerechnet (STUFE2-E §1.5).
+// MTPD, RTO and RPO in MINUTES and per step. `bia_process_impact` carries
+// `mtpd_hours` per process; §3.10, however, computes the breaking point as
+// the minimum over the steps — without the element level there would be
+// nothing to minimise, and the number in the header would be estimated
+// rather than computed (STUFE2-E §1.5).
 //
-// `workaroundMaxDurationMinutes` behandelt 0 als Wert, nicht als Leere: 0
-// heisst „die Übergangslösung trägt nicht" (§7.4). Deshalb steht im
-// Eingabefeld eine leere Zeichenkette für „nicht bewertet" und die Umwandlung
-// benutzt `=== "" ? null : Number(...)`, nicht `Number(...) || null`.
+// `workaroundMaxDurationMinutes` treats 0 as a value, not as empty: 0
+// means "the workaround does not hold" (§7.4). That is why the input field
+// holds an empty string for "not assessed" and the conversion uses
+// `=== "" ? null : Number(...)`, not `Number(...) || null`.
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -31,7 +33,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { fetchJson, ApiRequestError } from "@/lib/api-client";
+import { fetchJson } from "@/lib/api-client";
 
 const CRITICALITIES = ["very_high", "high", "medium", "low"] as const;
 type Criticality = (typeof CRITICALITIES)[number];
@@ -79,7 +81,7 @@ interface Draft {
 const num = (v: number | null | undefined) =>
   v === null || v === undefined ? "" : String(v);
 
-/** `""` heisst „nicht bewertet", `"0"` heisst 0. Der Unterschied ist der Punkt. */
+/** `""` means "not assessed", `"0"` means 0. The difference is the point. */
 const toNumberOrNull = (v: string): number | null =>
   v.trim() === "" ? null : Number(v);
 
@@ -99,6 +101,9 @@ export default function StepBiaPage() {
   const params = useParams<{ id: string }>();
   const processId = params?.id ?? "";
   const t = useTranslations("processGrc");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-506] A string, so the loader can depend on it without re-running.
+  const loadFailedText = t("common.loadFailed");
 
   const [resp, setResp] = useState<BiaResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -120,15 +125,11 @@ export default function StepBiaPage() {
       for (const s of json.data) next[s.id] = draftOf(s);
       setDrafts(next);
     } catch (e) {
-      setError(
-        e instanceof ApiRequestError
-          ? (e.detail ?? e.message)
-          : (e as Error).message,
-      );
+      setError(apiErrorMessage(e, loadFailedText));
     } finally {
       setLoading(false);
     }
-  }, [processId]);
+  }, [processId, apiErrorMessage, loadFailedText]);
 
   useEffect(() => {
     void load();
@@ -169,10 +170,7 @@ export default function StepBiaPage() {
     } catch (e) {
       setRowError((p) => ({
         ...p,
-        [step.id]:
-          e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
+        [step.id]: apiErrorMessage(e, t("common.saveFailed")),
       }));
     } finally {
       setSavingId(null);
@@ -189,10 +187,7 @@ export default function StepBiaPage() {
     } catch (e) {
       setRowError((p) => ({
         ...p,
-        [step.id]:
-          e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
+        [step.id]: apiErrorMessage(e, t("common.actionFailed")),
       }));
     } finally {
       setSavingId(null);

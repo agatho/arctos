@@ -1,0 +1,115 @@
+{
+  "source": "coso_icif_2013",
+  "entries": [
+    {
+      "code": "CE",
+      "name_de": "Kontrollumfeld",
+      "description_de": "Gesamtheit der Standards, Prozesse und Strukturen, auf denen die Durchführung der internen Kontrolle beruht."
+    },
+    {
+      "code": "CE-1",
+      "name_de": "Prinzip 1: Integrität und Ethik",
+      "description_de": "Die Organisation bekennt sich erkennbar zu Integrität und ethischen Werten."
+    },
+    {
+      "code": "CE-2",
+      "name_de": "Prinzip 2: Unabhängigkeit des Aufsichtsorgans",
+      "description_de": "Das Aufsichtsorgan ist vom Management unabhängig und nimmt seine Überwachungsfunktion wahr."
+    },
+    {
+      "code": "CE-3",
+      "name_de": "Prinzip 3: Organisationsstruktur",
+      "description_de": "Das Management legt Strukturen, Berichtslinien, Befugnisse und Verantwortlichkeiten fest."
+    },
+    {
+      "code": "CE-4",
+      "name_de": "Prinzip 4: Kompetenz",
+      "description_de": "Die Organisation setzt sich dafür ein, kompetente Mitarbeitende zu gewinnen, zu entwickeln und zu halten."
+    },
+    {
+      "code": "CE-5",
+      "name_de": "Prinzip 5: Verantwortlichkeit",
+      "description_de": "Die Organisation zieht Personen für ihre Aufgaben im Rahmen der internen Kontrolle zur Rechenschaft."
+    },
+    {
+      "code": "RA",
+      "name_de": "Risikobewertung",
+      "description_de": "Dynamischer und iterativer Prozess zur Ermittlung und Beurteilung von Risiken für die Zielerreichung."
+    },
+    {
+      "code": "RA-6",
+      "name_de": "Prinzip 6: Klare Ziele",
+      "description_de": "Die Organisation formuliert ihre Ziele so klar, dass sich die zugehörigen Risiken ermitteln lassen."
+    },
+    {
+      "code": "RA-7",
+      "name_de": "Prinzip 7: Risikoidentifikation",
+      "description_de": "Die Organisation ermittelt und analysiert Risiken für die Erreichung ihrer Ziele."
+    },
+    {
+      "code": "RA-8",
+      "name_de": "Prinzip 8: Betrugsrisiko",
+      "description_de": "Die Organisation berücksichtigt bei der Risikobeurteilung die Möglichkeit von Betrug (Fraud)."
+    },
+    {
+      "code": "RA-9",
+      "name_de": "Prinzip 9: Änderungsmanagement",
+      "description_de": "Die Organisation ermittelt und beurteilt Veränderungen, die das interne Kontrollsystem wesentlich beeinflussen können."
+    },
+    {
+      "code": "CA",
+      "name_de": "Kontrollaktivitäten",
+      "description_de": "In Richtlinien und Verfahren festgelegte Maßnahmen, die sicherstellen sollen, dass Vorgaben des Managements umgesetzt werden."
+    },
+    {
+      "code": "CA-10",
+      "name_de": "Prinzip 10: Kontrollauswahl",
+      "description_de": "Die Organisation wählt Kontrollaktivitäten aus und entwickelt sie, um Risiken zu mindern."
+    },
+    {
+      "code": "CA-11",
+      "name_de": "Prinzip 11: Technologiekontrollen",
+      "description_de": "Die Organisation wählt allgemeine Kontrollaktivitäten über die eingesetzte Technologie aus und entwickelt sie."
+    },
+    {
+      "code": "CA-12",
+      "name_de": "Prinzip 12: Richtlinien und Verfahren",
+      "description_de": "Die Organisation setzt Kontrollaktivitäten über Richtlinien und Verfahren um."
+    },
+    {
+      "code": "IC",
+      "name_de": "Information und Kommunikation",
+      "description_de": "Informationen, die die Organisation benötigt, um ihre Aufgaben im Rahmen der internen Kontrolle wahrzunehmen."
+    },
+    {
+      "code": "IC-13",
+      "name_de": "Prinzip 13: Qualitätsinformationen",
+      "description_de": "Die Organisation beschafft oder erzeugt relevante, qualitativ hochwertige Informationen und nutzt sie."
+    },
+    {
+      "code": "IC-14",
+      "name_de": "Prinzip 14: Interne Kommunikation",
+      "description_de": "Die Organisation kommuniziert intern die Informationen, die für das Funktionieren der internen Kontrolle erforderlich sind."
+    },
+    {
+      "code": "IC-15",
+      "name_de": "Prinzip 15: Externe Kommunikation",
+      "description_de": "Die Organisation kommuniziert mit Externen über Sachverhalte, die die interne Kontrolle betreffen."
+    },
+    {
+      "code": "MA",
+      "name_de": "Überwachungsaktivitäten",
+      "description_de": "Laufende Beurteilungen, gesonderte Beurteilungen oder eine Kombination davon, um festzustellen, ob die Komponenten vorhanden sind und funktionieren."
+    },
+    {
+      "code": "MA-16",
+      "name_de": "Prinzip 16: Laufende/separate Bewertungen",
+      "description_de": "Die Organisation wählt laufende und/oder gesonderte Beurteilungen aus, entwickelt sie und führt sie durch."
+    },
+    {
+      "code": "MA-17",
+      "name_de": "Prinzip 17: Mängelmeldung",
+      "description_de": "Die Organisation beurteilt Mängel der internen Kontrolle und kommuniziert sie zeitnah."
+    }
+  ]
+}

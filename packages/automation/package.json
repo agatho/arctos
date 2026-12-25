@@ -15,7 +15,7 @@
     "@grc/shared": "^0.1.0"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.7",
     "vitest": "^4.1.5"
   }

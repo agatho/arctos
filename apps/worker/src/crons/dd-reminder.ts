@@ -91,6 +91,13 @@ export const processDdReminder = withCronInstrumentation(
                 daysRemaining: daysUntilDeadline,
                 progressPercent: session.progressPercent,
                 deadline: deadline.toISOString(),
+                bodyKey: "dd_reminder_questionnaire_due",
+                bodyParams: {
+                  vendorName: session.vendorName,
+                  supplierEmail: session.supplierEmail,
+                  days: daysUntilDeadline,
+                  progress: session.progressPercent,
+                },
               },
               createdAt: now,
               updatedAt: now,

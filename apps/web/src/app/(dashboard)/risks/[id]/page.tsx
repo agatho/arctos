@@ -34,6 +34,10 @@ import { EntityDocumentsPanel } from "@/components/documents/entity-documents-pa
 import { AiControlSuggestionsDialog } from "@/components/risk/ai-control-suggestions-dialog";
 import { RiskAcceptancePanel } from "@/components/risk/risk-acceptance-panel";
 import {
+  EditTreatmentButton,
+  useCanAddTreatment,
+} from "@/components/risk/treatment-edit-dialog";
+import {
   formatCurrency as formatMoney,
   useDateFormat,
 } from "@/lib/format-date";
@@ -57,6 +61,8 @@ import {
 } from "@/components/ui/dialog";
 
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { enumLabel } from "@/lib/enum-label";
+import { useAuditLabels } from "@/lib/audit-labels";
 import type {
   Risk,
   RiskTreatment,
@@ -68,6 +74,7 @@ import type {
   KriAlertStatus,
   KriTrend,
 } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -185,13 +192,13 @@ function scoreBadge(score: number | null | undefined): {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Diese Funktion steht ausserhalb
- * der Komponente und kann deshalb keinen Hook lesen; sie nimmt das
- * Gebietsschema als Parameter — dieselbe Loesung, die Welle 5a fuer die drei
- * Datumshelfer gewaehlt hat.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] This function lives outside
+ * the component and therefore cannot read a hook; it takes the locale as a
+ * parameter — the same solution Wave 5a chose for the three date
+ * helpers.
  *
- * Sie stand auf `"en-US"` und war damit der umgekehrte Fall von OP-203: ein
- * DEUTSCHER Leser sah auf der Risikodetailseite "€1,234" statt "1.234 €".
+ * It was set to `"en-US"` and was thus the reverse case of OP-203: a
+ * GERMAN reader saw "€1,234" instead of "1.234 €" on the risk detail page.
  */
 function formatCurrency(
   locale: string,
@@ -229,6 +236,7 @@ function MiniHeatMap({
   residualL: number | null | undefined;
   residualI: number | null | undefined;
 }) {
+  const t = useTranslations("risk.detail");
   const cellSize = 56;
   const gap = 4;
   const labelW = 20;
@@ -300,7 +308,11 @@ function MiniHeatMap({
                 labelW + (inherentI - 1) * (cellSize + gap) + cellSize / 2 - 10,
               top: (5 - inherentL) * (cellSize + gap) + cellSize / 2 - 10,
             }}
-            title={`Inherent: L${inherentL} x I${inherentI}`}
+            title={t("heatDotTitle", {
+              label: t("inherent"),
+              l: inherentL,
+              i: inherentI,
+            })}
           />
         )}
 
@@ -313,17 +325,21 @@ function MiniHeatMap({
                 labelW + (residualI - 1) * (cellSize + gap) + cellSize / 2 - 10,
               top: (5 - residualL) * (cellSize + gap) + cellSize / 2 - 10,
             }}
-            title={`Residual: L${residualL} x I${residualI}`}
+            title={t("heatDotTitle", {
+              label: t("residual"),
+              l: residualL,
+              i: residualI,
+            })}
           />
         )}
       </div>
       <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
         <span className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded-full bg-slate-800" /> Inherent
+          <span className="w-3 h-3 rounded-full bg-slate-800" /> {t("inherent")}
         </span>
         <span className="flex items-center gap-1">
           <span className="w-3 h-3 rounded-full border-2 border-slate-800 bg-white" />{" "}
-          Residual
+          {t("residual")}
         </span>
       </div>
     </div>
@@ -341,6 +357,7 @@ function KriSparkline({
   measurements: KRIMeasurement[];
   alertStatus: KriAlertStatus;
 }) {
+  const tRisk = useTranslations("risk");
   const { formatDate } = useDateFormat();
   const lineColor =
     alertStatus === "red"
@@ -362,7 +379,7 @@ function KriSparkline({
   if (data.length < 2) {
     return (
       <div className="flex items-center justify-center h-[60px] text-xs text-gray-400">
-        Not enough data
+        {tRisk("chartState.notEnoughData")}
       </div>
     );
   }
@@ -392,6 +409,9 @@ function KriSparkline({
 
 function RiskDetailContent() {
   const t = useTranslations("risk.detail");
+  // [OP-496] Linked-control type/status and audit entries were shown as stored.
+  const controlsT = useTranslations("controls");
+  const auditLabel = useAuditLabels();
   const params = useParams();
   const _router = useRouter();
   const riskId = params.id as string;
@@ -423,6 +443,8 @@ function RiskDetailContent() {
     status: "planned" as TreatmentStatus,
   });
   const [savingTreatment, setSavingTreatment] = useState(false);
+  // [OP-515] the add button only for roles the treatment route admits
+  const canAddTreatment = useCanAddTreatment();
 
   // Add measurement form
   const [measKriId, setMeasKriId] = useState<string | null>(null);
@@ -433,14 +455,14 @@ function RiskDetailContent() {
   // Fetch risk data
   // ---------------------------------------------------------------------------
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`) — fuer alle vier Abrufe
-  // dieser Seite und die Budgetliste je eine Abfrage mit eigenem Schluessel.
-  // Das Bewertungsformular wurde bisher bei JEDEM Abruf aus der Antwort neu
-  // befuellt (auch waehrend der Nutzer darin tippte); es wird jetzt beim
-  // Betreten des Bearbeitungsmodus aus dem geladenen Stand befuellt — siehe
-  // den Knopf „Bewertung bearbeiten".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`) — one query with its own key for
+  // each of the four fetches of this page and for the budget list. The
+  // assessment form used to be refilled from the response on EVERY fetch
+  // (even while the user was typing in it); it is now filled from the
+  // loaded state on entering edit mode — see the "Edit assessment"
+  // button.
   const {
     data: riskData = null,
     isPending: loading,
@@ -460,8 +482,8 @@ function RiskDetailContent() {
     await refetchRisk();
   }, [refetchRisk]);
 
-  // Fetch KRIs linked to this risk. Eine nicht-ok-Antwort liefert wie vorher
-  // eine leere Liste.
+  // Fetch KRIs linked to this risk. A non-ok response yields an empty list,
+  // as before.
   const {
     data: kris = [],
     isPending: krisLoading,
@@ -498,7 +520,7 @@ function RiskDetailContent() {
     await refetchKris();
   }, [refetchKris]);
 
-  // Fetch audit log. Eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // Fetch audit log. A non-ok response yields an empty list, as before.
   const {
     data: auditLog = [],
     isPending: auditLoading,
@@ -519,8 +541,8 @@ function RiskDetailContent() {
     await refetchAuditLog();
   }, [refetchAuditLog]);
 
-  // Fetch linkages. Die vier Teile wurden immer zusammen geholt — daher EINE
-  // Abfrage; ein Netzfehler laesst wie vorher alle Teile leer.
+  // Fetch linkages. The four parts were always fetched together — hence ONE
+  // query; a network error leaves all parts empty, as before.
   const {
     data: linkages,
     isPending: linkagesLoading,
@@ -539,19 +561,19 @@ function RiskDetailContent() {
           fetch(`/api/v1/risks/${riskId}/framework-mappings?limit=50`),
           fetch(`/api/v1/risks/${riskId}/process-links?limit=50`),
           fetch(`/api/v1/risks/${riskId}/asset-links?limit=50`),
-          // [ARCTOS-FULL-2026-08-31 · Welle 8a] Hier stand
-          // `fetch("/api/v1/controls?riskId=" + riskId + "&limit=50")`.
-          // `GET /api/v1/controls` fuehrt seit #WAVE6-CROSS-01 eine strikte
-          // Erlaubnisliste (`paginate({ allowedParams: [...] })`) und beantwortet
-          // jeden unbekannten Parameter mit 422 — gemessen:
+          // [ARCTOS-FULL-2026-08-31 · Wave 8a] There used to be
+          // `fetch("/api/v1/controls?riskId=" + riskId + "&limit=50")` here.
+          // Since #WAVE6-CROSS-01, `GET /api/v1/controls` carries a strict
+          // allow-list (`paginate({ allowedParams: [...] })`) and answers
+          // every unknown parameter with 422 — measured:
           //   422 {"fieldErrors":{"riskId":["is not a recognized query parameter"]}}
-          // Der Zweig `if (clRes?.ok)` war damit nie wahr: die Karte
-          // „Verknuepfte Kontrollen" meldete IMMER „Keine Kontrollen verknuepft",
-          // auch wenn `risk_control` Zeilen hatte. Dieselbe Welle hat mit
-          // `GET /api/v1/risks/:id/controls` (#WAVE6-CROSS-02) den richtigen
-          // Endpunkt angelegt; nur die Aufrufstelle blieb stehen.
-          // Kein `.catch(() => null)` mehr: ein Netzwerkfehler gehoert in das
-          // `try` darum, nicht in eine stille leere Liste.
+          // The branch `if (clRes?.ok)` was therefore never true: the
+          // "Linked controls" card ALWAYS reported "No controls linked",
+          // even when `risk_control` had rows. The same wave created the
+          // correct endpoint with `GET /api/v1/risks/:id/controls`
+          // (#WAVE6-CROSS-02); only the call site was left behind.
+          // No more `.catch(() => null)`: a network error belongs in the
+          // surrounding `try`, not in a silent empty list.
           fetch(`/api/v1/risks/${riskId}/controls`),
         ]);
 
@@ -573,7 +595,7 @@ function RiskDetailContent() {
             (c: UnvalidatedJson) => ({
               id: c.id,
               linkId: c.linkId ?? c.id,
-              title: c.title ?? "Kontrolle",
+              title: c.title ?? t("linkedControls.untitled"),
               status: c.status ?? "designed",
               controlType: c.controlType ?? "preventive",
             }),
@@ -594,8 +616,8 @@ function RiskDetailContent() {
     await refetchLinkages();
   }, [refetchLinkages]);
 
-  // Budgets fuer den Massnahmen-Dialog. Der Antwortkoerper wird wie vorher
-  // ohne `ok`-Pruefung gelesen; ein Fehler laesst die Liste wie vorher leer.
+  // Budgets for the treatment dialog. The response body is read without an
+  // `ok` check, as before; an error leaves the list empty, as before.
   const { data: treatmentBudgets = [] } = useQuery<TreatmentBudget[]>({
     queryKey: ["budgets", "list", 100],
     queryFn: async () => {
@@ -1169,9 +1191,18 @@ function RiskDetailContent() {
                           <p className="text-sm font-medium text-gray-900">
                             {tr.description}
                           </p>
-                          <Badge className={treatmentStatusColors[tr.status]}>
-                            {t(`treatmentStatuses.${tr.status}`)}
-                          </Badge>
+                          <div className="flex items-center gap-1">
+                            <Badge className={treatmentStatusColors[tr.status]}>
+                              {t(`treatmentStatuses.${tr.status}`)}
+                            </Badge>
+                            {/* [OP-515] progress a treatment, not only add one */}
+                            <EditTreatmentButton
+                              riskId={riskId}
+                              riskOwnerId={r.ownerId}
+                              treatment={tr}
+                              onSaved={fetchRisk}
+                            />
+                          </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
                           {tr.responsibleName && (
@@ -1211,175 +1242,177 @@ function RiskDetailContent() {
           )}
 
           {/* Add treatment button + dialog */}
-          <Dialog
-            open={treatmentDialogOpen}
-            onOpenChange={setTreatmentDialogOpen}
-          >
-            <DialogTrigger asChild>
-              <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-                <Plus size={14} />
-                {t("addTreatment")}
-              </button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{t("addTreatment")}</DialogTitle>
-                <DialogDescription>
-                  {t("treatmentDescription")}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-3">
-                <textarea
-                  value={treatmentForm.description}
-                  onChange={(e) =>
-                    setTreatmentForm((f) => ({
-                      ...f,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder={t("treatmentDescription")}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  rows={3}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="date"
-                    value={treatmentForm.dueDate}
+          {canAddTreatment && (
+            <Dialog
+              open={treatmentDialogOpen}
+              onOpenChange={setTreatmentDialogOpen}
+            >
+              <DialogTrigger asChild>
+                <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                  <Plus size={14} />
+                  {t("addTreatment")}
+                </button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t("addTreatment")}</DialogTitle>
+                  <DialogDescription>
+                    {t("treatmentDescription")}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3">
+                  <textarea
+                    value={treatmentForm.description}
                     onChange={(e) =>
                       setTreatmentForm((f) => ({
                         ...f,
-                        dueDate: e.target.value,
+                        description: e.target.value,
                       }))
                     }
-                    className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    placeholder={t("treatmentDescription")}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    rows={3}
                   />
-                  <input
-                    type="number"
-                    value={treatmentForm.costEstimate}
-                    onChange={(e) =>
-                      setTreatmentForm((f) => ({
-                        ...f,
-                        costEstimate: e.target.value,
-                      }))
-                    }
-                    placeholder={t("treatmentCost")}
-                    className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <select
-                  value={treatmentForm.status}
-                  onChange={(e) =>
-                    setTreatmentForm((f) => ({
-                      ...f,
-                      status: e.target.value as TreatmentStatus,
-                    }))
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                >
-                  {(
-                    [
-                      "planned",
-                      "in_progress",
-                      "completed",
-                      "cancelled",
-                    ] as const
-                  ).map((s) => (
-                    <option key={s} value={s}>
-                      {t(`treatmentStatuses.${s}`)}
-                    </option>
-                  ))}
-                </select>
-
-                {/* Cost Tracking Section */}
-                <div className="border-t border-gray-200 pt-3 mt-1">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
-                    {t("costTracking.title")}
-                  </p>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="relative">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={treatmentForm.costAnnual}
-                        onChange={(e) =>
-                          setTreatmentForm((f) => ({
-                            ...f,
-                            costAnnual: e.target.value,
-                          }))
-                        }
-                        placeholder={t("costTracking.costAnnual")}
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2 pr-12 text-sm"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
-                        EUR
-                      </span>
-                    </div>
                     <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={treatmentForm.effortHours}
+                      type="date"
+                      value={treatmentForm.dueDate}
                       onChange={(e) =>
                         setTreatmentForm((f) => ({
                           ...f,
-                          effortHours: e.target.value,
+                          dueDate: e.target.value,
                         }))
                       }
-                      placeholder={t("costTracking.effortHours")}
+                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="number"
+                      value={treatmentForm.costEstimate}
+                      onChange={(e) =>
+                        setTreatmentForm((f) => ({
+                          ...f,
+                          costEstimate: e.target.value,
+                        }))
+                      }
+                      placeholder={t("treatmentCost")}
                       className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                   <select
-                    value={treatmentForm.budgetId}
+                    value={treatmentForm.status}
                     onChange={(e) =>
                       setTreatmentForm((f) => ({
                         ...f,
-                        budgetId: e.target.value,
+                        status: e.target.value as TreatmentStatus,
                       }))
                     }
-                    className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
                   >
-                    <option value="">
-                      {t("costTracking.budgetPlaceholder")}
-                    </option>
-                    {treatmentBudgets.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name} ({b.currency}{" "}
-                        {formatNumber(parseFloat(b.totalAmount))})
+                    {(
+                      [
+                        "planned",
+                        "in_progress",
+                        "completed",
+                        "cancelled",
+                      ] as const
+                    ).map((s) => (
+                      <option key={s} value={s}>
+                        {t(`treatmentStatuses.${s}`)}
                       </option>
                     ))}
                   </select>
-                  <textarea
-                    value={treatmentForm.costNote}
-                    onChange={(e) =>
-                      setTreatmentForm((f) => ({
-                        ...f,
-                        costNote: e.target.value,
-                      }))
-                    }
-                    placeholder={t("costTracking.costNotePlaceholder")}
-                    rows={2}
-                    className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
+
+                  {/* Cost Tracking Section */}
+                  <div className="border-t border-gray-200 pt-3 mt-1">
+                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+                      {t("costTracking.title")}
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="relative">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={treatmentForm.costAnnual}
+                          onChange={(e) =>
+                            setTreatmentForm((f) => ({
+                              ...f,
+                              costAnnual: e.target.value,
+                            }))
+                          }
+                          placeholder={t("costTracking.costAnnual")}
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 pr-12 text-sm"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                          EUR
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value={treatmentForm.effortHours}
+                        onChange={(e) =>
+                          setTreatmentForm((f) => ({
+                            ...f,
+                            effortHours: e.target.value,
+                          }))
+                        }
+                        placeholder={t("costTracking.effortHours")}
+                        className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <select
+                      value={treatmentForm.budgetId}
+                      onChange={(e) =>
+                        setTreatmentForm((f) => ({
+                          ...f,
+                          budgetId: e.target.value,
+                        }))
+                      }
+                      className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    >
+                      <option value="">
+                        {t("costTracking.budgetPlaceholder")}
+                      </option>
+                      {treatmentBudgets.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.currency}{" "}
+                          {formatNumber(parseFloat(b.totalAmount))})
+                        </option>
+                      ))}
+                    </select>
+                    <textarea
+                      value={treatmentForm.costNote}
+                      onChange={(e) =>
+                        setTreatmentForm((f) => ({
+                          ...f,
+                          costNote: e.target.value,
+                        }))
+                      }
+                      placeholder={t("costTracking.costNotePlaceholder")}
+                      rows={2}
+                      className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
-              </div>
-              <DialogFooter>
-                <button
-                  onClick={addTreatment}
-                  disabled={
-                    savingTreatment || !treatmentForm.description.trim()
-                  }
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {savingTreatment && (
-                    <Loader2 size={14} className="animate-spin" />
-                  )}
-                  {t("addTreatment")}
-                </button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+                <DialogFooter>
+                  <button
+                    onClick={addTreatment}
+                    disabled={
+                      savingTreatment || !treatmentForm.description.trim()
+                    }
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {savingTreatment && (
+                      <Loader2 size={14} className="animate-spin" />
+                    )}
+                    {t("addTreatment")}
+                  </button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
         </TabsContent>
 
         {/* ══════ Risk-Acceptance Tab (ISO 27005 Clause 10) ══════ */}
@@ -1612,7 +1645,7 @@ function RiskDetailContent() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-sm">
-                      Verknüpfte Kontrollen
+                      {t("linkedControls.title")}
                     </CardTitle>
                     <div className="flex items-center gap-3">
                       <AiControlSuggestionsDialog
@@ -1622,7 +1655,7 @@ function RiskDetailContent() {
                       <Link href={`/controls/new?riskId=${riskId}`}>
                         <button className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800">
                           <Plus size={12} />
-                          Kontrolle zuweisen
+                          {t("linkedControls.assign")}
                         </button>
                       </Link>
                     </div>
@@ -1631,7 +1664,7 @@ function RiskDetailContent() {
                 <CardContent>
                   {controlLinks.length === 0 ? (
                     <p className="text-sm text-gray-400">
-                      Keine Kontrollen verknüpft
+                      {t("linkedControls.empty")}
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -1649,10 +1682,10 @@ function RiskDetailContent() {
                           </div>
                           <div className="flex items-center gap-2">
                             <Badge variant="outline" className="text-xs">
-                              {ctrl.controlType}
+                              {enumLabel(controlsT, "type", ctrl.controlType)}
                             </Badge>
                             <Badge variant="outline" className="text-xs">
-                              {ctrl.status}
+                              {enumLabel(controlsT, "status", ctrl.status)}
                             </Badge>
                           </div>
                         </Link>
@@ -1737,14 +1770,17 @@ function RiskDetailContent() {
                       <div className="rounded-lg border border-gray-200 bg-white p-3">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium text-gray-900">
-                            {entry.userName ?? entry.userEmail ?? "System"}
+                            {entry.userName ??
+                              entry.userEmail ??
+                              t("systemActor")}
                           </span>
                           <span className="text-xs text-gray-400">
                             {formatDateTime(entry.createdAt)}
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
-                          {entry.action} {entry.entityType}
+                          {auditLabel.action(entry.action)}{" "}
+                          {auditLabel.entity(entry.entityType)}
                           {entry.entityTitle && ` "${entry.entityTitle}"`}
                         </p>
                         {entry.changes &&
@@ -1794,6 +1830,7 @@ function RiskDetailContent() {
 export default function RiskDetailPage() {
   return (
     <ModuleGate moduleKey="erm">
+      <ModuleTabNav />
       <RiskDetailContent />
     </ModuleGate>
   );

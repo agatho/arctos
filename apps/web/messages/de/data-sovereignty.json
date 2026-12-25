@@ -1,7 +1,7 @@
 {
   "regionsTitle": "Datenregionen",
   "regionsDescription": "Verwalten Sie Multi-Region-Infrastruktur und Datenresidenz",
-  "addRegion": "Region hinzufuegen",
+  "addRegion": "Region hinzufügen",
   "regionCode": "Regionscode",
   "name": "Name",
   "location": "Standort",
@@ -16,35 +16,160 @@
     "backupRegion": "Backup-Region",
     "regionLocked": "Region gesperrt",
     "dataClassification": "Datenklassifizierung",
-    "lockReason": "Sperrgrund"
+    "lockReason": "Sperrgrund",
+    "notConfigured": "Dieser Organisation ist noch keine Region zugeordnet.",
+    "choose": "Bitte wählen",
+    "none": "Keine Backup-Region",
+    "yes": "Ja",
+    "no": "Nein",
+    "approvedAt": "Freigegeben am",
+    "lastApproved": "Zuletzt freigegeben am {date}",
+    "save": "Konfiguration speichern",
+    "saved": "Konfiguration gespeichert.",
+    "saveFailed": "Die Konfiguration konnte nicht gespeichert werden.",
+    "loadFailed": "Die Mandanten-Konfiguration konnte nicht geladen werden.",
+    "sameRegion": "Die Backup-Region muss sich von der primären Region unterscheiden."
   },
   "residencyRules": {
     "title": "Datenresidenz-Regeln",
-    "description": "Definieren Sie Regeln, wo Daten gespeichert und verarbeitet werden duerfen",
-    "addRule": "Regel hinzufuegen",
+    "description": "Definieren Sie Regeln, wo Daten gespeichert und verarbeitet werden dürfen",
+    "addRule": "Regel hinzufügen",
     "ruleType": "Regeltyp",
     "allowedRegions": "Erlaubte Regionen",
     "deniedRegions": "Verbotene Regionen",
     "complianceFramework": "Compliance-Framework",
     "enforced": "Durchgesetzt",
-    "violationAction": "Verstossaktion"
+    "violationAction": "Aktion bei Verstoß",
+    "empty": "Noch keine Datenresidenz-Regeln definiert.",
+    "loadFailed": "Die Datenresidenz-Regeln konnten nicht geladen werden.",
+    "edit": "{name} bearbeiten",
+    "delete": "{name} löschen",
+    "deleteConfirmTitle": "Datenresidenz-Regel löschen?",
+    "deleteConfirmText": "Die Regel „{name}“ wird gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Löschen",
+    "deleteFailed": "Die Datenresidenz-Regel konnte nicht gelöscht werden.",
+    "form": {
+      "createTitle": "Neue Datenresidenz-Regel",
+      "editTitle": "Datenresidenz-Regel bearbeiten",
+      "description": "Beschreibung",
+      "choose": "Bitte wählen",
+      "none": "Keines",
+      "create": "Regel anlegen",
+      "save": "Regel speichern",
+      "saveFailed": "Die Datenresidenz-Regel konnte nicht gespeichert werden."
+    }
   },
   "replications": {
     "title": "Cross-Region-Replikation",
     "description": "Konfigurieren Sie Cross-Region-Datenreplikation mit DSGVO-Schutzmaßnahmen",
-    "addReplication": "Replikation hinzufuegen",
+    "addReplication": "Replikation hinzufügen",
     "sourceRegion": "Quellregion",
     "targetRegion": "Zielregion",
     "type": "Typ",
     "lastSync": "Letzte Synchronisation",
-    "lag": "Verzoegerung (Sekunden)"
+    "lag": "Verzögerung (Sekunden)",
+    "empty": "Keine Cross-Region-Replikationen konfiguriert.",
+    "loadFailed": "Die Replikationen konnten nicht geladen werden.",
+    "activate": "Aktivieren",
+    "pause": "Pausieren",
+    "actionFailed": "Der Status der Replikation konnte nicht geändert werden.",
+    "form": {
+      "title": "Neue Cross-Region-Replikation",
+      "choose": "Bitte wählen",
+      "create": "Replikation anlegen",
+      "saveFailed": "Die Replikation konnte nicht angelegt werden.",
+      "sameRegion": "Quell- und Zielregion müssen sich unterscheiden."
+    }
   },
   "auditLog": {
-    "title": "Souveraenitaets-Auditprotokoll",
-    "description": "Unveränderliches Protokoll aller Datensouveraenitaetsereignisse und Verstoesse",
+    "title": "Souveränitäts-Auditprotokoll",
+    "description": "Unveränderliches Protokoll aller Datensouveränitätsereignisse und Verstöße",
     "eventType": "Ereignistyp",
-    "isViolation": "Nur Verstoesse",
+    "isViolation": "Nur Verstöße",
     "from": "Von",
-    "to": "Bis"
+    "to": "Bis",
+    "adminOnly": "Das Souveränitäts-Auditprotokoll ist nur für Administratoren sichtbar.",
+    "loadFailed": "Das Souveränitäts-Auditprotokoll konnte nicht geladen werden.",
+    "empty": "Keine Souveränitätsereignisse protokolliert.",
+    "time": "Zeitpunkt",
+    "regions": "Regionen",
+    "entry": "Eintrag",
+    "violation": "Verstoß",
+    "transfer": "{from} nach {to}"
+  },
+  "regionStatus": {
+    "active": "Aktiv",
+    "provisioning": "Wird bereitgestellt",
+    "maintenance": "Wartung",
+    "decommissioned": "Stillgelegt"
+  },
+  "cancel": "Abbrechen",
+  "overview": {
+    "title": "Datensouveränität",
+    "description": "Regionszuordnung, Datenresidenz-Regeln, Replikation und Souveränitäts-Auditprotokoll Ihrer Organisation",
+    "regionsLink": "Datenregionen"
+  },
+  "pager": {
+    "previous": "Zurück",
+    "next": "Weiter",
+    "page": "Seite {page} von {total}"
+  },
+  "ruleTypes": {
+    "data_at_rest": "Gespeicherte Daten",
+    "data_in_transit": "Daten bei der Übertragung",
+    "backup": "Sicherungen",
+    "logging": "Protokollierung",
+    "processing": "Verarbeitung"
+  },
+  "violationActions": {
+    "block": "Blockieren",
+    "warn": "Warnen",
+    "log": "Nur protokollieren"
+  },
+  "complianceFrameworks": {
+    "gdpr": "DSGVO",
+    "bsi_c5": "BSI C5",
+    "soc2_type2": "SOC 2 Typ II",
+    "iso27001": "ISO 27001",
+    "nis2": "NIS2"
+  },
+  "regionCodes": {
+    "eu_central": "EU Mitte",
+    "eu_west": "EU West",
+    "eu_north": "EU Nord",
+    "ch": "Schweiz",
+    "uk": "Vereinigtes Königreich",
+    "us_east": "USA Ost",
+    "us_west": "USA West",
+    "ap_southeast": "Asien-Pazifik Südost"
+  },
+  "replicationTypes": {
+    "sync": "Synchron",
+    "async": "Asynchron"
+  },
+  "eventTypes": {
+    "data_access": "Datenzugriff",
+    "data_transfer": "Datenübermittlung",
+    "region_change": "Regionswechsel",
+    "policy_violation": "Richtlinienverstoß",
+    "replication_event": "Replikationsereignis",
+    "compliance_check": "Compliance-Prüfung"
+  },
+  "regionForm": {
+    "createTitle": "Neue Datenregion",
+    "editTitle": "Datenregion bearbeiten",
+    "choose": "Bitte wählen",
+    "endpointUrl": "Endpunkt-URL",
+    "maxTenants": "Höchstzahl der Mandanten",
+    "isDefault": "Standardregion",
+    "complianceTags": "Compliance-Nachweise",
+    "retireHint": "Um eine Region außer Betrieb zu nehmen, setzen Sie ihren Status auf Stillgelegt. Eine leere Endpunkt-URL oder Mandantengrenze lässt den gespeicherten Wert unverändert.",
+    "create": "Region anlegen",
+    "save": "Region speichern",
+    "saveFailed": "Die Datenregion konnte nicht gespeichert werden.",
+    "loadFailed": "Die Datenregionen konnten nicht geladen werden.",
+    "empty": "Es sind noch keine Datenregionen eingerichtet.",
+    "actions": "Aktionen",
+    "edit": "{name} bearbeiten"
   }
 }

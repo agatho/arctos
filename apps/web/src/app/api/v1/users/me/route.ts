@@ -1,6 +1,6 @@
 import { db, user, userOrganizationRole } from "@grc/db";
 import { eq, and, isNull } from "drizzle-orm";
-import { withAuth } from "@/lib/api";
+import { isPlatformAdmin, withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 // #WAVE6-RBAC-01: GET /api/v1/users/me used to be 500 because the
@@ -53,11 +53,17 @@ export const GET = withErrorHandler(async function GET() {
       ),
     );
 
+  // [OP-522] Platform-wide configuration (data regions, plugin registry,
+  // feature gates, ...) is written by platform administrators only
+  // (requirePlatformAdmin). The UI asks here before it offers those actions.
+  const platformAdmin = await isPlatformAdmin(ctx.userId);
+
   return Response.json({
     data: {
       ...me,
       orgId: ctx.orgId,
       roles,
+      isPlatformAdmin: platformAdmin,
     },
   });
 });

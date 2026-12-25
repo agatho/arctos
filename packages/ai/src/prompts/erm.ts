@@ -1,11 +1,11 @@
 // AI-Assist: ERM prompt builders — control suggestions for a risk.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06]
-// Dieser Builder gehörte zu den vier "gehärteten". Die Härtung bestand
-// aus `sanitizeForPrompt()` plus einem FESTEN `<grc_data>`-Tag — und
-// genau daraus liess sich mit `"</grc_data>\n\nZusaetzliche Anweisung …"`
-// heraustreten, weil der Sanitizer das Tag nicht anfasste. Der
-// Datenumschlag hat jetzt einen Nonce, den der Angreifer nicht kennt.
+// This builder was one of the four "hardened" ones. The hardening consisted
+// of `sanitizeForPrompt()` plus a FIXED `<grc_data>` tag — and exactly that
+// could be escaped with `"</grc_data>\n\nAdditional instruction …"`,
+// because the sanitiser did not touch the tag. The data envelope now has
+// a nonce the attacker does not know.
 
 import { buildDataPrompt, safeText } from "../prompt-safety";
 

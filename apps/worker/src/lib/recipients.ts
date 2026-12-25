@@ -23,7 +23,7 @@
 // in eight more places and hope it stays correct, every job now calls this
 // resolver.
 
-import { db, user, userOrganizationRole } from "@grc/db";
+import { pgArray, db, user, userOrganizationRole } from "@grc/db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 export interface ResolveOptions {
@@ -104,15 +104,16 @@ export async function resolveOrgRecipientsSql(
   roles: string[],
 ): Promise<string[]> {
   if (roles.length === 0) return [];
-  // `role::text = ANY($1)` keeps the role list a bound parameter — no
-  // identifier or literal interpolation — and sidesteps the enum cast that
-  // an `ANY(ARRAY[…]::user_role[])` form would need.
+  // `role::text` compares against a text array, so no enum cast is needed.
+  // [OP-463] The roles go in through pgArray: a bare `${roles}` was expanded
+  // by Drizzle to `ANY(($1, $2))`, which Postgres rejects, so this query
+  // failed on every call. Each role is still a bound parameter.
   const rows = await db.execute<{ user_id: string }>(sql`
     SELECT DISTINCT uor.user_id
       FROM user_organization_role uor
       JOIN "user" u ON u.id = uor.user_id
      WHERE uor.org_id = ${orgId}::uuid
-       AND uor.role::text = ANY(${roles})
+       AND uor.role::text = ANY(${pgArray(roles, "text[]")})
        AND uor.deleted_at IS NULL
        AND u.is_active = true
        AND u.deleted_at IS NULL`);

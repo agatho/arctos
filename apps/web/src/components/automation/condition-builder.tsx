@@ -28,18 +28,6 @@ interface ConditionBuilderProps {
   entityFields: EntityFieldOption[];
 }
 
-const OPERATORS = [
-  { value: ">", label: ">" },
-  { value: "<", label: "<" },
-  { value: ">=", label: ">=" },
-  { value: "<=", label: "<=" },
-  { value: "=", label: "=" },
-  { value: "!=", label: "!=" },
-  { value: "contains", label: "contains" },
-  { value: "not_contains", label: "not contains" },
-  { value: "days_since", label: "days since >" },
-];
-
 function isConditionGroup(
   rule: ConditionRule | ConditionGroup,
 ): rule is ConditionGroup {
@@ -59,6 +47,22 @@ function ConditionRuleRow({
   onRemove: () => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  // [OP-502] Symbol operators stay as they are; the word operators are
+  // translated, so the list is built where `t` is in scope.
+  const operators = [
+    { value: ">", label: ">" },
+    { value: "<", label: "<" },
+    { value: ">=", label: ">=" },
+    { value: "<=", label: "<=" },
+    { value: "=", label: "=" },
+    { value: "!=", label: "!=" },
+    { value: "contains", label: t("conditionBuilder.operators.contains") },
+    {
+      value: "not_contains",
+      label: t("conditionBuilder.operators.notContains"),
+    },
+    { value: "days_since", label: t("conditionBuilder.operators.daysSince") },
+  ];
   return (
     <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white p-3">
       <GripVertical size={14} className="text-gray-500 shrink-0" />
@@ -79,7 +83,7 @@ function ConditionRuleRow({
         onChange={(e) => onUpdate({ ...rule, op: e.target.value })}
         className="w-32 rounded-md border border-gray-300 px-2 py-1.5 text-sm bg-white"
       >
-        {OPERATORS.map((op) => (
+        {operators.map((op) => (
           <option key={op.value} value={op.value}>
             {op.label}
           </option>

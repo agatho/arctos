@@ -154,20 +154,20 @@ describe("validateVariables", () => {
   });
 });
 
-// [Welle 4b, Strang 6 · OP-065] Prototyp-Eigenschaften sind keine Variablen.
+// [Wave 4b, Strand 6 · OP-065] Prototype properties are not variables.
 //
-// `getNestedValue` griff mit `(current as Record<string, unknown>)[part]` zu
-// und fragte damit die Prototypenkette mit. Gemessen am 2026-09-03 gegen
-// 01d0e4cc mit `{ org: { name: "ACME" } }`:
+// `getNestedValue` accessed via `(current as Record<string, unknown>)[part]`
+// and thereby also queried the prototype chain. Measured on 2026-09-03
+// against 01d0e4cc with `{ org: { name: "ACME" } }`:
 //
 //   {{org.constructor}} → "function Object() { [native code] }"
 //   {{org.__proto__}}   → "[object Object]"
 //
-// Der Text einer Berichtsvorlage ist damit ein Weg, Fremdes in einen
-// erzeugten Bericht zu schreiben — ausgerechnet in einer Funktion, deren
-// Kopfkommentar „Safely resolve nested property" sagt.
-describe("getNestedValue — Prototyp-Eigenschaften", () => {
-  // `user` steht NICHT in ALLOWED_NAMESPACES (Zeile 7 ff.) — deshalb `author`.
+// The text of a report template is thus a way to write foreign content into
+// a generated report — of all places in a function whose header comment
+// says "Safely resolve nested property".
+describe("getNestedValue — prototype properties", () => {
+  // `user` is NOT in ALLOWED_NAMESPACES (line 7 ff.) — hence `author`.
   const ctx = {
     org: { name: "ACME", id: "org-1" },
     author: { name: "Ada", email: "ada@example.org" },
@@ -179,16 +179,16 @@ describe("getNestedValue — Prototyp-Eigenschaften", () => {
     "toString",
     "valueOf",
     "hasOwnProperty",
-  ])("löst {{org.%s}} nicht auf", (key) => {
+  ])("does not resolve {{org.%s}}", (key) => {
     const out = resolveVariables(`{{org.${key}}}`, ctx);
     expect(out).not.toContain("native code");
     expect(out).not.toContain("[object Object]");
-    // Gleiche Antwort wie für jede andere unbekannte Eigenschaft eines
-    // erlaubten Namensraums: der leere String.
+    // The same answer as for any other unknown property of an allowed
+    // namespace: the empty string.
     expect(out).toBe("");
   });
 
-  it("lässt echte Eigenschaften unverändert", () => {
+  it("leaves real properties unchanged", () => {
     expect(resolveVariables("{{org.name}} / {{author.name}}", ctx)).toBe(
       "ACME / Ada",
     );

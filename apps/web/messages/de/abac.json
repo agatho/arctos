@@ -45,7 +45,7 @@
     "p50CycleTime": "P50 Durchlaufzeit",
     "p95CycleTime": "P95 Durchlaufzeit",
     "avgCost": "Durchschnittliche Kosten",
-    "bottlenecks": "Engpaesse",
+    "bottlenecks": "Engpässe",
     "costBreakdown": "Kostenaufteilung",
     "resourceUtilization": "Ressourcenauslastung",
     "compare": "Szenarien vergleichen",
@@ -66,9 +66,49 @@
     "batchTest": "Batch-Test",
     "testCoverage": "Testabdeckung",
     "matchedRules": "Übereinstimmende Regeln",
-    "linkToProcess": "Mit Prozessschritt verknuepfen",
+    "linkToProcess": "Mit Prozessschritt verknüpfen",
     "draft": "Entwurf",
     "active": "Aktiv",
-    "deprecated": "Veraltet"
+    "deprecated": "Veraltet",
+    "hitPolicies": {
+      "UNIQUE": "Eindeutig",
+      "FIRST": "Erster Treffer",
+      "COLLECT": "Sammeln",
+      "RULE_ORDER": "Regelreihenfolge",
+      "ANY": "Beliebig"
+    },
+    "detail": {
+      "back": "Zurück zu den Entscheidungstabellen",
+      "loadFailed": "Die Entscheidungstabelle konnte nicht geladen werden.",
+      "updatedAt": "zuletzt geändert",
+      "description": "Beschreibung",
+      "dmnXml": "DMN-XML",
+      "retireHint": "Um eine Entscheidung außer Kraft zu setzen, setzen Sie ihren Status auf Veraltet. Eine Änderung des XML erhöht die Version.",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "saveFailed": "Die Entscheidung konnte nicht gespeichert werden.",
+      "decisionTable": "Entscheidungstabelle",
+      "rule": "Regel",
+      "inputHeader": "Eingabe",
+      "outputHeader": "Ausgabe",
+      "matched": "getroffen",
+      "noRules": "Diese Entscheidung hat noch keine Regeln.",
+      "noInputColumns": "Diese Entscheidung hat keine Eingabespalten zum Auswerten.",
+      "noValue": "Kein Wert",
+      "yes": "Ja",
+      "no": "Nein",
+      "evaluateFailed": "Die Entscheidung konnte nicht ausgewertet werden.",
+      "noMatch": "keine",
+      "ofRules": "von {total, plural, one {# Regel} other {# Regeln}}",
+      "delete": "Löschen",
+      "deleteTitle": "Entscheidung löschen?",
+      "deleteText": "Die Entscheidung „{name}“ wird gelöscht und nicht mehr ausgewertet. Eine Entscheidung, die ein Prozessschritt verwendet, kann nicht gelöscht werden.",
+      "confirmDelete": "Entscheidung löschen",
+      "deleteFailed": "Die Entscheidung konnte nicht gelöscht werden."
+    }
+  },
+  "emptyState": {
+    "title": "Noch keine ABAC-Richtlinien definiert",
+    "description": "Erstellen Sie Ihre erste Richtlinie, um attributbasierten Zugriff (z. B. nach Abteilung, Standort oder Datenklassifizierung) zu konfigurieren. ABAC ergänzt die rollenbasierte Zugriffssteuerung (RBAC) um feingranulare Bedingungen."
   }
 }

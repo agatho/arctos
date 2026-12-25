@@ -21,18 +21,21 @@ import { Switch } from "@/components/ui/switch";
 import { Loader2, ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Die Seite stand fest auf
- * Deutsch — mit transliterierten Umlauten ("Zurueck", "Bitte waehlen",
- * "In Pruefung", "Begruendung", "Ausserbetrieb"), also derselben Fehlerform,
- * die Welle 5a im Meldekanal gefunden hat (OP-191). Der Katalog schreibt sie
- * richtig; die Umstellung nimmt den Textfehler mit.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. The page was hard-wired to
+ * German — with transliterated umlauts ("Zurueck", "Bitte waehlen",
+ * "In Pruefung", "Begruendung", "Ausserbetrieb"), i.e. the same form of defect
+ * that Wave 5a found in the reporting channel (OP-191). The catalogue spells them
+ * correctly; the switch takes the spelling error along with it.
  *
- * Die Schaltflaeche "Speichern" kommt aus `common.actions.save` und nicht aus
- * einem neuen `aiAct`-Schluessel: ein zweiter Schluessel fuer denselben Text
- * macht die Sache schlechter (Welle 5a, §3.1).
+ * The "Save" button comes from `common.actions.save` and not from
+ * a new `aiAct` key: a second key for the same text
+ * makes things worse (Wave 5a, §3.1).
  */
 interface AiSystemDetail {
   id: string;
@@ -69,12 +72,12 @@ function SystemDetailInner() {
   const t = useTranslations("aiAct");
   const { id } = useParams<{ id: string }>();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `processes/[id]/ropa/page.tsx`): das Formular wird aus dem
-  // Serverstand gesät, deshalb lebt es in einer eigenen Komponente, die erst
-  // eingehängt wird, wenn die Daten da sind. Eine nicht-ok-Antwort liefert
-  // wie vorher „nicht gefunden".
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `processes/[id]/ropa/page.tsx`): the form is seeded from the server
+  // state, which is why it lives in a component of its own that is only
+  // mounted once the data is there. A non-ok response yields
+  // "not found" as before.
   const { data = null, isPending: loading } = useQuery<AiSystemDetail | null>({
     queryKey: aiSystemKey(id),
     queryFn: async () => {
@@ -124,14 +127,18 @@ function SystemDetailForm({
       const res = await fetch(`/api/v1/ai-act/systems/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        // [OP-540] Without the null fields of the stored row, which the
+        // update schema rejects (it accepts an absent field, not null).
+        body: JSON.stringify(
+          withoutEmptyValues(form, { keepEmptyStrings: true }),
+        ),
       });
       if (res.ok) {
         const updated = (await res.json()).data as AiSystemDetail;
         setData(updated);
         setForm(updated);
-        // Den Abfrage-Cache mitziehen, damit ein erneutes Einhängen nicht den
-        // alten Stand als Saat nimmt.
+        // Update the query cache as well, so that a remount does not take the
+        // old state as its seed.
         queryClient.setQueryData(aiSystemKey(id), updated);
       }
     } finally {
@@ -166,9 +173,11 @@ function SystemDetailForm({
           {data.systemCode} - {data.name}
         </h1>
         <Badge className={RISK_COLORS[data.riskClassification] ?? ""}>
-          {data.riskClassification}
+          {enumLabel(t, "riskClassification", data.riskClassification)}
         </Badge>
-        <Badge variant="outline">{data.status}</Badge>
+        <Badge variant="outline">
+          {enumLabel(t, "systemDetail.systemStatus", data.status)}
+        </Badge>
       </div>
 
       {/* Stammdaten */}
@@ -444,6 +453,7 @@ function SystemDetailForm({
 export default function SystemDetailPage() {
   return (
     <ModuleGate moduleKey="isms">
+      <ModuleTabNav />
       <SystemDetailInner />
     </ModuleGate>
   );

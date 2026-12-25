@@ -34,6 +34,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -66,6 +69,9 @@ const STEPS = [
 
 export default function CreateDistributionPage() {
   const t = useTranslations("policies");
+  const apiErrorMessage = useApiErrorMessage();
+  const tDoc = useTranslations("documents");
+  const label = useEnumLabel();
   const router = useRouter();
   const { formatDate } = useDateFormat();
   const [step, setStep] = useState(0);
@@ -194,8 +200,12 @@ export default function CreateDistributionPage() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        alert(err.error ?? "Failed to create distribution");
+        alert(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("errors.createDistributionFailed"),
+          ),
+        );
         return;
       }
 
@@ -208,8 +218,12 @@ export default function CreateDistributionPage() {
           { method: "POST" },
         );
         if (!activateRes.ok) {
-          const err = await activateRes.json();
-          alert(err.error ?? "Created but failed to activate");
+          alert(
+            apiErrorMessage(
+              await apiErrorFromResponse(activateRes),
+              t("errors.createdButActivateFailed"),
+            ),
+          );
         }
       }
 
@@ -324,7 +338,7 @@ export default function CreateDistributionPage() {
                   </p>
                   <p>
                     <strong>{t("create.category")}:</strong>{" "}
-                    {selectedDoc.category}
+                    {enumLabel(tDoc, "category", selectedDoc.category)}
                   </p>
                 </div>
               )}
@@ -446,7 +460,7 @@ export default function CreateDistributionPage() {
                           "viewer",
                         ].map((role) => (
                           <SelectItem key={role} value={role}>
-                            {role}
+                            {label("role", role)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -466,7 +480,7 @@ export default function CreateDistributionPage() {
                             })
                           }
                         >
-                          {r} x
+                          {label("role", r)} x
                         </Badge>
                       ))}
                     </div>
@@ -647,7 +661,7 @@ export default function CreateDistributionPage() {
                       ? t("create.allEmployees")
                       : [
                           ...targetScope.departments.map((d) => d),
-                          ...targetScope.roles.map((r) => r),
+                          ...targetScope.roles.map((r) => label("role", r)),
                         ].join(", ") || "-"}
                   </p>
                 </div>

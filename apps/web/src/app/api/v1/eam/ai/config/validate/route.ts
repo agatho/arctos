@@ -1,11 +1,11 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-13]
-// „Validierung" hiess: `valid = !!decrypted.apiKey && length > 10`. Das
-// ist eine Längenprüfung, keine Verbindungsprüfung — und sie schrieb
-// `validationStatus: "valid"` in die Datenbank. Eine Zusage über eine
-// Prüfung, die nicht stattgefunden hat, ist dasselbe Muster wie S14-02.
-// Der Status heisst jetzt `configured_not_reachable`, solange keine echte
-// Verbindungsprüfung stattgefunden hat, und die `baseUrl` wird gegen die
-// SSRF-Regeln geprüft.
+// "Validation" meant: `valid = !!decrypted.apiKey && length > 10`. That
+// is a length check, not a connection check — and it wrote
+// `validationStatus: "valid"` to the database. A promise about a check
+// that did not take place is the same pattern as S14-02.
+// The status is now `configured_not_reachable` as long as no real
+// connection check has taken place, and the `baseUrl` is checked against
+// the SSRF rules.
 
 import { db, eamAiConfig } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -35,7 +35,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   const checks: Array<{ check: string; passed: boolean; detail?: string }> = [];
 
-  // 1. Vollständigkeit der Angaben (das, was die alte Fassung "valid" nannte)
+  // 1. Completeness of the details (what the old version called "valid")
   const needsKey = config.provider !== "ollama";
   const hasKey = Boolean(
     config.values.apiKey && config.values.apiKey.length > 10,
@@ -43,12 +43,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   checks.push({
     check: "credentials_present",
     passed: needsKey ? hasKey : Boolean(config.values.baseUrl),
-    detail: needsKey
-      ? "API-Schlüssel hinterlegt"
-      : "Basis-URL für die lokale Inferenz hinterlegt",
+    detail: needsKey ? "API key stored" : "Base URL for local inference stored",
   });
 
-  // 2. Zieladresse zulässig (SSRF)
+  // 2. Target address permitted (SSRF)
   if (config.values.baseUrl) {
     try {
       await assertBaseUrlSafe(config.values.baseUrl);
@@ -62,20 +60,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     }
   }
 
-  // 3. Verschlüsselung at rest
+  // 3. Encryption at rest
   checks.push({
     check: "encrypted_at_rest",
     passed: config.atRestEncryption === "aes_256_gcm",
     detail:
       config.atRestEncryption === "aes_256_gcm"
         ? "AES-256-GCM"
-        : "Altbestand im Base64-Format — bitte neu speichern",
+        : "Legacy Base64 format — please save again",
   });
 
   const allPassed = checks.every((c) => c.passed);
 
-  // Bewusst NICHT "valid": es wurde keine Verbindung aufgebaut. Der Wert
-  // sagt, was tatsächlich geprüft wurde.
+  // Deliberately NOT "valid": no connection was established. The value
+  // says what was actually checked.
   const status = allPassed ? "configured_not_reachable" : "invalid";
 
   await db
@@ -93,8 +91,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       validationStatus: status,
       checks,
       note:
-        "Diese Prüfung testet die Konfiguration, nicht die Erreichbarkeit des Anbieters. " +
-        "Ein echter Verbindungstest würde einen kostenpflichtigen Modellaufruf auslösen.",
+        "This check tests the configuration, not whether the provider can be reached. " +
+        "A real connection test would trigger a paid model call.",
     },
   });
 });

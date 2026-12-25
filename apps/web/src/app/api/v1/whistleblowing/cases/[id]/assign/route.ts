@@ -1,14 +1,15 @@
 // PUT /api/v1/whistleblowing/cases/:id/assign — Assign case to ombudsperson
 
-import { db, wbCase, user } from "@grc/db";
+import { db, wbCase, user, userOrganizationRole } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { assignWbCaseSchema } from "@grc/shared";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { WB_HANDLER_ROLES, denyCaseAccess } from "@/lib/whistleblowing-access";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -47,14 +48,32 @@ export const PUT = withErrorHandler(async function PUT(
   if (!caseRow || caseRow.orgId !== ctx.orgId) {
     return Response.json({ error: "Case not found" }, { status: 404 });
   }
+  // [OP-399] An ombudsperson reaches only assigned cases.
+  const denied = await denyCaseAccess(ctx, id, "handle", "assign");
+  if (denied) return denied;
 
-  // Verify assignee exists
-  const assignee = await db.query.user.findFirst({
-    where: eq(user.id, body.data.assignedTo),
-  });
-
+  // [OP-399] Any user id was accepted, also one of another organisation.
+  // The case goes to a member of this organisation who handles cases.
+  const [assignee] = await db
+    .select({ id: userOrganizationRole.userId, name: user.name })
+    .from(userOrganizationRole)
+    .innerJoin(user, eq(user.id, userOrganizationRole.userId))
+    .where(
+      and(
+        eq(userOrganizationRole.userId, body.data.assignedTo),
+        eq(userOrganizationRole.orgId, ctx.orgId),
+        inArray(userOrganizationRole.role, [...WB_HANDLER_ROLES]),
+        isNull(userOrganizationRole.deletedAt),
+      ),
+    );
   if (!assignee) {
-    return Response.json({ error: "User not found" }, { status: 404 });
+    return Response.json(
+      {
+        error:
+          "assignedTo is not a whistleblowing officer or ombudsperson of this organization",
+      },
+      { status: 422 },
+    );
   }
 
   const now = new Date();

@@ -1,6 +1,12 @@
 // AI-Act Logging + Human-Oversight + Transparency (Art. 12, 14, 26, 50)
 //
-// Referenz: docs/assessment-plans/04-aiact-assessment-plan.md §4.1-4.3.
+// Reference: docs/assessment-plans/04-aiact-assessment-plan.md §4.1-4.3.
+
+import {
+  aiActNotice,
+  aiActNoticeMessages,
+  type AiActNotice,
+} from "./aiact-system";
 
 // ─── Art. 12 Auto-Logging Capabilities ────────────────────────
 
@@ -13,15 +19,15 @@ export type LogCategory =
   | "model_version_change";
 
 export interface LoggingCapabilityContext {
-  /** System hat automatische Log-Erzeugung */
+  /** The system generates logs automatically */
   hasAutomaticLogging: boolean;
-  /** Kategorien die geloggt werden */
+  /** Categories that are logged */
   loggedCategories: LogCategory[];
-  /** Retention-Periode fuer Logs in Tagen */
+  /** Retention period for logs in days */
   logRetentionDays: number;
-  /** Logs sind tamper-evident (Hash-Chain / WORM) */
+  /** Logs are tamper-evident (hash chain / WORM) */
   tamperEvidentStorage: boolean;
-  /** Logs sind exportierbar fuer Authorities */
+  /** Logs can be exported for authorities */
   logsExportable: boolean;
 }
 
@@ -29,7 +35,9 @@ export interface LoggingCapabilityResult {
   coveragePercent: number;
   meetsMinimumRequirement: boolean;
   missingCategories: LogCategory[];
+  /** English texts of `issueItems`. */
   issues: string[];
+  issueItems: AiActNotice[];
 }
 
 const REQUIRED_LOG_CATEGORIES: LogCategory[] = [
@@ -41,7 +49,7 @@ const REQUIRED_LOG_CATEGORIES: LogCategory[] = [
   "model_version_change",
 ];
 
-const MIN_LOG_RETENTION_DAYS = 180; // 6 Monate Minimum fuer High-Risk
+const MIN_LOG_RETENTION_DAYS = 180; // 6 months minimum for high-risk
 
 export function assessLoggingCapability(
   ctx: LoggingCapabilityContext,
@@ -55,18 +63,42 @@ export function assessLoggingCapability(
       100,
   );
 
-  const issues: string[] = [];
+  const issueItems: AiActNotice[] = [];
   if (!ctx.hasAutomaticLogging)
-    issues.push("Automatic logging disabled -- Art. 12 violation.");
+    issueItems.push(
+      aiActNotice(
+        "logging_automatic_disabled",
+        "Automatic logging disabled: Art. 12 violation.",
+      ),
+    );
   if (ctx.logRetentionDays < MIN_LOG_RETENTION_DAYS) {
-    issues.push(
-      `Retention ${ctx.logRetentionDays}d < ${MIN_LOG_RETENTION_DAYS}d minimum.`,
+    issueItems.push(
+      aiActNotice(
+        "logging_retention_too_short",
+        `Retention ${ctx.logRetentionDays}d < ${MIN_LOG_RETENTION_DAYS}d minimum.`,
+        { days: ctx.logRetentionDays, minimum: MIN_LOG_RETENTION_DAYS },
+      ),
     );
   }
-  if (!ctx.tamperEvidentStorage) issues.push("Logs not tamper-evident.");
-  if (!ctx.logsExportable) issues.push("Logs not exportable for authorities.");
+  if (!ctx.tamperEvidentStorage)
+    issueItems.push(
+      aiActNotice("logging_not_tamper_evident", "Logs not tamper-evident."),
+    );
+  if (!ctx.logsExportable)
+    issueItems.push(
+      aiActNotice(
+        "logging_not_exportable",
+        "Logs not exportable for authorities.",
+      ),
+    );
   if (missing.length > 0)
-    issues.push(`Missing log categories: ${missing.join(", ")}.`);
+    issueItems.push(
+      aiActNotice(
+        "logging_missing_categories",
+        `Missing log categories: ${missing.join(", ")}.`,
+        { count: missing.length, categories: missing.join(", ") },
+      ),
+    );
 
   const meetsMinimumRequirement =
     ctx.hasAutomaticLogging &&
@@ -79,18 +111,19 @@ export function assessLoggingCapability(
     coveragePercent,
     meetsMinimumRequirement,
     missingCategories: missing,
-    issues,
+    issues: aiActNoticeMessages(issueItems),
+    issueItems,
   };
 }
 
 // ─── Art. 14 Human-Oversight Design ───────────────────────────
 //
-// Art. 14 verlangt:
-// - Verstaendliche Output-Interpretation
-// - Moeglichkeit zum Override
-// - Stop-Funktion
-// - Nicht-Automation-Bias-Training fuer Oversight-Personal
-// - Klare Rollen
+// Art. 14 requires:
+// - Understandable interpretation of outputs
+// - Possibility to override
+// - Stop function
+// - Anti-automation-bias training for oversight personnel
+// - Clear roles
 
 export interface HumanOversightDesign {
   hasUnderstandableOutputs: boolean;
@@ -98,7 +131,7 @@ export interface HumanOversightDesign {
   hasStopFunction: boolean;
   hasAutomationBiasTraining: boolean;
   hasDefinedRoles: boolean;
-  assignedOversightPersonnel: number; // Wie viele Personen sind qualifiziert
+  assignedOversightPersonnel: number; // how many people are qualified
   oversightFrequency: "continuous" | "periodic" | "on_demand" | "none";
 }
 
@@ -106,7 +139,9 @@ export interface OversightAssessment {
   designCompleteness: number; // 0-100
   isAdequate: boolean;
   gaps: string[];
+  /** English texts of `warningItems`. */
   warnings: string[];
+  warningItems: AiActNotice[];
 }
 
 export function assessHumanOversight(
@@ -123,18 +158,29 @@ export function assessHumanOversight(
   const gaps = checks.filter(([v]) => !v).map(([, k]) => k);
   const designCompleteness = Math.round((passed / checks.length) * 100);
 
-  const warnings: string[] = [];
+  const warningItems: AiActNotice[] = [];
   if (design.assignedOversightPersonnel < 1) {
-    warnings.push("Mindestens 1 qualifizierte Oversight-Person erforderlich.");
+    warningItems.push(
+      aiActNotice(
+        "oversight_no_personnel",
+        "At least one qualified oversight person is required.",
+      ),
+    );
   }
   if (design.assignedOversightPersonnel === 1) {
-    warnings.push(
-      "Single-Person-Oversight: bei Ausfall keine Abdeckung. Mind. 2 empfohlen.",
+    warningItems.push(
+      aiActNotice(
+        "oversight_single_person",
+        "Single-person oversight: no coverage when that person is absent. At least 2 are recommended.",
+      ),
     );
   }
   if (design.oversightFrequency === "none") {
-    warnings.push(
-      "oversightFrequency = none -- Art. 14 violation fuer High-Risk.",
+    warningItems.push(
+      aiActNotice(
+        "oversight_frequency_none",
+        "oversightFrequency = none: Art. 14 violation for high-risk systems.",
+      ),
     );
   }
 
@@ -143,7 +189,13 @@ export function assessHumanOversight(
     design.assignedOversightPersonnel >= 1 &&
     design.oversightFrequency !== "none";
 
-  return { designCompleteness, isAdequate, gaps, warnings };
+  return {
+    designCompleteness,
+    isAdequate,
+    gaps,
+    warnings: aiActNoticeMessages(warningItems),
+    warningItems,
+  };
 }
 
 // ─── Art. 14 Oversight-Log-Quality ────────────────────────────
@@ -161,18 +213,25 @@ export interface OversightLogQuality {
   activityLevel: "dormant" | "low" | "regular" | "high";
   overrideRate: number; // overrides / total
   hasRecentActivity: boolean;
+  /** English texts of `warningItems`. */
   warnings: string[];
+  warningItems: AiActNotice[];
 }
 
 export function assessOversightLogQuality(
   stats: OversightLogStats,
 ): OversightLogQuality {
-  const warnings: string[] = [];
+  const warningItems: AiActNotice[] = [];
 
   let activityLevel: OversightLogQuality["activityLevel"] = "dormant";
   if (stats.totalLogs === 0) {
     activityLevel = "dormant";
-    warnings.push("Keine Oversight-Logs -- Art. 14 Nachweis fehlt.");
+    warningItems.push(
+      aiActNotice(
+        "oversight_logs_none",
+        "No oversight logs: the Art. 14 evidence is missing.",
+      ),
+    );
   } else if (stats.totalLogs < 5) {
     activityLevel = "low";
   } else if (stats.totalLogs < 30) {
@@ -184,30 +243,44 @@ export function assessOversightLogQuality(
   const overrideRate =
     stats.totalLogs > 0 ? stats.overrideCount / stats.totalLogs : 0;
   if (overrideRate > 0.5) {
-    warnings.push(
-      "Override-Rate > 50 %: System-Outputs werden haeufig korrigiert. Modell-Review erforderlich.",
+    warningItems.push(
+      aiActNotice(
+        "oversight_override_rate_high",
+        "Override rate > 50 %: system outputs are corrected often. A model review is required.",
+      ),
     );
   }
 
   const hasRecentActivity =
     stats.daysSinceLastLog !== null && stats.daysSinceLastLog <= 90;
   if (!hasRecentActivity && stats.totalLogs > 0) {
-    warnings.push("Letzter Oversight-Log > 90 Tage alt -- Monitoring inaktiv?");
+    warningItems.push(
+      aiActNotice(
+        "oversight_logs_stale",
+        "Last oversight log is older than 90 days: is monitoring inactive?",
+      ),
+    );
   }
 
-  return { activityLevel, overrideRate, hasRecentActivity, warnings };
+  return {
+    activityLevel,
+    overrideRate,
+    hasRecentActivity,
+    warnings: aiActNoticeMessages(warningItems),
+    warningItems,
+  };
 }
 
 // ─── Art. 26 Deployer-Duties ──────────────────────────────────
 //
-// Art. 26 verlangt von Deployern:
-// - Art. 14 Human-Oversight sicherstellen
-// - System gemaess Instruktionen nutzen
-// - Input-Data-Qualitaet (soweit kontrollierbar)
-// - Monitoring + Risiko-Meldung an Provider
-// - Affected-Persons-Information
-// - DPIA (falls relevant)
-// - Log-Retention
+// Art. 26 requires of deployers:
+// - Ensure Art. 14 human oversight
+// - Use the system according to the instructions
+// - Input data quality (as far as controllable)
+// - Monitoring + risk reporting to the provider
+// - Information of affected persons
+// - DPIA (if relevant)
+// - Log retention
 
 export interface DeployerDutyContext {
   implementsHumanOversight: boolean;
@@ -263,7 +336,7 @@ export function assessDeployerCompliance(
 // ─── Art. 50 Transparency-Disclosure (Chatbots, Deepfakes) ────
 
 export type TransparencyObligationType =
-  | "ai_interaction_disclosure" // Nutzer muss wissen dass mit AI interagiert wird
+  | "ai_interaction_disclosure" // the user must know they are interacting with AI
   | "emotion_recognition_disclosure"
   | "biometric_categorization_disclosure"
   | "deepfake_marking"
@@ -300,7 +373,7 @@ export function assessTransparencyCoverage(
       ? 100
       : Math.round((covered.length / ctx.applicableObligations.length) * 100);
 
-  // "pre_interaction" ist der bevorzugte Zeitpunkt; post_interaction greift zu spaet
+  // "pre_interaction" is the preferred moment; post_interaction comes too late
   const methodAppropriate =
     ctx.disclosureMethod === "pre_interaction" ||
     ctx.disclosureMethod === "during_interaction" ||

@@ -12,7 +12,18 @@
     "steps": "Steps:",
     "createdAt": "Created: {value}",
     "empty": "No workflows yet",
-    "emptyHint": "Create your first approval workflow to automate approval processes."
+    "emptyHint": "Create your first approval workflow to automate approval processes.",
+    "confirmDelete": "Delete the workflow \"{name}\"?",
+    "namedApprovers": "{count, plural, one {# named approver} other {# named approvers}}",
+    "edit": "Edit workflow",
+    "formHint": "Each step is decided by its named approvers or by anyone holding its role. Sequential workflows go step by step; parallel ones ask every step at once.",
+    "typeLabel": "Workflow type",
+    "stepsLabel": "Steps",
+    "stepName": "Step {number}",
+    "stepRole": "Role that may decide",
+    "removeStep": "Remove step",
+    "stepApprovers": "Named approvers",
+    "addStep": "Add step"
   },
   "approvalRequests": {
     "description": "Review and process approval requests",
@@ -22,7 +33,8 @@
     "status": {
       "pending": "Pending",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
     },
     "column": {
       "title": "Title",
@@ -34,7 +46,15 @@
     },
     "empty": "No requests yet",
     "emptyFiltered": "No requests found with the selected status. Try a different filter.",
-    "emptyHint": "There are currently no approval requests."
+    "emptyHint": "There are currently no approval requests.",
+    "create": "Request approval",
+    "createHint": "Run a record through an active approval workflow. The approvers of the first step are notified.",
+    "workflow": "Workflow",
+    "confirmCancel": "Withdraw the request \"{title}\"?",
+    "progress": "{done} of {total} steps approved",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancelRequest": "Withdraw request"
   },
   "reminders": {
     "title": "Reminder rules",
@@ -55,8 +75,28 @@
     "channel": {
       "in_app": "In-app",
       "email": "Email",
-      "slack": "Slack"
-    }
+      "slack": "Slack",
+      "teams": "Microsoft Teams"
+    },
+    "createHint": "The rule is checked once a day. In-app and email reminders go to the owner of each matching record; Slack and Teams reminders go to the integrations subscribed to reminder rules.",
+    "conditionType": {
+      "days_before_due": "Days before a date",
+      "days_overdue": "Days after a date",
+      "no_activity": "Days without changes"
+    },
+    "condition": {
+      "days_before_due": "{days, plural, one {# day} other {# days}} before {field}",
+      "days_overdue": "{days, plural, one {# day} other {# days}} after {field}",
+      "no_activity": "No change for {days, plural, one {# day} other {# days}}"
+    },
+    "days": "Days",
+    "dateField": "Date field",
+    "noOwnerHint": "Records of this type have no owner to notify; choose Slack or Microsoft Teams.",
+    "template": "Message (optional)",
+    "templateHint": "Placeholders: '{ruleName}', '{entityName}', '{date}', '{days}'.",
+    "lastRun": "Last run {value}",
+    "neverRun": "Not run yet",
+    "confirmDelete": "Delete the rule \"{name}\"?"
   },
   "reviewCycles": {
     "title": "Review cycles",
@@ -78,9 +118,18 @@
       "in_review": "In review",
       "approved": "Approved",
       "rejected": "Rejected",
-      "escalated": "Escalated"
+      "escalated": "Escalated",
+      "cancelled": "Cancelled"
     },
-    "days": "{count, plural, one {# day} other {# days}}"
+    "days": "{count, plural, one {# day} other {# days}}",
+    "createHint": "Reviewers decide one after the other in the order ticked. A reviewer who does not decide within the escalation period has the cycle escalated.",
+    "reviewersInOrder": "Reviewers (in order)",
+    "escalationTo": "Escalate to",
+    "currentReviewer": "Now: {name}",
+    "start": "Start cycle",
+    "cancel": "Cancel cycle",
+    "confirmCancel": "Cancel the review cycle \"{name}\"?",
+    "confirmDelete": "Delete the review cycle \"{name}\"?"
   },
   "messaging": {
     "title": "Messaging integrations",
@@ -97,7 +146,22 @@
     "eventTypes": "Event types",
     "noEvents": "No events configured",
     "lastSent": "Last sent",
-    "errorCount": "Error count"
+    "errorCount": "Error count",
+    "edit": "Edit integration",
+    "formHint": "Messages are posted to the webhook URL. The URL is stored encrypted and is never shown again in full.",
+    "providerLabel": "Provider",
+    "webhookUrl": "Webhook URL",
+    "webhookUrlHint": "Slack: https://hooks.slack.com/… · Microsoft Teams: the URL of the incoming webhook or workflow.",
+    "webhookUrlKeep": "Leave empty to keep the stored URL.",
+    "test": "Send test message",
+    "testOk": "Test message delivered (HTTP {status}, {ms} ms).",
+    "testFailed": "Test message failed: {reason}",
+    "confirmDelete": "Delete the integration \"{name}\"?",
+    "event": {
+      "reminder_triggered": "Reminder rules",
+      "review_cycle_escalated": "Review-cycle escalations",
+      "data_quality_violations": "New data-quality violations"
+    }
   },
   "dataLinks": {
     "title": "Live data links",
@@ -128,7 +192,18 @@
       "active": "Active",
       "inactive": "Inactive",
       "error": "Error"
-    }
+    },
+    "createHint": "Link a field of one record to a field of another. Mirror links are checked for equal values.",
+    "check": "Check link",
+    "checkResult": {
+      "source_missing": "The source record no longer exists",
+      "target_missing": "The target record no longer exists",
+      "mirror_differs": "The mirrored values differ between source and target",
+      "source_field_not_addressable": "The source field cannot be linked",
+      "target_field_not_addressable": "The target field cannot be linked"
+    },
+    "checkAll": "Check all links",
+    "confirmDelete": "Delete this data link?"
   },
   "dataQuality": {
     "title": "Data quality rules",
@@ -160,7 +235,18 @@
       "medium": "Medium",
       "high": "High",
       "critical": "Critical"
-    }
+    },
+    "createHint": "Define a plausibility check over one field of a record type. An active rule is evaluated straight away and every night.",
+    "run": "Run rule now",
+    "runAll": "Run all active rules",
+    "lastRun": "Last run {value} · {checked} records checked",
+    "neverRun": "Not run yet",
+    "runFailed": "Could not be evaluated: {reason}",
+    "confirmDelete": "Delete the rule \"{name}\"?",
+    "min": "Minimum",
+    "max": "Maximum",
+    "pattern": "Pattern (regular expression)",
+    "patternHint": "Values that do not match the pattern count as violations; empty values are left to a \"required\" rule."
   },
   "contentRequests": {
     "title": "Content requests",
@@ -171,7 +257,8 @@
       "open": "Open",
       "overdue": "Overdue",
       "answered": "Answered",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "declined": "Declined"
     },
     "daysShort": "{value}d",
     "avgResponseTime": "Avg. response time",
@@ -182,7 +269,22 @@
       "requestedBy": "Requested by",
       "recipient": "Recipient",
       "priority": "Priority"
-    }
+    },
+    "createHint": "Ask one person for the information you need, with a deadline and the fields to fill in. The recipient is notified.",
+    "aboutRecord": "The request concerns a record",
+    "fields": "Fields to fill in",
+    "fieldLabel": "Field {number}",
+    "fieldRequired": "Required",
+    "removeField": "Remove field",
+    "addField": "Add field",
+    "respond": "Answer",
+    "submitResponse": "Send answer",
+    "decline": "Decline",
+    "declineReason": "Reason",
+    "remind": "Send reminder",
+    "reminderCount": "{count, plural, =0 {No reminder sent yet} one {# reminder sent} other {# reminders sent}}",
+    "cancelRequest": "Cancel request",
+    "confirmCancel": "Cancel the request \"{title}\"?"
   },
   "syncLog": {
     "title": "Synchronisation log",
@@ -343,5 +445,268 @@
     },
     "noGaps": "No gaps — well done.",
     "noEntries": "No entries."
+  },
+  "organizationNewPage": {
+    "title": "Create new organization",
+    "stepOf": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "create": "Create organization",
+    "backToList": "Back to the organization list",
+    "select": "Select...",
+    "other": "Other",
+    "steps": {
+      "basic": "Master data",
+      "address": "Address & contact",
+      "identifiers": "Identifiers",
+      "classification": "Classification",
+      "compliance": "Compliance",
+      "contacts": "Contacts"
+    },
+    "errors": {
+      "createFailed": "Failed to create the organization"
+    },
+    "tagPicker": {
+      "customEntry": "Custom entry...",
+      "removeTag": "Remove {tag}"
+    },
+    "basic": {
+      "heading": "Basic information",
+      "name": "Organization name",
+      "namePlaceholder": "e.g. Meridian Holdings Ltd.",
+      "shortName": "Short name",
+      "shortNamePlaceholder": "e.g. Meridian",
+      "type": "Organization type",
+      "parent": "Parent organization",
+      "parentHint": "Optional — establishes the group hierarchy and enables inheritance/aggregation.",
+      "parentNone": "No other organizations available",
+      "parentStandalone": "— None (standalone) —",
+      "legalForm": "Legal form",
+      "foundingDate": "Founding date",
+      "fiscalYearEnd": "Fiscal year end",
+      "fiscalYearEndHint": "Format: MM-DD (e.g. 12-31 for the calendar year)"
+    },
+    "orgTypes": {
+      "holding": "Holding",
+      "subsidiary": "Subsidiary",
+      "branch": "Branch",
+      "division": "Division",
+      "department": "Department",
+      "joint_venture": "Joint venture"
+    },
+    "address": {
+      "heading": "Address & contact",
+      "street": "Street & number",
+      "streetPlaceholder": "1 Example Street",
+      "zip": "Postal code",
+      "city": "City",
+      "cityPlaceholder": "Berlin",
+      "state": "State / region",
+      "statePlaceholder": "Berlin",
+      "country": "Country",
+      "phone": "Phone",
+      "phonePlaceholder": "e.g. +49 30 12345678",
+      "email": "Email (central)",
+      "emailPlaceholder": "info@example.com",
+      "website": "Website",
+      "websitePlaceholder": "https://example.com"
+    },
+    "identifiers": {
+      "heading": "Identifiers",
+      "description": "Unique identifiers of the organization for authorities and business partners.",
+      "taxId": "VAT ID / tax ID",
+      "taxIdHint": "e.g. DE123456789",
+      "registrationNumber": "Commercial register number",
+      "registrationNumberHint": "e.g. HRB 12345",
+      "lei": "LEI (Legal Entity Identifier)",
+      "leiHint": "20 characters, for financial transactions",
+      "duns": "D-U-N-S number",
+      "dunsHint": "9 digits, Dun & Bradstreet"
+    },
+    "classification": {
+      "heading": "Classification",
+      "industry": "Industry",
+      "naceCode": "NACE code",
+      "naceCodeHint": "EU industry classification, e.g. 62.01",
+      "employeeCount": "Number of employees",
+      "revenue": "Annual revenue (EUR)",
+      "totalAssets": "Total assets (EUR)",
+      "totalAssetsHint": "Relevant for CSRD thresholds",
+      "isListed": "Listed company",
+      "stockExchange": "Stock exchange",
+      "stockExchangePlaceholder": "e.g. Frankfurt (XETRA)",
+      "tickerSymbol": "Ticker symbol"
+    },
+    "industries": {
+      "automotive": "Automotive",
+      "bankingFinance": "Banking & finance",
+      "chemicals": "Chemicals",
+      "energyUtilities": "Energy & utilities",
+      "healthcare": "Healthcare",
+      "retailConsumer": "Retail & consumer goods",
+      "itTelecom": "IT & telecommunications",
+      "food": "Food",
+      "logistics": "Logistics & transport",
+      "mechanicalEngineering": "Mechanical engineering",
+      "mediaPublishing": "Media & publishing",
+      "publicSector": "Public sector",
+      "pharma": "Pharmaceuticals",
+      "professionalServices": "Professional services",
+      "insurance": "Insurance",
+      "other": "Other"
+    },
+    "compliance": {
+      "heading": "Compliance status",
+      "criticalInfrastructure": "Critical infrastructure",
+      "isKritis": "Company falls under the KRITIS regulation",
+      "kritisSector": "KRITIS sector",
+      "kritisSectorPlaceholder": "Select a sector...",
+      "nis2Category": "NIS2 category",
+      "supervisoryAuthority": "Supervisory authority",
+      "supervisoryAuthorityPlaceholder": "BaFin, BfDI, etc.",
+      "csrdReporting": "Subject to CSRD reporting",
+      "lksgApplicable": "LkSG applicable",
+      "isDataController": "GDPR controller",
+      "certifications": "Certifications",
+      "certificationsPlaceholder": "Add certification..."
+    },
+    "nis2Categories": {
+      "essential": "Essential",
+      "important": "Important",
+      "none": "Not affected"
+    },
+    "kritisSectors": {
+      "energy": "Energy",
+      "itTelecom": "Information technology and telecommunications",
+      "transport": "Transport and traffic",
+      "health": "Health",
+      "water": "Water",
+      "food": "Food",
+      "financeInsurance": "Finance and insurance",
+      "government": "Government and administration",
+      "mediaCulture": "Media and culture",
+      "wasteDisposal": "Waste disposal"
+    },
+    "contacts": {
+      "heading": "Contacts",
+      "add": "Add contact",
+      "description": "Record the organization's key contacts (can be completed later).",
+      "role": "Role",
+      "name": "Name",
+      "namePlaceholder": "Jane Doe",
+      "title": "Title",
+      "titlePlaceholder": "Dr.",
+      "position": "Position",
+      "positionPlaceholder": "Head of Legal",
+      "email": "Email",
+      "emailPlaceholder": "j.doe@example.com",
+      "phone": "Phone",
+      "phonePlaceholder": "e.g. +49 30 12345678",
+      "isPrimary": "Primary contact",
+      "isExternal": "External (e.g. external DPO)",
+      "addButton": "Add",
+      "cancel": "Cancel",
+      "empty": "No contacts recorded yet",
+      "primaryBadge": "Primary",
+      "externalBadge": "External",
+      "remove": "Remove {name}"
+    },
+    "contactRoles": {
+      "ceo": "Managing director / CEO",
+      "cfo": "Chief financial officer / CFO",
+      "coo": "Chief operating officer / COO",
+      "cto": "Chief technology officer / CTO",
+      "dpo": "Data protection officer",
+      "ciso": "CISO / ISO",
+      "compliance_officer": "Compliance officer",
+      "risk_manager": "Risk manager",
+      "whistleblowing_officer": "Whistleblowing officer",
+      "audit_coordinator": "Audit coordinator",
+      "legal_representative": "Legal representative",
+      "works_council": "Works council",
+      "external_auditor": "External auditor",
+      "other": "Other"
+    }
+  },
+  "workflowForms": {
+    "entityType": "Record type",
+    "record": "Record",
+    "searchRecord": "Search records…",
+    "noRecords": "No records found",
+    "select": "Please select…",
+    "nobody": "— none —",
+    "anyType": "Any record type",
+    "activeToggle": "Active",
+    "actions": "Actions",
+    "name": "Name",
+    "descriptionLabel": "Description",
+    "comment": "Comment",
+    "commentRequired": "A rejection needs a comment.",
+    "entityTypes": {
+      "risk": "Risk",
+      "control": "Control",
+      "finding": "Finding",
+      "document": "Document",
+      "process": "Process",
+      "asset": "Asset",
+      "vendor": "Vendor",
+      "contract": "Contract",
+      "task": "Task"
+    },
+    "fields": {
+      "annual_value": "Annual value",
+      "approver_id": "Approver",
+      "assignee_id": "Assignee",
+      "contact_person": "Contact person",
+      "contract_number": "Contract number",
+      "cost_annual": "Annual cost",
+      "country": "Country",
+      "created_at": "Created on",
+      "default_availability": "Availability (default)",
+      "default_confidentiality": "Confidentiality (default)",
+      "default_integrity": "Integrity (default)",
+      "department": "Department",
+      "description": "Description",
+      "dpo_email": "DPO email",
+      "due_date": "Due date",
+      "effective_date": "Effective date",
+      "effort_hours": "Effort (hours)",
+      "evidence_due_at": "Evidence due",
+      "expiration_date": "Expiration date",
+      "expires_at": "Expires on",
+      "financial_impact_expected": "Expected financial impact",
+      "inherent_impact": "Inherent impact",
+      "inherent_likelihood": "Inherent likelihood",
+      "inherent_risk_score": "Inherent risk score",
+      "latest_audit_date": "Last audit",
+      "legal_name": "Legal name",
+      "name": "Name",
+      "next_assessment_date": "Next assessment",
+      "next_evaluation_date": "Next evaluation",
+      "notice_period_days": "Notice period (days)",
+      "objective": "Objective",
+      "owner_id": "Owner",
+      "priority": "Priority",
+      "process_owner_id": "Process owner",
+      "remediation_due_date": "Remediation due",
+      "remediation_plan": "Remediation plan",
+      "residual_impact": "Residual impact",
+      "residual_likelihood": "Residual likelihood",
+      "residual_risk_score": "Residual risk score",
+      "review_date": "Review date",
+      "reviewer_id": "Reviewer",
+      "risk_score_inherent": "Inherent risk score",
+      "risk_score_residual": "Residual risk score",
+      "severity": "Severity",
+      "status": "Status",
+      "tax_id": "Tax ID",
+      "tier": "Tier",
+      "title": "Title",
+      "total_value": "Total value",
+      "updated_at": "Last changed",
+      "website": "Website"
+    },
+    "saveFailed": "Saving failed.",
+    "actionFailed": "The action could not be carried out."
   }
 }

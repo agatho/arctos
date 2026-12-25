@@ -59,7 +59,7 @@ export function ProcessBulkActions({
       onActionComplete();
       onClearSelection();
     } catch {
-      toast.error("Bulk action failed");
+      toast.error(t("bulk.actionError"));
     } finally {
       setLoading(false);
     }
@@ -87,7 +87,7 @@ export function ProcessBulkActions({
       URL.revokeObjectURL(url);
       toast.success(t("bulk.success", { count }));
     } catch {
-      toast.error("Export failed");
+      toast.error(t("bulk.exportError"));
     } finally {
       setLoading(false);
     }

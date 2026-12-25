@@ -93,6 +93,16 @@ export const processKriOverdueAlerts = withCronInstrumentation(
             frequency: overdueKri.measurementFrequency,
             lastMeasuredAt: overdueKri.lastMeasuredAt?.toISOString() ?? null,
             daysOverdue,
+            // [OP-444] Resolved in the recipient's language (mail and app).
+            bodyKey:
+              daysOverdue !== null
+                ? "kri_measurement_overdue"
+                : "kri_never_measured",
+            bodyParams: {
+              kriName: overdueKri.name,
+              frequency: overdueKri.measurementFrequency,
+              days: daysOverdue ?? 0,
+            },
           },
           createdAt: now,
           updatedAt: now,

@@ -78,6 +78,7 @@ export * from "./schemas/predictive-risk";
 export * from "./schemas/dora";
 export * from "./schemas/ai-act";
 export * from "./schemas/tax-cms";
+export * from "./schemas/query-boolean";
 export * from "./schemas/horizon-scanner";
 export * from "./schemas/cert-wizard";
 // Sprint 77: Embedded BI und Report Builder
@@ -104,3 +105,17 @@ export * from "./schemas/community";
 export * from "./schemas/programme";
 // OP-318: self-service registration -- the five request states, in one place
 export * from "./schemas/registration";
+// [OP-472] Internal controls and audit: evidence requests, control
+// monitoring rules, audit sampling, exception reports, root cause analyses
+export * from "./schemas/evidence-request";
+export * from "./schemas/control-monitoring";
+export * from "./schemas/audit-sampling";
+export * from "./schemas/exception-report";
+export * from "./schemas/root-cause-analysis";
+// OP-474: financial reporting, report content, policy attestation
+export * from "./schemas/financial-reporting";
+export * from "./schemas/report-content";
+export * from "./schemas/policy-attestation";
+// [OP-470] Platform administration workflows (approvals, review cycles,
+// content requests, data links, data quality, messaging, reminders)
+export * from "./schemas/admin-workflows";

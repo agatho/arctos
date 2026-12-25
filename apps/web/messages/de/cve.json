@@ -70,5 +70,6 @@
   "ago": "her",
   "convertSuccess": "Schwachstelle aus CVE erstellt",
   "acknowledgeSuccess": "Zuordnung bestätigt",
-  "rateLimited": "Bitte warten Sie vor einer erneuten Synchronisation"
+  "rateLimited": "Bitte warten Sie vor einer erneuten Synchronisation",
+  "syncTriggered": "Synchronisierung gestartet"
 }

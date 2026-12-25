@@ -94,23 +94,23 @@ export function resolveField(
   if (typeof field === "string") return field; // backwards compat
   if (typeof field !== "object") return "";
 
-  // [OP-065] Drei Zugriffe auf ein aus JSONB gelesenes Objekt, alle über
-  // `[]` und ohne Rücksicht auf die Prototypenkette. Das ist dieselbe
-  // Fehlerklasse wie F-4 in `audit-advanced.ts`, und sie ist hier gemessen:
+  // [OP-065] Three accesses to an object read from JSONB, all via `[]` and
+  // without regard to the prototype chain. That is the same class of defect
+  // as F-4 in `audit-advanced.ts`, and it is measured here:
   //
   //   resolveField({de,en}, "constructor", "de") → typeof "function"
   //   resolveField({de,en}, "toString",    "de") → typeof "function"
   //   resolveField({de,en}, "__proto__",   "de") → typeof "object"
   //
-  // Die Signatur sagt `string`. Zurück kam der Object-Konstruktor. Über die
-  // heutigen Routen ist das nicht erreichbar — `translationExportQuerySchema`
-  // und `aiTranslateSchema` engen die Sprachkennung auf `z.enum(...)` ein —,
-  // aber die Zusicherung liegt damit beim AUFRUFER, nicht bei dieser
-  // Funktion, und der nächste Aufrufer erbt sie nicht mit.
+  // The signature says `string`. What came back was the Object constructor.
+  // Via today's routes this is not reachable — `translationExportQuerySchema`
+  // and `aiTranslateSchema` narrow the language code to `z.enum(...)` — but
+  // that leaves the guarantee with the CALLER, not with this function, and
+  // the next caller does not inherit it.
   //
-  // `pick` fragt über `Object.hasOwn` und prüft, dass tatsächlich eine
-  // Zeichenkette dasteht: ein JSONB-Wert kann auch eine Zahl oder ein
-  // Objekt sein, und auch dann darf hier kein Nicht-String herausfallen.
+  // `pick` asks via `Object.hasOwn` and checks that there really is a string
+  // there: a JSONB value can also be a number or an object, and even then no
+  // non-string may fall out here.
   const pick = (key: string | undefined): string | undefined => {
     if (key === undefined || !Object.hasOwn(field, key)) return undefined;
     const value = field[key];
@@ -247,32 +247,32 @@ export function computeSourceHash(text: string): string {
 
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-18]
 //
-// `sanitizeTranslation()` schrieb HTML-Entities in den DATENBESTAND:
+// `sanitizeTranslation()` wrote HTML entities into the STORED DATA:
 //
 //   .replace(/&/g, "&amp;").replace(/</g, "&lt;") …
 //
-// Eine Kontrolle „Vier-Augen-Prinzip bei Beträgen > 10.000 €" wurde als
-// „… amounts &gt; 10,000 EUR" PERSISTIERT. React escaped beim Rendern
-// erneut, der Nutzer sah `&gt;` im Klartext, und in CSV-/XLSX-/PDF-
-// Exporten sowie in nachgelagerten Prompts stand ebenfalls die Entity.
-// Escaping gehört an die Ausgabe, nicht in den Bestand — zumal an dieser
-// Stelle gar kein XSS-Pfad besteht (S05-21: kein
-// `dangerouslySetInnerHTML`, kein Markdown-Renderer).
+// A control "four-eyes principle for amounts > 10,000 €" was PERSISTED as
+// "… amounts &gt; 10,000 EUR". React escaped again when rendering, the user
+// saw `&gt;` in plain text, and CSV/XLSX/PDF exports as well as downstream
+// prompts also contained the entity. Escaping belongs at the output, not in
+// the stored data — all the more so as there is no XSS path at this point
+// at all (S05-21: no `dangerouslySetInnerHTML`, no Markdown renderer).
 //
-// Was bleibt: Steuerzeichen und unsichtbare Bidi-/Zero-Width-Zeichen
-// entfernen. Die sind in einem Übersetzungstext nie gewollt und können
-// die Darstellung verfälschen.
+// What remains: removing control characters and invisible bidi/zero-width
+// characters. They are never wanted in a translation text and can distort
+// the display.
 
 const TRANSLATION_CONTROL_CHARS =
+  // eslint-disable-next-line no-control-regex -- these are exactly the characters to strip
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 const TRANSLATION_INVISIBLE_CHARS =
   /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 /**
- * Normalisiert eine Übersetzung vor der Speicherung.
+ * Normalises a translation before it is stored.
  *
- * ACHTUNG: Diese Funktion escaped NICHT mehr. Wer den Wert in einen
- * HTML-Kontext schreibt, muss dort escapen — React tut das von selbst.
+ * CAUTION: This function NO longer escapes. Whoever writes the value into an
+ * HTML context must escape there — React does that by itself.
  */
 export function sanitizeTranslation(text: string): string {
   if (typeof text !== "string") return "";
@@ -283,17 +283,17 @@ export function sanitizeTranslation(text: string): string {
 }
 
 /**
- * HTML-Entity-Escaping — ausdrücklich benannt, damit klar ist, was es tut.
+ * HTML entity escaping — named explicitly, so that it is clear what it does.
  *
- * [WP6 · S05-18] Diese Funktion war früher der Rumpf von
- * `sanitizeTranslation()` und wurde damit auf ALLE gespeicherten
- * Übersetzungen angewendet. Sie bleibt erhalten, weil der
- * XLIFF-Importpfad (`utils/xliff.ts`) sie braucht: dort kommt der Text aus
- * einer externen Übersetzungsdatei (SDL Trados, memoQ), und die
- * bestehende Zusage ist, dass er escaped in den Bestand geht.
+ * [WP6 · S05-18] This function used to be the body of
+ * `sanitizeTranslation()` and was thereby applied to ALL stored
+ * translations. It is kept because the XLIFF import path (`utils/xliff.ts`)
+ * needs it: there the text comes from an external translation file (SDL
+ * Trados, memoQ), and the existing promise is that it goes into the stored
+ * data escaped.
  *
- * Für neue Aufrufer gilt: Escaping gehört an die Ausgabe, nicht in den
- * Bestand. Wer diese Funktion aufruft, sollte begründen können, warum.
+ * For new callers: escaping belongs at the output, not in the stored data.
+ * Whoever calls this function should be able to justify why.
  */
 export function escapeHtmlEntities(text: string): string {
   if (typeof text !== "string") return "";
@@ -305,23 +305,23 @@ export function escapeHtmlEntities(text: string): string {
     .replace(/'/g, "&#x27;");
 }
 
-// ── Übersetzungsspeicher (S05-04, S05-19) ─────────────────────────
+// ── Translation store (S05-04, S05-19) ────────────────────────────
 //
-// Übersetzungen liegen seit Migration 0416 in `entity_translation` —
-// NICHT mehr in der Fachspalte. Diese beiden Tabellen beschreiben, aus
-// welcher Spalte der QUELLTEXT je Entitätstyp gelesen wird.
+// Since migration 0416, translations live in `entity_translation` — NO
+// longer in the domain column. These two tables describe from which column
+// the SOURCE TEXT is read per entity type.
 //
-// Warum eine eigene Tabelle: `TRANSLATABLE_FIELDS` nannte für
-// `risk_catalog_entry`/`control_catalog_entry` die Felder `title` und
-// `description`. Die Tabellen haben aber `title_de`/`title_en` bzw.
-// `description_de`/`description_en` und kein `deleted_at` — der
-// Übersetzungspfad endete dort in einem unbehandelten 500
-// (`column "title" does not exist`, S05-19). Genau dieser Schema-Drift
-// hat den latenten Cross-Tenant-Write blockiert; die Zuordnung hier
-// behebt den Drift, und die Org-Spalte in `entity_translation` verhindert
-// den Cross-Tenant-Write.
+// Why a separate table: `TRANSLATABLE_FIELDS` listed the fields `title` and
+// `description` for `risk_catalog_entry`/`control_catalog_entry`. Those
+// tables, however, have `title_de`/`title_en` and
+// `description_de`/`description_en` respectively, and no `deleted_at` — the
+// translation path ended there in an unhandled 500
+// (`column "title" does not exist`, S05-19). Exactly this schema drift
+// blocked the latent cross-tenant write; the mapping here fixes the drift,
+// and the org column in `entity_translation` prevents the cross-tenant
+// write.
 
-/** Spalte, aus der der Quelltext je (Entitätstyp, Feld) stammt. */
+/** Column the source text comes from, per (entity type, field). */
 export const TRANSLATION_SOURCE_COLUMNS: Record<
   string,
   Record<string, string>
@@ -334,15 +334,15 @@ export const TRANSLATION_SOURCE_COLUMNS: Record<
   },
 };
 
-/** Entitätstypen ohne `deleted_at`-Spalte (globale Kataloge). */
+/** Entity types without a `deleted_at` column (global catalogues). */
 export const TRANSLATION_ENTITIES_WITHOUT_SOFT_DELETE = new Set([
   "risk_catalog_entry",
   "control_catalog_entry",
 ]);
 
 /**
- * Physischer Spaltenname für ein logisches Übersetzungsfeld.
- * Fällt auf den logischen Namen zurück, wo beide gleich heissen.
+ * Physical column name for a logical translation field.
+ * Falls back to the logical name where both are named the same.
  */
 export function translationSourceColumn(
   entityType: string,
@@ -351,7 +351,7 @@ export function translationSourceColumn(
   return TRANSLATION_SOURCE_COLUMNS[entityType]?.[field] ?? field;
 }
 
-/** Hat der Entitätstyp eine `org_id`-Spalte? Kataloge sind global. */
+/** Does the entity type have an `org_id` column? Catalogues are global. */
 export function translationEntityHasOrgId(entityType: string): boolean {
   return !TRANSLATION_ENTITIES_WITHOUT_SOFT_DELETE.has(entityType);
 }

@@ -1,4 +1,11 @@
-import { db, process, processComment, notification, user } from "@grc/db";
+import {
+  pgArray,
+  db,
+  process,
+  processComment,
+  notification,
+  user,
+} from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { createCommentSchema } from "@grc/shared";
 import { eq, and, isNull, desc, asc, sql } from "drizzle-orm";
@@ -118,7 +125,7 @@ export const GET = withErrorHandler(async function GET(
       .leftJoin(user, eq(processComment.createdBy, user.id))
       .where(
         and(
-          sql`${processComment.parentCommentId} = ANY(${topIds})`,
+          sql`${processComment.parentCommentId} = ANY(${pgArray(topIds, "uuid[]")})`,
           isNull(processComment.deletedAt),
         ),
       )
@@ -253,6 +260,14 @@ export const POST = withErrorHandler(async function POST(
           processName: proc.name,
           commentId: row.id,
           commentBy: ctx.userId,
+          // [OP-448] Resolved in the reader's language (app and mail).
+          bodyKey: mentionedUserIds.includes(userId)
+            ? "process_comment_mention"
+            : "process_comment_new",
+          bodyParams: {
+            processName: proc.name,
+            commentExcerpt: body.data.content.substring(0, 200),
+          },
         },
         createdBy: ctx.userId,
       }));

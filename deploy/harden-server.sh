@@ -1,22 +1,22 @@
 #!/bin/bash
 # ============================================================================
 # ARCTOS Server Hardening — Hetzner CX42
-# Ausfuehren als root BEVOR das App-Deployment laeuft
+# Run as root BEFORE the app deployment runs
 #
-# Was dieses Script macht:
-# 1. Systembenutzer 'arctos' erstellen (kein root fuer die App)
-# 2. SSH haerten (kein root-Login, kein Passwort-Login, nur Keys)
-# 3. Firewall (UFW) — nur 22, 80, 443
-# 4. fail2ban gegen Brute-Force
-# 5. Automatische Sicherheitsupdates
-# 6. Kernel-Hardening (sysctl)
-# 7. Docker rootless-Modus vorbereiten
+# What this script does:
+# 1. Create the system user 'arctos' (no root for the app)
+# 2. Harden SSH (no root login, no password login, keys only)
+# 3. Firewall (UFW) — only 22, 80, 443
+# 4. fail2ban against brute force
+# 5. Automatic security updates
+# 6. Kernel hardening (sysctl)
+# 7. Prepare Docker rootless mode
 # ============================================================================
 
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
-  echo "FEHLER: Dieses Script muss als root ausgefuehrt werden"
+  echo "ERROR: this script must be run as root"
   exit 1
 fi
 
@@ -26,21 +26,21 @@ echo "  $(date -u +"%Y-%m-%d %H:%M UTC")"
 echo "============================================="
 echo ""
 
-# ── 1. System-Updates ──────────────────────────────────────
-echo "[1/9] System-Updates..."
+# ── 1. System updates ──────────────────────────────────────
+echo "[1/9] System updates..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get upgrade -y -qq
 apt-get dist-upgrade -y -qq
 
-# ── 2. Systembenutzer 'arctos' ─────────────────────────────
-echo "[2/9] Benutzer 'arctos' erstellen..."
+# ── 2. System user 'arctos' ────────────────────────────────
+echo "[2/9] Creating user 'arctos'..."
 if ! id arctos &>/dev/null; then
   adduser --disabled-password --gecos "ARCTOS Service Account" arctos
   usermod -aG sudo arctos
   usermod -aG docker arctos 2>/dev/null || true
 
-  # SSH Key vom root uebernehmen
+  # Take over the SSH key from root
   mkdir -p /home/arctos/.ssh
   if [ -f /root/.ssh/authorized_keys ]; then
     cp /root/.ssh/authorized_keys /home/arctos/.ssh/authorized_keys
@@ -49,45 +49,45 @@ if ! id arctos &>/dev/null; then
   chmod 700 /home/arctos/.ssh
   chmod 600 /home/arctos/.ssh/authorized_keys 2>/dev/null || true
 
-  echo "  Benutzer 'arctos' erstellt"
+  echo "  User 'arctos' created"
   echo ""
-  echo "  WICHTIG: Bevor SSH gehaertet wird, stelle sicher dass"
-  echo "  du einen SSH-Key hinterlegt hast!"
+  echo "  IMPORTANT: before SSH is hardened, make sure"
+  echo "  you have stored an SSH key!"
   echo ""
-  echo "  Von deinem lokalen Rechner:"
+  echo "  From your local machine:"
   echo "    ssh-copy-id arctos@$(hostname -I | awk '{print $1}')"
   echo ""
 else
-  echo "  Benutzer 'arctos' existiert bereits"
+  echo "  User 'arctos' already exists"
 fi
 
-# ── 3. SSH haerten ─────────────────────────────────────────
-echo "[3/9] SSH haerten..."
+# ── 3. Harden SSH ──────────────────────────────────────────
+echo "[3/9] Hardening SSH..."
 SSHD_CONFIG="/etc/ssh/sshd_config"
 
 # Backup
 cp "$SSHD_CONFIG" "${SSHD_CONFIG}.backup.$(date +%s)"
 
-# SSH-Port aendern (optional, reduziert Noise in Logs)
+# Change the SSH port (optional, reduces noise in the logs)
 # sed -i 's/^#\?Port .*/Port 2222/' "$SSHD_CONFIG"
 
-# Root-Login deaktivieren (erst nachdem arctos-User SSH-Key hat!)
-# ACHTUNG: Wird erst beim zweiten Lauf aktiviert (nach Key-Setup)
+# Disable root login (only after the arctos user has an SSH key!)
+# WARNING: only activated on the second run (after key setup)
 if [ -f /home/arctos/.ssh/authorized_keys ] && [ -s /home/arctos/.ssh/authorized_keys ]; then
   sed -i 's/^#\?PermitRootLogin .*/PermitRootLogin no/' "$SSHD_CONFIG"
-  echo "  Root-Login deaktiviert (SSH-Key fuer arctos vorhanden)"
+  echo "  Root login disabled (SSH key for arctos present)"
 else
   sed -i 's/^#\?PermitRootLogin .*/PermitRootLogin prohibit-password/' "$SSHD_CONFIG"
-  echo "  Root-Login nur per SSH-Key (Passwort deaktiviert)"
-  echo "  WARNUNG: Hinterlege SSH-Key fuer 'arctos' und fuehre Script erneut aus!"
+  echo "  Root login by SSH key only (password disabled)"
+  echo "  WARNING: store an SSH key for 'arctos' and run the script again!"
 fi
 
-# Passwort-Login deaktivieren
+# Disable password login
 sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' "$SSHD_CONFIG"
 sed -i 's/^#\?ChallengeResponseAuthentication .*/ChallengeResponseAuthentication no/' "$SSHD_CONFIG"
 sed -i 's/^#\?UsePAM .*/UsePAM no/' "$SSHD_CONFIG"
 
-# Weitere Haertung
+# Further hardening
 cat >> "$SSHD_CONFIG" << 'SSHEOF'
 
 # ARCTOS Hardening
@@ -100,14 +100,14 @@ X11Forwarding no
 AllowTcpForwarding no
 SSHEOF
 
-# Duplikate entfernen
+# Remove duplicates
 awk '!seen[$0]++' "$SSHD_CONFIG" > "${SSHD_CONFIG}.tmp" && mv "${SSHD_CONFIG}.tmp" "$SSHD_CONFIG"
 
 systemctl restart ssh 2>/dev/null || systemctl restart sshd
-echo "  SSH gehaertet"
+echo "  SSH hardened"
 
 # ── 4. Firewall (UFW) ─────────────────────────────────────
-echo "[4/9] Firewall konfigurieren..."
+echo "[4/9] Configuring the firewall..."
 apt-get install -y -qq ufw
 
 ufw default deny incoming
@@ -116,14 +116,14 @@ ufw allow 22/tcp comment 'SSH'
 ufw allow 80/tcp comment 'HTTP (Caddy redirect)'
 ufw allow 443/tcp comment 'HTTPS (Caddy)'
 
-# Rate-Limiting auf SSH
+# Rate limiting on SSH
 ufw limit 22/tcp
 
 echo "y" | ufw enable
-echo "  UFW aktiv: nur 22 (SSH), 80 (HTTP), 443 (HTTPS)"
+echo "  UFW active: only 22 (SSH), 80 (HTTP), 443 (HTTPS)"
 
 # ── 5. fail2ban ────────────────────────────────────────────
-echo "[5/9] fail2ban installieren..."
+echo "[5/9] Installing fail2ban..."
 apt-get install -y -qq fail2ban
 
 cat > /etc/fail2ban/jail.local << 'F2BEOF'
@@ -175,10 +175,10 @@ FILTEREOF
 
 systemctl enable fail2ban
 systemctl restart fail2ban
-echo "  fail2ban aktiv: SSH (3 Versuche/7200s Ban) + Caddy Auth"
+echo "  fail2ban active: SSH (3 attempts/7200s ban) + Caddy auth"
 
-# ── 6. Automatische Sicherheitsupdates ─────────────────────
-echo "[6/9] Automatische Sicherheitsupdates..."
+# ── 6. Automatic security updates ──────────────────────────
+echo "[6/9] Automatic security updates..."
 apt-get install -y -qq unattended-upgrades
 
 cat > /etc/apt/apt.conf.d/20auto-upgrades << 'AUTOEOF'
@@ -196,10 +196,10 @@ Unattended-Upgrade::Remove-Unused-Dependencies "true";
 Unattended-Upgrade::Automatic-Reboot "false";
 UUEOF
 
-echo "  Automatische Sicherheitsupdates aktiviert"
+echo "  Automatic security updates enabled"
 
 # ── 7. Kernel-Hardening (sysctl) ──────────────────────────
-echo "[7/9] Kernel haerten..."
+echo "[7/9] Hardening the kernel..."
 cat > /etc/sysctl.d/99-arctos-hardening.conf << 'SYSEOF'
 # IP Spoofing Protection
 net.ipv4.conf.all.rp_filter = 1
@@ -239,19 +239,19 @@ kernel.kptr_restrict = 2
 SYSEOF
 
 sysctl --system > /dev/null 2>&1
-echo "  Kernel-Parameter gehaertet"
+echo "  Kernel parameters hardened"
 
-# ── 8. Docker installieren + haerten ─────────────────────
-echo "[8/9] Docker installieren und haerten..."
+# ── 8. Install + harden Docker ───────────────────────────
+echo "[8/9] Installing and hardening Docker..."
 if ! command -v docker &> /dev/null; then
   curl -fsSL https://get.docker.com | sh
   systemctl enable docker
 fi
 
-# Docker-Gruppe fuer arctos
+# Docker group for arctos
 usermod -aG docker arctos
 
-# Gehaertete Daemon-Config
+# Hardened daemon config
 mkdir -p /etc/docker
 cat > /etc/docker/daemon.json << 'DOCKEREOF'
 {
@@ -268,36 +268,36 @@ cat > /etc/docker/daemon.json << 'DOCKEREOF'
 DOCKEREOF
 
 systemctl restart docker
-echo "  Docker installiert + gehaertet: no-new-privileges, ICC disabled, Log-Rotation"
+echo "  Docker installed + hardened: no-new-privileges, ICC disabled, log rotation"
 
-# ── 9. App-Verzeichnis vorbereiten ────────────────────────
-echo "[9/9] App-Verzeichnis vorbereiten..."
+# ── 9. Prepare the app directory ──────────────────────────
+echo "[9/9] Preparing the app directory..."
 mkdir -p /opt/arctos
 chown arctos:arctos /opt/arctos
-echo "  /opt/arctos gehoert jetzt dem arctos-Benutzer"
+echo "  /opt/arctos now belongs to the arctos user"
 
 echo ""
 echo "============================================="
-echo "  Server-Hardening abgeschlossen"
+echo "  Server hardening complete"
 echo "============================================="
 echo ""
-echo "  Zusammenfassung:"
-echo "  - Benutzer 'arctos' erstellt (sudo + docker)"
-echo "  - SSH: nur Key-Auth, kein Passwort, MaxAuthTries 3"
-echo "  - Firewall: nur 22/80/443, Rate-Limiting auf SSH"
-echo "  - fail2ban: SSH + Caddy Auth-Failures"
-echo "  - Auto-Updates: Sicherheitspatches automatisch"
-echo "  - Kernel: SYN-Flood-Schutz, Anti-Spoofing, ASLR"
+echo "  Summary:"
+echo "  - User 'arctos' created (sudo + docker)"
+echo "  - SSH: key auth only, no password, MaxAuthTries 3"
+echo "  - Firewall: only 22/80/443, rate limiting on SSH"
+echo "  - fail2ban: SSH + Caddy auth failures"
+echo "  - Auto updates: security patches applied automatically"
+echo "  - Kernel: SYN flood protection, anti-spoofing, ASLR"
 echo "  - Docker: no-new-privileges, ICC disabled"
 echo ""
-echo "  NAECHSTE SCHRITTE:"
-echo "  1. SSH-Key hinterlegen (von deinem Rechner):"
+echo "  NEXT STEPS:"
+echo "  1. Store an SSH key (from your machine):"
 echo "     ssh-copy-id arctos@178.104.186.121"
 echo ""
-echo "  2. Testen ob arctos-Login funktioniert:"
+echo "  2. Test that the arctos login works:"
 echo "     ssh arctos@178.104.186.121"
 echo ""
-echo "  3. App deployen (als arctos, NICHT als root):"
+echo "  3. Deploy the app (as arctos, NOT as root):"
 echo "     ssh arctos@178.104.186.121"
 echo "     cd /opt/arctos"
 echo "     git clone https://github.com/agatho/arctos.git ."

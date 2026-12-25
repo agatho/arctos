@@ -31,16 +31,16 @@
  *
  * The status tile no longer claims "Aktiv" regardless of content (see below).
  *
- * [ARCTOS-FULL-2026-08-31 · OP-070] Diese Seite ist die oeffentliche
- * Selbstauskunft einer Organisation gegenueber ihren Kunden und Partnern —
- * genau die Leserschaft, die am wenigsten zwingend Deutsch spricht. Sie stand
- * vollstaendig auf Deutsch.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] This page is an organisation's public
+ * self-disclosure towards its customers and partners — exactly the
+ * readership least necessarily German-speaking. It was entirely in
+ * German.
  *
- * Ein zweiter Mangel steckte in den DATEN, nicht im Text: die Modulnamen
- * wurden als `displayNameDe ?? displayNameEn` gerendert. Das Schema fuehrt
- * beide Spalten, die deutsche gewann aber immer — die englische Bezeichnung
- * war in der Datenbank vorhanden und unerreichbar. Jetzt entscheidet das
- * Gebietsschema, welche Spalte fuehrt, mit der jeweils anderen als Rueckfall.
+ * A second shortcoming sat in the DATA, not in the text: the module names
+ * were rendered as `displayNameDe ?? displayNameEn`. The schema carries
+ * both columns, but the German one always won — the English name was
+ * present in the database and unreachable. Now the locale decides which
+ * column leads, with the other one as the fallback.
  */
 import {
   db,
@@ -53,6 +53,10 @@ import {
 } from "@grc/db";
 import { eq, and } from "drizzle-orm";
 import { getLocale, getTranslations } from "next-intl/server";
+import { enumLabel } from "@/lib/enum-label";
+// [OP-527] framework names in the visitor's language
+import { catalogName } from "@/lib/catalog-entry-text";
+
 import {
   Shield,
   CheckCircle2,
@@ -70,6 +74,7 @@ interface Props {
 export default async function TrustCenterPage({ params }: Props) {
   const { orgCode } = await params;
   const t = await getTranslations("trust");
+  const tCatalogs = await getTranslations("catalogs");
   const locale = await getLocale();
 
   // Find org by short name (used as public URL slug)
@@ -109,6 +114,7 @@ export default async function TrustCenterPage({ params }: Props) {
       activeCatalogs: await scopedDb
         .select({
           catalogName: catalog.name,
+          catalogNameDe: catalog.nameDe,
           catalogType: catalog.catalogType,
           source: catalog.source,
           enforcementLevel: orgActiveCatalog.enforcementLevel,
@@ -226,7 +232,10 @@ export default async function TrustCenterPage({ params }: Props) {
                       aria-hidden="true"
                     />
                     <p className="text-sm font-semibold text-gray-900">
-                      {cert.catalogName}
+                      {catalogName(locale, {
+                        name: cert.catalogName,
+                        nameDe: cert.catalogNameDe,
+                      })}
                     </p>
                   </div>
                   <p className="text-xs text-gray-500 mt-1 ml-6">
@@ -265,10 +274,14 @@ export default async function TrustCenterPage({ params }: Props) {
                   className="rounded-lg border border-gray-200 bg-white p-4"
                 >
                   <p className="text-sm font-medium text-gray-900">
-                    {fw.catalogName}
+                    {catalogName(locale, {
+                      name: fw.catalogName,
+                      nameDe: fw.catalogNameDe,
+                    })}
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    {fw.catalogType} · {fw.source}
+                    {enumLabel(tCatalogs, "catalogTypes", fw.catalogType)} ·{" "}
+                    {fw.source}
                   </p>
                 </div>
               ))}
@@ -307,14 +320,14 @@ export default async function TrustCenterPage({ params }: Props) {
               "dataProcessing",
               "accessControl",
               "auditTrail",
-              // #S06-11 (ARCTOS-FULL-2026-08-31): der frühere Text versprach
-              // „im Transit (TLS 1.3) und at Rest (AES-256)" als
-              // Produktzusage. At Rest war für den Dokumentenspeicher NICHT
-              // implementiert. Die Zusage steht jetzt unter
-              // `trust.practice.encryptionDesc` — in BEIDEN Sprachen auf
-              // demselben, zurückgenommenen Stand. Eine Produktzusage, die
-              // sich zwischen zwei Sprachfassungen unterscheidet, wäre genau
-              // der Defekt, den S06-11 beschrieben hat.
+              // #S06-11 (ARCTOS-FULL-2026-08-31): the former text promised
+              // "in transit (TLS 1.3) and at rest (AES-256)" as a
+              // product commitment. At rest was NOT implemented for the
+              // document store. The commitment now lives under
+              // `trust.practice.encryptionDesc` — in BOTH languages at the
+              // same, withdrawn level. A product commitment that differs
+              // between two language versions would be exactly the defect
+              // S06-11 described.
               "encryption",
               "incident",
               "continuity",

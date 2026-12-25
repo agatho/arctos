@@ -77,7 +77,7 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
       SELECT previous_hash_scope, entry_hash, previous_hash
       FROM audit_log
       WHERE org_id = ${orgId}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY chain_seq ASC
     `;
 
     expect(rows.length).toBeGreaterThanOrEqual(3);
@@ -129,16 +129,24 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
     }
 
     const rows = await client<
-      { previous_hash: string | null; entry_hash: string }[]
+      {
+        previous_hash: string | null;
+        entry_hash: string;
+        entity_type: string;
+      }[]
     >`
-      SELECT previous_hash, entry_hash
+      SELECT previous_hash, entry_hash, entity_type
       FROM audit_log
       WHERE org_id = ${orgId}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY chain_seq ASC
     `;
 
-    // Creation + 10 updates = 11 rows
-    expect(rows.length).toBe(11);
+    // Creation + 10 updates = 11 organization rows. [OP-355] Creating an
+    // organisation also installs its 19 system roles (migration 0498), whose
+    // inserts are audited in the same chain; they are not this test's rows.
+    expect(rows.filter((r) => r.entity_type === "organization").length).toBe(
+      11,
+    );
 
     // Every non-first row's previous_hash must equal the prior row's entry_hash.
     // This is the property that the old chain failed at.
@@ -193,7 +201,7 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
       SELECT previous_hash, entry_hash, previous_hash_scope
       FROM audit_log
       WHERE org_id = ${orgA.id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY chain_seq ASC
     `;
     const rowsB = await client<
       {
@@ -205,7 +213,7 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
       SELECT previous_hash, entry_hash, previous_hash_scope
       FROM audit_log
       WHERE org_id = ${orgB.id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY chain_seq ASC
     `;
 
     // A's chain is continuous within itself
@@ -270,7 +278,7 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
 
     const row = requireRow(
       await client<{ id: string; entry_hash: string }[]>`
-      SELECT id, entry_hash FROM audit_log WHERE org_id = ${org.id} ORDER BY created_at DESC LIMIT 1
+      SELECT id, entry_hash FROM audit_log WHERE org_id = ${org.id} ORDER BY chain_seq DESC LIMIT 1
     `,
       "row",
     );
@@ -302,20 +310,19 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
     expect(after.pii_tombstoned_at).toBeTruthy();
     expect(after.pii_tombstone_reason).toBe("gdpr_art_17");
 
-    // #WP8-S07-04 — hier stand vorher:
+    // #WP8-S07-04 — this used to read:
     //
     //   // Tombstoning a second time must fail
     //   await expect(… 'double_tombstone')).rejects.toThrow(/already tombstoned/)
     //
-    // Diese Zusicherung machte den Befund S07-04 unbehebbar: ein
-    // Audit-Eintrag kann mehrere Personen betreffen (Akteur, Gegenstand,
-    // Erwähnung in `changes`). Wird Person A heute und Person B in zwei
-    // Jahren gelöscht, war die zweite Löschung technisch unmöglich. Die
-    // Invariante des Guards — diese Spalten ändern sich AUSSCHLIESSLICH
-    // im Zuge einer protokollierten Redaktion — bleibt vollständig
-    // erhalten: der Guard verlangt jetzt einen VORRÜCKENDEN
-    // `pii_tombstoned_at`, ein gewöhnliches UPDATE wird weiterhin
-    // abgewiesen (siehe die beiden folgenden Prüfungen).
+    // That assertion made finding S07-04 unfixable: an audit entry can
+    // concern several people (actor, subject, mention in `changes`). If
+    // person A is erased today and person B in two years, the second
+    // erasure was technically impossible. The guard's invariant — these
+    // columns change EXCLUSIVELY in the course of a logged redaction —
+    // is fully preserved: the guard now requires an ADVANCING
+    // `pii_tombstoned_at`, and an ordinary UPDATE is still rejected
+    // (see the two checks that follow).
     await client`SELECT tombstone_audit_entry(${row.id}::uuid, 'second_subject')`;
 
     const twice = requireRow(
@@ -327,7 +334,7 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
     expect(twice.entry_hash).toBe(originalHash);
     expect(twice.pii_tombstone_reason).toBe("second_subject");
 
-    // Ein UPDATE ohne Redaktion bleibt verboten.
+    // An UPDATE without redaction remains forbidden.
     await expect(
       client`UPDATE audit_log SET user_email = 'x@y.z' WHERE id = ${row.id}`,
     ).rejects.toThrow(/append-only|tombstone/i);
@@ -387,15 +394,24 @@ describe("Per-tenant audit chain (ADR-011 rev.2)", () => {
     await Promise.all(writes);
 
     const rows = await a<
-      { previous_hash: string | null; entry_hash: string; chain_seq: number }[]
+      {
+        previous_hash: string | null;
+        entry_hash: string;
+        chain_seq: number;
+        entity_type: string;
+      }[]
     >`
-      SELECT previous_hash, entry_hash, chain_seq
+      SELECT previous_hash, entry_hash, chain_seq, entity_type
       FROM audit_log
       WHERE org_id = ${orgId}
       ORDER BY chain_seq ASC
     `;
 
-    expect(rows.length).toBe(21);
+    // [OP-355] Only the organization rows are this test's; the 19 system
+    // roles installed with the organisation are audited in the same chain.
+    expect(rows.filter((r) => r.entity_type === "organization").length).toBe(
+      21,
+    );
     for (let i = 1; i < rows.length; i++) {
       expect(
         requireAt(rows, i, "rows").previous_hash,

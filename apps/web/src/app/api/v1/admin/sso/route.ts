@@ -29,10 +29,10 @@ function maskSsoSecret<T extends { oidcClientSecret: string | null }>(
 }
 
 /**
- * Zertifikatsstatus fuer die Betriebsansicht. Gibt `null` zurueck, wenn gar
- * kein Zertifikat konfiguriert ist (OIDC-Betrieb), und einen `error`-Eintrag,
- * wenn das Feld kein X.509-Zertifikat enthaelt — beides ist eine Aussage, ein
- * fehlender Schluessel im JSON waere keine.
+ * Certificate status for the operations view. Returns `null` when no
+ * certificate is configured at all (OIDC mode), and an `error` entry when
+ * the field does not contain an X.509 certificate — both are a statement;
+ * a missing key in the JSON would not be.
  */
 function describeSamlCertificate(pem: string | null) {
   if (!pem?.trim()) return null;
@@ -72,13 +72,13 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
   // Never return the OIDC client secret in full
   return Response.json({
     data: maskSsoSecret(config),
-    // [ARCTOS-FULL-2026-08-31 · OP-096] Der Ablauf des IdP-Zertifikats war bis
-    // hierher nirgends sichtbar: die Signaturpruefung akzeptierte ein
-    // abgelaufenes Zertifikat, und diese Ansicht zeigte nur den PEM-Block.
-    // Jetzt lehnt der Anmeldepfad ab (response-validator.ts) — damit das kein
-    // Ausfall ohne Vorwarnung wird, gehoert der Status DAHIN, wo der Betreiber
-    // das Zertifikat pflegt. `expiresSoon` ist die Zeile, die aus der Rotation
-    // einen geplanten Vorgang macht.
+    // [ARCTOS-FULL-2026-08-31 · OP-096] Until now the expiry of the IdP
+    // certificate was visible nowhere: the signature check accepted an
+    // expired certificate, and this view only showed the PEM block. Now
+    // the sign-in path rejects it (response-validator.ts) — so that this
+    // does not become an outage without warning, the status belongs THERE,
+    // where the operator maintains the certificate. `expiresSoon` is the
+    // line that turns rotation into a planned operation.
     certificate: describeSamlCertificate(config.samlCertificate),
   });
 });

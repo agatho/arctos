@@ -3,25 +3,33 @@
 // [ARCTOS-FULL-2026-08-31 / WP9 · S10-02] Housekeeping for `job_run`, the
 // operational log the new scheduler writes (migration 0435).
 //
-// [Welle 5c] Der Kopf nannte „129 jobs, some at minute cadence, produce
-// roughly 40k rows a day". Beide Zahlen sind falsch. Nachgemessen am
-// 2026-09-05, aus `JOB_REGISTRY` und den 131 Cron-Ausdrücken ausgezählt:
+// [Wave 5c] The header stated "129 jobs, some at minute cadence, produce
+// roughly 40k rows a day". Both figures are wrong. Re-measured on
+// 2026-09-05, counted from `JOB_REGISTRY` and the 131 cron expressions:
 //
-//   registrierte Jobs                                    131  (nicht 129)
-//   Läufe pro Tag                                      4.053  (nicht 40.000)
-//   Jobs mit einer Taktung unter fünf Minuten               1  (webhook-dispatch)
+//   registered jobs                                      131  (not 129)
+//   runs per day                                       4.053  (not 40.000)
+//   jobs with a cadence under five minutes                 1  (webhook-dispatch)
 //
 // [OP-281] mail-queue-health added afterwards: registered jobs is now 132.
 // [OP-283] mail-ledger-prune added afterwards: registered jobs is now 133.
+// [OP-368] module-background-processes added afterwards: now 134.
+// [OP-470] reminder-rules, review-cycle-escalation, data-quality-check and
+// [OP-472] control-monitoring-evaluator added afterwards: 138.
+// [OP-483] ccm-collector added afterwards: now 139.
+// [OP-487] attestation-reminder added afterwards: now 140.
+// [OP-521] sensitivity-analysis-runner added afterwards: now 141.
+// [OP-522] plugin-execution-log-retention added afterwards: now 142.
+// [OP-357] bi-report-executor added afterwards: now 143.
 //
-// „some at minute cadence" beschreibt genau einen Job. Die Hochrechnung
-// war offenbar „viele Jobs im Minutentakt" und liegt um den Faktor zehn
-// daneben. Die Aufräumentscheidung selbst bleibt richtig — 4.053 Zeilen am
-// Tag sind über das 90-Tage-Fenster rund 365.000 Zeilen, und ohne Purge
-// wächst die Tabelle weiter über alles hinaus, was sie beobachtbar machen
-// soll. Aber eine Begründung mit einer zehnfach zu hohen Zahl ist keine.
-// `apps/worker/tests/lib/job-catchup.test.ts` rechnet beide Werte bei
-// jedem Lauf neu aus und hält diesen Kommentar daran fest.
+// "some at minute cadence" describes exactly one job. The extrapolation
+// was evidently "many jobs at minute cadence" and is off by a factor of
+// ten. The clean-up decision itself remains right — 4.053 rows a day come
+// to roughly 365.000 rows over the 90-day window, and without a purge the
+// table keeps growing beyond anything it is meant to make observable.
+// But a justification with a figure ten times too high is no justification.
+// `apps/worker/tests/lib/job-catchup.test.ts` recomputes both values on
+// every run and holds this comment to them.
 //
 // `job_run` is NOT evidence — it records that a job ran, not what it found —
 // so a 90-day window is a retention decision, not an audit-trail question.

@@ -41,8 +41,8 @@ export const classifyAssetSchema = z.object({
 // ─── Process-Asset Linkage (EAM) ────────────────────────────
 
 export const createProcessAssetSchema = z.object({
-  processId: z.string().uuid(),
-  assetId: z.string().uuid(),
+  processId: z.string().guid(),
+  assetId: z.string().guid(),
   dependencyType: dependencyType.default("uses"),
   criticality: ismsObjectCriticality.default("medium"),
   notes: z.string().max(2000).optional(),
@@ -55,7 +55,7 @@ export const createThreatSchema = z.object({
   description: z.string().max(5000).optional(),
   threatCategory: z.string().max(100).optional(),
   likelihoodRating: z.number().int().min(1).max(5).optional(),
-  catalogEntryId: z.string().uuid().optional(),
+  catalogEntryId: z.string().guid().optional(),
 });
 
 // ─── Vulnerabilities ─────────────────────────────────────────
@@ -64,18 +64,18 @@ export const createVulnerabilitySchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   cveReference: z.string().max(50).optional(),
-  affectedAssetId: z.string().uuid().optional(),
+  affectedAssetId: z.string().guid().optional(),
   severity: z.enum(["low", "medium", "high", "critical"]).default("medium"),
-  mitigationControlId: z.string().uuid().optional(),
+  mitigationControlId: z.string().guid().optional(),
 });
 
 // ─── Risk Scenarios ──────────────────────────────────────────
 
 export const createRiskScenarioSchema = z.object({
-  threatId: z.string().uuid(),
-  vulnerabilityId: z.string().uuid().optional(),
-  assetId: z.string().uuid(),
-  riskId: z.string().uuid().optional(),
+  threatId: z.string().guid(),
+  vulnerabilityId: z.string().guid().optional(),
+  assetId: z.string().guid(),
+  riskId: z.string().guid().optional(),
   description: z.string().max(5000).optional(),
 });
 
@@ -87,9 +87,9 @@ export const createIncidentSchema = z.object({
   severity: incidentSeverity.default("medium"),
   incidentType: z.string().max(100).optional(),
   detectedAt: z.string().datetime().optional(),
-  assignedTo: z.string().uuid().optional(),
-  affectedAssetIds: z.array(z.string().uuid()).default([]),
-  affectedProcessIds: z.array(z.string().uuid()).default([]),
+  assignedTo: z.string().guid().optional(),
+  affectedAssetIds: z.array(z.string().guid()).default([]),
+  affectedProcessIds: z.array(z.string().guid()).default([]),
   isDataBreach: z.boolean().default(false),
 });
 
@@ -98,9 +98,9 @@ export const updateIncidentSchema = z.object({
   description: z.string().max(10000).optional(),
   severity: incidentSeverity.optional(),
   incidentType: z.string().max(100).optional(),
-  assignedTo: z.string().uuid().nullable().optional(),
-  affectedAssetIds: z.array(z.string().uuid()).optional(),
-  affectedProcessIds: z.array(z.string().uuid()).optional(),
+  assignedTo: z.string().guid().nullable().optional(),
+  affectedAssetIds: z.array(z.string().guid()).optional(),
+  affectedProcessIds: z.array(z.string().guid()).optional(),
   isDataBreach: z.boolean().optional(),
   rootCause: z.string().max(10000).optional(),
   remediationActions: z.string().max(10000).optional(),
@@ -194,50 +194,50 @@ export const createAssessmentRunSchema = z
     name: z.string().min(1).max(500),
     description: z.string().max(5000).optional(),
     scopeType: z.enum(assessmentScopeTypeValues).default("full"),
-    scopeFilter: z.record(z.unknown()).optional(),
+    scopeFilter: z.record(z.string(), z.unknown()).optional(),
     framework: z.string().max(100).default("iso27001"),
     periodStart: z.string().min(1),
     periodEnd: z.string().min(1),
-    leadAssessorId: z.string().uuid().optional(),
+    leadAssessorId: z.string().guid().optional(),
   })
   .refine((data) => data.periodEnd >= data.periodStart, {
     message: "periodEnd must be >= periodStart",
     path: ["periodEnd"],
   });
 
-// ─── Setup-Wizard (ADR-014 Phase 3 ISMS Sprint 1.1) ────────────
+// ─── Setup wizard (ADR-014 Phase 3 ISMS Sprint 1.1) ────────────
 //
-// 3-Step-Wizard-Input: komplettere Struktur als createAssessmentRun.
-// Enthaelt: Basics, Scope-Filter-Strukturierung, Team.
-// Die Route /setup-wizard validiert, dass Gate G1 nach Speicherung
-// erfuellt werden KANN (nicht muss -- der Wizard kann auch partial
-// gespeichert werden und später finalisiert).
+// 3-step wizard input: a more complete structure than createAssessmentRun.
+// Contains: basics, scope filter structuring, team.
+// The route /setup-wizard validates that gate G1 CAN be met after saving
+// (it does not have to be -- the wizard can also be saved partially and
+// finalised later).
 
 export const assessmentSetupWizardSchema = z
   .object({
     // Step 1: Basics
     name: z.string().min(1).max(500),
-    // Scope-Statement -- min. 200 Zeichen fuer Gate G1 (Finalize),
-    // hier nur >=1, damit Wizard zwischen-speicherbar ist.
+    // Scope statement -- min. 200 characters for gate G1 (finalise), here
+    // only >=1, so that the wizard can be saved in between.
     description: z.string().min(1).max(5000),
-    // Multi-Framework-Support: ein Run kann mehrere Frameworks
-    // gleichzeitig abdecken via Cross-Framework-Mappings.
+    // Multi-framework support: one run can cover several frameworks at once
+    // via cross-framework mappings.
     frameworks: z.array(z.string().max(100)).min(1).max(10),
 
     // Step 2: Scope
     scopeType: z.enum(assessmentScopeTypeValues).default("full"),
     scopeFilter: z
       .object({
-        assetIds: z.array(z.string().uuid()).optional(),
-        processIds: z.array(z.string().uuid()).optional(),
-        unitIds: z.array(z.string().uuid()).optional(),
-        locationIds: z.array(z.string().uuid()).optional(),
+        assetIds: z.array(z.string().guid()).optional(),
+        processIds: z.array(z.string().guid()).optional(),
+        unitIds: z.array(z.string().guid()).optional(),
+        locationIds: z.array(z.string().guid()).optional(),
         contextFactors: z.string().max(2000).optional(),
       })
       .optional(),
 
     // Step 3: Team + Timeline
-    leadAssessorId: z.string().uuid(),
+    leadAssessorId: z.string().guid(),
     periodStart: z.string().min(1),
     periodEnd: z.string().min(1),
   })
@@ -253,7 +253,7 @@ export const assessmentSetupWizardSchema = z
       return diffMs >= 14 * 24 * 60 * 60 * 1000;
     },
     {
-      message: "Assessment-Periode muss mindestens 14 Tage umfassen",
+      message: "The assessment period must cover at least 14 days",
       path: ["periodEnd"],
     },
   );
@@ -265,12 +265,12 @@ export type AssessmentSetupWizardInput = z.infer<
 // ─── Control Evaluation ────────────────────────────────────────
 
 export const submitControlEvalSchema = z.object({
-  controlId: z.string().uuid(),
-  assetId: z.string().uuid().optional(),
+  controlId: z.string().guid(),
+  assetId: z.string().guid().optional(),
   result: z.enum(evalResultValues),
   evidence: z.string().max(10000).optional(),
   notes: z.string().max(5000).optional(),
-  evidenceDocumentIds: z.array(z.string().uuid()).default([]),
+  evidenceDocumentIds: z.array(z.string().guid()).default([]),
   currentMaturity: maturityScale.optional(),
   targetMaturity: maturityScale.optional(),
 });
@@ -278,7 +278,7 @@ export const submitControlEvalSchema = z.object({
 // ─── Risk Evaluation ───────────────────────────────────────────
 
 export const submitRiskEvalSchema = z.object({
-  riskScenarioId: z.string().uuid(),
+  riskScenarioId: z.string().guid(),
   residualLikelihood: z.number().int().min(1).max(5).optional(),
   residualImpact: z.number().int().min(1).max(5).optional(),
   decision: z.enum(riskDecisionValues),
@@ -288,25 +288,25 @@ export const submitRiskEvalSchema = z.object({
 // ─── SoA (Statement of Applicability) ──────────────────────────
 
 export const updateSoaEntrySchema = z.object({
-  controlId: z.string().uuid().nullable().optional(),
+  controlId: z.string().guid().nullable().optional(),
   applicability: z.enum(soaApplicabilityValues).optional(),
   applicabilityJustification: z.string().max(5000).optional(),
   implementation: z.enum(soaImplementationValues).optional(),
   implementationNotes: z.string().max(5000).optional(),
-  responsibleId: z.string().uuid().nullable().optional(),
+  responsibleId: z.string().guid().nullable().optional(),
 });
 
 export const bulkUpdateSoaSchema = z.object({
   entries: z
     .array(
       z.object({
-        catalogEntryId: z.string().uuid(),
-        controlId: z.string().uuid().nullable().optional(),
+        catalogEntryId: z.string().guid(),
+        controlId: z.string().guid().nullable().optional(),
         applicability: z.enum(soaApplicabilityValues).optional(),
         applicabilityJustification: z.string().max(5000).optional(),
         implementation: z.enum(soaImplementationValues).optional(),
         implementationNotes: z.string().max(5000).optional(),
-        responsibleId: z.string().uuid().nullable().optional(),
+        responsibleId: z.string().guid().nullable().optional(),
       }),
     )
     .min(1)
@@ -319,10 +319,10 @@ export const createManagementReviewSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(10000).optional(),
   reviewDate: z.string().min(1),
-  chairId: z.string().uuid().optional(),
-  participantIds: z.array(z.string().uuid()).default([]),
+  chairId: z.string().guid().optional(),
+  participantIds: z.array(z.string().guid()).default([]),
   nextReviewDate: z.string().optional(),
-  // Cockpit: optionaler Review-Zeitraum für die 9.3-Input-Aggregation
+  // Cockpit: optional review period for the 9.3 input aggregation
   periodStart: z.string().optional(),
   periodEnd: z.string().optional(),
 });
@@ -332,48 +332,48 @@ export const updateManagementReviewSchema = z.object({
   description: z.string().max(10000).optional(),
   reviewDate: z.string().optional(),
   status: z.enum(reviewStatusValues).optional(),
-  chairId: z.string().uuid().nullable().optional(),
-  participantIds: z.array(z.string().uuid()).optional(),
+  chairId: z.string().guid().nullable().optional(),
+  participantIds: z.array(z.string().guid()).optional(),
   changesInContext: z.string().max(10000).optional(),
   performanceFeedback: z.string().max(10000).optional(),
   riskAssessmentResults: z.string().max(10000).optional(),
   auditResults: z.string().max(10000).optional(),
   improvementOpportunities: z.string().max(10000).optional(),
-  decisions: z.record(z.unknown()).optional(),
-  actionItems: z.record(z.unknown()).optional(),
+  decisions: z.record(z.string(), z.unknown()).optional(),
+  actionItems: z.record(z.string(), z.unknown()).optional(),
   minutes: z.string().max(50000).optional(),
   nextReviewDate: z.string().nullable().optional(),
-  // Cockpit: optionaler Review-Zeitraum für die 9.3-Input-Aggregation
+  // Cockpit: optional review period for the 9.3 input aggregation
   periodStart: z.string().nullable().optional(),
   periodEnd: z.string().nullable().optional(),
 });
 
 // ─── Management Review Items (Cockpit, ISO 27001 9.3.2) ───────
 
-// Input-Kategorien für Review-Punkte. Deckt die 9.3.2-Pflicht-Inputs
-// (a–f) ab plus die Cockpit-Datenquellen (Dokumente, KPIs).
+// Input categories for review items. Covers the mandatory 9.3.2 inputs
+// (a–f) plus the cockpit data sources (documents, KPIs).
 export const MANAGEMENT_REVIEW_ITEM_CATEGORIES = [
-  "previous_actions", // 9.3.2 a) Status der Maßnahmen aus dem letzten Review
-  "context_changes", // 9.3.2 b) Änderungen externer/interner Themen
-  "risks", // 9.3.2 e) Risikobewertung / Risk-Treatment-Plan-Status
-  "findings", // 9.3.2 c1) Nichtkonformitäten & Korrekturmaßnahmen
-  "audits", // 9.3.2 c4) Auditergebnisse
-  "control_effectiveness", // 9.3.2 c2) Mess- und Überwachungsergebnisse
-  "incidents", // Sicherheitsvorfälle im Zeitraum
-  "documents", // überfällige Dokumenten-Reviews (Dokumentenlenkung)
-  "kpis", // Kennzahlen / KRIs
-  "improvement", // 9.3.2 f) Chancen zur fortlaufenden Verbesserung
+  "previous_actions", // 9.3.2 a) status of actions from the previous review
+  "context_changes", // 9.3.2 b) changes in external/internal issues
+  "risks", // 9.3.2 e) risk assessment / risk treatment plan status
+  "findings", // 9.3.2 c1) nonconformities & corrective actions
+  "audits", // 9.3.2 c4) audit results
+  "control_effectiveness", // 9.3.2 c2) monitoring and measurement results
+  "incidents", // security incidents in the period
+  "documents", // overdue document reviews (document control)
+  "kpis", // key figures / KRIs
+  "improvement", // 9.3.2 f) opportunities for continual improvement
   "other",
 ] as const;
 
 export type ManagementReviewItemCategory =
   (typeof MANAGEMENT_REVIEW_ITEM_CATEGORIES)[number];
 
-// Optionale Maßnahme: legt beim Anlegen/Aktualisieren ein work_item
-// (typeKey management_review_action) an und verlinkt es.
+// Optional action: creates a work_item (typeKey management_review_action) on
+// create/update and links it.
 const reviewItemActionSchema = z.object({
   title: z.string().min(1).max(500),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   dueDate: z.string().optional(),
 });
 
@@ -396,8 +396,8 @@ export const updateManagementReviewItemSchema = z.object({
 // ─── Maturity Rating ───────────────────────────────────────────
 
 export const rateMaturitySchema = z.object({
-  controlId: z.string().uuid(),
-  assessmentRunId: z.string().uuid().optional(),
+  controlId: z.string().guid(),
+  assessmentRunId: z.string().guid().optional(),
   currentMaturity: maturityScale,
   targetMaturity: maturityScale,
   justification: z.string().max(5000).optional(),

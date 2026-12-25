@@ -119,12 +119,12 @@ export const processSignOff = pgTable(
     signedAt: timestamp("signed_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // [ARCTOS-FULL-2026-08-31 · OP-137] `inet`, nicht `varchar(64)`. Die
-    // Datenbank prüft hier seit jeher eine echte IP-Adresse; die Deklaration
-    // versprach eine beliebige Zeichenkette bis 64 Zeichen. Die Richtung des
-    // Unterschieds ist die gefährliche: der Compiler lässt jeden String durch,
-    // und die Datenbank weist ihn zur Laufzeit mit 22P02 ab — in einer
-    // Signaturkette, deren Zweck es ist, den Vorgang nicht zu verlieren.
+    // [ARCTOS-FULL-2026-08-31 · OP-137] `inet`, not `varchar(64)`. The
+    // database has always checked for a real IP address here; the declaration
+    // promised an arbitrary string of up to 64 characters. The direction of
+    // the difference is the dangerous one: the compiler lets any string
+    // through, and the database rejects it at run time with 22P02 — in a
+    // signature chain whose purpose is not to lose the transaction.
     ipAddress: inet("ip_address"),
     userAgent: text("user_agent"),
   },
@@ -150,13 +150,13 @@ export const processFrameworkMapping = pgTable(
     processId: uuid("process_id")
       .notNull()
       .references(() => process.id, { onDelete: "cascade" }),
-    // Optionaler Schrittbezug (Migration 0443). NULL = die Zuordnung gilt
-    // fuer den ganzen Prozess — der bisherige und weiterhin gueltige Fall.
-    // Gesetzt = sie gilt fuer diesen Schritt; erst damit kann die
-    // Framework-Abdeckungssicht der Diagrammschicht (F8) je Element etwas
-    // zeigen. Drizzle-FK ausgelassen wie bei `finding.processStepId`, um den
-    // Zyklus process-grc.ts -> process.ts zu vermeiden; die DB-seitige
-    // Fremdschluesselbedingung steht in der Migration.
+    // Optional step reference (Migration 0443). NULL = the mapping applies
+    // to the whole process — the previous and still valid case.
+    // Set = it applies to this step; only then can the framework coverage
+    // view of the diagram layer (F8) show something per element.
+    // Drizzle FK omitted as for `finding.processStepId`, to avoid the
+    // cycle process-grc.ts -> process.ts; the DB-side foreign-key
+    // constraint lives in the migration.
     processStepId: uuid("process_step_id"),
     catalogEntryId: uuid("catalog_entry_id"),
     catalogId: uuid("catalog_id"),

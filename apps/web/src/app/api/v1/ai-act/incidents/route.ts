@@ -7,6 +7,7 @@ import { createAiIncidentSchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { rejectForeignAiSystem } from "@/lib/ai-act-system";
 
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth(
@@ -78,6 +79,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const authorityDeadline = new Date(
     now.getTime() + deadlineDays * 24 * 60 * 60 * 1000,
   );
+
+  // [OP-540] The system must be one of this organisation's (404 otherwise).
+  const foreignSystem = await rejectForeignAiSystem(ctx.orgId, ai_system_id);
+  if (foreignSystem) return foreignSystem;
 
   const result = await withAuditContext(ctx, async (tx) => {
     const [inserted] = await tx

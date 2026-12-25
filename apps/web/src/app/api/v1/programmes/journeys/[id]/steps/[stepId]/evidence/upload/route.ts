@@ -1,14 +1,14 @@
 // POST /api/v1/programmes/journeys/[id]/steps/[stepId]/evidence/upload
 //
-// One-shot Evidence-Upload für Programme Cockpit. Akzeptiert Multipart-
-// Form-Data, erzeugt in einem Call:
-//   1. Document-Record im dms-Modul (Kategorie "evidence")
-//   2. File-Storage unter UPLOAD_DIR
-//   3. programme_step_link vom Step zum Document (linkType: "evidences")
+// One-shot evidence upload for the Programme Cockpit. Accepts multipart
+// form data and creates, in one call:
+//   1. Document record in the dms module (category "evidence")
+//   2. File storage under UPLOAD_DIR
+//   3. programme_step_link from the step to the document (linkType: "evidences")
 //
-// Damit muss der Operator nicht mehr separat im Documents-Modul ein
-// Dokument anlegen und manuell verlinken — Drag-and-Drop am Subtask
-// reicht. Der Audit-Trail erfasst beide Modul-Eintragungen einzeln.
+// This means the operator no longer has to create a document separately in
+// the Documents module and link it manually — drag-and-drop on the subtask
+// is enough. The audit trail records both module entries individually.
 
 import {
   db,
@@ -200,7 +200,7 @@ export const POST = withErrorHandler(async function POST(
       .returning(),
   );
 
-  // Audit-Event auf Programme-Seite
+  // Audit event on the programme side
   await db.insert(programmeJourneyEvent).values({
     orgId: ctx.orgId,
     journeyId,

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import {
   Loader2,
   ClipboardCheck,
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchAllPages } from "@/lib/api-client";
+import { enumLabel } from "@/lib/enum-label";
 
 interface ObligationRow {
   id: string;
@@ -56,13 +58,14 @@ export default function ObligationsQueuePage() {
 
 function ObligationsQueueInner() {
   const t = useTranslations("contracts");
+  const { formatDay } = useDateFormat();
   const [statusFilter, setStatusFilter] = useState<string>("__all__");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Ein Fehler der äusseren
-  // Vertragsliste wird nicht mehr verschluckt, sondern landet im
-  // Fehlerzustand der Abfrage (gleiche Darstellung: leere Liste).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). An error of the outer
+  // contract list is no longer swallowed but ends up in the
+  // query's error state (same display: empty list).
   const {
     data: obligations = [],
     isPending: loading,
@@ -72,9 +75,9 @@ function ObligationsQueueInner() {
     queryKey: ["contracts", "obligations", "queue"],
     queryFn: async () => {
       // Fetch all contracts, then obligations for each
-      // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422, und `if (!cRes.ok)
-      // return;` liess `loading` im `finally` auf false laufen — die Seite zeigte
-      // ihren Leerzustand über einer vollen Pflichtenliste.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422, and `if (!cRes.ok)
+      // return;` let `loading` run to false in the `finally` — the page showed
+      // its empty state over a full obligations list.
       const contracts = await fetchAllPages<{ id: string; title: string }>(
         "/api/v1/contracts",
         { params: { status: "active,renewal" } },
@@ -192,7 +195,7 @@ function ObligationsQueueInner() {
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-4">
                 <Badge variant="outline" className="text-xs">
-                  {o.obligationType}
+                  {enumLabel(t, "obligationType", o.obligationType)}
                 </Badge>
                 <Badge
                   variant="outline"
@@ -203,7 +206,7 @@ function ObligationsQueueInner() {
                 <span
                   className={`text-xs ${o.status === "overdue" ? "text-red-600 font-medium" : "text-gray-500"}`}
                 >
-                  {o.dueDate ?? "\u2014"}
+                  {formatDay(o.dueDate)}
                 </span>
               </div>
             </Link>

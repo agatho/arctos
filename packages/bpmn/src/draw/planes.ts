@@ -1,42 +1,43 @@
 /**
- * Die Ebenen eines BPMN-Dokuments — und der Weg zwischen ihnen.
+ * The planes of a BPMN document — and the way between them.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-018] `buildScene` nimmt seit jeher einen
- * `diagramIndex` entgegen und kann jede `BPMNPlane` zeichnen; was fehlte, war
- * die Frage davor: **welche** Ebene gehört zu welchem Element, und wie kommt
- * man von einer in die andere. Ohne diese Datei war die Antwort
- * „Ebene 0, immer" — gemessen an `test/corpus/synth-nested-subprocesses.bpmn`:
- * 2 Ebenen, gezeichnet wurden 3 Formen und 2 Kanten der ersten, die 4 Formen
- * und 3 Kanten der zweiten waren mit keiner Bedienung erreichbar.
+ * [ARCTOS-FULL-2026-08-31 · OP-018] `buildScene` has always accepted a
+ * `diagramIndex` and can draw any `BPMNPlane`; what was missing was the
+ * question before that: **which** plane belongs to which element, and how do
+ * you get from one to the other. Without this file the answer was
+ * "plane 0, always" — measured on `test/corpus/synth-nested-subprocesses.bpmn`:
+ * 2 planes; 3 shapes and 2 edges of the first were drawn, the 4 shapes and
+ * 3 edges of the second could not be reached by any control.
  *
- * **Was BPMN-DI hier vorschreibt.** Ein eingeklappter Subprozess
- * (`isExpanded="false"` an seiner `BPMNShape`) darf eine **eigene**
- * `BPMNDiagram`/`BPMNPlane` haben, deren `bpmnElement` der Subprozess selbst
- * ist. Das ist der Drill-Down, den jedes Fremdwerkzeug anbietet. Die Zuordnung
- * ist damit rein datengetrieben: `plane.bpmnElement === subProcess` — geraten
- * wird nichts.
+ * **What BPMN DI prescribes here.** A collapsed sub-process
+ * (`isExpanded="false"` on its `BPMNShape`) may have its **own**
+ * `BPMNDiagram`/`BPMNPlane` whose `bpmnElement` is the sub-process itself.
+ * That is the drill-down every third-party tool offers. The mapping is thus
+ * purely data-driven: `plane.bpmnElement === subProcess` — nothing is
+ * guessed.
  *
- * **Warum eine eigene Datei und nicht `scene.ts`.** `scene.ts` beantwortet
- * „wie sieht *eine* Ebene aus"; hier steht „welche Ebenen gibt es und wie
- * hängen sie zusammen". Die zweite Frage braucht die Zeichenschicht nie —
- * `BpmnCanvas` und die Bedienschicht schon.
+ * **Why a file of its own and not `scene.ts`.** `scene.ts` answers "what does
+ * *one* plane look like"; this file answers "which planes exist and how do
+ * they relate". The drawing layer never needs the second question —
+ * `BpmnCanvas` and the interaction layer do.
  */
 
 import type { ModdleElement } from "./types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 
-/** Eine zeichenbare Ebene des Dokuments. */
+/** A drawable plane of the document. */
 export interface PlaneInfo {
-  /** Position in `definitions.diagrams` — das Argument von `buildScene`. */
+  /** Position in `definitions.diagrams` — the argument of `buildScene`. */
   readonly index: number;
   readonly diagramId: string | undefined;
   readonly planeId: string | undefined;
-  /** `bpmnElement` der Ebene: der Prozess, die Kollaboration, der Subprozess. */
+  /** `bpmnElement` of the plane: the process, the collaboration, the sub-process. */
   readonly rootId: string | undefined;
   readonly rootType: string | undefined;
   readonly rootName: string | undefined;
   /**
-   * Index der Ebene, in der dieses Element als Form vorkommt, oder
-   * `undefined` für die oberste Ebene. Das ist die Kante des Ebenenbaums.
+   * Index of the plane in which this element appears as a shape, or
+   * `undefined` for the top-level plane. This is the edge of the plane tree.
    */
   readonly parentIndex: number | undefined;
 }
@@ -63,12 +64,12 @@ function asElements(value: unknown): ModdleElement[] {
 }
 
 /**
- * Alle Ebenen des Dokuments, in Dokumentreihenfolge.
+ * All planes of the document, in document order.
  *
- * Eine `BPMNDiagram` ohne `BPMNPlane` wird übersprungen — sie ist nicht
- * zeichenbar, und `buildScene` sagt das bereits. Die Indizes bleiben trotzdem
- * die des `diagrams`-Arrays, weil genau die an `buildScene` gehen: eine
- * eigene Zählung wäre eine zweite Wahrheit über dieselbe Liste.
+ * A `BPMNDiagram` without a `BPMNPlane` is skipped — it is not drawable, and
+ * `buildScene` already says so. The indices nevertheless stay those of the
+ * `diagrams` array, because exactly those are passed to `buildScene`: a count
+ * of our own would be a second truth about the same list.
  */
 export function planesOf(definitions: ModdleElement): readonly PlaneInfo[] {
   const diagrams = asElements(definitions["diagrams"]);
@@ -92,9 +93,9 @@ export function planesOf(definitions: ModdleElement): readonly PlaneInfo[] {
     });
   }
 
-  // Welche Ebene zeigt welche Form? Erst danach lässt sich `parentIndex`
-  // bestimmen — ein Subprozess auf Ebene 1 kann seine eigene Ebene 2 haben,
-  // und die Reihenfolge im Dokument sagt darüber nichts.
+  // Which plane shows which shape? Only then can `parentIndex` be
+  // determined — a sub-process on plane 1 can have its own plane 2, and the
+  // order in the document says nothing about that.
   const shownIn = new Map<ModdleElement, number>();
   for (const entry of raw) {
     for (const di of asElements(entry.plane["planeElement"])) {
@@ -120,12 +121,11 @@ export function planesOf(definitions: ModdleElement): readonly PlaneInfo[] {
 }
 
 /**
- * Die Ebene, die sich hinter diesem Element verbirgt — oder `undefined`.
+ * The plane hidden behind this element — or `undefined`.
  *
- * Bewusst über die Element-**Kennung** und nicht über das moddle-Objekt: die
- * Bedienschicht hat einen `diagram-js`-Shape in der Hand, dessen
- * `businessObject` nach einem Neuimport ein anderes Objekt sein kann. Die
- * Kennung überlebt beides.
+ * Deliberately via the element **ID** and not via the moddle object: the
+ * interaction layer holds a `diagram-js` shape whose `businessObject` may be
+ * a different object after a re-import. The ID survives both.
  */
 export function planeIndexFor(
   definitions: ModdleElement,
@@ -138,11 +138,11 @@ export function planeIndexFor(
 }
 
 /**
- * Der Weg von der obersten Ebene bis zu `index`, als Brotkrume.
+ * The path from the top-level plane down to `index`, as a breadcrumb.
  *
- * Endet bei der ersten Ebene ohne `parentIndex`. Ein Kreis im Dokument
- * (Ebene A zeigt B, B zeigt A — kommt bei erzeugten Dateien vor) wird
- * abgebrochen statt endlos verfolgt.
+ * Ends at the first plane without a `parentIndex`. A cycle in the document
+ * (plane A shows B, B shows A — this happens with generated files) is broken
+ * off instead of being followed endlessly.
  */
 export function planePath(
   definitions: ModdleElement,
@@ -165,12 +165,20 @@ export function planePath(
 }
 
 /**
- * Anzeigename einer Ebene.
+ * Display name of a plane.
  *
- * `name` vor `id` vor Typ — dieselbe Rangfolge wie in der Textalternative, und
- * aus demselben Grund: ein Diagramm ohne Namen soll trotzdem einen Satz
- * ergeben, den ein Screenreader vorlesen kann.
+ * `name` before `id` before type — the same precedence as in the text
+ * alternative, and for the same reason: a diagram without a name should still
+ * yield a sentence that a screen reader can read out.
  */
-export function planeLabel(plane: PlaneInfo): string {
-  return plane.rootName ?? plane.rootId ?? plane.rootType ?? "Ebene";
+export function planeLabel(
+  plane: PlaneInfo,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return (
+    plane.rootName ??
+    plane.rootId ??
+    plane.rootType ??
+    text.t("draw.planes.fallback")
+  );
 }

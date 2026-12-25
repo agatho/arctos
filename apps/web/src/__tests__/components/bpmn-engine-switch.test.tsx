@@ -1,39 +1,52 @@
 // @vitest-environment jsdom
 //
-// Der Parallelbetrieb zweier BPMN-Engines, geprüft an der Schalterstellung.
+// Running two BPMN engines in parallel, tested at the switch position.
 //
-// Was hier wirklich fehlschlagen kann — und deshalb geprüft wird:
+// What can really fail here — and is therefore tested:
 //
-//  1. Die Auflösung des Schalters (`ARCTOS_BPMN_ENGINE`) mit ihrer
-//     Vorrangordnung. Ein falscher Vorrang liefert unbemerkt die falsche
-//     Engine aus; die Vorgabe `legacy` ist die wichtigste Einzelaussage.
-//  2. Die Weichen selbst: mit `engine="legacy"` muss `bpmn-js` instanziiert
-//     werden, mit `engine="arctos"` **nicht** — und umgekehrt muss dann ein
-//     echtes SVG aus `@grc/bpmn` im DOM stehen.
-//  3. Dass beide Stellungen dieselbe Prop-Oberfläche annehmen. Das ist die
-//     eigentliche Zusage des Adapters: keine Aufrufstelle ändert sich.
-//  4. Die Brücke von den heutigen API-Antworten auf den GRC-Vertrag.
+//  1. The resolution of the switch (`ARCTOS_BPMN_ENGINE`) with its order of
+//     precedence. A wrong precedence silently ships the wrong engine; the
+//     default `legacy` is the most important single statement.
+//  2. The switch points themselves: with `engine="legacy"` `bpmn-js` must be
+//     instantiated, with `engine="arctos"` it must **not** — and conversely a
+//     real SVG from `@grc/bpmn` must then be in the DOM.
+//  3. That both positions accept the same prop surface. That is the actual
+//     promise of the adapter: no call site changes.
+//  4. The bridge from today's API responses to the GRC contract.
 //
-// `bpmn-js` wird gemockt (wie in `all-components-smoke.test.tsx`), damit der
-// Legacy-Zweig ohne echten Renderer prüfbar bleibt. `@grc/bpmn` wird **nicht**
-// gemockt: der ARCTOS-Zweig soll hier tatsächlich zeichnen.
+// `bpmn-js` is mocked (as in `all-components-smoke.test.tsx`) so that the
+// legacy branch stays testable without a real renderer. `@grc/bpmn` is **not**
+// mocked: the ARCTOS branch is meant to actually draw here.
 
 import React from "react";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-// jsdom setzt das SVG-DOM nur strukturell um: `getBBox`, `getCTM`,
-// `createSVGPoint` und `transform.baseVal` fehlen, und `diagram-js` braucht
-// genau die, um den Viewport zu rechnen. `@grc/bpmn` bringt die Rechenhilfe
-// für seine eigenen Tests bereits mit — hier dieselbe, damit nicht eine
-// zweite, abweichende Fassung entsteht. Im Browser ist nichts davon nötig.
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+// jsdom implements the SVG DOM only structurally: `getBBox`, `getCTM`,
+// `createSVGPoint` and `transform.baseVal` are missing, and `diagram-js` needs
+// exactly those to compute the viewport. `@grc/bpmn` already ships the helper
+// for its own tests — the same one is used here, so that no second, diverging
+// version comes into being. In the browser none of this is needed.
 import { installSvgPolyfills } from "../../../../../packages/bpmn/test/draw/helpers/jsdom-svg";
 
 vi.mock("next-intl", () => ({
-  useTranslations:
-    (ns?: string) => (key: string, params?: Record<string, unknown>) => {
-      const full = ns ? `${ns}.${key}` : key;
-      return params ? `${full}(${JSON.stringify(params)})` : full;
-    },
+  useTranslations: (ns?: string) =>
+    Object.assign(
+      (key: string, params?: Record<string, unknown>) => {
+        const full = ns ? `${ns}.${key}` : key;
+        return params ? `${full}(${JSON.stringify(params)})` : full;
+      },
+      // [OP-546] The canvas asks `t.has` before handing engine text to
+      // packages/bpmn; no key exists here, so the engine speaks English.
+      { has: () => false },
+    ),
   useLocale: () => "de",
 }));
 
@@ -114,20 +127,31 @@ beforeEach(() => {
   delete globalThis.__ARCTOS_BPMN_ENGINE__;
 });
 
+// [OP-300] Load the engine modules once, before the first test. The canvas
+// imports @grc/bpmn/viewer and @grc/bpmn/grc dynamically; cold, under
+// coverage on a loaded runner, that import alone outlasted a test's 30 s
+// mount wait and the component was still showing its loading state
+// (2026-10-21, after the element waits of the previous fix). A warm module
+// cache leaves the per-test wait to cover the mount, not the load.
+beforeAll(async () => {
+  await import("@grc/bpmn/viewer");
+  await import("@grc/bpmn/grc");
+}, 180_000);
+
 afterEach(() => {
   cleanup();
   delete globalThis.__ARCTOS_BPMN_ENGINE__;
 });
 
-describe("Schalter ARCTOS_BPMN_ENGINE", () => {
-  it("steht ohne Angabe auf legacy", () => {
+describe("switch ARCTOS_BPMN_ENGINE", () => {
+  it("defaults to legacy when nothing is set", () => {
     expect(BPMN_ENGINE_DEFAULT).toBe("legacy");
     expect(
       resolveBpmnEngine({ env: {}, url: null, globalOverride: null }),
     ).toBe("legacy");
   });
 
-  it("nimmt beide Umgebungsvariablen, öffentlich vor serverseitig", () => {
+  it("takes both environment variables, public before server-side", () => {
     expect(
       resolveBpmnEngine({
         env: { ARCTOS_BPMN_ENGINE: "arctos" },
@@ -147,7 +171,7 @@ describe("Schalter ARCTOS_BPMN_ENGINE", () => {
     ).toBe("arctos");
   });
 
-  it("hält die Vorrangordnung ein: Prop > Adresszeile > global > Umgebung", () => {
+  it("keeps the precedence: prop > address bar > global > environment", () => {
     const base = {
       env: { ARCTOS_BPMN_ENGINE: "legacy" },
       url: "https://x/p?engine=arctos",
@@ -161,7 +185,7 @@ describe("Schalter ARCTOS_BPMN_ENGINE", () => {
     ).toBe("arctos");
   });
 
-  it("rät bei einem unbekannten Wert nicht, sondern bleibt bei legacy", () => {
+  it("does not guess on an unknown value but stays on legacy", () => {
     expect(
       resolveBpmnEngine({
         env: { ARCTOS_BPMN_ENGINE: "artcos" },
@@ -172,17 +196,17 @@ describe("Schalter ARCTOS_BPMN_ENGINE", () => {
   });
 });
 
-// [OP-246, Zeitlimit unter Last] Die Tests, die auf das Zeichnen der eigenen
-// Engine warten, tragen zwei Budgets: das von `waitFor` und das des Tests.
-// Bindend war das ERSTE — `waitFor` lief nach 10 s aus und meldete die letzte
-// Zusicherung ("expected null not to be null"), waehrend das Bauteil im DOM
-// noch sichtbar im Ladezustand stand (CI-Unit-Job, Lauf 34395761770,
-// 10 058 ms). Auf dieser Maschine im Alleinlauf: 4 970 ms — keine zwei Fach
-// Luft, und der CI-Laeufer ist langsamer. Beide Budgets sind jetzt am
-// gemessenen Wert bemessen statt knapp darueber. Alle Wartepunkte dieser
-// Datei sind dieselbe Gestalt (auf die asynchron gezeichnete Engine warten)
-// und werden deshalb gleich behandelt; keine Zusicherung ist veraendert.
-describe("Weiche: dieselbe Prop-Oberfläche, zwei Engines", () => {
+// [OP-246, timeout under load] The tests that wait for the own engine to draw
+// carry two budgets: that of `waitFor` and that of the test. The FIRST was
+// binding — `waitFor` expired after 10 s and reported the last assertion
+// ("expected null not to be null"), while the component was still visibly in
+// its loading state in the DOM (CI unit job, run 34395761770, 10,058 ms). On
+// this machine running alone: 4,970 ms — not even twice the headroom, and the
+// CI runner is slower. Both budgets are now sized by the measured value
+// instead of just above it. All wait points in this file have the same shape
+// (waiting for the asynchronously drawn engine) and are therefore treated
+// alike; no assertion has been changed.
+describe("switch: the same prop surface, two engines", () => {
   const props = {
     xml: XML,
     minHeight: 300,
@@ -200,13 +224,13 @@ describe("Weiche: dieselbe Prop-Oberfläche, zwei Engines", () => {
     onNavigateToProcess: () => undefined,
   };
 
-  it("legacy: instanziiert bpmn-js", async () => {
+  it("legacy: instantiates bpmn-js", async () => {
     render(<BpmnViewer {...props} engine="legacy" />);
     await waitFor(() => {
       expect(navigatedViewerCtor).toHaveBeenCalledTimes(1);
     });
-    // Die arctos-Moddle-Erweiterung geht weiterhin mit — der Round-Trip von
-    // `arctos:grcMetadata` hängt daran.
+    // The arctos moddle extension is still passed along — the round trip of
+    // `arctos:grcMetadata` depends on it.
     const options = navigatedViewerCtor.mock.calls[0]?.[0] as {
       moddleExtensions?: Record<string, unknown>;
     };
@@ -214,26 +238,30 @@ describe("Weiche: dieselbe Prop-Oberfläche, zwei Engines", () => {
     expect(document.querySelector('[data-bpmn-engine="arctos"]')).toBeNull();
   });
 
-  it("arctos: zeichnet mit @grc/bpmn und fasst bpmn-js nicht an", async () => {
+  it("arctos: draws with @grc/bpmn and does not touch bpmn-js", async () => {
     render(<BpmnViewer {...props} engine="arctos" />);
 
+    // [OP-300] Waited for the drawn elements, not only for the svg: the
+    // frame appears first, and on a loaded runner a synchronous look right
+    // after it found the svg without its shapes (2026-10-20).
     await waitFor(
       () => {
+        const root = document.querySelector('[data-bpmn-engine="arctos"]');
+        expect(root?.querySelector("svg")).not.toBeNull();
+        // The elements are really drawn, not just the frame.
         expect(
-          document.querySelector('[data-bpmn-engine="arctos"] svg'),
+          root?.querySelector('[data-element-id="Task_1"]'),
+        ).not.toBeNull();
+        expect(
+          root?.querySelector('[data-element-id="Start_1"]'),
         ).not.toBeNull();
       },
       { timeout: 30_000 },
     );
     expect(navigatedViewerCtor).not.toHaveBeenCalled();
+  }, 180_000);
 
-    // Die Elemente sind wirklich gezeichnet, nicht nur der Rahmen.
-    const root = document.querySelector('[data-bpmn-engine="arctos"]');
-    expect(root?.querySelector('[data-element-id="Task_1"]')).not.toBeNull();
-    expect(root?.querySelector('[data-element-id="Start_1"]')).not.toBeNull();
-  }, 45_000);
-
-  it("arctos: liefert die Textalternative zum Bild", async () => {
+  it("arctos: provides the text alternative to the image", async () => {
     render(<BpmnViewer {...props} engine="arctos" />);
     await waitFor(
       () => {
@@ -241,52 +269,52 @@ describe("Weiche: dieselbe Prop-Oberfläche, zwei Engines", () => {
       },
       { timeout: 30_000 },
     );
-  }, 45_000);
+  }, 180_000);
 
-  it("beide Stellungen nehmen dieselben Props ohne Sonderfall an", () => {
+  it("both settings accept the same props without a special case", () => {
     expect(viewerEngineFor({ engine: "legacy" })).toBe("legacy");
     expect(viewerEngineFor({ engine: "arctos" })).toBe("arctos");
   });
 
-  it("der Editor läuft in beiden Rechtelagen auf der eigenen Engine", () => {
-    // Lesend wie bearbeitbar: der Rückfall bei `readOnly=false` ist entfallen,
-    // seit `BpmnCanvas` im Modus `edit` Palette, Kontextmenü und
-    // Direktbeschriftung registriert. Die Weiche fragt nur noch den Schalter.
+  it("the editor runs on the in-house engine under both permission states", () => {
+    // Read-only as well as editable: the fallback for `readOnly=false` has
+    // been dropped since `BpmnCanvas` registers palette, context menu and
+    // direct editing in `edit` mode. The switch point only asks the switch.
     expect(editorEngineFor({ engine: "arctos", readOnly: true })).toBe(
       "arctos",
     );
     expect(editorEngineFor({ engine: "arctos", readOnly: false })).toBe(
       "arctos",
     );
-    // Der Schalter bleibt die einzige Bedingung.
+    // The switch remains the only condition.
     expect(editorEngineFor({ engine: "legacy", readOnly: true })).toBe(
       "legacy",
     );
     expect(editorEngineFor({ engine: "legacy", readOnly: false })).toBe(
       "legacy",
     );
-    // Und der Modus folgt dem Recht, nicht umgekehrt.
+    // And the mode follows the permission, not the other way round.
     expect(modeFor(true)).toBe("read");
     expect(modeFor(false)).toBe("edit");
   });
 });
 
 /**
- * Der Bearbeitungspfad über die Weiche — die vierte Einbindung.
+ * The editing path via the switch point — the fourth embedding.
  *
- * Geprüft wird das, was den Rückfall auf `bpmn-js` bisher begründet hat:
- * dass die Fläche im Modus `edit` tatsächlich eine Palette hat, dass der
- * Kommandostapel bedienbar ist, und dass `saveXml()` beides richtig macht —
- * unbearbeitet byteweise identisch, bearbeitet aus dem Modell.
+ * What is tested is what previously justified the fallback to `bpmn-js`:
+ * that the surface in `edit` mode actually has a palette, that the command
+ * stack is usable, and that `saveXml()` gets both right — unedited it is
+ * byte-for-byte identical, edited it comes from the model.
  */
-describe("Der Bearbeitungspfad auf der eigenen Engine", () => {
+describe("the editing path on the in-house engine", () => {
   const editorProps = {
     initialXml: XML,
     onElementClick: () => undefined,
     onNavigateToProcess: () => undefined,
   };
 
-  it("zeichnet mit Palette und fasst bpmn-js nicht an", async () => {
+  it("draws with a palette and does not touch bpmn-js", async () => {
     render(<BpmnEditor {...editorProps} engine="arctos" readOnly={false} />);
     await waitFor(
       () => {
@@ -297,11 +325,11 @@ describe("Der Bearbeitungspfad auf der eigenen Engine", () => {
       { timeout: 30_000 },
     );
     expect(navigatedViewerCtor).not.toHaveBeenCalled();
-    // Die Palette ist der Grund, aus dem der Rückfall bestand.
+    // The palette is the reason the fallback existed.
     expect(document.querySelector(".djs-palette")).not.toBeNull();
-  }, 45_000);
+  }, 180_000);
 
-  it("saveXml gibt Unbearbeitetes byteweise zurück und Bearbeitetes aus dem Modell", async () => {
+  it("saveXml returns unedited XML byte for byte and edited XML from the model", async () => {
     const ref = React.createRef<BpmnEditorRef>();
     render(
       <BpmnEditor
@@ -320,7 +348,7 @@ describe("Der Bearbeitungspfad auf der eigenen Engine", () => {
       { timeout: 30_000 },
     );
 
-    // Z-D: nichts bearbeitet, also der Eingabetext — Zeichen für Zeichen.
+    // Z-D: nothing edited, so the input text — character for character.
     expect(await ref.current?.saveXml()).toBe(XML);
     expect(ref.current?.canUndo()).toBe(false);
 
@@ -341,19 +369,19 @@ describe("Der Bearbeitungspfad auf der eigenen Engine", () => {
     const written = await ref.current?.saveXml();
     expect(written).not.toBe(XML);
     expect(written).toContain("Antrag gepruefen");
-    // Und der Kommandostapel ist wirklich der der eigenen Engine.
+    // And the command stack really is that of the own engine.
     expect(ref.current?.canUndo()).toBe(true);
     ref.current?.undo();
     expect(ref.current?.canRedo()).toBe(true);
-  }, 45_000);
+  }, 180_000);
 });
 
 /**
- * Die GRC-Dekoration im SVG — der Aufruf, den `STUFE2-B2-EINBINDUNG.md` §5.1
- * als offen meldete. Geprüft wird beides: dass gezeichnet wird, **und** dass
- * die HTML-Badges dann ausbleiben (dieselbe Aussage nicht zweimal am Bild).
+ * The GRC decoration in the SVG — the call that `STUFE2-B2-EINBINDUNG.md` §5.1
+ * reported as open. Both are tested: that it is drawn, **and** that the HTML
+ * badges are then absent (the same statement not twice on the picture).
  */
-describe("GRC-Dekoration", () => {
+describe("GRC decoration", () => {
   const data = buildGrcOverlayData({
     computedAt: "2026-09-02T08:00:00.000Z",
     stepRisks: [
@@ -368,7 +396,7 @@ describe("GRC-Dekoration", () => {
     steps: [{ id: "s-1", bpmnElementId: "Task_1", lineOfDefense: "second" }],
   });
 
-  it("zeichnet ins SVG und lässt die HTML-Badges weg", async () => {
+  it("draws into the SVG and omits the HTML badges", async () => {
     render(
       <BpmnViewer
         xml={XML}
@@ -386,11 +414,11 @@ describe("GRC-Dekoration", () => {
       },
       { timeout: 30_000 },
     );
-    // Der HTML-Badge-Kanal bleibt still, solange die Dekoration zeichnet.
+    // The HTML badge channel stays silent as long as the decoration draws.
     expect(document.querySelector(".djs-overlay")).toBeNull();
-  }, 45_000);
+  }, 180_000);
 
-  it("zeichnet ohne Datensatz nicht und lässt die Badges wie bisher laufen", async () => {
+  it("does not draw without a record and leaves the badges running as before", async () => {
     render(
       <BpmnViewer
         xml={XML}
@@ -408,10 +436,10 @@ describe("GRC-Dekoration", () => {
       { timeout: 30_000 },
     );
     expect(document.querySelector("[data-grc]")).toBeNull();
-  }, 45_000);
+  }, 180_000);
 });
 
-describe("Brücke von den API-Routen auf den GRC-Vertrag", () => {
+describe("bridge from the API routes to the GRC contract", () => {
   const built = buildGrcOverlayData({
     computedAt: "2026-09-02T08:00:00.000Z",
     stepRisks: [
@@ -458,32 +486,32 @@ describe("Brücke von den API-Routen auf den GRC-Vertrag", () => {
     ],
   });
 
-  it("trägt den Bezugszeitpunkt — Pflichtfeld des Vertrags", () => {
+  it("carries the reference time — a required field of the contract", () => {
     expect(built.computedAt).toBe("2026-09-02T08:00:00.000Z");
   });
 
-  it("bildet Risiken auf den Nettoscore ab und lässt IDs ohne Element weg", () => {
+  it("maps risks to the net score and omits ids without an element", () => {
     const task1 = built.elements["Task_1"];
     expect(task1?.risks?.map((r) => r.id)).toEqual(["r-1", "r-2"]);
     expect(task1?.risks?.[0]?.residualScore).toBe(12);
-    // Kein Bruttoscore geraten, wo keiner geliefert wird.
+    // No gross (inherent) score guessed where none is supplied.
     expect(task1?.risks?.[0]?.inherentScore).toBeUndefined();
   });
 
-  it("macht aus Zählwerten Kontrollen mit erkennbarer Platzhalter-ID", () => {
+  it("turns counts into controls with a recognisable placeholder id", () => {
     const controls = built.elements["Task_1"]?.controls ?? [];
     expect(controls).toHaveLength(3);
     expect(
       controls.filter((c) => c.effectiveness === "effective"),
     ).toHaveLength(2);
     expect(controls.every((c) => c.id.startsWith("coverage:"))).toBe(true);
-    // Kein erfundener Titel.
+    // No invented title.
     expect(controls.every((c) => c.title === "")).toBe(true);
-    // Ein Element ohne Kontrollen bekommt kein leeres Feld untergeschoben.
+    // An element without controls does not get an empty field slipped in.
     expect(built.elements["Task_2"]?.controls).toBeUndefined();
   });
 
-  it("hängt Feststellungen über process_step_id an das richtige Element", () => {
+  it("attaches findings to the right element via process_step_id", () => {
     const findings = built.elements["Task_1"]?.findings ?? [];
     expect(findings.map((f) => f.id)).toEqual(["f-1", "f-2"]);
     expect(findings[0]?.status).toBe("open");
@@ -491,17 +519,17 @@ describe("Brücke von den API-Routen auf den GRC-Vertrag", () => {
     expect(findings[0]?.dueAt).toBeUndefined();
   });
 
-  it("übernimmt nur gültige Line-of-Defense-Werte", () => {
+  it("accepts only valid line-of-defense values", () => {
     expect(built.elements["Task_1"]?.lineOfDefense).toBe("second");
     expect(built.elements["Task_2"]?.lineOfDefense).toBeUndefined();
   });
 
-  it("verknüpft die Call Activity, aber ohne erfundenes Roll-up", () => {
+  it("links the call activity, but without an invented roll-up", () => {
     expect(built.elements["Task_2"]?.calledProcess?.processId).toBe("p-9");
     expect(built.elements["Task_2"]?.calledProcess?.rollup).toBeUndefined();
   });
 
-  it("liefert leer statt geraten, wo heute keine Daten existieren", () => {
+  it("returns empty instead of guessing where no data exists today", () => {
     expect(built.lanes).toBeUndefined();
     expect(built.edges).toBeUndefined();
     expect(built.diagram).toBeUndefined();
@@ -509,32 +537,32 @@ describe("Brücke von den API-Routen auf den GRC-Vertrag", () => {
     expect(built.elements["Task_1"]?.bia).toBeUndefined();
     expect(built.elements["Task_1"]?.conformance).toBeUndefined();
     expect(built.elements["Task_1"]?.stepKey).toBeUndefined();
-    // Und der Bedarf ist als Datum notiert, nicht nur als Kommentar.
+    // And the need is recorded as data, not only as a comment.
     expect(BRIDGE_LIMITS.length).toBeGreaterThan(3);
     expect(BRIDGE_LIMITS.every((entry) => entry.reason.length > 20)).toBe(true);
   });
 });
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-160] Wächter über die **eine** Liste.
+ * [ARCTOS-FULL-2026-08-31 · OP-160] Guard over the **one** list.
  *
- * Der Befund war nicht, dass eine Liste unvollständig war, sondern dass es
- * zwei gab und die ältere keinen Wächter hatte
- * (`OFFENE-PUNKTE-REGISTER.md` B.1). Diese Zusicherungen schliessen beide
- * Lücken: die Brücke reicht die maßgebliche Liste durch statt eine eigene zu
- * führen, und keine der beiden Listen darf eine Schemalücke behaupten, die es
- * nicht mehr gibt.
+ * The finding was not that a list was incomplete, but that there were two
+ * and the older one had no guard
+ * (`OFFENE-PUNKTE-REGISTER.md` B.1). These assertions close both gaps: the
+ * bridge passes the authoritative list through instead of keeping its own,
+ * and neither of the two lists may claim a schema gap that no longer
+ * exists.
  */
-describe("OP-160 — es gibt nur noch eine MISSING_TODAY", () => {
-  it("reicht die Liste aus lib/grc-overlay.ts durch, statt eine zweite zu führen", () => {
+describe("OP-160 — there is only one MISSING_TODAY left", () => {
+  it("passes the list from lib/grc-overlay.ts through instead of keeping a second one", () => {
     expect(BRIDGE_MISSING_TODAY).toBe(MISSING_TODAY);
   });
 
-  it("behauptet keine Tabelle und keine Spalte, die es seit 0444–0454 gibt", () => {
-    // Wörtlich die acht Behauptungen der alten Brückenliste. Jede war zum
-    // Zeitpunkt der Messung falsch; keine darf zurückkommen — auch nicht in
-    // die maßgebliche Liste.
-    const widerlegt = [
+  it("claims no table and no column that has existed since 0444–0454", () => {
+    // Verbatim the eight claims of the old bridge list. Each was false at the
+    // time of the measurement; none may come back — not even into the
+    // authoritative list.
+    const refuted = [
       "process_lane",
       "sod_rule",
       "process_step_raci",
@@ -545,29 +573,29 @@ describe("OP-160 — es gibt nur noch eine MISSING_TODAY", () => {
       "step_key",
       "due_at",
     ];
-    for (const liste of [MISSING_TODAY, BRIDGE_LIMITS]) {
-      for (const eintrag of liste) {
-        for (const tabelle of widerlegt) {
-          const behauptetFehlen = new RegExp(
-            `${tabelle}[^.]{0,40}(fehlt|existiert nicht|gibt es (keine|nicht))`,
+    for (const list of [MISSING_TODAY, BRIDGE_LIMITS]) {
+      for (const entry of list) {
+        for (const table of refuted) {
+          const claimsMissing = new RegExp(
+            `${table}[^.]{0,40}(is missing|does not exist|there (is|are) no)`,
             "i",
           );
           expect(
-            behauptetFehlen.test(eintrag.reason),
-            `„${eintrag.field}" behauptet, ${tabelle} fehle — die Migration existiert`,
+            claimsMissing.test(entry.reason),
+            `"${entry.field}" claims ${table} is missing — the migration exists`,
           ).toBe(false);
         }
       }
     }
   });
 
-  it("nennt in BRIDGE_LIMITS nur Routen-, keine Schemagründe", () => {
-    // Der Unterschied zwischen den beiden Listen ist die Art der Aussage.
-    // Verschwimmt er, entsteht die Dublette von Neuem.
-    for (const eintrag of BRIDGE_LIMITS) {
+  it("names only route reasons in BRIDGE_LIMITS, no schema reasons", () => {
+    // The difference between the two lists is the kind of statement. If it
+    // blurs, the duplicate arises all over again.
+    for (const entry of BRIDGE_LIMITS) {
       expect(
-        /Route|GET |Endpunkt|liefert/i.test(eintrag.reason),
-        `„${eintrag.field}" begründet nicht mit dem, was eine Route liefert`,
+        /route|GET |endpoint|returns/i.test(entry.reason),
+        `"${entry.field}" does not reason from what a route returns`,
       ).toBe(true);
     }
   });

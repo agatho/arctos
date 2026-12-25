@@ -3,9 +3,54 @@
 
 import { db } from "@grc/db";
 import { sql } from "drizzle-orm";
-import type { ValidationError, ValidationResult, FKRule } from "@grc/shared";
+import type {
+  FKRule,
+  ImportErrorCode,
+  ImportErrorParams,
+  ValidationError,
+  ValidationResult,
+} from "@grc/shared";
+import type { OutputLocale } from "@/lib/output-locale";
 import { getEntityDefinition } from "./entity-registry";
 import { applyMapping } from "./column-mapper";
+import { importErrorText } from "./import-labels";
+
+/**
+ * [OP-497] An import error: a stable `code` + `params` the page renders in
+ * its language, and `error`, the same message in the language of the
+ * request (kept for API compatibility and in the stored job).
+ */
+function importError(
+  locale: OutputLocale,
+  entityType: string,
+  row: number,
+  code: ImportErrorCode,
+  params: ImportErrorParams,
+  field?: string,
+): ValidationError {
+  return {
+    row,
+    ...(field ? { field } : {}),
+    code,
+    params,
+    error: importErrorText(locale, entityType, code, params),
+  };
+}
+
+/**
+ * [OP-497] A row that cannot be imported, carrying its error code; thrown by
+ * `resolveFKsForRow` and logged by the executor.
+ */
+export class ImportRowError extends Error {
+  constructor(
+    readonly code: ImportErrorCode,
+    readonly params: ImportErrorParams,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ImportRowError";
+  }
+}
 
 /**
  * Validate all rows against entity definition rules.
@@ -16,6 +61,7 @@ export async function validateRows(
   mapping: Record<string, string | null>,
   entityType: string,
   orgId: string,
+  locale: OutputLocale = "de",
 ): Promise<ValidationResult> {
   const def = getEntityDefinition(entityType);
   if (!def) {
@@ -23,6 +69,12 @@ export async function validateRows(
   }
 
   const errors: ValidationError[] = [];
+  const err = (
+    row: number,
+    code: ImportErrorCode,
+    params: ImportErrorParams,
+    field?: string,
+  ) => importError(locale, def.key, row, code, params, field);
   const seenKeys = new Map<string, number>();
   const previewRows: Record<string, unknown>[] = [];
 
@@ -35,11 +87,9 @@ export async function validateRows(
     for (const reqField of def.requiredFields) {
       const value = mapped[reqField.name];
       if (!value || value.trim() === "") {
-        errors.push({
-          row: rowNum,
-          field: reqField.name,
-          error: `${reqField.name} is required`,
-        });
+        errors.push(
+          err(rowNum, "required", { field: reqField.name }, reqField.name),
+        );
       }
     }
 
@@ -51,47 +101,66 @@ export async function validateRows(
 
       if (field.type === "enum" && field.enumValues) {
         if (!field.enumValues.includes(value)) {
-          errors.push({
-            row: rowNum,
-            field: field.name,
-            error: `Invalid value '${value}'. Allowed: ${field.enumValues.join(", ")}`,
-          });
+          errors.push(
+            err(
+              rowNum,
+              "invalidEnum",
+              {
+                field: field.name,
+                value,
+                allowed: field.enumValues.join(", "),
+              },
+              field.name,
+            ),
+          );
         }
       }
 
       if (field.type === "integer") {
         const num = Number(value);
         if (!Number.isInteger(num)) {
-          errors.push({
-            row: rowNum,
-            field: field.name,
-            error: `'${value}' is not a valid integer`,
-          });
+          errors.push(
+            err(
+              rowNum,
+              "invalidInteger",
+              { field: field.name, value },
+              field.name,
+            ),
+          );
         } else {
           if (field.min !== undefined && num < field.min) {
-            errors.push({
-              row: rowNum,
-              field: field.name,
-              error: `Value ${num} is below minimum ${field.min}`,
-            });
+            errors.push(
+              err(
+                rowNum,
+                "belowMin",
+                { field: field.name, value: num, min: field.min },
+                field.name,
+              ),
+            );
           }
           if (field.max !== undefined && num > field.max) {
-            errors.push({
-              row: rowNum,
-              field: field.name,
-              error: `Value ${num} exceeds maximum ${field.max}`,
-            });
+            errors.push(
+              err(
+                rowNum,
+                "aboveMax",
+                { field: field.name, value: num, max: field.max },
+                field.name,
+              ),
+            );
           }
         }
       }
 
       if (field.type === "number") {
         if (isNaN(Number(value))) {
-          errors.push({
-            row: rowNum,
-            field: field.name,
-            error: `'${value}' is not a valid number`,
-          });
+          errors.push(
+            err(
+              rowNum,
+              "invalidNumber",
+              { field: field.name, value },
+              field.name,
+            ),
+          );
         }
       }
 
@@ -102,22 +171,28 @@ export async function validateRows(
             lower,
           )
         ) {
-          errors.push({
-            row: rowNum,
-            field: field.name,
-            error: `'${value}' is not a valid boolean (true/false/ja/nein)`,
-          });
+          errors.push(
+            err(
+              rowNum,
+              "invalidBoolean",
+              { field: field.name, value },
+              field.name,
+            ),
+          );
         }
       }
 
       if (field.type === "date") {
         const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
         if (!dateRegex.test(value)) {
-          errors.push({
-            row: rowNum,
-            field: field.name,
-            error: `'${value}' is not a valid date (expected YYYY-MM-DD)`,
-          });
+          errors.push(
+            err(
+              rowNum,
+              "invalidDate",
+              { field: field.name, value },
+              field.name,
+            ),
+          );
         }
       }
     }
@@ -129,11 +204,9 @@ export async function validateRows(
 
       const result = await resolveFK(rule, value, orgId);
       if (!result.success) {
-        errors.push({
-          row: rowNum,
-          field: rule.field,
-          error: result.error,
-        });
+        errors.push(
+          err(rowNum, result.code ?? "fkError", result.params, rule.field),
+        );
       }
     }
 
@@ -149,10 +222,7 @@ export async function validateRows(
     if (uniqueKeyValues) {
       const existingRow = seenKeys.get(uniqueKeyValues);
       if (existingRow !== undefined) {
-        errors.push({
-          row: rowNum,
-          error: `Duplicate within file: same key as row ${existingRow}`,
-        });
+        errors.push(err(rowNum, "duplicateInFile", { otherRow: existingRow }));
       } else {
         seenKeys.set(uniqueKeyValues, rowNum);
       }
@@ -169,10 +239,7 @@ export async function validateRows(
         orgId,
       );
       if (existing) {
-        errors.push({
-          row: rowNum,
-          error: `Duplicate: '${titleValue}' already exists in database`,
-        });
+        errors.push(err(rowNum, "duplicateInDb", { value: titleValue }));
       }
     }
 
@@ -200,7 +267,11 @@ export async function validateRows(
 interface FKResolutionResult {
   success: boolean;
   id?: string;
+  /** English technical message (logs, thrown errors). */
   error: string;
+  /** [OP-497] Code + params of a failed resolution, for localised output. */
+  code?: ImportErrorCode;
+  params: ImportErrorParams;
 }
 
 export async function resolveFK(
@@ -231,6 +302,8 @@ export async function resolveFK(
       return {
         success: false,
         error: `No match found for '${value}' in ${rule.lookupTable}`,
+        code: "fkNoMatch",
+        params: { field: rule.field, value, table: rule.lookupTable },
       };
     }
 
@@ -238,14 +311,23 @@ export async function resolveFK(
       return {
         success: false,
         error: `Ambiguous: ${rows.length} matches found for '${value}' in ${rule.lookupTable}`,
+        code: "fkAmbiguous",
+        params: {
+          field: rule.field,
+          value,
+          table: rule.lookupTable,
+          count: rows.length,
+        },
       };
     }
 
-    return { success: true, id: rows[0].id, error: "" };
+    return { success: true, id: rows[0].id, error: "", params: {} };
   } catch (err) {
     return {
       success: false,
       error: `FK resolution error: ${err instanceof Error ? err.message : String(err)}`,
+      code: "fkError",
+      params: { field: rule.field },
     };
   }
 }
@@ -278,7 +360,11 @@ export async function resolveFKsForRow(
       resolved[fkColumnName] = result.id;
       delete resolved[rule.field];
     } else {
-      throw new Error(`Row FK resolution failed: ${result.error}`);
+      throw new ImportRowError(
+        result.code ?? "fkError",
+        result.params,
+        `Row FK resolution failed: ${result.error}`,
+      );
     }
   }
 

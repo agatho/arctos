@@ -46,6 +46,16 @@ export class ResendProvider implements EmailProvider {
           html: msg.html,
           ...(msg.text ? { text: msg.text } : {}),
           ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+          // [OP-357] Resend takes the bytes inline (base64 over the API).
+          ...(msg.attachments?.length
+            ? {
+                attachments: msg.attachments.map((a) => ({
+                  filename: a.filename,
+                  content: a.content,
+                  ...(a.contentType ? { contentType: a.contentType } : {}),
+                })),
+              }
+            : {}),
         },
         msg.idempotencyKey ? { idempotencyKey: msg.idempotencyKey } : undefined,
       );

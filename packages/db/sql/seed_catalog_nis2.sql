@@ -15,6 +15,21 @@ VALUES (
   'control', 'platform', 'eu_nis2', '2022/2555', true, '{isms,bcms,erm}'
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "eu_nis2" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('eu_nis2', 'NIS-2-Richtlinie (EU) 2022/2555', 'Richtlinie über Maßnahmen für ein hohes gemeinsames Cybersicherheitsniveau in der Union. Umfasst Governance, Risikomanagement, Bewältigung von Sicherheitsvorfällen, Aufrechterhaltung des Betriebs, Sicherheit der Lieferkette und Meldepflichten für wesentliche und wichtige Einrichtungen.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 -- ============================================================================
 -- Area 1: Governance (Art. 20)
 -- ============================================================================
@@ -95,3 +110,72 @@ ON CONFLICT (catalog_id, code) DO NOTHING;
 -- ============================================================================
 -- Summary: ~45 entries (4 areas + ~15 measures + ~26 detailed requirements)
 -- ============================================================================
+
+-- >>> [OP-492] translations for "eu_nis2" — generated from sql/catalog-i18n/eu_nis2.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('NIS2-GOV', NULL, 'Governance', NULL, 'Anforderungen an die Verantwortlichkeit der Leitungsorgane und an die Cybersicherheits-Governance (Artikel 20).'),
+  ('Art.20.1', NULL, 'Billigung und Überwachung durch die Leitungsorgane', NULL, 'Die Mitgliedstaaten stellen sicher, dass die Leitungsorgane wesentlicher und wichtiger Einrichtungen die von diesen Einrichtungen ergriffenen Risikomanagementmaßnahmen im Bereich der Cybersicherheit billigen und deren Umsetzung überwachen.'),
+  ('Art.20.1-LIA', NULL, 'Haftung der Leitungsorgane', NULL, 'Mitglieder der Leitungsorgane können nach nationalem Recht für Verstöße gegen die Anforderungen des Artikels 21 haftbar gemacht werden.'),
+  ('Art.20.2', NULL, 'Cybersicherheitsschulungen für die Leitung', NULL, 'Die Mitgliedstaaten stellen sicher, dass die Mitglieder der Leitungsorgane an Schulungen teilnehmen müssen, und halten wesentliche und wichtige Einrichtungen dazu an, ihren Beschäftigten regelmäßig entsprechende Schulungen anzubieten.'),
+  ('NIS2-RMM', NULL, 'Risikomanagementmaßnahmen im Bereich der Cybersicherheit', NULL, 'Technische, operative und organisatorische Maßnahmen zur Beherrschung der Risiken für die Sicherheit der Netz- und Informationssysteme (Artikel 21).'),
+  ('Art.21.1', NULL, 'Geeignete und verhältnismäßige Maßnahmen', NULL, 'Wesentliche und wichtige Einrichtungen ergreifen geeignete und verhältnismäßige technische, operative und organisatorische Maßnahmen, um die Risiken für die Sicherheit der Netz- und Informationssysteme, die sie für ihren Betrieb oder die Erbringung ihrer Dienste nutzen, zu beherrschen und die Auswirkungen von Sicherheitsvorfällen zu verhindern oder möglichst gering zu halten.'),
+  ('Art.21.1-AHR', NULL, 'Gefahrenübergreifender Ansatz', NULL, 'Die Maßnahmen beruhen auf einem gefahrenübergreifenden Ansatz, der darauf abzielt, die Netz- und Informationssysteme und deren physische Umwelt vor Sicherheitsvorfällen zu schützen.'),
+  ('Art.21.2a', NULL, 'Konzepte für Risikoanalyse und Sicherheit der Informationssysteme', NULL, 'Die Einrichtungen setzen im Rahmen ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit Konzepte für die Risikoanalyse und die Sicherheit der Informationssysteme um.'),
+  ('Art.21.2a-RA', NULL, 'Methodik der Risikobeurteilung', NULL, 'Eine dokumentierte Methodik zur Risikobeurteilung wird festgelegt und gepflegt, die Bedrohungen, Schwachstellen und Auswirkungen auf Netz- und Informationssysteme ermittelt.'),
+  ('Art.21.2a-ISP', NULL, 'Leitlinien zur Informationssicherheit', NULL, 'Leitlinien zur Informationssicherheit für die Sicherheit der Netz- und Informationssysteme, einschließlich themenspezifischer Richtlinien, werden erstellt, gepflegt und bekannt gemacht.'),
+  ('Art.21.2b', NULL, 'Bewältigung von Sicherheitsvorfällen', NULL, 'Die Einrichtungen setzen im Rahmen ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit Verfahren und Fähigkeiten zur Bewältigung von Sicherheitsvorfällen um.'),
+  ('Art.21.2b-DET', NULL, 'Erkennung und Überwachung von Sicherheitsvorfällen', NULL, 'Mechanismen zur Erkennung, Überwachung und Protokollierung von Sicherheitsereignissen werden eingerichtet, damit Sicherheitsvorfälle rechtzeitig erkannt werden.'),
+  ('Art.21.2b-RSP', NULL, 'Verfahren zur Reaktion auf Sicherheitsvorfälle', NULL, 'Dokumentierte Verfahren zur Reaktion auf Sicherheitsvorfälle werden festgelegt, einschließlich Rollen und Verantwortlichkeiten, Kommunikationsplänen, Eskalationsverfahren und Nachbereitung von Vorfällen.'),
+  ('Art.21.2c', NULL, 'Aufrechterhaltung des Betriebs und Krisenmanagement', NULL, 'Die Einrichtungen setzen im Rahmen ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit Maßnahmen zur Aufrechterhaltung des Betriebs um, darunter Backup-Management, Wiederherstellung nach einem Notfall und Krisenmanagement.'),
+  ('Art.21.2c-BCP', NULL, 'Notfallplanung (Business Continuity)', NULL, 'Notfallpläne werden erstellt und gepflegt, die die Fortführung kritischer Funktionen und Dienste im Falle eines Cybersicherheitsvorfalls sicherstellen.'),
+  ('Art.21.2c-BAK', NULL, 'Backup-Management', NULL, 'Backup-Strategien werden umgesetzt und regelmäßig getestet, damit die Verfügbarkeit von Daten und Systemen nach einem Sicherheitsvorfall rechtzeitig wiederhergestellt werden kann.'),
+  ('Art.21.2c-DR', NULL, 'Wiederherstellung nach einem Notfall (Disaster Recovery)', NULL, 'Verfahren zur Wiederherstellung nach einem Notfall werden festgelegt und getestet, um Netz- und Informationssysteme nach einem störenden Sicherheitsvorfall wieder in den Normalbetrieb zu überführen.'),
+  ('Art.21.2c-CRM', NULL, 'Krisenmanagement', NULL, 'Strukturen und Verfahren des Krisenmanagements werden eingerichtet, um die Reaktion auf schwerwiegende Cybersicherheitsvorfälle zu koordinieren.'),
+  ('Art.21.2d', NULL, 'Sicherheit der Lieferkette', NULL, 'Die Einrichtungen berücksichtigen die Sicherheit der Lieferkette einschließlich sicherheitsbezogener Aspekte der Beziehungen zwischen der jeweiligen Einrichtung und ihren unmittelbaren Anbietern oder Diensteanbietern.'),
+  ('Art.21.2d-SUP', NULL, 'Sicherheitsbewertung von Lieferanten', NULL, 'Die Cybersicherheitspraktiken und Schwachstellen unmittelbarer Anbieter und Diensteanbieter werden bewertet, wobei die Gesamtqualität und Resilienz ihrer Produkte und Dienste berücksichtigt werden.'),
+  ('Art.21.2d-CON', NULL, 'Vertragliche Sicherheitsanforderungen', NULL, 'In die vertraglichen Vereinbarungen mit unmittelbaren Anbietern und Diensteanbietern werden angemessene Cybersicherheitsanforderungen aufgenommen.'),
+  ('Art.21.2e', NULL, 'Sicherheit bei Erwerb, Entwicklung und Wartung von Netz- und Informationssystemen', NULL, 'Die Einrichtungen berücksichtigen die Sicherheit bei Erwerb, Entwicklung und Wartung von Netz- und Informationssystemen, einschließlich Management und Offenlegung von Schwachstellen.'),
+  ('Art.21.2e-SDL', NULL, 'Sicherer Entwicklungslebenszyklus', NULL, 'Sicherheitsaspekte werden im gesamten Lebenszyklus von Erwerb, Entwicklung und Wartung der Netz- und Informationssysteme berücksichtigt.'),
+  ('Art.21.2e-VUL', NULL, 'Management und Offenlegung von Schwachstellen', NULL, 'Prozesse zur Ermittlung, Nachverfolgung und Behebung von Schwachstellen in Netz- und Informationssystemen werden eingerichtet, einschließlich einer koordinierten Offenlegung von Schwachstellen.'),
+  ('Art.21.2f', NULL, 'Konzepte und Verfahren zur Bewertung der Wirksamkeit', NULL, 'Die Einrichtungen setzen Konzepte und Verfahren zur Bewertung der Wirksamkeit ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit um.'),
+  ('Art.21.2f-AUD', NULL, 'Sicherheitsaudits und -tests', NULL, 'Regelmäßige Sicherheitsaudits, Penetrationstests und Schwachstellenbewertungen werden durchgeführt, um die Wirksamkeit der umgesetzten Maßnahmen zu beurteilen.'),
+  ('Art.21.2f-KPI', NULL, 'Sicherheitskennzahlen und Berichterstattung', NULL, 'Leistungskennzahlen (KPIs) und Metriken werden festgelegt und überwacht, um die Wirksamkeit der Cybersicherheitsmaßnahmen zu messen und der Leitung darüber zu berichten.'),
+  ('Art.21.2g', NULL, 'Grundlegende Verfahren der Cyberhygiene und Cybersicherheitsschulungen', NULL, 'Die Einrichtungen setzen grundlegende Verfahren der Cyberhygiene um und bieten allen Beschäftigten Schulungen zur Cybersicherheit an.'),
+  ('Art.21.2g-HYG', NULL, 'Verfahren der Cyberhygiene', NULL, 'Grundlegende Verfahren der Cyberhygiene werden umgesetzt, darunter Patch-Management, Passwortrichtlinien, das Prinzip der minimalen Rechte, Netzsegmentierung und sichere Konfigurationen.'),
+  ('Art.21.2g-TRN', NULL, 'Sensibilisierungsschulungen zur Cybersicherheit', NULL, 'Alle Beschäftigten erhalten regelmäßig Sensibilisierungsschulungen zur Cybersicherheit, Personal mit erweiterten Zugriffsrechten oder Verantwortlichkeiten zusätzlich rollenspezifische Schulungen.'),
+  ('Art.21.2h', NULL, 'Konzepte und Verfahren für Kryptografie und Verschlüsselung', NULL, 'Die Einrichtungen setzen Konzepte und Verfahren für den Einsatz von Kryptografie und gegebenenfalls Verschlüsselung um.'),
+  ('Art.21.2h-CRY', NULL, 'Kryptografische Maßnahmen', NULL, 'Kryptografierichtlinien werden festgelegt und umgesetzt, die Schlüsselverwaltung, Algorithmenauswahl, Verschlüsselung gespeicherter und übertragener Daten sowie Zertifikatsmanagement abdecken.'),
+  ('Art.21.2i', NULL, 'Sicherheit des Personals, Zugriffskontrolle und Management von Anlagen', NULL, 'Die Einrichtungen setzen Maßnahmen zur Personalsicherheit, Konzepte für die Zugriffskontrolle und Prozesse für das Management von Anlagen (Assets) um.'),
+  ('Art.21.2i-HR', NULL, 'Personalsicherheit', NULL, 'Sicherheitsüberprüfungen, Verfahren für Eintritt und Austritt sowie laufende personelle Sicherheitsmaßnahmen werden für Beschäftigte mit Zugang zu Netz- und Informationssystemen umgesetzt.'),
+  ('Art.21.2i-AC', NULL, 'Richtlinien zur Zugriffskontrolle', NULL, 'Richtlinien zur Zugriffskontrolle nach dem Prinzip der minimalen Rechte werden umgesetzt, einschließlich rollenbasierter Zugriffe, Verwaltung privilegierter Zugänge und regelmäßiger Überprüfung der Berechtigungen.'),
+  ('Art.21.2i-AM', NULL, 'Asset-Management', NULL, 'Ein Inventar der Informationswerte sowie der Netz- und Informationssysteme wird geführt, die Werte werden nach Kritikalität klassifiziert und während ihres gesamten Lebenszyklus angemessen geschützt.'),
+  ('Art.21.2j', NULL, 'Multi-Faktor-Authentifizierung, gesicherte Kommunikation und Notfallkommunikation', NULL, 'Die Einrichtungen verwenden, soweit angemessen, Lösungen zur Multi-Faktor-Authentifizierung oder kontinuierlichen Authentifizierung, gesicherte Sprach-, Video- und Textkommunikation sowie gesicherte Notfallkommunikationssysteme.'),
+  ('Art.21.2j-MFA', NULL, 'Multi-Faktor-Authentifizierung', NULL, 'Für den Zugang zu Netz- und Informationssystemen, insbesondere für administrative und privilegierte Konten, werden Lösungen zur Multi-Faktor-Authentifizierung oder kontinuierlichen Authentifizierung eingesetzt.'),
+  ('Art.21.2j-SEC', NULL, 'Gesicherte Kommunikation', NULL, 'Innerhalb der Einrichtung wird gesicherte Sprach-, Video- und Textkommunikation genutzt, gegebenenfalls mit Ende-zu-Ende-Verschlüsselung.'),
+  ('Art.21.2j-EMR', NULL, 'Gesicherte Notfallkommunikation', NULL, 'Gesicherte Notfallkommunikationssysteme werden eingerichtet und betrieben, damit die Kommunikationsfähigkeit in Krisensituationen erhalten bleibt.'),
+  ('NIS2-RPT', NULL, 'Berichtspflichten', NULL, 'Melde- und Berichtspflichten für Sicherheitsvorfälle wesentlicher und wichtiger Einrichtungen (Artikel 23).'),
+  ('Art.23.1', NULL, 'Meldung erheblicher Sicherheitsvorfälle', NULL, 'Jede wesentliche oder wichtige Einrichtung meldet ihrem CSIRT oder ihrer zuständigen Behörde unverzüglich jeden erheblichen Sicherheitsvorfall, der erhebliche Auswirkungen auf die Erbringung ihrer Dienste hat.'),
+  ('Art.23.4a', NULL, 'Frühwarnung (24 Stunden)', NULL, 'Unverzüglich, in jedem Fall aber innerhalb von 24 Stunden nach Kenntniserlangung von dem erheblichen Sicherheitsvorfall, ist eine Frühwarnung zu übermitteln, aus der hervorgeht, ob der Verdacht besteht, dass der Vorfall auf rechtswidrige oder böswillige Handlungen zurückzuführen ist oder grenzüberschreitende Auswirkungen haben könnte.'),
+  ('Art.23.4b', NULL, 'Meldung über den Sicherheitsvorfall (72 Stunden)', NULL, 'Unverzüglich, in jedem Fall aber innerhalb von 72 Stunden nach Kenntniserlangung von dem erheblichen Sicherheitsvorfall, ist eine Meldung zu übermitteln, die die Frühwarnung aktualisiert und eine erste Bewertung von Schweregrad, Auswirkungen und Kompromittierungsindikatoren enthält.'),
+  ('Art.23.4d', NULL, 'Abschlussbericht (1 Monat)', NULL, 'Spätestens einen Monat nach der Meldung des Sicherheitsvorfalls ist ein Abschlussbericht vorzulegen, der eine ausführliche Beschreibung, die Art der Bedrohung oder die zugrunde liegende Ursache, die getroffenen Abhilfemaßnahmen und gegebenenfalls die grenzüberschreitenden Auswirkungen enthält.'),
+  ('NIS2-ENT', NULL, 'Einstufung der Einrichtungen', NULL, 'Einstufung wesentlicher und wichtiger Einrichtungen nach den Sektoren in Anhang I (hohe Kritikalität) und Anhang II (sonstige kritische Sektoren).'),
+  ('Annex-I', NULL, 'Sektoren mit hoher Kritikalität', NULL, 'Wesentliche Einrichtungen in Sektoren mit hoher Kritikalität: Energie, Verkehr, Bankwesen, Finanzmarktinfrastrukturen, Gesundheitswesen, Trinkwasser, Abwasser, digitale Infrastruktur, Verwaltung von IKT-Diensten (B2B), öffentliche Verwaltung und Weltraum.'),
+  ('Art.3.1', NULL, 'Wesentliche Einrichtungen', NULL, 'Wesentliche Einrichtungen sind große Einrichtungen in den Sektoren des Anhangs I, qualifizierte Vertrauensdiensteanbieter, DNS-Diensteanbieter, TLD-Namenregister, von den Mitgliedstaaten bestimmte Einrichtungen sowie kritische Einrichtungen im Sinne der Richtlinie (EU) 2022/2557.'),
+  ('Annex-II', NULL, 'Sonstige kritische Sektoren', NULL, 'Wichtige Einrichtungen in sonstigen kritischen Sektoren: Post- und Kurierdienste, Abfallbewirtschaftung, Herstellung, Produktion und Vertrieb von Chemikalien, Produktion, Verarbeitung und Vertrieb von Lebensmitteln, verarbeitendes Gewerbe (Medizinprodukte, Datenverarbeitungsgeräte, elektronische und optische Erzeugnisse, elektrische Ausrüstungen, Maschinenbau, Kraftwagen, sonstiger Fahrzeugbau), Anbieter digitaler Dienste (Online-Marktplätze, Online-Suchmaschinen, Plattformen für Dienste sozialer Netzwerke) sowie Forschung.'),
+  ('Art.3.2', NULL, 'Wichtige Einrichtungen', NULL, 'Wichtige Einrichtungen sind mittlere oder größere Einrichtungen in den Sektoren der Anhänge I oder II, die nicht als wesentliche Einrichtungen eingestuft sind.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'eu_nis2'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

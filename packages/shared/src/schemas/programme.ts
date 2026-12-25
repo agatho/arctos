@@ -39,7 +39,7 @@ export type PdcaPhase = (typeof PDCA_PHASE_VALUES)[number];
 
 export const evidenceLinkSchema = z.object({
   type: z.string().min(1).max(50),
-  id: z.string().uuid(),
+  id: z.string().guid(),
   label: z.string().max(300).optional(),
   url: z.string().url().optional(),
 });
@@ -62,8 +62,8 @@ export const createJourneySchema = z.object({
   templateVersion: z.string().min(1).max(20).optional(),
   name: z.string().min(2).max(200),
   description: z.string().max(5000).optional(),
-  ownerId: z.string().uuid().optional(),
-  sponsorId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
+  sponsorId: z.string().guid().optional(),
   startedAt: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -79,8 +79,8 @@ export type CreateJourneyInput = z.infer<typeof createJourneySchema>;
 export const updateJourneySchema = z.object({
   name: z.string().min(2).max(200).optional(),
   description: z.string().max(5000).optional(),
-  ownerId: z.string().uuid().nullable().optional(),
-  sponsorId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
+  sponsorId: z.string().guid().nullable().optional(),
   startedAt: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -105,7 +105,7 @@ export const journeyTransitionSchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const updateStepSchema = z.object({
-  ownerId: z.string().uuid().nullable().optional(),
+  ownerId: z.string().guid().nullable().optional(),
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -117,7 +117,7 @@ export const updateStepSchema = z.object({
   costActual: z.number().min(0).max(99999999).nullable().optional(),
   costCurrency: z.string().length(3).optional(),
   effortHours: z.number().int().min(0).max(99999).nullable().optional(),
-  budgetId: z.string().uuid().nullable().optional(),
+  budgetId: z.string().guid().nullable().optional(),
 });
 export type UpdateStepInput = z.infer<typeof updateStepSchema>;
 
@@ -129,7 +129,7 @@ export const stepTransitionSchema = z.object({
 
 export const addEvidenceSchema = z.object({
   type: z.string().min(1).max(50),
-  id: z.string().uuid(),
+  id: z.string().guid(),
   label: z.string().max(300).optional(),
   url: z.string().url().optional(),
 });

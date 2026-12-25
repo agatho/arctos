@@ -2,31 +2,29 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestDb, createAppDb, requireRow, requireAt } from "../helpers";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-086] `includeDescendants` im Audit-Log.
+ * [ARCTOS-FULL-2026-08-31 · OP-086] `includeDescendants` in the audit log.
  *
- * Befund (WP2/S01-26, Status „teilweise"): die Route
- * `apps/web/src/app/api/v1/audit-log/route.ts` ermittelte ihre Org-Menge mit
- * einer rekursiven CTE ueber `organization`. Unter `grc_app` konnte die nie
- * ueber die eigene Zeile hinauskommen, weil `org_isolation_select` genau eine
- * Zeile zeigt — der Parameter nahm also eine 403 vor, verlangte eine
- * Rollenpruefung und aenderte danach nichts.
+ * Finding (WP2/S01-26, status "partial"): the route
+ * `apps/web/src/app/api/v1/audit-log/route.ts` determined its set of orgs
+ * with a recursive CTE over `organization`. Under `grc_app` it could never
+ * get beyond its own row, because `org_isolation_select` shows exactly one
+ * row — so the parameter could produce a 403, required a role check and
+ * then changed nothing.
  *
- * Zwischenzeitlich hat Migration 0440 (E2E-Triage C-04, fuer den
- * Organisationswechsler) eine zweite, permissive SELECT-Policy ergaenzt, die
- * unter anderem `id IN (SELECT app_current_org_scope())` erlaubt. Damit
- * FUNKTIONIERT die CTE heute zufaellig — sie haengt aber an einer Policy, die
- * aus einem ganz anderen Grund existiert. Gemessen: mit der Policy in ihrer
- * heutigen Form liefert die CTE 3 Orgs, mit ihrer auf Mitgliedschaft
- * reduzierten Form 1, waehrend `app_current_org_scope()` in beiden Faellen 3
- * liefert.
+ * In the meantime migration 0440 (E2E triage C-04, for the organisation
+ * switcher) has added a second, permissive SELECT policy that allows, among
+ * other things, `id IN (SELECT app_current_org_scope())`. As a result the
+ * CTE WORKS today by accident — but it depends on a policy that exists for
+ * an entirely different reason. Measured: with the policy in its current
+ * form the CTE returns 3 orgs, with its form reduced to membership 1, while
+ * `app_current_org_scope()` returns 3 in both cases.
  *
- * Die Route benutzt jetzt `app_current_org_scope()` — also GENAU die Menge, die
- * auch die SELECT-Policy von `audit_log` auswertet. Route und Datenbank
- * rechnen damit nicht mehr zwei Wahrheiten aus.
+ * The route now uses `app_current_org_scope()` — that is, EXACTLY the set
+ * that the SELECT policy of `audit_log` also evaluates. Route and database
+ * therefore no longer compute two truths.
  *
- * Dieser Test misst die Wirkung, nicht die Schreibweise: sieht ein Elternteil
- * die Audit-Zeilen seines Kindes, und sieht es die eines unverwandten
- * Mandanten NICHT.
+ * This test measures the effect, not the wording: does a parent see its
+ * child's audit rows, and does it NOT see those of an unrelated tenant.
  */
 
 const admin = createTestDb();
@@ -49,8 +47,8 @@ async function mkOrg(name: string, parent?: string): Promise<string> {
 }
 
 async function mkAuditRow(orgId: string) {
-  // `entity_id` ist eine uuid — die Org selbst ist ein zulaessiger,
-  // eindeutiger Wert und macht die Zeile zuordenbar.
+  // `entity_id` is a uuid — the org itself is a permissible, unique value
+  // and makes the row attributable.
   await admin.client`
     INSERT INTO audit_log (org_id, entity_type, entity_id, action)
     VALUES (${orgId}, 'op086_probe', ${orgId}, 'create')`;
@@ -87,18 +85,18 @@ async function scopeAs(orgId: string): Promise<string[]> {
   return rows.map((r) => r.id).sort();
 }
 
-describe("OP-086 — Nachfahren-Sicht im Audit-Log", () => {
-  it("app_current_org_scope() liefert die eigene Org PLUS alle Nachfahren", async () => {
+describe("OP-086 — descendant view in the audit log", () => {
+  it("app_current_org_scope() returns the own org PLUS all descendants", async () => {
     expect(await scopeAs(parentId)).toEqual(
       [parentId, childId, grandchildId].sort(),
     );
-    // Von unten nach oben gilt sie NICHT — eine Tochter sieht ihre Mutter nicht.
+    // Bottom-up it does NOT apply — a subsidiary does not see its parent.
     expect(await scopeAs(childId)).toEqual([childId, grandchildId].sort());
     expect(await scopeAs(strangerId)).toEqual([strangerId]);
   });
 
-  it("die Menge, die die Route bildet, ist die Menge, die audit_log freigibt", async () => {
-    // Genau die Abfrage der Route, gegen genau die Policy von audit_log.
+  it("the set the route builds is the set audit_log exposes", async () => {
+    // Exactly the route's query, against exactly the policy of audit_log.
     await app.client`SELECT set_config('app.current_org_id', ${parentId}, false)`;
     const rows = await app.client<{ org_id: string }[]>`
       SELECT DISTINCT org_id FROM audit_log
@@ -109,18 +107,18 @@ describe("OP-086 — Nachfahren-Sicht im Audit-Log", () => {
     );
   });
 
-  it("ein unverwandter Mandant bleibt unsichtbar — auch mit includeDescendants", async () => {
+  it("an unrelated tenant stays invisible — even with includeDescendants", async () => {
     await app.client`SELECT set_config('app.current_org_id', ${parentId}, false)`;
     const rows = await app.client`
       SELECT 1 FROM audit_log WHERE org_id = ${strangerId}`;
     expect(rows.length).toBe(0);
   });
 
-  it("und umgekehrt: der Fremdmandant sieht die Konzern-Zeilen nicht", async () => {
+  it("and conversely: the foreign tenant does not see the group rows", async () => {
     await app.client`SELECT set_config('app.current_org_id', ${strangerId}, false)`;
     const rows = await app.client<{ n: number }[]>`
       SELECT count(*)::int AS n FROM audit_log
        WHERE entity_type = 'op086_probe'`;
-    expect(requireAt(rows, 0, "rows").n).toBe(1); // nur die eigene
+    expect(requireAt(rows, 0, "rows").n).toBe(1); // only its own
   });
 });

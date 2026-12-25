@@ -37,11 +37,12 @@ import {
   getRequestId,
   // [WP12 · S14-16] legacy `{ error: … }` → RFC 7807 on the way out
   normaliseErrorResponse,
-  // [Welle 4b-7 · OP-079] Treibertext gehört ins Log, nicht in die Antwort
+  // [Wave 4b-7 · OP-079] driver text belongs in the log, not in the response
   sanitiseDbError,
 } from "@/lib/api-errors";
 import { log } from "@/lib/logger";
 import { PaginationError } from "@/lib/api";
+import { pgErrorOf } from "@/lib/pg-error";
 
 // Two-argument shape matches Next.js's invocation: (req, { params })
 // for dynamic routes, (req, undefined) for flat routes. Dynamic-route
@@ -343,7 +344,7 @@ export function withErrorHandler<TCtx = unknown>(
       // [ARCTOS-FULL-2026-08-31 / WP12 · S14-16] Normalise the RETURNED
       // error responses too, not just the throw path below.
       //
-      // ADR-021 mandates RFC 7807 for "alle API-Errors" and `docs/STATUS.md`
+      // ADR-021 mandates RFC 7807 for "all API errors" and `docs/STATUS.md`
       // reported it as done; the measurement was 9 of 1.355 routes. The
       // wrapper produced correct problem+json — but only for uncaught
       // exceptions, so the regular 401/403/404/409/422 answers of the 143
@@ -384,7 +385,10 @@ export function withErrorHandler<TCtx = unknown>(
         return res;
       }
     } catch (err) {
-      const e = err as PgError;
+      // [OP-467] Drizzle wraps the driver error; its SQLSTATE is on `cause`.
+      // Without unwrapping, every mapping below (422/400/503) missed and the
+      // caller got a 500.
+      const e = pgErrorOf(err) as PgError;
       const logger = log.withContext({
         route: label,
         url: req.url,
@@ -394,12 +398,12 @@ export function withErrorHandler<TCtx = unknown>(
         pgDetail: e.detail,
       });
 
-      // #WAVE23-A1: structured 500 für Finding-FK-Mismatch. Erkannt
-      // an `name === "FindingFkMismatchError"` damit der wrapper nicht
-      // das route-modul direkt importieren muss (würde einen
-      // App-Router → lib Zirkel-Import erzeugen). Body enthält die
-      // `mismatches` als Diagnostic — Cowork-QA kann ohne Server-Log
-      // sehen, welcher FK gedroppt wurde.
+      // #WAVE23-A1: structured 500 for a finding FK mismatch. Detected
+      // by `name === "FindingFkMismatchError"` so that the wrapper does
+      // not have to import the route module directly (that would create
+      // an App Router → lib circular import). The body contains the
+      // `mismatches` as a diagnostic — Cowork QA can see which FK was
+      // dropped without the server log.
       if (
         err &&
         typeof err === "object" &&
@@ -415,6 +419,7 @@ export function withErrorHandler<TCtx = unknown>(
             type: "https://arctos.charliehund.de/errors/fk-persistence-mismatch",
             title: "Finding FK persistence mismatch",
             status: 500,
+            code: "fk_persistence_mismatch",
             detail:
               "POST /findings returned a row whose FK columns differ from the input — schema-drift or trigger-induced data loss. The transaction was rolled back; no broken finding was created.",
             mismatches,
@@ -445,6 +450,8 @@ export function withErrorHandler<TCtx = unknown>(
           requestId,
           instance: req.url,
           detail: `Invalid pagination parameter '${err.field}': ${err.reason}`,
+          detailCode: "pagination_invalid",
+          detailParams: { field: err.field },
           errors: [{ path: err.field, message: err.reason }],
         });
       }
@@ -469,6 +476,7 @@ export function withErrorHandler<TCtx = unknown>(
           requestId,
           instance: req.url,
           detail: "Request body or query parameters failed validation",
+          detailCode: "request_invalid",
           errors: issues.map((i) => ({
             path: i.path.join("."),
             message: i.message,
@@ -476,19 +484,19 @@ export function withErrorHandler<TCtx = unknown>(
         });
       }
 
-      // [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079] Beide Zweige gaben den
-      // Treibertext WÖRTLICH an den Aufrufer zurück — `detail: e.detail ??
-      // e.message`, und denselben Text noch einmal in `errors[0].message`.
-      // Dreissig Zeilen tiefer steht seit WAVE11 die Gegenregel für den
-      // 500er ("NEVER returned in the response body"); sie galt für den
-      // unbekannten Fehler und ausgerechnet nicht für die beiden Klassen,
-      // in denen Postgres die Nutzdaten mitschickt. Gemessen am 2026-09-04:
-      // `23502` liefert in `detail` die VOLLSTÄNDIGE Zeile ("Failing row
-      // contains (…)"), `23505` auf der globalen Eindeutigkeit
-      // `user_email_unique` die E-Mail-Adresse aus einer FREMDEN
-      // Organisation. `sanitiseDbError` behält die Spalte und die Art des
-      // Verstosses und lässt Werte, Constraint- und Relationsnamen weg; der
-      // volle Text steht unverändert im Log unter derselben `requestId`.
+      // [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079] Both branches handed
+      // the driver text back to the caller VERBATIM — `detail: e.detail ??
+      // e.message`, and the same text once more in `errors[0].message`.
+      // Thirty lines further down, the opposite rule for the 500 has stood
+      // since WAVE11 ("NEVER returned in the response body"); it applied to
+      // the unknown error and, of all things, not to the two classes in
+      // which Postgres sends the payload data along. Measured on 2026-09-04:
+      // `23502` returns the COMPLETE row in `detail` ("Failing row
+      // contains (…)"), `23505` on the global uniqueness constraint
+      // `user_email_unique` the email address from a FOREIGN
+      // organisation. `sanitiseDbError` keeps the column and the kind of
+      // violation and drops values, constraint and relation names; the
+      // full text stays unchanged in the log under the same `requestId`.
       if (e.code && CONSTRAINT_VIOLATION_CODES.has(e.code)) {
         logger.warn("constraint violation", {
           message: e.message,
@@ -499,6 +507,9 @@ export function withErrorHandler<TCtx = unknown>(
           requestId,
           instance: req.url,
           detail: safe.detail,
+          // [OP-497] The client translates the explanation by its code.
+          detailCode: safe.detailCode,
+          detailParams: safe.detailParams,
           errors: safe.errors,
         });
       }
@@ -510,6 +521,9 @@ export function withErrorHandler<TCtx = unknown>(
           requestId,
           instance: req.url,
           detail: safe.detail,
+          // [OP-497] The client translates the explanation by its code.
+          detailCode: safe.detailCode,
+          detailParams: safe.detailParams,
           errors: safe.errors,
         });
       }
@@ -521,6 +535,7 @@ export function withErrorHandler<TCtx = unknown>(
             type: "https://arctos.charliehund.de/errors/upstream-unavailable",
             title: "Service temporarily unavailable",
             status: 503,
+            code: "upstream_unavailable",
             detail: "Database connection timed out — try again shortly.",
             requestId,
             instance: req.url,
@@ -546,7 +561,9 @@ export function withErrorHandler<TCtx = unknown>(
       // the response is enough for an operator to grep the logs and
       // recover the full picture.
       logger.error("unhandled handler error", {
-        message: e.message ?? String(err),
+        // The wrapper's message carries the failed SQL; keep both.
+        message: (err as Error)?.message ?? String(err),
+        pgMessage: e.message,
         pgCode: e.code,
         stack:
           err instanceof Error ? err.stack?.split("\n").slice(0, 5) : undefined,
@@ -556,6 +573,7 @@ export function withErrorHandler<TCtx = unknown>(
           type: "https://arctos.charliehund.de/errors/internal",
           title: "Internal server error",
           status: 500,
+          code: "internal",
           detail:
             "An unexpected error occurred. The full error has been logged " +
             "server-side; include the requestId when reporting.",

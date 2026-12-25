@@ -5,6 +5,7 @@ import {
 } from "@grc/auth/anonymous-token";
 import { generateICalFeed } from "@/lib/services/ical-generator";
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { recipientLocale } from "@/lib/output-locale";
 
 interface RouteParams {
   params: Promise<{ token: string }>;
@@ -51,7 +52,13 @@ export const GET = withErrorHandler(async function GET(
 
   const icalContent = await runWithRequestContext(
     { orgId: resolved.orgId, userId: resolved.userId },
-    () => generateICalFeed(resolved.orgId),
+    // [OP-508] in the subscriber's language, like other output addressed
+    // to one person
+    async () =>
+      generateICalFeed(
+        resolved.orgId,
+        await recipientLocale(resolved.userId, resolved.orgId),
+      ),
   );
 
   return new Response(icalContent, {

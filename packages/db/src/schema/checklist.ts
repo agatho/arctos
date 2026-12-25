@@ -1,7 +1,7 @@
 // Generic Checklists (ADR-014 Phase 3)
 //
-// Generic Template + Instance-Struktur fuer Checklisten die nicht an eine
-// spezifische Domain gebunden sind (Audit hat eigene audit_checklist).
+// Generic template + instance structure for checklists that are not bound to
+// a specific domain (audit has its own audit_checklist).
 // Migration: 0080_round3_features.sql
 
 import {

@@ -1,59 +1,58 @@
 #!/usr/bin/env node
 // audit-dead-exports.mjs
 //
-// Findet `export`-Statements in apps/web/src und packages/*/src, die
-// nirgendwo importiert werden. Heuristik, nicht perfekt:
-//   - Ignoriert default-exports in Route-Files (Next.js convention)
-//   - Ignoriert API-Route-HTTP-Handler (GET/POST/PUT/PATCH/DELETE)
-//   - Ignoriert page.tsx/layout.tsx/template.tsx exports
-//   - Ignoriert _stubs und generated-Files
-//   - Falsch-Positive moeglich bei Barrel-Imports und dynamic imports
+// Finds `export` statements in apps/web/src and packages/*/src that are not
+// imported anywhere. A heuristic, not perfect:
+//   - Ignores default exports in route files (Next.js convention)
+//   - Ignores API route HTTP handlers (GET/POST/PUT/PATCH/DELETE)
+//   - Ignores page.tsx/layout.tsx/template.tsx exports
+//   - Ignores _stubs and generated files
+//   - False positives possible with barrel imports and dynamic imports
 //
 // Output: docs/perf/dead-exports-report.md
-// Nicht auto-fixed -- nur Vorschlagsliste zum manuellen Review.
+// Not auto-fixed -- only a list of suggestions for manual review.
 //
 // ============================================================================
-// [ARCTOS-FULL-2026-08-31 · OP-074, OP-075] Ratsche und Frischeprüfung.
+// [ARCTOS-FULL-2026-08-31 · OP-074, OP-075] Ratchet and freshness check.
 //
-// Zwei Befunde am selben Werkzeug:
+// Two findings on the same tool:
 //
-//   OP-074 — der eingecheckte Report war veraltet. Er nannte 1.991 tote
-//     Exporte in 322 Dateien; gemessen wurden 2.765 in 470. Die Differenz ist
-//     nicht der Punkt, die STILLE ist es: nichts hat je verglichen, was der
-//     Report behauptet, mit dem, was das Werkzeug misst.
+//   OP-074 — the checked-in report was stale. It named 1,991 dead exports in
+//     322 files; 2,765 in 470 were measured. The difference is not the
+//     point, the SILENCE is: nothing ever compared what the report claims
+//     with what the tool measures.
 //
-//   OP-075 — es gab kein CI-Tor. Die drei anderen Ratschen (Lint, Coverage,
-//     i18n) haben eins; diese Zahl konnte beliebig wachsen.
+//   OP-075 — there was no CI gate. The three other ratchets (lint,
+//     coverage, i18n) have one; this number could grow at will.
 //
-// `--check` behebt beides in einem Schritt, weil beides dieselbe Frage ist:
+// `--check` fixes both in one step, because both are the same question:
 //
-//   1. Ratsche — die Gesamtzahl UND die Zahl je Datei dürfen nicht steigen,
-//      und eine Datei, die in der Baseline nicht vorkommt, darf nicht mit
-//      toten Exporten neu auftauchen. Ohne den Teil „je Datei" liesse sich
-//      ein neues Modul voller toter Exporte hinter dem Aufräumen eines
-//      anderen verstecken.
-//   2. Frische — der eingecheckte Report muss die GEMESSENE Zahl nennen.
-//      Ein Report, den niemand nachrechnet, ist wieder OP-074.
+//   1. Ratchet — the total AND the number per file must not rise, and a file
+//      that does not occur in the baseline must not newly appear with dead
+//      exports. Without the "per file" part, a new module full of dead
+//      exports could hide behind the clean-up of another one.
+//   2. Freshness — the checked-in report must name the MEASURED number. A
+//      report that nobody recalculates is OP-074 again.
 //
-// Fail-closed, ausdrücklich (Lehre aus #S08-26): fehlt die Baseline, fehlt
-// der Report, oder lässt sich seine Kennzahl nicht lesen, ist das ein
-// FEHLER — kein Freibrief. Ein Tor, das bei fehlender Eingabe grün wird,
-// ist schlimmer als keins.
+// Fail-closed, explicitly (lesson from #S08-26): if the baseline is missing,
+// the report is missing, or its key figure cannot be read, that is an
+// ERROR — not a free pass. A gate that turns green on missing input is worse
+// than none.
 //
-// Die Baseline liegt als `.dead-exports-ratchet.json` in der WURZEL, neben
-// `.eslint-ratchet.json` und `.coverage-ratchet.json` — ausserhalb jedes
-// Artefaktverzeichnisses, damit sie nicht wie bei C-15/OP-066 durch eine
-// .gitignore-Regel aus dem Repository fällt. `scripts/check-gate-inputs.mjs`
-// führt sie und prüft genau das.
+// The baseline lives as `.dead-exports-ratchet.json` in the ROOT, next to
+// `.eslint-ratchet.json` and `.coverage-ratchet.json` — outside every
+// artefact directory, so that it does not drop out of the repository through
+// a .gitignore rule as in C-15/OP-066. `scripts/check-gate-inputs.mjs` lists
+// it and checks exactly that.
 //
-// Aufruf:
-//   node scripts/audit-dead-exports.mjs                    # messen + Report
-//   node scripts/audit-dead-exports.mjs --check            # Tor (CI)
-//   node scripts/audit-dead-exports.mjs --update-baseline  # Baseline senken
+// Usage:
+//   node scripts/audit-dead-exports.mjs                    # measure + report
+//   node scripts/audit-dead-exports.mjs --check            # gate (CI)
+//   node scripts/audit-dead-exports.mjs --update-baseline  # lower the baseline
 //   node scripts/audit-dead-exports.mjs --update-baseline --reason "…"
 //
-// Eine ANHEBUNG ohne `--reason` wird abgelehnt und mit den Deltas in
-// `_history` festgehalten — wie bei der Lint- und der Coverage-Ratsche.
+// A RAISE without `--reason` is refused and recorded with the deltas in
+// `_history` — as with the lint and the coverage ratchet.
 // ============================================================================
 
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
@@ -75,20 +74,20 @@ const SRC_DIRS = [
   join(ROOT, "packages/automation/src"),
 ];
 
-// [Welle 5c] Verzeichnisse, die nur den IMPORT-Index speisen: ihre Exporte
-// werden nicht gezaehlt, ihre Importe zaehlen aber als Benutzung.
+// [Wave 5c] Directories that only feed the IMPORT index: their exports are
+// not counted, but their imports count as usage.
 //
-// Warum das noetig ist: bis hierher hiess "tot" wortwoertlich "kein
-// import-Statement in SRC_DIRS". Ein Symbol, das eine Testsuite einfuehrt,
-// um eine reine Entscheidungsfunktion ohne Datenbank pruefen zu koennen,
-// galt damit als toter Export — und der Autor hatte genau zwei Auswege:
-// die Pruefnaht wieder entfernen oder die Ratsche hochstellen. CONTRIBUTING
-// nennt beides als abzulehnende Abkuerzung, und der Kopf dieser Datei
-// nennt "Falsch-Positive moeglich" ohnehin schon als bekannte Schwaeche.
-// Ein Symbol, das ein Test importiert, IST importiert.
+// Why this is necessary: until now "dead" literally meant "no import
+// statement in SRC_DIRS". A symbol that a test suite introduces in order to
+// test a pure decision function without a database was therefore counted as
+// a dead export — and the author had exactly two ways out: remove the test
+// seam again or raise the ratchet. CONTRIBUTING names both as shortcuts to
+// be rejected, and the header of this file already names "false positives
+// possible" as a known weakness anyway. A symbol that a test imports IS
+// imported.
 //
-// Die Exporte der Testdateien selbst bleiben ungezaehlt: `walk()` laeuft
-// dafuer weiterhin nur ueber SRC_DIRS.
+// The exports of the test files themselves stay uncounted: `walk()` still
+// runs over SRC_DIRS only for that.
 const IMPORT_ONLY_DIRS = [
   join(ROOT, "apps/web/tests"),
   join(ROOT, "apps/worker/tests"),
@@ -223,7 +222,7 @@ async function buildImportIndex(files) {
   return importCounts;
 }
 
-/** Eine Messung: tote Exporte, gruppiert nach Datei. Ohne Seiteneffekt. */
+/** One measurement: dead exports, grouped by file. Without side effects. */
 async function measure() {
   const allFiles = [];
   for (const d of SRC_DIRS) {
@@ -263,13 +262,13 @@ async function measure() {
 }
 
 /**
- * Die Kennzahl-Zeile des Reports, so wie sie geschrieben und wieder gelesen
- * wird. Beide Richtungen an EINER Stelle, damit eine Umformulierung nicht
- * dazu führt, dass die Frischeprüfung stillschweigend nichts mehr findet.
+ * The report's key-figure line, as it is written and read back. Both
+ * directions in ONE place, so that a rewording does not lead to the
+ * freshness check silently finding nothing any more.
  */
 const COUNT_LINE = (n, files) =>
-  `**${n} potenziell tote Exports** in ${files} Dateien.`;
-const COUNT_RX = /\*\*(\d+) potenziell tote Exports\*\* in (\d+) Dateien\./;
+  `**${n} potentially dead exports** in ${files} files.`;
+const COUNT_RX = /\*\*(\d+) potentially dead exports\*\* in (\d+) files\./;
 
 async function main() {
   const { allFiles, importCounts, dead, byFile } = await measure();
@@ -284,21 +283,21 @@ async function main() {
   md.push(`_Generated: ${new Date().toISOString()}_`);
   md.push(``);
   md.push(
-    `Static-Analyse findet \`export\`-Statements ohne matching \`import\` im Code. Heuristik, nicht vollstaendig:`,
+    `Static analysis finds \`export\` statements without a matching \`import\` in the code. Heuristic, not complete:`,
   );
   md.push(``);
-  md.push(`**Nicht erkannt**:`);
-  md.push(`- \`import * as X\` Namespace-Imports (Symbole dahinter)`);
-  md.push(`- Dynamic \`import()\` mit String-Template`);
-  md.push(`- API-Nutzung per fetch / HTTP (externe Consumer)`);
-  md.push(`- \`export default\` in Route/Page-Files (ignoriert)`);
-  md.push(`- Vitest-Tests in tests/ (nicht im Scan)`);
+  md.push(`**Not detected**:`);
+  md.push(`- \`import * as X\` namespace imports (the symbols behind them)`);
+  md.push(`- Dynamic \`import()\` with a template string`);
+  md.push(`- API use via fetch / HTTP (external consumers)`);
+  md.push(`- \`export default\` in route/page files (ignored)`);
+  md.push(`- Vitest tests in tests/ (not scanned)`);
   md.push(``);
   md.push(COUNT_LINE(dead.length, byFile.size));
   md.push(``);
   md.push(`## Top-20 Hot-Spots (>=3 dead exports)`);
   md.push(``);
-  md.push(`| Datei | Anzahl | Exports |`);
+  md.push(`| File | Count | Exports |`);
   md.push(`|---|---|---|`);
   for (const [f, names] of [...byFile.entries()]
     .sort((a, b) => b[1].length - a[1].length)
@@ -313,18 +312,18 @@ async function main() {
   }
   md.push(``);
 
-  md.push(`## Alle Treffer (alphabetisch)`);
+  md.push(`## All hits (alphabetical)`);
   md.push(``);
   for (const [f, names] of [...byFile.entries()].sort()) {
     md.push(`- \`${f}\` -- ${names.map((n) => "`" + n + "`").join(", ")}`);
   }
   md.push(``);
 
-  // [OP-074] Der Report ist eingecheckt und faellt damit unter
-  // `prettier --check .`. Der Generator schrieb bisher unformatiertes
-  // Markdown: wer ihn laufen liess, machte das Format-Tor rot und musste das
-  // erst merken. Er formatiert jetzt selbst, mit der Konfiguration des
-  // Repositories — der Generatorlauf ist damit in sich abgeschlossen.
+  // [OP-074] The report is checked in and therefore falls under
+  // `prettier --check .`. Until now the generator wrote unformatted
+  // Markdown: whoever ran it turned the format gate red and first had to
+  // notice. It now formats itself, with the repository's configuration — so
+  // the generator run is self-contained.
   const cfg = (await resolveConfig(OUT_MD)) ?? {};
   const text = await prettierFormat(md.join("\n"), {
     ...cfg,
@@ -337,7 +336,7 @@ async function main() {
 }
 
 // ---------------------------------------------------------------------------
-// Baseline schreiben (`--update-baseline`)
+// Write the baseline (`--update-baseline`)
 // ---------------------------------------------------------------------------
 async function updateBaseline() {
   const { dead, byFile } = await measure();
@@ -345,17 +344,17 @@ async function updateBaseline() {
     [...byFile.entries()].sort().map(([f, names]) => [f, names.length]),
   );
 
-  // Erstanlage ist keine Anhebung: es gibt keinen früheren Stand, gegen den
-  // etwas steigen könnte. Ohne diese Unterscheidung verlangte die Ratsche für
-  // ihre eigene Erzeugung eine Begründung — und die Begründung wäre inhaltsleer.
+  // Initial creation is not a raise: there is no earlier state against which
+  // anything could rise. Without this distinction the ratchet would demand a
+  // justification for its own creation — and the justification would be empty.
   const first = !existsSync(BASELINE);
   const previous = first
     ? { total: 0, files: 0, counts: {}, _history: [] }
     : JSON.parse(readFileSync(BASELINE, "utf8"));
   const prevCounts = previous.counts ?? {};
 
-  // Wie bei der Lint-Ratsche: die gutartige Richtung (sinken) geht
-  // kommentarlos, die andere nicht.
+  // As with the lint ratchet: the benign direction (falling) passes without
+  // comment, the other does not.
   const deltas = [];
   let raises = 0;
   for (const f of new Set([
@@ -374,16 +373,15 @@ async function updateBaseline() {
   const reason = reasonIdx !== -1 ? (argv[reasonIdx + 1] ?? "").trim() : "";
   if (!first && raises > 0 && !reason) {
     console.error(
-      `✗ Die Zahl steigt (${previous.total ?? 0} → ${dead.length}) oder eine Datei legt zu:`,
+      `✗ The count rises (${previous.total ?? 0} → ${dead.length}) or a file grows:`,
     );
     for (const d of deltas.sort().slice(0, 40)) console.error(`    ${d}`);
-    if (deltas.length > 40)
-      console.error(`    … ${deltas.length - 40} weitere`);
+    if (deltas.length > 40) console.error(`    … ${deltas.length - 40} more`);
     console.error(
-      "\n  Eine Anhebung braucht eine Begründung in der Datei:\n" +
-        '    node scripts/audit-dead-exports.mjs --update-baseline --reason "warum"\n' +
-        "  Der übliche Weg ist nicht die Anhebung, sondern das Löschen des\n" +
-        "  toten Exports.",
+      "\n  A raise needs a justification in the file:\n" +
+        '    node scripts/audit-dead-exports.mjs --update-baseline --reason "why"\n' +
+        "  The usual way is not the raise but deleting the dead\n" +
+        "  export.",
     );
     process.exit(1);
   }
@@ -394,7 +392,7 @@ async function updateBaseline() {
       date: new Date().toISOString().slice(0, 10),
       total: dead.length,
       files: byFile.size,
-      changed: ["Erstanlage der Ratsche (OP-075)"],
+      changed: ["Initial creation of the ratchet (OP-075)"],
     });
   } else if (deltas.length > 0) {
     history.push({
@@ -407,22 +405,21 @@ async function updateBaseline() {
     });
   }
 
-  // Prettier-formatiert geschrieben, nicht roh. `JSON.stringify(_, null, 2)`
-  // bricht kurze Arrays anders um als prettier; `.eslint-ratchet.json` steht
-  // deswegen in `.prettierignore`. Diese Ratsche braucht die Ausnahme nicht —
-  // eine Datei, die das Format-Tor von sich aus besteht, kann auch nicht
-  // dadurch durchfallen, dass jemand die Ignore-Liste anders aufruft (genau
-  // das war der Fall beim CI-Schritt, siehe docs/UMSETZUNG-WELLE-4C.md §6).
+  // Written Prettier-formatted, not raw. `JSON.stringify(_, null, 2)` wraps
+  // short arrays differently from prettier; that is why `.eslint-ratchet.json`
+  // is in `.prettierignore`. This ratchet does not need the exception — a
+  // file that passes the format gate on its own cannot fail it because
+  // someone invokes the ignore list differently (exactly what happened with
+  // the CI step, see docs/UMSETZUNG-WELLE-4C.md §6).
   const baselineJson = JSON.stringify(
     {
       _comment:
-        "[OP-075] Ratsche über scripts/audit-dead-exports.mjs. Zahlen dürfen nur " +
-        "SINKEN. Geprüft mit `node scripts/audit-dead-exports.mjs --check`; neu " +
-        "gesetzt mit `--update-baseline`. Eine Anhebung verlangt zusätzlich " +
-        "--reason und wird in _history festgehalten. Die Datei liegt in der " +
-        "Wurzel, nicht unter docs/, damit sie nicht wie in C-15/OP-066 durch " +
-        "eine .gitignore-Regel aus dem Repository fällt; " +
-        "scripts/check-gate-inputs.mjs prüft das.",
+        "[OP-075] Ratchet over scripts/audit-dead-exports.mjs. Counts may only " +
+        "FALL. Checked with `node scripts/audit-dead-exports.mjs --check`; reset " +
+        "with `--update-baseline`. A raise additionally requires --reason and " +
+        "is recorded in _history. The file lives in the root, not under docs/, " +
+        "so that it cannot drop out of the repository through a .gitignore " +
+        "rule as in C-15/OP-066; scripts/check-gate-inputs.mjs checks that.",
       _updatedAt: new Date().toISOString().slice(0, 10),
       total: dead.length,
       files: byFile.size,
@@ -442,114 +439,112 @@ async function updateBaseline() {
     }),
   );
   console.log(
-    `Baseline geschrieben: ${BASELINE} (${dead.length} in ${byFile.size} Dateien)`,
+    `Baseline written: ${BASELINE} (${dead.length} in ${byFile.size} files)`,
   );
   if (deltas.length > 0) {
-    console.log(
-      `  ${deltas.length} Änderung(en) gegenüber der bisherigen Baseline.`,
-    );
+    console.log(`  ${deltas.length} change(s) against the previous baseline.`);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Tor (`--check`)
+// Gate (`--check`)
 // ---------------------------------------------------------------------------
 async function check() {
   const { dead, byFile } = await measure();
   const failures = [];
   const improvements = [];
 
-  // (0) Fail-closed: ohne Baseline gibt es nichts zu prüfen.
+  // (0) Fail-closed: without a baseline there is nothing to check.
   if (!existsSync(BASELINE)) {
     console.error(
-      `✗ ${BASELINE} fehlt — einmalig mit\n` +
+      `✗ ${BASELINE} is missing — create it once with\n` +
         "    node scripts/audit-dead-exports.mjs --update-baseline\n" +
-        "  erzeugen und EINCHECKEN. Ein Tor ohne Eingabe prüft nichts.",
+        "  and COMMIT it. A gate without input checks nothing.",
     );
     process.exit(1);
   }
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
   const base = baseline.counts ?? {};
 
-  // (1) Ratsche: Gesamtzahl.
+  // (1) Ratchet: total.
   const baseTotal = baseline.total ?? 0;
   if (dead.length > baseTotal) {
     failures.push(
-      `Gesamt: ${dead.length} tote Exporte > Baseline ${baseTotal} (+${dead.length - baseTotal}).`,
+      `Total: ${dead.length} dead exports > baseline ${baseTotal} (+${dead.length - baseTotal}).`,
     );
   } else if (dead.length < baseTotal) {
     improvements.push(
-      `Gesamt: ${dead.length} < Baseline ${baseTotal} (−${baseTotal - dead.length}).`,
+      `Total: ${dead.length} < baseline ${baseTotal} (−${baseTotal - dead.length}).`,
     );
   }
 
-  // (2) Ratsche je Datei — sonst versteckt sich ein neues Modul voller toter
-  //     Exporte hinter dem Aufräumen eines anderen.
+  // (2) Ratchet per file — otherwise a new module full of dead exports hides
+  //     behind the clean-up of another one.
   for (const [f, names] of [...byFile.entries()].sort()) {
     const b = base[f];
     if (b === undefined) {
       failures.push(
-        `${f}: ${names.length} tote Export(e), in der Baseline nicht vorhanden — ` +
+        `${f}: ${names.length} dead export(s), not in the baseline — ` +
           `${names.slice(0, 5).join(", ")}${names.length > 5 ? ", …" : ""}. ` +
-          "Entfernen, nicht in die Ratsche aufnehmen.",
+          "Remove them, do not add them to the ratchet.",
       );
     } else if (names.length > b) {
       failures.push(
-        `${f}: ${names.length} > Baseline ${b} (+${names.length - b}).`,
+        `${f}: ${names.length} > baseline ${b} (+${names.length - b}).`,
       );
     } else if (names.length < b) {
-      improvements.push(`${f}: ${names.length} < Baseline ${b}.`);
+      improvements.push(`${f}: ${names.length} < baseline ${b}.`);
     }
   }
   for (const [f, b] of Object.entries(base)) {
     if (!byFile.has(f) && b > 0)
-      improvements.push(`${f}: 0 < Baseline ${b} — vollständig.`);
+      improvements.push(`${f}: 0 < baseline ${b} — fully cleaned.`);
   }
 
-  // (3) [OP-074] Frische: der eingecheckte Report muss das Gemessene nennen.
-  //     Fail-closed — fehlender Report oder unlesbare Kennzahl ist ein
-  //     Fehler, kein Freibrief (#S08-26).
+  // (3) [OP-074] Freshness: the checked-in report must name what was
+  //     measured. Fail-closed — a missing report or an unreadable key figure
+  //     is an error, not a free pass (#S08-26).
   if (!existsSync(OUT_MD)) {
     failures.push(
-      `${relative(ROOT, OUT_MD)} fehlt. Erzeugen mit ` +
+      `${relative(ROOT, OUT_MD)} is missing. Create it with ` +
         "`node scripts/audit-dead-exports.mjs`.",
     );
   } else {
     const m = COUNT_RX.exec(readFileSync(OUT_MD, "utf8"));
     if (!m) {
       failures.push(
-        `${relative(ROOT, OUT_MD)} enthält keine lesbare Kennzahl-Zeile ` +
-          `(erwartet: "${COUNT_LINE("N", "M")}"). Der Reportaufbau hat sich ` +
-          "geändert — diese Prüfung würde sonst stillschweigend nichts mehr messen.",
+        `${relative(ROOT, OUT_MD)} contains no readable key-figure line ` +
+          `(expected: "${COUNT_LINE("N", "M")}"). The report layout has ` +
+          "changed — otherwise this check would silently measure nothing any more.",
       );
     } else if (Number(m[1]) !== dead.length || Number(m[2]) !== byFile.size) {
       failures.push(
-        `${relative(ROOT, OUT_MD)} nennt ${m[1]} tote Exporte in ${m[2]} Dateien, ` +
-          `gemessen sind ${dead.length} in ${byFile.size}. Genau das war OP-074. ` +
-          "Neu erzeugen: `node scripts/audit-dead-exports.mjs`.",
+        `${relative(ROOT, OUT_MD)} names ${m[1]} dead exports in ${m[2]} files, ` +
+          `measured are ${dead.length} in ${byFile.size}. That is exactly OP-074. ` +
+          "Regenerate: `node scripts/audit-dead-exports.mjs`.",
       );
     }
   }
 
   console.log(
-    `Dead-Exports-Ratsche: ${dead.length} tote Exporte in ${byFile.size} Dateien ` +
-      `(Baseline ${baseTotal} in ${baseline.files ?? 0}).`,
+    `Dead-exports ratchet: ${dead.length} dead exports in ${byFile.size} files ` +
+      `(baseline ${baseTotal} in ${baseline.files ?? 0}).`,
   );
   if (improvements.length) {
     console.log(
-      `\n${improvements.length} Verbesserung(en) — bitte Baseline nachziehen ` +
+      `\n${improvements.length} improvement(s) — please update the baseline ` +
         "(`--update-baseline`):",
     );
     for (const i of improvements.slice(0, 20)) console.log(`  ↓ ${i}`);
     if (improvements.length > 20)
-      console.log(`  … ${improvements.length - 20} weitere`);
+      console.log(`  … ${improvements.length - 20} more`);
   }
   if (failures.length) {
-    console.error(`\n✗ Dead-Exports-Tor verletzt (${failures.length}):`);
+    console.error(`\n✗ Dead-exports gate violated (${failures.length}):`);
     for (const f of failures) console.error(`  ✗ ${f}`);
     process.exit(1);
   }
-  console.log("\n✓ Keine Regression bei toten Exporten; Report ist aktuell.");
+  console.log("\n✓ No regression in dead exports; report is up to date.");
 }
 
 const run = CHECK ? check : UPDATE ? updateBaseline : main;

@@ -1,32 +1,19 @@
 import { db, documentEntityLink } from "@grc/db";
 import { eq, and, sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
+import { DOCUMENT_LINK_ENTITY_TYPES } from "@grc/shared";
+import { documentLinkRefusal } from "@/lib/document-link-access";
 import { z } from "zod";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-const VALID_ENTITY_TYPES = [
-  "risk",
-  "control",
-  "finding",
-  "asset",
-  "process",
-  "vendor",
-  "audit",
-  "incident",
-  "bia_assessment",
-  "bcp",
-  "ropa_entry",
-  "dpia",
-  "contract",
-] as const;
-
+// [OP-523] The record types live in @grc/shared next to the auditor's limit.
 const linkSchema = z.object({
-  documentId: z.string().uuid(),
-  entityType: z.enum(VALID_ENTITY_TYPES),
-  entityId: z.string().uuid(),
+  documentId: z.string().guid(),
+  entityType: z.enum(DOCUMENT_LINK_ENTITY_TYPES),
+  entityId: z.string().guid(),
   linkDescription: z.string().max(500).optional(),
 });
 
@@ -93,6 +80,14 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
+  // [OP-523] An auditor links documents to audit records only.
+  const refusal = await documentLinkRefusal(
+    ctx,
+    parsed.data.entityType,
+    parsed.data.entityId,
+  );
+  if (refusal) return refusal;
+
   const [link] = await db
     .insert(documentEntityLink)
     .values({
@@ -128,6 +123,28 @@ export const DELETE = withErrorHandler(async function DELETE(req: Request) {
 
   if (!linkId) {
     return Response.json({ error: "id is required" }, { status: 400 });
+  }
+
+  // [OP-523] An auditor removes links to audit records only.
+  const [existing] = await db
+    .select({
+      entityType: documentEntityLink.entityType,
+      entityId: documentEntityLink.entityId,
+    })
+    .from(documentEntityLink)
+    .where(
+      and(
+        eq(documentEntityLink.id, linkId),
+        eq(documentEntityLink.orgId, ctx.orgId),
+      ),
+    );
+  if (existing) {
+    const refusal = await documentLinkRefusal(
+      ctx,
+      existing.entityType,
+      existing.entityId,
+    );
+    if (refusal) return refusal;
   }
 
   const deleted = await db

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import {
   Loader2,
   RefreshCcw,
@@ -16,6 +17,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNow } from "@/hooks/use-now";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 interface AssignmentWithEntity {
   id: string;
@@ -31,10 +36,11 @@ interface AssignmentWithEntity {
   response?: Record<string, unknown> | null;
 }
 
-export default function MyAssessmentsPage() {
+function MyAssessmentsPageContent() {
   const t = useTranslations("rcsa");
-  // [OP-245 · purity] `Date.now()` stand in `daysUntilDeadline` (Render-
-  // Helfer); die Uhr kommt jetzt aus `useNow` (einmal je Minute erneuert).
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-245 · purity] `Date.now()` was in `daysUntilDeadline` (a render
+  // helper); the clock now comes from `useNow` (renewed once per minute).
   const now = useNow();
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,12 +50,12 @@ export default function MyAssessmentsPage() {
     {},
   );
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; ein Netzfehler landet im Fehlerzustand der
-  // Abfrage und wird unten im bestehenden Fehlerkasten gezeigt (vorher kam er
-  // nur nach einem Absenden dorthin, beim Einhaengen wurde er verschluckt).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before; a network error ends up in the query's error state and is shown
+  // below in the existing error box (previously it only got there after a
+  // submit; on mount it was swallowed).
   const {
     data: assignments = [],
     isPending: loading,
@@ -96,13 +102,10 @@ export default function MyAssessmentsPage() {
           body: JSON.stringify(form),
         },
       );
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Failed to submit");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       await fetchAssignments();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(apiErrorMessage(err, t("errors.submitFailed")));
     } finally {
       setSubmitting(null);
     }
@@ -251,6 +254,7 @@ function RiskCard({
   t: ReturnType<typeof useTranslations>;
 }) {
   const isSubmitted = assignment.status === "submitted";
+  const riskT = useTranslations("risk");
 
   return (
     <div
@@ -266,7 +270,9 @@ function RiskCard({
           </div>
           <p className="text-xs text-gray-500 mt-1">
             {assignment.entityCategory && (
-              <span>{assignment.entityCategory} | </span>
+              <span>
+                {enumLabel(riskT, "category", assignment.entityCategory)} |{" "}
+              </span>
             )}
             {assignment.campaignName}
           </p>
@@ -435,6 +441,7 @@ function ControlCard({
   t: ReturnType<typeof useTranslations>;
 }) {
   const isSubmitted = assignment.status === "submitted";
+  const controlsT = useTranslations("controls");
 
   return (
     <div
@@ -450,7 +457,9 @@ function ControlCard({
           </div>
           <p className="text-xs text-gray-500 mt-1">
             {assignment.entityCategory && (
-              <span>{assignment.entityCategory} | </span>
+              <span>
+                {enumLabel(controlsT, "type", assignment.entityCategory)} |{" "}
+              </span>
             )}
             {assignment.campaignName}
           </p>
@@ -586,5 +595,14 @@ function ControlCard({
         </div>
       )}
     </div>
+  );
+}
+
+export default function MyAssessmentsPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <ModuleTabNav />
+      <MyAssessmentsPageContent />
+    </ModuleGate>
   );
 }

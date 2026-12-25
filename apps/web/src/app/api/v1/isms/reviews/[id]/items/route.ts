@@ -1,13 +1,13 @@
 // GET/POST /api/v1/isms/reviews/[id]/items
 //
-// Protokoll-Punkte des Management-Review-Cockpits (ISO 27001 9.3.3):
-// Kategorie + Feststellung + Beschluss + optionale Maßnahme. Eine
-// Maßnahme legt ein work_item (typeKey management_review_action) an
-// und verlinkt es — der Maßnahmen-Status ist damit im nächsten Review
-// als 9.3.2 (a)-Input nachverfolgbar.
+// Minutes items of the management review cockpit (ISO 27001 9.3.3):
+// category + observation + decision + optional action. An
+// action creates a work_item (typeKey management_review_action)
+// and links it — so the action status can be tracked in the next review
+// as a 9.3.2 (a) input.
 //
-// Abgeschlossene Reviews (status completed, sowie cancelled) sind
-// read-only: jede Item-Mutation liefert 422.
+// Closed reviews (status completed, as well as cancelled) are
+// read-only: every item mutation returns 422.
 
 import { db, managementReview, managementReviewItem, workItem } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -149,7 +149,7 @@ export const POST = withErrorHandler(async function POST(
       actionElementId = wi.elementId;
     }
 
-    // Default-sortOrder: ans Ende der Liste
+    // Default sortOrder: at the end of the list
     let sortOrder = data.sortOrder;
     if (sortOrder === undefined) {
       const maxRows = await tx

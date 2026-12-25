@@ -7,18 +7,18 @@ import { boOf, asArray } from "../../src/modeling/util";
 import type { BpmnShape } from "../../src/modeling/types";
 
 /**
- * Regressionstests zu den Befunden des Verifikationsstrangs
+ * Regression tests for the findings of the verification strand
  * (`/work/bpmn-plan/STUFE2-A3-VERIFIKATION.md` §3).
  *
- * Sie stehen bewusst in einer eigenen Datei und nicht verteilt in
- * `operations.test.ts`: Jeder dieser Befunde stammt aus einer erzeugten
- * Operationsfolge, nicht aus einem handgeschriebenen Fall — die Liste ist der
- * Beleg dafür, welche Fehlerarten von Hand *nicht* gefunden wurden. Sie
- * gehören zusammen sichtbar, damit man beim nächsten Umbau sieht, was diese
- * Schicht schon einmal falsch gemacht hat.
+ * They deliberately live in a file of their own and not spread across
+ * `operations.test.ts`: each of these findings comes from a generated
+ * operation sequence, not from a hand-written case — the list is the
+ * evidence of which kinds of defect were *not* found by hand. They belong
+ * together visibly, so that at the next restructuring one can see what this
+ * layer has already got wrong once.
  *
- * Die Reproduktionen sind die geschrumpften aus `test/verify/known-findings.ts`,
- * wörtlich übernommen. Die Nummerierung folgt dem Bericht.
+ * The reproductions are the shrunk ones from `test/verify/known-findings.ts`,
+ * taken over verbatim. The numbering follows the report.
  */
 
 const CORPUS = join(import.meta.dirname, "..", "corpus");
@@ -27,8 +27,8 @@ function corpus(name: string): string {
   return readFileSync(join(CORPUS, `${name}.bpmn`), "utf8");
 }
 
-describe("§3.1 Wegpunkt ohne x-Koordinate", () => {
-  it("verschiebt eine Aktivität mit Boundary-Events um (0,0), ohne die Kanten zu zerstören", async () => {
+describe("§3.1 waypoint without an x coordinate", () => {
+  it("moves an activity with boundary events by (0,0) without destroying the edges", async () => {
     const session = await openSession(corpus("synth-boundary-events"), {
       ignoreInvariants: [],
     });
@@ -48,11 +48,11 @@ describe("§3.1 Wegpunkt ohne x-Koordinate", () => {
         expect(Number.isFinite(point.y)).toBe(true);
       }
     }
-    session.assertInvariants("nach moveElements(0,0)");
+    session.assertInvariants("after moveElements(0,0)");
     session.destroy();
   });
 
-  it("behält attachedToRef aller Boundary-Events", async () => {
+  it("keeps attachedToRef of all boundary events", async () => {
     const session = await openSession(corpus("synth-boundary-events"));
     session.modeling.moveElements([session.shape("Task_Freigabe")] as never, {
       x: 0,
@@ -68,16 +68,16 @@ describe("§3.1 Wegpunkt ohne x-Koordinate", () => {
   });
 });
 
-describe("§3.2 Subprozess löschen verwaist die eingebettete Ebene", () => {
-  it("nimmt beim Löschen eines Subprozesses seine eigene BPMNPlane mit", async () => {
+describe("§3.2 deleting a sub-process orphans the embedded plane", () => {
+  it("takes the sub-process's own BPMNPlane along when deleting it", async () => {
     const session = await openSession(corpus("synth-nested-subprocesses"));
     const planesBefore = planesOf(session.definitions()).length;
 
     session.modeling.removeShape(session.shape("Sub_L1") as never);
-    session.assertInvariants("nach dem Löschen von Sub_L1");
+    session.assertInvariants("after deleting Sub_L1");
 
     expect(planesOf(session.definitions()).length).toBeLessThan(planesBefore);
-    // Kein DI-Eintrag darf auf ein entferntes Element zeigen.
+    // No DI entry may point at a removed element.
     for (const plane of planesOf(session.definitions())) {
       for (const di of planeElementsOf(plane)) {
         expect(di["bpmnElement"]).toBeDefined();
@@ -86,7 +86,7 @@ describe("§3.2 Subprozess löschen verwaist die eingebettete Ebene", () => {
     session.destroy();
   });
 
-  it("stellt die eingebettete Ebene beim Undo vollständig wieder her", async () => {
+  it("fully restores the embedded plane on undo", async () => {
     const session = await openSession(corpus("synth-nested-subprocesses"));
     const before = planesOf(session.definitions()).map(
       (p) => planeElementsOf(p).length,
@@ -94,7 +94,7 @@ describe("§3.2 Subprozess löschen verwaist die eingebettete Ebene", () => {
 
     session.modeling.removeShape(session.shape("Sub_L1") as never);
     session.undo();
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
 
     expect(
       planesOf(session.definitions()).map((p) => planeElementsOf(p).length),
@@ -103,8 +103,8 @@ describe("§3.2 Subprozess löschen verwaist die eingebettete Ebene", () => {
   });
 });
 
-describe("§3.3 Nachrichtenfluss gehört nicht in incoming/outgoing", () => {
-  it("schreibt einen MessageFlow nicht in die Sequenzfluss-Listen", async () => {
+describe("§3.3 a message flow does not belong in incoming/outgoing", () => {
+  it("does not write a MessageFlow into the sequence flow lists", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
@@ -114,32 +114,32 @@ describe("§3.3 Nachrichtenfluss gehört nicht in incoming/outgoing", () => {
     const connection = session.modeling.connect(source, target);
     expect(boOf(connection)?.$type).toBe("bpmn:MessageFlow");
 
-    // `bpmn:FlowNode.incoming/outgoing` sind im Metamodell als
-    // SequenceFlow-Referenzen typisiert. Ein Nachrichtenfluss darin lässt den
-    // nächsten Leser ihn als Sequenzfluss auflösen.
+    // `bpmn:FlowNode.incoming/outgoing` are typed in the metamodel as
+    // SequenceFlow references. A message flow in them makes the next reader
+    // resolve it as a sequence flow.
     const sourceBo = boOf(source)!;
     const targetBo = boOf(target)!;
     expect(asArray(sourceBo["outgoing"])).not.toContain(boOf(connection));
     expect(asArray(targetBo["incoming"])).not.toContain(boOf(connection));
-    session.assertInvariants("nach dem Nachrichtenfluss");
+    session.assertInvariants("after the message flow");
     session.destroy();
   });
 
-  it("löscht einen MessageFlow, ohne die Listen anzufassen", async () => {
+  it("deletes a MessageFlow without touching the lists", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
     const message = session.connection("MessageFlow_1");
     session.modeling.removeConnection(message as never);
-    session.assertInvariants("nach dem Löschen des Nachrichtenflusses");
+    session.assertInvariants("after deleting the message flow");
     session.undo();
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.destroy();
   });
 });
 
-describe("§3.4 Datenobjekt löschen lässt Datenassoziationen hängen", () => {
-  it("räumt die Datenassoziationen mit dem Datenobjekt ab", async () => {
+describe("§3.4 deleting a data object leaves data associations dangling", () => {
+  it("clears the data associations along with the data object", async () => {
     const session = await openSession(
       corpus("synth-data-objects-and-artifacts"),
     );
@@ -147,29 +147,29 @@ describe("§3.4 Datenobjekt löschen lässt Datenassoziationen hängen", () => {
     session.modeling.removeShape(
       session.shape("DataObjectRef_Antrag") as never,
     );
-    session.assertInvariants("nach dem Löschen des Datenobjekts");
+    session.assertInvariants("after deleting the data object");
 
     session.undo();
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.destroy();
   });
 
-  it("räumt sie auch für einen DataStore ab", async () => {
+  it("clears them for a DataStore too", async () => {
     const session = await openSession(
       corpus("synth-data-objects-and-artifacts"),
     );
     session.modeling.removeShape(
       session.shape("DataStore_Kundenstamm") as never,
     );
-    session.assertInvariants("nach dem Löschen des DataStore");
+    session.assertInvariants("after deleting the DataStore");
     session.undo();
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.destroy();
   });
 });
 
-describe("§3.5 Undo entfernt die erzeugte DI", () => {
-  it("hinterlässt nach attachBoundary + undo keine BPMNShape", async () => {
+describe("§3.5 undo removes the created DI", () => {
+  it("leaves no BPMNShape behind after attachBoundary + undo", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
@@ -188,7 +188,7 @@ describe("§3.5 Undo entfernt die erzeugte DI", () => {
     expect(boundary.host).toBe(host);
 
     session.undo();
-    session.assertInvariants("nach dem Undo des Anheftens");
+    session.assertInvariants("after undoing the attach");
 
     const diCountAfter = planesOf(session.definitions()).reduce(
       (sum, plane) => sum + planeElementsOf(plane).length,
@@ -198,7 +198,7 @@ describe("§3.5 Undo entfernt die erzeugte DI", () => {
     session.destroy();
   });
 
-  it("hinterlässt nach connect + undo keine BPMNEdge", async () => {
+  it("leaves no BPMNEdge behind after connect + undo", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
@@ -212,7 +212,7 @@ describe("§3.5 Undo entfernt die erzeugte DI", () => {
       session.shape("Task_Bank_Entscheiden"),
     );
     session.undo();
-    session.assertInvariants("nach dem Undo des Verbindens");
+    session.assertInvariants("after undoing the connect");
 
     expect(
       planesOf(session.definitions()).reduce(
@@ -224,15 +224,15 @@ describe("§3.5 Undo entfernt die erzeugte DI", () => {
   });
 });
 
-describe("§3.5 Ursache: ein Bedienschritt, ein Kommando", () => {
-  it("erzeugt Ereignis und Ereignisdefinition in einem Kommando", async () => {
-    // Der eigentliche Befund hinter §3.5 und §3.6 ist **nicht**, dass die
-    // Umkehrfunktion die DI stehen ließe — sie tut es nicht (siehe oben).
-    // Der Befund ist, dass ein Bedienschritt „Boundary Event mit Zeitgeber
-    // anheften" in dieser Schicht **zwei** Kommandos kostete: erzeugen, dann
-    // Ereignisdefinition nachtragen. `bpmn-js` braucht dafür eines. Damit
-    // stimmt „n Operationen, n Undos" nicht mehr, und der Prüfstand sah einen
-    // halb zurückgenommenen Zustand — zu Recht.
+describe("§3.5 cause: one user step, one command", () => {
+  it("creates event and event definition in one command", async () => {
+    // The actual finding behind §3.5 and §3.6 is **not** that the inverse
+    // function would leave the DI behind — it does not (see above). The
+    // finding is that one user step "attach boundary event with timer" cost
+    // **two** commands in this layer: create, then add the event definition
+    // afterwards. `bpmn-js` needs one for it. With that, "n operations, n
+    // undos" no longer holds, and the test bench saw a half-reverted state —
+    // rightly so.
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
@@ -259,16 +259,16 @@ describe("§3.5 Ursache: ein Bedienschritt, ein Kommando", () => {
       "bpmn:TimerEventDefinition",
     );
 
-    // **Ein** Undo stellt das Ausgangsdokument wieder her.
+    // **One** undo restores the original document.
     session.undo();
-    session.assertInvariants("nach einem Undo");
+    session.assertInvariants("after one undo");
     expect(await session.exportXml()).toBe(before);
     session.destroy();
   });
 });
 
-describe("§3.6 Undo stellt einen auf leer gesetzten Namen wieder her", () => {
-  it("bringt den alten Namen zurück, auch wenn der neue leer war", async () => {
+describe("§3.6 undo restores a name that was set to empty", () => {
+  it("brings the old name back even if the new one was empty", async () => {
     const session = await openSession(
       corpus("synth-foreign-camunda-extensions"),
     );
@@ -288,7 +288,7 @@ describe("§3.6 Undo stellt einen auf leer gesetzten Namen wieder her", () => {
     session.destroy();
   });
 
-  it("gilt auch für updateLabel mit leerem Text", async () => {
+  it("also applies to updateLabel with empty text", async () => {
     const session = await openSession(
       corpus("synth-foreign-camunda-extensions"),
     );
@@ -304,8 +304,8 @@ describe("§3.6 Undo stellt einen auf leer gesetzten Namen wieder her", () => {
   });
 });
 
-describe("§3.7 Boundary-Event nur an zulässigen Aktivitäten", () => {
-  it("lehnt den Ereignis-Subprozess ab", async () => {
+describe("§3.7 boundary events only on permitted activities", () => {
+  it("rejects the event sub-process", async () => {
     const session = await openSession(corpus("synth-all-event-types"));
     const rules = session.get<{ allowed(a: string, c?: unknown): unknown }>(
       "rules",
@@ -323,7 +323,7 @@ describe("§3.7 Boundary-Event nur an zulässigen Aktivitäten", () => {
     session.destroy();
   });
 
-  it("lehnt eine Kompensationsaktivität ab", async () => {
+  it("rejects a compensation activity", async () => {
     const session = await openSession(corpus("synth-all-task-types"));
     const rules = session.get<{ allowed(a: string, c?: unknown): unknown }>(
       "rules",
@@ -343,7 +343,7 @@ describe("§3.7 Boundary-Event nur an zulässigen Aktivitäten", () => {
     session.destroy();
   });
 
-  it("erlaubt weiterhin die gewöhnliche Aktivität", async () => {
+  it("still allows the ordinary activity", async () => {
     const session = await openSession(corpus("synth-all-task-types"));
     const rules = session.get<{ allowed(a: string, c?: unknown): unknown }>(
       "rules",
@@ -363,15 +363,16 @@ describe("§3.7 Boundary-Event nur an zulässigen Aktivitäten", () => {
 });
 
 /**
- * Der Befund aus `/work/bpmn-plan/STUFE2-B2-EINBINDUNG.md` §5.3 — ein anderer
- * Pfad als §3.1: dort wurde der **Wirt** verschoben, hier das **Randereignis
- * selbst**. `attach-support` von `diagram-js` deutet ein `elements.move` ohne
- * `newHost` als Ablösung und ruft `updateAttachment(attacher, undefined)`.
- * Sechzehn von 200 erzeugten Folgen liefen hinein; die geschrumpfte
- * Reproduktion ist eine einzige Operation über null Pixel.
+ * The finding from `/work/bpmn-plan/STUFE2-B2-EINBINDUNG.md` §5.3 — a
+ * different path from §3.1: there the **host** was moved, here the
+ * **boundary event itself**. `attach-support` from `diagram-js` interprets an
+ * `elements.move` without `newHost` as a detachment and calls
+ * `updateAttachment(attacher, undefined)`. Sixteen of 200 generated
+ * sequences ran into it; the shrunk reproduction is a single operation over
+ * zero pixels.
  */
-describe("§5.3 (B2) Randereignis verschieben löst die Anheftung", () => {
-  it("behält attachedToRef nach move(Boundary_Timer, 0, 0)", async () => {
+describe("§5.3 (B2) moving a boundary event detaches it", () => {
+  it("keeps attachedToRef after move(Boundary_Timer, 0, 0)", async () => {
     const session = await openSession(corpus("synth-boundary-events"));
     const boundary = session.shape("Boundary_Timer");
     const host = boundary.host;
@@ -383,35 +384,35 @@ describe("§5.3 (B2) Randereignis verschieben löst die Anheftung", () => {
     expect(boOf(session.shape("Boundary_Timer"))?.["attachedToRef"]).toBe(
       boOf(host as never),
     );
-    session.assertInvariants("nach move(Boundary_Timer, 0, 0)");
+    session.assertInvariants("after move(Boundary_Timer, 0, 0)");
     session.destroy();
   });
 
-  it("behält die Anheftung bei einem echten Versatz und über Undo/Redo", async () => {
+  it("keeps the attachment on a real offset and across undo/redo", async () => {
     const session = await openSession(corpus("synth-boundary-events"));
 
     session.modeling.moveElements([session.shape("Boundary_Timer")] as never, {
       x: 12,
       y: -8,
     });
-    session.assertInvariants("nach move(Boundary_Timer, 12, -8)");
+    session.assertInvariants("after move(Boundary_Timer, 12, -8)");
     expect(session.shape("Boundary_Timer").host?.id).toBe("Task_Freigabe");
 
     session.undo();
-    session.assertInvariants("nach Undo");
+    session.assertInvariants("after undo");
     expect(session.shape("Boundary_Timer").host?.id).toBe("Task_Freigabe");
 
     session.redo();
-    session.assertInvariants("nach Redo");
+    session.assertInvariants("after redo");
     expect(session.shape("Boundary_Timer").host?.id).toBe("Task_Freigabe");
     session.destroy();
   });
 
-  it("löst weiterhin ab, wenn das ausdrücklich verlangt wird", async () => {
-    // `hints.attach === false` setzt `newHost` auf `null` — eine ausgesprochene
-    // Absicht, die die Anheftungssicherung nicht überschreiben darf. Der
-    // entstehende Zustand ist ungültig, und genau das soll die Invariante
-    // melden statt ihn zu verstecken.
+  it("still detaches when explicitly asked to", async () => {
+    // `hints.attach === false` sets `newHost` to `null` — an explicitly
+    // stated intention that the attachment safeguard must not override. The
+    // resulting state is invalid, and that is exactly what the invariant
+    // should report instead of hiding it.
     const session = await openSession(corpus("synth-boundary-events"));
     const boundary = session.shape("Boundary_Timer");
     session.modeling.moveElements(
@@ -430,13 +431,13 @@ describe("§5.3 (B2) Randereignis verschieben löst die Anheftung", () => {
 });
 
 /**
- * Zwei Befunde aus dem Eigenschaftslauf über 1.000 bzw. 500 Folgen, nachdem
- * die vorherigen behoben waren. Beide sind vom selben Schlag wie §3.2 und
- * §3.4: eine einzige Operation, kein exotischer Eingang, und am Bild ist
- * nichts zu sehen.
+ * Two findings from the property run over 1,000 and 500 sequences
+ * respectively, after the previous ones had been fixed. Both are of the same
+ * kind as §3.2 and §3.4: a single operation, no exotic input, and nothing to
+ * be seen in the picture.
  */
-describe("§C.1 Aktivität mit Datenassoziationen löschen", () => {
-  it("nimmt deren DI-Kanten mit aus der Ebene", async () => {
+describe("§C.1 deleting an activity with data associations", () => {
+  it("removes their DI edges from the plane as well", async () => {
     const session = await openSession(
       corpus("synth-data-objects-and-artifacts"),
     );
@@ -449,11 +450,11 @@ describe("§C.1 Aktivität mit Datenassoziationen löschen", () => {
       .map((di) => String(di["id"]));
     expect(ids).not.toContain("DataInputAssoc_1_di");
     expect(ids).not.toContain("DataOutputAssoc_1_di");
-    session.assertInvariants("nach dem Löschen der Aktivität");
+    session.assertInvariants("after deleting the activity");
     session.destroy();
   });
 
-  it("stellt sie beim Undo wieder her", async () => {
+  it("restores them on undo", async () => {
     const session = await openSession(
       corpus("synth-data-objects-and-artifacts"),
     );
@@ -470,21 +471,22 @@ describe("§C.1 Aktivität mit Datenassoziationen löschen", () => {
       planesOf(session.definitions()).flatMap((plane) => planeElementsOf(plane))
         .length,
     ).toBe(before);
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.destroy();
   });
 });
 
-describe("§C.2 Knoten in einen anderen Container ziehen", () => {
-  it("macht aus dem Sequenzfluss zwischen zwei Pools einen Nachrichtenfluss", async () => {
+describe("§C.2 dragging a node into another container", () => {
+  it("turns the sequence flow between two pools into a message flow", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
-    // Bewegt wird eine **Aktivität**, nicht mehr das Start-Ereignis: seit der
-    // Richtungsprüfung des Nachrichtenflusses (STUFE2-D, Klasse
-    // `outcome/connect`) darf ein Start-Ereignis keine Nachricht *senden*, es
-    // fängt eine. Mit ihm als Quelle gäbe es gar keinen zulässigen Ersatztyp
-    // mehr, und der Test prüfte den Fall des Nachbartests statt seinen eigenen.
+    // What is moved is an **activity**, no longer the start event: since the
+    // direction check of the message flow (STUFE2-D, class `outcome/connect`)
+    // a start event may not *send* a message, it catches one. With it as the
+    // source there would be no permissible replacement type at all any more,
+    // and the test would check the neighbouring test's case instead of its
+    // own.
     const moved = session.shape("Task_Kunde_Empfang");
     const target = session.shape("Participant_Bank");
 
@@ -494,8 +496,8 @@ describe("§C.2 Knoten in einen anderen Container ziehen", () => {
       target as never,
     );
 
-    // Flow_K2 (Task_Kunde_Antrag → Task_Kunde_Empfang) lief innerhalb eines
-    // Pools; jetzt kreuzt er die Poolgrenze und darf keiner mehr sein.
+    // Flow_K2 (Task_Kunde_Antrag → Task_Kunde_Empfang) ran within one pool;
+    // now it crosses the pool boundary and may no longer be one.
     expect(session.has("Flow_K2")).toBe(false);
     const replacement = session.elementRegistry
       .getAll()
@@ -505,14 +507,11 @@ describe("§C.2 Knoten in einen anderen Container ziehen", () => {
           (element as { source?: { id?: string } }).source?.id ===
             "Task_Kunde_Antrag",
       );
-    expect(
-      replacement,
-      "ein Nachrichtenfluss muss entstanden sein",
-    ).toBeDefined();
+    expect(replacement, "a message flow must have been created").toBeDefined();
 
-    // Die Gegenrichtung im selben Zug: Flow_K3 endete auf `End_Kunde`. Ein
-    // End-Ereignis empfängt keine Nachricht, also gibt es für diese Kante
-    // keinen zulässigen Typ — sie wird entfernt statt ersetzt.
+    // The opposite direction in the same move: Flow_K3 ended on `End_Kunde`.
+    // An end event does not receive messages, so there is no permissible type
+    // for this edge — it is removed instead of replaced.
     expect(session.has("Flow_K3")).toBe(false);
     expect(
       session.elementRegistry
@@ -524,11 +523,11 @@ describe("§C.2 Knoten in einen anderen Container ziehen", () => {
               "End_Kunde",
         ),
     ).toBe(false);
-    session.assertInvariants("nach dem Poolwechsel");
+    session.assertInvariants("after the pool change");
     session.destroy();
   });
 
-  it("entfernt eine Kante, für die es keinen zulässigen Typ mehr gibt", async () => {
+  it("removes an edge for which no valid type remains", async () => {
     const session = await openSession(corpus("synth-all-event-types"));
     const eventSub = session.shape("E_EventSub");
     const node = session.shape("E_End_Error");
@@ -539,14 +538,14 @@ describe("§C.2 Knoten in einen anderen Container ziehen", () => {
       eventSub as never,
     );
 
-    // Ein Ereignis-Subprozess hängt an keinem Sequenzfluss; ein
-    // Nachrichtenfluss kommt hier nicht in Frage, also bleibt nur das
-    // Entfernen — und zwar sichtbar, nicht als kaputte Kante.
-    session.assertInvariants("nach dem Zug in den Ereignis-Subprozess");
+    // An event subprocess hangs on no sequence flow; a message flow is out of
+    // the question here, so only removal remains — and visibly so, not as a
+    // broken edge.
+    session.assertInvariants("after the move into the event sub-process");
     session.destroy();
   });
 
-  it("nimmt den Kantenumbau mit einem einzigen Undo zurück", async () => {
+  it("reverts the edge rebuild with a single undo", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes"),
     );
@@ -566,13 +565,13 @@ describe("§C.2 Knoten in einen anderen Container ziehen", () => {
     expect(boOf(session.connection("Flow_K1"))?.$type).toBe(
       "bpmn:SequenceFlow",
     );
-    session.assertInvariants("nach dem Undo");
+    session.assertInvariants("after the undo");
     session.destroy();
   });
 });
 
-describe("§3.8 PARENT_LINK_BROKEN nur dort, wo $parent den Export steuert", () => {
-  it("meldet ein DI-Blattobjekt ohne $parent nicht", async () => {
+describe("§3.8 PARENT_LINK_BROKEN only where $parent drives the export", () => {
+  it("does not report a DI leaf object without $parent", async () => {
     const session = await openSession(corpus("repo-prd-procurement"));
     const shape = session.modeling.createShape(
       { type: "bpmn:Task" },
@@ -580,10 +579,10 @@ describe("§3.8 PARENT_LINK_BROKEN nur dort, wo $parent den Export steuert", () 
       session.root() as never,
     ) as unknown as BpmnShape;
 
-    // Genau der Zustand, den auch `bpmn-js` erzeugt: die `dc:Bounds` unter der
-    // `BPMNShape` trägt kein `$parent`.
-    // `moddle` legt `$parent` als nicht löschbare Eigenschaft an; auf
-    // `undefined` setzen ist derselbe beobachtbare Zustand.
+    // Exactly the state that `bpmn-js` produces too: the `dc:Bounds` under
+    // the `BPMNShape` carries no `$parent`.
+    // `moddle` creates `$parent` as a non-deletable property; setting it to
+    // `undefined` is the same observable state.
     const bounds = shape.di!["bounds"] as Record<string, unknown>;
     bounds["$parent"] = undefined;
 
@@ -593,7 +592,7 @@ describe("§3.8 PARENT_LINK_BROKEN nur dort, wo $parent den Export steuert", () 
     session.destroy();
   });
 
-  it("meldet ein fehlendes $parent an einem Flusselement weiterhin", async () => {
+  it("still reports a missing $parent on a flow element", async () => {
     const session = await openSession(corpus("repo-prd-procurement"));
     const task = session.elementRegistry
       .getAll()
@@ -606,7 +605,7 @@ describe("§3.8 PARENT_LINK_BROKEN nur dort, wo $parent den Export steuert", () 
     session.destroy();
   });
 
-  it("hält den DI-Baum trotzdem zusammen — Bounds ohne $parent exportieren korrekt", async () => {
+  it("still keeps the DI tree together — bounds without $parent export correctly", async () => {
     const session = await openSession(corpus("repo-prd-procurement"));
     const shape = session.modeling.createShape(
       { type: "bpmn:Task", name: "Ohne Elternverweis" },
@@ -622,5 +621,5 @@ describe("§3.8 PARENT_LINK_BROKEN nur dort, wo $parent den Export steuert", () 
   });
 });
 
-/** Nur damit `boundsOf` importiert bleibt, wenn ein Test entfällt. */
+/** Only so that `boundsOf` stays imported if a test is dropped. */
 export const __used = boundsOf;

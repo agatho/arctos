@@ -1,14 +1,21 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 import { useRouter } from "next/navigation";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
 import {
   Calculator,
   TrendingDown,
   Shield,
   FileText,
   Loader2,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,26 +26,71 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function RiskQuantificationOverviewPage() {
+// [OP-520] Mirrors withAuth("admin", "risk_manager") on POST /export; the
+// button was shown to every role and ended in a 403 for the others.
+const EXPORT_ROLES = ["admin", "risk_manager"] as const;
+
+function RiskQuantificationOverviewPageContent() {
   const t = useTranslations("riskQuantification");
+  const { formatCurrency } = useDateFormat();
   const router = useRouter();
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [latestVar, setLatestVar] = useState<Record<string, unknown> | null>(
     null,
   );
   const [loading, setLoading] = useState(true);
+  // [OP-506] The board export had no caller; the latest summary can be
+  // downloaded here, in the language of the UI.
+  const locale = useLocale();
+  const apiErrorMessage = useApiErrorMessage();
+  const [latestSummary, setLatestSummary] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const canExport = useHasOrgRole(EXPORT_ROLES);
+
+  async function exportSummary(summaryId: string) {
+    setExporting(true);
+    try {
+      const res = await fetch("/api/v1/risk-quantification/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ summaryId, format: "pdf", language: locale }),
+      });
+      if (!res.ok) throw await apiErrorFromResponse(res);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `board-summary-${summaryId.slice(0, 8)}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error(apiErrorMessage(e, t("summaries.exportFailed")));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     Promise.all([
       fetch("/api/v1/risk-quantification/config").then((r) => r.json()),
-      fetch("/api/v1/risk-quantification/var-calculations?limit=1").then((r) =>
-        r.json(),
+      // [OP-521] The latest computed calculation: a queued one has no
+      // figures, and the card showed 0 for it.
+      fetch(
+        "/api/v1/risk-quantification/var-calculations?limit=1&status=completed",
+      ).then((r) => r.json()),
+      fetch("/api/v1/risk-quantification/executive-summaries?limit=1").then(
+        (r) => (r.ok ? r.json() : { data: [] }),
       ),
     ])
-      .then(([configJson, varJson]) => {
+      .then(([configJson, varJson, summaryJson]) => {
         setConfig(configJson.data);
         setLatestVar(varJson.data?.[0] ?? null);
+        setLatestSummary(summaryJson.data?.[0] ?? null);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -75,7 +127,10 @@ export default function RiskQuantificationOverviewPage() {
             <CardDescription>{t("valueAtRisk")}</CardDescription>
             <CardTitle className="text-2xl">
               {latestVar
-                ? `${Number(latestVar.varP95 ?? 0).toLocaleString()} EUR`
+                ? formatCurrency(
+                    Number(latestVar.varP95 ?? 0),
+                    String(config?.currencyCode ?? "EUR"),
+                  )
                 : "--"}
             </CardTitle>
           </CardHeader>
@@ -125,6 +180,27 @@ export default function RiskQuantificationOverviewPage() {
               {t("boardReport")}
             </CardTitle>
           </CardHeader>
+          {latestSummary && canExport && (
+            <CardContent>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={exporting}
+                title={latestSummary.title}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void exportSummary(latestSummary.id);
+                }}
+              >
+                {exporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                {t("summaries.exportPdf")}
+              </Button>
+            </CardContent>
+          )}
         </Card>
       </div>
 
@@ -135,7 +211,12 @@ export default function RiskQuantificationOverviewPage() {
           </CardHeader>
           <CardContent className="flex gap-4 flex-wrap">
             <Badge variant="outline">
-              {t("methodology")}: {String(config.methodology ?? "hybrid")}
+              {t("methodology")}:{" "}
+              {enumLabel(
+                t,
+                "methodologyValue",
+                String(config.methodology ?? "monte_carlo"),
+              )}
             </Badge>
             <Badge variant="outline">
               {t("iterations")}: {String(config.defaultIterations ?? 10000)}
@@ -151,5 +232,14 @@ export default function RiskQuantificationOverviewPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function RiskQuantificationOverviewPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <RiskQuantificationOverviewPageContent />
+    </ModuleGate>
   );
 }

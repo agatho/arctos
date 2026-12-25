@@ -6,24 +6,24 @@ import {
 } from "../draw/types";
 
 /**
- * Stabile Reihenfolge der Diagrammelemente (Plan §4.2).
+ * Stable order of the diagram elements (plan §4.2).
  *
- * Nicht die DOM-Reihenfolge — die entspricht der DI-Reihenfolge und ist
- * willkürlich —, sondern eine topologische Ordnung entlang der Sequenzflüsse:
+ * Not the DOM order — that corresponds to the DI order and is arbitrary —
+ * but a topological order along the sequence flows:
  *
- * 1. Startereignisse in Lesereihenfolge (y, dann x)
- * 2. Ablauf entlang der ausgehenden Kanten; bei Verzweigungen die Zweige nach
- *    y-, dann x-Position des Ziels
- * 3. danach alles Unerreichbare, ebenfalls nach y, dann x
+ * 1. start events in reading order (y, then x)
+ * 2. flow along the outgoing edges; at branches the branches by y, then x
+ *    position of the target
+ * 3. after that everything unreachable, likewise by y, then x
  *
- * Dieselbe Ordnung benutzt die Textalternative — „Schritt 7" meint im Diagramm
- * und in der Tabelle dasselbe Element. Das ist der Grund, warum die Ordnung
- * einmal beim Import berechnet und danach nicht mehr angefasst wird.
+ * The text alternative uses the same order — "step 7" means the same element
+ * in the diagram and in the table. That is the reason the order is computed
+ * once at import and not touched afterwards.
  */
 
 export interface GraphNode {
   readonly shape: BpmnShape;
-  /** 1-basierte Position in der Ordnung. */
+  /** 1-based position in the order. */
   readonly index: number;
   readonly outgoing: readonly BpmnConnection[];
   readonly incoming: readonly BpmnConnection[];
@@ -36,7 +36,7 @@ export interface GraphOrder {
 
 const FLOW_TYPES = new Set(["bpmn:SequenceFlow", "bpmn:MessageFlow"]);
 
-/** Elemente, die in der Tastaturordnung vorkommen. */
+/** Elements that appear in the keyboard order. */
 function isNavigable(shape: BpmnShape): boolean {
   return shape.type !== "label" && shape.type !== "bpmn:Group";
 }
@@ -132,7 +132,7 @@ function pushInto(
   map.set(key, [connection]);
 }
 
-/** Die Lane bzw. der Pool, in dem ein Element liegt (geometrisch bestimmt). */
+/** The lane or pool an element lies in (determined geometrically). */
 export function findContainerLabel(
   scene: Scene,
   shape: BpmnShape,

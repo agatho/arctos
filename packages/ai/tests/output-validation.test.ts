@@ -1,8 +1,8 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 - S05-09]
 //
-// Ausgabevalidierung. Der Audit hat gezaehlt: 18 von 23 Routen reichten
-// `JSON.parse(cleaned)` unveraendert an den Client durch. Die Beispiele
-// aus dem Befund sind hier als Testfaelle abgebildet.
+// Output validation. The audit counted: 18 of 23 routes passed
+// `JSON.parse(cleaned)` through to the client unchanged. The examples from
+// the finding are reproduced here as test cases.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -17,8 +17,8 @@ import {
   parseJsonArray,
 } from "../src/output-schemas";
 
-describe("optimize-diagram (das Beispiel aus S05-09)", () => {
-  it("lehnt severity 'kritisch!!!' ab", () => {
+describe("optimize-diagram (the example from S05-09)", () => {
+  it("rejects severity 'kritisch!!!'", () => {
     const r = diagramHintsSchema.safeParse({
       hints: [
         { severity: "kritisch!!!", kind: "gateway", message: "zusammenlegen" },
@@ -27,7 +27,7 @@ describe("optimize-diagram (das Beispiel aus S05-09)", () => {
     expect(r.success).toBe(false);
   });
 
-  it("akzeptiert die drei erlaubten Stufen", () => {
+  it("accepts the three permitted levels", () => {
     for (const severity of ["info", "warning", "error"]) {
       const r = diagramHintsSchema.safeParse({
         hints: [{ severity, kind: "k", message: "m" }],
@@ -37,8 +37,8 @@ describe("optimize-diagram (das Beispiel aus S05-09)", () => {
   });
 });
 
-describe("tprm/classify — DORA-Kritikalitaet gegen das Enum", () => {
-  it("lehnt eine erfundene Stufe ab", () => {
+describe("tprm/classify — DORA criticality against the enum", () => {
+  it("rejects an invented level", () => {
     const r = vendorClassificationSchema.safeParse({
       category: "cloud_provider",
       tier: "systemkritisch",
@@ -49,7 +49,7 @@ describe("tprm/classify — DORA-Kritikalitaet gegen das Enum", () => {
     expect(r.success).toBe(false);
   });
 
-  it("lehnt eine erfundene Kategorie ab", () => {
+  it("rejects an invented category", () => {
     const r = vendorClassificationSchema.safeParse({
       category: "quantum_provider",
       tier: "critical",
@@ -60,7 +60,7 @@ describe("tprm/classify — DORA-Kritikalitaet gegen das Enum", () => {
     expect(r.success).toBe(false);
   });
 
-  it("akzeptiert eine korrekte Klassifizierung", () => {
+  it("accepts a correct classification", () => {
     const r = vendorClassificationSchema.safeParse({
       category: "cloud_provider",
       tier: "critical",
@@ -72,8 +72,8 @@ describe("tprm/classify — DORA-Kritikalitaet gegen das Enum", () => {
   });
 });
 
-describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
-  it("lehnt eine Antwort ohne relevanceScore ab", () => {
+describe("regulatory-relevance-scorer — no placeholder any more", () => {
+  it("rejects a reply without relevanceScore", () => {
     expect(
       regulatoryRelevanceSchema.safeParse({
         reasoning: "irgendwas",
@@ -82,8 +82,8 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
     ).toBe(false);
   });
 
-  it("lehnt NaN ab (die alte Kappung reichte NaN durch)", () => {
-    // Math.max(0, Math.min(100, NaN)) === NaN — der Wert lief in die Spalte.
+  it("rejects NaN (the old clamping let NaN through)", () => {
+    // Math.max(0, Math.min(100, NaN)) === NaN — the value went into the column.
     expect(
       regulatoryRelevanceSchema.safeParse({
         relevanceScore: Number.NaN,
@@ -93,7 +93,7 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
     ).toBe(false);
   });
 
-  it("lehnt Werte ausserhalb 0..100 ab", () => {
+  it("rejects values outside 0..100", () => {
     for (const relevanceScore of [-1, 101, 1000]) {
       expect(
         regulatoryRelevanceSchema.safeParse({
@@ -105,7 +105,7 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
     }
   });
 
-  it("lehnt eine leere Begruendung ab", () => {
+  it("rejects an empty rationale", () => {
     expect(
       regulatoryRelevanceSchema.safeParse({
         relevanceScore: 50,
@@ -115,7 +115,7 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
     ).toBe(false);
   });
 
-  it("lehnt unbekannte Module ab", () => {
+  it("rejects unknown modules", () => {
     expect(
       regulatoryRelevanceSchema.safeParse({
         relevanceScore: 50,
@@ -125,8 +125,8 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
     ).toBe(false);
   });
 
-  it("hat KEINEN Default fuer relevanceScore", () => {
-    // Genau das war der Defekt: bei Parse-Fehler wurde 50 geschrieben.
+  it("has NO default for relevanceScore", () => {
+    // That was exactly the defect: on a parse error, 50 was written.
     const r = regulatoryRelevanceSchema.safeParse({
       reasoning: "Unable to parse AI response",
       affectedModules: [],
@@ -134,7 +134,7 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
     expect(r.success).toBe(false);
   });
 
-  it("akzeptiert eine brauchbare Bewertung", () => {
+  it("accepts a usable score", () => {
     const r = regulatoryRelevanceSchema.safeParse({
       relevanceScore: 82,
       reasoning: "NIS2 betrifft die Betreiberpflichten dieser Organisation.",
@@ -145,8 +145,8 @@ describe("regulatory-relevance-scorer — kein Platzhalter mehr", () => {
   });
 });
 
-describe("Weitere persistierende Pfade", () => {
-  it("rcm-gap: verlangt eine UUID als riskId", () => {
+describe("Further persisting paths", () => {
+  it("rcm-gap: requires a UUID as riskId", () => {
     expect(
       rcmGapsSchema.safeParse({
         gaps: [
@@ -161,7 +161,7 @@ describe("Weitere persistierende Pfade", () => {
     ).toBe(false);
   });
 
-  it("soa-gap: lehnt einen unbekannten gapType ab", () => {
+  it("soa-gap: rejects an unknown gapType", () => {
     expect(
       soaGapArraySchema.safeParse([
         {
@@ -174,7 +174,7 @@ describe("Weitere persistierende Pfade", () => {
     ).toBe(false);
   });
 
-  it("maturity-roadmap: lehnt Level ausserhalb 1..5 ab", () => {
+  it("maturity-roadmap: rejects levels outside 1..5", () => {
     expect(
       maturityRoadmapArraySchema.safeParse([
         {
@@ -192,7 +192,7 @@ describe("Weitere persistierende Pfade", () => {
     ).toBe(false);
   });
 
-  it("ics-controls: lehnt eine unbekannte Frequenz ab", () => {
+  it("ics-controls: rejects an unknown frequency", () => {
     expect(
       icsControlSuggestionsSchema.safeParse({
         suggestions: [
@@ -206,53 +206,53 @@ describe("Weitere persistierende Pfade", () => {
     ).toBe(false);
   });
 
-  it("copilot: verlangt eine nicht leere Antwort", () => {
+  it("copilot: requires a non-empty answer", () => {
     expect(copilotAnswerSchema.safeParse({ answer: "" }).success).toBe(false);
     expect(copilotAnswerSchema.safeParse({ answer: "ok" }).success).toBe(true);
   });
 });
 
 describe("parseJsonArray", () => {
-  it("liest ein nacktes Array", () => {
+  it("reads a bare array", () => {
     expect(parseJsonArray('[{"a":1}]')).toEqual([{ a: 1 }]);
   });
-  it("liest ein Array aus einem Markdown-Fence", () => {
+  it("reads an array from a Markdown fence", () => {
     expect(parseJsonArray('```json\n[{"a":1}]\n```')).toEqual([{ a: 1 }]);
   });
-  it("liefert null bei Muell", () => {
+  it("returns null for garbage", () => {
     expect(parseJsonArray("Entschuldigung, ich kann das nicht.")).toBeNull();
   });
 
-  // [CodeQL js/polynomial-redos] Die drei Faelle oben erreichen die
-  // Extraktionszeile gar nicht: das nackte und das gefencte Array parsen
-  // bereits im `try`, der Muell-Fall hat keine Klammer. Erst ein Array
-  // MITTEN im Fliesstext faellt in den `catch`-Zweig und laeuft ueber die
-  // geaenderte Zeile.
-  it("liest ein Array aus umgebendem Fliesstext", () => {
+  // [CodeQL js/polynomial-redos] The three cases above never reach the
+  // extraction line: the bare and the fenced array already parse in the
+  // `try`, and the garbage case has no bracket. Only an array IN THE MIDDLE
+  // of running text falls into the `catch` branch and runs through the
+  // changed line.
+  it("reads an array from surrounding prose", () => {
     expect(parseJsonArray('Here you go: [{"a":1}] hope that helps')).toEqual([
       { a: 1 },
     ]);
   });
 
-  it("liest bei mehreren Klammern bis zur letzten schliessenden", () => {
-    // Der alte gierige Regex dehnte sich ebenfalls bis zur LETZTEN `]` aus.
-    // Der Fall haelt diese Aequivalenz fest, statt sie nur zu behaupten.
+  it("reads up to the last closing bracket when there are several", () => {
+    // The old greedy regex likewise stretched to the LAST `]`.
+    // This case pins that equivalence down instead of merely asserting it.
     expect(parseJsonArray("Text [1, [2, 3]] Ende")).toEqual([1, [2, 3]]);
   });
 
-  it("liefert null, wenn eine oeffnende Klammer ohne schliessende dasteht", () => {
+  it("returns null for an opening bracket without a closing one", () => {
     expect(parseJsonArray("Ich beginne mit [ und hoere dann auf")).toBeNull();
   });
 
-  it("liefert null, wenn die schliessende Klammer vor der oeffnenden steht", () => {
+  it("returns null when the closing bracket comes before the opening one", () => {
     expect(parseJsonArray("] kommt vor [")).toBeNull();
   });
 
-  // Zeitschranke, kein Verhaltenstest. Der alte Regex brauchte auf dieser
-  // Eingabe ~1,1 s (gemessen: 20k -> 186 ms, 40k -> 734 ms, 50k -> 1124 ms —
-  // sauber quadratisch), die lineare Fassung ~4 ms. Das Budget liegt so, dass
-  // es die alte Fassung sicher reisst und der neuen ~50x Luft laesst.
-  it("bleibt bei 50.000 oeffnenden Klammern unter dem Zeitbudget", () => {
+  // Time bound, not a behaviour test. The old regex needed ~1.1 s on this
+  // input (measured: 20k -> 186 ms, 40k -> 734 ms, 50k -> 1124 ms — cleanly
+  // quadratic), the linear version ~4 ms. The budget is set so that the old
+  // version reliably breaks it and the new one has ~50x headroom.
+  it("stays within the time budget for 50,000 opening brackets", () => {
     const pathological = "[".repeat(50_000);
     const started = performance.now();
     expect(parseJsonArray(pathological)).toBeNull();

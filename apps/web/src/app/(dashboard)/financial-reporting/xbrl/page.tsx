@@ -1,7 +1,12 @@
 "use client";
 
+// [OP-422] Texts were hard-coded (the default locale is English); they come from `reporting.xbrlPage` now.
+// [OP-474] Reads /api/v1/xbrl/taxonomies and /api/v1/xbrl/tags and writes the
+// organisation's facts through /api/v1/xbrl/tagging-instances (tag a value,
+// validate it against its element, finalise or reject it).
+
 import { useCallback, useState, useId } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
   Plus,
@@ -11,10 +16,26 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
+import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  RecordFormDialog,
+  useSendJson,
+  type FormFieldSpec,
+} from "@/components/reporting/record-form-dialog";
+import { fetchAllPages, fetchJson } from "@/lib/api-client";
+import { enumLabel } from "@/lib/enum-label";
 
 interface Taxonomy {
   id: string;
@@ -24,13 +45,18 @@ interface Taxonomy {
   elementCount: number;
 }
 
+type TagStatus = "open" | "assigned" | "validated" | "faulty";
+
 interface XbrlTag {
   id: string;
   elementName: string;
-  labelDe: string;
-  dataType: string;
-  periodType: string;
-  status: "zugewiesen" | "offen" | "validiert" | "fehlerhaft";
+  labelDe: string | null;
+  labelEn: string | null;
+  dataType: string | null;
+  periodType: string | null;
+  isAbstract: boolean | null;
+  status: TagStatus;
+  instanceCount: number;
   taxonomyId: string;
 }
 
@@ -38,22 +64,53 @@ interface XbrlKpis {
   taxonomiesLoaded: number;
   tagsAssigned: number;
   openTags: number;
-  validationStatus: "bestanden" | "fehlgeschlagen" | "ausstehend";
+  validationStatus: "passed" | "failed" | "pending";
 }
 
+type FactStatus = "draft" | "validated" | "final" | "rejected";
+
+interface Fact {
+  id: string;
+  taggedValue: string | null;
+  contextPeriod: string | null;
+  unit: string | null;
+  status: FactStatus;
+}
+
+const FACT_ACTIONS: Record<FactStatus, readonly FactStatus[]> = {
+  draft: ["validated", "rejected"],
+  validated: ["final", "draft"],
+  rejected: ["draft"],
+  final: [],
+};
+
 export default function XbrlTaggingPage() {
+  return (
+    <ModuleGate moduleKey="reporting">
+      <XbrlTaggingInner />
+    </ModuleGate>
+  );
+}
+
+function XbrlTaggingInner() {
+  const t = useTranslations("reporting.xbrlPage");
+  const sendJson = useSendJson();
+  const ta = useTranslations("actions");
   // [ARCTOS-FULL-2026-08-31 / WP12 · S14-09] One id root per component
   // instance, so every <label htmlFor> below points at its own control
   // even when this component is rendered more than once on a page.
   const a11yId = useId();
+  const queryClient = useQueryClient();
 
   const [selectedTaxonomy, setSelectedTaxonomy] = useState("");
+  const [assignFor, setAssignFor] = useState<string | null>(null);
+  const [factsFor, setFactsFor] = useState<XbrlTag | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Taxonomien und Tags wurden bei
-  // jedem Taxonomie-Wechsel zusammen neu geladen — daher eine Abfrage mit
-  // einem Objekt und der Taxonomie im Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Taxonomies and tags were reloaded together
+  // on every taxonomy change — hence one query with one object and the
+  // taxonomy in the key.
   const {
     data,
     isPending: loading,
@@ -66,25 +123,19 @@ export default function XbrlTaggingPage() {
   }>({
     queryKey: ["xbrl", "tagging", selectedTaxonomy],
     queryFn: async () => {
-      const [taxRes, tagRes] = await Promise.all([
-        fetch("/api/v1/xbrl/taxonomies"),
-        fetch(
-          `/api/v1/xbrl/tags${selectedTaxonomy ? `?taxonomyId=${selectedTaxonomy}` : ""}`,
+      const [taxJson, tags] = await Promise.all([
+        fetchJson<{ data?: Taxonomy[]; kpis?: XbrlKpis }>(
+          "/api/v1/xbrl/taxonomies",
         ),
+        fetchAllPages<XbrlTag>("/api/v1/xbrl/tags", {
+          params: selectedTaxonomy ? { taxonomyId: selectedTaxonomy } : {},
+        }),
       ]);
-      let taxonomies: Taxonomy[] = [];
-      let kpis: XbrlKpis | null = null;
-      let tags: XbrlTag[] = [];
-      if (taxRes.ok) {
-        const taxJson = await taxRes.json();
-        taxonomies = taxJson.data ?? [];
-        kpis = taxJson.kpis ?? null;
-      }
-      if (tagRes.ok) {
-        const tagJson = await tagRes.json();
-        tags = tagJson.data ?? [];
-      }
-      return { taxonomies, kpis, tags };
+      return {
+        taxonomies: taxJson.data ?? [],
+        kpis: taxJson.kpis ?? null,
+        tags,
+      };
     },
   });
   const taxonomies = data?.taxonomies ?? [];
@@ -95,67 +146,110 @@ export default function XbrlTaggingPage() {
     await refetch();
   }, [refetch]);
 
-  const statusBadge = (status: XbrlTag["status"]) => {
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["xbrl"] });
+
+  const label = (tag: XbrlTag) => tag.labelDe ?? tag.labelEn ?? "-";
+
+  const statusBadge = (status: TagStatus) => {
     switch (status) {
-      case "validiert":
+      case "validated":
         return (
           <Badge className="bg-green-100 text-green-800 border-green-300">
-            Validiert
+            {t("tagStatus.validated")}
           </Badge>
         );
-      case "zugewiesen":
+      case "assigned":
         return (
           <Badge className="bg-blue-100 text-blue-800 border-blue-300">
-            Zugewiesen
+            {t("tagStatus.assigned")}
           </Badge>
         );
-      case "offen":
-        return <Badge variant="outline">Offen</Badge>;
-      case "fehlerhaft":
-        return <Badge variant="destructive">Fehlerhaft</Badge>;
+      case "open":
+        return <Badge variant="outline">{t("tagStatus.open")}</Badge>;
+      case "faulty":
+        return <Badge variant="destructive">{t("tagStatus.faulty")}</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return (
+          <Badge variant="outline">{enumLabel(t, "tagStatus", status)}</Badge>
+        );
     }
   };
 
   const validationBadge = (status: XbrlKpis["validationStatus"]) => {
     switch (status) {
-      case "bestanden":
+      case "passed":
         return (
           <div className="flex items-center gap-1 text-green-700">
             <CheckCircle2 size={16} />
-            <span className="text-sm font-medium">Bestanden</span>
+            <span className="text-sm font-medium">
+              {t("validation.passed")}
+            </span>
           </div>
         );
-      case "fehlgeschlagen":
+      case "failed":
         return (
           <div className="flex items-center gap-1 text-red-700">
             <AlertCircle size={16} />
-            <span className="text-sm font-medium">Fehlgeschlagen</span>
+            <span className="text-sm font-medium">
+              {t("validation.failed")}
+            </span>
           </div>
         );
       default:
         return (
           <div className="flex items-center gap-1 text-yellow-700">
             <AlertCircle size={16} />
-            <span className="text-sm font-medium">Ausstehend</span>
+            <span className="text-sm font-medium">
+              {t("validation.pending")}
+            </span>
           </div>
         );
     }
   };
+
+  const taggable = tags.filter((tag) => !tag.isAbstract);
+  const assignFields: FormFieldSpec[] = [
+    {
+      name: "tagId",
+      label: t("form.element"),
+      type: "select",
+      required: true,
+      options: taggable.map((tag) => ({
+        value: tag.id,
+        label: `${tag.elementName} — ${label(tag)}`,
+      })),
+    },
+    {
+      name: "taggedValue",
+      label: t("form.value"),
+      type: "text",
+      required: true,
+    },
+    {
+      name: "contextPeriod",
+      label: t("form.contextPeriod"),
+      type: "text",
+      required: true,
+      hint: t("form.contextPeriodHint"),
+    },
+    {
+      name: "unit",
+      label: t("form.unit"),
+      type: "text",
+      hint: t("form.unitHint"),
+    },
+    { name: "decimals", label: t("form.decimals"), type: "number" },
+    { name: "contextEntity", label: t("form.contextEntity"), type: "text" },
+  ];
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            XBRL/iXBRL-Tagging
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Inline-XBRL-Markierung f&uuml;r regulatorische Einreichungen (ESEF,
-            CSRD, SEC)
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
+          <p className="text-sm text-gray-500 mt-1">{t("subtitle")}</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -163,15 +257,20 @@ export default function XbrlTaggingPage() {
             size="sm"
             onClick={fetchData}
             disabled={isFetching}
+            aria-label={ta("refresh")}
           >
             <RefreshCcw
               size={14}
               className={isFetching ? "animate-spin" : ""}
             />
           </Button>
-          <Button size="sm">
+          <Button
+            size="sm"
+            onClick={() => setAssignFor("")}
+            disabled={taggable.length === 0}
+          >
             <Plus size={14} className="mr-1" />
-            Tag zuweisen
+            {t("assignTag")}
           </Button>
         </div>
       </div>
@@ -183,7 +282,7 @@ export default function XbrlTaggingPage() {
             <div className="flex items-center gap-2 mb-2">
               <BookOpen className="h-5 w-5 text-blue-600" />
               <span className="text-xs font-medium text-gray-600">
-                Taxonomien geladen
+                {t("kpi.taxonomiesLoaded")}
               </span>
             </div>
             <p className="text-2xl font-bold text-gray-900">
@@ -196,7 +295,7 @@ export default function XbrlTaggingPage() {
             <div className="flex items-center gap-2 mb-2">
               <Tags className="h-5 w-5 text-green-600" />
               <span className="text-xs font-medium text-gray-600">
-                Tags zugewiesen
+                {t("kpi.tagsAssigned")}
               </span>
             </div>
             <p className="text-2xl font-bold text-gray-900">
@@ -209,7 +308,7 @@ export default function XbrlTaggingPage() {
             <div className="flex items-center gap-2 mb-2">
               <AlertCircle className="h-5 w-5 text-orange-600" />
               <span className="text-xs font-medium text-gray-600">
-                Offene Tags
+                {t("kpi.openTags")}
               </span>
             </div>
             <p className="text-2xl font-bold text-orange-600">
@@ -222,7 +321,7 @@ export default function XbrlTaggingPage() {
             <div className="flex items-center gap-2 mb-2">
               <CheckCircle2 className="h-5 w-5 text-purple-600" />
               <span className="text-xs font-medium text-gray-600">
-                Validierungsstatus
+                {t("kpi.validationStatus")}
               </span>
             </div>
             {kpis ? (
@@ -237,18 +336,18 @@ export default function XbrlTaggingPage() {
       {/* Taxonomy Selector */}
       <div className="flex items-center gap-3">
         <label
-          htmlFor={`${a11yId}-taxonomie`}
+          htmlFor={`${a11yId}-taxonomy`}
           className="text-sm font-medium text-gray-700"
         >
-          Taxonomie:
+          {t("taxonomyLabel")}
         </label>
         <select
-          id={`${a11yId}-taxonomie`}
+          id={`${a11yId}-taxonomy`}
           value={selectedTaxonomy}
           onChange={(e) => setSelectedTaxonomy(e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 text-sm"
         >
-          <option value="">Alle Taxonomien</option>
+          <option value="">{t("allTaxonomies")}</option>
           {taxonomies.map((tax) => (
             <option key={tax.id} value={tax.id}>
               {tax.name} ({tax.version}) &mdash; {tax.standard}
@@ -267,11 +366,9 @@ export default function XbrlTaggingPage() {
           <div className="text-center">
             <Tags className="mx-auto h-10 w-10 text-gray-400" />
             <p className="mt-3 text-sm font-medium text-gray-500">
-              Keine XBRL-Tags vorhanden
+              {t("empty.title")}
             </p>
-            <p className="mt-1 text-xs text-gray-400">
-              Weisen Sie Tags zu, um mit der iXBRL-Markierung zu beginnen.
-            </p>
+            <p className="mt-1 text-xs text-gray-400">{t("empty.hint")}</p>
           </div>
         </div>
       ) : (
@@ -280,19 +377,22 @@ export default function XbrlTaggingPage() {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">
-                  Element-Name
+                  {t("columns.elementName")}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">
-                  Label (DE)
+                  {t("columns.labelDe")}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">
-                  Datentyp
+                  {t("columns.dataType")}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">
-                  Periodentyp
+                  {t("columns.periodType")}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">
-                  Status
+                  {t("columns.status")}
+                </th>
+                <th className="px-4 py-3 text-right font-medium text-gray-600">
+                  {t("columns.actions")}
                 </th>
               </tr>
             </thead>
@@ -302,16 +402,183 @@ export default function XbrlTaggingPage() {
                   <td className="px-4 py-3 font-mono text-xs text-gray-900">
                     {tag.elementName}
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{tag.labelDe}</td>
-                  <td className="px-4 py-3 text-gray-600">{tag.dataType}</td>
-                  <td className="px-4 py-3 text-gray-600">{tag.periodType}</td>
+                  <td className="px-4 py-3 text-gray-700">{label(tag)}</td>
+                  <td className="px-4 py-3 text-gray-600">
+                    {tag.dataType ?? "-"}
+                  </td>
+                  <td className="px-4 py-3 text-gray-600">
+                    {enumLabel(t, "periodTypes", tag.periodType, "-")}
+                  </td>
                   <td className="px-4 py-3">{statusBadge(tag.status)}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1">
+                      {!tag.isAbstract && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setAssignFor(tag.id)}
+                        >
+                          {t("actions.tag")}
+                        </Button>
+                      )}
+                      {tag.instanceCount > 0 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setFactsFor(tag)}
+                        >
+                          {t("actions.facts", { count: tag.instanceCount })}
+                        </Button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      <RecordFormDialog
+        key={assignFor ?? "none"}
+        open={assignFor !== null}
+        onOpenChange={(o) => !o && setAssignFor(null)}
+        title={t("assignTag")}
+        fields={assignFields}
+        initial={{ tagId: assignFor ?? "" }}
+        submitLabel={ta("create")}
+        cancelLabel={ta("cancel")}
+        onSubmit={async (v) => {
+          const problem = await sendJson(
+            "/api/v1/xbrl/tagging-instances",
+            "POST",
+            {
+              tagId: v.tagId,
+              taggedValue: v.taggedValue,
+              contextPeriod: v.contextPeriod,
+              ...(v.unit ? { unit: v.unit.toUpperCase() } : {}),
+              ...(v.decimals ? { decimals: Number(v.decimals) } : {}),
+              ...(v.contextEntity ? { contextEntity: v.contextEntity } : {}),
+            },
+            t("errors.generic"),
+          );
+          if (!problem) await invalidate();
+          return problem;
+        }}
+      />
+
+      {factsFor && (
+        <FactsDialog
+          tag={factsFor}
+          onClose={() => {
+            setFactsFor(null);
+            void invalidate();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function FactsDialog({ tag, onClose }: { tag: XbrlTag; onClose: () => void }) {
+  const t = useTranslations("reporting.xbrlPage");
+  const sendJson = useSendJson();
+  const ta = useTranslations("actions");
+  const queryClient = useQueryClient();
+  const key = ["xbrl", "facts", tag.id];
+  const { data: facts = [], isPending } = useQuery<Fact[]>({
+    queryKey: key,
+    queryFn: () =>
+      fetchAllPages<Fact>("/api/v1/xbrl/tagging-instances", {
+        params: { tagId: tag.id },
+      }),
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+
+  const act = async (fact: Fact, to: FactStatus) => {
+    const problem = await sendJson(
+      `/api/v1/xbrl/tagging-instances/${fact.id}/status`,
+      "POST",
+      { status: to },
+      t("errors.generic"),
+    );
+    if (problem) toast.error(problem);
+    await refresh();
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle className="font-mono text-base">
+            {tag.elementName}
+          </DialogTitle>
+        </DialogHeader>
+        {isPending ? (
+          <div className="flex justify-center py-6">
+            <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-500">
+                <th className="py-1">{t("form.value")}</th>
+                <th className="py-1">{t("form.contextPeriod")}</th>
+                <th className="py-1">{t("form.unit")}</th>
+                <th className="py-1">{t("columns.status")}</th>
+                <th className="py-1" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {facts.map((f) => (
+                <tr key={f.id}>
+                  <td className="py-1">{f.taggedValue ?? "-"}</td>
+                  <td className="py-1">{f.contextPeriod ?? "-"}</td>
+                  <td className="py-1">{f.unit ?? "-"}</td>
+                  <td className="py-1">
+                    <Badge variant="outline">
+                      {t(`factStatus.${f.status}`)}
+                    </Badge>
+                  </td>
+                  <td className="py-1">
+                    <div className="flex justify-end gap-1">
+                      {FACT_ACTIONS[f.status]?.map((to) => (
+                        <Button
+                          key={to}
+                          size="sm"
+                          variant="outline"
+                          onClick={() => act(f, to)}
+                        >
+                          {t(`factAction.${to}`)}
+                        </Button>
+                      ))}
+                      {(f.status === "draft" || f.status === "rejected") && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600"
+                          onClick={async () => {
+                            const problem = await sendJson(
+                              `/api/v1/xbrl/tagging-instances/${f.id}`,
+                              "DELETE",
+                              undefined,
+                              t("errors.generic"),
+                            );
+                            if (problem) toast.error(problem);
+                            await refresh();
+                          }}
+                        >
+                          {ta("delete")}
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

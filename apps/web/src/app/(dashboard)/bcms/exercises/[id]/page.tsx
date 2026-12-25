@@ -3,6 +3,8 @@
 import { useCallback, useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { ExerciseInjectsPanel } from "@/components/bcms/exercise-injects-panel";
 import { useParams, useRouter } from "next/navigation";
 import { Loader2, ArrowLeft, Plus, CheckCircle } from "lucide-react";
 
@@ -14,6 +16,7 @@ import type {
   BcExerciseFinding,
   ExerciseResult,
 } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const RESULT_COLORS: Record<string, string> = {
   successful: "bg-green-100 text-green-900",
@@ -31,6 +34,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 export default function ExerciseDetailPage() {
   return (
     <ModuleGate moduleKey="bcms">
+      <ModuleTabNav />
       <ExerciseDetailInner />
     </ModuleGate>
   );
@@ -43,12 +47,13 @@ function ExerciseDetailInner() {
   const a11yId = useId();
 
   const t = useTranslations("bcms");
+  const { formatDay } = useDateFormat();
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
 
   const [activeTab, setActiveTab] = useState<
-    "overview" | "objectives" | "findings" | "lessons"
+    "overview" | "objectives" | "findings" | "lessons" | "injects"
   >("overview");
 
   // Complete form
@@ -69,10 +74,10 @@ function ExerciseDetailInner() {
   const [findingDesc, setFindingDesc] = useState("");
   const [addingFinding, setAddingFinding] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Übung und Feststellungen wurden
-  // immer zusammen geladen und gelesen — daher eine Abfrage mit einem Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Exercise and findings were always
+  // loaded and read together — hence one query with one object.
   const {
     data,
     isPending: loading,
@@ -197,7 +202,7 @@ function ExerciseDetailInner() {
             </h1>
             <p className="text-sm text-gray-500">
               {t(`exercise.type.${exercise.exerciseType}`)} |{" "}
-              {exercise.plannedDate}
+              {formatDay(exercise.plannedDate)}
               {exercise.overallResult && (
                 <Badge
                   variant="outline"
@@ -250,7 +255,7 @@ function ExerciseDetailInner() {
                 htmlFor={`${a11yId}-result`}
                 className="block text-xs font-medium text-gray-600 mb-1"
               >
-                Result
+                {t("exercise.result.label")}
               </label>
               <select
                 id={`${a11yId}-result`}
@@ -296,27 +301,29 @@ function ExerciseDetailInner() {
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-gray-200">
-        {(["overview", "objectives", "findings", "lessons"] as const).map(
-          (tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab
-                  ? "border-blue-500 text-blue-600"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {tab === "overview"
-                ? t("bcp.overview")
-                : tab === "objectives"
-                  ? t("exercise.objectives")
-                  : tab === "findings"
-                    ? `${t("exercise.findings")} (${findings.length})`
-                    : t("exercise.lessonsLearned")}
-            </button>
-          ),
-        )}
+        {(
+          ["overview", "objectives", "findings", "lessons", "injects"] as const
+        ).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === tab
+                ? "border-blue-500 text-blue-600"
+                : "border-transparent text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            {tab === "overview"
+              ? t("bcp.overview")
+              : tab === "objectives"
+                ? t("exercise.objectives")
+                : tab === "findings"
+                  ? `${t("exercise.findings")} (${findings.length})`
+                  : tab === "lessons"
+                    ? t("exercise.lessonsLearned")
+                    : t("exercise.injects.tab")}
+          </button>
+        ))}
       </div>
 
       {/* Overview */}
@@ -353,7 +360,7 @@ function ExerciseDetailInner() {
                 {t("exercise.plannedDate")}
               </dt>
               <dd className="text-sm text-gray-900 mt-1">
-                {exercise.plannedDate}
+                {formatDay(exercise.plannedDate)}
               </dd>
             </div>
             <div>
@@ -361,9 +368,13 @@ function ExerciseDetailInner() {
                 {t("exercise.duration")}
               </dt>
               <dd className="text-sm text-gray-900 mt-1">
-                {exercise.plannedDurationHours ?? "-"}h planned
+                {t("exercise.durationPlannedHours", {
+                  hours: exercise.plannedDurationHours ?? "-",
+                })}
                 {exercise.actualDurationHours
-                  ? ` / ${exercise.actualDurationHours}h actual`
+                  ? ` / ${t("exercise.durationActualHours", {
+                      hours: exercise.actualDurationHours,
+                    })}`
                   : ""}
               </dd>
             </div>
@@ -497,7 +508,9 @@ function ExerciseDetailInner() {
                       )}
                       {finding.recommendation && (
                         <p className="text-xs text-blue-600 mt-2">
-                          Recommendation: {finding.recommendation}
+                          {t("exercise.recommendation", {
+                            text: finding.recommendation,
+                          })}
                         </p>
                       )}
                     </div>
@@ -510,6 +523,9 @@ function ExerciseDetailInner() {
       )}
 
       {/* Lessons Learned */}
+      {/* [OP-397] */}
+      {activeTab === "injects" && <ExerciseInjectsPanel exerciseId={id} />}
+
       {activeTab === "lessons" && (
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           {exercise.lessonsLearned ? (

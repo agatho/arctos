@@ -122,7 +122,7 @@ function CreateIncidentInner() {
             type="text"
             value={incidentType}
             onChange={(e) => setIncidentType(e.target.value)}
-            placeholder="e.g. malware, phishing, data_loss"
+            placeholder={t("incidentTypePlaceholder")}
             className="h-10 w-full rounded-md border border-gray-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>

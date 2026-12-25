@@ -13,9 +13,9 @@ interface HeaderProps {
 }
 
 export function Header({ onMobileMenuToggle, currentOrgId }: HeaderProps) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Der einzige eigene Text dieser Leiste
-  // ist der zugaengliche Name des Hamburger-Knopfes — und genau der ist der
-  // einzige Weg, auf einem schmalen Bildschirm ueberhaupt zu navigieren.
+  // [ARCTOS-FULL-2026-08-31 · OP-070] The only text of this bar's own is the
+  // accessible name of the hamburger button — and that button is the only
+  // way to navigate at all on a narrow screen.
   const t = useTranslations("a11y");
   return (
     <header className="h-14 bg-white/90 backdrop-blur-xl border-b border-gray-200/30 flex items-center justify-between px-4 md:px-6">

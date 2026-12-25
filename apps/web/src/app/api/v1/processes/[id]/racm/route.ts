@@ -132,9 +132,9 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Die drei Listenformen
-  // werden aus den Abfragen oben ABGELEITET statt hier erfunden: aendert
-  // sich eine SELECT-Liste, aendert sich der Typ mit.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] The three list shapes are
+  // DERIVED from the queries above instead of being invented here: if a
+  // SELECT list changes, the type changes with it.
   type RiskDetail = {
     id: (typeof stepsWithRisks)[number]["riskId"];
     title: (typeof stepsWithRisks)[number]["riskTitle"];
@@ -162,9 +162,9 @@ export const GET = withErrorHandler(async function GET(
       stepName: string | null;
       lineOfDefense: string | null;
       risks: Set<string>;
-      // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] Die drei Listen werden
-      // aus den Ergebniszeilen der drei Abfragen unten gefuellt; ihre Form
-      // steht dort und wird hier uebernommen.
+      // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] The three lists are
+      // filled from the result rows of the three queries below; their shape
+      // is stated there and adopted here.
       riskDetails: RiskDetail[];
       controls: ControlDetail[];
       findings: FindingDetail[];

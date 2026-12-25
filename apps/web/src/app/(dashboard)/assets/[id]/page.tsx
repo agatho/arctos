@@ -33,6 +33,7 @@ import {
   protectionGoalClassLabel,
 } from "@/components/ui/cia-color-bar";
 import { useTabNavigation } from "@/hooks/use-tab-navigation";
+import { AttackSurfaceCard } from "@/components/assets/attack-surface-card";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -402,12 +403,12 @@ export default function AssetDetailPage() {
   const tCommon = useTranslations("common");
   const { openTab } = useTabNavigation();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`); die Kennung steht im Schluessel.
-  // Eine nicht-ok-Antwort liefert wie vorher `null` (die „nicht
-  // gefunden"-Ansicht); ein Netzfehler landet im Fehlerzustand der Abfrage
-  // und zeigt dieselbe Ansicht.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the identifier is part of the key.
+  // A non-ok response yields `null` as before (the "not
+  // found" view); a network error ends up in the query's error state
+  // and shows the same view.
   const queryClient = useQueryClient();
   const assetQueryKey = ["assets", assetId] as const;
   const {
@@ -437,10 +438,10 @@ export default function AssetDetailPage() {
   }, [refetch]);
 
   // Register tab when asset loads.
-  // [Welle 7a · OP-080] `assetId` fehlte, obwohl Kennung UND Ziel des
-  // Reiters daraus gebaut werden: bei einem Wechsel zwischen zwei Objekten,
-  // ohne dass `asset` sich in der Zwischenzeit auf `null` setzt, wurde der
-  // Reiter unter der ALTEN Kennung mit dem NEUEN Namen angemeldet.
+  // [Wave 7a · OP-080] `assetId` was missing, although the tab's identifier AND
+  // target are built from it: when switching between two objects
+  // without `asset` being set to `null` in between, the
+  // tab was registered under the OLD identifier with the NEW name.
   useEffect(() => {
     if (asset) {
       openTab({
@@ -460,16 +461,17 @@ export default function AssetDetailPage() {
   const handleCiaUpdate = async (field: string, value: number | null) => {
     if (!asset) return;
     try {
+      // [OP-469] The route exports PUT (partial updates); PATCH answered 405.
       const res = await fetch(`/api/v1/assets/${assetId}`, {
-        method: "PATCH",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ [field]: value }),
       });
       if (!res.ok) throw new Error("Failed");
       const json = (await res.json()) as { data: AssetDetail };
-      // [OP-245] Vorher `setAsset(json.data)`: die Antwort des PATCH wird
-      // weiterhin sofort uebernommen, jetzt in den Abfrage-Cache unter
-      // demselben Schluessel — kein zweiter Abruf fuer den Schieberegler.
+      // [OP-245] Previously `setAsset(json.data)`: the PATCH response is
+      // still taken over immediately, now into the query cache under
+      // the same key — no second fetch for the slider.
       queryClient.setQueryData<{
         asset: AssetDetail | null;
         inherited: InheritedCia | null;
@@ -550,6 +552,10 @@ export default function AssetDetailPage() {
           <TabsTrigger value="overview">{t("overview")}</TabsTrigger>
           <TabsTrigger value="cia">{t("ciaDefaults")}</TabsTrigger>
           <TabsTrigger value="work-items">{t("workItemsTab")}</TabsTrigger>
+          {/* [OP-408] */}
+          <TabsTrigger value="attack-surface">
+            {t("attackSurfaceTab")}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -568,6 +574,10 @@ export default function AssetDetailPage() {
 
         <TabsContent value="work-items">
           <WorkItemsTab assetId={assetId} t={t} tWi={tWi} />
+        </TabsContent>
+
+        <TabsContent value="attack-surface">
+          <AttackSurfaceCard assetId={assetId} />
         </TabsContent>
       </Tabs>
     </div>

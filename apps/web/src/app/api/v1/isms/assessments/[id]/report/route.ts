@@ -1,13 +1,13 @@
 // GET /api/v1/isms/assessments/[id]/report
 //
-// Sprint 1.5: Report-Snapshot-Generator. Liefert strukturiertes JSON
-// fuer Report-Viewer + PDF-Export.
+// Sprint 1.5: Report snapshot generator. Returns structured JSON
+// for the report viewer + PDF export.
 //
-// Sections (wie in 01-isms-assessment-plan.md §3.7.1):
-//   - Executive Summary (Maturity-Score, #Findings, Top-3-Risks)
-//   - Scope + Methodologie
-//   - Per-Framework-Coverage
-//   - Per-Annex-A-Kategorie Maturity-Scoring
+// Sections (as in 01-isms-assessment-plan.md §3.7.1):
+//   - Executive Summary (maturity score, #findings, top 3 risks)
+//   - Scope + methodology
+//   - Per-framework coverage
+//   - Per-Annex-A-category maturity scoring
 //   - Top-10 Findings (by Severity x Coverage-Impact)
 //   - Treatment-Plan-Summary
 
@@ -43,7 +43,7 @@ export const GET = withErrorHandler(async function GET(
   const moduleCheck = await requireModule("isms", ctx.orgId, "GET");
   if (moduleCheck) return moduleCheck;
 
-  // Run + Org laden
+  // Load run + org
   const [runRow] = await db
     .select({
       run: assessmentRun,
@@ -61,7 +61,7 @@ export const GET = withErrorHandler(async function GET(
   }
   const run = runRow.run;
 
-  // Evals aggregieren
+  // Aggregate evals
   const evals = await db
     .select({
       id: assessmentControlEval.id,
@@ -81,13 +81,13 @@ export const GET = withErrorHandler(async function GET(
       ),
     );
 
-  // Result-Distribution
+  // Result distribution
   const resultDistribution: Record<string, number> = {};
   for (const e of evals) {
     resultDistribution[e.result] = (resultDistribution[e.result] ?? 0) + 1;
   }
 
-  // Maturity-Score (Average currentMaturity wo gesetzt)
+  // Maturity score (average currentMaturity where set)
   const maturityScores = evals
     .map((e) => e.currentMaturity)
     .filter((m): m is number => m !== null && m !== undefined);
@@ -114,7 +114,7 @@ export const GET = withErrorHandler(async function GET(
     }
   }
 
-  // Top-10 Findings im Kontext dieses Runs
+  // Top 10 findings in the context of this run
   const recentFindings = await db
     .select({
       id: finding.id,
@@ -171,7 +171,7 @@ export const GET = withErrorHandler(async function GET(
       (decisionDistribution[r.decision] ?? 0) + 1;
   }
 
-  // Per-Catalog-Category Maturity
+  // Per-catalogue-category maturity
   const catalogCategories = await db
     .select({
       catalogName: catalog.name,

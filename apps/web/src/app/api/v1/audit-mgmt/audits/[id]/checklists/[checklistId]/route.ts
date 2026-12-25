@@ -41,9 +41,9 @@ export const GET = withErrorHandler(async function GET(
 });
 // DELETE /api/v1/audit-mgmt/audits/[id]/checklists/[checklistId]
 // Hard-deletes the checklist and (via FK cascade) all its items.
-// auditChecklist hat kein deletedAt-Feld, daher echter DELETE.
-// Wir verhindern das Löschen, wenn das Parent-Audit bereits closed/
-// reported ist — sonst würde die Report-Integrität brechen.
+// auditChecklist has no deletedAt field, hence a real DELETE.
+// We prevent deletion when the parent audit is already closed/
+// reported — otherwise the report integrity would break.
 export const DELETE = withErrorHandler(async function DELETE(
   req: Request,
   { params }: RouteParams,
@@ -71,23 +71,24 @@ export const DELETE = withErrorHandler(async function DELETE(
     return Response.json({ error: "Audit not found" }, { status: 404 });
   }
 
-  // Nach "completed" sind Checklisten Teil des Audit-Arbeitspapiers
-  // und dürfen nicht mehr verändert/gelöscht werden (ISO 27001 9.2 /
-  // IIA 2330 — Arbeitspapier-Aufbewahrung).
+  // After "completed", checklists are part of the audit working papers
+  // and must no longer be changed/deleted (ISO 27001 9.2 /
+  // IIA 2330 — retention of working papers).
   if (parentAudit.status === "completed") {
     return Response.json(
       {
         error:
-          "Checklisten eines abgeschlossenen Audits können nicht mehr gelöscht werden (Arbeitspapier-Integrität).",
+          "Checklists of a completed audit can no longer be deleted (working-paper integrity).",
+        detailCode: "record_locked",
       },
       { status: 409 },
     );
   }
 
   const deleted = await withAuditContext(ctx, async (tx) => {
-    // Items löschen wir explizit (Cascade-FK existiert zwar, aber
-    // wir wollen den Delete in derselben Audit-Context-Transaktion
-    // damit access_log / audit_trigger beide Tabellen sieht).
+    // We delete the items explicitly (a cascade FK does exist, but we
+    // want the delete in the same audit context transaction, so that
+    // access_log / audit_trigger see both tables).
     await tx
       .delete(auditChecklistItem)
       .where(

@@ -18,6 +18,21 @@ VALUES (
   'control', 'platform', 'nist_800_53_r5', 'rev5', 'en', true, '{isms,ics,erm}'
 ) ON CONFLICT (id) DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "nist_800_53_r5" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('nist_800_53_r5', 'NIST SP 800-53 Rev. 5', 'NIST Special Publication 800-53 Revision 5: Sicherheits- und Datenschutzmaßnahmen für Informationssysteme und Organisationen. 20 Maßnahmenfamilien zu Zugriff, Protokollierung, Sensibilisierung, Konfiguration, Notfallvorsorge, Identifizierung, Reaktion auf Vorfälle, Wartung, Datenträgern, physischer Sicherheit, Planung, Personal, Risikobewertung, Systemdiensten, Kommunikation, Integrität, Lieferkette und Datenschutz.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_order, status) VALUES
 -- ── Family Headers (20) ────────────────────────────────────────────────────
 ('c0000000-0000-0000-0000-800530000001', 'AC', 'Access Control', 'Control of logical access to information and information systems', 0, 100, 'active'),
@@ -190,3 +205,149 @@ INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_orde
 ON CONFLICT (catalog_id, code) DO NOTHING;
 
 -- Done. 20 family headers + 100+ key controls = ~120 NIST 800-53 entries
+
+-- >>> [OP-492] translations for "nist_800_53_r5" — generated from sql/catalog-i18n/nist_800_53_r5.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('AC', NULL, 'Zugriffskontrolle', NULL, 'Steuerung des logischen Zugriffs auf Informationen und Informationssysteme'),
+  ('AC-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie und Verfahren zur Zugriffskontrolle erstellen, dokumentieren und verbreiten'),
+  ('AC-2', NULL, 'Kontenverwaltung', NULL, 'Kontotypen, Gruppen- und Rollenzugehörigkeiten sowie Berechtigungen festlegen und dokumentieren'),
+  ('AC-3', NULL, 'Durchsetzung des Zugriffs', NULL, 'Genehmigte Berechtigungen für den logischen Zugriff durchsetzen'),
+  ('AC-4', NULL, 'Steuerung des Informationsflusses', NULL, 'Genehmigte Berechtigungen für Informationsflüsse innerhalb von und zwischen Systemen durchsetzen'),
+  ('AC-5', NULL, 'Funktionstrennung', NULL, 'Aufgaben einzelner Personen trennen und diese Trennung dokumentieren'),
+  ('AC-6', NULL, 'Minimale Rechte', NULL, 'Das Prinzip der minimalen Rechte (Least Privilege) anwenden'),
+  ('AC-7', NULL, 'Fehlgeschlagene Anmeldeversuche', NULL, 'Eine Obergrenze für aufeinanderfolgende ungültige Anmeldeversuche durchsetzen'),
+  ('AC-17', NULL, 'Fernzugriff', NULL, 'Nutzungsbeschränkungen und Umsetzungsvorgaben für den Fernzugriff festlegen und dokumentieren'),
+  ('AC-18', NULL, 'Drahtloser Zugriff', NULL, 'Nutzungsbeschränkungen für den drahtlosen Zugriff festlegen und dokumentieren'),
+  ('AC-19', NULL, 'Zugriffskontrolle für mobile Endgeräte', NULL, 'Nutzungsbeschränkungen für mobile Endgeräte festlegen und dokumentieren'),
+  ('AT', NULL, 'Sensibilisierung und Schulung', NULL, 'Sicherheitssensibilisierung und rollenbezogene Schulung der Beschäftigten'),
+  ('AT-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zu Sensibilisierung und Schulung erstellen und verbreiten'),
+  ('AT-2', NULL, 'Grundlagenschulung und Sensibilisierung', NULL, 'Systembenutzern Grundlagenschulungen zu Informationssicherheit und Datenschutz anbieten'),
+  ('AT-3', NULL, 'Rollenbezogene Schulung', NULL, 'Vor der Zugriffsgewährung rollenbezogene Schulungen zu Informationssicherheit und Datenschutz durchführen'),
+  ('AT-4', NULL, 'Schulungsnachweise', NULL, 'Schulungsaktivitäten zu Informationssicherheit und Datenschutz dokumentieren und überwachen'),
+  ('AU', NULL, 'Protokollierung und Nachvollziehbarkeit', NULL, 'Protokollierung prüfungsrelevanter Ereignisse und Nachvollziehbarkeit'),
+  ('AU-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zu Protokollierung und Nachvollziehbarkeit erstellen und verbreiten'),
+  ('AU-2', NULL, 'Ereignisprotokollierung', NULL, 'Die Arten der zu protokollierenden Ereignisse festlegen'),
+  ('AU-3', NULL, 'Inhalt von Protokolleinträgen', NULL, 'Sicherstellen, dass Protokolleinträge Wer, Was, Wann, Wo, Quelle und Ergebnis enthalten'),
+  ('AU-6', NULL, 'Überprüfung, Analyse und Berichterstattung von Protokolleinträgen', NULL, 'Protokolleinträge überprüfen und analysieren'),
+  ('AU-9', NULL, 'Schutz von Protokollinformationen', NULL, 'Protokollinformationen und Protokollierungswerkzeuge vor unbefugtem Zugriff schützen'),
+  ('AU-12', NULL, 'Erzeugung von Protokolleinträgen', NULL, 'Die Fähigkeit bereitstellen, Protokolleinträge für die prüfungsrelevanten Ereignisse zu erzeugen'),
+  ('CA', NULL, 'Bewertung, Autorisierung und Überwachung', NULL, 'Systembewertung, Betriebsgenehmigung (ATO) und kontinuierliche Überwachung'),
+  ('CA-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zu Bewertung, Autorisierung und Überwachung erstellen und verbreiten'),
+  ('CA-2', NULL, 'Bewertung von Kontrollen', NULL, 'Einen Bewertungsplan für Kontrollen erstellen und die Kontrollen bewerten'),
+  ('CA-3', NULL, 'Informationsaustausch', NULL, 'Den Informationsaustausch zwischen Systemen genehmigen und steuern'),
+  ('CA-5', NULL, 'Maßnahmenplan und Meilensteine', NULL, 'Maßnahmenpläne mit Meilensteinen (POA&M) erstellen und aktualisieren'),
+  ('CA-7', NULL, 'Kontinuierliche Überwachung', NULL, 'Eine Strategie zur kontinuierlichen Überwachung entwickeln und umsetzen'),
+  ('CM', NULL, 'Konfigurationsmanagement', NULL, 'Basiskonfigurationen, Änderungssteuerung und Konfigurationseinstellungen'),
+  ('CM-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zum Konfigurationsmanagement erstellen und verbreiten'),
+  ('CM-2', NULL, 'Basiskonfiguration', NULL, 'Eine aktuelle Basiskonfiguration erstellen, dokumentieren und pflegen'),
+  ('CM-3', NULL, 'Steuerung von Konfigurationsänderungen', NULL, 'Änderungen an der Basiskonfiguration festlegen, dokumentieren und umsetzen'),
+  ('CM-6', NULL, 'Konfigurationseinstellungen', NULL, 'Konfigurationseinstellungen im Einklang mit den Sicherheitsanforderungen festlegen und dokumentieren'),
+  ('CM-7', NULL, 'Minimale Funktionalität', NULL, 'Das System so konfigurieren, dass es nur die unbedingt erforderlichen Funktionen bereitstellt'),
+  ('CM-8', NULL, 'Inventar der Systemkomponenten', NULL, 'Ein Inventar der Systemkomponenten erstellen und dokumentieren'),
+  ('CP', NULL, 'Notfallplanung', NULL, 'Notfallplanung, Datensicherung, Wiederherstellung und Ausweichstandorte für Systeme'),
+  ('CP-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Notfallplanung erstellen und verbreiten'),
+  ('CP-2', NULL, 'Notfallplan', NULL, 'Einen Notfallplan erstellen, der die identifizierten Notfallszenarien abdeckt'),
+  ('CP-3', NULL, 'Notfallschulung', NULL, 'Die Beschäftigten für den Notfall schulen'),
+  ('CP-4', NULL, 'Test des Notfallplans', NULL, 'Den Notfallplan in festgelegten Abständen testen'),
+  ('CP-9', NULL, 'Systemdatensicherung', NULL, 'Datensicherungen im Einklang mit den Wiederherstellungszielen durchführen'),
+  ('CP-10', NULL, 'Systemwiederherstellung und Wiederaufbau', NULL, 'Die Wiederherstellung und den Wiederaufbau des Systems nach einer Störung sicherstellen'),
+  ('IA', NULL, 'Identifikation und Authentisierung', NULL, 'Identifikation und Authentisierung organisationsinterner und organisationsexterner Benutzer'),
+  ('IA-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zu Identifikation und Authentisierung erstellen und verbreiten'),
+  ('IA-2', NULL, 'Identifikation und Authentisierung (organisationsinterne Benutzer)', NULL, 'Organisationsinterne Benutzer eindeutig identifizieren und authentisieren'),
+  ('IA-3', NULL, 'Identifikation und Authentisierung von Geräten', NULL, 'Geräte vor dem Verbindungsaufbau eindeutig identifizieren und authentisieren'),
+  ('IA-5', NULL, 'Verwaltung von Authentisierungsmitteln', NULL, 'Authentisierungsmittel des Systems (Passwörter, Token, biometrische Merkmale) verwalten'),
+  ('IA-7', NULL, 'Authentisierung kryptografischer Module', NULL, 'Mechanismen zur Authentisierung gegenüber kryptografischen Modulen umsetzen'),
+  ('IA-8', NULL, 'Identifikation und Authentisierung (organisationsexterne Benutzer)', NULL, 'Organisationsexterne Benutzer eindeutig identifizieren und authentisieren'),
+  ('IR', NULL, 'Reaktion auf Sicherheitsvorfälle', NULL, 'Schulung, Test, Behandlung und Meldung im Rahmen der Reaktion auf Sicherheitsvorfälle'),
+  ('IR-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Reaktion auf Sicherheitsvorfälle erstellen und verbreiten'),
+  ('IR-2', NULL, 'Schulung zur Reaktion auf Sicherheitsvorfälle', NULL, 'Die Beschäftigten in der Reaktion auf Sicherheitsvorfälle schulen'),
+  ('IR-4', NULL, 'Behandlung von Sicherheitsvorfällen', NULL, 'Eine Fähigkeit zur Behandlung von Sicherheitsvorfällen einrichten'),
+  ('IR-5', NULL, 'Überwachung von Sicherheitsvorfällen', NULL, 'Sicherheitsvorfälle nachverfolgen und dokumentieren'),
+  ('IR-6', NULL, 'Meldung von Sicherheitsvorfällen', NULL, 'Sicherheitsvorfälle an die zuständigen Stellen melden'),
+  ('IR-8', NULL, 'Plan zur Reaktion auf Sicherheitsvorfälle', NULL, 'Einen Plan zur Reaktion auf Sicherheitsvorfälle erstellen, verteilen und pflegen'),
+  ('MA', NULL, 'Wartung', NULL, 'Kontrollierte Systemwartung und Fernwartung'),
+  ('MA-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Wartung erstellen und verbreiten'),
+  ('MA-2', NULL, 'Kontrollierte Wartung', NULL, 'Systemwartung planen, dokumentieren und die Wartungsaufzeichnungen überprüfen'),
+  ('MA-4', NULL, 'Fernwartung', NULL, 'Fernwartungs- und Ferndiagnoseaktivitäten genehmigen, überwachen und steuern'),
+  ('MP', NULL, 'Schutz von Datenträgern', NULL, 'Schutz, Transport, Bereinigung und Vernichtung von Datenträgern'),
+  ('MP-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zum Schutz von Datenträgern erstellen und verbreiten'),
+  ('MP-2', NULL, 'Zugriff auf Datenträger', NULL, 'Den Zugriff auf digitale und nicht digitale Datenträger beschränken'),
+  ('MP-3', NULL, 'Kennzeichnung von Datenträgern', NULL, 'Systemdatenträger mit Hinweisen auf Verteilungsbeschränkungen kennzeichnen'),
+  ('MP-6', NULL, 'Bereinigung von Datenträgern', NULL, 'Datenträger vor Entsorgung, Herausgabe aus dem Verfügungsbereich der Organisation oder Wiederverwendung bereinigen'),
+  ('PE', NULL, 'Physischer und umgebungsbezogener Schutz', NULL, 'Physischer Zutritt, Umgebungsbedingungen, Brandschutz und Betriebsmittel'),
+  ('PE-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zum physischen und umgebungsbezogenen Schutz erstellen und verbreiten'),
+  ('PE-2', NULL, 'Zutrittsberechtigungen', NULL, 'Physische Zutrittsberechtigungen erstellen, genehmigen und pflegen'),
+  ('PE-3', NULL, 'Zutrittskontrolle', NULL, 'Physische Zutrittsberechtigungen an Ein- und Ausgängen durchsetzen'),
+  ('PE-6', NULL, 'Überwachung des physischen Zutritts', NULL, 'Den physischen Zutritt überwachen, um physische Sicherheitsvorfälle zu erkennen und darauf zu reagieren'),
+  ('PE-13', NULL, 'Brandschutz', NULL, 'Einrichtungen zur Branderkennung und Brandbekämpfung einsetzen'),
+  ('PE-14', NULL, 'Umgebungskontrollen', NULL, 'Temperatur und Luftfeuchtigkeit in zulässigen Bereichen halten'),
+  ('PL', NULL, 'Planung', NULL, 'Sicherheits- und Datenschutzplanung, Systemsicherheitspläne'),
+  ('PL-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Planung erstellen und verbreiten'),
+  ('PL-2', NULL, 'System-Sicherheits- und Datenschutzpläne', NULL, 'Einen Systemsicherheitsplan (SSP) erstellen, der das System und die Sicherheitsanforderungen beschreibt'),
+  ('PL-4', NULL, 'Verhaltensregeln', NULL, 'Verhaltensregeln für Benutzer festlegen'),
+  ('PL-8', NULL, 'Sicherheits- und Datenschutzarchitekturen', NULL, 'Sicherheits- und Datenschutzarchitekturen für das System entwickeln'),
+  ('PM', NULL, 'Programmmanagement', NULL, 'Management des Informationssicherheits- und Datenschutzprogramms'),
+  ('PM-1', NULL, 'Plan des Informationssicherheitsprogramms', NULL, 'Einen organisationsweiten Plan für das Informationssicherheitsprogramm erstellen und verbreiten'),
+  ('PM-9', NULL, 'Risikomanagementstrategie', NULL, 'Eine umfassende Risikomanagementstrategie entwickeln'),
+  ('PM-30', NULL, 'Strategie für das Lieferketten-Risikomanagement', NULL, 'Eine organisationsweite Strategie für das Lieferketten-Risikomanagement (SCRM) entwickeln'),
+  ('PS', NULL, 'Personelle Sicherheit', NULL, 'Sicherheitsüberprüfung, Versetzung, Beendigung des Beschäftigungsverhältnisses und Sanktionen'),
+  ('PS-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur personellen Sicherheit erstellen und verbreiten'),
+  ('PS-3', NULL, 'Sicherheitsüberprüfung von Personal', NULL, 'Personen vor der Zugriffsgewährung überprüfen'),
+  ('PS-4', NULL, 'Beendigung des Beschäftigungsverhältnisses', NULL, 'Zugriffe bei Beendigung des Beschäftigungsverhältnisses entziehen'),
+  ('PS-5', NULL, 'Versetzung von Personal', NULL, 'Den fortbestehenden betrieblichen Bedarf für bestehende logische Zugriffe überprüfen und bestätigen'),
+  ('PS-6', NULL, 'Zugangsvereinbarungen', NULL, 'Zugangsvereinbarungen für die Systeme der Organisation erstellen und dokumentieren'),
+  ('PT', NULL, 'Verarbeitung personenbezogener Daten und Transparenz', NULL, 'Datenschutzkontrollen für die Verarbeitung personenbezogener Daten'),
+  ('PT-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Verarbeitung personenbezogener Daten und zur Transparenz erstellen und verbreiten'),
+  ('PT-2', NULL, 'Befugnis zur Verarbeitung personenbezogener Daten', NULL, 'Die Rechtsgrundlage, die die Verarbeitung personenbezogener Daten erlaubt, bestimmen und dokumentieren'),
+  ('PT-3', NULL, 'Zwecke der Verarbeitung personenbezogener Daten', NULL, 'Die Zwecke der Verarbeitung personenbezogener Daten festlegen und dokumentieren'),
+  ('PT-5', NULL, 'Datenschutzhinweis', NULL, 'Betroffene Personen über die Verarbeitung ihrer personenbezogenen Daten informieren'),
+  ('RA', NULL, 'Risikobeurteilung', NULL, 'Risikobeurteilung, Schwachstellenscans und Threat Hunting'),
+  ('RA-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Risikobeurteilung erstellen und verbreiten'),
+  ('RA-2', NULL, 'Sicherheitskategorisierung', NULL, 'Das System und die von ihm verarbeiteten Informationen kategorisieren'),
+  ('RA-3', NULL, 'Risikobeurteilung', NULL, 'Eine Risikobeurteilung durchführen und die Ergebnisse dokumentieren'),
+  ('RA-5', NULL, 'Schwachstellenüberwachung und -scans', NULL, 'Auf Schwachstellen überwachen und scannen'),
+  ('RA-7', NULL, 'Risikobehandlung', NULL, 'Auf die Feststellungen aus Sicherheits- und Datenschutz-Risikobeurteilungen reagieren'),
+  ('RA-9', NULL, 'Kritikalitätsanalyse', NULL, 'Kritische Systemkomponenten und -funktionen identifizieren'),
+  ('SA', NULL, 'Beschaffung von Systemen und Dienstleistungen', NULL, 'Beschaffungsprozesse, Lieferantenrisiken und sichere Entwicklung'),
+  ('SA-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur Beschaffung von Systemen und Dienstleistungen erstellen und verbreiten'),
+  ('SA-3', NULL, 'Systementwicklungslebenszyklus', NULL, 'Das System mithilfe eines Entwicklungslebenszyklus (SDLC) steuern, der Sicherheit und Datenschutz berücksichtigt'),
+  ('SA-4', NULL, 'Beschaffungsprozess', NULL, 'Sicherheits- und Datenschutzanforderungen in Beschaffungsverträge aufnehmen'),
+  ('SA-9', NULL, 'Externe Systemdienste', NULL, 'Anbieter externer Systemdienste zur Einhaltung der Sicherheits- und Datenschutzanforderungen verpflichten'),
+  ('SA-11', NULL, 'Tests und Bewertung durch Entwickler', NULL, 'Tests und Bewertungen durch die Entwickler verlangen'),
+  ('SA-15', NULL, 'Entwicklungsprozess, Standards und Werkzeuge', NULL, 'Entwickler zur Einhaltung eines dokumentierten Prozesses verpflichten'),
+  ('SC', NULL, 'System- und Kommunikationsschutz', NULL, 'Kryptografie, Netzwerkschutz und Trennung von Anwendungen'),
+  ('SC-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zum System- und Kommunikationsschutz erstellen und verbreiten'),
+  ('SC-7', NULL, 'Schutz der Systemgrenzen', NULL, 'Die Kommunikation an der externen Systemgrenze überwachen und steuern'),
+  ('SC-8', NULL, 'Vertraulichkeit und Integrität bei der Übertragung', NULL, 'Vertraulichkeit und Integrität übertragener Informationen schützen'),
+  ('SC-12', NULL, 'Erzeugung und Verwaltung kryptografischer Schlüssel', NULL, 'Kryptografische Schlüssel erzeugen und verwalten'),
+  ('SC-13', NULL, 'Kryptografischer Schutz', NULL, 'Zugelassene kryptografische Verfahren einsetzen'),
+  ('SC-28', NULL, 'Schutz gespeicherter Informationen', NULL, 'Vertraulichkeit und Integrität gespeicherter Informationen (Data at Rest) schützen'),
+  ('SI', NULL, 'System- und Informationsintegrität', NULL, 'Fehlerbehebung, Schutz vor Schadcode und Systemüberwachung'),
+  ('SI-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zur System- und Informationsintegrität erstellen und verbreiten'),
+  ('SI-2', NULL, 'Fehlerbehebung', NULL, 'Systemfehler identifizieren, melden und beheben'),
+  ('SI-3', NULL, 'Schutz vor Schadcode', NULL, 'Schutzmaßnahmen gegen Schadcode umsetzen'),
+  ('SI-4', NULL, 'Systemüberwachung', NULL, 'Das System überwachen, um Angriffe und Hinweise auf mögliche Angriffe zu erkennen'),
+  ('SI-7', NULL, 'Integrität von Software, Firmware und Informationen', NULL, 'Werkzeuge zur Integritätsprüfung einsetzen, um unbefugte Änderungen zu erkennen'),
+  ('SR', NULL, 'Lieferketten-Risikomanagement', NULL, 'Richtlinie, Plan und Kontrollen für das Lieferketten-Risikomanagement'),
+  ('SR-1', NULL, 'Richtlinie und Verfahren', NULL, 'Richtlinie zum Lieferketten-Risikomanagement erstellen und verbreiten'),
+  ('SR-2', NULL, 'Plan für das Lieferketten-Risikomanagement', NULL, 'Einen Plan für das Lieferketten-Risikomanagement erstellen, umsetzen und aktualisieren'),
+  ('SR-3', NULL, 'Kontrollen und Prozesse in der Lieferkette', NULL, 'Einen Prozess zur Identifizierung und Behebung von Schwächen in der Lieferkette einrichten'),
+  ('SR-5', NULL, 'Beschaffungsstrategien, -werkzeuge und -methoden', NULL, 'Beschaffungsstrategien einsetzen, die Lieferkettenrisiken mindern'),
+  ('SR-6', NULL, 'Bewertung und Überprüfung von Lieferanten', NULL, 'Die mit Lieferanten verbundenen Lieferkettenrisiken bewerten und überprüfen'),
+  ('SR-11', NULL, 'Echtheit von Komponenten', NULL, 'Eine Richtlinie und Verfahren gegen gefälschte Komponenten erstellen und umsetzen')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'nist_800_53_r5'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

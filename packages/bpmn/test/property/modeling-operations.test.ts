@@ -1,6 +1,6 @@
 /**
  * The property test over modeling operations — the sharpest test in this
- * package and, per plan §6.1, "der wichtigste Test des Vorhabens".
+ * package and, per plan §6.1, "the most important test of the undertaking".
  *
  * It generates random but structurally valid operation sequences, runs them,
  * and checks the model invariants after **every** step. A failure is shrunk to

@@ -4,6 +4,7 @@
 // POST /organizations/[id]/branding/logo).
 
 import { db, organization, orgBranding } from "@grc/db";
+import { resolveTimeZone } from "@grc/shared/locales";
 import { eq } from "drizzle-orm";
 import { existsSync } from "fs";
 import { join } from "path";
@@ -25,6 +26,7 @@ export async function loadReportBranding(
       confidentialityNotice: orgBranding.confidentialityNotice,
       logoPath: orgBranding.logoPath,
       reportTemplate: orgBranding.reportTemplate,
+      timeZone: organization.timeZone,
     })
     .from(organization)
     .leftJoin(orgBranding, eq(orgBranding.orgId, organization.id))
@@ -48,5 +50,7 @@ export async function loadReportBranding(
     // Left join yields null when no org_branding row exists; the mock DB
     // in tests yields undefined — both degrade to "standard".
     reportTemplate: resolveReportStyle(row?.reportTemplate),
+    // [OP-506] Timestamps in the document in the organisation's zone.
+    timeZone: resolveTimeZone(row?.timeZone),
   };
 }

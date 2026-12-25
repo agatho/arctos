@@ -39,6 +39,7 @@ interface OrgRiskSummary {
 // ---------------------------------------------------------------------------
 
 function CompactHeatMap({ data }: { data: OrgRiskSummary[] }) {
+  const t = useTranslations("risk.group");
   // Simplified consolidated view: bubble chart by avgScore and totalRisks
   const maxRisks = Math.max(1, ...data.map((d) => d.totalRisks));
 
@@ -76,17 +77,21 @@ function CompactHeatMap({ data }: { data: OrgRiskSummary[] }) {
               height: radius,
               transform: "translate(-50%, -50%)",
             }}
-            title={`${org.orgName}: ${org.totalRisks} risks, avg ${org.avgScore}`}
+            title={t("bubbleTitle", {
+              org: org.orgName,
+              count: org.totalRisks,
+              avg: org.avgScore,
+            })}
           >
             {org.orgCode?.slice(0, 3) ?? org.orgName.slice(0, 2)}
           </div>
         );
       })}
       <div className="absolute bottom-1 right-2 text-[9px] text-gray-400">
-        Avg Score &rarr;
+        {t("axisAvgScore")} &rarr;
       </div>
       <div className="absolute top-1 left-1 text-[9px] text-gray-400">
-        &uarr; Risk Count
+        &uarr; {t("axisRiskCount")}
       </div>
     </div>
   );
@@ -104,10 +109,10 @@ function GroupRiskContent() {
   // Fetch
   // ---------------------------------------------------------------------------
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher und landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws as
+  // before and ends up in the query's error state.
   const {
     data = [],
     isPending: loading,
@@ -122,10 +127,10 @@ function GroupRiskContent() {
     },
   });
 
-  // Org filter checkboxes. Die Auswahl wurde bisher beim Abruf aus der
-  // Antwort befuellt (alle Organisationen angehakt). Ohne Zustandsspiegel
-  // heisst `null` jetzt „alle geladenen"; erst ein Klick des Nutzers macht
-  // daraus eine konkrete Menge.
+  // Org filter checkboxes. The selection used to be filled from the
+  // response on fetch (all organisations ticked). Without a state mirror,
+  // `null` now means "all loaded ones"; only a click by the user turns it
+  // into a concrete set.
   const [selectedOrgsState, setSelectedOrgs] = useState<Set<string> | null>(
     null,
   );

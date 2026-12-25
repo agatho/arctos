@@ -108,5 +108,37 @@
     "noTestResults": "No test results yet. Click “Run tests” to execute.",
     "scanned": "{category} – {count} scanned",
     "durationMs": "{ms} ms"
+  },
+  "connectorTypes": {
+    "aws": "AWS",
+    "azure": "Microsoft Azure",
+    "gcp": "Google Cloud",
+    "entra_id": "Microsoft Entra ID",
+    "google_workspace": "Google Workspace",
+    "m365": "Microsoft 365",
+    "git_platform": "Git platform",
+    "issue_tracker": "Issue tracker",
+    "endpoint_mgmt": "Endpoint management",
+    "network_firewall": "Network firewall",
+    "wiki": "Wiki",
+    "hr_system": "HR system",
+    "custom_api": "Custom API",
+    "file_import": "File import"
+  },
+  "authMethods": {
+    "api_key": "API key",
+    "oauth2": "OAuth 2.0",
+    "service_account": "Service account",
+    "basic_auth": "User name and password",
+    "certificate": "Certificate"
+  },
+  "newPage": {
+    "name": "Name",
+    "description": "Description",
+    "connectorType": "Connector type",
+    "authMethod": "Authentication method",
+    "baseUrl": "Base URL (optional)",
+    "cancel": "Cancel",
+    "createFailed": "The connector could not be created."
   }
 }

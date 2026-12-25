@@ -43,8 +43,29 @@ VALUES (
   '{isms,ics}'
 ) ON CONFLICT (id) DO NOTHING;
 
+-- [OP-527] German name and description from the generic catalog with the same
+-- source (set by seed_catalog_iso27001_annex_a.sql, which runs first). Rows
+-- that already match are left alone, so a re-run writes nothing.
+UPDATE control_catalog AS t
+SET name_de = c.name_de,
+    description_de = c.description_de,
+    updated_at = now()
+FROM catalog AS c
+WHERE c.source = t.source
+  AND c.scope = 'platform'
+  AND c.name_de IS NOT NULL
+  AND (t.name_de, t.description_de)
+      IS DISTINCT FROM (c.name_de, c.description_de);
+
 -- Step 2: carry the entries over from `catalog_entry`
-INSERT INTO control_catalog_entry (id, catalog_id, code, title_de, title_en, description_de, description_en, level, sort_order, is_active)
+--
+-- [OP-492] German from `name_de`, English from `name`. Until the generic
+-- entries carried German, `name_de` was NULL, so title_de fell back to the
+-- English name and the German SoA listed every control in English. The texts
+-- are now refreshed on every run (DO UPDATE instead of DO NOTHING), so an
+-- installation seeded earlier picks up the German titles when the reference
+-- seeds run again; rows that already match are left alone.
+INSERT INTO control_catalog_entry (id, catalog_id, code, title_de, title_en, description_de, description_en, title, description, level, sort_order, is_active)
 SELECT
   ce.id,
   'c0000000-0000-0000-0000-270010000106',
@@ -53,10 +74,24 @@ SELECT
   ce.name,
   ce.description_de,
   ce.description,
+  jsonb_build_object('de', COALESCE(ce.name_de, ce.name), 'en', ce.name),
+  NULLIF(jsonb_strip_nulls(jsonb_build_object('de', ce.description_de, 'en', ce.description)), '{}'::jsonb),
   CASE WHEN ce.code ~ '^A\.\d+$' THEN 1 ELSE 2 END,
   COALESCE(ce.sort_order, 0),
   true
 FROM catalog_entry ce
 WHERE ce.catalog_id = 'c0000000-0000-0000-0000-270010000006'
   AND ce.status = 'active'
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET title_de = EXCLUDED.title_de,
+    title_en = EXCLUDED.title_en,
+    description_de = EXCLUDED.description_de,
+    description_en = EXCLUDED.description_en,
+    title = EXCLUDED.title,
+    description = EXCLUDED.description
+WHERE (control_catalog_entry.title_de, control_catalog_entry.title_en,
+       control_catalog_entry.description_de, control_catalog_entry.description_en,
+       control_catalog_entry.title, control_catalog_entry.description)
+      IS DISTINCT FROM (EXCLUDED.title_de, EXCLUDED.title_en,
+                        EXCLUDED.description_de, EXCLUDED.description_en,
+                        EXCLUDED.title, EXCLUDED.description);

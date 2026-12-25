@@ -1,27 +1,30 @@
 /// <reference lib="dom" />
 
 /**
- * Die Textalternative mit GRC-Spalten (Plan §4.3).
+ * The text alternative with GRC columns (Plan §4.3).
  *
- * `BpmnTextAlternative` liefert Nr./Name/Typ/Lane/Vorgänger/Nachfolger. Hier
- * kommt **je aktivem Layer eine Spalte** dazu — aus derselben `describe()`-
- * Methode, aus der auch der zugängliche Name und die Live-Region gespeist
- * werden. Damit ist die Tabelle nicht eine zweite Darstellung, die veralten
- * kann, sondern dieselbe Aussage in anderer Form.
+ * `BpmnTextAlternative` supplies No./Name/Type/Lane/Predecessor/Successor.
+ * Here **one column per active layer** is added — from the same `describe()`
+ * method that also feeds the accessible name and the live region. The table
+ * is therefore not a second representation that can go out of date, but the
+ * same statement in a different form.
  *
- * Nebeneffekt, der den Aufwand doppelt lohnt: Diese Tabelle ist die Antwort auf
- * WCAG 1.4.10 (Reflow bei 320 px) — ein Diagramm-Canvas kann nicht umbrechen,
- * eine Tabelle schon — und sie ist zugleich das, was Menschen für eine
- * Verfahrensdokumentation ohnehin brauchen.
+ * A side effect that makes the effort doubly worthwhile: this table is the
+ * answer to WCAG 1.4.10 (reflow at 320 px) — a diagram canvas cannot reflow,
+ * a table can — and at the same time it is what people need for process
+ * documentation anyway.
  */
 
 import type { Scene } from "../draw/scene";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import {
   buildTextAlternative,
   type TextAlternativeRow,
 } from "../viewer/TextAlternative";
 import { buildGraphOrder, type GraphOrder } from "../viewer/order";
 import type { GrcOverlayModel } from "./engine";
+import { layerTitle } from "./layers";
+import { viewPurpose, viewTitle } from "./views";
 
 export interface GrcTextColumn {
   readonly layerId: string;
@@ -29,7 +32,7 @@ export interface GrcTextColumn {
 }
 
 export interface GrcTextRow extends TextAlternativeRow {
-  /** Layer-ID → Text; fehlt der Eintrag, hat der Layer nichts zu sagen. */
+  /** Layer ID → text; if the entry is missing, the layer has nothing to say. */
   readonly grc: Readonly<Record<string, string>>;
 }
 
@@ -37,7 +40,7 @@ export interface GrcTextAlternative {
   readonly columns: readonly GrcTextColumn[];
   readonly rows: readonly GrcTextRow[];
   readonly prose: string;
-  /** Kopfzeilen, Abdeckungsquoten, Filterhinweise — alles, was über dem Bild steht. */
+  /** Header lines, coverage ratios, filter notes — everything that sits above the picture. */
   readonly notes: readonly string[];
   readonly warnings: readonly string[];
 }
@@ -47,8 +50,9 @@ export function buildGrcTextAlternative(
   model: GrcOverlayModel,
   order?: GraphOrder,
 ): GrcTextAlternative {
+  const text = model.context.text;
   const graph = order ?? buildGraphOrder(scene);
-  const base = buildTextAlternative(scene, graph);
+  const base = buildTextAlternative(scene, graph, text);
 
   const rows: GrcTextRow[] = base.rows.map((row) => {
     const shape = graph.byId.get(row.id)?.shape;
@@ -56,11 +60,10 @@ export function buildGrcTextAlternative(
     if (shape) {
       const decoration = model.elements.get(row.id);
 
-      // Der Spaltentext ist die Vereinigung aus der allgemeinen Beschreibung
-      // des Layers und den Texten der Signale, die er an diesem Element
-      // tatsächlich zeichnet. Das ist keine Bequemlichkeit, sondern die
-      // strukturelle Zusicherung des Auftrags: Was gezeichnet wird, steht auch
-      // in der Tabelle — und zwar wortgleich, nicht sinngemäß.
+      // The column text is the union of the layer's general description and
+      // the texts of the signals it actually draws on this element. That is
+      // not a convenience but the structural guarantee of the brief: what is
+      // drawn is also in the table — word for word, not paraphrased.
       const perLayer = new Map<string, string[]>();
       const add = (layerId: string, text: string | undefined): void => {
         if (text === undefined || text === "") {
@@ -106,30 +109,42 @@ export function buildGrcTextAlternative(
           .join(" ");
       }
       if (decoration?.resolution.dimmed) {
-        grc["_filter"] = "vom Filter nicht erfasst";
+        grc["_filter"] = text.t("grc.textAlternative.filtered");
       }
     }
     return { ...row, grc };
   });
 
-  // Nur Spalten, die irgendwo etwas enthalten — eine leere Spalte je Layer
-  // wäre der schnellste Weg, die Tabelle unbenutzbar zu machen.
+  // Only columns that contain something somewhere — an empty column per
+  // layer would be the fastest way to make the table unusable.
   const columns: GrcTextColumn[] = model.layers
     .filter((layer) => rows.some((row) => row.grc[layer.id] !== undefined))
-    .map((layer) => ({ layerId: layer.id, header: layer.title }));
+    .map((layer) => ({ layerId: layer.id, header: layerTitle(layer, text) }));
   if (rows.some((row) => row.grc["_overflow"] !== undefined)) {
-    columns.push({ layerId: "_overflow", header: "Weitere Hinweise" });
+    columns.push({
+      layerId: "_overflow",
+      header: text.t("grc.overflow.title"),
+    });
   }
   if (rows.some((row) => row.grc["_filter"] !== undefined)) {
-    columns.push({ layerId: "_filter", header: "Filter" });
+    columns.push({
+      layerId: "_filter",
+      header: text.t("grc.textAlternative.filterHeader"),
+    });
   }
 
   const notes = [
-    `Sicht: ${model.view.title} — ${model.view.purpose}`,
-    `Stand der GRC-Daten: ${model.computedAt}`,
+    text.t("grc.textAlternative.noteView", {
+      view: viewTitle(model.view, text),
+      purpose: viewPurpose(model.view, text),
+    }),
+    text.t("grc.textAlternative.noteAsOf", { computedAt: model.computedAt }),
     ...model.banners.map((banner) => banner.signal.describe),
-    ...[...model.edges.values()].map(
-      (edge) => `Kante ${edge.edgeId}: ${edge.descriptions.join(" ")}`,
+    ...[...model.edges.values()].map((edge) =>
+      text.t("grc.textAlternative.noteEdge", {
+        id: edge.edgeId,
+        descriptions: edge.descriptions.join(" "),
+      }),
     ),
   ];
 
@@ -143,10 +158,10 @@ export function buildGrcTextAlternative(
 }
 
 /**
- * Fließtextergänzung: was das Bild über die Struktur hinaus erzählt.
+ * Prose supplement: what the picture tells beyond the structure.
  *
- * Bewusst als eigener Absatz hinter dem Ablauftext — wer den Prozess verstehen
- * will, liest zuerst den Ablauf; wer prüft, liest weiter.
+ * Deliberately a paragraph of its own after the flow text — whoever wants to
+ * understand the process reads the flow first; whoever reviews reads on.
  */
 function grcProse(model: GrcOverlayModel): string {
   const sentences: string[] = [];
@@ -161,22 +176,31 @@ function grcProse(model: GrcOverlayModel): string {
   );
   if (flagged.length > 0) {
     sentences.push(
-      `${String(flagged.length)} Element${flagged.length === 1 ? "" : "e"} tragen GRC-Hinweise in der Sicht „${model.view.title}".`,
+      model.context.text.count("grc.textAlternative.flagged", flagged.length, {
+        view: viewTitle(model.view, model.context.text),
+      }),
     );
   }
   return sentences.join(" ");
 }
 
 /**
- * Baut die Tabelle als echtes DOM.
+ * Builds the table as real DOM.
  *
- * Wie im Viewer bewusst DOM und keine Zeichenkette: nur so lässt sich mit
- * `axe-core` prüfen, dass Kopfzellen, Beschriftung und Zeilenbezug stimmen.
+ * As in the viewer, deliberately DOM and not a string: only then can
+ * `axe-core` check that header cells, caption and row association are
+ * correct.
  */
 export function renderGrcTextAlternativeTable(
   alternative: GrcTextAlternative,
-  options: { readonly caption?: string; readonly id?: string } = {},
+  options: {
+    readonly caption?: string;
+    readonly id?: string;
+    /** [OP-546] Host text for caption and headers; English without one. */
+    readonly text?: BpmnText;
+  } = {},
 ): HTMLTableElement {
+  const text = options.text ?? DEFAULT_BPMN_TEXT;
   const table = document.createElement("table");
   if (options.id) {
     table.id = options.id;
@@ -186,18 +210,20 @@ export function renderGrcTextAlternativeTable(
   const caption = document.createElement("caption");
   caption.textContent =
     options.caption ??
-    `Textalternative mit GRC-Angaben. ${alternative.notes.join(" ")}`;
+    text.t("grc.textAlternative.caption", {
+      notes: alternative.notes.join(" "),
+    });
   table.appendChild(caption);
 
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
   for (const label of [
-    "Nr.",
-    "Name",
-    "Typ",
-    "Lane / Rolle",
-    "Vorgänger",
-    "Nachfolger",
+    text.t("grc.textAlternative.column.number"),
+    text.t("grc.textAlternative.column.name"),
+    text.t("grc.textAlternative.column.type"),
+    text.t("grc.textAlternative.column.lane"),
+    text.t("grc.textAlternative.column.predecessors"),
+    text.t("grc.textAlternative.column.successors"),
     ...alternative.columns.map((column) => column.header),
   ]) {
     const th = document.createElement("th");
@@ -219,7 +245,7 @@ export function renderGrcTextAlternativeTable(
     tr.appendChild(th);
 
     const values = [
-      row.name || "(ohne Namen)",
+      row.name || text.t("grc.textAlternative.unnamed"),
       row.typeLabel,
       row.container || "—",
       row.predecessors.length > 0 ? row.predecessors.join(", ") : "—",

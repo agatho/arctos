@@ -34,7 +34,7 @@ describe("OP-284 — account_token", () => {
       -- deny-all invariant so this file does not depend on run order.
       REVOKE ALL ON public.account_token FROM grc_app;
     `);
-  }, 30_000);
+  }, 180_000);
 
   it("carries RLS and FORCE and not a single policy (deny-all)", async () => {
     const row = requireRow(

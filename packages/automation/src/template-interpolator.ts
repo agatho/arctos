@@ -1,3 +1,5 @@
+import { readField } from "./condition-evaluator";
+
 // Sprint 28: Template variable interpolation
 // Resolves {entity.field} placeholders in action config strings
 
@@ -5,7 +7,7 @@
  * Interpolate template variables in a string.
  * Supports {entity.field} pattern with nested dot notation.
  *
- * Example: "Risk {entity.title} has score {entity.residual_score}"
+ * Example: "Risk {entity.title} has score {entity.risk_score_residual}"
  * → "Risk Ransomware has score 18"
  */
 export function interpolate(
@@ -46,7 +48,7 @@ function getNestedValueForInterpolation(
   for (const part of parts) {
     if (current === null || current === undefined) return undefined;
     if (typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[part];
+    current = readField(current as Record<string, unknown>, part);
   }
   return current;
 }

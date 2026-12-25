@@ -18,12 +18,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const rows = await db
     .select({
       severity: finding.severity,
+      // [OP-462] ROUND(double precision, integer) does not exist; both
+      // averages are cast to numeric first.
       avgDays: sql<number>`ROUND(AVG(
         EXTRACT(EPOCH FROM (COALESCE(${finding.updatedAt}, NOW()) - ${finding.createdAt})) / 86400
-      ), 1)`.as("avg_days"),
+      )::numeric, 1)`.as("avg_days"),
       medianDays: sql<number>`ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (
         ORDER BY EXTRACT(EPOCH FROM (COALESCE(${finding.updatedAt}, NOW()) - ${finding.createdAt})) / 86400
-      ), 1)`.as("median_days"),
+      )::numeric, 1)`.as("median_days"),
       count: sql<number>`COUNT(*)`.as("count"),
     })
     .from(finding)

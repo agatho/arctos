@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCompactCurrency, formatCurrency } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 interface TopRisk {
   riskId: string;
@@ -43,14 +44,15 @@ export default function FAIRTopRisksPage() {
 
 function FAIRTopRisksInner() {
   const t = useTranslations("fair");
+  const riskT = useTranslations("risk");
   const locale = useLocale();
   const router = useRouter();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste; ein Netzfehler landet im Fehlerzustand der
-  // Abfrage statt still verschluckt zu werden (Anzeige bleibt: leere Liste).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before; a network error ends up in the query's error state instead of
+  // being silently swallowed (display stays: empty list).
   const { data: risks = [], isPending: loading } = useQuery<TopRisk[]>({
     queryKey: ["erm", "fair", "top-risks", 10],
     queryFn: async () => {
@@ -122,13 +124,13 @@ function FAIRTopRisksInner() {
                 <Bar
                   dataKey="P50"
                   fill="#3b82f6"
-                  name="ALE P50 (Median)"
+                  name={t("chartLabels.aleP50Median")}
                   radius={[0, 4, 4, 0]}
                 />
                 <Bar
                   dataKey="P95"
                   fill="#ef4444"
-                  name="ALE P95 (VaR)"
+                  name={t("chartLabels.aleP95Var")}
                   radius={[0, 4, 4, 0]}
                 />
               </BarChart>
@@ -162,10 +164,14 @@ function FAIRTopRisksInner() {
                   <td className="p-2 font-medium">{idx + 1}</td>
                   <td className="p-2 font-medium">{r.riskTitle}</td>
                   <td className="p-2">
-                    <Badge variant="outline">{r.riskCategory}</Badge>
+                    <Badge variant="outline">
+                      {enumLabel(riskT, "category", r.riskCategory)}
+                    </Badge>
                   </td>
                   <td className="p-2">
-                    <Badge variant="secondary">{r.status}</Badge>
+                    <Badge variant="secondary">
+                      {enumLabel(riskT, "status", r.status)}
+                    </Badge>
                   </td>
                   <td className="p-2 text-right font-mono font-semibold">
                     {formatEUR(locale, r.aleP50)}
@@ -204,10 +210,10 @@ function FAIRTopRisksInner() {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-203, Welle 8b] Steht ausserhalb der Komponente
- * und kann keinen Hook lesen — das Gebietsschema kommt deshalb als Parameter.
- * Vorher: `new Intl.NumberFormat("de-DE", { style: "currency" })`, also
- * deutsche Geldbetraege auf einer englisch gelesenen Seite.
+ * [ARCTOS-FULL-2026-08-31 · OP-203, Wave 8b] Lives outside the component
+ * and cannot read a hook — so the locale comes in as a parameter.
+ * Before: `new Intl.NumberFormat("de-DE", { style: "currency" })`, i.e.
+ * German currency amounts on a page read in English.
  */
 function formatEUR(locale: string, value: number): string {
   return formatCurrency(locale, value, "EUR", { maximumFractionDigits: 0 });

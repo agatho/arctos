@@ -130,9 +130,10 @@ describe("computeCES — overdue penalty", () => {
   });
 
   it("applies 10 penalty per month overdue", () => {
-    // Day-1 anchor verhindert month-end-rollover: an Tagen 29-31 würde
-    // setMonth(getMonth() - 2) sonst durch Feb (28 Tage) rollen — z.B. am
-    // 29.04. ergibt setMonth(1) ein Datum vom 01.03., monthsDiff=1 statt 2.
+    // The day-1 anchor prevents month-end rollover: on days 29-31,
+    // setMonth(getMonth() - 2) would otherwise roll over through Feb
+    // (28 days) — e.g. on 29 April setMonth(1) yields a date of 1 March,
+    // monthsDiff=1 instead of 2.
     const now = new Date();
     const twoMonthsAgo = new Date(
       now.getFullYear(),

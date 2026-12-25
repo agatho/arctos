@@ -14,5 +14,16 @@
   "reasoning": "Reasoning",
   "sharedFactors": "Shared Factors",
   "correlatedIncidents": "Correlated Incidents",
-  "notFound": "Correlation not found"
+  "notFound": "Correlation not found",
+  "types": {
+    "temporal": "Temporal",
+    "asset": "Shared asset",
+    "pattern": "Pattern",
+    "mitre": "MITRE ATT&CK"
+  },
+  "confidence": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  }
 }

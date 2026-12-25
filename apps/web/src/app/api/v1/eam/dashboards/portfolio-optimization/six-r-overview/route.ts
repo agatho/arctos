@@ -18,7 +18,14 @@ const EFFORT_MONTHS: Record<string, number> = {
 
 // GET /api/v1/eam/dashboards/portfolio-optimization/6r-overview — 6R strategy distribution
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);

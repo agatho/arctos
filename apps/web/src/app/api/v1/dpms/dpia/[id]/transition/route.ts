@@ -1,6 +1,6 @@
 // POST /api/v1/dpms/dpia/[id]/transition
 //
-// Sprint 3.2: DPIA-Status-Transitions mit 3 Gates (Start/Complete/Approve).
+// Sprint 3.2: DPIA status transitions with 3 gates (Start/Complete/Approve).
 
 import { db, dpia, dpiaRisk, dpiaMeasure } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -70,9 +70,9 @@ export const POST = withErrorHandler(async function POST(
     .from(dpiaMeasure)
     .where(eq(dpiaMeasure.dpiaId, id));
 
-  // Mitigated-Risk-Count: dpia_measure hat keinen direkten FK auf dpia_risk
-  // im aktuellen Schema (nur dpiaId). Als Proxy verwenden wir min(riskCount,
-  // measureCount). Spaeter via dedizierte dpia_risk_measure-Relation genauer.
+  // Mitigated risk count: dpia_measure has no direct FK to dpia_risk
+  // in the current schema (only dpiaId). As a proxy we use min(riskCount,
+  // measureCount). Later more precisely via a dedicated dpia_risk_measure relation.
   const mitigatedCount = Math.min(riskCount ?? 0, measureCount ?? 0);
 
   const snapshot: DpiaSnapshot = {

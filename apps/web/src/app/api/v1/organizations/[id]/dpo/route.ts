@@ -38,7 +38,10 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (!dpoRoles[0]) {
     return Response.json(
-      { error: "User does not have 'dpo' role in this organization" },
+      {
+        error: "User does not have 'dpo' role in this organization",
+        detailCode: "dpo_role_required",
+      },
       { status: 422 },
     );
   }

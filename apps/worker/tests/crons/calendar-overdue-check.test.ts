@@ -91,9 +91,9 @@ describe("processCalendarOverdueCheck", () => {
   it("escalates each overdue item to its assignee with a per-day dedupe key (S10-10)", async () => {
     mockDb.execute.mockResolvedValue([{ id: "org-1" }]);
     queueOverdue(
-      [{ id: "dsr-1", assignee: "user-1", title: "DSR: access" }],
-      [{ id: "brc-1", assignee: "user-2", title: "Breach 72h: laptop" }],
-      [{ id: "fnd-1", assignee: "user-3", title: "Finding: patching" }],
+      [{ id: "dsr-1", assignee: "user-1", title: "access" }],
+      [{ id: "brc-1", assignee: "user-2", title: "laptop" }],
+      [{ id: "fnd-1", assignee: "user-3", title: "patching" }],
     );
 
     const r = (await run()) as Result;
@@ -120,7 +120,7 @@ describe("processCalendarOverdueCheck", () => {
     mockDb.execute.mockResolvedValue([{ id: "org-1" }]);
     queueOverdue(
       [],
-      [{ id: "brc-1", assignee: "user-2", title: "Breach 72h: laptop" }],
+      [{ id: "brc-1", assignee: "user-2", title: "laptop" }],
       [],
     );
     await run();
@@ -136,13 +136,44 @@ describe("processCalendarOverdueCheck", () => {
     expect(payload.entityType).toBe("data_breach");
   });
 
-  it("counts an unassigned overdue item but sends no escalation into the void", async () => {
+  // [OP-508] The SQL built "DSR: access" and "Breach 72h: <title>" and the
+  // catalogue wrapped them again: "Überfällig: DSR: access".
+  it("renders each escalation in the reader's language without English prefixes", async () => {
+    const { localiseNotification } = await import("@grc/email");
     mockDb.execute.mockResolvedValue([{ id: "org-1" }]);
     queueOverdue(
-      [{ id: "dsr-1", assignee: null, title: "DSR: access" }],
-      [],
+      [
+        {
+          id: "dsr-1",
+          assignee: "user-1",
+          title: "access",
+          request_type: "access",
+        },
+      ],
+      [{ id: "brc-1", assignee: "user-2", title: "Lost laptop" }],
       [],
     );
+    await run();
+    const rendered = insertNotification.mock.calls.map((c) => {
+      const p = c[0] as {
+        title: string;
+        message: string;
+        templateData: Record<string, unknown>;
+      };
+      return localiseNotification(
+        { title: p.title, message: p.message, templateData: p.templateData },
+        "de",
+      ).title;
+    });
+    expect(rendered).toEqual([
+      "Betroffenenanfrage überfällig: Auskunft (Art. 15 DSGVO)",
+      "Dringend überfällig: Lost laptop",
+    ]);
+  });
+
+  it("counts an unassigned overdue item but sends no escalation into the void", async () => {
+    mockDb.execute.mockResolvedValue([{ id: "org-1" }]);
+    queueOverdue([{ id: "dsr-1", assignee: null, title: "access" }], [], []);
     const r = (await run()) as Result;
     expect(r.overdueFound).toBe(1);
     expect(r.escalationsSent).toBe(0);
@@ -153,8 +184,8 @@ describe("processCalendarOverdueCheck", () => {
     mockDb.execute.mockResolvedValue([{ id: "org-1" }]);
     queueOverdue(
       [
-        { id: "dsr-1", assignee: "user-1", title: "DSR: access" },
-        { id: "dsr-2", assignee: "user-1", title: "DSR: erasure" },
+        { id: "dsr-1", assignee: "user-1", title: "access" },
+        { id: "dsr-2", assignee: "user-1", title: "erasure" },
       ],
       [],
       [],

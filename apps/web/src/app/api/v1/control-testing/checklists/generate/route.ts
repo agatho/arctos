@@ -1,5 +1,13 @@
 import { controlTestChecklist } from "@grc/db";
 import { generateChecklistSchema } from "@grc/shared";
+import { requireModule } from "@grc/auth";
+import {
+  aiCompleteGoverned,
+  buildControlTestChecklistPrompt,
+  controlTestChecklistOutputSchema,
+  safeJsonParse,
+} from "@grc/ai";
+import { z } from "zod";
 import { withAuth, withAuditContext } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] `withErrorHandler` is what opens the
 // `requestDbStorage.run(...)` frame that `withAuth` -> establishRequestScopedContext
@@ -9,71 +17,97 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // queries run on the context-less base pool, and RLS filters every row — the
 // route answers 200 with an EMPTY list instead of the tenant's data.
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { controlForGeneration } from "@/lib/control-test-ai";
+import {
+  aiRateLimit,
+  aiErrorResponse,
+  aiJson,
+} from "../../../ai/_shared/ai-route";
+
+const localeSchema = z.object({ locale: z.enum(["de", "en"]).optional() });
 
 // POST /api/v1/control-testing/checklists/generate — AI-generate checklist
+//
+// [OP-382] Stored the same five generic questions for every control,
+// flagged aiGenerated. It now asks the governed AI layer with the control's
+// title, description and type; the checklist is saved only when the model
+// returned one that passes the output schema, and an unavailable provider
+// is reported as such (aiErrorResponse) instead of being papered over. The
+// control must belong to the organisation (404 otherwise).
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin", "control_owner", "auditor");
   if (ctx instanceof Response) return ctx;
+  const moduleCheck = await requireModule("ics", ctx.orgId, req.method);
+  if (moduleCheck) return moduleCheck;
 
-  const body = generateChecklistSchema.safeParse(await req.json());
+  const raw = await req.json();
+  const body = generateChecklistSchema.safeParse(raw);
   if (!body.success) {
     return Response.json(
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
   }
+  const locale = localeSchema.safeParse(raw).data?.locale ?? "de";
 
-  // AI generation placeholder
-  const items = [
-    {
-      order: 1,
-      question: "Is the control documented and up to date?",
-      guidance: "Check documentation date and version.",
-      evidenceRequired: true,
-    },
-    {
-      order: 2,
-      question: "Is the control owner assigned and active?",
-      guidance: "Verify the control owner is still employed and responsible.",
-      evidenceRequired: false,
-    },
-    {
-      order: 3,
-      question: "Has the control been tested within the required frequency?",
-      guidance: "Compare last test date with required frequency.",
-      evidenceRequired: true,
-    },
-    {
-      order: 4,
-      question: "Are all related evidences current and complete?",
-      guidance: "Review each evidence artifact for completeness.",
-      evidenceRequired: true,
-    },
-    {
-      order: 5,
-      question: "Are there any open findings related to this control?",
-      guidance: "Check for unresolved findings.",
-      evidenceRequired: false,
-    },
-  ];
+  const target = await controlForGeneration(ctx.orgId, body.data.controlId);
+  if (!target) {
+    return Response.json({ error: "Control not found" }, { status: 404 });
+  }
 
-  const result = await withAuditContext(ctx, async (tx) => {
-    const [created] = await tx
-      .insert(controlTestChecklist)
-      .values({
-        controlId: body.data.controlId,
-        orgId: ctx.orgId,
-        name: "AI-Generated Control Test Checklist",
-        description:
-          "Automatically generated checklist for manual control testing.",
-        items,
-        totalItems: items.length,
-        aiGenerated: true,
-        createdBy: ctx.userId,
-      })
-      .returning();
-    return created;
-  });
+  const limited = await aiRateLimit(ctx.userId);
+  if (limited) return limited;
 
-  return Response.json({ data: result }, { status: 201 });
+  try {
+    const result = await aiCompleteGoverned({
+      feature: "control_testing.generate_checklist",
+      orgId: ctx.orgId,
+      userId: ctx.userId,
+      entityType: "control",
+      entityId: target.id,
+      messages: buildControlTestChecklistPrompt({
+        title: target.title,
+        description: target.description,
+        controlType: target.controlType,
+        context: body.data.context,
+        locale,
+      }),
+      maxTokens: 2000,
+      temperature: 0.3,
+      parse: (text) => safeJsonParse(text),
+      outputSchema: controlTestChecklistOutputSchema,
+    });
+
+    const items = result.data.items.map((item, i) => ({
+      order: i + 1,
+      question: item.question,
+      guidance: item.guidance ?? null,
+      evidenceRequired: item.evidenceRequired,
+    }));
+
+    const created = await withAuditContext(ctx, async (tx) => {
+      const [row] = await tx
+        .insert(controlTestChecklist)
+        .values({
+          controlId: target.id,
+          orgId: ctx.orgId,
+          name: target.title.slice(0, 500),
+          description: null,
+          items,
+          totalItems: items.length,
+          aiGenerated: true,
+          createdBy: ctx.userId,
+        })
+        .returning();
+      return row;
+    });
+
+    return aiJson(
+      { ...created, provider: result.provider, model: result.model },
+      result.disclosure,
+      { status: 201 },
+    );
+  } catch (err) {
+    return aiErrorResponse(err, { roles: ctx.roles });
+  }
 });

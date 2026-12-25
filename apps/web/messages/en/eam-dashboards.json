@@ -10,10 +10,10 @@
     "infraCostByProvider": "IT Component Costs by Provider",
     "appCostTable": "Application Cost Details",
     "componentCostTable": "IT Component Cost Details",
-    "treemapPlaceholder": "D3.js Treemap visualization renders here",
-    "loadingData": "Loading data...",
     "costTrend": "Cost Trend",
-    "yearOverYear": "Year over Year"
+    "yearOverYear": "Year over Year",
+    "noCostData": "No annual costs recorded.",
+    "subtitle": "Annual costs of applications and IT components."
   },
   "portfolio": {
     "title": "Portfolio Optimization Dashboard",
@@ -31,7 +31,56 @@
     "healthIndicators": "Portfolio Health Indicators",
     "detailTable": "Portfolio Detail Table",
     "bubbleChart": "TIME Bubble Chart",
-    "sixROverview": "6R Strategy Overview"
+    "sixROverview": "6R Strategy Overview",
+    "subtitle": "How the application portfolio is distributed across its assessment dimensions, and where it needs attention.",
+    "empty": "No application has a value here yet.",
+    "values": {
+      "license_type": {
+        "saas": "SaaS",
+        "on_premise": "On premises",
+        "hybrid": "Hybrid",
+        "open_source": "Open source"
+      },
+      "functional_fit": {
+        "perfect": "Perfect",
+        "appropriate": "Appropriate",
+        "insufficient": "Insufficient"
+      },
+      "technical_fit": {
+        "perfect": "Perfect",
+        "appropriate": "Appropriate",
+        "insufficient": "Insufficient"
+      },
+      "lifecycle_status": {
+        "planned": "Planned",
+        "implementing": "Implementing",
+        "phase_in": "Phase in",
+        "active": "Active",
+        "phase_out": "Phase out",
+        "end_of_life": "End of life",
+        "retired": "Retired"
+      },
+      "business_criticality": {
+        "mission_critical": "Mission critical",
+        "business_critical": "Business critical",
+        "business_operational": "Business operational",
+        "administrative_service": "Administrative service"
+      },
+      "time_classification": {
+        "tolerate": "Tolerate",
+        "invest": "Invest",
+        "migrate": "Migrate",
+        "eliminate": "Eliminate"
+      },
+      "six_r_strategy": {
+        "retain": "Retain",
+        "replatform": "Replatform",
+        "refactor": "Refactor",
+        "rearchitect": "Rearchitect",
+        "rebuild": "Rebuild",
+        "replace": "Replace"
+      }
+    }
   },
   "assessment": {
     "title": "Application Assessment",
@@ -68,7 +117,30 @@
     "appsWithRisks": "Applications with Risks",
     "riskCategory": "Risk Category Distribution",
     "riskRating": "Risk Rating Distribution",
-    "risksPerApp": "Risks per Application"
+    "risksPerApp": "Risks per Application",
+    "subtitle": "Risks linked to an application or to its asset, rated by inherent score.",
+    "empty": "No risks are linked to an application.",
+    "category": "Category",
+    "level": "Level",
+    "riskCount": "Risks",
+    "maxScore": "Highest inherent score",
+    "levels": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "unknown": "Not scored"
+    },
+    "categories": {
+      "strategic": "Strategic",
+      "operational": "Operational",
+      "financial": "Financial",
+      "compliance": "Compliance",
+      "cyber": "Cyber",
+      "reputational": "Reputational",
+      "esg": "ESG",
+      "unknown": "Uncategorised"
+    }
   },
   "vulnerabilityMonitor": {
     "title": "Vulnerability Monitor",
@@ -76,17 +148,51 @@
     "criticalUnpatched": "Critical Unpatched",
     "highUnpatched": "High Unpatched",
     "patchedPct": "Patched",
-    "perApplication": "Vulnerabilities per Application"
+    "perApplication": "Vulnerabilities per Application",
+    "subtitle": "CVE matches on the assets the applications run on. Open means new or acknowledged.",
+    "empty": "No CVE matches on application assets.",
+    "openCves": "Open CVEs",
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "mitigated": "Mitigated"
   },
   "businessAlignment": {
     "title": "Business Alignment",
     "coverageScore": "Coverage Score",
-    "heatmap": "Capability Coverage Heatmap"
+    "heatmap": "Capability Coverage Heatmap",
+    "subtitle": "How many applications realise each business capability.",
+    "empty": "No business capabilities yet.",
+    "capability": "Capability",
+    "applications": "Applications",
+    "statusLabel": "Coverage",
+    "status": {
+      "full": "Covered (2+)",
+      "partial": "Single application",
+      "none": "Not covered"
+    }
   },
   "technicalAlignment": {
     "title": "Technical Alignment",
     "standardPct": "Standard Compliance",
-    "nonStandard": "Non-Standard Technologies"
+    "nonStandard": "Non-Standard Technologies",
+    "subtitle": "Use of technologies in the adopt and trial rings against those on hold or under assessment.",
+    "empty": "No application uses a technology on hold or under assessment.",
+    "standardCount": "Standard uses",
+    "nonStandardCount": "Non-standard uses",
+    "technology": "Technology",
+    "ring": "Ring",
+    "applications": "Applications",
+    "action": "Recommended action",
+    "rings": {
+      "hold": "Hold",
+      "assess": "Assess"
+    },
+    "actions": {
+      "plan_migration": "Plan migration",
+      "evaluate_alternatives": "Evaluate alternatives"
+    }
   },
   "insightGrid": {
     "title": "Insight Grid",
@@ -99,14 +205,92 @@
     "filters": "Filters",
     "settings": "Settings",
     "export": "Export",
-    "showEmpty": "Show Empty Cells"
+    "showEmpty": "Show Empty Cells",
+    "subtitle": "Which applications run on which IT component for which business capability, at a chosen date.",
+    "component": "IT component",
+    "unclassified": "Not classified",
+    "loadFailed": "The grid could not be loaded.",
+    "empty": "No application realises a top-level capability on an IT component at this date.",
+    "values": {
+      "lifecycle": {
+        "implementing": "Implementing",
+        "phase_in": "Phase in",
+        "active": "Active",
+        "phase_out": "Phase out"
+      },
+      "time": {
+        "tolerate": "Tolerate",
+        "invest": "Invest",
+        "migrate": "Migrate",
+        "eliminate": "Eliminate"
+      },
+      "sixR": {
+        "retain": "Retain",
+        "replatform": "Replatform",
+        "refactor": "Refactor",
+        "rearchitect": "Rearchitect",
+        "rebuild": "Rebuild",
+        "replace": "Replace"
+      },
+      "criticality": {
+        "mission_critical": "Mission critical",
+        "business_critical": "Business critical",
+        "business_operational": "Business operational",
+        "administrative_service": "Administrative service"
+      }
+    }
   },
   "roadmap": {
     "title": "Application Roadmap",
     "groupBy": "Group By",
     "timeRange": "Time Range",
     "exportPdf": "Export PDF",
-    "todayMarker": "Today"
+    "todayMarker": "Today",
+    "subtitle": "Planning, operation and retirement of every application with dates in its portfolio record.",
+    "unassigned": "Not assigned",
+    "loadFailed": "The roadmap could not be loaded.",
+    "empty": "No application has an introduction, go-live or end-of-life date yet.",
+    "undated": "{count, plural, one {# application has} other {# applications have}} no dates and are not shown.",
+    "groupOptions": {
+      "lifecycleStatus": "Lifecycle status",
+      "timeClassification": "TIME classification",
+      "sixRStrategy": "6R strategy",
+      "businessCriticality": "Business criticality"
+    },
+    "groupValues": {
+      "lifecycleStatus": {
+        "planned": "Planned",
+        "active": "Active",
+        "phase_out": "Phase out",
+        "end_of_life": "End of life",
+        "retired": "Retired"
+      },
+      "timeClassification": {
+        "tolerate": "Tolerate",
+        "invest": "Invest",
+        "migrate": "Migrate",
+        "eliminate": "Eliminate"
+      },
+      "sixRStrategy": {
+        "retain": "Retain",
+        "replatform": "Replatform",
+        "refactor": "Refactor",
+        "rearchitect": "Rearchitect",
+        "rebuild": "Rebuild",
+        "replace": "Replace"
+      },
+      "businessCriticality": {
+        "mission_critical": "Mission critical",
+        "business_critical": "Business critical",
+        "business_operational": "Business operational",
+        "administrative_service": "Administrative service"
+      }
+    },
+    "phases": {
+      "planning": "Planning",
+      "active": "In operation",
+      "retired": "Retired"
+    }
   },
   "contextDiagram": {
     "title": "Context Diagram",
@@ -118,5 +302,12 @@
     "technology": "Technology",
     "risk": "Risk",
     "provider": "Provider"
+  },
+  "common": {
+    "loadFailed": "The dashboard could not be loaded.",
+    "notMeasured": "not measured",
+    "notMeasuredHint": "There is no data for this figure yet.",
+    "application": "Application",
+    "count": "Count"
   }
 }

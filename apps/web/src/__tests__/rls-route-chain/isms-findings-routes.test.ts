@@ -82,7 +82,7 @@ vi.mock("next/server", async (orig) => {
   };
 });
 
-const SU_URL = process.env.DATABASE_URL!; // [OP-170] kein Rueckfallwert: setup-require-roles.ts erzwingt ihn
+const SU_URL = process.env.DATABASE_URL!; // [OP-170] no fallback value: setup-require-roles.ts enforces it
 const suClient = postgres(SU_URL, { max: 1 });
 const adminDb = drizzle(suClient, { schema });
 

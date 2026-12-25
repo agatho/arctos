@@ -1,5 +1,6 @@
 import { db, toRows } from "@grc/db";
 import { sql } from "drizzle-orm";
+import type { EmailAttachmentRef } from "./enqueue";
 
 export interface ClaimedRow {
   id: string;
@@ -21,9 +22,17 @@ export interface ClaimedRow {
   attemptCount: number;
   idempotencyKey: string;
   orgId: string | null;
+  /**
+   * [OP-506] The time zone of the row's organisation (NULL without one, or
+   * when the organisation is not visible to the claiming role), in which the
+   * mail shows timestamps.
+   */
+  timeZone?: string | null;
   fromName: string | null;
   fromAddress: string | null;
   replyTo: string | null;
+  /** [OP-357] Storage references of the files to send with the mail. */
+  attachments?: EmailAttachmentRef[] | null;
 }
 
 /**
@@ -47,6 +56,10 @@ export async function claimBatch(
   onlyId?: string,
 ): Promise<ClaimedRow[]> {
   const idFilter = onlyId ? sql`AND id = ${onlyId}` : sql``;
+  // The UPDATE hands its rows back in whatever order the join produced them,
+  // not in the order `candidate` selected them. The outer SELECT restores the
+  // queue order, so a dispatcher that works through the batch front to back
+  // sends a statutory mail before a digest.
   const rows = await db.execute<Record<string, unknown>>(sql`
     WITH candidate AS (
       SELECT id
@@ -58,7 +71,8 @@ export async function claimBatch(
        ORDER BY priority, next_attempt_at, created_at
        FOR UPDATE SKIP LOCKED
        LIMIT ${limit}
-    )
+    ),
+    claimed AS (
     UPDATE email_delivery d
        SET status     = 'sending',
            locked_at  = now(),
@@ -74,9 +88,21 @@ export async function claimBatch(
               d.attempt_count AS "attemptCount",
               d.idempotency_key AS "idempotencyKey",
               d.org_id        AS "orgId",
+              (SELECT o.time_zone FROM organization o WHERE o.id = d.org_id)
+                              AS "timeZone",
               d.from_name     AS "fromName",
               d.from_address  AS "fromAddress",
-              d.reply_to      AS "replyTo"
+              d.reply_to      AS "replyTo",
+              d.attachments,
+              d.priority        AS "sortPriority",
+              d.next_attempt_at AS "sortNextAttemptAt",
+              d.created_at      AS "sortCreatedAt"
+    )
+    SELECT id, "toAddress", "templateKey", "templateData", locale,
+           "attemptCount", "idempotencyKey", "orgId", "timeZone", "fromName",
+           "fromAddress", "replyTo", attachments
+      FROM claimed
+     ORDER BY "sortPriority", "sortNextAttemptAt", "sortCreatedAt"
   `);
   return toRows<Record<string, unknown>>(rows) as unknown as ClaimedRow[];
 }

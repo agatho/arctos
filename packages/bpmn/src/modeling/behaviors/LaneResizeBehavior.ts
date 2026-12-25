@@ -1,30 +1,30 @@
 /**
- * Lane-Geometrie beim Verändern der Größe.
+ * Lane geometry when changing the size.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-041] **Was fehlte.** Die Fläche eines Pools
- * teilen seine Lanes restlos auf, und die Fläche einer Lane teilen ihre
- * Kind-Lanes restlos auf. Der erste Satz war gebaut — `AutoResizeBehavior`
- * ruft `redistributeLanes`, wenn ein Pool wächst. Der zweite nicht: Wer eine
- * Lane **mit** Kind-Lanes von Hand vergrößerte, bekam eine Lane, deren Kinder
- * auf ihrer alten Höhe stehenblieben.
+ * [ARCTOS-FULL-2026-08-31 · OP-041] **What was missing.** The area of a pool
+ * is divided completely by its lanes, and the area of a lane is divided
+ * completely by its child lanes. The first statement was built —
+ * `AutoResizeBehavior` calls `redistributeLanes` when a pool grows. The
+ * second was not: whoever enlarged a lane **with** child lanes by hand got a
+ * lane whose children stayed at their old height.
  *
- * `STUFE2-A1-MODELING.md` §7.9 nennt das „sichtbar und deshalb der harmlosere
- * Rest dieses Postens". Sichtbar ist es; harmlos nicht. Der Streifen, der
- * danach zu keiner Kind-Lane gehört, ist genau die Fläche, in der ein Knoten
- * seine `flowNodeRef` verliert — `BpmnUpdater.syncLaneMembership` rechnet die
- * Zugehörigkeit nach jeder Größenänderung aus der **Geometrie** neu, und ein
- * Knoten in einer Lücke gehört zu nichts.
+ * `STUFE2-A1-MODELING.md` §7.9 calls this "visible and therefore the more
+ * harmless remainder of this item". Visible it is; harmless it is not. The
+ * strip that afterwards belongs to no child lane is exactly the area in which
+ * a node loses its `flowNodeRef` — `BpmnUpdater.syncLaneMembership`
+ * recomputes membership from the **geometry** after every size change, and a
+ * node in a gap belongs to nothing.
  *
- * Gemessen an der Prüffixtur `NESTED_LANES`: `Lane_Aussen` von 200 auf 300 px
- * vergrößert, `Lane_Innen1`/`Lane_Innen2` blieben bei 100+100 — 100 px der
- * Eltern-Lane ohne Kind-Lane.
+ * Measured on the test fixture `NESTED_LANES`: `Lane_Aussen` enlarged from
+ * 200 to 300 px, `Lane_Innen1`/`Lane_Innen2` stayed at 100+100 — 100 px of
+ * the parent lane without a child lane.
  *
- * **Warum ein `postExecuted`-Interceptor und keine Zeile im Handler.** Die
- * Größenänderung selbst ist `shape.resize` von `diagram-js`, und die soll sie
- * bleiben (Plan §2.2: den Kommandostapel nicht nachbauen). Die
- * BPMN-Zusatzregel hängt sich daran, mit eigenen `shape.resize`-Kommandos für
- * die Kinder — damit ist sie automatisch Teil desselben Undo-Schritts, ohne
- * dass hier ein Rückbau von Hand geschrieben werden müsste.
+ * **Why a `postExecuted` interceptor and not a line in the handler.** The
+ * size change itself is `shape.resize` from `diagram-js`, and it should stay
+ * that way (Plan §2.2: do not rebuild the command stack). The additional BPMN
+ * rule hooks onto it, with its own `shape.resize` commands for the
+ * children — that makes it automatically part of the same undo step, without
+ * any rollback having to be written by hand here.
  */
 
 import CommandInterceptor from "diagram-js/lib/command/CommandInterceptor.js";
@@ -34,13 +34,13 @@ import { childLanes, isLaneShape, isParticipantShape } from "../lanes";
 import { redistributeLanes, type ModelingLike } from "./AutoResizeBehavior";
 
 /**
- * Hint, mit dem eine Umverteilung ihre eigenen Kommandos kennzeichnet.
+ * Hint with which a redistribution marks its own commands.
  *
- * Ohne ihn liefe die Umverteilung einer Ebene sofort wieder in dieses
- * Verhalten hinein und verteilte dieselben Kinder ein zweites Mal — beim
- * ersten Mal auf die neue Fläche, beim zweiten Mal auf eine Fläche, die schon
- * die neue ist, mit einem anderen Ausgangsverhältnis. `redistributeLanes`
- * setzt ihn, dieses Verhalten sieht ihn und hält still.
+ * Without it, the redistribution of one level would immediately run back
+ * into this behaviour and distribute the same children a second time — the
+ * first time onto the new area, the second time onto an area that already is
+ * the new one, with a different initial ratio. `redistributeLanes` sets it,
+ * this behaviour sees it and keeps still.
  */
 export const LANE_REDISTRIBUTION_HINT = "laneRedistribution";
 
@@ -60,9 +60,9 @@ export class LaneResizeBehavior extends CommandInterceptor {
 
         const shape = context["shape"] as BpmnShape | undefined;
         if (!shape) return;
-        // Pools erledigt `AutoResizeBehavior`, wenn *es* die Größe ändert.
-        // Wird ein Pool von Hand verändert, gilt dieselbe Regel — deshalb
-        // beide Sorten Container.
+        // Pools are handled by `AutoResizeBehavior` when *it* changes the size.
+        // If a pool is changed by hand, the same rule applies — hence both
+        // kinds of container.
         if (!isLaneShape(shape) && !isParticipantShape(shape)) return;
 
         const lanes = childLanes(shape);

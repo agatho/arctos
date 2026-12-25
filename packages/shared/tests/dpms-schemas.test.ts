@@ -13,6 +13,8 @@ import {
   isValidDsrTransition,
   BREACH_STATUS_TRANSITIONS,
   isValidBreachTransition,
+  breachClosureNeedsReason,
+  dsrRejectionProblem,
   VALID_DPIA_STATUS_TRANSITIONS,
   dsrStatusTransitionSchema,
   breachStatusTransitionSchema,
@@ -255,8 +257,39 @@ describe("DSR_STATUS_TRANSITIONS", () => {
     expect(isValidDsrTransition("received", "rejected")).toBe(true);
   });
 
+  // [OP-523]
+  it("allows rejected -> received (reopen) and rejected -> closed", () => {
+    expect(isValidDsrTransition("rejected", "received")).toBe(true);
+    expect(isValidDsrTransition("rejected", "closed")).toBe(true);
+  });
+
   it("returns false for unknown from-status", () => {
     expect(isValidDsrTransition("unknown", "verified")).toBe(false);
+  });
+});
+
+// [OP-523] Art. 12(4) GDPR: reason and notice to the data subject.
+describe("dsrRejectionProblem", () => {
+  it("needs a written reason", () => {
+    expect(dsrRejectionProblem({ subjectNotified: true })).toBe(
+      "dsr_rejection_reason_required",
+    );
+    expect(
+      dsrRejectionProblem({ rejectionReason: "  ", subjectNotified: true }),
+    ).toBe("dsr_rejection_reason_required");
+  });
+  it("needs the recorded notice to the data subject", () => {
+    expect(
+      dsrRejectionProblem({ rejectionReason: "Identity not proven" }),
+    ).toBe("dsr_rejection_notice_required");
+  });
+  it("accepts reason plus notice", () => {
+    expect(
+      dsrRejectionProblem({
+        rejectionReason: "Identity not proven",
+        subjectNotified: true,
+      }),
+    ).toBeNull();
   });
 });
 
@@ -384,6 +417,13 @@ describe("BREACH_STATUS_TRANSITIONS", () => {
     expect(isValidBreachTransition("remediation", "closed")).toBe(true);
   });
 
+  // [OP-523] Closing from the assessment is allowed, with a reason.
+  it("allows assessing -> closed and asks for a reason only there", () => {
+    expect(isValidBreachTransition("assessing", "closed")).toBe(true);
+    expect(breachClosureNeedsReason("assessing", "closed")).toBe(true);
+    expect(breachClosureNeedsReason("remediation", "closed")).toBe(false);
+  });
+
   it("does not allow detected -> closed (must assess first)", () => {
     expect(isValidBreachTransition("detected", "closed")).toBe(false);
   });
@@ -490,6 +530,17 @@ describe("VALID_DPIA_STATUS_TRANSITIONS", () => {
 
   it("does not allow approved to transition further", () => {
     expect(VALID_DPIA_STATUS_TRANSITIONS["approved"]).toEqual([]);
+  });
+
+  // [OP-523] The only way out of in_progress is the DPO review.
+  it("leaves in_progress only for pending_dpo_review", () => {
+    expect(VALID_DPIA_STATUS_TRANSITIONS["in_progress"]).toEqual([
+      "pending_dpo_review",
+    ]);
+    expect(VALID_DPIA_STATUS_TRANSITIONS["completed"]).toEqual([]);
+    for (const targets of Object.values(VALID_DPIA_STATUS_TRANSITIONS)) {
+      expect(targets).not.toContain("completed");
+    }
   });
 
   it("allows rejected -> draft (rework)", () => {

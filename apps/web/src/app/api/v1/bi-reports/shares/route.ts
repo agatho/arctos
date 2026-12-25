@@ -1,9 +1,10 @@
 import { db, biSharedDashboard, biReport } from "@grc/db";
-import { requireModule } from "@grc/auth";
+import { requireModule, hashPassword } from "@grc/auth";
 import { eq, and } from "drizzle-orm";
 import { withAuth, withAuditContext } from "@/lib/api";
 import { createBiShareSchema } from "@grc/shared";
 import { randomBytes } from "crypto";
+import { publicBiShare } from "@/lib/bi-share";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -25,7 +26,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .select()
     .from(biSharedDashboard)
     .where(and(...conditions));
-  return Response.json({ data: rows });
+  return Response.json({ data: rows.map(publicBiShare) });
 });
 // POST /api/v1/bi-reports/shares
 export const POST = withErrorHandler(async function POST(req: Request) {
@@ -45,6 +46,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return Response.json({ error: "Report not found" }, { status: 404 });
 
   const shareToken = randomBytes(48).toString("hex");
+  // [OP-357] Stored as a bcrypt hash; it used to be stored as given.
+  const passwordHash = body.password ? await hashPassword(body.password) : null;
 
   const result = await withAuditContext(ctx, async (tx) => {
     const [created] = await tx
@@ -54,13 +57,13 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         reportId: body.reportId,
         shareToken,
         accessLevel: body.accessLevel,
-        password: body.password,
+        passwordHash,
         expiresAt: body.expiresAt ? new Date(body.expiresAt) : undefined,
         createdBy: ctx.userId,
       })
       .returning();
-    return created;
+    return created!;
   });
 
-  return Response.json({ data: result }, { status: 201 });
+  return Response.json({ data: publicBiShare(result) }, { status: 201 });
 });

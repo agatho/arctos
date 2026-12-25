@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { ChevronRight, History, Loader2 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/module/module-icon";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { enumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 
 interface Tab {
@@ -46,6 +48,7 @@ export function WorkItemDetailLayout({
   children,
 }: WorkItemDetailLayoutProps) {
   const t = useTranslations();
+  const { formatDateTime } = useDateFormat();
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [historyEntries, setHistoryEntries] = useState<UnvalidatedJson[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -99,11 +102,13 @@ export function WorkItemDetailLayout({
               >
                 <div className="flex-1">
                   <span className="font-medium text-gray-900">
-                    {entry.userName ?? entry.userEmail ?? "System"}
+                    {entry.userName ??
+                      entry.userEmail ??
+                      t("common.systemActor")}
                   </span>{" "}
                   <span className="text-gray-500">{entry.action}</span>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {new Date(entry.createdAt).toLocaleString()}
+                    {formatDateTime(entry.createdAt)}
                   </p>
                 </div>
               </div>
@@ -132,8 +137,8 @@ export function WorkItemDetailLayout({
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          {/* [OP-245] `<ModuleIcon>` statt eines Nachschlags im Rumpf — dieselbe
-              Aufloesung wie Welle 7a (`module-icon.tsx`) fuer
+          {/* [OP-245] `<ModuleIcon>` instead of a lookup in the body — the same
+              resolution as Wave 7a (`module-icon.tsx`) for
               `react-hooks/static-components`. */}
           {icon && (
             <ModuleIcon name={icon} size={24} className="text-gray-500" />
@@ -145,7 +150,9 @@ export function WorkItemDetailLayout({
                   {elementId}
                 </Badge>
               )}
-              <Badge variant="secondary">{status}</Badge>
+              <Badge variant="secondary">
+                {enumLabel(t, "workItems.statuses", status)}
+              </Badge>
             </div>
             <h1 className="text-xl font-bold text-gray-900 mt-1">{name}</h1>
           </div>

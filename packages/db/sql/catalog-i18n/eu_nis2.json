@@ -1,0 +1,256 @@
+{
+  "source": "eu_nis2",
+  "entries": [
+    {
+      "code": "NIS2-GOV",
+      "name_de": "Governance",
+      "same_as_en": true,
+      "description_de": "Anforderungen an die Verantwortlichkeit der Leitungsorgane und an die Cybersicherheits-Governance (Artikel 20)."
+    },
+    {
+      "code": "Art.20.1",
+      "name_de": "Billigung und Überwachung durch die Leitungsorgane",
+      "description_de": "Die Mitgliedstaaten stellen sicher, dass die Leitungsorgane wesentlicher und wichtiger Einrichtungen die von diesen Einrichtungen ergriffenen Risikomanagementmaßnahmen im Bereich der Cybersicherheit billigen und deren Umsetzung überwachen."
+    },
+    {
+      "code": "Art.20.1-LIA",
+      "name_de": "Haftung der Leitungsorgane",
+      "description_de": "Mitglieder der Leitungsorgane können nach nationalem Recht für Verstöße gegen die Anforderungen des Artikels 21 haftbar gemacht werden."
+    },
+    {
+      "code": "Art.20.2",
+      "name_de": "Cybersicherheitsschulungen für die Leitung",
+      "description_de": "Die Mitgliedstaaten stellen sicher, dass die Mitglieder der Leitungsorgane an Schulungen teilnehmen müssen, und halten wesentliche und wichtige Einrichtungen dazu an, ihren Beschäftigten regelmäßig entsprechende Schulungen anzubieten."
+    },
+    {
+      "code": "NIS2-RMM",
+      "name_de": "Risikomanagementmaßnahmen im Bereich der Cybersicherheit",
+      "description_de": "Technische, operative und organisatorische Maßnahmen zur Beherrschung der Risiken für die Sicherheit der Netz- und Informationssysteme (Artikel 21)."
+    },
+    {
+      "code": "Art.21.1",
+      "name_de": "Geeignete und verhältnismäßige Maßnahmen",
+      "description_de": "Wesentliche und wichtige Einrichtungen ergreifen geeignete und verhältnismäßige technische, operative und organisatorische Maßnahmen, um die Risiken für die Sicherheit der Netz- und Informationssysteme, die sie für ihren Betrieb oder die Erbringung ihrer Dienste nutzen, zu beherrschen und die Auswirkungen von Sicherheitsvorfällen zu verhindern oder möglichst gering zu halten."
+    },
+    {
+      "code": "Art.21.1-AHR",
+      "name_de": "Gefahrenübergreifender Ansatz",
+      "description_de": "Die Maßnahmen beruhen auf einem gefahrenübergreifenden Ansatz, der darauf abzielt, die Netz- und Informationssysteme und deren physische Umwelt vor Sicherheitsvorfällen zu schützen."
+    },
+    {
+      "code": "Art.21.2a",
+      "name_de": "Konzepte für Risikoanalyse und Sicherheit der Informationssysteme",
+      "description_de": "Die Einrichtungen setzen im Rahmen ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit Konzepte für die Risikoanalyse und die Sicherheit der Informationssysteme um."
+    },
+    {
+      "code": "Art.21.2a-RA",
+      "name_de": "Methodik der Risikobeurteilung",
+      "description_de": "Eine dokumentierte Methodik zur Risikobeurteilung wird festgelegt und gepflegt, die Bedrohungen, Schwachstellen und Auswirkungen auf Netz- und Informationssysteme ermittelt."
+    },
+    {
+      "code": "Art.21.2a-ISP",
+      "name_de": "Leitlinien zur Informationssicherheit",
+      "description_de": "Leitlinien zur Informationssicherheit für die Sicherheit der Netz- und Informationssysteme, einschließlich themenspezifischer Richtlinien, werden erstellt, gepflegt und bekannt gemacht."
+    },
+    {
+      "code": "Art.21.2b",
+      "name_de": "Bewältigung von Sicherheitsvorfällen",
+      "description_de": "Die Einrichtungen setzen im Rahmen ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit Verfahren und Fähigkeiten zur Bewältigung von Sicherheitsvorfällen um."
+    },
+    {
+      "code": "Art.21.2b-DET",
+      "name_de": "Erkennung und Überwachung von Sicherheitsvorfällen",
+      "description_de": "Mechanismen zur Erkennung, Überwachung und Protokollierung von Sicherheitsereignissen werden eingerichtet, damit Sicherheitsvorfälle rechtzeitig erkannt werden."
+    },
+    {
+      "code": "Art.21.2b-RSP",
+      "name_de": "Verfahren zur Reaktion auf Sicherheitsvorfälle",
+      "description_de": "Dokumentierte Verfahren zur Reaktion auf Sicherheitsvorfälle werden festgelegt, einschließlich Rollen und Verantwortlichkeiten, Kommunikationsplänen, Eskalationsverfahren und Nachbereitung von Vorfällen."
+    },
+    {
+      "code": "Art.21.2c",
+      "name_de": "Aufrechterhaltung des Betriebs und Krisenmanagement",
+      "description_de": "Die Einrichtungen setzen im Rahmen ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit Maßnahmen zur Aufrechterhaltung des Betriebs um, darunter Backup-Management, Wiederherstellung nach einem Notfall und Krisenmanagement."
+    },
+    {
+      "code": "Art.21.2c-BCP",
+      "name_de": "Notfallplanung (Business Continuity)",
+      "description_de": "Notfallpläne werden erstellt und gepflegt, die die Fortführung kritischer Funktionen und Dienste im Falle eines Cybersicherheitsvorfalls sicherstellen."
+    },
+    {
+      "code": "Art.21.2c-BAK",
+      "name_de": "Backup-Management",
+      "description_de": "Backup-Strategien werden umgesetzt und regelmäßig getestet, damit die Verfügbarkeit von Daten und Systemen nach einem Sicherheitsvorfall rechtzeitig wiederhergestellt werden kann."
+    },
+    {
+      "code": "Art.21.2c-DR",
+      "name_de": "Wiederherstellung nach einem Notfall (Disaster Recovery)",
+      "description_de": "Verfahren zur Wiederherstellung nach einem Notfall werden festgelegt und getestet, um Netz- und Informationssysteme nach einem störenden Sicherheitsvorfall wieder in den Normalbetrieb zu überführen."
+    },
+    {
+      "code": "Art.21.2c-CRM",
+      "name_de": "Krisenmanagement",
+      "description_de": "Strukturen und Verfahren des Krisenmanagements werden eingerichtet, um die Reaktion auf schwerwiegende Cybersicherheitsvorfälle zu koordinieren."
+    },
+    {
+      "code": "Art.21.2d",
+      "name_de": "Sicherheit der Lieferkette",
+      "description_de": "Die Einrichtungen berücksichtigen die Sicherheit der Lieferkette einschließlich sicherheitsbezogener Aspekte der Beziehungen zwischen der jeweiligen Einrichtung und ihren unmittelbaren Anbietern oder Diensteanbietern."
+    },
+    {
+      "code": "Art.21.2d-SUP",
+      "name_de": "Sicherheitsbewertung von Lieferanten",
+      "description_de": "Die Cybersicherheitspraktiken und Schwachstellen unmittelbarer Anbieter und Diensteanbieter werden bewertet, wobei die Gesamtqualität und Resilienz ihrer Produkte und Dienste berücksichtigt werden."
+    },
+    {
+      "code": "Art.21.2d-CON",
+      "name_de": "Vertragliche Sicherheitsanforderungen",
+      "description_de": "In die vertraglichen Vereinbarungen mit unmittelbaren Anbietern und Diensteanbietern werden angemessene Cybersicherheitsanforderungen aufgenommen."
+    },
+    {
+      "code": "Art.21.2e",
+      "name_de": "Sicherheit bei Erwerb, Entwicklung und Wartung von Netz- und Informationssystemen",
+      "description_de": "Die Einrichtungen berücksichtigen die Sicherheit bei Erwerb, Entwicklung und Wartung von Netz- und Informationssystemen, einschließlich Management und Offenlegung von Schwachstellen."
+    },
+    {
+      "code": "Art.21.2e-SDL",
+      "name_de": "Sicherer Entwicklungslebenszyklus",
+      "description_de": "Sicherheitsaspekte werden im gesamten Lebenszyklus von Erwerb, Entwicklung und Wartung der Netz- und Informationssysteme berücksichtigt."
+    },
+    {
+      "code": "Art.21.2e-VUL",
+      "name_de": "Management und Offenlegung von Schwachstellen",
+      "description_de": "Prozesse zur Ermittlung, Nachverfolgung und Behebung von Schwachstellen in Netz- und Informationssystemen werden eingerichtet, einschließlich einer koordinierten Offenlegung von Schwachstellen."
+    },
+    {
+      "code": "Art.21.2f",
+      "name_de": "Konzepte und Verfahren zur Bewertung der Wirksamkeit",
+      "description_de": "Die Einrichtungen setzen Konzepte und Verfahren zur Bewertung der Wirksamkeit ihrer Risikomanagementmaßnahmen im Bereich der Cybersicherheit um."
+    },
+    {
+      "code": "Art.21.2f-AUD",
+      "name_de": "Sicherheitsaudits und -tests",
+      "description_de": "Regelmäßige Sicherheitsaudits, Penetrationstests und Schwachstellenbewertungen werden durchgeführt, um die Wirksamkeit der umgesetzten Maßnahmen zu beurteilen."
+    },
+    {
+      "code": "Art.21.2f-KPI",
+      "name_de": "Sicherheitskennzahlen und Berichterstattung",
+      "description_de": "Leistungskennzahlen (KPIs) und Metriken werden festgelegt und überwacht, um die Wirksamkeit der Cybersicherheitsmaßnahmen zu messen und der Leitung darüber zu berichten."
+    },
+    {
+      "code": "Art.21.2g",
+      "name_de": "Grundlegende Verfahren der Cyberhygiene und Cybersicherheitsschulungen",
+      "description_de": "Die Einrichtungen setzen grundlegende Verfahren der Cyberhygiene um und bieten allen Beschäftigten Schulungen zur Cybersicherheit an."
+    },
+    {
+      "code": "Art.21.2g-HYG",
+      "name_de": "Verfahren der Cyberhygiene",
+      "description_de": "Grundlegende Verfahren der Cyberhygiene werden umgesetzt, darunter Patch-Management, Passwortrichtlinien, das Prinzip der minimalen Rechte, Netzsegmentierung und sichere Konfigurationen."
+    },
+    {
+      "code": "Art.21.2g-TRN",
+      "name_de": "Sensibilisierungsschulungen zur Cybersicherheit",
+      "description_de": "Alle Beschäftigten erhalten regelmäßig Sensibilisierungsschulungen zur Cybersicherheit, Personal mit erweiterten Zugriffsrechten oder Verantwortlichkeiten zusätzlich rollenspezifische Schulungen."
+    },
+    {
+      "code": "Art.21.2h",
+      "name_de": "Konzepte und Verfahren für Kryptografie und Verschlüsselung",
+      "description_de": "Die Einrichtungen setzen Konzepte und Verfahren für den Einsatz von Kryptografie und gegebenenfalls Verschlüsselung um."
+    },
+    {
+      "code": "Art.21.2h-CRY",
+      "name_de": "Kryptografische Maßnahmen",
+      "description_de": "Kryptografierichtlinien werden festgelegt und umgesetzt, die Schlüsselverwaltung, Algorithmenauswahl, Verschlüsselung gespeicherter und übertragener Daten sowie Zertifikatsmanagement abdecken."
+    },
+    {
+      "code": "Art.21.2i",
+      "name_de": "Sicherheit des Personals, Zugriffskontrolle und Management von Anlagen",
+      "description_de": "Die Einrichtungen setzen Maßnahmen zur Personalsicherheit, Konzepte für die Zugriffskontrolle und Prozesse für das Management von Anlagen (Assets) um."
+    },
+    {
+      "code": "Art.21.2i-HR",
+      "name_de": "Personalsicherheit",
+      "description_de": "Sicherheitsüberprüfungen, Verfahren für Eintritt und Austritt sowie laufende personelle Sicherheitsmaßnahmen werden für Beschäftigte mit Zugang zu Netz- und Informationssystemen umgesetzt."
+    },
+    {
+      "code": "Art.21.2i-AC",
+      "name_de": "Richtlinien zur Zugriffskontrolle",
+      "description_de": "Richtlinien zur Zugriffskontrolle nach dem Prinzip der minimalen Rechte werden umgesetzt, einschließlich rollenbasierter Zugriffe, Verwaltung privilegierter Zugänge und regelmäßiger Überprüfung der Berechtigungen."
+    },
+    {
+      "code": "Art.21.2i-AM",
+      "name_de": "Asset-Management",
+      "description_de": "Ein Inventar der Informationswerte sowie der Netz- und Informationssysteme wird geführt, die Werte werden nach Kritikalität klassifiziert und während ihres gesamten Lebenszyklus angemessen geschützt."
+    },
+    {
+      "code": "Art.21.2j",
+      "name_de": "Multi-Faktor-Authentifizierung, gesicherte Kommunikation und Notfallkommunikation",
+      "description_de": "Die Einrichtungen verwenden, soweit angemessen, Lösungen zur Multi-Faktor-Authentifizierung oder kontinuierlichen Authentifizierung, gesicherte Sprach-, Video- und Textkommunikation sowie gesicherte Notfallkommunikationssysteme."
+    },
+    {
+      "code": "Art.21.2j-MFA",
+      "name_de": "Multi-Faktor-Authentifizierung",
+      "description_de": "Für den Zugang zu Netz- und Informationssystemen, insbesondere für administrative und privilegierte Konten, werden Lösungen zur Multi-Faktor-Authentifizierung oder kontinuierlichen Authentifizierung eingesetzt."
+    },
+    {
+      "code": "Art.21.2j-SEC",
+      "name_de": "Gesicherte Kommunikation",
+      "description_de": "Innerhalb der Einrichtung wird gesicherte Sprach-, Video- und Textkommunikation genutzt, gegebenenfalls mit Ende-zu-Ende-Verschlüsselung."
+    },
+    {
+      "code": "Art.21.2j-EMR",
+      "name_de": "Gesicherte Notfallkommunikation",
+      "description_de": "Gesicherte Notfallkommunikationssysteme werden eingerichtet und betrieben, damit die Kommunikationsfähigkeit in Krisensituationen erhalten bleibt."
+    },
+    {
+      "code": "NIS2-RPT",
+      "name_de": "Berichtspflichten",
+      "description_de": "Melde- und Berichtspflichten für Sicherheitsvorfälle wesentlicher und wichtiger Einrichtungen (Artikel 23)."
+    },
+    {
+      "code": "Art.23.1",
+      "name_de": "Meldung erheblicher Sicherheitsvorfälle",
+      "description_de": "Jede wesentliche oder wichtige Einrichtung meldet ihrem CSIRT oder ihrer zuständigen Behörde unverzüglich jeden erheblichen Sicherheitsvorfall, der erhebliche Auswirkungen auf die Erbringung ihrer Dienste hat."
+    },
+    {
+      "code": "Art.23.4a",
+      "name_de": "Frühwarnung (24 Stunden)",
+      "description_de": "Unverzüglich, in jedem Fall aber innerhalb von 24 Stunden nach Kenntniserlangung von dem erheblichen Sicherheitsvorfall, ist eine Frühwarnung zu übermitteln, aus der hervorgeht, ob der Verdacht besteht, dass der Vorfall auf rechtswidrige oder böswillige Handlungen zurückzuführen ist oder grenzüberschreitende Auswirkungen haben könnte."
+    },
+    {
+      "code": "Art.23.4b",
+      "name_de": "Meldung über den Sicherheitsvorfall (72 Stunden)",
+      "description_de": "Unverzüglich, in jedem Fall aber innerhalb von 72 Stunden nach Kenntniserlangung von dem erheblichen Sicherheitsvorfall, ist eine Meldung zu übermitteln, die die Frühwarnung aktualisiert und eine erste Bewertung von Schweregrad, Auswirkungen und Kompromittierungsindikatoren enthält."
+    },
+    {
+      "code": "Art.23.4d",
+      "name_de": "Abschlussbericht (1 Monat)",
+      "description_de": "Spätestens einen Monat nach der Meldung des Sicherheitsvorfalls ist ein Abschlussbericht vorzulegen, der eine ausführliche Beschreibung, die Art der Bedrohung oder die zugrunde liegende Ursache, die getroffenen Abhilfemaßnahmen und gegebenenfalls die grenzüberschreitenden Auswirkungen enthält."
+    },
+    {
+      "code": "NIS2-ENT",
+      "name_de": "Einstufung der Einrichtungen",
+      "description_de": "Einstufung wesentlicher und wichtiger Einrichtungen nach den Sektoren in Anhang I (hohe Kritikalität) und Anhang II (sonstige kritische Sektoren)."
+    },
+    {
+      "code": "Annex-I",
+      "name_de": "Sektoren mit hoher Kritikalität",
+      "description_de": "Wesentliche Einrichtungen in Sektoren mit hoher Kritikalität: Energie, Verkehr, Bankwesen, Finanzmarktinfrastrukturen, Gesundheitswesen, Trinkwasser, Abwasser, digitale Infrastruktur, Verwaltung von IKT-Diensten (B2B), öffentliche Verwaltung und Weltraum."
+    },
+    {
+      "code": "Art.3.1",
+      "name_de": "Wesentliche Einrichtungen",
+      "description_de": "Wesentliche Einrichtungen sind große Einrichtungen in den Sektoren des Anhangs I, qualifizierte Vertrauensdiensteanbieter, DNS-Diensteanbieter, TLD-Namenregister, von den Mitgliedstaaten bestimmte Einrichtungen sowie kritische Einrichtungen im Sinne der Richtlinie (EU) 2022/2557."
+    },
+    {
+      "code": "Annex-II",
+      "name_de": "Sonstige kritische Sektoren",
+      "description_de": "Wichtige Einrichtungen in sonstigen kritischen Sektoren: Post- und Kurierdienste, Abfallbewirtschaftung, Herstellung, Produktion und Vertrieb von Chemikalien, Produktion, Verarbeitung und Vertrieb von Lebensmitteln, verarbeitendes Gewerbe (Medizinprodukte, Datenverarbeitungsgeräte, elektronische und optische Erzeugnisse, elektrische Ausrüstungen, Maschinenbau, Kraftwagen, sonstiger Fahrzeugbau), Anbieter digitaler Dienste (Online-Marktplätze, Online-Suchmaschinen, Plattformen für Dienste sozialer Netzwerke) sowie Forschung."
+    },
+    {
+      "code": "Art.3.2",
+      "name_de": "Wichtige Einrichtungen",
+      "description_de": "Wichtige Einrichtungen sind mittlere oder größere Einrichtungen in den Sektoren der Anhänge I oder II, die nicht als wesentliche Einrichtungen eingestuft sind."
+    }
+  ]
+}

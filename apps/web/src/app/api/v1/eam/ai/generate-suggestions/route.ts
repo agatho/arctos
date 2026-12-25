@@ -1,13 +1,13 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-13.4, S05-06, S05-09, S05-10, S05-12]
 //
-// Zwei Defekte:
-//  * Die Route antwortete `note: "LLM call executed through provider
-//    abstraction layer"`, ohne ein Modell aufzurufen.
-//  * Der Prompt entstand aus
+// Two defects:
+//  * The route answered `note: "LLM call executed through provider
+//    abstraction layer"` without calling a model.
+//  * The prompt was built from
 //        template.templateText.replace("{industry}", parsed.data.industry)
-//    — der Nutzerwert landete unmaskiert im INSTRUKTIONSTEXT einer aus
-//    der Datenbank geladenen Vorlage. Die Vorlage ist jetzt reine
-//    Instruktion, die Nutzerwerte stehen im Datenumschlag.
+//    — the user value landed unmasked in the INSTRUCTION TEXT of a template
+//    loaded from the database. The template is now pure instruction;
+//    the user values are in the data envelope.
 
 import { db, eamAiPromptTemplate, eamAiSuggestionLog } from "@grc/db";
 import { requireModule } from "@grc/auth";

@@ -1,19 +1,20 @@
 /**
- * Beschriftungsverhalten (Auftrag Punkt 7).
+ * Label behaviour (brief, item 7).
  *
- * `diagram-js`' `label-support` trägt die halbe Last: es verschiebt
- * Beschriftungen mit ihrem Ziel und löscht sie mit ihm. Was fehlt, ist die
- * BPMN-Frage **wann es überhaupt eine gibt**:
+ * `diagram-js`' `label-support` carries half the load: it moves labels with
+ * their target and deletes them with it. What is missing is the BPMN question
+ * **when there is one at all**:
  *
- *  - Ereignisse, Gateways, Datenobjekte und Kanten tragen ihre Beschriftung
- *    außen — aber nur, wenn sie einen Namen haben;
- *  - Aufgaben und Subprozesse tragen sie innen, also gar kein eigenes Shape;
- *  - wird der Name geleert, verschwindet das Shape wieder, statt als leere,
- *    unsichtbare Box im Diagramm und in der DI stehen zu bleiben.
+ *  - events, gateways, data objects and edges carry their label outside — but
+ *    only if they have a name;
+ *  - tasks and sub-processes carry it inside, i.e. no shape of its own at
+ *    all;
+ *  - if the name is cleared, the shape disappears again instead of remaining
+ *    in the diagram and in the DI as an empty, invisible box.
  *
- * Der letzte Punkt ist bewusst anders als in `bpmn-js`, wo leere Labels als
- * Geisterboxen überleben und beim Export `BPMNLabel`-Einträge ohne Inhalt
- * hinterlassen.
+ * The last point is deliberately different from `bpmn-js`, where empty labels
+ * survive as ghost boxes and leave `BPMNLabel` entries without content behind
+ * on export.
  */
 
 import CommandInterceptor from "diagram-js/lib/command/CommandInterceptor.js";
@@ -72,7 +73,7 @@ export class LabelBehavior extends CommandInterceptor {
     );
   }
 
-  /** Legt das Beschriftungs-Shape an oder entfernt es — je nach Text. */
+  /** Creates or removes the label shape — depending on the text. */
   private ensureLabel(element: BpmnElement): void {
     const existing = Array.isArray(element.labels)
       ? element.labels[0]
@@ -111,7 +112,7 @@ function centerOf(bounds: {
   return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
 }
 
-/** Nur für Tests: hat dieses Element den Beschriftungszustand, den es soll? */
+/** Tests only: does this element have the label state it should have? */
 export function labelStateIsConsistent(element: BpmnElement): boolean {
   const labels = Array.isArray(element.labels) ? element.labels : [];
   const wanted = needsLabelShape(element);

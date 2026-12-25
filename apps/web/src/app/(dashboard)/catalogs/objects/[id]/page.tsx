@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -37,7 +38,8 @@ const phaseColors: Record<string, string> = {
 
 export default function ObjectDetailPage() {
   const t = useTranslations("catalogs");
-  const { formatDate } = useDateFormat();
+  const label = useEnumLabel();
+  const { formatDate, formatDay } = useDateFormat();
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -162,7 +164,7 @@ export default function ObjectDetailPage() {
                 {t(`objectTypes.${object.objectType}`)}
               </Badge>
               <Badge variant="outline" className="text-xs capitalize">
-                {object.status}
+                {label("status", object.status)}
               </Badge>
             </div>
           </div>
@@ -216,9 +218,9 @@ export default function ObjectDetailPage() {
                       {t(`lifecycle.${phase.phaseName}`)}
                     </span>
                     <span className="ml-3 text-xs text-gray-600">
-                      {phase.startDate}
+                      {formatDay(phase.startDate)}
                       {phase.endDate
-                        ? ` - ${phase.endDate}`
+                        ? ` - ${formatDay(phase.endDate)}`
                         : ` - ${t("lifecycle.ongoing")}`}
                     </span>
                     {phase.notes && (
@@ -348,7 +350,7 @@ export default function ObjectDetailPage() {
                 >
                   <div>
                     <Badge variant="outline" className="text-xs">
-                      {ref.entityType}
+                      {label("entityType", ref.entityType)}
                     </Badge>
                     <span className="ml-2 text-sm font-mono text-gray-600">
                       {ref.entityId}

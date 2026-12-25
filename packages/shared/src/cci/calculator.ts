@@ -173,11 +173,11 @@ export function getPeriodString(date: Date): string {
  * Get the previous period string (month before the given period).
  */
 export function getPreviousPeriod(period: string): string {
-  // [OP-065] `split("-")` liefert für "2026-09" zwei Teile, für "2026" aber
-  // nur einen — `monthStr` war dann `undefined`, `parseInt(undefined)` ist
-  // `NaN`, und heraus kam die Periode "NaN-NaN". `?? ""` macht daraus
-  // dasselbe `NaN`, aber ohne dass der Compiler übergangen wird; die
-  // Formatprüfung gehört zum Aufrufer und ist hier nicht neu erfunden.
+  // [OP-065] `split("-")` yields two parts for "2026-09", but only one for
+  // "2026" — `monthStr` was then `undefined`, `parseInt(undefined)` is
+  // `NaN`, and the result was the period "NaN-NaN". `?? ""` turns that into
+  // the same `NaN`, but without bypassing the compiler; the format check
+  // belongs to the caller and is not reinvented here.
   const [yearStr, monthStr] = period.split("-");
   let year = parseInt(yearStr ?? "", 10);
   let month = parseInt(monthStr ?? "", 10) - 1;

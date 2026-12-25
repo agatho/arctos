@@ -74,7 +74,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "driver/threw",
     fixedIn:
-      "src/modeling (Arbeitsstrang A1); test/modeling/findings.test.ts §3.1",
+      "src/modeling (work stream A1); test/modeling/findings.test.ts §3.1",
     owner: "modeling",
     verdict: "engine-defect",
     repro:
@@ -83,7 +83,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
     note:
       "Moving an activity that carries boundary events by (0,0) leaves Flow_2 with the waypoint " +
       '{"y":200,"original":{"y":200}} — the x coordinate is gone. The renderer catches it ' +
-      '("Kante Flow_2 hat einen nicht-endlichen Wegpunkt") and the modeling layer\'s own ' +
+      '("edge Flow_2 has a non-finite waypoint") and the modeling layer\'s own ' +
       "DI_WAYPOINTS_MISMATCH fires. Same symptom on connect() into a sub-process whose children " +
       "have no DI. Cause is in the layouter/docking path, not in the command stack: the second " +
       "waypoint is built without an x. This is the class of defect the spike predicted — invisible " +
@@ -115,7 +115,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "modeling/BOUNDARY_WITHOUT_HOST",
     fixedIn:
-      "wie ref/boundary-attached-to — BoundaryEventBehavior.keepAttachment; " +
+      "as ref/boundary-attached-to — BoundaryEventBehavior.keepAttachment; " +
       "test/modeling/findings.test.ts §5.3 (B2)",
     owner: "modeling",
     verdict: "engine-defect",
@@ -125,7 +125,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "modeling/PARENT_LINK_BROKEN",
     fixedIn:
-      "src/modeling/invariants.ts (A1); test/modeling/findings.test.ts §3.8 — die Pruefung gilt nur noch dort, wo $parent den Export steuert",
+      "src/modeling/invariants.ts (A1); test/modeling/findings.test.ts §3.8 — the check now only applies where $parent drives the export",
     owner: "modeling",
     verdict: "invariant-too-strict",
     repro:
@@ -177,7 +177,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "di/orphan",
     fixedIn:
-      "wie di/plane-element — src/modeling/BpmnUpdater.ts; test/modeling/findings.test.ts §3.2",
+      "as di/plane-element — src/modeling/BpmnUpdater.ts; test/modeling/findings.test.ts §3.2",
     owner: "modeling",
     verdict: "engine-defect",
     repro: "same as di/plane-element above",
@@ -186,7 +186,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "modeling/DI_ORPHANED",
     fixedIn:
-      "wie di/plane-element — src/modeling/BpmnUpdater.ts; test/modeling/findings.test.ts §3.2",
+      "as di/plane-element — src/modeling/BpmnUpdater.ts; test/modeling/findings.test.ts §3.2",
     owner: "modeling",
     verdict: "engine-defect",
     repro: "same as di/plane-element above",
@@ -195,7 +195,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "modeling/DATA_ASSOCIATION_DANGLING",
     fixedIn:
-      "src/modeling/BpmnUpdater.ts dropDataAssociations (A1) und dropOwnedDataAssociationDi (Stufe 2/C); test/modeling/findings.test.ts §3.4 und §C.1",
+      "src/modeling/BpmnUpdater.ts dropDataAssociations (A1) and dropOwnedDataAssociationDi (stage 2/C); test/modeling/findings.test.ts §3.4 and §C.1",
     owner: "modeling",
     verdict: "engine-defect",
     repro:
@@ -277,7 +277,7 @@ export const RESOLVED_FINDINGS: readonly ResolvedFinding[] = [
   {
     id: "modeling/DI_MISSING",
     fixedIn:
-      "src/modeling/importer.ts (A1): repairMissingDi steigt jetzt in eingebettete Ebenen ab; der Korpus meldet keine Vorbelastung mehr",
+      "src/modeling/importer.ts (A1): repairMissingDi now descends into embedded planes; the corpus reports no pre-existing damage any more",
     owner: "corpus",
     verdict: "environment",
     repro:

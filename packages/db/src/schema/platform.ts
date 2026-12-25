@@ -221,6 +221,10 @@ export const organization = pgTable(
     defaultLanguage: varchar("default_language", { length: 5 })
       .notNull()
       .default(sql`'de'::character varying`),
+    // [OP-506] IANA zone of timestamps in server output (migration 0522).
+    timeZone: varchar("time_zone", { length: 64 })
+      .notNull()
+      .default(sql`'Europe/Berlin'::character varying`),
   },
   (table) => [index("org_parent_idx").on(table.parentOrgId)],
 );
@@ -258,14 +262,14 @@ export const user = pgTable("user", {
   failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),
   lastFailedLoginAt: timestamp("last_failed_login_at", { withTimezone: true }),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
-  // [ARCTOS-FULL-2026-08-31 · OP-085] (Migration 0457) Sitzungs-Epoche.
-  // Ein JWT, dessen `iat` VOR diesem Zeitpunkt liegt, wird im
-  // `session`-Callback abgelehnt. Die JWT-Strategie hat keinen
-  // serverseitigen Sitzungsspeicher, also auch keine Denylist, in die man
-  // eine einzelne ausgestellte Kennung eintragen koennte; ein Zeitstempel je
-  // Nutzer invalidiert stattdessen alles Aeltere auf einen Schlag — genau die
-  // Semantik von "Rechte entzogen, bitte neu anmelden" — und ist nach Ablauf
-  // der maximalen Sitzungsdauer (2 h) von selbst wirkungslos.
+  // [ARCTOS-FULL-2026-08-31 · OP-085] (Migration 0457) Session epoch.
+  // A JWT whose `iat` lies BEFORE this point in time is rejected in the
+  // `session` callback. The JWT strategy has no server-side session store,
+  // hence no denylist either into which a single issued identifier could be
+  // entered; a timestamp per user instead invalidates everything older in
+  // one stroke — exactly the semantics of "permissions revoked, please sign
+  // in again" — and becomes ineffective on its own once the maximum session
+  // duration (2 h) has elapsed.
   sessionsValidFrom: timestamp("sessions_valid_from", { withTimezone: true }),
   // #WP3-S02-01 (Migration 0411): forced first-password change, so a seeded or
   // operator-provisioned account cannot keep a known password.
@@ -370,19 +374,19 @@ export const auditLog = pgTable(
     // chain_seq is non-ambiguous even within a single transaction
     // (multiple audit rows from one PUT).
     hashVersion: integer("hash_version").notNull().default(1),
-    // [ARCTOS-FULL-2026-08-31 / Restarbeiten]
-    // In der Datenbank ist die Spalte seit jeher
-    // `bigint NOT NULL DEFAULT nextval('audit_log_chain_seq_seq')` — also ein
-    // BIGSERIAL — und seit WP4 (Migration 0401) weist der BEFORE-INSERT-
-    // Trigger `audit_log_chain_assign()` die Kettenwerte ohnehin selbst zu
-    // und VERWIRFT vom Aufrufer gelieferte. Die Deklaration als schlichtes
-    // `bigint().notNull()` behauptete dagegen eine Pflichtangabe beim Insert
-    // und machte `chainSeq` in `$inferInsert` zu einem Required-Feld. Genau
-    // das brach nach dem Entfernen von `typescript.ignoreBuildErrors` acht
-    // Aufrufstellen (Dokumenten-Upload/-Erase/-Integrität, Controlled Copy,
-    // Signatur-Provider, Bulk-Prozesse). `bigserial` bildet die DB-Realität
-    // exakt ab (identischer `udt_name` int8, kein Schema-Drift) und macht die
-    // Spalte beim Insert korrekt optional.
+    // [ARCTOS-FULL-2026-08-31 / Remaining work]
+    // In the database the column has always been
+    // `bigint NOT NULL DEFAULT nextval('audit_log_chain_seq_seq')` — i.e. a
+    // BIGSERIAL — and since WP4 (Migration 0401) the BEFORE INSERT
+    // trigger `audit_log_chain_assign()` assigns the chain values itself
+    // anyway and DISCARDS any supplied by the caller. Declaring it as a plain
+    // `bigint().notNull()`, by contrast, claimed a mandatory value on insert
+    // and made `chainSeq` a required field in `$inferInsert`. Exactly that
+    // broke eight call sites once `typescript.ignoreBuildErrors` was removed
+    // (document upload/erase/integrity, controlled copy, signature
+    // provider, bulk processes). `bigserial` reflects the DB reality
+    // exactly (identical `udt_name` int8, no schema drift) and correctly
+    // makes the column optional on insert.
     chainSeq: bigserial("chain_seq", { mode: "number" }),
     // ADR-011 rev.4 (ARCTOS-FULL-2026-08-31 / WP4 · S03-02, S03-03, S03-06):
     // SHA-256 over the redactable payload — changes, user_email, user_name,
@@ -487,10 +491,10 @@ export const accessLog = pgTable(
   "access_log",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // F-03: Mandantenbezug. Nullable — Pre-Auth-/Unknown-User-Events (z. B.
-    // fehlgeschlagene Logins unbekannter E-Mails, Multi-Org-User) bleiben
-    // org-los und werden NICHT an Org-admins ausgeliefert. Append-only-Log-
-    // Tabelle: server-seitig gefiltert, KEIN RLS-FORCE (wie audit_log).
+    // F-03: tenant reference. Nullable — pre-auth/unknown-user events (e.g.
+    // failed logins for unknown e-mail addresses, multi-org users) stay
+    // without an org and are NOT delivered to org admins. Append-only log
+    // table: filtered server-side, NO RLS FORCE (like audit_log).
     orgId: uuid("org_id").references(() => organization.id, {
       onDelete: "set null",
     }),
@@ -581,11 +585,11 @@ export const notification = pgTable(
     emailMessageId: varchar("email_message_id", { length: 255 }),
     emailError: text("email_error"),
     retryCount: integer("retry_count").notNull().default(0),
-    // [WP9 · S10-10 / Migration 0435] Idempotenzschlüssel für wiederkehrende
-    // Cron-Benachrichtigungen. NULL = kein Dedup (Einzelereignisse aus der
-    // Web-App). Der partielle UNIQUE-Index (org_id, dedupe_key) setzt ihn in
-    // der Datenbank durch, damit der Guard nicht in 44 Cron-Dateien einzeln
-    // richtig sein muss.
+    // [WP9 · S10-10 / Migration 0435] Idempotency key for recurring
+    // cron notifications. NULL = no dedup (one-off events from the
+    // web app). The partial UNIQUE index (org_id, dedupe_key) enforces it in
+    // the database, so that the guard does not have to be correct in each of
+    // 44 cron files individually.
     dedupeKey: text("dedupe_key"),
     // Cross-cutting mandatory fields
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -602,20 +606,20 @@ export const notification = pgTable(
   (table) => [
     index("notif_user_unread_idx").on(table.userId, table.isRead),
     index("notif_org_idx").on(table.orgId),
-    // Nicht partiell — siehe Migration 0435: ein partieller Index taugt
-    // nur dann als ON-CONFLICT-Arbiter, wenn jedes INSERT sein Prädikat
-    // wiederholt. NULL kollidiert nie mit NULL, das reicht.
+    // Not partial — see Migration 0435: a partial index only works as an
+    // ON CONFLICT arbiter if every INSERT repeats its predicate. NULL never
+    // collides with NULL, and that is enough.
     uniqueIndex("notification_dedupe_uidx").on(table.orgId, table.dedupeKey),
   ],
 );
 
 // ──────────────────────────────────────────────────────────────
-// job_run — Betriebsprotokoll der Worker-Jobs (WP9 · S10-02, S10-12)
+// job_run — operations log of the worker jobs (WP9 · S10-02, S10-12)
 // ──────────────────────────────────────────────────────────────
-// Vor diesem Audit existierte weder ein Scheduler noch irgendeine Spur
-// darüber, ob ein Job gelaufen ist: Fehlläufe antworteten mit HTTP 200 und
-// `success: true`. Der In-Process-Scheduler (apps/worker/src/lib/scheduler.ts)
-// schreibt hier je Lauf eine Zeile.
+// Before this audit there was neither a scheduler nor any trace of whether
+// a job had run: failed runs answered with HTTP 200 and `success: true`.
+// The in-process scheduler (apps/worker/src/lib/scheduler.ts) writes one
+// row here per run.
 export const jobRun = pgTable(
   "job_run",
   {
@@ -624,13 +628,12 @@ export const jobRun = pgTable(
     /**
      * scheduler | http | manual | catchup
      *
-     * [Welle 5c · OP-100] `catchup` kam mit dem Nachholabgleich in
-     * `apps/worker/src/lib/job-registry.ts` dazu: ein Lauf, den der
-     * Scheduler versaeumt hat und der beim Start nachgeholt wurde. Ohne
-     * eigene Kennung waere im Betriebsprotokoll nicht unterscheidbar, was
-     * planmaessig und was nachgeholt lief. Die Spalte ist ein varchar ohne
-     * CHECK-Constraint (Migration 0435), der Wert brauchte deshalb keine
-     * Migration.
+     * [Wave 5c · OP-100] `catchup` was added with the catch-up reconciliation
+     * in `apps/worker/src/lib/job-registry.ts`: a run that the scheduler
+     * missed and that was caught up at start-up. Without its own marker
+     * the operations log could not distinguish what ran on schedule from
+     * what was caught up. The column is a varchar without a CHECK
+     * constraint (Migration 0435), so the value needed no migration.
      */
     triggerSource: varchar("trigger_source", { length: 20 })
       .notNull()
@@ -674,6 +677,9 @@ export const invitation = pgTable(
     role: userRoleEnum("role").notNull(),
     lineOfDefense: lineOfDefenseEnum("line_of_defense"),
     status: invitationStatusEnum("status").notNull().default("pending"),
+    // OP-439: language of the invitation mail and of the account created on
+    // acceptance (migration 0504).
+    language: varchar("language", { length: 5 }).notNull().default("de"),
     invitedBy: uuid("invited_by").references(() => user.id),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
@@ -699,42 +705,43 @@ export const invitation = pgTable(
 // Auth.js tables (ADR-007 rev.1) — session/account storage
 // ──────────────────────────────────────────────────────────────
 //
-// [ARCTOS-FULL-2026-08-31 · OP-139] BEWUSST TOT — Entscheidung, kein Versehen.
+// [ARCTOS-FULL-2026-08-31 · OP-139] DELIBERATELY DEAD — a decision, not an
+// oversight.
 //
-// Diese drei Tabellen sind die Adaptertabellen von Auth.js. Das Projekt faehrt
-// die JWT-Strategie und hat KEINEN DrizzleAdapter konfiguriert; keine Zeile
-// Anwendungscode importiert `account`, `session` oder `verificationToken`, und
-// keine SQL-Anweisung ausserhalb dieser Definition nennt sie. Sie sind leer.
+// These three tables are the Auth.js adapter tables. The project runs the JWT
+// strategy and has NO DrizzleAdapter configured; not one line of application
+// code imports `account`, `session` or `verificationToken`, and no SQL
+// statement outside this definition names them. They are empty.
 //
-// Migration 0392 hat ihnen deshalb RLS + FORCE OHNE jede Policy gegeben und
-// `grc_app` alle Rechte entzogen: unter der Laufzeitrolle sind sie vollstaendig
-// gesperrt. Sie tragen die sensibelsten Spalten des Schemas
+// Migration 0392 therefore gave them RLS + FORCE WITHOUT any policy and
+// revoked all privileges from `grc_app`: under the runtime role they are
+// completely locked. They carry the most sensitive columns of the schema
 // (`session_token`, `refresh_token`, `access_token`, `id_token`).
 //
-// WARUM NICHT ENTFERNT — die Alternative wurde geprueft:
+// WHY NOT REMOVED — the alternative was examined:
 //
-//  * Ein DROP TABLE waere nach ADR-023 `Breaking: yes` und verlangte einen
-//    Vorab-Backup-Schritt (`deploy/db-backup.sh --pre-breaking`) — fuer drei
-//    leere Tabellen, deren Sperre nichts kostet.
-//  * Die Deklaration IST der Vertrag mit Auth.js. Wird spaeter auf den
-//    DB-Adapter umgestellt, laesst der Adapter die Tabellen sonst neu
-//    entstehen — ohne RLS, ohne Policy, ohne dass jemand hinsieht. Genau das
-//    verhindert der heutige Zustand: der Adapter schlaegt sofort und laut fehl
-//    (`permission denied`), und wer ihn einschaltet, MUSS zuerst echte, an
-//    `app.current_user_id` gebundene Policies schreiben.
-//  * Der Grund, aus dem OP-139 aufgeschrieben wurde, war nicht das Vorhandensein
-//    der Tabellen, sondern dass ihr Zustand nur in einem Migrationskommentar
-//    behauptet war. Zwei Restdefekt-Berichte mussten sie als Sonderfall von Hand
-//    ausnehmen. Das ist jetzt geprueft statt behauptet:
-//    `packages/db/tests/rls/authjs-adapter-tables.test.ts` misst RLS, FORCE,
-//    Policy-Anzahl, Rechte und Zeilenzahl UND durchsucht den Quellbaum nach
-//    Referenzen. Wer den Adapter einschaltet, bekommt einen roten Test mit
-//    einer Anleitung.
+//  * A DROP TABLE would be `Breaking: yes` under ADR-023 and would require a
+//    prior backup step (`deploy/db-backup.sh --pre-breaking`) — for three
+//    empty tables whose lock costs nothing.
+//  * The declaration IS the contract with Auth.js. If we later switch to the
+//    DB adapter, the adapter would otherwise create the tables afresh —
+//    without RLS, without a policy, without anyone looking. That is exactly
+//    what today's state prevents: the adapter fails immediately and loudly
+//    (`permission denied`), and whoever switches it on MUST first write real
+//    policies bound to `app.current_user_id`.
+//  * The reason OP-139 was written down was not the existence of the
+//    tables, but that their state was only asserted in a migration comment.
+//    Two residual-defect reports had to exempt them by hand as a special
+//    case. This is now checked instead of asserted:
+//    `packages/db/tests/rls/authjs-adapter-tables.test.ts` measures RLS, FORCE,
+//    policy count, privileges and row count AND searches the source tree for
+//    references. Whoever switches the adapter on gets a red test with
+//    instructions.
 //
-// OP-052 (Schema-Drift meldet vier fehlende Tabellen) haengt NICHT hieran:
-// gegen eine frisch migrierte Datenbank meldet der Drift-Report 0 fehlende
-// Tabellen. Die vier Meldungen stammten aus einer Container-Datenbank, die
-// 65 Tabellen hinter dem Branch-Stand lag (VERIFIKATION.md, O-10).
+// OP-052 (schema drift reports four missing tables) does NOT depend on this:
+// against a freshly migrated database the drift report shows 0 missing
+// tables. The four reports came from a container database that was
+// 65 tables behind the branch state (VERIFIKATION.md, O-10).
 
 export const account = pgTable(
   "account",
@@ -903,16 +910,16 @@ export const organizationContact = pgTable(
 // ──────────────────────────────────────────────────────────────
 // #WP3-S02-03 — platform_admin (Migration 0411)
 // ──────────────────────────────────────────────────────────────
-// `feature_gate`, `subscription_plan`, `plugin`, `data_region` und
-// `framework_mapping` haben kein `org_id`, keine RLS und keine Policy. Ihre
-// Schreib-Endpunkte waren nur mit `withAuth("admin")` geschützt — und `admin`
-// ist eine PRO-ORGANISATION vergebene Rolle. Ein Mandanten-Admin konnte damit
-// Feature-, Abrechnungs- und Data-Sovereignty-Konfiguration ALLER Mandanten
-// ändern; für `framework_mapping` genügte sogar `risk_manager`.
+// `feature_gate`, `subscription_plan`, `plugin`, `data_region` and
+// `framework_mapping` have no `org_id`, no RLS and no policy. Their
+// write endpoints were only protected by `withAuth("admin")` — and `admin`
+// is a role granted PER ORGANISATION. A tenant admin could therefore change
+// the feature, billing and data-sovereignty configuration of ALL tenants;
+// for `framework_mapping` even `risk_manager` was enough.
 //
-// Diese Tabelle trägt das fehlende Plattform-Admin-Konzept. Sie hat bewusst
-// KEINE INSERT/UPDATE/DELETE-Policy für die Laufzeitrolle `grc_app`: die
-// Anwendung darf die Frage stellen, aber die Antwort nie selbst erzeugen.
+// This table carries the missing platform-admin concept. It deliberately has
+// NO INSERT/UPDATE/DELETE policy for the runtime role `grc_app`: the
+// application may ask the question, but may never produce the answer itself.
 export const platformAdmin = pgTable(
   "platform_admin",
   {
@@ -932,10 +939,11 @@ export const platformAdmin = pgTable(
 // ──────────────────────────────────────────────────────────────
 // #WP3-S02-23 — saml_assertion_replay (Migration 0411)
 // ──────────────────────────────────────────────────────────────
-// Der SAML-Replay-Schutz war eine prozesslokale `Map` (der Code sagte selbst:
-// "In production, this should be backed by Redis") — bei mehr als einer
-// Web-Instanz wirkungslos. Verbraucht wird über die SECURITY-DEFINER-Funktion
-// `auth_consume_saml_assertion` (Migration 0412), weil der ACS anonym läuft.
+// The SAML replay protection was a process-local `Map` (the code itself said:
+// "In production, this should be backed by Redis") — ineffective with more
+// than one web instance. Consumption goes through the SECURITY DEFINER
+// function `auth_consume_saml_assertion` (Migration 0412), because the ACS
+// runs anonymously.
 export const samlAssertionReplay = pgTable(
   "saml_assertion_replay",
   {

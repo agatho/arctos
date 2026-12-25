@@ -25,15 +25,16 @@ import {
 } from "@/components/ui/select";
 import { useTranslations } from "next-intl";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Fest verdrahtetes Deutsch.
- * `StatusBadge` und `formatDuration` stehen ausserhalb der Komponente;
- * `StatusBadge` ist selbst eine Komponente und darf den Hook lesen,
- * `formatDuration` nimmt die Uebersetzungsfunktion als Parameter.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. Hard-wired German.
+ * `StatusBadge` and `formatDuration` live outside the component;
+ * `StatusBadge` is itself a component and may read the hook,
+ * `formatDuration` takes the translation function as a parameter.
  */
 
-/** Die Uebersetzungsfunktion, wie sie `formatDuration` braucht. */
+/** The translation function as `formatDuration` needs it. */
 type Translate = (
   key: string,
   values?: Record<string, string | number>,
@@ -108,7 +109,11 @@ function StatusBadge({ status }: { status: SyncLogEntry["status"] }) {
         </Badge>
       );
     default:
-      return <Badge variant="outline">{status}</Badge>;
+      return (
+        <Badge variant="outline">
+          {enumLabel(t, "syncLog.status", status)}
+        </Badge>
+      );
   }
 }
 
@@ -131,12 +136,12 @@ export default function SyncLogPage() {
   const [filterConnector, setFilterConnector] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Beide Filter gehen in die
-  // Anfrage und stehen deshalb im Schluessel. Der Antwortkoerper wird wie
-  // vorher ohne `ok`-Pruefung gelesen; ein Netzfehler landet wie vorher als
-  // Fehlertext auf der Seite.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). Both filters go into the
+  // request and are therefore part of the key. The response body is read
+  // without an `ok` check, as before; a network error ends up as error text
+  // on the page, as before.
   const {
     data: logs = [],
     isPending: loading,

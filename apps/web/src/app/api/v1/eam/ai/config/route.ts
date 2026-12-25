@@ -1,4 +1,4 @@
-// [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — siehe _shared/config.ts.
+// [ARCTOS-FULL-2026-08-31 / WP6 · S05-13] — see _shared/config.ts.
 
 import { db, eamAiConfig } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -35,7 +35,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       isActive: true,
       validationStatus: config.validationStatus,
       lastValidatedAt: config.lastValidatedAt,
-      // Maskierung auf dem SCHLÜSSEL, nicht auf dem gespeicherten Blob.
+      // Masking on the KEY, not on the stored blob.
       maskedApiKey: maskApiKey(config.values.apiKey),
       baseUrl: config.values.baseUrl ?? null,
       model: config.values.model ?? null,
@@ -43,8 +43,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       ...(config.atRestEncryption === "legacy_base64"
         ? {
             warning:
-              "Diese Konfiguration liegt noch im alten, UNVERSCHLÜSSELTEN Base64-Format vor. " +
-              "Einmal neu speichern versiegelt sie mit AES-256-GCM.",
+              "This configuration is still stored in the old, UNENCRYPTED Base64 format. " +
+              "Saving it once more seals it with AES-256-GCM.",
           }
         : {}),
     },
@@ -63,16 +63,16 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
   if (!parsed.success)
     return Response.json({ error: parsed.error.flatten() }, { status: 422 });
 
-  // [S05-13.3] Die `baseUrl` bestimmt der Org-Admin. Sie wird gegen die
-  // SSRF-Regeln geprüft, BEVOR sie gespeichert wird — nicht erst, wenn
-  // ein späterer Codepfad sie benutzt.
+  // [S05-13.3] The `baseUrl` is set by the org admin. It is checked against
+  // the SSRF rules BEFORE it is stored — not only when a later code path
+  // uses it.
   if (parsed.data.baseUrl) {
     try {
       await assertBaseUrlSafe(parsed.data.baseUrl);
     } catch (err) {
       return Response.json(
         {
-          error: "Unzulässige baseUrl",
+          error: "baseUrl not permitted",
           detail: err instanceof Error ? err.message : String(err),
         },
         { status: 422 },
@@ -80,8 +80,8 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
     }
   }
 
-  // [S05-13.1] AES-256-GCM statt Base64. `config_encrypted` hält jetzt
-  // das, was der Spaltenname behauptet.
+  // [S05-13.1] AES-256-GCM instead of Base64. `config_encrypted` now holds
+  // what the column name claims.
   const encrypted = sealEamAiConfig(parsed.data);
 
   // Deactivate existing configs

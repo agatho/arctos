@@ -62,6 +62,13 @@ export const processPolicyVersionCheck = withCronInstrumentation(
               channel: "both",
               templateKey: "policy_distribution",
               templateData: {
+                bodyKey: "policy_version_new_available",
+                bodyParams: {
+                  policyTitle: dist.title as string,
+                  documentTitle: dist.documentTitle as string,
+                  oldVersion: dist.distributionVersion as number,
+                  newVersion: dist.currentDocVersion as number,
+                },
                 policyTitle: dist.title as string,
                 documentTitle: dist.documentTitle as string,
                 oldVersion: dist.distributionVersion as number,

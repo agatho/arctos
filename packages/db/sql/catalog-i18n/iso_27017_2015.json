@@ -1,0 +1,17 @@
+{
+  "source": "iso_27017_2015",
+  "entries": [
+    {
+      "code": "CLD",
+      "name": "Cloud-specific Extension Controls",
+      "name_de": "Cloudspezifische Zusatzmaßnahmen",
+      "description_de": "Maßnahmen, die ISO 27017 zusätzlich zu ISO 27002 enthält"
+    },
+    {
+      "code": "CLD-IG",
+      "name": "Cloud Implementation Guidance for ISO 27002",
+      "name_de": "Cloud-Umsetzungsleitfaden zu ISO 27002",
+      "description_de": "Cloudspezifische Umsetzungshinweise zu Maßnahmen der ISO 27002"
+    }
+  ]
+}

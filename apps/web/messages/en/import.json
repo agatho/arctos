@@ -14,14 +14,16 @@
       "errorRows": "Errors",
       "status": "Status",
       "creator": "Creator"
-    }
+    },
+    "details": "Details"
   },
   "templates": {
     "title": "Import Templates",
     "subtitle": "Download CSV templates with correct column headers and 3 example records",
     "download": "Download Template",
     "info": "Contains 3 example rows",
-    "requiredFields": "Required Fields"
+    "requiredFields": "Required Fields",
+    "requiredFieldsHint": "These fields must be present in your CSV file"
   },
   "mappings": {
     "title": "Saved Mappings",
@@ -30,7 +32,9 @@
     "load": "Load",
     "delete": "Delete",
     "save": "Save Mapping",
-    "saveName": "Mapping Name"
+    "saveName": "Mapping Name",
+    "mappingColumn": "Mapping",
+    "columnCount": "{count, plural, one {# column} other {# columns}}"
   },
   "wizard": {
     "step1": {
@@ -53,7 +57,8 @@
       "saveMapping": "Save Mapping",
       "mappingName": "Mapping Name",
       "next": "Next",
-      "back": "Back"
+      "back": "Back",
+      "mappedSummary": "{columns, plural, one {# CSV column} other {# CSV columns}} | {mapped} mapped"
     },
     "step3": {
       "title": "Validation & Preview",
@@ -67,7 +72,12 @@
       "fkResolution": "Reference Resolution",
       "dryRun": "Dry Run (no import)",
       "import": "Import",
-      "back": "Back"
+      "back": "Back",
+      "validating": "Validating …",
+      "running": "Running validation …",
+      "totalBadge": "{count} total",
+      "validBadge": "{count} valid",
+      "errorsBadge": "{count, plural, one {# error} other {# errors}}"
     },
     "step4": {
       "title": "Result",
@@ -80,7 +90,8 @@
       "error": "Error",
       "downloadErrors": "Download Error CSV",
       "importAnother": "Import Another File",
-      "goToEntity": "Go to {entityType}"
+      "goToEntity": "Go to {entityType}",
+      "skippedRolledBack": "{count} skipped (transaction rolled back)"
     }
   },
   "entityTypes": {
@@ -122,7 +133,295 @@
       "active": "Active",
       "inactive": "Inactive",
       "delete": "Delete",
-      "weekly": "Weekly (Monday 06:00)"
+      "weekly": "Weekly (Monday 06:00)",
+      "status": "Status",
+      "loading": "Loading …",
+      "namePlaceholder": "e.g. Weekly risk export",
+      "toasts": {
+        "loadFailed": "Failed to load schedules",
+        "requiredFields": "Please fill in all required fields",
+        "createFailed": "Failed to create schedule",
+        "created": "Schedule created",
+        "deleted": "Schedule deleted",
+        "deleteFailed": "Failed to delete schedule"
+      }
+    },
+    "failed": "Export failed",
+    "downloaded": "Export downloaded"
+  },
+  "loading": "Loading …",
+  "toasts": {
+    "fileTooLarge": "File too large. Maximum 10 MB.",
+    "uploadFailed": "Upload failed",
+    "uploadDetected": "{rows, plural, one {# row} other {# rows}} detected, {mapped, plural, one {# column} other {# columns}} auto-mapped",
+    "validationFailed": "Validation failed",
+    "confirmMappingFailed": "Failed to confirm mapping",
+    "importFailed": "Import failed",
+    "importRolledBack": "Import failed – transaction rolled back",
+    "historyLoadFailed": "Failed to load import history",
+    "mappingsLoadFailed": "Failed to load mappings",
+    "mappingDeleted": "Mapping deleted",
+    "mappingDeleteFailed": "Failed to delete mapping",
+    "detailLoadFailed": "Failed to load import details"
+  },
+  "detail": {
+    "title": "Import: {fileName}",
+    "notFound": "Import job not found",
+    "totalRows": "Total rows",
+    "log": "Import log"
+  },
+  "fields": {
+    "risk": {
+      "title": "Title",
+      "risk_category": "Category",
+      "risk_source": "Source",
+      "description": "Description",
+      "department": "Department",
+      "inherent_likelihood": "Likelihood",
+      "inherent_impact": "Impact",
+      "owner_email": "Owner email",
+      "review_date": "Review date"
+    },
+    "control": {
+      "title": "Title",
+      "control_type": "Control type",
+      "description": "Description",
+      "frequency": "Frequency",
+      "automation_level": "Automation level",
+      "department": "Department",
+      "owner_email": "Owner email"
+    },
+    "asset": {
+      "name": "Name",
+      "description": "Description",
+      "asset_tier": "Tier",
+      "code_group": "Code group",
+      "contact_person": "Contact person"
+    },
+    "vendor": {
+      "name": "Name",
+      "legal_name": "Legal name",
+      "description": "Description",
+      "category": "Category",
+      "tier": "Tier",
+      "country": "Country",
+      "website": "Website",
+      "tax_id": "Tax ID"
+    },
+    "contract": {
+      "title": "Title",
+      "contract_type": "Contract type",
+      "description": "Description",
+      "vendor_name": "Vendor",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "value": "Contract value"
+    },
+    "incident": {
+      "title": "Title",
+      "severity": "Severity",
+      "description": "Description",
+      "detected_at": "Detected at",
+      "reporter_email": "Reporter email"
+    },
+    "process": {
+      "name": "Name",
+      "description": "Description",
+      "department": "Department",
+      "level": "Level",
+      "owner_email": "Process owner email",
+      "is_essential": "Essential"
+    },
+    "ropa_entry": {
+      "title": "Title",
+      "purpose": "Purpose",
+      "legal_basis": "Legal basis",
+      "processing_description": "Processing description",
+      "retention_period": "Retention period",
+      "international_transfer": "Third-country transfer",
+      "transfer_country": "Transfer country",
+      "responsible_email": "Responsible email"
+    },
+    "bia": {
+      "name": "Name",
+      "description": "Description"
+    },
+    "finding": {
+      "title": "Title",
+      "description": "Description",
+      "severity": "Severity"
+    }
+  },
+  "lookupTables": {
+    "user": "users",
+    "vendor": "vendors"
+  },
+  "errors": {
+    "required": "{field} is required.",
+    "invalidEnum": "Invalid value '{value}' for {field}. Allowed: {allowed}",
+    "invalidInteger": "'{value}' is not a whole number ({field}).",
+    "belowMin": "{field}: {value} is below the minimum {min}.",
+    "aboveMax": "{field}: {value} exceeds the maximum {max}.",
+    "invalidNumber": "'{value}' is not a number ({field}).",
+    "invalidBoolean": "'{value}' is not a yes/no value ({field}; allowed: yes/no, true/false).",
+    "invalidDate": "'{value}' is not a valid date ({field}; expected YYYY-MM-DD).",
+    "fkNoMatch": "No match for '{value}' in {table} ({field}).",
+    "fkAmbiguous": "'{value}' is ambiguous: {count} matches in {table} ({field}).",
+    "fkError": "{field} could not be resolved.",
+    "duplicateInFile": "Duplicate within the file: same key as row {otherRow}.",
+    "duplicateInDb": "'{value}' already exists.",
+    "rowFailed": "The row could not be imported ({detail}); the whole import was rolled back."
+  },
+  "errorReport": {
+    "row": "Row",
+    "status": "Status",
+    "entityId": "Entity ID",
+    "field": "Field",
+    "error": "Error",
+    "statuses": {
+      "error": "Error",
+      "success": "Imported"
+    }
+  },
+  "templateExamples": {
+    "finding": {
+      "row1": {
+        "title": "Patch missing on prod-db-1",
+        "description": "Found during the Q1 ISMS audit"
+      }
+    },
+    "bia": {
+      "row1": {
+        "name": "Production site DE",
+        "description": "Production lines A and B"
+      }
+    },
+    "ropa_entry": {
+      "row1": {
+        "title": "Payroll",
+        "purpose": "Calculating and paying salaries",
+        "processing_description": "Processing of personal data for payroll",
+        "retention_period": "10 years"
+      },
+      "row2": {
+        "title": "Newsletter mailing",
+        "purpose": "Sending marketing newsletters to subscribers",
+        "processing_description": "Email marketing to recipients who consented",
+        "retention_period": "Until withdrawn"
+      },
+      "row3": {
+        "title": "CCTV in the entrance area",
+        "purpose": "Security and access control",
+        "processing_description": "Camera surveillance of the entrance areas",
+        "retention_period": "72 hours"
+      }
+    },
+    "process": {
+      "row1": {
+        "name": "Order processing",
+        "description": "End-to-end order processing",
+        "department": "Sales"
+      },
+      "row2": {
+        "name": "Invoice verification",
+        "description": "Checking and approving incoming invoices",
+        "department": "Finance"
+      },
+      "row3": {
+        "name": "Onboarding of new employees",
+        "description": "Standardised hiring process",
+        "department": "Human resources"
+      }
+    },
+    "incident": {
+      "row1": {
+        "title": "Phishing attack on the finance department",
+        "description": "Targeted phishing campaign against finance staff"
+      },
+      "row2": {
+        "title": "Web portal server outage",
+        "description": "Unplanned outage of the customer portal caused by a hardware fault"
+      },
+      "row3": {
+        "title": "Unauthorised access to a file share",
+        "description": "Unknown party accessed confidential project documents"
+      }
+    },
+    "contract": {
+      "row1": {
+        "title": "Cloud hosting master agreement",
+        "description": "Master agreement for cloud infrastructure services"
+      },
+      "row2": {
+        "title": "Data processing agreement for consulting",
+        "description": "DPA for consulting services involving personal data"
+      },
+      "row3": {
+        "title": "ERP maintenance contract",
+        "description": "Annual maintenance contract for the ERP system"
+      }
+    },
+    "vendor": {
+      "row1": {
+        "description": "Managed IT services provider",
+        "country": "Germany"
+      },
+      "row2": {
+        "description": "Strategy consulting and transformation",
+        "country": "Switzerland"
+      },
+      "row3": {
+        "description": "Warehousing and transport logistics",
+        "country": "Germany"
+      }
+    },
+    "asset": {
+      "row1": {
+        "name": "ERP system",
+        "description": "Central enterprise resource planning system"
+      },
+      "row2": {
+        "name": "Database server DB-01",
+        "description": "Primary database server in the north data centre"
+      },
+      "row3": {
+        "name": "Customer portal",
+        "description": "Web-based self-service portal for customers"
+      }
+    },
+    "control": {
+      "row1": {
+        "title": "Server room access control",
+        "description": "Physical access control for the data centre",
+        "department": "IT security"
+      },
+      "row2": {
+        "title": "Monthly account reconciliation",
+        "description": "Reconciliation of all bank accounts with the general ledger",
+        "department": "Finance"
+      },
+      "row3": {
+        "title": "Backup restore test",
+        "description": "Quarterly test of restoring from backup",
+        "department": "IT operations"
+      }
+    },
+    "risk": {
+      "row1": {
+        "title": "Ransomware attack on core systems",
+        "description": "Critical systems encrypted by malware",
+        "department": "IT security"
+      },
+      "row2": {
+        "title": "Data loss in cloud storage",
+        "description": "Unintended loss of data held in cloud storage",
+        "department": "IT operations"
+      },
+      "row3": {
+        "title": "Failure of a critical supplier",
+        "description": "A critical supplier can no longer deliver",
+        "department": "Procurement"
+      }
     }
   }
 }

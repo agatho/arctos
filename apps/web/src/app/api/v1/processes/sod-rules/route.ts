@@ -1,15 +1,15 @@
-// /api/v1/processes/sod-rules — die Regelmenge der Aufgabentrennung.
+// /api/v1/processes/sod-rules — the rule set for segregation of duties.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] `sod_rule` (0446) ist von den zehn
-// Tabellen die einzige, die **kein** Importpfad je füllen kann: eine
-// Unverträglichkeit zweier fachlicher Aufgaben steht in keinem BPMN-XML und
-// in keinem Ereignisprotokoll. Ohne diese Maske war Layer F3 (`sod`) tot —
-// gemessen 0 Zeilen, auch in der geseedeten Datenbank.
+// [ARCTOS-FULL-2026-08-31 · OP-001] Of the ten tables, `sod_rule` (0446) is
+// the only one that **no** import path can ever fill: an incompatibility
+// between two business tasks appears in no BPMN XML and in no event log.
+// Without this form, layer F3 (`sod`) was dead — measured 0 rows, even in
+// the seeded database.
 //
-// Mandantenweit, nicht prozessbezogen: eine Regel gilt zwischen zwei Rollen,
-// unabhängig davon, in welchem Diagramm sie sich treffen (so liest sie auch
-// der Overlay-Endpunkt). Sie liegt trotzdem unter `/processes`, weil sie
-// ausschliesslich dort wirkt.
+// Tenant-wide, not process-specific: a rule applies between two roles,
+// regardless of the diagram in which they meet (that is also how the
+// overlay endpoint reads it). It nevertheless lives under `/processes`,
+// because that is the only place it takes effect.
 
 import { db, sodRule, customRole } from "@grc/db";
 import { createSodRuleSchema } from "@grc/shared";
@@ -111,11 +111,11 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return Response.json({ error: "Unknown role" }, { status: 422 });
   }
 
-  // Das ungeordnete Paar ist eindeutig (`sod_rule_pair_uniq` in 0446): ohne
-  // die Prüfung liefen (A,B) und (B,A) beide durch, und `computeSod` fände
-  // jeden Konflikt zweimal — die Kopfzeile meldete „2 Konflikte" für einen.
-  // Die Datenbank hält das ohnehin; hier wird nur ein 409 daraus statt eines
-  // 500, damit die Maske es dem Benutzer sagen kann.
+  // The unordered pair is unique (`sod_rule_pair_uniq` in 0446): without the
+  // check, (A,B) and (B,A) would both go through, and `computeSod` would find
+  // every conflict twice — the header line reported "2 conflicts" for one.
+  // The database enforces this anyway; here it merely becomes a 409 instead
+  // of a 500, so that the form can tell the user.
   const [existing] = await db
     .select({ id: sodRule.id })
     .from(sodRule)

@@ -31,6 +31,15 @@ export {
   type RenderReportDocumentPdfOptions,
 } from "./renderers/pdfkit-renderer";
 export { renderExcel } from "./renderers/excel-renderer";
+// [OP-357] BI reports (Sprint 77) to file: worker executor, share view.
+export {
+  BI_OUTPUT_TYPES,
+  BiReportRenderError,
+  loadBiReportContent,
+  renderBiReport,
+  type BiReportContent,
+  type BiRenderableFormat,
+} from "./bi-report";
 export { DEFAULT_REPORT_TEMPLATES } from "./default-templates";
 export { seedDefaultTemplates, seedDefaultThreatFeeds } from "./seed";
 export {

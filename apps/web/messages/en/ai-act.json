@@ -15,6 +15,21 @@
   "systemInventory": "AI System Inventory",
   "addSystem": "Register AI System",
   "noSystems": "No AI systems registered yet",
+  "systemPicker": {
+    "label": "AI system",
+    "labelOptional": "AI system (optional)",
+    "placeholder": "Please select an AI system",
+    "none": "No AI system",
+    "loading": "Loading AI systems …",
+    "loadFailed": "The AI systems could not be loaded.",
+    "empty": "No AI system has been registered yet.",
+    "register": "Register an AI system in the inventory"
+  },
+  "systemCreate": {
+    "codePlaceholder": "e.g. AIS-001",
+    "created": "The AI system has been registered.",
+    "failed": "The AI system could not be registered."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "systems": "AI Systems",
@@ -152,7 +167,7 @@
     "statusOption": {
       "detected": "Detected",
       "investigating": "Investigating",
-      "mitigating": "Mitigating",
+      "mitigated": "Mitigated",
       "resolved": "Resolved",
       "closed": "Closed"
     },
@@ -282,7 +297,15 @@
       "general_purpose": "General purpose",
       "foundation": "Foundation",
       "fine_tuned": "Fine-tuned",
-      "open_source": "Open source"
+      "open_source": "Open source",
+      "specialized": "Specialised model"
+    },
+    "statusOption": {
+      "draft": "Draft",
+      "registered": "Registered",
+      "active": "Active",
+      "deprecated": "Deprecated",
+      "withdrawn": "Withdrawn"
     },
     "version": "Version",
     "releaseDate": "Release date",
@@ -352,7 +375,12 @@
     "checkAction": "Check",
     "standardProgress": "Art. 53 standard ({met} met)",
     "systemicProgress": "Art. 55 systemic ({met} met)",
-    "missingObligations": "Missing obligations:"
+    "missingObligations": "Missing obligations:",
+    "reasoningText": {
+      "systemic": "Systemic risk due to: {triggers}. Art. 55 applies.",
+      "high_capability": "High capability, but no systemic-risk criterion is met. Monitoring is recommended.",
+      "standard": "Standard GPAI without systemic-risk indicators."
+    }
   },
   "systemWizard": {
     "backToSystem": "Back to the AI system",
@@ -363,7 +391,7 @@
     "coverage": "Coverage",
     "missing": "Missing:",
     "networkError": "Network error",
-    "apiError": "API error {status}: {err}",
+    "apiError": "The check failed.",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
@@ -429,6 +457,28 @@
       "euDatabase": "Registered in the EU database",
       "postMarketPlan": "Post-market monitoring plan available",
       "annexIvComplete": "Annex IV sections completed (0–9)"
+    },
+    "missingLabels": {
+      "training_data_description": "Training data description",
+      "data_collection_process": "Data collection process",
+      "labeling_process": "Labelling process",
+      "data_cleaning_steps": "Data cleaning steps",
+      "dataset_size": "Dataset size",
+      "demographic_coverage": "Demographic coverage",
+      "bias_testing": "Bias testing",
+      "data_provenance": "Data provenance",
+      "legal_basis_training": "Legal basis for training",
+      "input_data": "Input data",
+      "output_decision": "Output decisions",
+      "user_interaction": "User interactions",
+      "performance_metric": "Performance metrics",
+      "incident": "Incidents",
+      "model_version_change": "Model version changes",
+      "understandable_outputs": "Understandable outputs",
+      "override_capability": "Override capability",
+      "stop_function": "Stop function",
+      "automation_bias_training": "Automation bias training",
+      "defined_roles": "Defined roles"
     }
   },
   "annualReport": {
@@ -509,7 +559,10 @@
       "fine": "Fine",
       "warning": "Warning",
       "market_restriction": "Market restriction",
-      "withdrawal_order": "Withdrawal order"
+      "withdrawal_order": "Withdrawal order",
+      "ban": "Ban",
+      "corrective_order": "Corrective order",
+      "other": "Other"
     },
     "amount": "Amount",
     "currency": "Currency",
@@ -554,11 +607,10 @@
     "description": "Art. 16–17 of the AI Act",
     "create": "Record QMS",
     "checklist": "QMS checklist",
-    "systemId": "AI system ID",
     "maturityLabel": "Maturity (0–5)",
     "nextAudit": "Next audit",
     "nextAuditSuffix": " | Next audit: {value}",
-    "systemLine": "System: {id}",
+    "systemLine": "AI system: {code} · {name}",
     "proceduresMet": "{done} of {total} procedures met",
     "maturity": "Maturity {level}",
     "empty": "No QMS assessments yet",
@@ -609,7 +661,6 @@
     "description": "Art. 62–63 of the AI Act",
     "report": "Report incident",
     "dialogTitle": "Report AI incident",
-    "systemIdOptional": "AI system ID (optional)",
     "seriousLabel": "Serious (death or severe harm)",
     "deadlineSerious": "Reporting deadline: 2 days after detection",
     "deadlineStandard": "Reporting deadline: 15 days after detection",
@@ -641,6 +692,79 @@
   },
   "mappingList": {
     "create": "Add mapping",
-    "empty": "No framework mappings yet. Map ISO 42001 or NIST AI RMF controls."
+    "empty": "No framework mappings yet. Map ISO 42001 or NIST AI RMF controls.",
+    "articleRef": "AI Act {article}"
+  },
+  "values": {
+    "assessmentType": {
+      "self_assessment": "Self-assessment",
+      "third_party": "Third-party assessment",
+      "notified_body": "Notified body"
+    },
+    "overallResult": {
+      "pass": "Passed",
+      "fail": "Failed",
+      "conditional": "Passed with conditions",
+      "pending": "Pending"
+    },
+    "logType": {
+      "decision_override": "Decision override",
+      "intervention": "Intervention",
+      "monitoring_check": "Monitoring check",
+      "bias_review": "Bias review",
+      "performance_review": "Performance review"
+    },
+    "penaltyStatus": {
+      "pending": "Pending",
+      "imposed": "Imposed",
+      "paid": "Paid",
+      "appealed": "Appealed",
+      "overturned": "Overturned"
+    },
+    "appealStatus": {
+      "none": "No appeal",
+      "filed": "Filed",
+      "pending": "Pending",
+      "decided": "Decided"
+    },
+    "sourceType": {
+      "non_conformity": "Nonconformity",
+      "incident": "Incident",
+      "audit": "Audit",
+      "post_market_monitoring": "Post-market monitoring",
+      "authority_request": "Authority request",
+      "complaint": "Complaint",
+      "other": "Other"
+    },
+    "framework": {
+      "iso_42001": "ISO/IEC 42001",
+      "nist_ai_rmf": "NIST AI RMF",
+      "eu_ai_act": "EU AI Act"
+    }
+  },
+  "notices": {
+    "ce_conformity_failed": "Conformity assessment result is fail: CE marking is not permitted.",
+    "ce_conformity_pending": "The conformity assessment has not been completed yet.",
+    "ce_conformity_conditional": "Conformity assessment is conditional: CE marking only with a completed action plan.",
+    "ce_declaration_unsigned": "Declaration of conformity not signed (Art. 47).",
+    "ce_annex_iv_incomplete": "Annex IV only {completed}/9 sections complete (Art. 11).",
+    "ce_notified_body_certificate_missing": "The Annex VII procedure requires a notified body certificate.",
+    "ce_not_registered_eu_database": "System not registered in the EU database (Art. 49).",
+    "ce_post_market_plan_missing": "Post-market monitoring plan missing (Art. 72).",
+    "ce_certificate_expired": "The notified body certificate has expired.",
+    "ce_certificate_expiring": "The notified body certificate expires in {days} days: start a re-assessment.",
+    "pmm_review_frequency_too_low": "Review frequency above 365 days: annual reviews are the minimum.",
+    "pmm_review_frequency_invalid": "Review frequency invalid (less than 1 day).",
+    "logging_automatic_disabled": "Automatic logging disabled: Art. 12 violation.",
+    "logging_retention_too_short": "Retention of {days} days is below the {minimum}-day minimum.",
+    "logging_not_tamper_evident": "Logs not tamper-evident.",
+    "logging_not_exportable": "Logs not exportable for authorities.",
+    "logging_missing_categories": "Missing log categories: {categories}.",
+    "oversight_no_personnel": "At least one qualified oversight person is required.",
+    "oversight_single_person": "Single-person oversight: no coverage when that person is absent. At least 2 are recommended.",
+    "oversight_frequency_none": "Oversight frequency = none: Art. 14 violation for high-risk systems.",
+    "oversight_logs_none": "No oversight logs: the Art. 14 evidence is missing.",
+    "oversight_override_rate_high": "Override rate above 50 %: system outputs are corrected often. A model review is required.",
+    "oversight_logs_stale": "Last oversight log is older than 90 days: is monitoring inactive?"
   }
 }

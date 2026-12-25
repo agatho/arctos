@@ -4,38 +4,37 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-04 (High), S05-06, S05-09,
 //  S05-10, S05-11, S05-12, S05-18, S05-19]
 //
-// ── S05-04: der Datenverlust
+// ── S05-04: the data loss
 //
-// Die Route schrieb ein JSONB-Objekt in die FACHSPALTE:
+// The route wrote a JSONB object into the DOMAIN COLUMN:
 //     UPDATE "control" SET "title" = '{"en":"…"}'::jsonb WHERE …
-// Alle zehn adressierten Spalten sind `varchar`/`text`; Postgres castet
-// im Assignment-Kontext still. `mergeTranslation()` bekam einen String
-// statt eines Objekts, verwarf ihn und legte nur die Übersetzung hinein
-// — der deutsche Originaltitel eines Risikos, einer Kontrolle, einer
-// Feststellung oder eines Sicherheitsvorfalls war nach einem einzigen
-// regulären Klick weg.
+// All ten addressed columns are `varchar`/`text`; Postgres casts
+// silently in assignment context. `mergeTranslation()` received a string
+// instead of an object, discarded it and put in only the translation
+// — the original German title of a risk, a control, a finding or a
+// security incident was gone after a single ordinary click.
 //
-// Diese Route schreibt jetzt NICHT MEHR in die Fachspalte. Übersetzungen
-// liegen in `entity_translation` (Migration 0416), zusammen mit dem
-// Quelltext, aus dem übersetzt wurde. Der Originaltext kann durch
-// Übersetzen strukturell nicht mehr verloren gehen.
+// This route NO LONGER writes into the domain column. Translations
+// live in `entity_translation` (Migration 0416), together with the
+// source text they were translated from. Translating can structurally
+// no longer lose the original text.
 //
-// ── S05-19: der latente Cross-Tenant-Write
+// ── S05-19: the latent cross-tenant write
 //
-// Für `risk_catalog_entry`/`control_catalog_entry` — global, ohne
-// `org_id`, ohne RLS — schaltete der alte Code den Org-Filter ab und
-// hätte den mandantenübergreifenden Katalogtext überschrieben, sobald der
-// Schema-Drift behoben ist. In `entity_translation` trägt jede Zeile eine
-// `org_id`: ein Mandant übersetzt den Katalog für sich.
+// For `risk_catalog_entry`/`control_catalog_entry` — global, without
+// `org_id`, without RLS — the old code switched off the org filter and
+// would have overwritten the cross-tenant catalogue text as soon as the
+// schema drift is fixed. In `entity_translation` every row carries an
+// `org_id`: a tenant translates the catalogue for itself.
 //
-// ── S05-11: die Protokollierung war defekt
+// ── S05-11: the logging was broken
 //
-// Der alte INSERT nannte `prompt_type` und `provider` — beides existiert
-// in `ai_prompt_log` nicht — und liess drei NOT-NULL-Spalten aus. Der
-// `catch {}` verschluckte den Fehler mit dem Kommentar „table may not
-// exist"; die Tabelle existierte. KI-Übersetzungen wurden nie
-// protokolliert. Die Protokollierung läuft jetzt über
-// `aiCompleteGoverned` und schreibt Provider und Jurisdiktion mit.
+// The old INSERT named `prompt_type` and `provider` — neither exists
+// in `ai_prompt_log` — and left out three NOT NULL columns. The
+// `catch {}` swallowed the error with the comment "table may not
+// exist"; the table existed. AI translations were never logged.
+// Logging now runs through `aiCompleteGoverned` and records the
+// provider and jurisdiction as well.
 
 import { db } from "@grc/db";
 import {
@@ -72,8 +71,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   );
   if (ctx instanceof Response) return ctx;
 
-  // [S05-10] Die Route schleift über alle Zielsprachen mit maxTokens 8192
-  // je Sprache und hatte kein Rate-Limit. Eigener, enger Eimer.
+  // [S05-10] The route loops over all target languages with maxTokens 8192
+  // per language and had no rate limit. Its own, narrow bucket.
   const limited = await aiRateLimit(ctx.userId, {
     bucket: "translate",
     capacity: 5,
@@ -186,8 +185,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         userId: ctx.userId,
         entityType,
         entityId,
-        // Titel und Beschreibungen von Feststellungen und
-        // Sicherheitsvorfällen enthalten regelmässig Personennamen.
+        // Titles and descriptions of findings and security incidents
+        // regularly contain personal names.
         containsPersonalData: true,
         messages,
         maxTokens: singleField ? 4096 : 8192,
@@ -216,8 +215,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       disclosure = result.disclosure;
       translations[targetLang] = translatedTexts;
     } catch (err) {
-      // Eine Richtlinienverletzung betrifft ALLE Zielsprachen — abbrechen
-      // statt sie einzeln durchzuprobieren.
+      // A policy violation affects ALL target languages — abort instead
+      // of trying them one by one.
       if (
         err instanceof Error &&
         (err.name === "AiPolicyViolationError" ||
@@ -237,8 +236,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return aiErrorResponse(policyError, { roles: ctx.roles });
   }
 
-  // Speichern — ausschliesslich in `entity_translation`. Die Fachspalte
-  // wird NICHT angefasst (S05-04).
+  // Save — exclusively into `entity_translation`. The domain column is
+  // NOT touched (S05-04).
   await withAuditContext(ctx, async (tx) => {
     for (const [targetLang, translatedFields] of Object.entries(translations)) {
       for (const [field, translatedText] of Object.entries(translatedFields)) {
@@ -280,8 +279,8 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       tokensUsed: { input: totalInputTokens, output: totalOutputTokens },
       provider,
       model,
-      // Der Originaltext bleibt, wo er ist — das ist die Zusage, die die
-      // alte Implementierung gebrochen hat.
+      // The original text stays where it is — that is the promise the
+      // old implementation broke.
       sourceFieldsPreserved: true,
       aiDisclosure: disclosure,
     },

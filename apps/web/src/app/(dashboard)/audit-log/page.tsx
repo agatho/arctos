@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/lib/format-date";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
+import { useAuditLabels } from "@/lib/audit-labels";
+import { enumLabel } from "@/lib/enum-label";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import {
   ShieldCheck,
@@ -185,10 +187,10 @@ const ACTION_COLORS: Record<string, string> = {
 // ──────────────────────────────────────────────────────────────
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Gebietsschema als Parameter statt als
- * Konstante. Das Protokoll ist die Ansicht, in der Zeitstempel am dichtesten
- * stehen — sie alle im deutschen Format auszugeben, waehrend die Spalten
- * daneben englisch beschriftet sind, ist die sichtbarste Form dieses Mangels.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Locale as a parameter instead of a
+ * constant. The log is the view in which timestamps are densest —
+ * rendering all of them in German format while the columns next to them
+ * are labelled in English is the most visible form of this defect.
  */
 function formatTimestamp(locale: string, iso: string): string {
   const d = new Date(iso);
@@ -357,12 +359,12 @@ function renderAnchorBadge({
 
   // complete
   const blockSuffix = anchor.bitcoinBlockHeight
-    ? ` · block ${anchor.bitcoinBlockHeight.toLocaleString()}`
+    ? ` · ${t("anchorBlock", { height: anchor.bitcoinBlockHeight })}`
     : "";
   return (
     <Badge
       className="gap-1.5 border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-emerald-800 shadow-none"
-      title={`${anchor.leafCount} leaves · root ${anchor.merkleRoot.slice(0, 12)}…${anchor.bitcoinBlockHeight ? ` · Bitcoin block ${anchor.bitcoinBlockHeight}` : ""}`}
+      title={`${t("anchorProof", { leaves: anchor.leafCount, root: anchor.merkleRoot.slice(0, 12) })}${anchor.bitcoinBlockHeight ? ` · ${t("anchorBitcoinBlock", { height: anchor.bitcoinBlockHeight })}` : ""}`}
     >
       {icon}
       {label}: {t("anchorAnchored")} · {ageText}
@@ -474,9 +476,11 @@ function ChangeDetailDialog({
   canTombstone: boolean;
   onTombstoned: () => void;
 }) {
-  // [ARCTOS-FULL-2026-08-31 · OP-070] Gebietsschema aus `useDateFormat`
-  // (FE-HIGH-2) statt fest `de-DE`.
+  const apiErrorMessage = useApiErrorMessage();
+  // [ARCTOS-FULL-2026-08-31 · OP-070] Locale from `useDateFormat`
+  // (FE-HIGH-2) instead of a fixed `de-DE`.
   const { locale: numberLocale } = useDateFormat();
+  const auditLabels = useAuditLabels();
   const [tombstoneOpen, setTombstoneOpen] = useState(false);
   const [tombstoneReason, setTombstoneReason] = useState<string>("gdpr_art_17");
   const [tombstoneBusy, setTombstoneBusy] = useState(false);
@@ -499,15 +503,12 @@ function ChangeDetailDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ auditLogId: entry.id, reason: tombstoneReason }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       setTombstoneOpen(false);
       onTombstoned();
       onOpenChange(false);
     } catch (e) {
-      setTombstoneError(e instanceof Error ? e.message : String(e));
+      setTombstoneError(apiErrorMessage(e, t("tombstoneFailed")));
     } finally {
       setTombstoneBusy(false);
     }
@@ -530,7 +531,8 @@ function ChangeDetailDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            {entry.entityType} &mdash; {entry.entityTitle ?? entry.entityId}
+            {auditLabels.entity(entry.entityType)} &mdash;{" "}
+            {entry.entityTitle ?? entry.entityId}
           </DialogDescription>
         </DialogHeader>
 
@@ -634,7 +636,12 @@ function ChangeDetailDialog({
 
                 <dt className="text-gray-500">{t("tombstoneReason")}</dt>
                 <dd className="font-mono text-xs text-purple-700">
-                  {entry.piiTombstoneReason ?? "-"}
+                  {enumLabel(
+                    t,
+                    "tombstoneReasons",
+                    entry.piiTombstoneReason,
+                    "-",
+                  )}
                 </dd>
               </>
             )}
@@ -730,9 +737,12 @@ function ChangeDetailDialog({
 // Main Page
 // ──────────────────────────────────────────────────────────────
 
-export default function AuditLogPage() {
+function AuditLogPageContent() {
   const { locale: numberLocale } = useDateFormat();
   const t = useTranslations("auditLog");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-496] Stable translator, so the memoised columns keep their identity.
+  const tLabels = useTranslations("auditLabels");
   const { data: session } = useSession();
 
   // Filter state
@@ -771,13 +781,13 @@ export default function AuditLogPage() {
   // Archive download state
   const [archiveBusy, setArchiveBusy] = useState(false);
 
-  // [OP-245 · Gestalt A] Drei Abrufe beim Einhaengen (Eintraege, Integritaet,
-  // Anker) liefen je in einem Effekt und schrieben Ergebnis und Ladezustand
-  // synchron zurueck (`react-hooks/set-state-in-effect`). Alle drei liegen
-  // jetzt in `@tanstack/react-query` (Muster aus Welle 7b,
-  // `catalogs/objects/page.tsx`); die Fehlerpfade sind unveraendert — die
-  // Abfragefunktionen fangen wie vorher selbst und liefern den Leer- bzw.
-  // Fehlerwert, den die Anzeige schon kannte.
+  // [OP-245 · Shape A] Three fetches on mount (entries, integrity,
+  // anchor) each ran in an effect and wrote result and loading state back
+  // synchronously (`react-hooks/set-state-in-effect`). All three now live
+  // in `@tanstack/react-query` (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`); the error paths are unchanged — the
+  // query functions catch for themselves as before and return the empty or
+  // error value that the display already knew.
   const descendantsRequested = includeDescendants && canIncludeDescendants;
 
   // Fetch audit log entries
@@ -850,14 +860,16 @@ export default function AuditLogPage() {
         // verification simply did not run. Say so, and say when to retry.
         if (res.status === 429) {
           const retryAfter = Number(res.headers.get("Retry-After") ?? "0");
-          throw new Error(
-            retryAfter > 0
-              ? `Integritätsprüfung ist aktuell begrenzt — erneut möglich in ${retryAfter}s. Der Audit-Trail wurde nicht geprüft (nicht: nicht bestanden).`
-              : "Integritätsprüfung ist aktuell begrenzt. Der Audit-Trail wurde nicht geprüft (nicht: nicht bestanden).",
-          );
+          return {
+            kind: "error",
+            message:
+              retryAfter > 0
+                ? t("integrityRateLimitedRetry", { seconds: retryAfter })
+                : t("integrityRateLimited"),
+          };
         }
         if (res.status !== 200 && res.status !== 503) {
-          throw new Error(`HTTP ${res.status}`);
+          throw await apiErrorFromResponse(res);
         }
         const json = (await res.json()) as { data: IntegrityCheckResult };
         return json.data.healthy
@@ -866,14 +878,14 @@ export default function AuditLogPage() {
       } catch (err) {
         return {
           kind: "error",
-          message: err instanceof Error ? err.message : "Unknown error",
+          message: apiErrorMessage(err, t("integrityFailed")),
         };
       }
     },
   });
-  // Vorher setzte jeder Aufruf zuerst `{ kind: "loading" }`; das Abzeichen
-  // zeigte also auch bei einer erneuten Pruefung „wird geprueft". `isFetching`
-  // bildet genau das ab, `isPending` nur den ersten Lauf.
+  // Previously every call first set `{ kind: "loading" }`; the badge
+  // thus showed "checking" on a re-check too. `isFetching`
+  // represents exactly that, `isPending` only the first run.
   const integrity: IntegrityState =
     integrityFetching || !integrityResult
       ? { kind: "loading" }
@@ -911,14 +923,11 @@ export default function AuditLogPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       await fetchAnchorStatus();
       await fetchIntegrity();
     } catch (e) {
-      setAnchorError(e instanceof Error ? e.message : String(e));
+      setAnchorError(apiErrorMessage(e, t("anchorActionFailed")));
     } finally {
       setAnchorBusy(false);
     }
@@ -931,13 +940,10 @@ export default function AuditLogPage() {
       const res = await fetch("/api/v1/audit-log/anchor/upgrade", {
         method: "POST",
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       await fetchAnchorStatus();
     } catch (e) {
-      setAnchorError(e instanceof Error ? e.message : String(e));
+      setAnchorError(apiErrorMessage(e, t("anchorActionFailed")));
     } finally {
       setUpgradeBusy(false);
     }
@@ -950,10 +956,7 @@ export default function AuditLogPage() {
       // Last-30-days window by default. A future iteration can add a
       // custom date picker; for now this covers most audit-prep needs.
       const res = await fetch("/api/v1/audit-log/archive");
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const blob = await res.blob();
       // Extract filename from Content-Disposition if present
       const disp = res.headers.get("content-disposition") ?? "";
@@ -969,7 +972,7 @@ export default function AuditLogPage() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (e) {
-      setAnchorError(e instanceof Error ? e.message : String(e));
+      setAnchorError(apiErrorMessage(e, t("archiveFailed")));
     } finally {
       setArchiveBusy(false);
     }
@@ -1018,7 +1021,7 @@ export default function AuditLogPage() {
               variant="outline"
               className={`${colorClass} text-xs font-medium`}
             >
-              {action.replace(/_/g, " ")}
+              {enumLabel(tLabels, "actions", action)}
             </Badge>
           );
         },
@@ -1028,7 +1031,7 @@ export default function AuditLogPage() {
         header: t("entityType"),
         cell: ({ getValue, row }) => (
           <span className="font-mono text-xs text-gray-600 inline-flex items-center gap-1">
-            {getValue() as string}
+            {enumLabel(tLabels, "entities", getValue() as string)}
             {row.original.piiTombstonedAt && (
               <span
                 title={t("tombstonedHint")}
@@ -1072,19 +1075,19 @@ export default function AuditLogPage() {
                 setDialogOpen(true);
               }}
             >
-              {fieldCount} {fieldCount === 1 ? "field" : "fields"}
+              {t("fieldCount", { count: fieldCount })}
             </button>
           );
         },
       },
     ],
-    // [Welle 7a · OP-080] `numberLocale` gehoert in die Abhaengigkeiten. Die
-    // Spaltendefinitionen formatieren damit Datum bzw. Zahl; ohne den Eintrag
-    // blieb die Tabelle nach einem Sprachwechsel in der alten Schreibweise
-    // stehen (deutsch „23.05.2026" auf der englischen Oberflaeche), denn der
-    // Sprachwaehler haengt Clientkomponenten nicht neu ein — er setzt nur einen
-    // Keks und ruft `router.refresh()`.
-    [t, numberLocale],
+    // [Wave 7a · OP-080] `numberLocale` belongs in the dependencies. The
+    // column definitions use it to format date and number; without the entry
+    // the table stayed in the old notation after a language switch
+    // (German "23.05.2026" on the English surface), because the
+    // language picker does not remount client components — it only sets a
+    // cookie and calls `router.refresh()`.
+    [t, tLabels, numberLocale],
   );
 
   // Row click handler
@@ -1104,7 +1107,7 @@ export default function AuditLogPage() {
           <SelectItem value="__all__">{t("allActions")}</SelectItem>
           {AUDIT_ACTIONS.map((a) => (
             <SelectItem key={a} value={a}>
-              {a.replace(/_/g, " ")}
+              {enumLabel(tLabels, "actions", a)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -1118,7 +1121,7 @@ export default function AuditLogPage() {
           <SelectItem value="__all__">{t("allEntityTypes")}</SelectItem>
           {entityTypes.map((et) => (
             <SelectItem key={et} value={et}>
-              {et}
+              {enumLabel(tLabels, "entities", et)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -1320,6 +1323,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 function DataTableWithRowIndex<TData extends RowData>({
   data,
@@ -1336,6 +1342,7 @@ function DataTableWithRowIndex<TData extends RowData>({
   pageSize?: number;
   toolbar?: React.ReactNode;
 }) {
+  const tTable = useTranslations("table");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -1420,7 +1427,7 @@ function DataTableWithRowIndex<TData extends RowData>({
                   colSpan={columns.length}
                   className="h-24 text-center text-gray-500"
                 >
-                  No results.
+                  {tTable("noResults")}
                 </TableCell>
               </TableRow>
             )}
@@ -1429,11 +1436,17 @@ function DataTableWithRowIndex<TData extends RowData>({
       </div>
 
       <div className="flex items-center justify-between text-sm text-gray-600">
-        <span>{table.getFilteredRowModel().rows.length} row(s)</span>
+        <span>
+          {tTable("rowCount", {
+            count: table.getFilteredRowModel().rows.length,
+          })}
+        </span>
         <div className="flex items-center gap-2">
           <span>
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
+            {tTable("pageOf", {
+              page: table.getState().pagination.pageIndex + 1,
+              total: table.getPageCount(),
+            })}
           </span>
           {/* [E2E-TRIAGE-2026-09-02 · C-13] Icon-only buttons need an
               accessible name (axe `button-name`, impact critical). This page
@@ -1441,8 +1454,8 @@ function DataTableWithRowIndex<TData extends RowData>({
               components/ui/data-table.tsx, which is fixed the same way. */}
           <button
             type="button"
-            aria-label="Previous page"
-            title="Previous page"
+            aria-label={tTable("previousPage")}
+            title={tTable("previousPage")}
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
             className="rounded-md border border-gray-300 p-1.5 disabled:opacity-50 hover:bg-gray-50"
@@ -1451,8 +1464,8 @@ function DataTableWithRowIndex<TData extends RowData>({
           </button>
           <button
             type="button"
-            aria-label="Next page"
-            title="Next page"
+            aria-label={tTable("nextPage")}
+            title={tTable("nextPage")}
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
             className="rounded-md border border-gray-300 p-1.5 disabled:opacity-50 hover:bg-gray-50"
@@ -1462,5 +1475,14 @@ function DataTableWithRowIndex<TData extends RowData>({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AuditLogPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <AuditLogPageContent />
+    </>
   );
 }

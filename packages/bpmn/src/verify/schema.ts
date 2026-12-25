@@ -1,21 +1,22 @@
 /**
- * Schemaprüfung über den **Rohtext** einer BPMN-Datei.
+ * Schema check over the **raw text** of a BPMN file.
  *
- * [ARCTOS-FULL-2026-08-31 · OP-043] `STUFE2-A1-MODELING.md` §7.11 hält fest:
- * „Die Invarianten prüfen Referenzintegrität, nicht Schemakonformität. Ein
- * Attribut mit falschem Typ (`cancelActivity="ja"`) fällt hier nicht auf."
+ * [ARCTOS-FULL-2026-08-31 · OP-043] `STUFE2-A1-MODELING.md` §7.11 records:
+ * "The invariants check referential integrity, not schema conformance. An
+ * attribute with the wrong type (`cancelActivity="ja"`) does not stand out
+ * here."
  *
- * **Warum das schlimmer ist, als es klingt — gemessen.** `bpmn-moddle` liest
- * `cancelActivity="ja"` und legt `false` ins Modell. Ohne Warnung. Beim
- * Speichern steht dann `cancelActivity="false"` in der Datei. `false` heißt
- * auf einem Randereignis „nicht unterbrechend"; die Vorgabe des Schemas ist
- * `true`. Aus einem Tippfehler wird also eine **stille Umdeutung des
- * Prozesses**: Ein Randereignis, das den Vorgang abbrechen sollte, läuft
- * danach nebenher weiter — und die Datei, die das behauptet, hat ARCTOS
- * geschrieben. Dasselbe gilt für `isInterrupting`, `isExecutable`,
- * `isCollection`, `parallelMultiple` und jedes andere `Boolean`.
+ * **Why this is worse than it sounds — measured.** `bpmn-moddle` reads
+ * `cancelActivity="ja"` and puts `false` into the model. Without a warning.
+ * On save, `cancelActivity="false"` then ends up in the file. On a boundary
+ * event `false` means "non-interrupting"; the schema default is `true`. A
+ * typo thus turns into a **silent reinterpretation of the process**: a
+ * boundary event that was meant to cancel the activity afterwards runs
+ * alongside it — and the file claiming this was written by ARCTOS. The same
+ * applies to `isInterrupting`, `isExecutable`, `isCollection`,
+ * `parallelMultiple` and every other `Boolean`.
  *
- * Nachvollzogen mit `bpmn-moddle@10`:
+ * Reproduced with `bpmn-moddle@10`:
  *
  * ```
  * <bpmn:boundaryEvent id="B" attachedToRef="T" cancelActivity="ja"/>
@@ -23,40 +24,39 @@
  *   → Export: cancelActivity="false"
  * ```
  *
- * **Deshalb prüft diese Datei den Text und nicht den Baum.** Im Moment, in dem
- * ein Modell existiert, ist die Information schon weg: `"ja"` ist zu `false`
- * geworden und von einem echten `false` nicht mehr unterscheidbar. Eine
- * Schemaprüfung, die auf dem geparsten Modell arbeitet, kann diesen Fehler
- * grundsätzlich nicht finden.
+ * **That is why this file checks the text and not the tree.** The moment a
+ * model exists, the information is already gone: `"ja"` has become `false`
+ * and can no longer be told apart from a real `false`. A schema check that
+ * works on the parsed model fundamentally cannot find this defect.
  *
- * **Was hier geprüft wird — und was nicht.** Ein vollständiger XSD-Lauf gegen
- * `BPMN20.xsd` bräuchte einen XSD-Prozessor; keiner der im Baum vorhandenen
- * ist einer, und einen mitzubringen hieße, eine Abhängigkeit für einen
- * Prüfschritt aufzunehmen. Stattdessen wird das Schema benutzt, das ohnehin da
- * ist: das **Metamodell von `bpmn-moddle`** ist die maschinenlesbare Form
- * derselben Deklarationen — Typen, Attribute, Vorgabewerte, Referenzen.
- * Geprüft werden damit:
+ * **What is checked here — and what is not.** A full XSD run against
+ * `BPMN20.xsd` would need an XSD processor; none of those present in the tree
+ * is one, and bringing one along would mean taking on a dependency for one
+ * checking step. Instead the schema that is there anyway is used: the
+ * **metamodel of `bpmn-moddle`** is the machine-readable form of the same
+ * declarations — types, attributes, default values, references. Checked with
+ * it are:
  *
- *  1. **Lexikalische Attributtypen.** `Boolean`, `Integer`, `Real` gegen die
- *     Schreibweisen, die XML Schema Part 2 zulässt (`xsd:boolean` erlaubt
- *     `true`/`false`/`1`/`0` und nichts sonst).
- *  2. **Unbekannte Attribute** an bekannten Typen, sofern sie im BPMN-, DI-,
- *     DC- oder BPMNDI-Namensraum stehen. Fremde Namensräume sind ausdrücklich
- *     erlaubt (Camunda, Signavio, `arctos:`) und werden nicht gemeldet — das
- *     Bewahren fremder Erweiterungen ist eine Zusage dieser Schicht.
- *  3. **Unbekannte Elemente** in denselben Namensräumen.
- *  4. **Leere Pflichtkennungen**: ein `id`-Attribut, das leer ist, ist kein
- *     `xsd:ID`.
+ *  1. **Lexical attribute types.** `Boolean`, `Integer`, `Real` against the
+ *     spellings XML Schema Part 2 allows (`xsd:boolean` allows
+ *     `true`/`false`/`1`/`0` and nothing else).
+ *  2. **Unknown attributes** on known types, provided they are in the BPMN,
+ *     DI, DC or BPMNDI namespace. Foreign namespaces are explicitly allowed
+ *     (Camunda, Signavio, `arctos:`) and are not reported — preserving
+ *     foreign extensions is a promise of this layer.
+ *  3. **Unknown elements** in the same namespaces.
+ *  4. **Empty mandatory identifiers**: an `id` attribute that is empty is not
+ *     an `xsd:ID`.
  *
- * **Nicht** geprüft: Inhaltsmodelle (welche Kinder in welcher Reihenfolge),
- * Kardinalitäten und die Regeln, die BPMN 2.0 im Fließtext statt im Schema
- * formuliert. Wer das braucht, braucht einen XSD-Prozessor; dieser Prüfer sagt
- * ausdrücklich nicht, dass eine Datei ohne Befund schemakonform *ist*.
+ * **Not** checked: content models (which children in which order),
+ * cardinalities and the rules that BPMN 2.0 states in prose instead of in the
+ * schema. Whoever needs that needs an XSD processor; this checker explicitly
+ * does not say that a file without findings *is* schema-conformant.
  */
 
 import { arctosModdle } from "../model/moddle";
 
-/** Namensräume, für die diese Prüfung zuständig ist. */
+/** Namespaces this check is responsible for. */
 export const SCHEMA_NAMESPACES: readonly string[] = [
   "http://www.omg.org/spec/BPMN/20100524/MODEL",
   "http://www.omg.org/spec/BPMN/20100524/DI",
@@ -69,15 +69,15 @@ export type SchemaFindingKind =
 
 export interface SchemaFinding {
   readonly kind: SchemaFindingKind;
-  /** Qualifizierter Elementname, wie er im Dokument steht. */
+  /** Qualified element name, as it appears in the document. */
   readonly element: string;
-  /** `id` des Elements, wenn es eine trägt — sonst `undefined`. */
+  /** `id` of the element, if it carries one — otherwise `undefined`. */
   readonly elementId?: string;
   readonly attribute?: string;
   readonly value?: string;
-  /** Der deklarierte Typ, gegen den geprüft wurde. */
+  /** The declared type that was checked against. */
   readonly expected?: string;
-  /** 1-basierte Zeile im Dokument. */
+  /** 1-based line in the document. */
   readonly line: number;
   readonly detail: string;
 }
@@ -98,26 +98,26 @@ interface Registry {
 }
 
 /**
- * `xsd:boolean` — genau vier Schreibweisen. `"ja"`, `"yes"`, `"True"` und `""`
- * sind keine davon.
+ * `xsd:boolean` — exactly four spellings. `"ja"`, `"yes"`, `"True"` and `""`
+ * are not among them.
  */
 const XSD_BOOLEAN = /^(?:true|false|1|0)$/;
-/** `xsd:integer` — Vorzeichen und Ziffern, kein Exponent, kein Punkt. */
+/** `xsd:integer` — sign and digits, no exponent, no point. */
 const XSD_INTEGER = /^[+-]?\d+$/;
-/** `xsd:double`/`xsd:decimal` — Dezimalpunkt und Exponent erlaubt. */
+/** `xsd:double`/`xsd:decimal` — decimal point and exponent allowed. */
 const XSD_REAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-/** `xsd:ID`/`xsd:IDREF` sind NCNames: kein Doppelpunkt, kein führender Ziffer. */
+/** `xsd:ID`/`xsd:IDREF` are NCNames: no colon, no leading digit. */
 const XSD_NCNAME = /^[A-Za-z_][\w.-]*$/;
 
 /**
- * Öffnende, selbstschließende und schließende Tags in einem Durchlauf.
+ * Opening, self-closing and closing tags in one pass.
  *
- * Die drei zusammen sind nötig, weil ein Elementname allein nicht entscheidbar
- * ist: `<bpmn:incoming>` ist **kein Typ**, sondern eine Eigenschaft von
- * `bpmn:FlowNode`, und `<di:waypoint>` eine von `bpmndi:BPMNEdge`. Ohne den
- * Elternstapel meldete der Prüfer jede zweite Zeile eines gültigen Dokuments
- * als unbekanntes Element — gemessen: 10 Befunde allein in
- * `synth-without-di-section`, sämtlich falsch.
+ * All three together are needed, because an element name alone is not
+ * decidable: `<bpmn:incoming>` is **not a type** but a property of
+ * `bpmn:FlowNode`, and `<di:waypoint>` one of `bpmndi:BPMNEdge`. Without the
+ * parent stack the checker would report every other line of a valid document
+ * as an unknown element — measured: 10 findings in
+ * `synth-without-di-section` alone, all of them wrong.
  */
 const TAG =
   /<(\/)?([A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?)((?:\s+[^<>]*?)?)(\/)?>/g;
@@ -133,7 +133,7 @@ function lineOf(xml: string, index: number): number {
   return line;
 }
 
-/** Präfix → Namensraum aus den `xmlns:`-Deklarationen des Dokuments. */
+/** Prefix → namespace from the document's `xmlns:` declarations. */
 function namespaceBindings(xml: string): Map<string, string> {
   const bindings = new Map<string, string>();
   const pattern = /xmlns(?::([A-Za-z_][\w.-]*))?\s*=\s*"([^"]*)"/g;
@@ -144,7 +144,7 @@ function namespaceBindings(xml: string): Map<string, string> {
   return bindings;
 }
 
-/** Namensraum → moddle-Präfix (`bpmn`, `bpmndi`, `dc`, `di`, `arctos`, …). */
+/** Namespace → moddle prefix (`bpmn`, `bpmndi`, `dc`, `di`, `arctos`, …). */
 function moddlePrefixes(): Map<string, string> {
   const registry = (arctosModdle as unknown as { registry: Registry }).registry;
   const out = new Map<string, string>();
@@ -158,19 +158,19 @@ function descriptorFor(qualified: string): TypeDescriptor | undefined {
       { $descriptor?: TypeDescriptor } | undefined;
     return type?.$descriptor;
   } catch {
-    // `getType` wirft für einen unbekannten Namen. Das ist hier kein Fehler,
-    // sondern die Antwort „kenne ich nicht" — und die wird oben ausgewertet.
+    // `getType` throws for an unknown name. That is not an error here but
+    // the answer "I don't know that one" — and it is evaluated above.
     return undefined;
   }
 }
 
 /**
- * Der moddle-Typname zu einem Dokument-Tag, oder `undefined`, wenn das Tag in
- * keinem der geprüften Namensräume steht.
+ * The moddle type name for a document tag, or `undefined` if the tag is in
+ * none of the checked namespaces.
  *
- * BPMN schreibt Elementnamen klein (`<bpmn:boundaryEvent>`), die Typen heißen
- * groß (`bpmn:BoundaryEvent`) — dieselbe Umschrift, die `bpmn-moddle` beim
- * Lesen macht.
+ * BPMN writes element names in lower case (`<bpmn:boundaryEvent>`), the
+ * types are capitalised (`bpmn:BoundaryEvent`) — the same transcription
+ * `bpmn-moddle` performs when reading.
  */
 function typeNameOf(
   tag: string,
@@ -188,7 +188,7 @@ function typeNameOf(
   return { qualified, known: descriptorFor(qualified) !== undefined };
 }
 
-/** Ist `tag` eine im Metamodell deklarierte Eigenschaft von `parentType`? */
+/** Is `tag` a property of `parentType` declared in the metamodel? */
 function isDeclaredProperty(
   parentType: string | undefined,
   tag: string,
@@ -219,26 +219,26 @@ function lexicallyValid(type: string, value: string): boolean {
 }
 
 /**
- * Prüft ein BPMN-Dokument gegen das Metamodell.
+ * Checks a BPMN document against the metamodel.
  *
- * Liefert die Befunde in Dokumentreihenfolge. Eine leere Liste heißt „kein
- * Befund dieser vier Arten" — siehe die Einschränkung im Dateikopf.
+ * Returns the findings in document order. An empty list means "no finding
+ * of these four kinds" — see the restriction in the file header.
  */
 export function checkSchema(xml: string): SchemaFinding[] {
   const findings: SchemaFinding[] = [];
   const bindings = namespaceBindings(xml);
   const prefixes = moddlePrefixes();
 
-  // Kommentare, PIs und CDATA durch Leerzeichen gleicher Länge ersetzen: so
-  // bleiben alle Zeilennummern und Offsets stehen, und ein `<task>` in einem
-  // Kommentar wird nicht als Element gelesen.
+  // Replace comments, PIs and CDATA with spaces of the same length: that way
+  // all line numbers and offsets stay put, and a `<task>` in a comment is not
+  // read as an element.
   const scannable = xml.replace(COMMENT_OR_PI, (block) =>
     block.replace(/[^\n]/g, " "),
   );
 
   TAG.lastIndex = 0;
   let tagMatch: RegExpExecArray | null;
-  /** Die offenen Elemente, jeweils mit ihrem moddle-Typnamen (falls bekannt). */
+  /** The open elements, each with its moddle type name (if known). */
   const stack: (string | undefined)[] = [];
   while ((tagMatch = TAG.exec(scannable)) !== null) {
     const closing = tagMatch[1] === "/";
@@ -265,10 +265,11 @@ export function checkSchema(xml: string): SchemaFinding[] {
     const elementId = attributes.get("id");
 
     if (!resolved.known) {
-      // Zweiter Anlauf: Elementnamen sind in BPMN nicht nur Typen, sondern
-      // auch **Eigenschaften** ihres Elternelements — `<bpmn:incoming>` ist
-      // eine Eigenschaft von `bpmn:FlowNode`, `<di:waypoint>` eine von
-      // `bpmndi:BPMNEdge`. Beide stehen im Metamodell, nur an anderer Stelle.
+      // Second attempt: in BPMN, element names are not only types but also
+      // **properties** of their parent element — `<bpmn:incoming>` is a
+      // property of `bpmn:FlowNode`, `<di:waypoint>` one of
+      // `bpmndi:BPMNEdge`. Both are in the metamodel, just in a different
+      // place.
       if (isDeclaredProperty(parentType, tag)) continue;
       findings.push({
         kind: "unknown-element",
@@ -276,8 +277,8 @@ export function checkSchema(xml: string): SchemaFinding[] {
         ...(elementId === undefined ? {} : { elementId }),
         line,
         detail:
-          `<${tag}> steht im BPMN-Namensraum, ist dort aber nicht deklariert ` +
-          `(gesucht als ${resolved.qualified}).`,
+          `<${tag}> is in the BPMN namespace but is not declared there ` +
+          `(looked up as ${resolved.qualified}).`,
       });
       continue;
     }
@@ -295,9 +296,9 @@ export function checkSchema(xml: string): SchemaFinding[] {
     for (const [name, value] of attributes) {
       if (name === "xmlns" || name.startsWith("xmlns:")) continue;
       if (name.includes(":")) {
-        // Fremdattribut (`camunda:assignee`, `xsi:type`, …). Bewusst nicht
-        // geprüft: fremde Vokabulare bleiben unangetastet, und ihr Schema
-        // kennt diese Schicht nicht.
+        // Foreign attribute (`camunda:assignee`, `xsi:type`, …). Deliberately
+        // not checked: foreign vocabularies stay untouched, and this layer
+        // does not know their schema.
         continue;
       }
       const property = byName.get(name);
@@ -309,7 +310,7 @@ export function checkSchema(xml: string): SchemaFinding[] {
           attribute: name,
           value,
           line,
-          detail: `${resolved.qualified} kennt kein Attribut "${name}".`,
+          detail: `${resolved.qualified} has no attribute "${name}".`,
         });
         continue;
       }
@@ -320,7 +321,7 @@ export function checkSchema(xml: string): SchemaFinding[] {
           attribute: name,
           value,
           line,
-          detail: `<${tag}> trägt eine leere id; xsd:ID lässt das nicht zu.`,
+          detail: `<${tag}> carries an empty id; xsd:ID does not allow that.`,
         });
         continue;
       }
@@ -334,13 +335,13 @@ export function checkSchema(xml: string): SchemaFinding[] {
           expected: property.type,
           line,
           detail:
-            `${resolved.qualified}/@${name} ist als ${property.type} deklariert, ` +
-            `im Dokument steht "${value}". ` +
+            `${resolved.qualified}/@${name} is declared as ${property.type}, ` +
+            `the document has "${value}". ` +
             (property.type === "Boolean"
-              ? "bpmn-moddle liest daraus stillschweigend `false` und schreibt " +
-                "es beim nächsten Speichern zurück — der Wert wird also nicht " +
-                "verworfen, sondern umgedeutet."
-              : "Der Wert wird beim Lesen verworfen oder umgedeutet."),
+              ? "bpmn-moddle silently reads `false` from it and writes that " +
+                "back on the next save — so the value is not discarded " +
+                "but reinterpreted."
+              : "The value is discarded or reinterpreted on reading."),
         });
         continue;
       }
@@ -358,8 +359,8 @@ export function checkSchema(xml: string): SchemaFinding[] {
           expected: "IDREF",
           line,
           detail:
-            `${resolved.qualified}/@${name} ist eine Referenz und muss ein ` +
-            `NCName sein; "${value}" ist keiner.`,
+            `${resolved.qualified}/@${name} is a reference and must be an ` +
+            `NCName; "${value}" is not one.`,
         });
       }
     }
@@ -367,14 +368,14 @@ export function checkSchema(xml: string): SchemaFinding[] {
   return findings;
 }
 
-/** Eine Zeile je Befund, in der Form, die ein Prüfbericht braucht. */
+/** One line per finding, in the form a check report needs. */
 export function formatSchemaFindings(
   findings: readonly SchemaFinding[],
 ): string {
   return findings
     .map(
       (finding) =>
-        `  Zeile ${finding.line}  [${finding.kind}] ${finding.element}` +
+        `  line ${finding.line}  [${finding.kind}] ${finding.element}` +
         (finding.elementId ? `#${finding.elementId}` : "") +
         (finding.attribute ? `/@${finding.attribute}` : "") +
         `\n      ${finding.detail}`,

@@ -1,34 +1,34 @@
-// Strukturierter Logger mit Field-Scrubbing — eine Quelle für alle Prozesse.
+// Structured logger with field scrubbing — one source for all processes.
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152]
 //
-// Vorgeschichte: WP10 (S13-15) hat das Field-Scrubbing gebaut, das ADR-017
-// zur VORAUSSETZUNG für externes Log-Shipping macht — aber ausschliesslich in
-// `apps/web/src/lib/logger.ts`. Der Worker kann diese Datei nicht importieren
-// (`@grc/worker` hängt nicht von `@grc/web` ab, und das soll auch so bleiben);
-// er hatte deshalb gar keinen scrubbenden Logger, sondern 85 `console.*`-
-// Aufrufe und in `cron-instrument.ts` einen zweiten, eigenen NDJSON-Schreiber
-// ganz ohne Scrubbing.
+// Background: WP10 (S13-15) built the field scrubbing that ADR-017 makes a
+// PREREQUISITE for external log shipping — but exclusively in
+// `apps/web/src/lib/logger.ts`. The worker cannot import that file
+// (`@grc/worker` does not depend on `@grc/web`, and it should stay that way);
+// it therefore had no scrubbing logger at all, but 85 `console.*` calls and,
+// in `cron-instrument.ts`, a second NDJSON writer of its own with no
+// scrubbing whatsoever.
 //
-// Diese Datei ist die gemeinsame Implementierung. Sie liegt bewusst in
-// `packages/shared` und ist über den Unterpfad `@grc/shared/logger`
-// erreichbar, NICHT über die Sammel-Datei `index.ts`:
+// This file is the shared implementation. It deliberately lives in
+// `packages/shared` and is reachable via the subpath `@grc/shared/logger`,
+// NOT via the barrel file `index.ts`:
 //
-//   * `apps/web/src/lib/rate-limit.ts` wird von `middleware.ts` importiert und
-//     läuft damit in der EDGE-Laufzeit. Ein Import der Sammel-Datei zöge
-//     `node:crypto` (secret-crypto), `fast-xml-parser` und den halben
-//     BPMN-Baum in das Edge-Bundle.
-//   * Dieses Modul hat deshalb KEINE Importe. Es benutzt ausser
-//     `process.env`, `process.stdout`/`process.stderr` (beide optional) und
-//     `JSON` nichts.
+//   * `apps/web/src/lib/rate-limit.ts` is imported by `middleware.ts` and
+//     therefore runs in the EDGE runtime. Importing the barrel file would pull
+//     `node:crypto` (secret-crypto), `fast-xml-parser` and half the BPMN tree
+//     into the edge bundle.
+//   * This module therefore has NO imports. Apart from `process.env`,
+//     `process.stdout`/`process.stderr` (both optional) and `JSON` it uses
+//     nothing.
 //
-// Ausgabeformat: eine JSON-Zeile je Ereignis (NDJSON), damit der Docker-
-// Log-Treiber sie ohne Sidecar aufnimmt.
+// Output format: one JSON line per event (NDJSON), so that the Docker log
+// driver picks it up without a sidecar.
 //
 //   {"ts":"2026-09-03T…","level":"info","service":"arctos-worker","message":…}
 //
-// Stufen nach RFC-5424: trace=0, debug=10, info=20, warn=30, error=40,
-// fatal=50. Schwelle über `ARCTOS_LOG_LEVEL` (Vorgabe "info").
+// Levels following RFC-5424: trace=0, debug=10, info=20, warn=30, error=40,
+// fatal=50. Threshold via `ARCTOS_LOG_LEVEL` (default "info").
 
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal";
 
@@ -49,38 +49,37 @@ export interface LogFields {
 }
 
 // ============================================================================
-// Field-Scrubbing  [ARCTOS-FULL-2026-08-31 / WP10 · S13-15, Welle 4b · OP-152]
+// Field scrubbing  [ARCTOS-FULL-2026-08-31 / WP10 · S13-15, Wave 4b · OP-152]
 //
-// ADR-017:62 machte das Scrubbing zur VORAUSSETZUNG dafür, Logs überhaupt an
-// einen externen Anbieter zu geben:
+// ADR-017:62 made scrubbing a PREREQUISITE for handing logs to an external
+// provider at all:
 //
-//   "Logs landen bei Grafana Cloud — keine sensiblen Daten dürfen geloggt
-//    werden (PII, secret tokens, Audit-Content). Structured-Logger
-//    kümmert sich um Field-Scrubbing."
+//   "Logs end up at Grafana Cloud — no sensitive data may be logged
+//    (PII, secret tokens, audit content). The structured logger
+//    takes care of field scrubbing."
 //
-// Was geschieht:
-//   * Schlüssel, deren NAME auf ein Geheimnis oder ein personenbezogenes
-//     Merkmal hindeutet, werden durch "[redacted]" ersetzt.
-//   * E-Mail-Adressen werden auf `e***@domain.tld` gekürzt (Domain bleibt,
-//     weil sie den Diagnosewert trägt) — dieselbe Regel, die WP9 in
-//     `EmailService` eingeführt hat (S10-24).
-//   * Werte, die WIE ein Token aussehen (JWT, `sk-…`, lange Hex-/Base64-
-//     Ketten), werden unabhängig vom Schlüsselnamen maskiert.
-//   * Verschachtelung wird auf MAX_DEPTH begrenzt, die serialisierte Zeile
-//     auf MAX_LINE_BYTES. Ein Request-Body landet damit auch dann nicht
-//     vollständig im Log, wenn ihn jemand unter einem harmlosen Namen
-//     übergibt.
-//   * `Error`-Instanzen werden auf `{name, message, stack}` reduziert. Das
-//     ist der Grund, warum ein Fehlerobjekt in ein FELD gehört und nicht in
-//     die Nachricht: `console.error("…", pgErr)` druckt alle eigenen
-//     Eigenschaften der `PostgresError` — darunter
-//     `detail: 'Key (email)=(anna.mueller@…) already exists.'`, also einen
-//     Zeilenwert im Klartext. Über dieses Feld verschwindet er.
+// What happens:
+//   * Keys whose NAME suggests a secret or a personal attribute are replaced
+//     with "[redacted]".
+//   * Email addresses are shortened to `e***@domain.tld` (the domain stays,
+//     because it carries the diagnostic value) — the same rule that WP9
+//     introduced in `EmailService` (S10-24).
+//   * Values that LOOK like a token (JWT, `sk-…`, long hex/Base64 strings)
+//     are masked regardless of the key name.
+//   * Nesting is limited to MAX_DEPTH, the serialised line to
+//     MAX_LINE_BYTES. A request body therefore does not end up in the log in
+//     full even if someone passes it under a harmless name.
+//   * `Error` instances are reduced to `{name, message, stack}`. That is the
+//     reason an error object belongs in a FIELD and not in the message:
+//     `console.error("…", pgErr)` prints all own properties of the
+//     `PostgresError` — among them
+//     `detail: 'Key (email)=(anna.mueller@…) already exists.'`, i.e. a row
+//     value in plain text. Via this field it disappears.
 //
-// Bewusst NICHT gescrubbt: `requestId`, `orgId`, `userId`, `cron`, `phase`,
-// `durationMs`, `status`, `count` — sie tragen die Korrelation und sind der
-// Grund, warum es diesen Logger gibt. `userId`/`orgId` sind opake UUIDs;
-// dass sie personenbeziehbar SIND, ist in der Log-Retention berücksichtigt
+// Deliberately NOT scrubbed: `requestId`, `orgId`, `userId`, `cron`, `phase`,
+// `durationMs`, `status`, `count` — they carry the correlation and are the
+// reason this logger exists. `userId`/`orgId` are opaque UUIDs; the fact
+// that they ARE relatable to persons is accounted for in the log retention
 // (docs/ADR-017, §Retention).
 // ============================================================================
 
@@ -90,32 +89,31 @@ const MAX_ARRAY = 50;
 const MAX_STRING = 512;
 const MAX_LINE_BYTES = 16 * 1024;
 
-// ── Schlüsselnamen: auf WORTGRENZEN, nicht auf Teilzeichenketten ───────────
+// ── Key names: on WORD BOUNDARIES, not on substrings ───────────────────────
 //
-// [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-152] Die Deny-Listen aus WP10
-// prüften mit `/…|pass(word|wd|phrase)?|token|ssn|pin|…/i.test(key)`, also
-// als reine Teilzeichenkette irgendwo im Schlüsselnamen. Gemessen an echten
-// Feldnamen dieses Repositories trifft das:
+// [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-152] The deny lists from WP10
+// checked with `/…|pass(word|wd|phrase)?|token|ssn|pin|…/i.test(key)`, i.e.
+// as a plain substring anywhere in the key name. Measured against real field
+// names in this repository, that matches:
 //
-//   passed            → "pass"    (Ergebnisfeld von continuous-audit-runner)
+//   passed            → "pass"    (result field of continuous-audit-runner)
 //   journeysSnapshot  → "sSn"     (programme-progress-snapshot)
 //   author / authorId → "auth"
 //   bypassRls         → "pass"
 //   mapping / spinner → "pin"
 //   compass           → "pass"
-//   capacity          → "city"    (PII-Liste)
-//   gzipped           → "zip"     (PII-Liste)
+//   capacity          → "city"    (PII list)
+//   gzipped           → "zip"     (PII list)
 //
-// Der Fehler war unsichtbar, weil das Scrubbing bis Welle 4b KEINEN
-// einzigen Test hatte und weil `apps/web` diese Feldnamen kaum benutzt. Beim
-// Anschluss des Workers wurden aus ihm sichtbar drei redigierte Zähler in
-// den Cron-Ergebniszeilen.
+// The defect was invisible because the scrubbing had NOT A SINGLE test until
+// Wave 4b and because `apps/web` hardly uses these field names. When the
+// worker was connected, it became visible as three redacted counters in the
+// cron result lines.
 //
-// Die Schlüssel werden deshalb erst normalisiert (camelCase → `_`) und dann
-// an Wortgrenzen geprüft. Das nimmt dem Scrubbing nichts weg: jeder
-// Schlüssel, der ein Geheimnis BENENNT, matcht weiterhin — `password`,
-// `accessToken`, `apiKey`, `x-api-key`, `sessionId`, `SSN`. Es fallen nur
-// die Zufallstreffer weg.
+// The keys are therefore first normalised (camelCase → `_`) and then checked
+// at word boundaries. This takes nothing away from the scrubbing: every key
+// that NAMES a secret still matches — `password`, `accessToken`, `apiKey`,
+// `x-api-key`, `sessionId`, `SSN`. Only the accidental hits drop out.
 
 /** `journeysSnapshot` → `journeys_snapshot`, `X-API-Key` → `x_api_key`. */
 function normaliseKey(key: string): string {
@@ -131,9 +129,9 @@ function boundaryRe(alternatives: string[]): RegExp {
 }
 
 /**
- * Schlüsselnamen, deren WERT nie ins Log gehört — an Wortgrenzen geprüft.
- * `_` ist hier die einzige Wortgrenze, weil `normaliseKey` alles darauf
- * abbildet; `api_key` und `apikey` sind deshalb beide erfasst.
+ * Key names whose VALUE never belongs in the log — checked at word
+ * boundaries. `_` is the only word boundary here, because `normaliseKey`
+ * maps everything onto it; `api_key` and `apikey` are therefore both covered.
  */
 const DENY_KEY = boundaryRe([
   "pass(word|wd|phrase)",
@@ -165,9 +163,9 @@ const DENY_KEY = boundaryRe([
 ]);
 
 /**
- * Rohdaten-Container: der klassische Weg, auf dem ein ganzer Request-Body
- * ins Log rutscht. Diese gelten NUR als ganzer Schlüssel — ein Feld
- * `responseTimeMs` ist kein Rohdaten-Container.
+ * Raw-data containers: the classic way a whole request body slips into the
+ * log. These apply ONLY as a whole key — a field `responseTimeMs` is not a
+ * raw-data container.
  */
 const DENY_KEY_EXACT = new Set([
   "body",
@@ -182,13 +180,13 @@ const DENY_KEY_EXACT = new Set([
 ]);
 
 /**
- * Schlüsselnamen, deren Wert personenbezogen und zu kürzen ist.
+ * Key names whose value is personal data and must be shortened.
  *
- * `name` steht bewusst NICHT hier, sondern in `PII_KEY_EXACT`: die
- * WP10-Liste führte es als `^name$`, also nur als ganzen Schlüssel. Ein
- * `vendorName` oder `sourceName` ist der Name einer Organisation oder einer
- * Aufsichtsquelle, keine natürliche Person; `firstName`/`lastName`/
- * `fullName` sind unten eigens erfasst.
+ * `name` is deliberately NOT here but in `PII_KEY_EXACT`: the WP10 list
+ * carried it as `^name$`, i.e. only as a whole key. A `vendorName` or
+ * `sourceName` is the name of an organisation or a supervisory source, not a
+ * natural person; `firstName`/`lastName`/`fullName` are covered separately
+ * below.
  */
 const PII_KEY = boundaryRe([
   "e_?mail",
@@ -224,7 +222,7 @@ function isPiiKey(key: string): boolean {
   return PII_KEY_EXACT.has(norm) || PII_KEY.test(norm);
 }
 
-/** Werte, die unabhängig vom Schlüsselnamen wie ein Geheimnis aussehen. */
+/** Values that look like a secret regardless of the key name. */
 const SECRET_VALUE = new RegExp(
   [
     "eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.", // JWT
@@ -232,8 +230,8 @@ const SECRET_VALUE = new RegExp(
     "\\bghp_[A-Za-z0-9]{20,}",
     "\\bglpat-[A-Za-z0-9_-]{16,}",
     "-----BEGIN [A-Z ]*PRIVATE KEY-----",
-    "\\b[0-9a-fA-F]{64,}\\b", // 32-Byte-Hex-Schlüssel und länger
-    "postgres(ql)?://[^:]+:[^@]+@", // Connection-String mit Passwort
+    "\\b[0-9a-fA-F]{64,}\\b", // 32-byte hex keys and longer
+    "postgres(ql)?://[^:]+:[^@]+@", // connection string with password
   ].join("|"),
 );
 
@@ -262,9 +260,9 @@ function scrubValue(value: unknown, depth: number): unknown {
     return typeof value === "bigint" ? value.toString() : value;
   }
   if (value instanceof Error) {
-    // Stacks dürfen bleiben — sie enthalten Code-Pfade, keine Nutzdaten.
-    // Alles ANDERE an einem Fehlerobjekt fällt hier weg, und genau das ist
-    // der Punkt: `PostgresError.detail` trägt den kollidierenden Zeilenwert.
+    // Stacks may stay — they contain code paths, not payload data.
+    // Everything ELSE on an error object is dropped here, and that is exactly
+    // the point: `PostgresError.detail` carries the colliding row value.
     return {
       name: value.name,
       message: scrubValue(value.message, depth + 1),
@@ -282,13 +280,13 @@ function scrubValue(value: unknown, depth: number): unknown {
   if (typeof value === "object") {
     return scrubLogFields(value as Record<string, unknown>, depth + 1);
   }
-  // Funktionen, Symbole: nichts, was in ein Log gehört.
+  // Functions, symbols: nothing that belongs in a log.
   return `[${typeof value}]`;
 }
 
 /**
- * Wendet die Deny-/PII-/Wert-Regeln auf ein Feldobjekt an. Exportiert, damit
- * die Regeln testbar sind und `cron-instrument.ts` dieselben benutzt.
+ * Applies the deny/PII/value rules to a fields object. Exported so that the
+ * rules are testable and `cron-instrument.ts` uses the same ones.
  */
 export function scrubLogFields(
   fields: Record<string, unknown>,
@@ -310,11 +308,11 @@ export function scrubLogFields(
 }
 
 /**
- * Serialisiert einen fertigen Eintrag zu genau einer NDJSON-Zeile und hält
- * die harte Obergrenze je Zeile ein.
+ * Serialises a finished entry into exactly one NDJSON line and enforces the
+ * hard upper limit per line.
  *
- * #S13-15: ohne diese Grenze kann ein einzelnes Feld den Log-Shipper und die
- * Plattenquote sprengen — und ein vollständiger Request-Body ins Log geraten.
+ * #S13-15: without this limit a single field can blow up the log shipper and
+ * the disk quota — and a complete request body can end up in the log.
  */
 export function serialiseLogLine(
   entry: Record<string, unknown>,
@@ -324,8 +322,8 @@ export function serialiseLogLine(
   try {
     line = JSON.stringify(entry);
   } catch {
-    // Zirkuläre Struktur: lieber eine ehrliche Ersatzzeile als ein
-    // geworfener Fehler aus dem Logger heraus.
+    // Circular structure: better an honest substitute line than an error
+    // thrown out of the logger.
     line = JSON.stringify({ ...fallback, logError: "fields not serialisable" });
   }
   if (line.length > MAX_LINE_BYTES) {
@@ -337,15 +335,14 @@ export function serialiseLogLine(
 }
 
 /**
- * Schreibt eine fertige Zeile.
+ * Writes a finished line.
  *
- * `process.stdout.write` gibt es in der Edge-Laufzeit von Next.js NICHT —
- * dort ist `console` der einzige Weg nach draussen. Vor OP-152 war das der
- * ausdrückliche Grund, warum `rate-limit.ts` (via `middleware.ts` in der
- * Edge-Laufzeit) den Logger NICHT benutzte und stattdessen eine
- * handgebaute JSON-Zeile an `console.error` gab — am Scrubbing vorbei. Der
- * Rückfall hier macht dieselbe Datei scrubbing-fähig, ohne die Laufzeit zu
- * ändern.
+ * `process.stdout.write` does NOT exist in the Next.js edge runtime — there
+ * `console` is the only way out. Before OP-152 that was the explicit reason
+ * why `rate-limit.ts` (via `middleware.ts` in the edge runtime) did NOT use
+ * the logger and instead passed a hand-built JSON line to `console.error` —
+ * bypassing the scrubbing. The fallback here makes the same file
+ * scrubbing-capable without changing the runtime.
  */
 function writeLine(line: string, toStderr: boolean): void {
   const proc = (
@@ -361,12 +358,12 @@ function writeLine(line: string, toStderr: boolean): void {
     (stream as { write: (chunk: string) => void }).write(line + "\n");
     return;
   }
-  // `console` ist in der Edge-Laufzeit der einzige Ausgabeweg; die Zeile ist
-  // an dieser Stelle bereits gescrubbt. Eine EINZIGE Direktive, und zwar
-  // einzeilig direkt ueber dem Code: eine ueber zwei Zeilen umgebrochene
-  // `eslint-disable-next-line` zeigt auf die zweite Kommentarzeile und wird
-  // von `reportUnusedDisableDirectives` als ungenutzt gemeldet.
-  // eslint-disable-next-line no-console -- siehe oben
+  // `console` is the only output path in the edge runtime; the line is
+  // already scrubbed at this point. A SINGLE directive, on one line directly
+  // above the code: an `eslint-disable-next-line` wrapped over two lines
+  // points at the second comment line and is reported as unused by
+  // `reportUnusedDisableDirectives`.
+  // eslint-disable-next-line no-console -- see above
   const sink = toStderr ? console.error : console.log;
   sink(line);
 }
@@ -382,10 +379,10 @@ export interface Logger {
 }
 
 /**
- * Erzeugt einen Logger für einen Dienst.
+ * Creates a logger for a service.
  *
- * @param defaultService Wert für das Feld `service`, wenn `ARCTOS_SERVICE`
- *                       nicht gesetzt ist ("arctos-web", "arctos-worker").
+ * @param defaultService Value for the `service` field when `ARCTOS_SERVICE`
+ *                       is not set ("arctos-web", "arctos-worker").
  */
 export function createLogger(defaultService: string): Logger {
   const emit = (level: LogLevel, message: string, fields: LogFields = {}) => {
@@ -413,7 +410,7 @@ export function createLogger(defaultService: string): Logger {
       service,
       message: safeMessage,
     });
-    // Stderr nur bei error/fatal, damit stdout parsebar bleibt.
+    // Stderr only for error/fatal, so that stdout stays parseable.
     writeLine(line, level === "error" || level === "fatal");
   };
 
@@ -437,5 +434,5 @@ export function createLogger(defaultService: string): Logger {
   };
 }
 
-/** Exportiert, damit die Regeln testbar sind. */
+/** Exported so that the rules are testable. */
 export const __scrubForTest = scrubLogFields;

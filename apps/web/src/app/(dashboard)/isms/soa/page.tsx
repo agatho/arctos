@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Loader2,
   Download,
@@ -17,6 +17,10 @@ import { AiExplainGapDialog } from "@/components/isms/ai-explain-gap-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { SoaApplicability, SoaImplementation } from "@grc/shared";
+import { toast } from "sonner";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
 
 interface SoaRow {
   id: string;
@@ -50,6 +54,19 @@ const APPLICABILITY_COLORS: Record<SoaApplicability, string> = {
   partially_applicable: "bg-yellow-100 text-yellow-900",
 };
 
+/** Roles of the SoA writes (`/isms` in MUTATING_ROLE_REGISTRY). */
+const SOA_WRITE_ROLES = [
+  "admin",
+  "ciso",
+  "risk_manager",
+  "control_owner",
+  "security_analyst",
+  "compliance_officer",
+] as const;
+
+/** Roles of `POST /api/v1/isms/soa/populate` (ciso through its ISMS matrix). */
+const SOA_POPULATE_ROLES = ["admin", "risk_manager", "ciso"] as const;
+
 const IMPLEMENTATION_COLORS: Record<SoaImplementation, string> = {
   implemented: "bg-green-100 text-green-900",
   partially_implemented: "bg-yellow-100 text-yellow-900",
@@ -68,6 +85,13 @@ export default function SoaPage() {
 
 function SoaInner() {
   const t = useTranslations("ismsAssessment");
+  const apiErrorMessage = useApiErrorMessage();
+  const locale = useLocale();
+  // [OP-519] The writes were offered to every role, and their responses were
+  // not read: a refused or failed save closed the panel as if it had worked.
+  const canWrite = useHasOrgRole(SOA_WRITE_ROLES);
+  const canPopulate = useHasOrgRole(SOA_POPULATE_ROLES);
+  const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -98,24 +122,23 @@ function SoaInner() {
    *    422 for every tenant, always.
    * 2. `if (res.ok)`. The 422 was then discarded without a trace: `rows` kept
    *    its initial `[]`, `loading` went false, and the page rendered its empty
-   *    state — "Keine SoA-Einträge gefunden. Aus ISO 27002-Katalog
+   *    state — "No SoA entries found. Generate from ISO 27002 catalogue."
    *    generieren." — over a tenant whose SoA the API returns without
    *    complaint. Measured: `/isms/soa` shows the empty state while
    *    `GET /api/v1/isms/soa` (no params) answers 200 with entries, and the
    *    offered remedy ("generate from the catalogue") would have created
    *    duplicates of rows that already exist.
    *
-   * The Erklärung zur Anwendbarkeit is the central ISO-27001 document of this
+   * The Statement of Applicability is the central ISO-27001 document of this
    * module; showing it as empty is the worst possible failure mode, and a
    * swallowed status is what made it invisible for so long. Page through at
    * the size the API allows, and let a failed load say so.
    *
-   * [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-   * statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-   * aus Welle 7b, `catalogs/objects/page.tsx`); Filter und Suchbegriff stehen
-   * im Schlüssel. Ein geworfener `HTTP <status>` landet im Fehlerzustand der
-   * Abfrage und wird unten wie vorher als `loadError` angezeigt — NICHT als
-   * leere SoA.
+   * [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+   * an effect plus mirrored loading, error and data state (pattern from
+   * Wave 7b, `catalogs/objects/page.tsx`); filter and search term are part
+   * of the key. A thrown `HTTP <status>` ends up in the query's error state
+   * and is shown below as `loadError`, as before — NOT as an empty SoA.
    */
   const {
     data,
@@ -142,9 +165,7 @@ function SoaInner() {
           params.set("implementation", "not_implemented");
 
         const res = await fetch(`/api/v1/isms/soa?${params.toString()}`);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw await apiErrorFromResponse(res);
         const json = (await res.json()) as {
           data?: SoaRow[];
           stats?: SoaStats;
@@ -160,9 +181,7 @@ function SoaInner() {
   // [E2E-TRIAGE-3] A failed load must not look like an empty SoA — see the
   // `loadError` branch in the table below.
   const loadError: string | null = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : "Unknown error"
+    ? apiErrorMessage(queryError, t("soa.unknownLoadError"))
     : null;
   const rows = loadError ? [] : (data?.rows ?? []);
   const stats = loadError ? null : (data?.stats ?? null);
@@ -172,7 +191,16 @@ function SoaInner() {
   }, [refetch]);
 
   const handleGenerate = async () => {
-    await fetch("/api/v1/isms/soa", { method: "POST" });
+    const res = await fetch("/api/v1/isms/soa", { method: "POST" });
+    if (!res.ok) {
+      toast.error(
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("soa.generateFailed"),
+        ),
+      );
+      return;
+    }
     void fetchData();
   };
 
@@ -188,6 +216,13 @@ function SoaInner() {
           skipped: json.skipped ?? 0,
         });
         void fetchData();
+      } else {
+        toast.error(
+          apiErrorMessage(
+            await apiErrorFromResponse(res),
+            t("soa.populateFailed"),
+          ),
+        );
       }
     } finally {
       setPopulating(false);
@@ -195,7 +230,11 @@ function SoaInner() {
   };
 
   const handleExport = () => {
-    window.open("/api/v1/isms/soa/export", "_blank");
+    // [OP-497] The export is written in the interface language.
+    window.open(
+      `/api/v1/isms/soa/export?lang=${encodeURIComponent(locale)}`,
+      "_blank",
+    );
   };
 
   const startEdit = (row: SoaRow) => {
@@ -208,15 +247,32 @@ function SoaInner() {
     });
   };
 
+  const justificationMissing =
+    editForm.applicability === "not_applicable" &&
+    !editForm.applicabilityJustification.trim();
+
   const saveEdit = async () => {
-    if (!editingId) return;
-    await fetch(`/api/v1/isms/soa/${editingId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(editForm),
-    });
-    setEditingId(null);
-    void fetchData();
+    if (!editingId || justificationMissing) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/v1/isms/soa/${editingId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editForm),
+      });
+      if (!res.ok) {
+        // The panel stays open with the input, so nothing typed is lost.
+        toast.error(
+          apiErrorMessage(await apiErrorFromResponse(res), t("soa.saveFailed")),
+        );
+        return;
+      }
+      toast.success(t("soa.saved"));
+      setEditingId(null);
+      void fetchData();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -224,24 +280,32 @@ function SoaInner() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">{t("soa.title")}</h1>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handlePopulateFromAnnexA}
-            disabled={populating}
-          >
-            {populating ? (
-              <Loader2 size={14} className="mr-1 animate-spin" />
-            ) : (
-              <ShieldCheck size={14} className="mr-1" />
-            )}
-            {t("soa.populateAnnexA")}
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleGenerate}>
-            <RefreshCcw size={14} className="mr-1" /> {t("soa.generate")}
-          </Button>
+          {canPopulate && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handlePopulateFromAnnexA}
+              disabled={populating}
+            >
+              {populating ? (
+                <Loader2 size={14} className="mr-1 animate-spin" />
+              ) : (
+                <ShieldCheck size={14} className="mr-1" />
+              )}
+              {t("soa.populateAnnexA")}
+            </Button>
+          )}
+          {canWrite && (
+            <Button variant="outline" size="sm" onClick={handleGenerate}>
+              <RefreshCcw size={14} className="mr-1" /> {t("soa.generate")}
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download size={14} className="mr-1" /> {t("soa.export")}
+          </Button>
+          {/* [OP-396] */}
+          <Button variant="outline" size="sm" asChild>
+            <a href="/isms/soa/compare">{t("soa.compareRuns")}</a>
           </Button>
         </div>
       </div>
@@ -341,9 +405,7 @@ function SoaInner() {
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-800"
         >
-          <p className="font-medium">
-            Die Erklärung zur Anwendbarkeit konnte nicht geladen werden.
-          </p>
+          <p className="font-medium">{t("soa.loadFailed")}</p>
           <p className="mt-1 text-red-700">{loadError}</p>
           <Button
             variant="outline"
@@ -358,14 +420,16 @@ function SoaInner() {
         <div className="text-center py-12 text-gray-400">
           <FileCheck className="h-12 w-12 mx-auto mb-3 text-gray-400" />
           <p>{t("soa.empty")}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={handleGenerate}
-          >
-            {t("soa.generate")}
-          </Button>
+          {canWrite && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={handleGenerate}
+            >
+              {t("soa.generate")}
+            </Button>
+          )}
         </div>
       ) : (
         <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
@@ -394,14 +458,30 @@ function SoaInner() {
               {rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-gray-50 cursor-pointer"
-                  onClick={() => (editingId === row.id ? null : startEdit(row))}
+                  className={
+                    canWrite ? "hover:bg-gray-50 cursor-pointer" : undefined
+                  }
+                  onClick={() =>
+                    !canWrite || editingId === row.id ? null : startEdit(row)
+                  }
                 >
                   <td className="px-4 py-3 font-mono text-xs text-gray-500">
                     {row.catalogCode ?? "-"}
                   </td>
                   <td className="px-4 py-3 text-gray-900">
-                    {row.catalogTitleDe ?? row.catalogTitleEn ?? "-"}
+                    {/* [OP-449] The title followed the catalogue, not the
+                        interface: German first even in English. */}
+                    {(locale === "de"
+                      ? (row.catalogTitleDe ?? row.catalogTitleEn)
+                      : (row.catalogTitleEn ?? row.catalogTitleDe)) ?? "-"}
+                    {/* [OP-449] ISO 27001 6.1.3 d: an exclusion needs its
+                        reason, and the reason was only in the edit form. */}
+                    {row.applicability === "not_applicable" &&
+                      row.applicabilityJustification && (
+                        <p className="mt-0.5 text-xs text-gray-500">
+                          {row.applicabilityJustification}
+                        </p>
+                      )}
                   </td>
                   <td className="px-4 py-3 text-center">
                     <Badge
@@ -412,12 +492,18 @@ function SoaInner() {
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <Badge
-                      variant="outline"
-                      className={IMPLEMENTATION_COLORS[row.implementation]}
-                    >
-                      {t(`soa.implementationValues.${row.implementation}`)}
-                    </Badge>
+                    {/* [OP-493] An excluded control has no implementation
+                        state; "not implemented" read as a gap. */}
+                    {row.applicability === "not_applicable" ? (
+                      <span className="text-gray-400">—</span>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className={IMPLEMENTATION_COLORS[row.implementation]}
+                      >
+                        {t(`soa.implementationValues.${row.implementation}`)}
+                      </Badge>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {row.controlId ? (
@@ -425,7 +511,7 @@ function SoaInner() {
                         href={`/controls/${row.controlId}`}
                         className="text-blue-600 hover:underline"
                       >
-                        Kontrolle anzeigen
+                        {t("soa.viewControl")}
                       </a>
                     ) : (
                       <span className="text-gray-400">—</span>
@@ -514,10 +600,16 @@ function SoaInner() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="soa-edit-justification"
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
                   {t("soa.justification")}
+                  {editForm.applicability === "not_applicable" && " *"}
                 </label>
                 <input
+                  id="soa-edit-justification"
+                  aria-invalid={justificationMissing}
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   value={editForm.applicabilityJustification}
                   onChange={(e) =>
@@ -544,8 +636,18 @@ function SoaInner() {
                 />
               </div>
             </div>
-            <div className="flex justify-end">
-              <Button size="sm" onClick={saveEdit}>
+            <div className="flex items-center justify-end gap-3">
+              {justificationMissing && (
+                <p className="text-xs text-red-600">
+                  {t("soa.justificationRequired")}
+                </p>
+              )}
+              <Button
+                size="sm"
+                onClick={saveEdit}
+                disabled={saving || justificationMissing}
+              >
+                {saving && <Loader2 size={14} className="mr-1 animate-spin" />}
                 {t("actions.save")}
               </Button>
             </div>

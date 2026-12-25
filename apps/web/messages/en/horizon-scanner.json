@@ -27,5 +27,45 @@
     "cert": "CERT",
     "national_gazette": "National Gazette",
     "custom": "Custom"
-  }
+  },
+  "eventTypes": {
+    "compliance_deadline": "Compliance deadline",
+    "enforcement_date": "Enforcement date",
+    "consultation_end": "End of consultation",
+    "reporting_deadline": "Reporting deadline",
+    "transition_period": "Transition period"
+  },
+  "priorities": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "calendarView": {
+    "addEvent": "Add event",
+    "empty": "No upcoming regulatory deadlines"
+  },
+  "itemTypes": {
+    "regulation": "Regulation",
+    "directive": "Directive",
+    "guideline": "Guideline",
+    "consultation": "Consultation",
+    "enforcement": "Enforcement action",
+    "standard": "Standard",
+    "alert": "Alert"
+  },
+  "parserTypes": {
+    "rss": "RSS feed",
+    "html_scraper": "Web page scraper",
+    "api": "API",
+    "email": "Email",
+    "manual": "Manual"
+  },
+  "fetchEvery": "every {hours} h",
+  "sourceActive": "Active",
+  "sourceInactive": "Inactive",
+  "itemsFetched": "{count, plural, one {# item} other {# items}}",
+  "noItems": "No regulatory items found",
+  "addSource": "Add source",
+  "noSources": "No regulatory sources configured"
 }

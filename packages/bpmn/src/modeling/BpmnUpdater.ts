@@ -1,38 +1,36 @@
 /**
- * `BpmnUpdater` — das Kernstück und die Hauptfehlerquelle (Auftrag Punkt 2,
- * Plan §2.3.1).
+ * `BpmnUpdater` — the core piece and the main source of errors (brief,
+ * item 2, Plan §2.3.1).
  *
- * Er hört auf die Kommandos von `diagram-js` und schreibt danach das
- * semantische Modell und die DI nach. `diagram-js` pflegt Baum 3 selbst
- * (`object-refs` bindet `parent`/`children`, `host`/`attachers`,
- * `source`/`outgoing`, `target`/`incoming` beidseitig); hier entstehen Baum 1
- * und Baum 2.
+ * It listens to the commands of `diagram-js` and afterwards updates the
+ * semantic model and the DI. `diagram-js` maintains tree 3 itself
+ * (`object-refs` binds `parent`/`children`, `host`/`attachers`,
+ * `source`/`outgoing`, `target`/`incoming` on both sides); trees 1 and 2 are
+ * built here.
  *
- * ## Die Entwurfsentscheidung, an der die Undo-Korrektheit hängt
+ * ## The design decision on which undo correctness depends
  *
- * Jedes Kommando braucht ein korrektes Inverses, sonst ist Undo Datenverlust
- * (SPIKE-MESSUNG-MODEL §6). Statt für jede Operation eine zweite,
- * handgeschriebene Rückwärts-Implementierung zu pflegen — die genau dann
- * falsch ist, wenn niemand hinsieht — arbeitet dieser Updater mit
- * **Rückwegen**: jede Mutation liefert die Funktion mit, die sie aufhebt
- * (`addToContainer`, `removeRef`, `setProperty`, `setBounds`, …). Sie werden
- * in der Kommando-Kontextmappe gesammelt und beim `reverted` in umgekehrter
- * Reihenfolge abgespielt.
+ * Every command needs a correct inverse, otherwise undo is data loss
+ * (SPIKE-MESSUNG-MODEL §6). Instead of maintaining a second, hand-written
+ * backward implementation for each operation — which is wrong precisely when
+ * nobody is looking — this updater works with **ways back**: every mutation
+ * supplies the function that undoes it (`addToContainer`, `removeRef`,
+ * `setProperty`, `setBounds`, …). They are collected in the command context
+ * map and played back in reverse order on `reverted`.
  *
- * Das ist nicht nur weniger Code, es ist eine **strukturelle** Zusicherung:
- * Vorwärts- und Rückwärtsweg entstehen an derselben Stelle aus derselben
- * Information. Eine Mutation ohne Rückweg ist ein Typfehler, kein
- * Testversagen. Die Tests prüfen die Invarianten trotzdem nach jedem Undo —
- * die Zusicherung deckt die Mechanik ab, nicht die Absicht.
+ * That is not only less code, it is a **structural** guarantee: the forward
+ * and backward path arise in the same place from the same information. A
+ * mutation without a way back is a type error, not a test failure. The tests
+ * check the invariants after every undo nonetheless — the guarantee covers
+ * the mechanics, not the intent.
  *
- * ## Was hier bewusst *nicht* passiert
+ * ## What deliberately does *not* happen here
  *
- * Kaskaden (beim Löschen eines Knotens auch dessen Kanten, Beschriftungen,
- * Boundary-Events) laufen **nicht** hier, sondern als weitere Kommandos in
- * `preExecute` — teils von `diagram-js` selbst (`DeleteShapeHandler`,
- * `attach-support`, `label-support`), teils aus `behaviors/`. Damit hängt jede
- * Teilwirkung am `commandStack` und wird von einem einzigen `undo` mit
- * zurückgerollt.
+ * Cascades (when a node is deleted, also its edges, labels, boundary events)
+ * do **not** run here, but as further commands in `preExecute` — partly from
+ * `diagram-js` itself (`DeleteShapeHandler`, `attach-support`,
+ * `label-support`), partly from `behaviors/`. That way every partial effect
+ * hangs on the `commandStack` and is rolled back by a single `undo`.
  */
 
 import CommandInterceptor from "diagram-js/lib/command/CommandInterceptor.js";
@@ -81,20 +79,21 @@ import {
   setProperty,
 } from "./util";
 
-/** `diagram-js/lib/layout/CroppingConnectionDocking`, so viel wie gebraucht. */
+/** `diagram-js/lib/layout/CroppingConnectionDocking`, as much as needed. */
 interface ConnectionDockingLike {
   getCroppedWaypoints(connection: unknown): Point[];
 }
 
 type Revert = () => void;
 
-/** Schlüssel der Rückwegliste in der Kommando-Kontextmappe. */
+/** Key of the way-back list in the command context map. */
 const REVERTS = "__arctosBpmnUpdaterReverts";
 
 /**
- * Name der `bpmn:Property`, die als Ziel einer eingehenden Datenassoziation
- * dient. Der Wert ist die branchenübliche Vereinbarung (bpmn-js, Camunda) und
- * darf sich nicht ändern — fremde Werkzeuge erkennen den Platzhalter daran.
+ * Name of the `bpmn:Property` that serves as the target of an incoming data
+ * association. The value is the industry-standard convention (bpmn-js,
+ * Camunda) and must not change — third-party tools recognise the placeholder
+ * by it.
  */
 const TARGET_REF_PLACEHOLDER = "__targetRef_placeholder";
 
@@ -132,12 +131,12 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Schneidet die Wegpunkte einer Kante an den Konturen von Quelle und Ziel ab.
+   * Crops the waypoints of an edge at the outlines of source and target.
    *
-   * Fehlschläge werden geschluckt: `getCroppedWaypoints` rechnet über die
-   * SVG-Pfade der Endpunkte, und in jsdom ist ein Pfad gelegentlich leer.
-   * Ungeschnittene Wegpunkte sind hässlich, eine geworfene Ausnahme mitten in
-   * einem Kommando ist ein Datenverlust — die Reihenfolge der Übel ist klar.
+   * Failures are swallowed: `getCroppedWaypoints` computes via the SVG paths
+   * of the end points, and in jsdom a path is occasionally empty. Uncropped
+   * waypoints are ugly, an exception thrown in the middle of a command is a
+   * data loss — the ranking of the evils is clear.
    */
   private cropConnection(context: CommandContext): void {
     if (context["cropped"] === true) return;
@@ -154,36 +153,36 @@ export class BpmnUpdater extends CommandInterceptor {
         connection.waypoints = cropped;
       }
     } catch {
-      // siehe Kommentar oben
+      // see comment above
     }
     context["cropped"] = true;
   }
 
   // -------------------------------------------------------------------------
-  // Registrierung
+  // Registration
   // -------------------------------------------------------------------------
 
   private register(): void {
-    // **Zuerst** abschneiden, dann DI schreiben.
+    // **First** crop, then write the DI.
     //
-    // `layoutConnection` liefert Wegpunkte, die in den Mittelpunkten von
-    // Quelle und Ziel beginnen und enden — so verlangt es `ManhattanLayout`,
-    // das die Mitten braucht, um die Richtung zu bestimmen. Sichtbar werden
-    // darf das nicht: eine Kante, die im Mittelpunkt einer Aktivität beginnt,
-    // liegt quer über deren Beschriftung. `diagram-js` bringt dafür
-    // `CroppingConnectionDocking` mit, und der Dienst war hier auch schon
-    // registriert — **aufgerufen** hat ihn niemand.
+    // `layoutConnection` returns waypoints that begin and end at the centres
+    // of source and target — that is what `ManhattanLayout` requires, as it
+    // needs the centres to determine the direction. That must not become
+    // visible: an edge that begins at the centre of an activity lies across
+    // its label. `diagram-js` ships `CroppingConnectionDocking` for this, and
+    // the service was already registered here too — but nobody **called**
+    // it.
     //
-    // Gefunden hat das der Vergleichslauf, nicht das Auge: die Klasse
-    // `waypoints/bpmn:SequenceFlow/position` meldete durchgängig Differenzen
-    // von genau einer halben Formbreite (gemessen 170 gegen 188 an einem
-    // 36 px breiten Ereignis — 170 ist die Mitte, 188 der rechte Rand). Am
-    // Bild fiel es nicht auf, weil die Referenzbilder nur importierte
-    // Diagramme zeigen und importierte DI gelesen und nicht gerechnet wird.
+    // The comparison run found it, not the eye: the class
+    // `waypoints/bpmn:SequenceFlow/position` consistently reported
+    // differences of exactly half a shape width (measured 170 against 188 on
+    // a 36 px wide event — 170 is the centre, 188 the right edge). In the
+    // picture it went unnoticed because the reference images only show
+    // imported diagrams, and imported DI is read, not computed.
     //
-    // Die Hakenpunkte sind dieselben wie in der Referenz (`connection.layout`
-    // und `connection.create`); `context.cropped` verhindert das zweimalige
-    // Abschneiden, wenn beide Kommandos ineinander laufen.
+    // The hook points are the same as in the reference (`connection.layout`
+    // and `connection.create`); `context.cropped` prevents cropping twice
+    // when both commands run nested.
     this.executed(
       ["connection.layout", "connection.create"],
       (event: { context?: CommandContext }) => {
@@ -259,7 +258,7 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   // -------------------------------------------------------------------------
-  // Zugriff auf die Bäume
+  // Access to the trees
   // -------------------------------------------------------------------------
 
   private definitions(): ModdleElement | undefined {
@@ -267,12 +266,12 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Die Ebene, in die die DI eines Elements gehört.
+   * The plane to which the DI of an element belongs.
    *
-   * Der Weg läuft über die grafische Wurzel: `importer.ts` hängt an jedes
-   * Wurzelelement die zugehörige `BPMNPlane` als `di`. Damit ist die Zuordnung
-   * eindeutig, auch wenn ein Dokument mehrere Diagramme hat — der Fall, den
-   * `buildScene` im Betrachter noch mit einer Warnung abtut.
+   * The path runs via the graphical root: `importer.ts` attaches the
+   * corresponding `BPMNPlane` as `di` to every root element. That makes the
+   * assignment unambiguous, even if a document has several diagrams — the
+   * case that `buildScene` in the viewer still dismisses with a warning.
    */
   private planeOf(element: BpmnElement | undefined): ModdleElement | undefined {
     let current: BpmnElement | undefined = element;
@@ -325,15 +324,15 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Hängt das semantische Objekt in den richtigen Container.
+   * Hangs the semantic object into the right container.
    *
-   * Die drei Sonderfälle, die das von „push in flowElements" unterscheiden,
-   * sind genau die aus §2.3.1:
-   *  - **Participant**: gehört in die `bpmn:Collaboration`, und der Prozess
-   *    dahinter in `definitions.rootElements`;
-   *  - **Lane**: gehört in einen `bpmn:LaneSet` des Prozesses, nicht in
+   * The three special cases that distinguish this from "push into
+   * flowElements" are exactly those from §2.3.1:
+   *  - **Participant**: belongs in the `bpmn:Collaboration`, and the process
+   *    behind it in `definitions.rootElements`;
+   *  - **Lane**: belongs in a `bpmn:LaneSet` of the process, not in
    *    `flowElements`;
-   *  - **Artifact** (TextAnnotation, Group): gehört in `artifacts`.
+   *  - **Artifact** (TextAnnotation, Group): belongs in `artifacts`.
    */
   private insertSemantic(
     element: BpmnElement,
@@ -349,11 +348,10 @@ export class BpmnUpdater extends CommandInterceptor {
       if (collaboration)
         undo.push(addToContainer(collaboration, bo, "participants"));
 
-      // Ein Pool **ohne** `processRef` ist kein Pool, sondern ein Rechteck:
-      // die Lanes, die man hineinlegt, hätten keinen Prozess, und
-      // `flowNodeRef` zeigte auf Knoten, die nirgends stehen. Der Prozess
-      // entsteht deshalb zusammen mit dem Pool und wandert mit ihm in
-      // `rootElements`.
+      // A pool **without** `processRef` is not a pool but a rectangle: the
+      // lanes placed in it would have no process, and `flowNodeRef` would
+      // point to nodes that exist nowhere. The process is therefore created
+      // together with the pool and moves with it into `rootElements`.
       let process = bo["processRef"];
       if (!isModdleElement(process)) {
         process = this.bpmnFactory.create(
@@ -423,8 +421,8 @@ export class BpmnUpdater extends CommandInterceptor {
     if (!plane) return;
     const existing = this.diOf(element);
     if (existing) {
-      // Wiederherstellung nach Undo/Redo: die DI existiert noch, sie muss nur
-      // zurück in die Ebene. Ein zweiter Eintrag wäre DI_DUPLICATE.
+      // Restoration after undo/redo: the DI still exists, it only has to go
+      // back into the plane. A second entry would be DI_DUPLICATE.
       if (!planeOfDi(this.definitions() ?? plane, existing)) {
         undo.push(addDi(plane, existing));
       }
@@ -441,7 +439,7 @@ export class BpmnUpdater extends CommandInterceptor {
     });
   }
 
-  /** Beschriftungs-Shape → `BPMNLabel/bounds` am DI des Ziels. */
+  /** Label shape → `BPMNLabel/bounds` on the target's DI. */
   private attachLabelToDi(label: BpmnShape, undo: Revert[]): void {
     const target = label.labelTarget;
     if (!target) return;
@@ -475,9 +473,9 @@ export class BpmnUpdater extends CommandInterceptor {
     const bo = boOf(shape);
     if (!bo) return;
 
-    // 1. Lane-Verweise: ein Knoten, der gelöscht wird, aber in `flowNodeRef`
-    //    stehen bleibt, ist genau die stille Referenzleiche, vor der
-    //    SPIKE-MESSUNG-MODEL §6.3 warnt.
+    // 1. Lane references: a node that is deleted but remains in `flowNodeRef`
+    //    is exactly the silent dangling reference that
+    //    SPIKE-MESSUNG-MODEL §6.3 warns about.
     const oldParent =
       (context["oldParent"] as BpmnParent | undefined) ?? shape.parent;
     const container = semanticContainerOf(oldParent);
@@ -485,11 +483,11 @@ export class BpmnUpdater extends CommandInterceptor {
       undo.push(...dropLaneRefs(container, bo));
     }
 
-    // Verschwindet eine **Lane**, fallen ihre Knoten in die Lane darüber —
-    // oder in gar keine. Beides muss `flowNodeRef` widerspiegeln. Ohne diese
-    // Neuzuordnung stünde nach dem Entfernen der letzten inneren Lane ein
-    // Knoten in keiner einzigen Lane, obwohl er geometrisch mitten in der
-    // äußeren liegt.
+    // If a **lane** disappears, its nodes fall into the lane above — or into
+    // none at all. `flowNodeRef` must reflect both. Without this
+    // reassignment, after removing the last inner lane a node would be in no
+    // lane at all, although geometrically it lies in the middle of the outer
+    // one.
     if (is(bo, "bpmn:Lane")) {
       const laneRoot = oldParent
         ? (lanesRootOf(oldParent) ?? oldParent)
@@ -497,8 +495,8 @@ export class BpmnUpdater extends CommandInterceptor {
       this.resyncLaneMembersUnder(laneRoot, undo);
     }
 
-    // 2. DI aus der Ebene nehmen (die DI selbst bleibt am Element hängen,
-    //    damit ein Undo sie unverändert zurückgeben kann).
+    // 2. Take the DI out of the plane (the DI itself stays attached to the
+    //    element, so that an undo can return it unchanged).
     const di = this.diOf(shape);
     const definitions = this.definitions();
     if (di && definitions) {
@@ -506,22 +504,21 @@ export class BpmnUpdater extends CommandInterceptor {
       if (plane) undo.push(removeDi(plane, di));
     }
 
-    // 3. semantisch aushängen
+    // 3. Unhook semantically
     this.removeSemantic(bo, undo);
 
-    // 4. Participant: der Prozess dahinter geht mit — seine flowElements sind
-    //    zu diesem Zeitpunkt bereits von `DeleteShapeHandler` geleert.
+    // 4. Participant: the process behind it goes too — its flowElements have
+    //    already been emptied by `DeleteShapeHandler` at this point.
     if (is(bo, "bpmn:Participant") && definitions) {
       const process = bo["processRef"];
-      // **Es sei denn, der Prozess ist gerade zur Wurzel geworden.** Beim
-      // Löschen des letzten Pools bindet `ParticipantBehavior` die Ebene
-      // vorher auf diesen Prozess zurück (Plan §2.3.1: die Collaboration
-      // kollabiert). Ihn dann aus `rootElements` zu nehmen, hieße: das
-      // Diagramm zeigt einen Prozess, den das Dokument nicht mehr enthält.
-      // Geprüft wird an der **DI**, nicht am grafischen Baum: zu diesem
-      // Zeitpunkt ist der Pool schon aus der Fläche genommen, sein `parent`
-      // also nicht mehr aussagekräftig. Trägt eine Ebene den Prozess als
-      // `bpmnElement`, ist er die neue Wurzel und bleibt.
+      // **Unless the process has just become the root.** When the last pool
+      // is deleted, `ParticipantBehavior` first rebinds the plane to this
+      // process (Plan §2.3.1: the collaboration collapses). Removing it from
+      // `rootElements` then would mean: the diagram shows a process that the
+      // document no longer contains. The check is made on the **DI**, not
+      // on the graphical tree: at this point the pool has already been taken
+      // off the canvas, so its `parent` is no longer meaningful. If a plane
+      // carries the process as `bpmnElement`, it is the new root and stays.
       const isPlaneRoot =
         isModdleElement(process) &&
         planesOf(definitions).some((plane) => plane["bpmnElement"] === process);
@@ -530,33 +527,34 @@ export class BpmnUpdater extends CommandInterceptor {
       }
     }
 
-    // 5. Datenassoziationen, die auf das gelöschte Element zeigen.
+    // 5. Data associations that point to the deleted element.
     this.dropDataAssociations(bo, undo);
 
-    // 5b. Datenassoziationen, die das gelöschte Element **selbst besitzt**.
+    // 5b. Data associations that the deleted element **itself owns**.
     this.dropOwnedDataAssociationDi(bo, undo);
 
-    // 6. Eigene Diagrammebenen des Elements und seiner Nachfahren.
+    // 6. The element's own diagram planes and those of its descendants.
     this.dropOwnPlanes(bo, undo);
   }
 
   /**
-   * Nimmt die DI der eigenen Datenassoziationen aus der Ebene.
+   * Takes the DI of the element's own data associations out of the plane.
    *
-   * Der Spiegelfall zu {@link dropDataAssociations}: Dort geht es um
-   * Assoziationen **anderer** Aktivitäten, die auf das gelöschte Datenobjekt
-   * zeigen; hier um die, die die gelöschte **Aktivität selbst trägt**. Sie
-   * verschwinden semantisch von allein — sie stehen in
-   * `activity.dataInputAssociations` und gehen mit der Aktivität aus
-   * `flowElements`. Ihre `bpmndi:BPMNEdge` steht aber in der Ebene und bleibt
-   * dort zurück, weil eine Datenassoziation regelmäßig kein grafisches
-   * Element hat und die Kaskade von `DeleteShapeHandler` sie deshalb nicht
-   * anfasst. Ergebnis: eine Kante in der Ebene, die auf ein Element zeigt, das
-   * es nicht mehr gibt — `moddle` verwirft den Verweis beim nächsten Speichern
-   * still (Round-Trip-Bericht, Ursache 2).
+   * The mirror case of {@link dropDataAssociations}: there it is about
+   * associations of **other** activities that point to the deleted data
+   * object; here it is about those that the deleted **activity itself
+   * carries**. They disappear semantically on their own — they are in
+   * `activity.dataInputAssociations` and leave `flowElements` together with
+   * the activity. Their `bpmndi:BPMNEdge`, however, is in the plane and is
+   * left behind there, because a data association regularly has no graphical
+   * element and the cascade of `DeleteShapeHandler` therefore does not touch
+   * it. Result: an edge in the plane that points to an element that no
+   * longer exists — `moddle` silently discards the reference on the next
+   * save (round-trip report, cause 2).
    *
-   * Gefunden vom Eigenschaftslauf über 1.000 Folgen: `remove(D_Task_Erfassen)`
-   * in `synth-data-objects-and-artifacts`, eine einzige Operation.
+   * Found by the property run over 1,000 sequences:
+   * `remove(D_Task_Erfassen)` in `synth-data-objects-and-artifacts`, a single
+   * operation.
    */
   private dropOwnedDataAssociationDi(bo: ModdleElement, undo: Revert[]): void {
     const definitions = this.definitions();
@@ -580,18 +578,18 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Entfernt jede `dataInputAssociation`/`dataOutputAssociation` im Dokument,
-   * die auf das gelöschte Element zeigt.
+   * Removes every `dataInputAssociation`/`dataOutputAssociation` in the
+   * document that points to the deleted element.
    *
-   * Warum das nicht über die grafische Kaskade läuft: Eine Datenassoziation ist
-   * im Korpus regelmäßig **nicht gezeichnet**. `DataOutputAssoc_1` in
-   * `synth-data-objects-and-artifacts` hat nur einen `targetRef` und gar keinen
-   * `sourceRef`, `DataInputAssoc_1` zeigt auf eine `bpmn:Property` als
-   * Platzhalter. Solche Assoziationen haben kein grafisches Gegenstück, also
-   * greift `DeleteShapeHandler` nicht — und der Verweis überlebt das Löschen
-   * des Datenobjekts. Beim nächsten Speichern verwirft `moddle` ihn still
-   * (Round-Trip-Bericht, Ursache 2). Gefunden vom Eigenschaftslauf des
-   * Verifikationsstrangs bei Folge 90 von 200 (§3.4).
+   * Why this does not run via the graphical cascade: in the corpus a data
+   * association is regularly **not drawn**. `DataOutputAssoc_1` in
+   * `synth-data-objects-and-artifacts` has only a `targetRef` and no
+   * `sourceRef` at all, `DataInputAssoc_1` points to a `bpmn:Property` as a
+   * placeholder. Such associations have no graphical counterpart, so
+   * `DeleteShapeHandler` does not kick in — and the reference survives the
+   * deletion of the data object. On the next save `moddle` silently discards
+   * it (round-trip report, cause 2). Found by the property run of the
+   * verification strand at sequence 90 of 200 (§3.4).
    */
   private dropDataAssociations(bo: ModdleElement, undo: Revert[]): void {
     const definitions = this.definitions();
@@ -615,20 +613,19 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Entfernt die eigene `BPMNPlane` des gelöschten Elements — und die seiner
-   * semantischen Nachfahren.
+   * Removes the deleted element's own `BPMNPlane` — and those of its
+   * semantic descendants.
    *
-   * Ein aufgeklappter oder eingeklappter Subprozess kann eine eigene
-   * Diagrammebene haben (`<bpmndi:BPMNPlane bpmnElement="Sub_L1">`). Wird er
-   * gelöscht, bleibt diese Ebene mit allen `BPMNShape`/`BPMNEdge` darin im
-   * Dokument stehen und zeigt auf Elemente, die es nicht mehr gibt
-   * (Verifikationsbericht §3.2: eine Operation, kein Undo, sieben verwaiste
-   * Einträge).
+   * An expanded or collapsed sub-process can have a diagram plane of its own
+   * (`<bpmndi:BPMNPlane bpmnElement="Sub_L1">`). If it is deleted, this plane
+   * with all `BPMNShape`/`BPMNEdge` in it remains in the document and points
+   * to elements that no longer exist (verification report §3.2: one
+   * operation, no undo, seven orphaned entries).
    *
-   * Die **Nachfahren** müssen mit, weil ein eingeklappter Subprozess seine
-   * Kinder gar nicht erst grafisch bekommt: sie verschwinden mit ihm aus dem
-   * semantischen Baum, ohne dass je ein `shape.delete` für sie liefe. Ihre
-   * Ebenen kennt deshalb nur dieser Durchlauf.
+   * The **descendants** have to go too, because a collapsed sub-process never
+   * gets its children graphically in the first place: they disappear with it
+   * from the semantic tree without a `shape.delete` ever running for them.
+   * Only this pass therefore knows their planes.
    */
   private dropOwnPlanes(bo: ModdleElement, undo: Revert[]): void {
     const definitions = this.definitions();
@@ -682,13 +679,13 @@ export class BpmnUpdater extends CommandInterceptor {
     const bo = boOf(shape);
     if (!bo) return;
 
-    // Geometrie
+    // Geometry
     const di = this.diOf(shape);
     if (di) undo.push(this.bpmnFactory.setBounds(di, shape));
 
-    // Containerwechsel: **nur** wenn sich der semantische Container ändert.
-    // Der Wechsel in eine andere Lane desselben Pools ändert ihn nicht — das
-    // ist der Unterschied, den §2.3.1 als Musterfall nennt.
+    // Change of container: **only** if the semantic container changes. Moving
+    // into another lane of the same pool does not change it — that is the
+    // difference §2.3.1 names as the model case.
     const oldParent = context["oldParent"] as BpmnParent | undefined;
     const oldContainer = semanticContainerOf(oldParent);
     const newContainer = semanticContainerOf(shape.parent);
@@ -713,12 +710,11 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * `flowNodeRef` an die geometrisch innerste Lane hängen.
+   * Hang `flowNodeRef` on the geometrically innermost lane.
    *
-   * Wird nach **jedem** Erzeugen, Verschieben und Anheften aufgerufen, weil
-   * jede dieser Operationen die Lane wechseln kann, ohne dass der Benutzer es
-   * beabsichtigt hätte — und weil ein falscher `flowNodeRef` am Bild nicht zu
-   * sehen ist.
+   * Called after **every** create, move and attach, because each of these
+   * operations can change the lane without the user having intended it — and
+   * because a wrong `flowNodeRef` cannot be seen in the picture.
    */
   private syncLaneMembership(
     shape: BpmnShape,
@@ -740,7 +736,7 @@ export class BpmnUpdater extends CommandInterceptor {
     undo.push(...reassignLaneRefs(container, bo, laneBo));
   }
 
-  /** `attachedToRef` eines Boundary Events an den grafischen Wirt angleichen. */
+  /** Align `attachedToRef` of a boundary event with the graphical host. */
   private syncBoundaryHost(shape: BpmnShape, undo: Revert[]): void {
     const bo = boOf(shape);
     if (!bo || !is(bo, "bpmn:BoundaryEvent")) return;
@@ -762,19 +758,18 @@ export class BpmnUpdater extends CommandInterceptor {
     if (di) undo.push(this.bpmnFactory.setBounds(di, shape));
     this.syncLaneMembership(shape, undo);
 
-    // Wächst oder schrumpft eine **Lane**, wechseln nicht ihre eigenen
-    // Koordinaten die Zugehörigkeit, sondern die der Knoten, die dadurch neu
-    // in sie hinein- oder aus ihr herausfallen. Ohne diese Zeile bleibt ein
-    // Knoten nach `lane.remove` an der gelöschten Lane hängen — ein Fehler,
-    // der am Bild vollkommen richtig aussieht und den erst
-    // `LANE_REF_NOT_IN_DOCUMENT` sichtbar macht.
+    // If a **lane** grows or shrinks, it is not its own coordinates that
+    // change membership, but those of the nodes that thereby newly fall into
+    // or out of it. Without this line a node stays attached to the deleted
+    // lane after `lane.remove` — an error that looks perfectly correct in the
+    // picture and that only `LANE_REF_NOT_IN_DOCUMENT` makes visible.
     const bo = boOf(shape);
     if (is(bo, "bpmn:Lane") || is(bo, "bpmn:Participant")) {
       this.resyncLaneMembers(shape, undo);
     }
   }
 
-  /** Alle Flussknoten unter der Lane-Wurzel neu zuordnen. */
+  /** Reassign all flow nodes under the lane root. */
   private resyncLaneMembers(shape: BpmnShape, undo: Revert[]): void {
     this.resyncLaneMembersUnder(lanesRootOf(shape) ?? shape, undo);
   }
@@ -804,7 +799,7 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   // -------------------------------------------------------------------------
-  // Verbindungen
+  // Connections
   // -------------------------------------------------------------------------
 
   private onConnectionCreate(context: CommandContext): void {
@@ -825,11 +820,11 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * `sourceRef`/`targetRef` **und** die beidseitigen `incoming`/`outgoing`-
-   * Listen. Beide Richtungen, immer — die Invarianten `OUTGOING_MISSING`,
-   * `INCOMING_MISSING`, `OUTGOING_STALE` und `INCOMING_STALE` prüfen genau
-   * das, weil `moddle` beim Schreiben nur `sourceRef` serialisiert und eine
-   * halb gepflegte Liste erst beim nächsten Lesen auffliegt.
+   * `sourceRef`/`targetRef` **and** the `incoming`/`outgoing` lists on both
+   * sides. Both directions, always — the invariants `OUTGOING_MISSING`,
+   * `INCOMING_MISSING`, `OUTGOING_STALE` and `INCOMING_STALE` check exactly
+   * that, because `moddle` only serialises `sourceRef` on writing and a
+   * half-maintained list only shows up on the next read.
    */
   private wireEndpoints(
     bo: ModdleElement,
@@ -840,31 +835,30 @@ export class BpmnUpdater extends CommandInterceptor {
     const sourceBo = boOf(source);
     const targetBo = boOf(target);
 
-    // [ARCTOS-FULL-2026-08-31 · OP-044] Datenassoziationen führen keine
-    // incoming/outgoing-Listen — und ihre Enden sind **nicht** die Aktivität.
+    // [ARCTOS-FULL-2026-08-31 · OP-044] Data associations do not keep
+    // incoming/outgoing lists — and their ends are **not** the activity.
     //
-    // Hier stand `sourceRef: [sourceBo]` und `targetRef: targetBo` für beide
-    // Richtungen, also die Aktivität einmal in `sourceRef` und einmal in
-    // `targetRef`. Beides verletzt das Schema: `bpmn:DataAssociation`
-    // typisiert `sourceRef` und `targetRef` als `bpmn:ItemAwareElement`
-    // (Datenobjekt, Datenspeicher, Property, DataInput/DataOutput). Eine
-    // `bpmn:Task` ist keines davon. Ein XSD-prüfender Leser weist die Datei
-    // zurück; ein nicht prüfender löst die Referenz auf einen Typ auf, den er
-    // dort nicht erwartet.
+    // This used to say `sourceRef: [sourceBo]` and `targetRef: targetBo` for
+    // both directions, i.e. the activity once in `sourceRef` and once in
+    // `targetRef`. Both violate the schema: `bpmn:DataAssociation` types
+    // `sourceRef` and `targetRef` as `bpmn:ItemAwareElement` (data object,
+    // data store, property, DataInput/DataOutput). A `bpmn:Task` is none of
+    // these. An XSD-validating reader rejects the file; a non-validating one
+    // resolves the reference to a type it does not expect there.
     //
-    // `STUFE2-A1-MODELING.md` §7.8 beschreibt den Punkt als „flach statt
-    // `ioSpecification`". Nachgemessen ist die Sache enger und leichter zu
-    // reparieren: es fehlt nicht die `ioSpecification`, sondern ein zulässiges
-    // Ziel. Das Mittel dafür ist Stand der Technik und steht in der Referenz
-    // ausdrücklich als „as demanded by the BPMN 2.0 XSD schema"
-    // (`DataInputAssociationBehavior`): eine `bpmn:Property` mit dem
-    // vereinbarten Namen `__targetRef_placeholder` an der Aktivität, auf die
-    // `targetRef` zeigt. Sie wird bei Bedarf angelegt und wieder entfernt,
-    // sobald die letzte Assoziation sie loslässt.
+    // `STUFE2-A1-MODELING.md` §7.8 describes the item as "flat instead of
+    // `ioSpecification`". Measured again, the matter is narrower and easier
+    // to repair: what is missing is not the `ioSpecification` but a
+    // permissible target. The means for that is state of the art and is in
+    // the reference explicitly "as demanded by the BPMN 2.0 XSD schema"
+    // (`DataInputAssociationBehavior`): a `bpmn:Property` with the agreed
+    // name `__targetRef_placeholder` on the activity, to which `targetRef`
+    // points. It is created when needed and removed again as soon as the
+    // last association lets go of it.
     //
-    // Für die Ausgangsrichtung ist gar nichts nötig: `sourceRef` ist 0..*, und
-    // die Referenz lässt es leer. Die Aktivität steht dort ohnehin schon —
-    // als `$parent` der Assoziation.
+    // For the outgoing direction nothing at all is needed: `sourceRef` is
+    // 0..*, and the reference leaves it empty. The activity is there
+    // anyway — as the `$parent` of the association.
     if (is(bo, "bpmn:DataInputAssociation")) {
       if (sourceBo) undo.push(setProperty(bo, "sourceRef", [sourceBo]));
       if (targetBo) {
@@ -884,13 +878,13 @@ export class BpmnUpdater extends CommandInterceptor {
       return;
     }
 
-    // **Nur Sequenzflüsse.** `bpmn:FlowNode.incoming` und `.outgoing` sind im
-    // BPMN-2.0-Metamodell als Verweise auf `bpmn:SequenceFlow` typisiert. Ein
-    // Nachrichtenfluss, der dort steht, wird vom nächsten Leser als
-    // Sequenzfluss aufgelöst — das Diagramm sieht richtig aus, der Prozess ist
-    // ein anderer. Der Vergleichslauf gegen `bpmn-js` hat den Fall entschieden
-    // (Verifikationsbericht §3.3): gleiche Eingabe, gleiche Operation,
-    // Referenz widerspricht, und das Metamodell gibt der Referenz recht.
+    // **Sequence flows only.** In the BPMN 2.0 metamodel,
+    // `bpmn:FlowNode.incoming` and `.outgoing` are typed as references to
+    // `bpmn:SequenceFlow`. A message flow standing there is resolved by the
+    // next reader as a sequence flow — the diagram looks right, the process
+    // is a different one. The comparison run against `bpmn-js` decided the
+    // case (verification report §3.3): same input, same operation, the
+    // reference disagrees, and the metamodel sides with the reference.
     const twoSided = is(bo, "bpmn:SequenceFlow");
 
     if (sourceBo) {
@@ -904,18 +898,18 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Die `bpmn:Property`, auf die die `targetRef` einer eingehenden
-   * Datenassoziation zeigen darf.
+   * The `bpmn:Property` to which the `targetRef` of an incoming data
+   * association may point.
    *
-   * [ARCTOS-FULL-2026-08-31 · OP-044] Der Name `__targetRef_placeholder` ist
-   * keine Erfindung dieser Schicht, sondern die Vereinbarung, an die sich
-   * `bpmn-js` und die Camunda-Werkzeuge halten. Er ist der Grund, warum eine
-   * so erzeugte Datei in beiden Richtungen austauschbar bleibt: ein fremdes
-   * Werkzeug erkennt die Property als Platzhalter und zeigt sie nicht als
-   * Eigenschaft der Aktivität an.
+   * [ARCTOS-FULL-2026-08-31 · OP-044] The name `__targetRef_placeholder` is
+   * not an invention of this layer but the convention that `bpmn-js` and the
+   * Camunda tools adhere to. It is the reason why a file produced this way
+   * stays interchangeable in both directions: a third-party tool recognises
+   * the property as a placeholder and does not show it as a property of the
+   * activity.
    *
-   * Idempotent: eine Aktivität mit mehreren eingehenden Datenassoziationen
-   * bekommt **eine** Property, nicht eine je Kante.
+   * Idempotent: an activity with several incoming data associations gets
+   * **one** property, not one per edge.
    */
   private targetRefPlaceholder(
     activityBo: ModdleElement,
@@ -933,14 +927,15 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * In welchen Container gehört eine Kante?
+   * Which container does an edge belong in?
    *
-   *  - `MessageFlow` → die `bpmn:Collaboration`, immer;
-   *  - `Association` → `artifacts` des gemeinsamen Containers;
-   *  - `DataInput/OutputAssociation` → an die Aktivität, nicht in `flowElements`;
-   *  - `SequenceFlow` → `flowElements` des **gemeinsamen** Containers von
-   *    Quelle und Ziel. Bei einem Sprung über Containergrenzen hinweg wäre die
-   *    Kante ohnehin regelwidrig; die Regeln fangen das vorher ab.
+   *  - `MessageFlow` → the `bpmn:Collaboration`, always;
+   *  - `Association` → `artifacts` of the common container;
+   *  - `DataInput/OutputAssociation` → on the activity, not in
+   *    `flowElements`;
+   *  - `SequenceFlow` → `flowElements` of the **common** container of source
+   *    and target. A jump across container boundaries would make the edge
+   *    against the rules anyway; the rules catch that beforehand.
    */
   private insertConnectionSemantic(
     connection: BpmnConnection,
@@ -997,9 +992,9 @@ export class BpmnUpdater extends CommandInterceptor {
       (context["target"] as BpmnElement | undefined) ?? connection.target,
     );
 
-    // `default`-Fluss: wer den Standardausgang eines Gateways löscht, muss
-    // die Rückreferenz mitnehmen. Sonst zeigt `default` beim nächsten
-    // Speichern ins Leere und moddle verschluckt sie stumm.
+    // `default` flow: whoever deletes the default exit of a gateway must take
+    // the back reference along. Otherwise `default` points into nothing on
+    // the next save and moddle silently swallows it.
     if (sourceBo && sourceBo["default"] === bo) {
       undo.push(setProperty(sourceBo, "default", undefined));
     }
@@ -1035,8 +1030,8 @@ export class BpmnUpdater extends CommandInterceptor {
     const di = this.diOf(connection);
     if (di) undo.push(this.bpmnFactory.setWaypoints(di, connection.waypoints));
 
-    // `connection.move` kann den Container wechseln (Kante in einen
-    // SubProcess hinein): dann wandert auch `flowElements`.
+    // `connection.move` can change the container (edge into a SubProcess):
+    // then `flowElements` moves too.
     const bo = boOf(connection);
     if (!bo || is(bo, "bpmn:MessageFlow")) return;
     const oldParent = context["oldParent"] as BpmnParent | undefined;
@@ -1049,9 +1044,9 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   /**
-   * Umhängen einer Kante: `sourceRef`/`targetRef`, **beide** Listen auf
-   * **beiden** alten und neuen Knoten, und die Wegpunkte. Der Fall, den
-   * Plan §2.3.1 als zweites Beispiel nennt.
+   * Reconnecting an edge: `sourceRef`/`targetRef`, **both** lists on **both**
+   * the old and the new nodes, and the waypoints. The case that Plan §2.3.1
+   * names as the second example.
    */
   private onConnectionReconnect(context: CommandContext): void {
     const connection = context["connection"] as BpmnConnection | undefined;
@@ -1069,9 +1064,9 @@ export class BpmnUpdater extends CommandInterceptor {
       (context["newTarget"] as BpmnElement | undefined) ?? connection.target,
     );
 
-    // Eintragen nur für Sequenzflüsse (siehe `wireEndpoints`), **austragen**
-    // dagegen immer: eine Altdatei kann einen Nachrichtenfluss fälschlich in
-    // den Listen führen, und dann muss das Umhängen ihn dort auch entfernen.
+    // Adding only for sequence flows (see `wireEndpoints`), **removing**, on
+    // the other hand, always: a legacy file can wrongly list a message flow
+    // in the lists, and then reconnecting must remove it from there as well.
     const twoSided = is(bo, "bpmn:SequenceFlow");
 
     if (newSource && newSource !== oldSource) {
@@ -1096,7 +1091,7 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   // -------------------------------------------------------------------------
-  // Anheften
+  // Attaching
   // -------------------------------------------------------------------------
 
   private onUpdateAttachment(context: CommandContext): void {
@@ -1110,11 +1105,10 @@ export class BpmnUpdater extends CommandInterceptor {
     const hostBo = boOf(newHost);
     undo.push(setProperty(bo, "attachedToRef", hostBo));
 
-    // Ein abgelöstes Boundary Event bleibt ein `bpmn:BoundaryEvent` ohne Wirt
-    // — das ist ein ungültiges Modell. Die Regeln verbieten das Ablösen
-    // deshalb; hier wird nur der Zustand nachgeführt, den `diagram-js`
-    // hergestellt hat, damit die Invariante den Fehler *meldet* statt ihn zu
-    // verstecken.
+    // A detached boundary event remains a `bpmn:BoundaryEvent` without a
+    // host — that is an invalid model. The rules therefore forbid detaching;
+    // here only the state that `diagram-js` produced is tracked, so that the
+    // invariant *reports* the error instead of hiding it.
     if (hostBo) {
       const container = semanticContainerOf(newHost?.parent);
       const currentContainer = isModdleElement(bo["$parent"])
@@ -1127,15 +1121,15 @@ export class BpmnUpdater extends CommandInterceptor {
   }
 
   // -------------------------------------------------------------------------
-  // Eigenschaften und Beschriftung
+  // Properties and label
   // -------------------------------------------------------------------------
 
   /**
-   * Nach `element.updateProperties` ist die Semantik bereits vom Handler
-   * geschrieben (dort liegt auch der Rückweg). Hier bleibt die Nachführung
-   * der anderen beiden Bäume: eine geänderte `id` muss in der
-   * `elementRegistry` ankommen — das erledigt der Handler —, und eine
-   * geänderte Beschriftung braucht eine Beschriftungsbox in der DI.
+   * After `element.updateProperties` the semantics have already been written
+   * by the handler (that is also where the way back lives). What remains
+   * here is keeping the other two trees in step: a changed `id` must arrive
+   * in the `elementRegistry` — the handler takes care of that — and a changed
+   * label needs a label box in the DI.
    */
   private onUpdateProperties(context: CommandContext): void {
     const element = context["element"] as BpmnElement | undefined;
@@ -1175,8 +1169,9 @@ export class BpmnUpdater extends CommandInterceptor {
 export default BpmnUpdater;
 
 /**
- * Zeigt eine Datenassoziation auf `target`? Geprüft werden beide Enden, und
- * `sourceRef` auch als Mengeneigenschaft — das Schema erlaubt dort mehrere.
+ * Does a data association point to `target`? Both ends are checked, and
+ * `sourceRef` also as a collection property — the schema allows several
+ * there.
  */
 function referencesElement(
   assoc: ModdleElement,
@@ -1190,7 +1185,7 @@ function referencesElement(
   return false;
 }
 
-/** Nur für Tests: sind an einem Element alle drei Bäume verbunden? */
+/** Tests only: are all three trees connected at an element? */
 export function isFullyLinked(element: BpmnElement): boolean {
   return (
     isModdleElement(element.businessObject) &&

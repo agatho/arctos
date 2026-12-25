@@ -1,8 +1,8 @@
 // GET /api/v1/cross/executive-dashboard
 //
-// Epic 6.3: Composite GRC-Executive-Dashboard. Aggregiert Live-Metrics aus allen
-// 4 Management-Systemen (ISMS, BCMS, DPMS, AI-Act) in eine Single-Pane-View mit
-// Module-Health-Scores + Board-Briefing-Talking-Points + Top-3-Executive-Actions.
+// Epic 6.3: Composite GRC executive dashboard. Aggregates live metrics from all
+// 4 management systems (ISMS, BCMS, DPMS, AI Act) into a single-pane view with
+// module health scores + board briefing talking points + top 3 executive actions.
 
 import {
   db,
@@ -27,6 +27,7 @@ import {
   aiIncident,
   aiGpaiModel,
   currentControlMaturity,
+  process as processTable,
 } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import {
@@ -46,7 +47,7 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
-  // Mindestens ISMS muss aktiv sein -- Dashboard ist fuer Management-System-Orgs.
+  // At least ISMS must be active -- the dashboard is for management-system orgs.
   const moduleCheck = await requireModule("isms", ctx.orgId, "GET");
   if (moduleCheck) return moduleCheck;
 
@@ -137,6 +138,29 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     })
     .from(crisisScenario)
     .where(eq(crisisScenario.orgId, ctx.orgId));
+
+  // [OP-367] RTO coverage was a constant 75 ("placeholder"). It is the share
+  // of the organisation's processes for which a recovery time objective is
+  // recorded: in a BIA (bia_process_impact.rto_hours) or as an essential
+  // process (essential_process.rto_hours is mandatory there).
+  const [rtoCounts] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      withRto: sql<number>`count(*) filter (where
+        exists (select 1 from bia_process_impact bpi
+                 where bpi.process_id = "process"."id"
+                   and bpi.rto_hours is not null)
+        or exists (select 1 from essential_process ep
+                    where ep.process_id = "process"."id"))::int`,
+    })
+    .from(processTable)
+    .where(
+      and(eq(processTable.orgId, ctx.orgId), isNull(processTable.deletedAt)),
+    );
+  const rtoCoveragePercent =
+    (rtoCounts?.total ?? 0) > 0
+      ? Math.round(((rtoCounts?.withRto ?? 0) / (rtoCounts?.total ?? 1)) * 100)
+      : 0;
 
   // ─── DPMS Metrics ────────────────────────────────────────
   const [ropaCounts] = await db
@@ -265,7 +289,7 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
       bcpTotalCount: bcpCounts?.total ?? 0,
       exercisesCompletedYtd: exerciseCounts?.completedYtd ?? 0,
       activeCrisisCount: crisisCounts?.active ?? 0,
-      rtoCoveragePercent: 75, // Platzhalter -- Computation in spaeter Iteration
+      rtoCoveragePercent,
     },
     dpms: {
       ropaActiveCount: ropaCounts?.active ?? 0,

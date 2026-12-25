@@ -4,11 +4,11 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-04, S05-18, S05-19]
 //
-// Der PUT hatte denselben Datenverlust-Defekt wie `ai-translate`: er
-// schrieb `'{"en":"…"}'::jsonb` in die `varchar`-Fachspalte und verwarf
-// dabei den Originaltext. Beide Pfade schreiben jetzt in
-// `entity_translation` (Migration 0416); der GET liest von dort und lässt
-// die Fachspalte als Quelltext stehen.
+// The PUT had the same data-loss defect as `ai-translate`: it wrote
+// `'{"en":"…"}'::jsonb` into the `varchar` domain column and discarded
+// the original text in the process. Both paths now write into
+// `entity_translation` (Migration 0416); the GET reads from there and
+// leaves the domain column in place as the source text.
 
 import { db, translationStatus } from "@grc/db";
 import {
@@ -42,7 +42,7 @@ interface TranslationRow {
   updated_at: string;
 }
 
-/** Quelltext-SELECT für einen Entitätstyp, mit Spalten-Aliasing. */
+/** Source-text SELECT for an entity type, with column aliasing. */
 function buildSourceSelect(entityType: string, fields: string[]) {
   return fields.map((f) =>
     sql.raw(`"${translationSourceColumn(entityType, f)}" AS "${f}"`),
@@ -89,8 +89,8 @@ export const GET = withErrorHandler(async function GET(
   }
   const entity = rows[0];
 
-  // Übersetzungen aus dem Seitenspeicher — org-gescopt, auch für die
-  // globalen Katalogtabellen (S05-19).
+  // Translations from the side store — org-scoped, also for the
+  // global catalogue tables (S05-19).
   const translationRows = (await db.execute(sql`
     SELECT field, language, value, source_language, source_value,
            status, method, provider, model, updated_at
@@ -123,8 +123,8 @@ export const GET = withErrorHandler(async function GET(
       data: {
         id: entityId,
         entityType,
-        // Der Quelltext steht weiterhin in der Fachspalte und ist hier
-        // ausdrücklich ausgewiesen — nicht mit Übersetzungen vermischt.
+        // The source text still lives in the domain column and is shown
+        // explicitly here — not mixed with translations.
         source: Object.fromEntries(
           translatableFields.map((f) => [f, entity[f] ?? null]),
         ),

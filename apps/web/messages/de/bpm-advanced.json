@@ -4,7 +4,10 @@
     "title": "Process Mining",
     "import": "Ereignisprotokoll importieren",
     "eventLog": "Ereignisprotokoll",
-    "format": { "csv": "CSV", "xes": "XES (IEEE-Standard)" },
+    "format": {
+      "csv": "CSV",
+      "xes": "XES (IEEE-Standard)"
+    },
     "status": {
       "importing": "Wird importiert...",
       "ready": "Bereit",
@@ -20,7 +23,26 @@
     "precisionIssues": "Präzisionsprobleme",
     "suggestions": "BPMN-Aktualisierungsvorschläge",
     "acceptSuggestion": "Akzeptieren",
-    "rejectSuggestion": "Ablehnen"
+    "rejectSuggestion": "Ablehnen",
+    "subtitle": "Ereignisprotokoll importieren (je Zeile Fall, Aktivität, Zeitstempel) und sehen, wie der Prozess tatsächlich läuft: Varianten, Durchlaufzeit, Wartezeiten bei Übergaben und Nacharbeit.",
+    "loadFailed": "Die Ereignisprotokolle konnten nicht geladen werden.",
+    "empty": "Noch keine Ereignisprotokolle importiert.",
+    "hours": "{value} h",
+    "counts": "{events} Ereignisse, {cases} Fälle, {activities} Aktivitäten",
+    "throughput": "Durchlaufzeit je Fall: Mittel {average}, Median {median}, längste {max}.",
+    "variants": "Häufigste Varianten",
+    "reworkCases": "{activity} in {cases} Fällen wiederholt",
+    "edge": "Übergabe",
+    "frequency": "Anzahl",
+    "averageWait": "Mittlere Wartezeit",
+    "importName": "Name des Imports",
+    "caseColumn": "Spalte Fall",
+    "activityColumn": "Spalte Aktivität",
+    "timestampColumn": "Spalte Zeitstempel",
+    "csv": "Ereignisprotokoll (CSV mit Kopfzeile, Komma oder Semikolon)",
+    "csvExample": "case_id,activity,timestamp\n1001,Auftrag eingegangen,2026-10-01T08:00:00Z",
+    "importRefused": "Das Protokoll wurde nicht importiert.",
+    "importFailed": "Das Protokoll konnte nicht importiert werden."
   },
   "kpi": {
     "title": "Prozess-KPIs",
@@ -41,10 +63,29 @@
     },
     "target": "Zielwert",
     "actual": "Ist-Wert",
-    "status": { "green": "Im Ziel", "yellow": "Warnung", "red": "Kritisch" },
+    "status": {
+      "green": "Im Ziel",
+      "yellow": "Warnung",
+      "red": "Kritisch"
+    },
     "dashboard": "KPI-Dashboard",
     "alerts": "Aktive Alarme",
-    "trend": "Trend"
+    "trend": "Trend",
+    "description": "Jede aktive Kennzahl mit ihrem Prozess und dem zuletzt gemessenen Wert. Kennzahlen werden je Prozess angelegt.",
+    "loadFailed": "Die Kennzahlen konnten nicht geladen werden.",
+    "empty": "Noch keine aktiven Kennzahlen.",
+    "toProcesses": "Zu den Prozessen",
+    "process": "Prozess",
+    "period": "Zeitraum",
+    "statusLabel": "Status",
+    "notMeasured": "noch nicht gemessen",
+    "recordTitle": "Messwert erfassen",
+    "chooseKpi": "Kennzahl wählen",
+    "periodStart": "Beginn",
+    "periodEnd": "Ende",
+    "record": "Erfassen",
+    "recorded": "Messwert erfasst.",
+    "recordFailed": "Der Messwert konnte nicht erfasst werden."
   },
   "maturity": {
     "title": "Prozessreifebewertung",
@@ -67,7 +108,16 @@
     "targetLevel": "Zielreifegrad",
     "gapActions": "Verbesserungsmaßnahmen",
     "dashboard": "Reifegrad-Dashboard",
-    "roadmap": "Verbesserungs-Roadmap"
+    "roadmap": "Verbesserungs-Roadmap",
+    "subtitle": "Aktueller Reifegrad jedes Prozesses und eine Selbstbewertung mit dem Fragebogen: eine Dimension erreicht eine Stufe, wenn jede Frage dieser und der darunterliegenden Stufen erfüllt ist.",
+    "noneYet": "Noch kein Prozess bewertet.",
+    "process": "Prozess",
+    "assessed": "Bewertet",
+    "choose": "Wählen",
+    "save": "Bewertung speichern",
+    "saved": "Gespeichert. Gesamtstufe: {level}.",
+    "failed": "Die Bewertung konnte nicht gespeichert werden.",
+    "levelShort": "Stufe {level}"
   },
   "vsm": {
     "title": "Wertstromanalyse",
@@ -88,7 +138,24 @@
       "extra_processing": "Überbearbeitung"
     },
     "comparison": "Ist-Soll-Vergleich",
-    "export": "VSM exportieren"
+    "export": "VSM exportieren",
+    "subtitle": "Wertstromdiagramme eines Prozesses: je Schritt die Bearbeitungszeit und die Wartezeit davor. Durchlaufzeit, wertschöpfende Zeit und Wertschöpfungsanteil ergeben sich aus den Schritten; Wartezeit mit einer Verschwendungsart bildet die Verschwendungsanalyse.",
+    "loadFailed": "Die Wertstromdiagramme konnten nicht geladen werden.",
+    "empty": "Noch keine Wertstromdiagramme.",
+    "map": "Diagramm",
+    "process": "Prozess",
+    "minutes": "{value} min",
+    "step": "Schritt",
+    "cycleTime": "Bearbeitungszeit (min)",
+    "waitTime": "Wartezeit (min)",
+    "create": "Wertstrom erfassen",
+    "chooseProcess": "Prozess auswählen",
+    "mapType": "Zustand",
+    "mapTitle": "Titel",
+    "wasteType": "Verschwendungsart der Wartezeit",
+    "addStep": "Schritt hinzufügen",
+    "removeStep": "Entfernen",
+    "createFailed": "Das Wertstromdiagramm konnte nicht gespeichert werden."
   },
   "templates": {
     "title": "Prozessvorlagen-Bibliothek",
@@ -108,6 +175,185 @@
       "simple": "Einfach",
       "moderate": "Mittel",
       "complex": "Komplex"
+    },
+    "subtitle": "Fertige Prozesse mit BPMN-Modell und typischen Kennzahlen, Risiken und Kontrollen. Beim Übernehmen entsteht ein Prozessentwurf Ihrer Organisation, den Sie anpassen und freigeben.",
+    "loadFailed": "Die Vorlagen konnten nicht geladen werden.",
+    "empty": "Keine Vorlagen verfügbar.",
+    "typicalKpis": "Typische Kennzahlen",
+    "adoptFailed": "Die Vorlage konnte nicht übernommen werden.",
+    "openProcess": "Neuen Prozess öffnen"
+  },
+  "processSignOffTab": {
+    "title": "Freigabe-Hash-Kette",
+    "chainIntact": "Kette intakt · {count, plural, one {# Signatur} other {# Signaturen}}",
+    "chainBroken": "Integritätsprüfung der Kette fehlgeschlagen",
+    "signOff": "Freigeben",
+    "dialogTitle": "Freigabe erfassen",
+    "asRole": "In der Rolle",
+    "signOffType": "Art der Freigabe",
+    "comments": "Kommentare",
+    "record": "Erfassen",
+    "recorded": "Freigabe erfasst",
+    "failed": "Freigabe fehlgeschlagen",
+    "empty": "Noch keine Freigaben.",
+    "chainHash": "Kette: {hash}…",
+    "roles": {
+      "process_owner": "Prozessverantwortlicher",
+      "quality_manager": "Qualitätsmanager",
+      "compliance_officer": "Compliance-Beauftragter",
+      "risk_manager": "Risikomanager",
+      "ciso": "CISO",
+      "dpo": "Datenschutzbeauftragter",
+      "auditor": "Auditor",
+      "admin": "Administrator"
+    },
+    "types": {
+      "review": "Prüfung",
+      "approval": "Genehmigung",
+      "publish": "Veröffentlichung",
+      "retire": "Außerbetriebnahme"
+    }
+  },
+  "bpmDashboardKpis": {
+    "totalProcesses": "Prozesse gesamt",
+    "published": "Veröffentlicht",
+    "inReview": "In Prüfung",
+    "pendingApproval": "Genehmigung ausstehend",
+    "criticalProcesses": "Kritische Prozesse",
+    "withCriticalRisk": "≥1 kritisches Risiko",
+    "overdueReview": "Überprüfung überfällig",
+    "frameworkMapped": "Framework zugeordnet",
+    "openFindings": "Offene Feststellungen",
+    "dpiaRequired": "DSFA erforderlich"
+  },
+  "processControlsTab": {
+    "loadFailed": "Die Kontrollen konnten nicht geladen werden.",
+    "bulkLinkFailed": "Sammelverknüpfung fehlgeschlagen",
+    "linked": "{count, plural, one {# Kontrolle} other {# Kontrollen}} verknüpft",
+    "linkedWithDuplicates": "{count, plural, one {# Kontrolle} other {# Kontrollen}} verknüpft ({duplicates} doppelt)",
+    "unlinked": "Kontrolle getrennt",
+    "unlinkFailed": "Trennen fehlgeschlagen",
+    "unlink": "Kontrolle trennen",
+    "coverageTitle": "Abdeckung",
+    "coverage": "Abdeckung",
+    "activitiesWithoutControl": "Aktivitäten ohne Kontrolle",
+    "totalControls": "Kontrollen gesamt",
+    "effectiveness": "Wirksamkeit",
+    "linkedTitle": "Verknüpfte Kontrollen",
+    "linkedCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}} auf Prozessebene",
+    "linkControls": "Kontrollen verknüpfen",
+    "dialogTitle": "Kontrollen mit diesem Prozess verknüpfen",
+    "searchPlaceholder": "Kontrollen suchen…",
+    "noneFound": "Keine Kontrollen gefunden.",
+    "linkSelected": "{count, plural, one {# Kontrolle} other {# Kontrollen}} verknüpfen",
+    "empty": "Noch keine Kontrollen verknüpft.",
+    "status": {
+      "effective": "wirksam",
+      "implemented": "umgesetzt",
+      "designed": "entworfen",
+      "ineffective": "unwirksam",
+      "retired": "außer Betrieb"
+    }
+  },
+  "processComplianceTab": {
+    "title": "Abdeckung der Compliance-Frameworks",
+    "summary": "{mappings, plural, one {# Zuordnung} other {# Zuordnungen}} über {frameworks, plural, one {# Framework} other {# Frameworks}}",
+    "suggest": "KI-Vorschlag",
+    "suggestFailed": "KI-Vorschlag fehlgeschlagen",
+    "mapped": "Zugeordnet: {framework} · {entry}",
+    "mappingFailed": "Zuordnung fehlgeschlagen",
+    "removed": "Zuordnung entfernt",
+    "removeFailed": "Entfernen fehlgeschlagen",
+    "remove": "Zuordnung entfernen",
+    "empty": "Noch keine Framework-Zuordnungen. Mit „KI-Vorschlag“ einen Startpunkt erzeugen.",
+    "unresolved": "nicht aufgelöst",
+    "suggestionsTitle": "KI-Vorschläge",
+    "suggestionsDescription": "Prüfen Sie die relevanten Zuordnungen und übernehmen Sie sie.",
+    "accept": "Übernehmen",
+    "strength": {
+      "covers": "deckt ab",
+      "partial": "teilweise",
+      "references": "verweist"
+    }
+  },
+  "processAuditTrailTab": {
+    "title": "Audit-Trail",
+    "description": "{count, plural, one {# Eintrag} other {# Einträge}} inkl. Sign-off-Hash-Ankern",
+    "empty": "Keine Einträge.",
+    "actions": {
+      "insert": "angelegt",
+      "update": "geändert",
+      "delete": "gelöscht"
+    },
+    "entityTypes": {
+      "process": "Prozess",
+      "process_version": "Version",
+      "process_step": "Schritt",
+      "process_sign_off": "Freigabe",
+      "process_risk": "Risikoverknüpfung",
+      "process_step_risk": "Schritt-Risiko-Verknüpfung",
+      "process_control": "Kontrollverknüpfung",
+      "process_step_control": "Schritt-Kontroll-Verknüpfung",
+      "process_document": "Dokumentverknüpfung",
+      "process_asset": "Asset-Verknüpfung",
+      "process_ropa_profile": "VVT",
+      "process_framework_mapping": "Framework-Zuordnung"
+    }
+  },
+  "processDocumentDropzone": {
+    "attached": "{count, plural, one {# Dokument} other {# Dokumente}} angehängt",
+    "attachedWithDuplicates": "{count, plural, one {# Dokument} other {# Dokumente}} angehängt ({duplicates} doppelt)",
+    "attachFailed": "Anhängen fehlgeschlagen",
+    "uploadedAndAttached": "{count, plural, one {# Dokument} other {# Dokumente}} hochgeladen und angehängt",
+    "noneUploaded": "Keine Dokumente hochgeladen",
+    "dropFailed": "Ablegen fehlgeschlagen",
+    "uploading": "Wird hochgeladen…",
+    "hint": "Dokumente hier ablegen, um sie anzuhängen"
+  },
+  "processBiaTab": {
+    "empty": "Dieser Prozess ist noch in keiner BIA bewertet.",
+    "startBia": "BIA starten →",
+    "criticalBanner": "Dieser Prozess ist in mindestens einer BIA als <strong>kritisch</strong> markiert. Prüfen Sie die nachgelagerten NIS2-/DORA-Dashboards.",
+    "assessed": "Bewertet am {date}",
+    "days": "{value} T",
+    "hours": "{value} h",
+    "mtpd": "MTPD",
+    "rto": "RTO",
+    "rpo": "RPO",
+    "priority": "Priorität",
+    "reputation": "Reputation",
+    "operational": "Betrieb",
+    "financial": "Finanzen",
+    "safety": "Sicherheit",
+    "impact24h": "Auswirkung nach 24 h:",
+    "impact72h": "Auswirkung nach 72 h:",
+    "scoreLabel": "{label}:",
+    "score": "{value}/5"
+  },
+  "processComplianceProfileSwitcher": {
+    "updateFailed": "Aktualisierung fehlgeschlagen",
+    "profileChanged": "Profil: {profile}",
+    "profiles": {
+      "standard": "Standard",
+      "gdpr_ropa": "DSGVO-VVT",
+      "iso_22301_bia": "ISO 22301 BIA",
+      "nis2_critical": "NIS2 kritisch",
+      "iso_9001_quality": "ISO 9001 Qualität",
+      "dora_critical_ict": "DORA kritische IKT"
+    }
+  },
+  "processFindingsTab": {
+    "empty": "Diesem Prozess sind keine Feststellungen zugeordnet.",
+    "open": "Offene Feststellungen ({count})",
+    "allClear": "Keine offenen Feststellungen.",
+    "closed": "Geschlossen / behoben ({count})",
+    "via": "über",
+    "due": "fällig {date}",
+    "linkVia": {
+      "direct_process": "Prozess",
+      "direct_step": "Prozessschritt",
+      "indirect_control": "verknüpfte Kontrolle",
+      "unknown": "unbekannt"
     }
   }
 }

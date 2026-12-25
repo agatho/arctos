@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Dpia } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -39,10 +40,10 @@ function DpiaListInner() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Filter stehen im Schlüssel;
-  // eine nicht-ok-Antwort liefert wie vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filters are part of the key; a non-ok
+  // response yields an empty list, as before.
   const { data: items = [], isPending: loading } = useQuery<Dpia[]>({
     queryKey: ["dpms", "dpia", statusFilter, search],
     queryFn: async () => {
@@ -88,7 +89,6 @@ function DpiaListInner() {
           <option value="">{t("dpia.allStatuses")}</option>
           <option value="draft">{t("dpia.status.draft")}</option>
           <option value="in_progress">{t("dpia.status.in_progress")}</option>
-          <option value="completed">{t("dpia.status.completed")}</option>
           <option value="pending_dpo_review">
             {t("dpia.status.pending_dpo_review")}
           </option>
@@ -121,7 +121,7 @@ function DpiaListInner() {
                   variant="outline"
                   className={`text-[10px] ${STATUS_COLORS[item.status] ?? ""}`}
                 >
-                  {item.status.replace(/_/g, " ")}
+                  {enumLabel(t, "dpia.status", item.status)}
                 </Badge>
               </div>
               <p className="text-xs text-gray-500">

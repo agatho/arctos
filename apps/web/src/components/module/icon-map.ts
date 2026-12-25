@@ -25,10 +25,10 @@ import {
  * bundle deterministic.
  */
 /**
- * [Welle 7a · OP-080] Ausgelagert, damit `module-icon.tsx` die Zuordnung
- * DIREKT indizieren kann. `react-hooks/static-components` kann einem
- * Nachschlag im Rumpf folgen (`ICON_MAP[name] ?? Box`), aber nicht ueber die
- * Grenze eines Funktionsaufrufs — siehe den Kopf von `module-icon.tsx`.
+ * [Wave 7a · OP-080] Extracted so that `module-icon.tsx` can index the map
+ * DIRECTLY. `react-hooks/static-components` can follow a lookup in the body
+ * (`ICON_MAP[name] ?? Box`), but not across the boundary of a function
+ * call — see the header of `module-icon.tsx`.
  */
 export const ICON_MAP: Record<string, LucideIcon> = {
   ShieldAlert,

@@ -1,42 +1,42 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b, Strang 6 · OP-065]
-// Der minimale DER-Parser aus `src/lib/asn1-der.ts` — Bereichsprüfungen.
+// [ARCTOS-FULL-2026-08-31 / Wave 4b, Strand 6 · OP-065]
+// The minimal DER parser from `src/lib/asn1-der.ts` — bounds checks.
 //
-// Warum diese Datei
-// -----------------
-// Dieser Parser liest die Antwort einer RFC-3161-Zeitstempelstelle
-// (`src/lib/freetsa.ts`), also Bytes von dem, der die TLS-Verbindung
-// terminiert — und beim periodischen Nachprüfen ausserdem `audit_anchor.proof`
-// aus der Datenbank. Bis zum 2026-09-03 hatte er KEINE einzige
-// Bereichsprüfung. `noUncheckedIndexedAccess` hat das sichtbar gemacht:
-// `buf[offset]` ist jenseits des Puffers `undefined`, und JavaScript macht
-// daraus im Bit-Ausdruck stillschweigend eine 0.
+// Why this file
+// -------------
+// This parser reads the response of an RFC 3161 time-stamping authority
+// (`src/lib/freetsa.ts`), i.e. bytes from whoever terminates the TLS
+// connection — and, during periodic re-verification, also `audit_anchor.proof`
+// from the database. Until 2026-09-03 it had NOT A SINGLE bounds check.
+// `noUncheckedIndexedAccess` made that visible: `buf[offset]` beyond the
+// buffer is `undefined`, and JavaScript silently turns that into a 0 in a
+// bitwise expression.
 //
-// Gemessen am 2026-09-03 gegen 01d0e4cc:
+// Measured on 2026-09-03 against 01d0e4cc:
 //
 //   readNode(Buffer.alloc(0))                  → { tag: undefined, len: 0, end: 2 }
 //   readNode([0x30])                           → { tag: 48, len: 0, end: 2 }
-//   readNode([0x04, 0x10, 0x01])               → deklariert 16 Inhaltsbytes,
-//                                                liefert 1, end: 18 (hinter dem Puffer)
+//   readNode([0x04, 0x10, 0x01])               → declares 16 content bytes,
+//                                                returns 1, end: 18 (past the buffer)
 //   readNode([0x30,0x84,0xff,0xff,0xff,0xf0])  → { len: 0, end: -10 }
-//   readNode([0x30,0x80,0x01,0x02])            → BER-„indefinite length",
-//                                                als Länge 0 gelesen
+//   readNode([0x30,0x80,0x01,0x02])            → BER "indefinite length",
+//                                                read as length 0
 //
-// Und der schwerste Fall, ebenfalls gemessen: `readChildren` auf einem Knoten,
-// dessen Inhalt die sechs Bytes `30 84 ff 00 00 00` sind. Die Längenrechnung
-// `length = (length << 8) | byte` läuft in 32 Bit MIT Vorzeichen über, das
-// erste Kind meldet `end: -16777210`, und `off = child.end` setzt den Versatz
-// VOR den Anfang. Von dort läuft die Schleife in Zweierschritten wieder nach
-// oben — und trifft dabei exakt die 0, weil -16777210 gerade ist. Dort liest
-// sie denselben Knoten erneut und springt wieder auf -16777210: eine
-// Endlosschleife, die in jeder Runde einen Knoten in ein Feld schiebt. Der
-// Messlauf endete mit Exit 137 (vom Kernel wegen Speichermangels beendet);
-// mit einem Deckel statt des Feldes zählte er 50.000.000 Runden in 1,9 s ohne
-// Aussicht auf ein Ende. Sechs Bytes genügen, um den Worker-Prozess zu töten.
+// And the most serious case, also measured: `readChildren` on a node whose
+// content is the six bytes `30 84 ff 00 00 00`. The length computation
+// `length = (length << 8) | byte` overflows in SIGNED 32 bit, the first child
+// reports `end: -16777210`, and `off = child.end` sets the offset BEFORE the
+// start. From there the loop runs upwards again in steps of two — and hits
+// exactly 0, because -16777210 is even. There it reads the same node again
+// and jumps back to -16777210: an infinite loop that pushes one node into an
+// array in every iteration. The measurement run ended with exit 137 (killed
+// by the kernel for lack of memory); with a cap instead of the array it
+// counted 50,000,000 iterations in 1.9 s with no end in sight. Six bytes are
+// enough to kill the worker process.
 //
-// Alle Fälle enden jetzt in einer Ausnahme. Das ist der richtige Ausgang:
-// `freetsa.ts` fängt jeden Fehler dieses Pfades und macht daraus einen
-// `TimestampValidationError` — der Zeitstempel gilt dann als nicht erbracht,
-// und genau das ist er auch.
+// All cases now end in an exception. That is the right outcome:
+// `freetsa.ts` catches every error on this path and turns it into a
+// `TimestampValidationError` — the timestamp then counts as not provided, and
+// that is exactly what it is.
 
 import { describe, it, expect } from "vitest";
 import {
@@ -49,39 +49,39 @@ import {
   OID_SHA256,
 } from "../src/lib/asn1-der";
 
-describe("readNode — Bereichsprüfung statt stiller Nullen", () => {
-  it("lehnt einen leeren Puffer ab, statt tag: undefined zu liefern", () => {
+describe("readNode — bounds checks instead of silent zeros", () => {
+  it("rejects an empty buffer instead of returning tag: undefined", () => {
     expect(() => readNode(Buffer.alloc(0), 0)).toThrow(/truncated node/i);
   });
 
-  it("lehnt einen Knoten ohne Längenbyte ab", () => {
+  it("rejects a node without a length byte", () => {
     expect(() => readNode(Buffer.from([0x30]), 0)).toThrow(/truncated node/i);
   });
 
-  it("lehnt eine Inhaltslänge ab, die über das Pufferende hinausreicht", () => {
-    // Vorher: `subarray` schnitt still ab — der Aufrufer bekam 1 statt 16
-    // Bytes, ohne es zu erfahren. Bei einem `messageImprint`-Vergleich ist
-    // das genau die Art Unterschied, die man nicht raten will.
+  it("rejects a content length that extends past the end of the buffer", () => {
+    // Before: `subarray` silently truncated — the caller got 1 instead of 16
+    // bytes without being told. In a `messageImprint` comparison that is
+    // exactly the kind of difference one does not want to guess at.
     expect(() => readNode(Buffer.from([0x04, 0x10, 0x01]), 0)).toThrow(
       /declares 16 content bytes but only 1/,
     );
   });
 
-  it("lehnt eine Längenangabe ab, deren Längenbytes selbst fehlen", () => {
+  it("rejects a length field whose length bytes are themselves missing", () => {
     expect(() => readNode(Buffer.from([0x30, 0x82, 0x01]), 0)).toThrow(
       /truncated length field/i,
     );
   });
 
-  it('lehnt die BER-Form „indefinite length" (0x80) ab', () => {
-    // DER kennt sie nicht. Vorher wurde sie als Länge 0 gelesen — der Inhalt
-    // verschwand kommentarlos.
+  it('rejects the BER form "indefinite length" (0x80)', () => {
+    // DER does not know it. Before, it was read as length 0 — the content
+    // disappeared without comment.
     expect(() => readNode(Buffer.from([0x30, 0x80, 0x01, 0x02]), 0)).toThrow(
       /unsupported length encoding/i,
     );
   });
 
-  it("lehnt mehr als vier Längenbytes ab", () => {
+  it("rejects more than four length bytes", () => {
     const buf = Buffer.concat([
       Buffer.from([0x30, 0x85]),
       Buffer.alloc(5, 0x01),
@@ -89,10 +89,10 @@ describe("readNode — Bereichsprüfung statt stiller Nullen", () => {
     expect(() => readNode(buf, 0)).toThrow(/unsupported length encoding/i);
   });
 
-  it("rechnet vier Längenbytes vorzeichenfrei — keine negative Länge mehr", () => {
-    // `0x84 ff ff ff f0` ergab über `<< 8` die int32-Zahl -16 und damit
-    // `end: -10`, also ein Ende VOR dem Anfang. Jetzt ist die Länge
-    // 4.294.967.280 und wird als „reicht über den Puffer hinaus" abgelehnt.
+  it("computes four length bytes unsigned — no more negative length", () => {
+    // `0x84 ff ff ff f0` produced the int32 number -16 via `<< 8` and thus
+    // `end: -10`, i.e. an end BEFORE the start. Now the length is
+    // 4,294,967,280 and is rejected as "extends past the buffer".
     const buf = Buffer.from([0x30, 0x84, 0xff, 0xff, 0xff, 0xf0]);
     let end: number | null = null;
     try {
@@ -104,7 +104,7 @@ describe("readNode — Bereichsprüfung statt stiller Nullen", () => {
     expect(() => readNode(buf, 0)).toThrow(/content bytes but only/);
   });
 
-  it("liest einen wohlgeformten Knoten unverändert", () => {
+  it("reads a well-formed node unchanged", () => {
     const der = encodeOctetString(Buffer.from("hallo", "utf8"));
     const node = readNode(der, 0);
     expect(node.tag).toBe(0x04);
@@ -112,7 +112,7 @@ describe("readNode — Bereichsprüfung statt stiller Nullen", () => {
     expect(node.end).toBe(der.length);
   });
 
-  it("liest eine Länge in Langform (0x81/0x82) korrekt", () => {
+  it("reads a long-form length (0x81/0x82) correctly", () => {
     for (const n of [200, 1000, 70000]) {
       const der = encodeOctetString(Buffer.alloc(n, 0x2a));
       const node = readNode(der, 0);
@@ -122,12 +122,12 @@ describe("readNode — Bereichsprüfung statt stiller Nullen", () => {
   });
 });
 
-describe("readChildren — kommt immer voran", () => {
-  it("hängt sich an einer negativen Kindlänge nicht auf", () => {
-    // ACHTUNG: Gegen den Stand 01d0e4cc terminiert dieser Test NICHT. Die
-    // Schleife lief endlos (siehe Kopf dieser Datei: Exit 137, 50 Mio. Runden
-    // ohne Ende). Er ist damit auch der Nachweis, dass der alte Stand ihn
-    // nicht bestanden hat — er hätte den Testlauf selbst mitgenommen.
+describe("readChildren — always makes progress", () => {
+  it("does not hang on a negative child length", () => {
+    // CAUTION: Against the state at 01d0e4cc this test does NOT terminate.
+    // The loop ran forever (see the header of this file: exit 137, 50 million
+    // iterations without end). It is thus also the proof that the old state
+    // did not pass it — it would have taken the test run down with it.
     const inner = Buffer.from([0x30, 0x84, 0xff, 0x00, 0x00, 0x00]);
     const node = { tag: 0x30, value: inner, end: inner.length };
     const t0 = Date.now();
@@ -135,49 +135,49 @@ describe("readChildren — kommt immer voran", () => {
     expect(Date.now() - t0).toBeLessThan(1000);
   });
 
-  it("zerlegt eine wohlgeformte SEQUENCE in ihre Kinder", () => {
+  it("splits a well-formed SEQUENCE into its children", () => {
     const der = encodeSequence(
       encodeInteger(1),
       encodeOid(OID_SHA256),
       encodeOctetString(Buffer.from([0xaa, 0xbb])),
     );
-    const kinder = readChildren(readNode(der, 0));
-    expect(kinder.map((k) => k.tag)).toEqual([0x02, 0x06, 0x04]);
-    expect(kinder[2]?.value.toString("hex")).toBe("aabb");
+    const children = readChildren(readNode(der, 0));
+    expect(children.map((k) => k.tag)).toEqual([0x02, 0x06, 0x04]);
+    expect(children[2]?.value.toString("hex")).toBe("aabb");
   });
 });
 
-describe("encodeInteger — nur nicht-negative Werte", () => {
-  it("weist einen negativen Wert zurück, statt einen leeren INTEGER zu erzeugen", () => {
-    // Gemessen am 2026-09-03 gegen 01d0e4cc: `encodeInteger(-1)` lieferte
-    // `0200` — Tag INTEGER, Länge 0, kein Inhalt. Das ist kein ungenauer
-    // Wert, das ist ungültiges DER, und es wäre erst beim Gegenüber
-    // aufgefallen. Der Kommentar im Code sagt seit jeher „non-negative".
+describe("encodeInteger — non-negative values only", () => {
+  it("rejects a negative value instead of producing an empty INTEGER", () => {
+    // Measured on 2026-09-03 against 01d0e4cc: `encodeInteger(-1)` returned
+    // `0200` — tag INTEGER, length 0, no content. That is not an imprecise
+    // value, that is invalid DER, and it would only have been noticed by the
+    // counterparty. The comment in the code has always said "non-negative".
     expect(() => encodeInteger(-1)).toThrow(/non-negative/i);
     expect(() => encodeInteger(-12345n)).toThrow(/non-negative/i);
   });
 
-  it("kodiert 0, kleine und grosse Werte wie bisher", () => {
+  it("encodes 0, small and large values as before", () => {
     expect(encodeInteger(0).toString("hex")).toBe("020100");
     expect(encodeInteger(1).toString("hex")).toBe("020101");
-    // Führende 0x00, damit der Wert positiv bleibt.
+    // Leading 0x00, so that the value stays positive.
     expect(encodeInteger(0x80).toString("hex")).toBe("0202" + "0080");
     expect(encodeInteger(0x1234n).toString("hex")).toBe("0202" + "1234");
   });
 });
 
-describe("encodeOid — numerische Bögen", () => {
-  it("weist eine OID mit nicht-numerischem Bogen zurück", () => {
-    // Gemessen am 2026-09-03 gegen 01d0e4cc: `encodeOid("2.a.1")` lieferte
-    // `060201` — `parseInt("a")` ist `NaN`, `NaN * 40 + NaN` ist `NaN`, und
-    // `Buffer.from([NaN])` schreibt daraus stillschweigend ein 0x00. Heraus
-    // kam eine syntaktisch gültige, inhaltlich falsche Kennung.
+describe("encodeOid — numeric arcs", () => {
+  it("rejects an OID with a non-numeric arc", () => {
+    // Measured on 2026-09-03 against 01d0e4cc: `encodeOid("2.a.1")` returned
+    // `060201` — `parseInt("a")` is `NaN`, `NaN * 40 + NaN` is `NaN`, and
+    // `Buffer.from([NaN])` silently writes a 0x00 from it. The output was a
+    // syntactically valid but semantically wrong identifier.
     expect(() => encodeOid("2.a.1")).toThrow(/non-numeric/i);
     expect(() => encodeOid("1.2..3")).toThrow(/non-numeric/i);
     expect(() => encodeOid("2")).toThrow(/at least two components/i);
   });
 
-  it("kodiert die SHA-256-OID unverändert", () => {
+  it("encodes the SHA-256 OID unchanged", () => {
     // 2.16.840.1.101.3.4.2.1 — RFC 5754.
     expect(encodeOid(OID_SHA256).toString("hex")).toBe(
       "0609" + "608648016503040201",

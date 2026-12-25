@@ -32,29 +32,88 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Der groesste Einzelblock des
- * Punktes (738 Zeilen) und durchgehend Mischtext: "Fuehrt alle relevanten
- * Compliance-Checks gegen das AI-System aus", "Training-Daten-Beschreibung
- * vorhanden", "Logs exportierbar fuer Behoerden".
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. The largest single block of the
+ * item (738 lines) and mixed text throughout: German sentences laced with
+ * English terms ("runs all relevant compliance checks against the AI system",
+ * "training data description present", "logs exportable for authorities").
  *
- * `statusPill` steht ausserhalb der Komponente und nimmt die
- * Uebersetzungsfunktion jetzt als Parameter. Die neun Anhang-IV-Abschnitte
- * fuehren nur noch ihren Schluessel; die Beschriftung kommt ueber ein
- * Template aus dem Katalog.
+ * `statusPill` lives outside the component and now takes the
+ * translation function as a parameter. The nine Annex IV sections
+ * carry only their key; the label comes from the catalogue via a
+ * template.
  */
 
-/** Die Uebersetzungsfunktion, wie sie `statusPill` braucht. */
+/** The translation function as `statusPill` needs it. */
 type Translate = (key: string) => string;
 type CheckStatus = "not_run" | "running" | "pass" | "fail" | "warning";
+
+/**
+ * [OP-546] One line of a check result. `key` is the catalogue key (below
+ * `aiAct`) the line is rendered from; `text` is what the API sent, shown
+ * when the catalogue does not know the key.
+ */
+interface ResultLine {
+  text: string;
+  key?: string;
+  params?: Record<string, string | number>;
+}
+
+/** A finding as the check routes send it (`AiActNotice` in `@grc/shared`). */
+interface ApiNotice {
+  code: string;
+  params?: Record<string, string | number>;
+  message: string;
+}
 
 interface CheckResult {
   status: CheckStatus;
   score?: number;
-  missing?: string[];
-  warnings?: string[];
+  missing?: ResultLine[];
+  warnings?: ResultLine[];
   raw?: Record<string, unknown>;
+}
+
+/** What a check contributes to its result besides the status. */
+type CheckLines = Pick<CheckResult, "score" | "missing" | "warnings">;
+
+/** Identifiers (`missing`, `gaps`, sections) rendered via `<prefix>.<id>`. */
+function codeLines(codes: unknown, prefix: string): ResultLine[] | undefined {
+  if (!Array.isArray(codes)) return undefined;
+  return (codes as string[]).map((c) => ({ text: c, key: `${prefix}.${c}` }));
+}
+
+/**
+ * Findings: the coded items when the route sends them, otherwise the plain
+ * strings (already in the reader's language, or English).
+ */
+function noticeLines(...sources: unknown[]): ResultLine[] | undefined {
+  const lines: ResultLine[] = [];
+  let found = false;
+  for (const source of sources) {
+    if (!Array.isArray(source)) continue;
+    found = true;
+    for (const entry of source as Array<ApiNotice | string>) {
+      lines.push(
+        typeof entry === "string"
+          ? { text: entry }
+          : {
+              text: entry.message,
+              key: `notices.${entry.code}`,
+              params: entry.params,
+            },
+      );
+    }
+  }
+  return found ? lines : undefined;
+}
+
+function percent(value: unknown): number | undefined {
+  return typeof value === "number" ? value : undefined;
 }
 
 function statusPill(status: CheckStatus, t: Translate) {
@@ -102,8 +161,9 @@ function statusPill(status: CheckStatus, t: Translate) {
   return <Badge variant="outline">{t("systemWizard.status.not_run")}</Badge>;
 }
 
-export default function ComplianceWizardPage() {
+function ComplianceWizardPageContent() {
   const t = useTranslations("aiAct");
+  const apiErrorMessage = useApiErrorMessage();
   const { id } = useParams<{ id: string }>();
 
   // ─── Data Governance ──────────────────────────────────────
@@ -174,12 +234,16 @@ export default function ComplianceWizardPage() {
   });
   const [ceResult, setCeResult] = useState<CheckResult>({ status: "not_run" });
 
+  const lineText = (line: ResultLine): string =>
+    line.key && t.has(line.key) ? t(line.key, line.params) : line.text;
+
   const runCheck = useCallback(
     async (
       endpoint: string,
       body: Record<string, unknown>,
       setResult: (r: CheckResult) => void,
       extractStatus: (data: Record<string, unknown>) => CheckStatus,
+      extractLines: (data: Record<string, unknown>) => CheckLines,
     ) => {
       setResult({ status: "running" });
       try {
@@ -189,10 +253,16 @@ export default function ComplianceWizardPage() {
           body: JSON.stringify(body),
         });
         if (!res.ok) {
-          const err = await res.text();
           setResult({
             status: "fail",
-            warnings: [t("systemWizard.apiError", { status: res.status, err })],
+            warnings: [
+              {
+                text: apiErrorMessage(
+                  await apiErrorFromResponse(res),
+                  t("systemWizard.apiError"),
+                ),
+              },
+            ],
           });
           return;
         }
@@ -201,40 +271,19 @@ export default function ComplianceWizardPage() {
         };
         setResult({
           status: extractStatus(data),
-          score:
-            typeof data.completenessPercent === "number"
-              ? data.completenessPercent
-              : typeof data.coveragePercent === "number"
-                ? data.coveragePercent
-                : typeof data.compliancePercent === "number"
-                  ? data.compliancePercent
-                  : undefined,
-          missing: Array.isArray(data.missing)
-            ? (data.missing as string[])
-            : Array.isArray(data.missingCategories)
-              ? (data.missingCategories as string[])
-              : Array.isArray(data.missingSections)
-                ? (data.missingSections as string[])
-                : Array.isArray(data.blockers)
-                  ? (data.blockers as string[])
-                  : undefined,
-          warnings: Array.isArray(data.warnings)
-            ? (data.warnings as string[])
-            : Array.isArray(data.issues)
-              ? (data.issues as string[])
-              : undefined,
+          ...extractLines(data),
           raw: data,
         });
       } catch (e) {
         setResult({
           status: "fail",
           warnings: [
-            e instanceof Error ? e.message : t("systemWizard.networkError"),
+            { text: apiErrorMessage(e, t("systemWizard.networkError")) },
           ],
         });
       }
     },
-    [t],
+    [t, apiErrorMessage],
   );
 
   const runDg = () =>
@@ -248,6 +297,12 @@ export default function ComplianceWizardPage() {
           : (data.hasCriticalGaps as boolean)
             ? "fail"
             : "warning",
+      (data) => ({
+        score: percent(data.completenessPercent),
+        missing: codeLines(data.missing, "systemWizard.missingLabels"),
+        // Translated by the route already (OP-532).
+        warnings: noticeLines(data.warnings),
+      }),
     );
 
   const runAnnexIv = () =>
@@ -256,6 +311,12 @@ export default function ComplianceWizardPage() {
       annexIv,
       setAnnexIvResult,
       (data) => (data.readyForSubmission ? "pass" : "warning"),
+      (data) => ({
+        score: percent(data.coveragePercent),
+        missing: codeLines(data.missingSections, "systemWizard.annexIv"),
+        // Translated by the route already (OP-532).
+        warnings: noticeLines(data.warnings),
+      }),
     );
 
   const runLogging = () => {
@@ -273,6 +334,14 @@ export default function ComplianceWizardPage() {
       { ...logging, loggedCategories: categories },
       setLoggingResult,
       (data) => (data.meetsMinimumRequirement ? "pass" : "fail"),
+      (data) => ({
+        score: percent(data.coveragePercent),
+        missing: codeLines(
+          data.missingCategories,
+          "systemWizard.missingLabels",
+        ),
+        warnings: noticeLines(data.issueItems ?? data.issues),
+      }),
     );
   };
 
@@ -285,6 +354,20 @@ export default function ComplianceWizardPage() {
         const design = data.design as { isAdequate: boolean };
         return design?.isAdequate ? "pass" : "fail";
       },
+      // [OP-546] The route nests its findings under `design` and `logs`;
+      // the wizard read top-level fields and showed none of them.
+      (data) => {
+        const design = (data.design ?? {}) as Record<string, unknown>;
+        const logs = (data.logs ?? {}) as Record<string, unknown>;
+        return {
+          score: percent(design.designCompleteness),
+          missing: codeLines(design.gaps, "systemWizard.missingLabels"),
+          warnings: noticeLines(
+            design.warningItems ?? design.warnings,
+            logs.warningItems ?? logs.warnings,
+          ),
+        };
+      },
     );
 
   const runCe = () =>
@@ -293,6 +376,10 @@ export default function ComplianceWizardPage() {
       ceGate,
       setCeResult,
       (data) => (data.canAffixCeMarking ? "pass" : "fail"),
+      (data) => ({
+        missing: noticeLines(data.blockerItems ?? data.blockers),
+        warnings: noticeLines(data.warningItems ?? data.warnings),
+      }),
     );
 
   const runAll = async () => {
@@ -358,7 +445,7 @@ export default function ComplianceWizardPage() {
                   <div className="flex flex-wrap gap-1">
                     {result.missing.map((m, i) => (
                       <Badge key={i} variant="outline" className="text-xs">
-                        {m}
+                        {lineText(m)}
                       </Badge>
                     ))}
                   </div>
@@ -372,7 +459,7 @@ export default function ComplianceWizardPage() {
                       className="flex items-start gap-2 text-xs text-amber-700"
                     >
                       <AlertTriangle className="h-3 w-3 mt-0.5 flex-shrink-0" />
-                      <span>{w}</span>
+                      <span>{lineText(w)}</span>
                     </li>
                   ))}
                 </ul>
@@ -489,7 +576,10 @@ export default function ComplianceWizardPage() {
               min="0"
               value={dg.datasetSize}
               onChange={(e) =>
-                setDg({ ...dg, datasetSize: parseInt(e.target.value) || 0 })
+                setDg({
+                  ...dg,
+                  datasetSize: Math.max(0, parseInt(e.target.value) || 0),
+                })
               }
               className="h-8"
             />
@@ -603,7 +693,7 @@ export default function ComplianceWizardPage() {
               onChange={(e) =>
                 setLogging({
                   ...logging,
-                  logRetentionDays: parseInt(e.target.value) || 0,
+                  logRetentionDays: Math.max(0, parseInt(e.target.value) || 0),
                 })
               }
               className="h-8"
@@ -662,7 +752,10 @@ export default function ComplianceWizardPage() {
               onChange={(e) =>
                 setOversight({
                   ...oversight,
-                  assignedOversightPersonnel: parseInt(e.target.value) || 0,
+                  assignedOversightPersonnel: Math.max(
+                    0,
+                    parseInt(e.target.value) || 0,
+                  ),
                 })
               }
               className="h-8"
@@ -748,5 +841,14 @@ export default function ComplianceWizardPage() {
         </div>,
       )}
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function ComplianceWizardPage() {
+  return (
+    <ModuleGate moduleKey="isms">
+      <ComplianceWizardPageContent />
+    </ModuleGate>
   );
 }

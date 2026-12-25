@@ -4,7 +4,9 @@ import { db, dsr, dataBreach, organization } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { and, eq, isNull } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
-import { renderHtmlToPdfResponse, escHtml, STANDARD_PDF_CSS } from "@/lib/pdf";
+import { renderHtmlToPdfResponse } from "@/lib/pdf";
+import { organisationTimeZone, resolveOutputLocale } from "@/lib/output-locale";
+import { buildDpmsDeadlineMonitorHtml } from "@/lib/reports/deadline-monitors";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -60,7 +62,7 @@ function classify(
   };
 }
 
-export const GET = withErrorHandler(async function GET(_req: Request) {
+export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;
 
@@ -82,7 +84,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
 
   type Item = {
     kind: "dsr" | "breach";
-    title: string;
+    requestType: string | null;
+    title: string | null;
     status: string;
     createdAt: Date;
     deadlineAt: Date | null;
@@ -95,7 +98,8 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
       const closed = r.closedAt ? new Date(r.closedAt) : null;
       return {
         kind: "dsr" as const,
-        title: `${r.requestType.toUpperCase()} — ${r.subjectName ?? "(kein Name)"}`,
+        requestType: r.requestType,
+        title: r.subjectName ?? null,
         status: r.status,
         createdAt: new Date(r.receivedAt),
         deadlineAt: deadline,
@@ -115,6 +119,7 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
           : null;
       return {
         kind: "breach" as const,
+        requestType: null,
         title: r.title,
         status: r.status,
         createdAt: new Date(r.detectedAt),
@@ -147,64 +152,34 @@ export const GET = withErrorHandler(async function GET(_req: Request) {
     return a.createdAt.getTime() - b.createdAt.getTime();
   });
 
-  const rowsHtml = items.length
-    ? items
-        .map((i) => {
-          const lvl = i.escalation.level;
-          const badge = `badge-${lvl.replace("_", "-")}`;
-          const rest = i.escalation.isClosed
-            ? `<span class="text-emerald">geschlossen</span>`
-            : i.escalation.hoursOverdue
-              ? `<span class="text-red">${i.escalation.hoursOverdue}h ueberfaellig</span>`
-              : i.escalation.hoursUntilDeadline !== null
-                ? `${i.escalation.hoursUntilDeadline}h verbleibend`
-                : "-";
-          return `<tr>
-            <td>${i.kind === "dsr" ? "DSR" : "Breach"}</td>
-            <td>${escHtml(i.title)}</td>
-            <td>${escHtml(i.status)}</td>
-            <td>${i.createdAt.toLocaleString("de-DE")}</td>
-            <td>${i.deadlineAt ? i.deadlineAt.toLocaleString("de-DE") : "-"}</td>
-            <td><span class="badge ${badge}">${lvl.replace("_", " ").toUpperCase()}</span></td>
-            <td>${rest}</td>
-          </tr>`;
-        })
-        .join("")
-    : "";
-
-  const exportTs = now.toLocaleString("de-DE");
-
-  const html = `<!DOCTYPE html>
-<html lang="de"><head><meta charset="UTF-8"><style>${STANDARD_PDF_CSS}</style></head><body>
-<div class="cover">
-  <h1>DPMS Deadline Monitor</h1>
-  <div class="subtitle">DSR Art. 12(3) + Breach Art. 33 72h — ${escHtml(org?.name ?? "")}</div>
-  <div style="margin-top:20px;font-size:10pt;color:#6b7280">Exportiert am ${exportTs}</div>
-</div>
-
-<h2>Summary</h2>
-<div class="kpi-grid">
-  <div class="kpi-card ${summary.criticalOverdue > 0 ? "red" : ""}"><div class="kpi-value">${summary.criticalOverdue}</div><div class="kpi-label">Critical Overdue</div></div>
-  <div class="kpi-card ${summary.overdue > 0 ? "red" : ""}"><div class="kpi-value">${summary.overdue}</div><div class="kpi-label">Overdue</div></div>
-  <div class="kpi-card ${summary.approaching > 0 ? "amber" : ""}"><div class="kpi-value">${summary.approaching}</div><div class="kpi-label">Approaching</div></div>
-  <div class="kpi-card green"><div class="kpi-value">${summary.ok}</div><div class="kpi-label">OK</div></div>
-</div>
-
-<h2>Items (${summary.total})</h2>
-${
-  rowsHtml
-    ? `<table>
-  <thead><tr><th>Typ</th><th>Titel</th><th>Status</th><th>Erfasst</th><th>Frist</th><th>Escalation</th><th>Rest</th></tr></thead>
-  <tbody>${rowsHtml}</tbody>
-</table>`
-    : `<div class="empty">Keine DSRs oder Breaches vorhanden.</div>`
-}
-
-<div class="footer">Vertraulich — Erstellt mit ARCTOS GRC Platform — ${exportTs}</div>
-</body></html>`;
+  // [OP-497] In the requester's language (lang, user, org default).
+  const locale = await resolveOutputLocale(req, ctx);
+  // [OP-506] Timestamps in the organisation's time zone.
+  const timeZone = await organisationTimeZone(ctx.orgId);
+  const html = buildDpmsDeadlineMonitorHtml({
+    timeZone,
+    orgName: org?.name ?? "",
+    rows: items.map((i) => ({
+      kind: i.kind,
+      requestType: i.requestType,
+      title: i.title,
+      status: i.status,
+      createdAt: i.createdAt,
+      deadlineAt: i.deadlineAt,
+      level: i.escalation.level,
+      isClosed: i.escalation.isClosed,
+      hoursOverdue: i.escalation.hoursOverdue,
+      hoursUntilDeadline: i.escalation.hoursUntilDeadline,
+    })),
+    summary,
+    locale,
+    generatedAt: now,
+  });
 
   return renderHtmlToPdfResponse(
     html,
     `DPMS-Deadline-Monitor-${now.toISOString().slice(0, 10)}`,
+    locale,
+    timeZone,
   );
 });

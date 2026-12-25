@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import Link from "next/link";
 import { Brain, AlertTriangle, TrendingUp, Radar } from "lucide-react";
 
@@ -10,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PredictiveRiskDashboard } from "@grc/shared";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
+import { useDateFormat } from "@/lib/format-date";
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-900",
@@ -18,21 +21,28 @@ const SEVERITY_COLORS: Record<string, string> = {
   low: "bg-blue-100 text-blue-900",
 };
 
-export default function PredictiveRiskDashboardPage() {
+function PredictiveRiskDashboardContent() {
   const t = useTranslations("predictiveRisk");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
-  const { data = null, isPending: loading } =
-    useQuery<PredictiveRiskDashboard | null>({
-      queryKey: ["predictive-risk", "dashboard"],
-      queryFn: async () => {
-        const res = await fetch("/api/v1/predictive-risk/dashboard");
-        if (!res.ok) return null;
-        return ((await res.json()).data ??
-          null) as PredictiveRiskDashboard | null;
-      },
-    });
+  const label = useEnumLabel();
+  const { formatNumber } = useDateFormat();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
+  // [OP-529] A failed load threw nothing and showed the "no models yet"
+  // state; it is an error state now.
+  const {
+    data = null,
+    isPending: loading,
+    isError,
+  } = useQuery<PredictiveRiskDashboard | null>({
+    queryKey: ["predictive-risk", "dashboard"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/predictive-risk/dashboard");
+      if (!res.ok) throw new Error(String(res.status));
+      return ((await res.json()).data ??
+        null) as PredictiveRiskDashboard | null;
+    },
+  });
 
   if (loading) {
     return (
@@ -42,9 +52,27 @@ export default function PredictiveRiskDashboardPage() {
     );
   }
 
-  if (!data) {
+  if (isError) {
     return (
       <div className="space-y-6">
+        <ModuleTabNav />
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <p role="alert" className="text-sm text-red-700">
+          {t("loadFailed")}
+        </p>
+      </div>
+    );
+  }
+
+  // [OP-529] Without models and predictions the dashboard is all zeros; the
+  // empty state says what to do instead.
+  if (
+    !data ||
+    (Number(data.activeModels) === 0 && Number(data.totalPredictions) === 0)
+  ) {
+    return (
+      <div className="space-y-6">
+        <ModuleTabNav />
         <div>
           <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="text-muted-foreground">{t("description")}</p>
@@ -69,6 +97,18 @@ export default function PredictiveRiskDashboardPage() {
       </div>
     );
   }
+
+  // [OP-529] The route names the field `avgAccuracy`; the page read
+  // `avgModelAccuracy`, which never existed, and showed "NaN%". Without an
+  // active model there is no accuracy to average: "—", not "0 %".
+  const avgAccuracy = Number(data.avgAccuracy);
+  const accuracy =
+    Number(data.activeModels) > 0 && Number.isFinite(avgAccuracy)
+      ? formatNumber(avgAccuracy / 100, {
+          style: "percent",
+          maximumFractionDigits: 1,
+        })
+      : "—";
 
   return (
     <div className="space-y-6">
@@ -138,9 +178,7 @@ export default function PredictiveRiskDashboardPage() {
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">{t("avgAccuracy")}</p>
-            <p className="text-2xl font-bold">
-              {Number(data.avgModelAccuracy).toFixed(1)}%
-            </p>
+            <p className="text-2xl font-bold">{accuracy}</p>
           </CardContent>
         </Card>
       </div>
@@ -152,13 +190,19 @@ export default function PredictiveRiskDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
+              {data.topEarlyWarnings.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {t("noEarlyWarnings")}
+                </p>
+              )}
               {data.topEarlyWarnings.map((pred) => (
                 <div key={pred.id} className="p-3 border rounded">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <TrendingUp className="h-4 w-4 text-orange-500" />
                       <span className="text-sm font-medium">
-                        {pred.entityType}: {pred.entityId.substring(0, 8)}
+                        {label("entityType", pred.entityType)}:{" "}
+                        {pred.entityId.substring(0, 8)}
                       </span>
                     </div>
                     <Badge
@@ -166,7 +210,7 @@ export default function PredictiveRiskDashboardPage() {
                         SEVERITY_COLORS[pred.riskLevel ?? "medium"] ?? ""
                       }
                     >
-                      {pred.riskLevel}
+                      {label("riskLevel", pred.riskLevel)}
                     </Badge>
                   </div>
                   {pred.earlyWarningMessage && (
@@ -186,6 +230,11 @@ export default function PredictiveRiskDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
+              {data.topAnomalies.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {t("noAnomalies")}
+                </p>
+              )}
               {data.topAnomalies.map((anomaly) => (
                 <div key={anomaly.id} className="p-3 border rounded">
                   <div className="flex items-center justify-between">
@@ -196,12 +245,13 @@ export default function PredictiveRiskDashboardPage() {
                           {anomaly.metricName}
                         </span>
                         <p className="text-xs text-muted-foreground">
-                          {anomaly.anomalyType} - {anomaly.entityType}
+                          {enumLabel(t, "anomalyTypes", anomaly.anomalyType)} -{" "}
+                          {label("entityType", anomaly.entityType)}
                         </p>
                       </div>
                     </div>
                     <Badge className={SEVERITY_COLORS[anomaly.severity] ?? ""}>
-                      {anomaly.severity}
+                      {label("severity", anomaly.severity)}
                     </Badge>
                   </div>
                 </div>
@@ -211,5 +261,13 @@ export default function PredictiveRiskDashboardPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function PredictiveRiskDashboardPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <PredictiveRiskDashboardContent />
+    </ModuleGate>
   );
 }

@@ -1,4 +1,9 @@
-import { db, deletionRequest, retentionException } from "@grc/db";
+import {
+  db,
+  deletionRequest,
+  retentionException,
+  retentionSchedule,
+} from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { eq, and, count, desc } from "drizzle-orm";
 import {
@@ -55,6 +60,24 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     );
   }
 
+  // [OP-383] The schedule id was inserted as given; a foreign-key check does
+  // not go through RLS, so another organisation's schedule was accepted.
+  const [schedule] = await db
+    .select({ id: retentionSchedule.id })
+    .from(retentionSchedule)
+    .where(
+      and(
+        eq(retentionSchedule.id, body.data.scheduleId),
+        eq(retentionSchedule.orgId, ctx.orgId),
+      ),
+    );
+  if (!schedule) {
+    return Response.json(
+      { error: "Retention schedule not found" },
+      { status: 404 },
+    );
+  }
+
   // Check for active exceptions blocking deletion
   const activeExceptions = await db
     .select()
@@ -72,6 +95,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       {
         error:
           "Active retention exceptions exist for this schedule. Deletion blocked.",
+        detailCode: "retention_exception_active",
         exceptions: activeExceptions.map((e) => ({
           id: e.id,
           reason: e.reason,

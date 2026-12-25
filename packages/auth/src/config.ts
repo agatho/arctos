@@ -21,26 +21,26 @@ export const authConfig: NextAuthConfig = {
   // is refreshed (`updateAge` = 15 min). An idle session dies after 2 hours; an
   // active one keeps working.
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-085] Hier stand weiter: "`updateAge` also
+  // [ARCTOS-FULL-2026-08-31 · OP-085] This went on to say: "`updateAge` also
   // re-issues the token regularly, which is what makes the freshly read roles
   // in `apps/web/src/auth.ts` propagate into the JWT copy the middleware sees."
-  // Das war falsch. Der rollierende Refresh ruft den `jwt`-Callback OHNE
-  // `trigger` auf, und der Callback lud die Rollen ausschliesslich bei
-  // `trigger === "update"` nach — also nur nach einem ausdruecklichen
-  // `session.update()` im Client. Die JWT-Kopie blieb bis zum Ablauf der
-  // Sitzung auf dem Stand der Anmeldung, und die Edge-Middleware entschied ihr
-  // HinSchG-Gatter darauf. Der Kommentar beschrieb ein Verhalten, das der Code
-  // nicht hatte — in einem GRC-Produkt der schwerere Mangel, weil ein Pruefer
-  // sich darauf verlaesst.
+  // That was wrong. The rolling refresh calls the `jwt` callback WITHOUT
+  // `trigger`, and the callback reloaded the roles only on
+  // `trigger === "update"` — that is, only after an explicit
+  // `session.update()` in the client. The JWT copy stayed at the state of the
+  // sign-in until the session expired, and the edge middleware based its
+  // HinSchG gate on it. The comment described a behaviour the code did not
+  // have — in a GRC product the more serious defect, because an auditor
+  // relies on it.
   //
-  // Behoben in `apps/web/src/auth.ts`: der `jwt`-Callback frischt jetzt
-  // zeitgesteuert nach (`ROLE_REFRESH_INTERVAL_MS`, 60 s).
+  // Fixed in `apps/web/src/auth.ts`: the `jwt` callback now refreshes on a
+  // timer (`ROLE_REFRESH_INTERVAL_MS`, 60 s).
   //
-  // Und die JWT-Strategie kann eine ausgestellte Sitzung jetzt DOCH beenden:
-  // `user.sessions_valid_from` (Migration 0457) ist eine Epoche je Nutzer;
-  // jedes Token mit aelterem `iat` wird im `session`-Callback abgelehnt. Die
-  // uebrigen Kontrollen bleiben: der `isActive`/`deletedAt`-Check bei jedem
-  // authentifizierten Request und die Node-Spiegelung des HinSchG-Gatters in
+  // And the JWT strategy CAN now end an issued session after all:
+  // `user.sessions_valid_from` (migration 0457) is a per-user epoch; every
+  // token with an older `iat` is rejected in the `session` callback. The
+  // other controls remain: the `isActive`/`deletedAt` check on every
+  // authenticated request and the Node mirror of the HinSchG gate in
   // `withAuth`.
   session: {
     strategy: "jwt",

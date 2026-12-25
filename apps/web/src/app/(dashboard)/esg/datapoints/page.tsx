@@ -31,10 +31,9 @@ function DatapointsInner() {
   const [filterStandard, setFilterStandard] = useState("");
   const [filterMandatory, setFilterMandatory] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Alle drei Filter stehen im
-  // Schlüssel.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). All three filters are part of the key.
   const {
     data: datapoints = [],
     isPending: loading,

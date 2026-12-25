@@ -12,7 +12,8 @@
     "myTasks": "My Tasks",
     "upcomingAudits": "Upcoming Audits",
     "complianceScoreEmpty": "No risks recorded yet",
-    "complianceScoreFormula": "Share of risks with status closed or accepted among all recorded risks"
+    "complianceScoreFormula": "Share of risks with status closed or accepted among all recorded risks",
+    "appetiteExceeded": "{count} over appetite"
   },
   "risk": {
     "appetite": {
@@ -128,5 +129,14 @@
     "yes": "Yes",
     "no": "No",
     "noUpcomingDeadlines": "No upcoming deadlines"
-  }
+  },
+  "copyName": "{name} (copy)",
+  "quickActions": {
+    "risk": "Risk",
+    "control": "Control",
+    "audit": "Audit",
+    "report": "Report"
+  },
+  "heatmapCellTitle": "L{likelihood} × I{impact}: {count, plural, one {# risk} other {# risks}}",
+  "widgetLoadFailed": "This widget's data could not be loaded."
 }

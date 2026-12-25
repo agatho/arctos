@@ -7,6 +7,9 @@ import { createAiProhibitedScreeningSchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { rejectForeignAiSystem } from "@/lib/ai-act-system";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth(
@@ -23,7 +26,20 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const { limit, offset, searchParams } = paginate(req);
   const aiSystemId = searchParams.get("ai_system_id");
 
-  let query = sql`SELECT s.*, s.id AS screening_id FROM ai_prohibited_screening s WHERE s.org_id = ${ctx.orgId}`;
+  // [OP-538] The columns carry the Art. 5 wording of 0085; the API and the
+  // page use the short names, and overall_result is derived from the
+  // generated has_prohibited_practice.
+  let query = sql`SELECT s.*, s.id AS screening_id,
+    s.real_time_biometric_public AS real_time_biometric,
+    s.emotion_inference_workplace AS emotion_recognition,
+    s.predictive_policing_individual AS predictive_policing,
+    s.facial_recognition_scraping AS untargeted_scraping,
+    s.exploitation_vulnerable AS exploiting_vulnerabilities,
+    CASE WHEN s.has_prohibited_practice THEN 'prohibited' ELSE 'clear' END AS overall_result,
+    sys.system_code AS ai_system_code, sys.name AS ai_system_name
+    FROM ai_prohibited_screening s
+    LEFT JOIN ai_system sys ON sys.id = s.ai_system_id AND sys.org_id = s.org_id
+    WHERE s.org_id = ${ctx.orgId}`;
   let countQuery = sql`SELECT count(*)::int AS count FROM ai_prohibited_screening WHERE org_id = ${ctx.orgId}`;
 
   if (aiSystemId) {
@@ -31,7 +47,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     countQuery = sql`${countQuery} AND ai_system_id = ${aiSystemId}`;
   }
 
-  query = sql`${query} ORDER BY s.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
+  // [OP-540] The list names the system (code and name, not its id) and is
+  // ordered by the screening date the page shows.
+  query = sql`${query} ORDER BY s.screening_date DESC, s.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
 
   const [rows, countResult] = await Promise.all([
     db.execute(query),
@@ -84,31 +102,56 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     biometric_categorization
   );
 
+  const recordLocale = await organisationLocale(ctx.orgId);
+  // [OP-538] The INSERT below named columns the table does not have, so every
+  // call failed with 42703 (found by the INSERT/UPDATE check of
+  // scripts/audit-sql-columns.mjs). The flags map onto
+  // the Art. 5 columns of 0085; has_prohibited_practice is generated from
+  // them, so no verdict is written.
+  // [OP-540] The system must be one of this organisation's (404 otherwise).
+  const foreignSystem = await rejectForeignAiSystem(ctx.orgId, ai_system_id);
+  if (foreignSystem) return foreignSystem;
+
   const result = await withAuditContext(ctx, async (tx) => {
     const res = await tx.execute(sql`
-      INSERT INTO ai_prohibited_screening (org_id, ai_system_id, social_scoring, real_time_biometric, emotion_recognition, predictive_policing, untargeted_scraping, subliminal_manipulation, exploiting_vulnerabilities, biometric_categorization, overall_result, screened_by, created_by)
-      VALUES (${ctx.orgId}, ${ai_system_id}, ${social_scoring ?? false}, ${real_time_biometric ?? false}, ${emotion_recognition ?? false}, ${predictive_policing ?? false}, ${untargeted_scraping ?? false}, ${subliminal_manipulation ?? false}, ${exploiting_vulnerabilities ?? false}, ${biometric_categorization ?? false}, ${isProhibited ? "prohibited" : "clear"}, ${ctx.userId}, ${ctx.userId})
-      RETURNING *
+      INSERT INTO ai_prohibited_screening (org_id, ai_system_id, social_scoring, real_time_biometric_public, emotion_inference_workplace, predictive_policing_individual, facial_recognition_scraping, subliminal_manipulation, exploitation_vulnerable, biometric_categorization, screened_by)
+      VALUES (${ctx.orgId}, ${ai_system_id}, ${social_scoring ?? false}, ${real_time_biometric ?? false}, ${emotion_recognition ?? false}, ${predictive_policing ?? false}, ${untargeted_scraping ?? false}, ${subliminal_manipulation ?? false}, ${exploiting_vulnerabilities ?? false}, ${biometric_categorization ?? false}, ${ctx.userId})
+      RETURNING *, real_time_biometric_public AS real_time_biometric,
+        emotion_inference_workplace AS emotion_recognition,
+        predictive_policing_individual AS predictive_policing,
+        facial_recognition_scraping AS untargeted_scraping,
+        exploitation_vulnerable AS exploiting_vulnerabilities,
+        CASE WHEN has_prohibited_practice THEN 'prohibited' ELSE 'clear' END AS overall_result
     `);
 
     // Art. 5 Auto-Blocking: When any prohibited practice is detected,
     // automatically set the linked AI system to non_compliant
     if (isProhibited) {
-      const prohibitedPractices: string[] = [];
-      if (social_scoring) prohibitedPractices.push("Social Scoring");
-      if (real_time_biometric)
-        prohibitedPractices.push("Biometrische Echtzeit-Fernidentifizierung");
-      if (emotion_recognition) prohibitedPractices.push("Emotionserkennung");
-      if (predictive_policing) prohibitedPractices.push("Predictive Policing");
-      if (untargeted_scraping) prohibitedPractices.push("Ungezieltes Scraping");
-      if (subliminal_manipulation)
-        prohibitedPractices.push("Unterschwellige Manipulation");
-      if (exploiting_vulnerabilities)
-        prohibitedPractices.push("Ausnutzung von Schwachstellen");
-      if (biometric_categorization)
-        prohibitedPractices.push("Biometrische Kategorisierung");
+      // [OP-532] The note is a record every member reads: written in the
+      // organisation's default language from
+      // `serverOutput.records.aiActProhibited`.
+      const t = outputTranslator(
+        recordLocale,
+        "serverOutput.records.aiActProhibited",
+      );
+      const flags: Record<string, boolean | undefined> = {
+        social_scoring,
+        real_time_biometric,
+        emotion_recognition,
+        predictive_policing,
+        untargeted_scraping,
+        subliminal_manipulation,
+        exploiting_vulnerabilities,
+        biometric_categorization,
+      };
+      const prohibitedPractices = Object.entries(flags)
+        .filter(([, set]) => set)
+        .map(([flag]) => t(`practices.${flag}`));
 
-      const blockNote = `[Art. 5 Auto-Blockierung] Verbotene Praxis erkannt: ${prohibitedPractices.join(", ")}. System automatisch als nicht konform markiert am ${new Date().toISOString()}.`;
+      const blockNote = t("blockNote", {
+        practices: prohibitedPractices.join(", "),
+        date: new Date().toISOString(),
+      });
 
       await tx.execute(sql`
         UPDATE ai_system

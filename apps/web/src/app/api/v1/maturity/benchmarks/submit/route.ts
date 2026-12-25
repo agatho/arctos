@@ -32,6 +32,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       {
         error:
           "No maturity model found for this module. Please create one first.",
+        detailCode: "maturity_data_missing",
       },
       { status: 404 },
     );

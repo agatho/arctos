@@ -9,6 +9,7 @@ import { eq, sql } from "drizzle-orm";
 import { withAuth, withReadContext } from "@/lib/api";
 import { rowsToCsv, rowsToHtml, type RopaRow } from "@/lib/ropa-export";
 import { renderHtmlToPdfResponse } from "@/lib/pdf";
+import { resolveOutputLocale } from "@/lib/output-locale";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
@@ -68,9 +69,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(organization)
     .where(eq(organization.id, ctx.orgId));
   const orgName = org?.name ?? "Organisation";
+  // [OP-497] CSV and PDF in the requesting user's language (`lang` param,
+  // else their stored language).
+  const locale = await resolveOutputLocale(url, ctx);
 
   if (format === "csv") {
-    return new Response(rowsToCsv(rows), {
+    return new Response(rowsToCsv(rows, locale), {
       status: 200,
       headers: {
         "content-type": "text/csv; charset=utf-8",
@@ -79,7 +83,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     });
   }
   return renderHtmlToPdfResponse(
-    rowsToHtml(rows, orgName),
+    rowsToHtml(rows, orgName, locale),
     `process-ropa-${ctx.orgId.slice(0, 8)}`,
+    locale,
   );
 });

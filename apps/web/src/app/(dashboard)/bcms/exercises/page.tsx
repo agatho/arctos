@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus, Calendar, List } from "lucide-react";
@@ -48,17 +48,33 @@ export default function ExerciseListPage() {
 function ExerciseListInner() {
   const t = useTranslations("bcms");
   const router = useRouter();
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDay } = useDateFormat();
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [showCreate, setShowCreate] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState("tabletop");
+  // [OP-397] Scenario template with timed injects.
+  const [newScenario, setNewScenario] = useState("");
+  const locale = useLocale();
+  const { data: scenarios = [] } = useQuery<
+    Array<{ id: string; name: Record<string, string> }>
+  >({
+    queryKey: ["bcms", "exercise-scenarios"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/bcms/exercise-scenarios");
+      if (!res.ok) return [];
+      return ((await res.json()).data ?? []) as Array<{
+        id: string;
+        name: Record<string, string>;
+      }>;
+    },
+  });
   const [newDate, setNewDate] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: items = [], isPending: loading } = useQuery<BcExercise[]>({
     queryKey: ["bcms", "exercises"],
     queryFn: async () => {
@@ -80,6 +96,7 @@ function ExerciseListInner() {
           title: newTitle,
           exerciseType: newType,
           plannedDate: newDate,
+          scenarioId: newScenario || undefined,
         }),
       });
       if (res.ok) {
@@ -157,6 +174,19 @@ function ExerciseListInner() {
                 ),
               )}
             </select>
+            <select
+              value={newScenario}
+              onChange={(e) => setNewScenario(e.target.value)}
+              aria-label={t("exercise.injects.scenario")}
+              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="">{t("exercise.injects.noScenarioOption")}</option>
+              {scenarios.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {sc.name[locale] ?? sc.name.de ?? sc.name.en}
+                </option>
+              ))}
+            </select>
             <input
               type="date"
               value={newDate}
@@ -226,7 +256,9 @@ function ExerciseListInner() {
                       {t(`exercise.type.${ex.exerciseType}`)}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-gray-600">{ex.plannedDate}</td>
+                  <td className="px-4 py-3 text-gray-600">
+                    {formatDay(ex.plannedDate)}
+                  </td>
                   <td className="px-4 py-3">
                     <Badge
                       variant="outline"
@@ -289,7 +321,7 @@ function ExerciseListInner() {
                         </span>
                       </div>
                       <span className="text-xs text-gray-500">
-                        {ex.plannedDate}
+                        {formatDay(ex.plannedDate)}
                       </span>
                     </Link>
                   ))}

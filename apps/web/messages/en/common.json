@@ -1,7 +1,9 @@
 {
   "app": {
     "name": "ARCTOS",
-    "description": "Audit, Risk, Compliance & Trust Operating System"
+    "description": "Audit, Risk, Compliance & Trust Operating System",
+    "title": "ARCTOS — GRC Platform",
+    "platformName": "ARCTOS GRC Platform"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -163,14 +165,14 @@
       "academy": "Academy",
       "import": "Import / Export",
       "executive": "Executive View",
-      "grcComposite": "GRC Composite",
-      "grcFindings": "Cross-Module Findings",
-      "grcRiskSync": "Risk Sync",
-      "aiActAnnualReport": "AI-Act Annual Report",
-      "aiActIncidentsMonitor": "AI-Act Incidents Monitor",
-      "bcmsReadiness": "BCMS Readiness Monitor",
-      "dpmsDeadlineMonitor": "DPMS Deadline Monitor",
-      "ismsCapMonitor": "ISMS CAP Monitor",
+      "grcComposite": "GRC overview",
+      "grcFindings": "Cross-module findings",
+      "grcRiskSync": "Risk sync",
+      "aiActAnnualReport": "AI Act annual report",
+      "aiActIncidentsMonitor": "AI incidents monitor",
+      "bcmsReadiness": "BCMS readiness monitor",
+      "dpmsDeadlineMonitor": "Privacy deadline monitor",
+      "ismsCapMonitor": "Corrective action monitor",
       "graph": "Knowledge Graph",
       "search": "Global Search",
       "settings": "Settings",
@@ -182,7 +184,19 @@
       "auditLog": "Audit Trail",
       "accessLog": "Access Log",
       "catalogs": "Catalogs & Frameworks",
-      "frameworkCoverage": "Framework Coverage"
+      "frameworkCoverage": "Framework Coverage",
+      "regulatorySimulator": "Regulatory simulator",
+      "whistleblowingInvestigations": "Investigations",
+      "whistleblowingProtection": "Reporter protection",
+      "whistleblowingOmbudsperson": "Ombudsperson",
+      "whistleblowingRouting": "Case routing",
+      "whistleblowingIntake": "Intake",
+      "externalAuditPortal": "External auditor portal",
+      "sox": "SOX / ICFR",
+      "myPolicies": "My policies",
+      "myAttestations": "My attestations",
+      "policyDistributions": "Policy distribution",
+      "attestationCampaigns": "Attestation campaigns"
     },
     "tabs": {
       "register": "Register",
@@ -300,7 +314,42 @@
       "organizations": "Organizations",
       "users": "Users",
       "modules": "Modules",
-      "auditLog": "Audit Log"
+      "auditLog": "Audit Log",
+      "workingPapers": "Working papers",
+      "continuousAudit": "Continuous audit",
+      "qaReview": "QA review",
+      "resourcePlanning": "Resources",
+      "slaMonitoring": "SLA monitoring",
+      "exitPlans": "Exit plans",
+      "subProcessors": "Sub-processors",
+      "deletionRequests": "Deletion requests",
+      "esgCollection": "Data collection",
+      "vsm": "Value streams",
+      "processTemplates": "Templates",
+      "eamDataObjects": "Data objects",
+      "eamOrgUnits": "Org units",
+      "eamContexts": "Contexts",
+      "eamKeywords": "Keywords",
+      "eamHealth": "Health",
+      "eamRiskDashboard": "Risks",
+      "eamVulnerabilityMonitor": "Vulnerabilities",
+      "eamBusinessAlignment": "Business alignment",
+      "eamTechnicalAlignment": "Technical alignment",
+      "eamRoadmap": "Roadmap",
+      "eamInsightGrid": "Insight grid",
+      "eamItComponentDiagram": "IT components",
+      "eamDataObjectDiagram": "Data object tree",
+      "eamCatalog": "Catalog",
+      "eamImport": "Import / Export",
+      "externalPortal": "External auditors",
+      "sox": "SOX / ICFR",
+      "policyDistributions": "Policy distribution",
+      "attestationCampaigns": "Attestation campaigns",
+      "myPolicies": "My policies",
+      "myAttestations": "My attestations",
+      "myProcesses": "My processes",
+      "aiActOversightLogs": "Oversight logs",
+      "aiActFrameworkMappings": "Framework mappings"
     },
     "condensed": {
       "risks": "Risks",
@@ -332,9 +381,25 @@
       "platformTools": "Tools & Academy",
       "platformData": "Import & Search",
       "platformCatalogs": "Catalogs & Frameworks",
-      "platformAdmin": "Administration"
+      "platformAdmin": "Administration",
+      "externalAuditPortal": "External auditor portal",
+      "bpmMyAcknowledgements": "My acknowledgements",
+      "platformCompliance": "Regulatory & assurance"
     },
-    "title": "Main navigation"
+    "title": "Main navigation",
+    "tabsLabel": "Module navigation",
+    "sidebarMode": {
+      "showAll": "Full menu",
+      "showAllHint": "Show all menu entries",
+      "compact": "Compact menu",
+      "compactHint": "Compact view"
+    },
+    "pinFavorite": "Pin to favorites",
+    "unpinFavorite": "Unpin from favorites",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "clearSearch": "Clear search",
+    "closeMenu": "Close menu"
   },
   "orgSwitcher": {
     "label": "Organization",
@@ -362,13 +427,19 @@
       "de": "German",
       "en": "English"
     },
-    "languageSwitched": "Language changed"
+    "languageSwitched": "Language changed",
+    "userMenu": "User menu",
+    "appearance": {
+      "theme": "Theme",
+      "layout": "Layout",
+      "classic": "Classic",
+      "modern": "Modern"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
     "welcome": "Welcome to ARCTOS",
     "welcomeUser": "Welcome, {name}",
-    "comingSprint2": "Coming in Sprint 2",
     "widgets": {
       "openRisks": "Open Risks",
       "activeControls": "Active Controls",
@@ -381,7 +452,6 @@
       "myTasks": "My Tasks",
       "notifications": "Notifications"
     },
-    "placeholder": "Data will be available in Sprint 2",
     "recentChanges": {
       "empty": "No recent changes",
       "error": "Could not load recent changes"
@@ -723,7 +793,45 @@
       "notConfigured": "Not configured",
       "envVars": "Environment variables",
       "footerTitle": "Updating keys and endpoints",
-      "footerBody": "Set the values in the deployment's .env file and restart the Node process. This page only shows the configuration status — no keys are ever displayed or editable. That protects against accidental exposure via browser cache, screenshots, or support sessions."
+      "footerBody": "Set the values in the deployment's .env file and restart the Node process. This page only shows the configuration status — no keys are ever displayed or editable. That protects against accidental exposure via browser cache, screenshots, or support sessions.",
+      "providers": {
+        "claude_cli": {
+          "name": "Anthropic Claude (subscription via CLI)",
+          "notes": "Uses an existing Claude subscription through the local Claude CLI. No API key required. NOTE: processing takes place at Anthropic (US) — the prompt leaves the installation. Must be enabled explicitly with CLAUDE_CLI_ENABLED=true or CLAUDE_CLI_PATH."
+        },
+        "claude_api": {
+          "name": "Anthropic Claude API",
+          "notes": "Per-API-key billing through the Anthropic API. Recommended for production with high demands on reasoning quality."
+        },
+        "openai": {
+          "name": "OpenAI (ChatGPT)",
+          "notes": "OpenAI API (GPT-4o, GPT-4-turbo). Active when OPENAI_API_KEY is set."
+        },
+        "gemini": {
+          "name": "Google Gemini",
+          "notes": "Google Generative AI API (Gemini 2.0 Flash, Pro). Free tier available."
+        },
+        "ollama": {
+          "name": "Ollama (local)",
+          "notes": "Local inference engine. Ideal for personal data (GDPR): the privacy router prefers Ollama as soon as containsPersonalData=true. No data leaves the network."
+        },
+        "lmstudio": {
+          "name": "LM Studio (local, GUI)",
+          "notes": "Local inference with a graphical interface and an OpenAI-compatible API. Fallback for privacy routing when Ollama is not available."
+        }
+      },
+      "envHints": {
+        "CLAUDE_CLI_ENABLED": "Set to true to ENABLE the CLI provider. Without this variable (or CLAUDE_CLI_PATH) it is off — an installation without AI configuration calls no provider.",
+        "ANTHROPIC_API_KEY": "Anthropic API key (starts with sk-ant-).",
+        "OPENAI_API_KEY": "OpenAI API key (starts with sk-).",
+        "GOOGLE_AI_API_KEY": "Google Generative AI API key.",
+        "OLLAMA_BASE_URL": "Typically http://localhost:11434",
+        "OLLAMA_ENABLED": "Alternative to OLLAMA_BASE_URL — true suffices for localhost.",
+        "LMSTUDIO_BASE_URL": "Typically http://localhost:1234",
+        "LMSTUDIO_ENABLED": "true suffices when localhost:1234 is used.",
+        "LMSTUDIO_DEFAULT_MODEL": "Default model name served by LM Studio.",
+        "AI_DEFAULT_PROVIDER": "Which provider is used by default when none is chosen explicitly."
+      }
     }
   },
   "actions": {
@@ -798,17 +906,20 @@
       "isDataControllerYes": "This organization is a data controller",
       "isDataControllerNo": "This organization is not a data controller",
       "supervisoryAuthority": "Supervisory Authority",
-      "supervisoryAuthorityPlaceholder": "e.g. Bayerisches Landesamt fÃ¼r Datenschutzaufsicht",
+      "supervisoryAuthorityPlaceholder": "e.g. Bayerisches Landesamt für Datenschutzaufsicht",
       "dataResidency": "Data Residency",
       "selectCountry": "Select country",
       "dpoUser": "Data Protection Officer",
       "selectDpo": "Select DPO",
       "noDpoUsers": "No users with DPO role found",
       "noDpoUsersHint": "Assign the DPO role to a user first in User Management",
-      "gdprInfo": "Diese Angaben werden fÃ¼r das Datenschutz-Verarbeitungsverzeichnis (Art. 30 DSGVO) verwendet.",
+      "gdprInfo": "These details are used for the record of processing activities (Art. 30 GDPR).",
       "saved": "GDPR settings saved",
       "saveError": "Failed to save GDPR settings"
-    }
+    },
+    "collapseNode": "Collapse",
+    "expandNode": "Expand",
+    "legalFormPlaceholder": "e.g. GmbH, AG, Ltd …"
   },
   "users": {
     "title": "User Management",
@@ -831,7 +942,9 @@
     "revokeSuccess": "Role revoked successfully",
     "revokeError": "Failed to revoke role",
     "loadError": "Failed to load users",
-    "never": "Never"
+    "never": "Never",
+    "inviteButton": "Invite user",
+    "inviteAnother": "Invite another"
   },
   "roles": {
     "admin": "Admin",
@@ -840,7 +953,20 @@
     "auditor": "Auditor",
     "dpo": "Data Protection Officer",
     "process_owner": "Process Owner",
-    "viewer": "Viewer"
+    "viewer": "Viewer",
+    "whistleblowing_officer": "Whistleblowing Officer",
+    "compliance_officer": "Compliance Officer",
+    "ciso": "CISO",
+    "bcm_manager": "BCM Manager",
+    "contract_manager": "Contract Manager",
+    "quality_manager": "Quality Manager",
+    "security_analyst": "Security Analyst",
+    "department_head": "Department Head",
+    "external_auditor": "External Auditor",
+    "esg_manager": "ESG Manager",
+    "esg_contributor": "ESG Contributor",
+    "ombudsperson": "Ombudsperson",
+    "vendor_manager": "Vendor Manager"
   },
   "lod": {
     "first": "1st Line of Defense",
@@ -860,7 +986,10 @@
     "errorTitle": "Something went wrong",
     "loadError": "Failed to load data",
     "retry": "Retry",
-    "httpError": "Error {status}"
+    "httpError": "Error {status}",
+    "notSelected": "— not selected —",
+    "systemActor": "System",
+    "unknownUser": "Unknown"
   },
   "auditLog": {
     "title": "Audit Trail",
@@ -933,7 +1062,17 @@
     "anchorUpgrade": "Check Bitcoin upgrade",
     "anchorUpgradeHint": "Asks the OpenTimestamps calendar servers whether Bitcoin confirmation for any pending anchors has arrived. Upgraded anchors get a block height and become permanently verifiable against the blockchain.",
     "archiveDownload": "Download archive",
-    "archiveDownloadHint": "Downloads a ZIP containing every audit entry of the last 30 days, all anchor proofs (FreeTSA + OpenTimestamps), a Python verification script, and a README with step-by-step instructions. An external auditor can verify the trail fully offline."
+    "archiveDownloadHint": "Downloads a ZIP containing every audit entry of the last 30 days, all anchor proofs (FreeTSA + OpenTimestamps), a Python verification script, and a README with step-by-step instructions. An external auditor can verify the trail fully offline.",
+    "anchorBlock": "block {height, number}",
+    "anchorBitcoinBlock": "Bitcoin block {height, number}",
+    "anchorProof": "{leaves, number} leaves · root {root}…",
+    "fieldCount": "{count, plural, one {# field} other {# fields}}",
+    "integrityRateLimitedRetry": "The integrity check is rate-limited and possible again in {seconds} s. The audit trail was not checked – which does not mean that the check failed.",
+    "integrityRateLimited": "The integrity check is rate-limited right now. The audit trail was not checked – which does not mean that the check failed.",
+    "integrityFailed": "The integrity check could not be run.",
+    "tombstoneFailed": "The entry could not be redacted.",
+    "anchorActionFailed": "Anchoring failed.",
+    "archiveFailed": "The archive could not be downloaded."
   },
   "invitations": {
     "title": "Invitations",
@@ -985,7 +1124,29 @@
     "allEventTypes": "All Event Types",
     "userAgent": "User Agent",
     "geoLocation": "Location",
-    "sessionId": "Session ID"
+    "sessionId": "Session ID",
+    "eventTypes": {
+      "login_success": "Login succeeded",
+      "login_failed": "Login failed",
+      "logout": "Logout",
+      "token_refresh": "Token refreshed",
+      "password_change": "Password changed",
+      "mfa_challenge": "MFA challenge",
+      "mfa_success": "MFA succeeded",
+      "mfa_failed": "MFA failed",
+      "account_locked": "Account locked",
+      "sso_login": "SSO login",
+      "api_key_used": "API key used",
+      "session_expired": "Session expired"
+    },
+    "authMethods": {
+      "password": "Password",
+      "sso_azure_ad": "Azure AD SSO",
+      "sso_oidc": "OIDC SSO",
+      "api_key": "API key",
+      "mfa_totp": "MFA (TOTP)",
+      "mfa_webauthn": "MFA (WebAuthn)"
+    }
   },
   "modules": {
     "title": "Module Management",
@@ -995,7 +1156,7 @@
     "disabled": "Disabled",
     "preview": "Preview",
     "maintenance": "Maintenance",
-    "previewBanner": "This module is in preview â€” read-only access",
+    "previewBanner": "This module is in preview — read-only access",
     "teaser": {
       "activate": "Activate Module",
       "contact": "Contact Support",
@@ -1320,7 +1481,11 @@
       "noHistory": "No changes logged yet.",
       "systemUser": "System",
       "entityFallback": "Asset"
-    }
+    },
+    "attackSurfaceTab": "Attack surface",
+    "allTiers": "All tiers",
+    "expandNode": "Expand",
+    "collapseNode": "Collapse"
   },
   "cia": {
     "confidentiality": "Confidentiality",
@@ -1602,7 +1767,9 @@
       "clickToFilter": "Click a cell to filter the risk list below.",
       "likelihood": "Likelihood",
       "impact": "Impact",
-      "risksInCell": "Risks in Cell"
+      "risksInCell": "Risks in Cell",
+      "cellTitle": "Likelihood: {likelihood}, impact: {impact} — score: {score} ({count, plural, one {# risk} other {# risks}})",
+      "cellAria": "Score {score}, {count, plural, one {# risk} other {# risks}}"
     },
     "appetite": {
       "exceeded": "Appetite Exceeded",
@@ -1671,7 +1838,8 @@
       "selectAll": "Select all",
       "selected": "selected",
       "statusChange": "Status changed",
-      "export": "Export"
+      "export": "Export",
+      "selectRow": "Select “{title}”"
     },
     "detail": {
       "title": "Risk Details",
@@ -1778,7 +1946,22 @@
         "budgetPlaceholder": "Select budget...",
         "costNote": "Cost Note",
         "costNotePlaceholder": "Notes on cost estimation..."
-      }
+      },
+      "heatDotTitle": "{label}: L{l} × I{i}",
+      "linkedControls": {
+        "title": "Linked controls",
+        "assign": "Assign control",
+        "empty": "No controls linked",
+        "untitled": "Control"
+      },
+      "systemActor": "System",
+      "editTreatment": "Edit treatment",
+      "editTreatmentDescription": "Change the status, due date, responsible person or description of the treatment.",
+      "treatmentNoResponsible": "Not assigned",
+      "treatmentSave": "Save",
+      "treatmentCancel": "Cancel",
+      "treatmentSaved": "The treatment was saved.",
+      "treatmentSaveFailed": "The treatment could not be saved."
     },
     "kri": {
       "title": "Key Risk Indicators",
@@ -1827,7 +2010,12 @@
       "noKris": "No KRIs found",
       "loadError": "Failed to load KRIs",
       "measurementAdded": "Measurement added",
-      "measurementError": "Failed to add measurement"
+      "measurementError": "Failed to add measurement",
+      "sources": {
+        "manual": "Manual",
+        "api_import": "API import",
+        "calculated": "Calculated"
+      }
     },
     "group": {
       "title": "Group Risk View",
@@ -1845,7 +2033,10 @@
       "maxScore": "Max Score",
       "filterOrgs": "Filter Organizations",
       "noData": "No cross-organization data available",
-      "switchToOrg": "Switch to this organization"
+      "switchToOrg": "Switch to this organization",
+      "bubbleTitle": "{org}: {count, plural, one {# risk} other {# risks}}, avg {avg}",
+      "axisAvgScore": "Avg score",
+      "axisRiskCount": "Risk count"
     },
     "dashboard": {
       "sectionTitle": "Risk Management",
@@ -1864,11 +2055,28 @@
       "score": "Score",
       "riskTitle": "Risk",
       "riskOwner": "Owner",
-      "noRisks": "No risks registered yet"
+      "noRisks": "No risks registered yet",
+      "noKris": "No KRIs recorded yet"
     },
     "fromCatalog": {
       "source": "From catalogue: {code} — {name}",
       "prefilled": "Title and description have been pre-filled"
+    },
+    "count": "{count, plural, one {# risk} other {# risks}}",
+    "moreCount": "+{count} more",
+    "columnTitle": "Title",
+    "chartState": {
+      "notEnoughData": "Not enough data",
+      "notEnoughDataForChart": "Not enough data for a chart",
+      "noMeasurements": "No measurements"
+    },
+    "auditReassessment": {
+      "hint": "{count, plural, one {# open critical finding} other {# open critical findings}} from audits",
+      "badge": "Reassessment due to audit"
+    },
+    "emptyCell": {
+      "noOwner": "No owner",
+      "noStrategy": "No treatment strategy"
     }
   },
   "process": {
@@ -1898,7 +2106,14 @@
       "metadata": "Details",
       "bpmnPreview": "BPMN Preview",
       "noPreview": "No BPMN diagram available",
-      "readOnly": "Read Only"
+      "readOnly": "Read Only",
+      "transitionFailed": "Status transition failed",
+      "validation": {
+        "valid": "Valid",
+        "errors": "{count, plural, one {# error} other {# errors}}",
+        "warnings": "{count, plural, one {# warning} other {# warnings}}",
+        "viewDetails": "View full validation details"
+      }
     },
     "tabs": {
       "overview": "Overview",
@@ -1939,7 +2154,8 @@
       "createProcess": "Create Process",
       "created": "Process created successfully",
       "createError": "Failed to create process",
-      "createDescription": "Create a new business process with BPMN modeling"
+      "createDescription": "Create a new business process with BPMN modeling",
+      "or": "or"
     },
     "levels": {
       "1": "Level 1 - Group",
@@ -1974,7 +2190,9 @@
       "compareVersions": "Compare Versions",
       "workingCopy": "Working copy",
       "released": "Released",
-      "workingCopyHint": "Changes are saved to the working copy — the released version remains unchanged."
+      "workingCopyHint": "Changes are saved to the working copy — the released version remains unchanged.",
+      "restored": "Version restored",
+      "restoreError": "Failed to restore version"
     },
     "risks": {
       "processRisks": "Process Risks",
@@ -1989,7 +2207,10 @@
       "searchRisk": "Search risks...",
       "linked": "Risk linked successfully",
       "unlinked": "Risk unlinked",
-      "linkError": "Failed to link risk"
+      "linkError": "Failed to link risk",
+      "unlinkError": "Failed to unlink risk",
+      "score": "Score: {score}",
+      "noResults": "No risks found"
     },
     "editor": {
       "save": "Save",
@@ -2007,10 +2228,24 @@
       "changeSummaryPlaceholder": "Describe what changed in this version...",
       "linkedRisks": "Linked Risks",
       "responsibleRole": "Responsible Role",
-      "controlsPlaceholder": "Controls will be available in Sprint 4",
       "mobileNotAvailable": "BPMN editor is not available on mobile devices. Please use a desktop browser.",
       "bpmnXmlPlaceholder": "BPMN XML will appear here when loaded...",
-      "noElementSelected": "Click a BPMN element to view its properties and linked risks"
+      "noElementSelected": "Click a BPMN element to view its properties and linked risks",
+      "overlays": {
+        "riskTitle": "Risk heatmap",
+        "risks": "Risks",
+        "coverageTitle": "Control coverage",
+        "coverage": "Ctrls",
+        "lodTitle": "Line of Defense",
+        "lod": "LoD",
+        "findingsTitle": "Open findings",
+        "findings": "Findings"
+      },
+      "versionSaved": "Version saved",
+      "saveVersionError": "Failed to save version",
+      "exportXmlError": "Failed to export BPMN XML",
+      "exportSvgError": "Failed to export SVG",
+      "exportPngError": "Failed to export PNG"
     },
     "history": {
       "title": "History",
@@ -2040,7 +2275,8 @@
       "charCount": "{count} / 2000 characters",
       "minChars": "Minimum 50 characters required",
       "generateError": "Failed to generate process model",
-      "preview": "Generated BPMN Preview"
+      "preview": "Generated BPMN Preview",
+      "truncated": "... (truncated)"
     },
     "empty": {
       "title": "No processes yet",
@@ -2076,8 +2312,7 @@
       "link": "Link Control",
       "unlink": "Unlink Control",
       "noControls": "No controls linked to this process",
-      "context": "Control Context",
-      "comingSprint4": "Full control details available in Sprint 4"
+      "context": "Control Context"
     },
     "documents": {
       "title": "Process Documents",
@@ -2085,8 +2320,7 @@
       "unlink": "Unlink Document",
       "noDocuments": "No documents linked to this process",
       "type": "Document Type",
-      "context": "Link Context",
-      "comingSprint4": "Document management available in Sprint 4"
+      "context": "Link Context"
     },
     "review": {
       "reviewDate": "Review Date",
@@ -2126,14 +2360,30 @@
       "noAcknowledgments": "No acknowledgments requested.",
       "acknowledge": "Acknowledge",
       "acknowledged": "Acknowledged",
-      "acknowledgedToast": "Acknowledgment recorded"
+      "acknowledgedToast": "Acknowledgment recorded",
+      "actionFailed": "Action failed"
     },
     "raci": {
       "consulted": "RACI: Consulted roles",
       "informed": "RACI: Informed roles",
       "noRoles": "No roles available.",
       "saved": "Saved",
-      "saveError": "Save failed"
+      "saveError": "Save failed",
+      "noStepRecord": "This element has no step record in the database yet — save the process to create it.",
+      "sectionTitle": "Three Lines of Defense + RACI",
+      "lod": "Line of Defense",
+      "lodOptions": {
+        "inherit": "(inherit)",
+        "first": "First (Operations)",
+        "second": "Second (Risk / Compliance)",
+        "third": "Third (Audit)",
+        "oversight": "Oversight"
+      },
+      "responsibleRole": "RACI: Responsible role",
+      "accountableRole": "RACI: Accountable role",
+      "noRole": "(none)",
+      "linkedControls": "Linked controls ({count})",
+      "noLinkedControls": "No controls linked."
     }
   },
   "processGovernance": {
@@ -2148,7 +2398,17 @@
       "departmentDistribution": "Department Distribution",
       "openTasks": "Open Tasks",
       "roadmap": "Review Roadmap",
-      "quality": "Quality"
+      "quality": "Quality",
+      "dashboardTab": "Dashboard",
+      "noData": "No data",
+      "notAvailable": "N/A",
+      "columns": {
+        "processName": "Process",
+        "type": "Type",
+        "due": "Due",
+        "assignee": "Assignee"
+      },
+      "noOpenTasks": "No open tasks"
     },
     "compare": {
       "title": "Version Comparison",
@@ -2159,7 +2419,19 @@
       "version": "Version",
       "loadError": "The version comparison could not be loaded",
       "sameVersion": "Both sides show the same version — there is nothing to compare.",
-      "selectTwoVersions": "Select two different versions to compare."
+      "selectTwoVersions": "Select two different versions to compare.",
+      "from": "From",
+      "to": "To",
+      "versus": "vs",
+      "columns": {
+        "element": "Element",
+        "attribute": "Attribute",
+        "old": "Old",
+        "new": "New"
+      },
+      "date": "Date",
+      "creator": "Creator",
+      "changeSummary": "Change summary"
     },
     "comments": {
       "title": "Comments",
@@ -2170,7 +2442,11 @@
       "addComment": "Add a comment...",
       "reply": "Reply",
       "delete": "Delete",
-      "noComments": "No comments yet"
+      "noComments": "No comments yet",
+      "addError": "Failed to add comment",
+      "resolveError": "Failed to resolve comment",
+      "deleteError": "Failed to delete comment",
+      "unknownUser": "User"
     },
     "review": {
       "title": "Review Schedule",
@@ -2178,7 +2454,12 @@
       "interval": "Review Interval",
       "reviewer": "Assigned Reviewer",
       "nextReview": "Next Review",
-      "saved": "Review schedule saved"
+      "saved": "Review schedule saved",
+      "saveError": "Failed to save review schedule",
+      "intervalMonths": "{count, plural, one {# month} other {# months}}",
+      "selectReviewer": "Select reviewer...",
+      "reviewersLoadFailed": "The reviewer list could not be loaded.",
+      "reviewersLoadFailedStatus": "The reviewer list could not be loaded (status {status})."
     },
     "bulk": {
       "selected": "{count} selected",
@@ -2187,11 +2468,53 @@
       "export": "Export",
       "clearSelection": "Clear",
       "success": "{count} processes updated",
-      "partial": "{succeeded} updated, {failed} failed"
+      "partial": "{succeeded} updated, {failed} failed",
+      "actionError": "Bulk action failed",
+      "exportError": "Export failed"
     },
     "gallery": {
       "listView": "List View",
       "galleryView": "Gallery View"
+    },
+    "roadmapTab": {
+      "empty": "No upcoming reviews scheduled",
+      "reviewer": "Reviewer: {name}",
+      "review": "Review: {date}",
+      "urgency": {
+        "overdue": "Overdue",
+        "urgent": "Urgent",
+        "upcoming": "Upcoming",
+        "future": "Later"
+      }
+    },
+    "qualityTab": {
+      "description": "Completeness checks over the process data of the organisation. A process is complete when it passes all seven checks.",
+      "completeness": "Average completeness (%)",
+      "completeProcesses": "Complete processes",
+      "checksTitle": "Checks",
+      "passedOf": "{passed} of {total}",
+      "worklistTitle": "Incomplete processes (weakest first)",
+      "allComplete": "Every process passes all checks.",
+      "empty": "No processes have been recorded yet.",
+      "loadError": "The quality checks could not be loaded.",
+      "checks": {
+        "owner": "Process owner assigned",
+        "description": "Description filled in",
+        "diagram": "BPMN diagram stored",
+        "stepsNamed": "All steps named",
+        "stepsAssigned": "Every task has a responsible role",
+        "reviewPlanned": "Next review scheduled",
+        "controls": "Controls linked"
+      },
+      "missing": {
+        "owner": "No owner",
+        "description": "No description",
+        "diagram": "No diagram",
+        "stepsNamed": "Unnamed or missing steps",
+        "stepsAssigned": "Task without responsible role",
+        "reviewPlanned": "Review not scheduled or overdue",
+        "controls": "No linked control"
+      }
     }
   },
   "controls": {
@@ -2284,7 +2607,8 @@
       "findings": "Findings",
       "rcm": "RCM",
       "history": "History",
-      "documents": "Documents"
+      "documents": "Documents",
+      "evidence": "Evidence"
     },
     "tests": {
       "empty": "No tests recorded",
@@ -2307,6 +2631,28 @@
         "ineffective": "Ineffective",
         "partially_effective": "Partially Effective",
         "not_tested": "Not Tested"
+      },
+      "tod": "ToD",
+      "toe": "ToE",
+      "notFound": "The control test was not found.",
+      "actions": {
+        "recordResult": "Record result",
+        "recordResultTitle": "Record test result",
+        "recordResultDescription": "Record the result of the design and the operating test. Once both results are recorded, the test is completed.",
+        "todResult": "Design effectiveness result (ToD)",
+        "toeResult": "Operating effectiveness result (ToE)",
+        "resultNotSet": "No result yet",
+        "sampleDescription": "Sample description",
+        "conclusion": "Conclusion",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saved": "The test result was saved.",
+        "saveFailed": "The test result could not be saved.",
+        "planTest": "Plan test",
+        "planTestTitle": "Plan a control test",
+        "planTestDescription": "Choose the test type, date and sample. You are entered as the tester and can record the result later.",
+        "planned": "The test was planned.",
+        "planFailed": "The test could not be planned."
       }
     },
     "findings": {
@@ -2324,6 +2670,20 @@
         "active": "Active",
         "completed": "Completed",
         "cancelled": "Cancelled"
+      },
+      "form": {
+        "description": "Set the name and test period of the campaign.",
+        "name": "Campaign name",
+        "descriptionLabel": "Description",
+        "periodStart": "Period from",
+        "periodEnd": "Period to",
+        "periodOrder": "The end of the period cannot be before its start.",
+        "responsible": "Responsible",
+        "noResponsible": "Nobody assigned",
+        "cancel": "Cancel",
+        "submit": "Create campaign",
+        "created": "The campaign was created.",
+        "failed": "The campaign could not be created."
       }
     },
     "rcm": {
@@ -2354,6 +2714,95 @@
         "photo": "Photo",
         "config_export": "Config Export",
         "other": "Other"
+      },
+      "entityType": {
+        "control": "Control",
+        "control_test": "Control test",
+        "finding": "Finding",
+        "unknown": "Other object"
+      },
+      "kind": {
+        "file": "File",
+        "reference": "Reference only"
+      },
+      "scanStatus": {
+        "clean": "Malware scan clean",
+        "skipped": "No malware scanner configured",
+        "error": "Malware scan failed"
+      },
+      "upload": "Add evidence",
+      "download": "Download",
+      "delete": "Delete",
+      "back": "Back to the evidence browser",
+      "notFound": "This evidence does not exist or has been deleted.",
+      "loadError": "The evidence could not be loaded.",
+      "entityMissing": "The linked object no longer exists.",
+      "referenceOnly": "Reference only – no file stored",
+      "referenceOnlyHint": "This evidence points to a location outside the platform. No file is stored, so there is nothing to download.",
+      "details": "Evidence details",
+      "fields": {
+        "entity": "Linked to",
+        "category": "Category",
+        "kind": "Kind",
+        "description": "Description",
+        "fileName": "File name",
+        "fileSize": "File size",
+        "mimeType": "File type",
+        "sha256": "SHA-256 checksum",
+        "scanStatus": "Malware scan",
+        "reference": "Reference",
+        "uploadedBy": "Added by",
+        "uploadedAt": "Added on"
+      },
+      "deleteDialog": {
+        "title": "Delete evidence?",
+        "description": "The evidence “{name}” is removed from all lists. The record stays in the audit trail.",
+        "confirm": "Delete permanently",
+        "cancel": "Cancel",
+        "error": "The evidence could not be deleted."
+      },
+      "panel": {
+        "title": "Evidence",
+        "empty": "No evidence has been attached to this object yet.",
+        "show": "Show evidence",
+        "hide": "Hide evidence",
+        "openDetail": "Details"
+      },
+      "dialog": {
+        "title": "Add evidence",
+        "description": "Upload a file or point to evidence that is kept in another system.",
+        "modeLabel": "Kind of evidence",
+        "modeFile": "Upload a file",
+        "modeReference": "Reference to an external location",
+        "entityType": "Link to",
+        "control": "Control",
+        "controlTest": "Control test",
+        "finding": "Finding",
+        "choose": "Please select",
+        "noTests": "This control has no tests yet.",
+        "file": "File",
+        "fileHint": "At most 50 MB. Allowed: PDF, Word, Excel, PowerPoint, PNG, JPEG, text, CSV, JSON, XML, email (.eml).",
+        "name": "Name",
+        "namePlaceholder": "e.g. access log March",
+        "reference": "Reference (URL or storage location)",
+        "referencePlaceholder": "https://… or drive/folder/file",
+        "category": "Category",
+        "descriptionLabel": "Description (optional)",
+        "submit": "Save",
+        "submitting": "Saving …",
+        "cancel": "Cancel",
+        "errors": {
+          "generic": "The evidence could not be saved.",
+          "missingFields": "Please fill in all required fields.",
+          "tooLarge": "The file is larger than 50 MB.",
+          "typeNotAllowed": "This file type is not allowed as evidence.",
+          "contentMismatch": "The content of the file does not match its file type. Please upload the file with its correct extension.",
+          "malware": "The file was rejected: the malware scan found malicious code.",
+          "scanUnavailable": "The malware scan is not available at the moment. Please try again later.",
+          "entityNotFound": "The selected object no longer exists.",
+          "storage": "The file could not be stored. Please try again.",
+          "forbidden": "Your role may not add evidence."
+        }
       }
     },
     "history": {
@@ -2368,6 +2817,10 @@
       "budgetPlaceholder": "Select budget...",
       "costNote": "Cost Note",
       "costNotePlaceholder": "Notes on cost estimation..."
+    },
+    "count": "{count, plural, one {# control} other {# controls}}",
+    "risks": {
+      "score": "Score: {score}"
     }
   },
   "documents": {
@@ -2403,7 +2856,9 @@
       "tags": "Tags",
       "tagsPlaceholder": "Comma-separated tags...",
       "acknowledgment": "Acknowledgment",
-      "requiresAcknowledgment": "Requires user acknowledgment"
+      "requiresAcknowledgment": "Requires user acknowledgment",
+      "approver": "Approver",
+      "reviewDate": "Next review"
     },
     "filter": {
       "allStatuses": "All Statuses",
@@ -2470,6 +2925,67 @@
       "fourEyesPublish": "Four-eyes principle: the author or last editor must not publish the document themselves",
       "legalHold": "Document is under legal hold and cannot be deleted"
     },
+    "workflow": {
+      "edit": "Edit",
+      "editTitle": "Edit document",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "saved": "Document saved",
+      "saveError": "The document could not be saved",
+      "notAssigned": "Not assigned",
+      "contentLocked": "The content of a released document cannot be changed. Move the document back to draft first; the other fields stay editable.",
+      "confirmText": "Change the status from “{from}” to “{to}”?",
+      "statusChanged": "Status changed",
+      "statusError": "The status could not be changed",
+      "hints": {
+        "in_review": "The reviewer is notified that the document awaits review.",
+        "fourEyes": "Four-eyes principle: the author or last editor of the current version may not take this step themselves."
+      },
+      "actions": {
+        "in_review": "Submit for review",
+        "approved": "Approve",
+        "published": "Publish",
+        "archived": "Archive",
+        "expired": "Mark as expired",
+        "backToDraft": "Return to draft",
+        "reopen": "Reopen as draft"
+      },
+      "steps": {
+        "title": "Approval steps",
+        "empty": "No approval steps have been defined.",
+        "loadError": "The approval steps could not be loaded",
+        "define": "Define approval steps",
+        "defineHint": "The steps are bound to the current version. Saving replaces any steps defined before and notifies the assignees.",
+        "defineSaved": "Approval steps saved",
+        "defineError": "The approval steps could not be saved",
+        "assigneeRequired": "Choose a person for every step.",
+        "addStep": "Add step",
+        "removeStep": "Remove step",
+        "stepType": "Step type",
+        "assignee": "Assigned to",
+        "selectAssignee": "Select a person…",
+        "order": "Step {n}",
+        "type": {
+          "review": "Review",
+          "approval": "Approval"
+        },
+        "status": {
+          "pending": "Open",
+          "completed": "Completed",
+          "rejected": "Rejected"
+        },
+        "decidedAt": "Decided on {date}",
+        "decide": "Decide",
+        "comment": "Comment",
+        "commentPlaceholder": "Reason or remarks (optional)",
+        "rejectHint": "A rejection returns the document to draft. Once every step is approved, the document is approved automatically.",
+        "approve": "Approve step",
+        "reject": "Reject step",
+        "decided": "Decision recorded",
+        "decideError": "The decision could not be recorded"
+      }
+    },
     "entityLinks": {
       "empty": "No entity links"
     },
@@ -2512,7 +3028,9 @@
         "document": "Documents",
         "control": "Controls",
         "finding": "Findings"
-      }
+      },
+      "tagsLabel": "Tags:",
+      "addTag": "+ Add tag"
     },
     "history": {
       "empty": "No history entries"
@@ -2525,7 +3043,7 @@
     "attach": "Attach",
     "download": "Download",
     "upload": "Upload File",
-    "uploadDescription": "Upload a file attachment (PDF, Word, Excel, images â€” max 50MB)",
+    "uploadDescription": "Upload a file attachment (PDF, Word, Excel, images — max 50MB)",
     "uploadSuccess": "File uploaded successfully",
     "noFile": "No file attached",
     "fileInfo": "File Information",
@@ -2542,7 +3060,9 @@
       "management_review": "Management Review",
       "certificate": "Certificate",
       "regulation": "Regulation"
-    }
+    },
+    "uploadFailed": "Upload failed",
+    "systemUser": "System"
   },
   "findings": {
     "title": "Findings Dashboard",
@@ -2624,6 +3144,22 @@
     },
     "history": {
       "empty": "No history entries"
+    },
+    "transitions": {
+      "to": {
+        "identified": "Back to identified",
+        "in_remediation": "Move to remediation",
+        "remediated": "Report as remediated",
+        "verified": "Verify remediation",
+        "accepted": "Accept risk",
+        "closed": "Close"
+      },
+      "done": "The status was changed.",
+      "failed": "The status could not be changed.",
+      "closeTitle": "Close this finding?",
+      "closeDescription": "A closed finding cannot be reopened.",
+      "confirmClose": "Close for good",
+      "cancel": "Cancel"
     }
   },
   "catalogs": {
@@ -2696,7 +3232,7 @@
       "selectMethodology": "Select Methodology",
       "iso_31000": "ISO 31000 standard risk matrix approach",
       "coso_erm": "COSO Enterprise Risk Management framework",
-      "fair": "Factor Analysis of Information Risk â€” quantitative approach",
+      "fair": "Factor Analysis of Information Risk — quantitative approach",
       "custom": "Combine multiple methodologies with custom configuration",
       "matrixSize": "Risk Matrix Size",
       "matrixSizeDescription": "Define the dimensions of your likelihood-impact matrix",
@@ -2708,7 +3244,8 @@
       "riskAppetitePlaceholder": "Enter threshold value",
       "saved": "Methodology saved successfully",
       "error": "Failed to save methodology",
-      "noConfig": "No methodology configuration found"
+      "noConfig": "No methodology configuration found",
+      "customLabel": "Hybrid / custom"
     },
     "enforcement": {
       "title": "Catalog Activation",
@@ -2720,7 +3257,7 @@
       "level": "Enforcement Level",
       "optional": "Optional",
       "recommended": "Recommended",
-      "required": "Required",
+      "mandatory": "Required",
       "activated": "Catalog activated successfully",
       "deactivated": "Catalog deactivated",
       "confirmDeactivate": "Are you sure you want to deactivate this catalog?",
@@ -2732,7 +3269,8 @@
       "searchCatalogs": "Search",
       "searchPlaceholder": "Search catalogs...",
       "noMatchingCatalogs": "No catalogs match the current filters",
-      "targetModules": "Target Modules"
+      "targetModules": "Target Modules",
+      "activateFailed": "The catalog could not be activated"
     },
     "entry": {
       "code": "Code",
@@ -2763,7 +3301,17 @@
       "mappingSummary": "{mappings} mappings across {frameworks} frameworks",
       "mapping": "mapping",
       "mappings": "mappings",
-      "frameworks": "Frameworks"
+      "frameworks": "Frameworks",
+      "relationships": {
+        "equivalent": "Equivalent",
+        "partial": "Partial",
+        "partial_overlap": "Partial overlap",
+        "subset": "Subset",
+        "superset": "Superset",
+        "related": "Related",
+        "contains": "Contains",
+        "contained_by": "Contained by"
+      }
     },
     "assign": {
       "title": "Assign to Entity",
@@ -2796,7 +3344,23 @@
       "empty": "No open entries in this catalogue.",
       "createRisk": "Create risk",
       "createControl": "Create control",
-      "shown": "Showing {shown} of {total} open entries"
+      "shown": "Showing {shown} of {total} open entries",
+      "allDoneRisk": "{count, plural, one {# risk catalog active} other {# risk catalogs active}} — all entries processed",
+      "allDoneControl": "{count, plural, one {# control catalog active} other {# control catalogs active}} — all entries processed"
+    },
+    "catalogTypes": {
+      "risk": "Risk catalogue",
+      "control": "Control catalogue",
+      "reference": "Reference catalogue"
+    },
+    "activation": {
+      "activated": "Activated",
+      "activate": "Activate catalog"
+    },
+    "createFailed": "Creation failed",
+    "moduleOptions": {
+      "audit": "Audit",
+      "contract": "Contracts"
     }
   },
   "isms": {
@@ -3017,7 +3581,22 @@
       "summary": "Summary",
       "duration": "Duration",
       "slaStatus": "SLA Status",
-      "allTasksCompleted": "All tasks completed"
+      "allTasksCompleted": "All tasks completed",
+      "activationStatus": {
+        "active": "Active",
+        "completed": "Completed",
+        "aborted": "Aborted"
+      },
+      "tabLabel": "Playbook",
+      "searchPlaceholder": "Search playbooks …",
+      "allCategories": "All categories",
+      "unexpectedError": "An unexpected error occurred.",
+      "deleteFailed": "Delete failed",
+      "phaseNumber": "Phase {number}",
+      "matchScore": "(Match: {score})",
+      "cancel": "Cancel",
+      "criticalBadge": "Critical",
+      "saveFailed": "The playbook could not be saved."
     },
     "threatDetail": {
       "notFound": "Threat not found",
@@ -3076,7 +3655,408 @@
       "noMitigation": "No mitigation assigned.",
       "changeHistory": "Change history",
       "historyLoading": "Loading history …"
-    }
+    },
+    "riskScenarioPage": {
+      "title": "IS risk scenarios",
+      "subtitle": "ISO 27005 — threat × vulnerability × asset = information security risk",
+      "refresh": "Refresh",
+      "create": "Create scenario",
+      "total": "Scenarios",
+      "criticalHigh": "Critical / very high",
+      "treatedCount": "Treated",
+      "inErm": "In the ERM register",
+      "emptyTitle": "No risk scenarios",
+      "emptyHint": "Create scenarios from threats, vulnerabilities and assets.",
+      "untitled": "Untitled",
+      "vulnerabilityLine": "Vulnerability: {title}",
+      "col": {
+        "code": "Code",
+        "scenario": "Scenario",
+        "threat": "Threat",
+        "asset": "Asset",
+        "inherent": "Inherent",
+        "residual": "Residual",
+        "treatment": "Treatment",
+        "status": "Status"
+      },
+      "level": {
+        "critical": "Critical",
+        "veryHigh": "Very high",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "treatment": {
+        "mitigate": "Mitigate",
+        "accept": "Accept",
+        "transfer": "Transfer",
+        "avoid": "Avoid"
+      },
+      "status": {
+        "identified": "Identified",
+        "analyzed": "Analysed",
+        "treated": "Treated",
+        "accepted": "Accepted",
+        "closed": "Closed"
+      },
+      "ermTitle": "ERM integration",
+      "ermText": "Material IS risk scenarios (score ≥ 15) are synchronised to the ERM risk register automatically, where they are prioritised and budgeted across the organisation.",
+      "dialogTitle": "Create risk scenario",
+      "threat": "Threat",
+      "vulnerability": "Vulnerability",
+      "asset": "Asset",
+      "description": "Description",
+      "choose": "Choose…",
+      "none": "None",
+      "save": "Create",
+      "cancel": "Cancel",
+      "failed": "The scenario could not be created.",
+      "detail": {
+        "notFound": "Risk scenario not found.",
+        "back": "Back to the list",
+        "fallbackTitle": "Risk scenario",
+        "ermRegister": "ERM register",
+        "inherentRisk": "Inherent risk",
+        "residualRisk": "Residual risk",
+        "likelihood": "Likelihood",
+        "impact": "Impact",
+        "ofFive": "of 5",
+        "reduction": "Risk reduction:",
+        "notAssigned": "Not assigned",
+        "tier": "Tier {tier}",
+        "treatmentStrategy": "Treatment strategy",
+        "strategy": "Strategy",
+        "owner": "Owner",
+        "reviewDate": "Review date",
+        "linkedControls": "Linked controls",
+        "controlCount": "{count} controls",
+        "treatmentDescription": "Description of measures",
+        "metadata": "Metadata",
+        "createdAt": "Created on",
+        "updatedAt": "Updated on",
+        "ermSync": "ERM sync",
+        "yes": "Yes",
+        "no": "No",
+        "tags": "Tags",
+        "syncedTitle": "Synchronised to the ERM risk register",
+        "syncedText": "This IS risk scenario is linked to the organisation-wide risk register."
+      }
+    },
+    "capPage": {
+      "title": "Corrective actions (CAP)",
+      "subtitle": "ISO 27001 clause 10 — nonconformities and corrective actions",
+      "refresh": "Refresh",
+      "report": "Report nonconformity",
+      "dialogTitle": "New nonconformity",
+      "fieldTitle": "Title",
+      "titlePlaceholder": "Short description of the deviation",
+      "description": "Description",
+      "source": "Source",
+      "severity": "Severity",
+      "isoClause": "ISO clause (optional)",
+      "isoClausePlaceholder": "e.g. A.8.24",
+      "dueDate": "Due date",
+      "create": "Create nonconformity",
+      "createFailed": "The nonconformity could not be created.",
+      "open": "Open",
+      "overdue": "Overdue",
+      "closed": "Closed",
+      "all": "All",
+      "emptyTitle": "No nonconformities",
+      "emptyHint": "No open deviations are recorded.",
+      "actions": "{count, plural, one {# action} other {# actions}} ({completed} completed)",
+      "dueLine": "Due: {date}",
+      "statuses": {
+        "open": "Open",
+        "analysis": "Analysis",
+        "action_planned": "Action planned",
+        "in_progress": "In progress",
+        "verification": "Verification",
+        "closed": "Closed",
+        "reopened": "Reopened"
+      },
+      "sources": {
+        "internal_audit": "Internal audit",
+        "management_review": "Management review",
+        "incident": "Security incident",
+        "assessment": "ISMS assessment",
+        "external_audit": "External audit",
+        "complaint": "Complaint"
+      },
+      "severities": {
+        "major": "Major",
+        "minor": "Minor",
+        "observation": "Observation"
+      },
+      "methods": {
+        "five_why": "5-why analysis",
+        "ishikawa": "Ishikawa diagram",
+        "fault_tree": "Fault tree analysis",
+        "pareto": "Pareto analysis"
+      },
+      "actionTypes": {
+        "corrective": "Corrective",
+        "preventive": "Preventive",
+        "containment": "Containment"
+      },
+      "actionStatuses": {
+        "planned": "Planned",
+        "in_progress": "In progress",
+        "completed": "Completed",
+        "verified": "Verified",
+        "ineffective": "Ineffective"
+      },
+      "detail": {
+        "notFound": "Nonconformity not found.",
+        "back": "Back to the list",
+        "masterData": "Details",
+        "isoClause": "ISO clause",
+        "identifiedAt": "Identified on",
+        "closedAt": "Closed on",
+        "identifiedBy": "Identified by",
+        "assignedTo": "Assigned to",
+        "category": "Category",
+        "rootCauseSection": "Root cause analysis",
+        "method": "Method",
+        "rootCause": "Root cause",
+        "noRootCause": "No root cause analysis yet.",
+        "actions": "Corrective actions",
+        "actionsDone": "{done}/{total} completed",
+        "noActions": "No corrective actions recorded.",
+        "completed": "Completed",
+        "verified": "Verified",
+        "verificationPending": "Pending",
+        "verificationNotRequired": "Not required",
+        "verifiedBy": "Verified by {name} on {date}",
+        "result": "Result: {result}",
+        "effectiveness": "Effectiveness review: {rating}",
+        "date": "Date: {date}"
+      }
+    },
+    "capMonitorPage": {
+      "title": "ISMS CAP monitor",
+      "subtitle": "ISO 27001 clause 10 corrective action programme: nonconformities, corrective actions and effectiveness reviews with their deadlines.",
+      "back": "Back to ISMS",
+      "refresh": "Refresh",
+      "error": "Error",
+      "loadFailed": "The monitor could not be loaded",
+      "due": "Due: {date}",
+      "overdueBy": "{days} overdue",
+      "untilDeadline": "{days} until the deadline",
+      "noDeadline": "No deadline set",
+      "escalation": {
+        "critical_overdue": "CRITICAL OVERDUE",
+        "overdue": "OVERDUE",
+        "approaching": "APPROACHING",
+        "none": "OK"
+      },
+      "openNc": "Open nonconformities",
+      "openCa": "Open corrective actions",
+      "effectivenessReviews": "Effectiveness reviews",
+      "overdueCount": "{count} overdue",
+      "allWithinDeadline": "all within their deadline",
+      "allCurrent": "all current",
+      "criticalOverdueTotal": "Critical overdue (total)",
+      "criticalHint": "more than 30 days overdue",
+      "ncTitle": "Nonconformities ({count})",
+      "ncDescription": "Open nonconformities from audits, management reviews, incidents or external assessments.",
+      "ncEmpty": "No open nonconformities.",
+      "caTitle": "Corrective actions ({count})",
+      "caDescription": "Open corrective actions from nonconformities (not closed and not completed).",
+      "caEmpty": "No open corrective actions.",
+      "erTitle": "Effectiveness reviews ({count})",
+      "erDescription": "Corrective actions that are completed but not yet rated for effectiveness.",
+      "reviewDue": "Review due: {date}"
+    },
+    "soaInitPage": {
+      "back": "Back to the assessment overview",
+      "title": "Statement of Applicability: initialisation",
+      "subtitle": "Fill the SoA from the activated catalogues and check gate G2 before the run starts.",
+      "step1": "1. Choose an assessment run",
+      "loading": "Loading…",
+      "noRuns": "No assessment runs yet.",
+      "createFirstRun": "Create the first run",
+      "chooseRun": "Choose a run…",
+      "runOption": "{name} · status {status} · framework {framework}",
+      "step2": "2. Gate G2: current status",
+      "reload": "Reload",
+      "loadingGate": "Loading the gate check…",
+      "coverage": "Coverage",
+      "catalogEntries": "Catalogue entries",
+      "naWithoutJustification": "N/A without justification",
+      "gatePassed": "Gate G2 passed: the run can move to in progress.",
+      "gateOpen": "Gate G2 open:",
+      "step3": "3. Initialise the SoA",
+      "step3Hint": "Creates an SoA entry for every entry of the active catalogues (controls and references) that has none yet, with the applicability \"applicable\".",
+      "initialising": "Initialising…",
+      "fill": "Fill the SoA now",
+      "initDone": "Initialisation done: {created} new, {skipped} already present (total {total})",
+      "catalogs": "Catalogues: {names}",
+      "frameworkCoverage": "Framework coverage:",
+      "step4": "4. Ready to start",
+      "step4Hint": "Gate G2 is passed. You can set the run to in progress and begin the risk assessment.",
+      "start": "Move the run to in progress",
+      "initFailed": "Initialisation failed",
+      "transitionBlocked": "The status change is blocked – see the open items of the gate check.",
+      "transitionFailed": "Transition failed",
+      "blockers": {
+        "no_active_catalogs": "No active catalogues for this organisation. Activate at least one framework first (e.g. ISO 27001 Annex A).",
+        "soa_coverage_below_threshold": "SoA coverage is {coverage}%. At least 80% of all catalogue entries need an SoA entry. Run the SoA initialisation.",
+        "not_applicable_without_justification": "{count} SoA entries are \"not applicable\" but have no justification (at least 50 characters)."
+      }
+    },
+    "assessmentNewPage": {
+      "back": "Back to overview",
+      "title": "New ISMS assessment run",
+      "intro": "3-step wizard per ISO 27001 clause 4.3 (scope) + 6.1 (risks + opportunities). For gate G1 (finalize to production run) the scope statement must be at least 200 characters long.",
+      "steps": {
+        "basics": "Basics + framework",
+        "scope": "Scope",
+        "team": "Team + timeline"
+      },
+      "frameworks": {
+        "iso27001": {
+          "label": "ISO/IEC 27001:2022",
+          "desc": "ISMS + 93 Annex A controls"
+        },
+        "iso27002": {
+          "label": "ISO/IEC 27002:2022",
+          "desc": "Control implementation guidance"
+        },
+        "nist_csf": {
+          "label": "NIST CSF 2.0",
+          "desc": "6 functions, 131 subcategories"
+        },
+        "bsi_grundschutz": {
+          "label": "BSI IT-Grundschutz",
+          "desc": "German module-based methodology"
+        },
+        "tisax": {
+          "label": "TISAX 6.0",
+          "desc": "Automotive ISMS (VDA ISA)"
+        },
+        "cis_igx": {
+          "label": "CIS Controls v8",
+          "desc": "Prioritized control list"
+        }
+      },
+      "scopeTypes": {
+        "full": {
+          "label": "Full",
+          "desc": "Entire organization"
+        },
+        "department": {
+          "label": "Department",
+          "desc": "Selected departments only"
+        },
+        "asset_group": {
+          "label": "Asset group",
+          "desc": "Selected asset groups only"
+        },
+        "custom": {
+          "label": "Custom",
+          "desc": "Custom filter"
+        }
+      },
+      "fields": {
+        "name": "Assessment run name *",
+        "namePlaceholder": "e.g. Annual ISMS assessment 2026",
+        "description": "Scope statement *",
+        "descriptionCounter": "({count} / min. 200 characters to finalize)",
+        "descriptionPlaceholder": "Describe the organizational boundaries, included assets/processes/locations, exclusions and their justification.",
+        "frameworks": "Frameworks * (several possible via cross-framework mapping)",
+        "multiFrameworkHint": "✓ Multi-framework run -- cross-framework mappings are used automatically (e.g. an ISO 27002 control evaluation also covers NIST CSF).",
+        "scopeType": "Scope type *",
+        "contextFactors": "Context factors (ISO 27001 clause 4.1)",
+        "optional": "optional",
+        "contextFactorsPlaceholder": "External + internal issues that affect the ISMS (e.g. regulatory, technological, supply chain).",
+        "detailScopeTitle": "The detailed scope is filled in during the next step:",
+        "detailScopeAssets": "Assets, processes and locations can be assigned after creation",
+        "detailScopeSoa": "SoA initialization leads to the next workflow gate (G2)",
+        "leadAssessor": "Lead assessor *",
+        "periodStart": "Period start *",
+        "periodEnd": "Period end *",
+        "periodEndHint": "min. 14 days after start"
+      },
+      "summary": {
+        "title": "Summary:",
+        "name": "Name:",
+        "notSet": "(not set yet)",
+        "frameworks": "Frameworks:",
+        "duration": "Duration:",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "scopeStatement": "Scope statement: {count} characters",
+        "gateReady": "✓ Gate G1 ready",
+        "gateNotReady": "⚠ < 200, add later"
+      },
+      "actions": {
+        "back": "Back",
+        "next": "Next",
+        "creating": "Creating...",
+        "create": "Create assessment"
+      },
+      "errors": {
+        "validation": "Validation failed. See the highlighted fields.",
+        "fieldInvalid": "Please check this entry.",
+        "createFailed": "The assessment could not be created."
+      }
+    },
+    "protectionSources": {
+      "bia": "BIA result",
+      "manual": "Manual",
+      "inherited": "Inherited"
+    },
+    "threatCategories": {
+      "compliance": "Compliance",
+      "malware": "Malware",
+      "misconfiguration": "Misconfiguration",
+      "network_attack": "Network attack",
+      "organizational": "Organisational",
+      "physical": "Physical",
+      "social_engineering": "Social engineering",
+      "technical_failure": "Technical failure",
+      "insider": "Insider",
+      "natural_disaster": "Natural disaster",
+      "human_error": "Human error",
+      "Unknown": "Unknown"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "incidentTypes": {
+      "phishing": "Phishing",
+      "malware": "Malware",
+      "ransomware": "Ransomware",
+      "data_breach": "Data breach",
+      "unauthorized_access": "Unauthorised access",
+      "ddos": "DDoS attack",
+      "misconfiguration": "Misconfiguration",
+      "insider": "Insider",
+      "loss_theft": "Loss or theft",
+      "other": "Other"
+    },
+    "breachCountdown": {
+      "title": "72h GDPR notification deadline (Art. 33)",
+      "expired": "DEADLINE EXPIRED",
+      "remaining": "({hours}h remaining)",
+      "deadline": "Deadline: {date}"
+    },
+    "timelineActionTypes": {
+      "detection": "Detection",
+      "triage": "Triage",
+      "containment": "Containment",
+      "communication": "Communication",
+      "escalation": "Escalation",
+      "recovery": "Recovery",
+      "eradication": "Eradication",
+      "lessons_learned": "Lessons learned",
+      "other": "Other",
+      "playbook_activated": "Playbook activated",
+      "phase_advanced": "Phase advanced",
+      "playbook_completed": "Playbook completed",
+      "playbook_aborted": "Playbook aborted"
+    },
+    "incidentTypePlaceholder": "e.g. malware, phishing, data_loss",
+    "threatCategoryPlaceholder": "e.g. malware, social_engineering"
   },
   "ismsAssessment": {
     "assessment": {
@@ -3127,7 +4107,8 @@
       },
       "step1": "Step 1: Select Assets in Scope",
       "step2": "Step 2: Evaluate Controls",
-      "step3": "Step 3: Review Risk Scenarios"
+      "step3": "Step 3: Review Risk Scenarios",
+      "wizardSeedLoadFailed": "Assets, controls or risk scenarios could not be loaded. Otherwise the wizard would assess against empty lists."
     },
     "evaluation": {
       "result": "Result",
@@ -3180,8 +4161,9 @@
       "avgTarget": "Avg. Target",
       "avgGap": "Avg. Gap",
       "totalControls": "Controls",
-      "noGaps": "No gaps found â€” all controls meet their target maturity",
-      "noData": "No maturity data available"
+      "noGaps": "No gaps found — all controls meet their target maturity",
+      "noData": "No maturity data available",
+      "uncategorized": "No department"
     },
     "soa": {
       "title": "Statement of Applicability (SoA)",
@@ -3225,7 +4207,16 @@
         "applicable": "Applicable",
         "not_applicable": "Not Applicable",
         "not_implemented": "Not Implemented"
-      }
+      },
+      "compareRuns": "Compare runs",
+      "viewControl": "View control",
+      "loadFailed": "The Statement of Applicability could not be loaded.",
+      "unknownLoadError": "Unknown error",
+      "saved": "The SoA entry has been saved.",
+      "saveFailed": "The SoA entry could not be saved.",
+      "generateFailed": "The SoA could not be generated.",
+      "populateFailed": "The Annex A controls could not be added.",
+      "justificationRequired": "A control that is not applicable needs the reason for its exclusion."
     },
     "review": {
       "title": "Management Review",
@@ -3302,6 +4293,35 @@
       "save": "Save",
       "dismiss": "Dismiss",
       "retry": "Retry"
+    },
+    "soaCompare": {
+      "title": "Compare assessment runs",
+      "subtitle": "Control evaluations of two assessment runs side by side: result and maturity per control, and what changed.",
+      "from": "Earlier run",
+      "to": "Later run",
+      "choose": "Choose a run",
+      "hideUnchanged": "Hide unchanged",
+      "loadFailed": "The comparison could not be loaded.",
+      "pick": "Choose two different runs.",
+      "empty": "No differences.",
+      "none": "not evaluated in this run",
+      "control": "Control",
+      "change": "Change",
+      "changes": {
+        "improved": "Improved",
+        "worsened": "Worsened",
+        "changed": "Changed",
+        "added": "New",
+        "removed": "Dropped",
+        "unchanged": "Unchanged"
+      },
+      "results": {
+        "effective": "Effective",
+        "partially_effective": "Partially effective",
+        "ineffective": "Ineffective",
+        "not_applicable": "Not applicable",
+        "not_evaluated": "Not evaluated"
+      }
     }
   },
   "bcms": {
@@ -3370,7 +4390,10 @@
         "archived": "Archived"
       },
       "empty": "No BIA assessments yet",
-      "notFound": "BIA assessment not found"
+      "notFound": "BIA assessment not found",
+      "essentialBadge": "Essential",
+      "standardBadge": "Standard",
+      "rtoExceedsMtpd": "RTO ({rto} h) must be ≤ MTPD ({mtpd} h)"
     },
     "bcp": {
       "title": "Business Continuity Plans (BCP)",
@@ -3407,7 +4430,8 @@
         "offsite": "Offsite available",
         "quantity": "Quantity",
         "alternativeResource": "Alternative",
-        "addResource": "Add Resource"
+        "addResource": "Add Resource",
+        "typeLabel": "Type"
       },
       "status": {
         "draft": "Draft",
@@ -3478,7 +4502,40 @@
         "legal": "Legal"
       },
       "empty": "No crisis scenarios yet",
-      "notFound": "Crisis scenario not found"
+      "notFound": "Crisis scenario not found",
+      "riskPanel": {
+        "title": "Risk assessment",
+        "ermRegister": "ERM register",
+        "likelihood": "Likelihood",
+        "select": "-- Select --",
+        "severityFromScenario": "Severity (from scenario)",
+        "riskScore": "Risk score (L × S)",
+        "treatment": "Treatment strategy",
+        "save": "Save assessment",
+        "syncErm": "Sync to ERM",
+        "synced": "Synced: {date}",
+        "likelihoodLevel": {
+          "1": "Very low",
+          "2": "Low",
+          "3": "Medium",
+          "4": "High",
+          "5": "Very high"
+        },
+        "band": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "very_high": "Very high",
+          "critical": "Critical"
+        },
+        "treatmentOption": {
+          "mitigate": "Mitigate",
+          "accept": "Accept",
+          "transfer": "Transfer",
+          "avoid": "Avoid"
+        }
+      },
+      "primaryMember": "Primary"
     },
     "strategy": {
       "title": "Continuity Strategies",
@@ -3500,7 +4557,10 @@
       },
       "empty": "No strategies yet",
       "notFound": "Strategy not found",
-      "deleted": "Strategy deleted successfully"
+      "deleted": "Strategy deleted successfully",
+      "processIdPlaceholder": "Process ID (UUID)",
+      "typeLabel": "Type",
+      "activeColumn": "Active"
     },
     "exercise": {
       "title": "Exercises & Tests",
@@ -3546,7 +4606,32 @@
         "observation": "Observation"
       },
       "empty": "No exercises yet",
-      "notFound": "Exercise not found"
+      "notFound": "Exercise not found",
+      "injects": {
+        "tab": "Injects",
+        "failed": "The action failed.",
+        "loadFailed": "The injects could not be loaded.",
+        "noScenario": "This exercise has no scenario template. Choose one when creating an exercise to work with timed injects.",
+        "notExecuting": "Injects can be triggered once the exercise is executing.",
+        "triggeredAt": "Triggered {at}",
+        "trigger": "Trigger",
+        "expected": "Expected",
+        "teamResponse": "Team response",
+        "observerNotes": "Observer notes",
+        "scores": {
+          "timeliness": "Timeliness",
+          "completeness": "Completeness",
+          "communication": "Communication",
+          "decision": "Decision"
+        },
+        "save": "Save response",
+        "respondedAt": "Response recorded {at}",
+        "scenario": "Scenario",
+        "noScenarioOption": "No scenario template"
+      },
+      "recommendation": "Recommendation: {text}",
+      "durationPlannedHours": "{hours} h planned",
+      "durationActualHours": "{hours} h actual"
     },
     "common": {
       "name": "Name",
@@ -3565,7 +4650,17 @@
       "noData": "No data",
       "confirm": "Confirm",
       "hours": "h",
-      "eur": "EUR"
+      "eur": "EUR",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "riskBridge": {
+      "title": "BC risks",
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "inErm": "In ERM"
     }
   },
   "dpms": {
@@ -3574,7 +4669,7 @@
     "quickNav": "Quick Navigation",
     "ropa": {
       "title": "Record of Processing Activities",
-      "subtitle": "Art. 30 GDPR â€” Processing activities register",
+      "subtitle": "Art. 30 GDPR — Processing activities register",
       "create": "Create Processing Activity",
       "searchPlaceholder": "Search processing activities...",
       "allStatuses": "All Statuses",
@@ -3622,12 +4717,12 @@
         "archived": "Archived"
       },
       "legalBasis": {
-        "consent": "Consent",
-        "contract": "Contract",
-        "legal_obligation": "Legal Obligation",
-        "vital_interest": "Vital Interest",
-        "public_interest": "Public Interest",
-        "legitimate_interest": "Legitimate Interest"
+        "consent": "Consent (Art. 6(1)(a) GDPR)",
+        "contract": "Performance of a contract (Art. 6(1)(b) GDPR)",
+        "legal_obligation": "Legal obligation (Art. 6(1)(c) GDPR)",
+        "vital_interest": "Vital interests (Art. 6(1)(d) GDPR)",
+        "public_interest": "Public interest (Art. 6(1)(e) GDPR)",
+        "legitimate_interest": "Legitimate interests (Art. 6(1)(f) GDPR)"
       },
       "createDescription": "Create a new processing activity record with catalog-based legal basis and data categories.",
       "titlePlaceholder": "e.g., Employee payroll processing",
@@ -3636,11 +4731,27 @@
       "selectCategories": "Select applicable data categories from the GDPR catalog",
       "loadingCatalog": "Loading catalog entries...",
       "noCatalogCategories": "No catalog categories available",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "recipientTypes": {
+        "behoerde": "Authority",
+        "auftragsverarbeiter": "Processor",
+        "intern": "Internal",
+        "extern": "External",
+        "empfaenger": "Recipient",
+        "authority": "Authority",
+        "processor": "Processor",
+        "controller": "Controller",
+        "joint_controller": "Joint controller",
+        "internal": "Internal",
+        "external": "External",
+        "third_party": "Third party",
+        "recipient": "Recipient",
+        "other": "Other"
+      }
     },
     "dpia": {
       "title": "Data Protection Impact Assessment",
-      "subtitle": "Art. 35 GDPR â€” DPIAs for high-risk processing",
+      "subtitle": "Art. 35 GDPR — DPIAs for high-risk processing",
       "create": "Create DPIA",
       "searchPlaceholder": "Search DPIAs...",
       "allStatuses": "All Statuses",
@@ -3694,11 +4805,13 @@
         "dpiaNotRequiredHint": "Fewer than 2 criteria matched. A DPIA may still be advisable depending on context.",
         "loading": "Loading DPIA criteria...",
         "noCriteria": "No DPIA criteria available in the catalog"
-      }
+      },
+      "workflow": "Workflow",
+      "signOffFailed": "The approval could not be given."
     },
     "dsr": {
       "title": "Data Subject Requests",
-      "subtitle": "GDPR Art. 15-21 â€” Manage data subject requests",
+      "subtitle": "GDPR Art. 15-21 — Manage data subject requests",
       "create": "Create DSR",
       "searchPlaceholder": "Search by subject name...",
       "allStatuses": "All Statuses",
@@ -3736,7 +4849,9 @@
         "erasure": "Erasure (Art. 17)",
         "restriction": "Restriction (Art. 18)",
         "portability": "Portability (Art. 20)",
-        "objection": "Objection (Art. 21)"
+        "objection": "Objection (Art. 21)",
+        "rectification": "Rectification (Art. 16)",
+        "automated_decision": "Automated decision (Art. 22)"
       },
       "status": {
         "received": "Received",
@@ -3745,11 +4860,24 @@
         "response_sent": "Response Sent",
         "closed": "Closed",
         "rejected": "Rejected"
-      }
+      },
+      "activityType": {
+        "identity_verification": "Identity verification",
+        "data_collection": "Data collection",
+        "data_compilation": "Data compilation",
+        "data_review": "Data review",
+        "legal_review": "Legal review",
+        "response_draft": "Response draft",
+        "response_sent": "Response sent",
+        "extension_requested": "Extension requested",
+        "note": "Note",
+        "other": "Other"
+      },
+      "actionFailed": "The action could not be carried out."
     },
     "breaches": {
       "title": "Data Breaches",
-      "subtitle": "Art. 33/34 GDPR â€” Breach notification management",
+      "subtitle": "Art. 33/34 GDPR — Breach notification management",
       "create": "Report Breach",
       "searchPlaceholder": "Search breaches...",
       "allStatuses": "All Statuses",
@@ -3798,11 +4926,44 @@
         "notifying_individuals": "Notifying Individuals",
         "remediation": "Remediation",
         "closed": "Closed"
+      },
+      "recipientTypes": {
+        "dpa": "Supervisory authority",
+        "individual": "Data subject",
+        "processor": "Processor",
+        "controller": "Controller",
+        "other": "Other"
+      },
+      "countdownLegalRef": "(Art. 33 GDPR)",
+      "actionFailed": "The notification could not be recorded.",
+      "workflow": "Workflow",
+      "edit": {
+        "button": "Edit details",
+        "title": "Edit breach details",
+        "description": "Description",
+        "dataCategories": "Affected data categories",
+        "dataCategoriesHint": "Separate several categories with commas.",
+        "estimatedRecords": "Estimated number of affected records",
+        "containment": "Containment measures",
+        "remediation": "Remediation measures",
+        "lessonsLearned": "Lessons learned",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saveFailed": "The details could not be saved."
+      },
+      "createForm": {
+        "title": "Report data breach",
+        "detectedAt": "Detected at",
+        "detectedAtHint": "The 72-hour deadline for notifying the supervisory authority (Art. 33 GDPR) runs from this point in time.",
+        "cancel": "Cancel",
+        "submit": "Report breach",
+        "createFailed": "The breach could not be reported.",
+        "detectedInFuture": "The time of detection cannot be in the future."
       }
     },
     "tia": {
       "title": "Transfer Impact Assessments",
-      "subtitle": "Schrems II â€” Third-country transfer assessments",
+      "subtitle": "Schrems II — Third-country transfer assessments",
       "create": "Create TIA",
       "searchPlaceholder": "Search TIAs...",
       "allRisks": "All Risk Levels",
@@ -3848,6 +5009,189 @@
         "createdAt": "Created on",
         "reviewOverdue": "Review overdue",
         "reviewOverdueHint": "The next review was due on {date}. Please update the assessment promptly."
+      }
+    },
+    "dpiaFields": {
+      "systematicDescription": "Systematic description (Art. 35(7)(a))",
+      "processingDescription": "Processing description",
+      "legalBasis": "Legal basis",
+      "necessity": "Necessity & proportionality",
+      "dpoConsultationRequired": "DPO consultation required",
+      "dataSection": "Data categories & data subjects",
+      "dataCategories": "Data categories",
+      "dataSubjectCategories": "Data subject categories",
+      "recipients": "Recipients",
+      "transfers": "Third-country transfers",
+      "country": "Country",
+      "safeguards": "Safeguards",
+      "addTransfer": "Add transfer",
+      "retentionPeriod": "Retention period",
+      "cancel": "Cancel"
+    },
+    "dpiaForm": {
+      "subtitle": "Art. 35 GDPR — new data protection impact assessment",
+      "titleLabel": "DPIA title *",
+      "titlePlaceholder": "e.g. DPIA — AI-supported customer analysis",
+      "systematicPlaceholder": "Describe the planned processing activity systematically …",
+      "processingPlaceholder": "Detailed description of the data processing …",
+      "selectPlaceholder": "Please select …",
+      "necessityPlaceholder": "Why is this processing necessary and proportionate?",
+      "dataCategoriesPlaceholder": "e.g. health data, financial data",
+      "dataSubjectsPlaceholder": "e.g. employees, customers",
+      "recipientsPlaceholder": "e.g. HR department, external service provider",
+      "retentionPlaceholder": "e.g. 3 years after the employee leaves",
+      "submit": "Create DPIA",
+      "legalBases": {
+        "consent": "Consent (Art. 6(1)(a))",
+        "contract": "Performance of a contract (Art. 6(1)(b))",
+        "legalObligation": "Legal obligation (Art. 6(1)(c))",
+        "vitalInterest": "Vital interests (Art. 6(1)(d))",
+        "publicInterest": "Public interest (Art. 6(1)(e))",
+        "legitimateInterest": "Legitimate interest (Art. 6(1)(f))"
+      }
+    },
+    "dpiaDetail": {
+      "notFound": "DPIA not found",
+      "downloadPdf": "Download PDF",
+      "back": "Back",
+      "next": "Next",
+      "yes": "Yes",
+      "no": "No",
+      "notSpecified": "Not specified",
+      "notFilled": "Not filled in",
+      "edit": "edit",
+      "save": "Save",
+      "tagInputPlaceholder": "Type and press Enter",
+      "noTransfers": "No third-country transfers",
+      "measureStep": {
+        "title": "Remedial measures",
+        "count": "{count} measures",
+        "newButton": "New measure",
+        "formTitle": "New remedial measure",
+        "descriptionPlaceholder": "Description of the measure …",
+        "linkedRisk": "Linked risk (optional)",
+        "assessmentWide": "Measure for the whole DPIA",
+        "timeline": "Implementation timeframe",
+        "timelinePlaceholder": "e.g. Q2 2026",
+        "costOnetime": "One-time cost (EUR)",
+        "costAnnual": "Annual cost (EUR)",
+        "effortHours": "Effort (hours)",
+        "add": "Add",
+        "empty": "No measures recorded",
+        "riskBadge": "Risk: {text}...",
+        "timelineBadge": "Schedule: {value}",
+        "costOnetimeBadge": "One-time cost: {amount} {currency}",
+        "costAnnualBadge": "Annual: {amount} {currency}",
+        "effortBadge": "Effort: {hours}h"
+      },
+      "consultationStep": {
+        "title": "DPO consultation",
+        "description": "Opinion of the data protection officer under Art. 35(2) GDPR",
+        "dpoOpinion": "DPO opinion",
+        "result": "Consultation result",
+        "date": "Consultation date",
+        "notSet": "Not set"
+      },
+      "reviewStep": {
+        "title": "Summary & review date",
+        "completeness": "Completeness",
+        "risks": "Risks",
+        "highRisks": "{count} with a high score (≥12)",
+        "measures": "Measures",
+        "measuresLinked": "{count} linked to a risk",
+        "status": "Status",
+        "opinionPresent": "DPO opinion available",
+        "opinionMissing": "DPO opinion missing",
+        "nextReviewDate": "Next review date"
+      },
+      "riskStep": {
+        "title": "Risk analysis",
+        "count": "{count} risks",
+        "newButton": "New risk",
+        "formTitle": "Identify a new risk",
+        "descriptionPlaceholder": "Description of the risk to the data subjects …",
+        "severity": "Severity",
+        "likelihood": "Likelihood",
+        "impact": "Impact",
+        "add": "Add",
+        "empty": "No risks recorded",
+        "severityBadge": "Severity: {value}",
+        "likelihoodBadge": "Likelihood: {value}",
+        "impactBadge": "Impact: {value}",
+        "ermSynced": "Synced to ERM",
+        "numericAssessment": "Numeric assessment",
+        "likelihoodScale": "Likelihood (1-5)",
+        "impactScale": "Impact (1-5)",
+        "score": "Risk score",
+        "stored": "(saved: {value})",
+        "saveAssessment": "Save assessment",
+        "scoreLabels": {
+          "veryLow": "Very low",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "veryHigh": "Very high"
+        }
+      },
+      "levels": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      }
+    },
+    "riskBridge": {
+      "title": "Privacy risks",
+      "syncedToErm": "{count} in ERM",
+      "total": "Total",
+      "critical": "Critical (20–25)",
+      "high": "High (12–19)",
+      "medium": "Medium (6–11)",
+      "low": "Low (1–5)"
+    },
+    "openCounts": {
+      "dsr": "Open data subject requests",
+      "breaches": "Open data breaches",
+      "dpia": "DPIAs in progress"
+    },
+    "transitions": {
+      "failed": "The status could not be changed.",
+      "blocked": "The status cannot be changed yet:",
+      "breach": {
+        "assessing": "Start assessment",
+        "notifying_dpa": "Start notifying the supervisory authority",
+        "notifying_individuals": "Notify data subjects",
+        "remediation": "Move to remediation"
+      },
+      "dpia": {
+        "draft": "Return to draft",
+        "in_progress": "Set to in progress",
+        "completed": "Mark as completed",
+        "pending_dpo_review": "Submit for DPO review",
+        "rejected": "Reject"
+      },
+      "blockers": {
+        "unknown": "A precondition for this step is not met.",
+        "invalid_transition": "This status change is not allowed from the current status.",
+        "missing_title": "A title is required.",
+        "missing_detected_at": "The time of detection must be recorded.",
+        "description_too_short": "The description must be at least 50 characters long.",
+        "missing_data_categories": "At least one data category must be given.",
+        "missing_records_count": "The estimated number of affected records is missing (GDPR Art. 33(3)(a)).",
+        "missing_containment": "Containment measures must be described in at least 30 characters (GDPR Art. 33(3)(d)).",
+        "missing_remediation": "Remediation measures must be described in at least 50 characters.",
+        "dpa_notification_required_but_missing": "The required notification of the supervisory authority has not been made yet.",
+        "processing_description_too_short": "The processing description must be at least 50 characters long.",
+        "missing_systematic_description": "The systematic description must be at least 100 characters long (GDPR Art. 35(7)(a)).",
+        "missing_necessity_assessment": "The necessity and proportionality assessment is missing (GDPR Art. 35(7)(b)).",
+        "missing_subject_categories": "At least one category of data subjects must be given.",
+        "no_risks": "At least one risk must be recorded (GDPR Art. 35(7)(c)).",
+        "no_measures": "At least one measure must be recorded (GDPR Art. 35(7)(d)).",
+        "missing_dpo_opinion": "The data protection officer's opinion is missing (GDPR Art. 35(2)).",
+        "missing_sign_off": "The residual risk sign-off is missing.",
+        "prior_consultation_overdue": "The prior consultation of the supervisory authority (GDPR Art. 36) has not taken place yet.",
+        "insufficient_mitigation": "Only {mitigated}/{total} risks have measures. At least 80% coverage is required before completion.",
+        "missing_closure_reason": "GDPR Art. 33(5): closing a breach straight from the assessment needs a written reason."
       }
     }
   },
@@ -3979,10 +5323,6 @@
     },
     "generateChecklist": "Generate Checklist",
     "importFromFramework": "Import from Framework",
-    "importIia": "IIA Standards",
-    "importSoc2": "SOC 2 Criteria",
-    "importCobit": "COBIT",
-    "importResult": "Imported {count} checklist items from {source}",
     "dismiss": "Dismiss",
     "progress": "Progress",
     "question": "Question",
@@ -4033,10 +5373,7 @@
       "observation": "Observation",
       "recommendation": "Recommendation",
       "positive": "Commendation",
-      "conforming": "Conforming",
-      "significantNonconformity": "Significant Nonconformity",
-      "insignificantNonconformity": "Insignificant Nonconformity",
-      "improvementRequirement": "Improvement Requirement"
+      "conforming": "Conforming"
     },
     "activityLog": "Activity Log",
     "addActivity": "Add Activity",
@@ -4050,10 +5387,451 @@
       "walkthrough": "Walkthrough",
       "testing": "Testing",
       "meeting": "Meeting",
-      "other": "Other"
+      "other": "Other",
+      "document_review": "Document Review"
     },
     "viewReport": "View Report Document",
-    "reportNotReady": "Report is available once the audit is completed"
+    "reportNotReady": "Report is available once the audit is completed",
+    "execution": {
+      "common": {
+        "cancel": "Cancel",
+        "close": "Close",
+        "remove": "Remove",
+        "saving": "Saving…",
+        "riskLink": "Risk link",
+        "noRiskLink": "— do not link a risk —",
+        "statusValue": "Status: {status}",
+        "untitled": "(untitled)"
+      },
+      "errors": {
+        "statusChange": "Status change failed.",
+        "statusChangeShort": "Status change failed.",
+        "save": "Saving failed.",
+        "generate": "Generating failed.",
+        "duplicate": "Duplicating failed.",
+        "delete": "Deleting failed.",
+        "generic": "The action failed."
+      },
+      "header": {
+        "editDetails": "Edit details",
+        "auditPack": "Audit pack"
+      },
+      "conclusionBadge": {
+        "conforming": "Conforming",
+        "minor_nonconformity": "With minor nonconformity",
+        "major_nonconformity": "With major nonconformity",
+        "not_applicable": "N/A"
+      },
+      "transition": {
+        "title": "Transition to “{status}” — audit conclusion required",
+        "isoHint": "ISO 19011 § 6.5: When an audit is closed, a formal conclusion must be documented. It feeds into the audit report and the management review aggregation.",
+        "blockersTitle": "Review before closing — the following points are open:",
+        "blockersHint": "Warnings can be ignored, errors must be resolved (e.g. fill in the conclusion field below).",
+        "conclusionLabel": "Audit conclusion",
+        "chooseConclusion": "— Choose a conclusion —",
+        "options": {
+          "conforming": "Conforming — the management system meets the criteria",
+          "minor_nonconformity": "With minor nonconformity — isolated gap(s), correction documented",
+          "major_nonconformity": "With major nonconformity — systemic gap, certification blocked",
+          "not_applicable": "Not applicable / audit cancelled"
+        },
+        "submit": "Set status",
+        "blockers": {
+          "unevaluated_items": "{count} checklist item(s) without an assessment",
+          "nc_without_finding": "{count} minor or major nonconformity(ies) assessed but not turned into a finding",
+          "missing_conclusion": "Audit conclusion missing — it is required for the transition to completed",
+          "open_findings": "{count} finding(s) still identified or in remediation"
+        }
+      },
+      "editDialog": {
+        "title": "Edit audit details",
+        "teamLegend": "Audit team (ISO 19011 § 5.4.4)",
+        "leadAuditor": "Lead auditor",
+        "nobodyAssigned": "— nobody assigned —",
+        "roleAdmin": "admin",
+        "auditTeam": "Audit team",
+        "scopeLegend": "Audit scope (ISO 19011 § 5.4)",
+        "scopeDescription": "Scope description",
+        "scopeDescriptionPlaceholder": "Which parts of the organisation, sites, systems, period?",
+        "processes": "Processes",
+        "commaSeparated": "(comma-separated)",
+        "departments": "Departments / sites",
+        "frameworks": "Audited frameworks",
+        "frameworksPlaceholder": "e.g. ISO 27001, CIS Controls v8 IG2, NIS2",
+        "noteLabel": "Note:",
+        "noteText": "Actual start and end dates and the audit conclusion are set on a status change (buttons top right: “Advance to …”). Findings and auditor assignments are maintained in their own tabs."
+      },
+      "evidence": {
+        "empty": "No evidence recorded yet. Click “+ Add evidence entry” below — each method gets its own small form with the matching fields (e.g. interview → interviewee, sampling → population + IDs).",
+        "add": "Add evidence entry",
+        "combined": "{count} evidence entries combined — the strongest form of evidence (ISO 19011 § 6.4.7 para. 2).",
+        "remove": "Remove evidence entry",
+        "date": "Date",
+        "shortNote": "Short note on this evidence",
+        "shortNotePlaceholder": "optional — detailed notes go into the main notes field below",
+        "person": "Interviewee",
+        "personPlaceholder": "Jane Doe",
+        "role": "Role / function",
+        "rolePlaceholder": "e.g. CISO, head of IT",
+        "location": "Place / site",
+        "locationPlaceholder": "e.g. Frankfurt data centre, Berlin office",
+        "observedProcess": "Observed process",
+        "observedProcessPlaceholder": "e.g. change approval meeting, server room access",
+        "processActivity": "Process / activity",
+        "processActivityPlaceholder": "e.g. incident response walkthrough",
+        "participants": "Participants",
+        "participantsPlaceholder": "Names / roles, comma-separated",
+        "system": "System",
+        "systemPlaceholder": "e.g. firewall FW-01, AD server dc01",
+        "testDescription": "Test description",
+        "testDescriptionPlaceholder": "e.g. rule review, config screenshot",
+        "testResult": "Test result",
+        "testResultPlaceholder": "e.g. 12 obsolete firewall rules found · audit log retention: 45 days (target: 90)",
+        "population": "Population size N",
+        "populationPlaceholder": "e.g. 500",
+        "sampleSize": "Sample size n",
+        "sampleSizePlaceholder": "e.g. 25",
+        "selectionMethod": "Selection method",
+        "selectionMethodPlaceholder": "random · stratified · risk-based",
+        "sampleIds": "Sample IDs / references (comma-separated)",
+        "reperformedActivity": "Re-performed activity",
+        "reperformedActivityPlaceholder": "e.g. access review, backup restore test",
+        "baseline": "Baseline / comparison",
+        "baselinePlaceholder": "e.g. target process from policy v3.2",
+        "checkedDocs": "Reviewed documents",
+        "noDocs": "No documents yet — a click below adds a row.",
+        "docTitlePlaceholder": "Title, e.g. IT security policy",
+        "docReferencePlaceholder": "Doc ID / link",
+        "removeDoc": "Remove document",
+        "addDoc": "Add document"
+      },
+      "checklists": {
+        "confirmDuplicate": "Duplicate checklist “{name}”?\n\nAll questions and criteria are copied — WITHOUT the ratings and evidence recorded so far.",
+        "confirmDelete": "Delete checklist “{name}” permanently?\n\nAll questions and recorded ratings will be lost.\n\nNot possible once the audit has been completed or reported.",
+        "duplicateTitle": "Duplicate checklist (new empty copy of the questions)",
+        "duplicateAria": "Duplicate {name}",
+        "deleteTitle": "Delete checklist",
+        "deleteAria": "Delete {name}",
+        "empty": "No checklists yet. Click “Generate Checklist” or “Import from Framework” on the right.",
+        "frameworkTemplates": "Audit framework templates",
+        "activeCatalogs": "Active control catalogues",
+        "ig": {
+          "ig1": "Essential cyber hygiene — the baseline for every organisation",
+          "ig2": "Risk-based — covers IG1 plus additional safeguards",
+          "ig3": "Mature programme — covers IG1 + IG2 plus extended safeguards"
+        },
+        "csvTitle": "Export as CSV (Excel-compatible)",
+        "filterLabel": "Filter:",
+        "allResults": "All ratings",
+        "onlyOpen": "Open only (not rated)",
+        "onlyNonconformities": "Nonconformities only",
+        "allMethods": "All methods",
+        "resetFilter": "Reset filters",
+        "noMatch": "No items match the filter.",
+        "removeFilter": "Clear filters",
+        "docCount": "{count, plural, one {# doc} other {# docs}}",
+        "riskBadge": "Risk: {rating}",
+        "deadlineBadge": "Deadline: {date}",
+        "evidenceCount": "{count, plural, one {# evidence item} other {# evidence items}}"
+      },
+      "riskRating": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "evaluate": {
+        "title": "Record audit rating",
+        "expectedEvidence": "Expected evidence:",
+        "criterion": "Audit criterion",
+        "criterionHint": "(standard / framework reference)",
+        "criterionPlaceholder": "e.g. ISO 27001 A.5.1 · CIS v8 06.3 · NIS2 Art. 21(2)(a)",
+        "rating": "Rating",
+        "chooseRating": "— Choose a rating —",
+        "options": {
+          "positive": "Positive rating / best practice",
+          "conforming": "Conforming (no nonconformity)",
+          "opportunity_for_improvement": "Note / OFI (room for improvement, not binding)",
+          "observation": "Observation (not yet a nonconformity)",
+          "minor_nonconformity": "Minor nonconformity (minor NC — isolated case)",
+          "major_nonconformity": "Major nonconformity (major NC — systemic failure)",
+          "not_applicable": "Not applicable (N/A)"
+        },
+        "hints": {
+          "positive": "The implementation exceeds the requirement; no action needed.",
+          "conforming": "The criterion is met; no further action.",
+          "opportunity_for_improvement": "A recommendation by the auditor, not relevant for certification.",
+          "observation": "A point of attention — it could become a nonconformity without countermeasures.",
+          "minor_nonconformity": "A single gap in the implementation. Corrective action within the standard deadline (usually 90 days).",
+          "major_nonconformity": "A systemic gap; the certificate is blocked until the correction is evidenced (ISO 17021-1 § 9.4.9).",
+          "not_applicable": "The criterion is not relevant for this scope; justify this in the report."
+        },
+        "evidenceEntries": "Audit evidence",
+        "evidenceEntriesHint": "(ISO 19011 § 6.4.5/6.4.7 — typed, several allowed)",
+        "notes": "Observations & auditor notes",
+        "notesPlaceholder": "Concrete findings, documents/systems reviewed, interview quotes, screenshots, rationale for the rating, …",
+        "ncLegend": "Nonconformity handling (ISO 27001 § 10.1 · ISO 9001 § 10.2)",
+        "obsLegend": "Attention / improvement note",
+        "riskRating": "Risk rating of the nonconformity",
+        "chooseRiskRating": "— Rate the risk —",
+        "correctiveAction": "Proposed corrective action",
+        "correctiveActionPlaceholderNc": "Specifically: who does what by when? Which effectiveness check follows?",
+        "correctiveActionPlaceholderObs": "Improvement recommendation — implementation is left to the organisation.",
+        "deadline": "Implementation deadline",
+        "deadlineHint": "(minor: usually 90 days · major: before recertification)",
+        "evidenceLinks": "Evidence",
+        "addEvidence": "Add evidence",
+        "noEvidenceLinked": "No evidence linked. Click “Add evidence” above to pick from the evidence pool.",
+        "emptyEvidencePool": "No evidence in the organisation yet. Create evidence under <em>/controls/evidence</em> first or import it from a control test."
+      },
+      "evidenceCategory": {
+        "screenshot": "Screenshot",
+        "document": "Document",
+        "log_export": "Log export",
+        "email": "Email",
+        "certificate": "Certificate",
+        "report": "Report",
+        "photo": "Photo",
+        "config_export": "Configuration export",
+        "other": "Other"
+      },
+      "createFinding": {
+        "correctiveSuggestionPrefix": "Proposed corrective action:",
+        "prefillTitle": "Pre-filled from the checklist rating",
+        "ratingLabel": "Rating:",
+        "criterionLabel": "Criterion:",
+        "severityMajor": "Major nonconformity (major NC)",
+        "severityMinor": "Minor nonconformity (minor NC)",
+        "riskLinkHint": "(optional; see ISO 27001 9.2 · ISO 31000 6.6)",
+        "riskLinkHelp": "When linked, the finding is kept as effectiveness evidence for the risk — a remediation plan can be synced into a risk treatment.",
+        "created": "Finding \"{title}\" created ({elementId})."
+      },
+      "riskCategory": {
+        "strategic": "Strategic",
+        "operational": "Operational",
+        "financial": "Financial",
+        "compliance": "Compliance",
+        "cyber": "Cyber",
+        "reputational": "Reputational",
+        "esg": "ESG"
+      },
+      "riskStatus": {
+        "identified": "Identified",
+        "assessed": "Assessed",
+        "treated": "Treated",
+        "accepted": "Accepted",
+        "closed": "Closed",
+        "reopened": "Reopened"
+      },
+      "controlType": {
+        "preventive": "Preventive",
+        "detective": "Detective",
+        "corrective": "Corrective"
+      },
+      "activities": {
+        "templates": {
+          "opening": {
+            "title": "Opening meeting",
+            "description": "Audit kick-off with the auditee: objectives, scope, criteria, communication plan (ISO 19011 § 6.4.2)."
+          },
+          "closing": {
+            "title": "Closing meeting",
+            "description": "Summary of the findings, clarification of open points (ISO 19011 § 6.4.10)."
+          },
+          "interview": {
+            "title": "Field interview",
+            "description": "Interview with the process owner or the person responsible."
+          },
+          "docreview": {
+            "title": "Document review",
+            "description": "Review of policies, minutes and reports."
+          },
+          "walkthrough": {
+            "title": "Walkthrough",
+            "description": "Process run-through with the process owner."
+          },
+          "testing": {
+            "title": "Technical test",
+            "description": "Configuration check, sample test, log analysis."
+          }
+        },
+        "statActivities": "Activities",
+        "statDuration": "Total duration",
+        "statMeetings": "Meetings",
+        "statInterviews": "Interviews",
+        "duration": "{hours}h {minutes}m",
+        "quickTemplates": "Quick templates",
+        "notesPlaceholder": "Participants, topics, observations, open points, …",
+        "emptyForType": "No activities of type “{type}” recorded.",
+        "dayCount": "{count, plural, one {# activity} other {# activities}}",
+        "minutes": "{count} min"
+      },
+      "findingStatus": {
+        "identified": "Identified",
+        "in_remediation": "In remediation",
+        "remediated": "Remediated",
+        "verified": "Verified",
+        "accepted": "Accepted",
+        "closed": "Closed"
+      },
+      "findingsTab": {
+        "confirmBulk": "Automatically create a finding for every NC rating that has none?\n\n• Severity is derived from the rating\n• Title from criterion + question\n• Description from notes + proposed corrective action\n• Duplicates (same title) are skipped",
+        "bulkDone": "Bulk creation finished:\n{created} new, {skipped} skipped (duplicate), {total} total.",
+        "bulkTitle": "Automatically create one for every NC rating without a finding (ISO 19011 § 6.4.8)",
+        "bulkButton": "All NCs → findings",
+        "add": "Add finding",
+        "severityObservation": "Observation",
+        "riskLinkHint": "(optional; see ISO 31000 6.6)",
+        "dueDate": "Due date",
+        "emptyHint": "Use “Add finding” for ad-hoc findings, or create one from a nonconforming checklist item."
+      },
+      "report": {
+        "loadFailed": "The report could not be loaded.",
+        "print": "Print / save as PDF",
+        "executiveSummary": "Executive summary",
+        "audit": "Audit",
+        "email": "Email",
+        "scope": "Scope",
+        "frameworks": "Frameworks",
+        "departments": "Departments",
+        "processes": "Processes",
+        "checklistEvaluation": "Checklist evaluation",
+        "statPositive": "Positive",
+        "statUnevaluated": "Not rated",
+        "conformanceRate": "Conformance rate (positive + conforming / rated):",
+        "evaluatedCount": "Rated: {evaluated} / {total}",
+        "checklistsLabel": "Checklists:",
+        "remediationTimeline": "Remediation timeline (deadlines from NC ratings)",
+        "dueWithin30": "Due ≤ 30 days",
+        "onTrack": "On track",
+        "noDeadline": "No deadline",
+        "findingsHeading": "Findings ({count})",
+        "noFindings": "No findings.",
+        "affectedRisks": "Affected risks ({count})",
+        "needsReassessment": "Reassessment required",
+        "treatmentFromAudit": "Treatment taken over from the audit",
+        "maxSeverity": "max. {label}",
+        "linkedFindings": "{count, plural, one {# finding} other {# findings}} from this audit",
+        "openCount": "{count} open",
+        "residualRisk": "Residual risk: {score}",
+        "viewRisk": "View risk →",
+        "affectedControls": "Affected controls ({count})",
+        "controlsEffectiveness": "ISO 27001 Annex A effectiveness evidence",
+        "openFindings": "{count, plural, one {# open finding} other {# open findings}}",
+        "viewControl": "View control →",
+        "nonconformingItems": "Nonconforming checklist items",
+        "note": "Note: {notes}",
+        "generatedAt": "Report generated: {date}",
+        "severity": {
+          "major_nonconformity": "Major nonconformity",
+          "significant_nonconformity": "Significant nonconformity (legacy)",
+          "minor_nonconformity": "Minor nonconformity",
+          "insignificant_nonconformity": "Insignificant nonconformity (legacy)",
+          "opportunity_for_improvement": "Note / OFI",
+          "improvement_requirement": "Improvement requirement (legacy)",
+          "observation": "Observation",
+          "recommendation": "Recommendation",
+          "positive": "Positive rating",
+          "conforming": "Conforming"
+        }
+      },
+      "findingRow": {
+        "actions": {
+          "startRemediation": "Start remediation",
+          "accept": "Accept",
+          "close": "Close",
+          "markRemediated": "Mark remediated",
+          "markVerified": "Mark verified",
+          "backToRemediation": "Back to remediation"
+        },
+        "transitionTitle": "Change status → {label}",
+        "overdue": "Overdue",
+        "overdueTitle": "Deadline {date} — already passed",
+        "dueSoon": "Due ≤14 days",
+        "dueSoonTitle": "Deadline {date} — within ≤14 days",
+        "editPlan": "Edit action",
+        "addPlan": "Record action",
+        "plan": "Remediation plan",
+        "planPlaceholder": "Which action(s) will be taken to remediate the finding?",
+        "dueDate": "Due date",
+        "syncToRisk": "<strong>Take over as risk treatment.</strong> The plan is entered automatically into the linked risk as a formal treatment (ISO 31000 6.6). Idempotent — saving again updates the existing treatment entry.",
+        "planLabel": "Remediation plan:",
+        "dueLabel": "Due:"
+      },
+      "importDialog": {
+        "title": "Import checklist from framework",
+        "description": "Choose the framework, the requirements and the language of the checklist items. Requirements imported before are skipped.",
+        "framework": "Framework",
+        "chooseFramework": "Choose a framework …",
+        "loading": "Loading …",
+        "noCatalogs": "No control catalog is activated for this organization and no audit template is available. Activate a catalog under Settings → Catalogs.",
+        "language": "Language of the checklist items",
+        "languageDe": "German",
+        "languageEn": "English",
+        "scope": "Scope",
+        "modeAll": "All requirements ({count})",
+        "modeSections": "Selected sections",
+        "modeEntries": "Individual requirements (at most {max})",
+        "modeGroup": "Implementation group (CIS)",
+        "filter": "Filter by code or title",
+        "selected": "{count} of at most {max} selected",
+        "alreadyThere": "already in the checklist",
+        "alreadyImported": "{count} requirements are already in the checklist and will be skipped.",
+        "submit": "Import",
+        "loadError": "The framework could not be loaded.",
+        "submitError": "Import failed.",
+        "result": "Imported {created} checklist items into \"{checklist}\"; {skipped} were already there and skipped.",
+        "invalid": {
+          "noCatalog": "Please choose a framework.",
+          "emptySelection": "Please select at least one entry.",
+          "tooMany": "At most {max} entries at a time — choose sections or all requirements instead.",
+          "noGroup": "Please choose an implementation group."
+        }
+      },
+      "addItem": {
+        "button": "Add item",
+        "title": "Add checklist item",
+        "question": "Audit question",
+        "expectedEvidence": "Expected evidence",
+        "questionRequired": "Please enter an audit question."
+      }
+    },
+    "emptyActivitiesOfType": "No activities of type “{type}” recorded.",
+    "createDialog": {
+      "createFailed": "Creation failed.",
+      "descriptionPlaceholder": "Audit purpose, occasion, client, report recipients …",
+      "auditorTeamLegend": "Auditor team (ISO 19011 § 5.4.4)",
+      "leadAuditor": "Lead auditor",
+      "noneAssigned": "— nobody assigned —",
+      "adminSuffix": "(admin)",
+      "adminBadge": "admin",
+      "noAuditors": "No users with the role “auditor” or “admin” in this organization — assign the role under /settings/users first.",
+      "auditTeamMembers": "Audit team (members)",
+      "scopeLegend": "Audit scope (ISO 19011 § 5.4)",
+      "scopeDescription": "Scope description",
+      "scopeDescriptionPlaceholder": "Which parts of the organization, sites, systems and period are audited?",
+      "scopeProcesses": "Processes",
+      "scopeDepartments": "Departments / sites",
+      "scopeFrameworks": "Audited frameworks",
+      "commaSeparated": "(comma-separated)",
+      "scopeProcessesPlaceholder": "e.g. identity management, patch management, backup",
+      "scopeDepartmentsPlaceholder": "e.g. IT, HR, Berlin site, Vienna site",
+      "scopeFrameworksPlaceholder": "e.g. ISO 27001, CIS Controls v8 IG2, NIS2"
+    },
+    "impactKris": {
+      "title": "Audit impact KRIs",
+      "subtitle": "Metrics for audit-driven risk management · ISO 31000 6.6 · COSO ERM Principle 17",
+      "asOf": "As of: {date}",
+      "openFindingsTotal": "Open findings (total)",
+      "openFindingsHint": "{count} of them significant",
+      "overdueMeasures": "Overdue measures",
+      "overdueMeasuresHint": "Plan exists, due date exceeded",
+      "unlinkedFindings": "Findings without a risk link",
+      "unlinkedFindingsHint": "Traceability gap — add the risk",
+      "activeTreatments": "Active audit treatments",
+      "activeTreatmentsHint": "taken over from audit into the risk register",
+      "auditsCompleted": "<strong>{count}</strong> {count, plural, one {audit} other {audits}} completed in the last 12 months"
+    }
   },
   "tprm": {
     "title": "Third-Party Risk Management",
@@ -4123,7 +5901,8 @@
       "noContracts": "No linked contracts",
       "notFound": "Vendor not found",
       "website": "Website",
-      "taxId": "Tax ID"
+      "taxId": "Tax ID",
+      "contractsLoadFailed": "The contracts of this vendor could not be loaded."
     },
     "tab": {
       "overview": "Overview",
@@ -4135,13 +5914,60 @@
     "dd": {
       "history": "Due Diligence History",
       "send": "Send Questionnaire",
-      "sent": "Questionnaire sent successfully",
-      "sendError": "Failed to send questionnaire",
+      "sent": "Invitation created",
       "questionnaire": "Questionnaire",
       "sentAt": "Sent",
-      "completedAt": "Completed",
       "riskScore": "Risk Score",
-      "noRecords": "No due diligence records"
+      "noRecords": "No due diligence records",
+      "inviteFailed": "The invitation could not be created",
+      "inviteDescription": "The supplier receives a personal link to the questionnaire by email. No account is needed.",
+      "template": "Questionnaire template",
+      "supplierName": "Contact person at the supplier",
+      "supplierEmail": "Email address",
+      "language": "Questionnaire language",
+      "languages": {
+        "de": "German",
+        "en": "English"
+      },
+      "deadline": "Deadline",
+      "sendInvite": "Send invitation",
+      "cancel": "Cancel",
+      "close": "Close",
+      "save": "Save",
+      "noPublishedTemplate": "There is no published questionnaire template yet.",
+      "toTemplates": "Open the questionnaire designer",
+      "mailQueued": "The invitation to {to} is being sent.",
+      "mailNotSent": "No email is sent to {to} (address suppressed or already invited). Pass the link on yourself.",
+      "portalLink": "Link to the questionnaire",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "linkOnce": "The link is shown only now; only a check value is stored. If it is lost, issue a new link – the answers given so far are kept.",
+      "sessionStatus": {
+        "invited": "Invited",
+        "in_progress": "In progress",
+        "submitted": "Submitted",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "accepted": "Accepted",
+      "progress": "Progress {percent} %",
+      "score": "Score {score} of {max}",
+      "submittedAt": "Submitted",
+      "results": "View results",
+      "extend": "Extend deadline",
+      "newDeadline": "New deadline",
+      "extendFailed": "The deadline could not be extended",
+      "revoke": "Revoke",
+      "confirmRevoke": "Invalidate the link?",
+      "revokeFailed": "The session could not be revoked",
+      "legacyRecords": "Older records without the supplier portal",
+      "newLink": "Issue new link",
+      "confirmNewLink": "The current link stops working. Issue a new link?",
+      "newLinkTitle": "New questionnaire link",
+      "newLinkDescription": "The supplier receives the new link by email. Their answers so far are kept.",
+      "newLinkFailed": "No new link could be issued",
+      "linkMailQueued": "The new link to {to} is being sent.",
+      "linkMailNotSent": "No email is sent to {to} (address blocked). Pass the link on yourself."
     },
     "risk": {
       "history": "Risk Assessment History",
@@ -4166,6 +5992,29 @@
         "medium": "Medium",
         "high": "High",
         "critical": "Critical"
+      },
+      "tierValue": {
+        "direct_supplier": "Direct supplier",
+        "indirect_supplier": "Indirect supplier",
+        "own_operations": "Own operations"
+      },
+      "assessmentStatus": {
+        "draft": "Draft",
+        "in_progress": "In progress",
+        "completed": "Completed",
+        "reviewed": "Reviewed"
+      },
+      "edit": {
+        "button": "Edit assessment",
+        "title": "Edit LkSG assessment: {name}",
+        "riskLevel": "Risk level",
+        "status": "Status",
+        "mitigations": "Preventive measures (one per line)",
+        "mitigationsPlaceholder": "Measure 1\nMeasure 2",
+        "riskAreas": "Risk areas (one per line)",
+        "riskAreasPlaceholder": "Risk area 1\nRisk area 2",
+        "cancel": "Cancel",
+        "save": "Save"
       }
     },
     "empty": {
@@ -4189,7 +6038,22 @@
       "empty": "No vendor risks recorded",
       "notSynced": "Not synchronised in ERM",
       "synced": "Synchronised in ERM"
-    }
+    },
+    "ddQueueState": {
+      "invited": "Invited",
+      "in_progress": "In progress",
+      "submitted": "Submitted – review pending",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "pending": "Not sent yet"
+    },
+    "ermSync": {
+      "synced": "{count, plural, one {# risk} other {# risks}} synchronised to ERM",
+      "nothingToSync": "No new risks to synchronise",
+      "failed": "Synchronisation failed",
+      "button": "Sync to ERM"
+    },
+    "contactPrimary": "Primary"
   },
   "contracts": {
     "title": "Contract Management",
@@ -4303,11 +6167,19 @@
     },
     "empty": {
       "noContracts": "No contracts found"
+    },
+    "obligationType": {
+      "deliverable": "Deliverable",
+      "payment": "Payment",
+      "reporting": "Reporting",
+      "compliance": "Compliance obligation",
+      "audit_right": "Audit right"
     }
   },
   "questionnaire": {
     "title": "Questionnaire Designer",
     "templates": "Templates",
+    "templateCount": "{count, plural, one {# template} other {# templates}}",
     "sections": "Sections",
     "questions": "Questions",
     "publish": "Publish",
@@ -4384,7 +6256,42 @@
       "noEntries": "No entries found for this framework",
       "cancel": "Cancel",
       "importButton": "Import Sections",
-      "imported": "Imported"
+      "imported": "Imported",
+      "loadFailed": "Failed to load framework entries",
+      "doraIct": "DORA ICT third-party"
+    },
+    "allStatuses": "All statuses",
+    "statusColumn": "Status",
+    "namePlaceholder": "e.g. IT service provider security assessment",
+    "createFailed": "Template could not be created",
+    "publishFailed": "Template could not be published",
+    "archiveFailed": "Template could not be archived",
+    "duplicateSuccess": "Template duplicated",
+    "duplicateFailed": "Template could not be duplicated",
+    "tiers": {
+      "critical": "Critical",
+      "important": "Important",
+      "standard": "Standard",
+      "low_risk": "Low risk"
+    },
+    "loadFailed": "Failed to load template",
+    "notFound": "Template not found",
+    "saveFailed": "Failed to save template",
+    "properties": {
+      "selectHint": "Select a section or question to edit its properties",
+      "section": "Section properties",
+      "question": "Question properties"
+    },
+    "scoring": {
+      "title": "Scoring",
+      "scoreForYes": "Score for Yes",
+      "scoreForNo": "Score for No"
+    },
+    "conditionalNone": "None",
+    "conditionalOperators": {
+      "equals": "equals",
+      "notEquals": "does not equal",
+      "contains": "contains"
     }
   },
   "portal": {
@@ -4431,13 +6338,15 @@
     "evidenceList": "Evidence Files",
     "noEvidence": "No evidence uploaded",
     "virusScan": "Virus Scan",
-    "tierRecommendation": "Tier Recommendation",
     "acceptAssessment": "Accept Assessment",
     "requestClarification": "Request Clarification",
     "exportPdf": "Export PDF",
     "comparison": "Comparison with Previous",
     "poweredBy": "Powered by ARCTOS",
     "expiredNoContact": "Please contact the requesting organization for a deadline extension. They can issue a new invitation link.",
+    "linkInvalid": "Link no longer valid",
+    "linkInvalidMessage": "This questionnaire link is not, or no longer, valid.",
+    "linkInvalidHint": "If the requesting organization asked a follow-up question about your answers, a new link was sent to you. Please use the link from the most recent email, or contact the requesting organization.",
     "completeSubmissionSummary": "Submission Summary",
     "completeThanks": "Your questionnaire has been submitted successfully. Thank you for your time and cooperation.",
     "fieldQuestionnaire": "Questionnaire",
@@ -4446,7 +6355,8 @@
     "fieldQuestionsAnswered": "Questions Answered",
     "fieldEvidenceFiles": "Evidence Files",
     "completeCloseNoContact": "You may close this window.",
-    "documentTitle": "ARCTOS — Supplier Portal"
+    "documentTitle": "ARCTOS — Supplier Portal",
+    "fieldContact": "Contact person"
   },
   "ddResults": {
     "title": "Due Diligence Results",
@@ -4461,11 +6371,78 @@
     "gap": "Gap identified",
     "improved": "Improved",
     "declined": "Declined",
-    "unchanged": "Unchanged"
+    "unchanged": "Unchanged",
+    "acceptSuccess": "Assessment accepted",
+    "acceptFailed": "The assessment could not be accepted",
+    "accepted": "Accepted on {date}",
+    "notSubmitted": "Only a submitted questionnaire can be accepted",
+    "noResults": "No results available",
+    "question": "Question",
+    "yes": "Yes",
+    "no": "No",
+    "showMore": "Show all",
+    "showLess": "Show less",
+    "evidenceMissing": "Evidence missing",
+    "evidenceLinked": "Evidence linked",
+    "reopened": "Reopened for the supplier to clarify",
+    "rating": {
+      "title": "Questionnaire rating",
+      "satisfactory": "Satisfactory",
+      "needs_improvement": "Needs improvement",
+      "insufficient": "Insufficient",
+      "not_scored": "Not scored",
+      "basis": "Achieved: {percent}% of the points. Satisfactory from {satisfactory}% with no evidence missing, insufficient below {needsImprovement}%.",
+      "notScoredHint": "This questionnaire awards no points.",
+      "missingEvidence": "{count, plural, =0 {No evidence missing} one {# required piece of evidence missing} other {# required pieces of evidence missing}}"
+    },
+    "gaps": {
+      "title": "Gaps",
+      "description": "Questions scoring below their maximum"
+    },
+    "scan": {
+      "clean": "Clean",
+      "pending": "Scan pending",
+      "infected": "Infected",
+      "skipped": "Not scanned",
+      "error": "Scan failed",
+      "unknown": "Unknown"
+    },
+    "comparison": {
+      "previousRun": "Run of {date}: {previous}% – now {current}%",
+      "noMatch": "No comparable sections in the previous run."
+    },
+    "accept": {
+      "title": "Accept assessment",
+      "description": "Accepting completes the due diligence review. The vendor's last assessment date and its next assessment date are recorded.",
+      "comment": "Comment (optional)",
+      "confirm": "Accept",
+      "cancel": "Cancel",
+      "commentLabel": "Acceptance comment"
+    },
+    "clarification": {
+      "title": "Request clarification from the supplier",
+      "description": "The questionnaire is reopened for the supplier. They receive your message and a new link by email; the previous link stops working.",
+      "message": "Message to the supplier",
+      "messagePlaceholder": "e.g. Please upload the current certificate and explain the exception.",
+      "messageRequired": "Please enter a message.",
+      "questions": "Questions concerned (optional)",
+      "send": "Request clarification",
+      "cancel": "Cancel",
+      "success": "The questionnaire was sent back to the supplier for clarification.",
+      "mailNotSent": "The questionnaire was sent back, but the email could not be sent. Please send the supplier this link: {url}",
+      "failed": "The clarification could not be requested.",
+      "conflict": "Only a submitted questionnaire that has not been accepted can be sent back for clarification.",
+      "history": "Clarification requests",
+      "requestedBy": "Requested by {name} on {date}",
+      "requestedOn": "Requested on {date}",
+      "open": "Open",
+      "resolvedOn": "Answered on {date}",
+      "flaggedQuestions": "Questions concerned"
+    }
   },
   "esg": {
     "title": "ESG & Sustainability",
-    "dashboard": "ESG Dashboard â€” Key metrics at a glance",
+    "dashboard": "ESG Dashboard — Key metrics at a glance",
     "refresh": "Refresh",
     "totalMetrics": "Total Metrics",
     "activeTargets": "Active Targets",
@@ -4542,7 +6519,14 @@
         "investor": "Investor",
         "ngo": "NGO",
         "regulator": "Regulator"
-      }
+      },
+      "averageOfVotes": "Average of {count} votes",
+      "start": "Start assessment",
+      "seedTopics": "Load ESRS topics",
+      "submitVote": "Submit vote",
+      "draftHint": "Load the ESRS topics and start the assessment to collect votes.",
+      "inProgressHint": "Select a topic in the table to record votes. Finalizing computes the scores from the votes.",
+      "actionFailed": "The action could not be completed. Check the status of the assessment and try again."
     },
     "datapoints": {
       "title": "ESRS Datapoints",
@@ -4587,10 +6571,10 @@
     "emissions": {
       "title": "Scope Emissions",
       "subtitle": "GHG emissions tracking by scope",
-      "scope1": "Scope 1 â€” Direct",
-      "scope2Location": "Scope 2 â€” Location-Based",
-      "scope2Market": "Scope 2 â€” Market-Based",
-      "scope3": "Scope 3 â€” Value Chain",
+      "scope1": "Scope 1 — Direct",
+      "scope2Location": "Scope 2 — Location-Based",
+      "scope2Market": "Scope 2 — Market-Based",
+      "scope3": "Scope 3 — Value Chain",
       "activityData": "Activity Data",
       "emissionFactor": "Emission Factor",
       "totalCo2e": "Total CO₂e",
@@ -4602,6 +6586,60 @@
         "scope1": "Scope 1",
         "scope2": "Scope 2",
         "scope3": "Scope 3"
+      },
+      "yearLabel": "Reporting year",
+      "newSourceButton": "New source",
+      "recordButton": "Record activity data",
+      "withoutFactor": "{count} entries without a matching emission factor (counted as 0 t)",
+      "factorMissing": "Saved, but no emission factor matches this source and unit, so the entry counts as 0 t CO₂e.",
+      "noSources": "Create an emission source first.",
+      "saveFailed": "Saving failed.",
+      "deleteConfirm": "Delete this activity data entry?",
+      "deleteFailed": "Deleting failed.",
+      "form": {
+        "scope": "Scope",
+        "scope3Category": "Scope 3 category",
+        "sourceName": "Name",
+        "sourceType": "Activity type",
+        "fuelType": "Fuel or variant",
+        "facility": "Facility",
+        "source": "Emission source",
+        "selectSource": "Select a source",
+        "periodStart": "Period start",
+        "periodEnd": "Period end",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "dataQuality": "Data quality",
+        "method": "Scope 2 method",
+        "locationBased": "Location-based",
+        "marketBased": "Market-based",
+        "evidence": "Evidence reference",
+        "none": "None"
+      },
+      "sourceTypes": {
+        "stationary_combustion": "Stationary combustion",
+        "mobile_combustion": "Mobile combustion",
+        "process_emissions": "Process emissions",
+        "fugitive_emissions": "Fugitive emissions",
+        "electricity": "Electricity",
+        "district_heating": "District heating",
+        "business_travel": "Business travel",
+        "commuting": "Employee commuting",
+        "waste": "Waste",
+        "water": "Water",
+        "purchased_goods": "Purchased goods and services",
+        "other": "Other"
+      },
+      "manageSourcesButton": "Manage sources",
+      "manage": {
+        "hint": "Name and facility can be changed at any time. A retired source accepts no new activity data; its recorded data and CO₂e remain. Scope, category, activity type and fuel are fixed once a source has activity data.",
+        "status": "Status",
+        "active": "Active",
+        "retired": "Retired",
+        "edit": "Edit source",
+        "retire": "Retire",
+        "reactivate": "Reactivate",
+        "actions": "Actions"
       }
     },
     "targets": {
@@ -4647,6 +6685,17 @@
         "in_review": "In Review",
         "approved": "Approved",
         "published": "Published"
+      },
+      "actionFailed": "The action failed.",
+      "noMaterialTopics": "No material topics yet. Finalise the materiality assessment of this year first.",
+      "gapIssue": {
+        "no_metric": "No metric mapped",
+        "no_value": "No value in the reporting year"
+      },
+      "completenessStatus": {
+        "ok": "OK",
+        "partial": "Partial",
+        "gap": "Gap"
       }
     },
     "scopes": {
@@ -4714,6 +6763,18 @@
         "approved": "Approved",
         "rejected": "Rejected"
       }
+    },
+    "materialityYear": {
+      "yes": "Yes",
+      "no": "No",
+      "tooltipImpact": "Impact",
+      "tooltipFinancial": "Financial"
+    },
+    "riskBridge": {
+      "title": "ESG risks in ERM",
+      "materialRisks": "Material ESG risks (IRO)",
+      "synced": "Synchronised to the ERM register",
+      "notSynced": "{count, plural, one {# risk not yet synchronised.} other {# risks not yet synchronised.}}"
     }
   },
   "intelligence": {
@@ -4756,7 +6817,9 @@
       "slaConfigDescription": "Set the maximum number of days to resolve findings by severity",
       "days": "days",
       "saveSla": "Save SLA Configuration",
-      "noData": "No finding data available"
+      "noData": "No finding data available",
+      "ttrStats": "{avg}d avg / {median}d median (n={count})",
+      "openCount": "{count} open"
     },
     "regulatory": {
       "title": "Regulatory Intelligence",
@@ -4808,8 +6871,17 @@
       "tokens": "Tokens",
       "cost": "Cost",
       "avgLatency": "Avg. Latency",
-      "noData": "No AI usage data available"
-    }
+      "noData": "No AI usage data available",
+      "templates": {
+        "control-suggestions": "Control suggestions",
+        "rcm-gap-analysis": "RCM gap analysis",
+        "root-cause-patterns": "Root cause patterns",
+        "test-plan": "Test plan generator",
+        "regulatory-relevance": "Regulatory relevance"
+      },
+      "inOut": "{input} in / {output} out"
+    },
+    "heatmapLoadFailed": "The heatmap data could not be loaded."
   },
   "whistleblowing": {
     "title": "Whistleblowing Cases",
@@ -4855,7 +6927,7 @@
     "contactEmail": "Contact Email",
     "caseNotFound": "Case not found",
     "statisticsTitle": "Whistleblowing Statistics",
-    "statisticsSubtitle": "Anonymized KPIs â€” no case content visible",
+    "statisticsSubtitle": "Anonymized KPIs — no case content visible",
     "noStatistics": "No statistics available",
     "totalYtd": "Reports YTD",
     "previousYear": "Previous Year",
@@ -5135,8 +7207,14 @@
       "departmentAnalysis": "Department Analysis",
       "hoursPerArea": "Hours per Area",
       "calculatedCost": "Calculated Cost",
+      "noDepartment": "No department",
       "week": "Week",
-      "today": "Today"
+      "today": "Today",
+      "editEntry": "Correct time entry",
+      "confirmDelete": "Delete this entry?",
+      "saveFailed": "The time entry could not be saved.",
+      "deleteFailed": "The time entry could not be deleted.",
+      "rowActions": "Actions"
     },
     "roi": {
       "title": "ROI & RONI",
@@ -5145,15 +7223,6 @@
       "roniSection": "Return on Non-Investment / Risk of Non-Investing",
       "topRoi": "Top 10 ROI Measures",
       "roiByArea": "ROI by Area",
-      "penaltyAvoidance": "Compliance Penalty Avoidance",
-      "penaltyDescription": "Potential fines without compliance vs. compliance costs",
-      "potentialFines": "Potential Fines",
-      "complianceCosts": "Compliance Costs",
-      "incidentAvoidance": "Incident Cost Avoidance",
-      "incidentDescription": "Average incident cost x prevented incidents (CES > 80)",
-      "avgIncidentCost": "Avg. Incident Cost",
-      "preventedIncidents": "Prevented Incidents",
-      "avoided": "Avoided",
       "investment": "Investment",
       "riskReduction": "Risk Reduction",
       "roiPercent": "ROI %",
@@ -5169,10 +7238,12 @@
       "inherentAle": "Inherent ALE",
       "probability": "Probability",
       "treatmentStatus": "Treatment",
-      "roniReturn": "RONI Return (CFO)",
-      "roniRisk": "RONI Risk (CISO)",
+      "roniReturn": "Result of not investing (CFO)",
+      "roniRisk": "Additional risk if not invested (CISO)",
+      "roniCfoHint": "Investment saved minus the risk reduction forgone per year. Negative: not investing costs more than it saves.",
+      "roniCisoHint": "Expected annual loss carried in addition when the risk's treatments are not carried out.",
       "roiVsRoni": "ROI vs. RONI Comparison",
-      "roiVsRoniDescription": "Investment costs vs. cost of non-investment",
+      "roiVsRoniDescription": "Investment costs vs. risk reduction forgone without the investment",
       "invested": "Invested",
       "nonInvested": "Non-Invested (RONI)",
       "scenarioSlider": "Budget Cut Scenario",
@@ -5184,7 +7255,21 @@
       "totalBudget": "Total Budget",
       "cutAmount": "Cut Amount",
       "noRoiData": "No ROI data available",
-      "noRoniData": "No RONI data available"
+      "noRoniData": "No RONI data available",
+      "entity": "Measure",
+      "risk": "Risk",
+      "acceptedRisks": "{count, plural, =0 {No risk is accepted} one {from # accepted risk} other {from # accepted risks}}",
+      "entityTypes": {
+        "control": "Control",
+        "risk_treatment": "Risk treatment",
+        "risk": "Risk"
+      },
+      "methods": {
+        "ale_reduction": "ALE reduction",
+        "penalty_avoidance": "Penalty avoidance",
+        "incident_prevention": "Incident prevention",
+        "roni": "RONI"
+      }
     },
     "report": {
       "title": "Executive Report",
@@ -5196,7 +7281,7 @@
       "delta": "Delta",
       "topInvestments": "Top 5 Investments by ROI",
       "roniHighlight": "RONI Highlight",
-      "roniRecommendation": "Accepted risks with total ALE of {ale} - Recommendation: Prioritized treatment for Top-3",
+      "roniRecommendation": "Accepted risks with a total ALE of {ale}. Recommendation: treat the three largest first.",
       "decisionMatrix": "ROI vs. RONI Decision Matrix",
       "cost": "Cost",
       "expectedBenefit": "Expected Benefit",
@@ -5209,11 +7294,13 @@
       "change": "Change",
       "exportPdf": "Export PDF",
       "sendEmail": "Send via Email",
-      "noReportData": "No report data available for this year"
+      "noReportData": "No report data available for this year",
+      "notAvailable": "not available"
     },
     "currency": "EUR",
     "expandRow": "Show sub-budgets",
-    "collapseRow": "Hide sub-budgets"
+    "collapseRow": "Hide sub-budgets",
+    "currencyLabel": "Currency"
   },
   "branding": {
     "title": "Corporate Design & Branding",
@@ -5293,7 +7380,16 @@
     "widgetDataBreach": "Data Breach Status",
     "widgetDocumentRecent": "Recent Documents",
     "widgetWbStatistics": "Whistleblowing Stats",
-    "widgetAssetOverview": "Asset Overview"
+    "widgetAssetOverview": "Asset Overview",
+    "previewSample": {
+      "button": "Button",
+      "columnA": "Column A",
+      "columnB": "Column B",
+      "data": "Data {n}",
+      "value": "Value {n}",
+      "badge": "Badge {n}"
+    },
+    "emailPreviewFooter": "{orgName} · Powered by ARCTOS"
   },
   "rcsa": {
     "title": "Risk & Control Self-Assessment",
@@ -5331,7 +7427,8 @@
         "draft": "Draft",
         "active": "Active",
         "closed": "Closed",
-        "archived": "Archived"
+        "archived": "Archived",
+        "completed": "Completed"
       },
       "freq": {
         "quarterly": "Quarterly",
@@ -5347,7 +7444,12 @@
       "role": {
         "risk_owner": "All Risk Owners",
         "control_owner": "All Control Owners"
-      }
+      },
+      "emptyTitle": "No campaigns yet",
+      "emptyHint": "Create your first RCSA campaign",
+      "createAction": "Create campaign",
+      "progress": "{completed}/{total} completed",
+      "dueOn": "Due: {date}"
     },
     "tab": {
       "overview": "Overview",
@@ -5441,10 +7543,16 @@
       "days": "days",
       "daysLeft": "days left",
       "comment": "Comment",
-      "confidence": "Confidence Level"
+      "confidence": "Confidence Level",
+      "refresh": "Refresh"
     },
     "campaigns": "RCSA campaigns",
-    "campaignsSubtitle": "Manage risk & control self-assessments"
+    "campaignsSubtitle": "Manage risk & control self-assessments",
+    "errors": {
+      "submitFailed": "Failed to submit the assessment",
+      "saveCampaignFailed": "Failed to save the campaign",
+      "launchCampaignFailed": "Failed to launch the campaign"
+    }
   },
   "policies": {
     "loading": "Loading...",
@@ -5553,7 +7661,9 @@
       "daysRemaining": "days remaining",
       "readAndAcknowledge": "Read & Acknowledge",
       "failedQuiz": "Quiz failed",
-      "backToList": "Back to list"
+      "backToList": "Back to list",
+      "attestationsOpen": "{count, plural, one {One attestation is waiting for you.} other {# attestations are waiting for you.}}",
+      "toAttestations": "Go to “My attestations”"
     },
     "acknowledge": {
       "documentContent": "Document Content",
@@ -5592,6 +7702,29 @@
       "overdueShort": "overdue",
       "noActiveDistributions": "No active distributions",
       "noDepartmentData": "No department data available"
+    },
+    "myAttestations": {
+      "title": "My attestations",
+      "description": "Training records, rights recertifications and access reviews that need your confirmation",
+      "open": "Open",
+      "noneOpen": "No open attestations.",
+      "answered": "Answered",
+      "dueBy": "Due by {date}",
+      "controls": "Concerns",
+      "confirm": "I confirm",
+      "decline": "Decline",
+      "declineReason": "Reason for declining",
+      "declineHint": "The person responsible receives your reason as a task to follow up.",
+      "error": "Your answer could not be saved.",
+      "confirmed": "Confirmed.",
+      "declined": "Declined; the person responsible has been informed."
+    },
+    "errors": {
+      "submitAcknowledgmentFailed": "Failed to submit acknowledgment",
+      "createDistributionFailed": "Failed to create distribution",
+      "createdButActivateFailed": "Distribution created, but it could not be activated",
+      "activateFailed": "Failed to activate",
+      "closeFailed": "Failed to close"
     }
   },
   "calendar": {
@@ -5639,13 +7772,38 @@
       "review": "Review",
       "training": "Training",
       "deadline": "Deadline",
-      "other": "Other"
+      "other": "Other",
+      "audit_plan": "Audit planning",
+      "control_test": "Control test",
+      "dsr_deadline": "Data subject request deadline",
+      "breach_deadline": "Breach notification deadline",
+      "contract_expiry": "Contract expiry",
+      "ropa_review": "RoPA review",
+      "bcp_exercise": "BC exercise",
+      "esg_deadline": "ESG report deadline",
+      "rcsa_deadline": "RCSA campaign end",
+      "finding_due": "Remediation deadline"
+    },
+    "sourceTitle": {
+      "audit_plan": "Audit start: {subject}",
+      "control_test": "Control test: {subject}",
+      "control_test_design_effectiveness": "Design test: {subject}",
+      "control_test_operating_effectiveness": "Effectiveness test: {subject}",
+      "dsr_deadline": "Data subject request due: {subject}",
+      "breach_deadline": "72-hour notification deadline: {subject}",
+      "contract_expiry": "Contract expiry: {subject}",
+      "ropa_review": "RoPA review: {subject}",
+      "bcp_exercise": "BC exercise: {subject}",
+      "esg_deadline": "ESG report due {subject}",
+      "rcsa_deadline": "RCSA campaign ends: {subject}",
+      "finding_due": "Remediation due: {subject}"
     },
     "recurrences": {
       "none": "None",
       "weekly": "Weekly",
       "monthly": "Monthly",
       "quarterly": "Quarterly",
+      "semiannually": "Semi-annually",
       "annually": "Annually"
     },
     "capacity": {
@@ -5653,6 +7811,43 @@
       "low": "1-2 events",
       "medium": "3-5 events",
       "high": "6+ events"
+    },
+    "moduleManual": "Manual",
+    "fromTemplate": {
+      "open": "Create from template",
+      "title": "Create events from templates",
+      "intro": "Pick one or more templates. Each template creates a recurring event with the template's cadence.",
+      "startDate": "Earliest first date",
+      "owner": "Responsible",
+      "ownerNone": "Creator of the event",
+      "loading": "Loading templates …",
+      "loadError": "The templates could not be loaded.",
+      "empty": "There are no templates.",
+      "frameworks": "Frameworks",
+      "responsibleRole": "Suggested role: {role}",
+      "duration": "{days, plural, one {# day} other {# days}}",
+      "firstDueDate": "First date",
+      "moduleDisabled": "Module {module} is not enabled",
+      "alreadyApplied": "Already in the calendar from {dates}",
+      "submit": "{count, plural, one {Apply # template} other {Apply # templates}}",
+      "submitting": "Applying …",
+      "cancel": "Cancel",
+      "result": "{created, plural, =0 {No event created} one {# event created} other {# events created}}, {skipped, plural, =0 {none skipped} one {# already present} other {# already present}}.",
+      "error": "The events could not be created."
+    },
+    "occurrence": {
+      "date": "Date",
+      "recurrence": "Recurrence",
+      "fromTemplate": "From template “{name}”",
+      "status": "Status",
+      "open": "Open",
+      "completed": "Done",
+      "complete": "Mark as done",
+      "reopen": "Reopen",
+      "next": "Next date: {date}",
+      "noNext": "No further date in this series.",
+      "error": "The status could not be changed.",
+      "close": "Close"
     }
   },
   "calendarSettings": {
@@ -5677,12 +7872,12 @@
     "outlookStep1": "Open Outlook and go to Calendar view",
     "outlookStep2": "Click 'Add calendar' > 'From internet'",
     "outlookStep3": "Paste the subscription URL",
-    "outlookStep4": "Click 'OK' â€” the calendar will sync automatically",
+    "outlookStep4": "Click 'OK' — the calendar will sync automatically",
     "googleSetup": "Google Calendar",
     "googleStep1": "Open Google Calendar settings",
     "googleStep2": "Click 'Add other calendars' > 'From URL'",
     "googleStep3": "Paste the subscription URL",
-    "googleStep4": "Click 'Add calendar' â€” it may take a few hours to sync"
+    "googleStep4": "Click 'Add calendar' — it may take a few hours to sync"
   },
   "platform": {
     "whereUsed": {
@@ -5694,7 +7889,32 @@
       "totalAffected": "Total affected entities",
       "directlyAffected": "Directly affected",
       "indirectlyAffected": "Indirectly affected (depth {depth})",
-      "noImpact": "No downstream impact detected."
+      "noImpact": "No downstream impact detected.",
+      "groups": {
+        "risk": "Risks",
+        "control": "Controls",
+        "process": "Processes",
+        "process_step": "Process steps",
+        "asset": "Assets",
+        "document": "Documents",
+        "finding": "Findings",
+        "incident": "Incidents",
+        "vendor": "Vendors",
+        "audit": "Audits",
+        "kri": "KRIs"
+      },
+      "relationships": {
+        "mitigates": "mitigates",
+        "affects": "affects",
+        "implemented_in": "implemented in",
+        "documented_in": "documented in",
+        "found_in": "found in",
+        "affected": "affected",
+        "tested_by": "tested by",
+        "linked_to": "linked to",
+        "depends_on": "depends on"
+      },
+      "loadFailed": "The references could not be loaded."
     },
     "webhooks": {
       "title": "Webhooks",
@@ -5730,7 +7950,18 @@
       "refresh": "Refresh",
       "noDeliveries": "No deliveries yet.",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "templateTypes": {
+        "generic": "Generic JSON",
+        "slack": "Slack",
+        "teams": "Microsoft Teams"
+      },
+      "deliveryStatus": {
+        "delivered": "Delivered",
+        "failed": "Failed",
+        "retrying": "Retrying",
+        "pending": "Pending"
+      }
     },
     "events": {
       "title": "Event Log",
@@ -5749,7 +7980,13 @@
       "payload": "Payload (Before / After)",
       "by": "by",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "types": {
+        "created": "Created",
+        "updated": "Updated",
+        "deleted": "Deleted",
+        "status_changed": "Status changed"
+      }
     }
   },
   "boardKpi": {
@@ -5841,11 +8078,15 @@
   "ai": {
     "disclosureLabel": "AI transparency notice",
     "providerLine": "Provider: {provider} · Model: {model} · Processed in: {country}",
-    "humanReviewRequired": "The result is a suggestion and must be reviewed before it is accepted."
+    "humanReviewRequired": "The result is a suggestion and must be reviewed before it is accepted.",
+    "notice": {
+      "local": "AI-generated suggestion. Processing took place exclusively on a model in the operator's network; the content did not leave the installation. Please review it on its merits — the output may be wrong.",
+      "third_country": "AI-generated suggestion. To produce it, the underlying content was sent to {controller} ({country}). Please review it on its merits — the output may be wrong."
+    }
   },
   "table": {
     "noResults": "No entries found.",
-    "rowCount": "{count} rows",
+    "rowCount": "{count, plural, one {# row} other {# rows}}",
     "pageOf": "Page {page} of {total}",
     "previousPage": "Previous page",
     "nextPage": "Next page",
@@ -5928,6 +8169,751 @@
     "notMailedDetail": "The invitation exists, but no email was sent - the address is suppressed, or three unused invitation links are already outstanding for it. Ask the person to use one of the links they already received.",
     "invite": "Invite",
     "close": "Close",
-    "failed": "The invitation could not be created."
+    "failed": "The invitation could not be created.",
+    "title": "Invite a new user",
+    "emailPlaceholder": "colleague@company.com",
+    "language": "Invitation language",
+    "languageDe": "German",
+    "languageEn": "English"
+  },
+  "auditLabels": {
+    "actions": {
+      "create": "Created",
+      "update": "Updated",
+      "delete": "Deleted",
+      "restore": "Restored",
+      "status_change": "Status changed",
+      "approve": "Approved",
+      "reject": "Rejected",
+      "assign": "Assigned",
+      "unassign": "Unassigned",
+      "upload_evidence": "Evidence uploaded",
+      "delete_evidence": "Evidence deleted",
+      "acknowledge": "Acknowledged",
+      "export": "Exported",
+      "bulk_update": "Bulk-updated",
+      "comment": "Commented",
+      "link": "Linked",
+      "unlink": "Unlinked"
+    },
+    "entities": {
+      "soa_entry": "SoA entry",
+      "control": "control",
+      "asset": "asset",
+      "risk": "risk",
+      "risk_control": "risk–control link",
+      "risk_asset": "risk–asset link",
+      "risk_treatment": "risk treatment",
+      "risk_scenario": "IS risk scenario",
+      "document": "document",
+      "task": "task",
+      "vulnerability": "vulnerability",
+      "threat": "threat",
+      "asset_classification": "asset classification",
+      "vendor": "vendor",
+      "finding": "finding",
+      "isms_corrective_action": "corrective action",
+      "isms_nonconformity": "nonconformity",
+      "security_incident": "security incident",
+      "audit": "audit",
+      "audit_plan": "audit plan",
+      "audit_plan_item": "audit plan item",
+      "assessment_run": "assessment",
+      "assessment_control_eval": "control evaluation",
+      "management_review": "management review",
+      "module_config": "module configuration",
+      "work_item": "work item",
+      "entity_reference": "link",
+      "org_active_catalog": "catalogue activation",
+      "process": "process",
+      "contract": "contract",
+      "incident": "incident",
+      "kri": "KRI",
+      "dpia": "DPIA",
+      "dsr": "data subject request",
+      "data_breach": "data breach",
+      "ropa_entry": "processing activity",
+      "user": "user",
+      "organization": "organisation",
+      "evidence": "evidence",
+      "process_step": "process step",
+      "esg_metric": "ESG metric"
+    },
+    "systemActor": "System"
+  },
+  "enums": {
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "inactive": "Inactive",
+      "open": "Open",
+      "closed": "Closed",
+      "new": "New",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "complete": "Complete",
+      "done": "Done",
+      "pending": "Pending",
+      "planned": "Planned",
+      "planning": "Planning",
+      "scheduled": "Scheduled",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "archived": "Archived",
+      "under_review": "Under review",
+      "in_review": "In review",
+      "review": "In review",
+      "pending_approval": "Pending approval",
+      "cancelled": "Cancelled",
+      "canceled": "Cancelled",
+      "overdue": "Overdue",
+      "published": "Published",
+      "submitted": "Submitted",
+      "resolved": "Resolved",
+      "accepted": "Accepted",
+      "failed": "Failed",
+      "success": "Successful",
+      "succeeded": "Succeeded",
+      "running": "Running",
+      "queued": "Queued",
+      "expired": "Expired",
+      "received": "Received",
+      "verified": "Verified",
+      "processing": "Processing",
+      "not_started": "Not started",
+      "on_hold": "On hold",
+      "paused": "Paused",
+      "deprecated": "Deprecated",
+      "retired": "Retired",
+      "superseded": "Superseded",
+      "implemented": "Implemented",
+      "partially_implemented": "Partially implemented",
+      "not_implemented": "Not implemented",
+      "not_applicable": "Not applicable",
+      "effective": "Effective",
+      "partially_effective": "Partially effective",
+      "ineffective": "Ineffective",
+      "not_tested": "Not tested",
+      "identified": "Identified",
+      "assessed": "Assessed",
+      "treated": "Treated",
+      "mitigated": "Mitigated",
+      "monitoring": "Monitoring",
+      "remediation": "Remediation",
+      "remediated": "Remediated",
+      "investigating": "Investigating",
+      "contained": "Contained",
+      "detected": "Detected",
+      "reported": "Reported",
+      "acknowledged": "Acknowledged",
+      "escalated": "Escalated",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "signed": "Signed",
+      "terminated": "Terminated",
+      "suspended": "Suspended",
+      "valid": "Valid",
+      "invalid": "Invalid",
+      "error": "Error",
+      "warning": "Warning",
+      "ok": "OK",
+      "passed": "Passed",
+      "fail": "Failed",
+      "pass": "Passed",
+      "partial": "Partial",
+      "compliant": "Compliant",
+      "non_compliant": "Non-compliant",
+      "partially_compliant": "Partially compliant",
+      "not_assessed": "Not assessed",
+      "fieldwork": "Fieldwork",
+      "reporting": "Reporting",
+      "preparation": "Preparation",
+      "follow_up": "Follow-up",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "connected": "Connected",
+      "disconnected": "Disconnected",
+      "unknown": "Unknown",
+      "reopened": "Reopened",
+      "withdrawn": "Withdrawn",
+      "requested": "Requested",
+      "invited": "Invited",
+      "in_preparation": "In preparation",
+      "awaiting_approval": "Awaiting approval",
+      "awaiting_response": "Awaiting response",
+      "evaluated": "Evaluated",
+      "overdue_review": "Review overdue",
+      "renewal": "Renewal",
+      "negotiation": "Negotiation",
+      "generating": "Generating",
+      "reviewed": "Reviewed",
+      "registered": "Registered",
+      "responded": "Responded",
+      "shared": "Shared",
+      "revoked": "Revoked",
+      "deferred": "Deferred",
+      "skipped": "Skipped",
+      "covered": "Covered",
+      "partially_covered": "Partially covered",
+      "not_covered": "Not covered",
+      "assigned": "Assigned",
+      "trialing": "Trial",
+      "past_due": "Past due",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "void": "Void",
+      "uncollectible": "Uncollectible",
+      "retrying": "Retrying",
+      "pending_review": "Pending review",
+      "merged": "Merged",
+      "scanning": "Scanning",
+      "preview": "Preview",
+      "maintenance": "Maintenance",
+      "configuring": "Configuring",
+      "validated": "Validated",
+      "suggested": "Suggested",
+      "dismissed": "Dismissed",
+      "executed": "Executed",
+      "idle": "Idle",
+      "installed": "Installed",
+      "uninstalled": "Uninstalled",
+      "generated": "Generated",
+      "filed": "Filed",
+      "tagged": "Tagged",
+      "validating": "Validating",
+      "in_effect": "In effect",
+      "upcoming": "Upcoming",
+      "analyzed": "Analysed",
+      "assessing": "Assessing",
+      "triaged": "Triaged",
+      "actioned": "Actioned",
+      "monitored": "Monitored",
+      "not_relevant": "Not relevant",
+      "relevant": "Relevant",
+      "final": "Final",
+      "finalized": "Finalised",
+      "prepared": "Prepared",
+      "presented": "Presented",
+      "distributed": "Distributed",
+      "partially_failed": "Partially failed",
+      "needs_improvement": "Needs improvement",
+      "destroyed": "Destroyed",
+      "closing": "Closing",
+      "not_effective": "Not effective"
+    },
+    "severity": {
+      "info": "Info",
+      "informational": "Informational",
+      "negligible": "Negligible",
+      "insignificant": "Insignificant",
+      "very_low": "Very low",
+      "low": "Low",
+      "minor": "Minor",
+      "moderate": "Moderate",
+      "medium": "Medium",
+      "significant": "Significant",
+      "major": "Major",
+      "high": "High",
+      "very_high": "Very high",
+      "critical": "Critical",
+      "severe": "Severe",
+      "catastrophic": "Catastrophic",
+      "none": "None"
+    },
+    "priority": {
+      "very_low": "Very low",
+      "low": "Low",
+      "medium": "Medium",
+      "normal": "Normal",
+      "high": "High",
+      "very_high": "Very high",
+      "critical": "Critical",
+      "urgent": "Urgent"
+    },
+    "likelihood": {
+      "rare": "Rare",
+      "very_unlikely": "Very unlikely",
+      "unlikely": "Unlikely",
+      "possible": "Possible",
+      "likely": "Likely",
+      "very_likely": "Very likely",
+      "almost_certain": "Almost certain",
+      "certain": "Certain",
+      "very_low": "Very low",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "very_high": "Very high"
+    },
+    "impact": {
+      "negligible": "Negligible",
+      "insignificant": "Insignificant",
+      "minor": "Minor",
+      "moderate": "Moderate",
+      "major": "Major",
+      "severe": "Severe",
+      "catastrophic": "Catastrophic",
+      "very_low": "Very low",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "very_high": "Very high",
+      "critical": "Critical"
+    },
+    "riskLevel": {
+      "very_low": "Very low",
+      "low": "Low",
+      "medium": "Medium",
+      "moderate": "Moderate",
+      "high": "High",
+      "very_high": "Very high",
+      "critical": "Critical",
+      "extreme": "Extreme",
+      "unacceptable": "Unacceptable"
+    },
+    "frequency": {
+      "continuous": "Continuous",
+      "real_time": "Real time",
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "biweekly": "Every two weeks",
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "semi_annual": "Semi-annual",
+      "semi_annually": "Semi-annually",
+      "biannual": "Twice a year",
+      "annual": "Annual",
+      "annually": "Annually",
+      "yearly": "Yearly",
+      "biennial": "Every two years",
+      "ad_hoc": "Ad hoc",
+      "on_demand": "On demand",
+      "event_driven": "Event-driven",
+      "once": "Once"
+    },
+    "result": {
+      "effective": "Effective",
+      "partially_effective": "Partially effective",
+      "ineffective": "Ineffective",
+      "not_tested": "Not tested",
+      "not_applicable": "Not applicable",
+      "not_evaluated": "Not evaluated",
+      "pass": "Passed",
+      "passed": "Passed",
+      "fail": "Failed",
+      "failed": "Failed",
+      "partial": "Partial",
+      "inconclusive": "Inconclusive",
+      "conforming": "Conforming",
+      "nonconforming": "Nonconforming",
+      "compliant": "Compliant",
+      "non_compliant": "Non-compliant",
+      "partially_compliant": "Partially compliant",
+      "satisfactory": "Satisfactory",
+      "needs_improvement": "Needs improvement",
+      "unsatisfactory": "Unsatisfactory",
+      "qualified": "Qualified",
+      "unqualified": "Unqualified",
+      "adverse": "Adverse",
+      "disclaimer": "Disclaimer of opinion",
+      "not_effective": "Not effective"
+    },
+    "legalBasis": {
+      "consent": "Consent (Art. 6(1)(a) GDPR)",
+      "contract": "Performance of a contract (Art. 6(1)(b) GDPR)",
+      "legal_obligation": "Legal obligation (Art. 6(1)(c) GDPR)",
+      "vital_interest": "Vital interests (Art. 6(1)(d) GDPR)",
+      "vital_interests": "Vital interests (Art. 6(1)(d) GDPR)",
+      "public_interest": "Public interest (Art. 6(1)(e) GDPR)",
+      "public_task": "Public interest (Art. 6(1)(e) GDPR)",
+      "legitimate_interest": "Legitimate interests (Art. 6(1)(f) GDPR)",
+      "legitimate_interests": "Legitimate interests (Art. 6(1)(f) GDPR)"
+    },
+    "dsrType": {
+      "access": "Access (Art. 15 GDPR)",
+      "rectification": "Rectification (Art. 16 GDPR)",
+      "erasure": "Erasure (Art. 17 GDPR)",
+      "restriction": "Restriction of processing (Art. 18 GDPR)",
+      "portability": "Data portability (Art. 20 GDPR)",
+      "objection": "Objection (Art. 21 GDPR)",
+      "automated_decision": "Automated decision-making (Art. 22 GDPR)"
+    },
+    "transferMechanism": {
+      "adequacy": "Adequacy decision (Art. 45 GDPR)",
+      "adequacy_decision": "Adequacy decision (Art. 45 GDPR)",
+      "sccs": "Standard contractual clauses (Art. 46(2)(c) GDPR)",
+      "scc": "Standard contractual clauses (Art. 46(2)(c) GDPR)",
+      "bcrs": "Binding corporate rules (Art. 47 GDPR)",
+      "bcr": "Binding corporate rules (Art. 47 GDPR)",
+      "derogation": "Derogation for specific situations (Art. 49 GDPR)",
+      "certification": "Certification (Art. 46(2)(f) GDPR)",
+      "code_of_conduct": "Code of conduct (Art. 46(2)(e) GDPR)"
+    },
+    "source": {
+      "manual": "Manual",
+      "import": "Import",
+      "imported": "Imported",
+      "api": "API",
+      "system": "System",
+      "automatic": "Automatic",
+      "automated": "Automated",
+      "connector": "Connector",
+      "catalog": "Catalogue",
+      "ai": "AI suggestion",
+      "user": "User",
+      "internal": "Internal",
+      "external": "External",
+      "audit": "Audit",
+      "self_assessment": "Self-assessment",
+      "incident": "Incident",
+      "risk_assessment": "Risk assessment",
+      "control_test": "Control test",
+      "management_review": "Management review",
+      "whistleblowing": "Whistleblowing",
+      "regulator": "Regulator",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "employee": "Employee",
+      "other": "Other"
+    },
+    "channel": {
+      "email": "Email",
+      "in_app": "In app",
+      "both": "Email and app",
+      "sms": "SMS",
+      "phone": "Phone",
+      "web": "Web form",
+      "web_form": "Web form",
+      "portal": "Portal",
+      "mail": "Post",
+      "letter": "Letter",
+      "in_person": "In person",
+      "webhook": "Webhook",
+      "teams": "Microsoft Teams",
+      "slack": "Slack",
+      "other": "Other"
+    },
+    "trend": {
+      "up": "Rising",
+      "down": "Falling",
+      "stable": "Stable",
+      "increasing": "Increasing",
+      "decreasing": "Decreasing",
+      "improving": "Improving",
+      "worsening": "Worsening",
+      "deteriorating": "Deteriorating",
+      "new": "New"
+    },
+    "direction": {
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "bidirectional": "Bidirectional",
+      "upstream": "Upstream",
+      "downstream": "Downstream"
+    },
+    "maturity": {
+      "non_existent": "Non-existent",
+      "initial": "Initial",
+      "repeatable": "Repeatable",
+      "managed": "Managed",
+      "defined": "Defined",
+      "quantitatively_managed": "Quantitatively managed",
+      "optimizing": "Optimizing",
+      "optimized": "Optimized"
+    },
+    "yesNo": {
+      "true": "Yes",
+      "false": "No",
+      "yes": "Yes",
+      "no": "No"
+    }
+  },
+  "moduleHelp": {
+    "buttonTitle": "Module handbook",
+    "openLabel": "Open module handbook",
+    "furtherReading": "Further reading",
+    "escHint": "Tip: press Esc to close the handbook."
+  },
+  "errorPages": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The requested page does not exist or has been moved.",
+    "backToDashboard": "Go to dashboard",
+    "unexpected": "An unexpected error has occurred."
+  },
+  "legalPages": {
+    "backHome": "Home",
+    "asOf": "Last updated: {date}",
+    "imprint": {
+      "metaTitle": "Imprint — ARCTOS",
+      "title": "Imprint",
+      "subtitle": "Information pursuant to § 5 DDG (formerly TMG)",
+      "configNotice": "<strong>Configuration notice:</strong> The imprint fields are not configured on this server. Set the variables prefixed with <code>IMPRINT_*</code> in the server <code>.env</code> (see <code>.env.example</code>).",
+      "configNoticeHint": "This notice only appears while required fields are missing.",
+      "provider": "Service provider",
+      "company": "Company",
+      "address": "Address",
+      "city": "City",
+      "representatives": "Authorised representatives",
+      "contact": "Contact",
+      "email": "Email",
+      "phone": "Phone",
+      "registerAndTax": "Register entry & tax",
+      "registerCourt": "Commercial register",
+      "registerNumber": "HRB number",
+      "vatId": "VAT ID (§ 27a UStG)",
+      "businessId": "Business ID (§ 139c AO)",
+      "regulatedProfession": "Regulated profession",
+      "supervisoryAuthority": "Supervisory authority",
+      "professionalTitle": "Professional title",
+      "responsibleForContent": "Responsible for content",
+      "responsibleForContentBasis": "Responsible within the meaning of § 18 (2) MStV",
+      "disputeResolution": "EU dispute resolution",
+      "disputeResolutionPlatform": "The European Commission provides a platform for online dispute resolution (ODR): <link>{url}</link>. You will find our email address above in this imprint.",
+      "disputeResolutionDeclined": "We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.",
+      "additionalNotes": "Further information",
+      "disclaimer": "Disclaimer",
+      "disclaimerContentTitle": "Content of the online service",
+      "disclaimerContent": "The contents of our online service were created with the greatest possible care. However, we accept no liability for their accuracy, completeness or timeliness. As a service provider we are responsible for our own content in accordance with § 7 (1) DDG. Under §§ 8-10 DDG, however, we are not obliged to monitor transmitted or stored third-party information or to investigate circumstances that indicate illegal activity.",
+      "disclaimerLinksTitle": "References and links",
+      "disclaimerLinks": "In the case of direct or indirect references to third-party websites (“hyperlinks”) that lie outside our area of responsibility, liability would only arise if we had knowledge of the contents and it were technically possible and reasonable for us to prevent their use in the event of illegal content.",
+      "copyrightTitle": "Copyright",
+      "copyright": "The content and works created by the site operators are subject to German copyright law. Reproduction, editing, distribution and any kind of exploitation beyond the limits of copyright law require the written consent of the respective author or creator.",
+      "privacyLink": "Privacy policy",
+      "notConfigured": "[not configured]"
+    },
+    "privacy": {
+      "metaTitle": "Privacy policy — ARCTOS",
+      "title": "Privacy policy",
+      "subtitle": "Information pursuant to Art. 13 / 14 GDPR",
+      "controllerTitle": "1. Controller",
+      "controllerIntro": "Controller responsible for the processing of personal data within the meaning of Art. 4 (7) GDPR:",
+      "controllerImprintRef": "You will find the imprint with further contact details at <link>/legal/imprint</link>.",
+      "dpoTitle": "2. Data protection officer",
+      "dpoEmail": "Email:",
+      "processingTitle": "3. Data processing when using the platform",
+      "processingIntro": "ARCTOS is a GRC platform for managing risks, compliance requirements, audits and data protection. The following personal data is processed when it is used:",
+      "processingAccount": "<strong>Account data:</strong> name, email address, password hash, organisation assignment, roles, activity logs (login, actions).",
+      "processingContent": "<strong>Content entries:</strong> all data deliberately entered into the platform by the user (risks, controls, documents, etc.). This data is under the control of the processor or of the controller of the organisation using the platform.",
+      "processingTechnical": "<strong>Technical data:</strong> IP address, user agent, timestamps, pages visited — stored in audit logs to ensure system security (Art. 32 GDPR).",
+      "processingAuditTrail": "<strong>Audit trail:</strong> data changes are stored with a timestamp and the responsible user (statutory retention under HGB § 257, GoBD).",
+      "processingLegalBasis": "<strong>Legal bases:</strong> performance of a contract (Art. 6 (1) (b) GDPR) for account and content data; legitimate interest (Art. 6 (1) (f) GDPR) for security and audit logs; legal obligation (Art. 6 (1) (c) GDPR) for data subject to retention requirements.",
+      "hostingTitle": "4. Hosting",
+      "hostingLocation": "The application is hosted by: <strong>{location}</strong>. The servers of the application itself are located exclusively in the EU; the database, authentication, object storage and secrets do not leave this environment.",
+      "hostingThirdCountry": "A transfer to a third country takes place <strong>only</strong> if the operating organisation expressly enables optional AI functions with a cloud provider. Without this activation the application does not call any external AI provider, and AI functions fail visibly instead of silently falling back. Which providers are permitted for your organisation, and whether one is configured at all, is shown in the “AI policy” setting (section 6).",
+      "hostingProcessorAgreement": "A data processing agreement (DPA) pursuant to Art. 28 GDPR has been concluded with the hosting provider.",
+      "storageTitle": "5. Storage period",
+      "storageAccount": "<strong>Account data:</strong> as long as the account is active; on deletion a 30-day soft-delete period, followed by physical deletion unless a statutory retention obligation applies.",
+      "storageAuditLogs": "<strong>Audit logs:</strong> 10 years (HGB § 257 (4), GoBD-compliant).",
+      "storageContent": "<strong>Content data:</strong> as specified by the organisation using the platform and its retention policy.",
+      "recipientsTitle": "6. Recipients",
+      "recipientsIntro": "Personal data is generally not passed on to third parties, except:",
+      "recipientsHosting": "<strong>Hosting provider</strong> as processor (see above)",
+      "recipientsEmail": "<strong>Email delivery service</strong> for transactional emails (if enabled; DPA in place)",
+      "recipientsAiProviders": "<strong>AI providers</strong> — only if the operating organisation enables AI functions with a cloud provider. Supported are Anthropic (Claude API and Claude CLI, USA), OpenAI (USA), Google Gemini (USA) and the locally operated models Ollama and LM Studio, with which the content does not leave the installation.",
+      "recipientsAiPolicy": "The organisation controls the selection through the AI policy (<code>ai_org_policy</code>): operating mode “local only”, “EU/EEA only” or “all enabled providers”, plus a provider allowlist. If EU data residency is recorded for the organisation, “EU/EEA only” applies automatically until something else is expressly configured. Requests containing personal data are passed exclusively to local models; if none is configured, the request is aborted and <strong>not</strong> forwarded to a cloud provider.",
+      "recipientsAiTransparency": "Every AI response is delivered with a transparency notice naming the provider, model and country of processing. Every call — including every rejected one — is logged with provider, jurisdiction and time in <code>ai_egress_log</code>; the prompt text itself is not stored, only its hash value.",
+      "recipientsAuthorities": "Where legally required: authorities on official order",
+      "rightsTitle": "7. Your rights",
+      "rightsIntro": "Under the GDPR you have the following rights:",
+      "rightsAccess": "<strong>Access</strong> to the stored data concerning you (Art. 15)",
+      "rightsRectification": "<strong>Rectification</strong> of inaccurate data (Art. 16)",
+      "rightsErasure": "<strong>Erasure</strong> (“right to be forgotten”, Art. 17)",
+      "rightsRestriction": "<strong>Restriction</strong> of processing (Art. 18)",
+      "rightsPortability": "<strong>Data portability</strong> in a structured format (Art. 20)",
+      "rightsObjection": "<strong>Objection</strong> to processing (Art. 21)",
+      "rightsComplaint": "<strong>Complaint</strong> to the supervisory authority (Art. 77)",
+      "rightsRequests": "Please send requests in writing or by email to the contact named in the imprint. We respond within the statutory one-month period (Art. 12 (3) GDPR).",
+      "authorityTitle": "8. Supervisory authority",
+      "authorityIntro": "Competent data protection supervisory authority:",
+      "cookiesTitle": "9. Cookies and tracking",
+      "cookiesBody": "ARCTOS uses only technically necessary cookies (a session cookie for authentication). There is no tracking, no advertising and no third-party analytics tools.",
+      "securityTitle": "10. Security measures",
+      "securityIntro": "Technical and organisational measures pursuant to Art. 32 GDPR:",
+      "securityTls": "TLS 1.2+ for all data transfers",
+      "securityPasswords": "Passwords are stored as bcrypt hashes (no plain text)",
+      "securityTenantIsolation": "Tenant isolation at database level (row-level security)",
+      "securityAuditTrail": "Audit trail for all actions that change data",
+      "securityBackups": "Encrypted backups, regular restore tests",
+      "securitySelfHosted": "Self-hosted in the EU for application, database, authentication and object storage — without cloud dependency",
+      "securityAiDisabled": "AI functions are disabled unless expressly enabled by the operating organisation; the choice of provider can be controlled per tenant and is logged",
+      "aiTitle": "11. Use of AI (EU AI Act, Art. 50)",
+      "aiSuggestions": "The application contains AI-supported functions that generate suggestions for specialist staff — for example control and risk suggestions, document drafts, audit checklists and translations. They make no automated decisions with legal effect within the meaning of Art. 22 GDPR; adopting a suggestion always requires a separate action by a person.",
+      "aiException": "One exception is expressly named: the automatic relevance assessment of regulatory notices runs without a human intermediate step. Its results are labelled as AI-generated and “unreviewed”.",
+      "aiRegister": "The complete register of AI functions, with purpose, risk class under the AI Act and whether a person is involved, is available in the application at <code>/api/v1/ai/features</code>.",
+      "additionalTitle": "12. Further information",
+      "imprintLink": "Imprint"
+    }
+  },
+  "apiErrors": {
+    "titles": {
+      "validation": "The input is not valid.",
+      "unauthorized": "Please sign in again.",
+      "forbidden": "You do not have permission to do this.",
+      "not_found": "The item was not found.",
+      "conflict": "The change conflicts with the current state.",
+      "rate_limited": "Too many requests. Please try again in a moment.",
+      "internal": "An unexpected error occurred.",
+      "module_disabled": "This module is not enabled for your organisation.",
+      "rls_denied": "This item does not belong to your organisation.",
+      "unprocessable": "The request could not be processed with these values.",
+      "precondition_failed": "A precondition for this action is not met.",
+      "method_not_allowed": "This action is not possible here.",
+      "unsupported_media_type": "This file format is not supported.",
+      "service_unavailable": "The service is temporarily unavailable.",
+      "upstream_unavailable": "The database is temporarily unavailable. Please try again in a moment.",
+      "fk_persistence_mismatch": "The item could not be saved completely; nothing was changed.",
+      "pdf_render_failed": "The PDF could not be generated.",
+      "unknown": "The request failed."
+    },
+    "details": {
+      "db_unique": "An item with these values already exists. Change the conflicting field.",
+      "db_foreign_key": "A linked item does not exist or is not visible to your organisation.",
+      "db_not_null": "A required field is empty.",
+      "db_check": "A value is outside the permitted range.",
+      "db_exclusion": "The item overlaps an existing one.",
+      "db_enum_value": "A field contains a value that “{type}” does not provide for.",
+      "db_type_format": "A field does not contain a valid value of type “{type}”.",
+      "db_format": "A field has the wrong format.",
+      "db_too_long": "A value is too long.",
+      "db_date_range": "A date is outside the permitted range.",
+      "db_invalid_parameter": "A parameter is not valid for this action.",
+      "db_invalid_value": "The request could not be processed with these values.",
+      "pagination_invalid": "Invalid page setting in the parameter “{field}”.",
+      "request_invalid": "The input is not valid. Please check the marked fields.",
+      "invalid_transition": "This status change is not allowed.",
+      "json_invalid": "The request did not contain valid data. Please reload the page and try again.",
+      "module_read_only": "This module is in preview and read-only.",
+      "upload_malware": "The file was rejected because the virus scan found malware.",
+      "upload_scan_unavailable": "The virus scan is currently unavailable; the file was not accepted. Please try again later.",
+      "file_too_large": "The file is too large.",
+      "file_type_not_allowed": "This file type is not allowed here.",
+      "file_missing": "No file was sent.",
+      "link_invalid": "This link is invalid, has expired or has already been used.",
+      "concurrent_change": "The item was changed in the meantime. Please reload the page.",
+      "bulk_limit": "At most 100 items at a time.",
+      "already_exists": "This item already exists.",
+      "already_processed": "This step has already been carried out and cannot be repeated.",
+      "not_submitted": "The item has not been submitted yet.",
+      "record_locked": "This item is completed and can no longer be changed.",
+      "related_not_in_org": "A linked item (for example a person or an object) does not belong to your organisation.",
+      "date_range_invalid": "The dates do not fit together or lie outside the permitted period.",
+      "not_implemented": "This function is not available yet.",
+      "field_required": "A required entry is missing.",
+      "status_precondition": "This action is not possible in the item’s current status.",
+      "only_draft_editable": "This is only possible while the item is still a draft.",
+      "results_not_computed": "The results are only available once the campaign has been closed. Close the campaign first.",
+      "campaign_not_active": "The campaign is not active (any more).",
+      "deadline_passed": "The deadline has already passed.",
+      "exception_not_resolved": "Only a resolved exception can be reopened.",
+      "exception_resolved": "The exception is resolved. Reopen it first if you want to change or delete it.",
+      "already_accepted": "The questionnaire has already been accepted.",
+      "already_linked": "This link or assignment exists already.",
+      "self_reference": "An item cannot be linked to itself or be its own parent.",
+      "segregation_of_duties": "Segregation of duties: this step must be carried out by someone other than the person who created or prepared the item.",
+      "open_review_notes": "Open review notes have to be dealt with before the working paper can count as reviewed.",
+      "qa_reviewer_not_independent": "The QA reviewer must be independent of the engagement team (IIA 1130). Choose someone who neither leads the audit nor is on its team or allocated to it.",
+      "qa_checklist_incomplete": "Assess every checklist item first, then complete the QA review.",
+      "legal_hold": "The document is under legal hold and must neither be changed nor erased. Lift the legal hold first.",
+      "legal_hold_active": "The document is under legal hold and must not be erased. Lift the legal hold first.",
+      "document_released": "The document is released. Move it back to draft before changing its content or files.",
+      "document_not_published": "This is only possible for published documents.",
+      "acknowledgement_not_required": "No acknowledgement is required for this document.",
+      "watermark_required": "This released document may only be handed out as a marked controlled copy, but the watermark could not be applied. Upload the PDF again without password or permission protection.",
+      "storage_integrity_mismatch": "The stored file no longer matches its recorded checksum, so the download was refused. Please inform your administrator.",
+      "integrity_hash_missing": "No checksum is on record for this file because it was uploaded before integrity checks were introduced.",
+      "reference_only": "This evidence only points to a location outside the platform; no file is stored for it.",
+      "not_stored": "No file is stored for this record.",
+      "file_signed": "This file is the signed copy of a signature request and therefore cannot be deleted.",
+      "version_already_current": "This version is the current one already.",
+      "retention_exception_active": "An active retention exception (legal hold) prevents this deletion.",
+      "malware_detected": "The file was refused because the virus scan detected malware.",
+      "infected": "The virus scan flagged this file as infected, so it cannot be opened.",
+      "scan_unavailable": "The virus scan cannot be reached right now, so the file was not accepted. Please try again later.",
+      "content_type_mismatch": "The file’s content does not match its file type, or that type is not allowed here.",
+      "storage_failed": "Storing the file failed. Please try again.",
+      "pdf_not_stampable": "No marking can be added to this PDF. Upload it without password or permission protection.",
+      "format_not_available": "This export format is not available; please choose PDF.",
+      "entity_not_found": "The item the evidence is meant for does not exist.",
+      "catalog_not_active": "The catalogue is not activated for your organisation. Activate it in catalogue management first.",
+      "catalog_selection_empty": "The selection contains no requirements of the catalogue.",
+      "no_controls_in_scope": "There are no controls or active catalogue entries in scope. Activate a control catalogue or create controls first.",
+      "threat_catalog_missing": "No matching threats or vulnerabilities are available. Activate the relevant catalogues or adjust the filter.",
+      "framework_without_requirements": "The selected framework has no requirements to simulate against.",
+      "too_many_items": "Too many entries at once ({count}); at most {max} are allowed. Narrow down the selection.",
+      "kri_limit_reached": "The limit of {max} key risk indicators per organisation has been reached.",
+      "phase_tasks_open": "Complete all tasks of the current phase first.",
+      "corrective_actions_open": "The nonconformity cannot be closed yet because corrective actions are still open or not effective.",
+      "ai_cooldown": "Please wait a few minutes before you start the next analysis.",
+      "maturity_data_missing": "There is no maturity data yet. Carry out a maturity assessment first.",
+      "soa_missing": "There is no Statement of Applicability yet. Generate the SoA first.",
+      "feed_url_rejected": "The feed address was refused, for example because it is invalid or points to an internal network.",
+      "bowtie_path_invalid": "Every path has to lead from a cause through barriers to a consequence of this diagram.",
+      "fair_parameters_missing": "No FAIR parameters are set for this risk yet. Define them first.",
+      "risk_not_scored": "The risk has not been assessed yet. Set likelihood and impact first.",
+      "treatment_required": "Create at least one active treatment (planned or in progress) first.",
+      "connector_paused": "The connector is paused. Resume it first.",
+      "scope_approved": "The scope of this fiscal year has been approved. Reopen it first.",
+      "not_record_owner": "Only the person who created this item or an administrator may do this.",
+      "not_assignee": "Only the assigned person may do this.",
+      "reminder_too_soon": "The last reminder was sent less than an hour ago. Please wait a little.",
+      "finding_without_risk": "Link the finding to a risk first.",
+      "finding_without_remediation": "The finding has no remediation plan yet that could be carried over.",
+      "sample_population_mismatch": "The population lists {actual} entries, but the sample was planned for {planned}.",
+      "sample_positions_required": "For a judgmental sample, select the positions to be tested.",
+      "sample_positions_invalid": "Select exactly {count} different positions between 1 and {max}.",
+      "sample_results_recorded": "Test results have been recorded already, so the draw can no longer be discarded.",
+      "deviation_rate_invalid": "The expected deviation rate has to be below the tolerable one.",
+      "benford_too_few_values": "A Benford analysis needs at least {min} valid numeric values.",
+      "sign_off_role_missing": "You do not hold the role this sign-off requires.",
+      "auditor_profile_missing": "You have no auditor profile in this organisation.",
+      "not_allocated_to_audit": "You are not allocated to this audit.",
+      "not_external_auditor": "The selected person is not an external auditor of this organisation.",
+      "erm_sync_disabled": "Transfer to risk management is switched off for this module.",
+      "template_section_required": "The template needs at least one section before it can be published.",
+      "template_inactive": "The selected template is not active.",
+      "step_prerequisites_open": "Complete the preceding steps first.",
+      "step_evidence_missing": "Attach the required evidence first.",
+      "identity_not_verified": "The requester’s identity has to be verified first (Art. 12(6) GDPR).",
+      "dsr_not_erasure": "Only erasure requests can be carried out here.",
+      "confirmation_required": "This irreversible action has to be confirmed explicitly.",
+      "calendar_range_too_long": "The period may cover 13 months at most.",
+      "dpo_role_required": "The selected person does not hold the data protection officer role in this organisation.",
+      "module_dependency_missing": "A module this one builds on has to be enabled first.",
+      "module_has_dependents": "Other enabled modules build on this module. Disable those first.",
+      "self_role_assignment": "You cannot assign a role to yourself; another administrator has to do it.",
+      "last_admin": "The last administrator of an organisation cannot be removed.",
+      "system_role_protected": "System roles can neither be changed nor deleted.",
+      "default_language_inactive": "The default language has to be one of the active languages.",
+      "hierarchy_too_deep": "The organisation hierarchy may be at most {max} levels deep.",
+      "sso_config_incomplete": "The SSO configuration is incomplete. Add the missing connection details.",
+      "retention_policy_in_use": "The retention policy is still assigned to {count} documents and cannot be deleted.",
+      "no_target_users": "The selection does not reach any member of this organisation.",
+      "quiz_questions_required": "Add quiz questions or switch the quiz off.",
+      "quiz_answers_required": "Answer all quiz questions.",
+      "min_reading_time": "Please read the policy for at least {seconds} seconds before confirming that you have read it.",
+      "asset_tier_invalid": "An asset of this tier cannot be placed under the selected parent asset.",
+      "dd_deadline_passed": "The deadline of this questionnaire has passed. Extend the deadline first.",
+      "breach_notification_status": "This notification cannot be recorded in the breach's current status. Move the breach to the required status first.",
+      "signer_role_not_held": "You do not hold the role this sign-off is given in.",
+      "finding_needs_independent_role": "This finding status (verified, accepted, closed) is set by the second or third line.",
+      "not_owner": "Only the owner or a second-line role may change this record.",
+      "programme_name_taken": "Your organisation already has a programme with this name. Choose another name.",
+      "soa_justification_required": "A control that is not applicable needs the reason for its exclusion (ISO/IEC 27001, 6.1.3 d).",
+      "auditor_link_audit_records_only": "As an auditor you can link documents only to audit records: an audit, its checklists, its evidence or a finding raised in an audit.",
+      "breach_closure_reason_required": "Closing a data breach straight from the assessment needs a written reason (Art. 33(5) GDPR).",
+      "dsr_rejection_reason_required": "Rejecting a data subject request needs a written reason (Art. 12(4) GDPR).",
+      "dsr_rejection_notice_required": "Before rejecting, record that the data subject was informed of the reasons and of the right to lodge a complaint with a supervisory authority (Art. 12(4) GDPR).",
+      "dmn_decision_in_use": "The decision is used by step “{step}” of process “{process}”. Remove it from the step first, or set its status to Deprecated.",
+      "rq_risk_not_quantified": "A selected risk does not exist in your organisation or has no FAIR parameters. Only risks with FAIR parameters can be quantified.",
+      "rq_risk_not_in_scope": "A parameter refers to a risk outside the analysed scope: the risks of the linked VaR calculation, or the risks with FAIR parameters.",
+      "rq_summary_transition_not_allowed": "An executive summary moves from draft to final and from final to archived; this status change is not possible.",
+      "rq_summary_not_draft": "Only a draft executive summary can be edited. A finalised or archived summary stays as it is.",
+      "ai_not_configured": "No AI provider is configured for this organisation. Ask an administrator to set one up.",
+      "ai_policy_violation": "The AI policy of your organisation does not permit this request.",
+      "ai_output_invalid": "The AI model did not return a usable answer. Nothing was saved; please try again.",
+      "ai_provider_unavailable": "The AI provider cannot be reached right now. Please try again later.",
+      "liveness_probe_admin_only": "The live check triggers paid model calls and is reserved for administrators."
+    }
   }
 }

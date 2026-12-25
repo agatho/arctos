@@ -1,13 +1,14 @@
-// Test-Helper für Drizzle-DB-Mocks in Cron-Job-Tests.
+// Test helper for Drizzle DB mocks in cron job tests.
 //
-// Kein vollständiger ORM-Mock — wir mocken die *Resultate* der Drizzle-Queries
-// und verifizieren die Cron-Logik.
+// Not a complete ORM mock — we mock the *results* of the Drizzle queries
+// and verify the cron logic.
 //
-// Pattern: vi.mock("@grc/db", ...) im Spec-File mit defineMockDb() vom Test.
+// Pattern: vi.mock("@grc/db", ...) in the spec file with defineMockDb() from
+// the test.
 
 import { vi } from "vitest";
 
-/** Eine Drizzle-Query-Builder-Chain, die einen vorgegebenen Wert zurückliefert. */
+/** A Drizzle query builder chain that returns a given value. */
 export function chainable<T>(value: T) {
   const chain: Record<string, unknown> = {};
   const methods = [
@@ -49,9 +50,8 @@ export interface MockDb {
 }
 
 /**
- * Erzeugt einen leeren Mock-DB-Client. Per-Test mit
+ * Creates an empty mock DB client. Configure it per test with
  *   db.select.mockReturnValueOnce(chainable([...]))
- * konfigurieren.
  */
 export function makeMockDb(): MockDb {
   const db: MockDb = {

@@ -12,10 +12,11 @@ import { createAiPenaltySchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { rejectForeignAiSystem } from "@/lib/ai-act-system";
 
 /**
- * `COUNT(*)` ist in Postgres `bigint`; der Treiber liefert es als
- * Zeichenkette. [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076]
+ * `COUNT(*)` is `bigint` in Postgres; the driver returns it as a
+ * string. [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076]
  */
 type CountRow = { count: string | number };
 
@@ -35,7 +36,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const penaltyType = searchParams.get("penalty_type");
   const status = searchParams.get("status");
 
-  let query = sql`SELECT * FROM ai_penalty WHERE org_id = ${ctx.orgId}`;
+  // [OP-538] The column is authority_name; the API and the page call it
+  // `authority`.
+  let query = sql`SELECT *, authority_name AS authority FROM ai_penalty WHERE org_id = ${ctx.orgId}`;
   let countQuery = sql`SELECT count(*)::int AS count FROM ai_penalty WHERE org_id = ${ctx.orgId}`;
 
   if (penaltyType) {
@@ -91,11 +94,20 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     appeal_status,
   } = parsed.data;
 
+  // [OP-538] The INSERT below named columns the table does not have, so every
+  // call failed with 42703 (found by the INSERT/UPDATE check of
+  // scripts/audit-sql-columns.mjs). The authority is
+  // authority_name; the creator is in the audit log, the table has no
+  // created_by. imposed_at defaults to the current date.
+  // [OP-540] The system must be one of this organisation's (404 otherwise).
+  const foreignSystem = await rejectForeignAiSystem(ctx.orgId, ai_system_id);
+  if (foreignSystem) return foreignSystem;
+
   const result = await withAuditContext(ctx, async (tx) => {
     const res = await tx.execute(sql`
-      INSERT INTO ai_penalty (org_id, authority, penalty_type, fine_amount, fine_currency, article_reference, description, ai_system_id, status, appeal_status, created_by)
-      VALUES (${ctx.orgId}, ${authority}, ${penalty_type}, ${fine_amount ?? 0}, ${fine_currency ?? "EUR"}, ${article_reference ?? null}, ${description ?? null}, ${ai_system_id ?? null}, 'pending', ${appeal_status ?? "none"}, ${ctx.userId})
-      RETURNING *
+      INSERT INTO ai_penalty (org_id, authority_name, penalty_type, fine_amount, fine_currency, article_reference, description, ai_system_id, status, appeal_status)
+      VALUES (${ctx.orgId}, ${authority}, ${penalty_type}, ${fine_amount ?? 0}, ${fine_currency ?? "EUR"}, ${article_reference ?? null}, ${description ?? null}, ${ai_system_id ?? null}, 'pending', ${appeal_status ?? "none"})
+      RETURNING *, authority_name AS authority
     `);
     return firstRow(res);
   });

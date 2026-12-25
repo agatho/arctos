@@ -21,10 +21,10 @@ function createMockAdapter(): CacheAdapter & {
       }
     },
     async keys(pattern: string): Promise<string[]> {
-      // [OP-257] `replace("*", "")` entfernt nur den ERSTEN Stern und laesst
-      // jeden weiteren im Praefix stehen — `"a*b*"` wurde zu `"ab*"`, und
-      // danach passte kein Schluessel mehr. Redis-Glob heisst hier: alles vor
-      // dem ersten Stern ist das Praefix.
+      // [OP-257] `replace("*", "")` removes only the FIRST star and leaves
+      // every further one in the prefix — `"a*b*"` became `"ab*"`, and after
+      // that no key matched any more. Redis glob here means: everything
+      // before the first star is the prefix.
       const star = pattern.indexOf("*");
       const prefix = star === -1 ? pattern : pattern.slice(0, star);
       return Array.from(store.keys()).filter((k) => k.startsWith(prefix));

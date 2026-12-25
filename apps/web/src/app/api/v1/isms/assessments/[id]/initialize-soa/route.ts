@@ -1,24 +1,24 @@
 // POST /api/v1/isms/assessments/[id]/initialize-soa
 //
-// Sprint 1.2: Populiert die SoA aus ausgewaehlten Frameworks. Ergaenzt
-// /api/v1/isms/soa/populate (das nur ISO 27001 Annex A bedient) um
-// Multi-Framework-Support + Assessment-Run-Linkage.
+// Sprint 1.2: Populates the SoA from selected frameworks. Extends
+// /api/v1/isms/soa/populate (which only serves ISO 27001 Annex A) with
+// multi-framework support + assessment-run linkage.
 //
 // Request:
-//   - assessment_run_id aus URL-Path
-//   - Optional Body: { catalogIds?: uuid[], frameworkCodes?: string[] }
-//     Wenn leer: alle aktiven control/risk/reference-Kataloge der Org
-//   - Wenn frameworkCodes: Filter via catalog.source-Match
+//   - assessment_run_id from the URL path
+//   - Optional body: { catalogIds?: uuid[], frameworkCodes?: string[] }
+//     If empty: all active control/risk/reference catalogues of the org
+//   - If frameworkCodes: filter via catalog.source match
 //
-// Verhalten:
-//   - Iteriert ueber alle matchenden Kataloge
-//   - Pro catalog_entry (status='active'): UPSERT in soa_entry
-//   - Bestehende soa_entry-Werte werden NICHT ueberschrieben (nur neue angelegt)
-//   - Fuer neue: default applicability='applicable', implementation='not_implemented'
+// Behaviour:
+//   - Iterates over all matching catalogues
+//   - Per catalog_entry (status='active'): UPSERT into soa_entry
+//   - Existing soa_entry values are NOT overwritten (only new ones created)
+//   - For new ones: default applicability='applicable', implementation='not_implemented'
 //
-// Gate-Kontext:
-//   - Nach Ausfuehrung sollte Gate G2 pruefbar sein: alle Annex-A-Items
-//     haben einen soa_entry.
+// Gate context:
+//   - After execution, gate G2 should be checkable: all Annex A items
+//     have a soa_entry.
 //
 // Return: { created, skipped, catalogs: [...], framework_coverage: {...} }
 
@@ -42,7 +42,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 type RouteParams = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({
-  catalogIds: z.array(z.string().uuid()).optional(),
+  catalogIds: z.array(z.string().guid()).optional(),
   frameworkCodes: z.array(z.string().max(100)).optional(),
   defaultApplicability: z
     .enum(["applicable", "not_applicable", "partially_applicable"])
@@ -61,7 +61,7 @@ export const POST = withErrorHandler(async function POST(
   const moduleCheck = await requireModule("isms", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
-  // Body optional / leer tolerieren
+  // Tolerate an optional / empty body
   let bodyData: z.infer<typeof bodySchema>;
   try {
     const raw = await req.text();
@@ -88,7 +88,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  // Assessment-Run validieren (existiert + gehoert zur Org)
+  // Validate the assessment run (exists + belongs to the org)
   const [run] = await db
     .select()
     .from(assessmentRun)
@@ -105,10 +105,10 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Kataloge ermitteln
+  // Determine the catalogues
   const { catalogIds, frameworkCodes, defaultApplicability } = bodyData;
 
-  // Start: alle aktiven Kataloge der Org (catalogType IN control,reference)
+  // Start: all active catalogues of the org (catalogType IN control,reference)
   const activeCatalogQuery = db
     .select({
       catalogId: orgActiveCatalog.catalogId,
@@ -130,13 +130,14 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: "No active control or reference catalogs for this organization",
-        hint: "Aktiviere zuerst ein Framework via /api/v1/catalogs/activate",
+        detailCode: "catalog_not_active",
+        hint: "Activate a framework first via /api/v1/catalogs/activate",
       },
       { status: 400 },
     );
   }
 
-  // Weitere Filter anwenden
+  // Apply further filters
   let targetCatalogIds = activeCatalogs.map((c) => c.catalogId);
 
   if (catalogIds && catalogIds.length > 0) {
@@ -144,14 +145,17 @@ export const POST = withErrorHandler(async function POST(
     targetCatalogIds = catalogIds.filter((id) => activeSet.has(id));
     if (targetCatalogIds.length === 0) {
       return Response.json(
-        { error: "None of the requested catalogs are active on this org" },
+        {
+          error: "None of the requested catalogs are active on this org",
+          detailCode: "catalog_not_active",
+        },
         { status: 400 },
       );
     }
   }
 
   if (frameworkCodes && frameworkCodes.length > 0) {
-    // Hole Katalog-Sources fuer Matching
+    // Fetch catalogue sources for matching
     const catalogMeta = await db
       .select({ id: catalog.id, source: catalog.source })
       .from(catalog)
@@ -173,24 +177,28 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         error: "No catalogs matched the filter criteria",
+        detailCode: "catalog_not_active",
         hint: "Pruefe frameworkCodes (z. B. 'iso27001', 'nist_csf')",
       },
       { status: 400 },
     );
   }
 
-  // Fuer Response: Katalog-Meta laden
+  // For the response: load catalogue metadata
   const catalogMeta = await db
     .select({
       id: catalog.id,
       name: catalog.name,
+      // [OP-527] German name for the German UI
+      nameDe: catalog.nameDe,
       source: catalog.source,
+
       version: catalog.version,
     })
     .from(catalog)
     .where(inArray(catalog.id, targetCatalogIds));
 
-  // Alle active catalog_entries laden
+  // Load all active catalog_entries
   const entries = await db
     .select({
       id: catalogEntry.id,
@@ -205,7 +213,7 @@ export const POST = withErrorHandler(async function POST(
       ),
     );
 
-  // Existierende SoA-Entries laden (Dedup)
+  // Load existing SoA entries (dedup)
   const existingSoa = await db
     .select({ catalogEntryId: soaEntry.catalogEntryId })
     .from(soaEntry)
@@ -220,14 +228,14 @@ export const POST = withErrorHandler(async function POST(
     );
   const existingIds = new Set(existingSoa.map((s) => s.catalogEntryId));
 
-  // Bulk-Insert fuer fehlende
+  // Bulk insert for the missing ones
   const toInsert = entries.filter((e) => !existingIds.has(e.id));
 
   let created = 0;
   if (toInsert.length > 0) {
     await withAuditContext(ctx, async (tx) => {
-      // Batching: pg-Limit von Parametern bei grossen Inserts vermeiden.
-      // Wir teilen in 100er-Chunks.
+      // Batching: avoid the pg parameter limit on large inserts.
+      // We split into chunks of 100.
       const CHUNK = 100;
       for (let i = 0; i < toInsert.length; i += CHUNK) {
         const chunk = toInsert.slice(i, i + CHUNK);
@@ -244,7 +252,7 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // Coverage-Statistik pro Framework berechnen
+  // Compute coverage statistics per framework
   const coverageByFramework: Record<
     string,
     { total: number; withSoa: number }
@@ -254,7 +262,7 @@ export const POST = withErrorHandler(async function POST(
     const entriesInCat = entries.filter((e) => e.catalogId === meta.id);
     coverageByFramework[key] = {
       total: entriesInCat.length,
-      withSoa: entriesInCat.length, // alle haben jetzt eine SoA-Entry
+      withSoa: entriesInCat.length, // all now have an SoA entry
     };
   }
 

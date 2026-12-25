@@ -18,15 +18,15 @@ export const createContactTreeSchema = z.object({
 });
 
 export const createContactNodeSchema = z.object({
-  treeId: z.string().uuid(),
-  parentNodeId: z.string().uuid().optional(),
+  treeId: z.string().guid(),
+  parentNodeId: z.string().guid().optional(),
   roleTitle: z.string().min(1).max(200),
-  userId: z.string().uuid().optional(),
+  userId: z.string().guid().optional(),
   name: z.string().max(300).optional(),
   phone: z.string().max(50).optional(),
   email: z.string().email().optional(),
   escalationMinutes: z.number().int().min(1).max(120).default(15),
-  deputyUserId: z.string().uuid().optional(),
+  deputyUserId: z.string().guid().optional(),
   deputyName: z.string().max(300).optional(),
   deputyPhone: z.string().max(50).optional(),
   deputyEmail: z.string().email().optional(),
@@ -34,8 +34,8 @@ export const createContactNodeSchema = z.object({
 
 // ─── Crisis Communication ───────────────────────────────────
 export const triggerNotificationSchema = z.object({
-  crisisId: z.string().uuid(),
-  treeId: z.string().uuid(),
+  crisisId: z.string().guid(),
+  treeId: z.string().guid(),
   messageTemplateKey: z.string().max(100).optional(),
   customMessage: z.string().max(5000).optional(),
   channels: z.array(z.enum(["email", "sms", "in_app"])).min(1),
@@ -46,10 +46,10 @@ export const createExerciseSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   exerciseType: z.enum(["tabletop", "walkthrough", "functional", "full_scale"]),
-  scenarioId: z.string().uuid().optional(),
+  scenarioId: z.string().guid().optional(),
   customScenarioDescription: z.string().max(10000).optional(),
-  scopeBcpIds: z.array(z.string().uuid()).optional(),
-  participantIds: z.array(z.string().uuid()).optional(),
+  scopeBcpIds: z.array(z.string().guid()).optional(),
+  participantIds: z.array(z.string().guid()).optional(),
   scheduledDate: z.string().date(),
   objectives: z
     .array(
@@ -60,7 +60,7 @@ export const createExerciseSchema = z.object({
     )
     .min(1)
     .max(10),
-  facilitatorId: z.string().uuid().optional(),
+  facilitatorId: z.string().guid().optional(),
 });
 
 export const logInjectResponseSchema = z.object({
@@ -90,7 +90,7 @@ export const createExerciseLessonSchema = z.object({
     .optional(),
   severity: z.enum(["low", "medium", "high", "critical"]).optional(),
   improvementAction: z.string().max(5000).optional(),
-  actionOwnerId: z.string().uuid().optional(),
+  actionOwnerId: z.string().guid().optional(),
   actionDeadline: z.string().date().optional(),
 });
 
@@ -99,7 +99,7 @@ export const createRecoveryProcedureSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   entityType: z.enum(["process", "asset", "architecture_element"]),
-  entityId: z.string().uuid(),
+  entityId: z.string().guid(),
   reviewCycleMonths: z.number().int().min(1).max(24).default(6),
   steps: z
     .array(
@@ -180,6 +180,6 @@ export function computeExerciseScore(
 
 // ─── BIA Scenario Simulation ────────────────────────────────
 export const simulateScenarioSchema = z.object({
-  elementId: z.string().uuid(),
+  elementId: z.string().guid(),
   elementType: z.string().min(1).max(50),
 });

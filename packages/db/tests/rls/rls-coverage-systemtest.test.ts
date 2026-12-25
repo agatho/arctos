@@ -25,24 +25,24 @@ import { runRlsAudit } from "../../src/rls-audit";
  *      tenant B must not appear. This proves the policies not only
  *      exist but work.
  *
- * [ARCTOS-FULL-2026-08-31 / WP2 · S01-16] Korrektur der Annahme, die hier
- * stand:
+ * [ARCTOS-FULL-2026-08-31 / WP2 · S01-16] Correction of the assumption that
+ * stood here:
  *
  *   "The probe uses the three most load-bearing tenant tables (risk,
  *    control, asset). Adding more doesn't improve coverage — if the
  *    policy shape is wrong on one, it's wrong on hundreds."
  *
- * Das ist widerlegt. Stream S01 hat die Policy-Form auf 443 Tabellen als
- * korrekt gemessen; die Cross-Tenant-Lecks lagen ausschliesslich dort, wo GAR
- * KEINE Policy existierte (Views, 18 Kindtabellen ohne org_id, die drei
- * Log-Tabellen, die Auth-Kerntabellen) oder wo die Form abwich
- * (`app.bypass_rls`, `org_id IS NULL`). Eine Stichprobe aus drei Tabellen mit
- * korrekter Policy kann davon nichts sehen.
+ * That has been disproved. Stream S01 measured the policy shape as correct
+ * on 443 tables; the cross-tenant leaks lay exclusively where NO policy AT
+ * ALL existed (views, 18 child tables without org_id, the three log tables,
+ * the core auth tables) or where the shape deviated (`app.bypass_rls`,
+ * `org_id IS NULL`). A sample of three tables with a correct policy cannot
+ * see any of that.
  *
- * Die vollständige Abdeckung — jedes mandantenbezogene Objekt, Lesen UND
- * Schreiben, als `grc_app` gegen zwei echte Orgs — leistet
- * `tenant-isolation-systemtest.test.ts`. Diese Datei bleibt als schneller
- * Rauchtest der drei Kerntabellen bestehen.
+ * Full coverage — every tenant-scoped object, read AND write, as `grc_app`
+ * against two real orgs — is provided by
+ * `tenant-isolation-systemtest.test.ts`. This file remains as a quick smoke
+ * test of the three core tables.
  */
 
 let adminDb: ReturnType<typeof createTestDb>;
@@ -65,12 +65,12 @@ describe("RLS Coverage System Test (ADR-001)", () => {
       END $$;
       GRANT USAGE ON SCHEMA public TO grc_app;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO grc_app;
-      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] Der pauschale GRANT
-      -- oben erfasst auch die Auth.js-Token-Tabellen (deny-all seit Migration
-      -- 0392) und die Materialized Views (kein security_invoker moeglich,
-      -- Migration 0393). Ohne diesen REVOKE hebt er genau die Kontrollen
-      -- wieder auf, die tenant-isolation-systemtest.test.ts prueft — ein
-      -- spaeter laufender Test faende sie dann geoeffnet vor.
+      -- [ARCTOS-FULL-2026-08-31 / WP2 · S01-04, S01-08] The blanket GRANT
+      -- above also covers the Auth.js token tables (deny-all since migration
+      -- 0392) and the materialized views (no security_invoker possible,
+      -- migration 0393). Without this REVOKE it lifts exactly the controls
+      -- that tenant-isolation-systemtest.test.ts checks — a test running
+      -- later would then find them open.
       REVOKE ALL ON public.session, public.account, public.verification_token
         FROM grc_app;
       DO $revoke_mv$ DECLARE r record; BEGIN

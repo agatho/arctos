@@ -54,12 +54,13 @@ export interface ProcessConformanceResult {
   conformantTraces: number;
   fitnessGaps: FitnessGap[];
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-014] Beobachtete Übergänge zwischen zwei
-   * modellierten Schritten, die das Modell nicht direkt verbindet.
+   * [ARCTOS-FULL-2026-08-31 · OP-014] Observed transitions between two
+   * modelled steps that the model does not connect directly.
    *
-   * Die Größe, an der `GrcConformanceSummary.deviations` bisher scheiterte:
-   * `fitnessGaps` führt Knoten, der Vertrag verlangt ein Kantenpaar. Optional,
-   * weil Datensätze aus Läufen vor Migration 0465 die Spalte nicht haben.
+   * The quantity on which `GrcConformanceSummary.deviations` has failed so
+   * far: `fitnessGaps` lists nodes, the contract requires an edge pair.
+   * Optional, because records from runs before migration 0465 do not have
+   * the column.
    */
   deviationEdges?: ConformanceDeviationEdge[];
   precisionIssues: PrecisionIssue[];
@@ -75,15 +76,15 @@ export interface FitnessGap {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-014] Ein abweichender Übergang, als Kantenpaar
- * aus BPMN-Elementkennungen (`process_step.bpmn_element_id`) — genau die Form,
- * die `GrcConformanceSummary.deviations` verlangt.
+ * [ARCTOS-FULL-2026-08-31 · OP-014] A deviating transition, as an edge pair
+ * of BPMN element identifiers (`process_step.bpmn_element_id`) — exactly the
+ * form that `GrcConformanceSummary.deviations` requires.
  */
 export interface ConformanceDeviationEdge {
   fromElementId: string;
   toElementId: string;
   frequency: number;
-  /** Anteil an allen beobachteten abweichenden Übergängen, 0…1. */
+  /** Share of all observed deviating transitions, 0…1. */
   share: number;
 }
 

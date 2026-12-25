@@ -38,7 +38,7 @@ export const createPluginSchema = z.object({
   // the API boundary stops a pilot from installing arbitrary code.
   executionMode: z.enum(["wasm", "isolated"]).default("wasm"),
   permissions: z.array(z.string().max(100)).max(50).default([]),
-  configSchema: z.record(z.unknown()).default({}),
+  configSchema: z.record(z.string(), z.unknown()).default({}),
   minPlatformVersion: z.string().max(20).optional(),
   maxPlatformVersion: z.string().max(20).optional(),
 });
@@ -49,8 +49,8 @@ export const updatePluginSchema = createPluginSchema
 
 // Plugin Installation
 export const installPluginSchema = z.object({
-  pluginId: z.string().uuid(),
-  config: z.record(z.unknown()).default({}),
+  pluginId: z.string().guid(),
+  config: z.record(z.string(), z.unknown()).default({}),
   hookBindings: z
     .array(
       z.object({
@@ -63,8 +63,46 @@ export const installPluginSchema = z.object({
     .default([]),
 });
 
+// [OP-522] Lifecycle of an installation. `error` is set by the worker's
+// plugin health check when an installation keeps failing; an administrator
+// switches an installation off (`disabled`) and on again (`active`). Only an
+// `active` installation runs its hooks. Uninstalling deletes the row and is
+// not a status.
+type PluginInstallationStatus = "active" | "disabled" | "error";
+
+const PLUGIN_INSTALLATION_TRANSITIONS: Record<
+  PluginInstallationStatus,
+  readonly PluginInstallationStatus[]
+> = {
+  active: ["disabled"],
+  disabled: ["active"],
+  // A failing installation is switched back on once fixed, or off for good.
+  error: ["active", "disabled"],
+};
+
+/** [OP-522] Whether `from -> to` is an allowed status change. */
+export function canTransitionPluginInstallation(
+  from: string,
+  to: PluginInstallationStatus,
+): boolean {
+  const allowed =
+    PLUGIN_INSTALLATION_TRANSITIONS[from as PluginInstallationStatus];
+  return allowed ? allowed.includes(to) : false;
+}
+
+/**
+ * [OP-522] Whether an installation in this status runs its hooks. Every
+ * place that executes plugin hooks must ask this first; a disabled or
+ * failing installation runs nothing.
+ */
+export function pluginInstallationRunsHooks(status: string): boolean {
+  return status === "active";
+}
+
 export const updatePluginInstallationSchema = z.object({
-  config: z.record(z.unknown()).optional(),
+  // [OP-522] Only an administrator's targets; `error` is the health check's.
+  status: z.enum(["active", "disabled"]).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
   hookBindings: z
     .array(
       z.object({
@@ -76,6 +114,43 @@ export const updatePluginInstallationSchema = z.object({
     .max(100)
     .optional(),
 });
+
+// [OP-522] Retention of the plugin execution log. The log outlives an
+// uninstalled installation (installation_id becomes NULL) and is removed by
+// the nightly cron `plugin-execution-log-retention` once it is older than the
+// organisation's period, stored in `organization.settings` under
+// PLUGIN_LOG_RETENTION_SETTING_KEY.
+export const PLUGIN_LOG_RETENTION_SETTING_KEY =
+  "pluginExecutionLogRetentionDays";
+export const PLUGIN_LOG_RETENTION_DEFAULT_DAYS = 365;
+const PLUGIN_LOG_RETENTION_MIN_DAYS = 30;
+const PLUGIN_LOG_RETENTION_MAX_DAYS = 3650;
+
+export const updatePluginLogRetentionSchema = z.object({
+  retentionDays: z
+    .number()
+    .int()
+    .min(PLUGIN_LOG_RETENTION_MIN_DAYS)
+    .max(PLUGIN_LOG_RETENTION_MAX_DAYS),
+});
+
+/**
+ * [OP-522] The retention period in days an organisation's settings
+ * prescribe; the default when unset or out of range, so a damaged setting
+ * can never widen the deletion.
+ */
+export function pluginLogRetentionDays(settings: unknown): number {
+  if (settings && typeof settings === "object") {
+    const raw = (settings as Record<string, unknown>)[
+      PLUGIN_LOG_RETENTION_SETTING_KEY
+    ];
+    const parsed = updatePluginLogRetentionSchema.safeParse({
+      retentionDays: raw,
+    });
+    if (parsed.success) return parsed.data.retentionDays;
+  }
+  return PLUGIN_LOG_RETENTION_DEFAULT_DAYS;
+}
 
 // Plugin Setting
 export const updatePluginSettingSchema = z.object({
@@ -99,7 +174,7 @@ export const bulkUpdatePluginSettingsSchema = z.object({
 
 // Marketplace
 export const createMarketplaceListingSchema = z.object({
-  pluginId: z.string().uuid(),
+  pluginId: z.string().guid(),
   title: z.string().min(1).max(255),
   shortDescription: z.string().max(500).optional(),
   longDescription: z.string().max(10000).optional(),

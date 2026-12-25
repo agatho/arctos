@@ -5,14 +5,19 @@ import type {
   ModdleElement,
 } from "./types";
 import { isConnection } from "./types";
+import {
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
 
 /**
- * Typabfragen auf dem moddle-Baum.
+ * Type queries on the moddle tree.
  *
- * Bewusst *keine* Nutzung von `moddle`s `$instanceOf`: die Zeichenschicht soll
- * auch mit einfachen Objektliteralen (Tests, serverseitiges Rendern aus der DB)
- * funktionieren. Die wenigen Vererbungsbeziehungen, die der Renderer braucht,
- * stehen deshalb explizit in Tabellen.
+ * Deliberately *no* use of `moddle`'s `$instanceOf`: the drawing layer should
+ * also work with plain object literals (tests, server-side rendering from the
+ * DB). The few inheritance relationships the renderer needs are therefore
+ * listed explicitly in tables.
  */
 
 const EVENT_TYPES = new Set([
@@ -21,12 +26,12 @@ const EVENT_TYPES = new Set([
   "bpmn:IntermediateCatchEvent",
   "bpmn:IntermediateThrowEvent",
   "bpmn:BoundaryEvent",
-  // [ARCTOS-FULL-2026-08-31 · OP-046] `bpmn:ImplicitThrowEvent` fehlte und
-  // wurde deshalb als gestricheltes „nicht unterstützt"-Rechteck gezeichnet.
-  // Es ist ein Ereignis der Ausführungssemantik (BPMN 2.0 §10.5.6) und wird
-  // dargestellt wie ein werfendes Zwischenereignis — doppelter Rand, gefülltes
-  // Symbol. Im Bestandskorpus kommt es nicht vor; das ist ein Grund, es klein
-  // zu halten, aber keiner, ein Rechteck mit Typnamen dafür zu zeigen.
+  // [ARCTOS-FULL-2026-08-31 · OP-046] `bpmn:ImplicitThrowEvent` was missing
+  // and was therefore drawn as a dashed "not supported" rectangle. It is an
+  // event of the execution semantics (BPMN 2.0 §10.5.6) and is shown like a
+  // throwing intermediate event — double border, filled symbol. It does not
+  // occur in the existing corpus; that is a reason to keep it small, but not
+  // one to show a rectangle with a type name for it.
   "bpmn:ImplicitThrowEvent",
 ]);
 
@@ -70,7 +75,7 @@ const CONNECTION_TYPES = new Set([
   "bpmn:DataOutputAssociation",
 ]);
 
-/** Alle Elementtypen, die dieser Renderer zeichnet. */
+/** All element types this renderer draws. */
 export const SUPPORTED_SHAPE_TYPES: readonly string[] = [
   ...EVENT_TYPES,
   ...TASK_TYPES,
@@ -120,17 +125,17 @@ export function isSupportedConnectionType(type: string): boolean {
   return CONNECTION_TYPES.has(type);
 }
 
-/** Ereignisse, die ihr Symbol *werfen* (gefüllt gezeichnet). */
+/** Events that *throw* their symbol (drawn filled). */
 export function isThrowing(type: string): boolean {
   return (
     type === "bpmn:EndEvent" ||
     type === "bpmn:IntermediateThrowEvent" ||
-    // [ARCTOS-FULL-2026-08-31 · OP-046] Ein implizites Wurfereignis wirft.
+    // [ARCTOS-FULL-2026-08-31 · OP-046] An implicit throw event throws.
     type === "bpmn:ImplicitThrowEvent"
   );
 }
 
-/** Der Rand ist doppelt bei Zwischen- und Randereignissen. */
+/** The border is double for intermediate and boundary events. */
 export function hasDoubleBorder(type: string): boolean {
   return (
     type === "bpmn:IntermediateCatchEvent" ||
@@ -141,7 +146,7 @@ export function hasDoubleBorder(type: string): boolean {
   );
 }
 
-/** Der Rand ist dick beim Endereignis. */
+/** The border is thick for the end event. */
 export function hasThickBorder(type: string): boolean {
   return type === "bpmn:EndEvent";
 }
@@ -200,10 +205,10 @@ const EVENT_DEFINITION_MAP: Readonly<Record<string, EventDefinitionType>> = {
 };
 
 /**
- * Ereignisart aus den `eventDefinitions`.
+ * Event kind from the `eventDefinitions`.
  *
- * Mehrere Definitionen ergeben `multiple` bzw. `parallelMultiple`, abhängig von
- * `parallelMultiple` am Ereignis (BPMN 2.0, Tabelle 10.87).
+ * Several definitions yield `multiple` or `parallelMultiple`, depending on
+ * `parallelMultiple` on the event (BPMN 2.0, table 10.87).
  */
 export function getEventDefinitionType(
   businessObject: ModdleElement,
@@ -224,20 +229,20 @@ export function getEventDefinitionType(
   return EVENT_DEFINITION_MAP[first.$type] ?? "none";
 }
 
-/** Nicht unterbrechende Rand-/Ereignis-Subprozess-Startereignisse: gestrichelter Rand. */
+/** Non-interrupting boundary/event-sub-process start events: dashed border. */
 export function isInterrupting(businessObject: ModdleElement): boolean {
   if (businessObject.$type === "bpmn:BoundaryEvent") {
     return businessObject["cancelActivity"] !== false;
   }
   if (businessObject.$type === "bpmn:StartEvent") {
-    // `isInterrupting` ist nur bei Ereignis-Subprozess-Starts gesetzt.
+    // `isInterrupting` is only set on event sub-process starts.
     return businessObject["isInterrupting"] !== false;
   }
   return true;
 }
 
 export interface ActivityMarkers {
-  /** Zusammengeklappter Subprozess/CallActivity: Kasten mit Plus. */
+  /** Collapsed sub-process/CallActivity: box with a plus. */
   readonly collapsed: boolean;
   readonly loop: boolean;
   readonly parallelMultiInstance: boolean;
@@ -246,7 +251,7 @@ export interface ActivityMarkers {
   readonly adHoc: boolean;
 }
 
-/** Marker am unteren Rand einer Aktivität (BPMN 2.0, Tabelle 10.3). */
+/** Markers on the bottom edge of an activity (BPMN 2.0, table 10.3). */
 export function getActivityMarkers(shape: BpmnShape): ActivityMarkers {
   const bo = shape.businessObject;
   const loopCharacteristics = asElement(bo["loopCharacteristics"]);
@@ -266,8 +271,8 @@ export function getActivityMarkers(shape: BpmnShape): ActivityMarkers {
 }
 
 /**
- * Ein Subprozess gilt als zugeklappt, wenn die DI `isExpanded` nicht auf `true`
- * setzt. CallActivities sind per Definition immer zugeklappt dargestellt.
+ * A sub-process counts as collapsed unless the DI sets `isExpanded` to `true`.
+ * CallActivities are by definition always shown collapsed.
  */
 export function isCollapsed(shape: BpmnShape): boolean {
   const type = shape.type;
@@ -284,7 +289,7 @@ export function isCollapsed(shape: BpmnShape): boolean {
   return true;
 }
 
-/** Wagerechter Pool? BPMN-DI-Attribut `isHorizontal`, Vorgabe: waagerecht. */
+/** Horizontal pool? BPMN DI attribute `isHorizontal`, default: horizontal. */
 export function isHorizontal(shape: BpmnShape): boolean {
   const di = shape.di;
   if (di && "isHorizontal" in di) {
@@ -293,14 +298,14 @@ export function isHorizontal(shape: BpmnShape): boolean {
   return true;
 }
 
-/** Ein Pool ohne Prozessreferenz wird als „black box" ohne Lanes gezeichnet. */
+/** A pool without a process reference is drawn as a "black box" without lanes. */
 export function isBlackBoxPool(shape: BpmnShape): boolean {
   return (
     shape.type === "bpmn:Participant" && !shape.businessObject["processRef"]
   );
 }
 
-/** Bedingter Ablauf: `conditionExpression` und kein Gateway als Quelle. */
+/** Conditional flow: `conditionExpression` and no gateway as the source. */
 export function isConditionalFlow(connection: BpmnConnection): boolean {
   if (connection.type !== "bpmn:SequenceFlow") {
     return false;
@@ -312,7 +317,7 @@ export function isConditionalFlow(connection: BpmnConnection): boolean {
   return sourceType === undefined || !isGateway(sourceType);
 }
 
-/** Standardablauf: das Quellelement zeigt mit `default` auf diese Kante. */
+/** Default flow: the source element points at this edge via `default`. */
 export function isDefaultFlow(connection: BpmnConnection): boolean {
   if (connection.type !== "bpmn:SequenceFlow") {
     return false;
@@ -334,7 +339,7 @@ export function isDirectedAssociation(connection: BpmnConnection): boolean {
   return direction === "One" || direction === "Both";
 }
 
-/** Der Name, der als Beschriftung gezeichnet wird. */
+/** The name that is drawn as the label. */
 export function getLabelText(element: BpmnElement): string {
   const bo = element.businessObject;
   if (bo.$type === "bpmn:TextAnnotation") {
@@ -345,8 +350,8 @@ export function getLabelText(element: BpmnElement): string {
 }
 
 /**
- * Zugängliche Rollenbezeichnung für ARIA (§4.2): Aktivitäten und Gateways sind
- * bedienbar (`button`), Artefakte und Kanten sind rein darstellend (`img`).
+ * Accessible role name for ARIA (§4.2): activities and gateways are
+ * operable (`button`), artefacts and edges are purely presentational (`img`).
  */
 export function getAriaRole(element: BpmnElement): "button" | "img" {
   if (isConnection(element)) {
@@ -359,66 +364,80 @@ export function getAriaRole(element: BpmnElement): "button" | "img" {
   return "button";
 }
 
-/** Menschenlesbarer Typname (deutsch) für Vorlesetexte und Textalternative. */
-export function getTypeLabel(type: string): string {
-  return TYPE_LABELS[type] ?? type.replace(/^bpmn:/, "");
+/**
+ * Human-readable type name for screen-reader texts and text alternatives.
+ *
+ * [OP-546] Translated through `text`; a type without a catalogue entry falls
+ * back to its local name (`bpmn:Foo` becomes `Foo`).
+ */
+export function getTypeLabel(
+  type: string,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  const key = TYPE_LABEL_KEYS[type];
+  return key ? text.t(key) : type.replace(/^bpmn:/, "");
 }
 
-const TYPE_LABELS: Readonly<Record<string, string>> = {
-  "bpmn:StartEvent": "Startereignis",
-  "bpmn:EndEvent": "Endereignis",
-  "bpmn:IntermediateCatchEvent": "eintretendes Zwischenereignis",
-  "bpmn:IntermediateThrowEvent": "ausgelöstes Zwischenereignis",
-  "bpmn:BoundaryEvent": "Randereignis",
-  "bpmn:Task": "Aufgabe",
-  "bpmn:UserTask": "Benutzeraufgabe",
-  "bpmn:ServiceTask": "Serviceaufgabe",
-  "bpmn:SendTask": "Sendeaufgabe",
-  "bpmn:ReceiveTask": "Empfangsaufgabe",
-  "bpmn:ManualTask": "manuelle Aufgabe",
-  "bpmn:BusinessRuleTask": "Geschäftsregelaufgabe",
-  "bpmn:ScriptTask": "Skriptaufgabe",
-  "bpmn:CallActivity": "Aufruf eines Unterprozesses",
-  "bpmn:SubProcess": "Unterprozess",
-  "bpmn:AdHocSubProcess": "Ad-hoc-Unterprozess",
-  "bpmn:Transaction": "Transaktion",
-  "bpmn:ExclusiveGateway": "exklusives Gateway",
-  "bpmn:ParallelGateway": "paralleles Gateway",
-  "bpmn:InclusiveGateway": "inklusives Gateway",
-  "bpmn:EventBasedGateway": "ereignisbasiertes Gateway",
-  "bpmn:ComplexGateway": "komplexes Gateway",
-  "bpmn:DataObjectReference": "Datenobjekt",
-  "bpmn:DataStoreReference": "Datenspeicher",
-  "bpmn:DataInput": "Dateneingabe",
-  "bpmn:DataOutput": "Datenausgabe",
-  "bpmn:Participant": "Pool",
-  "bpmn:Lane": "Lane",
-  "bpmn:TextAnnotation": "Textanmerkung",
-  "bpmn:Group": "Gruppe",
-  "bpmn:SequenceFlow": "Sequenzfluss",
-  "bpmn:ImplicitThrowEvent": "Implizites Wurfereignis",
-  "bpmn:MessageFlow": "Nachrichtenfluss",
-  "bpmn:Association": "Assoziation",
-  "bpmn:DataInputAssociation": "Dateneingabe-Assoziation",
-  "bpmn:DataOutputAssociation": "Datenausgabe-Assoziation",
+const TYPE_LABEL_KEYS: Readonly<Record<string, BpmnTextKey>> = {
+  "bpmn:StartEvent": "draw.type.startEvent",
+  "bpmn:EndEvent": "draw.type.endEvent",
+  "bpmn:IntermediateCatchEvent": "draw.type.intermediateCatchEvent",
+  "bpmn:IntermediateThrowEvent": "draw.type.intermediateThrowEvent",
+  "bpmn:BoundaryEvent": "draw.type.boundaryEvent",
+  "bpmn:Task": "draw.type.task",
+  "bpmn:UserTask": "draw.type.userTask",
+  "bpmn:ServiceTask": "draw.type.serviceTask",
+  "bpmn:SendTask": "draw.type.sendTask",
+  "bpmn:ReceiveTask": "draw.type.receiveTask",
+  "bpmn:ManualTask": "draw.type.manualTask",
+  "bpmn:BusinessRuleTask": "draw.type.businessRuleTask",
+  "bpmn:ScriptTask": "draw.type.scriptTask",
+  "bpmn:CallActivity": "draw.type.callActivity",
+  "bpmn:SubProcess": "draw.type.subProcess",
+  "bpmn:AdHocSubProcess": "draw.type.adHocSubProcess",
+  "bpmn:Transaction": "draw.type.transaction",
+  "bpmn:ExclusiveGateway": "draw.type.exclusiveGateway",
+  "bpmn:ParallelGateway": "draw.type.parallelGateway",
+  "bpmn:InclusiveGateway": "draw.type.inclusiveGateway",
+  "bpmn:EventBasedGateway": "draw.type.eventBasedGateway",
+  "bpmn:ComplexGateway": "draw.type.complexGateway",
+  "bpmn:DataObjectReference": "draw.type.dataObjectReference",
+  "bpmn:DataStoreReference": "draw.type.dataStoreReference",
+  "bpmn:DataInput": "draw.type.dataInput",
+  "bpmn:DataOutput": "draw.type.dataOutput",
+  "bpmn:Participant": "draw.type.participant",
+  "bpmn:Lane": "draw.type.lane",
+  "bpmn:TextAnnotation": "draw.type.textAnnotation",
+  "bpmn:Group": "draw.type.group",
+  "bpmn:SequenceFlow": "draw.type.sequenceFlow",
+  "bpmn:ImplicitThrowEvent": "draw.type.implicitThrowEvent",
+  "bpmn:MessageFlow": "draw.type.messageFlow",
+  "bpmn:Association": "draw.type.association",
+  "bpmn:DataInputAssociation": "draw.type.dataInputAssociation",
+  "bpmn:DataOutputAssociation": "draw.type.dataOutputAssociation",
 };
 
-const EVENT_DEFINITION_LABELS: Readonly<Record<EventDefinitionType, string>> = {
-  message: "Nachricht",
-  timer: "Zeit",
-  error: "Fehler",
-  escalation: "Eskalation",
-  cancel: "Abbruch",
-  compensate: "Kompensation",
-  conditional: "Bedingung",
-  link: "Verknüpfung",
-  signal: "Signal",
-  terminate: "Terminierung",
-  multiple: "mehrere Auslöser",
-  parallelMultiple: "mehrere parallele Auslöser",
-  none: "",
+const EVENT_DEFINITION_LABEL_KEYS: Readonly<
+  Record<Exclude<EventDefinitionType, "none">, BpmnTextKey>
+> = {
+  message: "draw.eventDefinition.message",
+  timer: "draw.eventDefinition.timer",
+  error: "draw.eventDefinition.error",
+  escalation: "draw.eventDefinition.escalation",
+  cancel: "draw.eventDefinition.cancel",
+  compensate: "draw.eventDefinition.compensate",
+  conditional: "draw.eventDefinition.conditional",
+  link: "draw.eventDefinition.link",
+  signal: "draw.eventDefinition.signal",
+  terminate: "draw.eventDefinition.terminate",
+  multiple: "draw.eventDefinition.multiple",
+  parallelMultiple: "draw.eventDefinition.parallelMultiple",
 };
 
-export function getEventDefinitionLabel(type: EventDefinitionType): string {
-  return EVENT_DEFINITION_LABELS[type];
+/** Name of an event trigger; empty for `none`. */
+export function getEventDefinitionLabel(
+  type: EventDefinitionType,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return type === "none" ? "" : text.t(EVENT_DEFINITION_LABEL_KEYS[type]);
 }

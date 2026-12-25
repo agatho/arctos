@@ -20,11 +20,11 @@ import { log } from "@/lib/logger";
 const ORG_COOKIE = "arctos-org-id";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-085] Wie alt die JWT-Kopie der Rollen hoechstens
- * werden darf. Sie ist das, was die Edge-Middleware sieht; der Node-Pfad
- * (`withAuth`) liest ohnehin bei jedem Request frisch. Eine Minute ist der
- * Kompromiss zwischen „die Middleware entscheidet auf altem Stand" und „jeder
- * Request erzeugt eine zusaetzliche Abfrage".
+ * [ARCTOS-FULL-2026-08-31 · OP-085] The maximum age the JWT copy of the roles
+ * may reach. It is what the edge middleware sees; the Node path (`withAuth`)
+ * reads fresh on every request anyway. One minute is the compromise between
+ * "the middleware decides on stale state" and "every request causes an
+ * additional query".
  */
 const ROLE_REFRESH_INTERVAL_MS = 60_000;
 
@@ -49,11 +49,10 @@ const ROLE_REFRESH_INTERVAL_MS = 60_000;
  * roles and the org context, so `withAuth` can no longer authorise anything.
  */
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-085] `sessionsValidFrom` kommt aus derselben
- * Abfrage. Es ist die Sitzungs-Epoche aus Migration 0457: jedes JWT, dessen
- * `iat` davor liegt, gilt als beendet. Sie mitzulesen kostet keinen zweiten
- * Rundlauf — die `user`-Zeile wird fuer den Liveness-Check (S12-17) ohnehin
- * gejoint.
+ * [ARCTOS-FULL-2026-08-31 · OP-085] `sessionsValidFrom` comes from the same
+ * query. It is the session epoch from Migration 0457: every JWT whose `iat`
+ * lies before it counts as ended. Reading it along costs no second round
+ * trip — the `user` row is joined for the liveness check (S12-17) anyway.
  */
 export type FreshRoleResult = {
   roles: RoleAssignment[];
@@ -198,22 +197,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // On explicit session.update(), refresh roles from DB so newly created
       // orgs (and any role changes) are reflected without re-login.
       //
-      // [ARCTOS-FULL-2026-08-31 · OP-085] Bis hierher war `trigger === "update"`
-      // die EINZIGE Auffrischung der JWT-Kopie, also nur nach einem
-      // ausdruecklichen `session.update()` im Client. Der Kommentar in
-      // `packages/auth/src/config.ts` behauptete, der rollierende Refresh
-      // (`updateAge`, 15 min) sorge dafuer, dass „die frisch gelesenen Rollen in
-      // die JWT-Kopie wandern, die die Middleware sieht" — das stimmte nicht:
-      // der rollierende Aufruf kommt OHNE Trigger hier an und lief in `return
-      // token` hinein. Die Edge-Middleware (HinSchG-Gatter, Modulsicht)
-      // entschied damit auf einer bis zu zwei Stunden alten Rollenliste.
+      // [ARCTOS-FULL-2026-08-31 · OP-085] Until now `trigger === "update"` was
+      // the ONLY refresh of the JWT copy, i.e. only after an explicit
+      // `session.update()` in the client. The comment in
+      // `packages/auth/src/config.ts` claimed that the rolling refresh
+      // (`updateAge`, 15 min) ensured that "the freshly read roles move into
+      // the JWT copy that the middleware sees" — that was not true: the
+      // rolling call arrives here WITHOUT a trigger and ran into `return
+      // token`. The edge middleware (HinSchG gate, module visibility) thus
+      // decided on a role list up to two hours old.
       //
-      // Jetzt wird bei JEDEM Durchlauf ohne frischen Anmeldevorgang
-      // nachgeladen, aber hoechstens einmal pro `ROLE_REFRESH_INTERVAL_MS`.
-      // Das Fenster begrenzt die Datenbanklast (der Callback laeuft pro
-      // Request) und macht die JWT-Kopie hoechstens eine Minute alt statt zwei
-      // Stunden. Der API-Verkehr war davon nie betroffen — `withAuth` liest
-      // ueber den `session`-Callback ohnehin frisch (S12-17).
+      // Now roles are reloaded on EVERY pass without a fresh sign-in, but at
+      // most once per `ROLE_REFRESH_INTERVAL_MS`. The window limits the
+      // database load (the callback runs per request) and makes the JWT copy
+      // at most one minute old instead of two hours. API traffic was never
+      // affected — `withAuth` reads fresh via the `session` callback anyway
+      // (S12-17).
       const needsRefresh =
         !!token.userId &&
         (trigger === "update" ||
@@ -256,21 +255,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           disabled = fresh.disabled;
           mustChangePassword = fresh.mustChangePassword;
 
-          // [ARCTOS-FULL-2026-08-31 · OP-085] Sitzungs-Invalidierung.
+          // [ARCTOS-FULL-2026-08-31 · OP-085] Session invalidation.
           //
-          // Frische Rollen zu lesen genuegt fuer den Entzug EINER Rolle, aber
-          // nicht fuer „dieser Zugang ist beendet": ein JWT bleibt bis zu zwei
-          // Stunden eine gueltige Anmeldung, und die JWT-Strategie hat keinen
-          // serverseitigen Sitzungsspeicher, in dem man eine einzelne Kennung
-          // sperren koennte. Migration 0457 fuehrt deshalb eine Epoche je
-          // Nutzer: wird eine Rolle vergeben oder entzogen, setzt die Route
-          // `user.sessions_valid_from = now()`, und jedes AELTERE Token faellt
-          // hier. `iat` steht im signierten Token, ist also nicht faelschbar.
+          // Reading fresh roles is enough for revoking ONE role, but not for
+          // "this access has ended": a JWT remains a valid sign-in for up to
+          // two hours, and the JWT strategy has no server-side session store
+          // in which a single identifier could be blocked. Migration 0457
+          // therefore keeps one epoch per user: when a role is granted or
+          // revoked, the route sets `user.sessions_valid_from = now()`, and
+          // every OLDER token fails here. `iat` is in the signed token, so it
+          // cannot be forged.
           //
-          // Die Wirkung ist bewusst dieselbe wie bei einem deaktivierten Konto
-          // (S12-17): leere Rollen, kein Org-Kontext, `withAuth` verweigert ab
-          // dem naechsten Request. Der Nutzer meldet sich neu an und bekommt
-          // ein Token mit neuem `iat` und dem aktuellen Rechtestand.
+          // The effect is deliberately the same as for a deactivated account
+          // (S12-17): empty roles, no org context, `withAuth` refuses from the
+          // next request on. The user signs in again and gets a token with a
+          // new `iat` and the current set of permissions.
           const issuedAt = typeof token.iat === "number" ? token.iat * 1000 : 0;
           if (
             fresh.sessionsValidFrom &&

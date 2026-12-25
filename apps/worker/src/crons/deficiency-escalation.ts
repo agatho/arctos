@@ -14,9 +14,9 @@ interface EscalationResult {
 export const processDeficiencyEscalation = withCronInstrumentation(
   "deficiency-escalation",
   async (): Promise<EscalationResult> => {
-    // [N-2 · Welle 6a] `const now = new Date()` stand hier und wurde nie
-    // gelesen: der Faelligkeitsvergleich passiert in SQL gegen
-    // `CURRENT_DATE` (Zeile darunter). Entfernt.
+    // [N-2 · Wave 6a] `const now = new Date()` stood here and was never
+    // read: the due-date comparison happens in SQL against
+    // `CURRENT_DATE` (line below). Removed.
     let escalated = 0;
 
     // Find deficiencies with overdue remediation deadlines

@@ -80,6 +80,8 @@ export default function QuestionnairesPage() {
 
 function QuestionnairesInner() {
   const t = useTranslations("questionnaire");
+  const tc = useTranslations("common");
+  const ta = useTranslations("actions");
   const router = useRouter();
   const { formatDate } = useDateFormat();
 
@@ -100,30 +102,20 @@ function QuestionnairesInner() {
   // Fetch
   // ──────────────────────────────────────────────────────────────
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Fehlerpfad (Konsole + leere
-  // Liste) bleibt wie er war.
+  // [OP-245] Fetched on mount through `@tanstack/react-query`.
+  // [OP-481] A failed load is shown as an error with a retry. It used to be
+  // caught and turned into an empty list, so the page said "0 templates"
+  // while every request failed (OP-050 had the same shape).
   const {
     data: templates = [],
     isPending: loading,
     isFetching,
+    isError,
     refetch,
   } = useQuery<TemplateRow[]>({
     queryKey: ["questionnaire-templates", "list"],
-    queryFn: async () => {
-      try {
-        // [ARCTOS-FULL-2026-08-31 · OP-050] `limit=200` ⇒ 422, danach
-        // `catch { /* ignore */ }` — die Vorlagenliste war leer und die Seite
-        // sagte nichts dazu.
-        return await fetchAllPages<TemplateRow>(
-          "/api/v1/questionnaire-templates",
-        );
-      } catch (err) {
-        console.error("tprm/questionnaires: Vorlagen nicht geladen", err);
-        return [];
-      }
-    },
+    queryFn: () =>
+      fetchAllPages<TemplateRow>("/api/v1/questionnaire-templates"),
   });
 
   const fetchTemplates = useCallback(async () => {
@@ -151,10 +143,10 @@ function QuestionnairesInner() {
         setNewDesc("");
         router.push(`/tprm/questionnaires/${json.data.id}/edit`);
       } else {
-        toast.error("Failed to create template");
+        toast.error(t("createFailed"));
       }
     } catch {
-      toast.error("Failed to create template");
+      toast.error(t("createFailed"));
     } finally {
       setCreating(false);
     }
@@ -166,15 +158,21 @@ function QuestionnairesInner() {
         const res = await fetch(
           `/api/v1/questionnaire-templates/${id}/publish`,
           {
+            // [OP-475] The publish route parses a JSON body (optional
+            // versionMessage); a bodyless POST failed before reaching it.
             method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
           },
         );
         if (res.ok) {
           toast.success(t("publishSuccess"));
           void fetchTemplates();
+        } else {
+          toast.error(t("publishFailed"));
         }
       } catch {
-        toast.error("Failed to publish template");
+        toast.error(t("publishFailed"));
       }
     },
     [t, fetchTemplates],
@@ -192,9 +190,11 @@ function QuestionnairesInner() {
         if (res.ok) {
           toast.success(t("archiveSuccess"));
           void fetchTemplates();
+        } else {
+          toast.error(t("archiveFailed"));
         }
       } catch {
-        toast.error("Failed to archive template");
+        toast.error(t("archiveFailed"));
       }
     },
     [t, fetchTemplates],
@@ -210,11 +210,13 @@ function QuestionnairesInner() {
           },
         );
         if (res.ok) {
-          toast.success(t("createSuccess"));
+          toast.success(t("duplicateSuccess"));
           void fetchTemplates();
+        } else {
+          toast.error(t("duplicateFailed"));
         }
       } catch {
-        toast.error("Failed to duplicate template");
+        toast.error(t("duplicateFailed"));
       }
     },
     [t, fetchTemplates],
@@ -263,7 +265,7 @@ function QuestionnairesInner() {
       {
         accessorKey: "status",
         header: ({ column }) => (
-          <SortableHeader column={column}>Status</SortableHeader>
+          <SortableHeader column={column}>{t("statusColumn")}</SortableHeader>
         ),
         cell: ({ row }) => (
           <Badge
@@ -286,7 +288,11 @@ function QuestionnairesInner() {
         header: t("targetTier"),
         cell: ({ row }) => (
           <span className="text-sm text-gray-600">
-            {row.original.targetTier ?? "\u2014"}
+            {row.original.targetTier
+              ? t.has(`tiers.${row.original.targetTier}`)
+                ? t(`tiers.${row.original.targetTier}`)
+                : row.original.targetTier
+              : "\u2014"}
           </span>
         ),
       },
@@ -370,9 +376,11 @@ function QuestionnairesInner() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {filtered.length} {t("templates")}
-          </p>
+          {!isError && (
+            <p className="text-sm text-gray-500 mt-1">
+              {t("templateCount", { count: filtered.length })}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -409,7 +417,7 @@ function QuestionnairesInner() {
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    placeholder="IT Security Assessment Template"
+                    placeholder={t("namePlaceholder")}
                   />
                 </div>
                 <div>
@@ -426,7 +434,7 @@ function QuestionnairesInner() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setCreateOpen(false)}>
-                  Cancel
+                  {ta("cancel")}
                 </Button>
                 <Button
                   onClick={handleCreate}
@@ -460,10 +468,10 @@ function QuestionnairesInner() {
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[140px] h-8 text-xs">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t("statusColumn")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all__">All Statuses</SelectItem>
+            <SelectItem value="__all__">{t("allStatuses")}</SelectItem>
             <SelectItem value="draft">{t("status.draft")}</SelectItem>
             <SelectItem value="published">{t("status.published")}</SelectItem>
             <SelectItem value="archived">{t("status.archived")}</SelectItem>
@@ -472,7 +480,22 @@ function QuestionnairesInner() {
       </div>
 
       {/* Table */}
-      {filtered.length === 0 ? (
+      {isError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center justify-center rounded-lg border border-red-200 bg-red-50 py-12"
+        >
+          <p className="text-sm font-medium text-red-700">{tc("loadError")}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={fetchTemplates}
+          >
+            {tc("retry")}
+          </Button>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 py-12">
           <FileText size={28} className="text-gray-400 mb-3" />
           <p className="text-sm font-medium text-gray-500">
@@ -480,12 +503,7 @@ function QuestionnairesInner() {
           </p>
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          searchKey="name"
-          pageSize={20}
-        />
+        <DataTable columns={columns} data={filtered} pageSize={20} />
       )}
     </div>
   );

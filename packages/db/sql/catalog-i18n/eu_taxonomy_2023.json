@@ -1,0 +1,75 @@
+{
+  "source": "eu_taxonomy_2023",
+  "entries": [
+    {
+      "code": "OBJ1",
+      "name_de": "Klimaschutz",
+      "description_de": "Wesentlicher Beitrag zur Stabilisierung der Treibhausgaskonzentrationen im Einklang mit dem Übereinkommen von Paris."
+    },
+    {
+      "code": "OBJ2",
+      "name_de": "Anpassung an den Klimawandel",
+      "description_de": "Wesentlicher Beitrag zur Verringerung oder Vermeidung nachteiliger Auswirkungen des derzeitigen oder erwarteten Klimas."
+    },
+    {
+      "code": "OBJ3",
+      "name_de": "Nachhaltige Nutzung und Schutz von Wasser- und Meeresressourcen",
+      "description_de": "Wesentlicher Beitrag zur Erreichung eines guten Zustands der Gewässer."
+    },
+    {
+      "code": "OBJ4",
+      "name_de": "Übergang zur Kreislaufwirtschaft",
+      "description_de": "Wesentlicher Beitrag zur Kreislaufwirtschaft einschließlich Abfallvermeidung und Recycling."
+    },
+    {
+      "code": "OBJ5",
+      "name_de": "Vermeidung und Verminderung der Umweltverschmutzung",
+      "description_de": "Wesentlicher Beitrag zur Vermeidung oder Verringerung von Schadstoffemissionen."
+    },
+    {
+      "code": "OBJ6",
+      "name_de": "Schutz der Biodiversität und Ökosysteme",
+      "description_de": "Wesentlicher Beitrag zum Schutz, zur Erhaltung oder zur Wiederherstellung der Biodiversität."
+    },
+    {
+      "code": "DNSH",
+      "name_de": "Keine erhebliche Beeinträchtigung",
+      "description_de": "Die Tätigkeit beeinträchtigt keines der übrigen fünf Umweltziele erheblich (Do No Significant Harm)."
+    },
+    {
+      "code": "MS",
+      "name_de": "Mindestschutz",
+      "description_de": "Einhaltung der OECD-Leitsätze, der UN-Leitprinzipien für Wirtschaft und Menschenrechte und der ILO-Kernarbeitsnormen."
+    },
+    {
+      "code": "ART8",
+      "name_de": "Artikel 8 Offenlegung",
+      "description_de": "Leistungsindikatoren (KPIs) zu taxonomiefähigen und taxonomiekonformen Umsatzerlösen, Investitionsausgaben (CapEx) und Betriebsausgaben (OpEx)."
+    },
+    {
+      "code": "KPI-T",
+      "name_de": "Umsatz-KPI",
+      "description_de": "Anteil der taxonomiefähigen und taxonomiekonformen Umsatzerlöse."
+    },
+    {
+      "code": "KPI-C",
+      "name_de": "CapEx-KPI",
+      "description_de": "Anteil der taxonomiefähigen und taxonomiekonformen Investitionsausgaben."
+    },
+    {
+      "code": "KPI-O",
+      "name_de": "OpEx-KPI",
+      "description_de": "Anteil der taxonomiefähigen und taxonomiekonformen Betriebsausgaben."
+    },
+    {
+      "code": "TSC",
+      "name_de": "Technische Bewertungskriterien",
+      "description_de": "Tätigkeitsspezifische Kriterien, anhand derer ein wesentlicher Beitrag festgestellt wird."
+    },
+    {
+      "code": "NACE",
+      "name_de": "NACE-Aktivitätszuordnung",
+      "description_de": "Zuordnung der taxonomiefähigen Tätigkeiten zu NACE-Codes."
+    }
+  ]
+}

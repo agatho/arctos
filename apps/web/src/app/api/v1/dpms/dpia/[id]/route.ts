@@ -44,6 +44,8 @@ export const GET = withErrorHandler(async function GET(
       status: dpia.status,
       residualRiskSignOffId: dpia.residualRiskSignOffId,
       signOffName: user.name,
+      // [OP-525] the stored pre-screening (codes of arctos_dpia_criteria)
+      prescreenCriteria: dpia.prescreenCriteria,
       createdAt: dpia.createdAt,
       updatedAt: dpia.updatedAt,
       createdBy: dpia.createdBy,

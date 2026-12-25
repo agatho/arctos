@@ -2,6 +2,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { Plus, ArrowUpRight, ArrowDownLeft, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,21 +24,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { AI_AUTHORITY_DIRECTIONS } from "@grc/shared";
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { useDateFormat } from "@/lib/format-date";
+import { withoutEmptyValues } from "@/lib/json-payload";
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Auch diese Seite galt der
- * Ratsche als uebersetzt — `const _t = useTranslations("aiAct")`, nie
- * benutzt — und stand vollstaendig auf fest verdrahtetem Deutsch mit
- * abgeschnittenen Umlauten („Behordenkommunikation", „Behorde").
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. This page, too, counted as
+ * translated for the ratchet — `const _t = useTranslations("aiAct")`, never
+ * used — and was entirely in hard-wired German with
+ * truncated umlauts ("Behordenkommunikation", "Behorde").
  *
- * `getDeadlineInfo` ist eine Funktion, keine Komponente, und darf deshalb
- * keinen Hook lesen; sie nimmt die Uebersetzungsfunktion als Parameter.
+ * `getDeadlineInfo` is a function, not a component, and therefore may not
+ * read a hook; it takes the translation function as a parameter.
  */
 
-/** Die Uebersetzungsfunktion, wie sie `getDeadlineInfo` braucht. */
+/** The translation function as `getDeadlineInfo` needs it. */
 type Translate = (
   key: string,
   values?: Record<string, string | number>,
@@ -86,6 +89,7 @@ function getDeadlineInfo(deadline: string | null, t: Translate) {
 function AuthorityPageInner() {
   const t = useTranslations("aiAct");
   const tCommon = useTranslations("common");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({
@@ -97,10 +101,10 @@ function AuthorityPageInner() {
     content: "",
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -118,12 +122,7 @@ function AuthorityPageInner() {
   }, [refetch]);
 
   const handleSubmit = async () => {
-    const payload = {
-      ...form,
-      communication_date: form.communication_date || null,
-      response_deadline: form.response_deadline || null,
-      content: form.content || null,
-    };
+    const payload = withoutEmptyValues(form);
     const res = await fetch("/api/v1/ai-act/authority", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -198,12 +197,11 @@ function AuthorityPageInner() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="outgoing">
-                      {t("authority.outgoing")}
-                    </SelectItem>
-                    <SelectItem value="incoming">
-                      {t("authority.incoming")}
-                    </SelectItem>
+                    {AI_AUTHORITY_DIRECTIONS.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {t(`authority.${v}`)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -271,7 +269,7 @@ function AuthorityPageInner() {
                         ? t("authority.outgoing")
                         : t("authority.incoming")}
                     </Badge>
-                    <Badge variant="outline">{c.status}</Badge>
+                    <Badge variant="outline">{label("status", c.status)}</Badge>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">

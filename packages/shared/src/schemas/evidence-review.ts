@@ -10,9 +10,9 @@ export const createEvidenceReviewJobSchema = z.object({
   scope: z.enum(["all", "control", "framework", "custom"]).default("all"),
   scopeFilter: z
     .object({
-      controlIds: z.array(z.string().uuid()).max(100).optional(),
-      frameworkIds: z.array(z.string().uuid()).max(50).optional(),
-      evidenceIds: z.array(z.string().uuid()).max(100).optional(),
+      controlIds: z.array(z.string().guid()).max(100).optional(),
+      frameworkIds: z.array(z.string().guid()).max(50).optional(),
+      evidenceIds: z.array(z.string().guid()).max(100).optional(),
     })
     .optional(),
 });
@@ -33,7 +33,7 @@ export const evidenceReviewResultQuerySchema = z.object({
   classification: z
     .enum(["compliant", "partially_compliant", "non_compliant", "inconclusive"])
     .optional(),
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   minConfidence: z.coerce.number().min(0).max(100).optional(),
 });
 
@@ -58,6 +58,6 @@ export const updateEvidenceReviewGapSchema = z.object({
 // ─── Batch Operations ────────────────────────────────────────
 
 export const batchAcknowledgeGapsSchema = z.object({
-  gapIds: z.array(z.string().uuid()).min(1).max(100),
+  gapIds: z.array(z.string().guid()).min(1).max(100),
   status: z.enum(["acknowledged", "false_positive"]),
 });

@@ -40,7 +40,10 @@ export const PUT = withErrorHandler(async function PUT(
   // Must be the assigned user
   if (assignment.userId !== ctx.userId) {
     return Response.json(
-      { error: "You can only respond to your own assignments" },
+      {
+        error: "You can only respond to your own assignments",
+        detailCode: "not_assignee",
+      },
       { status: 403 },
     );
   }
@@ -64,7 +67,10 @@ export const PUT = withErrorHandler(async function PUT(
   }
 
   if (campaign.status !== "active") {
-    return Response.json({ error: "Campaign is not active" }, { status: 409 });
+    return Response.json(
+      { error: "Campaign is not active", detailCode: "campaign_not_active" },
+      { status: 409 },
+    );
   }
 
   // Enforce deadline
@@ -75,6 +81,7 @@ export const PUT = withErrorHandler(async function PUT(
       {
         error:
           "Campaign deadline has passed. Responses are no longer accepted.",
+        detailCode: "deadline_passed",
       },
       { status: 409 },
     );

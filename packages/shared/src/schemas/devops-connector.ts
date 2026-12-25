@@ -59,7 +59,7 @@ export const infraComplianceStatusValues = [
 // ─── DevOps Connector Config CRUD ──────────────────────────
 
 export const createDevopsConnectorConfigSchema = z.object({
-  connectorId: z.string().uuid(),
+  connectorId: z.string().guid(),
   platform: z.enum(devopsPlatformValues),
   platformCategory: z.enum(devopsPlatformCategoryValues),
   branchProtectionCheck: z.boolean().default(true),
@@ -74,7 +74,7 @@ export const createDevopsConnectorConfigSchema = z.object({
   repositories: z.array(z.string().max(255)).max(100).optional(),
   projects: z.array(z.string().max(255)).max(100).optional(),
   spaces: z.array(z.string().max(255)).max(100).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateDevopsConnectorConfigSchema = z.object({
@@ -90,13 +90,13 @@ export const updateDevopsConnectorConfigSchema = z.object({
   repositories: z.array(z.string().max(255)).max(100).optional(),
   projects: z.array(z.string().max(255)).max(100).optional(),
   spaces: z.array(z.string().max(255)).max(100).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ─── Query Schemas ─────────────────────────────────────────
 
 export const devopsTestResultQuerySchema = z.object({
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   testCategory: z.enum(devopsTestCategoryValues).optional(),
   resourceType: z.enum(devopsResourceTypeValues).optional(),
   status: z.enum(["pass", "fail", "warning", "error", "skipped"]).optional(),
@@ -107,7 +107,7 @@ export const devopsTestResultQuerySchema = z.object({
 });
 
 export const itInfraCheckQuerySchema = z.object({
-  connectorId: z.string().uuid().optional(),
+  connectorId: z.string().guid().optional(),
   checkType: z.enum(itCheckTypeValues).optional(),
   status: z.enum(infraComplianceStatusValues).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -117,7 +117,7 @@ export const itInfraCheckQuerySchema = z.object({
 // ─── Trigger Scan ──────────────────────────────────────────
 
 export const triggerDevopsScanSchema = z.object({
-  configId: z.string().uuid(),
+  configId: z.string().guid(),
   categories: z
     .array(z.enum(devopsTestCategoryValues))
     .min(1)

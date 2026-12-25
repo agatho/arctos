@@ -35,7 +35,7 @@ interface Plan {
 
 export default function PlansPage() {
   const t = useTranslations("billing");
-  const { formatCurrency: money } = useDateFormat();
+  const { formatCurrency: money, formatNumber } = useDateFormat();
   const router = useRouter();
   const [subscribing, setSubscribing] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
@@ -76,7 +76,7 @@ export default function PlansPage() {
 
   const formatLimit = (val: number | null) => {
     if (val === null || val === -1) return t("plans.unlimited");
-    return val.toLocaleString();
+    return formatNumber(val);
   };
 
   if (loading) {

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import type { DocumentCategory, DocumentStatus } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -105,6 +106,7 @@ function statusBadgeClass(status: DocumentStatus): string {
 export default function DocumentsPage() {
   return (
     <ModuleGate moduleKey="dms">
+      <ModuleTabNav />
       <DocumentsPageInner />
     </ModuleGate>
   );
@@ -113,12 +115,12 @@ export default function DocumentsPage() {
 function DocumentsPageInner() {
   const t = useTranslations("documents");
   const router = useRouter();
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatNumber } = useDateFormat();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort wirft
-  // wie vorher und landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). A non-ok response throws as
+  // before and ends up in the query's error state.
   const {
     data: documents = [],
     isPending: loading,
@@ -264,13 +266,15 @@ function DocumentsPageInner() {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="text-xs text-gray-600">{pct}%</span>
+              <span className="text-xs text-gray-600">
+                {formatNumber(pct / 100, { style: "percent" })}
+              </span>
             </div>
           );
         },
       },
     ],
-    [t, formatDate],
+    [t, formatDate, formatNumber],
   );
 
   if (loading && documents.length === 0) {
@@ -387,13 +391,7 @@ function DocumentsPageInner() {
               </p>
             </div>
           ) : (
-            <DataTable
-              columns={columns}
-              data={filtered}
-              searchKey="title"
-              searchPlaceholder={t("searchPlaceholder")}
-              pageSize={15}
-            />
+            <DataTable columns={columns} data={filtered} pageSize={15} />
           )}
         </>
       )}

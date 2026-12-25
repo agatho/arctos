@@ -1,16 +1,16 @@
 // AI-Act GPAI (Art. 51-55) + Annual-Report-Aggregation
 //
-// Referenz: docs/assessment-plans/04-aiact-assessment-plan.md §7.1-7.2.
+// Reference: docs/assessment-plans/04-aiact-assessment-plan.md §7.1-7.2.
 
 // ─── Art. 51 GPAI Systemic-Risk Classification ───────────────
 //
-// GPAI-Model gilt als systemic-risk wenn:
-// - Training-Compute > 10^25 FLOPs (Art. 51 (2))
-// - Kommission designiert es
-// - High-impact capabilities (benchmarks)
+// A GPAI model counts as systemic-risk if:
+// - training compute > 10^25 FLOPs (Art. 51 (2))
+// - the Commission designates it
+// - high-impact capabilities (benchmarks)
 
 export interface GpaiSystemicRiskContext {
-  trainingComputeFlops: number | null; // 10^25 Schwelle
+  trainingComputeFlops: number | null; // 10^25 threshold
   commissionDesignated: boolean;
   hasHighImpactCapabilities: boolean;
   parametersCount: number | null;
@@ -20,7 +20,9 @@ export interface GpaiSystemicRiskContext {
 
 export interface GpaiSystemicRiskResult {
   isSystemic: boolean;
+  /** English text; a page renders it from `tierLevel` and `triggers`. */
   reasoning: string;
+  /** Also the code of `reasoning`. */
   tierLevel: "systemic" | "high_capability" | "standard";
   triggers: string[];
 }
@@ -52,12 +54,12 @@ export function classifyGpaiSystemicRisk(
     return {
       isSystemic: true,
       tierLevel: "systemic",
-      reasoning: `Systemic-Risk durch: ${triggers.join(", ")}. Art. 55 gilt.`,
+      reasoning: `Systemic risk due to: ${triggers.join(", ")}. Art. 55 applies.`,
       triggers,
     };
   }
 
-  // Near-systemic: compute > 10^24 FLOPs oder advanced reasoning + multimodal
+  // Near-systemic: compute > 10^24 FLOPs or advanced reasoning + multimodal
   const nearSystemic =
     (ctx.trainingComputeFlops !== null &&
       ctx.trainingComputeFlops >= HIGH_CAPABILITY_FLOPS) ||
@@ -68,7 +70,7 @@ export function classifyGpaiSystemicRisk(
       isSystemic: false,
       tierLevel: "high_capability",
       reasoning:
-        "High-Capability aber keine Systemic-Risk-Kriterien erfuellt. Monitoring empfohlen.",
+        "High capability, but no systemic-risk criterion is met. Monitoring is recommended.",
       triggers,
     };
   }
@@ -76,7 +78,7 @@ export function classifyGpaiSystemicRisk(
   return {
     isSystemic: false,
     tierLevel: "standard",
-    reasoning: "Standard-GPAI ohne Systemic-Risk-Indikatoren.",
+    reasoning: "Standard GPAI without systemic-risk indicators.",
     triggers,
   };
 }
@@ -88,7 +90,7 @@ export interface GpaiObligationContext {
   hasTrainingDataSummary: boolean; // Art. 53 (1) (d)
   respectsCopyrightDirective: boolean; // Art. 53 (1) (c)
   downstreamProviderInfoShared: boolean;
-  hasEuRepresentative: boolean; // Art. 54 fuer non-EU providers
+  hasEuRepresentative: boolean; // Art. 54 for non-EU providers
   isNonEuProvider: boolean;
   /** Systemic-Risk specific: */
   isSystemic: boolean;
@@ -118,7 +120,7 @@ export function assessGpaiObligations(
     [ctx.downstreamProviderInfoShared, "downstream_provider_info"],
   ];
 
-  // EU-Representative nur wenn non-EU Provider
+  // EU representative only if non-EU provider
   if (ctx.isNonEuProvider) {
     standardChecks.push([ctx.hasEuRepresentative, "eu_representative"]);
   }
@@ -209,27 +211,57 @@ export interface AnnualReportInput {
   };
 }
 
+/**
+ * [OP-497] A finding or highlight as a code with parameters, so a document
+ * or page can render it in its reader's language.
+ *
+ * [OP-506] The codes are the only form: the German sentences this function
+ * used to build alongside them (`criticalFindings`, `highlights`, section
+ * `narrative`) are gone. Texts live in `serverOutput.documents.aiActAnnual` of the
+ * message catalogue (`findings.<code>`, `narrative.<section>`).
+ */
+export interface AnnualReportItem {
+  code:
+    | "unacceptableSystems"
+    | "failedConformity"
+    | "overdueNotifications"
+    | "friaCoverage"
+    | "overdueCorrectiveActions"
+    | "qmsMaturity"
+    | "correctiveClosure";
+  params: Record<string, number>;
+}
+
+/**
+ * [OP-506] A section's health score and the figures its sentence names
+ * (`serverOutput.documents.aiActAnnual.narrative.<section>`).
+ */
+export interface AnnualReportSection {
+  healthScore: number;
+  params: Record<string, number>;
+}
+
 export interface AnnualReportResult {
   year: number;
   overallComplianceScore: number; // 0-100 aggregated
-  criticalFindings: string[];
-  highlights: string[];
+  criticalFindingItems: AnnualReportItem[];
+  highlightItems: AnnualReportItem[];
   readyForSubmission: boolean;
   sections: {
-    systems: { healthScore: number; narrative: string };
-    conformity: { healthScore: number; narrative: string };
-    incidents: { healthScore: number; narrative: string };
-    fria: { healthScore: number; narrative: string };
-    qms: { healthScore: number; narrative: string };
-    gpai: { healthScore: number; narrative: string };
+    systems: AnnualReportSection;
+    conformity: AnnualReportSection;
+    incidents: AnnualReportSection;
+    fria: AnnualReportSection;
+    qms: AnnualReportSection;
+    gpai: AnnualReportSection;
   };
 }
 
 export function computeAnnualReport(
   input: AnnualReportInput,
 ): AnnualReportResult {
-  const critical: string[] = [];
-  const highlights: string[] = [];
+  const criticalItems: AnnualReportItem[] = [];
+  const highlightItems: AnnualReportItem[] = [];
 
   // Systems health
   const systemsTotal = input.systems.total || 1;
@@ -237,31 +269,31 @@ export function computeAnnualReport(
     (input.systems.compliant / systemsTotal) * 100,
   );
   if (input.systems.byRisk.unacceptable > 0) {
-    critical.push(
-      `${input.systems.byRisk.unacceptable} AI-System(e) mit unacceptable risk im Portfolio.`,
-    );
+    criticalItems.push({
+      code: "unacceptableSystems",
+      params: { count: input.systems.byRisk.unacceptable },
+    });
   }
-  const systemsNarrative = `${input.systems.total} Systeme (${input.systems.byRisk.high} high-risk, ${input.systems.byRisk.limited} limited, ${input.systems.byRisk.minimal} minimal). ${input.systems.compliant} compliant, ${input.systems.nonCompliant} non-compliant.`;
 
   // Conformity health
   const conformityTotal = input.conformityAssessments.completed || 1;
   const conformityHealth = Math.round(
     (input.conformityAssessments.passed / conformityTotal) * 100,
   );
-  const conformityNarrative = `${input.conformityAssessments.completed} Assessments abgeschlossen (${input.conformityAssessments.passed} pass, ${input.conformityAssessments.failed} fail, ${input.conformityAssessments.pending} pending).`;
   if (input.conformityAssessments.failed > 0) {
-    critical.push(
-      `${input.conformityAssessments.failed} Conformity-Assessment(s) gescheitert.`,
-    );
+    criticalItems.push({
+      code: "failedConformity",
+      params: { count: input.conformityAssessments.failed },
+    });
   }
 
   // Incidents health
   const incidentsHealth = input.incidents.overdueNotifications > 0 ? 30 : 100;
-  const incidentsNarrative = `${input.incidents.totalReported} Incidents gesamt (${input.incidents.seriousIncidents} serious). ${input.incidents.overdueNotifications} Notifications ueberfaellig.`;
   if (input.incidents.overdueNotifications > 0) {
-    critical.push(
-      `${input.incidents.overdueNotifications} ueberfaellige Authority-Notifications (Art. 73 Verstoss).`,
-    );
+    criticalItems.push({
+      code: "overdueNotifications",
+      params: { count: input.incidents.overdueNotifications },
+    });
   }
 
   // FRIA health
@@ -269,25 +301,21 @@ export function computeAnnualReport(
     input.fria.required > 0
       ? Math.round((input.fria.completed / input.fria.required) * 100)
       : 100;
-  const friaNarrative = `${input.fria.required} FRIAs erforderlich, ${input.fria.completed} completed, ${input.fria.approved} approved.`;
   if (friaHealth < 100 && input.fria.required > 0) {
-    critical.push(
-      `FRIA-Coverage ${friaHealth}% -- nicht alle mandatory FRIAs abgeschlossen.`,
-    );
+    criticalItems.push({ code: "friaCoverage", params: { pct: friaHealth } });
   }
 
   // QMS health
   const qmsHealth = input.qms.avgMaturity;
-  const qmsNarrative = `Durchschnittliche QMS-Maturity: ${input.qms.avgMaturity}%. ${input.qms.readyForCe} von ${input.qms.readyForCe + input.qms.notReadyForCe} QMS CE-ready.`;
   if (input.qms.avgMaturity >= 80) {
-    highlights.push(
-      `QMS-Maturity durchschnittlich ${input.qms.avgMaturity}% -- robuste QMS-Basis.`,
-    );
+    highlightItems.push({
+      code: "qmsMaturity",
+      params: { pct: input.qms.avgMaturity },
+    });
   }
 
   // GPAI health
   const gpaiHealth = input.gpai.total > 0 ? 90 : 100;
-  const gpaiNarrative = `${input.gpai.total} GPAI-Models registriert (${input.gpai.systemic} mit systemic risk).`;
 
   // Overall compliance score = weighted average
   const weights = {
@@ -308,38 +336,61 @@ export function computeAnnualReport(
   );
 
   if (input.correctiveActions.overdue > 0) {
-    critical.push(
-      `${input.correctiveActions.overdue} Corrective Actions ueberfaellig.`,
-    );
+    criticalItems.push({
+      code: "overdueCorrectiveActions",
+      params: { count: input.correctiveActions.overdue },
+    });
   }
   if (input.correctiveActions.closed > input.correctiveActions.open * 2) {
-    highlights.push(
-      "Corrective-Action-Closure-Rate hoch: remediation effektiv.",
-    );
+    highlightItems.push({ code: "correctiveClosure", params: {} });
   }
 
   const readyForSubmission =
-    critical.length === 0 && overallComplianceScore >= 70;
+    criticalItems.length === 0 && overallComplianceScore >= 70;
 
   return {
     year: input.year,
     overallComplianceScore,
-    criticalFindings: critical,
-    highlights,
+    criticalFindingItems: criticalItems,
+    highlightItems,
     readyForSubmission,
     sections: {
-      systems: { healthScore: systemsHealth, narrative: systemsNarrative },
+      systems: {
+        healthScore: systemsHealth,
+        params: {
+          total: input.systems.total,
+          high: input.systems.byRisk.high,
+          limited: input.systems.byRisk.limited,
+          minimal: input.systems.byRisk.minimal,
+          compliant: input.systems.compliant,
+          nonCompliant: input.systems.nonCompliant,
+        },
+      },
       conformity: {
         healthScore: conformityHealth,
-        narrative: conformityNarrative,
+        params: { ...input.conformityAssessments },
       },
       incidents: {
         healthScore: incidentsHealth,
-        narrative: incidentsNarrative,
+        params: {
+          total: input.incidents.totalReported,
+          serious: input.incidents.seriousIncidents,
+          overdue: input.incidents.overdueNotifications,
+        },
       },
-      fria: { healthScore: friaHealth, narrative: friaNarrative },
-      qms: { healthScore: qmsHealth, narrative: qmsNarrative },
-      gpai: { healthScore: gpaiHealth, narrative: gpaiNarrative },
+      fria: { healthScore: friaHealth, params: { ...input.fria } },
+      qms: {
+        healthScore: qmsHealth,
+        params: {
+          avg: input.qms.avgMaturity,
+          ready: input.qms.readyForCe,
+          count: input.qms.readyForCe + input.qms.notReadyForCe,
+        },
+      },
+      gpai: {
+        healthScore: gpaiHealth,
+        params: { total: input.gpai.total, systemic: input.gpai.systemic },
+      },
     },
   };
 }

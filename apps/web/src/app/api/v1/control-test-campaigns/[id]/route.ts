@@ -13,7 +13,7 @@ const updateCampaignSchema = z.object({
   description: z.string().optional(),
   periodStart: z.string().optional(),
   periodEnd: z.string().optional(),
-  responsibleId: z.string().uuid().nullable().optional(),
+  responsibleId: z.string().guid().nullable().optional(),
 });
 
 // GET /api/v1/control-test-campaigns/:id — Campaign detail with test stats

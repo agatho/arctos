@@ -23,7 +23,7 @@ const patchSubtaskSchema = z
     title: z.string().min(2).max(300).optional(),
     description: z.string().max(5000).nullable().optional(),
     status: z.enum(PROGRAMME_SUBTASK_STATUS_VALUES).optional(),
-    ownerId: z.string().uuid().nullable().optional(),
+    ownerId: z.string().guid().nullable().optional(),
     dueDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -84,7 +84,32 @@ export const PATCH = withErrorHandler(async function PATCH(
   }
 
   const update: Record<string, unknown> = { ...parsed.data };
-  // Status-Übergänge: setze startedAt / completedAt automatisch
+  // [OP-533] A subtask copied from a template carries its text in English
+  // (`title`) and German (`titleDe`). A text sent back unchanged in either
+  // language is no edit; a changed text is the user's own and replaces both,
+  // so it shows in every language.
+  if (parsed.data.title !== undefined) {
+    if (
+      parsed.data.title === existing.title ||
+      parsed.data.title === existing.titleDe
+    ) {
+      delete update.title;
+    } else {
+      update.titleDe = null;
+    }
+  }
+  if (parsed.data.description !== undefined) {
+    if (
+      parsed.data.description === existing.description ||
+      (parsed.data.description !== null &&
+        parsed.data.description === existing.descriptionDe)
+    ) {
+      delete update.description;
+    } else {
+      update.descriptionDe = null;
+    }
+  }
+  // Status transitions: set startedAt / completedAt automatically
   if (parsed.data.status === "in_progress" && !existing.startedAt) {
     update.startedAt = new Date();
   }

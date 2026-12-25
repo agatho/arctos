@@ -1,25 +1,25 @@
 // Platform core types (Sprint 1)
 export type OrgType = "subsidiary" | "holding" | "joint_venture" | "branch";
 /**
- * #WP3-S02-14 — DIE Quelle der Wahrheit für das Rollenmodell.
+ * #WP3-S02-14 — THE single source of truth for the role model.
  *
- * Befund: das Rollenmodell war dreifach inkonsistent —
- *   * DB-Enum `user_role`      9 Werte
- *   * TypeScript-Union        20 Werte
- *   * `withAuth(...)`-Guards   17 Werte, davon 8 nicht im Enum
- * 113 Guard-Slots über 79 Routendateien waren damit nicht zuweisbar
- * (`POST /users/{id}/roles` mit `{"role":"ciso"}` → 22P02). Least Privilege war
- * nicht umsetzbar: wer z. B. ISMS-Freigaben brauchte, musste `admin` bekommen —
- * was die Wirkung von S02-02 und S02-03 verstärkte.
+ * Finding: the role model was inconsistent three ways —
+ *   * DB enum `user_role`       9 values
+ *   * TypeScript union         20 values
+ *   * `withAuth(...)` guards   17 values, 8 of them not in the enum
+ * 113 guard slots across 79 route files were therefore not assignable
+ * (`POST /users/{id}/roles` with `{"role":"ciso"}` → 22P02). Least privilege
+ * could not be implemented: whoever needed e.g. ISMS approvals had to be
+ * given `admin` — which amplified the effect of S02-02 and S02-03.
  *
- * Ab jetzt gilt: dieses Array ist die einzige Deklaration. Der TS-Typ leitet
- * sich daraus ab, die Migration `0410_user_role_enum_single_source.sql`
- * spiegelt es idempotent in das DB-Enum, und
- * `packages/shared/tests/role-model-consistency.test.ts` vergleicht TS-Liste,
- * DB-Enum und die tatsächliche Guard-Verwendung im Routenbaum. Drift lässt den
- * Test rot werden — genau der Zustand, der hier unbemerkt blieb.
+ * From now on: this array is the only declaration. The TS type is derived
+ * from it, the migration `0410_user_role_enum_single_source.sql` mirrors it
+ * idempotently into the DB enum, and
+ * `packages/shared/tests/role-model-consistency.test.ts` compares the TS
+ * list, the DB enum and the actual guard usage in the route tree. Drift turns
+ * the test red — exactly the state that went unnoticed here.
  *
- * Reihenfolge = `enumsortorder` des DB-Enums.
+ * Order = `enumsortorder` of the DB enum.
  */
 export const USER_ROLES = [
   "admin",
@@ -34,15 +34,15 @@ export const USER_ROLES = [
   "ciso",
   "bcm_manager",
   "contract_manager",
-  // S06-12: bis 0410 toter Code, weil der Enum-Wert fehlte.
+  // S06-12: dead code until 0410, because the enum value was missing.
   "quality_manager",
   "security_analyst",
   "department_head",
   "external_auditor",
   "esg_manager",
   "esg_contributor",
-  // S07-22: fehlte im Enum, obwohl die HinSchG-Isolation der Middleware
-  // ausdrücklich darauf prüft.
+  // S07-22: was missing from the enum, although the middleware's HinSchG
+  // isolation explicitly checks for it.
   "ombudsperson",
   // #WAVE19-MAR-P0-02: vendor_manager is the procurement-side counterpart to
   // contract_manager.
@@ -51,7 +51,7 @@ export const USER_ROLES = [
 
 export type UserRole = (typeof USER_ROLES)[number];
 
-/** Laufzeit-Prüfung (Requests, SCIM, SSO-Gruppenmapping, Invitations). */
+/** Runtime check (requests, SCIM, SSO group mapping, invitations). */
 export function isUserRole(value: unknown): value is UserRole {
   return (
     typeof value === "string" &&

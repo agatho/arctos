@@ -6,8 +6,11 @@ import { getSupportedEntityTypes } from "@/lib/import-export/entity-registry";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 import { log } from "@/lib/logger";
+import { resolveOutputLocale } from "@/lib/output-locale";
 
-// GET /api/v1/import/templates/:entityType — Download template CSV
+// GET /api/v1/import/templates/:entityType?lang=de|en — Download template CSV
+// [OP-497] The header row is in the requester's language (lang, then the
+// stored user language); both languages map back on upload.
 export const GET = withErrorHandler(async function GET(
   req: Request,
   { params }: { params: Promise<{ entityType: string }> },
@@ -27,7 +30,10 @@ export const GET = withErrorHandler(async function GET(
   }
 
   try {
-    const result = generateTemplate(entityType);
+    const result = generateTemplate(
+      entityType,
+      await resolveOutputLocale(req, ctx),
+    );
 
     return new Response(new Uint8Array(result.data), {
       status: 200,

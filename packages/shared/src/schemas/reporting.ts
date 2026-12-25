@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 import {
   reportModuleScopeValues,
   reportOutputFormatValues,
@@ -19,7 +20,7 @@ export const reportSectionConfigSchema = z.object({
     dataSource: z.string().max(200).optional(),
     columns: z.array(z.string().max(100)).max(50).optional(),
     chartType: z.enum(["bar", "line", "donut", "heatmap"]).optional(),
-    filters: z.record(z.string().max(200)).optional(),
+    filters: z.record(z.string(), z.string().max(200)).optional(),
     periodVariable: z.string().max(100).optional(),
     label: z.string().max(500).optional(),
     comparisonPeriod: z.string().max(50).optional(),
@@ -72,7 +73,7 @@ export const listReportTemplatesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   moduleScope: z.enum(reportModuleScopeValues).optional(),
   search: z.string().max(200).optional(),
-  isDefault: z.coerce.boolean().optional(),
+  isDefault: queryBoolean.optional(),
 });
 
 // ──────────────────────────────────────────────────────────────
@@ -80,8 +81,8 @@ export const listReportTemplatesQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const generateReportSchema = z.object({
-  templateId: z.string().uuid(),
-  parameters: z.record(z.unknown()).default({}),
+  templateId: z.string().guid(),
+  parameters: z.record(z.string(), z.unknown()).default({}),
   outputFormat: z.enum(reportOutputFormatValues).default("pdf"),
 });
 
@@ -92,7 +93,7 @@ export const generateReportSchema = z.object({
 export const reportHistoryQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  templateId: z.string().uuid().optional(),
+  templateId: z.string().guid().optional(),
   status: z.enum(["queued", "generating", "completed", "failed"]).optional(),
 });
 
@@ -101,10 +102,10 @@ export const reportHistoryQuerySchema = z.object({
 // ──────────────────────────────────────────────────────────────
 
 export const createReportScheduleSchema = z.object({
-  templateId: z.string().uuid(),
+  templateId: z.string().guid(),
   name: z.string().min(1).max(500).optional(),
   cronExpression: z.string().min(1).max(100),
-  parametersJson: z.record(z.unknown()).default({}),
+  parametersJson: z.record(z.string(), z.unknown()).default({}),
   recipientEmails: z.array(z.string().email().max(254)).min(1).max(50),
   outputFormat: z.enum(reportOutputFormatValues).default("pdf"),
   isActive: z.boolean().default(true),
@@ -115,8 +116,8 @@ export const updateReportScheduleSchema = createReportScheduleSchema.partial();
 export const listReportSchedulesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  templateId: z.string().uuid().optional(),
-  isActive: z.coerce.boolean().optional(),
+  templateId: z.string().guid().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ──────────────────────────────────────────────────────────────
@@ -144,7 +145,7 @@ export const threatDashboardQuerySchema = z.object({
 export const threatFeedQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  sourceId: z.string().uuid().optional(),
+  sourceId: z.string().guid().optional(),
 });
 
 export const threatTrendsQuerySchema = z.object({

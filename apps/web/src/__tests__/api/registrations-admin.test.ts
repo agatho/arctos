@@ -8,6 +8,9 @@ const m = vi.hoisted(() => ({
   withAuth: vi.fn(),
   isPlatformAdmin: vi.fn(),
   writeAuditEntry: vi.fn(async () => {}),
+  seedDefaultTemplates: vi.fn(async () => 8),
+  seedDefaultThreatFeeds: vi.fn(async () => 3),
+  auditContextOrgIds: [] as string[],
 }));
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
@@ -17,12 +20,21 @@ vi.mock("@grc/auth", () => ({
   rejectRegistration: m.rejectRegistration,
 }));
 vi.mock("@/lib/account-mail", () => ({ sendAccountMail: m.sendAccountMail }));
+vi.mock("@grc/reporting", () => ({
+  seedDefaultTemplates: m.seedDefaultTemplates,
+  seedDefaultThreatFeeds: m.seedDefaultThreatFeeds,
+}));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   withAuth: m.withAuth,
   isPlatformAdmin: m.isPlatformAdmin,
-  withAuditContext: async (_ctx: unknown, fn: (tx: unknown) => unknown) =>
-    fn({}),
+  withAuditContext: async (
+    ctx: { orgId: string },
+    fn: (tx: unknown) => unknown,
+  ) => {
+    m.auditContextOrgIds.push(ctx.orgId);
+    return fn({});
+  },
 }));
 vi.mock("@/lib/audit-entry", () => ({ writeAuditEntry: m.writeAuditEntry }));
 
@@ -54,7 +66,7 @@ const APPROVED = {
 // The first import pulls the real @/lib/api graph (partial mock); warm it once.
 beforeAll(async () => {
   await import("@/lib/registration-admin");
-}, 60_000);
+}, 180_000);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -170,6 +182,39 @@ describe("POST /api/v1/registrations/[id]/approve", () => {
     const res = await POST(post(), params);
     expect(res.status).toBe(201);
     expect((await res.json()).data.mailQueued).toBe(false);
+  });
+
+  // [OP-349] The new organization gets the default report templates and
+  // threat feeds, written under ITS context, not the reviewer's: the insert
+  // policies accept only rows of the current org.
+  it("installs the default templates and feeds in the new organization's context", async () => {
+    m.approveRegistration.mockResolvedValue(APPROVED);
+    m.auditContextOrgIds.length = 0;
+    const { POST } =
+      await import("@/app/api/v1/registrations/[id]/approve/route");
+    const res = await POST(post(), params);
+    expect(res.status).toBe(201);
+    expect(m.seedDefaultTemplates).toHaveBeenCalledWith(
+      APPROVED.orgId,
+      expect.anything(),
+    );
+    expect(m.seedDefaultThreatFeeds).toHaveBeenCalledWith(
+      APPROVED.orgId,
+      expect.anything(),
+    );
+    expect(m.auditContextOrgIds).toContain(APPROVED.orgId);
+    expect((await res.json()).data.defaultsInstalled).toBe(true);
+  });
+
+  it("stays approved and still mails when the defaults fail", async () => {
+    m.approveRegistration.mockResolvedValue(APPROVED);
+    m.seedDefaultTemplates.mockRejectedValueOnce(new Error("boom"));
+    const { POST } =
+      await import("@/app/api/v1/registrations/[id]/approve/route");
+    const res = await POST(post(), params);
+    expect(res.status).toBe(201);
+    expect(m.sendAccountMail).toHaveBeenCalled();
+    expect((await res.json()).data.defaultsInstalled).toBe(false);
   });
 });
 

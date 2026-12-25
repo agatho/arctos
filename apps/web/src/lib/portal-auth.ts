@@ -65,9 +65,25 @@ export function ddTokenHash(token: string): string {
  * `require("crypto")` in this ESM module is gone as well — it only worked
  * because the bundler transpiled it.
  */
+interface ValidateDdTokenOptions {
+  /**
+   * [OP-475] Accept a session that has already been submitted. Only the
+   * read-only "after submission" endpoints (summary, PDF copy of the answers)
+   * set this; every endpoint that writes answers or evidence keeps the default
+   * and still answers 403 for a submitted session. A submitted session stays
+   * readable for {@link SUBMITTED_COPY_WINDOW_MS} after submission or until
+   * its deadline, whichever is later, and is never moved to 'expired'.
+   */
+  allowSubmitted?: boolean;
+}
+
+/** How long a supplier can still fetch their own submitted answers. */
+const SUBMITTED_COPY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
 export async function validateDdToken(
   token: string,
   request: Request,
+  options: ValidateDdTokenOptions = {},
 ): Promise<PortalSessionResult | Response> {
   if (!token || token.length < 32) {
     return Response.json({ error: "Invalid token" }, { status: 401 });
@@ -114,7 +130,21 @@ export async function validateDdToken(
       }
 
       if (foundSession.status === "submitted") {
-        return Response.json({ error: "Already submitted" }, { status: 403 });
+        if (!options.allowSubmitted) {
+          return Response.json({ error: "Already submitted" }, { status: 403 });
+        }
+        const submittedAt = foundSession.submittedAt
+          ? new Date(foundSession.submittedAt).getTime()
+          : 0;
+        const readableUntil = Math.max(
+          submittedAt + SUBMITTED_COPY_WINDOW_MS,
+          new Date(foundSession.tokenExpiresAt).getTime(),
+        );
+        if (Date.now() > readableUntil) {
+          return Response.json({ error: "Token expired" }, { status: 410 });
+        }
+        // Read-only access: no status transition, no IP log entry.
+        return { session: foundSession, orgId };
       }
 
       if (new Date() > new Date(foundSession.tokenExpiresAt)) {

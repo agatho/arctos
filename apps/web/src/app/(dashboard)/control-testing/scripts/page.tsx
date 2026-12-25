@@ -3,19 +3,23 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { TestTube, Plus, Sparkles, Play } from "lucide-react";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
+import { TestTube, Sparkles, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { ScriptActions } from "@/components/control/test-script-actions";
 import type { ControlTestScript } from "@grc/shared";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function ControlTestScriptsPage() {
+function ControlTestScriptsPageContent() {
   const t = useTranslations("controlTesting");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: scripts = [],
     isPending: loading,
@@ -52,16 +56,9 @@ export default function ControlTestScriptsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("scripts.title")}</h1>
-        <div className="flex gap-2">
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            {t("scripts.create")}
-          </Button>
-          <Button variant="outline">
-            <Sparkles className="h-4 w-4 mr-2" />
-            {t("scripts.aiGenerate")}
-          </Button>
-        </div>
+        {/* [OP-517] Create and generate dialogs; hidden from roles the
+            routes refuse. */}
+        <ScriptActions onCreated={() => void fetchScripts()} />
       </div>
       <div className="space-y-3">
         {scripts.map((script) => (
@@ -73,14 +70,18 @@ export default function ControlTestScriptsPage() {
                   <div>
                     <p className="font-medium">{script.name}</p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                      <Badge variant="outline">{script.testType}</Badge>
+                      <Badge variant="outline">
+                        {enumLabel(t, "testTypes", script.testType)}
+                      </Badge>
                       {script.aiGenerated && (
                         <Badge variant="secondary">
                           <Sparkles className="h-3 w-3 mr-1" />
                           {t("scripts.aiGenerated")}
                         </Badge>
                       )}
-                      {script.frequency && <span>{script.frequency}</span>}
+                      {script.frequency && (
+                        <span>{label("frequency", script.frequency)}</span>
+                      )}
                       <span>v{script.version}</span>
                     </div>
                   </div>
@@ -106,5 +107,14 @@ export default function ControlTestScriptsPage() {
         ))}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function ControlTestScriptsPage() {
+  return (
+    <ModuleGate moduleKey="ics">
+      <ControlTestScriptsPageContent />
+    </ModuleGate>
   );
 }

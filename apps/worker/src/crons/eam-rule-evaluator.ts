@@ -24,21 +24,22 @@ export const processEamRuleEvaluator = withCronInstrumentation(
 
     for (const rule of rules) {
       try {
-        // ── [N-2 · Welle 6a] BEFUND: `rule.condition` wird nicht gelesen ──
+        // ── [N-2 · Wave 6a] FINDING: `rule.condition` is not read ──
         //
-        // Hier stand `const condition = rule.condition as Record<…>` — und
-        // keine Zeile darunter hat die Variable angefasst. Ausgewertet wird
-        // ausschliesslich `rule.ruleType`, mit fest verdrahtetem SQL je Typ.
+        // Here stood `const condition = rule.condition as Record<…>` — and
+        // no line below touched the variable. Only `rule.ruleType` is
+        // evaluated, with hard-wired SQL per type.
         //
-        // Die Spalte `architecture_rule.condition` ist damit eine
-        // Einstellung ohne Wirkung: zwei Regeln desselben Typs mit
-        // verschiedenen Bedingungen liefern dieselben Verstoesse. Dieselbe
-        // Form wie `automation_rule.cooldown_minutes` (siehe
-        // `packages/automation/src/rule-engine.ts`) — nur laesst sie sich
-        // hier nicht in einer Zeile beheben: es gibt keinen Auswerter fuer
-        // diese Bedingungen, das SQL je Typ ist die ganze Umsetzung. Das
-        // ist ein Feature, kein Aufraeumen, und steht deshalb als Befund in
-        // `docs/UMSETZUNG-WELLE-6A.md` §5 statt hier halb gebaut.
+        // The column `architecture_rule.condition` is therefore a
+        // setting without effect: two rules of the same type with
+        // different conditions yield the same violations. The same
+        // shape as `automation_rule.cooldown_minutes` (see
+        // `packages/automation/src/rule-engine.ts`) — except that here it
+        // cannot be fixed in one line: there is no evaluator for these
+        // conditions; the SQL per type is the whole implementation. That
+        // is a feature, not a clean-up, and is therefore recorded as a
+        // finding in `docs/UMSETZUNG-WELLE-6A.md` §5 instead of being
+        // half-built here.
         const ruleType = rule.ruleType;
 
         // Evaluate based on rule type
@@ -95,7 +96,7 @@ export const processEamRuleEvaluator = withCronInstrumentation(
         }
 
         // Resolve violations that no longer apply.
-        // [N-2] Rueckgabe wird nicht gebraucht — es ist ein UPDATE.
+        // [N-2] The return value is not needed — it is an UPDATE.
         await db.execute(sql`
         UPDATE architecture_rule_violation
         SET status = 'resolved', resolved_at = NOW()

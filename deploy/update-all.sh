@@ -1,72 +1,72 @@
 #!/bin/bash
 # ============================================================================
-# ARCTOS — Update aller Container (Main + alle Tenants)
+# ARCTOS — update all containers (main + all tenants)
 #
 # [ARCTOS-FULL-2026-08-31 / WP10 · S13-04, S13-19, S13-20, S13-21, S13-22]
 #
-# Der Deploy hatte weder Netz noch Rückweg. Was sich geändert hat:
+# The deploy had neither a safety net nor a way back. What changed:
 #
-#  * S13-04(a) KEIN PRE-DEPLOY-BACKUP. ADR-016 begründet den manuellen
-#    Deploy ausdrücklich damit, dass Migrationen nicht zurückrollbar sind,
-#    und `db-backup.sh` unterstützt `--pre-migration` genau dafür — dieses
-#    Skript rief es NIE auf. Die Absicherung existierte als Skript und war
-#    im Deploy-Pfad nicht verdrahtet; sie hing daran, dass der Operator
-#    `runbook.md:57` gelesen hatte und daran dachte. Ein Migrationsabbruch
-#    um 22:00 liess bis zu 19 h Datenverlust zurück (letzter Nacht-Dump
-#    03:00). → Schritt 0: Backup, und zwar BLOCKIEREND.
+#  * S13-04(a) NO PRE-DEPLOY BACKUP. ADR-016 justifies the manual deploy
+#    explicitly by the fact that migrations cannot be rolled back, and
+#    `db-backup.sh` supports `--pre-migration` for exactly that — this
+#    script NEVER called it. The safeguard existed as a script and was
+#    not wired into the deploy path; it depended on the operator having
+#    read `runbook.md:57` and remembering it. A migration abort
+#    at 22:00 left up to 19 h of data loss (last nightly dump
+#    03:00). → Step 0: backup, and BLOCKING.
 #
-#  * S13-04(b) MIGRATIONSFEHLER WURDEN VERWORFEN. Die Schleife lief mit
-#    `>/dev/null 2>&1 || true` gegen jede Produktiv-DB — `set -euo
-#    pipefail` in Zeile 15 war für genau den kritischen Teil ausgehebelt.
-#    Anders als der Entrypoint gab das Skript nicht einmal eine Fehlerzahl
-#    aus. → Der Migrationslauf benutzt jetzt denselben Runner wie CI, Dev
-#    und der Entrypoint (`packages/db/src/migrate-all.ts` mit
-#    `_arctos_migrations`-Ledger); ein Fehlschlag bricht den Deploy ab.
-#    Damit entfällt zugleich S13-21: eine Sortierung, ein Ledger, keine
-#    doppelte Anwendung.
+#  * S13-04(b) MIGRATION ERRORS WERE DISCARDED. The loop ran with
+#    `>/dev/null 2>&1 || true` against every production DB — `set -euo
+#    pipefail` in line 15 was defeated for exactly the critical part.
+#    Unlike the entrypoint, the script did not even print an error count.
+#    → The migration run now uses the same runner as CI, dev
+#    and the entrypoint (`packages/db/src/migrate-all.ts` with the
+#    `_arctos_migrations` ledger); a failure aborts the deploy.
+#    That also does away with S13-21: one sort order, one ledger, no
+#    double application.
 #
-#  * S13-04(c) DER HEALTH-CHECK WERTETE NICHTS AUS. `$CODE` wurde
-#    ausgegeben und nie verglichen; ein Deploy, nach dem die Anwendung
-#    HTTP 500 lieferte, endete mit "Update abgeschlossen" und Exit 0.
-#    → Health-Gate mit Wartezeit, Auswertung und automatischem
-#    Image-Rollback.
+#  * S13-04(c) THE HEALTH CHECK EVALUATED NOTHING. `$CODE` was
+#    printed and never compared; a deploy after which the application
+#    returned HTTP 500 ended with "Update complete" and exit 0.
+#    → Health gate with a waiting period, evaluation and automatic
+#    image rollback.
 #
-#  * S13-04(d) `provision-grc-app.sh`-FEHLER WAREN FOLGENLOS. Schlug die
-#    Provisionierung fehl, wurde "WARNUNG:" gedruckt und die Container
-#    trotzdem mit `APP_DATABASE_URL=grc_app:…` neu gestartet — die App
-#    konnte sich dann nicht verbinden. Fehlte `GRC_APP_PASSWORD`, wurde die
-#    Rolle gar nicht angelegt, ebenfalls nur mit Warnung. → Beides bricht
-#    jetzt ab.
+#  * S13-04(d) `provision-grc-app.sh` ERRORS HAD NO CONSEQUENCES. If
+#    provisioning failed, "WARNING:" was printed and the containers were
+#    restarted anyway with `APP_DATABASE_URL=grc_app:…` — the app
+#    then could not connect. If `GRC_APP_PASSWORD` was missing, the
+#    role was not created at all, again only with a warning. → Both now
+#    abort.
 #
-#  * S13-19 KEIN NACHWEIS, DASS DER DEPLOYTE COMMIT CI GRÜN DURCHLIEF.
-#    Deployt wurde der Spitzenstand von `main`, ohne Tag, ohne Release,
-#    ohne Abfrage des CI-Status. → Der CI-Status des Ziel-Commits wird per
-#    `gh` abgefragt; ohne grünen Lauf bricht der Deploy ab
-#    (`ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true` als sichtbare Ausnahme). Der
-#    Deploy schreibt ausserdem ein Protokoll nach
-#    /opt/arctos/deploy-history.jsonl — ADR-016 behauptete "im Audit-Log
-#    sichtbar", ohne dass irgendetwas geschrieben wurde.
+#  * S13-19 NO EVIDENCE THAT THE DEPLOYED COMMIT PASSED CI GREEN.
+#    What was deployed was the tip of `main`, without a tag, without a release,
+#    without querying the CI status. → The CI status of the target commit is
+#    queried via `gh`; without a green run the deploy aborts
+#    (`ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true` as a visible exception). The
+#    deploy also writes a record to
+#    /opt/arctos/deploy-history.jsonl — ADR-016 claimed "visible in the
+#    audit log", without anything being written.
 #
-#  * S13-20 DEMO-DATEN IN DER PRODUKTIVEN HAUPT-DB. `seed_demo_13` und
-#    `seed_demo_14` liefen bei JEDEM Update unbedingt gegen `grc_platform`
-#    — ohne Abfrage von SEED_DEMO_DATA, NODE_ENV oder
-#    ALLOW_DEMO_SEED_IN_PROD. Damit umging der Deploy-Pfad genau die
-#    Schutzmassnahme, die für denselben Zweck im Entrypoint eingebaut ist
-#    (#SEC-F04). `seed_demo_14` schreibt laut eigenem Kommentar in die
-#    Hash-Kette. → Beide laufen nur noch mit ausdrücklichem
+#  * S13-20 DEMO DATA IN THE PRODUCTION MAIN DB. `seed_demo_13` and
+#    `seed_demo_14` ran UNCONDITIONALLY against `grc_platform` on EVERY update
+#    — without checking SEED_DEMO_DATA, NODE_ENV or
+#    ALLOW_DEMO_SEED_IN_PROD. The deploy path thereby bypassed exactly the
+#    protective measure that is built into the entrypoint for the same purpose
+#    (#SEC-F04). According to its own comment, `seed_demo_14` writes into the
+#    hash chain. → Both now run only with an explicit
 #    `ALLOW_DEMO_SEED_IN_PROD=true`.
 #
-#  * S13-22 KEIN ZERO-DOWNTIME-DEPLOY. `--force-recreate` stoppt und
-#    startet; es gibt keine zweite Replik. Der Container-Healthcheck aus
-#    S13-13 macht daraus wenigstens ein GESTEUERTES Fenster: der Deploy
-#    wartet auf "healthy" und rollt sonst zurück. Echtes Zero-Downtime
-#    braucht eine zweite Replik hinter Caddy — als Betreiber-Punkt
-#    dokumentiert, siehe docs/runbook.md §6.
+#  * S13-22 NO ZERO-DOWNTIME DEPLOY. `--force-recreate` stops and
+#    starts; there is no second replica. The container healthcheck from
+#    S13-13 at least turns it into a CONTROLLED window: the deploy
+#    waits for "healthy" and otherwise rolls back. Real zero downtime
+#    needs a second replica behind Caddy — documented as an operator
+#    item, see docs/runbook.md §6.
 #
-# Verwendung: sudo bash /opt/arctos/deploy/update-all.sh
-#   ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true  CI-Status-Prüfung überspringen
-#   ALLOW_DEMO_SEED_IN_PROD=true         Demo-Seeds ausdrücklich einspielen
-#   ARCTOS_SKIP_PREDEPLOY_BACKUP=true    Backup überspringen (nicht empfohlen)
+# Usage: sudo bash /opt/arctos/deploy/update-all.sh
+#   ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true  skip the CI status check
+#   ALLOW_DEMO_SEED_IN_PROD=true         load the demo seeds explicitly
+#   ARCTOS_SKIP_PREDEPLOY_BACKUP=true    skip the backup (not recommended)
 # ============================================================================
 
 set -euo pipefail
@@ -76,8 +76,8 @@ COMPOSE_FILE="/opt/arctos/docker-compose.production.yml"
 DEPLOY_LOG="/opt/arctos/deploy-history.jsonl"
 ENV_FILE=/opt/arctos/.env
 
-# #S13-04: ein Deploy, der auf halbem Weg abbricht, muss das SAGEN — und
-# er muss sagen, wo das Pre-Deploy-Backup liegt.
+# #S13-04: a deploy that aborts halfway must SAY so — and
+# it must say where the pre-deploy backup is.
 DEPLOY_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 PREDEPLOY_BACKUP_LABEL=""
 PREVIOUS_IMAGE_TAG=""
@@ -95,7 +95,7 @@ deploy_record() {
 abort() {
   echo ""
   echo "============================================="
-  echo "  DEPLOY ABGEBROCHEN"
+  echo "  DEPLOY ABORTED"
   echo "  $1"
   echo "============================================="
   if [ -n "$PREDEPLOY_BACKUP_LABEL" ]; then
@@ -105,23 +105,23 @@ abort() {
   deploy_record "aborted" "$1"
   exit 1
 }
-trap 'rc=$?; [ $rc -ne 0 ] && deploy_record "failed" "unerwarteter Abbruch (Exit $rc)"; exit $rc' ERR
+trap 'rc=$?; [ $rc -ne 0 ] && deploy_record "failed" "unexpected abort (exit $rc)"; exit $rc' ERR
 
 echo "============================================="
-echo "  ARCTOS — Update aller Instanzen"
+echo "  ARCTOS — update of all instances"
 echo "  $(date -u +"%Y-%m-%d %H:%M UTC")"
 echo "============================================="
 echo ""
 
-# ── 1. Code holen (noch NICHT uebernehmen) ────────────────
-# #S13-19b: bis 2026-09 zog dieser Schritt den Code mit `git pull` und
-# prueste den CI-Status ERST DANACH. Brach die Pruefung ab, lag der
-# ungepruefte Stand bereits im Deploy-Baum — und jeder Folgelauf meldete
-# "Kein Update verfuegbar", weil Git ihn korrekt als aktuell ansah. Drei
-# Laeufe sahen damit aus wie "nichts zu tun", waehrend ungepruefter Code
-# ausgecheckt war. Geholt wird jetzt nach FETCH_HEAD; der Arbeitsbaum
-# wird erst in 1d bewegt, nach bestandener Pruefung.
-echo "[1/5] Code holen..."
+# ── 1. Fetch the code (do NOT apply it yet) ───────────────
+# #S13-19b: until 2026-09 this step pulled the code with `git pull` and
+# checked the CI status only AFTERWARDS. If the check aborted, the
+# unchecked state was already in the deploy tree — and every following run
+# reported "no update available", because Git correctly saw it as current.
+# Three runs thus looked like "nothing to do", while unchecked code
+# was checked out. Fetching now goes to FETCH_HEAD; the working tree
+# is only moved in 1d, after the check has passed.
+echo "[1/5] Fetching the code..."
 # [OP-310] WORKTREE_COMMIT is where the tree stands; OLD_COMMIT is the release
 # being replaced. They are the same thing only on the FIRST pass.
 #
@@ -147,34 +147,34 @@ WORKTREE_COMMIT=$(git rev-parse HEAD)
 OLD_COMMIT="${ARCTOS_DEPLOY_FROM_COMMIT:-$WORKTREE_COMMIT}"
 git fetch origin main
 TARGET_COMMIT=$(git rev-parse FETCH_HEAD)
-# Zielstand schon hier setzen, damit deploy_record bei einem Abbruch
-# protokolliert, WOHIN der Deploy wollte.
+# Set the target state here already, so that deploy_record logs on an abort
+# WHERE the deploy was heading.
 NEW_COMMIT="$TARGET_COMMIT"
 
 if [ "$WORKTREE_COMMIT" = "$TARGET_COMMIT" ]; then
-  echo "  Kein Update verfuegbar (${WORKTREE_COMMIT:0:8})"
+  echo "  No update available (${WORKTREE_COMMIT:0:8})"
 else
-  echo "  Verfuegbar: ${WORKTREE_COMMIT:0:8} → ${TARGET_COMMIT:0:8} (noch nicht uebernommen)"
+  echo "  Available: ${WORKTREE_COMMIT:0:8} → ${TARGET_COMMIT:0:8} (not applied yet)"
 fi
 
-# ── 1c. Change-Control: lief CI fuer diesen Commit gruen? (#S13-19) ───────
-# ADR-016 entscheidet bewusst gegen Auto-Deploy und begruendet das mit
-# Change-Control. Der gewaehlte manuelle Pfad implementierte sie aber nicht:
-# deployt wurde der Spitzenstand von `main`, ohne Tag, ohne Release, ohne
-# Abfrage des CI-Status, ohne Signaturpruefung.
+# ── 1c. Change control: did CI run green for this commit? (#S13-19) ───────
+# ADR-016 deliberately decides against auto-deploy and justifies that with
+# change control. But the chosen manual path did not implement it:
+# what was deployed was the tip of `main`, without a tag, without a release,
+# without querying the CI status, without a signature check.
 #
-# #S13-19c: die erste Fassung fragte `gh run list --workflow CI` ab und
-# warf JEDEN Nicht-Erfolg in denselben Topf ("error" → "gh auth?").
-# Das war aus zwei Gruenden falsch:
-#   * Unter sudo ist HOME=/root, die gh-Anmeldung des Operators liegt
-#     aber unter dessen HOME — die Abfrage schlug zuverlaessig fehl und
-#     meldete das als "nicht abfragbar", auch bei roter CI.
-#   * Die Conclusion EINES Workflows sagt nichts ueber die Checks, die
-#     Branch Protection tatsaechlich verlangt.
-# Jetzt: Abfrage als aufrufender Operator, Required Checks aus dem Branch
-# Protection als einzige Quelle der Wahrheit, und drei unterscheidbare
-# Ausgaenge — gruen, rot, unbekannt. Nur "unbekannt" ist ueberhaupt ein
-# Kandidat fuer ARCTOS_ALLOW_UNVERIFIED_DEPLOY.
+# #S13-19c: the first version queried `gh run list --workflow CI` and
+# threw EVERY non-success into the same pot ("error" → "gh auth?").
+# That was wrong for two reasons:
+#   * Under sudo HOME=/root, but the operator's gh login lives
+#     under the operator's HOME — the query failed reliably and
+#     reported that as "not queryable", even with red CI.
+#   * The conclusion of ONE workflow says nothing about the checks that
+#     branch protection actually requires.
+# Now: query as the calling operator, required checks from branch
+# protection as the single source of truth, and three distinguishable
+# outcomes — green, red, unknown. Only "unknown" is a candidate
+# for ARCTOS_ALLOW_UNVERIFIED_DEPLOY at all.
 gh_as_operator() {
   if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     sudo -u "$SUDO_USER" -H gh "$@"
@@ -184,20 +184,20 @@ gh_as_operator() {
 }
 
 echo ""
-echo "[1c/6] CI-Status von ${TARGET_COMMIT:0:8} pruefen (#S13-19, ISO 27001 A.14.2.2)..."
+echo "[1c/6] Checking the CI status of ${TARGET_COMMIT:0:8} (#S13-19, ISO 27001 A.14.2.2)..."
 if [ "${ARCTOS_ALLOW_UNVERIFIED_DEPLOY:-false}" = "true" ]; then
-  echo "  UEBERSPRUNGEN: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true."
-  echo "  Diese Ausnahme steht im Deploy-Protokoll ($DEPLOY_LOG)."
+  echo "  SKIPPED: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true."
+  echo "  This exception is recorded in the deploy log ($DEPLOY_LOG)."
   deploy_record "ci-check-skipped" "ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
 elif ! command -v gh >/dev/null 2>&1; then
-  abort "gh (GitHub CLI) ist nicht installiert — der CI-Status von ${TARGET_COMMIT:0:8} ist nicht pruefbar.
-  Installieren (apt-get install -y gh, dann gh auth login) oder den Deploy
-  bewusst ohne Nachweis fahren: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
+  abort "gh (GitHub CLI) is not installed — the CI status of ${TARGET_COMMIT:0:8} cannot be checked.
+  Install it (apt-get install -y gh, then gh auth login) or run the deploy
+  deliberately without evidence: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
 elif ! gh_as_operator auth status >/dev/null 2>&1; then
-  abort "gh ist nicht angemeldet (geprueft als '${SUDO_USER:-root}').
-  Unter sudo liegt HOME bei /root; die Anmeldung des Operators wird ueber
-  sudo -u \$SUDO_USER gelesen. 'gh auth login' als dieser Nutzer, oder
-  GH_TOKEN setzen. Bewusst ohne Nachweis: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
+  abort "gh is not logged in (checked as '${SUDO_USER:-root}').
+  Under sudo, HOME is /root; the operator's login is read via
+  sudo -u \$SUDO_USER. Run 'gh auth login' as that user, or set
+  GH_TOKEN. Deliberately without evidence: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
 else
   REPO_SLUG=$(git config --get remote.origin.url | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
 
@@ -212,7 +212,7 @@ else
   #   * the fallback then demanded a context named "Lint & Type Check", which
   #     no workflow produces any more (it is "Lint & Ratschen" plus "Type
   #     Check"). A name nothing reports looks exactly like a check that has
-  #     not started, so the gate aborted with "kein Lauf fuer diesen Commit"
+  #     not started, so the gate aborted with "no run for this commit"
   #     on every deploy -- naming a phantom job, while the real ones were
   #     green.
   #
@@ -231,10 +231,10 @@ else
   if ! CHECKS=$(gh_as_operator api \
         "repos/$REPO_SLUG/commits/$TARGET_COMMIT/check-runs" --paginate \
         --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv' 2>&1); then
-    abort "CI-Status nicht abfragbar — die GitHub-API antwortete:
+    abort "CI status cannot be queried — the GitHub API answered:
   $CHECKS
-  Das ist ein Infrastruktur-, kein Qualitaetsbefund. Nach Klaerung erneut
-  laufen lassen; bewusst ohne Nachweis: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
+  This is an infrastructure finding, not a quality finding. Run again once
+  resolved; deliberately without evidence: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
   fi
 
   CI_FAILED=()
@@ -244,7 +244,7 @@ else
   while IFS=$'	' read -r CNAME CSTATUS CCONCL; do
     [ -z "$CNAME" ] && continue
     if [ "$CSTATUS" != "completed" ]; then
-      CI_PENDING+=("$CNAME — laeuft noch ($CSTATUS)")
+      CI_PENDING+=("$CNAME — still running ($CSTATUS)")
     elif [ "$CCONCL" = "success" ]; then
       CI_GREEN=$((CI_GREEN + 1))
     elif [ "$CCONCL" = "skipped" ] || [ "$CCONCL" = "neutral" ]; then
@@ -255,22 +255,22 @@ else
   done <<< "$CHECKS"
 
   if [ ${#CI_SKIPPED[@]} -gt 0 ]; then
-    printf '    uebersprungen: %s
+    printf '    skipped: %s
 ' "${CI_SKIPPED[@]}"
   fi
 
   if [ ${#CI_FAILED[@]} -gt 0 ]; then
-    printf '    ROT:    %s
+    printf '    RED:     %s
 ' "${CI_FAILED[@]}"
-    abort "CI fuer ${TARGET_COMMIT:0:8} ist nicht gruen (${#CI_FAILED[@]} Checks nicht bestanden).
-  Ein Commit mit roter CI gehoert nicht in Produktion (#S13-19).
-  Der Deploy-Baum steht unveraendert auf ${OLD_COMMIT:0:8}."
+    abort "CI for ${TARGET_COMMIT:0:8} is not green (${#CI_FAILED[@]} checks failed).
+  A commit with red CI does not belong in production (#S13-19).
+  The deploy tree is unchanged at ${OLD_COMMIT:0:8}."
   elif [ ${#CI_PENDING[@]} -gt 0 ]; then
-    printf '    OFFEN:  %s
+    printf '    PENDING: %s
 ' "${CI_PENDING[@]}"
-    abort "CI fuer ${TARGET_COMMIT:0:8} ist noch nicht entschieden.
-  Abwarten und erneut laufen lassen.
-  Bewusst ohne Nachweis: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
+    abort "CI for ${TARGET_COMMIT:0:8} is not decided yet.
+  Wait and run again.
+  Deliberately without evidence: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
   elif [ "$CI_GREEN" -eq 0 ]; then
     # No green check at all. Either no workflow ran for this commit, or every
     # one of them skipped. Both mean the same thing for a deploy gate: nothing
@@ -278,205 +278,214 @@ else
     # cut off account-wide ("The job was not started because recent account
     # payments have failed or your spending limit needs to be increased") and
     # every job reported failure in 2 s having executed no steps.
-    abort "Fuer ${TARGET_COMMIT:0:8} liegt KEIN gruener Check vor
-  (${#CI_SKIPPED[@]} uebersprungen, 0 gruen, 0 rot, 0 offen).
-  Entweder lief kein Workflow fuer diesen Commit, oder alle wurden
-  uebersprungen — in beiden Faellen hat nichts diesen Stand geprueft.
-  Haeufige Ursachen: Actions ist kontoweit gesperrt (Billing), der Workflow
-  greift fuer diesen Pfad nicht, oder der Commit ist nicht gepusht.
-  Bewusst ohne Nachweis: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
+    abort "There is NO green check for ${TARGET_COMMIT:0:8}
+  (${#CI_SKIPPED[@]} skipped, 0 green, 0 red, 0 pending).
+  Either no workflow ran for this commit, or all of them were
+  skipped — either way nothing checked this state.
+  Common causes: Actions is blocked account-wide (billing), the workflow
+  does not trigger for this path, or the commit is not pushed.
+  Deliberately without evidence: ARCTOS_ALLOW_UNVERIFIED_DEPLOY=true"
   else
-    echo "  OK — $CI_GREEN Checks gruen, ${#CI_SKIPPED[@]} uebersprungen, keiner rot."
+    echo "  OK — $CI_GREEN checks green, ${#CI_SKIPPED[@]} skipped, none red."
   fi
 fi
 
-# ── 1d. Geprueften Stand uebernehmen ──────────────────────
+# ── 1d. Apply the checked state ───────────────────────────
 if [ "$WORKTREE_COMMIT" != "$TARGET_COMMIT" ]; then
   echo ""
-  echo "[1d/6] Geprueften Stand uebernehmen..."
+  echo "[1d/6] Applying the checked state..."
   if ! git merge --ff-only "$TARGET_COMMIT"; then
-    abort "Fast-Forward auf ${TARGET_COMMIT:0:8} nicht moeglich — der Deploy-Baum
-  ist von origin/main abgewichen (Force-Push auf main?). Der Baum wurde NICHT
-  angefasst. Pruefen: git log --oneline HEAD..FETCH_HEAD und umgekehrt."
+    abort "Fast-forward to ${TARGET_COMMIT:0:8} not possible — the deploy tree
+  has diverged from origin/main (force push on main?). The tree was NOT
+  touched. Check: git log --oneline HEAD..FETCH_HEAD and the reverse."
   fi
   echo "  ${OLD_COMMIT:0:8} → $(git rev-parse --short HEAD)"
 fi
 NEW_COMMIT=$(git rev-parse HEAD)
 
-# ── 1a. Self-Update: mit neuer Script-Version neu starten ─
-# bash fuehrt das bereits geladene Script zu Ende — Aenderungen an
-# update-all.sh selbst wuerden sonst erst beim UEBERNAECHSTEN Lauf
-# greifen (so geschehen bei der Env-Migration). Re-exec einmalig,
-# wenn der Pull dieses Script veraendert hat.
+# ── 1a. Self-update: restart with the new script version ──
+# bash runs the already loaded script to the end — changes to
+# update-all.sh itself would otherwise only take effect on the run AFTER
+# NEXT (as happened with the env migration). Re-exec once,
+# if the pull changed this script.
 if [ "${ARCTOS_UPDATE_REEXEC:-0}" != "1" ] && [ "$OLD_COMMIT" != "$NEW_COMMIT" ] \
    && ! git diff --quiet "$OLD_COMMIT" "$NEW_COMMIT" -- deploy/update-all.sh; then
-  echo "  update-all.sh wurde aktualisiert — starte mit neuer Version neu..."
-  ARCTOS_UPDATE_REEXEC=1 ARCTOS_DEPLOY_FROM_COMMIT="$OLD_COMMIT" exec bash \n    /opt/arctos/deploy/update-all.sh
+  echo "  update-all.sh was updated — restarting with the new version..."
+  # [OP-548] One logical line: a literal backslash-n here (instead of a
+  # line continuation) made bash run a script called `n` and abort.
+  ARCTOS_UPDATE_REEXEC=1 ARCTOS_DEPLOY_FROM_COMMIT="$OLD_COMMIT" exec bash \
+    /opt/arctos/deploy/update-all.sh
 fi
 
-# ── 1b. Env-Migration: neue Variablen sicherstellen ───────
-# setup-hetzner.sh erzeugt die .env nur EINMAL bei Erstinstallation.
-# Variablen, die spaetere Releases einfuehren, muessen nachgezogen
-# werden — sonst laufen die Container mit leeren Werten. Dieser Block
-# ist idempotent: bestehende Eintraege (auch auskommentierte) werden
-# NIE angefasst, Pflicht-Secrets werden generiert, optionale Variablen
-# nur als kommentierter Hinweis ergaenzt.
+# ── 1b. Env migration: make sure new variables exist ──────
+# setup-hetzner.sh creates the .env only ONCE at first installation.
+# Variables that later releases introduce have to be added
+# afterwards — otherwise the containers run with empty values. This block
+# is idempotent: existing entries (including commented-out ones) are
+# NEVER touched, mandatory secrets are generated, optional variables
+# are only added as a commented hint.
 echo ""
-echo "[1b/6] Env-Migration (neue Variablen sicherstellen)..."
+echo "[1b/6] Env migration (ensuring new variables)..."
 
 ensure_env_secret() {
-  # $1 = Key, $2 = Generator-Kommando
+  # $1 = key, $2 = generator command
   if ! grep -Eq "^#? *${1}=" "$ENV_FILE"; then
-    printf '\n# Auto-generiert von update-all.sh am %s\n%s=%s\n' \
+    printf '\n# Auto-generated by update-all.sh on %s\n%s=%s\n' \
       "$(date -u +%F)" "$1" "$($2)" >> "$ENV_FILE"
-    echo "  + $1 generiert"
+    echo "  + $1 generated"
   fi
 }
 
 ensure_env_hint() {
-  # $1 = Key, $2 = Kommentar-Hinweis
+  # $1 = key, $2 = comment hint
   if ! grep -Eq "^#? *${1}=" "$ENV_FILE"; then
     printf '\n# %s\n# %s=\n' "$2" "$1" >> "$ENV_FILE"
-    echo "  + $1 als Hinweis ergaenzt (optional, auskommentiert)"
+    echo "  + $1 added as a hint (optional, commented out)"
   fi
 }
 
-# Pflicht: Encrypt-at-rest fuer Connector-/SSO-Secrets (seit 2026-07-10).
-# Ohne Key verweigern die betroffenen Routen das Speichern (fail-hard by design).
+# Mandatory: encrypt-at-rest for connector/SSO secrets (since 2026-07-10).
+# Without the key the affected routes refuse to save (fail-hard by design).
 ensure_env_secret "SECRET_ENCRYPTION_KEY" "openssl rand -base64 32"
 
-# Pflicht (#SEC-F01): Passwort fuer die Nicht-Superuser-Runtime-Rolle grc_app.
-# Die App verbindet zur Laufzeit als grc_app (RLS wirkt); Migrationen laufen
-# weiter als grc. provision-grc-app.sh (weiter unten) legt die Rolle mit
-# diesem Passwort an und grantet Least-Privilege-DML.
+# Mandatory (#SEC-F01): password for the non-superuser runtime role grc_app.
+# At runtime the app connects as grc_app (RLS applies); migrations still run
+# as grc. provision-grc-app.sh (further down) creates the role with
+# this password and grants least-privilege DML.
 ensure_env_secret "GRC_APP_PASSWORD" "openssl rand -hex 24"
 
-# MinIO-Sidecar (docker-compose.production.yml): Root-Passwort generieren.
-# Aktiviert wird das S3-Backend erst durch STORAGE_BACKEND=s3 + S3_*-Werte.
+# MinIO sidecar (docker-compose.production.yml): generate the root password.
+# The S3 backend is only activated by STORAGE_BACKEND=s3 + S3_* values.
 ensure_env_secret "MINIO_ROOT_PASSWORD" "openssl rand -hex 24"
 
-# Optional: AI-Provider (Policy-Entwurf, Kontroll-Vorschlaege, Gap-Erklaerung;
-# Embeddings brauchen OPENAI_API_KEY oder Ollama)
+# [OP-435] Garage, which replaced MinIO. docker-compose.production.yml says
+# these two are generated here, and they never were: a fresh install started
+# garage with an empty RPC secret. The RPC secret must be 32 bytes of hex.
+ensure_env_secret "GARAGE_RPC_SECRET" "openssl rand -hex 32"
+ensure_env_secret "GARAGE_ADMIN_TOKEN" "openssl rand -base64 32"
+
+# Optional: AI provider (policy drafts, control suggestions, gap explanation;
+# embeddings need OPENAI_API_KEY or Ollama)
 ensure_env_hint "ANTHROPIC_API_KEY" "AI-Assist via Claude (optional)"
-ensure_env_hint "OPENAI_API_KEY" "AI-Assist + Kontroll-Embeddings via OpenAI (optional)"
+ensure_env_hint "OPENAI_API_KEY" "AI-Assist + control embeddings via OpenAI (optional)"
 
-# Optional: DMS-Storage-Backend (Default: lokales FS, kein Eintrag noetig)
-ensure_env_hint "STORAGE_BACKEND" "DMS-Storage: local (Default) oder s3 — bei s3 zusaetzlich S3_ENDPOINT/S3_REGION/S3_BUCKET/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY setzen"
+# Optional: DMS storage backend (default: local FS, no entry needed)
+ensure_env_hint "STORAGE_BACKEND" "DMS storage: local (default) or s3 — with s3 also set S3_ENDPOINT/S3_REGION/S3_BUCKET/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY"
 
-# Optional: ClamAV-Upload-Scan (Container clamav/clamd, sonst wird uebersprungen)
-ensure_env_hint "CLAMAV_HOST" "ClamAV-Virus-Scan fuer DMS-Uploads (optional, z.B. clamav bei Sidecar-Container)"
+# Optional: ClamAV upload scan (container clamav/clamd, otherwise skipped)
+ensure_env_hint "CLAMAV_HOST" "ClamAV virus scan for DMS uploads (optional, e.g. clamav with a sidecar container)"
 
-# ── Neue PFLICHT-Variablen aus der Remediation 2026-08-31 ────────────────
-# Ohne sie starten die Container bewusst nicht mehr (#S13-10). Sie werden
-# hier erzeugt, damit ein bestehendes Deployment nicht am Update scheitert;
-# der Wert ist danach in /opt/arctos/.env und gehoert in die Secret-Rotation.
+# ── New MANDATORY variables from the 2026-08-31 remediation ──────────────
+# Without them the containers deliberately no longer start (#S13-10). They are
+# generated here so that an existing deployment does not fail on the update;
+# the value then lives in /opt/arctos/.env and belongs in the secret rotation.
 #
-# WICHTIG: AUDIT_SEAL_KEY und PII_PSEUDONYM_KEY sind NICHT beliebig
-# rotierbar. Ein Wechsel des AUDIT_SEAL_KEY macht bestehende Ankersiegel
-# unverifizierbar (WP4/S03-01); ein Wechsel des PII_PSEUDONYM_KEY trennt
-# bestehende Pseudonyme von neuen (WP8/S07-03). Beide gehoeren deshalb ins
-# Notfallhandbuch und in die Off-Host-Schluesselablage.
+# IMPORTANT: AUDIT_SEAL_KEY and PII_PSEUDONYM_KEY can NOT be rotated at
+# will. Changing AUDIT_SEAL_KEY makes existing anchor seals
+# unverifiable (WP4/S03-01); changing PII_PSEUDONYM_KEY separates
+# existing pseudonyms from new ones (WP8/S07-03). Both therefore belong in
+# the emergency manual and in the off-host key store.
 ensure_env_secret "GRC_WORKER_PASSWORD" "openssl rand -hex 24"   # WP2/S01-09
 ensure_env_secret "AUDIT_SEAL_KEY"      "openssl rand -hex 32"   # WP4/S03-01
 ensure_env_secret "PII_PSEUDONYM_KEY"   "openssl rand -hex 32"   # WP8/S07-03
-# [OP-262] Diese beiden verlangt `scripts/assert-runtime-config.mjs` fuer
-# `web` UND `worker`, erzeugt wurden sie hier aber nie: WB_ENCRYPTION_KEY nur
-# von `setup-hetzner.sh` bei der ERSTinstallation, CONNECTOR_ENCRYPTION_KEY in
-# keinem der beiden Skripte. Eine Installation, die aelter ist als der
-# Startup-Waechter, konnte die Pflicht deshalb auf dem normalen Update-Weg
-# nicht erfuellen — sie scheiterte in Schritt 3 an einem Container, der sich
-# zu starten weigert. Gemeldet aus einem echten Deploy am 2026-09-11.
+# [OP-262] `scripts/assert-runtime-config.mjs` requires these two for
+# `web` AND `worker`, but they were never generated here: WB_ENCRYPTION_KEY only
+# by `setup-hetzner.sh` at the FIRST installation, CONNECTOR_ENCRYPTION_KEY in
+# neither of the two scripts. An installation older than the
+# startup guard therefore could not meet the requirement on the normal update
+# path — it failed in step 3 on a container that refuses
+# to start. Reported from a real deploy on 2026-09-11.
 #
-# Beide sind SCHREIB-EINMAL wie die drei darueber: ein Wechsel des
-# WB_ENCRYPTION_KEY macht bestehende Hinweisgebermeldungen unentschluesselbar
-# (HinSchG-Daten, kein Wiederherstellungsweg), ein Wechsel des
-# CONNECTOR_ENCRYPTION_KEY entwertet jede gespeicherte Connector-Zugangsdaten-
-# Zeile. `ensure_env_secret` schreibt nur, wenn der Schluessel FEHLT — genau
-# deshalb ist das Erzeugen hier sicher und ein Rotieren es nicht.
+# Both are WRITE-ONCE like the three above: changing the
+# WB_ENCRYPTION_KEY makes existing whistleblower reports undecryptable
+# (HinSchG data, no recovery path), changing the
+# CONNECTOR_ENCRYPTION_KEY invalidates every stored connector credential
+# row. `ensure_env_secret` only writes when the key is MISSING — that is
+# exactly why generating it here is safe and rotating it is not.
 ensure_env_secret "WB_ENCRYPTION_KEY"        "openssl rand -hex 32"   # WP8/HinSchG
-ensure_env_secret "CONNECTOR_ENCRYPTION_KEY" "openssl rand -hex 32"   # Connector-Credentials
-ensure_env_hint   "AUDIT_SEAL_KEY_ID"   "Schluessel-ID der Ankersiegel (Default k1)"
-ensure_env_hint   "WB_PSEUDONYM_KEY"    "HMAC der Melder-IP-Pseudonymisierung; ohne ihn aus WB_ENCRYPTION_KEY abgeleitet (WP8/S07-02)"
-ensure_env_hint   "FREETSA_CA_PEM"      "CA-Kette zur Validierung der RFC-3161-Zeitstempel (WP4/S03-11)"
-ensure_env_hint   "TRUSTED_PROXY_HOPS"  "Anzahl eigener Reverse-Proxys; bestimmt, welchem X-Forwarded-For-Eintrag geglaubt wird (WP9/S10-05). Default 1 = ein Caddy."
+ensure_env_secret "CONNECTOR_ENCRYPTION_KEY" "openssl rand -hex 32"   # connector credentials
+ensure_env_hint   "AUDIT_SEAL_KEY_ID"   "Key ID of the anchor seals (default k1)"
+ensure_env_hint   "WB_PSEUDONYM_KEY"    "HMAC for the reporter IP pseudonymisation; derived from WB_ENCRYPTION_KEY without it (WP8/S07-02)"
+ensure_env_hint   "FREETSA_CA_PEM"      "CA chain for validating the RFC 3161 timestamps (WP4/S03-11)"
+ensure_env_hint   "TRUSTED_PROXY_HOPS"  "Number of own reverse proxies; decides which X-Forwarded-For entry is trusted (WP9/S10-05). Default 1 = one Caddy."
 
-# ── 1b-Ende: pruefen, was die CONTAINER bekommen ────────────────────────
+# ── End of 1b: check what the CONTAINERS get ────────────────────────────
 #
-# [OP-263] Der Waechter `scripts/assert-runtime-config.mjs` laeuft erst im
-# Container (ueber `scripts/prestart.sh`). Beim Update heisst das: der
-# Abbruch kommt in Schritt 3 — nach dem Pre-Deploy-Backup und nach zwei
-# Image-Builds. Diese Pruefung holt ihn nach vorn.
+# [OP-263] The guard `scripts/assert-runtime-config.mjs` only runs in the
+# container (via `scripts/prestart.sh`). On an update that means: the
+# abort comes in step 3 — after the pre-deploy backup and after two
+# image builds. This check brings it forward.
 #
-# [OP-266] Die erste Fassung dieser Pruefung war zweimal falsch. Beide Fehler
-# stehen hier, weil sie zusammen die Lehre sind:
+# [OP-266] The first version of this check was wrong twice. Both errors
+# are recorded here, because together they are the lesson:
 #
-#   1. Sie las die Pflichtnamen aus dem Waechter und suchte jeden als ZEILE
-#      in der .env. Das ist die falsche Frage. DATABASE_URL etwa steht dort
-#      gar nicht — die Compose-Datei setzt sie aus GRC_WORKER_PASSWORD
-#      zusammen. Zu pruefen ist nicht "steht der Name in der Datei", sondern
-#      "laesst sich aufloesen, was die Container anfordern".
-#   2. Die Zeile las den Wert mit grep, head und cut in einer Pipeline. Findet
-#      grep nichts, ist der Rueckgabewert 1 — und mit `set -euo pipefail`
-#      (Zeile 72) beendet das den Deploy SOFORT und wortlos. Genau so am
-#      2026-09-14 geschehen: Ausgabe bis "[1b/6] Env-Migration...", danach
-#      Stille und Exit 1. Eine Pruefung, die den Lauf stiller abbricht als
-#      der Fehler, den sie finden soll, ist schlechter als keine.
+#   1. It read the mandatory names from the guard and searched for each as a
+#      LINE in the .env. That is the wrong question. DATABASE_URL, for
+#      instance, is not there at all — the Compose file assembles it from
+#      GRC_WORKER_PASSWORD. What has to be checked is not "is the name in the
+#      file", but "can what the containers request be resolved".
+#   2. The line read the value with grep, head and cut in one pipeline. If
+#      grep finds nothing, the return value is 1 — and with `set -euo pipefail`
+#      (line 72) that ends the deploy IMMEDIATELY and without a word. Exactly
+#      that happened on 2026-09-14: output up to "[1b/6] Env-Migration...",
+#      then silence and exit 1. A check that aborts the run more quietly than
+#      the error it is meant to find is worse than none.
 #
-# `docker compose config` beantwortet beides in einem Schritt: es loest jede
-# Variablenreferenz der Compose-Datei auf und scheitert mit genau der
-# Meldung, die dort fuer den Pflichtfall hinterlegt ist. Keine zweite
-# Namensliste, kein Node auf dem Host — und geprueft wird, was die Container
-# wirklich sehen.
+# `docker compose config` answers both in one step: it resolves every
+# variable reference of the Compose file and fails with exactly the
+# message that is stored there for the mandatory case. No second
+# list of names, no Node on the host — and what is checked is what the
+# containers really see.
 if command -v docker >/dev/null 2>&1; then
   if CONFIG_ERR=$(docker compose -f "$COMPOSE_FILE" config --quiet 2>&1); then
-    echo "  Compose-Konfiguration vollstaendig aufloesbar."
+    echo "  Compose configuration fully resolvable."
   else
     echo ""
     printf '%s\n' "$CONFIG_ERR" | sed 's/^/    /'
     echo ""
-    echo "  Die genannten Variablen fehlen in $ENV_FILE oder sind leer."
-    echo "  Hex-Schluessel erzeugen:  openssl rand -hex 32"
+    echo "  The variables named above are missing from $ENV_FILE or empty."
+    echo "  Generate a hex key:  openssl rand -hex 32"
     echo ""
-    echo "  Steht eine davon dort AUSKOMMENTIERT, ueberspringt ensure_env_secret"
-    echo "  sie dauerhaft — die Pruefung oben lautet '^#? *KEY='. Nachsehen mit"
-    echo "  grep -nE '^#? *(NAME)=' $ENV_FILE und die Zeile loeschen."
+    echo "  If one of them is COMMENTED OUT there, ensure_env_secret skips it"
+    echo "  permanently — the check above is '^#? *KEY='. Look with"
+    echo "  grep -nE '^#? *(NAME)=' $ENV_FILE and delete the line."
     echo ""
-    echo "  Referenz: .env.example, docs/env-vars-reference.md, docs/runbook.md §1"
-    abort "Pflichtkonfiguration unvollstaendig — abgebrochen VOR Backup und Build."
+    echo "  Reference: .env.example, docs/env-vars-reference.md, docs/runbook.md §1"
+    abort "Mandatory configuration incomplete — aborted BEFORE backup and build."
   fi
 else
-  echo "  ! docker nicht gefunden — Vorab-Pruefung uebersprungen."
+  echo "  ! docker not found — pre-check skipped."
 fi
 
-# ── 1d. PRE-DEPLOY-BACKUP (#S13-04a) ─────────────────────
-# ADR-016:70-71 begruendet den manuellen Deploy ausdruecklich damit, dass
-# DB-Migrationen nicht zurueckrollbar sind und "Pre-Migration-Backup
-# (ADR-014) muss manuell gestartet werden". `db-backup.sh --pre-migration`
-# existierte fuer genau diesen Zweck und wurde von hier NIE aufgerufen.
+# ── 1d. PRE-DEPLOY BACKUP (#S13-04a) ─────────────────────
+# ADR-016:70-71 justifies the manual deploy explicitly by the fact that
+# DB migrations cannot be rolled back and "the pre-migration backup
+# (ADR-014) has to be started manually". `db-backup.sh --pre-migration`
+# existed for exactly this purpose and was NEVER called from here.
 echo ""
-echo "[1d/6] Pre-Deploy-Backup (#S13-04)..."
+echo "[1d/6] Pre-deploy backup (#S13-04)..."
 if [ "$OLD_COMMIT" = "$NEW_COMMIT" ] && [ "${ARCTOS_FORCE_UPDATE:-0}" != "1" ]; then
-  echo "  Kein Codewechsel — Backup uebersprungen."
+  echo "  No code change — backup skipped."
 elif [ "${ARCTOS_SKIP_PREDEPLOY_BACKUP:-false}" = "true" ]; then
-  echo "  UEBERSPRUNGEN: ARCTOS_SKIP_PREDEPLOY_BACKUP=true — im Protokoll vermerkt."
+  echo "  SKIPPED: ARCTOS_SKIP_PREDEPLOY_BACKUP=true — recorded in the log."
   deploy_record "backup-skipped" "ARCTOS_SKIP_PREDEPLOY_BACKUP=true"
 else
   PREDEPLOY_BACKUP_LABEL="pre-migration"
   if bash /opt/arctos/deploy/db-backup.sh --pre-migration 2>&1 | sed 's/^/  /'; then
-    echo "  Backup erfolgreich."
+    echo "  Backup succeeded."
   else
     PREDEPLOY_BACKUP_LABEL=""
-    abort "Das Pre-Deploy-Backup ist FEHLGESCHLAGEN. Ein Deploy ohne
-  Rueckweg wird nicht gefahren: eine abgebrochene Migration liesse sonst
-  bis zu 24 h Datenverlust zurueck (#S13-04a). Ursache beheben oder —
-  bewusst und auf eigenes Risiko — ARCTOS_SKIP_PREDEPLOY_BACKUP=true."
+    abort "The pre-deploy backup FAILED. A deploy without a way back is not
+  run: an aborted migration would otherwise leave up to 24 h of data
+  loss behind (#S13-04a). Fix the cause or — deliberately and at your
+  own risk — ARCTOS_SKIP_PREDEPLOY_BACKUP=true."
   fi
 fi
 
-# Vorgaenger-Image fuer den Rollback festhalten (#S13-05b). Vorher existierte
-# auf dem Host GAR KEIN Vorgaenger-Image: update-all.sh BAUT lokal und
-# ueberschreibt dabei das Tag, auf das `image:` zeigt. Ein SHA-getaggtes
-# Vorgaenger-Image lag nur in GHCR und wurde auf dem Host nie gepullt.
+# Record the previous image for the rollback (#S13-05b). Previously there was
+# NO previous image AT ALL on the host: update-all.sh BUILDS locally and
+# in doing so overwrites the tag that `image:` points to. A SHA-tagged
+# previous image existed only in GHCR and was never pulled on the host.
 PREVIOUS_IMAGE_TAG="rollback-${OLD_COMMIT:0:12}"
 for svc in web worker; do
   CUR_IMG=$(docker compose -f "$COMPOSE_FILE" images -q "$svc" 2>/dev/null | head -1)
@@ -491,7 +500,7 @@ for svc in web worker; do
       deploy_record "snapshot-failed" "$svc image ${CUR_IMG:0:19} not taggable"
       continue
     fi
-    echo "  Rollback-Image gesichert: arctos-rollback/grc-${svc}:${OLD_COMMIT:0:12}"
+    echo "  Rollback image saved: arctos-rollback/grc-${svc}:${OLD_COMMIT:0:12}"
     # [OP-272] The tag names the CHECKOUT, not the image. After an aborted run
     # the checkout has already moved on while the container still runs an
     # older build — on 2026-09-14 a "7b9c3604" snapshot contained a build from
@@ -507,11 +516,11 @@ for svc in web worker; do
   fi
 done
 
-# ── 2. Docker Images neu bauen (web + worker) ─────────────
-# Worker MUSS mit gebaut werden, sonst läuft die Cron-Engine noch mit
-# einem alten Image — typischer Crash-Loop wäre "Cannot find module ..."
-# nach Schema- oder Dep-Änderungen. Beide Images nutzen denselben
-# Layer-Cache; Worker-Build dauert ~30 s wenn nur Source geändert.
+# ── 2. Rebuild the Docker images (web + worker) ───────────
+# The worker MUST be built as well, otherwise the cron engine still runs with
+# an old image — the typical crash loop would be "Cannot find module ..."
+# after schema or dependency changes. Both images use the same
+# layer cache; the worker build takes ~30 s when only source changed.
 #
 # #WAVE23.4: pass GIT_SHA / GIT_BRANCH / BUILD_TIME as build-args so
 # /api/v1/meta/build returns the real running commit instead of
@@ -520,7 +529,7 @@ done
 # Reading from the just-pulled checkout, so values match the source
 # tree that's about to be baked into the image.
 echo ""
-echo "[2/5] Docker Images neu bauen (web + worker)..."
+echo "[2/5] Rebuilding the Docker images (web + worker)..."
 export GIT_SHA="$(git rev-parse HEAD)"
 export GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 export BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -531,27 +540,27 @@ docker compose -f "$COMPOSE_FILE" build \
   --build-arg "BUILD_TIME=${BUILD_TIME}" \
   web worker 2>&1 | tail -15
 
-# ── 3. Migrationen auf alle DBs ──────────────────────────
+# ── 3. Migrations on all DBs ─────────────────────────────
 # [#S13-04b, #S13-21]
 #
-# Hier stand eine Schleife, die JEDE Migrationsdatei per `psql` gegen JEDE
-# Produktiv-DB fuhr — mit `>/dev/null 2>&1 || true`. Das hebelte das
-# `set -euo pipefail` aus Zeile 15 fuer genau den kritischen Teil aus:
-# jeder Migrationsfehler wurde vollstaendig und schweigend verworfen, nicht
-# einmal gezaehlt. Zusaetzlich lief die Schleife mit `sort`
-# (lexikografisch), waehrend der Entrypoint `sort -V` benutzte und CI eine
-# dritte Variante fuhr — derselbe Satz Migrationen wurde in Produktion in
-# einer ANDEREN Reihenfolge angewendet als in CI (#S13-21).
+# This used to be a loop that ran EVERY migration file via `psql` against
+# EVERY production DB — with `>/dev/null 2>&1 || true`. That defeated the
+# `set -euo pipefail` from line 15 for exactly the critical part:
+# every migration error was discarded completely and silently, not
+# even counted. In addition the loop ran with `sort`
+# (lexicographic), while the entrypoint used `sort -V` and CI ran a
+# third variant — the same set of migrations was applied in production in
+# a DIFFERENT order than in CI (#S13-21).
 #
-# Beides ist mit einem Schritt erledigt: der Runner aus WP1
-# (`packages/db/src/migrate-all.ts`) ist inzwischen die EINE Quelle. Er
-# fuehrt Buch in `_arctos_migrations` (SHA-256 je Datei), sortiert
-# einheitlich, respektiert die Transaktionssteuerung der Dateien und endet
-# mit Exit != 0, wenn eine Migration fehlschlaegt. Er laeuft im
-# worker-Container, weil dessen Image die Quellen und `tsx` mitbringt.
+# Both are dealt with in one step: the runner from WP1
+# (`packages/db/src/migrate-all.ts`) is now the ONE source. It
+# keeps a ledger in `_arctos_migrations` (SHA-256 per file), sorts
+# uniformly, respects the transaction control of the files and ends
+# with exit != 0 if a migration fails. It runs in the
+# worker container, because that image brings the sources and `tsx` along.
 #
-# Folge fuer S13-21: der Entrypoint der neu gestarteten Container findet
-# dieselben Migrationen bereits verbucht vor und wendet sie nicht erneut an.
+# Consequence for S13-21: the entrypoint of the newly started containers finds
+# the same migrations already recorded and does not apply them again.
 # ── 2b. Stop the workers BEFORE migrating ─────────────────
 # [OP-298] Migrations used to run against a database that the PREVIOUS
 # release's worker was still writing to. On 2026-10-09 that cost a deploy and
@@ -587,8 +596,36 @@ if [ -d /opt/arctos/tenants ]; then
   done
 fi
 
+# [OP-430] The migration runner below is started with `--no-deps`, which
+# assumes the database is already up. That holds for every update and fails
+# on a fresh install or after `docker compose down`: the one-off container
+# cannot resolve `postgres` (EAI_AGAIN) and the deploy aborts before the
+# first migration. Starting it here is a no-op when it is already running.
 echo ""
-echo "[3/6] Migrationen anwenden (Ledger-Runner, Fehler brechen ab)..."
+echo "[2c/6] Starting database and Redis..."
+if ! docker compose -f "$COMPOSE_FILE" up -d --wait postgres redis 2>&1 | sed 's/^/  /'; then
+  abort "postgres/redis did not become healthy — see docker compose logs postgres."
+fi
+
+# [OP-431] The runtime ROLES must exist before the first migration, the
+# grants after the last (step 3d). 0396 grants EXECUTE on
+# app_current_org_scope() — called by every RLS policy — only if grc_app
+# exists; on a fresh install it did not, the grant was skipped silently, and
+# every query of the application failed with "permission denied for function
+# app_current_org_scope" (OP-238). CI has run this split since OP-241; the
+# deploy path did not. Roles are cluster-wide, so no database is named.
+echo ""
+echo "[2d/6] Creating runtime roles before migrating (grc_app + grc_worker)..."
+PRE_APP_PW=$(grep -E '^GRC_APP_PASSWORD=' "$ENV_FILE" | head -1 | cut -d= -f2-)
+PRE_WORKER_PW=$(grep -E '^GRC_WORKER_PASSWORD=' "$ENV_FILE" | head -1 | cut -d= -f2-)
+[ -n "$PRE_APP_PW" ] || abort "GRC_APP_PASSWORD is missing from $ENV_FILE."
+if ! GRC_APP_PASSWORD="$PRE_APP_PW" GRC_WORKER_PASSWORD="$PRE_WORKER_PW" \
+     COMPOSE_FILE="$COMPOSE_FILE" bash /opt/arctos/deploy/provision-grc-app.sh --roles-only 2>&1 | sed 's/^/  /'; then
+  abort "provision-grc-app.sh --roles-only failed; migrating without the roles would skip the RLS function grant (OP-238)."
+fi
+
+echo ""
+echo "[3/6] Applying migrations (ledger runner, errors abort)..."
 
 MIGRATE_DBS=(grc_platform)
 if [ -d /opt/arctos/tenants ]; then
@@ -599,36 +636,36 @@ if [ -d /opt/arctos/tenants ]; then
 fi
 
 DB_PASSWORD_VALUE=$(grep -E '^DB_PASSWORD=' "$ENV_FILE" | head -1 | cut -d= -f2-)
-[ -n "$DB_PASSWORD_VALUE" ] || abort "DB_PASSWORD fehlt in $ENV_FILE — Migrationen nicht ausfuehrbar."
+[ -n "$DB_PASSWORD_VALUE" ] || abort "DB_PASSWORD is missing from $ENV_FILE — migrations cannot run."
 
 for DB_NAME in "${MIGRATE_DBS[@]}"; do
   echo "  DB: $DB_NAME"
-  # #S13-23: NICHT `exec`. Das fuehrt den Befehl im LAUFENDEN Container aus,
-  # also im Image der VORVERSION — der Migrationslauf benutzte damit dauerhaft
-  # den Code und die SQL-Dateien des letzten Deploys, waehrend das frisch
-  # gebaute Image danebenstand. Am 10.09.2026 lief deshalb die unreparierte
-  # Fassung von 0300/0315 gegen Produktion. `run --rm` startet einen neuen
-  # Container aus dem gerade gebauten Image; --no-deps, weil die Datenbank
-  # bereits laeuft.
+  # #S13-23: NOT `exec`. That runs the command in the RUNNING container,
+  # i.e. in the image of the PREVIOUS version — the migration run thereby
+  # permanently used the code and SQL files of the last deploy, while the
+  # freshly built image stood next to it. On 10.09.2026 the unrepaired
+  # version of 0300/0315 therefore ran against production. `run --rm` starts
+  # a new container from the image just built; --no-deps, because the
+  # database is already running.
   if ! docker compose -f "$COMPOSE_FILE" run --rm --no-deps -T \
         -e DATABASE_URL="postgresql://grc:${DB_PASSWORD_VALUE}@postgres:5432/${DB_NAME}" \
         worker sh -c 'cd /app && npx tsx packages/db/src/migrate-all.ts' 2>&1 | sed 's/^/    /'; then
-    abort "Migration auf $DB_NAME FEHLGESCHLAGEN.
-  Der Ledger (_arctos_migrations) haelt fest, was angewendet wurde; die
-  Fehlermeldung steht oben. Vor 2026-08-31 wurde genau dieser Fehler
-  verschluckt und der Deploy meldete Erfolg (#S13-04b).
+    abort "Migration on $DB_NAME FAILED.
+  The ledger (_arctos_migrations) records what was applied; the error
+  message is above. Before 2026-08-31 exactly this error was swallowed
+  and the deploy reported success (#S13-04b).
   Pre-Deploy-Backup: /opt/arctos/backups/*-${PREDEPLOY_BACKUP_LABEL:-pre-migration}*
   Rollback:          sudo bash /opt/arctos/deploy/rollback.sh --list"
   fi
 done
 
-# ── 3b. Katalog-Baseline-Top-up (idempotent) ──────────────
-# Alle Kataloge sind scope='platform'. Ältere Tenants (vor Einführung
-# des Katalog-Seeders in create-tenant.sh) haben keine Frameworks.
-# Die Seeds sind via ON CONFLICT DO NOTHING idempotent → einfach neu
-# einspielen, bereits vorhandene Rows werden übersprungen.
+# ── 3b. Catalogue baseline top-up (idempotent) ────────────
+# All catalogues are scope='platform'. Older tenants (from before the
+# catalogue seeder was introduced in create-tenant.sh) have no frameworks.
+# The seeds are idempotent via ON CONFLICT DO NOTHING → simply load
+# them again, rows that already exist are skipped.
 echo ""
-echo "[3b/6] Katalog-Baseline top-up (idempotent, alle DBs)..."
+echo "[3b/6] Catalogue baseline top-up (idempotent, all DBs)..."
 SEEDER=/opt/arctos/deploy/seed-catalogs.sh
 if [ -f "$SEEDER" ]; then
   chmod +x "$SEEDER" 2>/dev/null || true
@@ -643,37 +680,37 @@ if [ -f "$SEEDER" ]; then
     done
   fi
 else
-  echo "  FEHLER: $SEEDER fehlt — Tenants bleiben ohne Frameworks!"
+  echo "  ERROR: $SEEDER is missing — tenants stay without frameworks!"
 fi
 
-# ── 3c. Wave-21+22 Reference-Seed-Top-up (idempotent) ────
-# Jenseits der Katalog-Frameworks landen weitere Reference- und
-# Demo-Seeds NICHT automatisch über die Migration-Loop:
+# ── 3c. Wave-21+22 reference seed top-up (idempotent) ────
+# Beyond the catalogue frameworks, further reference and
+# demo seeds do NOT land automatically via the migration loop:
 #
-#   - seed_esrs_datapoints.sql           → 65 ESRS-Datapoints (B2)
-#                                           POST /esg/metrics braucht das,
-#                                           sonst 422 {datapointId:Required}.
-#   - seedProgrammeTemplates() (TS)      → 4 Norm-Templates (ISO27001/22301,
-#                                           GDPR, ISO42001) — Voraussetzung für
+#   - seed_esrs_datapoints.sql           → 65 ESRS datapoints (B2)
+#                                           POST /esg/metrics needs them,
+#                                           otherwise 422 {datapointId:Required}.
+#   - seedProgrammeTemplates() (TS)      → 4 standard templates (ISO27001/22301,
+#                                           GDPR, ISO42001) — prerequisite for
 #                                           seed_demo_13_programmes.sql.
-#   - seed_demo_13_programmes.sql        → 2 Journey-Instances (ISO 27001 Cert
-#                                           2026 + DSGVO Roadmap) für die
-#                                           Haupt-/Demo-DB grc_platform.
-#   - seed_demo_14_july_features.sql     → Demo-Daten für die Juli-2026-Features
-#                                           (Prozesslandkarte, Freigabekette,
-#                                           Management-Review-Cockpit, DMS-
-#                                           Effective-Dating + e-Signatur,
-#                                           Risk-Acceptance, Retention) —
-#                                           Main-DB only, wie seed_demo_13.
+#   - seed_demo_13_programmes.sql        → 2 journey instances (ISO 27001 Cert
+#                                           2026 + GDPR roadmap) for the
+#                                           main/demo DB grc_platform.
+#   - seed_demo_14_july_features.sql     → demo data for the July 2026 features
+#                                           (process map, approval chain,
+#                                           management review cockpit, DMS
+#                                           effective dating + e-signature,
+#                                           risk acceptance, retention) —
+#                                           main DB only, like seed_demo_13.
 #
-# Alle Seeds sind idempotent (ON CONFLICT DO NOTHING) — kann bei jedem
-# Update neu laufen. Templates seeden wir nur in der Main-DB (Demo-Daten);
-# Tenants können Programme manuell anlegen.
+# All seeds are idempotent (ON CONFLICT DO NOTHING) — can run again on every
+# update. We seed templates only in the main DB (demo data);
+# tenants can create programmes manually.
 echo ""
 echo "[3c/6] Wave-21+22 Reference-Seed-Top-up..."
 
-# B2: ESG-Datapoints in jede DB (Reference-Data, kein Demo)
-echo "  → seed_esrs_datapoints.sql (alle DBs)"
+# B2: ESG datapoints into every DB (reference data, not demo)
+echo "  → seed_esrs_datapoints.sql (all DBs)"
 ESRS_FILE=/opt/arctos/packages/db/sql/seed_esrs_datapoints.sql
 if [ -f "$ESRS_FILE" ]; then
   docker compose -f "$COMPOSE_FILE" exec -T postgres \
@@ -689,17 +726,17 @@ if [ -f "$ESRS_FILE" ]; then
     done
   fi
 else
-  echo "    (Datei fehlt — übersprungen)"
+  echo "    (file missing — skipped)"
 fi
 
-# B6: Programme-Templates (TS-Seeder) + Demo-Journeys nur für Haupt-DB.
-# Templates müssen VOR den Journeys laufen (FK-Lookup auf
-# programme_template.code). Läuft im worker-Container, weil dessen
-# Image (Dockerfile.worker) den ganzen Source-Tree mitkopiert
-# (`COPY . .`) — das web-Image kopiert nur drizzle/ + sql/ und hat
-# kein packages/db/src/ zur Laufzeit verfügbar.
-# Programme-Templates sind Reference-Data (Normvorlagen), kein Demo-Inhalt —
-# sie bleiben unbedingt. Nur die beiden seed_demo_*-Dateien sind gegated.
+# B6: programme templates (TS seeder) + demo journeys for the main DB only.
+# Templates must run BEFORE the journeys (FK lookup on
+# programme_template.code). Runs in the worker container, because its
+# image (Dockerfile.worker) copies the whole source tree along
+# (`COPY . .`) — the web image only copies drizzle/ + sql/ and has
+# no packages/db/src/ available at runtime.
+# Programme templates are reference data (standard templates), not demo
+# content — they stay unconditional. Only the two seed_demo_* files are gated.
 echo "  → programme-templates (TS seeder via worker, Main-DB only)"
 # [OP-311] `exec` needs a RUNNING worker, and since OP-298 there is none at
 # this point: 2b stops the workers for the migration window and 4 restarts
@@ -713,31 +750,31 @@ echo "  → programme-templates (TS seeder via worker, Main-DB only)"
 # up or not.
 docker compose -f "$COMPOSE_FILE" run --rm --no-deps -T worker \
   sh -c "cd /app && npx tsx packages/db/src/seeds/run-programme-templates.ts" 2>&1 \
-  | sed 's/^/    /' || echo "    (Seeder-Fehler — Referenzdaten fehlen moeglicherweise, manuell pruefen)"
+  | sed 's/^/    /' || echo "    (seeder error — reference data may be missing, check manually)"
 
-# ── #S13-20: DEMO-SEEDS NUR MIT AUSDRUECKLICHER ZUSTIMMUNG ─────────────
-# Beide Demo-Seeds liefen hier UNBEDINGT bei jedem Produktions-Update gegen
-# die Haupt-DB `grc_platform` — ohne Abfrage von SEED_DEMO_DATA, NODE_ENV
-# oder ALLOW_DEMO_SEED_IN_PROD. Der Deploy-Pfad umging damit genau die
-# Schutzmassnahme, die fuer denselben Zweck im Entrypoint eingebaut ist
+# ── #S13-20: DEMO SEEDS ONLY WITH EXPLICIT CONSENT ─────────────────────
+# Both demo seeds ran here UNCONDITIONALLY on every production update against
+# the main DB `grc_platform` — without checking SEED_DEMO_DATA, NODE_ENV
+# or ALLOW_DEMO_SEED_IN_PROD. The deploy path thereby bypassed exactly the
+# protective measure that is built into the entrypoint for the same purpose
 # (#SEC-F04, docker-entrypoint.sh:71-77).
 #
-# Wirkung: die produktive Haupt-DB enthielt dauerhaft Demo-Fachdaten
-# ("ISO 27001 Cert 2026", "DSGVO Roadmap", Meridian-Demo-Org), die in
-# Reports, Dashboards, KRI-Aggregaten und AI-Retrieval mitgezaehlt wurden.
-# In einem Produkt, dessen Ausgaben als Compliance-Nachweis dienen, ist die
-# Vermischung von Demo- und Echtdaten ein Integritaetsdefekt.
-# `seed_demo_14` schreibt laut eigenem Kommentar zusaetzlich in die
-# Hash-Kette.
+# Effect: the production main DB permanently contained demo business data
+# ("ISO 27001 Cert 2026", "DSGVO Roadmap", Meridian demo org), which was
+# counted in reports, dashboards, KRI aggregates and AI retrieval.
+# In a product whose outputs serve as compliance evidence, mixing
+# demo and real data is an integrity defect.
+# According to its own comment, `seed_demo_14` additionally writes into the
+# hash chain.
 if [ "${ALLOW_DEMO_SEED_IN_PROD:-false}" != "true" ]; then
-  echo "  → Demo-Seeds UEBERSPRUNGEN (#S13-20)."
-  echo "    seed_demo_13_programmes.sql und seed_demo_14_july_features.sql"
-  echo "    schreiben Demo-Fachdaten in die produktive Haupt-DB. Nur mit"
-  echo "    ALLOW_DEMO_SEED_IN_PROD=true einspielen — und nur auf einer"
-  echo "    Demo-Instanz."
+  echo "  → demo seeds SKIPPED (#S13-20)."
+  echo "    seed_demo_13_programmes.sql and seed_demo_14_july_features.sql"
+  echo "    write demo business data into the productive main DB. Apply them"
+  echo "    only with ALLOW_DEMO_SEED_IN_PROD=true — and only on a"
+  echo "    demo instance."
 else
-  echo "  → ACHTUNG: ALLOW_DEMO_SEED_IN_PROD=true — Demo-Seeds werden eingespielt."
-  deploy_record "demo-seed" "ALLOW_DEMO_SEED_IN_PROD=true — Demo-Daten in grc_platform"
+  echo "  → CAUTION: ALLOW_DEMO_SEED_IN_PROD=true — demo seeds are being applied."
+  deploy_record "demo-seed" "ALLOW_DEMO_SEED_IN_PROD=true — demo data in grc_platform"
 
 echo "  → seed_demo_13_programmes.sql (Main-DB only)"
 DEMO_PROG=/opt/arctos/packages/db/sql/seed_demo_13_programmes.sql
@@ -747,12 +784,12 @@ if [ -f "$DEMO_PROG" ]; then
     < "$DEMO_PROG" 2>&1 | grep -E '^(ERROR|FATAL):' | head -3 | sed 's/^/    /' || true
 fi
 
-# Juli-2026-Features: Landkarte, Freigabekette/Kenntnisnahme, Management-
-# Review-Cockpit, DMS Effective-Dating + e-Signatur (Hash-Kette via
-# pgcrypto), Risk-Acceptance + Authority, Retention-Policy. Nur Main-DB
-# (Demo-Daten der Meridian-Demo-Org). ON_ERROR_STOP=1, weil der Seed eine
-# BEGIN/COMMIT-Transaktion ist — Teilausführung würde die Hash-Kette
-# inkonsistent hinterlassen.
+# July 2026 features: map, approval chain/acknowledgement, management
+# review cockpit, DMS effective dating + e-signature (hash chain via
+# pgcrypto), risk acceptance + authority, retention policy. Main DB only
+# (demo data of the Meridian demo org). ON_ERROR_STOP=1, because the seed is a
+# BEGIN/COMMIT transaction — partial execution would leave the hash chain
+# inconsistent.
 echo "  → seed_demo_14_july_features.sql (Main-DB only)"
 DEMO_JULY=/opt/arctos/packages/db/sql/seed_demo_14_july_features.sql
 if [ -f "$DEMO_JULY" ]; then
@@ -760,36 +797,36 @@ if [ -f "$DEMO_JULY" ]; then
     psql -U grc -d grc_platform -v ON_ERROR_STOP=1 -q -f /dev/stdin \
     < "$DEMO_JULY" 2>&1 | grep -E '^(ERROR|FATAL):' | head -3 | sed 's/^/    /' || true
 fi
-fi  # Ende ALLOW_DEMO_SEED_IN_PROD (#S13-20)
+fi  # end of ALLOW_DEMO_SEED_IN_PROD (#S13-20)
 
-# ── 3d. grc_app-Rolle provisionieren (#SEC-F01) ───────────
-# Nach den Migrationen (Tabellen existieren) und VOR dem Container-Restart:
-# die Nicht-Superuser-Rolle grc_app anlegen/aktualisieren und Least-Privilege-
-# Grants auf alle DBs setzen. Erst danach dürfen web+worker mit
-# APP_DATABASE_URL=grc_app neu starten. ALTER DEFAULT PRIVILEGES deckt künftige
-# Tabellen ab. Schließt zugleich #SEC-F09 (FORCE RLS auf organization).
-# [#S13-04d] Fehler waren hier FOLGENLOS: schlug die Provisionierung fehl,
-# wurde "WARNUNG:" gedruckt und die Container trotzdem mit
-# APP_DATABASE_URL=grc_app:… neu gestartet — die App konnte sich dann nicht
-# verbinden. Fehlte GRC_APP_PASSWORD, wurde die Rolle gar nicht angelegt,
-# ebenfalls nur mit Warnung. Beides bricht jetzt ab.
+# ── 3d. Provision the grc_app role (#SEC-F01) ─────────────
+# After the migrations (the tables exist) and BEFORE the container restart:
+# create/refresh the non-superuser role grc_app and set least-privilege
+# grants on all DBs. Only then may web+worker restart with
+# APP_DATABASE_URL=grc_app. ALTER DEFAULT PRIVILEGES covers future
+# tables. Also closes #SEC-F09 (FORCE RLS on organization).
+# [#S13-04d] Errors here had NO CONSEQUENCES: if provisioning failed,
+# "WARNING:" was printed and the containers were restarted anyway with
+# APP_DATABASE_URL=grc_app:… — the app then could not
+# connect. If GRC_APP_PASSWORD was missing, the role was not created at all,
+# again only with a warning. Both now abort.
 #
-# Zusaetzlich (WP2/S01-09, WP9): die Rolle `grc_worker` wird mit angelegt.
-# Ohne sie startet der Worker-Container nicht mehr — das ist Absicht, muss
-# aber im Deploy-Weg passieren, nicht im Kopf des Operators.
+# In addition (WP2/S01-09, WP9): the role `grc_worker` is created as well.
+# Without it the worker container no longer starts — that is intentional, but
+# it has to happen in the deploy path, not in the operator's head.
 echo ""
-echo "[3d/6] Laufzeitrollen provisionieren (grc_app + grc_worker)..."
+echo "[3d/6] Provisioning the runtime roles (grc_app + grc_worker)..."
 GRC_APP_PW=$(grep -E '^GRC_APP_PASSWORD=' "$ENV_FILE" | head -1 | cut -d= -f2-)
 GRC_WORKER_PW=$(grep -E '^GRC_WORKER_PASSWORD=' "$ENV_FILE" | head -1 | cut -d= -f2-)
 PROVISION=/opt/arctos/deploy/provision-grc-app.sh
-[ -n "$GRC_APP_PW" ] || abort "GRC_APP_PASSWORD fehlt in $ENV_FILE.
-  Ohne die Nicht-Superuser-Rolle grc_app laeuft die Anwendung als Superuser
-  und saemtliche RLS-Policies sind wirkungslos (#S13-09/#S13-10). Der
-  Env-Migrationsschritt [1b] erzeugt den Wert normalerweise selbst."
-[ -n "$GRC_WORKER_PW" ] || abort "GRC_WORKER_PASSWORD fehlt in $ENV_FILE.
-  Der Worker verbindet seit der Remediation als grc_worker (BYPASSRLS, kein
-  SUPERUSER, WP2/S01-09) und startet ohne die Variable nicht."
-[ -f "$PROVISION" ] || abort "$PROVISION fehlt — Laufzeitrollen nicht provisionierbar."
+[ -n "$GRC_APP_PW" ] || abort "GRC_APP_PASSWORD is missing from $ENV_FILE.
+  Without the non-superuser role grc_app the application runs as superuser
+  and every RLS policy is ineffective (#S13-09/#S13-10). The env
+  migration step [1b] normally generates the value itself."
+[ -n "$GRC_WORKER_PW" ] || abort "GRC_WORKER_PASSWORD is missing from $ENV_FILE.
+  Since the remediation the worker connects as grc_worker (BYPASSRLS, no
+  SUPERUSER, WP2/S01-09) and does not start without the variable."
+[ -f "$PROVISION" ] || abort "$PROVISION is missing — runtime roles cannot be provisioned."
 
 chmod +x "$PROVISION" 2>/dev/null || true
 PROV_DBS=(grc_platform)
@@ -801,17 +838,17 @@ if [ -d /opt/arctos/tenants ]; then
 fi
 if ! GRC_APP_PASSWORD="$GRC_APP_PW" GRC_WORKER_PASSWORD="$GRC_WORKER_PW" \
      COMPOSE_FILE="$COMPOSE_FILE" bash "$PROVISION" "${PROV_DBS[@]}" 2>&1 | sed 's/^/  /'; then
-  abort "provision-grc-app.sh ist fehlgeschlagen. Ein Neustart der Container
-  mit APP_DATABASE_URL=grc_app waere danach ein Deploy in einen
-  Verbindungsfehler (#S13-04d)."
+  abort "provision-grc-app.sh failed. Restarting the containers with
+  APP_DATABASE_URL=grc_app after that would be a deploy into a
+  connection error (#S13-04d)."
 fi
 
-# ── 4. Haupt-Container neu starten (web + worker) ─────────
+# ── 4. Restart the main containers (web + worker) ─────────
 echo ""
-echo "[4/6] Haupt-Container neu starten (web + worker)..."
-# Sidecars nur starten, wenn sie in der .env aktiviert sind (2026-07-24:
-# ClamAV hat auf dem 16-GB-Server einen Host-OOM mit verursacht — wer den
-# Scan will, setzt CLAMAV_HOST aktiv; MinIO nur bei STORAGE_BACKEND=s3).
+echo "[4/6] Restarting the main containers (web + worker)..."
+# Only start sidecars when they are enabled in the .env (2026-07-24:
+# ClamAV helped cause a host OOM on the 16 GB server — anyone who wants the
+# scan sets CLAMAV_HOST actively; MinIO only with STORAGE_BACKEND=s3).
 # [OP-331] These two lines asked for `minio` and `minio-init` until
 # 2026-10-14, and #S06-09 had removed both services from
 # docker-compose.production.yml in favour of `garage` / `garage-init` (the
@@ -830,53 +867,71 @@ echo "[4/6] Haupt-Container neu starten (web + worker)..."
 # see docker-compose.production.yml and MIGRATION.md).
 if grep -q '^STORAGE_BACKEND=s3' "$ENV_FILE" 2>/dev/null; then
   docker compose -f "$COMPOSE_FILE" up -d garage 2>&1 | tail -2 || true
-  docker compose -f "$COMPOSE_FILE" up -d garage-init 2>&1 | tail -2 || true
+  # [OP-435] The bootstrap runs here, on the host: the garage image has no
+  # shell, so the former `garage-init` container never started. Each garage
+  # command runs inside the garage container, where the CLI reaches its node.
+  # Idempotent; a failure is reported, not fatal, as before. The full output
+  # (bucket and key listings) goes to a log; only its own lines are shown.
+  s3_env() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- || true; }
+  GARAGE_LOG=/tmp/arctos-garage-bootstrap.log
+  if S3_BUCKET="$(s3_env S3_BUCKET)" \
+     S3_ACCESS_KEY_ID="$(s3_env S3_ACCESS_KEY_ID)" \
+     S3_SECRET_ACCESS_KEY="$(s3_env S3_SECRET_ACCESS_KEY)" \
+     GARAGE_ZONE="$(s3_env GARAGE_ZONE)" \
+     GARAGE_CAPACITY="$(s3_env GARAGE_CAPACITY)" \
+     GARAGE_BIN="docker compose -f $COMPOSE_FILE exec -T garage /garage" \
+     sh /opt/arctos/deploy/garage/bootstrap/garage-bootstrap.sh >"$GARAGE_LOG" 2>&1; then
+    grep -E "^garage-bootstrap:" "$GARAGE_LOG" | sed 's/^/  /'
+  else
+    echo "  WARN: garage bootstrap failed (full output: $GARAGE_LOG):"
+    tail -10 "$GARAGE_LOG" | sed 's/^/    /'
+  fi
 else
   echo "  Object storage skipped (STORAGE_BACKEND != s3)"
 fi
 if grep -q '^CLAMAV_HOST=' "$ENV_FILE" 2>/dev/null; then
   docker compose -f "$COMPOSE_FILE" up -d clamav 2>&1 | tail -2 || true
 else
-  echo "  ClamAV uebersprungen (CLAMAV_HOST nicht aktiv in .env)"
+  echo "  ClamAV skipped (CLAMAV_HOST not active in .env)"
   docker compose -f "$COMPOSE_FILE" stop clamav 2>/dev/null || true
 fi
 docker compose -f "$COMPOSE_FILE" up -d --force-recreate web worker 2>&1 | tail -5
 
-# ── #S13-22 / #S13-13: auf "healthy" WARTEN statt auf "running" schauen ──
-# `--force-recreate` stoppt und startet; es gibt keine zweite Replik und
-# damit kein echtes Zero-Downtime (das braucht zwei Repliken hinter Caddy —
-# als Betreiber-Punkt in docs/runbook.md §6 dokumentiert). Was hier
-# hergestellt wird, ist ein GESTEUERTES Fenster: beide Container haben seit
-# der Remediation einen HEALTHCHECK (#S13-13), und der Deploy wartet auf
-# ihn, statt nach 5 Sekunden "running" zu sehen und weiterzugehen. Ein
-# haengender Node-Prozess ist "running" und trotzdem tot.
+# ── #S13-22 / #S13-13: WAIT for "healthy" instead of looking at "running" ──
+# `--force-recreate` stops and starts; there is no second replica and
+# therefore no real zero downtime (that needs two replicas behind Caddy —
+# documented as an operator item in docs/runbook.md §6). What is
+# established here is a CONTROLLED window: since the remediation both
+# containers have a HEALTHCHECK (#S13-13), and the deploy waits for
+# it, instead of seeing "running" after 5 seconds and moving on. A
+# hanging Node process is "running" and dead nonetheless.
 wait_healthy() {
   local svc="$1" timeout="${2:-300}" waited=0 cid state health
   cid=$(docker compose -f "$COMPOSE_FILE" ps -q "$svc" 2>/dev/null | head -1)
-  if [ -z "$cid" ]; then echo "  FEHLER: Container fuer '$svc' existiert nicht."; return 1; fi
+  if [ -z "$cid" ]; then echo "  ERROR: container for '$svc' does not exist."; return 1; fi
   while [ "$waited" -lt "$timeout" ]; do
     state=$(docker inspect -f '{{.State.Status}}' "$cid" 2>/dev/null || echo unknown)
     health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cid" 2>/dev/null || echo none)
     case "$state:$health" in
-      running:healthy) echo "  $svc: healthy nach ${waited}s"; return 0 ;;
+      running:healthy) echo "  $svc: healthy after ${waited}s"; return 0 ;;
       running:none)
-        # Image ohne HEALTHCHECK (aelteres Image im Umlauf) — dann bleibt
-        # nur "running", und das wird ausdruecklich als schwaechere Aussage
-        # protokolliert.
+        # Image without HEALTHCHECK (an older image in circulation) — then
+        # only "running" remains, and that is logged explicitly as a weaker
+        # statement.
         sleep 10; waited=$((waited + 10))
         if [ "$waited" -ge 30 ]; then
-          echo "  $svc: laeuft, aber das Image hat keinen HEALTHCHECK —"
-          echo "         schwaechere Aussage als 'healthy' (#S13-13)."
+          echo "  $svc: running, but the image has no HEALTHCHECK —"
+          echo "         a weaker statement than 'healthy' (#S13-13)."
           return 0
         fi ;;
       exited:*|dead:*)
-        echo "  $svc: Status '$state' — Container ist beendet."; return 1 ;;
+        echo "  $svc: status '$state' — container has exited."; return 1 ;;
       *:unhealthy)
-        echo "  $svc: HEALTHCHECK meldet 'unhealthy'."; return 1 ;;
+        echo "  $svc: HEALTHCHECK reports 'unhealthy'."; return 1 ;;
       *) sleep 5; waited=$((waited + 5)) ;;
     esac
   done
-  echo "  $svc: nach ${timeout}s weder healthy noch beendet (Status $state/$health)."
+  echo "  $svc: neither healthy nor exited after ${timeout}s (status $state/$health)."
   return 1
 }
 
@@ -884,46 +939,45 @@ DEPLOY_UNHEALTHY=0
 for svc in web worker; do
   if ! wait_healthy "$svc" 300; then
     DEPLOY_UNHEALTHY=1
-    echo "  Letzte Logs ($svc):"
+    echo "  Latest logs ($svc):"
     docker compose -f "$COMPOSE_FILE" logs --tail=40 "$svc" 2>&1 | sed 's/^/    /'
   fi
 done
 
 if [ "$DEPLOY_UNHEALTHY" = "1" ]; then
   echo ""
-  echo "  Haupt-Container sind nach dem Update NICHT gesund — Rollback auf"
-  echo "  das Vorgaenger-Image ${OLD_COMMIT:0:12} wird versucht (#S13-05)."
+  echo "  The main containers are NOT healthy after the update — attempting"
+  echo "  a rollback to the previous image ${OLD_COMMIT:0:12} (#S13-05)."
   if bash /opt/arctos/deploy/rollback.sh --image "${OLD_COMMIT:0:12}" 2>&1 | sed 's/^/    /'; then
-    abort "Update fehlgeschlagen, Image-Rollback auf ${OLD_COMMIT:0:12} durchgefuehrt.
-  Die DATENBANK ist NICHT zurueckgerollt — Migrationen laufen vorwaerts.
-  Wenn die Migration die Ursache war: sudo bash deploy/rollback.sh --db --list"
+    abort "Update failed, image rollback to ${OLD_COMMIT:0:12} carried out.
+  The DATABASE is NOT rolled back — migrations run forwards.
+  If the migration was the cause: sudo bash deploy/rollback.sh --db --list"
   else
-    abort "Update fehlgeschlagen UND der Image-Rollback ist fehlgeschlagen.
-  Sofort: sudo bash /opt/arctos/deploy/rollback.sh --list"
+    abort "Update failed AND the image rollback failed.
+  Immediately: sudo bash /opt/arctos/deploy/rollback.sh --list"
   fi
 fi
 
-# ── 4b. Tenant-Worker-Service sicherstellen (Backfill) ────
-# Ältere Tenants wurden vor Einführung der per-Tenant-Worker-Architektur
-# angelegt und haben in ihrer docker-compose.yml nur web-<name>. Das
-# bedeutet: keine Cron-Verarbeitung pro Tenant (Programme-Deadlines, SoA-
-# Sync, NIS2-Mahnungen etc. fallen aus). Der Helper ist idempotent —
-# regeneriert die docker-compose.yml mit web + worker, preserved den
-# bestehenden Host-Port. Backup wird einmalig als .pre-worker-backup
-# abgelegt.
+# ── 4b. Make sure tenant worker services exist (backfill) ─
+# Older tenants were created before the per-tenant worker architecture
+# was introduced and only have web-<name> in their docker-compose.yml. That
+# means: no cron processing per tenant (programme deadlines, SoA
+# sync, NIS2 reminders etc. are lost). The helper is idempotent —
+# it regenerates docker-compose.yml with web + worker, preserves the
+# existing host port. A backup is stored once as .pre-worker-backup.
 echo ""
-echo "[4b/6] Tenant-Worker-Service sicherstellen (idempotent)..."
+echo "[4b/6] Ensuring the tenant worker service (idempotent)..."
 HELPER=/opt/arctos/deploy/ensure-tenant-worker.sh
 if [ -f "$HELPER" ]; then
   chmod +x "$HELPER" 2>/dev/null || true
   bash "$HELPER" 2>&1 | sed 's/^/  /' || true
 else
-  echo "  WARNUNG: $HELPER fehlt — bestehende Tenants bekommen keinen Worker"
+  echo "  WARNING: $HELPER is missing — existing tenants get no worker"
 fi
 
-# ── 5. Alle Tenant-Container neu starten ─────────────────
+# ── 5. Restart all tenant containers ─────────────────────
 echo ""
-echo "[5/6] Tenant-Container neu starten (web + worker)..."
+echo "[5/6] Restarting the tenant containers (web + worker)..."
 # [OP-273] Tenants run EXACTLY the images step 2 built — no rebuild here.
 #
 # This step used to run `docker compose up -d --force-recreate --build` per
@@ -947,8 +1001,47 @@ MAIN_WORKER_IMAGE=$(printf '%s\n' "$MAIN_IMAGES" | grep -i 'grc-worker' | head -
 if [ -d /opt/arctos/tenants ] && { [ -z "$MAIN_WEB_IMAGE" ] || [ -z "$MAIN_WORKER_IMAGE" ]; }; then
   abort "Main image names not resolvable from $COMPOSE_FILE (web='$MAIN_WEB_IMAGE', worker='$MAIN_WORKER_IMAGE') — tenants not restarted."
 fi
+# [OP-440] Connection pools of the tenant instances, see the override below.
+tenant_pool() {
+  local v
+  v=$(grep -E "^$1=" "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- || true)
+  case "$v" in ''|*[!0-9]*) echo "$2" ;; *) echo "$v" ;; esac
+}
+TENANT_POOL_MAX=$(tenant_pool TENANT_DB_POOL_MAX 5)
+TENANT_REQUEST_POOL_MAX=$(tenant_pool TENANT_DB_REQUEST_POOL_MAX 15)
+TENANT_LOCK_POOL_MAX=$(tenant_pool TENANT_DB_LOCK_POOL_MAX 12)
+
+# [OP-489] The file volumes (uploads, reports, branding) of the instances
+# were created with a root-owned mount point while web and worker run as uid
+# 1001: every file write on the tenants failed with EACCES, on the main
+# instance the programme evidence and the branding logos. New volumes take
+# the ownership from the image now; this repairs the existing ones. It only
+# touches entries that are not owned by 1001, so a repaired volume costs one
+# `find`.
+repair_file_volumes() {
+  # $1 = compose project (main instance: arctos, tenant: its name)
+  local vol fixed
+  for vol in $(docker volume ls -q --filter "label=com.docker.compose.project=$1" |
+               grep -E '_(uploads|reports|branding)$' || true); do
+    fixed=$(docker run --rm --network none --user 0:0 --entrypoint sh \
+      -v "$vol:/v" "$MAIN_WEB_IMAGE" \
+      -c 'n=$(find /v ! -user 1001 | wc -l); [ "$n" -eq 0 ] || find /v ! -user 1001 -exec chown 1001 {} +; echo "$n"' \
+      2>&1 | tail -1)
+    case "$fixed" in
+      0) ;;
+      ''|*[!0-9]*) echo "    WARNING: owner of volume $vol not checked: $fixed" ;;
+      *) echo "    volume $vol: owner of $fixed entries set to 1001" ;;
+    esac
+  done
+}
+if [ -n "$MAIN_WEB_IMAGE" ]; then
+  echo "  File volumes of the main instance"
+  repair_file_volumes arctos
+fi
+
 if [ -d /opt/arctos/tenants ]; then
   echo "  Images: web=$MAIN_WEB_IMAGE worker=$MAIN_WORKER_IMAGE"
+  echo "  Pools:  base=$TENANT_POOL_MAX request=$TENANT_REQUEST_POOL_MAX lock=$TENANT_LOCK_POOL_MAX"
   for tdir in /opt/arctos/tenants/*/; do
     [ -d "$tdir" ] || continue
     TENANT=$(basename "$tdir")
@@ -961,42 +1054,37 @@ if [ -d /opt/arctos/tenants ]; then
       cd /opt/arctos
       continue
     fi
-    {
-      echo "$PIN_MARK"
-      echo "# Do not edit: rewritten on every deploy."
-      echo "services:"
-      # Only pin services the tenant compose actually defines. A service that
-      # exists ONLY in an override would be created as a new container.
-      if grep -q "^  web-$TENANT:" docker-compose.yml; then
-        printf '  web-%s:\n    image: %s\n' "$TENANT" "$MAIN_WEB_IMAGE"
-      fi
-      if grep -q "^  worker-$TENANT:" docker-compose.yml; then
-        printf '  worker-%s:\n    image: %s\n' "$TENANT" "$MAIN_WORKER_IMAGE"
-      fi
-    } > "$PIN"
+    # Image pins, pool sizes ([OP-440]; TENANT_DB_*_MAX in .env override them)
+    # and the file volumes ([OP-489]), see the script.
+    TENANT_POOL_MAX="$TENANT_POOL_MAX" \
+      TENANT_REQUEST_POOL_MAX="$TENANT_REQUEST_POOL_MAX" \
+      TENANT_LOCK_POOL_MAX="$TENANT_LOCK_POOL_MAX" \
+      bash /opt/arctos/deploy/tenant-compose-override.sh \
+        "$tdir" "$MAIN_WEB_IMAGE" "$MAIN_WORKER_IMAGE" > "$PIN"
+    repair_file_volumes "$TENANT"
     docker compose up -d --force-recreate --no-build 2>&1 | tail -3
 
-    # Worker-Health-Check pro Tenant: zeigt sofort ob die Cron-Engine für
-    # diesen Tenant läuft oder im Crash-Loop steckt.
+    # Worker health check per tenant: shows immediately whether the cron
+    # engine for this tenant is running or stuck in a crash loop.
     sleep 3
     # [OP-273] `|| true`: without a match grep returns 1, and under
     # `set -euo pipefail` a failing assignment ends the deploy silently — the
     # OP-266 pattern. A tenant without a worker service would have hit it.
     WORKER_STATE=$(docker compose ps --format json "worker-$TENANT" 2>/dev/null | grep -oP '"State":"\K[^"]+' | head -1 || true)
     if [ -n "$WORKER_STATE" ] && [ "$WORKER_STATE" != "running" ]; then
-      echo "    WARNUNG: worker-$TENANT nicht 'running' (aktuell: $WORKER_STATE)"
+      echo "    WARNING: worker-$TENANT not 'running' (currently: $WORKER_STATE)"
       docker compose logs --tail=15 "worker-$TENANT" 2>&1 | sed 's/^/      /'
     fi
     cd /opt/arctos
   done
 fi
 
-# ── 6. Health-Gate (#S13-04c) ─────────────────────────────
-# Hier wurde `$CODE` ausgegeben und NIE verglichen. Ein Deploy, nach dem
-# die Anwendung HTTP 500 lieferte, endete mit
+# ── 6. Health gate (#S13-04c) ─────────────────────────────
+# This used to print `$CODE` and NEVER compare it. A deploy after which
+# the application returned HTTP 500 ended with
 #   main (127.0.0.1:3000)   HTTP 500
-#   Update abgeschlossen: <sha>
-# und Exit-Code 0. Der Operator sah eine Erfolgsmeldung.
+#   Update complete: <sha>
+# and exit code 0. The operator saw a success message.
 echo ""
 echo "[6/6] Health-Gate..."
 sleep 5
@@ -1004,10 +1092,10 @@ sleep 5
 HEALTH_FAILED=0
 
 check_endpoint() {
-  # $1 = Beschriftung, $2 = URL, $3 = erwarteter Statuscode
+  # $1 = label, $2 = URL, $3 = expected status code
   local label="$1" url="$2" want="${3:-200}" code
   code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$url" 2>/dev/null || echo "000")
-  printf "  %-42s HTTP %s (erwartet %s)\n" "$label" "$code" "$want"
+  printf "  %-42s HTTP %s (expected %s)\n" "$label" "$code" "$want"
   if [ "$code" != "$want" ]; then
     HEALTH_FAILED=$((HEALTH_FAILED + 1))
     return 1
@@ -1015,10 +1103,11 @@ check_endpoint() {
   return 0
 }
 
-# Main: /api/v1/health ist die Aussage ueber die Anwendung, /login nur die
-# ueber den HTTP-Server.
+# Main: /api/v1/health is the statement about the application, /login only
+# the one about the HTTP server.
 check_endpoint "main /api/v1/health" "http://127.0.0.1:3000/api/v1/health" 200 || true
 check_endpoint "main /login"         "http://127.0.0.1:3000/login"         200 || true
+HEALTH_URLS=("main|http://127.0.0.1:3000/api/v1/health")
 
 # Tenants
 if [ -d /opt/arctos/tenants ]; then
@@ -1028,16 +1117,17 @@ if [ -d /opt/arctos/tenants ]; then
     PORT=$(cd "$tdir" && docker compose ps --format json 2>/dev/null | grep -oP '"Publishers":\[\{[^}]*"PublishedPort":\K[0-9]+' | head -1)
     if [ -n "$PORT" ]; then
       check_endpoint "$TENANT /api/v1/health" "http://127.0.0.1:$PORT/api/v1/health" 200 || true
+      HEALTH_URLS+=("$TENANT|http://127.0.0.1:$PORT/api/v1/health")
     else
-      echo "  WARNUNG: Port fuer Tenant $TENANT nicht ermittelbar — nicht geprueft."
+      echo "  WARNING: port for tenant $TENANT could not be determined — not checked."
       HEALTH_FAILED=$((HEALTH_FAILED + 1))
     fi
   done
 fi
 
-# Schema-Drift nach der Migration (ADR-014-Deploy-Gate). Der Endpunkt ist
-# admin-authentifiziert; ohne Cookie liefert er 401 — das ist trotzdem eine
-# Aussage (der Router lebt). Der inhaltliche Abgleich gehoert ins Monitoring
+# Schema drift after the migration (ADR-014 deploy gate). The endpoint is
+# admin-authenticated; without a cookie it returns 401 — that is still a
+# statement (the router is alive). The content comparison belongs in monitoring
 # (scripts/ops-metrics.mjs).
 DRIFT_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
   "http://127.0.0.1:3000/api/v1/health/schema-drift" 2>/dev/null || echo "000")
@@ -1045,12 +1135,33 @@ printf "  %-42s HTTP %s\n" "main /health/schema-drift (401 = ok)" "$DRIFT_CODE"
 
 if [ "$HEALTH_FAILED" -gt 0 ]; then
   echo ""
-  echo "  $HEALTH_FAILED Health-Pruefung(en) fehlgeschlagen."
-  echo "  Rollback auf das Vorgaenger-Image ${OLD_COMMIT:0:12} wird versucht."
+  echo "  $HEALTH_FAILED health check(s) failed."
+  echo "  Attempting a rollback to the previous image ${OLD_COMMIT:0:12}."
   bash /opt/arctos/deploy/rollback.sh --image "${OLD_COMMIT:0:12}" 2>&1 | sed 's/^/    /' || true
-  abort "Deploy nach dem Neustart nicht gesund ($HEALTH_FAILED Pruefungen rot).
-  Vor 2026-08-31 endete genau dieser Fall mit 'Update abgeschlossen' und
-  Exit 0 (#S13-04c)."
+  abort "Deploy not healthy after the restart ($HEALTH_FAILED checks red).
+  Before 2026-08-31 exactly this case ended with 'update complete' and
+  exit 0 (#S13-04c)."
+fi
+
+# [OP-489] File storage. The health probe stays 200 when the app cannot write
+# its file directories (a restart or an image rollback would not change a
+# volume's owner), but reports `"storage":"not_writable"`. Until now nothing
+# looked at it, and on the tenants every upload failed unnoticed.
+STORAGE_FAILED=""
+for entry in "${HEALTH_URLS[@]}"; do
+  label="${entry%%|*}"
+  body=$(curl -s --max-time 10 "${entry#*|}" 2>/dev/null || true)
+  if printf '%s' "$body" | grep -q '"storage":"not_writable"'; then
+    printf "  %-42s %s\n" "$label file storage" "NOT WRITABLE"
+    STORAGE_FAILED="$STORAGE_FAILED $label"
+  else
+    printf "  %-42s %s\n" "$label file storage" "ok"
+  fi
+done
+if [ -n "$STORAGE_FAILED" ]; then
+  abort "File storage not writable on:$STORAGE_FAILED.
+  The container log names the directories ('health probe: file storage not
+  writable'). Check the owner of the volumes behind them (uid 1001)."
 fi
 
 # ── 6b. Pilot-readiness checks against the deployed instance (#OP-271) ──
@@ -1122,13 +1233,13 @@ else
   fi
 fi
 
-deploy_record "success" "$NEW_COMMIT deployed, alle Health-Pruefungen gruen"
+deploy_record "success" "$NEW_COMMIT deployed, all health checks green"
 
 echo ""
 echo "============================================="
-echo "  Update abgeschlossen: $NEW_COMMIT"
-echo "  Alle Health-Pruefungen gruen."
-echo "  Protokoll: $DEPLOY_LOG"
+echo "  Update complete: $NEW_COMMIT"
+echo "  All health checks green."
+echo "  Log:       $DEPLOY_LOG"
 if [ -n "$PREDEPLOY_BACKUP_LABEL" ]; then
   echo "  Pre-Deploy-Backup: /opt/arctos/backups/*-${PREDEPLOY_BACKUP_LABEL}*"
 fi

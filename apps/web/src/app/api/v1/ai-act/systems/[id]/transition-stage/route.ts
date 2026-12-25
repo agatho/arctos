@@ -1,6 +1,6 @@
 // POST /api/v1/ai-act/systems/[id]/transition-stage
 //
-// Sprint 5.1: Development-Stage-Transition mit Prohibited-Hard-Stop
+// Sprint 5.1: development stage transition with the prohibited-practice hard stop
 // + High-Risk-Production-Gate.
 
 import {
@@ -73,9 +73,9 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "AI system not found" }, { status: 404 });
   }
 
-  // ai_system-Schema hat keine `developmentStage` Spalte, sondern `status`
-  // mit anderen Werten. Wir mappen unsere Workflow-Stages auf den
-  // bestehenden `status`-Wert:
+  // The ai_system schema has no `developmentStage` column, but `status`
+  // with different values. We map our workflow stages onto the
+  // existing `status` value:
   //   research -> draft
   //   prototype -> under_review
   //   production -> compliant
@@ -103,13 +103,14 @@ export const POST = withErrorHandler(async function POST(
     return Response.json(
       {
         blocked: true,
-        reason: `Stage-Transition ${currentStage} → ${targetStage} nicht erlaubt. Zulaessig: ${allowed.join(", ") || "(keine)"}.`,
+        reasonCode: "transition_not_allowed",
+        reason: `Stage transition ${currentStage} → ${targetStage} is not allowed. Allowed: ${allowed.join(", ") || "(none)"}.`,
       },
       { status: 422 },
     );
   }
 
-  // Prohibited-Hard-Stop-Check bei Production
+  // Prohibited-practice hard stop on the way to production
   if (targetStage === "production") {
     const [screening] = await db
       .select()
@@ -125,8 +126,9 @@ export const POST = withErrorHandler(async function POST(
       return Response.json(
         {
           blocked: true,
+          reasonCode: "screening_missing",
           reason:
-            "Kein Prohibited-Screening erfolgt. Fuehre zuerst /api/v1/ai-act/systems/{id}/classify aus.",
+            "No prohibited-practice screening has been done. Run /api/v1/ai-act/systems/{id}/classify first.",
         },
         { status: 422 },
       );
@@ -151,15 +153,19 @@ export const POST = withErrorHandler(async function POST(
     );
     if (!prodCheck.allowed) {
       return Response.json(
-        { blocked: true, reason: prodCheck.reason },
+        {
+          blocked: true,
+          reasonCode: prodCheck.reasonCode,
+          reason: prodCheck.reason,
+        },
         { status: 422 },
       );
     }
 
-    // Fuer High-Risk zusaetzlich alle 8 Gates pruefen
+    // For high-risk, additionally check all 8 gates
     // ai_system.riskClassification = 'high' | 'unacceptable' | 'limited' | 'minimal'
     if (system.riskClassification === "high") {
-      // Checks: falls Readiness NICHT explicit uebergeben, aus DB ableiten
+      // Checks: if readiness is NOT passed explicitly, derive it from the DB
       let readiness: HighRiskProductionReadiness;
       if (parsed.data.readiness) {
         readiness = parsed.data.readiness;
@@ -209,7 +215,8 @@ export const POST = withErrorHandler(async function POST(
         return Response.json(
           {
             blocked: true,
-            reason: "High-Risk-Production-Gate nicht erfuellt.",
+            reasonCode: "high_risk_gate_not_met",
+            reason: "High-risk production gate not met.",
             blockers,
           },
           { status: 422 },
@@ -218,7 +225,7 @@ export const POST = withErrorHandler(async function POST(
     }
   }
 
-  // Transition durchfuehren -- mappe logical Stage auf DB-Status
+  // Perform the transition: map the logical stage to the DB status
   const newDbStatus = STAGE_TO_DB_STATUS[targetStage];
   const result = await withAuditContext(ctx, async (tx) => {
     const [updated] = await tx

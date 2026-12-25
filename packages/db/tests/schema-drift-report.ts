@@ -41,7 +41,7 @@ async function main() {
     ).map((r) => r.table_name);
     const columns = await client.unsafe<DbColumn[]>(DRIFT_QUERIES.columns);
     const flags = await client.unsafe<DbTableFlags[]>(DRIFT_QUERIES.flags);
-    // [ARCTOS-FULL-2026-08-31 · OP-155] Der ENABLE-Zustand der Trigger.
+    // [ARCTOS-FULL-2026-08-31 · OP-155] The ENABLE state of the triggers.
     const triggers = await client.unsafe<DbTrigger[]>(DRIFT_QUERIES.triggers);
 
     const report = compareSchema(
@@ -104,12 +104,12 @@ async function main() {
     // belong to WP2 (Mandantentrennung/RLS). Pass --fail-on-rls once that
     // package has landed — this is a named hand-over, not a frozen baseline.
     const failOnRls = process.argv.includes("--fail-on-rls");
-    // [ARCTOS-FULL-2026-08-31 · OP-155] Trigger-Drift lässt den Lauf
-    // fehlschlagen — ohne Schalter und ohne Übergabefrist. Anders als bei der
-    // RLS-Drift von damals gibt es hier keinen bekannten Restbestand, den ein
-    // anderes Arbeitspaket erst abbauen müsste: gegen eine von Null migrierte
-    // Datenbank ist die Liste leer (gemessen 2026-09-03). Ein Befund heisst
-    // deshalb immer, dass jemand einen Wächter entschärft hat.
+    // [ARCTOS-FULL-2026-08-31 · OP-155] Trigger drift fails the run — with no
+    // switch and no hand-over period. Unlike the RLS drift back then, there
+    // is no known residue here that another work package would first have to
+    // clear: against a database migrated from zero the list is empty
+    // (measured 2026-09-03). A finding therefore always means that someone
+    // has defused a guard.
     const bad =
       report.missingInDb.length > 0 ||
       report.columnDrift.length > 0 ||

@@ -77,13 +77,13 @@ export function useModalDialog(
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const titleId = `${React.useId()}-dialog-title`;
   const onCloseRef = React.useRef(onClose);
-  // [Welle 7a · OP-080] Der Verweis wird im EFFEKT nachgezogen, nicht beim
-  // Rendern. Ein Schreibzugriff waehrend des Renderns wirkt auch aus einem
-  // Rendervorgang, den React wieder verwirft (Uebergaenge, Suspense, doppeltes
-  // Rendern im Strict Mode); der Dialog haette dann bei `Escape` ein
-  // `onClose` gerufen, das nie festgeschrieben wurde. Dieser Effekt steht VOR
-  // dem Tastatureffekt und laeuft in jeder Festschreibung — der Zuhoerer liest
-  // `onCloseRef.current` also stets aus derselben Festschreibung.
+  // [Wave 7a · OP-080] The ref is synced in the EFFECT, not during render.
+  // A write during render takes effect even from a render that React later
+  // discards (transitions, Suspense, double rendering in Strict Mode); the
+  // dialog would then have called, on `Escape`, an `onClose` that was never
+  // committed. This effect stands BEFORE the keyboard effect and runs in
+  // every commit — so the listener always reads `onCloseRef.current` from
+  // the same commit.
   React.useEffect(() => {
     onCloseRef.current = onClose;
   });

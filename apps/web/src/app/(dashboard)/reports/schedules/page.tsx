@@ -53,10 +53,10 @@ export default function ScheduledReportsPage() {
   const [formEmails, setFormEmails] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Zeitpläne und Vorlagen wurden
-  // immer zusammen geladen — daher eine Abfrage mit einem Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Schedules and templates were always
+  // loaded together — hence one query with one object.
   const {
     data,
     isPending: loading,

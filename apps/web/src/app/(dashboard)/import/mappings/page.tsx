@@ -35,10 +35,10 @@ export default function ImportMappingsPage() {
   const { formatDate } = useDateFormat();
   const queryClient = useQueryClient();
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Toast bei Fehler bleibt wie
-  // vorher, die Liste bleibt dann leer.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The toast on error stays as before, and
+  // the list then stays empty.
   const { data: mappings = [], isPending: loading } = useQuery<MappingRow[]>({
     queryKey: MAPPINGS_KEY,
     queryFn: async () => {
@@ -48,7 +48,7 @@ export default function ImportMappingsPage() {
         const data = await res.json();
         return data.data as MappingRow[];
       } catch {
-        toast.error("Failed to load mappings");
+        toast.error(t("toasts.mappingsLoadFailed"));
         return [];
       }
     },
@@ -62,17 +62,17 @@ export default function ImportMappingsPage() {
           { method: "DELETE" },
         );
         if (!res.ok) throw new Error("Failed to delete");
-        // Der Zwischenspeicher der Abfrage IST jetzt der Ort, an dem die
-        // Liste steht; er wird wie vorher lokal fortgeschrieben.
+        // The query cache IS now the place where the list lives; it is
+        // updated locally, as before.
         queryClient.setQueryData<MappingRow[]>(MAPPINGS_KEY, (prev) =>
           (prev ?? []).filter((m) => m.id !== id),
         );
-        toast.success("Mapping deleted");
+        toast.success(t("toasts.mappingDeleted"));
       } catch {
-        toast.error("Failed to delete mapping");
+        toast.error(t("toasts.mappingDeleteFailed"));
       }
     },
-    [queryClient],
+    [queryClient, t],
   );
 
   const columns: ColumnDef<MappingRow>[] = [
@@ -91,10 +91,12 @@ export default function ImportMappingsPage() {
     },
     {
       accessorKey: "mappingJson",
-      header: "Mapping",
+      header: t("mappings.mappingColumn"),
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
-          {Object.keys(row.original.mappingJson).length} columns
+          {t("mappings.columnCount", {
+            count: Object.keys(row.original.mappingJson).length,
+          })}
         </span>
       ),
     },
@@ -127,7 +129,7 @@ export default function ImportMappingsPage() {
       {loading ? (
         <div className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading...
+          {t("loading")}
         </div>
       ) : mappings.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">

@@ -59,6 +59,31 @@ describe("sendAccountMail", () => {
     expect(JSON.stringify(issued[0])).not.toContain("RAW-SECRET");
   });
 
+  it("falls back to AUTH_URL when NEXT_PUBLIC_APP_URL is not set", async () => {
+    // OP-436: production sets AUTH_URL per instance and tenant, never
+    // NEXT_PUBLIC_APP_URL; the link pointed at localhost.
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    const previous = process.env.AUTH_URL;
+    process.env.AUTH_URL = "https://tenant.arctos.test/";
+    try {
+      const { sendAccountMail } = await import("../../lib/account-mail");
+      await sendAccountMail({
+        purpose: "password_reset",
+        templateKey: "account_password_reset",
+        email: "p@example.com",
+        locale: "de",
+        path: "reset-password",
+      });
+      const sent = mailed[0] as { data: { actionUrl: string } };
+      expect(sent.data.actionUrl).toBe(
+        "https://tenant.arctos.test/reset-password/RAW-SECRET",
+      );
+    } finally {
+      if (previous === undefined) delete process.env.AUTH_URL;
+      else process.env.AUTH_URL = previous;
+    }
+  });
+
   it("derives a per-token idempotency key, so two resets send two mails", async () => {
     const { sendAccountMail } = await import("../../lib/account-mail");
     issueReturns = "aaaaaaaa-1111-4111-8111-111111111111";

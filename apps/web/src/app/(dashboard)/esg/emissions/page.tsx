@@ -3,7 +3,10 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Loader2, RefreshCcw } from "lucide-react";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { useDateFormat } from "@/lib/format-date";
+import { Loader2, RefreshCcw, Trash2 } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -18,6 +21,7 @@ import {
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { Button } from "@/components/ui/button";
+import { EmissionEntryPanel } from "@/components/esg/emission-entry-panel";
 
 interface EmissionEntry {
   id: string;
@@ -28,11 +32,14 @@ interface EmissionEntry {
   emissionFactorUnit: string;
   co2e: number;
   source?: string;
+  hasFactor?: boolean;
   periodStart: string;
   periodEnd: string;
 }
 
 interface EmissionsData {
+  year: number;
+  entriesWithoutFactor: number;
   scope1: EmissionEntry[];
   scope2Location: EmissionEntry[];
   scope2Market: EmissionEntry[];
@@ -62,20 +69,26 @@ export default function EmissionsPage() {
 
 function EmissionsInner() {
   const t = useTranslations("esg");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay, formatNumber } = useDateFormat();
   const [activeTab, setActiveTab] = useState<ScopeTab>("scope1");
+  const currentYear = new Date().getFullYear();
+  const [year, setYear] = useState(currentYear);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data = null,
     isPending: loading,
     isFetching,
     refetch,
   } = useQuery<EmissionsData | null>({
-    queryKey: ["esg", "emissions"],
+    queryKey: ["esg", "emissions", year],
     queryFn: async () => {
-      const res = await fetch("/api/v1/esg/emissions");
+      // [OP-473] The route exists now; it reads the carbon accounting tables.
+      const res = await fetch(`/api/v1/esg/emissions?year=${year}`);
       if (!res.ok) return null;
       const json = await res.json();
       return (json.data ?? null) as EmissionsData | null;
@@ -85,6 +98,24 @@ function EmissionsInner() {
   const fetchData = useCallback(async () => {
     await refetch();
   }, [refetch]);
+
+  const handleDelete = async (id: string) => {
+    if (!confirm(t("emissions.deleteConfirm"))) return;
+    setActionError(null);
+    const res = await fetch(`/api/v1/esg/emissions/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      setActionError(
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          t("emissions.deleteFailed"),
+        ),
+      );
+      return;
+    }
+    await fetchData();
+  };
 
   if (loading && !data) {
     return (
@@ -145,15 +176,51 @@ function EmissionsInner() {
             {t("emissions.subtitle")}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={fetchData}
-          disabled={isFetching}
-        >
-          <RefreshCcw size={14} className={isFetching ? "animate-spin" : ""} />
-        </Button>
+        <div className="flex items-center gap-2">
+          <label htmlFor="emissions-year" className="text-xs text-gray-600">
+            {t("emissions.yearLabel")}
+          </label>
+          <select
+            id="emissions-year"
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+          >
+            {Array.from({ length: 8 }, (_, i) => currentYear - i).map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchData}
+            disabled={isFetching}
+          >
+            <RefreshCcw
+              size={14}
+              className={isFetching ? "animate-spin" : ""}
+            />
+          </Button>
+        </div>
       </div>
+
+      <EmissionEntryPanel year={year} onSaved={fetchData} />
+
+      {actionError && (
+        <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+          {actionError}
+        </p>
+      )}
+
+      {(data?.entriesWithoutFactor ?? 0) > 0 && (
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+          {t("emissions.withoutFactor", {
+            count: data?.entriesWithoutFactor ?? 0,
+          })}
+        </p>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-4">
@@ -248,6 +315,9 @@ function EmissionsInner() {
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
                   {t("source")}
                 </th>
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
+                  {t("actions")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -257,26 +327,37 @@ function EmissionsInner() {
                     {entry.category}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">
-                    {entry.activityData.toLocaleString()} {entry.activityUnit}
+                    {formatNumber(entry.activityData)} {entry.activityUnit}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">
                     {entry.emissionFactor} {entry.emissionFactorUnit}
                   </td>
                   <td className="px-4 py-3 text-right font-medium text-gray-900">
-                    {entry.co2e.toLocaleString()} t
+                    {formatNumber(entry.co2e)} t
                   </td>
                   <td className="px-4 py-3 text-gray-600 text-xs">
-                    {entry.periodStart} - {entry.periodEnd}
+                    {formatDay(entry.periodStart)} -{" "}
+                    {formatDay(entry.periodEnd)}
                   </td>
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {entry.source ?? "-"}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("delete")}
+                      onClick={() => handleDelete(entry.id)}
+                    >
+                      <Trash2 size={14} className="text-gray-500" />
+                    </Button>
                   </td>
                 </tr>
               ))}
               {entries.length === 0 && (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-4 py-8 text-center text-gray-400"
                   >
                     {t("noData")}
@@ -300,11 +381,12 @@ function ScopeCard({
   value: number;
   color: string;
 }) {
+  const { formatNumber } = useDateFormat();
   return (
     <div className={`rounded-lg border ${color} bg-white p-4`}>
       <p className="text-xs font-medium text-gray-600 mb-1">{label}</p>
       <p className="text-2xl font-bold text-gray-900">
-        {value.toLocaleString()} t
+        {formatNumber(value)} t
       </p>
     </div>
   );

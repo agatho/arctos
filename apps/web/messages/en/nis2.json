@@ -19,11 +19,11 @@
     "business_continuity": "Business Continuity",
     "supply_chain": "Supply Chain Security",
     "acquisition_security": "Acquisition Security",
-    "vulnerability_mgmt": "Vulnerability Management",
     "effectiveness": "Effectiveness Assessment",
     "cyber_hygiene": "Cyber Hygiene",
     "cryptography": "Cryptography",
-    "access_control": "Access Control"
+    "access_control": "Access Control",
+    "authentication_communications": "Authentication & Secured Communications"
   },
   "timeline": "NIS2 Timeline",
   "milestones": {
@@ -45,6 +45,32 @@
     "fullNotification": "Full Notification",
     "finalReport": "Final Report",
     "month": "Month",
-    "deadline": "Deadline"
+    "deadline": "Deadline",
+    "types": {
+      "early_warning": "Early warning",
+      "full_notification": "Incident notification",
+      "intermediate_report": "Intermediate report",
+      "final_report": "Final report"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "acknowledged": "Acknowledged",
+      "rejected": "Rejected"
+    }
+  },
+  "controlCount": "{count, plural, one {# control} other {# controls}}",
+  "requirementArticle": "Art. 21(2)({letter})",
+  "requirementNames": {
+    "21_2a": "Risk analysis and security policies",
+    "21_2b": "Incident handling",
+    "21_2c": "Business continuity and crisis management",
+    "21_2d": "Supply chain security",
+    "21_2e": "Security in acquisition, development and maintenance",
+    "21_2f": "Assessment of the effectiveness of cybersecurity measures",
+    "21_2g": "Cyber hygiene and training",
+    "21_2h": "Cryptography and encryption",
+    "21_2i": "Human resources security, access control and asset management",
+    "21_2j": "Multi-factor authentication and secured communications"
   }
 }

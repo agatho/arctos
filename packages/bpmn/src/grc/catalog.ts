@@ -1,13 +1,19 @@
 /**
- * Der Layer-Katalog — hier werden aus den Rechenkernen sichtbare Signale.
+ * The layer catalogue — this is where the computation kernels become visible
+ * signals.
  *
- * Jeder Layer trägt in `feature` die Nummer der Funktion aus Plan §3.12 bzw. der
- * Objektgruppe aus §3.4/§3.5, die er umsetzt. Die Prioritäten sind einmal
- * durchdacht und stehen in einer Tabelle beisammen (siehe `PRIORITY`), damit
- * Konflikte nicht in fünfzehn Dateien nachgeschlagen werden müssen.
+ * Each layer carries in `feature` the number of the function from Plan §3.12
+ * or of the object group from §3.4/§3.5 that it implements. The priorities
+ * have been thought through once and sit together in one table (see
+ * `PRIORITY`), so that conflicts do not have to be looked up in fifteen files.
  */
 
 import type { BpmnConnection, BpmnShape } from "../draw/types";
+import {
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
 import {
   computeCoverage,
   type CoverageStage,
@@ -35,34 +41,41 @@ import type {
   GrcValidationFinding,
 } from "./contract";
 import { isContainer, laneOf } from "./graph";
-import type { GrcLayer, GrcLayerContext, GrcLegendEntry } from "./layers";
+import type {
+  GrcFilter,
+  GrcLayer,
+  GrcLayerContext,
+  GrcLegendEntry,
+} from "./layers";
 import { formatMinutes } from "./outage";
 import type {
   GrcDiagramSignal,
   GrcEdgeSignal,
   GrcElementSignal,
 } from "./slots";
+import { severityWord } from "./sod";
+import { formatNumber, formatPercent, quoted } from "./text";
 import { EDGE_DECORATION, TONE_GLYPH, type GrcTone } from "./tokens";
 
 /**
- * Prioritätsordnung der Layer (§3.3.2).
+ * Priority order of the layers (§3.3.2).
  *
- * Leitgedanke: Was einen *Befund* meldet, schlägt was einen *Zustand* meldet;
- * was gerade ausdrücklich simuliert wird (Ausfall) schlägt alles, weil der
- * Nutzer genau danach gefragt hat.
+ * Guiding idea: what reports a *finding* beats what reports a *state*; what is
+ * being explicitly simulated right now (outage) beats everything, because the
+ * user asked for exactly that.
  */
 export const PRIORITY = {
-  // [ARCTOS-FULL-2026-08-31 · OP-011] Über allem, aber nur in der Sicht
-  // „Modellierung": ein Dokument, das ein Fremdwerkzeug nicht mehr lesen kann,
-  // macht jede fachliche Aussage darüber gegenstandslos. In den acht anderen
-  // Sichten ist der Layer gar nicht aktiv — dort zeichnet niemand.
+  // [ARCTOS-FULL-2026-08-31 · OP-011] Above everything, but only in the
+  // "Modelling" view: a document that a third-party tool can no longer read
+  // makes every domain statement about it moot. In the eight other views the
+  // layer is not active at all — nobody draws there.
   validation: 99,
   outage: 98,
   sod: 95,
-  // [ARCTOS-FULL-2026-08-31 · OP-004] Ein Vorfall ist ein Risiko, das bereits
-  // eingetreten ist. Er schlägt jede Abdeckungsstatistik: dass eine Kontrolle
-  // als wirksam geführt wird, ist an einem Schritt, an dem gerade ein Vorfall
-  // läuft, die weniger dringende Auskunft.
+  // [ARCTOS-FULL-2026-08-31 · OP-004] An incident is a risk that has already
+  // materialised. It beats every coverage statistic: that a control is
+  // recorded as effective is the less urgent piece of information at a step
+  // where an incident is currently running.
   incident: 92,
   controlCoverage: 90,
   evidence: 88,
@@ -71,15 +84,15 @@ export const PRIORITY = {
   conformance: 84,
   bcm: 82,
   finding: 80,
-  // [ARCTOS-FULL-2026-08-31 · OP-008] Der Indikator steht UNTER dem, was
-  // bereits eingetreten ist (Vorfall, Risiko, Feststellung) und über der
-  // Rahmenwerkzuordnung. Er ist ein Frühwarnsignal: er sagt, was passieren
-  // KÖNNTE. Wo daneben etwas steht, das passiert IST, ist das die dringendere
-  // Auskunft — und der Sammel-Badge nennt ihn trotzdem.
+  // [ARCTOS-FULL-2026-08-31 · OP-008] The indicator sits BELOW what has
+  // already happened (incident, risk, finding) and above the framework
+  // mapping. It is an early-warning signal: it says what COULD happen. Where
+  // something that HAS happened sits next to it, that is the more urgent
+  // information — and the collector badge names it nonetheless.
   kri: 77,
-  // [ARCTOS-FULL-2026-08-31 · OP-005] Die offene Maßnahme steht unmittelbar
-  // unter der Feststellung, aus der sie meist hervorgeht — und über der
-  // Kontrolle, deren Zustand sie gerade verändert.
+  // [ARCTOS-FULL-2026-08-31 · OP-005] The open action sits directly below the
+  // finding it usually arises from — and above the control whose state it is
+  // currently changing.
   workItem: 79,
   control: 78,
   framework: 76,
@@ -92,18 +105,17 @@ export const PRIORITY = {
   raci: 54,
   retention: 46,
   operations: 40,
-  // [ARCTOS-FULL-2026-08-31 · OP-006] Der Anteilsbalken teilt sich keinen
-  // Slot mit einem Badge — er hat einen eigenen (Lane-Fußzeile). Die
-  // Priorität entscheidet nur, welcher von zwei Fußzeilen-Layern gewinnt;
-  // heute gibt es genau einen. Sie steht neben `operations`, weil beide
-  // dieselbe Quelle lesen.
+  // [ARCTOS-FULL-2026-08-31 · OP-006] The share bar does not share a slot
+  // with a badge — it has its own (lane footer). The priority only decides
+  // which of two footer layers wins; today there is exactly one. It sits next
+  // to `operations` because both read the same source.
   cost: 39,
   trustBoundary: 36,
   comments: 30,
 } as const;
 
 /* ------------------------------------------------------------------ *
- * Hilfen
+ * Helpers
  * ------------------------------------------------------------------ */
 
 function nameOf(element: BpmnShape | BpmnConnection): string {
@@ -130,7 +142,7 @@ const ACTIVITY_TYPES = new Set([
   "bpmn:CallActivity",
 ]);
 
-/** Elemente, an denen GRC-Objekte fachlich hängen können. */
+/** Elements to which GRC objects can be attached in domain terms. */
 export function carriesGrcData(shape: BpmnShape): boolean {
   return (
     ACTIVITY_TYPES.has(shape.type) ||
@@ -146,12 +158,24 @@ function refs(items: readonly GrcObjectRef[]): readonly GrcObjectRef[] {
   return items.map((item) => ({ id: item.id, title: item.title }));
 }
 
-function percent(value: number): string {
-  return `${String(Math.round(value * 100))} %`;
+/** Legend rows from `[tone, key]` pairs, with the tone's own glyph. */
+function legendOf(
+  text: BpmnText,
+  rows: readonly (readonly [GrcTone, BpmnTextKey])[],
+): GrcLegendEntry[] {
+  return rows.map(([tone, key]) => ({
+    tone,
+    glyph: TONE_GLYPH[tone],
+    text: text.t(key),
+  }));
+}
+
+function percent(value: number, text: BpmnText): string {
+  return formatPercent(value, text);
 }
 
 /* ------------------------------------------------------------------ *
- * F1 — Kontrollabdeckungs-Heatmap (Formkodierung)
+ * F1 — Control coverage heatmap (shape coding)
  * ------------------------------------------------------------------ */
 
 const COVERAGE_TONE: Record<string, GrcTone> = {
@@ -163,7 +187,7 @@ const COVERAGE_TONE: Record<string, GrcTone> = {
 
 export const controlCoverageLayer: GrcLayer = {
   id: "control-coverage",
-  title: "Kontrollabdeckung",
+  titleKey: "grc.controlCoverage.title",
   feature: "F1",
   priority: PRIORITY.controlCoverage,
 
@@ -193,7 +217,7 @@ export const controlCoverageLayer: GrcLayer = {
             : stage === "partial"
               ? "light"
               : "none",
-        value: ratio === undefined ? undefined : percent(ratio),
+        value: ratio === undefined ? undefined : percent(ratio, context.text),
         describe,
       },
     ];
@@ -203,62 +227,58 @@ export const controlCoverageLayer: GrcLayer = {
     if (!isShape(element)) {
       return undefined;
     }
+    const text = context.text;
     const coverage = computeCoverage(context.data.elements[element.id]);
     if (coverage.riskCount === 0) {
-      // Eine Call Activity ohne eigene Risiken erbt die Abdeckung ihres
-      // Zielprozesses: Ein Prozess, der einen unkontrollierten Teilprozess
-      // aufruft, ist selbst nicht kontrolliert (§3.4/A5).
+      // A call activity without risks of its own inherits the coverage of its
+      // target process: a process that calls an uncontrolled sub-process is
+      // not controlled itself (§3.4/A5).
       const inherited = inheritedCoverage(context, element.id);
       if (!inherited) {
         return undefined;
       }
-      return `Kontrollabdeckung ${percent(inherited.ratio)} des Restrisikos, geerbt aus „${inherited.name}".`;
+      return text.t("grc.controlCoverage.describe.inherited", {
+        ratio: percent(inherited.ratio, text),
+        name: inherited.name,
+      });
     }
     const head =
       coverage.ratio === undefined
-        ? "Kontrollabdeckung nicht berechenbar (Risiken ohne Bewertung)"
-        : `Kontrollabdeckung ${percent(coverage.ratio)} des Restrisikos`;
+        ? text.t("grc.controlCoverage.describe.notComputable")
+        : text.t("grc.controlCoverage.describe.ratio", {
+            ratio: percent(coverage.ratio, text),
+          });
     const uncovered =
       coverage.uncoveredRisks.length === 0
-        ? "alle Risiken haben eine wirksame Kontrolle"
-        : `${String(coverage.uncoveredRisks.length)} Risiko${
-            coverage.uncoveredRisks.length === 1 ? "" : "en"
-          } ohne wirksame Kontrolle: ${coverage.uncoveredRisks
-            .map(
-              (risk) =>
-                `„${risk.title}" (Restwert ${String(risk.residualScore)})`,
-            )
-            .join(", ")}`;
+        ? text.t("grc.controlCoverage.describe.allCovered")
+        : text.count(
+            "grc.controlCoverage.describe.uncovered",
+            coverage.uncoveredRisks.length,
+            {
+              risks: coverage.uncoveredRisks
+                .map((risk) =>
+                  text.t("grc.controlCoverage.describe.uncoveredRisk", {
+                    title: risk.title,
+                    score: risk.residualScore,
+                  }),
+                )
+                .join(", "),
+            },
+          );
     return `${head}; ${uncovered}.`;
   },
 
-  legend() {
-    return [
-      {
-        tone: "neutral",
-        glyph: TONE_GLYPH.neutral,
-        text: "kein Risiko am Schritt",
-      },
-      {
-        tone: "ok",
-        glyph: TONE_GLYPH.ok,
-        text: "Restrisiko vollständig abgedeckt",
-      },
-      {
-        tone: "warn",
-        glyph: TONE_GLYPH.warn,
-        text: "teilweise abgedeckt (feine Schraffur)",
-      },
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "Risiko ohne wirksame Kontrolle (grobe Schraffur)",
-      },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["neutral", "grc.controlCoverage.legend.none"],
+      ["ok", "grc.controlCoverage.legend.full"],
+      ["warn", "grc.controlCoverage.legend.partial"],
+      ["critical", "grc.controlCoverage.legend.uncovered"],
+    ]);
   },
 };
 
-/** Abdeckung, die eine Call Activity von ihrem Zielprozess erbt. */
+/** Coverage that a call activity inherits from its target process. */
 function inheritedCoverage(
   context: GrcLayerContext,
   elementId: string,
@@ -276,12 +296,12 @@ function inheritedCoverage(
 }
 
 /* ------------------------------------------------------------------ *
- * Kontrollen als Badge (Slot TL)
+ * Controls as a badge (slot TL)
  * ------------------------------------------------------------------ */
 
 export const controlLayer: GrcLayer = {
   id: "control",
-  title: "Kontrollen",
+  titleKey: "grc.control.title",
   feature: "A2",
   priority: PRIORITY.control,
 
@@ -326,19 +346,18 @@ export const controlLayer: GrcLayer = {
       (control) => control.effectiveness === "effective",
     ).length;
     const keys = controls.filter((control) => control.isKey === true).length;
+    const text = context.text;
     return (
-      `${String(controls.length)} Kontrolle${controls.length === 1 ? "" : "n"}, ` +
-      `davon ${String(effective)} wirksam` +
-      (keys > 0
-        ? `, ${String(keys)} Schlüsselkontrolle${keys === 1 ? "" : "n"}`
-        : "") +
+      `${text.count("grc.control.describe.count", controls.length)}, ` +
+      text.t("grc.control.describe.effective", { n: effective }) +
+      (keys > 0 ? `, ${text.count("grc.control.describe.keys", keys)}` : "") +
       "."
     );
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F2 — Risiko-Ampel mit Roll-up (Slot TR)
+ * F2 — Risk traffic light with roll-up (slot TR)
  * ------------------------------------------------------------------ */
 
 const RISK_TONE: Record<string, GrcTone> = {
@@ -349,7 +368,7 @@ const RISK_TONE: Record<string, GrcTone> = {
 
 export const riskLayer: GrcLayer = {
   id: "risk",
-  title: "Risiken",
+  titleKey: "grc.risk.title",
   feature: "F2",
   priority: PRIORITY.risk,
 
@@ -386,46 +405,53 @@ export const riskLayer: GrcLayer = {
     if (profile.count === 0) {
       return undefined;
     }
+    const text = context.text;
     const level = riskLevel(profile.maxResidual);
-    const word =
-      level === "high" ? "hoch" : level === "medium" ? "mittel" : "niedrig";
+    const word = text.t(
+      level === "high"
+        ? "grc.risk.level.high"
+        : level === "medium"
+          ? "grc.risk.level.medium"
+          : "grc.risk.level.low",
+    );
     const inherited =
       profile.origin === "own"
         ? ""
-        : ` Davon geerbt aus: ${profile.inheritedFrom.join(", ")}.`;
+        : ` ${text.t("grc.risk.describe.inherited", {
+            sources: profile.inheritedFrom.join(", "),
+          })}`;
     return (
-      `${String(profile.count)} Risik${profile.count === 1 ? "o" : "en"}, ` +
-      `höchster Restwert ${String(profile.maxResidual)} (${word}), Summe ${String(
-        profile.sumResidual,
-      )}.${inherited}`
+      text.count("grc.risk.describe.summary", profile.count, {
+        max: profile.maxResidual,
+        level: word,
+        sum: profile.sumResidual,
+      }) + inherited
     );
   },
 
-  legend() {
+  legend(context) {
     return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "Restwert ≥ 15 (hoch)",
-      },
-      { tone: "warn", glyph: TONE_GLYPH.warn, text: "Restwert 9–14 (mittel)" },
-      { tone: "ok", glyph: TONE_GLYPH.ok, text: "Restwert < 9 (niedrig)" },
+      ...legendOf(context.text, [
+        ["critical", "grc.risk.legend.high"],
+        ["warn", "grc.risk.legend.medium"],
+        ["ok", "grc.risk.legend.low"],
+      ]),
       {
         tone: "info",
         glyph: "»",
-        text: "Wert aus Subprozess oder Call Activity geerbt",
+        text: context.text.t("grc.risk.legend.inherited"),
       },
     ];
   },
 };
 
 /* ------------------------------------------------------------------ *
- * A3 — Feststellungen mit Fälligkeit (Slot BR)
+ * A3 — Findings with a due date (slot BR)
  * ------------------------------------------------------------------ */
 
 export const findingLayer: GrcLayer = {
   id: "finding",
-  title: "Feststellungen",
+  titleKey: "grc.finding.title",
   feature: "A3",
   priority: PRIORITY.finding,
 
@@ -450,7 +476,7 @@ export const findingLayer: GrcLayer = {
           {
             kind: "badge",
             slot: "BR",
-            text: `F${String(result.open)}`,
+            text: context.text.t("grc.finding.badge", { n: result.open }),
             tone,
             refs: refs(result.items),
             describe,
@@ -469,31 +495,32 @@ export const findingLayer: GrcLayer = {
     if (result.stage === "none") {
       return undefined;
     }
-    const parts = [
-      `${String(result.open)} offene Feststellung${result.open === 1 ? "" : "en"}`,
-    ];
+    const text = context.text;
+    const parts = [text.count("grc.finding.describe.open", result.open)];
     if (result.overdue > 0) {
-      parts.push(`${String(result.overdue)} überfällig`);
+      parts.push(text.t("grc.finding.describe.overdue", { n: result.overdue }));
     }
     if (result.dueSoon > 0) {
-      parts.push(`${String(result.dueSoon)} fällig in 14 Tagen`);
+      parts.push(text.t("grc.finding.describe.dueSoon", { n: result.dueSoon }));
     }
     if (result.critical > 0) {
-      parts.push(`${String(result.critical)} kritisch`);
+      parts.push(
+        text.t("grc.finding.describe.critical", { n: result.critical }),
+      );
     }
     return `${parts.join(", ")}.`;
   },
 };
 
 /* ------------------------------------------------------------------ *
- * A4 — Line of Defense (linke Kante)
+ * A4 — Line of Defense (left edge)
  * ------------------------------------------------------------------ */
 
-const LOD_LABEL: Record<GrcLineOfDefense, string> = {
-  first: "1. Verteidigungslinie",
-  second: "2. Verteidigungslinie",
-  third: "3. Verteidigungslinie",
-  oversight: "Aufsicht",
+const LOD_LABEL: Record<GrcLineOfDefense, BpmnTextKey> = {
+  first: "grc.lineOfDefense.first",
+  second: "grc.lineOfDefense.second",
+  third: "grc.lineOfDefense.third",
+  oversight: "grc.lineOfDefense.oversight",
 };
 
 const LOD_TONE: Record<GrcLineOfDefense, GrcTone> = {
@@ -505,7 +532,7 @@ const LOD_TONE: Record<GrcLineOfDefense, GrcTone> = {
 
 export const lineOfDefenseLayer: GrcLayer = {
   id: "line-of-defense",
-  title: "Verteidigungslinie",
+  titleKey: "grc.lineOfDefense.title",
   feature: "A4",
   priority: PRIORITY.lineOfDefense,
 
@@ -514,12 +541,13 @@ export const lineOfDefenseLayer: GrcLayer = {
     if (!lod) {
       return [];
     }
+    const label = context.text.t(LOD_LABEL[lod]);
     return [
       {
         kind: "stripe",
         tone: LOD_TONE[lod],
-        label: LOD_LABEL[lod],
-        describe: `${LOD_LABEL[lod]}.`,
+        label,
+        describe: `${label}.`,
       },
     ];
   },
@@ -529,7 +557,7 @@ export const lineOfDefenseLayer: GrcLayer = {
       return undefined;
     }
     const lod = context.data.elements[element.id]?.lineOfDefense;
-    return lod ? `${LOD_LABEL[lod]}.` : undefined;
+    return lod ? `${context.text.t(LOD_LABEL[lod])}.` : undefined;
   },
 };
 
@@ -539,7 +567,7 @@ export const lineOfDefenseLayer: GrcLayer = {
 
 export const raciLayer: GrcLayer = {
   id: "raci",
-  title: "Verantwortung (RACI)",
+  titleKey: "grc.raci.title",
   feature: "B2",
   priority: PRIORITY.raci,
 
@@ -581,21 +609,34 @@ export const raciLayer: GrcLayer = {
     if (!raci) {
       return undefined;
     }
+    const text = context.text;
     const parts: string[] = [];
     if (raci.responsible) {
-      parts.push(`Durchführung: ${raci.responsible.name}`);
+      parts.push(
+        text.t("grc.raci.describe.responsible", {
+          name: raci.responsible.name,
+        }),
+      );
     }
     if (raci.accountable) {
-      parts.push(`Rechenschaft: ${raci.accountable.name}`);
+      parts.push(
+        text.t("grc.raci.describe.accountable", {
+          name: raci.accountable.name,
+        }),
+      );
     }
     if (raci.consulted && raci.consulted.length > 0) {
       parts.push(
-        `Beteiligt: ${raci.consulted.map((role) => role.name).join(", ")}`,
+        text.t("grc.raci.describe.consulted", {
+          names: raci.consulted.map((role) => role.name).join(", "),
+        }),
       );
     }
     if (raci.informed && raci.informed.length > 0) {
       parts.push(
-        `Informiert: ${raci.informed.map((role) => role.name).join(", ")}`,
+        text.t("grc.raci.describe.informed", {
+          names: raci.informed.map((role) => role.name).join(", "),
+        }),
       );
     }
     return parts.length === 0 ? undefined : `${parts.join(". ")}.`;
@@ -611,12 +652,12 @@ function initials(name: string): string {
 }
 
 /* ------------------------------------------------------------------ *
- * A5 — Call Activity mit Roll-up (Slot BL)
+ * A5 — Call activity with roll-up (slot BL)
  * ------------------------------------------------------------------ */
 
 export const callActivityLayer: GrcLayer = {
   id: "call-activity",
-  title: "Aufgerufener Prozess",
+  titleKey: "grc.callActivity.title",
   feature: "A5",
   priority: PRIORITY.callActivity,
 
@@ -652,18 +693,29 @@ export const callActivityLayer: GrcLayer = {
     if (!called) {
       return undefined;
     }
+    const text = context.text;
     const rollup = called.rollup;
+    const calls = text.t("grc.callActivity.describe.calls", {
+      name: called.name,
+    });
     if (!rollup) {
-      return `Ruft den Prozess „${called.name}" auf.`;
+      return calls;
     }
     return (
-      `Ruft den Prozess „${called.name}" auf. Geerbt: ${String(rollup.riskCount)} Risiken, ` +
-      `höchster Restwert ${String(rollup.maxResidualScore)}` +
+      `${calls} ` +
+      text.t("grc.callActivity.describe.rollup", {
+        risks: rollup.riskCount,
+        max: rollup.maxResidualScore,
+      }) +
       (rollup.coverageRatio === undefined
         ? ""
-        : `, Kontrollabdeckung ${percent(rollup.coverageRatio)}`) +
+        : `, ${text.t("grc.callActivity.describe.coverage", {
+            ratio: percent(rollup.coverageRatio, text),
+          })}`) +
       (rollup.openFindings
-        ? `, ${String(rollup.openFindings)} offene Feststellungen`
+        ? `, ${text.t("grc.callActivity.describe.openFindings", {
+            n: rollup.openFindings,
+          })}`
         : "") +
       "."
     );
@@ -675,7 +727,7 @@ function truncate(text: string, max: number): string {
 }
 
 /* ------------------------------------------------------------------ *
- * F4 — Nachweisfälligkeit (Formkodierung + Slot BL)
+ * F4 — Evidence due dates (shape coding + slot BL)
  * ------------------------------------------------------------------ */
 
 const EVIDENCE_TONE: Record<string, GrcTone> = {
@@ -685,16 +737,21 @@ const EVIDENCE_TONE: Record<string, GrcTone> = {
   never: "critical",
 };
 
-const EVIDENCE_WORD: Record<string, string> = {
-  fresh: "aktuell",
-  due: "fällig",
-  overdue: "überfällig",
-  never: "kein Nachweis",
+const EVIDENCE_WORD: Record<string, BpmnTextKey> = {
+  fresh: "grc.evidence.stage.fresh",
+  due: "grc.evidence.stage.due",
+  overdue: "grc.evidence.stage.overdue",
+  never: "grc.evidence.stage.never",
 };
+
+function evidenceWord(stage: string, text: BpmnText): string | undefined {
+  const key = EVIDENCE_WORD[stage];
+  return key === undefined ? undefined : text.t(key);
+}
 
 export const evidenceLayer: GrcLayer = {
   id: "evidence",
-  title: "Nachweisfälligkeit",
+  titleKey: "grc.evidence.title",
   feature: "F4",
   priority: PRIORITY.evidence,
 
@@ -721,7 +778,7 @@ export const evidenceLayer: GrcLayer = {
               : result.stage === "due"
                 ? "light"
                 : "none",
-        value: EVIDENCE_WORD[result.stage],
+        value: evidenceWord(result.stage, context.text),
         describe,
       },
       {
@@ -729,12 +786,16 @@ export const evidenceLayer: GrcLayer = {
         slot: "BL",
         text:
           result.stage === "never"
-            ? "nie"
+            ? context.text.t("grc.evidence.badge.never")
             : result.daysUntilDue === undefined
-              ? `${String(result.ageDays ?? 0)}T`
-              : `${result.daysUntilDue < 0 ? "-" : ""}${String(
-                  Math.abs(result.daysUntilDue),
-                )}T`,
+              ? context.text.t("grc.evidence.badge.days", {
+                  n: result.ageDays ?? 0,
+                })
+              : context.text.t("grc.evidence.badge.days", {
+                  n: `${result.daysUntilDue < 0 ? "-" : ""}${String(
+                    Math.abs(result.daysUntilDue),
+                  )}`,
+                }),
         tone,
         describe,
       },
@@ -749,47 +810,54 @@ export const evidenceLayer: GrcLayer = {
     if (!data?.controls || data.controls.length === 0) {
       return undefined;
     }
+    const text = context.text;
     const result = computeEvidence(data, context.asOf);
     if (result.stage === "never") {
-      return `Nachweis: ${String(result.withoutEvidence.length)} Kontrolle${
-        result.withoutEvidence.length === 1 ? "" : "n"
-      } ohne jeden Nachweis (${result.withoutEvidence
-        .map((control) => `„${control.title}"`)
-        .join(", ")}).`;
+      return text.count(
+        "grc.evidence.describe.never",
+        result.withoutEvidence.length,
+        {
+          controls: result.withoutEvidence
+            .map((control) => quoted(control.title, text))
+            .join(", "),
+        },
+      );
     }
     const due =
       result.daysUntilDue === undefined
         ? ""
         : result.daysUntilDue < 0
-          ? `, überfällig seit ${String(-result.daysUntilDue)} Tagen`
-          : `, fällig in ${String(result.daysUntilDue)} Tagen`;
+          ? `, ${text.t("grc.evidence.describe.overdueSince", {
+              n: -result.daysUntilDue,
+            })}`
+          : `, ${text.t("grc.evidence.describe.dueIn", {
+              n: result.daysUntilDue,
+            })}`;
     const age =
       result.ageDays === undefined
         ? ""
-        : `, jüngster Nachweis ${String(result.ageDays)} Tage alt`;
-    return `Nachweis ${EVIDENCE_WORD[result.stage] ?? ""}${due}${age}.`;
+        : `, ${text.t("grc.evidence.describe.age", { n: result.ageDays })}`;
+    return `${text.t("grc.evidence.describe.stage", {
+      stage: evidenceWord(result.stage, text) ?? "",
+    })}${due}${age}.`;
   },
 
-  legend() {
-    return [
-      { tone: "ok", glyph: TONE_GLYPH.ok, text: "Nachweis aktuell" },
-      { tone: "warn", glyph: TONE_GLYPH.warn, text: "fällig in ≤ 30 Tagen" },
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "überfällig oder nie erbracht",
-      },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["ok", "grc.evidence.legend.fresh"],
+      ["warn", "grc.evidence.legend.due"],
+      ["critical", "grc.evidence.legend.overdue"],
+    ]);
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F13 — Kontrolltest-Ergebnis (Slot TR)
+ * F13 — Control test result (slot TR)
  * ------------------------------------------------------------------ */
 
 export const controlTestLayer: GrcLayer = {
   id: "control-test",
-  title: "Kontrolltests",
+  titleKey: "grc.controlTest.title",
   feature: "F13",
   priority: PRIORITY.controlTest,
 
@@ -832,11 +900,16 @@ export const controlTestLayer: GrcLayer = {
     const failed = tested.filter(
       (control) => control.lastTestResult === "failed",
     );
+    const text = context.text;
     return (
-      `Kontrolltests: ${String(tested.length)} geprüft, ` +
-      `${String(tested.filter((c) => c.lastTestResult === "passed").length)} bestanden` +
+      text.t("grc.controlTest.describe.summary", {
+        tested: tested.length,
+        passed: tested.filter((c) => c.lastTestResult === "passed").length,
+      }) +
       (failed.length > 0
-        ? `, nicht bestanden: ${failed.map((c) => `„${c.title}"`).join(", ")}`
+        ? `, ${text.t("grc.controlTest.describe.failed", {
+            controls: failed.map((c) => quoted(c.title, text)).join(", "),
+          })}`
         : "") +
       "."
     );
@@ -844,7 +917,7 @@ export const controlTestLayer: GrcLayer = {
 };
 
 /* ------------------------------------------------------------------ *
- * F8 — Framework-Abdeckung (Slot TL + Kopfzeile + Legende)
+ * F8 — Framework coverage (slot TL + header + legend)
  * ------------------------------------------------------------------ */
 
 const FRAMEWORK_TONE: Record<string, GrcTone> = {
@@ -856,7 +929,7 @@ const FRAMEWORK_TONE: Record<string, GrcTone> = {
 
 export const frameworkLayer: GrcLayer = {
   id: "framework",
-  title: "Rahmenwerk",
+  titleKey: "grc.framework.title",
   feature: "F8",
   priority: PRIORITY.framework,
 
@@ -894,12 +967,18 @@ export const frameworkLayer: GrcLayer = {
     if (!summary) {
       return [];
     }
+    const catalogue = context.text;
     const text =
-      `${summary.frameworkName}: ${String(summary.covered)} von ${String(
-        summary.requirements,
-      )} Anforderungen abgedeckt (${percent(summary.coverageRatio)})` +
+      catalogue.t("grc.framework.banner.summary", {
+        framework: summary.frameworkName,
+        covered: summary.covered,
+        total: summary.requirements,
+        ratio: percent(summary.coverageRatio, catalogue),
+      }) +
       (summary.gaps > 0
-        ? `, ${String(summary.gaps)} Lücke${summary.gaps === 1 ? "" : "n"}: ${summary.gapRequirements.join(", ")}`
+        ? `, ${catalogue.count("grc.framework.banner.gaps", summary.gaps, {
+            refs: summary.gapRequirements.join(", "),
+          })}`
         : "");
     return [
       {
@@ -922,52 +1001,65 @@ export const frameworkLayer: GrcLayer = {
     if (result.stage === "none") {
       return undefined;
     }
-    return `Anforderungen: ${result.relevant
-      .map(
-        (mapping) =>
-          `${mapping.requirementRef}${
-            mapping.requirementTitle ? ` (${mapping.requirementTitle})` : ""
-          } — ${coverageWord(mapping.coverage)}`,
-      )
-      .join("; ")}.`;
+    const text = context.text;
+    return text.t("grc.framework.describe.requirements", {
+      list: result.relevant
+        .map(
+          (mapping) =>
+            `${mapping.requirementRef}${
+              mapping.requirementTitle ? ` (${mapping.requirementTitle})` : ""
+            } — ${coverageWord(mapping.coverage, text)}`,
+        )
+        .join("; "),
+    });
   },
 
   legend(context) {
+    const text = context.text;
     const summary = context.framework;
-    const entries: GrcLegendEntry[] = [
-      { tone: "ok", glyph: TONE_GLYPH.ok, text: "Anforderung abgedeckt" },
-      { tone: "warn", glyph: TONE_GLYPH.warn, text: "teilweise abgedeckt" },
-      { tone: "critical", glyph: TONE_GLYPH.critical, text: "Lücke" },
-    ];
+    const entries: GrcLegendEntry[] = legendOf(text, [
+      ["ok", "grc.framework.legend.covered"],
+      ["warn", "grc.framework.legend.partial"],
+      ["critical", "grc.framework.legend.gap"],
+    ]);
     if (summary) {
       entries.push({
         tone: "info",
         glyph: TONE_GLYPH.info,
-        text: `Abdeckungsgrad ${percent(summary.coverageRatio)} (${String(summary.covered)}/${String(summary.requirements)})`,
+        text: text.t("grc.framework.legend.ratio", {
+          ratio: percent(summary.coverageRatio, text),
+          covered: summary.covered,
+          total: summary.requirements,
+        }),
       });
     }
     return entries;
   },
 };
 
-function coverageWord(coverage: "covered" | "partial" | "gap"): string {
-  return coverage === "covered"
-    ? "abgedeckt"
-    : coverage === "partial"
-      ? "teilweise"
-      : "Lücke";
+function coverageWord(
+  coverage: "covered" | "partial" | "gap",
+  text: BpmnText,
+): string {
+  return text.t(
+    coverage === "covered"
+      ? "grc.framework.coverage.covered"
+      : coverage === "partial"
+        ? "grc.framework.coverage.partial"
+        : "grc.framework.coverage.gap",
+  );
 }
 
 /* ------------------------------------------------------------------ *
- * F3 — SoD (Slot TR + Bögen)
+ * F3 — SoD (slot TR + arcs)
  * ------------------------------------------------------------------ */
 
-/** Ab wie vielen Konflikten nur noch der ausgewählte Bogen gezeichnet wird (§3.11). */
+/** From how many conflicts on only the selected arc is drawn (§3.11). */
 export const MAX_DRAWN_ARCS = 3;
 
 export const sodLayer: GrcLayer = {
   id: "sod",
-  title: "Aufgabentrennung",
+  titleKey: "grc.sod.title",
   feature: "F3",
   priority: PRIORITY.sod,
 
@@ -1027,18 +1119,18 @@ export const sodLayer: GrcLayer = {
     }));
 
     if (conflicts.length > 0) {
+      const catalogue = context.text;
       const drawn = selected.length;
       const text =
-        `${String(conflicts.length)} Aufgabentrennungskonflikt${
-          conflicts.length === 1 ? "" : "e"
-        }` +
+        catalogue.count("grc.sod.banner.conflicts", conflicts.length) +
         (drawn < conflicts.length
-          ? ` — ${String(drawn)} gezeichnet, übrige in der Liste`
+          ? ` — ${catalogue.t("grc.sod.banner.drawn", { drawn })}`
           : "") +
         (context.sod.selfControls.length > 0
-          ? `, ${String(context.sod.selfControls.length)} Selbstkontrolle${
-              context.sod.selfControls.length === 1 ? "" : "n"
-            }`
+          ? `, ${catalogue.count(
+              "grc.sod.banner.selfControls",
+              context.sod.selfControls.length,
+            )}`
           : "");
       signals.push({
         kind: "banner",
@@ -1065,25 +1157,21 @@ export const sodLayer: GrcLayer = {
     return parts.length === 0 ? undefined : parts.join(" ");
   },
 
-  legend() {
-    return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "SoD-Konflikt (gestrichelter Bogen mit Schloss)",
-      },
-      { tone: "warn", glyph: TONE_GLYPH.warn, text: "Selbstkontrolle" },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["critical", "grc.sod.legend.conflict"],
+      ["warn", "grc.sod.legend.selfControl"],
+    ]);
   },
 };
 
 /* ------------------------------------------------------------------ *
- * §3.9 — Datenschutz: Personenbezug (Form) + Kategorien (TL/TR)
+ * §3.9 — Data protection: personal data (shape) + categories (TL/TR)
  * ------------------------------------------------------------------ */
 
 export const privacyLayer: GrcLayer = {
   id: "privacy",
-  title: "Personenbezug",
+  titleKey: "grc.privacy.title",
   feature: "§3.9",
   priority: PRIORITY.privacy,
 
@@ -1102,7 +1190,11 @@ export const privacyLayer: GrcLayer = {
         kind: "shape",
         tone: stage === "special" ? "accent" : "info",
         hatch: stage === "special" ? "medium" : "none",
-        value: stage === "special" ? "bes. Kategorie" : "personenbezogen",
+        value: context.text.t(
+          stage === "special"
+            ? "grc.privacy.value.special"
+            : "grc.privacy.value.personal",
+        ),
         describe,
       },
     ];
@@ -1126,10 +1218,12 @@ export const privacyLayer: GrcLayer = {
         slot: "TR",
         text: "Art. 9",
         tone: "accent",
-        describe: `Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO): ${categories
-          .filter((category) => category.isSpecialCategory)
-          .map((category) => category.title)
-          .join(", ")}.`,
+        describe: context.text.t("grc.privacy.describe.specialBadge", {
+          categories: categories
+            .filter((category) => category.isSpecialCategory)
+            .map((category) => category.title)
+            .join(", "),
+        }),
       });
     }
     return signals;
@@ -1144,41 +1238,49 @@ export const privacyLayer: GrcLayer = {
     if (stage === "none") {
       return undefined;
     }
+    const text = context.text;
     const categories = (ropa?.dataCategories ?? [])
-      .map(
-        (category) =>
-          `${category.title}${category.isSpecialCategory ? " (besondere Kategorie)" : ""}`,
+      .map((category) =>
+        category.isSpecialCategory
+          ? text.t("grc.privacy.describe.specialCategory", {
+              title: category.title,
+            })
+          : category.title,
       )
       .join(", ");
     return (
-      `Verarbeitet personenbezogene Daten${
-        stage === "special" ? " einschließlich besonderer Kategorien" : ""
-      }${categories ? `: ${categories}` : ""}` +
-      (ropa?.purpose ? `. Zweck: ${ropa.purpose}` : "") +
-      (ropa?.legalBasis ? `. Rechtsgrundlage: ${ropa.legalBasis}` : "") +
+      `${text.t(
+        stage === "special"
+          ? "grc.privacy.describe.processesSpecial"
+          : "grc.privacy.describe.processes",
+      )}${categories ? `: ${categories}` : ""}` +
+      (ropa?.purpose
+        ? `. ${text.t("grc.privacy.describe.purpose", { purpose: ropa.purpose })}`
+        : "") +
+      (ropa?.legalBasis
+        ? `. ${text.t("grc.privacy.describe.legalBasis", {
+            basis: ropa.legalBasis,
+          })}`
+        : "") +
       "."
     );
   },
 
-  legend() {
-    return [
-      { tone: "info", glyph: TONE_GLYPH.info, text: "personenbezogene Daten" },
-      {
-        tone: "accent",
-        glyph: TONE_GLYPH.accent,
-        text: "besondere Kategorie (Art. 9 DSGVO, Schraffur)",
-      },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["info", "grc.privacy.legend.personal"],
+      ["accent", "grc.privacy.legend.special"],
+    ]);
   },
 };
 
 /* ------------------------------------------------------------------ *
- * §3.9 — DPIA-Status (Slot BL)
+ * §3.9 — DPIA status (slot BL)
  * ------------------------------------------------------------------ */
 
 export const dpiaLayer: GrcLayer = {
   id: "dpia",
-  title: "Datenschutz-Folgenabschätzung",
+  titleKey: "grc.dpia.title",
   feature: "§3.9",
   priority: PRIORITY.dpia,
 
@@ -1210,28 +1312,30 @@ export const dpiaLayer: GrcLayer = {
     if (!ropa?.requiresDpia && !ropa?.dpiaId) {
       return undefined;
     }
+    const text = context.text;
     if (ropa.requiresDpia === true && !ropa.dpiaId) {
-      return "Datenschutz-Folgenabschätzung erforderlich, aber keine verknüpft — Compliance-Befund.";
+      return text.t("grc.dpia.describe.missing");
     }
-    const status =
+    const status = text.t(
       ropa.dpiaStatus === "done"
-        ? "abgeschlossen"
+        ? "grc.dpia.status.done"
         : ropa.dpiaStatus === "in_progress"
-          ? "laufend"
+          ? "grc.dpia.status.inProgress"
           : ropa.dpiaStatus === "required"
-            ? "erforderlich"
-            : "nicht erforderlich";
-    return `Datenschutz-Folgenabschätzung ${status}.`;
+            ? "grc.dpia.status.required"
+            : "grc.dpia.status.notRequired",
+    );
+    return text.t("grc.dpia.describe.status", { status });
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F10 — Aufbewahrung und Löschung (Gutter + Slot BR)
+ * F10 — Retention and deletion (gutter + slot BR)
  * ------------------------------------------------------------------ */
 
 export const retentionLayer: GrcLayer = {
   id: "retention",
-  title: "Aufbewahrung",
+  titleKey: "grc.retention.title",
   feature: "F10",
   priority: PRIORITY.retention,
 
@@ -1247,13 +1351,13 @@ export const retentionLayer: GrcLayer = {
     return [
       {
         kind: "gutter",
-        entries: [`${String(result.months)} Mon.`],
+        entries: [context.text.t("grc.retention.gutter", { n: result.months })],
         describe,
       },
       {
         kind: "badge",
         slot: "BR",
-        text: `${String(result.months)}M`,
+        text: context.text.t("grc.retention.badge", { n: result.months }),
         tone: result.stage === "short" ? "warn" : "info",
         describe,
       },
@@ -1268,25 +1372,30 @@ export const retentionLayer: GrcLayer = {
     if (result.months === undefined) {
       return undefined;
     }
+    const text = context.text;
     return (
-      `Aufbewahrung ${String(result.months)} Monate` +
+      text.t("grc.retention.describe.months", { n: result.months }) +
       (result.basis ? ` (${result.basis})` : "") +
       (result.stage === "short"
-        ? `, kürzer als ${String(SHORT_RETENTION_MONTHS)} Monate — Löschung ist zeitnah zu steuern`
+        ? `, ${text.t("grc.retention.describe.short", {
+            n: SHORT_RETENTION_MONTHS,
+          })}`
         : "") +
-      (result.specialCategory ? ", besondere Kategorien betroffen" : "") +
+      (result.specialCategory
+        ? `, ${text.t("grc.retention.describe.special")}`
+        : "") +
       "."
     );
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F5 — Vertrauensgrenzen (Kanten)
+ * F5 — Trust boundaries (edges)
  * ------------------------------------------------------------------ */
 
 export const trustBoundaryLayer: GrcLayer = {
   id: "trust-boundary",
-  title: "Vertrauensgrenzen",
+  titleKey: "grc.trustBoundary.title",
   feature: "F5",
   priority: PRIORITY.trustBoundary,
 
@@ -1303,7 +1412,7 @@ export const trustBoundaryLayer: GrcLayer = {
           ? "critical"
           : "warn",
       style: "double",
-      chip: crossing.country ?? "extern",
+      chip: crossing.country ?? context.text.t("grc.trustBoundary.chip"),
       glyph: TONE_GLYPH.critical,
       describe: crossing.describe,
     };
@@ -1316,24 +1425,16 @@ export const trustBoundaryLayer: GrcLayer = {
     return context.trust.byEdgeId.get(element.id)?.describe;
   },
 
-  legend() {
-    return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "Doppelkante: personenbezogene Daten verlassen den Verantwortungsbereich",
-      },
-      {
-        tone: "warn",
-        glyph: TONE_GLYPH.warn,
-        text: "Übergang ohne hinterlegten Personenbezug",
-      },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["critical", "grc.trustBoundary.legend.personal"],
+      ["warn", "grc.trustBoundary.legend.noPersonal"],
+    ]);
   },
 };
 
 /* ------------------------------------------------------------------ *
- * §3.10 — BCM (Form + Gutter + Slot BL)
+ * §3.10 — BCM (shape + gutter + slot BL)
  * ------------------------------------------------------------------ */
 
 const CRITICALITY_TONE: Record<string, GrcTone> = {
@@ -1343,16 +1444,22 @@ const CRITICALITY_TONE: Record<string, GrcTone> = {
   low: "neutral",
 };
 
-const CRITICALITY_WORD: Record<string, string> = {
-  very_high: "sehr hoch",
-  high: "hoch",
-  medium: "mittel",
-  low: "niedrig",
+const CRITICALITY_WORD: Record<string, BpmnTextKey> = {
+  very_high: "grc.criticality.veryHigh",
+  high: "grc.criticality.high",
+  medium: "grc.criticality.medium",
+  low: "grc.criticality.low",
 };
+
+/** The criticality as a word; an unknown value is shown as it is. */
+function criticalityWord(criticality: string, text: BpmnText): string {
+  const key = CRITICALITY_WORD[criticality];
+  return key === undefined ? criticality : text.t(key);
+}
 
 export const bcmLayer: GrcLayer = {
   id: "bcm",
-  title: "Kontinuität",
+  titleKey: "grc.bcm.title",
   feature: "§3.10",
   priority: PRIORITY.bcm,
 
@@ -1365,24 +1472,28 @@ export const bcmLayer: GrcLayer = {
     if (describe === undefined) {
       return [];
     }
+    const text = context.text;
     const signals: GrcElementSignal[] = [
       {
         kind: "shape",
         tone: CRITICALITY_TONE[bia.criticality] ?? "neutral",
         hatch: bia.criticality === "very_high" ? "medium" : "none",
-        value: CRITICALITY_WORD[bia.criticality],
+        value:
+          CRITICALITY_WORD[bia.criticality] === undefined
+            ? undefined
+            : criticalityWord(bia.criticality, text),
         describe,
       },
     ];
     const gutter: string[] = [];
     if (bia.rtoMinutes !== undefined) {
-      gutter.push(`RTO ${formatMinutes(bia.rtoMinutes)}`);
+      gutter.push(`RTO ${formatMinutes(bia.rtoMinutes, text)}`);
     }
     if (bia.rpoMinutes !== undefined) {
-      gutter.push(`RPO ${formatMinutes(bia.rpoMinutes)}`);
+      gutter.push(`RPO ${formatMinutes(bia.rpoMinutes, text)}`);
     }
     if (bia.mtpdMinutes !== undefined) {
-      gutter.push(`MTPD ${formatMinutes(bia.mtpdMinutes)}`);
+      gutter.push(`MTPD ${formatMinutes(bia.mtpdMinutes, text)}`);
     }
     if (gutter.length > 0) {
       signals.push({ kind: "gutter", entries: gutter, describe });
@@ -1390,12 +1501,18 @@ export const bcmLayer: GrcLayer = {
     signals.push({
       kind: "badge",
       slot: "BL",
-      text: bia.workaround ? "AV ja" : "AV nein",
+      text: text.t(
+        bia.workaround
+          ? "grc.bcm.badge.workaround"
+          : "grc.bcm.badge.noWorkaround",
+      ),
       tone: bia.workaround ? "ok" : "warn",
       glyph: "",
       describe: bia.workaround
-        ? `Ausweichverfahren vorhanden: ${bia.workaround}.`
-        : "Kein Ausweichverfahren dokumentiert.",
+        ? text.t("grc.bcm.badge.workaroundDescribe", {
+            workaround: bia.workaround,
+          })
+        : text.t("grc.bcm.badge.noWorkaroundDescribe"),
     });
     return signals;
   },
@@ -1408,34 +1525,37 @@ export const bcmLayer: GrcLayer = {
     if (!bia) {
       return undefined;
     }
+    const text = context.text;
     const parts = [
-      `Kritikalität ${CRITICALITY_WORD[bia.criticality] ?? bia.criticality}`,
+      text.t("grc.bcm.describe.criticality", {
+        level: criticalityWord(bia.criticality, text),
+      }),
     ];
     if (bia.mtpdMinutes !== undefined) {
-      parts.push(`MTPD ${formatMinutes(bia.mtpdMinutes)}`);
+      parts.push(`MTPD ${formatMinutes(bia.mtpdMinutes, text)}`);
     }
     if (bia.rtoMinutes !== undefined) {
-      parts.push(`RTO ${formatMinutes(bia.rtoMinutes)}`);
+      parts.push(`RTO ${formatMinutes(bia.rtoMinutes, text)}`);
     }
     if (bia.rpoMinutes !== undefined) {
-      parts.push(`RPO ${formatMinutes(bia.rpoMinutes)}`);
+      parts.push(`RPO ${formatMinutes(bia.rpoMinutes, text)}`);
     }
     parts.push(
       bia.workaround
-        ? `Ausweichverfahren: ${bia.workaround}`
-        : "kein Ausweichverfahren dokumentiert",
+        ? text.t("grc.bcm.describe.workaround", { workaround: bia.workaround })
+        : text.t("grc.bcm.describe.noWorkaround"),
     );
     return `${parts.join(", ")}.`;
   },
 };
 
 /* ------------------------------------------------------------------ *
- * B1 — Asset am Schritt (Slot TL)
+ * B1 — Asset at the step (slot TL)
  * ------------------------------------------------------------------ */
 
 export const assetLayer: GrcLayer = {
   id: "asset",
-  title: "Anwendungen",
+  titleKey: "grc.asset.title",
   feature: "B1",
   priority: PRIORITY.asset,
 
@@ -1472,16 +1592,23 @@ export const assetLayer: GrcLayer = {
     if (assets.length === 0) {
       return undefined;
     }
-    return `Anwendungen: ${assets
-      .map(
-        (asset) =>
-          `${asset.title} (Kritikalität ${CRITICALITY_WORD[asset.criticality] ?? asset.criticality}` +
-          (asset.openVulnerabilities
-            ? `, ${String(asset.openVulnerabilities)} offene Schwachstellen`
-            : "") +
-          ")",
-      )
-      .join(", ")}.`;
+    const text = context.text;
+    return text.t("grc.asset.describe.list", {
+      list: assets
+        .map((asset) =>
+          asset.openVulnerabilities
+            ? text.t("grc.asset.describe.itemVulnerabilities", {
+                title: asset.title,
+                level: criticalityWord(asset.criticality, text),
+                n: asset.openVulnerabilities,
+              })
+            : text.t("grc.asset.describe.item", {
+                title: asset.title,
+                level: criticalityWord(asset.criticality, text),
+              }),
+        )
+        .join(", "),
+    });
   },
 };
 
@@ -1490,12 +1617,12 @@ function criticalityRank(criticality: string): number {
 }
 
 /* ------------------------------------------------------------------ *
- * F6 — Ausfallsimulation (Form + Slot BR + Kopfzeile)
+ * F6 — Outage simulation (shape + slot BR + header)
  * ------------------------------------------------------------------ */
 
 export const outageLayer: GrcLayer = {
   id: "outage",
-  title: "Ausfallsimulation",
+  titleKey: "grc.outage.title",
   feature: "F6",
   priority: PRIORITY.outage,
 
@@ -1520,23 +1647,25 @@ export const outageLayer: GrcLayer = {
             : step.state === "blocked"
               ? "medium"
               : "light",
-        value:
+        value: context.text.t(
           step.state === "affected"
-            ? "Ausfall"
+            ? "grc.outage.value.affected"
             : step.state === "blocked"
-              ? "blockiert"
-              : "Ausweichverf.",
+              ? "grc.outage.value.blocked"
+              : "grc.outage.value.workaround",
+        ),
         describe: step.describe,
       },
       {
         kind: "badge",
         slot: "BR",
-        text:
+        text: context.text.t(
           step.state === "affected"
-            ? "AUS"
+            ? "grc.outage.badge.affected"
             : step.state === "blocked"
-              ? "BLOCK"
-              : "AV",
+              ? "grc.outage.badge.blocked"
+              : "grc.outage.badge.workaround",
+        ),
         tone,
         describe: step.describe,
       },
@@ -1567,34 +1696,22 @@ export const outageLayer: GrcLayer = {
     return context.outage?.steps.get(element.id)?.describe;
   },
 
-  legend() {
-    return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "direkt betroffen (grobe Schraffur)",
-      },
-      {
-        tone: "warn",
-        glyph: TONE_GLYPH.warn,
-        text: "blockiert, kein Ausweichverfahren",
-      },
-      {
-        tone: "info",
-        glyph: TONE_GLYPH.info,
-        text: "Ausweichverfahren dokumentiert",
-      },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["critical", "grc.outage.legend.affected"],
+      ["warn", "grc.outage.legend.blocked"],
+      ["info", "grc.outage.legend.workaround"],
+    ]);
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F7 — Conformance (Form + Gutter + Kanten + Geisterkanten)
+ * F7 — Conformance (shape + gutter + edges + ghost edges)
  * ------------------------------------------------------------------ */
 
 export const conformanceLayer: GrcLayer = {
   id: "conformance",
-  title: "Conformance",
+  titleKey: "grc.conformance.title",
   feature: "F7",
   priority: PRIORITY.conformance,
 
@@ -1610,6 +1727,7 @@ export const conformanceLayer: GrcLayer = {
     if (describe === undefined) {
       return [];
     }
+    const text = context.text;
     const signals: GrcElementSignal[] = [];
     const duration = element.meanDurationMinutes;
     if (duration !== undefined) {
@@ -1617,16 +1735,16 @@ export const conformanceLayer: GrcLayer = {
         kind: "shape",
         tone: durationTone(duration),
         hatch: duration >= 240 ? "medium" : "none",
-        value: formatMinutes(duration),
+        value: formatMinutes(duration, text),
         describe,
       });
     }
     const gutter: string[] = [];
     if (duration !== undefined) {
-      gutter.push(`ø ${formatMinutes(duration)}`);
+      gutter.push(`ø ${formatMinutes(duration, text)}`);
     }
     if (element.observedCases !== undefined) {
-      gutter.push(`n=${element.observedCases.toLocaleString("de-DE")}`);
+      gutter.push(`n=${formatNumber(element.observedCases, text)}`);
     }
     if (gutter.length > 0) {
       signals.push({ kind: "gutter", entries: gutter, describe });
@@ -1636,7 +1754,7 @@ export const conformanceLayer: GrcLayer = {
         kind: "badge",
         slot: "TR",
         glyph: "",
-        text: "Engpass",
+        text: text.t("grc.conformance.badge.bottleneck"),
         tone: "critical",
         describe,
       });
@@ -1659,10 +1777,10 @@ export const conformanceLayer: GrcLayer = {
       return undefined;
     }
     const edge = context.data.edges?.[connection.id];
-    // [ARCTOS-FULL-2026-08-31 · OP-012] Der Übergang aus dem Ereignisprotokoll
-    // (`process_event_transition_map`, 0476) als zweite Quelle. Eine
-    // ausdrücklich gelieferte Kantenangabe schlägt sie — sonst überschriebe
-    // eine Messung eine hinterlegte Tatsache.
+    // [ARCTOS-FULL-2026-08-31 · OP-012] The transition from the event log
+    // (`process_event_transition_map`, 0476) as a second source. An
+    // explicitly supplied edge entry beats it — otherwise a measurement would
+    // overwrite a recorded fact.
     const observed = context.transitions.byEdge.get(connection.id);
     if (!edge && !observed) {
       return undefined;
@@ -1672,7 +1790,7 @@ export const conformanceLayer: GrcLayer = {
         kind: "edge",
         tone: "neutral",
         style: "dashed",
-        describe: "Modelliert, aber nie beobachtet.",
+        describe: context.text.t("grc.conformance.edge.unobserved"),
       };
     }
     const frequency = edge?.frequency ?? observed?.frequency;
@@ -1683,13 +1801,18 @@ export const conformanceLayer: GrcLayer = {
     return {
       kind: "edge",
       tone: "info",
-      // Die Häufigkeit trägt allein die Strichstärke. Ein Zahlenchip an *jeder*
-      // Kante war im ersten gerasterten Beleg genau die Tapete, die §3.3
-      // verhindern soll — die Zahl steht in der Ansage und in der Tabelle.
+      // Frequency is carried by the stroke width alone. A number chip on
+      // *every* edge was, in the first rasterised evidence, exactly the
+      // wallpaper that §3.3 is meant to prevent — the number is in the
+      // announcement and in the table.
       style: "solid",
       width: flowWidth(frequency),
-      describe: `Beobachtet in ${frequency.toLocaleString("de-DE")} Fällen${
-        probability === undefined ? "" : ` (${percent(probability)})`
+      describe: `${context.text.t("grc.conformance.edge.observed", {
+        n: formatNumber(frequency, context.text),
+      })}${
+        probability === undefined
+          ? ""
+          : ` (${percent(probability, context.text)})`
       }.`,
     };
   },
@@ -1707,10 +1830,15 @@ export const conformanceLayer: GrcLayer = {
     if (!context.conformance.available) {
       return signals;
     }
+    const catalogue = context.text;
     for (const deviation of summary?.deviations ?? []) {
-      const text = `Beobachteter, nicht modellierter Pfad: ${deviation.frequency.toLocaleString(
-        "de-DE",
-      )} Fälle${deviation.share === undefined ? "" : ` (${percent(deviation.share)})`}`;
+      const text = `${catalogue.t("grc.conformance.deviation", {
+        n: formatNumber(deviation.frequency, catalogue),
+      })}${
+        deviation.share === undefined
+          ? ""
+          : ` (${percent(deviation.share, catalogue)})`
+      }`;
       signals.push({
         kind: "ghost-edge",
         id: `deviation:${deviation.fromElementId}:${deviation.toElementId}`,
@@ -1719,8 +1847,8 @@ export const conformanceLayer: GrcLayer = {
         tone: "critical",
         label:
           deviation.share === undefined
-            ? deviation.frequency.toLocaleString("de-DE")
-            : percent(deviation.share),
+            ? formatNumber(deviation.frequency, catalogue)
+            : percent(deviation.share, catalogue),
         describe: `${text}.`,
       });
     }
@@ -1731,6 +1859,7 @@ export const conformanceLayer: GrcLayer = {
     if (!context.conformance.available) {
       return undefined;
     }
+    const text = context.text;
     if (!isShape(element)) {
       const edge = context.data.edges?.[element.id];
       const observed = context.transitions.byEdge.get(element.id);
@@ -1738,58 +1867,60 @@ export const conformanceLayer: GrcLayer = {
         return undefined;
       }
       if (edge?.observation === "unobserved") {
-        return "Modelliert, aber nie beobachtet.";
+        return text.t("grc.conformance.edge.unobserved");
       }
       const frequency = edge?.frequency ?? observed?.frequency;
       return frequency === undefined
         ? undefined
-        : `Beobachtet in ${frequency.toLocaleString("de-DE")} Fällen.`;
+        : `${text.t("grc.conformance.edge.observed", {
+            n: formatNumber(frequency, text),
+          })}.`;
     }
     const data = context.data.elements[element.id]?.conformance;
     if (!data) {
       return undefined;
     }
     if (data.matchKind === "unmapped") {
-      return "Keine Zuordnung zum Ereignisprotokoll — dieser Schritt geht nicht in die Heatmap ein.";
+      return text.t("grc.conformance.describe.unmapped");
     }
-    const parts = [`Zuordnung ${matchWord(data.matchKind)}`];
+    const parts = [
+      text.t("grc.conformance.describe.match", {
+        kind: matchWord(data.matchKind, text),
+      }),
+    ];
     if (data.meanDurationMinutes !== undefined) {
       parts.push(
-        `mittlere Durchlaufzeit ${formatMinutes(data.meanDurationMinutes)}`,
+        text.t("grc.conformance.describe.meanDuration", {
+          duration: formatMinutes(data.meanDurationMinutes, text),
+        }),
       );
     }
     if (data.observedCases !== undefined) {
       parts.push(
-        `${data.observedCases.toLocaleString("de-DE")} beobachtete Fälle`,
+        text.t("grc.conformance.describe.cases", {
+          n: formatNumber(data.observedCases, text),
+        }),
       );
     }
     if (data.isBottleneck) {
-      parts.push("als Engpass erkannt");
+      parts.push(text.t("grc.conformance.describe.bottleneck"));
     }
     if (data.reworkLoops) {
-      parts.push(`${String(data.reworkLoops)} Nacharbeitsschleifen`);
+      parts.push(
+        text.t("grc.conformance.describe.rework", { n: data.reworkLoops }),
+      );
     }
     return `${parts.join(", ")}.`;
   },
 
   legend(context) {
     return [
-      {
-        tone: "ok",
-        glyph: TONE_GLYPH.ok,
-        text: "unter 1 h mittlere Durchlaufzeit",
-      },
-      { tone: "warn", glyph: TONE_GLYPH.warn, text: "1–4 h" },
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "über 4 h (Schraffur)",
-      },
-      {
-        tone: "neutral",
-        glyph: TONE_GLYPH.neutral,
-        text: "modelliert, nie beobachtet (gestrichelt)",
-      },
+      ...legendOf(context.text, [
+        ["ok", "grc.conformance.legend.fast"],
+        ["warn", "grc.conformance.legend.medium"],
+        ["critical", "grc.conformance.legend.slow"],
+        ["neutral", "grc.conformance.legend.unobserved"],
+      ]),
       { tone: "info", glyph: TONE_GLYPH.info, text: context.conformance.note },
     ];
   },
@@ -1805,7 +1936,7 @@ function durationTone(minutes: number): GrcTone {
   return "ok";
 }
 
-/** Strichstärke aus der Häufigkeit — logarithmisch (§3.8). */
+/** Stroke width from the frequency — logarithmic (§3.8). */
 export function flowWidth(frequency: number): number {
   const { minFlowWidth, maxFlowWidth } = EDGE_DECORATION;
   if (frequency <= 0) {
@@ -1819,28 +1950,28 @@ export function flowWidth(frequency: number): number {
   );
 }
 
-function matchWord(kind: string): string {
+function matchWord(kind: string, text: BpmnText): string {
   switch (kind) {
     case "exact":
-      return "exakt";
+      return text.t("grc.conformance.match.exact");
     case "normalized":
-      return "normalisiert";
+      return text.t("grc.conformance.match.normalized");
     case "fuzzy":
-      return "unscharf";
+      return text.t("grc.conformance.match.fuzzy");
     case "manual":
-      return "manuell";
+      return text.t("grc.conformance.match.manual");
     default:
-      return "offen";
+      return text.t("grc.conformance.match.open");
   }
 }
 
 /* ------------------------------------------------------------------ *
- * B4 — Betrieb und Effizienz (Gutter + Kantenstärke)
+ * B4 — Operations and efficiency (gutter + edge width)
  * ------------------------------------------------------------------ */
 
 export const operationsLayer: GrcLayer = {
   id: "operations",
-  title: "Betrieb und Kosten",
+  titleKey: "grc.operations.title",
   feature: "B4",
   priority: PRIORITY.operations,
 
@@ -1853,26 +1984,27 @@ export const operationsLayer: GrcLayer = {
     if (describe === undefined) {
       return [];
     }
+    const text = context.text;
     const entries: string[] = [];
     if (simulation.durationMinutes !== undefined) {
-      entries.push(formatMinutes(simulation.durationMinutes));
+      entries.push(formatMinutes(simulation.durationMinutes, text));
     }
     if (simulation.costPerExecution !== undefined) {
       entries.push(
-        `${simulation.costPerExecution.toLocaleString("de-DE")} ${simulation.currency ?? "€"}`,
+        `${formatNumber(simulation.costPerExecution, text)} ${simulation.currency ?? "€"}`,
       );
     }
     if (simulation.executions !== undefined) {
-      entries.push(`${simulation.executions.toLocaleString("de-DE")}×`);
+      entries.push(`${formatNumber(simulation.executions, text)}×`);
     }
     return entries.length === 0 ? [] : [{ kind: "gutter", entries, describe }];
   },
 
   forEdge(connection, context): GrcEdgeSignal | undefined {
-    // [ARCTOS-FULL-2026-08-31 · OP-012] Zwei Quellen, in dieser Reihenfolge:
-    // ein ausdrücklich geliefertes `edges[]` (heute liefert es niemand, siehe
-    // MISSING_TODAY) schlägt die aus dem Ereignisprotokoll gerechnete Zahl.
-    // Eine gemessene Größe darf eine hinterlegte nicht überschreiben.
+    // [ARCTOS-FULL-2026-08-31 · OP-012] Two sources, in this order: an
+    // explicitly supplied `edges[]` (today nobody supplies it, see
+    // MISSING_TODAY) beats the number computed from the event log. A measured
+    // quantity must not overwrite a recorded one.
     const edge = context.data.edges?.[connection.id];
     const observed = context.transitions.byEdge.get(connection.id);
     const probability = edge?.probability ?? observed?.probability;
@@ -1880,35 +2012,43 @@ export const operationsLayer: GrcLayer = {
     if (probability === undefined) {
       return undefined;
     }
+    const text = context.text;
     return {
       kind: "edge",
       tone: "neutral",
       style: "solid",
       width: frequency === undefined ? undefined : flowWidth(frequency),
-      chip: percent(probability),
+      chip: percent(probability, text),
       describe:
-        `Verzweigungswahrscheinlichkeit ${percent(probability)}` +
+        text.t("grc.operations.edge.probability", {
+          probability: percent(probability, text),
+        }) +
         (frequency === undefined
           ? ""
-          : `, beobachtet in ${frequency.toLocaleString("de-DE")} Fällen`) +
-        // Die Herkunft gehört dazu: eine beobachtete Quote ist keine Aussage
-        // über die modellierte Zweigwahl, und ein Prüfer muss den Unterschied
-        // sehen können, ohne die Datenherkunft zu kennen.
+          : `, ${text.t("grc.operations.edge.observed", {
+              n: formatNumber(frequency, text),
+            })}`) +
+        // The provenance belongs with it: an observed ratio is no statement
+        // about the modelled branch choice, and a reviewer must be able to
+        // see the difference without knowing where the data came from.
         (edge?.probability === undefined && observed !== undefined
-          ? " (aus dem Ereignisprotokoll)"
+          ? ` ${text.t("grc.operations.edge.fromLog")}`
           : "") +
         ".",
     };
   },
 
   describe(element, context) {
+    const text = context.text;
     if (!isShape(element)) {
       const probability =
         context.data.edges?.[element.id]?.probability ??
         context.transitions.byEdge.get(element.id)?.probability;
       return probability === undefined
         ? undefined
-        : `Verzweigungswahrscheinlichkeit ${percent(probability)}.`;
+        : `${text.t("grc.operations.edge.probability", {
+            probability: percent(probability, text),
+          })}.`;
     }
     const simulation = context.data.elements[element.id]?.simulation;
     if (!simulation) {
@@ -1916,29 +2056,38 @@ export const operationsLayer: GrcLayer = {
     }
     const parts: string[] = [];
     if (simulation.durationMinutes !== undefined) {
-      parts.push(`mittlere Dauer ${formatMinutes(simulation.durationMinutes)}`);
+      parts.push(
+        text.t("grc.operations.describe.meanDuration", {
+          duration: formatMinutes(simulation.durationMinutes, text),
+        }),
+      );
     }
     if (simulation.costPerExecution !== undefined) {
       parts.push(
-        `Kosten je Durchlauf ${simulation.costPerExecution.toLocaleString("de-DE")} ${
-          simulation.currency ?? "€"
-        }`,
+        text.t("grc.operations.describe.cost", {
+          cost: formatNumber(simulation.costPerExecution, text),
+          currency: simulation.currency ?? "€",
+        }),
       );
     }
     if (simulation.executions !== undefined) {
-      parts.push(`${simulation.executions.toLocaleString("de-DE")} Durchläufe`);
+      parts.push(
+        text.t("grc.operations.describe.runs", {
+          n: formatNumber(simulation.executions, text),
+        }),
+      );
     }
     return parts.length === 0 ? undefined : `${parts.join(", ")}.`;
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F9 — Element-Kommentare (Pin-Schiene)
+ * F9 — Element comments (pin rail)
  * ------------------------------------------------------------------ */
 
 export const commentsLayer: GrcLayer = {
   id: "comments",
-  title: "Kommentare",
+  titleKey: "grc.comments.title",
   feature: "F9",
   priority: PRIORITY.comments,
 
@@ -1958,8 +2107,8 @@ export const commentsLayer: GrcLayer = {
                 ? comments.openThreads
                 : comments.totalThreads,
             ),
-            // Kommentare sind kein GRC-Befund und dürfen nicht mit einem
-            // konkurrieren — deshalb eigene Schiene und neutraler Ton (§3.7).
+            // Comments are not a GRC finding and must not compete with one —
+            // hence their own rail and a neutral tone (§3.7).
             tone: comments.blocking ? "warn" : "neutral",
             openThreads: comments.openThreads,
             describe,
@@ -1975,24 +2124,32 @@ export const commentsLayer: GrcLayer = {
     if (!comments || comments.totalThreads === 0) {
       return undefined;
     }
+    const text = context.text;
     return (
-      `Kommentare: ${String(comments.openThreads)} offen von ${String(comments.totalThreads)}` +
+      text.t("grc.comments.describe.summary", {
+        open: comments.openThreads,
+        total: comments.totalThreads,
+      }) +
       (comments.blocking
-        ? `, davon ${String(comments.blocking)} blockierend`
+        ? `, ${text.t("grc.comments.describe.blocking", { n: comments.blocking })}`
         : "") +
-      (comments.lastAuthor ? `, zuletzt ${comments.lastAuthor}` : "") +
+      (comments.lastAuthor
+        ? `, ${text.t("grc.comments.describe.last", {
+            author: comments.lastAuthor,
+          })}`
+        : "") +
       "."
     );
   },
 };
 
 /* ------------------------------------------------------------------ *
- * Lane-Kopf: Träger, Dienstleister, Qualifikationsquote
+ * Lane header: owner, service provider, qualification ratio
  * ------------------------------------------------------------------ */
 
 export const laneLayer: GrcLayer = {
   id: "lane",
-  title: "Lane-Träger",
+  titleKey: "grc.lane.title",
   feature: "§3.11",
   priority: PRIORITY.raci + 1,
 
@@ -2008,33 +2165,42 @@ export const laneLayer: GrcLayer = {
     if (describe === undefined) {
       return [];
     }
+    const text = context.text;
     const signals: GrcElementSignal[] = [];
     if (lane.vendor || lane.thirdCountry) {
       signals.push({
         kind: "badge",
         slot: "TL",
-        text: lane.thirdCountry ? `» ${lane.thirdCountry}` : "» extern",
+        text: lane.thirdCountry
+          ? `» ${lane.thirdCountry}`
+          : text.t("grc.lane.badge.external"),
         tone: "accent",
         glyph: "",
         describe,
       });
     }
     if (lane.trainingRatio !== undefined && lane.trainingRatio < 1) {
-      // [ARCTOS-FULL-2026-08-31 · OP-010] Die Aufschlüsselung hängt an DIESEM
-      // Badge, nicht nur an der Lane insgesamt: er ist die Stelle, auf die
-      // ein Leser mit Tastatur oder Screenreader zusteuert, wenn er wissen
-      // will, was an der Qualifikation fehlt. Eine Quote im zugänglichen
-      // Namen und die Aufschlüsselung nur woanders wäre dieselbe Zahl ohne
-      // Handlungsfolge, die OP-010 beanstandet.
-      const gaps = describeQualificationGaps(lane.qualification ?? []);
+      // [ARCTOS-FULL-2026-08-31 · OP-010] The breakdown hangs on THIS badge,
+      // not only on the lane as a whole: it is the place a keyboard or
+      // screen-reader user heads for when they want to know what is missing
+      // in the qualification. A ratio in the accessible name with the
+      // breakdown only somewhere else would be the same number without a
+      // consequence for action that OP-010 objects to.
+      const gaps = describeQualificationGaps(lane.qualification ?? [], text);
       signals.push({
         kind: "badge",
         slot: "BR",
-        text: percent(lane.trainingRatio),
+        text: percent(lane.trainingRatio, text),
         tone: lane.trainingRatio < 0.8 ? "warn" : "info",
         describe:
-          `Qualifikationsquote ${percent(lane.trainingRatio)} der Rollenmitglieder.` +
-          (gaps.length > 0 ? ` Offen: ${gaps.join("; ")}.` : ""),
+          text.t("grc.lane.qualification.describe", {
+            ratio: percent(lane.trainingRatio, text),
+          }) +
+          (gaps.length > 0
+            ? ` ${text.t("grc.lane.qualification.open", {
+                gaps: gaps.join("; "),
+              })}`
+            : ""),
       });
     }
     return signals;
@@ -2048,63 +2214,77 @@ export const laneLayer: GrcLayer = {
     if (!lane) {
       return undefined;
     }
+    const text = context.text;
     const parts: string[] = [];
     if (lane.role) {
-      parts.push(`Rolle ${lane.role.name}`);
+      parts.push(text.t("grc.lane.describe.role", { name: lane.role.name }));
     }
     if (lane.orgUnit) {
-      parts.push(`Organisationseinheit ${lane.orgUnit.title}`);
+      parts.push(
+        text.t("grc.lane.describe.orgUnit", { name: lane.orgUnit.title }),
+      );
     }
     if (lane.vendor) {
       parts.push(
-        `Dienstleister ${lane.vendor.name}${
-          lane.vendor.riskClass
-            ? ` (Risikoklasse ${lane.vendor.riskClass})`
-            : ""
-        }`,
+        lane.vendor.riskClass
+          ? text.t("grc.lane.describe.vendorRiskClass", {
+              name: lane.vendor.name,
+              riskClass: lane.vendor.riskClass,
+            })
+          : text.t("grc.lane.describe.vendor", { name: lane.vendor.name }),
       );
     }
     if (lane.thirdCountry) {
-      parts.push(`Sitz im Drittland ${lane.thirdCountry}`);
+      parts.push(
+        text.t("grc.lane.describe.thirdCountry", {
+          country: lane.thirdCountry,
+        }),
+      );
     }
     if (lane.trainingRatio !== undefined) {
-      parts.push(`Qualifikationsquote ${percent(lane.trainingRatio)}`);
+      parts.push(
+        text.t("grc.lane.describe.trainingRatio", {
+          ratio: percent(lane.trainingRatio, text),
+        }),
+      );
     }
     if (lane.acknowledgmentRatio !== undefined) {
       parts.push(
-        `Richtlinien-Kenntnisnahme ${percent(lane.acknowledgmentRatio)}`,
+        text.t("grc.lane.describe.acknowledgmentRatio", {
+          ratio: percent(lane.acknowledgmentRatio, text),
+        }),
       );
     }
-    // [ARCTOS-FULL-2026-08-31 · OP-010] Die Aufschlüsselung je Rolle. Sie
-    // steht in der Beschreibung und damit im zugänglichen Namen, in der
-    // Live-Ansage und in der Textalternative — den drei Stellen, an denen
-    // diese Schicht „Panel" sagt (§4.2/§4.3). Genannt werden nur die Rollen
-    // mit einer LÜCKE: eine vollständig geschulte Rolle ist keine
-    // Handlungsanweisung, und eine Aufzählung, in der jede Zeile „12 von 12"
-    // sagt, verdeckt die eine, die es nicht tut.
-    const gaps = describeQualificationGaps(lane.qualification ?? []);
+    // [ARCTOS-FULL-2026-08-31 · OP-010] The breakdown per role. It sits in
+    // the description and thus in the accessible name, in the live
+    // announcement and in the text alternative — the three places where this
+    // layer says "panel" (§4.2/§4.3). Only roles with a GAP are named: a
+    // fully trained role is no instruction for action, and a list in which
+    // every line says "12 of 12" hides the one that does not.
+    const gaps = describeQualificationGaps(lane.qualification ?? [], text);
     if (gaps.length > 0) {
-      parts.push(`offen: ${gaps.join("; ")}`);
+      parts.push(text.t("grc.lane.describe.gaps", { gaps: gaps.join("; ") }));
     }
     return parts.length === 0 ? undefined : `${parts.join(", ")}.`;
   },
 };
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-010] Die Lücken je Rolle als Satzteile.
+ * [ARCTOS-FULL-2026-08-31 · OP-010] The gaps per role as sentence fragments.
  *
- * Ein Eintrag entsteht nur, wenn es überhaupt eine Pflicht gibt (`…Count` ist
- * dann gesetzt) UND jemand sie nicht erfüllt hat. `0 von 0` ist keine Lücke,
- * sondern keine Pflicht — der Unterschied ist derselbe, aus dem
- * `trainingRatio` bei fehlender Pflichtschulung ganz wegbleibt
+ * An entry is only produced if there is an obligation at all (`…Count` is
+ * then set) AND someone has not fulfilled it. `0 of 0` is not a gap but no
+ * obligation — the difference is the same one that makes `trainingRatio`
+ * disappear entirely when there is no mandatory training
  * (STUFE2-E-SCHEMA.md §3.1).
  *
- * Sortiert nach Größe der Lücke, dann nach Rollenname: dieselben Daten müssen
- * denselben Satz ergeben, sonst hängt die Textalternative an der Reihenfolge
- * der Datenbankzeilen.
+ * Sorted by the size of the gap, then by role name: the same data must
+ * produce the same sentence, otherwise the text alternative depends on the
+ * order of the database rows.
  */
 export function describeQualificationGaps(
   entries: readonly GrcLaneQualification[],
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): readonly string[] {
   const rows: { text: string; gap: number; name: string }[] = [];
   for (const entry of entries) {
@@ -2114,7 +2294,10 @@ export function describeQualificationGaps(
       const open = entry.memberCount - entry.trainedCount;
       if (open > 0) {
         missing.push(
-          `${String(open)} von ${String(entry.memberCount)} ohne Pflichtschulung`,
+          text.t("grc.lane.gap.untrained", {
+            open,
+            total: entry.memberCount,
+          }),
         );
         worst = Math.max(worst, open);
       }
@@ -2123,7 +2306,10 @@ export function describeQualificationGaps(
       const open = entry.memberCount - entry.acknowledgedCount;
       if (open > 0) {
         missing.push(
-          `${String(open)} von ${String(entry.memberCount)} ohne Kenntnisnahme`,
+          text.t("grc.lane.gap.unacknowledged", {
+            open,
+            total: entry.memberCount,
+          }),
         );
         worst = Math.max(worst, open);
       }
@@ -2140,12 +2326,12 @@ export function describeQualificationGaps(
 }
 
 /* ------------------------------------------------------------------ *
- * Dokumente / SOP (Slot BR) — Sicht „Verantwortung"
+ * Documents / SOP (slot BR) — "Responsibility" view
  * ------------------------------------------------------------------ */
 
 export const documentLayer: GrcLayer = {
   id: "document",
-  title: "Dokumente und Arbeitsanweisungen",
+  titleKey: "grc.document.title",
   feature: "§3.6",
   priority: PRIORITY.retention + 2,
 
@@ -2179,30 +2365,31 @@ export const documentLayer: GrcLayer = {
     const documents = context.data.elements[element.id]?.documents ?? [];
     return documents.length === 0
       ? undefined
-      : `Dokumente: ${documents.map((document) => document.title).join(", ")}.`;
+      : context.text.t("grc.document.describe", {
+          list: documents.map((document) => document.title).join(", "),
+        });
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F14 — Vorfälle am Schritt (Slot TL)
+ * F14 — Incidents at the step (slot TL)
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-004] Der Layer, den `STUFE2-A2-GRC.md` §6 mit
- * „reine Badge-Arbeit, aber ohne `security_incident.process_step_id` gäbe es
- * nichts zu zeigen" zurückgestellt hat. Die Spalte steht seit Migration 0454.
+ * [ARCTOS-FULL-2026-08-31 · OP-004] The layer that `STUFE2-A2-GRC.md` §6 had
+ * deferred with "pure badge work, but without `security_incident.process_step_id`
+ * there would be nothing to show". The column has existed since migration 0454.
  *
- * **Warum ein abgeschlossener Vorfall trotzdem einen Badge bekommt.** Die
- * naheliegende Regel wäre „nur laufende zeigen". Sie ist falsch: dann sähe der
- * Schritt, an dem im Frühjahr ein Datenabfluss war und der seither aufgeräumt
- * ist, genauso aus wie der Schritt, an dem nie etwas passiert ist. Für eine
- * Risikobeurteilung sind das zwei sehr verschiedene Schritte. Der
- * abgeschlossene Vorfall bekommt deshalb den neutralen Ton und ein `§`, der
- * laufende die Farbe seiner Schwere.
+ * **Why a closed incident still gets a badge.** The obvious rule would be
+ * "show only running ones". It is wrong: then the step where a data
+ * exfiltration happened in the spring, cleaned up since, would look exactly
+ * like the step where nothing ever happened. For a risk assessment those are
+ * two very different steps. The closed incident therefore gets the neutral
+ * tone and a `§`, the running one the colour of its severity.
  */
 export const incidentLayer: GrcLayer = {
   id: "incident",
-  title: "Vorfälle",
+  titleKey: "grc.incident.title",
   feature: "F14",
   priority: PRIORITY.incident,
 
@@ -2224,20 +2411,22 @@ export const incidentLayer: GrcLayer = {
     return [
       {
         kind: "badge",
-        // **Slot TL, nicht TR — gemessen entschieden.** Beide Slots sind in
-        // der Sicht „Risiko & Kontrolle" belegt: TL von `control` (78), TR von
-        // `risk` (85). Ein Vorfall (92) verdrängt in beiden Fällen jemanden,
-        // und das Budget schiebt den Verdrängten in den Sammel-Badge — die
-        // Frage ist also nur, WEN. Auf TR verlöre das Diagramm die
-        // Risiko-Ampel an genau den Schritten, an denen gerade etwas
-        // passiert; auf TL verliert es den Kontroll-Badge, dessen Aussage die
-        // Formkodierung (`control-coverage`) in dieser Sicht ohnehin trägt.
-        // Der kleinere Verlust gewinnt.
+        // **Slot TL, not TR — decided by measurement.** Both slots are taken in
+        // the "Risk & Control" view: TL by `control` (78), TR by `risk` (85).
+        // An incident (92) displaces someone in either case, and the budget
+        // pushes the displaced one into the collector badge — so the only
+        // question is WHOM. On TR the diagram would lose the risk traffic
+        // light at exactly the steps where something is happening right now;
+        // on TL it loses the control badge, whose message the shape coding
+        // (`control-coverage`) carries in this view anyway. The smaller loss
+        // wins.
         slot: "TL",
-        // Laufende zuerst; ohne laufende die Gesamtzahl. Der Badge zeigt die
-        // Zahl, die zum Ton gehört — eine Zahl in einer Farbe, die etwas
-        // anderes meint, ist die schlimmste Kombination.
-        text: `V${String(result.open > 0 ? result.open : result.total)}`,
+        // Running ones first; without running ones, the total. The badge shows
+        // the number that belongs to the tone — a number in a colour that
+        // means something else is the worst combination.
+        text: context.text.t("grc.incident.badge", {
+          n: result.open > 0 ? result.open : result.total,
+        }),
         tone,
         refs: refs(result.items),
         describe,
@@ -2253,80 +2442,64 @@ export const incidentLayer: GrcLayer = {
     if (result.stage === "none") {
       return undefined;
     }
+    const text = context.text;
     const parts: string[] = [];
     if (result.open > 0) {
-      parts.push(
-        `${String(result.open)} laufende${result.open === 1 ? "r" : ""} Vorfall${
-          result.open === 1 ? "" : "e"
-        }`,
-      );
+      parts.push(text.count("grc.incident.describe.open", result.open));
     }
     const closed = result.total - result.open;
     if (closed > 0) {
-      parts.push(`${String(closed)} abgeschlossen`);
+      parts.push(text.t("grc.incident.describe.closed", { n: closed }));
     }
     if (result.worst) {
+      // Severities as a word — colour is never the only carrier (§3.3.5
+      // rule 2).
       parts.push(
-        `schwerster: ${result.worst.title} (${TONE_WORD_SEVERITY[result.worst.severity]})`,
+        text.t("grc.incident.describe.worst", {
+          title: result.worst.title,
+          severity: severityWord(result.worst.severity, text),
+        }),
       );
     }
     if (result.dataBreaches > 0) {
-      // Ein meldepflichtiger Datenschutzvorfall ist keine Fußnote: an ihm
-      // hängt eine 72-Stunden-Frist (Art. 33 DSGVO).
+      // A reportable personal data breach is not a footnote: a 72-hour
+      // deadline hangs on it (Art. 33 GDPR).
       parts.push(
-        `${String(result.dataBreaches)} meldepflichtige${
-          result.dataBreaches === 1 ? "r" : ""
-        } Datenschutzvorfall${result.dataBreaches === 1 ? "" : "e"}`,
+        text.count("grc.incident.describe.breaches", result.dataBreaches),
       );
     }
     return `${parts.join(", ")}.`;
   },
 
-  legend() {
-    return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "laufender Vorfall, hohe oder kritische Schwere",
-      },
-      { tone: "warn", glyph: TONE_GLYPH.warn, text: "laufender Vorfall" },
-      {
-        tone: "neutral",
-        glyph: TONE_GLYPH.neutral,
-        text: "nur abgeschlossene Vorfälle",
-      },
-    ];
+  legend(context) {
+    return legendOf(context.text, [
+      ["critical", "grc.incident.legend.critical"],
+      ["warn", "grc.incident.legend.open"],
+      ["neutral", "grc.incident.legend.closed"],
+    ]);
   },
 };
 
-/** Schweregrade als Wort — Farbe ist nie der einzige Träger (§3.3.5 Regel 2). */
-const TONE_WORD_SEVERITY: Readonly<Record<string, string>> = {
-  low: "gering",
-  medium: "mittel",
-  high: "hoch",
-  critical: "kritisch",
-};
-
 /* ------------------------------------------------------------------ *
- * F16 — Offene Maßnahmen mit Fälligkeit (Slot BL)
+ * F16 — Open actions with a due date (slot BL)
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-005] Wie F14 mit Migration 0454 möglich
- * geworden (`work_item.process_step_id`).
+ * [ARCTOS-FULL-2026-08-31 · OP-005] Like F14, made possible by migration 0454
+ * (`work_item.process_step_id`).
  *
- * **Die Fälligkeit ist die Aussage, nicht die Anzahl.** Ein Badge „M3" ist ein
- * Zählwert; „M3, eine seit zwölf Tagen überfällig" ist ein Befund. Deshalb
- * bestimmt die Frist den Ton, und die Textform nennt die Tage.
+ * **The due date is the statement, not the count.** A badge "M3" is a count;
+ * "M3, one of them twelve days overdue" is a finding. That is why the deadline
+ * determines the tone, and the text form names the days.
  *
- * **Und der Fall, den man sonst übersieht:** eine offene Maßnahme *ohne*
- * Frist. Sie taucht in keiner Fälligkeitsliste auf und sieht in jeder Ampel
- * grün aus. Sie wird gezählt und in der Textform genannt, statt sie
- * stillschweigend als unkritisch zu führen.
+ * **And the case that is otherwise overlooked:** an open action *without* a
+ * deadline. It appears in no due-date list and looks green in every traffic
+ * light. It is counted and named in the text form instead of being silently
+ * treated as uncritical.
  */
 export const workItemLayer: GrcLayer = {
   id: "work-item",
-  title: "Offene Maßnahmen",
+  titleKey: "grc.workItem.title",
   feature: "F16",
   priority: PRIORITY.workItem,
 
@@ -2352,7 +2525,7 @@ export const workItemLayer: GrcLayer = {
       {
         kind: "badge",
         slot: "BL",
-        text: `M${String(result.open)}`,
+        text: context.text.t("grc.workItem.badge", { n: result.open }),
         tone,
         refs: refs(result.items),
         describe,
@@ -2371,78 +2544,90 @@ export const workItemLayer: GrcLayer = {
     if (result.stage === "none") {
       return undefined;
     }
-    const parts = [
-      `${String(result.open)} offene Maßnahme${result.open === 1 ? "" : "n"}`,
-    ];
+    const text = context.text;
+    const parts = [text.count("grc.workItem.describe.open", result.open)];
     if (result.overdue > 0) {
       const days = result.daysUntilDue;
       parts.push(
         typeof days === "number" && days < 0
-          ? `${String(result.overdue)} überfällig, älteste seit ${String(Math.abs(Math.round(days)))} Tagen`
-          : `${String(result.overdue)} überfällig`,
+          ? text.t("grc.workItem.describe.overdueOldest", {
+              n: result.overdue,
+              days: Math.abs(Math.round(days)),
+            })
+          : text.t("grc.workItem.describe.overdue", { n: result.overdue }),
       );
     } else if (result.dueSoon > 0) {
       parts.push(
-        `${String(result.dueSoon)} fällig in ${String(WORK_ITEM_DUE_SOON_DAYS)} Tagen`,
+        text.t("grc.workItem.describe.dueSoon", {
+          n: result.dueSoon,
+          days: WORK_ITEM_DUE_SOON_DAYS,
+        }),
       );
     }
     if (result.withoutDueDate > 0) {
-      parts.push(`${String(result.withoutDueDate)} ohne Frist`);
+      parts.push(
+        text.t("grc.workItem.describe.noDueDate", {
+          n: result.withoutDueDate,
+        }),
+      );
     }
     return `${parts.join(", ")}.`;
   },
 
-  legend() {
+  legend(context) {
+    const text = context.text;
     return [
       {
         tone: "critical",
         glyph: TONE_GLYPH.critical,
-        text: "Maßnahme überfällig",
+        text: text.t("grc.workItem.legend.overdue"),
       },
       {
         tone: "warn",
         glyph: TONE_GLYPH.warn,
-        text: `Maßnahme fällig in ${String(WORK_ITEM_DUE_SOON_DAYS)} Tagen`,
+        text: text.t("grc.workItem.legend.due", {
+          days: WORK_ITEM_DUE_SOON_DAYS,
+        }),
       },
       {
         tone: "info",
         glyph: TONE_GLYPH.info,
-        text: "offene Maßnahme ohne nahe Frist",
+        text: text.t("grc.workItem.legend.open"),
       },
     ];
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F15 — KRI-Schwellenampel (Slot BL)
+ * F15 — KRI threshold traffic light (slot BL)
  * ------------------------------------------------------------------ */
 
-const KRI_TREND_WORD: Readonly<Record<string, string>> = {
-  improving: "Trend verbessert sich",
-  stable: "Trend stabil",
-  worsening: "Trend verschlechtert sich",
+const KRI_TREND_WORD: Readonly<Record<string, BpmnTextKey>> = {
+  improving: "grc.kri.trend.improving",
+  stable: "grc.kri.trend.stable",
+  worsening: "grc.kri.trend.worsening",
 };
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-008] Die Ampel, die `STUFE2-A2-GRC.md` §6 mit
- * „ohne Zeitreihenvertrag wäre der Badge eine Zahl ohne Bedeutung"
- * zurückgestellt hat.
+ * [ARCTOS-FULL-2026-08-31 · OP-008] The traffic light that `STUFE2-A2-GRC.md`
+ * §6 had deferred with "without a time-series contract the badge would be a
+ * number without meaning".
  *
- * Die Bedeutung ist da (Begründung an `GrcKri` in `contract.ts`) — und dieser
- * Layer bringt sie mit **zwei** Zuständen, die die Datenbank nicht hat:
+ * The meaning is there (rationale at `GrcKri` in `contract.ts`) — and this
+ * layer brings it with **two** states that the database does not have:
  *
- * - **„keine Schwellen"** statt Grün. `kri.current_alert_status` steht auf
- *   `green`, sobald eine der drei Schwellen fehlt. Als grüner Punkt gezeichnet
- *   wäre das eine Entwarnung aus fehlenden Daten.
- * - **„veraltet"** statt Grün. Ein Indikator, dessen letzte Messung mehr als
- *   zwei Messtakte zurückliegt, sagt nichts über heute.
+ * - **"no thresholds"** instead of green. `kri.current_alert_status` is set to
+ *   `green` as soon as one of the three thresholds is missing. Drawn as a
+ *   green dot, that would be an all-clear derived from missing data.
+ * - **"stale"** instead of green. An indicator whose last measurement lies
+ *   more than two measurement intervals back says nothing about today.
  *
- * Beide tragen den Neutralton mit dem Formzeichen `○` — sichtbar anders als
- * Grün, und im Text ausdrücklich benannt.
+ * Both carry the neutral tone with the shape glyph `○` — visibly different
+ * from green, and explicitly named in the text.
  */
 export const kriLayer: GrcLayer = {
   id: "kri",
-  title: "Risikoindikatoren",
+  titleKey: "grc.kri.title",
   feature: "F15",
   priority: PRIORITY.kri,
 
@@ -2467,8 +2652,8 @@ export const kriLayer: GrcLayer = {
       {
         kind: "badge",
         slot: "BL",
-        // Rot zählt, sonst die Zahl der ungeklärten — nie eine Zahl, die zu
-        // einem anderen Ton gehört als der, den sie erklärt.
+        // Red counts, otherwise the number of unresolved ones — never a number
+        // that belongs to a tone other than the one it explains.
         text:
           result.stage === "critical"
             ? `KRI ${String(result.red)}`
@@ -2491,54 +2676,63 @@ export const kriLayer: GrcLayer = {
     if (result.stage === "none") {
       return undefined;
     }
+    const text = context.text;
     const parts: string[] = [];
     if (result.red > 0) {
-      parts.push(`${String(result.red)} Indikator(en) über der roten Schwelle`);
+      parts.push(text.t("grc.kri.describe.red", { n: result.red }));
     }
     if (result.yellow > 0) {
-      parts.push(`${String(result.yellow)} im Warnbereich`);
+      parts.push(text.t("grc.kri.describe.yellow", { n: result.yellow }));
     }
     if (result.withoutThresholds > 0) {
-      // Ausdrücklich benannt: „ohne Schwellen" ist kein grüner Zustand.
+      // Named explicitly: "without thresholds" is not a green state.
       parts.push(
-        `${String(result.withoutThresholds)} ohne hinterlegte Schwellen (keine Ampel möglich)`,
+        text.t("grc.kri.describe.withoutThresholds", {
+          n: result.withoutThresholds,
+        }),
       );
     }
     if (result.neverMeasured > 0) {
-      parts.push(`${String(result.neverMeasured)} nie gemessen`);
+      parts.push(
+        text.t("grc.kri.describe.neverMeasured", { n: result.neverMeasured }),
+      );
     }
     if (result.stale > 0) {
       parts.push(
-        `${String(result.stale)} veraltet (letzte Messung älter als ${String(KRI_STALE_FACTOR)} Messtakte)`,
+        text.t("grc.kri.describe.stale", {
+          n: result.stale,
+          factor: KRI_STALE_FACTOR,
+        }),
       );
     }
     if (parts.length === 0) {
-      parts.push(
-        `${String(result.items.length)} Indikator(en) im grünen Bereich`,
-      );
+      parts.push(text.t("grc.kri.describe.green", { n: result.items.length }));
     }
     const worst = result.worst;
     if (worst) {
       const detail: string[] = [worst.title];
       if (worst.value !== undefined) {
         detail.push(
-          `${worst.value.toLocaleString("de-DE")}${worst.unit ? ` ${worst.unit}` : ""}`,
+          `${formatNumber(worst.value, text)}${worst.unit ? ` ${worst.unit}` : ""}`,
         );
       }
-      // Die Richtung gehört in den Satz: „18 %" ist ohne sie keine Aussage.
+      // The direction belongs in the sentence: "18 %" is no statement without it.
       detail.push(
-        worst.direction === "asc"
-          ? "hoch ist schlecht"
-          : "niedrig ist schlecht",
+        text.t(
+          worst.direction === "asc"
+            ? "grc.kri.describe.highIsBad"
+            : "grc.kri.describe.lowIsBad",
+        ),
       );
       if (worst.trend) {
-        detail.push(KRI_TREND_WORD[worst.trend] ?? worst.trend);
+        const trendKey = KRI_TREND_WORD[worst.trend];
+        detail.push(trendKey === undefined ? worst.trend : text.t(trendKey));
       }
       if (worst.measuredAt) {
         const age = Math.max(0, daysBetween(worst.measuredAt, context.asOf));
-        detail.push(`Stand vor ${String(age)} Tagen`);
+        detail.push(text.t("grc.kri.describe.measuredAgo", { n: age }));
       } else {
-        detail.push("noch nie gemessen");
+        detail.push(text.t("grc.kri.describe.notMeasuredYet"));
       }
       parts.push(detail.join(", "));
     }
@@ -2552,46 +2746,35 @@ export const kriLayer: GrcLayer = {
     if (!any) {
       return [];
     }
-    return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "Indikator über der roten Schwelle",
-      },
-      {
-        tone: "warn",
-        glyph: TONE_GLYPH.warn,
-        text: "Indikator im Warnbereich",
-      },
-      { tone: "ok", glyph: TONE_GLYPH.ok, text: "Indikator im grünen Bereich" },
-      {
-        tone: "neutral",
-        glyph: TONE_GLYPH.neutral,
-        text: "keine Ampel möglich: Schwellen fehlen oder Messung veraltet",
-      },
-    ];
+    return legendOf(context.text, [
+      ["critical", "grc.kri.legend.red"],
+      ["warn", "grc.kri.legend.warn"],
+      ["ok", "grc.kri.legend.ok"],
+      ["neutral", "grc.kri.legend.none"],
+    ]);
   },
 };
 
 /* ------------------------------------------------------------------ *
- * F11 — Kostenverteilung (Lane-Fußzeile)
+ * F11 — Cost distribution (lane footer)
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-006] Der Layer, für den `STUFE2-A2-GRC.md` §6
- * erst einen Slot brauchte: „ein eigener Slot („Lane-Fußzeile"), den §3.3.1
- * nicht vorsieht — ihn zu erfinden hätte das Slotsystem aufgeweicht, bevor es
- * sich bewährt hat." Der Slot steht jetzt (`slots.ts`, `GrcLaneFooterSignal`).
+ * [ARCTOS-FULL-2026-08-31 · OP-006] The layer for which `STUFE2-A2-GRC.md` §6
+ * first needed a slot: "a slot of its own ("lane footer") that §3.3.1 does
+ * not provide for — inventing it would have softened the slot system before
+ * it had proven itself." The slot now exists (`slots.ts`,
+ * `GrcLaneFooterSignal`).
  *
- * **Was der Balken sagt und was nicht.** Er sagt: dieser Rahmen trägt X % der
- * Kosten, die dieses Diagramm KENNT. Er sagt nicht: X % der Kosten. Der
- * Unterschied steht in der Beschreibung, sobald nicht jede Aktivität eine
- * Kostenangabe trägt — und ohne eine einzige Angabe schweigt der Layer ganz,
- * statt jedem Rahmen 0 % zuzuschreiben.
+ * **What the bar says and what it does not.** It says: this frame carries X %
+ * of the costs that this diagram KNOWS. It does not say: X % of the costs. The
+ * difference is stated in the description as soon as not every activity
+ * carries a cost entry — and without a single entry the layer stays silent
+ * altogether instead of attributing 0 % to every frame.
  */
 export const costLayer: GrcLayer = {
   id: "cost",
-  title: "Kostenverteilung",
+  titleKey: "grc.cost.title",
   feature: "F11",
   priority: PRIORITY.cost,
 
@@ -2601,8 +2784,8 @@ export const costLayer: GrcLayer = {
     }
     const result = laneCosts(context);
     const entry = result.byLane.get(shape.id);
-    // Kein Balken ohne bekannte Kosten: „0 %" an jedem Rahmen wäre eine
-    // Verteilungsaussage über eine Verteilung, die niemand kennt.
+    // No bar without known costs: "0 %" on every frame would be a
+    // distribution statement about a distribution nobody knows.
     if (!entry || result.total <= 0 || entry.activitiesWithCost === 0) {
       return [];
     }
@@ -2614,10 +2797,10 @@ export const costLayer: GrcLayer = {
       {
         kind: "lane-footer",
         share: entry.share,
-        // Der höchste Anteil hebt sich ab, ohne dass er ein Befund wäre:
-        // teuer ist nicht schlecht. Deshalb `accent` und nicht `critical`.
+        // The highest share stands out without being a finding: expensive is
+        // not bad. Hence `accent` and not `critical`.
         tone: entry.share >= 0.4 ? "accent" : "info",
-        label: `${formatMoney(entry.cost, result.currency)} · ${percent(entry.share)}`,
+        label: `${formatMoney(entry.cost, result.currency, context.text)} · ${percent(entry.share, context.text)}`,
         describe,
       },
     ];
@@ -2632,13 +2815,21 @@ export const costLayer: GrcLayer = {
     if (!entry || result.total <= 0 || entry.activitiesWithCost === 0) {
       return undefined;
     }
+    const text = context.text;
     const parts = [
-      `Kostenanteil ${percent(entry.share)} (${formatMoney(entry.cost, result.currency)} von ${formatMoney(result.total, result.currency)})`,
+      text.t("grc.cost.describe.share", {
+        share: percent(entry.share, text),
+        cost: formatMoney(entry.cost, result.currency, text),
+        total: formatMoney(result.total, result.currency, text),
+      }),
     ];
     if (result.coverage < 1) {
-      // Die Pflichtangabe: der Anteil bezieht sich auf die BEKANNTEN Kosten.
+      // The mandatory disclosure: the share refers to the KNOWN costs.
       parts.push(
-        `Grundlage: ${String(result.withCost)} von ${String(result.activities)} Aktivitäten mit Kostenangabe`,
+        text.t("grc.cost.describe.basis", {
+          withCost: result.withCost,
+          activities: result.activities,
+        }),
       );
     }
     return `${parts.join(", ")}.`;
@@ -2649,23 +2840,27 @@ export const costLayer: GrcLayer = {
     if (result.total <= 0) {
       return [];
     }
+    const text = context.text;
     const entries: GrcLegendEntry[] = [
       {
         tone: "accent",
         glyph: TONE_GLYPH.accent,
-        text: "Rahmen mit 40 % oder mehr der bekannten Kosten",
+        text: text.t("grc.cost.legend.high", { percent: percent(0.4, text) }),
       },
       {
         tone: "info",
         glyph: TONE_GLYPH.info,
-        text: "Kostenanteil des Rahmens",
+        text: text.t("grc.cost.legend.share"),
       },
     ];
     if (result.coverage < 1) {
       entries.push({
         tone: "neutral",
         glyph: TONE_GLYPH.neutral,
-        text: `Anteile beziehen sich auf ${String(result.withCost)} von ${String(result.activities)} Aktivitäten mit Kostenangabe`,
+        text: text.t("grc.cost.legend.basis", {
+          withCost: result.withCost,
+          activities: result.activities,
+        }),
       });
     }
     return entries;
@@ -2673,12 +2868,12 @@ export const costLayer: GrcLayer = {
 };
 
 /**
- * Die Kostenrechnung einmal je Kontext.
+ * The cost calculation once per context.
  *
- * Sie ist diagrammweit, `forShape` wird aber je Rahmen gerufen — ohne
- * Zwischenspeicher wäre sie eine Rechnung über alle Aktivitäten je Lane. Der
- * Schlüssel ist der Kontext, nicht die Szene: derselbe Datensatz mit einem
- * anderen Bezugszeitpunkt ist eine andere Rechnung.
+ * It is diagram-wide, but `forShape` is called per frame — without a cache it
+ * would be a calculation over all activities per lane. The key is the
+ * context, not the scene: the same data set with a different reference date
+ * is a different calculation.
  */
 const LANE_COST_CACHE = new WeakMap<GrcLayerContext, LaneCostResult>();
 
@@ -2694,48 +2889,54 @@ function laneCosts(context: GrcLayerContext): LaneCostResult {
   return result;
 }
 
-/** Geldbetrag mit Tausenderpunkt; ohne bekannte Währung ohne Zeichen. */
-function formatMoney(value: number, currency: string | undefined): string {
+/**
+ * Monetary amount with the digit grouping of the language; without a known
+ * currency, no symbol.
+ */
+function formatMoney(
+  value: number,
+  currency: string | undefined,
+  text: BpmnText,
+): string {
   const rounded = Math.round(value);
-  return `${rounded.toLocaleString("de-DE")}${currency === undefined ? "" : ` ${currency}`}`;
+  return `${formatNumber(rounded, text)}${currency === undefined ? "" : ` ${currency}`}`;
 }
 
 /* ------------------------------------------------------------------ *
- * BR — Validierungsmarker (Sicht „Modellierung")
+ * BR — Validation markers ("Modelling" view)
  * ------------------------------------------------------------------ */
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-011] Der Layer, den `STUFE2-A2-GRC.md` §6 mit
- * „die Sicht ist angelegt und lässt den Slot frei" zurückgestellt hat.
+ * [ARCTOS-FULL-2026-08-31 · OP-011] The layer that `STUFE2-A2-GRC.md` §6 had
+ * deferred with "the view is set up and leaves the slot free".
  *
- * **Was er zeichnet, und was ausdrücklich nicht.** Er zeichnet einen Marker an
- * Elementen, zu denen ein Befund vorliegt. Er zeichnet **nichts** an Elementen
- * ohne Befund — kein grünes Häkchen, keine Entwarnung. Der Grund ist der Kern
- * dieses Layers: ohne beigelegte Befundliste (`context.validation` ist dann
- * leer) kann er nicht unterscheiden, ob das Modell geprüft und in Ordnung ist
- * oder ob niemand geprüft hat. Ein grünes Häkchen wäre in dem zweiten Fall
- * eine Behauptung, die kein Werkzeug gedeckt hat — und ein Modellierungsfehler
- * sieht auf dem Bildschirm ohnehin völlig richtig aus (die Begründung, aus der
- * `src/verify/` überhaupt existiert).
+ * **What it draws, and what it explicitly does not.** It draws a marker on
+ * elements for which a finding exists. It draws **nothing** on elements
+ * without a finding — no green tick, no all-clear. The reason is the core of
+ * this layer: without an attached list of findings (`context.validation` is
+ * then empty) it cannot tell whether the model was checked and is fine or
+ * whether nobody checked it. A green tick would, in the second case, be a
+ * claim that no tool has backed — and a modelling error looks perfectly
+ * correct on screen anyway (the reason `src/verify/` exists at all).
  *
- * **Warum die Befunde nicht hier berechnet werden.** Die Prüfung braucht den
- * moddle-Baum, den diese Schicht nicht hat (sie kennt nur die `Scene`), und
- * `src/verify/` darf in kein Anwendungsbündel. Der Layer liest deshalb, was
- * ihm beigelegt wird; die Übersetzung der beiden Prüfwerkzeuge auf diese Form
- * steht in `src/verify/markers.ts`.
+ * **Why the findings are not computed here.** The check needs the moddle
+ * tree, which this layer does not have (it only knows the `Scene`), and
+ * `src/verify/` must not end up in any application bundle. The layer
+ * therefore reads what is attached to it; the translation of the two checking
+ * tools into this form is in `src/verify/markers.ts`.
  *
- * **Ein Fehler ist keine Warnung.** `error` heißt: das Dokument ist kaputt,
- * `bpmn-moddle` verliert beim nächsten Speichern, was es nicht auflösen kann
- * (`test/model/ROUNDTRIP-REPORT.md`, Ursache 2). Das ist stiller Datenverlust
- * einen Speichervorgang später und trägt deshalb den kritischen Ton; eine
- * Warnung ist legales BPMN mit schlechtem Geruch.
+ * **An error is not a warning.** `error` means: the document is broken,
+ * `bpmn-moddle` loses on the next save whatever it cannot resolve
+ * (`test/model/ROUNDTRIP-REPORT.md`, cause 2). That is silent data loss one
+ * save later and therefore carries the critical tone; a warning is legal BPMN
+ * with a bad smell.
  */
 export const validationLayer: GrcLayer = {
   id: "validation",
-  title: "Modellprüfung",
-  // Der Marker gehört zur Sichttabelle aus §3.3 („Modellierung", Spalte BR)
-  // und trägt keine F-Nummer: er ist keine GRC-Funktion aus §3.12, sondern
-  // die Prüfung des Dokuments, auf dem alle GRC-Funktionen aufsetzen.
+  titleKey: "grc.validation.title",
+  // The marker belongs to the view table from §3.3 ("Modelling", column
+  // BR) and carries no F number: it is not a GRC function from §3.12 but the
+  // check of the document on which all GRC functions build.
   feature: "§3.3",
   priority: PRIORITY.validation,
 
@@ -2755,9 +2956,9 @@ export const validationLayer: GrcLayer = {
       {
         kind: "badge",
         slot: "BR",
-        // `§` ist das Formzeichen des kritischen Tons und in dem Glyphensatz
-        // enthalten, den STUFE2-A2-GRC.md §7.2 nach dem Rastern festgelegt
-        // hat — vier Zeichen wurden dort zu leeren Kästchen.
+        // `§` is the shape glyph of the critical tone and is part of the glyph
+        // set that STUFE2-A2-GRC.md §7.2 fixed after rasterising — four
+        // characters had become empty boxes there.
         text: errors > 0 ? `!${String(errors)}` : `?${String(findings.length)}`,
         tone: errors > 0 ? "critical" : "warn",
         refs: findings.map((finding, index) => ({
@@ -2778,19 +2979,20 @@ export const validationLayer: GrcLayer = {
     const warnings = findings.filter(
       (finding) => finding.severity === "warning",
     );
+    const text = context.text;
     const parts: string[] = [];
     if (errors.length > 0) {
       parts.push(
-        `${String(errors.length)} Modellfehler: ${errors
-          .map((finding) => finding.message)
-          .join("; ")}`,
+        text.count("grc.validation.describe.errors", errors.length, {
+          messages: errors.map((finding) => finding.message).join("; "),
+        }),
       );
     }
     if (warnings.length > 0) {
       parts.push(
-        `${String(warnings.length)} Warnung${warnings.length === 1 ? "" : "en"}: ${warnings
-          .map((finding) => finding.message)
-          .join("; ")}`,
+        text.count("grc.validation.describe.warnings", warnings.length, {
+          messages: warnings.map((finding) => finding.message).join("; "),
+        }),
       );
     }
     return `${parts.join(". ")}.`;
@@ -2798,31 +3000,23 @@ export const validationLayer: GrcLayer = {
 
   legend(context) {
     if (context.validation.length === 0) {
-      // Keine Legende ohne Befunde: eine Legende, die eine Fehlerfarbe
-      // erklärt, die im Bild nicht vorkommt, lässt den Leser suchen.
+      // No legend without findings: a legend that explains an error colour
+      // that does not appear in the picture makes the reader search.
       return [];
     }
-    return [
-      {
-        tone: "critical",
-        glyph: TONE_GLYPH.critical,
-        text: "Modellfehler — Dokument verliert beim Speichern Angaben",
-      },
-      {
-        tone: "warn",
-        glyph: TONE_GLYPH.warn,
-        text: "Warnung — legales BPMN, aber ein Hinweis auf ein Versehen",
-      },
-    ];
+    return legendOf(context.text, [
+      ["critical", "grc.validation.legend.error"],
+      ["warn", "grc.validation.legend.warning"],
+    ]);
   },
 };
 
 /**
- * Befunde zu einem Element, in stabiler Reihenfolge.
+ * Findings for an element, in a stable order.
  *
- * Fehler vor Warnungen, dann nach Regelkennung: dieselbe Befundliste muss
- * denselben Satz ergeben, sonst hängt die Textalternative an der Reihenfolge,
- * in der ein Prüfwerkzeug den Baum durchläuft.
+ * Errors before warnings, then by rule ID: the same list of findings must
+ * produce the same sentence, otherwise the text alternative depends on the
+ * order in which a checking tool walks the tree.
  */
 function validationFor(
   elementId: string,
@@ -2838,7 +3032,7 @@ function validationFor(
     );
 }
 
-/** Alle gebauten Layer. */
+/** All built layers. */
 export const ALL_LAYERS: readonly GrcLayer[] = [
   controlCoverageLayer,
   controlLayer,
@@ -2871,13 +3065,14 @@ export const ALL_LAYERS: readonly GrcLayer[] = [
 ];
 
 /* ------------------------------------------------------------------ *
- * Filter (§3.3.5 Regel 1: dimmen, nie ausblenden)
+ * Filters (§3.3.5 rule 1: dim, never hide)
  * ------------------------------------------------------------------ */
 
-/** Filter „nur Schritte mit offenen Feststellungen". */
-export const openFindingsFilter = {
+/** Filter "only steps with open findings". */
+export const openFindingsFilter: GrcFilter = {
   id: "open-findings",
-  label: "Nur Schritte mit offenen Feststellungen",
+  label: DEFAULT_BPMN_TEXT.t("grc.filter.openFindings"),
+  labelKey: "grc.filter.openFindings",
   matches(shape: BpmnShape, context: GrcLayerContext): boolean {
     return (
       computeFindings(context.data.elements[shape.id], context.asOf).stage !==
@@ -2886,10 +3081,14 @@ export const openFindingsFilter = {
   },
 };
 
-/** Filter „Löschfrist < 12 Monate" (§3.12/F10). */
-export const shortRetentionFilter = {
+/** Filter "deletion deadline < 12 months" (§3.12/F10). */
+export const shortRetentionFilter: GrcFilter = {
   id: "short-retention",
-  label: `Nur Schritte mit Löschfrist unter ${String(SHORT_RETENTION_MONTHS)} Monaten`,
+  label: DEFAULT_BPMN_TEXT.t("grc.filter.shortRetention", {
+    months: SHORT_RETENTION_MONTHS,
+  }),
+  labelKey: "grc.filter.shortRetention",
+  labelParams: { months: SHORT_RETENTION_MONTHS },
   matches(shape: BpmnShape, context: GrcLayerContext): boolean {
     return (
       computeRetention(context.data.elements[shape.id]?.ropa).stage === "short"
@@ -2897,17 +3096,18 @@ export const shortRetentionFilter = {
   },
 };
 
-/** Filter „vom Ausfall betroffen". */
-export const outageFilter = {
+/** Filter "affected by the outage". */
+export const outageFilter: GrcFilter = {
   id: "outage",
-  label: "Nur vom Ausfall betroffene Schritte",
+  label: DEFAULT_BPMN_TEXT.t("grc.filter.outage"),
+  labelKey: "grc.filter.outage",
   matches(shape: BpmnShape, context: GrcLayerContext): boolean {
     const state = context.outage?.steps.get(shape.id)?.state;
     return state !== undefined && state !== "unaffected";
   },
 };
 
-/** Wird von `laneOf` gebraucht — hier nur, damit der Import nicht ungenutzt ist. */
+/** Needed by `laneOf` — here only so that the import is not unused. */
 export function laneNameOf(
   context: GrcLayerContext,
   shapeId: string,

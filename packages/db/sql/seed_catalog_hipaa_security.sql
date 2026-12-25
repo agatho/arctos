@@ -17,6 +17,21 @@ VALUES (
   'control', 'platform', 'hipaa_security', '2013-omnibus', 'en', true, '{dpms,isms,tprm}'
 ) ON CONFLICT (id) DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "hipaa_security" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('hipaa_security', 'HIPAA Security Rule', 'HIPAA Security Rule der USA (45 CFR Part 164, Subpart C). Gilt für elektronische geschützte Gesundheitsdaten (ePHI) bei Covered Entities und Business Associates. 18 Standards zu administrativen, physischen und technischen Schutzmaßnahmen.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (catalog_id, code, name, name_de, description, description_de, level, sort_order, status) VALUES
 -- ── Administrative Safeguards (§ 164.308) ──────────────────────────────────
 ('c0000000-0000-0000-0000-419a4a000001', 'AS', 'Administrative Safeguards', 'Administrative Schutzmaßnahmen', 'Administrative actions, policies and procedures to manage the selection, development, implementation and maintenance of security measures', 'Administrative Maßnahmen, Richtlinien und Verfahren zur Verwaltung der Sicherheitsmaßnahmen', 0, 100, 'active'),

@@ -1,31 +1,31 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4c · OP-069] Die Freigabe der reservierten
-// Verbindung in `withErrorHandler`.
+// [ARCTOS-FULL-2026-08-31 / Wave 4c · OP-069] The release of the reserved
+// connection in `withErrorHandler`.
 //
-// Warum ausgerechnet dieser Pfad
-// ------------------------------
-// `apps/web/src/lib/api-wrapper.ts` wird von 1.325 Dateien importiert; jede
-// der rund 1.376 Routen läuft durch `withErrorHandler`. Der Abschnitt
-// `releaseReservedWhenSettled` (Zeilen 132–204) war zu 0 % gedeckt — und er
-// ist derjenige Teil des Wrappers, an dem zwei entgegengesetzte Fehler
-// hängen, die beide teuer sind:
+// Why this path of all paths
+// --------------------------
+// `apps/web/src/lib/api-wrapper.ts` is imported by 1,325 files; every one of
+// the roughly 1,376 routes runs through `withErrorHandler`. The section
+// `releaseReservedWhenSettled` (lines 132–204) had 0 % coverage — and it is
+// the part of the wrapper on which two opposite defects hinge, both of them
+// expensive:
 //
-//   zu SPÄT freigeben  → die reservierte Verbindung bleibt für die Lebenszeit
-//                        des Prozesses am Pool hängen; unter Last ist die
-//                        Reserve irgendwann leer und `withAuth` antwortet 503.
-//   zu FRÜH freigeben  → die Verbindung geht in den Pool zurück, WÄHREND der
-//                        Antwortstrom noch aus ihr liest. Sie trägt
-//                        `app.current_org_id` des vorigen Requests — genau
-//                        die Konstellation, gegen die die gesamte
-//                        RLS-Arbeit gerichtet ist.
+//   releasing too LATE  → the reserved connection stays attached to the pool
+//                        for the lifetime of the process; under load the
+//                        reserve eventually runs dry and `withAuth` answers 503.
+//   releasing too EARLY → the connection goes back to the pool WHILE the
+//                        response stream is still reading from it. It carries
+//                        `app.current_org_id` of the previous request — exactly
+//                        the constellation that the entire
+//                        RLS work is directed against.
 //
-// Der Kopfkommentar der Funktion beschreibt diesen Vertrag ausführlich. Bis
-// hierher war er unbelegt. Die Tests unten schreiben ihn fest: WANN
-// freigegeben wird, WIE OFT, und was passiert, wenn der Client mitten im
-// Strom auflegt.
+// The function's header comment describes this contract in detail. Until
+// now it was unproven. The tests below pin it down: WHEN it is
+// released, HOW OFTEN, and what happens when the client hangs up in the
+// middle of the stream.
 //
-// Getrieben wird ausschliesslich über `withErrorHandler` — die Funktion ist
-// nicht exportiert, und das soll sie auch bleiben; ein Test, der an einer
-// privaten Funktion hängt, misst die Implementierung statt des Vertrags.
+// Driving happens exclusively via `withErrorHandler` — the function is
+// not exported, and it should stay that way; a test that depends on a
+// private function measures the implementation instead of the contract.
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -48,9 +48,9 @@ vi.mock("@/lib/api", () => ({
 }));
 
 /**
- * Der Speicher, den `withErrorHandler` per `requestDbStorage.run(...)` öffnet.
- * Das Mock hält ihn fest, damit der Test-Handler ihn genauso mutieren kann,
- * wie `withAuth → establishRequestScopedContext` es zur Laufzeit tut.
+ * The store that `withErrorHandler` opens via `requestDbStorage.run(...)`.
+ * The mock holds on to it so that the test handler can mutate it exactly
+ * as `withAuth → establishRequestScopedContext` does at runtime.
  */
 let capturedStore: Record<string, unknown> | null = null;
 const releaseMock = vi.fn(async (_store: unknown) => {});
@@ -70,14 +70,14 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 const URL_ = "http://localhost/api/v1/test";
 
-/** Markiert den Speicher so, wie withAuth es nach einer Reservierung tut. */
+/** Marks the store the way withAuth does after a reservation. */
 function markReserved() {
-  if (!capturedStore) throw new Error("kein Speicher — run() lief nicht");
+  if (!capturedStore) throw new Error("no store — run() did not run");
   capturedStore.reserved = { connection: "reserved" };
   capturedStore.released = false;
 }
 
-/** Eine Antwort mit einem Strom, dessen Quelle der Test steuert. */
+/** A response with a stream whose source the test controls. */
 function streamingResponse(chunks: string[]): {
   res: Response;
   sourceCancelled: { reason: unknown | null };
@@ -106,8 +106,8 @@ beforeEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
-  it("gibt ohne Antwortkörper sofort frei (204 hat nichts zu streamen)", async () => {
+describe("withErrorHandler — releasing the reserved connection", () => {
+  it("releases at once without a response body (204 has nothing to stream)", async () => {
     const wrapped = withErrorHandler(async () => {
       markReserved();
       return new Response(null, { status: 204 });
@@ -117,10 +117,10 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("gibt NICHT frei, solange der Körper ungelesen ist — und genau einmal danach", async () => {
-    // Das ist die Kernaussage. Eine Freigabe vor dem letzten Byte gäbe die
-    // org-gebundene Verbindung an den Pool zurück, während der Strom noch
-    // aus ihr liest.
+  it("does NOT release while the body is unread — and exactly once afterwards", async () => {
+    // This is the core statement. A release before the last byte would return
+    // the org-bound connection to the pool while the stream is still
+    // reading from it.
     const wrapped = withErrorHandler(async () => {
       markReserved();
       return Response.json({ data: [1, 2, 3] });
@@ -134,19 +134,19 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("reicht den Körper unverfälscht durch (der Strom wird umhüllt, nicht ersetzt)", async () => {
-    const { res: inner } = streamingResponse(["Teil-1|", "Teil-2|", "Teil-3"]);
+  it("passes the body through unaltered (the stream is wrapped, not replaced)", async () => {
+    const { res: inner } = streamingResponse(["part-1|", "part-2|", "part-3"]);
     const wrapped = withErrorHandler(async () => {
       markReserved();
       return inner;
     });
     const res = await wrapped(new Request(URL_));
-    await expect(res.text()).resolves.toBe("Teil-1|Teil-2|Teil-3");
+    await expect(res.text()).resolves.toBe("part-1|part-2|part-3");
     expect(res.status).toBe(200);
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("gibt beim Abbruch des Körpers frei und bricht die Quelle mit ab", async () => {
+  it("releases when the body is cancelled and cancels the source too", async () => {
     const { res: inner, sourceCancelled } = streamingResponse(["a", "b"]);
     const wrapped = withErrorHandler(async () => {
       markReserved();
@@ -154,12 +154,12 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     });
     const res = await wrapped(new Request(URL_));
 
-    await res.body!.cancel("Aufrufer bricht ab");
-    expect(sourceCancelled.reason).toBe("Aufrufer bricht ab");
+    await res.body!.cancel("caller cancels");
+    expect(sourceCancelled.reason).toBe("caller cancels");
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("gibt beim Verbindungsabbruch des Clients frei — erst NACH dem Abbruch der Quelle", async () => {
+  it("releases when the client disconnects — only AFTER the source is cancelled", async () => {
     const { res: inner, sourceCancelled } = streamingResponse(["a", "b"]);
     const ctrl = new AbortController();
     const wrapped = withErrorHandler(async () => {
@@ -171,8 +171,8 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
 
     expect(releaseMock).not.toHaveBeenCalled();
     ctrl.abort();
-    // Die Freigabe hängt am `.then(...)` des Abbruchs der Quelle; ein
-    // Mikrotask-Durchlauf reicht.
+    // The release hangs off the `.then(...)` of the source's cancellation; one
+    // microtask pass is enough.
     await new Promise((r) => setTimeout(r, 0));
 
     expect(sourceCancelled.reason).toBeInstanceOf(Error);
@@ -182,7 +182,7 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("gibt auch dann nur EINMAL frei, wenn Abbruch und Leseende zusammenfallen", async () => {
+  it("releases only ONCE even when abort and end of read coincide", async () => {
     const ctrl = new AbortController();
     const wrapped = withErrorHandler(async () => {
       markReserved();
@@ -194,12 +194,12 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     ctrl.abort();
     await new Promise((r) => setTimeout(r, 0));
 
-    // Eine zweite Freigabe derselben Reservierung gäbe eine Verbindung
-    // zurück, die der Pool bereits weitervergeben hat.
+    // A second release of the same reservation would return a connection
+    // that the pool has already handed out again.
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("gibt sofort frei, wenn der Client schon vor der Rückgabe aufgelegt hat", async () => {
+  it("releases at once when the client hung up before the return", async () => {
     const ctrl = new AbortController();
     ctrl.abort();
     const { res: inner } = streamingResponse(["a"]);
@@ -212,21 +212,21 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
-  it("lässt eine Antwort ohne Reservierung unangetastet — dieselbe Instanz, keine Freigabe", async () => {
+  it("leaves a response without a reservation untouched — same instance, no release", async () => {
     const original = Response.json({ ok: true });
     const wrapped = withErrorHandler(async () => original);
     const res = await wrapped(new Request(URL_));
-    // Identität, nicht nur Gleichheit: ohne Reservierung darf der Wrapper den
-    // Strom gar nicht erst umhüllen.
+    // Identity, not just equality: without a reservation the wrapper must not
+    // wrap the stream in the first place.
     expect(res).toBe(original);
     expect(releaseMock).not.toHaveBeenCalled();
   });
 
-  it("rührt eine bereits freigegebene Reservierung nicht noch einmal an", async () => {
+  it("does not touch an already released reservation again", async () => {
     const original = Response.json({ ok: true });
     const wrapped = withErrorHandler(async () => {
       capturedStore!.reserved = { connection: "reserved" };
-      capturedStore!.released = true; // schon freigegeben
+      capturedStore!.released = true; // already released
       return original;
     });
     const res = await wrapped(new Request(URL_));
@@ -234,11 +234,11 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     expect(releaseMock).not.toHaveBeenCalled();
   });
 
-  it("verschluckt einen Fehlschlag der Freigabe, statt ihn zur unbehandelten Rejection werden zu lassen", async () => {
-    // Der Request ist zu diesem Zeitpunkt beantwortet; ein Wurf hier würde den
-    // Prozess unter `--unhandled-rejections=strict` beenden.
+  it("swallows a failed release instead of letting it become an unhandled rejection", async () => {
+    // The request has been answered at this point; a throw here would
+    // terminate the process under `--unhandled-rejections=strict`.
     releaseMock.mockImplementation(async (_store: unknown) => {
-      throw new Error("Pool bereits geschlossen");
+      throw new Error("pool already closed");
     });
     const unhandled: unknown[] = [];
     const onUnhandled = (r: unknown) => unhandled.push(r);
@@ -258,13 +258,13 @@ describe("withErrorHandler — Freigabe der reservierten Verbindung", () => {
     }
   });
 
-  it("gibt auch dann frei, wenn der Strom mitten im Lesen kaputtgeht", async () => {
+  it("also releases when the stream breaks mid-read", async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode("teil"));
+        controller.enqueue(new TextEncoder().encode("part"));
       },
       pull(controller) {
-        controller.error(new Error("Verbindung gestorben"));
+        controller.error(new Error("connection died"));
       },
     });
     const wrapped = withErrorHandler(async () => {

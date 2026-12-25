@@ -1,17 +1,23 @@
 /**
- * Sichten statt Einzelschalter (Plan §3.3.3) und Rollenvoreinstellungen (§3.3.4).
+ * Views instead of individual switches (Plan §3.3.3) and role presets
+ * (§3.3.4).
  *
- * Eine **Sicht** ist ein benanntes Preset: welche Layer an sind, welcher davon
- * die Formkodierung stellt, welche Legende gezeigt wird, welche Spalten die
- * Textalternative bekommt. Nutzer schalten Sichten, nicht Layer — Fortgeschrittene
- * dürfen einzelne Layer zuschalten, das Budget aus §3.3.2 greift trotzdem.
+ * A **view** is a named preset: which layers are on, which of them supplies
+ * the shape coding, which legend is shown, which columns the text
+ * alternative gets. Users switch views, not layers — advanced users may
+ * enable individual layers in addition; the budget from §3.3.2 still applies.
  *
- * Die Tabelle unten ist die aus §3.3.3, eins zu eins in Code. Wo eine Zeile
- * einen Layer nennt, den diese Ausbaustufe nicht gebaut hat (Validierung in der
- * Sicht „Modellierung", EAM-Zuordnungslinien in „Architektur"), fehlt er hier —
- * und steht im Protokoll unter „nicht gebaut".
+ * The table below is the one from §3.3.3, one to one in code. Where a row
+ * names a layer that this expansion stage has not built (validation in the
+ * "Modelling" view, EAM assignment lines in "Architecture"), it is missing
+ * here — and is listed in the log under "not built".
  */
 
+import {
+  DEFAULT_BPMN_TEXT,
+  type BpmnText,
+  type BpmnTextKey,
+} from "../i18n/text";
 import { ALL_LAYERS } from "./catalog";
 import {
   createLayerRegistry,
@@ -32,14 +38,18 @@ export type GrcViewId =
 
 export interface GrcView {
   readonly id: GrcViewId;
-  readonly title: string;
-  /** Ein Satz, der die Sicht in der Oberfläche erklärt. */
-  readonly purpose: string;
-  /** Aktive Layer, in der Reihenfolge der Tabelle aus §3.3.3. */
+  /** [OP-546] Catalogue key of the title; see {@link viewTitle}. */
+  readonly titleKey: BpmnTextKey;
+  /**
+   * Catalogue key of a sentence that explains the view in the interface;
+   * see {@link viewPurpose}.
+   */
+  readonly purposeKey: BpmnTextKey;
+  /** Active layers, in the order of the table from §3.3.3. */
   readonly layers: readonly string[];
   /**
-   * Der Layer, der die Formkodierung stellen darf. Alle anderen `shape`-Signale
-   * werden verdrängt und landen im Sammel-Badge — höchstens eine Formkodierung
+   * The layer that may supply the shape coding. All other `shape` signals are
+   * displaced and end up in the collector badge — at most one shape coding
    * (§3.3.2).
    */
   readonly shapeCodingLayer: string | undefined;
@@ -48,21 +58,21 @@ export interface GrcView {
 export const GRC_VIEWS: Readonly<Record<GrcViewId, GrcView>> = {
   modeling: {
     id: "modeling",
-    title: "Modellierung",
-    purpose:
-      "Zeichnen ohne Ablenkung. Ein Modellierer will beim Zeichnen keine Heatmap.",
-    // [ARCTOS-FULL-2026-08-31 · OP-011] Der Validierungsmarker ist die eine
-    // Ausnahme von „ohne Ablenkung": ein Modellierungsfehler sieht auf dem
-    // Bildschirm richtig aus und fällt erst auf, wenn ein Fremdwerkzeug die
-    // Datei Monate später nicht mehr liest. Ohne beigelegte Befundliste
-    // schweigt der Layer — die Sicht bleibt dann so leer wie vorher.
+    titleKey: "grc.views.modeling.title",
+    purposeKey: "grc.views.modeling.purpose",
+    // [ARCTOS-FULL-2026-08-31 · OP-011] The validation marker is the one
+    // exception to "without distraction": a modelling error looks correct on
+    // screen and only becomes noticeable when a third-party tool can no
+    // longer read the file months later. Without an attached list of
+    // findings the layer stays silent — the view then stays as empty as
+    // before.
     layers: ["validation", "comments"],
     shapeCodingLayer: undefined,
   },
   "risk-control": {
     id: "risk-control",
-    title: "Risiko & Kontrolle",
-    purpose: "Wo ballt sich Restrisiko und wo fehlt die wirksame Kontrolle?",
+    titleKey: "grc.views.riskControl.title",
+    purposeKey: "grc.views.riskControl.purpose",
     layers: [
       "control-coverage",
       "control",
@@ -71,15 +81,16 @@ export const GRC_VIEWS: Readonly<Record<GrcViewId, GrcView>> = {
       "raci",
       "call-activity",
       "finding",
-      // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] Der eingetretene Vorfall und
-      // die daraus laufende Maßnahme gehören in die Sicht, die nach Risiko
-      // und Kontrolle fragt: sie sind das Ergebnis, an dem sich beides misst.
+      // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] The incident that has
+      // occurred and the action running from it belong in the view that asks
+      // about risk and control: they are the outcome against which both are
+      // measured.
       "incident",
       "work-item",
-      // [ARCTOS-FULL-2026-08-31 · OP-008] Das Frühwarnsignal gehört neben das
-      // Risiko, dessen Signal es ist. Es steht in der Prioritätsordnung unter
-      // den eingetretenen Befunden und wird deshalb in einer vollen Sicht oft
-      // in den Sammel-Badge verdrängt — genannt wird es dort trotzdem.
+      // [ARCTOS-FULL-2026-08-31 · OP-008] The early-warning signal belongs next
+      // to the risk whose signal it is. In the priority order it sits below
+      // the findings that have occurred and is therefore often displaced into
+      // the collector badge in a full view — it is named there nonetheless.
       "kri",
       "comments",
     ],
@@ -87,17 +98,15 @@ export const GRC_VIEWS: Readonly<Record<GrcViewId, GrcView>> = {
   },
   compliance: {
     id: "compliance",
-    title: "Compliance & Nachweis",
-    purpose:
-      "Welche Schritte haben keinen frischen Nachweis — die Vorbereitungsfrage jedes Audits.",
+    titleKey: "grc.views.compliance.title",
+    purposeKey: "grc.views.compliance.purpose",
     layers: ["evidence", "framework", "control-test", "finding", "comments"],
     shapeCodingLayer: "evidence",
   },
   privacy: {
     id: "privacy",
-    title: "Datenschutz",
-    purpose:
-      "Wo entstehen personenbezogene Daten, wohin fließen sie, wann werden sie gelöscht?",
+    titleKey: "grc.views.privacy.title",
+    purposeKey: "grc.views.privacy.purpose",
     layers: [
       "privacy",
       "dpia",
@@ -110,58 +119,53 @@ export const GRC_VIEWS: Readonly<Record<GrcViewId, GrcView>> = {
   },
   continuity: {
     id: "continuity",
-    title: "Kontinuität (BCM)",
-    purpose:
-      "Was steht still, wenn eine Anwendung ausfällt — und ab wann reißt das MTPD?",
-    // [ARCTOS-FULL-2026-08-31 · OP-004] Vorfälle auch hier: die
-    // Ausfallsimulation fragt „was wäre, wenn", der Vorfall sagt „was war".
-    // Wer beides nebeneinander sieht, erkennt, ob die Annahme trägt.
+    titleKey: "grc.views.continuity.title",
+    purposeKey: "grc.views.continuity.purpose",
+    // [ARCTOS-FULL-2026-08-31 · OP-004] Incidents here too: the outage
+    // simulation asks "what if", the incident says "what was". Whoever sees
+    // both side by side can tell whether the assumption holds.
     layers: ["outage", "bcm", "asset", "incident", "comments"],
     shapeCodingLayer: "outage",
   },
   operations: {
     id: "operations",
-    title: "Betrieb & Effizienz",
-    purpose:
-      "Modell gegen Wirklichkeit: Durchlaufzeiten, Engpässe, Abweichungen.",
-    // [ARCTOS-FULL-2026-08-31 · OP-006] F11 gehört hierher: die Sicht fragt
-    // „Modell gegen Wirklichkeit", und wo das Geld hingeht, ist die zweite
-    // Hälfte dieser Frage. Der Gutter zeigt die Kosten je Aktivität, der
-    // Balken den Anteil je Rahmen — dieselbe Quelle, zwei Auflösungen.
-    // [OP-008] In dieser Sicht steht der KRI-Badge unbedrängt: hier ist er
-    // die Kennzahl, um die es geht, nicht die Fußnote neben einem Vorfall.
+    titleKey: "grc.views.operations.title",
+    purposeKey: "grc.views.operations.purpose",
+    // [ARCTOS-FULL-2026-08-31 · OP-006] F11 belongs here: the view asks
+    // "model versus reality", and where the money goes is the second half of
+    // that question. The gutter shows the costs per activity, the bar the
+    // share per frame — the same source, two resolutions.
+    // [OP-008] In this view the KRI badge stands uncrowded: here it is the
+    // metric that matters, not the footnote next to an incident.
     layers: ["conformance", "operations", "cost", "kri", "comments"],
     shapeCodingLayer: "conformance",
   },
   organization: {
     id: "organization",
-    title: "Organisation & SoD",
-    purpose:
-      "Aufgabentrennung zwischen Lanes — die klassische Prüfungsfrage jedes IKS-Audits.",
+    titleKey: "grc.views.organization.title",
+    purposeKey: "grc.views.organization.purpose",
     layers: ["sod", "raci", "lane", "line-of-defense", "comments"],
     shapeCodingLayer: undefined,
   },
   architecture: {
     id: "architecture",
-    title: "Architektur (EAM)",
-    purpose: "Welche Anwendung hängt an welchem Schritt?",
+    titleKey: "grc.views.architecture.title",
+    purposeKey: "grc.views.architecture.purpose",
     layers: ["asset", "lane", "comments"],
     shapeCodingLayer: undefined,
   },
   responsibility: {
     id: "responsibility",
-    title: "Verantwortung",
-    purpose:
-      "Die Sicht des Mitarbeiters: was ist mein Schritt, wer ist zuständig, welche Arbeitsanweisung gilt.",
-    // [ARCTOS-FULL-2026-08-31 · OP-005] „Was ist an meinem Schritt offen?" ist
-    // genau die Frage dieser Sicht — bis hierher konnte sie sie nicht
-    // beantworten.
+    titleKey: "grc.views.responsibility.title",
+    purposeKey: "grc.views.responsibility.purpose",
+    // [ARCTOS-FULL-2026-08-31 · OP-005] "What is open at my step?" is exactly
+    // the question of this view — until now it could not answer it.
     layers: ["raci", "document", "line-of-defense", "work-item", "comments"],
     shapeCodingLayer: undefined,
   },
 };
 
-/** Rollenvoreinstellungen (§3.3.4). */
+/** Role presets (§3.3.4). */
 export const ROLE_DEFAULT_VIEW: Readonly<Record<string, GrcViewId>> = {
   process_modeler: "modeling",
   process_owner: "modeling",
@@ -178,11 +182,11 @@ export const ROLE_DEFAULT_VIEW: Readonly<Record<string, GrcViewId>> = {
 };
 
 /**
- * Standardsicht für eine Rolle.
+ * Default view for a role.
  *
- * Unbekannte Rollen bekommen „Verantwortung": die Sicht mit der geringsten
- * Voraussetzung an Vorwissen und ohne Befunddarstellung, die jemand missdeuten
- * könnte.
+ * Unknown roles get "Responsibility": the view with the lowest prerequisite
+ * of prior knowledge and without any display of findings that someone could
+ * misinterpret.
  */
 export function defaultViewForRole(role: string | undefined): GrcView {
   const id: GrcViewId =
@@ -193,17 +197,17 @@ export function defaultViewForRole(role: string | undefined): GrcView {
 
 export interface ResolvedView {
   readonly view: GrcView;
-  /** Aktive Layer nach Priorität — die Reihenfolge der Konfliktlösung. */
+  /** Active layers by priority — the order of conflict resolution. */
   readonly layers: readonly GrcLayer[];
-  /** Layer-IDs, die die Sicht nennt, die aber nicht registriert sind. */
+  /** Layer IDs that the view names but that are not registered. */
   readonly missing: readonly string[];
 }
 
 /**
- * Löst eine Sicht gegen ein Register auf.
+ * Resolves a view against a registry.
  *
- * Zusätzlich zugeschaltete Layer (`extraLayerIds`) sind ausdrücklich erlaubt
- * (§3.3.3, „Fortgeschrittene"), ändern aber nichts am Budget.
+ * Additionally enabled layers (`extraLayerIds`) are explicitly allowed
+ * (§3.3.3, "advanced users"), but change nothing about the budget.
  */
 export function resolveView(
   view: GrcView,
@@ -227,19 +231,35 @@ export function resolveView(
 
 let cached: GrcLayerRegistry | undefined;
 
-/** Das Register aller gebauten Layer. */
+/** The registry of all built layers. */
 export function defaultRegistry(): GrcLayerRegistry {
   cached ??= createLayerRegistry(ALL_LAYERS);
   return cached;
 }
 
-/** Sicht per ID, mit sprechendem Fehler statt `undefined`. */
+/** View by ID, with a meaningful error instead of `undefined`. */
 export function viewById(id: string): GrcView {
   const view: GrcView | undefined = GRC_VIEWS[id as GrcViewId];
   if (!view) {
     throw new Error(
-      `Unbekannte Sicht „${id}". Bekannt: ${Object.keys(GRC_VIEWS).join(", ")}.`,
+      `Unknown view "${id}". Known: ${Object.keys(GRC_VIEWS).join(", ")}.`,
     );
   }
   return view;
+}
+
+/** The title of a view in the language of `text`. */
+export function viewTitle(
+  view: GrcView,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return text.t(view.titleKey);
+}
+
+/** The explaining sentence of a view in the language of `text`. */
+export function viewPurpose(
+  view: GrcView,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  return text.t(view.purposeKey);
 }

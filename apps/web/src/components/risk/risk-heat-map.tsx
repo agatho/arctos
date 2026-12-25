@@ -222,8 +222,16 @@ export function RiskHeatMap({
                               : "1px solid rgba(255,255,255,0.2)",
                         }}
                         onClick={() => handleCellClick(likelihood, impact)}
-                        title={`${t("heatmap.likelihood")}: ${likelihood}, ${t("heatmap.impact")}: ${impact} — Score: ${score} (${cellCount} ${cellCount === 1 ? "risk" : "risks"})`}
-                        aria-label={`Score ${score}, ${cellCount} risks`}
+                        title={t("heatmap.cellTitle", {
+                          likelihood,
+                          impact,
+                          score,
+                          count: cellCount,
+                        })}
+                        aria-label={t("heatmap.cellAria", {
+                          score,
+                          count: cellCount,
+                        })}
                       >
                         {cellCount > 0 && cellCount <= 3 ? (
                           <div className="flex items-center justify-center gap-0.5 flex-wrap">

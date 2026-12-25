@@ -29,7 +29,7 @@ import {
 } from "@/lib/reporting";
 
 const querySchema = z.object({
-  frameworkId: z.string().uuid(),
+  frameworkId: z.string().guid(),
   format: z.enum(["pdf", "xlsx"]).default("pdf"),
   lang: z.enum(["de", "en"]).default("de"),
   // Optional override of org_branding.report_template (standard|formal|minimal)
@@ -64,7 +64,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const locale = query.lang;
 
   const [framework] = await db
-    .select({ id: catalog.id, name: catalog.name, version: catalog.version })
+    .select({
+      id: catalog.id,
+      name: catalog.name,
+      nameDe: catalog.nameDe,
+      version: catalog.version,
+    })
     .from(catalog)
     .where(and(eq(catalog.id, query.frameworkId), eq(catalog.isActive, true)))
     .limit(1);
@@ -72,6 +77,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   if (!framework) {
     return Response.json({ error: "Framework not found" }, { status: 404 });
   }
+  // [OP-527] the framework name in the report's language
+  const frameworkName =
+    locale === "de" ? (framework.nameDe ?? framework.name) : framework.name;
 
   const [entries, soaRows] = await Promise.all([
     db
@@ -210,7 +218,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const sections: ReportSection[] = [
     {
       kind: "paragraph",
-      text: `${reportLabel(locale, "framework")}: ${framework.name}${framework.version ? ` (${framework.version})` : ""}`,
+      text: `${reportLabel(locale, "framework")}: ${frameworkName}${framework.version ? ` (${framework.version})` : ""}`,
     },
     {
       kind: "kpis",
@@ -272,7 +280,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const branding = await loadReportBranding(ctx.orgId);
   const def: ReportDefinition = {
     title: reportLabel(locale, "complianceTitle"),
-    subtitle: `${reportLabel(locale, "complianceSubtitle")} — ${framework.name}`,
+    subtitle: `${reportLabel(locale, "complianceSubtitle")} — ${frameworkName}`,
     locale,
     branding,
     generatedAt: new Date(),

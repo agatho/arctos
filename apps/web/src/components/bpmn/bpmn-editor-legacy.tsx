@@ -1,20 +1,20 @@
 "use client";
 
 /**
- * Legacy-Pfad: der bisherige Editor auf `bpmn-js`.
+ * Legacy path: the previous editor on `bpmn-js`.
  *
- * Inhaltlich unverändert gegenüber dem Stand vor der Umstellung — bis auf drei
- * Punkte, die der Parallelbetrieb erzwingt:
+ * Unchanged in substance from the state before the switch-over — except for
+ * three points that running both engines in parallel forces:
  *
- * 1. Die Typen stehen jetzt in `bpmn-canvas-types.ts`, damit sie ohne eine der
- *    beiden Engines ladbar sind.
- * 2. Der Export heißt `BpmnEditorLegacy`; `bpmn-editor.tsx` ist die Weiche.
- * 3. Das unbenutzte `engine`-Prop wird geschluckt, damit die Weiche dieselben
- *    Props an beide Implementierungen reichen kann.
+ * 1. The types now live in `bpmn-canvas-types.ts`, so that they can be loaded
+ *    without either engine.
+ * 2. The export is called `BpmnEditorLegacy`; `bpmn-editor.tsx` is the switch.
+ * 3. The unused `engine` prop is swallowed, so that the switch can pass the
+ *    same props to both implementations.
  *
- * Diese Datei bleibt so lange stehen, bis die Abschaltkriterien aus Plan §5.6
- * erfüllt sind. Sie ist der Rückfallweg (§5.7) — nicht Altlast, sondern das
- * Sicherheitsnetz, ohne das die Umstellung nicht verantwortbar wäre.
+ * This file stays until the shutdown criteria from plan §5.6 are met. It is
+ * the fallback route (§5.7) — not legacy baggage, but the safety net without
+ * which the switch-over would not be justifiable.
  */
 
 import {
@@ -90,6 +90,10 @@ export const BpmnEditorLegacy = forwardRef<BpmnEditorRef, BpmnEditorProps>(
     // [WP12 · S14-10] Backing data for the tabular alternative view.
     const [modelElements, setModelElements] = useState<BpmnA11yElement[]>([]);
     const t = useTranslations("bpmn");
+    // [OP-502] The fallback load error is read inside the mount effect, whose
+    // dependency list must not grow (a re-init would reset the viewport).
+    // A ref seeded once with the translated text keeps it out of that list.
+    const loadFailedTextRef = useRef(t("load.editorFailed"));
     const describedById = useId();
 
     // Store latest callbacks in refs to avoid re-init
@@ -104,16 +108,15 @@ export const BpmnEditorLegacy = forwardRef<BpmnEditorRef, BpmnEditorProps>(
     // bpmnElementId → calledProcessId for the dblclick drill-down
     const callTargetsRef = useRef<Map<string, string>>(new Map());
 
-    // [Welle 7a · OP-080] `initialXml` und `readOnly` waren im Einhaeng-Effekt
-    // gelesen, standen aber nicht in seinen Abhaengigkeiten — die leere Liste
-    // war eine BEHAUPTUNG, keine Aussage ueber den Code. Sie in die Liste
-    // aufzunehmen waere hier falsch: `initialXml` aendert sich nach jedem
-    // Speichern (die Seite laedt `process` neu), und ein erneutes
-    // `importXML` wuerde den Blickausschnitt zuruecksetzen und die gerade
-    // gespeicherte Fassung durch dieselbe Fassung ersetzen. Beide sind
-    // wirklich ANFANGSWERTE. Sie wandern deshalb — wie die vier Rueckrufe
-    // darueber — in Verweise; damit ist die leere Abhaengigkeitsliste
-    // nachpruefbar wahr statt stillgelegt.
+    // [Wave 7a · OP-080] `initialXml` and `readOnly` were read in the mount
+    // effect but were not in its dependencies — the empty list was a CLAIM,
+    // not a statement about the code. Adding them to the list would be wrong
+    // here: `initialXml` changes after every save (the page reloads
+    // `process`), and a fresh `importXML` would reset the viewport and
+    // replace the version just saved with the same version. Both really are
+    // INITIAL VALUES. They therefore move — like the four callbacks above —
+    // into refs; that makes the empty dependency list verifiably true rather
+    // than silenced.
     const initialXmlRef = useRef(initialXml);
     const readOnlyRef = useRef(readOnly);
 
@@ -228,7 +231,7 @@ export const BpmnEditorLegacy = forwardRef<BpmnEditorRef, BpmnEditorProps>(
         } catch (err) {
           if (!destroyed) {
             setError(
-              err instanceof Error ? err.message : "Failed to load BPMN editor",
+              err instanceof Error ? err.message : loadFailedTextRef.current,
             );
             setLoading(false);
           }
@@ -254,16 +257,15 @@ export const BpmnEditorLegacy = forwardRef<BpmnEditorRef, BpmnEditorProps>(
 
     // Apply risk overlays when data changes.
     //
-    // [Welle 7a · OP-080] Diese fuenf Einblendungs-Effekte hatten `t` nicht in
-    // den Abhaengigkeiten. Die Beschriftungen, die sie setzen, SIND
-    // uebersetzter Text (`makeInteractiveOverlay({ label: t(...) })`). Der
-    // Sprachwaehler setzt nur einen Keks und ruft `router.refresh()` —
-    // Clientkomponenten werden dabei nicht neu eingehaengt —, also blieben die
-    // zugaenglichen Namen der Abzeichen nach einem Sprachwechsel in der alten
-    // Sprache stehen, waehrend die uebrige Oberflaeche wechselte. Jeder dieser
-    // Effekte raeumt seine eigenen Einblendungen zuerst ab
-    // (`overlays.remove({ type: … })`) und ist damit wiederholbar; `t` in den
-    // Abhaengigkeiten ist gefahrlos.
+    // [Wave 7a · OP-080] These five overlay effects did not have `t` in their
+    // dependencies. The labels they set ARE translated text
+    // (`makeInteractiveOverlay({ label: t(...) })`). The language switcher
+    // only sets a cookie and calls `router.refresh()` — client components are
+    // not remounted in the process — so the accessible names of the badges
+    // stayed in the old language after a language switch while the rest of
+    // the interface changed. Each of these effects clears its own overlays
+    // first (`overlays.remove({ type: … })`) and is therefore repeatable; `t`
+    // in the dependencies is safe.
     useEffect(() => {
       const instance = modelerRef.current;
       if (!instance || loading || !riskOverlayData?.length) return;

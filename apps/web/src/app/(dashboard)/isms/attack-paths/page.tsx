@@ -37,6 +37,14 @@ function AttackPathsInner() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [paths, setPaths] = useState<AttackPathResult[]>([]);
+  // [OP-408] Why a computation found nothing (missing entry points, crown
+  // jewels or connections); the response carried it and the page dropped it.
+  const [empty, setEmpty] = useState<{
+    message: string;
+    entryPoints: number;
+    crownJewels: number;
+    connections: number;
+  } | null>(null);
   const [_batchId, setBatchId] = useState<string | null>(null);
   const [selectedPath, setSelectedPath] = useState<AttackPathResult | null>(
     null,
@@ -57,6 +65,11 @@ function AttackPathsInner() {
         const json = await res.json();
         const newBatchId = json.data.batchId;
         setBatchId(newBatchId);
+        setEmpty(json.data.pathCount > 0 ? null : json.data);
+        if (json.data.pathCount === 0) {
+          setPaths([]);
+          setRecommendations([]);
+        }
 
         if (json.data.pathCount > 0) {
           const pathRes = await fetch(
@@ -117,6 +130,18 @@ function AttackPathsInner() {
             <div className="flex h-64 items-center justify-center text-muted-foreground">
               {loading ? (
                 <Loader2 className="h-8 w-8 animate-spin" />
+              ) : empty ? (
+                <div className="text-center">
+                  <p className="font-medium text-foreground">{t("noPaths")}</p>
+                  <p className="mt-1 text-sm">{empty.message}</p>
+                  <p className="mt-1 text-xs">
+                    {t("preconditions", {
+                      entryPoints: empty.entryPoints,
+                      crownJewels: empty.crownJewels,
+                      connections: empty.connections,
+                    })}
+                  </p>
+                </div>
               ) : (
                 <p>{t("noPathsCalculated")}</p>
               )}
@@ -126,10 +151,43 @@ function AttackPathsInner() {
               <p className="text-sm text-muted-foreground">
                 {paths.length} {t("pathsFound")}
               </p>
-              {/* D3.js force-directed graph would render here */}
-              <div className="h-96 rounded-lg border bg-muted/20 flex items-center justify-center">
-                <p className="text-muted-foreground">{t("graphPlaceholder")}</p>
-              </div>
+              {/* [OP-408] The most likely paths as hop chains (was a "D3.js
+                  force layout will render here" placeholder). */}
+              <p className="text-sm font-medium">{t("hopChain")}</p>
+              <ol className="space-y-2">
+                {paths.slice(0, 5).map((p) => (
+                  <li
+                    key={p.id}
+                    className="flex flex-wrap items-center gap-1 rounded border p-2 text-sm"
+                  >
+                    {p.pathJson.map((hop, i) => (
+                      <span
+                        key={hop.assetId}
+                        className="flex items-center gap-1"
+                      >
+                        {i > 0 && (
+                          <span className="text-muted-foreground">→</span>
+                        )}
+                        <span
+                          className={`rounded px-1.5 py-0.5 ${
+                            i === 0
+                              ? "bg-orange-100 text-orange-900"
+                              : i === p.pathJson.length - 1
+                                ? "bg-red-100 text-red-900"
+                                : "bg-muted"
+                          }`}
+                        >
+                          {hop.assetName} ·{" "}
+                          {Math.round(hop.hopProbability * 100)}%
+                        </span>
+                      </span>
+                    ))}
+                    <span className="ml-auto font-medium">
+                      {Number(p.riskScore).toFixed(1)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
         </CardContent>

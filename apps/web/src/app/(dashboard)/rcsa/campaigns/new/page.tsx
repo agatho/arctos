@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import { useRouter } from "next/navigation";
 import {
   Loader2,
@@ -13,6 +14,9 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { ModuleGate } from "@/components/module/module-gate";
 
 interface CampaignFormData {
   name: string;
@@ -30,8 +34,10 @@ interface CampaignFormData {
 
 const STEPS = ["basics", "scope", "config", "review"] as const;
 
-export default function CreateCampaignPage() {
+function CreateCampaignPageContent() {
   const t = useTranslations("rcsa");
+  const apiErrorMessage = useApiErrorMessage();
+  const { formatDay } = useDateFormat();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -98,14 +104,11 @@ export default function CreateCampaignPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Failed to save campaign");
-      }
+      if (!res.ok) throw await apiErrorFromResponse(res);
       const data = await res.json();
       router.push(`/rcsa/campaigns/${data.data.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(apiErrorMessage(err, t("errors.saveCampaignFailed")));
     } finally {
       setSaving(false);
     }
@@ -121,10 +124,7 @@ export default function CreateCampaignPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!createRes.ok) {
-        const data = await createRes.json();
-        throw new Error(data.error ?? "Failed to save campaign");
-      }
+      if (!createRes.ok) throw await apiErrorFromResponse(createRes);
       const createData = await createRes.json();
       const campaignId = createData.data.id;
 
@@ -135,14 +135,11 @@ export default function CreateCampaignPage() {
           method: "POST",
         },
       );
-      if (!launchRes.ok) {
-        const data = await launchRes.json();
-        throw new Error(data.error ?? "Failed to launch campaign");
-      }
+      if (!launchRes.ok) throw await apiErrorFromResponse(launchRes);
 
       router.push(`/rcsa/campaigns/${campaignId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(apiErrorMessage(err, t("errors.launchCampaignFailed")));
     } finally {
       setLaunching(false);
     }
@@ -411,7 +408,7 @@ export default function CreateCampaignPage() {
               <div>
                 <span className="text-gray-500">{t("campaign.period")}:</span>
                 <p className="font-medium">
-                  {form.periodStart} - {form.periodEnd}
+                  {formatDay(form.periodStart)} - {formatDay(form.periodEnd)}
                 </p>
               </div>
               <div>
@@ -479,5 +476,14 @@ export default function CreateCampaignPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function CreateCampaignPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <CreateCampaignPageContent />
+    </ModuleGate>
   );
 }

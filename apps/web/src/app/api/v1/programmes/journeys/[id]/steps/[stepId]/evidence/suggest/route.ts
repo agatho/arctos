@@ -1,12 +1,12 @@
 // GET /api/v1/programmes/journeys/[id]/steps/[stepId]/evidence/suggest
 //
-// Schlägt existierende Module-Einträge (Documents, Controls, Risks, Findings,
-// Catalog-Entries) als potentielle Belege für einen Subtask vor. Basis:
-// Keyword-Match zwischen Step/Subtask-Text und Modul-Titeln/Tags + bereits
-// existierende programme_evidence-Tags am Document.
+// Suggests existing module entries (documents, controls, risks, findings,
+// catalog entries) as potential evidence for a subtask. Basis: keyword match
+// between step/subtask text and module titles/tags + existing
+// programme_evidence tags on the document.
 //
-// Vorbereitung für AI-Vertiefung in späterem Sprint — die Datenstruktur
-// passt schon, dann reicht es, die Scoring-Funktion zu ersetzen.
+// Groundwork for AI refinement in a later sprint — the data structure
+// already fits; then replacing the scoring function is enough.
 
 import {
   db,
@@ -29,7 +29,15 @@ interface Suggestion {
   id: string;
   title: string;
   score: number;
+  /** German summary, kept for API consumers. */
   reason: string;
+  /**
+   * [OP-497] Why the entry is suggested, as a key under
+   * `programme.link.suggestionReason` plus its parameters; the page
+   * renders it in the reader's language.
+   */
+  reasonKey: "tag" | "title" | "control" | "risk";
+  reasonParams: Record<string, string | number>;
 }
 
 function tokenize(text: string): string[] {
@@ -40,6 +48,8 @@ function tokenize(text: string): string[] {
     .filter((t) => t.length >= 4 && !STOPWORDS.has(t));
 }
 
+// [OP-532] Data, not text: German and English stopwords for matching
+// titles in either language (listed in no-german-in-code.test.ts).
 const STOPWORDS = new Set([
   "und",
   "oder",
@@ -121,15 +131,16 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Step not found" }, { status: 404 });
   }
 
-  // Build search context from step name + description + isoClause
-  const stepText = `${step.name} ${step.description ?? ""} ${step.isoClause ?? ""}`;
+  // Build search context from step name + description + isoClause.
+  // [OP-533] Both languages: documents are titled in either.
+  const stepText = `${step.name} ${step.nameDe ?? ""} ${step.description ?? ""} ${step.descriptionDe ?? ""} ${step.isoClause ?? ""}`;
   const tokens = tokenize(stepText);
   if (tokens.length === 0) {
     return Response.json({ data: { suggestions: [] } });
   }
 
-  // ── Suche Documents (org-scope, status=approved, mit Tags die step.code enthalten oder passend) ──
-  // Einfacher Approach: Title-LIKE pro top-Token + Tag-Match
+  // ── Search documents (org scope, status=approved, with tags containing or matching step.code) ──
+  // Simple approach: title LIKE per top token + tag match
   const topTokens = tokens.slice(0, 8);
   const docs = await db
     .select({
@@ -152,7 +163,7 @@ export const GET = withErrorHandler(async function GET(
     )
     .limit(50);
 
-  // ── Suche Controls ──
+  // ── Search controls ──
   // control.title and risk.title are the display fields; .name doesn't
   // exist on these tables (kri uses .name, but control/risk use .title).
   const controls = await db
@@ -174,7 +185,7 @@ export const GET = withErrorHandler(async function GET(
     )
     .limit(50);
 
-  // ── Suche Risks ──
+  // ── Search risks ──
   const risks = await db
     .select({
       id: risk.id,
@@ -197,6 +208,9 @@ export const GET = withErrorHandler(async function GET(
   // Score and combine
   const suggestions: Suggestion[] = [];
   for (const d of docs) {
+    const titleHits = topTokens.filter((t) =>
+      d.title.toLowerCase().includes(t),
+    ).length;
     const tagMatch =
       Array.isArray(d.tags) &&
       (d.tags as string[]).some((t) =>
@@ -208,8 +222,10 @@ export const GET = withErrorHandler(async function GET(
       title: d.title,
       score: score(d.title, topTokens) + (tagMatch ? 10 : 0),
       reason: tagMatch
-        ? `Tag enthält Step-Code ${step.code}`
-        : `Titel-Match (${topTokens.filter((t) => d.title.toLowerCase().includes(t)).length} Stichworte)`,
+        ? `Tag contains step code ${step.code}`
+        : `Title match (${titleHits} keywords)`,
+      reasonKey: tagMatch ? "tag" : "title",
+      reasonParams: tagMatch ? { code: step.code } : { count: titleHits },
     });
   }
   for (const c of controls) {
@@ -218,7 +234,9 @@ export const GET = withErrorHandler(async function GET(
       id: c.id,
       title: c.name,
       score: score(c.name + " " + (c.description ?? ""), topTokens),
-      reason: `Kontroll-Name passt zu Schritt-Kontext`,
+      reason: `Control name matches the step context`,
+      reasonKey: "control",
+      reasonParams: {},
     });
   }
   for (const r of risks) {
@@ -227,7 +245,9 @@ export const GET = withErrorHandler(async function GET(
       id: r.id,
       title: r.name,
       score: score(r.name + " " + (r.description ?? ""), topTokens),
-      reason: `Risk-Name passt zu Schritt-Kontext`,
+      reason: `Risk name matches the step context`,
+      reasonKey: "risk",
+      reasonParams: {},
     });
   }
 

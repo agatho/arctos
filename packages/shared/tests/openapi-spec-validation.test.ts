@@ -16,9 +16,16 @@
 // requires @apidevtools/swagger-parser). The static checks catch the
 // 90 % case: file emptied, path structure broken, version downgraded.
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
+
+// Every case reads the whole generated spec from disk, and the first of them
+// pays for the cold read. On the runners' loaded workstation that single read
+// took 6.3 s against the default limit of 5 s (run of PR #227, 2026-12-24),
+// which failed "declares openapi 3.x" although nothing was wrong with the
+// spec. The limit below is a budget for a slow disk, not for the assertions.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Resolve docs/openapi.yaml relative to repo root from packages/shared/tests/
 const SPEC_PATH = path.resolve(__dirname, "../../..", "docs/openapi.yaml");
@@ -47,7 +54,7 @@ function extractPathKeys(yaml: string): string[] {
     if (inPaths) {
       // Match `  "/api/v1/...":` (2-space indent, quoted path, ends with colon)
       const m = line.match(/^ {2}"(\/[^"]+)":/);
-      // Die Fanggruppe ist bei einem Treffer vorhanden; `?? ""` statt `!`.
+      // The capture group is present on a match; `?? ""` instead of `!`.
       if (m) paths.push(m[1] ?? "");
     }
   }

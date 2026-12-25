@@ -5,7 +5,9 @@
   "addRelationship": "Add Relationship",
   "defineRelationship": "Define Propagation Relationship",
   "targetOrg": "Target Organization",
+  "selectOrg": "Select an organization",
   "orgIdPlaceholder": "Enter organization ID",
+  "saveFailed": "The relationship could not be saved. The target must be a different organization that you have access to.",
   "relationshipType": "Relationship Type",
   "couplingStrength": "Coupling Strength",
   "save": "Save",
@@ -25,5 +27,30 @@
     "shared_process": "Shared Process",
     "financial_dependency": "Financial Dependency",
     "data_flow": "Data Flow"
+  },
+  "heatmapPage": {
+    "title": "Propagation heatmap",
+    "description": "Propagated risk score per affected organization, summed over the latest simulations",
+    "back": "Back to risk propagation",
+    "loadFailed": "The heatmap could not be loaded.",
+    "empty": "No propagation simulations have been run yet.",
+    "caption": "Propagated risk score per organization",
+    "noRisks": "No linked risks",
+    "columns": {
+      "organization": "Organization",
+      "score": "Propagated score",
+      "simulations": "Simulations",
+      "risks": "Source risks"
+    },
+    "legend": {
+      "title": "Legend",
+      "note": "Bands are relative to the highest score shown.",
+      "bands": {
+        "low": "Low (up to 25 %)",
+        "moderate": "Moderate (up to 50 %)",
+        "high": "High (up to 75 %)",
+        "veryHigh": "Very high (above 75 %)"
+      }
+    }
   }
 }

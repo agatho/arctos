@@ -2,13 +2,13 @@
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-13.4, S05-06, S05-09, S05-10, S05-12]
 //
-// Die Route antwortete
+// The route answered
 //     note: "Description generation executed through provider abstraction layer"
-// ohne je ein Modell aufgerufen zu haben — eine Aussage über eine
-// Ausführung, die nicht stattgefunden hat. Sie führt den Aufruf jetzt
-// tatsächlich durch, über denselben richtliniengebundenen Weg wie alle
-// anderen KI-Funktionen. `eam_ai_config.provider` geht als WUNSCH ein;
-// ob er zulässig ist, entscheidet `ai_org_policy` (S05-03/S05-22).
+// without ever having called a model — a statement about an execution
+// that did not take place. It now actually performs the call, via the
+// same policy-bound path as all other AI functions.
+// `eam_ai_config.provider` enters as a PREFERENCE; whether it is
+// permitted is decided by `ai_org_policy` (S05-03/S05-22).
 
 import { db, architectureElement } from "@grc/db";
 import { requireModule } from "@grc/auth";

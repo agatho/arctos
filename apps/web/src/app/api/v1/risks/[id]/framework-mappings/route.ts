@@ -14,7 +14,7 @@ import {
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const createFrameworkMappingSchema = z.object({
-  requirementId: z.string().uuid(),
+  requirementId: z.string().guid(),
 });
 
 // POST /api/v1/risks/:id/framework-mappings — Link risk to framework requirement
@@ -64,7 +64,10 @@ export const POST = withErrorHandler(async function POST(
 
   if (dup) {
     return Response.json(
-      { error: "This risk is already mapped to this requirement" },
+      {
+        error: "This risk is already mapped to this requirement",
+        detailCode: "already_linked",
+      },
       { status: 409 },
     );
   }

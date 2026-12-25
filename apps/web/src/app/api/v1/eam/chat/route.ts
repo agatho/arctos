@@ -9,8 +9,17 @@ import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 // POST /api/v1/eam/chat — Chatbot question (RAG pipeline)
+// [OP-537] Asking writes only the caller's own chat session, so every role
+// that reads EAM may ask.
 export const POST = withErrorHandler(async function POST(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);

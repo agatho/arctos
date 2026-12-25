@@ -41,7 +41,10 @@ export const GET = withErrorHandler(async function GET(
 
   if (!currentResult) {
     return Response.json(
-      { error: "Results not yet computed. Close the campaign first." },
+      {
+        error: "Results not yet computed. Close the campaign first.",
+        detailCode: "results_not_computed",
+      },
       { status: 404 },
     );
   }

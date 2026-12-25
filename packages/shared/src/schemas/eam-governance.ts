@@ -21,19 +21,19 @@ export const governanceTransitionSchema = z.object({
 });
 
 export const bulkGovernanceSchema = z.object({
-  elementIds: z.array(z.string().uuid()).min(1).max(100),
+  elementIds: z.array(z.string().guid()).min(1).max(100),
   action: governanceActionEnum,
   justification: z.string().max(2000).optional(),
 });
 
 export const governanceRoleAssignmentSchema = z.object({
-  examinerId: z.string().uuid().optional(),
-  responsibleId: z.string().uuid().optional(),
+  examinerId: z.string().guid().optional(),
+  responsibleId: z.string().guid().optional(),
 });
 
 export const createBpmnPlacementSchema = z.object({
-  processVersionId: z.string().uuid(),
-  eamElementId: z.string().uuid(),
+  processVersionId: z.string().guid(),
+  eamElementId: z.string().guid(),
   placementType: bpmnPlacementTypeEnum,
   bpmnNodeId: z.string().max(100).optional(),
   positionX: z.number().optional(),
@@ -71,5 +71,5 @@ export const updatePersonalDataSchema = z.object({
 });
 
 export const predecessorSchema = z.object({
-  predecessorId: z.string().uuid().nullable(),
+  predecessorId: z.string().guid().nullable(),
 });

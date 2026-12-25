@@ -71,17 +71,17 @@ export async function evaluateAuditGates({
     SELECT
       (SELECT COUNT(*) FROM audit_checklist WHERE audit_id = ${auditId})::int AS checklist_count,
       (SELECT COUNT(*) FROM audit_checklist_item ci
-         JOIN audit_checklist c ON c.id = ci.audit_checklist_id
+         JOIN audit_checklist c ON c.id = ci.checklist_id
          WHERE c.audit_id = ${auditId})::int AS item_count,
       (SELECT COUNT(*) FROM audit_checklist_item ci
-         JOIN audit_checklist c ON c.id = ci.audit_checklist_id
+         JOIN audit_checklist c ON c.id = ci.checklist_id
          WHERE c.audit_id = ${auditId} AND ci.result IS NULL)::int AS unrated_items,
       (SELECT COUNT(*) FROM audit_evidence WHERE audit_id = ${auditId})::int AS evidence_count,
       (SELECT COUNT(*) FROM finding f
          WHERE f.org_id = ${orgId} AND f.audit_id = ${auditId} AND f.deleted_at IS NULL)::int AS finding_count,
       (SELECT COUNT(*) FROM finding f
          WHERE f.org_id = ${orgId} AND f.audit_id = ${auditId} AND f.deleted_at IS NULL
-           AND f.status NOT IN ('verified','closed','cancelled','remediated'))::int AS open_finding_count
+           AND f.status IN ('identified','in_remediation'))::int AS open_finding_count
   `)) as SqlRow[];
 
   const checklistCount = Number(stats?.checklist_count ?? 0);

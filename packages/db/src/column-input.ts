@@ -1,30 +1,30 @@
 /**
- * Eingabe-Koersion für Drizzle-Spaltentypen, deren TypeScript-Repräsentation
- * von der API-Repräsentation abweicht.
+ * Input coercion for Drizzle column types whose TypeScript representation
+ * differs from the API representation.
  *
- * [ARCTOS-FULL-2026-08-31 / Restarbeiten]
+ * [ARCTOS-FULL-2026-08-31 / Remaining work]
  *
- * Zwei systematische Abweichungen ziehen sich durch `apps/web/src/app/api/v1`
- * und erzeugten nach dem Entfernen von `typescript.ignoreBuildErrors` (WP12)
- * rund 30 Typfehler:
+ * Two systematic deviations run through `apps/web/src/app/api/v1`
+ * and produced around 30 type errors once `typescript.ignoreBuildErrors`
+ * was removed (WP12):
  *
- *  1. **`numeric`-Spalten.** Drizzle bildet `numeric` bewusst auf `string` ab,
- *     damit Geld- und Score-Werte nicht durch IEEE-754-Rundung laufen. Die
- *     zugehörigen Zod-Schemata in `@grc/shared` deklarieren dieselben Felder
- *     als `z.number()`, weil die HTTP-API Zahlen entgegennimmt. Beide
- *     Entscheidungen sind für sich richtig; was fehlte, war die Umwandlung an
- *     der Grenze.
+ *  1. **`numeric` columns.** Drizzle deliberately maps `numeric` to `string`,
+ *     so that money and score values do not go through IEEE-754 rounding. The
+ *     corresponding Zod schemas in `@grc/shared` declare the same fields
+ *     as `z.number()`, because the HTTP API accepts numbers. Both
+ *     decisions are right in themselves; what was missing was the conversion
+ *     at the boundary.
  *
- *  2. **`timestamp`-Spalten.** Drizzle erwartet `Date`; die API liefert
- *     ISO-8601-Strings aus dem JSON-Body.
+ *  2. **`timestamp` columns.** Drizzle expects `Date`; the API delivers
+ *     ISO-8601 strings from the JSON body.
  *
- * Beide Helfer sind reine Grenzwandler: sie ändern keinen gespeicherten Wert,
- * sie machen nur die Umwandlung explizit, die der Treiber bisher stillschweigend
- * vornahm. `null` und `undefined` werden durchgereicht, damit optionale
- * PATCH-Felder ihre "nicht gesetzt"-Semantik behalten.
+ * Both helpers are pure boundary converters: they change no stored value,
+ * they only make explicit the conversion that the driver so far performed
+ * silently. `null` and `undefined` are passed through, so that optional
+ * PATCH fields keep their "not set" semantics.
  */
 
-/** `numeric`-Spalte: Zahl aus dem JSON-Body → Dezimalstring für Drizzle. */
+/** `numeric` column: number from the JSON body → decimal string for Drizzle. */
 export function toNumericInput(value: number | string): string;
 export function toNumericInput(
   value: number | string | null | undefined,
@@ -36,7 +36,7 @@ export function toNumericInput(
   return typeof value === "string" ? value : String(value);
 }
 
-/** `timestamp`-Spalte: ISO-String aus dem JSON-Body → `Date` für Drizzle. */
+/** `timestamp` column: ISO string from the JSON body → `Date` for Drizzle. */
 export function toTimestampInput(value: string | Date): Date;
 export function toTimestampInput(
   value: string | Date | null | undefined,
@@ -49,9 +49,9 @@ export function toTimestampInput(
 }
 
 /**
- * `integer`/`smallint`-Spalte: numerischer String aus dem Body → Zahl.
- * Bewusst streng: ein nicht parsbarer Wert wird zu `undefined`, statt `NaN`
- * in die Datenbank zu tragen.
+ * `integer`/`smallint` column: numeric string from the body → number.
+ * Deliberately strict: an unparsable value becomes `undefined` instead of
+ * carrying `NaN` into the database.
  */
 export function toIntegerInput(
   value: number | string | null | undefined,

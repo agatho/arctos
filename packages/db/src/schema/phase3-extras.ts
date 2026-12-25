@@ -1,18 +1,17 @@
 // Phase-3 Platform-Extras (ADR-014 Phase 3)
 //
-// Kleinere Tabellen die sich nicht in andere Domain-Files einordnen
-// lassen:
-// - catalog_entry_mapping -- Cross-Framework-Mapping zwischen catalog_entry
-//   (z. B. ISO 27002 A.8.1 <-> BSI OPS.1.1.3)
-// - evidence_request -- Anforderung von Evidenzen zu einer Control / Audit
-// - inline_comment -- Generic Threaded-Comments auf beliebigen Entitaeten
-// - messaging_integration -- Slack/Teams/Mattermost-Webhooks
-// - module_nav_item -- Navigation-Items pro Modul
-// - reminder_rule -- Generic Reminder-Engine (days_before_due, overdue_by)
-// - sox_scoping -- SOX-Scoping fuer US-listed Tenants
-// - tag_definition -- User-definierte Tags (cross-entity)
+// Smaller tables that do not fit into any other domain file:
+// - catalog_entry_mapping -- cross-framework mapping between catalog_entry
+//   rows (e.g. ISO 27002 A.8.1 <-> BSI OPS.1.1.3)
+// - evidence_request -- request for evidence for a control / audit
+// - inline_comment -- generic threaded comments on arbitrary entities
+// - messaging_integration -- Slack/Teams/Mattermost webhooks
+// - module_nav_item -- navigation items per module
+// - reminder_rule -- generic reminder engine (days_before_due, overdue_by)
+// - sox_scoping -- SOX scoping for US-listed tenants
+// - tag_definition -- user-defined tags (cross-entity)
 //
-// Migration-Quellen: 0075/0079/0080/0081/0082/0084 -- diverse.
+// Migration sources: 0075/0079/0080/0081/0082/0084 -- various.
 
 import {
   pgTable,
@@ -37,9 +36,9 @@ import { audit } from "./audit-mgmt";
 
 // ─────────── Cross-Framework Catalog-Mapping ───────────
 
-// [ARCTOS-FULL-2026-08-31 · OP-137] Die beiden Enum-Typen, die `catalog_entry_mapping`
-// in der Datenbank benutzt. Angelegt wurden sie von Hand geschriebenen
-// Migrationen; hier stehen sie, damit der Code dieselbe Menge kennt.
+// [ARCTOS-FULL-2026-08-31 · OP-137] The two enum types that `catalog_entry_mapping`
+// uses in the database. They were created by hand-written migrations;
+// they are declared here so that the code knows the same set.
 export const mappingRelationshipEnum = pgEnum("mapping_relationship", [
   "equivalent",
   "partial",
@@ -67,14 +66,14 @@ export const catalogEntryMapping = pgTable("catalog_entry_mapping", {
   targetEntryId: uuid("target_entry_id")
     .notNull()
     .references(() => catalogEntry.id, { onDelete: "cascade" }),
-  // [ARCTOS-FULL-2026-08-31 · OP-137] Beide Spalten tragen in der Datenbank
-  // echte Enum-Typen; deklariert war `varchar`. Die Kommentare darüber waren
-  // ausserdem falsch: `related` gibt es, `inferred` NICHT — der Wert heisst
-  // `ai_suggested`, und drei Seed-Dateien übersetzen ihn beim Import extra um
-  // (`WHEN 'inferred' THEN 'ai_suggested'`). Ein `varchar` mit einem falschen
-  // Kommentar ist die schlechteste der drei möglichen Angaben: er lädt zum
-  // Schreiben eines Wertes ein, den die Datenbank mit 22P02 zurückweist.
-  // Die Werte sind aus dem laufenden Schema gelesen, nicht geraten.
+  // [ARCTOS-FULL-2026-08-31 · OP-137] Both columns carry real enum types in
+  // the database; `varchar` was declared. The comments above them were also
+  // wrong: `related` exists, `inferred` does NOT — the value is called
+  // `ai_suggested`, and three seed files explicitly convert it on import
+  // (`WHEN 'inferred' THEN 'ai_suggested'`). A `varchar` with a wrong
+  // comment is the worst of the three possible declarations: it invites
+  // writing a value that the database rejects with 22P02.
+  // The values are read from the running schema, not guessed.
   relationship: mappingRelationshipEnum("relationship")
     .default("equivalent")
     .notNull(),
@@ -157,9 +156,10 @@ export const messagingIntegration = pgTable("messaging_integration", {
   orgId: uuid("org_id")
     .notNull()
     .references(() => organization.id),
-  // slack | teams | mattermost | discord | rocketchat
+  // slack | teams | webhook (OP-470)
   provider: varchar("provider", { length: 30 }).notNull(),
   name: varchar("name", { length: 255 }).notNull(),
+  // [OP-470] Sealed with sealSecret (SECRET_ENCRYPTION_KEY); never returned.
   webhookUrl: text("webhook_url"),
   channelId: varchar("channel_id", { length: 255 }),
   isActive: boolean("is_active").default(true).notNull(),
@@ -205,7 +205,8 @@ export const reminderRule = pgTable("reminder_rule", {
   name: varchar("name", { length: 255 }).notNull(),
   entityType: varchar("entity_type", { length: 50 }).notNull(),
   conditionField: varchar("condition_field", { length: 100 }).notNull(),
-  // days_before_due | days_overdue | status_equals | no_activity
+  // days_before_due | days_overdue | no_activity (OP-470, worker job
+  // reminder-rules)
   conditionType: varchar("condition_type", { length: 30 })
     .default("days_before_due")
     .notNull(),

@@ -3,6 +3,8 @@
 import type { Scene } from "../draw/scene";
 import { getAriaRole, getLabelText, getTypeLabel } from "../draw/semantic";
 import type { BpmnShape } from "../draw/types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
+import { describeElement } from "../draw/StaticRenderer";
 import {
   buildGraphOrder,
   findContainerLabel,
@@ -11,53 +13,57 @@ import {
 } from "./order";
 
 /**
- * Barrierefreiheit der Diagrammfläche (Plan §4.2).
+ * Accessibility of the diagram surface (plan §4.2).
  *
- * Audit-Finding S14-10 hielt fest: im heutigen BPMN-Modul gibt es in allen sechs
- * Dateien **kein** `aria-*`, `role`, `tabIndex` oder Tastatur-Handler. Diese
- * Klasse ist die Antwort darauf — und sie sitzt bewusst *in* der Engine, nicht
- * als React-Nachrüstung daneben, damit der zugängliche Name zentral aus dem
- * Modell entsteht und nicht an zwanzig Aufrufstellen vergessen werden kann.
+ * Audit finding S14-10 recorded: in today's BPMN module there is **no**
+ * `aria-*`, `role`, `tabIndex` or keyboard handler in any of the six files.
+ * This class is the answer to that — and it deliberately sits *in* the
+ * engine, not as a React retrofit next to it, so that the accessible name is
+ * derived centrally from the model and cannot be forgotten at twenty call
+ * sites.
  *
- * Fokusmodell: der Canvas ist **ein** Tabstopp (`role="application"`,
- * `tabindex=0`); innerhalb wandert ein *roving tabindex* über die
- * Diagrammelemente in topologischer Ordnung (`order.ts`).
+ * Focus model: the canvas is **one** tab stop (`role="application"`,
+ * `tabindex=0`); inside it a *roving tabindex* moves across the diagram
+ * elements in topological order (`order.ts`).
  */
 
 export interface A11yHost {
-  /** Das umgebende DOM-Element, das den Tabstopp trägt. */
+  /** The enclosing DOM element that carries the tab stop. */
   readonly container: HTMLElement;
-  /** Grafik eines Elements (die äußere `g.djs-element`). */
+  /** Graphics of an element (the outer `g.djs-element`). */
   getGraphics(elementId: string): SVGElement | null;
-  /** Selektion setzen (Selektion ≠ Fokus). */
+  /** Set the selection (selection ≠ focus). */
   select(elementId: string | null): void;
-  /** Element in den sichtbaren Bereich holen. */
+  /** Bring the element into the visible area. */
   reveal(elementId: string): void;
   zoom(step: "in" | "out" | "fit"): void;
   pan(dx: number, dy: number): void;
-  /** Wird bei `Enter` ausgelöst — die Anwendung öffnet ihr Seitenpanel. */
+  /** Fired on `Enter` — the application opens its side panel. */
   activate(elementId: string): void;
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-018] Drill-Down in die Ebene hinter einem
-   * Element (`o`) und zurück (`Umschalt+O`).
+   * [ARCTOS-FULL-2026-08-31 · OP-018] Drill down into the level behind an
+   * element (`o`) and back (`Shift+O`).
    *
-   * Optional, damit ein Aufrufer, der keine Ebenen führt (Formtests, fremder
-   * `diagram-js`-Aufbau), unverändert baut. Fehlt die Fähigkeit, sagt die
-   * Taste das an, statt stumm zu bleiben — eine Taste ohne Rückmeldung ist für
-   * einen Screenreader-Nutzer nicht von einer kaputten zu unterscheiden.
+   * Optional, so that a caller that does not manage levels (shape tests, a
+   * foreign `diagram-js` setup) builds unchanged. If the capability is
+   * missing, the key announces that instead of staying silent — for a screen
+   * reader user, a key without feedback cannot be told apart from a broken
+   * one.
    */
   drillDown?(elementId: string): boolean;
   drillUp?(): boolean;
   canDrillDown?(elementId: string): boolean;
-  /** Anzeigename der Ebene, die nach dem Wechsel gilt — für die Ansage. */
+  /** Display name of the level that applies after the switch — for the announcement. */
   planeLabel?(): string;
 }
 
 export interface GraphA11yOptions {
-  /** Zugänglicher Name der Fläche. */
+  /** Accessible name of the surface. */
   readonly label?: string;
-  /** Schrittweite beim Verschieben per Tastatur. */
+  /** Step size when moving via keyboard. */
   readonly panStep?: number;
+  /** [OP-546] Text of names and announcements (default: English). */
+  readonly text?: BpmnText;
 }
 
 const PAN_STEP = 60;
@@ -66,11 +72,12 @@ export class GraphA11y {
   private order: GraphOrder;
   private scene: Scene;
   private cursor = 0;
-  /** Erst nach dem ersten Tastendruck steht der Fokus auf einem Element. */
+  /** Only after the first key press is the focus on an element. */
   private cursorPlaced = false;
   private liveRegion: HTMLElement | null = null;
   private readonly onKeyDown: (event: KeyboardEvent) => void;
   private destroyed = false;
+  private readonly text: BpmnText;
 
   constructor(
     private readonly host: A11yHost,
@@ -78,6 +85,7 @@ export class GraphA11y {
     private readonly options: GraphA11yOptions = {},
   ) {
     this.scene = scene;
+    this.text = options.text ?? DEFAULT_BPMN_TEXT;
     this.order = buildGraphOrder(scene);
     this.onKeyDown = (event) => {
       this.handleKey(event);
@@ -85,7 +93,7 @@ export class GraphA11y {
     this.attach();
   }
 
-  /** Nach einem Neuimport: Ordnung und ARIA-Namen neu aufbauen. */
+  /** After a re-import: rebuild the order and ARIA names. */
   update(scene: Scene): void {
     this.scene = scene;
     this.order = buildGraphOrder(scene);
@@ -104,12 +112,12 @@ export class GraphA11y {
     this.liveRegion = null;
   }
 
-  /** Anzahl navigierbarer Elemente. */
+  /** Number of navigable elements. */
   get size(): number {
     return this.order.nodes.length;
   }
 
-  /** Das aktuell fokussierte Element, sofern der Fokus gesetzt wurde. */
+  /** The currently focused element, if the focus has been set. */
   get focused(): GraphNode | undefined {
     return this.cursorPlaced ? this.order.nodes[this.cursor] : undefined;
   }
@@ -117,11 +125,13 @@ export class GraphA11y {
   private attach(): void {
     const container = this.host.container;
     container.setAttribute("role", "application");
-    container.setAttribute("aria-roledescription", "BPMN-Prozessdiagramm");
+    container.setAttribute(
+      "aria-roledescription",
+      this.text.t("viewer.a11y.roleDescription"),
+    );
     container.setAttribute(
       "aria-label",
-      this.options.label ??
-        "Prozessdiagramm. Pfeiltasten bewegen den Fokus zwischen den Elementen.",
+      this.options.label ?? this.text.t("viewer.a11y.label"),
     );
     if (!container.hasAttribute("tabindex")) {
       container.tabIndex = 0;
@@ -133,7 +143,7 @@ export class GraphA11y {
     live.setAttribute("aria-live", "polite");
     live.setAttribute("aria-atomic", "true");
     live.className = "arctos-bpmn-live";
-    // Für Screenreader sichtbar, visuell nicht — ohne auf ein Stylesheet zu bauen.
+    // Visible to screen readers, not visually — without relying on a stylesheet.
     live.style.position = "absolute";
     live.style.width = "1px";
     live.style.height = "1px";
@@ -146,7 +156,7 @@ export class GraphA11y {
     this.annotate();
   }
 
-  /** Setzt `role` und zugänglichen Namen auf die SVG-Knoten. */
+  /** Sets `role` and the accessible name on the SVG nodes. */
   annotate(): void {
     for (const node of this.order.nodes) {
       const graphics = this.host.getGraphics(node.shape.id);
@@ -155,11 +165,11 @@ export class GraphA11y {
       }
       graphics.setAttribute("role", getAriaRole(node.shape));
       graphics.setAttribute("aria-label", this.describe(node, { short: true }));
-      // Bewusst *ohne* `aria-posinset`/`aria-setsize`: die sind nur an
-      // Listen-, Options-, Zeilen- und Tab-Rollen erlaubt (ARIA 1.2), nicht an
-      // `button`/`img` — axe meldet das zu Recht als `aria-allowed-attr`. Die
-      // Position wird stattdessen angesagt (Live-Region) und steht in der
-      // Textalternative; `data-order` trägt sie maschinenlesbar mit.
+      // Deliberately *without* `aria-posinset`/`aria-setsize`: those are only
+      // allowed on list, option, row and tab roles (ARIA 1.2), not on
+      // `button`/`img` — axe rightly reports that as `aria-allowed-attr`. The
+      // position is announced instead (live region) and is part of the text
+      // alternative; `data-order` carries it along in machine-readable form.
       graphics.setAttribute("tabindex", "-1");
       graphics.setAttribute("data-order", String(node.index));
     }
@@ -169,38 +179,35 @@ export class GraphA11y {
         continue;
       }
       graphics.setAttribute("role", "img");
-      const name = getLabelText(connection);
-      const from = connection.source
-        ? getLabelText(connection.source) || connection.source.id
-        : "?";
-      const to = connection.target
-        ? getLabelText(connection.target) || connection.target.id
-        : "?";
       graphics.setAttribute(
         "aria-label",
-        name
-          ? `${getTypeLabel(connection.type)} „${name}“ von ${from} nach ${to}`
-          : `${getTypeLabel(connection.type)} von ${from} nach ${to}`,
+        describeElement(connection, this.text),
       );
     }
   }
 
-  /** Satz für die Live-Region bzw. das `aria-label`. */
+  /** Sentence for the live region or the `aria-label`. */
   describe(node: GraphNode, options: { short?: boolean } = {}): string {
     const shape = node.shape;
     const name = getLabelText(shape);
-    const typeLabel = getTypeLabel(shape.type);
+    const text = this.text;
+    const typeLabel = getTypeLabel(shape.type, text);
     const parts: string[] = [
-      name ? `${typeLabel} „${name}“` : `${typeLabel} ohne Namen (${shape.id})`,
+      name
+        ? text.t("draw.describe.named", { type: typeLabel, name })
+        : text.t("draw.describe.unnamed", { type: typeLabel, id: shape.id }),
     ];
 
     if (!options.short) {
       parts.push(
-        `Schritt ${String(node.index)} von ${String(this.order.nodes.length)}`,
+        text.t("viewer.a11y.step", {
+          index: node.index,
+          total: this.order.nodes.length,
+        }),
       );
       const container = findContainerLabel(this.scene, shape);
       if (container) {
-        parts.push(`Lane ${container}`);
+        parts.push(text.t("viewer.a11y.lane", { name: container }));
       }
     }
 
@@ -209,19 +216,21 @@ export class GraphA11y {
         .map((connection) => {
           const label = getLabelText(connection);
           if (label) {
-            return `„${label}“`;
+            return text.t("viewer.quoted", { text: label });
           }
           const target = connection.target;
           return target
-            ? `„${getLabelText(target) || target.id}“`
-            : "unbenannt";
+            ? text.t("viewer.quoted", {
+                text: getLabelText(target) || target.id,
+              })
+            : text.t("viewer.a11y.unnamedBranch");
         })
         .join(", ");
       parts.push(
-        `${String(node.outgoing.length)} ausgehende Pfade: ${branches}`,
+        text.t("viewer.a11y.branches", { n: node.outgoing.length, branches }),
       );
     } else if (node.outgoing.length === 0 && !options.short) {
-      parts.push("kein ausgehender Pfad");
+      parts.push(text.t("viewer.a11y.noOutgoing"));
     }
 
     return `${parts.join(". ")}.`;
@@ -233,7 +242,7 @@ export class GraphA11y {
     }
   }
 
-  /** Fokussiert das Element an Position `index` (0-basiert). */
+  /** Focuses the element at position `index` (0-based). */
   focusIndex(index: number): void {
     if (this.order.nodes.length === 0) {
       return;
@@ -305,7 +314,7 @@ export class GraphA11y {
       case "Home":
       case "0":
         this.host.zoom("fit");
-        this.announce("Ansicht eingepasst.");
+        this.announce(this.text.t("viewer.a11y.fitted"));
         break;
       case "+":
       case "=":
@@ -318,7 +327,11 @@ export class GraphA11y {
         const node = this.focused;
         if (node) {
           this.host.select(node.shape.id);
-          this.announce(`${this.describe(node, { short: true })} ausgewählt.`);
+          this.announce(
+            this.text.t("viewer.a11y.selected", {
+              element: this.describe(node, { short: true }),
+            }),
+          );
         }
         break;
       }
@@ -337,7 +350,7 @@ export class GraphA11y {
         break;
       case "Escape":
         this.host.container.focus();
-        this.announce("Diagramm verlassen.");
+        this.announce(this.text.t("viewer.a11y.left"));
         break;
       default:
         return;
@@ -347,55 +360,57 @@ export class GraphA11y {
   }
 
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-018] `o` — die Ebene hinter dem fokussierten
-   * Element öffnen.
+   * [ARCTOS-FULL-2026-08-31 · OP-018] `o` — open the level behind the focused
+   * element.
    *
-   * Jeder Ausgang bekommt einen Satz. Ein eingeklappter Subprozess **ohne**
-   * eigene `BPMNPlane` ist der häufigste Fall im Bestand (im Korpus haben drei
-   * von vier verschachtelten Subprozessen keine); ihn stumm zu lassen hieße,
-   * den Nutzer im Ungewissen darüber zu lassen, ob die Taste nicht geht oder
-   * das Diagramm nichts hergibt.
+   * Every outcome gets a sentence. A collapsed subprocess **without** its own
+   * `BPMNPlane` is the most common case in the existing corpus (in the corpus
+   * three out of four nested subprocesses have none); leaving it silent would
+   * leave the user uncertain whether the key does not work or the diagram has
+   * nothing to offer.
    */
   private drillDown(): void {
     const node = this.focused;
     if (!node) {
-      this.announce("Es ist kein Element im Fokus.");
+      this.announce(this.text.t("viewer.a11y.noFocus"));
       return;
     }
     if (!this.host.drillDown) {
-      this.announce("Diese Fläche führt keine Ebenen.");
+      this.announce(this.text.t("viewer.a11y.noPlanes"));
       return;
     }
     if (this.host.canDrillDown?.(node.shape.id) === false) {
-      this.announce(
-        `${this.describe(node, { short: true })} hat keine eigene Ebene.`,
-      );
+      this.announce(this.noOwnPlane(node));
       return;
     }
-    // Der Erfolgsfall sagt **nicht** hier an: der Ebenenwechsel setzt diese
-    // Schicht neu auf (`BpmnCanvas.installA11y`), und die Live-Region dieser
-    // Instanz ist danach aus dem Dokument entfernt. Ein Satz, den niemand mehr
-    // liest, ist schlimmer als keiner — die Ansage steht deshalb in
-    // `BpmnCanvas.showPlane`, wo die neue Instanz bekannt ist.
+    // The success case does **not** announce here: the level switch sets this
+    // layer up anew (`BpmnCanvas.installA11y`), and the live region of this
+    // instance is removed from the document afterwards. A sentence nobody
+    // reads any more is worse than none — the announcement therefore lives in
+    // `BpmnCanvas.showPlane`, where the new instance is known.
     if (this.host.drillDown(node.shape.id)) return;
-    this.announce(
-      `${this.describe(node, { short: true })} hat keine eigene Ebene.`,
-    );
+    this.announce(this.noOwnPlane(node));
   }
 
-  /** `Umschalt+O` — eine Ebene zurück. */
+  private noOwnPlane(node: GraphNode): string {
+    return this.text.t("viewer.a11y.noOwnPlane", {
+      element: this.describe(node, { short: true }),
+    });
+  }
+
+  /** `Shift+O` — one level back. */
   private drillUp(): void {
     if (!this.host.drillUp) {
-      this.announce("Diese Fläche führt keine Ebenen.");
+      this.announce(this.text.t("viewer.a11y.noPlanes"));
       return;
     }
     if (this.host.drillUp()) return;
-    this.announce("Dies ist bereits die oberste Ebene.");
+    this.announce(this.text.t("viewer.a11y.topPlane"));
   }
 
   /**
-   * `↓`/`↑` an einer Verzweigung: zwischen den ausgehenden Zweigen wechseln.
-   * Ohne Verzweigung fällt die Taste auf „nächstes/voriges Element" zurück.
+   * `↓`/`↑` at a branch: switch between the outgoing branches.
+   * Without a branch the key falls back to "next/previous element".
    */
   private followBranch(direction: 1 | -1): void {
     if (!this.cursorPlaced) {

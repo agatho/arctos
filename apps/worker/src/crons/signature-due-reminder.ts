@@ -147,6 +147,12 @@ export const processSignatureDueReminders = withCronInstrumentation(
                   ? "document_signature_overdue"
                   : "document_signature_due_reminder",
                 templateData: {
+                  bodyKey: isOverdue ? "signature_late" : "signature_due",
+                  bodyParams: {
+                    documentTitle: req.title,
+                    dueDate: dueDateStr,
+                    days: daysUntilDue,
+                  },
                   requestId: req.id,
                   documentId: req.documentId,
                   documentTitle: req.title,
@@ -203,6 +209,13 @@ export const processSignatureDueReminders = withCronInstrumentation(
                 channel: "both" as const,
                 templateKey: "document_signature_escalation",
                 templateData: {
+                  bodyKey: "signature_request_escalation",
+                  bodyParams: {
+                    documentTitle: req.title,
+                    dueDate: dueDateStr,
+                    pendingCount,
+                    totalCount: slots.length,
+                  },
                   requestId: req.id,
                   documentId: req.documentId,
                   documentTitle: req.title,

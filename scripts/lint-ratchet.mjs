@@ -1,59 +1,58 @@
 #!/usr/bin/env node
 // ============================================================================
-// #S13-17 (WP10) — ESLint über ALLE Workspaces, mit Ratsche.
+// #S13-17 (WP10) — ESLint over ALL workspaces, with a ratchet.
 //
-// Vorher: `ci.yml:48-50` rief `npx eslint .` in `apps/web` auf. Von zwölf
-// Workspaces definierte genau einer ein `lint`-Skript; `apps/worker` (132
-// Dateien) und alle zehn Packages waren ungelintet. `turbo lint` hätte daran
-// nichts geändert, weil es Workspaces ohne Task stillschweigend überspringt.
+// Before: `ci.yml:48-50` called `npx eslint .` in `apps/web`. Of twelve
+// workspaces exactly one defined a `lint` script; `apps/worker` (132 files)
+// and all ten packages were unlinted. `turbo lint` would not have changed
+// that, because it silently skips workspaces without the task.
 //
-// Dieses Skript lintet ALLE zwölf Workspaces und vergleicht das Ergebnis mit
+// This script lints ALL twelve workspaces and compares the result with
 // `.eslint-ratchet.json`:
 //
-//   - Steigt die Zahl der Verstösse einer Regel → FEHLER.
-//   - Taucht eine Regel auf, die in der Baseline nicht vorkommt → FEHLER
-//     (eine neue Defektklasse darf nicht lautlos einziehen).
-//   - Sinkt eine Zahl → Hinweis, die Baseline gehört nachgezogen
-//     (`--update`), sonst schützt sie den erreichten Stand nicht.
+//   - If the number of violations of a rule rises → ERROR.
+//   - If a rule appears that does not occur in the baseline → ERROR
+//     (a new class of defect must not move in silently).
+//   - If a number falls → note that the baseline should be updated
+//     (`--update`), otherwise it does not protect the state reached.
 //
-// Der Altbestand (Stand 2026-09-01: 253 ungenutzte Bindungen, 121
-// `console.*` am strukturierten Logger vorbei, 33 `any`) wird damit
-// eingefroren statt per `off` unsichtbar gemacht — das war ausdrücklich der
-// Vorwurf aus S14-19 an die frühere `apps/web`-Konfiguration.
+// The existing backlog (as of 2026-09-01: 253 unused bindings, 121
+// `console.*` bypassing the structured logger, 33 `any`) is thereby frozen
+// instead of being made invisible via `off` — that was explicitly the
+// criticism from S14-19 of the former `apps/web` configuration.
 //
-// ── [ARCTOS-FULL-2026-08-31 / Welle 4b-5 · OP-173] Zwei Bereiche ─────────
+// ── [ARCTOS-FULL-2026-08-31 / Wave 4b-5 · OP-173] Two scopes ─────────────
 //
-// Bis Welle 4b-5 zählte diese Ratsche `apps/worker`, `packages` und
-// `scripts` — nicht `apps/web`, den GRÖSSTEN Workspace des Repositories
-// (2.277 gelintete Dateien gegen 1.048 in allen anderen zusammen). Sein
-// Bestand war damit als einziger nicht gedeckelt. Was nicht gezählt wird,
-// wächst.
+// Until Wave 4b-5 this ratchet counted `apps/worker`, `packages` and
+// `scripts` — not `apps/web`, the LARGEST workspace of the repository (2,277
+// linted files against 1,048 in all the others together). Its backlog was
+// therefore the only one not capped. What is not counted grows.
 //
-// Der Grund, aus dem er fehlte, ist mechanisch und nicht wegzuwünschen:
-// ESLint sucht seine Flat Config vom ARBEITSVERZEICHNIS aus, nicht von der
-// gelinteten Datei aufwärts. Ein `npx eslint apps/web` aus der Wurzel liefe
-// deshalb gegen die Wurzelkonfiguration — und die ignoriert `apps/web/**`
-// ausdrücklich, weil der Workspace seinen eigenen, strengeren Regelsatz hat
-// (`apps/web/eslint.config.mjs`, WP12). Herausgekommen wäre die Zahl 0, und
-// zwar eine falsche.
+// The reason it was missing is mechanical and cannot be wished away: ESLint
+// looks for its flat config from the WORKING DIRECTORY, not upwards from the
+// linted file. An `npx eslint apps/web` from the root would therefore run
+// against the root configuration — and that explicitly ignores `apps/web/**`,
+// because the workspace has its own, stricter rule set
+// (`apps/web/eslint.config.mjs`, WP12). The result would have been the number
+// 0, and a wrong one at that.
 //
-// Deshalb misst dieses Skript jetzt in ZWEI Läufen mit je eigenem
-// Arbeitsverzeichnis (`SCOPES`) und hält die Zahlen GETRENNT. Zusammenzählen
-// wäre der bekannte Fehler: ein Rückgang in `apps/worker` könnte einen
-// Anstieg in `apps/web` decken, und die Ratsche bliebe grün, während der
-// Bestand wächst. Eine Ratsche, die aufrechnet, ist keine.
+// That is why this script now measures in TWO runs, each with its own working
+// directory (`SCOPES`), and keeps the numbers SEPARATE. Adding them up would
+// be the known error: a decrease in `apps/worker` could cover an increase in
+// `apps/web`, and the ratchet would stay green while the backlog grows. A
+// ratchet that offsets is no ratchet.
 //
-// Ein Bereich, der aus `SCOPES` verschwindet, während er in der Baseline
-// steht, ist selbst ein Befund — genau die Lage, die OP-173 beschreibt — und
-// lässt die Prüfung fallen.
+// A scope that disappears from `SCOPES` while it is in the baseline is
+// itself a finding — exactly the situation OP-173 describes — and fails the
+// check.
 //
-// Aufruf:
-//   node scripts/lint-ratchet.mjs            # prüfen (CI)
-//   node scripts/lint-ratchet.mjs --update   # Baseline senken
-//   node scripts/lint-ratchet.mjs --update --reason "…"   # Baseline anheben
+// Usage:
+//   node scripts/lint-ratchet.mjs            # check (CI)
+//   node scripts/lint-ratchet.mjs --update   # lower the baseline
+//   node scripts/lint-ratchet.mjs --update --reason "…"   # raise the baseline
 //
-// Eine Anhebung ohne `--reason` wird abgelehnt; die Begründung wird mit den
-// Deltas in `_history` festgehalten (OP-064).
+// A raise without `--reason` is refused; the justification is recorded with
+// the deltas in `_history` (OP-064).
 // ============================================================================
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -65,8 +64,8 @@ const BASELINE = join(ROOT, ".eslint-ratchet.json");
 const UPDATE = process.argv.includes("--update");
 
 /**
- * Die gemessenen Bereiche. `cwd` ist relativ zur Repowurzel und bestimmt,
- * WELCHE Flat Config gilt — deshalb je Konfiguration ein eigener Eintrag.
+ * The measured scopes. `cwd` is relative to the repository root and
+ * determines WHICH flat config applies — hence one entry per configuration.
  */
 const SCOPES = [
   {
@@ -83,10 +82,10 @@ const SCOPES = [
   },
 ];
 
-// [OP-234] ESLint über den laufenden Node-Prozess statt über `npx`: ohne Shell
-// scheitert `execFileSync("npx")` unter Windows mit ENOENT, bevor eine Datei
-// gelintet ist — die Ratsche meldete dann "konnte nicht ausgeführt werden"
-// statt einer Zahl. Der aufgelöste Binary-Pfad ist auf jeder Plattform derselbe.
+// [OP-234] ESLint via the running Node process instead of via `npx`: without
+// a shell `execFileSync("npx")` fails with ENOENT on Windows before a single
+// file is linted — the ratchet then reported "could not be executed" instead
+// of a number. The resolved binary path is the same on every platform.
 const require = createRequire(import.meta.url);
 const eslintPkgPath = require.resolve("eslint/package.json");
 const eslintBin = join(
@@ -94,7 +93,7 @@ const eslintBin = join(
   require(eslintPkgPath).bin.eslint,
 );
 
-/** Ein ESLint-Lauf in `scope.cwd`; liefert Zähler je Regel. */
+/** One ESLint run in `scope.cwd`; returns counters per rule. */
 function measure(scope) {
   let raw;
   try {
@@ -115,12 +114,10 @@ function measure(scope) {
       },
     );
   } catch (e) {
-    // eslint exitet 1, sobald ein Error gemeldet wird — stdout ist gültiges JSON.
+    // eslint exits 1 as soon as an error is reported — stdout is valid JSON.
     raw = e.stdout;
     if (!raw || !raw.trim().startsWith("[")) {
-      console.error(
-        `✗ ESLint konnte in "${scope.cwd}" nicht ausgeführt werden:`,
-      );
+      console.error(`✗ ESLint could not be run in "${scope.cwd}":`);
       console.error(e.stderr || e.message);
       process.exit(2);
     }
@@ -147,7 +144,7 @@ for (const scope of SCOPES) {
   if (m.fatals.length) {
     fatalTotal += m.fatals.length;
     console.error(
-      `✗ ${m.fatals.length} fatale Parse-Fehler in "${scope.name}" — ESLint konnte Dateien nicht lesen.`,
+      `✗ ${m.fatals.length} fatal parse error(s) in "${scope.name}" — ESLint could not read files.`,
     );
     for (const f of m.fatals) console.error(`  ✗ ${f.replace(ROOT + "/", "")}`);
   }
@@ -155,20 +152,20 @@ for (const scope of SCOPES) {
 if (fatalTotal) process.exit(1);
 
 // ---------------------------------------------------------------------------
-// Baseline lesen. Zwei Formate werden verstanden:
+// Read the baseline. Two formats are understood:
 //
-//   alt  (bis Welle 4b-4):  { "_targets": [...], "counts": { regel: n } }
-//   neu  (ab  Welle 4b-5):  { "_scopes": {...},  "counts": { bereich: { regel: n } } }
+//   old  (up to Wave 4b-4):  { "_targets": [...], "counts": { rule: n } }
+//   new  (from  Wave 4b-5):  { "_scopes": {...},  "counts": { scope: { rule: n } } }
 //
-// Das alte Format wird als Bereich "root" gelesen, damit die Prüfung auf
-// einem nicht nachgezogenen Stand nicht stillschweigend alles durchwinkt.
+// The old format is read as scope "root", so that the check does not
+// silently wave everything through on a state that has not been updated.
 // ---------------------------------------------------------------------------
 function readBaseline() {
   if (!existsSync(BASELINE)) return null;
   const parsed = JSON.parse(readFileSync(BASELINE, "utf8"));
   const counts = parsed.counts ?? {};
-  const istAlt = Object.values(counts).some((v) => typeof v === "number");
-  if (istAlt) {
+  const isLegacy = Object.values(counts).some((v) => typeof v === "number");
+  if (isLegacy) {
     return {
       raw: parsed,
       legacy: true,
@@ -179,18 +176,18 @@ function readBaseline() {
 }
 
 if (UPDATE) {
-  // [ARCTOS-FULL-2026-08-31 · OP-064] Eine Ratsche, die man beim Reissen
-  // höher stellt, ist keine Ratsche. Vor diesem Nachtrag konnte `--update`
-  // jede Zahl kommentarlos anheben und die einzige Spur davon war ein
-  // geändertes Datum. Jetzt gilt:
+  // [ARCTOS-FULL-2026-08-31 · OP-064] A ratchet that is raised whenever it
+  // is broken is no ratchet. Before this addendum `--update` could raise any
+  // number without comment, and the only trace of it was a changed date. Now
+  // the rule is:
   //
-  //   - Sinken darf jede Zahl ohne Begründung.
-  //   - **Steigt** eine Zahl, kommt eine Regel neu hinzu ODER verschwindet
-  //     ein gemessener Bereich, verlangt `--update` ein `--reason "..."`,
-  //     und die Begründung landet mitsamt den Deltas in `_history` — in der
-  //     Datei, im Diff, im Review.
+  //   - Any number may fall without justification.
+  //   - If a number **rises**, a rule is newly added OR a measured scope
+  //     disappears, `--update` requires a `--reason "..."`, and the
+  //     justification lands together with the deltas in `_history` — in the
+  //     file, in the diff, in the review.
   //
-  // `_history` wird beim Schreiben übernommen, damit die Kette hält.
+  // `_history` is carried over when writing, so that the chain holds.
   const previous = readBaseline() ?? { raw: { _history: [] }, byScope: {} };
 
   const deltas = [];
@@ -209,26 +206,26 @@ if (UPDATE) {
       deltas.push(`${scope.name} · ${rule}: ${b} → ${a}`);
     }
   }
-  // Ein Bereich, der aus der Messung fällt: dieselbe Wirkung wie eine
-  // Anhebung auf unendlich, deshalb begründungspflichtig.
+  // A scope that drops out of the measurement: the same effect as a raise to
+  // infinity, therefore it requires a justification.
   for (const name of Object.keys(previous.byScope)) {
     if (!SCOPES.some((s) => s.name === name)) {
       raises += 1;
-      deltas.push(`${name}: Bereich wird nicht mehr gemessen (ENTFERNT)`);
+      deltas.push(`${name}: scope is no longer measured (REMOVED)`);
     }
   }
-  // Ein NEU aufgenommener Bereich ist eine Verschärfung und braucht keine
-  // Begründung — er gehört aber in `_history`, sonst ist die grösste
-  // Änderung an dieser Datei die einzige ohne Spur.
+  // A NEWLY added scope is a tightening and needs no justification — but it
+  // belongs in `_history`, otherwise the largest change to this file would be
+  // the only one without a trace.
   for (const scope of SCOPES) {
     if (!(scope.name in previous.byScope)) {
-      const summe = Object.values(measured[scope.name].counts).reduce(
+      const sum = Object.values(measured[scope.name].counts).reduce(
         (a, b) => a + b,
         0,
       );
       deltas.push(
-        `${scope.name}: Bereich NEU aufgenommen (${summe} Befunde, ` +
-          `${measured[scope.name].files} Dateien)`,
+        `${scope.name}: scope NEWLY added (${sum} findings, ` +
+          `${measured[scope.name].files} files)`,
       );
     }
   }
@@ -238,14 +235,12 @@ if (UPDATE) {
     reasonIdx !== -1 ? (process.argv[reasonIdx + 1] ?? "").trim() : "";
 
   if (raises > 0 && !reason) {
-    console.error(
-      `✗ ${raises} Zahl(en) steigen gegenüber der bisherigen Baseline:`,
-    );
+    console.error(`✗ ${raises} count(s) rise against the previous baseline:`);
     for (const d of deltas) console.error(`    ${d}`);
     console.error(
-      "\n  Eine Anhebung braucht eine Begründung in der Datei:\n" +
-        '    node scripts/lint-ratchet.mjs --update --reason "warum das jetzt so ist"\n' +
-        "  Der übliche Weg ist nicht die Anhebung, sondern der Befund.",
+      "\n  A raise needs a justification in the file:\n" +
+        '    node scripts/lint-ratchet.mjs --update --reason "why it is like this now"\n' +
+        "  The usual way is not the raise but fixing the finding.",
     );
     process.exit(1);
   }
@@ -253,7 +248,7 @@ if (UPDATE) {
   const history = Array.isArray(previous.raw._history)
     ? previous.raw._history
     : [];
-  const gesamt = SCOPES.reduce(
+  const grandTotal = SCOPES.reduce(
     (a, s) =>
       a + Object.values(measured[s.name].counts).reduce((x, y) => x + y, 0),
     0,
@@ -261,7 +256,7 @@ if (UPDATE) {
   if (deltas.length > 0) {
     history.push({
       date: new Date().toISOString().slice(0, 10),
-      total: gesamt,
+      total: grandTotal,
       changed: deltas.sort(),
       ...(reason ? { reason } : {}),
     });
@@ -272,12 +267,12 @@ if (UPDATE) {
     JSON.stringify(
       {
         _comment:
-          "#S13-17 ESLint-Ratsche über alle zwölf Workspaces, getrennt nach " +
-          "Bereich (je Bereich eine eigene Flat Config, siehe _scopes). " +
-          "Zahlen dürfen nur SINKEN, und sie werden NICHT über Bereiche " +
-          "hinweg aufgerechnet. Neu setzen: node scripts/lint-ratchet.mjs " +
-          "--update. Eine Anhebung — oder das Entfernen eines Bereichs — " +
-          "verlangt zusätzlich --reason und wird in _history festgehalten.",
+          "#S13-17 ESLint ratchet over all twelve workspaces, separated by " +
+          "scope (one flat config per scope, see _scopes). Counts may only " +
+          "FALL, and they are NOT offset against each other across scopes. " +
+          "Reset: node scripts/lint-ratchet.mjs --update. A raise — or the " +
+          "removal of a scope — additionally requires --reason and is " +
+          "recorded in _history.",
         _updatedAt: new Date().toISOString().slice(0, 10),
         _scopes: Object.fromEntries(
           SCOPES.map((s) => [
@@ -301,19 +296,19 @@ if (UPDATE) {
       2,
     ) + "\n",
   );
-  console.log(`Baseline geschrieben: ${BASELINE}`);
+  console.log(`Baseline written: ${BASELINE}`);
   for (const s of SCOPES) {
     const c = measured[s.name].counts;
-    const summe = Object.values(c).reduce((a, b) => a + b, 0);
+    const sum = Object.values(c).reduce((a, b) => a + b, 0);
     console.log(
-      `  [${s.name}] ${summe} Befunde, ${measured[s.name].files} Dateien`,
+      `  [${s.name}] ${sum} findings, ${measured[s.name].files} files`,
     );
     for (const [r, n] of Object.entries(c).sort((a, b) => b[1] - a[1])) {
       console.log(`    ${String(n).padStart(5)}  ${r}`);
     }
   }
   if (deltas.length > 0) {
-    console.log("  Änderungen gegenüber der bisherigen Baseline:");
+    console.log("  Changes against the previous baseline:");
     for (const d of deltas.sort()) console.log(`    ${d}`);
   }
   process.exit(0);
@@ -322,7 +317,7 @@ if (UPDATE) {
 const baselineDoc = readBaseline();
 if (!baselineDoc) {
   console.error(
-    `✗ ${BASELINE} fehlt — einmalig mit \`node scripts/lint-ratchet.mjs --update\` erzeugen.`,
+    `✗ ${BASELINE} is missing — create it once with \`node scripts/lint-ratchet.mjs --update\`.`,
   );
   process.exit(1);
 }
@@ -330,29 +325,28 @@ if (!baselineDoc) {
 const failures = [];
 const improvements = [];
 
-// Ein Bereich, der in der Baseline steht, aber nicht mehr gemessen wird, ist
-// der Befund selbst (OP-173). Er fällt hier auf, nicht erst beim nächsten
-// `--update`.
+// A scope that is in the baseline but no longer measured is the finding
+// itself (OP-173). It shows up here, not only at the next `--update`.
 for (const name of Object.keys(baselineDoc.byScope)) {
   if (!SCOPES.some((s) => s.name === name)) {
     failures.push(
-      `Bereich "${name}" steht in der Baseline, wird aber nicht mehr gemessen. ` +
-        `Ein entfernter Bereich ist kein Rückgang auf 0 — er ist eine ` +
-        `abgeschaltete Messung (OP-173).`,
+      `Scope "${name}" is in the baseline but is no longer measured. ` +
+        `A removed scope is not a drop to 0 — it is a ` +
+        `switched-off measurement (OP-173).`,
     );
   }
 }
 if (baselineDoc.legacy) {
   failures.push(
-    `${BASELINE} steht noch im alten, bereichslosen Format. Der Bestand von ` +
+    `${BASELINE} is still in the old format without scopes. The count of ` +
       `${SCOPES.filter((s) => s.name !== "root")
         .map((s) => s.name)
-        .join(", ")} wäre damit ungedeckelt. Einmalig mit ` +
-      `\`node scripts/lint-ratchet.mjs --update\` nachziehen.`,
+        .join(", ")} would therefore be uncapped. Update it once with ` +
+      `\`node scripts/lint-ratchet.mjs --update\`.`,
   );
 }
 
-console.log("Lint-Ratsche:");
+console.log("Lint ratchet:");
 for (const scope of SCOPES) {
   const counts = measured[scope.name].counts;
   const base = baselineDoc.byScope[scope.name] ?? {};
@@ -360,52 +354,52 @@ for (const scope of SCOPES) {
   const baseTotal = Object.values(base).reduce((a, b) => a + b, 0);
   console.log(
     `  [${scope.name}] ${scope.targets.join(", ")} (cwd ${scope.cwd}, ${scope.config}): ` +
-      `${total} Befunde (Baseline ${baseTotal}), ${measured[scope.name].files} Dateien.`,
+      `${total} findings (baseline ${baseTotal}), ${measured[scope.name].files} files.`,
   );
   if (!(scope.name in baselineDoc.byScope)) {
     failures.push(
-      `Bereich "${scope.name}" fehlt in der Baseline — mit \`--update\` aufnehmen, ` +
-        `sonst ist sein Bestand nicht gedeckelt (OP-173).`,
+      `Scope "${scope.name}" is missing from the baseline — add it with \`--update\`, ` +
+        `otherwise its count is not capped (OP-173).`,
     );
     continue;
   }
   for (const [rule, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) {
     console.log(
-      `    ${String(n).padStart(5)}  ${rule}  (Baseline ${base[rule] ?? 0})`,
+      `    ${String(n).padStart(5)}  ${rule}  (baseline ${base[rule] ?? 0})`,
     );
   }
   for (const [rule, n] of Object.entries(counts)) {
     const b = base[rule];
     if (b === undefined) {
       failures.push(
-        `${scope.name} · Neue Regelverletzung "${rule}" (${n}×) — in der Baseline ` +
-          `nicht vorhanden. Beheben, nicht in die Ratsche aufnehmen.`,
+        `${scope.name} · new rule violation "${rule}" (${n}×) — not in the ` +
+          `baseline. Fix it, do not add it to the ratchet.`,
       );
     } else if (n > b) {
       failures.push(
-        `${scope.name} · ${rule}: ${n} > Baseline ${b} (+${n - b}).`,
+        `${scope.name} · ${rule}: ${n} > baseline ${b} (+${n - b}).`,
       );
     } else if (n < b) {
       improvements.push(
-        `${scope.name} · ${rule}: ${n} < Baseline ${b} (−${b - n}).`,
+        `${scope.name} · ${rule}: ${n} < baseline ${b} (−${b - n}).`,
       );
     }
   }
   for (const [rule, b] of Object.entries(base)) {
     if (!(rule in counts) && b > 0)
       improvements.push(
-        `${scope.name} · ${rule}: 0 < Baseline ${b} — vollständig behoben.`,
+        `${scope.name} · ${rule}: 0 < baseline ${b} — fully fixed.`,
       );
   }
 }
 
 if (improvements.length) {
-  console.log("\nVerbesserungen — bitte Baseline nachziehen (`--update`):");
+  console.log("\nImprovements — please update the baseline (`--update`):");
   for (const i of improvements) console.log(`  ↓ ${i}`);
 }
 if (failures.length) {
-  console.error(`\n✗ Lint-Ratsche verletzt (${failures.length}):`);
+  console.error(`\n✗ Lint ratchet violated (${failures.length}):`);
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log("\n✓ Keine Lint-Regression.");
+console.log("\n✓ No lint regression.");

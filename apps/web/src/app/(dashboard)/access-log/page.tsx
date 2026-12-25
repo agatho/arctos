@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/lib/format-date";
 import { useTranslations } from "next-intl";
+import { enumLabel } from "@/lib/enum-label";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { Loader2 } from "lucide-react";
 
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ──────────────────────────────────────────────────────────────
 // Types
@@ -69,24 +71,15 @@ const EVENT_TYPE_COLORS: Record<string, string> = {
   session_expired: "bg-orange-100 text-orange-800 border-orange-200",
 };
 
-const AUTH_METHOD_LABELS: Record<string, string> = {
-  password: "Password",
-  sso_azure_ad: "Azure AD SSO",
-  sso_oidc: "OIDC SSO",
-  api_key: "API Key",
-  mfa_totp: "MFA (TOTP)",
-  mfa_webauthn: "MFA (WebAuthn)",
-};
-
 // ──────────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────────
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Gebietsschema als Parameter statt als
- * Konstante. Das Protokoll ist die Ansicht, in der Zeitstempel am dichtesten
- * stehen — sie alle im deutschen Format auszugeben, waehrend die Spalten
- * daneben englisch beschriftet sind, ist die sichtbarste Form dieses Mangels.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Locale as a parameter instead of a
+ * constant. The log is the view in which timestamps are densest —
+ * rendering all of them in German format while the columns next to them
+ * are labelled in English is the most visible form of this defect.
  */
 function formatTimestamp(locale: string, iso: string): string {
   const d = new Date(iso);
@@ -104,18 +97,18 @@ function formatTimestamp(locale: string, iso: string): string {
 // Main Page
 // ──────────────────────────────────────────────────────────────
 
-export default function AccessLogPage() {
+function AccessLogPageContent() {
   const { locale: numberLocale } = useDateFormat();
   const t = useTranslations("accessLog");
 
   const [eventTypeFilter, setEventTypeFilter] = useState<string>("__all__");
 
   // Fetch access log entries
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Der Ereignisfilter steht im
-  // Schlüssel. Eine nicht-ok-Antwort liefert wie vorher eine leere Liste; ein
-  // Netzfehler landet im Fehlerzustand der Abfrage (Tabelle ebenfalls leer).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The event filter is part of the key. A
+  // non-ok response yields an empty list as before; a network error ends up
+  // in the query's error state (table likewise empty).
   const { data: entries = [], isPending: loading } = useQuery<AccessLogEntry[]>(
     {
       queryKey: ["access-log", eventTypeFilter],
@@ -167,7 +160,7 @@ export default function AccessLogPage() {
               variant="outline"
               className={`${colorClass} text-xs font-medium`}
             >
-              {eventType.replace(/_/g, " ")}
+              {enumLabel(t, "eventTypes", eventType)}
             </Badge>
           );
         },
@@ -180,7 +173,7 @@ export default function AccessLogPage() {
           if (!method) return <span className="text-xs text-gray-400">-</span>;
           return (
             <span className="text-xs text-gray-600">
-              {AUTH_METHOD_LABELS[method] ?? method}
+              {enumLabel(t, "authMethods", method)}
             </span>
           );
         },
@@ -207,12 +200,12 @@ export default function AccessLogPage() {
         },
       },
     ],
-    // [Welle 7a · OP-080] `numberLocale` gehoert in die Abhaengigkeiten. Die
-    // Spaltendefinitionen formatieren damit Datum bzw. Zahl; ohne den Eintrag
-    // blieb die Tabelle nach einem Sprachwechsel in der alten Schreibweise
-    // stehen (deutsch „23.05.2026" auf der englischen Oberflaeche), denn der
-    // Sprachwaehler haengt Clientkomponenten nicht neu ein — er setzt nur einen
-    // Keks und ruft `router.refresh()`.
+    // [Wave 7a · OP-080] `numberLocale` belongs in the dependencies. The
+    // column definitions use it to format date and number; without the entry
+    // the table stayed in the old notation after a language switch
+    // (German "23.05.2026" on the English surface), because the
+    // language picker does not remount client components — it only sets a
+    // cookie and calls `router.refresh()`.
     [t, numberLocale],
   );
 
@@ -226,7 +219,7 @@ export default function AccessLogPage() {
         <SelectItem value="__all__">{t("allEventTypes")}</SelectItem>
         {ACCESS_EVENT_TYPES.map((et) => (
           <SelectItem key={et} value={et}>
-            {et.replace(/_/g, " ")}
+            {enumLabel(t, "eventTypes", et)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -252,5 +245,14 @@ export default function AccessLogPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function AccessLogPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <AccessLogPageContent />
+    </>
   );
 }

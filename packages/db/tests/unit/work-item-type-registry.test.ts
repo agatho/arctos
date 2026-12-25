@@ -1,19 +1,19 @@
-// [Welle 5b · OP-051] Der Test, den Migration 0439 versprochen hat.
+// [Wave 5b · OP-051] The test that migration 0439 promised.
 //
-// `packages/db/drizzle/0439_work_item_type_catalog_gaps.sql:38-40` schreibt:
+// `packages/db/drizzle/0439_work_item_type_catalog_gaps.sql:38-40` says:
 //
-//   `packages/db/tests/unit/work-item-type-registry.test.ts` haelt die
-//   Gegenprobe dauerhaft: ein neuer `typeKey` im Code ohne Katalogeintrag
-//   macht den Test rot, statt spaeter eine 500 zu erzeugen.
+//   `packages/db/tests/unit/work-item-type-registry.test.ts` holds the
+//   cross-check permanently: a new `typeKey` in the code without a catalogue
+//   entry turns the test red instead of producing a 500 later.
 //
-// Die Datei existierte nicht (`find` leer, E2E-TRIAGE-3 §6 / -4 §9). Die
-// Migration belegte damit etwas, das es nicht gab — und der Defekt, den sie
-// behob (fuenf Routen schrieben `work_item`-Zeilen mit einem `type_key`, den
-// der Katalog nicht kannte), konnte jederzeit wiederkommen.
+// The file did not exist (`find` empty, E2E-TRIAGE-3 §6 / -4 §9). The
+// migration thereby cited evidence for something that did not exist — and
+// the defect it fixed (five routes wrote `work_item` rows with a `type_key`
+// the catalogue did not know) could come back at any time.
 //
-// Der Test braucht keine Datenbank: beide Seiten stehen im Repository. Die
-// Katalogseite sind die `INSERT INTO work_item_type`-Anweisungen der
-// Migrationen, die Codeseite sind die `typeKey: "…"`-Literale in den Routen.
+// The test needs no database: both sides live in the repository. The
+// catalogue side is the `INSERT INTO work_item_type` statements of the
+// migrations, the code side is the `typeKey: "…"` literals in the routes.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "fs";
@@ -22,26 +22,26 @@ import { join, resolve } from "path";
 const REPO = resolve(__dirname, "..", "..", "..", "..");
 const DRIZZLE = join(REPO, "packages", "db", "drizzle");
 
-// ── Katalogseite: welche type_key legen die Migrationen an? ──────────
+// ── Catalogue side: which type_key do the migrations create? ─────────
 
 /**
- * Liest die erste Spalte jedes VALUES-Tupels aus allen
- * `INSERT INTO work_item_type`-Anweisungen.
+ * Reads the first column of every VALUES tuple from all
+ * `INSERT INTO work_item_type` statements.
  *
- * Bewusst ueber alle Migrationen und nicht nur ueber 0439: der Katalog
- * entsteht aus 0005, 0301, 0310, 0369 und 0439 zusammen.
+ * Deliberately over all migrations and not just 0439: the catalogue is
+ * built from 0005, 0301, 0310, 0369 and 0439 together.
  */
 function catalogueKeys(): Set<string> {
   const keys = new Set<string>();
   for (const file of readdirSync(DRIZZLE).filter((f) => f.endsWith(".sql"))) {
     const sql = readFileSync(join(DRIZZLE, file), "utf8");
     if (!/INSERT\s+INTO\s+work_item_type/i.test(sql)) continue;
-    // Jede Anweisung ab `INSERT INTO work_item_type` bis zum Semikolon.
-    // Kommentarzeilen ZUERST raus, dann erst am Semikolon trennen: 0439
-    // enthaelt in einem Erklaerkommentar ein `;` mitten in der Anweisung
-    // ("… Tabelle audit_finding); diese hier haengt an …"). Wer erst trennt,
-    // schneidet die Anweisung dort ab und liest fuenf Schluessel weniger —
-    // der Test waere gruen gewesen, weil er nichts gefunden hat.
+    // Every statement from `INSERT INTO work_item_type` up to the semicolon.
+    // Strip comment lines FIRST, only then split at the semicolon: 0439
+    // contains a `;` in an explanatory comment in the middle of the statement
+    // ("… table audit_finding); this one hangs off …"). Splitting first cuts
+    // the statement off there and reads five keys fewer — the test would
+    // have been green because it found nothing.
     const stripped = sql
       .split("\n")
       .filter((l) => !l.trim().startsWith("--"))
@@ -60,7 +60,7 @@ function catalogueKeys(): Set<string> {
   return keys;
 }
 
-// ── Codeseite: welche type_key schreiben die Routen? ─────────────────
+// ── Code side: which type_key do the routes write? ───────────────────
 
 function walk(dir: string, acc: string[] = []): string[] {
   let entries: string[];
@@ -80,9 +80,9 @@ function walk(dir: string, acc: string[] = []): string[] {
 }
 
 /**
- * `typeKey: "<key>"` im Drizzle-Insert-Objekt. Nur String-Literale — eine
- * Variable kann dieser Test nicht aufloesen, und genau deshalb ist ein
- * Literal an dieser Stelle die richtige Schreibweise.
+ * `typeKey: "<key>"` in the Drizzle insert object. Only string literals —
+ * this test cannot resolve a variable, and that is exactly why a literal is
+ * the right way to write it at this point.
  */
 function typeKeysUsedInCode(): Map<string, string[]> {
   const used = new Map<string, string[]>();
@@ -103,15 +103,15 @@ function typeKeysUsedInCode(): Map<string, string[]> {
   return used;
 }
 
-describe("work_item_type: Katalog und Code stimmen ueberein (OP-051, Migration 0439)", () => {
+describe("work_item_type: catalogue and code agree (OP-051, migration 0439)", () => {
   const catalogue = catalogueKeys();
   const used = typeKeysUsedInCode();
 
-  it("liest ueberhaupt Katalogeintraege aus den Migrationen", () => {
-    // Ohne diese Sicherung wuerde ein kaputtes Muster eine leere Menge
-    // liefern und der Test gruen durchlaufen, ohne etwas zu pruefen.
+  it("reads catalogue entries from the migrations at all", () => {
+    // Without this safeguard a broken pattern would yield an empty set and
+    // the test would pass green without checking anything.
     expect(catalogue.size).toBeGreaterThanOrEqual(20);
-    // Die vier, die 0439 nachgetragen hat, sowie zwei alte als Stichprobe.
+    // The four that 0439 added, plus two old ones as a sample.
     for (const key of [
       "data_breach",
       "dsr",
@@ -120,34 +120,34 @@ describe("work_item_type: Katalog und Code stimmen ueberein (OP-051, Migration 0
       "risk",
       "management_review_action",
     ]) {
-      expect(catalogue.has(key), `Katalogeintrag '${key}' fehlt`).toBe(true);
+      expect(catalogue.has(key), `catalogue entry '${key}' missing`).toBe(true);
     }
   });
 
-  it("findet ueberhaupt typeKey-Literale im Anwendungscode", () => {
+  it("finds typeKey literals in the application code at all", () => {
     expect(used.size).toBeGreaterThanOrEqual(10);
   });
 
-  it("jeder im Code geschriebene typeKey ist im Katalog registriert", () => {
+  it("every typeKey written in code is registered in the catalogue", () => {
     const missing = [...used.entries()]
       .filter(([key]) => !catalogue.has(key))
       .map(([key, files]) => `${key} (${files.join(", ")})`);
     expect(
       missing,
-      "Diese typeKey werden in work_item geschrieben, aber von keiner " +
-        "Migration in work_item_type angelegt. Eine Zeile mit einem " +
-        "unbekannten type_key laeuft je nach Route in einen Fremdschluessel- " +
-        "oder Anzeigefehler — genau der Defekt aus 0439.",
+      "These typeKeys are written to work_item but created in work_item_type " +
+        "by no migration. A row with an unknown type_key runs into a " +
+        "foreign-key or display error depending on the route — exactly the " +
+        "defect from 0439.",
     ).toEqual([]);
   });
 
-  it("die Pruefung wuerde einen fehlenden Eintrag auch melden", () => {
-    // Negativkontrolle. Acht Tore sind in diesem Audit gefunden worden, die
-    // nicht ausloesen konnten; ein Test, der nur die gute Richtung zeigt,
-    // belegt nicht, dass er die schlechte erkennt.
-    const erfunden = "diesen_typ_gibt_es_nicht";
-    expect(catalogue.has(erfunden)).toBe(false);
-    const missing = [erfunden].filter((k) => !catalogue.has(k));
-    expect(missing).toEqual([erfunden]);
+  it("the check would also report a missing entry", () => {
+    // Negative control. Eight gates were found in this audit that could not
+    // trigger; a test that only shows the good direction does not prove that
+    // it recognises the bad one.
+    const invented = "this_type_does_not_exist";
+    expect(catalogue.has(invented)).toBe(false);
+    const missing = [invented].filter((k) => !catalogue.has(k));
+    expect(missing).toEqual([invented]);
   });
 });

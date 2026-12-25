@@ -3,6 +3,8 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 import { useParams, useRouter } from "next/navigation";
 import { Loader2, ArrowLeft, Plus, Trash2 } from "lucide-react";
 
@@ -10,6 +12,7 @@ import { ModuleGate } from "@/components/module/module-gate";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Bcp, BcpProcedure, BcpResource } from "@grc/shared";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -20,19 +23,21 @@ const STATUS_COLORS: Record<string, string> = {
   superseded: "bg-orange-100 text-orange-900",
 };
 
-const RESOURCE_TYPE_LABELS: Record<string, string> = {
-  people: "People",
-  it_system: "IT",
-  facility: "Facility",
-  supplier: "Supplier",
-  equipment: "Equipment",
-  data: "Data",
-  other: "Other",
-};
+// [OP-496] Labels from `bcms.bcp.resource`; this map held English only.
+const RESOURCE_TYPES = [
+  "people",
+  "it_system",
+  "facility",
+  "supplier",
+  "equipment",
+  "data",
+  "other",
+];
 
 export default function BcpDetailPage() {
   return (
     <ModuleGate moduleKey="bcms">
+      <ModuleTabNav />
       <BcpDetailInner />
     </ModuleGate>
   );
@@ -40,6 +45,7 @@ export default function BcpDetailPage() {
 
 function BcpDetailInner() {
   const t = useTranslations("bcms");
+  const { formatDay } = useDateFormat();
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -61,10 +67,10 @@ function BcpDetailInner() {
   const [resType, setResType] = useState("people");
   const [addingResource, setAddingResource] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Plan, Schritte und Ressourcen
-  // wurden immer zusammen geladen — daher eine Abfrage mit einem Objekt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). Plan, steps and resources
+  // were always loaded together — hence one query with one object.
   const {
     data,
     isPending: loading,
@@ -195,7 +201,7 @@ function BcpDetailInner() {
             <p className="text-sm text-gray-500">
               {t("bcp.version")}: {plan.version}
               {plan.lastTestedDate &&
-                ` | ${t("bcp.lastTested")}: ${plan.lastTestedDate}`}
+                ` | ${t("bcp.lastTested")}: ${formatDay(plan.lastTestedDate)}`}
             </p>
           </div>
         </div>
@@ -410,7 +416,7 @@ function BcpDetailInner() {
                       {t("common.name")}
                     </th>
                     <th className="text-left px-4 py-3 font-medium text-gray-600">
-                      Type
+                      {t("bcp.resource.typeLabel")}
                     </th>
                     <th className="text-left px-4 py-3 font-medium text-gray-600">
                       {t("bcp.resource.quantity")}
@@ -431,15 +437,16 @@ function BcpDetailInner() {
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant="outline" className="text-[10px]">
-                          {RESOURCE_TYPE_LABELS[res.resourceType] ??
-                            res.resourceType}
+                          {enumLabel(t, "bcp.resource", res.resourceType)}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-gray-600">
                         {res.quantity}
                       </td>
                       <td className="px-4 py-3 text-gray-600">
-                        {res.isAvailableOffsite ? "Yes" : "No"}
+                        {res.isAvailableOffsite
+                          ? t("common.yes")
+                          : t("common.no")}
                       </td>
                       <td className="px-4 py-3 text-gray-500 text-xs">
                         {res.alternativeResource ?? "-"}
@@ -465,9 +472,9 @@ function BcpDetailInner() {
                 onChange={(e) => setResType(e.target.value)}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               >
-                {Object.entries(RESOURCE_TYPE_LABELS).map(([key, label]) => (
+                {RESOURCE_TYPES.map((key) => (
                   <option key={key} value={key}>
-                    {label}
+                    {t(`bcp.resource.${key}`)}
                   </option>
                 ))}
               </select>

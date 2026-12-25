@@ -1,23 +1,24 @@
 "use client";
 
-// [ARCTOS-FULL-2026-08-31 · OP-001] Pflegemaske 2 von 4 — `sod_rule`.
+// [ARCTOS-FULL-2026-08-31 · OP-001] Maintenance form 2 of 4 — `sod_rule`.
 //
-// Von den zehn Tabellen die einzige, die kein Importpfad je füllen kann: eine
-// Unverträglichkeit zweier fachlicher Aufgaben steht in keinem BPMN-XML und in
-// keinem Ereignisprotokoll. Ohne diese Seite war Layer F3 tot.
+// Of the ten tables the only one that no import path can ever fill: an
+// incompatibility between two business tasks appears in no BPMN XML and in
+// no event log. Without this page, layer F3 was dead.
 //
-// Zwei Feinheiten, beide aus `STUFE2-E-SCHEMA.md` §1.2:
+// Two subtleties, both from `STUFE2-E-SCHEMA.md` §1.2:
 //
-//  * **Die Selbstpaarung ist erlaubt** und ausdrücklich erklärt — „dieselbe
-//    Rolle verantwortet beide Aufgaben" ist der Verstoss, den ein IKS-Prüfer
-//    sucht, nicht ein Eingabefehler.
-//  * **Deaktivieren statt löschen** ist der Regelfall; eine ausser Kraft
-//    gesetzte Regel bleibt nachvollziehbar, erzeugt aber keinen Konflikt mehr.
+//  * **Self-pairing is allowed** and explicitly declared — "the same role
+//    is responsible for both tasks" is the violation an ICS auditor looks
+//    for, not an input error.
+//  * **Deactivate rather than delete** is the normal case; a rule taken out
+//    of force stays traceable but no longer produces a conflict.
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "@/lib/api-error-message";
 import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
 
 import { ModuleGate } from "@/components/module/module-gate";
@@ -40,8 +41,8 @@ const SEVERITIES = ["low", "medium", "high", "critical"] as const;
 type Severity = (typeof SEVERITIES)[number];
 
 /**
- * Farbpaare, gegen `contrast-pairs.test.ts` gerechnet: alle vier über 4,5:1
- * im hellen Standardthema.
+ * Colour pairs, computed against `contrast-pairs.test.ts`: all four above
+ * 4.5:1 in the light default theme.
  */
 const SEVERITY_CLASS: Record<Severity, string> = {
   low: "bg-blue-100 text-blue-900",
@@ -74,11 +75,12 @@ interface RulesResponse {
 
 export default function SodRulesPage() {
   const t = useTranslations("processGrc");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Fehler- und Datenzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Der Ladefehler kommt aus der
-  // Abfrage; die Fehler der Mutationen (Umschalten, Löschen) landen weiter
-  // in einem eigenen Zustand und werden in derselben Zeile angezeigt.
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, error and data state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). The load error comes from the
+  // query; the errors of the mutations (toggle, delete) still end up in a
+  // separate state and are shown in the same line.
   const {
     data: resp = null,
     isPending: loading,
@@ -86,9 +88,9 @@ export default function SodRulesPage() {
     refetch,
   } = useQuery<RulesResponse>({
     queryKey: ["processes", "sod-rules"],
-    // `limit` bleibt bei der Vorgabe der Route (100). Wächst die Regelmenge
-    // über eine Seite hinaus, gehört hier `fetchAllPages` hin — heute wäre
-    // das eine Blätterschleife über eine Liste, die keine zweite Seite hat.
+    // `limit` stays at the route's default (100). If the rule set grows
+    // beyond one page, `fetchAllPages` belongs here — today that would be a
+    // paging loop over a list that has no second page.
     queryFn: () => fetchJson<RulesResponse>("/api/v1/processes/sod-rules"),
   });
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -103,11 +105,7 @@ export default function SodRulesPage() {
 
   const error: string | null =
     mutationError ??
-    (queryError
-      ? queryError instanceof ApiRequestError
-        ? (queryError.detail ?? queryError.message)
-        : (queryError as Error).message
-      : null);
+    (queryError ? apiErrorMessage(queryError, t("common.loadFailed")) : null);
   const setError = setMutationError;
 
   const load = useCallback(async () => {
@@ -140,9 +138,7 @@ export default function SodRulesPage() {
       setFormError(
         e instanceof ApiRequestError && e.status === 409
           ? t("sod.duplicate")
-          : e instanceof ApiRequestError
-            ? (e.detail ?? e.message)
-            : (e as Error).message,
+          : apiErrorMessage(e, t("common.saveFailed")),
       );
     } finally {
       setBusy(false);
@@ -159,11 +155,7 @@ export default function SodRulesPage() {
       });
       await load();
     } catch (e) {
-      setError(
-        e instanceof ApiRequestError
-          ? (e.detail ?? e.message)
-          : (e as Error).message,
-      );
+      setError(apiErrorMessage(e, t("common.actionFailed")));
     } finally {
       setBusy(false);
     }
@@ -178,11 +170,7 @@ export default function SodRulesPage() {
       });
       await load();
     } catch (e) {
-      setError(
-        e instanceof ApiRequestError
-          ? (e.detail ?? e.message)
-          : (e as Error).message,
-      );
+      setError(apiErrorMessage(e, t("common.actionFailed")));
     } finally {
       setBusy(false);
     }

@@ -1,14 +1,14 @@
-// [ARCTOS-FULL-2026-08-31 / Welle 4b-7 · OP-079 / OP-084]
+// [ARCTOS-FULL-2026-08-31 / Wave 4b-7 · OP-079 / OP-084]
 //
-// `withScimErrorHandler` ist die SCIM-Fassung von `withErrorHandler`. Sie
-// existiert, weil die vier Routen unter `app/api/v1/scim/v2/**` die einzigen
-// ungewickelten mit echtem Datenbankpfad waren, `withErrorHandler` aber auf
-// `application/problem+json` normalisiert — und ein SCIM-Bereitsteller nach
-// RFC 7644 §3.12 `application/scim+json` erwartet.
+// `withScimErrorHandler` is the SCIM version of `withErrorHandler`. It
+// exists because the four routes under `app/api/v1/scim/v2/**` were the only
+// unwrapped ones with a real database path, but `withErrorHandler` normalises
+// to `application/problem+json` — and a SCIM provisioner expects
+// `application/scim+json` per RFC 7644 §3.12.
 //
-// Gemessen am 2026-09-04: fünf der neun SCIM-Handler hatten überhaupt kein
-// `try` (ein 500er mit LEEREM Rumpf), die drei mit `try` gaben `err.message`
-// wörtlich zurück.
+// Measured on 2026-09-04: five of the nine SCIM handlers had no `try` at all
+// (a 500 with an EMPTY body), the three with `try` returned `err.message`
+// verbatim.
 
 import { describe, it, expect, vi } from "vitest";
 
@@ -37,20 +37,20 @@ const req = () =>
   });
 
 describe("scimError", () => {
-  it("baut ein RFC-7644-Fehlerobjekt in application/scim+json", async () => {
+  it("builds an RFC 7644 error object in application/scim+json", async () => {
     const res = scimError("nope", 404);
     expect(res.headers.get("Content-Type")).toBe(SCIM_CONTENT_TYPE);
     const body = (await res.json()) as { schemas: string[]; status: string };
     expect(body.schemas).toEqual([
       "urn:ietf:params:scim:api:messages:2.0:Error",
     ]);
-    // SCIM verlangt `status` als ZEICHENKETTE, nicht als Zahl.
+    // SCIM requires `status` as a STRING, not as a number.
     expect(body.status).toBe("404");
   });
 });
 
 describe("withScimErrorHandler", () => {
-  it("macht aus einem unbehandelten Wurf eine SCIM-Antwort statt eines leeren 500ers", async () => {
+  it("turns an unhandled throw into a SCIM response instead of an empty 500", async () => {
     const wrapped = withScimErrorHandler(async () => {
       throw new Error("boom");
     }, "GET /scim/v2/Users");
@@ -59,14 +59,14 @@ describe("withScimErrorHandler", () => {
     expect(res.headers.get("Content-Type")).toBe(SCIM_CONTENT_TYPE);
     const body = (await res.json()) as { detail: string; schemas: string[] };
     expect(body.schemas[0]).toContain("scim:api:messages:2.0:Error");
-    // Die requestId ist die Brücke zum Log — der Meldungstext ist es nicht.
+    // The requestId is the bridge to the log — the message text is not.
     expect(body.detail).toContain("scim-req-id");
     expect(body.detail).not.toContain("boom");
   });
 
-  it("die UUID, die keine ist: 400 statt 500 — und ohne den eingereichten Wert", async () => {
-    // Wörtlich das, was der `postgres`-Treiber am 2026-09-04 gegen `grc_v4c`
-    // geliefert hat, wenn ein Bereitsteller seine eigene Kennung schickt.
+  it("the UUID that is not one: 400 instead of 500 — and without the submitted value", async () => {
+    // Verbatim what the `postgres` driver returned against `grc_v4c` on
+    // 2026-09-04 when a provisioner sends its own identifier.
     const wrapped = withScimErrorHandler(async () => {
       throw Object.assign(
         new Error('invalid input syntax for type uuid: "0oa1b2c3d4EXTERNAL"'),
@@ -80,7 +80,7 @@ describe("withScimErrorHandler", () => {
     expect(JSON.parse(raw).scimType).toBe("invalidValue");
   });
 
-  it("gibt den Constraint-Namen einer Eindeutigkeitsverletzung nicht heraus", async () => {
+  it("does not disclose the constraint name of a uniqueness violation", async () => {
     const wrapped = withScimErrorHandler(async () => {
       throw Object.assign(
         new Error(
@@ -98,22 +98,22 @@ describe("withScimErrorHandler", () => {
     expect(raw).not.toContain("user_email_unique");
   });
 
-  it("Verbindungsabbruch → 503, nicht 500", async () => {
+  it("connection loss → 503, not 500", async () => {
     const wrapped = withScimErrorHandler(async () => {
       throw Object.assign(new Error("gone"), { code: "CONNECTION_ENDED" });
     }, "GET /scim/v2/Users");
     expect((await wrapped(req())).status).toBe(503);
   });
 
-  it("reicht eine erfolgreiche Antwort unverändert durch", async () => {
+  it("passes a successful response through unchanged", async () => {
     const ok = new Response("{}", { status: 200 });
     const wrapped = withScimErrorHandler(async () => ok, "GET /x");
     expect(await wrapped(req())).toBe(ok);
   });
 });
 
-describe("sanitiseDbError — die Spalte bleibt, der Wert geht nicht mit", () => {
-  it("23505 mit mehrspaltigem Schlüssel nennt beide Spalten", () => {
+describe("sanitiseDbError — the column stays, the value does not go along", () => {
+  it("23505 with a multi-column key names both columns", () => {
     const out = sanitiseDbError({
       code: "23505",
       message: 'duplicate key value violates unique constraint "inv_uq"',
@@ -124,7 +124,7 @@ describe("sanitiseDbError — die Spalte bleibt, der Wert geht nicht mit", () =>
     expect(JSON.stringify(out)).not.toContain("mueller@kunde.example");
   });
 
-  it("ein unbekannter SQLSTATE ergibt eine stabile, nichtssagende Aussage", () => {
+  it("an unknown SQLSTATE yields a stable, uninformative statement", () => {
     const out = sanitiseDbError({
       code: "42P01",
       message: 'relation "user_group" does not exist',

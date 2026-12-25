@@ -1,16 +1,17 @@
-// grc-maintenance.ts — die Umrechnungen der Pflegemasken, als reine
-// Funktionen und damit prüfbar.
+// grc-maintenance.ts — the conversions of the maintenance forms, as pure
+// functions and therefore testable.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] Beide Funktionen hier bilden je einen
-// Unterschied ab, den ein `||` verschluckt und ein `??` erhält. In einem
-// GRC-Produkt ist dieser Unterschied nicht kosmetisch:
+// [ARCTOS-FULL-2026-08-31 · OP-001] Each of the two functions here captures
+// a difference that a `||` swallows and a `??` preserves. In a GRC product
+// this difference is not cosmetic:
 //
-//   * **Lane:** „das Feld war nicht im Aufruf" (nicht anfassen) gegen „das
-//     Feld war ausdrücklich `null`" (Zuordnung löschen). Ein PATCH, der beides
-//     gleich behandelt, löscht bei jeder Teiländerung den Dienstleister mit.
-//   * **BIA:** `0` gegen „nicht bewertet". `simulateOutage` liest 0 als „die
-//     Übergangslösung trägt nicht" (STUFE2-A2 §7.4). Ein `|| null` machte aus
-//     dieser Aussage eine Lücke — und aus einem Ausfallszenario ein anderes.
+//   * **Lane:** "the field was not in the call" (leave it alone) versus "the
+//     field was explicitly `null`" (delete the assignment). A PATCH that
+//     treats both the same deletes the service provider on every partial
+//     change.
+//   * **BIA:** `0` versus "not assessed". `simulateOutage` reads 0 as "the
+//     workaround does not hold" (STUFE2-A2 §7.4). A `|| null` turned this
+//     statement into a gap — and one outage scenario into another.
 
 export interface LanePatchInput {
   orgUnitId?: string | null;
@@ -21,10 +22,10 @@ export interface LanePatchInput {
 }
 
 /**
- * Baut die Menge der Spalten, die ein PATCH tatsächlich schreibt.
+ * Builds the set of columns that a PATCH actually writes.
  *
- * Nur Schlüssel, die im Aufruf STANDEN, landen im Ergebnis. `null` ist ein
- * Wert (löschen), `undefined` ist keiner (unverändert lassen).
+ * Only keys that WERE in the call end up in the result. `null` is a value
+ * (delete), `undefined` is not (leave unchanged).
  */
 export function lanePatchFrom(
   v: LanePatchInput,
@@ -65,12 +66,12 @@ export interface BiaValues {
 }
 
 /**
- * Normalisiert die BIA-Eingaben eines Schritts auf die Spaltenwerte.
+ * Normalises the BIA inputs of a step to the column values.
  *
- * Jedes `?? null` hier ist Absicht: `0` ist ein Messwert, kein fehlender Wert.
- * `workaround` wird auf `null` normalisiert, wenn die Zeichenkette leer ist —
- * eine leere Beschreibung ist keine Beschreibung, und `''` in einer
- * `text`-Spalte sähe in jeder Auswertung wie eine hinterlegte aus.
+ * Every `?? null` here is intentional: `0` is a measured value, not a missing
+ * value. `workaround` is normalised to `null` if the string is empty — an
+ * empty description is no description, and `''` in a `text` column would
+ * look like a stored one in every evaluation.
  */
 export function biaValuesFrom(v: BiaInput): BiaValues {
   return {

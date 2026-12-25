@@ -1,8 +1,8 @@
 // PATCH /api/v1/isms/assessments/[id]/bulk-evaluations
 //
-// Sprint 1.4: Bulk-Update mehrerer assessment_control_eval auf einmal.
-// Fuer UI-Flows wie "Apply Template" (z. B. alle Phys-Controls als
-// 'effective' markieren nach Checkliste).
+// Sprint 1.4: Bulk update of several assessment_control_eval at once.
+// For UI flows such as "Apply Template" (e.g. mark all physical controls as
+// 'effective' following a checklist).
 //
 // Body: { updates: [{ evalId, result?, currentMaturity?, targetMaturity?, notes?, evidence? }] }
 
@@ -19,7 +19,7 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 type RouteParams = { params: Promise<{ id: string }> };
 
 const updateItem = z.object({
-  evalId: z.string().uuid(),
+  evalId: z.string().guid(),
   result: z
     .enum([
       "effective",
@@ -60,7 +60,7 @@ export const PATCH = withErrorHandler(async function PATCH(
     );
   }
 
-  // Run validieren
+  // Validate run
   const [run] = await db
     .select({ id: assessmentRun.id, orgId: assessmentRun.orgId })
     .from(assessmentRun)
@@ -74,7 +74,7 @@ export const PATCH = withErrorHandler(async function PATCH(
     );
   }
 
-  // Batch-Update
+  // Batch update
   let updated = 0;
   const failedEvals: Array<{ evalId: string; reason: string }> = [];
 
@@ -91,7 +91,7 @@ export const PATCH = withErrorHandler(async function PATCH(
       if (item.notes !== undefined) setValues.notes = item.notes;
       if (item.evidence !== undefined) setValues.evidence = item.evidence;
 
-      // assessedAt nur setzen, wenn result != 'not_evaluated'
+      // Only set assessedAt if result != 'not_evaluated'
       if (item.result && item.result !== "not_evaluated") {
         setValues.assessedAt = new Date();
         setValues.assessedBy = ctx.userId;
@@ -112,14 +112,14 @@ export const PATCH = withErrorHandler(async function PATCH(
       if (result.length === 0) {
         failedEvals.push({
           evalId: item.evalId,
-          reason: "Eval nicht gefunden oder nicht in diesem Run",
+          reason: "Evaluation not found or not part of this run",
         });
       } else {
         updated++;
       }
     }
 
-    // Run-Stats aktualisieren: completedEvaluations + completionPercentage
+    // Update run stats: completedEvaluations + completionPercentage
     const [{ completedCount, totalCount }] = await tx
       .select({
         completedCount: sql<number>`count(*) filter (where result != 'not_evaluated')::int`,

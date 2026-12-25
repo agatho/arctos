@@ -23,11 +23,11 @@ import { organization, user } from "./platform";
 // Enums
 // ──────────────────────────────────────────────────────────────
 
+// [OP-521] Only the methods the engine computes (migration 0527 removed
+// "qualitative" and "hybrid", which nothing could compute).
 export const rqMethodologyEnum = pgEnum("rq_methodology", [
-  "fair",
   "monte_carlo",
-  "qualitative",
-  "hybrid",
+  "fair",
 ]);
 
 export const rqCalculationStatusEnum = pgEnum("rq_calculation_status", [
@@ -61,7 +61,9 @@ export const riskQuantificationConfig = pgTable(
     orgId: uuid("org_id")
       .notNull()
       .references(() => organization.id),
-    methodology: rqMethodologyEnum("methodology").notNull().default("hybrid"),
+    methodology: rqMethodologyEnum("methodology")
+      .notNull()
+      .default("monte_carlo"),
     defaultIterations: integer("default_iterations").notNull().default(10000),
     confidenceLevel: numeric("confidence_level", { precision: 5, scale: 2 })
       .notNull()
@@ -105,6 +107,8 @@ export const riskVarCalculation = pgTable(
     status: rqCalculationStatusEnum("status").notNull().default("pending"),
     iterations: integer("iterations").notNull().default(10000),
     riskCount: integer("risk_count").notNull().default(0),
+    // [OP-521] The selected risks; NULL computes every FAIR risk of the org.
+    riskIds: uuid("risk_ids").array(),
     varP50: numeric("var_p50", { precision: 15, scale: 2 }),
     varP75: numeric("var_p75", { precision: 15, scale: 2 }),
     varP90: numeric("var_p90", { precision: 15, scale: 2 }),
@@ -133,19 +137,19 @@ export const riskVarCalculation = pgTable(
 );
 
 // ──────────────────────────────────────────────────────────────
-// 79.3 RiskAppetiteThreshold — entfernt (S09-08)
+// 79.3 RiskAppetiteThreshold — removed (S09-08)
 // ──────────────────────────────────────────────────────────────
-// [ARCTOS-FULL-2026-08-31 / WP1 · S09-08] Die zweite pgTable-Definition für
-// die SQL-Tabelle `risk_appetite_threshold` ist hier entfernt. `rqRiskAppetiteThreshold` und
-// `riskAppetiteThreshold` (in ./board-kpi.ts) deklarierten dieselbe Tabelle mit
-// DISJUNKTEN Spaltenmengen und kollidierenden Indexnamen. Die Datenbank trägt
-// die Gestalt von `riskAppetiteThreshold`:
+// [ARCTOS-FULL-2026-08-31 / WP1 · S09-08] The second pgTable definition for
+// the SQL table `risk_appetite_threshold` has been removed here. `rqRiskAppetiteThreshold` and
+// `riskAppetiteThreshold` (in ./board-kpi.ts) declared the same table with
+// DISJOINT column sets and colliding index names. The database carries
+// the shape of `riskAppetiteThreshold`:
 //   id, org_id, risk_category, max_residual_score, max_residual_ale,
 //   escalation_role, is_active, created_by/at, updated_by/at, deleted_by/at
-// Ein Import der hier entfernten Definition hätte zur Laufzeit
-// `column … does not exist` erzeugt; der Schema-Drift-Endpunkt zählte beide
-// als „vorhanden". Wird die zweite Gestalt fachlich gebraucht, gehört sie in
-// eine eigene Tabelle mit eigenem Namen und eigener Migration.
+// An import of the definition removed here would have produced
+// `column … does not exist` at run time; the schema drift endpoint counted
+// both as "present". If the second shape is needed in domain terms, it
+// belongs in its own table with its own name and its own migration.
 
 // ──────────────────────────────────────────────────────────────
 // 79.4 RiskSensitivityAnalysis — Tornado / what-if analysis
@@ -170,6 +174,9 @@ export const riskSensitivityAnalysis = pgTable(
       .default(sql`'[]'::jsonb`),
     tornadoData: jsonb("tornado_data"),
     waterfallData: jsonb("waterfall_data"),
+    // [OP-521] Computed by the worker's sensitivity-analysis-runner.
+    status: rqCalculationStatusEnum("status").notNull().default("pending"),
+    error: text("error"),
     computedAt: timestamp("computed_at", { withTimezone: true }),
     createdBy: uuid("created_by").references(() => user.id),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -179,6 +186,7 @@ export const riskSensitivityAnalysis = pgTable(
   (t) => [
     index("rsa_org_idx").on(t.orgId),
     index("rsa_var_idx").on(t.varCalculationId),
+    index("rsa_status_idx").on(t.orgId, t.status),
   ],
 );
 

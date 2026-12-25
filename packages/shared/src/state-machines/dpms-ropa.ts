@@ -1,7 +1,7 @@
-// DPMS RoPA State-Machine (GDPR Art. 30)
+// DPMS RoPA state machine (GDPR Art. 30)
 //
-// Referenz: docs/assessment-plans/03-dpms-assessment-plan.md §3.2 + §8 Gate G1.
-// DB-Enum `ropa_status`: draft | active | under_review | archived
+// Reference: docs/assessment-plans/03-dpms-assessment-plan.md §3.2 + §8 Gate G1.
+// DB enum `ropa_status`: draft | active | under_review | archived
 
 import type { RopaStatus } from "../types/dpms";
 export type { RopaStatus };
@@ -15,7 +15,10 @@ export const ROPA_ALLOWED_TRANSITIONS: Record<RopaStatus, RopaStatus[]> = {
 
 export interface Blocker {
   code: string;
+  /** English explanation; pages translate by `code` (with `params`). */
   message: string;
+  /** Values the message interpolates, for translating by code. */
+  params?: Record<string, string | number>;
   gate: string;
   severity: "error" | "warning";
 }
@@ -36,14 +39,14 @@ export interface RopaSnapshot {
   reviewedAt: Date | string | null;
 }
 
-/** G1: Draft -> Active -- Pflichtfelder + DPO-Review */
+/** G1: Draft -> Active -- mandatory fields + DPO review */
 export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
   const blockers: Blocker[] = [];
 
   if (!snapshot.purposeTitle || snapshot.purposeTitle.trim().length === 0) {
     blockers.push({
       code: "missing_purpose_title",
-      message: "Processing-Purpose-Title muss gesetzt sein (Art. 30(1)(b)).",
+      message: "The processing purpose title must be set (Art. 30(1)(b)).",
       gate: "G1",
       severity: "error",
     });
@@ -56,7 +59,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
     blockers.push({
       code: "purpose_description_too_short",
       message:
-        "Processing-Purpose-Description muss mindestens 50 Zeichen umfassen (klar + spezifisch, Art. 5(1)(b)).",
+        "The processing purpose description must be at least 50 characters long (clear + specific, Art. 5(1)(b)).",
       gate: "G1",
       severity: "error",
     });
@@ -65,7 +68,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
   if (!snapshot.legalBasis) {
     blockers.push({
       code: "missing_legal_basis",
-      message: "Legal-Basis muss gesetzt sein (Art. 6).",
+      message: "The legal basis must be set (Art. 6).",
       gate: "G1",
       severity: "error",
     });
@@ -74,7 +77,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
   if (snapshot.dataCategoryCount === 0) {
     blockers.push({
       code: "no_data_categories",
-      message: "Mindestens 1 ropa_data_category muss verknuepft sein.",
+      message: "At least 1 ropa_data_category must be linked.",
       gate: "G1",
       severity: "error",
     });
@@ -83,7 +86,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
   if (snapshot.dataSubjectCount === 0) {
     blockers.push({
       code: "no_data_subjects",
-      message: "Mindestens 1 ropa_data_subject muss verknuepft sein.",
+      message: "At least 1 ropa_data_subject must be linked.",
       gate: "G1",
       severity: "error",
     });
@@ -93,7 +96,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
     blockers.push({
       code: "no_recipients",
       message:
-        "Keine Empfaenger dokumentiert. Art. 30 fordert Recipient-Kategorien auch wenn intern-only.",
+        "No recipients documented. Art. 30 requires recipient categories even for internal-only processing.",
       gate: "G1",
       severity: "warning",
     });
@@ -102,7 +105,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
   if (snapshot.hasDpiaRequired && !snapshot.dpiaId) {
     blockers.push({
       code: "dpia_required_not_linked",
-      message: "DPIA-Pflicht erkannt aber kein DPIA verknuepft (Art. 35).",
+      message: "A DPIA is required but none is linked (Art. 35).",
       gate: "G1",
       severity: "error",
     });
@@ -112,7 +115,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
     blockers.push({
       code: "cross_border_without_tia",
       message:
-        "Drittlandstransfer dokumentiert aber kein TIA vorhanden (Art. 44-49, Schrems II).",
+        "A third-country transfer is documented but there is no TIA (Art. 44-49, Schrems II).",
       gate: "G1",
       severity: "error",
     });
@@ -121,7 +124,7 @@ export function validateRopaGate1Activate(snapshot: RopaSnapshot): Blocker[] {
   if (!snapshot.reviewedBy || !snapshot.reviewedAt) {
     blockers.push({
       code: "missing_dpo_review",
-      message: "DPO-Review muss vor Aktivierung erfolgen.",
+      message: "The DPO review must take place before activation.",
       gate: "G1",
       severity: "error",
     });
@@ -154,7 +157,8 @@ export function validateRopaTransition(
       blockers: [
         {
           code: "invalid_transition",
-          message: `Transition ${currentStatus} → ${targetStatus} nicht erlaubt.`,
+          message: `Transition ${currentStatus} → ${targetStatus} not allowed.`,
+          params: { from: currentStatus, to: targetStatus },
           gate: "state_machine",
           severity: "error",
         },
@@ -178,16 +182,16 @@ export function validateRopaTransition(
   };
 }
 
-// ─── DPIA-Trigger-Detection (Art. 35 + Catalog #10) ───────────
+// ─── DPIA trigger detection (Art. 35 + catalogue #10) ─────────
 //
-// Per Katalog #10 (DPIA-Criteria, 9 Entries) werden folgende Flags
-// aus RoPA-Daten abgeleitet. Wenn >= 2 Flags zutreffen: DPIA-Pflicht.
+// Per catalogue #10 (DPIA criteria, 9 entries), the following flags are
+// derived from RoPA data. If >= 2 flags apply: DPIA mandatory.
 //
-// Diese Logik hier zentral gehalten, damit RoPA-Setup + BPM-Bootstrap
-// den gleichen Check verwenden.
+// This logic is kept central here, so that RoPA setup + BPM bootstrap use
+// the same check.
 
 export interface DpiaCriteriaFlags {
-  /** Systematic monitoring (Video-Surveillance, Tracking) */
+  /** Systematic monitoring (video surveillance, tracking) */
   systematicMonitoring: boolean;
   /** Special categories of data (Art. 9, 10) */
   specialCategories: boolean;

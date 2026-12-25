@@ -2,11 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useEnumLabel } from "@/lib/enum-label";
 import { Radar, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { RadarDataPoint } from "@grc/shared";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const RISK_COLORS: Record<string, string> = {
   critical: "border-red-500 bg-red-50",
@@ -21,11 +23,12 @@ const TREND_ICONS: Record<string, typeof TrendingUp> = {
   decreasing: TrendingDown,
 };
 
-export default function PredictiveRadarPage() {
+function PredictiveRadarPageContent() {
   const t = useTranslations("predictiveRisk");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  const label = useEnumLabel();
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: radarData = [], isPending: loading } = useQuery<
     RadarDataPoint[]
   >({
@@ -72,7 +75,9 @@ export default function PredictiveRadarPage() {
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <Badge variant="outline">{point.entityType}</Badge>
+                    <Badge variant="outline">
+                      {label("entityType", point.entityType)}
+                    </Badge>
                     <TrendIcon
                       className={`h-4 w-4 ${point.trendDirection === "increasing" ? "text-red-500" : point.trendDirection === "decreasing" ? "text-green-500" : "text-gray-500"}`}
                     />
@@ -106,5 +111,14 @@ export default function PredictiveRadarPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function PredictiveRadarPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <PredictiveRadarPageContent />
+    </ModuleGate>
   );
 }

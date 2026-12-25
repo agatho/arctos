@@ -161,33 +161,33 @@ describe("extractCpeVendorProduct", () => {
 
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06]
 //
-// `sanitizeForPrompt` ist keine Blocklist mehr. Die drei geloeschten
-// Tests haben eine Schutzwirkung geprueft, die es nie gab: der Audit hat
-// die Blocklist mit deutschen und umformulierten Nutzlasten umgangen
-// (`evidence/S05_prompt_injection_sanitizer.txt`), und das Loeschen von
-// Treffern hat GRC-Fachtexte verfaelscht (aus dem Risiko "System:
-// Kernbanksystem" wurde "Kernbanksystem").
+// `sanitizeForPrompt` is no longer a blocklist. The three deleted tests
+// checked a protective effect that never existed: the audit bypassed the
+// blocklist with German and paraphrased payloads
+// (`evidence/S05_prompt_injection_sanitizer.txt`), and deleting matches
+// corrupted GRC domain texts (the risk "System: Kernbanksystem" — core
+// banking system — became "Kernbanksystem").
 //
-// Die Injection-Abwehr ist jetzt strukturell und liegt in
-// `@grc/ai` -> `prompt-safety.ts`; sie wird dort getestet
-// (`packages/ai/tests/prompt-injection.test.ts`). Diese Funktion
-// normalisiert nur noch Zeichen, die die Struktur des Prompts
-// verfaelschen, und kappt die Laenge.
+// The injection defence is now structural and lives in
+// `@grc/ai` -> `prompt-safety.ts`; it is tested there
+// (`packages/ai/tests/prompt-injection.test.ts`). This function now only
+// normalises characters that distort the structure of the prompt, and caps
+// the length.
 describe("sanitizeForPrompt", () => {
-  it("laesst Fachtext unveraendert — auch Code-Fences und Doppelklammern", () => {
+  it("leaves domain text unchanged — including code fences and double braces", () => {
     expect(sanitizeForPrompt("test ```code``` after")).toBe(
       "test ```code``` after",
     );
     expect(sanitizeForPrompt("Platzhalter {{name}} im Template")).toBe(
       "Platzhalter {{name}} im Template",
     );
-    // Der frueher zerstoerte Fall.
+    // The case that used to be destroyed.
     expect(sanitizeForPrompt("System: Kernbanksystem")).toBe(
       "System: Kernbanksystem",
     );
   });
 
-  it("entfernt Steuerzeichen und unsichtbare Bidi-/Zero-Width-Zeichen", () => {
+  it("removes control characters and invisible bidi/zero-width characters", () => {
     const rlo = String.fromCharCode(0x202e);
     const zwsp = String.fromCharCode(0x200b);
     const bell = String.fromCharCode(0x07);
@@ -196,8 +196,8 @@ describe("sanitizeForPrompt", () => {
     expect(sanitizeForPrompt("a" + bell + "b")).toBe("a b");
   });
 
-  it("normalisiert Unicode (NFKC)", () => {
-    // Vollbreite Zeichen wuerden sonst als andere Zeichen gelesen.
+  it("normalises Unicode (NFKC)", () => {
+    // Full-width characters would otherwise be read as different characters.
     expect(sanitizeForPrompt("\uFF29\uFF47\uFF4E")).toBe("Ign");
   });
 

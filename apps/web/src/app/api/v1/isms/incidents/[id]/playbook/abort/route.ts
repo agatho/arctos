@@ -40,7 +40,10 @@ export const PUT = withErrorHandler(async function PUT(
 
   if (activation.status !== "active") {
     return Response.json(
-      { error: `Cannot abort: playbook status is "${activation.status}"` },
+      {
+        error: `Cannot abort: playbook status is "${activation.status}"`,
+        detailCode: "status_precondition",
+      },
       { status: 400 },
     );
   }

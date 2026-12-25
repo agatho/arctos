@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AgentDashboard } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromResponse } from "@/lib/api-client";
 
 const STATUS_COLORS: Record<string, string> = {
   idle: "bg-green-100 text-green-900",
@@ -28,6 +30,10 @@ const AGENT_ICONS: Record<string, string> = {
 
 export default function AgentDashboardPage() {
   const t = useTranslations("agents");
+  const apiErrorMessage = useApiErrorMessage();
+  // [OP-398] A failed run (e.g. an agent type without a data source) was
+  // silently ignored.
+  const [runError, setRunError] = useState<Record<string, string>>({});
   const { formatDateTime } = useDateFormat();
   // [OP-245 · Gestalt A] Fetch on mount via `@tanstack/react-query` instead
   // of an effect plus mirrored loading/data state (pattern from wave 7b,
@@ -133,7 +139,8 @@ export default function AgentDashboardPage() {
               </p>
               <div className="flex items-center justify-between text-sm">
                 <span>
-                  {t("log.itemsFound")}: {agent.totalRunCount} runs
+                  {t("log.itemsFound")}:{" "}
+                  {t("log.runCount", { count: agent.totalRunCount })}
                 </span>
                 <span>
                   {agent.totalRecommendations}{" "}
@@ -151,9 +158,16 @@ export default function AgentDashboardPage() {
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    await fetch(`/api/v1/agents/${agent.id}/run`, {
+                    const res = await fetch(`/api/v1/agents/${agent.id}/run`, {
                       method: "POST",
                     });
+                    const message = res.ok
+                      ? ""
+                      : apiErrorMessage(
+                          await apiErrorFromResponse(res),
+                          t("runFailed"),
+                        );
+                    setRunError((e) => ({ ...e, [agent.id]: message }));
                     fetchData();
                   }}
                 >
@@ -161,6 +175,11 @@ export default function AgentDashboardPage() {
                   {t("runNow")}
                 </Button>
               </div>
+              {runError[agent.id] && (
+                <p role="alert" className="mt-2 text-xs text-red-700">
+                  {runError[agent.id]}
+                </p>
+              )}
             </CardContent>
           </Card>
         ))}

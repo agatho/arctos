@@ -55,6 +55,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
     return Response.json(
       {
         error: `Override is in '${existing.status}' state — only 'pending_approval' can be rejected.`,
+        detailCode: "status_precondition",
         currentStatus: existing.status,
       },
       { status: 422 },
@@ -66,6 +67,7 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
       {
         error:
           "Approver must be a different user from the override creator (4-eyes principle).",
+        detailCode: "segregation_of_duties",
       },
       { status: 403 },
     );

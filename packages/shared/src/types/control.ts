@@ -127,14 +127,31 @@ export interface Evidence {
   entityType: string;
   entityId: string;
   category: EvidenceCategory;
+  /** [OP-495] "file": uploaded and downloadable; "reference": filePath only. */
+  kind: EvidenceKind;
   fileName: string;
-  filePath: string;
+  /** Reference target (URL or location) for kind "reference". */
+  filePath: string | null;
+  sha256?: string | null;
   fileSize?: number;
   mimeType?: string;
   description?: string;
   uploadedBy: string;
+  uploaderName?: string | null;
   createdAt: string;
   deletedAt?: string;
+  /** The object the evidence is attached to, resolved by the API. */
+  entity?: EvidenceEntityRef | null;
+}
+
+type EvidenceKind = "file" | "reference";
+
+export interface EvidenceEntityRef {
+  type: string;
+  id: string;
+  title: string | null;
+  /** In-app link to the object, null when it no longer exists. */
+  href: string | null;
 }
 
 export interface Finding {
@@ -297,4 +314,8 @@ export interface DocumentEntityLink {
   linkDescription?: string;
   createdAt: string;
   createdBy?: string;
+  /** [OP-530] Title of the linked record; null when it is not available. */
+  entityTitle?: string | null;
+  /** [OP-530] Whether the current user may remove this link. */
+  removable?: boolean;
 }

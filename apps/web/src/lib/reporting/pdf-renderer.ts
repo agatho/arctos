@@ -289,7 +289,7 @@ function drawCoverPage(ctx: RenderCtx): void {
     .fontSize(10)
     .fillColor(COLOR_MUTED)
     .text(
-      `${chrome(def.locale, "generatedAt")}: ${formatCell(def.generatedAt, "text", def.locale)}`,
+      `${chrome(def.locale, "generatedAt")}: ${formatCell(def.generatedAt, "text", def.locale, def.branding.timeZone)}`,
       { width: CONTENT_WIDTH, align: "center" },
     );
   doc
@@ -460,7 +460,7 @@ function drawPageChrome(
 
   doc.font("Helvetica").fontSize(7).fillColor(COLOR_FAINT);
   doc.text(
-    `${chrome(def.locale, "generatedAt")}: ${formatCell(def.generatedAt, "text", def.locale)}`,
+    `${chrome(def.locale, "generatedAt")}: ${formatCell(def.generatedAt, "text", def.locale, def.branding.timeZone)}`,
     MARGIN_X + 210,
     footerY,
     { width: CONTENT_WIDTH - 210 - 90, align: "center", lineBreak: false },
@@ -630,7 +630,12 @@ function renderTable(ctx: RenderCtx, table: ReportTable): void {
 
   for (let r = 0; r < table.rows.length; r++) {
     const cells = table.rows[r].map((cell, c) =>
-      formatCell(cell, table.columns[c]?.format, def.locale),
+      formatCell(
+        cell,
+        table.columns[c]?.format,
+        def.locale,
+        def.branding.timeZone,
+      ),
     );
     const h = rowHeight(ctx, cells, widths, "Helvetica", 8.5);
 

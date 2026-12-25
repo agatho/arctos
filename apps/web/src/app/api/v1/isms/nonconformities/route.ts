@@ -20,7 +20,7 @@ const createNonconformitySchema = z.object({
   severity: z.enum(["minor", "major", "critical"]).default("minor"),
   isoClause: z.string().max(50).optional(),
   dueDate: z.string().optional(),
-  assignedTo: z.string().uuid().optional(),
+  assignedTo: z.string().guid().optional(),
 });
 
 export const GET = withErrorHandler(async function GET(req: Request) {

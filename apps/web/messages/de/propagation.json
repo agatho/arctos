@@ -2,10 +2,12 @@
   "title": "Risiko-Propagation",
   "description": "Modellieren Sie, wie Risiken sich über Unternehmensstrukturen ausbreiten",
   "heatmap": "Heatmap",
-  "addRelationship": "Beziehung hinzufuegen",
+  "addRelationship": "Beziehung hinzufügen",
   "defineRelationship": "Propagationsbeziehung definieren",
   "targetOrg": "Ziel-Organisation",
+  "selectOrg": "Organisation auswählen",
   "orgIdPlaceholder": "Organisations-ID eingeben",
+  "saveFailed": "Die Beziehung konnte nicht gespeichert werden. Das Ziel muss eine andere Organisation sein, auf die Sie Zugriff haben.",
   "relationshipType": "Beziehungstyp",
   "couplingStrength": "Kopplungsstärke",
   "save": "Speichern",
@@ -25,5 +27,30 @@
     "shared_process": "Gemeinsamer Prozess",
     "financial_dependency": "Finanzielle Abhängigkeit",
     "data_flow": "Datenfluss"
+  },
+  "heatmapPage": {
+    "title": "Propagations-Heatmap",
+    "description": "Propagierter Risikowert je betroffener Organisation, summiert über die letzten Simulationen",
+    "back": "Zurück zur Risiko-Propagation",
+    "loadFailed": "Die Heatmap konnte nicht geladen werden.",
+    "empty": "Es wurden noch keine Propagationssimulationen durchgeführt.",
+    "caption": "Propagierter Risikowert je Organisation",
+    "noRisks": "Keine verknüpften Risiken",
+    "columns": {
+      "organization": "Organisation",
+      "score": "Propagierter Wert",
+      "simulations": "Simulationen",
+      "risks": "Ausgangsrisiken"
+    },
+    "legend": {
+      "title": "Legende",
+      "note": "Die Stufen beziehen sich auf den höchsten angezeigten Wert.",
+      "bands": {
+        "low": "Niedrig (bis 25 %)",
+        "moderate": "Mittel (bis 50 %)",
+        "high": "Hoch (bis 75 %)",
+        "veryHigh": "Sehr hoch (über 75 %)"
+      }
+    }
   }
 }

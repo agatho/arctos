@@ -7,17 +7,17 @@ import type { BpmnShape } from "../../src/modeling/types";
 import { boOf } from "../../src/modeling/util";
 
 /**
- * Der Abnahmetest, der die eigentliche Frage stellt.
+ * The acceptance test that asks the actual question.
  *
- * Eine Folge von **mehr als zwanzig** Operationen auf einem echten
- * Korpusdiagramm, danach exportieren, wieder importieren und zusichern, dass
- * das eingelesene Modell dem entspricht, das im Editor stand.
+ * A sequence of **more than twenty** operations on a real corpus diagram,
+ * then export, re-import and assert that the model read back corresponds to
+ * the one that was in the editor.
  *
- * Warum das *die* Prüfung dieser Schicht ist: Der Invariantenprüfer sagt, dass
- * das Modell im Speicher **in sich** stimmig ist. Er sagt nicht, dass es die
- * Datei erreicht. Genau dazwischen liegt der Fehler, den SPIKE-ENTSCHEIDUNG
- * beschreibt — „er zeigt sich in einer Datei, die ein Fremdwerkzeug später
- * nicht mehr liest". Erst Export und Reimport schließen diese Lücke.
+ * Why this is *the* check of this layer: the invariant checker says that the
+ * model in memory is consistent **in itself**. It does not say that it
+ * reaches the file. Exactly in between lies the defect that
+ * SPIKE-ENTSCHEIDUNG describes — "it shows up in a file that a third-party
+ * tool can later no longer read". Only export and re-import close that gap.
  */
 
 const CORPUS = join(import.meta.dirname, "..", "corpus");
@@ -26,8 +26,8 @@ function corpus(name: string): string {
   return readFileSync(join(CORPUS, name), "utf8");
 }
 
-describe("Round-Trip nach einer langen Operationsfolge", () => {
-  it("führt 24 Operationen auf einem Korpusdiagramm aus und schreibt sie verlustfrei", async () => {
+describe("round trip after a long operation sequence", () => {
+  it("runs 24 operations on a corpus diagram and writes them without loss", async () => {
     const session = await openSession(
       corpus("synth-collaboration-pools-lanes.bpmn"),
     );
@@ -38,19 +38,19 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
         `${String(++step).padStart(2, "0")} ${label}`,
         operation,
         {
-          // Undo/Redo wird in dieser Folge bei jeder einzelnen Operation
-          // mitgeprüft — das ist der teuerste, aber auch der aussagekräftigste
-          // Modus: jede Operation muss aus *jedem* Zwischenzustand heraus
-          // umkehrbar sein, nicht nur aus dem Ausgangszustand.
+          // In this sequence undo/redo is checked along with every single
+          // operation — the most expensive but also the most telling mode:
+          // every operation must be reversible from *every* intermediate
+          // state, not just from the initial state.
           undo: true,
         },
       );
 
     const bank = session.shape("Participant_Bank");
-    const kunde = session.shape("Participant_Kunde");
+    const customer = session.shape("Participant_Kunde");
 
-    // --- 1–5: erzeugen -----------------------------------------------------
-    const task1 = next("Aufgabe in Lane Sachbearbeitung", () =>
+    // --- 1–5: create -------------------------------------------------------
+    const task1 = next("Task in lane Case Handling", () =>
       session.modeling.createShape(
         { type: "bpmn:UserTask", name: "Unterlagen anfordern" },
         { x: 520, y: 180 },
@@ -58,15 +58,15 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
       ),
     ) as unknown as BpmnShape;
 
-    const gateway = next("Gateway anlegen", () =>
+    const gateway = next("create gateway", () =>
       session.modeling.createShape(
-        { type: "bpmn:ExclusiveGateway", name: "Vollständig?" },
+        { type: "bpmn:ExclusiveGateway", name: "Complete?" },
         { x: 680, y: 180 },
         bank as never,
       ),
     ) as unknown as BpmnShape;
 
-    const note = next("Textannotation anlegen", () =>
+    const note = next("create text annotation", () =>
       session.modeling.createShape(
         { type: "bpmn:TextAnnotation" },
         { x: 900, y: 120 },
@@ -74,62 +74,62 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
       ),
     ) as unknown as BpmnShape;
 
-    const kundeTask = next("Aufgabe im zweiten Pool", () =>
+    const customerTask = next("Task in the second pool", () =>
       session.modeling.createShape(
-        { type: "bpmn:ServiceTask", name: "Bestätigung ablegen" },
+        { type: "bpmn:ServiceTask", name: "File confirmation" },
         { x: 700, y: 520 },
-        kunde as never,
+        customer as never,
       ),
     ) as unknown as BpmnShape;
 
-    const endEvent = next("Ende anlegen", () =>
+    const endEvent = next("create end event", () =>
       session.modeling.createShape(
         { type: "bpmn:EndEvent", name: "Vorgang beendet" },
         { x: 900, y: 520 },
-        kunde as never,
+        customer as never,
       ),
     ) as unknown as BpmnShape;
 
-    // --- 6–10: verbinden ---------------------------------------------------
-    const flow1 = next("Sequenzfluss zur neuen Aufgabe", () =>
+    // --- 6–10: connect -----------------------------------------------------
+    const flow1 = next("sequence flow to the new task", () =>
       session.modeling.connect(task1, gateway),
     );
-    next("Assoziation zur Annotation", () =>
+    next("association to the annotation", () =>
       session.modeling.connect(note, gateway),
     );
-    const flow2 = next("Sequenzfluss im zweiten Pool", () =>
-      session.modeling.connect(kundeTask, endEvent),
+    const flow2 = next("sequence flow in the second pool", () =>
+      session.modeling.connect(customerTask, endEvent),
     );
-    // Gateways sind laut BPMN keine Nachrichtenendpunkte — der Nachrichtenfluss
-    // geht deshalb von einer Aufgabe aus.
-    next("Nachrichtenfluss über die Poolgrenze", () =>
-      session.modeling.connect(task1, kundeTask),
+    // According to BPMN, gateways are not message endpoints — the message flow
+    // therefore starts from a task.
+    next("message flow across the pool boundary", () =>
+      session.modeling.connect(task1, customerTask),
     );
-    // `flow1` verlässt `task1`, nicht das Gateway — `bpmn:Activity` hat
-    // ebenfalls einen `default`-Ausgang.
-    next("Standardfluss setzen", () => {
+    // `flow1` leaves `task1`, not the gateway — `bpmn:Activity` also has a
+    // `default` outgoing flow.
+    next("set default flow", () => {
       session.modeling.updateProperties(task1, { default: boOf(flow1) });
     });
 
-    // --- 11–15: beschriften und Eigenschaften ------------------------------
-    next("Aufgabe umbenennen", () => {
+    // --- 11–15: labels and properties --------------------------------------
+    next("rename task", () => {
       session.modeling.updateLabel(task1, "Unterlagen nachfordern");
     });
-    next("Gateway beschriften", () => {
+    next("label gateway", () => {
       session.modeling.updateLabel(gateway, "Alles da?");
     });
-    next("Annotation beschriften", () => {
+    next("label annotation", () => {
       session.modeling.updateLabel(note, "Frist: 14 Tage");
     });
-    next("Kante beschriften", () => {
+    next("label edge", () => {
       session.modeling.updateLabel(flow2, "abgelegt");
     });
-    next("id ändern", () => {
+    next("change id", () => {
       session.modeling.updateProperties(task1, { id: "Task_Nachforderung" });
     });
 
-    // --- 16–20: bewegen, umhängen, Größe ändern ----------------------------
-    next("Aufgabe in die andere Lane ziehen", () => {
+    // --- 16–20: move, reconnect, resize ------------------------------------
+    next("drag task into the other lane", () => {
       const shape = session.shape("Task_Nachforderung");
       session.modeling.moveShape(
         shape as never,
@@ -137,7 +137,7 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
         shape.parent as never,
       );
     });
-    next("Aufgabe zurückziehen", () => {
+    next("drag task back", () => {
       const shape = session.shape("Task_Nachforderung");
       session.modeling.moveShape(
         shape as never,
@@ -145,7 +145,7 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
         shape.parent as never,
       );
     });
-    next("Pool vergrößern", () => {
+    next("enlarge pool", () => {
       session.modeling.resizeShape(bank as never, {
         x: bank.x,
         y: bank.y,
@@ -153,10 +153,10 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
         height: bank.height,
       });
     });
-    next("Kante neu führen", () => {
+    next("reroute edge", () => {
       session.modeling.layoutConnection(flow1 as never);
     });
-    next("Kante umhängen", () => {
+    next("reconnect edge", () => {
       session.modeling.reconnectEnd(
         session.connection(flow2.id) as never,
         session.shape("Task_Kunde_Empfang") as never,
@@ -164,23 +164,23 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
       );
     });
 
-    // --- 21–24: Lanes und Löschen ------------------------------------------
-    next("Lane hinzufügen", () => {
+    // --- 21–24: lanes and deletion -----------------------------------------
+    next("add lane", () => {
       session.modeling.addLane(session.shape("Lane_Genehmigung"), "bottom");
     });
-    next("Lane teilen", () => {
+    next("split lane", () => {
       session.modeling.splitLane(session.shape("Lane_Sachbearbeitung"), 2);
     });
-    next("Annotation löschen", () => {
+    next("delete annotation", () => {
       session.modeling.removeShape(session.shape(note.id) as never);
     });
-    next("Endereignis löschen", () => {
+    next("delete end event", () => {
       session.modeling.removeShape(session.shape(endEvent.id) as never);
     });
 
     expect(step).toBeGreaterThanOrEqual(20);
 
-    // --- Export, Reimport, Vergleich ---------------------------------------
+    // --- Export, re-import, comparison -------------------------------------
     const before = semanticSnapshot(session.definitions());
     const xml = await session.exportXml();
 
@@ -190,7 +190,7 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
     expect(after).toEqual(before);
     expect(reopened.checkInvariants()).toEqual([]);
 
-    // Und noch einmal: der zweite Durchgang muss byteidentisch sein (Z-B).
+    // And once more: the second pass must be byte-identical (Z-B).
     const xml2 = await reopened.exportXml();
     const third = await openSession(xml2);
     expect(await third.exportXml()).toBe(xml2);
@@ -200,7 +200,7 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
     third.destroy();
   });
 
-  it("hält die Invarianten über einen kompletten Undo-Rückbau", async () => {
+  it("keeps the invariants across a complete undo rollback", async () => {
     const session = await openSession(
       corpus("repo-seed-customer-service.bpmn"),
     );
@@ -214,28 +214,28 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
         root as never,
       ) as unknown as BpmnShape;
       created.push(shape.id);
-      session.assertInvariants(`erzeugt ${String(index)}`);
+      session.assertInvariants(`created ${String(index)}`);
     }
     for (let index = 1; index < created.length; index += 1) {
       session.modeling.connect(
         session.shape(created[index - 1]!),
         session.shape(created[index]!),
       );
-      session.assertInvariants(`verbunden ${String(index)}`);
+      session.assertInvariants(`connected ${String(index)}`);
     }
 
-    // Alles zurück — nach jedem Schritt muss das Modell stimmig sein.
+    // Undo everything — after every step the model must be consistent.
     let steps = 0;
     while (session.commandStack.canUndo()) {
       session.undo();
-      session.assertInvariants(`Rückbau ${String(++steps)}`);
-      if (steps > 200) throw new Error("Der Rückbau endet nicht.");
+      session.assertInvariants(`rollback ${String(++steps)}`);
+      if (steps > 200) throw new Error("The rollback does not end.");
     }
 
     for (const id of created) {
       expect(session.has(id)).toBe(false);
     }
-    // Der Ausgangszustand muss byteidentisch wiederherstellbar sein.
+    // The initial state must be restorable byte-identically.
     const snapshot = semanticSnapshot(session.definitions());
     const pristine = await openSession(
       corpus("repo-seed-customer-service.bpmn"),
@@ -247,7 +247,7 @@ describe("Round-Trip nach einer langen Operationsfolge", () => {
   });
 });
 
-describe("Korpuslauf", () => {
+describe("corpus run", () => {
   const files = [
     "repo-seed-customer-service.bpmn",
     "repo-seed-goods-receipt.bpmn",
@@ -267,17 +267,17 @@ describe("Korpuslauf", () => {
   ];
 
   it.each(files)(
-    "%s lässt sich laden, bearbeiten und verlustfrei zurückschreiben",
+    "%s can be loaded, edited and written back without loss",
     async (file) => {
       const session = await openSession(corpus(file));
 
-      // Eine kleine, für jedes Diagramm zulässige Bearbeitung: einen Knoten
-      // anlegen, benennen, verschieben, wieder löschen.
+      // A small edit that is permissible for every diagram: create a node,
+      // name it, move it, delete it again.
       //
-      // Der Container ist bewusst nicht blind die Wurzel: Bei einem
-      // Kollaborationsdiagramm ist die Wurzel eine `bpmn:Collaboration`, und
-      // die hat keine `flowElements`. Ein Knoten, den man dort ablegt, ist im
-      // Editor sichtbar und fehlt in der Datei.
+      // The container is deliberately not blindly the root: in a
+      // collaboration diagram the root is a `bpmn:Collaboration`, and that has
+      // no `flowElements`. A node placed there is visible in the editor and
+      // missing from the file.
       const root = session.root();
       const pool = session.elementRegistry
         .getAll()
@@ -287,17 +287,17 @@ describe("Korpuslauf", () => {
       const container = (pool ?? root) as never;
 
       const shape = session.modeling.createShape(
-        { type: "bpmn:Task", name: "Prüfschritt" },
+        { type: "bpmn:Task", name: "Review step" },
         { x: 60, y: 700 },
         container,
       ) as unknown as BpmnShape;
-      session.assertInvariants(`${file}: erzeugt`);
+      session.assertInvariants(`${file}: created`);
 
-      session.modeling.updateLabel(shape, "Prüfschritt (geändert)");
-      session.assertInvariants(`${file}: beschriftet`);
+      session.modeling.updateLabel(shape, "Review step (changed)");
+      session.assertInvariants(`${file}: labelled`);
 
       session.modeling.moveShape(shape as never, { x: 40, y: 0 }, container);
-      session.assertInvariants(`${file}: verschoben`);
+      session.assertInvariants(`${file}: moved`);
 
       const before = semanticSnapshot(session.definitions());
       const xml = await session.exportXml();
@@ -305,7 +305,7 @@ describe("Korpuslauf", () => {
       expect(semanticSnapshot(reopened.definitions())).toEqual(before);
 
       session.modeling.removeShape(session.shape(shape.id) as never);
-      session.assertInvariants(`${file}: gelöscht`);
+      session.assertInvariants(`${file}: deleted`);
 
       session.destroy();
       reopened.destroy();

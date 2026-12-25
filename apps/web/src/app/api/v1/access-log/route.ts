@@ -18,7 +18,8 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 // (`admin` is org-scoped), so those events are reviewed at the DB level only,
 // consistent with the append-only-log design shared with audit_log.
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin");
+  // [OP-523] The auditor (third line) reads the access log too.
+  const ctx = await withAuth("admin", "auditor");
   if (ctx instanceof Response) return ctx;
 
   const { page, limit, offset, searchParams } = paginate(req);

@@ -1,37 +1,38 @@
 /// <reference lib="dom" />
 
 /**
- * Ein Element ohne Maus in einen anderen Container legen.
+ * Move an element into another container without a mouse.
  *
- * **Die Lücke, die das schließt.** `STUFE2-B1-EDITOR.md` §7 und
- * `STUFE2-C-ABSCHLUSS.md` §5 nennen sie beide: „Containerwechsel nur mit der
- * Maus — die Tastatur legt frei oder angehängt an und verschiebt im Raster,
- * ‚in Container einfügen' fehlt". Für ein Pool-Diagramm ist das die spürbarste
- * Lücke der Tastaturbedienung überhaupt: eine Aktivität in die richtige Lane
- * zu bringen ist dort keine Zierde, sondern die Aussage des Diagramms — die
- * Lane sagt, *wer* den Schritt tut, und `flowNodeRef` hängt daran.
+ * **The gap this closes.** `STUFE2-B1-EDITOR.md` §7 and
+ * `STUFE2-C-ABSCHLUSS.md` §5 both name it: "Container change only with the
+ * mouse — the keyboard places free-standing or attached and moves on the grid;
+ * 'insert into container' is missing". For a pool diagram this is the most
+ * noticeable gap in keyboard operation of all: getting an activity into the
+ * right lane is not decoration there but the statement of the diagram — the
+ * lane says *who* performs the step, and `flowNodeRef` depends on it.
  *
- * **Warum eine Betriebsart und nicht eine Taste.** Ein Container ist kein
- * Nachbar in einer Reihe; welcher gemeint ist, kann eine Pfeiltaste nicht
- * ausdrücken. Deshalb dieselben drei Schritte wie beim Verbinden
- * (`ConnectMode`), mit denselben Tasten — wer eines kann, kann das andere:
+ * **Why a mode and not a key.** A container is not a neighbour in a row; an
+ * arrow key cannot express which one is meant. Hence the same three steps as
+ * for connecting (`ConnectMode`), with the same keys — whoever can do one can
+ * do the other:
  *
- *   1. Element wählen, Modus starten (`m`);
- *   2. mit `←`/`→` durch die **zulässigen** Container blättern — zulässig
- *      heißt `rules.allowed("elements.move", { shapes, target })`, also genau
- *      die Frage, die auch der Zug mit der Maus stellt;
- *   3. `Enter` legt hinein, `Escape` bricht ab.
+ *   1. choose the element, start the mode (`m`);
+ *   2. page through the **permitted** containers with `←`/`→` — permitted
+ *      means `rules.allowed("elements.move", { shapes, target })`, i.e.
+ *      exactly the question that dragging with the mouse asks too;
+ *   3. `Enter` puts it in, `Escape` cancels.
  *
- * **Wohin genau.** Das Element landet in der Mitte des Zielcontainers, aber
- * nur, wenn es dort auch hineinpasst: `placeInside` hält einen Rand von einer
- * halben Elementgröße ein. Ein Element, das exakt auf die Kante des Containers
- * gesetzt wird, gehört semantisch hinein und sieht aus, als läge es daneben —
- * und seit dem Auto-Resize würde der Container zusätzlich wachsen, was nach
- * einem Tastendruck niemand erwartet.
+ * **Where exactly.** The element lands in the middle of the target container,
+ * but only if it actually fits there: `placeInside` keeps a margin of half an
+ * element size. An element placed exactly on the container's edge belongs
+ * inside semantically yet looks as if it lay beside it — and since
+ * auto-resize the container would additionally grow, which nobody expects
+ * after a key press.
  */
 
 import type { EditorAnnouncer } from "./announce";
 import { describe } from "./ElementCreation";
+import { textFrom, type BpmnText } from "../i18n/text";
 import type { ElementCreation } from "./ElementCreation";
 import { midOf } from "./ConnectMode";
 import type {
@@ -53,11 +54,12 @@ interface ActiveMode {
   readonly shapes: readonly BpmnShape[];
   readonly candidates: readonly BpmnElement[];
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-019] Die Kandidaten, die **anheften** statt
-   * aufnehmen. Eine Aktivität ist kein Container — sie hat einen Rand. Beide
-   * Ziele stehen in derselben Liste, weil sie dieselbe Frage beantworten
-   * („wohin gehört das?") und weil ein zweiter Modus mit eigenen Tasten die
-   * Bedienung teilt, die B1 §1 ausdrücklich zusammenhalten will.
+   * [ARCTOS-FULL-2026-08-31 · OP-019] The candidates that **attach** rather
+   * than contain. An activity is not a container — it has a boundary. Both
+   * kinds of target are in the same list because they answer the same
+   * question ("where does this belong?") and because a second mode with keys
+   * of its own would split the interaction that B1 §1 explicitly wants to
+   * keep together.
    */
   readonly attachTargets: ReadonlySet<BpmnElement>;
   index: number;
@@ -76,6 +78,7 @@ export class ContainerMode {
   ];
 
   private active: ActiveMode | null = null;
+  private readonly text: BpmnText;
 
   constructor(
     eventBus: EventBusLike,
@@ -89,6 +92,7 @@ export class ContainerMode {
       get<T>(name: string, strict?: boolean): T | null;
     },
   ) {
+    this.text = textFrom(injector);
     eventBus.on(["diagram.clear", "diagram.destroy"], () => {
       this.reset();
     });
@@ -98,7 +102,7 @@ export class ContainerMode {
     return this.active !== null;
   }
 
-  /** Der gerade angebotene Container — für Tests und für die Ansage. */
+  /** The container currently offered — for tests and for the announcement. */
   current(): BpmnElement | undefined {
     const active = this.active;
     return active ? active.candidates[active.index] : undefined;
@@ -109,12 +113,11 @@ export class ContainerMode {
   }
 
   /**
-   * Startet den Containerwechsel für eine Auswahl.
+   * Starts the container change for a selection.
    *
-   * Angeboten wird die Wurzel und jeder Rahmen, der die Regeln passiert —
-   * Pools, Lanes und aufgeklappte Subprozesse. Der **bisherige** Container
-   * steht nicht in der Liste: ihn anzubieten hieße, einen Tastendruck für
-   * „nichts tun" zu verlangen.
+   * Offered are the root and every frame that passes the rules — pools,
+   * lanes and expanded subprocesses. The **current** container is not in the
+   * list: offering it would mean asking for a key press to "do nothing".
    */
   start(elements: readonly BpmnElement[]): boolean {
     this.reset();
@@ -125,7 +128,7 @@ export class ContainerMode {
         element.parent !== undefined,
     );
     if (shapes.length === 0) {
-      this.announcer.reject("Es ist kein Element ausgewählt.");
+      this.announcer.reject(this.text.t("editor.container.nothingSelected"));
       return false;
     }
     const current = shapes[0]?.parent;
@@ -142,12 +145,12 @@ export class ContainerMode {
         !this.containsAny(target, shapes),
     );
 
-    // [ARCTOS-FULL-2026-08-31 · OP-019] Zwei Arten von Ziel. Ein Container
-    // nimmt auf (`elements.move`), eine Aktivität heftet an (`shape.attach`) —
-    // und beim Anheften wird aus einem Zwischenereignis ein Randereignis.
-    // Angeboten wird das nur bei **einer** Form: ein Randereignis hat genau
-    // einen Wirt, und zwei Ereignisse gemeinsam anzuheften ist keine Handlung,
-    // die es in BPMN gibt.
+    // [ARCTOS-FULL-2026-08-31 · OP-019] Two kinds of target. A container
+    // contains (`elements.move`), an activity attaches (`shape.attach`) —
+    // and on attaching, an intermediate event becomes a boundary event.
+    // This is only offered for **one** shape: a boundary event has exactly
+    // one host, and attaching two events together is not an action that
+    // exists in BPMN.
     const attachTargets = new Set<BpmnElement>(
       shapes.length === 1
         ? reachable.filter(
@@ -161,9 +164,9 @@ export class ContainerMode {
     );
 
     const candidates = this.sortForReading(
-      // [ARCTOS-FULL-2026-08-31 · OP-033] Ein eingeklappter Subprozess ist
-      // als Ziel weiterhin zulässig — er ist ja sichtbar. Seine KINDER sind
-      // es nicht, und sie standen bisher als Container zur Auswahl.
+      // [ARCTOS-FULL-2026-08-31 · OP-033] A collapsed subprocess is still a
+      // permitted target — it is, after all, visible. Its CHILDREN are not,
+      // and until now they were offered as containers.
       reachable.filter(
         (target) =>
           attachTargets.has(target) ||
@@ -173,7 +176,9 @@ export class ContainerMode {
 
     if (candidates.length === 0) {
       this.announcer.reject(
-        `${describe(shapes[0] as BpmnElement)} lässt sich nach den BPMN-Regeln in keinen anderen Container legen.`,
+        this.text.t("editor.container.noTargets", {
+          element: describe(shapes[0] as BpmnElement, this.text),
+        }),
       );
       return false;
     }
@@ -181,14 +186,15 @@ export class ContainerMode {
     this.active = { shapes, candidates, attachTargets, index: 0 };
     this.mark(true);
     this.announcer.announce(
-      `Container wechseln für ${describe(shapes[0] as BpmnElement)}. ` +
-        `${countLabel(candidates.length)}. Pfeiltasten wählen, Eingabetaste legt hinein, Escape bricht ab. ` +
-        this.describeCurrent(),
+      `${this.text.t("editor.container.started", {
+        element: describe(shapes[0] as BpmnElement, this.text),
+        count: this.text.count("editor.container.targets", candidates.length),
+      })} ${this.describeCurrent()}`,
     );
     return true;
   }
 
-  /** Zum nächsten (`1`) oder vorigen (`-1`) Container. */
+  /** To the next (`1`) or previous (`-1`) container. */
   step(direction: 1 | -1): void {
     const active = this.active;
     if (!active) return;
@@ -200,7 +206,7 @@ export class ContainerMode {
     this.announcer.announce(this.describeCurrent());
   }
 
-  /** Legt die Auswahl in den gewählten Container. */
+  /** Puts the selection into the chosen container. */
   confirm(): BpmnElement | null {
     const active = this.active;
     if (!active) return null;
@@ -211,8 +217,8 @@ export class ContainerMode {
     const attaching = active.attachTargets.has(target);
     this.reset();
 
-    // [ARCTOS-FULL-2026-08-31 · OP-019] Der Rand ist kein Container: hier geht
-    // es über `attachExisting`, das anheftet **und** den Typ nachzieht.
+    // [ARCTOS-FULL-2026-08-31 · OP-019] The boundary is not a container: here
+    // the route is `attachExisting`, which attaches **and** updates the type.
     if (attaching) {
       const creation = this.injector.get<ElementCreation>(
         "elementCreation",
@@ -228,14 +234,17 @@ export class ContainerMode {
     this.modeling.moveElements(
       shapes,
       { x: destination.x - shape.x, y: destination.y - shape.y },
-      // Die Kandidatenliste hat nur Container durchgelassen (die Regel
-      // `elements.move` fragt ausdrücklich nach einem Ziel-Container), aber
-      // der Registry-Typ kennt diese Einschränkung nicht.
+      // The candidate list only let containers through (the rule
+      // `elements.move` explicitly asks for a target container), but the
+      // registry type does not know about this restriction.
       target as BpmnParent,
     );
     this.selection.select(shapes);
     this.announcer.announce(
-      `${describe(shape)} liegt jetzt in ${describe(target)}.`,
+      this.text.t("editor.container.moved", {
+        element: describe(shape, this.text),
+        target: describe(target, this.text),
+      }),
     );
     return target;
   }
@@ -243,7 +252,7 @@ export class ContainerMode {
   cancel(): void {
     if (!this.active) return;
     this.reset();
-    this.announcer.announce("Abgebrochen.");
+    this.announcer.announce(this.text.t("editor.container.cancelled"));
   }
 
   // -------------------------------------------------------------------------
@@ -260,7 +269,7 @@ export class ContainerMode {
       if (on) this.canvas.addMarker(target, CONTAINER_MARKER);
       else this.canvas.removeMarker(target, CONTAINER_MARKER);
     } catch {
-      // Ein Element ohne Grafik ist hier kein Fehler.
+      // An element without graphics is not an error here.
     }
   }
 
@@ -268,8 +277,16 @@ export class ContainerMode {
     const active = this.active;
     const target = this.current();
     if (!active || !target) return "";
-    const what = active.attachTargets.has(target) ? "Anheften an" : "Container";
-    return `${what} ${String(active.index + 1)} von ${String(active.candidates.length)}: ${describe(target)}.`;
+    return this.text.t(
+      active.attachTargets.has(target)
+        ? "editor.container.currentAttach"
+        : "editor.container.currentContainer",
+      {
+        index: active.index + 1,
+        total: active.candidates.length,
+        target: describe(target, this.text),
+      },
+    );
   }
 
   private root(): BpmnElement | undefined {
@@ -280,7 +297,7 @@ export class ContainerMode {
     }
   }
 
-  /** Ein Element darf nicht in sein eigenes Kind wandern. */
+  /** An element must not move into its own child. */
   private containsAny(
     target: BpmnElement,
     shapes: readonly BpmnShape[],
@@ -295,7 +312,7 @@ export class ContainerMode {
     return false;
   }
 
-  /** Lesereihenfolge: oben vor unten, links vor rechts, dann Kennung. */
+  /** Reading order: top before bottom, left before right, then identifier. */
   private sortForReading(elements: readonly BpmnElement[]): BpmnElement[] {
     return [...elements].sort((a, b) => {
       const pa = midOf(a);
@@ -307,19 +324,13 @@ export class ContainerMode {
 
 export default ContainerMode;
 
-function countLabel(count: number): string {
-  return count === 1
-    ? "ein zulässiger Container"
-    : `${String(count)} zulässige Container`;
-}
-
 /**
- * Wohin das Element im Zielcontainer kommt.
+ * Where the element goes in the target container.
  *
- * Die Mitte, aber mit einem Rand von einer halben Elementgröße — sonst ragt
- * die Form über die Kontur hinaus (und löste seit dem Auto-Resize zusätzlich
- * ein Wachstum aus, das nach einem Tastendruck niemand erwartet). Ein Ziel
- * ohne Geometrie (die Wurzel) lässt das Element, wo es ist.
+ * The middle, but with a margin of half an element size — otherwise the shape
+ * sticks out beyond the outline (and, since auto-resize, would additionally
+ * trigger a growth that nobody expects after a key press). A target without
+ * geometry (the root) leaves the element where it is.
  */
 export function placeInside(
   target: BpmnElement,

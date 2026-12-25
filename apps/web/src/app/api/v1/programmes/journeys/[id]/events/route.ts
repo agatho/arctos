@@ -1,5 +1,5 @@
 // GET /api/v1/programmes/journeys/[id]/events
-// Append-only Event-Log einer Journey (paginiert).
+// Append-only event log of a journey (paginated).
 
 import { db, programmeJourney, programmeJourneyEvent } from "@grc/db";
 import { requireModule } from "@grc/auth";

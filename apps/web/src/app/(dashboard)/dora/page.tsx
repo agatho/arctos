@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DoraDashboard } from "@grc/shared";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
+import { ModuleGate } from "@/components/module/module-gate";
 
-export default function DoraDashboardPage() {
+function DoraDashboardPageContent() {
   const t = useTranslations("dora");
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert
-  // wie vorher `null`.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields `null`, as
+  // before.
   const { data = null, isPending: loading } = useQuery<DoraDashboard | null>({
     queryKey: ["dora", "dashboard"],
     queryFn: async () => {
@@ -180,5 +181,14 @@ export default function DoraDashboardPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function DoraDashboardPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <DoraDashboardPageContent />
+    </ModuleGate>
   );
 }

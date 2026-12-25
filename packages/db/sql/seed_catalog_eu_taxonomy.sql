@@ -15,6 +15,21 @@ VALUES (
   ARRAY['esg']
 ) ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "eu_taxonomy_2023" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('eu_taxonomy_2023', 'EU-Taxonomie – nachhaltige Wirtschaftstätigkeiten', 'EU-Taxonomieverordnung: 6 Umweltziele mit technischen Bewertungskriterien, DNSH-Kriterien (keine erhebliche Beeinträchtigung) und Mindestschutz. Verpflichtend für Unternehmen, die nach der CSRD berichten.')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (id, catalog_id, code, name, name_de, description, level, sort_order, status)
 SELECT gen_random_uuid(), c.id, e.code, e.name, e.name_de, e.description, e.level, e.sort_order, 'active'
 FROM catalog c
@@ -36,3 +51,36 @@ CROSS JOIN (VALUES
 ) AS e(code, name, name_de, description, level, sort_order)
 WHERE c.source = 'eu_taxonomy_2023'
 ON CONFLICT (catalog_id, code) DO NOTHING;
+
+-- >>> [OP-492] translations for "eu_taxonomy_2023" — generated from sql/catalog-i18n/eu_taxonomy_2023.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('OBJ1', NULL, 'Klimaschutz', NULL, 'Wesentlicher Beitrag zur Stabilisierung der Treibhausgaskonzentrationen im Einklang mit dem Übereinkommen von Paris.'),
+  ('OBJ2', NULL, 'Anpassung an den Klimawandel', NULL, 'Wesentlicher Beitrag zur Verringerung oder Vermeidung nachteiliger Auswirkungen des derzeitigen oder erwarteten Klimas.'),
+  ('OBJ3', NULL, 'Nachhaltige Nutzung und Schutz von Wasser- und Meeresressourcen', NULL, 'Wesentlicher Beitrag zur Erreichung eines guten Zustands der Gewässer.'),
+  ('OBJ4', NULL, 'Übergang zur Kreislaufwirtschaft', NULL, 'Wesentlicher Beitrag zur Kreislaufwirtschaft einschließlich Abfallvermeidung und Recycling.'),
+  ('OBJ5', NULL, 'Vermeidung und Verminderung der Umweltverschmutzung', NULL, 'Wesentlicher Beitrag zur Vermeidung oder Verringerung von Schadstoffemissionen.'),
+  ('OBJ6', NULL, 'Schutz der Biodiversität und Ökosysteme', NULL, 'Wesentlicher Beitrag zum Schutz, zur Erhaltung oder zur Wiederherstellung der Biodiversität.'),
+  ('DNSH', NULL, 'Keine erhebliche Beeinträchtigung', NULL, 'Die Tätigkeit beeinträchtigt keines der übrigen fünf Umweltziele erheblich (Do No Significant Harm).'),
+  ('MS', NULL, 'Mindestschutz', NULL, 'Einhaltung der OECD-Leitsätze, der UN-Leitprinzipien für Wirtschaft und Menschenrechte und der ILO-Kernarbeitsnormen.'),
+  ('ART8', NULL, 'Artikel 8 Offenlegung', NULL, 'Leistungsindikatoren (KPIs) zu taxonomiefähigen und taxonomiekonformen Umsatzerlösen, Investitionsausgaben (CapEx) und Betriebsausgaben (OpEx).'),
+  ('KPI-T', NULL, 'Umsatz-KPI', NULL, 'Anteil der taxonomiefähigen und taxonomiekonformen Umsatzerlöse.'),
+  ('KPI-C', NULL, 'CapEx-KPI', NULL, 'Anteil der taxonomiefähigen und taxonomiekonformen Investitionsausgaben.'),
+  ('KPI-O', NULL, 'OpEx-KPI', NULL, 'Anteil der taxonomiefähigen und taxonomiekonformen Betriebsausgaben.'),
+  ('TSC', NULL, 'Technische Bewertungskriterien', NULL, 'Tätigkeitsspezifische Kriterien, anhand derer ein wesentlicher Beitrag festgestellt wird.'),
+  ('NACE', NULL, 'NACE-Aktivitätszuordnung', NULL, 'Zuordnung der taxonomiefähigen Tätigkeiten zu NACE-Codes.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'eu_taxonomy_2023'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

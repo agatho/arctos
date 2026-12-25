@@ -37,6 +37,7 @@ import type {
   KriTrend,
 } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel } from "@/lib/enum-label";
 // [WP12 · S14-13] Dialog semantics for the hand-built drawer below.
 import { ModalBackdrop, useModalDialog } from "@/components/ui/modal-shell";
 import { fetchAllPages } from "@/lib/api-client";
@@ -95,6 +96,7 @@ function KriSparkline({
   alertStatus: KriAlertStatus;
   height?: number;
 }) {
+  const tRisk = useTranslations("risk");
   const { formatDate } = useDateFormat();
   const data = [...measurements]
     .sort(
@@ -112,7 +114,7 @@ function KriSparkline({
         className="flex items-center justify-center text-xs text-gray-400"
         style={{ height }}
       >
-        Not enough data
+        {tRisk("chartState.notEnoughData")}
       </div>
     );
   }
@@ -152,6 +154,7 @@ function KriSlideOver({
   t: ReturnType<typeof useTranslations>;
 }) {
   const tCommon = useTranslations("common");
+  const tRisk = useTranslations("risk");
   const { formatDate } = useDateFormat();
   const chartData = [...measurements]
     .sort(
@@ -242,7 +245,7 @@ function KriSlideOver({
               </ResponsiveContainer>
             ) : (
               <div className="flex items-center justify-center h-[200px] text-sm text-gray-400">
-                Not enough data for chart
+                {tRisk("chartState.notEnoughDataForChart")}
               </div>
             )}
           </div>
@@ -284,7 +287,9 @@ function KriSlideOver({
               {t("measurementHistory")}
             </h3>
             {measurements.length === 0 ? (
-              <p className="text-sm text-gray-400">No measurements</p>
+              <p className="text-sm text-gray-400">
+                {tRisk("chartState.noMeasurements")}
+              </p>
             ) : (
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <table className="w-full text-sm">
@@ -313,7 +318,9 @@ function KriSlideOver({
                         <td className="py-2 px-3 text-right font-medium">
                           {m.value}
                         </td>
-                        <td className="py-2 px-3 text-gray-500">{m.source}</td>
+                        <td className="py-2 px-3 text-gray-500">
+                          {enumLabel(t, "sources", m.source)}
+                        </td>
                         <td className="py-2 px-3 text-gray-400 text-xs truncate max-w-[120px]">
                           {m.notes ?? "-"}
                         </td>
@@ -355,12 +362,12 @@ function KriDashboardContent() {
   // Fetch KRIs
   // ---------------------------------------------------------------------------
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade-, Daten- und Fehlerzustand (Muster
-  // aus Welle 7b, `catalogs/objects/page.tsx`). Alle drei Filter gehen in
-  // die Anfrage und stehen deshalb im Schluessel. Liste und Messwert-Cache
-  // kommen aus EINER Abfrage; ein Fehler von `fetchAllPages` landet wie
-  // vorher im Fehlerzustand.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading, data and error state (pattern from
+  // Wave 7b, `catalogs/objects/page.tsx`). All three filters go into the
+  // request and are therefore part of the key. The list and the
+  // measurement cache come from ONE query; an error from `fetchAllPages`
+  // ends up in the error state, as before.
   const {
     data,
     isPending: loading,
@@ -372,10 +379,10 @@ function KriDashboardContent() {
   }>({
     queryKey: ["kris", "list", statusFilter, riskFilter, frequencyFilter],
     queryFn: async () => {
-      // [ARCTOS-FULL-2026-08-31 · OP-050] `limit: "200"` ⇒ 422. Der Fehler
-      // wurde immerhin gesetzt — die KRI-Seite war also nicht leer, sondern
-      // dauerhaft im Fehlerzustand. Die Route erlaubt selbst höchstens 200
-      // KRIs pro Mandant, zwei Seiten à 100 reichen also immer.
+      // [ARCTOS-FULL-2026-08-31 · OP-050] `limit: "200"` ⇒ 422. The error
+      // did at least get set — the KRI page was therefore not empty but
+      // permanently in the error state. The route itself allows at most 200
+      // KRIs per tenant, so two pages of 100 are always enough.
       const params: Record<string, string> = {};
       if (statusFilter !== "all") params.alertStatus = statusFilter;
       if (riskFilter) params.riskId = riskFilter;

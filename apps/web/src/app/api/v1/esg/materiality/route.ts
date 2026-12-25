@@ -1,7 +1,7 @@
-import { db, materialityAssessment } from "@grc/db";
+import { db, esgMaterialityAssessment } from "@grc/db";
 import { createMaterialityAssessmentSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, desc } from "drizzle-orm";
+import { and, eq, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -12,6 +12,14 @@ import {
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+
+// [OP-536] The list and the create flow work on esg_materiality_assessment,
+// the table the detail page, the topics, the votes, the matrix, finalize,
+// the ESG dashboard, the report export and the completeness check read.
+// Until now they used materiality_assessment, so a year created here showed
+// in the list and answered 404 on its own detail page. Migration 0537 carries
+// the years that exist only in materiality_assessment over; that table stays
+// the container of the IRO rows read by /esg/materiality/[year]/iro.
 
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth(
@@ -25,16 +33,22 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const moduleCheck = await requireModule("esg", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
   const url = new URL(req.url);
-  const { limit, offset } = paginate(url.searchParams);
+  const { page, limit, offset } = paginate(url.searchParams);
   const rows = await db
     .select()
-    .from(materialityAssessment)
-    .where(eq(materialityAssessment.orgId, ctx.orgId))
-    .orderBy(desc(materialityAssessment.reportingPeriodYear))
+    .from(esgMaterialityAssessment)
+    .where(eq(esgMaterialityAssessment.orgId, ctx.orgId))
+    .orderBy(desc(esgMaterialityAssessment.reportingYear))
     .limit(limit)
     .offset(offset);
-  return paginatedResponse(rows, rows.length, limit, offset);
+  // [OP-369] The total was the length of this page.
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(esgMaterialityAssessment)
+    .where(eq(esgMaterialityAssessment.orgId, ctx.orgId));
+  return paginatedResponse(rows, total, page, limit);
 });
+
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth(
     "admin",
@@ -51,14 +65,34 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { error: "Validation failed", details: body.error.flatten() },
       { status: 422 },
     );
+
+  // One assessment per organisation and reporting year (ema_org_year_idx).
+  const [existing] = await db
+    .select({ id: esgMaterialityAssessment.id })
+    .from(esgMaterialityAssessment)
+    .where(
+      and(
+        eq(esgMaterialityAssessment.orgId, ctx.orgId),
+        eq(esgMaterialityAssessment.reportingYear, body.data.reportingYear),
+      ),
+    );
+  if (existing) {
+    return Response.json(
+      {
+        error: `An assessment for ${body.data.reportingYear} already exists`,
+        code: "materiality_year_exists",
+      },
+      { status: 409 },
+    );
+  }
+
   const created = await withAuditContext(ctx, async (tx) => {
     const [row] = await tx
-      .insert(materialityAssessment)
+      .insert(esgMaterialityAssessment)
       .values({
         orgId: ctx.orgId,
-        reportingPeriodYear: body.data.reportingYear,
-        financialThreshold: { scoreThreshold: 50 },
-        impactThreshold: { scoreThreshold: 50 },
+        reportingYear: body.data.reportingYear,
+        status: "draft",
         createdBy: ctx.userId,
       })
       .returning();

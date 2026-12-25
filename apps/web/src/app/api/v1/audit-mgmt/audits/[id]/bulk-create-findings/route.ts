@@ -14,25 +14,27 @@ import { checklistResultToFindingSeverity } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
 // POST /api/v1/audit-mgmt/audits/[id]/bulk-create-findings
 //
-// Legt für jedes NC-Item ohne verknüpftes Finding automatisch ein Finding
-// an. Severity wird aus result gemappt (checklistResultToFindingSeverity),
-// Title aus criterionReference + Frage-Kurzform, Description aus Notes +
-// Korrekturmaßnahmen-Vorschlag.
+// Automatically creates a finding for every NC item without a linked
+// finding. Severity is mapped from result (checklistResultToFindingSeverity),
+// title from criterionReference + short form of the question, description
+// from notes + suggested corrective action.
 //
-// Extrem zeitsparend, wenn ein Auditor am Ende der Field-Work-Phase
-// 20 NC-Items in einem Rutsch zu Findings weiterleiten will, statt jedes
-// einzeln über den create-finding-Dialog zu klicken.
+// A big time saver when an auditor at the end of the fieldwork phase
+// wants to forward 20 NC items to findings in one go, instead of clicking
+// through each one individually via the create-finding dialog.
 //
-// Der „ncWithoutFinding"-Count aus closure-readiness fällt danach auf 0.
+// The "ncWithoutFinding" count from closure-readiness then drops to 0.
 //
-// Duplicate-Prevention: existiert bereits ein Finding für das Audit mit
-// exakt gleichem Title, wird ein NEUES Finding übersprungen (Item wird
-// dennoch als „processed" gezählt).
+// Duplicate prevention: if a finding with exactly the same title already
+// exists for the audit, a NEW finding is skipped (the item is still
+// counted as "processed").
 export const POST = withErrorHandler(async function POST(
   req: Request,
   { params }: RouteParams,
@@ -43,6 +45,12 @@ export const POST = withErrorHandler(async function POST(
 
   const moduleCheck = await requireModule("audit", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
+  // [OP-532] Text written into the findings is a record every member reads:
+  // the organisation's default language (`serverOutput.records.audit`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.audit",
+  );
 
   // 1. Audit + NC-Items holen
   const [auditRow] = await db
@@ -93,7 +101,7 @@ export const POST = withErrorHandler(async function POST(
     });
   }
 
-  // 2. Existierende Finding-Titles für dieses Audit — Duplicate-Prevention
+  // 2. Existing finding titles for this audit — duplicate prevention
   const existingFindings = await db
     .select({ title: finding.title })
     .from(finding)
@@ -133,7 +141,7 @@ export const POST = withErrorHandler(async function POST(
         [
           item.notes ?? "",
           item.correctiveActionSuggestion
-            ? `\nVorschlag Korrekturmaßnahme:\n${item.correctiveActionSuggestion}`
+            ? `\n${recordText("correctiveActionSuggestion")}:\n${item.correctiveActionSuggestion}`
             : "",
         ]
           .join("")

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryBoolean } from "./query-boolean";
 
 // Sprint 69: AI Regulatory Change Agent Zod Schemas
 
@@ -17,7 +18,7 @@ export const createRegulatorySourceSchema = z.object({
   jurisdiction: z.string().min(1).max(100),
   frameworks: z.array(z.string().max(100)).max(20).optional(),
   fetchFrequencyHours: z.number().int().min(1).max(720).default(24),
-  parserConfig: z.record(z.unknown()).optional(),
+  parserConfig: z.record(z.string(), z.unknown()).optional(),
   isActive: z.boolean().default(true),
 });
 
@@ -29,7 +30,7 @@ export const regulatorySourceQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   jurisdiction: z.string().max(100).optional(),
   sourceType: z.string().max(50).optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: queryBoolean.optional(),
 });
 
 // ─── Regulatory Change ───────────────────────────────────────
@@ -63,7 +64,7 @@ export const updateRegulatoryChangeSchema = z.object({
 // ─── Impact Assessment ───────────────────────────────────────
 
 export const createImpactAssessmentSchema = z.object({
-  changeId: z.string().uuid(),
+  changeId: z.string().guid(),
   impactLevel: z.enum(["critical", "high", "medium", "low", "none"]),
   impactAreas: z
     .array(
@@ -104,7 +105,7 @@ export const impactAssessmentQuerySchema = z.object({
 // ─── Regulatory Calendar ─────────────────────────────────────
 
 export const createRegulatoryCalendarEventSchema = z.object({
-  changeId: z.string().uuid().optional(),
+  changeId: z.string().guid().optional(),
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
   eventType: z.enum([
@@ -118,7 +119,7 @@ export const createRegulatoryCalendarEventSchema = z.object({
   framework: z.string().max(100).optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).default("medium"),
   reminderDays: z.number().int().min(0).max(365).default(30),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 export const updateRegulatoryCalendarEventSchema = z.object({
@@ -127,7 +128,7 @@ export const updateRegulatoryCalendarEventSchema = z.object({
   eventDate: z.string().optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).optional(),
   isCompleted: z.boolean().optional(),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 export const calendarEventQuerySchema = z.object({
@@ -137,7 +138,7 @@ export const calendarEventQuerySchema = z.object({
   to: z.string().optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).optional(),
   eventType: z.string().max(50).optional(),
-  isCompleted: z.coerce.boolean().optional(),
+  isCompleted: queryBoolean.optional(),
 });
 
 // ─── Regulatory Digest ───────────────────────────────────────

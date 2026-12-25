@@ -179,13 +179,22 @@ export const aiHumanOversightLog = pgTable(
     orgId: uuid("org_id")
       .notNull()
       .references(() => organization.id),
+    // [OP-350] No cascade, as in the database since 0085: an oversight log is
+    // Art. 14 evidence and must not disappear with its AI system, which is
+    // soft-deleted (deleted_at) anyway. The Drizzle side said "cascade".
     aiSystemId: uuid("ai_system_id")
       .notNull()
-      .references(() => aiSystem.id, { onDelete: "cascade" }),
+      .references(() => aiSystem.id),
     logType: varchar("log_type", { length: 50 }).notNull(), // decision_override | intervention | monitoring_check | bias_review | performance_review
     description: text("description"),
     riskLevel: varchar("risk_level", { length: 20 }), // low | medium | high | critical
     actionTaken: text("action_taken"),
+    // [OP-350] Migration 0497. Accepted by createAiOversightLogSchema and
+    // dropped on insert until then, for want of a column.
+    aiDecision: text("ai_decision"),
+    humanDecision: text("human_decision"),
+    overrideReason: text("override_reason"),
+    affectedCount: integer("affected_count"), // CHECK >= 0
     reviewedBy: uuid("reviewed_by").references(() => user.id),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })

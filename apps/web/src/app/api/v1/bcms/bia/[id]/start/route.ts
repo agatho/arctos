@@ -49,10 +49,12 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
   }
 
   if (bia.status !== "draft") {
-    const msg = `BIA status '${bia.status}' — start nur von 'draft' möglich`;
+    const msg = `BIA status '${bia.status}' — start is only possible from 'draft'`;
     return Response.json(
       {
         error: msg,
+        // [OP-532] The page shows the catalogue sentence of this code.
+        detailCode: "status_precondition",
         fieldErrors: { status: [msg] },
       },
       { status: 422 },
@@ -147,12 +149,12 @@ export const POST = withErrorHandler<RouteParams>(async function POST(
       nextSteps: [
         {
           step: "score_process_impacts",
-          label: "Process-Impacts mit MTPD/RTO/RPO scoren",
+          label: "Score the process impacts with MTPD/RTO/RPO",
           endpoint: "/api/v1/bcms/bia/{id}/process-impacts",
         },
         {
           step: "finalize",
-          label: "Wenn Gate B2 (Coverage) erreicht: in_progress → review",
+          label: "Once gate B2 (coverage) is reached: in_progress → review",
           endpoint: `/api/v1/bcms/bia/${id}/finalize`,
         },
       ],

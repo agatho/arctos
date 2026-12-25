@@ -22,10 +22,10 @@ interface DrillResultsTabProps {
 }
 
 const OUTCOME_STYLES: Record<string, string> = {
-  // [ARCTOS-FULL-2026-08-31 · OP-049] 4,497:1. Grün ist der einzige
-  // Farbton, dessen -100/-700-Paar die 4,5:1 verfehlt — rot, gelb,
-  // orange, blau, teal, lila liegen alle darüber. Deshalb steht hier
-  // -800, während die Nachbarzeilen auf -700 bleiben.
+  // [ARCTOS-FULL-2026-08-31 · OP-049] 4.497:1. Green is the only hue
+  // whose -100/-700 pair misses 4.5:1 — red, yellow, orange, blue, teal,
+  // purple are all above it. That is why this line has -800 while the
+  // neighbouring lines stay at -700.
   passed: "bg-green-100 text-green-800 border-green-300",
   partial: "bg-yellow-100 text-yellow-700 border-yellow-300",
   failed: "bg-red-100 text-red-700 border-red-300",

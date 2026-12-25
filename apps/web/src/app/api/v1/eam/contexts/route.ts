@@ -7,10 +7,18 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { checkOrgRefs } from "@/lib/org-refs";
 
 // GET /api/v1/eam/contexts — List contexts
 export const GET = withErrorHandler(async function GET(req: Request) {
-  const ctx = await withAuth("admin", "risk_manager", "viewer");
+  const ctx = await withAuth(
+    "admin",
+    "risk_manager",
+    "ciso",
+    "process_owner",
+    "auditor",
+    "viewer",
+  );
   if (ctx instanceof Response) return ctx;
 
   const moduleCheck = await requireModule("eam", ctx.orgId, req.method);
@@ -36,6 +44,16 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   const parsed = createContextSchema.safeParse(body);
   if (!parsed.success)
     return Response.json({ error: parsed.error.flatten() }, { status: 422 });
+  // [OP-389] Referenced ids are checked against the organisation; a
+  // foreign-key check does not go through row-level security.
+  const refError = await checkOrgRefs(ctx.orgId, [
+    {
+      field: "predecessorContextId",
+      id: parsed.data.predecessorContextId,
+      table: eamContext,
+    },
+  ]);
+  if (refError) return refError;
 
   // If isDefault, ensure no other default exists (handled by partial unique index)
   const created = await db
@@ -66,6 +84,16 @@ export const PUT = withErrorHandler(async function PUT(req: Request) {
   const parsed = updateContextSchema.safeParse(body);
   if (!parsed.success)
     return Response.json({ error: parsed.error.flatten() }, { status: 422 });
+  // [OP-389] Referenced ids are checked against the organisation; a
+  // foreign-key check does not go through row-level security.
+  const refError = await checkOrgRefs(ctx.orgId, [
+    {
+      field: "predecessorContextId",
+      id: parsed.data.predecessorContextId,
+      table: eamContext,
+    },
+  ]);
+  if (refError) return refError;
 
   const updated = await db
     .update(eamContext)

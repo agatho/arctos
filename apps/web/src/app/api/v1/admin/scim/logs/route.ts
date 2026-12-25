@@ -51,9 +51,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     WHERE ${whereClause}
   `);
 
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-076] `paginatedResponse` ist
-  // generisch; noetig ist eine Elementform, nicht das Abschalten der
-  // Pruefung.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-076] `paginatedResponse` is
+  // generic; what is needed is an element shape, not switching off the
+  // check.
   return paginatedResponse(
     items as unknown as Array<Record<string, unknown>>,
     total,

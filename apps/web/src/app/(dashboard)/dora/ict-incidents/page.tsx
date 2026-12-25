@@ -1,12 +1,14 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { DoraIctIncident } from "@grc/shared";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleGate } from "@/components/module/module-gate";
 
 const CLASS_COLORS: Record<string, string> = {
   major: "bg-red-100 text-red-900",
@@ -14,12 +16,13 @@ const CLASS_COLORS: Record<string, string> = {
   minor: "bg-yellow-100 text-yellow-900",
 };
 
-export default function DoraIctIncidentsPage() {
+function DoraIctIncidentsPageContent() {
   const t = useTranslations("dora");
+  const label = useEnumLabel();
   const { formatDate } = useDateFormat();
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const { data: rows = [], isPending: loading } = useQuery<DoraIctIncident[]>({
     queryKey: ["dora", "ict-incidents"],
     queryFn: async () => {
@@ -54,15 +57,19 @@ export default function DoraIctIncidentsPage() {
                   {inc.incidentCode} - {inc.title}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {inc.incidentType} | {t("detected")}:{" "}
-                  {formatDate(inc.detectedAt)}
+                  {enumLabel(t, "values.incidentType", inc.incidentType)} |{" "}
+                  {t("detected")}: {formatDate(inc.detectedAt)}
                 </p>
               </div>
               <div className="flex gap-2">
                 <Badge className={CLASS_COLORS[inc.classification] ?? ""}>
-                  {inc.classification}
+                  {enumLabel(
+                    t,
+                    "values.incidentClassification",
+                    inc.classification,
+                  )}
                 </Badge>
-                <Badge variant="outline">{inc.status}</Badge>
+                <Badge variant="outline">{label("status", inc.status)}</Badge>
               </div>
             </CardContent>
           </Card>
@@ -74,5 +81,14 @@ export default function DoraIctIncidentsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// [OP-529] Nothing below the gate fetches while the module is off.
+export default function DoraIctIncidentsPage() {
+  return (
+    <ModuleGate moduleKey="erm">
+      <DoraIctIncidentsPageContent />
+    </ModuleGate>
   );
 }

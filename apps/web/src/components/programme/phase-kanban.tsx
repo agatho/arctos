@@ -1,14 +1,18 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
 import Link from "next/link";
 import { ProgrammeStepStatusBadge } from "./programme-status-badge";
 import { ProgrammeProgressBar } from "./programme-progress-bar";
+import { programmeName } from "@/lib/programme/programme-text";
 
 export interface KanbanPhase {
   id: string;
   code: string;
   name: string;
+  /** [OP-533] German template text; shown to German readers. */
+  nameDe?: string | null;
   status: string;
   progressPercent: string | number;
   pdcaPhase: string;
@@ -20,6 +24,7 @@ export interface KanbanStep {
   id: string;
   code: string;
   name: string;
+  nameDe?: string | null;
   phaseId: string;
   status: string;
   ownerId: string | null;
@@ -36,6 +41,8 @@ interface Props {
 
 export function PhaseKanban({ journeyId, phases, steps }: Props) {
   const t = useTranslations("programme");
+  const locale = useLocale();
+  const { formatDay } = useDateFormat();
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -54,7 +61,9 @@ export function PhaseKanban({ journeyId, phases, steps }: Props) {
               <div className="text-xs uppercase tracking-wide text-slate-500">
                 {t(`pdcaPhase.${phase.pdcaPhase}`)}
               </div>
-              <div className="mt-1 font-semibold">{phase.name}</div>
+              <div className="mt-1 font-semibold">
+                {programmeName(locale, phase)}
+              </div>
               <div className="mt-2 flex items-center gap-2">
                 <ProgrammeProgressBar percent={pct} />
                 <span className="font-mono text-xs text-slate-500">
@@ -79,12 +88,12 @@ export function PhaseKanban({ journeyId, phases, steps }: Props) {
                       {step.isMilestone && (
                         <span
                           className="mr-1 inline-block rounded bg-amber-200 px-1 text-xs font-semibold text-amber-900"
-                          aria-label="milestone"
+                          aria-label={t("step.milestone")}
                         >
                           ★
                         </span>
                       )}
-                      {step.name}
+                      {programmeName(locale, step)}
                     </span>
                     <ProgrammeStepStatusBadge status={step.status} />
                   </div>
@@ -96,7 +105,7 @@ export function PhaseKanban({ journeyId, phases, steps }: Props) {
                       </span>
                     )}
                     {step.dueDate && (
-                      <span className="ml-auto">{step.dueDate}</span>
+                      <span className="ml-auto">{formatDay(step.dueDate)}</span>
                     )}
                   </div>
                 </Link>

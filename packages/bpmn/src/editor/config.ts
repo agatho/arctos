@@ -1,20 +1,21 @@
 /**
- * `editorConfig` — ein Ort für die zwei Achsen aus Plan §2.4.
+ * `editorConfig` — one place for the two axes from Plan §2.4.
  *
- * **Achse 1, der Modus,** wird nicht hier entschieden, sondern durch die
- * Modulliste: `read` registriert die Bearbeitungsmodule schlicht nicht
- * (`src/viewer/modules.ts`, `modulesFor`). Dieser Dienst *liest* das Ergebnis
- * ab — `editable` ist wahr, wenn `modeling` im Container steht — statt es ein
- * zweites Mal zu behaupten. Zwei Wahrheiten über denselben Zustand sind der
- * kürzeste Weg zu einer Palette, die Knöpfe anbietet, die nichts tun.
+ * **Axis 1, the mode,** is not decided here but by the module list: `read`
+ * simply does not register the editing modules (`src/viewer/modules.ts`,
+ * `modulesFor`). This service *reads off* the result — `editable` is true when
+ * `modeling` is in the container — instead of asserting it a second time. Two
+ * truths about the same state are the shortest route to a palette offering
+ * buttons that do nothing.
  *
- * **Achse 2, `chrome`,** ist die Ergänzung, die der Plan verlangt: `full` zeigt
- * Bedienelemente auch dann, wenn nicht bearbeitet werden darf — deaktiviert und
- * mit Begründung, weil ein fehlendes Recht sichtbar sein soll. `minimal` lässt
- * sie weg, weil im Mitarbeiterportal niemand eine dauerhaft graue
- * Werkzeugleiste sehen will.
+ * **Axis 2, `chrome`,** is the addition the plan asks for: `full` shows
+ * controls even when editing is not allowed — disabled and with a reason,
+ * because a missing permission should be visible. `minimal` leaves them out,
+ * because nobody in the employee portal wants to see a permanently greyed-out
+ * toolbar.
  */
 
+import { DEFAULT_BPMN_TEXT, textFrom } from "../i18n/text";
 import { paletteCatalog } from "./catalog";
 import type { EditorChrome, EditorConfig, PaletteItem } from "./types";
 
@@ -22,12 +23,14 @@ interface InjectorLike {
   get<T>(name: string, strict?: boolean): T | null;
 }
 
-export const DEFAULT_DISABLED_REASON =
-  "Bearbeitung erfordert die Rolle Prozessmodellierer.";
+/** English; a host passes its own via `disabledReason` or `translate`. */
+export const DEFAULT_DISABLED_REASON = DEFAULT_BPMN_TEXT.t(
+  "editor.disabledReason",
+);
 
-/** Rasterschritt beim Verschieben per Tastatur (Plan: „Rasterschritte"). */
+/** Grid step when moving by keyboard (plan: "grid steps"). */
 export const DEFAULT_GRID_STEP = 20;
-/** Feiner Schritt, wenn Alt gedrückt ist. */
+/** Fine step while Alt is held. */
 export const DEFAULT_FINE_STEP = 1;
 
 export class EditorConfiguration {
@@ -45,29 +48,34 @@ export class EditorConfiguration {
   constructor(injector: InjectorLike, config?: EditorConfig | null) {
     this.injector = injector;
     const options = config ?? {};
+    const text = textFrom(injector);
     this.chrome = options.chrome ?? "full";
-    this.disabledReason = options.disabledReason ?? DEFAULT_DISABLED_REASON;
+    this.disabledReason =
+      options.disabledReason ?? text.t("editor.disabledReason");
     this.gridStep = options.gridStep ?? DEFAULT_GRID_STEP;
     this.fineStep = options.fineStep ?? DEFAULT_FINE_STEP;
     this.explicitEditable = options.editable;
-    this.paletteItems = paletteCatalog({
-      items: options.paletteItems,
-      exclude: options.hidePaletteItems,
-    });
+    this.paletteItems = paletteCatalog(
+      {
+        items: options.paletteItems,
+        exclude: options.hidePaletteItems,
+      },
+      text,
+    );
   }
 
   /**
-   * Darf in dieser Instanz bearbeitet werden?
+   * May this instance be edited?
    *
-   * Die Antwort steht in der Modulliste, nicht in einer Option: ohne
-   * `modeling` gibt es kein Kommando, das etwas ändern könnte.
+   * The answer lies in the module list, not in an option: without `modeling`
+   * there is no command that could change anything.
    */
   get editable(): boolean {
     if (this.explicitEditable !== undefined) return this.explicitEditable;
     return this.injector.get("modeling", false) !== null;
   }
 
-  /** Werden Bedienelemente überhaupt gezeigt? */
+  /** Are controls shown at all? */
   get showsChrome(): boolean {
     return this.editable || this.chrome === "full";
   }

@@ -42,7 +42,22 @@ export default defineConfig({
     // Deliberately NOT patched with a per-test timeout — a third argument to
     // it() silently beats this value, which is how nine files kept failing at
     // 15000ms while this line said otherwise.
-    testTimeout: 30000,
+    //
+    // [OP-307] 60s since 2026-10-21. With three lanes running full jobs side
+    // by side, cold route-module imports in the first test of a file took
+    // longer than 30 s on their own: ai-router-health, set-password,
+    // auth-switch-org and findings-cross-module-links timed out in five PR
+    // runs that night and passed on rerun, none of them touched by the PR.
+    // Same argument as above: a hang still fails, inside the job's timeout.
+    // A hang detector, not a performance budget: 180 s since 2026-12-24.
+    // The runners share one workstation with the developer's own work, and
+    // under that load cold imports and container round trips have outlasted
+    // every tighter value in turn (OP-307, OP-328, and the runs of
+    // 2026-12-23/24 that failed on 30 s, 60 s and 120 s limits in code the
+    // change under test did not touch). A test that hangs still fails.
+    testTimeout: 180_000,
+    // Wait budget of Testing Library's findBy*/waitFor, default 1000 ms.
+    setupFiles: ["src/__tests__/setup/async-util-timeout.ts"],
     include: ["src/__tests__/**/*.test.ts", "src/__tests__/**/*.test.tsx"],
     // rls-route-chain needs a live DB + grc_app (APP_DATABASE_URL); it runs via
     // vitest.rls.config.ts in the integration-tests CI job, not the DB-less unit run.

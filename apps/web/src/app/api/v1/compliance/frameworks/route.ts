@@ -36,6 +36,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       id: catalog.id,
       source: catalog.source,
       name: catalog.name,
+      // [OP-527] German name for the German UI
+      nameDe: catalog.nameDe,
       catalogType: catalog.catalogType,
       version: catalog.version,
       language: catalog.language,
@@ -49,6 +51,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       catalog.id,
       catalog.source,
       catalog.name,
+      catalog.nameDe,
       catalog.catalogType,
       catalog.version,
       catalog.language,
@@ -75,6 +78,8 @@ export const GET = withErrorHandler(async function GET(req: Request) {
         id: r.id,
         code: r.source,
         name: r.name,
+        nameDe: r.nameDe,
+
         type: r.catalogType,
         version: r.version,
         language: r.language,

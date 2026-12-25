@@ -8,6 +8,21 @@ INSERT INTO catalog (id, name, description, catalog_type, scope, source, version
 VALUES ('c0000000-0000-0000-0000-aef910ba1250', 'WEF Global Risks 2025', 'World Economic Forum Global Risks Report — Top global risks by category', 'risk', 'platform', 'wef_global_risks', '2025', true)
 ON CONFLICT DO NOTHING;
 
+-- >>> [OP-527] German name of catalog "wef_global_risks" — generated from sql/catalog-names-i18n.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog AS c
+SET name_de = v.name_de,
+    description_de = v.description_de,
+    updated_at = now()
+FROM (VALUES
+  ('wef_global_risks', 'WEF Globale Risiken 2025', 'Global Risks Report des Weltwirtschaftsforums – die wichtigsten globalen Risiken nach Kategorie')
+) AS v(source, name_de, description_de)
+WHERE c.source = v.source
+  AND c.scope = 'platform'
+  AND (c.name_de, c.description_de)
+      IS DISTINCT FROM (v.name_de, v.description_de);
+-- <<< [OP-527] end of generated catalog name
+
 INSERT INTO catalog_entry (catalog_id, code, name, description, level, sort_order, status) VALUES
 -- Categories
 ('c0000000-0000-0000-0000-aef910ba1250', 'WEF-ENV', 'Environmental', 'Climate and ecological risks', 0, 100, 'active'),
@@ -56,3 +71,50 @@ UPDATE catalog_entry SET parent_entry_id = (SELECT id FROM catalog_entry WHERE c
 UPDATE catalog_entry SET parent_entry_id = (SELECT id FROM catalog_entry WHERE code = 'WEF-ECO' AND catalog_id = 'c0000000-0000-0000-0000-aef910ba1250') WHERE code LIKE 'WEF-ECO-%' AND catalog_id = 'c0000000-0000-0000-0000-aef910ba1250';
 
 -- Summary: 5 categories + 23 risks = 28 entries
+
+-- >>> [OP-492] translations for "wef_global_risks" — generated from sql/catalog-i18n/wef_global_risks.json, do not edit by hand
+-- Regenerate: npx tsx src/generate-catalog-translations.ts (from packages/db)
+UPDATE catalog_entry AS ce
+SET name = COALESCE(v.name, ce.name),
+    name_de = v.name_de,
+    description = COALESCE(v.description, ce.description),
+    description_de = COALESCE(v.description_de, ce.description_de)
+FROM catalog AS c, (VALUES
+  ('WEF-ENV', NULL, 'Umwelt', NULL, 'Klima- und ökologische Risiken.'),
+  ('WEF-ENV-01', NULL, 'Extreme Wetterereignisse', NULL, 'Zunehmende Häufigkeit und Schwere von Überschwemmungen, Stürmen, Hitzewellen und Waldbränden.'),
+  ('WEF-ENV-02', NULL, 'Verlust der Biodiversität und Zusammenbruch von Ökosystemen', NULL, 'Unumkehrbarer Verlust von Arten und Ökosystemleistungen.'),
+  ('WEF-ENV-03', NULL, 'Kritische Veränderungen der Erdsysteme', NULL, 'Kipppunkte bei Klima, Meeresströmungen und Eisschilden.'),
+  ('WEF-ENV-04', NULL, 'Krisen bei natürlichen Ressourcen', NULL, 'Wasserknappheit, Bodendegradation und Entwaldung.'),
+  ('WEF-ENV-05', NULL, 'Umweltverschmutzung', NULL, 'Verschmutzung von Luft, Wasser und Boden durch industrielle Tätigkeiten.'),
+  ('WEF-GEO', NULL, 'Geopolitik', NULL, 'Zwischenstaatliche Risiken und Risiken staatlicher Steuerung.'),
+  ('WEF-GEO-01', NULL, 'Bewaffneter zwischenstaatlicher Konflikt', NULL, 'Militärische Konfrontation zwischen Nationalstaaten.'),
+  ('WEF-GEO-02', NULL, 'Geoökonomische Konfrontation', NULL, 'Handelskriege, Sanktionen und wirtschaftliche Entkopplung.'),
+  ('WEF-GEO-03', NULL, 'Staatszerfall oder Instabilität', NULL, 'Gescheiterte Staaten und Zusammenbruch staatlicher Ordnung.'),
+  ('WEF-GEO-04', NULL, 'Massenvernichtungswaffen', NULL, 'Verbreitung nuklearer, biologischer und chemischer Waffen.'),
+  ('WEF-SOC', NULL, 'Gesellschaft', NULL, 'Risiken für den gesellschaftlichen Zusammenhalt und die öffentliche Gesundheit.'),
+  ('WEF-SOC-01', NULL, 'Fehl- und Desinformation', NULL, 'Gezielte Verbreitung falscher Informationen, die das Vertrauen untergräbt.'),
+  ('WEF-SOC-02', NULL, 'Unfreiwillige Migration', NULL, 'Großflächige Zwangsvertreibung infolge von Konflikten oder Klimaveränderungen.'),
+  ('WEF-SOC-03', NULL, 'Erosion des gesellschaftlichen Zusammenhalts', NULL, 'Polarisierung, Ungleichheit und Vertrauensverlust in Institutionen.'),
+  ('WEF-SOC-04', NULL, 'Infektionskrankheiten', NULL, 'Pandemierisiko, antimikrobielle Resistenz und Übertragung von Tieren auf Menschen (Zoonosen).'),
+  ('WEF-SOC-05', NULL, 'Krise der Lebenshaltungskosten', NULL, 'Anhaltender Anstieg der Lebenshaltungskosten mit Auswirkungen auf Belegschaft und Nachfrage.'),
+  ('WEF-TEC', NULL, 'Technologie', NULL, 'Technologiebezogene Risiken.'),
+  ('WEF-TEC-01', NULL, 'Nachteilige Folgen von KI-Technologien', NULL, 'Unkontrollierte KI, die wirtschaftliche Umbrüche, Verzerrungen (Bias) oder Sicherheitsrisiken verursacht.'),
+  ('WEF-TEC-02', NULL, 'Cyberunsicherheit', NULL, 'Zunehmende Raffinesse und Größenordnung von Cyberbedrohungen.'),
+  ('WEF-TEC-03', NULL, 'Konzentration technologischer Macht', NULL, 'Monopolartige Kontrolle über digitale Infrastruktur und Daten.'),
+  ('WEF-TEC-04', NULL, 'Digitale Ungleichheit', NULL, 'Ungleicher Zugang zu digitaler Infrastruktur und digitalen Kompetenzen.'),
+  ('WEF-ECO', NULL, 'Wirtschaft', NULL, 'Finanzielle und wirtschaftliche Risiken.'),
+  ('WEF-ECO-01', NULL, 'Schuldenkrisen', NULL, 'Zweifel an der Tragfähigkeit staatlicher und privatwirtschaftlicher Verschuldung.'),
+  ('WEF-ECO-02', NULL, 'Konjunkturabschwung / Rezession', NULL, 'Anhaltende wirtschaftliche Schrumpfung mit Auswirkungen auf den Welthandel.'),
+  ('WEF-ECO-03', NULL, 'Platzen einer Vermögenspreisblase', NULL, 'Zusammenbruch überbewerteter Vermögensmärkte (Immobilien, Aktien).'),
+  ('WEF-ECO-04', NULL, 'Störung der Lieferketten', NULL, 'Anhaltende Störungen globaler Lieferketten.'),
+  ('WEF-ECO-05', NULL, 'Energieversorgungskrise', NULL, 'Schwere Knappheit oder sprunghafter Preisanstieg auf den Energiemärkten.')
+) AS v(code, name, name_de, description, description_de)
+WHERE c.source = 'wef_global_risks'
+  AND c.scope = 'platform'
+  AND ce.catalog_id = c.id
+  AND ce.code = v.code
+  AND (ce.name, ce.name_de, ce.description, ce.description_de)
+      IS DISTINCT FROM (COALESCE(v.name, ce.name), v.name_de,
+                        COALESCE(v.description, ce.description),
+                        COALESCE(v.description_de, ce.description_de));
+-- <<< [OP-492] end of generated translations

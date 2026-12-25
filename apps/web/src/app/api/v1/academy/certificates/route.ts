@@ -8,8 +8,8 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 const querySchema = z.object({
-  userId: z.string().uuid().optional(),
-  courseId: z.string().uuid().optional(),
+  userId: z.string().guid().optional(),
+  courseId: z.string().guid().optional(),
 });
 
 // GET /api/v1/academy/certificates

@@ -9,10 +9,10 @@ import { withErrorHandler } from "@/lib/api-wrapper";
 
 // GET /api/v1/audit-mgmt/auditors
 //
-// Listet User der aktuellen Org, die in der Rolle auditor oder admin stehen.
-// Wird vom Lead-Auditor-Picker im Audit-Create/Edit-Form konsumiert.
-// Keine admin-Restriction — jede:r auditor darf andere Auditor:innen sehen
-// um Lead- oder Team-Zuweisungen vorzunehmen.
+// Lists users of the current org who hold the auditor or admin role.
+// Consumed by the lead auditor picker in the audit create/edit form.
+// No admin restriction — every auditor may see other auditors in order
+// to make lead or team assignments.
 export const GET = withErrorHandler(async function GET(req: Request) {
   const ctx = await withAuth();
   if (ctx instanceof Response) return ctx;

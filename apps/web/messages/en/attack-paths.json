@@ -6,14 +6,13 @@
   "attackGraph": "Attack Graph",
   "noPathsCalculated": "Click 'Calculate Paths' to start the analysis",
   "pathsFound": "paths found",
-  "graphPlaceholder": "D3.js force layout will render here",
   "criticalPaths": "Critical Paths",
   "entryPoint": "Entry Point",
   "target": "Target",
   "hops": "Hops",
   "riskScore": "Risk Score",
   "recommendations": "Recommendations",
-  "wouldEliminate": "Would eliminate {count} paths",
+  "wouldEliminate": "Gap on {count} path(s)",
   "paths": "paths",
   "pathDetail": "Path Detail",
   "missingControls": "Missing Controls",
@@ -26,5 +25,29 @@
   "runComparison": "Run Comparison",
   "pathsEliminated": "Paths Eliminated",
   "pathsShortened": "Paths Shortened",
-  "newPathsDetected": "New Paths Detected"
+  "newPathsDetected": "New Paths Detected",
+  "surface": {
+    "title": "Attack surface",
+    "hint": "Entry points are assets exposed to the internet or to partners; crown jewels are the assets an attacker must not reach. Connections are the edges of the attack path analysis.",
+    "exposure": "Exposure",
+    "exposureNone": "not set",
+    "exposures": {
+      "internet": "Internet",
+      "partner": "Partners",
+      "internal": "Internal",
+      "isolated": "Isolated"
+    },
+    "crownJewel": "Crown jewel",
+    "reaches": "Can reach",
+    "reachedFrom": "Reachable from",
+    "noConnections": "No connections yet.",
+    "addConnection": "Add connection",
+    "choose": "Choose asset…",
+    "remove": "Remove connection",
+    "saved": "Saved.",
+    "failed": "The request failed."
+  },
+  "noPaths": "No attack paths",
+  "preconditions": "{entryPoints} entry point(s), {crownJewels} crown jewel(s), {connections} connection(s).",
+  "hopChain": "Most likely paths"
 }

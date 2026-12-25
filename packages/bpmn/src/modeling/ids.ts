@@ -1,17 +1,18 @@
 /**
- * ID-Vergabe über das **gesamte** Definitions-Dokument.
+ * ID allocation across the **entire** definitions document.
  *
- * Plan §2.3.1 nennt kollisionsfreie IDs als eine der Fallen des `BpmnUpdater`.
- * Die Falle ist subtiler, als sie klingt: Es genügt nicht, gegen die Elemente
- * *einer* Ebene zu prüfen. Eine BPMN-Datei hat einen einzigen ID-Raum über
- * `rootElements`, alle `flowElements` aller Prozesse, `laneSets`, `artifacts`,
- * die gesamte DI und jedes Extension-Element. Wer nur den sichtbaren Prozess
- * betrachtet, erzeugt eine Kollision mit einem Element in einem Pool, den
- * gerade niemand ansieht — und `moddle` beschwert sich beim Schreiben nicht.
+ * Plan §2.3.1 names collision-free IDs as one of the traps of the
+ * `BpmnUpdater`. The trap is subtler than it sounds: it is not enough to
+ * check against the elements of *one* plane. A BPMN file has a single ID
+ * space across `rootElements`, all `flowElements` of all processes,
+ * `laneSets`, `artifacts`, the entire DI and every extension element. Anyone
+ * who only looks at the visible process creates a collision with an element
+ * in a pool nobody is currently looking at — and `moddle` does not complain
+ * on write.
  *
- * Deshalb: einmal das Dokument einlesen, danach jede Vergabe **und jede
- * Freigabe** buchführen. Freigabe ist nötig, damit Undo eine ID nicht dauerhaft
- * verbrennt und ein Redo dieselbe ID wiederbekommt.
+ * Hence: read the document once, then keep books on every allocation **and
+ * every release**. Release is needed so that undo does not burn an ID
+ * permanently and a redo gets the same ID back.
  */
 
 import type { ModdleElement } from "./types";
@@ -31,12 +32,12 @@ export class BpmnIds {
     if (definitions) this.scan(definitions);
   }
 
-  /** Nimmt jede im Dokument vorkommende ID in den Bestand auf. */
+  /** Adds every ID occurring in the document to the inventory. */
   scan(definitions: ModdleElement): void {
     for (const { element } of walkDocument(definitions)) {
       const id = element["id"];
       if (typeof id === "string" && id !== "") this.used.add(id);
-      // Unbekannte Attribute können ebenfalls IDs tragen (`$attrs["id"]`).
+      // Unknown attributes can carry IDs as well (`$attrs["id"]`).
       const attrs = element["$attrs"];
       if (attrs && typeof attrs === "object") {
         const raw = (attrs as Record<string, unknown>)["id"];
@@ -49,7 +50,7 @@ export class BpmnIds {
     return this.used.has(id);
   }
 
-  /** Reserviert eine bestimmte ID. `false`, wenn sie schon vergeben war. */
+  /** Reserves a specific ID. `false` if it was already taken. */
   claim(id: string): boolean {
     if (this.used.has(id)) return false;
     this.used.add(id);
@@ -57,16 +58,16 @@ export class BpmnIds {
   }
 
   /**
-   * Gibt eine ID wieder frei. Wird beim Undo eines `shape.create` gebraucht:
-   * ohne Freigabe zählt der Zähler beim Redo weiter und das erzeugte XML
-   * unterscheidet sich zwischen zwei identischen Bedienfolgen.
+   * Releases an ID again. Needed when undoing a `shape.create`: without the
+   * release the counter keeps counting on redo and the generated XML differs
+   * between two identical sequences of operations.
    */
   release(id: string): void {
     this.used.delete(id);
   }
 
   /**
-   * Die nächste freie ID für einen Typ, im BPMN-üblichen Format
+   * The next free ID for a type, in the usual BPMN format
    * `UserTask_1`, `SequenceFlow_2`, …
    */
   next(type: string): string {
@@ -82,7 +83,7 @@ export class BpmnIds {
     return candidate;
   }
 
-  /** Nur für Tests und Fehlersuche. */
+  /** For tests and debugging only. */
   size(): number {
     return this.used.size;
   }

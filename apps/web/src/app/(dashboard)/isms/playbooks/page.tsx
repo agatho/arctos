@@ -77,9 +77,9 @@ function PlaybooksInner() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("__all__");
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`).
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`).
   const {
     data: playbooks = [],
     isPending: loading,
@@ -161,7 +161,7 @@ function PlaybooksInner() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={`${t("title")} suchen...`}
+            placeholder={t("searchPlaceholder")}
             className="h-8 w-48 rounded-md border border-gray-300 pl-8 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -170,7 +170,7 @@ function PlaybooksInner() {
             <SelectValue placeholder={t("triggerCategory")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all__">Alle Kategorien</SelectItem>
+            <SelectItem value="__all__">{t("allCategories")}</SelectItem>
             {CATEGORIES.map((cat) => (
               <SelectItem key={cat} value={cat}>
                 {t(`categories.${cat}`)}

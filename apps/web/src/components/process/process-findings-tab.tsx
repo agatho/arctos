@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
+// [OP-515] `/findings/:id` has no page; findings live under /controls
+import { findingRoute } from "@/lib/calendar-entity-route";
 import { Loader2, AlertOctagon } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useDateFormat } from "@/lib/format-date";
+import { enumLabel, useEnumLabel } from "@/lib/enum-label";
 
 interface Finding {
   id: string;
@@ -29,6 +33,7 @@ const sevColor: Record<string, string> = {
 };
 
 export function ProcessFindingsTab({ processId }: { processId: string }) {
+  const t = useTranslations("bpmAdvanced.processFindingsTab");
   const [findings, setFindings] = useState<Finding[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -57,7 +62,7 @@ export function ProcessFindingsTab({ processId }: { processId: string }) {
     return (
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No findings tied to this process.
+          {t("empty")}
         </CardContent>
       </Card>
     );
@@ -76,13 +81,13 @@ export function ProcessFindingsTab({ processId }: { processId: string }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <AlertOctagon className="h-5 w-5" />
-            Open findings ({open.length})
+            {t("open", { count: open.length })}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {open.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground">
-              All clear.
+              {t("allClear")}
             </p>
           ) : (
             <FindingList findings={open} />
@@ -92,7 +97,7 @@ export function ProcessFindingsTab({ processId }: { processId: string }) {
       {closed.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Closed / Remediated ({closed.length})</CardTitle>
+            <CardTitle>{t("closed", { count: closed.length })}</CardTitle>
           </CardHeader>
           <CardContent>
             <FindingList findings={closed} dim />
@@ -111,25 +116,36 @@ function FindingList({
   dim?: boolean;
 }) {
   const { formatDate } = useDateFormat();
+  const t = useTranslations("bpmAdvanced.processFindingsTab");
+  const tFindings = useTranslations("findings");
+  const label = useEnumLabel();
+  // [OP-496] Finding severities are the ISO 19011 grades in `findings`;
+  // risk-style grades (critical..low) fall through to the shared vocabulary.
+  const severity = (v: string) => {
+    const own = enumLabel(tFindings, "severity", v);
+    return own === v ? label("severity", v) : own;
+  };
   return (
     <ul className="divide-y">
       {findings.map((f) => (
         <li key={f.id} className={`py-2 ${dim ? "opacity-70" : ""}`}>
           <div className="flex items-center justify-between">
             <Link
-              href={`/findings/${f.id}`}
+              href={findingRoute(f.id)}
               className="font-medium hover:underline"
             >
               {f.title}
             </Link>
             <Badge className={sevColor[f.severity] ?? "bg-gray-100"}>
-              {f.severity}
+              {severity(f.severity)}
             </Badge>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">
-            via <em>{f.link_via}</em> · {f.status} · {f.source}
+            {t("via")} <em>{enumLabel(t, "linkVia", f.link_via)}</em> ·{" "}
+            {enumLabel(tFindings, "status", f.status)} ·{" "}
+            {enumLabel(tFindings, "source", f.source)}
             {f.remediation_due_date &&
-              ` · due ${formatDate(f.remediation_due_date)}`}
+              ` · ${t("due", { date: formatDate(f.remediation_due_date) })}`}
           </div>
         </li>
       ))}

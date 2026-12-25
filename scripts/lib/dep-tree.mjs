@@ -1,14 +1,14 @@
 // ============================================================================
-// Gemeinsame Basis für SBOM (#S08-12), NOTICE (#S08-16) und Lizenz-Gate
-// (#S08-10). Liest den installierten Baum aus `npm ls` und reichert jeden
-// Knoten mit den Lizenzangaben aus seiner package.json und den tatsächlich
-// vorhandenen Lizenzdateien an.
+// Shared basis for the SBOM (#S08-12), NOTICE (#S08-16) and licence gate
+// (#S08-10). Reads the installed tree from `npm ls` and enriches every node
+// with the licence information from its package.json and the licence files
+// actually present.
 //
-// Bewusst ohne Netzwerkzugriff und ohne `npx <ungepinntes-paket>`: ein
-// Sicherheits-/Compliance-Prüfschritt darf keinen unversionierten Fremdcode
-// zur Laufzeit nachladen (das war einer der vier Defekte aus S08-10).
+// Deliberately without network access and without `npx <unpinned-package>`:
+// a security/compliance check must not load unversioned third-party code at
+// run time (that was one of the four defects from S08-10).
 // ============================================================================
-import { npmAusfuehren } from "./npm-befehl.mjs";
+import { runNpm } from "./npm-command.mjs";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -20,14 +20,14 @@ function npmLs(cwd, omitDev) {
   if (omitDev) args.push("--omit=dev");
   let out;
   try {
-    out = npmAusfuehren(args, {
+    out = runNpm(args, {
       cwd,
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
       stdio: ["ignore", "pipe", "ignore"],
     });
   } catch (e) {
-    // `npm ls` exitet != 0 bei extraneous/invalid — stdout bleibt gültiges JSON.
+    // `npm ls` exits != 0 on extraneous/invalid — stdout stays valid JSON.
     out = e.stdout;
     if (!out) throw e;
   }
@@ -36,7 +36,7 @@ function npmLs(cwd, omitDev) {
 
 function walk(node, sink, isRoot = false) {
   for (const [name, dep] of Object.entries(node.dependencies ?? {})) {
-    if (dep.version == null) continue; // nicht installiert / link-only
+    if (dep.version == null) continue; // not installed / link-only
     const key = `${name}@${dep.version}`;
     if (!sink.has(key)) {
       sink.set(key, {
@@ -62,7 +62,7 @@ function walk(node, sink, isRoot = false) {
   void isRoot;
 }
 
-/** Liest Lizenzangaben und -dateien direkt aus dem installierten Paket. */
+/** Reads licence information and files directly from the installed package. */
 function enrichFromDisk(entry) {
   if (!entry.path || !existsSync(entry.path)) return entry;
   try {
@@ -89,7 +89,7 @@ function enrichFromDisk(entry) {
     }
     entry.private = Boolean(pkg.private);
   } catch {
-    /* defekte package.json — Knoten bleibt wie er ist */
+    /* broken package.json — node stays as it is */
   }
   const files = [];
   try {
@@ -112,7 +112,7 @@ function enrichFromDisk(entry) {
 
 /**
  * @param {object} [opts]
- * @param {string} [opts.cwd] Repo-Wurzel.
+ * @param {string} [opts.cwd] Repository root.
  * @returns {{ all: Map<string, object>, prodKeys: Set<string> }}
  */
 // [OP-289] Platform-constrained packages come from the LOCKFILE, never from

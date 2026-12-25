@@ -44,5 +44,208 @@
   "consentTypes": "Consent Types",
   "addConsentType": "Add Consent Type",
   "searchBySubject": "Search by Data Subject",
-  "auditTrail": "Audit Trail"
+  "auditTrail": "Audit Trail",
+  "deletion": {
+    "title": "Deletion requests",
+    "subtitle": "Deletion of data whose retention period has ended (GDPR Art. 5(1)(e), Art. 17). A request is approved by someone other than its creator, blocked while a retention exception (legal hold) is active, and closed only after the deletion has been verified with evidence.",
+    "loadFailed": "Deletion requests could not be loaded.",
+    "empty": "No deletion requests yet.",
+    "records": "about {count} records",
+    "status": {
+      "identified": "Identified",
+      "pending_approval": "Awaiting approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "deletion_in_progress": "Deletion in progress",
+      "verified": "Verified",
+      "closed": "Closed"
+    },
+    "action": {
+      "pending_approval": "Submit for approval",
+      "approved": "Approve",
+      "rejected": "Reject",
+      "deletion_in_progress": "Start deletion",
+      "verified": "Confirm deletion",
+      "closed": "Close"
+    },
+    "method": {
+      "spot_check": "Spot check",
+      "system_confirmation": "System confirmation",
+      "automated_verification": "Automated verification"
+    },
+    "verificationMethod": "Verification method",
+    "rejectionReason": "Reason for rejection",
+    "evidence": "Evidence of the deletion",
+    "cancel": "Cancel",
+    "legalHold": "A retention exception (legal hold) is active for this schedule; the deletion cannot be approved or started.",
+    "fourEyes": "The creator of a deletion request cannot approve it.",
+    "actionFailed": "The change could not be saved.",
+    "create": "Create deletion request",
+    "schedule": "Retention schedule",
+    "chooseSchedule": "Choose a schedule",
+    "titleLabel": "Title",
+    "category": "Data category",
+    "estimate": "Estimated records"
+  },
+  "deadlineMonitorPage": {
+    "errorFallback": "Error",
+    "loadError": "The monitor could not be loaded",
+    "deadlineLabel": {
+      "dsr": "Response deadline",
+      "breach": "Art. 33 72h deadline"
+    },
+    "recordedAt": "Recorded: {date}",
+    "deadlineAt": "{label}: {date}",
+    "escalation": {
+      "critical_overdue": "CRITICAL OVERDUE",
+      "overdue": "OVERDUE",
+      "approaching": "APPROACHING",
+      "none": "OK"
+    },
+    "closed": "✓ Closed",
+    "closedAt": "✓ Closed on {date}",
+    "overdueBy": "{duration} overdue",
+    "untilDeadline": "{duration} until the deadline",
+    "noDeadline": "No active deadline",
+    "back": "Back to DPMS",
+    "title": "DPMS Deadline Monitor",
+    "description": "Unified Art. 12(3) DSR response deadlines and Art. 33 breach notification (72h). Escalation is critical when more than 48h overdue.",
+    "refresh": "Refresh",
+    "pdf": "PDF",
+    "kpi": {
+      "criticalOverdue": {
+        "label": "Critical Overdue",
+        "hint": "> 48h overdue"
+      },
+      "overdue": {
+        "label": "Overdue",
+        "hint": "0-48h overdue"
+      },
+      "approaching": {
+        "label": "Approaching",
+        "hint": "< 24h until deadline"
+      },
+      "ok": {
+        "label": "OK",
+        "hint": "closed or > 24h remaining"
+      }
+    },
+    "filterLabel": "Filter:",
+    "filter": {
+      "all": "All ({count})",
+      "dsr": "DSRs ({count})",
+      "breach": "Breaches ({count})"
+    },
+    "sections": {
+      "critical": {
+        "title": "Critical Overdue -- report immediately!",
+        "description": "GDPR deadline exceeded by more than 48h. Involve the DPO and executive management without delay."
+      },
+      "overdue": "Overdue (< 48h)",
+      "approaching": "Approaching (< 24h)",
+      "ok": "OK ({count})"
+    },
+    "empty": "No open DSRs or breaches in the selected filter."
+  },
+  "freelyGiven": "Freely given (Art. 7 GDPR): {status}",
+  "validity": {
+    "valid": "Valid",
+    "questionable": "Questionable",
+    "invalid": "Invalid"
+  },
+  "consentPurpose": {
+    "marketing": "Marketing",
+    "analytics": "Analytics",
+    "profiling": "Profiling",
+    "third_party_sharing": "Sharing with third parties",
+    "research": "Research",
+    "other": "Other"
+  },
+  "collectionPoint": {
+    "website": "Website",
+    "mobile_app": "Mobile app",
+    "paper_form": "Paper form",
+    "verbal": "Verbal",
+    "email": "Email",
+    "third_party": "Via a third party"
+  },
+  "retentionCategory": {
+    "employee_data": "Employee data",
+    "customer_data": "Customer data",
+    "financial": "Financial data",
+    "marketing": "Marketing data",
+    "health": "Health data",
+    "applicant": "Applicant data",
+    "vendor_contact": "Vendor contacts",
+    "visitor": "Visitor data",
+    "research": "Research data"
+  },
+  "deletionMethod": {
+    "automated": "Automated",
+    "manual": "Manual",
+    "anonymization": "Anonymisation"
+  },
+  "retentionForm": {
+    "title": "Create retention schedule",
+    "name": "Name",
+    "dataCategory": "Data category",
+    "choose": "Please choose",
+    "retentionPeriodMonths": "Retention period (months)",
+    "retentionStartEvent": "Period starts at",
+    "deletionMethod": "Deletion method",
+    "legalBasisReference": "Legal basis (provision)",
+    "responsibleDepartment": "Responsible department",
+    "create": "Create",
+    "cancel": "Cancel",
+    "createFailed": "The retention schedule could not be created."
+  },
+  "retentionStartEvent": {
+    "creation": "Creation of the record",
+    "last_activity": "Last activity",
+    "contract_end": "End of contract",
+    "employment_end": "End of employment",
+    "consent_withdrawal": "Withdrawal of consent",
+    "purpose_fulfilled": "Purpose fulfilled"
+  },
+  "consentForm": {
+    "title": "Create consent type",
+    "name": "Name",
+    "purpose": "Purpose",
+    "collectionPoint": "Collection point",
+    "choose": "Please choose",
+    "description": "Description",
+    "legalRequirements": "Legal requirements (GDPR Art. 7)",
+    "requirement": {
+      "granular": "Granular (separate per purpose)",
+      "withdrawable": "Can be withdrawn at any time",
+      "ageVerification": "Age verification required",
+      "doubleOptIn": "Confirmation by double opt-in"
+    },
+    "create": "Create",
+    "cancel": "Cancel",
+    "createFailed": "The consent type could not be created."
+  },
+  "breachClosure": {
+    "reasonLabel": "Why is the breach closed without notification? (Art. 33(5) GDPR)",
+    "reasonShown": "Reason for closing",
+    "confirm": "Close breach",
+    "cancel": "Cancel"
+  },
+  "dsrRejection": {
+    "reject": "Reject request",
+    "reopen": "Reopen request",
+    "title": "Reject the data subject request",
+    "legalHint": "Art. 12(4) GDPR: the data subject must be told without delay why the request is not acted on, and that they may lodge a complaint with a supervisory authority and seek a judicial remedy.",
+    "reasonLabel": "Reason for the rejection",
+    "noticeLabel": "The data subject has been informed of the reasons and of the right to complain to a supervisory authority.",
+    "confirm": "Reject",
+    "cancel": "Cancel",
+    "reasonShown": "Reason for the rejection",
+    "notifiedShown": "Data subject informed on"
+  },
+  "dpiaPrescreen": {
+    "loadFailed": "The DPIA screening criteria could not be loaded.",
+    "saveFailed": "The selection could not be saved.",
+    "readOnly": "Only an administrator or the data protection officer can change the selection."
+  }
 }

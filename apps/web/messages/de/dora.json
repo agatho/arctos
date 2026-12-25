@@ -16,14 +16,14 @@
   "noUpcomingTests": "Keine anstehenden TLPT-Tests geplant",
   "noRecentSharing": "Keine aktuellen Informationsaustausch-Einträge",
   "ictRiskRegister": "IKT-Risikoregister (DORA Art. 6-16)",
-  "addRisk": "IKT-Risiko hinzufuegen",
+  "addRisk": "IKT-Risiko hinzufügen",
   "noRisks": "Noch keine IKT-Risiken erfasst",
   "incidentRegister": "IKT-Vorfallsregister",
   "reportIncident": "Vorfall melden",
   "noIncidents": "Keine IKT-Vorfälle gemeldet",
   "detected": "Erkannt",
   "providerRegister": "IKT-Drittanbieter-Register (Art. 28)",
-  "addProvider": "Dienstleister hinzufuegen",
+  "addProvider": "Dienstleister hinzufügen",
   "noProviders": "Keine IKT-Dienstleister erfasst",
   "nav": {
     "dashboard": "Dashboard",
@@ -38,5 +38,74 @@
     "initialDue": "Erstmeldung fällig (4h)",
     "intermediateDue": "Zwischenmeldung fällig (72h)",
     "finalDue": "Abschlussbericht fällig (1 Monat)"
-  }
+  },
+  "tlptPlanList": {
+    "startToBeDetermined": "Start noch offen"
+  },
+  "noCrossRefs": "Noch keine Querverweise erfasst",
+  "noTlptPlans": "Noch keine TLPT-Pläne erfasst",
+  "notScheduled": "Noch nicht terminiert",
+  "values": {
+    "incidentType": {
+      "cyber_attack": "Cyberangriff",
+      "system_outage": "Systemausfall",
+      "data_breach": "Datenschutzverletzung",
+      "third_party_failure": "Ausfall eines Drittanbieters",
+      "operational_disruption": "Betriebsstörung"
+    },
+    "incidentClassification": {
+      "major": "Schwerwiegend",
+      "significant": "Erheblich",
+      "minor": "Geringfügig"
+    },
+    "serviceType": {
+      "cloud": "Cloud-Dienst",
+      "software": "Software",
+      "infrastructure": "Infrastruktur",
+      "network": "Netzwerk",
+      "data_processing": "Datenverarbeitung",
+      "consulting": "Beratung"
+    },
+    "providerCriticality": {
+      "critical": "Kritisch",
+      "important": "Wichtig",
+      "standard": "Standard"
+    },
+    "ictAssetType": {
+      "network": "Netzwerk",
+      "hardware": "Hardware",
+      "software": "Software",
+      "data": "Daten",
+      "cloud_service": "Cloud-Dienst",
+      "third_party": "Drittanbieter"
+    },
+    "sharingType": {
+      "threat_intelligence": "Bedrohungsinformationen",
+      "vulnerability": "Schwachstelle",
+      "incident_info": "Vorfallsinformationen",
+      "best_practice": "Bewährte Praxis"
+    },
+    "tlp": {
+      "tlp_white": "TLP:WHITE",
+      "tlp_clear": "TLP:CLEAR",
+      "tlp_green": "TLP:GREEN",
+      "tlp_amber": "TLP:AMBER",
+      "tlp_red": "TLP:RED"
+    },
+    "overlapType": {
+      "full_overlap": "Vollständige Überschneidung",
+      "partial_overlap": "Teilweise Überschneidung",
+      "dora_only": "Nur DORA",
+      "nis2_only": "Nur NIS2"
+    },
+    "testType": {
+      "red_team": "Red-Team-Test",
+      "purple_team": "Purple-Team-Test",
+      "scenario_based": "Szenariobasierter Test",
+      "full_tlpt": "Vollständiger TLPT"
+    }
+  },
+  "addSharing": "Informationsaustausch hinzufügen",
+  "addCrossRef": "Querverweis hinzufügen",
+  "addTlptPlan": "TLPT-Plan hinzufügen"
 }

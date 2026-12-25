@@ -1,0 +1,485 @@
+{
+  "source": "esrs_csrd",
+  "entries": [
+    {
+      "code": "ESRS 1",
+      "name_de": "Allgemeine Anforderungen",
+      "description_de": "Allgemeine Grundsätze, Aufbau und Konventionen für die Nachhaltigkeitsberichterstattung nach den ESRS."
+    },
+    {
+      "code": "ESRS 1-GP",
+      "name_de": "Allgemeine Grundsätze",
+      "description_de": "Wesentlichkeit, Sorgfaltspflicht, Wertschöpfungskette, Zeithorizonte sowie Erstellung und Darstellung von Nachhaltigkeitsinformationen."
+    },
+    {
+      "code": "ESRS 2",
+      "name_de": "Allgemeine Angaben",
+      "description_de": "Allgemeine Angaben, die unabhängig vom Ergebnis der Wesentlichkeitsbewertung für alle Unternehmen gelten."
+    },
+    {
+      "code": "ESRS 2 BP-1",
+      "name_de": "Allgemeine Grundlagen für die Erstellung der Nachhaltigkeitserklärung",
+      "description_de": "Konsolidierungskreis, Informationen über die vor- und nachgelagerte Wertschöpfungskette sowie in Anspruch genommene Ausnahmen."
+    },
+    {
+      "code": "ESRS 2 BP-2",
+      "name_de": "Angaben im Zusammenhang mit konkreten Umständen",
+      "description_de": "Informationen über Änderungen bei Erstellung und Darstellung, Fehler in früheren Berichtszeiträumen und Angaben, die sich aus anderen Rechtsvorschriften ergeben."
+    },
+    {
+      "code": "ESRS 2 GOV-1",
+      "name_de": "Die Rolle der Verwaltungs-, Leitungs- und Aufsichtsorgane",
+      "description_de": "Zusammensetzung, Rollen und Zuständigkeiten der Governance-Organe in Bezug auf Nachhaltigkeitsaspekte."
+    },
+    {
+      "code": "ESRS 2 GOV-2",
+      "name_de": "Informationen und Nachhaltigkeitsaspekte, mit denen sich die Verwaltungs-, Leitungs- und Aufsichtsorgane des Unternehmens befassen",
+      "description_de": "Wie die Governance-Organe über Nachhaltigkeitsaspekte informiert werden und wie sie sich mit diesen Aspekten befassen."
+    },
+    {
+      "code": "ESRS 2 GOV-3",
+      "name_de": "Einbeziehung der nachhaltigkeitsbezogenen Leistung in Anreizsysteme",
+      "description_de": "Ob und wie die nachhaltigkeitsbezogene Leistung in Anreizsysteme einbezogen wird."
+    },
+    {
+      "code": "ESRS 2 GOV-4",
+      "name_de": "Erklärung zur Sorgfaltspflicht",
+      "description_de": "Zuordnung der in der Nachhaltigkeitserklärung enthaltenen Informationen zu den Schritten des Verfahrens zur Erfüllung der Sorgfaltspflicht."
+    },
+    {
+      "code": "ESRS 2 GOV-5",
+      "name_de": "Risikomanagement und interne Kontrollen in Bezug auf die Nachhaltigkeitsberichterstattung",
+      "description_de": "Wesentliche Merkmale des Risikomanagements und des internen Kontrollsystems im Zusammenhang mit der Nachhaltigkeitsberichterstattung."
+    },
+    {
+      "code": "ESRS 2 SBM-1",
+      "name_de": "Strategie, Geschäftsmodell und Wertschöpfungskette",
+      "description_de": "Zentrale Elemente von Strategie, Geschäftsmodell und Wertschöpfungskette einschließlich nachhaltigkeitsbezogener Aspekte."
+    },
+    {
+      "code": "ESRS 2 SBM-2",
+      "name_de": "Interessen und Standpunkte der Interessenträger",
+      "description_de": "Wie die Interessen und Standpunkte der Interessenträger in Strategie und Geschäftsmodell des Unternehmens berücksichtigt werden."
+    },
+    {
+      "code": "ESRS 2 SBM-3",
+      "name_de": "Wesentliche Auswirkungen, Risiken und Chancen und ihr Zusammenspiel mit Strategie und Geschäftsmodell",
+      "description_de": "Beschreibung der wesentlichen Auswirkungen, Risiken und Chancen und ihres Zusammenspiels mit Strategie und Geschäftsmodell."
+    },
+    {
+      "code": "ESRS 2 IRO-1",
+      "name_de": "Beschreibung der Verfahren zur Ermittlung und Bewertung der wesentlichen Auswirkungen, Risiken und Chancen",
+      "description_de": "Methoden und Verfahren, mit denen wesentliche nachhaltigkeitsbezogene Auswirkungen, Risiken und Chancen ermittelt werden."
+    },
+    {
+      "code": "ESRS 2 IRO-2",
+      "name_de": "In ESRS enthaltene, von der Nachhaltigkeitserklärung des Unternehmens abgedeckte Angabepflichten",
+      "description_de": "Liste der als wesentlich bewerteten Nachhaltigkeitsaspekte und der zugehörigen berichteten ESRS-Angabepflichten."
+    },
+    {
+      "code": "ESRS 2 MDR",
+      "name_de": "Mindestangabepflichten für Strategien, Maßnahmen, Ziele und Parameter",
+      "description_de": "Struktur der Mindestangabepflichten, die für jeden themenbezogenen ESRS gilt."
+    },
+    {
+      "code": "ESRS E1",
+      "name_de": "Klimawandel",
+      "description_de": "Angabepflichten zum Klimaschutz und zur Anpassung an den Klimawandel."
+    },
+    {
+      "code": "ESRS E1-1",
+      "name_de": "Übergangsplan für den Klimaschutz",
+      "description_de": "Der Übergangsplan des Unternehmens für den Klimaschutz einschließlich Zielen, Maßnahmen und Mitteln."
+    },
+    {
+      "code": "ESRS E1-2",
+      "name_de": "Strategien im Zusammenhang mit dem Klimaschutz und der Anpassung an den Klimawandel",
+      "description_de": "Strategien, die zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit dem Klimawandel verabschiedet wurden."
+    },
+    {
+      "code": "ESRS E1-3",
+      "name_de": "Maßnahmen und Mittel im Zusammenhang mit den Klimastrategien",
+      "description_de": "Wichtigste ergriffene Maßnahmen und zugewiesene Mittel zur Umsetzung der Klimastrategien und zur Erreichung der Ziele."
+    },
+    {
+      "code": "ESRS E1-4",
+      "name_de": "Ziele im Zusammenhang mit dem Klimaschutz und der Anpassung an den Klimawandel",
+      "description_de": "Vom Unternehmen festgelegte klimabezogene Ziele einschließlich Zielen zur Verringerung der THG-Emissionen."
+    },
+    {
+      "code": "ESRS E1-5",
+      "name_de": "Energieverbrauch und Energiemix",
+      "description_de": "Informationen über Energieverbrauch und Energiemix einschließlich des Anteils erneuerbarer Energien."
+    },
+    {
+      "code": "ESRS E1-6",
+      "name_de": "THG-Bruttoemissionen der Kategorien Scope 1, 2 und 3 sowie THG-Gesamtemissionen",
+      "description_de": "THG-Bruttoemissionen der Kategorien Scope 1, 2 und 3 sowie insgesamt, in Tonnen CO2-Äquivalent."
+    },
+    {
+      "code": "ESRS E1-7",
+      "name_de": "Entnahme von Treibhausgasen und Projekte zur Verringerung von Treibhausgasen, finanziert über CO2-Gutschriften",
+      "description_de": "THG-Entnahmen aus der eigenen Geschäftstätigkeit sowie THG-Emissionsreduktionen oder -Entnahmen aus CO2-Gutschriften."
+    },
+    {
+      "code": "ESRS E1-8",
+      "name_de": "Interne CO2-Bepreisung",
+      "description_de": "Ob das Unternehmen Systeme zur internen CO2-Bepreisung anwendet, und die zugehörigen Einzelheiten."
+    },
+    {
+      "code": "ESRS E1-9",
+      "name_de": "Erwartete finanzielle Effekte wesentlicher physischer Risiken und Übergangsrisiken und potenzielle klimabezogene Chancen",
+      "description_de": "Erwartete finanzielle Effekte wesentlicher physischer Risiken, Übergangsrisiken und klimabezogener Chancen."
+    },
+    {
+      "code": "ESRS E2",
+      "name_de": "Umweltverschmutzung",
+      "description_de": "Angabepflichten zur Verschmutzung von Luft, Wasser und Boden."
+    },
+    {
+      "code": "ESRS E2-1",
+      "name_de": "Strategien im Zusammenhang mit Umweltverschmutzung",
+      "description_de": "Strategien, die zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit der Vermeidung und Verminderung von Umweltverschmutzung verabschiedet wurden."
+    },
+    {
+      "code": "ESRS E2-2",
+      "name_de": "Maßnahmen und Mittel im Zusammenhang mit Umweltverschmutzung",
+      "description_de": "Wichtigste ergriffene Maßnahmen und zugewiesene Mittel zur Umsetzung der Strategien zur Umweltverschmutzung und zur Erreichung der Ziele."
+    },
+    {
+      "code": "ESRS E2-3",
+      "name_de": "Ziele im Zusammenhang mit Umweltverschmutzung",
+      "description_de": "Vom Unternehmen festgelegte Ziele im Zusammenhang mit Umweltverschmutzung."
+    },
+    {
+      "code": "ESRS E2-4",
+      "name_de": "Luft-, Wasser- und Bodenverschmutzung",
+      "description_de": "Mengen der in Luft, Wasser und Boden emittierten Schadstoffe einschließlich Mikroplastik."
+    },
+    {
+      "code": "ESRS E2-5",
+      "name_de": "Besorgniserregende Stoffe und besonders besorgniserregende Stoffe",
+      "description_de": "Informationen über hergestellte oder verwendete besorgniserregende Stoffe und besonders besorgniserregende Stoffe (SVHC)."
+    },
+    {
+      "code": "ESRS E2-6",
+      "name_de": "Erwartete finanzielle Effekte durch wesentliche Risiken und Chancen im Zusammenhang mit Umweltverschmutzung",
+      "description_de": "Erwartete finanzielle Effekte wesentlicher Risiken und Chancen im Zusammenhang mit Umweltverschmutzung."
+    },
+    {
+      "code": "ESRS E3",
+      "name_de": "Wasser- und Meeresressourcen",
+      "description_de": "Angabepflichten zu Wasser- und Meeresressourcen."
+    },
+    {
+      "code": "ESRS E3-1",
+      "name_de": "Strategien im Zusammenhang mit Wasser- und Meeresressourcen",
+      "description_de": "Strategien, die zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit Wasser- und Meeresressourcen verabschiedet wurden."
+    },
+    {
+      "code": "ESRS E3-2",
+      "name_de": "Maßnahmen und Mittel im Zusammenhang mit Wasser- und Meeresressourcen",
+      "description_de": "Wichtigste ergriffene Maßnahmen und zugewiesene Mittel zur Umsetzung der Strategien zu Wasser- und Meeresressourcen."
+    },
+    {
+      "code": "ESRS E3-3",
+      "name_de": "Ziele im Zusammenhang mit Wasser- und Meeresressourcen",
+      "description_de": "Vom Unternehmen festgelegte Ziele im Zusammenhang mit Wasser- und Meeresressourcen."
+    },
+    {
+      "code": "ESRS E3-4",
+      "name_de": "Wasserverbrauch",
+      "description_de": "Informationen über den Wasserverbrauch einschließlich des gesamten Wasserverbrauchs und des Wasserverbrauchs in von Wasserrisiken betroffenen Gebieten."
+    },
+    {
+      "code": "ESRS E3-5",
+      "name_de": "Erwartete finanzielle Effekte durch wesentliche Risiken und Chancen im Zusammenhang mit Wasser- und Meeresressourcen",
+      "description_de": "Erwartete finanzielle Effekte wesentlicher Risiken und Chancen im Zusammenhang mit Wasser- und Meeresressourcen."
+    },
+    {
+      "code": "ESRS E4",
+      "name_de": "Biologische Vielfalt und Ökosysteme",
+      "description_de": "Angabepflichten zu biologischer Vielfalt und Ökosystemen."
+    },
+    {
+      "code": "ESRS E4-1",
+      "name_de": "Übergangsplan und Berücksichtigung von biologischer Vielfalt und Ökosystemen in Strategie und Geschäftsmodell",
+      "description_de": "Übergangsplan sowie Berücksichtigung von biologischer Vielfalt und Ökosystemen in Strategie und Geschäftsmodell."
+    },
+    {
+      "code": "ESRS E4-2",
+      "name_de": "Strategien im Zusammenhang mit biologischer Vielfalt und Ökosystemen",
+      "description_de": "Strategien, die zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit biologischer Vielfalt und Ökosystemen verabschiedet wurden."
+    },
+    {
+      "code": "ESRS E4-3",
+      "name_de": "Maßnahmen und Mittel im Zusammenhang mit biologischer Vielfalt und Ökosystemen",
+      "description_de": "Wichtigste ergriffene Maßnahmen und zugewiesene Mittel zur Umsetzung der Strategien zu biologischer Vielfalt und Ökosystemen."
+    },
+    {
+      "code": "ESRS E4-4",
+      "name_de": "Ziele im Zusammenhang mit biologischer Vielfalt und Ökosystemen",
+      "description_de": "Vom Unternehmen festgelegte Ziele im Zusammenhang mit biologischer Vielfalt und Ökosystemen."
+    },
+    {
+      "code": "ESRS E4-5",
+      "name_de": "Parameter für Auswirkungen im Zusammenhang mit Biodiversität und Veränderungen von Ökosystemen",
+      "description_de": "Informationen über wesentliche Auswirkungstreiber und Parameter im Zusammenhang mit Biodiversität und Veränderungen von Ökosystemen."
+    },
+    {
+      "code": "ESRS E4-6",
+      "name_de": "Erwartete finanzielle Effekte durch wesentliche Risiken und Chancen im Zusammenhang mit biologischer Vielfalt und Ökosystemen",
+      "description_de": "Erwartete finanzielle Effekte wesentlicher Risiken und Chancen im Zusammenhang mit biologischer Vielfalt und Ökosystemen."
+    },
+    {
+      "code": "ESRS E5",
+      "name_de": "Ressourcennutzung und Kreislaufwirtschaft",
+      "description_de": "Angabepflichten zu Ressourcennutzung und Kreislaufwirtschaft."
+    },
+    {
+      "code": "ESRS E5-1",
+      "name_de": "Strategien im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft",
+      "description_de": "Strategien, die zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft verabschiedet wurden."
+    },
+    {
+      "code": "ESRS E5-2",
+      "name_de": "Maßnahmen und Mittel im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft",
+      "description_de": "Wichtigste ergriffene Maßnahmen und zugewiesene Mittel zur Umsetzung der Strategien zu Ressourcennutzung und Kreislaufwirtschaft."
+    },
+    {
+      "code": "ESRS E5-3",
+      "name_de": "Ziele im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft",
+      "description_de": "Vom Unternehmen festgelegte Ziele im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft."
+    },
+    {
+      "code": "ESRS E5-4",
+      "name_de": "Ressourcenzuflüsse",
+      "description_de": "Informationen über wesentliche Ressourcenzuflüsse einschließlich ihrer Zirkularität."
+    },
+    {
+      "code": "ESRS E5-5",
+      "name_de": "Ressourcenabflüsse",
+      "description_de": "Informationen über Ressourcenabflüsse einschließlich Produkten, Materialien und Abfällen."
+    },
+    {
+      "code": "ESRS E5-6",
+      "name_de": "Erwartete finanzielle Effekte durch wesentliche Risiken und Chancen im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft",
+      "description_de": "Erwartete finanzielle Effekte wesentlicher Risiken und Chancen im Zusammenhang mit Ressourcennutzung und Kreislaufwirtschaft."
+    },
+    {
+      "code": "ESRS S1",
+      "name_de": "Arbeitskräfte des Unternehmens",
+      "description_de": "Angabepflichten zu den Arbeitskräften des Unternehmens (eigene Belegschaft)."
+    },
+    {
+      "code": "ESRS S1-1",
+      "name_de": "Strategien im Zusammenhang mit den Arbeitskräften des Unternehmens",
+      "description_de": "Strategien zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit den Arbeitskräften des Unternehmens."
+    },
+    {
+      "code": "ESRS S1-2",
+      "name_de": "Verfahren zur Einbeziehung der Arbeitskräfte des Unternehmens und von Arbeitnehmervertretern in Bezug auf Auswirkungen",
+      "description_de": "Allgemeine und spezifische Verfahren zur Einbeziehung der eigenen Arbeitskräfte und ihrer Vertreter."
+    },
+    {
+      "code": "ESRS S1-3",
+      "name_de": "Verfahren zur Behebung negativer Auswirkungen und Kanäle, über die die Arbeitskräfte des Unternehmens Bedenken äußern können",
+      "description_de": "Verfahren zur Behebung negativer Auswirkungen und Kanäle, über die die eigenen Arbeitskräfte Beschwerden vorbringen können."
+    },
+    {
+      "code": "ESRS S1-4",
+      "name_de": "Ergreifung von Maßnahmen in Bezug auf wesentliche Auswirkungen auf die Arbeitskräfte des Unternehmens und Ansätze zum Management wesentlicher Risiken und zur Nutzung wesentlicher Chancen im Zusammenhang mit den Arbeitskräften des Unternehmens sowie die Wirksamkeit dieser Maßnahmen",
+      "description_de": "Ergriffene, geplante oder laufende Maßnahmen zur Vermeidung, Minderung oder Behebung wesentlicher negativer Auswirkungen auf die eigenen Arbeitskräfte."
+    },
+    {
+      "code": "ESRS S1-5",
+      "name_de": "Ziele im Zusammenhang mit der Bewältigung wesentlicher negativer Auswirkungen, der Förderung positiver Auswirkungen und dem Umgang mit wesentlichen Risiken und Chancen",
+      "description_de": "Termingebundene und ergebnisorientierte Ziele im Zusammenhang mit den eigenen Arbeitskräften."
+    },
+    {
+      "code": "ESRS S1-6",
+      "name_de": "Merkmale der Arbeitnehmer des Unternehmens",
+      "description_de": "Wesentliche Merkmale der Arbeitnehmer einschließlich Personenzahl, Aufschlüsselung nach Geschlecht und Ländern sowie Art des Beschäftigungsverhältnisses."
+    },
+    {
+      "code": "ESRS S1-7",
+      "name_de": "Merkmale der nicht angestellten Beschäftigten in der eigenen Belegschaft des Unternehmens",
+      "description_de": "Wesentliche Merkmale der nicht angestellten Beschäftigten in der eigenen Belegschaft einschließlich Art der Beauftragung und Personenzahl."
+    },
+    {
+      "code": "ESRS S1-8",
+      "name_de": "Tarifvertragliche Abdeckung und sozialer Dialog",
+      "description_de": "Umfang, in dem Beschäftigungsbedingungen durch Tarifverträge festgelegt oder beeinflusst werden, und Umfang des sozialen Dialogs."
+    },
+    {
+      "code": "ESRS S1-9",
+      "name_de": "Diversitätsparameter",
+      "description_de": "Geschlechterverteilung auf der obersten Führungsebene und Altersstruktur der Arbeitnehmer."
+    },
+    {
+      "code": "ESRS S1-10",
+      "name_de": "Angemessene Entlohnung",
+      "description_de": "Ob alle Arbeitnehmer eine angemessene Entlohnung erhalten, und die dabei angewandte Methode."
+    },
+    {
+      "code": "ESRS S1-11",
+      "name_de": "Sozialschutz",
+      "description_de": "Ob alle Arbeitnehmer durch Sozialschutz gegen Einkommensverluste abgesichert sind."
+    },
+    {
+      "code": "ESRS S1-12",
+      "name_de": "Menschen mit Behinderungen",
+      "description_de": "Prozentsatz der Arbeitnehmer mit Behinderungen."
+    },
+    {
+      "code": "ESRS S1-13",
+      "name_de": "Parameter für Schulungen und Kompetenzentwicklung",
+      "description_de": "Umfang, in dem den eigenen Arbeitskräften Schulungen und Kompetenzentwicklung angeboten werden."
+    },
+    {
+      "code": "ESRS S1-14",
+      "name_de": "Parameter für Gesundheitsschutz und Sicherheit",
+      "description_de": "Informationen über arbeitsbedingte Verletzungen, Erkrankungen und Todesfälle."
+    },
+    {
+      "code": "ESRS S1-15",
+      "name_de": "Parameter für die Vereinbarkeit von Berufs- und Privatleben",
+      "description_de": "Prozentsatz der Arbeitnehmer, die Anspruch auf Urlaub aus familiären Gründen haben und diesen in Anspruch nehmen."
+    },
+    {
+      "code": "ESRS S1-16",
+      "name_de": "Vergütungsparameter (Verdienstgefälle und Gesamtvergütung)",
+      "description_de": "Geschlechtsspezifisches Verdienstgefälle und Verhältnis der Gesamtvergütung des CEO zur Medianvergütung der Arbeitnehmer."
+    },
+    {
+      "code": "ESRS S1-17",
+      "name_de": "Vorfälle, Beschwerden und schwerwiegende Auswirkungen im Zusammenhang mit Menschenrechten",
+      "description_de": "Arbeitsbezogene Vorfälle, Beschwerden und schwerwiegende Auswirkungen auf die Menschenrechte im Zusammenhang mit den eigenen Arbeitskräften."
+    },
+    {
+      "code": "ESRS S2",
+      "name_de": "Arbeitskräfte in der Wertschöpfungskette",
+      "description_de": "Angabepflichten zu den Arbeitskräften in der Wertschöpfungskette."
+    },
+    {
+      "code": "ESRS S2-1",
+      "name_de": "Strategien im Zusammenhang mit Arbeitskräften in der Wertschöpfungskette",
+      "description_de": "Strategien zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit Arbeitskräften in der Wertschöpfungskette."
+    },
+    {
+      "code": "ESRS S2-2",
+      "name_de": "Verfahren zur Einbeziehung der Arbeitskräfte in der Wertschöpfungskette in Bezug auf Auswirkungen",
+      "description_de": "Allgemeine und spezifische Verfahren zur Einbeziehung der Arbeitskräfte in der Wertschöpfungskette in Bezug auf tatsächliche und potenzielle Auswirkungen."
+    },
+    {
+      "code": "ESRS S2-3",
+      "name_de": "Verfahren zur Behebung negativer Auswirkungen und Kanäle, über die Arbeitskräfte in der Wertschöpfungskette Bedenken äußern können",
+      "description_de": "Verfahren zur Behebung negativer Auswirkungen und Beschwerdemechanismen für Arbeitskräfte in der Wertschöpfungskette."
+    },
+    {
+      "code": "ESRS S2-4",
+      "name_de": "Ergreifung von Maßnahmen in Bezug auf wesentliche Auswirkungen auf Arbeitskräfte in der Wertschöpfungskette",
+      "description_de": "Ergriffene, geplante oder laufende Maßnahmen zur Vermeidung, Minderung oder Behebung negativer Auswirkungen auf Arbeitskräfte in der Wertschöpfungskette."
+    },
+    {
+      "code": "ESRS S2-5",
+      "name_de": "Ziele im Zusammenhang mit der Bewältigung wesentlicher negativer Auswirkungen, der Förderung positiver Auswirkungen und dem Umgang mit wesentlichen Risiken und Chancen",
+      "description_de": "Termingebundene und ergebnisorientierte Ziele im Zusammenhang mit Arbeitskräften in der Wertschöpfungskette."
+    },
+    {
+      "code": "ESRS S3",
+      "name_de": "Betroffene Gemeinschaften",
+      "description_de": "Angabepflichten zu betroffenen Gemeinschaften."
+    },
+    {
+      "code": "ESRS S3-1",
+      "name_de": "Strategien im Zusammenhang mit betroffenen Gemeinschaften",
+      "description_de": "Strategien zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit betroffenen Gemeinschaften."
+    },
+    {
+      "code": "ESRS S3-2",
+      "name_de": "Verfahren zur Einbeziehung betroffener Gemeinschaften in Bezug auf Auswirkungen",
+      "description_de": "Allgemeine und spezifische Verfahren zur Einbeziehung betroffener Gemeinschaften in Bezug auf tatsächliche und potenzielle Auswirkungen."
+    },
+    {
+      "code": "ESRS S3-3",
+      "name_de": "Verfahren zur Behebung negativer Auswirkungen und Kanäle, über die betroffene Gemeinschaften Bedenken äußern können",
+      "description_de": "Verfahren zur Behebung negativer Auswirkungen und Beschwerdemechanismen für betroffene Gemeinschaften."
+    },
+    {
+      "code": "ESRS S3-4",
+      "name_de": "Ergreifung von Maßnahmen in Bezug auf wesentliche Auswirkungen auf betroffene Gemeinschaften",
+      "description_de": "Ergriffene, geplante oder laufende Maßnahmen zur Vermeidung, Minderung oder Behebung negativer Auswirkungen auf betroffene Gemeinschaften."
+    },
+    {
+      "code": "ESRS S3-5",
+      "name_de": "Ziele im Zusammenhang mit der Bewältigung wesentlicher negativer Auswirkungen, der Förderung positiver Auswirkungen und dem Umgang mit wesentlichen Risiken und Chancen",
+      "description_de": "Termingebundene und ergebnisorientierte Ziele im Zusammenhang mit betroffenen Gemeinschaften."
+    },
+    {
+      "code": "ESRS S4",
+      "name_de": "Verbraucher und Endnutzer",
+      "description_de": "Angabepflichten zu Verbrauchern und Endnutzern."
+    },
+    {
+      "code": "ESRS S4-1",
+      "name_de": "Strategien im Zusammenhang mit Verbrauchern und Endnutzern",
+      "description_de": "Strategien zum Management wesentlicher Auswirkungen, Risiken und Chancen im Zusammenhang mit Verbrauchern und Endnutzern."
+    },
+    {
+      "code": "ESRS S4-2",
+      "name_de": "Verfahren zur Einbeziehung von Verbrauchern und Endnutzern in Bezug auf Auswirkungen",
+      "description_de": "Allgemeine und spezifische Verfahren zur Einbeziehung von Verbrauchern und Endnutzern in Bezug auf tatsächliche und potenzielle Auswirkungen."
+    },
+    {
+      "code": "ESRS S4-3",
+      "name_de": "Verfahren zur Behebung negativer Auswirkungen und Kanäle, über die Verbraucher und Endnutzer Bedenken äußern können",
+      "description_de": "Verfahren zur Behebung negativer Auswirkungen und Beschwerdemechanismen für Verbraucher und Endnutzer."
+    },
+    {
+      "code": "ESRS S4-4",
+      "name_de": "Ergreifung von Maßnahmen in Bezug auf wesentliche Auswirkungen auf Verbraucher und Endnutzer",
+      "description_de": "Ergriffene, geplante oder laufende Maßnahmen zur Vermeidung, Minderung oder Behebung negativer Auswirkungen auf Verbraucher und Endnutzer."
+    },
+    {
+      "code": "ESRS S4-5",
+      "name_de": "Ziele im Zusammenhang mit der Bewältigung wesentlicher negativer Auswirkungen, der Förderung positiver Auswirkungen und dem Umgang mit wesentlichen Risiken und Chancen",
+      "description_de": "Termingebundene und ergebnisorientierte Ziele im Zusammenhang mit Verbrauchern und Endnutzern."
+    },
+    {
+      "code": "ESRS G1",
+      "name_de": "Unternehmensführung",
+      "description_de": "Angabepflichten zur Unternehmensführung (Geschäftsgebaren) einschließlich Korruptionsbekämpfung, politischer Einflussnahme und Zahlungspraktiken."
+    },
+    {
+      "code": "ESRS G1-1",
+      "name_de": "Unternehmenskultur und Strategien für die Unternehmensführung",
+      "description_de": "Strategien in Bezug auf Fragen der Unternehmensführung und wie das Unternehmen seine Unternehmenskultur fördert."
+    },
+    {
+      "code": "ESRS G1-2",
+      "name_de": "Management der Beziehungen zu Lieferanten",
+      "description_de": "Informationen über das Management der Beziehungen zu Lieferanten und die damit verbundenen Auswirkungen auf die Lieferkette."
+    },
+    {
+      "code": "ESRS G1-3",
+      "name_de": "Verhinderung und Aufdeckung von Korruption und Bestechung",
+      "description_de": "Bestehende Verfahren und Maßnahmen zur Verhinderung und Aufdeckung von Korruption und Bestechung."
+    },
+    {
+      "code": "ESRS G1-4",
+      "name_de": "Korruptions- oder Bestechungsfälle",
+      "description_de": "Informationen über bestätigte Korruptions- oder Bestechungsfälle."
+    },
+    {
+      "code": "ESRS G1-5",
+      "name_de": "Politische Einflussnahme und Lobbytätigkeiten",
+      "description_de": "Informationen über Tätigkeiten und Verpflichtungen im Zusammenhang mit politischer Einflussnahme und Lobbyarbeit."
+    },
+    {
+      "code": "ESRS G1-6",
+      "name_de": "Zahlungspraktiken",
+      "description_de": "Informationen über Zahlungspraktiken, insbesondere im Hinblick auf Zahlungsverzug gegenüber kleinen und mittleren Unternehmen."
+    }
+  ]
+}

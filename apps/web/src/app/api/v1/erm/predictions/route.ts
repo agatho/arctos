@@ -1,6 +1,6 @@
 import { db, auditRiskPrediction } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, desc } from "drizzle-orm";
+import { and, count, desc, eq, gte } from "drizzle-orm";
 import { withAuth, paginate, paginatedResponse } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -18,25 +18,34 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const { page, limit, offset, searchParams } = paginate(req);
   const minProbability = searchParams.get("minProbability");
 
-  const rows = await db
-    .select()
-    .from(auditRiskPrediction)
-    .where(eq(auditRiskPrediction.orgId, ctx.orgId))
-    .orderBy(desc(auditRiskPrediction.escalationProbability))
-    .limit(limit)
-    .offset(offset);
+  // [OP-369] minProbability was applied to the fetched page in memory:
+  // pages came back short and the total counted the unfiltered rows. It is
+  // part of the query now, and the total is counted with the same filter.
+  const min = minProbability === null ? null : Number(minProbability);
+  if (min !== null && !Number.isFinite(min)) {
+    return Response.json(
+      { error: "minProbability must be a number" },
+      { status: 422 },
+    );
+  }
+  const where =
+    min === null
+      ? eq(auditRiskPrediction.orgId, ctx.orgId)
+      : and(
+          eq(auditRiskPrediction.orgId, ctx.orgId),
+          gte(auditRiskPrediction.escalationProbability, String(min)),
+        );
 
-  // Filter by minimum probability client-side for simplicity
-  const filtered = minProbability
-    ? rows.filter(
-        (r) => Number(r.escalationProbability) >= Number(minProbability),
-      )
-    : rows;
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select()
+      .from(auditRiskPrediction)
+      .where(where)
+      .orderBy(desc(auditRiskPrediction.escalationProbability))
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(auditRiskPrediction).where(where),
+  ]);
 
-  const allRows = await db
-    .select({ id: auditRiskPrediction.id })
-    .from(auditRiskPrediction)
-    .where(eq(auditRiskPrediction.orgId, ctx.orgId));
-
-  return paginatedResponse(filtered, allRows.length, page, limit);
+  return paginatedResponse(rows, total, page, limit);
 });

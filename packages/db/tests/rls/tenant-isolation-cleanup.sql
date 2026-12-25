@@ -1,20 +1,20 @@
 -- ===========================================================================
--- [ARCTOS-FULL-2026-08-31 / WP2] Aufräumen nach dem RLS-Systemtest
+-- [ARCTOS-FULL-2026-08-31 / WP2] Clean-up after the RLS system test
 -- ===========================================================================
--- Entfernt alles, was `tenant-isolation-seed.sql` angelegt hat. Läuft als
--- Superuser mit `session_replication_role = 'replica'`, damit die Reihenfolge
--- der Löschungen keine Rolle spielt (keine FK-Prüfung, keine Trigger).
+-- Removes everything that `tenant-isolation-seed.sql` created. Runs as
+-- superuser with `session_replication_role = 'replica'`, so that the order
+-- of the deletions does not matter (no FK check, no triggers).
 --
--- Wird VOR dem Seed und in `afterAll` ausgeführt: vor dem Seed, damit ein
--- abgebrochener Vorlauf keine Zeilen hinterlässt, die den nächsten Seed an
--- UNIQUE-Constraints scheitern lassen.
+-- Runs BEFORE the seed and in `afterAll`: before the seed, so that an
+-- aborted previous run leaves no rows that make the next seed fail on
+-- UNIQUE constraints.
 -- ===========================================================================
 
 SET session_replication_role = 'replica';
 SET client_min_messages = warning;
 
--- [ARCTOS-FULL-2026-08-31 / WP11 · S11-11] Merker fuer den Trigger-Zustand,
--- damit `ENABLE ALWAYS` nach dem Aufraeumen `ENABLE ALWAYS` bleibt.
+-- [ARCTOS-FULL-2026-08-31 / WP11 · S11-11] Record of the trigger state,
+-- so that `ENABLE ALWAYS` stays `ENABLE ALWAYS` after the clean-up.
 CREATE TABLE IF NOT EXISTS _wp2_trigger_state (
   tbl          text  NOT NULL,
   tgname       text  NOT NULL,
@@ -27,28 +27,28 @@ DO $cleanup$
 DECLARE
   r record;
 BEGIN
-  -- 1. Alles, was der Seed namentlich erfasst hat (auch org-lose Kindzeilen).
+  -- 1. Everything the seed recorded by name (including org-less child rows).
   IF to_regclass('public._wp2_seed_ids') IS NOT NULL THEN
     FOR r IN SELECT tbl, id FROM _wp2_seed_ids WHERE id IS NOT NULL LOOP
       CONTINUE WHEN to_regclass('public.' || r.tbl) IS NULL;
       BEGIN
-        -- [OP-088] `id::text`: `_wp2_seed_ids.id` ist Text, damit auch
-        -- bigint-Schluessel erfasst werden.
+        -- [OP-088] `id::text`: `_wp2_seed_ids.id` is text, so that bigint
+        -- keys are captured too.
         EXECUTE format('DELETE FROM public.%I WHERE id::text = %L', r.tbl, r.id);
       EXCEPTION WHEN OTHERS THEN
-        NULL;  -- Tabelle inzwischen weg / Spalte anders: nicht fatal
+        NULL;  -- table gone in the meantime / column different: not fatal
       END;
     END LOOP;
   END IF;
 
-  -- 2. Alles, was noch an einer der beiden Test-Orgs hängt.
+  -- 2. Everything still attached to one of the two test orgs.
   --
-  -- Zweistufig: erst der einfache DELETE. Schlägt er fehl, liegt das an einer
-  -- Append-only-RULE oder einem `ENABLE ALWAYS`-Guard-Trigger — beides gibt es
-  -- auf den Log-Tabellen, und `session_replication_role = 'replica'` schaltet
-  -- `ENABLE ALWAYS`-Trigger und RULES ausdrücklich NICHT ab. Ohne den zweiten
-  -- Anlauf blieben die Testzeilen liegen und der nächste Seed scheiterte am
-  -- UNIQUE-Index (gemessen an `audit_anchor`).
+  -- Two-stage: first the simple DELETE. If it fails, that is due to an
+  -- append-only RULE or an `ENABLE ALWAYS` guard trigger — both exist
+  -- on the log tables, and `session_replication_role = 'replica'` explicitly
+  -- does NOT switch off `ENABLE ALWAYS` triggers and RULES. Without the second
+  -- attempt the test rows stayed behind and the next seed failed on the
+  -- UNIQUE index (measured on `audit_anchor`).
   FOR r IN
     SELECT cl.relname AS tbl
       FROM pg_class cl
@@ -66,9 +66,9 @@ BEGIN
             ''bb000000-0000-4000-8000-000000000002''::uuid)', r.tbl);
     EXCEPTION WHEN OTHERS THEN
       BEGIN
-        -- [WP11 · S11-11] Zustand JE TRIGGER merken, bevor er abgeschaltet
-        -- wird — sonst laesst er sich nachher nicht originalgetreu
-        -- wiederherstellen (s. der lange Kommentar weiter unten).
+        -- [WP11 · S11-11] Record the state PER TRIGGER before it is switched
+        -- off — otherwise it cannot be restored faithfully afterwards
+        -- (see the long comment further down).
         INSERT INTO _wp2_trigger_state (tbl, tgname, prev_enabled)
         SELECT r.tbl, t.tgname, t.tgenabled
           FROM pg_trigger t
@@ -92,27 +92,27 @@ BEGIN
       EXCEPTION WHEN OTHERS THEN
         RAISE WARNING '[wp2-cleanup] % konnte nicht bereinigt werden: %', r.tbl, SQLERRM;
       END;
-      -- Guards in jedem Fall wiederherstellen.
+      -- Restore the guards in every case.
       --
-      -- [ARCTOS-FULL-2026-08-31 / WP11 · S11-11] `ENABLE TRIGGER USER` war
-      -- hier falsch und hat still Schaden angerichtet: es setzt tgenabled auf
-      -- 'O' (origin) — auch fuer Trigger, die vorher 'A' (ENABLE ALWAYS)
-      -- waren. Genau die Guards, die dieser Block wegen `ENABLE ALWAYS`
-      -- vorher abschalten musste, kamen als origin-only zurueck und feuerten
-      -- danach unter `session_replication_role = 'replica'` NICHT mehr.
+      -- [ARCTOS-FULL-2026-08-31 / WP11 · S11-11] `ENABLE TRIGGER USER` was
+      -- wrong here and did silent damage: it sets tgenabled to
+      -- 'O' (origin) — also for triggers that were 'A' (ENABLE ALWAYS)
+      -- before. Exactly the guards that this block previously had to switch
+      -- off because of `ENABLE ALWAYS` came back as origin-only and
+      -- afterwards NO longer fired under `session_replication_role = 'replica'`.
       --
-      -- Gemessen: nach einem RLS-Lauf standen
-      -- `audit_anchor_append_only_trg`, `audit_anchor_no_truncate` und
-      -- `wb_audit_log_append_only_trg` auf 'O'; die WP4-Abnahmetests
+      -- Measured: after an RLS run
+      -- `audit_anchor_append_only_trg`, `audit_anchor_no_truncate` and
+      -- `wb_audit_log_append_only_trg` stood at 'O'; the WP4 acceptance tests
       -- "refuses to rewrite the Merkle root … replica role included" (S03-01)
-      -- und S03-15 schlugen deshalb fehl — in einer anderen Suite, mit einer
-      -- Fehlermeldung, die auf den Audit-Trail zeigte statt auf dieses
-      -- Aufraeumskript. Ein Cleanup, das eine Sicherheitskontrolle dauerhaft
-      -- entschaerft, ist schlimmer als ein Cleanup, das nicht aufraeumt.
+      -- and S03-15 therefore failed — in a different suite, with an
+      -- error message that pointed at the audit trail instead of at this
+      -- clean-up script. A clean-up that permanently defuses a security
+      -- control is worse than a clean-up that does not clean up.
       --
-      -- Jetzt wird der Zustand JE TRIGGER zurueckgesetzt: 'A' bleibt 'A',
-      -- 'O' bleibt 'O'. Der Zustand wird vor dem Abschalten gelesen — siehe
-      -- die Tabelle `_wp2_trigger_state` weiter oben.
+      -- Now the state is reset PER TRIGGER: 'A' stays 'A',
+      -- 'O' stays 'O'. The state is read before switching off — see
+      -- the table `_wp2_trigger_state` further up.
       BEGIN
         DECLARE tg record;
         BEGIN
@@ -164,12 +164,12 @@ DELETE FROM organization
 
 DROP TABLE IF EXISTS _wp2_seed_ids;
 DROP TABLE IF EXISTS _wp2_seed_errors;
--- [WP11 · S11-11] Merker nicht liegen lassen — er ist reiner Testzustand.
+-- [WP11 · S11-11] Do not leave the record behind — it is pure test state.
 DROP TABLE IF EXISTS _wp2_trigger_state;
 DROP FUNCTION IF EXISTS _wp2_seed_value(text, text, text, "char", "char", oid, int, text);
 DROP FUNCTION IF EXISTS _wp2_check_literal(text, text);
--- [ARCTOS-FULL-2026-08-31 · OP-088] Die drei Helfer, mit denen der Seed die
--- fuenf zuvor ungeprueften Tabellen erreicht.
+-- [ARCTOS-FULL-2026-08-31 · OP-088] The three helpers with which the seed
+-- reaches the five previously unchecked tables.
 DROP FUNCTION IF EXISTS _wp2_check_minlen(text, text);
 DROP FUNCTION IF EXISTS _wp2_in_check(text, text);
 DROP FUNCTION IF EXISTS _wp2_unique_nulls_not_distinct(text, text);

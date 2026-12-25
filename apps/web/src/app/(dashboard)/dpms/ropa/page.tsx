@@ -2,7 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDateFormat } from "@/lib/format-date";
+import {
+  catalogEntryDescription,
+  catalogEntryTitle,
+  type CatalogEntryTextFields,
+} from "@/lib/catalog-entry-text";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus, X } from "lucide-react";
@@ -20,6 +26,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { RopaEntry } from "@grc/shared";
+import { enumLabel } from "@/lib/enum-label";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -35,6 +42,28 @@ interface CatalogOption {
   description?: string;
 }
 
+// [OP-492] The templates route answers `{ data: { items: [...] } }` with
+// generic catalog entries (`name`/`nameDe`, `description`/`descriptionDe`).
+// This page read `data` as the list and `title` as the label, so both
+// pickers stayed empty.
+type CatalogTemplateItem = CatalogEntryTextFields & {
+  id: string;
+  code: string;
+};
+
+function toCatalogOptions(json: unknown, locale: string): CatalogOption[] {
+  const data = (json as { data?: { items?: unknown } } | null)?.data;
+  const items = Array.isArray(data?.items)
+    ? (data.items as CatalogTemplateItem[])
+    : [];
+  return items.map((i) => ({
+    id: i.id,
+    code: i.code,
+    title: catalogEntryTitle(locale, i) || i.code,
+    description: catalogEntryDescription(locale, i),
+  }));
+}
+
 export default function RopaListPage() {
   return (
     <ModuleGate moduleKey="dpms">
@@ -46,6 +75,8 @@ export default function RopaListPage() {
 
 function RopaListInner() {
   const t = useTranslations("dpms");
+  const { formatDay } = useDateFormat();
+  const locale = useLocale();
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState("");
   const [legalBasisFilter, setLegalBasisFilter] = useState("");
@@ -64,11 +95,11 @@ function RopaListInner() {
   const [dataCategories, setDataCategories] = useState<CatalogOption[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Die Filter stehen im Schlüssel;
-  // eine nicht-ok-Antwort liefert wie vorher eine leere Liste. Der
-  // Katalogabruf beim Öffnen des Dialogs (unten) ist kein Effekt und bleibt.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). The filters are part of the key; a non-ok
+  // response yields an empty list, as before. The catalogue fetch when the
+  // dialog opens (below) is not an effect and stays.
   const {
     data: items = [],
     isPending: loading,
@@ -101,17 +132,15 @@ function RopaListInner() {
         fetch("/api/v1/dpms/templates?source=gdpr_data_categories"),
       ]);
       if (lbRes.ok) {
-        const lbJson = await lbRes.json();
-        setLegalBases(lbJson.data ?? []);
+        setLegalBases(toCatalogOptions(await lbRes.json(), locale));
       }
       if (dcRes.ok) {
-        const dcJson = await dcRes.json();
-        setDataCategories(dcJson.data ?? []);
+        setDataCategories(toCatalogOptions(await dcRes.json(), locale));
       }
     } finally {
       setCatalogLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   const handleOpenCreate = () => {
     setCreateOpen(true);
@@ -265,7 +294,7 @@ function RopaListInner() {
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="text-xs">
-                      {item.legalBasis?.replace(/_/g, " ") ?? "-"}
+                      {enumLabel(t, "ropa.legalBasis", item.legalBasis, "-")}
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
@@ -273,11 +302,11 @@ function RopaListInner() {
                       variant="outline"
                       className={`text-xs ${STATUS_COLORS[item.status] ?? ""}`}
                     >
-                      {item.status.replace(/_/g, " ")}
+                      {enumLabel(t, "ropa.status", item.status)}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-gray-500">
-                    {item.nextReviewDate ?? "-"}
+                    {formatDay(item.nextReviewDate)}
                   </td>
                 </tr>
               ))}

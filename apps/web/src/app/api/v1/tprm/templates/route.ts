@@ -61,6 +61,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       level: catalogEntry.level,
       sortOrder: catalogEntry.sortOrder,
       metadata: catalogEntry.metadata,
+      parentEntryId: catalogEntry.parentEntryId,
     })
     .from(catalogEntry)
     .innerJoin(catalog, eq(catalogEntry.catalogId, catalog.id))
@@ -73,9 +74,16 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     )
     .orderBy(asc(catalogEntry.level), asc(catalogEntry.sortOrder));
 
+  // [OP-492] The questionnaire import groups questions under their section
+  // by `parentCode` and keys the list by `id`; neither was sent.
+  const codeById = new Map(entries.map((e) => [e.id, e.code]));
   return Response.json({
     data: entries.map((e) => ({
+      id: e.id,
       code: e.code,
+      parentCode: e.parentEntryId
+        ? (codeById.get(e.parentEntryId) ?? null)
+        : null,
       name: e.name,
       nameDe: e.nameDe,
       description: e.description,

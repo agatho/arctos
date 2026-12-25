@@ -1,11 +1,12 @@
 /// <reference lib="dom" />
 
 /**
- * Dünne SVG-DOM-Hilfen.
+ * Thin SVG DOM helpers.
  *
- * Bewusst direkt auf `document.createElementNS` statt auf `tiny-svg`: die
- * Zeichenschicht bestimmt so die Attributreihenfolge selbst (wichtig für die
- * Serialisierung in `StaticRenderer`) und läuft ohne weitere Laufzeitabhängigkeit.
+ * Deliberately built directly on `document.createElementNS` rather than on
+ * `tiny-svg`: this way the drawing layer controls the attribute order itself
+ * (important for serialisation in `StaticRenderer`) and runs without any
+ * further runtime dependency.
  */
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
@@ -58,21 +59,21 @@ export function svgClasses<T extends SVGElement>(
 }
 
 /**
- * Zahlformatierung für Pfad- und Attributwerte.
+ * Number formatting for path and attribute values.
  *
- * Rundet auf drei Nachkommastellen und normalisiert `-0`. NaN/Infinity werden
- * *nicht* stillschweigend zu 0 — der Renderer soll bei kaputter Geometrie laut
- * scheitern statt unsichtbaren Unsinn zu zeichnen (Testkriterium „keine NaN").
+ * Rounds to three decimal places and normalises `-0`. NaN/Infinity are *not*
+ * silently turned into 0 — on broken geometry the renderer should fail loudly
+ * rather than draw invisible nonsense (test criterion "no NaN").
  */
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value)) {
-    throw new Error(`nicht-endliche Koordinate: ${String(value)}`);
+    throw new Error(`non-finite coordinate: ${String(value)}`);
   }
   const rounded = Math.round(value * 1000) / 1000;
   return Object.is(rounded, -0) ? "0" : String(rounded);
 }
 
-/** Baut einen `d`-Pfad aus Segmenten; Zahlen werden einheitlich formatiert. */
+/** Builds a `d` path from segments; numbers are formatted uniformly. */
 export function path(...segments: Array<string | number>): string {
   return segments
     .map((segment) =>
@@ -83,7 +84,7 @@ export function path(...segments: Array<string | number>): string {
     .trim();
 }
 
-/** Ein geschlossener Polygonzug als Pfad. */
+/** A closed polygon as a path. */
 export function polygonPath(
   points: ReadonlyArray<readonly [number, number]>,
 ): string {
@@ -95,7 +96,7 @@ export function polygonPath(
   return path(...parts);
 }
 
-/** Rechteck mit abgerundeten Ecken. */
+/** Rectangle with rounded corners. */
 export function roundRectPath(
   x: number,
   y: number,
@@ -156,7 +157,7 @@ export function roundRectPath(
   );
 }
 
-/** Kreis als Pfad (für `getShapePath`, wo diagram-js einen String erwartet). */
+/** Circle as a path (for `getShapePath`, where diagram-js expects a string). */
 export function circlePath(cx: number, cy: number, r: number): string {
   return path(
     "M",
@@ -182,12 +183,12 @@ export function circlePath(cx: number, cy: number, r: number): string {
   );
 }
 
-/** Offener Linienzug (Kanten). */
+/** Open polyline (edges). */
 export function polylinePath(
   points: ReadonlyArray<{ x: number; y: number }>,
 ): string {
   if (points.length === 0) {
-    throw new Error("Kante ohne Wegpunkte");
+    throw new Error("Edge without waypoints");
   }
   const parts: Array<string | number> = [];
   points.forEach((p, index) => {

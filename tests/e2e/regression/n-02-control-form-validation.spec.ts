@@ -55,12 +55,12 @@ test("W22-C1-02: Control-Create UI form — required validation + happy path + p
   }, title);
   expect(badEnum.status).toBe(422);
 
-  // Step 4b: ein Risiko an diese Kontrolle hängen ────────────────
+  // Step 4b: attach a risk to this control ───────────────────────
   //
-  // [Welle 8a] Vorbereitung für Schritt 6, die Gegenrichtung zu
+  // [Wave 8a] Preparation for step 6, the reverse direction of
   // `n-01-risk-form-validation`. `POST /api/v1/controls/:id/risk-links`
-  // schreibt die `risk_control`-Zeile, aus der der Reiter „RKM" der
-  // Kontroll-Detailseite gespeist wird.
+  // writes the `risk_control` row that feeds the "RKM" (risk-control
+  // matrix) tab of the control detail page.
   const riskTitle = `${title}-RSK`;
   const risk = await page.evaluate(async (t) => {
     const r = await fetch("/api/v1/risks", {
@@ -92,11 +92,11 @@ test("W22-C1-02: Control-Create UI form — required validation + happy path + p
   );
   expect(
     linked.status,
-    `Risiko liess sich nicht an die Kontrolle hängen: ${linked.body}`,
+    `risk could not be linked to the control: ${linked.body}`,
   ).toBeLessThan(300);
 
-  // [Welle 8a] Abgelehnte Schnittstellenaufrufe der Detailseite sammeln —
-  // die Registrierung muss vor dem `goto` stehen.
+  // [Wave 8a] Collect the detail page's rejected API calls — the
+  // registration has to come before the `goto`.
   const rejectedCalls: string[] = [];
   page.on("response", (res) => {
     if (res.url().includes("/api/v1/") && res.status() >= 400) {
@@ -109,30 +109,31 @@ test("W22-C1-02: Control-Create UI form — required validation + happy path + p
 
   // Step 5: persistence across reload
   await page.goto(`/controls/${controlId}`);
-  // [ARCTOS-FULL-2026-08-31 · Welle 8a] Hier stand
+  // [ARCTOS-FULL-2026-08-31 · Wave 8a] This used to read
   //   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(…)
   //   const pageText = await page.locator("body").innerText();
-  //   expect(pageText).toContain(<Titel>);
-  // `waitForLoadState("networkidle")` kehrt sofort zurück, wenn im Moment des
-  // Aufrufs zufällig kein Abruf läuft — direkt nach `goto()` ist das der
-  // Regelfall, weil die Seite ihre Daten erst nach der Hydrierung holt.
-  // Danach liest `innerText()` **einmal**, und `expect(zeichenkette)`
-  // wiederholt nichts. Gemessen: die Seite lieferte die Hülle vor dem ersten
-  // Abruf ("A / U / Organisation / U / © 2026 ARCTOS"). Dieselbe Bauart wie
-  // der Testdefekt in `navigation.spec.ts` (Welle 6c §8.2). Die Erwartung ist
-  // unverändert; nur das Lesen wiederholt jetzt.
+  //   expect(pageText).toContain(<title>);
+  // `waitForLoadState("networkidle")` returns immediately if by chance no
+  // request is running at the moment of the call — directly after `goto()`
+  // that is the normal case, because the page only fetches its data after
+  // hydration. After that `innerText()` reads **once**, and
+  // `expect(string)` retries nothing. Measured: the page delivered the
+  // shell before the first fetch ("A / U / Organisation / U / © 2026
+  // ARCTOS"). The same kind of defect as the test defect in
+  // `navigation.spec.ts` (Wave 6c §8.2). The expectation is unchanged; only
+  // the reading now retries.
   await expect(page.locator("body")).toContainText(title, {
     timeout: 60_000,
   });
 
-  // Step 6: der Reiter „RKM" zeigt das verknüpfte Risiko ──────────
+  // Step 6: the "RKM" tab shows the linked risk ──────────────────
   //
-  // [Welle 8a] Die Seite holte ihre Zuordnungen mit
-  // `GET /api/v1/controls/:id/rcm` — einem Endpunkt, den es nicht gibt
-  // (gemessen: `404 GET /api/v1/controls/<uuid>/rcm`). `rcmRes.ok` war nie
-  // wahr, der Reiter meldete auch bei vorhandener `risk_control`-Zeile
-  // „Keine Risiko-Kontroll-Zuordnungen gefunden". Gegen den Stand vor dieser
-  // Welle fallen die beiden folgenden Zusicherungen.
+  // [Wave 8a] The page fetched its mappings with
+  // `GET /api/v1/controls/:id/rcm` — an endpoint that does not exist
+  // (measured: `404 GET /api/v1/controls/<uuid>/rcm`). `rcmRes.ok` was never
+  // true, and the tab reported "No risk-control mappings found" even when a
+  // `risk_control` row existed. Against the state before this wave, the two
+  // following assertions fail.
   await page.getByRole("tab", { name: "RKM" }).click();
   await expect(
     page.getByRole("link", { name: new RegExp(riskTitle) }),
@@ -141,9 +142,9 @@ test("W22-C1-02: Control-Create UI form — required validation + happy path + p
     page.getByText("Keine Risiko-Kontroll-Zuordnungen gefunden"),
   ).toHaveCount(0);
 
-  // Und der Beleg dafür, warum der Reiter leer war.
+  // And the proof of why the tab was empty.
   expect(
     rejectedCalls,
-    "die Kontroll-Detailseite hat abgelehnte Schnittstellenaufrufe abgesetzt",
+    "the control detail page issued rejected API calls",
   ).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { db, dmnDecision, processStep } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and, isNotNull, inArray } from "drizzle-orm";
+import { eq, and, isNotNull, isNull, inArray } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -22,13 +22,13 @@ export const GET = withErrorHandler(async function GET(
 
   // Find DMN decisions linked to steps of this process
   //
-  // [ARCTOS-FULL-2026-08-31 / Welle 4b · OP-077] `processId` wurde
-  // entnommen und in der Abfrage NIE benutzt: die Route unter
-  // `/processes/:id/dmn-links` gab jede DMN-Entscheidung der Organisation
-  // zurueck, die an irgendeinen Prozessschritt gebunden war — also die
-  // Entscheidungen FREMDER Prozesse. Kein Mandantenleck (`org_id` war
-  // gesetzt), aber die Antwort beantwortete eine andere Frage als die URL
-  // stellt. Sichtbar wurde es als tote Bindung.
+  // [ARCTOS-FULL-2026-08-31 / Wave 4b · OP-077] `processId` was extracted
+  // and NEVER used in the query: the route under
+  // `/processes/:id/dmn-links` returned every DMN decision of the
+  // organisation that was bound to any process step — i.e. also the
+  // decisions of OTHER processes. No tenant leak (`org_id` was set), but
+  // the response answered a different question from the one the URL asks.
+  // It became visible as a dead binding.
   const steps = await db
     .select({ id: processStep.id })
     .from(processStep)
@@ -47,6 +47,7 @@ export const GET = withErrorHandler(async function GET(
         .where(
           and(
             eq(dmnDecision.orgId, ctx.orgId),
+            isNull(dmnDecision.deletedAt),
             isNotNull(dmnDecision.linkedProcessStepId),
             inArray(dmnDecision.linkedProcessStepId, stepIds),
           ),

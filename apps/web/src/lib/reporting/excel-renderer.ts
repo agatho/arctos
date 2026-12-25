@@ -7,6 +7,8 @@
 // and a summary sheet with report metadata + KPIs + percent bars.
 
 import ExcelJS from "exceljs";
+import { DEFAULT_TIME_ZONE, calendarDayIn } from "@grc/shared/locales";
+import { outputTranslator } from "@/lib/output-i18n";
 import {
   chrome,
   confidentialityText,
@@ -20,11 +22,6 @@ import {
   type ReportLocale,
 } from "./core";
 
-const SHEET_SUMMARY: Record<ReportLocale, string> = {
-  de: "Übersicht",
-  en: "Summary",
-};
-
 export async function renderReportXlsx(def: ReportDefinition): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "ARCTOS GRC Platform";
@@ -35,7 +32,10 @@ export async function renderReportXlsx(def: ReportDefinition): Promise<Buffer> {
   );
 
   // ── Summary sheet: metadata + paragraphs + KPIs + bars ──
-  const summary = wb.addWorksheet(SHEET_SUMMARY[def.locale]);
+  // [OP-532] Sheet name from `serverOutput.reports.sheetSummary`.
+  const summary = wb.addWorksheet(
+    outputTranslator(def.locale, "serverOutput.reports")("sheetSummary"),
+  );
   summary.columns = [{ width: 46 }, { width: 24 }, { width: 40 }];
 
   const titleRow = summary.addRow([def.title]);
@@ -48,7 +48,7 @@ export async function renderReportXlsx(def: ReportDefinition): Promise<Buffer> {
   }
   summary.addRow([def.branding.orgName]);
   summary.addRow([
-    `${chrome(def.locale, "generatedAt")}: ${formatCell(def.generatedAt, "text", def.locale)}`,
+    `${chrome(def.locale, "generatedAt")}: ${formatCell(def.generatedAt, "text", def.locale, def.branding.timeZone)}`,
   ]);
   // Style variants are primarily a PDF concern (cover page, chrome,
   // row heights). In the workbook the formal style adds the document
@@ -131,7 +131,12 @@ export async function renderReportXlsx(def: ReportDefinition): Promise<Buffer> {
     for (const row of section.table.rows) {
       const excelRow = ws.addRow(
         row.map((cell, c) =>
-          toExcelValue(cell, section.table.columns[c]?.format),
+          toExcelValue(
+            cell,
+            section.table.columns[c]?.format,
+            def.locale,
+            def.branding.timeZone,
+          ),
         ),
       );
       excelRow.alignment = { wrapText: true, vertical: "top" };
@@ -160,18 +165,34 @@ export async function renderReportXlsx(def: ReportDefinition): Promise<Buffer> {
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-function toExcelValue(
+/**
+ * [OP-506] Excel stores a date cell without a zone, and exceljs writes the
+ * UTC value. A timestamp is therefore reduced to its calendar day in the
+ * organisation's zone and written as that day at UTC midnight; a SQL `date`
+ * (`YYYY-MM-DD`) is already a day and is written as is.
+ */
+function zonedDay(d: Date, timeZone: string): Date {
+  return new Date(`${calendarDayIn(d, timeZone)}T00:00:00Z`);
+}
+
+export function toExcelValue(
   cell: ReportCell,
   format: ReportCellFormat | undefined,
+  locale: ReportLocale,
+  timeZone: string = DEFAULT_TIME_ZONE,
 ): string | number | Date | null {
   if (cell === null || cell === undefined) return null;
   if (format === "percent" && typeof cell === "number") return cell / 100;
   if (format === "date") {
-    if (cell instanceof Date) return cell;
-    const d = new Date(String(cell));
-    return Number.isNaN(d.getTime()) ? String(cell) : d;
+    if (cell instanceof Date) return zonedDay(cell, timeZone);
+    const text = String(cell);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return new Date(`${text}T00:00:00Z`);
+    const d = new Date(text);
+    return Number.isNaN(d.getTime()) ? text : zonedDay(d, timeZone);
   }
-  if (cell instanceof Date) return cell;
+  // A timestamp outside a date column is written as text with its time in
+  // the organisation's zone, as in the PDF.
+  if (cell instanceof Date) return formatCell(cell, format, locale, timeZone);
   return cell;
 }
 

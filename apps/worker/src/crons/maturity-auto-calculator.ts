@@ -2,7 +2,7 @@
 // Recalculates maturity levels for all orgs based on assessment data
 
 import { db, maturityModel, maturityAssessment } from "@grc/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { withCronInstrumentation } from "../lib/cron-instrument";
 import { reportJobError } from "../lib/job-runtime";
 
@@ -49,7 +49,9 @@ export const processMaturityAutoCalculator = withCronInstrumentation(
             and(
               eq(maturityAssessment.orgId, model.orgId),
               eq(maturityAssessment.moduleKey, model.moduleKey),
-              eq(maturityAssessment.status, "completed"),
+              // [OP-359] approved follows completed; reading only
+              // "completed" dropped an assessment the moment it was approved.
+              inArray(maturityAssessment.status, ["completed", "approved"]),
             ),
           )
           .orderBy(desc(maturityAssessment.createdAt))

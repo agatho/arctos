@@ -10,6 +10,7 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { denyCaseAccess } from "@/lib/whistleblowing-access";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -48,6 +49,9 @@ export const PUT = withErrorHandler(async function PUT(
   if (!caseRow || caseRow.orgId !== ctx.orgId) {
     return Response.json({ error: "Case not found" }, { status: 404 });
   }
+  // [OP-399] An ombudsperson reaches only assigned cases.
+  const denied = await denyCaseAccess(ctx, id, "handle", "acknowledge");
+  if (denied) return denied;
 
   if (caseRow.status !== "received") {
     return Response.json(

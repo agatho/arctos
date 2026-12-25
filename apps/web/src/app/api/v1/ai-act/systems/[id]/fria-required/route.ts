@@ -73,6 +73,8 @@ export const POST = withErrorHandler(async function POST(
       isFriaRequired: result.isFriaRequired,
       recommendationLevel: result.recommendationLevel,
       reason: result.reason,
+      // [OP-546] `reason` as a code.
+      reasonCode: result.reasonCode,
     },
   });
 });

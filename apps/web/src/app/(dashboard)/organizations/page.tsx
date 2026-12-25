@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDateFormat } from "@/lib/format-date";
+import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 
 // ──────────────────────────────────────────────────────────────
 // Types
@@ -106,19 +107,18 @@ function OrgFormDialog({
 }) {
   const t = useTranslations("organizations");
 
-  // [Welle 7b · OP-080, Gestalt B] Hier stand ein Effekt, der beim Oeffnen das
-  // Formular mit `setForm(...)` zuruecksetzte
-  // (`react-hooks/set-state-in-effect`). Diese Gestalt ist KEIN Abruf;
-  // `@tanstack/react-query` ist fuer sie keine Antwort. Die Antwort, die React
-  // selbst gibt, ist das EINHAENGEN: ein Bauteil bekommt seinen Anfangszustand
-  // beim Einhaengen, ohne dass ihn jemand nachtraeglich setzen muss.
+  // [Wave 7b · OP-080, Shape B] There was an effect here that reset the
+  // form with `setForm(...)` on opening
+  // (`react-hooks/set-state-in-effect`). This shape is NOT a fetch;
+  // `@tanstack/react-query` is no answer for it. The answer React itself
+  // gives is MOUNTING: a component gets its initial state on mount, without
+  // anyone having to set it afterwards.
   //
-  // `DialogContent` liegt hinter Radix' `DialogPortal` ohne `forceMount` —
-  // seine Kinder sind nur eingehaengt, solange der Dialog offen ist. Der
-  // Formularzustand ist deshalb in ein Bauteil UNTERHALB von `DialogContent`
-  // gewandert und wird bei jedem Oeffnen frisch angelegt. `key` haelt das auch
-  // dann durch, wenn zwischen zwei Oeffnungen eine andere Organisation gewaehlt
-  // wurde.
+  // `DialogContent` sits behind Radix' `DialogPortal` without `forceMount` —
+  // its children are only mounted while the dialog is open. The form state
+  // has therefore moved into a component BELOW `DialogContent` and is
+  // created fresh on every opening. `key` keeps this up even when a
+  // different organisation has been selected between two openings.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
@@ -344,7 +344,7 @@ function DeleteConfirmDialog({
 // Main Page
 // ──────────────────────────────────────────────────────────────
 
-export default function OrganizationsPage() {
+function OrganizationsPageContent() {
   const t = useTranslations("organizations");
   const tStatus = useTranslations("status");
   const { formatDate } = useDateFormat();
@@ -360,11 +360,11 @@ export default function OrganizationsPage() {
   const [deleting, setDeleting] = useState(false);
 
   // ── Fetch organizations ──
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste (leere Tabelle); ein Netzfehler wird nicht mehr
-  // verschluckt, sondern landet im Fehlerzustand der Abfrage.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before (empty table); a network error is no longer swallowed but ends
+  // up in the query's error state.
   const {
     data: organizations = [],
     isPending: loading,
@@ -637,5 +637,14 @@ export default function OrganizationsPage() {
         deleting={deleting}
       />
     </div>
+  );
+}
+
+export default function OrganizationsPage() {
+  return (
+    <>
+      <ModuleTabNav />
+      <OrganizationsPageContent />
+    </>
   );
 }

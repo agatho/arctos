@@ -4,12 +4,12 @@
 // Run tsc --noEmit on apps/web, group errors by code + by dominant
 // pattern, write docs/perf/ts-errors-report.md for review.
 //
-// Heuristik-Kategorien:
-//   - drizzle-rows: `.rows` auf db.execute()-Ergebnis -- postgres-js
-//     gibt das Array direkt zurueck, .rows existiert nicht
-//   - null-safety: 18048, 2538 (index mit undefined, null-checks)
-//   - type-mismatch: 2322, 2345, 2352, 2559 (Typ passt nicht)
-//   - property-missing: 2339 ohne .rows (echte fehlende Props)
+// Heuristic categories:
+//   - drizzle-rows: `.rows` on a db.execute() result -- postgres-js
+//     returns the array directly, .rows does not exist
+//   - null-safety: 18048, 2538 (index with undefined, null checks)
+//   - type-mismatch: 2322, 2345, 2352, 2559 (type does not match)
+//   - property-missing: 2339 without .rows (genuinely missing props)
 //   - implicit-any: 7006
 
 import { spawn } from "node:child_process";
@@ -99,32 +99,33 @@ async function main() {
   md.push(``);
   md.push(`_Generated: ${new Date().toISOString()}_`);
   md.push(``);
-  md.push(`**Total: ${errors.length} Fehler** in ${byFile.size} Dateien.`);
+  md.push(`**Total: ${errors.length} errors** in ${byFile.size} files.`);
   md.push(``);
   md.push(
-    `Build laeuft trotzdem (\`ignoreBuildErrors\` ist aktiv fuer apps/web). Die Fehler sind also Entwicklungs-Bugs, keine Build-Blocker.`,
+    `The build runs anyway (\`ignoreBuildErrors\` is active for apps/web). The errors are therefore development bugs, not build blockers.`,
   );
   md.push(``);
 
-  md.push(`## Nach Kategorie`);
+  md.push(`## By category`);
   md.push(``);
-  md.push(`| Kategorie | Anzahl | Fix-Strategie |`);
+  md.push(`| Category | Count | Fix strategy |`);
   md.push(`|---|---|---|`);
   const strat = {
     "drizzle-rows":
-      "db.execute() in postgres-js gibt Array direkt zurueck -- `.rows` entfernen, ggf. Type-Cast. RISKANT: runtime-kompatibel pruefen.",
-    "null-safety": "Null-Guard / Optional-Chaining / Default-Wert einsetzen.",
+      "db.execute() in postgres-js returns the array directly -- remove `.rows`, add a type cast if needed. RISKY: check runtime compatibility.",
+    "null-safety": "Add a null guard / optional chaining / default value.",
     "type-mismatch":
-      "Typ angleichen (Zod-Schema vs Drizzle-Spalte, Enum vs String).",
-    "missing-module": "Paket installieren oder Import auf `unknown` widen.",
-    "implicit-any": "Explizite Type-Annotation hinzufuegen.",
-    "arg-count": "Signatur-Call korrigieren.",
-    "property-missing": "Property existiert wirklich nicht -- Code reviewen.",
+      "Align the types (Zod schema vs Drizzle column, enum vs string).",
+    "missing-module": "Install the package or widen the import to `unknown`.",
+    "implicit-any": "Add an explicit type annotation.",
+    "arg-count": "Correct the call signature.",
+    "property-missing":
+      "The property really does not exist -- review the code.",
     "overload-mismatch":
-      "Funktions-Overload prueft, ggf. Argument-Typen anpassen.",
+      "Check the function overload, adjust the argument types if needed.",
     "comparison-no-overlap":
-      "`===` zwischen disjunkten Literal-Types -- Logik-Bug.",
-    other: "Einzeln reviewen.",
+      "`===` between disjoint literal types -- logic bug.",
+    other: "Review individually.",
   };
   for (const [cat, items] of [...byCat.entries()].sort(
     (a, b) => b[1].length - a[1].length,
@@ -133,18 +134,18 @@ async function main() {
   }
   md.push(``);
 
-  md.push(`## Nach TS-Code`);
+  md.push(`## By TS code`);
   md.push(``);
-  md.push(`| Code | Anzahl |`);
+  md.push(`| Code | Count |`);
   md.push(`|---|---|`);
   for (const [code, n] of [...byCode.entries()].sort((a, b) => b[1] - a[1])) {
     md.push(`| ${code} | ${n} |`);
   }
   md.push(``);
 
-  md.push(`## Hot-Spots (Dateien mit >=3 Errors)`);
+  md.push(`## Hot spots (files with >=3 errors)`);
   md.push(``);
-  md.push(`| Datei | Anzahl |`);
+  md.push(`| File | Count |`);
   md.push(`|---|---|`);
   for (const [f, n] of [...byFile.entries()].sort((a, b) => b[1] - a[1])) {
     if (n < 3) break;
@@ -153,13 +154,13 @@ async function main() {
   }
   md.push(``);
 
-  md.push(`## Priorisierung fuer Fixes`);
+  md.push(`## Fix priorities`);
   md.push(``);
-  md.push(`1. **null-safety** (einfache isolierte Fixes) -- quick wins`);
-  md.push(`2. **implicit-any / arg-count / missing-module** -- isoliert`);
-  md.push(`3. **type-mismatch** -- Zod vs Drizzle synchronisieren (mittel)`);
+  md.push(`1. **null-safety** (simple isolated fixes) -- quick wins`);
+  md.push(`2. **implicit-any / arg-count / missing-module** -- isolated`);
+  md.push(`3. **type-mismatch** -- synchronise Zod and Drizzle (medium)`);
   md.push(
-    `4. **drizzle-rows** -- erfordert Runtime-Validierung (ADR-014: ggf. eigene ADR fuer Drizzle-Migration)`,
+    `4. **drizzle-rows** -- requires runtime validation (ADR-014: possibly a separate ADR for the Drizzle migration)`,
   );
   md.push(``);
 

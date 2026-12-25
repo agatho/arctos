@@ -1,19 +1,19 @@
 /// <reference lib="dom" />
 
 /**
- * Typwechsel über das Menü (Auftrag Punkt 2, „Typ wechseln").
+ * Type change via the menu (brief item 2, "change type").
  *
- * Die beiden Punkte, auf die es ankommt, prüft diese Datei einzeln:
+ * This file checks the two points that matter individually:
  *
- * 1. **Die Kennung bleibt.** ARCTOS referenziert BPMN-Elemente aus der
- *    Datenbank heraus über ihre ID (Risiken, Kontrollen, Kommentare,
- *    Simulationsdaten). Ein Typwechsel, der eine neue vergibt, ist ein stiller
- *    Verlust aller Verknüpfungen. `src/modeling` sichert das zu; hier wird
- *    geprüft, dass der Bedienweg es nicht doch umgeht.
- * 2. **`arctos:grcMetadata` wandert mit.** Dieselbe Begründung, andere Daten.
+ * 1. **The identifier stays.** ARCTOS refers to BPMN elements from the
+ *    database via their ID (risks, controls, comments, simulation data). A
+ *    type change that assigns a new one is a silent loss of all links.
+ *    `src/modeling` guarantees this; here we check that the interaction path
+ *    does not bypass it after all.
+ * 2. **`arctos:grcMetadata` moves along.** Same rationale, different data.
  *
- * Dazu die Menü-Eigenschaften: es bietet nur an, was die Regeln zulassen, es
- * bietet den Ist-Zustand nicht an, und es gibt den Fokus zurück.
+ * Plus the menu properties: it offers only what the rules allow, it does not
+ * offer the current state, and it returns the focus.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -56,8 +56,8 @@ const GRC_TASK = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-describe("Angebot", () => {
-  it("bietet Aufgabenarten für eine Aufgabe an, aber nicht den Ist-Zustand", () => {
+describe("Offer", () => {
+  it("offers task kinds for a task, but not the current one", () => {
     const options = replaceOptionsFor({
       id: "T",
       type: "bpmn:UserTask",
@@ -69,7 +69,7 @@ describe("Angebot", () => {
     expect(types).not.toContain("bpmn:UserTask");
   });
 
-  it("bietet an einem Startereignis die Auslöser an", () => {
+  it("offers the triggers on a start event", () => {
     const options = replaceOptionsFor({
       id: "S",
       type: "bpmn:StartEvent",
@@ -82,7 +82,7 @@ describe("Angebot", () => {
     ).toBe(true);
   });
 
-  it("bietet für Pool und Lane nichts an — das wäre ein Strukturumbau", async () => {
+  it("offers nothing for pool and lane: that would be a structural rebuild", async () => {
     harness = await openEditor(COLLABORATION);
     const menu = harness.service<ReplaceMenu>("replaceMenu");
     const pool = harness.session.elementRegistry
@@ -94,13 +94,13 @@ describe("Angebot", () => {
       );
     expect(menu.optionsFor(pool as never)).toHaveLength(0);
     expect(menu.openFor(pool as never)).toBe(false);
-    expect(harness.said()).toContain("keinen zulässigen Typwechsel");
+    expect(harness.said()).toContain("no permitted type change");
     harness.destroy();
   });
 });
 
-describe("Wechsel ausführen", () => {
-  it("behält die Kennung und die GRC-Angaben, auch nach Undo", async () => {
+describe("Performing the change", () => {
+  it("keeps the identifier and the GRC details, also after undo", async () => {
     harness = await openEditor(GRC_TASK);
     const menu = harness.service<ReplaceMenu>("replaceMenu");
     const element = harness.session.shape("Task_R");
@@ -111,7 +111,7 @@ describe("Wechsel ausführen", () => {
 
     const result = act(
       harness,
-      "Typwechsel auf Benutzeraufgabe",
+      "type change to user task",
       () => menu.apply(element, option!),
       {
         undoSteps: 1,
@@ -120,13 +120,13 @@ describe("Wechsel ausführen", () => {
           expect((changed.businessObject as { $type: string }).$type).toBe(
             "bpmn:UserTask",
           );
-          // Die Kennung — der eigentliche Punkt.
+          // The identifier — the actual point.
           expect(changed.id).toBe("Task_R");
           const grc = JSON.stringify(snapshotOf(changed.businessObject));
           expect(grc).toContain("arctos:GrcMetadata");
           expect(grc).toContain("risk-4711");
           expect(grc).toContain("first");
-          expect(harness.said()).toContain("Kennung Task_R bleibt erhalten");
+          expect(harness.said()).toContain("identifier Task_R is kept");
         },
         afterUndo: () => {
           expect(
@@ -143,7 +143,7 @@ describe("Wechsel ausführen", () => {
     harness.destroy();
   });
 
-  it("wechselt ein Ereignis samt Auslöser in einem Schritt", async () => {
+  it("changes an event together with its trigger in one step", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const menu = harness.service<ReplaceMenu>("replaceMenu");
     const element = harness.session.shape("StartEvent_1");
@@ -157,11 +157,11 @@ describe("Wechsel ausführen", () => {
 
     act(
       harness,
-      "Startereignis wird Zeitereignis",
+      "start event becomes timer event",
       () => menu.apply(element, option!),
       {
-        // Der Punkt: **ein** Strg-Z. Ereignis und Auslöser entstehen zusammen,
-        // sonst bräuchte ein Bedienschritt zwei Rückschritte.
+        // The point: **one** Ctrl-Z. Event and trigger are created together,
+        // otherwise one user step would need two steps back.
         undoSteps: 1,
         after: () => {
           const changed = harness.session.shape("StartEvent_1");
@@ -178,15 +178,15 @@ describe("Wechsel ausführen", () => {
   });
 });
 
-describe("Menü als Bedienelement", () => {
-  it("ist ein benanntes Menü mit Menüeinträgen und Tastaturweg", async () => {
+describe("The menu as a control", () => {
+  it("is a named menu with menu items and a keyboard route", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const menu = harness.service<ReplaceMenu>("replaceMenu");
     expect(menu.openFor(harness.session.shape("Task_1"))).toBe(true);
 
     const node = menu.element() as HTMLElement;
     expect(node.getAttribute("role")).toBe("menu");
-    expect(node.getAttribute("aria-label")).toContain("Typ wechseln");
+    expect(node.getAttribute("aria-label")).toContain("Change type");
 
     const items = Array.from(
       node.querySelectorAll<HTMLElement>("button[role='menuitem']"),
@@ -199,11 +199,11 @@ describe("Menü als Bedienelement", () => {
 
     harness.key({ key: "Escape" }, document.activeElement ?? undefined);
     expect(menu.isOpen()).toBe(false);
-    expect(harness.said()).toBe("Typwechsel abgebrochen.");
+    expect(harness.said()).toBe("Type change cancelled.");
     harness.destroy();
   });
 
-  it("öffnet mit der Taste r und wechselt mit der Eingabetaste", async () => {
+  it("opens with the r key and changes with Enter", async () => {
     harness = await openEditor(SIMPLE_PROCESS);
     const menu = harness.service<ReplaceMenu>("replaceMenu");
     harness.session
@@ -218,8 +218,8 @@ describe("Menü als Bedienelement", () => {
       ?.querySelector<HTMLElement>("button[role='menuitem']");
     harness.key({ key: "Enter" }, first ?? undefined);
     expect(menu.isOpen()).toBe(false);
-    expect(harness.said()).toContain("Typ gewechselt");
-    harness.session.assertInvariants("nach dem Typwechsel per Tastatur");
+    expect(harness.said()).toContain("Type changed");
+    harness.session.assertInvariants("after the type change by keyboard");
     expect(harness.session.has("Task_1")).toBe(true);
     harness.destroy();
   });

@@ -66,9 +66,9 @@ export const PUT = withErrorHandler(async function PUT(
 
   const data = parsed.data;
 
-  // Cockpit (0369): Status-Übergänge server-seitig erzwingen.
-  // planned → in_progress → completed; cancelled aus planned/in_progress.
-  // completed/cancelled sind terminal — das Review ist dann read-only.
+  // Cockpit (0369): enforce status transitions server-side.
+  // planned → in_progress → completed; cancelled from planned/in_progress.
+  // completed/cancelled are terminal — the review is then read-only.
   const VALID_TRANSITIONS: Record<string, string[]> = {
     planned: ["in_progress", "cancelled"],
     in_progress: ["completed", "cancelled"],
@@ -128,7 +128,7 @@ export const PUT = withErrorHandler(async function PUT(
     if (data.periodStart !== undefined) updates.periodStart = data.periodStart;
     if (data.periodEnd !== undefined) updates.periodEnd = data.periodEnd;
 
-    // Abschluss-Zeitstempel beim Übergang → completed
+    // Completion timestamp on the transition → completed
     if (data.status === "completed" && existing.status !== "completed") {
       updates.completedAt = new Date();
     }

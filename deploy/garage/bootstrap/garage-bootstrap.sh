@@ -27,7 +27,16 @@
 #         recorded in /work/audit/remediation/WP7.md, section "Restrisiko".
 #
 # Env: S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY,
-#      GARAGE_ZONE (default dc1), GARAGE_CAPACITY (default 100G)
+#      GARAGE_ZONE (default dc1), GARAGE_CAPACITY (default 100G),
+#      GARAGE_BIN (default /garage)
+#
+# [OP-435] This script runs on the HOST, not in a container of its own.
+# deploy/update-all.sh calls it with
+#   GARAGE_BIN="docker compose -f <compose file> exec -T garage /garage"
+# so every command runs inside the garage container. A separate init
+# container could not work: the garage image has no shell, and the CLI
+# reaches the node through `rpc_public_addr` (127.0.0.1:3901), which in any
+# other container is that container's own loopback.
 
 set -eu
 
@@ -36,13 +45,15 @@ ZONE="${GARAGE_ZONE:-dc1}"
 CAPACITY="${GARAGE_CAPACITY:-100G}"
 KEY_NAME="arctos-dms-app"
 
-garage() { /garage "$@"; }
+# GARAGE_BIN is split into words on purpose: it may be a whole command.
+# stdin is closed so `docker compose exec -T` cannot swallow the caller's.
+garage() { ${GARAGE_BIN:-/garage} "$@" </dev/null; }
 
-echo "garage-init: waiting for the node to answer"
+echo "garage-bootstrap: waiting for the node to answer"
 i=0
 while ! garage status >/dev/null 2>&1; do
   i=$((i + 1))
-  [ "$i" -gt 60 ] && { echo "garage-init: node not reachable after 60s" >&2; exit 1; }
+  [ "$i" -gt 60 ] && { echo "garage-bootstrap: node not reachable after 60s" >&2; exit 1; }
   sleep 1
 done
 
@@ -51,15 +62,15 @@ done
 # without it every S3 request fails with "cluster not healthy".
 NODE_ID="$(garage status | awk '/^==== HEALTHY NODES/{f=1;next} f && NF>1 && $1 !~ /^ID/ {print $1; exit}')"
 if [ -z "${NODE_ID:-}" ]; then
-  echo "garage-init: could not determine node id" >&2
+  echo "garage-bootstrap: could not determine node id" >&2
   garage status >&2
   exit 1
 fi
 
 if garage layout show 2>/dev/null | grep -q "$NODE_ID"; then
-  echo "garage-init: layout already assigned"
+  echo "garage-bootstrap: layout already assigned"
 else
-  echo "garage-init: assigning node $NODE_ID (zone=$ZONE capacity=$CAPACITY)"
+  echo "garage-bootstrap: assigning node $NODE_ID (zone=$ZONE capacity=$CAPACITY)"
   garage layout assign -z "$ZONE" -c "$CAPACITY" "$NODE_ID"
   VERSION="$(garage layout show | awk '/Current cluster layout version/{print $NF}')"
   garage layout apply --version "$((${VERSION:-0} + 1))"
@@ -67,26 +78,26 @@ fi
 
 # ── 2. Bucket ────────────────────────────────────────────────────────
 if garage bucket list | grep -qw "$BUCKET"; then
-  echo "garage-init: bucket $BUCKET exists"
+  echo "garage-bootstrap: bucket $BUCKET exists"
 else
-  echo "garage-init: creating bucket $BUCKET"
+  echo "garage-bootstrap: creating bucket $BUCKET"
   garage bucket create "$BUCKET"
 fi
 
 # ── 3. Key, bound to exactly this bucket ─────────────────────────────
 if [ -n "${S3_ACCESS_KEY_ID:-}" ] && [ -n "${S3_SECRET_ACCESS_KEY:-}" ]; then
   if garage key list | grep -qw "$S3_ACCESS_KEY_ID"; then
-    echo "garage-init: key $S3_ACCESS_KEY_ID exists"
+    echo "garage-bootstrap: key $S3_ACCESS_KEY_ID exists"
   else
-    echo "garage-init: importing key $KEY_NAME"
+    echo "garage-bootstrap: importing key $KEY_NAME"
     garage key import --yes \
       -n "$KEY_NAME" "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY"
   fi
   # Least privilege: read+write on this bucket only, never --owner.
   garage bucket allow --read --write "$BUCKET" --key "$S3_ACCESS_KEY_ID"
-  echo "garage-init: key scoped to bucket $BUCKET (read+write, no owner)"
+  echo "garage-bootstrap: key scoped to bucket $BUCKET (read+write, no owner)"
 else
-  echo "garage-init: S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY unset — skipping key setup" >&2
+  echo "garage-bootstrap: S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY unset — skipping key setup" >&2
 fi
 
 # ── PER-ORG BUCKETS (S06-10, operator procedure) ─────────────────────
@@ -102,4 +113,4 @@ fi
 # resolver in getFileStorage(). That is an architectural change beyond
 # this remediation package and is filed as a follow-up in WP7.md.
 
-echo "garage-init: done"
+echo "garage-bootstrap: done"

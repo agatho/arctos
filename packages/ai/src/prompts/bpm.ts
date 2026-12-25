@@ -1,12 +1,12 @@
 // BPM Overhaul Phase 7: AI Prompt builders for the BPM module.
 //
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-06]
-// Vier der fünf Builder in dieser Datei interpolierten die Nutzdaten
-// direkt (`content: JSON.stringify(args)`), der fünfte
-// (`buildTextToBpmnPrompt`) nutzte ein FESTES `<process_description>`-Tag,
-// aus dem sich mit dem passenden schließenden Tag heraustreten ließ. Alle
-// fünf laufen jetzt über `buildDataPrompt()` — nonce-begrenzter,
-// JSON-kodierter Datenumschlag.
+// Four of the five builders in this file interpolated the payload
+// directly (`content: JSON.stringify(args)`); the fifth
+// (`buildTextToBpmnPrompt`) used a FIXED `<process_description>` tag,
+// which could be escaped with the matching closing tag. All five now go
+// through `buildDataPrompt()` — a nonce-delimited, JSON-encoded data
+// envelope.
 
 import { buildDataPrompt, safeText, safeTextList } from "../prompt-safety";
 
@@ -194,17 +194,18 @@ export function safeJsonParse<T = unknown>(text: string): T | null {
   } catch {
     // Best-effort: find the first {...} block.
     //
-    // [CodeQL js/polynomial-redos] Hier stand `stripped.match(/\{[\s\S]*\}/)`.
-    // Unverankert ist jede `{`-Position ein möglicher Startpunkt, und das
-    // gierige `[\s\S]*` läuft von jedem davon bis zum Textende und backtrackt
-    // zurück — auf `"{{{{…"` (keine `}`) ist das O(n²) auf dem Event-Loop.
-    // `safeJsonParse` ist der `parse:`-Callback von 18 Routen, der Text kommt
-    // roh von einem fremden AI-Provider.
+    // [CodeQL js/polynomial-redos] This used to read
+    // `stripped.match(/\{[\s\S]*\}/)`. Unanchored, every `{` position is a
+    // possible starting point, and the greedy `[\s\S]*` runs from each of
+    // them to the end of the text and backtracks — on `"{{{{…"` (no `}`)
+    // that is O(n²) on the event loop. `safeJsonParse` is the `parse:`
+    // callback of 18 routes; the text comes raw from a third-party AI
+    // provider.
     //
-    // Äquivalenz: Das gierige `[\s\S]*` dehnt sich immer bis zur LETZTEN `}`
-    // aus, und die am weitesten links stehende `{` ist immer ein gültiger
-    // Startpunkt, sobald überhaupt eine `}` danach folgt. Der Treffer ist also
-    // exakt `slice(erste "{", letzte "}" + 1)`.
+    // Equivalence: the greedy `[\s\S]*` always extends to the LAST `}`, and
+    // the leftmost `{` is always a valid starting point as soon as any `}`
+    // follows it. The match is therefore exactly
+    // `slice(first "{", last "}" + 1)`.
     const start = stripped.indexOf("{");
     const end = stripped.lastIndexOf("}");
     if (start === -1 || end < start) return null;

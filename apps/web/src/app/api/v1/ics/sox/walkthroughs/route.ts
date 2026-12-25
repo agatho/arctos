@@ -1,6 +1,6 @@
-import { db, soxWalkthrough } from "@grc/db";
+import { db, control, soxWalkthrough } from "@grc/db";
 import { requireModule } from "@grc/auth";
-import { eq, and, count, desc } from "drizzle-orm";
+import { eq, and, count, desc, getTableColumns, sql } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -12,6 +12,7 @@ import { createSoxWalkthroughSchema } from "@grc/shared";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { checkOrgRefs } from "@/lib/org-refs";
 
 // GET /api/v1/ics/sox/walkthroughs — List SOX walkthroughs
 export const GET = withErrorHandler(async function GET(req: Request) {
@@ -28,8 +29,18 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const where = and(...conditions);
 
   const [items, [{ value: total }]] = await Promise.all([
+    // [OP-354] With the names of performer and reviewer, so the SOX page
+    // can show who signed a walkthrough off.
     db
-      .select()
+      .select({
+        ...getTableColumns(soxWalkthrough),
+        performedByName: sql<
+          string | null
+        >`(SELECT u.name FROM "user" u WHERE u.id = ${soxWalkthrough.performedBy})`,
+        reviewedByName: sql<
+          string | null
+        >`(SELECT u.name FROM "user" u WHERE u.id = ${soxWalkthrough.reviewedBy})`,
+      })
       .from(soxWalkthrough)
       .where(where)
       .orderBy(desc(soxWalkthrough.createdAt))
@@ -54,6 +65,12 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { status: 422 },
     );
   }
+  // [OP-407] The foreign key does not go through RLS: a walkthrough could
+  // name another organisation's control.
+  const refError = await checkOrgRefs(ctx.orgId, [
+    { field: "controlId", id: body.data.controlId, table: control },
+  ]);
+  if (refError) return refError;
 
   const created = await withAuditContext(ctx, async (tx) => {
     const [item] = await tx

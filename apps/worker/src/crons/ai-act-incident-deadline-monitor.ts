@@ -109,6 +109,14 @@ export const processAiActIncidentDeadlineMonitor = withCronInstrumentation(
               hoursOverdue: hoursRemaining < 0 ? Math.abs(hoursRemaining) : 0,
               deadline: deadline.toISOString(),
               urgencyLevel,
+              bodyKey:
+                hoursRemaining <= 0
+                  ? "ai_act_incident_deadline_overdue"
+                  : "ai_act_incident_deadline_due_soon",
+              bodyParams: {
+                title: incident.title,
+                hours: Math.abs(hoursRemaining),
+              },
             },
             createdAt: now,
             updatedAt: now,

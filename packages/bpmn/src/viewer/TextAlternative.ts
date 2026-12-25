@@ -8,17 +8,18 @@ import {
   getTypeLabel,
 } from "../draw/semantic";
 import type { BpmnShape } from "../draw/types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import { buildGraphOrder, findContainerLabel, type GraphOrder } from "./order";
 
 /**
- * Textuelle Alternative zum Bild (Plan §4.3, WCAG 1.1.1 und 1.4.10).
+ * Textual alternative to the image (plan §4.3, WCAG 1.1.1 and 1.4.10).
  *
- * Zwei Formen aus derselben Quelle:
- * - eine **Tabelle** (Nr., Name, Typ, Lane, Vorgänger, Nachfolger)
- * - ein **Fließtext** des Ablaufs
+ * Two forms from the same source:
+ * - a **table** (no., name, type, lane, predecessors, successors)
+ * - a **prose** description of the flow
  *
- * Die Nummerierung ist dieselbe wie die Tastaturordnung (`order.ts`), damit
- * „Schritt 7" im Diagramm und in der Tabelle dasselbe meint.
+ * The numbering is the same as the keyboard order (`order.ts`), so that
+ * "step 7" means the same thing in the diagram and in the table.
  */
 
 export interface TextAlternativeRow {
@@ -38,20 +39,23 @@ export interface TextAlternativeModel {
   readonly warnings: readonly string[];
 }
 
-function displayName(shape: BpmnShape): string {
+function displayName(shape: BpmnShape, text: BpmnText): string {
   const name = getLabelText(shape);
   if (name) {
     return name;
   }
   const definition = getEventDefinitionType(shape.businessObject);
   const definitionLabel =
-    definition === "none" ? "" : ` (${getEventDefinitionLabel(definition)})`;
-  return `${getTypeLabel(shape.type)}${definitionLabel} ${shape.id}`;
+    definition === "none"
+      ? ""
+      : ` (${getEventDefinitionLabel(definition, text)})`;
+  return `${getTypeLabel(shape.type, text)}${definitionLabel} ${shape.id}`;
 }
 
 export function buildTextAlternative(
   scene: Scene,
   order?: GraphOrder,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): TextAlternativeModel {
   const graph = order ?? buildGraphOrder(scene);
 
@@ -60,8 +64,8 @@ export function buildTextAlternative(
     const definition = getEventDefinitionType(shape.businessObject);
     const typeLabel =
       definition === "none"
-        ? getTypeLabel(shape.type)
-        : `${getTypeLabel(shape.type)}, ${getEventDefinitionLabel(definition)}`;
+        ? getTypeLabel(shape.type, text)
+        : `${getTypeLabel(shape.type, text)}, ${getEventDefinitionLabel(definition, text)}`;
 
     return {
       index: node.index,
@@ -72,29 +76,33 @@ export function buildTextAlternative(
       container: findContainerLabel(scene, shape) ?? "",
       predecessors: node.incoming
         .map((connection) =>
-          connection.source ? displayName(connection.source) : "?",
+          connection.source ? displayName(connection.source, text) : "?",
         )
         .sort(),
       successors: node.outgoing
         .map((connection) =>
-          connection.target ? displayName(connection.target) : "?",
+          connection.target ? displayName(connection.target, text) : "?",
         )
         .sort(),
     };
   });
 
-  return { rows, prose: buildProse(scene, graph), warnings: scene.warnings };
+  return {
+    rows,
+    prose: buildProse(scene, graph, text),
+    warnings: scene.warnings,
+  };
 }
 
 /**
- * Fließtextform des Ablaufs.
+ * Prose form of the flow.
  *
- * Absichtlich nüchtern und schematisch: der Text soll in eine
- * Verfahrensdokumentation kopierbar sein, nicht literarisch klingen.
+ * Deliberately sober and schematic: the text is meant to be copyable into
+ * procedure documentation, not to sound literary.
  */
-function buildProse(scene: Scene, graph: GraphOrder): string {
+function buildProse(scene: Scene, graph: GraphOrder, text: BpmnText): string {
   if (graph.nodes.length === 0) {
-    return "Das Diagramm enthält keine Elemente.";
+    return text.t("viewer.textAlternative.empty");
   }
 
   const sentences: string[] = [];
@@ -103,16 +111,23 @@ function buildProse(scene: Scene, graph: GraphOrder): string {
   );
   if (starts.length === 1 && starts[0]) {
     sentences.push(
-      `Der Prozess beginnt mit „${displayName(starts[0].shape)}“.`,
+      text.t("viewer.textAlternative.startsWith", {
+        name: displayName(starts[0].shape, text),
+      }),
     );
   } else if (starts.length > 1) {
     sentences.push(
-      `Der Prozess hat ${String(starts.length)} Startereignisse: ${starts
-        .map((node) => `„${displayName(node.shape)}“`)
-        .join(", ")}.`,
+      text.t("viewer.textAlternative.starts", {
+        n: starts.length,
+        names: starts
+          .map((node) =>
+            text.t("viewer.quoted", { text: displayName(node.shape, text) }),
+          )
+          .join(", "),
+      }),
     );
   } else {
-    sentences.push("Das Diagramm enthält kein Startereignis.");
+    sentences.push(text.t("viewer.textAlternative.noStart"));
   }
 
   for (const node of graph.nodes) {
@@ -123,19 +138,21 @@ function buildProse(scene: Scene, graph: GraphOrder): string {
     const container = findContainerLabel(scene, shape);
     const where = container ? ` (${container})` : "";
     const successors = node.outgoing;
+    const step = { index: node.index, name: displayName(shape, text), where };
 
     if (successors.length === 0) {
-      sentences.push(
-        `Schritt ${String(node.index)}: „${displayName(shape)}“${where} endet hier.`,
-      );
+      sentences.push(text.t("viewer.textAlternative.stepEnds", step));
       continue;
     }
     if (successors.length === 1 && successors[0]) {
       const target = successors[0].target;
       sentences.push(
-        `Schritt ${String(node.index)}: „${displayName(shape)}“${where} führt zu „${
-          target ? displayName(target) : "einem unbekannten Element"
-        }“.`,
+        text.t("viewer.textAlternative.stepLeadsTo", {
+          ...step,
+          target: target
+            ? displayName(target, text)
+            : text.t("viewer.textAlternative.unknownTarget"),
+        }),
       );
       continue;
     }
@@ -143,15 +160,19 @@ function buildProse(scene: Scene, graph: GraphOrder): string {
       .map((connection) => {
         const label = getLabelText(connection);
         const target = connection.target
-          ? displayName(connection.target)
-          : "unbekannt";
-        return label ? `bei „${label}“ nach „${target}“` : `nach „${target}“`;
+          ? displayName(connection.target, text)
+          : text.t("viewer.textAlternative.unknown");
+        return label
+          ? text.t("viewer.textAlternative.branchLabelled", { label, target })
+          : text.t("viewer.textAlternative.branch", { target });
       })
       .join(", ");
     sentences.push(
-      `Schritt ${String(node.index)}: „${displayName(shape)}“${where} verzweigt in ${String(
-        successors.length,
-      )} Pfade: ${branches}.`,
+      text.t("viewer.textAlternative.stepBranches", {
+        ...step,
+        n: successors.length,
+        branches,
+      }),
     );
   }
 
@@ -159,15 +180,16 @@ function buildProse(scene: Scene, graph: GraphOrder): string {
 }
 
 /**
- * Baut die Tabelle als echtes DOM — nicht als Zeichenkette.
+ * Builds the table as real DOM — not as a string.
  *
- * Grund: nur so lässt sich mit `axe-core` prüfen, dass Kopfzellen, Beschriftung
- * und Zeilenbezug stimmen. Eine Zeichenkette wäre ein Test, der nichts beweist.
+ * Reason: only that way can `axe-core` check that header cells, caption and
+ * row association are right. A string would be a test that proves nothing.
  */
 export function renderTextAlternativeTable(
   model: TextAlternativeModel,
-  options: { caption?: string; id?: string } = {},
+  options: { caption?: string; id?: string; text?: BpmnText } = {},
 ): HTMLTableElement {
+  const text = options.text ?? DEFAULT_BPMN_TEXT;
   const table = document.createElement("table");
   if (options.id) {
     table.id = options.id;
@@ -176,19 +198,18 @@ export function renderTextAlternativeTable(
 
   const caption = document.createElement("caption");
   caption.textContent =
-    options.caption ??
-    "Textalternative: alle Elemente des Diagramms in Ablaufreihenfolge";
+    options.caption ?? text.t("viewer.textAlternative.caption");
   table.appendChild(caption);
 
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
   for (const label of [
-    "Nr.",
-    "Name",
-    "Typ",
-    "Lane / Rolle",
-    "Vorgänger",
-    "Nachfolger",
+    text.t("viewer.textAlternative.column.index"),
+    text.t("viewer.textAlternative.column.name"),
+    text.t("viewer.textAlternative.column.type"),
+    text.t("viewer.textAlternative.column.container"),
+    text.t("viewer.textAlternative.column.predecessors"),
+    text.t("viewer.textAlternative.column.successors"),
   ]) {
     const th = document.createElement("th");
     th.scope = "col";
@@ -209,7 +230,7 @@ export function renderTextAlternativeTable(
     tr.appendChild(th);
 
     for (const value of [
-      row.name || "(ohne Namen)",
+      row.name || text.t("viewer.textAlternative.unnamed"),
       row.typeLabel,
       row.container || "—",
       row.predecessors.length > 0 ? row.predecessors.join(", ") : "—",

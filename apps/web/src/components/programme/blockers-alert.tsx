@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { programmeName } from "@/lib/programme/programme-text";
+import { useDateFormat } from "@/lib/format-date";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
@@ -9,6 +11,8 @@ interface BlockerStep {
   id: string;
   code: string;
   name: string;
+  /** [OP-533] German template text; shown to German readers. */
+  nameDe?: string | null;
   status: string;
   blockReason?: string | null;
   dueDate?: string | null;
@@ -31,6 +35,8 @@ interface Props {
 
 export function BlockersAlert({ journeyId }: Props) {
   const t = useTranslations("programme");
+  const locale = useLocale();
+  const { formatDay } = useDateFormat();
   const [data, setData] = useState<BlockersResponse["data"] | null>(null);
 
   useEffect(() => {
@@ -83,7 +89,7 @@ export function BlockersAlert({ journeyId }: Props) {
                   href={`/programmes/${journeyId}/steps/${s.id}`}
                   className="font-medium text-red-900 hover:underline dark:text-red-100"
                 >
-                  {s.name}
+                  {programmeName(locale, s)}
                 </Link>
                 {s.blockReason && (
                   <span className="ml-2 text-red-700 dark:text-red-300">
@@ -107,11 +113,11 @@ export function BlockersAlert({ journeyId }: Props) {
                   href={`/programmes/${journeyId}/steps/${s.id}`}
                   className="text-red-900 hover:underline dark:text-red-100"
                 >
-                  {s.name}
+                  {programmeName(locale, s)}
                 </Link>
                 {s.dueDate && (
                   <span className="ml-2 text-xs font-mono text-red-700 dark:text-red-300">
-                    ({s.dueDate})
+                    ({formatDay(s.dueDate)})
                   </span>
                 )}
               </li>

@@ -1,18 +1,19 @@
 /**
- * F6 — Ausfall- und Abhängigkeitssimulation (Plan §3.10).
+ * F6 — Outage and dependency simulation (Plan §3.10).
  *
- * Die Funktion, die ein generischer BPMN-Editor nicht bauen kann, weil ihm die
- * Asset- und Kontinuitätsdaten fehlen:
+ * The function that a generic BPMN editor cannot build because it lacks the
+ * asset and continuity data:
  *
- * > „Anwendung SAP FI fällt aus" → alle Schritte mit `process_step_asset` auf
- * > dieses Asset sind **betroffen**; alle nachgelagerten Schritte sind
- * > **blockiert**, sofern sie keinen dokumentierten Workaround haben; oben steht
- * > die aggregierte Auswirkung samt MTPD-Reißpunkt.
+ * > "Application SAP FI fails" → all steps with `process_step_asset` on this
+ * > asset are **affected**; all downstream steps are **blocked** unless they
+ * > have a documented workaround; at the top is the aggregated impact
+ * > including the MTPD breaking point.
  *
- * Die Traversierung läuft auf der Szene — kein Backend nötig.
+ * The traversal runs on the scene — no backend needed.
  */
 
 import type { BpmnShape } from "../draw/types";
+import { DEFAULT_BPMN_TEXT, type BpmnText } from "../i18n/text";
 import type { GrcBia, GrcOverlayData } from "./contract";
 import { type GrcGraph } from "./graph";
 
@@ -23,7 +24,7 @@ export interface OutageStep {
   readonly elementName: string;
   readonly state: OutageState;
   readonly bia: GrcBia | undefined;
-  /** Bei `workaround`: wie lange er trägt. */
+  /** For `workaround`: how long it holds. */
   readonly workaroundMinutes: number | undefined;
   readonly describe: string;
 }
@@ -37,26 +38,25 @@ export interface OutageResult {
   readonly workaroundCount: number;
   readonly totalSteps: number;
   /**
-   * Kürzestes MTPD unter den ausgefallenen Schritten — der Reißpunkt des
-   * Prozesses. Nach §3.10 ist das MTPD des Prozesses das Minimum über seine
-   * kritischen Schritte; hier wird es gerechnet statt geschätzt.
+   * Shortest MTPD among the failed steps — the breaking point of the
+   * process. According to §3.10 the MTPD of the process is the minimum over
+   * its critical steps; here it is computed instead of estimated.
    */
   readonly mtpdMinutes: number | undefined;
   readonly mtpdElementId: string | undefined;
-  /** Bereits verstrichene Ausfallzeit aus dem Szenario. */
+  /** Outage time already elapsed, from the scenario. */
   readonly elapsedMinutes: number | undefined;
-  /** Minuten bis zum Reißpunkt; negativ = bereits überschritten. */
+  /** Minutes until the breaking point; negative = already exceeded. */
   readonly minutesToBreach: number | undefined;
-  /** Der Satz für die Kopfzeile über dem Diagramm. */
+  /** The sentence for the header above the diagram. */
   readonly summary: string;
 }
 
 /**
- * Ob ein Schritt einen belastbaren Workaround hat.
+ * Whether a step has a reliable workaround.
  *
- * „Dokumentiert" heißt: ein Text steht da. Eine Dauer von 0 Minuten zählt
- * ausdrücklich nicht — ein Ausweichverfahren, das keine Zeit überbrückt, ist
- * keines.
+ * "Documented" means: there is a text. A duration of 0 minutes explicitly
+ * does not count — a fallback procedure that bridges no time is not one.
  */
 function hasWorkaround(bia: GrcBia | undefined): boolean {
   if (!bia?.workaround) {
@@ -71,6 +71,7 @@ function hasWorkaround(bia: GrcBia | undefined): boolean {
 export function simulateOutage(
   graph: GrcGraph,
   data: GrcOverlayData,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
 ): OutageResult | undefined {
   const scenario = data.diagram?.outage;
   if (!scenario) {
@@ -89,10 +90,10 @@ export function simulateOutage(
     }
   }
 
-  // Ausbreitung: von jedem betroffenen Schritt entlang der Flüsse. Ein Schritt
-  // mit dokumentiertem Workaround gilt nicht als blockiert und stoppt die
-  // Ausbreitung — er kann den Ablauf fortsetzen. Das ist die entscheidende
-  // Modellannahme dieser Simulation und deshalb hier ausdrücklich benannt.
+  // Propagation: from every affected step along the flows. A step with a
+  // documented workaround does not count as blocked and stops the
+  // propagation — it can continue the flow. That is the decisive model
+  // assumption of this simulation and is therefore named explicitly here.
   const blocked = new Set<string>();
   const workaround = new Set<string>();
   const queue = [...affected];
@@ -149,7 +150,13 @@ export function simulateOutage(
         state,
         bia,
         workaroundMinutes: bia?.workaroundMaxDurationMinutes,
-        describe: describeStep(nameOf(shape), state, bia, scenario.assetName),
+        describe: describeStep(
+          nameOf(shape),
+          state,
+          bia,
+          scenario.assetName,
+          text,
+        ),
       });
     }
   }
@@ -162,25 +169,36 @@ export function simulateOutage(
   const affectedTotal = affected.size + blocked.size;
 
   const summaryParts = [
-    `Ausfall „${assetName}": ${String(affectedTotal)} von ${String(
-      shapes.length,
-    )} Schritten betroffen (${String(affected.size)} direkt, ${String(
-      blocked.size,
-    )} blockiert)`,
+    text.t("grc.outage.summary.head", {
+      asset: assetName,
+      affected: affectedTotal,
+      total: shapes.length,
+      direct: affected.size,
+      blocked: blocked.size,
+    }),
   ];
   if (workaround.size > 0) {
-    summaryParts.push(`${String(workaround.size)} mit Ausweichverfahren`);
+    summaryParts.push(
+      text.t("grc.outage.summary.workaround", { n: workaround.size }),
+    );
   }
   if (mtpd !== undefined) {
+    const formatted = formatMinutes(mtpd, text);
     summaryParts.push(
       minutesToBreach === undefined
-        ? `kürzestes MTPD ${formatMinutes(mtpd)}`
+        ? text.t("grc.outage.summary.shortestMtpd", { mtpd: formatted })
         : minutesToBreach >= 0
-          ? `MTPD ${formatMinutes(mtpd)} — Reißpunkt in ${formatMinutes(minutesToBreach)}`
-          : `MTPD ${formatMinutes(mtpd)} seit ${formatMinutes(-minutesToBreach)} überschritten`,
+          ? text.t("grc.outage.summary.breachIn", {
+              mtpd: formatted,
+              remaining: formatMinutes(minutesToBreach, text),
+            })
+          : text.t("grc.outage.summary.breached", {
+              mtpd: formatted,
+              overdue: formatMinutes(-minutesToBreach, text),
+            }),
     );
   } else {
-    summaryParts.push("kein MTPD hinterlegt");
+    summaryParts.push(text.t("grc.outage.summary.noMtpd"));
   }
 
   return {
@@ -199,24 +217,36 @@ export function simulateOutage(
   };
 }
 
-/** Minuten in eine lesbare deutsche Dauer. */
-export function formatMinutes(minutes: number): string {
+/**
+ * Minutes into a readable duration.
+ *
+ * [OP-546] The structure ("2 h 15 min", at most two units, no fractions) is
+ * the same in every language; only the unit symbols come from the catalogue
+ * (`grc.duration.unit.*`: `min`, `h`, and `d` in English / `T` in German).
+ */
+export function formatMinutes(
+  minutes: number,
+  text: BpmnText = DEFAULT_BPMN_TEXT,
+): string {
+  const min = text.t("grc.duration.unit.minutes");
+  const h = text.t("grc.duration.unit.hours");
+  const d = text.t("grc.duration.unit.days");
   const total = Math.round(minutes);
   if (total < 60) {
-    return `${String(total)} min`;
+    return `${String(total)} ${min}`;
   }
   const hours = Math.floor(total / 60);
   const rest = total % 60;
   if (hours < 24) {
     return rest === 0
-      ? `${String(hours)} h`
-      : `${String(hours)} h ${String(rest)} min`;
+      ? `${String(hours)} ${h}`
+      : `${String(hours)} ${h} ${String(rest)} ${min}`;
   }
   const days = Math.floor(hours / 24);
   const restHours = hours % 24;
   return restHours === 0
-    ? `${String(days)} T`
-    : `${String(days)} T ${String(restHours)} h`;
+    ? `${String(days)} ${d}`
+    : `${String(days)} ${d} ${String(restHours)} ${h}`;
 }
 
 function describeStep(
@@ -224,22 +254,25 @@ function describeStep(
   state: OutageState,
   bia: GrcBia | undefined,
   assetName: string | undefined,
+  text: BpmnText,
 ): string {
   switch (state) {
     case "affected":
-      return `Direkt vom Ausfall betroffen${
+      return `${text.t("grc.outage.step.affected")}${
         assetName ? ` (${assetName})` : ""
-      }${bia?.mtpdMinutes !== undefined ? `, MTPD ${formatMinutes(bia.mtpdMinutes)}` : ""}.`;
+      }${bia?.mtpdMinutes !== undefined ? `, MTPD ${formatMinutes(bia.mtpdMinutes, text)}` : ""}.`;
     case "blocked":
-      return `Blockiert: „${name}" hängt an einem ausgefallenen Schritt und hat kein dokumentiertes Ausweichverfahren.`;
+      return text.t("grc.outage.step.blocked", { name });
     case "workaround":
-      return `Ausweichverfahren vorhanden${
+      return `${text.t("grc.outage.step.workaround")}${
         bia?.workaroundMaxDurationMinutes !== undefined
-          ? `, trägt ${formatMinutes(bia.workaroundMaxDurationMinutes)}`
+          ? `, ${text.t("grc.outage.step.workaroundLasts", {
+              duration: formatMinutes(bia.workaroundMaxDurationMinutes, text),
+            })}`
           : ""
       }: ${bia?.workaround ?? ""}`.trim();
     default:
-      return "Nicht betroffen.";
+      return text.t("grc.outage.step.unaffected");
   }
 }
 

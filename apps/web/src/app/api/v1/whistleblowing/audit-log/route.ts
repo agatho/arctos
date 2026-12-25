@@ -1,40 +1,42 @@
-// GET /api/v1/whistleblowing/audit-log — Zugriffsprotokoll der Meldestelle
+// GET /api/v1/whistleblowing/audit-log — access log of the reporting office
 //
 // ── ARCTOS-FULL-2026-08-31 · WP8 · S07-21 (Low), S07-09 (High) ───────
 //
-// `apps/web/src/app/api/v1/audit-log/route.ts:19-21` verweist seit jeher
-// auf diese Route:
+// `apps/web/src/app/api/v1/audit-log/route.ts:19-21` has always referred
+// to this route:
 //
 //   // The whistleblowing_audit_log table is a separate relation and is
 //   // NEVER returned by this endpoint — only the whistleblowing role can
 //   // access it via /api/v1/whistleblowing/audit-log.
 //
-// Die Route existierte nicht. `whistleblowing_audit_log` wurde
-// ausschliesslich vom Trigger befüllt und von nichts gelesen: die
-// Meldestelle hatte keinen Zugang zu ihrem eigenen Zugriffsprotokoll, und
-// die in ADR-011 rev.2 D3 vorgesehene Nachvollziehbarkeit ("wer hat auf
-// diesen Fall zugegriffen") war praktisch nicht verfügbar. Zugleich
-// verdeckte genau dieser Kommentar die eigentliche Lücke (S07-01): der
-// Inhalt stand über den generischen Trigger ohnehin im org-weiten Log.
+// The route did not exist. `whistleblowing_audit_log` was filled
+// exclusively by the trigger and read by nothing: the reporting office
+// had no access to its own access log, and the traceability provided for
+// in ADR-011 rev.2 D3 ("who accessed this case") was in practice not
+// available. At the same time, precisely this comment hid the actual gap
+// (S07-01): the content was in the org-wide log anyway, via the generic
+// trigger.
 //
-// Zugriff: `whistleblowing_officer` und `ombudsperson` — und zwar nur
-// diese beiden, wie ADR-011 rev.2 §82-83 es vorschreibt. `admin` stand
-// entgegen der eigenen Spezifikation in der RLS-Allowlist; Migration 0426
-// hat ihn dort entfernt (S07-09), diese Route wiederholt den Schnitt auf
-// Anwendungsebene.
+// Access: `whistleblowing_officer` and `ombudsperson` — and only those
+// two, as ADR-011 rev.2 §82-83 prescribes. `admin` was in the RLS
+// allowlist contrary to its own specification; Migration 0426 removed it
+// there (S07-09), and this route repeats the cut at the application
+// level.
 //
-// Was die Antwort NICHT enthält: den Klarnamen der handelnden Person. Der
-// `actor_hash` ist seit Migration 0426 ein HMAC unter einem Schlüssel
-// ausserhalb der Datenbank (S07-08) — vorher war er
-// `sha256(user_id || '|' || case_id)` mit der `case_id` als Nachbarspalte
-// und damit in Sekunden auf die Person zurückzurechnen. Wer wirklich
-// wissen muss, wer gehandelt hat, braucht den Schlüssel; das ist ein
-// bewusster Bruch mit der Bequemlichkeit zugunsten von HinSchG §8.
+// What the response does NOT contain: the real name of the acting person.
+// Since Migration 0426 the `actor_hash` is an HMAC under a key outside
+// the database (S07-08) — before that it was
+// `sha256(user_id || '|' || case_id)` with the `case_id` as a neighbouring
+// column, and could therefore be traced back to the person in seconds.
+// Anyone who really needs to know who acted needs the key; that is a
+// deliberate break with convenience in favour of HinSchG §8.
 
 import { db } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { sql } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
+import { assignedCases } from "@/lib/whistleblowing-access";
+import { pgArray } from "../../_lib/pg-array";
 import { withErrorHandler } from "@/lib/api-wrapper";
 
 interface AuditRow {
@@ -72,9 +74,19 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     return Response.json({ error: "Invalid caseId" }, { status: 422 });
   }
 
-  // Die Mandanten- und Rollengrenze liegt in der RLS-Policy
-  // `wb_audit_log_officer_read` (Migration 0426); der Filter hier ist die
-  // zweite Verteidigungslinie, nicht die erste.
+  // [OP-399] An ombudsperson reads the trail of assigned cases only.
+  const scope = await assignedCases(ctx);
+  if (scope !== null) {
+    if (caseId && !scope.has(caseId)) {
+      return Response.json({ error: "Case not found" }, { status: 404 });
+    }
+    if (scope.size === 0) return Response.json({ data: [] });
+  }
+  const scopeIds = scope === null ? null : [...scope.keys()];
+
+  // The tenant and role boundary lives in the RLS policy
+  // `wb_audit_log_officer_read` (Migration 0426); the filter here is the
+  // second line of defence, not the first.
   const rows = (await db.execute(sql`
     SELECT id, case_id, actor_role, actor_hash, actor_key_id,
            entity_type, entity_id, action::text AS action,
@@ -82,6 +94,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       FROM whistleblowing_audit_log
      WHERE org_id = ${ctx.orgId}::uuid
        ${caseId ? sql`AND case_id = ${caseId}::uuid` : sql``}
+       ${scopeIds ? sql`AND case_id = ANY(${pgArray(scopeIds, "uuid[]")})` : sql``}
      ORDER BY created_at DESC
      LIMIT ${limit} OFFSET ${offset}
   `)) as unknown as AuditRow[];
@@ -97,9 +110,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       id: r.id,
       caseId: r.case_id,
       actorRole: r.actor_role,
-      // Bewusst gekürzt: der volle Hash ist ein stabiler Wiedererkennungs-
-      // wert über alle Fälle hinweg und damit selbst ein Pseudonym, das
-      // niemand für die Nachvollziehbarkeit eines EINZELNEN Falls braucht.
+      // Deliberately shortened: the full hash is a stable recognition
+      // value across all cases and therefore itself a pseudonym that
+      // nobody needs for the traceability of a SINGLE case.
       actorRef: `${r.actor_hash.slice(0, 16)}…`,
       actorKeyId: r.actor_key_id,
       entityType: r.entity_type,

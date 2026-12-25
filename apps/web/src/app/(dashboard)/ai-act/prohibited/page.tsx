@@ -13,16 +13,19 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ModuleGate } from "@/components/module/module-gate";
 import { ModuleTabNav } from "@/components/layout/module-tab-nav";
 import { useDateFormat } from "@/lib/format-date";
+import { AiSystemPicker } from "@/components/ai-act/ai-system-picker";
 
 interface ProhibitedScreening {
   id: string;
   ai_system_id: string;
+  ai_system_code: string | null;
+  ai_system_name: string | null;
+  screening_date: string;
   social_scoring: boolean;
   real_time_biometric: boolean;
   emotion_recognition: boolean;
@@ -36,11 +39,11 @@ interface ProhibitedScreening {
 }
 
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-070] Welle 6b. Die acht Verbotstatbestaende
- * des Art. 5 standen als fertige deutsche BESCHRIFTUNG in einer Tabelle; die
- * Seite band `useTranslations("aiAct")` an `_t` und benutzte es nie. Fuer die
- * Ratsche galt sie damit als uebersetzt. Jetzt fuehrt die Tabelle nur noch
- * die Schluessel.
+ * [ARCTOS-FULL-2026-08-31 · OP-070] Wave 6b. The eight prohibited practices
+ * of Art. 5 were in a table as finished German LABELS; the
+ * page bound `useTranslations("aiAct")` to `_t` and never used it. For the
+ * ratchet it thus counted as translated. Now the table carries only
+ * the keys.
  */
 const PROHIBITED_KEYS = [
   "social_scoring",
@@ -69,10 +72,10 @@ function ProhibitedPageInner() {
     biometric_categorization: false,
   });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list as
+  // before.
   const {
     data: rows = [],
     isPending: loading,
@@ -149,15 +152,10 @@ function ProhibitedPageInner() {
               <DialogTitle>{t("prohibited.dialogTitle")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <div>
-                <Label>{t("qms.systemId")}</Label>
-                <Input
-                  value={form.ai_system_id}
-                  onChange={(e) =>
-                    setForm({ ...form, ai_system_id: e.target.value })
-                  }
-                />
-              </div>
+              <AiSystemPicker
+                value={form.ai_system_id}
+                onChange={(id) => setForm({ ...form, ai_system_id: id })}
+              />
               {PROHIBITED_KEYS.map((key) => (
                 <div key={key} className="flex items-center gap-2">
                   <Switch
@@ -204,12 +202,18 @@ function ProhibitedPageInner() {
             <Card key={s.id}>
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
+                  {/* [OP-540] Code and name of the system, not its id; the
+                      date is the screening date, not when the row was
+                      written. */}
                   <p className="font-medium">
-                    {t("qms.systemLine", { id: s.ai_system_id })}
+                    {t("qms.systemLine", {
+                      code: s.ai_system_code ?? "—",
+                      name: s.ai_system_name ?? s.ai_system_id,
+                    })}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {t("prohibited.checkedAt", {
-                      value: formatDate(s.created_at),
+                      value: formatDate(s.screening_date ?? s.created_at),
                     })}
                   </p>
                 </div>

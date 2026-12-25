@@ -1,25 +1,26 @@
 /**
- * `BpmnRules` — was darf womit verbunden, wohin darf was (Auftrag Punkt 3).
+ * `BpmnRules` — what may be connected to what, what may go where (brief,
+ * item 3).
  *
- * Die Regeln sind die einzige Stelle der Schicht, an der ein Fehler *nicht*
- * still ist: eine zu strenge Regel merkt der Benutzer sofort, eine zu lockere
- * erzeugt ein Modell, das der Invariantenprüfer anschließend anmeckert. Beides
- * ist sichtbar. Deshalb sind sie hier bewusst **eng** formuliert — im Zweifel
- * verbieten — und die Ausnahmen stehen einzeln begründet.
+ * The rules are the only place in the layer where an error is *not* silent:
+ * the user notices a rule that is too strict immediately, one that is too
+ * lax produces a model that the invariant checker then complains about. Both
+ * are visible. That is why they are deliberately formulated **narrowly**
+ * here — when in doubt, forbid — and the exceptions are justified one by one.
  *
- * Grundlage ist BPMN 2.0, §7.3 und §10 (Sequenzfluss-Konnektivität):
+ * The basis is BPMN 2.0, §7.3 and §10 (sequence-flow connectivity):
  *
- *  - kein eingehender Sequenzfluss am Start-Ereignis, kein ausgehender am
- *    End-Ereignis;
- *  - Sequenzflüsse **nur innerhalb eines Pools**, Nachrichtenflüsse **nur
- *    zwischen** Pools;
- *  - Boundary Events nur an Aktivitäten;
- *  - Datenassoziationen nur zwischen Aktivität und Datenobjekt;
- *  - ein Ereignis-Subprozess (`triggeredByEvent`) hat weder ein- noch
- *    ausgehende Sequenzflüsse.
+ *  - no incoming sequence flow at the start event, no outgoing one at the
+ *    end event;
+ *  - sequence flows **only within one pool**, message flows **only between**
+ *    pools;
+ *  - boundary events only on activities;
+ *  - data associations only between activity and data object;
+ *  - an event sub-process (`triggeredByEvent`) has neither incoming nor
+ *    outgoing sequence flows.
  *
- * `diagram-js` liefert den `RuleProvider`-Rahmen; die Fragen (`canConnect`,
- * `canMove`, …) stellt es, die Antworten stehen hier.
+ * `diagram-js` supplies the `RuleProvider` framework; it asks the questions
+ * (`canConnect`, `canMove`, …), the answers are here.
  */
 
 import RuleProvider from "diagram-js/lib/features/rules/RuleProvider.js";
@@ -51,7 +52,7 @@ export interface ConnectionSuggestion {
 
 export type ConnectionRuleResult = ConnectionSuggestion | boolean | null;
 
-/** Typen, die überhaupt in einem Prozess platziert werden dürfen. */
+/** Types that may be placed in a process at all. */
 const PLACEABLE = [
   "bpmn:FlowNode",
   "bpmn:DataObjectReference",
@@ -84,32 +85,32 @@ export class BpmnRules extends RuleProvider {
 
     this.addRule("connection.updateWaypoints", () => true);
 
-    // [ARCTOS-FULL-2026-08-31 · OP-023/OP-025] Hier stand vor `canDrop` noch
-    // eine Abkürzung: `if (canAttach([c.shape], target) === "attach") return
-    // true;`. Sie war doppelt falsch.
+    // [ARCTOS-FULL-2026-08-31 · OP-023/OP-025] Before `canDrop` there used to
+    // be a shortcut here: `if (canAttach([c.shape], target) === "attach")
+    // return true;`. It was wrong twice over.
     //
-    // (a) **`diagram-js` fragt das Anheften ohnehin zuerst.**
-    // `features/create/Create.js` prüft `shape.attach` und erst, wenn das
-    // ablehnt, `shape.create`. Die Abkürzung beantwortete also eine Frage, die
-    // an dieser Regel gar nicht gestellt wird.
+    // (a) **`diagram-js` asks about attaching first anyway.**
+    // `features/create/Create.js` checks `shape.attach` and only when that
+    // refuses, `shape.create`. The shortcut thus answered a question that is
+    // not asked of this rule at all.
     //
-    // (b) **Sie hat das Ablegen erlaubt, wo nur das Anheften zulässig wäre.**
-    // Ein `bpmn:IntermediateThrowEvent` ist ein Anheftkandidat; jede Aktivität
-    // ist ein zulässiger Wirt. Damit lieferte `shape.create` für „Zwischen-
-    // Ereignis auf eine Aktivität" ein `true`, der Aufrufer rief aber
-    // `modeling.createShape(shape, position, parent)` **ohne** `isAttach` —
-    // das Ereignis landete als gewöhnliches Kind *im* Subprozess statt auf
-    // seinem Rand, und die eigentliche Prüfung `canDrop` lief nie. Deren
-    // Verbot „ein eingeklappter Subprozess nimmt nichts auf" war damit
-    // wirkungslos.
+    // (b) **It allowed dropping where only attaching would be permissible.**
+    // A `bpmn:IntermediateThrowEvent` is an attach candidate; every activity
+    // is a permissible host. So `shape.create` returned `true` for
+    // "intermediate event onto an activity", but the caller called
+    // `modeling.createShape(shape, position, parent)` **without** `isAttach` —
+    // the event ended up as an ordinary child *inside* the sub-process instead
+    // of on its edge, and the actual check `canDrop` never ran. Its
+    // prohibition "a collapsed sub-process accepts nothing" was thereby
+    // ineffective.
     //
-    // Gemessen im Vergleichslauf: `createShape(bpmn:IntermediateThrowEvent,
-    // in Sub_Pruefung)` auf `synth-boundary-events` — ARCTOS führte aus,
-    // die Referenz lehnte ab (`outcome/createShape/applied-vs-rejected`, 2×).
-    // Das so entstandene `IntermediateThrowEvent_1` steckte danach in einem
-    // eingeklappten Subprozess, war auf keiner Ebene sichtbar und tauchte als
-    // `candidate-set/*/more-ours` wieder auf (2×) — das eine Element zu viel,
-    // das der Bericht `STUFE2-D` §2.5 einem `connect`+`undo` zuschrieb.
+    // Measured in the comparison run: `createShape(bpmn:IntermediateThrowEvent,
+    // in Sub_Pruefung)` on `synth-boundary-events` — ARCTOS executed it,
+    // the reference refused (`outcome/createShape/applied-vs-rejected`, 2×).
+    // The `IntermediateThrowEvent_1` created this way then sat inside a
+    // collapsed sub-process, was visible on no level and reappeared as
+    // `candidate-set/*/more-ours` (2×) — the one element too many that the
+    // report `STUFE2-D` §2.5 attributed to a `connect`+`undo`.
     this.addRule("shape.create", (context: unknown) => {
       const c = context as {
         shape?: BpmnShape;
@@ -153,13 +154,13 @@ export class BpmnRules extends RuleProvider {
       return canResize(c.shape);
     });
 
-    // Ausrichten, Verteilen, Kopieren.
+    // Align, distribute, copy.
     //
-    // Sie stehen hier, weil `CommandStack.canExecute` für ein Kommando **ohne
-    // Handler** hart `false` liefert: eine nicht formulierte Regel verbietet
-    // die Funktion, sie erlaubt sie nicht. Ohne diese drei Zeilen bleiben
-    // „ausrichten", „verteilen" und die **gesamte Zwischenablage** stumm
-    // wirkungslos (Befund 1 aus `STUFE2-B1-EDITOR.md` §6).
+    // They are here because `CommandStack.canExecute` hard-returns `false`
+    // for a command **without a handler**: a rule that is not formulated
+    // forbids the function, it does not allow it. Without these three lines
+    // "align", "distribute" and the **entire clipboard** remain silently
+    // ineffective (Finding 1 from `STUFE2-B1-EDITOR.md` §6).
     this.addRule("elements.align", (context: unknown) => {
       const c = context as { elements?: BpmnElement[] };
       return (c.elements ?? []).filter(canAlign);
@@ -175,9 +176,9 @@ export class BpmnRules extends RuleProvider {
 
     this.addRule("elements.delete", (context: unknown) => {
       const c = context as { elements?: BpmnElement[] };
-      // Alles darf gelöscht werden **außer** der Wurzel; das Löschen der
-      // Kaskade (Kanten, Beschriftungen, Boundary Events) erledigen die
-      // Handler, nicht die Regeln.
+      // Everything may be deleted **except** the root; deleting the cascade
+      // (edges, labels, boundary events) is done by the handlers, not the
+      // rules.
       return (c.elements ?? []).filter(
         (element) => element.parent !== undefined,
       );
@@ -202,10 +203,10 @@ export class BpmnRules extends RuleProvider {
 export default BpmnRules;
 
 // ---------------------------------------------------------------------------
-// Verbinden
+// Connecting
 // ---------------------------------------------------------------------------
 
-/** Ist das Element ein Knoten, an dem eine Kante enden darf? */
+/** Is the element a node at which an edge may end? */
 function isConnectable(element: BpmnElement | undefined): boolean {
   if (!element || isLabel(element) || isConnectionElement(element))
     return false;
@@ -213,10 +214,10 @@ function isConnectable(element: BpmnElement | undefined): boolean {
 }
 
 /**
- * Darf ein **Sequenzfluss** von `source` nach `target` laufen?
+ * May a **sequence flow** run from `source` to `target`?
  *
- * Die fünf Verbote der Spezifikation, jedes einzeln geprüft, damit ein
- * Regressionstest zeigen kann, *welches* gegriffen hat.
+ * The five prohibitions of the specification, each checked individually, so
+ * that a regression test can show *which* one applied.
  */
 export function canConnectSequenceFlow(
   source: BpmnElement | undefined,
@@ -227,29 +228,29 @@ export function canConnectSequenceFlow(
   if (!sourceBo || !targetBo) return false;
   if (source === target) return false;
 
-  // (1) beide müssen Flussknoten sein
+  // (1) both must be flow nodes
   if (!is(sourceBo, "bpmn:FlowNode") || !is(targetBo, "bpmn:FlowNode")) {
     return false;
   }
 
-  // (2) End-Ereignis hat keinen Ausgang, Start-Ereignis keinen Eingang
+  // (2) the end event has no outgoing flow, the start event no incoming one
   if (is(sourceBo, "bpmn:EndEvent")) return false;
   if (is(targetBo, "bpmn:StartEvent")) return false;
 
-  // (3) Boundary Events sind nur Quelle, nie Ziel eines Sequenzflusses
+  // (3) boundary events are only the source, never the target of a sequence flow
   if (is(targetBo, "bpmn:BoundaryEvent")) return false;
 
-  // (4) Ereignis-Subprozesse hängen an keinem Sequenzfluss
+  // (4) event sub-processes are attached to no sequence flow
   if (isEventSubProcess(sourceBo) || isEventSubProcess(targetBo)) return false;
 
-  // (5) nur innerhalb desselben Pools und desselben Containers
+  // (5) only within the same pool and the same container
   if (participantOf(source) !== participantOf(target)) return false;
   if (containerOf(source) !== containerOf(target)) return false;
 
   return true;
 }
 
-/** Der grafische Container, dessen `flowElements` ein Knoten angehört. */
+/** The graphical container whose `flowElements` a node belongs to. */
 function containerOf(element: BpmnElement | undefined): BpmnParent | undefined {
   let current: BpmnParent | undefined = element?.parent;
   while (current) {
@@ -263,8 +264,8 @@ function containerOf(element: BpmnElement | undefined): BpmnParent | undefined {
 }
 
 /**
- * Darf ein **Nachrichtenfluss** laufen? Nur zwischen verschiedenen Pools, und
- * nur von/zu Elementen, die Nachrichten senden oder empfangen können.
+ * May a **message flow** run? Only between different pools, and only from/to
+ * elements that can send or receive messages.
  */
 export function canConnectMessageFlow(
   source: BpmnElement | undefined,
@@ -287,38 +288,36 @@ export function canConnectMessageFlow(
 }
 
 /**
- * Ein Nachrichtenfluss hat eine **Richtung**, und ein Ereignis hat sie auch.
+ * A message flow has a **direction**, and so does an event.
  *
- * Hier stand bis zur Divergenzabarbeitung eine einzige Funktion
- * `isMessageEndpoint`, die Start-, End-, Zwischen-Fang- und
- * Zwischen-Wurf-Ereignis auf **beiden** Seiten zuließ. Damit ging
- * `Task → EndEvent` über die Poolgrenze durch — im Vergleichslauf gemessen
+ * Until the divergence work there was a single function here,
+ * `isMessageEndpoint`, which allowed start, end, intermediate catch and
+ * intermediate throw events on **both** sides. With that, `Task → EndEvent`
+ * across the pool boundary went through — measured in the comparison run
  * (`Task_Bank_Entscheiden → End_Kunde` in `synth-collaboration-pools-lanes`),
- * von `bpmn-js` abgelehnt.
+ * refused by `bpmn-js`.
  *
- * **Das Urteil kommt nicht von der Referenz, sondern vom Metamodell.** BPMN
- * 2.0 lässt einen Nachrichtenfluss nur zwischen Elementen laufen, die
- * Nachrichten in der jeweiligen Richtung verarbeiten: senden darf ein
- * *werfendes* Ereignis (End, Zwischen-Wurf), empfangen ein *fangendes*
- * (Start, Zwischen-Fang). Ein Nachrichtenfluss **auf** ein End-Ereignis hieße
- * „dieses Ereignis empfängt eine Nachricht" — ein End-Ereignis empfängt
- * nichts, es beendet. Referenz und Spezifikation stimmen überein, ARCTOS war
- * der Ausreißer.
+ * **The verdict does not come from the reference but from the metamodel.**
+ * BPMN 2.0 only lets a message flow run between elements that process
+ * messages in the respective direction: a *throwing* event (end,
+ * intermediate throw) may send, a *catching* one (start, intermediate catch)
+ * may receive. A message flow **onto** an end event would mean "this event
+ * receives a message" — an end event receives nothing, it terminates.
+ * Reference and specification agree; ARCTOS was the outlier.
  *
- * Ein Randereignis scheidet auf beiden Seiten aus: es hängt an einer
- * Aktivität und wird von deren Verlauf ausgelöst, nicht von einer Nachricht
- * über die Poolgrenze.
+ * A boundary event is excluded on both sides: it hangs on an activity and is
+ * triggered by its course, not by a message across the pool boundary.
  *
- * **Nicht** übernommen wurde die zusätzliche Strenge von `bpmn-js`, eine
- * `bpmn:MessageEventDefinition` zu verlangen: es lässt ein Ereignis **ohne**
- * jede Ereignisdefinition ebenfalls zu (`hasEventDefinitionOrNone`), und ein
- * frisch gezeichnetes Zwischenereignis hat noch keine. Wer die Nachricht
- * anschließend anlegt, soll die Kante vorher ziehen dürfen.
+ * What was **not** adopted is the additional strictness of `bpmn-js` of
+ * requiring a `bpmn:MessageEventDefinition`: it also allows an event
+ * **without** any event definition (`hasEventDefinitionOrNone`), and a
+ * freshly drawn intermediate event does not have one yet. Whoever creates the
+ * message afterwards should be allowed to draw the edge first.
  */
 function isMessageFlowSource(bo: ModdleElement): boolean {
   if (is(bo, "bpmn:Participant")) return true;
   if (is(bo, "bpmn:BoundaryEvent")) return false;
-  // Werfend: EndEvent und IntermediateThrowEvent.
+  // Throwing: EndEvent and IntermediateThrowEvent.
   if (is(bo, "bpmn:Event")) return is(bo, "bpmn:ThrowEvent");
   return is(bo, "bpmn:Activity");
 }
@@ -326,12 +325,12 @@ function isMessageFlowSource(bo: ModdleElement): boolean {
 function isMessageFlowTarget(bo: ModdleElement): boolean {
   if (is(bo, "bpmn:Participant")) return true;
   if (is(bo, "bpmn:BoundaryEvent")) return false;
-  // Fangend: StartEvent und IntermediateCatchEvent.
+  // Catching: StartEvent and IntermediateCatchEvent.
   if (is(bo, "bpmn:Event")) return is(bo, "bpmn:CatchEvent");
   return is(bo, "bpmn:Activity");
 }
 
-/** Assoziation zu/von einer Textannotation. */
+/** Association to/from a text annotation. */
 export function canConnectAssociation(
   source: BpmnElement | undefined,
   target: BpmnElement | undefined,
@@ -348,7 +347,7 @@ function isDataElement(bo: ModdleElement | undefined): boolean {
   return isAny(bo, ["bpmn:DataObjectReference", "bpmn:DataStoreReference"]);
 }
 
-/** Datenassoziation: Aktivität ↔ Datenobjekt, in beide Richtungen. */
+/** Data association: activity ↔ data object, in both directions. */
 export function canConnectDataAssociation(
   source: BpmnElement | undefined,
   target: BpmnElement | undefined,
@@ -366,11 +365,11 @@ export function canConnectDataAssociation(
 }
 
 /**
- * Die Antwort auf `connection.create`: der Kantentyp, der hier entstehen
- * würde, oder `false`.
+ * The answer to `connection.create`: the edge type that would be created
+ * here, or `false`.
  *
- * Reihenfolge ist bedeutsam — Sequenzfluss vor Nachrichtenfluss, sonst würde
- * zwischen zwei Aufgaben desselben Pools nie ein Sequenzfluss vorgeschlagen.
+ * The order is significant — sequence flow before message flow, otherwise a
+ * sequence flow would never be proposed between two tasks of the same pool.
  */
 export function canConnect(
   source: BpmnElement | undefined,
@@ -390,7 +389,7 @@ export function canConnect(
   return false;
 }
 
-/** Umhängen ist erlaubt, wenn die neue Kombination denselben Kantentyp trägt. */
+/** Reconnecting is allowed if the new combination carries the same edge type. */
 export function canReconnect(
   connection: BpmnElement | undefined,
   source: BpmnElement | undefined,
@@ -406,10 +405,10 @@ export function canReconnect(
 }
 
 // ---------------------------------------------------------------------------
-// Platzieren und Verschieben
+// Placing and moving
 // ---------------------------------------------------------------------------
 
-/** Darf `shape` in `target` abgelegt werden? */
+/** May `shape` be dropped into `target`? */
 export function canDrop(
   shape: BpmnShape | undefined,
   target: BpmnParent | undefined,
@@ -419,58 +418,58 @@ export function canDrop(
   if (!shape || !bo || !target) return false;
   if (isLabel(shape)) return true;
 
-  // Boundary Events kommen nur über `attach` an ihren Platz.
+  // Boundary events only get to their place via `attach`.
   if (is(bo, "bpmn:BoundaryEvent")) return false;
 
-  // Pools liegen ausschließlich auf der Wurzel — **und** nur dann, wenn die
-  // Wurzel bereits eine `bpmn:Collaboration` ist.
+  // Pools lie exclusively on the root — **and** only if the root is already
+  // a `bpmn:Collaboration`.
   //
-  // Der Übergang „Prozess wird zur Collaboration, sobald der erste Pool
-  // entsteht" (und der umgekehrte Kollaps beim Löschen des letzten Pools,
-  // Plan §2.3.1) wechselt das **Wurzelelement der Ebene**. Das ist eine
-  // Operation über alle drei Bäume hinweg und ist in dieser Stufe nicht
-  // gebaut. Sie hier zu verbieten ist die ehrliche Variante: der Benutzer
-  // bekommt ein „geht nicht", statt eines Pools, der im Editor erscheint und
-  // in der Datei fehlt.
+  // The transition "process becomes a collaboration as soon as the first
+  // pool is created" (and the reverse collapse when the last pool is
+  // deleted, Plan §2.3.1) changes the **root element of the level**. That is
+  // an operation across all three trees and is not built in this stage.
+  // Forbidding it here is the honest option: the user gets a "not possible"
+  // instead of a pool that appears in the editor and is missing from the
+  // file.
   if (is(bo, "bpmn:Participant")) {
-    // Auf der Wurzel — und zwar auf beiden Sorten Wurzel. Liegt dort noch ein
-    // `bpmn:Process`, wandelt `ParticipantBehavior` ihn beim Anlegen des
-    // ersten Pools in eine `bpmn:Collaboration` um.
+    // On the root — and on both kinds of root. If there is still a
+    // `bpmn:Process` there, `ParticipantBehavior` converts it into a
+    // `bpmn:Collaboration` when the first pool is created.
     if (target.parent !== undefined) return false;
     return is(targetBo, "bpmn:Collaboration") || is(targetBo, "bpmn:Process");
   }
 
-  // Lanes liegen in einem Pool oder in einer Lane.
+  // Lanes lie in a pool or in a lane.
   if (is(bo, "bpmn:Lane")) {
     return isParticipantShape(target) || isLaneShape(target);
   }
 
   if (!isAny(bo, PLACEABLE)) return false;
 
-  // In eine Lane darf alles, was auch in den Pool darf.
+  // Anything that may go into the pool may also go into a lane.
   if (isLaneShape(target)) return true;
   if (isParticipantShape(target)) return true;
 
   if (targetBo && isAny(targetBo, ["bpmn:SubProcess", "bpmn:Transaction"])) {
-    // Ein eingeklappter Subprozess nimmt nichts auf — sonst entstünden
-    // Elemente, die auf keiner Ebene sichtbar sind.
+    // A collapsed sub-process accepts nothing — otherwise elements would arise
+    // that are visible on no level.
     if ((target as BpmnShape).collapsed === true) return false;
     if (isCollapsedDi(target.di)) return false;
     return true;
   }
 
   if (targetBo && isAny(targetBo, ["bpmn:Process", "bpmn:Collaboration"])) {
-    // In eine Collaboration gehören nur Pools.
+    // Only pools belong in a collaboration.
     return !is(targetBo, "bpmn:Collaboration");
   }
 
-  // Wurzel ohne businessObject (impliziter Root): erlaubt.
+  // Root without businessObject (implicit root): allowed.
   return target.parent === undefined;
 }
 
 /**
- * Darf `shapes` an `target` angeheftet werden? Antwort `"attach"` ist die
- * Konvention von `diagram-js`: sie bedeutet „ja, und zwar als Anheftung".
+ * May `shapes` be attached to `target`? The answer `"attach"` is the
+ * convention of `diagram-js`: it means "yes, and as an attachment".
  */
 export function canAttach(
   shapes: readonly BpmnElement[],
@@ -484,8 +483,8 @@ export function canAttach(
   const targetBo = boOf(target);
   if (!bo || !targetBo) return false;
 
-  // Nur Boundary Events (und zwischenzeitliche Ereignisse, die dabei zu
-  // welchen werden) heften an — und nur an Aktivitäten.
+  // Only boundary events (and intermediate events that become them in the
+  // process) attach — and only to activities.
   if (
     !isAny(bo, [
       "bpmn:BoundaryEvent",
@@ -498,24 +497,23 @@ export function canAttach(
   if (!is(targetBo, "bpmn:Activity")) return false;
   if (shape === target) return false;
 
-  // Drei Aktivitäten, an die **kein** Boundary Event gehört. Die Regel „Ziel
-  // ist eine Aktivität" allein ist zu grob; der Vergleichslauf gegen `bpmn-js`
-  // hat die Lücke gezeigt (Verifikationsbericht §3.7), und die Spezifikation
-  // gibt der Referenz recht — es ist also keine Nachahmung, sondern eine
-  // Korrektur.
+  // Three activities to which **no** boundary event belongs. The rule
+  // "target is an activity" alone is too coarse; the comparison run against
+  // `bpmn-js` showed the gap (verification report §3.7), and the
+  // specification sides with the reference — so it is not an imitation but
+  // a correction.
   //
-  // (1) **Ereignis-Subprozess.** Er wird durch sein Startereignis ausgelöst,
-  //     nicht durch einen Sequenzfluss, und hat weder Rand- noch Kantenkontakt.
+  // (1) **Event sub-process.** It is triggered by its start event, not by a
+  //     sequence flow, and has neither edge nor boundary contact.
   if (isEventSubProcess(targetBo)) return false;
 
-  // (2) **Kompensationsaktivität.** Sie läuft außerhalb des normalen Ablaufs;
-  //     ein Ereignis auf ihrem Rand hätte keinen Auslösekontext.
+  // (2) **Compensation activity.** It runs outside the normal flow; an event
+  //     on its edge would have no triggering context.
   if (targetBo["isForCompensation"] === true) return false;
 
-  // (3) **Receive Task hinter einem ereignisbasierten Gateway.** Das Gateway
-  //     entscheidet dort bereits über das eintreffende Ereignis; ein
-  //     zusätzliches Boundary Event wäre ein zweiter, widersprüchlicher
-  //     Auslöser.
+  // (3) **Receive task behind an event-based gateway.** There the gateway
+  //     already decides on the incoming event; an additional boundary event
+  //     would be a second, contradictory trigger.
   if (is(targetBo, "bpmn:ReceiveTask") && followsEventBasedGateway(target)) {
     return false;
   }
@@ -523,7 +521,7 @@ export function canAttach(
   return "attach";
 }
 
-/** Hat dieses Element einen eingehenden Fluss aus einem ereignisbasierten Gateway? */
+/** Does this element have an incoming flow from an event-based gateway? */
 function followsEventBasedGateway(element: BpmnParent): boolean {
   const incoming = (element as { incoming?: unknown }).incoming;
   if (!Array.isArray(incoming)) return false;
@@ -534,10 +532,10 @@ function followsEventBasedGateway(element: BpmnParent): boolean {
 }
 
 /**
- * `elements.move`: alle bewegten Elemente müssen im Ziel zulässig sein.
+ * `elements.move`: all moved elements must be permissible in the target.
  *
- * Lanes sind der Sonderfall — sie dürfen ihren Pool nicht verlassen, weil ihr
- * `flowNodeRef` sonst auf Knoten eines fremden Prozesses zeigte
+ * Lanes are the special case — they must not leave their pool, because their
+ * `flowNodeRef` would otherwise point to nodes of a foreign process
  * (`LANE_REF_FOREIGN_PROCESS`).
  */
 export function canMove(
@@ -545,7 +543,7 @@ export function canMove(
   target: BpmnParent | undefined,
 ): boolean {
   if (elements.length === 0) return false;
-  if (!target) return true; // Verschieben innerhalb des bisherigen Containers
+  if (!target) return true; // Moving within the previous container
 
   for (const element of elements) {
     if (isLabel(element)) continue;
@@ -562,7 +560,7 @@ export function canMove(
       continue;
     }
     if (is(bo, "bpmn:BoundaryEvent")) {
-      // Ein Boundary Event bewegt sich nur mit seinem Wirt oder über `attach`.
+      // A boundary event moves only with its host or via `attach`.
       if (element.parent === target) continue;
       return false;
     }
@@ -572,12 +570,12 @@ export function canMove(
 }
 
 /**
- * Darf dieses Element durch den genannten Typ ersetzt werden?
+ * May this element be replaced by the given type?
  *
- * Verboten sind die Strukturträger: Ein Pool oder eine Lane zu „ersetzen"
- * hieße, den Prozess dahinter, seine Lane-Hierarchie und die
- * `flowNodeRef`-Zuordnungen aller Knoten umzuhängen — das ist kein Typwechsel,
- * sondern ein Umbau des Diagramms, und er steht nicht in dieser Stufe.
+ * The structural carriers are forbidden: "replacing" a pool or a lane would
+ * mean re-hanging the process behind it, its lane hierarchy and the
+ * `flowNodeRef` assignments of all nodes — that is not a type change but a
+ * restructuring of the diagram, and it is not part of this stage.
  */
 export function canReplace(
   element: BpmnShape | undefined,
@@ -586,8 +584,8 @@ export function canReplace(
   const bo = boOf(element);
   if (!bo || typeof newType !== "string" || newType === "") return false;
   if (isAny(bo, ["bpmn:Participant", "bpmn:Lane"])) return false;
-  // Zieltyp muss selbst platzierbar sein — ein `bpmn:Participant` als Ziel
-  // wäre derselbe Strukturumbau von der anderen Seite.
+  // The target type must itself be placeable — a `bpmn:Participant` as
+  // target would be the same restructuring from the other side.
   if (newType === "bpmn:Participant" || newType === "bpmn:Lane") return false;
   return true;
 }
@@ -603,18 +601,18 @@ const RESIZABLE = [
 ] as const;
 
 /**
- * Was ist in seiner Größe veränderbar — und wie klein darf es werden?
+ * What can be resized — and how small may it become?
  *
- * Die Antwort ist bewusst **kein** blankes `true`: `diagram-js` liest die
- * Untergrenze aus `context.minDimensions` und nimmt ohne Angabe 10 × 10 an.
- * Ein Pool mit 10 × 10 ist kein Pool mehr — er zeigt weder seinen Namen noch
- * seine Lanes, und die Lane-Zuordnung rechnet anschließend jeden Knoten aus
- * ihm heraus. Die Untergrenze ist damit eine **Regel** und keine Frage der
- * Bedienoberfläche; sie stand bis hierher in der Editor-Schicht
- * (`STUFE2-B1-EDITOR.md` §6, Befund 2) und gehört hierher.
+ * The answer is deliberately **not** a bare `true`: `diagram-js` reads the
+ * lower limit from `context.minDimensions` and assumes 10 × 10 if none is
+ * given. A pool of 10 × 10 is no longer a pool — it shows neither its name
+ * nor its lanes, and the lane assignment then computes every node out of it.
+ * The lower limit is therefore a **rule** and not a question of the user
+ * interface; until now it was in the editor layer (`STUFE2-B1-EDITOR.md` §6,
+ * Finding 2), and it belongs here.
  *
- * Das Ergebnis ist wahrheitswertig verwendbar (`false` oder ein Objekt), so
- * wie `canConnect` es mit seinem Kantenvorschlag schon hält.
+ * The result can be used as a truth value (`false` or an object), just as
+ * `canConnect` already does with its edge proposal.
  */
 export type ResizeRuleResult = false | { readonly minDimensions: Dimensions };
 
@@ -630,12 +628,12 @@ export function canResize(shape: BpmnShape | undefined): ResizeRuleResult {
 }
 
 /**
- * Mindestmaße je Typ.
+ * Minimum dimensions per type.
  *
- * Container werden auf einen Bruchteil ihrer Vorgabegröße begrenzt: klein
- * genug, dass Umbauen möglich bleibt, groß genug, dass Beschriftung und Inhalt
- * noch Platz haben. Abgeleitet aus {@link DEFAULT_SIZES} derselben Schicht,
- * damit es keine zweite Wahrheit über Elementgrößen gibt.
+ * Containers are limited to a fraction of their default size: small enough
+ * that restructuring remains possible, large enough that label and content
+ * still have room. Derived from {@link DEFAULT_SIZES} of the same layer, so
+ * that there is no second truth about element sizes.
  */
 export function minDimensionsFor(shape: BpmnShape | undefined): Dimensions {
   const bo = boOf(shape);
@@ -665,16 +663,16 @@ export function minDimensionsFor(shape: BpmnShape | undefined): Dimensions {
 }
 
 // ---------------------------------------------------------------------------
-// Ausrichten, Verteilen, Kopieren
+// Align, distribute, copy
 // ---------------------------------------------------------------------------
 
 /**
- * Was sich ausrichten und verteilen lässt.
+ * What can be aligned and distributed.
  *
- * Rein strukturell: keine Kanten (ihre Geometrie folgt den Knoten), keine
- * Beschriftungen (sie folgen ihrem Ziel), keine Rahmen (Pools, Lanes, Gruppen
- * — sie *sind* das Raster, an dem ausgerichtet wird; ein ausgerichteter Pool
- * verschöbe die Lane-Zuordnung aller Knoten darin).
+ * Purely structural: no edges (their geometry follows the nodes), no labels
+ * (they follow their target), no frames (pools, lanes, groups — they *are*
+ * the grid that things are aligned to; an aligned pool would shift the lane
+ * assignment of all nodes inside it).
  */
 export function canAlign(element: BpmnElement | undefined): boolean {
   if (!element || element.parent === undefined) return false;
@@ -686,11 +684,11 @@ export function canAlign(element: BpmnElement | undefined): boolean {
 }
 
 /**
- * Kopiert wird alles außer der Wurzel.
+ * Everything except the root is copied.
  *
- * Was mit einem kopierten Element anschließend geschehen darf, entscheidet
- * `elements.create` beim Einfügen — hier eine zweite Meinung darüber zu
- * formulieren wäre der Anfang zweier Wahrheiten.
+ * What may happen to a copied element afterwards is decided by
+ * `elements.create` on pasting — formulating a second opinion about it here
+ * would be the beginning of two truths.
  */
 export function canCopy(element: BpmnElement | undefined): boolean {
   return element !== undefined && element.parent !== undefined;

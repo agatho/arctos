@@ -62,12 +62,17 @@ describe("advisory lock pool is separate from the work pool", () => {
     // Every concurrently running job holds exactly one lock connection, so the
     // lock pool bounds how many jobs can run at once. Narrower than the work
     // pool would make it the new bottleneck.
-    const lockMax = /const lockClient = postgres\([^)]*?max:\s*(\d+)/s.exec(
-      dbIndex,
-    );
-    const baseMax = /const client = postgres\([^)]*?max:\s*(\d+)/s.exec(
-      dbIndex,
-    );
+    //
+    // [OP-440] The sizes are `poolSize(process.env, "NAME", <default>)` now;
+    // the default is what this compares.
+    const lockMax =
+      /const lockClient = postgres\([^)]*?max:\s*(?:poolSize\([^,]+,\s*"[A-Z_]+",\s*)?(\d+)/s.exec(
+        dbIndex,
+      );
+    const baseMax =
+      /const client = postgres\([^)]*?max:\s*(?:poolSize\([^,]+,\s*"[A-Z_]+",\s*)?(\d+)/s.exec(
+        dbIndex,
+      );
 
     expect(
       lockMax,
@@ -75,5 +80,19 @@ describe("advisory lock pool is separate from the work pool", () => {
     ).not.toBeNull();
     expect(baseMax, "base pool must declare an explicit max").not.toBeNull();
     expect(Number(lockMax![1])).toBeGreaterThanOrEqual(Number(baseMax![1]));
+  });
+
+  it("the tenant pools keep the lock pool at least as wide as the base pool", () => {
+    // [OP-440] update-all.sh gives tenant workers their own sizes; the rule
+    // above has to hold for those as well.
+    const updateAll = readFileSync(
+      join(REPO_ROOT, "deploy", "update-all.sh"),
+      "utf8",
+    );
+    const lock = /tenant_pool TENANT_DB_LOCK_POOL_MAX (\d+)/.exec(updateAll);
+    const base = /tenant_pool TENANT_DB_POOL_MAX (\d+)/.exec(updateAll);
+    expect(lock, "tenant lock pool default").not.toBeNull();
+    expect(base, "tenant base pool default").not.toBeNull();
+    expect(Number(lock![1])).toBeGreaterThanOrEqual(Number(base![1]));
   });
 });

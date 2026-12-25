@@ -2,7 +2,7 @@
  * The driver for ARCTOS' own modeling layer (`src/modeling/`).
  *
  * The verification tools were written before that layer existed — the spike
- * decision put "Prüfwerkzeuge zuerst" ahead of the engine on purpose — so this
+ * decision put "checking tools first" ahead of the engine on purpose — so this
  * file does **not** import it statically. It loads `src/modeling/index.js` at
  * runtime and binds to `ModelingSession`, and when that module is absent or
  * broken every tool reports the reason and drives the `bpmn-js` reference
@@ -220,10 +220,10 @@ export class ArctosDriver implements ModelingDriver {
         break;
       }
       case "activity":
-        // Symmetrisch zum Referenztreiber: Wurzeln zählen nicht als
-        // Kandidaten. Heute hat ARCTOS nur eine Wurzel, der Filter ändert die
-        // Liste also nicht — er steht hier, damit die beiden Treiber dieselbe
-        // Frage stellen und nicht nur zufällig dieselbe Antwort geben.
+        // Symmetric to the reference driver: roots do not count as
+        // candidates. Today ARCTOS has only one root, so the filter does not
+        // change the list — it is here so that the two drivers ask the same
+        // question and do not merely happen to give the same answer.
         list = this.elements().filter(
           (element) => !isRoot(element) && isActivityType(element.type),
         );
@@ -368,13 +368,13 @@ export class ArctosDriver implements ModelingDriver {
           }
           const allowed = session
             .get<RuleSet>("rules")
-            // `target` des Kontexts ist das **Ziel** der Bewegung, nicht das
-            // bewegte Element. Hier stand `target` (das bewegte Element) —
-            // die Regel bekam damit die Frage „darf X in X?" gestellt und
-            // antwortete für einen Subprozess mit „ja". Ein `reparent` in
-            // eine `bpmn:Collaboration` lief deshalb an den Regeln vorbei und
-            // erzeugte einen `CONTAINER_MISMATCH`, den keine Engine
-            // verschuldet hatte. Gefunden im 500er-Lauf mit Startwert 424242.
+            // The context's `target` is the **destination** of the move, not
+            // the moved element. Here it said `target` (the moved element) —
+            // the rule was thus asked "may X go into X?" and answered "yes"
+            // for a subprocess. A `reparent` into a `bpmn:Collaboration`
+            // therefore bypassed the rules and produced a
+            // `CONTAINER_MISMATCH` that no engine was to blame for. Found in
+            // the 500 run with seed 424242.
             .allowed("elements.move", { shapes: [target], target: parent });
           if (allowed === false) return { outcome: "rejected", resolved };
           const position = this.inside(parent, op.x, op.y);

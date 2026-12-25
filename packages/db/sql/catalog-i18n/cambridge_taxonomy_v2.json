@@ -1,0 +1,407 @@
+{
+  "source": "cambridge_taxonomy_v2",
+  "entries": [
+    {
+      "code": "FE",
+      "name_de": "Finanzen und Wirtschaft",
+      "description_de": "Risiken, die sich aus Finanzmärkten, wirtschaftlichen Rahmenbedingungen und Währungssystemen ergeben."
+    },
+    {
+      "code": "FE.MC",
+      "name_de": "Marktcrash",
+      "description_de": "Starker Einbruch der Finanzmärkte mit Auswirkungen auf Vermögenswerte und Liquidität."
+    },
+    {
+      "code": "FE.MC.01",
+      "name_de": "Aktienmarktcrash",
+      "description_de": "Rascher Kursverfall an den Aktienmärkten (über 20 % innerhalb von Tagen oder Wochen)."
+    },
+    {
+      "code": "FE.MC.02",
+      "name_de": "Verwerfungen am Anleihemarkt",
+      "description_de": "Plötzliche Ausweitung der Kreditspreads oder Krise bei Staatsanleihen."
+    },
+    {
+      "code": "FE.MC.03",
+      "name_de": "Rohstoffpreisschock",
+      "description_de": "Extreme Volatilität an den Rohstoffmärkten (Öl, Metalle, Agrarrohstoffe)."
+    },
+    {
+      "code": "FE.MC.04",
+      "name_de": "Währungskrise",
+      "description_de": "Rasche Abwertung einer Währung und Kapitalflucht."
+    },
+    {
+      "code": "FE.SC",
+      "name_de": "Staatskrise",
+      "description_de": "Staatsbankrott, Zusammenbruch der Staatsfinanzen oder politisch-wirtschaftliche Instabilität."
+    },
+    {
+      "code": "FE.SC.01",
+      "name_de": "Zahlungsausfall eines Staates",
+      "description_de": "Ein Staat kann seine Schuldverpflichtungen nicht erfüllen."
+    },
+    {
+      "code": "FE.SC.02",
+      "name_de": "Krise durch Sparpolitik",
+      "description_de": "Drastische Kürzungen der Staatsausgaben mit Auswirkungen auf das Geschäftsumfeld."
+    },
+    {
+      "code": "FE.BC",
+      "name_de": "Banken- und Kreditkrise",
+      "description_de": "Systemische Bankenzusammenbrüche, eingefrorene Kreditmärkte und Liquiditätskrisen."
+    },
+    {
+      "code": "FE.BC.01",
+      "name_de": "Zusammenbruch des Bankensystems",
+      "description_de": "Zusammenbruch oder Beinahe-Zusammenbruch großer Banken."
+    },
+    {
+      "code": "FE.BC.02",
+      "name_de": "Kreditklemme",
+      "description_de": "Starke Verknappung der Kreditverfügbarkeit."
+    },
+    {
+      "code": "FE.IN",
+      "name_de": "Inflation und Deflation",
+      "description_de": "Extreme Veränderungen des allgemeinen Preisniveaus."
+    },
+    {
+      "code": "FE.IN.01",
+      "name_de": "Hyperinflation",
+      "same_as_en": true,
+      "description_de": "Sich rasch beschleunigende Inflation, die die Kaufkraft aufzehrt."
+    },
+    {
+      "code": "FE.IN.02",
+      "name_de": "Deflation",
+      "same_as_en": true,
+      "description_de": "Anhaltender Rückgang des allgemeinen Preisniveaus."
+    },
+    {
+      "code": "GS",
+      "name_de": "Geopolitik und Sicherheit",
+      "description_de": "Risiken durch politische Instabilität, Konflikte, Terrorismus und Versagen staatlicher Steuerung."
+    },
+    {
+      "code": "GS.GC",
+      "name_de": "Geopolitischer Konflikt",
+      "description_de": "Zwischenstaatliche Konflikte, Handelskriege und Sanktionen."
+    },
+    {
+      "code": "GS.GC.01",
+      "name_de": "Zwischenstaatlicher Krieg",
+      "description_de": "Bewaffneter Konflikt zwischen Nationalstaaten."
+    },
+    {
+      "code": "GS.GC.02",
+      "name_de": "Handelskrieg / Sanktionen",
+      "description_de": "Wirtschaftssanktionen, Zölle und Exportkontrollen."
+    },
+    {
+      "code": "GS.GC.03",
+      "name_de": "Innerstaatlicher Konflikt",
+      "description_de": "Bürgerkrieg, Aufstand oder politische Revolution."
+    },
+    {
+      "code": "GS.GC.04",
+      "name_de": "Separatismus / Zerfall",
+      "description_de": "Abspaltung von Regionen oder Zerfall von Staaten."
+    },
+    {
+      "code": "GS.TR",
+      "name_de": "Terrorismus und politische Gewalt",
+      "description_de": "Terroranschläge, Extremismus und politisch motivierte Gewalt."
+    },
+    {
+      "code": "GS.TR.01",
+      "name_de": "Konventioneller Terrorismus",
+      "description_de": "Bombenanschläge oder bewaffnete Angriffe auf Infrastruktur oder Bevölkerung."
+    },
+    {
+      "code": "GS.TR.02",
+      "name_de": "CBRN-Terrorismus",
+      "description_de": "Angriff mit chemischen, biologischen, radiologischen oder nuklearen Mitteln."
+    },
+    {
+      "code": "GS.TR.03",
+      "name_de": "Cyberterrorismus",
+      "description_de": "Politisch motivierte Cyberangriffe auf kritische Infrastrukturen."
+    },
+    {
+      "code": "GS.GF",
+      "name_de": "Versagen staatlicher Steuerung",
+      "description_de": "Regulierungsversagen, Korruption und Vereinnahmung des Staates durch Partikularinteressen."
+    },
+    {
+      "code": "GS.GF.01",
+      "name_de": "Regulatorische Umbrüche",
+      "description_de": "Plötzliche Änderungen der Regulierung, Überregulierung oder politische Instabilität."
+    },
+    {
+      "code": "GS.GF.02",
+      "name_de": "Korruption / Vereinnahmung des Staates",
+      "description_de": "Systemische Korruption, die die Rechtsstaatlichkeit untergräbt."
+    },
+    {
+      "code": "GS.GF.03",
+      "name_de": "Enteignung / Verstaatlichung",
+      "description_de": "Beschlagnahme privater Vermögenswerte durch den Staat."
+    },
+    {
+      "code": "TC",
+      "name_de": "Technologie und Cyber",
+      "description_de": "Risiken durch Technologieausfälle, Cyberangriffe und digitale Umbrüche."
+    },
+    {
+      "code": "TC.CA",
+      "name_de": "Cyberangriff",
+      "description_de": "Böswillige Cyberoperationen, die sich gegen Organisationen richten."
+    },
+    {
+      "code": "TC.CA.01",
+      "name_de": "Ransomware / zerstörerische Schadsoftware",
+      "description_de": "Verschlüsselung oder Zerstörung von Daten und Systemen zum Zweck der Erpressung."
+    },
+    {
+      "code": "TC.CA.02",
+      "name_de": "Datenabfluss / Spionage",
+      "description_de": "Diebstahl vertraulicher Daten, Geschäftsgeheimnisse und geistigen Eigentums."
+    },
+    {
+      "code": "TC.CA.03",
+      "name_de": "DDoS / Dienstunterbrechung",
+      "description_de": "Überlastung von Systemen, um die Verfügbarkeit von Diensten zu verhindern."
+    },
+    {
+      "code": "TC.CA.04",
+      "name_de": "Cyberangriff über die Lieferkette",
+      "description_de": "Kompromittierung über Software oder Dienstleistungen Dritter (vergleichbar mit SolarWinds)."
+    },
+    {
+      "code": "TC.CA.05",
+      "name_de": "Cyberangriff auf kritische Infrastrukturen",
+      "description_de": "Angriff auf Stromnetze, Wasserversorgung, Telekommunikation oder Finanzsysteme."
+    },
+    {
+      "code": "TC.TF",
+      "name_de": "Technologieausfall",
+      "description_de": "Technologische Störungen ohne böswillige Absicht."
+    },
+    {
+      "code": "TC.TF.01",
+      "name_de": "Cloud- / SaaS-Ausfall",
+      "description_de": "Schwerwiegender Ausfall eines Cloud-Anbieters mit Auswirkungen auf zahlreiche Kunden."
+    },
+    {
+      "code": "TC.TF.02",
+      "name_de": "Ausfall der Telekommunikation",
+      "description_de": "Großflächiger Ausfall von Internet- oder Telekommunikationsinfrastruktur."
+    },
+    {
+      "code": "TC.TF.03",
+      "name_de": "Softwarefehler / Systemausfall",
+      "description_de": "Kritischer Fehler, der zu Datenverlust oder Nichtverfügbarkeit von Diensten führt."
+    },
+    {
+      "code": "TC.TF.04",
+      "name_de": "GPS- / Satellitenausfall",
+      "description_de": "Verlust satellitengestützter Positionsbestimmung, Zeitsynchronisation oder Kommunikation."
+    },
+    {
+      "code": "TC.TD",
+      "name_de": "Technologische Umbrüche",
+      "description_de": "Disruptive Innovationen und Paradigmenwechsel."
+    },
+    {
+      "code": "TC.TD.01",
+      "name_de": "Umbrüche durch KI / Automatisierung",
+      "description_de": "Rasche Verdrängung von Geschäftsmodellen oder Arbeitskräften durch KI."
+    },
+    {
+      "code": "TC.TD.02",
+      "name_de": "Umbrüche durch Plattformen",
+      "description_de": "Neue digitale Plattformen, die bestehende Geschäftsmodelle obsolet machen."
+    },
+    {
+      "code": "TC.TD.03",
+      "name_de": "Auswirkungen des Quantencomputings",
+      "description_de": "Brechen der derzeit gebräuchlichen kryptografischen Standards."
+    },
+    {
+      "code": "EN",
+      "name_de": "Umwelt und Natur",
+      "description_de": "Risiken durch Naturgefahren, Klimawandel und ökologische Störungen."
+    },
+    {
+      "code": "EN.NH",
+      "name_de": "Naturgefahren",
+      "description_de": "Extremwetter, geologische Ereignisse und Weltraumwetter."
+    },
+    {
+      "code": "EN.NH.01",
+      "name_de": "Erdbeben",
+      "description_de": "Seismische Ereignisse, die bauliche Schäden und Betriebsunterbrechungen verursachen."
+    },
+    {
+      "code": "EN.NH.02",
+      "name_de": "Hochwasser",
+      "description_de": "Flusshochwasser, Sturzfluten und Küstenüberflutungen."
+    },
+    {
+      "code": "EN.NH.03",
+      "name_de": "Sturm / Hurrikan",
+      "description_de": "Schwere Stürme, Hurrikane, Taifune und Tornados."
+    },
+    {
+      "code": "EN.NH.04",
+      "name_de": "Vulkanausbruch",
+      "description_de": "Ausbruch mit Ascheregen und Beeinträchtigung des Verkehrs."
+    },
+    {
+      "code": "EN.NH.05",
+      "name_de": "Waldbrand",
+      "description_de": "Unkontrollierte Brände, die Infrastruktur und Lieferketten bedrohen."
+    },
+    {
+      "code": "EN.NH.06",
+      "name_de": "Dürre / Hitzewelle",
+      "description_de": "Anhaltende Wasserknappheit oder extreme Hitzeereignisse."
+    },
+    {
+      "code": "EN.NH.07",
+      "name_de": "Sonnensturm / Weltraumwetter",
+      "description_de": "Geomagnetischer Sturm, der Elektronik und Stromnetze stört."
+    },
+    {
+      "code": "EN.CC",
+      "name_de": "Klimawandel",
+      "description_de": "Langfristige transitorische und physische Klimarisiken."
+    },
+    {
+      "code": "EN.CC.01",
+      "name_de": "Transitionsrisiko (regulatorisch)",
+      "description_de": "CO2-Steuern, Emissionsvorschriften und verlorene Vermögenswerte (Stranded Assets)."
+    },
+    {
+      "code": "EN.CC.02",
+      "name_de": "Physisches Klimarisiko (chronisch)",
+      "description_de": "Meeresspiegelanstieg, veränderte Niederschlagsmuster und chronische Hitzebelastung."
+    },
+    {
+      "code": "EN.CC.03",
+      "name_de": "Verlust der Biodiversität",
+      "description_de": "Zusammenbruch von Ökosystemen mit Auswirkungen auf Landwirtschaft und Lieferketten."
+    },
+    {
+      "code": "EN.EP",
+      "name_de": "Umweltverschmutzung",
+      "description_de": "Industrieunfälle, die zu Umweltkontamination führen."
+    },
+    {
+      "code": "EN.EP.01",
+      "name_de": "Industrieunfall / Freisetzung giftiger Stoffe",
+      "description_de": "Chemieunfall, Explosion oder radioaktive Kontamination."
+    },
+    {
+      "code": "EN.EP.02",
+      "name_de": "Ölpest / Meeresverschmutzung",
+      "description_de": "Großflächige Umweltverschmutzung auf See."
+    },
+    {
+      "code": "SH",
+      "name_de": "Gesellschaft und Mensch",
+      "description_de": "Risiken durch Gesundheitskrisen, demografischen Wandel, soziale Unruhen und menschliche Faktoren."
+    },
+    {
+      "code": "SH.PD",
+      "name_de": "Pandemie und Gesundheitskrise",
+      "description_de": "Großflächige Krankheitsausbrüche und gesundheitliche Notlagen."
+    },
+    {
+      "code": "SH.PD.01",
+      "name_de": "Pandemie beim Menschen",
+      "description_de": "Weltweiter Ausbruch einer Infektionskrankheit (vergleichbar mit COVID-19, Influenza oder einem neuartigen Erreger)."
+    },
+    {
+      "code": "SH.PD.02",
+      "name_de": "Tierseuche / Zoonose",
+      "description_de": "Krankheitsausbruch bei Nutztieren mit Auswirkungen auf die Lebensmittelversorgung (z. B. Vogelgrippe, Afrikanische Schweinepest)."
+    },
+    {
+      "code": "SH.PD.03",
+      "name_de": "Pflanzenseuche / Ernteausfall",
+      "description_de": "Großflächige Pflanzenkrankheit oder Schädlingsbefall."
+    },
+    {
+      "code": "SH.PD.04",
+      "name_de": "Antimikrobielle Resistenz",
+      "description_de": "Verlust wirksamer Antibiotika, der die Gesundheitssysteme gefährdet."
+    },
+    {
+      "code": "SH.SR",
+      "name_de": "Gesellschaftliche Umbrüche",
+      "description_de": "Soziale Massenbewegungen, demografische Krisen und Störungen am Arbeitsmarkt."
+    },
+    {
+      "code": "SH.SR.01",
+      "name_de": "Massive soziale Unruhen",
+      "description_de": "Großflächige Proteste, Ausschreitungen und Streiks mit Auswirkungen auf den Geschäftsbetrieb."
+    },
+    {
+      "code": "SH.SR.02",
+      "name_de": "Massenmigrationskrise",
+      "description_de": "Vertreibung großer Bevölkerungsgruppen mit Auswirkungen auf Arbeitsmärkte und Lieferketten."
+    },
+    {
+      "code": "SH.SR.03",
+      "name_de": "Fachkräftemangel / Arbeitsmarktkrise",
+      "description_de": "Kritischer Mangel an Fachkräften in Schlüsselbranchen."
+    },
+    {
+      "code": "SH.SR.04",
+      "name_de": "Demografischer Wandel",
+      "description_de": "Alternde Bevölkerung, Belastungen durch Urbanisierung und veränderter Abhängigenquotient."
+    },
+    {
+      "code": "SH.LG",
+      "name_de": "Recht und Haftung",
+      "description_de": "Massenklagen, behördliche Durchsetzungsmaßnahmen und Haftungskrisen."
+    },
+    {
+      "code": "SH.LG.01",
+      "name_de": "Massenklagen / Sammelklagen",
+      "description_de": "Rechtliche Ansprüche großen Umfangs gegen Organisationen."
+    },
+    {
+      "code": "SH.LG.02",
+      "name_de": "Produkthaftungskrise",
+      "description_de": "Fehlerhaftes Produkt, das Schäden verursacht und Rückrufe sowie Klagen auslöst."
+    },
+    {
+      "code": "SH.LG.03",
+      "name_de": "Durchsetzung des Datenschutzes",
+      "description_de": "Hohe Bußgelder nach DSGVO bzw. Datenschutzrecht und behördliche Maßnahmen."
+    },
+    {
+      "code": "SH.RP",
+      "name_de": "Reputation und Vertrauen",
+      "description_de": "Vertrauensverlust bei Interessenträgern und Schädigung der Marke."
+    },
+    {
+      "code": "SH.RP.01",
+      "name_de": "Reputationskrise",
+      "description_de": "Öffentlicher Skandal, Medienkrise oder Verlust des Verbrauchervertrauens."
+    },
+    {
+      "code": "SH.RP.02",
+      "name_de": "Desinformationskampagne",
+      "description_de": "Koordinierte Falschinformationen, die sich gegen die Organisation richten."
+    },
+    {
+      "code": "SH.RP.03",
+      "name_de": "ESG-Gegenreaktion",
+      "description_de": "Ablehnung durch Interessenträger wegen Versäumnissen in den Bereichen Umwelt, Soziales oder Unternehmensführung."
+    }
+  ]
+}

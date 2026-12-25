@@ -81,7 +81,13 @@ export const GET = withErrorHandler(async function GET(
 
   const ackMap = new Map(acks.map((a) => [a.userId, a]));
 
-  const members = orgMembers.map((member) => {
+  // [OP-509] One entry per person: a user with two roles in the
+  // organisation was counted twice (7 role rows for 5 people on the demo).
+  const byUser = new Map<string, (typeof orgMembers)[number]>();
+  for (const m of orgMembers)
+    if (!byUser.has(m.userId)) byUser.set(m.userId, m);
+
+  const members = [...byUser.values()].map((member) => {
     const ack = ackMap.get(member.userId);
     return {
       userId: member.userId,

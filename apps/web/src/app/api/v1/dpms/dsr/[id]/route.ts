@@ -35,6 +35,9 @@ export const GET = withErrorHandler(async function GET(
       verifiedAt: dsr.verifiedAt,
       respondedAt: dsr.respondedAt,
       closedAt: dsr.closedAt,
+      // [OP-523] Art. 12(4) GDPR: reason and notice of a rejection.
+      rejectionReason: dsr.rejectionReason,
+      rejectionNotifiedAt: dsr.rejectionNotifiedAt,
       handlerId: dsr.handlerId,
       handlerName: user.name,
       notes: dsr.notes,

@@ -1,4 +1,4 @@
-import { db, templatePack } from "@grc/db";
+import { db, templatePack, templatePackEntries } from "@grc/db";
 import { eq } from "drizzle-orm";
 import { withAuth } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
@@ -22,5 +22,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .where(conditions)
     .orderBy(templatePack.name);
 
-  return Response.json({ data: rows });
+  // [OP-404] itemCount is what applying the pack creates (the requirements
+  // of its catalog), not the stored figure, which no content backed.
+  const data = await Promise.all(
+    rows.map(async (p) => {
+      const itemCount = (await templatePackEntries(db, p.frameworkKey)).length;
+      return { ...p, itemCount, available: itemCount > 0 };
+    }),
+  );
+  return Response.json({ data });
 });

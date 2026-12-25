@@ -1,31 +1,31 @@
 // setup-require-roles.ts — [ARCTOS-FULL-2026-08-31 · OP-170]
 //
-// Diese Suite prüft die Routenkette unter der produktionsnahen Rolle
-// `grc_app` (kein SUPERUSER, kein BYPASSRLS). Genau das war bisher nicht
-// zugesichert, sondern erhofft:
+// This suite checks the route chain under the production-like role
+// `grc_app` (no SUPERUSER, no BYPASSRLS). Exactly that was so far not
+// assured, but hoped for:
 //
-//   * Jede Datei hatte einen fest verdrahteten Rückfallwert auf die
-//     Datenbank `grc_platform`. Fehlte `APP_DATABASE_URL`, lief die Suite
-//     stillschweigend gegen eine ANDERE Datenbank als der privilegierte
-//     Kanal — gemessen am 2026-09-03: `DATABASE_URL` zeigte auf `grc_v4b`,
-//     `APP_DATABASE_URL` fiel auf `grc_platform` zurück. Der Fehlschlag las
-//     sich wie ein RLS-Defekt und war ein Umgebungsfehler.
-//   * Fehlte `APP_DATABASE_URL` ganz, konnte die Suite als SUPERUSER laufen
-//     und trotzdem grün melden — ein Test namens „unter grc_app", der die
-//     Rolle nie sah.
+//   * Every file had a hard-wired fallback value pointing to the
+//     database `grc_platform`. If `APP_DATABASE_URL` was missing, the suite ran
+//     silently against a DIFFERENT database than the privileged
+//     channel — measured on 2026-09-03: `DATABASE_URL` pointed to `grc_v4b`,
+//     `APP_DATABASE_URL` fell back to `grc_platform`. The failure read
+//     like an RLS defect and was an environment error.
+//   * If `APP_DATABASE_URL` was missing altogether, the suite could run as SUPERUSER
+//     and still report green — a test called "under grc_app" that never
+//     saw the role.
 //
-// Das ist dieselbe Fehlerklasse wie OP-168 und wie die drei „Tore, die nicht
-// fallen können" aus den Wellen 0–3: Die Wache über der Sache war kaputt.
-// Ein Test, der seine eigene Voraussetzung errät, prüft etwas anderes als
-// sein Name behauptet.
+// This is the same class of defect as OP-168 and as the three "gates that cannot
+// fail" from Waves 0–3: the guard over the matter was broken.
+// A test that guesses its own precondition checks something other than
+// what its name claims.
 //
-// Deshalb: beide Verbindungen müssen gesetzt sein, und sie müssen auf
-// DIESELBE Datenbank zeigen. Sonst bricht die Suite ab, statt zu raten.
+// Therefore: both connections must be set, and they must point to
+// THE SAME database. Otherwise the suite aborts instead of guessing.
 
 function dbName(url: string): string {
-  // Kein URL-Parser: `postgres://` ist für `new URL` gültig, aber der
-  // Pfadanteil ist alles, was hier zählt — und Passwörter mit Sonderzeichen
-  // sollen nicht versehentlich in einer Fehlermeldung landen.
+  // No URL parser: `postgres://` is valid for `new URL`, but the
+  // path part is all that matters here — and passwords with special characters
+  // should not accidentally end up in an error message.
   const withoutQuery = url.split("?")[0] ?? "";
   const lastSlash = withoutQuery.lastIndexOf("/");
   return lastSlash < 0 ? "" : withoutQuery.slice(lastSlash + 1);
@@ -36,13 +36,13 @@ const app = process.env.APP_DATABASE_URL;
 
 if (!su || !app) {
   throw new Error(
-    "Die Routenketten-Suite braucht BEIDE Verbindungen:\n" +
-      `  DATABASE_URL      ${su ? "gesetzt" : "FEHLT"}  (privilegiert, legt die Fixtures an)\n` +
-      `  APP_DATABASE_URL  ${app ? "gesetzt" : "FEHLT"}  (grc_app, die Rolle, die hier geprüft wird)\n` +
+    "The route-chain suite needs BOTH connections:\n" +
+      `  DATABASE_URL      ${su ? "set" : "MISSING"}  (privileged, creates the fixtures)\n` +
+      `  APP_DATABASE_URL  ${app ? "set" : "MISSING"}  (grc_app, the role checked here)\n` +
       "\n" +
-      "Ohne APP_DATABASE_URL liefe die Suite als SUPERUSER und meldete grün,\n" +
-      "ohne die Rolle je gesehen zu haben. Sie bricht deshalb lieber ab.\n" +
-      "Einrichtung: deploy/provision-grc-app.sh <datenbank>",
+      "Without APP_DATABASE_URL the suite would run as SUPERUSER and report green\n" +
+      "without ever having seen the role. It therefore aborts instead.\n" +
+      "Setup: deploy/provision-grc-app.sh <database>",
   );
 }
 
@@ -51,11 +51,11 @@ const appDb = dbName(app);
 
 if (suDb !== appDb) {
   throw new Error(
-    "DATABASE_URL und APP_DATABASE_URL zeigen auf VERSCHIEDENE Datenbanken:\n" +
+    "DATABASE_URL and APP_DATABASE_URL point at DIFFERENT databases:\n" +
       `  DATABASE_URL      → ${suDb}\n` +
       `  APP_DATABASE_URL  → ${appDb}\n` +
       "\n" +
-      "Die Fixtures entstünden dann in der einen und würden in der anderen\n" +
-      "gesucht. Der Fehlschlag sähe aus wie ein RLS-Defekt und wäre keiner.",
+      "The fixtures would then be created in one and looked for in the\n" +
+      "other. The failure would look like an RLS defect and would not be one.",
   );
 }

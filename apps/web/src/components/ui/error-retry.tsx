@@ -29,8 +29,7 @@ interface ErrorRetryProps {
    *  directly without a wrapper. */
   onRetry: () => void;
   /** Override the title — defaults to `common.errorTitle`. Use for
-   *  context-specific titles like "Monitor konnte nicht geladen
-   *  werden". */
+   *  context-specific titles like "Monitor could not be loaded". */
   title?: string;
   /** Padding wrapper. Default `"p-6"`; set to `""` for embed-in-card. */
   className?: string;

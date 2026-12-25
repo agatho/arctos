@@ -118,9 +118,10 @@ export function pertDistribution(
  * Compute a percentile from a sorted array using linear interpolation.
  */
 export function percentile(sortedArr: number[], p: number): number {
-  // [OP-065] Alle vier Zugriffe liegen im Feld: die Leerprüfung steht oben,
-  // `p` ist auf (0, 100) eingeengt, und `idx ∈ [0, len-1]`. `?? 0` kodiert
-  // das an einer Stelle je Zugriff, statt es viermal mit `!` zu behaupten.
+  // [OP-065] All four accesses lie within the array: the emptiness check is
+  // at the top, `p` is narrowed to (0, 100), and `idx ∈ [0, len-1]`. `?? 0`
+  // encodes that in one place per access, instead of asserting it four times
+  // with `!`.
   if (sortedArr.length === 0) return 0;
   if (p <= 0) return sortedArr[0] ?? 0;
   if (p >= 100) return sortedArr[sortedArr.length - 1] ?? 0;

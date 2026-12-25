@@ -1,11 +1,11 @@
 // POST /api/v1/bcms/plans/[id]/transition
 //
-// Sprint 2.2: BCP-Status-Transitions mit Gate B3/B5/B6-Validation.
+// Sprint 2.2: BCP status transitions with gate B3/B5/B6 validation.
 //
 // Body:
 //   - targetStatus: "in_review" | "approved" | "published" | "archived" | "superseded" | "draft"
 //   - publishCtx?: { reportDocumentId: uuid, physicalStorageLocation: string }
-//     (nur fuer approved -> published relevant)
+//     (only relevant for approved -> published)
 
 import { db, bcp, bcpProcedure, bcpResource } from "@grc/db";
 import { requireModule } from "@grc/auth";
@@ -36,7 +36,7 @@ const bodySchema = z.object({
   reason: z.string().max(2000).optional(),
   publishCtx: z
     .object({
-      reportDocumentId: z.string().uuid().nullable(),
+      reportDocumentId: z.string().guid().nullable(),
       physicalStorageLocation: z.string().max(2000).nullable(),
     })
     .optional(),
@@ -72,7 +72,7 @@ export const POST = withErrorHandler(async function POST(
     return Response.json({ error: "BCP not found" }, { status: 404 });
   }
 
-  // Procedure + Resource Counts fuer Gate B3
+  // Procedure + resource counts for gate B3
   const [{ procCount }] = await db
     .select({ procCount: sql<number>`count(*)::int` })
     .from(bcpProcedure)
@@ -117,7 +117,7 @@ export const POST = withErrorHandler(async function POST(
     );
   }
 
-  // Transition durchfuehren mit Status-spezifischen Seiten-Effekten
+  // Perform the transition with status-specific side effects
   const result = await withAuditContext(ctx, async (tx) => {
     const updates: Record<string, unknown> = {
       status: targetStatus,

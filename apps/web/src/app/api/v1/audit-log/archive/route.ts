@@ -626,7 +626,9 @@ function buildReadme(
   lines.push(`**Tenant ID:** \`${m.organization.id}\`  `);
   lines.push(`**Date range:** ${m.dateRange.from} → ${m.dateRange.to}  `);
   lines.push(`**Generated:** ${m.generatedAt}  `);
-  lines.push(`**Rows:** ${logRowCount.toLocaleString()}  `);
+  // [OP-497] The archive README is English and machine-adjacent: the count
+  // is written as a plain integer, not in the server process's locale.
+  lines.push(`**Rows:** ${String(logRowCount)}  `);
   lines.push(`**Anchors:** ${anchorCount}`);
   lines.push(``);
   lines.push(`## Contents`);

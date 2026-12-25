@@ -44,6 +44,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       return Response.json(
         {
           error: "SAML configuration incomplete: missing SSO URL or Entity ID",
+          detailCode: "sso_config_incomplete",
         },
         { status: 400 },
       );
@@ -73,6 +74,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         {
           error:
             "OIDC configuration incomplete: missing discovery URL or client ID",
+          detailCode: "sso_config_incomplete",
         },
         { status: 400 },
       );

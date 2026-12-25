@@ -1,49 +1,75 @@
 #!/usr/bin/env node
 // ============================================================================
-// Security-Audit-Gate (CI) — ersetzt das nackte `npm audit --audit-level=high`.
+// Security audit gate (CI) — replaces the bare `npm audit --audit-level=high`.
 //
-// Motivation (2026-07-23): Upstream-Advisories ohne non-breaking Fix (z. B.
-// die Next.js-Batch-Disclosure GHSA-m99w-… mit Fix erst in Next 16) machten
-// die CI dauerhaft rot, ohne dass ein sinnvoller sofortiger Fix existiert.
-// Dieses Gate failt weiterhin bei JEDEM neuen high/critical-Advisory in
-// Produktions-Dependencies — außer es steht mit GHSA-ID, PAKETNAME,
-// Begründung und ABLAUFDATUM in der Allowlist unten. Abgelaufene Einträge
-// failen wieder.
+// Motivation (2026-07-23): upstream advisories without a non-breaking fix
+// (e.g. the Next.js batch disclosure GHSA-m99w-… with a fix only in Next 16)
+// kept CI permanently red without a sensible immediate fix existing. This
+// gate still fails on EVERY new high/critical advisory in production
+// dependencies — unless it is in the allowlist below with GHSA ID, PACKAGE
+// NAME, justification and EXPIRY DATE. Expired entries fail again.
 //
-// #S08-06 (WP10, Audit 2026-08-31) — drei Defekte behoben:
-//   1. Die Allowlist wurde nur nach GHSA-ID abgeglichen. Ein für ein
-//      Build-Tool akzeptiertes Advisory legte damit dasselbe Advisory auch
-//      dann still, wenn das Paket später an produktiver Stelle auftauchte —
-//      genau der eingetretene brace-expansion-Fall. `package` ist jetzt ein
-//      PFLICHTFELD und wird mitgeprüft.
-//   2. Die Behauptung "nicht im Runtime-Pfad" stand als Fließtext in einem
-//      Kommentar und war nachweislich falsch. Sie wird jetzt MASCHINELL aus
-//      `npm ls <pkg> --omit=dev` abgeleitet: steht das Paket im
-//      Produktionsbaum, ist `runtimeClaim: "not-in-runtime-path"` ein
-//      HARTER FEHLER, kein Kommentar.
-//   3. Der Kopfkommentar behauptete "Aktuell leer", während die Liste einen
-//      Eintrag trug. Die Liste ist jetzt tatsächlich leer — alle zum
-//      Auditzeitpunkt offenen Advisories sind durch Versions-Upgrades und
-//      `overrides` in der Root-package.json geschlossen (siehe WP10.md).
+// #S08-06 (WP10, audit 2026-08-31) — three defects fixed:
+//   1. The allowlist was matched by GHSA ID only. An advisory accepted for a
+//      build tool thereby silenced the same advisory even when the package
+//      later turned up in a production location — exactly the brace-expansion
+//      case that occurred. `package` is now a MANDATORY FIELD and is checked
+//      as well.
+//   2. The claim "not in the runtime path" was free text in a comment and
+//      demonstrably wrong. It is now derived MECHANICALLY from
+//      `npm ls <pkg> --omit=dev`: if the package is in the production tree,
+//      `runtimeClaim: "not-in-runtime-path"` is a HARD ERROR, not a comment.
+//   3. The header comment claimed "currently empty" while the list carried an
+//      entry. The list is now actually empty — all advisories open at the
+//      time of the audit are closed by version upgrades and `overrides` in
+//      the root package.json (see WP10.md).
 //
-// Pflege: Eintrag nur mit `package` + `ghsa` + `reason` + realistischem
-// `until` ergänzen; die Liste ist bewusst im Repo sichtbar (git blame).
+// Maintenance: add an entry only with `package` + `ghsa` + `reason` + a
+// realistic `until`; the list is deliberately visible in the repo (git blame).
 // ============================================================================
 import { execSync } from "node:child_process";
 
 /**
  * @typedef {object} AllowlistEntry
- * @property {string}  package  Betroffenes npm-Paket (PFLICHT, wird geprüft).
- * @property {string}  ghsa     GHSA-ID des Advisories (PFLICHT).
- * @property {string}  reason   Fachliche Begründung der Risikoakzeptanz.
- * @property {string}  until    ISO-Datum, ab dem der Eintrag wieder failt.
+ * @property {string}  package  Affected npm package (MANDATORY, is checked).
+ * @property {string}  ghsa     GHSA ID of the advisory (MANDATORY).
+ * @property {string}  reason   Business justification of the risk acceptance.
+ * @property {string}  until    ISO date from which the entry fails again.
  * @property {"not-in-runtime-path"|"accepted-in-runtime-path"} [runtimeClaim]
- *   "not-in-runtime-path" wird gegen `npm ls --omit=dev` verifiziert und
- *   schlägt fehl, wenn das Paket doch im Produktionsbaum steht.
+ *   "not-in-runtime-path" is verified against `npm ls --omit=dev` and fails
+ *   if the package is in the production tree after all.
  */
 
 /** @type {AllowlistEntry[]} */
-const ALLOWLIST = [];
+const ALLOWLIST = [
+  // domutils 3.2.2 arrives only via @react-email/render -> html-to-text ->
+  // htmlparser2@8. The fix exists solely in domutils 4.1.x, which is ESM-only
+  // and needs domhandler 6; htmlparser2 up to 10.1.0 still pins domutils 3, and
+  // html-to-text (latest 10.0.1) pins htmlparser2 ^10.1.0. Forcing domutils 4
+  // through an override would break the CommonJS htmlparser2@8. Checked on
+  // 2026-12-23: nothing in the installed tree calls removeSubsets(), and
+  // getFeed() is reached only through htmlparser2's parseFeed(), which neither
+  // html-to-text nor ARCTOS calls. The parser input is the HTML of our own
+  // rendered mail templates (packages/email/src/render.ts), not a document an
+  // attacker supplies. Remove both entries once html-to-text or
+  // @react-email/render ships with htmlparser2 >= 12.
+  {
+    package: "domutils",
+    ghsa: "GHSA-42h4-gpjh-8xhf",
+    reason:
+      "No fix on the domutils 3 line; removeSubsets() is not called anywhere in the installed tree; input is our own mail-template HTML.",
+    until: "2027-03-31",
+    runtimeClaim: "accepted-in-runtime-path",
+  },
+  {
+    package: "domutils",
+    ghsa: "GHSA-67qx-9g9r-35qr",
+    reason:
+      "No fix on the domutils 3 line; getFeed() is reachable only via htmlparser2 parseFeed(), which neither html-to-text nor ARCTOS calls.",
+    until: "2027-03-31",
+    runtimeClaim: "accepted-in-runtime-path",
+  },
+];
 
 const REQUIRED_FIELDS = ["package", "ghsa", "reason", "until"];
 const today = new Date().toISOString().slice(0, 10);
@@ -52,7 +78,9 @@ const configErrors = [];
 for (const [i, entry] of ALLOWLIST.entries()) {
   for (const f of REQUIRED_FIELDS) {
     if (typeof entry?.[f] !== "string" || entry[f].trim() === "") {
-      configErrors.push(`ALLOWLIST[${i}]: Pflichtfeld "${f}" fehlt oder leer.`);
+      configErrors.push(
+        `ALLOWLIST[${i}]: required field "${f}" is missing or empty.`,
+      );
     }
   }
   if (
@@ -62,12 +90,12 @@ for (const [i, entry] of ALLOWLIST.entries()) {
     )
   ) {
     configErrors.push(
-      `ALLOWLIST[${i}] (${entry.package}): unbekannter runtimeClaim "${entry.runtimeClaim}".`,
+      `ALLOWLIST[${i}] (${entry.package}): unknown runtimeClaim "${entry.runtimeClaim}".`,
     );
   }
 }
 
-/** Steht das Paket im Produktionsbaum? Maschinell, nicht behauptet. */
+/** Is the package in the production tree? Determined mechanically, not claimed. */
 function isInProductionTree(pkg) {
   try {
     const out = execSync(
@@ -80,9 +108,9 @@ function isInProductionTree(pkg) {
     );
     return JSON.stringify(JSON.parse(out)).includes(`"${pkg}"`);
   } catch (e) {
-    // `npm ls` exitet != 0 bei "extraneous"/"invalid" — stdout bleibt gültig.
+    // `npm ls` exits != 0 on "extraneous"/"invalid" — stdout stays valid.
     const out = e?.stdout;
-    if (!out) return true; // im Zweifel als produktiv behandeln (fail-closed)
+    if (!out) return true; // when in doubt, treat as production (fail-closed)
     try {
       return JSON.stringify(JSON.parse(out)).includes(`"${pkg}"`);
     } catch {
@@ -95,15 +123,15 @@ for (const entry of ALLOWLIST) {
   if (entry.runtimeClaim !== "not-in-runtime-path") continue;
   if (isInProductionTree(entry.package)) {
     configErrors.push(
-      `ALLOWLIST (${entry.package}/${entry.ghsa}): runtimeClaim "not-in-runtime-path" ist ` +
-        `FALSCH — das Paket steht laut \`npm ls ${entry.package} --omit=dev\` im ` +
-        `Produktionsbaum. Begründung korrigieren oder Advisory beheben.`,
+      `ALLOWLIST (${entry.package}/${entry.ghsa}): runtimeClaim "not-in-runtime-path" is ` +
+        `WRONG — according to \`npm ls ${entry.package} --omit=dev\` the package is in ` +
+        `the production tree. Correct the reason or fix the advisory.`,
     );
   }
 }
 
 if (configErrors.length) {
-  console.error("audit-gate: Allowlist-Konfiguration ungültig:");
+  console.error("audit-gate: allowlist configuration invalid:");
   for (const c of configErrors) console.error(`  ✗ ${c}`);
   process.exit(2);
 }
@@ -115,7 +143,7 @@ try {
     maxBuffer: 64 * 1024 * 1024,
   });
 } catch (e) {
-  // npm audit exitet != 0 bei Findings — stdout enthält trotzdem das JSON.
+  // npm audit exits != 0 on findings — stdout still contains the JSON.
   auditJson = e.stdout;
 }
 
@@ -127,27 +155,27 @@ const allowed = [];
 for (const [pkg, info] of Object.entries(vulns)) {
   if (!["high", "critical"].includes(info.severity)) continue;
   for (const via of info.via ?? []) {
-    if (typeof via !== "object" || !via.url) continue; // transitive Verweise
+    if (typeof via !== "object" || !via.url) continue; // transitive references
     if (!["high", "critical"].includes(via.severity)) continue;
     const ghsa = (via.url.match(/GHSA-[a-z0-9-]+/i) ?? [null])[0];
-    // #S08-06: Paket UND GHSA müssen übereinstimmen. `via.name` ist das
-    // tatsächlich verwundbare Paket; `pkg` der Knoten, an dem npm es meldet.
+    // #S08-06: package AND GHSA must match. `via.name` is the package that is
+    // actually vulnerable; `pkg` the node at which npm reports it.
     const affected = via.name ?? pkg;
     const entry = ALLOWLIST.find(
       (a) => a.ghsa === ghsa && (a.package === affected || a.package === pkg),
     );
     if (entry && entry.until >= today) {
       allowed.push(
-        `${pkg}: ${ghsa} (${via.title}) — bis ${entry.until}: ${entry.reason}`,
+        `${pkg}: ${ghsa} (${via.title}) — until ${entry.until}: ${entry.reason}`,
       );
     } else if (entry) {
       failures.push(
-        `${pkg}: ${ghsa} — Allowlist-Eintrag ABGELAUFEN (${entry.until}): ${via.title}`,
+        `${pkg}: ${ghsa} — allowlist entry EXPIRED (${entry.until}): ${via.title}`,
       );
     } else {
       const sameGhsaOtherPkg = ALLOWLIST.find((a) => a.ghsa === ghsa);
       const hint = sameGhsaOtherPkg
-        ? ` (Allowlist kennt ${ghsa} nur für "${sameGhsaOtherPkg.package}", hier betroffen: "${affected}")`
+        ? ` (the allowlist knows ${ghsa} only for "${sameGhsaOtherPkg.package}", affected here: "${affected}")`
         : "";
       failures.push(
         `${pkg}: ${ghsa ?? via.url} [${via.severity}] ${via.title}${hint}`,
@@ -162,15 +190,15 @@ if (allowed.length) {
 }
 if (failures.length) {
   console.error(
-    `\nNicht-allowlistete high/critical-Advisories (${failures.length}):`,
+    `\nHigh/critical advisories not on the allowlist (${failures.length}):`,
   );
   for (const f of [...new Set(failures)]) console.error(`  ✗ ${f}`);
   console.error(
-    "\nFix einspielen oder — nur mit Paketname, Begründung und Ablaufdatum — " +
-      "in scripts/audit-gate.mjs allowlisten.",
+    "\nApply the fix or — only with package name, reason and expiry date — " +
+      "add it to the allowlist in scripts/audit-gate.mjs.",
   );
   process.exit(1);
 }
 console.log(
-  "audit-gate: OK (keine neuen high/critical-Advisories in Produktions-Dependencies)",
+  "audit-gate: OK (no new high/critical advisories in production dependencies)",
 );

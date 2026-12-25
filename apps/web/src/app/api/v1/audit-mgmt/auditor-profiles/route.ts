@@ -1,7 +1,7 @@
 import { db, auditorProfile } from "@grc/db";
 import { createAuditorProfileSchema } from "@grc/shared";
 import { requireModule } from "@grc/auth";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -21,7 +21,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   const moduleCheck = await requireModule("audit", ctx.orgId, req.method);
   if (moduleCheck) return moduleCheck;
 
-  const { limit, offset } = paginate(new URL(req.url).searchParams);
+  const { page, limit, offset } = paginate(new URL(req.url).searchParams);
 
   const rows = await db
     .select()
@@ -42,7 +42,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     return r;
   });
 
-  return paginatedResponse(sanitized, sanitized.length, limit, offset);
+  // [OP-369] The total was the length of this page.
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(auditorProfile)
+    .where(eq(auditorProfile.orgId, ctx.orgId));
+  return paginatedResponse(sanitized, total, page, limit);
 });
 // POST /api/v1/audit-mgmt/auditor-profiles
 export const POST = withErrorHandler(async function POST(req: Request) {

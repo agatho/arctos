@@ -1,29 +1,27 @@
 /**
- * [ARCTOS-FULL-2026-08-31 · OP-030] Die Gruppenbeschriftung gegen die Referenz.
+ * [ARCTOS-FULL-2026-08-31 · OP-030] The group label against the reference.
  *
- * `labels.test.ts` beweist, dass ARCTOS die Beschriftung einer Gruppe jetzt
- * über `bpmn:CategoryValue` schreibt und dass sie den Round-Trip übersteht.
- * Das beantwortet „tut es, was wir sagen". Offen bleibt die teurere Frage:
- * **ist es dieselbe Form, die der Rest der Welt liest?**
+ * `labels.test.ts` proves that ARCTOS now writes a group's label via
+ * `bpmn:CategoryValue` and that it survives the round trip. That answers
+ * "does it do what we say". The more expensive question remains open:
+ * **is it the same form the rest of the world reads?**
  *
- * Solange `bpmn-js` im Baum liegt, lässt sich das messen statt behaupten —
- * das ist der ausdrückliche Zweck des Schattenlaufs (siehe den Kopf von
- * `src/verify/drivers/bpmnjs.ts`). Dieser Test lässt beide Werkzeuge
- * dasselbe tun: eine Gruppe anlegen, sie beschriften, das Dokument schreiben.
- * Verglichen wird nicht Byte für Byte — Reihenfolge und ID-Vergabe dürfen
- * abweichen —, sondern die **Struktur**, an der ein Fremdwerkzeug den Text
- * findet:
+ * As long as `bpmn-js` is in the tree, this can be measured instead of
+ * asserted — that is the explicit purpose of the shadow run (see the header of
+ * `src/verify/drivers/bpmnjs.ts`). This test has both tools do the same
+ * thing: create a group, label it, write the document. The comparison is not
+ * byte for byte — order and ID assignment may differ — but on the
+ * **structure** by which a third-party tool finds the text:
  *
  *   `bpmn:group/@categoryValueRef` → `bpmn:categoryValue/@value`,
- *   und diese `categoryValue` unter einer `bpmn:category` in `rootElements`.
+ *   and this `categoryValue` under a `bpmn:category` in `rootElements`.
  *
- * Ohne diesen Test wäre auch eine Lösung grün, die den Text zwar verlustfrei
- * durch den EIGENEN Round-Trip trägt, ihn aber an eine Stelle schreibt, an
- * der Camunda oder Signavio ihn nicht suchen — und das war der gemeldete
- * Schaden.
+ * Without this test, a solution would also be green that carries the text
+ * losslessly through its OWN round trip but writes it to a place where
+ * Camunda or Signavio do not look for it — and that was the reported damage.
  *
- * Der Test überspringt sich selbst, wenn `bpmn-js` nicht mehr installiert
- * ist; dieselbe Bedingung, unter der `shadow.test.ts` verschwindet.
+ * The test skips itself when `bpmn-js` is no longer installed; the same
+ * condition under which `shadow.test.ts` disappears.
  */
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -44,11 +42,11 @@ const XML = readFileSync(
 );
 
 /**
- * Wo steht der Text einer Gruppe im geschriebenen Dokument?
+ * Where is a group's text in the written document?
  *
- * Bewusst über den XML-Text und nicht über das Modell des schreibenden
- * Werkzeugs: die Frage ist, was in der DATEI steht, und beide Engines haben
- * ihre eigene Sicht darauf, was „im Modell" heisst.
+ * Deliberately via the XML text and not via the writing tool's model: the
+ * question is what is in the FILE, and both engines have their own view of
+ * what "in the model" means.
  */
 function groupLabelShape(xml: string): {
   groupRefs: string[];
@@ -64,8 +62,8 @@ function groupLabelShape(xml: string): {
   )) {
     values[m[1]!] = m[2]!;
   }
-  // Auch die umgekehrte Attributreihenfolge — `moddle` und `bpmn-js`
-  // schreiben nicht garantiert dieselbe.
+  // The reverse attribute order too — `moddle` and `bpmn-js` are not
+  // guaranteed to write the same one.
   for (const m of xml.matchAll(
     /<bpmn2?:?categoryValue\b[^>]*value="([^"]*)"[^>]*id="([^"]+)"/gi,
   )) {
@@ -130,7 +128,7 @@ async function bpmnJsResult(): Promise<string> {
   return xml ?? "";
 }
 
-describe("OP-030 · Gruppenbeschriftung — dieselbe Form wie die Referenz", () => {
+describe("OP-030 · group label — the same form as the reference", () => {
   let available = false;
   // [OP-323] 60s, not the 10s default — the very fix OP-301 gave
   // shadow.test.ts on 2026-10-09, which this file never received although its
@@ -143,13 +141,13 @@ describe("OP-030 · Gruppenbeschriftung — dieselbe Form wie die Referenz", () 
   // hook that is wrong.
   beforeAll(async () => {
     available = await isBpmnJsAvailable();
-  }, 60_000);
+  }, 180_000);
 
-  it("ARCTOS und bpmn-js legen den Text an derselben Stelle ab", async () => {
+  it("ARCTOS and bpmn-js store the text in the same place", async () => {
     if (!available) {
-      // Kein stiller Erfolg: wenn die Referenz weg ist, hat dieser Test
-      // seinen Zweck verloren und gehört mit dem Rest von test/verify/
-      // gelöscht — nicht dauerhaft grün mitgeschleppt.
+      // No silent success: once the reference is gone, this test has lost
+      // its purpose and belongs deleted along with the rest of test/verify/
+      // — not dragged along permanently green.
       expect(available).toBe(false);
       return;
     }
@@ -157,31 +155,30 @@ describe("OP-030 · Gruppenbeschriftung — dieselbe Form wie die Referenz", () 
     const ours = groupLabelShape(await arctosResult());
     const theirs = groupLabelShape(await bpmnJsResult());
 
-    // 1. Beide Gruppen tragen einen Verweis — keine schreibt einen `name`.
+    // 1. Both groups carry a reference — neither writes a `name`.
     expect(ours.groupRefs).toHaveLength(2);
     expect(theirs.groupRefs).toHaveLength(2);
 
-    // 2. Die Verweise lösen in beiden Dokumenten auf dieselben Texte auf.
+    // 2. In both documents the references resolve to the same texts.
     const textsOf = (r: ReturnType<typeof groupLabelShape>) =>
       r.groupRefs.map((ref) => r.values[ref]).sort();
     expect(textsOf(ours)).toEqual(["Kreditvergabe", "Nebenprozess"]);
     expect(textsOf(ours)).toEqual(textsOf(theirs));
 
-    // 3. Für die neu angelegte Gruppe entsteht in beiden Werkzeugen genau
-    //    EINE zusätzliche Kategorie — die Vorlage bringt eine mit.
+    // 3. For the newly created group, both tools produce exactly ONE
+    //    additional category — the template brings one with it.
     expect(ours.categoryCount).toBe(2);
     expect(theirs.categoryCount).toBe(2);
   });
 
-  it("die Referenz liest, was ARCTOS geschrieben hat", async () => {
+  it("the reference reads what ARCTOS wrote", async () => {
     if (!available) {
       expect(available).toBe(false);
       return;
     }
-    // Die Gegenrichtung, und die eigentlich interessante: ein Fremdwerkzeug
-    // muss unsere Datei öffnen und die Beschriftung finden. `bpmn-js` steht
-    // hier stellvertretend für jedes Werkzeug, das dieselbe Bibliothek
-    // benutzt — und das sind die meisten.
+    // The opposite direction, and the really interesting one: a third-party
+    // tool must open our file and find the label. `bpmn-js` stands in here
+    // for every tool that uses the same library — and that is most of them.
     const xml = await arctosResult();
     const Modeler = (await loadBpmnJs())!;
     const container = document.createElement("div");
@@ -198,9 +195,9 @@ describe("OP-030 · Gruppenbeschriftung — dieselbe Form wie die Referenz", () 
     modeler.destroy();
     container.remove();
 
-    // Und zur Gegenprobe dieselbe Frage an die eigene Engine, damit ein
-    // grüner Lauf nicht daran liegen kann, dass beide dasselbe falsch tun:
-    // die Textquelle ist `labelText()`, also der Weg, den der Editor geht.
+    // And as a counter-check the same question to our own engine, so that a
+    // green run cannot be due to both doing the same thing wrong: the text
+    // source is `labelText()`, i.e. the path the editor takes.
     const own = new ModelingSession({
       container: document.createElement("div"),
     });

@@ -20,5 +20,37 @@
   "afterScore": "Nachher-Score",
   "gapCount": "Lücken",
   "compare": "Vergleichen",
-  "noSimulations": "Noch keine Simulationen durchgeführt"
+  "noSimulations": "Noch keine Simulationen durchgeführt",
+  "framework": "Regelwerk",
+  "chooseFramework": "Regelwerk auswählen",
+  "runFailed": "Die Simulation konnte nicht ausgeführt werden. Bitte die Eingaben prüfen.",
+  "scenario": {
+    "add_requirement": "Neue Anforderung",
+    "tighten": "Bestehende Anforderungen verschärft",
+    "shorten_deadline": "Frist verkürzt",
+    "add_reporting": "Neue Meldepflicht"
+  },
+  "scenarioHelp": {
+    "add_requirement": "Die eingegebenen Anforderungen kommen zum Regelwerk hinzu; noch keine Kontrolle deckt sie ab.",
+    "tighten": "Es zählen nur wirksam bewertete Kontrollen; Anforderungen, die nur durch entworfene, umgesetzte oder unwirksame Kontrollen gedeckt sind, werden zu Lücken.",
+    "shorten_deadline": "Die Abdeckung bleibt gleich; die offenen Anforderungen müssen in den eingegebenen Monaten geschlossen werden.",
+    "add_reporting": "Die eingegebenen Meldepflichten kommen zum Regelwerk hinzu; noch keine Kontrolle deckt sie ab."
+  },
+  "newRequirements": "Neue Anforderungen (eine je Zeile, höchstens 50)",
+  "deadlineMonths": "Neue Frist (Monate)",
+  "dayRate": "Tagessatz",
+  "effortPerGap": "Aufwand je Lücke",
+  "effort": {
+    "S": "S (2 Tage)",
+    "M": "M (5 Tage)",
+    "L": "L (15 Tage)",
+    "XL": "XL (30 Tage)"
+  },
+  "scoreExplanation": "Anteil der Anforderungen des Regelwerks, denen mindestens eine Ihrer Kontrollen zugeordnet ist.",
+  "estimatedCost": "Geschätzte Kosten: {cost} zum eingegebenen Tagessatz",
+  "gapsTruncated": "Die ersten {shown} von {total} Lücken sind aufgeführt.",
+  "missing": {
+    "no_control": "Keine Kontrolle zugeordnet",
+    "not_effective": "Zugeordnete Kontrolle nicht als wirksam bewertet"
+  }
 }

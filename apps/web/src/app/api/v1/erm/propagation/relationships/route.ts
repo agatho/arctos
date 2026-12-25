@@ -1,7 +1,7 @@
-import { db, orgEntityRelationship } from "@grc/db";
-import { requireModule } from "@grc/auth";
+import { db, orgEntityRelationship, organization } from "@grc/db";
+import { getAccessibleOrgIds, requireModule } from "@grc/auth";
 import { createOrgRelationshipSchema } from "@grc/shared";
-import { eq, and, or, desc } from "drizzle-orm";
+import { eq, and, or, desc, count, inArray, isNull } from "drizzle-orm";
 import {
   withAuth,
   withAuditContext,
@@ -38,12 +38,13 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .limit(limit)
     .offset(offset);
 
-  const allRows = await db
-    .select({ id: orgEntityRelationship.id })
+  // [OP-369] Counted in SQL instead of loading every id of the tenant.
+  const [{ total }] = await db
+    .select({ total: count() })
     .from(orgEntityRelationship)
     .where(and(...conditions));
 
-  return paginatedResponse(rows, allRows.length, page, limit);
+  return paginatedResponse(rows, total, page, limit);
 });
 // POST /api/v1/erm/propagation/relationships — Create relationship
 export const POST = withErrorHandler(async function POST(req: Request) {
@@ -61,11 +62,50 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   const data = parsed.data;
 
-  // Verify source org is the current org (user can only create from their own org)
-  if (data.sourceOrgId !== ctx.orgId) {
+  // The source is the caller's organisation. The page used to send the
+  // placeholder "current" here, which failed validation on every save.
+  const sourceOrgId = data.sourceOrgId ?? ctx.orgId;
+  if (sourceOrgId !== ctx.orgId) {
     return Response.json(
       { error: "Source organization must be your current organization" },
       { status: 403 },
+    );
+  }
+  if (data.targetOrgId === sourceOrgId) {
+    return Response.json(
+      { error: "Source and target organization must differ" },
+      { status: 422 },
+    );
+  }
+
+  // The target must be an organisation the caller can see, by the rule of
+  // GET /api/v1/organizations: one the caller holds a role in, or a direct
+  // subsidiary of one. Without this any id could be named, and the foreign
+  // organisation would find a relationship pointing at it in its own list.
+  // An organisation that does not exist and one the caller may not see
+  // answer alike.
+  const accessibleOrgIds = getAccessibleOrgIds(ctx.session);
+  const [target] =
+    accessibleOrgIds.length === 0
+      ? []
+      : await db
+          .select({ id: organization.id })
+          .from(organization)
+          .where(
+            and(
+              eq(organization.id, data.targetOrgId),
+              isNull(organization.deletedAt),
+              or(
+                inArray(organization.id, accessibleOrgIds),
+                inArray(organization.parentOrgId, accessibleOrgIds),
+              ),
+            ),
+          )
+          .limit(1);
+  if (!target) {
+    return Response.json(
+      { error: "Target organization not found" },
+      { status: 404 },
     );
   }
 
@@ -73,7 +113,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     const [row] = await tx
       .insert(orgEntityRelationship)
       .values({
-        sourceOrgId: data.sourceOrgId,
+        sourceOrgId,
         targetOrgId: data.targetOrgId,
         relationshipType: data.relationshipType,
         strength: data.strength,

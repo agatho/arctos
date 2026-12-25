@@ -1,15 +1,15 @@
 /// <reference lib="dom" />
 
 /**
- * Strukturelle Typen für die Zeichenschicht.
+ * Structural types for the drawing layer.
  *
- * Bewusst *strukturell* und nicht aus `bpmn-moddle` importiert: die Modellschicht
- * (`src/model`) liefert moddle-Objekte, aber die Zeichenschicht braucht davon nur
- * `$type` und ein paar Attribute. So bleibt `draw/` ohne Abhängigkeit zur
- * Modellschicht testbar und serverseitig verwendbar.
+ * Deliberately *structural* and not imported from `bpmn-moddle`: the model
+ * layer (`src/model`) supplies moddle objects, but the drawing layer only needs
+ * `$type` and a few attributes from them. This keeps `draw/` testable and
+ * usable on the server without a dependency on the model layer.
  */
 
-/** Ein Objekt aus dem moddle-Baum (`bpmn:Task`, `bpmndi:BPMNShape`, …). */
+/** An object from the moddle tree (`bpmn:Task`, `bpmndi:BPMNShape`, …). */
 export interface ModdleElement {
   readonly $type: string;
   readonly id?: string;
@@ -30,19 +30,19 @@ export interface Bounds {
 }
 
 /**
- * Ein zeichenbarer Knoten. Kompatibel zu `diagram-js`' `ShapeLike`, aber mit den
- * BPMN-Feldern, auf die der Renderer sich verlässt.
+ * A drawable node. Compatible with `diagram-js`' `ShapeLike`, but with the
+ * BPMN fields the renderer relies on.
  */
 export interface BpmnShape extends Bounds {
   readonly id: string;
-  /** `bpmn:Task`, `bpmn:StartEvent`, … oder der Pseudotyp `label`. */
+  /** `bpmn:Task`, `bpmn:StartEvent`, … or the pseudo-type `label`. */
   readonly type: string;
   readonly businessObject: ModdleElement;
-  /** Das zugehörige `bpmndi:BPMNShape`, falls vorhanden. */
+  /** The associated `bpmndi:BPMNShape`, if present. */
   readonly di?: ModdleElement;
-  /** Nur bei `type === "label"`: das beschriftete Element. */
+  /** Only when `type === "label"`: the labelled element. */
   readonly labelTarget?: BpmnShape | BpmnConnection;
-  /** Pool/Lane werden als Rahmen gezeichnet (Füllung klickdurchlässig). */
+  /** Pool/lane are drawn as frames (fill lets clicks through). */
   readonly isFrame?: boolean;
   readonly hidden?: boolean;
 }
@@ -64,14 +64,14 @@ export function isConnection(element: BpmnElement): element is BpmnConnection {
   return Array.isArray((element as BpmnConnection).waypoints);
 }
 
-/** Optionen, die der Renderer beim Bootstrap entgegennimmt. */
+/** Options the renderer accepts at bootstrap. */
 export interface BpmnRendererConfig {
-  /** Schriftfamilie für alle Beschriftungen. */
+  /** Font family for all labels. */
   readonly fontFamily?: string;
-  /** Grundschriftgröße in px. */
+  /** Base font size in px. */
   readonly fontSize?: number;
-  /** Zeichnet zusätzlich `role`/`aria-label` auf die Visuals (Standard: an). */
+  /** Additionally writes `role`/`aria-label` onto the visuals (default: on). */
   readonly accessible?: boolean;
-  /** Kontrastvariante — `more` verzichtet auf Füllungen. */
+  /** Contrast variant — `more` does without fills. */
   readonly contrast?: "normal" | "more";
 }

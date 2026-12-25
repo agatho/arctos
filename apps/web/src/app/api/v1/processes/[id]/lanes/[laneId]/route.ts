@@ -1,17 +1,17 @@
-// PATCH /api/v1/processes/:id/lanes/:laneId — den Träger einer Lane pflegen.
+// PATCH /api/v1/processes/:id/lanes/:laneId — maintain the holder of a lane.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-001] Die Schreibseite der ersten Pflegemaske.
-// Gepflegt wird ausschliesslich, was NICHT im BPMN-XML steht: Rolle,
-// Organisationseinheit, Dienstleister, `is_external`, Drittland. Name, Art und
-// Reihenfolge kommen aus dem Modell und werden von `syncProcessLanes`
-// gehalten — würde die Maske sie schreiben, überschriebe der nächste
-// Versionsspeichervorgang sie wieder.
+// [ARCTOS-FULL-2026-08-31 · OP-001] The write side of the first maintenance
+// form. Only what is NOT in the BPMN XML is maintained here: role,
+// organisational unit, service provider, `is_external`, third country. Name,
+// kind and order come from the model and are kept by `syncProcessLanes` —
+// if the form wrote them, the next version save would overwrite them again.
 //
-// `withAuditContext`, weil `process_lane` seit 0444 am `audit_trigger` hängt:
-// „wer eine Lane von der eigenen Einheit auf einen Dienstleister im Drittland
-// umschreibt, ändert eine Datenschutzaussage über den ganzen Prozess"
-// (STUFE2-E §1.1). Ohne den Transaktionsrahmen stünde die Änderung ohne
-// Urheber in einer hashverketteten Tabelle.
+// `withAuditContext`, because `process_lane` has been attached to
+// `audit_trigger` since 0444: "whoever reassigns a lane from their own unit
+// to a service provider in a third country changes a data protection
+// statement about the whole process" (STUFE2-E §1.1). Without the
+// transaction frame the change would sit in a hash-chained table without an
+// author.
 
 import {
   db,
@@ -79,9 +79,9 @@ export const PATCH = withErrorHandler(async function PATCH(
     return Response.json({ error: "Lane not found" }, { status: 404 });
   }
 
-  // Fremdschlüssel gegen den eigenen Mandanten prüfen, bevor die Datenbank es
-  // tut: der FK allein liesse eine fremde Kennung mit einem 500 auflaufen,
-  // und ein 500 sagt dem Benutzer nichts über die Ursache.
+  // Check foreign keys against the own tenant before the database does: the
+  // FK alone would let a foreign identifier run into a 500, and a 500 tells
+  // the user nothing about the cause.
   const v = parsed.data;
   if (v.customRoleId) {
     const [row] = await db
@@ -121,8 +121,8 @@ export const PATCH = withErrorHandler(async function PATCH(
     }
   }
 
-  // `lanePatchFrom` haelt den Unterschied zwischen „nicht im Aufruf" und
-  // „ausdruecklich null" — siehe `_lib/grc-maintenance.ts`.
+  // `lanePatchFrom` keeps the difference between "not in the call" and
+  // "explicitly null" — see `_lib/grc-maintenance.ts`.
   const patch = lanePatchFrom(v, { userId: ctx.userId, now: new Date() });
 
   const updated = await withAuditContext(
@@ -143,13 +143,13 @@ export const PATCH = withErrorHandler(async function PATCH(
   return Response.json({ data: updated });
 });
 
-// DELETE /api/v1/processes/:id/lanes/:laneId — eine verwaiste Lane entfernen.
+// DELETE /api/v1/processes/:id/lanes/:laneId — remove an orphaned lane.
 //
-// Nur für Lanes, die im aktuellen Diagramm nicht mehr vorkommen: der Weg,
-// den `syncProcessLanes` bewusst offen lässt, statt eine Zeile mit Träger
-// still zu löschen. Eine Lane, die im Diagramm steht, wird hier NICHT
-// gelöscht — sie käme beim nächsten Speichern ohnehin zurück, und die
-// Löschung hätte nur ihren Träger vernichtet.
+// Only for lanes that no longer occur in the current diagram: the path that
+// `syncProcessLanes` deliberately leaves open instead of silently deleting a
+// row with a holder. A lane that is in the diagram is NOT deleted here — it
+// would come back on the next save anyway, and the deletion would only have
+// destroyed its holder.
 export const DELETE = withErrorHandler(async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string; laneId: string }> },

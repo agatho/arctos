@@ -1,35 +1,34 @@
 /**
- * `@grc/bpmn/grc` — die GRC-Diagrammschicht.
+ * `@grc/bpmn/grc` — the GRC diagram layer.
  *
- * Sie bringt GRC-Information auf die Diagrammfläche und ist der Teil, der aus
- * einem BPMN-Editor ein GRC-Werkzeug macht (Plan §3). Sie arbeitet **ohne
- * Datenbankzugriff**: Sie bekommt einen typisierten Datensatz (`GrcOverlayData`,
- * die Nutzlast des geplanten Overlay-Endpunkts), rechnet daraus ein
- * Überlagerungsmodell, zeichnet es ins SVG und meldet Interaktionen nach oben.
+ * It brings GRC information onto the diagram canvas and is the part that
+ * turns a BPMN editor into a GRC tool (Plan §3). It works **without database
+ * access**: it receives a typed data set (`GrcOverlayData`, the payload of the
+ * planned overlay endpoint), computes an overlay model from it, draws it into
+ * the SVG and reports interactions upwards.
  *
- * Aufbau in vier Schichten — jede für sich prüfbar:
+ * Built in four layers — each checkable on its own:
  *
  * ```
- * contract.ts  Was die Anwendung liefert und was zurückkommt
+ * contract.ts  What the application delivers and what comes back
  *      ↓
- * analysis / sod / trust / outage    reine Rechenkerne, kein DOM
+ * analysis / sod / trust / outage    pure computation kernels, no DOM
  *      ↓
- * layers + catalog + views + slots   Signale, Budget, Sichten
+ * layers + catalog + views + slots   signals, budget, views
  *      ↓
  * engine.ts → decorate.ts / text-alternative.ts / announce.ts
- *             (SVG)        (Tabelle)              (Live-Region)
+ *             (SVG)        (table)                (live region)
  * ```
  *
- * Die drei Ausgabewege ganz unten benutzen **dasselbe** Modell. Eine Ampel, die
- * man sieht, aber nicht hört, kann so nicht entstehen.
+ * The three output paths at the very bottom use **the same** model. A traffic
+ * light that can be seen but not heard cannot arise this way.
  */
 
 export {
   EMPTY_OVERLAY_DATA,
-  // [STUFE2-E] Der Typ war im Vertrag deklariert, aber nicht ausgeliefert —
-  // der Overlay-Endpunkt fuellt `elements[].conformance.matchKind` seit
-  // Migration 0451 und braucht ihn, um den String zu pruefen statt ihn zu
-  // behaupten.
+  // [STUFE2-E] The type was declared in the contract but not exported — the
+  // overlay endpoint has filled `elements[].conformance.matchKind` since
+  // migration 0451 and needs it to check the string instead of asserting it.
   type GrcActivityMatchKind,
   type GrcAsset,
   type GrcBia,
@@ -131,6 +130,7 @@ export {
   bearingRole,
   computeSelfControls,
   computeSod,
+  severityWord,
   type SelfControlFinding,
   type SodConflict,
   type SodEndpoint,
@@ -176,6 +176,8 @@ export {
 export {
   buildLayerContext,
   createLayerRegistry,
+  filterLabel,
+  layerTitle,
   type BuildContextOptions,
   type GrcFilter,
   type GrcLayer,
@@ -203,6 +205,8 @@ export {
   resolveView,
   ROLE_DEFAULT_VIEW,
   viewById,
+  viewPurpose,
+  viewTitle,
   type GrcView,
   type GrcViewId,
   type ResolvedView,
@@ -258,10 +262,13 @@ export {
   HATCH_SPACING,
   TONE_GLYPH,
   TONE_WORD,
+  toneWord,
   type GrcTone,
   type HatchDensity,
   type ToneColors,
 } from "./tokens";
+
+export { formatNumber, formatPercent, quoted } from "./text";
 
 export {
   contrastRatio,

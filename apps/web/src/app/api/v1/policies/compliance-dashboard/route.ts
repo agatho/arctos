@@ -64,9 +64,12 @@ export const GET = withErrorHandler(async function GET(req: Request) {
   `);
 
   // Per-department compliance
+  // [OP-462] "user" has no department column; the department is kept per
+  // organisation on user_organization_role (one row per role, so the first
+  // non-null value is taken).
   const perDepartment = await db.execute(sql`
     SELECT
-      COALESCE(u.department, 'Unassigned') as department,
+      COALESCE(ud.department, 'Unassigned') as department,
       COUNT(pa.id)::int as total,
       COUNT(pa.id) FILTER (WHERE pa.status = 'acknowledged')::int as acknowledged,
       CASE WHEN COUNT(pa.id) > 0
@@ -75,9 +78,14 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       END as "complianceRate"
     FROM policy_acknowledgment pa
     INNER JOIN policy_distribution pd ON pd.id = pa.distribution_id
-    INNER JOIN "user" u ON u.id = pa.user_id
+    LEFT JOIN LATERAL (
+      SELECT MIN(uor.department) AS department
+      FROM user_organization_role uor
+      WHERE uor.user_id = pa.user_id AND uor.org_id = pa.org_id
+        AND uor.deleted_at IS NULL
+    ) ud ON true
     WHERE pa.org_id = ${ctx.orgId} AND pd.status = 'active'
-    GROUP BY u.department
+    GROUP BY ud.department
     ORDER BY "complianceRate" ASC
   `);
 

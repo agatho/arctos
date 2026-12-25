@@ -4,55 +4,54 @@
 #
 # [ARCTOS-FULL-2026-08-31 / WP10 · S13-07, S13-23, S13-05(e)]
 #
-# Was sich geändert hat und warum:
+# What changed and why:
 #
-#  * S13-07 — DIE ÜBERTRAGUNG WAR UNVERSCHLÜSSELT. ADR-015 §1 sagte
-#    "rclone nutzt --password-command mit GPG-symmetric" zu, das
-#    ADR-Diagramm beschriftete den Pfad mit "encrypted", und die
-#    Alternativenbewertung rechtfertigte B2 mit "verschlüsselte Dumps →
-#    minimal". Implementiert war ein nacktes `rclone copyto` gegen ein
-#    `type = b2`-Remote; `/opt/arctos/.rclone.key` wurde von keinem Skript
-#    je erzeugt oder gelesen. Ein Leak des B2-Keys (er liegt in
-#    `$HOME/.config/rclone/rclone.conf` auf DEMSELBEN Host wie die
-#    Anwendung) hätte vollständige `pg_dump`-Kopien ALLER Mandanten
-#    preisgegeben: Hinweisgeber-Identitäten, DPMS-Vorfalldaten,
-#    Passwort-Hashes.
-#    → Die Verschlüsselung liegt jetzt bei der QUELLE: `db-backup.sh`
-#      schreibt `.dump.gpg` / `.tar.gz.gpg`. Dieses Skript überträgt nur
-#      noch, was verschlüsselt ist, und WEIGERT SICH, Klartext-Dumps
-#      hochzuladen (`OFFSITE_ALLOW_PLAINTEXT=1` als ausdrückliche,
-#      protokollierte Ausnahme). Damit ist auch das LOKALE Backup
-#      geschützt — was eine reine Transport-Verschlüsselung nie geleistet
-#      hätte.
+#  * S13-07 — THE TRANSFER WAS UNENCRYPTED. ADR-015 §1 promised
+#    "rclone uses --password-command with GPG-symmetric", the
+#    ADR diagram labelled the path "encrypted", and the evaluation of
+#    alternatives justified B2 with "encrypted dumps →
+#    minimal". What was implemented was a bare `rclone copyto` against a
+#    `type = b2` remote; `/opt/arctos/.rclone.key` was never created or read
+#    by any script. A leak of the B2 key (it lives in
+#    `$HOME/.config/rclone/rclone.conf` on the SAME host as the
+#    application) would have exposed complete `pg_dump` copies of ALL
+#    tenants: whistleblower identities, DPMS incident data,
+#    password hashes.
+#    → Encryption now happens at the SOURCE: `db-backup.sh`
+#      writes `.dump.gpg` / `.tar.gz.gpg`. This script only transfers
+#      what is encrypted, and REFUSES to upload plaintext dumps
+#      (`OFFSITE_ALLOW_PLAINTEXT=1` as an explicit, logged
+#      exception). That also protects the LOCAL backup — which
+#      transport-only encryption would never have
+#      achieved.
 #
-#  * S13-23(c) — FEHLER BEENDETEN DAS SKRIPT MIT EXIT 0. Schlugen alle
-#    Uploads fehl (abgelaufener Key, B2-Ausfall, volles Bucket), endete
-#    der Lauf mit `"uploaded":0` und Exit 0. Cron meldete Erfolg, niemand
-#    las `/var/log/arctos-offsite.log` — das Off-Site-Backup konnte Monate
-#    tot sein, ohne dass es auffiel. → Exit 2 bei fehlgeschlagenem Upload,
-#    Exit 3, wenn gar nichts zu übertragen war.
+#  * S13-23(c) — ERRORS ENDED THE SCRIPT WITH EXIT 0. If all
+#    uploads failed (expired key, B2 outage, full bucket), the run ended
+#    with `"uploaded":0` and exit 0. Cron reported success, nobody
+#    read `/var/log/arctos-offsite.log` — the off-site backup could be dead
+#    for months without anyone noticing. → Exit 2 on a failed upload,
+#    exit 3 when there was nothing at all to transfer.
 #
-#  * S13-23(d) — Die von ADR-015:92 vorgesehene Alterungsmetrik
-#    `arctos_offsite_backup_age_seconds` war nicht implementiert. → Der
-#    Lauf schreibt `$BACKUP_DIR/.offsite-last-run.json`;
-#    `scripts/ops-metrics.mjs` exportiert daraus die Metrik.
+#  * S13-23(d) — The ageing metric `arctos_offsite_backup_age_seconds`
+#    foreseen by ADR-015:92 was not implemented. → The
+#    run writes `$BACKUP_DIR/.offsite-last-run.json`;
+#    `scripts/ops-metrics.mjs` exports the metric from it.
 #
-#  * S13-05(e) — `dr-playbook.md:80` rief `offsite-sync.sh --download latest`
-#    auf. Das Skript wertete KEIN EINZIGES Argument aus; der Download-Pfad
-#    aus B2 im Host-Ausfall-Szenario war nicht implementiert — also genau
-#    die Prozedur, auf die es im Katastrophenfall ankommt.
-#    → `--download <latest|DATEINAME> [--dest DIR]` ist implementiert und
-#      prüft die Checksumme nach dem Herunterladen. `--list` zeigt den
-#      Bestand.
+#  * S13-05(e) — `dr-playbook.md:80` called `offsite-sync.sh --download latest`.
+#    The script evaluated NOT A SINGLE argument; the download path
+#    from B2 in the host-loss scenario was not implemented — i.e. exactly
+#    the procedure that matters in a disaster.
+#    → `--download <latest|FILENAME> [--dest DIR]` is implemented and
+#      verifies the checksum after downloading. `--list` shows the
+#      inventory.
 #
-# Voraussetzungen:
-#   - rclone installiert (apt install rclone)
-#   - Remote "b2-arctos" konfiguriert (deploy/offsite-sync-setup.sh)
-#   - B2-Application-Key mit writeFiles, OHNE deleteFiles (Append-only)
+# Prerequisites:
+#   - rclone installed (apt install rclone)
+#   - remote "b2-arctos" configured (deploy/offsite-sync-setup.sh)
+#   - B2 application key with writeFiles, WITHOUT deleteFiles (append-only)
 #
-# Aufruf via cron — NACH db-backup.sh (#S13-23b): backup-cron-install.sh
-# installiert beides in EINER verketteten Zeile in der richtigen Reihenfolge.
-# ============================================================================
+# Called via cron — AFTER db-backup.sh (#S13-23b): backup-cron-install.sh
+# installs both in ONE chained line in the right order.
 
 set -euo pipefail
 
@@ -64,13 +63,13 @@ MAX_AGE_HOURS="${OFFSITE_MAX_AGE_HOURS:-48}"
 log_json() { echo "$1" >> "$LOG_FILE"; }
 die() {
   log_json "{\"timestamp\":\"$(date -u -Iseconds)\",\"error\":\"$1\"}"
-  echo "FEHLER: $1" >&2
+  echo "ERROR: $1" >&2
   exit "${2:-1}"
 }
 
 command -v rclone >/dev/null 2>&1 || die "rclone not installed" 1
 
-# ── Modus: --list / --download (#S13-05e) ─────────────────────────────────
+# ── Mode: --list / --download (#S13-05e) ──────────────────────────────────
 MODE="sync"
 DL_WHAT=""
 DL_DEST="${BACKUP_DIR}/restore"
@@ -78,16 +77,16 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --list)     MODE="list" ;;
     --download) MODE="download"; DL_WHAT="${2:-latest}"; shift ;;
-    --dest)     DL_DEST="${2:?--dest braucht ein Verzeichnis}"; shift ;;
+    --dest)     DL_DEST="${2:?--dest needs a directory}"; shift ;;
     --help|-h)  sed -n '1,60p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) die "unbekanntes Argument: $1 (--list, --download <latest|name>, --dest <dir>)" 1 ;;
+    *) die "unknown argument: $1 (--list, --download <latest|name>, --dest <dir>)" 1 ;;
   esac
   shift
 done
 
 if [ "$MODE" = "list" ]; then
-  echo "Off-Site-Bestand in $B2_REMOTE:"
-  rclone lsl "$B2_REMOTE" | sort -k2,3 || die "rclone lsl fehlgeschlagen" 2
+  echo "Off-site inventory in $B2_REMOTE:"
+  rclone lsl "$B2_REMOTE" | sort -k2,3 || die "rclone lsl failed" 2
   exit 0
 fi
 
@@ -95,32 +94,32 @@ if [ "$MODE" = "download" ]; then
   mkdir -p "$DL_DEST"
   if [ "$DL_WHAT" = "latest" ]; then
     NAME=$(rclone lsl "$B2_REMOTE" --include "*.dump*" | sort -k2,3 | tail -n1 | awk '{print $NF}')
-    [ -n "$NAME" ] || die "Remote $B2_REMOTE enthält keinen Dump" 3
+    [ -n "$NAME" ] || die "remote $B2_REMOTE contains no dump" 3
   else
     NAME="$DL_WHAT"
   fi
-  echo "Lade $NAME nach $DL_DEST ..."
+  echo "Downloading $NAME to $DL_DEST ..."
   rclone copyto "$B2_REMOTE/$NAME" "$DL_DEST/$NAME" --no-traverse \
-    || die "Download von $NAME fehlgeschlagen" 2
+    || die "download of $NAME failed" 2
 
-  # Sidecar-Checksumme mitziehen und prüfen — ein stiller Bit-Fehler in
-  # einem Backup fällt sonst erst beim Restore auf, also im Ernstfall.
+  # Pull the sidecar checksum along and verify it — a silent bit error in
+  # a backup otherwise only shows up at restore time, i.e. in an emergency.
   if rclone copyto "$B2_REMOTE/${NAME}.sha256" "$DL_DEST/${NAME}.sha256" \
        --no-traverse 2>/dev/null; then
     EXPECTED=$(awk '{print $1}' "$DL_DEST/${NAME}.sha256")
     ACTUAL=$(sha256sum "$DL_DEST/$NAME" | awk '{print $1}')
     if [ "$EXPECTED" != "$ACTUAL" ]; then
-      die "Checksumme von $NAME stimmt NICHT (erwartet $EXPECTED, gemessen $ACTUAL)" 4
+      die "checksum of $NAME does NOT match (expected $EXPECTED, measured $ACTUAL)" 4
     fi
-    echo "  Checksumme OK."
+    echo "  Checksum OK."
   else
-    echo "  WARNUNG: keine .sha256 im Remote — Integrität nicht prüfbar."
+    echo "  WARNING: no .sha256 on the remote — integrity cannot be checked."
   fi
 
-  echo "Fertig: $DL_DEST/$NAME"
+  echo "Done: $DL_DEST/$NAME"
   case "$NAME" in
     *.gpg)
-      echo "Entschlüsseln:"
+      echo "Decrypt:"
       echo "  gpg --batch --quiet --decrypt --pinentry-mode loopback \\"
       echo "      --passphrase-file /opt/arctos/.backup.key \\"
       echo "      \"$DL_DEST/$NAME\" > \"${DL_DEST}/$(basename "${NAME%.gpg}")\"" ;;
@@ -141,7 +140,7 @@ FILES=$(find "$BACKUP_DIR" -maxdepth 1 -type f \
      -o -name "*.tar.gz" -o -name "*.tar.gz.gpg" -o -name "*.sha256" \) \
   -mmin "-$((MAX_AGE_HOURS * 60))" | sort)
 
-# #S13-07: Klartext geht grundsätzlich NICHT nach draussen.
+# #S13-07: plaintext never goes off-site.
 is_encrypted() {
   case "$1" in
     *.gpg)         return 0 ;;
@@ -167,7 +166,7 @@ for f in $FILES; do
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))
     log_json "{\"timestamp\":\"$(date -u -Iseconds)\",\"file\":\"$BASENAME\",\"error\":\"rclone copy failed\"}"
-    echo "FEHLER: Upload von $BASENAME fehlgeschlagen." >&2
+    echo "ERROR: upload of $BASENAME failed." >&2
   fi
 done
 
@@ -180,25 +179,25 @@ STATUS="ok"
 SUMMARY="{\"timestamp\":\"$(date -u -Iseconds)\",\"summary\":{\"uploaded\":$UPLOAD_COUNT,\"failed\":$FAIL_COUNT,\"skipped_plaintext\":$SKIPPED_PLAINTEXT,\"status\":\"$STATUS\",\"total_duration_s\":$((END_TS - START_TS))}}"
 log_json "$SUMMARY"
 echo "$SUMMARY"
-# #S13-23d: Grundlage der Alterungsmetrik arctos_offsite_backup_age_seconds.
+# #S13-23d: basis of the ageing metric arctos_offsite_backup_age_seconds.
 echo "$SUMMARY" > "$BACKUP_DIR/.offsite-last-run.json"
 
 if [ "$SKIPPED_PLAINTEXT" -gt 0 ]; then
   cat >&2 <<EOF
 
-FEHLER: ${SKIPPED_PLAINTEXT} unverschlüsselte Backup-Dateien wurden NICHT
-übertragen. ADR-015 §1 verlangt Verschlüsselung; bis zum Audit 2026-08-31
-war sie nicht implementiert (#S13-07).
+ERROR: ${SKIPPED_PLAINTEXT} unencrypted backup files were NOT
+transferred. ADR-015 §1 requires encryption; until the audit of 2026-08-31
+it was not implemented (#S13-07).
 
-  Backup-Schlüssel anlegen und neu sichern:
+  Create the backup key and back up again:
       umask 077 && openssl rand -base64 48 > /opt/arctos/.backup.key
       chmod 0400 /opt/arctos/.backup.key
       bash /opt/arctos/deploy/db-backup.sh
 
-  Der Schlüssel MUSS zusätzlich ausserhalb dieses Hosts liegen — ohne ihn
-  ist kein Backup wiederherstellbar.
+  The key MUST also be kept outside this host — without it no backup
+  can be restored.
 
-  Bewusst Klartext übertragen (nicht empfohlen):
+  Transfer plaintext on purpose (not recommended):
       OFFSITE_ALLOW_PLAINTEXT=1 bash /opt/arctos/deploy/offsite-sync.sh
 
 EOF
@@ -206,12 +205,12 @@ EOF
 fi
 
 if [ "$FAIL_COUNT" -gt 0 ]; then
-  echo "FEHLER: $FAIL_COUNT Off-Site-Uploads fehlgeschlagen." >&2
+  echo "ERROR: $FAIL_COUNT off-site uploads failed." >&2
   exit 2
 fi
 if [ "$UPLOAD_COUNT" -eq 0 ]; then
-  echo "FEHLER: nichts übertragen — es gab keine Backup-Datei der letzten" >&2
-  echo "        ${MAX_AGE_HOURS} h. Läuft db-backup.sh? (#S13-23b/c)" >&2
+  echo "ERROR: nothing transferred — there was no backup file from the last" >&2
+  echo "       ${MAX_AGE_HOURS} h. Is db-backup.sh running? (#S13-23b/c)" >&2
   exit 3
 fi
-echo "OK: $UPLOAD_COUNT Dateien nach $B2_REMOTE übertragen."
+echo "OK: $UPLOAD_COUNT files transferred to $B2_REMOTE."

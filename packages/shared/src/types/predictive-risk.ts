@@ -134,7 +134,8 @@ export interface PredictiveRiskDashboard {
   earlyWarnings: number;
   activeAnomalies: number;
   criticalAnomalies: number;
-  avgModelAccuracy: number;
+  /** Mean accuracy (percent) of the active models; 0 without any. */
+  avgAccuracy: number;
   riskRadar: RadarDataPoint[];
   trendChart: TrendDataPoint[];
   topAnomalies: RiskAnomalyDetection[];

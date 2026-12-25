@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../fixtures/auth";
 
-// E2E-P03: Schritt-Transition wird blockiert, wenn Prerequisites nicht erfüllt sind.
+// E2E-P03: Step transition is blocked when prerequisites are not met.
 
 test("E2E-P03: step pending → in_progress is blocked when prereqs unmet", async ({
   page,
@@ -20,7 +20,7 @@ test("E2E-P03: step pending → in_progress is blocked when prereqs unmet", asyn
   const journeyId = created?.data?.journey?.id as string | undefined;
   test.skip(!journeyId, "journey not created");
 
-  // Hole alle Schritte und finde einen, der Prerequisites hat (z.B. Y1-M3-05 / SoA-Entwurf)
+  // Fetch all steps and find one that has prerequisites (e.g. Y1-M3-05 / SoA draft)
   const stepsResp = await page.evaluate(async (id) => {
     const r = await fetch(`/api/v1/programmes/journeys/${id}/steps`);
     return await r.json();
@@ -34,7 +34,7 @@ test("E2E-P03: step pending → in_progress is blocked when prereqs unmet", asyn
   const dependent = steps.find((s) => s.code === "Y1-M3-05");
   test.skip(!dependent, "dependent step not found");
 
-  // Versuche, den Schritt direkt zu starten (Prereqs nicht erfüllt → 422 erwartet)
+  // Try to start the step directly (prereqs not met → 422 expected)
   const transit = await page.evaluate(
     async ({ jId, sId }) => {
       const r = await fetch(

@@ -1,14 +1,17 @@
 "use client";
 
+// [OP-423] Texts were hard-coded (the default locale is English); they come from `programme.createRemediationButton` now.
+
 // Create-Remediation-Button — Audit-Finding → Mini-Programme.
 //
-// Drop-in button für jede Finding-Detail-Page. Öffnet kleinen Dialog wo
-// der User Severity-Mapping bestätigen, optional Owner + Frist anpassen,
-// dann POST /api/v1/programmes/reverse-from-finding aufruft und auf die
-// neu erzeugte Mini-Journey navigiert.
+// Drop-in button for every finding detail page. Opens a small dialog where
+// the user confirms the severity mapping, optionally adjusts owner + due
+// date, then calls POST /api/v1/programmes/reverse-from-finding and
+// navigates to the newly created mini journey.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +26,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Loader2, Wrench } from "lucide-react";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 type FindingSeverity =
   | "positive"
@@ -55,6 +60,12 @@ function mapSeverity(s: FindingSeverity): RemediationSeverity {
   }
 }
 
+const REMEDIATION_SEVERITIES: readonly RemediationSeverity[] = [
+  "major",
+  "minor",
+  "observation",
+];
+
 const DEFAULT_DUE_DAYS: Record<RemediationSeverity, number> = {
   major: 30,
   minor: 90,
@@ -77,6 +88,8 @@ export function CreateRemediationButton({
   variant = "outline",
   size = "default",
 }: Props) {
+  const t = useTranslations("programme.createRemediationButton");
+  const apiErrorMessage = useApiErrorMessage();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,16 +123,18 @@ export function CreateRemediationButton({
           description: description.trim() || undefined,
         }),
       });
-      const j = await r.json();
-      if (!r.ok) {
-        throw new Error(j.error ?? j.reason ?? `HTTP ${r.status}`);
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw apiErrorFromBody(r.status, j);
+      const journeyId = j?.data?.journey?.id;
+      if (!journeyId) {
+        setError(t("errors.noJourneyId"));
+        setBusy(false);
+        return;
       }
-      const journeyId = j.data?.journey?.id;
-      if (!journeyId) throw new Error("Kein Journey-ID in der Antwort");
       // Navigate to the new mini-journey
       router.push(`/programmes/${journeyId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(err, t("errors.failed")));
       setBusy(false);
     }
   }
@@ -140,35 +155,31 @@ export function CreateRemediationButton({
         }}
       >
         <Wrench className="mr-2 size-4" />
-        Behebungsprogramm
+        {t("trigger")}
       </Button>
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Behebungsprogramm aus Finding erstellen
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t("title")}</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <span className="block">
-                Generiert eine Mini-Journey im Programme-Cockpit mit 3
-                Schritten: <strong>Root-Cause-Analyse</strong>,{" "}
-                <strong>Korrekturmaßnahme</strong>,{" "}
-                <strong>Wirksamkeits-Verifikation</strong>. Pro Schritt 2-3
-                vorgenerierte Subtasks. Cross-Link zum Original-Finding wird
-                automatisch gesetzt.
+                {t.rich("description", {
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
               </span>
               <span className="block text-xs text-slate-500">
-                Quelle: <em>{findingTitle}</em>
+                {t.rich("source", {
+                  title: findingTitle,
+                  em: (chunks) => <em>{chunks}</em>,
+                })}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="rem-severity">
-                Severity (bestimmt Default-Frist)
-              </Label>
+              <Label htmlFor="rem-severity">{t("severityLabel")}</Label>
               <select
                 id="rem-severity"
                 value={severity}
@@ -177,20 +188,19 @@ export function CreateRemediationButton({
                 }
                 className="flex h-9 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-1 text-sm dark:border-slate-800"
               >
-                <option value="major">Major (Default 30 Tage Frist)</option>
-                <option value="minor">Minor (Default 90 Tage Frist)</option>
-                <option value="observation">
-                  Observation (Default 180 Tage Frist)
-                </option>
+                {REMEDIATION_SEVERITIES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`severityOptions.${s}`, { days: DEFAULT_DUE_DAYS[s] })}
+                  </option>
+                ))}
               </select>
               <p className="text-xs text-slate-500">
-                Auto-gemappt von Finding-Severity „{findingSeverity}&quot;.
-                Anpassbar.
+                {t("autoMapped", { severity: findingSeverity })}
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rem-due">Frist (Tage)</Label>
+              <Label htmlFor="rem-due">{t("dueLabel")}</Label>
               <Input
                 id="rem-due"
                 type="number"
@@ -204,14 +214,14 @@ export function CreateRemediationButton({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rem-desc">Zusatz-Beschreibung (optional)</Label>
+              <Label htmlFor="rem-desc">{t("descriptionLabel")}</Label>
               <textarea
                 id="rem-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
                 maxLength={5000}
-                placeholder="Kontext, Aufseherbescheid, Bezug zu Audit-Stage etc."
+                placeholder={t("descriptionPlaceholder")}
                 className="flex w-full rounded-lg border border-slate-200 bg-transparent p-2 text-sm dark:border-slate-800"
               />
             </div>
@@ -224,7 +234,7 @@ export function CreateRemediationButton({
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Abbrechen</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -233,7 +243,7 @@ export function CreateRemediationButton({
               disabled={busy}
             >
               {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Programm erstellen + öffnen
+              {t("submit")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

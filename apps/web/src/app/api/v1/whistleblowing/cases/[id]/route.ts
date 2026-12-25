@@ -16,6 +16,7 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { denyCaseAccess } from "@/lib/whistleblowing-access";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -46,6 +47,9 @@ export const GET = withErrorHandler(async function GET(
   if (!caseRow || caseRow.orgId !== ctx.orgId) {
     return Response.json({ error: "Case not found" }, { status: 404 });
   }
+  // [OP-399] An ombudsperson reaches only assigned cases.
+  const denied = await denyCaseAccess(ctx, id, "read", "view_case");
+  if (denied) return denied;
 
   // Get report with decrypted fields
   const report = await db.query.wbReport.findFirst({

@@ -1,31 +1,31 @@
 /**
- * `GET /api/v1/processes/:id/diagram-overlay` — der Endpunkt aus Plan §3.3.6.
+ * `GET /api/v1/processes/:id/diagram-overlay` — the endpoint from plan §3.3.6.
  *
- * **Ein Aufruf statt N.** Die Diagrammfläche holte ihre GRC-Angaben bisher aus
- * vier getrennten Routen (`/risks`, `/control-coverage`, `/findings`,
- * `/call-links`) und zeigte sie als fünf HTML-Badges. Die GRC-Diagrammschicht
- * (`packages/bpmn/src/grc/**`, 23 Layer, 9 Sichten) erwartet stattdessen einen
- * **einzigen** typisierten Datensatz `GrcOverlayData`. Diesen Endpunkt gab es
- * bis hierher nicht — deshalb war die gesamte Layer-Arbeit unsichtbar
- * (`STUFE2-C-ABSCHLUSS.md` §5, Punkt 11).
+ * **One call instead of N.** The diagram canvas used to fetch its GRC details
+ * from four separate routes (`/risks`, `/control-coverage`, `/findings`,
+ * `/call-links`) and showed them as five HTML badges. The GRC diagram layer
+ * (`packages/bpmn/src/grc/**`, 23 layers, 9 views) instead expects a **single**
+ * typed record `GrcOverlayData`. This endpoint did not exist until now — which
+ * is why the entire layer work was invisible (`STUFE2-C-ABSCHLUSS.md` §5,
+ * item 11).
  *
- * **Was er zusichert**
+ * **What it guarantees**
  *
- * - *Eine* RLS-Prüfung: `withErrorHandler` öffnet den `requestDbStorage`-Rahmen,
- *   den `withAuth` braucht, um die org-gebundene Verbindung zu binden. Ohne den
- *   Wrapper fragt der Handler den kontextlosen Pool und RLS filtert jede Zeile
- *   weg — der schwerste Befund der E2E-Triage (`api.ts:184`).
- * - *Eine* `computedAt`-Angabe: Pflichtfeld des Vertrags, damit jede Anzeige
- *   aus zwischengespeicherten Daten ihren Stand nennen kann.
- * - **Keine erfundenen Werte.** Wo das heutige Schema ein Vertragsfeld nicht
- *   trägt, fehlt das Feld. Die Begründung je Feld steht als auswertbare Liste
- *   in `lib/grc-overlay.ts` (`MISSING_TODAY`), nicht als Fließtext.
+ * - *One* RLS check: `withErrorHandler` opens the `requestDbStorage` frame that
+ *   `withAuth` needs to bind the org-pinned connection. Without the wrapper the
+ *   handler queries the context-less pool and RLS filters every row away — the
+ *   most serious finding of the E2E triage (`api.ts:184`).
+ * - *One* `computedAt` value: a mandatory field of the contract, so that every
+ *   display built from cached data can state how current it is.
+ * - **No invented values.** Where today's schema does not carry a contract
+ *   field, the field is absent. The reason for each field is kept as an
+ *   evaluable list in `lib/grc-overlay.ts` (`MISSING_TODAY`), not as prose.
  *
- * Die Abbildung selbst steht in `@/lib/grc-overlay` und ist rein; hier steht
- * nur, wie die Zeilen beschafft werden.
+ * The mapping itself lives in `@/lib/grc-overlay` and is pure; this file only
+ * states how the rows are obtained.
  */
 
-import { db } from "@grc/db";
+import { pgArray, db } from "@grc/db";
 import { toRows } from "@grc/db";
 import { requireModule } from "@grc/auth";
 import { sql } from "drizzle-orm";
@@ -35,6 +35,7 @@ import { withAuth } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { readRequestLocale } from "@/lib/request-locale";
 import {
   buildDiagramOverlay,
   type AssetRow,
@@ -68,13 +69,12 @@ import {
 } from "@/lib/grc-overlay";
 
 /**
- * Die Layergruppen, die der Aufrufer einzeln abwählen kann.
+ * The layer groups the caller can deselect individually.
  *
- * Der Plan nennt `?layers=risk,control,finding,ropa,…`. Nur die Gruppen, die
- * dieser Endpunkt heute **wirklich** befüllen kann, sind hier aufgeführt — ein
- * `layers=ropa` anzunehmen und dann nichts zu liefern, wäre eine Zusage, die
- * nicht eingehalten wird. Unbekannte Namen lassen die Validierung fehlschlagen,
- * statt still ignoriert zu werden.
+ * The plan names `?layers=risk,control,finding,ropa,…`. Only the groups this
+ * endpoint can **actually** populate today are listed here — accepting
+ * `layers=ropa` and then delivering nothing would be a promise that is not
+ * kept. Unknown names make validation fail instead of being silently ignored.
  */
 const GROUPS = [
   "risk",
@@ -88,32 +88,33 @@ const GROUPS = [
   "framework",
   "operations",
   "dmn",
-  // --- STUFE2-E: die Gruppen der zehn nachgereichten Layer ---------------
-  // Sie stehen hier erst, seit die Migrationen 0444–0452 sie befüllbar
-  // machen. Vorher hätte `?layers=ropa` eine Zusage gegeben, die niemand
-  // einhält — deshalb war der Name bis dahin ein 422.
+  // --- STUFE2-E: the groups of the ten layers delivered later ------------
+  // They have only been listed here since migrations 0444–0452 made them
+  // populatable. Before that, `?layers=ropa` would have made a promise that
+  // nobody keeps — which is why the name was a 422 until then.
   "lane",
   "sod",
   "ropa",
   "bia",
   "document",
   "conformance",
-  // --- Welle 3b: die beiden Layer, die 0454 möglich gemacht hat -----------
-  // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] Der Elementbezug steht seit
-  // Migration 0454; gefehlt haben die Abfragen und die Layer, nicht die
-  // Daten. Vorher wäre `?layers=incident` eine Zusage ohne Deckung gewesen.
+  // --- Wave 3b: the two layers that 0454 made possible --------------------
+  // [ARCTOS-FULL-2026-08-31 · OP-004/OP-005] The element reference has
+  // existed since migration 0454; what was missing were the queries and the
+  // layers, not the data. Before that, `?layers=incident` would have been a
+  // promise without backing.
   "incident",
   "work-item",
-  // [ARCTOS-FULL-2026-08-31 · OP-008] F15. Die Richtungsaussage, die
-  // STUFE2-A2-GRC.md §6 vermisst hat, steht seit Sprint 2 in `kri.direction`.
+  // [ARCTOS-FULL-2026-08-31 · OP-008] F15. The direction statement that
+  // STUFE2-A2-GRC.md §6 missed has been in `kri.direction` since Sprint 2.
   "kri",
 ] as const;
 type Group = (typeof GROUPS)[number];
 
 const querySchema = z.object({
-  /** Prozessversion. Wird geprüft und im Datensatz ausgewiesen (§4.1). */
-  version: z.string().uuid().optional(),
-  /** Kommaliste; ohne Angabe werden alle Gruppen geliefert. */
+  /** Process version. Checked and stated in the record (§4.1). */
+  version: z.string().guid().optional(),
+  /** Comma-separated list; if omitted, all groups are delivered. */
   layers: z
     .string()
     .max(400)
@@ -128,31 +129,31 @@ const querySchema = z.object({
     )
     .refine(
       (parts) => parts === undefined || parts.every((p) => isGroup(p)),
-      // Der Text nennt die zulässigen Werte, damit ein Aufrufer nicht raten muss.
+      // The message names the permitted values so that a caller need not guess.
       { message: `layers must be a subset of: ${GROUPS.join(", ")}` },
     ),
   /**
-   * Ausfallsimulation (F6): welches Asset fällt aus, und seit wann.
+   * Outage simulation (F6): which asset fails, and since when.
    *
-   * Ein **Auswahlparameter**, keine hinterlegte Tatsache — deshalb steht er
-   * in der Abfrage und nicht in einer Tabelle. Ohne ihn liefert der Endpunkt
-   * kein `diagram.outage`, und der Layer schweigt, statt einen Ausfall zu
-   * unterstellen, den niemand angenommen hat.
+   * A **selection parameter**, not a stored fact — which is why it is in the
+   * query and not in a table. Without it the endpoint delivers no
+   * `diagram.outage`, and the layer stays silent instead of presuming an
+   * outage that nobody has assumed.
    */
-  outage: z.string().uuid().optional(),
+  outage: z.string().guid().optional(),
   outageElapsed: z.coerce.number().int().min(0).max(525_600).optional(),
   /**
-   * [ARCTOS-FULL-2026-08-31 · OP-016] Rahmenwerkauswahl der Sicht F8.
+   * [ARCTOS-FULL-2026-08-31 · OP-016] Framework selection for view F8.
    *
-   * Wie `outage` ein **Auswahlparameter** und keine hinterlegte Tatsache —
-   * mit einem Unterschied: die Wahl eines Rahmenwerks ist eine dauerhafte
-   * Arbeitseinstellung („ich prüfe gerade gegen ISO 27001"), keine Frage, die
-   * man je Aufruf neu stellt. Deshalb gibt es beides: dieser Parameter
-   * gewinnt, und ohne ihn greift die gespeicherte Wahl des aufrufenden
-   * Nutzers aus `user_diagram_preference.framework_code` (0475).
+   * Like `outage`, a **selection parameter** and not a stored fact — with one
+   * difference: choosing a framework is a lasting working setting ("I am
+   * currently checking against ISO 27001"), not a question asked afresh on
+   * every call. Hence both exist: this parameter wins, and without it the
+   * calling user's stored choice from
+   * `user_diagram_preference.framework_code` (0475) applies.
    *
-   * Der Wert ist ein `framework_code`, kein Schlüssel — genau die Größe, gegen
-   * die `computeFrameworkElement` vergleicht.
+   * The value is a `framework_code`, not a key — exactly the quantity that
+   * `computeFrameworkElement` compares against.
    */
   framework: z.string().max(40).optional(),
 });
@@ -161,20 +162,19 @@ function isGroup(value: string): value is Group {
   return (GROUPS as readonly string[]).includes(value);
 }
 
-/** ISO-8601 mit `Z`, damit `new Date(...)` in jedem Browser dasselbe ergibt. */
+/** ISO 8601 with `Z`, so that `new Date(...)` yields the same in every browser. */
 const TS = (column: string) =>
   sql.raw(
     `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
   );
 
 /**
- * `db.execute()` liefert unter postgres-js eine `RowList<Record<string,
- * unknown>[]>`; die tatsächliche Zeilenform steht in der Abfrage selbst (jede
- * Spalte trägt ein `AS "…"`), lässt sich aber aus dem SQL-Template nicht
- * ableiten. Diese eine Stelle macht die Behauptung sichtbar, statt sie an
- * zwölf Aufrufstellen zu wiederholen — und `toRows` bleibt der einzige Ort,
- * an dem die beiden Treiberformen (`RowList` gegen `{ rows }`) auseinander
- * gehalten werden.
+ * Under postgres-js, `db.execute()` returns a `RowList<Record<string,
+ * unknown>[]>`; the actual row shape is in the query itself (every column
+ * carries an `AS "…"`) but cannot be derived from the SQL template. This one
+ * place makes the assertion visible instead of repeating it at twelve call
+ * sites — and `toRows` remains the only place where the two driver shapes
+ * (`RowList` versus `{ rows }`) are kept apart.
  */
 function rowsOf<T>(result: unknown): T[] {
   return toRows(result as Parameters<typeof toRows>[0]) as unknown as T[];
@@ -217,7 +217,7 @@ export const GET = withErrorHandler(async function GET(
   );
   const want = (group: Group): boolean => wanted.has(group);
 
-  // --- Prozess ------------------------------------------------------------
+  // --- Process ------------------------------------------------------------
   const proc = firstRowOf<{ id: string; name: string | null }>(
     await db.execute(
       sql`SELECT id, name FROM process
@@ -229,8 +229,8 @@ export const GET = withErrorHandler(async function GET(
     return Response.json({ error: "Process not found" }, { status: 404 });
   }
 
-  // Eine angegebene Version muss zu diesem Prozess gehören. Sonst wäre der
-  // ausgewiesene Stand („Version X") eine Behauptung über ein fremdes Objekt.
+  // A specified version must belong to this process. Otherwise the stated
+  // state ("Version X") would be a claim about someone else's object.
   let versionId: string | undefined;
   if (parsed.data.version !== undefined) {
     const version = firstRowOf<{ id: string }>(
@@ -247,7 +247,7 @@ export const GET = withErrorHandler(async function GET(
     versionId = version.id;
   }
 
-  // --- Schritte -----------------------------------------------------------
+  // --- Steps --------------------------------------------------------------
   const steps = rowsOf<StepRow>(
     await db.execute(
       sql`SELECT id,
@@ -256,7 +256,7 @@ export const GET = withErrorHandler(async function GET(
                  called_process_id         AS "calledProcessId",
                  raci_responsible_role_id  AS "raciResponsibleRoleId",
                  raci_accountable_role_id  AS "raciAccountableRoleId",
-                 -- STUFE2-E (0445): stabile Identität über Round-Trips.
+                 -- STUFE2-E (0445): stable identity across round trips.
                  step_key::text            AS "stepKey"
           FROM process_step
           WHERE process_id = ${processId} AND org_id = ${ctx.orgId}
@@ -268,7 +268,7 @@ export const GET = withErrorHandler(async function GET(
   const stepIds = steps.map((step) => step.id);
   const empty = stepIds.length === 0;
 
-  // --- Risiken ------------------------------------------------------------
+  // --- Risks --------------------------------------------------------------
   const risks: RiskRow[] =
     empty || !want("risk")
       ? []
@@ -285,17 +285,17 @@ export const GET = withErrorHandler(async function GET(
                 JOIN risk r ON r.id = psr.risk_id AND r.deleted_at IS NULL
                 LEFT JOIN "user" u ON u.id = r.owner_id
                 WHERE psr.org_id = ${ctx.orgId}
-                  AND psr.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psr.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psr.process_step_id, r.title, r.id`,
           ),
         );
 
-  // --- Kontrollen ---------------------------------------------------------
+  // --- Controls -----------------------------------------------------------
   //
-  // Der letzte Test und der jüngste Nachweis kommen als korrelierte
-  // Unterabfragen, nicht als weitere Joins: ein Join über `control_test`
-  // vervielfacht die Kontrollzeilen, und `evidence` ist polymorph
-  // (`entity_type`/`entity_id`) und damit ohnehin nicht joinbar ohne Filter.
+  // The last test and the most recent evidence come as correlated subqueries,
+  // not as further joins: a join over `control_test` multiplies the control
+  // rows, and `evidence` is polymorphic (`entity_type`/`entity_id`) and so
+  // cannot be joined without a filter anyway.
   const controls: ControlRow[] =
     empty || !want("control")
       ? []
@@ -320,21 +320,21 @@ export const GET = withErrorHandler(async function GET(
                          WHERE e.entity_type = 'control' AND e.entity_id = c.id
                            AND e.org_id = ${ctx.orgId} AND e.deleted_at IS NULL
                          ORDER BY e.created_at DESC LIMIT 1)   AS "lastEvidenceAt",
-                       -- STUFE2-E (0453). last_test_result und
-                       -- last_evidence_at gibt es bewusst NICHT als Spalten;
-                       -- sie bleiben abgeleitet (Kopfkommentar der Migration).
+                       -- STUFE2-E (0453). last_test_result and
+                       -- last_evidence_at deliberately do NOT exist as columns;
+                       -- they stay derived (header comment of the migration).
                        c.is_key                                AS "isKey",
                        c.owner_role_id                         AS "ownerRoleId",
                        ${TS("c.evidence_due_at")}              AS "evidenceDueAt"
                 FROM process_step_control psc
                 JOIN control c ON c.id = psc.control_id AND c.deleted_at IS NULL
                 WHERE psc.org_id = ${ctx.orgId}
-                  AND psc.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psc.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psc.process_step_id, c.title, c.id`,
           ),
         );
 
-  // --- Risiko ↔ Kontrolle: der Join aus §3.3.6 ----------------------------
+  // --- Risk ↔ control: the join from §3.3.6 -------------------------------
   const riskIds = [...new Set(risks.map((row) => row.riskId))];
   const riskControls: RiskControlRow[] =
     riskIds.length === 0 || controls.length === 0
@@ -344,12 +344,12 @@ export const GET = withErrorHandler(async function GET(
             sql`SELECT risk_id AS "riskId", control_id AS "controlId"
                 FROM risk_control
                 WHERE org_id = ${ctx.orgId}
-                  AND risk_id = ANY(${riskIds}::uuid[])
+                  AND risk_id = ANY(${pgArray(riskIds, "uuid[]")})
                 ORDER BY risk_id, control_id`,
           ),
         );
 
-  // --- Feststellungen -----------------------------------------------------
+  // --- Findings -----------------------------------------------------------
   const findings: FindingRow[] =
     empty || !want("finding")
       ? []
@@ -362,7 +362,7 @@ export const GET = withErrorHandler(async function GET(
                        to_char(remediation_due_date, 'YYYY-MM-DD') AS "dueAt"
                 FROM finding
                 WHERE org_id = ${ctx.orgId} AND deleted_at IS NULL
-                  AND process_step_id = ANY(${stepIds}::uuid[])
+                  AND process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY process_step_id, severity, id`,
           ),
         );
@@ -384,12 +384,12 @@ export const GET = withErrorHandler(async function GET(
                 FROM process_step_asset psa
                 JOIN asset a ON a.id = psa.asset_id AND a.deleted_at IS NULL
                 WHERE psa.org_id = ${ctx.orgId}
-                  AND psa.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psa.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psa.process_step_id, a.name, a.id`,
           ),
         );
 
-  // --- RACI-Zeilen (0447) — C und I gibt es ausschließlich hier ------------
+  // --- RACI rows (0447) — C and I exist exclusively here -------------------
   const raci: RaciRow[] =
     empty || !want("raci")
       ? []
@@ -400,16 +400,16 @@ export const GET = withErrorHandler(async function GET(
                        raci_role       AS "raciRole"
                 FROM process_step_raci
                 WHERE org_id = ${ctx.orgId}
-                  AND process_step_id = ANY(${stepIds}::uuid[])
+                  AND process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY process_step_id, raci_role, role_id`,
           ),
         );
 
   // --- Lanes (0444) --------------------------------------------------------
   //
-  // Träger und Drittland stehen an der Lane; der Name des Dienstleisters und
-  // der Organisationseinheit kommt per Join, damit die Antwort keine bloßen
-  // Kennungen enthält, die die Diagrammschicht nicht anzeigen kann.
+  // Carrier and third country are on the lane; the names of the service
+  // provider and the organisational unit come via join, so that the response
+  // contains no bare identifiers that the diagram layer cannot display.
   const lanes: LaneRow[] = !want("lane")
     ? []
     : rowsOf<LaneRow>(
@@ -436,21 +436,19 @@ export const GET = withErrorHandler(async function GET(
         ),
       );
 
-  // --- Rollen je Lane (F17-Aufschlüsselung, OP-010) ------------------------
+  // --- Roles per lane (F17 breakdown, OP-010) ------------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-010] In einer Lane arbeitet in aller Regel
-  // mehr als ihre Trägerrolle. Welche, sagt seit Migration 0445 die Spalte
-  // `process_step.lane_step_id` zusammen mit `process_step_raci` — vorher
-  // hätte man die Lane-Zugehörigkeit geometrisch raten müssen, und eine
-  // geratene Zuordnung ist als Grundlage einer Qualifikationsaussage
-  // unbrauchbar.
+  // [ARCTOS-FULL-2026-08-31 · OP-010] As a rule, more than its carrier role
+  // works in a lane. Which ones is stated, since migration 0445, by the column
+  // `process_step.lane_step_id` together with `process_step_raci` — before
+  // that, lane membership would have had to be guessed geometrically, and a
+  // guessed assignment is useless as the basis for a qualification statement.
   //
-  // Nur, wenn die Lane-Gruppe auch gewollt ist: sonst kostete `?layers=raci`
-  // eine Abfrage für eine Angabe, die in der Antwort nicht vorkommt.
+  // Only if the lane group is wanted as well: otherwise `?layers=raci` would
+  // cost a query for a detail that does not appear in the response.
   const laneRoles: LaneRoleRow[] =
-    // Ohne Schritte gibt es keine RACI-Zeilen, die an einer Lane hängen
-    // könnten — dann entfällt die Abfrage ganz, statt eine leere Menge zu
-    // verbinden.
+    // Without steps there are no RACI rows that could hang off a lane — then
+    // the query is skipped entirely instead of joining an empty set.
     empty || lanes.length === 0
       ? []
       : rowsOf<LaneRoleRow>(
@@ -472,12 +470,12 @@ export const GET = withErrorHandler(async function GET(
           ),
         );
 
-  // --- SoD-Regeln (0446) ---------------------------------------------------
+  // --- SoD rules (0446) ----------------------------------------------------
   //
-  // Mandantenweit, nicht prozessbezogen: eine Aufgabentrennungsregel gilt
-  // zwischen zwei Rollen, unabhängig davon, in welchem Diagramm sie sich
-  // treffen. Nur aktive Regeln — eine ausser Kraft gesetzte Regel bleibt der
-  // Nachvollziehbarkeit halber stehen, darf aber keinen Konflikt erzeugen.
+  // Tenant-wide, not process-specific: a segregation-of-duties rule applies
+  // between two roles regardless of the diagram in which they meet. Active
+  // rules only — a rule that has been revoked stays for traceability but must
+  // not produce a conflict.
   const sodRules: SodRuleRow[] = !want("sod")
     ? []
     : rowsOf<SodRuleRow>(
@@ -494,7 +492,7 @@ export const GET = withErrorHandler(async function GET(
         ),
       );
 
-  // --- Rollen: R/A der Schritte, RACI-Zeilen, Lane-Träger, SoD, Kontrollen -
+  // --- Roles: R/A of the steps, RACI rows, lane carriers, SoD, controls ----
   const roleIds = [
     ...new Set(
       [
@@ -506,9 +504,9 @@ export const GET = withErrorHandler(async function GET(
           : []),
         ...raci.map((row) => row.roleId),
         ...lanes.map((row) => row.roleId),
-        // [OP-010] Auch die Rollen, die IN der Lane arbeiten — sonst stünde
-        // in der Aufschlüsselung eine UUID statt eines Rollennamens, und die
-        // Abbildung verwürfe die Zeile.
+        // [OP-010] Also the roles that work IN the lane — otherwise the
+        // breakdown would show a UUID instead of a role name, and the mapping
+        // would discard the row.
         ...laneRoles.map((row) => row.roleId),
         ...sodRules.flatMap((row) => [row.roleAId, row.roleBId]),
         ...controls.map((row) => row.ownerRoleId ?? null),
@@ -521,23 +519,23 @@ export const GET = withErrorHandler(async function GET(
       : rowsOf<RoleRow>(
           await db.execute(
             sql`SELECT id, name FROM custom_role
-                WHERE org_id = ${ctx.orgId} AND id = ANY(${roleIds}::uuid[])
+                WHERE org_id = ${ctx.orgId} AND id = ANY(${pgArray(roleIds, "uuid[]")})
                 ORDER BY id`,
           ),
         );
 
-  // --- Quoten je Lane-Rolle (F17) ------------------------------------------
+  // --- Rates per lane role (F17) -------------------------------------------
   //
-  // Zwei Quoten über die Mitglieder der Lane-Rolle: abgeschlossene
-  // Pflichtschulung und Kenntnisnahme einer Pflichtverteilung. Die beiden
-  // `EXISTS` sind der eigentliche Punkt der Abfrage — ohne sie wäre ein
-  // Mandant ohne Pflichtschulung ununterscheidbar von einem, in dem niemand
-  // sie absolviert hat, und die Fläche zeigte „0 %" als Befund. Die Auswertung
-  // dieser Unterscheidung steht in `ratio()` in lib/grc-overlay.ts.
-  // [ARCTOS-FULL-2026-08-31 · OP-010] Die Quotenabfrage deckt jetzt beide
-  // Rollenmengen ab: die Trägerrollen der Lanes UND die Rollen, die in ihnen
-  // arbeiten. Ohne die zweite Menge hätte die Aufschlüsselung genau für die
-  // Rollen keine Zahlen, wegen denen sie gebaut wurde.
+  // Two rates over the members of the lane role: completed mandatory training
+  // and acknowledgement of a mandatory distribution. The two `EXISTS` are the
+  // actual point of the query — without them a tenant without mandatory
+  // training would be indistinguishable from one in which nobody has completed
+  // it, and the canvas would show "0 %" as a finding. The evaluation of this
+  // distinction is in `ratio()` in lib/grc-overlay.ts.
+  // [ARCTOS-FULL-2026-08-31 · OP-010] The rate query now covers both role
+  // sets: the carrier roles of the lanes AND the roles that work in them.
+  // Without the second set, the breakdown would have no figures for exactly
+  // the roles it was built for.
   const laneRoleIds = [
     ...new Set(
       [
@@ -579,13 +577,13 @@ export const GET = withErrorHandler(async function GET(
                                                   WHERE org_id = ${ctx.orgId}
                                                     AND is_mandatory)
                 WHERE ucr.org_id = ${ctx.orgId}
-                  AND ucr.custom_role_id = ANY(${laneRoleIds}::uuid[])
+                  AND ucr.custom_role_id = ANY(${pgArray(laneRoleIds, "uuid[]")})
                 GROUP BY ucr.custom_role_id
                 ORDER BY ucr.custom_role_id`,
           ),
         );
 
-  // --- Datenschutz je Schritt (0448) ---------------------------------------
+  // --- Data protection per step (0448) -------------------------------------
   const ropa: RopaRow[] =
     empty || !want("ropa")
       ? []
@@ -607,7 +605,7 @@ export const GET = withErrorHandler(async function GET(
                 LEFT JOIN dpia d ON d.id = r.dpia_id AND d.org_id = ${ctx.orgId}
                                 AND d.deleted_at IS NULL
                 WHERE r.org_id = ${ctx.orgId}
-                  AND r.process_step_id = ANY(${stepIds}::uuid[])
+                  AND r.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY r.process_step_id`,
           ),
         );
@@ -624,15 +622,15 @@ export const GET = withErrorHandler(async function GET(
                 FROM process_step_data_category psdc
                 JOIN ropa_data_category rdc ON rdc.id = psdc.ropa_data_category_id
                 WHERE psdc.org_id = ${ctx.orgId}
-                  AND psdc.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psdc.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psdc.process_step_id, rdc.category, rdc.id`,
           ),
         );
 
-  // Polymorph: `recipient_id` trägt keinen Fremdschlüssel (Migration 0448),
-  // deshalb genau zwei LEFT JOINs und ein COALESCE über den Namen. Eine Zeile
-  // ohne auflösbaren Namen fällt in der Abbildung weg — eine nackte UUID als
-  // Empfänger anzuzeigen wäre schlimmer als kein Empfänger.
+  // Polymorphic: `recipient_id` carries no foreign key (migration 0448), hence
+  // exactly two LEFT JOINs and a COALESCE over the name. A row without a
+  // resolvable name is dropped in the mapping — showing a bare UUID as the
+  // recipient would be worse than no recipient.
   const recipients: RecipientRow[] =
     empty || !want("ropa")
       ? []
@@ -649,12 +647,12 @@ export const GET = withErrorHandler(async function GET(
                        ON psr.kind = 'org_unit' AND ou.id = psr.recipient_id
                       AND ou.org_id = ${ctx.orgId}
                 WHERE psr.org_id = ${ctx.orgId}
-                  AND psr.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psr.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psr.process_step_id, psr.kind, psr.recipient_id`,
           ),
         );
 
-  // --- Kontinuität je Schritt (0449) ---------------------------------------
+  // --- Continuity per step (0449) ------------------------------------------
   const bia: BiaRow[] =
     empty || !want("bia")
       ? []
@@ -670,12 +668,12 @@ export const GET = withErrorHandler(async function GET(
                          AS "workaroundMaxDurationMinutes"
                 FROM process_step_bia
                 WHERE org_id = ${ctx.orgId}
-                  AND process_step_id = ANY(${stepIds}::uuid[])
+                  AND process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY process_step_id`,
           ),
         );
 
-  // --- Dokumente je Schritt (0450) -----------------------------------------
+  // --- Documents per step (0450) -------------------------------------------
   const documents: DocumentRow[] =
     empty || !want("document")
       ? []
@@ -687,21 +685,21 @@ export const GET = withErrorHandler(async function GET(
                 FROM process_step_document psd
                 JOIN document d ON d.id = psd.document_id AND d.deleted_at IS NULL
                 WHERE psd.org_id = ${ctx.orgId}
-                  AND psd.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psd.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psd.process_step_id, d.title, d.id`,
           ),
         );
 
   // --- Conformance (0451) --------------------------------------------------
   //
-  // Genommen wird das zuletzt importierte Ereignisprotokoll dieses Prozesses —
-  // dieselbe Regel wie beim Simulationsszenario. Über mehrere Protokolle zu
-  // mitteln ergäbe eine Quote, die in keinem Protokoll steht.
+  // The most recently imported event log of this process is used — the same
+  // rule as for the simulation scenario. Averaging over several logs would
+  // produce a rate that is in no log.
   //
-  // `reworkLoops` = Fälle, in denen die Aktivität MEHR ALS EINMAL vorkommt.
-  // Das ist aus `process_event` unmittelbar zählbar. `meanDurationMinutes` und
-  // `isBottleneck` sind es nicht (ein Zeitstempel je Ereignis, kein
-  // Lebenszyklus) und bleiben deshalb weg — siehe MISSING_TODAY.
+  // `reworkLoops` = cases in which the activity occurs MORE THAN ONCE. That
+  // can be counted directly from `process_event`. `meanDurationMinutes` and
+  // `isBottleneck` cannot (one timestamp per event, no lifecycle) and are
+  // therefore left out — see MISSING_TODAY.
   const conformanceElements: ConformanceElementRow[] =
     empty || !want("conformance")
       ? []
@@ -717,7 +715,7 @@ export const GET = withErrorHandler(async function GET(
                     FROM process_event_activity_map m
                     JOIN log ON log.id = m.event_log_id
                    WHERE m.org_id = ${ctx.orgId}
-                     AND m.process_step_id = ANY(${stepIds}::uuid[])
+                     AND m.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ),
                 per_case AS (
                   SELECT mp.process_step_id AS step_id,
@@ -750,9 +748,9 @@ export const GET = withErrorHandler(async function GET(
           ),
         );
 
-  // Die Abdeckungsquote — ohne sie verweigert `conformanceGate` die Heatmap
-  // ausdrücklich, und genau deshalb wird sie hier gemessen und nicht
-  // geschätzt: gezählte Ereignisse mit Zuordnung durch gezählte Ereignisse.
+  // The coverage rate — without it `conformanceGate` explicitly refuses the
+  // heatmap, and that is exactly why it is measured here and not estimated:
+  // counted events with a mapping divided by counted events.
   const conformanceSummary: ConformanceSummaryRow | undefined = !want(
     "conformance",
   )
@@ -805,16 +803,15 @@ export const GET = withErrorHandler(async function GET(
         ),
       )[0];
 
-  // --- Beobachtete Übergänge (F7/B4, Migration 0476) -----------------------
+  // --- Observed transitions (F7/B4, migration 0476) ------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-012] Aus demselben Ereignisprotokoll wie die
-  // Zusammenfassung darüber — dem zuletzt importierten. Zwei Protokolle
-  // nebeneinander zu addieren wäre eine Häufigkeit über zwei verschiedene
-  // Zeiträume unter einem Namen.
+  // [ARCTOS-FULL-2026-08-31 · OP-012] From the same event log as the summary
+  // above — the most recently imported one. Adding two logs side by side
+  // would be a frequency over two different periods under one name.
   //
-  // Ohne die Gruppe `conformance` wird gar nicht gefragt: die Kantenkennzahl
-  // ist Teil derselben Aussage, und `?layers=` soll wirklich weniger abfragen
-  // und nicht nur weniger ausliefern.
+  // Without the `conformance` group no query is made at all: the edge metric
+  // is part of the same statement, and `?layers=` is meant to genuinely query
+  // less and not merely deliver less.
   const transitions: TransitionRow[] = !want("conformance")
     ? []
     : rowsOf<TransitionRow>(
@@ -836,7 +833,7 @@ export const GET = withErrorHandler(async function GET(
         ),
       );
 
-  // --- Kommentare je Schritt ----------------------------------------------
+  // --- Comments per step --------------------------------------------------
   const comments: CommentRow[] =
     empty || !want("comments")
       ? []
@@ -854,58 +851,65 @@ export const GET = withErrorHandler(async function GET(
                   AND pc.entity_type = 'process_step'
                   AND pc.parent_comment_id IS NULL
                   AND pc.deleted_at IS NULL
-                  AND pc.entity_id = ANY(${stepIds}::uuid[])
+                  AND pc.entity_id = ANY(${pgArray(stepIds, "uuid[]")})
                 GROUP BY pc.entity_id
                 ORDER BY pc.entity_id`,
           ),
         );
 
-  // --- Framework-Zuordnungen je Schritt (F8) --------------------------------
+  // --- Framework mappings per step (F8) -------------------------------------
   //
-  // `process_step_id` gibt es seit Migration 0443; Zeilen ohne Schritt sind
-  // Prozessaussagen und gehören nicht an ein Element (siehe MISSING_TODAY).
+  // `process_step_id` has existed since migration 0443; rows without a step
+  // are process-level statements and do not belong to an element (see
+  // MISSING_TODAY).
+  // [OP-527] The framework chip shows the catalog name in the viewer's
+  // language; a catalog without German name keeps the English one.
+  const germanFrameworkNames =
+    !empty && want("framework") && (await readRequestLocale()) === "de";
   const frameworks: FrameworkRow[] =
     empty || !want("framework")
       ? []
       : rowsOf<FrameworkRow>(
           await db.execute(
-            // [ARCTOS-FULL-2026-08-31 · OP-015] `catalog.name` ist der
-            // Anzeigename, den `frameworkName` meint. Er stand die ganze Zeit
-            // bereit — die Zuordnungstabelle trägt `catalog_id` seit jeher —,
-            // nur hat ihn niemand gelesen, und der Chip zeigte den Code.
-            // LEFT JOIN, weil die Spalte nullable ist: eine Zuordnung ohne
-            // Katalogbezug behält den Code und verliert nichts.
-            // `catalog` ist plattformweit (kein `org_id`), deshalb keine
-            // Mandantenbedingung — eine hier wäre eine Bedingung auf eine
-            // Spalte, die es nicht gibt.
+            // [ARCTOS-FULL-2026-08-31 · OP-015] `catalog.name` is the display
+            // name that `frameworkName` means. It was available all along —
+            // the mapping table has always carried `catalog_id` — only nobody
+            // read it, and the chip showed the code.
+            // LEFT JOIN, because the column is nullable: a mapping without a
+            // catalog reference keeps the code and loses nothing.
+            // `catalog` is platform-wide (no `org_id`), hence no tenant
+            // condition — one here would be a condition on a column that does
+            // not exist.
             sql`SELECT pfm.process_step_id AS "processStepId",
                        pfm.id,
                        pfm.framework_code   AS "frameworkCode",
                        pfm.entry_code       AS "entryCode",
                        pfm.entry_title      AS "entryTitle",
                        pfm.mapping_strength AS "mappingStrength",
-                       cat.name             AS "frameworkName"
+                       CASE WHEN ${germanFrameworkNames}
+                            THEN COALESCE(cat.name_de, cat.name)
+                            ELSE cat.name END AS "frameworkName"
+
                 FROM process_framework_mapping pfm
                 LEFT JOIN catalog cat ON cat.id = pfm.catalog_id
                 WHERE pfm.org_id = ${ctx.orgId}
                   AND pfm.process_id = ${processId}
-                  AND pfm.process_step_id = ANY(${stepIds}::uuid[])
+                  AND pfm.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY pfm.process_step_id, pfm.framework_code,
                          pfm.entry_code, pfm.id`,
           ),
         );
 
-  // --- Rahmenwerkauswahl der Sicht F8 (OP-016) -----------------------------
+  // --- Framework selection for view F8 (OP-016) ----------------------------
   //
-  // Reihenfolge: ausdrücklicher Parameter vor gespeicherter Wahl. Der
-  // Parameter ist die Frage eines einzelnen Aufrufs, die Voreinstellung die
-  // Arbeitsweise eines Nutzers — eine Voreinstellung, die eine ausdrückliche
-  // Angabe überstimmt, wäre ein Werkzeug, das nicht tut, was man ihm sagt.
+  // Order: explicit parameter before stored choice. The parameter is the
+  // question of a single call, the preset is a user's way of working — a
+  // preset that overrides an explicit value would be a tool that does not do
+  // what it is told.
   //
-  // Die Voreinstellung wird nur gelesen, wenn die Gruppe `framework`
-  // überhaupt gewollt ist: ein `?layers=lane` soll drei Abfragen machen und
-  // nicht vier (der Zähltest in `process-diagram-overlay.test.ts` hält das
-  // fest).
+  // The preset is only read if the `framework` group is wanted at all: a
+  // `?layers=lane` should make three queries and not four (the counting test
+  // in `process-diagram-overlay.test.ts` pins that down).
   let frameworkSelection: string | undefined = parsed.data.framework;
   if (frameworkSelection === undefined && want("framework")) {
     const stored = firstRowOf<{ frameworkCode: string | null }>(
@@ -920,22 +924,22 @@ export const GET = withErrorHandler(async function GET(
     );
     frameworkSelection = stored?.frameworkCode ?? undefined;
   }
-  // Der Anzeigename kommt aus denselben Zeilen, die ohnehin geladen sind —
-  // eine zweite Abfrage gegen `catalog` wäre eine Abfrage für ein Wort. Findet
-  // sich der Code an keinem Schritt dieses Prozesses, bleibt der Name weg:
-  // `summarizeFramework` fällt dann auf den Code zurück, und die Kopfzeile
-  // nennt ehrlich „0 Anforderungen" statt eines Namens ohne Deckung.
+  // The display name comes from the same rows that are loaded anyway — a
+  // second query against `catalog` would be a query for one word. If the code
+  // is found on no step of this process, the name is omitted:
+  // `summarizeFramework` then reverts to the code, and the header honestly
+  // states "0 requirements" instead of a name without backing.
   const frameworkName = frameworkSelection
     ? frameworks.find(
         (row) => row.frameworkCode === frameworkSelection && row.frameworkName,
       )?.frameworkName
     : undefined;
 
-  // --- Simulationsparameter ------------------------------------------------
+  // --- Simulation parameters -----------------------------------------------
   //
-  // `activity_id` ist die BPMN-Element-ID. Genommen wird das zuletzt
-  // aktualisierte Szenario dieses Prozesses; über mehrere Szenarien zu mitteln
-  // wäre eine Zahl, die in keinem Szenario steht.
+  // `activity_id` is the BPMN element ID. The most recently updated scenario
+  // of this process is used; averaging over several scenarios would be a
+  // number that is in no scenario.
   const simulation: SimulationRow[] = !want("operations")
     ? []
     : rowsOf<SimulationRow>(
@@ -954,18 +958,19 @@ export const GET = withErrorHandler(async function GET(
         ),
       );
 
-  // --- Risikoindikatoren am Schritt (F15) ----------------------------------
+  // --- Risk indicators on the step (F15) -----------------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-008] Der Bezug zum Schritt läuft über das
-  // RISIKO, nicht über eine eigene Spalte: ein KRI ist das Frühwarnsignal
-  // eines Risikos (`kri.risk_id`), und welche Risiken an einem Schritt hängen,
-  // sagt `process_step_risk`. Eine zusätzliche Spalte `kri.process_step_id`
-  // wäre eine zweite Zuordnung neben einer vorhandenen — und die erste
-  // Anwendung, die nur eine der beiden pflegt, ließe die Ampel am falschen
-  // Schritt stehen.
+  // [ARCTOS-FULL-2026-08-31 · OP-008] The link to the step runs via the RISK,
+  // not via a column of its own: a KRI is the early-warning signal of a risk
+  // (`kri.risk_id`), and which risks hang off a step is stated by
+  // `process_step_risk`. An additional column `kri.process_step_id` would be a
+  // second assignment alongside an existing one — and the first application
+  // that maintains only one of the two would leave the traffic light on the
+  // wrong step.
   //
-  // `hasThresholds` wird hier gebildet, weil nur diese eine Aussage gebraucht
-  // wird; die drei Schwellenwerte selbst wandern nicht durch die Antwort.
+  // `hasThresholds` is computed here because only this one statement is
+  // needed; the three thresholds themselves do not travel through the
+  // response.
   const kris: KriRow[] =
     empty || !want("kri")
       ? []
@@ -990,28 +995,27 @@ export const GET = withErrorHandler(async function GET(
                           AND k.org_id = ${ctx.orgId}
                           AND k.deleted_at IS NULL
                 WHERE psr.org_id = ${ctx.orgId}
-                  AND psr.process_step_id = ANY(${stepIds}::uuid[])
+                  AND psr.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY psr.process_step_id, k.name, k.id`,
           ),
         );
 
-  // --- Vorfälle am Schritt (F14, Migration 0454) ---------------------------
+  // --- Incidents on the step (F14, migration 0454) -------------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-004] `isOpen` wird HIER entschieden, nicht in
-  // der Zeichenschicht: `incident_status` hat sieben Stufen, und welche davon
-  // als abgeschlossen gilt, ist eine fachliche Festlegung. Sie lautet: der
-  // Vorfall ist abgeschlossen, wenn `closed_at` steht UND der Status `closed`
-  // ist. Beide Bedingungen zusammen, weil ein Status ohne Zeitstempel (und
-  // umgekehrt) vorkommt — und ein solcher Widerspruch zählt als **offen**.
-  // Fehlende Daten sind keine Entwarnung; dieselbe Regel wie bei F1 für ein
-  // Risiko ohne Kontrollverknüpfung (STUFE2-A2-GRC.md §7.4).
+  // [ARCTOS-FULL-2026-08-31 · OP-004] `isOpen` is decided HERE, not in the
+  // drawing layer: `incident_status` has seven stages, and which of them
+  // counts as closed is a domain decision. It reads: the incident is closed
+  // if `closed_at` is set AND the status is `closed`. Both conditions
+  // together, because a status without a timestamp (and vice versa) occurs —
+  // and such a contradiction counts as **open**. Missing data is no all-clear;
+  // the same rule as in F1 for a risk without a control link
+  // (STUFE2-A2-GRC.md §7.4).
   //
-  // Abgeschlossene Vorfälle werden mitgeliefert, nicht weggefiltert: der
-  // Schritt, an dem im Frühjahr etwas passiert ist, sieht sonst aus wie der,
-  // an dem nie etwas war. Die Begrenzung liegt bei der Zeit, nicht beim
-  // Status — ein Vorfall von vor drei Jahren sagt über den heutigen Prozess
-  // wenig, und eine unbegrenzte Liste macht aus dem Badge einen Zähler der
-  // Firmengeschichte.
+  // Closed incidents are delivered too, not filtered out: otherwise the step
+  // where something happened in the spring looks like the one where nothing
+  // ever happened. The limit is on time, not on status — an incident from
+  // three years ago says little about today's process, and an unbounded list
+  // turns the badge into a counter of company history.
   const incidents: IncidentRow[] =
     empty || !want("incident")
       ? []
@@ -1028,24 +1032,24 @@ export const GET = withErrorHandler(async function GET(
                 FROM security_incident
                 WHERE org_id = ${ctx.orgId}
                   AND deleted_at IS NULL
-                  AND process_step_id = ANY(${stepIds}::uuid[])
+                  AND process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                   AND (closed_at IS NULL
                        OR closed_at > now() - interval '24 months')
                 ORDER BY process_step_id, detected_at DESC, id`,
           ),
         );
 
-  // --- Offene Maßnahmen am Schritt (F16, Migration 0454) -------------------
+  // --- Open measures on the step (F16, migration 0454) ---------------------
   //
-  // [ARCTOS-FULL-2026-08-31 · OP-005] Anders als bei den Vorfällen wird hier
-  // gefiltert: geliefert werden nur die **offenen**. Eine erledigte Maßnahme
-  // ist kein Ereignis am Schritt, sondern eine Aufgabe, die vom Tisch ist —
-  // sie im Diagramm mitzuzählen machte aus „drei offene Maßnahmen" mit der
-  // Zeit „siebzehn Maßnahmen", und die Zahl verlöre ihren Sinn.
+  // [ARCTOS-FULL-2026-08-31 · OP-005] Unlike the incidents, filtering happens
+  // here: only the **open** ones are delivered. A completed measure is not an
+  // event on the step but a task that is off the table — counting it in the
+  // diagram would over time turn "three open measures" into "seventeen
+  // measures", and the number would lose its meaning.
   //
-  // `completed`, `obsolete` und `cancelled` sind die drei Endzustände von
-  // `work_item_status_generic`; `completed_at` deckt den Fall ab, dass jemand
-  // den Abschluss datiert, ohne den Status zu setzen.
+  // `completed`, `obsolete` and `cancelled` are the three final states of
+  // `work_item_status_generic`; `completed_at` covers the case where someone
+  // dates the completion without setting the status.
   const workItems: WorkItemRow[] =
     empty || !want("work-item")
       ? []
@@ -1064,12 +1068,12 @@ export const GET = withErrorHandler(async function GET(
                   AND wi.deleted_at IS NULL
                   AND wi.completed_at IS NULL
                   AND wi.status NOT IN ('completed', 'obsolete', 'cancelled')
-                  AND wi.process_step_id = ANY(${stepIds}::uuid[])
+                  AND wi.process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY wi.process_step_id, wi.due_date NULLS LAST, wi.id`,
           ),
         );
 
-  // --- DMN-Entscheidungen --------------------------------------------------
+  // --- DMN decisions ------------------------------------------------------
   const dmn: DmnRow[] =
     empty || !want("dmn")
       ? []
@@ -1078,17 +1082,18 @@ export const GET = withErrorHandler(async function GET(
             sql`SELECT linked_process_step_id AS "processStepId", id, name
                 FROM dmn_decision
                 WHERE org_id = ${ctx.orgId}
-                  AND linked_process_step_id = ANY(${stepIds}::uuid[])
+                  AND deleted_at IS NULL
+                  AND linked_process_step_id = ANY(${pgArray(stepIds, "uuid[]")})
                 ORDER BY linked_process_step_id, id`,
           ),
         );
 
-  // --- Roll-up der aufgerufenen Prozesse (§3.4/A5) -------------------------
+  // --- Roll-up of the called processes (§3.4/A5) ---------------------------
   //
-  // Das Aggregat gehört serverseitig gerechnet: der Client kennt das fremde
-  // Diagramm nicht. Gerechnet wird über die Schritte des Zielprozesses —
-  // Risikosumme, Höchstscore, das durch mindestens eine *wirksame* Kontrolle
-  // abgedeckte Restrisiko und die offenen Feststellungen.
+  // The aggregate belongs on the server side: the client does not know the
+  // other diagram. It is computed over the steps of the target process — risk
+  // sum, highest score, the residual risk covered by at least one *effective*
+  // control, and the open findings.
   const calledIds = want("call-activity")
     ? [
         ...new Set(
@@ -1108,7 +1113,7 @@ export const GET = withErrorHandler(async function GET(
                     FROM process_step ps
                    WHERE ps.org_id = ${ctx.orgId}
                      AND ps.deleted_at IS NULL
-                     AND ps.process_id = ANY(${calledIds}::uuid[])
+                     AND ps.process_id = ANY(${pgArray(calledIds, "uuid[]")})
                 ),
                 step_risk AS (
                   SELECT ts.process_id,
@@ -1158,7 +1163,7 @@ export const GET = withErrorHandler(async function GET(
                   LEFT JOIN risk_agg ra ON ra.process_id = p.id
                   LEFT JOIN finding_agg fa ON fa.process_id = p.id
                  WHERE p.org_id = ${ctx.orgId} AND p.deleted_at IS NULL
-                   AND p.id = ANY(${calledIds}::uuid[])
+                   AND p.id = ANY(${pgArray(calledIds, "uuid[]")})
                  ORDER BY p.id`,
           ),
         );
@@ -1200,12 +1205,12 @@ export const GET = withErrorHandler(async function GET(
       processId,
       processName: proc.name ?? undefined,
       versionId,
-      // Kurz genug, dass ein Kontrollwechsel im Diagramm ankommt, lang genug,
-      // dass Zoomen und Sichtwechsel den Endpunkt nicht erneut befragen.
+      // Short enough for a control change to reach the diagram, long enough
+      // that zooming and view switches do not query the endpoint again.
       ttlSeconds: 60,
-      // Die Ausfallsimulation ist eine Auswahl des Betrachters. Sie wird nur
-      // durchgereicht, wenn der Aufrufer sie nennt — sonst kein
-      // `diagram.outage`, und der Layer schweigt.
+      // The outage simulation is a choice of the viewer. It is only passed
+      // through if the caller names it — otherwise no `diagram.outage`, and
+      // the layer stays silent.
       outage: parsed.data.outage
         ? {
             assetId: parsed.data.outage,
@@ -1214,10 +1219,10 @@ export const GET = withErrorHandler(async function GET(
               : {}),
           }
         : undefined,
-      // [ARCTOS-FULL-2026-08-31 · OP-016] Ohne Auswahl kein
-      // `diagram.framework` — dann rechnet `summarizeFramework` nichts und
-      // die Kopfzeile schweigt, statt einen Abdeckungsgrad über „alle
-      // Rahmenwerke zusammen" zu zeigen, den kein Prüfer je verlangt hat.
+      // [ARCTOS-FULL-2026-08-31 · OP-016] No selection, no
+      // `diagram.framework` — then `summarizeFramework` computes nothing and
+      // the header stays silent, instead of showing a coverage level across
+      // "all frameworks together" that no auditor has ever asked for.
       framework: frameworkSelection
         ? {
             frameworkId: frameworkSelection,
@@ -1231,7 +1236,7 @@ export const GET = withErrorHandler(async function GET(
     { data: payload },
     {
       headers: {
-        // Privat: die Antwort ist RLS-gefiltert und damit nutzerabhängig.
+        // Private: the response is RLS-filtered and therefore user-specific.
         "Cache-Control": "private, max-age=60",
       },
     },

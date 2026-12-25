@@ -13,7 +13,7 @@ import {
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
-// [ARCTOS-FULL-2026-08-31 · OP-002] siehe `../../_lib/bpmn-lanes.ts`.
+// [ARCTOS-FULL-2026-08-31 · OP-002] see `../../_lib/bpmn-lanes.ts`.
 import { syncProcessLanes } from "../../_lib/sync-process-lanes";
 import { log } from "@/lib/logger";
 
@@ -210,8 +210,8 @@ export const POST = withErrorHandler(async function POST(
       }
     }
 
-    // Re-read post-upsert step ids for the mapping — von der Lane-Synchro
-    // und der Rehydrierung gleichermassen gebraucht.
+    // Re-read post-upsert step ids for the mapping — needed equally by the
+    // lane sync and the rehydration.
     const allSteps = await tx
       .select({
         id: processStep.id,
@@ -228,10 +228,10 @@ export const POST = withErrorHandler(async function POST(
       ),
     );
 
-    // [ARCTOS-FULL-2026-08-31 · OP-002] Lanes und Pools aus dem Modell nach
-    // `process_lane` — ohne diesen Aufruf blieb die Tabelle beim Speichern
-    // einer Version leer, und die Lane-Zugehoerigkeit wurde geometrisch
-    // geraten (`packages/bpmn/src/grc/graph.ts:57`).
+    // [ARCTOS-FULL-2026-08-31 · OP-002] Lanes and pools from the model into
+    // `process_lane` — without this call the table stayed empty when a
+    // version was saved, and lane membership was guessed geometrically
+    // (`packages/bpmn/src/grc/graph.ts:57`).
     try {
       await syncProcessLanes({
         tx,

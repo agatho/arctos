@@ -39,7 +39,7 @@
     },
     "filters": {
       "all": "All",
-      "gapsOnly": "Gaps Only",
+      "gaps": "Gaps Only",
       "highConfidence": "High Confidence (>80%)",
       "pending": "Pending"
     },
@@ -48,7 +48,11 @@
       "notCovered": "Not Covered",
       "partial": "Partial",
       "full": "Full"
-    }
+    },
+    "suggestionAccepted": "Suggestion accepted",
+    "suggestionRejected": "Suggestion rejected",
+    "gapsIdentified": "{count, plural, one {# gap identified} other {# gaps identified}}",
+    "analysisFailed": "Analysis failed"
   },
   "roadmap": {
     "title": "AI Maturity Roadmap",
@@ -72,7 +76,9 @@
       "priority": "Priority",
       "quarter": "Quarter",
       "quickWin": "Quick Win",
-      "dependencies": "Dependencies"
+      "dependencies": "Dependencies",
+      "title": "Title",
+      "status": "Status"
     },
     "effort": {
       "S": "Small (<1 FTE-month)",
@@ -92,6 +98,10 @@
       "Q3": "Q3",
       "Q4": "Q4",
       "Unassigned": "Unassigned"
-    }
+    },
+    "levelOption": "Level {level}",
+    "statusUpdated": "Status updated",
+    "actionsGenerated": "{count, plural, one {# improvement action generated} other {# improvement actions generated}}",
+    "generationFailed": "Generation failed"
   }
 }

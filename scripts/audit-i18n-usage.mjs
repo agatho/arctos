@@ -31,6 +31,7 @@ import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import { readLocaleSet, readLocaleDirs } from "./lib/locale-set.mjs";
+import { scanSource } from "./lib/hardcoded-ui-text.mjs";
 
 const repoRoot = path.resolve(
   path.dirname(url.fileURLToPath(import.meta.url)),
@@ -182,6 +183,21 @@ for (const file of tsxFiles) {
   while ((bm = bindRx.exec(text))) bindings.set(bm[1], bm[2] ?? bm[3] ?? "");
 
   for (const [bind, ns] of bindings) {
+    // [OP-496] `enumLabel(t, "ropa.status", item.status)` looks up
+    // `<ns>.ropa.status.<value>`: a computed key under a literal prefix. A
+    // computed prefix makes the whole namespace reachable.
+    const enumRx = new RegExp(
+      `\\benumLabel\\(\\s*${escapeRegex(bind)}\\s*,\\s*(?:"([^"]*)"|'([^']*)'|\`([^\`$]*)[^\`]*\`)?`,
+      "g",
+    );
+    for (const em of text.matchAll(enumRx)) {
+      const prefix = em[1] ?? em[2] ?? em[3];
+      const line = text.slice(0, em.index).split("\n").length;
+      const base = [ns, prefix].filter(Boolean).join(".");
+      dynamic.push(
+        `${path.relative(repoRoot, file)}:${line}\t${base}.\${value}`,
+      );
+    }
     const callRx = new RegExp(
       `\\b${bind}(?:\\.rich|\\.raw|\\.markup)?\\s*\\(\\s*(?:\`([^\`]*)\`|"([^"]*)"|'([^']*)')`,
       "g",
@@ -211,6 +227,220 @@ for (const file of tsxFiles) {
   }
 }
 
+// [OP-497] Server-side output reads the same catalogues without next-intl
+// (src/lib/output-i18n.ts and the builders on top of it):
+//   const t = outputTranslator(locale, "serverOutput.exports.risks");  t("colTitle")
+//   const t = documentText(locale, "dpia");    -> serverOutput.documents.dpia
+//   const t = commonDocumentText(locale);      -> serverOutput.documents.common
+//   outputLabel(locale, "risk.status", value)  -> computed key under a prefix
+//   vocabularyLabel(locale, ["a.b", "c.d"], v) -> each prefix
+//   programmeLabel(locale, "journey.status", v) -> programme.<prefix>
+// Without this pass every server label would count as never reached.
+{
+  const str = String.raw`(?:"([^"]*)"|'([^']*)'|\x60([^\x60$]*)\x60)`;
+  // A first argument such as `await organisationLocale(ctx.orgId)`.
+  const arg = String.raw`(?:[^,()]|\([^()]*\))+`;
+  const bindForms = [
+    {
+      rx: new RegExp(
+        String.raw`(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*outputTranslator\(\s*${arg},\s*${str}`,
+        "g",
+      ),
+      ns: (m) => m[2] ?? m[3] ?? m[4] ?? "",
+    },
+    {
+      rx: new RegExp(
+        String.raw`(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*documentText\(\s*${arg},\s*${str}`,
+        "g",
+      ),
+      ns: (m) => `serverOutput.documents.${m[2] ?? m[3] ?? m[4] ?? ""}`,
+    },
+    {
+      rx: /(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*commonDocumentText\(/g,
+      ns: () => "serverOutput.documents.common",
+    },
+    // [OP-506] `const t = importCatalogue(locale)` reads the `import`
+    // namespace (src/lib/import-export/import-labels.ts): import log and the
+    // example rows of the import templates.
+    {
+      rx: /(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*importCatalogue\(/g,
+      ns: () => "import",
+    },
+  ];
+  const prefixForms = [
+    {
+      rx: new RegExp(String.raw`\boutputLabel\(\s*${arg},\s*${str}`, "g"),
+      base: "",
+    },
+    {
+      rx: new RegExp(String.raw`\bprogrammeLabel\(\s*${arg},\s*${str}`, "g"),
+      base: "programme",
+    },
+    // A namespace computed per entity: `outputTranslator(l, `a.b.${key}`)`.
+    {
+      rx: new RegExp(
+        String.raw`\b(?:outputTranslator|documentText)\(\s*${arg},\s*\x60([^\x60$]*)\$\{`,
+        "g",
+      ),
+      base: "",
+    },
+    // Curried: `commonDocumentText(locale)(`escalation.${level}`)`.
+    {
+      rx: new RegExp(
+        String.raw`\bcommonDocumentText\(${arg}\)\(\s*\x60([^\x60$]*)\$\{`,
+        "g",
+      ),
+      base: "serverOutput.documents.common",
+    },
+  ];
+  // Comments blanked to spaces (offsets and line numbers kept): a usage
+  // example in a doc comment is not a call.
+  const blankComments = (src) =>
+    src
+      .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+      .replace(
+        /(^|[^:"'`\\])\/\/[^\n]*/gm,
+        (m, pre) => pre + " ".repeat(m.length - pre.length),
+      );
+  for (const file of tsxFiles) {
+    const text = blankComments(fs.readFileSync(file, "utf8"));
+    if (
+      !/outputTranslator|documentText|outputLabel|vocabularyLabel|programmeLabel|importCatalogue/.test(
+        text,
+      )
+    )
+      continue;
+    const rel = path.relative(repoRoot, file);
+    // A binding reaches the calls up to the next binding of the same name:
+    // several functions in one file each bind their own `t`.
+    const allBindings = bindForms
+      .flatMap((f) => [...text.matchAll(f.rx)])
+      .map((m) => ({ index: m.index, bind: m[1] }));
+    for (const form of bindForms) {
+      for (const bm of text.matchAll(form.rx)) {
+        const bind = bm[1];
+        const ns = form.ns(bm);
+        const next = allBindings
+          .filter((b) => b.bind === bind && b.index > bm.index)
+          .reduce((min, b) => Math.min(min, b.index), text.length);
+        const lineOffset = text.slice(0, bm.index).split("\n").length - 1;
+        const scope = text.slice(bm.index, next);
+        const callRx = new RegExp(
+          String.raw`\b${escapeRegex(bind)}\s*\(\s*(?:\x60([^\x60]*)\x60|"([^"]*)"|'([^']*)')`,
+          "g",
+        );
+        for (const cm of scope.matchAll(callRx)) {
+          const raw = cm[1] ?? cm[2] ?? cm[3];
+          const line = lineOffset + scope.slice(0, cm.index).split("\n").length;
+          const full = ns ? `${ns}.${raw}` : raw;
+          if (cm[1] !== undefined && cm[1].includes("${")) {
+            dynamic.push(`${rel}:${line}\t${full}`);
+            continue;
+          }
+          if (!used.has(full)) used.set(full, []);
+          used.get(full).push(`${rel}:${line}`);
+        }
+        // A key held in a variable (`CSV_COLUMNS.map((key) => t(key))`):
+        // the whole namespace is reachable, as with a computed prefix.
+        if (
+          ns &&
+          new RegExp(String.raw`\b${escapeRegex(bind)}\s*\(\s*[A-Za-z_$]`).test(
+            scope,
+          )
+        ) {
+          dynamic.push(`${rel}:0\t${ns}.\${value}`);
+        }
+        // A translator handed on to a helper (`t.has`, `enumLabel(t, …)`)
+        // is covered by the enumLabel pass above only for next-intl
+        // bindings; treat `enumLabel(<bind>, "p", v)` here as well.
+        const enumRx = new RegExp(
+          String.raw`\benumLabel\(\s*${escapeRegex(bind)}\s*,\s*${str}`,
+          "g",
+        );
+        for (const em of scope.matchAll(enumRx)) {
+          const prefix = em[1] ?? em[2] ?? em[3];
+          dynamic.push(
+            `${rel}:0\t${[ns, prefix].filter(Boolean).join(".")}.\${value}`,
+          );
+        }
+      }
+    }
+    for (const form of prefixForms) {
+      for (const pm of text.matchAll(form.rx)) {
+        const prefix = pm[1] ?? pm[2] ?? pm[3];
+        dynamic.push(
+          `${rel}:0\t${[form.base, prefix].filter(Boolean).join(".")}.\${value}`,
+        );
+      }
+    }
+    // Curried with literals: `outputTranslator(locale, "ns")("key", …)`.
+    for (const cm of text.matchAll(
+      new RegExp(
+        String.raw`\boutputTranslator\(\s*${arg},\s*${str}\s*,?\s*\)\(\s*(?:"([^"]*)"|'([^']*)')`,
+        "g",
+      ),
+    )) {
+      const ns = cm[1] ?? cm[2] ?? cm[3];
+      const key = cm[4] ?? cm[5];
+      const full = `${ns}.${key}`;
+      if (!used.has(full)) used.set(full, []);
+      used
+        .get(full)
+        .push(`${rel}:${text.slice(0, cm.index).split("\n").length}`);
+    }
+    for (const vm of text.matchAll(
+      /\bvocabularyLabel\(\s*[^,()]+,\s*\[([^\]]*)\]/g,
+    )) {
+      for (const pm of vm[1].matchAll(/["'`]([\w.]+)["'`]/g)) {
+        dynamic.push(`${rel}:0\t${pm[1]}.\${value}`);
+      }
+    }
+  }
+  // Helpers that receive their translator as a parameter and build the key
+  // from data; the namespace is fixed by the helper, not by a binding the
+  // passes above can see. Each entry is honoured only while its file exists.
+  const helperPrefixes = [
+    // Field, lookup-table and error labels of the import wizard, read by
+    // page and server alike through `t(\`fields.${entity}.${field}\`)`.
+    [
+      "apps/web/src/lib/import-export/import-error-text.ts",
+      ["import.fields", "import.lookupTables", "import.errors"],
+    ],
+    [
+      "apps/web/src/lib/import-export/import-labels.ts",
+      ["import.fields", "import.errorReport"],
+    ],
+    // Problem codes: `apiErrors.titles.<code>`, `apiErrors.details.<detailCode>`.
+    [
+      "apps/web/src/lib/api-error-message.ts",
+      ["apiErrors.titles", "apiErrors.details"],
+    ],
+    // [OP-509] Programme status reason by health signal code.
+    [
+      "apps/web/src/lib/programme/health-reason.ts",
+      ["programme.dashboard.healthReason"],
+    ],
+    // [OP-508] Calendar prefixes by event type and variant
+    // (`sourceTitle.<eventType>`), for the page and the iCal feed alike.
+    ["apps/web/src/lib/calendar-event-title.ts", ["calendar.sourceTitle"]],
+  ];
+  for (const [file, prefixes] of helperPrefixes) {
+    if (!fs.existsSync(path.join(repoRoot, file))) continue;
+    for (const p of prefixes) dynamic.push(`${file}:0\t${p}.\${value}`);
+  }
+}
+
+// [OP-496] `useEnumLabel()` (src/lib/enum-label.ts) reads the shared
+// vocabularies by group and value, both computed: `enums.*`, entity types in
+// `auditLabels.entities.*` and `roles.*`.
+for (const file of tsxFiles) {
+  if (!fs.readFileSync(file, "utf8").includes("useEnumLabel(")) continue;
+  for (const ns of ["enums", "auditLabels.entities", "roles"]) {
+    dynamic.push(`${path.relative(repoRoot, file)}:0\t${ns}.\${value}`);
+  }
+  break;
+}
+
 // ── 3. findings ────────────────────────────────────────────────────────────
 
 const missing = [];
@@ -233,49 +463,48 @@ const dynamicPrefixes = dynamic
   .filter(Boolean);
 
 // ---------------------------------------------------------------------------
-// [ARCTOS-FULL-2026-08-31 · OP-073] Zwei Korrekturen an DIESER Zahl.
+// [ARCTOS-FULL-2026-08-31 · OP-073] Two corrections to THIS number.
 //
-// Die Frage von OP-073 war nicht „6.796 — ist das viel?", sondern „sind das
-// tote Schlüssel oder sieht der Detektor sie nur nicht?". Gemessen wurde
-// beides, und beides war ein Defekt DES DETEKTORS, nicht des Katalogs:
+// The question of OP-073 was not "6,796 — is that a lot?", but "are these
+// dead keys or does the detector just not see them?". Both were measured,
+// and both were a defect OF THE DETECTOR, not of the catalogue:
 //
-// (1) DOPPELZÄHLUNG. `buildCatalogue` bildet die Merge-Regel aus
-//     `src/i18n/request.ts` nach, und die legt `common.json` ZWEIMAL ab:
-//     einmal in die Wurzel (`{...commonFile}`) und einmal unter `common`.
-//     Jede der 4.340 Nachrichten aus `common.json` steht damit unter ZWEI
-//     Pfaden im Blattverzeichnis — von 12.956 gezählten „Nachrichten" sind
-//     4.340 Phantome. Der Code erreicht je Nachricht immer nur EINE der
-//     beiden Schreibweisen (wer `useTranslations("common")` bindet, trifft
-//     `common.x`; wer die Wurzel bindet, `x`), also meldete der Zähler die
-//     jeweils andere als „nie erreicht". Gemessen: 4.331 der 6.805 Einträge
-//     waren nichts als diese Doppelung.
+// (1) DOUBLE COUNTING. `buildCatalogue` reproduces the merge rule from
+//     `src/i18n/request.ts`, and that stores `common.json` TWICE: once in the
+//     root (`{...commonFile}`) and once under `common`. Each of the 4,340
+//     messages from `common.json` therefore appears under TWO paths in the
+//     leaf index — of 12,956 counted "messages", 4,340 are phantoms. Per
+//     message the code only ever reaches ONE of the two spellings (whoever
+//     binds `useTranslations("common")` hits `common.x`; whoever binds the
+//     root hits `x`), so the counter reported the other one as "never
+//     reached". Measured: 4,331 of the 6,805 entries were nothing but this
+//     duplication.
 //
-// (2) INDIREKTE SCHLÜSSEL. Der Detektor kannte nur zwei Formen: das Literal
-//     in `t("…")` und das Template in `t(`…${x}`)`. Die dritte Form —
-//     Schlüssel als Daten, die eine Konfigurationstabelle trägt und die
-//     Aufrufstelle als Variable durchreicht (`t(item.labelKey)`) — sah er
-//     überhaupt nicht: `t(` ohne folgendes Anführungszeichen passt auf keine
-//     der beiden Regexe. Gemessen: 35 solche Aufrufstellen, und die
-//     wichtigste davon ist die Seitenleiste. `nav-config.ts` führt 205
-//     Schlüssel, 204 davon standen auf der Liste der „nie erreichten";
-//     `module-tab-config.ts` 113 von 113. Das sind die Beschriftungen der
-//     Navigation und der Modul-Reiter — sichtbar bei JEDEM Seitenaufruf.
-//     Wer die Liste als Löschliste gelesen hätte, hätte die Navigation
-//     entbeschriftet.
+// (2) INDIRECT KEYS. The detector knew only two forms: the literal in
+//     `t("…")` and the template in `t(`…${x}`)`. The third form — keys as
+//     data, carried by a configuration table and passed through by the call
+//     site as a variable (`t(item.labelKey)`) — it did not see at all: `t(`
+//     without a following quote matches neither of the two regexes.
+//     Measured: 35 such call sites, and the most important of them is the
+//     sidebar. `nav-config.ts` lists 205 keys, 204 of which were on the list
+//     of the "never reached"; `module-tab-config.ts` 113 of 113. These are
+//     the labels of the navigation and the module tabs — visible on EVERY
+//     page view. Anyone who had read the list as a deletion list would have
+//     stripped the navigation of its labels.
 //
-// Beide Korrekturen machen die Zahl kleiner. Das ist keine Kosmetik, sondern
-// die Voraussetzung dafür, dass sie überhaupt etwas bedeutet: eine Liste, auf
-// der die Hauptnavigation steht, ist als Löschliste unbrauchbar, und ein
-// Budget über einer zu 64 % aus Phantomen bestehenden Zahl schützt nichts.
+// Both corrections make the number smaller. That is not cosmetics but the
+// precondition for it to mean anything at all: a list that contains the main
+// navigation is useless as a deletion list, and a budget over a number that
+// is 64 % phantoms protects nothing.
 //
-// Die Richtung des verbleibenden Messfehlers ist bewusst gewählt: ein
-// punktiertes Literal wird als Referenz gewertet, sobald es exakt auf einen
-// Katalogpfad passt. Das kann im Einzelfall einen wirklich toten Schlüssel
-// am Leben halten; die umgekehrte Richtung — ein lebender Schlüssel auf der
-// Löschliste — hat die teurere Folge.
+// The direction of the remaining measurement error is chosen deliberately: a
+// dotted literal counts as a reference as soon as it exactly matches a
+// catalogue path. In an individual case that can keep a genuinely dead key
+// alive; the opposite direction — a live key on the deletion list — has the
+// more expensive consequence.
 // ---------------------------------------------------------------------------
 
-/** Blätter von `common.json` — die Nachrichten, die zweimal im Baum stehen. */
+/** Leaves of `common.json` — the messages that appear twice in the tree. */
 const commonLeaves = new Set();
 {
   const p = path.join(messagesRoot, defaultLocale, "common.json");
@@ -289,7 +518,7 @@ const commonLeaves = new Set();
   }
 }
 
-/** Beide Schreibweisen derselben Nachricht auf einen Namen bringen. */
+/** Bring both spellings of the same message to one name. */
 function canonicalKey(key) {
   if (
     key.startsWith("common.") &&
@@ -300,10 +529,10 @@ function canonicalKey(key) {
 }
 
 /**
- * Schlüssel, die als Zeichenkette irgendwo in `src/` stehen und exakt auf
- * einen Katalogpfad passen — die Datenform aus (2). Gesammelt über ALLE
- * Dateien, nicht nur die mit `useTranslations`: `nav-config.ts` importiert
- * next-intl gar nicht, es liefert nur die Schlüssel.
+ * Keys that appear as a string anywhere in `src/` and exactly match a
+ * catalogue path — the data form from (2). Collected across ALL files, not
+ * only those with `useTranslations`: `nav-config.ts` does not import
+ * next-intl at all, it only supplies the keys.
  */
 const literalKeys = new Set();
 for (const file of tsxFiles) {
@@ -315,15 +544,15 @@ for (const file of tsxFiles) {
   }
 }
 
-/** Wird diese Schreibweise von irgendeiner Aufrufform erreicht? */
+/** Is this spelling reached by any form of call? */
 function isReached(key) {
   if (used.has(key)) return true;
   if (literalKeys.has(key)) return true;
   return dynamicPrefixes.some((p) => key.startsWith(p));
 }
 
-// Kanonische Nachrichtenmenge: jede Nachricht einmal, erreicht, sobald EINE
-// ihrer Schreibweisen erreicht wird.
+// Canonical message set: every message once, reached as soon as ONE of its
+// spellings is reached.
 const canonicalReached = new Set();
 for (const k of leaves) if (isReached(k)) canonicalReached.add(canonicalKey(k));
 const canonicalLeaves = new Set([...leaves].map(canonicalKey));
@@ -341,63 +570,54 @@ const unused = [...canonicalLeaves].filter((k) => !canonicalReached.has(k));
 // number must not GROW while that is pending, and nothing was measuring it.
 // `--max-untranslated` turns this into a ratchet.
 //
-// [ARCTOS-FULL-2026-08-31 · OP-071] Ein Nachtrag, weil die Ratsche sonst das
-// Falsche misst. „Kein i18n-Import" ist ein Stellvertreter für „zeigt fest
-// verdrahteten Text". Bei einer Datei, die überhaupt keinen Text zeigt, geht
-// der Stellvertreter daneben: `bpmn-editor.tsx` und `bpmn-viewer.tsx` wurden
-// zu reinen Weichen (die Beschriftungen zogen mit in die `-legacy`-Dateien,
-// die den Import behalten haben) — und stiegen dadurch in einer Ratsche auf,
-// die Übersetzungsschulden zählen soll. Die Ratsche höher zu stellen wäre die
-// falsche Antwort gewesen; sie zu präzisieren ist die richtige.
+// [ARCTOS-FULL-2026-08-31 · OP-071] An addendum, because otherwise the
+// ratchet measures the wrong thing. "No i18n import" is a proxy for "shows
+// hard-wired text". For a file that shows no text at all, the proxy misses:
+// `bpmn-editor.tsx` and `bpmn-viewer.tsx` became pure switches (the labels
+// moved into the `-legacy` files, which kept the import) — and thereby rose
+// in a ratchet that is supposed to count translation debt. Raising the
+// ratchet would have been the wrong answer; making it more precise is the
+// right one.
 //
-// `showsLiteralText` ist bewusst **konservativ in Richtung Zählen**: sobald
-// eine Datei einen JSX-Textknoten mit einem Buchstaben oder ein satzförmiges
-// Zeichenkettenliteral (mindestens zwei durch ein Leerzeichen getrennte
-// Wörter) enthält, gilt sie als textzeigend und wird gezählt. Nur wer beides
-// nicht hat, kann keinen Text fest verdrahtet haben. Falsch-negative
-// Ausnahmen sind damit auf Dateien beschränkt, die ausschliesslich
-// einwortige Literale führen — und ein einzelnes Wort als Beschriftung wäre
-// im Zweifel ohnehin ein Bezeichner, kein Satz.
-const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
-const LINE_COMMENT = /(^|[^:])\/\/[^\n]*/g;
-
-/** Zeigt die Datei überhaupt Text, der übersetzt werden müsste? */
-function showsLiteralText(source) {
-  const code = source.replace(BLOCK_COMMENT, "").replace(LINE_COMMENT, "$1");
-  // JSX-Textknoten: zwischen `>` und `<` steht etwas mit einem Buchstaben,
-  // das keine Auszeichnung und kein reiner Ausdruck ist.
-  const jsxText = />\s*([^<>{}\n][^<>{}]*)</g;
-  let m;
-  while ((m = jsxText.exec(code)) !== null) {
-    if (/\p{L}/u.test(m[1])) return true;
-  }
-  // Satzförmige Literale: "Zwei Wörter" oder mehr.
-  if (/["'`][^"'`\n]*\p{L}[^"'`\n]* [^"'`\n]*\p{L}[^"'`\n]*["'`]/u.test(code))
-    return true;
-  return false;
+// `showsLiteralText` is deliberately **conservative towards counting**: as
+// soon as a file contains a JSX text node with a letter or a sentence-like
+// string literal (at least two words separated by a space), it counts as
+// showing text and is counted. Only a file that has neither cannot have
+// hard-wired text. False-negative exceptions are therefore limited to files
+// that only carry one-word literals — and a single word as a label would in
+// doubt be an identifier anyway, not a sentence.
+// [OP-502] The regex above counted Tailwind class strings as sentences
+// ("flex items-center" has two words), so shadcn primitives with no text at
+// all stood in the ratchet. A file now counts as showing text when the
+// TypeScript-based scanner behind the no-hardcoded-ui-text gate reports at
+// least one literal in it — the same definition of "user-visible text" in
+// both places.
+/** Does the file show text that would have to be translated? */
+function showsLiteralText(file, source) {
+  return scanSource(file, source).length > 0;
 }
 
-// [Welle 6b · OP-070] Das blosse VORKOMMEN von `useTranslations` genuegt
-// nicht mehr. Gemessen am 2026-09-07: 19 Dateien schrieben
-// `const _t = useTranslations("aiAct");` und benutzten die Bindung nie. Fuer
-// diesen Zaehler galten sie als uebersetzt, auf dem Bildschirm stand fest
-// verdrahtetes Deutsch — und der fuehrende Unterstrich sorgte zugleich
-// dafuer, dass `no-unused-vars` schwieg. Zwei Tore mit EINEM Zeichen
-// ausgehebelt; das zwoelfte Tor dieses Audits, das nicht ausloesen konnte.
+// [Wave 6b · OP-070] The mere PRESENCE of `useTranslations` is no longer
+// enough. Measured on 2026-09-07: 19 files wrote
+// `const _t = useTranslations("aiAct");` and never used the binding. For
+// this counter they counted as translated, while the screen showed
+// hard-wired German — and the leading underscore at the same time made
+// `no-unused-vars` stay silent. Two gates defeated with ONE character; the
+// twelfth gate of this audit that could not fire.
 //
-// Angebunden ist eine Datei jetzt erst, wenn mindestens eine Bindung auch
-// AUFGERUFEN wird. Geprueft wird der Bezeichner, nicht der Unterstrich:
-// `_t` ist nicht das Problem, der ungenutzte Aufruf ist es.
-// [ARCTOS-FULL-2026-08-31 · OP-257] Dieselbe Form wie
+// A file now only counts as wired up when at least one binding is also
+// CALLED. What is checked is the identifier, not the underscore: `_t` is not
+// the problem, the unused call is.
+// [ARCTOS-FULL-2026-08-31 · OP-257] The same form as
 // `apps/web/src/components/bpmn/arctos-grc-extractor.ts:334`.
 //
-// Hier stand `name.replace(/\$/g, "\\$")`. Das war KEIN Defekt: `name`
-// kommt aus `([A-Za-z_$][\w$]*)`, und `$` ist damit das einzige Metazeichen,
-// das ueberhaupt vorkommen kann — genau das wurde escapt. CodeQL meldete es
-// als `js/incomplete-sanitization`, und die Regel hat insofern recht, als die
-// Zeile mehr verspricht als sie haelt: wer die Fanggruppe spaeter erweitert,
-// bekommt lautlos einen kaputten Ausdruck. Die vollstaendige Form kostet
-// nichts und haelt, was sie sagt.
+// This used to read `name.replace(/\$/g, "\\$")`. That was NOT a defect:
+// `name` comes from `([A-Za-z_$][\w$]*)`, so `$` is the only metacharacter
+// that can occur at all — exactly that was escaped. CodeQL reported it as
+// `js/incomplete-sanitization`, and the rule is right in so far as the line
+// promises more than it delivers: whoever later widens the capture group
+// silently gets a broken expression. The complete form costs nothing and
+// does what it says.
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -415,7 +635,14 @@ function bindsButNeverCalls(source) {
         new RegExp(`(?<![\\w$.])${escapeRegex(name)}\\s*\\(`, "g"),
       ),
     ].length;
-    return calls === 0;
+    // [OP-496] Handing the translator to a helper — `enumLabel(t, "status",
+    // x)` — uses it as much as calling it does.
+    const passed = [
+      ...source.matchAll(
+        new RegExp(`[(,]\\s*${escapeRegex(name)}\\s*[,)]`, "g"),
+      ),
+    ].length;
+    return calls + passed === 0;
   });
 }
 
@@ -424,10 +651,10 @@ function countWithoutI18n(dir, filter) {
   const without = files.filter((f) => {
     const source = fs.readFileSync(f, "utf8");
     if (/useTranslations|getTranslations/.test(source)) {
-      // Scheinbindung: zaehlt weiterhin als NICHT uebersetzt.
+      // Sham binding: still counts as NOT translated.
       if (!bindsButNeverCalls(source)) return false;
     }
-    return showsLiteralText(source);
+    return showsLiteralText(f, source);
   });
   return { total: files.length, without };
 }
@@ -523,9 +750,9 @@ if (asJson) {
     `Namespace files on disk (messages/${defaultLocale})        : ${onDisk.length}`,
   );
   console.log(`Catalogue paths (leaves, both spellings)     : ${leaves.size}`);
-  // [OP-073] Die Zahl, die zaehlt: `common.json` steht zweimal im Baum
-  // (Wurzel + `common`), also sind `leaves.size - commonLeaves.size` die
-  // tatsaechlichen Nachrichten.
+  // [OP-073] The number that counts: `common.json` appears twice in the tree
+  // (root + `common`), so `leaves.size - commonLeaves.size` are the actual
+  // messages.
   console.log(
     `Catalogue messages (canonical)               : ${canonicalLeaves.size}` +
       ` (${commonLeaves.size} aus common.json doppelt gefuehrt)`,

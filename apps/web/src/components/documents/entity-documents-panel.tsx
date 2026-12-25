@@ -21,6 +21,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { UnvalidatedJson } from "@/lib/unvalidated-json";
+import { enumLabel } from "@/lib/enum-label";
+import {
+  DOCUMENT_LINK_WRITE_ROLES,
+  isAuditorDocumentLinkType,
+} from "@grc/shared";
+import { useHasOrgRole } from "@/hooks/use-has-org-role";
+import { apiErrorFromResponse } from "@/lib/api-client";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+
+const AUDITOR_ROLE = ["auditor"] as const;
 
 interface LinkedDocument {
   link_id: string;
@@ -47,8 +57,8 @@ const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
   in_review: "bg-yellow-100 text-yellow-700",
   approved: "bg-blue-100 text-blue-700",
-  // [ARCTOS-FULL-2026-08-31 · OP-049] 4,497:1 — als einziges Paar der
-  // -100/-700-Familie unter 4,5.
+  // [ARCTOS-FULL-2026-08-31 · OP-049] 4.497:1 — the only pair of the
+  // -100/-700 family below 4.5.
   published: "bg-green-100 text-green-800",
   archived: "bg-gray-100 text-gray-500",
 };
@@ -65,18 +75,28 @@ export function EntityDocumentsPanel({
   entityId,
 }: EntityDocumentsPanelProps) {
   const t = useTranslations("documents");
+  const tLinks = useTranslations("documentSignature.entityLinks");
+  const apiErrorMessage = useApiErrorMessage();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  // [OP-523] POST/DELETE /api/v1/entity-documents admit the linking roles
+  // and the auditor; an auditor-only user may touch links to audit records
+  // only, so the buttons are offered on audit records alone.
+  const canLinkAll = useHasOrgRole(DOCUMENT_LINK_WRITE_ROLES);
+  const isAuditor = useHasOrgRole(AUDITOR_ROLE);
+  const canLink =
+    canLinkAll || (isAuditor && isAuditorDocumentLinkType(entityType));
   const [searchDoc, setSearchDoc] = useState("");
 
-  // [Welle 7b · OP-080, Gestalt A] Beide Abrufe dieser Tafel lagen in Effekten,
-  // die Ergebnis und Ladezustand synchron zurueckschrieben
-  // (`react-hooks/set-state-in-effect`, zwei Fundstellen). Sie sind der
-  // Lehrbuchfall der Gestalt A und wandern nach `@tanstack/react-query`.
+  // [Wave 7b · OP-080, Shape A] Both fetches of this panel lived in effects
+  // that wrote result and loading state back synchronously
+  // (`react-hooks/set-state-in-effect`, two occurrences). They are the
+  // textbook case of Shape A and move to `@tanstack/react-query`.
   //
-  // Der zweite Abruf — die auswaehlbaren Dokumente — wird nur gebraucht, solange
-  // der Verknuepfungsdialog offen ist. `enabled` sagt genau das; vorher tat es
-  // ein `if (linkDialogOpen)` im Effektrumpf, was dieselbe Bedingung war, aber
-  // das Ergebnis des letzten Aufrufs im Zustand stehen liess.
+  // The second fetch — the selectable documents — is only needed while the
+  // link dialog is open. `enabled` says exactly that; previously an
+  // `if (linkDialogOpen)` in the effect body did it, which was the same
+  // condition but left the result of the last call standing in state.
   const {
     data: docs = [],
     isPending: loading,
@@ -117,16 +137,33 @@ export function EntityDocumentsPanel({
   });
 
   const linkDocument = async (documentId: string) => {
-    await fetch("/api/v1/entity-documents", {
+    setActionError(null);
+    const res = await fetch("/api/v1/entity-documents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ documentId, entityType, entityId }),
     });
+    if (!res.ok) {
+      setActionError(
+        apiErrorMessage(await apiErrorFromResponse(res), tLinks("failed")),
+      );
+    }
     await fetchLinkedDocs();
   };
 
   const unlinkDocument = async (linkId: string) => {
-    await fetch(`/api/v1/entity-documents?id=${linkId}`, { method: "DELETE" });
+    setActionError(null);
+    const res = await fetch(`/api/v1/entity-documents?id=${linkId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      setActionError(
+        apiErrorMessage(
+          await apiErrorFromResponse(res),
+          tLinks("removeFailed"),
+        ),
+      );
+    }
     await fetchLinkedDocs();
   };
 
@@ -145,15 +182,22 @@ export function EntityDocumentsPanel({
           <FileText className="h-4 w-4" />
           {t("title")} ({docs.length})
         </h3>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setLinkDialogOpen(true)}
-        >
-          <Plus className="h-3 w-3 mr-1" />
-          {t("attachDocument")}
-        </Button>
+        {canLink && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setLinkDialogOpen(true)}
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            {t("attachDocument")}
+          </Button>
+        )}
       </div>
+      {actionError && (
+        <p role="alert" className="text-sm text-red-700">
+          {actionError}
+        </p>
+      )}
 
       {docs.length === 0 ? (
         <p className="text-sm text-muted-foreground py-4 text-center">
@@ -179,9 +223,9 @@ export function EntityDocumentsPanel({
                     <Badge
                       className={`${STATUS_COLORS[doc.status] ?? ""} text-[10px]`}
                     >
-                      {doc.status}
+                      {enumLabel(t, "status", doc.status)}
                     </Badge>
-                    <span>{doc.category}</span>
+                    <span>{enumLabel(t, "category", doc.category)}</span>
                     <span>v{doc.current_version}</span>
                     {doc.file_name && (
                       <span>{formatFileSize(doc.file_size)}</span>
@@ -205,12 +249,15 @@ export function EntityDocumentsPanel({
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
                 </Link>
-                <button
-                  onClick={() => unlinkDocument(doc.link_id)}
-                  className="rounded p-1.5 hover:bg-red-50 text-muted-foreground hover:text-red-500"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {canLink && (
+                  <button
+                    onClick={() => unlinkDocument(doc.link_id)}
+                    className="rounded p-1.5 hover:bg-red-50 text-muted-foreground hover:text-red-500"
+                    aria-label={tLinks("remove")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -252,7 +299,8 @@ export function EntityDocumentsPanel({
                           {d.title}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {d.category} &middot; {d.status}
+                          {enumLabel(t, "category", d.category)} &middot;{" "}
+                          {enumLabel(t, "status", d.status)}
                         </span>
                       </div>
                       {isLinked ? (

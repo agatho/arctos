@@ -19,9 +19,12 @@
 // Everything in this file is pure (no pdfkit/exceljs imports) so the
 // layout logic is unit-testable without rendering.
 
+import { DEFAULT_TIME_ZONE } from "@grc/shared/locales";
+import { outputTranslator } from "@/lib/output-i18n";
 import {
   formatDate,
   formatDateTime,
+  formatDay,
   formatNumber,
   formatPercent,
 } from "@/lib/format";
@@ -96,6 +99,12 @@ export interface ReportBranding {
    * branding row) keep working; renderers fall back to "standard".
    */
   reportTemplate?: ReportStyle;
+  /**
+   * [OP-506] IANA zone of the organisation (organization.time_zone) for
+   * timestamps in the document. Optional for hand-built branding; the
+   * renderers then use the platform default zone.
+   */
+  timeZone?: string;
 }
 
 export interface ReportDefinition {
@@ -116,32 +125,12 @@ export interface ReportDefinition {
 
 export const DEFAULT_PRIMARY_COLOR = "#1e3a5f";
 
-// ─── Localised chrome strings (report documents, not UI — the UI
-//     strings live in messages/{de,en}/reporting.json) ─────────────
-
-const CHROME: Record<ReportLocale, Record<string, string>> = {
-  de: {
-    generatedAt: "Erstellt am",
-    page: "Seite",
-    of: "von",
-    noData: "Keine Daten vorhanden.",
-    confidentialFallback: "Vertraulich — nur für den internen Gebrauch",
-    contents: "Inhaltsübersicht",
-    documentNo: "Dokument-Nr.",
-  },
-  en: {
-    generatedAt: "Generated",
-    page: "Page",
-    of: "of",
-    noData: "No data available.",
-    confidentialFallback: "Confidential — for internal use only",
-    contents: "Table of contents",
-    documentNo: "Document no.",
-  },
-};
+// ─── Localised chrome strings (report documents, not UI). [OP-532] They
+//     live in `serverOutput.reports.chrome` (messages/{de,en}/server-output.json).
 
 export function chrome(locale: ReportLocale, key: string): string {
-  return CHROME[locale]?.[key] ?? CHROME.de[key] ?? key;
+  const t = outputTranslator(locale, "serverOutput.reports.chrome");
+  return t.has(key) ? t(key) : key;
 }
 
 export function confidentialityText(def: ReportDefinition): string {
@@ -200,6 +189,7 @@ export function formatCell(
   cell: ReportCell,
   format: ReportCellFormat | undefined,
   locale: ReportLocale,
+  timeZone: string = DEFAULT_TIME_ZONE,
 ): string {
   if (cell === null || cell === undefined || cell === "") return "";
   switch (format) {
@@ -219,13 +209,19 @@ export function formatCell(
         ? formatPercent(cell, locale)
         : String(cell);
     case "date": {
-      if (cell instanceof Date) return formatDate(cell, locale);
-      // ISO strings from Drizzle date columns
-      const d = new Date(String(cell));
-      return Number.isNaN(d.getTime()) ? String(cell) : formatDate(d, locale);
+      if (cell instanceof Date) return formatDate(cell, locale, timeZone);
+      // [OP-506] A SQL `date` is a calendar day and must not move with the
+      // zone; a timestamp string is shown as the day in the organisation's zone.
+      const text = String(cell);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(text))
+        return formatDay(text, locale, text);
+      const d = new Date(text);
+      return Number.isNaN(d.getTime()) ? text : formatDate(d, locale, timeZone);
     }
     default:
-      return cell instanceof Date ? formatDateTime(cell, locale) : String(cell);
+      return cell instanceof Date
+        ? formatDateTime(cell, locale, timeZone)
+        : String(cell);
   }
 }
 

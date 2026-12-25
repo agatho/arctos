@@ -96,6 +96,54 @@ describe("claimBatch", () => {
   });
 });
 
+// [OP-506] The dispatcher formats timestamps in the organisation's zone; the
+// claim reads it from organization.time_zone (migration 0522) per row.
+describe("claimBatch time zone", () => {
+  const orgId = "50650650-0000-4000-8000-000000000001";
+
+  afterAll(async () => {
+    await db
+      .delete(emailDelivery)
+      .where(like(emailDelivery.idempotencyKey, `c-tz-%-${suffix}`));
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL session_replication_role = 'replica'`);
+      await tx.execute(sql`DELETE FROM audit_log WHERE org_id = ${orgId}`);
+      await tx.execute(sql`DELETE FROM organization WHERE id = ${orgId}`);
+    });
+  });
+
+  it("returns the organisation's zone, and null for a row without one", async () => {
+    await db.execute(sql`
+      INSERT INTO organization (id, name, type, country, time_zone)
+      VALUES (${orgId}, 'OP506 zone', 'subsidiary', 'USA', 'America/New_York')
+      ON CONFLICT (id) DO NOTHING`);
+    const [tenanted] = await db
+      .insert(emailDelivery)
+      .values({
+        toAddress: `tz-${suffix}@example.com`,
+        templateKey: "task_reminder",
+        orgId,
+        idempotencyKey: `c-tz-org-${suffix}`,
+      })
+      .returning({ id: emailDelivery.id });
+    const untenanted = await seed(MAIL_PRIORITY.operational, "c-tz-none");
+
+    const [a] = await claimBatch("worker-tz", 10, tenanted!.id);
+    const [b] = await claimBatch("worker-tz", 10, untenanted);
+
+    expect(a!.timeZone).toBe("America/New_York");
+    expect(b!.timeZone ?? null).toBeNull();
+  });
+
+  it("gives an organisation the default zone", async () => {
+    const rows = (await db.execute(
+      sql`SELECT column_default FROM information_schema.columns
+          WHERE table_name = 'organization' AND column_name = 'time_zone'`,
+    )) as unknown as Array<{ column_default: string }>;
+    expect(rows[0]!.column_default).toContain("Europe/Berlin");
+  });
+});
+
 describe("reclaimExpiredLeases", () => {
   // This block has its own lifecycle (unlike claimBatch's afterAll above,
   // which only covers that describe block's own rows): without this, the

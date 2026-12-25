@@ -69,7 +69,7 @@ export type UpdateProcessHealth = z.infer<typeof updateProcessHealthSchema>;
 // ─── Metro Layout ─────────────────────────────────────────────
 
 export const metroStationSchema = z.object({
-  processId: z.string().uuid(),
+  processId: z.string().guid(),
   x: z.number(),
   y: z.number(),
   lineColor: z.string().max(20).optional(),

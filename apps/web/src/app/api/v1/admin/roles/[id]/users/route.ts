@@ -7,7 +7,7 @@ import { z } from "zod";
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
 
-const assignUserSchema = z.object({ userId: z.string().uuid() });
+const assignUserSchema = z.object({ userId: z.string().guid() });
 
 // GET /api/v1/admin/roles/[id]/users — Users with this role
 export const GET = withErrorHandler(async function GET(
@@ -76,7 +76,7 @@ export const POST = withErrorHandler(async function POST(
 
   if (!result)
     return Response.json(
-      { error: "User already has this role" },
+      { error: "User already has this role", detailCode: "already_linked" },
       { status: 409 },
     );
   return Response.json({ data: result }, { status: 201 });

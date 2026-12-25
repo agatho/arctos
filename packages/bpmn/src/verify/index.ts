@@ -138,9 +138,9 @@ export {
 } from "./drivers/arctos";
 export { BpmnJsDriver, isBpmnJsAvailable, loadBpmnJs } from "./drivers/bpmnjs";
 
-// [ARCTOS-FULL-2026-08-31 · OP-043] Lexikalische Schemaprüfung über den
-// Rohtext — die Ergänzung zu `invariants.ts`, das Referenzintegrität prüft
-// und Schemakonformität ausdrücklich nicht.
+// [ARCTOS-FULL-2026-08-31 · OP-043] Lexical schema check over the raw text —
+// the complement to `invariants.ts`, which checks referential integrity and
+// explicitly not schema conformance.
 export {
   SCHEMA_NAMESPACES,
   checkSchema,
@@ -149,9 +149,9 @@ export {
   type SchemaFindingKind,
 } from "./schema";
 
-// [ARCTOS-FULL-2026-08-31 · OP-011] Von Prüfbefund zu Diagrammmarker — die
-// Übersetzung, die die Sicht „Modellierung" scharfschaltet, ohne die
-// Zeichenschicht an ein Prüfwerkzeug zu binden.
+// [ARCTOS-FULL-2026-08-31 · OP-011] From check finding to diagram marker —
+// the translation that arms the "Modelling" view without tying the drawing
+// layer to a checking tool.
 export {
   INVARIANT_SEVERITY,
   fromInvariantViolations,

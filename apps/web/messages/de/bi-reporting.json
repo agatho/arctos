@@ -18,7 +18,7 @@
   "reportNamePlaceholder": "Berichtsnamen eingeben",
   "moduleScope": "Modulbereich",
   "canvas": "Leinwand",
-  "dragWidgets": "Fuegen Sie Widgets aus der Palette hinzu",
+  "dragWidgets": "Fügen Sie Widgets aus der Palette hinzu",
   "widgetPalette": "Widget-Palette",
   "widgets": {
     "kpiCard": "KPI-Karte",
@@ -39,7 +39,7 @@
     "widgetPalette": "Widget-Palette",
     "reportName": "Berichtsname",
     "description": "Beschreibung",
-    "dropHint": "Fuegen Sie Widgets aus der Palette hinzu",
+    "dropHint": "Fügen Sie Widgets aus der Palette hinzu",
     "properties": "Eigenschaften",
     "widgetTitle": "Widget-Titel",
     "dataSource": "Datenquelle",
@@ -51,7 +51,7 @@
   },
   "queries": {
     "title": "SQL-Abfragen",
-    "description": "Erstellen und validieren Sie schreibgeschuetzte Abfragen"
+    "description": "Erstellen und validieren Sie schreibgeschützte Abfragen"
   },
   "shares": {
     "title": "Geteilte Dashboards",
@@ -63,7 +63,25 @@
   },
   "executions": {
     "title": "Berichtsverlauf",
-    "description": "Generierte Berichte und deren Ausführungsverlauf anzeigen"
+    "description": "Generierte Berichte und deren Ausführungsverlauf anzeigen",
+    "empty": "Noch keine Läufe.",
+    "report": "Bericht",
+    "formatColumn": "Format",
+    "statusColumn": "Status",
+    "created": "Angefordert",
+    "download": "Herunterladen",
+    "format": {
+      "pdf": "PDF",
+      "xlsx": "Excel (XLSX)",
+      "csv": "CSV",
+      "pptx": "PowerPoint (PPTX)"
+    },
+    "status": {
+      "queued": "Eingereiht",
+      "running": "Läuft",
+      "completed": "Fertig",
+      "failed": "Fehlgeschlagen"
+    }
   },
   "brandConfig": {
     "title": "Marken-Konfiguration",
@@ -73,5 +91,51 @@
     "draft": "Entwurf",
     "published": "Veröffentlicht",
     "archived": "Archiviert"
+  },
+  "sharePortal": {
+    "passwordTitle": "Geschützter Bericht",
+    "passwordDescription": "Dieser Freigabelink ist durch ein Passwort geschützt. Bitte geben Sie das Passwort ein, das Sie mit dem Link erhalten haben.",
+    "passwordLabel": "Passwort",
+    "passwordInvalid": "Das Passwort ist nicht korrekt.",
+    "open": "Bericht öffnen",
+    "notFoundTitle": "Link ungültig",
+    "notFoundDescription": "Diesen Freigabelink gibt es nicht oder er wurde deaktiviert.",
+    "expiredTitle": "Link abgelaufen",
+    "expiredDescription": "Dieser Freigabelink ist abgelaufen. Bitten Sie die Person, die ihn geteilt hat, um einen neuen Link.",
+    "unavailableTitle": "Bericht nicht verfügbar",
+    "unavailableDescription": "Der Bericht kann zurzeit nicht angezeigt werden. Bitte wenden Sie sich an die Person, die ihn geteilt hat.",
+    "failedTitle": "Bericht konnte nicht geladen werden",
+    "failedDescription": "Bitte versuchen Sie es später erneut.",
+    "generatedAt": "Stand: {date}",
+    "downloadPdf": "Als PDF herunterladen",
+    "downloadFailed": "Die PDF-Datei konnte nicht erstellt werden.",
+    "noRows": "Keine Daten."
+  },
+  "shareLinks": {
+    "title": "Freigabelinks",
+    "description": "Personen ohne Konto öffnen den Bericht über einen Link – auf Wunsch befristet und mit Passwort.",
+    "expiresAt": "Gültig bis",
+    "expiresHint": "Leer lassen für einen unbefristeten Link.",
+    "password": "Passwort (optional)",
+    "passwordHint": "Mindestens 6 Zeichen. Teilen Sie das Passwort getrennt vom Link.",
+    "create": "Freigabelink erstellen",
+    "failed": "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "empty": "Für diesen Bericht gibt es noch keine Freigabelinks.",
+    "url": "Adresse des Freigabelinks",
+    "copy": "Link kopieren",
+    "active": "Aktiv",
+    "inactive": "Deaktiviert",
+    "expired": "Abgelaufen",
+    "protected": "Mit Passwort",
+    "unprotected": "Ohne Passwort",
+    "expiresOn": "Gültig bis {date}",
+    "noExpiry": "Unbefristet",
+    "views": "{count, plural, one {# Aufruf} other {# Aufrufe}}",
+    "deactivate": "Deaktivieren",
+    "reactivate": "Wieder aktivieren",
+    "setPassword": "Passwort festlegen",
+    "clearPassword": "Passwort entfernen",
+    "newPassword": "Neues Passwort",
+    "savePassword": "Passwort speichern"
   }
 }

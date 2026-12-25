@@ -1,26 +1,26 @@
 // [ARCTOS-FULL-2026-08-31 / WP6 · S05-09]
 //
-// Abnahmetest: der `regulatory-relevance-scorer` persistiert bei
-// unbrauchbarer Modellantwort NICHTS.
+// Acceptance test: the `regulatory-relevance-scorer` persists NOTHING when
+// the model response is unusable.
 //
-// Der Auditstand schrieb in diesem Fall
+// At the time of the audit, in this case it wrote
 //     { relevanceScore: 50, reasoning: "Unable to parse AI response",
 //       affectedModules: [] }
-// als reguläre Bewertung in `regulatory_relevance_score` — nicht von
-// einer echten Bewertung unterscheidbar, unbeaufsichtigt, je Organisation
-// und je Regulierungsmeldung. Dasselbe Muster wie S14-02.
+// as a regular score into `regulatory_relevance_score` — indistinguishable
+// from a real score, unsupervised, per organisation and per regulatory
+// notice. The same pattern as S14-02.
 //
-// Der Test lädt den echten Cron mit gefälschter Datenbank und gefälschtem
-// Provider. Es gibt keinen Netzwerkaufruf und keine echte DB-Verbindung;
-// gezählt wird, welche INSERTs den Cron verlassen.
+// The test loads the real cron with a fake database and a fake provider.
+// There is no network call and no real DB connection; what is counted is
+// which INSERTs leave the cron.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/** Alle SQL-Anweisungen, die der Cron abgesetzt hat. */
+/** All SQL statements the cron has issued. */
 const executed: string[] = [];
 
 function sqlText(q: unknown): string {
-  // Drizzle-`sql`-Objekte tragen ihre Fragmente in `queryChunks`.
+  // Drizzle `sql` objects carry their fragments in `queryChunks`.
   const chunks = (q as { queryChunks?: unknown[] })?.queryChunks;
   if (!Array.isArray(chunks)) return JSON.stringify(q);
   return chunks
@@ -31,7 +31,7 @@ function sqlText(q: unknown): string {
     .join(" ");
 }
 
-/** Minimaler Drizzle-Doppelgänger: Query-Builder + execute(). */
+/** Minimal Drizzle double: query builder + execute(). */
 function makeTx(rowsFor: (label: string) => unknown[]) {
   const builder = (label: string) => {
     const chain: Record<string, unknown> = {};
@@ -71,9 +71,9 @@ vi.mock("@grc/db", () => {
   const rowsFor = (): unknown[] => [];
   return {
     db: {
-      // Deterministisch ueber die Projektion statt ueber die
-      // Aufrufreihenfolge: der Cron waehlt Organisationen mit
-      // `select({ id, name })` und Feed-Eintraege mit `select()`.
+      // Deterministic via the projection rather than the call order: the
+      // cron selects organisations with `select({ id, name })` and feed
+      // entries with `select()`.
       select: (arg?: unknown) => {
         const isOrgQuery =
           !!arg && typeof arg === "object" && "name" in (arg as object);
@@ -131,10 +131,10 @@ beforeEach(() => {
   aiCompleteGovernedMock.mockReset();
 });
 
-// Kein `vi.resetModules()`: der Cron zieht ueber `@grc/ai` einen grossen
-// Modulgraphen, und ein Neuaufbau je Test kostet unter Last mehr als das
-// Vitest-Standardzeitlimit. Die Mocks werden ohnehin je Test
-// zurueckgesetzt, der Zustand liegt in `executed`.
+// No `vi.resetModules()`: the cron pulls in a large module graph via
+// `@grc/ai`, and rebuilding it per test costs more than the default Vitest
+// timeout under load. The mocks are reset per test anyway; the state lives
+// in `executed`.
 
 function insertsIntoScoreTable(): string[] {
   return executed.filter(
@@ -142,8 +142,8 @@ function insertsIntoScoreTable(): string[] {
   );
 }
 
-describe("regulatory-relevance-scorer — nichts persistieren bei unbrauchbarer Antwort", () => {
-  it("schreibt KEINE Ersatzbewertung, wenn das Schema nicht passt", async () => {
+describe("regulatory-relevance-scorer — persist nothing for an unusable reply", () => {
+  it("writes NO substitute score when the schema does not match", async () => {
     const { AiOutputInvalidError } = await import("@grc/ai");
     aiCompleteGovernedMock.mockRejectedValue(
       new AiOutputInvalidError("schema", '{"relevanceScore":"hoch"}'),
@@ -159,12 +159,12 @@ describe("regulatory-relevance-scorer — nichts persistieren bei unbrauchbarer 
     expect(result.scored).toBe(0);
     expect(result.invalidOutput).toBe(1);
     expect(insertsIntoScoreTable()).toEqual([]);
-    // Insbesondere: kein Platzhalter 50, keine Begründung
+    // In particular: no placeholder 50, no reasoning
     // "Unable to parse AI response".
     expect(executed.join(" ")).not.toContain("Unable to parse AI response");
-  }, 30_000);
+  }, 180_000);
 
-  it("schreibt nichts, wenn die Richtlinie den Aufruf blockiert", async () => {
+  it("writes nothing when the policy blocks the call", async () => {
     const { AiPolicyViolationError } = await import("@grc/ai");
     aiCompleteGovernedMock.mockRejectedValue(
       new AiPolicyViolationError({
@@ -183,9 +183,9 @@ describe("regulatory-relevance-scorer — nichts persistieren bei unbrauchbarer 
     expect(result.scored).toBe(0);
     expect(result.policyBlocked).toBeGreaterThan(0);
     expect(insertsIntoScoreTable()).toEqual([]);
-  }, 30_000);
+  }, 180_000);
 
-  it("persistiert eine gültige Bewertung MIT Provenienz", async () => {
+  it("persists a valid score WITH provenance", async () => {
     aiCompleteGovernedMock.mockResolvedValue({
       data: {
         relevanceScore: 88,
@@ -214,11 +214,11 @@ describe("regulatory-relevance-scorer — nichts persistieren bei unbrauchbarer 
 
     const inserts = insertsIntoScoreTable();
     expect(inserts).toHaveLength(1);
-    // Provenienz (S05-11) und der Charakter der Zeile (S05-09).
+    // Provenance (S05-11) and the nature of the row (S05-09).
     expect(inserts[0]).toContain("ai_provider");
     expect(inserts[0]).toContain("ai_model");
     expect(inserts[0]).toContain("prompt_sha256");
     expect(inserts[0]).toContain("egress_log_id");
     expect(inserts[0]).toContain("review_status");
-  }, 30_000);
+  }, 180_000);
 });

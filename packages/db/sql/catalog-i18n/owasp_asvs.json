@@ -1,0 +1,535 @@
+{
+  "source": "owasp_asvs",
+  "entries": [
+    {
+      "code": "V1",
+      "name_de": "Architektur, Design und Bedrohungsmodellierung",
+      "description_de": "Anforderungen an einen sicheren Entwicklungslebenszyklus mit Bedrohungsmodellierung, sicherer Architektur und Sicherheits-Entwurfsmustern."
+    },
+    {
+      "code": "V1.1",
+      "name_de": "Sicherer Softwareentwicklungslebenszyklus",
+      "description_de": "Anforderungen an einen sicheren SDLC mit Bedrohungsmodellierung, Sicherheitsreviews des Designs und Sicherheitstests."
+    },
+    {
+      "code": "V1.2",
+      "name_de": "Authentifizierungsarchitektur",
+      "description_de": "Architekturanforderungen an die Authentifizierung, etwa zentralisierte Authentifizierungsmechanismen."
+    },
+    {
+      "code": "V1.4",
+      "name_de": "Architektur der Zugriffskontrolle",
+      "description_de": "Architekturanforderungen an die Zugriffskontrolle, insbesondere ihre Durchsetzung auf vertrauenswürdigen Serviceschichten."
+    },
+    {
+      "code": "V1.5",
+      "name_de": "Ein- und Ausgabearchitektur",
+      "description_de": "Architekturanforderungen an Eingabevalidierung und Ausgabekodierung auf einer vertrauenswürdigen Serviceschicht."
+    },
+    {
+      "code": "V1.1.1",
+      "name_de": "Einsatz eines sicheren Softwareentwicklungslebenszyklus",
+      "description_de": "Es wird ein sicherer SDLC angewendet, der Sicherheit in allen Entwicklungsphasen berücksichtigt (L2)."
+    },
+    {
+      "code": "V1.1.2",
+      "name_de": "Bedrohungsmodellierung bei jeder Designänderung",
+      "description_de": "Bei jeder Designänderung oder Sprintplanung wird eine Bedrohungsmodellierung durchgeführt, um Bedrohungen zu erkennen und Gegenmaßnahmen auszuwählen (L2)."
+    },
+    {
+      "code": "V1.1.5",
+      "name_de": "Definition aller Anwendungskomponenten",
+      "description_de": "Alle Anwendungskomponenten sind hinsichtlich der fachlichen und sicherheitsbezogenen Funktionen beschrieben, die sie bereitstellen (L2)."
+    },
+    {
+      "code": "V2",
+      "name_de": "Authentifizierung",
+      "description_de": "Anforderungen an die Überprüfung der Identität von Benutzern, Diensten oder Geräten, die auf die Anwendung zugreifen."
+    },
+    {
+      "code": "V2.1",
+      "name_de": "Passwortsicherheit",
+      "description_de": "Anforderungen an die sichere Speicherung von Passwörtern und an Passwortrichtlinien."
+    },
+    {
+      "code": "V2.2",
+      "name_de": "Allgemeine Sicherheit von Authentifikatoren",
+      "description_de": "Anforderungen an die Austauschbarkeit von Authentifikatoren, die Widerstandsfähigkeit gegen Brute-Force-Angriffe und die Erkennung von Standard-Anmeldedaten."
+    },
+    {
+      "code": "V2.1.1",
+      "name_de": "Mindestlänge von 12 Zeichen für Benutzerpasswörter",
+      "description_de": "Von Benutzern festgelegte Passwörter umfassen nach dem Zusammenfassen von Leerzeichen mindestens 12 Zeichen (L1)."
+    },
+    {
+      "code": "V2.1.7",
+      "name_de": "Abgleich von Passwörtern mit kompromittierten Passwörtern",
+      "description_de": "Bei der Registrierung eingegebene Passwörter werden gegen eine Liste bekannter kompromittierter Passwörter geprüft (L1)."
+    },
+    {
+      "code": "V2.2.1",
+      "name_de": "Wirksame Anti-Automatisierungsmaßnahmen gegen Credential Stuffing",
+      "description_de": "Anti-Automatisierungsmaßnahmen wehren das Testen kompromittierter Anmeldedaten, Brute-Force-Angriffe und Angriffe zur Kontosperrung wirksam ab (L1)."
+    },
+    {
+      "code": "V2.8.1",
+      "name_de": "Festgelegte Gültigkeitsdauer zeitbasierter OTPs",
+      "description_de": "Zeitbasierte Einmalpasswörter (OTPs) haben eine festgelegte Gültigkeitsdauer, nach der sie verfallen (L1)."
+    },
+    {
+      "code": "V2.9.1",
+      "name_de": "Sichere Speicherung kryptografischer Schlüssel für die Verifizierung",
+      "description_de": "Für die Verifizierung genutzte kryptografische Schlüssel werden sicher gespeichert und vor Offenlegung geschützt (L2)."
+    },
+    {
+      "code": "V3",
+      "name_de": "Sitzungsverwaltung",
+      "description_de": "Anforderungen an den sicheren Umgang mit Benutzersitzungen."
+    },
+    {
+      "code": "V3.1",
+      "name_de": "Grundlegende Sicherheit der Sitzungsverwaltung",
+      "description_de": "Anforderungen an die Erzeugung und Handhabung von Sitzungstokens."
+    },
+    {
+      "code": "V3.2",
+      "name_de": "Sitzungsbindung",
+      "description_de": "Anforderungen an die Bindung von Sitzungen, um deren Übernahme (Session Hijacking) zu verhindern."
+    },
+    {
+      "code": "V3.2.1",
+      "name_de": "Neues Sitzungstoken bei der Authentifizierung",
+      "description_de": "Bei der Authentifizierung eines Benutzers wird ein neues Sitzungstoken erzeugt, um Session Fixation zu verhindern (L1)."
+    },
+    {
+      "code": "V3.3.1",
+      "name_de": "Ungültigkeit des Sitzungstokens nach Abmeldung und Ablauf",
+      "description_de": "Abmeldung und Ablauf machen das Sitzungstoken ungültig, sodass weder die Zurück-Schaltfläche noch eine nachgelagerte vertrauende Partei eine authentifizierte Sitzung fortsetzen kann (L1)."
+    },
+    {
+      "code": "V3.4.1",
+      "name_de": "Secure-Attribut für cookiebasierte Sitzungstokens",
+      "description_de": "Bei cookiebasierten Sitzungstokens ist das Secure-Attribut gesetzt (L1)."
+    },
+    {
+      "code": "V3.5.1",
+      "name_de": "Widerruf von OAuth-Tokens durch Benutzer",
+      "description_de": "Benutzer können OAuth-Tokens widerrufen, die Vertrauensbeziehungen zu verknüpften Anwendungen begründen (L2)."
+    },
+    {
+      "code": "V3.7.1",
+      "name_de": "Erneute Authentifizierung vor sensiblen Transaktionen",
+      "description_de": "Vor sensiblen Transaktionen oder Kontoänderungen stellt die Anwendung eine vollständige, gültige Anmeldesitzung sicher oder verlangt eine erneute Authentifizierung bzw. eine zusätzliche Verifizierung (L1)."
+    },
+    {
+      "code": "V4",
+      "name_de": "Zugriffskontrolle",
+      "description_de": "Anforderungen an die Durchsetzung von Zugriffsrichtlinien auf einer vertrauenswürdigen Serviceschicht."
+    },
+    {
+      "code": "V4.1",
+      "name_de": "Allgemeiner Entwurf der Zugriffskontrolle",
+      "description_de": "Anforderungen an allgemeine Entwurfsprinzipien der Zugriffskontrolle."
+    },
+    {
+      "code": "V4.2",
+      "name_de": "Zugriffskontrolle auf Operationsebene",
+      "description_de": "Anforderungen an die Prüfung, ob Benutzer über die für eine Aktion erforderlichen Berechtigungen verfügen."
+    },
+    {
+      "code": "V4.1.1",
+      "name_de": "Durchsetzung von Zugriffsregeln auf einer vertrauenswürdigen Serviceschicht",
+      "description_de": "Zugriffsregeln werden auf einer vertrauenswürdigen Serviceschicht und nicht auf Clientseite durchgesetzt (L1)."
+    },
+    {
+      "code": "V4.1.2",
+      "name_de": "Manipulationsschutz für Attribute der Zugriffskontrolle",
+      "description_de": "Benutzer- und Datenattribute sowie Richtlinieninformationen, auf denen die Zugriffskontrolle beruht, können von Endbenutzern nicht verändert werden (L1)."
+    },
+    {
+      "code": "V4.1.3",
+      "name_de": "Prinzip der minimalen Rechtevergabe",
+      "description_de": "Das Prinzip der minimalen Rechte wird umgesetzt: Benutzer erhalten nur Zugriff auf Funktionen, Dateien, URLs, Controller, Dienste und sonstige Ressourcen, für die sie ausdrücklich berechtigt sind (L1)."
+    },
+    {
+      "code": "V4.2.1",
+      "name_de": "Schutz sensibler Daten und APIs vor IDOR-Angriffen",
+      "description_de": "Sensible Daten und APIs sind gegen Angriffe über unsichere direkte Objektreferenzen (IDOR) geschützt, die auf das Anlegen, Lesen, Ändern oder Löschen von Datensätzen zielen (L1)."
+    },
+    {
+      "code": "V4.3.1",
+      "name_de": "Multi-Faktor-Authentifizierung für Administrationsschnittstellen",
+      "description_de": "Administrationsschnittstellen nutzen eine angemessene Multi-Faktor-Authentifizierung, um unbefugte Nutzung zu verhindern (L1)."
+    },
+    {
+      "code": "V5",
+      "name_de": "Validierung, Bereinigung und Kodierung",
+      "description_de": "Anforderungen an Eingabevalidierung, Ausgabekodierung und parametrisierte Abfragen."
+    },
+    {
+      "code": "V5.1",
+      "name_de": "Eingabevalidierung",
+      "description_de": "Anforderungen an eine Positivvalidierung von Eingaben und die Durchsetzung von Datentypen."
+    },
+    {
+      "code": "V5.2",
+      "name_de": "Bereinigung und Sandboxing",
+      "description_de": "Anforderungen an die Bereinigung nicht vertrauenswürdiger HTML-Eingaben und eine sichere Darstellung."
+    },
+    {
+      "code": "V5.1.1",
+      "name_de": "Abwehr von HTTP Parameter Pollution",
+      "description_de": "Die Anwendung ist gegen HTTP-Parameter-Pollution-Angriffe geschützt, insbesondere wenn das Framework nicht nach der Herkunft von Anfrageparametern unterscheidet (L1)."
+    },
+    {
+      "code": "V5.2.1",
+      "name_de": "Bereinigung nicht vertrauenswürdiger HTML-Eingaben",
+      "description_de": "Nicht vertrauenswürdige HTML-Eingaben, etwa aus WYSIWYG-Editoren, werden mit einer HTML-Sanitizer-Bibliothek oder einer Framework-Funktion zuverlässig bereinigt (L1)."
+    },
+    {
+      "code": "V5.3.1",
+      "name_de": "Kontextgerechte Ausgabekodierung",
+      "description_de": "Die Ausgabekodierung ist auf den jeweiligen Interpreter und Kontext abgestimmt, um XSS zu verhindern (L1)."
+    },
+    {
+      "code": "V5.3.4",
+      "name_de": "Parametrisierte Datenbankabfragen",
+      "description_de": "Datenabfragen und Datenbankzugriffe verwenden parametrisierte Abfragen, ORMs oder Entity-Frameworks oder sind auf andere Weise gegen SQL-Injection geschützt (L1)."
+    },
+    {
+      "code": "V5.5.1",
+      "name_de": "Integritätsschutz oder Verschlüsselung serialisierter Objekte",
+      "description_de": "Serialisierte Objekte sind durch Integritätsprüfungen oder Verschlüsselung geschützt, um das Einschleusen bösartiger Objekte und Datenmanipulation zu verhindern (L1)."
+    },
+    {
+      "code": "V6",
+      "name_de": "Kryptografie im Ruhezustand",
+      "description_de": "Anforderungen an den korrekten Einsatz von Kryptografie zum Schutz sensibler Daten."
+    },
+    {
+      "code": "V6.1",
+      "name_de": "Datenklassifizierung",
+      "description_de": "Anforderungen an die Klassifizierung von Daten, damit angemessene Schutzmaßnahmen angewendet werden."
+    },
+    {
+      "code": "V6.2",
+      "name_de": "Algorithmen",
+      "description_de": "Anforderungen an den Einsatz zugelassener und aktueller kryptografischer Algorithmen."
+    },
+    {
+      "code": "V6.1.1",
+      "name_de": "Verschlüsselte Speicherung regulierter personenbezogener Daten",
+      "description_de": "Regulierte private Daten wie personenbezogene Daten, besonders schutzwürdige Informationen oder voraussichtlich der DSGVO unterliegende Daten werden im Ruhezustand verschlüsselt gespeichert (L2)."
+    },
+    {
+      "code": "V6.2.1",
+      "name_de": "Sicheres Fehlverhalten kryptografischer Module",
+      "description_de": "Kryptografische Module schlagen sicher fehl, und Fehler werden so behandelt, dass keine Padding-Oracle-Angriffe möglich sind (L1)."
+    },
+    {
+      "code": "V6.2.5",
+      "name_de": "Verzicht auf unsichere Blockmodi, Padding-Verfahren, Chiffren und Hashalgorithmen",
+      "description_de": "Unsichere Blockmodi (ECB), Padding-Verfahren (PKCS#1 v1.5), Chiffren mit kleiner Blockgröße (Triple-DES, Blowfish) und schwache Hashalgorithmen (MD5, SHA1) werden nicht verwendet (L1)."
+    },
+    {
+      "code": "V6.3.1",
+      "name_de": "Erzeugung von Zufallswerten mit einem CSPRNG",
+      "description_de": "Zufallszahlen, zufällige Dateinamen, GUIDs und Zeichenketten werden mit dem zugelassenen kryptografisch sicheren Zufallszahlengenerator (CSPRNG) des Kryptomoduls erzeugt (L2)."
+    },
+    {
+      "code": "V6.4.1",
+      "name_de": "Lösung für das Schlüsselmanagement",
+      "description_de": "Eine Lösung für das Secrets-Management, etwa ein Key Vault, wird genutzt, um Geheimnisse sicher zu erzeugen, zu speichern, den Zugriff darauf zu steuern und sie zu vernichten (L2)."
+    },
+    {
+      "code": "V7",
+      "name_de": "Fehlerbehandlung und Protokollierung",
+      "description_de": "Anforderungen an eine sichere Fehlerbehandlung und eine Protokollierung, die zur Erkennung von Sicherheitsvorfällen ausreicht."
+    },
+    {
+      "code": "V7.1",
+      "name_de": "Protokollinhalte",
+      "description_de": "Anforderungen an die Protokollierung sicherheitsrelevanter Ereignisse."
+    },
+    {
+      "code": "V7.2",
+      "name_de": "Protokollverarbeitung",
+      "description_de": "Anforderungen an die sichere Verarbeitung und Speicherung von Protokollen."
+    },
+    {
+      "code": "V7.1.1",
+      "name_de": "Keine Protokollierung von Anmeldedaten oder Zahlungsdaten",
+      "description_de": "Die Anwendung protokolliert weder Anmeldedaten noch Zahlungsdaten; Sitzungstokens erscheinen in Protokollen höchstens in nicht umkehrbar gehashter Form (L1)."
+    },
+    {
+      "code": "V7.1.2",
+      "name_de": "Keine Protokollierung sonstiger sensibler Daten",
+      "description_de": "Weitere Daten, die nach örtlichem Datenschutzrecht oder der Sicherheitsrichtlinie als sensibel gelten, gelangen nicht in die Protokolle (L2)."
+    },
+    {
+      "code": "V7.2.1",
+      "name_de": "Protokollierung von Authentifizierungsentscheidungen ohne sensible Daten",
+      "description_de": "Jede Authentifizierungsentscheidung wird mit den für Sicherheitsuntersuchungen nötigen Metadaten der Anfrage protokolliert, ohne Sitzungstokens oder Passwörter zu speichern (L2)."
+    },
+    {
+      "code": "V7.3.1",
+      "name_de": "Kodierung von Protokolldaten gegen Log Injection",
+      "description_de": "Alle Protokollierungskomponenten kodieren Daten angemessen, um Log Injection zu verhindern (L2)."
+    },
+    {
+      "code": "V7.4.1",
+      "name_de": "Generische Fehlermeldung bei unerwarteten Fehlern",
+      "description_de": "Bei unerwarteten oder sicherheitskritischen Fehlern wird eine allgemeine Meldung angezeigt, gegebenenfalls mit einer eindeutigen Kennung für den Support (L1)."
+    },
+    {
+      "code": "V8",
+      "name_de": "Datenschutz",
+      "description_de": "Anforderungen an den Schutz sensibler Daten vor unbefugtem Zugriff und Offenlegung."
+    },
+    {
+      "code": "V8.1",
+      "name_de": "Allgemeiner Datenschutz",
+      "description_de": "Anforderungen an allgemeine Maßnahmen zum Schutz von Daten."
+    },
+    {
+      "code": "V8.2",
+      "name_de": "Clientseitiger Datenschutz",
+      "description_de": "Anforderungen an den Schutz von Daten auf der Clientseite."
+    },
+    {
+      "code": "V8.1.1",
+      "name_de": "Schutz sensibler Daten vor Zwischenspeicherung in Serverkomponenten",
+      "description_de": "Die Anwendung verhindert, dass sensible Daten in Serverkomponenten wie Load Balancern oder Anwendungscaches zwischengespeichert werden (L2)."
+    },
+    {
+      "code": "V8.1.2",
+      "name_de": "Schutz zwischengespeicherter und temporärer Kopien sensibler Daten",
+      "description_de": "Auf dem Server zwischengespeicherte oder temporäre Kopien sensibler Daten sind vor unbefugtem Zugriff geschützt oder werden nach dem Zugriff des berechtigten Benutzers gelöscht (L2)."
+    },
+    {
+      "code": "V8.2.1",
+      "name_de": "Ausreichende Anti-Caching-Header",
+      "description_de": "Die Anwendung setzt ausreichende Anti-Caching-Header, damit moderne Browser keine sensiblen Daten zwischenspeichern (L1)."
+    },
+    {
+      "code": "V8.3.1",
+      "name_de": "Übermittlung sensibler Daten im HTTP-Body oder in Headern",
+      "description_de": "Sensible Daten werden im HTTP-Nachrichtenrumpf oder in Headern an den Server übertragen; Query-String-Parameter enthalten bei keiner HTTP-Methode sensible Daten (L1)."
+    },
+    {
+      "code": "V8.3.4",
+      "name_de": "Identifikation aller sensiblen Daten der Anwendung",
+      "description_de": "Alle von der Anwendung erzeugten und verarbeiteten sensiblen Daten sind identifiziert, und es gibt eine Richtlinie für den Umgang mit ihnen (L1)."
+    },
+    {
+      "code": "V9",
+      "name_de": "Kommunikation",
+      "description_de": "Anforderungen an die Absicherung von Kommunikationskanälen."
+    },
+    {
+      "code": "V9.1",
+      "name_de": "Sicherheit der Client-Kommunikation",
+      "description_de": "Anforderungen an die Absicherung der Kommunikation zwischen Client und Server mittels TLS."
+    },
+    {
+      "code": "V9.2",
+      "name_de": "Sicherheit der Server-Kommunikation",
+      "description_de": "Anforderungen an die Absicherung der Kommunikation zwischen Servern."
+    },
+    {
+      "code": "V9.1.1",
+      "name_de": "TLS für alle Client-Verbindungen",
+      "description_de": "Für alle Client-Verbindungen wird TLS genutzt, ohne Rückfall auf unsichere oder unverschlüsselte Kommunikation (L1)."
+    },
+    {
+      "code": "V9.1.2",
+      "name_de": "Ausschließlich starke Cipher Suites",
+      "description_de": "Es sind nur starke Cipher Suites aktiviert, wobei die stärksten bevorzugt werden; geprüft wird dies mit aktuellen TLS-Testwerkzeugen (L1)."
+    },
+    {
+      "code": "V9.1.3",
+      "name_de": "Nur aktuell empfohlene TLS-Versionen",
+      "description_de": "Es sind nur die aktuell empfohlenen Versionen des TLS-Protokolls aktiviert, etwa TLS 1.2 und TLS 1.3 (L1)."
+    },
+    {
+      "code": "V9.2.1",
+      "name_de": "Vertrauenswürdige TLS-Zertifikate für Serververbindungen",
+      "description_de": "Verbindungen vom und zum Server nutzen vertrauenswürdige TLS-Zertifikate, und der Server lehnt Verbindungen zu nicht vertrauenswürdigen Endpunkten ab (L2)."
+    },
+    {
+      "code": "V10",
+      "name_de": "Schadcode",
+      "description_de": "Anforderungen, die sicherstellen, dass der Code keine schädlichen Funktionen enthält."
+    },
+    {
+      "code": "V10.1",
+      "name_de": "Code-Integrität",
+      "description_de": "Anforderungen an die Sicherstellung der Integrität des Anwendungscodes."
+    },
+    {
+      "code": "V10.2",
+      "name_de": "Suche nach Schadcode",
+      "description_de": "Anforderungen an die Prüfung, dass der Code keine Hintertüren, Zeitbomben oder anderen Schadcode enthält."
+    },
+    {
+      "code": "V10.1.1",
+      "name_de": "Einsatz eines Code-Analysewerkzeugs",
+      "description_de": "Ein Code-Analysewerkzeug wird eingesetzt, das potenziell schädlichen Code wie Zeitfunktionen, unsichere Dateioperationen und verdächtige Netzwerkverbindungen erkennt (L3)."
+    },
+    {
+      "code": "V10.2.1",
+      "name_de": "Keine Hintertüren in Quellcode und Drittbibliotheken",
+      "description_de": "Quellcode und Drittbibliotheken der Anwendung enthalten keine unautorisierten Funktionen zur Rückmeldung an Dritte (Phone Home) oder zur Datensammlung (L2)."
+    },
+    {
+      "code": "V10.3.1",
+      "name_de": "Sichere und signierte automatische Updates",
+      "description_de": "Verfügt die Anwendung client- oder serverseitig über eine automatische Updatefunktion, werden Updates über sichere Kanäle bezogen und sind digital signiert (L1)."
+    },
+    {
+      "code": "V11",
+      "name_de": "Geschäftslogik",
+      "description_de": "Anforderungen, die sicherstellen, dass Abläufe der Geschäftslogik in der richtigen Reihenfolge, in realistischer menschlicher Geschwindigkeit und ohne Umgehung verarbeitet werden."
+    },
+    {
+      "code": "V11.1",
+      "name_de": "Sicherheit der Geschäftslogik",
+      "description_de": "Anforderungen an den Schutz der Geschäftslogik vor Missbrauch und Manipulation."
+    },
+    {
+      "code": "V11.1.1",
+      "name_de": "Verarbeitung von Geschäftsabläufen in fester Schrittfolge",
+      "description_de": "Die Anwendung verarbeitet Geschäftsabläufe eines Benutzers nur in der vorgesehenen Schrittfolge, ohne dass Schritte übersprungen werden können (L1)."
+    },
+    {
+      "code": "V11.1.2",
+      "name_de": "Verarbeitung von Geschäftsabläufen in realistischer menschlicher Zeit",
+      "description_de": "Die Anwendung verarbeitet Geschäftsabläufe nur, wenn alle Schritte in realistischer menschlicher Zeit erfolgen, um automatisierte Angriffe zu verhindern (L1)."
+    },
+    {
+      "code": "V11.1.5",
+      "name_de": "Grenzwerte und Validierungen der Geschäftslogik gegen Geschäftsrisiken",
+      "description_de": "Die Anwendung verfügt über Grenzwerte oder Validierungen in der Geschäftslogik, die vor wahrscheinlichen, etwa in der Bedrohungsmodellierung erkannten Geschäftsrisiken und Bedrohungen schützen (L1)."
+    },
+    {
+      "code": "V11.1.6",
+      "name_de": "Keine TOCTOU-Probleme zwischen Prüfung und Verwendung",
+      "description_de": "Sensible Operationen der Geschäftslogik sind frei von TOCTOU-Problemen und anderen Race Conditions (L2)."
+    },
+    {
+      "code": "V12",
+      "name_de": "Dateien und Ressourcen",
+      "description_de": "Anforderungen an das sichere Hochladen, Speichern und Ausliefern von Dateien aus nicht vertrauenswürdigen Quellen."
+    },
+    {
+      "code": "V12.1",
+      "name_de": "Datei-Upload",
+      "description_de": "Anforderungen an die sichere Verarbeitung hochgeladener Dateien."
+    },
+    {
+      "code": "V12.3",
+      "name_de": "Dateiausführung",
+      "description_de": "Anforderungen, die die Ausführung hochgeladener Dateien verhindern."
+    },
+    {
+      "code": "V12.1.1",
+      "name_de": "Ablehnung großer Dateien zum Schutz vor Speicherüberlauf und Denial of Service",
+      "description_de": "Die Anwendung nimmt keine großen Dateien an, die den Speicher füllen oder einen Denial of Service auslösen könnten (L1)."
+    },
+    {
+      "code": "V12.1.2",
+      "name_de": "Prüfung komprimierter Dateien auf maximale entpackte Größe",
+      "description_de": "Vor dem Entpacken prüft die Anwendung komprimierte Dateien auf die maximal zulässige entpackte Größe und die maximale Anzahl enthaltener Dateien (L2)."
+    },
+    {
+      "code": "V12.3.1",
+      "name_de": "Keine direkte Verwendung von Dateinamen-Metadaten der Benutzer im Dateisystem",
+      "description_de": "Vom Benutzer übermittelte Dateinamen-Metadaten werden nicht direkt von System- oder Framework-Dateisystemen verwendet; eine URL-API schützt vor Path Traversal (L1)."
+    },
+    {
+      "code": "V12.4.1",
+      "name_de": "Speicherung nicht vertrauenswürdiger Dateien außerhalb des Web-Roots",
+      "description_de": "Dateien aus nicht vertrauenswürdigen Quellen werden außerhalb des Web-Roots mit eingeschränkten Berechtigungen abgelegt (L1)."
+    },
+    {
+      "code": "V13",
+      "name_de": "API und Webdienste",
+      "description_de": "Anforderungen an die Absicherung von APIs und Webdiensten, darunter REST, GraphQL, SOAP und WebSocket."
+    },
+    {
+      "code": "V13.1",
+      "name_de": "Allgemeine Sicherheit von Webdiensten",
+      "description_de": "Anforderungen an allgemeine Sicherheitsmaßnahmen für Webdienste."
+    },
+    {
+      "code": "V13.2",
+      "name_de": "RESTful-Webdienste",
+      "description_de": "Spezifische Anforderungen an RESTful-Webdienste."
+    },
+    {
+      "code": "V13.1.1",
+      "name_de": "Einheitliche Kodierungen und Parser gegen Parsing-Angriffe",
+      "description_de": "Alle Anwendungskomponenten verwenden dieselben Kodierungen und Parser, um Angriffe zu vermeiden, die unterschiedliches Verhalten beim Parsen von URIs oder Dateien ausnutzen (L1)."
+    },
+    {
+      "code": "V13.1.3",
+      "name_de": "Keine sensiblen Informationen in API-URLs",
+      "description_de": "API-URLs legen keine sensiblen Informationen wie API-Schlüssel oder Sitzungstokens offen (L1)."
+    },
+    {
+      "code": "V13.2.1",
+      "name_de": "Zulässige RESTful-HTTP-Methoden je Benutzer und Aktion",
+      "description_de": "Aktivierte RESTful-HTTP-Methoden sind für den jeweiligen Benutzer bzw. die Aktion zulässig; beispielsweise können normale Benutzer DELETE oder PUT nicht auf geschützte APIs oder Ressourcen anwenden (L1)."
+    },
+    {
+      "code": "V13.2.2",
+      "name_de": "Validierung mit JSON-Schema vor Annahme der Eingabe",
+      "description_de": "Eingaben werden erst nach erfolgreicher Validierung gegen ein JSON-Schema angenommen (L1)."
+    },
+    {
+      "code": "V13.4.1",
+      "name_de": "Allowlist für GraphQL- und Datenschichtabfragen zur Begrenzung von Komplexität und Tiefe",
+      "description_de": "Eine Allowlist für Abfragen oder eine Kombination aus Tiefen- und Mengenbegrenzung verhindert Denial of Service durch GraphQL- oder Datenschicht-Ausdrücke (L2)."
+    },
+    {
+      "code": "V14",
+      "name_de": "Konfiguration",
+      "description_de": "Anforderungen an die sichere Konfiguration von Anwendung, Frameworks, Server und Plattform."
+    },
+    {
+      "code": "V14.1",
+      "name_de": "Build und Deployment",
+      "description_de": "Anforderungen an sichere Build- und Deployment-Pipelines."
+    },
+    {
+      "code": "V14.2",
+      "name_de": "Abhängigkeiten",
+      "description_de": "Anforderungen an die sichere Verwaltung von Anwendungsabhängigkeiten."
+    },
+    {
+      "code": "V14.1.1",
+      "name_de": "Sichere und reproduzierbare Build- und Deployment-Prozesse",
+      "description_de": "Build und Deployment der Anwendung erfolgen sicher und reproduzierbar, etwa durch CI/CD-Automatisierung, automatisiertes Konfigurationsmanagement und automatisierte Deployment-Skripte (L2)."
+    },
+    {
+      "code": "V14.2.1",
+      "name_de": "Aktualität aller Komponenten",
+      "description_de": "Alle Komponenten sind aktuell; vorzugsweise prüft ein Dependency Checker dies beim Build bzw. beim Kompilieren (L1)."
+    },
+    {
+      "code": "V14.2.2",
+      "name_de": "Entfernung nicht benötigter Funktionen, Dokumentation, Beispielanwendungen und Konfigurationen",
+      "description_de": "Nicht benötigte Funktionen, Dokumentation, Beispielanwendungen und Konfigurationen sind entfernt (L1)."
+    },
+    {
+      "code": "V14.3.2",
+      "name_de": "Deaktivierte Debug-Modi in der Produktion",
+      "description_de": "Debug-Modi von Web- oder Anwendungsservern und Frameworks sind in der Produktion abgeschaltet, sodass Debug-Funktionen, Entwicklerkonsolen und unbeabsichtigte sicherheitsrelevante Offenlegungen entfallen (L1)."
+    },
+    {
+      "code": "V14.4.1",
+      "name_de": "Content-Type-Header mit sicherem Zeichensatz",
+      "description_de": "Jede HTTP-Antwort enthält einen Content-Type-Header mit einem sicheren Zeichensatz wie UTF-8 oder ISO-8859-1 (L1)."
+    }
+  ]
+}

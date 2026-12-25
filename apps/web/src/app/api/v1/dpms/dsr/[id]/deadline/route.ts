@@ -50,12 +50,12 @@ export const GET = withErrorHandler(async function GET(
       urgency: d.urgency,
       hint:
         d.urgency === "red"
-          ? "Kritisch. Antwort priorisieren."
+          ? "Critical. Prioritise the response."
           : d.urgency === "orange"
-            ? "Zeit wird knapp -- Extension dokumentieren falls noetig."
+            ? "Time is running out — document an extension if needed."
             : d.urgency === "yellow"
-              ? "Frist im Blick behalten."
-              : "Ausreichend Zeit.",
+              ? "Keep an eye on the deadline."
+              : "Sufficient time.",
     },
   });
 });

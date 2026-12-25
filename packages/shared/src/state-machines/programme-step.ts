@@ -1,11 +1,11 @@
 // Programme Step State Machine
 //
-// Bezug: docs/isms-bcms/10-programme-cockpit-implementation-plan.md §3.2
+// Reference: docs/isms-bcms/10-programme-cockpit-implementation-plan.md §3.2
 //
 // Lifecycle:
 //   pending → in_progress → review → completed
 //   pending → blocked ⇄ in_progress
-//   * → skipped (mit Skip-Reason)
+//   * → skipped (with skip reason)
 //   * → cancelled (admin only)
 
 export const PROGRAMME_STEP_STATUSES = [
@@ -35,7 +35,7 @@ export const PROGRAMME_STEP_TRANSITIONS: Record<
 export interface StepTransitionInput {
   from: ProgrammeStepStatus;
   to: ProgrammeStepStatus;
-  /** Begründung für skip oder block (Pflichtfeld). */
+  /** Justification for skip or block (mandatory field). */
   reason?: string;
 }
 
@@ -100,7 +100,7 @@ export interface StepStartPreconditionResult {
 }
 
 /**
- * Vor `pending → in_progress`: alle Prerequisites müssen `completed` oder `skipped` sein.
+ * Before `pending → in_progress`: all prerequisites must be `completed` or `skipped`.
  */
 export function assertCanStartStep(
   input: StepStartPreconditionInput,
@@ -136,7 +136,7 @@ export interface StepReviewPreconditionResult {
 }
 
 /**
- * Vor `in_progress → review`: ausreichend Evidence-Links angehängt.
+ * Before `in_progress → review`: enough evidence links attached.
  */
 export function assertCanReviewStep(
   input: StepReviewPreconditionInput,
@@ -188,19 +188,19 @@ export interface NextActionItem {
 
 export interface NextBestActionsInput {
   steps: StepCandidate[];
-  /** ISO Datum YYYY-MM-DD; default = today */
+  /** ISO date YYYY-MM-DD; default = today */
   today?: string;
-  /** Begrenzt die Liste */
+  /** Limits the list */
   limit?: number;
 }
 
 /**
- * Liefert die nächsten N empfohlenen Aktionen, priorisiert nach:
- *   1. überfällig (priority 100+)
- *   2. blocked → unblocking ist Top-Priorität
+ * Returns the next N recommended actions, prioritised by:
+ *   1. overdue (priority 100+)
+ *   2. blocked → unblocking is top priority
  *   3. in_progress + unassigned (priority 80)
- *   4. due in ≤ 7 Tagen (priority 70-90)
- *   5. nächste pending mit erfüllten Prerequisites (priority 50-60)
+ *   4. due in ≤ 7 days (priority 70-90)
+ *   5. next pending with fulfilled prerequisites (priority 50-60)
  */
 export function computeNextBestActions(
   input: NextBestActionsInput,

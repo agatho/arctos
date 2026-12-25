@@ -132,6 +132,16 @@ export const evidenceFreshnessCheck = withCronInstrumentation(
               `Configured maximum age: ${config.maxAgeDays} days.`
             : `Last evidence is ${daysSinceLastRun} day(s) old; the ` +
               `configured maximum is ${config.maxAgeDays} days.`;
+        const isNeverTested = stage === "never";
+        const isStale = stage === "stale";
+        const baseTemplateData = {
+          title,
+          message,
+          connectorId: config.connectorId,
+          maxAgeDays: config.maxAgeDays,
+          daysSinceLastRun,
+          stage,
+        };
 
         for (const userId of recipients) {
           const written = await insertNotification(
@@ -145,14 +155,24 @@ export const evidenceFreshnessCheck = withCronInstrumentation(
               message,
               channel: "both",
               templateKey: "control_status_changed",
-              templateData: {
-                title,
-                message,
-                connectorId: config.connectorId,
-                maxAgeDays: config.maxAgeDays,
-                daysSinceLastRun,
-                stage,
-              },
+              // Three stages, three bodies: a connector that never ran has
+              // no age to report, so it gets its own branch.
+              templateData: isNeverTested
+                ? {
+                    ...baseTemplateData,
+                    bodyKey: "evidence_freshness_never_tested",
+                    bodyParams: { maxAgeDays: config.maxAgeDays },
+                  }
+                : {
+                    ...baseTemplateData,
+                    bodyKey: isStale
+                      ? "evidence_freshness_stale"
+                      : "evidence_freshness_warning",
+                    bodyParams: {
+                      maxAgeDays: config.maxAgeDays,
+                      days: daysSinceLastRun ?? 0,
+                    },
+                  },
               scheduledFor: now,
             },
             {

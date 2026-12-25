@@ -2,7 +2,7 @@
   "languageConfig": "Sprachkonfiguration",
   "languageConfigDesc": "Konfigurieren Sie die aktiven Sprachen und verwalten Sie Inhaltsübersetzungen für Ihre Organisation.",
   "activeLanguages": "Aktive Sprachen",
-  "addLanguage": "Sprache hinzufuegen",
+  "addLanguage": "Sprache hinzufügen",
   "addLanguageDesc": "Aktivieren Sie eine zusätzliche Sprache für Inhaltsübersetzungen.",
   "selectLanguage": "Sprache auswählen",
   "activate": "Aktivieren",
@@ -55,14 +55,51 @@
   "importComplete": "Import abgeschlossen",
   "imported": "Importiert",
   "showErrors": "Fehler anzeigen",
-  "fileTooLarge": "Datei zu gross (max. 50MB).",
+  "fileTooLarge": "Datei zu groß (max. 50MB).",
   "notTranslated": "Nicht übersetzt",
   "copyFromPrimary": "Von Primärsprache kopieren",
   "translateAll": "Alle übersetzen",
   "save": "Speichern",
   "saved": "Gespeichert",
   "contentLanguage": "Inhaltssprache",
-  "contentLanguageDesc": "Wählen Sie die bevorzugte Sprache für Inhalte (unabhängig von der Oberflaechensprache).",
+  "contentLanguageDesc": "Wählen Sie die bevorzugte Sprache für Inhalte (unabhängig von der Oberflächensprache).",
   "useOrgDefault": "Organisationsstandard verwenden",
-  "languagePreference": "Spracheinstellung"
+  "languagePreference": "Spracheinstellung",
+  "entityTypes": {
+    "risk": "Risiko",
+    "control": "Kontrolle",
+    "process": "Prozess",
+    "document": "Dokument",
+    "finding": "Feststellung",
+    "incident": "Vorfall"
+  },
+  "entityTypesPlural": {
+    "risk": "Risiken",
+    "control": "Kontrollen",
+    "process": "Prozesse",
+    "document": "Dokumente",
+    "finding": "Feststellungen",
+    "incident": "Vorfälle"
+  },
+  "queueStatus": {
+    "missing": "Fehlende Übersetzungen",
+    "draft": "Entwurf (Prüfung nötig)",
+    "outdated": "Veraltet",
+    "verified": "Geprüft"
+  },
+  "indicator": {
+    "missing": "{count, plural, one {# fehlt} other {# fehlen}}"
+  },
+  "timeZone": {
+    "title": "Zeitzone",
+    "description": "Zeitpunkte in Benachrichtigungen, E-Mails und PDFs (z. B. die 72-Stunden-Frist einer Datenpanne) werden in dieser Zeitzone angezeigt.",
+    "label": "Zeitzone der Organisation",
+    "saved": "Zeitzone gespeichert.",
+    "saveFailed": "Die Zeitzone konnte nicht gespeichert werden."
+  },
+  "importErrors": {
+    "invalid_target": "Unbekannter Objekttyp oder unbekanntes Feld.",
+    "entity_not_found": "Das Objekt wurde nicht gefunden.",
+    "write_failed": "Die Übersetzung konnte nicht gespeichert werden."
+  }
 }

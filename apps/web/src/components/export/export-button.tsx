@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,6 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -41,6 +43,8 @@ export function ExportButton({
   exportEndpoint,
 }: ExportButtonProps) {
   const t = useTranslations("import.export");
+  const apiErrorMessage = useApiErrorMessage();
+  const locale = useLocale();
   const [exporting, setExporting] = useState<string | null>(null);
 
   const handleExport = useCallback(
@@ -51,6 +55,8 @@ export function ExportButton({
         const params = new URLSearchParams({
           ...filters,
           format,
+          // [OP-497] The file is written in the interface language.
+          lang: locale,
         });
 
         const endpoint = exportEndpoint ?? `/api/v1/export/${entityType}`;
@@ -58,10 +64,10 @@ export function ExportButton({
         const res = await fetch(`${endpoint}?${params.toString()}`);
 
         if (!res.ok) {
-          const err = await res
-            .json()
-            .catch(() => ({ error: "Export failed" }));
-          toast.error(err.error || "Export failed");
+          const err = await res.json().catch(() => ({ error: t("failed") }));
+          toast.error(
+            apiErrorMessage(apiErrorFromBody(res.status, err), t("failed")),
+          );
           return;
         }
 
@@ -83,14 +89,16 @@ export function ExportButton({
         a.remove();
         window.URL.revokeObjectURL(url);
 
-        toast.success(t("success", { count: "N" }));
+        // [OP-502] The download response carries no record count; the toast
+        // used to interpolate a literal "N" into "{count} records".
+        toast.success(t("downloaded"));
       } catch {
-        toast.error("Export failed");
+        toast.error(t("failed"));
       } finally {
         setExporting(null);
       }
     },
-    [entityType, filters, exportEndpoint, t],
+    [entityType, filters, exportEndpoint, t, locale, apiErrorMessage],
   );
 
   return (

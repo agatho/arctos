@@ -1,6 +1,6 @@
 import { db, importJob } from "@grc/db";
 import { createImportJobSchema } from "@grc/shared";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc, sql, getTableColumns } from "drizzle-orm";
 import { withAuth, paginate, paginatedResponse } from "@/lib/api";
 // [E2E-TRIAGE-2026-09-02] withErrorHandler opens the requestDbStorage.run()
 // frame that withAuth needs to bind the org-pinned connection; without it the
@@ -44,8 +44,10 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const { page, limit, offset } = paginate(req);
 
+  // [OP-367] Without raw_rows: it holds every row of the upload.
+  const { rawRows: _rawRows, ...listColumns } = getTableColumns(importJob);
   const rows = await db
-    .select()
+    .select(listColumns)
     .from(importJob)
     .where(eq(importJob.orgId, ctx.orgId))
     .orderBy(desc(importJob.createdAt))
@@ -57,5 +59,5 @@ export const GET = withErrorHandler(async function GET(req: Request) {
     .from(importJob)
     .where(eq(importJob.orgId, ctx.orgId));
 
-  return Response.json(paginatedResponse(rows, Number(count), page, limit));
+  return paginatedResponse(rows, Number(count), page, limit);
 });

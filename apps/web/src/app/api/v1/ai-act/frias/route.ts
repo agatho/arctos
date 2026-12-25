@@ -7,6 +7,7 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { rejectForeignAiSystem } from "@/lib/ai-act-system";
 
 export const POST = withErrorHandler(async function POST(req: Request) {
   const ctx = await withAuth("admin", "risk_manager", "dpo");
@@ -20,12 +21,19 @@ export const POST = withErrorHandler(async function POST(req: Request) {
       { status: 422 },
     );
 
+  // [OP-540] The system must be one of this organisation's (404 otherwise).
+  const foreignSystem = await rejectForeignAiSystem(
+    ctx.orgId,
+    body.data.aiSystemId,
+  );
+  if (foreignSystem) return foreignSystem;
+
   const result = await withAuditContext(ctx, async (tx) => {
     const [created] = await tx
       .insert(aiFria)
-      // [ARCTOS-FULL-2026-08-31 / Restarbeiten] `mitigationPlan` (Zod) heisst in
-      // der Tabelle `mitigation_measures`; `createdBy` existiert auf `ai_fria`
-      // nicht. Beide Felder gingen beim Spread verloren bzw. waren unbekannt.
+      // [ARCTOS-FULL-2026-08-31 / remaining work] `mitigationPlan` (Zod) is
+      // called `mitigation_measures` in the table; `createdBy` does not exist
+      // on `ai_fria`. Both fields were lost in the spread or were unknown.
       .values({
         orgId: ctx.orgId,
         aiSystemId: body.data.aiSystemId,

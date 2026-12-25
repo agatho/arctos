@@ -58,7 +58,7 @@ export const createRopaEntrySchema = z.object({
   purpose: z.string().min(1),
   legalBasis: z.enum(ropaLegalBasisValues),
   legalBasisDetail: z.string().optional(),
-  controllerOrgId: z.string().uuid().optional(),
+  controllerOrgId: z.string().guid().optional(),
   processorName: z.string().max(500).optional(),
   processingDescription: z.string().optional(),
   retentionPeriod: z.string().max(255).optional(),
@@ -68,7 +68,7 @@ export const createRopaEntrySchema = z.object({
   internationalTransfer: z.boolean().default(false),
   transferCountry: z.string().max(100).optional(),
   transferSafeguard: z.string().max(100).optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   nextReviewDate: z.string().optional(),
 });
 
@@ -123,18 +123,37 @@ export const createDpiaSchema = z.object({
   consultationDate: z.string().optional(),
   nextReviewDate: z.string().optional(),
   dpoOpinion: z.string().optional(),
+  // [OP-525] Codes of the DPIA screening criteria (catalog
+  // `arctos_dpia_criteria`) that the pre-screening found to apply.
+  prescreenCriteria: z
+    .array(z.string().regex(/^[A-Z0-9-]{1,50}$/))
+    .max(50)
+    .refine((codes) => new Set(codes).size === codes.length, {
+      message: "Duplicate criterion",
+    })
+    .optional(),
 });
 
-export const updateDpiaSchema = createDpiaSchema.partial();
+// [OP-525] `.partial()` alone kept the `.default(false)` of
+// dpoConsultationRequired, and Zod 4 applies defaults inside optional
+// fields: every PUT that did not name the field reset it to false.
+export const updateDpiaSchema = createDpiaSchema
+  .extend({ dpoConsultationRequired: z.boolean().optional() })
+  .partial();
 
 export const dpiaStatusTransitionSchema = z.object({
   status: z.enum(dpiaStatusValues),
 });
 
+// [OP-523] A DPIA in progress leaves only for the DPO's review (Art. 35(2)
+// GDPR: the controller seeks the DPO's advice). The former detour through
+// `completed` let an assessment be finished without that review; migration
+// 0530 moved every `completed` DPIA to `pending_dpo_review`, and the status
+// is no longer reachable. The enum value stays for the history.
 export const VALID_DPIA_STATUS_TRANSITIONS: Record<string, string[]> = {
   draft: ["in_progress"],
-  in_progress: ["completed", "pending_dpo_review"],
-  completed: ["pending_dpo_review", "draft"],
+  in_progress: ["pending_dpo_review"],
+  completed: [],
   pending_dpo_review: ["approved", "rejected"],
   approved: [],
   rejected: ["draft"],
@@ -186,7 +205,7 @@ export const createDpiaMeasureSchema = aliasLegacyDescription(
 ).pipe(
   z.object({
     description: z.string().min(1),
-    riskId: z.string().uuid().nullable().optional(),
+    riskId: z.string().guid().nullable().optional(),
     implementationTimeline: z.string().max(255).optional(),
     costOnetime: z.number().min(0).optional(),
     costAnnual: z.number().min(0).optional(),
@@ -209,21 +228,40 @@ export const updateDsrSchema = z.object({
   subjectName: z.string().min(1).max(255).optional(),
   subjectEmail: z.string().email().optional(),
   notes: z.string().optional(),
-  handlerId: z.string().uuid().nullable().optional(),
+  handlerId: z.string().guid().nullable().optional(),
 });
 
 export const dsrStatusTransitionSchema = z.object({
   status: z.enum(dsrStatusValues),
 });
 
+// [OP-523] A rejected request can be reopened (e.g. the identity is proven
+// after all) or closed.
 export const DSR_STATUS_TRANSITIONS: Record<string, string[]> = {
   received: ["verified", "rejected"],
   verified: ["processing"],
   processing: ["response_sent"],
   response_sent: ["closed"],
-  rejected: ["closed"],
+  rejected: ["received", "closed"],
   closed: [],
 };
+
+/**
+ * [OP-523] Art. 12(4) GDPR: a controller that does not act on a request
+ * informs the data subject of the reasons and of the right to lodge a
+ * complaint with a supervisory authority. A rejection therefore needs a
+ * written reason and a recorded notice to the data subject.
+ */
+export function dsrRejectionProblem(input: {
+  rejectionReason?: string | null;
+  subjectNotified?: boolean | null;
+}): "dsr_rejection_reason_required" | "dsr_rejection_notice_required" | null {
+  if (!input.rejectionReason || input.rejectionReason.trim() === "") {
+    return "dsr_rejection_reason_required";
+  }
+  if (input.subjectNotified !== true) return "dsr_rejection_notice_required";
+  return null;
+}
 
 export function isValidDsrTransition(from: string, to: string): boolean {
   return DSR_STATUS_TRANSITIONS[from]?.includes(to) ?? false;
@@ -250,15 +288,15 @@ export const createDataBreachSchema = z.object({
   description: z.string().optional(),
   severity: z.enum(breachSeverityValues).default("medium"),
   detectedAt: z.string().datetime(),
-  incidentId: z.string().uuid().optional(),
+  incidentId: z.string().guid().optional(),
   dataCategoriesAffected: z.array(z.string()).default([]),
   estimatedRecordsAffected: z.number().int().nonnegative().optional(),
   affectedCountries: z.array(z.string()).default([]),
   isDpaNotificationRequired: z.boolean().default(true),
   isIndividualNotificationRequired: z.boolean().default(false),
   containmentMeasures: z.string().optional(),
-  dpoId: z.string().uuid().optional(),
-  assigneeId: z.string().uuid().optional(),
+  dpoId: z.string().guid().optional(),
+  assigneeId: z.string().guid().optional(),
 });
 
 export const updateDataBreachSchema = z.object({
@@ -278,17 +316,20 @@ export const updateDataBreachSchema = z.object({
   containmentMeasures: z.string().optional(),
   remediationMeasures: z.string().optional(),
   lessonsLearned: z.string().optional(),
-  dpoId: z.string().uuid().nullable().optional(),
-  assigneeId: z.string().uuid().nullable().optional(),
+  dpoId: z.string().guid().nullable().optional(),
+  assigneeId: z.string().guid().nullable().optional(),
 });
 
 export const breachStatusTransitionSchema = z.object({
   status: z.enum(breachStatusValues),
 });
 
+// [OP-523] assessing -> closed: the assessment found no notifiable breach
+// (e.g. unlikely to result in a risk, Art. 33(1) GDPR). Allowed only with a
+// written reason, see `breachClosureNeedsReason`.
 export const BREACH_STATUS_TRANSITIONS: Record<string, string[]> = {
   detected: ["assessing"],
-  assessing: ["notifying_dpa", "remediation"],
+  assessing: ["notifying_dpa", "remediation", "closed"],
   notifying_dpa: ["notifying_individuals", "remediation"],
   notifying_individuals: ["remediation"],
   remediation: ["closed"],
@@ -297,6 +338,15 @@ export const BREACH_STATUS_TRANSITIONS: Record<string, string[]> = {
 
 export function isValidBreachTransition(from: string, to: string): boolean {
   return BREACH_STATUS_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+/**
+ * [OP-523] Art. 33(5) GDPR: every breach is documented, including the
+ * facts and the reasoning. Closing a breach straight from the assessment,
+ * without notification and remediation, needs that reasoning in writing.
+ */
+export function breachClosureNeedsReason(from: string, to: string): boolean {
+  return from === "assessing" && to === "closed";
 }
 
 export const createDataBreachNotificationSchema = z.object({
@@ -319,7 +369,7 @@ export const createTiaSchema = z.object({
   schremsIiAssessment: z.string().optional(),
   riskRating: z.enum(tiaRiskRatingValues).default("medium"),
   supportingDocuments: z.string().optional(),
-  responsibleId: z.string().uuid().optional(),
+  responsibleId: z.string().guid().optional(),
   assessmentDate: z.string().optional(),
   nextReviewDate: z.string().optional(),
 });

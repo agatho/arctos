@@ -342,9 +342,9 @@ export const securityIncident = pgTable(
     createdBy: uuid("created_by").references(() => user.id),
     updatedBy: uuid("updated_by").references(() => user.id),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    // STUFE2-E (0454): betroffener Prozessschritt (F14,
-    // GrcElementData.incidents). ON DELETE SET NULL — ein Vorfall bleibt ein
-    // Vorfall, wenn der Schritt aus dem Diagramm verschwindet.
+    // STUFE2-E (0454): affected process step (F14,
+    // GrcElementData.incidents). ON DELETE SET NULL — an incident remains an
+    // incident when the step disappears from the diagram.
     processStepId: uuid("process_step_id"),
     tags: text("tags")
       .array()
@@ -680,13 +680,13 @@ export const managementReview = pgTable(
     actionItems: jsonb("action_items"),
     minutes: text("minutes"),
     nextReviewDate: date("next_review_date", { mode: "string" }),
-    // Cockpit (0369): Review-Zeitraum für die 9.3-Input-Aggregation.
-    // NULL = seit letztem completed Review (period_start) bzw. review_date
-    // (period_end).
+    // Cockpit (0369): review period for the 9.3 input aggregation.
+    // NULL = since the last completed review (period_start) or review_date
+    // (period_end) respectively.
     periodStart: date("period_start", { mode: "string" }),
     periodEnd: date("period_end", { mode: "string" }),
-    // Cockpit (0369): gesetzt beim Übergang in_progress → completed;
-    // danach ist das Review read-only (Item-Mutationen → 422).
+    // Cockpit (0369): set on the transition in_progress → completed;
+    // afterwards the review is read-only (item mutations → 422).
     completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -704,9 +704,9 @@ export const managementReview = pgTable(
 );
 
 // ══════════════════════════════════════════════════════════════
-// 5b.7 ManagementReviewItem — strukturierte Review-Punkte des
-//      Cockpits (Migration 0369): Kategorie + Feststellung +
-//      Beschluss + optionale Maßnahme (work_item-FK).
+// 5b.7 ManagementReviewItem — structured review items of the
+//      cockpit (Migration 0369): category + observation +
+//      decision + optional measure (work_item FK).
 // ══════════════════════════════════════════════════════════════
 
 export const managementReviewItem = pgTable(
@@ -719,8 +719,8 @@ export const managementReviewItem = pgTable(
     reviewId: uuid("review_id")
       .notNull()
       .references(() => managementReview.id, { onDelete: "cascade" }),
-    // ISO 27001 9.3.2 Input-Kategorie — VARCHAR statt Enum, Zod-validiert
-    // (siehe MANAGEMENT_REVIEW_ITEM_CATEGORIES in @grc/shared)
+    // ISO 27001 9.3.2 input category — VARCHAR instead of an enum, Zod-validated
+    // (see MANAGEMENT_REVIEW_ITEM_CATEGORIES in @grc/shared)
     category: varchar("category", { length: 50 }).notNull(),
     content: text("content").notNull(),
     decision: text("decision"),
@@ -739,8 +739,8 @@ export const managementReviewItem = pgTable(
     updatedBy: uuid("updated_by").references(() => user.id),
   },
   (t) => [
-    // Prefix mgmt_review_item_: "mri_" ist bereits von maturity_roadmap_item
-    // belegt (Indexnamen sind schema-global).
+    // Prefix mgmt_review_item_: "mri_" is already taken by maturity_roadmap_item
+    // (index names are schema-global).
     index("mgmt_review_item_org_idx").on(t.orgId),
     index("mgmt_review_item_review_idx").on(t.reviewId, t.sortOrder),
     index("mgmt_review_item_action_wi_idx").on(t.actionWorkItemId),

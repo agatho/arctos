@@ -17,7 +17,7 @@ export interface DataGovernanceQuality {
 
 export interface DataGovernanceResult {
   completenessPercent: number;
-  biasTestingCoverage: number; // wie viele Cohorts
+  biasTestingCoverage: number; // how many cohorts
   missing: string[];
   hasCriticalGaps: boolean;
   readyForHighRisk: boolean;
@@ -42,7 +42,7 @@ export function assessDataGovernance(
   const missing = checks.filter(([v]) => !v).map(([, k]) => k);
   const completenessPercent = Math.round((passed / checks.length) * 100);
 
-  // Critical gaps: ohne diese kein AI-Act-kompliantes Training
+  // Critical gaps: without these, no AI Act-compliant training
   const criticalMissing = [
     !ctx.hasBiasTestingDone,
     !ctx.hasLegalBasisForTraining,
@@ -187,12 +187,13 @@ export function validateDeclarationOfConformity(
     }
   }
 
-  // Bei annex_vii-Procedure ist notified_body pflicht
+  // With the annex_vii procedure, notified_body is mandatory. The entry is
+  // the field name, like every other entry of `missing`.
   if (
     input.conformityAssessmentProcedure === "annex_vii" &&
     !input.notifiedBodyId
   ) {
-    missing.push("notifiedBodyId (Annex VII erfordert notified body)");
+    missing.push("notifiedBodyId");
   }
 
   return { valid: missing.length === 0, missing };
@@ -201,17 +202,17 @@ export function validateDeclarationOfConformity(
 // ─── Substantial-Change-Detection ─────────────────────────────
 
 export interface ChangeSignal {
-  /** Aenderung an Training-Data-Set */
+  /** Change to the training data set */
   trainingDataChange: boolean;
-  /** Modell-Architektur / Algorithmus geaendert */
+  /** Model architecture / algorithm changed */
   architectureChange: boolean;
-  /** Intended-Purpose geaendert */
+  /** Intended purpose changed */
   purposeChange: boolean;
-  /** Performance-Metrics-Drift ueber Schwellwert */
+  /** Performance metrics drift above threshold */
   performanceDrift: boolean;
-  /** Neue Datenkategorien verarbeitet */
+  /** New data categories processed */
   newDataCategories: boolean;
-  /** Deployment-Context geaendert (z. B. neuer Markt) */
+  /** Deployment context changed (e.g. new market) */
   contextChange: boolean;
 }
 
@@ -220,7 +221,15 @@ export interface SubstantialChangeAssessment {
   isSubstantial: boolean;
   triggeredSignals: string[];
   requiresReassessment: boolean;
+  /** English text of `reasonCode`. */
   reason: string;
+  reasonCode:
+    | "purpose_change"
+    | "architecture_change"
+    | "combined_changes"
+    | "single_minor_change"
+    | "no_changes";
+  reasonParams: Record<string, number>;
 }
 
 export function assessSubstantialChange(
@@ -229,21 +238,30 @@ export function assessSubstantialChange(
   const entries = Object.entries(signals);
   const triggered = entries.filter(([, v]) => v).map(([k]) => k);
 
-  // 1 critical signal (purposeChange, architectureChange) ODER 2+ minor = substantial
+  // 1 critical signal (purposeChange, architectureChange) OR 2+ minor = substantial
   const criticalSignals = signals.purposeChange || signals.architectureChange;
   const isSubstantial = criticalSignals || triggered.length >= 2;
 
   let reason: string;
+  let reasonCode: SubstantialChangeAssessment["reasonCode"];
+  const reasonParams: Record<string, number> = {};
   if (signals.purposeChange) {
-    reason = "purposeChange ist immer substantial -- Re-Assessment pflicht.";
+    reasonCode = "purpose_change";
+    reason =
+      "purposeChange is always substantial: a re-assessment is mandatory.";
   } else if (signals.architectureChange) {
-    reason = "architectureChange ist immer substantial.";
+    reasonCode = "architecture_change";
+    reason = "architectureChange is always substantial.";
   } else if (triggered.length >= 2) {
-    reason = `${triggered.length} Aenderungen kombiniert = substantial.`;
+    reasonCode = "combined_changes";
+    reasonParams.count = triggered.length;
+    reason = `${triggered.length} changes combined = substantial.`;
   } else if (triggered.length === 1) {
-    reason = "Nur 1 Aenderung und nicht critical -- Monitoring reicht.";
+    reasonCode = "single_minor_change";
+    reason = "Only one change and not critical: monitoring is sufficient.";
   } else {
-    reason = "Keine Aenderungen.";
+    reasonCode = "no_changes";
+    reason = "No changes.";
   }
 
   return {
@@ -252,5 +270,7 @@ export function assessSubstantialChange(
     triggeredSignals: triggered,
     requiresReassessment: isSubstantial,
     reason,
+    reasonCode,
+    reasonParams,
   };
 }

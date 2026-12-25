@@ -14,6 +14,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useApiErrorMessage } from "@/lib/api-error-message";
+import { apiErrorFromBody } from "@/lib/api-client";
 
 interface TemplatePack {
   id: string;
@@ -23,17 +25,38 @@ interface TemplatePack {
   frameworkKey: string;
   version: string;
   itemCount: number;
+  // [OP-404] False when no framework catalog stands behind the pack.
+  available: boolean;
   isDefault: boolean;
+}
+
+interface ImportJobRow {
+  id: string;
+  templatePackId: string | null;
+  status: string;
+  totalItems: number | null;
+  processedItems: number | null;
+  createdAt: string;
 }
 
 export default function TemplateLibraryPage() {
   const t = useTranslations("onboarding");
+  const apiErrorMessage = useApiErrorMessage();
   const [applying, setApplying] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const jobs = useQuery<ImportJobRow[]>({
+    queryKey: ["onboarding", "import-jobs"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/import-jobs?limit=20");
+      if (!res.ok) return [];
+      return ((await res.json()).data ?? []) as ImportJobRow[];
+    },
+  });
 
-  // [OP-245 · Gestalt A] Abruf beim Einhängen über `@tanstack/react-query`
-  // statt Effekt plus gespiegeltem Lade- und Datenzustand (Muster aus
-  // Welle 7b, `catalogs/objects/page.tsx`). Eine nicht-ok-Antwort liefert wie
-  // vorher eine leere Liste.
+  // [OP-245 · Shape A] Fetch on mount via `@tanstack/react-query` instead of
+  // an effect plus mirrored loading and data state (pattern from Wave 7b,
+  // `catalogs/objects/page.tsx`). A non-ok response yields an empty list, as
+  // before.
   const { data: packs = [], isPending: loading } = useQuery<TemplatePack[]>({
     queryKey: ["onboarding", "template-packs"],
     queryFn: async () => {
@@ -46,12 +69,23 @@ export default function TemplateLibraryPage() {
 
   const applyPack = async (packId: string) => {
     setApplying(packId);
+    setMessage(null);
     try {
-      await fetch(`/api/v1/template-packs/${packId}/apply`, {
+      const res = await fetch(`/api/v1/template-packs/${packId}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ packId, options: {} }),
       });
+      const json = await res.json().catch(() => ({}));
+      setMessage(
+        res.ok
+          ? t("templates.queued", { count: json.data?.totalItems ?? 0 })
+          : apiErrorMessage(
+              apiErrorFromBody(res.status, json),
+              t("templates.applyFailed"),
+            ),
+      );
+      await jobs.refetch();
     } finally {
       setApplying(null);
     }
@@ -73,6 +107,12 @@ export default function TemplateLibraryPage() {
         </h1>
         <p className="text-muted-foreground">{t("templates.subtitle")}</p>
       </div>
+
+      {message && (
+        <p role="status" className="text-sm">
+          {message}
+        </p>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {packs.map((pack) => (
@@ -106,7 +146,8 @@ export default function TemplateLibraryPage() {
                 <Button
                   size="sm"
                   onClick={() => applyPack(pack.id)}
-                  disabled={applying === pack.id}
+                  disabled={applying === pack.id || !pack.available}
+                  title={pack.available ? undefined : t("templates.noContent")}
                 >
                   {applying === pack.id ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -120,6 +161,33 @@ export default function TemplateLibraryPage() {
           </Card>
         ))}
       </div>
+
+      {(jobs.data ?? []).some((j) => j.templatePackId) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {t("templates.imports")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1 text-sm">
+              {(jobs.data ?? [])
+                .filter((j) => j.templatePackId)
+                .map((j) => {
+                  const pack = packs.find((p) => p.id === j.templatePackId);
+                  return (
+                    <li key={j.id}>
+                      {pack?.name ?? "–"}:{" "}
+                      {t(`templates.jobStatus.${j.status}`)}
+                      {j.status === "completed" &&
+                        ` · ${t("templates.created", { count: j.processedItems ?? 0 })}`}
+                    </li>
+                  );
+                })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

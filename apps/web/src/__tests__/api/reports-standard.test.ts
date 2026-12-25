@@ -331,3 +331,68 @@ describe("GET /api/v1/reports/compliance-status", () => {
     await expectXlsx(res);
   });
 });
+
+// ─── [OP-527] Framework name in the report's language ────────────
+
+async function xlsxTexts(res: Response): Promise<string[]> {
+  const ExcelJS = await import("exceljs");
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(
+    (await res.arrayBuffer()) as Parameters<typeof wb.xlsx.load>[0],
+  );
+  const texts: string[] = [];
+  wb.eachSheet((sheet) =>
+    sheet.eachRow((row) =>
+      row.eachCell((cell) => {
+        texts.push(String(cell.value ?? ""));
+      }),
+    ),
+  );
+  return texts;
+}
+
+describe("standard reports print the framework name in the report language (OP-527)", () => {
+  const framework = {
+    id: FRAMEWORK_ID,
+    name: "ISO/IEC 27001:2022 Annex A",
+    nameDe: "ISO/IEC 27001:2022 Anhang A",
+    version: "2022",
+  };
+  const entry = {
+    id: "entry-1",
+    parentEntryId: null,
+    code: "A.5.1",
+    name: "Policies for information security",
+    nameDe: "Informationssicherheitsrichtlinien",
+    level: 1,
+  };
+
+  for (const report of ["soa", "compliance-status"] as const) {
+    for (const [lang, expected, absent] of [
+      ["de", "Anhang A", "Annex A"],
+      ["en", "Annex A", "Anhang A"],
+    ] as const) {
+      it(`${report}: lang=${lang}`, async () => {
+        authOk();
+        sequenceSelect([[framework], [entry], [], []]);
+        const { GET } =
+          report === "soa"
+            ? await import("../../app/api/v1/reports/soa/route")
+            : await import("../../app/api/v1/reports/compliance-status/route");
+        const res = await GET(
+          new Request(
+            `http://localhost/api/v1/reports/${report}?frameworkId=${FRAMEWORK_ID}&format=xlsx&lang=${lang}`,
+          ),
+          undefined,
+        );
+        expect(res.status).toBe(200);
+        const named = (await xlsxTexts(res)).filter((t) =>
+          t.includes("ISO/IEC 27001:2022"),
+        );
+        expect(named.length).toBeGreaterThan(0);
+        expect(named.every((t) => t.includes(expected))).toBe(true);
+        expect(named.some((t) => t.includes(absent))).toBe(false);
+      });
+    }
+  }
+});

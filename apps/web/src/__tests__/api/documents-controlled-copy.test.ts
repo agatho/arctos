@@ -99,6 +99,12 @@ vi.mock("@grc/shared/lib/file-storage", async () => {
 const recordControlledCopyDownload = vi.fn(
   async (..._args: unknown[]) => undefined,
 );
+// [OP-532] The footer language is resolved per request; the database mock
+// above serves the document rows only, so the language is fixed here.
+vi.mock("@/lib/output-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/output-locale")>()),
+  resolveOutputLocale: async () => "de",
+}));
 vi.mock("@/lib/documents/controlled-copy", () => ({
   recordControlledCopyDownload: (...args: unknown[]) =>
     recordControlledCopyDownload(...args),

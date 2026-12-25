@@ -84,9 +84,9 @@ function usedTemplateKeys(): Map<string, string[]> {
       const src = readFileSync(file, "utf8");
       let m: RegExpExecArray | null;
       while ((m = assignment.exec(src))) {
-        // [OP-065] Die Fanggruppen sind bei einem Treffer vorhanden;
-        // `?? ""` schreibt das auf, statt es mit `!` zu behaupten. Ein
-        // leerer Ausdruck fällt danach ohnehin durch alle Filter.
+        // [OP-065] The capture groups are present on a match; `?? ""`
+        // spells that out instead of asserting it with `!`. An empty
+        // expression falls through all filters afterwards anyway.
         let span = m[1] ?? "";
         // A Drizzle column definition (`templateKey: varchar("template_key",
         // …)`) is not a value assignment — skip it.

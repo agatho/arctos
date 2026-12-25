@@ -81,11 +81,11 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   }
 
   // Find user.
-  // [ARCTOS-FULL-2026-08-31 · OP-083] Der Break-Glass-Login ist der zweite
-  // kontextlose Leser der `user`-Tabelle. Er lief ueber den Basis-Pool und sah
-  // damit — wie der regulaere Login — das Nutzerverzeichnis ALLER Mandanten.
-  // Jetzt ueber dieselbe SECURITY-DEFINER-Kapsel (Migration 0455): eine
-  // Adresse rein, hoechstens eine Zeile raus.
+  // [ARCTOS-FULL-2026-08-31 · OP-083] The break-glass login is the second
+  // context-less reader of the `user` table. It ran over the base pool and so
+  // saw — like the regular login — the user directory of ALL tenants.
+  // Now through the same SECURITY DEFINER capsule (migration 0455): one
+  // address in, at most one row out.
   const candidate = await lookupUserByEmail(email);
   const found = candidate?.isActive ? candidate : null;
 

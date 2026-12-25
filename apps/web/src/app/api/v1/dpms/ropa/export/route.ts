@@ -1,7 +1,11 @@
 import { requireModule } from "@grc/auth";
 import { withAuth } from "@/lib/api";
 import { withErrorHandler } from "@/lib/api-wrapper";
-import { exportEntities } from "@/lib/import-export/export-engine";
+import {
+  exportEntities,
+  EXPORT_CONTROL_PARAMS,
+} from "@/lib/import-export/export-engine";
+import { resolveOutputLocale } from "@/lib/output-locale";
 import {
   clientIpForAudit,
   logExportOrThrow,
@@ -18,9 +22,9 @@ import {
 // surface as RFC 7807 problem+json with a requestId.
 
 export const GET = withErrorHandler(async function GET(req: Request) {
-  // #WP8-S07-14 — vorher `withAuth()` ohne Rollenliste: das vollständige
-  // Verarbeitungsverzeichnis nach Art. 30 war für jeden angemeldeten
-  // Nutzer exportierbar, einschliesslich der Verantwortlichen-Kontakte.
+  // #WP8-S07-14 — previously `withAuth()` without a role list: the complete
+  // record of processing activities under Art. 30 was exportable by every
+  // signed-in user, including the controller contacts.
   const ctx = await withAuth(
     "admin",
     "dpo",
@@ -44,17 +48,25 @@ export const GET = withErrorHandler(async function GET(req: Request) {
 
   const filters: Record<string, string> = {};
   url.searchParams.forEach((value, key) => {
-    if (!["format", "page", "limit"].includes(key)) {
+    if (!EXPORT_CONTROL_PARAMS.includes(key)) {
       filters[key] = value;
     }
   });
 
-  const result = await exportEntities("ropa_entry", format, filters, ctx.orgId);
+  // [OP-497] Headers, values and dates in the requesting user's language.
+  const locale = await resolveOutputLocale(url, ctx);
+  const result = await exportEntities(
+    "ropa_entry",
+    format,
+    filters,
+    ctx.orgId,
+    locale,
+  );
 
-  // #WP8-S07-14 — der Nachweis steht vor der Auslieferung. Vorher wurde
-  // ein Fehlschlag nur auf die Konsole geschrieben und der Export
-  // trotzdem geliefert: ADR-018 §3.2 verlangt einen Eintrag je Aufruf,
-  // und ein Eintrag, der ausbleiben darf, ist keiner.
+  // #WP8-S07-14 — the evidence comes before delivery. Previously a
+  // failure was only written to the console and the export was
+  // delivered anyway: ADR-018 §3.2 requires one entry per call,
+  // and an entry that is allowed to be missing is not one.
   try {
     await logExportOrThrow({
       orgId: ctx.orgId,

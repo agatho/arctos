@@ -25,11 +25,11 @@ import { requireAt } from "../helpers";
 
 const exports_ = schemas as unknown as Record<string, unknown>;
 
-// [ARCTOS-FULL-2026-08-31 · OP-155] `compareSchema` verlangt jetzt den
-// Trigger-Zustand. Die Tests dieser Datei prüfen Spalten und RLS; sie reichen
-// deshalb den Soll-Zustand durch — jeder Wächter vorhanden und auf `'A'` —,
-// damit ihre Aussage unverändert bleibt und nicht heimlich Trigger-Drift
-// mitmisst. Die Trigger-Prüfung selbst steht weiter unten.
+// [ARCTOS-FULL-2026-08-31 · OP-155] `compareSchema` now requires the trigger
+// state. The tests in this file check columns and RLS; they therefore pass
+// the target state through — every guard present and on `'A'` — so that
+// their statement stays unchanged and does not secretly measure trigger
+// drift as well. The trigger check itself is further down.
 function guardsInOrder(): DbTrigger[] {
   return ALWAYS_ENABLED_GUARDS.map((g) => ({
     table_name: g.table,
@@ -262,16 +262,16 @@ describe("RLS comparison", () => {
 });
 
 // ───────────────────────────────────────────────────────────────────────────
-// [ARCTOS-FULL-2026-08-31 · OP-155] Der ENABLE-Zustand der Trigger.
+// [ARCTOS-FULL-2026-08-31 · OP-155] The ENABLE state of the triggers.
 //
-// Der Vergleicher las ihn nicht. Was das bedeutet, ist keine Theorie: Welle 1b
-// hat gegen eine laufende Datenbank gemessen, dass
-// `ALTER TABLE … ENABLE TRIGGER ALL` einen `ENABLE ALWAYS`-Trigger
-// (`tgenabled = 'A'`) auf `'O'` (origin) zurückstuft. Danach feuert er unter
-// `session_replication_role = 'replica'` nicht mehr — und genau so sind die 17
-// Wächter des Audit-Trails gebaut. In `pg_trigger` steht der Trigger weiter,
-// mit unveränderter Definition; jede Prüfung, die nur nach seiner Existenz
-// fragt, ist danach grün und der Trail trotzdem beschreibbar.
+// The comparer did not read it. What that means is not theory: Wave 1b
+// measured against a running database that
+// `ALTER TABLE … ENABLE TRIGGER ALL` downgrades an `ENABLE ALWAYS` trigger
+// (`tgenabled = 'A'`) to `'O'` (origin). After that it no longer fires under
+// `session_replication_role = 'replica'` — and that is exactly how the 17
+// guards of the audit trail are built. The trigger remains in `pg_trigger`,
+// with an unchanged definition; every check that only asks whether it exists
+// is then green, and the trail is writable nonetheless.
 describe("trigger ENABLE state (OP-155)", () => {
   it("is clean when every guard stands on ENABLE ALWAYS", () => {
     expect(compareTriggers(guardsInOrder())).toEqual([]);
@@ -309,9 +309,9 @@ describe("trigger ENABLE state (OP-155)", () => {
   });
 
   it("catches ANY disabled trigger, guard or not", () => {
-    // Ein `DISABLE TRIGGER`, das jemand nach einer Datenmigration liegen
-    // lässt, ist ein entfernter Trigger, der aussieht, als wäre er da. Der
-    // Befund gilt deshalb für jeden Trigger, nicht nur für die 17 Wächter.
+    // A `DISABLE TRIGGER` that someone leaves behind after a data migration
+    // is a removed trigger that looks as if it were there. The finding
+    // therefore applies to every trigger, not only to the 17 guards.
     const triggers: DbTrigger[] = [
       ...guardsInOrder(),
       {
@@ -331,10 +331,10 @@ describe("trigger ENABLE state (OP-155)", () => {
     ]);
   });
 
-  // Die Gegenrichtung, ohne die das Register still hinter dem Schema
-  // zurückbliebe: ein NEUER `ENABLE ALWAYS`-Wächter aus einer Migration muss
-  // auffallen, solange ihn niemand eingetragen hat. Sonst wäre die Liste ein
-  // Stand von 2026 und nicht der Soll-Zustand.
+  // The opposite direction, without which the register would silently fall
+  // behind the schema: a NEW `ENABLE ALWAYS` guard from a migration must
+  // stand out as long as nobody has entered it. Otherwise the list would be
+  // a 2026 snapshot and not the target state.
   it("catches an ENABLE ALWAYS trigger that is not in the register", () => {
     const triggers: DbTrigger[] = [
       ...guardsInOrder(),
@@ -370,26 +370,24 @@ describe("trigger ENABLE state (OP-155)", () => {
     expect(report.triggerDrift).toHaveLength(1);
   });
 
-  // Das Register ist eine Behauptung über die Datenbank. Diese Zusicherung
-  // hält sie wenigstens in sich konsistent; ob sie mit dem laufenden Schema
-  // übereinstimmt, prüft der Live-Lauf (tests/integration/schema-drift-live).
+  // The register is a claim about the database. This assertion at least
+  // keeps it internally consistent; whether it matches the running schema
+  // is checked by the live run (tests/integration/schema-drift-live).
   //
-  // Die Zahl ist Absicht und kein Detail: Sie fällt, sobald ein Wächter
-  // still hinzukommt oder verschwindet. Sie wird deshalb nur zusammen mit
-  // dem Grund fortgeschrieben, nie um einen roten Lauf zu beruhigen.
-  //   17 → 18 am 2026-09-03 (OP-087, Migration 0477): Die drei neuen
-  //   Wächter gegen `ALTER … DISABLE RLS` und `DROP POLICY` sind
-  //   `ENABLE ALWAYS`; dazu kam der aus 0397, der auf 'O' stand und damit
-  //   unter `session_replication_role = replica` wirkungslos war.
+  // The number is intentional and not a detail: it fails as soon as a guard
+  // is silently added or disappears. It is therefore only updated together
+  // with the reason, never to placate a red run.
+  //   17 → 18 on 2026-09-03 (OP-087, migration 0477): the three new
+  //   guards against `ALTER … DISABLE RLS` and `DROP POLICY` are
+  //   `ENABLE ALWAYS`; added to them was the one from 0397, which stood on
+  //   'O' and was therefore ineffective under
+  //   `session_replication_role = replica`.
   it("registers 18 guards, each with a stated reason and no duplicates", () => {
     expect(ALWAYS_ENABLED_GUARDS).toHaveLength(18);
     const keys = ALWAYS_ENABLED_GUARDS.map((g) => `${g.table}.${g.trigger}`);
     expect(new Set(keys).size).toBe(keys.length);
     for (const g of ALWAYS_ENABLED_GUARDS) {
-      expect(
-        g.why.length,
-        `${g.trigger} braucht eine Begründung`,
-      ).toBeGreaterThan(20);
+      expect(g.why.length, `${g.trigger} needs a reason`).toBeGreaterThan(20);
     }
   });
 });

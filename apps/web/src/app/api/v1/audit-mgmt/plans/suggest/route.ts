@@ -35,7 +35,9 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       daysSinceLastAudit: sql<number>`
         CASE
           WHEN ${auditUniverseEntry.lastAuditDate} IS NULL THEN 9999
-          ELSE EXTRACT(DAY FROM (CURRENT_DATE - ${auditUniverseEntry.lastAuditDate}::date))
+          -- [OP-462] date - date is already a number of days; EXTRACT(DAY
+          -- FROM integer) does not exist and failed the whole query.
+          ELSE (CURRENT_DATE - ${auditUniverseEntry.lastAuditDate}::date)
         END
       `.as("days_since_last_audit"),
     })
@@ -50,7 +52,7 @@ export const GET = withErrorHandler(async function GET(req: Request) {
       desc(auditUniverseEntry.riskScore),
       sql`CASE WHEN ${auditUniverseEntry.lastAuditDate} IS NULL THEN 0 ELSE 1 END ASC`,
       desc(
-        sql`EXTRACT(DAY FROM (CURRENT_DATE - COALESCE(${auditUniverseEntry.lastAuditDate}::date, '2000-01-01')))`,
+        sql`(CURRENT_DATE - COALESCE(${auditUniverseEntry.lastAuditDate}::date, '2000-01-01'::date))`,
       ),
     )
     .limit(limit);

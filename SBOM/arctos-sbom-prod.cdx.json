@@ -3,7 +3,7 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-10-16T05:26:21.949Z",
+    "timestamp": "2026-12-23T06:33:59.627Z",
     "tools": [
       {
         "vendor": "ARCTOS",
@@ -71,11 +71,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40anthropic-ai/sdk@0.131.0",
+      "bom-ref": "pkg:npm/%40anthropic-ai/sdk@0.137.0",
       "name": "@anthropic-ai/sdk",
-      "version": "0.131.0",
+      "version": "0.137.0",
       "description": "The official TypeScript library for the Anthropic API",
-      "purl": "pkg:npm/%40anthropic-ai/sdk@0.131.0",
+      "purl": "pkg:npm/%40anthropic-ai/sdk@0.137.0",
       "licenses": [
         {
           "license": {
@@ -86,13 +86,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f7e3dea6853ba9532633bd2349a85d9df70c1c0bc09f384c38bbf65bd5a344b3be386fcc0220444e4c0a66abfb2882750a3e61f1e674d7d6c7cd96aaf8c6dea7"
+          "content": "6291276cfcfc916175056b61c140a7461722ecebc32d250ef0d14aa1ebe83e48cd90af4225e89b6484e0c6bf6f86a38ff0b7bad5ee6d3431c54f1c3575ce8f9e"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-0.131.0.tgz"
+          "url": "https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-0.137.0.tgz"
         }
       ],
       "properties": [
@@ -1491,11 +1491,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40hono/node-server@2.1.3",
+      "bom-ref": "pkg:npm/%40hono/node-server@2.1.5",
       "name": "@hono/node-server",
-      "version": "2.1.3",
+      "version": "2.1.5",
       "description": "Node.js Adapter for Hono",
-      "purl": "pkg:npm/%40hono/node-server@2.1.3",
+      "purl": "pkg:npm/%40hono/node-server@2.1.5",
       "licenses": [
         {
           "license": {
@@ -1506,7 +1506,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4c0fff9d632a3e16df75f9de00293ab796bd7aa6d2f6500110fc8a9f4ff16536a1dc7dd4d9769583ce6b245974fc5ca2b74239e766031e05c65527f71b0a9b53"
+          "content": "3203ff234e8676fb22943b29324fea991ce993c2ce512b4fea31406d2462e345b4f43868c949fe323edec8a2023ea7982b26ce8d514b548010cefbb56df21aed"
         }
       ],
       "externalReferences": [
@@ -1516,7 +1516,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@hono/node-server/-/node-server-2.1.3.tgz"
+          "url": "https://registry.npmjs.org/@hono/node-server/-/node-server-2.1.5.tgz"
         }
       ],
       "properties": [
@@ -3228,11 +3228,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/env@16.3.8",
+      "bom-ref": "pkg:npm/%40next/env@16.4.6",
       "name": "@next/env",
-      "version": "16.3.8",
+      "version": "16.4.6",
       "description": "Next.js dotenv file loading",
-      "purl": "pkg:npm/%40next/env@16.3.8",
+      "purl": "pkg:npm/%40next/env@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3243,13 +3243,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "025f73a87555ed326fd1e16e394e14ecbbefef83d38a1e0287adec936c42229493904dee7459da39c9f33f69505729a22fbc92f428f68829545e5477110e6c13"
+          "content": "4ae9c18c9eadfa806d79c4b77538dd56e32152880fe700ffbeb18be4456e418335892e0ee6294be751e4889dec3e33334478820a1bebe1d6da4896d1ec5de5c4"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/env/-/env-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/env/-/env-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3261,10 +3261,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-darwin-arm64@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-darwin-arm64@16.4.6",
       "name": "@next/swc-darwin-arm64",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-darwin-arm64@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-darwin-arm64@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3275,13 +3275,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "d893d1321da79901b90a22fb71718bf401b09cf58943ffdc4ed014093fb0e75d501e4efd498cf72c6bffa5ce57eb8dc1fd610ed2bbeedd8c30d21ab0b7792078"
+          "content": "909e155599257b2d7bc4a689c7bd90376201aa3ae3ef37a709065a505d25f52852ff532dda45b8f99e4a186eaf82bdcbfc9e7adb14ce8b3572335880feee6796"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3293,10 +3293,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-darwin-x64@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-darwin-x64@16.4.6",
       "name": "@next/swc-darwin-x64",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-darwin-x64@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-darwin-x64@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3307,13 +3307,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "199b4208e04a27895e5484ff4e1d259562a10f571af769736d0892e51e4e37d424a221678a516c79b0da7b5254d9adc75a828c126119586b350062dabd533bd9"
+          "content": "7883c6648a82fbc24a69e666be7080349405e315a4907a929c001a8ed1718300cc00e9c283136f3f9d92796678d4fc95c287be2defcd42e652690f23ed8b2148"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3325,10 +3325,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-linux-arm64-gnu@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-linux-arm64-gnu@16.4.6",
       "name": "@next/swc-linux-arm64-gnu",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3339,13 +3339,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3bae7dca079062a9de2757c128ca45c4816a62462cc2ef08012d4e08a2bfe1fdd9809266d5d473e1f5496518bf90b2d68e704a9de6ce78f03858dbfeb15d6954"
+          "content": "f6723a3bcbef7331f60fd64d74c1aa6ffdcdb93d794fd92c3999c09b1f7f82317670e8bbe3ec71c9fd4793deae20c7e6d7873dcbac07781aba487f20eae76f70"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3357,10 +3357,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-linux-arm64-musl@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-linux-arm64-musl@16.4.6",
       "name": "@next/swc-linux-arm64-musl",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3371,13 +3371,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7528ca4b25a9cf1a0ed5ddc321965c3f85c970d68a78b9b140c14e898979bee051326c1e22a9c086dcbcb40991b2f4ecb3befd70ad45b589c3323e347b84d096"
+          "content": "effa8f853c43a7649c96e3893a12ee8569a5035ee8d72674488829212042a41c5782d9cae3e286cb00691647cb3e2535ae748cd5f6851b36241fa8bb25d4eba8"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3389,10 +3389,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-linux-x64-gnu@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-linux-x64-gnu@16.4.6",
       "name": "@next/swc-linux-x64-gnu",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3403,13 +3403,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "95ba8ebb3dd13d172ffa8f66b0db09c39c78f98d59c0f4eceaf98be8309fee2d1f65fbe783f179f70c9e0f0a8722f57498afff441cbf8c9919fa708ab123178d"
+          "content": "a0ea5b35af17396d6a08677d56fcc2e1f6e4911c4496ceff588eadcfe6070b4c5103b2a957553b0eb02708f8f35723a4fe46abcd611ea4239c4c80e6c0af05c1"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3421,10 +3421,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-linux-x64-musl@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-linux-x64-musl@16.4.6",
       "name": "@next/swc-linux-x64-musl",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-linux-x64-musl@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-x64-musl@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3435,13 +3435,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "fb7d7a5acc08f1271581979477ed4a19a5e41e16984330a3bc7ff4e53652a49f33062cdbd5ae06ec3b4eec5d768dc048a8c3adb33f638b5b78f1f98ab73aac18"
+          "content": "68cf0267e391d84c17680630eca1a45b618398d0ec2c12117b530c4590893d3770ff18530f420c5153b8b1fdcaaabcee468b86cf0c0b667df8fa015e55789440"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3453,10 +3453,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-win32-arm64-msvc@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-win32-arm64-msvc@16.4.6",
       "name": "@next/swc-win32-arm64-msvc",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3467,13 +3467,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "8e2d2077890c614c4efb57c90486e20554428f31bf965a22c8271c9e579bbdbd59279a9708f66a620e099750ebae2c6758d30aca5ce0a66316c74c8d0d85e5cf"
+          "content": "534a7bfed12daaf1d7d9cae177ce35083c0ab69e421642975633a199f71c4773efa7ae2c8fc281c11aacbe5b6a2cec1505b8f436d931c17483a441d819bc5e5d"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3485,10 +3485,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40next/swc-win32-x64-msvc@16.3.8",
+      "bom-ref": "pkg:npm/%40next/swc-win32-x64-msvc@16.4.6",
       "name": "@next/swc-win32-x64-msvc",
-      "version": "16.3.8",
-      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@16.3.8",
+      "version": "16.4.6",
+      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@16.4.6",
       "licenses": [
         {
           "license": {
@@ -3499,13 +3499,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "59c4e568ab7f4d6921e64523749714981d57819fb573a7f3e18f5f0c72fbdd83527466945a371e796aeb9701749efd7d880058582e2202ad685f5c38067d2f7e"
+          "content": "dd91b5e7fe5621d95342c204bdcf6c3d34d22f95c5ae52e49482a67c5e1fc2c0e7a0086ee8d7010d7b24de66c6c4dca8e9a54b1067b1f9f1c2bf631a858edaf6"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -3613,6 +3613,43 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@nodable/entities/-/entities-3.1.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40opentelemetry/api@1.10.0",
+      "name": "@opentelemetry/api",
+      "version": "1.10.0",
+      "description": "Public API for OpenTelemetry",
+      "purl": "pkg:npm/%40opentelemetry/api@1.10.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "94c9327acf221eb1be9a4e961fb5fbd0c7422c8d914b41703416353f243c51e99a8a31369b99afe40d0d8b2dc7b5b61316b82450442314c5e64809368500ee3d"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/api"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@opentelemetry/api/-/api-1.10.0.tgz"
         }
       ],
       "properties": [
@@ -4148,11 +4185,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40playwright/test@1.63.0",
+      "bom-ref": "pkg:npm/%40playwright/test@1.64.1",
       "name": "@playwright/test",
-      "version": "1.63.0",
+      "version": "1.64.1",
       "description": "A high-level API to automate web browsers",
-      "purl": "pkg:npm/%40playwright/test@1.63.0",
+      "purl": "pkg:npm/%40playwright/test@1.64.1",
       "licenses": [
         {
           "license": {
@@ -4163,7 +4200,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a3130ae2f96507d44ae4d436975a6ad487ce7f602f9c4ba3fef6060e3d07da732d9ad6692ad0b0b7f974d0610eeb18c67e904d02f8e8bef61d0a6e74751424a5"
+          "content": "21a6069a5fe748e89959139f3edb882fb9debaef6a0ce6774cdbcd963508ae10ccc6219380f8f38ff83da7d471a52dad49ea4f0d163e53001a11e88ab54bc802"
         }
       ],
       "externalReferences": [
@@ -4173,7 +4210,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@playwright/test/-/test-1.63.0.tgz"
+          "url": "https://registry.npmjs.org/@playwright/test/-/test-1.64.1.tgz"
         }
       ],
       "properties": [
@@ -4221,10 +4258,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/primitive@1.1.7",
+      "bom-ref": "pkg:npm/%40radix-ui/primitive@1.2.0",
       "name": "@radix-ui/primitive",
-      "version": "1.1.7",
-      "purl": "pkg:npm/%40radix-ui/primitive@1.1.7",
+      "version": "1.2.0",
+      "purl": "pkg:npm/%40radix-ui/primitive@1.2.0",
       "licenses": [
         {
           "license": {
@@ -4235,7 +4272,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "aea5a79bbea7613f07a0d36a123a6027b3f0fc3ac18f98814eb9843e8e874d7e7e549c8134ea9376fe20f3d1badc7b91e60d0068436801c1fb22ce5f176919f1"
+          "content": "280058f9530844f24bf95cb3bffdf7e451215d70ffc43bfc04c6f5925e3cfda5c964c1f42ed1c24f1e606b9467c5a10fde7647b664cb7f53fdbda9e6157e3a6f"
         }
       ],
       "externalReferences": [
@@ -4245,7 +4282,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/primitive/-/primitive-1.1.7.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/primitive/-/primitive-1.2.0.tgz"
         }
       ],
       "properties": [
@@ -4257,10 +4294,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-alert-dialog@1.1.24",
+      "bom-ref": "pkg:npm/%40radix-ui/react-alert-dialog@1.2.1",
       "name": "@radix-ui/react-alert-dialog",
-      "version": "1.1.24",
-      "purl": "pkg:npm/%40radix-ui/react-alert-dialog@1.1.24",
+      "version": "1.2.1",
+      "purl": "pkg:npm/%40radix-ui/react-alert-dialog@1.2.1",
       "licenses": [
         {
           "license": {
@@ -4271,7 +4308,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "751bc1e7d1e17232167023caccae4fc75c90f292142d042bc6a8327a90aa8a7eed3578bfc6f982f3a5a4c8c38a86e09b8f3dfebfd43aa04effb54379350f5d0a"
+          "content": "3160b837b458faab1b36b14da3bc90f596dda19116f81e43b695b125f527542a9c431c6aaa0dea8acdd130f4c36c235a4c87472529f95c3925f597555979272e"
         }
       ],
       "externalReferences": [
@@ -4281,7 +4318,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-alert-dialog/-/react-alert-dialog-1.1.24.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-alert-dialog/-/react-alert-dialog-1.2.1.tgz"
         }
       ],
       "properties": [
@@ -4293,10 +4330,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-arrow@1.1.16",
+      "bom-ref": "pkg:npm/%40radix-ui/react-arrow@1.1.17",
       "name": "@radix-ui/react-arrow",
-      "version": "1.1.16",
-      "purl": "pkg:npm/%40radix-ui/react-arrow@1.1.16",
+      "version": "1.1.17",
+      "purl": "pkg:npm/%40radix-ui/react-arrow@1.1.17",
       "licenses": [
         {
           "license": {
@@ -4307,7 +4344,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "9d73c8d6dcc9b27430f285ef076af8f6b3bd4c86db27c54579a583881b2a63cfa2c0ee716fb5a352cad70da8230203ca4dd856f16383427025b54841c7c23eb2"
+          "content": "ebb8e3715bf18d70824ad9d35b767e33b8e668532e311eccd898290f31f8c3b25246b8a49b38637d880fff4f4409bf27ef0867b2087589f27e21ef7aa848fea5"
         }
       ],
       "externalReferences": [
@@ -4317,7 +4354,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-arrow/-/react-arrow-1.1.16.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-arrow/-/react-arrow-1.1.17.tgz"
         }
       ],
       "properties": [
@@ -4329,10 +4366,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-avatar@1.2.7",
+      "bom-ref": "pkg:npm/%40radix-ui/react-avatar@1.3.1",
       "name": "@radix-ui/react-avatar",
-      "version": "1.2.7",
-      "purl": "pkg:npm/%40radix-ui/react-avatar@1.2.7",
+      "version": "1.3.1",
+      "purl": "pkg:npm/%40radix-ui/react-avatar@1.3.1",
       "licenses": [
         {
           "license": {
@@ -4343,7 +4380,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "e808b30a96d4dd99e0a23a7dbd06a4f0bb78017c1d289da59116007e9a044eb693faa29535e46acad8800f39de1deb45101d16bb8faa7927e6644ab43e254399"
+          "content": "b2c64e91f40d905a5856608f425afdefcc52694ee6a12ac65ddc20e23d97b365a51a5ff52ac499b5fa4af969cb9f1d11c2597504087aa14ac0cbfb91df5481bd"
         }
       ],
       "externalReferences": [
@@ -4353,7 +4390,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-avatar/-/react-avatar-1.2.7.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-avatar/-/react-avatar-1.3.1.tgz"
         }
       ],
       "properties": [
@@ -4365,10 +4402,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-checkbox@1.3.12",
+      "bom-ref": "pkg:npm/%40radix-ui/react-checkbox@1.4.1",
       "name": "@radix-ui/react-checkbox",
-      "version": "1.3.12",
-      "purl": "pkg:npm/%40radix-ui/react-checkbox@1.3.12",
+      "version": "1.4.1",
+      "purl": "pkg:npm/%40radix-ui/react-checkbox@1.4.1",
       "licenses": [
         {
           "license": {
@@ -4379,7 +4416,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "80d392da52eba50c4d2d61e1097d2c6b27d5462c81e60429ee7408ce997e3ccd4791a6f9daeb6c2ad0f6eda940afbf2eaa1a6f5f9d64c2a0e9ef584ce61352c2"
+          "content": "296b70861fbdf0c2f7b1e67dbcef72458d8ec1a406f747428830318e948d63601a6771e293707476c93a9b420bcb0a3f9e8dc0f7f4a8cda7723cc3707954fccb"
         }
       ],
       "externalReferences": [
@@ -4389,7 +4426,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-checkbox/-/react-checkbox-1.3.12.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-checkbox/-/react-checkbox-1.4.1.tgz"
         }
       ],
       "properties": [
@@ -4401,10 +4438,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-collection@1.1.16",
+      "bom-ref": "pkg:npm/%40radix-ui/react-collection@1.2.0",
       "name": "@radix-ui/react-collection",
-      "version": "1.1.16",
-      "purl": "pkg:npm/%40radix-ui/react-collection@1.1.16",
+      "version": "1.2.0",
+      "purl": "pkg:npm/%40radix-ui/react-collection@1.2.0",
       "licenses": [
         {
           "license": {
@@ -4415,7 +4452,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "c8442b8df2397816de6042573804a99be82cf5e34763cf948e467cd46cdcbb074bad230e94433c8e71a819d786a3dda8881324bb06548474ec9ecac38892dcc8"
+          "content": "fb2890cea71ced2cbbff9b348eb3028e93d1141df9dfc54dad73d67532d9844fd209f804c2ce1a23a94758dfefbdc9f28479dd44e581cea9aa078401ac84d9f5"
         }
       ],
       "externalReferences": [
@@ -4425,7 +4462,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-collection/-/react-collection-1.1.16.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-collection/-/react-collection-1.2.0.tgz"
         }
       ],
       "properties": [
@@ -4473,10 +4510,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-context@1.2.2",
+      "bom-ref": "pkg:npm/%40radix-ui/react-context@1.3.0",
       "name": "@radix-ui/react-context",
-      "version": "1.2.2",
-      "purl": "pkg:npm/%40radix-ui/react-context@1.2.2",
+      "version": "1.3.0",
+      "purl": "pkg:npm/%40radix-ui/react-context@1.3.0",
       "licenses": [
         {
           "license": {
@@ -4487,7 +4524,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4470941b02870ebd210c68385fb99ae091b8ffed76ab1c3cae487940a74395d942bed8daea7531d447fff0756b2737bcd6512c80b425aa3ce318d1da9ed82740"
+          "content": "bf901812870c21291b27ed5f4d7cd9a6216fecd46bdc3d968986cb20a7fe164989f1590fe9de74dde5769f7e0c16eb2c1d7635a5ca2adf27c98901fbedd73832"
         }
       ],
       "externalReferences": [
@@ -4497,7 +4534,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-context/-/react-context-1.2.2.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-context/-/react-context-1.3.0.tgz"
         }
       ],
       "properties": [
@@ -4509,10 +4546,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-dialog@1.2.0",
+      "bom-ref": "pkg:npm/%40radix-ui/react-dialog@1.3.1",
       "name": "@radix-ui/react-dialog",
-      "version": "1.2.0",
-      "purl": "pkg:npm/%40radix-ui/react-dialog@1.2.0",
+      "version": "1.3.1",
+      "purl": "pkg:npm/%40radix-ui/react-dialog@1.3.1",
       "licenses": [
         {
           "license": {
@@ -4523,7 +4560,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "979097f0774d2fef5c738b3b1e4372a65ba6480dc5231ebcb20f5db6d0472abdbce9f441c2ad4c067883553788fed9287fddbf00f9ed310bc2d581b52a16f40a"
+          "content": "fb4138aaf553c23016adaf6c12127ef414ecbc7134d33914b8dc3554687b4be19cd7775f624f92d4f55075c8560e3f976078406a2ed9ec8a735d50c21ac0e996"
         }
       ],
       "externalReferences": [
@@ -4533,7 +4570,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-dialog/-/react-dialog-1.2.0.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-dialog/-/react-dialog-1.3.1.tgz"
         }
       ],
       "properties": [
@@ -4545,154 +4582,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-direction@1.1.5",
+      "bom-ref": "pkg:npm/%40radix-ui/react-direction@1.2.0",
       "name": "@radix-ui/react-direction",
-      "version": "1.1.5",
-      "purl": "pkg:npm/%40radix-ui/react-direction@1.1.5",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "fcd94efeb3aa41a6e683e186afceaf0a66c9561a93bfce4d7ccf60e869277ff255ca05de67a7ba1ccfd15b5a267ab5bd1ec16d79cc0daa0100295e94a83b2fa4"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://radix-ui.com/primitives"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-direction/-/react-direction-1.1.5.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-dismissable-layer@1.1.20",
-      "name": "@radix-ui/react-dismissable-layer",
-      "version": "1.1.20",
-      "purl": "pkg:npm/%40radix-ui/react-dismissable-layer@1.1.20",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "df958746bc9c7e78f69b82ef3e228c28718b3376365af500ef8e029117718ecd411835f573c3d531f9a24864d4c271d16ea76d228c6f7984d7bdc252b7b55f81"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://radix-ui.com/primitives"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-dismissable-layer/-/react-dismissable-layer-1.1.20.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-dropdown-menu@2.1.25",
-      "name": "@radix-ui/react-dropdown-menu",
-      "version": "2.1.25",
-      "purl": "pkg:npm/%40radix-ui/react-dropdown-menu@2.1.25",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "e3940eefa8e7fdaf9c465e8e3e064a08a9c831d7d865a39ae92b8025e287162337a2b5fa6e7b1cb854090f1dea4b8020a7f444f9e2affbd82650bf2ddcc6bb6f"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://radix-ui.com/primitives"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-dropdown-menu/-/react-dropdown-menu-2.1.25.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-focus-guards@1.1.6",
-      "name": "@radix-ui/react-focus-guards",
-      "version": "1.1.6",
-      "purl": "pkg:npm/%40radix-ui/react-focus-guards@1.1.6",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "44d3898df64c4f204ceb162657721519790f8c885c040bafe3c3ce7af017c2b189864599f69d6b168212d49168a0fb93d7ddc066646c08f869a15271c7a38fa1"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://radix-ui.com/primitives"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-focus-guards/-/react-focus-guards-1.1.6.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-focus-scope@1.2.0",
-      "name": "@radix-ui/react-focus-scope",
       "version": "1.2.0",
-      "purl": "pkg:npm/%40radix-ui/react-focus-scope@1.2.0",
+      "purl": "pkg:npm/%40radix-ui/react-direction@1.2.0",
       "licenses": [
         {
           "license": {
@@ -4703,7 +4596,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "2394bbbec00ea33c76956481032b978d6209fc0f2ac787e36efeb5d795a869161049bd7264369e347a275004335f213ca03fb4c212476d0465e07204da04345f"
+          "content": "16d440e766bfafe2ca4ad153fa778b526fbcbd27bbc1bce46d0186794f22c458b00bc354d7812fa2af404c40aa2f77866dc533251e1fc9f0382a42bfaba75faa"
         }
       ],
       "externalReferences": [
@@ -4713,7 +4606,151 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-focus-scope/-/react-focus-scope-1.2.0.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-direction/-/react-direction-1.2.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40radix-ui/react-dismissable-layer@1.2.1",
+      "name": "@radix-ui/react-dismissable-layer",
+      "version": "1.2.1",
+      "purl": "pkg:npm/%40radix-ui/react-dismissable-layer@1.2.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2887c3700b31fa8572945678c6bc952aeb0952b2cb8534267e7256e24c24e0a9b99b2be11c2ae3d38867596502d7aebec43e031dd1fcb501b2970617d61ebe3e"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-dismissable-layer/-/react-dismissable-layer-1.2.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40radix-ui/react-dropdown-menu@2.2.1",
+      "name": "@radix-ui/react-dropdown-menu",
+      "version": "2.2.1",
+      "purl": "pkg:npm/%40radix-ui/react-dropdown-menu@2.2.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5ec1dc9981b601caa7bd3aab3975d670cae1aae10896ab9c8b3b831f5315fea3115be0e776904232f35e4d15cec6a986d47e63f3d33ff88d3fdf865d77ecc371"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-dropdown-menu/-/react-dropdown-menu-2.2.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40radix-ui/react-focus-guards@1.2.0",
+      "name": "@radix-ui/react-focus-guards",
+      "version": "1.2.0",
+      "purl": "pkg:npm/%40radix-ui/react-focus-guards@1.2.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "30f9b94748911940eb0e73cdc662c192ff97ee93785cacedf8c6d6244b8942c1f73451f8a26adba57a6e73260208a4d2b7e9dafd9c46844590ad64d9d36f3970"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-focus-guards/-/react-focus-guards-1.2.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40radix-ui/react-focus-scope@1.3.1",
+      "name": "@radix-ui/react-focus-scope",
+      "version": "1.3.1",
+      "purl": "pkg:npm/%40radix-ui/react-focus-scope@1.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ba078c85b5ede32e52d93d469c8a9b58328437deb63c3c275f57cdd1e28e3a07f97fadc38769a7f05d455324a5816d2217a1a256c445df60f3b832164d4c9026"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-focus-scope/-/react-focus-scope-1.3.1.tgz"
         }
       ],
       "properties": [
@@ -4761,10 +4798,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-label@2.1.16",
+      "bom-ref": "pkg:npm/%40radix-ui/react-label@2.1.17",
       "name": "@radix-ui/react-label",
-      "version": "2.1.16",
-      "purl": "pkg:npm/%40radix-ui/react-label@2.1.16",
+      "version": "2.1.17",
+      "purl": "pkg:npm/%40radix-ui/react-label@2.1.17",
       "licenses": [
         {
           "license": {
@@ -4775,7 +4812,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "daf4d08fbd981667a84f158a24431b3bff6e42deb3ccb81bce2d3e9d605f7eae3da28e8a8480cffc3f9f0368a6d30b31042017ed07da177c60b180557436cd15"
+          "content": "c668fb30dfddaf1d685005e47e2148bf20e618d50837fa261a86ef039a00a0daaef733b632421260664e90172a4b3b3f5195d7c15fbfdc009113babb98672690"
         }
       ],
       "externalReferences": [
@@ -4785,7 +4822,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-label/-/react-label-2.1.16.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-label/-/react-label-2.1.17.tgz"
         }
       ],
       "properties": [
@@ -4797,10 +4834,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-menu@2.1.25",
+      "bom-ref": "pkg:npm/%40radix-ui/react-menu@2.2.1",
       "name": "@radix-ui/react-menu",
-      "version": "2.1.25",
-      "purl": "pkg:npm/%40radix-ui/react-menu@2.1.25",
+      "version": "2.2.1",
+      "purl": "pkg:npm/%40radix-ui/react-menu@2.2.1",
       "licenses": [
         {
           "license": {
@@ -4811,7 +4848,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7bc25a41cd228c16d3c77ed8548d3d35fabc4e15162782f5aef6771ef6ae7de85ca3dfee83df94dcf1f3f6e7bac3780a77dd5470a7fd7e00d67a37923be55229"
+          "content": "1b7e01b14f744818f97e8629cfca50aaafd0d0395fcb297a2a2b5611f4705c2d10bdfc2158d0304b8f4358fdbead12748b0bf6d19d90c7b4a4f93d376c6a3924"
         }
       ],
       "externalReferences": [
@@ -4821,7 +4858,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-menu/-/react-menu-2.1.25.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-menu/-/react-menu-2.2.1.tgz"
         }
       ],
       "properties": [
@@ -4833,10 +4870,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-popper@1.3.8",
+      "bom-ref": "pkg:npm/%40radix-ui/react-popper@1.4.0",
       "name": "@radix-ui/react-popper",
-      "version": "1.3.8",
-      "purl": "pkg:npm/%40radix-ui/react-popper@1.3.8",
+      "version": "1.4.0",
+      "purl": "pkg:npm/%40radix-ui/react-popper@1.4.0",
       "licenses": [
         {
           "license": {
@@ -4847,7 +4884,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "cbddbff6221d1b517236fa30d18d2a3f958967ba114c028354a0b2f642678597c8b7020a62db7428a41e3a104a7d7cf41138b376e2b00d16eb407ad341272ce4"
+          "content": "c82591bcb786bfd3f3dfe79fc07a863e9ef4999e7aaf791f220415179e8e8f66806b8b8ffd36fe204e7dc0d71cfbbe7cadcb6a6c22b1e0b6caf0823fafb067d1"
         }
       ],
       "externalReferences": [
@@ -4857,7 +4894,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-popper/-/react-popper-1.3.8.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-popper/-/react-popper-1.4.0.tgz"
         }
       ],
       "properties": [
@@ -4869,10 +4906,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-portal@1.1.18",
+      "bom-ref": "pkg:npm/%40radix-ui/react-portal@1.2.0",
       "name": "@radix-ui/react-portal",
-      "version": "1.1.18",
-      "purl": "pkg:npm/%40radix-ui/react-portal@1.1.18",
+      "version": "1.2.0",
+      "purl": "pkg:npm/%40radix-ui/react-portal@1.2.0",
       "licenses": [
         {
           "license": {
@@ -4883,7 +4920,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "ca014827e41734a7fbd8002af31de1776dbec2cee962999cd52d04e245b425efaa0f8a846f716fc5e2954111ab54330e9106987ec07e42cf8a0e1f356b58003b"
+          "content": "4ad5fbc579da454e3556f16d326f73961546cfc5c5e869965935dfb6441a63eb6a5646ecfd1f54980a7998bcc71daa64e6133d44c650bceff7bacc883ff838da"
         }
       ],
       "externalReferences": [
@@ -4893,7 +4930,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-portal/-/react-portal-1.1.18.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-portal/-/react-portal-1.2.0.tgz"
         }
       ],
       "properties": [
@@ -4941,10 +4978,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-primitive@2.1.11",
+      "bom-ref": "pkg:npm/%40radix-ui/react-primitive@2.2.0",
       "name": "@radix-ui/react-primitive",
-      "version": "2.1.11",
-      "purl": "pkg:npm/%40radix-ui/react-primitive@2.1.11",
+      "version": "2.2.0",
+      "purl": "pkg:npm/%40radix-ui/react-primitive@2.2.0",
       "licenses": [
         {
           "license": {
@@ -4955,7 +4992,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "47371a4b0e5a2a5d0e3e1049d706e894a485ea756f37ed28fd02de215abed3d9e988f7670a43e0832da4ea023ac9eb71978672ae504f60580207c050259c1771"
+          "content": "1c24d23cc36abf9e50934217e207896e9c976b39aaba57229b0bb28f14e42a2dbdbfe4196c6d99868f419db06ae184b63c5f8a94d6f6097a0bcfaeae5266e592"
         }
       ],
       "externalReferences": [
@@ -4965,7 +5002,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-primitive/-/react-primitive-2.1.11.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-primitive/-/react-primitive-2.2.0.tgz"
         }
       ],
       "properties": [
@@ -4977,10 +5014,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-roving-focus@1.1.20",
+      "bom-ref": "pkg:npm/%40radix-ui/react-roving-focus@1.2.1",
       "name": "@radix-ui/react-roving-focus",
-      "version": "1.1.20",
-      "purl": "pkg:npm/%40radix-ui/react-roving-focus@1.1.20",
+      "version": "1.2.1",
+      "purl": "pkg:npm/%40radix-ui/react-roving-focus@1.2.1",
       "licenses": [
         {
           "license": {
@@ -4991,7 +5028,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f998db914db57d3489767e27abf20529474a4be252647391059f266b57fa62938c37346dd317f7b1501654affe92d1c26a33f2e07603b321d764866638cc7320"
+          "content": "530ada391cd551e10f31c9613b5a74bf3d2a23e4db7432cef62f8588eaa12721cac1da42442724f72544b1c52700c2330a2b8da106bc0f803d6c8a4e3d71ade9"
         }
       ],
       "externalReferences": [
@@ -5001,7 +5038,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-roving-focus/-/react-roving-focus-1.1.20.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-roving-focus/-/react-roving-focus-1.2.1.tgz"
         }
       ],
       "properties": [
@@ -5013,10 +5050,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-select@2.3.8",
+      "bom-ref": "pkg:npm/%40radix-ui/react-select@2.4.1",
       "name": "@radix-ui/react-select",
-      "version": "2.3.8",
-      "purl": "pkg:npm/%40radix-ui/react-select@2.3.8",
+      "version": "2.4.1",
+      "purl": "pkg:npm/%40radix-ui/react-select@2.4.1",
       "licenses": [
         {
           "license": {
@@ -5027,7 +5064,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4f3f713a957d45b71ae564e4ee9ce67c0102577cdbfbeb92713f663f73f1ef3880847ed294ae776f4bb0330f15b9b3e144ae31eee0ca0b2e5fc1ebd3f08d1f02"
+          "content": "f3cf19c16d0c77a1b2a6dbaa6000515fd9cb2a0a187dca280b2041bd5697e49a777bef09a768b8668fd4cb9d079be62c9f625f968417b2d5b8537eb0f2d795b6"
         }
       ],
       "externalReferences": [
@@ -5037,7 +5074,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-select/-/react-select-2.3.8.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-select/-/react-select-2.4.1.tgz"
         }
       ],
       "properties": [
@@ -5049,10 +5086,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-separator@1.1.16",
+      "bom-ref": "pkg:npm/%40radix-ui/react-separator@1.2.0",
       "name": "@radix-ui/react-separator",
-      "version": "1.1.16",
-      "purl": "pkg:npm/%40radix-ui/react-separator@1.1.16",
+      "version": "1.2.0",
+      "purl": "pkg:npm/%40radix-ui/react-separator@1.2.0",
       "licenses": [
         {
           "license": {
@@ -5063,7 +5100,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "bee80f8c64015db2555647ed2aabff055799d74f12c91193dc5475a1ad786b3eaac8b817f233e19d960781d481ec6c3c509bacab06fd79a2ba9a5b8e9ec9ff56"
+          "content": "d635006a9d30644a953f4e4ebbb909811c5efd6f907ed9e0fab50d5866b4aa429bbfdaf9a564c6dc4edadc42caa36789a0728c1029f3b98ad9a52c8ed5881c61"
         }
       ],
       "externalReferences": [
@@ -5073,7 +5110,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-separator/-/react-separator-1.1.16.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-separator/-/react-separator-1.2.0.tgz"
         }
       ],
       "properties": [
@@ -5085,10 +5122,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-slider@1.5.0",
+      "bom-ref": "pkg:npm/%40radix-ui/react-slider@1.6.1",
       "name": "@radix-ui/react-slider",
-      "version": "1.5.0",
-      "purl": "pkg:npm/%40radix-ui/react-slider@1.5.0",
+      "version": "1.6.1",
+      "purl": "pkg:npm/%40radix-ui/react-slider@1.6.1",
       "licenses": [
         {
           "license": {
@@ -5099,7 +5136,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "64e04b2bb299bc62f4d95fb857055b8fc358338bcfac0b7265dae01d2bfe00c4bd54bfb9c80767405dc3653e18f1c6c2a75627e31769f76a2bbdecfc7c96bbef"
+          "content": "21135147dd26a0fab17f0089d176cc248c68ef45b4ff5644c53fec342c441cc68fc74485f47a10adc3c40bbe7e1f6f1c14a6b46fe287eb76a77cb6099b029a73"
         }
       ],
       "externalReferences": [
@@ -5109,7 +5146,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-slider/-/react-slider-1.5.0.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-slider/-/react-slider-1.6.1.tgz"
         }
       ],
       "properties": [
@@ -5121,10 +5158,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-slot@1.4.0",
+      "bom-ref": "pkg:npm/%40radix-ui/react-slot@1.5.0",
       "name": "@radix-ui/react-slot",
-      "version": "1.4.0",
-      "purl": "pkg:npm/%40radix-ui/react-slot@1.4.0",
+      "version": "1.5.0",
+      "purl": "pkg:npm/%40radix-ui/react-slot@1.5.0",
       "licenses": [
         {
           "license": {
@@ -5135,7 +5172,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "22e3151d9f808797e472dbb75f7a9e16b57f66b05cb96b834c55143df4bf2f986fa138f3869fc7756184d780ac42899b3dd12276c6b7dc75656195e2e3d3d9d5"
+          "content": "b7261df5d74f5c0cac01b75b0fd798c60c29092bfa7f73e772a55234a405491e6570954bcf771bfe900d0e862b2e21c1a57bfbb24a2bb725201945ac62e3cf15"
         }
       ],
       "externalReferences": [
@@ -5145,7 +5182,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-slot/-/react-slot-1.4.0.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-slot/-/react-slot-1.5.0.tgz"
         }
       ],
       "properties": [
@@ -5157,10 +5194,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-tabs@1.1.22",
+      "bom-ref": "pkg:npm/%40radix-ui/react-tabs@1.2.1",
       "name": "@radix-ui/react-tabs",
-      "version": "1.1.22",
-      "purl": "pkg:npm/%40radix-ui/react-tabs@1.1.22",
+      "version": "1.2.1",
+      "purl": "pkg:npm/%40radix-ui/react-tabs@1.2.1",
       "licenses": [
         {
           "license": {
@@ -5171,7 +5208,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1a6547f8fdf0c7564f32e1fb59a8d0cf281921baa09ec6f987ccf83b0dec40cb83aa072a2124813689ba30b54d26f7eb92e253b6a7d77376689478d7fb0d021e"
+          "content": "851a0996875efa183964d951fb7b647e4525888c9b753a43e65900bc743dc9a5ec7867fb5d53bd21bd863c420eb9a2496e8ed85986cda430d17e8f0385febfc4"
         }
       ],
       "externalReferences": [
@@ -5181,7 +5218,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-tabs/-/react-tabs-1.1.22.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-tabs/-/react-tabs-1.2.1.tgz"
         }
       ],
       "properties": [
@@ -5193,10 +5230,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-tooltip@1.3.0",
+      "bom-ref": "pkg:npm/%40radix-ui/react-tooltip@1.4.1",
       "name": "@radix-ui/react-tooltip",
-      "version": "1.3.0",
-      "purl": "pkg:npm/%40radix-ui/react-tooltip@1.3.0",
+      "version": "1.4.1",
+      "purl": "pkg:npm/%40radix-ui/react-tooltip@1.4.1",
       "licenses": [
         {
           "license": {
@@ -5207,7 +5244,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "e073386f509fb750815c21834431b74bf7e1f0679d06e54e30d875e39c0c21f4db56a72ebfeb728f4de766a62015ebd624c628e7c1f4b3ef0feace8d6941d6b4"
+          "content": "3712c519216d67bf3355f7283a14f0475c70aa8e6ac75261f0fc3a14c67d31c09aa9f473cfbfe02116a1b363b2e5794f810fbc42451c29b379074538e09fe40a"
         }
       ],
       "externalReferences": [
@@ -5217,7 +5254,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-tooltip/-/react-tooltip-1.3.0.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-tooltip/-/react-tooltip-1.4.1.tgz"
         }
       ],
       "properties": [
@@ -5229,10 +5266,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-use-callback-ref@1.1.4",
+      "bom-ref": "pkg:npm/%40radix-ui/react-use-callback-ref@1.1.5",
       "name": "@radix-ui/react-use-callback-ref",
-      "version": "1.1.4",
-      "purl": "pkg:npm/%40radix-ui/react-use-callback-ref@1.1.4",
+      "version": "1.1.5",
+      "purl": "pkg:npm/%40radix-ui/react-use-callback-ref@1.1.5",
       "licenses": [
         {
           "license": {
@@ -5243,7 +5280,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "47a3946367b67c0e989fab3e552c7928157a371f0b40486ef9ccfb2c27a3d7cad0d472f283d3d20bd8cffd9371d28e850082bd734175907ca5cd2c4ab1d964ad"
+          "content": "6391817f834a7800e85c8d607a232532e3285114f793d322cf3cca8466ff9b9e47f786868a0674d4f22992fb0eea530bd77040e976005d227a8336bbbd39f99f"
         }
       ],
       "externalReferences": [
@@ -5253,7 +5290,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-use-callback-ref/-/react-use-callback-ref-1.1.4.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-callback-ref/-/react-use-callback-ref-1.1.5.tgz"
         }
       ],
       "properties": [
@@ -5265,10 +5302,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-use-controllable-state@1.2.6",
+      "bom-ref": "pkg:npm/%40radix-ui/react-use-controllable-state@1.3.0",
       "name": "@radix-ui/react-use-controllable-state",
-      "version": "1.2.6",
-      "purl": "pkg:npm/%40radix-ui/react-use-controllable-state@1.2.6",
+      "version": "1.3.0",
+      "purl": "pkg:npm/%40radix-ui/react-use-controllable-state@1.3.0",
       "licenses": [
         {
           "license": {
@@ -5279,7 +5316,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b84409193f7b640fd380ffc7c9dc38ee51eefbfbd08facffd2303e59e4db2b5a3d471e391889a3a43d2d7375b969ddc3e974d247a7b5c843b416f1aae9641f55"
+          "content": "4c070123b6f0da58d809bbf8fb3b9349deb3202bbca51b7a483376bc9fd9d3a2b631787a23d59815efc0f68be5143b51e475471a6e620f10e80019bffbe75b2a"
         }
       ],
       "externalReferences": [
@@ -5289,7 +5326,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-use-controllable-state/-/react-use-controllable-state-1.2.6.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-controllable-state/-/react-use-controllable-state-1.3.0.tgz"
         }
       ],
       "properties": [
@@ -5409,42 +5446,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-use-previous@1.1.4",
-      "name": "@radix-ui/react-use-previous",
-      "version": "1.1.4",
-      "purl": "pkg:npm/%40radix-ui/react-use-previous@1.1.4",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5e848b85b45bab116d809a22d9f3470370baa43958df8c79d3cbd4a541a81597ef78f7c75c76c4d650b815814c9c95a088246ba124f0e9f3ac5d0a154bd47066"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://radix-ui.com/primitives"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-use-previous/-/react-use-previous-1.1.4.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/%40radix-ui/react-use-rect@1.1.4",
       "name": "@radix-ui/react-use-rect",
       "version": "1.1.4",
@@ -5517,10 +5518,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40radix-ui/react-visually-hidden@1.2.12",
+      "bom-ref": "pkg:npm/%40radix-ui/react-visually-hidden@1.2.13",
       "name": "@radix-ui/react-visually-hidden",
-      "version": "1.2.12",
-      "purl": "pkg:npm/%40radix-ui/react-visually-hidden@1.2.12",
+      "version": "1.2.13",
+      "purl": "pkg:npm/%40radix-ui/react-visually-hidden@1.2.13",
       "licenses": [
         {
           "license": {
@@ -5531,7 +5532,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "fe23cb547441cca5af7a437ee71683997c3cd1ffa795e61871ea2654e46b1a3b897b42c5d9209b487e1ffcb1b886edf6abdd904ae3d9c7886648009805505fcd"
+          "content": "7de8a388dd683e4e2b724e2ef439bdb6c538993e96a7da1e10485acf559412cd55baa2dff31cec146f9093eb96aba4e7307f4ef9644409183435fb723fd13817"
         }
       ],
       "externalReferences": [
@@ -5541,7 +5542,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@radix-ui/react-visually-hidden/-/react-visually-hidden-1.2.12.tgz"
+          "url": "https://registry.npmjs.org/@radix-ui/react-visually-hidden/-/react-visually-hidden-1.2.13.tgz"
         }
       ],
       "properties": [
@@ -7496,11 +7497,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40tanstack/query-core@5.104.1",
+      "bom-ref": "pkg:npm/%40tanstack/query-core@5.105.1",
       "name": "@tanstack/query-core",
-      "version": "5.104.1",
+      "version": "5.105.1",
       "description": "The framework agnostic core that powers TanStack Query",
-      "purl": "pkg:npm/%40tanstack/query-core@5.104.1",
+      "purl": "pkg:npm/%40tanstack/query-core@5.105.1",
       "licenses": [
         {
           "license": {
@@ -7511,7 +7512,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4e246085cac69144c4f8ce09071be93d2a41871bc8cd06a2af0f9c92cac7606afedaec02efbc96d5263d9d8c6761160ea69bee71ff2b120e9be5bca8cf8ad3a7"
+          "content": "07facd959a19e78c3576575d894b7da047b548b33edfb734d1228b24483d607fbb6acdd8e783fcd68f4587edae8d9dfab573e7409e6855eec07321169321613e"
         }
       ],
       "externalReferences": [
@@ -7521,7 +7522,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.104.1.tgz"
+          "url": "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.105.1.tgz"
         }
       ],
       "properties": [
@@ -7533,11 +7534,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40tanstack/react-query@5.104.1",
+      "bom-ref": "pkg:npm/%40tanstack/react-query@5.105.1",
       "name": "@tanstack/react-query",
-      "version": "5.104.1",
+      "version": "5.105.1",
       "description": "Hooks for managing, caching and syncing asynchronous and remote data in React",
-      "purl": "pkg:npm/%40tanstack/react-query@5.104.1",
+      "purl": "pkg:npm/%40tanstack/react-query@5.105.1",
       "licenses": [
         {
           "license": {
@@ -7548,7 +7549,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "673ef41208da84d23b682cfc059c4cdef506538e32731100cccb825232de03b4958613a48376603e33c93ef1e3b3a466932fddb669eed56ce31873479a10a865"
+          "content": "a9cbbeffe3ed04e8d6f2a538ff4978ed0566346ee13ce5ac08bccfd1b4d1844d57ec761aef9ec2e3bdf6c174d41f44210a34d5d7279d5fca27b02884c25358ac"
         }
       ],
       "externalReferences": [
@@ -7558,7 +7559,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tanstack/react-query/-/react-query-5.104.1.tgz"
+          "url": "https://registry.npmjs.org/@tanstack/react-query/-/react-query-5.105.1.tgz"
         }
       ],
       "properties": [
@@ -7607,11 +7608,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40tanstack/react-table@9.2.6",
+      "bom-ref": "pkg:npm/%40tanstack/react-table@9.3.1",
       "name": "@tanstack/react-table",
-      "version": "9.2.6",
+      "version": "9.3.1",
       "description": "Headless UI for building powerful tables & datagrids for React.",
-      "purl": "pkg:npm/%40tanstack/react-table@9.2.6",
+      "purl": "pkg:npm/%40tanstack/react-table@9.3.1",
       "licenses": [
         {
           "license": {
@@ -7622,7 +7623,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "5a6b77b1bcf0cfee42b41d29a88c46c3616b356f6617802127d2a74b5fd5199f1c0c0120e754b88b1aeed9d9c5d31427638d3b91d60d2deaf79acfa7f3308deb"
+          "content": "13a61ae539d8e84686c9960852a8a0ff6f4baff809480b9b4242c916a8969149799d10abd17afd86f268b7e362453b46f93cc6c474e2a945b76e72ed431947ba"
         }
       ],
       "externalReferences": [
@@ -7632,7 +7633,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tanstack/react-table/-/react-table-9.2.6.tgz"
+          "url": "https://registry.npmjs.org/@tanstack/react-table/-/react-table-9.3.1.tgz"
         }
       ],
       "properties": [
@@ -7681,11 +7682,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40tanstack/table-core@9.2.6",
+      "bom-ref": "pkg:npm/%40tanstack/table-core@9.3.1",
       "name": "@tanstack/table-core",
-      "version": "9.2.6",
+      "version": "9.3.1",
       "description": "Headless UI for building powerful tables & datagrids for TS/JS.",
-      "purl": "pkg:npm/%40tanstack/table-core@9.2.6",
+      "purl": "pkg:npm/%40tanstack/table-core@9.3.1",
       "licenses": [
         {
           "license": {
@@ -7696,7 +7697,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b792da2f1f200c28338efc2d668e71b4b92524fd750fdcda28e5bcaba8ce0b2b9062192aa532b585ea8c7e04d0c03961974754f1fd57eba5eeadb8f78e90944b"
+          "content": "cd0be5c52362daa18cdcbe2387ce59ea1a8c7dd211e6a39f0fd287394df69ee28524637446527b52f57596c3dbd5f3d586915823454fde3246c4b74b0e94ca8d"
         }
       ],
       "externalReferences": [
@@ -7706,7 +7707,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tanstack/table-core/-/table-core-9.2.6.tgz"
+          "url": "https://registry.npmjs.org/@tanstack/table-core/-/table-core-9.3.1.tgz"
         }
       ],
       "properties": [
@@ -8767,72 +8768,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/big-integer@1.6.52",
-      "name": "big-integer",
-      "version": "1.6.52",
-      "description": "An arbitrary length integer library for Javascript",
-      "purl": "pkg:npm/big-integer@1.6.52",
-      "licenses": [
-        {
-          "license": {
-            "id": "Unlicense"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "4310fc71fd9e56a24e3b3eb7cfa24837d073bd5b3f765c926b91c64811f9c6d47c74fb5e211427071c4aaa4353893ea36c34c5ea301fadde2831c343f5119b42"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/big-integer/-/big-integer-1.6.52.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/binary@0.3.0",
-      "name": "binary",
-      "version": "0.3.0",
-      "description": "Unpack multibyte binary values from buffers",
-      "purl": "pkg:npm/binary@0.3.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "0f81f5cb9298c292602bcc24d42b9ee4b2cf826c072984828646eca5083926d56e479ba519c9317d1eb61f7004f540e474c0bccb25e5a988a1bb3dc0aa0d9766"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/binary/-/binary-0.3.0.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/bl@4.1.0",
       "name": "bl",
       "version": "4.1.0",
@@ -8870,11 +8805,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/bluebird@3.4.7",
+      "bom-ref": "pkg:npm/bluebird@3.7.2",
       "name": "bluebird",
-      "version": "3.4.7",
+      "version": "3.7.2",
       "description": "Full featured Promises/A+ implementation with exceptionally good performance",
-      "purl": "pkg:npm/bluebird@3.4.7",
+      "purl": "pkg:npm/bluebird@3.7.2",
       "licenses": [
         {
           "license": {
@@ -8885,7 +8820,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "883dfcf7c491eec5954476e242ffac1d4b479ccbc2d68de75b9ac072a9eadee3a7d3b0d2029a596149081ac943cfa8170bb1dfba73deed85418281090123dc1c"
+          "content": "5e9363e860d0cdd7d6fabd969e7ef189201ded33378f39311970464ed58ab925efd71515f9acf1026f2375664dd3a413424fb63765c1f6344392f6e6426711b6"
         }
       ],
       "externalReferences": [
@@ -8895,7 +8830,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/bluebird/-/bluebird-3.4.7.tgz"
+          "url": "https://registry.npmjs.org/bluebird/-/bluebird-3.7.2.tgz"
         }
       ],
       "properties": [
@@ -8907,11 +8842,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/bpmn-js-properties-panel@5.65.1",
+      "bom-ref": "pkg:npm/bpmn-js-properties-panel@5.65.3",
       "name": "bpmn-js-properties-panel",
-      "version": "5.65.1",
+      "version": "5.65.3",
       "description": "A simple properties panel for bpmn-js",
-      "purl": "pkg:npm/bpmn-js-properties-panel@5.65.1",
+      "purl": "pkg:npm/bpmn-js-properties-panel@5.65.3",
       "licenses": [
         {
           "license": {
@@ -8922,13 +8857,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "793c9d6ecca5062b1bd4cfd000d23e2a94cf1b3ad77635fcd627667f18d9d851b48190e0f08a5bd660667e2018c28a81f5d0892501ea8bb90e61787b939b2966"
+          "content": "40d4ddfdff00cc54d2585edf0ac1e6aef14062932e49f0bad39fc141b65e7d537d2ab5af1a95ec4c26a525abff6ba3a342f39741905664bfc9a59050491e8ccd"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/bpmn-js-properties-panel/-/bpmn-js-properties-panel-5.65.1.tgz"
+          "url": "https://registry.npmjs.org/bpmn-js-properties-panel/-/bpmn-js-properties-panel-5.65.3.tgz"
         }
       ],
       "properties": [
@@ -8940,11 +8875,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/bpmn-js@18.31.0",
+      "bom-ref": "pkg:npm/bpmn-js@18.31.1",
       "name": "bpmn-js",
-      "version": "18.31.0",
+      "version": "18.31.1",
       "description": "A bpmn 2.0 toolkit and web modeler",
-      "purl": "pkg:npm/bpmn-js@18.31.0",
+      "purl": "pkg:npm/bpmn-js@18.31.1",
       "licenses": [
         {
           "license": {
@@ -8955,13 +8890,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b4673ab293570bcd7ce7c157864d0d23df828dfb0f60398a592ca2ab4bb646193d27c97e0c9b7364ad42623e1fa9c7a4d36e8f403130c14430b2bd8ea5f79cff"
+          "content": "1dcecbceb8307dc051500748ff7f34436bf5309d75e5ab4611519a75ac0b7c36c7768fabf88926363f1fb983c5996825518b7529821a0b8e8e797d7a1c64ca43"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/bpmn-js/-/bpmn-js-18.31.0.tgz"
+          "url": "https://registry.npmjs.org/bpmn-js/-/bpmn-js-18.31.1.tgz"
         }
       ],
       "properties": [
@@ -9154,43 +9089,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/buffer-indexof-polyfill@1.0.2",
-      "name": "buffer-indexof-polyfill",
-      "version": "1.0.2",
-      "description": "This is a polyfill for Buffer#indexOf introduced in NodeJS 4.0.",
-      "purl": "pkg:npm/buffer-indexof-polyfill@1.0.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "23bc331f0037b75fe5c17421f80e4f6cdbc9c607e8e6bdf1ba5829603079cdc913bbf67da142bd6e2a2e04a4148c4ab36b3dc79c04fa4d8a28be613e1aa49fec"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/sarosia/buffer-indexof-polyfill#readme"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/buffer-indexof-polyfill/-/buffer-indexof-polyfill-1.0.2.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/buffer@5.7.1",
       "name": "buffer",
       "version": "5.7.1",
@@ -9217,32 +9115,6 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/buffer/-/buffer-5.7.1.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/buffers@0.1.1",
-      "name": "buffers",
-      "version": "0.1.1",
-      "description": "Treat a collection of Buffers as a single contiguous partially mutable Buffer.",
-      "purl": "pkg:npm/buffers@0.1.1",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "f6afeb0c41926ff42cbefdaabf3233765b8be64ec0689393af0db7cfdade42d86b6c5ee2b380ad953d035f23b5a1e8b60c2a78ba88e3cd0ee281a487a7590011"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/buffers/-/buffers-0.1.1.tgz"
         }
       ],
       "properties": [
@@ -9342,39 +9214,6 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001810.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/chainsaw@0.1.0",
-      "name": "chainsaw",
-      "version": "0.1.0",
-      "description": "Build chainable fluent interfaces the easy way... with a freakin' chainsaw!",
-      "purl": "pkg:npm/chainsaw@0.1.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT/X11"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "ef99167d6b7a30428d0bcc585c8751a437a145863fb4d4a0c0a689abe75b6c3731391b95aeb43e4841e85ac9e2567f573d87cfe2099d58878393fe18369d6b35"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/chainsaw/-/chainsaw-0.1.0.tgz"
         }
       ],
       "properties": [
@@ -10493,11 +10332,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/diagram-js@15.28.0",
+      "bom-ref": "pkg:npm/diagram-js@15.28.1",
       "name": "diagram-js",
-      "version": "15.28.0",
+      "version": "15.28.1",
       "description": "A toolbox for displaying and modifying diagrams on the web",
-      "purl": "pkg:npm/diagram-js@15.28.0",
+      "purl": "pkg:npm/diagram-js@15.28.1",
       "licenses": [
         {
           "license": {
@@ -10508,13 +10347,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b33a7957c8a96f030d076691d5cec006f3753786d5765e4ad6e3ba2e9727f8b43f4b0e42f5f2b0a3a18e695d19557f2b5a864a6f8922df842de9467c67f220f7"
+          "content": "47dd0f2a7a512fda6b76263173d9ddb6a9319e7d5d21969c5a0ab4729cf8001b1ed40c21ad77b10fcb1151990d7718fd01dcf8934e0351e7bf27a97fb935437f"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/diagram-js/-/diagram-js-15.28.0.tgz"
+          "url": "https://registry.npmjs.org/diagram-js/-/diagram-js-15.28.1.tgz"
         }
       ],
       "properties": [
@@ -10724,11 +10563,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/drizzle-orm@0.45.3",
+      "bom-ref": "pkg:npm/drizzle-orm@0.45.4",
       "name": "drizzle-orm",
-      "version": "0.45.3",
+      "version": "0.45.4",
       "description": "Drizzle ORM package for SQL databases",
-      "purl": "pkg:npm/drizzle-orm@0.45.3",
+      "purl": "pkg:npm/drizzle-orm@0.45.4",
       "licenses": [
         {
           "license": {
@@ -10739,7 +10578,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "080968111db570375c819d4e9a3ad95fcd8479136c74ffb2d289d7fdeca8603698ce48bf69dac06bdd65ccce635a1ef364f2b8a946f0ffa2c6bfd27e03eba2cc"
+          "content": "362335619a49d94c72784ebb0e90c367e4ecc3860b5f7b6b4a590d4fb4e6f5e2a850d6f52ef680690cd781842c5acf8043d4d49a6c0c9813825eeaaac5458a29"
         }
       ],
       "externalReferences": [
@@ -10749,7 +10588,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-0.45.3.tgz"
+          "url": "https://registry.npmjs.org/drizzle-orm/-/drizzle-orm-0.45.4.tgz"
         }
       ],
       "properties": [
@@ -10934,11 +10773,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/es-toolkit@1.52.0",
+      "bom-ref": "pkg:npm/es-toolkit@1.54.0",
       "name": "es-toolkit",
-      "version": "1.52.0",
+      "version": "1.54.0",
       "description": "A state-of-the-art, high-performance JavaScript utility library with a small bundle size and strong type annotations.",
-      "purl": "pkg:npm/es-toolkit@1.52.0",
+      "purl": "pkg:npm/es-toolkit@1.54.0",
       "licenses": [
         {
           "license": {
@@ -10949,7 +10788,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "5d3344250875b58d5925571fe9ac8fff69f864fc9a1e55b6156b3bc6fc3975d3ee8545632c3de89505504bb91fe7c25b001e3c88bd2e2ff8dead3ae3b55de50c"
+          "content": "1491a2ddba115a3dfbc8f5e48cbc52267cf4359a03ac165b996173d4406ee1b8b9ee87a23ae6d4aee70fc26e13105e33e46e1121f0f6f2eb6a32b5dafdebd335"
         }
       ],
       "externalReferences": [
@@ -10959,7 +10798,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/es-toolkit/-/es-toolkit-1.52.0.tgz"
+          "url": "https://registry.npmjs.org/es-toolkit/-/es-toolkit-1.54.0.tgz"
         }
       ],
       "properties": [
@@ -11424,6 +11263,43 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/fs-extra@11.3.1",
+      "name": "fs-extra",
+      "version": "11.3.1",
+      "description": "fs-extra contains methods that aren't included in the vanilla Node.js fs package. Such as recursive mkdir, copy, and remove.",
+      "purl": "pkg:npm/fs-extra@11.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "797bc61b067908bd7b652c0759dddb6e093b514a45e88147b4fe7b35861a90fbc73acf060e00dee4a248dfa8c82730e427a7898eecd103c78141be9290ab9ed2"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/jprichardson/node-fs-extra"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fs-extra/-/fs-extra-11.3.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/fs.realpath@1.0.0",
       "name": "fs.realpath",
       "version": "1.0.0",
@@ -11446,39 +11322,6 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/fs.realpath/-/fs.realpath-1.0.0.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/fstream@1.0.12",
-      "name": "fstream",
-      "version": "1.0.12",
-      "description": "Advanced file system stream things",
-      "purl": "pkg:npm/fstream@1.0.12",
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5af275f773876b41873c42fe032704260c6f044c327d190dd6f86371adb739a3d530268b0974dde6a02ef360234dc80fd54266cad90e29beb762975eeeb68322"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/fstream/-/fstream-1.0.12.tgz"
         }
       ],
       "properties": [
@@ -11593,11 +11436,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/hono@4.13.13",
+      "bom-ref": "pkg:npm/hono@4.13.16",
       "name": "hono",
-      "version": "4.13.13",
+      "version": "4.13.16",
       "description": "Web framework built on Web Standards",
-      "purl": "pkg:npm/hono@4.13.13",
+      "purl": "pkg:npm/hono@4.13.16",
       "licenses": [
         {
           "license": {
@@ -11608,7 +11451,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "090e3a53466400699b4ffe14c5dcf3189a5a70fd8878a818e1ae7fb4e23d00005ba4e31f2bbdfdc1f0d79afd6eb0293edd190a8f5850cb8fdf8e18b06b6c65ac"
+          "content": "00e2ce121beb57e887f76c570a716bff9fb72a33ca708df13fadd726d5f9b290279339cf7478a3948b144e98bbffd1215aaad309e930e5ce738752be62c570ec"
         }
       ],
       "externalReferences": [
@@ -11618,7 +11461,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/hono/-/hono-4.13.13.tgz"
+          "url": "https://registry.npmjs.org/hono/-/hono-4.13.16.tgz"
         }
       ],
       "properties": [
@@ -12264,11 +12107,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/jose@6.2.12",
+      "bom-ref": "pkg:npm/jose@6.2.14",
       "name": "jose",
-      "version": "6.2.12",
+      "version": "6.2.14",
       "description": "JWA, JWS, JWE, JWT, JWK, JWKS for Node.js, Browser, Cloudflare Workers, Deno, Bun, and other Web-interoperable runtimes",
-      "purl": "pkg:npm/jose@6.2.12",
+      "purl": "pkg:npm/jose@6.2.14",
       "licenses": [
         {
           "license": {
@@ -12279,7 +12122,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f4d88598911ec74b32d83939f23d94181487814b36ca917d7994aee0beaf8ce5f70e9f7a4b0d45dee2fe1fe0f5b31d368d965dcd44f41e0bc2cb9f42baf5dc5b"
+          "content": "dc96ac2ee922d4d44b42f638c02a02dfb299938ab1a01c76936685a8bc53f3821ecea5b46e424a9cdb719d98ff16ed71b108afa1cfe5cadc5a44726818b8c9d4"
         }
       ],
       "externalReferences": [
@@ -12289,7 +12132,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/jose/-/jose-6.2.12.tgz"
+          "url": "https://registry.npmjs.org/jose/-/jose-6.2.14.tgz"
         }
       ],
       "properties": [
@@ -12360,6 +12203,39 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/json-schema-to-ts/-/json-schema-to-ts-3.1.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/jsonfile@6.2.1",
+      "name": "jsonfile",
+      "version": "6.2.1",
+      "description": "Easily read/write JSON files.",
+      "purl": "pkg:npm/jsonfile@6.2.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cf039374bdeb150fe545d0679ed295397ea4e5c289c047351dd8a54fbd41584bbb278d605c8076311a7ebf176e3d2c1924f581c44cefe321f5c182c91941d7e1"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/jsonfile/-/jsonfile-6.2.1.tgz"
         }
       ],
       "properties": [
@@ -12931,39 +12807,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/listenercount@1.0.1",
-      "name": "listenercount",
-      "version": "1.0.1",
-      "description": "backwards compatible version of builtin events.listenercount",
-      "purl": "pkg:npm/listenercount@1.0.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "de693f65a834f88271783af14a06833f2e33677c34e4f459789367956873173e4e917e3d27892b73e03c5f677633af6f18c0445f4bb297c33e5bef201fe901a9"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/listenercount/-/listenercount-1.0.1.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/lodash.defaults@4.2.0",
       "name": "lodash.defaults",
       "version": "4.2.0",
@@ -13482,11 +13325,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/lucide-react@1.52.0",
+      "bom-ref": "pkg:npm/lucide-react@1.66.0",
       "name": "lucide-react",
-      "version": "1.52.0",
+      "version": "1.66.0",
       "description": "A Lucide icon library package for React applications.",
-      "purl": "pkg:npm/lucide-react@1.52.0",
+      "purl": "pkg:npm/lucide-react@1.66.0",
       "licenses": [
         {
           "license": {
@@ -13497,7 +13340,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4d480fb65e5923d5a0c4e71bbb8724682e41de5d6ac4f42b08c81be8e7d407da30c7f3af4897dc7fddd2320516031470e7fd570df87db88e45e623465c27060d"
+          "content": "f338db8bf52cf844d7a9f07099717f147ad6188a8e744eb34f5c9475124b415a29b68992901d3374559520cebaeedf4af1d8d60da5dd90192a8b6a954ee0cd8b"
         }
       ],
       "externalReferences": [
@@ -13507,7 +13350,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.52.0.tgz"
+          "url": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.66.0.tgz"
         }
       ],
       "properties": [
@@ -13725,43 +13568,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/minimist@1.2.8",
-      "name": "minimist",
-      "version": "1.2.8",
-      "description": "parse argument options",
-      "purl": "pkg:npm/minimist@1.2.8",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "db2c8047ca8190ddd8ba17896a7529582e54ddb6f9a2c0f2c0d07c4730d5943c031dba1c009bdeaaa8f5bbcf92543ee39164f8cafb070a95aaa96a80c5bd3308"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/minimistjs/minimist"
-        },
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/mitt@3.0.1",
       "name": "mitt",
       "version": "3.0.1",
@@ -13788,39 +13594,6 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/mitt/-/mitt-3.0.1.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/mkdirp@0.5.6",
-      "name": "mkdirp",
-      "version": "0.5.6",
-      "description": "Recursively mkdir, like `mkdir -p`",
-      "purl": "pkg:npm/mkdirp@0.5.6",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "14ffa9f1107c396a45dd86410ab3f982d0039ad5c0a41e4030b9febddc80f8fcb10a3ac2b34d268f2528cecb0edf77300de4f7c0d19d2f127933ffd8aad1c027"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/mkdirp/-/mkdirp-0.5.6.tgz"
         }
       ],
       "properties": [
@@ -14204,11 +13977,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/next@16.3.8",
+      "bom-ref": "pkg:npm/next@16.4.6",
       "name": "next",
-      "version": "16.3.8",
+      "version": "16.4.6",
       "description": "The React Framework",
-      "purl": "pkg:npm/next@16.3.8",
+      "purl": "pkg:npm/next@16.4.6",
       "licenses": [
         {
           "license": {
@@ -14219,7 +13992,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "53b40465a4e29e2eb02ab6fc03c86a2cba9843209eb5e80a8c2a493b2c64eb8daf5a8328535c793f2642245be06208a9b40f317398fff716256453bbc3d4a39b"
+          "content": "4192626216992c9328d8aa64406408c2f99defd595b0059e608539e786bc77bcc0ad2dec8bf211cb7941355febb58844ef4a0bc1d2d884f0172cfc7c1f0730b4"
         }
       ],
       "externalReferences": [
@@ -14229,7 +14002,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/next/-/next-16.3.8.tgz"
+          "url": "https://registry.npmjs.org/next/-/next-16.4.6.tgz"
         }
       ],
       "properties": [
@@ -14267,6 +14040,39 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/node-addon-api/-/node-addon-api-7.1.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/node-int64@0.4.0",
+      "name": "node-int64",
+      "version": "0.4.0",
+      "description": "Support for representing 64-bit integers in JavaScript",
+      "purl": "pkg:npm/node-int64@0.4.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3b9973f75c5239ea173fa0ee9721df965a6af84834d0c5a2b5921bb4f7e8484bea207765e607dc63a858cc35a78f4a83e6dcf9d8f234f2ef6a52f49579405e1f"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/node-int64/-/node-int64-0.4.0.tgz"
         }
       ],
       "properties": [
@@ -14451,11 +14257,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/openai@7.28.0",
+      "bom-ref": "pkg:npm/openai@7.47.0",
       "name": "openai",
-      "version": "7.28.0",
+      "version": "7.47.0",
       "description": "The official TypeScript library for the OpenAI API",
-      "purl": "pkg:npm/openai@7.28.0",
+      "purl": "pkg:npm/openai@7.47.0",
       "licenses": [
         {
           "license": {
@@ -14466,13 +14272,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1d26387c52df9501987b692f3b46ad9bafc6ce10fad60a7288e65952f3b89e9b4c521b81d6da362b7c3016916a73981f10ad12c72208162bb5c84d8cb7281670"
+          "content": "0586b6458828700bfd5a33d426636ef1f202b80d5f161913044a62477b02e4bd4aeaff079e173ca5c9d0121bbc97ff96d57280f8951a05aec7a53f802b5b3bef"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/openai/-/openai-7.28.0.tgz"
+          "url": "https://registry.npmjs.org/openai/-/openai-7.47.0.tgz"
         }
       ],
       "properties": [
@@ -14556,11 +14362,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/papaparse@5.7.0",
+      "bom-ref": "pkg:npm/papaparse@5.7.2",
       "name": "papaparse",
-      "version": "5.7.0",
+      "version": "5.7.2",
       "description": "Fast and powerful CSV parser for the browser that supports web workers and streaming large files. Converts CSV to JSON and JSON to CSV.",
-      "purl": "pkg:npm/papaparse@5.7.0",
+      "purl": "pkg:npm/papaparse@5.7.2",
       "licenses": [
         {
           "license": {
@@ -14571,7 +14377,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a811b183fed0dca97d59f86bcf667be149ef9c74d72cd1ba8e628915e06f3f6fb2e2557b4a8fbb491eb6f99778ec9bddac2917fa70dc9ebd0e6cfcde93ffba44"
+          "content": "c913d2a0a7aebe775ac48c8aed8601434640f4ebc5ec3903207e0f601e51a3b9548b79c1f21421a842c7949d43c32ad36b6e63391ca1ca21b43ac37545b05d84"
         }
       ],
       "externalReferences": [
@@ -14581,7 +14387,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/papaparse/-/papaparse-5.7.0.tgz"
+          "url": "https://registry.npmjs.org/papaparse/-/papaparse-5.7.2.tgz"
         }
       ],
       "properties": [
@@ -14951,11 +14757,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/playwright-core@1.63.0",
+      "bom-ref": "pkg:npm/playwright-core@1.64.1",
       "name": "playwright-core",
-      "version": "1.63.0",
+      "version": "1.64.1",
       "description": "A high-level API to automate web browsers",
-      "purl": "pkg:npm/playwright-core@1.63.0",
+      "purl": "pkg:npm/playwright-core@1.64.1",
       "licenses": [
         {
           "license": {
@@ -14966,7 +14772,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "ad80ac045fcce478d4721e766dbb5538d1058efe97bbcb26f21ef674d951e5bcc81357ef0bf6f182ca7392349f53e3307843263ccf0a25e6c6ea79f2c68e660a"
+          "content": "042e2cf32e9211503a435ad2c594eda3c848d4a508df15e51c6660bc6a8fe08a8f748fdae855fd1f6f480cdcfbbcaa3d976d5be8b7d8a2c49c3cbe8cdf1c720d"
         }
       ],
       "externalReferences": [
@@ -14976,7 +14782,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.63.0.tgz"
+          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.64.1.tgz"
         }
       ],
       "properties": [
@@ -14988,11 +14794,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/playwright@1.63.0",
+      "bom-ref": "pkg:npm/playwright@1.64.1",
       "name": "playwright",
-      "version": "1.63.0",
+      "version": "1.64.1",
       "description": "A high-level API to automate web browsers",
-      "purl": "pkg:npm/playwright@1.63.0",
+      "purl": "pkg:npm/playwright@1.64.1",
       "licenses": [
         {
           "license": {
@@ -15003,7 +14809,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "fbbce204b89d4b835a34276de7b4940d3fb062699de5f9a241e8d489cfe46fe62c61208fc8e384f6c79bccc8cd990aec9cda4326a778587bd5ffc95f29f50352"
+          "content": "1c2ad5847af9410bb0628b301141936fb806a79db6c9f95bbff493f27178b05586b8b8d00add7b43f12e6e918648d2989f5b6c4c23d9c6a1e11c27d5511bbb50"
         }
       ],
       "externalReferences": [
@@ -15013,7 +14819,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/playwright/-/playwright-1.63.0.tgz"
+          "url": "https://registry.npmjs.org/playwright/-/playwright-1.64.1.tgz"
         }
       ],
       "properties": [
@@ -15491,11 +15297,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/react-dom@19.3.0",
+      "bom-ref": "pkg:npm/react-dom@19.3.1",
       "name": "react-dom",
-      "version": "19.3.0",
+      "version": "19.3.1",
       "description": "React package for working with the DOM.",
-      "purl": "pkg:npm/react-dom@19.3.0",
+      "purl": "pkg:npm/react-dom@19.3.1",
       "licenses": [
         {
           "license": {
@@ -15506,7 +15312,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "24393c76089fe753a31680c4ef4f8e4fd202c98afeebd1e59a284dc29d7e36c7db9dadede6c22209af59264b43990e3fd5bfeb9f6ea1200476b985c332be6bd1"
+          "content": "6346c0473e77961102d4d302012b34fe3f9f681ff3aaddd1f21a6f8357bcfbad59549e142f451d0b87016d77d931c22e86b7e07882d32def9978109abd03ed29"
         }
       ],
       "externalReferences": [
@@ -15516,7 +15322,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.0.tgz"
+          "url": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz"
         }
       ],
       "properties": [
@@ -15853,11 +15659,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/react@19.3.0",
+      "bom-ref": "pkg:npm/react@19.3.1",
       "name": "react",
-      "version": "19.3.0",
+      "version": "19.3.1",
       "description": "React is a JavaScript library for building user interfaces.",
-      "purl": "pkg:npm/react@19.3.0",
+      "purl": "pkg:npm/react@19.3.1",
       "licenses": [
         {
           "license": {
@@ -15868,7 +15674,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "13c2d471bb415addb46db9766281dfc7864305dc554df38ab42667f5c0d227897afe7ba8029729201723e3bb76c19a155fc836647b8c1db892860091d53e52a2"
+          "content": "40d85676dee7ae05565901b9f10b86b004778efdc76dee266f8bf3ef0d9cb271dabdc89926075ad423cd6a5745e9e571bfdd2e7778d45e92a51cbebd80edfccb"
         }
       ],
       "externalReferences": [
@@ -15878,7 +15684,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react/-/react-19.3.0.tgz"
+          "url": "https://registry.npmjs.org/react/-/react-19.3.1.tgz"
         }
       ],
       "properties": [
@@ -16137,11 +15943,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/resend@6.32.1",
+      "bom-ref": "pkg:npm/resend@6.37.0",
       "name": "resend",
-      "version": "6.32.1",
+      "version": "6.37.0",
       "description": "Node.js library for the Resend API",
-      "purl": "pkg:npm/resend@6.32.1",
+      "purl": "pkg:npm/resend@6.37.0",
       "licenses": [
         {
           "license": {
@@ -16152,7 +15958,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "67d0f190866de6ebd53648f18dcfabe2b08f23431d0c827b1fe1af539d28f46921ac3d2d553c0fe9c684f0a604728f74b28b37d7697a47bda300430204506215"
+          "content": "8983619a17d7568999afe4cc2317faa2a8fb913786a8f0c4fb019c630d47e20f16301479f4db1b4a19d4cf8ddd498a52b56d7a88403a759b3e7a0a9099d9b4cc"
         }
       ],
       "externalReferences": [
@@ -16162,7 +15968,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/resend/-/resend-6.32.1.tgz"
+          "url": "https://registry.npmjs.org/resend/-/resend-6.37.0.tgz"
         }
       ],
       "properties": [
@@ -16237,39 +16043,6 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/restructure/-/restructure-3.0.2.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/rimraf@2.7.1",
-      "name": "rimraf",
-      "version": "2.7.1",
-      "description": "A deep deletion module for node (like `rm -rf`)",
-      "purl": "pkg:npm/rimraf@2.7.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "b968db68a20add3d4e495a6dcd7ecd97a3ef437a801ad284b5546346e6b38df2f7071e5e238d3d5594aa80d0fee143679b32d574f8fd16a14934fa81645bdee3"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/rimraf/-/rimraf-2.7.1.tgz"
         }
       ],
       "properties": [
@@ -17244,39 +17017,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/traverse@0.3.9",
-      "name": "traverse",
-      "version": "0.3.9",
-      "description": "Traverse and transform objects by visiting every node on a recursive walk",
-      "purl": "pkg:npm/traverse@0.3.9",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT/X11"
-          }
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "89ac2093484b3f74b118a0df9c325ff304f3e29daa2269f28a13391e1fec1af4372b7edd3e2ff0f2c46174d231600d53c05c1ce660e1209abe3b446cbd704a75"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/traverse/-/traverse-0.3.9.tgz"
-        }
-      ],
-      "properties": [
-        {
-          "name": "arctos:scope",
-          "value": "production"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/ts-algebra@2.0.0",
       "name": "ts-algebra",
       "version": "2.0.0",
@@ -17388,11 +17128,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/undici@7.30.0",
+      "bom-ref": "pkg:npm/undici@7.30.1",
       "name": "undici",
-      "version": "7.30.0",
+      "version": "7.30.1",
       "description": "An HTTP/1.1 client, written from scratch for Node.js",
-      "purl": "pkg:npm/undici@7.30.0",
+      "purl": "pkg:npm/undici@7.30.1",
       "licenses": [
         {
           "license": {
@@ -17403,7 +17143,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "764ad05de1d26a86a69c8b6561b9b31b4c0562b3346700f108883403b68a8d3cb2861f6cbd1cc234513357e566d39ff27a18c2ce30d9df52977c6123612ced0d"
+          "content": "d372ab31b8c814359047944d3eb4b0ddb775af5d89a7215097dff2c6351b26daa48e6965a82e65163661eae8deb8908aafc10e42f456f3bd8ecbf6b3fa72d8c6"
         }
       ],
       "externalReferences": [
@@ -17413,7 +17153,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/undici/-/undici-7.30.0.tgz"
+          "url": "https://registry.npmjs.org/undici/-/undici-7.30.1.tgz"
         }
       ],
       "properties": [
@@ -17499,11 +17239,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/unzipper@0.10.14",
-      "name": "unzipper",
-      "version": "0.10.14",
-      "description": "Unzip cross-platform streaming API ",
-      "purl": "pkg:npm/unzipper@0.10.14",
+      "bom-ref": "pkg:npm/universalify@2.0.1",
+      "name": "universalify",
+      "version": "2.0.1",
+      "description": "Make a callback- or promise-based function support both promises and callbacks.",
+      "purl": "pkg:npm/universalify@2.0.1",
       "licenses": [
         {
           "license": {
@@ -17514,13 +17254,50 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b62e30663fb46d04e25f62a6296bb08fb96157eda7fffb97128b54986b90aab6d565210614c6c8ebcf9ce89090f1a02651662fb47133d80f0aeb05efb9e47fea"
+          "content": "829b4735082120d9dcfef4c6224d12385185357c3b255ae5454b42a2725196f6b0e83b97d303b925e928f6c5ab301861f8fb18019ee85c088e9dffd42a88328b"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/RyanZim/universalify#readme"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/universalify/-/universalify-2.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "arctos:scope",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/unzipper@0.12.5",
+      "name": "unzipper",
+      "version": "0.12.5",
+      "description": "Unzip cross-platform streaming API ",
+      "purl": "pkg:npm/unzipper@0.12.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b5760e8bd479ed48ffd99db948eb394514b3abcf3a301423da063c74f2fec65fe4bfab3a4af072a0a7c0b6f7d5784ba19ed583823776a3da7695be1354f033d0"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/unzipper/-/unzipper-0.10.14.tgz"
+          "url": "https://registry.npmjs.org/unzipper/-/unzipper-0.12.5.tgz"
         }
       ],
       "properties": [
@@ -17709,11 +17486,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/uuid@8.3.2",
+      "bom-ref": "pkg:npm/uuid@11.1.1",
       "name": "uuid",
-      "version": "8.3.2",
-      "description": "RFC4122 (v1, v4, and v5) UUIDs",
-      "purl": "pkg:npm/uuid@8.3.2",
+      "version": "11.1.1",
+      "description": "RFC9562 UUIDs",
+      "purl": "pkg:npm/uuid@11.1.1",
       "licenses": [
         {
           "license": {
@@ -17724,13 +17501,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f8d62cd9078c5b2f865853849bdc679fa1c20e9d25ed0043ee697cccb52627ef77439345d0da1c12b9f09139175453625f7fdfa42e9a7d2f0385bfe0cfb47b7a"
+          "content": "bc8631ac1082fcdfcaf89b37a9237cf20a3b9087cd3ecb2bfe11c27ac28240d0239a0bd84b6a2aafaf6422e7c41be3b8f8f7decce1f811b21e1c27c5a2ff1981"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/uuid/-/uuid-8.3.2.tgz"
+          "url": "https://registry.npmjs.org/uuid/-/uuid-11.1.1.tgz"
         }
       ],
       "properties": [
@@ -17851,11 +17628,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/xml-crypto@6.3.3",
+      "bom-ref": "pkg:npm/xml-crypto@6.4.0",
       "name": "xml-crypto",
-      "version": "6.3.3",
+      "version": "6.4.0",
       "description": "Xml digital signature and encryption library for Node.js",
-      "purl": "pkg:npm/xml-crypto@6.3.3",
+      "purl": "pkg:npm/xml-crypto@6.4.0",
       "licenses": [
         {
           "license": {
@@ -17866,13 +17643,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a899e9e03bf9b47f023f35ca8ad15c2e20b13dccb74a73d543d798e2a28ab076a17fbfd18bbcc3c2359a04009aacc913d13e853fe2d6cdd89b3bed7d6f5dfaae"
+          "content": "776d4ca1d8413bff905960263a3c8379026e1cd9ac47f1ed3b1c817218936ca7c634ab8763040d77e4a52e1c32cabc280062e9e1073a050ee702d9cce3b74749"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/xml-crypto/-/xml-crypto-6.3.3.tgz"
+          "url": "https://registry.npmjs.org/xml-crypto/-/xml-crypto-6.4.0.tgz"
         }
       ],
       "properties": [
@@ -18053,11 +17830,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/zod@3.25.76",
+      "bom-ref": "pkg:npm/zod@4.6.7",
       "name": "zod",
-      "version": "3.25.76",
+      "version": "4.6.7",
       "description": "TypeScript-first schema declaration and validation library with static type inference",
-      "purl": "pkg:npm/zod@3.25.76",
+      "purl": "pkg:npm/zod@4.6.7",
       "licenses": [
         {
           "license": {
@@ -18068,7 +17845,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "83352dfeab7cd675ec14628815c0b76277c4031e4d92e9c27e70e5bee0524854b4d9b717bb82e679ad001485306cb5b158fc7777da7c4b94286ae8ca70d43171"
+          "content": "83c5b60f6914e9af2e9ed734e777d7d6e5412b333bcaa0315bfdf3c24f37fba472176f9228eb95f9cd30043854c335753da19aa66647fab99c5333dffb7086c2"
         }
       ],
       "externalReferences": [
@@ -18078,7 +17855,7 @@
         },
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/zod/-/zod-3.25.76.tgz"
+          "url": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz"
         }
       ],
       "properties": [

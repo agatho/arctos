@@ -1,7 +1,7 @@
 // POST /api/v1/ai-act/incidents/classify-deadline
 //
 // Sprint 5.6: Art. 73 Incident-Deadline-Classification.
-// Stateless -- liefert Notification-Deadline basierend auf Incident-Properties.
+// Stateless: returns the notification deadline based on incident properties.
 
 import { requireModule } from "@grc/auth";
 import {

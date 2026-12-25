@@ -6,6 +6,8 @@ import { withAuth, withAuditContext } from "@/lib/api";
 // frame that withAuth needs to bind the org-pinned connection; without it the
 // handler queries the context-less pool and RLS filters every row (api.ts:184).
 import { withErrorHandler } from "@/lib/api-wrapper";
+import { organisationLocale } from "@/lib/output-locale";
+import { outputTranslator } from "@/lib/output-i18n";
 
 /**
  * GET /api/v1/tprm/erm-sync?check=true
@@ -76,7 +78,10 @@ export const POST = withErrorHandler(async function POST(req: Request) {
 
   if (config && config.sync_enabled === false) {
     return Response.json(
-      { error: "ERM-Synchronisation ist fuer TPRM deaktiviert" },
+      {
+        error: "ERM synchronisation is disabled for TPRM",
+        detailCode: "erm_sync_disabled",
+      },
       { status: 400 },
     );
   }
@@ -103,12 +108,18 @@ export const POST = withErrorHandler(async function POST(req: Request) {
     return Response.json({
       data: {
         syncedCount: 0,
-        message: "Keine unzugeordneten Hochrisiko-Bewertungen gefunden",
+        message: "No unassigned high-risk assessments found",
       },
     });
   }
 
   // 3. Create risk entries in the central register + update vendor_risk_assessment
+  // [OP-532] The synchronised risk is a record every member reads: written
+  // in the organisation's default language (`serverOutput.records.ermSync`).
+  const recordText = outputTranslator(
+    await organisationLocale(ctx.orgId),
+    "serverOutput.records.ermSync",
+  );
   const syncedCount = await withAuditContext(ctx, async (tx) => {
     let count = 0;
 
@@ -144,7 +155,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
         ) VALUES (
           ${ctx.orgId},
           ${"TPRM: " + String(row.vendor_name)},
-          ${"Automatisch synchronisiertes Lieferantenrisiko aus TPRM-Modul (Vendor: " + String(row.vendor_name) + ")"},
+          ${recordText("tprmRiskDescription", { vendor: String(row.vendor_name) })},
           ${riskCategory}::risk_category,
           'tprm'::risk_source,
           'identified'::risk_status,
@@ -175,7 +186,7 @@ export const POST = withErrorHandler(async function POST(req: Request) {
   return Response.json({
     data: {
       syncedCount,
-      message: `${syncedCount} Lieferantenrisiken ins ERM synchronisiert`,
+      message: `${syncedCount} supplier risks synchronised to ERM`,
     },
   });
 });

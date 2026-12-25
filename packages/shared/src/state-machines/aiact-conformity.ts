@@ -1,11 +1,17 @@
 // AI-Act Conformity-Assessment + CE-Marking (Art. 43, 47, 48)
 //
-// Referenz: docs/assessment-plans/04-aiact-assessment-plan.md §5.1-5.2.
+// Reference: docs/assessment-plans/04-aiact-assessment-plan.md §5.1-5.2.
 //
-// Art. 43 Conformity-Assessment-Procedures:
-// - Annex VI: internal-control (self-assessment) -- default fuer viele High-Risk
-// - Annex VII: third-party-conformity mit notified body -- Pflicht fuer einzelne
-//   Annex-III-Kategorien (Biometrics etc.)
+// Art. 43 conformity assessment procedures:
+// - Annex VI: internal control (self-assessment) -- default for many high-risk
+// - Annex VII: third-party conformity with a notified body -- mandatory for
+//   individual Annex III categories (biometrics etc.)
+
+import {
+  aiActNotice,
+  aiActNoticeMessages,
+  type AiActNotice,
+} from "./aiact-system";
 
 export type ConformityProcedure = "annex_vi" | "annex_vii";
 
@@ -20,21 +26,21 @@ export type AnnexIIICategory =
   | "justice";
 
 /**
- * Entscheidet welches Conformity-Procedure anzuwenden ist.
- * Biometric + Law-Enforcement erfordern in der Regel Annex VII (notified body).
- * Andere Annex-III-Kategorien koennen Annex VI verwenden.
+ * Decides which conformity procedure applies.
+ * Biometric + law enforcement usually require Annex VII (notified body).
+ * Other Annex III categories can use Annex VI.
  */
 export function selectConformityProcedure(
   category: AnnexIIICategory,
   hasHarmonisedStandardCompliance: boolean,
 ): ConformityProcedure {
-  // Biometrics Stand-alone-Systems -> Annex VII Pflicht
+  // Biometrics stand-alone systems -> Annex VII mandatory
   if (category === "biometric") return "annex_vii";
 
-  // Law-Enforcement mit Individual-Risk -> Annex VII
+  // Law enforcement with individual risk -> Annex VII
   if (category === "law_enforcement") return "annex_vii";
 
-  // Alle anderen: wenn harmonised standards voll umgesetzt -> Annex VI reicht.
+  // All others: if harmonised standards are fully implemented -> Annex VI suffices.
   return hasHarmonisedStandardCompliance ? "annex_vi" : "annex_vii";
 }
 
@@ -106,13 +112,13 @@ export function evaluateConformityChecklist(
 
 // ─── CE-Marking-Gate ──────────────────────────────────────────
 //
-// CE-Marking darf nur affixed werden wenn:
-// 1. Conformity-Assessment abgeschlossen (overallResult = pass oder conditional-with-plan)
-// 2. Declaration-of-Conformity unterzeichnet
-// 3. Technical-Documentation komplett (Annex IV >= 9/9)
-// 4. Bei Annex VII: notified-body-Certificate vorhanden
-// 5. System in EU-Database registriert
-// 6. Post-Market-Monitoring-Plan existiert
+// CE marking may only be affixed if:
+// 1. Conformity assessment completed (overallResult = pass or conditional-with-plan)
+// 2. Declaration of conformity signed
+// 3. Technical documentation complete (Annex IV >= 9/9)
+// 4. For Annex VII: notified body certificate present
+// 5. System registered in the EU database
+// 6. Post-market monitoring plan exists
 
 export interface CeMarkingGateContext {
   conformityResult: "pass" | "fail" | "conditional" | "pending";
@@ -127,46 +133,85 @@ export interface CeMarkingGateContext {
 
 export interface CeMarkingGateResult {
   canAffixCeMarking: boolean;
+  /** English texts of `blockerItems`. */
   blockers: string[];
+  /** English texts of `warningItems`. */
   warnings: string[];
+  blockerItems: AiActNotice[];
+  warningItems: AiActNotice[];
   certificateExpiresInDays: number | null;
 }
 
 export function validateCeMarkingGate(
   ctx: CeMarkingGateContext,
 ): CeMarkingGateResult {
-  const blockers: string[] = [];
-  const warnings: string[] = [];
+  const blockerItems: AiActNotice[] = [];
+  const warningItems: AiActNotice[] = [];
 
   if (ctx.conformityResult === "fail") {
-    blockers.push(
-      "Conformity-Assessment result = fail -- CE-Marking unzulaessig.",
+    blockerItems.push(
+      aiActNotice(
+        "ce_conformity_failed",
+        "Conformity assessment result is fail: CE marking is not permitted.",
+      ),
     );
   }
   if (ctx.conformityResult === "pending") {
-    blockers.push("Conformity-Assessment noch nicht abgeschlossen.");
+    blockerItems.push(
+      aiActNotice(
+        "ce_conformity_pending",
+        "The conformity assessment has not been completed yet.",
+      ),
+    );
   }
   if (ctx.conformityResult === "conditional") {
-    warnings.push(
-      "Conformity-Assessment = conditional -- CE-Marking nur mit abgeschlossenem Action-Plan.",
+    warningItems.push(
+      aiActNotice(
+        "ce_conformity_conditional",
+        "Conformity assessment is conditional: CE marking only with a completed action plan.",
+      ),
     );
   }
   if (!ctx.hasSignedDeclarationOfConformity) {
-    blockers.push("Declaration-of-Conformity nicht unterzeichnet (Art. 47).");
+    blockerItems.push(
+      aiActNotice(
+        "ce_declaration_unsigned",
+        "Declaration of conformity not signed (Art. 47).",
+      ),
+    );
   }
   if (ctx.annexIvSectionsCompleted < 9) {
-    blockers.push(
-      `Annex IV nur ${ctx.annexIvSectionsCompleted}/9 Sections komplett (Art. 11).`,
+    blockerItems.push(
+      aiActNotice(
+        "ce_annex_iv_incomplete",
+        `Annex IV only ${ctx.annexIvSectionsCompleted}/9 sections complete (Art. 11).`,
+        { completed: ctx.annexIvSectionsCompleted },
+      ),
     );
   }
   if (ctx.procedure === "annex_vii" && !ctx.hasNotifiedBodyCertificate) {
-    blockers.push("Annex VII Procedure erfordert notified-body certificate.");
+    blockerItems.push(
+      aiActNotice(
+        "ce_notified_body_certificate_missing",
+        "The Annex VII procedure requires a notified body certificate.",
+      ),
+    );
   }
   if (!ctx.registeredInEuDatabase) {
-    blockers.push("System nicht in EU-Database registriert (Art. 49).");
+    blockerItems.push(
+      aiActNotice(
+        "ce_not_registered_eu_database",
+        "System not registered in the EU database (Art. 49).",
+      ),
+    );
   }
   if (!ctx.hasPostMarketMonitoringPlan) {
-    blockers.push("Post-Market-Monitoring-Plan fehlt (Art. 72).");
+    blockerItems.push(
+      aiActNotice(
+        "ce_post_market_plan_missing",
+        "Post-market monitoring plan missing (Art. 72).",
+      ),
+    );
   }
 
   let certificateExpiresInDays: number | null = null;
@@ -176,18 +221,30 @@ export function validateCeMarkingGate(
         (1000 * 60 * 60 * 24),
     );
     if (certificateExpiresInDays < 0) {
-      blockers.push("Notified-body certificate abgelaufen.");
+      blockerItems.push(
+        aiActNotice(
+          "ce_certificate_expired",
+          "The notified body certificate has expired.",
+        ),
+      );
     } else if (certificateExpiresInDays < 90) {
-      warnings.push(
-        `Notified-body certificate laeuft in ${certificateExpiresInDays} Tagen ab -- Re-Assessment einleiten.`,
+      warningItems.push(
+        aiActNotice(
+          "ce_certificate_expiring",
+          `The notified body certificate expires in ${certificateExpiresInDays} days: start a re-assessment.`,
+          { days: certificateExpiresInDays },
+        ),
       );
     }
   }
 
   return {
-    canAffixCeMarking: blockers.length === 0 && ctx.conformityResult !== "fail",
-    blockers,
-    warnings,
+    canAffixCeMarking:
+      blockerItems.length === 0 && ctx.conformityResult !== "fail",
+    blockers: aiActNoticeMessages(blockerItems),
+    warnings: aiActNoticeMessages(warningItems),
+    blockerItems,
+    warningItems,
     certificateExpiresInDays,
   };
 }
@@ -208,7 +265,9 @@ export interface PostMarketPlanResult {
   completenessPercent: number;
   isAdequate: boolean;
   missing: string[];
+  /** English texts of `warningItems`. */
   warnings: string[];
+  warningItems: AiActNotice[];
 }
 
 export function assessPostMarketPlan(
@@ -226,19 +285,35 @@ export function assessPostMarketPlan(
   const missing = checks.filter(([v]) => !v).map(([, k]) => k);
   const completenessPercent = Math.round((passed / checks.length) * 100);
 
-  const warnings: string[] = [];
+  const warningItems: AiActNotice[] = [];
   if (plan.reviewFrequencyDays > 365) {
-    warnings.push("Review-Frequenz > 365d: jaehrliche Reviews sind Minimum.");
+    warningItems.push(
+      aiActNotice(
+        "pmm_review_frequency_too_low",
+        "Review frequency > 365d: annual reviews are the minimum.",
+      ),
+    );
   }
   if (plan.reviewFrequencyDays < 1) {
-    warnings.push("Review-Frequenz ungueltig (<1d).");
+    warningItems.push(
+      aiActNotice(
+        "pmm_review_frequency_invalid",
+        "Review frequency invalid (<1d).",
+      ),
+    );
   }
 
-  // Adequate = alle 6 Prozesse vorhanden + Review <= 365d
+  // Adequate = all 6 processes present + review <= 365d
   const isAdequate =
     passed === checks.length &&
     plan.reviewFrequencyDays <= 365 &&
     plan.reviewFrequencyDays >= 1;
 
-  return { completenessPercent, isAdequate, missing, warnings };
+  return {
+    completenessPercent,
+    isAdequate,
+    missing,
+    warnings: aiActNoticeMessages(warningItems),
+    warningItems,
+  };
 }

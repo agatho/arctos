@@ -38,5 +38,74 @@
     "initialDue": "Initial Report Due (4h)",
     "intermediateDue": "Intermediate Report Due (72h)",
     "finalDue": "Final Report Due (1 Month)"
-  }
+  },
+  "tlptPlanList": {
+    "startToBeDetermined": "Start to be determined"
+  },
+  "noCrossRefs": "No cross-references yet",
+  "noTlptPlans": "No TLPT plans yet",
+  "notScheduled": "Not scheduled yet",
+  "values": {
+    "incidentType": {
+      "cyber_attack": "Cyber attack",
+      "system_outage": "System outage",
+      "data_breach": "Data breach",
+      "third_party_failure": "Third-party failure",
+      "operational_disruption": "Operational disruption"
+    },
+    "incidentClassification": {
+      "major": "Major",
+      "significant": "Significant",
+      "minor": "Minor"
+    },
+    "serviceType": {
+      "cloud": "Cloud service",
+      "software": "Software",
+      "infrastructure": "Infrastructure",
+      "network": "Network",
+      "data_processing": "Data processing",
+      "consulting": "Consulting"
+    },
+    "providerCriticality": {
+      "critical": "Critical",
+      "important": "Important",
+      "standard": "Standard"
+    },
+    "ictAssetType": {
+      "network": "Network",
+      "hardware": "Hardware",
+      "software": "Software",
+      "data": "Data",
+      "cloud_service": "Cloud service",
+      "third_party": "Third party"
+    },
+    "sharingType": {
+      "threat_intelligence": "Threat intelligence",
+      "vulnerability": "Vulnerability",
+      "incident_info": "Incident information",
+      "best_practice": "Best practice"
+    },
+    "tlp": {
+      "tlp_white": "TLP:WHITE",
+      "tlp_clear": "TLP:CLEAR",
+      "tlp_green": "TLP:GREEN",
+      "tlp_amber": "TLP:AMBER",
+      "tlp_red": "TLP:RED"
+    },
+    "overlapType": {
+      "full_overlap": "Full overlap",
+      "partial_overlap": "Partial overlap",
+      "dora_only": "DORA only",
+      "nis2_only": "NIS2 only"
+    },
+    "testType": {
+      "red_team": "Red team",
+      "purple_team": "Purple team",
+      "scenario_based": "Scenario-based",
+      "full_tlpt": "Full TLPT"
+    }
+  },
+  "addSharing": "Add information sharing",
+  "addCrossRef": "Add cross-reference",
+  "addTlptPlan": "Add TLPT plan"
 }

@@ -20,7 +20,7 @@
   },
   "empty": {
     "title": "Noch keine Prozesse auf dieser Ebene",
-    "hint": "Lege Prozesse an und weise ihnen eine Landkarten-Kategorie zu, um die Landkarte zu füllen.",
+    "hint": "Legen Sie Prozesse an und weisen Sie ihnen eine Landkarten-Kategorie zu, um die Landkarte zu füllen.",
     "goToProcesses": "Zum Prozessregister"
   },
   "sort": {
@@ -40,5 +40,6 @@
     "none": "— nicht zugeordnet",
     "saved": "Landkarten-Kategorie gespeichert",
     "saveError": "Speichern fehlgeschlagen"
-  }
+  },
+  "breadcrumbLabel": "Navigationspfad"
 }
